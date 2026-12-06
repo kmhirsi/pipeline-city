@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <polygon points="24,10 118,10 118,104 104,118 10,118 10,24" fill="#0d1636" stroke="#3be3ff" stroke-width="2" />
+  <polygon points="28,18 110,18 110,100 100,110 18,110 18,28" fill="#04060f" />
+  <path
+    d="M 32 92 L 32 36 L 56 36 L 64 44 L 64 60 L 56 68 L 32 68"
+    fill="none"
+    stroke="#e2eaff"
+    stroke-width="7.5"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <path
+    d="M 98 46 L 90 36 L 78 36 L 72 44 L 72 84 L 78 92 L 90 92 L 98 82"
+    fill="none"
+    stroke="#3be3ff"
+    stroke-width="7.5"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <rect x="28.25" y="88.25" width="7.5" height="7.5" fill="#a68bff" />
+  <rect x="86" y="60" width="10" height="8" rx="1.5" fill="#d4af5f" />
+</svg>
