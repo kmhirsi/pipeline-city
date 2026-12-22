@@ -66,6 +66,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@gltf-transform/cli": "^4.5.1",
+    "@kmhirsi/delamain": "^0.1.2",
     "@preact/preset-vite": "^2.10.6",
     "@types/three": "0.187.0",
     "@vitest/coverage-v8": "5.0.5",
