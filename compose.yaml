@@ -1,0 +1,7 @@
+services:
+  pipeline-city:
+    build: .
+    container_name: pipeline-city-web
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8301:8301'

@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.git
+.cache
+.claude
+.delamain
+.venv
+.ruff_cache
+.cocoindex_code
+*.log
