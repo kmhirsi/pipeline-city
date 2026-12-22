@@ -8,3 +8,4 @@ e2e/shots/
 .cocoindex_code/
 package-lock.json
 .claude/skills/ticket-swarm/vendor/
+.claude/journeys/
