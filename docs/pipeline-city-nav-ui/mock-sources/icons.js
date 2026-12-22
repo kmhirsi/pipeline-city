@@ -1,0 +1,82 @@
+// Stroke icons on a 24 grid. `<i data-i="name"></i>` becomes the inline SVG.
+const I = {
+  box: 'M21 8l-9-5-9 5v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8',
+  shop: 'M5 8h14l-1 12H6z M9 8V6a3 3 0 0 1 6 0v2',
+  jobs: 'M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01',
+  cpu: 'M7 7h10v10H7z M10 10h4v4h-4z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4',
+  book: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z M4 20a2 2 0 0 0 2 2h13v-4 M9 8h6',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  wind: 'M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7',
+  net: 'M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01',
+  pause: 'M9 5v14 M15 5v14',
+  play: 'M7 4l13 8-13 8z',
+  menu: 'M4 7h16 M4 12h16 M4 17h16',
+  close: 'M6 6l12 12 M18 6 6 18',
+  star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z',
+  chev: 'M9 6l6 6-6 6',
+  chevd: 'M6 9l6 6 6-6',
+  back: 'M15 6l-6 6 6 6',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
+  sliders: 'M4 7h9 M19 7h1 M4 17h1 M11 17h9 M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  save: 'M5 3h11l3 3v15H5z M8 3v5h7V3 M8 21v-7h8v7',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7 M12 17h.01',
+  keys: 'M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10',
+  exit: 'M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  room: 'M4 11l8-7 8 7v9H4z M10 20v-6h4v6',
+  case: 'M7 3h10v18H7z M10 7h4 M10 10h4 M12 17h.01',
+  board: 'M3 4h18v16H3z M7 8h5v5H7z M15 8h3 M15 11h3 M7 16h11',
+  temp: 'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z',
+  dollar: 'M12 3v18 M16 7h-6a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2',
+  lock: 'M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3',
+  check: 'M5 12.5 10 17.5 19 7',
+  warn: 'M12 4 21 20H3z M12 10v4 M12 17h.01',
+  up: 'M12 19V5 M6 11l6-6 6 6',
+  trash: 'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8 20h8',
+  plus: 'M12 5v14 M5 12h14',
+  layers: 'M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+  power: 'M12 3v8 M6.5 6.5a8 8 0 1 0 11 0',
+  import: 'M12 4v11 M7 11l5 5 5-5 M4 20h16',
+  export: 'M12 16V5 M7 9l5-5 5 5 M4 20h16',
+  flag: 'M5 21V4 M5 4h12l-2.5 4 2.5 4H5',
+  inf: 'M7 9a3 3 0 0 0 0 6c3 0 7-6 10-6a3 3 0 0 1 0 6c-3 0-7-6-10-6z',
+  monitor: 'M3 5h18v11H3z M8 20h8 M12 16v4',
+  wrench: 'M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5l3 3 5.7-5.7a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z',
+  gauge: 'M4 17a8 8 0 1 1 16 0 M12 17l4-6',
+  sound: 'M4 10v4h3l5 4V6l-5 4z M16 9a4 4 0 0 1 0 6',
+  layout: 'M3 4h18v16H3z M3 9h18 M9 9v11',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5 19 19 M5 19l1.5-1.5 M17.5 6.5 19 5',
+  reset: 'M4 12a8 8 0 0 1 14-5l2 2 M20 5v4h-4 M20 12a8 8 0 0 1-14 5l-2-2 M4 19v-4h4',
+  image: 'M3 5h18v14H3z M3 15l5-5 5 5 3-3 5 5 M15.5 9h.01',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+  fan: 'M12 12c-2-3-2-6 0-9 2 3 2 6 0 9z M12 12c3-2 6-2 9 0-3 2-6 2-9 0z M12 12c2 3 2 6 0 9-2-3-2-6 0-9z M12 12c-3 2-6 2-9 0 3-2 6-2 9 0z',
+  ram: 'M3 8h18v8H3z M7 8v8 M11 8v8 M15 8v8 M6 16v3 M10 16v3 M14 16v3 M18 16v3',
+  drive: 'M4 5h16v14H4z M8 15h.01 M12 15h4 M4 11h16',
+  gpu: 'M3 7h18v9H3z M7 16v3 M11 16v3 M15 11.5a2.5 2.5 0 1 0 .01 0z M7 10h3',
+  cool: 'M12 3v18 M4 7.5l16 9 M20 7.5l-16 9',
+  users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M3 20a6 6 0 0 1 12 0 M16 4.5a3.5 3.5 0 0 1 0 6.6 M18 14.5a6 6 0 0 1 3 5.5',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v6 M12 7.5h.01',
+  zoom: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4 M8 11h6 M11 8v6',
+  grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
+  cart: 'M3 4h3l2.5 11h10L21 7H7 M9.5 20h.01 M17.5 20h.01',
+  arrow: 'M5 12h14 M13 6l6 6-6 6',
+  skip: 'M5 5l8 7-8 7z M17 5v14',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 21h4',
+  trace: 'M4 18V6 M4 18h16 M8 14l3-4 3 2 4-6',
+  pin: 'M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.800 7 11 7 11z M12 7.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',
+};
+const filled = new Set(['bolt', 'play', 'star']);
+for (const el of document.querySelectorAll('[data-i]')) {
+  const name = el.dataset.i;
+  const d = I[name] ?? I.box;
+  const fill = filled.has(name) ? ' style="fill:currentColor;stroke-width:1"' : '';
+  const cls = ['i', ...el.classList].join(' ');
+  el.outerHTML = `<svg class="${cls}" viewBox="0 0 24 24"${fill}><path d="${d}"/></svg>`;
+}
+// the app icon's monogram, in the page's colours
+for (const el of document.querySelectorAll('[data-logo]')) {
+  el.innerHTML = `<svg viewBox="0 0 128 128" style="width:100%;height:100%;display:block"><polygon points="24,10 118,10 118,104 104,118 10,118 10,24" fill="#0b1020" stroke="#3be3ff" stroke-width="3"/><path d="M 32 92 L 32 36 L 56 36 L 64 44 L 64 60 L 56 68 L 32 68" fill="none" stroke="#f1f4f8" stroke-width="8" stroke-linecap="square"/><path d="M 98 46 L 90 36 L 78 36 L 72 44 L 72 84 L 78 92 L 90 92 L 98 82" fill="none" stroke="#3be3ff" stroke-width="8" stroke-linecap="square"/><rect x="28" y="88" width="8" height="8" fill="#a68bff"/><rect x="86" y="60" width="10" height="8" rx="1.5" fill="#f0c05a"/></svg>`;
+}

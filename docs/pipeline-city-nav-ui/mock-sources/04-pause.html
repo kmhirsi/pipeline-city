@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pause menu</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      .p-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 8 11 / 88%) 0, rgb(6 8 11 / 70%) 40%, rgb(6 8 11 / 52%) 100%); backdrop-filter: blur(14px) saturate(120%); }
+      .state { display: inline-flex; align-items: center; gap: 10px; font: 600 12px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+      .keys { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; padding: 6px 22px 16px; }
+      .keys .g { padding-top: 14px; }
+      .keys .lab { display: block; margin-bottom: 6px; }
+      .key { display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: 13.5px; color: var(--ink-2); }
+      .key + .key { border-top: 1px solid var(--line); }
+      .key .ks { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; color: var(--ink-4); font-size: 12px; }
+      .sum { display: grid; grid-template-columns: repeat(4, 1fr); }
+      .sum .stat { height: 74px; padding: 0 22px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-board.jpg)">
+      <div class="p-scrim"></div>
+      <div class="m-col">
+        <span class="state" style="margin-top: 150px"><i data-i="pause" style="width: 15px; height: 15px"></i>Game paused</span>
+        <h1 class="m-title" style="font-size: 84px; margin-top: 16px">Hobby Shop</h1>
+        <p class="m-tag" style="margin-top: 14px; font-size: 16px">Level 2 · Day 9, 10:14 · saved 2 minutes ago</p>
+
+        <div class="m-list" style="margin-top: 44px">
+          <div class="m-row on"><i data-i="play"></i><span class="l">Resume</span><kbd>Esc</kbd></div>
+          <div class="m-row"><i data-i="save"></i><span class="l">Save now</span></div>
+          <div class="m-row"><i data-i="folder"></i><span class="l">Files</span><span class="s">Export, import, new game</span><i data-i="chev" class="go"></i></div>
+          <div class="m-row"><i data-i="sliders"></i><span class="l">Settings</span></div>
+          <div class="m-row"><i data-i="help"></i><span class="l">Help</span><span class="s">Replay the guide, hints</span><i data-i="chev" class="go"></i></div>
+          <div class="m-div"></div>
+          <div class="m-row"><i data-i="exit"></i><span class="l">Main menu</span></div>
+        </div>
+      </div>
+      <div class="hints m-foot">
+        <span><kbd class="s">↑</kbd><kbd class="s">↓</kbd>Move</span>
+        <span><kbd class="s">Enter</kbd>Open</span>
+        <span><kbd class="s">Esc</kbd>Resume</span>
+      </div>
+
+      <div class="panel" style="right: 96px; top: 150px; width: 760px">
+        <div class="sum">
+          <div class="stat"><span class="lab">Cash</span><span class="v">$1,240</span></div>
+          <div class="stat"><span class="lab">Reputation</span><span class="v"><i data-i="star" class="gold"></i>12</span></div>
+          <div class="stat"><span class="lab">Clients</span><span class="v">2<small>/ 5</small></span></div>
+          <div class="stat"><span class="lab">Time played</span><span class="v">1:42<small>h</small></span></div>
+        </div>
+      </div>
+
+      <div class="panel" style="right: 96px; top: 244px; width: 760px">
+        <div class="p-head">
+          <div class="p-ico cut"><i data-i="keys"></i></div>
+          <div class="p-title">Controls</div>
+          <div class="p-fill"></div>
+          <div class="seg"><button class="on">Mouse and keys</button><button>Touch</button></div>
+        </div>
+        <div class="keys">
+          <div class="g">
+            <span class="lab">View</span>
+            <div class="key">Pan the view<span class="ks"><kbd class="s">Drag</kbd></span></div>
+            <div class="key">Turn the view<span class="ks"><kbd class="s">Right-drag</kbd></span></div>
+            <div class="key">Zoom at the pointer<span class="ks"><kbd class="s">Scroll</kbd></span></div>
+            <div class="key">Fly to a part, or back<span class="ks"><kbd class="s">Double-click</kbd></span></div>
+            <div class="key">Whole room<span class="ks"><kbd class="s">R</kbd>or<kbd class="s">Home</kbd></span></div>
+            <div class="key">Board<span class="ks"><kbd class="s">B</kbd></span></div>
+            <div class="key">Processor<span class="ks"><kbd class="s">F</kbd></span></div>
+            <div class="key">Graphics card<span class="ks"><kbd class="s">G</kbd></span></div>
+          </div>
+          <div class="g">
+            <span class="lab">Game</span>
+            <div class="key">Pause or resume<span class="ks"><kbd class="s">Space</kbd></span></div>
+            <div class="key">Parts, Shop, Jobs, Machine, Almanac<span class="ks"><kbd class="s">1</kbd>–<kbd class="s">5</kbd></span></div>
+            <div class="key">Pick a part<span class="ks"><kbd class="s">Click</kbd></span></div>
+            <div class="key">Fit a part from the shelf<span class="ks"><kbd class="s">Drag</kbd></span></div>
+            <div class="key">Power overlay<span class="ks"><kbd class="s">P</kbd></span></div>
+            <div class="key">Airflow overlay<span class="ks"><kbd class="s">A</kbd></span></div>
+            <div class="key">Network overlay<span class="ks"><kbd class="s">N</kbd></span></div>
+            <div class="key">Close what is open, or this menu<span class="ks"><kbd class="s">Esc</kbd></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="icons.js"></script>
+  </body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Settings</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      .cols { display: grid; grid-template-columns: 250px 1fr; height: 100%; }
+      .side { padding: 16px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+      .main { padding: 24px 30px 0; overflow: hidden; }
+      .perf { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 26px; border-radius: 12px; background: rgb(0 0 0 / 28%); border: 1px solid var(--line); }
+      .perf .stat { height: 66px; }
+      .fade { position: absolute; left: 251px; right: 0; bottom: 52px; height: 70px; background: linear-gradient(0deg, rgb(12 15 20 / 96%), rgb(12 15 20 / 0%)); }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-board.jpg)">
+      <div class="scrim"></div>
+      <div class="panel" style="left: 380px; top: 130px; width: 1160px; height: 820px">
+        <div class="p-head">
+          <div class="p-ico cut"><i data-i="sliders"></i></div>
+          <div>
+            <div class="p-title">Settings</div>
+            <div class="p-sub">Kept on this device, not in the save</div>
+          </div>
+          <div class="p-fill"></div>
+          <div class="field" style="width: 240px"><i data-i="search"></i>Search settings</div>
+          <button class="p-close"><kbd class="s">Esc</kbd><i data-i="close"></i></button>
+        </div>
+        <div class="p-body">
+          <div class="cols">
+            <div class="side">
+              <div class="li on"><i data-i="gauge"></i>Quality</div>
+              <div class="li"><i data-i="monitor"></i>Display</div>
+              <div class="li"><i data-i="sun"></i>Light</div>
+              <div class="li"><i data-i="layers"></i>Detail</div>
+              <div class="li"><i data-i="layout"></i>Interface</div>
+              <div class="li"><i data-i="sound"></i>Sound</div>
+              <div class="li"><i data-i="keys"></i>Controls</div>
+            </div>
+            <div class="main">
+              <div class="h-sec"><h4>Quality</h4><span>One choice sets the rest. Change single options below.</span></div>
+              <div class="perf">
+                <div class="stat"><span class="lab">Now</span><span class="v">60<small>fps</small></span></div>
+                <div class="stat"><span class="lab">Frame time</span><span class="v">16.7<small>ms</small></span></div>
+                <div class="stat"><span class="lab">Drawn at</span><span class="v">1920 × 1080</span></div>
+              </div>
+              <div class="set">
+                <div class="tx"><b>Preset</b><span>High is the look the game is made for.</span></div>
+                <div class="seg"><button>Low</button><button>Medium</button><button class="on">High</button><button>Ultra</button></div>
+              </div>
+              <div class="set">
+                <div class="tx"><b>Device</b><span>Auto picked High: discrete GPU.</span></div>
+                <div class="seg"><button class="on">Auto</button><button>Low</button><button>Medium</button><button>High</button></div>
+              </div>
+
+              <div class="h-sec" style="margin-top: 30px"><h4>Display</h4></div>
+              <div class="set">
+                <div class="tx"><b>Frame limit</b><span>A lower limit keeps the computer cool and quiet.</span></div>
+                <div class="seg num"><button>30</button><button class="on">60</button><button>120</button><button>Off</button></div>
+              </div>
+              <div class="set">
+                <div class="tx"><b>Render scale</b><span>Draws the scene at a part of the screen size.</span></div>
+                <div class="slider"><i style="width: 100%"></i><b style="left: 100%"></b></div><span class="rv">100%</span>
+              </div>
+              <div class="set">
+                <div class="tx"><b>Brightness</b></div>
+                <div class="slider"><i style="width: 50%"></i><b style="left: 50%"></b></div><span class="rv">1.00</span>
+              </div>
+              <div class="set">
+                <div class="tx"><b>Auto-adjust</b><span>Lowers the quality when the frame rate drops.</span></div>
+                <i class="tog on"></i>
+              </div>
+              <div class="h-sec" style="margin-top: 30px"><h4>Light</h4></div>
+              <div class="set">
+                <div class="tx"><b>Shadows</b></div>
+                <div class="seg"><button>Off</button><button>Soft</button><button class="on">Sharp</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="fade"></div>
+        </div>
+        <div class="p-foot">
+          <div class="hints">
+            <span><kbd class="s">↑</kbd><kbd class="s">↓</kbd>Option</span>
+            <span><kbd class="s">←</kbd><kbd class="s">→</kbd>Value</span>
+            <span><kbd class="s">Space</kbd>Hold to see the game</span>
+          </div>
+          <div class="p-fill"></div>
+          <button class="btn sm ghost"><i data-i="reset"></i>Reset to defaults</button>
+          <button class="btn sm primary">Done</button>
+        </div>
+      </div>
+    </div>
+    <script src="icons.js"></script>
+  </body>
+</html>

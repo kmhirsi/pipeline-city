@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Before and after</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      html, body { height: auto; overflow: visible; background: var(--bg-0); }
+      .sheet { width: 1920px; padding: 56px 48px 64px; }
+      h1 { font: 600 44px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.01em; }
+      .sheet > p { font-size: 17px; color: var(--ink-2); margin-top: 12px; }
+      .heads { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
+      .heads span { font: 600 13px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+      .heads span + span { color: var(--cyan); }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
+      .pair img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line-2); }
+      .cap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 10px 0 30px; font-size: 14.5px; color: var(--ink-3); }
+      .cap b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>Navigation rework: before and after</h1>
+      <p>Left: the game today, at 1920 x 1080. Right: the proposed mock of the same screen (shell A).</p>
+      <div class="heads"><span>Now</span><span>Proposed</span></div>
+
+      <div class="pair"><img src="../before/main-menu.jpg" alt="" /><img src="../mocks/01-main-menu.jpg" alt="" /></div>
+      <div class="cap"><span><b>Main menu</b>Stage tags, a test point and a trace decorate the list. The first row looks like a link.</span><span>The last save is one card with one button. The other rows are a plain list.</span></div>
+
+      <div class="pair"><img src="../before/new-game.jpg" alt="" /><img src="../mocks/02-new-game.jpg" alt="" /></div>
+      <div class="cap"><span><b>New game</b>Two words in a row are the whole choice.</span><span>One window. Each mode shows what it gives. One Start button.</span></div>
+
+      <div class="pair"><img src="../before/settings.jpg" alt="" /><img src="../mocks/03-settings.jpg" alt="" /></div>
+      <div class="cap"><span><b>Settings</b>A small form at the top left of a dark screen.</span><span>A window with a category list. Every option has the same row.</span></div>
+
+      <div class="pair"><img src="../before/paused.jpg" alt="" /><img src="../mocks/04-pause.jpg" alt="" /></div>
+      <div class="cap"><span><b>Pause</b>Game tools (Stats, Trace, Levels) hide in this menu.</span><span>The menu has menu things only. The tools move to the Machine panel.</span></div>
+
+      <div class="pair"><img src="../before/build.jpg" alt="" /><img src="../mocks/06-a-build.jpg" alt="" /></div>
+      <div class="cap"><span><b>Build</b>Small flat tabs, eight equal dock buttons, a glass shelf.</span><span>Five zones with one job each. The shelf and the part panel have fixed slots.</span></div>
+
+      <div class="pair"><img src="../before/shop.jpg" alt="" /><img src="../mocks/07-a-shop.jpg" alt="" /></div>
+      <div class="cap"><span><b>Shop</b>A panel with its own place, size and close button.</span><span>The centre window: categories, tiles, and the part you look at.</span></div>
+    </div>
+    <script src="icons.js"></script>
+  </body>
+</html>

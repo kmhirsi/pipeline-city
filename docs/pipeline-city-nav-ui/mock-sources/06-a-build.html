@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A · Build: parts shelf and inspector</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      .ring { position: absolute; left: 598px; top: 410px; width: 146px; height: 146px; border-radius: 16px; border: 1.5px solid var(--cyan); box-shadow: 0 0 0 4px rgb(59 227 255 / 12%), 0 0 34px rgb(59 227 255 / 45%), inset 0 0 24px rgb(59 227 255 / 18%); }
+      .shelf-row { display: flex; gap: 9px; padding: 12px 14px 14px; }
+      .pt { position: relative; width: 118px; flex: none; border-radius: 11px; background: var(--bg-2); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+      .pt .art { height: 82px; display: flex; align-items: center; justify-content: center; background: radial-gradient(120% 90% at 50% 20%, #252c38 0, #13171d 70%); }
+      .pt .art img { height: 80px; filter: drop-shadow(0 6px 8px rgb(0 0 0 / 50%)); }
+      .pt .nm { padding: 8px 10px 3px; font: 600 12.5px/1.15 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pt .ty { padding: 0 10px 9px; font-size: 11.5px; color: var(--ink-3); }
+      .pt .q { position: absolute; top: 6px; right: 6px; font: 500 11px/1 var(--mono); color: var(--ink-2); background: rgb(0 0 0 / 55%); padding: 4px 6px; border-radius: 6px; }
+      .pt.on { border-color: var(--cyan-line); box-shadow: 0 0 0 1px var(--cyan-line), 0 0 24px -6px rgb(59 227 255 / 55%); }
+      .hero { position: relative; height: 168px; display: flex; align-items: center; justify-content: center; background: radial-gradient(90% 90% at 50% 30%, #262d39 0, #10141a 75%); border-bottom: 1px solid var(--line); }
+      .hero img { height: 160px; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 55%)); }
+      .hero .chip { position: absolute; left: 14px; top: 14px; }
+      .conn { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 13.5px; color: var(--ink-2); }
+      .conn + .conn { border-top: 1px solid var(--line); }
+      .conn b { color: var(--ink); font-weight: 500; }
+      .conn .to { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--ink-3); }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-board.jpg)">
+      <div class="ring"></div>
+      <div class="pin" style="left: 671px; top: 398px">
+        <div class="tag"><i class="led ok"></i>Liquid loop <span class="faint num">54 °C</span></div>
+        <div class="stem" style="height: 10px"></div>
+      </div>
+
+      <div class="toast" style="top: 94px"><i data-i="check" style="color: var(--ok)"></i><b>Job done</b> Render batch for Dana's Print Shop <span class="num" style="color: var(--ok)">+$180</span></div>
+
+      <!-- right slot: the inspector of the part that is picked -->
+      <div class="panel" style="right: 20px; top: 98px; bottom: 86px; width: 400px">
+        <div class="p-head">
+          <div class="p-ico cut"><i data-i="cool"></i></div>
+          <div>
+            <div class="p-title">Liquid loop</div>
+            <div class="p-sub">CPU cooler · on Tiny-5F</div>
+          </div>
+          <div class="p-fill"></div>
+          <button class="p-close"><kbd class="s">Esc</kbd><i data-i="close"></i></button>
+        </div>
+        <div class="p-body">
+          <div class="hero"><img src="../../../public/stills/cooler2.webp" alt="" /><span class="chip ok"><i class="led ok" style="box-shadow: none; width: 6px; height: 6px"></i>Healthy</span></div>
+          <div class="sect">
+            <span class="lab">Live</span>
+            <div class="mrow"><span class="k">CPU temperature</span><span class="val">54<small>°C</small></span>
+              <div class="bar"><i class="ok" style="width: 52%"></i></div></div>
+            <div class="mrow"><span class="k">Heat moved</span><span class="val">92<small>/ 300 W</small></span>
+              <div class="bar"><i style="width: 31%"></i></div></div>
+            <div class="mrow"><span class="k">Pump speed</span><span class="val">1,240<small>rpm</small></span>
+              <div class="bar"><i style="width: 44%"></i></div></div>
+          </div>
+          <div class="sect">
+            <span class="lab">Specs</span>
+            <div class="kv"><span>Cooling capacity</span><span class="num">300 W</span></div>
+            <div class="kv"><span>Power draw</span><span class="num">6 W</span></div>
+            <div class="kv"><span>Noise</span><span class="num">28 dB</span></div>
+            <div class="kv"><span>Bought for</span><span class="num">$300</span></div>
+          </div>
+          <div class="sect">
+            <span class="lab">Connected to</span>
+            <div class="conn"><i class="led ok"></i><b>Slim radiator</b><span class="to">top mount</span></div>
+            <div class="conn"><i class="led ok"></i><b>CPU fan cable</b><span class="to">CPU_FAN</span></div>
+          </div>
+        </div>
+        <div class="p-foot">
+          <button class="btn sm primary"><i data-i="up"></i>Upgrade</button>
+          <button class="btn sm">Remove<kbd class="s">Del</kbd></button>
+          <div class="p-fill"></div>
+          <button class="btn sm ghost danger">Sell · $150</button>
+        </div>
+      </div>
+
+      <!-- bottom slot: the parts shelf -->
+      <div class="panel" style="left: 440px; width: 1040px; bottom: 114px">
+        <div class="p-head" style="height: 50px; padding-right: 8px">
+          <div class="p-ico cut" style="width: 28px; height: 28px"><i data-i="box" style="width: 16px; height: 16px"></i></div>
+          <div class="p-title" style="font-size: 16px">Parts</div>
+          <div class="tabs" style="margin-left: 8px">
+            <button class="on">All <span class="num faint">12</span></button>
+            <button>Processor <span class="num faint">1</span></button>
+            <button>Memory <span class="num faint">3</span></button>
+            <button>Cooling <span class="num faint">5</span></button>
+            <button>Storage <span class="num faint">1</span></button>
+            <button>Power <span class="num faint">1</span></button>
+            <button>Cards <span class="num faint">1</span></button>
+          </div>
+          <div class="p-fill"></div>
+          <span class="hints" style="margin-right: 8px"><span>Drag a part onto the board</span></span>
+          <button class="p-close"><i data-i="close"></i></button>
+        </div>
+        <div class="shelf-row">
+          <div class="pt"><div class="art"><img src="../../../public/stills/cpu1.webp" alt="" /></div><div class="nm">Tiny-5</div><div class="ty">Processor</div></div>
+          <div class="pt"><div class="art"><img src="../../../public/stills/ram1b.webp" alt="" /></div><div class="nm">DDR3 64K</div><div class="ty">Memory</div><span class="q">×2</span></div>
+          <div class="pt on"><div class="art"><img src="../../../public/stills/ram2.webp" alt="" /></div><div class="nm">DDR4 128K</div><div class="ty">Memory</div></div>
+          <div class="pt"><div class="art"><img src="../../../public/stills/cooler1.webp" alt="" /></div><div class="nm">Tower heatsink</div><div class="ty">Cooling</div></div>
+          <div class="pt"><div class="art"><img src="../../../public/stills/fan120.webp" alt="" /></div><div class="nm">120 mm fan</div><div class="ty">Cooling</div><span class="q">×3</span></div>
+          <div class="pt"><div class="art"><img src="../../../public/stills/ssd1.webp" alt="" /></div><div class="nm">SATA SSD 64K</div><div class="ty">Storage</div></div>
+          <div class="pt"><div class="art"><img src="../../../public/stills/psu1.webp" alt="" /></div><div class="nm">PSU 100 W</div><div class="ty">Power</div></div>
+          <div class="pt"><div class="art"><img src="../../../public/stills/nic1.webp" alt="" /></div><div class="nm">GbE card</div><div class="ty">Cards</div></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.HUD = { cash: '$1,240', rep: '12', watts: '186', bill: '$0.74', led: 'ok', machine: 'Running', level: '2', levelName: 'Hobby Shop', done: 2, of: 5, day: 'Day 9', time: '10:14', speed: '2×', view: 'board', dock: 'parts', badges: { parts: '12', jobs: '2' } };
+    </script>
+    <script src="hud.js"></script>
+    <script src="icons.js"></script>
+  </body>
+</html>

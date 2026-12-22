@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A · Chip view and the Machine panel</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      /* the camera moves the chip left when the right slot is open */
+      .stage { background-size: 1920px 1080px; background-position: -230px 0; background-repeat: no-repeat; }
+      .fill { position: absolute; left: 1690px; top: 0; width: 230px; height: 1080px; background: url(img/bg-cpu.jpg) right / 1920px 1080px no-repeat; transform: scaleX(-1); }
+      .sel { position: absolute; left: 674px; top: 541px; width: 302px; height: 223px; border: 1.5px solid var(--cyan); border-radius: 4px; box-shadow: 0 0 0 4px rgb(59 227 255 / 14%), 0 0 30px rgb(59 227 255 / 55%); }
+      .trio { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+      .trio .stat { height: 76px; padding: 0 18px; }
+      .trio .stat .v { font-size: 22px; }
+      .tabrow { height: 44px; padding: 0 6px; border-bottom: 1px solid var(--line); flex: none; }
+      .tabrow .tabs button { font-size: 13.5px; padding: 0 12px; }
+      .alert { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 11px; background: rgb(255 194 71 / 9%); border: 1px solid rgb(255 194 71 / 28%); font-size: 13.5px; color: var(--ink); }
+      .alert svg.i { color: var(--warn); }
+      .alert span { color: var(--ink-2); display: block; font-size: 12.5px; margin-top: 2px; }
+      .slow { top: 94px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-cpu.jpg)">
+      <div class="fill"></div>
+      <div class="sel"></div>
+      <div class="pin" style="left: 825px; top: 530px">
+        <div class="tag"><i class="led cy"></i>Reorder buffer <span class="faint num">21 / 32</span></div>
+        <div class="stem" style="height: 8px"></div>
+      </div>
+
+      <div class="toast slow"><i data-i="clock" style="color: var(--cyan)"></i><b>Slow motion</b> The chip runs at 11% speed while you are this close</div>
+
+      <!-- right slot: the Machine panel. It holds what was in the pause menu: Stats, Power bill, Network, OS, Trace -->
+      <div class="panel" style="right: 20px; top: 98px; bottom: 86px; width: 440px">
+        <div class="p-head">
+          <div class="p-ico cut"><i data-i="gauge"></i></div>
+          <div>
+            <div class="p-title">Machine</div>
+            <div class="p-sub">Tiny-OoO-W · Full tower</div>
+          </div>
+          <div class="p-fill"></div>
+          <span class="chip ok"><i class="led ok" style="box-shadow: none; width: 6px; height: 6px"></i>Running</span>
+          <button class="p-close"><kbd class="s">Esc</kbd><i data-i="close"></i></button>
+        </div>
+        <div class="tabrow">
+          <div class="tabs">
+            <button class="on">Overview</button><button>Power</button><button>Heat</button><button>Network</button><button>OS</button><button>Trace</button>
+          </div>
+        </div>
+        <div class="p-body">
+          <div class="trio">
+            <div class="stat"><span class="lab">Speed</span><span class="v">2.31<small>IPC</small></span></div>
+            <div class="stat"><span class="lab">Clock</span><span class="v">24<small>MHz</small></span></div>
+            <div class="stat"><span class="lab">Load</span><span class="v">72<small>%</small></span></div>
+          </div>
+          <div class="sect">
+            <div class="alert"><i data-i="warn"></i><div class="grow">The power supply is near its limit<span>412 of 500 W. One more card will trip it.</span></div><button class="btn sm">See in Shop</button></div>
+          </div>
+          <div class="sect">
+            <span class="lab">Processor</span>
+            <div class="mrow"><span class="k">Branch predictor hits</span><span class="val">94.2<small>%</small></span><div class="bar"><i class="ok" style="width: 94%"></i></div></div>
+            <div class="mrow"><span class="k">I-cache hits</span><span class="val">98.1<small>%</small></span><div class="bar"><i class="ok" style="width: 98%"></i></div></div>
+            <div class="mrow"><span class="k">D-cache hits</span><span class="val">81.4<small>%</small></span><div class="bar"><i class="warn" style="width: 81%"></i></div></div>
+            <div class="mrow"><span class="k">Reorder buffer</span><span class="val">21<small>/ 32</small></span><div class="bar"><i style="width: 66%"></i></div></div>
+          </div>
+          <div class="sect">
+            <span class="lab">Health</span>
+            <div class="kv"><span>Temperature</span><span class="num"><i class="led ok" style="display: inline-block; margin-right: 8px; width: 7px; height: 7px"></i>61 °C</span></div>
+            <div class="kv"><span>Power</span><span class="num"><i class="led warn" style="display: inline-block; margin-right: 8px; width: 7px; height: 7px"></i>412 / 500 W</span></div>
+            <div class="kv"><span>Memory in use</span><span class="num">188K / 256K</span></div>
+            <div class="kv"><span>Network</span><span class="num"><i class="led ok" style="display: inline-block; margin-right: 8px; width: 7px; height: 7px"></i>10GbE · up</span></div>
+            <div class="kv"><span>Power bill</span><span class="num">$1.65 / day</span></div>
+          </div>
+        </div>
+        <div class="p-foot">
+          <span class="hints"><span>Click a block on the chip to see it here</span></span>
+          <div class="p-fill"></div>
+          <button class="btn sm ghost">Full report<i data-i="arrow" style="width: 14px; height: 14px"></i></button>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.HUD = { cash: '$48,300', rep: '214', watts: '412', bill: '$1.65', led: 'ok', machine: 'Running', level: '8', levelName: 'Town Hub', goal: 'Jobs', done: 9, of: 12, day: 'Day 73', time: '16:05', speed: '4×', view: 'chip', dock: 'machine', badges: { jobs: '3' } };
+    </script>
+    <script src="hud.js"></script>
+    <script src="icons.js"></script>
+  </body>
+</html>
