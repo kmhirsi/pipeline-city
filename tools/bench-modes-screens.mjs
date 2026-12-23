@@ -45,12 +45,12 @@ async function enter(page, mode) {
     await page.click('text=New game');
     await page.waitForSelector('#ng-title', { timeout: 20_000 });
     if (mode === 'game-max') {
-      await page.click('.ng-back >> text=Sandbox');
+      await page.click('.ng-card[data-mode="sandbox"]');
       await page.click('text=Assembled machine');
     } else {
       await page.click('text=No, I know the game');
     }
-    await page.click('.ng-back button.primary');
+    await page.click('.pl-menu.newgame .pl-row.hero');
     await page.waitForSelector('header.hud', { timeout: 60_000 });
     await page.waitForTimeout(4000); // (the flight in from the room)
   }

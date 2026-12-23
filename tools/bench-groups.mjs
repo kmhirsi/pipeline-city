@@ -136,9 +136,9 @@ async function startSandbox(page) {
   await setPreset(page);
   await page.click('text=New game');
   await page.waitForSelector('#ng-title', { timeout: 20_000 });
-  await page.click('.ng-back >> text=Sandbox');
+  await page.click('.ng-card[data-mode="sandbox"]');
   await page.click('text=Assembled machine');
-  await page.click('.ng-back button.primary');
+  await page.click('.pl-menu.newgame .pl-row.hero');
   await page.waitForSelector('header.hud', { timeout: 60_000 });
   await page.waitForFunction(() => Boolean(globalThis.__board?.three), null, { timeout: 60_000 });
   const got = await setPreset(page);

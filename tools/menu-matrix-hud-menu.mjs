@@ -1,9 +1,8 @@
-// The menu and the lenses of the HUD, for `tools/menu-matrix-hud.mjs`. On a phone the machine status, the power bill, the network, the OS and
-// the slow motion are menu rows, and the lenses are a branch of the dock. On the desktop the rows are not there and the lens buttons are on
+// The menu and the lenses of the HUD, for `tools/menu-matrix-hud.mjs`. The menu has six rows. On a phone the lenses are a branch of the dock. On the desktop the lens buttons are on
 // the dock.
 import { check } from './menu-matrix-check.mjs';
 import { outDir } from './menu-matrix-config.mjs';
-import { fits, settle, visible } from './menu-matrix-page.mjs';
+import { visible } from './menu-matrix-page.mjs';
 
 /** @typedef {import('playwright-core').Page} Page */
 /** @typedef {import('./menu-matrix-page.mjs').Viewport} Viewport */
@@ -12,50 +11,25 @@ const tagOf = (/** @type {Viewport} */ vp) => `hud ${vp.name} ${vp.w}x${vp.h}`;
 
 const menuClosed = async (/** @type {Page} */ page) => (await page.locator('.pl-menu.paused').count()) === 0;
 
-/** Opens the menu and Tools (Paused, SPEC §5.10: these rows sit under Tools, so Tools opens first), and checks the rows. */
-const toolsRows = async (/** @type {Page} */ page, /** @type {string} */ tag, /** @type {boolean} */ phone) => {
+/** Opens the menu and checks its six rows. The machine status, the power bill and the slow motion are not rows of it any more. */
+const menuRows = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
   await page.click('[aria-label="Menu"]');
   await page.waitForSelector('.pl-menu.paused', { timeout: 5000 });
-  await page.locator('.pl-util', { hasText: 'Tools' }).click();
-  const rows = [
-    ['.menu-info', 'the machine status is'],
-    ['.pl-sub-item:has-text("Zoom slow")', 'Zoom slow is'],
-    ['.pl-sub-item[title^="Power bill"]', 'the power bill is'],
-  ];
-  for (const [selector, what] of rows) {
-    check(
-      (await page.locator(`.pl-sub ${selector}`).count()) === (phone ? 1 : 0),
-      `${tag}: ${what} ${phone ? 'a Tools row' : 'not a Tools row'}`,
-    );
-  }
-};
-
-/** The power bill opens its card from the menu (the menu closes); Escape closes the card. */
-const billCard = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
-  const tag = tagOf(vp);
-  await page.click('.pl-sub-item[title^="Power bill"]');
-  await settle(page.locator('#bill-pop'));
+  const rows = await page.locator('.pl-menu.paused .pl-spine .pl-row .pl-label').allTextContents();
   check(
-    (await visible(page, '#bill-pop')) && (await menuClosed(page)),
-    `${tag}: the power bill row opens its card and the menu closes`,
+    rows.join('|') === 'Resume|Save now|Files|Settings|Help|Main menu',
+    `${tag}: the menu has six rows (${rows.join(', ')})`,
   );
-  await fits(page, `${tag} bill`);
-  await page.screenshot({ path: `${outDir}/hud-${vp.name}-bill.png` });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(150);
-  check((await page.locator('#bill-pop').count()) === 0, `${tag}: Escape closes the power bill card`);
+  check(
+    (await page.locator('.pl-menu.paused .pl-util, .pl-menu.paused .pl-sub-item[title^="Power bill"]').count()) === 0,
+    `${tag}: the menu has no Tools list and no power bill row`,
+  );
 };
 
-export async function menu(/** @type {Page} */ page, /** @type {Viewport} */ vp, /** @type {boolean} */ phone) {
+export async function menu(/** @type {Page} */ page, /** @type {Viewport} */ vp) {
   const tag = tagOf(vp);
-  await toolsRows(page, tag, phone);
+  await menuRows(page, tag);
   await page.screenshot({ path: `${outDir}/hud-${vp.name}-menu.png` });
-  if (phone) {
-    await billCard(page, vp);
-    return;
-  }
-  // Escape closes the Tools list first, then the menu
-  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(150);
   check(await menuClosed(page), `${tag}: Escape closes the menu`);

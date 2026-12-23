@@ -160,7 +160,7 @@ async function startGame(p) {
   await step('New game', CLICK, async () => p.click('text=New game', { timeout: CLICK }));
   await step('new-game screen (#ng-title)', CLICK, async () => p.waitForSelector('#ng-title', { timeout: CLICK }));
   if (MODE === 'game-max') {
-    await step('Sandbox', CLICK, async () => p.click('.ng-back >> text=Sandbox', { timeout: CLICK }));
+    await step('Sandbox', CLICK, async () => p.click('.ng-card[data-mode="sandbox"]', { timeout: CLICK }));
     await step('Assembled machine', CLICK, async () => p.click('text=Assembled machine', { timeout: CLICK }));
   } else {
     await step('No, I know the game', CLICK, async () => p.click('text=No, I know the game', { timeout: CLICK }));
@@ -168,7 +168,7 @@ async function startGame(p) {
   // (bench-modes clicks Start with a plain click; here the click does not wait for a navigation that never comes, the HUD wait below does)
   await step('Start', CLICK, async () =>
     // oxlint-disable-next-line typescript/no-deprecated -- the option still ends the click's wait for a navigation, and no other option does
-    p.click('.ng-back button.primary', { noWaitAfter: true, timeout: CLICK }),
+    p.click('.pl-menu.newgame .pl-row.hero', { noWaitAfter: true, timeout: CLICK }),
   );
   await step('hud (header.hud)', HUD, async () => p.waitForSelector('header.hud', { timeout: HUD }));
   await step('flight in from the room', 10_000, async () => p.waitForTimeout(4000)); // (the flight in from the room)
