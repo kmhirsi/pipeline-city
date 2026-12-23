@@ -9,7 +9,7 @@ import { Machine3D } from '../machine3d';
 import { whileHidden } from '../whileHidden';
 import { cheap, install, uncheap } from './build';
 import type * as buildTypes from './build';
-import { arrive, boardOf, callOff, changeOf, landed, leave, moving, stepMoves } from './partplay';
+import { arrive, boardOf, callOff, changeOf, few, landed, leave, moving, stepMoves } from './partplay';
 import type { Core } from './world';
 
 type Snap = ReturnType<typeof buildTypes.current>;
@@ -117,7 +117,8 @@ export function followMachine(c: Core, to: To, mk: string): void {
     // (a patch with no part to play in, many parts at once, shows at once: its new programs link at the next draw)
     arrive(mv, m, { ...play, link });
   } else {
-    newMachine(c, to, play);
+    // (many parts at once play no motion, as a game that starts or a save loaded: the new machine links no see-through program for them)
+    newMachine(c, to, few(change) ? play : null);
   }
 }
 

@@ -7,7 +7,19 @@ import type { Program } from '@/core/render/three/compile';
 import { dev } from '@/core/ui/testdata';
 import type { DeviceSnap } from '@/worker/game/types';
 import { PSU_BODY, PSU_COVER } from '../basement3d';
-import { arrive, boardOf, callOff, changeOf, finish, landed, leave, moving, newMoves, stepMoves } from './partplay';
+import {
+  arrive,
+  boardOf,
+  callOff,
+  changeOf,
+  few,
+  finish,
+  landed,
+  leave,
+  moving,
+  newMoves,
+  stepMoves,
+} from './partplay';
 import type * as partplayTypes from './partplay';
 
 type Object3D = threeTypes.Object3D;
@@ -99,6 +111,12 @@ describe('the change between the machine shown and a snapshot', () => {
     const change = changeOf([cpu, ram], [same, moved]);
     expect(change.gone).toStrictEqual([ram]);
     expect(change.came).toStrictEqual([moved]);
+  });
+
+  it('fits a motion only when a few parts change', () => {
+    expect(few({ gone: [ram], came: [ram2] })).toBe(true);
+    expect(few({ gone: [], came: [cpu, ram, ram2, psu] })).toBe(true);
+    expect(few({ gone: [cpu, ram, ram2], came: [psu, cpu] })).toBe(false);
   });
 
   it('gives the board the motions read: the tiers and the fitted parts', () => {

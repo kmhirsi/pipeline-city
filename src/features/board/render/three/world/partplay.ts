@@ -91,7 +91,7 @@ export const boardOf = (devs: readonly DeviceSnap[], at: { boardTier: number; ca
 });
 
 /** Do the changes fit a motion: a few parts at most? */
-const few = ({ gone, came }: Change): boolean => gone.length + came.length <= MOVES_MAX;
+export const few = ({ gone, came }: Change): boolean => gone.length + came.length <= MOVES_MAX;
 
 const isPsu = (d: DeviceSnap): boolean => d.kind === 'psu';
 
