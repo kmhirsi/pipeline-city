@@ -19,12 +19,14 @@ export function deskSlab(g: RoomGeo): Mesh {
 
 /**
  * The drawer unit under the desk's east end: a black-brown carcass from the floor to the top, five fronts with a dark gap round each, a grip
- * cut along each top edge. The carcass and the fronts are `board`s (the furniture's round edges).
+ * cut along each top edge and a slim black steel pull over it (the hand's hold; its own material, so it is a mesh of its own and the baked
+ * fronts stay as they are). The carcass and the fronts are `board`s (the furniture's round edges).
  */
 export function drawerUnit(g: RoomGeo): Mesh[] {
   const ped = { x: g.desk.x1 - PED.in, y: g.ys + DESK_TOP, w: PED.w, h: FLOOR_Y - g.ys - DESK_TOP };
   const alex = mat(0xff_ff_ff, { map: oak(VENEER, VENEER_GRAIN), roughness: 0.55 }),
-    slot = mat(0x05_06_08, { roughness: 0.9 });
+    slot = mat(0x05_06_08, { roughness: 0.9 }),
+    pull = mat(STEEL, { roughness: 0.38, metalness: 0.55 });
   const out = [
     board(ped, [300, DESK_D - 400], alex),
     rectBox({ x: ped.x + 260, y: ped.y + 40, w: ped.w - 520, h: ped.h - 80 }, DESK_D - 400, DESK_D - 380, slot),
@@ -35,6 +37,7 @@ export function drawerUnit(g: RoomGeo): Mesh[] {
     out.push(
       board(d, [DESK_D - 520, DESK_D - 300], alex),
       rectBox({ x: d.x + d.w / 2 - 1500, y: d.y, w: 3000, h: 220 }, DESK_D - 310, DESK_D - 290, slot),
+      rectBox({ x: d.x + d.w / 2 - 1560, y: d.y - 30, w: 3120, h: 85 }, DESK_D - 320, DESK_D - 70, pull),
     );
   }
   return out;
