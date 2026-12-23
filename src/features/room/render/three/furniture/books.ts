@@ -1,50 +1,15 @@
-// The bookcase's books: their spines (`spineTex`), a book leant into a gap (`leanInto`) and the books in a few instanced draws (`shelvedBooks`).
+// The bookcase's books: their spines (`spines.ts`), a book leant into a gap (`leanInto`) and the books in a few instanced draws (`shelvedBooks`).
 import { BoxGeometry, Color, Group, InstancedMesh, MeshBasicMaterial, Object3D } from 'three';
 import { paint, place } from '@/core/render/three/geometry';
 import { lowDetail } from '@/core/render/three/detail';
 import { mat } from '@/core/render/three/materials';
 import { rnd } from './seed';
+import { spineTex } from './spines';
 import { stripLit } from './strips';
 import type { Matrix4, Texture } from './types';
 
-/**
- * A book's spine: a pale cloth ground (each book's own colour tints it) and two or three quiet bands across it, a shade lighter or darker than
- * the cloth: no letters (at a reading distance a title is a soft band, and drawn letter by letter it reads as a barcode). Four modern designs:
- * a dark label and a rule at the foot; darker head and foot with a light label; plain with a rule at each end; a paperback (a long light title
- * band, a small mark at its foot).
- */
+/** The spine designs (`spineTex` in `spines.ts`): each is one instanced draw. */
 export const SPINES = 4;
-function spineTex(kind: number): Texture | null {
-  return paint({ w: 64, h: 512 }, (c, w, h) => {
-    c.fillStyle = '#d2d2d2';
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 260; i++) {
-      c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.07)';
-      c.fillRect(rnd() * w, rnd() * h, 1, 2 + rnd() * 6);
-    }
-    const band = (y: number, t: number, col: string) => {
-      c.fillStyle = col;
-      c.fillRect(0, y, w, t);
-    };
-    const light = 'rgba(255,255,255,0.3)',
-      dark = 'rgba(0,0,0,0.22)';
-    if (kind === 0) {
-      band(100, 210, dark);
-      band(h - 52, 6, light);
-    } else if (kind === 1) {
-      band(0, 70, dark);
-      band(h - 70, 70, dark);
-      band(130, 170, light);
-    } else if (kind === 2) {
-      band(46, 5, light);
-      band(h - 51, 5, light);
-    } else {
-      band(50, 300, light);
-      c.fillStyle = light;
-      c.fillRect(w / 2 - 10, h - 78, 20, 24);
-    }
-  });
-}
 
 /** How far a spine's round stands out of its book, a share of the book's depth (about 1 cm). */
 export const SPINE_ROUND = 0.045;
