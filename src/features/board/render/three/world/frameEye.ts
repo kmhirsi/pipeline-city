@@ -2,7 +2,7 @@
 // from the board view in; and the still of the room the next boot screen shows.
 import type { Graphics } from '@/app/graphics';
 import { saveStill } from '@/app/boot';
-import { applyView, heightAt } from '@/core/render/three/camera';
+import { applyView, heightAt, settled } from '@/core/render/three/camera';
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
@@ -45,19 +45,41 @@ export const eyeStep = (w: World, hour: number): Eye => {
   return { seenH, dark, near, day };
 };
 
+/** The frame's own draw is the still (`stillStep` said so): copied right after it, in the same task. */
+export const keepStill = (w: World): void => {
+  saveStill(w.stage.canvas);
+};
+
+/** The eye rests: where it goes, held by no turn; no part and no plug is carried. A still taken now holds no motion back. */
+const resting = ({ cam, grip, hands }: World): boolean => {
+  const { kind } = hands.hand;
+  return (
+    !cam.flying &&
+    grip.turning === null &&
+    settled(cam.view, cam.goal) &&
+    !hands.lift.busy &&
+    (kind === null || kind === '')
+  );
+};
+
 /**
- * A still of the room for the next boot screen: always from the overview's fixed angle, whatever the player looks at. A draw of its own, before
- * the frame's (which paints over it), in the same task: the buffer is not kept, so it is copied right after the draw.
+ * A still of the room for the next boot screen: always from the overview's fixed angle, whatever the player looks at. Taken only while the eye
+ * rests (`resting`): its draw and its copy hold the frame for some tens of ms, a hitch in a flight, a turn or a drag, unseen in a picture that
+ * stands. At the overview the frame's own draw is the still: true, and `frame` copies it after the draw. From another view it is a draw of
+ * its own, before the frame's (which paints over it), in the same task: the buffer is not kept, so it is copied right after the draw.
  * (not while the power lens darkens the picture: the title would show the dark)
  */
-export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; eye: Eye }): void => {
+export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; eye: Eye }): boolean => {
   const { stage, clock, cam } = w,
     { now, eye } = p,
     { camera, renderer, scene, post } = stage;
-  if (!(clock.revealed && p.on && !eye.dark && now - clock.stillAt > STILL_MS)) {
-    return;
+  if (!(clock.revealed && p.on && !eye.dark && now - clock.stillAt > STILL_MS && resting(w))) {
+    return false;
   }
   clock.stillAt = now;
+  if (cam.atOverview) {
+    return true;
+  }
   const ov = overview(w),
     h = heightAt(ov, LOOK_Z),
     nr = 1 - roomness(h);
@@ -70,4 +92,5 @@ export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; 
   applyView(camera, cam.view, aspect(w));
   post.setReach(eye.seenH);
   eyeAt(w, eye.near, eye.day);
+  return false;
 };

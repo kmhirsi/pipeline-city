@@ -3,7 +3,7 @@
 import { effective, loopLimit } from '@/app/graphics';
 import { snapshot, speed } from '@/app/store';
 import { drawStep, meterStep } from './frameDraw';
-import { eyeStep, stillStep } from './frameEye';
+import { eyeStep, keepStill, stillStep } from './frameEye';
 import { autoAdjust, heldBack, swapNext, warmStep } from './frameGate';
 import { caseStep, outlineStep } from './frameCase';
 import { liveStep } from './frameLive';
@@ -36,8 +36,11 @@ export function frame(w: World, now: number): void {
   if (warmStep(w, now)) {
     return;
   }
-  stillStep(w, { now, on: s !== null, g, eye });
+  const still = stillStep(w, { now, on: s !== null, g, eye });
   const draw = drawStep(w, { now, g, near: eye.near });
+  if (still && draw) {
+    keepStill(w);
+  }
   meterStep(w, { draw, eye, dt });
   probeStep(w, { now, draw, s, g });
   tierStep(w, { now, draw, g, fps, rawDt, t0 });

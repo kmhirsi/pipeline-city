@@ -26,7 +26,7 @@ The screen goes when the probe has settled, or at the latest `REVEAL_MS` after t
 
 - Four cells; one lights at a time and hops along (0.2 s a step), over a boot log of the stages done. All CSS: only transform and opacity move, so it runs while the build holds the main thread. It stops in the driver's link gaps (see below).
 - If the world cannot start (no WebGL, or the renderer throws), `main.tsx` calls `bootFail` (`boot.ts`): the screen stays, the bar and cells go, and it says why ("WebGL is not available" with help) and offers Try again. It used to fade out onto a black view with a HUD and no board. Tested with `--disable-3d-apis`.
-- The still: `saveStill` (`boot.ts`) copies the canvas (480 px JPEG) into `localStorage` `pc.bootStill` every 30 s while a game runs, from the overview's fixed angle (its own draw, whatever the player looks at). The next boot shows it, blurred, behind the screen. First visit: the shipped `public/boot-still.jpg`; if that is missing, no still.
+- The still: `saveStill` (`boot.ts`) copies the canvas (480 px JPEG) into `localStorage` `pc.bootStill` every 30 s while a game runs, from the overview's fixed angle, whatever the player looks at. It waits until the eye rests (no flight, turn or drag: `resting` in `world/frameEye.ts`), so its cost never lands in a motion. At the overview the frame's own draw is the still; from another view it is a draw of its own. The next boot shows it, blurred, behind the screen. First visit: the shipped `public/boot-still.jpg`; if that is missing, no still.
 
 ## Menu and flight
 

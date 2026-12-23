@@ -207,7 +207,9 @@ The stats overlay shows fps, average and p95 frame time, draw calls, and city tr
 
 `bench:3d` flags: `--preset High|Low`, `--only "a,b"` (scenario names such as `room idle`, `board idle`, `cpu idle`, `door first open`, `running room`, `room night hover`), `--size`, `--dpr`, `--gpu <regex>`, `--need-timers`, `--no-profile`, `--baseline old.json`, `--lowpower`. A portrait screen (a phone) skips `room night hover`: there the overview does not hold the case. It starts its own dev server on port 5197. `shot` uses port 5199. Both take `PORT`.
 
-`bench:3d` does not run the city toggles. It loads `?3d`, not `?debug`. City GPU cost on the RTX is not measured.
+`bench:3d` does not run the city toggles. It loads `?3d`, not `?debug`.
+
+City GPU cost on the RTX 5080 (2026-12-23, 2560x1355 at DPR 1.5, High, vsync on at 160 Hz, the 60 fps limit, frame times of the drawn frames over 5 s): the picture's target is about 6200 x 4000 with 2 samples, and a repaint costs 5 to 8 ms of GPU. The target does not resolve its depth (`resolveDepthBuffer: false`, `picture.ts`): nothing reads it, and the resolve copied the depth of the whole target on each repaint. Before: a zoom with the window on screen drew 53 fps with 78 late frames, the look out of the window 54 fps with 67. After: 60 fps and no late frame in both. With no fps limit the same views went from p95 38 to 44 ms to p95 25 ms. The target grows by whole steps of 256 px (`GROW`), so a zoom toward the window makes a new target a few times, not on each frame. What is left is the fill of the supersampled picture (about 5 ms at this size; 1.7 ms at City 1x).
 
 Last RTX 5080 run (`03fe0bc`, Chrome / ANGLE D3D11, GPU timers on, Auto-adjust off):
 

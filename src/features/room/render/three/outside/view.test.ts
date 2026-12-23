@@ -16,6 +16,7 @@ import type * as threeTypes from 'three';
 import { assert, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { debugLayer, debugStats } from '@/app/debug/city-layers';
 import { CITY_CUTS, LOW_EVERY, parseCityCuts } from './detail';
+import { GROW } from './picture';
 import { GRID } from './plan';
 import { Fleet } from './cars';
 import { Sweep, drawn } from './sweep';
@@ -68,6 +69,13 @@ function targetOf(v: OutsideView): threeTypes.WebGLRenderTarget | null {
   const target = dig(v, 'target');
   assert(target === null || target instanceof WebGLRenderTarget, 'the target is not a render target');
   return target;
+}
+
+/** The picture's size in its target (the outside camera's crop), and the sides of the target that holds it: whole steps (`picture.ts`). */
+function pictureOf(v: OutsideView): { w: number; h: number; held: [number, number] } {
+  const w = num(dig(v, 'cam', 'view', 'width')),
+    h = num(dig(v, 'cam', 'view', 'height'));
+  return { w, h, held: [Math.ceil(w / GROW) * GROW, Math.ceil(h / GROW) * GROW] };
 }
 
 /** The kit's materials that glow at night. */
@@ -322,9 +330,8 @@ describe('OutsideView.draw, flat (City 1x)', () => {
     draw();
     const big = targetOf(v);
     assert.exists(big);
-    expect(big.samples).toBe(2);
-    const w2 = big.width,
-      h2 = big.height;
+    const p2 = pictureOf(v);
+    expect([big.width, big.height, big.samples]).toStrictEqual([...p2.held, 2]);
     const release = vi.spyOn(big, 'dispose');
     debugLayer(v, 'flat', true);
     draw();
@@ -332,35 +339,32 @@ describe('OutsideView.draw, flat (City 1x)', () => {
     expect(small).not.toBe(big);
     expect(release).toHaveBeenCalledWith();
     assert.exists(small);
-    expect(small.width).toBe(w2 / 2);
-    expect(small.height).toBe(h2 / 2);
-    expect(small.samples).toBe(2);
+    const p1 = pictureOf(v);
+    expect([p1.w, p1.h]).toStrictEqual([p2.w / 2, p2.h / 2]);
+    expect([small.width, small.height, small.samples]).toStrictEqual([...p1.held, 2]);
     debugLayer(v, 'flat', false);
     draw();
     const back = targetOf(v);
     assert.exists(back);
-    expect(back.width).toBe(w2);
-    expect(back.height).toBe(h2);
-    expect(back.samples).toBe(2);
+    expect([back.width, back.height, back.samples]).toStrictEqual([...p2.held, 2]);
   });
 
   it('the flat toggle sets the quad scale, the target size and its samples on the next draw, both ways', () => {
     draw();
     const first = targetOf(v);
     assert.exists(first);
-    const w2 = first.width,
-      h2 = first.height;
-    expect([uniformOf(v, 'ss'), first.samples]).toStrictEqual([2, 2]);
+    const held2 = pictureOf(v).held;
+    expect([uniformOf(v, 'ss'), first.width, first.height, first.samples]).toStrictEqual([2, ...held2, 2]);
     debugLayer(v, 'flat', true);
     draw();
     const flat = targetOf(v);
     assert.exists(flat);
-    expect([uniformOf(v, 'ss'), flat.width, flat.height, flat.samples]).toStrictEqual([1, w2 / 2, h2 / 2, 2]);
+    expect([uniformOf(v, 'ss'), flat.width, flat.height, flat.samples]).toStrictEqual([1, ...pictureOf(v).held, 2]);
     debugLayer(v, 'flat', false);
     draw();
     const sharp = targetOf(v);
     assert.exists(sharp);
-    expect([uniformOf(v, 'ss'), sharp.width, sharp.height, sharp.samples]).toStrictEqual([2, w2, h2, 2]);
+    expect([uniformOf(v, 'ss'), sharp.width, sharp.height, sharp.samples]).toStrictEqual([2, ...held2, 2]);
   });
 });
 

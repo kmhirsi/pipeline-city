@@ -12,13 +12,17 @@ export interface PictureSize {
   ms: number;
 }
 
+/** A target grows by whole steps of this many pixels: a zoom toward the window widens its box every frame, and a new target each frame is a hitch. */
+export const GROW = 256;
+const stepUp = (px: number): number => Math.ceil(px / GROW) * GROW;
+
 export class CityPicture {
   target: WebGLRenderTarget | null = null;
   private ss = 1;
 
   /**
-   * The target for a picture of this size: within one scale it only grows, so a flight does not make a new one each frame; a change of scale
-   * (the `flat` toggle) takes the size it needs, and frees the old.
+   * The target for a picture of this size: within one scale it only grows, and by whole steps (`GROW`), so a flight does not make a new one
+   * each frame; a change of scale (the `flat` toggle) takes the size it needs, and frees the old.
    */
   fit({ rw, rh, ss, ms }: PictureSize): WebGLRenderTarget {
     const t = this.target;
@@ -26,10 +30,11 @@ export class CityPicture {
       return t;
     }
     const same = t && this.ss === ss ? t : null;
-    const w = same ? Math.max(rw, same.width) : rw,
-      h = same ? Math.max(rh, same.height) : rh;
+    const w = Math.max(stepUp(rw), same?.width ?? 0),
+      h = Math.max(stepUp(rh), same?.height ?? 0);
     t?.dispose();
-    const next = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: ms });
+    // (nothing reads the picture's depth after its draw: without this the resolve copies the depth of the whole target on each repaint)
+    const next = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: ms, resolveDepthBuffer: false });
     this.target = next;
     this.ss = ss;
     return next;
