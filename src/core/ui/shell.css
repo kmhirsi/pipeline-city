@@ -2751,13 +2751,15 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     overflow-x: auto;
   }
 
+  /* The five groups share the row in equal parts, so the last one stays on a 360 px screen. */
   .sw-tab {
-    flex: 1 0 auto;
+    flex: 1 1 0;
     flex-direction: column;
     justify-content: center;
     gap: 0.3rem;
+    min-width: 0;
     height: 3.6rem;
-    padding: 0 0.7rem;
+    padding: 0 0.2rem;
     font-size: 0.8rem;
   }
 
