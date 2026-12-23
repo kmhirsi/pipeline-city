@@ -1,6 +1,6 @@
 # Navigation rework: proposal
 
-Status: proposal. Nothing is implemented. No game source file is changed.
+Status: shell A with skin 2 is implemented (see "What was built" at the end). The mocks below are the design record.
 
 This folder holds mocks for a new navigation and UI shell. Look at `mocks/00-before-after.jpg` first. Then choose a shell (A, B or C) and answer the open decisions below.
 
@@ -164,3 +164,23 @@ node docs/pipeline-city-nav-ui/mock-sources/render.mjs 06-a-build # one page
 ```
 
 The mock code is throwaway. Do not import it into `src`.
+
+## What was built
+
+Shell A with skin 2 is in the game. The code is the source of truth. These points differ from the proposal or add to it.
+
+- Kit: `src/core/ui/shell.css` (classes with the `k-` prefix), tokens `--k-*` in `tokens.css`, and the panel frame `kit/Panel.tsx` (`PanelHead`, `PanelTabs`). Old hook class names stay. `shell.css` overrides old `ui.css` rules.
+- HUD: Stats tab (top left), Level tab or sandbox tools (top centre), Clock tab with pause, speeds and menu (top right). Dock (bottom centre): Parts, Shop, Jobs, Machine, Almanac, keys 1 to 5, with badges. View ladder Room > Case > Board > Chip (bottom left). Overlays Power, Airflow and Network (bottom right).
+- Panel slots: the right drawer holds Machine (tabs Overview, Power, Network, Trace; it opens the OS window). The bottom shelf holds Parts. The centre window holds Shop, Jobs, Almanac, OS and Levels. Only one centre window is open at a time (`shop/windowSlot.ts`). The part card stays a popup. The Shop does not pause the game.
+- Menus: the main menu is one column of rows with icons. New game is one window with two mode cards, one option and one Start (Enter starts). Settings is one window with a list of groups, uniform rows and the footer Hold to peek, Reset, Done.
+- The "Zoom slow motion" switch moved from the HUD to Settings > Interface.
+- The pause menu is: Resume, Save now, Files (Export game, Import game, New game), Settings, Help (Controls, Replay tutorial, Skip tutorial, Show hints again), Main menu. The old Tools list is gone.
+
+Not built (sample content of the mocks only):
+
+- Shop: search, filters, compare, quantity.
+- Part card: Upgrade, Remove, Sell.
+- Main menu: the save picture.
+- Pause: the stats strip.
+- Machine: the alert and the Report button.
+- Settings: search, and the Sound and Controls categories.

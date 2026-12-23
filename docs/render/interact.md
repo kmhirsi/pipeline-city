@@ -57,7 +57,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 
 ## Anchors (popups and pointers for the UI)
 
-`anchorOf(id)` returns the first screen rectangle `{ x, y, w, h, visible }` of a world id, in client px. `anchorsOf(id)` returns all of them. Recompute them when `cameraRev` (`src/app/interaction.ts`) changes. `hasTarget(id)` tells whether the id exists now.
+`anchorOf(id)` returns the first screen rectangle `{ x, y, w, h, visible }` of a world id, in client px. `anchorsOf(id)` returns all of them. Recompute them when `cameraRev` (`src/app/interaction.ts`) changes. `hasTarget(id)` tells whether the id exists now. `atRoom()` tells whether the camera is at the room view or on its way there (the View ladder lights its Room step from it).
 
 `viewInset` (`src/app/hover.ts`) is the space the HUD panels take. `InsetReporter` in `src/core/ui/Hud.tsx` writes it.
 
