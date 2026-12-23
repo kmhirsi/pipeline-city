@@ -11,6 +11,8 @@ const heroOf = async (/** @type {Page} */ page, /** @type {string} */ tag, /** @
   // (the key cap is a ::after of the button, so its accessible name reads "StartEnter": find it by class, read its text)
   const hero = page.locator('.ng-win .ng-foot .pl-row.hero');
   await settle(hero);
+  // (the window comes in over 240 ms: the layout check and the screenshot wait for it)
+  await page.waitForTimeout(400);
   const label = ((await hero.textContent()) ?? '').trim();
   check(label === (withSave ? 'Replace save and start' : 'Start'), `${tag}: the hero reads "${label}"`);
   check((await hero.count()) === 1, `${tag}: one hero button`);

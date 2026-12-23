@@ -49,9 +49,10 @@ export async function checkGeometry(page, vp, tag) {
     const [title, spine, hints] = ['.pl-title', '.pl-spine', '.pl-hints'].map((sel) =>
       document.querySelector(`.pl-menu.paused ${sel}`)?.getBoundingClientRect(),
     );
-    // the HUD tabs that lie over the title's columns: the title must start below each of them
+    // the HUD tabs that lie over the title's columns: the title must start below each of them. A hidden tab (the level tab at 844 x 390) covers nothing.
     const tabs = title
       ? [...document.querySelectorAll('header.hud > *')]
+          .filter((e) => getComputedStyle(e).visibility !== 'hidden')
           .map((e) => e.getBoundingClientRect())
           .filter((b) => b.left < title.right && b.right > title.left)
       : [];

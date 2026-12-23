@@ -89,7 +89,7 @@ const picks = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
   await tap(page, '.lens-toggle');
   await tap(page, '.lens-pop [data-hud="lens"]');
   const off = await toggleText();
-  check(off.endsWith('Lens'), `${tag}: the Lens button reads Lens when no lens is on`);
+  check(off.endsWith('Overlay'), `${tag}: the Overlay button reads Overlay when no overlay is on`);
 };
 
 /** The desktop dock: the Power lens button, and the P key. */
