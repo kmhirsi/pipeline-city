@@ -6,7 +6,8 @@ import { inset, Kind } from './basics';
 import { balconies, crown } from './crown';
 import { headLight, leds } from './leds';
 import type { Mass } from './mass';
-import { CLUTTER, clutter, FINE, flashing, PARAPET } from './roof';
+import { CLOSE, CLUTTER, clutter, FINE, NO_LAMPS, PARAPET } from './roof';
+import { flashing } from './roofing';
 import { signs } from './signs';
 import type { Building, Tier } from './types';
 
@@ -90,7 +91,7 @@ export function block(m: Mass, b: Building, away: number): void {
     const free = freeOf(b, t, i);
     if (away < CLUTTER && free.z1 - free.z0 > 10) {
       m.dry = true;
-      clutter(m, b, { r: free, y: t.y1, rand, fine: away < FINE });
+      clutter(m, b, { r: free, y: t.y1, rand, fine: away < FINE, close: away < CLOSE });
       m.dry = false;
     }
     walls(m, b, { t, i, head });
@@ -111,16 +112,15 @@ export function building(m: Mass, b: Building, away: number): void {
     head = headLight(b);
   for (const [i, t] of b.tiers.entries()) {
     walls(m, b, { t, i, head });
+    // the plant on the roof (on a podium, in the strip in front of the shaft, the side the window sees); its lamps light the roof and the
+    // parapet too; a flat block's balconies
+    const free = freeOf(b, t, i),
+      roof = { r: free, y: t.y1, rand, fine: away < FINE, close: away < CLOSE };
+    m.lamps(near && free.z1 - free.z0 > 10 ? clutter(m, b, roof) : NO_LAMPS);
     cap(m, b, { t, i, frame: parapet(m, b, { t, near }) });
-    // a flat block's balconies; the plant on the roof (on a podium, in the strip in front of the shaft, the side the window sees)
+    m.lamps(NO_LAMPS);
     if (near && b.style === 'band' && b.tiers.length === 1) {
       balconies(m, b, t);
-    }
-    if (near) {
-      const free = freeOf(b, t, i);
-      if (free.z1 - free.z0 > 10) {
-        clutter(m, b, { r: free, y: t.y1, rand, fine: away < FINE });
-      }
     }
   }
   crown(m, b, rand);

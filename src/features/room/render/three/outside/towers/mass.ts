@@ -1,8 +1,8 @@
 // The buildings' geometry (`building.ts` fills it, `rings.ts` makes a mesh of each ring): a vertex's place, normal, facade uv and the facade's
 // look, kept in typed arrays that grow as they fill.
-import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three';
-import { inset, Kind, Wide, wallsOf } from './basics';
-import type { BoxSides, Look, Paint, Rect, SignWash, UV, V3 } from './types';
+import { BufferAttribute, BufferGeometry, Color } from 'three';
+import { inset, Kind, wallsOf } from './basics';
+import type { BoxSides, Look, Paint, Rect, RoofLamps, SignWash, UV, V3 } from './types';
 
 /** The uv of a shape's or a ring's vertex: none. */
 const NO_UV: UV = [0, 0];
@@ -43,6 +43,8 @@ export class Mass {
   private f2 = 0;
   private w0 = 0;
   private w1 = 0;
+  /** A roof's second lamp (`lamps`), or none. */
+  private lamp: V3 | null = null;
   /** The signs that light the wall they hang on. */
   washes: SignWash[] = [];
   /** Only the night pieces: while on, a plain or roof vertex is dropped (a far Low block's lights, not its roof). */
@@ -75,6 +77,16 @@ export class Mass {
     [this.w0, this.w1] = v;
   }
 
+  /**
+   * A roof's two lamps by the next vertices that are no wall's (the roof, its parapet, what stands on it): each one's place, and its light (0:
+   * none; from 1, warm, to 2, cold). They take the floodlight's and the tint's places, which only a wall reads.
+   */
+  lamps({ a, b, lights }: RoofLamps): void {
+    this.fl = a;
+    this.flY = lights;
+    this.lamp = lights[1] > 0 ? b : null;
+  }
+
   /** What the next vertices are: their frame colour, kind, and tint, look, seed and reflection. */
   set(frame: number | Color, kind: Kind, { tint = 0, seed = 0, look = [1, 1, 0, 0], refl = 0 }: Paint = {}): this {
     if (typeof frame === 'number') {
@@ -83,6 +95,9 @@ export class Mass {
       this.c.copy(frame);
     }
     this.t.setHex(tint);
+    if (this.lamp && kind !== Kind.Facade && kind !== Kind.Home) {
+      [this.t.r, this.t.g, this.t.b] = this.lamp;
+    }
     this.lk = look;
     this.a0 = seed;
     this.a1 = kind;
@@ -104,7 +119,8 @@ export class Mass {
     this.washY = doubled(this.washY);
   }
 
-  private vert(p: V3, n: V3, uv: UV): void {
+  /** One vertex at p, its normal n and its uv, as `set` gave (three make a triangle, counter-clockwise seen from its front). */
+  vert(p: V3, n: V3, uv: UV): void {
     if (this.hidden || this.dry) {
       return;
     }
@@ -212,59 +228,14 @@ export class Mass {
     this.quad([at(r.x0, r.z0), at(r.x0, r.z1), at(i.x0, i.z1), at(i.x0, i.z0)], up, uvs);
   }
 
-  /** A geometry with no index (a cylinder, a cone) at (x, y, z), every vertex as `set` gave. */
-  shape(g: BufferGeometry, [x, y, z]: V3): void {
+  /** A geometry with no index (a cylinder, a cone) at (x, y, z), every vertex as `set` gave; with `k`, its own uv times k (a tank's staves, in metres). */
+  shape(g: BufferGeometry, [x, y, z]: V3, k?: UV): void {
     const p = g.getAttribute('position'),
-      n = g.getAttribute('normal');
+      n = g.getAttribute('normal'),
+      t = g.getAttribute('uv');
     for (let i = 0; i < p.count; i++) {
-      this.vert([p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z], [n.getX(i), n.getY(i), n.getZ(i)], NO_UV);
-    }
-  }
-
-  /**
-   * A skin through rings of corners, each ring turning the way a box's walls do, its faces flat. Each face's u runs along its lower edge, v is the
-   * height. `mids`: each ring's own middle, round which it holds a pixel's width far off.
-   */
-  skin(rings: readonly (readonly V3[])[], mids?: readonly V3[]): void {
-    for (let k = 0; k + 1 < rings.length; k++) {
-      const lo = rings[k],
-        hi = rings[k + 1];
-      if (lo && hi) {
-        this.skinBand([lo, hi], mids && [mids[k], mids[k + 1]]);
-      }
-    }
-  }
-
-  /** One band of `skin` between a ring and the next (and their middles, if given). */
-  private skinBand(
-    [lo, hi]: readonly [readonly V3[], readonly V3[]],
-    ends?: readonly [V3 | undefined, V3 | undefined],
-  ): void {
-    for (const [i, a] of lo.entries()) {
-      const j = (i + 1) % lo.length,
-        b = lo[j],
-        c = hi[j],
-        d = hi[i];
-      if (!b || !c || !d) {
-        continue;
-      }
-      const n = new Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2])
-        .cross(new Vector3(d[0] - b[0], d[1] - b[1], d[2] - b[2]))
-        .normalize();
-      const nn: V3 = [n.x, n.y, n.z],
-        len = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      const at = (p: V3, mid: V3 | undefined, u: number): void => {
-        if (mid) {
-          this.lk = [mid[0], 0, mid[2], Wide.Across];
-        }
-        this.vert(p, nn, [u, p[1]]);
-      };
-      at(a, ends?.[0], 0);
-      at(b, ends?.[0], len);
-      at(c, ends?.[1], len);
-      at(a, ends?.[0], 0);
-      at(c, ends?.[1], len);
-      at(d, ends?.[1], 0);
+      const uv: UV = k ? [t.getX(i) * k[0], t.getY(i) * k[1]] : NO_UV;
+      this.vert([p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z], [n.getX(i), n.getY(i), n.getZ(i)], uv);
     }
   }
 

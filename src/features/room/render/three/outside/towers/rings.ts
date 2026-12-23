@@ -6,9 +6,11 @@
 // desks or stacks; a home room by room), gathered in patches, each in its lamp's colour, and some turn on or off as the night goes. Far away each
 // pattern fades to its average where its scale is under a pixel, so it does not shimmer. The sky's light falls off down a wall toward the street.
 // A flat block near the window has its balconies. On the roofs: a parapet, a membrane, gravel, sedum or pavers, a stair and lift bulkhead with its
-// door, plant boxes, water tanks, solar panels, skylights, vents, air-conditioning units. The near roofs have the room's detail: the membrane's
-// seams and its flashing up the parapet, the rain's ponds and grime, a framed steel door on a step with a lamp and a canopy over it, plant boxes
-// on kerbs with their grilles, vent pipes in their boots and mushroom vents; the towers' masts, spires, lit lanterns and plant
+// door and its aerials, ducts, plant boxes, water tanks of staves on their frames, solar panels in framed modules, skylights, vents,
+// air-conditioning units. The near roofs have the room's detail: the membrane's seams, patches and drains and its flashing up the parapet, the
+// rain's ponds and grime, a framed steel door on a step with a lamp and a canopy over it, plant boxes on kerbs with their louvres and fans
+// (grilles the shader draws on a quad, `grille.ts`), vent pipes in their boots and mushroom vents; at night the door's lamp and a lamp on a
+// post each light a pool of the roof (`Mass.lamps`); the towers' masts, spires, lit lanterns and plant
 // screens, their LED bands, the red beacons blinking at night. The tall landmarks wear their own light after dark (a floodlit head, lit edges, a
 // lit crown; the tallest's a stepped spire), so the skyline is known by its shapes. A quiet few signs of abstract glyphs (no real words), neon or lit boxes, and shop fronts
 // each in its own light. A thin lit thing keeps a pixel's width far off, or it would flash as the view moves.

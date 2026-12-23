@@ -85,6 +85,14 @@ if (vLowFac == 0.0) {
     float sl = mix(max(smoothstep(0.44 - sw.x, 0.44 + sw.x, sd.x), smoothstep(0.44 - sw.y, 0.44 + sw.y, sd.y)), 0.2, smoothstep(0.2, 0.6, max(sw.x, sw.y)));
     diffuseColor.rgb = mix(vec3(0.012, 0.022, 0.06), vec3(0.3, 0.32, 0.34), sl * 0.6);
   }
+  else if (vLowKind == 10.0) {
+    // a grille on a quad, plainer than High's, in its casing's paint: a louvre's dark field in its frame, a fan's dark throat, a tank's hoops
+    vec2 gz = vLowLook.xy, gp = vLowFuv;
+    float gc = gz.x / max(vLowLook.w, 1.0);
+    if (vLowLook.z < 0.5) diffuseColor.rgb *= mix(1.0, 0.45, step(0.05, min(min(gp.x, gz.x - gp.x), min(gp.y, gz.y - gp.y))));
+    else if (vLowLook.z < 1.5) diffuseColor.rgb *= mix(1.0, 0.22, step(length(vec2((fract(gp.x / gc) - 0.5) * gc, gp.y - gz.y * 0.5)), min(gc, gz.y) * 0.43));
+    else if (vLowLook.z < 2.5) diffuseColor.rgb *= mix(1.0, 0.35, step(fract(gp.y / gz.y * 5.0 + 0.35), 0.11));
+  }
 }
 // by day a wall takes its own colour: its frame is the tower's vertex colour shaded by the atlas, its glass its raw tint, lit (not the frame's
 // colour dimmed by the glass). At night (fNight 1) the diffuse is what the map step left, as before; between, they mix

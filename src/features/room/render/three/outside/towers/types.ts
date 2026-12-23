@@ -40,10 +40,18 @@ export interface Top {
   cz: number;
 }
 
-/** A roof to fill: its rect r at height y, its building's stream, and `fine`: near enough for the small things. */
+/** A roof to fill: its rect r at height y, its building's stream, `fine`: near enough for the small things, and `close`: for the smallest. */
 export interface RoofAt {
   r: Rect;
   y: number;
   rand: () => number;
   fine: boolean;
+  close: boolean;
+}
+
+/** A roof's two lamps, as `Mass.lamps` takes them: each one's place, and its light (0: none; from 1, warm, to 2, cold). */
+export interface RoofLamps {
+  a: V3;
+  b: V3;
+  lights: readonly [number, number];
 }

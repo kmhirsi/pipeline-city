@@ -3,6 +3,7 @@ import { Color } from 'three';
 import { SEG } from '@/core/render/three/geometry';
 import { Kind, sized, Wide } from './basics';
 import type { Mass } from './mass';
+import { skin } from './skin';
 import type { Building, Tier, Top, V3 } from './types';
 
 /** What a spire's pieces share: the tier's middle, the blades' and eaves' metal, the lights' seed. */
@@ -19,7 +20,8 @@ const STAGES = [0.3, 0.24, 0.19, 0.15, 0.12] as const;
 
 /** A band of eight sides round the middle through these radii and heights, its flats facing the tower's walls. */
 function lathe(m: Mass, [cx, cz]: readonly [number, number], profile: readonly (readonly [number, number])[]): void {
-  m.skin(
+  skin(
+    m,
     profile.map(([r, y]) =>
       Array.from({ length: SEG.spireSides }, (_, i): V3 => {
         const a = -(i + 0.5) * ((Math.PI * 2) / SEG.spireSides);
@@ -54,7 +56,7 @@ function blade(
   } else {
     m.set(new Color(b.light).multiplyScalar(0.6), Kind.Led, { seed, look: [0, 0, 0, 0], refl: 1 });
   }
-  m.skin(rings, mids);
+  skin(m, rings, mids);
 }
 
 /** The glass stages from h up, each slimmer and shorter than the one below (from radius r), under a thin eave with a line of light. Where they end: the height and the radius. */

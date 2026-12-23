@@ -47,6 +47,13 @@ vec3 fLampCol(float t) {
   vec3 c = mix(vec3(0.74, 0.87, 1.0), vec3(1.0, 0.87, 0.68), smoothstep(0.0, 0.5, t));
   return mix(c, vec3(1.0, 0.62, 0.32), smoothstep(0.5, 1.0, t));
 }
+/** A roof lamp's light on this point: none (k 0), or from warm (k 1) to cold (k 2). It falls off with the distance, soft close by, to nothing ten metres off. */
+vec3 fLamp(vec3 at, float k) {
+  if (k < 0.5) return vec3(0.0);
+  vec3 l = at - vFW;
+  float d2 = dot(l, l), fall = clamp(1.0 - d2 / 100.0, 0.0, 1.0);
+  return mix(vec3(1.0, 0.74, 0.46), vec3(0.62, 0.8, 1.0), k - 1.0) * (fall * fall * max(dot(vFN, l) * inversesqrt(d2 + 1e-4), 0.0) * 4.0 / (2.0 + d2 * 0.25));
+}
 /**
  * The city as a pane's ray r sees it past the street's far side: two rows of towers round the horizon, the far one paler in the haze, each its own
  * height, against the sky; by day the hour's haze on them, one side of each in the sun; at night dark, their lit rooms and now and then a sign.

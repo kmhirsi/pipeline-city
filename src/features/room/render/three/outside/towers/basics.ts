@@ -2,7 +2,7 @@
 // a rect set in or sized round a middle, a building's foot and top tiers, and a box's walls.
 import type { Building, Rect, Tier, V3 } from './types';
 
-/** What a vertex is: an office's facade, a roof, a plain surface, a beacon, a lit crown, a band of LEDs, a home's facade (lit room by room), a solar panel, a sign, a spire in its floodlights. */
+/** What a vertex is: an office's facade, a roof, a plain surface, a beacon, a lit crown, a band of LEDs, a home's facade (lit room by room), a solar panel, a sign, a spire in its floodlights, a grille the shader draws on a quad (`grille.ts`). */
 export enum Kind {
   Facade = 0,
   Roof = 1,
@@ -14,6 +14,7 @@ export enum Kind {
   Solar = 7,
   Sign = 8,
   Flood = 9,
+  Grille = 10,
 }
 /** How a thin thing (a plain mast, a beacon, a line of LEDs) holds a pixel's width far off: `look` is its middle and this, the axes it grows on. */
 export enum Wide {
