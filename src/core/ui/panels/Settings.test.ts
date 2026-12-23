@@ -205,11 +205,11 @@ describe('the foot', () => {
     expect(buttons.some((t) => /peek/iu.test(t))).toBe(true);
   });
 
-  it('has a Back control', () => {
+  it('has a Done control, which goes back to the opener', () => {
     const buttons = all(tree())
       .filter((el) => el.type === 'button')
       .map((el) => text(childrenOf(el)).trim());
-    expect(buttons.some((t) => /back/iu.test(t))).toBe(true);
+    expect(buttons.some((t) => /^done$/iu.test(t))).toBe(true);
   });
 });
 

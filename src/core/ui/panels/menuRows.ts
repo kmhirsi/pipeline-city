@@ -9,6 +9,8 @@ import { buildOpen, galleryOpen } from '../state';
 
 export interface SpineRow {
   key: string;
+  /** The icon in the row's cell: what the row is, at a glance. */
+  icon: 'play' | 'plus' | 'wrench' | 'grid';
   label: string;
   meta?: string;
   hero?: boolean;
@@ -32,6 +34,7 @@ type Offer = NonNullable<Parameters<typeof startSim>[0]>;
 function continueRow(offer: Offer): SpineRow {
   return {
     key: 'continue',
+    icon: 'play',
     label: 'Continue',
     meta: saveSummary(offer, autosaveAt.value, Date.now()),
     hero: true,
@@ -41,14 +44,15 @@ function continueRow(offer: Offer): SpineRow {
   };
 }
 
-/** The spine's rows. Tags follow the stage order; the utility line takes the stage after the last row. */
+/** The spine's first rows; the menu adds Previous save, Load file and Settings after them (MainMenu.tsx). */
 export function menuRows(offer: Offer | null, ready: boolean): SpineRow[] {
   const rows: SpineRow[] = offer ? [continueRow(offer)] : [];
   rows.push(
     {
       key: 'new',
+      icon: 'plus',
       label: 'New game',
-      meta: offer ? 'Campaign · sandbox' : 'Campaign or sandbox',
+      meta: 'Campaign or sandbox',
       hero: !offer,
       run: () => {
         openNewGame();
@@ -56,6 +60,7 @@ export function menuRows(offer: Offer | null, ready: boolean): SpineRow[] {
     },
     {
       key: 'build',
+      icon: 'wrench',
       label: 'Build my PC',
       meta: ready ? buildsText(savedBuilds().length) : 'after loading',
       disabled: !ready,
@@ -65,6 +70,7 @@ export function menuRows(offer: Offer | null, ready: boolean): SpineRow[] {
     },
     {
       key: 'gallery',
+      icon: 'grid',
       label: 'Gallery',
       meta: ready ? partsText() : 'after loading',
       disabled: !ready,

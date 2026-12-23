@@ -6,6 +6,7 @@ import type { VNode } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { snapshot } from '@/app/store';
 import { Icon } from '../kit/Icons';
+import { PanelHead } from '../kit/Panel';
 import { fmtTicks } from '../logic';
 import { JobSprite } from '../kit/Sprite';
 import { ContractsSection } from '@/features/economy/ui/progress/ContractsSection';
@@ -16,24 +17,15 @@ import { PhaseBar } from './logParts';
 import { closeLog, logOpen, order, picked } from './logState';
 import { Detail, Macro } from './logViews';
 
-function LogHead({ count }: { count: number }) {
+function LogHead({ count, live }: { count: number; live: number }) {
   return (
-    <header class="alm-head">
-      <span class="alm-title">
-        <Icon name="clock" size={16} /> Job log
-      </span>
-      <span class="alm-sub">{count} finished</span>
-      <button
-        type="button"
-        class="close"
-        data-cue="ui_panel_close"
-        aria-label="Close job log"
-        title="Close (Esc)"
-        onClick={closeLog}
-      >
-        <Icon name="close" size={12} />
-      </button>
-    </header>
+    <PanelHead
+      icon="list"
+      title="Jobs"
+      sub={`${live} on the machine now · ${count} finished`}
+      closeLabel="Close job log"
+      onClose={closeLog}
+    />
   );
 }
 
@@ -145,7 +137,7 @@ export function LogPanel(): VNode | null {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the backdrop closes; Esc is the keyboard way
     <div
-      class="modal-back almanac-back joblog-back"
+      class="modal-back almanac-back joblog-back k-win-back"
       onClick={(ev) => {
         if (ev.target === ev.currentTarget) {
           closeLog();
@@ -153,17 +145,19 @@ export function LogPanel(): VNode | null {
       }}
     >
       <div
-        class={`card almanac joblog${all.length === 0 ? ' jl-none' : ''}`}
+        class={`card almanac joblog k-win k-plate lit${all.length === 0 ? ' jl-none' : ''}`}
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state
         role="dialog"
         aria-modal="true"
         aria-label="Job log"
       >
-        <LogHead count={all.length} />
-        {snap?.contracts && <ContractsSection contracts={snap.contracts} finished={finishedContracts} />}
-        {snap && live.length > 0 && <Now list={live} s={snap} />}
-        {all.length === 0 ? <p class="mute jl-empty">No job has ended yet.</p> : <LogBody all={all} />}
+        <LogHead count={all.length} live={live.length} />
+        <div class="k-win-body jl-win">
+          {snap?.contracts && <ContractsSection contracts={snap.contracts} finished={finishedContracts} />}
+          {snap && live.length > 0 && <Now list={live} s={snap} />}
+          {all.length === 0 ? <p class="mute jl-empty">No job has ended yet.</p> : <LogBody all={all} />}
+        </div>
       </div>
     </div>
   );

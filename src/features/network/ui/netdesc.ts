@@ -102,7 +102,7 @@ function describeNetRouter(ctx: NetDescCtx): Description {
     return {
       title: 'Router spot',
       plain:
-        'An empty spot next to the monitor. Drag a router from the inventory here: it works with the computer on and needs no power from your supply.',
+        'An empty spot next to the monitor. Drag a router from Parts here: it works with the computer on and needs no power from your supply.',
       nerd: `Routers: 100 Mbit / 2 clients up to 40 Gbit / 16 clients. ${BANDWIDTH_NERD}`,
     };
   }

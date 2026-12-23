@@ -26,7 +26,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: null,
     title: 'Welcome',
     flag: null,
-    text: 'Welcome to Pipeline City! This tiny workshop is yours now. Clients will bring you jobs on little USB sticks called keys. Your machine does each job and you get paid. First things first: you need a machine! Open the inventory (the box at the bottom) and drag the parts onto the board.',
+    text: 'Welcome to Pipeline City! This tiny workshop is yours now. Clients will bring you jobs on little USB sticks called keys. Your machine does each job and you get paid. First things first: you need a machine! Open Parts (key 1, at the bottom) and drag the parts onto the board.',
     targets: () => [INVENTORY_ID],
   },
   {
@@ -108,7 +108,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Plug in to the wall',
     flag: 'mainsConnected',
-    text: 'One last thing: electricity! The machine and its screen each have a power cord, and both lie loose by the wall socket under the desk. Drag each plug into a hole in the socket. Tip: the lightning button shows the power lens, a map of where the power goes.',
+    text: 'One last thing: electricity! The machine and its screen each have a power cord, and both lie loose by the wall socket under the desk. Drag each plug into a hole in the socket. Tip: the Power button (bottom right, key P) shows the power overlay, a map of where the power goes.',
     // the PC's cord first, then the monitor's: one plug at a time
     targets: (s) => {
       const c = ['pcmains', 'monmains'].find((id) => s.cables.find((y) => y.id === id)?.connected !== true);
@@ -172,7 +172,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Spend your first money',
     flag: 'firstPurchase',
-    text: `You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in your inventory.${
+    text: `You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in Parts.${
       BROKE
     }`,
     // The Shop, not the processor on the board: the cooler sits on top of it and takes the click.
@@ -188,7 +188,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Fit your new part',
     flag: null,
     done: (s) => !s.inventory.some((i) => fitsGeneralStep(s, i)),
-    text: `Your new part is waiting in the inventory. Drag it onto its socket and the machine swaps it in for you, waiting for a running job to finish first. Heads up: the operating system will need ${OS_RAM_KB}K of memory.`,
+    text: `Your new part is waiting in Parts. Drag it onto its socket and the machine swaps it in for you, waiting for a running job to finish first. Heads up: the operating system will need ${OS_RAM_KB}K of memory.`,
     targets: whileSwapQueued((s) => swapTargets(s.inventory.filter((i) => fitsGeneralStep(s, i)))),
   },
 ];

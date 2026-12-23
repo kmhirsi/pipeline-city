@@ -30,7 +30,7 @@ function netLines(s: Snapshot, kind: 'router' | 'isp', inv: InvItem | undefined)
     });
   }
   if (kind === 'router' && !cur && !inv) {
-    lines.push({ level: 'warn', text: 'No router yet. Buy one below, then drag it from the inventory to this spot.' });
+    lines.push({ level: 'warn', text: 'No router yet. Buy one below, then drag it from Parts to this spot.' });
   }
   lines.push(...netStateLines(s));
   return lines;

@@ -1,59 +1,104 @@
-// The HUD bar's read-outs: reputation, the machine phase chip and the network chip.
+// The Stats tab's read-outs (top left): cash, reputation, power and the machine's state. Each is an icon, a small label and a value.
 
 import type { JSX } from 'preact';
 import type { snapshot } from '../../app/store';
-import { netChipOf } from './hudFeatures';
 import { lit } from './hudLit';
 import { Icon } from './kit/Icons';
-import { fmtNum, isOsActivity, statusChip } from './logic';
-import { netOpen, toggleNet } from './state';
+import { billChip, fmtMoney, fmtNum, isOsActivity, statusChip } from './logic';
+import { machineTab, toggleBill, toggleStats } from './state';
 
-export function Reputation({ s }: { s: NonNullable<typeof snapshot.value> }): JSX.Element {
-  const perMin = s.demandRate * 60;
+type Snap = NonNullable<typeof snapshot.value>;
+
+/** The money. Its value stands alone in its box: the tutorial and the tests read it there. */
+export function Cash({ s }: { s: Snap }): JSX.Element {
   return (
-    <div
-      class={`stat ${lit('reputation')}`}
-      data-hud="reputation"
-      title={`Reputation ${fmtNum(s.reputation, 2)}: from how fast you answer. Demand ${fmtNum(perMin, 1)} keys a minute.`}
-    >
-      <Icon name="star" size={14} />
-      <span class="value">{fmtNum(s.reputation, 2)}</span>
+    <div class="hs hs-cash">
+      <span class="hs-col">
+        <span class="hs-lab">Cash</span>
+        <span
+          class={`hs-val big money ${lit('money')}`}
+          data-hud="money"
+          title="Money. Finish client keys to earn more."
+        >
+          {s.sandbox ? '∞' : fmtMoney(s.money)}
+        </span>
+      </span>
     </div>
   );
 }
 
-/** Machine phase chip: Off, POST, Waiting for key, Loading, Running, Writing, Remove key, Error + reason. */
-export function PhaseChip({ s }: { s: NonNullable<typeof snapshot.value> }): JSX.Element {
-  const c = statusChip(s);
-  // The chip pulses while the OS is doing work; `.paused` on the root stops it when the game is paused.
+export function Reputation({ s }: { s: Snap }): JSX.Element {
+  const perMin = s.demandRate * 60;
   return (
-    <span
-      class={`chip ${c.level} ${isOsActivity(s.phase) ? 'live' : ''}`}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the span is the chip the stylesheet shapes; the role makes it the live region
-      role="status"
-      title={c.title}
+    <div
+      class={`hs ${lit('reputation')}`}
+      data-hud="reputation"
+      title={`Reputation ${fmtNum(s.reputation, 2)}: from how fast you answer. Demand ${fmtNum(perMin, 1)} keys a minute.`}
     >
-      {c.text}
-    </span>
+      <Icon name="star" size={17} class="hs-ico gold" />
+      <span class="hs-col">
+        <span class="hs-lab">Reputation</span>
+        <span class="hs-val">{fmtNum(s.reputation, 2)}</span>
+      </span>
+    </div>
   );
 }
 
-/** Network chip: appears once a router exists, shows the link speed or why there is none. Opens the network panel. */
-export function NetChipButton({ s }: { s: NonNullable<typeof snapshot.value> }): JSX.Element | null {
-  const c = netChipOf(s);
-  if (!c) {
-    return null;
+/** What the wall gives now, and the bill that runs up. A click opens the Machine drawer on its Power tab. */
+export function PowerStat({ s }: { s: Snap }): JSX.Element {
+  const c = billChip(s);
+  let note = '';
+  if (c && s.bill) {
+    note = c.level === 'idle' ? `$${s.bill.accruedCost} bill` : c.text;
   }
   return (
     <button
       type="button"
-      class={`chip ${c.level}`}
+      class={`hs hs-btn ${lit('bill')}`}
       data-cue="ui_click"
-      title={c.title}
-      aria-pressed={netOpen.value}
-      onClick={toggleNet}
+      data-hud="bill"
+      aria-pressed={machineTab.value === 'power'}
+      title="Power: what the machine draws from the wall, and the bill. Click for the details."
+      onClick={toggleBill}
     >
-      <Icon name={c.icon} size={12} /> {c.text}
+      <Icon name="bolt" size={17} class="hs-ico" />
+      <span class="hs-col">
+        <span class="hs-lab">Power</span>
+        <span class="hs-val">
+          {fmtNum(s.energy.wallW, 0)}
+          <small>W</small>
+          {note !== '' && <small class={`hs-note ${c?.level ?? ''}`}>{note}</small>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** The machine's phase: Off, POST, Waiting for key, Loading, Running, Writing, Remove key, Error + reason. A click opens the Machine drawer. */
+export function MachineStat({ s }: { s: Snap }): JSX.Element {
+  const c = statusChip(s);
+  // The lamp pulses while the OS is doing work; `.paused` on the root stops it when the game is paused.
+  return (
+    <button
+      type="button"
+      class="hs hs-btn hs-machine"
+      data-cue="ui_click"
+      aria-label={`Machine ${c.text}`}
+      aria-pressed={machineTab.value === 'overview'}
+      title={c.title}
+      onClick={toggleStats}
+    >
+      <i class={`k-led ${c.level} ${isOsActivity(s.phase) ? 'live sim-anim' : ''}`} aria-hidden="true" />
+      <span class="hs-col">
+        <span class="hs-lab">Machine</span>
+        <span
+          class={`hs-val ${c.level}`}
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the span is the value the stylesheet shapes; the role makes it the live region
+          role="status"
+        >
+          {c.text}
+        </span>
+      </span>
     </button>
   );
 }

@@ -29,7 +29,7 @@ const installProblem =
       return SWITCH_OFF;
     }
     if (invOf(s, kind).length === 0) {
-      return `No ${kind} in the inventory. Buy one from a part on the board.`;
+      return `No ${kind} in Parts. Buy one from a part on the board.`;
     }
     return itemReason(s, kind);
   };
@@ -42,7 +42,7 @@ const coolerProblem: Problem = (s) => {
     return s.postBlocker;
   }
   if (invOf(s, 'cooler').length === 0) {
-    return 'No cooler in the inventory. Buy one from the cooler slot on the processor.';
+    return 'No cooler in Parts. Buy one from the cooler slot on the processor.';
   }
   return itemReason(s, 'cooler');
 };
@@ -54,7 +54,7 @@ const fanProblem: Problem = (s) => {
   const items = invOf(s, 'fan');
   const [first] = items;
   if (first === undefined) {
-    return 'No fan in the inventory. Buy one from the fan spot on the heatsink.';
+    return 'No fan in Parts. Buy one from the fan spot on the heatsink.';
   }
   const spots = coolerFanSpots(s);
   return items.some((i) => i.freeSlots.some((x) => spots.includes(x)))
@@ -201,8 +201,8 @@ const PROBLEMS: Partial<Record<StepId, Problem>> = {
   buyRouter: buyProblem('router1'),
   buyCase: buyWhileOff('case1', 'case'),
   buyBoard: buyWhileOff('board1', 'board'),
-  drive: placeProblem('storage', 'No drive in the inventory. Buy one first.'),
-  os: placeProblem('os', 'No operating system in the inventory. Buy one first.'),
+  drive: placeProblem('storage', 'No drive in Parts. Buy one first.'),
+  os: placeProblem('os', 'No operating system in Parts. Buy one first.'),
   bootOs: bootOsProblem,
   osIngest: osIngestProblem,
   osPaid: (s) => (s.phase === 'error' ? s.phaseReason : null),

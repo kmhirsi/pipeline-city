@@ -2,6 +2,7 @@
 
 import { batch, computed, effect, signal } from '@preact/signals';
 import { selected } from '../../app/hover';
+import { traceOpen } from '../../app/scrub';
 import { snapshot, speed } from '../../app/store';
 import * as logic from './logic';
 import * as settingsnav from './panels/settingsnav';
@@ -46,20 +47,43 @@ export const closeSettings = (): void => {
     }
   });
 };
-// The stats and network drawers dock on the same side: opening one closes the other.
-export const toggleStats = (): void => {
-  statsOpen.value = !statsOpen.value;
+// ---- the Machine drawer (the right edge): the stats, the power bill, the network and the trace are its tabs, one at a time ----
+
+export type MachineTab = 'overview' | 'power' | 'network' | 'trace';
+/** The tab the Machine drawer shows; null while it is closed. Each tab keeps its own open flag (the menu, the keys and the tutorial set them). */
+export const machineTab = computed<MachineTab | null>(() => {
   if (statsOpen.value) {
-    netOpen.value = false;
+    return 'overview';
   }
-};
-/** The network panel (opened from the HUD chip once a router exists). */
-export const toggleNet = (): void => {
-  netOpen.value = !netOpen.value;
+  if (billOpen.value) {
+    return 'power';
+  }
   if (netOpen.value) {
-    statsOpen.value = false;
+    return 'network';
   }
+  return traceOpen.value ? 'trace' : null;
+});
+/** Opens the Machine drawer on `tab` (null: closes it). The other tabs close: the drawer holds one. */
+export const openMachine = (tab: MachineTab | null): void => {
+  batch(() => {
+    statsOpen.value = tab === 'overview';
+    billOpen.value = tab === 'power';
+    netOpen.value = tab === 'network';
+    traceOpen.value = tab === 'trace';
+  });
 };
+const toggleTab = (tab: MachineTab) => (): void => {
+  openMachine(machineTab.value === tab ? null : tab);
+};
+/** The dock's Machine button: opens the drawer on its overview, or closes it. */
+export const toggleMachine = (): void => {
+  openMachine(machineTab.value === null ? 'overview' : null);
+};
+export const toggleStats = toggleTab('overview');
+/** The network tab (it has something to show once a router exists). */
+export const toggleNet = toggleTab('network');
+export const toggleBill = toggleTab('power');
+export const toggleTrace = toggleTab('trace');
 
 // ---- milestone screen (the ladder of levels; opened from the HUD level bar, the menu and a locked tile) ----
 

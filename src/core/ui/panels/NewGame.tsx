@@ -3,41 +3,25 @@ import type { VNode } from 'preact';
 import { useRef, useState, useEffect } from 'preact/hooks';
 import { autosaveOffer, snapshot, startNewGame } from '@/app/store';
 import { gameMenuOpen, resetTutorial } from '../state';
-import { cycleValue, moveFocus, mouseMayMoveFocus } from '../menuNav';
-import { DisplayTitle, TestPoint, TraceLayer } from '../kit/Pipeline';
-import { PHONE_QUERY } from '../kit/pipelineMarks';
+import { cycleValue, moveFocus } from '../menuNav';
+import { PanelHead } from '../kit/Panel';
 import { focusedElement } from '../focused';
+import { foot, modeCard, MODES, optionRow, optionsFor, WB } from './newGameParts';
 import { newGameMode, newGameOpen } from './newGameState';
 import { must } from '@/core/sim/must';
 import { saveFacts } from './loadgame';
 
-// The NEW GAME screen (SPEC §5.4, screen 04): a page of the Pipeline spine over the live room, not a dialog. Rows: IF (game type), ID (tutorial or
-// start with) and WB (start). Two clicks reach a game: New game on the menu, then Start. Start asks nothing; the warn line says what it replaces.
-// Keys: ↑ ↓ move between rows, ← → change the value of the focused row, Enter starts on WB, Esc goes back. Styles: ui.css (the Pipeline section).
+// The NEW GAME window (docs/pipeline-city-nav-ui, screen 02): one window over the room. Two mode cards (Campaign, Sandbox), one option under them
+// (the tutorial, or what a sandbox starts with) and one Start button. Two clicks reach a game: New game on the menu, then Start. Start asks
+// nothing; the warn line says what it replaces. Keys: ← → change the mode or the option, ↑ ↓ move between the cards, the option and Start,
+// Enter starts, Esc goes back. Styles: shell.css (New game).
 
-type Mode = 'campaign' | 'sandbox';
-const MODES: Mode[] = ['campaign', 'sandbox'];
-const WB = 2;
+type Mode = (typeof MODES)[number];
 
 interface Choices {
   mode: Mode;
   tutorialOn: boolean;
   assembled: boolean;
-}
-
-/** One branch row of the spine. */
-interface Row {
-  tag: string;
-  label: string | null;
-  rowMeta: string | null;
-}
-
-/** The choices of a row: the game type (0), the tutorial or the sandbox start (1). */
-function optionsFor(g: number, mode: Mode): string[] {
-  if (g === 0) {
-    return ['Campaign', 'Sandbox'];
-  }
-  return mode === 'campaign' ? ['On', 'Off'] : ['Assembled', 'Bare board'];
 }
 
 function selectedFor(g: number, { mode, tutorialOn, assembled }: Choices): number {
@@ -48,14 +32,7 @@ function selectedFor(g: number, { mode, tutorialOn, assembled }: Choices): numbe
   return first ? 0 : 1;
 }
 
-function modeName(game: { sandbox?: boolean } | null): string {
-  if (!game) {
-    return 'none';
-  }
-  return game.sandbox === true ? 'sandbox' : 'campaign';
-}
-
-/** The label of the start row, and what the start replaces. */
+/** The label of the Start button, and what the start replaces. */
 function startText(running: boolean, save: typeof autosaveOffer.value): { label: string; warn: string | null } {
   if (running) {
     return { label: 'Discard game and start', warn: 'Discards the game you are playing.' };
@@ -88,14 +65,12 @@ function start({ mode, tutorialOn, assembled }: Choices) {
   startNewGame(mode === 'sandbox' ? { sandbox: true, preassembled: assembled, maxed: assembled } : {});
 }
 
-/** The choices and the chosen row. Each opening starts on the asked mode, with the game type focused. */
+/** The choices. Each opening starts on the asked mode, with its card focused. */
 function useChoices(open: boolean) {
   const root = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>(newGameMode.value);
   const [assembled, setAssembled] = useState(true);
   const [tutorialOn, setTutorialOn] = useState(true);
-  const [at, setAt] = useState(0);
-  const lastKey = useRef<number | null>(null);
 
   const selected = (g: number): number => selectedFor(g, { mode, tutorialOn, assembled });
   const pick = (g: number, i: number) => {
@@ -108,35 +83,24 @@ function useChoices(open: boolean) {
     }
   };
 
-  // Opens on the chosen mode, with the game type focused.
+  // Opens on the chosen mode, with its card focused.
   useEffect(() => {
     if (!open) {
       return;
     }
     const m = newGameMode.value;
     setMode(m);
-    setAt(0);
     root.current?.querySelector<HTMLElement>(`[data-group="0"][data-i="${MODES.indexOf(m)}"]`)?.focus();
     // (runs once per opening)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // A resting mouse does not steal focus after a key press.
-  const hover = (g: number) => {
-    if (mouseMayMoveFocus(lastKey.current, Date.now())) {
-      setAt(g);
-    }
-  };
-  const keyed = () => {
-    // oxlint-disable-next-line react/immutability -- a ref: its write draws nothing
-    lastKey.current = Date.now();
-  };
-  return { root, mode, assembled, tutorialOn, at, setAt, selected, pick, hover, keyed };
+  return { root, mode, assembled, tutorialOn, selected, pick };
 }
 
 type Screen = ReturnType<typeof useChoices>;
 
-/** ↑ ↓ to a row: WB itself, or the chosen value of a branch row. */
+/** ↑ ↓ to a group: the Start button itself, or the chosen value of a radio group. */
 function focusGroup({ root, selected }: Screen, g: number) {
   if (g === WB) {
     root.current?.querySelector<HTMLElement>(`[data-group="${WB}"]`)?.focus();
@@ -145,155 +109,97 @@ function focusGroup({ root, selected }: Screen, g: number) {
   }
 }
 
-/** ← → change the value of a branch row. */
-function valueKey({ root, mode, selected, pick, setAt }: Screen, g: number, key: string) {
+/** ← → change the value of a radio group. */
+function valueKey({ root, mode, selected, pick }: Screen, g: number, key: string) {
   const i = cycleValue(optionsFor(g, mode).length, selected(g), key);
   pick(g, i);
-  setAt(g);
   focusValue(root, g, i);
 }
 
-function screenKey(screen: Screen, e: KeyboardEvent) {
+/** Enter on a card or an option starts the game. A start that replaces something only takes the focus: the next Enter starts. */
+function enterKey({ root }: Screen, destructive: boolean) {
+  const go = root.current?.querySelector<HTMLElement>(`[data-group="${WB}"]`);
+  if (destructive) {
+    go?.focus();
+  } else {
+    go?.click();
+  }
+}
+
+function screenKey(screen: Screen, e: KeyboardEvent, destructive: boolean) {
   if (e.key === 'Escape') {
     e.preventDefault();
     close();
+    return;
+  }
+  const focused = focusedElement();
+  if (e.key === 'Enter' && focused?.getAttribute('role') === 'radio') {
+    e.preventDefault();
+    enterKey(screen, destructive);
     return;
   }
   if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
     return;
   }
   e.preventDefault();
-  screen.keyed();
-  const g = Number(focusedElement()?.dataset['group']);
+  const g = Number(focused?.dataset['group']);
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     if (g === 0 || g === 1) {
       valueKey(screen, g, e.key);
     }
     return;
   }
-  const next = moveFocus(3, g, e.key);
-  screen.setAt(next);
-  focusGroup(screen, next);
+  focusGroup(screen, moveFocus(3, g, e.key));
 }
 
-// The rows are render functions, not components: the tests call `NewGameScreen` and read the buttons from the tree it returns.
-function branch({ screen, g, tag, label, rowMeta }: Row & { screen: Screen; g: number }) {
-  const { mode, at, setAt, selected, pick, hover } = screen;
-  return (
-    <div
-      class={`pl-row branch ${at === g ? 'pl-chip' : ''}`}
-      onPointerEnter={() => {
-        hover(g);
-      }}
-    >
-      <span class="pl-tag" data-tag={tag} aria-hidden="true" />
-      <span class="pl-text">
-        <span class="pl-vals" role="radiogroup" aria-label={label ?? (g === 0 ? 'Game type' : 'Options')}>
-          {label !== null && label !== '' && <span class="pl-label">{label}</span>}
-          {optionsFor(g, mode).map((o, i) => (
-            <button
-              type="button"
-              key={o}
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a styled button in a radio group: an input has no text content
-              role="radio"
-              aria-checked={selected(g) === i}
-              data-group={g}
-              data-i={i}
-              class="pl-val"
-              data-cue="ui_value_change"
-              onClick={() => {
-                pick(g, i);
-                setAt(g);
-              }}
-              onFocus={() => {
-                setAt(g);
-              }}
-            >
-              {o}
-            </button>
-          ))}
-        </span>
-        {rowMeta !== null && rowMeta !== '' && <span class="pl-meta-row">{rowMeta}</span>}
-      </span>
-    </div>
-  );
-}
-
-/** The WB row: start, and the warn line that says what it replaces. */
-function startRow({ screen, running, save }: { screen: Screen; running: boolean; save: typeof autosaveOffer.value }) {
-  const { at, setAt, hover } = screen;
-  const { label, warn } = startText(running, save);
-  // Destructive start (it replaces a save or discards a game): the label is --c-bad. Any other start keeps the label ink (SPEC §4.4, §5.5).
-  const destructive = running || save !== null;
-  return (
-    <div class="pl-wb">
-      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the label is the text of the spans inside */}
-      <button
-        type="button"
-        class={`pl-row hero ${destructive ? 'bad' : ''} ${at === WB ? 'pl-chip' : ''}`}
-        data-group={WB}
-        data-tag="WB"
-        data-cue="ui_confirm"
-        onClick={() => {
-          start(screen);
-        }}
-        onFocus={() => {
-          setAt(WB);
-        }}
-        onPointerEnter={() => {
-          hover(WB);
-        }}
-      >
-        <span class="pl-tag" data-tag="WB" aria-hidden="true" />
-        <span class="pl-text">
-          <span class="pl-label">{label}</span>
-        </span>
-      </button>
-      {warn !== null && warn !== '' && <p class="pl-wb-warn">{warn}</p>}
-    </div>
-  );
-}
+// The parts (cards, option row, foot) are render functions in newGameParts.tsx: the tests call `NewGameScreen` and read the buttons from the tree it returns.
 
 export function NewGameScreen(): VNode | null {
   const open = newGameOpen.value;
   const screen = useChoices(open);
   const save = autosaveOffer.value;
   const running = snapshot.value !== null;
-  const tp = !globalThis.window.matchMedia(PHONE_QUERY).matches;
 
   if (!open) {
     return null;
   }
 
-  const { root, mode, at } = screen;
-  const meta = `ID · new game · last played: ${modeName(snapshot.value ?? save)}`;
-  const ifMeta =
-    mode === 'campaign'
-      ? 'Bare board · starter crate · $600 · earn every part'
-      : 'Unlimited money · every part unlocked · slots, watts and heat still count';
+  const { label, warn } = startText(running, save);
+  const destructive = running || save !== null;
 
   return (
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the screen takes the keys of the focused rows inside it
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the screen takes the keys of the focused controls inside it
     <div
       class={`pl-menu newgame ${running ? 'ingame' : ''}`}
-      ref={root}
+      ref={screen.root}
       onKeyDown={(e) => {
-        screenKey(screen, e);
+        screenKey(screen, e, destructive);
       }}
     >
-      <button type="button" class="pl-back" data-cue="ui_back" onClick={close}>
-        ← Back<span class="pl-esc">Esc</span>
-      </button>
-      <div class="pl-stack">
-        <DisplayTitle lines={['New game']} lit={1} meta={meta} />
-        <nav class="pl-spine" aria-label="New game">
-          {branch({ screen, g: 0, tag: 'IF', label: null, rowMeta: ifMeta })}
-          {branch({ screen, g: 1, tag: 'ID', label: mode === 'campaign' ? 'Tutorial' : 'Start with', rowMeta: null })}
-          {startRow({ screen, running, save })}
-          {tp && <TestPoint />}
-        </nav>
-        <p class="pl-hints">↑ ↓ stage ← → value Enter start Esc back</p>
-        <TraceLayer root={root} at={at} source={1} tp={tp} />
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state */}
+      <div class="ng-win k-plate lit" role="dialog" aria-modal="true" aria-label="New game">
+        <PanelHead
+          icon="plus"
+          title="New game"
+          sub="Choose how to play. You can start another game at any time."
+          closeLabel="Close new game"
+          onClose={close}
+        />
+        <div class="ng-body">
+          <div class="ng-modes" role="radiogroup" aria-label="Game type">
+            {MODES.map((m, i) => modeCard(screen, m, i))}
+          </div>
+          {optionRow(screen)}
+        </div>
+        {foot({
+          label,
+          warn,
+          destructive,
+          onBack: close,
+          onStart: () => {
+            start(screen);
+          },
+        })}
       </div>
     </div>
   );

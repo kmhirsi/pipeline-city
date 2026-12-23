@@ -19,7 +19,16 @@ type HudIcon =
   | 'prev'
   | 'next'
   | 'eye'
-  | 'power';
+  | 'power'
+  | 'home'
+  | 'book'
+  | 'list'
+  | 'chev'
+  | 'lines'
+  | 'plus'
+  | 'wrench'
+  | 'folder'
+  | 'help';
 
 // Tiny stroke icons (16 px grid, currentColor). Used instead of sentences: bolt for power, flame for heat, clock for
 // speed and latency, dollar for price, lock for blocked, check for installed, box for the inventory.
@@ -115,6 +124,23 @@ const PATHS: Record<IconName | 'sun' | 'moon' | 'menu' | 'close' | 'stats' | 'ex
     ],
     // (Build my PC's power button)
     power: ['M8 1.8v5.4', 'M4.53 4.46A5.4 5.4 0 1 0 11.47 4.46'],
+    // (the game shell: the View ladder's room, the Almanac, the Jobs, a tab that opens, the menu)
+    home: ['M2.4 7.4 8 2.6l5.6 4.8', 'M3.8 6.6v6.8h8.4V6.6', 'M6.6 13.4V9.8h2.8v3.6'],
+    book: ['M3.4 2.4h8a1.2 1.2 0 0 1 1.2 1.2v10H4.6a1.2 1.2 0 0 1-1.2-1.2z', 'M3.4 11.4h9.2', 'M6 5.2h4'],
+    list: ['M5.6 4h8M5.6 8h8M5.6 12h8', 'M2.4 4h.01M2.4 8h.01M2.4 12h.01'],
+    chev: ['M4 6l4 4 4-4'],
+    lines: ['M2.5 4.4h11M2.5 8h11M2.5 11.6h11'],
+    // (the menus' rows: a new game, Build my PC and the tools, a file, the help)
+    plus: ['M8 3v10M3 8h10'],
+    wrench: [
+      'M10.3 2.3a3.5 3.5 0 0 0-3.4 4.6l-4.3 4.3a1.5 1.5 0 0 0 2.2 2.2l4.3-4.3a3.5 3.5 0 0 0 4.6-3.4l-2.3 2.2-1.9-.5-.5-1.9z',
+    ],
+    folder: ['M2.2 4h4l1.5 1.7h6.1v7.1H2.2z'],
+    help: [
+      'M8 1.9a6.1 6.1 0 1 0 0 12.2A6.1 6.1 0 0 0 8 1.9z',
+      'M6.2 6.4a1.9 1.9 0 1 1 2.8 1.6c-.6.3-1 .7-1 1.4',
+      'M8 11.5h.01',
+    ],
   };
 
 export function Icon({

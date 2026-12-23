@@ -13,7 +13,9 @@ const FS_MODULE = 'node:fs';
 const fs: unknown = await import(FS_MODULE);
 assert(isNodeFs(fs), 'node:fs loads');
 
-const css: string = fs.readFileSync(new URL('../../../core/ui/ui.css', import.meta.url), 'utf8');
+const sheet = (name: string): string => fs.readFileSync(new URL(`../../../core/ui/${name}`, import.meta.url), 'utf8');
+// (Hud.tsx imports ui.css, then shell.css: the rules of shell.css are the later ones)
+const css = `${sheet('ui.css')}\n${sheet('shell.css')}`;
 
 /** Rules of the sheet, flat: each block's selector text and declarations. @media wrappers are skipped (their rules are still read). */
 function rulesOf(text: string): { selector: string; decls: Record<string, string> }[] {
@@ -40,9 +42,11 @@ function rulesOf(text: string): { selector: string; decls: Record<string, string
 
 /** The Almanac's own classes: the backing, the panel, its parts (alm-*), and the descendant rules that style the panel's headings. */
 const ALMANAC = /\.(?:almanac-back|almanac|alm-[\w-]+)(?![\w-])/u;
-const almanacRules = rulesOf(css).filter((r) => ALMANAC.test(r.selector));
+/** The centre window (`.k-win` plate) and its scrim (`.k-win-back`), styled in shell.css: the Almanac is one of them. */
+const WINDOW = /#hud \.k-win(?:-back)?(?![\w-])/u;
+const almanacRules = rulesOf(css).filter((r) => ALMANAC.test(r.selector) || WINDOW.test(r.selector));
 /** The panel and backing rules only (the parts of the panel have their own checks below). */
-const panelRules = rulesOf(css).filter((r) => /\.(?:almanac-back|almanac)(?![\w-])/u.test(r.selector));
+const panelRules = rulesOf(css).filter((r) => WINDOW.test(r.selector));
 
 /** Every declaration value for a property, over the given rules, in source order. */
 const valuesOf = (rules: { decls: Record<string, string> }[], prop: string) =>
@@ -97,21 +101,24 @@ describe('Almanac edge-tab look (ticket #74, ADR 0001, SPEC 1 rules 5 to 7)', ()
     }
   });
 
-  it('the panel is backed by the one in-game backing colour, --c-shade-86 (not navy, not --bg)', () => {
-    const bgs = valuesOf(
-      panelRules.filter((r) => /\.almanac(?![\w-])/u.test(r.selector)),
-      'background',
+  it('the panel is filled with the one plate colour, --k-plate-solid (not navy, not --bg)', () => {
+    // the plate draws its own fill from `--fill`; the window box itself has no background
+    const fills = valuesOf(
+      panelRules.filter((r) => /#hud \.k-win(?![\w-])/u.test(r.selector)),
+      '--fill',
     );
-    expect(bgs.length, 'the panel sets a background').toBeGreaterThan(0);
-    for (const v of bgs) {
-      expect(v, `Almanac panel background ${v}`).toContain('--c-shade-86');
-      expect(v).not.toMatch(/--c-void|--c-stage|--c-panel|navy/u);
+    expect(fills.length, 'the window sets a fill').toBeGreaterThan(0);
+    for (const v of fills) {
+      expect(v, `Almanac panel fill ${v}`).toBe('var(--k-plate-solid)');
+    }
+    for (const v of valuesOf(panelRules, 'background').filter((x) => /#hud/u.test(x))) {
+      expect(v).toBe('none');
     }
   });
 
   it('no navy token behind the 3D view on the backing either', () => {
     for (const v of valuesOf(
-      panelRules.filter((r) => /\.almanac-back(?![\w-])/u.test(r.selector)),
+      panelRules.filter((r) => /\.k-win-back(?![\w-])/u.test(r.selector)),
       'background',
     )) {
       expect(v).not.toMatch(/--c-void|--c-stage|--c-panel|navy/u);

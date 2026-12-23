@@ -207,7 +207,7 @@ describe('the hero label names what is replaced', () => {
 describe('Back returns to the opener', () => {
   it('Back closes the screen and the main menu shows its New game row again', () => {
     openFromMenu();
-    click(buttonNamed(screenButtons(), /^← Back/u));
+    click(buttonNamed(screenButtons(), /^Back$/u));
     expect(() => screenButtons()).toThrow(/New game screen did not open/u);
     expect(menuRows().some((r) => titleOf(r).startsWith('New game'))).toBe(true);
   });

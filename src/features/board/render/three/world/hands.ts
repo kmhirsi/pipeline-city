@@ -17,6 +17,10 @@ export function openHands(s: Scope): Hands {
   });
   const pointers = openPointers(s, lift);
   const cues = new Cues3D((id) => anchorsOf(s, id));
-  setWorldAnchors({ anchorsOf: (id) => anchorsOf(s, id), flyTo: (id, o) => flyToId(s, id, o) });
+  setWorldAnchors({
+    anchorsOf: (id) => anchorsOf(s, id),
+    flyTo: (id, o) => flyToId(s, id, o),
+    atRoom: () => s.cam.atOverview,
+  });
   return { hand, lift, cues, pointers };
 }

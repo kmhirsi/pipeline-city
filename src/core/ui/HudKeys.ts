@@ -1,4 +1,4 @@
-// The HUD's keys: Space (pause), Esc (menu) and ? (controls). Both components show nothing.
+// The HUD's keys: Space (pause), Esc (menu), ? (controls) and 1 to 5 (the dock). The components show nothing.
 
 import { useEffect } from 'preact/hooks';
 import { selected } from '../../app/hover';
@@ -23,7 +23,7 @@ export function PauseKey(): null {
       if (typing(e)) {
         return false;
       }
-      return !document.querySelector('.modal-back, .ng-back, .pl-menu.paused, .pl-menu.settings');
+      return !document.querySelector('.modal-back, .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings');
     };
     const down = (e: KeyboardEvent) => {
       if (!mine(e)) {
@@ -68,7 +68,9 @@ export function MenuKeys(): null {
       if (typing(e)) {
         return;
       }
-      const taken = document.querySelector('[role="dialog"], [role="alertdialog"], .pl-menu.paused') !== null;
+      // (the Machine drawer takes Esc for itself: it closes first)
+      const taken =
+        document.querySelector('[role="dialog"], [role="alertdialog"], .pl-menu.paused, .k-drawer') !== null;
       if (e.key === '?') {
         if (taken && !controlsOpen.peek()) {
           return;
@@ -81,6 +83,34 @@ export function MenuKeys(): null {
         }
       } else if (e.key === 'Escape' && !taken && (selected.peek() ?? '') === '' && !dragging.peek()) {
         gameMenuOpen.value = true;
+      }
+    };
+    globalThis.window.addEventListener('keydown', down);
+    return () => {
+      globalThis.window.removeEventListener('keydown', down);
+    };
+  }, []);
+  return null;
+}
+
+/** A screen that covers the game (a dialog, the menu, Settings): the dock's keys wait. A window of the dock (`.k-win-back`) does not count: a digit switches it. */
+const COVERED =
+  '.modal-back:not(.k-win-back), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
+
+/** The digits 1 to 5 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac): each button carries its digit in `data-key`. */
+export function DockKeys(): null {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || typing(e)) {
+        return;
+      }
+      if (!/^[1-5]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
+        return;
+      }
+      const button = document.querySelector<HTMLElement>(`.dockbar [data-key="${e.key}"]`);
+      if (button && button.offsetParent !== null) {
+        e.preventDefault();
+        button.click();
       }
     };
     globalThis.window.addEventListener('keydown', down);

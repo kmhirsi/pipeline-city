@@ -14,6 +14,8 @@ export interface Anchor {
 export interface WorldAnchors {
   anchorsOf: (id: string) => Anchor[];
   flyTo: (id: string, opts: FlyOpts) => boolean;
+  /** Is the camera at the room view, or on its way there (the world's `cam.atOverview`)? */
+  atRoom: () => boolean;
 }
 let world3d: WorldAnchors | null = null;
 export function setWorldAnchors(w: WorldAnchors | null): void {
@@ -48,6 +50,14 @@ export function flyTo(id: string, opts: FlyOpts = {}): boolean {
   }
   opts.onDone?.(false);
   return false;
+}
+
+/**
+ * Is the camera at the room view, or on its way there? True from a flight to the room until a press, a wheel, a pinch or another flight.
+ * On a phone the room view frames the machine as closely as the case view does, so the size on screen cannot tell the two apart.
+ */
+export function atRoom(): boolean {
+  return world3d?.atRoom() ?? false;
 }
 
 /** Does the world currently have an object with this id (so `flyTo` / `highlight` can find it)? */

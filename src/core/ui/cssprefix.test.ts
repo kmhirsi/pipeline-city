@@ -20,14 +20,17 @@ const nodeUrl = urlMod;
 
 const fs = fsMod;
 
-const css: string = fs
-  .readFileSync(nodeUrl.fileURLToPath(new URL('ui.css', import.meta.url)), 'utf8')
-  .replaceAll(/\/\*[\s\S]*?\*\//gu, '');
-/** The declaration blocks of the sheet (the inner ones of an `@media` too). */
-const blocks = [...css.matchAll(/\{(?<body>[^{}]*)\}/gu)].map((m) => {
-  assert.exists(m[1]);
-  return m[1];
-});
+const read = (name: string): string =>
+  fs.readFileSync(nodeUrl.fileURLToPath(new URL(name, import.meta.url)), 'utf8').replaceAll(/\/\*[\s\S]*?\*\//gu, '');
+const css: string = read('ui.css');
+/** The declaration blocks of a sheet (the inner ones of an `@media` too). */
+const blocksOf = (sheet: string): string[] =>
+  [...sheet.matchAll(/\{(?<body>[^{}]*)\}/gu)].map((m) => {
+    assert.exists(m[1]);
+    return m[1];
+  });
+const blocks = blocksOf(css);
+const shellBlocks = blocksOf(read('shell.css'));
 
 /** True when the plain property comes before its prefixed twin in one block (the minifier keeps only the last of the two). */
 const plainFirst = (b: string): boolean => {
@@ -42,6 +45,11 @@ describe('ui.css vendor prefixes', () => {
     // game kept `-webkit-backdrop-filter` alone, which Chrome ignores: every panel lost its blur in the build and kept it in `npm run dev`.
     const bad = blocks.filter((b) => plainFirst(b));
     expect(bad).toStrictEqual([]);
+  });
+
+  it('shell.css writes -webkit-backdrop-filter before backdrop-filter too', () => {
+    expect(shellBlocks.length).toBeGreaterThan(0);
+    expect(shellBlocks.filter((b) => plainFirst(b))).toStrictEqual([]);
   });
 });
 

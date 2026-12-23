@@ -1,0 +1,3518 @@
+/* The game shell, skin 2 (docs/pipeline-city-nav-ui): the HUD's edge tabs, the dock, the view ladder, the overlay group, the messages and the frame
+   every panel shares. A surface is a flat dark plate with a 1 px frame line and corners cut at 45 degrees: no blur, no radius, no drop shadow.
+   Cyan is interaction, violet is progression, gold is reputation; green, amber and red are states. Words are plain and every place has an icon.
+   Loaded after ui.css (Hud.tsx). Every length is relative (docs/UI.md, "Scaling"); every motion takes a --d-* token (tokens.css). */
+
+/* ---------- The plate ---------- */
+
+/* The plate is drawn on ::before, so the cut corners never clip what opens from the element (a popover, a badge, an outline).
+   --tl --tr --br --bl: the cut of each corner. --et --er --eb --el: the frame line of each side (0px where the plate touches the screen edge).
+   (the refusal notice and the hint toasts are `.card` in Toasts.tsx: they take the plate here, not the old glass) */
+.k-plate,
+:where(.toast, .notice):not(.menu-toast) {
+  --tl: 0px;
+  --tr: 0px;
+  --br: 0px;
+  --bl: 0px;
+  --et: 1px;
+  --er: 1px;
+  --eb: 1px;
+  --el: 1px;
+  --cl: var(--k-line-2);
+  --frame: var(--k-line-2);
+  --fill: var(--k-plate);
+
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.k-plate::before,
+:where(.toast, .notice):not(.menu-toast)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: solid var(--frame);
+  border-width: var(--et) var(--er) var(--eb) var(--el);
+  background:
+    linear-gradient(135deg, var(--cl) calc(var(--tl) * 0.7071 + 1px), transparent 0),
+    linear-gradient(225deg, var(--cl) calc(var(--tr) * 0.7071 + 1px), transparent 0),
+    linear-gradient(315deg, var(--cl) calc(var(--br) * 0.7071 + 1px), transparent 0),
+    linear-gradient(45deg, var(--cl) calc(var(--bl) * 0.7071 + 1px), transparent 0), var(--fill);
+  background-origin: border-box;
+  clip-path: polygon(
+    var(--tl) 0,
+    calc(100% - var(--tr)) 0,
+    100% var(--tr),
+    100% calc(100% - var(--br)),
+    calc(100% - var(--br)) 100%,
+    var(--bl) 100%,
+    0 calc(100% - var(--bl)),
+    0 var(--tl)
+  );
+  pointer-events: none;
+}
+
+/* The lit plate: what the player works with now. */
+.k-plate.lit {
+  --cl: var(--k-cyan);
+  --frame: var(--k-cyan-line);
+}
+
+.k-plate.lit::before {
+  box-shadow: inset 0 0 2.1rem rgb(59 227 255 / 7%);
+}
+
+/* ---------- Small parts ---------- */
+
+/* A key cap: the key that does the same as the button it sits on. */
+.k-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.358rem;
+  height: 1.358rem;
+  padding: 0 0.37rem;
+  border: 1px solid var(--k-line-2);
+  border-bottom-width: 0.123rem;
+  border-radius: 0;
+  background: rgb(150 175 230 / 5%);
+  font: 500 0.71rem/1 var(--f-mono);
+  color: var(--k-ink-2);
+}
+
+.k-kbd.s {
+  min-width: 1.111rem;
+  height: 1.111rem;
+  padding: 0 0.247rem;
+  border-bottom-width: 1px;
+  font-size: 0.68rem;
+  color: var(--k-ink-3);
+}
+
+/* A count on a button. */
+.k-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.235rem;
+  height: 1.111rem;
+  padding: 0 0.309rem;
+  background: var(--k-cyan);
+  color: var(--k-cyan-ink);
+  font: 500 0.71rem/1 var(--f-mono);
+}
+
+/* A state lamp: grey is off, green runs, amber waits or warns, red is a fault. */
+.k-led {
+  flex: none;
+  width: 0.556rem;
+  height: 0.556rem;
+  background: #505c7c;
+}
+
+.k-led.ok {
+  background: var(--c-ok);
+  box-shadow: 0 0 0.617rem rgb(109 255 166 / 80%);
+}
+
+.k-led.warn {
+  background: var(--c-warn);
+  box-shadow: 0 0 0.617rem rgb(255 194 71 / 75%);
+}
+
+.k-led.bad {
+  background: var(--c-bad);
+  box-shadow: 0 0 0.617rem rgb(255 90 120 / 75%);
+}
+
+.k-led.live {
+  animation: live var(--d-loop) ease-in-out infinite;
+}
+
+/* A row of slanted cells: progress to a goal. */
+.k-pips {
+  display: inline-flex;
+  gap: 0.185rem;
+}
+
+.k-pips i {
+  width: 0.926rem;
+  height: 0.494rem;
+  background: rgb(150 175 230 / 18%);
+  transform: skewX(-24deg);
+}
+
+.k-pips i.on {
+  background: var(--k-violet);
+  box-shadow: 0 0 0.556rem rgb(166 139 255 / 65%);
+}
+
+/* An icon button. */
+.k-ibtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  min-width: 2.346rem;
+  height: 2.346rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--k-ink-2);
+}
+
+.k-ibtn:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.k-ibtn.on {
+  background: var(--k-cyan-bg);
+  color: var(--k-cyan);
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+}
+
+/* A choice of a few values: square cells in one frame. */
+.k-seg {
+  display: inline-flex;
+  box-sizing: border-box;
+  border: 1px solid var(--k-line-2);
+  background: rgb(0 0 0 / 30%);
+}
+
+.k-seg > button {
+  position: relative;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 2.593rem;
+  height: 1.975rem;
+  padding: 0 0.556rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 0.802rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+/* (`:where` keeps these two as light as a plain step, so a panel's own tab rule stands on equal ground) */
+.k-seg > button:where(:not(:first-child)) {
+  box-shadow: inset 1px 0 0 var(--k-line);
+}
+
+.k-seg > button:hover:where(:enabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.k-seg > button.on {
+  background: var(--k-cyan-bg);
+  color: var(--k-cyan);
+  box-shadow:
+    inset 0 0 0 1px var(--k-cyan-line),
+    inset 0 -0.123rem 0 var(--k-cyan);
+}
+
+/* A button: one cut corner. The primary button is the only solid cyan thing on a screen. */
+.k-btn {
+  --c: var(--k-cut-sm);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.556rem;
+  box-sizing: border-box;
+  height: 2.346rem;
+  padding: 0 1.111rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: linear-gradient(315deg, var(--k-line-2) calc(var(--c) * 0.7071 + 1px), transparent 0), var(--k-cell);
+  background-origin: border-box;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+  font: 600 0.957rem/1 var(--f-cond);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--k-ink);
+  white-space: nowrap;
+}
+
+.k-btn:focus-visible {
+  outline-offset: -0.25rem;
+}
+
+.k-btn:hover:not(:disabled) {
+  border-color: var(--k-line-3);
+  background: linear-gradient(315deg, var(--k-line-3) calc(var(--c) * 0.7071 + 1px), transparent 0), var(--k-cell-2);
+  background-origin: border-box;
+}
+
+.k-btn.primary {
+  border-color: var(--k-cyan);
+  background: linear-gradient(315deg, transparent calc(var(--c) * 0.7071), var(--k-cyan) 0);
+  background-origin: border-box;
+  color: var(--k-cyan-ink);
+}
+
+.k-btn.primary:hover:not(:disabled) {
+  border-color: #9af1ff;
+  background: linear-gradient(315deg, transparent calc(var(--c) * 0.7071), #9af1ff 0);
+  background-origin: border-box;
+}
+
+.k-btn.sm {
+  --c: 0.432rem;
+
+  height: 1.852rem;
+  padding: 0 0.741rem;
+  font-size: 0.833rem;
+}
+
+/* A text button inside a message. */
+.k-link {
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 600 0.864rem/1 var(--f-sans);
+  color: var(--k-cyan);
+}
+
+.k-link:hover:not(:disabled) {
+  background: var(--k-cyan-bg);
+  color: #9af1ff;
+}
+
+/* ---------- The top bar: three edge tabs ---------- */
+
+/* The stats (left), the level (centre) and the clock (right). The centre tab keeps the middle of the screen while the side tabs leave it the room. */
+.hud {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: start;
+}
+
+#hud > .hud {
+  pointer-events: none;
+}
+
+.hud-side {
+  display: flex;
+  align-items: stretch;
+  height: var(--k-tab-h);
+  pointer-events: auto;
+}
+
+.hud-left {
+  --br: var(--k-cut);
+  --et: 0px;
+  --el: 0px;
+
+  grid-column: 1;
+  justify-self: start;
+  padding: 0 0.617rem 0 0.864rem;
+}
+
+.hud-center {
+  --bl: var(--k-cut);
+  --br: var(--k-cut);
+  --et: 0px;
+
+  grid-column: 2;
+  justify-self: center;
+}
+
+.hud-right {
+  --bl: var(--k-cut);
+  --et: 0px;
+  --er: 0px;
+
+  grid-column: 3;
+  justify-self: end;
+  align-items: center;
+  padding: 0 0.988rem 0 0.741rem;
+}
+
+/* A read-out: an icon, a small name and the value. */
+.hs {
+  display: flex;
+  align-items: center;
+  gap: 0.679rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 1.235rem;
+  white-space: nowrap;
+}
+
+.hs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.37rem;
+  min-width: 0;
+}
+
+.hs-lab {
+  font: 600 0.741rem/1 var(--f-cond);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+  white-space: nowrap;
+}
+
+.hs-val {
+  display: flex;
+  align-items: baseline;
+  gap: 0.309rem;
+  font: 600 1.42rem/1 var(--f-cond);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: var(--k-ink);
+  white-space: nowrap;
+}
+
+.hs-val small {
+  font: 500 0.741rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.hs-val.big {
+  font-size: 1.914rem;
+}
+
+.hs-val.warn,
+.hs-val small.warn {
+  color: var(--c-warn);
+}
+
+.hs-val.bad,
+.hs-val small.bad {
+  color: var(--c-bad);
+}
+
+.hs-val .hs-note {
+  margin-left: 0.309rem;
+}
+
+.hs-ico {
+  color: var(--k-ink-3);
+}
+
+.hs-ico.gold {
+  color: var(--k-gold);
+}
+
+/* The rule between two read-outs: slanted, as the cut corners. */
+.hs-sep {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 1.049rem 0;
+  background: var(--k-line-2);
+  transform: skewX(-18deg);
+}
+
+/* A read-out that opens its panel. */
+button.hs-btn {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: 0;
+  color: inherit;
+  text-align: left;
+}
+
+button.hs-btn:focus-visible {
+  outline-offset: -0.2rem;
+}
+
+button.hs-btn:hover:not(:disabled) {
+  background: var(--k-cell);
+}
+
+button.hs-btn[aria-pressed='true'],
+button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0 -0.123rem 0 var(--k-cyan);
+}
+
+.hs-machine .k-led {
+  margin: 0 0.185rem;
+}
+
+/* (the machine's state can be a sentence: it never pushes the level off the middle) */
+.hs-machine .hs-val {
+  display: block;
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.money {
+  font-family: var(--f-cond);
+  color: var(--k-ink);
+}
+
+.hs-time .hs-val {
+  font-family: var(--f-cond);
+}
+
+/* The level: its badge, its name and the goal as slanted cells. The whole tab is one button (it opens the levels). */
+.lvl {
+  display: flex;
+  align-items: center;
+  gap: 0.864rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 1.358rem 0 1.235rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: 0;
+  color: inherit;
+  text-align: left;
+}
+
+.lvl:focus-visible {
+  outline-offset: -0.2rem;
+}
+
+.lvl:hover:not(:disabled) {
+  background: var(--k-cell);
+}
+
+.lvl .hs-sep {
+  margin: 0.988rem 0.247rem;
+}
+
+.lvl-n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.346rem;
+  height: 2.346rem;
+  background: var(--k-violet);
+  clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%);
+  font: 600 1.358rem/1 var(--f-cond);
+  color: var(--k-violet-ink);
+}
+
+.lvl-name {
+  max-width: 12rem;
+  overflow: hidden;
+  font: 600 1.235rem/1 var(--f-cond);
+  letter-spacing: 0.02em;
+  color: var(--k-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lvl-prog {
+  display: flex;
+  align-items: center;
+  gap: 0.617rem;
+  min-height: 1.235rem;
+}
+
+.lvl-num {
+  font: 500 0.802rem/1 var(--f-mono);
+  color: var(--k-ink-2);
+  white-space: nowrap;
+}
+
+.lvl-chev {
+  color: var(--k-ink-3);
+}
+
+.lvl:hover .lvl-chev {
+  color: var(--k-cyan);
+}
+
+/* A sandbox pins the rules level: its tools stand in the centre tab. */
+.hud-sbx {
+  align-items: center;
+  gap: 0.494rem;
+  padding: 0 1.235rem;
+}
+
+.hud-sbx .lvl-chip,
+.hud-sbx .sbx-chip {
+  box-sizing: border-box;
+  height: 2.099rem;
+  padding: 0 0.741rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+  font: 600 0.864rem/1 var(--f-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-ink-2);
+}
+
+.hud-sbx .lvl-chip {
+  background: rgb(166 139 255 / 14%);
+  box-shadow: inset 0.123rem 0 0 var(--k-violet);
+  color: var(--k-violet);
+}
+
+.hud-sbx .lvl-chip:hover:not(:disabled),
+.hud-sbx .sbx-chip:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.hud-sbx .sbx-chip.on {
+  background: var(--k-cyan-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--k-cyan-line),
+    inset 0 -0.123rem 0 var(--k-cyan);
+  color: var(--k-cyan);
+}
+
+/* The clock: pause, the speeds and the menu. */
+.speedctl {
+  display: flex;
+  align-items: center;
+  gap: 0.494rem;
+  padding: 0 0.864rem 0 0.617rem;
+}
+
+.speedctl .pp {
+  gap: 0.432rem;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+
+/* Paused is a state, not a choice: amber, with the word. */
+.speedctl .pp[aria-pressed='true'] {
+  padding: 0 0.741rem 0 0.617rem;
+  background: rgb(255 194 71 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(255 194 71 / 55%);
+  color: var(--c-warn);
+}
+
+.pp-state {
+  font: 600 0.864rem/1 var(--f-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* (while paused, the lit step is the speed the game goes back to: marked, not lit) */
+:where(.speedctl.stopped) .k-seg > button.on {
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line-2);
+  color: var(--k-ink-2);
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+  padding-left: 0.617rem;
+}
+
+/* ---------- The lane under the level: what the game tells the player ---------- */
+
+.hud-lane {
+  position: fixed;
+  top: var(--k-tab-h);
+  left: 50%;
+  z-index: 29;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.37rem;
+  width: max-content;
+  max-width: min(94vw, 46rem);
+  transform: translateX(-50%);
+}
+
+#hud > .hud-lane {
+  pointer-events: none;
+}
+
+.hud-lane > * {
+  pointer-events: auto;
+}
+
+/* A short message: an icon, a bold word, a plain sentence and (some) one action. */
+.k-toast {
+  --bl: var(--k-cut-sm);
+  --br: var(--k-cut-sm);
+  --fill: var(--k-plate-solid);
+
+  display: flex;
+  align-items: center;
+  gap: 0.617rem;
+  min-height: 2.346rem;
+  padding: 0.3rem 1.111rem 0.3rem 0.864rem;
+  font: 400 0.864rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.k-toast b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.k-toast > .ico {
+  flex: none;
+  color: var(--k-ink-3);
+}
+
+/* A refused action and a hint decide what the player does next: 1 rem text on the solid plate. */
+.notice,
+.toast {
+  --bl: var(--k-cut-sm);
+  --br: var(--k-cut-sm);
+  --fill: var(--k-plate-solid);
+
+  display: flex;
+  align-items: center;
+  gap: 0.617rem;
+  max-width: 100%;
+  min-height: 2.346rem;
+  padding: 0.3rem 0.617rem 0.3rem 0.864rem;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--k-ink);
+}
+
+.notice {
+  --cl: var(--c-warn);
+  --frame: rgb(255 194 71 / 60%);
+
+  color: var(--c-warn);
+  font-weight: 600;
+}
+
+.notice > span,
+.toast > span {
+  flex: 1;
+}
+
+.toast > .ico {
+  color: var(--c-warn);
+}
+
+/* stylelint-disable-next-line no-descending-specificity -- the earlier selector is the kit's segment (.k-seg): the two never match one element */
+:is(.notice, .toast) > button {
+  flex: none;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 1rem;
+  line-height: 0.8;
+  color: var(--k-ink-2);
+}
+
+:is(.notice, .toast) > button:hover:where(:enabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.toasts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.37rem;
+  max-width: 100%;
+}
+
+/* Before a game the notice stands over the main menu (`.stack.over-menu`). */
+.stack.over-menu {
+  padding-bottom: 0.6rem;
+}
+
+/* ---------- The bottom edge: the dock, the view ladder, the overlays ---------- */
+
+/* The stack: the shelf of parts over the dock, centred. */
+.stack {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.stack > * {
+  pointer-events: auto;
+}
+
+.stack > .invbar {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.invbar > * {
+  pointer-events: auto;
+}
+
+/* The dock: the five places of the game. Each is a key, an icon and a word. */
+.dockbar {
+  --tl: var(--k-cut);
+  --tr: var(--k-cut);
+  --eb: 0px;
+
+  display: flex;
+  align-items: center;
+  gap: 0.494rem;
+  max-width: 100%;
+  height: var(--k-dock-h);
+  padding: 0 0.741rem;
+}
+
+.dock-cap {
+  flex: none;
+  width: 1.605rem;
+  height: 3.457rem;
+  background: repeating-linear-gradient(135deg, rgb(130 150 195 / 30%) 0 0.123rem, transparent 0.123rem 0.494rem);
+  opacity: 0.8;
+}
+
+.invbtn {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.494rem;
+  box-sizing: border-box;
+  width: 6.42rem;
+  height: 4.198rem;
+  padding: 0;
+  border: 1px solid var(--k-line);
+  border-radius: 0;
+  background: linear-gradient(315deg, var(--k-line) 0.519rem, transparent 0), var(--k-cell);
+  background-origin: border-box;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.617rem), calc(100% - 0.617rem) 100%, 0 100%);
+  color: var(--k-ink-2);
+}
+
+/* (the cut corner would crop an outline: the focus ring and the guide's pulse are drawn inside the button) */
+.invbtn:focus-visible {
+  outline-offset: -0.25rem;
+}
+
+.invbtn:hover:not(:disabled) {
+  border-color: var(--k-line-3);
+  background: linear-gradient(315deg, var(--k-line-3) 0.519rem, transparent 0), var(--k-cell-2);
+  background-origin: border-box;
+  color: var(--k-ink);
+}
+
+.invbtn.on,
+.invbtn.on:hover:not(:disabled) {
+  border-color: var(--k-cyan-line);
+  background:
+    linear-gradient(315deg, var(--k-cyan) 0.519rem, transparent 0),
+    linear-gradient(180deg, rgb(59 227 255 / 22%), rgb(59 227 255 / 6%));
+  background-origin: border-box;
+  box-shadow: inset 0 0.123rem 0 var(--k-cyan);
+  color: var(--k-cyan);
+}
+
+.invbtn.pulse {
+  animation: k-pulse var(--d-loop) ease-in-out infinite;
+}
+
+@keyframes k-pulse {
+  0%,
+  100% {
+    border-color: var(--c-warn);
+    box-shadow: inset 0 0 0 0.123rem var(--c-warn);
+  }
+
+  50% {
+    border-color: rgb(255 194 71 / 30%);
+    box-shadow: inset 0 0 0 0.123rem transparent;
+  }
+}
+
+.invbtn-lab {
+  font: 600 0.833rem/1 var(--f-cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.invbtn .k-kbd {
+  position: absolute;
+  top: 0.309rem;
+  left: 0.309rem;
+  border: 0;
+  background: none;
+}
+
+.invbtn.on .k-kbd {
+  color: var(--k-cyan);
+}
+
+.invbtn .k-badge {
+  position: absolute;
+  top: 0.37rem;
+  right: 0.37rem;
+}
+
+/* The two corner tabs of the bottom edge. */
+.hud-view,
+.hud-lens {
+  position: fixed;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  height: var(--k-foot-h);
+  padding: 0 1.358rem 0 1.605rem;
+  animation: hud-in var(--d-long) ease var(--d-trace) backwards;
+}
+
+.hud-foot-lab {
+  flex: none;
+}
+
+/* The view ladder: four steps, from the room down to the chip. The step the camera is at is solid. */
+.hud-view {
+  --tr: var(--k-cut);
+  --eb: 0px;
+  --el: 0px;
+
+  left: 0;
+  gap: 0.864rem;
+}
+
+.view-steps {
+  display: flex;
+}
+
+.view-step {
+  gap: 0.494rem;
+  box-sizing: border-box;
+  height: 2.099rem;
+  margin-left: -0.432rem;
+  padding: 0 1.358rem 0 1.481rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell-2);
+  clip-path: polygon(0 0, calc(100% - 0.679rem) 0, 100% 50%, calc(100% - 0.679rem) 100%, 0 100%, 0.679rem 50%);
+  font: 500 0.864rem/1 var(--f-sans);
+  letter-spacing: 0;
+  color: var(--k-ink-2);
+}
+
+.view-step:first-child {
+  margin-left: 0;
+  padding-left: 0.864rem;
+  clip-path: polygon(0 0, calc(100% - 0.679rem) 0, 100% 50%, calc(100% - 0.679rem) 100%, 0 100%);
+}
+
+.view-step:focus-visible {
+  outline-offset: -0.2rem;
+}
+
+.view-step:hover:not(:disabled) {
+  background: rgb(150 175 230 / 22%);
+  color: var(--k-ink);
+}
+
+/* (the lit step stays lit under the pointer: else its key cap goes dark on dark) */
+.view-step.on,
+.view-step.on:hover:not(:disabled) {
+  background: var(--k-cyan);
+  font-weight: 600;
+  color: var(--k-cyan-ink);
+}
+
+.view-step.on .k-kbd {
+  border-color: rgb(2 26 34 / 35%);
+  background: none;
+  color: var(--k-cyan-ink);
+}
+
+/* The overlays: each dims the room and lights one thing. */
+.hud-lens {
+  --tl: var(--k-cut);
+  --eb: 0px;
+  --er: 0px;
+
+  right: 0;
+  gap: 0.37rem;
+}
+
+.hud-lens .hud-foot-lab {
+  margin-right: 0.494rem;
+}
+
+.lens-pop {
+  display: contents;
+}
+
+.lensbtn {
+  gap: 0.494rem;
+  box-sizing: border-box;
+  height: 2.099rem;
+  padding: 0 0.617rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+  font: 500 0.864rem/1 var(--f-sans);
+  letter-spacing: 0;
+  color: var(--k-ink-2);
+}
+
+.lensbtn:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  box-shadow: inset 0 0 0 1px var(--k-line-3);
+  color: var(--k-ink);
+}
+
+/* (a lit button stays lit under the pointer) */
+.lensbtn.on,
+.lensbtn.on:hover:not(:disabled) {
+  background: var(--k-cyan-bg);
+  box-shadow:
+    inset 0 0 0 1px var(--k-cyan-line),
+    inset 0 -0.123rem 0 var(--k-cyan);
+  color: var(--k-cyan);
+}
+
+.lens-toggle {
+  display: none;
+}
+
+/* ---------- The frame every panel shares ---------- */
+
+.k-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.864rem;
+  box-sizing: border-box;
+  height: 4.074rem;
+  padding: 0 0.864rem 0 1.235rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.k-head::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 5.309rem;
+  height: 0.123rem;
+  background: var(--k-cyan);
+  box-shadow: var(--k-glow);
+}
+
+.k-head-ico {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.222rem;
+  height: 2.222rem;
+  background: var(--k-cyan);
+  color: var(--k-cyan-ink);
+}
+
+.k-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.k-title {
+  margin: 0;
+  font: 600 1.481rem/1 var(--f-cond);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--k-ink);
+}
+
+.k-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.432rem;
+  margin: 0.432rem 0 0;
+  overflow: hidden;
+  font: 400 0.802rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-close {
+  flex: none;
+  gap: 0.494rem;
+  box-sizing: border-box;
+  height: 2.099rem;
+  padding: 0 0.37rem 0 0.617rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--k-ink-3);
+}
+
+.k-close:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.k-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.123rem;
+  box-sizing: border-box;
+  height: 2.9rem;
+  padding: 0 0.494rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+/* stylelint-disable-next-line no-descending-specificity -- the earlier selector is the kit's segment (.k-seg): the two never match one element */
+.k-tabs > button {
+  position: relative;
+  gap: 0.432rem;
+  padding: 0 0.741rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 0.895rem/1 var(--f-sans);
+  letter-spacing: 0;
+  color: var(--k-ink-3);
+}
+
+.k-tabs > button:hover:where(:enabled) {
+  background: var(--k-cell);
+  color: var(--k-ink);
+}
+
+.k-tabs > button.on {
+  background: none;
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.k-tabs > button.on::after {
+  content: '';
+  position: absolute;
+  right: 0.494rem;
+  bottom: -1px;
+  left: 0.494rem;
+  height: 0.123rem;
+  background: var(--k-cyan);
+  box-shadow: var(--k-glow);
+}
+
+.k-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.741rem;
+  box-sizing: border-box;
+  height: 3.333rem;
+  padding: 0 1.235rem;
+  border-top: 1px solid var(--k-line);
+  background: rgb(0 0 0 / 28%);
+}
+
+/* A drawer: a panel on the right edge, between the clock and the overlays. The board stays in view beside it. */
+.k-drawer {
+  --tl: var(--k-cut);
+  --bl: var(--k-cut);
+  --er: 0px;
+  --fill: var(--k-plate-solid);
+
+  position: fixed;
+  top: calc(var(--k-tab-h) + 1.6rem);
+  right: 0;
+  bottom: calc(var(--k-foot-h) + 1.5rem);
+  z-index: 19;
+  display: flex;
+  flex-direction: column;
+  width: 27.2rem;
+  max-width: 100%;
+  color: var(--k-ink-2);
+  animation: k-drawer-in var(--d-trace) ease both;
+}
+
+@keyframes k-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.2rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* (the trace's lines are long: its tab takes a wider drawer) */
+.k-drawer[data-tab='trace'] {
+  width: 31rem;
+}
+
+.k-drawer-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0.25rem 1.235rem 1rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* A section of a drawer: a small caps name, then a dotted rule to the edge. */
+.k-drawer-body h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.617rem;
+  margin: 1.05rem 0 0.55rem;
+  font: 600 0.741rem/1 var(--f-cond);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+.k-drawer-body h3::after {
+  content: '';
+  flex: 1;
+  height: 0.247rem;
+  background: repeating-linear-gradient(90deg, var(--k-line-2) 0 0.247rem, transparent 0.247rem 0.556rem);
+  opacity: 0.7;
+}
+
+/* A line of a drawer: a plain name, then its figure. The names are words in the sans face; only the figures are mono. */
+.k-drawer-body :is(.kv, .bar-row) {
+  align-items: center;
+  min-height: 1.667rem;
+  margin: 0;
+  font: 400 0.895rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.k-drawer-body .bar-row {
+  grid-template-columns: 7.4rem 1fr 4.8rem;
+  gap: 0.617rem;
+}
+
+.k-drawer-body :is(.kv, .bar-row) > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.k-drawer-body :is(.kv, .bar-row) b {
+  font: 500 0.864rem/1 var(--f-mono);
+  color: var(--k-ink);
+}
+
+/* (the network's cells are flat plates, as every other cell of the shell) */
+.k-drawer-body :is(.net-seg, .net-speed span, .net-step) {
+  border-radius: 0;
+}
+
+.k-drawer-body .tracedock .trace-head {
+  padding-right: 0;
+}
+
+/* The trace's step and filter buttons: square cells, not the old round pills. */
+.k-drawer .k-drawer-body :where(.trace-steps, .trace-filter) > [type='button'] {
+  min-height: 1.852rem;
+  padding: 0 0.617rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+  font: 500 0.802rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.k-drawer .k-drawer-body :where(.trace-steps, .trace-filter) > [type='button']:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.k-drawer .k-drawer-body :where(.trace-filter) > [type='button'].on {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+  color: var(--k-cyan);
+}
+
+/* ---------- The centre window ---------- */
+
+/* A task that takes the whole attention: the Shop, the Jobs, the Almanac, the OS, the levels. It stands between the top tabs and the dock and
+   dims the scene. The tabs and the dock stay lit and in reach: a dock button (or its digit) changes the window. The slot holds one window
+   (windowSlot.ts). `#hud` in the selector: these rules replace the older look of each panel, whatever its own classes weigh. */
+#hud .k-win-back {
+  z-index: 24;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: calc(var(--k-tab-h) + 2.7rem) 1.5rem calc(var(--k-dock-h) + 1.2rem);
+  background: rgb(3 5 9 / 62%);
+  backdrop-filter: none;
+}
+
+#hud .k-win {
+  --tl: var(--k-cut-lg);
+  --br: var(--k-cut-lg);
+  --fill: var(--k-plate-solid);
+
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(100%, 86.4rem);
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  clip-path: none;
+  color: var(--k-ink-2);
+  animation: k-win-in var(--d-trace) ease both;
+}
+
+@keyframes k-win-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#hud .k-win.shop {
+  width: min(100%, 92rem);
+}
+
+#hud .k-win.almanac {
+  width: min(100%, 82rem);
+}
+
+#hud .k-win.joblog,
+#hud .k-win.ospanel {
+  width: min(100%, 66rem);
+}
+
+/* (a short window is only as tall as what it shows) */
+#hud .k-win.ms,
+#hud .k-win.jl-none {
+  align-self: center;
+  width: min(100%, 46rem);
+  height: auto;
+}
+
+/* (the head's close button is in the row, not pinned to a corner) */
+#hud .k-head .k-close {
+  position: static;
+  padding: 0 0.37rem 0 0.617rem;
+  line-height: 1;
+}
+
+.k-win-body {
+  flex: 1;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 1.1rem 1.235rem 1.2rem;
+}
+
+.jl-win {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.k-win .k-foot {
+  justify-content: center;
+  font: 400 0.802rem/1.3 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+/* The Shop: the categories, the parts, the part that is picked. A rule stands between two columns. */
+.k-win .shop-rail {
+  gap: 0.123rem;
+  padding-right: 0.864rem;
+  border-right: 1px solid var(--k-line);
+}
+
+.k-win .shop-rail button {
+  min-height: 2.2rem;
+  border-radius: 0;
+  font: 500 0.895rem/1 var(--f-sans);
+  letter-spacing: 0;
+  color: var(--k-ink-2);
+}
+
+.k-win .shop-rail button em {
+  margin-left: auto;
+  font: 500 0.741rem/1 var(--f-mono);
+  font-style: normal;
+  color: var(--k-ink-3);
+}
+
+.k-win .shop-rail button:hover:where(:enabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.k-win .shop-rail button.on {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0.185rem 0 0 var(--k-cyan);
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.k-win .shop-rail button.on em {
+  color: var(--k-cyan);
+}
+
+.k-win .shop-detail {
+  padding-left: 1rem;
+  border-left: 1px solid var(--k-line);
+}
+
+/* The 3D view's Spin, Reset and close: square small buttons on the frame line, as the rest of the window. */
+.k-win .showcase-bar > button[type='button'] {
+  gap: 0.37rem;
+  height: 1.852rem;
+  padding: 0 0.617rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+  font: 500 0.802rem/1 var(--f-sans);
+  letter-spacing: 0;
+  color: var(--k-ink-2);
+}
+
+.k-win .showcase-bar > button[type='button']:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.k-win .showcase-bar > button[type='button'].on {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+  color: var(--k-cyan);
+}
+
+/* The OS window's list of programs: square tiles in the frame, not the old round cards. */
+#hud .k-win :is(.os-tile, .os-banner) {
+  border-radius: 0;
+}
+
+/* The Almanac's progress, beside its title. */
+.k-head .dx-prog .bar {
+  width: 9rem;
+}
+
+/* The levels: the ladder is the window's body. */
+.k-win .ms-list {
+  padding: 1rem 1.235rem;
+}
+
+/* (its rows, chips and part tiles: square, in the frame's look, not the old round glass) */
+.k-win :is(.ms-row, .ms-chips .chip, .ms-unl .ut) {
+  border-radius: 0;
+}
+
+.k-win .ms-chips .chip {
+  font-family: var(--f-sans);
+}
+
+/* ---------- The shelf: the spare parts, over the dock ---------- */
+
+.inv {
+  --tl: var(--k-cut);
+  --tr: var(--k-cut);
+  --fill: var(--k-plate-solid);
+
+  width: min(100%, 72rem);
+  padding: 0;
+  color: var(--k-ink-2);
+}
+
+.inv .inv-head {
+  gap: 0.864rem;
+  height: 3.21rem;
+  margin: 0;
+  padding: 0 0.494rem 0 0.864rem;
+}
+
+.inv .k-head-ico {
+  width: 2.099rem;
+  height: 2.099rem;
+}
+
+.inv .inv-title {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0.494rem;
+  font-size: 1.235rem;
+}
+
+.inv .inv-title b {
+  font: 500 0.864rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+/* The kinds of part, as tabs: the chosen one is ink with a lit underline. */
+.inv .inv-chips,
+.inv .inv-fit {
+  flex: 1;
+  flex-wrap: nowrap;
+  align-self: stretch;
+  gap: 0.123rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.inv .inv-head .inv-chips button {
+  position: relative;
+  flex: none;
+  gap: 0.37rem;
+  height: 100%;
+  padding: 0 0.679rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 0.864rem/1 var(--f-sans);
+  letter-spacing: 0;
+  color: var(--k-ink-3);
+}
+
+.inv .inv-chips button span {
+  font-size: inherit;
+}
+
+.inv .inv-chips button:hover:where(:enabled) {
+  background: var(--k-cell);
+  color: var(--k-ink);
+}
+
+.inv .inv-chips button.on {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.inv .inv-chips button.on::after {
+  content: '';
+  position: absolute;
+  right: 0.494rem;
+  bottom: -1px;
+  left: 0.494rem;
+  height: 0.123rem;
+  background: var(--k-cyan);
+  box-shadow: var(--k-glow);
+}
+
+.inv-drag {
+  flex: none;
+  font: 400 0.802rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.inv .inv-groups,
+.inv .inv-empty {
+  padding: 0.741rem 0.864rem 0.864rem;
+}
+
+.inv .inv-gname {
+  font: 600 0.741rem/1 var(--f-cond);
+  letter-spacing: 0.12em;
+  color: var(--k-ink-3);
+}
+
+/* A part of the shelf: a square cell with one cut corner. */
+.inv .tile {
+  border-color: var(--k-line);
+  border-radius: 0;
+  background: linear-gradient(315deg, var(--k-line) 0.519rem, transparent 0), var(--k-cell);
+  background-origin: border-box;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.617rem), calc(100% - 0.617rem) 100%, 0 100%);
+}
+
+.inv .tile:hover {
+  border-color: var(--k-line-3);
+  background: linear-gradient(315deg, var(--k-line-3) 0.519rem, transparent 0), var(--k-cell-2);
+  background-origin: border-box;
+}
+
+.inv .tile.sel {
+  border-color: var(--k-cyan-line);
+  background: linear-gradient(315deg, var(--k-cyan) 0.519rem, transparent 0), var(--k-cyan-bg);
+  background-origin: border-box;
+  box-shadow: none;
+}
+
+/* Slots do not overlap. A centre window takes the room of the shelf: the shelf waits under it and comes back when it shuts. */
+#hud:has(.k-win-back) .stack > .inv {
+  display: none;
+}
+
+/* (a drawer is open: the shelf stands left of it, not under it) */
+@media (width > 48em) {
+  #hud:has(.k-drawer) {
+    --k-drawer-room: 28.2rem;
+  }
+
+  #hud:has(.k-drawer[data-tab='trace']) {
+    --k-drawer-room: 32rem;
+  }
+
+  #hud:has(.k-drawer) .stack > .inv {
+    align-self: flex-start;
+    width: min(72rem, calc(100% - var(--k-drawer-room) - 1rem));
+    margin-left: max(1rem, calc(100% - var(--k-drawer-room) - 72rem));
+  }
+}
+
+/* A part lifted off the board: the shelf is the place to drop it. The part in the hand shows through. */
+.inv.drop {
+  --fill: rgb(8 10 15 / 45%);
+
+  border-radius: 0;
+  background: none;
+}
+
+.inv.drop.over {
+  --fill: rgb(59 227 255 / 16%);
+
+  background: none;
+}
+
+/* ---------- The menus: one column of rows ---------- */
+
+/* The main menu, the pause menu and the load question share a column: a title, a line of plain words, then rows. A row starts with an icon in a
+   cell; the lit trace runs from the title's strip to the cell of the chosen row. These rules sit over the older "Pipeline" rules of ui.css. */
+.pl-menu .pl-meta {
+  max-width: 24rem;
+  margin-top: 1.3rem;
+  font: 400 1.05rem/1.45 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+/* The main menu's line takes two lines, so the lit trace passes at its right. */
+.pl-menu.mainmenu .pl-meta {
+  max-width: 14.8rem;
+}
+
+/* (the rows sit over the trace layer: the lit trace passes behind the cells over the chosen row) */
+.pl-menu .pl-spine {
+  position: relative;
+  z-index: 1;
+  gap: 1.111rem 0;
+  width: 36.4rem;
+  margin: auto 0;
+}
+
+.pl-menu .pl-row,
+.pl-menu .pl-row.hero {
+  min-height: 2.716rem;
+}
+
+.pl-menu .pl-tag {
+  box-sizing: border-box;
+  width: 2.716rem;
+  height: 2.716rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-plate-solid);
+  color: var(--k-ink-2);
+  transition:
+    background var(--d-fast),
+    color var(--d-fast),
+    border-color var(--d-fast);
+}
+
+/* (a cell holds an icon, not a stage name) */
+.pl-menu .pl-tag::before {
+  content: none;
+}
+
+.pl-menu .pl-row.pl-chip .pl-tag {
+  border-color: var(--k-cyan);
+  border-radius: 0;
+  background: var(--k-cyan);
+  box-shadow: var(--k-glow);
+  color: var(--k-cyan-ink);
+}
+
+.pl-menu .pl-row:focus-visible .pl-tag {
+  outline: 0.123rem solid var(--k-cyan);
+  outline-offset: 0.185rem;
+}
+
+.pl-menu .pl-row:disabled {
+  cursor: default;
+}
+
+.pl-menu .pl-row .pl-text {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.864rem;
+  margin-left: 1.111rem;
+  padding-right: 0.494rem;
+}
+
+/* The chosen row: a band of light from its cell. */
+.pl-menu .pl-row.pl-chip .pl-text {
+  background: linear-gradient(90deg, rgb(59 227 255 / 15%), rgb(59 227 255 / 0%) 78%);
+  box-shadow: -1.111rem 0 0 rgb(59 227 255 / 15%);
+}
+
+.pl-menu .pl-row .pl-label,
+.pl-menu .pl-row.hero .pl-label {
+  font: 600 1.667rem/1.1 var(--f-cond);
+  color: var(--k-ink-2);
+  text-decoration: none;
+}
+
+.pl-menu .pl-row.pl-chip .pl-label {
+  color: var(--k-ink);
+}
+
+.pl-menu .pl-row.bad .pl-label {
+  color: var(--c-bad);
+}
+
+.pl-menu .pl-row:disabled .pl-label {
+  color: var(--k-ink-3);
+}
+
+.pl-menu .pl-row .pl-meta-row {
+  margin-left: auto;
+  font: 400 0.864rem/1.3 var(--f-sans);
+  color: var(--k-ink-3);
+  text-align: right;
+}
+
+/* A key on a row: what the key does there. */
+.pl-key {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The key hints: caps and one plain word each. */
+.pl-menu .pl-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.37rem 1.235rem;
+  margin: 1.6rem 0 0;
+  font: 400 0.802rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+  opacity: 1;
+}
+
+.pl-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.309rem;
+}
+
+.pl-hint kbd,
+.pl-go kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.111rem;
+  height: 1.111rem;
+  padding: 0 0.309rem;
+  border: 1px solid var(--k-line-3);
+  font: 500 0.617rem/1 var(--f-mono);
+  color: var(--k-ink-2);
+}
+
+.pl-hint kbd:last-of-type {
+  margin-right: 0.185rem;
+}
+
+/* The last save, on the main menu: one card with one Play. */
+.pl-menu .pl-row.cont {
+  min-height: 7.099rem;
+}
+
+.pl-menu .pl-row.cont::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 3.827rem;
+  background:
+    linear-gradient(315deg, var(--k-cyan-line) 0.62rem, transparent 0) border-box,
+    var(--k-plate);
+  border: 1px solid var(--k-cyan-line);
+  box-shadow: inset 0 0 1.6rem rgb(59 227 255 / 9%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.864rem), calc(100% - 0.864rem) 100%, 0 100%);
+  transition: border-color var(--d-fast);
+}
+
+.pl-menu .pl-row.cont.pl-chip::before {
+  border-color: var(--k-cyan);
+}
+
+.pl-menu .pl-row.cont .pl-text {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.37rem;
+  padding: 0 1.235rem;
+  background: none;
+  box-shadow: none;
+}
+
+.pl-menu .pl-row.cont .pl-label {
+  font-size: 1.975rem;
+  color: var(--k-ink);
+}
+
+/* (the row under the pointer: after every row kind, because it is the heaviest of the label rules) */
+.pl-menu .pl-row:hover:not(:disabled) .pl-label {
+  color: var(--k-ink);
+}
+
+.pl-menu .pl-row.cont .pl-meta-row {
+  margin-left: 0;
+  font-size: 0.926rem;
+  color: var(--k-ink-2);
+  text-align: left;
+}
+
+.pl-go {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.617rem;
+  height: 2.84rem;
+  margin-right: 1.111rem;
+  padding: 0 0.988rem 0 1.111rem;
+  background: var(--k-cyan);
+  box-shadow: var(--k-glow);
+  font: 600 0.988rem/1 var(--f-cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--k-cyan-ink);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.556rem), calc(100% - 0.556rem) 100%, 0 100%);
+}
+
+.pl-menu .pl-go kbd {
+  border-color: rgb(4 18 26 / 45%);
+  color: var(--k-cyan-ink);
+}
+
+/* The build's name: small, in the corner. */
+.pl-ver {
+  position: absolute;
+  right: 1.481rem;
+  bottom: 1.111rem;
+  margin: 0;
+  font: 500 0.679rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+/* A list that a row opens (Files, Help on the pause menu): plain rows under it. */
+.pl-menu .pl-sub {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  box-sizing: border-box;
+  margin: -0.494rem 0 0 1.296rem;
+  padding: 0.247rem 0 0.247rem 2.469rem;
+  border-left: 0.123rem solid var(--k-cyan-line);
+}
+
+.pl-menu .pl-sub-item {
+  display: flex;
+  align-items: center;
+  gap: 0.679rem;
+  min-height: 2.222rem;
+  padding: 0 0.741rem;
+  font: 500 1.05rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+  text-align: left;
+  text-decoration: none;
+}
+
+.pl-menu .pl-sub-item:hover,
+.pl-menu .pl-sub-item:focus-visible {
+  outline: none;
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0.123rem 0 0 var(--k-cyan);
+  color: var(--k-ink);
+  text-decoration: none;
+}
+
+.pl-menu .pl-sub-item.danger {
+  color: var(--c-bad);
+}
+
+.pl-menu .pl-sub-item svg {
+  flex: none;
+  color: var(--k-ink-3);
+}
+
+.pl-menu .pl-sub-item:where(:hover, :focus-visible) svg {
+  color: var(--k-cyan);
+}
+
+.pl-menu .pl-sub-item:where(.danger) svg {
+  color: var(--c-bad);
+}
+
+/* (the mark of a row that opens a list points right, and down when the list is open) */
+.pl-menu .pl-row .pl-more {
+  display: inline-flex;
+  flex: none;
+  margin-right: 0.494rem;
+  color: var(--k-ink-3);
+  transform: rotate(-90deg);
+  transition: transform var(--d-fast);
+}
+
+.pl-menu .pl-row[aria-expanded='true'] .pl-more {
+  color: var(--k-cyan);
+  transform: none;
+}
+
+/* The pause menu: the title at the top, the six rows under its trace, the key hints at the bottom. The game shows through at the right. */
+.pl-menu.paused {
+  background: linear-gradient(90deg, rgb(3 5 9 / 92%) 0, rgb(3 5 9 / 80%) 40rem, rgb(3 5 9 / 60%) 100%);
+}
+
+.pl-menu.paused .pl-stack {
+  padding: 9.3rem 0 2.5rem 5.93rem;
+}
+
+.pl-menu.paused .pl-head {
+  margin: 0 0 5.4rem;
+}
+
+.pl-menu.paused .pl-spine {
+  width: 34.6rem;
+  margin: 0 0 auto;
+}
+
+.pl-menu.paused .pl-hints {
+  margin: 1.6rem 0 0;
+}
+
+/* A laptop: the level tab is on a second row of the top bar, so the title starts under that row. */
+@media (width <= 88em) {
+  .pl-menu.paused .pl-stack {
+    padding-top: 11rem;
+  }
+
+  .pl-menu.paused .pl-head {
+    margin-bottom: 3.7rem;
+  }
+}
+
+/* (Main menu leaves the game: it stands apart from the rows over it) */
+.pl-menu .pl-row.apart {
+  margin-top: 1.42rem;
+}
+
+/* The word that a save was made: over the title, in the column. */
+.toast.menu-toast {
+  top: 6.4rem;
+  left: 5.93rem;
+  align-items: center;
+  font: 600 1rem/1.3 var(--f-sans);
+}
+
+.toast.menu-toast b {
+  display: inline-flex;
+}
+
+/* A finger: a row and an entry of a list are 48 px tall at the least, at every UI size. */
+@media (pointer: coarse) {
+  .pl-menu .pl-row.hero {
+    min-height: max(3.2rem, calc(3.2rem / var(--ui-scale, 1)));
+  }
+
+  .pl-menu .pl-sub-item {
+    min-height: calc(3.2rem / var(--ui-scale, 1));
+  }
+}
+
+/* A short window: the title and the rows step down, so the column fits. */
+@media (height <= 56em) {
+  .pl-menu .pl-spine {
+    row-gap: 0.741rem;
+  }
+
+  .pl-menu.mainmenu .pl-stack {
+    padding-top: 3.6rem;
+    padding-bottom: 3rem;
+  }
+
+  .pl-menu.mainmenu .pl-title {
+    font-size: 4.6rem;
+  }
+
+  .pl-menu .pl-row.cont {
+    min-height: 5.6rem;
+  }
+
+  .pl-menu.paused .pl-stack {
+    padding-top: 6.8rem;
+    padding-bottom: 1.6rem;
+  }
+
+  .pl-menu.paused .pl-head {
+    margin-bottom: 3.6rem;
+  }
+
+  .pl-menu .pl-row.apart {
+    margin-top: 0.741rem;
+  }
+}
+
+/* (a short laptop has both: the title still starts under the level tab's row, and the trace gives the room back) */
+@media (width <= 88em) and (height <= 56em) {
+  .pl-menu.paused .pl-stack {
+    padding-top: 8.2rem;
+  }
+
+  .pl-menu.paused .pl-head {
+    margin-bottom: 2.4rem;
+  }
+}
+
+/* A phone: the column is as wide as the screen; a row's second line goes under its name. */
+@media (width <= 48em), (aspect-ratio <= 3/4), (height <= 37.5em) and (orientation: landscape) {
+  .pl-menu .pl-spine {
+    width: 100%;
+    margin: auto 0 0;
+    row-gap: 0.5rem;
+  }
+
+  .pl-menu .pl-row .pl-text {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.1rem;
+  }
+
+  .pl-menu .pl-row .pl-meta-row {
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .pl-menu .pl-row .pl-label,
+  .pl-menu .pl-row.hero .pl-label {
+    font-size: 1.5rem;
+  }
+
+  .pl-menu .pl-hints,
+  .pl-ver,
+  .pl-go kbd,
+  .pl-menu .pl-row .pl-key {
+    display: none;
+  }
+
+  .pl-menu .pl-meta {
+    font-size: 0.95rem;
+  }
+
+  /* The pause menu: the title sits on the rows, and both sit at the bottom. The column scrolls when a short screen cannot hold it. */
+  .pl-menu.paused .pl-stack {
+    padding: 7rem 1.6rem 2.67rem;
+    overflow-y: auto;
+  }
+
+  .pl-menu.paused .pl-head {
+    margin: auto 0 1.6rem;
+  }
+
+  .pl-menu.paused .pl-spine {
+    width: 100%;
+    margin: 0;
+  }
+
+  .pl-menu .pl-row.apart {
+    margin-top: 0.5rem;
+  }
+
+  .pl-menu .pl-sub {
+    padding-left: 1.6rem;
+  }
+
+  .toast.menu-toast {
+    top: 9.4rem;
+    left: 1.6rem;
+  }
+}
+
+/* A phone on its side: the menu starts under the top bar, and a row that scrolls up fades out there. The level tab would lie on the rows: it goes. */
+@media (height <= 37.5em) and (orientation: landscape) {
+  .pl-menu.paused .pl-stack {
+    padding: 5rem 1.6rem 2rem;
+    mask-image: linear-gradient(to bottom, transparent 3.8rem, #000 4.6rem);
+  }
+
+  #hud:has(.pl-menu.paused) .hud-center {
+    visibility: hidden;
+  }
+
+  /* The main menu: the title takes one line, and the column scrolls when the screen cannot hold the rows. The dark side is the left one, where
+     the column is. The line of words shows only while the game loads (it tells the progress). */
+  .pl-menu.mainmenu {
+    background: linear-gradient(90deg, rgb(3 5 9 / 90%) 0, rgb(3 5 9 / 78%) 24rem, rgb(3 5 9 / 0%) 44rem);
+  }
+
+  .pl-menu.mainmenu .pl-meta {
+    max-width: 19.5rem;
+    margin-top: 0.6rem;
+  }
+
+  .pl-menu.mainmenu:not(.loading) .pl-meta {
+    display: none;
+  }
+
+  .pl-menu.mainmenu .pl-stack {
+    padding: 1.2rem 1.6rem;
+    overflow-y: auto;
+  }
+
+  .pl-menu.mainmenu .pl-title {
+    font-size: var(--t-display-sm);
+  }
+
+  .pl-menu.mainmenu .pl-line {
+    display: inline;
+  }
+
+  .pl-menu.mainmenu .pl-line:first-child {
+    margin-right: 0.22em;
+  }
+
+  .pl-menu.mainmenu .pl-spine {
+    margin: 1.6rem 0 0;
+  }
+}
+
+/* ---------- New game: one window, two mode cards, one Start ---------- */
+
+/* (one row as tall as the screen: the window's `max-height` then holds, and its body scrolls on a short screen) */
+#hud .pl-menu.newgame {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 1.5rem;
+  background: rgb(3 5 9 / 70%);
+}
+
+.ng-win {
+  --tl: var(--k-cut-lg);
+  --br: var(--k-cut-lg);
+  --fill: var(--k-plate-solid);
+
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 64rem);
+  max-height: 100%;
+  color: var(--k-ink-2);
+  animation: k-win-in var(--d-trace) ease both;
+}
+
+.ng-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.111rem;
+  min-height: 0;
+  padding: 1.358rem 1.481rem 1.235rem;
+  overflow-y: auto;
+}
+
+.ng-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.111rem;
+}
+
+/* A mode card: a picture band, a name, one line and three facts. The chosen card is lit and its box is checked. */
+.ng-card {
+  --c: var(--k-cut);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  box-sizing: border-box;
+  padding: 0 0 1.173rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: linear-gradient(315deg, var(--k-line-2) calc(var(--c) * 0.7071 + 1px), transparent 0), var(--k-cell);
+  background-origin: border-box;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+  font: inherit;
+  color: var(--k-ink-2);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+  transition: border-color var(--d-fast) ease;
+}
+
+.ng-card:hover {
+  border-color: var(--k-line-3);
+}
+
+.ng-card:focus-visible {
+  outline-offset: -0.309rem;
+}
+
+.ng-card.on {
+  border-color: var(--k-cyan);
+  background: linear-gradient(315deg, var(--k-cyan) calc(var(--c) * 0.7071 + 1px), transparent 0), rgb(59 227 255 / 7%);
+  background-origin: border-box;
+  box-shadow: inset 0 0 2.2rem rgb(59 227 255 / 10%);
+  color: var(--k-ink-2);
+}
+
+.ng-art {
+  display: grid;
+  place-items: center;
+  height: 8.395rem;
+  border-bottom: 1px solid var(--k-line);
+  background:
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 0) 0 0 / 1.605rem 1.605rem,
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 0) 0 0 / 1.605rem 1.605rem,
+    rgb(0 0 0 / 34%);
+  color: var(--k-ink-3);
+}
+
+.ng-card.on .ng-art {
+  border-bottom-color: var(--k-cyan-line);
+  background:
+    linear-gradient(rgb(59 227 255 / 7%) 1px, transparent 0) 0 0 / 1.605rem 1.605rem,
+    linear-gradient(90deg, rgb(59 227 255 / 7%) 1px, transparent 0) 0 0 / 1.605rem 1.605rem,
+    radial-gradient(ellipse at 50% 115%, rgb(59 227 255 / 22%), transparent 68%),
+    rgb(0 0 0 / 34%);
+  color: var(--k-cyan);
+}
+
+.ng-card:where(.on) .ng-art svg {
+  filter: drop-shadow(0 0 0.5rem rgb(59 227 255 / 55%));
+}
+
+.ng-check {
+  position: absolute;
+  top: 0.741rem;
+  right: 0.741rem;
+  display: grid;
+  place-items: center;
+  width: 1.358rem;
+  height: 1.358rem;
+  border: 1px solid var(--k-line-3);
+  background: rgb(0 0 0 / 45%);
+  color: transparent;
+}
+
+.ng-card.on .ng-check {
+  border-color: var(--k-cyan);
+  background: var(--k-cyan);
+  color: var(--k-cyan-ink);
+}
+
+.ng-name {
+  margin: 1.111rem 1.235rem 0;
+  font: 600 1.728rem/1 var(--f-cond);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-ink);
+}
+
+.ng-line {
+  margin: 0.494rem 1.235rem 0;
+  font: 400 0.957rem/1.4 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ng-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.556rem;
+  margin: 0.988rem 1.235rem 0;
+  padding-top: 0.926rem;
+  border-top: 1px dashed var(--k-line-2);
+}
+
+.ng-fact {
+  display: flex;
+  align-items: center;
+  gap: 0.679rem;
+  font: 400 0.895rem/1.25 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ng-card .ng-fact svg {
+  color: var(--k-ink-3);
+}
+
+.ng-card.on .ng-fact svg {
+  color: var(--k-cyan);
+}
+
+/* The option under the cards: a name, one line of help, and the choice at the right. */
+.ng-opt {
+  display: flex;
+  align-items: center;
+  gap: 1.235rem;
+  padding: 0.864rem 1.111rem;
+  border: 1px solid var(--k-line);
+  background: rgb(0 0 0 / 24%);
+}
+
+.ng-opt-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.309rem;
+  min-width: 0;
+}
+
+.ng-opt-label {
+  font: 600 1.111rem/1.1 var(--f-cond);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-ink);
+}
+
+.ng-opt-help {
+  font: 400 0.864rem/1.35 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.ng-opt .k-seg {
+  flex: none;
+}
+
+.ng-win .ng-opt .k-seg > button {
+  min-width: 4.321rem;
+  height: 2.222rem;
+  padding: 0 0.926rem;
+  font: 600 0.926rem/1 var(--f-cond);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ng-foot {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 3.951rem;
+  padding: 0.617rem 1.728rem 0.617rem 1.235rem;
+}
+
+#hud .ng-foot .pl-hints {
+  margin: 0 auto 0 0;
+}
+
+/* A start that replaces something: the line that says what takes the place of the key hints. */
+#hud .ng-foot:has(.ng-replaces) .pl-hints {
+  display: none;
+}
+
+.ng-replaces {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.432rem;
+  margin: 0 auto 0 0;
+  font: 400 0.833rem/1.3 var(--f-sans);
+  color: var(--c-warn);
+}
+
+/* Start: the one solid button of the window. Its key is drawn from data-key, so the button's text stays the plain label. */
+#hud .pl-menu.newgame .ng-start {
+  flex: none;
+  width: auto;
+  min-height: 0;
+  height: 2.716rem;
+  padding: 0 1.235rem 0 1.481rem;
+  font-size: 1.08rem;
+}
+
+#hud .pl-menu.newgame .ng-start::after {
+  content: attr(data-key);
+  display: inline-grid;
+  place-items: center;
+  height: 1.235rem;
+  padding: 0 0.37rem;
+  border: 1px solid rgb(2 26 34 / 45%);
+  font: 500 0.617rem/1 var(--f-mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#hud .pl-menu.newgame .ng-start.bad {
+  border-color: var(--c-bad);
+  background: linear-gradient(315deg, transparent calc(var(--c) * 0.7071), var(--c-bad) 0);
+  background-origin: border-box;
+  color: #1c0406;
+}
+
+#hud .pl-menu.newgame .ng-start.bad::after {
+  border-color: rgb(28 4 6 / 45%);
+}
+
+.ng-foot .ng-cancel {
+  height: 2.716rem;
+}
+
+/* A phone: the cards stack, the picture band is short, and the window takes the screen. */
+@media (width <= 48em), (aspect-ratio <= 3/4), (height <= 37.5em) and (orientation: landscape) {
+  #hud .pl-menu.newgame {
+    padding: 0.5rem;
+  }
+
+  .ng-body {
+    padding: 0.8rem;
+  }
+
+  .ng-win .k-sub {
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .ng-art {
+    height: 3.6rem;
+  }
+
+  .ng-art svg {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .ng-opt {
+    flex-wrap: wrap;
+  }
+
+  .ng-foot .ng-replaces {
+    flex: 0 0 100%;
+  }
+
+  #hud .pl-menu.newgame .ng-start {
+    flex: 1;
+  }
+
+  #hud .pl-menu.newgame .ng-start::after {
+    display: none;
+  }
+}
+
+@media (width <= 48em), (aspect-ratio <= 3/4) {
+  .ng-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Settings: one window, a list of groups, uniform rows ---------- */
+
+/* (one cell as large as the screen: the window never grows past it) */
+#hud .pl-menu.settings {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 1.5rem;
+  background: rgb(3 5 9 / 70%);
+}
+
+.sw-win {
+  --tl: var(--k-cut-lg);
+  --br: var(--k-cut-lg);
+  --fill: var(--k-plate-solid);
+
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 71.5rem);
+  height: min(100%, 50.6rem);
+  color: var(--k-ink-2);
+  animation: k-win-in var(--d-trace) ease both;
+}
+
+.sw-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The groups: one per line, an icon and a plain name. The open group has a cyan bar at its left. */
+.sw-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.123rem;
+  width: 14.2rem;
+  padding: 0.864rem 0;
+  border-right: 1px solid var(--k-line);
+  background: rgb(0 0 0 / 24%);
+}
+
+.sw-tab {
+  justify-content: flex-start;
+  gap: 0.802rem;
+  height: 2.84rem;
+  padding: 0 1.358rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 600 1.08rem/1 var(--f-cond);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+.sw-tab:hover {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.sw-tab.on {
+  background: linear-gradient(90deg, rgb(59 227 255 / 15%), transparent);
+  color: var(--k-ink);
+  box-shadow: inset 0.185rem 0 0 var(--k-cyan);
+}
+
+.sw-win .sw-tab.on svg {
+  color: var(--k-cyan);
+}
+
+.sw-tab:focus-visible {
+  outline-offset: -0.185rem;
+}
+
+.sw-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.494rem 1.481rem 1.235rem;
+  overflow-y: auto;
+}
+
+/* A row: its name and one line of help at the left, its control at the right. The row the keys are on has a cyan bar. */
+.sw-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1.481rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4.321rem;
+  padding: 0.741rem 0.864rem;
+  border: 0;
+  border-bottom: 1px solid var(--k-line);
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  white-space: normal;
+  outline: none;
+}
+
+.sw-row.at {
+  background: linear-gradient(90deg, rgb(59 227 255 / 6%), transparent 70%);
+  box-shadow: inset 0.123rem 0 0 var(--k-cyan-line);
+}
+
+.sw-row:focus-visible {
+  background: linear-gradient(90deg, rgb(59 227 255 / 11%), transparent 70%);
+  box-shadow: inset 0.185rem 0 0 var(--k-cyan);
+}
+
+.sw-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.309rem;
+  min-width: 0;
+}
+
+.sw-row .sw-name b {
+  font: 600 1.05rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.sw-help {
+  font: 400 0.864rem/1.35 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.sw-vals {
+  flex: none;
+}
+
+.sw-win .k-seg.sw-vals > button {
+  min-width: 3.827rem;
+  height: 2.099rem;
+  padding: 0 0.802rem;
+  font: 500 0.864rem/1 var(--f-sans);
+}
+
+/* A slider: a line, its lit part, a handle, and the value in figures. */
+.sw-track {
+  position: relative;
+  flex: none;
+  width: 14.8rem;
+  height: 1.728rem;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.sw-track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 0.247rem;
+  background: var(--k-line-2);
+  transform: translateY(-50%);
+}
+
+.sw-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 0.247rem;
+  background: var(--k-cyan);
+  box-shadow: var(--k-glow);
+  transform: translateY(-50%);
+}
+
+.sw-thumb {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 0.556rem;
+  height: 1.235rem;
+  border: 1px solid var(--k-cyan);
+  background: var(--k-ink);
+  transform: translate(-50%, -50%);
+}
+
+.sw-num {
+  flex: none;
+  width: 3.704rem;
+  font: 500 0.926rem/1 var(--f-mono);
+  color: var(--k-ink);
+  text-align: right;
+}
+
+.sw-act {
+  cursor: pointer;
+}
+
+.sw-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.099rem;
+  height: 2.099rem;
+  border: 1px solid var(--k-line-2);
+  color: var(--k-cyan);
+}
+
+/* The frame figures, under the Quality rows: three cells, a small name over a number. */
+.sw-now {
+  display: flex;
+  flex: none;
+  margin: auto 0 0;
+  border: 1px solid var(--k-line);
+  background: rgb(0 0 0 / 24%);
+  color: var(--k-ink);
+}
+
+.sw-win p.sw-now > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.432rem;
+  padding: 0.802rem 1.111rem;
+}
+
+.sw-win p.sw-now > span + span {
+  border-left: 1px solid var(--k-line);
+}
+
+.sw-now i {
+  font: 600 0.741rem/1 var(--f-cond);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+.sw-win .sw-now b {
+  font: 500 1.111rem/1 var(--f-mono);
+  color: var(--k-ink);
+}
+
+.sw-foot {
+  height: auto;
+  min-height: 3.951rem;
+  padding: 0.617rem 1.728rem 0.617rem 1.235rem;
+}
+
+#hud .sw-win .sw-foot .pl-hints {
+  margin: 0 auto 0 0;
+}
+
+.sw-win .sw-foot .k-btn {
+  height: 2.716rem;
+}
+
+#hud .pl-menu.settings .pl-back {
+  position: static;
+  align-items: center;
+  padding: 0 1.728rem;
+  font: 600 1.08rem/1 var(--f-cond);
+  color: var(--k-cyan-ink);
+}
+
+#hud .pl-menu.settings .pl-back:focus-visible {
+  outline: 0.133rem solid var(--k-ink);
+  outline-offset: 0.123rem;
+  text-decoration: none;
+}
+
+/* A phone: the groups are one line of icons with names under the head; a row's control goes under its name. */
+@media (width <= 48em), (aspect-ratio <= 3/4), (height <= 37.5em) and (orientation: landscape) {
+  #hud .pl-menu.settings {
+    padding: 0.5rem;
+  }
+
+  .sw-win {
+    height: 100%;
+  }
+
+  .sw-list {
+    padding: 0.3rem 0.8rem 0.8rem;
+  }
+
+  .sw-foot {
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+  }
+
+  .sw-foot .st-peek {
+    margin-right: auto;
+  }
+
+  .sw-foot .k-btn,
+  #hud .pl-menu.settings .pl-back {
+    padding: 0 0.9rem;
+  }
+}
+
+@media (width <= 48em), (aspect-ratio <= 3/4) {
+  .sw-main {
+    flex-direction: column;
+  }
+
+  .sw-rail {
+    flex-direction: row;
+    width: auto;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--k-line);
+    overflow-x: auto;
+  }
+
+  .sw-tab {
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3rem;
+    height: 3.6rem;
+    padding: 0 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .sw-tab.on {
+    background: linear-gradient(0deg, rgb(59 227 255 / 15%), transparent);
+    box-shadow: inset 0 -0.185rem 0 var(--k-cyan);
+  }
+
+  .sw-row {
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+  }
+
+  .sw-name {
+    flex: 1 0 100%;
+  }
+
+  .sw-vals {
+    flex-wrap: wrap;
+  }
+
+  .sw-track {
+    flex: 1;
+    width: auto;
+  }
+}
+
+/* ---------- Load confirm: the main menu's column, two saves, two rows ---------- */
+
+/* The two saves sit in one quiet box under the title, at the left edge of the row names: the trace passes at their left. */
+.pl-menu.loadconfirm .pl-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.617rem;
+  box-sizing: border-box;
+  width: 32.573rem;
+  max-width: calc(100% - 3.827rem);
+  margin: 2.469rem 0 0 3.827rem;
+  padding: 0.926rem 1.111rem;
+  border: 1px solid var(--k-line);
+  background: rgb(0 0 0 / 30%);
+  font: 400 0.957rem/1.35 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.pl-menu.loadconfirm .pl-facts p {
+  display: flex;
+  align-items: center;
+  gap: 0.617rem;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.pl-menu.loadconfirm .pl-facts svg {
+  flex: none;
+  color: var(--k-ink-3);
+}
+
+.pl-menu.loadconfirm .pl-facts b {
+  flex: none;
+  width: 5.556rem;
+  font: 600 0.802rem/1 var(--f-cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+#hud .pl-menu.loadconfirm .pl-hints {
+  margin-top: 1.6rem;
+}
+
+/* A phone: the box fills the width right of the trace; each value goes under its name. */
+@media (width <= 48em), (aspect-ratio <= 3/4), (height <= 37.5em) and (orientation: landscape) {
+  .pl-menu.loadconfirm .pl-facts {
+    width: auto;
+    margin: 1.6rem 1rem 1rem 3.827rem;
+  }
+
+  .pl-menu.loadconfirm .pl-facts p {
+    flex-wrap: wrap;
+    row-gap: 0.3rem;
+  }
+
+  .pl-menu.loadconfirm .pl-facts span {
+    flex-basis: 100%;
+  }
+}
+
+/* A phone on its side: the title takes one line and the two saves sit side by side, so the two answers stay on the screen. */
+@media (height <= 37.5em) and (orientation: landscape) {
+  .pl-menu.loadconfirm .pl-stack {
+    padding: 1.2rem 1.6rem;
+    overflow-y: auto;
+  }
+
+  .pl-menu.loadconfirm .pl-title {
+    font-size: var(--t-display-sm);
+  }
+
+  .pl-menu.loadconfirm .pl-line {
+    display: inline;
+  }
+
+  .pl-menu.loadconfirm .pl-line:first-child {
+    margin-right: 0.22em;
+  }
+
+  .pl-menu.loadconfirm .pl-meta {
+    display: none;
+  }
+
+  .pl-menu.loadconfirm .pl-facts {
+    flex-direction: row;
+    gap: 1.6rem;
+    margin: 1rem 1rem 0 3.827rem;
+    padding: 0.6rem 0.9rem;
+  }
+
+  .pl-menu.loadconfirm .pl-facts p {
+    flex: 1;
+  }
+
+  .pl-menu.loadconfirm .pl-spine {
+    margin: 0.9rem 0 0;
+  }
+}
+
+/* ---------- Controls: one centre window, two columns of lists ---------- */
+
+/* `#hud` in the selectors: these rules replace the older `.ctl` look of ui.css. */
+#hud .kc-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgb(3 5 9 / 62%);
+  backdrop-filter: none;
+}
+
+#hud .ctl.kc-win {
+  --tl: var(--k-cut-lg);
+  --br: var(--k-cut-lg);
+  --fill: var(--k-plate-solid);
+
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 64rem);
+  max-height: 100%;
+  min-height: 0;
+  color: var(--k-ink-2);
+  animation: k-win-in var(--d-trace) ease both;
+}
+
+#hud .kc-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2.469rem;
+  min-height: 0;
+  padding: 0.25rem 1.481rem 1.235rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#hud .kc-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A list's name: small caps and an icon, then a dotted rule to the edge. */
+#hud .kc-name {
+  display: flex;
+  align-items: center;
+  gap: 0.556rem;
+  margin: 1.111rem 0 0.37rem;
+  font: 600 0.802rem/1 var(--f-cond);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+#hud .kc-name::after {
+  content: '';
+  flex: 1;
+  height: 0.247rem;
+  background: repeating-linear-gradient(90deg, var(--k-line-2) 0 0.247rem, transparent 0.247rem 0.556rem);
+  opacity: 0.7;
+}
+
+#hud .kc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: what it does at the left, the key caps at the right, a hairline under it. */
+#hud .kc-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.222rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--k-line);
+  font: 400 0.926rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+#hud .kc-does {
+  flex: 1;
+  min-width: 0;
+}
+
+#hud .kc-keys,
+#hud .kc-key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.37rem;
+}
+
+#hud .kc-key i {
+  font: 400 0.741rem/1 var(--f-sans);
+  font-style: normal;
+  color: var(--k-ink-3);
+}
+
+#hud .kc-win .k-kbd {
+  padding: 0 0.432rem;
+  font-size: 0.741rem;
+  white-space: nowrap;
+}
+
+#hud .kc-foot {
+  justify-content: flex-end;
+}
+
+#hud .kc-done {
+  min-width: 7.407rem;
+}
+
+/* A narrow screen: one column; the lists scroll and Done stays in view. */
+@media (width <= 48em), (aspect-ratio <= 3/4) {
+  #hud .kc-back {
+    padding: 0.5rem;
+  }
+
+  #hud .kc-body {
+    grid-template-columns: 1fr;
+    padding: 0 0.988rem 0.988rem;
+  }
+
+  #hud .kc-win .k-sub {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  #hud .kc-foot .kc-done {
+    flex: 1;
+  }
+}
+
+/* ---------- The guide: the tutorial's card, under the stats ---------- */
+
+.tut {
+  --br: var(--k-cut);
+  --el: 0px;
+  --fill: var(--k-plate-solid);
+
+  position: fixed;
+  top: calc(var(--k-tab-h) + 1.9rem);
+  bottom: auto;
+  left: 0;
+  z-index: 25;
+  width: 25rem;
+  max-width: 100%;
+  min-height: 0;
+  font-family: var(--f-sans);
+  color: var(--k-ink-2);
+  transition: opacity var(--d-med) ease;
+}
+
+.tut .tut-in {
+  padding: 0.926rem 1.235rem 1.111rem 1.481rem;
+}
+
+.tut .thead {
+  font: 600 0.741rem/1 var(--f-cond);
+  letter-spacing: 0.12em;
+  color: var(--k-cyan);
+}
+
+.tut .thead .mute {
+  color: var(--k-cyan);
+}
+
+.tut .ptitle {
+  margin: 0.741rem 0 0.556rem;
+  font: 600 1.481rem/1.1 var(--f-cond);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--k-ink);
+}
+
+.tut .dlg {
+  min-height: 0;
+  font: 400 0.926rem/1.45 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.tut .dlg-next,
+.tut .dlg-arrow {
+  color: var(--k-ink-3);
+}
+
+/* The welcome's Next and the last card's Got it: a square cyan button, not the old round pill. */
+.tut .pactions > .primary {
+  min-height: 2.099rem;
+  padding: 0 1.111rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--k-cyan);
+  box-shadow: none;
+  font: 600 0.864rem/1 var(--f-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-cyan-ink);
+}
+
+.tut .tut-stage {
+  margin-top: 0.617rem;
+  font: 400 0.802rem/1.35 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+/* The card is up under the stats tab, not on the bottom left: the shelf and the dock stay centred under it (the older
+   look pushed the bottom stack right of the card, and the dock then ran into the overlays). */
+@media (width >= 48.01em) and (aspect-ratio >= 1/1) {
+  #hud:not(.staged):has(aside.tut) .stack {
+    padding-left: 0;
+  }
+}
+
+/* (the card hangs under the stats tab: its notes open under it, not over the tab) */
+.tut .tut-praise {
+  top: calc(100% + 0.4rem);
+  left: 1.235rem;
+  border-radius: 0;
+  background: var(--k-plate-solid);
+}
+
+.tut .tut-tip {
+  top: calc(100% + 0.45rem);
+  bottom: auto;
+  border-color: var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-plate-solid);
+  color: var(--k-ink-2);
+}
+
+/* ---------- What hides, and when ---------- */
+
+/* The tutorial's first step stages the HUD (SPEC.md §5.11): the money, the menu and the Parts button are the whole of it. */
+#hud.staged .hud-left > :not(.hs-cash),
+#hud.staged .hud-right > :not(.menu),
+#hud.staged .dockbar > .invbtn:not([data-key='1']) {
+  display: none;
+}
+
+#hud.staged .hud-center,
+#hud.staged .hud-view,
+#hud.staged .hud-lens,
+#hud.staged .slow-note {
+  visibility: hidden;
+}
+
+/* Paused shows the menu alone (SPEC §5.10): the bottom edge and the drawer would cover its lines. */
+#hud:has(.pl-menu.paused) :is(.invbar, .hud-view, .hud-lens, .k-drawer) {
+  visibility: hidden;
+}
+
+/* ---------- Less room ---------- */
+
+/* A laptop: the game time goes first, and the read-outs sit closer. */
+@media (width <= 104em) {
+  .hs {
+    gap: 0.5rem;
+    padding: 0 0.8rem;
+  }
+
+  .hs-time,
+  .hs-time + .hs-sep {
+    display: none;
+  }
+
+  .hs-machine .hs-val {
+    max-width: 9rem;
+  }
+
+  .lvl {
+    gap: 0.617rem;
+    padding: 0 0.864rem;
+  }
+
+  .hud-view,
+  .hud-lens {
+    padding: 0 0.864rem 0 0.988rem;
+  }
+
+  .hud-foot-lab {
+    display: none;
+  }
+
+  .invbtn {
+    width: 5.6rem;
+  }
+}
+
+/* A small window: the level goes under the bar, and the key caps of the corner tabs go. */
+@media (width <= 88em) {
+  .hud {
+    grid-template-columns: auto 1fr;
+    row-gap: 0.37rem;
+  }
+
+  .hud-right {
+    grid-column: 2;
+  }
+
+  .hud-center {
+    --tl: var(--k-cut);
+    --tr: var(--k-cut);
+    --et: 1px;
+
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 3.2rem;
+  }
+
+  .hud-lane {
+    top: calc(var(--tabs-h, 7.7rem) + 0.37rem);
+  }
+
+  /* (the centre window starts under the level and one line of the lane: else the toast covers its head) */
+  #hud .k-win-back {
+    padding-top: calc(var(--tabs-h, 7.7rem) + 2.9rem);
+  }
+
+  .k-toast {
+    --tl: var(--k-cut-sm);
+    --tr: var(--k-cut-sm);
+  }
+
+  .view-step .k-kbd,
+  .lensbtn .k-kbd {
+    display: none;
+  }
+
+  .view-step {
+    padding: 0 1.111rem 0 1.235rem;
+  }
+}
+
+/* A tablet upright: the two read-outs the drawer also shows go, and the corner tabs keep their icons. */
+@media (width <= 66em) {
+  .hud-left > [data-hud='reputation'],
+  .hud-left > [data-hud='reputation'] + .hs-sep,
+  .hud-left > [data-hud='bill'],
+  .hud-left > [data-hud='bill'] + .hs-sep {
+    display: none;
+  }
+
+  .view-lab,
+  .lensbtn-lab {
+    display: none;
+  }
+
+  .dock-cap {
+    display: none;
+  }
+}
+
+/* A phone: one flat top bar (the money, the level, pause, the speed, the menu), the dock as five icons across the bottom edge, and the view
+   ladder and the overlay button in a row over it. */
+@media (width <= 48em) {
+  .hud {
+    display: flex;
+    align-items: stretch;
+    height: 3.2rem;
+    border-bottom: 1px solid var(--k-line-2);
+    background: var(--k-plate-solid);
+  }
+
+  .hud-side {
+    height: auto;
+    padding: 0;
+  }
+
+  .hud-side::before {
+    display: none;
+  }
+
+  .hud-left > :not(.hs-cash) {
+    display: none;
+  }
+
+  .hs {
+    padding: 0 0.667rem;
+  }
+
+  .hs-cash .hs-lab {
+    display: none;
+  }
+
+  .hs-val.big {
+    font-size: 1.4rem;
+  }
+
+  .hud-center {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    height: auto;
+  }
+
+  .lvl {
+    gap: 0.5rem;
+    padding: 0 0.4rem;
+  }
+
+  .lvl-n {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 1.1rem;
+  }
+
+  .lvl > .hs-col:not(.lvl-goal),
+  .lvl > .hs-sep,
+  .lvl-goal > .hs-lab,
+  .lvl-chev,
+  .k-pips {
+    display: none;
+  }
+
+  .hud-right {
+    flex: none;
+  }
+
+  .hud-right > .hs-sep {
+    display: none;
+  }
+
+  .speedctl {
+    gap: 0.267rem;
+    padding: 0 0.267rem;
+  }
+
+  .speedctl .k-seg > button:not(.on) {
+    display: none;
+  }
+
+  .menu {
+    padding: 0 0.267rem 0 0;
+  }
+
+  .hud-lane {
+    top: 3.2rem;
+  }
+
+  .dockbar {
+    --tl: 0px;
+    --tr: 0px;
+    --el: 0px;
+    --er: 0px;
+
+    gap: 0.2rem;
+    width: 100%;
+    height: 3.8rem;
+    padding: 0 0.3rem;
+  }
+
+  .stack > .invbar {
+    width: 100%;
+  }
+
+  .invbtn {
+    flex: 1;
+    gap: 0.3rem;
+    width: auto;
+    min-width: 0;
+    height: 3.1rem;
+  }
+
+  .invbtn-lab {
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+  }
+
+  .invbtn .k-kbd {
+    display: none;
+  }
+
+  .hud-view,
+  .hud-lens {
+    --tl: var(--k-cut-sm);
+    --tr: var(--k-cut-sm);
+    --eb: 1px;
+
+    bottom: 4.2rem;
+    height: 2.7rem;
+    padding: 0 0.4rem;
+  }
+
+  .hud-view {
+    --el: 0px;
+    --tl: 0px;
+  }
+
+  .hud-lens {
+    --er: 0px;
+    --tr: 0px;
+  }
+
+  .view-step {
+    padding: 0 0.95rem 0 1.05rem;
+  }
+
+  .view-step:first-child {
+    padding-left: 0.7rem;
+  }
+
+  /* (the shelf takes the row of the corner tabs while it is open) */
+  #hud:has(.inv:not(.away)) :is(.hud-view, .hud-lens) {
+    display: none;
+  }
+
+  /* The overlays fold into one button that reads the overlay that is on; its branch opens upward. */
+  .lens-toggle {
+    display: inline-flex;
+  }
+
+  .lens-toggle .lensbtn-lab {
+    display: inline;
+  }
+
+  .lens-pop {
+    display: none;
+  }
+
+  .lens-branch.open .lens-pop {
+    position: absolute;
+    right: 0.3rem;
+    bottom: calc(100% + 0.4rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 10rem;
+    padding: 0.4rem;
+    border: 1px solid var(--k-line-2);
+    background: var(--k-plate-solid);
+  }
+
+  .lens-pop .lensbtn {
+    justify-content: flex-start;
+    width: 100%;
+    height: 2.5rem;
+  }
+
+  .lens-pop .lensbtn-lab {
+    display: inline;
+  }
+
+  .k-drawer,
+  .k-drawer[data-tab='trace'] {
+    --tl: var(--k-cut);
+    --tr: var(--k-cut);
+    --bl: 0px;
+    --el: 0px;
+
+    inset: auto 0 3.8rem;
+
+    /* (the sheet lies over the shelf, the view steps and the overlays: its own foot stays in reach) */
+    z-index: 26;
+    width: auto;
+    max-height: 62vh;
+  }
+
+  .tut {
+    --br: 0px;
+    --tr: var(--k-cut);
+    --er: 0px;
+
+    top: auto;
+    right: 0;
+    bottom: 7.3rem;
+    width: auto;
+  }
+}
+
+/* A phone on its side: an open window or drawer takes the level's row, else its content gets two lines of height. The lane goes up
+   with it, and the window or drawer leaves the lane one line only while the lane shows a message. */
+@media (height <= 37.5em) and (orientation: landscape) {
+  #hud:has(.k-win-back, .k-drawer) .hud-center {
+    visibility: hidden;
+  }
+
+  #hud:has(.k-win-back, .k-drawer) .hud-lane {
+    top: calc(var(--k-tab-h) + 0.37rem);
+  }
+
+  #hud .k-win-back {
+    padding-top: calc(var(--k-tab-h) + 0.37rem);
+    padding-bottom: calc(var(--k-dock-h) + 0.37rem);
+  }
+
+  #hud .k-drawer {
+    top: calc(var(--k-tab-h) + 0.37rem);
+  }
+
+  #hud:has(.hud-lane :is(.toast, .notice, .k-toast)) .k-win-back {
+    padding-top: calc(var(--k-tab-h) + 3rem);
+  }
+
+  #hud:has(.hud-lane :is(.toast, .notice, .k-toast)) .k-drawer {
+    top: calc(var(--k-tab-h) + 3rem);
+  }
+}
+
+/* A finger: each control of the top bar, the view row and the centre window is 44 px at the least. */
+@media (pointer: coarse) {
+  .hud-sbx .sbx-chip,
+  .k-tabs > button,
+  .k-drawer .k-foot .k-btn,
+  .k-win .shop-rail button,
+  .k-win .rfoot button.buy,
+  #hud .k-head .k-close {
+    min-height: 2.933rem;
+  }
+
+  .speedctl .k-seg > button,
+  .view-step,
+  .lensbtn,
+  .inv .inv-chips button,
+  #hud .inv-head .k-close,
+  .k-win .showcase-bar > button[type='button'] {
+    min-width: 2.933rem;
+    min-height: 2.933rem;
+  }
+
+  :is(.speedctl, .menu) > .k-ibtn {
+    width: 2.933rem;
+    height: 2.933rem;
+  }
+
+  .hud-view,
+  .hud-lens {
+    min-height: 3.4rem;
+  }
+}

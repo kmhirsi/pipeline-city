@@ -1,4 +1,4 @@
-// The Paused screen's layout rules, read from ui.css as text (ticket #40; SPEC §6.3, §6.5, §6.6, §10; ACCEPTANCE 4 and 10).
+// The Paused screen's layout rules, read from ui.css and shell.css as text, in the order the page loads them (ticket #40; SPEC §6.5, §6.6, §10).
 // A small cascade gives the value the browser would apply at a viewport and pointer (media queries, then specificity, then source order),
 // so a rule that a later rule overrides does not count. tools/paused-check.mjs checks the same sizes in a real browser.
 import { assert, describe, expect, it } from 'vitest';
@@ -24,7 +24,10 @@ const nodeUrl = urlMod;
 
 const fs = fsMod;
 
-const css: string = fs.readFileSync(nodeUrl.fileURLToPath(new URL('../ui.css', import.meta.url)), 'utf8');
+const sheet = (name: string): string =>
+  fs.readFileSync(nodeUrl.fileURLToPath(new URL(`../${name}`, import.meta.url)), 'utf8');
+// (Hud.tsx imports ui.css, then shell.css: the rules of shell.css are the later ones)
+const css = `${sheet('ui.css')}\n${sheet('shell.css')}`;
 
 /** One style rule, with the `@media` queries it sits under (outermost first). */
 interface Rule {
@@ -236,18 +239,41 @@ function smallestPx(v: string | undefined): number {
 }
 
 const LANDSCAPE_PHONE: Ctx = { w: 844, h: 390, coarse: true };
-/** The selectors that reach a paused spine row that is not a hero (the coarse rule for 48 px rows is `.pl-menu .pl-row:not(.hero)`), a hero row, the title and the stack (SPEC §5.10). */
-const ROW = ['.pl-row', '.pl-menu.paused .pl-row', '.pl-menu .pl-row:not(.hero)'];
+const UPRIGHT_PHONE: Ctx = { w: 390, h: 844, coarse: true };
+/** The selectors that reach a paused spine row that is not a hero (the coarse rule for 48 px rows is `.pl-menu .pl-row:not(.hero)`), a hero row, an entry of a list and the title. */
+const ROW = ['.pl-row', '.pl-menu .pl-row', '.pl-menu.paused .pl-row', '.pl-menu .pl-row:not(.hero)'];
 const HERO = [
   '.pl-row',
+  '.pl-menu .pl-row',
   '.pl-menu.paused .pl-row',
   '.pl-row.hero',
   '.pl-menu.paused .pl-row.hero',
   '.pl-menu .pl-row.hero',
 ];
+const ENTRY = ['.pl-sub-item', '.pl-menu .pl-sub-item'];
 const TITLE = ['.pl-title', '.pl-menu.paused .pl-title'];
 
-describe('the Paused screen layout (ui.css)', () => {
+describe('the Paused screen layout (ui.css, then shell.css)', () => {
+  it('on a coarse pointer upright (390 x 844), a row, the Resume row and an entry of a list are at least 48 px tall', () => {
+    for (const [what, selectors] of [
+      ['a row', ROW],
+      ['the Resume row', HERO],
+      ['an entry of a list', ENTRY],
+    ] as const) {
+      // `what` names the case in a failure
+      expect([what, smallestPx(cascade('min-height', [...selectors], UPRIGHT_PHONE)) >= 48]).toStrictEqual([
+        what,
+        true,
+      ]);
+    }
+  });
+
+  it('with a mouse, a row is as tall as its icon cell (2.716 rem)', () => {
+    const desktop: Ctx = { w: 1920, h: 1080, coarse: false };
+    expect(cascade('min-height', ROW, desktop)).toBe('2.716rem');
+    expect(cascade('min-height', HERO, desktop)).toBe('2.716rem');
+  });
+
   it('on a coarse pointer, the paused rows are at least 48 px tall in landscape (844 x 390, SPEC §10)', () => {
     expect(
       smallestPx(cascade('min-height', ROW, LANDSCAPE_PHONE)),

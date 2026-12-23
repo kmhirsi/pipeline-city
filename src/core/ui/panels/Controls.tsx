@@ -1,11 +1,13 @@
 import type { VNode } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { focusedElement } from '../focused';
+import { Icon } from '../kit/Icons';
+import { PanelHead } from '../kit/Panel';
 import { closeControls, controlsOpen } from '../state';
 
 // The controls reference: the game's mouse moves, finger moves and keys in one place (the menu's Help, and the ? key). The studio screens print a key bar under their
 // stage; the game view has none, so a player finds the keys here. Keep it in step with `core/render/three/pad.ts` (the pointers of every stage), `board3d.ts` (`onKey`) and
-// `Hud.tsx` (Space, Esc, ?). Styles: ui.css (`.ctl`).
+// `Hud.tsx` (Space, Esc, ?). One centre window: the head, two columns of lists, Done. Styles: shell.css (Controls).
 
 type Row = readonly [keys: readonly string[], does: string];
 
@@ -33,35 +35,45 @@ export const TOUCH: readonly Row[] = [
 // oxlint-disable-next-line react/only-export-components -- the screen's test reads the lists from this module
 export const KEYS: readonly Row[] = [
   [['Space'], 'Pause or resume'],
+  [['1 to 5'], 'Parts, Shop, Jobs, Machine, Almanac'],
   [['F'], 'Zoom to the processor'],
   [['G'], 'Zoom to the graphics card'],
   [['B'], 'Zoom to the board'],
   [['R', 'Home'], 'Back to the whole room'],
   [['O'], 'Open or close the side panel'],
-  [['P'], 'Power lens'],
-  [['A'], 'Airflow lens'],
-  [['N'], 'Network lens'],
+  [['P'], 'Power overlay'],
+  [['A'], 'Airflow overlay'],
+  [['N'], 'Network overlay'],
   [['Esc'], 'Close what is open, or open the menu'],
   [['?'], 'This list'],
 ];
 
-function Rows({ rows }: { rows: readonly Row[] }) {
+type IconId = Parameters<typeof Icon>[0]['name'];
+
+/** A list: a small caps name with its icon, then one row per move, "what it does ..... key cap". */
+function Section({ name, icon, rows }: { name: string; icon: IconId; rows: readonly Row[] }) {
   return (
-    <>
-      {rows.map(([keys, does]) => (
-        <div class="ctl-row" key={does}>
-          <span class="ctl-k">
-            {keys.map((k, i) => (
-              <span key={k}>
-                {i > 0 && <i>or</i>}
-                <kbd>{k}</kbd>
-              </span>
-            ))}
-          </span>
-          <span>{does}</span>
-        </div>
-      ))}
-    </>
+    <section class="kc-sec" aria-label={name}>
+      <h3 class="kc-name">
+        <Icon name={icon} size={13} />
+        {name}
+      </h3>
+      <ul class="kc-list">
+        {rows.map(([keys, does]) => (
+          <li class="kc-row" key={does}>
+            <span class="kc-does">{does}</span>
+            <span class="kc-keys">
+              {keys.map((k, i) => (
+                <span class="kc-key" key={k}>
+                  {i > 0 && <i>or</i>}
+                  <kbd class="k-kbd">{k}</kbd>
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -99,7 +111,7 @@ export function Controls(): VNode | null {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the backdrop closes; Esc is the keyboard way
     <div
-      class="modal-back ctl-back"
+      class="modal-back ctl-back kc-back"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           closeControls();
@@ -107,26 +119,27 @@ export function Controls(): VNode | null {
       }}
     >
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state */}
-      <div class="card modal mm-card ctl" role="dialog" aria-modal="true" aria-label="Controls">
-        <div class="big">Controls</div>
-        <div class="ctl-cols">
-          <section aria-label="Mouse">
-            <h3>Mouse</h3>
-            <Rows rows={MOUSE} />
-          </section>
-          <section aria-label="Touch">
-            <h3>Touch</h3>
-            <Rows rows={TOUCH} />
-          </section>
-          <section aria-label="Keys">
-            <h3>Keys</h3>
-            <Rows rows={KEYS} />
-          </section>
+      <div class="ctl kc-win k-plate lit" role="dialog" aria-modal="true" aria-label="Controls">
+        <PanelHead
+          icon="help"
+          title="Controls"
+          sub="The mouse, the fingers and the keys of the game."
+          closeLabel="Close controls"
+          onClose={closeControls}
+        />
+        <div class="kc-body">
+          <div class="kc-col">
+            <Section name="Mouse" icon="focus" rows={MOUSE} />
+            <Section name="Touch" icon="screen" rows={TOUCH} />
+          </div>
+          <div class="kc-col">
+            <Section name="Keys" icon="grid" rows={KEYS} />
+          </div>
         </div>
-        <div class="pactions">
+        <footer class="k-foot kc-foot">
           <button
             type="button"
-            class="primary"
+            class="k-btn primary kc-done"
             data-cue="ui_back"
             autofocus
             // oxlint-disable-next-line typescript/no-confusing-void-expression -- a source test reads this handler text
@@ -134,7 +147,7 @@ export function Controls(): VNode | null {
           >
             Done
           </button>
-        </div>
+        </footer>
       </div>
     </div>
   );

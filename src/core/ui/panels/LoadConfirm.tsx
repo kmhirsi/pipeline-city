@@ -2,17 +2,23 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { autosaveAt, autosaveOffer, startSim } from '@/app/store';
 import { fmtAgo } from '../logic';
 import { moveFocus, mouseMayMoveFocus } from '../menuNav';
-import { DisplayTitle, TestPoint, TraceLayer } from '../kit/Pipeline';
-import { PHONE_QUERY } from '../kit/pipelineMarks';
+import { DisplayTitle, KeyHints, RowIcon, TraceLayer } from '../kit/Pipeline';
+import { Icon } from '../kit/Icons';
 import { focusedElement } from '../focused';
 import type { VNode } from 'preact';
 import { loadOffer, saveFacts } from './loadgame';
 
-// The LOAD CONFIRM screen (SPEC §5.5, screen 05): opened when a readable save file is picked. Two rows: NOP Cancel (focused first, the safe
-// answer) and WB "Replace save and load". Esc cancels. Styles: ui.css (the Pipeline section).
+// The LOAD CONFIRM screen (SPEC §5.5, screen 05): opened when a readable save file is picked. The main menu's column: the title, the two
+// saves, then two rows: Cancel (focused first, the safe answer) and "Replace save and load" (red). Esc cancels. Styles: shell.css (Load confirm).
 
 const CANCEL = 0;
 const REPLACE = 1;
+
+const HINTS: Parameters<typeof KeyHints>[0]['items'] = [
+  [['↑', '↓'], 'Move'],
+  [['Enter'], 'Confirm'],
+  [['Esc'], 'Cancel'],
+];
 
 /** The autosave facts, with the age of the save when it is known. */
 function autosaveLine(offer: typeof autosaveOffer.value, savedAt: number | null): string {
@@ -74,7 +80,7 @@ function useRows(save: typeof loadOffer.value) {
 
 /** The two rows: Cancel and Replace. */
 // oxlint-disable-next-line eslint/max-lines-per-function -- two rows of markup with their lint reasons
-function ConfirmRows({ rows, save, tp }: { rows: ReturnType<typeof useRows>; save: Offer; tp: boolean }) {
+function ConfirmRows({ rows, save }: { rows: ReturnType<typeof useRows>; save: Offer }) {
   const { at, setAt, hover } = rows;
   const replace = () => {
     loadOffer.value = null;
@@ -87,7 +93,6 @@ function ConfirmRows({ rows, save, tp }: { rows: ReturnType<typeof useRows>; sav
         type="button"
         class={`pl-row ${at === CANCEL ? 'pl-chip' : ''}`}
         data-group={CANCEL}
-        data-tag="NOP"
         data-cue="ui_back"
         onClick={cancel}
         onFocus={() => {
@@ -97,7 +102,7 @@ function ConfirmRows({ rows, save, tp }: { rows: ReturnType<typeof useRows>; sav
           hover(CANCEL);
         }}
       >
-        <span class="pl-tag" data-tag="NOP" aria-hidden="true" />
+        <RowIcon name="close" />
         <span class="pl-text">
           <span class="pl-label">Cancel</span>
           <span class="pl-meta-row">keep your save</span>
@@ -108,7 +113,6 @@ function ConfirmRows({ rows, save, tp }: { rows: ReturnType<typeof useRows>; sav
         type="button"
         class={`pl-row hero bad ${at === REPLACE ? 'pl-chip' : ''}`}
         data-group={REPLACE}
-        data-tag="WB"
         data-cue="ui_confirm"
         onClick={replace}
         onFocus={() => {
@@ -118,12 +122,11 @@ function ConfirmRows({ rows, save, tp }: { rows: ReturnType<typeof useRows>; sav
           hover(REPLACE);
         }}
       >
-        <span class="pl-tag" data-tag="WB" aria-hidden="true" />
+        <RowIcon name="import" />
         <span class="pl-text">
           <span class="pl-label">Replace save and load</span>
         </span>
       </button>
-      {tp && <TestPoint />}
     </nav>
   );
 }
@@ -131,7 +134,6 @@ function ConfirmRows({ rows, save, tp }: { rows: ReturnType<typeof useRows>; sav
 export function LoadConfirm(): VNode | null {
   const save = loadOffer.value;
   const offer = autosaveOffer.value;
-  const tp = !matchMedia(PHONE_QUERY).matches;
   const rows = useRows(save);
   const { root, at, onKey } = rows;
 
@@ -139,27 +141,29 @@ export function LoadConfirm(): VNode | null {
     return null;
   }
 
-  // SAVE is the autosave the replacement takes the place of; FILE is the picked file.
+  // "Your save" is the autosave the file takes the place of; "This file" is the picked file.
   const saveLine = autosaveLine(offer, autosaveAt.value);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the screen takes the keys of the focused rows inside it
     <div class="pl-menu loadconfirm" ref={root} onKeyDown={onKey} role="alertdialog" aria-label="Load this game?">
       <div class="pl-stack">
-        <DisplayTitle lines={['Load this', 'game?']} lit={4} meta="WB · load file · replaces your autosave" />
+        <DisplayTitle lines={['Load this', 'game?']} meta="The file takes the place of your autosave." />
         <div class="pl-facts">
           <p>
-            <b>SAVE</b>
-            {saveLine}
+            <Icon name="save" size={15} />
+            <b>Your save</b>
+            <span>{saveLine}</span>
           </p>
           <p>
-            <b>FILE</b>
-            {saveFacts(save)}
+            <Icon name="folder" size={15} />
+            <b>This file</b>
+            <span>{saveFacts(save)}</span>
           </p>
         </div>
-        <ConfirmRows rows={rows} save={save} tp={tp} />
-        <p class="pl-hints">↑ ↓ choose Enter confirm Esc cancel</p>
-        <TraceLayer root={root} at={at} source={4} tp={tp} />
+        <ConfirmRows rows={rows} save={save} />
+        <KeyHints items={HINTS} />
+        <TraceLayer root={root} at={at} />
       </div>
     </div>
   );

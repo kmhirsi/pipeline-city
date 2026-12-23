@@ -1,12 +1,9 @@
-// The keys and the open and close behaviour of the Paused screen (Paused.ts): ↑ ↓ move, ← → move along the utility line,
-// Esc closes the inner list, then the screen; a press outside closes it.
+// The keys and the open and close behaviour of the Paused screen (Paused.ts): ↑ ↓ move between the rows, and along an open list;
+// → opens the list of a row that has one, ← closes it; Esc closes the open list, then the screen; a press outside closes it.
 
-import { cycleValue, moveFocus } from '../menuNav';
+import { moveFocus } from '../menuNav';
 import { menuReturnFocus } from '../state';
-import type { Branch } from './pausedView';
-
-/** The focus group of the utility line (the stage after the five rows). */
-export const UTIL = 5;
+import type { Branch } from './pausedRows';
 
 /** The screen's root element. */
 interface RootRef {
@@ -36,8 +33,23 @@ const NAV_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Ho
 
 const all = (root: RootRef, sel: string) => [...(root.current?.querySelectorAll<HTMLElement>(sel) ?? [])];
 
-/** Inside an open list, ↑ ↓ move along it. */
+/** The row that opens the list an entry is in. */
+const rowOfList = (entry: HTMLElement, n: NavCtx): HTMLElement | null => {
+  const id = entry.closest('.pl-sub')?.id;
+  return id === undefined
+    ? null
+    : (n.root.current?.querySelector<HTMLElement>(`.pl-branch[aria-controls="${id}"]`) ?? null);
+};
+
+/** Inside an open list, ↑ ↓ move along it and ← closes it (the focus goes back to its row). */
 function moveInList(e: KeyboardEvent, active: HTMLElement, n: NavCtx): void {
+  if (e.key === 'ArrowLeft') {
+    const row = rowOfList(active, n);
+    e.preventDefault();
+    row?.click();
+    row?.focus();
+    return;
+  }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
     return;
   }
@@ -47,19 +59,15 @@ function moveInList(e: KeyboardEvent, active: HTMLElement, n: NavCtx): void {
   list[next]?.focus();
 }
 
-/** ← → move between the utility buttons, and the chip moves to the utility line. */
-function moveAlongUtils(e: KeyboardEvent, active: HTMLElement | null, n: NavCtx): void {
-  const list = all(n.root, '.pl-util:not(:disabled)');
-  const i = active ? list.indexOf(active) : -1;
-  if (i === -1) {
-    return;
+/** → on a row that has a list opens it (the list then takes the focus). */
+function openList(e: KeyboardEvent, active: HTMLElement | null): void {
+  if (e.key === 'ArrowRight' && active?.getAttribute('aria-expanded') === 'false') {
+    e.preventDefault();
+    active.click();
   }
-  e.preventDefault();
-  n.setAt(UTIL);
-  list[cycleValue(list.length, i, e.key)]?.focus();
 }
 
-/** ↑ ↓ Home End move between the groups: the five rows and the utility line. */
+/** ↑ ↓ Home End move between the rows. */
 function moveGroups(e: KeyboardEvent, active: HTMLElement | null, n: NavCtx): void {
   const gs = [...new Set(all(n.root, '[data-group]:not(:disabled)').map((el) => Number(el.dataset['group'])))];
   const next = moveFocus(gs.length, gs.indexOf(Number(active?.dataset['group'])), e.key);
@@ -85,7 +93,7 @@ export function onPausedKey(e: KeyboardEvent, n: NavCtx): void {
     return;
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    moveAlongUtils(e, active, n);
+    openList(e, active);
     return;
   }
   moveGroups(e, active, n);
@@ -132,7 +140,7 @@ export function onPausedOpen(c: OpenCtx): () => void {
     const inner = c.branchRef.current;
     if (escTarget({ list: inner !== null, menu: true }) === 'list') {
       c.setBranch(null);
-      c.root.current?.querySelector<HTMLElement>(`.pl-util[aria-controls="pl-${inner}"]`)?.focus();
+      c.root.current?.querySelector<HTMLElement>(`.pl-branch[aria-controls="pl-${inner}"]`)?.focus();
       return;
     }
     c.close();

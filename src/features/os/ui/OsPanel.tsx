@@ -1,7 +1,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { formatDrive, setDataReserve, setSpoolAlloc, snapshot } from '@/app/store';
-import { Icon } from '@/core/ui/kit/Icons';
+import { PanelHead, PanelTabs } from '@/core/ui/kit/Panel';
 import { closeOs, osOpen } from '@/core/ui/state';
 import { resourceRows } from './osui';
 import { OS_TABS, sampleHistory } from './ostabs';
@@ -42,38 +42,16 @@ function useEscapeCloses(open: boolean) {
 
 function OsHeader({ title, tab, setTab }: { title: string; tab: ostabs.OsTab; setTab: (t: ostabs.OsTab) => void }) {
   return (
-    <header class="alm-head">
-      <span class="alm-title">
-        <Icon name="cpu" size={16} /> {title}
-      </span>
-      <div class="os-tabs seg" role="tablist">
-        {OS_TABS.map((t) => (
-          <button
-            type="button"
-            key={t.id}
-            role="tab"
-            data-cue="ui_tab_switch"
-            aria-selected={tab === t.id}
-            class={tab === t.id ? 'on' : ''}
-            onClick={() => {
-              setTab(t.id);
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        class="close"
-        data-cue="ui_panel_close"
-        aria-label="Close OS window"
-        title="Close (Esc)"
-        onClick={closeOs}
-      >
-        <Icon name="close" size={12} />
-      </button>
-    </header>
+    <>
+      <PanelHead
+        icon="screen"
+        title={title}
+        sub="What runs on the machine, and what it uses"
+        closeLabel="Close OS window"
+        onClose={closeOs}
+      />
+      <PanelTabs label="Operating system" tabs={OS_TABS} value={tab} onPick={setTab} />
+    </>
   );
 }
 
@@ -90,7 +68,7 @@ export function OsModal(): JSX.Element | null {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a mouse shortcut only; Escape and the close button give the keyboard the same move
     <div
-      class="modal-back almanac-back"
+      class="modal-back almanac-back k-win-back"
       onClick={(ev) => {
         if (ev.target === ev.currentTarget) {
           closeOs();
@@ -98,7 +76,7 @@ export function OsModal(): JSX.Element | null {
       }}
     >
       <div
-        class="card almanac ospanel"
+        class="card almanac ospanel k-win k-plate lit"
         data-cue="ui_panel_open"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box styles and stays shut without showModal
         role="dialog"
@@ -106,7 +84,7 @@ export function OsModal(): JSX.Element | null {
         aria-label="Operating system"
       >
         <OsHeader title={s.os ? s.os.name : 'Operating system'} tab={tab} setTab={setTab} />
-        <div class="os-body">
+        <div class="os-body k-win-body">
           {!s.os && (
             <section>
               <div class="mute sub">No OS is installed. Buy one in the shop and install it on a drive.</div>

@@ -15,9 +15,9 @@ interface Moving {
 
 function deviceHint(over: boolean, osDrive: boolean): string {
   if (!over) {
-    return 'Drop on the inventory to unmount it';
+    return 'Drop on Parts to unmount it';
   }
-  return osDrive ? 'Let go to remove the OS and the drive' : 'Let go to put it in the inventory';
+  return osDrive ? 'Let go to remove the OS and the drive' : 'Let go to put it in Parts';
 }
 
 function moveDevice({ labels, at }: Moving, c: Lifted): void {

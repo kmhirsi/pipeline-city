@@ -4,14 +4,14 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
-import { leaving, snapshot, starting, zoomSlowdown } from '../../app/store';
-import { fmtMoney, fmtTicks } from './logic';
+import { leaving, snapshot, starting, toggleZoomSlow, zoomSlowdown } from '../../app/store';
+import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
-import { PowerBill } from '../../features/economy/ui/progress/PowerBill';
+import { ViewLadder } from '../../features/board/ui/ViewLadder';
+import { MachineDrawer } from '../../features/board/ui/MachineDrawer';
 import { InventoryBar, InventoryPanel } from '../../features/economy/ui/shop/Inventory';
+import { LensBranch } from '../../features/economy/ui/shop/LensBranch';
 import { PickerCard } from '../../features/economy/ui/shop/PickerCard';
-import { Stats } from './panels/Stats';
-import { NetDock } from '../../features/network/ui/NetPanel';
 import { OsModal } from '../../features/os/ui/OsPanel';
 import { Tooltip } from './kit/Hover';
 import { Notice, Toasts } from './panels/Toasts';
@@ -26,18 +26,19 @@ import { SandboxTools } from '../../features/sandbox/ui/SandboxTools';
 import { LevelBar, LevelUpModal, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
 import { TutorialCard } from '../../features/tutorial/ui/TutorialCard';
-import { TracePanel } from '../../features/cpu/ui/TracePanel';
 import { AlmanacPanel } from '../../features/jobs/ui/AlmanacPanel';
 import { LogPanel } from './panels/LogPanel';
 import { CrashPanel } from './panels/CrashPanel';
 import { SettingsScreen } from './panels/Settings';
-import { NetChipButton, PhaseChip, Reputation } from './HudChips';
+import { Cash, MachineStat, PowerStat, Reputation } from './HudChips';
 import { PAUSED_FEATURES } from './hudFeatures';
 import { InsetReporter } from './HudInsets';
-import { MenuKeys, PauseKey } from './HudKeys';
+import { DockKeys, MenuKeys, PauseKey } from './HudKeys';
 import { lit } from './hudLit';
 import { SpeedControl } from './HudSpeed';
-import { gameMenuOpen, osOpen, toggleOs, statsOpen, toggleStats } from './state';
+import { gameMenuOpen } from './state';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of the game shell (after ui.css: they win its ties)
+import './shell.css';
 
 type Snap = NonNullable<typeof snapshot.value>;
 
@@ -54,38 +55,32 @@ function Title({ on, quick = false }: { on: boolean; quick?: boolean }) {
   );
 }
 
-/** Zoomed in, the machine is shown in slow motion so a block can be followed: a line under the rail says so, and how to get the full pace back. */
+/**
+ * Zoomed in, the machine is shown in slow motion so a block can be followed: a note under the top centre tab says so, and its button turns
+ * the slow motion off (Settings, Interface has the same switch).
+ */
 function SlowNote() {
   const slow = zoomSlowdown.value;
   return slow < 0.97 ? (
     <div
-      class="slow-note"
+      class="slow-note k-toast"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the element stays
       role="status"
     >
-      Slow motion {Math.round(slow * 100)}% <span class="mute">zoomed in · zoom out for full pace</span>
+      <Icon name="clock" size={15} />
+      <b>Slow motion</b>
+      <span>The chip runs at {Math.round(slow * 100)}% speed this close</span>
+      <button
+        type="button"
+        class="k-link"
+        data-cue="ui_click"
+        title="Slow motion when zoomed in: on (click to turn off; Settings, Interface turns it back on)"
+        onClick={toggleZoomSlow}
+      >
+        Turn off
+      </button>
     </div>
   ) : null;
-}
-
-/** OS chip: appears once an OS is installed. Opens the OS panel (resource monitor, spool settings). */
-function OsChipButton({ s }: { s: Snap }) {
-  if (!s.os) {
-    return null;
-  }
-  return (
-    <button
-      type="button"
-      class="chip idle"
-      data-cue="ui_click"
-      data-cue-next="ui_transition_in"
-      title="The operating system: resource monitor, job queue and apps"
-      aria-pressed={osOpen.value}
-      onClick={toggleOs}
-    >
-      <Icon name="layers" size={12} /> OS {s.os.spool.used}/{s.os.spool.slots}
-    </button>
-  );
 }
 
 /** What "Starting…" says to do next: wait a few seconds, and reload when nothing comes (a worker that fails shows its own notice, `store.ts`). */
@@ -135,53 +130,64 @@ function bootScreen(ready: boolean) {
   );
 }
 
-/** The left tab. What the player earns and spends, then what the machine is doing, then (a sandbox) its tools: three groups with a hairline between. */
-function leftTab(s: Snap) {
+const sep = () => <i class="hs-sep" aria-hidden="true" />;
+
+/** The Stats tab (top left): what the player has and how the machine does. Four read-outs, each an icon, a label and a value. */
+function statsTab(s: Snap) {
   return (
-    <div class="hud-side hud-left">
-      <div class="hud-grp hud-econ">
-        <div class={`money ${lit('money')}`} data-hud="money" title="Money. Finish client keys to earn more.">
-          {s.sandbox ? '∞' : fmtMoney(s.money)}
-        </div>
-        <span class="time" title="Game time">
-          {fmtTicks(s.baseTick)}
-        </span>
-        <Reputation s={s} />
-        <PowerBill s={s} />
-      </div>
-      <i class="hud-sep" aria-hidden="true" />
-      <div class="hud-grp hud-sys">
-        <PhaseChip s={s} />
-        <NetChipButton s={s} />
-        <OsChipButton s={s} />
-      </div>
-      {s.sandbox && (
-        <>
-          <i class="hud-sep" aria-hidden="true" />
-          <div
-            class="hud-grp hud-sbx"
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own box styles
-            role="group"
-            aria-label="Sandbox"
-          >
-            <SandboxTools s={s} />
-            <SandboxJobs s={s} />
-          </div>
-        </>
-      )}
+    <div class="hud-side hud-left k-plate">
+      <Cash s={s} />
+      {sep()}
+      <Reputation s={s} />
+      {sep()}
+      <PowerStat s={s} />
+      {sep()}
+      <MachineStat s={s} />
     </div>
   );
 }
 
-function rightTab() {
+/** The top centre tab: the level and its goal. A sandbox pins the rules level, so its tools stand there instead. */
+function centreTab(s: Snap) {
+  if (s.sandbox) {
+    return (
+      <div
+        class="hud-side hud-center hud-sbx k-plate"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own box styles
+        role="group"
+        aria-label="Sandbox"
+      >
+        <SandboxTools s={s} />
+        <SandboxJobs s={s} />
+      </div>
+    );
+  }
+  return (
+    <div class={`hud-side hud-center k-plate ${lit('level')}`} data-hud="level">
+      <LevelBar s={s} />
+    </div>
+  );
+}
+
+/** The Clock tab (top right): the game time, pause, the speeds and the menu. */
+function clockTab(s: Snap) {
   const menuOpen = gameMenuOpen.value;
   return (
-    <div class="hud-side hud-right">
+    <div class="hud-side hud-right k-plate">
+      <div class="hs hs-time" title="Game time">
+        <Icon name="clock" size={17} class="hs-ico" />
+        <span class="hs-col">
+          <span class="hs-lab">Time</span>
+          <span class="hs-val time">{fmtTicks(s.baseTick)}</span>
+        </span>
+      </div>
+      {sep()}
       <SpeedControl />
+      {sep()}
       <div class="menu">
         <button
           type="button"
-          class={`icon ${menuOpen ? 'on' : ''}`}
+          class={`k-ibtn ${menuOpen ? 'on' : ''}`}
           data-cue="silent"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
@@ -191,10 +197,9 @@ function rightTab() {
             gameMenuOpen.value = !menuOpen;
           }}
         >
-          <Icon name="menu" size={14} />
+          <Icon name="lines" size={17} />
         </button>
       </div>
-      <SlowNote />
     </div>
   );
 }
@@ -202,38 +207,35 @@ function rightTab() {
 function topBar(s: Snap) {
   return (
     <header class="hud">
-      {leftTab(s)}
-      {/* (a sandbox pins the rules level: its Jobs button says it, so the bar has no second pill for it) */}
-      {!s.sandbox && (
-        <div class={`hud-side hud-center ${lit('level')}`} data-hud="level">
-          <LevelBar s={s} />
-        </div>
-      )}
-      {rightTab()}
+      {statsTab(s)}
+      {centreTab(s)}
+      {clockTab(s)}
     </header>
   );
 }
 
-function statsDock() {
+/** The lane under the top centre tab: what the game tells the player (slow motion, a refused action, a hint), one under the other. */
+function topLane() {
   return (
-    <aside class="dock" aria-label="Stats">
-      <button type="button" class="close" data-cue="ui_panel_close" aria-label="Close stats" onClick={toggleStats}>
-        <Icon name="close" size={11} />
-      </button>
-      <Stats />
-    </aside>
+    <div class="hud-lane">
+      <SlowNote />
+      <Notice />
+      <Toasts />
+    </div>
   );
 }
 
-function cardStack(s: Snap) {
+/** The bottom edge: the shelf of parts over the dock (centre), the View ladder (left) and the Overlay group (right). */
+function bottomEdge(s: Snap) {
   return (
-    <div class="stack">
-      <Notice />
-      <Toasts />
-      <TutorialCard />
-      <InventoryPanel s={s} />
-      <InventoryBar s={s} />
-    </div>
+    <>
+      <div class="stack">
+        <InventoryPanel s={s} />
+        <InventoryBar s={s} />
+      </div>
+      <ViewLadder />
+      <LensBranch s={s} />
+    </>
   );
 }
 
@@ -252,26 +254,27 @@ export function Hud(): JSX.Element {
       <InsetReporter />
       <PauseKey />
       <MenuKeys />
+      <DockKeys />
       {topBar(s)}
+      {topLane()}
+      <TutorialCard />
       <pausedPanel.Paused features={PAUSED_FEATURES} />
       <PickerCard />
       <NewGameScreen />
       <MilestoneScreen s={s} />
       <Shop s={s} />
-      {statsOpen.value && statsDock()}
-      <NetDock />
+      <MachineDrawer />
       <SettingsScreen />
       <LoadConfirm />
       <Controls />
       {leaving.value && <Starting text="Saving…" />}
       <OsModal />
-      <TracePanel />
       <AlmanacPanel />
       <LogPanel />
       <CrashPanel />
       <Tooltip />
       <LevelUpModal />
-      {cardStack(s)}
+      {bottomEdge(s)}
     </>
   );
 }

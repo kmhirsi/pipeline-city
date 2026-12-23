@@ -1,14 +1,9 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
 import type { Snapshot } from '@/worker/game/game';
-import { billOpen } from '@/core/ui/state';
-import { Icon } from '@/core/ui/kit/Icons';
-import { billChip, fmtNum, fmtTicks } from '@/core/ui/logic';
+import { fmtNum, fmtTicks } from '@/core/ui/logic';
 
-// The power bill in the HUD bar (docs/GAME.md "The power bill"): a chip with what is running up and when it is due, and a
-// popover with the rate and the figures behind it. Styles are in ui.css (the power bill section).
-// Keyboard: the chip toggles the popover, Escape closes it and gives focus back to the chip.
-// On a phone the chip is hidden and the menu opens the card through `billOpen`.
+// The power bill (docs/GAME.md "The power bill"): the rate and the figures behind it. The Machine drawer shows it on its Power tab
+// (`billOpen`); the Stats tab of the HUD has the short read-out that opens it (`HudChips.tsx`). Styles are in ui.css (the power bill section).
 
 type Bill = NonNullable<Snapshot['bill']>;
 
@@ -23,21 +18,33 @@ function billMessage(b: Bill, baseTick: number): string {
   return 'Bills are paid from your money by themselves. A bill you cannot pay cuts the wall after a short grace.';
 }
 
-function BillPopover({ b, wallW, baseTick, rate }: { b: Bill; wallW: number; baseTick: number; rate: string }) {
+/** The bill's figures, and what happens next. A game with no bill yet says so. */
+export function BillDetails({ s }: { s: Snapshot }): JSX.Element {
+  const b = s.bill;
+  if (!b) {
+    return (
+      <section class="bill-pop">
+        <h3>Power bill</h3>
+        <div class="bill-msg">No power bill yet.</div>
+      </section>
+    );
+  }
   return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box styles and stays shut without showModal
-    <div id="bill-pop" class="card bill-pop" role="dialog" aria-label="Power bill">
+    <section id="bill-pop" class="bill-pop" aria-label="Power bill">
+      <h3>Power bill</h3>
       <dl>
         <dt>Rate</dt>
-        <dd>{rate}</dd>
+        <dd>${fmtNum(b.ratePerWh, 2)} per Wh</dd>
         <dt>Drawing now</dt>
-        <dd>{fmtNum(wallW, 0)} W</dd>
+        <dd>{fmtNum(s.energy.wallW, 0)} W</dd>
         <dt>Since the last bill</dt>
         <dd>
           {fmtNum(b.accruedWh, 1)} Wh = ${b.accruedCost}
         </dd>
         <dt>Next bill</dt>
-        <dd>{b.nextTick === null ? 'after the first power-on' : `in ${fmtTicks(b.nextTick - baseTick)}`}</dd>
+        <dd>{b.nextTick === null ? 'after the first power-on' : `in ${fmtTicks(b.nextTick - s.baseTick)}`}</dd>
+        <dt>Bills come every</dt>
+        <dd>{fmtTicks(b.periodTicks)}</dd>
         <dt>Last bill</dt>
         <dd>{b.last ? `$${b.last.amount} (${fmtNum(b.last.wh, 1)} Wh)` : 'none yet'}</dd>
         <dt>Paid so far</dt>
@@ -49,60 +56,7 @@ function BillPopover({ b, wallW, baseTick, rate }: { b: Bill; wallW: number; bas
           </>
         )}
       </dl>
-      <div class="bill-msg">{billMessage(b, baseTick)}</div>
-    </div>
-  );
-}
-
-const setOpen = (v: boolean) => {
-  billOpen.value = v;
-};
-
-export function PowerBill({ s }: { s: Snapshot }): JSX.Element | null {
-  const open = billOpen.value;
-  const chip = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) {
-      // oxlint-disable-next-line unicorn/no-useless-undefined -- noImplicitReturns needs the value
-      return undefined;
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') {
-        return;
-      }
-      setOpen(false);
-      chip.current?.focus();
-    };
-    globalThis.addEventListener('keydown', onKey);
-    return () => {
-      globalThis.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  const c = billChip(s);
-  const b = s.bill;
-  if (!c || !b) {
-    return null;
-  }
-  const rate = `$${fmtNum(b.ratePerWh, 2)} per Wh`;
-  return (
-    <div class="bill">
-      <button
-        type="button"
-        ref={chip}
-        class={`chip ${c.level}`}
-        data-cue="ui_click"
-        aria-expanded={open}
-        aria-controls="bill-pop"
-        data-hud="bill"
-        title={`Power bill: ${rate}, issued every ${fmtTicks(b.periodTicks)} and paid from your money. Click for the details.`}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        <Icon name="bolt" size={12} /> {c.text}
-      </button>
-      {open && <BillPopover b={b} wallW={s.energy.wallW} baseTick={s.baseTick} rate={rate} />}
-    </div>
+      <div class="bill-msg">{billMessage(b, s.baseTick)}</div>
+    </section>
   );
 }

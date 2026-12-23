@@ -5,6 +5,7 @@ import { useShopFocus, useShopKeys } from './shopHooks';
 import type { Snapshot } from '@/worker/game/game';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
+import { PanelHead } from '@/core/ui/kit/Panel';
 import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
 import { StatCard } from './StatCard';
@@ -81,17 +82,23 @@ function ShopLayout({
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer shortcut: Escape and the close button do the same by keyboard
     <div
-      class="modal-back shop-back"
+      class="modal-back shop-back k-win-back"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           closeShop();
         }
       }}
     >
-      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box styles and stays shut without showModal */}
-      <div class="card shop" data-cue="ui_panel_open" role="dialog" aria-modal="true" aria-label="Shop">
-        <ShopHead sandbox={s.sandbox} money={s.money} />
-        <div class="shop-body">
+      <div
+        class="card shop k-win k-plate lit"
+        data-cue="ui_panel_open"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state
+        role="dialog"
+        aria-modal="true"
+        aria-label="Shop"
+      >
+        <ShopHead s={s} all={all} />
+        <div class="shop-body k-win-body">
           <ShopRail kind={kind} all={all} pickKind={pickKind} />
           <ShopList sections={sections} shown={shown} setPicked={setPicked} />
           <ShopDetail s={s} shown={shown} shownKind={shownKind} view3d={view3d} setView3d={setView3d} />
@@ -101,27 +108,23 @@ function ShopLayout({
   );
 }
 
-function ShopHead({ sandbox, money }: { sandbox: boolean; money: number }) {
+/** The Shop's title bar: its name, the line under it and the close button. */
+function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.shopFor> }) {
   return (
-    <header class="shop-head">
-      <span class="shop-title">
-        <Icon name="shop" size={16} /> Shop
-      </span>
-      <span class="chip" title="Your money">
-        <Icon name="dollar" size={12} /> {sandbox ? 'free' : fmtMoney(money)}
-      </span>
-      <button
-        type="button"
-        class="close"
-        data-cue="ui_panel_close"
-        aria-label="Close shop"
-        title="Close (Esc)"
-        onClick={closeShop}
-      >
-        <Icon name="close" size={12} />
-      </button>
-    </header>
+    <PanelHead
+      icon="shop"
+      title="Shop"
+      sub={shopSub(all, s.sandbox, s.money)}
+      closeLabel="Close shop"
+      onClose={closeShop}
+    />
   );
+}
+
+/** The line under the Shop's title: how many parts it sells, and what the player can spend. */
+function shopSub(all: ReturnType<typeof shopData.shopFor>, sandbox: boolean, money: number): string {
+  const n = all.reduce((sum, sec) => sum + sec.items.length, 0);
+  return `${n} parts · ${sandbox ? 'every part is free' : `you have ${fmtMoney(money)}`}`;
 }
 
 function ShopRail({

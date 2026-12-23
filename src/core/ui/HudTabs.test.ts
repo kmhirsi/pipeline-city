@@ -211,9 +211,11 @@ describe('HUD speed rail keeps its controls', () => {
     expect(store.speed.value, 'a held clock is not lifted from the rail').toBe(0);
   });
 
-  it('slow motion switch toggles zoomSlowOn', () => {
+  // The switch left the rail: Settings, Interface holds it (panels/settingsRows.test.ts). Zoomed in, the note keeps a "Turn off" link.
+  it('the slow motion note, shown while zoomed in, turns zoomSlowOn off with its Turn off link', () => {
+    store.zoomSlowdown.value = 0.5;
     const before = store.zoomSlowOn.value;
-    click(button(rail(), titleStarts('Slow motion when zoomed in')));
+    click(button(mount('SlowNote'), titleStarts('Slow motion when zoomed in')));
     expect(store.zoomSlowOn.value).toBe(!before);
   });
 });

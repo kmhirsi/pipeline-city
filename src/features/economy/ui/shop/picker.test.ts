@@ -164,7 +164,7 @@ describe('picker contents per id', () => {
   it('the crate is gone: its old id describes the inventory, not a card of its own', () => {
     const m = picker('crate', snap());
     expect(m.kind).toBe('info');
-    expect(m.title).toBe('Inventory');
+    expect(m.title).toBe('Parts');
   });
 
   it('key in the tray: job details and a plug action', () => {

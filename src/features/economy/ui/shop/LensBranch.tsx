@@ -5,7 +5,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { airflowLens, networkLens, powerLens } from '@/app/hover';
 import { highlight } from '@/app/interaction';
 import { Icon } from '@/core/ui/kit/Icons';
-import { AirflowButton, LensButton, NetLensButton } from './DockButtons';
+import { AirflowButton, LensButton, NetLensButton } from './LensSwitches';
 
 /** Whether the phone's lens branch is open (its "Lens" button on the dock). */
 const lensBranchOpen = signal(false);
@@ -67,24 +67,24 @@ function LensToggle({
     <button
       type="button"
       ref={toggleRef}
-      class={`invbtn lens-toggle ${lit ? 'on' : ''} ${!open && highlight.value.includes('hud:lens') ? 'pulse' : ''}`}
+      class={`lensbtn lens-toggle ${lit ? 'on' : ''} ${!open && highlight.value.includes('hud:lens') ? 'pulse' : ''}`}
       data-cue="ui_click"
       aria-expanded={open}
       aria-haspopup="true"
-      aria-label="Lenses"
-      title="Lenses: power, airflow and network views of the machine"
+      aria-label="Overlays"
+      title="Overlays: power, airflow and network views of the machine"
       onClick={() => {
         lensBranchOpen.value = !open;
       }}
     >
-      <Icon name="eye" size={14} /> {lens ?? 'Lens'}
+      <Icon name="eye" size={16} /> <span class="lensbtn-lab">{lens ?? 'Overlay'}</span>
     </button>
   );
 }
 
 /**
- * The three lens switches. On a wider screen they sit in the dock; on a phone they fold into one "Lens" button that opens them as an upward
- * branch, and the button reads the name of the lens that is on. A click outside, a pick of a lens or Escape closes the branch.
+ * The Overlay group (the bottom right tab): the three overlay switches. On a phone they fold into one button that opens them as an upward
+ * branch, and the button reads the name of the overlay that is on. A click outside, a pick of an overlay or Escape closes the branch.
  */
 export function LensBranch({ s }: { s: Snapshot }): JSX.Element {
   const open = lensBranchOpen.value;
@@ -92,7 +92,16 @@ export function LensBranch({ s }: { s: Snapshot }): JSX.Element {
   const toggleRef = useRef<HTMLButtonElement>(null);
   useDismiss(open, rootRef, toggleRef);
   return (
-    <div class={`lens-branch ${open ? 'open' : ''}`} ref={rootRef}>
+    <div
+      class={`hud-lens k-plate lens-branch ${open ? 'open' : ''}`}
+      ref={rootRef}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset brings its own box styles
+      role="group"
+      aria-label="Overlays"
+    >
+      <span class="hs-lab hud-foot-lab" aria-hidden="true">
+        Overlay
+      </span>
       <LensToggle open={open} toggleRef={toggleRef} />
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- only closes the branch after a button inside it is clicked; a key press on that button clicks it */}
       <div

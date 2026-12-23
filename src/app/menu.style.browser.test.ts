@@ -111,7 +111,7 @@ async function openNewGame(page: Page, lists: RegExp[]): Promise<void> {
   if (!list) {
     return;
   }
-  const row = page.locator('.pl-menu.paused .pl-util', { hasText: list }).first();
+  const row = page.locator('.pl-menu.paused .pl-branch', { hasText: list }).first();
   if ((await row.count()) > 0) {
     await row.click();
     const ng = page.locator('.pl-menu.paused .pl-sub-item', { hasText: /^New game/u }).first();
@@ -187,8 +187,8 @@ describe.skipIf(!harness.GATE)('in-game menus and HUD: no rule 5 or 6 breaks (ti
           /* no-op */
         });
 
-        // New game, opened from a Paused utility list (Files, Tools or Help), then Escape
-        await openNewGame(page, [/^Files/u, /^Tools/u, /^Help/u]);
+        // New game, opened from the Files list of the Paused screen, then Escape
+        await openNewGame(page, [/^Files/u]);
         await page.waitForSelector('.pl-menu.newgame', { timeout: harness.STEP_MS });
         await page.waitForTimeout(400);
         await check(page, report, 'New game (in game)');

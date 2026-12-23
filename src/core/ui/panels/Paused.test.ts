@@ -1,9 +1,8 @@
-// The Paused screen and the menu family (ticket #40; SPEC §5.10, §9, §10, §11.2; ACCEPTANCE 10).
-// Written before src/core/ui/panels/Paused.ts exists: the Paused-screen tests fail until it lands. That module is loaded by a
-// dynamic import, so the family and Space tests run on their own. Signatures assumed here:
-//   PAUSE_SPINE: readonly string[]: the primary spine labels in order, Resume first, then the utilities.
+// The Paused screen and the menu family (ticket #40; SPEC §9, §10, §11.2; the rows: docs/pipeline-city-nav-ui, mock 04).
+// The Paused module is loaded by a dynamic import, so the family and Space tests run on their own. Its API:
+//   PAUSE_SPINE: readonly string[]: the spine labels in order: Resume, Save now, Files, Settings, Help, Main menu.
 //   PAUSED_ANNOUNCE: string: the screen-reader text on open, 'Paused. Clock stopped.'.
-//   utilityLists(phone: boolean): { files, tools, help }: the labels of each utility list.
+//   utilityLists(inTutorial?: boolean): { files, help }: the labels of the two lists that a row opens.
 //   escTarget(layers: { list: boolean; menu: boolean }): 'list' | 'menu' | null: what one Esc closes (the inner list first).
 //   Paused(): the screen's component. Its tree has a role="status" element and role="menuitem" rows.
 // The menu family (state.ts) and the Space key (Hud.tsx PauseKey) exist already and are driven directly here.
@@ -305,19 +304,56 @@ describe('Esc closes the inner layer first', () => {
 });
 
 describe('the Paused screen', () => {
-  it('the spine lists Resume first, then Save now, Settings, Controls, Main menu, then Files, Tools and Help', async () => {
+  it('the spine lists Resume, Save now, Files, Settings, Help and Main menu', async () => {
     const P = await importPaused();
-    expect(P.PAUSE_SPINE.slice(0, 5)).toStrictEqual(['Resume', 'Save now', 'Settings', 'Controls', 'Main menu']);
-    expect(P.PAUSE_SPINE.slice(5)).toStrictEqual(['Files', 'Tools', 'Help']);
+    expect([...P.PAUSE_SPINE]).toStrictEqual(['Resume', 'Save now', 'Files', 'Settings', 'Help', 'Main menu']);
   });
 
-  it('the first menu row rendered is Resume', async () => {
+  it('the rows rendered are the spine, in its order, with Resume first', async () => {
     const P = await importPaused();
     st.gameMenuOpen.value = true;
     const rows = all(P.Paused()).filter((el) => el.props.role === 'menuitem');
-    expect(rows.length).toBeGreaterThan(0);
-    assert.exists(rows[0]);
-    expect(textOf(rows[0].props.children)).toContain('Resume');
+    expect(rows).toHaveLength(P.PAUSE_SPINE.length);
+    for (const [i, label] of P.PAUSE_SPINE.entries()) {
+      expect(textOf(rows[i]?.props.children)).toContain(label);
+    }
+  });
+
+  it('Files and Help are rows that open a list; the lists are closed when the screen opens', async () => {
+    const P = await importPaused();
+    st.gameMenuOpen.value = true;
+    const tree = P.Paused();
+    for (const [label, id] of [
+      ['Files', 'pl-files'],
+      ['Help', 'pl-help'],
+    ] as const) {
+      const row = menuRow(tree, label);
+      expect(row?.props['aria-haspopup'], `${label} has a list`).toBe('menu');
+      expect(row?.props['aria-controls']).toBe(id);
+      expect(row?.props['aria-expanded'], `${label} is closed`).toBe(false);
+    }
+    expect(menuRow(tree, 'Settings')?.props['aria-haspopup'], 'Settings opens its screen, not a list').toBeUndefined();
+  });
+
+  it('a row that opens a list opens it, and closes it when it is open', async () => {
+    const rows = await import('@/core/ui/panels/pausedRows');
+    const setBranch = vi.fn<(b: 'files' | 'help' | null) => void>();
+    const ctx = { saved: false, setSaved: vi.fn<(v: boolean) => void>(), close: vi.fn<() => void>(), setBranch };
+    rows
+      .pauseRows({ ...ctx, branch: null })
+      .find((r) => r.label === 'Files')
+      ?.run();
+    expect(setBranch).toHaveBeenLastCalledWith('files');
+    rows
+      .pauseRows({ ...ctx, branch: 'files' })
+      .find((r) => r.label === 'Files')
+      ?.run();
+    expect(setBranch).toHaveBeenLastCalledWith(null);
+    rows
+      .pauseRows({ ...ctx, branch: 'files' })
+      .find((r) => r.label === 'Help')
+      ?.run();
+    expect(setBranch, 'Help takes the place of the open Files list').toHaveBeenLastCalledWith('help');
   });
 
   it('opening it announces "Paused. Clock stopped." as a status', async () => {
@@ -331,45 +367,61 @@ describe('the Paused screen', () => {
   });
 });
 
-describe("every item of today's menu has a place in Files, Tools or Help", () => {
+describe('the lists of Files and Help', () => {
   it('Files holds Export game, Import game and New game', async () => {
     const P = await importPaused();
-    const { files } = P.utilityLists(false);
-    for (const item of ['Export game', 'Import game', 'New game']) {
-      expect(files).toContain(item);
-    }
+    expect(P.utilityLists().files).toStrictEqual(['Export game', 'Import game', 'New game']);
   });
 
-  it("Tools holds Stats, Trace and Levels (today's labels, with the toggled wording)", async () => {
+  it('Help holds Controls, Replay tutorial and Show hints again', async () => {
     const P = await importPaused();
-    const tools = P.utilityLists(false).tools.map((t) => t.toLowerCase());
-    for (const item of ['stats', 'trace', 'levels']) {
-      expect(tools.some((t) => t.includes(item))).toBe(true);
-    }
+    expect(P.utilityLists().help).toStrictEqual(['Controls', 'Replay tutorial', 'Show hints again']);
   });
 
-  it('Help holds Replay tutorial and Show hints again', async () => {
+  it('Help lists Skip tutorial only while the tutorial runs', async () => {
     const P = await importPaused();
-    const { help } = P.utilityLists(false);
-    expect(help).toContain('Replay tutorial');
-    expect(help).toContain('Show hints again');
+    expect(P.utilityLists(false).help).not.toContain('Skip tutorial');
+    expect(P.utilityLists(true).help).toContain('Skip tutorial');
   });
 
-  it('Settings and Controls stay on the spine, not in a utility list', async () => {
+  it('Settings stays on the spine; Controls is an entry of Help, not a row', async () => {
     const P = await importPaused();
-    const L = P.utilityLists(false);
     expect(P.PAUSE_SPINE).toContain('Settings');
-    expect(P.PAUSE_SPINE).toContain('Controls');
-    expect([...L.files, ...L.tools, ...L.help]).not.toContain('Controls');
+    expect(P.PAUSE_SPINE).not.toContain('Controls');
+    expect(P.utilityLists().files).not.toContain('Controls');
   });
 
-  it('the phone Tools list adds Zoom slow and the HUD segments (OS, net, power bill, machine state)', async () => {
+  it('there is no Tools list: its entries live in the HUD (the Machine drawer, the Level tab, Settings)', async () => {
     const P = await importPaused();
-    const desktop = P.utilityLists(false).tools;
-    const phone = P.utilityLists(true).tools;
-    expect(desktop.some((t) => /zoom slow/iu.test(t))).toBe(false);
-    expect(phone.some((t) => /zoom slow/iu.test(t))).toBe(true);
-    expect(phone.some((t) => /^OS\b/u.test(t))).toBe(true);
-    expect(phone.length).toBeGreaterThan(desktop.length);
+    expect(Object.keys(P.utilityLists())).toStrictEqual(['files', 'help']);
+    expect(P.PAUSE_SPINE).not.toContain('Tools');
+  });
+
+  it('every label of a list has an entry with an icon and an action', async () => {
+    const P = await importPaused();
+    const items = await import('@/core/ui/panels/pausedItems');
+    const ctx = { s: null, close: vi.fn<() => void>(), pickFile: vi.fn<() => void>() };
+    const lists = P.utilityLists(true);
+    for (const labels of [lists.files, lists.help]) {
+      const made = items.itemsOf(labels, ctx);
+      expect(made.map((entry) => entry.label)).toStrictEqual(labels);
+      for (const entry of made) {
+        expect(entry.icon, `${entry.label} has an icon`).toBeTypeOf('string');
+        expect(entry.run).toBeTypeOf('function');
+      }
+    }
+  });
+
+  it('Controls opens from the menu, and the menu then gives the focus back to the Help row', async () => {
+    const items = await import('@/core/ui/panels/pausedItems');
+    st.gameMenuOpen.value = true;
+    const [controls] = items.itemsOf(['Controls'], {
+      s: null,
+      close: vi.fn<() => void>(),
+      pickFile: vi.fn<() => void>(),
+    });
+    controls?.run();
+    expect(st.controlsOpen.value).toBe(true);
+    expect(st.menuReturnFocus.value).toBe('Help');
   });
 });

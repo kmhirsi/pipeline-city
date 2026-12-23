@@ -1,10 +1,11 @@
 import type { RefObject, VNode } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
 import { stripInk } from '../bootLine';
+import { Icon } from './Icons';
 
 // The "Pipeline" look (docs/pipeline-city-menu-ui/SPEC.md §4): the shared pieces of the menu screens. A display title with its stage strip,
 // the stage tags, and the trace layer that lights the path from the strip to the focused row. Styles: ui.css (the Pipeline section).
-// The stage names and the phone query: `pipelineMarks.ts`.
+// The phone query: `pipelineMarks.ts`.
 
 /** The wordmark or a display title, its five-cell strip after the last word, and a Mono meta line under it. `share`: loading (0 to 1), the cells
  *  of boot stages reached turn ink (SPEC §5.3, `stripInk`). `lit`: the strip cell of the stage the screen came from (cyan, SPEC §4.3). */
@@ -51,17 +52,38 @@ export function DisplayTitle({
   );
 }
 
-/** Test point K5 at the end of a spine (desktop only, SPEC §4.12): the trace draws it; the label is its K2 silkscreen. */
-export function TestPoint(): VNode {
+type IconId = Parameters<typeof Icon>[0]['name'];
+
+/** The cell at the head of a spine row: an icon that says what the row is. The trace runs from cell to cell (`.pl-tag`). */
+export function RowIcon({ name }: { name: IconId }): VNode {
   return (
-    <span class="pl-tp" aria-hidden="true">
-      TP1
+    <span class="pl-tag" aria-hidden="true">
+      <Icon name={name} size={18} />
     </span>
   );
 }
 
+/** One group of key hints: the key caps, then what they do in one plain word. */
+export type KeyHint = readonly [keys: readonly string[], does: string];
+
+/** The key hints under a spine: key caps, not a line of code. */
+export function KeyHints({ items }: { items: readonly KeyHint[] }): VNode {
+  return (
+    <p class="pl-hints">
+      {items.map(([keys, does]) => (
+        <span key={does} class="pl-hint">
+          {keys.map((k) => (
+            <kbd key={k}>{k}</kbd>
+          ))}
+          {does}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /**
- * The trace layer: one SVG over the screen. Reads the live boxes of the strip cells, the tags, the meta line and the test point, and draws the
+ * The trace layer: one SVG over the screen. Reads the live boxes of the strip cells, the tags and the meta line, and draws the
  * unlit spine and the lit path from the strip (cell `source`, or cell 1) to the tag of the focused group `at`. It redraws after every render,
  * on resize and when the fonts load. Paths are set on the element, not in state, so a redraw cannot loop.
  */
@@ -69,18 +91,16 @@ export function TraceLayer({
   root,
   at,
   source,
-  tp,
 }: {
   root: RefObject<HTMLElement | null>;
   at: number;
   source?: number;
-  tp: boolean;
 }): VNode {
   useLayoutEffect(() => {
     const el = root.current;
     return el
       ? keepDrawn(() => {
-          traceScreen(el, { at, source: source ?? 0, tp });
+          traceScreen(el, { at, source: source ?? 0 });
         })
       : undefined;
   });
@@ -119,17 +139,8 @@ interface Box {
   h: number;
 }
 
-/** The screen's sizes in pixels, its element boxes relative to the root, and the x of the spine. */
-interface Frame {
-  root: HTMLElement;
-  rel: (e: Element) => Box;
-  rem: number;
-  gap: number;
-  sx: number;
-}
-
 /** Draws the trace of one screen into the layer inside `root`. */
-function traceScreen(root: HTMLElement, { at, source, tp }: { at: number; source: number; tp: boolean }): void {
+function traceScreen(root: HTMLElement, { at, source }: { at: number; source: number }): void {
   const svg = root.querySelector<SVGSVGElement>('svg.pl-trace');
   const unlit = svg?.querySelector<SVGPathElement>('[data-u]');
   const lit = svg?.querySelector<SVGPathElement>('[data-l]');
@@ -163,8 +174,7 @@ function traceScreen(root: HTMLElement, { at, source, tp }: { at: number; source
     return;
   }
   const sx = first.x + first.w / 2;
-  const screen: Frame = { root, rel, rem, gap, sx };
-  unlit.setAttribute('d', spinePath(screen, tags, tp));
+  unlit.setAttribute('d', spinePath(sx, gap, tags));
 
   // The lit path: down from the strip cell, 16 px under the meta, a 45 degree chamfer to the spine, down to the focused tag.
   const cell = cells[Math.min(Math.max(source, 0), cells.length - 1)] ?? cells[0];
@@ -174,34 +184,38 @@ function traceScreen(root: HTMLElement, { at, source, tp }: { at: number; source
     return;
   }
   const top = cell.y + cell.h;
-  const y1 = Math.max(top, (meta ? rel(meta).y + rel(meta).h : top) + rem);
-  lit.setAttribute('d', litPath({ cx: cell.x + cell.w / 2, top, y1, sx, leg, to: focus.y - gap }));
+  lit.setAttribute(
+    'd',
+    litPath({ cx: cell.x + cell.w / 2, top, y1: turnY(root, rel, { meta, top, rem }), sx, leg, to: focus.y - gap }),
+  );
 }
 
-/** The unlit spine: the gaps between the tags, and the stub and test point under the last one. */
-function spinePath({ root, rel, rem, gap, sx }: Frame, tags: Box[], tp: boolean): string {
+/** Where the lit path turns to the spine: 16 px under the meta, or just under the title when a small screen hides the meta (never across the title). */
+function turnY(
+  root: HTMLElement,
+  rel: (e: Element) => Box,
+  { meta, top, rem }: { meta: HTMLElement | null; top: number; rem: number },
+): number {
+  if (!meta) {
+    return top + rem;
+  }
+  const m = rel(meta);
+  if (m.h > 0) {
+    return Math.max(top, m.y + m.h + rem);
+  }
+  const title = root.querySelector<HTMLElement>('.pl-title');
+  const t = title ? rel(title) : null;
+  return Math.max(top, t ? t.y + t.h + rem / 2 : top + rem);
+}
+
+/** The unlit spine: the gaps between the tags, on the line x = `sx`. */
+function spinePath(sx: number, gap: number, tags: Box[]): string {
   let d = '';
   for (const [i, tag] of tags.entries()) {
     const next = tags[i + 1];
     if (next) {
       d += `M${sx} ${tag.y + tag.h + gap}L${sx} ${next.y - gap}`;
     }
-  }
-  const last = tags.at(-1);
-  if (tp && last) {
-    const stubEnd = last.y + last.h + (20 / 16.2) * rem;
-    const r = (4 / 16.2) * rem;
-    d += `M${sx} ${last.y + last.h + gap}L${sx} ${stubEnd}`;
-    const tpEl = root.querySelector<HTMLElement>('.pl-tp');
-    if (tpEl) {
-      // `.pl-tp` is absolute inside its spine (`position: relative`), so its offsets count from the spine's corner, not the screen's
-      const spine = rel(tpEl.closest<HTMLElement>('.pl-spine') ?? root);
-      const b = rel(tpEl);
-      tpEl.style.left = `${sx - spine.x + r * 2 + 0.5 * rem}px`;
-      tpEl.style.top = `${stubEnd - spine.y - b.h / 2 + r}px`;
-    }
-    // the test point ring: a circle of radius r under the stub
-    d += `M${sx + r} ${stubEnd + r}a${r} ${r} 0 1 0 ${-2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0`;
   }
   return d;
 }

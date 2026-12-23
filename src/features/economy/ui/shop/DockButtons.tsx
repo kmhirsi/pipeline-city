@@ -1,184 +1,147 @@
+// The dock's five destinations (Parts, Shop, Jobs, Machine, Almanac: keys 1 to 5). The overlay switches are in `LensSwitches.tsx`.
 import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
-import { airflowLens, networkLens, powerLens } from '@/app/hover';
-import { netLensReady } from '@/features/network/render/netvis';
 import { highlight } from '@/app/interaction';
 import { Icon } from '@/core/ui/kit/Icons';
 import { INVENTORY_ID } from '@/features/tutorial/ui/tutorial';
 import { almanacOpen, toggleAlmanac } from '@/features/jobs/ui/almanacState';
+import { inFlight } from '@/core/ui/panels/logData';
 import { logOpen, toggleLog } from '@/core/ui/panels/logState';
-import { inventoryOpen, osOpen, shopOpen, toggleInventory, toggleOs, toggleShop } from '@/core/ui/state';
+import { inventoryOpen, machineTab, shopOpen, toggleInventory, toggleMachine, toggleShop } from '@/core/ui/state';
+// (the centre window slot: the effect of this module keeps one window open)
+import { shutWindows, windowOpen } from './windowSlot';
 
-/** Button with the count badge, in the bottom bar next to the shelf it opens. Pulses while a tutorial step asks for the inventory or one of its parts. */
+type IconId = Parameters<typeof Icon>[0]['name'];
+
+interface DockItem {
+  /** The digit key that opens it (`DockKeys`). */
+  n: number;
+  icon: IconId;
+  label: string;
+  name: string;
+  title: string;
+  on: boolean;
+  pulse?: boolean;
+  hud?: string;
+  badge?: number;
+  run: () => void;
+}
+
+/** One destination of the dock: its key, its icon, its word and (some) a count. */
+function DockButton({ n, icon, label, name, title, on, pulse = false, hud, badge = 0, run }: DockItem): JSX.Element {
+  return (
+    <button
+      type="button"
+      class={`invbtn ${on ? 'on' : ''} ${pulse && !on ? 'pulse' : ''}`}
+      data-cue="ui_click"
+      data-hud={hud}
+      data-key={n}
+      aria-pressed={on}
+      aria-label={name}
+      aria-keyshortcuts={String(n)}
+      title={`${title} (${n})`}
+      onClick={run}
+    >
+      <kbd class="k-kbd s" aria-hidden="true">
+        {n}
+      </kbd>
+      <Icon name={icon} size={22} />
+      <span class="invbtn-lab">{label}</span>
+      {badge > 0 && <b class="k-badge count">{badge}</b>}
+    </button>
+  );
+}
+
+/** Parts: opens or shuts the shelf. A centre window covers the shelf, so a press then shuts the window and shows the shelf. */
+function pressParts(): void {
+  if (windowOpen()) {
+    shutWindows();
+    inventoryOpen.value = true;
+    return;
+  }
+  toggleInventory();
+}
+
+/** The spare parts (the shelf above the dock). Pulses while a tutorial step asks for the inventory or one of its parts. */
 export function InventoryButton({ s }: { s: Snapshot }): JSX.Element {
-  const open = inventoryOpen.value;
-  const pulse = highlight.value.some((t) => t === INVENTORY_ID || t.startsWith('inv:'));
   const n = s.inventory.length;
   return (
-    <button
-      type="button"
-      class={`invbtn ${open ? 'on' : ''} ${pulse ? 'pulse' : ''}`}
-      data-cue="ui_click"
-      aria-pressed={open}
-      aria-label={`Inventory, ${n} ${n === 1 ? 'part' : 'parts'}`}
-      title="Inventory: spare parts you own. Drag them onto the board."
-      onClick={toggleInventory}
-    >
-      <Icon name="box" size={14} />
-      <span class="hide-narrow">Inventory</span>
-      <b class="count">{n}</b>
-    </button>
+    <DockButton
+      n={1}
+      icon="box"
+      label="Parts"
+      name={`Inventory, ${n} ${n === 1 ? 'part' : 'parts'}`}
+      title="Parts: the spare parts you own. Drag them onto the board."
+      on={inventoryOpen.value && !windowOpen()}
+      pulse={highlight.value.some((t) => t === INVENTORY_ID || t.startsWith('inv:'))}
+      badge={n}
+      run={pressParts}
+    />
   );
 }
 
-/** The shop button: every item in the game, with prices. */
+/** The shop: every item in the game, with prices. */
 export function ShopButton(): JSX.Element {
-  const open = shopOpen.value;
   return (
-    <button
-      type="button"
-      class={`invbtn ${open ? 'on' : ''} ${!open && highlight.value.includes('hud:shop') ? 'pulse' : ''}`}
-      data-cue="ui_click"
-      data-hud="shop"
-      aria-pressed={open}
-      aria-label="Shop"
+    <DockButton
+      n={2}
+      icon="shop"
+      label="Shop"
+      name="Shop"
       title="Shop: everything you can buy"
-      onClick={toggleShop}
-    >
-      <Icon name="shop" size={14} />
-      <span class="hide-narrow">Shop</span>
-    </button>
+      on={shopOpen.value}
+      pulse={highlight.value.includes('hud:shop')}
+      hud="shop"
+      run={toggleShop}
+    />
   );
 }
 
-/** The power lens switch: dims the room and lights where power must be linked and where it flows (the P key does the same). */
-export function LensButton(): JSX.Element {
-  const on = powerLens.value;
+/** The jobs: the ones under way and the ones that ended, with where each one's time went. */
+export function LogButton({ s }: { s: Snapshot }): JSX.Element {
   return (
-    <button
-      type="button"
-      class={`invbtn ${on ? 'on' : ''} ${!on && highlight.value.includes('hud:lens') ? 'pulse' : ''}`}
-      data-cue="ui_click"
-      data-hud="lens"
-      aria-pressed={on}
-      aria-label="Power lens"
-      title="Power lens (P): see where power must be plugged in and where it flows"
-      onClick={() => {
-        powerLens.value = !powerLens.value;
-      }}
-    >
-      <Icon name="bolt" size={14} />
-      <span class="hide-narrow">Power</span>
-    </button>
+    <DockButton
+      n={3}
+      icon="list"
+      label="Jobs"
+      name="Job log"
+      title="Jobs: the jobs under way, the ones that ended and where their time went"
+      on={logOpen.value}
+      hud="joblog"
+      badge={inFlight(s).length}
+      run={toggleLog}
+    />
   );
 }
 
-/** The airflow lens switch: dims the room and shows how air crosses the case and where it heats up (the A key does the same). */
-export function AirflowButton(): JSX.Element {
-  const on = airflowLens.value;
+/** The machine: its speed, power, network and trace, in one drawer. */
+export function MachineButton(): JSX.Element {
   return (
-    <button
-      type="button"
-      class={`invbtn ${on ? 'on' : ''}`}
-      data-cue="ui_click"
-      data-hud="airflow"
-      aria-pressed={on}
-      aria-label="Airflow lens"
-      title="Airflow lens (A): see how air crosses the case and where it heats up"
-      onClick={() => {
-        airflowLens.value = !airflowLens.value;
-      }}
-    >
-      <Icon name="fan" size={14} />
-      <span class="hide-narrow">Airflow</span>
-    </button>
+    <DockButton
+      n={4}
+      icon="gauge"
+      label="Machine"
+      name="Machine"
+      title="Machine: how it runs, its power, its network and its trace"
+      on={machineTab.value !== null}
+      hud="machine"
+      run={toggleMachine}
+    />
   );
 }
 
-/** The network lens switch (once there is a network to light): dims the room and lights the path data takes, from the plan's wall plate to the router and down the LAN lead (the N key does the same). */
-export function NetLensButton({ s }: { s: Snapshot }): JSX.Element | null {
-  const on = networkLens.value;
-  if (!on && !netLensReady(s)) {
-    return null;
-  }
-  return (
-    <button
-      type="button"
-      class={`invbtn ${on ? 'on' : ''}`}
-      data-cue="ui_click"
-      data-hud="netlens"
-      aria-pressed={on}
-      aria-label="Network lens"
-      title="Network lens (N): see the path data takes, and which link is the slowest"
-      onClick={() => {
-        networkLens.value = !networkLens.value;
-      }}
-    >
-      <Icon name="net" size={14} />
-      <span class="hide-narrow">Network</span>
-    </button>
-  );
-}
-
-/** The almanac button: every kind of job, what it needs, its code and how to do it better. */
+/** The almanac: every kind of job, what it needs, its code and how to do it better. */
 export function AlmanacButton(): JSX.Element {
-  const open = almanacOpen.value;
   return (
-    <button
-      type="button"
-      class={`invbtn ${open ? 'on' : ''}`}
-      data-cue="ui_click"
-      data-hud="almanac"
-      aria-pressed={open}
-      aria-label="Almanac"
+    <DockButton
+      n={5}
+      icon="book"
+      label="Almanac"
+      name="Almanac"
       title="Almanac: every kind of job, its code and how to do it better"
-      onClick={toggleAlmanac}
-    >
-      <Icon name="layers" size={14} />
-      <span class="hide-narrow">Almanac</span>
-    </button>
-  );
-}
-
-/** The job log button: the jobs that ended and where each one's time went. */
-export function LogButton(): JSX.Element {
-  const open = logOpen.value;
-  return (
-    <button
-      type="button"
-      class={`invbtn ${open ? 'on' : ''}`}
-      data-cue="ui_click"
-      data-hud="joblog"
-      aria-pressed={open}
-      aria-label="Job log"
-      title="Job log: the jobs that ended and where their time went"
-      onClick={toggleLog}
-    >
-      <Icon name="clock" size={14} />
-      <span class="hide-narrow">Log</span>
-    </button>
-  );
-}
-
-/** The OS button (once an OS is installed): resource monitor, job queue and apps. */
-export function OsButton({ s }: { s: Snapshot }): JSX.Element | null {
-  if (!s.os) {
-    return null;
-  }
-  const open = osOpen.value;
-  return (
-    <button
-      type="button"
-      class={`invbtn ${open ? 'on' : ''}`}
-      data-cue="ui_click"
-      data-hud="os"
-      aria-pressed={open}
-      aria-label="Operating system"
-      title="Operating system: resource monitor, job queue and apps"
-      onClick={toggleOs}
-    >
-      <Icon name="cpu" size={14} />
-      <span class="hide-narrow">OS</span>
-    </button>
+      on={almanacOpen.value}
+      hud="almanac"
+      run={toggleAlmanac}
+    />
   );
 }

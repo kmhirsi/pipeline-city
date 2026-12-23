@@ -35,7 +35,11 @@ const MIN_REM = 1;
 /** The smallest contrast (WCAG AA, normal text) for the colour of such a message on the panel behind it. */
 const MIN_CONTRAST = 4.5;
 
-const css = fs.readFileSync(`${ROOT}src/core/ui/ui.css`, 'utf8').replaceAll(/\/\*[\s\S]*?\*\//gu, '');
+// The sheets in the order the page loads them (Hud.tsx imports shell.css after ui.css), so the later rule wins as it does in the browser.
+const css = ['tokens.css', 'ui.css', 'shell.css']
+  .map((name) => fs.readFileSync(`${ROOT}src/core/ui/${name}`, 'utf8'))
+  .join('\n')
+  .replaceAll(/\/\*[\s\S]*?\*\//gu, '');
 const html = fs
   .readFileSync(`${ROOT}index.html`, 'utf8')
   .replaceAll(/<!--[\s\S]*?-->/gu, '')
@@ -228,12 +232,12 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** The colour token the style sheet's rules for this selector give the text. */
+/** The colour token the style sheet's rules for this selector give the text (the last rule wins, as in the cascade). */
 const colourToken = (sel: string): string | undefined =>
   rules(css)
     .filter((r) => r.selector === sel)
     .map((r) => /(?:^|;)\s*color\s*:\s*var\((?<token>--[\w-]+)\)/u.exec(r.body)?.[1])
-    .find(Boolean);
+    .findLast(Boolean);
 /** The first hex colour a pattern captures in the page. */
 const pageColour = (pattern: RegExp): string | undefined => pattern.exec(html)?.[1];
 const BOOT_BG = pageColour(/#boot\s*\{[^}]*?background:\s*(?<colour>#[0-9a-f]{6})/iu) ?? '#04060f';
@@ -258,8 +262,9 @@ describe('the text of those messages has contrast on the panel behind it', () =>
   });
 
   it('the notice and the crash headline use one of those colours', () => {
-    expect(colourToken('.notice')).toMatch(/^--(?:warn|bad|ink)$/u);
-    expect(colourToken('.crash-line')).toMatch(/^--(?:warn|bad|ink)$/u);
+    // (the shell uses the tokens.css names --c-warn, --c-bad and --k-ink: the same colours as --warn, --bad and --ink)
+    expect(colourToken('.notice')).toMatch(/^--(?:c-warn|c-bad|k-ink|warn|bad|ink)$/u);
+    expect(colourToken('.crash-line')).toMatch(/^--(?:c-warn|c-bad|k-ink|warn|bad|ink)$/u);
   });
 
   it('the boot failure help is light text on the dark boot screen', () => {

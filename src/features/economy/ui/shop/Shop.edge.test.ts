@@ -16,18 +16,25 @@ interface NodeUrl {
 const fs = await vi.importActual<NodeFs>('node:fs');
 const { fileURLToPath } = await vi.importActual<NodeUrl>('node:url');
 
-const css: string = fs
-  .readFileSync(fileURLToPath(new URL('../../../../core/ui/ui.css', import.meta.url)), 'utf8')
-  .replaceAll(/\/\*[\s\S]*?\*\//gu, '');
+const sheet = (name: string): string =>
+  fs.readFileSync(fileURLToPath(new URL(`../../../../core/ui/${name}`, import.meta.url)), 'utf8');
+// (Hud.tsx imports ui.css, then shell.css.) The Shop window is a `.k-win` plate, styled in shell.css.
+const strip = (text: string): string => text.replaceAll(/\/\*[\s\S]*?\*\//gu, '');
+const css: string = strip(sheet('ui.css'));
+const shellCss: string = strip(sheet('shell.css'));
 
 /** Every rule as [selectorList, declarations]; an `@media` wrapper is skipped, its inner rules are kept. */
-const rules: [string, string][] = [...css.matchAll(/(?<sel>[^{}]+)\{(?<body>[^{}]*)\}/gu)].map(
-  ([, sel = '', body = '']) => [sel.trim(), body],
-);
+const rulesOf = (text: string): [string, string][] =>
+  [...text.matchAll(/(?<sel>[^{}]+)\{(?<body>[^{}]*)\}/gu)].map(([, sel = '', body = '']) => [sel.trim(), body]);
 
 const SHOP = /(?:^|[\s,>+~])\.shop(?![\w-])|\.shop-[\w-]+/u;
-/** The rules that style the Shop: any selector in the list names a Shop class. */
-const shopRules = rules.filter(([sel]) => sel.split(',').some((s) => SHOP.test(s)));
+/** The window plate and its scrim (shell.css): the Shop is a `.k-win`. Its inner parts (rail, detail) keep their own dividers. */
+const WINDOW = /#hud \.k-win(?:-back)?(?![\w-])/u;
+/** The rules that style the Shop: any selector in the list names a Shop class (ui.css), or the window plate (shell.css). */
+const shopRules = [
+  ...rulesOf(css).filter(([sel]) => sel.split(',').some((s) => SHOP.test(s))),
+  ...rulesOf(shellCss).filter(([sel]) => sel.split(',').some((s) => WINDOW.test(s))),
+];
 const decls = (prop: RegExp): string[] =>
   shopRules.flatMap(([sel, body]) =>
     [...body.matchAll(/(?<name>[\w-]+)\s*:\s*(?<value>[^;]+)/gu)]
@@ -75,16 +82,16 @@ describe('Shop look: Edge tabs, no glass (ticket #73, SPEC §1 rules 5 to 7)', (
     expect(big).toStrictEqual([]);
   });
 
-  it('the Shop panel fills with the neutral backing --c-shade-86, not navy (SPEC rule 7)', () => {
-    // the panel itself (`.shop`, `.shop.card`), not its descendants: a bar's fill or a tint is a data colour, not the backing
-    const panel = shopRules.filter(([sel]) => sel.split(',').some((s) => /^\.shop(?:\.card)?$/u.test(s.trim())));
-    const bg = panel.flatMap(([, body]) =>
-      [...body.matchAll(/background(?:-color)?\s*:\s*(?<value>[^;]+)/gu)].map(([, value = '']) => value.trim()),
+  it('the Shop window fills with the neutral plate colour --k-plate-solid, not navy (SPEC rule 7)', () => {
+    // the window itself (`#hud .k-win`), not its descendants: a bar's fill or a tint is a data colour, not the backing.
+    // The plate draws its own fill from `--fill`; the box has no background.
+    const panel = shopRules.filter(([sel]) => sel.split(',').some((s) => /^#hud \.k-win$/u.test(s.trim())));
+    const fill = panel.flatMap(([, body]) =>
+      [...body.matchAll(/--fill\s*:\s*(?<value>[^;]+)/gu)].map(([, value = '']) => value.trim()),
     );
-    expect(bg.length).toBeGreaterThan(0);
-    for (const v of bg) {
-      expect(v, `Shop background "${v}"`).not.toMatch(/--c-(?:void|stage|panel)\b/u);
-      expect(v, `Shop background "${v}"`).toMatch(/--c-shade-86\b/u);
+    expect(fill.length).toBeGreaterThan(0);
+    for (const v of fill) {
+      expect(v, `Shop fill "${v}"`).toBe('var(--k-plate-solid)');
     }
   });
 });
