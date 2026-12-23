@@ -114,6 +114,22 @@ describe("the network card's copper, alive", () => {
     expect(v.root.children).toHaveLength(0);
     expect(v.launch('pcie0', { dir: 'rx', at: 5000, total: 1000 })).toBe(0);
   });
+
+  it("takes a card's copper and its packets away with the card (a patched machine), and keeps the other card's", () => {
+    const { v } = view();
+    v.add('pcie1', lanesOf('nic-gbe', 1));
+    v.launch('pcie0', { dir: 'rx', at: 0, total: 1000 });
+    v.launch('pcie1', { dir: 'rx', at: 0, total: 1000 });
+    v.frame(10);
+    expect(v.root.children).toHaveLength(2);
+    v.remove('pcie0');
+    expect(v.root.children).toHaveLength(1);
+    expect(v.busy('pcie0')).toBe(false);
+    expect(v.lead('pcie0', 'rx')).toBe(0);
+    expect(v.busy('pcie1')).toBe(true);
+    v.remove('pcie0'); // (no such card now: nothing changes)
+    expect(v.root.children).toHaveLength(1);
+  });
 });
 
 describe("a graphics card's or an AI card's copper, alive", () => {

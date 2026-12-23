@@ -8,6 +8,7 @@ import type { Snapshot } from '@/worker/protocol';
 import type { LinkLeds } from '@/features/network/render/jackleds';
 import { real, roots } from './anchors';
 import { OUTSIDE } from './consts';
+import { movesStep } from './rebuild';
 import type { World } from './world';
 
 /**
@@ -15,17 +16,21 @@ import type { World } from './world';
  * (a plug the hand still slides in or lets fall keeps it open too). Then the machine and the hand take their step.
  */
 export const caseStep = (w: World, s: Snapshot | null, p: { dt: number; net: ReturnType<LinkLeds['step']> }): void => {
-  const { hand, lift } = w.hands,
-    { machine } = w.held;
+  const { hand, lift } = w.hands;
   const { kind } = hand,
     handIn = kind !== null && kind !== '' && !OUTSIDE.has(`cable.${kind}`);
+  // the parts that go in and come out take their step (`partplay.ts`); once the ones on their way out are out, the machine follows the snapshot
+  // (a part on its way holds the panel open, as a step of a Build my PC job does)
+  const partMoves = movesStep(w, p.dt),
+    { machine } = w.held;
   if (machine) {
     const m = machine;
     m.setOpen(
       lift.intoCase ||
         handIn ||
+        partMoves ||
         highlight.peek().some((id) => !OUTSIDE.has(id) && !id.startsWith('key:') && findById(m.root, id) !== null),
-      lift.busy || handIn,
+      lift.busy || handIn || partMoves,
     );
   }
   machine?.frame(s, { dt: p.dt, net: p.net });

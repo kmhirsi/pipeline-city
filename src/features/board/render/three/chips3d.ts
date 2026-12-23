@@ -11,7 +11,6 @@ import { machineLive } from '@/core/render/fanmotor';
 import { TierBudget } from '@/core/render/lod/lod';
 import { builtinTheme } from '@/core/render/theme';
 import { shown } from '@/core/render/three/artlod';
-import { planOf } from '@/features/cpu/render/die/dieart';
 import { DieView } from '@/features/cpu/render/die/diemulti';
 import { GpuView } from '@/features/gpu/render/gpuview';
 import { NpuCardView } from '@/features/npu/render/npuview';
@@ -22,12 +21,13 @@ import type { RouterGeo } from '@/features/network/render/router/routerlayout';
 import { DIE_PLAN } from '../layout/layout';
 import type { NicLanes } from './nicflow';
 import { NicTraceView } from './nictrace';
-import { freeFace, makeFace, paintFace } from './chipface3d';
+import { freeFace, makeFace, paintFace, splitFaces } from './chipface3d';
 import type * as faceTypes from './chipface3d';
 import { sightNics, sightTraces, zoomCards } from './chipframe3d';
 import { hitFaces } from './chiphit3d';
 import type { PartSources } from './chipparts3d';
-import { chipScene } from './chipscene3d';
+import { planViews } from './chipplan3d';
+import type * as planTypes from './chipplan3d';
 import { dieSight, viewSight } from './chipsight3d';
 import { LIVE_LEVELS, frameOf, liveCrop, livePx, viewOn } from './chipview3d';
 import type * as viewTypes from './chipview3d';
@@ -76,6 +76,8 @@ export class Chips3D {
     nics: new Map(),
   };
   private faces: faceTypes.Face[] = [];
+  /** What each view was last planned from (`plan`): none after a new scene, so every view is planned. */
+  private planned: planTypes.Planned = {};
   private snap: Snapshot | null | undefined = undefined;
   /** At most two cards show their counters, the ones nearest the centre (as in 2D). */
   private readonly budget = new TierBudget(2);
@@ -93,20 +95,8 @@ export class Chips3D {
   /** A new machine (machine3d.ts): the CPU's floorplan and the cards from its parts; the old faces go, the parts bring their new ones (`face`). */
   setScene(s: Snapshot | null): void {
     this.drop();
-    const { cpu, gpus, npus, mods, nics } = chipScene(s);
-    if (cpu) {
-      this.die.setPlan(this.T, planOf(cpu));
-    } else {
-      this.die.clear();
-    }
-    this.src.cpuSpec = cpu;
-    this.src.cards = new Map([...gpus, ...npus].map((c) => [c.slot, { visual: c.visual, origin: c.origin }]));
-    this.gpu.setScene(this.T, gpus);
-    this.npu.setScene(this.T, npus);
-    this.src.tpms = new Map(mods.map((m) => [m.slot, { visual: m.visual, hdr: m.hdr }]));
-    this.tpm.setScene(this.T, mods);
-    this.src.nics = new Map(nics.map((n) => [n.slot, { visual: n.visual, index: n.index }]));
-    this.nic.setScene(this.T, nics);
+    this.planned = {};
+    this.plan(s);
     this.nicTrace.setScene(this.T);
     this.traceAlpha.clear();
     // (the router is the room's, not the machine's: the machine brings it back with `setRouter`)
@@ -114,6 +104,32 @@ export class Chips3D {
     this.router.setScene(this.T, null);
     this.snap = undefined;
     this.update(s);
+  }
+
+  /**
+   * A machine patched (machine3d.ts, `patch`): the faces of the parts taken out go (the ones under `gone`, their roots, which stay built and hidden),
+   * the other parts keep theirs and the parts that came bring their own (`face`). Only the views whose parts changed are planned again; the router
+   * stands as it was.
+   */
+  patchScene(s: Snapshot | null, gone: readonly threeTypes.Object3D[]): void {
+    const { kept, taken } = splitFaces(this.faces, gone);
+    for (const f of taken) {
+      if (f.kind === 'nictrace' && f.slot !== undefined) {
+        this.nicTrace.remove(f.slot);
+        this.traceAlpha.delete(f.slot);
+      }
+      freeFace(f);
+    }
+    this.faces = kept;
+    this.plan(s);
+    this.snap = undefined;
+    this.update(s);
+  }
+
+  /** The views planned from a snapshot's parts (`planViews`): a view whose parts are the ones it was last planned from stands. */
+  private plan(s: Snapshot | null): void {
+    const { T: theme, src, die, gpu, npu, tpm, nic } = this;
+    this.planned = planViews(s, this.planned, { theme, src, die, gpu, npu, tpm, nic });
   }
 
   /** The router SoC's die (machine3d.ts): its floorplan's live layer, or none (no router stands). The old router's face goes; the new one brings its own (`face`). */

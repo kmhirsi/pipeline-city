@@ -1,32 +1,13 @@
 // What Build my PC's stage offers and asks outside the stage itself: the bin, a part's motion, a kept snapshot, a kept part shown again.
-import { fanHost, fittedRadiator } from '@/features/board/sim/board';
-import { isPump } from '@/features/board/sim/removal';
 import { BOARD_TIERS, CASE_TIERS, specsOfKind } from '@/features/board/sim/specs';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim';
 import { OS_SPECS } from '@/features/os/sim';
 import type { Snapshot } from '@/worker/protocol';
 import type { Game } from '@/worker/game/game';
-import type { BinPart, Board, Held } from './types';
+import type { BinPart, Held } from './types';
 
-/** The motion of a part in this slot: a fan on a case mount comes off its own wall first (the mount's id starts with its side), a heatsink's fan lifts off it;
- *  a SATA drive comes out on its cage's tray (`tray`), an M.2 stick off its socket, a loop's pump head twists free (`pump`). */
-export function motionOf(kind: string, slot: string, board?: Board): string {
-  if (kind === 'fan' && /^(?:vrm|ram)-sink/u.test(fanHost(slot) ?? '')) {
-    return 'fan-sink';
-  }
-  if (kind === 'fan' && (fanHost(slot) ?? '') === '') {
-    return board && fittedRadiator(board)?.mounts.includes(slot) === true
-      ? 'fan-rad'
-      : `fan-${slot.replace(/\d+$/u, '')}`;
-  }
-  if (kind === 'storage' && slot.startsWith('sata')) {
-    return 'tray';
-  }
-  if (kind === 'cooler' && board?.devices.some((d) => d.slot === slot && isPump(d)) === true) {
-    return 'pump';
-  }
-  return kind;
-}
+// (a part's motion by its slot is the game's too: `partmotion.ts`)
+export { motionOf } from '../partmotion';
 
 /** A game's snapshot, kept until the game changes (PERF19): `game.snapshot()` builds the inventory and copies the board through JSON, about 8 % of
  *  an idle phone frame when each frame asked for it. Call `drop` after every change to the game; another game object starts over by itself. */

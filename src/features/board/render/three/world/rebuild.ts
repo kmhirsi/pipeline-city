@@ -1,14 +1,14 @@
-// The room and the machine built again from the snapshot (board3d.ts `rebuild`): a new room when its tiers change, a new machine when its key
-// does (its programs link while the old one shows), else only the cables that moved.
+// The room and the machine built again from the snapshot (board3d.ts `rebuild`): a new room when its tiers change; when the machine's key does,
+// the machine follows (`follow.ts`: a patch or a new machine, with the parts' motions), else only the cables that moved hang again.
 import { effective } from '@/app/graphics';
 import { disposeTree } from '@/core/render/three/geometry';
-import { freeWhenLinked, linked, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import { freeWhenLinked } from '@/core/render/three/compile';
 import { Room3D } from '@/features/room/render/three/room3d';
 import { eyeBlocks } from '@/features/room/render/three/roomplan';
 import { setLayoutTier } from '../../layout/layout';
-import { Machine3D, machineKey } from '../machine3d';
-import { whileHidden } from '../whileHidden';
-import { cheap, current, install, roomAt, uncheap } from './build';
+import { machineKey } from '../machine3d';
+import { cheap, current, roomAt, uncheap } from './build';
+import { followMachine, keepMachine, partsMove, stepParts } from './follow';
 import type { Core } from './world';
 
 /** The room the boot built a step at a time (`Room3D.make`), and the key it was built for. */
@@ -51,35 +51,6 @@ function newRoom(c: Core, at: ReturnType<typeof roomAt>, made: Made | null): Roo
   return room;
 }
 
-/** A new machine for the snapshot `s`: in at once on the first picture, else its programs link while the old machine shows. */
-function newMachine(c: Core, s: ReturnType<typeof current>, room: Room3D): void {
-  const { held, stage, live } = c;
-  // a machine that still links is out of date
-  if (held.next) {
-    uncheap(c, held.next.m.root);
-  }
-  held.next?.m.dispose();
-  held.next = null;
-  const m = new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips });
-  m.setLights(room.liveLights); // (the RGB's lights by the lamp cap, before its programs link)
-  if (!held.machine || !held.warmed) {
-    install(c, m);
-    return;
-  }
-  // its programs link while the old machine shows (hidden meanwhile, the old one's lights do not count twice)
-  cheap(c, m.root);
-  const { renderer, camera, scene } = stage;
-  const programs = whileHidden(held.machine.root, () => [
-    ...startPrograms(renderer, m.root, { cam: camera, scene, fades: m.fades }),
-    ...startShadowPrograms(renderer, scene, { cam: camera, root: m.root }),
-  ]);
-  if (linked(programs)) {
-    install(c, m);
-  } else {
-    held.next = { m, programs };
-  }
-}
-
 /**
  * `roomOnly`: the boot builds the room, lets the page take a turn, then calls again for the machine. `made`: the room the boot built a step
  * at a time (`Room3D.make`), and the key it was built for: it stands in for the new room unless the snapshot has moved on meanwhile.
@@ -100,10 +71,9 @@ export function rebuild(c: Core, roomOnly = false, made: Made | null = null): vo
   }
   const mk = machineKey(s);
   if (mk !== held.machKey || !held.machine) {
-    held.machKey = mk;
-    newMachine(c, s, room);
+    followMachine(c, { s, room }, mk);
   } else if (s) {
-    (held.next?.m ?? held.machine).syncCables(s, room.geo);
+    keepMachine(c, s, room);
   } // a plug in or out: only its cable hangs again
 
   live.chips.update(s);
@@ -115,4 +85,15 @@ export function rebuild(c: Core, roomOnly = false, made: Made | null = null): vo
     }
   }
   c.stage.demand.ask(); // (a save loaded, a part fitted, a plug in or out)
+}
+
+/**
+ * One frame of the parts that go in and come out (`partplay.ts`): once the ones on their way out are out, the machine follows the snapshot.
+ * True: a part moves now, or waits its turn to.
+ */
+export function movesStep(c: Core, dt: number): boolean {
+  if (stepParts(c, dt)) {
+    rebuild(c);
+  }
+  return partsMove(c);
 }

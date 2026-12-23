@@ -177,6 +177,27 @@ describe("a network card's lit copper", () => {
     c.setScene(null);
     expect(parent.children).toHaveLength(0);
   });
+
+  it("goes with its card when the machine is patched, and leaves the other card's plane", () => {
+    setLayoutTier(3, 3);
+    const c = new Chips3D(),
+      stays = new three.Group(),
+      card = new three.Group(),
+      goes = new three.Group();
+    card.add(goes); // (the plane stands under the card's root, which a patch hides and hands over as gone)
+    c.setScene(null);
+    c.traces(stays, 'pcie0', { lanes: lanesOf('nic-gbe', 0), z: 5 });
+    c.traces(goes, 'pcie1', { lanes: lanesOf('nic-gbe', 1), z: 5 });
+    c.patchScene(null, [card]);
+    expect(goes.children).toHaveLength(0);
+    expect(stays.children).toHaveLength(1);
+    // (a patch where no card went: the planes stand)
+    c.patchScene(null, []);
+    expect(stays.children).toHaveLength(1);
+    // (the slot is free again: a card that comes brings its own plane)
+    c.traces(goes, 'pcie1', { lanes: lanesOf('nic-gbe', 1), z: 5 });
+    expect(goes.children).toHaveLength(1);
+  });
 });
 
 describe("the Ethernet chip on the motherboard's live layer", () => {

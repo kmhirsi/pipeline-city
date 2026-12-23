@@ -8,6 +8,7 @@ import type { Snapshot } from '@/worker/game/types';
 import { BakeQueue } from '@/core/render/three/artlod';
 import { findById, idOf } from '@/core/render/three/pick';
 import { roomGeo } from '@/features/room/render/shell/room';
+import { Chips3D } from './chips3d';
 import { Machine3D } from './machine3d';
 import { quietCanvas } from './testutil';
 
@@ -248,6 +249,65 @@ function assert_takes_a_x_out_and_puts_it_back(kind: string): void {
   );
   expect(there.parts).toStrictEqual(built.parts);
 }
+
+/** Is `o` a live face (`makeFace`, chipface3d.ts): a flat plane that writes no depth, drawn by the live layer? */
+const isFace = (o: Object3D): boolean =>
+  isMesh(o) &&
+  o.geometry.type === 'PlaneGeometry' &&
+  !Array.isArray(o.material) &&
+  o.material.type === 'MeshBasicMaterial' &&
+  !o.material.depthWrite;
+
+/** The live faces in a machine's tree, the ones not drawn yet too: how many, and how many of them stand under something hidden (a part that went). */
+function faces(m: Machine3D): { all: number; unseen: number } {
+  let all = 0,
+    unseen = 0;
+  m.root.traverse((o) => {
+    if (isFace(o)) {
+      all++;
+      unseen += shown(o.parent) ? 0 : 1;
+    }
+  });
+  return { all, unseen };
+}
+
+/** The game's machine: in the room, with its live dies (`Chips3D`), as `world/follow.ts` builds and patches it. */
+const inGame = (s: Snapshot): Machine3D =>
+  new Machine3D(s, roomGeo(), { q: new BakeQueue(), chips: new Chips3D(), inRoom: true, merge: false, lod: false });
+
+function assert_keeps_the_live_faces_in_line_with_the_parts(kind: string): void {
+  const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true });
+  // (the maxed machine has no GPU: one goes in first)
+  if (kind === 'gpu') {
+    const b = g.purchase('gpu1');
+    ok(b, 'buy');
+    ok(g.install(b.invId, 'pcie0'), 'gpu in');
+  }
+  const m = inGame(g.snapshot()),
+    before = faces(m),
+    part = must(g.snapshot().devices.find((d) => d.kind === kind));
+  const out = g.uninstall(part.id);
+  ok(out, `${kind} out`);
+  expect(m.patch(g.snapshot(), roomGeo()), 'out: a patch').toBe(true);
+  const without = faces(inGame(g.snapshot()));
+  // (the faces of the part that went are gone with it: none stands on its hidden root, as on a machine built without the part)
+  expect(faces(m)).toStrictEqual(without);
+  expect(without.all).toBeLessThan(before.all);
+  ok(g.install(must(out.invId), part.slot), `${kind} back`);
+  expect(m.patch(g.snapshot(), roomGeo()), 'back: a patch').toBe(true);
+  expect(faces(m)).toStrictEqual(before);
+}
+
+describe("the game's machine patched, with its live dies", () => {
+  it.each(['gpu', 'nic'])(
+    'takes the live faces of a %s out with it, and the card that comes back brings its own',
+    (kind) => {
+      expect.hasAssertions();
+      assert_keeps_the_live_faces_in_line_with_the_parts(kind);
+    },
+    60_000,
+  );
+});
 
 describe('a patched machine stands as a built one', () => {
   it.each(['ram', 'storage', 'gpu', 'npu', 'nic'])(

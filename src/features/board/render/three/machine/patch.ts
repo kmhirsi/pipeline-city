@@ -11,8 +11,8 @@ import { refreshFanPicks } from './patch-fans';
 const HOSTS: ReadonlySet<string> = new Set(['cooler', 'vrm-sink', 'ram-sink']);
 
 /**
- * Bring the machine in line with a snapshot that differs from it by whole sticks, drives or cards (Build my PC: a fit or a removal builds no
- * new machine). A part that goes is hidden (the stand-ins of `partLod` know a part by its hiding) and its entries leave the shared lists; a part
+ * Bring the machine in line with a snapshot that differs from it by whole sticks, drives or cards (Build my PC and the game: a fit or a removal
+ * builds no new machine). A part that goes is hidden (the stand-ins of `partLod` know a part by its hiding) and its entries leave the shared lists; a part
  * that comes is built alone and merged alone, as the build does it; the sockets they take or free change their look; the cables hang again.
  * False, with nothing changed, when the change is more than that (another kind of part, a host's fans, a new board or case, a grave grown
  * too big): the caller builds the machine again.
@@ -26,7 +26,10 @@ export function patch(m: MachineParts, s: Snapshot, geo: RoomGeo): boolean {
   if (both.some((d) => !patchable(d)) || diff.gone.some((d) => !m.parts.has(keyOf(d)))) {
     return false;
   }
+  const grave = m.graveyard.length;
   dropGone(m, diff);
+  // (the game's live dies: the faces of the parts that went go with them, the parts that come bring their own)
+  m.chips?.patchScene(s, m.graveyard.slice(grave));
   const added = addCame(m, s, diff);
   if (diff.hosts || both.some((d) => HOSTS.has(d.kind))) {
     refreshFanPicks(m, s);

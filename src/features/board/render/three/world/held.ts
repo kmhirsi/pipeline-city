@@ -6,6 +6,8 @@ import type { Cheap } from '@/core/render/three/cheapmaterials';
 import type { Room } from '@/core/render/three/camera';
 import type { Room3D } from '@/features/room/render/three/room3d';
 import type { Machine3D } from '../machine3d';
+import { newMoves } from './partplay';
+import type * as partplayTypes from './partplay';
 
 export interface Held {
   room: Room3D | null;
@@ -14,6 +16,8 @@ export interface Held {
   machKey: string;
   /** A new machine whose programs still link (`compile.ts`): the old one shows meanwhile, and the frame swaps them once they have linked. */
   next: { m: Machine3D; programs: Program[] } | null;
+  /** The parts that go in and come out, on their way (`partplay.ts`): they move as on the Build my PC stage. */
+  moves: partplayTypes.Moves;
   /**
    * The programs of a new picture (the first, a new room, new graphics settings), started on its first frame (`warmed`): until they have
    * linked the frame draws nothing, and the canvas keeps its last picture.
@@ -48,6 +52,7 @@ export const newHeld = (): Held => ({
   roomKey: '',
   machKey: '',
   next: null,
+  moves: newMoves(),
   linking: null,
   warmed: false,
   blocks: [],

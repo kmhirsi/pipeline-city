@@ -7,6 +7,7 @@ import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
 import { LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS } from './consts';
+import { moving } from './partplay';
 import { aspect, overview } from './view';
 import type { World } from './world';
 
@@ -50,13 +51,14 @@ export const keepStill = (w: World): void => {
   saveStill(w.stage.canvas);
 };
 
-/** The eye rests: where it goes, held by no turn; no part and no plug is carried. A still taken now holds no motion back. */
-const resting = ({ cam, grip, hands }: World): boolean => {
+/** The eye rests: where it goes, held by no turn; no part and no plug is carried, and none plays its way in or out. A still taken now holds no motion back. */
+const resting = ({ cam, grip, hands, held }: World): boolean => {
   const { kind } = hands.hand;
   return (
     !cam.flying &&
     grip.turning === null &&
     settled(cam.view, cam.goal) &&
+    !moving(held.moves) &&
     !hands.lift.busy &&
     (kind === null || kind === '')
   );

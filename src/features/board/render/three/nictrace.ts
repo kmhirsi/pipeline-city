@@ -53,6 +53,16 @@ export class NicTraceView {
     this.cards.set(slot, { lanes, flow, sight: { zoom: 1, shown: false }, last: { host: -1e9, mem: -1e9 } });
   }
 
+  /** A card taken out of its slot (a patched machine): its copper goes, and its lit runs with it. */
+  remove(slot: string): void {
+    const c = this.cards.get(slot);
+    if (c) {
+      c.flow.g.removeFromParent();
+      c.flow.g.destroy({ children: true });
+      this.cards.delete(slot);
+    }
+  }
+
   /** How long the copper before the die takes (ms) for frames going `dir`: the jack's pairs for one that comes in from the cable, the slot's for one the host sends. 0 for a card with none. */
   lead(slot: string, dir: NicDir): number {
     const c = this.cards.get(slot);

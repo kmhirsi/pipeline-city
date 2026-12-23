@@ -2,8 +2,6 @@
 import type { Object3D, Vector3 } from 'three';
 import type { NetKind } from '@/features/board/sim/buildnet';
 import type { DeviceKind } from '@/features/board/sim/specs';
-import type { Pose } from '../buildmotion';
-import type { PartFade } from '../partfade';
 import type { OrbitView } from '@/core/render/three/camera';
 import type { PadHost } from '@/core/render/three/pad';
 
@@ -19,7 +17,6 @@ export type { Alert } from '@/features/board/sim/buildalerts';
 export type { Rect } from '../buildpick';
 export type { Pt, Win } from '../buildshot';
 export type { LinkLevels } from '@/features/network/render/jackleds';
-export type { Motion } from '../buildmotion';
 export type { StageWall, WallNet, WallPlan } from '../studiowall3d';
 export type { CaseKind } from '@/features/room/render/shell/casedecor';
 export type { Game } from '@/worker/game/game';
@@ -62,27 +59,8 @@ export interface Held {
   y: number;
 }
 
-/**
- * The motion that plays now: its objects (each turns about `pivot`, the middle of them all in its parent's frame), or a `drive` that reads the pose
- * itself (the hoses) and an `end` that puts them away. `fade` draws them see-through at the far end of their way (`solidAt`).
- */
-export interface Anim {
-  objs: {
-    o: Object3D;
-    base: [number, number, number];
-    baseTurn: number;
-    baseTilt: number;
-    pivot: [number, number];
-  }[];
-  kind: string;
-  dir: 'out' | 'in';
-  t: number;
-  latches: Object3D[];
-  done: () => void;
-  drive?: (p: Pose, steps: number) => void;
-  end?: () => void;
-  fade?: PartFade;
-}
+/** The motion that plays now (`partmotion.ts`: the game plays a part the same way). */
+export type { PartAnim as Anim, Dir } from '../partmotion';
 
 /** The case or board fit that plays (`fitShell`): the item, and why the game refused it (null when it took it). */
 export interface ShellFit {

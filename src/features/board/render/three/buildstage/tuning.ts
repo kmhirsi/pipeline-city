@@ -60,8 +60,6 @@ export const GRAB_PX = 22,
   SEATED_PX = 12;
 /** A cable in a chain (a fan's lead) is pulled this much faster again: it is the same small motion each time. */
 export const CABLE_QUICK = 1.8;
-export const SETTLE_SECONDS = 0.2,
-  SETTLE_DEPTH = 40;
 /** The tile bakes' time in a tick that follows a drawn frame, and in one that follows none (ms); the drawn frames between two rank refreshes. */
 export const BAKE_MS = 6,
   BAKE_STILL_MS = 12,
@@ -70,9 +68,6 @@ export const sleep = async (ms: number): Promise<void> =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);
   });
-
-/** The rope's steps for a frame of `dt` seconds (the hoses, `LoopHoses.pose`): about 240 a second, as the cable hand's. */
-export const ropeSteps = (dt: number): number => Math.max(2, Math.min(24, Math.round(dt * 240)));
 
 /** How long after a close the stage frees its meshes: a frame or so after its context (`BuildStage.dispose`). */
 export const FREE_LATER_MS = 20;

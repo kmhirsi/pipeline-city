@@ -73,6 +73,24 @@ export function freeFace(f: Face): void {
   f.mat.dispose();
 }
 
+/** The faces in two lists: the ones that stand under one of the objects `gone` (a part taken out of a patched machine), and the rest. */
+export function splitFaces(
+  faces: readonly Face[],
+  gone: readonly threeTypes.Object3D[],
+): { kept: Face[]; taken: Face[] } {
+  const out = new Set(gone),
+    kept: Face[] = [],
+    taken: Face[] = [];
+  for (const f of faces) {
+    let under = false;
+    for (let o: threeTypes.Object3D | null = f.parent; o && !under; o = o.parent) {
+      under = out.has(o);
+    }
+    (under ? taken : kept).push(f);
+  }
+  return { kept, taken };
+}
+
 /** Draw `view`'s part `crop` on the face at `px` pixels per unit and show it at `opacity`; false when nothing drew. */
 export function paintFace(
   f: Face,

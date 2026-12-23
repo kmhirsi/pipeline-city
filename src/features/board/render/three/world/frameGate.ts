@@ -7,6 +7,7 @@ import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import { install } from './build';
 import { resetWatches } from './clock';
+import { landed } from './partplay';
 import type { World } from './world';
 import type { Graphics } from './types';
 
@@ -108,6 +109,8 @@ export const warmStep = (w: World, now: number): boolean => {
 export const swapNext = (w: World): void => {
   const { next } = w.held;
   if (next && linked(next.programs)) {
+    // (the old machine's motions end, and the parts the new one came with play their way in: `partplay.ts`)
+    landed(w.held.moves, next.m);
     install(w, next.m);
     w.held.next = null;
   }

@@ -71,6 +71,7 @@ amoadd
 amoswap
 andi
 animcheck
+anims
 aniso
 anod
 aojob
@@ -209,6 +210,7 @@ chipface
 chipframe
 chiphit
 chipparts
+chipplan
 chipscene
 chipsight
 chipview
@@ -868,6 +870,8 @@ palettemerge
 palettemesh
 partfade
 partlod
+partmotion
+partplay
 pausebed
 pblock
 pcadd
