@@ -1,63 +1,111 @@
-// The paper lanterns' washi (`washiTex`, `washiShade`), the side of the bedside lantern (`lanternProfile`, `thinIndices`) and a lantern's bulb.
-import { Color, DoubleSide, Mesh, SphereGeometry, Vector2 } from 'three';
-import { SEG, paint } from '@/core/render/three/geometry';
+// The paper lanterns' shade (`washiShade`: its washi, `paper.ts`, and its glow), the paper on its side (`paperLathe`), the side of the
+// bedside lantern (`lanternProfile`, `thinIndices`) and a lantern's bulb.
+import { Color, DoubleSide, LatheGeometry, Mesh, SphereGeometry, Vector2 } from 'three';
+import { SEG } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough } from '@/core/render/three/pick';
 import { LANTERN, OPAL } from '../palette';
-import { rnd } from './seed';
-import type { Group, MeshStandardMaterial, Texture, V3 } from './types';
+import { washiMaps } from './paper';
+import type { Group, MeshStandardMaterial, Paper, V3 } from './types';
 
 /** A point for a missing one (none is: each index below is in range). */
 const ORIGIN = new Vector2();
 
-/** The lantern's bamboo ribs: rings evenly up its paper (by length along its side). */
-export const RIBS = 16;
-/**
- * Washi paper: long fibres in it, the lantern's ribs dark rings round it (they shade the light from inside), a faint paste line at each. `lit`
- * (0 at the paper's foot, 1 at its top) darkens it away from the bulb: the glow of a tall lantern, brightest at the bulb's height.
- */
-export function washiTex(lit?: (v: number) => number, r: () => number = rnd): Texture | null {
-  return paint({ w: 256, h: 512, repeat: [1, 1] }, (c, w, h) => {
-    c.fillStyle = '#ddd6c6';
-    c.fillRect(0, 0, w, h);
-    for (let k = 0; k < 900; k++) {
-      c.fillStyle = `rgba(255,255,255,${0.05 + r() * 0.08})`;
-      c.fillRect(r() * w, r() * h, 1, 4 + r() * 14);
-    }
-    for (let k = 0; k < 160; k++) {
-      c.fillStyle = `rgba(120,100,70,${0.03 + r() * 0.04})`;
-      c.fillRect(r() * w, r() * h, 1, 6 + r() * 20);
-    }
-    for (let k = 0; k <= RIBS; k++) {
-      const y = (k * h) / RIBS;
-      c.fillStyle = 'rgba(150,130,100,0.18)';
-      c.fillRect(0, y - 6, w, 12);
-      c.fillStyle = 'rgba(62,50,36,0.6)';
-      c.fillRect(0, y - 1.5, w, 3);
-    }
-    if (!lit) {
-      return;
-    }
-    // (the canvas's top is the paper's top)
-    c.globalCompositeOperation = 'multiply';
-    for (let y = 0; y < h; y++) {
-      const k = Math.round(255 * lit(1 - (y + 0.5) / h));
-      c.fillStyle = `rgb(${k},${k},${k})`;
-      c.fillRect(0, y, w, 1);
-    }
-  });
+/** How a lantern's paper glows with its bulb: a pool round the bulb's place, not one flat glow. */
+export interface Glow {
+  /** The bulb's place up the paper's side (0 its foot, 1 its top), and how far from it the glow is down to a third (the same measure). */
+  at: number;
+  reach: number;
+  /** The glow far from the bulb, of the glow at it: the light the paper's inside sends round. */
+  fill: number;
+  /** The glow's mean over the paper, of a bulb's full glow. The room's balance was set with it, so a pool keeps it: brighter at the bulb. */
+  mean: number;
 }
 
-/** A lantern's paper (`washiTex`): `map` its look, `lit` its glow (its bulb sets how bright). Seen from inside too. */
-export function washiShade(map: Texture | null, lit: Texture | null): MeshStandardMaterial {
-  return mat(0xff_ff_ff, {
-    map,
+/** The glow toward the paper's edge as the eye sees it, of the glow where the paper faces the eye (the bulb is behind that place), and its mean. */
+const LIMB = 0.5,
+  LIMB_MEAN = 0.86;
+
+/** The pool's level at `v` up the paper, of its level at the bulb: the light of a small bulb on a wall beside it, and the paper's fill. */
+const pool = (g: Glow, v: number): number => g.fill + (1 - g.fill) * (1 + ((v - g.at) / g.reach) ** 2) ** -1.5;
+
+/** How much brighter than `g.mean` the paper is at the bulb: the pool's mean over the paper and the edge's fall give the rest. */
+function glowGain(g: Glow): number {
+  let sum = 0;
+  for (let k = 0; k < 64; k++) {
+    sum += pool(g, (k + 0.5) / 64);
+  }
+  return g.mean / ((sum / 64) * LIMB_MEAN);
+}
+
+/** A number as a GLSL float. */
+const glsl = (v: number): string => v.toFixed(4);
+
+/**
+ * The daylight that comes through every lantern's paper (the room's frame sets it from the hour and the blinds): paper is not a wall, so by
+ * day it is pale where the room's light alone leaves it brown. It is the shade's look only: it lights nothing.
+ */
+export const PAPER_DAY = { value: 0 };
+
+/**
+ * Patches a shade to glow as paper does: brightest at the bulb's height and falling off along its side (`pool`), dimmer and warmer where
+ * less light arrives, and dimmer toward its edge, where the eye looks along the paper and not through it at the bulb. The daylight through
+ * the paper (`PAPER_DAY`) comes on top, even over it.
+ */
+function glowPatch(m: MeshStandardMaterial, g: Glow): void {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms['washiDay'] = PAPER_DAY;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', 'uniform float washiDay;\n#include <common>')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        #ifdef USE_EMISSIVEMAP
+          float washiD = (vEmissiveMapUv.y - ${glsl(g.at)}) / ${glsl(g.reach)};
+          float washiPool = ${glsl(g.fill)} + ${glsl(1 - g.fill)} * pow(1.0 + washiD * washiD, -1.5);
+          float washiFace = abs(dot(normal, normalize(vViewPosition)));
+          totalEmissiveRadiance *= pow(vec3(washiPool), vec3(1.0, 1.08, 1.25)) * mix(${glsl(LIMB)}, 1.0, washiFace);
+          totalEmissiveRadiance += washiDay * vec3(0.9, 0.95, 1.0) * mix(vec3(0.8), emissiveColor.rgb, 0.55);
+        #endif`,
+      );
+  };
+  m.customProgramCacheKey = () => `washi|${g.at}|${g.reach}|${g.fill}`;
+}
+
+/**
+ * A lantern's shade of washi `paper` (`washiMaps`): its look in the room's light, and its glow `glow` through the paper (its bulb sets how
+ * bright). Seen from inside too.
+ */
+export function washiShade(paper: Paper, glow: Glow): MeshStandardMaterial {
+  const { look, through } = washiMaps(paper);
+  const m = mat(0xff_ff_ff, {
+    map: look,
     roughness: 0.9,
     side: DoubleSide,
-    emissive: new Color(LANTERN),
-    emissiveMap: lit,
+    emissive: new Color(LANTERN).multiplyScalar(glowGain(glow)),
+    emissiveMap: through,
     emissiveIntensity: 0,
   });
+  glowPatch(m, glow);
+  return m;
+}
+
+/**
+ * A lantern's paper on its side `prof` (bottom to top). The maps' v is the length along the side, so the frame's rings stay evenly apart on
+ * the paper where the side bends.
+ */
+export function paperLathe(prof: Vector2[]): LatheGeometry {
+  const g = new LatheGeometry(prof, SEG.lathe),
+    uv = g.getAttribute('uv'),
+    run = [0];
+  for (let k = 1; k < prof.length; k++) {
+    run.push((run[k - 1] ?? 0) + (prof[k] ?? ORIGIN).distanceTo(prof[k - 1] ?? ORIGIN));
+  }
+  const total = Math.max(1e-6, run.at(-1) ?? 0);
+  for (let k = 0; k < uv.count; k++) {
+    uv.setY(k, (run[k % prof.length] ?? 0) / total);
+  }
+  return g;
 }
 
 /** A lantern's bulb at `at`: an opal sphere whose glow (returned) the evening sets. It lets the light through: it casts no shadow. */
@@ -69,9 +117,12 @@ export function lanternBulb(g: Group, at: V3): MeshStandardMaterial {
   return glow;
 }
 
+/** The spans the bedside lantern's paper sags in, bottom to top (`lanternProfile`). */
+const RIBS = 16;
+
 /**
  * The lantern's side, bottom opening to top: a round a little squat (a superellipse, wider than tall, not an egg), resampled evenly along its
- * length so the ribs fall on the paper's rings; between each two ribs the paper sags a little toward the middle.
+ * length; in each of `RIBS` spans the paper sags a little toward the middle.
  */
 export function lanternProfile(R: number, H: number, ends: { rBottom: number; rTop: number }): Vector2[] {
   const e = 2.6,

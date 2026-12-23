@@ -1,13 +1,12 @@
 // The paper lanterns: the floating bedside drawer with its lantern, book and phone (`nightstand`), and the tall floor lantern (`floorLantern`).
-import { Group, LatheGeometry, Mesh, TorusGeometry, Vector2 } from 'three';
+import { Group, Mesh, TorusGeometry, Vector2 } from 'three';
 import { SEG, place, rectBox, rod, softBox } from '@/core/render/three/geometry';
 import { cloth, mat } from '@/core/render/three/materials';
 import { PAPER, STEEL, VENEER, VENEER_GRAIN } from '../palette';
 import { FLOOR_LANTERN, FLOOR_Y, NIGHTSTAND } from '../roomplan';
-import { stream } from './seed';
 import { board, floorShadow } from './shapes';
 import { oak, weave } from './textures';
-import { lanternBulb, lanternProfile, thinIndices, washiShade, washiTex } from './washi';
+import { lanternBulb, lanternProfile, paperLathe, thinIndices, washiShade } from './washi';
 import type { Material, MeshStandardMaterial, V3 } from './types';
 
 /** A paper lantern: what holds it, its paper (glows with its bulb), its bulb's glow and where the bulb is (the light's place). */
@@ -53,8 +52,11 @@ function bedsideLantern(g: Group, black: Material): Omit<Lantern, 'root'> {
     rb = 0.5 * lamp.r,
     rt = 0.42 * lamp.r,
     y0 = -top + legH;
-  const paper = washiTex();
-  const shade = washiShade(paper, paper);
+  // (a round paper is as far from its bulb all over: one even glow, dimmer only toward its edge)
+  const shade = washiShade(
+    { w: 512, h: 256, squash: 0.8, ribs: 20, rib: 1.5, seams: 4, seed: 71 },
+    { at: 0.5, reach: 1, fill: 1, mean: 1 },
+  );
   const { yb, yt } = bedsidePaper(g, shade, { R: lamp.r, sh, rb, rt, at: [lx, y0, lz] });
   for (const [r, y] of [
     [rb, yb],
@@ -79,8 +81,7 @@ function bedsideLantern(g: Group, black: Material): Omit<Lantern, 'root'> {
 
 /**
  * The bedside lantern's paper at `at`, `R` round, `sh` tall, its rims `rb` and `rt` round; the heights of its two rims. The side keeps its
- * ends and its bends (at most `SEG.latheProfile` points); the paper's rings keep their place on it: each point's v is its place along the
- * full side.
+ * ends and its bends (at most `SEG.latheProfile` points); the frame's rings keep their place on it (`paperLathe`).
  */
 function bedsidePaper(
   g: Group,
@@ -88,14 +89,8 @@ function bedsidePaper(
   p: { R: number; sh: number; rb: number; rt: number; at: V3 },
 ): { yb: number; yt: number } {
   const full = lanternProfile(p.R, p.sh, { rBottom: p.rb, rTop: p.rt }),
-    kept = thinIndices(full, SEG.latheProfile),
-    prof = kept.map((i) => full[i] ?? new Vector2());
-  const lanternGeo = new LatheGeometry(prof, SEG.lathe),
-    luv = lanternGeo.getAttribute('uv');
-  for (let k = 0; k < luv.count; k++) {
-    luv.setY(k, (kept[k % kept.length] ?? 0) / (full.length - 1));
-  }
-  const lantern = place(new Mesh(lanternGeo, shade));
+    prof = thinIndices(full, SEG.latheProfile).map((i) => full[i] ?? new Vector2());
+  const lantern = place(new Mesh(paperLathe(prof), shade));
   lantern.position.set(...p.at);
   g.add(lantern);
   return { yb: p.at[1] + (prof[0]?.y ?? 0), yt: p.at[1] + (prof.at(-1)?.y ?? 0) };
@@ -138,42 +133,72 @@ function bedsideBook(g: Group): void {
 }
 
 /**
- * A tall paper floor lantern (`FLOOR_LANTERN`): a column of the same washi on bamboo rings, a little barrelled, open at the top, on a black
- * wire foot of three legs; its bulb on a stem up the middle, its paper glowing with it.
+ * A tall paper floor lantern (`FLOOR_LANTERN`): a column of the same washi on thin rings, tucked in to a slim rim at each end, open at the
+ * top, on a black wire foot of three legs; its bulb on a stem up the middle, its paper glowing with it.
  */
 export function floorLantern(): Lantern {
   const g = new Group(),
     { x, z, r: R, legs } = FLOOR_LANTERN,
     bulbAt = 0.55;
   const black = mat(STEEL, { roughness: 0.45, metalness: 0.3 });
-  // (the same paper twice, the glow's darker away from the bulb: a tall paper is lit by it unevenly)
-  const paper = washiTex(undefined, stream(29)),
-    lit = washiTex((v) => 0.42 + 0.58 * Math.exp(-(((v - bulbAt) / 0.32) ** 2)), stream(29));
-  const shade = washiShade(paper, lit);
+  // (a tall paper is lit unevenly by its one bulb: a pool at the bulb's height, the two ends dim; the mean is the old flat glow's)
+  const shade = washiShade(
+    { w: 256, h: 1024, squash: 0.36, ribs: 46, rib: 1.7, seams: 3, seed: 29 },
+    { at: bulbAt, reach: 0.17, fill: 0.07, mean: 0.55 },
+  );
   const prof = floorLanternSide(),
     y0 = -FLOOR_Y + legs,
-    col = place(new Mesh(new LatheGeometry(prof, SEG.lathe), shade));
+    col = place(new Mesh(paperLathe(prof), shade));
   col.position.set(x, y0, z);
   g.add(col);
-  const by = y0 + FLOOR_LANTERN.h * bulbAt;
-  floorLanternStand(g, black, { r0: prof[0]?.x ?? 0, rTop: prof.at(-1)?.x ?? 0, y0, by });
+  const by = y0 + FLOOR_LANTERN.h * bulbAt,
+    rims = { r0: prof[0]?.x ?? 0, rTop: prof.at(-1)?.x ?? 0, y0, by };
+  floorLanternStand(g, black, rims);
+  floorLanternRims(g, rims);
   const glow = lanternBulb(g, [x, by, z]);
   g.add(floorShadow([x, z], [R * 2.6, R * 2.6], { k: 0.35 }));
   return { root: g, shade, glow, bulb: [x, by, z] };
 }
 
+/** The floor lantern's shoulders: how much of its height each takes, and its rim's radius of the column's. */
+const SHOULDER = { h: 0.07, rim: 0.93, steps: 8 };
+
 /**
- * The floor lantern's side, bottom to top: fullest at the middle. Two profile points a rib (the ribs are on the paper's texture), the paper
- * dipping a little at the middle of each rib.
+ * The floor lantern's side, bottom to top: a straight column whose paper tucks in to a smaller ring at each end (a soft shoulder, not a cut
+ * tube). `SHOULDER.steps` profile steps a shoulder, the rest along the straight side (the frame's rings are on the paper's maps).
  */
 function floorLanternSide(): Vector2[] {
   const { r: R, h: H } = FLOOR_LANTERN,
     m = SEG.floorLanternProfile - 1,
+    { h, rim, steps } = SHOULDER,
+    s = h * H,
     prof: Vector2[] = [];
   for (let k = 0; k <= m; k++) {
-    prof.push(new Vector2(R * (0.93 + 0.07 * Math.sin((Math.PI * k) / m)) * (1 - 0.012 * (k % 2)), (H * k) / m));
+    const end = Math.min(k, m - k),
+      // (how far into the lantern from its nearer rim)
+      inY = end < steps ? (s * end) / steps : s + ((H / 2 - s) * (end - steps)) / (m / 2 - steps),
+      tuck = (1 - rim) * Math.max(0, 1 - inY / s) ** 2.2;
+    prof.push(new Vector2(R * (1 - tuck), k <= m / 2 ? inY : H - inY));
   }
   return prof;
+}
+
+/**
+ * The floor lantern's two rims: a slim band of dark steel round each end of the paper, over the stand's wire ring (the paper is pasted to it).
+ * A material of their own: the stand's merged mesh keeps its place in the light bake.
+ */
+function floorLanternRims(g: Group, s: { r0: number; rTop: number; y0: number }): void {
+  const { x, z, h: H } = FLOOR_LANTERN,
+    band = mat(STEEL, { roughness: 0.5, metalness: 0.35 });
+  for (const [r, y] of [
+    [s.r0, s.y0],
+    [s.rTop, s.y0 + H],
+  ] as const) {
+    const rim = place(new Mesh(new TorusGeometry(r + 10, 55, SEG.tube, SEG.lathe), band));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(x, y, z);
+    g.add(rim);
+  }
 }
 
 /**

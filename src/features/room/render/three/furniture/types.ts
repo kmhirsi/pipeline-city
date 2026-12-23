@@ -12,4 +12,5 @@ export type {
 export type { V3 } from '@/core/render/three/contact';
 export type { BedForm } from '../bedding3d';
 export type { Book } from './books';
+export type { Paper } from './paper';
 export type { RectLike } from '@/core/render/three/geometry';

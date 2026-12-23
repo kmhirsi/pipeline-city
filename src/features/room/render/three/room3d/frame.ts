@@ -2,6 +2,7 @@
 // plates, the clock and the tea's steam.
 import { DARK, lightJack } from '@/features/network/render/jackleds';
 import { STRIP_STAND_IN } from '../furniture/strips';
+import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
 import { steam } from '../props3d';
 import { daylight } from '../roomplan';
@@ -20,6 +21,9 @@ import {
 import { mailStep } from './keys';
 import { blindsStep, skyStep, windowLight } from './sky';
 import type { RoomFrame, RoomParts } from './types';
+
+/** The daylight through the lanterns' paper at noon with the blinds up (`PAPER_DAY`): pale paper, well under the bloom's threshold. */
+const PAPER_DAY_K = 0.24;
 
 /** The evening's three steps, each 0 to 1: the floor lantern and the shelves' strips at dusk, the bed's LED strips, the bedside lantern. */
 interface Evening {
@@ -142,6 +146,7 @@ export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
   skyStep(room, hour);
   const open = blindsStep(room, f.blind, dt);
   windowLight(room, hour, open);
+  PAPER_DAY.value = PAPER_DAY_K * day * open;
   deskLamp(room, f.lamp);
   const { dusk, led, bedside } = eveningLamps(room, hour.night);
   screenLights(room, f.screen);

@@ -1,24 +1,12 @@
 // The two lamps by the desk and the door: the wall sconce (`sconce`) and the arc floor lamp over the desk (`arcLamp`).
-import {
-  CircleGeometry,
-  Color,
-  Group,
-  LatheGeometry,
-  Mesh,
-  SphereGeometry,
-  SpotLight,
-  TorusGeometry,
-  Vector2,
-  Vector3,
-} from 'three';
+import { CircleGeometry, Color, Group, Mesh, SphereGeometry, SpotLight, TorusGeometry, Vector2, Vector3 } from 'three';
 import { SEG, place, post, rectBox, rod, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough } from '@/core/render/three/pick';
 import { OPAL, kelvin } from '../palette';
 import { ARC_LAMP, FLOOR_Y, RUG, SCONCE, WEST_X, onRug } from '../roomplan';
-import { stream } from './seed';
 import { floorShadow } from './shapes';
-import { RIBS, washiShade, washiTex } from './washi';
+import { paperLathe, washiShade } from './washi';
 import type { Material, MeshStandardMaterial, V3 } from './types';
 
 /** The arc lamp's dome: how wide its mouth is round, how tall it is. */
@@ -135,14 +123,17 @@ function arcDome(
   const R = DOME_R,
     H = DOME_H;
   const dome = new Group(),
-    prof: Vector2[] = [];
-  for (let k = 0; k <= RIBS * 2; k++) {
-    const t = (k / (RIBS * 2)) * (Math.PI / 2 - 0.12);
+    prof: Vector2[] = [],
+    steps = SEG.latheProfile - 1;
+  for (let k = 0; k <= steps; k++) {
+    const t = (k / steps) * (Math.PI / 2 - 0.12);
     prof.push(new Vector2(R * Math.cos(t), H * Math.sin(t)));
   }
-  const paper = washiTex(undefined, stream(53)),
-    lit = washiTex((v) => 0.45 + 0.55 * Math.exp(-(((v - 0.3) / 0.4) ** 2)), stream(53));
-  const shade = washiShade(paper, lit);
+  // (the bulb is just inside the mouth: the paper's pool is low on its side, its crown dimmer; the mean is the old glow's)
+  const shade = washiShade(
+    { w: 512, h: 256, squash: 0.45, ribs: 15, rib: 1.9, seams: 5, seed: 53 },
+    { at: 0.22, reach: 0.42, fill: 0.12, mean: 0.62 },
+  );
   const rim = new Mesh(new TorusGeometry(R, 30, SEG.tube, SEG.lathe), black);
   rim.rotation.x = Math.PI / 2;
   const glow = mat(OPAL, { roughness: 0.4, emissive: new Color(kelvin(2700)), emissiveIntensity: 0 });
@@ -150,7 +141,7 @@ function arcDome(
   disc.rotation.x = Math.PI / 2;
   disc.position.y = 500;
   // (the paper lets the light through: it casts no shadow)
-  dome.add(new Mesh(new LatheGeometry(prof, SEG.lathe), shade), place(rim), seeThrough(disc));
+  dome.add(new Mesh(paperLathe(prof), shade), place(rim), seeThrough(disc));
   dome.position.copy(mouth);
   g.add(dome);
   return { shade, glow };
