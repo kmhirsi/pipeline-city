@@ -6,43 +6,46 @@
     <link rel="stylesheet" href="sys.css" />
     <style>
       .cols { display: grid; grid-template-columns: 236px 1fr 372px; height: 100%; }
-      .side { padding: 14px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
-      .side .lab { padding: 6px 12px 8px; }
-      .side .opt { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; font-size: 13.5px; color: var(--ink-2); }
+      .side { padding: 14px 0; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; background: rgb(0 0 0 / 22%); }
+      .side .lab { padding: 6px 20px 8px; }
+      .side .li { padding: 0 20px; }
+      .side .opt { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 20px; font-size: 14px; color: var(--ink-2); }
       .side .opt .tog { margin-left: auto; }
       .grid { padding: 18px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: min-content; gap: 14px; align-content: start; }
       .tile .art { height: 122px; }
       .tile .art img { height: 118px; }
-      .tile .spec { font-size: 12.5px; color: var(--ink-3); }
-      .tile .buy { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
-      .tile .price { font: 500 16px/1 var(--mono); }
+      .tile .spec { font-size: 13px; color: var(--ink-3); }
+      .tile .buy { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-right: 6px; }
+      .tile .price { font: 600 21px/1 var(--cond); font-variant-numeric: tabular-nums; }
       .tile.locked .art img { filter: grayscale(1) brightness(0.55); }
       .tile.locked .name, .tile.locked .price { color: var(--ink-3); }
-      .det { border-left: 1px solid var(--line); display: flex; flex-direction: column; background: rgb(0 0 0 / 16%); }
-      .det .hero { height: 200px; display: flex; align-items: center; justify-content: center; background: radial-gradient(90% 90% at 50% 30%, #262d39 0, #10141a 75%); border-bottom: 1px solid var(--line); }
+      .det { border-left: 1px solid var(--line); display: flex; flex-direction: column; background: rgb(0 0 0 / 22%); }
+      .det .hero { position: relative; height: 200px; display: flex; align-items: center; justify-content: center; background: radial-gradient(70% 80% at 50% 45%, rgb(59 227 255 / 13%) 0, transparent 72%); border-bottom: 1px solid var(--line); }
       .det .hero img { height: 190px; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 55%)); }
-      .det h3 { font: 600 21px/1.15 var(--sans); letter-spacing: -0.005em; }
-      .det p { font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
+      .det .hero .brk { inset: 12px; --b: 14px; --w: 1.5px; --c: var(--line-3); filter: none; }
+      .det h3 { font: 600 27px/1.1 var(--cond); letter-spacing: 0.02em; }
+      .det p { font-size: 14px; color: var(--ink-2); margin-top: 7px; }
       .cmp { display: grid; grid-template-columns: 1fr auto auto; column-gap: 14px; align-items: center; }
-      .cmp > * { min-height: 34px; display: flex; align-items: center; font-size: 13.5px; border-top: 1px solid var(--line); }
+      .cmp > * { min-height: 34px; display: flex; align-items: center; font-size: 14px; border-top: 1px solid var(--line); }
       .cmp > :nth-child(-n + 3) { border-top: 0; min-height: 22px; }
+      .cmp .lab { font-size: 12px; }
       .cmp .k { color: var(--ink-2); }
       .cmp .n { font: 500 13.5px/1 var(--mono); justify-content: flex-end; }
-      .cmp .d { font: 500 12px/1 var(--mono); justify-content: flex-end; min-width: 58px; }
-      .qty { display: inline-flex; align-items: center; border: 1px solid var(--line-2); border-radius: 9px; height: 48px; }
-      .qty button { width: 40px; height: 100%; color: var(--ink-2); display: flex; align-items: center; justify-content: center; }
-      .qty span { width: 30px; text-align: center; font: 500 16px/1 var(--mono); }
+      .cmp .d { font: 500 12.5px/1 var(--mono); justify-content: flex-end; min-width: 58px; }
+      .qty { display: inline-flex; align-items: center; border: 1px solid var(--line-2); height: 50px; background: rgb(0 0 0 / 30%); }
+      .qty button { width: 38px; height: 100%; color: var(--ink-2); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+      .qty span { width: 30px; text-align: center; font: 600 21px/1 var(--cond); }
     </style>
   </head>
   <body>
     <div class="stage modal" style="background-image: url(img/bg-board.jpg)">
       <div class="scrim"></div>
-      <div class="panel" style="left: 260px; top: 98px; width: 1400px; bottom: 118px">
+      <div class="panel c-tl c-br lit" id="win" style="left: 260px; top: 92px; width: 1400px; bottom: 116px; --ch: 22px">
         <div class="p-head">
           <div class="p-ico cut"><i data-i="cart"></i></div>
           <div>
             <div class="p-title">Shop</div>
-            <div class="p-sub">31 parts unlocked · the next 6 at Level 3</div>
+            <div class="p-sub">31 parts open · 6 more at Level 3</div>
           </div>
           <div class="p-fill"></div>
           <div class="field" style="width: 280px"><i data-i="search"></i>Search parts<kbd class="s">/</kbd></div>
@@ -62,7 +65,7 @@
               <div class="li"><i data-i="case"></i>Cases and boards<span class="n">6</span></div>
               <div class="li"><i data-i="monitor"></i>Displays<span class="n">2</span></div>
               <div class="li"><i data-i="net"></i>Network<span class="n">1</span></div>
-              <div class="m-div" style="margin: 10px 12px"></div>
+              <div class="pinrow" style="margin: 14px 20px 10px; opacity: 0.6"></div>
               <span class="lab">Show</span>
               <div class="opt">Fits my build<i class="tog on"></i></div>
               <div class="opt">I can pay for<i class="tog"></i></div>
@@ -70,27 +73,27 @@
             </div>
 
             <div class="grid">
-              <div class="tile"><span class="chip tag">Installed</span><div class="art"><img src="../../../public/stills/ram0.webp" alt="" /></div>
+              <div class="tile"><span class="chip tag"><i data-i="check"></i>Installed</span><div class="art"><img src="../../../public/stills/ram0.webp" alt="" /></div>
                 <div class="meta"><div class="name">SDRAM 16K</div><div class="spec">16K · starter memory</div><div class="buy"><span class="price faint">Free</span><button class="btn sm">Buy</button></div></div></div>
               <div class="tile"><div class="art"><img src="../../../public/stills/ram1.webp" alt="" /></div>
                 <div class="meta"><div class="name">DDR2 32K</div><div class="spec">32K · 2 W</div><div class="buy"><span class="price">$100</span><button class="btn sm">Buy</button></div></div></div>
-              <div class="tile"><span class="chip tag">In stock ×2</span><div class="art"><img src="../../../public/stills/ram1b.webp" alt="" /></div>
+              <div class="tile"><span class="chip tag"><i data-i="box"></i>In stock ×2</span><div class="art"><img src="../../../public/stills/ram1b.webp" alt="" /></div>
                 <div class="meta"><div class="name">DDR3 64K</div><div class="spec">64K · 3 W</div><div class="buy"><span class="price">$220</span><button class="btn sm">Buy</button></div></div></div>
               <div class="tile on"><span class="chip cy tag">New</span><div class="art"><img src="../../../public/stills/ram2.webp" alt="" /></div>
                 <div class="meta"><div class="name">DDR4 128K</div><div class="spec">128K · 4 W</div><div class="buy"><span class="price">$400</span><button class="btn sm primary">Buy</button></div></div></div>
               <div class="tile"><div class="art"><img src="../../../public/stills/ram3.webp" alt="" /></div>
-                <div class="meta"><div class="name">DDR4 ECC 128K</div><div class="spec">128K · fixes bit errors</div><div class="buy"><span class="price" style="color: var(--bad)">$1,500</span><span class="chip">$260 short</span></div></div></div>
+                <div class="meta"><div class="name">DDR4 ECC 128K</div><div class="spec">128K · fixes bit errors</div><div class="buy"><span class="price" style="color: var(--bad)">$1,500</span><span class="chip bad">$260 short</span></div></div></div>
               <div class="tile locked"><div class="art"><img src="../../../public/stills/ram4.webp" alt="" /></div>
-                <div class="meta"><div class="name">DDR5 256K</div><div class="spec">256K · 5 W</div><div class="buy"><span class="price">$2,400</span><span class="chip"><i data-i="lock"></i>Level 5</span></div></div></div>
+                <div class="meta"><div class="name">DDR5 256K</div><div class="spec">256K · 5 W</div><div class="buy"><span class="price">$2,400</span><span class="chip vi"><i data-i="lock"></i>Level 5</span></div></div></div>
               <div class="tile locked"><div class="art"><img src="../../../public/stills/ram5.webp" alt="" /></div>
-                <div class="meta"><div class="name">DDR5 ECC 256K</div><div class="spec">256K · fixes bit errors</div><div class="buy"><span class="price">$4,200</span><span class="chip"><i data-i="lock"></i>Level 7</span></div></div></div>
+                <div class="meta"><div class="name">DDR5 ECC 256K</div><div class="spec">256K · fixes bit errors</div><div class="buy"><span class="price">$4,200</span><span class="chip vi"><i data-i="lock"></i>Level 7</span></div></div></div>
             </div>
 
             <div class="det">
-              <div class="hero"><img src="../../../public/stills/ram2.webp" alt="" /></div>
+              <div class="hero"><i class="brk"></i><img src="../../../public/stills/ram2.webp" alt="" /></div>
               <div class="sect">
                 <h3>DDR4 128K</h3>
-                <p>Twice the room of DDR3. Larger jobs fit in memory, so the machine swaps less.</p>
+                <p>Twice the room of DDR3. Larger jobs fit in memory, so the machine is faster.</p>
                 <div class="row" style="margin-top: 12px; gap: 6px">
                   <span class="chip ok"><i data-i="check"></i>Fits your board</span>
                   <span class="chip">2 free slots</span>
@@ -98,24 +101,24 @@
               </div>
               <div class="sect" style="flex: 1">
                 <div class="cmp">
-                  <span class="lab">Against installed</span><span class="lab" style="justify-content: flex-end">DDR4 128K</span><span class="lab" style="justify-content: flex-end">Change</span>
+                  <span class="lab">Against yours</span><span class="lab" style="justify-content: flex-end">This part</span><span class="lab" style="justify-content: flex-end">Change</span>
                   <span class="k">Capacity</span><span class="n">128K</span><span class="d up">+100%</span>
                   <span class="k">Access time</span><span class="n">3 cycles</span><span class="d up">−1</span>
                   <span class="k">Power draw</span><span class="n">4 W</span><span class="d dn">+1 W</span>
                   <span class="k">Bit-error fix</span><span class="n">No</span><span class="d faint">same</span>
                 </div>
               </div>
-              <div class="sect">
+              <div class="sect" style="padding-right: 26px">
                 <div class="row">
                   <div class="qty"><button>−</button><span>2</span><button>+</button></div>
-                  <button class="btn lg primary grow">Buy 2 · $800<kbd class="s">Enter</kbd></button>
+                  <button class="btn lg primary grow"><i data-i="cart"></i>Buy 2 · $800</button>
                 </div>
-                <div class="row faint" style="margin-top: 10px; font-size: 12.5px; justify-content: space-between"><span>Goes to Parts, ready to install</span><span class="num">$440 left</span></div>
+                <div class="row faint" style="margin-top: 11px; font-size: 13px; justify-content: space-between"><span>Goes to Parts, ready to install</span><span class="num">$440 left</span></div>
               </div>
             </div>
           </div>
         </div>
-        <div class="p-foot">
+        <div class="p-foot" style="padding-right: 34px">
           <div class="hints">
             <span><kbd class="s">←</kbd><kbd class="s">→</kbd><kbd class="s">↑</kbd><kbd class="s">↓</kbd>Browse</span>
             <span><kbd class="s">Tab</kbd>Category</span>
@@ -123,7 +126,7 @@
             <span><kbd class="s">1</kbd>–<kbd class="s">5</kbd>Switch panel</span>
           </div>
           <div class="p-fill"></div>
-          <span class="faint" style="font-size: 12.5px">The game is paused while the Shop is open</span>
+          <span class="chip"><i data-i="pause"></i>Time stops while the Shop is open</span>
         </div>
       </div>
     </div>
@@ -132,5 +135,15 @@
     </script>
     <script src="hud.js"></script>
     <script src="icons.js"></script>
+    <script src="trace.js"></script>
+    <script>
+      // the lit trace: from the dock button to the window it opened
+      whenReady(() => {
+        const d = box('.dock .d.on');
+        const w = box('#win');
+        trace([[d.cx, d.t - 1], [d.cx, w.b + 1]], true);
+        via(d.cx, w.b, true, 8);
+      });
+    </script>
   </body>
 </html>

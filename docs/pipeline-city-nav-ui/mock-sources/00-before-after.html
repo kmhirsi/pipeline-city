@@ -5,27 +5,29 @@
     <title>Before and after</title>
     <link rel="stylesheet" href="sys.css" />
     <style>
-      html, body { height: auto; overflow: visible; background: var(--bg-0); }
+      html, body { height: auto; overflow: visible; background: var(--void); }
       .sheet { width: 1920px; padding: 56px 48px 64px; }
-      h1 { font: 600 44px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.01em; }
-      .sheet > p { font-size: 17px; color: var(--ink-2); margin-top: 12px; }
+      h1 { font: 600 52px/1 var(--cond); text-transform: uppercase; letter-spacing: 0.01em; }
+      h1 .strip { position: relative; top: -4px; }
+      .sheet > p { font-size: 17px; color: var(--ink-2); margin-top: 14px; }
       .heads { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; }
-      .heads span { font: 600 13px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+      .heads span { font: 600 15px/1 var(--cond); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
       .heads span + span { color: var(--cyan); }
       .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; }
-      .pair img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line-2); }
-      .cap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 10px 0 30px; font-size: 14.5px; color: var(--ink-3); }
-      .cap b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+      .pair img { display: block; width: 100%; border: 1px solid var(--line-2); }
+      .pair img + img { border-color: var(--cyan-line); }
+      .cap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 10px 0 30px; font-size: 15px; color: var(--ink-3); }
+      .cap b { color: var(--ink); font: 600 17px/1 var(--cond); letter-spacing: 0.06em; text-transform: uppercase; margin-right: 10px; }
     </style>
   </head>
   <body>
     <div class="sheet">
-      <h1>Navigation rework: before and after</h1>
+      <h1>Navigation rework: before and after<span class="strip"><i class="b"></i><i></i><i></i><i></i><i></i></span></h1>
       <p>Left: the game today, at 1920 x 1080. Right: the proposed mock of the same screen (shell A).</p>
       <div class="heads"><span>Now</span><span>Proposed</span></div>
 
       <div class="pair"><img src="../before/main-menu.jpg" alt="" /><img src="../mocks/01-main-menu.jpg" alt="" /></div>
-      <div class="cap"><span><b>Main menu</b>Stage tags, a test point and a trace decorate the list. The first row looks like a link.</span><span>The last save is one card with one button. The other rows are a plain list.</span></div>
+      <div class="cap"><span><b>Main menu</b>Code tags label the rows. The first row looks like a link.</span><span>Icons label the rows. The last save is one card with one button. One lit trace shows the focus.</span></div>
 
       <div class="pair"><img src="../before/new-game.jpg" alt="" /><img src="../mocks/02-new-game.jpg" alt="" /></div>
       <div class="cap"><span><b>New game</b>Two words in a row are the whole choice.</span><span>One window. Each mode shows what it gives. One Start button.</span></div>
@@ -37,7 +39,7 @@
       <div class="cap"><span><b>Pause</b>Game tools (Stats, Trace, Levels) hide in this menu.</span><span>The menu has menu things only. The tools move to the Machine panel.</span></div>
 
       <div class="pair"><img src="../before/build.jpg" alt="" /><img src="../mocks/06-a-build.jpg" alt="" /></div>
-      <div class="cap"><span><b>Build</b>Small flat tabs, eight equal dock buttons, a glass shelf.</span><span>Five zones with one job each. The shelf and the part panel have fixed slots.</span></div>
+      <div class="cap"><span><b>Build</b>Small flat tabs, eight equal dock buttons, a glass shelf.</span><span>Edge tabs with one job each. A lit trace joins a dock button to the panel it opened.</span></div>
 
       <div class="pair"><img src="../before/shop.jpg" alt="" /><img src="../mocks/07-a-shop.jpg" alt="" /></div>
       <div class="cap"><span><b>Shop</b>A panel with its own place, size and close button.</span><span>The centre window: categories, tiles, and the part you look at.</span></div>

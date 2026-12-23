@@ -5,103 +5,107 @@
     <title>C · Console</title>
     <link rel="stylesheet" href="sys.css" />
     <style>
-      .console { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: linear-gradient(180deg, rgb(15 19 25 / 97%), rgb(9 11 15 / 99%)); border-top: 1px solid var(--line-3); box-shadow: 0 -20px 50px -10px rgb(0 0 0 / 70%); display: grid; grid-template-columns: 330px 330px 1fr 620px; }
-      .console::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgb(59 227 255 / 70%) 50%, transparent); }
+      .console { position: absolute; left: 0; right: 0; bottom: 0; height: 132px; background: rgb(8 10 15 / 97%); border-top: 1px solid var(--line-3); display: grid; grid-template-columns: 330px 350px 1fr 620px; }
       .console > div { display: flex; padding: 0 24px; }
-      .console > div + div { border-left: 1px solid var(--line); }
-      .money { flex-direction: column; justify-content: center; gap: 10px; }
-      .money .big { font: 500 36px/1 var(--mono); letter-spacing: -0.03em; }
-      .money .sub { display: flex; gap: 16px; font: 500 13px/1 var(--mono); color: var(--ink-2); }
+      .console > div + div { position: relative; }
+      .console > div + div::before { content: ''; position: absolute; left: 0; top: 26px; bottom: 26px; width: 1px; background: var(--line-2); transform: skewX(-14deg); }
+      .money { align-items: center; gap: 0; padding: 0 !important; }
+      .money .stat { height: auto; }
+      .money .sub { display: flex; gap: 14px; margin-top: 4px; font: 500 13px/1 var(--mono); color: var(--ink-2); }
       .money .sub span { display: inline-flex; align-items: center; gap: 6px; }
       .money .sub svg.i { width: 14px; height: 14px; }
-      .nav { flex-direction: column; justify-content: center; gap: 10px; padding: 0 18px !important; }
+      .nav { flex-direction: column; justify-content: center; gap: 10px; padding: 0 20px !important; }
       .nav .line { display: flex; align-items: center; gap: 10px; }
-      .nav .lab { width: 54px; }
-      .nav .seg button { height: 30px; padding: 0 10px; min-width: 0; font-size: 12.5px; }
-      .dests { align-items: center; justify-content: center; gap: 6px; }
-      .dests .d { position: relative; width: 100px; height: 100px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: var(--ink-2); background: rgb(255 255 255 / 4%); border: 1px solid var(--line); font: 500 13px/1 var(--sans); }
+      .nav .lab { width: 58px; }
+      .nav .seg button { height: 30px; padding: 0 10px; min-width: 0; font-size: 13px; }
+      .nav .seg svg.i { width: 14px; height: 14px; }
+      .dests { align-items: center; justify-content: center; gap: 8px; }
+      .dests .d { position: relative; width: 104px; height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--ink-2); font: 600 13.5px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line); background: linear-gradient(315deg, var(--line) 8.4px, transparent 0), var(--cell); background-origin: border-box; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
       .dests .d svg.i { width: 28px; height: 28px; stroke-width: 1.5; }
-      .dests .d kbd { position: absolute; top: 6px; left: 7px; }
-      .dests .d .badge { position: absolute; top: 7px; right: 8px; }
-      .dests .d.on { background: var(--cyan-bg); color: var(--cyan); border-color: var(--cyan-line); box-shadow: 0 0 26px -6px rgb(59 227 255 / 50%); }
+      .dests .d kbd { position: absolute; top: 5px; left: 5px; border: 0; background: none; color: var(--ink-4); font-size: 11px; }
+      .dests .d .badge { position: absolute; top: 6px; right: 6px; }
+      .dests .d.on { color: var(--cyan); border-color: var(--cyan-line); background: linear-gradient(315deg, var(--cyan) 8.4px, transparent 0), linear-gradient(180deg, rgb(59 227 255 / 22%), rgb(59 227 255 / 6%)); background-origin: border-box; box-shadow: inset 0 2px 0 var(--cyan); }
+      .dests .d.on kbd { color: var(--cyan); }
       .vitals { align-items: center; gap: 22px; }
       .vit { flex: 1; display: flex; flex-direction: column; gap: 9px; }
-      .vit .v { font: 500 22px/1 var(--mono); letter-spacing: -0.02em; }
-      .vit .v small { font: 500 12px/1 var(--mono); color: var(--ink-3); margin-left: 4px; }
-      .mstate { display: flex; flex-direction: column; gap: 9px; width: 120px; }
-      .mstate .t { display: flex; align-items: center; gap: 8px; font: 600 16px/1 var(--sans); }
-      .tray { position: absolute; left: 330px; width: 970px; bottom: 132px; background: rgb(12 15 20 / 96%); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -18px 40px -14px rgb(0 0 0 / 70%); }
+      .vit .lab { display: inline-flex; align-items: center; gap: 6px; }
+      .vit .lab svg.i { width: 13px; height: 13px; }
+      .vit .v { font: 600 25px/1 var(--cond); font-variant-numeric: tabular-nums; }
+      .vit .v small { font: 500 12px/1 var(--mono); color: var(--ink-3); margin-left: 5px; }
+      .mstate { display: flex; flex-direction: column; gap: 9px; width: 124px; }
+      .mstate .t { display: flex; align-items: center; gap: 9px; font: 600 23px/1 var(--cond); }
+      .tray { left: 330px; width: 990px; bottom: 132px; --fill: rgb(8 10 15 / 97%); }
       .shelf-row { display: flex; gap: 9px; padding: 12px 14px 14px; }
-      .pt { position: relative; width: 109px; flex: none; border-radius: 11px; background: var(--bg-2); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
-      .pt .art { height: 76px; display: flex; align-items: center; justify-content: center; background: radial-gradient(120% 90% at 50% 20%, #252c38 0, #13171d 70%); }
+      .pt { --c: 10px; width: 111px; flex: none; }
+      .pt .art { height: 78px; }
       .pt .art img { height: 74px; }
-      .pt .nm { padding: 8px 9px 3px; font: 600 12px/1.15 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .pt .ty { padding: 0 9px 9px; font-size: 11.5px; color: var(--ink-3); }
-      .pt .q { position: absolute; top: 6px; right: 6px; font: 500 11px/1 var(--mono); color: var(--ink-2); background: rgb(0 0 0 / 55%); padding: 4px 6px; border-radius: 6px; }
-      .pt.on { border-color: var(--cyan-line); box-shadow: 0 0 0 1px var(--cyan-line), 0 0 24px -6px rgb(59 227 255 / 55%); }
-      .lvl { left: 20px; transform: none; }
-      .ring { position: absolute; left: 598px; top: 410px; width: 146px; height: 146px; border-radius: 16px; border: 1.5px solid var(--cyan); box-shadow: 0 0 0 4px rgb(59 227 255 / 12%), 0 0 34px rgb(59 227 255 / 45%), inset 0 0 24px rgb(59 227 255 / 18%); }
+      .pt .nm { padding: 8px 10px 3px; font: 600 15px/1.1 var(--cond); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line); }
+      .pt .ty { display: flex; align-items: center; gap: 6px; padding: 0 10px 9px; font-size: 12px; color: var(--ink-3); }
+      .pt .ty svg.i { width: 13px; height: 13px; }
+      .pt .q { position: absolute; top: 6px; right: 6px; font: 500 11px/1 var(--mono); color: var(--ink-2); background: rgb(0 0 0 / 60%); padding: 4px 6px; }
+      .lvl { left: 0; transform: none; }
+      .ring { left: 592px; top: 404px; width: 158px; height: 158px; --b: 26px; }
     </style>
   </head>
   <body>
     <div class="stage" style="background-image: url(img/bg-board.jpg)">
-      <div class="ring"></div>
-      <div class="pin" style="left: 671px; top: 398px">
-        <div class="tag"><i class="led ok"></i>Liquid loop <span class="faint num">54 °C</span></div>
+      <i class="brk ring"></i>
+      <div class="pin" style="left: 671px; top: 394px">
+        <div class="tag ch c-tl c-br"><i class="led ok"></i>Liquid loop <span class="faint num">54 °C</span></div>
         <div class="stem" style="height: 10px"></div>
       </div>
 
-      <div class="isle lvl">
+      <div class="isle lvl f-t f-l c-br">
         <div class="lvl-badge cut">2</div>
         <div class="col"><span class="lab">Level 2</span><span class="name">Hobby Shop</span></div>
-        <div class="sep" style="margin: 12px 2px"></div>
+        <div class="sep"></div>
         <div class="col"><span class="lab">Clients</span><span class="prog"><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>2 / 5</span></div>
         <i data-i="chevd"></i>
       </div>
-      <div class="isle clock">
-        <div class="stat"><span class="lab">Day 9</span><span class="v">10:14</span></div>
-        <div class="sep" style="margin: 12px 0"></div>
+      <div class="isle clock f-t f-r c-bl">
+        <div class="stat"><i data-i="clock"></i><div class="sc"><span class="lab">Day 9</span><span class="v">10:14</span></div></div>
+        <div class="sep"></div>
         <div class="ctl">
-          <button class="ibtn"><i data-i="pause"></i></button>
+          <button class="ibtn solid"><i data-i="pause"></i></button>
           <div class="seg num"><button>1×</button><button class="on">2×</button><button>4×</button><button>8×</button><button>12×</button></div>
         </div>
         <div class="sep"></div>
         <button class="ibtn"><i data-i="menu"></i></button>
       </div>
 
-      <div class="tray">
-        <div class="p-head" style="height: 48px; padding-right: 8px">
-          <div class="p-title" style="font-size: 15px">Parts</div>
+      <div class="panel tray f-b c-tl c-tr" id="tray">
+        <div class="p-head" style="height: 50px; padding-right: 8px">
+          <div class="p-ico cut" style="width: 28px; height: 28px"><i data-i="box" style="width: 16px; height: 16px"></i></div>
+          <div class="p-title" style="font-size: 19px">Parts</div>
           <div class="tabs" style="margin-left: 6px">
             <button class="on">All <span class="num faint">12</span></button>
-            <button>Processor</button><button>Memory</button><button>Cooling</button><button>Storage</button><button>Power</button><button>Cards</button>
+            <button><i data-i="cpu"></i>Processor</button><button><i data-i="ram"></i>Memory</button><button><i data-i="cool"></i>Cooling</button><button><i data-i="drive"></i>Storage</button><button><i data-i="bolt"></i>Power</button>
           </div>
           <div class="p-fill"></div>
           <button class="p-close"><i data-i="chevd"></i></button>
         </div>
         <div class="shelf-row">
-          <div class="pt"><div class="art"><img src="../../../public/stills/cpu1.webp" alt="" /></div><div class="nm">Tiny-5</div><div class="ty">Processor</div></div>
-          <div class="pt"><div class="art"><img src="../../../public/stills/ram1b.webp" alt="" /></div><div class="nm">DDR3 64K</div><div class="ty">Memory</div><span class="q">×2</span></div>
-          <div class="pt on"><div class="art"><img src="../../../public/stills/ram2.webp" alt="" /></div><div class="nm">DDR4 128K</div><div class="ty">Memory</div></div>
-          <div class="pt"><div class="art"><img src="../../../public/stills/cooler1.webp" alt="" /></div><div class="nm">Tower heatsink</div><div class="ty">Cooling</div></div>
-          <div class="pt"><div class="art"><img src="../../../public/stills/fan120.webp" alt="" /></div><div class="nm">120 mm fan</div><div class="ty">Cooling</div><span class="q">×3</span></div>
-          <div class="pt"><div class="art"><img src="../../../public/stills/ssd1.webp" alt="" /></div><div class="nm">SATA SSD 64K</div><div class="ty">Storage</div></div>
-          <div class="pt"><div class="art"><img src="../../../public/stills/psu1.webp" alt="" /></div><div class="nm">PSU 100 W</div><div class="ty">Power</div></div>
-          <div class="pt"><div class="art"><img src="../../../public/stills/nic1.webp" alt="" /></div><div class="nm">GbE card</div><div class="ty">Cards</div></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/cpu1.webp" alt="" /></div><div class="nm">Tiny-5</div><div class="ty"><i data-i="cpu"></i>Processor</div></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/ram1b.webp" alt="" /></div><div class="nm">DDR3 64K</div><div class="ty"><i data-i="ram"></i>Memory</div><span class="q">×2</span></div>
+          <div class="tile pt on"><div class="art"><img src="../../../public/stills/ram2.webp" alt="" /></div><div class="nm">DDR4 128K</div><div class="ty"><i data-i="ram"></i>Memory</div></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/cooler1.webp" alt="" /></div><div class="nm">Tower heatsink</div><div class="ty"><i data-i="cool"></i>Cooling</div></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/fan120.webp" alt="" /></div><div class="nm">120 mm fan</div><div class="ty"><i data-i="fan"></i>Cooling</div><span class="q">×3</span></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/ssd1.webp" alt="" /></div><div class="nm">SATA SSD 64K</div><div class="ty"><i data-i="drive"></i>Storage</div></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/psu1.webp" alt="" /></div><div class="nm">PSU 100 W</div><div class="ty"><i data-i="bolt"></i>Power</div></div>
+          <div class="tile pt"><div class="art"><img src="../../../public/stills/nic1.webp" alt="" /></div><div class="nm">GbE card</div><div class="ty"><i data-i="net"></i>Cards</div></div>
         </div>
       </div>
 
       <div class="console">
         <div class="money">
-          <span class="lab">Cash</span>
-          <span class="big">$1,240</span>
-          <span class="sub"><span><i data-i="star" class="gold"></i>12</span><span class="faint">$0.74 / day power</span></span>
+          <div class="stat big"><div class="sc"><span class="lab">Cash</span><span class="v" style="font-size: 40px">$1,240</span>
+            <span class="sub"><span><i data-i="star" class="gold"></i>12</span><span class="faint"><i data-i="bolt"></i>$0.74 / day</span></span></div></div>
         </div>
         <div class="nav">
           <div class="line"><span class="lab">View</span>
             <div class="seg"><button>Room</button><button>Case</button><button class="on">Board</button><button>Chip</button></div></div>
           <div class="line"><span class="lab">Overlay</span>
-            <div class="seg"><button><i data-i="bolt" style="width: 14px; height: 14px"></i>Power</button><button><i data-i="wind" style="width: 14px; height: 14px"></i>Air</button><button><i data-i="net" style="width: 14px; height: 14px"></i>Net</button></div></div>
+            <div class="seg"><button><i data-i="bolt"></i>Power</button><button><i data-i="wind"></i>Air</button><button><i data-i="net"></i>Net</button></div></div>
         </div>
         <div class="dests">
           <button class="d on"><kbd class="s">1</kbd><i data-i="box"></i>Parts<b class="badge">12</b></button>
@@ -111,10 +115,10 @@
           <button class="d"><kbd class="s">5</kbd><i data-i="book"></i>Almanac</button>
         </div>
         <div class="vitals">
-          <div class="mstate"><span class="lab">Machine</span><span class="t"><i class="led ok"></i>Running</span><span class="faint" style="font-size: 12.5px">2 jobs in work</span></div>
-          <div class="vit"><span class="lab">Temperature</span><span class="v">54<small>°C</small></span><div class="bar"><i class="ok" style="width: 52%"></i></div></div>
-          <div class="vit"><span class="lab">Power</span><span class="v">186<small>/ 250 W</small></span><div class="bar"><i class="warn" style="width: 74%"></i></div></div>
-          <div class="vit"><span class="lab">Load</span><span class="v">72<small>%</small></span><div class="bar"><i style="width: 72%"></i></div></div>
+          <div class="mstate"><span class="lab">Machine</span><span class="t"><i class="led ok"></i>Running</span><span class="faint" style="font-size: 13px">2 jobs in work</span></div>
+          <div class="vit"><span class="lab"><i data-i="temp"></i>Heat</span><span class="v">54<small>°C</small></span><div class="bar"><i class="ok" style="width: 52%"></i></div></div>
+          <div class="vit"><span class="lab"><i data-i="bolt"></i>Power</span><span class="v">186<small>/ 250 W</small></span><div class="bar"><i class="warn" style="width: 74%"></i></div></div>
+          <div class="vit"><span class="lab"><i data-i="cpu"></i>Load</span><span class="v">72<small>%</small></span><div class="bar"><i style="width: 72%"></i></div></div>
         </div>
       </div>
     </div>

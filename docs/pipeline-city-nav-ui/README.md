@@ -10,7 +10,7 @@ This folder holds mocks for a new navigation and UI shell. Look at `mocks/00-bef
 - The dock has eight equal buttons. Three are destinations, three are overlays and two are reports.
 - Panels have no common frame. Each one has its own place, size, header and close control.
 - The Shop, the Inventory shelf and the part card can cover each other.
-- Menu rows carry decoration that is not information: stage tags (`IF`, `ID`, `EX`), a trace line and a test point.
+- Menus and panels carry code-like text that a new player cannot read: stage tags (`IF`, `ID`, `EX`), opcode tags and mono status lines.
 - New game is two words in a row. Settings is a small form at the top left of a dark screen.
 - The pause menu hides game tools (Stats, Trace, Levels, Power bill).
 
@@ -41,11 +41,11 @@ The View ladder shows where the camera is and moves it. The Overlay group change
 | Pause, Tools: Stats, Machine           | Machine, tab Overview                     |
 | Pause, Tools: Power bill               | Machine, tab Power                        |
 | Pause, Tools: Network, OS, Trace       | Machine, tabs Network, OS, Trace          |
-| Pause, Tools: Levels                   | Click the Level island                    |
+| Pause, Tools: Levels                   | Click the Level tab                       |
 | Pause, Tools: Zoom slow                | Settings, Interface                       |
 | Keys F, G, B, R                        | Same keys. The View ladder shows them.    |
-| Toasts above the dock                  | Top centre, below the Level island        |
-| Tutorial card                          | Compact Guide card below the Stats island |
+| Toasts above the dock                  | Top centre, below the Level tab           |
+| Tutorial card                          | Compact Guide card below the Stats tab    |
 
 ### Panels: three slots, one panel each
 
@@ -69,12 +69,32 @@ All panels use one frame: icon, title, one line of context, optional tabs, a clo
 
 ## Visual system
 
-- Surfaces: dark graphite with blur. HUD islands at 86% opacity, panels at 96%. A 1 px light hairline, a 14 to 16 px radius and a soft shadow.
-- Type: IBM Plex stays. Sans for text, Mono for numbers, Condensed for titles. Three sizes do most of the work: small caps label, body, value.
-- Colour: one accent (cyan `#3be3ff`). Green, amber and red are for state only. Gold is for cash and reputation.
-- Parts of the kit: island, panel frame, button (primary, plain, icon), segmented control, toggle, slider, chip, badge, keycap, LED, progress pips, list row, tile.
-- The chamfer stays as a brand mark only (logo, level badge, panel icon). It is not a frame style.
-- Icons: one set, 24 grid, 1.75 stroke.
+Three rules, in order of weight:
+
+1. Readability and ease of use come before style. If an ornament makes a label harder to read, remove the ornament.
+2. Icons and plain words. No code-like text: no stage tags, no opcode tags, no part references, no mono status lines. Mono is for numbers and units only.
+3. The tech look comes from shape, line and light, not from text.
+
+The parts:
+
+- **Surfaces**: flat dark plates (`#080a0f` at 90% for HUD tabs, 96% for panels). No blur, no round corner, no drop shadow. A 1 px frame line.
+- **Cut corners**: each plate has 45 degree cuts (14 px on tabs and drawers, 22 px on centre windows). A HUD tab touches a screen edge and its free corners are cut. A button and a tile have one cut corner, bottom right.
+- **Lit state**: the panel in focus and the selected item get a cyan frame line and a weak inner glow. Only one panel is lit at a time.
+- **Traces**: a 2 px line with 45 degree bends. A lit trace joins a dock button to the panel it opened, the Guide card to the button it talks about, and a menu title to the row in focus. A screen has one lit trace.
+- **Brackets**: four corner marks around the thing that is picked in the scene, and around a part picture.
+- **Small ornament**: slanted progress cells and bar segments, a dotted rule after a section label, hatch end caps on the dock, the strip of five cells after a menu title. All are drawn. None is text.
+- **Type**: IBM Plex stays. Condensed 600 for titles, labels (caps) and values. Sans for body text. Mono for small numbers and units only.
+- **Colour**: cyan `#3be3ff` is interaction (focus, selection, primary button). Violet `#a68bff` is progression (level badge, goal cells). Gold is reputation. Green, amber and red are state only. The solid cyan fill is for the primary button, the active view step and the menu row in focus.
+- **Icons**: one set, 24 grid, 1.75 stroke. Each destination, category, stat and menu row has an icon.
+- **Kit**: edge tab, panel frame, button (primary, plain, icon), segmented control, toggle, slider, chip, badge, keycap, LED, progress cells, list row, tile, trace, brackets.
+
+Against the current identity (`docs/pipeline-city-menu-ui/SPEC.md`):
+
+- Kept: the tokens, the title strip, the trace with 45 degree bends, the chamfer, the brackets, edge tabs in the game.
+- Dropped: stage tags, opcode tags, silkscreen references, the test point, mono meta lines.
+- Changed: the SPEC rules "No boxes" and "No glass" forbid frame lines and glow. This skin uses both. It uses no blur.
+
+The first pass of these mocks had a clean skin (blur, round corners, soft shadow). The owner rejected it as too minimal for this game. It is in commit `51aa3c8b`.
 
 The source of each value is `mock-sources/sys.css`. The mock uses px at 1920 x 1080. The game must use rem (`src/core/ui/scaling.test.ts`).
 
@@ -84,7 +104,7 @@ The menus (01 to 04) are the same for the three shells. The shells differ in the
 
 | Shell | Mock | Idea | Good | Bad |
 | ----- | ---- | ---- | ---- | --- |
-| A. Islands and dock | 05 to 08 | Small islands float at the edges. The scene fills the screen. | Most scene in view. Nearest to the game today, thus the smallest change. Works on a small screen. | Islands float above the scene, thus a bright scene shows behind them. |
+| A. Edge tabs and dock | 05 to 08 | Small tabs sit on the screen edges. The scene fills the screen. | Most scene in view. Nearest to the game today, thus the smallest change. Works on a small screen. | The tabs lie above the scene, thus they cover its edges. |
 | B. Workstation | 09 | A solid top bar, a left rail, a sidebar and a status bar. | Very clear structure. Much room for lists. | The scene loses about 30% of the screen. Looks like a tool, not a game. |
 | C. Console | 10 | One full-width console at the bottom. Machine vitals are always in view. | Strong game feel. The vitals need no panel. | The bottom fifth of the screen is always covered. The parts shelf must sit above it. |
 
@@ -93,11 +113,11 @@ Recommendation: shell A. The player builds the scene, thus the scene must have t
 ## Decisions for the owner
 
 1. **Shell**: A, B or C.
-2. **ADR 0001** (`docs/adr/0001-neutral-edge-tabs-in-game.md`) rejects glass in the game because glass panels cover the scene. This proposal keeps that aim with slots that cannot overlap and islands that are small. But the surfaces are translucent. A new ADR must replace 0001 if you agree.
+2. **ADR 0001** (`docs/adr/0001-neutral-edge-tabs-in-game.md`) asks for flat neutral edge tabs in the game, and no glass. This proposal keeps the edge tabs and uses no blur. It adds three things: a frame line, light on the lit path, and centre windows that do not touch a screen edge. The ADR and the SPEC rules "No boxes" and "No glass" need an update if you agree.
 3. **Part card**: a right drawer (mock 06) or a small popup near the part, as today.
 4. **Shop and time**: mock 07 pauses the game while the Shop is open. Today the game runs.
 5. **Keys 1 to 5** for the dock. `HudKeys.ts`, `world/keys.ts` and `buildkeys.ts` have no digit key today.
-6. **Menu decoration**: the stage tags, the trace line and the test point go away. The chamfer and the cyan accent stay.
+6. **Code-like text**: the stage tags, the opcode tags, the test point and the mono meta lines go away. Icons and plain words replace them. The title strip, the lit trace, the chamfer and the brackets stay.
 7. **Settings**: the mock adds the categories Sound and Controls, and a search field. Sound has only Mute today.
 
 ## Sample content that the game does not have
@@ -108,7 +128,7 @@ The mocks show the layout. These items are ideas, not a part of the rework unles
 - Part card: Upgrade, Remove and Sell buttons, the Noise value, the "Connected to" list.
 - Main menu: the save picture and "Saved 2 hours ago".
 - Pause: the stats strip with "Time played", and the Controls list in the menu.
-- Machine: the alert with "See in Shop" and "Full report".
+- Machine: the alert with the Shop button, and the Report button.
 - Settings: search, Sound and Controls.
 
 All numbers, names of clients and job texts in the mocks are sample data.
@@ -117,7 +137,7 @@ All numbers, names of clients and job texts in the mocks are sample data.
 
 Each phase is one commit or more, with a screenshot check (`npm run shot`).
 
-1. **Kit**: new tokens in `tokens.css`, and the shared parts (island, panel frame, button, segmented control, toggle, slider, chip, keycap, list row). No screen changes.
+1. **Kit**: new tokens in `tokens.css`, and the shared parts (edge tab, panel frame, button, segmented control, toggle, slider, chip, keycap, list row, trace layer, brackets). No screen changes.
 2. **HUD**: the five zones. The dock goes from eight buttons to five. The View ladder and the Overlay group.
 3. **Panel slots**: the drawer, the shelf and the centre window. Move each panel into the shared frame. Machine gets its tabs.
 4. **Menus**: main menu, New game, Settings, pause.
@@ -132,6 +152,7 @@ Each phase is one commit or more, with a screenshot check (`npm run shot`).
 | `mock-sources/*.html` | One page for each mock. Static HTML. |
 | `mock-sources/sys.css` | The mock style sheet: tokens and parts. |
 | `mock-sources/icons.js`, `hud.js` | The icon set, and the shell A HUD built from one data object. |
+| `mock-sources/trace.js` | Draws the traces of a page in one SVG layer. |
 | `mock-sources/img/` | Clean game frames for the backgrounds. |
 | `mock-sources/render.mjs` | Renders the pages to `mocks/`. |
 

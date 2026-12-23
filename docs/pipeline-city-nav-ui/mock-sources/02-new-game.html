@@ -6,27 +6,29 @@
     <link rel="stylesheet" href="sys.css" />
     <style>
       .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 22px 22px 6px; }
-      .mode { position: relative; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line-2); overflow: hidden; display: flex; flex-direction: column; }
+      .mode { --ch: 20px; --fill: rgb(14 17 25); position: relative; display: flex; flex-direction: column; }
       .mode .pic { height: 196px; background-size: cover; background-position: center; position: relative; }
-      .mode .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg-2) 0, rgb(21 25 32 / 0%) 55%); }
-      .mode .bd { padding: 4px 20px 20px; }
-      .mode h3 { font: 600 24px/1.1 var(--sans); letter-spacing: -0.01em; }
-      .mode p { font-size: 14px; color: var(--ink-2); margin-top: 6px; }
-      .mode ul { list-style: none; margin-top: 14px; display: flex; flex-direction: column; gap: 9px; }
-      .mode li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--ink-2); }
-      .mode li svg.i { width: 15px; height: 15px; color: var(--ink-3); }
-      .mode .radio { position: absolute; right: 16px; top: 16px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 45%); background: rgb(0 0 0 / 35%); z-index: 1; display: flex; align-items: center; justify-content: center; }
-      .mode.on { border-color: var(--cyan-line); box-shadow: 0 0 0 1px var(--cyan-line), 0 0 40px -10px rgb(59 227 255 / 50%); }
-      .mode.on .radio { background: var(--cyan); border-color: var(--cyan); color: var(--cyan-ink); }
-      .mode.on .radio svg.i { width: 15px; height: 15px; stroke-width: 2.6; }
-      .mode.on li svg.i { color: var(--cyan); }
+      .mode .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(14 17 25) 0, rgb(14 17 25 / 0%) 60%); }
+      .mode .bd { padding: 2px 20px 22px; }
+      .mode h3 { display: flex; align-items: center; gap: 12px; font: 600 31px/1 var(--cond); letter-spacing: 0.04em; text-transform: uppercase; }
+      .mode h3 svg.i { width: 24px; height: 24px; color: var(--ink-3); }
+      .mode p { font-size: 15px; color: var(--ink-2); margin-top: 9px; }
+      .mode ul { list-style: none; margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+      .mode li { display: flex; align-items: center; gap: 11px; font-size: 14px; color: var(--ink-2); }
+      .mode li svg.i { width: 16px; height: 16px; color: var(--ink-3); }
+      .mode .radio { position: absolute; right: 14px; top: 14px; width: 28px; height: 28px; border: 1px solid var(--line-3); background: rgb(0 0 0 / 55%); z-index: 1; display: flex; align-items: center; justify-content: center; }
+      .mode.lit { --fill: rgb(11 22 32); }
+      .mode.lit .pic::after { background: linear-gradient(0deg, rgb(11 22 32) 0, rgb(11 22 32 / 0%) 60%); }
+      .mode.lit .radio { background: var(--cyan); border-color: var(--cyan); color: var(--cyan-ink); box-shadow: var(--glow); }
+      .mode.lit .radio svg.i { width: 17px; height: 17px; stroke-width: 2.6; }
+      .mode.lit h3 svg.i, .mode.lit li svg.i { color: var(--cyan); }
       .opts { padding: 0 22px 8px; }
     </style>
   </head>
   <body>
     <div class="stage" style="background-image: url(img/bg-menu.jpg)">
       <div class="scrim"></div>
-      <div class="panel" style="left: 440px; top: 150px; width: 1040px">
+      <div class="panel c-tl c-br" style="left: 440px; top: 150px; width: 1040px; --ch: 22px">
         <div class="p-head">
           <div class="p-ico cut"><i data-i="plus"></i></div>
           <div>
@@ -37,29 +39,29 @@
           <button class="p-close"><kbd class="s">Esc</kbd><i data-i="close"></i></button>
         </div>
         <div class="modes">
-          <div class="mode on">
+          <div class="mode ch c-br lit">
             <span class="radio"><i data-i="check"></i></span>
             <div class="pic" style="background-image: url(img/bg-campaign.jpg); background-position: 80% 42%; background-size: 210%"></div>
             <div class="bd">
-              <h3>Campaign</h3>
+              <h3><i data-i="trophy"></i>Campaign</h3>
               <p>Start with a bare board and earn every part.</p>
               <ul>
                 <li><i data-i="dollar"></i>$600 and a starter crate</li>
                 <li><i data-i="users"></i>Clients bring jobs. Jobs pay for parts.</li>
-                <li><i data-i="trophy"></i>13 levels, from Garage Bench to Colocation</li>
+                <li><i data-i="flag"></i>13 levels, from Garage Bench to Colocation</li>
               </ul>
             </div>
           </div>
-          <div class="mode">
+          <div class="mode ch c-br">
             <span class="radio"></span>
             <div class="pic" style="background-image: url(img/bg-cpu.jpg)"></div>
             <div class="bd">
-              <h3>Sandbox</h3>
+              <h3><i data-i="inf"></i>Sandbox</h3>
               <p>Every part is open and money has no limit.</p>
               <ul>
-                <li><i data-i="inf"></i>All 75 parts from the start</li>
+                <li><i data-i="cube"></i>All 75 parts from the start</li>
                 <li><i data-i="wrench"></i>Build, test and compare machines</li>
-                <li><i data-i="flag"></i>No clients and no levels</li>
+                <li><i data-i="eye"></i>No clients and no levels</li>
               </ul>
             </div>
           </div>
@@ -70,14 +72,14 @@
             <div class="seg"><button class="on">On</button><button>Off</button></div>
           </div>
         </div>
-        <div class="p-foot" style="height: 76px">
+        <div class="p-foot" style="height: 78px; padding-right: 26px">
           <div class="hints">
             <span><kbd class="s">←</kbd><kbd class="s">→</kbd>Mode</span>
             <span><kbd class="s">Tab</kbd>Next option</span>
           </div>
           <div class="p-fill"></div>
           <button class="btn lg ghost">Back</button>
-          <button class="btn lg primary" style="min-width: 220px">Start campaign<kbd class="s">Enter</kbd></button>
+          <button class="btn lg primary" style="min-width: 230px">Start campaign<kbd class="s">Enter</kbd></button>
         </div>
       </div>
     </div>
