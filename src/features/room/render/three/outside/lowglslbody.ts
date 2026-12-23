@@ -76,7 +76,7 @@ if (vLowFac == 0.0) {
       vec3 neon = (lowCol * 1.75 + vec3(0.22)) * tube * (1.0 - dead) + lowCol * 0.3 * halo * (1.0 - dead);
       vec3 boxed = lowCol * 0.72 * (1.0 - tube) * (0.72 + 0.28 * smoothstep(0.0, cell * 0.5, edge));
       diffuseColor.rgb = mix(mix(diffuseColor.rgb, lowCol * 0.5, tube * (1.0 - dead)), mix(lowCol * 0.62 + 0.1, vec3(0.03), tube), box) * mix(0.3, 1.0, rim);
-      lowSign = mix(neon, boxed, box) * rim;
+      lowSign = mix(neon, boxed, box) * rim * 0.45;
     }
   }
   else if (vLowKind == 7.0) {
@@ -116,9 +116,9 @@ export const LOW_FRAG_EMISSIVE = `{
   // the walls' lit rooms, and each kind's live glow at facadeMaterial's night strength (LED band, flood, beacon, lantern, sign). Both are
   // scaled by the night, so nothing shows by day
   vec3 lowGlow = vec3(0.0);
-  if (vLowKind == 5.0) lowGlow = vColor.rgb * 2.22 * pow(vLowWide, 0.6);
+  if (vLowKind == 5.0) lowGlow = vColor.rgb * 0.42 * pow(vLowWide, 0.6);
   else if (vLowKind == 9.0) lowGlow = vColor.rgb * (0.12 + 1.5 * exp(-3.0 * clamp((vLowY - vLowLook.y) / max(vLowLook.z, 1.0), 0.0, 1.0)));
-  else if (vLowKind == 3.0) lowGlow = vec3(1.0, 0.06, 0.03) * 9.0 * vLowWide * mix(0.55, 1.0, 0.5 + 0.5 * sin(6.2831853 * (fTime / 3.5 + vLowSeed)));
+  else if (vLowKind == 3.0) lowGlow = vec3(1.0, 0.06, 0.03) * 1.6 * vLowWide * mix(0.55, 1.0, 0.5 + 0.5 * sin(6.2831853 * (fTime / 3.5 + vLowSeed)));
   else if (vLowKind == 4.0) lowGlow = vColor.rgb * (1.0 + vLowLook.w) * 0.75 * (0.2 + 0.9 * exp(-3.0 * clamp((vLowFuv.y - vLowLook.y) / max(vLowLook.z, 1.0), 0.0, 1.0)));
   else if (vLowKind == 8.0) lowGlow = lowSign;
   // every wall's rooms at night are High's, window by window (lowRibLight), on its glass: near, the atlas's pane (its mask, so the light

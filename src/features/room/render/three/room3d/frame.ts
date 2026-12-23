@@ -17,6 +17,7 @@ import {
   STRIP_NITS,
   lumens,
   nits,
+  smooth,
 } from './consts';
 import { mailStep } from './keys';
 import { blindsStep, skyStep, windowLight } from './sky';
@@ -24,6 +25,13 @@ import type { RoomFrame, RoomParts } from './types';
 
 /** The daylight through the lanterns' paper at noon with the blinds up (`PAPER_DAY`): pale paper, well under the bloom's threshold. */
 const PAPER_DAY_K = 0.24;
+/**
+ * The arc lamp by day, as a share of its evening light: its paper stays a warm tan (the north star's is, at noon), and the machine under it
+ * keeps a warm light in the board view (with the lamp out it was a cold grey shape against the window).
+ */
+const ARC_DAY = 0.5;
+/** The cyan LED strips' share of their old light: the north star's room is warm, with no cyan wash on its floor and walls. */
+const LED_K = 0.08;
 
 /** The evening's three steps, each 0 to 1: the floor lantern and the shelves' strips at dusk, the bed's LED strips, the bedside lantern. */
 interface Evening {
@@ -52,10 +60,12 @@ function duskLamps(room: RoomParts, dusk: number): void {
     STRIP_STAND_IN.colour.value.copy(strip.color).multiplyScalar(strip.visible ? 0 : strip.intensity);
   }
   room.strips.glow.emissiveIntensity = dusk * 1.6;
-  // (the arc lamp is the desk's overhead cozy light: on at every hour)
-  room.arc.light.intensity = lumens(ARC_LM, room.arc.light.angle);
-  room.arc.glow.emissiveIntensity = 4;
-  room.arc.shade.emissiveIntensity = 1.2;
+  // (the arc lamp is the desk's overhead cozy light: it comes to full with the evening, as the lanterns do; by day it is `ARC_DAY` of itself,
+  // a warm tan shade and a soft warm light on the desk, well under the window's)
+  const arc = ARC_DAY + (1 - ARC_DAY) * dusk;
+  room.arc.light.intensity = arc * lumens(ARC_LM, room.arc.light.angle);
+  room.arc.glow.emissiveIntensity = arc * 4;
+  room.arc.shade.emissiveIntensity = arc * 1.2;
 }
 
 /** As night falls the bedside lantern (a warm pool round the bed, its bulb glowing through the paper), the picture light and the door's sconce. */
@@ -72,21 +82,28 @@ function nightLamps(room: RoomParts, bedside: number): void {
 }
 
 /**
- * The evening comes on in three steps (the ceiling light stays off): at dusk the floor lantern and the shelves' strips; then the bed's cyan
- * LED strips (the floor round the bed, the wall over the headboard, the desk's underside); as night falls the bedside lantern, the picture
- * light and the door's sconce.
+ * The lamps' evening at an hour (0 to 1), by the clock and not by the daylight (the north star: every lamp is on at 18:40 in the gold hour's
+ * full light, and off at 06:45 in the dawn's weaker light). On from 17:20, all by 18:30; off from 05:00, all by 06:10.
  */
-function eveningLamps(room: RoomParts, night: number): Evening {
-  const ramp = (a: number, b: number): number => Math.min(1, Math.max(0, (night - a) / (b - a)));
-  const dusk = ramp(0.1, 0.4),
-    led = ramp(0.2, 0.6),
-    bedside = ramp(0.35, 0.65);
+const eveningAt = (hour: number): number => (hour < 12 ? 1 - smooth(5, 6.1, hour) : smooth(17.3, 18.5, hour));
+
+/**
+ * The evening comes on in three steps (the ceiling light stays off): first the floor lantern, the arc lamp and the shelves' strips; then the
+ * bed's cyan LED strips (the floor round the bed, the wall over the headboard, the desk's underside), a quiet accent (`LED_K`); last the
+ * bedside lantern, the picture light and the door's sconce.
+ */
+function eveningLamps(room: RoomParts, hour: number): Evening {
+  const evening = eveningAt(hour),
+    ramp = (a: number, b: number): number => Math.min(1, Math.max(0, (evening - a) / (b - a)));
+  const dusk = ramp(0, 0.45),
+    led = ramp(0.3, 0.8),
+    bedside = ramp(0.45, 1);
   duskLamps(room, dusk);
   nightLamps(room, bedside);
-  room.ledGlow.emissiveIntensity = led * 3;
-  room.ledUnder.intensity = led * 6;
-  room.ledHalo.intensity = led * 10;
-  room.deskLed.intensity = led * 18;
+  room.ledGlow.emissiveIntensity = led * 3 * LED_K;
+  room.ledUnder.intensity = led * 6 * LED_K;
+  room.ledHalo.intensity = led * 10 * LED_K;
+  room.deskLed.intensity = led * 18 * LED_K;
   return { dusk, led, bedside };
 }
 
@@ -148,7 +165,7 @@ export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
   windowLight(room, hour, open);
   PAPER_DAY.value = PAPER_DAY_K * day * open;
   deskLamp(room, f.lamp);
-  const { dusk, led, bedside } = eveningLamps(room, hour.night);
+  const { dusk, led, bedside } = eveningLamps(room, f.hour);
   screenLights(room, f.screen);
   room.lightKey = `${room.sunKey >> 1}|${f.lamp}|${Math.round(room.blindK * 6)}|${f.screen.powered}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
   machineStep(room, f);

@@ -42,10 +42,15 @@ export const NIGHT_EYE = 1.4,
  * The local eye's key in the room's views (`LocalEye.key`; it fades out toward the board view, `Post.setReach`): the light it adapts each part
  * of the picture toward. By day middle grey (`MID`): the walls by the bright glass read. At night lower: the room stays low-key, its pools of
  * lamp light and the dark between them. At night it also keeps more of the bright (`LocalEye.high`): the pools stand out (a wall in one
- * reads L .05 or more, `light.md` "Targets"), where by day it holds back the glass.
+ * reads L .05 or more, `light.md` "Targets"). By day in the room's views it keeps `DAY_HIGH` of the bright: the window is the picture (the
+ * owner's north star), a bright sky over sunlit walls, each at its own light. Held back to `HIGH_C`, the sky, the haze and the walls all
+ * came to one middle grey, a flat and dull view. From the board view in the day keeps `HIGH_C`, as before. The key is the day's from
+ * `KEY_DAY` of the daylight up: at dawn and at the gold hour the window is as bright as at noon, so the walls beside it read as at noon.
  */
 export const NIGHT_KEY = 0.03,
-  NIGHT_HIGH = 0.8;
+  NIGHT_HIGH = 0.8,
+  DAY_HIGH = 0.85,
+  KEY_DAY = 0.6;
 /** Before a game (the title over the live room): the overview turns this far (rad) each side of its own, slowly, round its target, once in `MENU_S` × 2π s. */
 export const MENU_SWAY = 0.07,
   MENU_S = 9;

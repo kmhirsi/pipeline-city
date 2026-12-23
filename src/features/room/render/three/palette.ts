@@ -1,11 +1,11 @@
-// The 3D room's tones (sRGB), dark to sit with the game's dark interface: one slate for the walls, one charcoal board for the floor, the desk
+// The 3D room's tones (sRGB), dark to sit with the game's dark interface: one navy slate for the walls (the north star's), one charcoal board for the floor, the desk
 // top and the bookcase (one material, `smokedOak` in `furniture/oak.ts`: the palette's `OAK` as its colour, its maps only shade it, so the
 // lamps and the window light the three as one surface), charcoal flat-pack furniture, dark stoneware pots, muted cloth. The accents are one family each: terracotta for
 // things (the runner, the print's sun), the PC's violet on the keyboard's accent keys, cyan for what glows in tech (the LED strips, the clock, the router's
 // lights), a warm amber for lamp light. Modern and plain: the builders take their colours from here.
 
 /** The walls' paint (their plaster texture is painted over this), the ceiling's, and the trim's (skirting, door, plinth). */
-export const WALL = '#3a404c',
+export const WALL = '#33384e',
   CEILING = 0x4a_4f_59,
   TRIM = 0x3d_42_4c;
 /**

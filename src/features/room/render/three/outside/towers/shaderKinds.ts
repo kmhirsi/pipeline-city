@@ -4,10 +4,11 @@ import { FRAG_ROOF, FRAG_ROOF_LAMPS } from './shaderRoof';
 
 /** The colour chunk's other branches, to its end. */
 export const FRAG_KINDS = `} else if (fKind == 5) {
-  // a lit band of LEDs: a thin dark line by day, a bright one at night. On a spire's metal (vAux.z) it is that metal by day
+  // a lit band of LEDs: a thin dark line by day, a quiet line of light at night (the north star's night is its warm windows, with no neon
+  // outlines: at 2.1 the bands drew every tower's edges in cyan and orange). On a spire's metal (vAux.z) it is that metal by day
   diffuseColor.rgb = mix(vec3(0.04), vec3(0.55, 0.58, 0.6), vAux.z);
   fRough = 0.3;
-  fGlow = vColor.rgb * (0.12 + fNight * 2.1) * pow(vWide, 0.6);
+  fGlow = vColor.rgb * (0.12 + fNight * 0.3) * pow(vWide, 0.6);
 } else if (fKind == 9) {
   // a spire in its floodlights: pale metal, bright at its foot where they stand, fading up. vLook: from where, how high
   diffuseColor.rgb = vec3(0.55, 0.58, 0.6);
@@ -20,8 +21,8 @@ ${FRAG_ROOF}
   fAo = max(fAo, 0.72);
 } else if (fKind == 3) {
   diffuseColor.rgb = vColor.rgb;
-  // a roof's warning beacon: a slow smooth pulse (3.5 s) on its own phase, never a hard on or off
-  fGlow = vec3(1.0, 0.06, 0.03) * 9.0 * vWide * mix(0.55, 1.0, 0.5 + 0.5 * sin(6.2831853 * (fTime / 3.5 + vAux.x))) * fNight;
+  // a roof's warning beacon: a slow smooth pulse (3.5 s) on its own phase, never a hard on or off. A small red point, not a field of them
+  fGlow = vec3(1.0, 0.06, 0.03) * 1.6 * vWide * mix(0.55, 1.0, 0.5 + 0.5 * sin(6.2831853 * (fTime / 3.5 + vAux.x))) * fNight;
 } else if (fKind == 4) {
   // a lit lantern: panes on slim ribs, brightest at the foot where its lamps stand, fading up
   vec2 g = vec2(vFuv.x / vLook.x, (vFuv.y - vLook.y) / 3.0), w = fwidth(g), d = abs(fract(g) - 0.5);
@@ -45,7 +46,7 @@ ${FRAG_ROOF}
     vec3 col = vColor.rgb, neon = (col * 1.75 + vec3(0.22)) * tube * (1.0 - dead) + col * 0.3 * halo * (1.0 - dead);
     vec3 boxed = col * 0.72 * (1.0 - tube) * (0.72 + 0.28 * smoothstep(0.0, cell * 0.5, edge));
     diffuseColor.rgb = mix(mix(diffuseColor.rgb, col * 0.5, tube * (1.0 - dead)), mix(col * 0.62 + 0.1, vec3(0.03), tube), box) * mix(0.3, 1.0, rim);
-    fGlow = mix(neon, boxed, box) * rim * fNight;
+    fGlow = mix(neon, boxed, box) * rim * fNight * 0.45;
     fRough = mix(0.5, 0.3, box);
   }
 }${FRAG_ROOF_LAMPS}`;

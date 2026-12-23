@@ -5,7 +5,7 @@
 // screen pixel its block's average, so the perspective is the room camera's own: the street below, the roofs of the blocks across, the avenue
 // down to the downtown towers, the hills. Its light: the hour's sky (`sky.ts`, also the environment its materials take as sky light and
 // reflections, so the glass towers mirror it), the sun with its shadows, the light our own tower throws back, the lamps, the lit windows at
-// night (the moon's light is the night sky's; the lights follow the sky's dark from 17:00, not the room's daylight, and each building's
+// night (the moon's light is the night sky's; the lights follow the sky's dark from 19:00, not the room's daylight, and each building's
 // windows come on at their own time, `lightsAt`), each sign's light on its wall (`signlight.ts`), the soft glow round every bright thing at night
 // (`glow.ts`), and the haze over it all, with a lit mist under it at night (`haze.ts`). At the warm hour the air takes the sky's bands. The traffic
 // moves on each frame (`traffic.ts`, drawn by `cars.ts`), the signals with it, steam rises off a few roofs (`steam.ts`). As the light goes the room

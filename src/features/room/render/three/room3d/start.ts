@@ -45,7 +45,8 @@ function plasterWall(): Build['wall'] {
   const plaster = mat(0xff_ff_ff, {
     color: new Color(WALL),
     ...(bakedPlaster() ?? plasterMaps()),
-    normalScale: new Vector2(1, 1),
+    // (a quiet wall: at full relief a lamp's raking light showed the plaster as noise)
+    normalScale: new Vector2(0.4, 0.4),
     roughness: 0.92,
   });
   return (r, z0, z1) => worldUv(rectBox(r, z0, z1, plaster), PLASTER_TILE);

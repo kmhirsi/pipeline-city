@@ -126,7 +126,7 @@ export class RoomParts {
   /** The picture light over the print and the sconce by the door (they come on as night falls). */
   picture = pictureLight(PRINT, 0);
   sconce = sconce();
-  /** The arc lamp over the desk east of the case: an overhead cozy light (on at every hour: `ARC_LM`). */
+  /** The arc lamp over the desk east of the case: an overhead cozy light (`ARC_LM` from dusk, half of it by day). */
   arc = arcLamp();
   /** The bed's LED strips, and the area lights they stand for (the floor round the bed, the wall over the headboard). */
   ledGlow!: MeshStandardMaterial;

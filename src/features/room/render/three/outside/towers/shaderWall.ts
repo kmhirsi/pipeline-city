@@ -32,7 +32,7 @@ if (fKind == 0 || fKind == 6) {
   // desk, or in stacks a few floors high; a home room by room. The rooms in use gather in patches up and along a wall. A zone now and then
   // turns its lights on or off, each on its own slow clock. Far off a zone's ends soften into its neighbours
   float habit = fHash(vec2(floor(seed) * 0.37, 21.7));
-  float share = 0.06 + 0.42 * fHash(vec2(seed * 0.731, 5.3));
+  float share = 0.2 + 0.5 * fHash(vec2(seed * 0.731, 5.3));
   float zw = home > 0.5 ? 1.0 + step(0.55, fHash(vec2(seed, 8.7))) : habit < 0.2 ? 7.0 + floor(8.0 * fHash(vec2(seed, 8.1))) : habit < 0.55 ? 2.0 + floor(4.0 * fHash(vec2(seed, 8.1))) : habit < 0.8 ? 1.0 : 2.0 + floor(2.0 * fHash(vec2(seed, 8.1)));
   float zh = home < 0.5 && habit >= 0.8 ? 3.0 + floor(6.0 * fHash(vec2(seed, 19.3))) : 1.0;
   float zone = floor(id.x / zw), fl = floor(id.y / zh), cz = smoothstep(0.08, 0.25, fw.x / zw), cv = smoothstep(0.1, 0.35, fw.y / zh), cr = max(cz, cv);
@@ -51,11 +51,11 @@ if (fKind == 0 || fKind == 6) {
   vec3 sCol = hs < 0.5 ? vec3(1.0, 0.8, 0.58) : hs < 0.64 ? vec3(0.3, 0.8, 1.0) : hs < 0.78 ? vec3(1.0, 0.58, 0.2) : hs < 0.92 ? vec3(1.0, 0.32, 0.2) : vec3(1.0, 0.26, 0.64);
   sCol = mix(sCol, vec3(1.0, 0.7, 0.5), cx);
   lit = mix(lit, mix(sOpen, 0.8, cx), shop);
-  // the light: each building has its own warmth, an office's from cold to neutral, a home's from neutral to a warm bulb, each zone a little off
+  // the light: each building has its own warmth, an office's from neutral to warm, a home's from warm to a warm bulb, each zone a little off
   // it and at its own brightness; a few a fluorescent green or a screen's blue. A curtain wall's glass tints it. Far off, the building's own
   float hc = fHash(vec2(zone + seed * 3.1, fl + 9.2)), bt = fHash(vec2(floor(seed) * 0.61, 33.1));
   float kz = mix(0.55 + 0.7 * fHash(vec2(hc, 3.7)), 1.0, cr) * (0.72 + 0.56 * fHash(vec2(floor(seed) * 0.43, 41.9)));
-  vec3 lamp = fLampCol(mix(0.68 * bt, 0.55 + 0.45 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));
+  vec3 lamp = fLampCol(mix(0.3 + 0.5 * bt, 0.55 + 0.45 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));
   lamp = mix(lamp, mix(vec3(0.7, 1.0, 0.82), vec3(0.42, 0.56, 1.0), home), step(0.95, hc) * (1.0 - cr));
   lamp = mix(lamp, sCol, shop) * mix(vec3(1.0), vTint / max(max(vTint.r, vTint.g), max(vTint.b, 1e-3)), refl * 0.5 * (1.0 - shop));
   // the room behind the pane in depth (interior mapping): the eye's ray goes on into a box the room's size (its bays wide, a storey high, a
@@ -147,10 +147,10 @@ if (fKind == 0 || fKind == 6) {
   fTilt = (vec3(h, h2, h3) - 0.5) * 0.09 * m * refl * (1.0 - cf) * (1.0 - fNight);
   // the night: the lit rooms' light through their glass (a mirror glass lets less through), the frame round a lit window catching a
   // little of it, the street lamps' warm light washing the lowest floors' walls. A building's rooms come on at its own time as the night
-  // comes (its place in the ramp: one early, one late), a shop with the street. In the room's units (a unit is about 700 cd/m2): a lit
-  // room's window about 150 cd/m2, a shop's about 300, so the city's windows do not outshine the room's lamps
+  // comes (its place in the ramp: one early, one late), a shop with the street. The warm windows are the night's picture (the north star,
+  // light.md): a lit room's window is 1.5 of the room's units and a shop's 2, well over what a real window gives next to the room's lamps
   float bNight = mix(smoothstep(0.0, 0.2, fNight - 0.8 * fHash(vec2(floor(seed) * 0.29, 51.3))), fNight, shop);
-  fGlow = lamp * kz * lit * through * m * (1.0 - 0.5 * refl * (1.0 - shop)) * (bNight * mix(0.6, 1.2, shop) + 0.02);
+  fGlow = lamp * kz * lit * through * m * (1.0 - 0.5 * refl * (1.0 - shop)) * (bNight * mix(1.5, 2.0, shop) + 0.02);
   fGlow += sCol * fasc * mix(sOpen, 0.8, cx) * 0.7 * fNight;
   fGlow += fr * lamp * lit * 0.06 * bNight * (1.0 - m);
   fGlow += fr * vec3(1.0, 0.72, 0.45) * 0.45 * exp(-vFuv.y / 6.0) * fNight * (1.0 - m);

@@ -86,8 +86,8 @@ export const STRIP_NITS = STRIP_LM_M / ((Math.PI * STRIP_W) / M);
 /** The picture light's slot (spread over its face as the strips are), and each of the door sconce's two spots (up, down). */
 export const PICTURE_LM = 220,
   SCONCE_LM = 450;
-/** The monitor's cyan bias strip round its back: about 2 m of RGB strip at cyan (its green and blue: about half its white's lumens). */
-export const BIAS_LM = 400;
+/** The monitor's cyan bias strip round its back, dimmed to a quiet accent: at 400 lm it washed the pillar behind it teal at every hour. */
+export const BIAS_LM = 90;
 /**
  * The arc lamp's bulb (a 100 W-equivalent behind the washi): an overhead cozy light, not a work lamp. Its wide pool's edge reaches the board
  * through the case's glass, by day too (the glass looks north and the case faces away from it: by day the board has only the room's bounce).

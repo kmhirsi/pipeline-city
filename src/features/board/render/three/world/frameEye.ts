@@ -6,7 +6,7 @@ import { applyView, heightAt, settled } from '@/core/render/three/camera';
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
-import { LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS } from './consts';
+import { DAY_HIGH, KEY_DAY, LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS } from './consts';
 import { moving } from './partplay';
 import { aspect, overview } from './view';
 import type { World } from './world';
@@ -24,10 +24,12 @@ export interface Eye {
  * already put the board's mean where it reads, and the local eye lifts the parts in the case's shade round it, `BOARD_EYE`)
  */
 const eyeAt = (w: World, nr: number, day: number): void => {
+  const dayHigh = DAY_HIGH + (HIGH_C - DAY_HIGH) * nr,
+    lit = Math.max(Math.min(1, day / KEY_DAY), nr);
   w.stage.post.setEye(
     (NIGHT_EYE ** (1 - day)) ** (1 - nr) * w.held.seen ** nr,
-    MID ** Math.max(day, nr) * NIGHT_KEY ** (1 - Math.max(day, nr)),
-    HIGH_C + (NIGHT_HIGH - HIGH_C) * (1 - day),
+    MID ** lit * NIGHT_KEY ** (1 - lit),
+    dayHigh + (NIGHT_HIGH - dayHigh) * (1 - day),
   );
 };
 

@@ -173,16 +173,23 @@ export const nightAt = (h: number): number => (h < 12 ? 1 - sstep(5, 7.2, h) : s
 /** 1 at sunrise and sunset, 0 away from them: the warm hour. */
 export const duskAt = (h: number): number => Math.max(0, 1 - Math.abs(h - 6.1) / 1.5, 1 - Math.abs(h - 18.5) / 1.6);
 
+// The owner's north star (2026-12-23): a pastel dawn at 06:45 (lavender over peach), a deep blue noon, a gold hour at 18:40 (the sun is
+// still up: no ember, no violet), a short ember as the sun sets about 20:15, then a deep blue night, never black. These are the sky's own
+// colours, strong and low: the street's view draws them `SKY_K` times brighter (`outside/hour.ts`), and the tone mapping turns that bright
+// strong colour into the pale one the screen shows (a horizon of '#74aef8' reads as the north star's pale blue-white).
 const SKY: { h: number; top: string; hor: string }[] = [
-  { h: 0, top: '#050816', hor: '#0c1232' },
-  { h: 4.6, top: '#070a1c', hor: '#161a3e' },
-  { h: 6, top: '#2b2f63', hor: '#f08a5d' },
-  { h: 7.6, top: '#4f8fd8', hor: '#ffd9a8' },
-  { h: 12, top: '#3d86e0', hor: '#c2e7ff' },
-  { h: 17, top: '#4a8ad8', hor: '#ffe2b0' },
-  { h: 18.5, top: '#3b3d86', hor: '#ff8f4f' },
-  { h: 20, top: '#121440', hor: '#3b2a5c' },
-  { h: 24, top: '#050816', hor: '#0c1232' },
+  { h: 0, top: '#0a1740', hor: '#1c3272' },
+  { h: 4.8, top: '#0c1a46', hor: '#243a78' },
+  { h: 5.9, top: '#4e5086', hor: '#bc7c65' },
+  { h: 6.75, top: '#6f76ac', hor: '#f6a290' },
+  { h: 8.5, top: '#3d6aa8', hor: '#9cc4f4' },
+  { h: 12, top: '#2d5792', hor: '#74aef8' },
+  { h: 15.5, top: '#33609c', hor: '#84b6f6' },
+  { h: 17.2, top: '#4a6ea8', hor: '#f0be84' },
+  { h: 18.7, top: '#868298', hor: '#ffa64c' },
+  { h: 19.9, top: '#292a61', hor: '#bc6836' },
+  { h: 20.8, top: '#101c4c', hor: '#2c3b78' },
+  { h: 24, top: '#0a1740', hor: '#1c3272' },
 ];
 function skyKey(i: number): (typeof SKY)[number] {
   const key = SKY[i];

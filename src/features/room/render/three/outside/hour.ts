@@ -20,27 +20,41 @@ import type * as facadeTypes from './towers/facade';
 export const SHADOW_AT = new Vector3(GRID.av0, 0, -380);
 
 /*
- * The night out here is in the room's units (`nits` in `room3d/consts.ts`: a unit is about 700 cd/m2): the sky's glow, the haze and the mist over a
- * city are a few cd/m2, the moon's light far less, all far below the room's lamps. So at night the room is the picture and the city the dark
- * behind it, its lit windows and signs its brightest parts (`light.md` "Targets": at 23:00 the city is half the room's mean or less).
+ * The night out here is the owner's north star (2026-12-23, `light.md` "The north star"): a deep blue sky that is never black, the towers
+ * blue shapes against it that the eye can read, and their warm windows the picture. So the night sky, the haze and the moon's light are set
+ * for that look, well over what a real night gives next to the room's lamps (which stay in real units).
  */
-/** The city's light in the low sky and the haze at night (linear), the haze's density (per m) by day and at night, its fall with height (per m). */
-const CITY_GLOW = new Color(0.0062, 0.0036, 0.005),
-  HAZE_DAY = 1.5e-4,
+/** The city's light in the low sky and the haze at night (linear), the haze's density (per m) by day and at night, its fall with height (per m), the share of the sky overhead in its colour. */
+const CITY_GLOW = new Color(0.004, 0.007, 0.018),
+  HAZE_DAY = 2e-4,
   HAZE_NIGHT = 2.4e-4,
-  HAZE_FALL = 1 / 320;
+  HAZE_FALL = 1 / 320,
+  HAZE_TOP = 0.3;
 /** The low mist at night (`haze.ts`): its colour, lit from below by the streets (linear), and its density at the street (per m). */
-const MIST = new Color(0.0105, 0.007, 0.0105),
+const MIST = new Color(0.012, 0.0095, 0.009),
   MIST_DENSITY = 4e-4;
-/** The sky at full night (linear) overhead and low down, a navy the room's own `skyAt` does not need to be. The moon's light at full night. */
-const NIGHT_TOP = new Color(0.00035, 0.0007, 0.0032),
-  NIGHT_HOR = new Color(0.0011, 0.0014, 0.005),
-  MOON = 0.035;
-/** The sun's light low down, where it has crossed the most air. */
-const SUN_LOW = new Color(1, 0.2, 0.045),
+/** The sky at full night (linear) overhead and low down: a deep blue. The moon's light at full night, which makes the walls blue shapes. */
+const NIGHT_TOP = new Color(0.005, 0.011, 0.042),
+  NIGHT_HOR = new Color(0.013, 0.026, 0.09),
+  MOON = 0.3;
+/** The sun's light: gold while it is low (the gold hour), a soft peach in the morning, red only as it meets the horizon. */
+const SUN_HIGH = new Color(1, 0.8, 0.55),
+  SUN_GOLD = new Color(1, 0.5, 0.16),
+  SUN_DAWN = new Color(1, 0.55, 0.3),
+  SUN_LOW = new Color(1, 0.2, 0.045),
   STEAM_LOW = new Color(0.2, 0.125, 0.1),
-  HOR_CLEAR = new Color(0xc2_e7_ff),
-  BOUNCE_LATE = new Color(0xff_c4_8f);
+  BOUNCE_LATE = new Color(1, 0.5, 0.24);
+/**
+ * The sun's light at noon. The window is the picture and the eye keeps its range (`DAY_HIGH`, the board's `world/consts.ts`): the sunlit
+ * walls are the brightest thing in it, well over the blue overhead, as the north star has them (cream walls at L .75 under a sky of L .25).
+ */
+const SUN_K = 10;
+/**
+ * The day sky's light over the table's colours (`skyAt`). The tone mapping takes the colour out of a bright thing: a pale horizon on the
+ * screen is a strong blue at twice the white, and a deep blue overhead is a darker strong blue (north star: L .66 low down, L .23 up).
+ */
+const SKY_K = 2.2,
+  SKY_FILL = 0.6;
 /** The haze toward a low sun: the rose over the ember, so the far towers fade rose in front of the fire on the horizon. */
 const DUSK_ROSE = new Color(0.56, 0.2, 0.25);
 
@@ -49,17 +63,20 @@ const smooth = (a: number, b: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** The warm hour's share of the sky at an hour, its bands' brightness as the light goes, how bright the haze is against them. */
+/**
+ * The ember hour's share of the sky at an hour (the bands of `sky.ts`), their brightness as the light goes, how bright the haze is against
+ * them. It is short and it is the sun's setting and rising only (the sun is under the horizon from about 20:15 to 06:15): at 18:40 the sun is
+ * still up and the sky is gold, at 06:45 it is up again and the sky is pastel.
+ */
 const duskShare = (h: number): number =>
-  Math.max(smooth(17.2, 18.9, h) * (1 - smooth(20.1, 21.4, h)), smooth(4.7, 5.7, h) * (1 - smooth(6.6, 8, h)));
-const duskLight = (h: number): number => 1 - 0.7 * smooth(19, 20.9, h) - 0.65 * (1 - smooth(4.7, 6, h));
+  Math.max(smooth(19.3, 20.1, h) * (1 - smooth(20.4, 21.2, h)), smooth(4.9, 5.5, h) * (1 - smooth(5.7, 6.3, h)));
+const duskLight = (h: number): number => 1 - 0.7 * smooth(20, 21, h) - 0.65 * (1 - smooth(4.9, 5.8, h));
 const DUSK_HAZE = 0.6;
 /**
- * The city's lights at an hour (0 to 1): they come on as its sky darkens, evenly from 17:00 to 20:00 (the room's daylight is still about .76
- * at 18:30, under a purple sky), and go off with the dawn. Each building has its own time in the ramp (`towers/shaderWall.ts`), so they come on one by
- * one: a few at 17:30, about half at 18:30, all by 20:00.
+ * The city's lights at an hour (0 to 1): they come on as the sun sets, from 19:00 to 20:20, and go off before the sun is up (none at 06:45,
+ * none at 18:40). Each building has its own time in the ramp (`towers/shaderWall.ts`), so they come on one by one.
  */
-const lightsAt = (h: number): number => (h < 12 ? 1 - smooth(5.2, 7.4, h) : Math.min(1, Math.max(0, (h - 17) / 3)));
+const lightsAt = (h: number): number => (h < 12 ? 1 - smooth(5, 6.2, h) : smooth(19, 20.3, h));
 /** How much of the soft glow round the lights (`glow.ts`) the picture takes at night. */
 const GLOW = 0.2;
 /** How far the room's picture in the glass (`mirror.ts`) is lifted at full night: the room is far darker than the screen's exposure shows it. From what share of the night's lights it starts. */
@@ -68,14 +85,30 @@ const MIRROR = 65,
 /**
  * How far west the sun out here stands of the room's at the same hour (radians). The room's own, nearly behind the window through the
  * afternoon, would light the faces the window sees head on, flat. Turned, it rakes them, one face bright and one in shade, the shadows
- * lie across the streets, and it sets in the view.
+ * lie across the streets. The sky shows the sun there all day (`sunInSky`): the gold hour's glow is ahead and to the left.
  */
 const SUN_TURN = 0.7;
-export const sunOutside = (hour: number): [number, number, number] => {
+type Dir = [number, number, number];
+const turned = (hour: number, turn: number): Dir => {
   const [x, y, z] = sunDir(hour),
-    c = Math.cos(SUN_TURN),
-    s = Math.sin(SUN_TURN);
+    c = Math.cos(turn),
+    s = Math.sin(turn);
   return [x * c - z * s, y, x * s + z * c];
+};
+const sunInSky = (hour: number): Dir => turned(hour, SUN_TURN);
+/**
+ * The sun's light on the town is the picture's, not the sky's own. Late in the day (`SUN_TURN_LATE`, eased in from 13:00 to 18:30) it comes
+ * from the left, level with the glass: at the gold hour it lights the roofs and the faces that look left, and leaves the faces the window
+ * sees in a warm shade, as the north star's sunset has it. Near the horizon it is lifted (`SUN_LIFT`): a sun 6 degrees up would leave all
+ * but the tallest towers in each other's shadow, and the dawn would have no light side.
+ */
+const SUN_TURN_LATE = 0.15,
+  SUN_LIFT = 0.14;
+export const sunOutside = (hour: number): Dir => {
+  const [x, y, z] = turned(hour, SUN_TURN + (SUN_TURN_LATE - SUN_TURN) * smooth(13, 18.5, hour)),
+    lift = y + SUN_LIFT * smooth(0, 0.08, y) * (1 - smooth(0.15, 0.45, y)),
+    k = Math.sqrt((1 - lift * lift) / Math.max(1 - y * y, 1e-6));
+  return [x * k, lift, z * k];
 };
 
 /** The haze's uniforms as they stand before the first hour is set. */
@@ -115,11 +148,12 @@ export interface Glass {
   mirrorAt: number;
 }
 
-/** An hour's numbers, and the colours of the horizon and the sun. */
+/** An hour's numbers, and the colours of the horizon and the sun. `sd`: the sun's light on the town; `sky`: the sun as the sky shows it. */
 interface Hour {
   day: number;
   night: number;
-  sd: [number, number, number];
+  sd: Dir;
+  sky: Dir;
   dusk: number;
   duskK: number;
   gone: number;
@@ -132,28 +166,26 @@ function hourOf(hour: number): Hour {
   const day = daylight(hour),
     night = 1 - day,
     sd = sunOutside(hour),
-    lift = 1 + 0.1 * day;
+    sky = sunInSky(hour);
   const dark = smooth(0.6, 1, night),
     gone = Math.min(1, Math.max(0, 1.25 - day * 1.6));
-  // the room's table warms its horizon for hours round the warm hour; out here the bands see to that, and until they come the air stays clear
-  const clear = smooth(6.4, 8, hour) * (1 - smooth(17.6, 19, hour));
-  const hor = new Color(skyAt(hour).hor)
-    .lerp(HOR_CLEAR, clear * 0.9)
-    .multiplyScalar(lift)
-    .lerp(NIGHT_HOR, dark);
-  // the sun's light: white overhead, a burning orange low down; gone under the horizon
-  const low = 1 - smooth(0.1, 0.75, sd[1]),
-    up = smooth(-0.03, 0.12, sd[1]);
-  const sunCol = new Color(0xff_f4_e2).lerp(SUN_LOW, low * 0.85);
-  return { day, night, sd, dusk: duskShare(hour), duskK: duskLight(hour), gone, up, hor, sunCol };
+  const hor = new Color(skyAt(hour).hor).multiplyScalar(SKY_K).lerp(NIGHT_HOR, dark);
+  // the sun's light: a warm white overhead, gold low down (a softer peach in the morning), red only at the horizon; gone under it
+  const gold = 1 - smooth(0.25, 0.62, sky[1]),
+    red = 1 - smooth(-0.02, 0.1, sky[1]),
+    up = smooth(-0.03, 0.12, sky[1]);
+  const sunCol = new Color()
+    .copy(SUN_HIGH)
+    .lerp(hour < 12 ? SUN_DAWN : SUN_GOLD, gold)
+    .lerp(SUN_LOW, red * 0.8);
+  return { day, night, sd, sky, dusk: duskShare(hour), duskK: duskLight(hour), gone, up, hor, sunCol };
 }
 
 function setSky(u: skyTypes.SkyUniforms, hour: number, h: Hour): void {
-  const lift = 1 + 0.1 * h.day,
-    dark = smooth(0.6, 1, h.night);
-  u.top.value.copy(new Color(skyAt(hour).top).multiplyScalar(lift).lerp(NIGHT_TOP, dark));
+  const dark = smooth(0.6, 1, h.night);
+  u.top.value.copy(new Color(skyAt(hour).top).multiplyScalar(SKY_K).lerp(NIGHT_TOP, dark));
   u.hor.value.copy(h.hor);
-  u.sunDir.value.set(h.sd[0], h.sd[1], h.sd[2]);
+  u.sunDir.value.set(h.sky[0], h.sky[1], h.sky[2]);
   u.moonDir.value.copy(moonDir(hour));
   u.night.value = h.night;
   u.dusk.value = h.dusk;
@@ -164,14 +196,18 @@ function setSky(u: skyTypes.SkyUniforms, hour: number, h: Hour): void {
 function setSunLights(rig: LightRig, hour: number, h: Hour): void {
   const { sun, bounce } = rig;
   sun.color.copy(h.sunCol);
-  sun.intensity = 5.6 * h.day * h.up;
+  // (a low sun lights the walls it faces as a high one does: the gold hour and the dawn are bright, not dim)
+  sun.intensity = SUN_K * h.up;
   sun.position.set(h.sd[0], h.sd[1], h.sd[2]).multiplyScalar(1600).add(SHADOW_AT);
   // what the sun's side of the city throws back on the walls in its shade: the window sees those all the late afternoon, so more, and warm
   const late = smooth(14.5, 16.5, hour) * (1 - smooth(18.5, 20, hour));
   bounce.color.set(0xff_f1_e2).lerp(BOUNCE_LATE, late);
-  bounce.intensity = (0.55 + 0.85 * late) * h.day * h.up;
+  bounce.intensity = (0.8 + 0.9 * late) * h.day * h.up;
   rig.moon.intensity = MOON * h.night;
-  rig.scene.environmentIntensity = 1;
+  // (the sky's light on the walls, under the sky's own level: a wall in shade stays well under a sunlit one, so the town has a light side;
+  // less again while the sun is low, when the sky is its glow and would wash the shade out)
+  const low = 1 - smooth(0.14, 0.62, h.sky[1]);
+  rig.scene.environmentIntensity = SKY_FILL * (1 - 0.6 * low * h.day) + (1 - SKY_FILL) * h.night;
 }
 
 /**
@@ -180,14 +216,22 @@ function setSunLights(rig: LightRig, hour: number, h: Hour): void {
  */
 function setHaze(rig: LightRig, h: Hour): void {
   const { sky: u, haze: hz } = rig,
-    { sd, hor, sunCol } = h;
+    { sky: sd, hor, sunCol } = h;
   const side = 0.5 - (0.5 * sd[2]) / Math.max(Math.hypot(sd[0], sd[2]), 1e-3);
   const warm = new Color()
     .copy(EARTH_SHADOW)
     .lerp(DUSK_ROSE, side * side)
     .multiplyScalar(h.duskK * DUSK_HAZE);
   u.glow.value.copy(CITY_GLOW).multiplyScalar(h.night);
-  hz.hzCol.value.copy(hor).multiplyScalar(0.95).lerp(warm, h.dusk).add(u.glow.value);
+  // (the air's own colour is between the horizon's and the sky's overhead: a far tower is bluer than the sky behind it, not one with it)
+  // while the sun is low the horizon is its glow, far over the air's own light: the haze takes less of it, so the town keeps its light and shade
+  const low = 1 - smooth(0.14, 0.62, sd[1]);
+  hz.hzCol.value
+    .copy(hor)
+    .lerp(u.top.value, HAZE_TOP)
+    .multiplyScalar(0.95 - 0.4 * low * h.day)
+    .lerp(warm, h.dusk)
+    .add(u.glow.value);
   hz.hzSun.value.copy(sunCol).multiplyScalar(0.45 * h.day * h.up);
   hz.hzDir.value.set(sd[0], sd[1], sd[2]);
   hz.hzDensity.value = HAZE_DAY + (HAZE_NIGHT - HAZE_DAY) * h.night;

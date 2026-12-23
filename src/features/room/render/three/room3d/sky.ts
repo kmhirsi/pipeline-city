@@ -28,11 +28,11 @@ export function skyStep(room: RoomParts, { hour, day, night }: Hour): void {
   if (day <= 0) {
     room.sun.color.set(0x8f_a6_ff);
   }
-  // the sky's colour, paler; the low sun warms it a little; the night's is the moon's blue
+  // a soft warm white with the sky's colour in it (the sky's own blue made the room cold); the low sun warms it; the night's is the moon's blue
   room.key.color
     .set(s.top)
-    .lerp(new Color(0xff_ff_ff), 0.5)
-    .lerp(room.sun.color, 0.2 * low * day)
+    .lerp(new Color(0xff_f6_ea), 0.78)
+    .lerp(room.sun.color, 0.5 * low * day)
     .lerp(new Color(0x6f_86_d8), night);
 }
 
@@ -58,9 +58,11 @@ export function windowLight(room: RoomParts, { hour, day, night }: Hour, open: n
   room.hour = hour;
   room.sunK = day * 5.8 * sunIn * open * GLASS_T;
   room.sun.intensity = room.sunK + night * 0.25 * open * GLASS_T;
-  // (the sky's light, and the city's through the whole glass wall: by day its sunlit blocks, at night its glow, a soft blue light over the desk)
-  room.skyK = (0.05 + day * 3) * open * GLASS_T;
-  room.cityK = (day * 3 * CITY_DAY + night * 0.7) * open * GLASS_T;
+  // (the sky's light, and the city's through the whole glass wall: by day its sunlit blocks, at night its glow, a soft blue light over the desk;
+  // the dawn's sky and the gold hour's are as bright as the noon's, so their light is the day's from 0.7 of the daylight up)
+  const lit = Math.min(1, day / 0.7);
+  room.skyK = (0.05 + lit * 3) * open * GLASS_T;
+  room.cityK = (lit * 3 * CITY_DAY + night * 0.7) * open * GLASS_T;
   room.key.intensity = (room.skyK + room.cityK) * KEY_REF ** KEY_DECAY;
   const env = room.probe ? PROBE_K : 0.35 * (0.16 + 0.84 * day);
   room.envs.setStrength(env);

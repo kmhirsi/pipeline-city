@@ -496,7 +496,7 @@ describe('Low city facade bake', () => {
       expect(sh).toContain('if (vLowLook.w > -0.5) {');
       expect(sh).toContain('d = lowGlyph(c, lowH(gid + vLowSeed * 1.31));');
       expect(sh).toContain('mix(lowCol * 0.62 + 0.1, vec3(0.03), tube), box) * mix(0.3, 1.0, rim);');
-      expect(sh).toContain('lowSign = mix(neon, boxed, box) * rim;');
+      expect(sh).toContain('lowSign = mix(neon, boxed, box) * rim * 0.45;');
       const full = compiled(materialOf(m)).fragmentShader;
       expect(full).toContain('else if (vLowKind == 8.0) lowGlow = lowSign;');
       expect(full).not.toContain('vColor.rgb * mix(1.8, 0.72, clamp(vLowLook.w, 0.0, 1.0))');
@@ -574,7 +574,7 @@ describe('Low city facade bake', () => {
         'lit *= mix(mix(step(h3, 0.9), 0.9, cx), 1.0, home);',
         'float sw = 1.0 + floor(3.0 * fHash(vec2(seed, 13.7))), sid = floor(id.x / sw), hs = fHash(vec2(sid + seed * 2.3, 11.3)), sOpen = step(fHash(vec2(sid + seed, 17.1)), 0.8);',
         'lit = mix(lit, mix(sOpen, 0.8, cx), shop);',
-        'vec3 lamp = fLampCol(mix(0.68 * bt, 0.55 + 0.45 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));',
+        'vec3 lamp = fLampCol(mix(0.3 + 0.5 * bt, 0.55 + 0.45 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));',
       ]) {
         expect(full, `High's line: ${line}`).toContain(highInLow(line).replace('fLampCol', 'lowLampCol'));
       }

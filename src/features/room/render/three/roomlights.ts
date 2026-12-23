@@ -26,7 +26,7 @@ export type LightId =
  * what moves and its gloss. So the unbaked ones come first.
  * - `key`: the window's sky and city. The bake holds its light whole (`STAND_IN_DECAY`): live, it lights only what moves, and nothing else
  *   from outside does.
- * - `arc`: on at every hour; the board reads by it (light.md "How the case reads"). Its direct light is not baked.
+ * - `arc`: on at every hour (half by day); the board reads by it (light.md "How the case reads"). Its direct light is not baked.
  * - `case`, `spill`: the machine's RGB (`machine3d.ts`): its glow on the parts in the case, and its light from in front of the glass on the
  *   parts' faces, the desk and the wall (the case's violet in the board view). Nothing bakes them: they come and go with the power.
  * - `sun`: the moon's shaft at night and the low sun at dusk. Its bounce is baked, its direct light is not; but with no window shadow (Low)
