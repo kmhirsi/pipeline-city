@@ -3133,8 +3133,8 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   visibility: hidden;
 }
 
-/* Paused shows the menu alone (SPEC §5.10): the bottom edge and the drawer would cover its lines. */
-#hud:has(.pl-menu.paused) :is(.invbar, .hud-view, .hud-lens, .k-drawer) {
+/* Paused shows the menu alone (SPEC §5.10): the bottom edge, the shelf and the drawer would cover its lines. */
+#hud:has(.pl-menu.paused) :is(.invbar, .stack > .inv, .hud-view, .hud-lens, .k-drawer) {
   visibility: hidden;
 }
 
