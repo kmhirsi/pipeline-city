@@ -10,6 +10,7 @@ import { LOW_FRAG_RIB } from './lowglslrib';
 import { LOW_VERT_BODY, LOW_VERT_HEAD } from './lowglslvert';
 import { lowFacadeMaps } from './lowmaps';
 import type { FacadeUniforms } from './towers/facade';
+import { signAtlas } from './towers/signatlas';
 
 export { LOW_ANISO, LOW_DAY_GLASS, LOW_FAR, LOW_FAR_GLASS, LOW_FAR_MIRROR, LOW_FW, LOW_NIGHT_WALL } from './lowconsts';
 export { lowFacadeMaps } from './lowmaps';
@@ -55,6 +56,7 @@ function bindUniforms(sh: Shader, u: FacadeUniforms, lamps: LowLamps): void {
   sh.uniforms['fLampK'] = lamps.k;
   sh.uniforms['fLampCol'] = lamps.col;
   sh.uniforms['fLampPos'] = lamps.pos;
+  sh.uniforms['fSigns'] = { value: signAtlas(true) };
 }
 
 function patchShaders(sh: Shader): void {

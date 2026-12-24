@@ -173,13 +173,20 @@ if (fKind == 0 || fKind == 6) {
   // light.md): a lit room's window is 1.5 of the room's units and a shop's 2, well over what a real window gives next to the room's lamps
   float bNight = mix(smoothstep(0.0, 0.2, fNight - 0.8 * fHash(vec2(floor(seed) * 0.29, 51.3))), fNight, shop);
   fGlow = kz * lit * through * m * (1.0 - 0.5 * refl * (1.0 - shop)) * (bNight * mix(2.4, 2.6, shop) + 0.02);
+  // (a ceiling's light panel or a bare lamp seen straight on is many times its room's light: over 1.3 it is held, or one window is a
+  // white blot in the bloom over its wall)
+  float fHot = max(fGlow.r, max(fGlow.g, fGlow.b));
+  fGlow *= min(1.0, (1.3 + 0.02 * (fHot - 1.3)) / max(fHot, 1e-3));
   fGlow += sCol * fasc * mix(sOpen, 0.8, cx) * 0.7 * fNight;
   fGlow += fr * lamp * lit * 0.06 * bNight * (1.0 - m);
   fGlow += fr * vec3(1.0, 0.58, 0.26) * (1.2 * exp(-vFuv.y / 6.0) + 0.1 * exp(-vFuv.y / 20.0)) * fNight * (1.0 - m);
-  // a tall tower's head in its floodlights: brightest under its crown, fading down the wall, the walls taking more of it than the glass
+  // a tall tower's head in its floodlights: brightest under its crown, fading down the wall. The light is on the wall's own make, not over
+  // it: a frame takes it by its own colour, a pane little, each floor's edge and each bay's mullion a line of it (one flat share for the
+  // wall and one for the glass was a panel of paint with no floors in it)
   if (vWashY.y > 0.0) {
     float washK = clamp((vFW.y - vWashY.x) / (vWashY.y - vWashY.x), 0.0, 1.0);
-    fGlow += vWash * washK * washK * mix(1.0, 0.4, m) * fNight;
+    float washRib = max(mix(fBand(0.0, 0.2, f.y, fw.y), 0.2, cy), mix(1.0 - fBand(0.07, 0.93, f.x, fw.x), 0.14, cx));
+    fGlow += vWash * washK * washK * mix(fr * 1.5 + 0.14, vec3(0.1 + 0.95 * washRib), m) * fNight;
   }
   // what the pane mirrors under the sky, where the sky's cube knows nothing: the eye's ray goes on, turned by the glass, to the far side of the
   // street, to a roof line that wanders along it. Under that line it meets the walls across (in shade or in the sun, as they face), their

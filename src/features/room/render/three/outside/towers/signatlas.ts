@@ -203,7 +203,9 @@ function stack(c: Ctx, b: Brand, [x, y]: readonly [number, number]): void {
   }
 }
 
-function draw(c: Ctx): void {
+/** The whole picture, at the scale k of its size. */
+function draw(c: Ctx, k: number): void {
+  c.setTransform(k, 0, 0, k, 0, 0);
   c.fillStyle = '#000000';
   c.fillRect(0, 0, SIZE, SIZE);
   c.fillStyle = INK;
@@ -211,38 +213,46 @@ function draw(c: Ctx): void {
   c.lineJoin = 'miter';
   for (const [i, b] of BRANDS.entries()) {
     wide(c, b, [WIDE[0] + (i % 4) * WIDE[2], WIDE[1] + Math.floor(i / 4) * WIDE[3]]);
-    c.setTransform(BLOCK_K, 0, 0, BLOCK_K, BLOCK[0] + (i % 5) * BLOCK[2], BLOCK[1] + Math.floor(i / 5) * BLOCK[3]);
+    const bx = BLOCK[0] + (i % 5) * BLOCK[2],
+      by = BLOCK[1] + Math.floor(i / 5) * BLOCK[3];
+    c.setTransform(k * BLOCK_K, 0, 0, k * BLOCK_K, k * bx, k * by);
     block(c, b, { x: 0, y: 0, i });
-    c.setTransform(STACK_K, 0, 0, STACK_K, STACK[0] + i * STACK[2], STACK[1]);
+    c.setTransform(k * STACK_K, 0, 0, k * STACK_K, k * (STACK[0] + i * STACK[2]), k * STACK[1]);
     stack(c, b, [0, 0]);
-    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.setTransform(k, 0, 0, k, 0, 0);
   }
 }
 
-let atlas: Texture | null | undefined;
+const atlases = new Map<number, Texture | null>();
 
-/** The signs' print: painted once, kept for every view. None where there is no canvas (a test). */
-export function signAtlas(): Texture | null {
-  if (atlas !== undefined) {
-    return atlas;
-  }
-  atlas = null;
+/** The picture painted at 1/k of its size. None where there is no canvas (a test). */
+function paint(k: number): Texture | null {
   if (typeof document === 'undefined') {
-    return atlas;
+    return null;
   }
   const cv = document.createElement('canvas');
-  cv.width = SIZE;
-  cv.height = SIZE;
+  cv.width = SIZE / k;
+  cv.height = SIZE / k;
   const c = cv.getContext('2d');
   if (!c) {
-    return atlas;
+    return null;
   }
-  draw(c);
+  draw(c, 1 / k);
   const t = new CanvasTexture(cv);
   t.colorSpace = NoColorSpace;
   t.minFilter = LinearMipmapLinearFilter;
   t.magFilter = LinearFilter;
   t.anisotropy = anisotropy();
-  atlas = shareTex(t);
-  return atlas;
+  return shareTex(t);
+}
+
+/** The signs' print: painted once, kept for every view. `small`: at half its size (Low's: a quarter of the memory, the same brands). */
+export function signAtlas(small = false): Texture | null {
+  const k = small ? 2 : 1;
+  let t = atlases.get(k);
+  if (t === undefined) {
+    t = paint(k);
+    atlases.set(k, t);
+  }
+  return t;
 }

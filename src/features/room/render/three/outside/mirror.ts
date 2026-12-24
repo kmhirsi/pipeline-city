@@ -1,6 +1,6 @@
 // The room's own picture in the window's glass at night (`view.ts`): the room drawn from the eye mirrored in the glass, cut off at the glass's
 // plane (the camera's near plane tilted to lie on it, so what stands behind the glass does not get in the way), small and in the frame's light.
-// Only what glows is in it (`glowOnly`): the lamps, the screen and the LEDs, not the surfaces they light. The window's quad lays it faintly
+// Only what glows is in it (`glowOnly`): the lamps, the screen and the LEDs (not the shelves' thin strips), not the surfaces they light. The window's quad lays it faintly
 // over the city. What does not glow draws black, so a plain black material takes its place: a tenth of the shading, and its draws sort together.
 import {
   BackSide,
@@ -34,6 +34,9 @@ const SCALE = 0.5;
 
 /** The brightest a glow is in the picture: the window's quad lifts what passes its threshold, and a lamp's own brightness would show as a white blot. */
 const GLOW_CAP = 0.08;
+
+/** The name of a glowing material that the glass does not show: the shelves' strips of LEDs (`furniture/strips.ts`), the picture light's bar (`furniture/walls.ts`). */
+export const NO_GLASS = 'no-glass';
 
 /** Opaque and drawn the usual way: no see-through, cut-out or special depth. */
 const solid = (s: threeTypes.MeshStandardMaterial): boolean =>
@@ -119,7 +122,8 @@ export function glowOnly(scene: threeTypes.Scene, blacks: readonly threeTypes.Ma
       mats.push([s, s.envMapIntensity, s.lightMapIntensity, s.emissiveIntensity]);
       s.envMapIntensity = 0;
       s.lightMapIntensity = 0;
-      s.emissiveIntensity = glowIn(s.emissive, s.emissiveIntensity);
+      // (a thin strip or bar of LEDs is left out, `NO_GLASS`: over the sky its picture is a pale bar with no body, not a lamp)
+      s.emissiveIntensity = s.name === NO_GLASS ? 0 : glowIn(s.emissive, s.emissiveIntensity);
     }
   });
   const env = scene.environmentIntensity;

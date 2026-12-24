@@ -69,23 +69,13 @@ if (vLowFac == 0.0) {
     else if (lowMake < 0.78) diffuseColor.rgb = mix(vec3(0.23, 0.24, 0.245), vec3(0.35, 0.35, 0.34), lowRr);
     else diffuseColor.rgb *= 0.85;
   }
-  // a sign, as High's: a dark case; on its face (look.w 0 or 1) its glyphs in a stack or a row, paint by day (tubes on a dark board, or
-  // dark on a box in the sign's colour), lit at night (lowSign). Far off, their mean
+  // a sign, as High's: a dark case; on its face (look.w 0 and up: its make) its brand's print (aux.z) in its two paints (the vertex
+  // colour, the tint), paint by day, lit at night (lowSign, at the full night: the emissive step scales it)
   else if (vLowKind == 8.0) {
     vec3 lowCol = vColor.rgb;
     diffuseColor.rgb = vec3(0.022, 0.024, 0.027);
     if (vLowLook.w > -0.5) {
-      vec2 sz = vLowLook.xy, p = vec2(vLowFuv.x, vLowFuv.y - vLowLook.z), pw = fwidth(p);
-      float cell = min(sz.x, sz.y), box = vLowLook.w;
-      vec2 cnt = floor(sz / cell + 0.001), q = (p - (sz - cnt * cell) * 0.5) / cell, gid = clamp(floor(q), vec2(0.0), cnt - 1.0), c = (q - gid - 0.15) / 0.7;
-      float px = max(pw.x, pw.y) / (cell * 0.7), far = smoothstep(0.12, 0.45, px), d = lowGlyph(c, lowH(gid + vLowSeed * 1.31));
-      float dead = step(0.94, lowH(gid * 3.7 + vLowSeed));
-      float th = mix(0.05, 0.085, box), tube = mix(smoothstep(th + px, th - px, d), 0.3, far), halo = mix(exp(-d * d * 30.0), 0.55, far) * (1.0 - tube);
-      float edge = min(min(p.x, sz.x - p.x), min(p.y, sz.y - p.y)), rim = smoothstep(0.05 - pw.x, 0.05 + pw.x, edge);
-      vec3 neon = (lowCol * 1.75 + vec3(0.22)) * tube * (1.0 - dead) + lowCol * 0.3 * halo * (1.0 - dead);
-      vec3 boxed = lowCol * 0.72 * (1.0 - tube) * (0.72 + 0.28 * smoothstep(0.0, cell * 0.5, edge));
-      diffuseColor.rgb = mix(mix(diffuseColor.rgb, lowCol * 0.5, tube * (1.0 - dead)), mix(lowCol * 0.62 + 0.1, vec3(0.03), tube), box) * mix(0.3, 1.0, rim);
-      lowSign = mix(neon, boxed, box) * rim * 0.45;
+      diffuseColor.rgb = fSignFace(vec2(vLowFuv.x, vLowFuv.y - vLowLook.z), vLowLook.xy, vec2(vLowLook.w, vLowMetal), lowCol, vLowTint, 1.0, lowSign);
     }
   }
   else if (vLowKind == 7.0) {

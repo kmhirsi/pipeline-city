@@ -37,7 +37,8 @@ const STEAM_LOW = new Color(0.2, 0.125, 0.1),
  * off): the gold walls keep their own colours and do not burn out to one pale gold.
  */
 const SUN_K = 9,
-  SUN_LOW_K = 0.3;
+  SUN_LOW_K = 0.3,
+  SKY_SUN_LOW = 0.6;
 /** The share of the sky's own light (its cube) that falls on the town: a wall in shade stays dark next to a sunlit one. */
 const SKY_FILL = 0.25,
   NIGHT_FILL = 0.3;
@@ -53,8 +54,8 @@ const BOUNCE = 0.3,
  * The low sun's hours: the sky's light from above on the walls in shade (a cool grey against the gold ones), and the share of the sky
  * overhead in the haze's colour, which is gold only toward the sun.
  */
-const GOLD_SKY = new Color(0.3, 0.38, 0.6),
-  GOLD_HAZE = 0.15;
+const GOLD_SKY = new Color(0.32, 0.42, 0.72),
+  GOLD_HAZE = 0.3;
 /**
  * The sunlit streets' and roofs' light from below, on the walls and under what hangs over (the light of the hemisphere under the horizon,
  * at noon; a wall takes half of it). With the sky's blue from above it makes a wall in shade a soft neutral, a fifth to a seventh of a
@@ -128,7 +129,8 @@ function setSky(u: skyTypes.SkyUniforms, hour: number, h: Hour): void {
   u.clouds.value = h.clouds;
   u.dusk.value = h.dusk;
   u.duskK.value = h.duskK;
-  u.sunCol.value.copy(h.sunCol).multiplyScalar(h.day);
+  // (a low sun's glow in the sky is held: at its full light the whole low sky burns to one pale cream and the blue over it is lost)
+  u.sunCol.value.copy(h.sunCol).multiplyScalar(h.day * (1 - SKY_SUN_LOW * h.low));
 }
 
 function setSunLights(rig: LightRig, hour: number, h: Hour): void {
@@ -175,7 +177,8 @@ function setHaze(rig: LightRig, h: Hour): void {
   u.glow.value.copy(CITY_GLOW).multiplyScalar(h.night);
   // (the air's own colour is the horizon's, a little toward the sky's overhead: a far tower fades into the sky behind it, as in real air)
   // while the sun is low the horizon is its glow, far over the air's own light: the haze takes less of it, so the town keeps its light and shade
-  const low = h.low * h.day;
+  // (from the first light on: the dawn's air at 06:15 is not a bright pink milk over the town)
+  const low = h.low * smooth(0, 0.3, h.day);
   hz.hzCol.value
     .copy(hor)
     .lerp(u.top.value, HAZE_TOP + GOLD_HAZE * low)

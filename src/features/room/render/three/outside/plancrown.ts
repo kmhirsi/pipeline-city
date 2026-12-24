@@ -42,32 +42,34 @@ interface Topped {
 /** The tops a style's towers wear, each with its weight among them. */
 type Odds = readonly (readonly [Crown, number])[];
 const ODDS: Record<Style, Odds> = {
-  // a curtain wall ends flat, in its plant or behind its screen; a notch, a slant or an open frame is one tower in many; the masts are its own
+  // a curtain wall ends behind its screen, in a notch or under a slant as often as flat in its plant (by day a row of plain flat roofs was
+  // no skyline); two fins or an open frame is one tower in many; the masts are its own
   glass: [
-    ['flat', 14],
-    ['penthouse', 12],
+    ['flat', 8],
+    ['penthouse', 9],
     ['screen', 16],
-    ['blocks', 8],
-    ['notch', 14],
+    ['blocks', 7],
+    ['notch', 16],
     ['cap', 3],
-    ['slant', 14],
+    ['slant', 16],
     ['fins', 9],
-    ['tiara', 8],
+    ['tiara', 9],
     ['lantern', 6],
     ['mast', 8],
     ['twin', 4],
   ],
-  // a stone office ends in its plant, a last stage or its tank; a high one steps back to its head or wears a new head of glass. No hipped
-  // roof: the owner's skyline is a modern one (2026-12-24)
+  // a stone office ends in its plant, a last stage or its tank, or behind a new screen of metal; a high one steps back to its head or wears
+  // a new head of glass. No hipped roof: the owner's skyline is a modern one (2026-12-24)
   grid: [
-    ['penthouse', 20],
-    ['cap', 16],
-    ['flat', 14],
+    ['penthouse', 14],
+    ['cap', 12],
+    ['flat', 12],
     ['tank', 12],
     ['stepped', 10],
     ['blocks', 8],
-    ['notch', 6],
-    ['slant', 4],
+    ['screen', 8],
+    ['notch', 9],
+    ['slant', 7],
     ['lantern', 4],
     ['mast', 5],
   ],
@@ -88,6 +90,8 @@ const ODDS: Record<Style, Odds> = {
     ['screen', 14],
     ['cap', 10],
     ['tank', 8],
+    ['notch', 8],
+    ['slant', 5],
   ],
 };
 
@@ -107,12 +111,13 @@ const NEEDS: Partial<Record<Crown, Needs>> = {
   cap: { wide: 10 },
   blocks: { wide: 14 },
   screen: { wide: 10 },
-  // (a shaped head is a tall tower's: on a block of twenty storeys it is a toy)
+  // (a shaped head is a tall tower's: on a block of twenty storeys it is a toy. A slant and an open frame are a mid tower's too: by day
+  // the towers of 75 to 110 m were all plain flat roofs)
   stepped: { over: 95, wide: 14 },
-  slant: { over: 100, wide: 12 },
-  fins: { over: 110, wide: 14, square: 2.2 },
+  slant: { over: 75, wide: 12 },
+  fins: { over: 95, wide: 14, square: 2.2 },
   notch: { wide: 13 },
-  tiara: { over: 110, wide: 14 },
+  tiara: { over: 85, wide: 14 },
 };
 /** A tower over `TALL` (m) is the skyline's: the plain flat roof is this much less likely on it. */
 const TALL = 110,

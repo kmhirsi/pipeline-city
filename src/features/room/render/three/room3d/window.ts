@@ -1,6 +1,6 @@
 // The glass wall: slim black aluminium frames set back in the reveal, a pane a bay (the column parts two bays, a mullion parts the west one),
 // one picture of the city behind them all; a roller blind in each bay, its cassette at the top of the reveal.
-import { BoxGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { BoxGeometry, DoubleSide, Group, Mesh, MeshPhysicalMaterial, PlaneGeometry } from 'three';
 import { place, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough, tag } from '@/core/render/three/pick';
@@ -37,18 +37,23 @@ function frames(winG: Group, bays: Bay[]): void {
   winG.add(softBox({ x: MULLION_X - BAR / 2, y: W.y + BAR, w: BAR, h: W.h - 2 * BAR }, fz0, FRAME_Z, alu, 30));
 }
 
-/** The glass: a faint tinted pane, over the city's picture. */
+/**
+ * The glass: a faint tinted pane, over the city's picture. It takes no highlight (`specularIntensity` 0, no metal): the room's lamps in the
+ * glass are the mirror's picture (`outside/mirror.ts`). A shelf strip's highlight on the pane was a pale streak afloat in the night sky, a
+ * lantern's a white blot on a far wall.
+ */
 function glass(): Mesh {
   const W = WINDOW;
   const pane = seeThrough(
     new Mesh(
       new PlaneGeometry(W.w, W.h),
-      new MeshStandardMaterial({
+      new MeshPhysicalMaterial({
         color: 0xdb_ea_ff,
         transparent: true,
         opacity: 0.07,
         roughness: 0.05,
-        metalness: 0.2,
+        metalness: 0,
+        specularIntensity: 0,
         depthWrite: false,
       }),
     ),

@@ -14,11 +14,16 @@ import type { Building, Tier } from './types';
 /** How far from the window a top has its second pieces (m): its copings, its fins, the plant on it. */
 const FINE = 1800;
 /**
- * A tower this high or higher has red beacons (a far block at Low: `BEACONS_FAR`, as it had), and one over `LIT_OVER` may wear a light of
- * its own (m). Every tall roof has its beacons: at night the skyline is a field of small red points.
+ * A tower over `MARKED` has red beacons on its first two tips (a far block at Low: over `BEACONS_FAR`, on its first, as it had); one over
+ * `TIPS` on each tip past the second, one over `CORNERS` on its roof's corners too; and one over `LIT_OVER` may wear a light of its own (m).
+ * A beacon marks a height: with four on each roof of twenty storeys the night was a field of red dots, and the towers' own lights were lost
+ * in it. From `BEACONS` up a tower draws its beacons' phases, built or not (the building's stream stays as it was).
  */
 const BEACONS = 62,
   BEACONS_FAR = 110,
+  MARKED = 85,
+  TIPS = 150,
+  CORNERS = 150,
   LIT_OVER = 90;
 /** The crowns' own lights at night: white and warm gold (the most), and on a few a colour: green-blue, magenta, red. */
 const GLOWS = [
@@ -86,13 +91,22 @@ function crowning(m: Mass, b: Building): Crowning {
   };
 }
 
-/** A red beacon on each tip (a far block: on the first); and on each of the roof's corners, where they are free. Their phases come from the building's stream. */
+/**
+ * A red beacon on each tip of a tower over `MARKED` (a far block: on the first; a tower under `TIPS`: on the first two); and on a tower over `CORNERS`, on each of
+ * the roof's corners, where they are free. Their phases come from the building's stream, which draws the same whether a beacon is built or not.
+ */
 function beacons({ m, top: { t, h }, low }: Crowning, { at, open }: Tips, rand: () => number): void {
-  for (const [x, y, z] of low ? at.slice(0, 1) : at) {
-    m.set(0x40_08_08, Kind.Beacon, { seed: rand(), look: [x, y + 0.6, z, Wide.All] }).box(
+  for (const [i, [x, y, z]] of (low ? at.slice(0, 1) : at).entries()) {
+    const seed = rand();
+    if (h < MARKED || (i >= 2 && h < TIPS)) {
+      continue;
+    }
+    m.set(0x40_08_08, Kind.Beacon, { seed, look: [x, y + 0.6, z, Wide.All] }).box(
       sized([x, z], [1.2, 1.2]),
       [y, y + 1.2],
-      { top: true },
+      {
+        top: true,
+      },
     );
   }
   if (!open || low) {
@@ -104,7 +118,11 @@ function beacons({ m, top: { t, h }, low }: Crowning, { at, open }: Tips, rand: 
     [t.x0 + 1, t.z1 - 1],
     [t.x1 - 1, t.z0 + 1],
   ] as const) {
-    m.set(0x40_08_08, Kind.Beacon, { seed: rand(), look: [x, h + PARAPET + 0.4, z, Wide.All] }).box(
+    const seed = rand();
+    if (h < CORNERS) {
+      continue;
+    }
+    m.set(0x40_08_08, Kind.Beacon, { seed, look: [x, h + PARAPET + 0.4, z, Wide.All] }).box(
       sized([x, z], [0.8, 0.8]),
       [h + PARAPET, h + PARAPET + 0.8],
       { top: true },

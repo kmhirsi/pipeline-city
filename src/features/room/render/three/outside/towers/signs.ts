@@ -8,7 +8,8 @@ import { PARAPET } from './roof';
 import { board, NORTH, SOUTH, WEST } from './signboard';
 import type * as boards from './signboard';
 import { BRANDS } from './signbrands';
-import { buzz, crownBand, wallBoard } from './signhub';
+import { buzz, crownBand, lineOr, onGrid, wallBoard } from './signhub';
+import { neonSigns } from './signneon';
 import type { Building, Tier } from './types';
 
 type Signing = boards.Signing;
@@ -21,9 +22,6 @@ const SIGN_FAR = 1500,
 const NEAR = 280;
 /** The lights of a firm's name high on a tower: white (the most), a green-blue, a warm white. */
 const NAME_LIGHTS = [0xff_ff_ff, 0xff_ff_ff, 0xe6_f2_ff, 0x62_ff_e2, 0x62_ff_e2, 0xff_dc_a8] as const;
-
-/** Whether v is on the grid of this pitch. */
-const onGrid = (v: number, pitch: number): boolean => Math.abs(v / pitch - Math.round(v / pitch)) < 1e-6;
 
 /** A firm's name in letters of light high on a tower's top tier, under its parapet: on its south wall and its west one, the two the window sees. */
 function towerSign({ m, b, r, brand }: Signing): void {
@@ -55,7 +53,7 @@ function towerSign({ m, b, r, brand }: Signing): void {
 }
 
 /** A blade: a tall narrow sign out from a wall over an avenue, on its brackets, its brand's letters one over the other on both its faces. */
-function avenueSigns({ m, t, r, share, y0, near: quiet, brand, tall }: Signing): void {
+function avenueSigns({ m, t, r, q, share, y0, near: quiet, brand, tall }: Signing): void {
   for (const [on, x, out] of [
     [onGrid(t.x1 - GRID.av0 + GRID.avenue / 2, GRID.px), t.x1, 1],
     [onGrid(t.x0 - GRID.av0 - GRID.avenue / 2, GRID.px), t.x0, -1],
@@ -71,11 +69,14 @@ function avenueSigns({ m, t, r, share, y0, near: quiet, brand, tall }: Signing):
     if (h < w * 2) {
       continue;
     }
+    // (of the lit ones, a part are tubes of neon: a town's blades are not all boxes)
+    const lit = r() < 0.7 && !quiet && q() < 0.6;
     board(m, {
       rect: { x0: Math.min(near, far), x1: Math.max(near, far), z0: z - 0.14, z1: z + 0.14 },
       y: [y0, y0 + h],
       brand: brand(),
-      lit: r() < 0.7 && !quiet,
+      lit,
+      ...lineOr(q, lit, 0.55),
       faces: [SOUTH, NORTH],
       on: { fixed: 'x', at: x, out },
     });
@@ -87,25 +88,27 @@ function avenueSigns({ m, t, r, share, y0, near: quiet, brand, tall }: Signing):
 }
 
 /** A tall sign flat on a south wall over a street, its brand's letters one over the other. */
-function wallSign({ m, t, r, y0, near, brand, tall }: Signing): void {
+function wallSign({ m, t, r, q, y0, near, brand, tall }: Signing): void {
   const w = 2.2 + r() * 1.2,
     h = tall(w),
     x = t.x0 + w + r() * (t.x1 - t.x0 - 2 * w);
   if (h < w * 2) {
     return;
   }
+  const lit = r() < 0.7 && !near;
   board(m, {
     rect: { x0: x - w / 2, x1: x + w / 2, z0: t.z1 + 0.06, z1: t.z1 + 0.34 },
     y: [y0, y0 + h],
     brand: brand(),
-    lit: r() < 0.7 && !near,
+    lit,
+    ...lineOr(q, lit),
     faces: [SOUTH],
     on: { fixed: 'z', at: t.z1, out: 1 },
   });
 }
 
 /** A billboard on legs on the roof's south edge. */
-function roofSign({ m, t, r, near, brand }: Signing): void {
+function roofSign({ m, t, r, q, near, brand }: Signing): void {
   const width = t.x1 - t.x0,
     w = Math.min(width - 3, (8 + r() * 10) * (near ? 0.6 : 1)),
     h = Math.max(2.4, w / (r() < 0.6 ? 2 : 3.6)),
@@ -119,11 +122,13 @@ function roofSign({ m, t, r, near, brand }: Signing): void {
     m.box(sized([lx, z - 0.12], [0.12, 0.12]), [foot, up + h - 0.2]);
     m.box(sized([lx, z - 1.1], [0.1, 0.1]), [foot, up + h * 0.4]);
   }
+  const lit = r() < 0.85 && !near && q() < 0.55;
   board(m, {
     rect: { x0: x - w / 2, x1: x + w / 2, z0: z - 0.06, z1: z + 0.16 },
     y: [up, up + h],
     brand: brand(),
-    lit: r() < 0.85 && !near,
+    lit,
+    ...lineOr(q, lit, 0.6),
     faces: [SOUTH],
   });
 }
@@ -197,6 +202,7 @@ export function signs(m: Mass, b: Building, away: number): void {
     b,
     t,
     r,
+    q: rng(b.seed ^ 0x7e_15),
     share: bright ? 1.6 : calm,
     y0,
     near,
@@ -206,12 +212,13 @@ export function signs(m: Mass, b: Building, away: number): void {
   if (away < SIGN_TOWER && topOf(b) >= NAMED && b.style !== 'tile' && r() < (topOf(b) > 110 ? 0.5 : 0.3) + 0.4 * hub) {
     towerSign(s);
   }
+  // (on an avenue the homes have shops and offices under them: a bright place's avenue fronts carry signs whatever is over them)
+  const plain = homes && !(onAvenue(t) && !near);
+  neonSigns(s, { hub, plain: plain || away > SIGN_FAR, away });
   // (a far block keeps its boards too, as High's: `lightsOnly` drops only their brackets and legs, under a pixel that far)
   if (away > SIGN_FAR || t.y1 < 9) {
     return;
   }
-  // (on an avenue the homes have shops and offices under them: a bright place's avenue fronts carry signs whatever is over them)
-  const plain = homes && !(onAvenue(t) && !near);
   if (bright) {
     hubSigns(s, hub, plain);
   }

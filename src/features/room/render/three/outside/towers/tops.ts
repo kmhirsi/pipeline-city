@@ -3,7 +3,7 @@
 import type { Color } from 'three';
 import { STYLES } from '../plan';
 import { inset, Kind, sized, Wide } from './basics';
-import { block, louvres, placed, stage, tipOf, toward, walls } from './crowning';
+import { block, louvres, placed, rod, stage, tipOf, toward, walls } from './crowning';
 import type { Crowning, Span, Tips } from './crowntypes';
 import { PARAPET } from './roof';
 import { midOf } from './roofing';
@@ -82,7 +82,7 @@ function rig({ m, top: { t, h }, own }: Crowning, side: boolean): void {
   m.set(0xc4_c7_c9, Kind.Plain, { look: [x, h + 3.7, z, Wide.Up] }).box(jib, [h + 3.5, h + 3.9], { top: true });
 }
 
-/** A flat roof's plant: the lift's overrun, and nearer a row of cooling towers and a window-washing rig. */
+/** A flat roof's plant: the lift's overrun, on some a slim aerial on it, and nearer a row of cooling towers and a window-washing rig. */
 export function flat(c: Crowning): Tips {
   const {
       b,
@@ -114,11 +114,16 @@ export function flat(c: Crowning): Tips {
   if (c.close) {
     rig(c, side);
   }
-  const [x, z] = midOf(over);
-  return tipOf(x, h + oh, z);
+  // (on one flat roof in two a slim aerial on the overrun: a plain flat top has a line of its own against the sky)
+  const [x, z] = midOf(over),
+    whip = own() < 0.5 ? (5 + own() * 5) * k : 0;
+  if (whip > 0) {
+    rod(c.m, [x, h + oh, z], [whip, 0.4]);
+  }
+  return tipOf(x, h + oh + whip, z);
 }
 
-/** A plant block set back from the walls and off the roof's middle: of louvres, or solid with a band of them; on some a lower skirt round it, and a smaller block on top. */
+/** A plant block set back from the walls and off the roof's middle: of louvres, or solid with a band of them; on some a lower skirt round it; near, a hatch and a slim aerial at one end of it. */
 export function penthouse(c: Crowning): Tips {
   const {
       m,
@@ -137,7 +142,7 @@ export function penthouse(c: Crowning): Tips {
     slats = own() < 0.5,
     paint = plantPaint(c),
     skirt = own() < 0.4,
-    hat = placed(inset(main, 0.8), [long * 0.16, short * 0.2], [own(), own()]),
+    hat = placed(inset(main, 0.8), [long * 0.16, short * 0.2], [own() < 0.5 ? 0 : 1, own()]),
     hh = (2.2 + own() * 1.6) * k,
     round = inset(main, -clamp(short * 0.08, 1.2, 3));
   if (c.low && c.away >= LOW_FLAT) {
@@ -154,11 +159,14 @@ export function penthouse(c: Crowning): Tips {
   if (skirt && !c.low) {
     block(c, [shared(round, inset(t, 1.2)), h, h + ph * 0.42], paint);
   }
+  // on it, off its middle, a low hatch and a slim aerial (a smaller block in the middle of the first was an old tower's lantern far off)
+  const [x, z] = midOf(c.fine ? hat : main),
+    up = c.fine ? hh * 2.2 : 0;
   if (c.fine) {
-    block(c, [hat, h + ph, h + ph + hh], paint.clone().multiplyScalar(0.85));
+    block(c, [hat, h + ph, h + ph + 0.7], paint.clone().multiplyScalar(0.85));
+    rod(m, [x, h + ph + 0.7, z], [up - 0.7, 0.4]);
   }
-  const [x, z] = midOf(c.fine ? hat : main);
-  return tipOf(x, h + ph + (c.fine ? hh : 0), z);
+  return tipOf(x, h + ph + up, z);
 }
 
 /** Two blocks side by side along the roof: the lifts' tall, slim overrun, and a lower, wider plant room of louvres. */

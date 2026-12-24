@@ -2,6 +2,7 @@
 import { Color, Group, RectAreaLight } from 'three';
 import { rectBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { NO_GLASS } from '../outside/mirror';
 import { kelvin } from '../palette';
 import { BOOKCASE, EAST_X, FLOOR_Y, SHELF } from '../roomplan';
 import type { Material, Mesh, MeshStandardMaterial } from './types';
@@ -105,6 +106,8 @@ export function shelfStrips(): { root: Group; glow: MeshStandardMaterial; lights
   const g = new Group(),
     lights: RectAreaLight[] = [],
     glow = mat(0x13_15_18, { roughness: 0.6, emissive: new Color(kelvin(2700)), emissiveIntensity: 0 });
+  // (not in the window's glass, `outside/mirror.ts`: a thin line's picture there is a pale bar afloat in the night sky)
+  glow.name = NO_GLASS;
   // (each at its board's front edge, its light tilted `tilt` back toward the books, or toward the wall: a strip in an angled profile)
   const add = (s: StripAt) => {
     g.add(stripLine(s, glow));

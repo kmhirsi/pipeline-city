@@ -36,17 +36,24 @@ const PALE = 0.55,
 /**
  * The low sun's hours (linear colours and their shares in the table's): a dusty blue overhead, a pale cream on the horizon and a soft
  * peach over it. The gold is the low air's toward the sun only (`sky.ts`): a sky that is one orange from side to side and up to the top
- * makes the town one orange too, and the picture has no cool colour against its warm one. The dawn's are a lilac and a pink.
+ * makes the town one orange too, and the picture has no cool colour against its warm one. The dawn's are a blue lilac and a pink.
+ * The sky takes them only once the sun is low (`GOLD_FROM` to `GOLD_TO`, its height): at 17:30 it is 27 degrees up and the sky is blue.
+ * The morning leaves them sooner (`DAWN_TO` to `DAWN_FROM`): by 08:30 the sky is the day's blue.
  */
-const GOLD_TOP = new Color(0.5, 0.38, 0.46),
-  GOLD_HOR = new Color(2.3, 1.32, 0.56),
-  GOLD_MID = new Color(1.25, 0.74, 0.38),
-  DAWN_TOP = new Color(0.34, 0.33, 0.62),
+const GOLD_TOP = new Color(0.2, 0.38, 0.9),
+  GOLD_HOR = new Color(1.9, 1.1, 0.45),
+  GOLD_MID = new Color(0.54, 0.68, 1.28),
+  DAWN_TOP = new Color(0.2, 0.34, 0.9),
   DAWN_HOR = new Color(1.9, 1.2, 1.02),
-  DAWN_MID = new Color(1, 0.68, 0.8),
+  DAWN_MID = new Color(0.66, 0.62, 1.2),
   GOLD_BLUE = 0.95,
   GOLD_PALE = 0.8,
-  GOLD_FULL = 1.35;
+  GOLD_FULL = 1.35,
+  GOLD_FROM = 0.5,
+  GOLD_TO = 0.3,
+  DAWN_FROM = 0.4,
+  DAWN_TO = 0.15,
+  DAWN_SHARE = 0.9;
 
 export const smooth = (a: number, b: number, v: number): number => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -56,16 +63,16 @@ export const smooth = (a: number, b: number, v: number): number => {
 /**
  * The ember hour's share of the sky at an hour (the bands of `sky.ts`), their brightness as the light goes. It is short and it is the
  * sun's setting and rising only (the sun is under the horizon from about 20:15 to 06:15): at 18:40 the sun is still up and the sky is
- * gold, at 06:45 it is up again and the sky is pastel.
+ * gold, at 06:45 it is up again and the sky is pastel. It comes in over an hour from 19:00, so the gold sky goes to the ember by steps.
  */
 const duskShare = (h: number): number =>
-  Math.max(smooth(19.3, 20.1, h) * (1 - smooth(20.4, 21.2, h)), smooth(4.9, 5.5, h) * (1 - smooth(5.7, 6.3, h)));
+  Math.max(smooth(19, 20.1, h) * (1 - smooth(20.4, 21.2, h)), smooth(4.9, 5.5, h) * (1 - smooth(5.7, 6.5, h)));
 const duskLight = (h: number): number => 1 - 0.7 * smooth(20, 21, h) - 0.65 * (1 - smooth(4.9, 5.8, h));
 /**
- * The city's lights at an hour (0 to 1): they come on as the sun sets, from 19:00 to 20:20, and go off before the sun is up (none at 06:45,
- * none at 18:40). Each building has its own time in the ramp (`towers/shaderWall.ts`), so they come on one by one.
+ * The city's lights at an hour (0 to 1): they come on as the sun sets, from 19:00 to 20:20, and go off as the sun comes up (the last at
+ * 06:40; none at 06:45, none at 18:40). Each building has its own time in the ramp (`towers/shaderWall.ts`), so they come on one by one.
  */
-export const lightsAt = (h: number): number => (h < 12 ? 1 - smooth(5, 6.2, h) : smooth(19, 20.3, h));
+export const lightsAt = (h: number): number => (h < 12 ? 1 - smooth(5.2, 6.7, h) : smooth(19, 20.3, h));
 
 /**
  * An hour's numbers, and the colours of the horizon and the sun. `sd`: the sun's light on the town; `sky`: the sun as the sky shows it;
@@ -94,7 +101,7 @@ export interface Hour {
  * The table's hour for the sky out here. The table turns warm from 15:30 on, for the room's light; a sky that is beige at 17:00, with the
  * sun 30 degrees up, is an overcast one. Out here the afternoon keeps its blue until the sun is low, then goes to the gold hour's colours.
  */
-const skyHour = (h: number): number => (h > 15.5 && h < 18.7 ? 15.5 + 3.2 * smooth(16.6, 18.7, h) : h);
+const skyHour = (h: number): number => (h > 15.5 && h < 18.7 ? 15.5 + 3.2 * smooth(17.3, 18.7, h) : h);
 
 /**
  * The clouds' cover at an hour (0 to 1): the day's heaps thin out as the sun goes down, so the low sky shows between them, and come back
@@ -122,12 +129,16 @@ export function hourOf(hour: number): Hour {
     gold = 1 - high,
     low = 1 - smooth(0.14, 0.62, sky[1]),
     red = 1 - smooth(-0.02, 0.1, sky[1]),
-    up = smooth(-0.03, 0.12, sky[1]),
-    am = hour < 12;
+    am = hour < 12,
+    // (the morning's first light is on the towers by 06:15: without it the dawn town is one flat shade)
+    up = am ? smooth(-0.05, 0.08, sky[1]) : smooth(-0.03, 0.12, sky[1]);
   // the horizon's own colour (the air's white while the sun is high), the table's blue a little over it, the deep blue overhead
   const table = skyAt(skyHour(hour)),
-    warm = Math.min(1, GOLD_FULL * gold * day * (1 - dark)) * (am ? 0.62 : 1);
-  const mid = new Color(table.hor).multiplyScalar(SKY_K).lerp(am ? DAWN_MID : GOLD_MID, GOLD_PALE * warm),
+    goldSky = 1 - smooth(am ? DAWN_TO : GOLD_TO, am ? DAWN_FROM : GOLD_FROM, sky[1]),
+    // (the low sky is these colours while there is any day at all: the table's own low sky is one orange up to the top of the window)
+    warm = Math.min(1, GOLD_FULL * goldSky * smooth(0, 0.45, day) * (1 - dark)) * (am ? DAWN_SHARE : 1);
+  // (the band over the horizon goes all the way to its pale blue: with the table's orange in it the window's sky is one beige)
+  const mid = new Color(table.hor).multiplyScalar(SKY_K).lerp(am ? DAWN_MID : GOLD_MID, warm),
     hor = paled(new Color(table.hor).multiplyScalar(SKY_K), PALE * high).lerp(
       am ? DAWN_HOR : GOLD_HOR,
       GOLD_PALE * warm,

@@ -311,7 +311,10 @@ describe('Low city facade bake', () => {
     expect(hs).toContain(
       'fGlow += fr * vec3(1.0, 0.58, 0.26) * (1.2 * exp(-vFuv.y / 6.0) + 0.1 * exp(-vFuv.y / 20.0)) * fNight * (1.0 - m);',
     );
-    expect(hs).toContain('fGlow += vWash * washK * washK * mix(1.0, 0.4, m) * fNight;');
+    // (High's wash is on the wall's own make: its frame's colour, each floor's edge and each mullion; Low's is its average)
+    expect(hs).toContain(
+      'fGlow += vWash * washK * washK * mix(fr * 1.5 + 0.14, vec3(0.1 + 0.95 * washRib), m) * fNight;',
+    );
   }, 180_000);
 
   it('Low: a far block keeps its floodlights and a flat roof (a roof, not a facade: no shop strip or street wash on its top)', () => {
@@ -493,12 +496,13 @@ describe('Low city facade bake', () => {
   it("Low: a sign's case is dark, its lit face keeps the sign colour (the orange board), and far day glass does not go navy", () => {
     for (const m of buildings(low)) {
       const sh = withMap(materialOf(m));
-      // the case (look.w < -0.5) stays dark; a face draws High's glyph board: dark-orange backing by day, tubes at night
-      expect(sh).toContain('float lowGlyph(vec2 c, float gh) {');
+      // the case (look.w < -0.5) stays dark; a face is High's own (`fSignFace`): its brand's print, paint by day, its light at night
+      expect(sh).toContain(
+        'vec3 fSignFace(vec2 p, vec2 sz, vec2 id, vec3 field, vec3 ink, float night, out vec3 glow) {',
+      );
       expect(sh).toContain('if (vLowLook.w > -0.5) {');
-      expect(sh).toContain('d = lowGlyph(c, lowH(gid + vLowSeed * 1.31));');
-      expect(sh).toContain('mix(lowCol * 0.62 + 0.1, vec3(0.03), tube), box) * mix(0.3, 1.0, rim);');
-      expect(sh).toContain('lowSign = mix(neon, boxed, box) * rim * 0.45;');
+      expect(sh).toContain('vec2(vLowLook.w, vLowMetal), lowCol, vLowTint, 1.0, lowSign);');
+      expect(sh).not.toContain('lowGlyph');
       const full = compiled(materialOf(m)).fragmentShader;
       expect(full).toContain('else if (vLowKind == 8.0) lowGlow = lowSign;');
       expect(full).not.toContain('vColor.rgb * mix(1.8, 0.72, clamp(vLowLook.w, 0.0, 1.0))');

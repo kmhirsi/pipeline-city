@@ -1,5 +1,6 @@
 // The Low city's facade shader (`lowfacade.ts`): the fragment shader's declarations and the helpers of its windows and ribbons (GLSL).
 import { CELLS, LOW_FW, LOW_LAMPS, WIN } from './lowconsts';
+import { FRAG_SIGN_LIB } from './towers/shaderSign';
 
 /** The fragment shader's head: the common chunk, the uniforms and varyings, the atlas's and the windows' helpers. */
 export const LOW_FRAG_HEAD = `#include <common>
@@ -19,19 +20,9 @@ float lowGlassM = 0.0;
 vec4 lowRibC = vec4(0.0, 0.0, 1.0, 0.0);
 // a far pane's share of the pixel by day, set by the colour step: the emissive step puts the sky it mirrors there
 float lowMirM = 0.0;
-// a sign's light at night, set by the colour step (its glyphs: neon tubes on its dark board, or dark on its lit box)
+// a sign's light at night, set by the colour step: High's own (fSignFace, towers/shaderSign.ts) from the same picture at half its size
 vec3 lowSign = vec3(0.0);
-float lowH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-// a sign's glyph, as High's fGlyph: a few strokes on a grid by its hash; the distance to the nearest (in its cell, 0..1)
-float lowGlyph(vec2 c, float gh) {
-  float d = 9.0;
-  for (int k = 0; k < 3; k++) {
-    float fk = float(k), a = lowH(vec2(gh, fk + 0.5)), b = lowH(vec2(gh, fk + 3.5));
-    if (lowH(vec2(gh, fk + 6.5)) > 0.35) d = min(d, length(max(abs(c - vec2(a < 0.5 ? 0.5 : a < 0.75 ? 0.28 : 0.72, 0.5 * fk)) - vec2(a < 0.5 ? 0.5 : 0.28, 0.0), 0.0)));
-    if (lowH(vec2(gh, fk + 9.5)) > 0.45) d = min(d, length(max(abs(c - vec2(0.5 * fk, b < 0.5 ? 0.5 : b < 0.75 ? 0.28 : 0.72)) - vec2(0.0, b < 0.5 ? 0.5 : 0.28), 0.0)));
-  }
-  return d;
-}
+float lowH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }${FRAG_SIGN_LIB}
 // a room's lamp by its warmth, from 0 (a cold daylight tube) through a neutral white to 1 (an old warm bulb), as High's fLampCol
 vec3 lowLampCol(float t) {
   vec3 c = mix(vec3(0.74, 0.87, 1.0), vec3(1.0, 0.87, 0.68), smoothstep(0.0, 0.5, t));

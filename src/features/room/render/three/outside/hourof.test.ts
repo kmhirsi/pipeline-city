@@ -24,6 +24,18 @@ describe('the hour out of the window', () => {
     const h = hourOf(17);
     expect(h.top.b).toBeGreaterThan(h.top.r * 2);
     expect(h.hor.b).toBeGreaterThan(h.hor.r);
+    const later = hourOf(17.5);
+    expect(later.top.b).toBeGreaterThan(later.top.r * 2);
+    expect(later.mid.b).toBeGreaterThan(later.mid.r);
+  });
+
+  it('the low sun keeps a blue band over its gold horizon, at dusk and at dawn', () => {
+    for (const hour of [6.5, 7, 18.25, 18.75, 19.25]) {
+      const h = hourOf(hour);
+      expect(h.mid.b, `hour ${hour}`).toBeGreaterThan(h.mid.r * 1.3);
+      expect(h.top.b, `hour ${hour}`).toBeGreaterThan(h.top.r * 2);
+      expect(h.hor.r, `hour ${hour}`).toBeGreaterThan(h.hor.b);
+    }
   });
 
   it('the gold hour: a low gold sun, a warm horizon far brighter than the sky overhead, fewer clouds', () => {
@@ -64,6 +76,7 @@ describe('the hour out of the window', () => {
     expect(lightsAt(12)).toBe(0);
     expect(lightsAt(18.67)).toBe(0);
     expect(lightsAt(6.75)).toBe(0);
+    expect(lightsAt(6.25)).toBeGreaterThan(0.1);
     expect(lightsAt(22.25)).toBe(1);
     expect(lightsAt(3)).toBe(1);
     expect(lightsAt(19.6)).toBeGreaterThan(0);
