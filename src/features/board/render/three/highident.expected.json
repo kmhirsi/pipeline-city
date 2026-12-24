@@ -756,11 +756,11 @@
     "sum": "824aef4e"
   },
   "room/lamp": {
-    "meshes": 16,
-    "draws": 16,
-    "verts": 2041,
+    "meshes": 4,
+    "draws": 4,
+    "verts": 5393,
     "instances": 0,
-    "sum": "753c0378"
+    "sum": "cf508932"
   },
   "room/mail": {
     "meshes": 2,
@@ -777,11 +777,11 @@
     "sum": "d1eb8116"
   },
   "room/monitor": {
-    "meshes": 32,
-    "draws": 32,
-    "verts": 29411,
+    "meshes": 11,
+    "draws": 11,
+    "verts": 31926,
     "instances": 8,
-    "sum": "169e8402"
+    "sum": "56fb7d5f"
   },
   "room/mouse": {
     "meshes": 1,
@@ -826,11 +826,11 @@
     "sum": "3750cccd"
   },
   "room/router": {
-    "meshes": 28,
-    "draws": 27,
-    "verts": 14560,
+    "meshes": 25,
+    "draws": 24,
+    "verts": 14832,
     "instances": 102,
-    "sum": "6f53a099"
+    "sum": "89865b86"
   },
   "room/router shelf": {
     "meshes": 1,

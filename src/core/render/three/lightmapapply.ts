@@ -28,7 +28,7 @@ const MAPS = ShaderChunk.lights_fragment_maps
 const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
 const BEGIN = ShaderChunk.lights_fragment_begin.replace(
   SPOT_INFO,
-  `${SPOT_INFO}\n\t\t#ifdef USE_LIGHTMAP\n\t\tif ( abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) directLight.color = vec3( 0.0 );\n\t\t#endif`,
+  `${SPOT_INFO}\n\t\t#ifdef USE_LIGHTMAP\n\t\tif ( abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) { directLight.color = vec3( 0.0 ); directLight.visible = false; }\n\t\t#endif`,
 );
 
 /**

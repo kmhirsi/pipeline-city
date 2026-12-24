@@ -11,14 +11,17 @@ import { Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
-import { citySteps, shadowSize } from './citybuild';
+import { citySteps } from './citybuild';
 import type * as citybuildTypes from './citybuild';
 import { CityDraw } from './citydraw';
-import { LOW_EVERY, cityCuts } from './detail';
+import { LOW_EVERY, MEDIUM_SUPER, cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
 import { lensOf } from './focus';
 import { disposeKit } from './kit';
-import type { PictureSize } from './picture';
+import { Pace } from './pace';
+import { sizeOf } from './picture';
+import type * as pictureTypes from './picture';
+import { shadowSize } from './sunmap';
 import { buildings } from './plan';
 import { heldTint, superFor, windowQuad } from './quad';
 import type * as quadTypes from './quad';
@@ -49,6 +52,9 @@ export class OutsideView extends CityDraw {
   readonly mesh: quadTypes.QuadMesh;
   readonly detail: detailTypes.CityDetail;
   private readonly cuts: detailTypes.CityCuts;
+  /** The buildings' detail (`massDetail`). */
+  private readonly mass: detailTypes.CityDetail;
+  private readonly pace = new Pace();
 
   /** The window's quad (room units: its middle, its size, the depth of the glass). */
   constructor(
@@ -58,6 +64,7 @@ export class OutsideView extends CityDraw {
     super();
     this.detail = detail;
     this.cuts = cuts;
+    this.mass = massDetail(detail, cuts);
     const { quad, mesh } = windowQuad(rect, this.env.cube.texture, GLASS_T);
     this.quad = quad;
     this.mesh = mesh;
@@ -86,8 +93,7 @@ export class OutsideView extends CityDraw {
   *massing(): Generator<unknown, void> {
     const blocks = buildings(),
       washes: signlightTypes.SignWash[] = [];
-    const detail = this.cuts.far ? 'low' : 'high';
-    this.early = { blocks, washes, rings: yield* massSteps(blocks, washes, { detail }) };
+    this.early = { blocks, washes, rings: yield* massSteps(blocks, washes, { detail: this.mass }) };
   }
 
   /**
@@ -96,19 +102,11 @@ export class OutsideView extends CityDraw {
    * (docs/render/load.md).
    */
   *build(): Generator<citybuildTypes.Step> {
-    this.every = this.cuts.cadence ? LOW_EVERY : EVERY;
     this.clockCut = this.cuts.clock;
     const { scene, haze, traffic, carLight, lampLight } = this;
-    const base: citybuildTypes.CityBase = {
-      scene,
-      envScene: this.env.scene,
-      haze,
-      traffic,
-      carLight,
-      lampLight,
-      ...this.lights,
-    };
-    const { lamps, ...city } = yield* citySteps(base, this.cuts, this.early);
+    const envScene = this.env.scene;
+    const base: citybuildTypes.CityBase = { scene, envScene, haze, traffic, carLight, lampLight, ...this.lights };
+    const { lamps, ...city } = yield* citySteps(base, { cuts: this.cuts, detail: this.mass }, this.early);
     // the rest of the city's fields (`City`) are the view's own
     Object.assign(this, city);
     this.lamps.push(...lamps);
@@ -149,6 +147,8 @@ export class OutsideView extends CityDraw {
   /** The hour's sky and light (a few times a game hour), the clouds' drift and the wind every frame. */
   frame(hour: number, t: number): void {
     this.age++;
+    // (Medium: Low's beat while the frames come slowly, `pace.ts`)
+    this.every = this.cuts.cadence || (this.detail === 'medium' && this.pace.tick()) ? LOW_EVERY : EVERY;
     const clock = this.off.has('freeze') ? this.clock : t;
     const sky = skyUniformsOf(this.sky.uniforms);
     sky.time.value = clock;
@@ -222,11 +222,11 @@ export class OutsideView extends CityDraw {
     return { camera, samples, fw, fh, moved, box, crop };
   }
 
-  private pictureSize({ samples, crop, fw, fh }: Look): PictureSize {
-    const ss = samples > 0 && !this.off.has('flat') ? superFor(fw, fh) : 1,
-      ms = Math.min(samples, 2);
-    // (supersampled, then at most 2 samples each; whole pixels: at a scale between the whole ones the picture is a part of a pixel larger than the box, on its right and under it)
-    return { rw: Math.ceil((crop.rr - crop.rx) * ss), rh: Math.ceil((crop.rb - crop.ry) * ss), ss, ms };
+  private pictureSize({ samples, crop, fw, fh }: Look): pictureTypes.PictureSize {
+    // (supersampled, less at Medium, then at most 2 samples each)
+    const cap = this.detail === 'medium' ? MEDIUM_SUPER : Infinity;
+    const ss = samples > 0 && !this.off.has('flat') ? Math.min(superFor(fw, fh), cap) : 1;
+    return sizeOf(crop, ss, Math.min(samples, 2));
   }
 
   /** Draws the picture, and the room in the glass over it. */

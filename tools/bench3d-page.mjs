@@ -1,5 +1,5 @@
 // The page of `tools/bench3d.mjs`: opens the sandbox, puts the probe in, and sets the graphics through the real panel.
-import { DPR, GAME_URL, GPU_RE, H, NEED_TIMERS, PRESET, SCALE, W } from './bench3d-config.mjs';
+import { DPR, GAME_URL, GPU_RE, H, NEED_TIMERS, PRESET, SCALE, SET, W } from './bench3d-config.mjs';
 import { gpuTimers, installProbe } from './bench3d-probe.mjs';
 
 /** @typedef {import('playwright-core').Page} Page */
@@ -79,6 +79,30 @@ async function setScale(scale) {
   setGraphic('scale', scale);
 }
 
+/** In the page: graphics options of the player's own. @param {{ key: string, value: number }[]} options */
+async function setOptions(options) {
+  const { setGraphic } = await import('/src/app/graphics.ts');
+  const keys = /** @type {const} */ ([
+    'msaa',
+    'ao',
+    'bloom',
+    'shadows',
+    'lights',
+    'lightShadows',
+    'textures',
+    'filtering',
+    'live',
+    'particles',
+  ]);
+  for (const { key, value } of options) {
+    const known = keys.find((k) => k === key);
+    if (known === undefined) {
+      throw new Error(`no graphics option ${key}`);
+    }
+    setGraphic(known, value);
+  }
+}
+
 /** A chosen preset, through the real panel; auto-adjust off, so a slow frame does not change the picture under the numbers. @param {Page} page */
 export async function applySettings(page) {
   await page.click('[aria-label=Menu]');
@@ -91,6 +115,9 @@ export async function applySettings(page) {
   // a render scale of the player's own over the preset's (the owner plays Medium at 100 %)
   if (SCALE !== '') {
     await page.evaluate(setScale, Number(SCALE));
+  }
+  if (SET.length > 0) {
+    await page.evaluate(setOptions, SET);
   }
   await page.click('.pl-menu.settings .pl-back');
   await page.waitForTimeout(800);

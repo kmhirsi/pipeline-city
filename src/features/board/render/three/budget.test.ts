@@ -37,11 +37,11 @@ const { stdout } = await vi.importActual<NodeProcess>('node:process');
 /** The budget: the High counts at the time of the last decision. Keep each row a number; a rise needs a reason in the commit. */
 export const BUDGET = {
   /** Machine and room: the draw calls a camera on layer 0 makes. */
-  machineRoomDraws: 924,
+  machineRoomDraws: 772, // (was 808 before the lamp, the monitor's body and the router's lights merged at every tier)
   /** Machine and room: the vertices of the meshes drawn. */
-  machineRoomVerts: 1_172_752, // (was 2,216,520 before the asset standard's redo, ASR1–ASR10)
+  machineRoomVerts: 1_241_506, // (was 1,172,752 before the room's new chair, monitor, cords and desk props)
   /** City: the triangles drawn (instances counted). */
-  cityTris: 2_103_386, // (was 3,643,156 before the tree caps, ASR2)
+  cityTris: 2_865_126, // (was 2,103,386 before the New York city: set-back towers, crowns, signs, water towers)
 } as const;
 
 /** The slack over a row before the test fails. */

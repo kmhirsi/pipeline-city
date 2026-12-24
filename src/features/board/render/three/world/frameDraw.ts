@@ -42,6 +42,7 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
     const focus = { at: D, shows: cam.view.height };
     held.room?.drawOutside(stage.renderer, stage.scene, { camera, samples: p.g.msaa, focus, gain: p.gain });
     stage.post.render();
+    stage.ranks.drew(stage.scene);
     shift.mark(camera, canvas.width, canvas.height);
   }
   return draw;

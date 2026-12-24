@@ -49,11 +49,13 @@ describe("Low keeps what must read as metal (the pump cap, the monitor's merge)"
     assert_the_liquid_cooler_s_pump_cap_is_polished_metal_m();
   });
 
-  it("the monitor's housing, bracket and stand are drawn in fewer meshes at Low (one merge per material and parent)", () => {
+  it("the monitor's housing, bracket and stand are drawn in few meshes at every tier (one merge per material and parent)", () => {
+    const merged = (root: three.Object3D): number => meshes(root).filter((m) => m.name === 'merged').length;
     setLowDetail(false);
-    const high = meshes(new Monitor(MONITOR, SCREEN, { deskY: 700, z0: 0 }).root).length;
+    const high = new Monitor(MONITOR, SCREEN, { deskY: 700, z0: 0 }).root;
     setLowDetail(true);
-    const low = meshes(new Monitor(MONITOR, SCREEN, { deskY: 700, z0: 0 }).root).length;
-    expect(low).toBeLessThan(high);
+    const low = new Monitor(MONITOR, SCREEN, { deskY: 700, z0: 0 }).root;
+    expect(merged(high)).toBeGreaterThan(0);
+    expect(meshes(high)).toHaveLength(meshes(low).length);
   });
 });

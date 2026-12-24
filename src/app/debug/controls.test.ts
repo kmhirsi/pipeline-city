@@ -213,7 +213,7 @@ describe('nextLights', () => {
   });
 
   it('leaves the panel choices alone: 1 is not one of them', () => {
-    expect(CHOICES.lights.map(([v]) => v)).toStrictEqual([4, 8, 0]);
+    expect(CHOICES.lights.map(([v]) => v)).toStrictEqual([4, 6, 8, 0]);
   });
 });
 

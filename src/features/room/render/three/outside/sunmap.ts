@@ -2,6 +2,26 @@
 // hour or a new map size asks for one. A sun at 0 (the night) is not seen, so its map waits: no map, and no draw of the whole city for it.
 // The map is drawn on the first frame the sun is lit, with the sun where it stands then: the dawn never shows the night's old map.
 
+import type { DirectionalLight } from 'three';
+
+/** The sun's shadow map at each level of the graphics settings (0: none). */
+const SHADOW_LEVELS = [0, 1024, 2048, 4096, 4096];
+
+/** The sun's shadow map at `level` of the graphics settings. */
+export function shadowSize(sun: DirectionalLight, level: number): void {
+  const size = SHADOW_LEVELS[level] ?? 0,
+    sh = sun.shadow;
+  sun.castShadow = size > 0;
+  if (sh.mapSize.x !== size || !size) {
+    sh.map?.dispose();
+    sh.map = null;
+  }
+  if (size) {
+    sh.mapSize.set(size, size);
+  }
+  sh.radius = 2;
+}
+
 /** The sun's steps an hour: its map is drawn again on each (3 game minutes). */
 const SUN_STEPS = 20;
 

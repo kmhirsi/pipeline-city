@@ -20,4 +20,10 @@ describe("the area lights' loop", () => {
     }
     expect(chunk.split('unroll_loop_start')).toHaveLength(chunk.split('unroll_loop_end').length);
   });
+
+  it('shades a point, spot or sun light only where it reaches the pixel', () => {
+    // (a new three with another count of light kinds, or other words for the call, fails here)
+    expect(chunk.split('if ( directLight.visible ) { RE_Direct( directLight,')).toHaveLength(5);
+    expect(chunk.split('RE_Direct( directLight,')).toHaveLength(5);
+  });
 });

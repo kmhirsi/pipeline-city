@@ -8,3 +8,10 @@ ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(
   /#pragma unroll_loop_start(?<loop>\s+for \( int i = 0; i < NUM_RECT_AREA_LIGHTS; i \+\+ \) \{[\s\S]+?\})\s+#pragma unroll_loop_end/u,
   '$<loop>',
 );
+
+// A light that does not reach a pixel (outside a spot's cone, past a lamp's range, the window's stand-in on a baked mesh) has a colour of 0
+// and `visible` false: its shading adds nothing. three still runs it. Skipped here, the picture is the same and such a pixel pays for no shading.
+ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replaceAll(
+  /(?<call>RE_Direct\( directLight,[^;]+;)/gu,
+  'if ( directLight.visible ) { $<call> }',
+);

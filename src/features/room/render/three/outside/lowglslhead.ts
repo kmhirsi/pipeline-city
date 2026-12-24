@@ -47,9 +47,11 @@ vec2 lowAtlas() {
 // a far wall's panes by day, with no texel read: one window a bay and a storey, its edge as wide as the pixel (fwidth). Where a bay or a
 // storey is under a few pixels, its window is its share of the cell, as High's: no pixel picks a pane or a frame
 float lowWinMask() {
-  vec2 fw = fwidth(vLowBay) + 1e-4, f = fract(vLowBay);
+  // (the edge by the pixel's true width; the step to the mean by LOW_FW's share of it, as the night's rooms: a tower some hundred metres
+  // off keeps its rows of windows by day at Low's coarse pixel, down to about two pixels a bay, and is no flat block)
+  vec2 pw = fwidth(vLowBay) + 1e-4, fw = pw * ${LOW_FW}, f = fract(vLowBay);
   vec2 win = lowWin(), lo = vec2(0.5 - 0.5 * win.x, (1.0 - win.y) * 0.6), hi = lo + win;
-  vec2 e = min(fw, 0.5 * win);
+  vec2 e = min(pw, 0.5 * win);
   vec2 m = mix(smoothstep(lo - e, lo + e, f) * (1.0 - smoothstep(hi - e, hi + e, f)), win, smoothstep(vec2(0.1), vec2(0.35), fw));
   return m.x * m.y;
 }

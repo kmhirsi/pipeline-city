@@ -1,5 +1,18 @@
-/** How much of the city is built: 'high' is the full city, 'low' the cut one for the Low tier (docs: low-city-draws design). */
-export type CityDetail = 'high' | 'low';
+/**
+ * How much of the city is built: 'high' is the full city, 'low' the cut one for the Low tier (docs: low-city-draws design). 'medium' is
+ * High's city with High's shader, its far buildings plain blocks (`MEDIUM_WHOLE`), in a picture of fewer pixels (`MEDIUM_SUPER`).
+ */
+export type CityDetail = 'high' | 'medium' | 'low';
+
+/** At Medium, a building within this distance of the window (m, a ring's edge: where High's roof clutter ends) is whole; past it, a plain block. */
+export const MEDIUM_WHOLE = 900;
+/** At Medium, the picture's pixels per frame pixel each way at most (High: `SUPER`, `quad.ts`). */
+export const MEDIUM_SUPER = 1.25;
+/**
+ * At Medium a wall's windows go to their mean at this share of High's pixel width (`towers/facade.ts`): Medium's picture pixel is about twice
+ * High's, so unscaled a tower some hundred metres off would be a flat block where High shows its rows of windows.
+ */
+export const MEDIUM_FW = 0.6;
 
 /** At Low, the rings (`RINGS` in `towers/rings.ts`) from the window that stay real buildings; the rest are one mesh of plain blocks. */
 export const LOW_NEAR_RINGS = 2;
@@ -60,6 +73,14 @@ export function parseCityCuts(search: string, detail: CityDetail): CityCuts {
     return cuts(true);
   }
   return cuts(new Set(q.split(',').map((s) => s.trim().toLowerCase())));
+}
+
+/** The buildings' detail (`towers/rings.ts`) of a view: the view's own, but High's for a Low view without its `far` cut. */
+export function massDetail(detail: CityDetail, { far }: CityCuts): CityDetail {
+  if (detail === 'medium') {
+    return detail;
+  }
+  return far ? 'low' : 'high';
 }
 
 /** The cuts of this page's query (`parseCityCuts` of `location.search`). */

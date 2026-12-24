@@ -1,5 +1,5 @@
 // The city in the window, one for every room: built before the room (`prepareCity`), swapped when the graphics cross the Low line.
-import { effective, isLow } from '@/app/graphics';
+import { PRESETS, effective, isLow } from '@/app/graphics';
 import type { WindowRect } from '../outside/quad';
 import { OutsideView } from '../outside/view';
 import { WINDOW } from '../roomplan';
@@ -8,8 +8,14 @@ import type { CityDetail, Mesh, WebGLRenderer } from './types';
 
 /** The city in the window, one for every room (a case of another tier is a new room, but the same view): it takes seconds to build. */
 let city: OutsideView | null = null;
-/** The city's detail now: Low graphics (`isLow`) build the cut city, any other settings the full one. */
-export const wantedDetail = (): CityDetail => (isLow(effective.peek()) ? 'low' : 'high');
+/** The city's detail now: Low graphics (`isLow`) build the cut city, textures under High's the Medium one, any other settings the full one. */
+export const wantedDetail = (): CityDetail => {
+  const g = effective.peek();
+  if (isLow(g)) {
+    return 'low';
+  }
+  return g.textures < PRESETS.high.textures ? 'medium' : 'high';
+};
 /** The window's quad for the city: its middle, its size and the depth of the glass. */
 const cityQuad = (): WindowRect => [WINDOW.x + WINDOW.w / 2, -(WINDOW.y + WINDOW.h / 2), WINDOW.w, WINDOW.h, GLASS_Z];
 /** A city of another detail than wanted goes (the graphics settings crossed the Low line). */

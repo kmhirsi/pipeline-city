@@ -51,11 +51,9 @@ function buildRouter(kit: RouterKit, tier: number): void {
   // (the frames light them: `frame`)
   room.routerLamps = { lan: look, wan: m.jacks[4] ?? null };
   mergeWithin(router, { twin: room.envTwin, apart: [m.shell] }); // (the router's plates, vents and jacks in a few draws, every tier; the shell keeps palette materials of its own, for its fade)
-  // (Low: its status lights and its jacks' lenses in one draw a colour, where each light was a draw; CITY-06. The shell's lights merge within the shell: they fade with it)
-  if (lowDetail()) {
-    mergeStatic(m.shell, { ok: glows });
-    mergeStatic(router, { own: true, ok: (x) => glows(x) && !inShell(x, m.shell) });
-  }
+  // (its status lights and its jacks' lenses in one draw a colour, where each light was a draw, every tier; CITY-06. The shell's lights merge within the shell: they fade with it)
+  mergeStatic(m.shell, { ok: glows });
+  mergeStatic(router, { own: true, ok: (x) => glows(x) && !inShell(x, m.shell) });
   room.shellGlows = shellGlowsOf(m.shell);
 }
 

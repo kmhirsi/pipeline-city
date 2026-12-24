@@ -3,6 +3,8 @@
 // then by material, then front to back. The depth buffer makes the picture the same in any order.
 // Use: `renderer.setOpaqueSort(byProgram)`, and `rankMaterials` after a frame that drew new materials.
 import type { Material, Object3D } from 'three';
+import { lowDetail } from './detail';
+import { keepWorldStill } from './stillworld';
 
 interface Ranked {
   _rank?: number;
@@ -49,6 +51,58 @@ export function byProgram(a: DrawItem, b: DrawItem): number {
     return a.z - b.z;
   }
   return a.id - b.id;
+}
+
+/** The id of the program three linked for a material (its renderer properties' `currentProgram`), 0 before it has one. */
+export function programId(props: unknown): number {
+  if (typeof props !== 'object' || props === null || !('currentProgram' in props)) {
+    return 0;
+  }
+  const p = props.currentProgram;
+  return typeof p === 'object' && p !== null && 'id' in p && typeof p.id === 'number' ? p.id : 0;
+}
+
+/** How many drawn frames pass between two rankings of a scene that did not say it changed. */
+const RANK_EVERY = 32;
+
+/** The ranks of a scene's materials, kept up to date frame by frame (the 3D world; Build my PC's stage ranks by its own count). */
+export class ProgramRanks {
+  private frames = 0;
+  private low = false;
+  private readonly programOf: (m: Material) => number;
+
+  constructor(renderer: { properties: { get: (m: Material) => unknown } }) {
+    this.programOf = (m) => programId(renderer.properties.get(m));
+  }
+
+  /**
+   * After a drawn frame of `root`: ranks its materials on the first, then each `RANK_EVERY` frames (a new material or program waits that long at
+   * most), and at once when the tier changes. At Low every rank is 0, which is three's own order: Low's case shade (`caseshade.ts`) gives the
+   * lit materials a program of their own, and the machine has faces at one depth (a header's pins on its floor) whose order is the picture.
+   */
+  drew(root: Object3D): void {
+    const low = lowDetail();
+    if (this.frames++ % RANK_EVERY === 0 || low !== this.low) {
+      this.low = low;
+      rankMaterials(root, low ? () => 0 : this.programOf);
+    }
+  }
+}
+
+/** The parts of three's renderer that `stillFrames` uses. */
+interface SortingRenderer {
+  properties: { get: (m: Material) => unknown };
+  setOpaqueSort: (sort: (a: DrawItem, b: DrawItem) => number) => void;
+}
+
+/**
+ * Sets a scene that mostly stands still up for a cheap frame on the CPU (docs/render/three.md "The scene pass on the CPU"): its matrices
+ * stay between moves (`keepWorldStill`) and its opaque draws go in program order. Returns the ranks: call `drew` after each drawn frame.
+ */
+export function stillFrames(renderer: SortingRenderer, scene: Object3D): ProgramRanks {
+  keepWorldStill(scene);
+  renderer.setOpaqueSort(byProgram);
+  return new ProgramRanks(renderer);
 }
 
 /** Give each material under `root` its program's number (`programOf`: 0 when it has none yet) as its rank for `byProgram`. */

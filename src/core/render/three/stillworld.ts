@@ -87,10 +87,25 @@ function placeInWorld(o: Object3D): void {
 /** Bring the world matrices under `o` up to date. `force`: the parent's world matrix changed. */
 export function syncWorld(o: Object3D, force = false): void {
   // (a camera, a skinned mesh: its own update does more than the matrices)
-  if (o.updateMatrixWorld !== OWN) {
+  if (o.updateMatrixWorld === OWN) {
+    syncTree(o, force);
+  } else {
     o.updateMatrixWorld(force);
-    return;
   }
+}
+
+/**
+ * Makes three's own update of `scene` (one in each `renderer.render` of it, and any call by hand) a `syncWorld`: every draw of the scene
+ * (the picture, the window's mirror, the probe's faces) keeps the still objects' matrices, with no call to add before each.
+ */
+export function keepWorldStill(scene: Object3D): void {
+  scene.updateMatrixWorld = (force?: boolean): void => {
+    syncTree(scene, force === true);
+  };
+}
+
+/** `syncWorld` for an object with three's own update (or the scene `keepWorldStill` took). */
+function syncTree(o: Object3D, force: boolean): void {
   const kept: Object3D & Kept = o;
   if (o.matrixAutoUpdate) {
     compose(o, kept);

@@ -78,6 +78,26 @@ function movedOldLow(saved: unknown): unknown {
   return { ...saved, scale: PRESETS.low.scale, shadows: PRESETS.low.shadows };
 }
 
+/** Medium's lamp cap before save v5, when Medium kept every light. */
+const OLD_MEDIUM_LIGHTS = 0;
+
+/**
+ * A save at the old Medium (before v5) with its lamp cap moved to the new Medium's (save v5). Any other save comes back as it is. A save with
+ * no lamp keys needs no move: `parseGraphics` gives it the preset's.
+ */
+function movedOldMedium(saved: unknown): unknown {
+  if (!isRecord(saved) || (typeof saved['v'] === 'number' && saved['v'] >= 5)) {
+    return saved;
+  }
+  if (
+    saved['lights'] !== OLD_MEDIUM_LIGHTS ||
+    !presetKeys.every((k) => k === 'lights' || saved[k] === PRESETS.medium[k])
+  ) {
+    return saved;
+  }
+  return { ...saved, lights: PRESETS.medium.lights };
+}
+
 /** The graphics and the tier record of a start. */
 interface Start {
   g: Graphics;
@@ -140,7 +160,8 @@ export function resolveStart(saved: unknown, rec: unknown, input: StartInput): S
   const hasSave = saved !== null && typeof saved === 'object',
     stored = parseTierRecord(rec);
   // an old Low save (before v4) takes the new Low's scale and shadows first, so the checks below see the new Low
-  const base = parseGraphics(movedOldLow(saved));
+  // (and an old Medium save, before v5, the new Medium's lamp cap)
+  const base = parseGraphics(movedOldMedium(movedOldLow(saved)));
   if (hasSave) {
     upgradeSaved(saved, base, stored);
   }
@@ -161,7 +182,7 @@ export function resolveStart(saved: unknown, rec: unknown, input: StartInput): S
 }
 
 export const KEY = 'pipeline-city.graphics';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const TIER_KEY = 'pipeline-city.graphics.tier';
 
 /**

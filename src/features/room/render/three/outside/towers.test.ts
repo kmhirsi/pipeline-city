@@ -1,6 +1,6 @@
 import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute } from 'three';
 import { assert, beforeAll, describe, expect, it } from 'vitest';
-import { LOW_NEAR_RINGS } from './detail';
+import { LOW_NEAR_RINGS, MEDIUM_WHOLE } from './detail';
 import { behindUs, buildings, GRID, topOf } from './plan';
 import type * as planTypes from './plan';
 import { bearing, drawn } from './sweep';
@@ -160,6 +160,21 @@ describe('massGeometries detail', () => {
 
   it('Low: the near rings stay and every ring past them is one mesh', () => {
     expect(massGeometries(bs, [], 'low')).toHaveLength(LOW_NEAR_RINGS + 1);
+  }, 60_000);
+
+  it("Medium: High's rings, whole within MEDIUM_WHOLE as High's, plain blocks past it: under half of High's triangles", () => {
+    const medium = massGeometries(bs, [], 'medium');
+    expect(high.map((r) => r.from)).toStrictEqual([0, 150, 300, 600, 900, 1800, 3600]);
+    expect(medium.map((r) => r.from)).toStrictEqual(high.map((r) => r.from));
+    expect(medium.map((r) => r.balls.length)).toStrictEqual(high.map((r) => r.balls.length));
+    const near = high.filter((r) => r.from < MEDIUM_WHOLE).length;
+    expect(near).toBe(4);
+    expect(medium.slice(0, near).map((r) => sum(r.geometry))).toStrictEqual(
+      high.slice(0, near).map((r) => sum(r.geometry)),
+    );
+    const share = medium.slice(near).map((r, k) => drawn(r.geometry) / drawn(must(high[near + k]).geometry));
+    expect(Math.max(...share), 'a far ring against High').toBeLessThan(0.5);
+    expect(total(medium)).toBeLessThan(total(high) * 0.5);
   }, 60_000);
 
   it("Low: the near rings are High's, building for building: fine clutter (door, step, lamp), and solar panels (kind 7)", () => {

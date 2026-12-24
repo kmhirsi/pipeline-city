@@ -12,6 +12,17 @@ export interface PictureSize {
   ms: number;
 }
 
+/**
+ * The picture of the window's box (`crop`, the frame's pixels) at `ss` pixels a frame pixel each way and `ms` samples. Whole pixels: at a
+ * scale between the whole ones the picture is a part of a pixel larger than the box, on its right and under it.
+ */
+export const sizeOf = (crop: Crop, ss: number, ms: number): PictureSize => ({
+  rw: Math.ceil((crop.rr - crop.rx) * ss),
+  rh: Math.ceil((crop.rb - crop.ry) * ss),
+  ss,
+  ms,
+});
+
 /** A target grows by whole steps of this many pixels: a zoom toward the window widens its box every frame, and a new target each frame is a hitch. */
 export const GROW = 256;
 const stepUp = (px: number): number => Math.ceil(px / GROW) * GROW;

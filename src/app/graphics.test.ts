@@ -437,6 +437,32 @@ describe('tier persistence', () => {
       expect(s.g).toMatchObject({ scale: 0.6, shadows: 2 });
     });
   });
+  describe('Medium moves from every light to 6 live lamps (save v5)', () => {
+    // the full old Medium: today's, with its old lamp cap
+    const OLD_MEDIUM = { ...graphicsTier.PRESETS.medium, lights: 0 };
+    const mediumRec = { mode: 'manual', tier: 'medium', reason: 'chosen' };
+    it('a v4 save at the old Medium parses to the new Medium', () => {
+      const stored = { ...OLD_MEDIUM, fps: 60, brightness: 1, auto: false, v: 4 };
+      const s = graphicsTier.resolveStart(stored, mediumRec, { search: '', detect: detectHigh });
+      expect(s.g.lights).toBe(6);
+      expect(graphicsTier.presetOf(s.g)).toBe('medium');
+    });
+    it("a v5 Medium with every light stays the player's", () => {
+      const s = graphicsTier.resolveStart({ ...OLD_MEDIUM, fps: 60, v: 5 }, mediumRec, {
+        search: '',
+        detect: detectHigh,
+      });
+      expect(s.g.lights).toBe(0);
+      expect(graphicsTier.presetOf(s.g)).toBeNull();
+    });
+    it("a v4 save with every light and another picture stays the player's", () => {
+      const s = graphicsTier.resolveStart({ ...OLD_MEDIUM, msaa: 4, fps: 60, v: 4 }, mediumRec, {
+        search: '',
+        detect: detectHigh,
+      });
+      expect(s.g).toMatchObject({ lights: 0, msaa: 4 });
+    });
+  });
   describe('the touch default from before tiers', () => {
     const old = {
       ...graphicsTier.PRESETS.low,
@@ -571,10 +597,10 @@ describe('presets', () => {
   });
 
   it('the lamp options are on offer and set by every preset', () => {
-    expect(graphicsTier.CHOICES.lights.map(([v]) => v)).toStrictEqual([4, 8, 0]);
+    expect(graphicsTier.CHOICES.lights.map(([v]) => v)).toStrictEqual([4, 6, 8, 0]);
     expect(graphicsTier.CHOICES.lightShadows.map(([v]) => v)).toStrictEqual([0, 1]);
     expect(graphicsTier.PRESETS.low).toMatchObject({ lights: 4, lightShadows: 0 });
-    expect(graphicsTier.PRESETS.medium).toMatchObject({ lights: 0, lightShadows: 0 });
+    expect(graphicsTier.PRESETS.medium).toMatchObject({ lights: 6, lightShadows: 0 });
     expect(graphicsTier.PRESETS.high).toMatchObject({ lights: 0, lightShadows: 1 });
     expect(graphicsTier.parseGraphics({ lights: 8, lightShadows: 5 })).toMatchObject({ lights: 8, lightShadows: 1 });
   });
@@ -765,7 +791,7 @@ describe('the settings signal', () => {
       msaa: 2,
       ao: 1,
       bloom: 1,
-      lights: 0,
+      lights: 6,
       lightShadows: 0,
       textures: 1,
       filtering: 4,

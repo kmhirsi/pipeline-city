@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Group, Mesh, Object3D, PerspectiveCamera, Scene } from 'three';
-import { syncWorld } from './stillworld';
+import { keepWorldStill, syncWorld } from './stillworld';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -139,5 +139,32 @@ describe('syncWorld', () => {
     copy.updateMatrixWorld(true);
     const twin = must(camerasIn(copy).at(-1));
     expect([...cam.matrixWorldInverse.elements]).toStrictEqual([...twin.matrixWorldInverse.elements]);
+  });
+});
+
+describe('keepWorldStill', () => {
+  it("makes three's own update of the scene keep the still matrices, and follow a move", () => {
+    const { scene, a, b, c, d } = tree();
+    keepWorldStill(scene);
+    // (what a `renderer.render` of the scene calls)
+    scene.updateMatrixWorld();
+    expect(worlds(scene)).toStrictEqual(expected(scene));
+    const spies = [a, b, c, d].map((o) => vi.spyOn(o, 'updateMatrix'));
+    scene.updateMatrixWorld();
+    for (const s of spies) {
+      expect(s).not.toHaveBeenCalled();
+    }
+    b.position.y += 3;
+    scene.updateMatrixWorld();
+    expect(worlds(scene)).toStrictEqual(expected(scene));
+  });
+
+  it('places every object again when forced', () => {
+    const { scene, c } = tree();
+    keepWorldStill(scene);
+    scene.updateMatrixWorld();
+    c.matrixWorld.identity();
+    scene.updateMatrixWorld(true);
+    expect(worlds(scene)).toStrictEqual(expected(scene));
   });
 });

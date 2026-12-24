@@ -8,7 +8,7 @@ import { Fleet } from './cars';
 import type * as carMaterialTypes from './carMaterial';
 import { land } from './city';
 import { CloudMap } from './cloudmap';
-import { LOW_CELL, LOW_FLEET } from './detail';
+import { LOW_CELL, LOW_FLEET, MEDIUM_FW } from './detail';
 import type * as detailTypes from './detail';
 import { withHaze } from './haze';
 import type * as hazeTypes from './haze';
@@ -30,15 +30,13 @@ import { Signals, street } from './street';
 import { SHADOW_AT } from './sunway';
 import type * as streetTypes from './street';
 import { Sweep, sweptMerge } from './sweep';
-import { facadeMaterial } from './towers/facade';
+import { FAR_FROM, STREET_REACH, facadeMaterial } from './towers/facade';
 import type * as facadeTypes from './towers/facade';
 import { massGeometries } from './towers/rings';
 import type * as ringsTypes from './towers/rings';
 import type { Traffic } from './traffic';
 import { plantTrees } from './trees';
 
-/** The sun's shadow map at each level of the graphics settings (0: none). */
-const SHADOW_LEVELS = [0, 1024, 2048, 4096, 4096];
 /** The sun's shadow covers this square round the near blocks (m), as seen from the sun. */
 const SHADOW_HALF = 420;
 /** The lamps whose light is drawn (the nearest to where the window looks, down the avenue); the rest only glow. */
@@ -101,21 +99,6 @@ export const skyLights = (): Pick<CityBase, 'sun' | 'bounce' | 'moon'> => ({
   moon: new HemisphereLight(0x5a_6f_a8, 0x1c_1e_26, 0),
 });
 
-/** The sun's shadow map at `level` of the graphics settings. */
-export function shadowSize(sun: DirectionalLight, level: number): void {
-  const size = SHADOW_LEVELS[level] ?? 0,
-    sh = sun.shadow;
-  sun.castShadow = size > 0;
-  if (sh.mapSize.x !== size || !size) {
-    sh.map?.dispose();
-    sh.map = null;
-  }
-  if (size) {
-    sh.mapSize.set(size, size);
-  }
-  sh.radius = 2;
-}
-
 const on = (cut: boolean): detailTypes.CityDetail => (cut ? 'low' : 'high');
 
 /** A mesh's materials; none for another object. */
@@ -154,7 +137,7 @@ const windowLamps = (lights: readonly Vector3[]): Vector3[] =>
   lights.toSorted((a, b) => a.distanceTo(LAMPS_AT) - b.distanceTo(LAMPS_AT)).slice(0, LIT_LAMPS);
 
 /** The first two steps: the streets, and the buildings' material. */
-function* streetSteps(cuts: detailTypes.CityCuts) {
+function* streetSteps(cuts: detailTypes.CityCuts, detail: detailTypes.CityDetail) {
   yield { label: 'Laying the streets', share: 0 };
   // the buildings on their facade's material, ring by ring, the trees and the land in their own (each Low cut by its flag, `detail.ts`: High has none)
   const kit = makeKit(),
@@ -166,19 +149,20 @@ function* streetSteps(cuts: detailTypes.CityCuts) {
   const merged = mergeStreets(still, kit, cuts);
   const lampAt = windowLamps(st.lights);
   const lowFac = cuts.facade ? lowFacadeMaterial(lampAt) : null,
-    facade = lowFac ?? facadeMaterial();
+    facade = lowFac ?? facadeMaterial(detail === 'medium' ? MEDIUM_FW : 1);
   return { kit, ts, still, signals: st.signals, ...merged, lampAt, facade, lowLamps: lowFac?.lamps ?? null };
 }
 
 /** The buildings, their signs' light, the roofs' steam and the land. */
-function raiseTowers({ haze }: CityBase, { cuts, early, kit, facade }: TowerParts) {
+function raiseTowers({ haze }: CityBase, { cuts, early, kit, facade, detail }: TowerParts) {
   const blocks = early?.blocks ?? buildings(),
     washes = early?.washes ?? [],
     // (no steam with the steam cut: a plume is a draw for a few roofs)
     steam = cuts.steam ? null : roofSteam(blocks, haze);
   const sweeps: Sweep[] = [];
-  const mass = (early?.rings ?? massGeometries(blocks, washes, on(cuts.far))).map((r) => {
-    const m = new Mesh(r.geometry, facade.mat);
+  const mass = (early?.rings ?? massGeometries(blocks, washes, detail)).map((r) => {
+    // (a ring no street lamp reaches: the shader without the lamps' loop, `FAR_FROM`)
+    const m = new Mesh(r.geometry, 'far' in facade && r.from >= FAR_FROM ? facade.far : facade.mat);
     m.castShadow = true;
     m.receiveShadow = true;
     sweeps.push(new Sweep(r.balls, [{ mesh: m, at: r.at }]));
@@ -196,6 +180,8 @@ function raiseTowers({ haze }: CityBase, { cuts, early, kit, facade }: TowerPart
 }
 
 interface TowerParts {
+  /** The buildings' detail (`towers/rings.ts`). */
+  detail: detailTypes.CityDetail;
   cuts: detailTypes.CityCuts;
   early: Massing | null;
   kit: kitTypes.Kit;
@@ -255,7 +241,7 @@ function addLights({ scene, sun, bounce, moon }: CityBase, lampAt: readonly Vect
   sun.target.position.copy(SHADOW_AT);
   scene.add(sun, sun.target, bounce, moon);
   return lampAt.map((p) => {
-    const l = new PointLight(0xff_c9_8a, 0, 45, 2);
+    const l = new PointLight(0xff_c9_8a, 0, STREET_REACH, 2);
     l.position.copy(p);
     scene.add(l);
     return l;
@@ -266,11 +252,15 @@ function addLights({ scene, sun, bounce, moon }: CityBase, lampAt: readonly Vect
  * The city, in steps. Each `yield` names the work that comes next: a caller may give the page a turn there. `early`: the buildings' geometry, if
  * it is built already.
  */
-export function* citySteps(base: CityBase, cuts: detailTypes.CityCuts, early: Massing | null): Generator<Step, City> {
-  const streets = yield* streetSteps(cuts),
+export function* citySteps(
+  base: CityBase,
+  { cuts, detail }: { cuts: detailTypes.CityCuts; detail: detailTypes.CityDetail },
+  early: Massing | null,
+): Generator<Step, City> {
+  const streets = yield* streetSteps(cuts, detail),
     { kit, ts, still, sweeps, palette, facade } = streets;
   yield { label: 'Raising the towers', share: 0.4 };
-  const towers = raiseTowers(base, { cuts, early, kit, facade });
+  const towers = raiseTowers(base, { cuts, early, kit, facade, detail });
   const { mass, ground, steam, signLight } = towers;
   sweeps.push(...towers.sweeps);
   base.scene.add(still, ...mass, ground, ...steam, signLight);
@@ -281,7 +271,8 @@ export function* citySteps(base: CityBase, cuts: detailTypes.CityCuts, early: Ma
   yield { label: 'Painting the sky', share: 0.9 };
   const traffic = addTraffic(base, cuts, streets.signals),
     sky = addSky(base, cuts.sky);
-  const disposables = [facade.mat, ...[signLight, ...steam].flatMap((m) => materialsOf(m)), ...palette];
+  const own = [...mass, signLight, ...steam].flatMap((m) => materialsOf(m));
+  const disposables = [...new Set(own), ...palette];
   patchMaterials(base, kit, palette);
   // (`?debug` layers: the streets with the land under them, the buildings, the trees: each hides alone)
   const parts = {

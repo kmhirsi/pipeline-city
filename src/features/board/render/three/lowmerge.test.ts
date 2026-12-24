@@ -71,8 +71,8 @@ function assert_every_tier_merges_the_router_the_key_rack_the_ma(): void {
   const hi = build(false),
     lo = build(true);
 
-  // the router on its shelf, the key rack, the letterbox (room3d/: `mergeWithin`)
-  for (const id of ['router', 'tray', 'mail']) {
+  // the router on its shelf, the key rack, the letterbox, the architect lamp and the monitor's body (room3d/: `mergeWithin`)
+  for (const id of ['router', 'tray', 'mail', 'lamp', 'monitor']) {
     expect(merged(findById(hi.room.root, id)), `${id} merged at High`).toBeGreaterThan(0);
     expect(merged(findById(lo.room.root, id)), `${id} merged at Low`).toBeGreaterThan(0);
   }

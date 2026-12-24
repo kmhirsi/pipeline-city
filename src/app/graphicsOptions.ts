@@ -30,6 +30,7 @@ export const CHOICES: Record<Choice, readonly (readonly [number, string])[]> = {
   ],
   lights: [
     [4, '4'],
+    [6, '6'],
     [8, '8'],
     [0, 'All'],
   ],
@@ -94,7 +95,7 @@ export const PRESETS: Record<Preset, PresetOptions> = {
     ao: 1,
     bloom: 1,
     shadows: 2,
-    lights: 0,
+    lights: 6,
     lightShadows: 0,
     textures: 1,
     filtering: 4,

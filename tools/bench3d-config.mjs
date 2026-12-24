@@ -24,6 +24,12 @@ export const PRESET = flag('preset', '');
 /** The preset's name in the report. */
 export const PRESET_NAME = flag('preset', 'default');
 export const SCALE = flag('scale', '');
+/** `--set "msaa=4,lights=8"`: graphics options over the preset's, for a cost split by one option. */
+export const SET = flag('set', '')
+  .split(',')
+  .filter((s) => s !== '')
+  .map((s) => s.split('='))
+  .map(([key = '', value = '']) => ({ key, value: Number(value) }));
 export const GPU_RE = flag('gpu', '');
 export const BASELINE = flag('baseline', '');
 export const NEED_TIMERS = has('need-timers');

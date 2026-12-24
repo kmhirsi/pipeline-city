@@ -3,6 +3,7 @@ import { BoxGeometry, Color, LightShadow, Matrix4, Mesh, MeshStandardMaterial, P
 import type * as threeTypes from 'three';
 import { framed, meshHash } from '@/core/render/three/lightmapmix';
 import type * as lightmapmixTypes from '@/core/render/three/lightmapmix';
+import { PRESETS, debugOverride } from '@/app/graphics';
 import { partsOf } from '@/core/render/three/merge';
 import { ShadowCache } from '@/core/render/three/shadows';
 import { DARK, JACK_GLOW } from '@/features/network/render/jackleds';
@@ -217,13 +218,33 @@ function cityChecksum(room: Room3D): string {
   return `${meshes}/${vertices}/${sum.toFixed(3)}`;
 }
 
-test('the city detail is "high" by default', () => {
-  expect(new Room3D().cityDetail).toBe('high');
-}, 180_000);
+/** Runs `body` with High's textures (a test machine starts at the Medium tier, whose city is the Medium one). */
+function atHighTextures(body: () => void): void {
+  debugOverride.value = { textures: PRESETS.high.textures };
+  try {
+    body();
+  } finally {
+    debugOverride.value = {};
+  }
+}
+
+test('the city detail follows the textures: "high" at High, "medium" under it', () => {
+  atHighTextures(() => {
+    expect(new Room3D().cityDetail).toBe('high');
+  });
+  debugOverride.value = { textures: PRESETS.medium.textures };
+  try {
+    expect(new Room3D().cityDetail).toBe('medium');
+  } finally {
+    debugOverride.value = {};
+  }
+}, 240_000);
 
 test('setCityDetail("low") builds the cut city, and "high" again builds the first city back, the old view disposed', () => {
+  debugOverride.value = { textures: PRESETS.high.textures };
   const room = new Room3D(),
     first = cityChecksum(room);
+  debugOverride.value = {};
   const view = room.outside,
     dispose = vi.spyOn(view, 'dispose');
   expect(room).toHaveProperty('setCityDetail', expect.any(Function));

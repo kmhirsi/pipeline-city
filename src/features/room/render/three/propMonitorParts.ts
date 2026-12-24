@@ -10,7 +10,6 @@ import {
 } from 'three';
 import type * as threeTypes from 'three';
 import { DECODE_SRGB } from '@/core/render/three/artlod';
-import { lowDetail } from '@/core/render/three/detail';
 import { extrude, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mergeWithin } from '@/core/render/three/merge';
@@ -35,9 +34,7 @@ export function addBody(
   // (its baked occlusion: the column into the back, the foot on the desk; `vertexao.ts`)
   root.userData['ao'] = 40 * MM;
   const body = monitorBody(m, screen, mount);
-  if (lowDetail()) {
-    mergeWithin(body); // (Low: the housing, bracket and stand in a few draws)
-  }
+  mergeWithin(body); // (the housing, bracket and stand in a few draws, every tier)
   root.add(body);
 }
 

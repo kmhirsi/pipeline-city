@@ -1,6 +1,6 @@
 // The buildings' material (`rings.ts` builds their geometry): a standard one whose colour, roughness, metalness and glow the facade's shader
 // paints (`shaderLib.ts`, `shaderWall.ts`, `shaderKinds.ts`), with the uniforms the view sets by the hour and the signs' print (`signatlas.ts`).
-import { Color, MeshStandardMaterial, Vector3 } from 'three';
+import { Color, MeshStandardMaterial, ShaderChunk, Vector3 } from 'three';
 import { FRAG_COMMON, VERT_BEGIN, VERT_COMMON } from './shaderLib';
 import { FRAG_KINDS } from './shaderKinds';
 import { FRAG_SIGN_LIB } from './shaderSign';
@@ -44,8 +44,46 @@ function facadeShader(sh: WebGLProgramParametersWithUniforms, u: FacadeUniforms)
     .replace('#include <aomap_fragment>', AO_FRAGMENT);
 }
 
-/** The buildings' material: a standard one whose colour, roughness, metalness and glow the facade's shader paints. */
-export function facadeMaterial(): { mat: MeshStandardMaterial; u: FacadeUniforms } {
+/** The street lamps' PointLights reach this far (m, `citybuild.ts`): past it a lamp gives no light at all. */
+export const STREET_REACH = 45;
+/**
+ * A ring of buildings from this far from the window (m, a ring's edge) is out of every lit street lamp's reach (`towers.test.ts` checks it):
+ * its walls take the `far` material, the same shader without the loop over the lamps. The loop gave them 0, so the picture is the same.
+ */
+export const FAR_FROM = 300;
+
+const POINT_LOOP = '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )';
+/** Three's direct lights without the loop over the PointLights. */
+const farLights = (): string => ShaderChunk.lights_fragment_begin.replace(POINT_LOOP, '#if 0');
+
+/** Where a wall's windows go to their mean: by the pixel's share of a bay and of a storey (`shaderWall.ts`). */
+const TO_MEAN = 'float cx = smoothstep(0.1, 0.35, fw.x), cy = smoothstep(0.1, 0.35, fw.y)';
+/** The same at `fw` of the pixel's width (the windows' edges keep the true width). */
+export const toMeanAt = (fw: number): string =>
+  `float cx = smoothstep(0.1, 0.35, fw.x * ${fw.toFixed(3)}), cy = smoothstep(0.1, 0.35, fw.y * ${fw.toFixed(3)})`;
+
+/** A facade material on the uniforms `u`. `far`: for the walls no street lamp reaches. `fw`: see `facadeMaterial`. */
+function facadeOn(u: FacadeUniforms, far: boolean, fw: number): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  mat.onBeforeCompile = (sh) => {
+    facadeShader(sh, u);
+    if (far) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', farLights());
+    }
+    if (fw !== 1) {
+      sh.fragmentShader = sh.fragmentShader.replace(TO_MEAN, toMeanAt(fw));
+    }
+  };
+  mat.customProgramCacheKey = () => `outside-facade${far ? '-far' : ''}${fw === 1 ? '' : `-${String(fw)}`}`;
+  return mat;
+}
+
+/**
+ * The buildings' material: a standard one whose colour, roughness, metalness and glow the facade's shader paints. `far`: the same for the
+ * rings from `FAR_FROM` on. `fw`: a wall's windows go to their mean at this share of the pixel's width (1: High's shader as it is; Medium's
+ * coarser picture takes less, `MEDIUM_FW`).
+ */
+export function facadeMaterial(fw = 1): { mat: MeshStandardMaterial; far: MeshStandardMaterial; u: FacadeUniforms } {
   const u: FacadeUniforms = {
     night: { value: 0 },
     time: { value: 0 },
@@ -54,10 +92,5 @@ export function facadeMaterial(): { mat: MeshStandardMaterial; u: FacadeUniforms
     hor: { value: new Color(0, 0, 0) },
     pixel: { value: 0 },
   };
-  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  mat.onBeforeCompile = (sh) => {
-    facadeShader(sh, u);
-  };
-  mat.customProgramCacheKey = () => 'outside-facade';
-  return { mat, u };
+  return { mat: facadeOn(u, false, fw), far: facadeOn(u, true, fw), u };
 }

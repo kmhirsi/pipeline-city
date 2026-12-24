@@ -116,6 +116,8 @@ describe('the baked bounce', () => {
     expect(f).toContain('iblIrradiance += lightMapIrradiance;');
     expect(f).toContain('#ifndef USE_LIGHTMAP');
     expect(f).toContain(`abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} )`);
+    // the stand-in is not visible either: its shadow lookup and its shading are skipped
+    expect(f).toContain('directLight.color = vec3( 0.0 ); directLight.visible = false; }');
     expect(f).not.toContain('#include <lights_fragment_maps>');
     expect(f).not.toContain('#include <lights_fragment_begin>');
     expect(m.customProgramCacheKey().split('|lm')).toHaveLength(2);

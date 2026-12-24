@@ -1,4 +1,4 @@
-// `npm run bench:3d -- [out.json] [--lowpower] [--size 1920x1080] [--dpr 1] [--only a,b] [--preset High] [--scale 1] [--baseline old.json] [--top 6] [--no-profile] [--no-vsync-off] [--gpu <regex>] [--need-timers]`:
+// `npm run bench:3d -- [out.json] [--lowpower] [--size 1920x1080] [--dpr 1] [--only a,b] [--preset High] [--scale 1] [--set "msaa=4,lights=8"] [--baseline old.json] [--top 6] [--no-profile] [--no-vsync-off] [--gpu <regex>] [--need-timers]`:
 // plays the game with the real pointer on the real GPU and measures what a player feels: the idle views, the flights, the side door, the hover, a cable pulled
 // and plugged, a part lifted, the running machine. Each scenario prints its frame times; out.json keeps, per scenario, the time of each part of the frame
 // (`cpu`), the GPU time of each pass (`gpu`, with EXT_disjoint_timer_query), how many times the scene and the shadow maps were drawn per frame, the draw

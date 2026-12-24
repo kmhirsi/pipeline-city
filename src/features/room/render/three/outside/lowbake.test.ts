@@ -15,7 +15,9 @@ import {
   LOW_NIGHT_WALL,
   lowFacadeMaps,
 } from './lowfacade';
-import { facadeMaterial } from './towers/facade';
+import { GRID, buildings as plan } from './plan';
+import { MEDIUM_FW } from './detail';
+import { FAR_FROM, STREET_REACH, facadeMaterial, toMeanAt } from './towers/facade';
 
 const inner = (v: OutsideView): { scene: threeTypes.Scene } => v;
 
@@ -148,6 +150,20 @@ function withMap(m: threeTypes.Material): string {
   return sh.fragmentShader;
 }
 
+/** How far a building is from the window (m), as the rings count it (`towers/rings.ts`). */
+const awayOf = (b: ReturnType<typeof plan>[number]): number => {
+  const [foot] = b.tiers;
+  assert.exists(foot);
+  return Math.hypot((foot.x0 + foot.x1) / 2 - GRID.av0, foot.z1);
+};
+
+/** The facade's wall step as the material's hook makes it (the colour step's place). */
+const wall = (m: threeTypes.Material): string => {
+  const sh: Shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <color_fragment>\n' };
+  runHook(m, sh);
+  return sh.fragmentShader;
+};
+
 const POINT_LOOP = 'NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )';
 
 describe('Low city facade bake', () => {
@@ -186,16 +202,31 @@ describe('Low city facade bake', () => {
     expect(low.lamps).toHaveLength(8);
   }, 180_000);
 
-  it('High: the buildings keep facadeMaterial and the live PointLights (no lights chunk cut)', () => {
-    const hs = buildings(high);
-    for (const m of hs) {
-      const sh = lit(materialOf(m));
-      expect(sh.fragmentShader).toContain('#include <lights_fragment_begin>');
-      expect(sh.fragmentShader).not.toContain('#if 0');
-      expect(sh.fragmentShader).not.toContain('fLampK');
-    }
+  it('High: the buildings keep facadeMaterial and the live PointLights; only a ring no lamp reaches leaves their loop out', () => {
+    const shaders = buildings(high).map((m) => lit(materialOf(m)).fragmentShader);
+    // the near rings keep three's lights whole; the far rings' material is the same shader without the point lights' loop, which gave 0
+    // there (no lamp's light reaches the ring)
+    const kept = shaders.filter((sh) => sh.includes('#include <lights_fragment_begin>')),
+      cut = shaders.filter((sh) => !sh.includes('#include <lights_fragment_begin>'));
+    expect(shaders.some((sh) => sh.includes('fLampK'))).toBe(false);
+    expect(kept.some((sh) => sh.includes('#if 0'))).toBe(false);
+    expect(cut.some((sh) => sh.includes(POINT_LOOP))).toBe(false);
+    expect(kept.length, 'rings with the lamps').toBeGreaterThan(0);
+    expect(cut.length, 'rings without').toBeGreaterThan(0);
+    // every building of those rings (from `FAR_FROM` out, `towers/rings.ts`), tier by tier on the ground, is past every lamp's reach
+    const far = plan().filter((b) => awayOf(b) >= FAR_FROM);
+    const nearest = far.flatMap((b) =>
+      b.tiers.flatMap((t) =>
+        high.lamps.map(({ position: p }) =>
+          Math.hypot(Math.max(t.x0 - p.x, 0, p.x - t.x1), Math.max(t.z0 - p.z, 0, p.z - t.z1)),
+        ),
+      ),
+    );
+    expect(far.length).toBeGreaterThan(100);
+    expect(Math.min(...nearest), 'a far building from a lamp').toBeGreaterThan(STREET_REACH);
     expect(high.lowLamps).toBeNull();
     expect(high.lamps).toHaveLength(8);
+    expect(high.lamps.every((l) => l.distance === STREET_REACH)).toBe(true);
   }, 180_000);
 
   it('lock: High keeps facadeMaterial, its per-pixel shader with fHash and fNoise', () => {
@@ -203,12 +234,33 @@ describe('Low city facade bake', () => {
     expect(hs.length).toBeGreaterThan(0);
     assert.exists(hs[0]);
     const mat = materialOf(hs[0]);
-    expect(hs.every((m) => m.material === mat)).toBe(true);
-    expect(mat.type).toBe('MeshStandardMaterial');
-    const sh = compiled(mat).fragmentShader;
-    expect(sh).toContain('fHash');
-    expect(sh).toContain('fNoise');
+    // (the near rings' material, and the far rings' one without the lamps' loop)
+    const mats = [...new Set(hs.map((m) => materialOf(m)))];
+    expect(mats).toHaveLength(2);
+    expect(mats[0]).toBe(mat);
+    for (const m of mats) {
+      expect(m.type).toBe('MeshStandardMaterial');
+      const sh = compiled(m).fragmentShader;
+      expect(sh).toContain('fHash');
+      expect(sh).toContain('fNoise');
+    }
   }, 180_000);
+
+  it("Medium: High's shader, its windows to their mean at MEDIUM_FW of the pixel's width; High's own line stays", () => {
+    const hi = facadeMaterial(),
+      med = facadeMaterial(MEDIUM_FW);
+    for (const m of [hi.mat, hi.far]) {
+      expect(wall(m)).toContain('float cx = smoothstep(0.1, 0.35, fw.x), cy = smoothstep(0.1, 0.35, fw.y)');
+    }
+    for (const m of [med.mat, med.far]) {
+      expect(wall(m)).toContain(toMeanAt(MEDIUM_FW));
+      expect(wall(m).replace(toMeanAt(MEDIUM_FW), '')).toBe(
+        wall(hi.mat).replace('float cx = smoothstep(0.1, 0.35, fw.x), cy = smoothstep(0.1, 0.35, fw.y)', ''),
+      );
+    }
+    expect(med.mat.customProgramCacheKey()).not.toBe(hi.mat.customProgramCacheKey());
+    expect(med.far.customProgramCacheKey()).not.toBe(med.mat.customProgramCacheKey());
+  });
 
   it('Low: the buildings use a cheap material (Lambert or Basic), not the standard facade', () => {
     const ls = buildings(low);

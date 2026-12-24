@@ -134,10 +134,9 @@ async function setPreset(page) {
 /** A sandbox game with the assembled machine, in the 3D room, with the probe in it. @param {import('playwright-core').Page} page */
 async function startSandbox(page) {
   await setPreset(page);
-  await page.click('text=New game');
-  await page.waitForSelector('#ng-title', { timeout: 20_000 });
+  // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
+  await page.click('.pl-row:has-text("New game")');
   await page.click('.ng-card[data-mode="sandbox"]');
-  await page.click('text=Assembled machine');
   await page.click('.pl-menu.newgame .pl-row.hero');
   await page.waitForSelector('header.hud', { timeout: 60_000 });
   await page.waitForFunction(() => Boolean(globalThis.__board?.three), null, { timeout: 60_000 });

@@ -641,6 +641,7 @@ lodreach
 lodrect
 lodrules
 longtask
+lowbake
 lowconsts
 lowdetail
 lowfacade

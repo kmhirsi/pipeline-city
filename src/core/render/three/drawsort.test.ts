@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import type * as threeTypes from 'three';
-import { byProgram, rankMaterials } from './drawsort';
+import { setLowDetail } from './detail';
+import { ProgramRanks, byProgram, programId, rankMaterials, stillFrames } from './drawsort';
 import type * as drawsortTypes from './drawsort';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -90,5 +91,63 @@ describe('byProgram', () => {
       b = new MeshBasicMaterial();
     rankMaterials(new Group().add(new Mesh(undefined, [a, b])), programIf(a, 2, 5));
     expect(byProgram(item(1, b), item(2, a))).toBeGreaterThan(0);
+  });
+});
+
+describe('ProgramRanks', () => {
+  it("reads a material's program from the renderer's properties", () => {
+    expect(programId({ currentProgram: { id: 12 } })).toBe(12);
+    expect(programId({})).toBe(0);
+    expect(programId({ currentProgram: null })).toBe(0);
+    expect(programId(null)).toBe(0);
+  });
+
+  it('sets a still scene up: its own update keeps the matrices, and the renderer sorts by program', () => {
+    const scene = new Group(),
+      sorts: unknown[] = [];
+    const ranks = stillFrames({ properties: { get: () => ({}) }, setOpaqueSort: (s) => void sorts.push(s) }, scene);
+    expect(sorts).toStrictEqual([byProgram]);
+    expect(Object.hasOwn(scene, 'updateMatrixWorld')).toBe(true);
+    expect(ranks).toBeInstanceOf(ProgramRanks);
+  });
+
+  it('ranks on the first drawn frame, then each 32 frames', () => {
+    const a = new MeshStandardMaterial(),
+      b = new MeshStandardMaterial(),
+      root = new Group().add(new Mesh(undefined, a), new Mesh(undefined, b));
+    // (the later material links the earlier program: by id it would draw second)
+    const programs = new Map<threeTypes.Material, number>([
+      [a, 9],
+      [b, 1],
+    ]);
+    const ranks = new ProgramRanks({ properties: { get: (m) => ({ currentProgram: { id: programs.get(m) } }) } });
+    ranks.drew(root);
+    expect(byProgram(item(1, a), item(2, b))).toBeGreaterThan(0);
+    programs.set(a, 1).set(b, 9);
+    for (let i = 0; i < 31; i++) {
+      ranks.drew(root);
+      expect(byProgram(item(1, a), item(2, b))).toBeGreaterThan(0);
+    }
+    ranks.drew(root);
+    expect(byProgram(item(1, a), item(2, b))).toBeLessThan(0);
+  });
+
+  it("keeps three's own order at Low, from the frame the tier changes", () => {
+    const a = new MeshStandardMaterial(),
+      b = new MeshStandardMaterial(),
+      root = new Group().add(new Mesh(undefined, a), new Mesh(undefined, b));
+    const idOf = programIf(a, 9, 1);
+    const ranks = new ProgramRanks({ properties: { get: (m) => ({ currentProgram: { id: idOf(m) } }) } });
+    ranks.drew(root);
+    expect(byProgram(item(1, a), item(2, b))).toBeGreaterThan(0);
+    try {
+      setLowDetail(true);
+      ranks.drew(root);
+      expect(byProgram(item(1, a), item(2, b))).toBeLessThan(0);
+    } finally {
+      setLowDetail(false);
+    }
+    ranks.drew(root);
+    expect(byProgram(item(1, a), item(2, b))).toBeGreaterThan(0);
   });
 });

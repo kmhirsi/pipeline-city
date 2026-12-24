@@ -3,21 +3,12 @@ import type { Material } from 'three';
 import { airflowLens, powerLens } from '@/app/hover';
 import { distanceOf } from '@/core/render/three/camera';
 import { STILL_PX, ViewWatch } from '@/core/render/three/ondemand';
-import { rankMaterials } from '@/core/render/three/drawsort';
+import { programId, rankMaterials } from '@/core/render/three/drawsort';
 import { syncWorld } from '@/core/render/three/stillworld';
 import { startPrograms } from '@/core/render/three/compile';
 import type { LinkLevels } from '@/features/network/render/jackleds';
 import { RANK_EVERY } from './tuning';
 import { StageLook } from './look';
-
-/** The id of the program three linked for a material (its renderer properties' `currentProgram`), 0 before it has one. */
-function programId(props: unknown): number {
-  if (typeof props !== 'object' || props === null || !('currentProgram' in props)) {
-    return 0;
-  }
-  const p = props.currentProgram;
-  return typeof p === 'object' && p !== null && 'id' in p && typeof p.id === 'number' ? p.id : 0;
-}
 
 export abstract class StagePresent extends StageLook {
   protected readonly moved = new ViewWatch();
