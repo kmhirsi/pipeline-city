@@ -1,56 +1,61 @@
-// The elements of the Paused screen's spine: the rows, the utility line and its lists (Paused.ts).
+// The elements of the Paused screen's spine: the rows, and the lists that the Files and Help rows open (Paused.ts).
 
 import { h } from 'preact';
-import { TestPoint } from '../kit/Pipeline';
-import { STAGES } from '../kit/pipelineMarks';
+import { Icon } from '../kit/Icons';
+import { RowIcon } from '../kit/Pipeline';
 import type { Item } from './pausedItems';
-import { UTIL } from './pausedKeys';
-import type { Row } from './pausedRows';
-
-export type Branch = 'files' | 'tools' | 'help';
-const BRANCHES: Branch[] = ['files', 'tools', 'help'];
-const BRANCH_LABEL: Record<Branch, string> = { files: 'Files', tools: 'Tools', help: 'Help' };
+import type { Branch, Row } from './pausedRows';
 
 // The sound of each entry (`data-cue`, src/app/audio/uiCues.ts). Resume closes the screen like Back; the rest click. Screens that open play a transition after the click.
 const ROW_CUE: Record<string, string> = { Resume: 'ui_back', 'Save now': 'ui_confirm', 'Main menu': 'ui_confirm' };
-const ROW_NEXT: Record<string, string> = {
-  Settings: 'ui_transition_in',
-  Controls: 'ui_transition_in',
-  'Main menu': 'ui_transition_out',
-};
-const SUB_NEXT: Record<string, string> = {
-  'New game': 'ui_transition_in',
-  Levels: 'ui_transition_in',
-  OS: 'ui_transition_in',
-};
+const ROW_NEXT: Record<string, string> = { Settings: 'ui_transition_in', 'Main menu': 'ui_transition_out' };
+const SUB_NEXT: Record<string, string> = { 'New game': 'ui_transition_in', Controls: 'ui_transition_in' };
 
 /** What the spine draws from: the focused group, the open list, and the handlers. */
 export interface ViewCtx {
   readonly at: number;
   readonly branch: Branch | null;
   readonly hold: (g: number) => void;
-  readonly setBranch: (b: Branch | null) => void;
   readonly items: (b: Branch) => Item[];
 }
 
 /** The toast of a manual save. */
 export function savedToast(): ReturnType<typeof h> {
-  const mark = h('b', null, '[ ok ]');
+  const mark = h('b', null, h(Icon, { name: 'check', size: 16 }));
   const word = h('span', null, 'Saved');
   return h('div', { class: 'card toast menu-toast', role: 'status' }, mark, word);
 }
+
+const rowClass = (r: Row, chosen: boolean): string =>
+  [
+    'mm-btn pl-row',
+    r.hero === true ? 'hero' : '',
+    r.branch === undefined ? '' : 'pl-branch',
+    r.apart === true ? 'apart' : '',
+    chosen ? 'pl-chip' : '',
+  ]
+    .filter((c) => c !== '')
+    .join(' ');
+
+/** What a row that opens a list tells a screen reader: it has a list, and whether the list is open. */
+const branchProps = (r: Row, open: boolean) =>
+  r.branch === undefined ? {} : { 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-controls': `pl-${r.branch}` };
+
+const isOpen = (r: Row, v: ViewCtx): boolean => r.branch !== undefined && v.branch === r.branch;
 
 const rowEl = (r: Row, g: number, v: ViewCtx) =>
   h(
     'button',
     {
       key: r.label,
-      class: `mm-btn pl-row ${r.hero === true ? 'hero' : ''} ${v.at === g ? 'pl-chip' : ''}`,
+      type: 'button',
+      class: rowClass(r, v.at === g),
       role: 'menuitem',
       'data-group': g,
       title: r.title,
       'data-cue': ROW_CUE[r.label] ?? 'ui_click',
       'data-cue-next': ROW_NEXT[r.label],
+      ...branchProps(r, isOpen(r, v)),
       onPointerEnter: () => {
         v.hold(g);
       },
@@ -59,77 +64,53 @@ const rowEl = (r: Row, g: number, v: ViewCtx) =>
       },
       onClick: r.run,
     },
-    h('span', { class: 'pl-tag', 'data-tag': STAGES[g], 'aria-hidden': 'true' }),
+    h(RowIcon, { name: r.icon }),
     h(
       'span',
       { class: 'pl-text' },
       h('span', { class: 'pl-label' }, r.label),
       r.meta === undefined ? null : h('span', { class: 'pl-meta-row' }, r.meta),
     ),
+    r.key === undefined ? null : h('kbd', { class: 'k-kbd pl-key', 'aria-hidden': 'true' }, r.key),
+    r.branch === undefined
+      ? null
+      : h('span', { class: 'pl-more', 'aria-hidden': 'true' }, h(Icon, { name: 'chev', size: 14 })),
   );
 
 const subEl = (it: Item) =>
-  it.info === true
-    ? h('div', { key: it.label, class: 'menu-info', role: 'none', title: it.title }, it.text)
-    : h(
-        'button',
-        {
-          key: it.label,
-          class: `mm-btn pl-sub-item ${it.danger === true ? 'danger' : ''}`,
-          role: 'menuitem',
-          title: it.title,
-          'data-cue': 'ui_click',
-          'data-cue-next': SUB_NEXT[it.label],
-          onClick: it.run,
-        },
-        it.text,
-      );
-
-const utilEl = (b: Branch, v: ViewCtx) => {
-  const label = BRANCH_LABEL[b];
-  const isOpen = v.branch === b;
-  const button = h(
+  h(
     'button',
     {
-      class: 'mm-btn pl-util',
+      key: it.label,
+      type: 'button',
+      class: `mm-btn pl-sub-item ${it.danger === true ? 'danger' : ''}`,
       role: 'menuitem',
+      title: it.title,
       'data-cue': 'ui_click',
-      'aria-haspopup': 'menu',
-      'aria-expanded': isOpen,
-      'aria-controls': `pl-${b}`,
-      'data-group': UTIL,
-      onFocus: () => {
-        v.hold(UTIL);
-      },
-      onPointerEnter: () => {
-        v.hold(UTIL);
-      },
-      onClick: () => {
-        v.setBranch(isOpen ? null : b);
-      },
+      'data-cue-next': SUB_NEXT[it.label],
+      onClick: it.run,
     },
-    label,
+    h(Icon, { name: it.icon, size: 16 }),
+    it.label,
   );
-  const list =
-    isOpen &&
-    h(
-      'div',
-      { class: 'pl-sub', id: `pl-${b}`, role: 'group', 'aria-label': label },
-      v.items(b).map((it) => subEl(it)),
-    );
-  return h('span', { key: b, class: 'pl-util-item', role: 'none' }, button, list);
-};
 
-/** The spine: the rows, the utility line and (not on a phone) the test point. */
-export function spine(rows: Row[], v: ViewCtx, phone: boolean): ReturnType<typeof h> {
-  const tag = h('span', { class: `pl-tag pl-util-tag ${v.at === UTIL ? 'pl-chip' : ''}`, 'aria-hidden': 'true' });
-  const utilities = h(
+/** A row, and under it the list it opens (when it is open). */
+function rowAndList(r: Row, g: number, v: ViewCtx) {
+  const row = rowEl(r, g, v);
+  if (r.branch === undefined || !isOpen(r, v)) {
+    return [row];
+  }
+  const items = v.items(r.branch).map((it) => subEl(it));
+  const list = h(
     'div',
-    { class: 'pl-util-row', role: 'none' },
-    tag,
-    BRANCHES.map((b) => utilEl(b, v)),
+    { key: `pl-${r.branch}`, class: 'pl-sub', id: `pl-${r.branch}`, role: 'group', 'aria-label': r.label },
+    items,
   );
-  const rowEls = rows.map((r, g) => rowEl(r, g, v));
-  const testPoint = !phone && h(TestPoint, null);
-  return h('div', { class: 'pl-spine', role: 'menu', 'aria-label': 'Paused' }, rowEls, utilities, testPoint);
+  return [row, list];
+}
+
+/** The spine: the six rows, each with its open list under it. */
+export function spine(rows: Row[], v: ViewCtx): ReturnType<typeof h> {
+  const rowEls = rows.flatMap((r, g) => rowAndList(r, g, v));
+  return h('div', { class: 'pl-spine', role: 'menu', 'aria-label': 'Paused' }, rowEls);
 }

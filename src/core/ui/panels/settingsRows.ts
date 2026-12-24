@@ -2,6 +2,7 @@
 import * as appGraphics from '@/app/graphics';
 import { audioMix, setMuted, setSlider, SLIDER_IDS, SLIDER_LABEL } from '@/app/audio/mix';
 import { MIX } from '@/app/audio/mixTokens';
+import { toggleZoomSlow, zoomSlowOn } from '@/app/zoomSlow';
 import { setUiScale, uiScale, UI_SCALE_MAX, UI_SCALE_MIN } from '../state';
 import { PRESET_INFO, tierNote } from './graphicsui';
 import type * as settingsnav from './settingsnav';
@@ -194,10 +195,27 @@ function displayRows(g: appGraphics.Graphics): Row[] {
   ];
 }
 
-/** The Interface tab: the UI size, then the sound. */
+/** The volume sliders of the Interface tab. */
+function volumeRows(mix: typeof audioMix.value): SlideRow[] {
+  const soundStep = MIX.sliders.stepPercent / 100;
+  return SLIDER_IDS.map((id): SlideRow => ({
+    kind: 'slide',
+    key: `vol-${id}`,
+    label: SLIDER_LABEL[id],
+    help: `The ${SLIDER_LABEL[id].toLowerCase()} volume.`,
+    min: 0,
+    max: 1,
+    step: soundStep,
+    value: mix[id] / 100,
+    set: (v) => {
+      setSlider(id, Math.round(v * 100));
+    },
+  }));
+}
+
+/** The Interface tab: the UI size, the zoom slow motion, then the sound. */
 function interfaceRows(): Row[] {
   const mix = audioMix.value;
-  const soundStep = MIX.sliders.stepPercent / 100;
   return [
     slide({
       key: 'ui',
@@ -210,6 +228,19 @@ function interfaceRows(): Row[] {
     }),
     {
       kind: 'pick',
+      key: 'zoomslow',
+      label: 'Zoom slow motion',
+      help: 'Slows the chip down while you zoom in, so you can follow each step.',
+      options: ON_OFF,
+      value: zoomSlowOn.value ? 'on' : 'off',
+      set: (id) => {
+        if ((id === 'on') !== zoomSlowOn.value) {
+          toggleZoomSlow();
+        }
+      },
+    },
+    {
+      kind: 'pick',
       key: 'mute',
       label: 'Mute',
       help: 'Silences the whole game. Sound settings stay on this device.',
@@ -219,19 +250,7 @@ function interfaceRows(): Row[] {
         setMuted(id === 'on');
       },
     },
-    ...SLIDER_IDS.map((id): SlideRow => ({
-      kind: 'slide',
-      key: `vol-${id}`,
-      label: SLIDER_LABEL[id],
-      help: `The ${SLIDER_LABEL[id].toLowerCase()} volume.`,
-      min: 0,
-      max: 1,
-      step: soundStep,
-      value: mix[id] / 100,
-      set: (v) => {
-        setSlider(id, Math.round(v * 100));
-      },
-    })),
+    ...volumeRows(mix),
   ];
 }
 

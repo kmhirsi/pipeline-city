@@ -109,9 +109,8 @@ export const REGIONS: Record<string, Description> = {
     nerd: 'CLI display driven by the PCH through the HDMI path. Rows 0-3 POST, 5 status, 8 the job output.',
   },
   crate: {
-    title: 'Inventory',
-    plain:
-      'Spare parts you own but have not fitted. Open the inventory (top bar) and drag them onto the matching socket.',
+    title: 'Parts',
+    plain: 'Spare parts you own but have not fitted. Open Parts (key 1) and drag them onto the matching socket.',
     nerd: 'The inventory: purchases land here; parts only change while the machine is off.',
   },
   tray: {

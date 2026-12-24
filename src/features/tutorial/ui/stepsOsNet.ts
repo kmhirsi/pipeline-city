@@ -32,7 +32,7 @@ const OS_STEPS: StepDef[] = [
     title: 'Grow your client base',
     flag: null,
     done: (s) => s.level.level >= 3 || ownsStorage(s) || Boolean(s.os),
-    text: 'Every job you deliver adds to your client base, and your level grows with it. Higher levels bring more clients and better pay, though clients wait less. The OS opens at Level 3 and the network at Level 4. Keep delivering jobs, and hover the speed button at the top right to speed up the waiting.',
+    text: 'Every job you deliver adds to your client base, and your level grows with it. Higher levels bring more clients and better pay, though clients wait less. The OS opens at Level 3 and the network at Level 4. Keep delivering jobs, and hover the speed control in the clock tab (top right) to speed up the waiting.',
     // Waiting means serving: the next key is lit (then the port while it is dragged), so the player is never left wondering what to do.
     targets: (s, drag) => (s.plugged || !s.tray[0] ? [] : plugTarget(s, drag, s.tray[0])),
     meter: levelMeter,
@@ -165,7 +165,7 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Place the router',
     flag: 'routerInstalled',
-    text: 'Put the router in its spot next to the monitor. You can do this while the machine is running. Drag it from the inventory to the lit spot.',
+    text: 'Put the router in its spot next to the monitor. You can do this while the machine is running. Drag it from Parts to the lit spot.',
     targets: (s) => [
       ...invOf(s, 'router').map((i) => `inv:${i.id}`),
       ...invOf(s, 'router').flatMap((i) => i.freeSlots),

@@ -1,7 +1,7 @@
 import { assert, describe, expect, it } from 'vitest';
 
 // Ticket #46 (motion and reduced motion). Every transition and animation in the UI uses a duration token, and the system's reduced-motion
-// rule shortens or stops it. Reads the UI sheets (tokens.css and ui.css), the boot screen (index.html) and the 3D cues' CSS
+// rule shortens or stops it. Reads the UI sheets (tokens.css, ui.css and shell.css), the boot screen (index.html) and the 3D cues' CSS
 // (cues3d.ts): no DOM, no browser.
 // No @types/node in this project: the file system is reached through untyped imports (tests only).
 // @ts-expect-error -- no @types/node in this project
@@ -28,7 +28,8 @@ const read = (name: string): string => fs.readFileSync(nodeUrl.fileURLToPath(new
 const strip = (s: string): string => s.replaceAll(/\/\*[\s\S]*?\*\//gu, '');
 const tokens = strip(read('tokens.css'));
 const ui = strip(read('ui.css'));
-const sheet = `${tokens}\n${ui}`;
+const shell = strip(read('shell.css'));
+const sheet = `${tokens}\n${ui}\n${shell}`;
 // The boot screen's sheet (index.html) and the 3D cues' CSS (a template string in cues3d.ts) are motion too.
 const html = strip(read('../../../index.html').replaceAll(/<!--[\s\S]*?-->/gu, ''));
 const cues = strip(read('../../features/board/render/three/cues3d.ts'));

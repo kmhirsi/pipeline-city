@@ -98,15 +98,10 @@ body {
   pointer-events: none;
 }
 
-/* Glass: every panel and bar. Translucent, blurred, hairline border, no shadow. */
+/* Glass: the cards the game shell does not draw (shell.css has the HUD, the dock, the drawers and the messages). */
 .card,
-.hud-side,
-.dock,
-.dockbar,
 .picker,
-.inv,
-.notice,
-.toast {
+.inv {
   background: linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 45%), var(--panel);
   border: 1px solid var(--glass-line);
   border-radius: 1rem;
@@ -225,16 +220,9 @@ button.bad {
   flex: 1;
 }
 
-.value,
-.time {
+.value {
   font-family: var(--mono);
   font-weight: 700;
-}
-
-.time {
-  font-weight: 500;
-  color: var(--mute);
-  font-size: 0.733rem;
 }
 
 .card {
@@ -246,155 +234,7 @@ button.bad {
   font-weight: 700;
 }
 
-/* HUD: edge tabs. Each tab touches a screen edge, is a flat shade with no border, radius or blur, and cuts its free corners at 45 degrees. */
-.hud {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0;
-  pointer-events: none;
-}
-
-.hud-side {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.667rem;
-  padding: 0.8rem 1.6rem;
-  min-height: 2.667rem;
-  box-sizing: border-box;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
-#hud .hud-side {
-  pointer-events: auto;
-}
-
-/* the fill is a pseudo-element, so the tab's own box does not clip the menus that open from it */
-.hud-side::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--c-shade-86);
-  clip-path: var(--tab-clip, none);
-}
-
-.hud-left {
-  --tab-clip: polygon(0 0, 100% 0, 100% calc(100% - 0.9rem), calc(100% - 0.9rem) 100%, 0 100%);
-
-  gap: 0.4rem 0.8rem;
-  padding-left: 0.8rem;
-}
-
-.hud-center {
-  --tab-clip: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 0.9rem),
-    calc(100% - 0.9rem) 100%,
-    0.9rem 100%,
-    0 calc(100% - 0.9rem)
-  );
-
-  position: absolute;
-  left: 50%;
-  top: 0;
-  transform: translateX(-50%);
-}
-
-.hud-right {
-  --tab-clip: polygon(0 0, 100% 0, 100% 100%, 0.9rem 100%, 0 calc(100% - 0.9rem));
-
-  margin-left: auto;
-  justify-content: flex-end;
-  position: relative;
-  z-index: 2;
-  gap: 0.15rem;
-  padding: 0.267rem;
-}
-
-.slow-note {
-  flex-basis: 100%;
-  font: 500 0.667rem var(--mono);
-  color: var(--mute);
-  text-align: right;
-}
-
-.slow-note .mute {
-  color: var(--mute);
-} /* (its menu opens over the level card, which sits later in the bar) */
-
-/* The level sits alone at the top centre, out of the stats bar. */
-
-/* Pause/play and the speed: collapsed to the play state and the current speed, the rest open on hover, focus or tap. */
-.speedctl {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-}
-
-.speedctl .pp,
-.speedctl .zs {
-  padding: 0.2rem 0.4rem;
-  line-height: 0;
-}
-
-.speedctl .pp-state {
-  margin-left: 0.3rem;
-  font-size: 0.7rem;
-  line-height: 1;
-}
-
-.speedctl .zs[aria-pressed='false'] {
-  opacity: 0.55;
-}
-
-.speedctl .zs[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-@media (width <= 82em) {
-  .hud-center {
-    top: calc(var(--bar-h, 2.667rem) + 0.533rem);
-  }
-}
-
-.money {
-  font: 700 1.133rem var(--mono);
-  color: var(--accent);
-  letter-spacing: 0.01em;
-}
-
-.stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.267rem;
-  white-space: nowrap;
-}
-
-.stat .label {
-  font-size: 0.633rem;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--mute);
-}
-
-.stat .value {
-  font: 700 0.8rem var(--mono);
-}
+/* (the HUD's edge tabs, the dock and the drawers: shell.css) */
 
 /* A chip is a quiet pill: a faint fill, no outline. Only its meaning colours it (ok, warn, bad: a tint and a coloured word), never decoration. */
 .chip {
@@ -526,26 +366,6 @@ button.chip[aria-pressed='true'] {
   margin: 0.2rem 0;
 }
 
-.invbtn {
-  position: relative;
-  padding: 0.2rem 0.533rem;
-}
-
-.invbtn .count {
-  font: 700 0.7rem var(--mono);
-  padding: 0 0.333rem;
-  min-width: 1.067rem;
-  text-align: center;
-  border-radius: 99rem;
-  background: var(--accent);
-  color: var(--on);
-  line-height: 1rem;
-}
-
-.invbtn.on {
-  border-color: var(--accent);
-}
-
 .pulse {
   animation: pulse var(--d-loop) ease-in-out infinite;
 }
@@ -595,60 +415,6 @@ button.chip[aria-pressed='true'] {
     border-color: color-mix(in srgb, var(--warn) 30%, transparent);
     box-shadow: inset 0 0 0 1px transparent;
   }
-}
-
-.invbar {
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
-  pointer-events: none;
-}
-
-.invbar > * {
-  pointer-events: auto;
-}
-
-/* The dock: one glass bar, its buttons grouped by hairlines (shelf and shop | lenses | reference). A button is bare until pointed at; the open panel's button is tinted. */
-.dockbar {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.133rem;
-  padding: 0.233rem;
-  max-width: 100%;
-  box-sizing: border-box;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-}
-
-.dockbar .invbtn {
-  padding: 0.3rem 0.7rem;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 0.7rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.dockbar .invbtn:hover:not(:disabled) {
-  background: var(--veil);
-  border-color: transparent;
-}
-
-.dockbar .invbtn.on {
-  background: var(--sel-bg);
-  color: var(--accent);
-  border-color: transparent;
-}
-
-.dock-sep {
-  align-self: stretch;
-  flex: none;
-  width: 1px;
-  margin: 0.4rem 0.267rem;
-  background: var(--glass-line);
 }
 
 /* Meters (the small bar, the stats drawer, the reputation) */
@@ -930,7 +696,6 @@ button.chip[aria-pressed='true'] {
 }
 
 .picker .close,
-.dock .close,
 .inv .close {
   position: absolute;
   top: 0.4rem;
@@ -1959,24 +1724,7 @@ button.buy {
   }
 }
 
-/* Bottom stack: notices, hint toasts, the tutorial card and the inventory shelf, centred, in that order (top to bottom). */
-.stack {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.6rem 0.6rem;
-  pointer-events: none;
-}
-
-.stack > * {
-  pointer-events: auto;
-}
+/* (the bottom stack, the shelf over the dock: shell.css) */
 
 /* Before a game the main menu (z 58) covers the page: its notice stands above it, so it is read at full strength and its x can be pressed. Settings (90) stay above. */
 .stack.over-menu {
@@ -2222,43 +1970,6 @@ button.buy {
   transition: opacity var(--d-med) ease;
 }
 
-.invbtn.pulse {
-  outline-offset: 0.15rem;
-}
-
-/* Stats drawer (right side), kept as before but quieter */
-.dock {
-  position: fixed;
-  top: 4rem;
-  right: 0.533rem;
-  bottom: 3.8rem;
-  width: 18rem;
-  overflow-y: auto;
-  z-index: 20;
-  padding: 0.667rem 0.733rem;
-  scrollbar-width: thin;
-}
-
-#hud .dock {
-  pointer-events: auto;
-}
-
-.dock h2 {
-  margin: 0 0 0.4rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-
-.dock h3 {
-  margin: 0.667rem 0 0.267rem;
-  font-size: 0.633rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--mute);
-  font-weight: 600;
-}
-
 .kv {
   display: flex;
   justify-content: space-between;
@@ -2376,56 +2087,6 @@ button.buy {
 
 .tooltip b {
   font-size: 0.8rem;
-}
-
-.notice {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: min(100%, 28rem);
-  box-sizing: border-box;
-  border-color: color-mix(in srgb, var(--warn) 60%, transparent);
-  color: var(--warn);
-  font-weight: 600;
-  font-size: 1rem;
-  padding: 0.5rem 0.8rem;
-}
-
-/* The error states (the notice, the toast, the crash panel, "Starting…") hold text that decides what the player does next: 1 rem, and a backing that is near solid,
-   so the text keeps 4.5:1 over the lightest pixel behind it (the translucent glass alone gives the warn colour 2.2:1 over white; "Starting…" has the same backing). */
-.notice,
-.toast,
-.modal.crash {
-  background: color-mix(in srgb, var(--menu-solid) 96%, transparent);
-}
-
-.notice > span {
-  flex: 1;
-}
-
-.notice button {
-  font-size: 1rem;
-}
-
-.toasts {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  width: min(100%, 24rem);
-}
-
-.toast {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.4rem 0.55rem;
-  font-size: 1rem;
-}
-
-.toast button {
-  font-size: 1rem;
-  padding: 0.15rem 0.4rem;
 }
 
 /* Level-up banner: a short, non-blocking card with the new unlocks as small chips (Toasts.tsx). */
@@ -2546,9 +2207,11 @@ button.buy {
   padding: 0.35rem 0.8rem;
 }
 
-/* The crash screen (CrashPanel.tsx): the headline, a few chips, and the whole report in a scrolling block on request. */
+/* The crash screen (CrashPanel.tsx): the headline, a few chips, and the whole report in a scrolling block on request. Its text decides what the
+   player does next: the backing is near solid, so the text keeps 4.5:1 over the lightest pixel behind it. */
 .modal.crash {
   width: min(100%, 44rem);
+  background: color-mix(in srgb, var(--menu-solid) 96%, transparent);
   max-height: 100%;
   overflow: hidden;
 }
@@ -2625,7 +2288,7 @@ button.buy {
   font: 750 6vmin/1.15 var(--ui);
   letter-spacing: 0.04em;
   color: #e2eaff;
-  text-shadow: 0 0.2vmin 2.4vmin rgb(2 6 18 / 60%);
+  text-shadow: none; /* (ADR 0001: the menu family has no shadow) */
   transition: opacity var(--d-long) ease;
 }
 
@@ -2710,60 +2373,12 @@ button.buy {
   min-height: 0;
 }
 
-.ctl-cols {
-  display: flex;
-  gap: 0.5rem 1.6rem;
-  flex-wrap: wrap;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-.ctl-cols section {
-  flex: 1 1 18rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
 .ctl h3 {
   margin: 0 0 0.2rem;
   font: 600 0.75rem var(--ui);
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--mute);
-}
-
-.ctl-row {
-  display: grid;
-  grid-template-columns: 8.4rem 1fr;
-  gap: 0.6rem;
-  align-items: baseline;
-  font-size: 0.85rem;
-}
-
-.ctl-k {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.2rem;
-}
-
-.ctl-k i {
-  font-style: normal;
-  color: var(--mute);
-  font-size: 0.75rem;
-  margin-right: 0.2rem;
-}
-
-.ctl kbd {
-  font-size: 0.78rem;
-  padding: 0.1rem 0.45rem;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
 }
 
 .mm-card {
@@ -2831,33 +2446,8 @@ button.buy {
   }
 }
 
-@media (aspect-ratio <= 1/1) and (width >= 40em) {
-  #hud:has(.inv) .dock {
-    right: 20.2rem;
-  }
-}
-
 /* Narrow (phones): picker, stats and the tutorial become sheets; the shelf is a short strip. */
 @media (width <= 48em) {
-  .money {
-    font-size: 1.1rem;
-  }
-
-  .hide-narrow {
-    display: none;
-  }
-
-  .lvl-word {
-    display: none;
-  }
-
-  .dock {
-    inset: auto 0.4rem 0;
-    width: auto;
-    max-height: 46vh;
-    border-radius: 0.8rem 0.8rem 0 0;
-  }
-
   .tooltip {
     max-width: calc(100vw - 1.1rem);
   }
@@ -2869,41 +2459,6 @@ button.buy {
   .inv-hint {
     display: none;
   }
-}
-
-#hud:has(.inv) .dock {
-  bottom: 15rem;
-}
-
-@media (aspect-ratio <= 1/1) and (width >= 40em) {
-  #hud:has(.inv) .dock {
-    bottom: 0.533rem;
-  }
-}
-
-@media (width <= 48em) {
-  #hud:has(.inv) .dock {
-    bottom: 0;
-  }
-}
-
-/* New game dialog (NewGame.tsx): a modal with two choices. */
-.ng-back {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(4 8 24 / 60%);
-  padding: 1rem;
-  backdrop-filter: blur(0.3rem);
-}
-
-/* Before a game the dialogs dim the room less: it is the title screen's picture. */
-
-.title:not(.gone) ~ .ng-back {
-  background: radial-gradient(ellipse 80% 70% at 50% 58%, rgb(4 8 24 / 12%), rgb(4 8 24 / 60%));
 }
 
 .ng {
@@ -2922,135 +2477,7 @@ button.buy {
   font-size: 1.3rem;
 }
 
-.ng-choices {
-  display: flex;
-  gap: 0.8rem;
-  flex-wrap: wrap;
-}
-
-.ng-choice {
-  flex: 1 1 16rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-  text-align: left;
-  padding: 0.9rem;
-  border: 1px solid var(--glass-line);
-  color: var(--ink);
-  cursor: pointer;
-  border-radius: 0.8rem;
-  background: var(--veil);
-}
-
-.ng-choice:focus-visible {
-  outline: 0.133rem solid var(--accent);
-  outline-offset: 0.133rem;
-}
-
-.ng-choice.on {
-  background: color-mix(in srgb, var(--accent) 10%, var(--veil));
-  box-shadow: inset 0 0 0 1px var(--sel-line);
-  border-color: transparent;
-}
-
-.ng-choice .t {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-.ng-choice .d {
-  color: var(--mute);
-}
-
-.ng-sub {
-  display: flex;
-  gap: 0.4rem;
-  margin-top: 0.3rem;
-  flex-wrap: wrap;
-}
-
-.ng-sub button {
-  padding: 0.2rem 0.6rem;
-}
-
-.ng-actions {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.ng-warn {
-  color: var(--bad);
-  margin-right: auto;
-}
-
-.ng-note {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--warn);
-  font-size: 0.85rem;
-}
-
-/* HUD level bar (Levels.tsx): level badge, name, progress as small cells to the next threshold, the client base as a fraction. */
-.lvl {
-  gap: 0.4rem;
-  padding: 0.2rem 0.5rem 0.2rem 0.25rem;
-  border-radius: 0;
-  background: none;
-  border: 0;
-}
-
-.lvl-cells {
-  display: inline-flex;
-  gap: 0.333rem;
-}
-
-.lvl-cells i {
-  width: 0.733rem;
-  height: 0.733rem;
-  box-sizing: border-box;
-  background: var(--c-trace);
-}
-
-.lvl-n {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.333rem;
-  height: 1.333rem;
-  padding: 0 0.2rem;
-  box-sizing: border-box;
-  border-radius: 99rem;
-  background: var(--accent);
-  color: var(--on);
-  font: 700 0.733rem var(--mono);
-}
-
-.lvl-name {
-  font-weight: 600;
-  max-width: 9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lvl-num {
-  font: 600 0.667rem var(--mono);
-  color: var(--mute);
-}
-
-.lvl-chip {
-  font: 700 0.667rem var(--ui);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  padding: 0.2rem 0.55rem;
-  border-radius: 99rem;
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background: var(--glass-hi);
-}
+/* (the HUD level bar, Levels.tsx: shell.css) */
 
 /* Milestone screen (Levels.tsx): a centred modal, the ladder of levels as cards. */
 
@@ -3071,13 +2498,6 @@ button.buy {
   gap: 0.5rem;
   padding: 0.9rem 1rem 0.8rem;
   animation: pop-in var(--d-trace) ease both;
-}
-
-.ms-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.8rem;
 }
 
 .ms h2 {
@@ -3537,30 +2957,7 @@ button.buy {
   color: var(--mute);
 }
 
-/* Power bill chip and its detail popover (PowerBill.tsx, src/features/economy/GAME.md "The power bill"). */
-.bill {
-  position: relative;
-  display: inline-flex;
-}
-
-.bill > .chip {
-  cursor: pointer;
-  font-family: var(--mono);
-}
-
-.bill-pop {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  left: 0;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 17rem;
-  max-width: calc(100vw - 1.6rem);
-  padding: 0.667rem;
-}
-
+/* The power bill's details (PowerBill.tsx, src/features/economy/GAME.md "The power bill"): a section of the Machine drawer's Power tab. */
 .bill-pop dl {
   margin: 0;
   display: grid;
@@ -4553,11 +3950,6 @@ button.buy {
   font-size: 0.75rem;
 }
 
-/* Paused pill (Space), and the tutorial question in the New game dialog */
-.ng-q {
-  margin-right: 0.3rem;
-}
-
 /* Category icons: icon-only chips, the group name with its icon. */
 .inv-chips button.ic {
   padding: 0.15rem 0.5rem;
@@ -4699,23 +4091,6 @@ button.buy {
   padding: 0.8rem 0.9rem;
   gap: 0.6rem;
   animation: pop-in var(--d-trace) ease both;
-}
-
-.shop-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding-right: 2rem;
-}
-
-.shop-head .close {
-  position: absolute;
-  right: 0;
-  top: 0;
-  border: 0;
-  padding: 0.2rem 0.33rem;
-  line-height: 0;
 }
 
 .shop-title {
@@ -4917,10 +4292,6 @@ button.buy {
     padding-bottom: 0.4rem;
   }
 
-  #hud:has(.inv) .dock {
-    right: 15.6rem;
-  }
-
   .modal-back.dlg-back {
     padding-bottom: 1rem;
   }
@@ -5003,11 +4374,8 @@ button.buy {
   opacity: 0.85;
 }
 
-/* Trace panel: the engine's event log and the step buttons (bottom left, over the board) */
+/* Trace panel: the engine's event log and the step buttons (the Machine drawer's Trace tab) */
 .tracedock {
-  inset: auto auto 3.6rem 0.75rem;
-  width: min(30rem, 92vw);
-  max-height: 46vh;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -5214,28 +4582,6 @@ button.buy {
   gap: 0.6rem;
   font-size: 0.8rem;
   animation: pop-in var(--d-trace) ease both;
-}
-
-.alm-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding-right: 2rem;
-  flex-wrap: wrap;
-}
-
-.ospanel .alm-head {
-  flex-wrap: wrap;
-}
-
-.alm-head .close {
-  position: absolute;
-  right: 0;
-  top: 0;
-  border: 0;
-  padding: 0.2rem 0.33rem;
-  line-height: 0;
 }
 
 .alm-title {
@@ -10231,213 +9577,6 @@ button.buy {
   opacity: 0;
 }
 
-.st-stack {
-  gap: 0;
-  max-width: 46rem;
-}
-
-.st-rail {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.3rem;
-  margin: 1.4rem 0 0 4.26rem;
-}
-
-.st-tab {
-  display: inline-flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  justify-content: center;
-  white-space: nowrap;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.8rem 0.3rem 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 0.3rem;
-  background: none;
-  color: var(--c-mute);
-  font:
-    600 0.9rem/1.2 var(--f-sans),
-    sans-serif;
-  cursor: pointer;
-}
-
-.st-tab:hover {
-  color: var(--c-ink);
-}
-
-.st-tab[aria-selected='true'] {
-  color: var(--c-ink);
-  border-color: var(--c-accent);
-  text-decoration: underline;
-  text-decoration-color: var(--c-accent);
-  text-underline-offset: 0.3rem;
-}
-
-.st-tab[aria-selected='true'] .st-tag {
-  background: var(--c-accent);
-  color: var(--c-void);
-  border-radius: 0.247rem;
-}
-
-.st-tab:focus-visible {
-  outline: 0.133rem solid var(--c-accent);
-  outline-offset: 0.1rem;
-}
-
-.st-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0.9rem 0 0 4.26rem;
-}
-
-.st-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.6rem 1rem;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.55rem 0.75rem;
-  background: rgb(255 255 255 / 2%);
-  color: var(--c-ink);
-  font: inherit;
-  text-align: left;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-}
-
-.st-row.on {
-  border-color: var(--c-accent);
-  background: rgb(255 255 255 / 10%);
-}
-
-.st-row:focus-visible {
-  outline: none;
-}
-
-.st-row:hover {
-  border-color: rgb(150 170 255 / 25%);
-}
-
-.st-name {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.st-name b {
-  font:
-    600 0.95rem/1.25 var(--f-sans),
-    sans-serif;
-}
-
-.st-help {
-  font:
-    500 0.78rem/1.35 var(--f-sans),
-    sans-serif;
-  color: var(--c-mute);
-}
-
-.st-vals {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.25rem;
-}
-
-.st-val {
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--c-trace);
-  border-radius: 0.25rem;
-  background: none;
-  color: var(--c-mute);
-  font:
-    600 0.8rem/1.2 var(--f-sans),
-    sans-serif;
-  cursor: pointer;
-}
-
-.st-val:hover {
-  color: var(--c-ink);
-}
-
-.st-val[aria-checked='true'] {
-  color: var(--c-void);
-  background: var(--c-accent);
-  border-color: var(--c-accent);
-}
-
-.st-val:focus-visible {
-  outline: 0.133rem solid var(--c-accent);
-  outline-offset: 0.1rem;
-}
-
-.st-track {
-  position: relative;
-  width: 12rem;
-  max-width: 100%;
-  height: 1.2rem;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-}
-
-.st-track::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 0.3rem;
-  margin-top: -0.15rem;
-  border-radius: 0.15rem;
-  background: var(--c-trace);
-}
-
-.st-fill {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  height: 0.3rem;
-  margin-top: -0.15rem;
-  border-radius: 0.15rem;
-  background: var(--c-accent);
-}
-
-.st-thumb {
-  position: absolute;
-  top: 50%;
-  width: 0.95rem;
-  height: 0.95rem;
-  margin: -0.475rem 0 0 -0.475rem;
-  border-radius: 50%;
-  background: var(--c-ink);
-  box-shadow: 0 0 0 0.133rem var(--c-void);
-}
-
-.st-num {
-  min-width: 3.4rem;
-  text-align: right;
-  font:
-    600 0.85rem/1 var(--f-mono),
-    monospace;
-  color: var(--c-ink);
-}
-
-.st-row[role='slider'] {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-
-.st-act {
-  cursor: pointer;
-}
-
 .st-now {
   margin: 0.6rem 0 0;
   font:
@@ -10446,117 +9585,11 @@ button.buy {
   color: var(--c-mute);
 }
 
-.st-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1.2rem 0 0 4.26rem;
-}
-
-.st-foot-btn {
-  padding: 0.3rem 0.9rem;
-  border: 1px solid var(--c-trace);
-  border-radius: 0.25rem;
-  background: none;
-  color: var(--c-ink);
-  font:
-    600 0.85rem/1.2 var(--f-sans),
-    sans-serif;
-  cursor: pointer;
-}
-
-.st-foot-btn:hover {
-  border-color: var(--c-accent);
-}
-
-.st-foot-btn:focus-visible {
-  outline: 0.133rem solid var(--c-accent);
-  outline-offset: 0.1rem;
-}
-
 .st-peek {
   touch-action: none;
   user-select: none;
   -webkit-touch-callout: none;
 } /* a popover inside a bar: the bar's blur cannot reach it, so it is nearly opaque */
-
-/* The top bar: what you earn and spend | what the machine does | (sandbox) its tools. A hairline between the groups. */
-.hud-grp {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.7rem;
-}
-
-.hud-sep {
-  align-self: stretch;
-  flex: none;
-  width: 1px;
-  margin: 0.3rem 0;
-  background: var(--glass-line);
-}
-
-.hud-sbx {
-  gap: 0.3rem;
-}
-
-/* Tutorial step 1 stages the HUD (SPEC.md §5.11): hidden, not removed, so the layout does not jump when it comes back. */
-#hud.staged .hud-sys,
-#hud.staged .hud-sep,
-#hud.staged .time,
-#hud.staged .stat,
-#hud.staged .bill,
-#hud.staged .hud-sbx,
-#hud.staged .hud-center,
-#hud.staged .speedctl,
-#hud.staged .slow-note {
-  visibility: hidden;
-}
-
-.hud .money {
-  font-size: 1.2rem;
-  letter-spacing: 0;
-  text-shadow: 0 0 1.2rem color-mix(in srgb, var(--accent) 38%, transparent);
-}
-
-@media (width <= 70em) {
-  .hud-sep {
-    display: none;
-  }
-
-  .hud-left {
-    column-gap: 0.7rem;
-  }
-}
-
-/* A phone: the stats take the room the controls leave, and the controls keep one row. The game clock is the first to go. */
-@media (width <= 48em) {
-  .hud-left {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-left: 0.667rem;
-  }
-
-  .hud-left .time {
-    display: none;
-  }
-
-  .hud-right {
-    flex: none;
-    flex-wrap: nowrap;
-  }
-}
-
-.speedctl .pp[aria-pressed='true'],
-.speedctl .zs[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--sel-bg);
-  border-color: transparent;
-}
-
-.speedctl .seg {
-  gap: 0.1rem;
-}
 
 .build .mode-bar .seg {
   border-radius: 0;
@@ -10569,9 +9602,8 @@ button.buy {
   }
 }
 
-/* Popovers that open from the bar (menu, sandbox tools, jobs, power bill). */
+/* Popovers that open from the bar (sandbox tools, jobs). */
 .sbx-pop,
-.bill-pop,
 .sbj-pop {
   background: linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 45%), var(--pop);
   backdrop-filter: none;
@@ -10580,22 +9612,13 @@ button.buy {
     inset 0 1px 0 rgb(255 255 255 / 7%);
 }
 
-.sbx-pop,
-.bill-pop {
-  padding: 0.8rem 0.9rem;
-  gap: 0.5rem;
-}
-
 /* stylelint-disable-next-line no-duplicate-selectors -- the two blocks cannot merge: rules between them set the same properties at equal specificity, so moving either would change the cascade */
 .sbx-pop {
+  padding: 0.8rem 0.9rem;
+  gap: 0.5rem;
   max-height: calc(100vh - 5.5rem);
   overflow-y: auto;
   scrollbar-width: thin;
-}
-
-/* The level sits in its own glass bar: the pill inside needs no second box. */
-.hud-center .lvl {
-  background: transparent;
 }
 
 .sbx-pop h4,
@@ -10613,130 +9636,7 @@ button.buy {
   outline-offset: 1px;
 }
 
-/* The dock keeps its place; on a narrow screen its labels are gone and the icons sit close. */
-@media (width <= 48em) {
-  .dockbar {
-    gap: 0;
-    padding: 0.2rem;
-  }
-
-  .dockbar .invbtn {
-    padding: 0.4rem 0.6rem;
-  }
-}
-
-/* Phone: one top tab. Its first row is the money, the speed and the menu; its second row is the level. It is one flat shade with no chamfers.
-   The power bill, phase, net, OS and slow motion are rows in the menu (Hud.tsx); the dock's lenses fold into one "Lens" branch (LensBranch.tsx). */
-.lens-branch,
-.lens-pop {
-  display: contents;
-}
-
-.lens-toggle {
-  display: none;
-}
-
-@media (width <= 48em) {
-  .hud {
-    flex-wrap: wrap;
-  }
-
-  .hud::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--c-shade-86);
-  }
-
-  .hud-side::before {
-    display: none;
-  }
-
-  .hud-sys,
-  .hud-sep,
-  .hud .bill > .chip {
-    display: none;
-  }
-
-  .hud-right {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .hud-center {
-    position: static;
-    transform: none;
-    order: 3;
-    width: 100%;
-    justify-content: center;
-    padding: 0 1.067rem 0.8rem;
-  }
-
-  .speedctl .speeds > button:not(.on) {
-    display: none !important;
-  }
-
-  .bill-pop {
-    position: fixed;
-    top: calc(var(--tabs-h, 5.6rem) + 0.4rem);
-    left: 0.667rem;
-    right: 0.667rem;
-  }
-
-  .menu-info {
-    font: 600 0.733rem var(--ui);
-    color: var(--mute);
-    padding: 0.333rem 0.467rem;
-  }
-
-  .lens-branch {
-    position: relative;
-    display: inline-flex;
-  }
-
-  .lens-toggle {
-    display: inline-flex;
-  }
-
-  .lens-pop {
-    display: none;
-  }
-
-  .lens-branch.open .lens-pop {
-    display: flex;
-    flex-direction: column;
-    gap: 0.133rem;
-    position: absolute;
-    bottom: calc(100% + 0.6rem);
-    left: 50%;
-    transform: translateX(-50%);
-    min-width: 9.5rem;
-    padding: 0.35rem;
-    border-radius: 0.8rem;
-    background: var(--pop);
-    border: 1px solid var(--glass-line);
-    box-shadow: 0 1.2rem 2.6rem rgb(0 0 0 / 50%);
-  }
-
-  .lens-pop .invbtn {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 0.45rem 0.7rem;
-  }
-
-  .lens-pop .hide-narrow {
-    display: inline;
-  }
-
-  .lens-toggle.on {
-    color: var(--accent);
-    background: var(--sel-bg);
-    border-color: transparent;
-  }
-}
-
-/* Dialogs: a scrim and a soft blur sit on .modal-back and .ng-back themselves (the glass inside a fading layer cannot blur). The cards are
+/* Dialogs: a scrim and a soft blur sit on .modal-back themselves (the glass inside a fading layer cannot blur). The cards are
    nearly opaque. Before a game the menu behind goes away while a dialog is up, so the two never overlap. */
 .mainmenu[inert] {
   opacity: 0;
@@ -10749,10 +9649,6 @@ button.buy {
   background:
     linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 45%),
     color-mix(in srgb, var(--menu-solid) 93%, transparent);
-}
-
-.ng-actions button {
-  padding: 0.4rem 1rem;
 }
 
 button:hover:not(:disabled) {
@@ -10798,10 +9694,6 @@ button.decline.armed {
 .modal button.danger {
   color: var(--bad);
   border-color: color-mix(in srgb, var(--bad) 55%, transparent);
-}
-
-.lvl-cells i.on {
-  background: var(--c-ink);
 }
 
 .sbx-row input[type='number'] {
@@ -10902,7 +9794,6 @@ button.decline.armed {
   background: var(--warn);
 }
 
-.joblog .alm-head .close,
 .joblog button.link {
   background: none;
   border-radius: 0;
@@ -11140,21 +10031,6 @@ button.decline.armed {
   background: rgb(255 255 255 / 6%);
   border-style: dashed;
   opacity: 0.6;
-}
-
-.hud-right button:not(.on) {
-  background: transparent;
-  border-color: transparent;
-}
-
-.speedctl .seg > button {
-  margin: 0;
-  border-radius: 0.5rem;
-  font-size: 0.7rem;
-}
-
-.hud-right button.on {
-  border-color: transparent;
 }
 
 .sbx-pop h4:not(:first-child),
@@ -11479,13 +10355,7 @@ button.decline.armed {
   content: attr(data-tag);
 }
 
-/* the utility line is as tall as a row (3.2 rem); its tag sits centred in it */
-.pl-util-tag {
-  margin: 0.8rem 0;
-}
-
-.pl-row.pl-chip .pl-tag,
-.pl-util-tag.pl-chip {
+.pl-row.pl-chip .pl-tag {
   background: var(--c-accent);
   color: var(--c-void);
   border-radius: 0.247rem;
@@ -11539,49 +10409,6 @@ button.decline.armed {
   outline: none;
 }
 
-.pl-util {
-  flex: none;
-  background: none;
-  border: 0;
-  padding: 0.2rem 0;
-  font:
-    500 0.933rem/1.45 var(--f-sans),
-    sans-serif;
-  color: var(--c-mute);
-  cursor: pointer;
-  display: inline-flex;
-  flex-direction: column;
-}
-
-.pl-util-meta {
-  font:
-    500 0.8rem/1.35 var(--f-mono),
-    monospace;
-  color: var(--c-mute);
-}
-
-.pl-util:focus-visible {
-  outline: none;
-  color: var(--c-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--c-accent);
-  text-decoration-thickness: 0.125rem;
-  text-underline-offset: 0.25rem;
-}
-
-.pl-util:disabled {
-  opacity: 0.5;
-}
-
-.pl-tp {
-  position: absolute;
-  font:
-    500 0.68rem/1 var(--f-mono),
-    monospace;
-  color: var(--c-mute);
-  pointer-events: none;
-}
-
 .pl-hints {
   flex: none;
   margin: 1.17rem 0 0 4.26rem;
@@ -11601,39 +10428,8 @@ button.decline.armed {
     padding: 3.4rem 1.6rem 1.6rem;
   }
 
-  .st-rail,
-  .st-list,
-  .st-foot,
   .pl-menu.settings .pl-hints {
     margin-left: 0;
-  }
-
-  .st-rail {
-    gap: 0.15rem;
-  }
-
-  .st-tab {
-    flex: 1 1 0;
-    padding: 0.3rem 0.2rem;
-    gap: 0.2rem;
-    font-size: 0.78rem;
-  }
-
-  .st-tab .st-tag {
-    display: none;
-  }
-
-  .st-row,
-  .st-row[role='slider'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .st-vals {
-    justify-content: flex-start;
-  }
-
-  .st-track {
-    width: 100%;
   }
 
   .pl-menu.settings .pl-title {
@@ -11642,15 +10438,6 @@ button.decline.armed {
 }
 
 @media (height <= 34em) {
-  .st-list {
-    gap: 0.2rem;
-    margin-top: 0.5rem;
-  }
-
-  .st-help {
-    display: none;
-  }
-
   .pl-menu.settings .pl-stack {
     padding-top: 3.6rem;
   }
@@ -11679,10 +10466,6 @@ button.decline.armed {
 .pl-trace .unlit,
 .pl-trace .lit {
   stroke-width: 0.125rem;
-}
-
-.pl-menu .pl-tp {
-  display: block;
 }
 
 #boot.menu .boot-bar,
@@ -11727,28 +10510,6 @@ button.decline.armed {
   margin: 4.32rem 0 0 3.95rem;
 }
 
-.pl-util-row {
-  flex: 0 0 100%;
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 2.133rem;
-}
-
-.pl-util-tag::before {
-  content: '';
-  display: block;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--c-trace);
-}
-
-.pl-util-tag.pl-chip::before {
-  background: var(--c-void);
-}
-
-.pl-util-item,
 .pl-sub {
   display: inline-flex;
   flex-wrap: wrap;
@@ -11756,8 +10517,7 @@ button.decline.armed {
   gap: 0.4rem 1.067rem;
 }
 
-.pl-sub-item,
-.pl-sub .menu-info {
+.pl-sub-item {
   flex: none;
   border: 0;
   background: none;
@@ -11767,12 +10527,6 @@ button.decline.armed {
     sans-serif;
   color: var(--c-mute);
   cursor: pointer;
-}
-
-.pl-sub .menu-info {
-  font-family: var(--f-mono), monospace;
-  font-size: 0.8rem;
-  cursor: default;
 }
 
 .pl-sub-item:hover {
@@ -11818,11 +10572,6 @@ button.decline.armed {
   }
 }
 
-/* The dock (the bottom bar, `.invbar`) is hidden while Paused is open (SPEC §5.10): its buttons would cover the spine's utility line. */
-#hud:has(.pl-menu.paused) .invbar {
-  visibility: hidden;
-}
-
 /* A short desktop window (SPEC §6.4 step 7): the title steps down one size (at display size it reaches the HUD bar at 1366 x 768); the stack scrolls
    only if the spine still does not fit. */
 @media (width >= 48.01em) and (height <= 50em) {
@@ -11865,20 +10614,15 @@ button.decline.armed {
   }
 }
 
-/* Coarse pointers (SPEC §6.6, §10): the menu rows, the utility buttons and their list items are at least 48 px tall at every UI size. The UI size
+/* Coarse pointers (SPEC §6.6, §10): the menu rows and their list items are at least 48 px tall at every UI size. The UI size
    scales rem, so 3.2 rem divided by it is 48 px at the 15 px root minimum; max() keeps the scaled height where it is the larger one. */
 @media (pointer: coarse) {
   .pl-menu .pl-row:not(.hero) {
     min-height: max(3.2rem, calc(3.2rem / var(--ui-scale, 1)));
   }
 
-  .pl-menu .pl-util,
   .pl-menu .pl-sub-item {
     min-height: calc(3.2rem / var(--ui-scale, 1));
-  }
-
-  .pl-menu .pl-util {
-    justify-content: center;
   }
 }
 
@@ -11941,18 +10685,6 @@ button.decline.armed {
   font:
     500 0.8rem/1 var(--f-mono),
     monospace;
-  color: var(--c-mute);
-}
-
-.pl-vals {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-}
-
-.pl-vals .pl-label {
-  font-size: 2.133rem;
-  margin-right: 1.067rem;
   color: var(--c-mute);
 }
 
@@ -12034,8 +10766,7 @@ button.decline.armed {
     gap: 0;
   }
 
-  .pl-hints,
-  .pl-menu .pl-tp {
+  .pl-hints {
     display: none;
   }
 
@@ -12075,61 +10806,6 @@ button.decline.armed {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.3rem;
-}
-
-.pl-val {
-  min-height: 3rem;
-  padding: 0.4rem 0;
-  border: 0;
-  background: none;
-  font:
-    600 2.133rem/1.1 var(--f-cond),
-    sans-serif;
-  color: var(--c-mute);
-  cursor: pointer;
-}
-
-.pl-val[aria-checked='true'] {
-  color: var(--c-ink);
-}
-
-.pl-val + .pl-val::before {
-  content: '';
-  display: inline-block;
-  width: 1.4rem;
-  height: 0.125rem;
-  margin: 0 1.067rem 0.25rem;
-  background: var(--c-trace);
-  vertical-align: middle;
-}
-
-.pl-val:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-decoration-color: var(--c-accent);
-  text-decoration-thickness: 0.125rem;
-  text-underline-offset: 0.25rem;
-}
-
-.pl-val:hover:not(:disabled) {
-  background: none;
-  border-color: transparent;
-  color: var(--c-ink);
-}
-
-/* The WB row and its warn line under it (SPEC §5.4): the warn sits outside the button, at the label's x (4.26 rem desktop, 4.6 rem phone). */
-.pl-wb {
-  flex: 0 0 100%;
-  width: 100%;
-}
-
-.pl-wb-warn {
-  margin: 0.4rem 0 0;
-  padding-left: 4.26rem;
-  font:
-    500 0.8rem/1.35 var(--f-mono),
-    monospace;
-  color: var(--c-warn);
 }
 
 .pl-facts {
@@ -12200,10 +10876,6 @@ button.decline.armed {
   .pl-row.hero .pl-label,
   .pl-row.branch .pl-meta-row {
     white-space: normal;
-  }
-
-  .pl-wb-warn {
-    padding-left: 4.6rem;
   }
 }
 
@@ -12792,25 +11464,6 @@ button.decline.armed {
   border-radius: 0;
 }
 
-.speedctl .speeds > button:not(.on) {
-  display: none;
-}
-
-.speedctl:hover .speeds > button {
-  display: inline-block;
-  animation: fade-in var(--d-med) ease both;
-}
-
-.speedctl:focus-within .speeds > button {
-  display: inline-block;
-  animation: fade-in var(--d-med) ease both;
-}
-
-.speedctl.open .speeds > button {
-  display: inline-block;
-  animation: fade-in var(--d-med) ease both;
-}
-
 .lvlmodal .lvl-actions button:focus-visible {
   outline: 0.133rem solid var(--c-accent);
   outline-offset: 0.2rem;
@@ -12880,12 +11533,6 @@ button.decline.armed {
 
 .mode .bench-tabs button:hover:not(:disabled) {
   color: var(--ink);
-}
-
-/* stylelint-disable-next-line selector-not-notation -- the chained :not() keeps the specificity; :not(a, b) would lower it */
-.hud-right button:hover:not(:disabled):not(.on) {
-  background: var(--veil);
-  border-color: transparent;
 }
 
 /* Studio screens (Build my PC, Gallery): a bar is one glass pill with bare buttons in it; the pressed one is tinted. The key hints sit back. */
@@ -13099,20 +11746,10 @@ button.decline.armed {
   clip-path: polygon(var(--ch) 0, 100% 0, 100% 100%, var(--ch) 100%, 0 calc(100% - var(--ch)), 0 var(--ch));
 }
 
-/* ADR 0001 / SPEC rules 5 and 6 for the in-game family (#72): the HUD, the dock, Paused, Settings, Controls and New game in game have no border, glass,
-   shadow, glow or gradient, and no radius above a 4 px chip. A chosen state shows by its tint or its underline. */
-.title,
-.hud .money {
-  text-shadow: none !important;
-}
-
+/* ADR 0001 / SPEC rules 5 and 6 for the menu family (#72): Paused, Settings, Controls and New game in game have no border, glass, shadow, glow or
+   gradient, and no radius above a 4 px chip. A chosen state shows by its tint or its underline. (The HUD and the dock have their own skin: shell.css.) */
 #hud > .title {
   pointer-events: none;
-}
-
-:is(.hud, .dockbar, .ctl, .pl-menu.settings) :is(button, .chip, kbd, .st-row, .st-val) {
-  border: 0 !important;
-  box-shadow: none !important;
 }
 
 /* stylelint-disable-next-line selector-not-notation -- the chained :not() keeps the specificity; :not(a, b) would lower it */
@@ -13136,15 +11773,6 @@ button.decline.armed {
 
 .build.bld-tabs[data-layout='desk'] .bld-inst.closed > :not(.bld-mtog) {
   display: none;
-}
-
-/* The staged dock is the one "Inventory" tab (SPEC 5.11: 150 wide, centred): its other items are not drawn, so the tab does not run under the card. */
-#hud.staged .dockbar > :not(:first-child) {
-  display: none;
-}
-
-.hud .chip {
-  border-radius: 0.2rem;
 }
 
 .modal.crash .chips .chip {

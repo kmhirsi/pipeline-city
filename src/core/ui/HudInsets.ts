@@ -69,7 +69,7 @@ function coverCard(next: Inset, r: DOMRect, screen: Screen): void {
 function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | null {
   let invKept = kept;
   let invSeen = false;
-  for (const el of document.querySelectorAll('.dock, .inv, .invbar, .tut')) {
+  for (const el of document.querySelectorAll('.k-drawer, .inv, .invbar, .tut')) {
     const r = el.getBoundingClientRect();
     if (r.width === 0) {
       continue;

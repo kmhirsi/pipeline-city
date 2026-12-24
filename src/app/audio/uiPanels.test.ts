@@ -110,14 +110,20 @@ describe('panels', () => {
 
   it('the Build my PC row does not play a transition cue over the open cue', () => {
     // (the menu rows share one button: only New game and Gallery name a transition)
-    expect(src('src/core/ui/panels/MainMenu.tsx')).toContain(
+    expect(src('src/core/ui/panels/mainMenuParts.tsx')).toContain(
       "data-cue-next={r.key === 'new' || r.key === 'gallery' ? 'ui_transition_in' : undefined}",
     );
   });
 
   // The machine list has no close X of its own: the Build flyout's X closes it. The Paused menu closes with Resume (ui_back).
+  // A panel closes with its own X, or through the kit's `PanelHead` (`onClose`), whose X carries the cue (checked below).
   it.each(CLOSABLE)('the %s panel plays ui_panel_close', (_name, file) => {
-    expect(src(file)).toMatch(/data-cue="ui_panel_close"/u);
+    expect(src(file)).toMatch(/data-cue="ui_panel_close"|<PanelHead\b[^>]*\bonClose=/u);
+  });
+
+  it('the kit PanelHead close button plays ui_panel_close', () => {
+    const tag = openingTags(src('src/core/ui/kit/Panel.tsx'), 'button').find((t) => t.includes('onClick={onClose}'));
+    expect(tag).toContain('data-cue="ui_panel_close"');
   });
 });
 
@@ -171,7 +177,7 @@ const SLIDER_FILES: [string, string][] = [
 describe('sliders', () => {
   // The Settings screen draws its sliders itself (UI size, render scale, brightness, the four volumes): `slideTo` ticks on each 5 % step.
   it('the Settings sliders tick on each 5 % step', () => {
-    const code = src('src/core/ui/panels/Settings.tsx');
+    const code = src('src/core/ui/panels/settingsParts.tsx');
     expect(code).toContain("playCue('ui_slider_tick')");
     expect(code).toContain('sliderStep(');
   });

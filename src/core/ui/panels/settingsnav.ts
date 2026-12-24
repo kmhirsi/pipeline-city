@@ -6,13 +6,13 @@ import { moveFocus } from '../menuNav';
 /** The screen that opened Settings. `paused`: the in-game menu, which Back shows again (SPEC §9). */
 export type SettingsFrom = 'menu' | 'paused' | 'studio';
 
-/** The five tabs on the rail, in order. `tag` is the small code shown on each tab. */
+/** The five tabs (the groups of the list at the left), in order. */
 export const SETTINGS_TABS = [
-  { id: 'quality', name: 'Quality', tag: 'IF' },
-  { id: 'display', name: 'Display', tag: 'ID' },
-  { id: 'light', name: 'Light', tag: 'EX' },
-  { id: 'detail', name: 'Detail', tag: 'MEM' },
-  { id: 'interface', name: 'Interface', tag: 'WB' },
+  { id: 'quality', name: 'Quality' },
+  { id: 'display', name: 'Display' },
+  { id: 'light', name: 'Light' },
+  { id: 'detail', name: 'Detail' },
+  { id: 'interface', name: 'Interface' },
 ] as const;
 export type SettingsTabId = (typeof SETTINGS_TABS)[number]['id'];
 
@@ -22,12 +22,12 @@ export const SETTINGS_ROWS: Record<SettingsTabId, readonly string[]> = {
   display: ['Render scale', 'Frame limit', 'Brightness', 'Auto-adjust'],
   light: ['Shadows', 'Room lamps', 'Lamp shadows', 'Ambient occlusion', 'Bloom'],
   detail: ['Anti-aliasing', 'Textures', 'Filtering', 'Live chips', 'Particles'],
-  interface: ['UI size', 'Mute', 'Master', 'Music', 'Sounds', 'Ambience'],
+  interface: ['UI size', 'Zoom slow motion', 'Mute', 'Master', 'Music', 'Sounds', 'Ambience'],
 };
 
 /**
- * The tab selected for a key. ← → step through the tabs and wrap; Home and End jump to the ends. Only the tab list takes them:
- * with a row focused, the tab stays. ↑ ↓ never move the tab.
+ * The tab selected for a key. The next-tab keys (↓, and → for a list drawn as a row) and the previous-tab keys (↑, ←) step through the tabs
+ * and wrap; Home and End jump to the ends. Only the tab list takes them: with a row focused, the tab stays.
  */
 export function railMove(rail: { at: number; count: number }, key: string, railFocused: boolean): number {
   const { at, count } = rail;
@@ -35,9 +35,11 @@ export function railMove(rail: { at: number; count: number }, key: string, railF
     return at;
   }
   switch (key) {
+    case 'ArrowDown':
     case 'ArrowRight': {
       return (at + 1) % count;
     }
+    case 'ArrowUp':
     case 'ArrowLeft': {
       return (at - 1 + count) % count;
     }

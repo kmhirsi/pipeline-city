@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A · In game, room view</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      .patch { position: absolute; left: 500px; top: 926px; width: 170px; height: 48px; backdrop-filter: blur(10px); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
+      .guide { left: 0; top: 98px; width: 392px; flex-direction: column; padding: 16px 20px 16px 24px; gap: 11px; --fill: var(--surface-solid); }
+      .guide .top { display: flex; align-items: center; gap: 10px; }
+      .guide .top .lab { display: inline-flex; align-items: center; gap: 7px; color: var(--cyan); }
+      .guide .top .lab svg.i { width: 14px; height: 14px; }
+      .guide .top .n { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--ink-3); }
+      .guide h3 { font: 600 25px/1.1 var(--cond); letter-spacing: 0.02em; }
+      .guide p { font-size: 14.5px; color: var(--ink-2); }
+      .guide p b { color: var(--ink); font-weight: 600; }
+      .guide .acts { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+      .target { left: 1213px; top: 418px; width: 60px; height: 46px; --b: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-campaign.jpg)">
+      <div class="patch"></div>
+
+      <i class="brk target"></i>
+      <div class="pin" style="left: 1243px; top: 410px">
+        <div class="tag ch c-tl c-br"><i class="led cy"></i>CPU socket <span class="faint">empty</span></div>
+        <div class="stem" style="height: 14px"></div>
+      </div>
+
+      <div class="isle guide f-l c-tr c-br lit" id="guide">
+        <div class="top">
+          <span class="lab"><i data-i="flag"></i>Guide</span>
+          <span class="pips sm cy" id="gp"></span>
+          <span class="n">1 / 8</span>
+        </div>
+        <h3>Install the processor</h3>
+        <p>Every computer has a brain. Open <b>Parts</b>, then put the processor on the lit socket.</p>
+        <div class="acts">
+          <button class="btn sm primary">Show me</button>
+          <button class="btn sm ghost">Skip the guide</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.HUD = { hot: 'parts' };
+    </script>
+    <script src="hud.js"></script>
+    <script>
+      document.querySelector('#gp').outerHTML = pips(1, 8, 'sm cy');
+    </script>
+    <script src="icons.js"></script>
+    <script src="trace.js"></script>
+    <script>
+      // the lit trace: from the Guide card to the button it talks about
+      whenReady(() => {
+        const g = box('#guide');
+        const d = box('.dock .d.hot');
+        const y = d.t - 34;
+        trace([[28, g.b + 1], [28, y], [d.cx, y], [d.cx, d.t - 3]], true);
+        via(d.cx, d.t - 2, true, 8);
+      });
+    </script>
+  </body>
+</html>

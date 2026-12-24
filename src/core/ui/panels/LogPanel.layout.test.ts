@@ -25,7 +25,10 @@ const nodeUrl = urlMod;
 
 const fs = fsMod;
 
-const css: string = fs.readFileSync(nodeUrl.fileURLToPath(new URL('../ui.css', import.meta.url)), 'utf8');
+const sheet = (name: string): string =>
+  fs.readFileSync(nodeUrl.fileURLToPath(new URL(`../${name}`, import.meta.url)), 'utf8');
+// (Hud.tsx imports ui.css, then shell.css: the rules of shell.css are the later ones)
+const css = `${sheet('ui.css')}\n${sheet('shell.css')}`;
 
 interface Rule {
   media: string[];
@@ -180,16 +183,10 @@ function cascade(prop: string, selectors: string[], c: Ctx): string | undefined 
   return best?.value;
 }
 
-/** The selectors that reach the Log card (LogPanel.tsx: `card almanac joblog`), at any state of its list. */
-const LOG = [
-  '.card',
-  '.almanac',
-  '.joblog',
-  '.card.almanac',
-  '.almanac.joblog',
-  '.card.almanac.joblog',
-  '.card.almanac.joblog.jl-none',
-];
+/** The selectors that reach the Log window (LogPanel.tsx: `card almanac joblog k-win`), at any state of its list. The window is a `.k-win` plate (shell.css). */
+const LOG = ['#hud .k-win', '#hud .k-win.joblog', '#hud .k-win.jl-none'];
+/** The scrim behind the window (`.k-win-back`). */
+const BACK = ['#hud .k-win-back'];
 /** Three sizes: a desktop, a phone in portrait, and a phone in landscape (touch). */
 const CONTEXTS: Ctx[] = [
   { w: 1920, h: 1080, coarse: false },
@@ -217,10 +214,16 @@ describe('the Log panel look (ui.css, ADR 0001, SPEC §1 rules 5 to 7)', () => {
       expect(NO_GLASS.has(cascade('text-shadow', LOG, c)), `text-shadow at ${at}`).toBe(true);
     });
 
-    it(`fills with the one in-game backing, not a gradient, at ${at} (ADR 0001, SPEC rules 6 and 7)`, () => {
-      expect(cascade('background-color', LOG, c), `background-color at ${at}`).toBe('var(--c-shade-86)');
+    it(`fills with the one plate colour, not a gradient, at ${at} (ADR 0001, SPEC rules 6 and 7)`, () => {
+      // the plate draws its own fill from `--fill`; the box itself has no background
+      expect(cascade('--fill', LOG, c), `--fill at ${at}`).toBe('var(--k-plate-solid)');
+      expect([undefined, 'none'], `background at ${at}`).toContain(cascade('background', LOG, c));
       expect([undefined, 'none'], `background-image at ${at}`).toContain(cascade('background-image', LOG, c));
-      expect(String(cascade('background', LOG, c)), `background at ${at}`).not.toMatch(
+    });
+
+    it(`dims the scene behind it with a flat scrim, not a blur or a gradient, at ${at}`, () => {
+      expect(NO_GLASS.has(cascade('backdrop-filter', BACK, c)), `scrim backdrop-filter at ${at}`).toBe(true);
+      expect(String(cascade('background', BACK, c)), `scrim background at ${at}`).not.toMatch(
         /gradient|--c-void|--c-stage|--c-panel/u,
       );
     });

@@ -6,14 +6,9 @@ import { snapshot, speed } from '@/app/store';
 import { scrubCursor, scrubRange, scrubShown, scrubTarget, selectScrub, traceOpen } from '@/app/scrub';
 import { CoreRateTracker } from '../render/core/corestats';
 import { tileModels } from '../render/core/coretiles';
-import { Icon } from '@/core/ui/kit/Icons';
 import { CardTrace, CpuTrace } from './TraceLines';
 import * as machine from './TraceMachine';
 import { buffer, goTo, gpuShown, kernelShown, rev, shown } from './tracestate';
-
-const toggleTrace = () => {
-  traceOpen.value = !traceOpen.value;
-};
 
 /** Per-core rates between the snapshots (a render without a new snapshot leaves them as they are). */
 const coreRates = new CoreRateTracker();
@@ -117,6 +112,7 @@ function scrubbedCard(cards: readonly machine.Card[]): machine.Card | undefined 
   return cards.find((c) => `gpu:${c.slot}` === target);
 }
 
+/** The Machine drawer's Trace tab (the drawer mounts it while the tab is open, `traceOpen`). */
 export function TracePanel(): JSX.Element | null {
   const s = snapshot.value;
   const box = useTraceEffects(s?.pipe?.stored?.events);
@@ -131,13 +127,10 @@ export function TracePanel(): JSX.Element | null {
   const cards = s?.gpus ?? [],
     card = scrubbedCard(cards);
   return (
-    <aside class="dock tracedock" aria-label="Trace">
-      <button type="button" class="close" aria-label="Close trace" onClick={toggleTrace}>
-        <Icon name="close" size={11} />
-      </button>
+    <div class="tracedock">
       <div class="trace-head">
-        <b>Trace</b>
-        <span class="mute"> cycle {s?.cycle ?? 0}</span>
+        <b>Cycle</b>
+        <span class="mute"> {s?.cycle ?? 0}</span>
       </div>
       <machine.TraceHealth items={s?.health ?? []} />
       <machine.TracePrograms s={s} />
@@ -150,6 +143,6 @@ export function TracePanel(): JSX.Element | null {
       ) : (
         <CpuTrace box={box} lines={buffer.lines.filter((l) => on.has(l.group))} on={on} at={at} paused={paused} />
       )}
-    </aside>
+    </div>
   );
 }

@@ -83,7 +83,7 @@ export function runAt(s: Speed): void {
 export function openControlsFromMenu(): void {
   batch(() => {
     controlsFromMenu.value = true;
-    menuReturnFocus.value = 'Controls';
+    menuReturnFocus.value = 'Help'; // (Controls is an entry of the Help row's list)
     controlsOpen.value = true;
     gameMenuOpen.value = false;
   });

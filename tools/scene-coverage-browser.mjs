@@ -109,7 +109,7 @@ export const SCENES = {
   async hud(page, { url, prod }) {
     await openMenu(page, url);
     await page.click('.pl-row:has-text("New game")');
-    await page.click('.pl-val:has-text("Sandbox")');
+    await page.click('.ng-card[data-mode="sandbox"]');
     await page.click('button:has-text("Start")');
     // a production build has no dev hook: wait for the canvas
     await (prod

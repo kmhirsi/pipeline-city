@@ -163,7 +163,7 @@ try {
   } else {
     // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
     await p.click('.pl-row:has-text("New game")');
-    await p.click('.pl-val:has-text("Sandbox")');
+    await p.click('.ng-card[data-mode="sandbox"]');
     await p.click('button:has-text("Start")');
     if (PROD) {
       await p.waitForSelector('canvas', { timeout: 20_000 });

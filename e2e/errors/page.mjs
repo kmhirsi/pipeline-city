@@ -269,6 +269,6 @@ export const menuCovered = async (s) =>
  */
 export async function exportFromMenu(s) {
   await s.page.click('.menu > button[aria-label="Menu"]');
-  await s.page.click('.pl-menu.paused button.pl-util:has-text("Files")');
+  await s.page.click('.pl-menu.paused .pl-row.pl-branch:has-text("Files")');
   await s.page.click('.pl-menu.paused .pl-sub-item:has-text("Export game")');
 }

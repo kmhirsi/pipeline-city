@@ -1,8 +1,7 @@
-// The HUD's speed rail: pause, the slow-motion switch and the speed steps.
+// The HUD's speed rail (the Clock tab, top right): pause and the speed steps.
 
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
-import { lastRunSpeed, speed, toggleZoomSlow, togglePause, zoomSlowOn } from '../../app/store';
+import { lastRunSpeed, speed, togglePause } from '../../app/store';
 import { SPEEDS } from '../../worker/protocol';
 import { Icon } from './kit/Icons';
 import { holdActive, runAt } from './state';
@@ -37,7 +36,7 @@ function pauseButton(v: number, held: boolean) {
   return (
     <button
       type="button"
-      class="icon pp"
+      class="k-ibtn pp"
       data-cue="silent"
       aria-label={label}
       title={title}
@@ -48,28 +47,8 @@ function pauseButton(v: number, held: boolean) {
         }
       }}
     >
-      <Icon name={v === 0 && !held ? 'play' : 'pause'} size={14} />
+      <Icon name={v === 0 && !held ? 'play' : 'pause'} size={16} />
       {v === 0 && <span class="pp-state">{held ? 'Held' : 'Paused'}</span>}
-    </button>
-  );
-}
-
-function zoomSlowButton() {
-  return (
-    <button
-      type="button"
-      class="icon zs"
-      data-cue="ui_click"
-      aria-label="Slow down when zoomed in"
-      aria-pressed={zoomSlowOn.value}
-      title={
-        zoomSlowOn.value
-          ? 'Slow motion when zoomed in: on (click to turn off)'
-          : 'Slow motion when zoomed in: off (click to turn on)'
-      }
-      onClick={toggleZoomSlow}
-    >
-      <Icon name="gauge" size={14} />
     </button>
   );
 }
@@ -80,10 +59,9 @@ interface Rail {
   /** The step the rail shows as current (the last run speed while paused). */
   shown: number;
   held: boolean;
-  setOpen: (open: boolean) => void;
 }
 
-function speedStep(x: (typeof runSteps)[number], { v, shown, held, setOpen }: Rail) {
+function speedStep(x: (typeof runSteps)[number], { v, shown, held }: Rail) {
   return (
     <button
       key={x}
@@ -95,7 +73,6 @@ function speedStep(x: (typeof runSteps)[number], { v, shown, held, setOpen }: Ra
       onClick={() => {
         if (!phoneLayout()) {
           runAt(x);
-          setOpen(false);
         } else if (!held) {
           runAt(nextSpeed(shown));
         }
@@ -107,24 +84,18 @@ function speedStep(x: (typeof runSteps)[number], { v, shown, held, setOpen }: Ra
 }
 
 function speedSteps(rail: Rail) {
-  const { shown, held, setOpen } = rail;
+  const { shown, held } = rail;
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the buttons inside take the keys; the group only catches taps on its gaps
     <div
-      class="seg speeds"
+      class="k-seg speeds"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset would change the rail's markup and style
       role="group"
       aria-label="Speed"
       onClick={(e) => {
-        // phone: a tap on a step button is handled by that button; a tap on the gap between steps steps here
-        if (phoneLayout()) {
-          if (!held && !onButton(e)) {
-            runAt(nextSpeed(shown));
-          }
-        }
-        // a speed button runs its speed and closes the rail (above): the click that bubbles here must not reopen it
-        else if (!onButton(e)) {
-          setOpen(true);
+        // phone: the rail shows one step, and a tap on it or on the gap beside it steps to the next speed (the button handles its own tap)
+        if (phoneLayout() && !held && !onButton(e)) {
+          runAt(nextSpeed(shown));
         }
       }}
     >
@@ -133,21 +104,15 @@ function speedSteps(rail: Rail) {
   );
 }
 
+/** The clock's controls: pause, then every speed step (a phone shows the current step only, and a tap steps it). */
 export function SpeedControl(): JSX.Element {
-  const [open, setOpen] = useState(false);
   const v = speed.value,
     shown = v === 0 ? lastRunSpeed.value : v,
     held = holdActive.value;
   return (
-    <div
-      class={`speedctl ${open ? 'open' : ''}`}
-      onMouseLeave={() => {
-        setOpen(false);
-      }}
-    >
+    <div class={`speedctl ${v === 0 ? 'stopped' : ''}`}>
       {pauseButton(v, held)}
-      {!phoneLayout() && zoomSlowButton()}
-      {speedSteps({ v, shown, held, setOpen })}
+      {speedSteps({ v, shown, held })}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // The HUD of a campaign game for `tools/menu-matrix.mjs` (ticket #39, SPEC §5.12). Real clicks and keys. The phone layout is the one below
-// 48em (ui.css, Hud.tsx's `phoneLayout`): one top tab, the speed steps on a tap, the power bill and the machine status in the menu, and the
-// Lens branch on the dock. This part starts the game and checks the bar, the pause and the speed.
+// 48em (ui.css, Hud.tsx's `phoneLayout`): the three top tabs stay, the speed shows one step that a tap advances, and the Overlay group is one
+// button that opens a branch. This part starts the game and checks the tabs, the dock, the View ladder, the Overlay group, the pause and the speed.
 import { check, checkNoPageError } from './menu-matrix-check.mjs';
 import { outDir } from './menu-matrix-config.mjs';
 import { lenses, menu } from './menu-matrix-hud-menu.mjs';
@@ -52,8 +52,8 @@ const skipTutorial = async (/** @type {Page} */ page, /** @type {string} */ tag)
 /** A campaign game: New game, Campaign, Start (the same two clicks as the new-game screen says). */
 const startCampaign = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
   await page.getByRole('button', { name: /^New game/u }).click();
-  await page.locator('.pl-val', { hasText: /^Campaign$/u }).click();
-  await page.getByRole('button', { name: /^Start$/u }).click();
+  await page.locator('.ng-card[data-mode="campaign"]').click();
+  await page.locator('.pl-menu.newgame .pl-row.hero').click();
   await page.waitForSelector('header.hud', { timeout: 60_000 });
   // the first frame frames the room again (shot.mjs waits for the same): a click before it would hit the room, not the HUD
   await page.waitForFunction(() => globalThis.__board?.renderer.domElement.style.pointerEvents !== 'none', null, {
@@ -63,23 +63,41 @@ const startCampaign = async (/** @type {Page} */ page, /** @type {string} */ tag
   await skipTutorial(page, tag);
 };
 
-/** The controls of the bar and the rail. The HUD mounts after the skip: each control gets a little time before it counts as missing. */
+/** The controls of the three top tabs, the dock, the View ladder and the Overlay group. The HUD mounts after the skip: each control gets a little time before it counts as missing. */
 const bar = async (/** @type {Page} */ page, /** @type {string} */ tag, /** @type {boolean} */ phone) => {
-  check(await visible(page, '[aria-label="Menu"]'), `${tag}: the Menu button is on the bar`);
-  check(await visible(page, '.speedctl .pp'), `${tag}: the pause button is on the bar`);
-  check(await visible(page, '[data-hud="money"]'), `${tag}: the money is on the bar`);
-  check(await visible(page, '.hud-center .lvl'), `${tag}: the level is on the bar`);
-  if (phone) {
-    check(!(await visible(page, '.hud-sys')), `${tag}: the machine status is not on the top tab (it is in the menu)`);
-    check(
-      !(await visible(page, '[data-hud="bill"]')),
-      `${tag}: the power bill chip is not on the top tab (it is in the menu)`,
-    );
-    check((await page.locator('.speedctl .zs').count()) === 0, `${tag}: the slow-motion button is not on the rail`);
-  } else {
-    check(await visible(page, '.speedctl .zs'), `${tag}: the slow-motion button is on the rail`);
-    check(await visible(page, '[data-hud="bill"]'), `${tag}: the power bill chip is on the bar`);
+  const width = page.viewportSize()?.width ?? 0;
+  check(await visible(page, '.hud-left [data-hud="money"]'), `${tag}: the money is on the stats tab (top left)`);
+  check(await visible(page, '.hud-center .lvl'), `${tag}: the level is on the level tab (top centre)`);
+  check(
+    await visible(page, '.hud-right [aria-label="Menu"]'),
+    `${tag}: the Menu button is on the clock tab (top right)`,
+  );
+  check(await visible(page, '.hud-right .speedctl .pp'), `${tag}: the pause button is on the clock tab`);
+  check(
+    (await page.locator('.hud-right .speedctl .k-seg button').count()) > 0,
+    `${tag}: the speed steps are on the clock tab`,
+  );
+  check((await page.locator('.speedctl .zs').count()) === 0, `${tag}: there is no slow-motion button on the rail`);
+  // the stats tab drops the power read-out at 66em (1056 px) or less: the Machine drawer shows the bill there
+  check(
+    (await visible(page, '.hud-left [data-hud="bill"]')) === width > 1056,
+    `${tag}: the power read-out is on the stats tab only above 66em`,
+  );
+  for (const key of ['1', '2', '3', '4', '5']) {
+    check(await visible(page, `.dockbar [data-key="${key}"]`), `${tag}: the dock has its button ${key}`);
   }
+  for (const view of ['Room', 'Case', 'Board', 'Chip']) {
+    check(
+      (await page.locator('.hud-view .view-step', { hasText: view }).count()) === 1,
+      `${tag}: the View ladder has the step ${view}`,
+    );
+  }
+  check(
+    phone
+      ? (await page.locator('.hud-lens .lens-toggle').count()) === 1
+      : (await page.locator('.hud-lens .lensbtn').count()) >= 3,
+    `${tag}: the Overlay group has ${phone ? 'its one button' : 'Power, Airflow and Network'}`,
+  );
 };
 
 /** Pause: a click on the button, then Space (PauseKey) both toggle it. */
@@ -141,7 +159,7 @@ export async function hudScreen(
   await page.screenshot({ path: `${outDir}/hud-${vp.name}-game.png` });
   await pause(page, tag);
   await (phone ? speedTap(page, tag) : speedRail(page, tag));
-  await menu(page, vp, phone);
+  await menu(page, vp);
   await lenses(page, vp, phone);
   await fits(page, `${tag} lens`);
   checkNoPageError(errors, tag);

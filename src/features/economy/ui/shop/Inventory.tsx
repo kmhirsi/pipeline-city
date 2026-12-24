@@ -9,24 +9,21 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { StatCard } from './StatCard';
 import { kindIcon, kindLabel } from './shopdata';
 import { fitTarget, inventoryKind, inventoryOpen, toggleInventory } from '@/core/ui/state';
-import { AlmanacButton, InventoryButton, LogButton, OsButton, ShopButton } from './DockButtons';
-import { LensBranch } from './LensBranch';
+import { AlmanacButton, InventoryButton, LogButton, MachineButton, ShopButton } from './DockButtons';
 import { Tile } from './InventoryTile';
 
-/** The bottom bar: the inventory button sits where the shelf opens, so the button and its shelf are never far apart. */
+/** The dock (bottom centre): the five places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
 export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
-  // one glass bar in three groups: what the player owns and buys, the lenses on the machine, the references and monitors
   return (
     <div class="invbar">
-      <div class="dockbar" role="toolbar" aria-label="Panels">
+      <div class="dockbar k-plate" role="toolbar" aria-label="Panels">
+        <i class="dock-cap" aria-hidden="true" />
         <InventoryButton s={s} />
         <ShopButton />
-        <i class="dock-sep" aria-hidden="true" />
-        <LensBranch s={s} />
-        <i class="dock-sep" aria-hidden="true" />
+        <LogButton s={s} />
+        <MachineButton />
         <AlmanacButton />
-        <LogButton />
-        <OsButton s={s} />
+        <i class="dock-cap" aria-hidden="true" />
       </div>
     </div>
   );
@@ -147,20 +144,24 @@ function KindChips({ s }: { s: Snapshot }): JSX.Element | null {
 
 function InventoryHead({ s, fitLabel }: { s: Snapshot; fitLabel: string | null }): JSX.Element {
   return (
-    <header class="inv-head">
-      <span class="inv-title">
-        <Icon name="box" size={15} /> Inventory <b>{s.inventory.length}</b>
+    <header class="inv-head k-head">
+      <span class="k-head-ico" aria-hidden="true">
+        <Icon name="box" size={20} />
       </span>
+      <h2 class="k-title inv-title">
+        Parts <b>{s.inventory.length}</b>
+      </h2>
       {fitLabel === null ? <KindChips s={s} /> : <FitChip label={fitLabel} />}
+      <span class="inv-drag">Drag a part onto the board</span>
       <button
         type="button"
-        class="close"
+        class="k-close close"
         data-cue="ui_panel_close"
         aria-label="Close inventory"
-        title="Close"
+        title="Close (1)"
         onClick={toggleInventory}
       >
-        <Icon name="close" size={12} />
+        <Icon name="close" size={14} />
       </button>
     </header>
   );
@@ -244,7 +245,7 @@ export function InventoryPanel({ s }: { s: Snapshot }): JSX.Element | null {
   const info = infoPart(s, hover);
   return (
     <section
-      class={`inv ${away ? 'away' : ''} ${lifted ? 'drop' : ''} ${lifted && overInventory.value ? 'over' : ''}`}
+      class={`inv k-plate lit ${away ? 'away' : ''} ${lifted ? 'drop' : ''} ${lifted && overInventory.value ? 'over' : ''}`}
       data-cue="ui_panel_open"
       aria-label="Inventory"
     >

@@ -2,15 +2,14 @@
 // 1920 x 1080, 1366 x 768, 390 x 844 and 844 x 390. For each one it starts a campaign game (New game, Campaign, Start), skips the welcome
 // card, opens Menu and checks:
 //   - the GPU draws the board (no software renderer), and the page raises no error;
-//   - the Paused layer (.pl-menu.paused) is on screen, with one role="status" line "Paused. Clock stopped." and the spine rows (Resume first);
+//   - the Paused layer (.pl-menu.paused) is on screen, with one role="status" line "Paused. Clock stopped." and the six spine rows (Resume first, no Tools list);
 //   - Resume has focus, and the title sits above the spine (no overlap);
 //   - at 1366 x 768 and 844 x 390 the title starts below the HUD tabs that lie over it (rendered boxes);
 //   - the spine and the hints lie inside the window, and the page is not wider than the window. At 844 x 390 the content column
 //     scrolls (SPEC §6.5), so the check reads that the column scrolls and that the first and last spine rows are reached by scroll;
-//   - at 844 x 390 the utility row does not overlap the inventory bar. The dock is hidden while Paused (SPEC §5.10): then the overlap check has
+//   - at 844 x 390 the spine does not overlap the inventory bar. The dock is hidden while Paused (SPEC §5.10): then the overlap check has
 //     nothing to test and prints an info line that says so;
-//   - with a coarse pointer (CDP emulation, guarded: the check fails when the emulation does not apply), every spine row and utility
-//     label is at least 48 px tall (SPEC §10);
+//   - with a coarse pointer (CDP emulation, guarded: the check fails when the emulation does not apply), every spine row is at least 48 px tall (SPEC §10);
 //   - Esc closes the Paused layer.
 // It saves one screenshot per viewport in outDir (default: the system temp folder, not the repo).
 // Starts the dev server (PORT, default 5199) when it is not running. Exit code 0 when every check passes; 1 otherwise.
@@ -75,8 +74,9 @@ const browser = await chromium.launch({
  */
 async function openPaused(page) {
   await page.getByRole('button', { name: /^New game/u }).click();
-  await page.locator('.pl-val', { hasText: /^Campaign$/u }).click();
-  await page.getByRole('button', { name: /^Start$/u }).click();
+  await page.locator('.ng-card[data-mode="campaign"]').click();
+  // (a dispatched click: at 844 x 390 the Start button lies below the window, where a real click cannot reach it)
+  await page.locator('.pl-menu.newgame .pl-row.hero').dispatchEvent('click');
   await page.waitForSelector('header.hud', { timeout: 60_000 });
   await page.waitForFunction(
     () => !globalThis.__board || globalThis.__board.renderer.domElement.style.pointerEvents !== 'none',

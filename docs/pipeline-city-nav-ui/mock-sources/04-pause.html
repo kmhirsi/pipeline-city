@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pause menu</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      .p-scrim { position: absolute; inset: 0; background: radial-gradient(rgb(130 150 195 / 16%) 1px, transparent 1.6px) 0 0 / 28px 28px, linear-gradient(90deg, rgb(4 6 15 / 95%) 0, rgb(4 6 15 / 86%) 40%, rgb(4 6 15 / 70%) 100%); }
+      .state { display: inline-flex; align-items: center; gap: 10px; font: 600 14px/1 var(--cond); letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); }
+      .m-title .strip { position: relative; top: -9px; }
+      .facts { display: flex; gap: 20px; margin-top: 16px; font-size: 15px; color: var(--ink-2); }
+      .facts span { display: inline-flex; align-items: center; gap: 7px; }
+      .facts svg.i { width: 16px; height: 16px; color: var(--ink-3); }
+      .keys { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; padding: 6px 28px 18px 22px; }
+      .keys .g { padding-top: 14px; }
+      .keys .lab { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .keys .lab svg.i { width: 14px; height: 14px; }
+      .key { display: flex; align-items: center; gap: 12px; min-height: 36px; font-size: 14px; color: var(--ink-2); }
+      .key + .key { border-top: 1px solid var(--line); }
+      .key .ks { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; color: var(--ink-4); font-size: 12px; }
+      .sum { display: grid; grid-template-columns: repeat(4, 1fr); }
+      .sum .stat { height: 78px; padding: 0 22px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-board.jpg)">
+      <div class="p-scrim"></div>
+      <div class="m-col" style="width: 720px">
+        <span class="state" style="margin-top: 132px"><i data-i="pause" style="width: 16px; height: 16px"></i>Paused</span>
+        <h1 class="m-title" style="font-size: 86px; margin-top: 16px; white-space: nowrap">Hobby Shop<span class="strip"><i class="b"></i><i></i><i></i><i></i><i></i></span></h1>
+        <div class="facts" id="facts">
+          <span><i data-i="trophy"></i>Level 2</span>
+          <span><i data-i="clock"></i>Day 9, 10:14</span>
+          <span><i data-i="save"></i>Saved 2 min ago</span>
+        </div>
+
+        <div class="m-list" style="margin-top: 84px; width: 580px">
+          <div class="m-row on"><span class="cell"><i data-i="play"></i></span><span class="l">Resume</span><kbd>Esc</kbd></div>
+          <div class="m-row"><span class="cell"><i data-i="save"></i></span><span class="l">Save now</span></div>
+          <div class="m-row"><span class="cell"><i data-i="folder"></i></span><span class="l">Files</span><span class="s">Export, import, new game</span><i data-i="chev" class="go"></i></div>
+          <div class="m-row"><span class="cell"><i data-i="sliders"></i></span><span class="l">Settings</span></div>
+          <div class="m-row"><span class="cell"><i data-i="help"></i></span><span class="l">Help</span><span class="s">Replay the guide</span><i data-i="chev" class="go"></i></div>
+          <div class="m-row" style="margin-top: 22px"><span class="cell"><i data-i="exit"></i></span><span class="l">Main menu</span></div>
+        </div>
+      </div>
+      <div class="hints m-foot">
+        <span><kbd class="s">↑</kbd><kbd class="s">↓</kbd>Move</span>
+        <span><kbd class="s">Enter</kbd>Open</span>
+        <span><kbd class="s">Esc</kbd>Resume</span>
+      </div>
+
+      <div class="panel f-r c-tl" style="right: 0; top: 132px; width: 800px">
+        <div class="sum">
+          <div class="stat"><i data-i="dollar"></i><div class="sc"><span class="lab">Cash</span><span class="v">$1,240</span></div></div>
+          <div class="stat"><i data-i="star" class="gold"></i><div class="sc"><span class="lab">Reputation</span><span class="v">12</span></div></div>
+          <div class="stat"><i data-i="users"></i><div class="sc"><span class="lab">Clients</span><span class="v">2<small>/ 5</small></span></div></div>
+          <div class="stat"><i data-i="clock"></i><div class="sc"><span class="lab">Time played</span><span class="v">1:42<small>h</small></span></div></div>
+        </div>
+      </div>
+
+      <div class="panel f-r c-bl" style="right: 0; top: 222px; width: 800px">
+        <div class="p-head" style="padding-right: 28px">
+          <div class="p-ico cut"><i data-i="keys"></i></div>
+          <div class="p-title">Controls</div>
+          <div class="p-fill"></div>
+          <div class="seg"><button class="on">Mouse and keys</button><button>Touch</button></div>
+        </div>
+        <div class="keys">
+          <div class="g">
+            <span class="lab"><i data-i="eye"></i>View</span>
+            <div class="key">Pan the view<span class="ks"><kbd class="s">Drag</kbd></span></div>
+            <div class="key">Turn the view<span class="ks"><kbd class="s">Right-drag</kbd></span></div>
+            <div class="key">Zoom at the pointer<span class="ks"><kbd class="s">Scroll</kbd></span></div>
+            <div class="key">Fly to a part, or back<span class="ks"><kbd class="s">Double-click</kbd></span></div>
+            <div class="key">Whole room<span class="ks"><kbd class="s">R</kbd>or<kbd class="s">Home</kbd></span></div>
+            <div class="key">Board<span class="ks"><kbd class="s">B</kbd></span></div>
+            <div class="key">Processor<span class="ks"><kbd class="s">F</kbd></span></div>
+            <div class="key">Graphics card<span class="ks"><kbd class="s">G</kbd></span></div>
+          </div>
+          <div class="g">
+            <span class="lab"><i data-i="play"></i>Game</span>
+            <div class="key">Pause or resume<span class="ks"><kbd class="s">Space</kbd></span></div>
+            <div class="key">Parts, Shop, Jobs, Machine, Almanac<span class="ks"><kbd class="s">1</kbd>–<kbd class="s">5</kbd></span></div>
+            <div class="key">Pick a part<span class="ks"><kbd class="s">Click</kbd></span></div>
+            <div class="key">Fit a part from the shelf<span class="ks"><kbd class="s">Drag</kbd></span></div>
+            <div class="key">Power overlay<span class="ks"><kbd class="s">P</kbd></span></div>
+            <div class="key">Airflow overlay<span class="ks"><kbd class="s">A</kbd></span></div>
+            <div class="key">Network overlay<span class="ks"><kbd class="s">N</kbd></span></div>
+            <div class="key">Close what is open<span class="ks"><kbd class="s">Esc</kbd></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="icons.js"></script>
+    <script src="trace.js"></script>
+    <script>
+      // the lit trace: from the title strip, down the spine, to the row that has the focus
+      whenReady(() => {
+        const s = box('.strip i.b');
+        const cells = [...document.querySelectorAll('.m-row .cell')].map((c) => box(c));
+        const x = cells[0].cx;
+        const bend = box('#facts').b + 30;
+        trace([[s.cx, s.b + 8], [s.cx, bend], [x, bend], [x, cells[0].t - 9]], true);
+        for (let i = 0; i < cells.length - 1; i++) trace([[x, cells[i].b + 4], [x, cells[i + 1].t - 4]]);
+        const end = cells.at(-1).b;
+        trace([[x, end + 9], [x, end + 30]]);
+        via(x, end + 34, false, 8);
+      });
+    </script>
+  </body>
+</html>

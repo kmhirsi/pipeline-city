@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>B · Workstation</title>
+    <link rel="stylesheet" href="sys.css" />
+    <style>
+      .solid { position: absolute; background: rgb(8 10 15 / 97%); }
+      .dockd { position: absolute; display: flex; flex-direction: column; --fill: rgb(8 10 15 / 97%); }
+      .top { left: 0; right: 0; top: 0; height: 56px; border-bottom: 1px solid var(--line-2); display: flex; align-items: center; padding: 0 12px 0 14px; gap: 12px; }
+      .crumb { display: flex; margin-left: 6px; }
+      .crumb button { height: 32px; padding: 0 20px 0 22px; margin-left: -6px; display: inline-flex; align-items: center; gap: 8px; font: 500 14px/1 var(--sans); color: var(--ink-2); background: var(--cell-2); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%); }
+      .crumb button:first-child { margin-left: 0; padding-left: 12px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+      .crumb button svg.i { width: 16px; height: 16px; }
+      .crumb button.on { background: var(--cyan); color: var(--cyan-ink); font-weight: 600; }
+      .tstat { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); font: 600 19px/1 var(--cond); font-variant-numeric: tabular-nums; }
+      .tstat small { font: 500 12px/1 var(--mono); color: var(--ink-3); }
+      .tstat svg.i { width: 15px; height: 15px; color: var(--ink-3); }
+      .tstat svg.i.gold { color: var(--gold); }
+      .lv { display: flex; align-items: center; gap: 12px; position: absolute; left: 50%; transform: translateX(-50%); }
+      .lv .lvl-badge { width: 30px; height: 30px; font-size: 18px; }
+      .lv b { font: 600 19px/1 var(--cond); letter-spacing: 0.02em; }
+      .rail { left: 0; top: 56px; bottom: 32px; width: 78px; border-right: 1px solid var(--line-2); display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 6px; }
+      .rail .r { position: relative; width: 66px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: var(--ink-3); font: 600 11.5px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; border: 1px solid var(--line); background: linear-gradient(315deg, var(--line) 7px, transparent 0), var(--cell); background-origin: border-box; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+      .rail .r svg.i { width: 22px; height: 22px; stroke-width: 1.6; }
+      .rail .r.on { color: var(--cyan); border-color: var(--cyan-line); background: linear-gradient(315deg, var(--cyan) 7px, transparent 0), linear-gradient(90deg, rgb(59 227 255 / 22%), rgb(59 227 255 / 6%)); background-origin: border-box; box-shadow: inset 3px 0 0 var(--cyan); }
+      .rail .r .badge { position: absolute; top: 3px; right: 3px; min-width: 14px; height: 14px; font-size: 10px; padding: 0 3px; }
+      .rail .sp { flex: 1; }
+      .rail .lab { margin: 8px 0 2px; font-size: 10.5px; }
+      .rail .o { width: 46px; height: 40px; display: flex; align-items: center; justify-content: center; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); background: var(--cell); }
+      .rail .o svg.i { width: 19px; height: 19px; }
+      .sideb { left: 79px; top: 56px; bottom: 32px; width: 340px; }
+      .insp { right: 0; top: 56px; bottom: 32px; width: 380px; }
+      .status { left: 0; right: 0; bottom: 0; height: 32px; border-top: 1px solid var(--line-2); display: flex; align-items: center; gap: 20px; padding: 0 14px; font-size: 13px; color: var(--ink-3); }
+      .status span { display: inline-flex; align-items: center; gap: 7px; }
+      .status svg.i { width: 14px; height: 14px; }
+      .status .num { font-size: 12px; }
+      .grp { display: flex; align-items: center; gap: 10px; padding: 14px 18px 6px; }
+      .grp::after { content: ''; flex: 1; height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 4px, transparent 4px 9px); opacity: 0.6; order: 1; }
+      .grp .num { order: 2; }
+      .prow { position: relative; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 18px; }
+      .prow .th { width: 56px; height: 42px; background: radial-gradient(85% 85% at 50% 40%, rgb(150 175 230 / 15%) 0, transparent 75%); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; flex: none; }
+      .prow .th img { height: 40px; }
+      .prow b { display: block; font: 600 17px/1.1 var(--cond); letter-spacing: 0.02em; }
+      .prow small { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
+      .prow .q { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--ink-3); }
+      .prow.on { background: linear-gradient(90deg, rgb(59 227 255 / 20%), rgb(59 227 255 / 3%)); box-shadow: inset 3px 0 0 var(--cyan); }
+      .ring { left: 598px; top: 404px; width: 158px; height: 158px; --b: 26px; }
+      .hero { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; background: radial-gradient(70% 80% at 50% 45%, rgb(59 227 255 / 13%) 0, transparent 72%); border-bottom: 1px solid var(--line); }
+      .hero img { height: 142px; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 55%)); }
+      .hero .brk { inset: 12px; --b: 14px; --w: 1.5px; --c: var(--line-3); filter: none; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" style="background-image: url(img/bg-board.jpg)">
+      <i class="brk ring"></i>
+
+      <div class="solid top">
+        <div data-logo style="width: 30px; height: 30px"></div>
+        <div class="crumb">
+          <button><i data-i="room"></i>Room</button>
+          <button><i data-i="case"></i>Case</button>
+          <button class="on"><i data-i="board"></i>Board</button>
+          <button><i data-i="cpu"></i>Chip</button>
+        </div>
+        <div class="lv">
+          <div class="lvl-badge cut">2</div>
+          <b>Hobby Shop</b>
+          <span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>
+          <span class="num mute" style="font-size: 13px">2 / 5 clients</span>
+        </div>
+        <div class="p-fill"></div>
+        <div class="tstat"><i data-i="dollar"></i>$1,240</div>
+        <div class="tstat"><i data-i="star" class="gold"></i>12</div>
+        <div class="tstat"><i data-i="bolt"></i>186<small>W</small></div>
+        <div class="tstat"><i data-i="clock"></i>10:14<small>Day 9</small></div>
+        <button class="ibtn solid" style="width: 34px; height: 34px"><i data-i="pause"></i></button>
+        <div class="seg num"><button>1×</button><button class="on">2×</button><button>4×</button><button>8×</button><button>12×</button></div>
+        <button class="ibtn" style="width: 34px; height: 34px"><i data-i="menu"></i></button>
+      </div>
+
+      <div class="solid rail">
+        <button class="r on"><i data-i="box"></i>Parts<b class="badge">12</b></button>
+        <button class="r"><i data-i="cart"></i>Shop</button>
+        <button class="r"><i data-i="jobs"></i>Jobs<b class="badge">2</b></button>
+        <button class="r"><i data-i="gauge"></i>Machine</button>
+        <button class="r"><i data-i="book"></i>Almanac</button>
+        <div class="sp"></div>
+        <span class="lab">Overlay</span>
+        <button class="o"><i data-i="bolt"></i></button>
+        <button class="o"><i data-i="wind"></i></button>
+        <button class="o"><i data-i="net"></i></button>
+      </div>
+
+      <div class="dockd ch sideb f-l f-t f-b c-br">
+        <div class="p-head" style="height: 56px; padding-left: 18px">
+          <div class="p-title" style="font-size: 21px">Parts</div>
+          <span class="num faint" style="font-size: 13px">12</span>
+          <div class="p-fill"></div>
+          <button class="ibtn" style="width: 32px; height: 32px"><i data-i="search" style="width: 16px; height: 16px"></i></button>
+          <button class="ibtn" style="width: 32px; height: 32px"><i data-i="back" style="width: 16px; height: 16px"></i></button>
+        </div>
+        <div class="p-body">
+          <div class="grp"><span class="lab">Processor</span><span class="num faint" style="font-size: 11px">1</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/cpu1.webp" alt="" /></span><span><b>Tiny-5</b><small>Starter processor</small></span></div>
+          <div class="grp"><span class="lab">Memory</span><span class="num faint" style="font-size: 11px">3</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/ram1b.webp" alt="" /></span><span><b>DDR3 64K</b><small>64K · 3 W</small></span><span class="q">×2</span></div>
+          <div class="prow on"><span class="th"><img src="../../../public/stills/ram2.webp" alt="" /></span><span><b>DDR4 128K</b><small>128K · 4 W</small></span></div>
+          <div class="grp"><span class="lab">Cooling</span><span class="num faint" style="font-size: 11px">5</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/cooler1.webp" alt="" /></span><span><b>Tower heatsink</b><small>Up to 120 W</small></span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/fan120.webp" alt="" /></span><span><b>120 mm fan</b><small>Case fan</small></span><span class="q">×3</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/rad1.webp" alt="" /></span><span><b>Slim radiator</b><small>For a liquid loop</small></span></div>
+          <div class="grp"><span class="lab">Storage</span><span class="num faint" style="font-size: 11px">1</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/ssd1.webp" alt="" /></span><span><b>SATA SSD 64K</b><small>64K · fast</small></span></div>
+          <div class="grp"><span class="lab">Power</span><span class="num faint" style="font-size: 11px">1</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/psu1.webp" alt="" /></span><span><b>PSU 100 W</b><small>Power supply</small></span></div>
+          <div class="grp"><span class="lab">Cards</span><span class="num faint" style="font-size: 11px">1</span></div>
+          <div class="prow"><span class="th"><img src="../../../public/stills/nic1.webp" alt="" /></span><span><b>GbE card</b><small>Network</small></span></div>
+        </div>
+      </div>
+
+      <div class="dockd ch insp f-r f-t f-b c-bl lit">
+        <div class="p-head" style="height: 60px">
+          <div class="p-ico cut"><i data-i="cool"></i></div>
+          <div>
+            <div class="p-title" style="font-size: 21px">Liquid loop</div>
+            <div class="p-sub">CPU cooler · on Tiny-5F</div>
+          </div>
+          <div class="p-fill"></div>
+          <button class="p-close"><i data-i="close"></i></button>
+        </div>
+        <div class="p-body">
+          <div class="hero"><i class="brk"></i><img src="../../../public/stills/cooler2.webp" alt="" /></div>
+          <div class="sect">
+            <span class="lab">Live</span>
+            <div class="mrow"><span class="k">CPU temperature</span><span class="val">54<small>°C</small></span><div class="bar"><i class="ok" style="width: 52%"></i></div></div>
+            <div class="mrow"><span class="k">Heat moved</span><span class="val">92<small>/ 300 W</small></span><div class="bar"><i style="width: 31%"></i></div></div>
+            <div class="mrow"><span class="k">Pump speed</span><span class="val">1,240<small>rpm</small></span><div class="bar"><i style="width: 44%"></i></div></div>
+          </div>
+          <div class="sect">
+            <span class="lab">Specs</span>
+            <div class="kv"><span>Cooling capacity</span><span class="num">300 W</span></div>
+            <div class="kv"><span>Power draw</span><span class="num">6 W</span></div>
+            <div class="kv"><span>Noise</span><span class="num">28 dB</span></div>
+            <div class="kv"><span>Bought for</span><span class="num">$300</span></div>
+          </div>
+        </div>
+        <div class="p-foot">
+          <button class="btn sm primary"><i data-i="up"></i>Upgrade</button>
+          <button class="btn sm">Remove</button>
+          <div class="p-fill"></div>
+          <button class="btn sm ghost danger">Sell · $150</button>
+        </div>
+      </div>
+
+      <div class="solid status">
+        <span><i class="led ok" style="width: 7px; height: 7px"></i>Machine running</span>
+        <span class="num"><i data-i="temp"></i>54 °C</span>
+        <span class="num"><i data-i="bolt"></i>186 / 250 W</span>
+        <span class="num">$0.74 / day</span>
+        <div class="p-fill"></div>
+        <span>Drag a part onto the board to fit it</span>
+        <div class="p-fill"></div>
+        <span><i data-i="check" style="color: var(--ok)"></i>Saved 2 min ago</span>
+        <span class="num">60 fps</span>
+      </div>
+    </div>
+    <script src="icons.js"></script>
+  </body>
+</html>

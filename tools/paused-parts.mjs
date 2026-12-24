@@ -30,11 +30,10 @@ export async function checkContent(page, tag) {
   check(status.includes('Paused. Clock stopped.'), `${tag}: the status reads "Paused. Clock stopped."`);
   const rows = await page.locator('.pl-spine .pl-row').allTextContents();
   check(
-    rows.length === 5 && (rows[0] ?? '').startsWith('Resume'),
-    `${tag}: five spine rows, Resume first (${rows.map((t) => t.split('\n')[0]).join(', ')})`,
+    rows.length === 6 && (rows[0] ?? '').startsWith('Resume'),
+    `${tag}: six spine rows, Resume first (${rows.map((t) => t.split('\n')[0]).join(', ')})`,
   );
-  const util = await page.locator('.pl-util').allTextContents();
-  check(util.length === 3, `${tag}: three utility labels (${util.join(', ')})`);
+  check((await page.locator('.pl-util').count()) === 0, `${tag}: no Tools list`);
   const focused = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
   check(focused.startsWith('Resume'), `${tag}: Resume has focus (focus: "${focused.slice(0, 24)}")`);
 }
@@ -50,9 +49,10 @@ export async function checkGeometry(page, vp, tag) {
     const [title, spine, hints] = ['.pl-title', '.pl-spine', '.pl-hints'].map((sel) =>
       document.querySelector(`.pl-menu.paused ${sel}`)?.getBoundingClientRect(),
     );
-    // the HUD tabs that lie over the title's columns: the title must start below each of them
+    // the HUD tabs that lie over the title's columns: the title must start below each of them. A hidden tab (the level tab at 844 x 390) covers nothing.
     const tabs = title
       ? [...document.querySelectorAll('header.hud > *')]
+          .filter((e) => getComputedStyle(e).visibility !== 'hidden')
           .map((e) => e.getBoundingClientRect())
           .filter((b) => b.left < title.right && b.right > title.left)
       : [];
@@ -85,13 +85,13 @@ export async function checkGeometry(page, vp, tag) {
 }
 
 /**
- * The utility row against the inventory bar.
+ * The spine against the inventory bar.
  * @param {Page} page
  * @param {string} tag
  */
 export async function checkDock(page, tag) {
   const dock = await page.evaluate(() => {
-    const util = document.querySelector('.pl-util-row')?.getBoundingClientRect();
+    const util = document.querySelector('.pl-menu.paused .pl-spine')?.getBoundingClientRect();
     const el = document.querySelector('.invbar');
     const cs = el ? getComputedStyle(el) : null;
     const d = el?.getBoundingClientRect();
@@ -113,8 +113,8 @@ export async function checkDock(page, tag) {
   });
   console.log(`info ${tag}: the inventory bar is ${dock.shown ? 'shown' : 'hidden while Paused'}`);
   check(dock.present, `${tag}: .invbar is in the page`);
-  check(dock.onScreen, `${tag}: the utility row is on screen`);
-  check(!(dock.shown && dock.hit), `${tag}: the utility row does not overlap the inventory bar`);
+  check(dock.onScreen, `${tag}: the spine is on screen`);
+  check(!(dock.shown && dock.hit), `${tag}: the spine does not overlap the inventory bar`);
 }
 
 /**
@@ -142,7 +142,7 @@ export async function checkColumn(page, tag) {
   });
   check(col.scrollable, `${tag}: the content column scrolls (SPEC 6.5)`);
   check(
-    col.rows === 5 && col.firstVisible === true,
+    col.rows === 6 && col.firstVisible === true,
     `${tag}: the first spine row is in the window at the top of the column`,
   );
   check(
@@ -152,7 +152,7 @@ export async function checkColumn(page, tag) {
 }
 
 /**
- * Touch targets: a coarse pointer (CDP emulation) gives each spine row and utility label at least 48 px (SPEC §10).
+ * Touch targets: a coarse pointer (CDP emulation) gives each spine row at least 48 px (SPEC §10).
  * Emulation.setEmulatedMedia leaves pointer and hover unchanged in this Chrome; touch emulation makes both media queries coarse.
  * @param {BrowserContext} ctx
  * @param {Page} page
@@ -163,7 +163,7 @@ export async function checkTouch(ctx, page, tag) {
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await page.waitForTimeout(400);
   const touch = await page.evaluate(() => {
-    const els = [...document.querySelectorAll('.pl-menu.paused .pl-spine .pl-row, .pl-menu.paused .pl-util')];
+    const els = [...document.querySelectorAll('.pl-menu.paused .pl-spine .pl-row')];
     const heights = els.map((el) => el.getBoundingClientRect().height);
     const small = els
       .map((el, i) => ({ label: (el.textContent ?? '').trim().split('\n')[0]?.slice(0, 28) ?? '', h: heights[i] ?? 0 }))
@@ -180,6 +180,6 @@ export async function checkTouch(ctx, page, tag) {
   const short = touch.small.map((t) => `${t.label} ${t.h.toFixed(0)} px`).join(', ');
   check(
     touch.count > 0 && touch.small.length === 0,
-    `${tag}: every row and utility label is 48 px tall or more${short === '' ? '' : ` (short: ${short})`}`,
+    `${tag}: every row is 48 px tall or more${short === '' ? '' : ` (short: ${short})`}`,
   );
 }

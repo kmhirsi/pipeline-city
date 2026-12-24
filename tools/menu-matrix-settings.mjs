@@ -1,6 +1,6 @@
-// The Settings screen of `tools/menu-matrix.mjs` (ticket #38, SPEC §5.6): one screen for the picture and the interface. Tab moves to the
-// rail, ← → move between tabs, ↓ to a row, ↑ ↓ between rows, ← → change a value. Peek hides it while held (mouse, keyboard, touch). Back
-// and Esc return to the menu. The frame readout is never red.
+// The Settings window of `tools/menu-matrix.mjs` (ticket #38, SPEC §5.6): one window for the picture and the interface. Tab moves to the
+// list of groups, ↑ ↓ move between tabs, → to a row, ↑ ↓ between rows, ← → change a value. Peek hides it while held (mouse, keyboard, touch).
+// Done and Esc return to the menu. The frame readout is never red.
 import { check, checkNoPageError } from './menu-matrix-check.mjs';
 import { RED, outDir } from './menu-matrix-config.mjs';
 import { fits, openMenu, settle } from './menu-matrix-page.mjs';
@@ -32,15 +32,15 @@ const openSettings = async (/** @type {Page} */ page) => {
 const keys = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
   let f = await focused(page);
   check(f.role === 'tab' && f.text.includes('Quality'), `${tag}: the rail takes the focus on Quality (${f.text})`);
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(80);
   const selected = await page.evaluate(
     () => document.querySelector('[role="tab"][aria-selected="true"]')?.textContent.trim() ?? '',
   );
-  check(selected.includes('Display'), `${tag}: ArrowRight moves to the next tab (${selected})`);
-  await page.keyboard.press('ArrowDown');
+  check(selected.includes('Display'), `${tag}: ArrowDown moves to the next tab (${selected})`);
+  await page.keyboard.press('ArrowRight');
   f = await focused(page);
-  check(f.row === '0', `${tag}: ArrowDown moves from the rail to the first row`);
+  check(f.row === '0', `${tag}: ArrowRight moves from the list of groups to the first row`);
   // Display, row 0: Render scale is a slider, so ArrowRight raises it
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(80);
@@ -110,9 +110,9 @@ const readout = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
 /** Back and Esc each close the screen. */
 const leave = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
   const dialog = page.getByRole('dialog', { name: 'Settings' });
-  await page.getByRole('button', { name: /^← Back/u }).click();
+  await page.getByRole('button', { name: /^Done$/u }).click();
   await page.waitForTimeout(200);
-  check(!(await dialog.isVisible()), `${tag}: Back closes the screen`);
+  check(!(await dialog.isVisible()), `${tag}: Done closes the screen`);
   check(
     await page.getByRole('button', { name: 'Settings', exact: true }).isVisible(),
     `${tag}: Back returns to the main menu`,

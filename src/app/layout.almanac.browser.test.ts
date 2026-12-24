@@ -268,7 +268,7 @@ describe.skipIf(!harness.GATE)('the Almanac edge tab in the browser (ticket #74)
       try {
         await intoGame(page);
         await openAlmanac(page);
-        await page.locator('.almanac-back .alm-head .close').first().click();
+        await page.locator('.almanac-back .k-head .close').first().click();
         await expect
           .poll(async () => page.locator('.almanac-back .almanac').count(), {
             timeout: harness.STEP_MS,

@@ -19,8 +19,10 @@ export {
   gameMenuOpen,
   inventoryKind,
   inventoryOpen,
+  machineTab,
   milestones,
   netOpen,
+  openMachine,
   openMilestones,
   openSettings,
   openShop,
@@ -31,12 +33,16 @@ export {
   shopFocus,
   shopOpen,
   statsOpen,
+  toggleBill,
   toggleInventory,
+  toggleMachine,
   toggleNet,
   toggleOs,
   toggleShop,
   toggleStats,
+  toggleTrace,
 } from './panelState';
+export type { MachineTab } from './panelState';
 export {
   ackStep,
   declineOsLesson,

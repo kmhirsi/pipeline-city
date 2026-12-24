@@ -1,31 +1,42 @@
 // Screen 04 (New game) of `tools/menu-matrix.mjs`: ticket #37, SPEC §5.4. Run at every viewport, with and without an autosave.
 import { check, checkNoPageError } from './menu-matrix-check.mjs';
 import { RED, outDir } from './menu-matrix-config.mjs';
-import { bodyText, colourOf, fits, openMenu, settle } from './menu-matrix-page.mjs';
+import { bodyText, fits, openMenu, settle } from './menu-matrix-page.mjs';
 
 /** @typedef {import('playwright-core').Page} Page */
 
 /** Opens the screen, checks its hero button and its warning, and gives the hero. */
 const heroOf = async (/** @type {Page} */ page, /** @type {string} */ tag, /** @type {boolean} */ withSave) => {
   await page.getByRole('button', { name: /^New game/u }).click();
-  const hero = page.getByRole('button', { name: withSave ? /^Replace save and start/u : /^Start$/u });
+  // (the key cap is a ::after of the button, so its accessible name reads "StartEnter": find it by class, read its text)
+  const hero = page.locator('.ng-win .ng-foot .pl-row.hero');
   await settle(hero);
-  check((await hero.count()) === 1, `${tag}: the hero reads ${withSave ? '"Replace save and start"' : '"Start"'}`);
-  const colour = await colourOf(page, withSave ? 'Replace save and start' : 'Start');
+  // (the window comes in over 240 ms: the layout check and the screenshot wait for it)
+  await page.waitForTimeout(400);
+  const label = ((await hero.textContent()) ?? '').trim();
+  check(label === (withSave ? 'Replace save and start' : 'Start'), `${tag}: the hero reads "${label}"`);
+  check((await hero.count()) === 1, `${tag}: one hero button`);
+  // the window shows `.ng-replaces` in its footer only when the start replaces a save, and the hero button turns red (class `bad`)
+  const replaces = await page.locator('.ng-win .ng-foot .ng-replaces').allTextContents();
   check(
-    withSave ? colour === RED : colour !== RED,
-    `${tag}: the hero label is ${withSave ? 'red' : 'not red'} (${String(colour)})`,
+    withSave === (replaces.length === 1 && /Overwrites your autosave: Level \d+ · \$[\d,]+/u.test(replaces[0] ?? '')),
+    `${tag}: the footer names the autosave only when a save exists (${replaces.join('|')})`,
   );
-  const body = await bodyText(page);
+  const bad = await page.locator('.ng-foot .pl-row.hero.bad').count();
+  check(bad === (withSave ? 1 : 0), `${tag}: the Start button is ${withSave ? 'red (bad)' : 'not red'}`);
+  const border = await hero.evaluate((e) => getComputedStyle(e).borderTopColor);
   check(
-    withSave === /Overwrites your autosave: Level \d+ · \$[\d,]+/u.test(body),
-    `${tag}: the warn meta names the autosave only when a save exists`,
+    withSave ? border === RED : border !== RED,
+    `${tag}: the hero border is ${withSave ? 'red' : 'not red'} (${border})`,
   );
   return hero;
 };
 
 const backAndAgain = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
-  await page.getByRole('button', { name: /^← Back/u }).click();
+  await page
+    .locator('.ng-foot')
+    .getByRole('button', { name: /^Back$/u })
+    .click();
   await page.waitForTimeout(300);
   check(await page.getByRole('button', { name: /^New game/u }).isVisible(), `${tag}: Back returns to the main menu`);
   await page.getByRole('button', { name: /^New game/u }).click();

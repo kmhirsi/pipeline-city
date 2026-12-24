@@ -184,9 +184,11 @@ describe('Back cues', () => {
   });
 });
 
-describe('the OS chip in Hud.tsx', () => {
+describe('the OS button in the machine drawer', () => {
   it('plays ui_click, then ui_transition_in', () => {
-    const tag = openingTags(src('src/core/ui/Hud.tsx'), 'button').find((t) => t.includes('toggleOs'));
+    const tag = openingTags(src('src/features/board/ui/MachineDrawer.tsx'), 'button').find((t) =>
+      t.includes('toggleOs'),
+    );
     expect(tag).toBeDefined();
     expect(tag).toContain('data-cue="ui_click"');
     expect(tag).toContain('data-cue-next="ui_transition_in"');
@@ -214,13 +216,18 @@ describe('every button has a data-cue attribute', () => {
 
 describe('every button and input in the menus and the HUD has a data-cue attribute', () => {
   it.each([
-    'src/core/ui/panels/MainMenu.tsx',
-    'src/core/ui/panels/NewGame.tsx',
+    // (MainMenu.tsx and NewGame.tsx hold no button of their own: their rows and cards are in the parts files)
+    'src/core/ui/panels/mainMenuParts.tsx',
+    'src/core/ui/panels/newGameParts.tsx',
     'src/core/ui/panels/Controls.tsx',
     'src/core/ui/panels/LoadConfirm.tsx',
     'src/core/ui/panels/Settings.tsx',
+    'src/core/ui/panels/settingsParts.tsx',
     'src/core/ui/Hud.tsx',
-    'src/features/os/ui/OsPanel.tsx',
+    'src/core/ui/kit/Panel.tsx',
+    'src/features/board/ui/MachineDrawer.tsx',
+    'src/features/board/ui/ViewLadder.tsx',
+    // (OsPanel.tsx holds no button of its own: its head and tabs are the kit's Panel.tsx, listed above)
   ])('%s', (file) => {
     const code = src(file);
     const tags = [...openingTags(code, 'button'), ...openingTags(code, 'input')];
@@ -232,7 +239,7 @@ describe('every button and input in the menus and the HUD has a data-cue attribu
 
 describe('Settings and Graphics: open, value and back cues', () => {
   it('the main menu Settings button plays ui_click, then ui_transition_in', () => {
-    const tag = openingTags(src('src/core/ui/panels/MainMenu.tsx'), 'button').find((t) =>
+    const tag = openingTags(src('src/core/ui/panels/mainMenuParts.tsx'), 'button').find((t) =>
       t.includes("openSettings('menu')"),
     );
     expect(tag).toBeDefined();
@@ -249,7 +256,7 @@ describe('Settings and Graphics: open, value and back cues', () => {
   });
 
   it('the Settings option choices (role="radio") carry data-cue="ui_value_change"', () => {
-    const tags = openingTags(src('src/core/ui/panels/Settings.tsx'), 'button').filter((t) =>
+    const tags = openingTags(src('src/core/ui/panels/settingsParts.tsx'), 'button').filter((t) =>
       t.includes('role="radio"'),
     );
     expect(tags.length).toBeGreaterThan(0);
@@ -261,9 +268,9 @@ describe('Settings and Graphics: open, value and back cues', () => {
 
 describe('the OS window close button', () => {
   it('carries a close cue (ui_panel_close or ui_back)', () => {
-    const tag = openingTags(src('src/features/os/ui/OsPanel.tsx'), 'button').find((t) =>
-      t.includes('onClick={closeOs}'),
-    );
+    // The OS panel closes through the kit's panel head (`onClose={closeOs}`), whose close button carries the cue.
+    expect(src('src/features/os/ui/OsPanel.tsx')).toContain('onClose={closeOs}');
+    const tag = openingTags(src('src/core/ui/kit/Panel.tsx'), 'button').find((t) => t.includes('onClick={onClose}'));
     expect(tag).toBeDefined();
     expect(tag).toMatch(/data-cue="(?:ui_panel_close|ui_back)"/u);
   });

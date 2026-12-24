@@ -6,7 +6,7 @@ import { useEffect } from 'preact/hooks';
 import { snapshot } from '@/app/store';
 import { must } from '../../cpu/sim/must';
 import { DEX_GROUPS, dexEntry, JOB_DEX } from '../sim/jobdex';
-import { Icon } from '@/core/ui/kit/Icons';
+import { PanelHead } from '@/core/ui/kit/Panel';
 import { almanacOpen, closeAlmanac, isMet, pct, picked } from './almanacState';
 import type * as stateTypes from './almanacState';
 import { Group } from './AlmanacList';
@@ -35,40 +35,26 @@ function useCloseOnEscape(open: boolean): void {
 /** The title bar: how many kinds of job are met, and the close button. */
 function Header({ sandbox, met, total }: { sandbox: boolean; met: number; total: number }) {
   return (
-    <header class="alm-head">
-      <span class="alm-title">
-        <Icon name="layers" size={16} /> Almanac
-      </span>
-      {sandbox ? (
-        <span class="alm-sub">Sandbox: every page is open</span>
-      ) : (
+    <PanelHead
+      icon="book"
+      title="Almanac"
+      sub={sandbox ? 'Every page is open in a sandbox' : `${met} of ${total} kinds of job met`}
+      closeLabel="Close almanac"
+      onClose={closeAlmanac}
+    >
+      {!sandbox && (
         <span class="dx-prog" title={`${met} of ${total} kinds of job met`}>
           <span class="bar">
             <i style={{ width: pct(met / Math.max(1, total)) }} />
-          </span>{' '}
-          {met}/{total}
+          </span>
         </span>
       )}
-      <button
-        type="button"
-        class="close"
-        data-cue="ui_panel_close"
-        aria-label="Close almanac"
-        title="Close (Esc)"
-        onClick={closeAlmanac}
-      >
-        <Icon name="close" size={12} />
-      </button>
-    </header>
+    </PanelHead>
   );
 }
 
-export function AlmanacPanel(): JSX.Element | null {
-  const open = almanacOpen.value;
-  useCloseOnEscape(open);
-  if (!open) {
-    return null;
-  }
+/** What the open Almanac shows: the met count, the picked job, its entry and its state. */
+function almanacView() {
   const s = snapshot.value;
   const sandbox = Boolean(s?.sandbox);
   const level = s?.level.level ?? 1;
@@ -82,20 +68,36 @@ export function AlmanacPanel(): JSX.Element | null {
   const sel = picked.value ?? playable.find((x) => stateOf(x.id) !== 'unseen')?.id ?? must(JOB_DEX[0], 'job').id;
   const e = must(dexEntry(sel), 'dex entry'),
     d = dex.find((x) => x.id === sel) ?? { id: sel, state: 'unseen', runs: 0, best: 0, seenTick: 0 };
+  return { sandbox, level, stateOf, playable, met, sel, e, d };
+}
+
+export function AlmanacPanel(): JSX.Element | null {
+  const open = almanacOpen.value;
+  useCloseOnEscape(open);
+  if (!open) {
+    return null;
+  }
+  const { sandbox, level, stateOf, playable, met, sel, e, d } = almanacView();
   return (
     <div
       role="presentation"
-      class="modal-back almanac-back alm-edge"
+      class="modal-back almanac-back alm-edge k-win-back"
       onClick={(ev) => {
         if (ev.target === ev.currentTarget) {
           closeAlmanac();
         }
       }}
     >
-      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <dialog> element changes the layout and the open state */}
-      <div class="card almanac alm-edge" data-cue="ui_panel_open" role="dialog" aria-modal="true" aria-label="Almanac">
+      <div
+        class="card almanac alm-edge k-win k-plate lit"
+        data-cue="ui_panel_open"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box and open state
+        role="dialog"
+        aria-modal="true"
+        aria-label="Almanac"
+      >
         <Header sandbox={sandbox} met={met} total={playable.length} />
-        <div class="alm-body">
+        <div class="alm-body k-win-body">
           {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a <select> cannot hold the sprite cards */}
           <div class="alm-list" role="listbox" aria-label="Jobs">
             {DEX_GROUPS.map((g) => (

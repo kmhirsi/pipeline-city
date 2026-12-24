@@ -475,6 +475,7 @@ hoodiecut
 hoodiesleeve
 hoverable
 hyperscale
+ibtn
 idat
 idlep
 iend
@@ -598,6 +599,7 @@ ldpc
 leadframe
 lede
 lengyel's
+lensbtn
 lerp
 levelui
 lframe
@@ -1380,4 +1382,5 @@ yunomi
 yunomi's
 zchip
 zlit
+zoomslow
 zstd

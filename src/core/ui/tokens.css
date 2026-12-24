@@ -71,6 +71,32 @@
   --c-studio: #111113; /* Gallery stage, phone Build letterbox */
   --c-build-surround: #49484a; /* the Build 3D clear colour seen around the machine (see IMPLEMENTATION.md step 7) */
 
+  /* ---------- Colour and shape: the game shell, skin 2 (docs/pipeline-city-nav-ui; styles in shell.css) ---------- */
+  --k-plate: rgb(8 10 15 / 90%); /* an edge tab, the dock */
+  --k-plate-solid: rgb(8 10 15 / 96%); /* a drawer, a shelf, a window */
+  --k-cell: rgb(150 175 230 / 6%); /* the fill of a quiet button or tile */
+  --k-cell-2: rgb(150 175 230 / 11%); /* the same, pointed at */
+  --k-line: rgb(130 150 195 / 17%); /* a rule inside a plate */
+  --k-line-2: rgb(130 150 195 / 38%); /* the frame line of a plate */
+  --k-line-3: rgb(160 180 225 / 60%); /* the frame line, pointed at */
+  --k-ink: #e8eeff; /* values, titles */
+  --k-ink-2: #a6b4da; /* body text, idle labels */
+  --k-ink-3: #7886aa; /* small caps labels, units, key caps */
+  --k-cyan: #3be3ff; /* interaction: the chosen item, the lit frame, the primary button */
+  --k-cyan-ink: #021a22; /* text on solid cyan */
+  --k-cyan-bg: rgb(59 227 255 / 11%);
+  --k-cyan-line: rgb(59 227 255 / 60%);
+  --k-violet: #a68bff; /* progression: the level */
+  --k-violet-ink: #140a33;
+  --k-gold: #ffc247; /* reputation */
+  --k-glow: 0 0 0.864rem rgb(59 227 255 / 55%);
+  --k-cut: 0.864rem; /* 14: the cut corner of a tab or a drawer */
+  --k-cut-lg: 1.358rem; /* 22: a centre window */
+  --k-cut-sm: 0.556rem; /* 9: a button, a tile */
+  --k-tab-h: 4.074rem; /* 66: a top tab */
+  --k-foot-h: 3.58rem; /* 58: a bottom corner tab */
+  --k-dock-h: 5.679rem; /* 92: the dock */
+
   /* ---------- Type ---------- */
   --f-cond: 'Plex Cond', 'IBM Plex Sans Condensed', sans-serif;
   --f-sans: 'Plex Sans', 'IBM Plex Sans', sans-serif;

@@ -91,11 +91,15 @@ export function useScreenFocus(): Pick<KeyContext, 'focusTab' | 'focusRow'> & {
   };
 }
 
-/** A key on the rail: ← → Home End move between the tabs, ↓ goes to the row. */
+/** A key on the list of groups: ↑ ↓ Home End move between the tabs, → goes to the row. ← does nothing: the list is the left edge. */
 function railKey(e: KeyboardEvent, at: KeyContext): void {
-  if (e.key === 'ArrowDown') {
+  if (e.key === 'ArrowRight') {
     e.preventDefault();
     at.focusRow(at.row);
+    return;
+  }
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
     return;
   }
   const to = settingsnav.railMove({ at: at.tab, count: settingsnav.SETTINGS_TABS.length }, e.key, true);
@@ -107,14 +111,9 @@ function railKey(e: KeyboardEvent, at: KeyContext): void {
   at.focusTab(to);
 }
 
-/** A key on row `i`: ↑ ↓ Home End move between the rows (↑ on the first goes to the rail), ← → change its value. */
+/** A key on row `i`: ↑ ↓ Home End move between the rows and wrap, ← → change its value. Tab goes back to the list of groups. */
 function rowKey(e: KeyboardEvent, i: number, at: KeyContext): void {
   const k = e.key;
-  if (k === 'ArrowUp' && i === 0) {
-    e.preventDefault();
-    at.focusTab(at.tab);
-    return;
-  }
   if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'Home' || k === 'End') {
     e.preventDefault();
     const to = settingsnav.rowMove(at.rowCount, i, k);

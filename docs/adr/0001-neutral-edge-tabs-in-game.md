@@ -10,6 +10,8 @@ The HUD, Build my PC, Gallery and the in-game menu leave the "dark glass" look o
 
 Shop, Almanac, Log, OS, the level-up card and the picker card take the same flat edge-tab look (#73, #74, #75, #76, #77, #78). The dock bar is flat since #72. Its buttons and the inventory shelf still use pills or glass, as does the in-game OS window; no task covers them. The restyle does not block the HUD.
 
+ADR 0003 extends this: the dock, the shelf and the panels now share one shell (edge tabs, dock, panel slots).
+
 ## Considered options
 
 - Keep glass in game and use the new look only in menus. Rejected: the glass panels cover the scene the player is building.

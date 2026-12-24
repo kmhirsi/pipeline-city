@@ -37,10 +37,10 @@ const boot = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
   await page.screenshot({ path: `${outDir}/02-menu-${vp.name}.png` });
 };
 
-/** No control outside the viewport, no page scroll, and rows and utility lines do not overlap. */
+/** No control outside the viewport, no page scroll, and rows do not overlap. */
 const layout = async (/** @type {Page} */ page, /** @type {string} */ label) => {
   const geo = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.pl-row, .pl-util, .pl-title, .pl-hints, .pl-tp')].map((e) => {
+    const boxes = [...document.querySelectorAll('.pl-row, .pl-title, .pl-hints')].map((e) => {
       const r = e.getBoundingClientRect();
       return { t: e.className || e.tagName, x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
     });
@@ -52,7 +52,7 @@ const layout = async (/** @type {Page} */ page, /** @type {string} */ label) => 
     `${label}: no control outside the viewport${outside.length > 0 ? ` (${outside.map((b) => b.t).join(', ')})` : ''}`,
   );
   check(geo.sw <= geo.vw + 1, `${label}: no horizontal page scroll (${geo.sw} <= ${geo.vw})`);
-  const overlap = overlapOf(geo.boxes.filter((b) => /pl-row|pl-util\b|pl-utils/u.test(b.t)));
+  const overlap = overlapOf(geo.boxes.filter((b) => /pl-row/u.test(b.t)));
   check(overlap === null, `${label}: rows do not overlap${overlap === null ? '' : ` (${overlap})`}`);
 };
 
@@ -78,40 +78,14 @@ const arrows = async (/** @type {Page} */ page, /** @type {string} */ label) => 
     await page.mouse.move(hoverTarget.x + 4, hoverTarget.y + 4);
   }
   await page.waitForTimeout(100);
-  // the chip is `pl-chip`: on a row, or on the utility tag (whose group is the one after the last row)
+  // the chip is `pl-chip`, on a row
   const chipNow = await page.evaluate(() => {
     const row = document.querySelector('.pl-row.pl-chip');
-    if (row instanceof HTMLElement) {
-      return row.dataset.group ?? null;
-    }
-    return document.querySelector('.pl-util-tag.pl-chip') ? String(document.querySelectorAll('.pl-row').length) : null;
+    return row instanceof HTMLElement ? (row.dataset.group ?? null) : null;
   });
   check(
     chipNow === afterKey,
     `${label}: mouse does not steal focus within 1 s of a key (chip ${String(chipNow)}, focus ${String(afterKey)})`,
-  );
-};
-
-/** The text-control rule (SPEC §10): the focused utility button is underlined in cyan, and the chip sits on the utility line. */
-const utility = async (/** @type {Page} */ page, /** @type {string} */ label) => {
-  for (let k = 0; k < 6; k += 1) {
-    if (await page.evaluate(() => document.activeElement?.classList.contains('pl-util') ?? false)) {
-      break;
-    }
-    await page.keyboard.press('ArrowDown');
-    await page.waitForTimeout(50);
-  }
-  const util = await page.evaluate(() => {
-    const el = document.activeElement;
-    return {
-      isUtil: Boolean(el?.classList.contains('pl-util')),
-      underline: el ? getComputedStyle(el).textDecorationLine : '',
-      chip: Boolean(document.querySelector('.pl-util-tag.pl-chip')),
-    };
-  });
-  check(
-    util.isUtil && util.underline.includes('underline') && util.chip,
-    `${label}: focused utility is underlined and the chip is on the utility line (focus on utility ${String(util.isUtil)}, underline "${util.underline}", chip ${String(util.chip)})`,
   );
 };
 
@@ -123,7 +97,6 @@ const menuScreen = async (/** @type {Browser} */ browser, /** @type {Viewport} *
   await boot(page, vp);
   await layout(page, label);
   await arrows(page, label);
-  await utility(page, label);
   checkNoPageError(errors, label);
   await ctx.close();
 };

@@ -26,6 +26,28 @@ _Avoid_: celebration, level-up (alone)
 One piece of hardware the player installs in a slot of the machine: a CPU, a stick of RAM, a card, a drive, a cooler, a fan.
 _Avoid_: device, component
 
+### Interface
+
+**Dock**:
+The bottom-centre bar with five buttons: Parts, Shop, Jobs, Machine, Almanac (keys 1 to 5).
+_Avoid_: toolbar, inventory bar
+
+**Panel slot**:
+One of three places a panel opens: the right drawer (Machine), the bottom shelf (Parts) or the centre window (Shop, Jobs, Almanac, OS, Levels). One centre window is open at a time.
+_Avoid_: modal, sidebar
+
+**Parts**:
+The player-facing name of the spare parts the player owns, shown on the dock button and the shelf. Code and docs say inventory.
+_Avoid_: inventory (in player text)
+
+**View ladder**:
+The bottom-left control that moves the camera between Room, Case, Board and Chip.
+_Avoid_: zoom bar
+
+**Overlay**:
+A view layer on the board: Power, Airflow or Network. One is on at a time.
+_Avoid_: lens (in player text)
+
 ### Clock
 
 **Pause**:

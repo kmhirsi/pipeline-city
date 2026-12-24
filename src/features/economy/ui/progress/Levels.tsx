@@ -2,11 +2,31 @@ import type { JSX } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { Snapshot } from '@/worker/game/game';
 import { Icon } from '@/core/ui/kit/Icons';
+import { PanelHead } from '@/core/ui/kit/Panel';
 import * as levelUi from './levelui';
 import { fmtNum } from '@/core/ui/logic';
 import { PartArt } from '../shop/PartArt';
 import { useModalFocus } from './milestoneFocus';
 import { closeMilestones, dismissLevelUp, levelUp, milestones, openMilestones } from '@/core/ui/state';
+
+/** The sandbox's chip: "rules level N", with no progress. */
+function SandboxChip({ m }: { m: ReturnType<typeof levelUi.levelBar> }): JSX.Element {
+  return (
+    <button
+      type="button"
+      class="lvl-chip"
+      data-cue="ui_click"
+      data-cue-next="ui_transition_in"
+      title={m.tooltip}
+      aria-label={`Rules level ${m.level}, ${m.name}. Open the levels`}
+      onClick={() => {
+        openMilestones();
+      }}
+    >
+      {m.label}
+    </button>
+  );
+}
 
 /**
  * The HUD level bar: level number and name, a thin progress bar to the next threshold and the client base as a fraction.
@@ -16,21 +36,7 @@ import { closeMilestones, dismissLevelUp, levelUp, milestones, openMilestones } 
 export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
   const m = levelUi.levelBar(s);
   if (m.sandbox) {
-    return (
-      <button
-        type="button"
-        class="lvl-chip"
-        data-cue="ui_click"
-        data-cue-next="ui_transition_in"
-        title={m.tooltip}
-        aria-label={`Rules level ${m.level}, ${m.name}. Open the levels`}
-        onClick={() => {
-          openMilestones();
-        }}
-      >
-        {m.label}
-      </button>
-    );
+    return <SandboxChip m={m} />;
   }
   // Progress as small cells: the next threshold when it is 10 or less, else 10 cells. Filled cells round the progress.
   const { next } = s.level;
@@ -49,16 +55,26 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
       }}
     >
       <span class="lvl-n">{m.level}</span>
-      <span class="lvl-name">{m.name}</span>
-      <span class="lvl-cells" aria-hidden="true">
-        {Array.from({ length: n }, (_, i) => (
-          <i key={i} class={i < filled ? 'on' : ''} />
-        ))}
+      <span class="hs-col">
+        <span class="hs-lab">Level {m.level}</span>
+        <span class="lvl-name">{m.name}</span>
       </span>
-      <span class="lvl-num">
-        {m.label}
-        {m.atMax ? ' +' : <span class="lvl-word"> clients</span>}
+      <i class="hs-sep" aria-hidden="true" />
+      <span class="hs-col lvl-goal">
+        <span class="hs-lab">Clients</span>
+        <span class="lvl-prog">
+          <span class="k-pips" aria-hidden="true">
+            {Array.from({ length: n }, (_, i) => (
+              <i key={i} class={i < filled ? 'on' : ''} />
+            ))}
+          </span>
+          <span class="lvl-num">
+            {m.label}
+            {m.atMax ? ' +' : ''}
+          </span>
+        </span>
       </span>
+      <Icon name="chev" size={13} class="lvl-chev" />
     </button>
   );
 }
@@ -172,7 +188,7 @@ function MilestoneModal({ s, focus }: { s: Snapshot; focus: number | null }) {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer shortcut: Escape and the close button do the same by keyboard
     <div
-      class="modal-back ms-back"
+      class="modal-back ms-back k-win-back"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           closeMilestones();
@@ -180,27 +196,25 @@ function MilestoneModal({ s, focus }: { s: Snapshot; focus: number | null }) {
       }}
     >
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box styles and stays shut without showModal */}
-      <div ref={box} class="card ms" role="dialog" aria-modal="true" aria-labelledby="ms-title">
-        <header class="ms-top">
-          <div>
-            <h2 id="ms-title">Levels</h2>
-            <div class="mute ms-sub">
-              {s.level.sandbox
-                ? `Sandbox: everything is unlocked. The rules are pinned at level ${s.level.level}.`
-                : 'Serve clients to grow your client base. Each level unlocks parts and brings new kinds of work.'}
-            </div>
-          </div>
-          <button type="button" class="close" aria-label="Close levels" title="Close (Esc)" onClick={closeMilestones}>
-            <Icon name="close" size={12} />
-          </button>
-        </header>
+      <div ref={box} class="card ms k-win k-plate lit" role="dialog" aria-modal="true" aria-label="Levels">
+        <PanelHead
+          icon="star"
+          title="Levels"
+          sub={
+            s.level.sandbox
+              ? `Everything is open in a sandbox. The rules are those of level ${s.level.level}.`
+              : 'Serve clients to grow. Each level opens parts and brings new work.'
+          }
+          closeLabel="Close levels"
+          onClose={closeMilestones}
+        />
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the list scrolls: it takes focus so the keyboard can scroll it */}
-        <ol class="ms-list" ref={list} tabIndex={0} aria-label="All levels">
+        <ol class="ms-list k-win-body" ref={list} tabIndex={0} aria-label="All levels">
           {rows.map((r) => (
             <Row key={r.level} r={r} />
           ))}
         </ol>
-        <div class="ms-foot mute">Later levels are stricter: clients wait less, and pay more.</div>
+        <div class="k-foot ms-foot">Later levels are stricter: clients wait less, and pay more.</div>
       </div>
     </div>
   );

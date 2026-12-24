@@ -195,6 +195,9 @@ function hud() {
   const shop = pathTo(tree, (b) => b.props['data-hud'] === 'shop');
   const inventory = pathTo(tree, (b) => b.tag === 'button' && labelOf(b).startsWith('Inventory, '));
   const joblog = pathTo(tree, (b) => b.props['data-hud'] === 'joblog');
+  const overlays = pathTo(tree, (b) => b.props['role'] === 'group' && labelOf(b) === 'Overlays');
+  expect(overlays, 'the Overlays group is on the HUD').not.toBeNull();
+  assert.exists(overlays);
   expect(money, 'the money is on the HUD').not.toBeNull();
   expect(menu, 'the Menu button is on the HUD').not.toBeNull();
   expect(shop, 'the Shop button is on the HUD').not.toBeNull();
@@ -212,6 +215,7 @@ function hud() {
     dock: sharedBox(inventory, joblog),
     menu: last(menu),
     shop: last(shop),
+    overlays: last(overlays),
   };
 }
 
@@ -258,31 +262,29 @@ describe('HUD on a phone: the top tab, the dock and the taps', () => {
     expect(hostsIn(h.topTab)).toContain(h.menu);
   });
 
-  it('the Shop is not in the top tab; the dock holds Inventory, Shop, Power lens, Almanac and Job log', () => {
+  it('the Shop is not in the top tab, and the money is not in the dock', () => {
     const h = hud();
     expect(hostsIn(h.topTab)).not.toContain(h.shop);
-    const inDock = (ok: (b: Box) => boolean) => find(h.dock, ok) !== undefined;
-    expect(
-      inDock((b) => isInventoryButton(b)),
-      'Inventory is in the dock',
-    ).toBe(true);
-    expect(
-      inDock((b) => b.props['data-hud'] === 'shop'),
-      'Shop is in the dock',
-    ).toBe(true);
-    expect(
-      inDock((b) => b.props['data-hud'] === 'lens'),
-      'Power lens (the Lens branch) is in the dock',
-    ).toBe(true);
-    expect(
-      inDock((b) => b.props['data-hud'] === 'almanac'),
-      'Almanac is in the dock',
-    ).toBe(true);
-    expect(
-      inDock((b) => b.props['data-hud'] === 'joblog'),
-      'Job log is in the dock',
-    ).toBe(true);
     expect(hostsIn(h.dock)).not.toContain(h.money);
+  });
+
+  it.each([
+    ['Parts (the Inventory)', 1, (b: Box) => isInventoryButton(b)],
+    ['Shop', 2, (b: Box) => b.props['data-hud'] === 'shop'],
+    ['Jobs (the Job log)', 3, (b: Box) => b.props['data-hud'] === 'joblog'],
+    ['Machine', 4, (b: Box) => b.props['data-hud'] === 'machine'],
+    ['Almanac', 5, (b: Box) => b.props['data-hud'] === 'almanac'],
+  ])('the dock holds %s on key %i', (_name, key, is) => {
+    const place = find(hud().dock, is);
+    expect(place, 'the place is in the dock').toBeDefined();
+    expect(place?.props['data-key']).toBe(key);
+  });
+
+  it.each([['lens'], ['airflow']])('the overlay %s is in the Overlays group, not in the dock', (id) => {
+    const h = hud();
+    const is = (b: Box) => b.props['data-hud'] === id;
+    expect(find(h.overlays, is), 'the overlay is in its group').toBeDefined();
+    expect(find(h.dock, is), 'the overlay is not in the dock').toBeUndefined();
   });
 
   it('a tap on the speed steps to the next speed: 1x runs at 2x', () => {

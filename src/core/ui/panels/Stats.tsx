@@ -8,7 +8,6 @@ import { postBreakdown } from '@/features/economy/ui/progress/levelui';
 import { history } from '../state';
 import { Meter } from '../kit/Meter';
 import { Fold } from './StatsFold';
-import { VrmFold } from './StatsVrm';
 import { Devices } from './StatsDevices';
 
 function Sparkline() {
@@ -106,10 +105,11 @@ function Cache({ c }: { c: Snapshot['counters'] }) {
   );
 }
 
-function Power({ power }: { power: Snapshot['power'] }) {
+/** The power load against what the supply can deliver (the Machine drawer shows it on its Overview and its Power tabs). */
+export function PowerLoad({ power }: { power: Snapshot['power'] }): VNode {
   return (
     <section>
-      <h3>Power</h3>
+      <h3>Power supply</h3>
       <div class="bar-row" title="Total draw against what the power supply can deliver.">
         <span>load</span>
         <Meter
@@ -172,12 +172,10 @@ export function Stats(): VNode {
   const s = must(snapshot.value, 'snapshot');
   return (
     <div class="stats">
-      <h2>Stats</h2>
       <Speed c={s.counters} />
       <Stalls c={s.counters} />
       <Cache c={s.counters} />
-      <Power power={s.power} />
-      <VrmFold s={s} />
+      <PowerLoad power={s.power} />
       <Boot s={s} />
       <Clients s={s} />
       <Devices devices={s.devices} />

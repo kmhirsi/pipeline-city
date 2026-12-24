@@ -127,26 +127,65 @@ export const overlapOf = (/** @type {Box[]} */ boxes) => {
   return null;
 };
 
+/** Runs in the page: the buttons the player sees, and the first two that lie over each other. */
+const buttonsInPage = () => {
+  // A column that scrolls up and down cuts its buttons: the box is the part in the column, and a button scrolled out is not on the page.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- the function runs in the page, so it carries its helpers
+  const boxOf = (/** @type {Element} */ e) => {
+    const r = e.getBoundingClientRect();
+    let y = r.top;
+    let b = r.bottom;
+    for (let p = e.parentElement; p !== null; p = p.parentElement) {
+      if (/auto|scroll/u.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) {
+        const c = p.getBoundingClientRect();
+        y = Math.max(y, c.top);
+        b = Math.min(b, c.bottom);
+      }
+    }
+    return { e, t: (e.textContent ?? '').trim().slice(0, 24), x: r.left, y, r: r.right, b };
+  };
+  // (a screen over the menu leaves the menu inert and hidden: its buttons are not on the page the player sees)
+  const all = [...document.querySelectorAll('button')]
+    .filter((e) => e.getClientRects().length > 0 && !e.closest('[inert]'))
+    .map((e) => boxOf(e))
+    .filter((o) => o.b - o.y > 1);
+  // Two buttons overlap when one point of the area their boxes share hits both: an arrow shape (the view steps) leaves a part of its box empty.
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- the function runs in the page, so it carries its helpers
+  const hits = (/** @type {typeof all[number]} */ a, /** @type {typeof all[number]} */ o) => {
+    const [x0, x1, y0, y1] = [Math.max(a.x, o.x), Math.min(a.r, o.r), Math.max(a.y, o.y), Math.min(a.b, o.b)];
+    const steps = [0.2, 0.5, 0.8];
+    return (
+      x1 - x0 > 0.5 &&
+      y1 - y0 > 0.5 &&
+      steps.some((fx) =>
+        steps.some((fy) => {
+          const at = document.elementsFromPoint(x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy);
+          return at.some((n) => a.e.contains(n)) && at.some((n) => o.e.contains(n));
+        }),
+      )
+    );
+  };
+  const first = all.find((a, i) => all.slice(i + 1).some((o) => hits(a, o)));
+  const second = first ? all.slice(all.indexOf(first) + 1).find((o) => hits(first, o)) : undefined;
+  return {
+    boxes: all.map(({ t, x, y, r, b }) => ({ t, x, y, r, b })),
+    overlap: first && second ? `${first.t} / ${second.t}` : null,
+    vw: innerWidth,
+    vh: innerHeight,
+    sw: document.documentElement.scrollWidth,
+  };
+};
+
 /** Nothing outside the viewport, no page scroll, no two buttons over each other. */
 export async function fits(/** @type {Page} */ page, /** @type {string} */ label) {
-  const geo = await page.evaluate(() => {
-    // (a screen over the menu leaves the menu inert and hidden: its buttons are not on the page the player sees)
-    const boxes = [...document.querySelectorAll('button')]
-      .filter((e) => e.getClientRects().length > 0 && !e.closest('[inert]'))
-      .map((e) => {
-        const r = e.getBoundingClientRect();
-        return { t: e.textContent.trim().slice(0, 24), x: r.left, y: r.top, r: r.right, b: r.bottom };
-      });
-    return { boxes, vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth };
-  });
+  const geo = await page.evaluate(buttonsInPage);
   const outside = geo.boxes.filter((b) => b.x < -1 || b.y < -1 || b.r > geo.vw + 1 || b.b > geo.vh + 1);
   check(
     outside.length === 0,
     `${label}: no button outside the viewport${outside.length > 0 ? ` (${outside.map((b) => b.t).join(', ')})` : ''}`,
   );
   check(geo.sw <= geo.vw + 1, `${label}: no horizontal page scroll (${geo.sw} <= ${geo.vw})`);
-  const overlap = overlapOf(geo.boxes);
-  check(overlap === null, `${label}: buttons do not overlap${overlap === null ? '' : ` (${overlap})`}`);
+  check(geo.overlap === null, `${label}: buttons do not overlap${geo.overlap === null ? '' : ` (${geo.overlap})`}`);
 }
 
 /** The colour of the text leaf that starts with `start` (what the player reads). */

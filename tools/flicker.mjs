@@ -120,9 +120,9 @@ try {
   // the sandbox with the assembled machine (as tools/shot-case.mjs)
   await p.click('text=New game');
   await p.waitForSelector('#ng-title', { timeout: 20_000 });
-  await p.click('.ng-back >> text=Sandbox');
+  await p.click('.ng-card[data-mode="sandbox"]');
   await p.click('text=Assembled machine');
-  await p.click('.ng-back button.primary');
+  await p.click('.pl-menu.newgame .pl-row.hero');
   await p.waitForSelector('header.hud', { timeout: 60_000 });
   await p.waitForFunction(worldIsUp, null, { timeout: 60_000 });
   await p.waitForTimeout(4000);
