@@ -8,7 +8,7 @@ import { cableMesh, hangPts } from '../wires3d';
 import { nth } from './keys';
 import { roomEngage, roomModel, roomSeat, wallEngage, wallModel } from './swiss';
 import { addRig } from './rigs';
-import type { Env, MachineParts, Outside, RopeEnd, Seat, V3 } from './types';
+import type { Env, Look, MachineParts, Mesh, Outside, RopeEnd, Seat, V3 } from './types';
 
 /** A mains cord: its cable id and where it leaves its device. */
 interface Mains {
@@ -26,6 +26,23 @@ const floorOf = (o: Outside): Env => ({
   solids: [],
 });
 
+/** How a room's mains cord hangs over the desk, from its device to the grommet, and under it, down to its plug. */
+const OVER = { slack: 1.08, extra: 420, stiff: 0.65, n: 30 },
+  UNDER = { slack: 1.1, extra: 700, stiff: 0.6, n: 30 };
+
+/**
+ * A thin cord seen from afar is a pixel wide: an unseen sleeve three times as thick round it is what the pointer finds. A third of the run's
+ * points are enough for it.
+ */
+function grabOf(run: V3[], cord: Look): Mesh {
+  const grab = cableMesh(
+    run.filter((_, i) => i % 3 === 0 || i === run.length - 1),
+    { ...cord, r: cord.r * 3 },
+  );
+  grab.material = mat(0, { transparent: true, opacity: 0, depthWrite: false });
+  return unseen(grab);
+}
+
 /** A room's mains cord: its wall socket, and its place in the grommet. */
 type RoomMains = Mains & { socket: { x: number; y: number }; dx: number };
 
@@ -40,23 +57,17 @@ export function roomMains(m: MachineParts, o: Outside, c: RoomMains): void {
     return;
   }
   const g = tag(new Group(), `cable.${id}`),
-    hole: V3 = [dg.x + dx, o.deskTop + 10, dg.z],
-    low: RopeEnd = { at: [dg.x + dx, o.under - 10, dg.z], dir: [0, -1, 0] };
+    hole: V3 = [dg.x + dx, o.deskTop + 10, dg.mz],
+    low: RopeEnd = { at: [dg.x + dx, o.under - 10, dg.mz], dir: [0, -1, 0] };
   // (the room's plate is drawn small, swisssocket3d.ts `ROOM_SOCKET`: its Swiss plug is built at the same scale, upright, its earth pin down)
   const seat = roomSeat(socket),
-    hang = { slack: 1.1, extra: 700, stiff: 0.4, n: 30 };
+    hang = UNDER;
   const floor = floorOf(o),
     ground = nth(floor.planes, 0);
-  const run = hangPts(
-    from,
-    { at: hole, dir: [0, 1, 0] },
-    { look: cord, env: o.room, slack: 1.1, extra: 500, stiff: 0.4, n: 30 },
-  );
-  g.add(cableMesh(run, cord));
-  // (a thin cord seen from afar is a pixel wide: an unseen sleeve three times as thick round it is what the pointer finds)
-  const grab = cableMesh(run, { ...cord, r: cord.r * 3 });
-  grab.material = mat(0, { transparent: true, opacity: 0, depthWrite: false });
-  g.add(unseen(grab));
+  // (a mains cord holds its bends wide: it leaves each end straight for four of its radius, and what is spare of it lies on the desk)
+  const lead = cord.r * 4,
+    run = hangPts(from, { at: hole, dir: [0, 1, 0] }, { look: cord, env: o.room, ...OVER, lead });
+  g.add(cableMesh(run, cord), grabOf(run, cord));
   addRig(
     m,
     {
@@ -70,11 +81,11 @@ export function roomMains(m: MachineParts, o: Outside, c: RoomMains): void {
       seat,
       canSeat: true,
       engage: roomEngage(),
-      seated: (ex) => [hangPts(low, nth(ex, 0), { ...hang, look: cord, env: floor })],
+      seated: (ex) => [hangPts(low, nth(ex, 0), { ...hang, lead, look: cord, env: floor })],
       deck: ground,
       n: hang.n,
       stiff: hang.stiff,
-      lead: cord.r * 2.5,
+      lead,
       // (the power comes from the wall: out of the plug, up through the desk's hole and along the cord to its device)
       power: { out: true, beyond: [low.at, ...reversed(run)] },
     },

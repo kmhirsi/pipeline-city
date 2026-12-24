@@ -1,9 +1,10 @@
-import { Graphics, Text } from 'pixi.js';
+import { Sprite, Text } from 'pixi.js';
 import { label, MONO } from '../ink';
 import { brandSprite } from '../brands/pixi';
 import type { Theme } from '../theme';
 import { SCREEN_D, monitorView, standbyLook } from './features';
 import { OS_FONT, OS_LINE, OS_ROWS } from './consts';
+import { glowTexture } from './glow';
 import type { LiveState } from './state';
 
 /** The blank screen's art, at the screen's design size: a faint light in the glass, the city's mark (`brands/pipeline.ts`), its name and, while off, `STANDBY`. */
@@ -11,16 +12,13 @@ export function buildStandby(s: LiveState, T: Theme): void {
   for (const c of s.standby.removeChildren()) {
     c.destroy({ children: true });
   }
-  const g = new Graphics(),
+  // (the light's texture is shared: the loop above frees the sprite, not its texture)
+  const g = new Sprite(glowTexture()),
     W = SCREEN_D.w,
     H = SCREEN_D.h,
     cx = W / 2,
     cy = H / 2;
-  for (let k = 0; k < 7; k++) {
-    g.setFillStyle({ color: '#1a2a4a', alpha: 0.05 })
-      .ellipse(cx, cy, W * 0.5 * (1 - k / 8), H * 0.5 * (1 - k / 8))
-      .fill();
-  }
+  g.setSize(W, H);
   const mh = 200,
     mark = brandSprite('pipeline', { x: cx, y: cy - 40 - mh / 2, h: mh, ink: T.mute, word: false, alpha: 0.55 });
   s.standbyCap = label('STANDBY', cx, cy + 330, 64, T.mute, { head: true, anchor: [0.5, 0.5], a: 0.65 });

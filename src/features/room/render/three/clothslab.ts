@@ -51,7 +51,23 @@ function sidesOf({ surf, us, vs, thick }: ClothSlab): Sides {
   return { under, over };
 }
 
-/** One face of the slab over the whole grid: the top (facing out), or flipped, the underside (facing in). */
+/**
+ * Whether a cell (its corners: `a`, `b` one step along u, `c` one step along v, `e` across) stands higher on the diagonal a-e than on b-c,
+ * seen from the slab's top: a fold's crest runs along a-e then.
+ */
+function crest([a, b, c, e]: readonly contactTypes.V3[]): boolean {
+  const d = [e![0] - a![0], e![1] - a![1], e![2] - a![2]] as const,
+    o = [c![0] - b![0], c![1] - b![1], c![2] - b![2]] as const;
+  const n = [o[1] * d[2] - o[2] * d[1], o[2] * d[0] - o[0] * d[2], o[0] * d[1] - o[1] * d[0]] as const;
+  const up = [0, 1, 2].reduce((s, k) => s + n[k]! * (a![k]! + e![k]! - b![k]! - c![k]!), 0);
+  return up > 0.004 * Math.hypot(...n) * Math.hypot(...d);
+}
+
+/**
+ * One face of the slab over the whole grid: the top (facing out), or flipped, the underside (facing in). A cell is cut along the diagonal
+ * that stands higher: a fold that crosses the cells (the foot's corner on the wall's side) keeps a smooth crest, where one fixed cut gave
+ * it teeth.
+ */
 function addFace(buf: Buffers, { us, vs }: ClothSlab, { src, flip }: { src: contactTypes.V3[]; flip: boolean }): void {
   const nu = us.length,
     nv = vs.length,
@@ -61,11 +77,15 @@ function addFace(buf: Buffers, { us, vs }: ClothSlab, { src, flip }: { src: cont
   }
   for (let j = 0; j + 1 < nv; j++) {
     for (let i = 0; i + 1 < nu; i++) {
-      const a = base + j * nu + i,
+      const k = j * nu + i,
+        a = base + k,
         b = a + 1,
         c = a + nu,
         e = c + 1;
-      buf.idx.push(...(flip ? [a, b, c, b, e, c] : [a, c, b, b, c, e]));
+      const cut = crest([src[k]!, src[k + 1]!, src[k + nu]!, src[k + nu + 1]!])
+        ? [a, c, e, a, e, b]
+        : [a, c, b, b, c, e];
+      buf.idx.push(...(flip ? cut.toReversed() : cut));
     }
   }
 }

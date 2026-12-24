@@ -48,10 +48,10 @@ export const plugFor =
       : seatPlug(seat, rj45Plug(rj45Real(look.r, tone)), Math.PI);
   };
 
-/** The LAN lead's look, the router's port of its tier and the plug's tone. */
+/** The LAN lead's look (a patch lead 5.5 mm thick, in its cue colour), the router's port of its tier and the plug's tone. */
 export function leadOf(s: Snapshot): Lead {
   return {
-    look: { r: 40, base: LAN_LEAD, accent: null },
+    look: { r: 63, base: LAN_LEAD, accent: null },
     rport: routerPort(routerTier(s.net?.router?.id)),
     tone: hexNum(LAN_LEAD),
   };

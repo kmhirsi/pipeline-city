@@ -133,11 +133,23 @@ const jitter = (i: number, j: number, k: number): number => {
   return s - Math.floor(s) - 0.5;
 };
 
-/** Mesh a flat outline (no point repeated) at spacing `h`: the outline's points, a triangle lattice inside kept clear of it, Delaunay. */
+/**
+ * Mesh a flat outline (no point repeated) at spacing `h`: the outline's points, a triangle lattice inside kept clear of it, Delaunay.
+ * The lattice's rows run along x, and each second row stands half a spacing off: a fold along a row is straight, one across the rows steps
+ * left and right from row to row (saw teeth). `upright` turns the rows along y: the outline is meshed a quarter turn round and turned back.
+ */
 export function meshOutline(
   outline: readonly polylineTypes.P2[],
   h: number,
+  upright = false,
 ): { pts: polylineTypes.P2[]; tris: number[] } {
+  if (upright) {
+    const turned = meshOutline(
+      outline.map(([x, y]): polylineTypes.P2 => [y, -x]),
+      h,
+    );
+    return { pts: turned.pts.map(([u, v], i): polylineTypes.P2 => outline[i] ?? [-v, u]), tris: turned.tris };
+  }
   const [x0, y0, x1, y1] = bounds(outline);
   const pts: polylineTypes.P2[] = [...outline],
     row = (h * Math.sqrt(3)) / 2;

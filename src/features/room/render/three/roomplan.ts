@@ -91,6 +91,12 @@ export const BOOKCASE = { x: WEST_X, w: 5600, z0: 8000, z1: 24_000, top: FLOOR_Y
 export const DOOR = { z0: 46_000, z1: 62_000, top: FLOOR_Y - 38_500 };
 /** The wall sconce on the west wall north of the door, clear of its architrave: its middle along the wall (z) and its middle at eye height (2D y down). */
 export const SCONCE = { z: 43_300, y: FLOOR_Y - 31_800 } as const;
+/**
+ * The desk chair's place: its seat's middle `dx` from the monitor's, `out` from the desk's front edge, turned `turn` toward the window as
+ * left after use. Out far enough that the desk's west leg stands clear of its castors and its seat, and its armrests stay out from under
+ * the top (nearer, the leg went through the seat).
+ */
+export const CHAIR_AT = { dx: -7500, out: 6400, turn: -0.3 } as const;
 /** The rug beside the bed, under its west side (clear of the desk chair's castors), and its thickness. */
 export const RUG = { x0: -8000, x1: 27_000, z0: 15_000, z1: 41_000, h: 300 };
 /** Is the floor point (x, z) on the rug? (A thing standing there stands on its top.) */

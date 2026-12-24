@@ -1,26 +1,25 @@
-// The monitor's back and stand (`monitor3d.ts`): the housing's three steps and what is on them, the VESA bracket, the column, the foot.
-import { BoxGeometry, CylinderGeometry, Mesh, Path, PlaneGeometry, Shape } from 'three';
+// The monitor's back (`monitor3d.ts`): the housing's three steps and what is on them, the VESA bracket. The stand is `monitorstand.ts`.
+import { BoxGeometry, CylinderGeometry, Mesh, PlaneGeometry } from 'three';
 import type * as threeTypes from 'three';
-import { extrude, instanced, place, rectBox, SEG, softBox } from '@/core/render/three/geometry';
+import { instanced, place, rectBox, SEG, softBox } from '@/core/render/three/geometry';
 import type { MonitorPlan } from './monitor3d';
-import { FOOT_T, MM, PAD, ratingLabel, roundRect, slab, step } from './monitorparts';
+import { MM, ratingLabel, step } from './monitorparts';
 
 /** The VESA 100 square's half: the bracket's screws. */
 const VESA = 50 * MM;
 
 /** The materials the body's parts share. */
 export interface MonitorMats {
+  /** The chin and the bracket: dark satin plastic. */
   shell: threeTypes.Material;
   back: threeTypes.Material;
   dark: threeTypes.Material;
   rubber: threeTypes.Material;
   steel: threeTypes.Material;
-}
-
-/** What the stand is built from: the plan and the desk top. */
-export interface Stand {
-  p: MonitorPlan;
-  deskY: number;
+  /** The band round the panel's edge: satin metal, its chamfers catch the light. */
+  trim: threeTypes.Material;
+  /** The stand: brushed aluminium. */
+  alu: threeTypes.MeshStandardMaterial;
 }
 
 /** The back: the skirt rolling off the panel's edge, the hump, the boss under the bracket; its vents, rating label and lock slot. */
@@ -110,53 +109,4 @@ export function bracket(R: threeTypes.Group, p: MonitorPlan, { shell, steel }: M
       3.2 * MM,
     ),
   );
-}
-
-/** The column in one piece, its edges rounded, the cable hole through it (32 x 51 mm), the slider's track down its front. */
-export function stem(R: threeTypes.Group, { p, deskY }: Stand, { shell, dark }: MonitorMats): void {
-  const c = p.column,
-    cx = p.vesa.x,
-    foot = deskY - PAD - FOOT_T,
-    hy0 = foot - 112.3 * MM,
-    hy1 = foot - 61.5 * MM,
-    cz1 = c.z1 - 5.9 * MM,
-    S = 7 * MM,
-    hw = 16 * MM;
-  const col = new Shape();
-  roundRect(col, [c.r.x + S, -(c.r.y + c.r.h) + S, c.r.x + c.r.w - S, -c.r.y - S], 22.5 * MM);
-  const hole = new Path();
-  roundRect(hole, [cx - hw - S, -hy1 - S, cx + hw + S, -hy0 + S], hw + S);
-  col.holes.push(hole);
-  const cg = extrude(col, {
-    depth: cz1 - c.z0 - 2 * S,
-    bevelEnabled: true,
-    bevelThickness: S,
-    bevelSize: S,
-    bevelSegments: SEG.monitorBevel,
-    curveSegments: SEG.curveRound,
-  });
-  const column = new Mesh(cg, shell);
-  column.position.z = c.z0 + S;
-  R.add(place(column));
-  const ty = p.vesa.y + 30 * MM;
-  R.add(rectBox({ x: cx - 3.2 * MM, y: ty, w: 6.4 * MM, h: hy0 - 16 * MM - ty }, cz1 - 4, cz1 + 3, dark));
-}
-
-/** The foot: a rounded plate (its edge rolled 10.7 mm in over 5.9 mm, top and bottom) on four rubber pads. */
-export function base(R: threeTypes.Group, { p, deskY }: Stand, { shell, rubber }: MonitorMats): void {
-  const f = p.foot,
-    cx = p.vesa.x,
-    ft = 5.9 * MM,
-    fg = slab({ w: f.r.w, h: f.z1 - f.z0, d: FOOT_T - 2 * ft }, { t: ft, s: 10.7 * MM, rad: 26.7 * MM });
-  fg.rotateX(Math.PI / 2);
-  const plate = new Mesh(fg, shell);
-  plate.position.set(cx, -(deskY - PAD - FOOT_T) - ft, (f.z0 + f.z1) / 2);
-  R.add(place(plate));
-  const ph = 8.6 * MM,
-    pin = 17.6 * MM;
-  for (const dx of [-80 * MM, 80 * MM]) {
-    for (const z of [f.z0 + pin, f.z1 - pin]) {
-      R.add(softBox({ x: cx + dx - ph, y: deskY - PAD, w: 2 * ph, h: PAD }, z - ph, z + ph, rubber, 0.5 * MM));
-    }
-  }
 }

@@ -1,12 +1,13 @@
 // The monitor on the desk and its picture (`props3d.ts`): the hardware in `propMonitorParts.ts`, the plain picture in `propScreen.ts`.
-import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, Color, Group, Mesh } from 'three';
 import type * as threeTypes from 'three';
-import { DECODE_SRGB, rawSrgb } from '@/core/render/three/artlod';
+import { rawSrgb } from '@/core/render/three/artlod';
 import { anisotropy } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { tag } from '@/core/render/three/pick';
-import { addBody, biasLight, glassPane, powerLed } from './propMonitorParts';
+import { glassRect } from './monitor3d';
+import { addBody, biasLight, glassPane, pictureMaterial, powerLed } from './propMonitorParts';
 import type * as partsTypes from './propMonitorParts';
 import { paintScreen } from './propScreen';
 import type * as screenTypes from './propScreen';
@@ -41,12 +42,10 @@ export class Monitor {
       this.tex = rawSrgb(this.canvas);
       this.tex.anisotropy = anisotropy();
     }
-    this.faceMat = Object.assign(new MeshBasicMaterial({ map: this.tex, toneMapped: false }), {
-      defines: { ...DECODE_SRGB },
-    });
+    this.faceMat = pictureMaterial(this.tex);
     const face = new Mesh(new BoxGeometry(screen.w, screen.h, 4), this.faceMat);
     face.position.set(screen.x + screen.w / 2, -(screen.y + screen.h / 2), z0 + 182);
-    R.add(face, glassPane(screen, z0));
+    R.add(face, glassPane(glassRect(m, screen), z0));
   }
 
   /**

@@ -4,6 +4,7 @@ import { CASE } from '../../layout/layout';
 import { mainsInlet, mainsPlug, PLUG_TAIL } from '../psu3d';
 import type { MachineParts, Outside, RopeEnd } from './types';
 import { roomMains, wallMains } from './mains';
+import { GROMMET } from './outside';
 
 /** The PC's mains cord: the C13 plug sits in the supply's C14 inlet (`psu3d.ts`), the cord leaves its strain relief. None with no supply fitted. */
 export function* pcMains(m: MachineParts, o: Outside): Generator<void> {
@@ -21,7 +22,7 @@ export function* pcMains(m: MachineParts, o: Outside): Generator<void> {
   if (o.w) {
     wallMains(m, o, { id: 'pcmains', from });
   } else {
-    roomMains(m, o, { id: 'pcmains', from, socket: o.geo.socket.pc, dx: 60 });
+    roomMains(m, o, { id: 'pcmains', from, socket: o.geo.socket.pc, dx: GROMMET.mains.dx });
   }
   yield;
 }
@@ -33,7 +34,7 @@ export function monMains(m: MachineParts, o: Outside): void {
       id: 'monmains',
       from: { at: o.seats.power.at, dir: o.seats.power.axis },
       socket: o.geo.socket.mon,
-      dx: -60,
+      dx: -GROMMET.mains.dx,
     });
   } else if (o.w.monitor) {
     wallMains(m, o, { id: 'monmains', from: { at: o.w.monitor.at, dir: o.w.monitor.axis } });

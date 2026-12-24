@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
-import { Box3 } from 'three';
+import { Box3, InstancedMesh, Mesh, MeshStandardMaterial, ShaderLib } from 'three';
+import type * as threeTypes from 'three';
 import {
   DESK_Y,
   MONITOR,
@@ -18,6 +19,46 @@ function must<T>(value: T): NonNullable<T> {
     throw new Error('expected a value, got nothing');
   }
   return value;
+}
+
+const isCompileParams = (x: unknown): x is threeTypes.WebGLProgramParametersWithUniforms =>
+  typeof x === 'object' && x !== null && 'vertexShader' in x && 'fragmentShader' in x && 'uniforms' in x;
+/** A renderer as far as the foot's patch reaches into one (it does not). */
+const isRenderer = (x: unknown): x is threeTypes.WebGLRenderer => typeof x === 'object' && x !== null && 'render' in x;
+const isMesh = (o: threeTypes.Object3D): o is threeTypes.Mesh => o instanceof Mesh;
+/** The materials under `root` that compile to the program `key` (each once: the foot's plate and its boss share one). */
+function materialsKeyed(root: threeTypes.Object3D, key: string): threeTypes.Material[] {
+  const out = new Set<threeTypes.Material>();
+  root.traverse((o) => {
+    if (isMesh(o) && !Array.isArray(o.material) && o.material.customProgramCacheKey() === key) {
+      out.add(o.material);
+    }
+  });
+  return [...out];
+}
+
+/** The triangles of every mesh under `root`. */
+function trianglesOf(root: threeTypes.Object3D): number {
+  let n = 0;
+  root.traverse((o) => {
+    if (isMesh(o)) {
+      const g = o.geometry,
+        count = g.index ? g.index.count : g.getAttribute('position').count;
+      n += (count / 3) * (o instanceof InstancedMesh ? o.count : 1);
+    }
+  });
+  return n;
+}
+
+/** The box round the solid meshes under `root` (not the see-through ones: the foot's soft shadow on the desk reaches past the foot). */
+function solidBox(root: threeTypes.Object3D): Box3 {
+  const b = new Box3();
+  root.traverse((o) => {
+    if (isMesh(o) && !Array.isArray(o.material) && !o.material.transparent) {
+      b.expandByObject(o);
+    }
+  });
+  return b;
 }
 
 const MM = 23;
@@ -79,12 +120,36 @@ describe('the 3D monitor', () => {
   it('builds a body that stays inside its plan', () => {
     setLayoutTier(0, 0);
     const p = monitorPlan(MONITOR, DESK_Y, 0),
-      b = new Box3().setFromObject(monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }));
+      b = solidBox(monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }));
     expect(b.min.y).toBeGreaterThanOrEqual(-DESK_Y - 1);
     expect(b.max.y).toBeLessThanOrEqual(-MONITOR.y + 1);
     expect(b.min.z).toBeGreaterThanOrEqual(p.foot.z0 - 1);
     expect(b.max.z).toBeLessThanOrEqual(p.foot.z1 + 1);
     expect(b.min.x).toBeGreaterThanOrEqual(MONITOR.x - 1);
     expect(b.max.x).toBeLessThanOrEqual(MONITOR.x + MONITOR.w + 1);
+  });
+
+  it('keeps the body inside its triangle budget', () => {
+    setLayoutTier(0, 0);
+    const n = trianglesOf(monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }));
+    expect(n).toBeGreaterThan(4000);
+    expect(n).toBeLessThan(12_000);
+  });
+
+  it("lights the foot's plate without the window's stand-in spot, on the stand's finish with a program of its own", () => {
+    setLayoutTier(0, 0);
+    const feet = materialsKeyed(monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }), 'noWindowSpot');
+    expect(feet).toHaveLength(1);
+    const foot = must(feet[0]);
+    assert.instanceOf(foot, MeshStandardMaterial);
+    expect([foot.color.getHex(), foot.roughness, foot.metalness]).toStrictEqual([0xb9_ba_bf, 0.4, 0.9]);
+    const sh = { vertexShader: '', fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} },
+      renderer = { render: () => null };
+    assert(isCompileParams(sh));
+    assert(isRenderer(renderer));
+    foot.onBeforeCompile(sh, renderer);
+    // (the whole chunk is in, with the one line more: a new three that words the spot's line another way fails here)
+    expect(sh.fragmentShader).not.toContain('#include <lights_fragment_begin>');
+    expect(sh.fragmentShader).toContain('abs( spotLight.decay - 0.800 ) < 0.001 ) directLight.color = vec3( 0.0 );');
   });
 });

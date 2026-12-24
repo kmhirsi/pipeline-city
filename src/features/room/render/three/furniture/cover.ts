@@ -43,10 +43,29 @@ export function madeMattress(g: Group): { mattress: Mesh; form: BedForm; mw: num
   return { mattress, form, mw };
 }
 
-/** The duvet's drape, its thickness over its grid, the grid (its rows and columns) and the runner's half width. */
+/** The duvet's quilting: square baffles this far across, a stitch line between two; and a baffle's thickness on a stitch line and at its middle. */
+const QUILT = 4580,
+  STITCHED = 0.58,
+  FULL = 1.25;
+
+/** A baffle's fill at a point `du` across and `dv` along from two stitch lines: none on a stitch line, all of it in the baffle's middle. */
+const fill = (du: number, dv: number): number =>
+  (Math.abs(Math.sin((Math.PI * du) / QUILT)) * Math.abs(Math.sin((Math.PI * dv) / QUILT))) ** 0.6;
+
+/** The stitch lines from `from`, both ways, between `lo` and `hi`. */
+function stitches(from: number, [lo, hi]: readonly [number, number]): number[] {
+  const first = from + Math.ceil((lo - from) / QUILT) * QUILT;
+  return Array.from({ length: Math.max(0, Math.floor((hi - first) / QUILT) + 1) }, (_, i) => first + i * QUILT);
+}
+
+/**
+ * The duvet's drape, its thickness over its grid (`tD`: the quilted one; `tMax`: its baffles' tops, what a cloth laid on it rests on), the grid
+ * (its rows and columns) and the runner's half width.
+ */
 interface CoverGrid {
   cover: Drape;
   tD: (u: number, v: number) => number;
+  tMax: (u: number, v: number) => number;
   us: number[];
   vs: number[];
   ar: number;
@@ -65,10 +84,14 @@ function coverGrid(form: BedForm): CoverGrid {
   const v0 = 14_500,
     band = 3600,
     T = 620;
-  const tD = (u: number, v: number) =>
+  // (thinner toward its edges; doubled where it is turned down, and pressed a little there, so its baffles stay under the box the eye keeps
+  // out of; the baffles' stitch lines start at the turn-down's fold)
+  const plain = (u: number, v: number) =>
     T *
     (0.45 + 0.55 * smooth(0, 1600, Math.min(A - Math.abs(u), V - v))) *
-    (2 - smooth(v0 + band - 220, v0 + band + 220, v));
+    (1.6 - 0.6 * smooth(v0 + band - 220, v0 + band + 220, v));
+  const tD = (u: number, v: number) => plain(u, v) * (STITCHED + (FULL - STITCHED) * fill(u, v - v0 - band)),
+    tMax = (u: number, v: number) => plain(u, v) * FULL;
   const Dr = cover.dropTo(-(fl - 4800)),
     Ar = cover.a + Dr;
   const across = breaks([-A, A], { coarse: 500, fine: 260 }, [
@@ -79,9 +102,9 @@ function coverGrid(form: BedForm): CoverGrid {
     [v0, v0 + band + 800],
     [V - D - 1500, V],
   ]);
-  const us = grid(across, [-Ar, Ar]),
-    vs = grid(along, [RUNNER_V0, RUNNER_V1]);
-  return { cover, tD, us, vs, ar: Ar };
+  const us = grid(across, [-Ar, Ar, ...stitches(0, [-A, A])]),
+    vs = grid(along, [RUNNER_V0, RUNNER_V1, ...stitches(v0 + band, [v0, V])]);
+  return { cover, tD, tMax, us, vs, ar: Ar };
 }
 
 /** A grid's lines: `xs` and `add` together, each once, in order. */
@@ -98,9 +121,9 @@ function duvetOf({ cover, tD, us, vs }: CoverGrid): Mesh {
   );
 }
 
-/** The runner across the duvet's foot: out along the duvet's normals, over its thickness and a little more. */
-function runnerOf({ cover, tD, us, vs, ar: Ar }: CoverGrid): Mesh {
-  const lift = (u: number, v: number) => tD(u, v) + 50 + 70 * (1 + Math.sin(u / 1300 + v / 900));
+/** The runner across the duvet's foot: out along the duvet's normals, on its baffles' tops (it spans the stitch lines) and a little more. */
+function runnerOf({ cover, tMax, us, vs, ar: Ar }: CoverGrid): Mesh {
+  const lift = (u: number, v: number) => tMax(u, v) + 50 + 70 * (1 + Math.sin(u / 1300 + v / 900));
   const shape: slabTypes.ClothSlab = {
     surf: (u, v) => {
       const { p, n } = cover.at(u, v),

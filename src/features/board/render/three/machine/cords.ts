@@ -5,7 +5,7 @@ import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { lanLead } from './lan';
 import { monMains, pcMains } from './pcmains';
-import { outsideOf } from './outside';
+import { GROMMET, outsideOf } from './outside';
 import { videoCable } from './video';
 import type { MachineParts, RoomGeo, Snapshot } from './types';
 
@@ -13,12 +13,12 @@ import type { MachineParts, RoomGeo, Snapshot } from './types';
 export function* buildRoomCords(m: MachineParts, s: Snapshot, geo: RoomGeo): Generator<void> {
   const o = outsideOf(m, s, geo),
     { dg } = o;
-  // the desk's grommet the mains cords drop through, behind the case's west side
+  // the desk's grommet the cords drop through, behind the case's west side: a moulded rim round a hole wide enough for the three of them
   const rim = mat(0x2a_2d_32, { roughness: 0.6, metalness: 0.3 }),
     hole = mat(0x05_06_08, { roughness: 0.9 });
   m.wires.add(
-    post({ x: dg.x, y: geo.ys, z: dg.z, r: 150, h: 14, sides: SEG.bigDisc }, rim),
-    post({ x: dg.x, y: geo.ys - 1, z: dg.z, r: 112, h: 16, sides: SEG.bigDisc }, hole),
+    post({ x: dg.x, y: geo.ys, z: dg.z, r: GROMMET.rim, rTop: GROMMET.rim - 14, h: 14, sides: SEG.bigDisc }, rim),
+    post({ x: dg.x, y: geo.ys - 1, z: dg.z, r: GROMMET.r, h: 16, sides: SEG.bigDisc }, hole),
   );
   yield* videoCable(m, o);
   yield* lanLead(m, o);

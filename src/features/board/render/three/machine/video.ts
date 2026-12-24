@@ -20,7 +20,7 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
   }
   const { dg, deskTop, video, room } = o;
   const g = tag(new Group(), 'cable.video'),
-    vz = dg.z + 80;
+    { vz } = dg;
   monitorRun(o, g, vz);
   // the PC end: where the sim has it (the board's port, or a card's), and the other ports it could go to
   const ports = videoPorts(o);
@@ -29,7 +29,8 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
   const seat: Seat = { at: now.at, axis },
     grom: RopeEnd = { at: [dg.x, deskTop + 10, vz], dir: [0, 1, 0] };
   const env: Env = { planes: room.planes, solids: [o.caseBox] },
-    pc = { slack: 1.1, extra: 900, stiff: 0.35, n: 30 };
+    // (a braided lead 6 mm thick holds its bends wide: it leaves each end straight for four of its radius, then hangs in one arc)
+    pc = { slack: 1.1, extra: 900, stiff: 0.7, n: 30, lead: video.r * 4 };
   // (each socket takes its plug, plugs3d.ts: a card's is real; the board's is cut to its rear I/O's smaller mouth, its keyed side toward the board)
   const plug = (port: string) => () =>
     port === 'board'
@@ -54,7 +55,7 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
       deck: o.deck,
       n: pc.n,
       stiff: pc.stiff,
-      lead: video.r * 2.5,
+      lead: pc.lead,
     },
     { g, seated: o.on('video') },
   );

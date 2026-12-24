@@ -20,10 +20,10 @@ export const SEG = {
   jointRings: 3,
   /** A solder joint's lower level (LOD-05): one band up the fillet, so a cone on the same sides and the same outer size. */
   jointRingsLow: 1,
-  /** Lathe props (the teacup, the bedside lantern): sides round the axis, and the most profile points. The cup's sides are 24 (ASR7). */
+  /** Lathe props (the teacup, the bedside lantern): sides round the axis, and the most profile points. The cup's sides are 32, so its rim shows no corners near (ASR7). */
   lathe: 28,
   latheProfile: 12,
-  cupLathe: 24,
+  cupLathe: 32,
   /** The floor lantern's profile points (two a rib, 16 ribs, and the top; about 1,800 triangles at `lathe` sides; ASR11). */
   floorLanternProfile: 33,
   /** A round flange next to a case wall; a plug's round. */

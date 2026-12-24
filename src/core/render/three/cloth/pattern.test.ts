@@ -61,6 +61,12 @@ const area = (pts: readonly patternTypes.P2[], tris: readonly number[]) => {
   return s;
 };
 
+/** How far the points of the first row or column inside the edge x = 0 of a 200 by 100 piece stand apart in x. */
+const spread = (pts: readonly patternTypes.P2[]) => {
+  const near = pts.filter(([x, y]) => x > 1 && x < 16 && y > 12 && y < 88).map(([x]) => x);
+  return Math.max(...near) - Math.min(...near);
+};
+
 describe('cloth pattern', () => {
   it('measures, steps and finds points along a polyline', () => {
     const line: patternTypes.P2[] = [
@@ -93,6 +99,29 @@ describe('cloth pattern', () => {
     expect(area(pts, tris)).toBeCloseTo(200 * 100, -1);
     for (let t = 0; t < tris.length; t += 3) {
       expect(area(pts, tris.slice(t, t + 3))).toBeGreaterThan(0);
+    }
+  });
+
+  it('runs the rows up an upright piece: the points next to an upright edge stand in one line', () => {
+    const outline = resample(
+      [
+        [0, 0],
+        [200, 0],
+        [200, 100],
+        [0, 100],
+        [0, 0],
+      ],
+      60,
+    ).slice(0, -1);
+    const across = meshOutline(outline, 10),
+      up = meshOutline(outline, 10, true);
+    // rows along x: each second row starts half a spacing in; rows along y: the first one is a line beside the edge
+    expect(spread(across.pts)).toBeGreaterThan(4);
+    expect(spread(up.pts)).toBeLessThan(1);
+    expect(up.pts.slice(0, outline.length)).toStrictEqual(outline);
+    expect(area(up.pts, up.tris)).toBeCloseTo(200 * 100, -1);
+    for (let t = 0; t < up.tris.length; t += 3) {
+      expect(area(up.pts, up.tris.slice(t, t + 3))).toBeGreaterThan(0);
     }
   });
 

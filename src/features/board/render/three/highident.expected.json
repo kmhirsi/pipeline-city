@@ -102,14 +102,14 @@
     "draws": 9,
     "verts": 14784,
     "instances": 112,
-    "sum": "721e0bc4"
+    "sum": "252670ad"
   },
   "machine/cable.monmains": {
     "meshes": 5,
     "draws": 4,
-    "verts": 16276,
+    "verts": 15649,
     "instances": 16,
-    "sum": "fef53daf"
+    "sum": "60478e02"
   },
   "machine/cable.panel:F_PANEL": {
     "meshes": 2,
@@ -135,9 +135,9 @@
   "machine/cable.pcmains": {
     "meshes": 5,
     "draws": 4,
-    "verts": 16276,
+    "verts": 15649,
     "instances": 16,
-    "sum": "31cc4556"
+    "sum": "a7c284ba"
   },
   "machine/cable.ramfan": {
     "meshes": 2,
@@ -156,9 +156,9 @@
   "machine/cable.video": {
     "meshes": 8,
     "draws": 8,
-    "verts": 24960,
+    "verts": 31344,
     "instances": 62,
-    "sum": "2330259a"
+    "sum": "2a352fcb"
   },
   "machine/cable.vrmfan": {
     "meshes": 2,
@@ -555,9 +555,9 @@
   "machine/wires": {
     "meshes": 20,
     "draws": 15,
-    "verts": 35856,
+    "verts": 31092,
     "instances": 186,
-    "sum": "19b32224"
+    "sum": "d9006a28"
   },
   "room/aloe": {
     "meshes": 1,
@@ -569,16 +569,16 @@
   "room/arc lamp": {
     "meshes": 4,
     "draws": 4,
-    "verts": 1283,
+    "verts": 674,
     "instances": 0,
-    "sum": "6c384c01"
+    "sum": "8a37c40f"
   },
   "room/bed": {
     "meshes": 4,
     "draws": 4,
-    "verts": 24138,
+    "verts": 27116,
     "instances": 0,
-    "sum": "e5d91bd4"
+    "sum": "4ea7b033"
   },
   "room/bench plinth": {
     "meshes": 1,
@@ -630,11 +630,11 @@
     "sum": "dcb8fda2"
   },
   "room/desk chair": {
-    "meshes": 3,
-    "draws": 3,
-    "verts": 928,
+    "meshes": 2,
+    "draws": 2,
+    "verts": 466,
     "instances": 0,
-    "sum": "ca3557d1"
+    "sum": "c8fda199"
   },
   "room/desk foot 0": {
     "meshes": 1,
@@ -697,14 +697,14 @@
     "draws": 3,
     "verts": 1208,
     "instances": 0,
-    "sum": "cd18b1d8"
+    "sum": "b61a6e54"
   },
   "room/floor mess": {
-    "meshes": 2,
-    "draws": 2,
-    "verts": 1024,
-    "instances": 0,
-    "sum": "e1b83b53"
+    "meshes": 9,
+    "draws": 9,
+    "verts": 6421,
+    "instances": 16,
+    "sum": "91240a4c"
   },
   "room/floor plant": {
     "meshes": 2,
@@ -770,18 +770,18 @@
     "sum": "95871c51"
   },
   "room/merged": {
-    "meshes": 57,
-    "draws": 57,
-    "verts": 289224,
+    "meshes": 62,
+    "draws": 62,
+    "verts": 284460,
     "instances": 0,
-    "sum": "221e9fd5"
+    "sum": "6da5163e"
   },
   "room/monitor": {
     "meshes": 32,
     "draws": 32,
-    "verts": 38039,
+    "verts": 29411,
     "instances": 8,
-    "sum": "29c6ff94"
+    "sum": "169e8402"
   },
   "room/mouse": {
     "meshes": 1,
@@ -854,11 +854,11 @@
     "sum": "f05f590a"
   },
   "room/tea cup": {
-    "meshes": 3,
-    "draws": 3,
-    "verts": 936,
+    "meshes": 4,
+    "draws": 4,
+    "verts": 775,
     "instances": 0,
-    "sum": "586002c4"
+    "sum": "33962322"
   },
   "room/tray": {
     "meshes": 1,

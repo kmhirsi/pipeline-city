@@ -1,12 +1,12 @@
-// On and by the desk: the monitor, the keyboard on its felt mat, the mouse, a notebook, the grommet, the chair, the things about, a tea cup on
-// its saucer, the architect lamp.
+// On and by the desk: the monitor, the keyboard on its felt mat, the mouse, a notebook, the grommet, the chair, the things about, a cup of matcha on
+// its coaster, the architect lamp.
 import { SEG, paint, post, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { MONITOR, SCREEN } from '@/features/board/render/layout/layout';
 import { deskChair } from '../chair3d';
 import { mess } from '../clutter3d';
 import { KEY_LEAD, Monitor, keyboard, mouse, notebook, teaCup } from '../props3d';
-import { DESK_D, MONITOR_Z } from '../roomplan';
+import { CHAIR_AT, DESK_D, MONITOR_Z } from '../roomplan';
 import { deskLamp } from './lamp';
 import { rnd } from './seed';
 import type { Build, DeskBase, Texture } from './types';
@@ -90,8 +90,8 @@ export function setDesk(b: Build, { pedX, under }: DeskBase): void {
   const { room, R, ys, until } = b;
   const keys = monitorAndMat(b);
   const grommet = keyboardAndMouse(b, keys, under);
-  // the chair, half under the desk west of the keyboard, turned toward the window as left after use
-  const chair = deskChair([keys.kx - 7500, DESK_D + 2600], -0.3, {
+  // the chair, pushed back from the desk west of the keyboard, turned toward the window as left after use
+  const chair = deskChair([keys.kx + CHAIR_AT.dx, DESK_D + CHAIR_AT.out], CHAIR_AT.turn, {
     loaded: (o) => {
       room.envs.adopt(o);
     },
@@ -103,8 +103,9 @@ export function setDesk(b: Build, { pedX, under }: DeskBase): void {
   const litter = mess(pedX, under, grommet);
   litter.name = 'floor mess';
   R.add(litter);
-  // (the tea by the mat's end: west of the PC's mains cord, which runs from the case's side to the desk's grommet and must stay in view)
-  room.cup = teaCup(keys.matEnd + 560, ys, MONITOR_Z + 3200);
+  // (the matcha by the mat's end, its coaster 3 mm clear of the mat: west of the PC's mains cord, which runs from the case's side to the
+  // desk's grommet and must stay in view)
+  room.cup = teaCup(keys.matEnd + 840, ys, MONITOR_Z + 3200);
   room.cup.root.name = 'tea cup';
   R.add(room.cup.root);
   deskLamp(b);

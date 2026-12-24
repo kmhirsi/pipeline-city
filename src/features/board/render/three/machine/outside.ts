@@ -8,6 +8,12 @@ import { slab } from './bodies';
 import { standing } from './keys';
 import type { Env, Look, MachineParts, MonitorPlan, RoomGeo, RopePlane, Snapshot, StageWall } from './types';
 
+/**
+ * The desk's grommet (a hole `r` in radius in a rim) and each cord's place in it, off its middle: the two mains cords side by side toward the
+ * wall (`dx` each way, `dz`), the video cable in front of them (`video`, along z). No cord touches another, or the rim.
+ */
+export const GROMMET = { r: 300, rim: 370, mains: { dx: 105, dz: -60 }, video: 120 } as const;
+
 /** The cords out of the case's build context. */
 export interface Outside {
   s: Snapshot;
@@ -22,11 +28,11 @@ export interface Outside {
   /** The desk's top and the wall behind it, with the case and the monitor on it. */
   room: Env;
   deck: RopePlane;
-  /** A mains cord is a real IEC lead's, 6 mm thick; the video cable. */
+  /** A mains cord is a real IEC lead's, 6.6 mm thick, in a plain jacket; the video cable is a braided HDMI lead, 6 mm thick. */
   cord: Look;
   video: Look;
-  /** The desk's grommet the mains cords drop through, behind the case's west side. */
-  dg: { x: number; z: number };
+  /** The desk's grommet the cords drop through, behind the case's west side: its middle, and where the video cable (`vz`) and the mains cords (`mz`) are in it. */
+  dg: { x: number; z: number; vz: number; mz: number };
   w: StageWall | null;
   /** The studio's wall: its floor and its face are the cords' planes, the router and the case their solids. */
   stage: Env | null;
@@ -59,9 +65,9 @@ export function outsideOf(m: MachineParts, s: Snapshot, geo: RoomGeo): Outside {
     monitor = [mp.panel, mp.hump, mp.boss].map((b) => slab(b.r, b.z0, b.z1));
   const deck: RopePlane = { n: [0, 1, 0], d: deskTop },
     room: Env = { planes: [deck, { n: [0, 0, 1], d: 40 }], solids: [caseBox, ...monitor] };
-  const cord: Look = { r: 70, base: '#18181b', accent: null },
-    video: Look = { r: 34, base: '#1d1f24', accent: null };
-  const dg = { x: CASE.x - 900, z: 1300 },
+  const cord: Look = { r: 76, base: '#18181b', accent: null },
+    video: Look = { r: 69, base: '#1d1f24', accent: '#959aa3' };
+  const dg = { x: CASE.x - 900, z: 1300, vz: 1300 + GROMMET.video, mz: 1300 + GROMMET.mains.dz },
     w = m.wall;
   const o = { s, geo, has, on, deskTop, under, caseBox, mp, seats, room, deck, cord, video, dg, w };
   return { ...o, stage: stageOf(o) };

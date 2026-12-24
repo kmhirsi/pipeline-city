@@ -1,6 +1,7 @@
 // The shapes the monitor's body is built from (`monitor3d.ts`): rounded slabs and steps, the rating label, the cord's strain relief.
 import { LatheGeometry, Mesh, Quaternion, Shape, Vector2, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { drawLockup } from '@/core/render/brands';
 import { extrude, paint, place, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
@@ -18,38 +19,51 @@ export interface MonitorSeat {
   axis: [number, number, number];
 }
 
-/** The roll round a slab's ends: `t` deep, `s` in, the outline's corners of radius `rad`. */
+/** The roll round a slab's ends: `t` deep, `s` in, the outline's corners of radius `rad`; `seg` steps (default a round; 1 is a flat chamfer). */
 export interface Roll {
   t: number;
   s: number;
   rad: number;
+  seg?: number;
+}
+
+/** Faces that meet at less than this angle (radians) shade as one round face: a roll's steps and a corner's, not a chamfer's 45 degrees. */
+const CREASE = 0.5;
+
+/** An extrusion with its rounds shaded smooth and its edges kept sharp (an extrusion alone shades every step flat, and a satin finish shows the steps). */
+export function smooth(g: threeTypes.BufferGeometry): threeTypes.BufferGeometry {
+  return toCreasedNormals(g, CREASE);
 }
 
 /**
  * A rounded slab: a `w` x `h` outline with corners of radius `rad`, full size over its straight depth `d`, its edges rolling in by `s` over `t`
  * at each end. Built along +z: the first roll over [-t, 0], the full size over [0, d], the second roll over [d, d + t].
  */
-export function slab(size: { w: number; h: number; d: number }, { t, s, rad }: Roll): threeTypes.BufferGeometry {
+export function slab(
+  size: { w: number; h: number; d: number },
+  { t, s, rad, seg = SEG.monitorBevel }: Roll,
+): threeTypes.BufferGeometry {
   const iw = size.w - 2 * s,
     ih = size.h - 2 * s,
     sh = new Shape();
   roundRect(sh, [-iw / 2, -ih / 2, iw / 2, ih / 2], rad - s);
-  return extrude(sh, {
-    depth: Math.max(1, size.d),
-    bevelEnabled: true,
-    bevelThickness: t,
-    bevelSize: s,
-    bevelSegments: SEG.monitorBevel,
-    curveSegments: SEG.curveRound,
-  });
+  return smooth(
+    extrude(sh, {
+      depth: Math.max(1, size.d),
+      bevelEnabled: true,
+      bevelThickness: t,
+      bevelSize: s,
+      bevelSegments: seg,
+      curveSegments: SEG.curveRound,
+    }),
+  );
 }
 
+/** What draws an outline: a shape's path, or a canvas. */
+type Pen = Pick<CanvasPath, 'moveTo' | 'lineTo' | 'quadraticCurveTo'>;
+
 /** A rounded rectangle `[x0, y0, x1, y1]` drawn into a path, its corners `k` (capped by the sides). */
-export function roundRect(
-  p: threeTypes.Path,
-  [x0, y0, x1, y1]: [number, number, number, number],
-  radius: number,
-): void {
+export function roundRect(p: Pen, [x0, y0, x1, y1]: [number, number, number, number], radius: number): void {
   const k = Math.max(1, Math.min(radius, (x1 - x0) / 2 - 1, (y1 - y0) / 2 - 1));
   p.moveTo(x0 + k, y0);
   p.lineTo(x1 - k, y0);

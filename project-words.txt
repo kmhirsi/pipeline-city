@@ -89,6 +89,7 @@ asic
 asms
 asmtext
 auipc
+backpackcut
 bacts
 bahnschrift
 bakedao
@@ -200,6 +201,7 @@ casetray
 catmull
 cfgs
 chaikin
+chairseat
 chataku
 chead
 cheapmaterials
@@ -672,6 +674,7 @@ mnem
 moiré
 monitorback
 monitorparts
+monitorstand
 monmains
 montecarlo
 mosfet
@@ -1158,6 +1161,7 @@ steamapps
 stepparts
 stillworld
 strided
+striplead
 studiowall
 substeps
 subticks

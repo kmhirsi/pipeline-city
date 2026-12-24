@@ -39,11 +39,11 @@ export const PAPER = 0xe6_e2_d8,
   MANILA = 0xdc_cf_b4;
 /** Opal glass and a bulb, unlit (a lamp's shade or globe; its light is its emissive). */
 export const OPAL = 0xff_f3_dc;
-/** The plants: bark, a green stem, potting soil. The mug's green tea. */
+/** The plants: bark, a green stem, potting soil. The cup's matcha: its foam, a pale soft green (`propCup.ts` shades the liquid under it). */
 export const BARK = 0x70_58_4a,
   STEM = 0x6d_8a_46,
   SOIL = 0x7a_5a_40,
-  TEA = 0x8d_8a_34;
+  TEA = 0xa2_be_6a;
 /** The keyboard's accent keys: the PC's violet, a step darker (as keycap plastic). */
 export const KEY_ACCENT = 0x8f_7b_d6;
 /** The camera's white balance (K): a lamp's colour is a black body's seen against it (`kelvin`), so a 2700 K bulb reads warm, the noon sky pale blue. */

@@ -7,6 +7,8 @@ import { roomGeo } from '../shell/room';
 import {
   BED,
   BENCH,
+  CHAIR_AT,
+  DESK_D,
   EAST_X,
   FLOOR_Y,
   FRONT_Z,
@@ -161,5 +163,36 @@ describe('3D room plan', () => {
     expect(BENCH.x1).toBeLessThan(g.desk.x0);
     expect(KEY_STAND.x).toBeGreaterThan(g.desk.x0);
     expect(KEY_STAND.x + g.keyRack.w + 400).toBeLessThan(MONITOR.x);
+  });
+
+  it('stands the desk chair clear of the desk: its castors off the legs, its seat and its armrests out from under the top', () => {
+    // the chair's reach from its middle (chair3d.ts, mm): the castors, the seat pad's and an armrest's corners (x across, z toward its back)
+    const MM = 18.7,
+      CASTORS = 345,
+      LEG = 16,
+      corners = [
+        [245, -240],
+        [-245, -240],
+        [304, -125],
+        [-304, -125],
+      ] as const;
+    const g = roomGeo(),
+      cx = MONITOR.x + MONITOR.w / 2 + CHAIR_AT.dx,
+      cz = DESK_D + CHAIR_AT.out,
+      cos = Math.cos(CHAIR_AT.turn),
+      sin = Math.sin(CHAIR_AT.turn);
+    // (the desk's legs: deskLegs in room3d/desk.ts)
+    for (const z of [1000, DESK_D - 1000]) {
+      expect(Math.hypot(g.desk.x0 + 1000 - cx, z - cz)).toBeGreaterThan((CASTORS + LEG) * MM);
+    }
+    for (const [x, z] of corners) {
+      const wx = cx + (x * cos + z * sin) * MM,
+        wz = cz + (-x * sin + z * cos) * MM;
+      // in front of the desk's edge, or west of its end
+      expect(
+        Math.max(wz - DESK_D, g.desk.x0 - wx),
+        `the chair's corner ${x},${z} under the desk's top`,
+      ).toBeGreaterThan(0);
+    }
   });
 });

@@ -1,11 +1,11 @@
-// The tea cup steaming on its saucer (`props3d.ts`): its shape and glaze in `propCupGlaze.ts`.
-import { CylinderGeometry, Group, LatheGeometry, Mesh, Sprite, SpriteMaterial, Vector2 } from 'three';
+// The cup of matcha steaming on its cork coaster (`props3d.ts`): its shape and glaze in `propCupGlaze.ts`, the coaster in `propCoaster.ts`.
+import { CylinderGeometry, Group, LatheGeometry, Mesh, Sprite, SpriteMaterial } from 'three';
 import { SEG, paint, place } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough } from '@/core/render/three/pick';
 import type { V3 } from '@/core/render/three/rope';
-import { oak } from './furniture/textures';
-import { TEA } from './palette';
+import { TEA, shadeOf } from './palette';
+import { COASTER_T, coaster } from './propCoaster';
 import { cupProfile, glazeMaps } from './propCupGlaze';
 import { MM } from './propUnits';
 
@@ -15,51 +15,81 @@ export interface Cup {
   top: V3;
 }
 
-/** A walnut chataku under the cup: a shallow well for its foot, a broad flat, a raised rim, a foot ring under it. In mm. */
-const SAUCER = [
-  [0, 4.5],
-  [24.8, 4.5],
-  [25.6, 5.2],
-  [26.2, 6.6],
-  [27.5, 7.2],
-  [40, 7.6],
-  [43.4, 8.6],
-  [45, 9.1],
-  [45.8, 8.6],
-  [46, 7],
-  [45.4, 4],
-  [44, 2.6],
-  [41.5, 2.2],
-  [40.6, 1],
-  [40, 0],
-  [0, 0],
-];
+/** The matcha's surface over the cup's foot (the rim is at 78.8), and the surface's radius: a hair into the cup's wall. */
+const FILL = 73.5,
+  FILL_R = 30.6;
+/** The cup, thrown by hand: a touch out of round. And its turn on the coaster (radians). The matcha in it takes both. */
+const ROUND = [1.012, 1, 0.99] as const,
+  TURN = 2.1;
 
-/** The glazed cup, in mm. */
+/** The glazed cup, in mm, on the coaster's top. */
 function yunomi(): Mesh {
   const profile = cupProfile();
   const glaze = mat(0xff_ff_ff, { ...glazeMaps(profile), roughness: 1 });
   const cup = place(new Mesh(new LatheGeometry(profile.pts, SEG.cupLathe), glaze));
-  // (thrown by hand: a touch out of round)
-  cup.scale.set(1.012, 1, 0.99);
-  cup.rotation.y = 2.1;
-  cup.position.y = 4.5;
+  cup.scale.set(...ROUND);
+  cup.rotation.y = TURN;
+  cup.position.y = COASTER_T;
   return cup;
 }
 
-/** The saucer, its grain straight across it. */
-function chataku(): Mesh {
-  const walnut = mat(0xff_ff_ff, { map: oak('#5a3f2c', '#2a1b11'), roughness: 0.45 }),
-    profile = SAUCER.map(([r, y]) => new Vector2(r, y)),
-    sg = new LatheGeometry(profile, SEG.lathe);
-  const sp = sg.getAttribute('position'),
-    suv = sg.getAttribute('uv');
-  // (the grain runs along x; up the rim's side it climbs across the grain, as on a turned block)
-  for (let i = 0; i < sp.count; i++) {
-    suv.setXY(i, sp.getX(i) / 92 + 0.5, sp.getZ(i) / 92 + 0.5 + sp.getY(i) / 40);
+/** The matcha's tones under its foam (`TEA`): the liquid in the middle, its deep swirls, and the shade at the cup's wall. */
+const FOAM = `#${TEA.toString(16).padStart(6, '0')}`,
+  BODY = shadeOf('#59811e', FOAM),
+  DEEP = shadeOf('#466c16', FOAM),
+  WALL_SHADE = shadeOf('#2c4410', FOAM);
+
+/** A number from 0 to 1 that depends on `k` alone (the same foam at every load). */
+const hash = (k: number): number => Math.abs(Math.sin(k * 12.9898) * 43_758.5453) % 1;
+
+/** The whisk's marks: fine bubbles of foam, few in the middle and close at the rim, and some darker pits in the foam ring. */
+function bubbles(c: CanvasRenderingContext2D, w: number): void {
+  const m = w / 2;
+  for (let k = 0; k < 1500; k++) {
+    // (the square root spreads them evenly; the power pushes them to the rim)
+    const far = Math.sqrt(hash(k)) ** 0.6 * 0.97 * m,
+      turn = hash(k + 0.5) * Math.PI * 2,
+      wide = (0.5 + 1.3 * hash(k + 0.75)) * (w / 256),
+      pit = far > 0.8 * m && k % 5 === 0;
+    c.fillStyle = pit ? DEEP : '#ffffff';
+    c.globalAlpha = pit ? 0.5 : 0.25 + 0.5 * hash(k + 0.25);
+    c.beginPath();
+    c.arc(m + Math.cos(turn) * far, m + Math.sin(turn) * far, wide, 0, Math.PI * 2);
+    c.fill();
   }
-  return place(new Mesh(sg, walnut));
+  c.globalAlpha = 1;
 }
+
+/**
+ * The matcha's surface, over the foam's colour (`TEA`): the liquid in the middle under a thin foam, a swirl the whisk left, the foam's fine
+ * bubbles closing to a pale ring at the rim, and the wall's shade at the very edge. The disc's caps map the square.
+ */
+const matchaTop = () =>
+  paint({ w: 256, h: 256 }, (c, w) => {
+    const m = w / 2,
+      gr = c.createRadialGradient(m, m, 0, m, m, m);
+    gr.addColorStop(0, BODY);
+    gr.addColorStop(0.62, BODY);
+    gr.addColorStop(0.8, '#ffffff');
+    gr.addColorStop(0.93, '#ffffff');
+    gr.addColorStop(1, WALL_SHADE);
+    c.fillStyle = gr;
+    c.fillRect(0, 0, w, w);
+    // the swirl: two soft arcs off the middle
+    c.strokeStyle = DEEP;
+    c.lineCap = 'round';
+    c.globalAlpha = 0.28;
+    for (const [r, a0, wide] of [
+      [0.3, 0.4, 0.07],
+      [0.46, 3.3, 0.05],
+    ] as const) {
+      c.lineWidth = wide * w;
+      c.beginPath();
+      c.arc(m * 0.94, m * 1.05, r * m, a0, a0 + 2.2);
+      c.stroke();
+    }
+    bubbles(c, w);
+  });
 
 /** The steam: thin wisps, faint (tea, not a boiling kettle). */
 function steamWisps(g: Group): Sprite[] {
@@ -87,22 +117,27 @@ function steamWisps(g: Group): Sprite[] {
 }
 
 /**
- * A Japanese tea cup (a yunomi, 68 mm across, 79 tall) of green tea on a walnut saucer: an ash glaze, oatmeal white, pooling blue-grey where
- * it ran thick at its edge and thinning brown at the lip, the toasted clay bare under it; the tea steaming faintly. Real sizes.
+ * A Japanese tea cup (a yunomi, 68 mm across, 79 tall) of whisked matcha on a cork coaster, at the spot (x, z) on the desk: an
+ * ash glaze, oatmeal white, pooling blue-grey where it ran thick at its edge and thinning brown at the lip, the toasted clay bare under it;
+ * the matcha a soft green under its paler foam, 5 mm under the rim, steaming faintly. Real sizes.
  */
 export function teaCup(x: number, deskY: number, z: number): Cup {
-  const g = new Group(),
-    cup = yunomi();
-  const tea = new Mesh(new CylinderGeometry(30.6, 30.6, 0.4, SEG.lathe), mat(TEA, { roughness: 0.04 }));
-  tea.position.y = 4.5 + 70;
-  const saucer = chataku();
+  const g = new Group();
+  // (foam: matt, no metal. It takes no shadow of its own: the wall's shade is in its map)
+  const tea = new Mesh(
+    new CylinderGeometry(FILL_R, FILL_R, 0.4, SEG.lathe),
+    mat(TEA, { map: matchaTop(), roughness: 0.2, metalness: 0 }),
+  );
+  tea.scale.set(...ROUND);
+  tea.rotation.y = TURN;
+  tea.position.y = COASTER_T + FILL;
   const held = new Group();
-  held.add(cup, tea, saucer);
+  held.add(yunomi(), tea, ...coaster());
   held.scale.setScalar(MM);
   held.position.set(x, -deskY, z);
   g.add(held);
   const wisps = steamWisps(g);
-  return { root: g, wisps, top: [x, -deskY + (4.5 + 76) * MM, z] };
+  return { root: g, wisps, top: [x, -deskY + (COASTER_T + FILL) * MM, z] };
 }
 
 /** The steam at game time t (s): wisps rise slowly from the tea, lean and widen as they go, and fade, each on its own phase. */

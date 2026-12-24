@@ -27,7 +27,8 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
   const from = nth(fixed.strands, 0);
   const seat: Seat = { at: now.at, axis: [-1, 0, 0] },
     env: Env = o.stage ?? { planes: o.room.planes, solids: [o.caseBox] },
-    hang = { slack: 1.1, extra: 600, stiff: 0.35, n: 30 },
+    // (a patch lead holds its bends wide: it leaves each boot straight for four of its radius)
+    hang = { slack: 1.1, extra: 600, stiff: 0.6, n: 30, lead: look.r * 4 },
     plug = plugFor(lead, seat);
   addRig(
     m,
@@ -48,7 +49,7 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
       deck: o.deck,
       n: hang.n,
       stiff: hang.stiff,
-      lead: look.r * 2.5,
+      lead: hang.lead,
     },
     { g, seated: o.on('lan') },
   );

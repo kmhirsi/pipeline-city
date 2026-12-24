@@ -33,9 +33,16 @@ export const smooth = (a: number, b: number, x: number): number => {
 };
 
 /**
+ * The corner's rings: the points of the flat cover the same walk down from the top's corner make a square with round corners (this
+ * exponent), so the cover's corner hangs a little lower than its hem and no more. And the most the spare cloth stands out.
+ */
+const RING = 10,
+  FOLD = 1500;
+
+/**
  * The duvet's underside: a point of the flat cover (`u` across from the bed's middle, `v` along from the head) where it lies: on the top, over a
  * side or the foot (over the mattress's rounded edge, straight down to the frame's top edge, down the frame's face), or round a foot corner,
- * where the plan's corner runs tight round the frame's square one, the spare cloth stands out in a soft fold on the diagonal and the corner hangs
+ * where the plan's corner runs tight round the frame's square one, the spare cloth stands out in a soft cone on the diagonal and the corner hangs
  * a little lower. `off`: its gap to the bed; `rumple`: the height of its bumps and folds, outward only (it never sinks into the bed).
  */
 export class Drape {
@@ -131,18 +138,24 @@ export class Drape {
     return this.corner(side, du, dv);
   }
 
+  /**
+   * A point of the cover's corner square (`du` past the side's edge, `dv` past the foot's) where it hangs. Every term is smooth over the
+   * square and meets the side's and the foot's cloth with their slope, so the corner has no crease. Its normal is the plan's outward
+   * direction, without the fold: the cloth's own normals close in on each other in the fold's hollows, and a thickness along them would
+   * cross itself there.
+   */
   private corner(side: number, du: number, dv: number): ClothPt {
-    const d = Math.max(du, dv),
-      m = Math.min(du, dv),
-      q = this.s.at(d + 0.22 * m),
+    // the walk down: the same on a ring round the top's corner; the way round: by the angle, 0 at the side, 1 at the foot
+    const walk = (du ** RING + dv ** RING) ** (1 / RING),
+      turn = Math.atan2(dv, du) / (Math.PI / 2),
+      q = this.s.at(walk),
       h = q.x - this.e0;
     // the plan's corner: round over the mattress's edge, then tightening to the frame's square corner (out by the gap)
     const rho = h + (this.off - h) * smooth(this.hm, this.hf, h),
       st = h - rho,
       arcL = (rho * Math.PI) / 2,
-      lp = 2 * st + arcL;
-    // the flat cover's way round (2d) set on the plan's: two straights and a quarter circle
-    const l = (du >= dv ? dv : 2 * d - du) * (lp / (2 * d));
+      lp = 2 * st + arcL,
+      l = turn * lp;
     let px: number, pz: number, nx: number, nz: number;
     if (l <= st) {
       px = h;
@@ -161,9 +174,10 @@ export class Drape {
       nx = 0;
       nz = 1;
     }
-    // the spare length stands out round the diagonal: a soft fold, none on the top, growing down the hanging cloth (none where the corner
-    // meets the side and the foot)
-    const fold = Math.min(1500, 0.22 * (2 * d - lp)) * smooth(300, 3000, d) * Math.sin((Math.PI * l) / lp) ** 2;
+    // the spare length stands out round the diagonal: a soft fold, none on the top, wider down the hanging cloth as a cone is (none where
+    // the corner meets the side and the foot)
+    const spare = Math.max(0, 2 * walk - lp),
+      fold = FOLD * (1 - Math.exp((-0.22 * spare) / FOLD)) * smooth(300, 3000, walk) * Math.sin(Math.PI * turn) ** 2;
     return {
       p: [this.cx + side * (this.a + px + nx * fold), q.y, this.b + pz + nz * fold],
       n: [side * nx * q.nx, q.ny, nz * q.nx],

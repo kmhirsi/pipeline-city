@@ -1,18 +1,21 @@
 // The monitor's body in 3D (props3d.ts `Monitor` adds the picture, its glass and the power light), at the machine's scale (23 units a mm, as every
 // PC part, so it reads true beside the case; the room's furniture keeps its 18.7): an 18.5 in. office monitor (a 409 x 230 mm picture, the panel
-// 430 x 260 mm) of a Dell E1916H's class. A 7.8 mm panel with a 5.2 mm frame on three sides and the maker's name on the chin; the back a rounded
-// housing in three steps (the skirt off the panel's edge, the hump with its vents, rating label and lock slot, the boss the VESA 100 bracket
-// screws to); the video socket and the power cord's strain relief at the bottom edge, where the cables leave (`monitorSeats`); five buttons under
-// the chin's east end; a height-adjustable column with a cable hole through it; a rounded foot on four rubber pads.
-import { BoxGeometry, Group, Mesh, PlaneGeometry } from 'three';
+// 430 x 260 mm). A 7.8 mm panel in a satin metal band whose edges are cut 1.7 mm (the cut catches the light all round the front); one sheet of
+// black glass over the picture and its border, edge to edge on three sides (`glassRect`), and a dark satin chin with the maker's name; the back a
+// rounded housing in three steps (the skirt off the panel's edge, the hump with its vents, rating label and lock slot, the boss the VESA 100
+// bracket screws to); the video socket and the power cord's strain relief at the bottom edge, where the cables leave (`monitorSeats`); five
+// buttons under the chin's east end; a brushed aluminium stand (`monitorstand.ts`): a height-adjustable column with a cable hole through it, on
+// a thin plate with cut edges.
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { drawLockup } from '@/core/render/brands';
-import { paint, rectBox, softBox } from '@/core/render/three/geometry';
+import { paint, place, rectBox, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
-import { base, bracket, housing, stem } from './monitorback';
+import { bracket, housing } from './monitorback';
 import type * as backTypes from './monitorback';
-import { along, FOOT_T, MM, PAD, strainRelief } from './monitorparts';
+import { along, FOOT_T, MM, PAD, slab, strainRelief } from './monitorparts';
 import type * as partTypes from './monitorparts';
+import { base, brushed, stem } from './monitorstand';
 
 type V3 = [number, number, number];
 
@@ -99,6 +102,8 @@ export function monitorBody(
     dark: mat(0x13_15_18, { roughness: 0.75 }),
     rubber: mat(0x05_06_08, { roughness: 0.92 }),
     steel: mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.35 }),
+    trim: mat(0x95_9a_a3, { metalness: 0.9, roughness: 0.3 }),
+    alu: mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.4, map: brushed() }),
   };
   front(R, { panel: p.panel, screen }, mats);
   housing(R, p, mats);
@@ -109,35 +114,54 @@ export function monitorBody(
   return R;
 }
 
-/** The panel from the front: the slab, the glass's border, the maker's name and the buttons. */
+/** The panel is 7.8 mm thick; its band's edges are cut 1.7 mm, front and back; the glass and the chin start a hair inside the cut. */
+const PANEL_T = 180,
+  CUT = 1.7 * MM,
+  LAND = 6;
+
+/** The glass sheet on the panel's front: inside the band's cut on three sides, from the top down to the chin (1.3 mm under the picture `screen`). */
+export function glassRect(m: geometryTypes.RectLike, screen: geometryTypes.RectLike): geometryTypes.RectLike {
+  const g = CUT + LAND;
+  return { x: m.x + g, y: m.y + g, w: m.w - 2 * g, h: screen.y + screen.h + 30 - (m.y + g) };
+}
+
+/** The panel from the front: the band, the glass's black sheet, the chin with the maker's name, and the buttons. */
 function front(
   R: Group,
   { panel, screen }: { panel: MonitorBox; screen: geometryTypes.RectLike },
-  { shell, dark }: backTypes.MonitorMats,
+  { shell, trim, dark }: backTypes.MonitorMats,
 ): void {
   const { r: m, z0 } = panel,
     cx = m.x + m.w / 2,
-    by = m.y + m.h;
-  const black = mat(0x05_06_08, { roughness: 0.25 });
-  // the panel: a 7.8 mm slab, the glass's black border inside its 5.2 mm frame, round the picture down to the chin
-  R.add(softBox(m, z0, z0 + 180, shell, 50));
-  const F = 120,
-    glassBot = screen.y + screen.h + 30;
-  R.add(rectBox({ x: m.x + F, y: m.y + F, w: m.w - 2 * F, h: glassBot - (m.y + F) }, z0 + 176, z0 + 181, black));
-  // the maker's lockup on the chin (`brands/hikari.ts`), in one grey
+    by = m.y + m.h,
+    zf = z0 + PANEL_T;
+  // the band: the panel's body, its front and back edges cut flat (a cut shades as one face, so it shows as one clean line of light)
+  const cut = { t: CUT, s: CUT, rad: 3.5 * MM, seg: SEG.bevelFlat },
+    band = new Mesh(slab({ w: m.w, h: m.h, d: PANEL_T - 2 * CUT }, cut), trim);
+  band.position.set(cx, -(m.y + m.h / 2), z0 + CUT);
+  R.add(place(band));
+  // the glass: black behind the picture and round it (it has no light of its own: the pane over it, `glassPane`, mirrors the room)
+  const glass = glassRect(m, screen),
+    chinTop = glass.y + glass.h,
+    chinBot = by - CUT - LAND;
+  // (the family's black, unlit: one base colour less than a pure black of its own)
+  R.add(rectBox(glass, zf - 4, zf + 1, new MeshBasicMaterial({ color: 0x05_06_08 })));
+  // (the chin is flush with the glass: a step between them showed as a dotted line of light at a slant look)
+  R.add(rectBox({ x: glass.x, y: chinTop, w: glass.w, h: chinBot - chinTop }, zf - 4, zf + 1, shell));
+  // the maker's lockup on the chin (`brands/hikari.ts`), in one silver
   const name = paint({ w: 512, h: 64 }, (c, w, h) => {
-    drawLockup(c, 'hikari', { x: w / 2, y: h / 2, h: h * 0.72, ink: '#9aa1a9', acc: null, align: 'center' });
+    drawLockup(c, 'hikari', { x: w / 2, y: h / 2, h: h * 0.72, ink: '#c4c9cf', acc: null, align: 'center' });
   });
   const logo = new Mesh(
     new PlaneGeometry(1400, 175),
-    mat(0xff_ff_ff, { map: name, transparent: true, roughness: 0.4, metalness: 0.3 }),
+    mat(0xff_ff_ff, { map: name, transparent: true, roughness: 0.35, metalness: 0.5 }),
   );
-  logo.position.set(cx, -(glassBot + by) / 2, z0 + 181);
+  logo.position.set(cx, -(chinTop + chinBot) / 2, zf + 3);
   R.add(logo);
   // five buttons under the chin's east end (the power button the last, by the light)
   for (let k = 0; k < 5; k++) {
     R.add(
-      softBox({ x: m.x + m.w - 2050 + k * 330, y: by - 4, w: k === 4 ? 230 : 190, h: 34 }, z0 + 50, z0 + 140, dark, 12),
+      rectBox({ x: m.x + m.w - 2050 + k * 330, y: by - 4, w: k === 4 ? 230 : 190, h: 30 }, z0 + 56, z0 + 124, dark),
     );
   }
 }

@@ -9,7 +9,8 @@ import type * as wiresTypes from '../wires3d';
 import { ispPort, JACK_SINK, MM, routerSolid } from './plan';
 import type * as planTypes from './plan';
 
-const LOOK: wiresTypes.Look = { r: 40, base: '#caa24a', accent: null },
+// (a patch lead 5.5 mm thick, as the PC's LAN lead beside it: machine/lan-ends.ts)
+const LOOK: wiresTypes.Look = { r: 63, base: '#caa24a', accent: null },
   TONE = 0xca_a2_4a;
 
 /** A plug in the port whose face is at `at`. */

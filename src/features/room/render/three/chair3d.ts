@@ -8,6 +8,7 @@ import { bakedAo } from '@/core/render/three/bakedao';
 import { SEG, paint, rod, softBox, tornDown, tube } from '@/core/render/three/geometry';
 import { joinModel, loadModel } from '@/core/render/three/gltf';
 import { cloth, mat } from '@/core/render/three/materials';
+import { seatPad } from './chairseat';
 import { cushion, floorShadow } from './furniture/shapes';
 import { weave } from './furniture/textures';
 import { isMesh } from './outside/parts';
@@ -20,6 +21,9 @@ const MM = 18.7;
 const HOODIE_MODEL = `${import.meta.env.BASE_URL}models/hoodie.glb`;
 /** The bake's uvs: millimetres of flat cloth over this (`bake.tile`). */
 const TILE = 100;
+/** The hoodie's knit and its rib (cuffs, hem): a muted ochre, the room's warm note in front of the slate walls and the sky. */
+const HOODIE = '#7d5f2c',
+  HOODIE_RIB = '#70542a';
 
 /** A point or a size in millimetres. */
 type V3 = readonly [number, number, number];
@@ -66,8 +70,8 @@ async function hoodie(c: Group, alive: () => boolean, { loaded, until }: Arrival
   if (!m || !alive()) {
     return;
   }
-  const knit = cloth(0xff_ff_ff, { map: weave('#4b5443', { knit: true, repeat: [1, 1] }), side: DoubleSide });
-  const rib = cloth(0xff_ff_ff, { map: ribs('#434b3a'), side: DoubleSide });
+  const knit = cloth(0xff_ff_ff, { map: weave(HOODIE, { knit: true, repeat: [1, 1] }), side: DoubleSide });
+  const rib = cloth(0xff_ff_ff, { map: ribs(HOODIE_RIB), side: DoubleSide });
   bakedAo(knit);
   bakedAo(rib);
   const o = m.clone(true);
@@ -174,14 +178,13 @@ function gasLift(c: Group, { black, steel }: Frame): void {
   );
 }
 
-/** The seat: a moulded shell, the cushion on it. */
-function seatPad(c: Group, { black }: Frame): void {
-  const seatCloth = cloth(0xff_ff_ff, { map: weave('#4a4d52', { repeat: [3, 3] }) });
-  c.add(slab([0, 458, 0], [470, 22, 450], { m: black, radius: 10 }));
-  const seat = new Mesh(cushion([490 * MM, 80 * MM, 470 * MM], 0.8), seatCloth);
-  seat.position.set(0, 505 * MM, -5 * MM);
-  shade(seat);
-  c.add(seat);
+/** The seat: a moulded shell, the upholstered pad on it (`chairseat.ts`). */
+function seat(c: Group, { black }: Frame): void {
+  // (the shell stays inside the pad's rounded outline: a square plate's corners showed under it)
+  c.add(slab([0, 457, 0], [410, 24, 390], { m: black, radius: 11 }));
+  const pad = seatPad();
+  pad.position.z = -5 * MM;
+  c.add(pad);
 }
 
 /** The back's frame: a rounded rectangle, wider at the top, its middle bowed back (the panel's curve round the sitter). */
@@ -265,7 +268,7 @@ export function deskChair([x, z]: readonly [x: number, z: number], turn: number,
   };
   castorBase(c, frame);
   gasLift(c, frame);
-  seatPad(c, frame);
+  seat(c, frame);
   backRest(c, frame);
   armrests(c, frame);
   void hoodie(c, () => !tornDown(root), arrival);

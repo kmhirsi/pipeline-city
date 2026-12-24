@@ -76,7 +76,10 @@ function addRing(part: Part, { pos, ao, tile }: Lie, { c, n, b, radius, run }: R
   }
 }
 
-/** The triangles between each ring and the next, from vertex `k0` on. */
+/**
+ * The triangles between each ring and the next, from vertex `k0` on. They wind so that a face looks out of the tube, as its corners' normals
+ * do: a double-sided material turns the normal about on a face seen from behind, and a tube wound inside out is lit from the wrong side.
+ */
 function joinRings(part: Part, k0: number, { pts, closed }: Rim): void {
   const sides = SEG.rimSides,
     L = pts.length,
@@ -85,7 +88,7 @@ function joinRings(part: Part, k0: number, { pts, closed }: Rim): void {
     for (let s = 0; s < sides; s++) {
       const r0 = k0 + k * (sides + 1),
         r1 = k0 + ((k + 1) % L) * (sides + 1);
-      part.index.push(r0 + s, r1 + s, r0 + s + 1, r0 + s + 1, r1 + s, r1 + s + 1);
+      part.index.push(r0 + s, r0 + s + 1, r1 + s, r0 + s + 1, r1 + s + 1, r1 + s);
     }
   }
 }

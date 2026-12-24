@@ -21,6 +21,8 @@ export interface Piece {
   place: (x: number, y: number) => P3;
   /** A triangle's material by its flat middle: an index into the garment's materials (0 when absent). */
   material?: (x: number, y: number) => number;
+  /** The mesh's rows run along the piece's y, not its x (`meshOutline`): for a piece whose folds and seams run up it, so they stay straight. */
+  upright?: boolean;
 }
 
 /** Two edges sewn point to point, `[piece, edge]` each, start to start; `flip` when they run opposite ways (start to end). */
@@ -187,7 +189,7 @@ function addPiece(
   { steps, h }: { steps: ReadonlyMap<string, number>; h: number },
 ): void {
   const { outline, owned } = outlineOf(p, steps, h);
-  const { pts, tris } = meshOutline(outline, h),
+  const { pts, tris } = meshOutline(outline, h, p.upright),
     base = g.flat.length / 2;
   for (const [name, at, n] of owned) {
     const ids: number[] = [];
