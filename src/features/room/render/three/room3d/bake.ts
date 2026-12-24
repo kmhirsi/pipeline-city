@@ -12,6 +12,12 @@ import type { Bake, Material, Object3D, RoomEnv, RoomParts, WebGLRenderer } from
 const BAKE_URL = `${import.meta.env.BASE_URL}bake/room/`;
 let bakeLoad: Promise<Bake | null> | null = null,
   bakeRenderer: WebGLRenderer | undefined;
+/**
+ * From this texture level up (High), the light maps come as the bake's own PNGs, exact; below it as KTX2, a fifth of the download and a
+ * quarter of the memory (a phone's). A dim texel's RGBM multiplier is a few levels of 255, and a compressed block keeps its ends to five or six
+ * bits: each 4x4 block is off by up to a quarter, and the eye's lift shows the blocks on the bed by day (light.md, "Offline bakes").
+ */
+const EXACT_MAPS = 2;
 
 /** The bake's files, and with a lamp cap the capped lamps' direct light (so the first probe sees it); null when they cannot be read. */
 async function fetchBake(): Promise<Bake | null> {
@@ -19,7 +25,7 @@ async function fetchBake(): Promise<Bake | null> {
     return null;
   }
   try {
-    const b = await loadBake(BAKE_URL, bakeRenderer);
+    const b = await loadBake(BAKE_URL, effective.peek().textures < EXACT_MAPS ? bakeRenderer : undefined);
     if (effective.peek().lights > 0) {
       await loadDirect(BAKE_URL, b);
     }
@@ -38,7 +44,7 @@ async function roomBake(): Promise<Bake | null> {
 
 /**
  * Starts loading the room's light bake now, before the room is built (its files load while the build holds the page). With the page's
- * renderer the maps come as KTX2 (the formats of its GPU); a call with none, or a load begun before, takes the PNGs.
+ * renderer and textures under `EXACT_MAPS` the maps come as KTX2 (the formats of its GPU); a call with none, or a load begun before, takes the PNGs.
  */
 export const preloadRoomBake = (renderer?: WebGLRenderer): void => {
   bakeRenderer ??= renderer;

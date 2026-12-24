@@ -19,7 +19,7 @@ export async function startWorld(
   const T = readTheme();
   const ctx = createRenderContext(host, T.bg);
   const { renderer, canvas } = ctx;
-  preloadRoomBake(renderer); // (the light maps come as KTX2 in the formats of this GPU; the files load while the page sets up)
+  preloadRoomBake(renderer); // (under High the light maps come as KTX2 in the formats of this GPU; the files load while the page sets up)
   const baked = loadBaked(renderer);
   const held = newHeld();
   void whenDebug(location.search, async () => import('@/app/debug/overlay'), {

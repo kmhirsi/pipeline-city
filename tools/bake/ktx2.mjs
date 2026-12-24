@@ -2,6 +2,8 @@
 // (`ktx2-encoder`): no system tool. The file holds data, not a picture: linear, no mips, no flip (row 0 is the atlas's top, as the PNG's).
 //   etc1s  (the default) 150 KB a map, a fifth of the PNG: the light is smooth, and a room shot differs from the PNG's by 0.2 of 255 (docs/render/load.md)
 //   uastc  400 KB a map, a half of the PNG: the same shot differs by the same; for a light with hard edges, if a bake ever has one
+// Near a dim surface by day both show their 4x4 blocks (the RGBM multiplier is a few levels there), so the game takes the PNGs at High
+// (src/features/room/light.md, "What the game downloads").
 // Both are one byte a texel on the GPU (BC7 or ASTC; ETC2 on a GPU with neither), a quarter of the PNG's.
 import { encodeToKTX2 } from 'ktx2-encoder';
 

@@ -296,7 +296,7 @@ Ten biggest buffers, Build my PC (the owner is the nearest named object):
 | 6-7  | standin | 0.94 each |
 | 8-10 | standin | 0.85 each |
 
-Baked light files, `public/bake/room` (17 files: PNG maps, `meshes.bin`, `manifest.json`): 11,716,352 bytes, 11.7 MB (11.2 MiB) to download. After PHONE-05 (below) the game downloads 12 KTX2 maps (1.69 MB), `meshes.packed` (0.44 MB) and the manifest: 2.1 MB. The estimate above does not count these maps (they are uniforms of `LightmapMix`, not a material's slot): 12 maps of 944x1219 RGBA8 are 52.7 MB (4.39 MB each) when all are on the GPU; as BC7 they are 13.2 MB (1.10 MB each, read from `mipmaps[0]` of the loaded texture; format 36492).
+Baked light files, `public/bake/room` (17 files: PNG maps, `meshes.bin`, `manifest.json`): 11,716,352 bytes, 11.7 MB (11.2 MiB) to download. After PHONE-05 (below) the game downloads 12 KTX2 maps (1.69 MB), `meshes.packed` (0.44 MB) and the manifest: 2.1 MB. Since 2026-12-23 that holds at Low and Medium only: at High and Ultra the game takes the PNG maps (12.2 MB and 57 MiB on the GPU since the bake of 2026-12-24, whose KTX2 maps are 2.2 MB), as the compressed blocks show on the bed by day (`src/features/room/light.md`, "What the game downloads"). The estimate above does not count these maps (they are uniforms of `LightmapMix`, not a material's slot): 12 maps of 944x1219 RGBA8 are 52.7 MB (4.39 MB each) when all are on the GPU; as BC7 they are 13.2 MB (1.10 MB each, read from `mipmaps[0]` of the loaded texture; format 36492).
 
 ### First-start download (PHONE-05, 2026-11-16)
 
