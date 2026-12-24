@@ -12,6 +12,16 @@ const SHARE = 0.05,
   LOW = 22,
   HIGH = 240;
 
+/** The tops with no plant in the open: a plume there would start inside a head of glass or a frame. */
+const CLOSED: ReadonlySet<planTypes.Building['crown']> = new Set([
+  'spire',
+  'lantern',
+  'slant',
+  'fins',
+  'stepped',
+  'tiara',
+]);
+
 const VERT = /* glsl */ `
 attribute vec4 plume;
 attribute float seed;
@@ -70,7 +80,7 @@ export function roofSteam(
     const r = rng(b.seed ^ 0x57_ea),
       t = topTier(b),
       h = topOf(b);
-    if (r() > SHARE || h < LOW || h > HIGH || b.crown === 'spire' || b.crown === 'lantern') {
+    if (r() > SHARE || h < LOW || h > HIGH || CLOSED.has(b.crown)) {
       continue;
     }
     plumes.push(

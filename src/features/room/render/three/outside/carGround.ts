@@ -44,17 +44,26 @@ void main() {
     // the beam widens from the lamps and fades ahead; brightest a few metres out, where it meets the road, soft at every edge
     float spread = mix(0.35, 1.0, t), q = (t - 0.2) / mix(0.12, 0.45, step(0.2, t));
     a = exp(-across * across / (spread * spread) * 3.0) * exp(-q * q) * r;
-    c = vec3(1.0, 0.9, 0.76) * 0.22 * vLit.x;
-  } else {
+    c = vec3(1.0, 0.9, 0.76) * 0.34 * vLit.x;
+  } else if (vKind < 1.5) {
     a = exp(-across * across * 3.0) * r * r * r;
-    c = vec3(1.0, 0.06, 0.02) * (0.2 * vLit.x + 0.5 * vLit.y);
+    c = vec3(1.0, 0.06, 0.02) * (0.45 * vLit.x + 0.7 * vLit.y);
+  } else {
+    // a lamp's flare, flat at the lamps' height (the eye looks down on the street): a round at each lamp, never under a few pixels, so a far
+    // car's lamps are still two points; white ahead, red behind, more with the brakes
+    vec2 q = vec2((vUv.x - 0.5) * 1.2, (across - 0.58) * 1.1);
+    float px = length(fwidth(vW.xz));
+    a = exp(-dot(q, q) / max(0.05, px * px * 2.0));
+    c = vKind < 2.5 ? vec3(1.0, 0.95, 0.86) * 2.4 * vLit.x : vec3(1.0, 0.07, 0.03) * (1.1 * vLit.x + 2.2 * vLit.y);
   }
   gl_FragColor = vec4(c * a * night * (1.0 - hzFog(vW)), 1.0);
 }`;
 
 /** One pool's quad flat on the road: from `x0` to `x1` along the car, `w` to each side, of a kind (0 head lamps, 1 tail lamps). */
 function quad([x0, x1]: readonly [number, number], w: number, kind: number): threeTypes.BufferGeometry {
-  const pos = [x0, 0, -w, x1, 0, -w, x1, 0, w, x0, 0, -w, x1, 0, w, x0, 0, w].map((v, i) => (i % 3 === 1 ? 0.04 : v));
+  // (a pool lies on the road; a flare, kinds 2 and 3, just over the bonnet's and the boot's height, so the body does not hide it from above)
+  const y = kind < 2 ? 0.04 : 1;
+  const pos = [x0, 0, -w, x1, 0, -w, x1, 0, w, x0, 0, -w, x1, 0, w, x0, 0, w].map((v, i) => (i % 3 === 1 ? y : v));
   const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
   const g = new BoxGeometry().toNonIndexed();
   for (const n of Object.keys(g.attributes)) {
@@ -68,9 +77,16 @@ function quad([x0, x1]: readonly [number, number], w: number, kind: number): thr
   return g.setAttribute('kind', new Float32BufferAttribute(kinds, 1));
 }
 
-/** The pools' geometry in a car's frame (a car of 4.5 m): the head lamps' cone ahead, the tail lamps' glow behind, a little over the road. */
+/** The pools' geometry in a car's frame (a car of 4.5 m): the head lamps' cone ahead, the tail lamps' glow behind, a little over the road; the lamps' own flares at its two ends. */
 const poolGeometry = (): threeTypes.BufferGeometry =>
-  must(mergeGeometries([quad([2, 17], 2.6, 0), quad([-2.2, -5.2], 1.3, 1)]));
+  must(
+    mergeGeometries([
+      quad([2, 17], 2.6, 0),
+      quad([-2.2, -5.2], 1.3, 1),
+      quad([1.9, 3.1], 1.1, 2),
+      quad([-3.1, -1.9], 1.1, 3),
+    ]),
+  );
 
 /** The soft shadow under a car: dark under its middle, fading out past its sides. */
 const SHADE_FRAG = /* glsl */ `

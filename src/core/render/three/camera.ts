@@ -90,8 +90,8 @@ export function panBy(v: OrbitView, dx: number, dy: number): OrbitView {
 
 /**
  * `v` frames a small target in the middle of the band the HUD leaves free (`top` and `bottom`: its insets in px, on a screen `screen` px tall). A tall
- * card at the bottom lifts that band's middle toward the top, and the eye with it: from up there furniture in front of the desk (the hoodie on the chair)
- * hides what stands on the desk. The target goes down to the middle of the screen instead, no lower than the band lets all of it show (`h`: its height in
+ * card at the bottom lifts that band's middle toward the top, and the eye with it: from up there furniture in front of the desk (the chair)
+ * can hide what stands on the desk. The target goes down to the middle of the screen instead, no lower than the band lets all of it show (`h`: its height in
  * world units, `margin` px round it): the eye moves no further than the HUD forces.
  */
 export function lowerInBand(

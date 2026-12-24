@@ -2,7 +2,7 @@
 // from the board view in; and the still of the room the next boot screen shows.
 import type { Graphics } from '@/app/graphics';
 import { saveStill } from '@/app/boot';
-import { applyView, heightAt, settled } from '@/core/render/three/camera';
+import { applyView, distanceOf, heightAt, settled } from '@/core/render/three/camera';
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
@@ -11,13 +11,20 @@ import { moving } from './partplay';
 import { aspect, overview } from './view';
 import type { World } from './world';
 
-/** The eye of a frame: the height shown at `LOOK_Z`, the power lens's dark, how near the eye is (0 in the room's views) and the daylight. */
+/**
+ * The eye of a frame: the height shown at `LOOK_Z`, the power lens's dark, how near the eye is (0 in the room's views), the daylight, and
+ * how far it has opened over the room's set eye (1 in the room's views: the window holds its own light against it, `outside/quad.ts`).
+ */
 export interface Eye {
   seenH: number;
   dark: boolean;
   near: number;
   day: number;
+  gain: number;
 }
+
+/** How far the eye `nr` near has opened over the room's set eye. */
+const gainOf = (w: World, nr: number, day: number): number => (w.held.seen / NIGHT_EYE ** (1 - day)) ** nr;
 
 /**
  * (the local eye's night key is the room's: low-key, pools of lamp light. From the board view in it is the day's: the metered eye has
@@ -45,7 +52,7 @@ export const eyeStep = (w: World, hour: number): Eye => {
   const near = 1 - roomness(seenH);
   const day = daylight(hour);
   eyeAt(w, near, day);
-  return { seenH, dark, near, day };
+  return { seenH, dark, near, day, gain: gainOf(w, near, day) };
 };
 
 /** The frame's own draw is the still (`stillStep` said so): copied right after it, in the same task. */
@@ -90,7 +97,8 @@ export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; 
   applyView(camera, ov, aspect(w));
   post.setReach(h);
   eyeAt(w, nr, eye.day);
-  w.held.room?.drawOutside(renderer, scene, { camera, samples: p.g.msaa });
+  const focus = { at: distanceOf(ov), shows: ov.height };
+  w.held.room?.drawOutside(renderer, scene, { camera, samples: p.g.msaa, focus, gain: gainOf(w, nr, eye.day) });
   post.render();
   saveStill(stage.canvas);
   applyView(camera, cam.view, aspect(w));

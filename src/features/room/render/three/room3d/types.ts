@@ -8,7 +8,6 @@ export type {
   Mesh,
   MeshStandardMaterial,
   Object3D,
-  PerspectiveCamera,
   PointLight,
   Scene,
   SpotLight,
@@ -31,6 +30,7 @@ export type { BoxEnv } from '@/core/render/three/boxenv';
 export type { JackLamps } from '@/features/board/render/three/rj45jack3d';
 export type { LinkLevels } from '@/features/network/render/jackleds';
 export type { OutsideView } from '../outside/view';
+export type { Shot } from '../outside/viewtypes';
 export type { Cup, DigitalClock, Lamp, Monitor, Screen } from '../props3d';
 export type { OakMaps } from '../furniture/oak';
 export type { Program } from '@/core/render/three/compile';

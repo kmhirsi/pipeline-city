@@ -670,10 +670,14 @@ describe('OutsideView.dispose (the canvas it watched)', () => {
       group = new Group();
     v.mesh.onBeforeRender(renderer, room, cam, v.mesh.geometry, quad, group);
     v.mesh.onAfterRender(renderer, room, cam, v.mesh.geometry, quad, group);
-    expect([...on.values()].map((s) => s.size)).toStrictEqual([1, 1]);
+    // (lost: the eye's watch. Restored: the watch, and the clouds' map, which draws its noise and its maps again)
+    expect([...on.entries()].map(([k, s]) => [k, s.size])).toStrictEqual([
+      ['webglcontextlost', 1],
+      ['webglcontextrestored', 2],
+    ]);
     // drawing again on the same canvas adds nothing
     v.draw(renderer, room, { camera: cam, samples: 4 });
-    expect([...on.values()].map((s) => s.size)).toStrictEqual([1, 1]);
+    expect([...on.values()].map((s) => s.size)).toStrictEqual([1, 2]);
     v.dispose();
     expect([...on.values()].map((s) => s.size)).toStrictEqual([0, 0]);
     expect(deleted).toStrictEqual([query]);

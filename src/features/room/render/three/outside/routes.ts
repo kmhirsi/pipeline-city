@@ -86,7 +86,7 @@ function avenueRoutes(): Route[] {
 /** The stops of a street's lane going `dx` from x: the crossings of the avenues within its reach. */
 function streetStops(j: number, dx: number, x: number): Stop[] {
   const stops: Stop[] = [];
-  for (let i = -GRID.cols; i <= GRID.cols; i++) {
+  for (let i = GRID.col0; i <= GRID.col1; i++) {
     const [lo, hi] = avenueSpan(i);
     if (Math.abs(avenueX(i) - GRID.av0) <= ST_REACH - 40) {
       stops.push({ s: dx > 0 ? lo - STOP - x : x - hi - STOP, i, j, av: false });

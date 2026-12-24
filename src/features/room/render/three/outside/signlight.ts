@@ -1,5 +1,5 @@
 // A sign's light on the wall behind it (`view.ts`): at night each sign fixed to a wall (`towers/signs.ts`) lays a soft wash of its colour on it, strongest
-// at its edge, stuttering with it. One flat card per sign, a little off the wall, added over what is there.
+// at its edge, steady as the sign is. One flat card per sign, a little off the wall, added over what is there.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, ShaderMaterial } from 'three';
 import { HAZE_FN } from './haze';
 import type * as hazeTypes from './haze';
@@ -16,12 +16,16 @@ export interface SignWash {
   colour: number;
   seed: number;
   box: boolean;
+  /** A large board's light is this much stronger. */
+  gain?: number;
+  /** The light stops at this height (a board over a roof's edge lights the wall under it, not the air over the roof). */
+  cap?: number;
 }
 
 /** How far the card stands off the wall (m), how far the light reaches past the board (m), its strength. */
 const OFF = 0.25,
-  REACH = 2.5,
-  LIGHT = 0.16;
+  REACH = 4,
+  LIGHT = 0.1;
 
 const VERT = /* glsl */ `
 attribute vec2 pl;
@@ -44,12 +48,11 @@ varying vec4 vH;
 varying vec3 vC;
 varying vec3 vW;
 ${HAZE_FN}
-float swHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   vec2 d = max(abs(vP) - vH.xy, vec2(0.0));
   float k = dot(d, d) / (vH.z * vH.z);
-  float stutter = 1.0 - step(swHash(vec2(vH.w, 31.7)), 0.16) * 0.65 * step(0.7, swHash(vec2(floor(hzTime * 9.0), vH.w)));
-  gl_FragColor = vec4(vC * exp(-k * 3.0) * smoothstep(1.0, 0.6, k) * stutter * night * (1.0 - hzFog(vW)), 1.0);
+  // (none over the board's own rect: the board hides that wall, and a card far off comes out in front of the board's print)
+  gl_FragColor = vec4(vC * exp(-k * 4.0) * smoothstep(1.0, 0.4, k) * smoothstep(0.0, 0.004, k) * night * (1.0 - hzFog(vW)), 1.0);
 }`;
 
 /** The cards' vertex data: each attribute's numbers. */
@@ -64,17 +67,19 @@ interface Cards {
 function card(out: Cards, s: SignWash, c: Color): void {
   const hw = s.half,
     hh = (s.y1 - s.y0) / 2,
-    r = REACH + 0.35 * Math.min(Math.max(hw * 2, 1), hh * 2),
+    // (a wide reach and a low peak: a soft light that dies away, not a bright band round the board)
+    r = REACH + 0.6 * Math.min(Math.max(hw * 2, 1), hh * 2),
     ym = (s.y0 + s.y1) / 2,
     a = hw + r,
     b = hh + r,
-    at = s.at + s.out * OFF;
-  c.setHex(s.colour).multiplyScalar(LIGHT * (s.box ? 1.5 : 1));
+    at = s.at + s.out * OFF,
+    top = Math.min(b, (s.cap ?? Infinity) - ym);
+  c.setHex(s.colour).multiplyScalar(LIGHT * (s.box ? 1.5 : 1) * (s.gain ?? 1));
   for (const [u, v] of [
     [-a, -b],
     [a, -b],
-    [a, b],
-    [-a, b],
+    [a, top],
+    [-a, top],
   ] as const) {
     if (s.fixed === 'z') {
       out.pos.push(s.mid + u, ym + v, at);

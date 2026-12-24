@@ -13,7 +13,7 @@ import type { World } from './world';
  * the city's beat comes (its cars, the cup's steam, the hour's light), the machine moves, the probe works, the eye is on its way, or something
  * asked (a new size, setting, theme, picture, part, tile or shadow). True: the frame drew.
  */
-export const drawStep = (w: World, p: { now: number; g: Graphics; near: number }): boolean => {
+export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; gain: number }): boolean => {
   const { stage, held, cam, clock } = w,
     { camera, canvas, demand, shift } = stage;
   const D = distanceOf(cam.view);
@@ -38,7 +38,9 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number }
     (moved && !swaying);
   const draw = demand.want(p.now, busy);
   if (draw) {
-    held.room?.drawOutside(stage.renderer, stage.scene, { camera, samples: p.g.msaa });
+    // (the eye's subject is its target: the city behind it is out of the lens's focus, `outside/focus.ts`)
+    const focus = { at: D, shows: cam.view.height };
+    held.room?.drawOutside(stage.renderer, stage.scene, { camera, samples: p.g.msaa, focus, gain: p.gain });
     stage.post.render();
     shift.mark(camera, canvas.width, canvas.height);
   }

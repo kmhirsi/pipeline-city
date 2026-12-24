@@ -5,11 +5,19 @@ import { AdditiveBlending, HalfFloatType, NoBlending, ShaderMaterial, Vector2, W
 import type * as threeTypes from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-/** The chain's length: its last target is 1/32 of the picture each way. */
-const LEVELS = 5;
-/** Under the first the picture adds nothing to the glow, over the second all of it. */
-const LOW = '0.45',
-  HIGH = '1.3';
+/** The chain's length: its last target is 1/32 of the picture each way; 1/128 for the wide chain (High), whose last steps are the air's own glow over a lit district. */
+const LEVELS = 5,
+  LEVELS_WIDE = 7;
+/**
+ * How much of the chain below each step takes on the way up (the first for the widest step). The middle steps weigh the most (a halo a few
+ * window pixels wide round a light's tight core); the widest weigh less, or a district full of lit windows is one milky veil. They still
+ * lift the air over a cluster of bright signs and crowns as a whole.
+ */
+const UP_K = [0.8, 0.65, 0.7, 0.9, 1.15, 1.3];
+/** Under the first the picture adds only `FLOOR` of itself to the glow, over the second all of it: a soft knee, so a dim window has a faint halo too. */
+const LOW = '0.25',
+  HIGH = '2.6',
+  FLOOR = '0.03';
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -30,7 +38,7 @@ const BRIGHT = /* glsl */ `${TAP}
 vec3 safe(vec3 c) { return min(max(c, vec3(0.0)), vec3(4.0)); }
 void main() {
   vec3 c = (safe(tap(-1.0, -1.0)) + safe(tap(1.0, -1.0)) + safe(tap(-1.0, 1.0)) + safe(tap(1.0, 1.0))) * 0.25;
-  gl_FragColor = vec4(c * smoothstep(${LOW}, ${HIGH}, max(c.r, max(c.g, c.b))), 1.0);
+  gl_FragColor = vec4(c * mix(${FLOOR}, 1.0, smoothstep(${LOW}, ${HIGH}, max(c.r, max(c.g, c.b)))), 1.0);
 }`;
 
 const DOWN = /* glsl */ `${TAP}
@@ -39,10 +47,11 @@ void main() {
 }`;
 
 const UP = /* glsl */ `${TAP}
+uniform float gain;
 void main() {
   vec3 side = tap(-2.0, 0.0) + tap(2.0, 0.0) + tap(0.0, -2.0) + tap(0.0, 2.0);
   vec3 corner = tap(-1.0, -1.0) + tap(1.0, -1.0) + tap(-1.0, 1.0) + tap(1.0, 1.0);
-  gl_FragColor = vec4((side + corner * 2.0) / 12.0, 1.0);
+  gl_FragColor = vec4((side + corner * 2.0) * (gain / 12.0), 1.0);
 }`;
 
 /** A step of the chain: its material and the uniforms it reads (see `TAP`). */
@@ -52,11 +61,17 @@ interface Step {
     src: threeTypes.IUniform<threeTypes.Texture | null>;
     fr: threeTypes.IUniform<Vector2>;
     px: threeTypes.IUniform<Vector2>;
+    gain: threeTypes.IUniform<number>;
   };
 }
 
 const step = (fragmentShader: string, blending: threeTypes.Blending): Step => {
-  const u: Step['u'] = { src: { value: null }, fr: { value: new Vector2(1, 1) }, px: { value: new Vector2(1, 1) } };
+  const u: Step['u'] = {
+    src: { value: null },
+    fr: { value: new Vector2(1, 1) },
+    px: { value: new Vector2(1, 1) },
+    gain: { value: 1 },
+  };
   const mat = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader,
@@ -82,28 +97,36 @@ export class CityGlow {
   private readonly down = step(DOWN, NoBlending);
   private readonly up = step(UP, AdditiveBlending);
   private readonly quad = new FullScreenQuad(this.bright.mat);
+  /** The wide chain (`LEVELS_WIDE`, weighed by `UP_K`): High's. Off, the chain is Low's, each step added as it is. */
+  wide = false;
 
   /** The glow, the size of half the picture. */
   get texture(): threeTypes.Texture | null {
     return this.levels[0]?.texture ?? null;
   }
 
-  /** The glow of `source`'s picture: its target's first `w` by `h` pixels. */
-  run(renderer: threeTypes.WebGLRenderer, source: Picture): void {
-    this.fit(source.target.width, source.target.height);
+  /**
+   * The glow of `source`'s picture: its target's first `w` by `h` pixels. `halved`: the source is the picture at half its size already (the
+   * soft one, `focus.ts`), so the chain's first step keeps that size, and the glow is as wide as the sharp picture's.
+   */
+  run(renderer: threeTypes.WebGLRenderer, source: Picture, halved = false): void {
+    const k = halved ? 2 : 1;
+    this.fit(source.target.width * k, source.target.height * k);
     const auto = renderer.autoClear,
       chain: Picture[] = [];
     renderer.autoClear = false;
     let from = source;
     for (const [i, target] of this.levels.entries()) {
-      const to = { target, w: Math.max(1, Math.ceil(from.w / 2)), h: Math.max(1, Math.ceil(from.h / 2)) };
+      const cut = halved && i === 0 ? 1 : 2,
+        to = { target, w: Math.max(1, Math.ceil(from.w / cut)), h: Math.max(1, Math.ceil(from.h / cut)) };
       this.pass(renderer, i ? this.down : this.bright, { from, to });
       chain.push(to);
       from = to;
     }
     let below: Picture | undefined;
-    for (const to of chain.toReversed()) {
+    for (const [i, to] of chain.toReversed().entries()) {
       if (below) {
+        this.up.u.gain.value = this.wide ? (UP_K[i - 1] ?? 1) : 1;
         this.pass(renderer, this.up, { from: below, to });
       }
       below = to;
@@ -132,8 +155,9 @@ export class CityGlow {
   private fit(w: number, h: number): void {
     const [first] = this.levels,
       tw = Math.ceil(w / 2),
-      th = Math.ceil(h / 2);
-    if (first && first.width === tw && first.height === th) {
+      th = Math.ceil(h / 2),
+      n = this.wide ? LEVELS_WIDE : LEVELS;
+    if (first && first.width === tw && first.height === th && this.levels.length === n) {
       return;
     }
     for (const t of this.levels) {
@@ -142,7 +166,7 @@ export class CityGlow {
     this.levels = [];
     let lw = w,
       lh = h;
-    for (let i = 0; i < LEVELS; i++) {
+    for (let i = 0; i < n; i++) {
       lw = Math.max(1, Math.ceil(lw / 2));
       lh = Math.max(1, Math.ceil(lh / 2));
       this.levels.push(new WebGLRenderTarget(lw, lh, { type: HalfFloatType, depthBuffer: false }));

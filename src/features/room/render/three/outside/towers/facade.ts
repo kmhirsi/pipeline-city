@@ -1,8 +1,10 @@
 // The buildings' material (`rings.ts` builds their geometry): a standard one whose colour, roughness, metalness and glow the facade's shader
-// paints (`shaderLib.ts`, `shaderWall.ts`, `shaderKinds.ts`), with the uniforms the view sets by the hour.
+// paints (`shaderLib.ts`, `shaderWall.ts`, `shaderKinds.ts`), with the uniforms the view sets by the hour and the signs' print (`signatlas.ts`).
 import { Color, MeshStandardMaterial, Vector3 } from 'three';
 import { FRAG_COMMON, VERT_BEGIN, VERT_COMMON } from './shaderLib';
 import { FRAG_KINDS } from './shaderKinds';
+import { FRAG_SIGN_LIB } from './shaderSign';
+import { signAtlas } from './signatlas';
 import { FRAG_WALL } from './shaderWall';
 import type { WebGLProgramParametersWithUniforms } from './types';
 
@@ -28,11 +30,12 @@ function facadeShader(sh: WebGLProgramParametersWithUniforms, u: FacadeUniforms)
   sh.uniforms['fSunCol'] = u.sunCol;
   sh.uniforms['fHor'] = u.hor;
   sh.uniforms['fPixel'] = u.pixel;
+  sh.uniforms['fSigns'] = { value: signAtlas() };
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', VERT_COMMON)
     .replace('#include <begin_vertex>', VERT_BEGIN);
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', FRAG_COMMON)
+    .replace('#include <common>', FRAG_COMMON + FRAG_SIGN_LIB)
     .replace('#include <color_fragment>', `${FRAG_WALL}\n${FRAG_KINDS}`)
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = fRough;')
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = fMetal;')

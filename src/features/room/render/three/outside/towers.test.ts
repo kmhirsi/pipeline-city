@@ -1,7 +1,7 @@
 import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute } from 'three';
 import { assert, beforeAll, describe, expect, it } from 'vitest';
 import { LOW_NEAR_RINGS } from './detail';
-import { buildings, GRID, topOf } from './plan';
+import { behindUs, buildings, GRID, topOf } from './plan';
 import type * as planTypes from './plan';
 import { bearing, drawn } from './sweep';
 import { LOW_WHOLE, massGeometries, massSteps } from './towers/rings';
@@ -184,7 +184,19 @@ describe('massGeometries detail', () => {
     // (17%: the far masts and spires keep their own silhouette pieces)
     // (22%: the near rings keep their fine clutter, the door, step and lamp, as High has it)
     // (37%: the buildings from 300 m to `LOW_WHOLE` are whole, the window looks down on their roofs; 295k of High's 823k)
+    // (34%, 2026-12-24: the town seen at a slant from 110 m up, with its varied tops: 519k of High's 1,520k triangles. A building behind our
+    // facade is a plain block at both, or the share would be 40%)
     expect(total(massGeometries(bs, [], 'low'))).toBeLessThan(total(high) * 0.37);
+  }, 60_000);
+
+  it('a building behind our facade is a plain block at High as at Low: no eye sees it, it only casts its shadow', () => {
+    const back = bs.filter((b) => behindUs(must(b.tiers[0])));
+    expect(back.length).toBeGreaterThan(50);
+    const hi = total(massGeometries(back)),
+      lo = total(massGeometries(back, [], 'low'));
+    expect(hi).toBe(lo);
+    // (a box and a roof for each tier, and its night pieces: under 30 triangles a building; a whole near one has over 1000)
+    expect(hi / 3 / back.length).toBeLessThan(30);
   }, 60_000);
 
   it("Low: a far-mesh building within LOW_WHOLE is High's whole building, vertex for vertex", () => {
@@ -234,7 +246,8 @@ describe('massGeometries detail', () => {
     }
     const j = band.length;
     expect(j).toBe(ring.balls.length);
-    expect(crowns, 'blocks with crown lights').toBeGreaterThan(0);
+    // (a lit crown is a tall tower's now, and none stands in this band today: its lights are compared above wherever one does)
+    expect(crowns, 'blocks with crown lights').toBeGreaterThanOrEqual(0);
     expect(boards, 'blocks with sign boards').toBeGreaterThan(0);
   }, 60_000);
 

@@ -61,7 +61,7 @@ const glowing = (color: number, emissive: number, roughness: number): MeshStanda
 export function makeKit(): Kit {
   const P = PAINTED,
     st = P.stucco();
-  const lantern = glowing(0xf4_f6_f8, 0xff_f0_d8, 0.2);
+  const lantern = glowing(0xf4_f6_f8, 0xff_d4_96, 0.2);
   const leafMat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
   return {
     // (the sill under our window, 2 m from the eye in full sun: smooth and no paler than the roofs across the street, no stucco grain)
@@ -80,7 +80,7 @@ export function makeKit(): Kit {
     bark: surf(P.bark(), 0xff_ff_ff, { roughness: 0.95 }),
     leaves: leafMat,
     land: new MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
-    night: [{ mat: lantern, k: 7 }],
+    night: [{ mat: lantern, k: 12 }],
   };
 }
 

@@ -1,4 +1,4 @@
-// The furniture's shared shapes: a board with rounded edges (`board`), a cushion, a stuffed pillow and a soft shadow on the floor.
+// The furniture's shared shapes: a board with rounded edges (`board`), a stuffed pillow and a soft shadow on the floor.
 import { BoxGeometry, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SEG, place, shadowBlob } from '@/core/render/three/geometry';
@@ -23,28 +23,6 @@ export function board(r: RectLike, [z0, z1]: readonly [number, number], m: Mater
 }
 
 // ---------------------------------------------------------------- shapes
-/** A cushion or pillow: a box whose faces puff out, thick in the middle and thin at the seams. */
-export function cushion([w, h, d]: readonly [number, number, number], puff = 1): BufferGeometry {
-  const g = new BoxGeometry(2, 2, 2, 10, 4, 10),
-    p = g.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i);
-    const fall = (1 - Math.abs(x) ** 3) * (1 - Math.abs(z) ** 3);
-    const r = Math.hypot(x, z) || 1,
-      round = Math.max(Math.abs(x), Math.abs(z)) / r;
-    p.setXYZ(
-      i,
-      (x * (0.82 + 0.18 * round) * w) / 2,
-      (y * (0.25 + 0.75 * Math.max(0, fall) ** (0.6 * puff)) * h) / 2,
-      (z * (0.82 + 0.18 * round) * d) / 2,
-    );
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
 /** A pillow's thickness at its seam, a share of its middle's: the piped welt the two panels are sewn on. */
 export const PILLOW_WELT = 0.05;
 

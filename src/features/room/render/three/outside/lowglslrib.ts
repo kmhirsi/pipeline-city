@@ -50,10 +50,10 @@ vec3 lowRibLight(vec2 g, vec2 fw, vec4 c, vec3 V, vec3 N) {
   float seed = vLowSeed, refl = vLowMetal, home = step(5.5, vLowKind) * step(vLowKind, 6.5), shop = 1.0 - step(0.5, id.y);
   float cx = smoothstep(0.1, 0.35, fw.x), cf = max(cx, smoothstep(0.1, 0.35, fw.y)), fine = smoothstep(0.05, 0.18, max(fw.x, fw.y));
   float h = lowH(id + seed), h3 = lowH(id * 2.71 + seed * 0.13 + 3.3);
-  float habit = lowH(vec2(floor(seed) * 0.37, 21.7)), share = 0.2 + 0.5 * lowH(vec2(seed * 0.731, 5.3)), hw = lowH(vec2(seed, 8.1));
+  float habit = lowH(vec2(floor(seed) * 0.37, 21.7)), shareH = lowH(vec2(seed * 0.731, 5.3)), share = 0.07 + 0.55 * shareH * shareH, hw = lowH(vec2(seed, 8.1));
   float zw = home > 0.5 ? 1.0 + step(0.55, lowH(vec2(seed, 8.7))) : habit < 0.2 ? 7.0 + floor(8.0 * hw) : habit < 0.55 ? 2.0 + floor(4.0 * hw) : habit < 0.8 ? 1.0 : 2.0 + floor(2.0 * hw);
   float zh = home < 0.5 && habit >= 0.8 ? 3.0 + floor(6.0 * lowH(vec2(seed, 19.3))) : 1.0;
-  float zone = floor(id.x / zw), fl = floor(id.y / zh), cz = smoothstep(0.08, 0.25, fw.x / zw), cv = smoothstep(0.1, 0.35, fw.y / zh), cr = max(cz, cv);
+  float zone = floor(id.x / zw), fl = floor(id.y / zh), cz = smoothstep(0.3, 0.7, fw.x / zw), cv = smoothstep(0.3, 0.7, fw.y / zh), cr = max(cz, cv);
   float gather = lowGather(vLowFuv, seed), gatherZ = lowGather(vec2(zone * zw * vLowLook.x, fl * zh * vLowLook.y), seed);
   float rf = lowH(vec2(fl * 0.37 + seed, 2.9)), zt = fract(vLowFuv.x / (vLowLook.x * zw)), zs = 0.5 * smoothstep(0.04, 0.16, fw.x / zw);
   float occ = home > 0.5 ? share * gatherZ : min(1.0, share * 2.6 * rf * rf * gatherZ);
@@ -69,7 +69,7 @@ vec3 lowRibLight(vec2 g, vec2 fw, vec4 c, vec3 V, vec3 N) {
   lit = mix(lit, mix(sOpen, 0.8, cx), shop);
   float hc = lowH(vec2(zone + seed * 3.1, fl + 9.2)), bt = lowH(vec2(floor(seed) * 0.61, 33.1));
   float kz = mix(0.55 + 0.7 * lowH(vec2(hc, 3.7)), 1.0, cr) * (0.72 + 0.56 * lowH(vec2(floor(seed) * 0.43, 41.9)));
-  vec3 lamp = lowLampCol(mix(0.3 + 0.5 * bt, 0.55 + 0.45 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));
+  vec3 lamp = lowLampCol(mix(0.04 + 0.5 * bt, 0.42 + 0.5 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));
   lamp = mix(lamp, mix(vec3(0.7, 1.0, 0.82), vec3(0.42, 0.56, 1.0), home), step(0.95, hc) * (1.0 - cr));
   lamp = mix(lamp, sCol, shop) * mix(vec3(1.0), vLowTint / max(max(vLowTint.r, vLowTint.g), max(vLowTint.b, 1e-3)), refl * 0.5 * (1.0 - shop));
   // a home's lamp shade, in depth: the eye's ray goes on into the room (its bays wide, a storey high, a few metres deep) and meets the shade
@@ -85,7 +85,7 @@ vec3 lowRibLight(vec2 g, vec2 fw, vec4 c, vec3 V, vec3 N) {
   float through = mix(inLit, mix(0.3, 0.4, home) * c.z, c.y);
   float bNight = mix(smoothstep(0.0, 0.2, fNight - 0.8 * lowH(vec2(floor(seed) * 0.29, 51.3))), fNight, shop);
   lowRibLamp = lamp * lit * 0.06 * bNight;
-  vec3 rooms = lamp * (${RIB_LIT} * kz * lit * through * (1.0 - 0.5 * refl * (1.0 - shop)) * (bNight * mix(1.5, 2.0, shop) + 0.02));
+  vec3 rooms = lamp * (${RIB_LIT} * kz * lit * through * (1.0 - 0.5 * refl * (1.0 - shop)) * (bNight * mix(2.4, 2.6, shop) + 0.02));
   // the mirror: the eye's ray turned by the glass meets the walls across (their lit windows, a pane each, some lit), the road under them, the
   // sky over their roof line
   vec3 R = reflect(V, N);

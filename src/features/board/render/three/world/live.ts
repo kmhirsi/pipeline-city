@@ -28,7 +28,7 @@ function createLive(stage: Stage, held: Held): Live {
   const boardLive = new BoardLive3D(scene);
   const fx = new Particles3D(scene);
   const leds = new LinkLeds();
-  // a model that joins after those programs have started (a slow network: the mouse, the hoodie, a part's) links its own while it is hidden (`joinModel`)
+  // a model that joins after those programs have started (a slow network: the mouse, a part's) links its own while it is hidden (`joinModel`)
   warmLateModels(scene, (model) =>
     held.warmed
       ? [

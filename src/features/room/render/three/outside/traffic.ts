@@ -11,12 +11,19 @@ import type * as routesTypes from './routes';
 export { PERIOD, lightAt } from './routes';
 export type { Route } from './routes';
 
-/** The car models (`carModel.ts` builds them): a hatchback, a saloon, an estate, and their lengths (m). */
+/** The car models (`carModel.ts` builds them): a hatchback, a saloon, an estate, a tall off-roader, a yellow cab, a panel van, and their lengths (m). */
 export const MODELS = [
   { tail: 'hatch', len: 4.1 },
   { tail: 'boot', len: 4.65 },
   { tail: 'estate', len: 4.7 },
+  { tail: 'suv', len: 4.8 },
+  { tail: 'cab', len: 4.65 },
+  { tail: 'van', len: 5.2 },
 ] as const;
+/** Up to which draw (0 to 1) each of `MODELS` is picked: most are small cars, a cab in eight, a van now and then. */
+const PICK = [0.3, 0.5, 0.63, 0.81, 0.93, 1] as const;
+/** The gap a car starts with to the one ahead, in its headways: the least and the range over it, on a street and on an avenue (busier). */
+const SPREAD = { street: [1, 3.5], avenue: [0.55, 1.9] } as const;
 
 /**
  * A car on its route: how far along its front is and its speed (at its lane's last step), the speed it wants, its model and paint, whether its
@@ -52,11 +59,11 @@ const AMBER_DEC = 3.4,
 const SIGHT = 160;
 
 /** Which of `MODELS` a draw `q` (0 to 1) picks. */
-function modelOf(q: number): 0 | 1 | 2 {
-  if (q < 0.45) {
-    return 0;
-  }
-  return q < 0.75 ? 1 : 2;
+function modelOf(q: number): number {
+  return Math.max(
+    0,
+    PICK.findIndex((to) => q < to),
+  );
 }
 
 /** Whether a car that needs `need` (m/s²) to stop at a light stops for it. */
@@ -149,9 +156,10 @@ export class Traffic {
     this.lanes = this.routes.map((rt, ri) => {
       const lane: Mover[] = [];
       // spread over the route, front first, a gap that ranges from close to wide
+      const [least, more] = Math.abs(rt.dz) > 0.5 ? SPREAD.avenue : SPREAD.street;
       for (let s = rt.len - r() * 30; s > 0;) {
         const model = modelOf(r()),
-          { len } = MODELS[model],
+          len = MODELS[model]?.len ?? 4.5,
           v0 = rt.v0 * (0.85 + r() * 0.3);
         lane.push({
           route: ri,
@@ -166,7 +174,7 @@ export class Traffic {
           was: s,
           vw: v0,
         });
-        s -= len + GAP + v0 * HEADWAY * (1 + r() * 3.5);
+        s -= len + GAP + v0 * HEADWAY * (least + r() * more);
       }
       for (const c of lane) {
         c.next = nextStop(rt, c.s);

@@ -53,7 +53,7 @@ async function highlightProblems(have) {
     if (!h.startsWith('key:') || board?.idAt === undefined) {
       return null;
     }
-    // A key is lifted by a press on it: nothing may stand over its middle (the chair's hoodie hid it once: the press then pans the view), no card either.
+    // A key is lifted by a press on it: nothing may stand over its middle (the chair hid it once, with a hoodie on its back: the press then pans the view), no card either.
     const x = a.x + a.w / 2;
     const y = a.y + a.h / 2;
     const under = board.idAt(x, y);

@@ -630,11 +630,11 @@
     "sum": "dcb8fda2"
   },
   "room/desk chair": {
-    "meshes": 2,
-    "draws": 2,
-    "verts": 466,
+    "meshes": 1,
+    "draws": 1,
+    "verts": 4,
     "instances": 0,
-    "sum": "c8fda199"
+    "sum": "34962b13"
   },
   "room/desk foot 0": {
     "meshes": 1,
@@ -697,7 +697,7 @@
     "draws": 3,
     "verts": 1208,
     "instances": 0,
-    "sum": "b61a6e54"
+    "sum": "669ee03d"
   },
   "room/floor mess": {
     "meshes": 9,
@@ -770,11 +770,11 @@
     "sum": "95871c51"
   },
   "room/merged": {
-    "meshes": 62,
-    "draws": 62,
-    "verts": 284460,
+    "meshes": 63,
+    "draws": 63,
+    "verts": 300516,
     "instances": 0,
-    "sum": "6da5163e"
+    "sum": "d1eb8116"
   },
   "room/monitor": {
     "meshes": 32,

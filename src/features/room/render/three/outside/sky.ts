@@ -1,13 +1,15 @@
-// The sky over the street (`view.ts`): a dome round the camera, drawn first, whose shader paints the hour's sky. The horizon's colour low down
-// and the zenith's overhead (`skyAt`), at the warm hour bands of ember, rose and violet under a deep blue, brightest toward the sun with the
-// earth's shadow opposite it; the sun's wide glow and its disc, three rows of heaped clouds (round puffs on a flat base, white with a shaded
-// base at noon, peach and mauve under a low sun) that drift, lit from the sun's side, or from below at dusk and by the city at night, the
-// moon's face and the stars, a few far aircraft's lights, the city's glow low in the sky. The window sees only the sky's lowest 12 degrees:
-// the gradient reaches the zenith's colour there. The colours are `SKY_K` times the table's (`hour.ts`). Under the horizon it
+// The sky over the street (`view.ts`): a dome round the camera, behind all else, whose shader paints the hour's sky. The horizon's colour low down
+// and the zenith's overhead (`hourof.ts`), at the ember hour bands of ember, rose and violet under a deep blue, brightest toward the sun with the
+// earth's shadow opposite it; the sun's wide glow and its disc, heaped clouds (`skyclouds.ts`, read from their map) under thin high streaks (white
+// with a grey base at noon, tan and mauve under a low sun) that drift, lit from the sun's side, or from below at dusk and by the city at night, the
+// moon's face and the stars, a few far aircraft's lights, the city's glow low in the sky. The window sees the sky's lowest 20 degrees: the
+// pale air of the horizon, the blue deepening over it; under a low sun a gold horizon, bright toward the sun and quiet away from it. Under the horizon it
 // is the land's haze. A small copy of the dome is what the view's environment sees (its sky light). The moon moves with the hour (`moonDir`,
 // set by `view.ts`): it rises in the east in the evening, is over the town near midnight and low in the west at dawn.
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import type * as threeTypes from 'three';
 import { SEG } from '@/core/render/three/geometry';
+import { FRAG_CLOUDS, FRAG_HEAP } from './skyclouds';
 import { NOISE_PERIOD, skyNoise } from './skynoise';
 
 /** The warm hour's sky low down (linear): the ember toward the sun, and the earth's shadow away from it. `view.ts` gives the haze the same. */
@@ -19,7 +21,8 @@ const VERT = /* glsl */ `
 varying vec3 vDir;
 void main() {
   vDir = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  // (at the far plane: it shows only where nothing else was drawn)
+  gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww;
 }`;
 
 /** The live fbm (High): five octaves of value noise per call. */
@@ -34,7 +37,7 @@ float fbm(vec2 p) { return texture2D(tNoise, p * ${(1 / NOISE_PERIOD).toFixed(6)
 
 /** The fragment shader's uniforms and noise, ahead of the fbm. */
 const FRAG_HEAD = /* glsl */ `
-uniform vec3 top, hor, ground, sunDir, sunCol, moonDir, glow, mist;
+uniform vec3 top, hor, mid, ground, sunDir, sunCol, moonDir, glow, mist;
 uniform float night, time, clouds, dusk, duskK;
 varying vec3 vDir;
 const vec3 MOON_COL = vec3(1.0, 0.9, 0.76);
@@ -48,42 +51,6 @@ float noise(vec2 p) {
 }
 `;
 
-/**
- * One row of heaped clouds, seen from the side as a far cumulus is: a flat base at height `r.x` (the ray's y), `r.z` cells to a radian
- * along the row, a heap in `r.y` of the cells (times `clouds`). A heap is five round puffs that stand on the base, big in its middle and
- * small at its ends; the fbm frays their edge. Returns its cover; `lit` is the light on the puffs' round faces (the near ones' blended, so
- * two puffs meet in a soft crease, not a line), the sun up and to `sunSide` (+1: to the right): the top and that flank bright, the base and
- * the far flank in shade.
- */
-const FRAG_HEAP = /* glsl */ `
-float heap(vec2 q, vec3 r, float seed, float sunSide, out float lit) {
-  vec2 p = vec2(q.x, q.y - r.x) * r.z;
-  vec3 acc = vec3(0.0);
-  float cell = floor(p.x), d = 1e3;
-  lit = 0.0;
-  for (int i = -1; i <= 1; i++) {
-    float id = cell + float(i);
-    if (hash(vec2(id, seed)) > clouds * r.y) continue;
-    float cx = id + 0.5 + (hash(vec2(id, seed + 1.0)) - 0.5) * 0.4, w = 0.3 + 0.26 * hash(vec2(id, seed + 2.0));
-    for (int k = 0; k < 5; k++) {
-      float t = float(k) * 0.4 - 0.8, j = hash(vec2(id + float(k) * 7.3, seed + 3.0));
-      float rad = w * (0.62 - 0.36 * t * t) * (0.7 + 0.5 * j);
-      vec2 v = p - vec2(cx + t * w + (j - 0.5) * 0.1, rad * (0.3 + 0.5 * hash(vec2(id + float(k) * 3.1, seed + 4.0))));
-      float s = length(v) - rad;
-      acc += vec3(v / rad, 1.0) * exp(-9.0 * s / w);
-      d = min(d, s);
-    }
-  }
-  if (d > 0.3) return 0.0;
-  vec2 n = acc.xy / acc.z;
-  float puff = fbm(p * 4.0 + seed);
-  d += (puff - 0.5) * 0.14;
-  float face = n.x * sunSide * 0.4 + n.y * 0.72 + sqrt(max(1.0 - dot(n, n), 0.0)) * 0.3;
-  lit = clamp(0.42 + 0.6 * face - 0.4 * smoothstep(0.24, 0.0, p.y) + (puff - 0.5) * 0.5, 0.0, 1.0);
-  return smoothstep(0.03, -0.05, d) * smoothstep(-0.05, 0.04, p.y + (puff - 0.5) * 0.08);
-}
-`;
-
 /** The start of `main`: the sky's gradient, the warm hour's bands, the sun's glow and the haze under the horizon. */
 const FRAG_SKY = /* glsl */ `
 
@@ -91,15 +58,20 @@ void main() {
   vec3 d = normalize(vDir);
   float e = d.y, cs = max(dot(d, sunDir), 0.0), up = smoothstep(-0.12, 0.03, sunDir.y);
   // the sky: the horizon's colour low down, the zenith's overhead
-  // (the window sees the sky's lowest 12 degrees only: the blue deepens within them, as the north star's sky does)
-  vec3 c = mix(hor, top, pow(clamp(e / 0.2, 0.0, 1.0), 0.7));
-  // the warm hour: the low sun's light crossing the air in bands, ember on the horizon, then rose, violet and a deep blue overhead. Toward the
-  // sun they burn; away from it the earth's shadow lies blue on the horizon under a pink belt
+  // (the air's white is a thin band over the roofs, a clear light blue over it, and the blue deepens slowly: the window sees the sky's lowest 20 degrees)
   float side = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), normalize(sunDir.xz + 1e-4)), near = side * side;
   float hi = max(e, 0.0);
-  // the gold hour: while the sun is low its side of the sky is the horizon's colour far up, and brighter (deep night: the stars and the moon only)
+  // the gold hour, while the sun is low (deep night: the stars and the moon only): the warm light is the low air's, so the sky goes to its
+  // dusty blue a few degrees up, and the window, which sees only its lowest part, has that cool colour over the warm one
   float lowSun = (1.0 - smoothstep(0.3, 0.6, sunDir.y)) * up, deep = smoothstep(0.75, 1.0, night);
-  c = mix(c, hor * 1.15, lowSun * min(1.0, 0.05 + 1.2 * near) * exp(-hi * 0.8));
+  vec3 c = mix(mix(hor, mid, smoothstep(0.0, mix(0.17, 0.1, lowSun), e)), top, 1.0 - exp(-hi * mix(2.4, 2.8, lowSun)));
+  // toward the sun the horizon's colour stands higher, and brighter
+  c = mix(c, hor * 1.4, lowSun * min(1.0, 0.1 + 1.6 * near) * exp(-hi * 8.0));
+  c += sunCol * lowSun * 3.0 * near * near * exp(-hi * 3.0);
+  // and away from it the sky is dimmer and cooler: the picture has a bright side and a quiet one
+  c = mix(c, c * 0.56 + top * 0.14, lowSun * (1.0 - smoothstep(0.0, 0.5, near)));
+  // the warm hour: the low sun's light crossing the air in bands, ember on the horizon, then rose, violet and a deep blue overhead. Toward the
+  // sun they burn; away from it the earth's shadow lies blue on the horizon under a pink belt
   vec3 band = mix(${vec(EARTH_SHADOW)}, ${vec(EMBER)}, near);
   band = mix(band, mix(vec3(0.3, 0.14, 0.2), vec3(0.62, 0.19, 0.15), near), smoothstep(0.0, 0.045, hi));
   band = mix(band, mix(vec3(0.1, 0.075, 0.2), vec3(0.17, 0.08, 0.21), near), smoothstep(0.03, 0.125, hi));
@@ -110,42 +82,7 @@ void main() {
   float disc = smoothstep(0.99986, 0.99993, cs);
   // under the horizon: the haze over the land; at night the city's light in the low air, on the sky and on the haze, the mist's light just over the roofs
   c = mix(c, ground, smoothstep(0.0, -0.07, e));
-  c += glow * exp(-max(e, 0.0) * 13.0) + mist * exp(-max(e, 0.0) * 34.0);
-`;
-
-/** The clouds, which also veil the sun's disc. */
-const FRAG_CLOUDS = /* glsl */ `  // clouds: three rows of heaped cumulus over the town, the far row small and low over the roofs, the near one big and high (\`heap\`); they
-  // drift with the wind, the near row fastest. A heap is white in the sun on its top and its flank toward it, a pale blue at its flat base; a
-  // far one takes the air's colour
-  float veil = 0.0, cm = max(dot(d, moonDir), 0.0);
-  if (e > 0.0) {
-    float az = atan(d.x, -d.z), sunSide = sin(atan(sunDir.x, -sunDir.z) - az) > 0.0 ? 1.0 : -1.0;
-    float l0 = 0.0, l1 = 0.0, l2 = 0.0;
-    float c0 = e < 0.12 ? heap(vec2(az + time * 0.0005, e), vec3(0.045, 0.7, 13.0), 3.1, sunSide, l0) : 0.0;
-    float c1 = e > 0.08 && e < 0.25 ? heap(vec2(az + time * 0.0008, e), vec3(0.105, 0.6, 6.5), 17.7, sunSide, l1) : 0.0;
-    float c2 = e > 0.15 ? heap(vec2(az + time * 0.0012, e), vec3(0.19, 0.55, 3.6), 41.3, sunSide, l2) : 0.0;
-    float w0 = c0 * (1.0 - c1) * (1.0 - c2), w1 = c1 * (1.0 - c2);
-    float cover = (w0 + w1 + c2) * smoothstep(0.0, 0.05, e), all = max(w0 + w1 + c2, 1e-3);
-    float lit = clamp((l0 * w0 + l1 * w1 + l2 * c2) / all, 0.0, 1.0), far = (w0 * 0.55 + w1 * 0.25) / all;
-    // in shade a cloud is the sky's light on white: the air's blue with the sun's colour in it, never a dark grey
-    vec3 shade = hor * 0.2 + top * 0.5 + sunCol * 0.3 + dot(hor, vec3(0.2126, 0.7152, 0.0722)) * 0.15 + vec3(0.012, 0.014, 0.02) * night;
-    // (under a low sun a cloud's shade is a mauve grey, darker than the gold sky behind it; only its flank toward the sun is lit, a strong peach)
-    shade = mix(shade, top * 0.62 + hor * 0.06, lowSun * 0.8);
-    vec3 sunny = sunCol * 2.7 * mix(vec3(1.0), vec3(1.05, 0.72, 0.75), lowSun) + hor * 0.12;
-    vec3 cc = mix(shade, sunny, smoothstep(0.25 + 0.15 * lowSun, 0.75 + 0.3 * lowSun, lit) * (0.3 + 0.7 * up));
-    cc = mix(cc, hor * (1.0 + 0.5 * up), far);
-    cc += sunCol * pow(cs, 10.0) * (1.0 - cover) * 1.2 * up;
-    // at the ember hour the low sun lights them from below: hot coral toward it and low down, rose further off, their tops dark against the blue
-    vec3 lowLit = mix(vec3(0.34, 0.13, 0.19), vec3(1.5, 0.48, 0.17), near) * (0.25 + 0.75 * exp(-hi * 3.0));
-    cc = mix(cc, mix(vec3(0.05, 0.05, 0.11), lowLit, 0.25 + 0.75 * lit) * duskK, dusk);
-    // at night the city's light falls on them from below, stronger where they lie low over it
-    cc += (glow * 2.2 + mist * 0.4) * (0.5 + 0.6 * lit) * exp(-hi * 8.0);
-    // near the moon a cloud takes its silver
-    cc += MOON_COL * (0.07 * pow(cm, 1400.0) + 0.012 * pow(cm, 120.0)) * deep;
-    c = mix(c, cc, cover);
-    disc *= 1.0 - cover;
-    veil = cover;
-  }
+  c += glow * exp(-max(e, 0.0) * 13.0) + mist * exp(-max(e, 0.0) * 34.0) + NIGHT_BAND * deep * exp(-hi * 11.0) * step(0.0, e);
 `;
 
 /** The sun's disc and the moon. */
@@ -170,7 +107,8 @@ const FRAG_STARS = /* glsl */ `  // the stars
   vec3 sp = d * 380.0, cell = floor(sp);
   float h = hash3(cell);
   // steady: a star does not twinkle with the clock (a still eye sees no change)
-  if (h > 0.996 && e > 0.04) c += vec3(0.9, 0.94, 1.0) * smoothstep(0.3, 0.0, length(fract(sp) - 0.5)) * deep * (1.0 - veil) * 1.6;
+  // (few and faint low down, where the city's glow hides them)
+  if (h > 0.9972 && e > 0.04) c += vec3(0.9, 0.94, 1.0) * smoothstep(0.3, 0.0, length(fract(sp) - 0.5)) * deep * (1.0 - veil) * (0.25 + 0.95 * smoothstep(0.05, 0.4, e));
   // aircraft far off, each on its own line and its own long clock: a steady red or green light and a white strobe. Small, so they show only at night
   for (int k = 0; k < 3; k++) {
     float fk = float(k), span = 170.0 + 70.0 * fk, u = fract(time / span + fk * 0.37);
@@ -193,6 +131,7 @@ const frag = (fbm: string): string =>
 export interface SkyUniforms {
   top: { value: Color };
   hor: { value: Color };
+  mid: { value: Color };
   ground: { value: Color };
   sunDir: { value: Vector3 };
   sunCol: { value: Color };
@@ -204,6 +143,9 @@ export interface SkyUniforms {
   clouds: { value: number };
   dusk: { value: number };
   duskK: { value: number };
+  /** The heaps' map and how far the wind has turned them since it was drawn (`cloudmap.ts` sets both). */
+  tCloud: { value: threeTypes.Texture | null };
+  cloudTurn: { value: number };
 }
 
 /** Whether a material's uniforms are the dome's. */
@@ -250,6 +192,7 @@ export function skyMaterial(low = false): ShaderMaterial {
   const uniforms: SkyUniforms = {
     top: { value: new Color() },
     hor: { value: new Color() },
+    mid: { value: new Color() },
     ground: { value: new Color() },
     sunDir: { value: new Vector3(0, 1, 0) },
     sunCol: { value: new Color() },
@@ -261,6 +204,8 @@ export function skyMaterial(low = false): ShaderMaterial {
     clouds: { value: 0.75 },
     dusk: { value: 0 },
     duskK: { value: 1 },
+    tCloud: { value: null },
+    cloudTurn: { value: 0 },
   };
   return new ShaderMaterial({
     vertexShader: VERT,
@@ -268,15 +213,17 @@ export function skyMaterial(low = false): ShaderMaterial {
     uniforms: { ...uniforms, ...(low ? { tNoise: { value: skyNoise() } } : {}) },
     side: BackSide,
     depthWrite: false,
-    depthTest: false,
     fog: false,
   });
 }
 
-/** The dome, `radius` round its middle (set it on the camera), drawn before all else. */
+/**
+ * The dome, `radius` round its middle (set it on the camera). It is drawn after the city's solid things and only where none of them stands:
+ * the sky's shader is the dearest a pixel, and the town hides most of the sky.
+ */
 export function skyDome(mat: ShaderMaterial, radius: number): Mesh {
   const m = new Mesh(new SphereGeometry(radius, SEG.wideDisc, SEG.skyRings), mat);
-  m.renderOrder = -1;
+  m.renderOrder = 1;
   m.frustumCulled = false;
   return m;
 }

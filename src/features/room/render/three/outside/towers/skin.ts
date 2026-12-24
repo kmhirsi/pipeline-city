@@ -1,8 +1,27 @@
-// A skin through rings of corners into the buildings' mass (`mass.ts`): a spire's stages and blades (`spire.ts`).
+// A skin through rings of corners into the buildings' mass (`mass.ts`): a spire's blade and its ribs (`glassSpire.ts`), and a band of
+// eight sides round a middle (a needle, a tank).
 import { Vector3 } from 'three';
+import { SEG } from '@/core/render/three/geometry';
 import { Wide } from './basics';
 import type { Mass } from './mass';
 import type { V3 } from './types';
+
+/** A band of eight sides round the middle through these radii and heights, its flats facing the tower's walls (a needle, a tank). */
+export function lathe(
+  m: Mass,
+  [cx, cz]: readonly [number, number],
+  profile: readonly (readonly [number, number])[],
+): void {
+  skin(
+    m,
+    profile.map(([r, y]) =>
+      Array.from({ length: SEG.spireSides }, (_, i): V3 => {
+        const a = -(i + 0.5) * ((Math.PI * 2) / SEG.spireSides);
+        return [cx + r * Math.cos(a), y, cz + r * Math.sin(a)];
+      }),
+    ),
+  );
+}
 
 /** One band of `skin` between a ring and the next (and their middles, if given). */
 function skinBand(

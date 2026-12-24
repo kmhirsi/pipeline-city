@@ -6,7 +6,9 @@ import { CAR_R, holds, within } from './carCull';
 import { fleetMesh, floats, must, paint, turned, upload } from './carInstances';
 import { GRID, rng } from './plan';
 import type * as planTypes from './plan';
-import { MODELS } from './traffic';
+
+/** Up to which draw (0 to 1) a parked car is each of `MODELS` (`traffic.ts`): few cabs stand at a kerb. */
+const PARKED = [0.3, 0.55, 0.7, 0.9, 0.93, 1] as const;
 
 /** The parked cars are cut by cells of the ground this size (m): a cell out of the frustum skips its cars, one wholly in it takes them all. */
 const PARK_CELL = 48;
@@ -63,7 +65,11 @@ export function parkedMeshes(parked: readonly planTypes.Car[], { geos, far, mat,
     boxed: planTypes.Car[] = [];
   for (const c of parked) {
     const full = Math.hypot(c.x - GRID.av0, c.z) < near;
-    const model = Math.floor(rng(c.seed)() * MODELS.length);
+    const q = rng(c.seed)(),
+      model = Math.max(
+        0,
+        PARKED.findIndex((to) => q < to),
+      );
     const list = full ? must(byModel[Math.min(model, geos.length - 1)]) : boxed;
     list.push(c);
   }

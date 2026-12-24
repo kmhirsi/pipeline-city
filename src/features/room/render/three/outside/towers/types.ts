@@ -49,9 +49,16 @@ export interface RoofAt {
   close: boolean;
 }
 
-/** A roof's two lamps, as `Mass.lamps` takes them: each one's place, and its light (0: none; from 1, warm, to 2, cold). */
+/** A roof lamp: its place, and its light (from 1, warm, to 2, cold). */
+export interface Lamp {
+  p: V3;
+  light: number;
+}
+
+/** A roof's two lamps, as `Mass.lamps` takes them: each one's place, and its light (0: none; from 1, warm, to 2, cold). `all`: every lamp of the roof, if it has more (`relight.ts`). */
 export interface RoofLamps {
   a: V3;
   b: V3;
   lights: readonly [number, number];
+  all?: readonly Lamp[];
 }

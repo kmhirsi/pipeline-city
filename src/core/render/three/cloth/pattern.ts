@@ -12,7 +12,7 @@ import { num } from './num';
 export { meshOutline } from './outline';
 export { pointAt, polyLength, resample } from './polyline';
 export type { P2 } from './polyline';
-export type P3 = [number, number, number];
+type P3 = [number, number, number];
 
 /** A flat piece: its outline (edges in order round it, each one's last point the next one's first), and where each flat point starts in 3D. */
 export interface Piece {

@@ -10,13 +10,17 @@ import type { Scope } from './world';
 import type { Box, OrbitView, WholeOpts } from './types';
 
 export const aspect = ({ stage }: Scope): number => stage.W / stage.H;
-/** The reference's framing: front on, a little from above, from the glass west of the desk to the drawers, from the old window head to the desk's drawers. */
+/**
+ * The reference's framing: front on, a little from above, from the bench's west end to the drawers, from the old window head to the desk's
+ * drawers. Its west end is that far out for the picture: the bookcase and its plants frame the left side, the arc lamp's dome hangs in front
+ * of the east wall and not of the glass, and the frame's east edge cuts the bedside drawer and not the bed's headboard.
+ */
 const roomRect = ({ held }: Scope): Box => {
   const g = held.room?.geo;
   if (!g) {
     throw new Error('the overview frames the room once it is built');
   }
-  const x0 = Math.max(WINDOW.x, g.desk.x0 - 12_500) - 1200,
+  const x0 = Math.max(WINDOW.x, g.desk.x0 - 16_900) - 1200,
     y0 = Math.min(TRAY.y, ROUTER_SPOT.y, g.clock.y, VIEW_TOP) - 1200;
   return { x: x0, y: y0, w: Math.max(g.desk.x1, CASE.x + CASE.w) + 1200 - x0, h: g.ys + 7000 - y0 };
 };

@@ -1,20 +1,41 @@
-// What tops a tower (`building.ts`): a mast, a spire (`spire.ts`), a lit lantern or a screen round its plant, and its red beacons; and a
-// flat block's balconies.
+// What tops a tower (`building.ts`): the top `../plancrown.ts` picked for it (`pieces.ts` has each one's builder), its red beacons, and on a
+// few a light of its own at night; and a flat block's balconies. A top is its tower's silhouette: a far block at Low keeps its large pieces.
 import { Color } from 'three';
-import { STYLES, topOf } from '../plan';
-import { headOf, inset, Kind, sized, Wide } from './basics';
+import { GRID, rng, STYLES, topOf } from '../plan';
+import type { Crown } from '../plancrown';
+import { footOf, headOf, Kind, sized, Wide } from './basics';
+import type { Crowning, Tips } from './crowntypes';
+import { garden } from './garden';
 import type { Mass } from './mass';
-import { PARAPET } from './roof';
-import { spire } from './spire';
-import type { Building, Tier, Top } from './types';
+import { PIECES } from './pieces';
+import { CLUTTER, PARAPET } from './roof';
+import type { Building, Tier } from './types';
 
-/** A crown being built: the building's mass, the building, its top, and its stream. */
-interface Crowning {
-  m: Mass;
-  b: Building;
-  top: Top;
-  rand: () => number;
-}
+/** How far from the window a top has its second pieces (m): its copings, its fins, the plant on it. */
+const FINE = 1800;
+/**
+ * A tower this high or higher has red beacons (a far block at Low: `BEACONS_FAR`, as it had), and one over `LIT_OVER` may wear a light of
+ * its own (m). Every tall roof has its beacons: at night the skyline is a field of small red points.
+ */
+const BEACONS = 62,
+  BEACONS_FAR = 110,
+  LIT_OVER = 90;
+/** The crowns' own lights at night: white and warm gold (the most), and on a few a colour: green-blue, magenta, red. */
+const GLOWS = [
+  0xf1_f4_ff, 0xf1_f4_ff, 0xf1_f4_ff, 0xff_c4_7a, 0xff_c4_7a, 0xff_c4_7a, 0x58_f0_d8, 0xff_4a_c4, 0xff_44_3c,
+] as const;
+/** The tops that can wear a light of their own, and the share of each that does. */
+const LIT: Partial<Record<Crown, number>> = {
+  stepped: 0.3,
+  slant: 0.4,
+  fins: 0.55,
+  tiara: 0.45,
+  lantern: 0.7,
+  mast: 0.5,
+  cap: 0.14,
+  screen: 0.2,
+  notch: 0.3,
+};
 
 /** A flat block's balconies on its street side (z1): a slab out from each storey, its front of frosted glass. */
 export function balconies(m: Mass, b: Building, t: Tier): void {
@@ -28,99 +49,53 @@ export function balconies(m: Mass, b: Building, t: Tier): void {
   }
 }
 
-/** A tower's screen round its roof's plant: its walls carried on up h past the roof, open inside, capped. */
-function screen(m: Mass, b: Building, { t, h }: { t: Tier; h: number }): void {
-  const c = new Color(b.frame).lerp(new Color(0x8a_90_96), 0.4);
-  m.set(c, Kind.Plain).box(t, [t.y1 + PARAPET, t.y1 + h]);
-  m.box(inset(t, 0.4), [t.y1 + PARAPET, t.y1 + h], { inward: true });
-  m.set(c.clone().multiplyScalar(1.15), Kind.Plain).ring(t, 0.4, t.y1 + h);
-}
-
-/** A mast on its base; a landmark's in its floodlights, with rings of light up it. Its tip's height. */
-function mast({ m, b, top: { h, cx, cz } }: Crowning): number {
-  const mh = 25 + h * 0.12;
-  if (b.light === undefined) {
-    m.set(0x9d_a2_a8, Kind.Plain);
-  } else {
-    m.set(b.light, Kind.Flood, { look: [0, h, 6, 0] });
-  }
-  m.box(sized([cx, cz], [3, 3]), [h, h + 6], { top: true });
-  m.set(0x9d_a2_a8, Kind.Plain, { look: [cx, 0, cz, Wide.Across] }).box(sized([cx, cz], [1.1, 1.1]), [h + 6, h + mh], {
-    top: true,
-  });
-  // a landmark's mast: rings of light up it
+/** The crown's own light at night: a landmark's; a few other tall towers', by their top. Or none. */
+function glowOf(b: Building, own: () => number): number | undefined {
+  const pick = own(),
+    which = Math.floor(own() * GLOWS.length);
   if (b.light !== undefined) {
-    for (let k = 1; k <= 5; k++) {
-      const y = h + 6 + ((mh - 8) * k) / 5;
-      m.set(b.light, Kind.Led, { seed: b.seed % 991, look: [cx, y + 0.45, cz, Wide.All] }).box(
-        sized([cx, cz], [2.2, 2.2]),
-        [y, y + 0.9],
-        {
-          top: true,
-        },
-      );
-    }
+    return b.light;
   }
-  return h + mh;
+  return topOf(b) > LIT_OVER && pick < (LIT[b.crown] ?? 0) ? GLOWS[which] : undefined;
 }
 
-/** A glass lantern over the roof, its ribs in the frame's colour; lit warm at night, a landmark's the brighter in its own light. Its tip's height. */
-function lantern({ m, b, top: { t, h }, rand }: Crowning): number {
-  const lh = 10 + rand() * 6,
-    r = inset(t, 2.5);
-  m.set(b.light ?? 0xff_c9_8f, Kind.Crown, { seed: b.seed, look: [2.4, h, lh, b.light === undefined ? 0 : 1.5] }).box(
-    r,
-    [h, h + lh],
-    {
-      top: true,
-    },
-  );
-  m.set(b.frame, Kind.Plain).box(inset(r, -0.3), [h + lh, h + lh + 1.2], { top: true });
-  if (b.light !== undefined) {
-    m.set(b.light, Kind.Led, { seed: b.seed % 991, look: [0, h + lh + 0.6, 0, Wide.Up] }).box(inset(r, -0.36), [
-      h + lh + 0.25,
-      h + lh + 0.95,
-    ]);
-  }
-  return h + lh + 1.2;
-}
-
-/** The crown's own piece, or a screen round a tall roof's plant now and then. Its tip's height. */
-function piece(c: Crowning): number {
-  const {
+/** The top to build on a building's top tier, as its pieces read it. */
+function crowning(m: Mass, b: Building): Crowning {
+  const t = headOf(b),
+    h = topOf(b),
+    foot = footOf(b),
+    away = Math.hypot((foot.x0 + foot.x1) / 2 - GRID.av0, foot.z1),
+    w = t.x1 - t.x0,
+    d = t.z1 - t.z0,
+    own = rng(b.seed ^ 0x70_95),
+    low = m.lightsOnly;
+  return {
     m,
     b,
-    top: { t, h },
-    rand,
-  } = c;
-  if (b.crown === 'mast') {
-    return mast(c);
-  }
-  if (b.crown === 'spire') {
-    return spire(m, b, c.top);
-  }
-  if (b.crown === 'lantern') {
-    return lantern(c);
-  }
-  if (b.style !== 'tile' && h > 70 && rand() < 0.55) {
-    const sh = 4 + rand() * 4;
-    screen(m, b, { t, h: sh });
-    return h + sh;
-  }
-  return h + PARAPET;
+    top: { t, h, cx: (t.x0 + t.x1) / 2, cz: (t.z0 + t.z1) / 2 },
+    short: Math.min(w, d),
+    long: Math.max(w, d),
+    k: Math.min(1.7, Math.max(0.85, 0.7 + h / 370)),
+    own,
+    away,
+    fine: !low && away < FINE,
+    close: !low && away < CLUTTER,
+    low,
+    glow: glowOf(b, own),
+    foot: low ? h : h + PARAPET,
+  };
 }
 
-/** A red beacon at the tip; on a tower with no spire, one on each of the roof's corners. */
-function beacons({ m, b, top: { t, h, cx, cz }, rand }: Crowning, tip: number): void {
-  m.set(0x40_08_08, Kind.Beacon, { seed: rand(), look: [cx, tip + 0.6, cz, Wide.All] }).box(
-    sized([cx, cz], [1.2, 1.2]),
-    [tip, tip + 1.2],
-    {
-      top: true,
-    },
-  );
-  // a spire's corners hold its blades; a far block keeps its mast or spire and the tip's beacon, not the roof's corner beacons
-  if (b.crown === 'spire' || m.lightsOnly) {
+/** A red beacon on each tip (a far block: on the first); and on each of the roof's corners, where they are free. Their phases come from the building's stream. */
+function beacons({ m, top: { t, h }, low }: Crowning, { at, open }: Tips, rand: () => number): void {
+  for (const [x, y, z] of low ? at.slice(0, 1) : at) {
+    m.set(0x40_08_08, Kind.Beacon, { seed: rand(), look: [x, y + 0.6, z, Wide.All] }).box(
+      sized([x, z], [1.2, 1.2]),
+      [y, y + 1.2],
+      { top: true },
+    );
+  }
+  if (!open || low) {
     return;
   }
   for (const [x, z] of [
@@ -137,17 +112,17 @@ function beacons({ m, b, top: { t, h, cx, cz }, rand }: Crowning, tip: number): 
   }
 }
 
-/** A tower's crown on its top tier: a mast, a spire, a lit lantern; a red beacon at its tip and on the roof's corners. */
+/** A tower's top on its top tier, and the red beacons of a tall one: on its tips, and on the roof's corners. */
 export function crown(m: Mass, b: Building, rand: () => number): void {
-  const t = headOf(b),
-    h = topOf(b),
-    c: Crowning = { m, b, top: { t, h, cx: (t.x0 + t.x1) / 2, cz: (t.z0 + t.z1) / 2 }, rand };
-  // a mast's and a spire's own pieces are the silhouette: a far block keeps them (`Mass.silhouette`), with the tip's beacon on top
-  m.silhouette = b.crown === 'mast' || b.crown === 'spire';
-  const tip = piece(c);
+  const c = crowning(m, b);
+  // a top's own pieces are the silhouette: a far block keeps them (`Mass.silhouette`), with the tip's beacon on top
+  m.silhouette = true;
+  const tips = PIECES[b.crown](c);
   m.silhouette = false;
-  if (h < 110) {
-    return;
+  if (c.top.h >= (c.low ? BEACONS_FAR : BEACONS)) {
+    beacons(c, tips, rand);
   }
-  beacons(c, tip);
+  if (!c.low) {
+    garden(m, b, c.away);
+  }
 }

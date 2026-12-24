@@ -87,16 +87,11 @@ function keyboardAndMouse({ room, R, ys, until }: Build, { kx, kz }: Keys, under
 
 /** On the desk and by it, after its base (`base`: the drawer unit's side and the top's underside, where the things about go). */
 export function setDesk(b: Build, { pedX, under }: DeskBase): void {
-  const { room, R, ys, until } = b;
+  const { room, R, ys } = b;
   const keys = monitorAndMat(b);
   const grommet = keyboardAndMouse(b, keys, under);
-  // the chair, pushed back from the desk west of the keyboard, turned toward the window as left after use
-  const chair = deskChair([keys.kx + CHAIR_AT.dx, DESK_D + CHAIR_AT.out], CHAIR_AT.turn, {
-    loaded: (o) => {
-      room.envs.adopt(o);
-    },
-    until,
-  });
+  // the chair, pushed back from the desk west of the keyboard, turned away from it toward the bed as left after use
+  const chair = deskChair([keys.kx + CHAIR_AT.dx, DESK_D + CHAIR_AT.out], CHAIR_AT.turn);
   chair.name = 'desk chair';
   R.add(chair);
   // the things about: a backpack against the drawer unit, the power strip in the tray and its leads, books on the bench

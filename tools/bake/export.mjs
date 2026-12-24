@@ -53,18 +53,13 @@ async function roomReady(p) {
   // a game first: the sandbox builds the largest tier a moment later, and the export would depend on when it ran.
   // (a fresh server first optimizes its dependencies: the menu can take a while)
   await p.waitForFunction(() => Boolean(globalThis.__board?.parts().room), null, { timeout: 120_000 });
-  // the loaded models (the mouse, the hoodie) block light too: wait for them
+  // the loaded model (the mouse) blocks light too: wait for it
   await p
-    .waitForFunction(
-      () => {
-        const r = globalThis.__board?.parts().room?.root;
-        return Boolean(r?.getObjectByName('mouse_1')) && Boolean(r?.getObjectByName('hoodie_1'));
-      },
-      null,
-      { timeout: 60_000 },
-    )
+    .waitForFunction(() => Boolean(globalThis.__board?.parts().room?.root.getObjectByName('mouse_1')), null, {
+      timeout: 60_000,
+    })
     .catch(() => {
-      console.log('the models did not load: the bake goes on without them');
+      console.log('the model did not load: the bake goes on without it');
     });
   await p.waitForTimeout(1000);
 }

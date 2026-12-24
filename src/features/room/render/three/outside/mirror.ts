@@ -88,7 +88,7 @@ const isStandard = (m: threeTypes.Material): m is threeTypes.MeshStandardMateria
 /**
  * Turns off all that lights the room (its lights, its light maps, its environment), holds each glow to `GLOW_CAP`, and gives back what turns
  * it all on again. The glass, far darker than the room it mirrors, shows only what glows, faintly: the lamps, the screen, the LEDs. Lit, the
- * room's surfaces would come through the window's lift as flat pale shapes (a chrome hook, the hoodie, a lamp's pool on the wall). Only
+ * room's surfaces would come through the window's lift as flat pale shapes (a chrome hook, the chair's back, a lamp's pool on the wall). Only
  * uniforms change, so no shader compiles again. A mesh that only hides what is behind it (`hidesOnly`) takes its black (`blacks`) meanwhile.
  */
 export function glowOnly(scene: threeTypes.Scene, blacks: readonly threeTypes.Material[]): () => void {

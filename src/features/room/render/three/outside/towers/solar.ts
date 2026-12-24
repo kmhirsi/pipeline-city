@@ -42,10 +42,14 @@ function field({ m, y, b }: Roof, r: Rect): void {
   }
 }
 
-/** Fields of solar panels, more on a large roof. */
+/** Fields of solar panels, on few roofs (about one in ten): most are a new building's large roof, an old roof of brick or stone has them rarely. */
 export function solarFields(roof: Roof): void {
-  const { w, d, large, rand, place } = roof;
-  for (let i = 0, n = (rand() < 0.5 ? 1 : 0) + Math.min(1, large); i < n; i++) {
+  const { w, d, large, old, rand, place } = roof,
+    modern = large > 1 ? 0.26 : 0.1;
+  if (rand() >= (old ? 0.03 : modern)) {
+    return;
+  }
+  for (let i = 0, n = 1 + Math.min(1, large); i < n; i++) {
     const q = place(Math.min(w - 3, 7 + rand() * 16), Math.min(d - 3, 6 + rand() * 12));
     if (q) {
       field(roof, q);

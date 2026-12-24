@@ -32,12 +32,12 @@ import type {
   Light,
   LightId,
   Object3D,
-  PerspectiveCamera,
   PointLight,
   Program,
   RoomFrame,
   RoomStep,
   Scene,
+  Shot,
   SpotLight,
   Texture,
   WebGLRenderer,
@@ -81,11 +81,8 @@ interface RoomSlices {
   pool?: AoPool | null;
 }
 
-/** What the window's view is drawn for (`drawOutside`): this frame's camera, and the scene target's multisampling. */
-interface OutsideFrame {
-  camera: PerspectiveCamera;
-  samples: number;
-}
+/** What the window's view is drawn for (`drawOutside`): this frame's camera, the scene target's multisampling, and what the eye looks at. */
+type OutsideFrame = Shot;
 
 /** A turn for the page: the next task. */
 const nextTurn = async (): Promise<void> =>
@@ -209,10 +206,10 @@ export class Room3D extends RoomParts {
    * The window's view for this frame's camera, and the baked bounce for this frame's light (before the frame's draw); `scene`: the one the room
    * stands in; `samples`: the scene target's multisampling.
    */
-  drawOutside(renderer: WebGLRenderer, scene: Scene, { camera, samples }: OutsideFrame): void {
+  drawOutside(renderer: WebGLRenderer, scene: Scene, shot: OutsideFrame): void {
     followDetail(this);
     mixLight(this, renderer);
-    this.outside.draw(renderer, scene, { camera, samples });
+    this.outside.draw(renderer, scene, shot);
   }
 
   /**

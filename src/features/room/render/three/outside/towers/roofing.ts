@@ -1,9 +1,10 @@
 // A roof being filled (`roof.ts` places its pieces: `bulkhead.ts` its bulkhead, lamps and aerials, `solar.ts` its panels, `plant.ts` and
 // `tank.ts` the rest): what each piece reads, and what they share (a rect's middle, a machine's paint, a lamp's colour, the flashing).
 import { Color } from 'three';
+import { rng } from '../plan';
 import { inset, Kind } from './basics';
 import type { Mass } from './mass';
-import type { Building, Place, Rect } from './types';
+import type { Building, Lamp, Place, Rect } from './types';
 
 /** A roof being filled: its rect r at height y, its sizes, its building and stream, `fine` (near enough for the small things), `close` (for the smallest), and its places. */
 export interface Roof {
@@ -14,12 +15,23 @@ export interface Roof {
   d: number;
   /** A roof's share of things grows with its size. */
   large: number;
+  /** An old building's roof, of brick or stone: a tank, chimneys and a brick bulkhead, little plant. */
+  old: boolean;
+  /** An office's large roof: the ducts, the cooling towers and most of the plant boxes are here. */
+  heavy: boolean;
   b: Building;
   rand: () => number;
   fine: boolean;
   close: boolean;
   place: Place;
+  /** The roof's lamps: a piece that has one adds it (`relight.ts` gives each face its nearest two). */
+  lamps: Lamp[];
+  /** The stream of the roof's fittings (its lights, ladders, terrace, pipes): the building's own stream keeps its draws, so its top is the same. */
+  more: () => number;
 }
+
+/** A roof's second stream (`Roof.more`), from its building's seed. */
+export const secondStream = (b: Building): (() => number) => rng(b.seed * 41 + 9);
 
 /** The middle of a rect. */
 export const midOf = (q: Rect): [number, number] => [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2];

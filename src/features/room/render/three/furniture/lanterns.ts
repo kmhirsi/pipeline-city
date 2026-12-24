@@ -1,4 +1,4 @@
-// The paper lanterns: the floating bedside drawer with its lantern, book and phone (`nightstand`), and the tall floor lantern (`floorLantern`).
+// The paper lanterns: the floating bedside drawer with its lantern, book and phone (`nightstand`), and the column lantern on the bench (`floorLantern`).
 import { Group, Mesh, TorusGeometry, Vector2 } from 'three';
 import { SEG, place, rectBox, rod, softBox } from '@/core/render/three/geometry';
 import { cloth, mat } from '@/core/render/three/materials';
@@ -133,21 +133,21 @@ function bedsideBook(g: Group): void {
 }
 
 /**
- * A tall paper floor lantern (`FLOOR_LANTERN`): a column of the same washi on thin rings, tucked in to a slim rim at each end, open at the
- * top, on a black wire foot of three legs; its bulb on a stem up the middle, its paper glowing with it.
+ * The paper column lantern on the bench (`FLOOR_LANTERN`): a short column of the same washi on thin rings, tucked in to a slim rim at each
+ * end, open at the top, on a black wire foot of three legs; its bulb on a stem up the middle, its paper glowing with it.
  */
 export function floorLantern(): Lantern {
   const g = new Group(),
-    { x, z, r: R, legs } = FLOOR_LANTERN,
-    bulbAt = 0.55;
+    { x, z, r: R, legs, on } = FLOOR_LANTERN,
+    bulbAt = 0.5;
   const black = mat(STEEL, { roughness: 0.45, metalness: 0.3 });
-  // (a tall paper is lit unevenly by its one bulb: a pool at the bulb's height, the two ends dim; the mean is the old flat glow's)
+  // (a column's paper is lit unevenly by its one bulb: brightest at the bulb's height, the two ends dimmer)
   const shade = washiShade(
-    { w: 256, h: 1024, squash: 0.36, ribs: 46, rib: 1.7, seams: 3, seed: 29 },
-    { at: bulbAt, reach: 0.17, fill: 0.07, mean: 0.55 },
+    { w: 256, h: 320, squash: 0.39, ribs: 14, rib: 1.7, seams: 3, seed: 29 },
+    { at: bulbAt, reach: 0.6, fill: 0.35, mean: 0.8 },
   );
   const prof = floorLanternSide(),
-    y0 = -FLOOR_Y + legs,
+    y0 = -on + legs,
     col = place(new Mesh(paperLathe(prof), shade));
   col.position.set(x, y0, z);
   g.add(col);
@@ -156,7 +156,8 @@ export function floorLantern(): Lantern {
   floorLanternStand(g, black, rims);
   floorLanternRims(g, rims);
   const glow = lanternBulb(g, [x, by, z]);
-  g.add(floorShadow([x, z], [R * 2.6, R * 2.6], { k: 0.35 }));
+  // (its contact shadow lies on the bench's top)
+  g.add(floorShadow([x, z], [R * 2.6, R * 2.6], { k: 0.35, lift: FLOOR_Y - on + 30 }));
   return { root: g, shade, glow, bulb: [x, by, z] };
 }
 
@@ -202,12 +203,11 @@ function floorLanternRims(g: Group, s: { r0: number; rTop: number; y0: number })
 }
 
 /**
- * The floor lantern's wire: a ring round each rim (`r0` the bottom's at `y0`, `rTop` the top's), its three legs to the floor, and a cross of
- * wire in the bottom ring that holds the bulb's stem (the bulb at `by`, a little over the middle).
+ * The floor lantern's wire: a ring round each rim (`r0` the bottom's at `y0`, `rTop` the top's), its three legs to the top it stands on, and
+ * a cross of wire in the bottom ring that holds the bulb's stem (the bulb at `by`, at the middle).
  */
 function floorLanternStand(g: Group, black: Material, s: { r0: number; rTop: number; y0: number; by: number }): void {
-  const { x, z, h: H } = FLOOR_LANTERN,
-    fl = FLOOR_Y,
+  const { x, z, h: H, on: fl } = FLOOR_LANTERN,
     { r0, y0 } = s;
   for (const [r, y] of [
     [r0, y0],

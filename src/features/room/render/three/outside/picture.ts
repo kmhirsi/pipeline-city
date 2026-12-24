@@ -1,7 +1,7 @@
 // The city's picture (`view.ts`): its supersampled target, and the camera outside that draws it.
-import { HalfFloatType, Vector3, WebGLRenderTarget } from 'three';
+import { HalfFloatType, Quaternion, Vector3, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
-import { toOutside, M } from './plan';
+import { toOutside, M, VIEW_TURN } from './plan';
 import type { Crop } from './windowbox';
 
 /** The picture's size in its target, its pixels per screen pixel each way, and its samples. */
@@ -56,12 +56,15 @@ export interface Aim {
   size: PictureSize;
 }
 
-/** The camera outside: the room camera's place in metres, its turn, its lens, cropped to the box. */
+/** The building's turn from the grid (`VIEW_TURN`), as a turn of the camera. */
+const TURN = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -VIEW_TURN);
+
+/** The camera outside: the room camera's place in metres, its turn with the building's, its lens, cropped to the box. */
 export function aimCamera(c: threeTypes.PerspectiveCamera, { camera, nearest, fw, fh, crop, size }: Aim): void {
   const wp = camera.getWorldPosition(new Vector3()),
     { rw, rh, ss } = size;
   c.position.set(...toOutside(wp.x, wp.y, wp.z));
-  camera.getWorldQuaternion(c.quaternion);
+  camera.getWorldQuaternion(c.quaternion).premultiply(TURN);
   c.fov = camera.fov;
   c.aspect = camera.aspect;
   c.zoom = camera.zoom;

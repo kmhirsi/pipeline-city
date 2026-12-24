@@ -9,41 +9,25 @@ const WEAVE_DEPTH = 2.5;
 /** Woven cloth: a weave (`weave`) as its map, and its threads' relief from the same texture as its normal map, so the light rakes them. */
 export function woven(
   base: string,
-  o: { knit?: boolean; repeat?: [number, number] } = {},
+  o: { repeat?: [number, number] } = {},
 ): { map: Texture | null; normalMap: Texture | null } {
   const map = weave(base, o);
   return { map, normalMap: relief(map, WEAVE_DEPTH) };
 }
 
 /** Cloth: a fine weave with a slub here and there. */
-export function weave(base: string, o: { knit?: boolean; repeat?: [number, number] } = {}): Texture | null {
+export function weave(base: string, o: { repeat?: [number, number] } = {}): Texture | null {
   return paint({ w: 256, h: 256, repeat: o.repeat ?? [6, 6] }, (c, w, h) => {
     c.fillStyle = base;
     c.fillRect(0, 0, w, h);
-    if (o.knit === true) {
-      // rows of little V stitches
-      for (let y = 0; y < h; y += 8) {
-        for (let x = 0; x < w; x += 8) {
-          c.fillStyle = `rgba(255,255,255,${0.06 + rnd() * 0.05})`;
-          c.beginPath();
-          c.ellipse(x + 2, y + 4, 2.2, 4, 0.5, 0, Math.PI * 2);
-          c.fill();
-          c.fillStyle = `rgba(0,0,0,${0.08 + rnd() * 0.05})`;
-          c.beginPath();
-          c.ellipse(x + 6, y + 4, 2.2, 4, -0.5, 0, Math.PI * 2);
-          c.fill();
-        }
-      }
-    } else {
-      for (let i = 0; i < w; i += 2) {
-        c.fillStyle = `rgba(0,0,0,${0.03 + rnd() * 0.04})`;
-        c.fillRect(i, 0, 1, h);
-        c.fillRect(0, i, w, 1);
-      }
-      for (let k = 0; k < 40; k++) {
-        c.fillStyle = `rgba(255,255,255,${0.04 + rnd() * 0.05})`;
-        c.fillRect(rnd() * w, rnd() * h, 6 + rnd() * 20, 1);
-      }
+    for (let i = 0; i < w; i += 2) {
+      c.fillStyle = `rgba(0,0,0,${0.03 + rnd() * 0.04})`;
+      c.fillRect(i, 0, 1, h);
+      c.fillRect(0, i, w, 1);
+    }
+    for (let k = 0; k < 40; k++) {
+      c.fillStyle = `rgba(255,255,255,${0.04 + rnd() * 0.05})`;
+      c.fillRect(rnd() * w, rnd() * h, 6 + rnd() * 20, 1);
     }
   });
 }

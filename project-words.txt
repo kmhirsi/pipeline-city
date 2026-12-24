@@ -77,6 +77,7 @@ anod
 aojob
 aomap
 aopool
+ardis
 arealoop
 argb
 artfade
@@ -94,6 +95,7 @@ bacts
 bahnschrift
 bakedao
 bakequeue
+balmo
 bany
 basedpyright
 baselined
@@ -129,6 +131,7 @@ boardx
 boxenv
 boxless
 brandsheet
+brask
 brightline
 bsearch
 bslots
@@ -201,7 +204,10 @@ casetray
 catmull
 cfgs
 chaikin
+chairback
+chairkit
 chairseat
+chairyoke
 chataku
 chead
 cheapmaterials
@@ -224,6 +230,8 @@ clearcoat
 clipcheck
 clkrun
 clothslab
+cloudmap
+cloudnoise
 coalescer
 cocoindex
 codebar
@@ -246,6 +254,7 @@ cpuplans
 cpuroute
 crossfade
 crossfades
+crowntypes
 csig
 cssprefix
 cstats
@@ -257,6 +266,7 @@ curp
 cwid
 cwnd
 datapath
+daxa
 dbase
 dcache
 deboss
@@ -374,6 +384,7 @@ fdxm
 fdxmmmmmw
 fdxmw
 fdxxxxxmw
+fenno
 fenv
 ffdddddddxmw
 ffddxmw
@@ -467,14 +478,13 @@ hddlabel
 heightfield
 hemi
 heur
+hexil
 hexs
 highident
 highp
 hikari
-hoodiechair
 hoodiecloth
-hoodiecut
-hoodiesleeve
+hourof
 hoverable
 hyperscale
 ibtn
@@ -509,6 +519,7 @@ irqs
 isadoc
 isinf
 islot
+ivora
 jackleds
 jalr
 jedec
@@ -532,6 +543,7 @@ kdone
 keepout
 kend
 kend)
+kesto
 keycap
 keycaps
 keydowns
@@ -591,6 +603,7 @@ ktnic
 ktri
 ktris
 kunlock
+kuvo
 kword
 kzero
 kzjt
@@ -647,6 +660,7 @@ lreset
 lstep
 lufs
 luma
+lumaro
 lvlmodal
 lvlup
 macrotasks
@@ -677,6 +691,7 @@ monitorparts
 monitorstand
 monmains
 montecarlo
+morvi
 mosfet
 mosfets
 motionchips
@@ -773,6 +788,7 @@ nictx
 nictypes
 nicview
 nicviewpaint
+nimba
 njmp
 nlui
 nmpop
@@ -788,6 +804,7 @@ nomedia
 nomove
 nopsu
 noqa
+norda
 normalmap
 nostage
 noui
@@ -848,6 +865,7 @@ ooosnapshot
 ooosquash
 ooostate
 opti
+orbel
 osdata
 oshand
 osig
@@ -860,6 +878,7 @@ osrows
 ossnap
 osspool
 ostabs
+ostra
 osui
 osviews
 overmould
@@ -905,12 +924,16 @@ pickable
 pipesnap
 planckian
 plancore
+plancrown
 plangeom
 plangrid
+planlook
+planmass
 planpaint
 planring
 planstreet
 plantypes
+planview
 plateless
 playstyles
 playthrough
@@ -1111,8 +1134,12 @@ shootdowns
 shopdata
 sico
 sidx
+signatlas
+signbrands
+signhub
 signlight
 sinkhead
+skyclouds
 skynoise
 sleevefaces
 sleeveframe
@@ -1166,6 +1193,7 @@ studiowall
 substeps
 subticks
 sunmap
+sunway
 supercompression
 superellipse
 superellipsoid
@@ -1179,6 +1207,7 @@ swissplug
 swisssocket
 synapta
 sysfan
+tallo
 taskkill
 taubin
 tbar
@@ -1200,6 +1229,7 @@ threadjob
 threadtest
 thumbart
 tidx
+tindra
 tiphead
 tiptext
 tlock
@@ -1291,6 +1321,7 @@ unstub
 untinted
 upstand
 usbc
+uvec
 vadd
 vaddi
 vaddr
@@ -1303,6 +1334,7 @@ vdimm
 verlet
 vertexao
 vesa
+vessa
 vfill
 vgrad
 videocore
@@ -1360,6 +1392,7 @@ wanphy
 warpengine
 washi
 waternet
+watertank
 wayfinder
 wayfinding
 wcag
@@ -1382,9 +1415,11 @@ xhigh
 xori
 xrrggbb
 xtal
+xyww
 yunomi
 yunomi's
 zchip
+zento
 zlit
 zoomslow
 zstd

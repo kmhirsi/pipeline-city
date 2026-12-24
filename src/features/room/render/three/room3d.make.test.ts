@@ -101,7 +101,7 @@ test('Room3D.make builds the same room a step at a time, and the late models joi
     null,
     async (label, share) => {
       steps.push([label, share]);
-      // (the mouse and the hoodie are asked for in the desk's step: they wait for the end of the build)
+      // (the mouse is asked for in the desk's step: it waits for the end of the build)
       await macroTurn();
       askedAt.set(label, [...asked]);
       onOpen(asked, () => {
@@ -119,10 +119,7 @@ test('Room3D.make builds the same room a step at a time, and the late models joi
   );
   expect(steps.map(([label]) => label)).toStrictEqual(['Setting the desk', 'Shading the corners', 'Tidying the room']);
   const shading = must(askedAt.get('Shading the corners'));
-  expect(shading.map((a) => must(a.url.split('/').pop())).toSorted((p, q) => p.localeCompare(q))).toStrictEqual([
-    'hoodie.glb',
-    'mouse.glb',
-  ]);
+  expect(shading.map((a) => must(a.url.split('/').pop()))).toStrictEqual(['mouse.glb']);
   const [first] = shading;
   assert.exists(first);
   const { until } = first;

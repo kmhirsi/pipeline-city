@@ -8,7 +8,7 @@ import { SEG, rectBox, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { backpack } from './backpack3d';
 import { PAPER } from './palette';
-import { BENCH, TRAY } from './roomplan';
+import { BENCH, FLOOR_LANTERN, TRAY } from './roomplan';
 import { stripLead } from './striplead3d';
 
 /** Room units per millimetre. */
@@ -119,13 +119,13 @@ export function mess(ped: number, under: number, grommet: { x: number; z: number
   strip(g, at);
   socket(g, at);
 
-  // ---- books: two on the bench by the glass ----
+  // ---- books: two on the bench by the glass, between the lantern and the aloe, their short ends to the room ----
   g.add(
     pile(
-      [BENCH.x0 + 1800, BENCH.top, (BENCH.z0 + BENCH.z1) / 2],
+      [FLOOR_LANTERN.x + FLOOR_LANTERN.r + 1900, BENCH.top, (BENCH.z0 + BENCH.z1) / 2],
       [
-        [200, 24, 135, 0x26_30_3d, -0.1],
-        [190, 16, 130, PAPER, 0.08],
+        [200, 24, 135, 0x26_30_3d, Math.PI / 2 - 0.1],
+        [190, 16, 130, PAPER, Math.PI / 2 + 0.08],
       ],
     ),
   );

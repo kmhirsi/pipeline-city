@@ -18,7 +18,7 @@ import { LOW_FURNITURE_M } from './detail';
 import type * as detailTypes from './detail';
 import type { Kit } from './kit';
 import { block } from './parts';
-import { CURB, DETAIL, GRID, PARKS, avenueX, blockRect, lamps, streetZ, toOutside } from './plan';
+import { CURB, DETAIL, GRID, PARKS, VIEW_TURN, avenueX, blockRect, inCity, lamps, streetZ, toFacade } from './plan';
 import type * as planTypes from './plan';
 import { PAINT, roadPaint } from './roadpaint';
 import { lightAt } from './routes';
@@ -26,9 +26,8 @@ import type * as routesTypes from './routes';
 import { WALL_T, WINDOW } from '../roomplan';
 import { SEG } from '@/core/render/three/geometry';
 
-/** How far the grid's ground reaches each way (m). */
-const REACH_X = 2400,
-  REACH_Z = 4600;
+/** How far the grid's ground reaches (m): west and east, north and south of our street's line. */
+const REACH = { west: -1700, east: 4700, north: -4700, south: 1700 } as const;
 
 /** A modern street lamp: a tapered steel pole, an arm out over the road, a flat head with its glowing lens. Returns where its light is. */
 function lamp(g: Group, l: planTypes.Lamp, k: Kit): Vector3 {
@@ -162,23 +161,16 @@ function blockGround(g: Group, k: Kit, { detail, i, j }: Block): void {
   );
 }
 
-/** The asphalt under the whole grid, the blocks on it, and our own pavement under the window. */
+/** The asphalt under the whole grid and the built blocks' pavements on it (our own block's too: its lot is the ground under our window). */
 function ground(g: Group, k: Kit, detail: detailTypes.CityDetail): void {
-  g.add(block(k.asphalt, [-REACH_X, -0.05, -REACH_Z, REACH_X, 0, 2]));
-  for (let j = 0; j < GRID.rows; j++) {
-    for (let i = -GRID.cols; i < GRID.cols; i++) {
-      blockGround(g, k, { detail, i, j });
+  g.add(block(k.asphalt, [REACH.west, -0.05, REACH.north, REACH.east, 0, REACH.south]));
+  for (let j = GRID.row0; j < GRID.rows; j++) {
+    for (let i = GRID.col0; i < GRID.col1; i++) {
+      if (inCity(i, j) || (i === 0 && j === -1)) {
+        blockGround(g, k, { detail, i, j });
+      }
     }
   }
-  // the avenues' roads run on through our pavement, behind our facade
-  const w = GRID.walk,
-    road = GRID.avenue / 2 - w;
-  for (let i = -GRID.cols; i <= GRID.cols; i++) {
-    const x0 = i === -GRID.cols ? -REACH_X : avenueX(i - 1) + road,
-      x1 = avenueX(i) - road;
-    g.add(block(k.paving, [x0, 0, -w, x1, CURB, 2]));
-  }
-  g.add(block(k.paving, [avenueX(GRID.cols) + road, 0, -w, REACH_X, CURB, 2]));
 }
 
 /** The drains by the kerbs. */
@@ -229,11 +221,14 @@ function trafficLights(g: Group, k: Kit): SignalLamp[] {
   return signals;
 }
 
-/** The stone sill under our window. */
+/** The stone sill under our window: along our facade, so turned with our building. */
 function sill(g: Group, k: Kit): void {
-  const [wx0, sy] = toOutside(WINDOW.x, -(WINDOW.y + WINDOW.h), -WALL_T),
-    [wx1] = toOutside(WINDOW.x + WINDOW.w, 0, 0);
-  g.add(block(k.stone, [wx0 - 0.06, sy - 0.08, -0.12, wx1 + 0.06, sy - 0.005, 0.05]));
+  const [wx0, sy] = toFacade(WINDOW.x, -(WINDOW.y + WINDOW.h), -WALL_T),
+    [wx1] = toFacade(WINDOW.x + WINDOW.w, 0, 0),
+    turned = new Group();
+  turned.add(block(k.stone, [wx0 - 0.06, sy - 0.08, -0.12, wx1 + 0.06, sy - 0.005, 0.05]));
+  turned.rotation.y = -VIEW_TURN;
+  g.add(turned);
 }
 
 /** How much of the streets is built, and how much of their small furniture. */

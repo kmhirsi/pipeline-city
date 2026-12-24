@@ -5,7 +5,9 @@ import {
   GRID,
   M,
   STYLES,
+  VIEW_TURN,
   avenueX,
+  behindUs,
   blockRect,
   buildings,
   downtown,
@@ -13,6 +15,7 @@ import {
   onCrossing,
   parked,
   streetZ,
+  toFacade,
   toOutside,
   topOf,
   trees,
@@ -53,6 +56,23 @@ const acrossOurStreet = (b: planTypes.Building): boolean => {
   return b.tiers[0].z1 > -90 && Math.abs(mid(b)[0] - GRID.av0) < 300;
 };
 
+/** Whether a tier stands on our own block: the one the room's building is on. */
+const onOurBlock = (t: planTypes.Tier): boolean => {
+  const ours = blockRect(0, -1);
+  return t.x1 > ours.x0 && t.x0 < ours.x1 && t.z1 > ours.z0 && t.z0 < ours.z1;
+};
+
+/** How far a tier's middle lies in front of our facade's plane (m): under 0 it is behind the window. */
+const aheadOf = (t: planTypes.Tier): number =>
+  ((t.x0 + t.x1) / 2) * Math.sin(VIEW_TURN) - ((t.z0 + t.z1) / 2) * Math.cos(VIEW_TURN);
+
+/** A 20 m square, its middle `ahead` m out of our facade and `side` m along it. */
+const squareAt = (ahead: number, side: number): planTypes.Rect => {
+  const x = ahead * Math.sin(VIEW_TURN) + side * Math.cos(VIEW_TURN),
+    z = -ahead * Math.cos(VIEW_TURN) + side * Math.sin(VIEW_TURN);
+  return { x0: x - 10, x1: x + 10, z0: z - 10, z1: z + 10 };
+};
+
 /** Whether a tree stands on the pavement (a shrub, or one taller than 13.5 m, may stand in a park). */
 const kerbTree = (t: { kind: string; h: number }): boolean => t.kind !== 'shrub' && t.h < 13.5;
 
@@ -70,12 +90,42 @@ function standsRight(p: { x: number; z: number }): boolean {
 }
 
 describe('outside plan', () => {
-  it('puts the room on the fifteenth floor, its outer wall face on the street side at z = 0', () => {
-    expect(toOutside(0, -FLOOR_Y, 0)[1]).toBeCloseTo(FLOOR_UP);
-    expect(toOutside(0, 0, -WALL_T)[2]).toBeCloseTo(0);
-    expect(toOutside(M, 0, 0)[0]).toBeCloseTo(1);
+  it('puts the room on a high floor, its outer wall face at z = 0 of its own frame', () => {
+    expect(toFacade(0, -FLOOR_Y, 0)[1]).toBeCloseTo(FLOOR_UP);
+    expect(toFacade(0, 0, -WALL_T)[2]).toBeCloseTo(0);
+    expect(toFacade(M, 0, 0)[0]).toBeCloseTo(1);
     // (the glass starts on a low upstand over the floor)
-    expect(toOutside(0, -(WINDOW.y + WINDOW.h), 0)[1]).toBeGreaterThan(FLOOR_UP);
+    expect(toFacade(0, -(WINDOW.y + WINDOW.h), 0)[1]).toBeGreaterThan(FLOOR_UP);
+    // (high: over the roofs of a ten-storey block, under the downtown towers)
+    expect(FLOOR_UP).toBeGreaterThan(60);
+    expect(FLOOR_UP).toBeLessThan(200);
+  });
+
+  it('turns the building from the grid: the same heights and lengths, the look out between north and east', () => {
+    expect(VIEW_TURN).toBeGreaterThan(0.3);
+    expect(VIEW_TURN).toBeLessThan(1.2);
+    const [x, y, z] = toOutside(M, 0, -WALL_T);
+    expect(y).toBeCloseTo(toFacade(M, 0, -WALL_T)[1]);
+    expect(Math.hypot(x, z)).toBeCloseTo(1);
+    expect([x, z]).toStrictEqual([Math.cos(VIEW_TURN), Math.sin(VIEW_TURN)]);
+    // (straight out of the window, 100 m: east of the room and north of it)
+    const out = toOutside(0, 0, -WALL_T - 100 * M);
+    expect(out[0]).toBeCloseTo(100 * Math.sin(VIEW_TURN));
+    expect(out[2]).toBeCloseTo(-100 * Math.cos(VIEW_TURN));
+  });
+
+  it('knows a footprint that lies wholly behind our facade: no eye sees it, only its shadow', () => {
+    const at = squareAt;
+    expect(behindUs(at(-60, 0))).toBe(true);
+    expect(behindUs(at(-60, 300))).toBe(true);
+    expect(behindUs(at(60, 0))).toBe(false);
+    expect(behindUs(at(60, -300))).toBe(false);
+    // (one corner in front of the plane: a slanted eye sees it)
+    expect(behindUs(at(-5, 0))).toBe(false);
+    const bs = buildings();
+    const back = bs.filter((b) => behindUs(must(b.tiers[0])));
+    expect(back.length).toBeGreaterThan(50);
+    expect(back.length).toBeLessThan(bs.length * 0.05);
   });
 
   it('lays the grid: our street under the window, blocks between the streets and avenues', () => {
@@ -97,7 +147,9 @@ describe('outside plan', () => {
         expect(t.x1).toBeGreaterThan(t.x0);
         expect(t.z1).toBeGreaterThan(t.z0);
         expect(inStreet((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2)).toBe(false);
-        expect(t.z1).toBeLessThanOrEqual(-GRID.street + 1e-6);
+        // (never on our own block; a block a little behind our facade is built, for its shadow)
+        expect(onOurBlock(t)).toBe(false);
+        expect(aheadOf(t)).toBeGreaterThan(-400);
       }
       expect(must(b.tiers[0]).y0).toBe(0);
       for (let i = 1; i < b.tiers.length; i++) {
@@ -117,11 +169,15 @@ describe('outside plan', () => {
       out = bs.filter((b) => downtown(...mid(b)) < 0.05).map((b) => topOf(b));
     expect(avg(core)).toBeGreaterThan(avg(out) * 2.5);
     expect(Math.max(...core)).toBeGreaterThan(350);
-    // the blocks across our street are below the window; a few further on rise over it
+    // the blocks across our street are below the window, and the town near it mostly is: the window looks over its roofs
     const across = bs.filter((b) => acrossOurStreet(b)).map((b) => topOf(b));
     expect(Math.max(...across)).toBeLessThan(FLOOR_UP);
-    const near = bs.filter((b) => Math.hypot(mid(b)[0] - GRID.av0, mid(b)[1]) < 700).map((b) => topOf(b));
-    expect(near.filter((h) => h > FLOOR_UP).length).toBeGreaterThan(5);
+    const within = (m: number) =>
+      bs.filter((b) => Math.hypot(mid(b)[0] - GRID.av0, mid(b)[1]) < m).map((b) => topOf(b));
+    const near = within(700);
+    expect(near.filter((h) => h > FLOOR_UP).length).toBeLessThan(near.length * 0.02);
+    // a few towers further on rise over it, and they stand against the sky
+    expect(within(1500).filter((h) => h > FLOOR_UP).length).toBeGreaterThan(5);
   });
 
   it('stands the trees and lamps on pavements, off the roads and the crossings', () => {

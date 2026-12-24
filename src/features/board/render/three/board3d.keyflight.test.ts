@@ -1,5 +1,5 @@
 // The tutorial's key flight (ticket #44): the camera flight to a key (`flyToId`, id `key:<n>`) moves the eye no further than the HUD forces.
-// The tutorial card is 360 px tall, so a key framed in the middle of the band it leaves sat so high that the hoodie on the chair hid it.
+// The tutorial card is 360 px tall, so a key framed in the middle of the band it leaves sat so high that the chair hid it (it then had a hoodie on its back).
 // `mountBoard3d` (world/mount.ts) needs WebGL, so no test mounts it (`devhook.test.ts` reads its source for the same reason). This test
 // takes the statement that follows the key guard out of the source and runs it with the real camera functions, so a change to the guard or to
 // what it passes is tested, not a copy of it. The statement may be a block that pans the view (`panBy`) or a call of `lowerInBand` (camera.ts).

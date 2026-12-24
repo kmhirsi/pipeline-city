@@ -6,7 +6,7 @@ export interface CarLight {
   night: { value: number };
 }
 
-/** The cars' one material: each part painted by its vertices' `part`, the paint from the instance's colour, the lamps lit by its `lit` (head lamps, brake). `coat` false (Low): no clearcoat, the paint is matt. */
+/** The cars' one material: each part painted by its vertices' `part`, the paint from the instance's colour (a cab's is its own yellow), the lamps lit by its `lit` (head lamps, brake); at night the street lamps' light on its paint and glass. `coat` false (Low): no clearcoat, the paint is matt. */
 export function carMaterial(u: CarLight, coat = true): MeshPhysicalMaterial {
   const mat = new MeshPhysicalMaterial({
     color: 0xff_ff_ff,
@@ -34,12 +34,15 @@ export function carMaterial(u: CarLight, coat = true): MeshPhysicalMaterial {
 int cp = int(vPart + 0.5);
 float cR = 0.5, cM = 0.0, cCoat = 0.0;
 vec3 cGlow = vec3(0.0);
-if (cp == 0) { diffuseColor.rgb = vColor.rgb; cR = 0.36; cM = 0.45; cCoat = 1.0; }
-else if (cp == 1) { diffuseColor.rgb = vec3(0.01, 0.012, 0.016); cR = 0.05; cM = 0.6; }
+// the street lamps' light on a car at night, most on what faces up: its paint keeps its colour, its glass a warm sheen
+vec3 cLamp = vec3(1.0, 0.58, 0.26) * cNight * (0.3 + 0.7 * max(dot(normalize(vNormal), normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0))), 0.0));
+if (cp == 0 || cp == 8) { diffuseColor.rgb = cp == 8 ? vec3(0.86, 0.58, 0.03) : vColor.rgb; cR = 0.36; cM = 0.45; cCoat = 1.0; cGlow = diffuseColor.rgb * cLamp * 0.55; }
+else if (cp == 9) { diffuseColor.rgb = vec3(0.9, 0.86, 0.7); cR = 0.4; cGlow = vec3(1.0, 0.82, 0.4) * (0.2 + cNight * 5.0); }
+else if (cp == 1) { diffuseColor.rgb = vec3(0.01, 0.012, 0.016); cR = 0.05; cM = 0.6; cGlow = cLamp * 0.07; }
 else if (cp == 2) { diffuseColor.rgb = vec3(0.018); cR = 0.92; }
 else if (cp == 3) { diffuseColor.rgb = vec3(0.55, 0.56, 0.58); cR = 0.3; cM = 0.9; }
-else if (cp == 4) { diffuseColor.rgb = vec3(0.8, 0.82, 0.85); cR = 0.1; cM = 0.3; cGlow = vec3(1.0, 0.95, 0.86) * vLit.x * (0.5 + cNight * 16.0); }
-else if (cp == 5) { diffuseColor.rgb = vec3(0.3, 0.02, 0.02); cR = 0.25; cGlow = vec3(1.0, 0.05, 0.02) * (vLit.x * cNight * 3.5 + vLit.y * (1.5 + cNight * 7.0)); }
+else if (cp == 4) { diffuseColor.rgb = vec3(0.8, 0.82, 0.85); cR = 0.1; cM = 0.3; cGlow = vec3(1.0, 0.95, 0.86) * vLit.x * (0.5 + cNight * 26.0); }
+else if (cp == 5) { diffuseColor.rgb = vec3(0.3, 0.02, 0.02); cR = 0.25; cGlow = vec3(1.0, 0.05, 0.02) * (vLit.x * cNight * 7.0 + vLit.y * (1.5 + cNight * 10.0)); }
 else if (cp == 6) { diffuseColor.rgb = vec3(0.85); cR = 0.5; }
 else { diffuseColor.rgb = vec3(0.015); cR = 0.6; }`,
       )

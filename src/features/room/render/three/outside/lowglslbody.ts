@@ -60,6 +60,15 @@ if (vLowFac == 0.0) {
   if (vLowKind == 5.0) diffuseColor.rgb = mix(vec3(0.04), vec3(0.55, 0.58, 0.6), vLowMetal);
   else if (vLowKind == 9.0) diffuseColor.rgb = vec3(0.55, 0.58, 0.6);
   else if (vLowKind == 4.0) diffuseColor.rgb = vec3(0.32, 0.34, 0.36);
+  // a roof's make by its seed, as High's (towers/shaderRoof.ts), each in its mean colour: dark tar, silver paint, a grey membrane; the
+  // rest (gravel, and the few gardens and pavers) keep the vertex's gravel grey
+  else if (vLowKind == 1.0) {
+    float lowMake = lowH(vec2(vLowSeed, 3.3)), lowRr = lowH(vec2(vLowSeed, 6.1));
+    if (lowMake < 0.36) diffuseColor.rgb = mix(vec3(0.05, 0.049, 0.047), vec3(0.09, 0.086, 0.08), lowRr);
+    else if (lowMake < 0.66) diffuseColor.rgb = mix(vec3(0.3, 0.305, 0.31), vec3(0.41, 0.41, 0.4), lowRr);
+    else if (lowMake < 0.78) diffuseColor.rgb = mix(vec3(0.23, 0.24, 0.245), vec3(0.35, 0.35, 0.34), lowRr);
+    else diffuseColor.rgb *= 0.85;
+  }
   // a sign, as High's: a dark case; on its face (look.w 0 or 1) its glyphs in a stack or a row, paint by day (tubes on a dark board, or
   // dark on a box in the sign's colour), lit at night (lowSign). Far off, their mean
   else if (vLowKind == 8.0) {
@@ -92,12 +101,21 @@ if (vLowFac == 0.0) {
     if (vLowLook.z < 0.5) diffuseColor.rgb *= mix(1.0, 0.45, step(0.05, min(min(gp.x, gz.x - gp.x), min(gp.y, gz.y - gp.y))));
     else if (vLowLook.z < 1.5) diffuseColor.rgb *= mix(1.0, 0.22, step(length(vec2((fract(gp.x / gc) - 0.5) * gc, gp.y - gz.y * 0.5)), min(gc, gz.y) * 0.43));
     else if (vLowLook.z < 2.5) diffuseColor.rgb *= mix(1.0, 0.35, step(fract(gp.y / gz.y * 5.0 + 0.35), 0.11));
+    // (a skylight's or a window's glass is dark by day, a lamp's lens pale: both glow at night; a frame's braces are cut away whole)
+    else if (vLowLook.z > 3.5 && vLowLook.z < 4.5) diffuseColor.rgb = vec3(0.03, 0.038, 0.046);
+    else if (vLowLook.z > 4.5 && vLowLook.z < 5.5) diffuseColor.rgb = vec3(0.6);
+    else if (vLowLook.z > 7.5 && vLowLook.w > 0.5) discard;
   }
 }
 // by day a wall takes its own colour: its frame is the tower's vertex colour shaded by the atlas, its glass its raw tint, lit (not the frame's
 // colour dimmed by the glass). At night (fNight 1) the diffuse is what the map step left, as before; between, they mix
 // far off a pane is its dark tint, and the emissive step adds the sky it mirrors (lowMirM), as High's glass reads at a distance
+// (brick weathers in patches some metres wide under its soot, as High's: its blank party wall too, which is no facade here)
+float lowBrick = (1.0 - step(0.2, vLowMetal)) * step(abs(vLowKind - 6.0), 0.5);
+float lowWorn = 1.0 + lowBrick * ((lowNoise(vLowFuv * vec2(0.09, 0.13) + vLowSeed * 1.7) - 0.5) * 0.44 - 0.16);
+if (vLowFac == 0.0) diffuseColor.rgb *= lowWorn;
 vec3 lowFrameD = vColor.rgb * lowShade;
+lowFrameD *= lowWorn;
 float lowFarD = smoothstep(${LOW_FAR.near}.0, ${LOW_FAR.far}.0, length(vViewPosition));
 float lowRibD = 1.0 - step(0.001, abs(vLowLook.w - ${RIB_WIN[1]}));
 // a band's glass: the dark room behind its half-mirror, its curtains or blinds pale, on slim dark mullions (lowRibC). It keeps its dark at
@@ -121,6 +139,7 @@ export const LOW_FRAG_EMISSIVE = `{
   else if (vLowKind == 3.0) lowGlow = vec3(1.0, 0.06, 0.03) * 1.6 * vLowWide * mix(0.55, 1.0, 0.5 + 0.5 * sin(6.2831853 * (fTime / 3.5 + vLowSeed)));
   else if (vLowKind == 4.0) lowGlow = vColor.rgb * (1.0 + vLowLook.w) * 0.75 * (0.2 + 0.9 * exp(-3.0 * clamp((vLowFuv.y - vLowLook.y) / max(vLowLook.z, 1.0), 0.0, 1.0)));
   else if (vLowKind == 8.0) lowGlow = lowSign;
+  else if (vLowKind == 10.0 && vLowLook.z > 3.5 && vLowLook.z < 5.5) lowGlow = vColor.rgb * (vLowLook.z < 4.5 ? 0.6 * step(0.3, lowH(vec2(vLowSeed, 4.7))) : 1.6);
   // every wall's rooms at night are High's, window by window (lowRibLight), on its glass: near, the atlas's pane (its mask, so the light
   // sits in the window the day map draws); from LOW_FAR.near to LOW_FAR.far, High's own window (lowRibGlass), as a band's wall is at any
   // range. The frame round a lit window catches a little of its light, and the street's lamps wash the walls' foot, as High's. A building
@@ -136,7 +155,7 @@ export const LOW_FRAG_EMISSIVE = `{
     if (vLowFac > 0.5) {
       vec3 lowV = inverseTransformDirection(normalize(-vViewPosition), viewMatrix), lowN = inverseTransformDirection(normal, viewMatrix);
       lowLit = lowRibLight(lowRg2, lowRfw, lowRibC, lowV, lowN) * lowGm;
-      lowLit += vColor.rgb * lowShade * (lowRibLamp + vec3(1.0, 0.72, 0.45) * 0.45 * exp(-vLowFuv.y / 6.0)) * (1.0 - lowGm);
+      lowLit += vColor.rgb * lowShade * (lowRibLamp + vec3(1.0, 0.58, 0.26) * (1.2 * exp(-vLowFuv.y / 6.0) + 0.1 * exp(-vLowFuv.y / 20.0))) * (1.0 - lowGm);
       if (vLowWashY.y > 0.0) {
         float lowK = clamp((vLowY - vLowWashY.x) / (vLowWashY.y - vLowWashY.x), 0.0, 1.0);
         lowLit += vLowWash * lowK * lowK * mix(1.0, 0.4, lowGm);

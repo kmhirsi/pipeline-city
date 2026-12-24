@@ -1,6 +1,7 @@
 // What the view out of the window is built and drawn with (`view.ts`).
 import type * as threeTypes from 'three';
 import type * as detailTypes from './detail';
+import type * as focusTypes from './focus';
 import type { Crop, ScreenBox } from './windowbox';
 
 export interface ViewOptions {
@@ -19,10 +20,15 @@ export interface MakeOptions {
   early?: { until: Promise<void>; turn: () => Promise<void> } | undefined;
 }
 
-/** A draw's room camera, and the multisampling of the frame's scene target. */
+/**
+ * A draw's room camera, the multisampling of the frame's scene target, what the eye looks at (none: the city is drawn sharp), and how far the
+ * room's eye has opened over its set one (none: 1).
+ */
 export interface Shot {
   camera: threeTypes.PerspectiveCamera;
   samples: number;
+  focus?: focusTypes.Focus | undefined;
+  gain?: number | undefined;
 }
 
 /** One draw of the picture: the frame's size, whether the eye moved, and the window's box in it. */

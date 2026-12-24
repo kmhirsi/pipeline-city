@@ -8,6 +8,7 @@ import { skyLights } from './citybuild';
 import type * as citybuildTypes from './citybuild';
 import { Cull } from './cull';
 import { EyeWatch } from './eyewatch';
+import { CityFocus } from './focus';
 import { RoomInGlass } from './glasspass';
 import { CityGlow } from './glow';
 import type * as hazeTypes from './haze';
@@ -48,6 +49,7 @@ export class ViewState {
   protected carLight: carMaterialTypes.CarLight = { night: { value: 0 } };
   protected lampLight: lamplightTypes.LampUniforms = { lampNight: { value: 0 } };
   protected glow = new CityGlow();
+  protected focus = new CityFocus();
   protected glass = new RoomInGlass();
   /** How much the room shows in the glass at this hour. */
   protected mirrorAt = 0;
@@ -81,6 +83,7 @@ export class ViewState {
   protected signals!: citybuildTypes.City['signals'];
   protected sky!: citybuildTypes.City['sky'];
   protected dome!: citybuildTypes.City['dome'];
+  protected cloud!: citybuildTypes.City['cloud'];
   /** Materials of the view's own, outside the kit. */
   protected disposables!: citybuildTypes.City['disposables'];
 

@@ -172,7 +172,7 @@ Rules (targets; all values are proposals (J)):
 
 - Stills: 480×336 RGBA webp, q 0.9, transparent background, no ground shadow, no outline, via `npm run stills` (`tools/stills.mjs`, `renderStill`). Name = part id (`<kind><tier>[variant]`).
 - Camera: FOV 28°, yaw 0.6, pitch 0.4 rad; the box corners fill 90 % (`STILL_FILL`, `viewframe.ts`). Measured silhouette fill 0.66–0.86, median 0.81; bbox centre within ±30 px x, ±40 px y.
-- Scale: machine 23 units/mm (`layout.ts:151`), room 18.7 units/mm (`src/features/room/render/three/chair3d.ts:16`, `propUnits.ts:4`); imported models in mm (`public/models/hoodie.glb`).
+- Scale: machine 23 units/mm (`layout.ts:151`), room 18.7 units/mm (`src/features/room/render/three/chair3d.ts:15`, `propUnits.ts:4`); imported models in mm.
 
 ## 9. References ([art/references.png](art/references.png))
 

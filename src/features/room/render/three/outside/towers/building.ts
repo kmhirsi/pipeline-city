@@ -1,75 +1,70 @@
 // One building into the city's mass (`rings.ts`): whole, as near the window (its walls, parapet, roof and plant, crown, lights and signs), or
 // at Low past `LOW_WHOLE` a plain block with its night pieces only.
-import { Color } from 'three';
-import { rng, STYLES, topOf } from '../plan';
-import { inset, Kind } from './basics';
+import { GRID, rng, STYLES, topOf } from '../plan';
+import { Kind } from './basics';
 import { balconies, crown } from './crown';
+import { ESCAPES, fireEscapes } from './escape';
 import { headLight, leds } from './leds';
 import type { Mass } from './mass';
-import { CLOSE, CLUTTER, clutter, FINE, NO_LAMPS, PARAPET } from './roof';
-import { flashing } from './roofing';
+import { roofLine } from './parapet';
+import { CLOSE, CLUTTER, clutter, FINE, NO_LAMPS } from './roof';
 import { signs } from './signs';
 import type { Building, Tier } from './types';
 
 /** A tower's head in floodlights (`headLight`), or none. */
 type Head = ReturnType<typeof headLight>;
 
+/** A brick front's sash window: its share of its bay across and of its storey up (0.9 m by 1.9 m). */
+const SASH = [0.6, 0.6] as const;
+/** No wall of a box is blank (the walls in `wallsOf`'s order: toward the window, east, away, west). */
+const NO_PARTY = [false, false, false, false] as const;
+/** How far east of an avenue's middle line x is (m). */
+const pastAvenue = (x: number): number => (((x - GRID.av0) % GRID.px) + GRID.px) % GRID.px;
+
+/**
+ * Which walls of a brick building are blank party walls: the lots stand wall to wall along x, so its east and west walls are, unless one
+ * is its block's end on the avenue. Most low ones are blank (a walk-up's side has no window); fewer of the tall ones.
+ */
+function partyWalls(b: Building, t: Tier): readonly boolean[] {
+  const pick = rng(b.seed ^ 0xb1_a4),
+    share = t.y1 < 45 ? 0.75 : 0.35,
+    // (a block's west end is half an avenue east of its avenue's line, its east end half an avenue west of the next)
+    east = Math.abs(pastAvenue(t.x1) - (GRID.px - GRID.avenue / 2)) > 1 && pick() < share,
+    west = Math.abs(pastAvenue(t.x0) - GRID.avenue / 2) > 1 && pick() < share;
+  return [false, east, false, west];
+}
+
 /** A tier's walls, each wall's bays stretched to fit it whole, under the head's floodlights. `i`: the tier's place from the foot. */
 function walls(m: Mass, b: Building, { t, i, head }: { t: Tier; i: number; head: Head }): void {
   const s = STYLES[b.style],
-    home = b.style === 'tile' || (b.style === 'band' && topOf(b) < 60);
+    brick = b.style === 'tile',
+    home = brick || (b.style === 'band' && topOf(b) < 60),
+    // a brick front's windows are tall sash windows, two to the style's bay
+    bay = brick ? s.bay / 2 : s.bay,
+    win = brick ? SASH : s.win,
+    blank = brick && b.tiers.length === 1 ? partyWalls(b, t) : NO_PARTY;
   m.set(b.frame, home ? Kind.Home : Kind.Facade, {
     tint: b.tint,
     seed: (b.seed % 997) + i * 0.37,
-    look: [s.bay, s.storey, s.win[0], s.win[1]],
+    look: [bay, s.storey, win[0], win[1]],
     refl: s.refl,
   });
   if (head) {
     m.fl = head.c;
     m.flY = [head.from, topOf(b)];
   }
+  let side = 0;
   m.box(t, [t.y0, t.y1], {
     fit: (len) => {
-      m.lk = [len / Math.max(1, Math.round(len / s.bay)), s.storey, s.win[0], s.win[1]];
+      // (a blank wall's look is its length and its top: the shader has no bay to draw on it, and places its faded sign by them)
+      m.lk =
+        blank[side++] === true
+          ? [len, s.storey, 0, t.y1]
+          : [len / Math.max(1, Math.round(len / bay)), s.storey, win[0], win[1]];
     },
   });
   m.fl = [0, 0, 0];
   m.flY = [0, 0];
-}
-
-/** The parapet round a tier's roof, the gravel inside it, and near, its flashing. The parapet's colour. */
-function parapet(m: Mass, b: Building, { t, near }: { t: Tier; near: boolean }): Color {
-  const frame = new Color(b.frame).multiplyScalar(b.style === 'glass' ? 1 : 0.92);
-  m.set(frame, Kind.Plain).box(t, [t.y1, t.y1 + PARAPET]);
-  m.box(inset(t, 0.3), [t.y1, t.y1 + PARAPET], { inward: true });
-  m.set(frame.clone().multiplyScalar(1.15), Kind.Plain).ring(t, 0.3, t.y1 + PARAPET);
-  const floor = inset(t, 0.3);
-  m.set(0x8a_87_80, Kind.Roof, { seed: b.seed % 991, look: [floor.x0, floor.x1, floor.z0, floor.z1] }).top(floor, t.y1);
-  if (near) {
-    flashing(m, floor, { y: t.y1, h: 0.32 });
-  }
-  return frame;
-}
-
-/** An office grid's stone cap under its parapet's top and its string course over the shop fronts; any other's slim metal cap. */
-function cap(m: Mass, b: Building, { t, i, frame }: { t: Tier; i: number; frame: Color }): void {
-  if (b.style === 'grid') {
-    const s = STYLES[b.style],
-      stone = new Color(b.frame).multiplyScalar(1.06),
-      out = 0.25;
-    m.set(stone, Kind.Plain).box(inset(t, -out), [t.y1 + PARAPET - 0.75, t.y1 + PARAPET + 0.12]);
-    m.ring(inset(t, -out), out + 0.3, t.y1 + PARAPET + 0.12);
-    if (i === 0 && t.y1 > s.storey * 2) {
-      m.box(inset(t, -0.18), [s.storey - 0.35, s.storey]);
-      m.ring(inset(t, -0.18), 0.18, s.storey);
-    }
-  } else {
-    m.set(frame.clone().lerp(new Color(0xb4_b9_be), 0.5), Kind.Plain).box(inset(t, -0.12), [
-      t.y1 + PARAPET - 0.25,
-      t.y1 + PARAPET + 0.05,
-    ]);
-    m.ring(inset(t, -0.12), 0.42, t.y1 + PARAPET + 0.05);
-  }
 }
 
 /** A tier's roof that has room for plant: in front of the tier above it (the strip the window sees), or all of it on the top tier. */
@@ -116,11 +111,14 @@ export function building(m: Mass, b: Building, away: number): void {
     // parapet too; a flat block's balconies
     const free = freeOf(b, t, i),
       roof = { r: free, y: t.y1, rand, fine: away < FINE, close: away < CLOSE };
-    m.lamps(near && free.z1 - free.z0 > 10 ? clutter(m, b, roof) : NO_LAMPS);
-    cap(m, b, { t, i, frame: parapet(m, b, { t, near }) });
-    m.lamps(NO_LAMPS);
+    const from = m.vertices,
+      lit = near && free.z1 - free.z0 > 10 ? clutter(m, b, roof) : NO_LAMPS;
+    roofLine(m, b, { t, i, near, lit, from });
     if (near && b.style === 'band' && b.tiers.length === 1) {
       balconies(m, b, t);
+    }
+    if (away < ESCAPES && b.style === 'tile' && b.tiers.length === 1) {
+      fireEscapes(m, b, t);
     }
   }
   crown(m, b, rand);

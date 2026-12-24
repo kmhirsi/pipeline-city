@@ -50,7 +50,7 @@ function bedLights(room: RoomParts, bd: Bed, ns: Bedside): void {
   }
 }
 
-/** The floor lantern's shadow: the bookcase's end, the fig's leaves on the west wall and the floor. */
+/** The lantern on the bench (the floor lantern) and its shadows: the bookcase's end, the books and the aloe on the bench, the chair. */
 function floorLamp(room: RoomParts): void {
   room.floorLamp = floorLantern();
   glassy(room.floorLamp);

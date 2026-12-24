@@ -1,12 +1,17 @@
 // A tower's lights in its own colour: its LED bands and corner strips, and its head in floodlights at night.
 import { Color } from 'three';
 import { rng, topOf } from '../plan';
-import { headOf, inset, Kind, sized, Wide } from './basics';
+import { inset, Kind, sized, Wide } from './basics';
 import type { Mass } from './mass';
 import type { Building, Rect, Tier } from './types';
 
-/** The towers' LED bands: cyan, warm white, amber (the room's accent families), and how often each is picked. */
-const LEDS = [0x4f_d6_ff, 0x4f_d6_ff, 0xff_d8_a6, 0xff_d8_a6, 0xff_a6_4a] as const;
+/** The towers' LED bands: white, warm white, a green-blue, amber, magenta, and how often each is picked. */
+const LEDS = [0xf1_f4_ff, 0xf1_f4_ff, 0xff_d8_a6, 0xff_d8_a6, 0x4f_e6_e0, 0x4f_e6_e0, 0xff_a6_4a, 0xff_4a_c4] as const;
+/** A head's floodlights: white and warm white (the most); on a few towers a colour: green-blue, magenta, red. */
+const FLOODS = [
+  0xf1_f4_ff, 0xf1_f4_ff, 0xf1_f4_ff, 0xf1_f4_ff, 0xf1_f4_ff, 0xf1_f4_ff, 0xf1_f4_ff, 0xff_d8_a6, 0xff_d8_a6,
+  0xff_d8_a6, 0x58_f0_d8, 0xff_4a_c4, 0xff_44_3c,
+] as const;
 
 /** An LED colour picked from r. */
 const pick = (r: () => number): number => LEDS[Math.floor(r() * LEDS.length)] ?? LEDS[0];
@@ -42,13 +47,13 @@ export function leds(m: Mass, b: Building): void {
   // a far block (`lightsOnly`) keeps the top tier's band and its corner strips (live Led, thickened by the shader like High's)
   if (b.light !== undefined) {
     m.set(b.light, Kind.Led, { seed: b.seed % 991 });
-    for (const [i, t] of b.tiers.entries()) {
-      // far: only the top band (less mid-shaft rings), but the corner strips still run up every tier
-      if (!(m.lightsOnly && i < b.tiers.length - 1)) {
-        band(m, t);
-      }
-      if (i > 0) {
-        corners(m, t, { y0: t.y0, y1: t.y1 - 0.9, w: 0.5 });
+    // only its head wears them: a band under the top tier's parapet and a strip up that tier's corners. Lines on the wide lower tiers
+    // stood far apart round a wall the night's haze had faded: bars in the air (the owner, 2026-12-24)
+    const head = b.tiers.at(-1);
+    if (head) {
+      band(m, head);
+      if (b.tiers.length > 1) {
+        corners(m, head, { y0: head.y0, y1: head.y1 - 0.9, w: 0.5 });
       }
     }
     return;
@@ -57,25 +62,26 @@ export function leds(m: Mass, b: Building): void {
     return;
   }
   m.set(pick(r), Kind.Led, { seed: b.seed % 991 });
-  for (const t of m.lightsOnly ? b.tiers.slice(-1) : b.tiers) {
-    band(m, t);
-  }
-  const [, s] = b.tiers;
-  if (!s || r() > 0.3) {
+  // (the head only, as a landmark's: a band, and on a few a strip up the head's own corners)
+  const head = b.tiers.at(-1);
+  if (!head) {
     return;
   }
-  corners(m, s, { y0: s.y0, y1: headOf(b).y1 - 0.9, w: 0.36 });
+  band(m, head);
+  if (b.tiers.length > 1 && r() < 0.4) {
+    corners(m, head, { y0: head.y0, y1: head.y1 - 0.9, w: 0.36 });
+  }
 }
 
-/** A tall tower's head in floodlights at night: a landmark's always, in its own light; a few others', fainter. Its colour (linear), and the height it starts from. */
+/** A tall tower's head in floodlights at night: a landmark's always, in its own light; many others', fainter. Its colour (linear), and the height it starts from. */
 export function headLight(b: Building): { c: [number, number, number]; from: number } | null {
   const h = topOf(b),
     r = rng(b.seed ^ 0x3e_ad);
   if (b.light !== undefined) {
     return { c: linear(b.light, 1.05), from: h * 0.62 };
   }
-  if (h < 130 || b.style === 'tile' || r() > 0.28) {
+  if (h < 85 || b.style === 'tile' || r() > 0.62) {
     return null;
   }
-  return { c: linear(pick(r), 0.5), from: h * (0.78 + r() * 0.12) };
+  return { c: linear(FLOODS[Math.floor(r() * FLOODS.length)] ?? FLOODS[0], 0.8), from: h * (0.76 + r() * 0.12) };
 }

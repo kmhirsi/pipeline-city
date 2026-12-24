@@ -239,6 +239,16 @@ export class Mass {
     }
   }
 
+  /** Vertex i's kind; and its roof lamps set anew, as `lamps` gives them (`relight.ts`). */
+  kindOf(i: number): number {
+    return this.aux[3 * i + 1] ?? 0;
+  }
+  relit(i: number, { a, b, lights }: RoofLamps): void {
+    this.wash.set(a, 3 * i);
+    this.tint.set(b, 3 * i);
+    this.washY.set(lights, 2 * i);
+  }
+
   /** The vertices so far, and their places. */
   get vertices(): number {
     return this.n;

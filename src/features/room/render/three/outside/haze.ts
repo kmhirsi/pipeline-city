@@ -18,13 +18,15 @@ export interface HazeUniforms {
 }
 
 /** The low mist's fall with height (per m), and how wide its banks are (per m). */
-const MIST_FALL = 1 / 70,
+const MIST_FALL = 1 / 30,
   MIST_BANK = 1 / 760;
 
 /** The haze's maths for a fragment shader: how much of it lies between the eye and a world point, its colour that way. */
 export const HAZE_FN = /* glsl */ `
 uniform vec3 hzCol, hzSun, hzDir, hzMist;
 uniform float hzDensity, hzFall, hzMistD, hzTime;
+const vec3 HZ_RGB = vec3(0.86, 1.0, 1.2);
+const float HZ_NEAR = 500.0, HZ_FAR = 1200.0, HZ_NIGHT = 1100.0;
 float hzOd(vec3 r, float fall, float density) {
   float d = length(r), k = fall * r.y;
   return density * exp(-fall * cameraPosition.y) * d * (abs(k) > 1e-4 ? (1.0 - exp(-k)) / k : 1.0);
@@ -43,8 +45,15 @@ float hzLow(vec3 w) {
   return 1.0 - exp(-hzOd(w - cameraPosition, ${MIST_FALL.toFixed(6)}, hzMistD) * (0.5 + 1.0 * hzBank(q)));
 }
 vec3 hzApply(vec3 c, vec3 w) {
-  vec3 v = normalize(w - cameraPosition);
-  c = mix(c, hzCol + hzSun * pow(max(dot(v, hzDir), 0.0), 8.0), hzFog(w));
+  vec3 r = w - cameraPosition, v = normalize(r);
+  float d = length(r);
+  // (a city's air is mostly dust and water, nearly grey: it scatters blue only a little more than red, so a far block goes pale, not blue.
+  // The veil builds up slowly over the first half kilometre: the near blocks keep their darks, as a picture with depth does)
+  // (at night, which the low mist's share tells, the veil comes later and faster: the near blocks stay dark shapes with crisp lights, and
+  // each row of towers behind them is lifted a step more toward the air's glow, so the skyline stands in layers)
+  float n = min(hzMistD * HZ_NIGHT, 1.0), d2 = d * d;
+  vec3 f = 1.0 - exp(-hzOd(r, hzFall, hzDensity) * mix(d / (d + HZ_NEAR), d2 / (d2 + HZ_FAR * HZ_FAR), n) * HZ_RGB);
+  c = mix(c, hzCol + hzSun * pow(max(dot(v, hzDir), 0.0), 8.0), f);
   return mix(c, hzMist, hzLow(w));
 }`;
 

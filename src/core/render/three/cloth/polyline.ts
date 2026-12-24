@@ -1,4 +1,4 @@
-// Flat points and the lines through them: a cloth pattern's edges (pattern.ts), their lengths, even steps and Bezier curves. Pure maths.
+// Flat points and the lines through them: a cloth pattern's edges (pattern.ts), their lengths and even steps. Pure maths.
 
 export type P2 = readonly [number, number];
 
@@ -53,30 +53,4 @@ export function pointAt(pts: readonly P2[], s: number): P2 {
     want -= l;
   }
   return pointOf(pts, 0);
-}
-
-/** A quadratic Bezier from `a` to `b` pulled toward `c`, in 16 steps. */
-export function curve(a: P2, c: P2, b: P2): P2[] {
-  const out: P2[] = [];
-  for (let k = 0; k <= 16; k++) {
-    const t = k / 16,
-      u = 1 - t;
-    out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
-  }
-  return out;
-}
-
-/** A cubic Bezier from `a` to `b` by the handles `c1`, `c2`, in 24 steps. */
-export function curve3(a: P2, [c1, c2]: readonly [P2, P2], b: P2): P2[] {
-  const out: P2[] = [];
-  for (let k = 0; k <= 24; k++) {
-    const t = k / 24,
-      u = 1 - t,
-      w0 = u * u * u,
-      w1 = 3 * u * u * t,
-      w2 = 3 * u * t * t,
-      w3 = t * t * t;
-    out.push([w0 * a[0] + w1 * c1[0] + w2 * c2[0] + w3 * b[0], w0 * a[1] + w1 * c1[1] + w2 * c2[1] + w3 * b[1]]);
-  }
-  return out;
 }

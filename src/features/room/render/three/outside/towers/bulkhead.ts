@@ -4,7 +4,7 @@ import { Color, CylinderGeometry } from 'three';
 import { SEG } from '@/core/render/three/geometry';
 import { GRID, rng } from '../plan';
 import { inset, Kind, sized, Wide } from './basics';
-import { Grille, onWall } from './grille';
+import { Grille, onTop, onWall } from './grille';
 import type { Mass } from './mass';
 import { flashing, lampColor, midOf } from './roofing';
 import type * as roofingTypes from './roofing';
@@ -23,19 +23,22 @@ const DISH = new CylinderGeometry(0.4, 0.12, 0.16, SEG.smallDisc).toNonIndexed()
 const STEEL = 0x4a_4e_52;
 
 /** The bulkhead's place on the roof and its height, or none on a roof with no room. */
-export function bulkAt({ y, rand, place }: Roof): Bulk | null {
-  const r = place(4 + rand() * 4, 4 + rand() * 3);
-  return r ? { r, top: y + 3.4 + rand() * 1.5 } : null;
+export function bulkAt({ y, old, large, rand, place }: Roof): Bulk | null {
+  // (a walk-up's is its stair's head only: smaller, lower)
+  const small = old && large < 1,
+    r = place((small ? 3 : 4) + rand() * (small ? 2.5 : 4), (small ? 3.5 : 4) + rand() * (small ? 2 : 3));
+  return r ? { r, top: y + (small ? 3.1 : 3.4) + rand() * (small ? 0.7 : 1.5) } : null;
 }
 
 /** Where the lamp over a bulkhead's door hangs. */
 export function doorLamp({ y }: Roof, { r }: Bulk): V3 {
-  return [(r.x0 + r.x1) / 2, y + 2.72, r.z1 + 0.3];
+  return [(r.x0 + r.x1) / 2, y + 2.6, r.z1 + 0.6];
 }
 
 /** Near, a bulkhead's flashing; the steel door over the flashing's sill, in a frame, its lever; a step up to it; a lamp over it under a canopy; and a paved way to it. */
-function door({ m, r, y, rand }: Roof, head: Rect, light: number): void {
-  const [cx, cz] = midOf(head);
+function door(roof: Roof, head: Rect, light: number): void {
+  const { m, r, y, rand } = roof,
+    [cx, cz] = midOf(head);
   const at = (x0: number, x1: number, out: number): Rect => ({
     x0: cx + x0,
     x1: cx + x1,
@@ -54,17 +57,51 @@ function door({ m, r, y, rand }: Roof, head: Rect, light: number): void {
   );
   m.set(0x9c_98_90, Kind.Plain).box(at(-0.8, 0.8, 0.62), [y, y + 0.18], { top: true });
   m.set(0x3a_3d_40, Kind.Plain).box(at(-0.15, 0.15, 0.13), [y + 2.6, y + 2.84], { top: true });
-  m.set(lampColor(light), Kind.Led, { look: [0, 0, 0, 0], refl: 0.85 }).box(
-    { x0: cx - 0.11, x1: cx + 0.11, z0: head.z1 + 0.13, z1: head.z1 + 0.145 },
-    [y + 2.63, y + 2.81],
+  onWall(
+    m,
+    {
+      feet: [
+        [cx - 0.12, head.z1 + 0.13],
+        [cx + 0.12, head.z1 + 0.13],
+      ],
+      ys: [y + 2.62, y + 2.82],
+      out: 0.012,
+    },
+    { c: lampColor(light), g: Grille.Lens },
   );
   m.set(0x7d_81_86, Kind.Plain).box(at(-0.9, 0.9, 0.6), [y + 2.94, y + 3.02], { top: true });
-  m.set(0xa3_9f_96, Kind.Plain).box(
+  const way =
     rand() < 0.5
-      ? { x0: r.x0 + 0.3, x1: head.x0, z0: cz - 0.5, z1: cz + 0.5 }
-      : { x0: cx - 0.5, x1: cx + 0.5, z0: head.z1 + 0.62, z1: r.z1 - 0.3 },
-    [y, y + 0.07],
-    { top: true },
+      ? { x0: r.x0 + 0.3, x1: head.x0, z0: cz - 0.6, z1: cz + 0.6 }
+      : { x0: cx - 0.6, x1: cx + 0.6, z0: head.z1 + 0.62, z1: r.z1 - 0.3 };
+  m.set(0x4c_4d_4c, Kind.Plain).box(way, [y, y + 0.05]);
+  onTop(m, [way, y + 0.02], { c: 0x76_75_70, g: Grille.Pads });
+  windowBy(roof, head);
+}
+
+/** A lit room's window beside the door of a head wide enough (a lift's motor room, a caretaker's): two panes in a steel frame; some are dark. */
+function windowBy({ m, y, more }: Roof, head: Rect): void {
+  const cx = (head.x0 + head.x1) / 2,
+    left = more() < 0.5,
+    x = left ? (head.x0 + cx - 0.66) / 2 : (head.x1 + cx + 0.66) / 2,
+    seed = more();
+  if (head.x1 - head.x0 < 4.4) {
+    return;
+  }
+  m.set(0x5a_5e_62, Kind.Plain).box({ x0: x - 0.5, x1: x + 0.5, z0: head.z1, z1: head.z1 + 0.05 }, [y + 1.2, y + 2.2], {
+    top: true,
+  });
+  onWall(
+    m,
+    {
+      feet: [
+        [x - 0.44, head.z1 + 0.05],
+        [x + 0.44, head.z1 + 0.05],
+      ],
+      ys: [y + 1.26, y + 2.14],
+      out: 0.012,
+    },
+    { c: seed < 0.6 ? 0xff_c0_78 : 0xcf_e2_ff, g: Grille.Glass, n: 2, s: seed },
   );
 }
 
@@ -104,11 +141,14 @@ function aerials({ m, b, fine, close }: Roof, { r, top }: Bulk): void {
 
 /** A bulkhead over the roof's stair and lift under its coping, its aerials, and near, its door under its lamp (`light`) and a louvre on its side toward the window. */
 export function bulkhead(roof: Roof, bulk: Bulk, light: number): void {
-  const { m, y, b, fine } = roof,
+  const { m, y, b, old, fine } = roof,
     { r: head, top } = bulk,
-    shade = new Color(b.frame).lerp(new Color(0x9a_96_8e), 0.6);
-  m.set(shade, Kind.Plain).box(head, [y, top], { top: true });
-  m.set(shade.clone().multiplyScalar(1.12), Kind.Plain).box(inset(head, -0.1), [top - 0.16, top + 0.03]);
+    // an old building's is of its own brick or stone, a little sooty, under a pale coping and a dark felt top; a new one's a grey render
+    shade = old ? new Color(b.frame).multiplyScalar(0.86) : new Color(b.frame).lerp(new Color(0x9a_96_8e), 0.6),
+    coping = old ? new Color(b.frame).lerp(new Color(0xc2_bc_ae), 0.7) : shade.clone().multiplyScalar(1.12);
+  m.set(shade, Kind.Plain).box(head, [y, top]);
+  m.set(old ? 0x3a_39_38 : shade, Kind.Plain).top(head, top);
+  m.set(coping, Kind.Plain).box(inset(head, -0.1), [top - 0.16, top + 0.03]);
   m.ring(inset(head, -0.1), 0.34, top + 0.03);
   aerials(roof, bulk);
   if (!fine) {

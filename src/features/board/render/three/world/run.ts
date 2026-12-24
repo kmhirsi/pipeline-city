@@ -15,7 +15,7 @@ export async function runWorld(w: World): Promise<void> {
   // the light bake's lightmap changes the room's programs: they link after it
   bootStage('Loading the light', 0.36);
   await w.held.room?.ready;
-  // the models the room asked for (the mouse, the hoodie) are in before the programs start: one that joins after them links its own at the first draw
+  // the models the room asked for (the mouse) are in before the programs start: one that joins after them links its own at the first draw
   await modelsIn();
   bootStage('Preparing the shaders', 0.38);
   requestAnimationFrame(tick);

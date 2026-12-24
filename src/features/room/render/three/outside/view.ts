@@ -1,16 +1,12 @@
 /* oxlint-disable import/max-dependencies -- the view puts together each part of the city and its picture */
-// The view out of the room's window: a real city in 3D (`plan.ts`), drawn from where the room's camera stands, moved out to the
-// fifteenth floor (`toOutside`), into a supersampled target the size of the window on screen: each frame while the eye moves, each few
-// (`EVERY`) while it holds still, and only what the camera sees (`sweep.ts`). The window's quad shows that picture, each
-// screen pixel its block's average, so the perspective is the room camera's own: the street below, the roofs of the blocks across, the avenue
-// down to the downtown towers, the hills. Its light: the hour's sky (`sky.ts`, also the environment its materials take as sky light and
-// reflections, so the glass towers mirror it), the sun with its shadows, the light our own tower throws back, the lamps, the lit windows at
-// night (the moon's light is the night sky's; the lights follow the sky's dark from 19:00, not the room's daylight, and each building's
-// windows come on at their own time, `lightsAt`), each sign's light on its wall (`signlight.ts`), the soft glow round every bright thing at night
-// (`glow.ts`), and the haze over it all, with a lit mist under it at night (`haze.ts`). At the warm hour the air takes the sky's bands. The traffic
-// moves on each frame (`traffic.ts`, drawn by `cars.ts`), the signals with it, steam rises off a few roofs (`steam.ts`). As the light goes the room
-// itself shows faintly in the glass (`mirror.ts`), only its lit screen and lamps over the dark city.
-// Another camera (the room's probe) sees the window as the sky's cube instead.
+// The view out of the room's window: a real city in 3D (`plan.ts`), drawn from where the room's camera stands, moved out to the room's
+// floor (`toOutside`), into a supersampled target the size of the window on screen: each frame while the eye moves, each few (`EVERY`)
+// while it holds still, and only what the camera sees (`sweep.ts`). The window's quad shows that picture (`quad.ts`), so the perspective
+// is the room camera's own. Its light: the hour's sky (`sky.ts`, also the environment its materials take as sky light and reflections),
+// the sun with its shadows, the lamps and the lit windows at night (`lightsAt`), each sign's light on its wall (`signlight.ts`), the glow
+// round every bright thing at night (`glow.ts`), the haze over it all (`haze.ts`). The traffic moves on each frame (`traffic.ts`), steam
+// rises off a few roofs (`steam.ts`). As the light goes the room shows faintly in the glass (`mirror.ts`). Another camera (the room's
+// probe) sees the window as the sky's cube instead.
 import { Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { startPrograms, startShadowPrograms } from '@/core/render/three/compile';
@@ -20,10 +16,11 @@ import type * as citybuildTypes from './citybuild';
 import { CityDraw } from './citydraw';
 import { LOW_EVERY, cityCuts } from './detail';
 import type * as detailTypes from './detail';
+import { lensOf } from './focus';
 import { disposeKit } from './kit';
 import type { PictureSize } from './picture';
 import { buildings } from './plan';
-import { SUPER, windowQuad } from './quad';
+import { heldTint, superFor, windowQuad } from './quad';
 import type * as quadTypes from './quad';
 import { outsideDraws } from './sight';
 import type * as signlightTypes from './signlight';
@@ -183,6 +180,7 @@ export class OutsideView extends CityDraw {
       this.age = 0;
       return;
     }
+    this.quad.uniforms.tint.value.setScalar(heldTint(GLASS_T, shot.gain));
     const look = this.look(renderer, shot);
     if (look) {
       this.paint(renderer, room, look);
@@ -224,11 +222,11 @@ export class OutsideView extends CityDraw {
     return { camera, samples, fw, fh, moved, box, crop };
   }
 
-  private pictureSize({ samples, crop }: Look): PictureSize {
-    // the picture's target, supersampled (then at most 2 samples each; City 1x draws it at 1 pixel, the same samples)
-    const ss = samples > 0 && !this.off.has('flat') ? SUPER : 1,
+  private pictureSize({ samples, crop, fw, fh }: Look): PictureSize {
+    const ss = samples > 0 && !this.off.has('flat') ? superFor(fw, fh) : 1,
       ms = Math.min(samples, 2);
-    return { rw: (crop.rr - crop.rx) * ss, rh: (crop.rb - crop.ry) * ss, ss, ms };
+    // (supersampled, then at most 2 samples each; whole pixels: at a scale between the whole ones the picture is a part of a pixel larger than the box, on its right and under it)
+    return { rw: Math.ceil((crop.rr - crop.rx) * ss), rh: Math.ceil((crop.rb - crop.ry) * ss), ss, ms };
   }
 
   /** Draws the picture, and the room in the glass over it. */
@@ -239,12 +237,13 @@ export class OutsideView extends CityDraw {
     this.target = t;
     this.quad.uniforms.tOut.value = t.texture;
     const shadowNow = this.stage({ ...look, size });
+    this.cloudStep(renderer);
     if (this.envDirty) {
       this.envDirty = false;
       this.env.update(renderer, this.scene);
     }
     const was = renderer.getRenderTarget();
-    this.render(renderer, { target: t, w: size.rw, h: size.rh }, shadowNow);
+    this.render(renderer, { target: t, w: size.rw, h: size.rh, ...lensOf(look, this.mesh, size.ss) }, shadowNow);
     const at = this.mirrorAt;
     this.glass.draw(renderer, room, { at, camera, mesh: this.mesh, quad: this.quad, fw, fh, moved });
     renderer.setRenderTarget(was);
@@ -252,7 +251,7 @@ export class OutsideView extends CityDraw {
     if (shadowNow) {
       this.sunMap.drawn();
     }
-    this.quad.uniforms.off.value.set(crop.rx, fh - crop.rb);
+    this.quad.uniforms.off.value.set(crop.rx, fh - crop.ry - size.rh / size.ss);
     this.quad.uniforms.ss.value = size.ss;
     this.quad.uniforms.inv.value.set(1 / t.width, 1 / t.height);
     this.live = camera;
@@ -280,6 +279,8 @@ export class OutsideView extends CityDraw {
     const { fleet, signals, sky, disposables, kit } = this;
     fleet.dispose();
     this.glow.dispose();
+    this.focus.dispose();
+    this.cloud.dispose();
     this.glass.dispose();
     signals.mesh.dispose();
     for (const m of [signals.mesh.material].flat()) {

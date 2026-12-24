@@ -1,11 +1,14 @@
 // The hour's light on the city and the draw of its picture (`view.ts`).
 import type * as threeTypes from 'three';
-import { lightHour, sunOutside } from './hour';
+import type * as focusTypes from './focus';
+import { lightHour } from './hour';
 import { aimCamera } from './picture';
 import type * as pictureTypes from './picture';
 import { GRID } from './plan';
-import { SUPER } from './quad';
+import { SUPER, nightLookAt } from './quad';
+import { skyUniformsOf } from './sky';
 import type * as skyTypes from './sky';
+import { sunInSky, sunOutside } from './sunway';
 import { ViewState } from './viewstate';
 import type { Look } from './viewtypes';
 
@@ -15,6 +18,10 @@ export class CityDraw extends ViewState {
     const rig = { sky, scene, haze, leaf, facade, steam, lamps, lowLamps, kit, carLight, lampLight, off };
     const g = lightHour({ ...rig, ...this.lights }, hour);
     this.quad.uniforms.glowK.value = g.glowK;
+    this.quad.uniforms.toe.value.set(g.toe[0], g.toe[1]);
+    // the night's look (`quad.ts`) comes on with the lamps; the wide glow is High's (`glow.ts`)
+    this.quad.uniforms.night.value = nightLookAt(hour);
+    this.glow.wide = lowLamps === null;
     this.mirrorAt = g.mirrorAt;
   }
 
@@ -44,13 +51,23 @@ export class CityDraw extends ViewState {
     return shadowNow;
   }
 
-  /** The city into its target, with the glow round its bright things. */
+  /** One more strip of the clouds' map (`cloudmap.ts`), for the sky to read: before the sky is drawn, into the picture or the environment. */
+  protected cloudStep(renderer: threeTypes.WebGLRenderer): void {
+    const sky = skyUniformsOf(this.sky.uniforms);
+    this.cloud.step(renderer, { clock: this.clock, sun: sunInSky(this.key / 30), cover: sky.clouds.value }, sky);
+  }
+
+  /**
+   * The city into its target, soft when the eye looks at a thing in the room (`disc`: the radius of the lens's disc, in the picture's
+   * pixels), with the glow round its bright things: the soft picture's own glow where the quad shows it alone.
+   */
   protected render(
     renderer: threeTypes.WebGLRenderer,
-    picture: { target: threeTypes.WebGLRenderTarget; w: number; h: number },
+    picture: focusTypes.Picture & focusTypes.Lens,
     shadowNow: boolean,
   ): void {
-    const { target: t, w, h } = picture;
+    const { target: t, w, h, disc, soft } = picture,
+      u = this.quad.uniforms;
     this.lights.sun.shadow.autoUpdate = shadowNow;
     t.viewport.set(0, 0, w, h);
     t.scissor.set(0, 0, w, h);
@@ -58,9 +75,13 @@ export class CityDraw extends ViewState {
     renderer.setRenderTarget(t);
     renderer.clear();
     renderer.render(this.scene, this.cam);
-    if (this.quad.uniforms.glowK.value > 0) {
-      this.glow.run(renderer, picture);
-      this.quad.uniforms.tGlow.value = this.glow.texture;
+    const blurred = soft > 0 && !this.off.has('focus') ? this.focus.run(renderer, picture, disc) : null;
+    u.soft.value = blurred ? soft : 0;
+    u.tSoft.value = blurred?.target.texture ?? null;
+    if (u.glowK.value > 0) {
+      const whole = blurred !== null && soft >= 1;
+      this.glow.run(renderer, whole ? blurred : picture, whole);
+      u.tGlow.value = this.glow.texture;
     }
   }
 }

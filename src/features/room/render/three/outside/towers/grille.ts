@@ -12,13 +12,22 @@ export enum Grille {
   Fan = 1,
   Staves = 2,
   Duct = 3,
+  /** Glass over a lit room (`c`: the room's light, `n`: panes across, `s`: the room's seed). */
+  Glass = 4,
+  /** A lamp's lens, or `n` bulbs in a row (`c`: their light). */
+  Lens = 5,
+  Pads = 6,
+  Planks = 7,
+  /** Open steel work, the rest cut away: a ladder (`n` 0) or a frame's cross braces (`n` 1). */
+  Bars = 8,
 }
 
-/** A grille's casing's paint, which grille it is, and how many stand side by side along its width (fans). */
+/** A grille's casing's paint, which grille it is, how many stand side by side along its width (fans), and a seed (glass). */
 export interface GrilleLook {
   c: number | Color;
   g: Grille;
   n?: number;
+  s?: number;
 }
 
 /** A ground point (x, z). */
@@ -28,11 +37,15 @@ type XZ = readonly [number, number];
 const PROUD = 0.03;
 
 /** A grille on the quad a, b, c, d (counter-clockwise seen from its front; a to b is its width), its normal n. */
-function quad(m: Mass, [ps, n]: readonly [readonly [V3, V3, V3, V3], V3], { c, g, n: count = 1 }: GrilleLook): void {
+function quad(
+  m: Mass,
+  [ps, n]: readonly [readonly [V3, V3, V3, V3], V3],
+  { c, g, n: count = 1, s: seed = 0 }: GrilleLook,
+): void {
   const [a, b, , d] = ps,
     w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
     h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
-  m.set(c, Kind.Grille, { look: [w, h, g, count] }).quad(ps, n, [
+  m.set(c, Kind.Grille, { look: [w, h, g, count], seed }).quad(ps, n, [
     [0, 0],
     [w, 0],
     [w, h],

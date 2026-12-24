@@ -37,7 +37,8 @@ if (fract(aux.x * 0.4142135624) > 0.5) vLowBay.y = -vLowBay.y;
 // the building's own cell phase: whole cells, so the frame's edges still meet
 vLowOff = floor(vec2(fract(aux.x * 0.6180339), fract(aux.x * 0.3247)) * ${CELLS}.0);
 vLowFuv = fuv; vLowLook = look; vLowTint = tint; vLowWash = wash; vLowWashY = washY; vLowWide = lowWide; vLowY = (modelMatrix * vec4(transformed, 1.0)).y;
-vLowFac = lowKind == 0 || lowKind == 6 ? 1.0 : 0.0;
+// (a brick building's blank party wall has no window: look.z 0, \`towers/building.ts\`. It is its plain brick, by day and at night)
+vLowFac = (lowKind == 0 || lowKind == 6) && look.z > 0.0 ? 1.0 : 0.0;
 vLowKind = float(lowKind);
 vLowSeed = aux.x;
 vLowMetal = aux.z;

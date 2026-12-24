@@ -52,7 +52,7 @@ function plasterWall(): Build['wall'] {
   return (r, z0, z1) => worldUv(rectBox(r, z0, z1, plaster), PLASTER_TILE);
 }
 
-/** The build's shared state; `built` ends it (the models that load late, the mouse and the hoodie, join then: the merges and the bake must not see them). */
+/** The build's shared state; `built` ends it (a model that loads late, the mouse, joins then: the merges and the bake must not see it). */
 export function startBuild(room: RoomParts): { b: Build; built: () => void } {
   const g = room.geo,
     fl = FLOOR_Y;

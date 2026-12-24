@@ -5,8 +5,7 @@
     "src/**/*.harness.ts",
     "tools/**/*.{ts,mjs}",
     "e2e/**/*.mjs",
-    "src/features/sandbox/sim/speed.ts",
-    "src/features/room/render/three/hoodiecloth.ts"
+    "src/features/sandbox/sim/speed.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "tools/**/*.{ts,mjs}", "e2e/**/*.mjs"],
   "ignoreUnresolved": ["^/src/", "^/tools/", "^/v2/"],

@@ -92,22 +92,20 @@ export const DOOR = { z0: 46_000, z1: 62_000, top: FLOOR_Y - 38_500 };
 /** The wall sconce on the west wall north of the door, clear of its architrave: its middle along the wall (z) and its middle at eye height (2D y down). */
 export const SCONCE = { z: 43_300, y: FLOOR_Y - 31_800 } as const;
 /**
- * The desk chair's place: its seat's middle `dx` from the monitor's, `out` from the desk's front edge, turned `turn` toward the window as
- * left after use. Out far enough that the desk's west leg stands clear of its castors and its seat, and its armrests stay out from under
- * the top (nearer, the leg went through the seat).
+ * The desk chair's place: its seat's middle `dx` from the monitor's, `out` from the desk's front edge, turned by `turn` (0: the sitter
+ * faces the glass). It is turned away from the desk toward the bed, as left when the sitter got up: the room's view sees it almost from
+ * its side, a little from the front, so its back stands west of the desk's end and covers little of the glass (back on, it was the largest
+ * shape in that view). Out far enough
+ * that the desk's west leg stands clear of its castors and its seat, and its armrests stay out from under the top (nearer, the leg went
+ * through the seat). No further west: its back would hide the lantern on the bench.
  */
-export const CHAIR_AT = { dx: -7500, out: 6400, turn: -0.3 } as const;
+export const CHAIR_AT = { dx: -8500, out: 6400, turn: -1.65 } as const;
 /** The rug beside the bed, under its west side (clear of the desk chair's castors), and its thickness. */
 export const RUG = { x0: -8000, x1: 27_000, z0: 15_000, z1: 41_000, h: 300 };
 /** Is the floor point (x, z) on the rug? (A thing standing there stands on its top.) */
 export const onRug = (x: number, z: number): boolean => x > RUG.x0 && x < RUG.x1 && z > RUG.z0 && z < RUG.z1;
 /** The fig in its pot on the floor by the west wall (its leaves reach about 5000 round it). */
 export const FIG_AT = { x: WEST_X + 5800, z: 31_500 } as const;
-/**
- * The tall paper floor lantern in front of the glass, by the bench and the bookcase's near end (it lights the books' spines from the room's side;
- * by the fig it would stand in front of the bookcase): its middle, its paper's radius and height, its legs' height (about 1.25 m in all).
- */
-export const FLOOR_LANTERN = { x: -30_500, z: 8400, r: 2300, h: 20_600, legs: 2800 } as const;
 /**
  * The arc floor lamp east of the desk, the desk's overhead cozy light (`light.md`): its base on the rug (x, z), clear of the bed; its dome's
  * mouth over the desk's front edge (x, 2D y down, z), east of the case's middle but west of its hinge (the open side panel would shade it),
@@ -116,6 +114,13 @@ export const FLOOR_LANTERN = { x: -30_500, z: 8400, r: 2300, h: 20_600, legs: 28
 export const ARC_LAMP = { x: 14_000, z: 26_000, head: { x: 5500, y: -8000, z: 21_000 } } as const;
 /** The low bench along the glass west of the desk (a stone top at seat height, 40 cm): its ends (x), its back and front (z), its top (2D y down). */
 export const BENCH = { x0: WINDOW.x + 1200, x1: -24_600, z0: 400, z1: 5600, top: FLOOR_Y - 7480 };
+/**
+ * The paper column lantern on the bench's west end, by the bookcase (the code and the bake keep its first name, the floor lantern): its
+ * middle, its paper's radius and height, its legs' height, and the top it stands on (`on`, 2D y down). It is low: its top is at the desk
+ * top's height, so it stands under the city in the room's view (as a tall lantern on the floor it stood in front of the glass and hid the
+ * city). It stands west of the desk chair's back in that view. It lights the bench, the bookcase's end and the desk's west end.
+ */
+export const FLOOR_LANTERN = { x: BENCH.x0 + 2500, z: 3000, r: 2100, h: 6400, legs: 900, on: BENCH.top } as const;
 /** The key stand on the desk west of the monitor: where the rack's west end stands (x) and its hooks' plane (z). */
 export const KEY_STAND = { x: -19_800, z: 5600 };
 /** The cable tray hung under the desk top's back edge, behind the monitor: its ends (x), its back and front (z), its top `drop` under the top, `h` deep. */
@@ -136,7 +141,7 @@ export function eyeRoom(): Room {
  * top in three tiers (the duvet falls out past the frame, more toward its hem), its headboard with the pillows; the bedside drawer with the
  * book on it, the lantern; the bookcase
  * with the pothos trailing off it; the fig's leaves; the east shelf with its speaker, plant and vines; the desk's top, its drawer unit and the
- * backpack against it; the bench with the aloe on it. `geo`: the 2D desk's ends and top (`roomGeo`). Not the chair (it stands in the views of
+ * backpack against it; the bench with the aloe and the lantern on it. `geo`: the 2D desk's ends and top (`roomGeo`). Not the chair (it stands in the views of
  * the desk), nor the case and the monitor (the views are of them).
  */
 export function eyeBlocks(geo: { desk: { x0: number; x1: number }; ys: number }): Room[] {
@@ -174,8 +179,8 @@ export function eyeBlocks(geo: { desk: { x0: number; x1: number }; ys: number })
     box([geo.desk.x0, geo.desk.x1], [geo.ys, under], [0, DESK_D]),
     box([ped, ped + PED.w], [under, fl], [300, DESK_D - 280]),
     box([ped - 5000, ped], [fl - 9200, fl], [5000, 11_000]),
-    // (the aloe stands up to 6,000 over the bench's top)
-    box([b.x0 - 400, b.x1 + 400], [b.top - 6000, fl], [b.z0 - 100, b.z1 + 400]),
+    // (the aloe stands up to 6,000 over the bench's top, the lantern to its legs and its paper)
+    box([b.x0 - 400, b.x1 + 400], [b.top - FLOOR_LANTERN.legs - FLOOR_LANTERN.h - 300, fl], [b.z0 - 100, b.z1 + 400]),
   ];
 }
 

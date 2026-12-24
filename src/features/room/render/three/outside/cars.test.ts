@@ -13,7 +13,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { FULL_LOW, Fleet, carMaterial, ownAvenue, parkCells, reach, share, within } from './cars';
 import type { HazeUniforms } from './haze';
 import { LOW_FLEET } from './detail';
-import { GRID, buildings, parked, rng } from './plan';
+import { FLOOR_UP, GRID, buildings, parked, rng } from './plan';
 import type * as planTypes from './plan';
 import { Traffic } from './traffic';
 import type * as trafficTypes from './traffic';
@@ -676,7 +676,8 @@ describe('cars', () => {
      * Low clipped every car past 350 m, and the window's avenue was empty: shots/ad7/diag-day.png against base's ~20 cars in
      * shots/official-gpu-final/compare-day-street.png. Each car is tested on its line of sight against the real buildings.
      */
-    const LIVE = new Vector3(-0.59, 46.49, 3.69);
+    // (the floor went up since: the eye's place over the ground is that one, its height the room's now)
+    const LIVE = new Vector3(-0.59, FLOOR_UP + 1.3, 3.69);
     const hidden = (bs: planTypes.Building[], x: number, z: number): boolean => {
       const d = [x - LIVE.x, 0.8 - LIVE.y, z - LIVE.z],
         o = [LIVE.x, LIVE.y, LIVE.z];
@@ -732,7 +733,8 @@ describe('cars', () => {
         l = inSight(low, bs);
       expect(h).toBeGreaterThan(20);
       expect(l).toBeGreaterThanOrEqual(h * 0.4);
-      expect(l).toBeLessThan(h);
+      // (the avenue's own lanes keep High's traffic, so only a car of a cross street in the crossing can be left out)
+      expect(l).toBeLessThanOrEqual(h);
       high.dispose();
       low.dispose();
     }, 60_000);

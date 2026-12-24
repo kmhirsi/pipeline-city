@@ -301,14 +301,16 @@ describe('Low city facade bake', () => {
     for (const m of buildings(low)) {
       const sh = compiled(materialOf(m)).fragmentShader;
       expect(sh).toContain(
-        'lowLit += vColor.rgb * lowShade * (lowRibLamp + vec3(1.0, 0.72, 0.45) * 0.45 * exp(-vLowFuv.y / 6.0)) * (1.0 - lowGm);',
+        'lowLit += vColor.rgb * lowShade * (lowRibLamp + vec3(1.0, 0.58, 0.26) * (1.2 * exp(-vLowFuv.y / 6.0) + 0.1 * exp(-vLowFuv.y / 20.0))) * (1.0 - lowGm);',
       );
       expect(sh).toContain('float lowK = clamp((vLowY - vLowWashY.x) / (vLowWashY.y - vLowWashY.x), 0.0, 1.0);');
       expect(sh).toContain('lowLit += vLowWash * lowK * lowK * mix(1.0, 0.4, lowGm);');
     }
     // High's lines, the same terms
     const hs = withMap(facadeMaterial().mat);
-    expect(hs).toContain('fGlow += fr * vec3(1.0, 0.72, 0.45) * 0.45 * exp(-vFuv.y / 6.0) * fNight * (1.0 - m);');
+    expect(hs).toContain(
+      'fGlow += fr * vec3(1.0, 0.58, 0.26) * (1.2 * exp(-vFuv.y / 6.0) + 0.1 * exp(-vFuv.y / 20.0)) * fNight * (1.0 - m);',
+    );
     expect(hs).toContain('fGlow += vWash * washK * washK * mix(1.0, 0.4, m) * fNight;');
   }, 180_000);
 
@@ -574,7 +576,7 @@ describe('Low city facade bake', () => {
         'lit *= mix(mix(step(h3, 0.9), 0.9, cx), 1.0, home);',
         'float sw = 1.0 + floor(3.0 * fHash(vec2(seed, 13.7))), sid = floor(id.x / sw), hs = fHash(vec2(sid + seed * 2.3, 11.3)), sOpen = step(fHash(vec2(sid + seed, 17.1)), 0.8);',
         'lit = mix(lit, mix(sOpen, 0.8, cx), shop);',
-        'vec3 lamp = fLampCol(mix(0.3 + 0.5 * bt, 0.55 + 0.45 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));',
+        'vec3 lamp = fLampCol(mix(0.04 + 0.5 * bt, 0.42 + 0.5 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));',
       ]) {
         expect(full, `High's line: ${line}`).toContain(highInLow(line).replace('fLampCol', 'lowLampCol'));
       }

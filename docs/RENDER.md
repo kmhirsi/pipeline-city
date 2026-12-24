@@ -19,7 +19,7 @@ This file is the hub: world layout, layers, theme, snapshot fields, known gaps a
 | the window, game-time clock, time of day, the room's light                                                                                                           | [`render/room/light.md`](../src/features/room/light.md) |
 | the LOD0, LOD1, LOD2, stand-in and card scheme; the city's distance bands and Low cuts; the reveal bands of the chips                                                | [`render/lod.md`](render/lod.md)                        |
 | the 3D renderer (Three.js, the game's view): presets and tiers, merges, cheap materials, city culling and the occlusion gate, `?debug` toggles, bench and shot tools | [`render/three.md`](render/three.md)                    |
-| 3D room cloth (the hoodie): pattern pieces, the offline cloth solver, how to bake a model                                                                            | [`render/cloth.md`](render/cloth.md)                    |
+| 3D room cloth: pattern pieces, the offline cloth solver, how to bake a model (none ships now)                                                                        | [`render/cloth.md`](render/cloth.md)                    |
 | the 3D world's load: boot screen, shader link rules, menu, flight into the game                                                                                      | [`render/load.md`](render/load.md)                      |
 | the CPU die and the memory map                                                                                                                                       | [`DIE.md`](../src/features/cpu/DIE.md)                  |
 

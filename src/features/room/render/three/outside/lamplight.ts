@@ -10,9 +10,17 @@ export interface LampUniforms {
   lampNight: { value: number };
 }
 
-/** The pools' light (linear, over the ground's colour) at their middle, and the shop fronts' at the wall's foot, as a share of it. */
-const K = 2.2,
-  SHOPS = 0.7;
+/**
+ * The pools' light (linear, over the ground's colour) at their middle on a pale ground (the pavements), and the shop fronts' at the wall's
+ * foot, as a share of it. `ROAD_K`: on the dark asphalt, which has to glow as a sodium-lit road does; `PAINT_K`: on the road's paint.
+ */
+const K = 0.8,
+  SHOPS = 1.2;
+export const ROAD_K = 3.4,
+  PAINT_K = 0.8;
+/** The road's whole width in the lamps' light between the pools (a share of a pool's middle), and a lamp's own point seen from above (linear). */
+const WIDE = 0.34,
+  HEAD = 1.8;
 
 const FN = /* glsl */ `
 uniform float lampNight;
@@ -29,20 +37,41 @@ vec3 shopRow(float d, float s, float n, float fw) {
   vec3 c = h < 0.5 ? vec3(1.0, 0.8, 0.58) : h < 0.64 ? vec3(0.3, 0.8, 1.0) : h < 0.78 ? vec3(1.0, 0.58, 0.2) : h < 0.92 ? vec3(1.0, 0.32, 0.2) : vec3(1.0, 0.26, 0.64);
   return mix(c * step(o, 0.8), vec3(0.8, 0.56, 0.4), smoothstep(1.5, 6.0, fw)) * step(0.0, d) * exp(-max(d, 0.0) / 2.6);
 }
-/** The lamps' light at a ground point w: the avenues' rows each side of the middle, the streets', and the shops' along the walls. */
-vec3 lampLight(vec3 w) {
+/** A lamp's own point at its pole's foot (its head hides its lens from above), o (m) from the pixel: half a metre round, and never under a few pixels (inv: metres to pixels), so a far lamp is still a point; gone where the row's lamps (S apart along e) meet in a pixel. */
+float lampHead(vec2 o, mat2 inv, vec2 e, float S) {
+  vec2 p = inv * o;
+  return exp(-min(dot(o, o) / 0.3, dot(p, p) / 6.0)) * smoothstep(4.0, 9.0, length(inv * e) * S);
+}
+/** A painted line d (m) off the pixel, seen from far (ppm: pixels a metre across it): a pixel wide where the road's own paint (\`roadpaint.ts\`) is under a pixel, gone where the lanes meet in one. */
+float laneLine(float d, float ppm) {
+  float p = d * ppm;
+  return exp(-min(d * d / 0.012, p * p / 2.5)) * (1.0 - smoothstep(1.5, 3.0, 0.14 * ppm)) * smoothstep(0.8, 1.6, ppm);
+}
+/** The lamps' light at a ground point w: the avenues' rows each side of the middle, the streets', and the shops' along the walls; in a, the lamps' own points. */
+vec4 lampLight(vec3 w) {
   float fw = length(fwidth(w.xz));
   float ax = w.x - ${GRID.av0.toFixed(1)}, i = floor(ax / ${GRID.px.toFixed(1)} + 0.5), dx = abs(ax - i * ${GRID.px.toFixed(1)});
   float sz = -w.z - ${(GRID.street / 2).toFixed(1)}, j = floor(sz / ${GRID.pz.toFixed(1)} + 0.5), dz = abs(sz - j * ${GRID.pz.toFixed(1)});
-  float a = lampRow(dx - 9.3, w.z + 30.0, 28.0, 7.5, fw), b = lampRow(dz - 5.3, w.x + 460.0, 30.0, 6.5, fw);
+  float a = lampRow(dx - 9.3, w.z + 44.0, 28.0, 7.5, fw), b = lampRow(dz - 5.3, w.x + 475.0, 30.0, 6.5, fw);
+  // the road's whole width takes the lamps' light, so a far avenue is one warm line between its blocks
+  float wide = exp(-dx * dx / 150.0) + exp(-dz * dz / 80.0);
+  vec2 gx = dFdx(w.xz), gy = dFdy(w.xz);
+  float det = gx.x * gy.y - gx.y * gy.x;
+  mat2 inv = mat2(gy.y, -gx.y, -gy.x, gx.x) / (abs(det) > 1e-9 ? det : 1e-9);
+  float heads = lampHead(vec2(sign(ax - i * ${GRID.px.toFixed(1)}) * (dx - 11.5), (fract((w.z + 44.0) / 28.0) - 0.5) * 28.0), inv, vec2(0.0, 1.0), 28.0)
+    + lampHead(vec2((fract((w.x + 475.0) / 30.0) - 0.5) * 30.0, -sign(sz - j * ${GRID.pz.toFixed(1)}) * (dz - 7.5)), inv, vec2(1.0, 0.0), 30.0);
+  // the lanes' paint in the lamps' light: an avenue's centre line, its lanes' dashes and its parking's lines, a street's centre dashes
+  float pa = length(inv * vec2(1.0, 0.0)), ps = length(inv * vec2(0.0, 1.0));
+  float lanes = laneLine(dx, pa) + 0.4 * laneLine(dx - 3.8, pa) + 0.7 * laneLine(dx - 7.5, pa) + 0.4 * laneLine(dz, ps) * step(${(GRID.avenue / 2).toFixed(1)}, dx);
+  float lit = (a + b + wide * ${WIDE.toFixed(2)}) * (1.0 + 2.2 * lanes);
   vec3 shops = shopRow(${(GRID.avenue / 2).toFixed(1)} - dx, w.z, i * 2.0 + sign(ax - i * ${GRID.px.toFixed(1)}), fw) + shopRow(${(GRID.street / 2).toFixed(1)} - dz, w.x, j * 2.0 + sign(sz - j * ${GRID.pz.toFixed(1)}) + 0.5, fw);
-  return (vec3(1.0, 0.78, 0.55) * (a + b) + shops * ${SHOPS.toFixed(2)}) * lampNight;
+  return vec4(vec3(1.0, 0.52, 0.18) * lit + shops * ${SHOPS.toFixed(2)}, heads) * lampNight;
 }`;
 
-/** Give a ground material the lamps' pools at night (its own `onBeforeCompile` still runs first). */
-export function withLampLight(m: Material, u: LampUniforms): void {
+/** Give a ground material the lamps' pools at night, `k` at their middle (its own `onBeforeCompile` still runs first). */
+export function withLampLight(m: Material, u: LampUniforms, k = K): void {
   const prev = m.onBeforeCompile.bind(m),
-    key = `${m.customProgramCacheKey()}|lamps`;
+    key = `${m.customProgramCacheKey()}|lamps${k}`;
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
     sh.uniforms['lampNight'] = u.lampNight;
@@ -56,7 +85,7 @@ export function withLampLight(m: Material, u: LampUniforms): void {
       .replace('#include <common>', `#include <common>\n${FN}`)
       .replace(
         '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * lampLight(vLampW) * ${K.toFixed(2)};`,
+        `#include <emissivemap_fragment>\n vec4 lampL = lampLight(vLampW);\ntotalEmissiveRadiance += diffuseColor.rgb * lampL.rgb * ${k.toFixed(2)} + vec3(1.0, 0.7, 0.36) * lampL.a * ${HEAD.toFixed(2)};`,
       );
   };
   m.customProgramCacheKey = () => key;

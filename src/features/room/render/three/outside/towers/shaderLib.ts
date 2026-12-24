@@ -1,6 +1,10 @@
 // The facade shader's own lines (`facade.ts` puts them into three's standard shader): the vertex's attributes and how a thin thing holds a
 // pixel's width far off, and the fragment's uniforms and helpers (hash, noise, a lamp's colour, the city a pane mirrors, a sign's glyph).
 import { Kind } from './basics';
+import { FRAG_ROOM } from './shaderRoom';
+
+/** How far a roof lamp's light reaches (m): `fLamp`'s, and what `relight.ts` picks a face's lamps by. */
+export const LAMP_REACH = 13;
 
 /** The vertex shader's facade attributes and what it hands the fragment, after three's common chunk. */
 export const VERT_COMMON =
@@ -47,12 +51,15 @@ vec3 fLampCol(float t) {
   vec3 c = mix(vec3(0.74, 0.87, 1.0), vec3(1.0, 0.87, 0.68), smoothstep(0.0, 0.5, t));
   return mix(c, vec3(1.0, 0.62, 0.32), smoothstep(0.5, 1.0, t));
 }
-/** A roof lamp's light on this point: none (k 0), or from warm (k 1) to cold (k 2). It falls off with the distance, soft close by, to nothing ten metres off. */
+/**
+ * A roof lamp's light on this point: none (k 0), or from warm (k 1) to cold (k 2). It falls off with the distance, soft close by, to nothing
+ * LAMP_REACH metres off; a face side on to it takes a little (the roof and the air send some back), so a post or a wall under a lamp shows.
+ */
 vec3 fLamp(vec3 at, float k) {
   if (k < 0.5) return vec3(0.0);
   vec3 l = at - vFW;
-  float d2 = dot(l, l), fall = clamp(1.0 - d2 / 100.0, 0.0, 1.0);
-  return mix(vec3(1.0, 0.74, 0.46), vec3(0.62, 0.8, 1.0), k - 1.0) * (fall * fall * max(dot(vFN, l) * inversesqrt(d2 + 1e-4), 0.0) * 4.0 / (2.0 + d2 * 0.25));
+  float d2 = dot(l, l), fall = clamp(1.0 - d2 / ${(LAMP_REACH * LAMP_REACH).toFixed(1)}, 0.0, 1.0);
+  return mix(vec3(1.0, 0.72, 0.42), vec3(0.62, 0.8, 1.0), k - 1.0) * (fall * fall * max(dot(vFN, l) * inversesqrt(d2 + 1e-4) * 0.8 + 0.2, 0.0) * 3.0 / (1.0 + d2 * 0.3));
 }
 /**
  * The city as a pane's ray r sees it past the street's far side: two rows of towers round the horizon, the far one paler in the haze, each its own
@@ -84,4 +91,4 @@ float fGlyph(vec2 c, float gh) {
     if (fHash(vec2(gh, fk + 9.5)) > 0.45) d = min(d, length(max(abs(c - vec2(0.5 * fk, b < 0.5 ? 0.5 : b < 0.75 ? 0.28 : 0.72)) - vec2(0.0, b < 0.5 ? 0.5 : 0.28), 0.0)));
   }
   return d;
-}`;
+}${FRAG_ROOM}`;

@@ -15,8 +15,8 @@ export const LOW_DAY_GLASS = 1.5;
 /** By day a pane far off (past `LOW_FAR`) is its building's tint times this (the dark room behind the glass), and over it the sky it mirrors:
  * the horizon's colour through High's mirror tint (`mirrorK`: grey on plain glass, the tint on a coated one, white at a grazing look), times
  * `LOW_FAR_MIRROR`. So a far curtain wall reads pale teal, blue-grey or grey by its own glass, as High's does, not as a dark slate box. */
-export const LOW_FAR_GLASS = 0.3;
-export const LOW_FAR_MIRROR = 0.34;
+export const LOW_FAR_GLASS = 0.2;
+export const LOW_FAR_MIRROR = 0.25;
 /** Far walls (m from the eye): from `near` to `far` a punched wall's glass goes from the atlas's panes to High's analytic window (a bay and
  * a storey each), by day and at night (its lit rooms sit in it), and by day its pane mirrors the sky. Past `far` at night no window texel
  * is read: the albedo is the map's mean (the top mip). */

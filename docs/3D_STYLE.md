@@ -30,8 +30,8 @@ Pipeline City's 3D renders computing hardware with **precision, clarity, and rea
 
 ### How parts are built
 
-- **Parts are procedural.** Every PC part is built in TypeScript from three.js geometry (`src/features/board/render/three/*3d.ts`), at **23 units per mm** (`monitor3d.ts:12`, `layout.ts:151`, `docs/PC_PARTS.md`). The room is at **18.7 units per mm** (`chair3d.ts:16`, `propUnits.ts:4`).
-- **Imported models** are the exception: `public/models/hoodie.glb` (cloth bake, `hoodiecloth.ts`) and `public/models/mouse.glb` (the owner's model, converted with obj2glb).
+- **Parts are procedural.** Every PC part is built in TypeScript from three.js geometry (`src/features/board/render/three/*3d.ts`), at **23 units per mm** (`monitor3d.ts:12`, `layout.ts:151`, `docs/PC_PARTS.md`). The room is at **18.7 units per mm** (`chair3d.ts:15`, `propUnits.ts:4`).
+- **Imported models** are the exception: `public/models/mouse.glb` (the owner's model, converted with obj2glb). The chair's hoodie (`hoodie.glb`, a cloth bake) was removed on 2026-12-24; its numbers below are history.
 
 ### Measured triangle counts (today, not targets)
 
@@ -67,7 +67,7 @@ The heavy outliers are `cooler1` (48,908: four `TubeGeometry` 220×16 heatpipes)
 | Room                      |    237,638 |     222,174 | Includes the duvet (33,248), three large lathes, 60 furniture rounded boxes |
 | Maxed machine             |    845,840 |     710,936 | 1,440 meshes; eight 25,088-tri fan housings; three 24,344-tri nvme drapes   |
 | City (outside the window) |  3,643,156 |   3,374,580 | Larger than the room and the maxed machine together                         |
-| `hoodie.glb`              |     15,070 |      15,070 | Imported cloth bake                                                         |
+| `hoodie.glb`              |     15,070 |      15,070 | Imported cloth bake (removed 2026-12-24)                                    |
 | `mouse.glb`               |      1,198 |       1,198 | The owner's model                                                           |
 
 ### Modelling rules
@@ -77,7 +77,7 @@ These match the code as it is built today. Detail should go where it reads: the 
 - **Soft edges.** Boxes are `softBox` = `RoundedBoxGeometry(w, h, d, 2 segments, radius 40 default)` (`src/core/render/three/geometry.ts:71-79`). Furniture boards use the same idea at a larger radius: `EDGE_R = 120`, `EDGE_STEPS = 4` (`furniture/shapes.ts`). Part extrusions typically bevel with `bevelSegments: 1` (e.g. `gpu3d.ts:66`). No hard 90° box edges on parts. A fillet that is narrower than about 2 px on screen does not need more than one or two segments.
 - **Round parts need enough sides to look round at their typical on-screen size.** A circle looks round at about **one side per 4–8 px of circumference** (the silhouette still facets even when normals are smooth). Examples of what the code uses today: fan flanges `curveSegments: 48` and a venturi lathe of 72 (`geometry.ts:222`, `fans3d.ts:67`); fan RGB rings `TorusGeometry(..., 8, 72)`; GPU fan ducts 64 sides and rim rings 96 sides (`gpu3d.ts:109`); default cylinders `post` 16 / `drum` 24 (`geometry.ts:86-93`); cooler heatpipes `TubeGeometry` tubular 220, radial 16 (`cooler3d.ts:125`). Several of those counts are denser than the pixels at board and room size — see the visible-detail assessment. New round parts should be sized for the views in Camera & Framing, not for an unmeasured "high poly" or "low poly" budget.
 - **Fine flat detail is baked 2D, not modelled.** Traces, vias, labels and die floorplans are drawn onto the surface by the Pixi baker (`bake.ts`), not built as geometry. Real 3D detail, not 2D art, belongs on box sides (`docs/PC_PARTS.md` pass 4). A tessellated plane used only to drape a label (`drape(..., step=7)` in `pcbkit3d.ts:278`, 24,344 tris on `nvme2`) is the wrong tool for this: the same idea should use a step large enough that a quad is a few pixels in a close-up, or a normal map, not a 179×68 mesh.
-- **Smooth normals.** Parts and imported models use smooth vertex normals (`MeshStandardMaterial` default; both glbs carry `NORMAL`). **Flat shading is only for the tiny exceptions that already exist:** the cooler's hex standoffs and knurled nuts (`steel(true)`, `cooler3d.ts:137-138`) and the plant-pot bark chips on the soil (`plantPots.ts:117`). Do not introduce new flat-shaded hardware.
+- **Smooth normals.** Parts and imported models use smooth vertex normals (`MeshStandardMaterial` default; `mouse.glb` carries `NORMAL`). **Flat shading is only for the tiny exceptions that already exist:** the cooler's hex standoffs and knurled nuts (`steel(true)`, `cooler3d.ts:137-138`) and the plant-pot bark chips on the soil (`plantPots.ts:117`). Do not introduce new flat-shaded hardware.
 - Simplify sub-parts only below what reads at the size they appear; real fixings stay (screws, standoffs, fan clips, push pins; `docs/PC_PARTS.md` pass 3). Keep the PCB rectangular; flatten diagonal components.
 
 ### Per-tier detail and LoD
@@ -96,10 +96,10 @@ Each part must be **instantly recognizable** from any angle, including at shop-t
 
 ### Topology (imported models)
 
-- Triangulated, with normals. Export smooth normals (both current files carry `NORMAL`).
-- UVs present when a map is used (`hoodie.glb` has `TEXCOORD_0`; `mouse.glb` has none and takes one flat colour).
-- Name each material for the role code maps it to (`hoodie.glb`: `knit`, `rib`). No Blender default names (`mouse.glb` has `Material.001`…: rule to fix on its next export).
-- Author in millimetres, y up (`hoodie.glb`); code sets the scale.
+- Triangulated, with normals. Export smooth normals (`mouse.glb` carries `NORMAL`).
+- UVs present when a map is used (`mouse.glb` has none and takes one flat colour).
+- Name each material for the role code maps it to (as `knit`, `rib` for a cloth). No Blender default names (`mouse.glb` has `Material.001`…: rule to fix on its next export).
+- Author in millimetres, y up; code sets the scale.
 
 ## Color & Material System
 
@@ -231,7 +231,7 @@ There is no separate sandbox camera. `board3d.ts:811` `caseView(yaw=0, pitch=0.0
 ### Baked Elements
 
 - **PCB traces, labels, die floorplans:** 2D art drawn by the Pixi baker (`src/features/board/render/three/bake.ts`, `src/core/render/three/artlod.ts`) onto the part's faces at runtime, in the dark theme's palette (`theme.ts` `builtinTheme`).
-- **Small tiling maps:** procedural canvas textures (e.g. radiator fin ladder 64 × 64, `cooler3d.ts:64`; hoodie rib 64 × 64, `chair3d.ts:22`).
+- **Small tiling maps:** procedural canvas textures (e.g. radiator fin ladder 64 × 64, `cooler3d.ts:64`).
 - **Room light:** baked lightmaps, 994 × 1152 per light group (`public/bake/room/`, `tools/bake/`).
 - **Shop stills:** `npm run stills` (`tools/stills.mjs`) → `public/stills/<id>.webp` + `manifest.json`; bake again after a part's model changes.
 
@@ -300,8 +300,8 @@ There is no separate sandbox camera. `board3d.ts:811` `caseView(yaw=0, pitch=0.0
 **Before committing an imported model to `public/models/`:**
 
 1. **Export**: glTF 2.0 binary (`.glb`); include normals; UVs if a map is used. Then run `npm run bake:models`: meshopt with quantization ("Size and compression rule" below).
-2. **Naming**: short lowercase noun, `<thing>.glb` (as `hoodie.glb`, `mouse.glb`).
-3. **Size**: a room model at most 200 KB, a part model at most 60 KB a LOD (`bake:models` fails over 200 KB). Current: `mouse.glb` 18.6 KB, `hoodie.glb` 175 KB.
+2. **Naming**: short lowercase noun, `<thing>.glb` (as `mouse.glb`).
+3. **Size**: a room model at most 200 KB, a part model at most 60 KB a LOD (`bake:models` fails over 200 KB). Current: `mouse.glb` 18.6 KB.
 4. **Test load**: `loadModel()` succeeds, no console errors.
 5. **Visual test**: `npm run shot` in the room or board view (`CLAUDE.md`).
 
@@ -321,7 +321,7 @@ Measured effect (bytes; `gltf-transform` 4, 2026-11-15; "br" is the brotli trans
 | `mouse.glb`  | 46,800  | 13,363  | 30,200         | 10,856  | 19,076  | 10,010  | 10,652 | 7,173  |
 | `hoodie.glb` | 418,444 | 249,011 | 320,644        | 168,789 | 179,396 | 132,275 | 72,932 | 67,868 |
 
-Both files ship with meshopt since 2026-11-16 (`hoodie.glb` 179,396 bytes, `mouse.glb` 19,076) and meet the 200 KB budget; the loader has the decoder (`setMeshoptDecoder`, `gltf.ts`). The quantized hoodie was checked on a real-GPU room shot, before and after: 40 of 122,100 pixels of the chair differ by more than 8 of 255. Its `TEXCOORD_0` is not quantized (out of the 0 to 1 range). Not measured: decode time.
+Both files shipped with meshopt from 2026-11-16 (`hoodie.glb` 179,396 bytes, `mouse.glb` 19,076) and met the 200 KB budget; the loader has the decoder (`setMeshoptDecoder`, `gltf.ts`). `hoodie.glb` was removed on 2026-12-24 (the owner scrapped the chair's hoodie); `mouse.glb` still ships. The quantized hoodie was checked on a real-GPU room shot, before and after: 40 of 122,100 pixels of the chair differ by more than 8 of 255. Its `TEXCOORD_0` is not quantized (out of the 0 to 1 range). Not measured: decode time.
 
 The map cap has two exceptions, both baked from painters and not held in a model: the room's floor (1024²) and its rug (1024×768), the two largest surfaces seen close.
 

@@ -91,7 +91,7 @@ export function installPasses() {
   if (!board.three) {
     return;
   }
-  const { post } = board.parts();
+  const { post, room } = board.parts();
   const step = (/** @type {object | undefined} */ target, /** @type {string} */ name, /** @type {string} */ label) => {
     if (!target) {
       throw new TypeError(`${label}: the pass is missing`);
@@ -109,6 +109,10 @@ export function installPasses() {
       }
     });
   };
+  // (the city's picture in the window, drawn before the post chain on the frames that draw it: `drawStep`)
+  if (room) {
+    step(Reflect.getPrototypeOf(room) ?? undefined, 'drawOutside', 'City');
+  }
   step(post?.scene, 'render', 'Scene');
   step(post?.scene, 'copyTo', 'Copy');
   step(post?.ao, 'render', 'GTAO');

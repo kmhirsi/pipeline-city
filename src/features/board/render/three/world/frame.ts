@@ -37,7 +37,7 @@ export function frame(w: World, now: number): void {
     return;
   }
   const still = stillStep(w, { now, on: s !== null, g, eye });
-  const draw = drawStep(w, { now, g, near: eye.near });
+  const draw = drawStep(w, { now, g, near: eye.near, gain: eye.gain });
   if (still && draw) {
     keepStill(w);
   }

@@ -7,14 +7,14 @@ import { withCanyon } from './canyon';
 import { Fleet } from './cars';
 import type * as carMaterialTypes from './carMaterial';
 import { land } from './city';
+import { CloudMap } from './cloudmap';
 import { LOW_CELL, LOW_FLEET } from './detail';
 import type * as detailTypes from './detail';
 import { withHaze } from './haze';
 import type * as hazeTypes from './haze';
-import { SHADOW_AT } from './hour';
 import { makeKit } from './kit';
 import type * as kitTypes from './kit';
-import { withLampLight } from './lamplight';
+import { PAINT_K, ROAD_K, withLampLight } from './lamplight';
 import type * as lamplightTypes from './lamplight';
 import type * as leafTypes from './leaf';
 import { lowFacadeMaterial } from './lowfacade';
@@ -27,6 +27,7 @@ import { skyDome, skyMaterial } from './sky';
 import { roofSteam, steamUniforms } from './steam';
 import type * as steamTypes from './steam';
 import { Signals, street } from './street';
+import { SHADOW_AT } from './sunway';
 import type * as streetTypes from './street';
 import { Sweep, sweptMerge } from './sweep';
 import { facadeMaterial } from './towers/facade';
@@ -84,6 +85,8 @@ export interface City {
   signals: Signals;
   sky: threeTypes.ShaderMaterial;
   dome: Mesh;
+  /** The clouds' map, which the sky reads. */
+  cloud: CloudMap;
   /** The layers' objects, for `?debug` (`app/debug/city-layers.ts`). */
   parts: Record<string, threeTypes.Object3D[]>;
   /** Materials of the view's own, outside the kit. */
@@ -213,18 +216,23 @@ function addTraffic(
 }
 
 /** The sky round the camera, and its small copy the environment sees. */
-function addSky({ scene, envScene }: CityBase, low: boolean): { sky: threeTypes.ShaderMaterial; dome: Mesh } {
+function addSky({ scene, envScene }: CityBase, low: boolean): Pick<City, 'sky' | 'dome' | 'cloud'> {
   const sky = skyMaterial(low),
     dome = skyDome(sky, 15_000);
   scene.add(dome);
   envScene.add(skyDome(sky, 100));
-  return { sky, dome };
+  return { sky, dome, cloud: new CloudMap(low) };
 }
 
 /** The lamps' pools on the ground, the street canyon's shade, the haze on every material in place of fog. */
 function patchMaterials({ scene, lampLight, haze }: CityBase, k: kitTypes.Kit, palette: threeTypes.Material[]): void {
-  for (const m of [k.asphalt, k.paving, k.kerb]) {
+  withLampLight(k.asphalt, lampLight, ROAD_K);
+  for (const m of [k.paving, k.kerb]) {
     withLampLight(m, lampLight);
+  }
+  // (the road's paint shows in the lamps' light; with the palette cut it is in the palette's meshes)
+  for (const m of [k.paint, k.yellow, ...palette]) {
+    withLampLight(m, lampLight, PAINT_K);
   }
   for (const m of [k.asphalt, k.paving, k.kerb, k.paint, k.yellow, ...palette]) {
     withCanyon(m);
@@ -245,7 +253,6 @@ function addLights({ scene, sun, bounce, moon }: CityBase, lampAt: readonly Vect
   sun.shadow.normalBias = 0.04;
   sun.shadow.autoUpdate = false;
   sun.target.position.copy(SHADOW_AT);
-  bounce.position.set(0.15, 0.35, 1).multiplyScalar(300);
   scene.add(sun, sun.target, bounce, moon);
   return lampAt.map((p) => {
     const l = new PointLight(0xff_c9_8a, 0, 45, 2);

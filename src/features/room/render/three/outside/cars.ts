@@ -1,4 +1,4 @@
-// The cars (`traffic.ts` moves them, `plan.ts` parks the rest): a hatchback, a saloon and an estate, each a body extruded from its side
+// The cars (`traffic.ts` moves them, `plan.ts` parks the rest): a hatchback, a saloon, an estate, an off-roader, a cab and a van, each a body extruded from its side
 // profile with rounded edges and its wheel arches cut, a glasshouse set in from the body's sides under a roof in the paint, a pillar, mirrors,
 // wheels with rims, lamps, a grille and plates; far off, a box with its lamps (`carModel.ts`). All are on one material (`carMaterial.ts`)
 // that paints each part (the paint is the car's own colour) and lights the lamps: a moving car's head and tail lamps at night, its brake
@@ -111,7 +111,7 @@ export class Fleet {
     this.avenueClip = this.capped ? CLIP_AVENUE_LOW : Infinity;
     const mat = carMaterial(light, !this.capped),
       n = traffic.cars.length,
-      geos = MODELS.map((_, i) => carGeometry(i)).slice(0, models),
+      geos = MODELS.slice(0, models).map((_, i) => carGeometry(i, !this.capped)),
       box = farGeometry();
     this.mat = mat;
     withHaze(mat, haze);

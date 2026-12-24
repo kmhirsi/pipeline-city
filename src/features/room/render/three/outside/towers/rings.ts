@@ -16,7 +16,7 @@
 // each in its own light. A thin lit thing keeps a pixel's width far off, or it would flash as the view moves.
 import type { BufferGeometry, Sphere } from 'three';
 import { LOW_NEAR_RINGS } from '../detail';
-import { GRID } from '../plan';
+import { GRID, behindUs } from '../plan';
 import { ballOf, bearing } from '../sweep';
 import { footOf } from './basics';
 import { block, building } from './building';
@@ -99,7 +99,8 @@ export function* massSteps(
     m.washes = washes;
     for (const b of ring.toSorted((p, q) => midOf(p) - midOf(q))) {
       const away = awayOf(b);
-      if (blocks && away >= LOW_WHOLE) {
+      // (a building behind our facade's plane is plain at every detail: no eye sees it, only its shadow falls into the view)
+      if ((blocks && away >= LOW_WHOLE) || behindUs(footOf(b))) {
         block(m, b, away);
       } else {
         building(m, b, away);

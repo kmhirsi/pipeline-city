@@ -46,7 +46,7 @@ function sunAndScreen({ room, R }: Build): void {
 
 /**
  * The window's light, the sun, the screen's; then the room's own reflections: the studio's environment at first (`env`), set on each of its
- * materials so the evening can dim them, then the probe's; a model that loads late (the mouse, the hoodie) joins them.
+ * materials so the evening can dim them, then the probe's; a model that loads late (the mouse) joins them.
  */
 export function lightRig(b: Build, env: Texture | null): void {
   const { room, R } = b;
