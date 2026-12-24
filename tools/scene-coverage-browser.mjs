@@ -110,7 +110,8 @@ export const SCENES = {
     await openMenu(page, url);
     await page.click('.pl-row:has-text("New game")');
     await page.click('.ng-card[data-mode="sandbox"]');
-    await page.click('button:has-text("Start")');
+    // (by its class: the Campaign card is a button too, and its "starter crate" matches a text search for Start)
+    await page.click('.pl-menu.newgame .pl-row.hero');
     // a production build has no dev hook: wait for the canvas
     await (prod
       ? page.waitForSelector('canvas', { timeout: 60_000 })

@@ -78,8 +78,10 @@ async function launch() {
 async function startSandbox(p) {
   await p.goto(url);
   await p.waitForTimeout(1500);
-  await p.click('text=Sandbox');
-  await p.click('button:has-text("Start")');
+  // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
+  await p.click('.pl-row:has-text("New game")');
+  await p.click('.ng-card[data-mode="sandbox"]');
+  await p.click('.pl-menu.newgame .pl-row.hero');
   await p.waitForFunction(() => Boolean(globalThis.__board), null, { timeout: 30_000 });
   await p.waitForTimeout(2500);
 }

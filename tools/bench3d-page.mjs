@@ -26,8 +26,10 @@ export async function openGame(browser) {
   // a cold server transforms every module on the first load and may reload the page for a new dependency: warm it, then start clean
   await load(page, 180_000, 2000);
   await load(page, 60_000, 1500);
-  await page.click('text=Sandbox');
-  await page.click('button:has-text("Start")');
+  // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
+  await page.click('.pl-row:has-text("New game")');
+  await page.click('.ng-card[data-mode="sandbox"]');
+  await page.click('.pl-menu.newgame .pl-row.hero');
   await page.waitForFunction(ready, null, { timeout: 30_000 });
   await page.waitForTimeout(3000);
   await page.waitForFunction(built, null, { timeout: 30_000 });

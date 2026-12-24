@@ -164,7 +164,8 @@ try {
     // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
     await p.click('.pl-row:has-text("New game")');
     await p.click('.ng-card[data-mode="sandbox"]');
-    await p.click('button:has-text("Start")');
+    // (by its class: the Campaign card is a button too, and its "starter crate" matches a text search for Start)
+    await p.click('.pl-menu.newgame .pl-row.hero');
     if (PROD) {
       await p.waitForSelector('canvas', { timeout: 20_000 });
     } else {
@@ -176,7 +177,10 @@ try {
   // (the optimized build has no `window.__board` to wait for: its first frame frames the room again, so give it time before a flight is asked)
   await p.waitForTimeout(PROD ? 9000 : 2500);
   const hour = flag('hour');
-  if (hour !== '') {
+  if (hour !== '' && PROD) {
+    // (setHour imports a source module, which only the dev server serves)
+    console.log('--hour needs the dev server: the optimized build shows the local hour.');
+  } else if (hour !== '') {
     await p.evaluate(setHour, Number(hour));
   }
   const preset = flag('preset');
