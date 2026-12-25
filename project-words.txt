@@ -14,8 +14,8 @@ eyewatch
 framemodel
 frameview
 glasspass
+glowroom
 leword
-mirrorhides
 nicback
 nicctl
 nicjack
