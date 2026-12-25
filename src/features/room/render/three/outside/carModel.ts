@@ -24,8 +24,11 @@ const HEIGHT: Record<Tail, number> = { hatch: 1.47, boot: 1.43, estate: 1.5, suv
   WIDE: Record<Tail, number> = { hatch: WIDTH, boot: WIDTH, estate: WIDTH, suv: 1.92, cab: WIDTH, van: 1.96 },
   BELTS: Record<Tail, number> = { hatch: BELT, boot: BELT, estate: BELT, suv: 1.08, cab: BELT, van: 1.14 };
 
-/** A vertex's part (`carMaterial.ts` paints by it). `Cab`: a cab's own yellow, whatever the car's paint; `Sign`: its roof sign, lit at night. */
-enum Part {
+/**
+ * A vertex's part (`carMaterial.ts` paints by it). `Cab`: a cab's own yellow, whatever the car's paint; `Sign`: its roof sign, lit at night.
+ * A heavy's (`heavyModel.ts`): `Panel` its off-white body, `Window` a bus's side glass (its cabin lit at night), `Led` its route sign and markers.
+ */
+export enum Part {
   Paint = 0,
   Glass = 1,
   Tyre = 2,
@@ -36,10 +39,13 @@ enum Part {
   Trim = 7,
   Cab = 8,
   Sign = 9,
+  Panel = 10,
+  Window = 11,
+  Led = 12,
 }
 
-type Piece = [threeTypes.BufferGeometry, Part];
-type Point = readonly [number, number];
+export type Piece = [threeTypes.BufferGeometry, Part];
+export type Point = readonly [number, number];
 type Corner = readonly [number, number, number];
 
 /** What a model's pieces are placed by: its tail, half its length, its height, its bonnet's length, its width, its belt line and that against a small car's (`k`), its paint's part. */
@@ -60,7 +66,7 @@ const decked = (tail: Tail): boolean => tail === 'boot' || tail === 'cab';
 const long = (tail: Tail): boolean => tail === 'estate' || tail === 'suv' || tail === 'van';
 
 /** A shape of (x, y) points, extruded `w` wide across z about the middle, its edges rounded by `round`. */
-function extrude(pts: readonly Point[], w: number, round: number): threeTypes.BufferGeometry {
+export function extrude(pts: readonly Point[], w: number, round: number): threeTypes.BufferGeometry {
   const g = new ExtrudeGeometry(new Shape(pts.map(([x, y]) => new Vector2(x, y))), {
     depth: w - 2 * round,
     bevelEnabled: true,
@@ -74,33 +80,38 @@ function extrude(pts: readonly Point[], w: number, round: number): threeTypes.Bu
 }
 
 /** A box between two corners. */
-const box = ([x0, y0, z0]: Corner, [x1, y1, z1]: Corner): threeTypes.BufferGeometry =>
+export const box = ([x0, y0, z0]: Corner, [x1, y1, z1]: Corner): threeTypes.BufferGeometry =>
   new BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate(
     (x0 + x1) / 2,
     (y0 + y1) / 2,
     (z0 + z1) / 2,
   );
 
-/** The arc over a wheel at x, from its back to its front (the body's lower edge runs that way). */
-function arch(x: number): [number, number][] {
-  const out: [number, number][] = [[x - ARCH, SILL]];
+/**
+ * The arc over a wheel at x, from its back to its front (the body's lower edge runs that way): over a wheel of radius `wheel`, an arch of
+ * `r`, from a sill at `sill` (a car's, by default).
+ */
+export function arch(x: number, [wheel, r, sill]: Corner = [WHEEL, ARCH, SILL]): [number, number][] {
+  const out: [number, number][] = [[x - r, sill]];
   for (let i = 0; i <= SEG.wheelArch; i++) {
     const a = Math.PI - (i / SEG.wheelArch) * Math.PI;
-    out.push([x + Math.cos(a) * ARCH, WHEEL + Math.sin(a) * ARCH]);
+    out.push([x + Math.cos(a) * r, wheel + Math.sin(a) * r]);
   }
-  out.push([x + ARCH, SILL]);
+  out.push([x + r, sill]);
   return out;
 }
 
-/** Pieces into one geometry, each vertex's part in `part`. */
-function merge(pieces: Piece[]): threeTypes.BufferGeometry {
+/** Pieces into one geometry, each vertex's part in `part`, its form in `form` (a heavy's: 0 the bus, 1 the truck; a car's 0). */
+export function merge(pieces: Piece[], form = 0): threeTypes.BufferGeometry {
   return must(
     mergeGeometries(
       pieces.map(([g, p]) => {
         const n = g.index ? g.toNonIndexed() : g;
         n.deleteAttribute('uv');
         n.clearGroups();
-        const parts = new Float32Array(attribute(n, 'position').count).fill(p);
+        const { count } = attribute(n, 'position'),
+          parts = new Float32Array(count).fill(p);
+        n.setAttribute('form', new Float32BufferAttribute(new Float32Array(count).fill(form), 1));
         return n.setAttribute('part', new Float32BufferAttribute(parts, 1));
       }),
     ),

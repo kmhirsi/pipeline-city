@@ -8,12 +8,12 @@
     "sum": "8f22b461"
   },
   "Group#19": {
-    "meshes": 16,
-    "draws": 16,
+    "meshes": 17,
+    "draws": 17,
     "tris": 281466,
-    "verts": 45582,
+    "verts": 52296,
     "instances": 1618,
-    "sum": "2e63a01f"
+    "sum": "41db4c48"
   },
   "Mesh#1": {
     "meshes": 1,

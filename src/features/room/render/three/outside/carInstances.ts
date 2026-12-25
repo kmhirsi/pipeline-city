@@ -39,12 +39,18 @@ export function upload(a: threeTypes.BufferAttribute, from: number, n: number): 
   a.needsUpdate = true;
 }
 
-/** An instanced mesh of up to `n` on a geometry of its own (its attributes shared), with its per-car paint and lamps; placed each draw (`Fleet.update`). */
+/**
+ * An instanced mesh of up to `n` on a geometry of its own (its attributes shared), with its per-car paint and lamps; placed each draw
+ * (`Fleet.update`). Its `pick`: the form a heavy is (`heavyModel.ts`, 0 for every car), a pool's reach for a heavy (`carGround.ts`).
+ */
 export function fleetMesh(g: threeTypes.BufferGeometry, m: threeTypes.Material, n: number): InstancedMesh {
   const geo = g.clone();
-  const lit = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
+  const lit = new InstancedBufferAttribute(new Float32Array(n * 2), 2),
+    pick = new InstancedBufferAttribute(new Float32Array(n), 1);
   lit.setUsage(DynamicDrawUsage);
+  pick.setUsage(DynamicDrawUsage);
   geo.setAttribute('lit', lit);
+  geo.setAttribute('pick', pick);
   const im = new InstancedMesh(geo, m, n);
   im.instanceColor = new InstancedBufferAttribute(new Float32Array(n * 3), 3);
   im.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -83,10 +89,22 @@ export function turned(a: Float32Array, i: number, { x, z, c, s }: Pose): void {
   a[o + 15] = 1;
 }
 
+/** A matrix of an instance array scaled along the car's frame: `sx` along it, `sy` up, `sz` across (a heavy as the far box, its shadow). */
+export function stretch(a: Float32Array, i: number, [sx, sy, sz]: readonly [number, number, number]): void {
+  const o = i * 16;
+  for (let r = 0; r < 3; r++) {
+    a[o + r] = must(a[o + r]) * sx;
+    a[o + 4 + r] = must(a[o + 4 + r]) * sy;
+    a[o + 8 + r] = must(a[o + 8 + r]) * sz;
+  }
+}
+
 const PAINT = CAR_COLOURS.map((c) => new Color(c));
-/** An instance's paint into a colour array. */
+/** A heavy's off-white, as the far box paints it. */
+const PANEL = new Color(0.8, 0.81, 0.78);
+/** An instance's paint into a colour array (`colour` -1: a heavy's off-white). */
 export function paint(a: Float32Array, k: number, colour: number): void {
-  const c = must(PAINT[colour]);
+  const c = colour < 0 ? PANEL : must(PAINT[colour]);
   a[k * 3] = c.r;
   a[k * 3 + 1] = c.g;
   a[k * 3 + 2] = c.b;

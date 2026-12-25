@@ -17,6 +17,8 @@ export const CAR_R = 3;
  */
 export const SHADE_R = CAR_R * 1.5,
   POOL_R = 17.5;
+/** How much further each ball reaches round a heavy (a bus, a truck: `HEAVIES`) than round a car (m): half a bus's length over a car's. */
+export const HEAVY_R = 4;
 
 /** Where a ball stands to a frustum: -1 out of it, else the planes it crosses (a bit each, so 0 when it is wholly in it). */
 export function within(f: threeTypes.Frustum, b: threeTypes.Sphere): number {

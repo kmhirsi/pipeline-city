@@ -10,12 +10,12 @@ import {
 } from 'three';
 import type * as threeTypes from 'three';
 import { assert, describe, expect, it } from 'vitest';
-import { FULL_LOW, Fleet, carMaterial, ownAvenue, parkCells, reach, share, within } from './cars';
+import { FULL_LOW, Fleet, HEAVY_R, carMaterial, ownAvenue, parkCells, reach, share, within } from './cars';
 import type { HazeUniforms } from './haze';
 import { LOW_FLEET } from './detail';
 import { FLOOR_UP, GRID, buildings, parked, rng } from './plan';
 import type * as planTypes from './plan';
-import { Traffic } from './traffic';
+import { Traffic, isHeavy } from './traffic';
 import type * as trafficTypes from './traffic';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -282,17 +282,19 @@ function inView(
   let shade = 0,
     pool = 0;
   for (const c of tr.cars) {
-    const { x, z } = tr.pose(c);
-    if (seen.intersectsSphere(ball([x, 1.5, z], 3))) {
+    const { x, z } = tr.pose(c),
+      // (a bus or truck is longer: its balls are HEAVY_R larger)
+      more = isHeavy(c.model) ? HEAVY_R : 0;
+    if (seen.intersectsSphere(ball([x, 1.5, z], 3 + more))) {
       body.push(key(x, z));
       if (Math.hypot(x - eyeAt.ex, z - eyeAt.ez) < 260) {
         close.push(key(x, z));
       }
     }
-    if (seen.intersectsSphere(ball([x, 0, z], 4.5))) {
+    if (seen.intersectsSphere(ball([x, 0, z], 4.5 + more))) {
       shade++;
     }
-    if (seen.intersectsSphere(ball([x, 0, z], 17.5))) {
+    if (seen.intersectsSphere(ball([x, 0, z], 17.5 + more))) {
       pool++;
     }
   }
@@ -397,8 +399,9 @@ describe('cars', () => {
     it('Low: one full model and the far box for moving cars, those whose share is under LOW_FLEET', () => {
       const tr = new Traffic(),
         low = new Fleet(tr, parked(), { light: { night: { value: 0 } }, haze: haze(), scale: LOW_FLEET, models: 1 });
-      expect(meshes(low)).toHaveLength(2);
-      expect(inside(low).near).toHaveLength(1);
+      // (one full car model, the bus and truck mesh, and the far box)
+      expect(meshes(low)).toHaveLength(3);
+      expect(inside(low).near).toHaveLength(2);
       // (the share is picked before the clip, so an eye sees at most that many: the clip of Low leaves some of the fleet out of reach of one eye)
       low.update(0.1, { x: GRID.av0, z: 0 });
       const seenNow = meshes(low).reduce((s, im) => s + im.count, 0);

@@ -72,8 +72,9 @@ if (fKind == 0 || fKind == 6) {
   float fHold = 1.3;
 #ifdef F_HIGH
   // (High: an office zone some bays wide at the brightest light is one white panel, and the bloom gives it a halo no other window has: its
-  // lamps are held lower, and its panes too)
-  float fWideZone = (1.0 - home) * smoothstep(1.0, 2.0, zw * zh);
+  // lamps are held lower, and its panes too. A zone is wide by its bays or by its lit glass in metres: a band front's one bay is a ribbon
+  // window 6 m across, a blob in the bloom as two bays of a grid are)
+  float fWideZone = (1.0 - home) * max(smoothstep(1.0, 2.0, zw * zh), smoothstep(3.0, 5.0, zw * zh * vLook.x * win.x));
   kz = min(kz, mix(1.5, 0.95, fWideZone));
   fHold = mix(1.3, 0.8, fWideZone * (1.0 - shop));
 #endif

@@ -17,16 +17,22 @@ import { HAZE_FN } from './haze';
 import type * as hazeTypes from './haze';
 import type * as planTypes from './plan';
 
-/** The lights on the road: ahead of a car the pool of its head lamps, behind it the red of its tail lamps, dimmed by the haze. */
+/**
+ * The lights on the road: ahead of a car the pool of its head lamps, behind it the red of its tail lamps, dimmed by the haze. A heavy's
+ * (`pick`: how far its ends are past a car's, m) are moved out to its ends.
+ */
 const POOL_VERT = /* glsl */ `
 attribute float kind;
+attribute float pick;
 attribute vec2 lit;
 varying vec2 vUv;
 varying float vKind;
 varying vec2 vLit;
 varying vec3 vW;
 void main() {
-  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  p.x += sign(p.x) * pick;
+  vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0);
   vW = w.xyz; vUv = uv; vKind = kind; vLit = lit;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;

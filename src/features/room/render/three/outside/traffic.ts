@@ -22,6 +22,34 @@ export const MODELS = [
 ] as const;
 /** Up to which draw (0 to 1) each of `MODELS` is picked: most are small cars, a cab in eight, a van now and then. */
 const PICK = [0.3, 0.5, 0.63, 0.81, 0.93, 1] as const;
+/** The heavy models after `MODELS` (`heavyModel.ts` builds them): a city bus and a box truck, their lengths (m), widths and heights. */
+export const HEAVIES = [
+  { kind: 'bus', len: 12.2, wide: 2.55, tall: 3.1 },
+  { kind: 'truck', len: 8.2, wide: 2.45, tall: 3.5 },
+] as const;
+/** The share of a lane's cars that is a bus, on an avenue and on a street, and the share that is a truck (the heavies' own draw). */
+const BUSES = { avenue: 0.12, street: 0.02 } as const,
+  TRUCKS = 0.05;
+/** The heavies' own random stream, beside the traffic's (its draws stay as they were). */
+const HEAVY_SEED = 0x6b_75_73;
+/** A heavy drives a little slower than the speed its lane wants. */
+const HEAVY_PACE = 0.85;
+
+/** Whether a model is one of `HEAVIES`. */
+export const isHeavy = (model: number): boolean => model >= MODELS.length;
+
+/** Which model a car is: one of `HEAVIES` by the heavies' draw `h`, else of `MODELS` by the traffic's `q`. */
+function modelFor(q: number, h: number, avenue: boolean): number {
+  const bus = avenue ? BUSES.avenue : BUSES.street;
+  if (h < bus) {
+    return MODELS.length;
+  }
+  return h < bus + TRUCKS ? MODELS.length + 1 : modelOf(q);
+}
+
+/** A model's length (m). */
+const lengthOf = (model: number): number =>
+  (isHeavy(model) ? HEAVIES[model - MODELS.length]?.len : MODELS[model]?.len) ?? 4.5;
 /** The gap a car starts with to the one ahead, in its headways: the least and the range over it, on a street and on an avenue (busier). */
 const SPREAD = { street: [1, 3.5], avenue: [0.55, 1.9] } as const;
 
@@ -152,15 +180,17 @@ export class Traffic {
   t = 0;
 
   constructor(seed = 41) {
-    const r = rng(seed);
+    const r = rng(seed),
+      h = rng(seed ^ HEAVY_SEED);
     this.lanes = this.routes.map((rt, ri) => {
       const lane: Mover[] = [];
       // spread over the route, front first, a gap that ranges from close to wide
-      const [least, more] = Math.abs(rt.dz) > 0.5 ? SPREAD.avenue : SPREAD.street;
+      const avenue = Math.abs(rt.dz) > 0.5,
+        [least, more] = avenue ? SPREAD.avenue : SPREAD.street;
       for (let s = rt.len - r() * 30; s > 0;) {
-        const model = modelOf(r()),
-          len = MODELS[model]?.len ?? 4.5,
-          v0 = rt.v0 * (0.85 + r() * 0.3);
+        const model = modelFor(r(), h(), avenue),
+          len = lengthOf(model),
+          v0 = rt.v0 * (0.85 + r() * 0.3) * (isHeavy(model) ? HEAVY_PACE : 1);
         lane.push({
           route: ri,
           s,

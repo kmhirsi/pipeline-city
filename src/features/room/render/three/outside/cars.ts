@@ -2,7 +2,7 @@
 // profile with rounded edges and its wheel arches cut, a glasshouse set in from the body's sides under a roof in the paint, a pillar, mirrors,
 // wheels with rims, lamps, a grille and plates; far off, a box with its lamps (`carModel.ts`). All are on one material (`carMaterial.ts`)
 // that paints each part (the paint is the car's own colour) and lights the lamps: a moving car's head and tail lamps at night, its brake
-// lights. The cars are instanced, a draw per model. Under each car its soft shadow; at night the pool of a moving car's head lamps on the
+// lights. The cars are instanced, a draw per model; the bus and the truck share one draw (`heavyModel.ts`). Under each car its soft shadow; at night the pool of a moving car's head lamps on the
 // road ahead, the red of its tail lamps behind (`carGround.ts`). The parked cars: `carParked.ts`; the moving ones: `carDrive.ts`.
 /* oxlint-disable import/max-dependencies -- the fleet puts together each part of the cars */
 import { Group, InstancedMesh } from 'three';
@@ -17,13 +17,14 @@ import { carGeometry, farGeometry } from './carModel';
 import { parkedMeshes, placeParked } from './carParked';
 import type * as carParkedTypes from './carParked';
 import { withHaze } from './haze';
+import { heavyGeometry } from './heavyModel';
 import type * as hazeTypes from './haze';
 import { GRID } from './plan';
 import type * as planTypes from './plan';
 import { MODELS } from './traffic';
 import type * as trafficTypes from './traffic';
 
-export { ownAvenue, reach, within } from './carCull';
+export { HEAVY_R, ownAvenue, reach, within } from './carCull';
 export { FULL_LOW, share } from './carDrive';
 export { carMaterial } from './carMaterial';
 export { parkCells } from './carParked';
@@ -121,8 +122,10 @@ export class Fleet {
       this.group.add(im);
     }
     this.park();
-    // the moving ones: each model near, the box far off
-    this.near = geos.map((g) => fleetMesh(g, mat, n));
+    // the moving ones: each model near, the bus and the truck in one mesh after them (`heavyModel.ts`), the box far off
+    const heavy = heavyGeometry(!this.capped);
+    this.near = [...geos.map((g) => fleetMesh(g, mat, n)), fleetMesh(heavy, mat, n)];
+    heavy.dispose();
     this.far = fleetMesh(box, mat, n);
     this.moving = [...this.near, this.far];
     for (const im of this.moving) {
@@ -179,11 +182,13 @@ export class Fleet {
       upload(im.instanceMatrix, 0, im.count);
       upload(must(im.instanceColor), 0, im.count);
       upload(attribute(im.geometry, 'lit'), 0, im.count);
+      upload(attribute(im.geometry, 'pick'), 0, im.count);
     }
     const { pools, shades } = this;
     pools.count = lit;
     upload(pools.instanceMatrix, 0, pools.count);
     upload(attribute(pools.geometry, 'lit'), 0, pools.count);
+    upload(attribute(pools.geometry, 'pick'), 0, pools.count);
     shades.count = this.parked + n;
     upload(shades.instanceMatrix, this.parked, n);
   }

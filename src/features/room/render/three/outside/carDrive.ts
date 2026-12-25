@@ -1,10 +1,11 @@
 // A draw of the moving cars (`cars.ts`): lane by lane the stretch in view, each car there its shadow, its pools of light at night, and its
 // body, the full model near the eye and the box past it.
 import type * as threeTypes from 'three';
-import { CAR_R, POOL_R, SHADE_R, ownAvenue, reach } from './carCull';
-import { floats, must, paint, turned } from './carInstances';
+import { CAR_R, HEAVY_R, POOL_R, SHADE_R, ownAvenue, reach } from './carCull';
+import { floats, must, paint, stretch, turned } from './carInstances';
 import type * as carInstancesTypes from './carInstances';
 import { heading } from './plan';
+import { HEAVIES, MODELS, isHeavy } from './traffic';
 import type * as trafficTypes from './traffic';
 
 /**
@@ -27,9 +28,18 @@ export function share(lane: number, place: number): number {
   return (h >>> 0) / 4_294_967_296;
 }
 
-/** A moving car's stretch along the route, m: round its body (`BODY`), and round its shadow and pools (`AROUND`). */
+/** A moving car's stretch along the route, m: round its body (`BODY`), and round its shadow and pools (`AROUND`); a heavy's (`_H`, wider). */
 const AROUND = [0, 0],
-  BODY = [0, 0];
+  BODY = [0, 0],
+  AROUND_H = [0, 0],
+  BODY_H = [0, 0];
+
+/** The car the far box and the shadow are made for (m): its length, its width, its glass's top. */
+const BOX = { len: 4.5, wide: 1.78, tall: 1.42 } as const;
+
+/** A heavy's own (`HEAVIES`), or none for a car. */
+const heavyOf = (car: trafficTypes.Mover): (typeof HEAVIES)[number] | undefined =>
+  isHeavy(car.model) ? HEAVIES[car.model - MODELS.length] : undefined;
 
 const outside = (m: number, [from, to]: number[]): boolean => m < must(from) || m > must(to);
 
@@ -94,14 +104,26 @@ function firstWithin(cars: readonly trafficTypes.Mover[], to: number): number {
   return k;
 }
 
-/** A car's body: the full model near the eye, the box past it, with its paint and its lamps. */
+/**
+ * A car's body: the full model near the eye, the box past it, with its paint and its lamps. A heavy near is its form of the last mesh
+ * (`heavyModel.ts`, by its `pick`); far off, the box stretched to its size, in its off-white.
+ */
 function body({ near, far, range }: Moving, eye: Frame['eye'], { car, at }: Spot): void {
   const ox = at.x - eye.x,
-    oz = at.z - eye.z;
-  const im = ox * ox + oz * oz < range * range ? must(near[Math.min(car.model, near.length - 1)]) : far;
-  const k = im.count++;
-  turned(floats(im.instanceMatrix), k, at);
-  paint(floats(im.instanceColor), k, car.colour);
+    oz = at.z - eye.z,
+    heavy = heavyOf(car),
+    close = ox * ox + oz * oz < range * range;
+  const carMesh = (): threeTypes.InstancedMesh | undefined =>
+    heavy ? near.at(-1) : near[Math.min(car.model, near.length - 2)];
+  const im = close ? must(carMesh()) : far;
+  const k = im.count++,
+    a = floats(im.instanceMatrix);
+  turned(a, k, at);
+  floats(im.geometry.getAttribute('pick'))[k] = heavy && close ? car.model - MODELS.length : 0;
+  if (heavy && !close) {
+    stretch(a, k, [heavy.len / BOX.len, heavy.tall / BOX.tall, heavy.wide / BOX.wide]);
+  }
+  paint(floats(im.instanceColor), k, heavy && !close ? -1 : car.colour);
   lamps(floats(im.geometry.getAttribute('lit')), k, car);
 }
 
@@ -131,15 +153,18 @@ function driveLane(m: Moving, { eye, night }: Frame, lane: Lane): number {
   const { route, cars } = lane,
     sa = floats(m.shades.instanceMatrix),
     pa = floats(m.pools.instanceMatrix),
-    pl = floats(m.pools.geometry.getAttribute('lit'));
+    pl = floats(m.pools.geometry.getAttribute('lit')),
+    reaches = floats(m.pools.geometry.getAttribute('pick'));
   let count = lane.first;
-  for (let q = firstWithin(cars, must(AROUND[1])); q < cars.length; q++) {
+  // (the heavies' stretches hold the cars': the lane is walked over them, each car tested on its own)
+  for (let q = firstWithin(cars, must(AROUND_H[1])); q < cars.length; q++) {
     const c = must(cars[q]);
-    if (c.s - c.len / 2 < must(AROUND[0])) {
+    if (c.s - c.len / 2 < must(AROUND_H[0])) {
       break;
     }
-    const along = m.traffic.front(c, lane.phase) - c.len / 2;
-    if (outside(along, AROUND)) {
+    const along = m.traffic.front(c, lane.phase) - c.len / 2,
+      heavy = heavyOf(c);
+    if (outside(along, heavy ? AROUND_H : AROUND)) {
       continue;
     }
     const at = { x: route.x + route.dx * along, z: route.z + route.dz * along, ...lane.turn };
@@ -147,12 +172,16 @@ function driveLane(m: Moving, { eye, night }: Frame, lane: Lane): number {
       continue;
     }
     turned(sa, m.parked + count, at);
+    if (heavy) {
+      stretch(sa, m.parked + count, [heavy.len / BOX.len, 1, heavy.wide / BOX.wide]);
+    }
     if (night) {
       turned(pa, count, at);
       lamps(pl, count, c);
+      reaches[count] = heavy ? (heavy.len - BOX.len) / 2 : 0;
     }
     count++;
-    if (!outside(along, BODY)) {
+    if (!outside(along, heavy ? BODY_H : BODY)) {
       body(m, eye, { car: c, place: q, at });
     }
   }
@@ -166,11 +195,14 @@ export function driveCars(m: Moving, frame: Frame): number {
   let n = 0;
   for (const [index, route] of tr.routes.entries()) {
     const cars = must(tr.lanes[index]);
-    reach(route, seen, { y: 0, r: night ? POOL_R : SHADE_R, out: AROUND });
-    if (cars.length === 0 || must(AROUND[0]) > must(AROUND[1])) {
+    const r = night ? POOL_R : SHADE_R;
+    reach(route, seen, { y: 0, r: r + HEAVY_R, out: AROUND_H });
+    if (cars.length === 0 || must(AROUND_H[0]) > must(AROUND_H[1])) {
       continue;
     }
+    reach(route, seen, { y: 0, r, out: AROUND });
     reach(route, seen, { y: CAR_R / 2, r: CAR_R, out: BODY });
+    reach(route, seen, { y: CAR_R / 2, r: CAR_R + HEAVY_R, out: BODY_H });
     const rot = heading(route.dx, route.dz);
     const turn = { c: Math.cos(rot), s: Math.sin(rot) };
     const lane: Lane = { index, route, cars, phase: tr.phase(index), turn, own: ownAvenue(route), first: n };
