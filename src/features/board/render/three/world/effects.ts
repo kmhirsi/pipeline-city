@@ -4,6 +4,23 @@ import { snapshot } from '@/app/store';
 import { rebuild } from './rebuild';
 import type { Core } from './world';
 
+/**
+ * A lost context is back: every program is gone, so nothing waits for the old ones. A new board or case on its way shows at once, and the frame
+ * links the picture's programs again (`warmStep`).
+ */
+function restored(c: Core): void {
+  const { held, stage } = c;
+  held.linking = null;
+  held.warmed = false;
+  held.moves.wait = null;
+  if (held.next) {
+    held.next.programs = [];
+  }
+  stage.shadows.reset();
+  rebuild(c);
+  stage.demand.ask();
+}
+
 /** Snapshot, size and context: each asks for a new picture. */
 export function followPage(c: Core): void {
   const { stage } = c;
@@ -19,6 +36,6 @@ export function followPage(c: Core): void {
     stage.demand.ask(); // (a new size clears the canvas)
   }).observe(stage.host);
   stage.canvas.addEventListener('webglcontextrestored', () => {
-    stage.demand.ask();
+    restored(c);
   });
 }

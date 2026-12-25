@@ -37,10 +37,11 @@ export function ownerOf(o: threeTypes.Object3D | null): threeTypes.Object3D | nu
   return null;
 }
 
+/** The object with this id. What only goes along with it and answers a pick for it (`userData.along`: a drive's cables) is not it. */
 export function findById(root: threeTypes.Object3D, id: string): threeTypes.Object3D | null {
   let found: threeTypes.Object3D | null = null;
   root.traverse((o) => {
-    if (!found && o.userData['id'] === id) {
+    if (!found && o.userData['id'] === id && o.userData['along'] === undefined) {
       found = o;
     }
   });

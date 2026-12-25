@@ -5,8 +5,9 @@ import { deviceSpec } from '@/features/board/sim/board';
 import { cablesLost } from '@/features/board/sim/cables';
 import { OUTSIDE } from '@/features/board/sim/cableList';
 import type { ScriptStep } from '@/features/board/sim/buildscript';
+import { assemblyOf } from '../partmotion';
 import type { InstalledDevice, Object3D } from './types';
-import { CABLE_QUICK, inTurn } from './tuning';
+import { CABLE_QUICK } from './tuning';
 import { motionOf } from './parts';
 import { StageMotion } from './motion';
 
@@ -56,9 +57,7 @@ export abstract class StageTakeOut extends StageMotion {
       this.keep(obj, d);
     }
     // the cables that go with the part (a supply's leads and cord, a monitor's cables) are taken back into their hole first
-    await inTurn(cablesLost(this.board, d.id).values(), async (id) => {
-      await this.reelIn(id);
-    });
+    await this.together([...cablesLost(this.board, d.id)], async (id, hand) => this.reelIn(id, hand));
     await this.unseat(node, motionOf(kind, d.slot, this.board));
     if (this.dead) {
       return;
@@ -100,7 +99,7 @@ export abstract class StageTakeOut extends StageMotion {
       this.keep(p.obj, p.x);
     }
     const objs = parts.map((p) => p.obj);
-    await this.playAll(objs, 'assembly', 'out');
+    await this.playAll(objs, assemblyOf(d.slot), 'out');
     if (this.dead) {
       return true;
     }

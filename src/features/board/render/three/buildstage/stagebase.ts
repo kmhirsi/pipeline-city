@@ -2,7 +2,8 @@
 import type { OrbitView } from '@/core/render/three/camera';
 import type { Post } from '@/core/render/three/post';
 import type { ProgramRanks } from '@/core/render/three/drawsort';
-import type { HandHost, PlugHand } from '../plughand3d';
+import { PlugHand } from '../plughand3d';
+import type * as plughandTypes from '../plughandtypes';
 import type { BoardLive3D } from '../boardlive3d';
 import type { Lens3D } from '../lens3d';
 import type { RenderContext } from '@/core/render/three/init';
@@ -24,14 +25,39 @@ export abstract class StageBase extends StageState {
   protected abstract H: number;
   /** What the constructor calls of the later layers. */
   protected abstract frameView(): OrbitView;
-  protected abstract handHost(): HandHost;
+  protected abstract handHost(): plughandTypes.HandHost;
   protected abstract listen(el: HTMLCanvasElement): void;
   protected abstract warmModels(): void;
   protected abstract watchGraphics(): void;
   protected abstract watchHost(host: HTMLElement): void;
 
-  /** Is the hand holding a plug (`PlugHand.kind`, the cable's id)? */
+  /** The hands that move the front-panel leads beside `hand`, so that the leads play together (`panel.ts`): made as they are needed. */
+  protected readonly leadHands: PlugHand[] = [];
+
+  /** A hand for each of `n` cables that play together: the stage's own first. */
+  protected handsFor(n: number): PlugHand[] {
+    while (this.leadHands.length < n - 1) {
+      this.leadHands.push(this.newHand());
+    }
+    return [this.hand, ...this.leadHands].slice(0, n);
+  }
+
+  /** One more hand on the stage. */
+  protected newHand(): PlugHand {
+    const hand = new PlugHand(this.handHost(), this.ctx.renderer.domElement);
+    this.ctx.scene.add(hand.root);
+    return hand;
+  }
+
+  /** Every hand lets go. */
+  protected cancelHands(): void {
+    for (const h of [this.hand, ...this.leadHands]) {
+      h.cancel();
+    }
+  }
+
+  /** Is a hand holding a plug (`PlugHand.kind`, the cable's id)? */
   protected get holding(): boolean {
-    return this.hand.kind !== null && this.hand.kind !== '';
+    return [this.hand, ...this.leadHands].some((h) => h.kind !== null && h.kind !== '');
   }
 }

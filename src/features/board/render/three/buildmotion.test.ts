@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { DEVICE_SPECS } from '@/features/board/sim/specs';
-import { latchOpen, motionFor, motionKinds, motionSeconds, placed, poseAt, PUMP_TWIST } from './buildmotion';
+import {
+  dipAt,
+  latchOpen,
+  motionFor,
+  motionKinds,
+  motionSeconds,
+  placed,
+  poseAt,
+  PUMP_TWIST,
+  SETTLE_SECONDS,
+  tippedAt,
+  waySeconds,
+} from './buildmotion';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -92,8 +104,10 @@ function assert_tilts_on_the_way_and_is_flat_at_the_seat_and_at_(): void {
       total = motionSeconds(m);
     expect(poseAt(m, 0).tilt).toBeCloseTo(0, 6);
     expect(poseAt(m, total).tilt).toBeCloseTo(0, 6);
-    const mid = Math.max(...Array.from({ length: 40 }, (_, i) => poseAt(m, (total * i) / 39).tilt));
-    expect(mid).toBeGreaterThan(0.03);
+    // (its free end leads: the bracket's end never sinks)
+    const tilts = Array.from({ length: 40 }, (_, i) => poseAt(m, (total * i) / 39).tilt);
+    expect(Math.min(...tilts)).toBeLessThan(-0.015);
+    expect(Math.max(...tilts)).toBeLessThan(1e-6);
   }
   expect(poseAt(motionFor('ram'), 0.5).tilt).toBe(0);
 }
@@ -163,18 +177,59 @@ describe('build motions', () => {
 });
 
 describe('a hold (a latch, a screw) is not a freeze', () => {
-  it('presses the part in mid-hold and leaves it at home at both ends', () => {
-    const m = motionFor('ram'),
-      first = must(m.keys[0]).sec;
-    expect(poseAt(m, 0).offset).toStrictEqual([0, 0, 0]);
-    expect(poseAt(m, first / 2).offset[2]).toBeLessThan(-1);
-    expect(poseAt(m, first / 2).turn).not.toBe(0);
-    expect(poseAt(m, first).offset[2]).toBeCloseTo(0, 6);
-    expect(poseAt(m, first, 'out').turn).toBeCloseTo(0, 6);
+  it('presses a stick and the CPU in a little mid-hold and leaves them at home at both ends', () => {
+    for (const kind of ['ram', 'cpu']) {
+      const m = motionFor(kind),
+        first = must(m.keys[0]).sec;
+      expect(poseAt(m, 0).offset).toStrictEqual([0, 0, 0]);
+      expect(poseAt(m, first / 2).offset[2]).toBeCloseTo(-4, 6);
+      expect(poseAt(m, first / 2).turn).toBe(0);
+      expect(poseAt(m, first).offset[2]).toBeCloseTo(0, 6);
+    }
+  });
+  it('any other part stands still while its screws and latches are worked', () => {
+    for (const kind of ['gpu', 'nic', 'storage', 'tray', 'psu', 'radiator', 'cooler', 'board']) {
+      const m = motionFor(kind),
+        p = poseAt(m, must(m.keys[0]).sec / 2);
+      expect([...p.offset, p.turn, p.tilt].every((x) => x === 0)).toBe(true);
+    }
   });
   it('a plain pull has no press', () => {
     const m = motionFor('cable');
     expect(poseAt(m, must(m.keys[0]).sec / 2).offset[2]).toBeGreaterThan(0);
+  });
+});
+
+describe('a part that lands', () => {
+  it('dips a little from the moment it touches its seat, and comes back with no rebound', () => {
+    for (const kind of motionKinds()) {
+      const m = motionFor(kind),
+        end = waySeconds(m, 'in');
+      expect(end).toBeGreaterThanOrEqual(motionSeconds(m));
+      for (let t = 0; t <= end + 0.05; t += 0.01) {
+        const dip = Math.hypot(...dipAt(m, t)),
+          { offset } = poseAt(m, t, 'in');
+        expect(dip, `${kind} at ${t}`).toBeLessThanOrEqual(25);
+        // (it never dips while it is on its way)
+        expect(Math.min(dip, Math.hypot(...offset)), `${kind} at ${t}`).toBeLessThan(5);
+      }
+      expect(Math.hypot(...dipAt(m, end))).toBeCloseTo(0, 6);
+    }
+    const tpm = motionFor('tpm'),
+      deep = motionSeconds(tpm) + SETTLE_SECONDS / 2;
+    expect(dipAt(tpm, deep)[2]).toBeCloseTo(-15, 6);
+  });
+
+  it('an M.2 stick springs up at its screw end, then slides out along its own tilt', () => {
+    const m = motionFor('storage'),
+      up = must(m.keys[0]).sec + must(m.keys[1]).sec,
+      p = poseAt(m, up);
+    expect(p.tilt).toBeCloseTo(-0.35, 6);
+    expect(Math.hypot(...p.offset)).toBeCloseTo(0, 6);
+    expect(poseAt(m, 0).tilt).toBe(0);
+    // (its foot, at the west end, stays where it is; its east end rises)
+    expect(tippedAt([100, 5, 10], [100, 10], -0.35)).toStrictEqual([100, 5, 10]);
+    expect(tippedAt([1100, 5, 10], [100, 10], -0.35)[2]).toBeGreaterThan(300);
   });
 });
 

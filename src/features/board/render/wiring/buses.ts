@@ -1,4 +1,4 @@
-import { GEO, PKG, SOCKET_E } from '../layout/layout';
+import { GEO, LAYOUT_CASE, LAYOUT_TIER, PKG, SOCKET_E } from '../layout/layout';
 import { SATA_LANES } from '../layout/pins';
 import { NVME_LANES, addHops } from './bus';
 import { audioBus, lanBus } from './chipBuses';
@@ -77,4 +77,18 @@ export function buildBuses(): Bus[] {
     }
   }
   return buses;
+}
+
+let kept: { key: string; list: readonly Bus[] } | null = null;
+
+/**
+ * The buses of the tier and the case as they stand (`buildBuses`), routed once and shared: the routing takes tens of milliseconds and reads the
+ * layout alone, so a part more or less routes nothing. Read only.
+ */
+export function busesNow(): readonly Bus[] {
+  const key = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
+  if (kept?.key !== key) {
+    kept = { key, list: buildBuses() };
+  }
+  return kept.list;
 }

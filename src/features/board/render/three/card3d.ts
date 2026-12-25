@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- one model: the card out of its parts modules */
 // The expansion cards in 3D as real cards (docs/render/three.md). A GPU, an NPU or a NIC stands up out of its PCIe
 // slot: the PCB on edge, the gold fingers down in the slot, the bracket against the case's back with the ports through it. A GPU's fans face
 // down toward the shroud over the power supply, its backplate up, its light bar and power sockets along the top edge toward the glass.
@@ -11,6 +12,7 @@
 // backplate stands off the PCB over the parts, and fades with the cooler; under it the main die and the card memory's die are two packages, each under its lid.
 // The PCB: cardpcb3d.ts; the brackets: cardbracket3d.ts; the coolers: cardcooler3d.ts; the dies: carddies3d.ts; a NIC's insides: cardnic3d.ts; the die art: cardmodel3d.ts.
 import { Group } from 'three';
+import { whole } from '@/core/render/three/steps';
 import { cardBracket } from './cardbracket3d';
 import { accelCooler, powerSockets } from './cardcooler3d';
 import { accelDies } from './carddies3d';
@@ -61,18 +63,19 @@ interface Inside extends Pick<cardtypes.Card3D, 'skin' | 'lan' | 'bodies' | 'die
 }
 
 /** A GPU's or an AI card's cooler and dies; a NIC's jacks, controller and the rest of its parts. */
-function inside(
+function* inside(
   g: Groups & { spins: cardtypes.Card3D['spins']; pcbM: cardtypes.Card3D['skin'][number] },
   c: cardtypes.CardPlace,
   options: cardtypes.CardOptions,
-): Inside {
+): Generator<void, Inside> {
   g.lying.add(g.parts);
   if (c.kind === 'nic') {
-    const nic = nicInside(g, c, options);
+    const nic = yield* nicInside(g, c, options);
     return { ...nic, skin: [g.pcbM], dies: [], lids: nic.chip ? [nic.chip.lid] : [] };
   }
   const { accel } = options,
     skin = accelCooler({ fades: g.fades, spins: g.spins, lifted: Boolean(accel) }, c);
+  yield;
   const made = accel ? accelDies(g.parts, c, accel) : { dies: [], lids: [], copper: null };
   return { ...made, skin, lan: null, chip: null, bodies: [], die: null };
 }
@@ -81,11 +84,18 @@ function inside(
  * One card in its PCIe slot. `face` puts the 2D art on the plane z over the 2D rect, under `parent` (machine3d's `ArtSurface`); it is shown
  * only once the card swings down (standing, the backplate or the cooler hides it).
  */
-export function card3d(
+export const card3d = (
   card: cardtypes.CardSlot,
   face: cardtypes.CardFace,
   options: cardtypes.CardOptions = {},
-): cardtypes.Card3D {
+): cardtypes.Card3D => whole(card3dSteps(card, face, options));
+
+/** `card3d` in steps. */
+export function* card3dSteps(
+  card: cardtypes.CardSlot,
+  face: cardtypes.CardFace,
+  options: cardtypes.CardOptions,
+): Generator<void, cardtypes.Card3D> {
   const c = placeCard(card),
     { kind, slot, f } = c,
     g = hinged(f.y0),
@@ -93,8 +103,11 @@ export function card3d(
     Z = spec.HINGE_Z;
   const pcbM = cardPcb(g, c);
   const art = kind === 'nic' || options.accel ? null : face(g.lying, f.r, Z);
+  yield;
   cardBracket(g.fades, c);
-  const { chip, ...built } = inside({ ...g, spins, pcbM }, c, options);
+  yield;
+  const { chip, ...built } = yield* inside({ ...g, spins, pcbM }, c, options);
+  yield;
   const sockets = powerSockets(g.fades, c);
   // (the card's face as it stands: the 2D rect from the slot's line to its south edge, the part north of the line lies in the board)
   const onLine = { x: f.r.x, y: f.y0, w: f.r.w, h: f.r.y + f.r.h - f.y0 };

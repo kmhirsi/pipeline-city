@@ -2,7 +2,8 @@ import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { isPoint } from './shadowbounds';
 import type * as boundsTypes from './shadowbounds';
-import { CasterScan, within } from './shadowcasters';
+import { CasterScan } from './shadowcasters';
+import { Movers } from './shadowmovers';
 import { LightReach } from './shadowreach';
 import { StillPictures } from './shadowstill';
 
@@ -10,19 +11,18 @@ import { StillPictures } from './shadowstill';
 // a shadow map is one depth picture: three draws every caster into every map again. Here the casters that move (the movers) are kept
 // out of a still depth picture per light, drawn once; while they move, each map is that picture copied in, with only the movers drawn
 // over it. Depth is a minimum over what is drawn, so the map is the same one a full redraw makes. When nothing has moved for a while the
-// movers are forgotten and the next redraw is a plain one again.
+// movers are forgotten and the next redraw is a plain one again. The side panel always is a mover (`alwaysMoves`): once the others are forgotten,
+// each light's still picture is drawn again, one a frame, so that the panel's next swing finds them ready.
 // A still scene draws no map: a catch-up request (`catchUp`) redraws only if a caster changed since the light's last draw. A light at
 // intensity 0 is not seen, so its map is not drawn: its request waits, and the map is drawn on the first frame the light is lit.
 // A change marks only the lights it can reach: a caster outside a light's range (`rangeOf`) is not in its map, before or after. Nor is a
 // caster on none of the layers the light's map draws (`layersOf`).
-// Parts: shadowcasters.ts (the casters' scan), shadowreach.ts (the lights a change reaches), shadowstill.ts, shadowbounds.ts (measures).
-
-/** Nothing moved for this long (ms): the movers join the still casters again. */
-const SETTLE_MS = 1000;
+// Parts: shadowcasters.ts (the casters' scan), shadowmovers.ts, shadowreach.ts (the lights a change reaches), shadowstill.ts, shadowbounds.ts (measures).
 
 /**
  * Whole-scene map draws per frame (a light's map drawn from scratch: the no-movers path, a point light, a light whose still picture is out
- * of date). A `scan` (one per drawn frame) refills the budget. A deferred light waits: its request stays, oldest first.
+ * of date). A `scan` (one per drawn frame) refills the budget. A deferred light waits: its request stays, oldest first; while things move its map
+ * is made from its last still picture meanwhile (`tideOver`), or a panel that shuts would stand in the shadow of where it was a frame ago.
  */
 const MAX_FULL = 1;
 /** `userData` key of a light's catch-up request (`catchUp`). */
@@ -44,35 +44,19 @@ interface View {
   camera: threeTypes.Camera;
 }
 
-/** Is `o` shown in `scene`: it and every parent up to the scene visible, and the scene reached? */
-function shownIn(o: threeTypes.Object3D, scene: threeTypes.Object3D): boolean {
-  let p: threeTypes.Object3D | null = o;
-  for (; p && p !== scene; p = p.parent) {
-    if (!p.visible) {
-      return false;
-    }
-  }
-  return p === scene;
-}
-
 export class ShadowCache {
-  /** The roots of what moved: kept out of the still pictures, drawn over them. */
-  private movers: threeTypes.Object3D[] = [];
-  private moverSet = new Set<threeTypes.Object3D>();
-  /** Bumped when the still casters change: a light's still picture of an older one is drawn again. */
-  private epoch = 0;
+  /** What moved: kept out of the still pictures, drawn over them. */
+  private readonly movers = new Movers();
   private readonly still: StillPictures;
   /** Did the last scan see a caster move (a redraw now is a move's, not a catch-up's)? */
   private moved = false;
-  private movedAt = 0;
   private readonly reach = new LightReach();
   private readonly casters = new CasterScan(this.reach);
-  /** The lights whose maps this render draws. */
+  /** The lights whose maps this render draws, and the ones the budget defers. */
   private readonly due: Light[] = [];
+  private late: Light[] = [];
   /** Full map draws left in this frame (`MAX_FULL`, refilled by `scan`). */
   private budget = MAX_FULL;
-  /** Orders deferred lights: a light deferred earlier has a smaller `since`, so it is served first. */
-  private deferSeq = 0;
   private readonly top = new Group();
   private readonly draw: ShadowDraw;
 
@@ -93,15 +77,19 @@ export class ShadowCache {
   scan(root: threeTypes.Object3D, now: number): boolean {
     this.budget = MAX_FULL;
     this.reach.prune(this.still);
-    const { fresh, stale } = this.casters.changes(root, this.moverSet);
+    const { fresh, stale } = this.casters.changes(root, this.movers.set);
+    this.movers.keep(this.casters.always);
     this.moved = fresh.length > 0 || stale;
-    if (!this.moved) {
-      this.settle(now);
-      return false;
+    if (this.moved) {
+      this.movers.join(fresh, stale, now);
+    } else if (this.movers.settle(now)) {
+      // (the old still pictures lack what was forgotten: none may tide a light over)
+      this.still.expireAll();
+      if (this.movers.kept) {
+        this.reach.askAll();
+      }
     }
-    this.movedAt = now;
-    this.join(fresh, stale);
-    return true;
+    return this.moved;
   }
 
   /** A light's map is owed and was deferred by the budget (`render`): a frame must draw it. A light at 0 is not owed (it waits, unlit). */
@@ -109,48 +97,30 @@ export class ShadowCache {
     return this.reach.pending;
   }
 
-  /** Drop the still pictures (the maps were resized, or the lights are new). */
+  /**
+   * Drop the still pictures (the maps were resized, or the lights are new). The next frame draws every map, whatever the budget: a light with no
+   * map yet shines through everything (the drive cage of a new case stood white for its first frame).
+   */
   reset(): void {
     this.still.clear();
-    this.epoch++;
     this.reach.clear();
-  }
-
-  /** Nothing has moved for a while: the movers are forgotten. */
-  private settle(now: number): void {
-    if (this.movers.length > 0 && now - this.movedAt > SETTLE_MS) {
-      this.movers = [];
-      this.moverSet.clear();
-      this.epoch++;
-    }
-  }
-
-  /** The changed casters that are no movers yet join them. The still pictures are then out of date, as when a still caster is gone. */
-  private join(fresh: threeTypes.Object3D[], stale: boolean): void {
-    const joined = fresh.filter((o) => !within(o, this.moverSet));
-    if (joined.length === 0 && !stale) {
-      return;
-    }
-    for (const o of joined) {
-      this.moverSet.add(o);
-    }
-    // only the topmost: a mover's subtree is kept out and drawn with it
-    this.movers = [...this.moverSet].filter((o) => !o.parent || !within(o.parent, this.moverSet));
-    this.moverSet = new Set(this.movers);
-    this.epoch++;
+    this.budget = Infinity;
   }
 
   private render(lights: Light[], scene: threeTypes.Object3D, camera: threeTypes.Camera): void {
-    const due = this.pick(lights);
+    const due = this.pick(lights),
+      view = { scene, camera };
+    for (const l of this.late) {
+      this.tideOver(l, view);
+    }
     if (due.length === 0) {
       return;
     }
-    if (this.movers.length === 0) {
+    if (this.movers.list.length === 0) {
       this.draw(due, scene, camera);
       due.length = 0;
       return;
     }
-    const view = { scene, camera };
     for (const l of due) {
       const sh = l.shadow;
       // (a point light's map is a cube of six depth faces: the still picture is one face's copy, so it redraws whole)
@@ -190,11 +160,9 @@ export class ShadowCache {
     const served = full.splice(0, this.budget);
     this.budget -= served.length;
     for (const l of full) {
-      const r = this.reach.of(l);
-      if (r.since === Infinity) {
-        r.since = ++this.deferSeq;
-      }
+      this.reach.defer(this.reach.of(l));
     }
+    this.late = full;
     return served;
   }
 
@@ -207,13 +175,25 @@ export class ShadowCache {
     if (!sh || sh.autoUpdate) {
       return false;
     }
-    return this.movers.length === 0 || isPoint(l) || !this.cheap(l);
+    return this.movers.list.length === 0 || isPoint(l) || !this.cheap(l);
   }
 
   /** `l`'s still picture, if its map can be a copy of it now: one of this epoch and the map's size, and a caster moved (a move's redraw). */
   private cheap(l: Light): threeTypes.RenderTarget | undefined {
     const map = l.shadow?.map;
-    return this.moved && map ? this.still.current(l, map, this.epoch) : undefined;
+    return this.moved && map ? this.still.current(l, map, this.movers.epoch) : undefined;
+  }
+
+  /** A deferred light's map while things move: its last still picture with the movers where they stand now. Its request stays. */
+  private tideOver(l: Light, view: View): void {
+    const sh = l.shadow,
+      last = this.moved && sh?.map ? this.still.last(l, sh.map) : undefined;
+    if (!last || !sh?.map) {
+      return;
+    }
+    this.still.copy(last, sh.map);
+    this.drawMovers(l, sh, view);
+    sh.needsUpdate = true;
   }
 
   /**
@@ -259,27 +239,19 @@ export class ShadowCache {
 
   /** Draws `l`'s map without the movers and keeps it as the light's still picture. False: the draw made no map. */
   private drawStill(l: Light, sh: threeTypes.LightShadow, { scene, camera }: View): boolean {
-    const was = this.movers.map((o) => ({ o, visible: o.visible }));
-    for (const o of this.movers) {
-      o.visible = false;
-    }
-    try {
+    this.movers.without(() => {
       this.draw([l], scene, camera);
-    } finally {
-      for (const { o, visible } of was) {
-        o.visible = visible;
-      }
-    }
+    });
     if (!sh.map) {
       return false;
     }
-    this.still.copy(sh.map, this.still.at(l, sh.map, this.epoch));
+    this.still.copy(sh.map, this.still.at(l, sh.map, this.movers.epoch));
     return true;
   }
 
   /** Draws the movers shown in the scene over `l`'s map, with no clear. */
   private drawMovers(l: Light, sh: threeTypes.LightShadow, { scene, camera }: View): void {
-    const shown = this.movers.filter((o) => shownIn(o, scene));
+    const shown = this.movers.shown(scene);
     if (shown.length === 0) {
       return;
     }

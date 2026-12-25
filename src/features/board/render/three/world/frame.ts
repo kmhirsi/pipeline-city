@@ -5,7 +5,7 @@ import { snapshot, speed } from '@/app/store';
 import { drawStep, meterStep } from './frameDraw';
 import { eyeStep, keepStill, stillStep } from './frameEye';
 import { autoAdjust, heldBack, swapNext, warmStep } from './frameGate';
-import { caseStep, outlineStep } from './frameCase';
+import { caseStep } from './frameCase';
 import { liveStep } from './frameLive';
 import { probeStep, revealStep, tierStep } from './frameProbe';
 import { viewStep } from './frameView';
@@ -29,8 +29,13 @@ export function frame(w: World, now: number): void {
   swapNext(w);
   const s = snapshot.peek();
   viewStep(w, s, { now, dt });
-  const { hour, net } = liveStep(w, { s, dt, ratio, g });
-  outlineStep(w, caseStep(w, s, { dt, net }));
+  const was = w.held.machine,
+    { hour, net } = liveStep(w, { s, dt, ratio, g });
+  caseStep(w, s, { dt, net });
+  if (w.held.machine !== was) {
+    // (a new machine, or a new case with its room, came in this step: it takes the hour, its lamps, its screens and its detail before it draws)
+    liveStep(w, { s, dt: 0, ratio, g });
+  }
   const eye = eyeStep(w, hour);
   if (warmStep(w, now)) {
     return;

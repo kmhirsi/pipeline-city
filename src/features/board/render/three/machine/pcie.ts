@@ -5,9 +5,9 @@ import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { PCIE_RAILS } from '../../layout/layout';
 import { ACCENT } from '../../devices';
 import { CARD_PLUG, standingPlug } from '../cables3d';
-import { fromSlot, grommet, hangPts } from '../wires3d';
+import { fromSlot, hangPts } from '../wires3d';
 import { nth } from './keys';
-import { addRig } from './rigs';
+import { addRig, holeIn } from './rigs';
 import type { Inside, MachineParts, Object3D, PcieKind, RopeEnd } from './types';
 
 /** Where a PCIe lead goes: the card's socket the sim dealt it, its slot in the gutter, and the card. */
@@ -35,7 +35,7 @@ export function* pcieLead(m: MachineParts, c: Inside, d: Deal): Generator<void> 
     top = at.z + 300,
     o = { natural: true, slack: 1.05, stiff: 0.6, n: 24 },
     { env } = c;
-  m.wires.add(grommet(slot, m.grommets));
+  m.wires.add(holeIn(m, slot));
   addRig(
     m,
     {

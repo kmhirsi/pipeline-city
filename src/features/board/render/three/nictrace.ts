@@ -1,65 +1,96 @@
-// The NIC's copper, alive (docs/render/net.md "Inside the NIC and the router"): the lit lanes of `nicLanes` run by the board's own `BusFlow` (wiring/busflow.ts), so a frame on the card's traces is a
-// packet with its trail, as on the motherboard's. It runs only what moves, and only on the frames the die's view launches (`NicView.onLaunch`: the same real counters, `nicshow.ts`, the same pace),
-// so the copper and the die are one trip: a frame that comes in from the cable runs the jack's pairs, then goes through the die; one the host sends runs the slot's pairs, goes through the die,
-// then runs the jack's pairs out. A card with no frames lights nothing. The picture is drawn on a plane over the card's component side by `Chips3D` (kind 'nictrace').
-import { Container } from 'pixi.js';
-import type { Theme } from '@/core/render/theme';
+// The cards' copper, alive (docs/render/net.md "Inside the NIC and the router"): the lit lanes of a network card (`nicLanes`), a graphics card and an AI card (`accelLanes`). Each card has a
+// `CardLight` (cardlight.ts): the board's own `BusFlow` and `TraceLight`, in the board's own colours (`busLight`), so a message on a card is the one that ran on the motherboard. Only what moves lights:
+// a network card's frames as the die's view launches them (`NicView.onLaunch`: the same real counters, the same pace), so the copper and the die are one trip (from the cable: the jack's pairs, then the
+// die; from the host: the slot's pairs, the die, then the jack's pairs out), and the words on an accelerator's buses (`trip`), one leg after the other. A quiet card, or a machine that is off, is dark.
+import type * as threeTypes from 'three';
+import { STREAM_GAP } from '@/core/render/live/consts';
 import type { NicDir } from '@/features/network/render/nic/nicroute';
-import { BusFlow, tripMs } from '../wiring/busflow';
+import { tripMs } from '../wiring/busflow';
+import { busLight } from '../wiring/buslight';
+import { slotChain } from '../wiring/busmap';
+import { askBoard, boardMs, cardWait, leadBoard, setCardOut } from '../wiring/cardtrip';
+import type { Bus } from './accelbus';
+import { CardLight } from './cardlight';
+import type * as cardlightTypes from './cardlight';
 import type { NicLanes } from './nicflow';
 
-/** How wide a lit run is drawn (layout units): a hair wider than the 4-unit copper, so the light shows round it. */
-const LIT_W = 5;
-/** The least time between two packets of one bus of a card (ms of the view's clock). */
-const PULSE_GAP = 140;
-
-/** Where the camera is over a card's copper: the zoom (screen pixels per layout unit) and whether the face is seen at all. */
-export interface TraceSight {
-  zoom: number;
-  shown: boolean;
-}
+/** The width the packets name (layout units); the light keeps to the copper's own. */
+const LIT_W = 4;
+/** The least time between two packets of one bus of a card (ms of the view's clock): a busy card shows a stream, not a wall. */
+const PULSE_GAP = 160;
 
 interface Card {
   lanes: NicLanes;
-  flow: BusFlow;
-  sight: TraceSight;
-  /** When each bus last had a packet (the view's clock). */ last: { host: number; mem: number };
+  at: cardlightTypes.CopperAt;
+  light: CardLight;
+  /** How long a message takes on the motherboard before it is in the slot (ms). */
+  board: number;
+  /** When each bus last had a packet (the view's clock). */
+  last: Record<Bus, number>;
+  /** When the host last copied a block (`copy`). */
+  block: number;
 }
 
+/** The legs of a word's way, in the order it takes them: in from the slot, then the memory; or out of the memory, then to the slot. */
+const legsOf = (buses: ReadonlyMap<Bus, 1 | -1>): Bus[] =>
+  (buses.get('host') === 1 ? (['host', 'mem'] as const) : (['mem', 'host'] as const)).filter((b) => buses.has(b));
+
 export class NicTraceView {
-  readonly root = new Container();
-  private T: Theme | null = null;
   private readonly cards = new Map<string, Card>();
   /** The clock of the last frame (`frame`): a packet told of between frames leaves at it. */
   private clock = 0;
+  private copies: ReadonlyMap<string, ReadonlyMap<Bus, 1 | -1>> = new Map();
 
-  /** A new scene: the old cards' copper goes (each card brings its lanes again, `add`). */
-  setScene(T: Theme): void {
-    this.T = T;
-    this.clear();
-  }
-
+  /** All the cards' copper goes (a new scene: each card brings its lanes again, `add`). */
   clear(): void {
-    this.cards.clear();
-    for (const ch of this.root.removeChildren()) {
-      ch.destroy({ children: true });
+    for (const slot of this.cards.keys()) {
+      this.remove(slot);
     }
   }
 
-  /** A card's lanes: its lit runs live in the shared drawing from now on. */
-  add(slot: string, lanes: NicLanes): void {
-    const flow = new BusFlow();
-    this.root.addChild(flow.g);
-    this.cards.set(slot, { lanes, flow, sight: { zoom: 1, shown: false }, last: { host: -1e9, mem: -1e9 } });
+  /** A card's lanes, and where its copper stands: its light stands there, dark, from now on. */
+  add(slot: string, lanes: NicLanes, at: cardlightTypes.CopperAt): void {
+    this.remove(slot);
+    this.cards.set(slot, {
+      lanes,
+      at,
+      light: new CardLight(lanes, at),
+      board: boardMs(slot),
+      last: { host: -1e9, mem: -1e9 },
+      block: -1e9,
+    });
   }
 
-  /** A card taken out of its slot (a patched machine): its copper goes, and its lit runs with it. */
-  remove(slot: string): void {
-    const c = this.cards.get(slot);
-    if (c) {
-      c.flow.g.removeFromParent();
-      c.flow.g.destroy({ children: true });
-      this.cards.delete(slot);
+  private remove(slot: string): void {
+    this.cards.get(slot)?.light.dispose();
+    this.cards.delete(slot);
+  }
+
+  /** The cards taken out of a patched machine (the ones that stand under one of `gone`): their copper goes, and its light with it. */
+  leave(gone: readonly threeTypes.Object3D[]): void {
+    const out = new Set(gone);
+    for (const [slot, { at }] of this.cards) {
+      let under = false;
+      for (let o: threeTypes.Object3D | null = at.parent; o && !under; o = o.parent) {
+        under = out.has(o);
+      }
+      if (under) {
+        this.remove(slot);
+      }
+    }
+  }
+
+  /** The machine is off: every card's copper is dark at once. */
+  still(): void {
+    for (const c of this.cards.values()) {
+      c.light.flow.clear();
+    }
+  }
+
+  /** What each slot's card draws (`railLevels`): its rails glow by it in the power view. */
+  power(draws: ReadonlyMap<string, number>): void {
+    for (const [slot, c] of this.cards) {
+      c.light.draw = draws.get(slot) ?? 0;
     }
   }
 
@@ -70,62 +101,89 @@ export class NicTraceView {
   }
 
   /**
-   * A frame leaves at game time `at` and takes `total` ms in the die (`NicView.fly`). It comes in from the cable (`rx`): the jack's pairs run toward the controller. The host sends it (`tx`): the slot's
-   * pairs run toward the controller, and once the die has passed it the jack's pairs run out. Returns how long the copper before the die takes, which the die's packets wait.
+   * A frame leaves at game time `at` and takes `total` ms in the die (`NicView.fly`). It comes in from the cable (`rx`): the jack's pairs run toward the controller, and once the die has passed it the
+   * slot's pairs run to the fingers, then the motherboard's (`askBoard`). The host sends it (`tx`): the motherboard's own traces run first, then the slot's pairs toward the controller, the die, the
+   * jack's pairs out. Returns how long all the copper before the die takes, which the die's packets wait.
    */
   launch(slot: string, { dir, at, total }: { dir: NicDir; at: number; total: number }): number {
-    const c = this.cards.get(slot),
-      { T } = this;
-    if (!c || !T) {
+    const c = this.cards.get(slot);
+    if (!c) {
       return 0;
     }
-    const lead = this.lead(slot, dir);
+    const { flow } = c.light,
+      board = dir === 'tx' ? c.board : 0,
+      lead = board + this.lead(slot, dir),
+      cable = { lanes: c.lanes.media, color: busLight('lan'), now: at, w: LIT_W },
+      host = { lanes: c.lanes.host, color: busLight('pcie'), now: at, w: LIT_W };
     if (dir === 'rx') {
-      c.flow.send({ lanes: c.lanes.media, dir: 1, color: T.alu, now: at, w: LIT_W });
+      flow.send({ ...cable, dir: 1 });
+      const out = flow.send({ ...host, dir: -1, delay: lead + total });
+      askBoard({ slot, toCard: false, wait: lead + total + out });
     } else {
-      c.flow.send({ lanes: c.lanes.host, dir: 1, color: T.mul, now: at, w: LIT_W });
-      c.flow.send({ lanes: c.lanes.media, dir: -1, color: T.mul, now: at, w: LIT_W, delay: lead + total });
+      askBoard({ slot, toCard: true, wait: 0 });
+      flow.send({ ...host, dir: 1, delay: board });
+      flow.send({ ...cable, dir: -1, delay: lead + total });
     }
     return lead;
   }
 
-  /**
-   * A graphics card's or an AI card's bus moves a word (the die's view told of it: `GpuView.onTraffic`, `NpuCardView.onTraffic`): a packet runs the slot's receive lines (`host`: `dir` 1 from the fingers to the die, -1 back)
-   * or the memory bus (`mem`: 1 from the die to the memory, -1 back). A bus has a packet at most every `PULSE_GAP` ms, so a busy card shows a stream, not a wall.
-   */
-  pulse(slot: string, bus: 'host' | 'mem', dir: 1 | -1): void {
-    const c = this.cards.get(slot),
-      { T } = this;
-    if (!c || !T || !c.sight.shown || this.clock - c.last[bus] < PULSE_GAP) {
-      return;
-    }
-    c.last[bus] = this.clock;
-    const lanes = bus === 'host' ? c.lanes.host : c.lanes.media;
-    if (lanes.length > 0) {
-      const [toward, away] = bus === 'host' ? [T.alu, T.st] : [T.st, T.ld],
-        color = dir > 0 ? toward : away;
-      c.flow.send({ lanes, dir, color, now: this.clock, w: LIT_W });
-    }
+  /** The cards the host copies words into, or out of, for as long as the snapshots say so (`copiesOf`): a block every `STREAM_GAP` ms, on the motherboard and on the card's buses. */
+  stream(copies: ReadonlyMap<string, ReadonlyMap<Bus, 1 | -1>>): void {
+    this.copies = copies;
   }
 
-  /** The camera's zoom and view over the card's copper (`Chips3D.frame` reads it from the card's own frame: the card folds down). */
-  setSight(slot: string, sight: TraceSight): void {
+  /**
+   * A word crosses a graphics card's or an AI card's `buses` (the die's view told of it: `GpuView.onTraffic`, `NpuCardView.onTraffic`): `host` 1 runs the slot's receive lines from the fingers to the
+   * die, once the motherboard's own traces have brought it to the slot; `mem` 1 runs from the die to the memory; -1 is the way back. The legs follow each other. A bus has a packet at most every `PULSE_GAP` ms.
+   */
+  trip(slot: string, buses: ReadonlyMap<Bus, 1 | -1>): void {
     const c = this.cards.get(slot);
-    if (c) {
-      c.sight = sight;
+    if (!c || !c.light.seen) {
+      setCardOut(slot, 0);
+      return;
+    }
+    let delay = buses.get('host') === 1 ? c.board : 0;
+    if (buses.get('host') === -1) {
+      // (the motherboard's trace waits for the word to come out of the card)
+      setCardOut(slot, tripMs(c.lanes.host) + (buses.has('mem') ? tripMs(c.lanes.media) : 0));
+    }
+    for (const bus of legsOf(buses)) {
+      const lanes = bus === 'host' ? c.lanes.host : c.lanes.media;
+      if (lanes.length === 0 || this.clock - c.last[bus] < PULSE_GAP) {
+        continue;
+      }
+      c.last[bus] = this.clock;
+      const color = busLight(bus === 'host' ? 'pcie' : 'mem'),
+        dir = buses.get(bus) ?? 1;
+      delay += c.light.flow.send({ lanes, dir, color, now: this.clock, w: LIT_W, delay });
     }
   }
 
   /** Whether a card's copper has a packet on it (or one due): a quiet card has nothing to draw. */
   busy(slot: string): boolean {
-    return this.cards.get(slot)?.flow.busy ?? false;
+    return this.cards.get(slot)?.light.flow.busy ?? false;
   }
 
   /** Per frame, at the view's clock `now` (game ms: it holds while the game is paused, so the packets do). A card that is not seen only lets its packets age. */
-  frame(now: number): void {
+  frame(now: number, eye: cardlightTypes.LightEye): void {
     this.clock = now;
-    for (const c of this.cards.values()) {
-      c.flow.frame(now, c.sight.zoom, c.sight.shown);
+    const wall = performance.now();
+    for (const [slot, c] of this.cards) {
+      leadBoard(slot, wall);
+      this.copy(slot, c);
+      c.light.frame(now, eye);
     }
+  }
+
+  /** The next block the host copies, when it is due: the board's half (whether the card is seen or not), then the card's. */
+  private copy(slot: string, c: Card): void {
+    const buses = this.copies.get(slot);
+    if (!buses || this.clock - c.block < STREAM_GAP) {
+      return;
+    }
+    c.block = this.clock;
+    this.trip(slot, buses);
+    const toCard = buses.get('host') === 1;
+    askBoard({ slot, toCard, wait: toCard ? 0 : cardWait(slotChain(slot, false)) });
   }
 }

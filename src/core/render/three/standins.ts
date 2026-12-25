@@ -9,10 +9,11 @@ import { NO_RAY } from './pick';
 import { joinsOf } from './standinjoin';
 import type * as joinTypes from './standinjoin';
 
-/** A stand-in: one mesh that draws in the place of its meshes. */
+/** A stand-in: one mesh that draws in the place of its meshes, and the key of its set. */
 export interface StandIn {
   mesh: threeTypes.Mesh;
   sources: threeTypes.Mesh[];
+  key: string;
 }
 
 /** A mesh and one of its joins. */
@@ -21,8 +22,9 @@ interface Piece {
   j: joinTypes.Join;
 }
 
-/** The pieces of one stand-in and, for a palette set, the key of its program. */
-interface StandSet {
+/** The pieces of one stand-in, its key and, for a palette set, the key of its program. */
+export interface StandSet {
+  key: string;
   prog: string | null;
   pieces: Piece[];
 }
@@ -93,13 +95,19 @@ function copiesOf(piece: Piece, toFrame: Matrix4, palette: boolean): threeTypes.
   });
 }
 
-/** The sets of the meshes that can join a stand-in (`joinsOf`), in the order of the meshes. */
-function setsOf(meshes: readonly threeTypes.Mesh[]): StandSet[] {
+/** Does the set make a stand-in: two pieces or more, or the split one's own groups? */
+const joins = ({ pieces }: StandSet): boolean => pieces.length > 1 || pieces[0]?.j.split === true;
+
+/** The meshes of a set, each once. */
+export const meshesOf = ({ pieces }: StandSet): threeTypes.Mesh[] => [...new Set(pieces.map((p) => p.m))];
+
+/** The sets that make a stand-in, of the meshes that can join one (`joinsOf`), in the order of the meshes. */
+export function setsOf(meshes: readonly threeTypes.Mesh[]): StandSet[] {
   const sets = new Map<string, StandSet>(),
     split = new Map<threeTypes.Mesh, StandSet[]>();
   for (const m of meshes) {
     const own = (joinsOf(m) ?? []).map((j) => {
-      const set = sets.get(j.key) ?? { prog: j.prog, pieces: [] };
+      const set = sets.get(j.key) ?? { key: j.key, prog: j.prog, pieces: [] };
       sets.set(j.key, set);
       set.pieces.push({ m, j });
       return set;
@@ -116,7 +124,7 @@ function setsOf(meshes: readonly threeTypes.Mesh[]): StandSet[] {
       }
     }
   }
-  return [...sets.values()];
+  return [...sets.values()].filter((set) => joins(set));
 }
 
 /** The material of a set's stand-in; `own` is the material of its first piece. */
@@ -136,16 +144,24 @@ function materialFor({ prog, pieces }: StandSet, own: threeTypes.Material, pals:
   return pal;
 }
 
-/** The stand-in of one set, added under the frame. Null: its meshes draw as they are. */
-function standInOf(set: StandSet, { frame, toFrame, pals }: Build): StandIn | null {
+/** What a set's stand-in is built into: its frame (its world matrix set), and the palette materials by program. */
+export const buildInto = (frame: threeTypes.Object3D, pals: Build['pals']): Build => ({
+  frame,
+  toFrame: frame.matrixWorld.clone().invert(),
+  pals,
+});
+
+/** The stand-in of one set, added under the frame, with a `yield` after each piece (`PartLod` makes it over some frames). Null: its meshes draw as they are. */
+export function* standInSteps(set: StandSet, { frame, toFrame, pals }: Build): Generator<void, StandIn | null> {
   const { prog, pieces } = set,
-    [head] = pieces;
-  if (!head || (pieces.length < 2 && !head.j.split)) {
-    return null;
+    [head] = pieces,
+    parts: threeTypes.BufferGeometry[] = [];
+  for (const p of pieces) {
+    parts.push(...copiesOf(p, toFrame, prog !== null));
+    yield;
   }
-  const parts = pieces.flatMap((p) => copiesOf(p, toFrame, prog !== null)),
-    g = mergedGeometry(parts);
-  if (!g) {
+  const g = head ? mergedGeometry(parts) : null;
+  if (!head || !g) {
     return null;
   }
   const mesh = new Mesh(g, materialFor(set, head.j.mat, pals));
@@ -155,7 +171,17 @@ function standInOf(set: StandSet, { frame, toFrame, pals }: Build): StandIn | nu
   mesh.userData['standIn'] = true;
   frame.add(mesh);
   mesh.updateMatrixWorld();
-  return { mesh, sources: [...new Set(pieces.map((p) => p.m))] };
+  return { mesh, sources: meshesOf(set), key: set.key };
+}
+
+/** `standInSteps`, at once. */
+function standInOf(set: StandSet, into: Build): StandIn | null {
+  const run = standInSteps(set, into);
+  for (let step = run.next(); ; step = run.next()) {
+    if (step.done === true) {
+      return step.value;
+    }
+  }
 }
 
 /**
@@ -173,6 +199,6 @@ export function standIns(
   pals = new Map<string, threeTypes.MeshStandardMaterial>(),
 ): StandIn[] {
   frame.updateWorldMatrix(true, true);
-  const into: Build = { frame, toFrame: frame.matrixWorld.clone().invert(), pals };
+  const into = buildInto(frame, pals);
   return setsOf(meshes).flatMap((set) => standInOf(set, into) ?? []);
 }

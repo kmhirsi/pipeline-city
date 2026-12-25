@@ -4,6 +4,7 @@ import { getSpec } from '@/features/board/sim/specs';
 import { buildPart, dimmRect, union } from '../parts';
 import { keyOf, markSpin, refill } from './keys';
 import { splitPart } from './power';
+import { takeReady } from './ready';
 import type {
   Card3D,
   DeviceSnap,
@@ -11,8 +12,10 @@ import type {
   JackLamps,
   Lists,
   MachineParts,
+  Object3D,
   PartBuild,
   PartContext,
+  RopeSolid,
   V3,
   phyBits,
 } from './types';
@@ -55,9 +58,16 @@ function liveChips(m: MachineParts, list: PartBuild['chips']): void {
   }
 }
 
-/** Build the part `d`, apply its spins and live chip faces, and add it to the machine (its roots on the root, its entry in `parts`). */
-export function addPart(m: MachineParts, d: DeviceSnap, ctx: PartContext): PartBuild {
-  const b = buildPart(d, ctx);
+/** A part added to the machine; `solids`: it was built ahead (`ahead.ts`), merged, and these are the boxes the cables go round. */
+export interface Added {
+  b: PartBuild;
+  solids: Map<Object3D, RopeSolid> | null;
+}
+
+/** Build the part `d` (or take the one built ahead), apply its spins and live chip faces, and add it to the machine (its roots on the root, its entry in `parts`). */
+export function addPart(m: MachineParts, d: DeviceSnap, ctx: PartContext): Added {
+  const ready = m.powerOn ? null : takeReady(m, d),
+    b = ready?.build ?? buildPart(d, ctx);
   for (const s of b.spins) {
     markSpin(s);
   }
@@ -71,7 +81,7 @@ export function addPart(m: MachineParts, d: DeviceSnap, ctx: PartContext): PartB
     m.root.add(...b.roots);
   }
   m.parts.set(keyOf(d), b);
-  return b;
+  return { b, solids: ready?.solids ?? null };
 }
 
 /** Add what a piece of the board lists (`phyBits`) to the machine's own lists and the live chips. */

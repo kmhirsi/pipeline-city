@@ -2,7 +2,7 @@
 // both changed since its map's last draw, and each caster's bounds at its last change.
 import { Sphere } from 'three';
 import type * as threeTypes from 'three';
-import { inAScene, layersOf, rangeOf } from './shadowbounds';
+import { inAScene, isPoint, layersOf, rangeOf } from './shadowbounds';
 import type * as boundsTypes from './shadowbounds';
 
 /** A light the cache has drawn for: its range, its map's layers, and whether a caster in both changed since its map's last draw. */
@@ -21,6 +21,8 @@ export class LightReach {
   private lit = new WeakMap<boundsTypes.Light, Lit>();
   /** Are the lights' ranges those of this scan? */
   private ranged = false;
+  /** Orders the deferred lights: one deferred earlier has a smaller `since`, so it is served first. */
+  private deferSeq = 0;
   /** Each caster's (and spinning part's) world bounds at its last change. */
   private readonly bounds = new WeakMap<threeTypes.Object3D, Sphere>();
 
@@ -48,6 +50,24 @@ export class LightReach {
       }
     }
     return false;
+  }
+
+  /** The budget deferred `r`'s map: it waits its turn, the oldest first. */
+  defer(r: Lit): void {
+    if (r.since === Infinity) {
+      r.since = ++this.deferSeq;
+    }
+  }
+
+  /** Every map drawn so far is owed a redraw (not a cube map's, nor one its owner redraws: they have no still picture). */
+  askAll(): void {
+    for (const r of this.lights) {
+      const sh = r.l.shadow;
+      if (sh?.map && !sh.autoUpdate && !isPoint(r.l)) {
+        sh.needsUpdate = true;
+        this.defer(r);
+      }
+    }
   }
 
   /** A new scan: its first change measures the lights' ranges again. */

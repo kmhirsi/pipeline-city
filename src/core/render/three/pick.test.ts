@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera } from 'three';
 import { drawnMeshes } from './partlod';
-import { idOf, pick, pickPoint, seeThrough, tag, unseen } from './pick';
+import { findById, idOf, pick, pickPoint, seeThrough, tag, unseen } from './pick';
 
 const camera = (): PerspectiveCamera => {
   const c = new PerspectiveCamera(30, 1, 1, 1000);
@@ -40,6 +40,16 @@ describe('the pick ray', () => {
     hit.visible = false;
     const cam = camera();
     expect(idOf(pick([root], cam, { nx: 0, ny: 0 }))).toBe('part');
+  });
+
+  it('finds a drive, not its cables that come first and answer a pick for it (`userData.along`)', () => {
+    const root = new Group(),
+      cables = tag(box(5), 'dev7'),
+      drive = tag(box(0), 'dev7');
+    cables.userData['along'] = 'dev7';
+    root.add(cables, drive);
+    expect(findById(root, 'dev7')).toBe(drive);
+    expect(idOf(cables)).toBe('dev7');
   });
 
   it('finds the depth of the surface behind a plate that only takes a click (`skip`)', () => {

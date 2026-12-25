@@ -73,6 +73,9 @@ const click = (c: Core, hit: string | null): void => {
   const s = snapshot.peek(),
     id = clickedId(hit, s);
   if (quickAction(id, s)) {
+    if (id === 'power') {
+      c.held.machine?.button?.press(); // (it goes in under the finger, also when the machine cannot start)
+    }
     return;
   }
   selected.value = id;

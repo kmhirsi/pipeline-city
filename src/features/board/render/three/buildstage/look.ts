@@ -22,6 +22,7 @@ export abstract class StageLook extends StageOutline {
     // (the wall's router: its shell fades for the zoom and its board shows, as the room's does)
     this.wall?.lod(camera, this.H, dpr);
     this.step(dt * this.rate());
+    this.copy?.frame(dt);
     this.syncOutline();
     // (a tick that drew no frame has the time for more tiles: the tiles' frames come in batches, `DrawGate.want`)
     this.bakes.run(this.drew ? BAKE_MS : BAKE_STILL_MS);

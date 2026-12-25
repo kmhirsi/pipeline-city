@@ -17,8 +17,11 @@ export { BUILD_START as START } from '@/core/render/three/buildframe';
 export const WALL_SHIFT = 1400;
 /** The z the Wall preset aims at: between the plates' faces and the router's front. */
 export const WALL_FOCUS_Z = 1800;
-/** Where the stage's monitor stands (`syncMonitor`): its foot's middle this far west of the case's west face and in front of the board, turned this far to the camera. */
-export const MONITOR_AT = { dx: -5200, dz: 1800, yaw: 0.5, rootZ: 400 } as const;
+/**
+ * Where the stage's monitor stands (`syncMonitor`): its foot's middle this far west of the case's west face and in front of the board, turned this
+ * far to the camera. The panel's east end stops at the case, in front of the router's plugs and their leads.
+ */
+export const MONITOR_AT = { dx: -6500, dz: 5500, yaw: 0.5, rootZ: 400 } as const;
 /** Where the stage's monitor lets its power cord out, in the world, and the way the cord leaves it (`monitorSeats`, turned and moved as `syncMonitor` places the monitor). */
 function monitorPower(): { at: V3; axis: V3 } {
   const p = monitorSeats(MONITOR, 0).power,

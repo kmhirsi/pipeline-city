@@ -8,13 +8,16 @@ import type { MachineParts, Snapshot } from './types';
 import { addBlank, setBlankTone, trayPicks } from './trays';
 import { boardPicks } from './picks';
 import { boardLights, boardSmall } from './board-look';
+import { contactsUnder } from './fill-cpu';
 
 /** The board of this tier (boardmodel3d.ts: the same model the gallery shows); an empty socket is tagged for picking, its lights follow the power. */
 export function buildBoard(m: MachineParts, s: Snapshot | null): void {
   const filled = new Set(s?.devices.map((d) => d.slot));
   const b = boardModel(m.art, m.T, GEO.tier, { filled, ...(s ? { feat: s.board.features } : {}) });
   m.sockets = b.sockets;
-  m.contacts = b.contacts;
+  if (filled.has('cpu0')) {
+    contactsUnder(m, 'cpu0', b.contacts);
+  }
   m.boardLan = b.lan ?? null;
   for (const [id, o] of b.sockets) {
     if (!filled.has(id)) {

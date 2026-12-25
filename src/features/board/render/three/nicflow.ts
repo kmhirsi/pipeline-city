@@ -9,7 +9,9 @@ import type { Rect } from '../layout/layout';
 import { must } from '@/core/render/must';
 import { mkLane } from '../wiring/routes';
 import type * as routesTypes from '../wiring/routes';
+import { railsOf } from './cardrails';
 import type { NicCopper } from './niccopper';
+import type { LitLane } from './tracelight/ribbon';
 
 /** Each card's band along x in the shared drawing (layout units), so two cards in a machine never share a picture. A card is under 3400 long. */
 export const TRACE_BAND = 4000;
@@ -30,6 +32,8 @@ export interface NicLanes {
   media: routesTypes.Lane[];
   /** The slot's receive pairs on the component side, each from its finger to the controller. */
   host: routesTypes.Lane[];
+  /** The power rails on the component side: lit in the power view alone (`cardrails.ts`). */
+  rails: LitLane[];
   /** The part of the drawing the lanes cover. */
   rect: Rect;
   /** What is added to a layout x to get the drawing's: the card's west end sits at its band's start. */
@@ -54,7 +58,7 @@ export function nicLanes(cu: NicCopper, slot: number): NicLanes {
     return finger ? [finger.c, ...run] : run;
   };
   const host = cu.traces.filter((t) => t.layer === 'top' && HOST.test(t.net)).map((t) => fromFinger(t));
-  const lanes = { media: media.map((p) => lane(p)), host: host.map((p) => lane(p)) };
+  const lanes = { media: media.map((p) => lane(p)), host: host.map((p) => lane(p)), rails: railsOf(cu.traces, off) };
   const all = [...lanes.media, ...lanes.host].flatMap((l) => l.pts);
   if (all.length === 0) {
     return { ...lanes, rect: { x: slot * TRACE_BAND, y: 0, w: 0, h: 0 }, off };

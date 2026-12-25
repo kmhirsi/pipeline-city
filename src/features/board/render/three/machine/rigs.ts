@@ -1,14 +1,16 @@
 // The machine's draggable cables (machine3d.ts): each rig kept with its group, built as it stands (seated, or loose at its rest pose), shown or
 // kept back, and followed by the power lens (`runs`); and the key in the USB port.
-import { Group } from 'three';
-import { disposeTree, rectBox } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
+import { disposeTree } from '@/core/render/three/geometry';
 import { seeThrough, tag } from '@/core/render/three/pick';
-import { BOARD_Z } from '@/features/room/render/three/roomplan';
-import { USB_PORT } from '../../layout/layout';
-import { rigBuild } from '../cablerig3d';
+import { portKey } from '@/features/room/render/three/room3d/portkey';
 import { inFlowOrder } from '../power/runs';
-import type { BuiltRig, CableRig, CableRun, MachineParts } from './types';
+import { cableOf } from './keep';
+import type { BuiltRig, CableRig, CableRun, MachineParts, Snapshot } from './types';
+
+export { holeIn, pieceOf } from './keep';
+
+/** The key in the port as the snapshot has it. */
+type PluggedKey = Pick<NonNullable<Snapshot['plugged']>, 'id' | 'type'>;
 
 /** Put one draggable cable's rig in as it stands (`setCable`, less the stand-ins). False: no such cable. */
 export function placeRig(m: MachineParts, kind: string, seated?: boolean): boolean {
@@ -20,11 +22,12 @@ export function placeRig(m: MachineParts, kind: string, seated?: boolean): boole
   if (seated !== undefined) {
     b.seated = seated;
   }
-  for (const c of b.g.children.filter((x) => x.userData['rig'] === true)) {
+  // (the cable built before, where nothing it is made of changed)
+  const built = cableOf(m, rig, b.seated);
+  for (const c of b.g.children.filter((x) => x.userData['rig'] === true && x !== built.group)) {
     b.g.remove(c);
     disposeTree(c);
   }
-  const built = rigBuild(rig, b.seated, m.rest.get(kind));
   built.group.visible = !m.unrun.has(kind);
   b.g.add(built.group);
   // (the case's own lead is nothing to pick, and no run of the power lens: it carries no power)
@@ -91,9 +94,9 @@ export function cableRuns(m: MachineParts): CableRun[] {
   return out;
 }
 
-/** The key in the USB port (`id`), or none: only the key is built again. */
-export function setKey(m: MachineParts, id: number | null): void {
-  if ((m.key?.id ?? null) === id) {
+/** The key in the USB port (`plugged`), or none: only the key is built again. It is the heap's own model (`portKey`). */
+export function setKey(m: MachineParts, plugged: PluggedKey | null): void {
+  if (m.key?.id === plugged?.id) {
     return;
   }
   if (m.key) {
@@ -101,23 +104,17 @@ export function setKey(m: MachineParts, id: number | null): void {
     disposeTree(m.key.g);
     m.key = null;
   }
-  if (id === null) {
+  if (!plugged) {
     return;
   }
-  const g = tag(new Group(), `key:${id}`),
-    y = USB_PORT.y + USB_PORT.h / 2,
-    z = BOARD_Z + 600;
-  g.add(
-    rectBox({ x: USB_PORT.x - 760, y: y - 115, w: 560, h: 230 }, z - 60, z + 60, mat(0x2a_2d_32, { roughness: 0.45 })),
-  );
-  g.add(
-    rectBox(
-      { x: USB_PORT.x - 200, y: y - 60, w: 200, h: 120 },
-      z - 40,
-      z + 40,
-      mat(0xb9_ba_bf, { metalness: 0.7, roughness: 0.3 }),
-    ),
-  );
+  const g = tag(portKey(plugged), `key:${plugged.id}`);
   m.wires.add(g);
-  m.key = { id, g };
+  m.key = { id: plugged.id, g };
+}
+
+/** Show the key in the port, but not while the room still carries it there (`inAir`, `keyInAir`). */
+export function showKey(m: MachineParts, inAir: number | null): void {
+  if (m.key) {
+    m.key.g.visible = m.key.id !== inAir;
+  }
 }

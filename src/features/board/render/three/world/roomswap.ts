@@ -1,0 +1,99 @@
+// A new room or a new machine in the old one's place (rebuild.ts): a room built now for new tiers, or what was built beside the old one
+// (`shellbuild.ts`), which takes its place in one frame.
+import { effective } from '@/app/graphics';
+import { Room3D } from '@/features/room/render/three/room3d';
+import { eyeBlocks } from '@/features/room/render/three/roomplan';
+import { CASE, CASE_IN, setLayoutTier } from '../../layout/layout';
+import { cheap, install } from './build';
+import type * as buildTypes from './build';
+import { dropRoom } from './oldroom';
+import { landed } from './partplay';
+import type { ShellBuild } from './shellbuild';
+import type { Core } from './world';
+
+type At = ReturnType<typeof buildTypes.roomAt>;
+
+/** The room the boot built a step at a time (`Room3D.make`), and the key it was built for. */
+export interface Made {
+  room: Room3D;
+  key: string;
+}
+
+/** The layout and the room's key follow the tiers `at`. */
+function toTiers({ held }: Core, at: At): void {
+  held.roomKey = at.key;
+  held.oldCase = { outer: CASE, inner: CASE_IN };
+  setLayoutTier(at.tier, at.caseTier);
+}
+
+/** `room` stands in the scene now: what the eye keeps out of, where the probe stands, and its shadows. */
+function stand(c: Core, room: Room3D): void {
+  const { held, stage } = c;
+  held.room = room;
+  held.blocks = eyeBlocks(room.geo);
+  stage.probe.at(...room.probeAt);
+  stage.shadows.reset();
+  stage.scene.add(room.root);
+}
+
+/** A new room for the tiers (`made` stands in for it when it was built for the same key); the old one's materials go once their programs have linked. */
+export function newRoom(c: Core, at: At, made: Made | null): Room3D {
+  const { held, stage } = c;
+  toTiers(c, at);
+  dropRoom(c);
+  const room = made?.room ?? new Room3D(stage.studio);
+  stand(c, room);
+  held.bounces = 3;
+  held.probed = false;
+  if (held.roomEnv) {
+    // (the old room's light stands in until the new room's probe is taken: the studio's bright map showed for its first frames)
+    room.setProbe(held.roomEnv.texture);
+  }
+  room.setShadows(effective.peek().shadows);
+  room.setLights(effective.peek().lights, effective.peek().lightShadows > 0);
+  cheap(c, room.root);
+  held.machKey = '';
+  // (the frame links the new room's programs before it draws it)
+  held.warmed = false;
+  return room;
+}
+
+/** The new room in the old one's place. The old one's probe is the light until the next capture: nothing but the desk stands elsewhere. */
+function takeRoom(c: Core, room: Room3D): void {
+  const { held, stage } = c;
+  if (held.room) {
+    stage.scene.remove(held.room.root);
+  }
+  stand(c, room);
+  // (the city moves to the window that shows)
+  room.window.add(room.outside.mesh);
+  held.bounces = 1;
+}
+
+/** What was built beside the old machine takes its place, all in this frame: its programs have linked. */
+export function takeBuild(c: Core, b: ShellBuild, at: At): void {
+  const { held, live, stage } = c,
+    { machine } = b;
+  held.build = null;
+  const old: NonNullable<typeof held.replaced> = { room: b.room ? held.room : null, machine: null, steps: 0 };
+  held.replaced = old;
+  toTiers(c, at);
+  if (b.room) {
+    takeRoom(c, b.room);
+  }
+  if (!machine) {
+    return;
+  }
+  held.machKey = b.mk;
+  b.chips.play(live.chips);
+  machine.chips = live.chips;
+  landed(held.moves, machine);
+  install(c, machine, (m) => {
+    old.machine = m;
+  });
+  // (every shadow map draws the new shapes on this frame: the old machine's shadows stood on the new panel until each map had its turn)
+  stage.shadows.reset();
+  for (const l of held.room?.casters ?? []) {
+    l.shadow.needsUpdate = true;
+  }
+}

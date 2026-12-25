@@ -201,7 +201,7 @@ describe("Machine3D on the studio's wall", () => {
   });
 
   it('builds the LAN lead again in the room when the router is another tier: the end at its port is another plug', () => {
-    // (the machine in the room, no wall: the room's router has a side port, a QSFP+ cage on the edge router)
+    // (the machine in the room, no wall: the room's router has the same jacks, QSFP+ cages on the edge router)
     const g = game(),
       mc = new Machine3D(g.snapshot(), roomGeo(), {
         q: new BakeQueue(),

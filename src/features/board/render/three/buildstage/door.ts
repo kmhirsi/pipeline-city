@@ -1,7 +1,7 @@
 // The case's side panel: open and shut, and the part labels.
 import { devNode, HOSES, isCableNode, SIDE } from '@/features/board/sim/removal';
 import { deviceSpec } from '@/features/board/sim/board';
-import { DOOR_SECONDS, doorAt, doorWait } from '../casedoor';
+import { DOOR_SECONDS, doorAt, doorWait, doorWaitSeconds } from '../casedoor';
 import { sleep, caseKind } from './tuning';
 import { StageTick } from './tick';
 
@@ -34,7 +34,7 @@ export abstract class StageDoor extends StageTick {
     }
     this.setStep(open ? 'Undo the side panel' : 'Close the side panel');
     // (the work starts while the panel is still swinging: it is clear of the inside once it has swung far enough, `doorWait`)
-    await sleep((DOOR_SECONDS[kind] * 1000 * (settle ? 1 : doorWait(kind))) / this.rate() + (settle ? 60 : 0));
+    await sleep(((settle ? DOOR_SECONDS[kind] : doorWaitSeconds(kind)) * 1000) / this.rate() + (settle ? 60 : 0));
     if (open) {
       await this.swung(doorWait(kind), true);
     } else if (settle) {

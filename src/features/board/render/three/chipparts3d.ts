@@ -95,8 +95,6 @@ const HITS: Record<Face['kind'], (src: PartSources, f: Face) => HitPart[]> = {
   router: routerHits,
   gpu: gpuHits,
   npu: npuHits,
-  // (a card's lit copper has no parts to point at: it only lights)
-  nictrace: () => [],
 };
 
 export const partsOf = (src: PartSources, f: Face): HitPart[] => HITS[f.kind](src, f);

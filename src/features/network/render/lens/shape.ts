@@ -1,4 +1,4 @@
-// The network lens's lines and words (docs/render/net.md "The network lens"). Two steps, as the power lens: `netShape` is the path as built (the plan's line from the
+// The network lens's lines and words (docs/render/net.md "The network lens"). Two steps, as the power lens: `netShape` is the path as built (the ISP's lead from the
 // wall plate to the router, then the real LAN lead from the router to the machine's jack): it changes only when the cable or the machine does. `netDraw` is one snapshot
 // on that shape: how hard data moves on each line, the state of each line, and the words (the four limits of the link, pinned to the pieces they belong to).
 // Pure: no Three, no DOM, so it is tested alone (`shape.test.ts`).
@@ -10,6 +10,8 @@ export interface NetAnchors {
   plate: { at: V3; hw: number; hh: number };
   /** The router: the middle of its box, and half its width and height. */
   router: { at: V3; hw: number; hh: number };
+  /** The ISP's lead as the room built it (`roomLeadPts`), from the wall plate to the router's WAN jack. No points: none is up. */
+  isp: { pts: V3[]; r: number };
   /** The LAN lead as the machine built it, from the router's jack to the plug, and the jack the plug goes in. Null while the machine has no such lead. */
   lan: { strands: V3[][]; seated: boolean; jack: V3; r: number } | null;
   /** The top of the OS drive's box, or null with no OS drive. */
@@ -31,44 +33,17 @@ export interface NetShape {
 }
 
 /** Half-widths and lifts, in units (23000 to the metre). */
-const W_LAN = 24,
-  W_ISP = 20,
+const WIDTH = 24,
   LIFT_CLEAR = 14;
-/** How far in front of its wall the plan's line runs, units. */
-const WALL_Z = 110;
 
-/**
- * The plan's line: out of the plate's west side, along the wall, then forward into the router's back (its WAN socket, low on the east end). Not a cable the machine
- * models: the lens draws where the plan comes in.
- */
-export function ispLine(a: NetAnchors): V3[] {
-  const p = a.plate,
-    r = a.router;
-  const side = p.at[0] - p.hw,
-    [, mid] = p.at;
-  const wanX = r.at[0] + r.hw - 260,
-    wanY = r.at[1] - r.hh * 0.45,
-    back = 300;
-  return [
-    [side, mid, WALL_Z],
-    [side - 420, mid, WALL_Z],
-    [wanX, wanY, WALL_Z],
-    [wanX, wanY, back],
-  ];
-}
+/** A cable's strand as a line of the path (the lens keeps its own copy of the points), or none for a strand of less than two. */
+const along = (id: NetLine['id'], pts: readonly V3[], r: number): NetLine[] =>
+  pts.length > 1 ? [{ id, pts: pts.map(([x, y, z]): V3 => [x, y, z]), width: WIDTH, lift: r + LIFT_CLEAR }] : [];
 
-/** The path of one machine: the plan's line, then the LAN lead's strands (the lead's order is the router's end first, the way the data comes in). */
-export function netShape(a: NetAnchors): NetShape {
-  const lines: NetLine[] = [{ id: 'isp', pts: ispLine(a), width: W_ISP, lift: 0 }];
-  const { lan } = a;
-  if (lan) {
-    for (const pts of lan.strands) {
-      if (pts.length > 1) {
-        lines.push({ id: 'lan', pts: pts.map(([x, y, z]): V3 => [x, y, z]), width: W_LAN, lift: lan.r + LIFT_CLEAR });
-      }
-    }
-  }
-  return { lines };
+/** The path of one machine: the ISP's lead, then the LAN lead's strands (each from the end the data comes in by). */
+export function netShape({ isp, lan }: NetAnchors): NetShape {
+  const strands = lan?.strands ?? [];
+  return { lines: [...along('isp', isp.pts, isp.r), ...strands.flatMap((pts) => along('lan', pts, lan?.r ?? 0))] };
 }
 
 /** What a line does now: nothing runs (a dim thread), data may run, the lead is out or the link is down (red, pulsing, still). */

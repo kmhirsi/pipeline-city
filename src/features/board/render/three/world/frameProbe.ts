@@ -7,7 +7,7 @@ import { PROBE_K } from '@/features/room/render/three/room3d';
 import { LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
 import { resetWatches } from './clock';
 import { PROBE_MS, REVEAL_MS } from './consts';
-import { flyToRoom } from './flights';
+import { frameRoom } from './shellview';
 import type { World } from './world';
 import type { Graphics } from './types';
 
@@ -65,7 +65,9 @@ export const tierStep = (
     stage.demand.ask();
   }
   clock.meter.tick(now, stage.canvas.width, stage.canvas.height);
-  if (draw && tierRecord.peek().mode === 'auto' && document.visibilityState === 'visible' && !awayHeld(p.fps, g.fps)) {
+  // (a new board or case builds between the frames: slow ones then say nothing of the device)
+  const counts = draw && w.held.build === null && document.visibilityState === 'visible';
+  if (counts && tierRecord.peek().mode === 'auto' && !awayHeld(p.fps, g.fps)) {
     const dir = clock.tierWatch.tick({ real: p.rawDt, workMs: performance.now() - p.t0, now }, watchFps(g, g.fps));
     if (dir !== null) {
       stepTier(dir);
@@ -73,13 +75,13 @@ export const tierStep = (
   }
 };
 
-/** A new case is a new room: frame it again. The boot screen goes once the room's light has settled (the probe's bounces), or at the latest `REVEAL_MS` after the link. */
+/** A new case is a new room: frame it again, but a swap the player sees keeps the view (`shellview.ts`). The boot screen goes once the room's light has settled (the probe's bounces), or at the latest `REVEAL_MS` after the link. */
 export const revealStep = (w: World, now: number): void => {
   const { clock, held } = w;
   const tierNow = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
   if (tierNow !== clock.wasTier) {
     clock.wasTier = tierNow;
-    flyToRoom(w);
+    frameRoom(w);
   }
   if (
     !clock.revealed &&

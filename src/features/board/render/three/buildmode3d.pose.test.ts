@@ -329,8 +329,9 @@ describe('a part keeps its own turn through its motion', () => {
     };
     await pump(s, hid(s).playAll([o], 'gpu', 'out'), tick);
     const peak = Math.max(...tips);
-    expect(peak).toBeGreaterThan(0.02);
-    expect(peak).toBeLessThanOrEqual(0.0701);
+    // (it tips 0.02 rad about its bracket's end, so its free end leads; a frame seldom falls on the peak itself)
+    expect(peak).toBeGreaterThan(0.018);
+    expect(peak).toBeLessThanOrEqual(0.0201);
     expect(o.rotation.y).toBeCloseTo(0, 5);
   });
 

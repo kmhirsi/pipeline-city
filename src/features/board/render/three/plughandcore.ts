@@ -6,11 +6,11 @@ import { connectCable, disconnectCable } from '@/app/store';
 import { must } from '@/core/render/must';
 import { disposeTree, place } from '@/core/render/three/geometry';
 import { findById, seeThrough } from '@/core/render/three/pick';
-import { Rope } from '@/core/render/three/rope';
+import { Rope, lengthOf } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
 import { Sleeve } from '@/core/render/three/sleeve';
 import { samplesFor, sleeveMat } from './cables3d';
-import { looseState, middle, resample, setPose, spineLength } from './cablerig3d';
+import { along, looseState, middle, resample, setPose, spineLength } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
 import type * as handTypes from './plughandtypes';
 
@@ -177,36 +177,62 @@ function meanStrand(strands: ropeTypes.V3[][], n: number): ropeTypes.V3[] {
   });
 }
 
-/** Let the plug go: its cable's middle strand becomes a spine with a free end, the plug hangs at its tip. */
+/** The ropes' steps a second. */
+export const STEP_RATE = 240;
+/** The fastest a plug let go flies on with the hand's speed (units a second). */
+const THROW_MAX = 3500;
+
+/** The strands' mean as a rope's points: its lead, then even segments (as the rope holds them). */
+function evenStart(mean: readonly ropeTypes.V3[]): ropeTypes.V3[] {
+  const [first, ...rest] = mean,
+    total = lengthOf(rest);
+  return [
+    must(first, 'spine start'),
+    ...rest.map((_, i) => along(rest, (total * i) / Math.max(1, rest.length - 1)).at),
+  ];
+}
+
+/**
+ * Let the plug go: its cable's middle strand becomes a spine with a free end, the plug hangs at its tip. The spine starts as long as it is held and
+ * with the hand's speed, so the plug falls from where it is; the fall takes it in to a loose cable's length (`Live.take`).
+ */
 export function fall(l: handTypes.Live): void {
   const { rig } = l,
-    strands = l.ropes.map((r) => r.points()),
-    start = meanStrand(strands, rig.n);
+    mean = meanStrand(
+      l.ropes.map((r) => r.points()),
+      rig.n,
+    ),
+    start = evenStart(mean),
+    to = spineLength(rig, l.exits, l.lengths),
+    from = Math.max(to, lengthOf(start));
+  const push = T(l.vel.clone().clampLength(0, THROW_MAX).divideScalar(STEP_RATE));
   l.spine = new Rope(
     {
       a: middle(rig.fixed),
       b: null,
-      length: spineLength(rig, l.exits, l.lengths),
+      length: from,
       r: rig.look.r,
       stiff: rig.stiff,
       n: rig.n,
       lead: rig.lead,
       ...l.space,
     },
-    { live: true, start },
+    { live: true, start, push },
   );
+  l.take = { from, to };
+  l.still = 0;
   enter(l, 'fall');
   l.vel.set(0, 0, 0);
 }
 
 /** The plug's place and its strands as they are now. */
 export function restOf(l: handTypes.Live): cablerig3dTypes.Rest {
-  return { pose: { at: [...l.pose.at], q: l.pose.q.clone() }, strands: l.ropes.map((r) => r.points()) };
+  return { pose: { at: [...l.pose.at], q: l.pose.q.clone() }, strands: l.ropes.map((r) => r.points()), port: l.port };
 }
 
 /** Ease the strands from where they are to the cable Machine3D builds, then hand over to it. */
 export function blendTo(l: handTypes.Live, to: ropeTypes.V3[][]): void {
   setPose(l.pivot, l.pose);
-  l.blend = { a: l.ropes.map((r) => r.points()), b: to.map((s) => resample(s, l.rig.n)) };
+  l.blend = { a: l.ropes.map((r) => r.points(l.into)), b: to.map((s) => resample(s, l.rig.n)) };
   enter(l, 'blend');
 }

@@ -62,6 +62,21 @@ function spread(ends: readonly ropeTypes.RopeEnd[]): number {
   return Math.max(...ends.map((e) => dist(e.at, m)));
 }
 
+/** The ball a held plug stays in, however it turns (`rayWithin`): `share` of its shortest strand's reach round where its cable starts. */
+export function reachBall(
+  rig: CableRig,
+  exits: readonly ropeTypes.RopeEnd[],
+  { lengths, share }: { lengths: readonly number[]; share: number },
+): cablegeom3dTypes.Ball {
+  const { lead } = rig,
+    start = middle(rig.fixed),
+    end = middle(exits),
+    at = T(V(start.at).addScaledVector(V(start.dir), lead)),
+    off = V(end.at).sub(V(rig.seat.at)).addScaledVector(V(end.dir), lead);
+  const room = (Math.min(...lengths) - 2 * lead) * share;
+  return { at, r: Math.max(lead, room - spread(rig.fixed) - spread(exits) - off.length()) };
+}
+
 /** How long a loose cable's spine is, from its strands' middle to its plug's: the shortest strand less both ends' spread, so every strand reaches. */
 export function spineLength(rig: CableRig, exits: readonly ropeTypes.RopeEnd[], lengths: readonly number[]): number {
   return Math.max(rig.lead * 3, Math.min(...lengths) - spread(rig.fixed) - spread(exits) - rig.lead);

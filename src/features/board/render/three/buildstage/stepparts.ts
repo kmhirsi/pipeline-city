@@ -45,7 +45,9 @@ export abstract class StageParts extends StageWatch {
     this.wall?.lights(net);
     // (the panel keeps the pace of the steps: at 2x it opens in half the time, as the wait for it (`door`) is half)
     this.machine.frame(snap, { dt, doorDt: this.status.peek().busy ? dt * this.rate() : dt, net });
-    this.hand.frame(dt, camera, this.rate());
+    for (const h of [this.hand, ...this.leadHands]) {
+      h.frame(dt, camera, this.rate());
+    }
     this.screen(snap, dt);
     // no stand-in (partlod.ts) from this stage's own zoom in; the wheel limit stays inside it at every aspect (machine3d.test.ts), so nothing else is held.
     // Low: the stand-ins draw by the size rule at every zoom (the Low phone's own view: 585 draws to 223), and the whole machine is held while a step runs

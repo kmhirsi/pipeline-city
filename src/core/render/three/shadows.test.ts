@@ -12,6 +12,7 @@ import {
   SpotLight,
 } from 'three';
 import type * as threeTypes from 'three';
+import { Movers } from './shadowmovers';
 import { ShadowCache, catchUp } from './shadows';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -32,12 +33,12 @@ function shadowRenderer(draw: (ls: never[], s: threeTypes.Object3D) => void): th
   return r;
 }
 /** The cache's movers (a field of its own: the test reads it to see what it holds). */
-const hasMovers = (c: unknown): c is { movers: threeTypes.Object3D[] } =>
-  typeof c === 'object' && c !== null && 'movers' in c && Array.isArray(c.movers);
+const hasMovers = (c: unknown): c is { movers: Movers } =>
+  typeof c === 'object' && c !== null && 'movers' in c && c.movers instanceof Movers;
 /** The movers the cache `c` holds. */
 const moversOf = (c: unknown): threeTypes.Object3D[] => {
   assert(hasMovers(c));
-  return c.movers;
+  return c.movers.list;
 };
 /** Whether `l` is one of `ls`. */
 const among = (ls: readonly threeTypes.Light[], l: threeTypes.Light) => ls.includes(l);
@@ -105,6 +106,18 @@ describe('ShadowCache.scan', () => {
     expect(movers()).toHaveLength(2); // kept while the move may go on
     expect(at(7100)).toBe(false);
     expect(movers()).toStrictEqual([]);
+  });
+  it('makes a rotor a mover when what carries it moves, not when it turns', () => {
+    const { panel, a, b, rotor, at, movers } = setup();
+    panel.add(rotor);
+    at(5100);
+    at(6200); // settled in its new place
+    rotor.rotation.z = 1;
+    expect(at(6300)).toBe(false);
+    expect(movers()).toStrictEqual([]);
+    panel.position.x = 10;
+    expect(at(6400)).toBe(true);
+    expect(new Set(movers())).toStrictEqual(new Set([a, b, rotor]));
   });
   it('counts a still caster that hides as a change', () => {
     const { still, at, movers } = setup();
@@ -496,6 +509,17 @@ describe('ShadowCache budget', () => {
     expect(seen).toHaveLength(3);
     expect(new Set(seen)).toStrictEqual(new Set(lights));
     expect(render().filter((l) => among(lights, l))).toStrictEqual([]);
+  });
+  it('draws every map in the frame after a reset: a light with no map shines through everything', () => {
+    const { lights, cache, frame, render } = budget();
+    frame(0);
+    for (const l of lights) {
+      l.shadow.needsUpdate = true;
+    }
+    cache.reset();
+    expect(render().filter((l) => among(lights, l))).toHaveLength(3);
+    expect(cache.pending).toBe(false);
+    expect(frame(16).filter((l) => among(lights, l))).toStrictEqual([]);
   });
   it('is pending until every deferred map is drawn', () => {
     const { cache, frame } = budget();

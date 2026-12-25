@@ -24,15 +24,16 @@ export function wireViews({ die, gpu, npu, nic, nicTrace }: Views, clock: () => 
       at = hit?.kind === 'card' ? npuAccess(e.addr) : null;
     if (at) {
       npu.touch(at.slot, write, at.off);
+    } else if (hit?.kind === 'card') {
+      // (a graphics card's or a network card's registers: over the slot's own lines, no further)
+      nicTrace.trip(hit.slot, new Map([['host', write ? 1 : -1]]));
     }
   };
   // a frame leaves a card's way: its copper lights first, and the die's packets wait for it (nictrace.ts)
   nic.onLaunch = (opts) => nicTrace.launch(opts.slot, opts);
   // a graphics card's or an AI card's buses: the receive lines and the memory bus light with the words the die's view sends (accelbus.ts)
   const traffic = (slot: string, hops: Parameters<typeof busesOf>[0]): void => {
-    for (const [bus, dir] of busesOf(hops)) {
-      nicTrace.pulse(slot, bus, dir);
-    }
+    nicTrace.trip(slot, busesOf(hops));
   };
   gpu.onTraffic = traffic;
   npu.onTraffic = traffic;

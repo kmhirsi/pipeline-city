@@ -1,0 +1,141 @@
+// A scripted pull of a plug, frame by frame (plughand3d.ts): out of its socket, let go, and at rest on its cable.
+import { describe, expect, it, vi } from 'vitest';
+import { Group, PerspectiveCamera } from 'three';
+import { must } from '@/core/render/must';
+import { dist } from '@/core/render/three/rope';
+import type * as ropeTypes from '@/core/render/three/rope';
+import type { CableRig } from './cablerig3d';
+import { PlugHand } from './plughand3d';
+import type { HandHost } from './plughandtypes';
+
+type V3 = ropeTypes.V3;
+
+/** A two-strand lead out of a grommet at the origin into a socket 600 up and 300 out, which it pulls out of along +z. `engage`: how long its plug is. */
+function rigOf(engage: number): CableRig {
+  const fixed: ropeTypes.RopeEnd[] = [
+    { at: [-40, 0, 0], dir: [0, 0, 1] },
+    { at: [40, 0, 0], dir: [0, 0, 1] },
+  ];
+  const strands: ropeTypes.RopeEnd[] = [
+    { at: [-40, 600, 360], dir: [0, 0, 1] },
+    { at: [40, 600, 360], dir: [0, 0, 1] },
+  ];
+  return {
+    id: 'x',
+    name: 'the socket',
+    target: null,
+    look: { r: 10, base: '#000000', accent: null },
+    env: { planes: [], solids: [] },
+    fixed,
+    model: () => ({ root: new Group(), strands }),
+    seat: { at: [0, 600, 300], axis: [0, 0, 1] },
+    canSeat: true,
+    engage,
+    seated: (ex) => ex.map((e): V3[] => [[e.at[0], 0, 0], [e.at[0], 0, 700], [e.at[0], 600, 1000], e.at]),
+    deck: { n: [0, 0, 1], d: 0 },
+    n: 16,
+    stiff: 0.5,
+    lead: 25,
+  };
+}
+
+/** A hand on a machine that has this cable alone, over a canvas of 200 by 200 px. */
+function handOn(rig: CableRig, connected: boolean): PlugHand {
+  const snap = { cables: [{ id: 'x', connected }] };
+  const machine = {
+    root: new Group(),
+    rest: new Map(),
+    rig: () => rig,
+    cableGroup: () => new Group(),
+    setCable: vi.fn<() => void>(),
+    isHeldBack: () => false,
+  };
+  const host: HandHost = {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hand reads only these of the machine
+    machine: () => machine as unknown as ReturnType<HandHost['machine']>,
+    snapshot: () => snap,
+    toast: vi.fn<HandHost['toast']>(),
+    disconnect: () => {
+      snap.cables = [{ id: 'x', connected: false }];
+    },
+  };
+  const box = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }) };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hand reads only the canvas' box
+  return new PlugHand(host, box as unknown as HTMLCanvasElement);
+}
+
+/** Pull the plug out by script at `fps`: where it is each frame until the hand is done. */
+function pulled(fps: number, engage = 60): V3[] {
+  const hand = handOn(rigOf(engage), true),
+    cam = new PerspectiveCamera(),
+    path: V3[] = [];
+  void hand.pullOut('x');
+  while (hand.kind !== null && path.length < fps * 5) {
+    const { x, y, z } = must(hand.root.children[0], 'the plug').position;
+    path.push([x, y, z]);
+    hand.frame(1 / fps, cam);
+  }
+  return path;
+}
+
+/** The plug's speeds (units a second) from frame to frame. */
+const speeds = (path: readonly V3[], fps: number): number[] =>
+  path.slice(1).map((p, i) => dist(p, must(path[i], 'the frame before')) * fps);
+
+describe('a plug let go on its cable', () => {
+  it.each([30, 60, 144])('falls from where it is, with no jump, at %i frames a second', (fps) => {
+    const path = pulled(fps);
+    // (a plug that drops 2500 units on its cable tops out at about 13,000 a second; one frame's jump there was 180,000)
+    expect(Math.max(...speeds(path, fps))).toBeLessThan(15_000);
+    // (out, up, and no wait for the last swing of its cable)
+    expect(path.length / fps).toBeLessThan(1.5);
+  });
+
+  it('falls the same way at every frame rate', () => {
+    const slow = must(pulled(30).at(-1), 'the end'),
+      fast = must(pulled(144).at(-1), 'the end');
+    expect(dist(slow, fast)).toBeLessThan(250);
+  });
+
+  it('lifts a long plug a little clear of its socket, not three times its length', () => {
+    const far = Math.max(...pulled(60, 900).map((p) => p[2]));
+    expect(far).toBeLessThan(300 + 900 + 520);
+  });
+});
+
+describe('the outline while a plug is held', () => {
+  it.each([
+    ['a header with no id', null, 'plug.port'],
+    ['a socket of the wall plate', 'socket', 'plug.port'],
+    ['the ATX socket', 'atx', 'atx'],
+  ])('is on %s alone', (_name, target, outlined) => {
+    const hand = handOn({ ...rigOf(60), target }, false);
+    hand.grab('x', 100, 100);
+    hand.frame(1 / 60, new PerspectiveCamera());
+    expect(hand.targets()).toStrictEqual([outlined]);
+    hand.cancel();
+    hand.frame(1 / 60, new PerspectiveCamera());
+    expect(hand.targets()).toStrictEqual([]);
+  });
+});
+
+describe('a plug held at a socket farther than its own', () => {
+  it('lets out cable, and lines up in front of it', () => {
+    const rig: CableRig = {
+      ...rigOf(60),
+      alts: [{ port: 'far', at: [0, 3000, 300] }],
+      seated: (ex) => ex.map((e): V3[] => [[e.at[0], 0, 0], [e.at[0], 0, 700], [e.at[0], e.at[1], 1000], e.at]),
+    };
+    const hand = handOn(rig, false),
+      cam = new PerspectiveCamera(60, 1, 1, 50_000);
+    cam.position.set(0, 3000, 9000);
+    cam.updateMatrixWorld();
+    hand.grab('x', 100, 100);
+    hand.move(100, 100, null);
+    for (let i = 0; i < 90; i++) {
+      hand.frame(1 / 60, cam);
+    }
+    const { x, y, z } = must(hand.root.children[0], 'the plug').position;
+    expect(dist([x, y, z], [0, 3000, 360])).toBeLessThan(5);
+  });
+});

@@ -47,7 +47,7 @@ export class MachineCables extends MachineLive {
       }
     }
     if (changed) {
-      this.partLod?.build(this.wires);
+      this.partLod?.renew(this.wires);
     }
   }
 

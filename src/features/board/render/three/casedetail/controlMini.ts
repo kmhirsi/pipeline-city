@@ -11,20 +11,19 @@ import { hitPlate } from './controlPanel';
 import type * as controlPanelTypes from './controlPanel';
 
 /** The button and the lamps on top. */
-function onTop({ root, power, leds }: controlPanelTypes.Controls, ex: number): void {
+function onTop({ root, power, leds, button }: controlPanelTypes.Controls, ex: number): void {
   const zb = FRONT - 650,
     bx = ex - 60,
     ty = CASE.y - 8,
     beige = mat(0x4e_53_60, { roughness: 0.55 });
   const groove = mat(0x13_15_18, { roughness: 0.8 });
-  power.add(
+  button.cap.add(
     softBox({ x: bx - 95, y: ty - 34, w: 190, h: 34 }, zb - 95, zb + 95, beige, 14),
     rectBox({ x: bx - 60, y: ty - 36, w: 120, h: 3 }, zb - 6, zb + 6, groove),
   );
-  power.add(hitPlate(bx, ty, zb));
   const lamp = (m: threeTypes.Material, z0: number, z1: number) =>
     seeThrough(rectBox({ x: bx - 30, y: ty - 10, w: 60, h: 10 }, z0, z1, m));
-  root.add(power, lamp(leds.on, zb - 300, zb - 220), lamp(leds.disk, zb - 420, zb - 340));
+  root.add(power, hitPlate(bx, ty, zb), lamp(leds.on, zb - 300, zb - 220), lamp(leds.disk, zb - 420, zb - 340));
   const errLamp = rectBox({ x: bx - 20, y: ty - 8, w: 40, h: 8 }, zb - 520, zb - 470, leds.err);
   root.add(seeThrough(errLamp));
 }

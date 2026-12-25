@@ -3,7 +3,7 @@ import type { CableSnap, Snapshot, StorageSnap } from '@/worker/game/game';
 import { bandwidth, DISK_NET_MBPS, getIspSpec, getRouterSpec } from '../../sim/specs';
 import { snap } from '@/core/ui/testdata';
 import { netLensReady } from '../netvis';
-import { ispLine, netDraw, netShape, speedLevel } from './shape';
+import { netDraw, netShape, speedLevel } from './shape';
 import type * as shapeTypes from './shape';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -17,6 +17,14 @@ function must<T>(value: T): NonNullable<T> {
 const A: shapeTypes.NetAnchors = {
   plate: { at: [0, 0, 96], hw: 300, hh: 300 },
   router: { at: [-2000, 200, 800], hw: 1000, hh: 300 },
+  isp: {
+    pts: [
+      [0, 0, 1000],
+      [-900, 0, 900],
+      [-2500, 100, 1500],
+    ],
+    r: 63,
+  },
   lan: {
     strands: [
       [
@@ -134,13 +142,11 @@ describe('the network lens shape', () => {
       'isp',
     ]);
   });
-  it("runs the plan's line from the plate to the router's back", () => {
-    const l = ispLine(A);
-    expect(l[0]?.[0]).toBeLessThan(A.plate.at[0]);
-    expect(l.at(-1)?.[2]).toBeGreaterThan(must(l[0])[2]);
-    // (it ends inside the router's width)
-    const end = must(l.at(-1));
-    expect(Math.abs(end[0] - A.router.at[0])).toBeLessThanOrEqual(A.router.hw);
+  it("runs the plan's line along the ISP's lead, clear of its sleeve, and has none while no lead is up", () => {
+    const [line] = netShape(A).lines;
+    expect(line?.pts).toStrictEqual(A.isp.pts);
+    expect(line?.lift).toBeGreaterThan(A.isp.r);
+    expect(netShape({ ...A, isp: { pts: [], r: 63 } }).lines.map((l) => l.id)).toStrictEqual(['lan']);
   });
 });
 

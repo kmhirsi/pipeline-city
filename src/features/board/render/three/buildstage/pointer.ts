@@ -143,6 +143,7 @@ export abstract class StagePointer extends StageCamera {
     }
     const id = this.idAt(x, y);
     if (id === 'power') {
+      this.machine.button?.press();
       this.power();
       this.hover.value = null;
       return;

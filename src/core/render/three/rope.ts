@@ -12,31 +12,20 @@ import type { Plane, RopeEnd, RopeSpec, Solid, V3 } from './ropetypes';
 export { dist, lengthOf, naturalLength } from './ropecurve';
 export type { Plane, RopeEnd, RopeSpec, Solid, V3 } from './ropetypes';
 
-/** The steps `hang` takes. */
-const ITER = 420;
+/** The boxes a cable of radius `r`, `reach` long from `c`, can meet (with a margin for the first swings). */
+export function solidsNear(solids: readonly Solid[], { c, reach, r }: { c: V3; reach: number; r: number }): Solid[] {
+  const k = reach * 1.25 + r;
+  return solids.filter((x) => ([0, 1, 2] as const).every((j) => x.min[j] - r < c[j] + k && x.max[j] + r > c[j] - k));
+}
 
-/** The cables settled lately, by their spec: a rebuild hangs again only the ones whose ends or surroundings changed. */
-const SETTLED = new Map<string, V3[]>();
-const SETTLED_MAX = 400;
-
-/** The settled cable, from `a` to `b` (or to its free end). */
-export function hang(s: RopeSpec): V3[] {
-  const key = JSON.stringify(s);
-  let p = SETTLED.get(key);
-  if (p) {
-    SETTLED.delete(key);
-  } else {
-    p = settle(s);
-  }
-  SETTLED.set(key, p);
-  if (SETTLED.size > SETTLED_MAX) {
-    SETTLED.delete(must(SETTLED.keys().next().value, 'settled cable'));
-  }
-  return p.map(([x, y, z]): V3 => [x, y, z]);
+/** The boxes the still cable of `s` can meet: it stays within its length of its ends. The others change nothing of how it hangs. */
+export function met({ a, b, length, r = 0, solids = [] }: RopeSpec): Solid[] {
+  const long = Math.max(length, b ? dist(a.at, b.at) * 1.0005 : 0, 1);
+  return solidsNear(solids, b ? { c: mul(add(a.at, b.at), 0.5), reach: long / 2, r } : { c: a.at, reach: long, r });
 }
 
 /**
- * A cable's Verlet chain (`hang`), on flat arrays: the points' x, y, z in turn. `hang` steps one to rest; a held cable keeps one and steps
+ * A cable's Verlet chain (`hang`, ropesettle.ts), on flat arrays: the points' x, y, z in turn. `hang` steps one to rest; a held cable keeps one and steps
  * it a few times a frame while its ends move (`setEnds`). A box farther than the cable can reach is left out.
  */
 export class Rope {
@@ -66,9 +55,9 @@ export class Rope {
 
   /**
    * The rope of `s`, from its start curve or from `start` (n points, a cable already hanging). A `live` rope keeps every box within its length
-   * of `a`, since its other end will move (and again at each new end).
+   * of `a`, since its other end will move (and again at each new end). `push`: how far its free end moves in a step at the start (less toward `a`).
    */
-  constructor(s: RopeSpec, o: { live?: boolean; start?: readonly V3[] } = {}) {
+  constructor(s: RopeSpec, o: { live?: boolean; start?: readonly V3[]; push?: V3 } = {}) {
     this.n = Math.max(6, s.n ?? 28);
     this.stiff = Math.min(1, Math.max(0, s.stiff ?? 0.3));
     const { n } = this,
@@ -83,7 +72,7 @@ export class Rope {
     this.chain = {
       n,
       p,
-      prev: new Float64Array(p),
+      prev: p.map((x, i) => x - ((o.push?.[i % 3] ?? 0) * Math.floor(i / 3)) / (n - 1)),
       kb: new Float64Array(n * 3),
       pinned: new Uint8Array(n),
       r: s.r ?? 0,
@@ -91,22 +80,16 @@ export class Rope {
     this.weigh();
     // the bend limit: no joint turns more than `maxTurn` (a cable bends round, it never folds), held as a least distance between every other point
     this.bend = Math.cos((0.45 + (1 - this.stiff) * 0.55) / 2);
-    // the cable stays within its length of its ends: a box out of that reach (with a margin for the first swings) is never met
     this.live = Boolean(o.live);
     this.all = s.solids ?? [];
-    this.solids =
-      b && !this.live ? this.reachable(mul(add(a.at, b.at), 0.5), this.length / 2) : this.reachable(a.at, this.length);
+    this.solids = this.live ? this.reachable(a.at, this.length) : met(s);
     this.planes = s.planes ?? [];
     this.setEnds(a, b);
   }
 
-  /** The boxes a cable `reach` long from `c` can meet (with a margin for the first swings). */
+  /** `solidsNear`, of this rope's boxes. */
   private reachable(c: V3, reach: number): Solid[] {
-    const { r } = this.chain,
-      k = reach * 1.25 + r;
-    return this.all.filter((x) =>
-      ([0, 1, 2] as const).every((j) => x.min[j] - r < c[j] + k && x.max[j] + r > c[j] - k),
-    );
+    return solidsNear(this.all, { c, reach, r: this.chain.r });
   }
 
   /** Each free segment's length: its share of what the straight leads out of the plugs leave of the length (the leads are part of it). */
@@ -223,18 +206,30 @@ export class Rope {
     return this.rested;
   }
 
-  /** The points, from `a`. */
-  points(): V3[] {
-    const { p } = this.chain;
-    return Array.from({ length: this.n }, (_, i) => pointAt(p, i));
+  /** Take in or pay out the cable to a new length, as it hangs. */
+  resize(length: number): void {
+    this.length = Math.max(length, 1);
+    this.share();
+    this.age = 0;
+    this.rested = false;
   }
 
-  /** The last point and the way the cable runs into it (a free end's plug hangs along it). */
-  tip(): { at: V3; dir: V3 } {
+  /** The points, from `a`. `k`: how far into the last step (1: its end), for a frame that falls between two steps. */
+  points(k = 1): V3[] {
+    return Array.from({ length: this.n }, (_, i) => this.pointIn(i, k));
+  }
+
+  /** The point `i`, `k` of the way through the last step. */
+  private pointIn(i: number, k: number): V3 {
+    const now = pointAt(this.chain.p, i);
+    return k === 1 ? now : add(mul(pointAt(this.chain.prev, i), 1 - k), mul(now, k));
+  }
+
+  /** The last point and the way the cable runs into it (a free end's plug hangs along it). `k`: as in `points`. */
+  tip(k = 1): { at: V3; dir: V3 } {
     const { n } = this,
-      { p } = this.chain,
-      at = pointAt(p, n - 1),
-      [x, y, z] = pointAt(p, n - 2),
+      at = this.pointIn(n - 1, k),
+      [x, y, z] = this.pointIn(n - 2, k),
       d: V3 = [at[0] - x, at[1] - y, at[2] - z],
       l = Math.hypot(...d) || 1;
     return { at, dir: [d[0] / l, d[1] / l, d[2] / l] };
@@ -245,13 +240,6 @@ export class Rope {
     const { rest, seg, stiff, bend, pins, planes, solids } = this;
     relax(this.chain, { rest, seg, stiff, bend, pins, planes, solids });
   }
-}
-
-/** The Verlet steps (`hang`): a rope stepped until its points come to rest. */
-function settle(s: RopeSpec): V3[] {
-  const rope = new Rope(s);
-  rope.step(ITER);
-  return rope.points();
 }
 
 /** The point `i` of the flat array `p`. */

@@ -38,7 +38,8 @@ export type { ArtBaker } from '../bake';
 export type { CableRig, Rest, Seat } from '../cablerig3d';
 export type { Card3D } from '../card3d';
 export type { CaseModel } from '../case3d';
-export type { Chips3D } from '../chips3d';
+export type { DoorSwing } from '../casedoor';
+export type { ChipSink } from '../chipqueue'; // (what a machine tells the live dies)
 export type { LoopHoses, RadiatorAt, RadiatorFlow } from '../cooler3d';
 export type { CagePlan } from '../drivecage3d';
 export type { FanFit, Spin } from '../fans3d';

@@ -7,6 +7,8 @@ import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
 import { hourAt, roomDebug, roomState } from '@/features/room/render/shell/room';
+import { keyInAir } from '@/features/room/render/three/room3d/keys';
+import { showKey } from '../machine/rigs';
 import type { World } from './world';
 
 /** What a step of the frame reads: the snapshot, the step (s), the pixel ratio and the settings. */
@@ -46,11 +48,10 @@ const screenOf = (s: Snapshot | null) => ({
   text: s?.display ?? '',
 });
 
-/** The network as the room shows it: the router's and the plan's tiers, the plan's name. */
+/** The network as the room shows it: the router's and the plan's tiers. */
 const netOf = (s: Snapshot | null) => ({
   router: s ? Number(/\d+$/u.exec(s.net?.router?.id ?? '')?.[0] ?? 0) : 1,
   isp: Number(/\d+$/u.exec(s?.net?.isp?.id ?? '')?.[0] ?? 0),
-  ispName: s?.net?.isp?.name ?? '',
 });
 
 /** The room at its hour (on the game's clock: it holds while paused); the Ethernet jacks' lights as they stand (`LinkLeds.step`). */
@@ -65,10 +66,14 @@ const roomStep = (w: World, { s, dt }: Step): { hour: number; net: ReturnType<Wo
       screen: screenOf(s),
       ...netOf(s),
       t: w.clock.gt / 1000,
+      tick: s?.baseTick ?? null,
       net,
     },
     dt,
   );
+  if (w.held.machine && w.held.room) {
+    showKey(w.held.machine, keyInAir(w.held.room));
+  }
   return { hour, net };
 };
 

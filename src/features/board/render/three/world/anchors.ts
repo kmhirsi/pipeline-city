@@ -86,7 +86,7 @@ export const freeRect = ({ stage }: Core): { x: number; y: number; w: number; h:
   };
 };
 /** A world box as a client rectangle; null behind the eye. `visible`: it meets the part of the screen the HUD leaves free. */
-const screenBox = (c: Core, b: Box3): Anchor | null => {
+export const screenBox = (c: Core, b: Box3): Anchor | null => {
   if (b.isEmpty()) {
     return null;
   }

@@ -2,6 +2,7 @@
 import type { Group } from 'three';
 import { mat } from '@/core/render/three/materials';
 import { decal, screws } from './casekit3d';
+import { fixing } from './motion/fixings';
 import { MM } from './pcbkit3d';
 import { decalMat, maskTop } from './pcbmask3d';
 import type * as pcbmask3dTypes from './pcbmask3d';
@@ -130,5 +131,8 @@ export function nvmeFittings(g: Group, s: nvmeframe3dTypes.Stick, look: nvmefram
   const ring = { r0: 40, r1: 64, half: true };
   g.add(padRing({ x: X1, y: cy, z: z1 }, ring), padRing({ x: X1, y: cy, z: z0 }, { ...ring, under: true }));
   const steel = mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.3 });
-  g.add(screws([{ x: X1, y: -cy, z: z1 }], 'z+', 46, steel));
+  // (the screw turns out before the stick goes: `motion/fixings.ts`)
+  const screw = screws([{ x: 0, y: 0, z: 0 }], 'z+', 46, steel);
+  screw.position.set(X1, -cy, z1);
+  g.add(fixing(screw, { of: '', turn: [0, 0, 3 * Math.PI], slide: [0, 0, 70] }));
 }

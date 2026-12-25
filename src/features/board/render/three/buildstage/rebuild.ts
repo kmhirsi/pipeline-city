@@ -1,10 +1,15 @@
 // Building the machine's model from the game's snapshot, a slice at a time, and patching it after an edit.
+import { LOD_PACE } from '@/core/render/three/partlod';
 import { roomGeo } from '@/features/room/render/shell/room';
+import type { DeviceSnap } from '@/worker/game/types';
 import { setLayoutTier } from '../../layout/layout';
 import { Machine3D, machineKey } from '../machine3d';
 import type { Held } from './types';
 import { stageWall } from './tuning';
 import { StageBench } from './bench';
+
+/** The monitor among some parts (its spec): the stage's own, beside the machine (`syncMonitor`). */
+const displayOf = (devs: readonly DeviceSnap[]): string | undefined => devs.find((d) => d.kind === 'display')?.spec;
 
 export abstract class StageRebuild extends StageBench {
   /** The loop's hoses are off their fittings (a step took them off, or a part just made the loop): a build keeps them hidden until they go on. */
@@ -22,6 +27,14 @@ export abstract class StageRebuild extends StageBench {
    * They are the case's, not the game's cables: the sim has no such cable and a machine the game builds has every lead in.
    */
   protected readonly panelOut = new Set<string>();
+  /** The loop's hoses as the job left them: hidden while they are off (`hosesOff`). */
+  private showHoses(): void {
+    const h = this._machine?.hoses;
+    if (h) {
+      h.root.visible = !this.hosesOff;
+    }
+  }
+
   protected rebuild(): void {
     if (this.dead) {
       return;
@@ -42,13 +55,19 @@ export abstract class StageRebuild extends StageBench {
       this.demand.ask();
       return;
     }
-    const t0 = performance.now();
-    // a part more or less that a patch can make (a stick, an M.2 drive, a card): the machine stays, only that part is built or hidden
+    const t0 = performance.now(),
+      display = displayOf(this._machine?.devs ?? []);
+    // a part more or less: the machine stays, only that part is built or taken away (`patch`)
     // (a case that gains or loses its board, or a stage that gains or loses its case, is built again: a patch keeps the board it has)
     if (this._machine && this._machine.shown === shown && this._machine.patch(this.snapshot, roomGeo())) {
       this.builtKey = key;
       this.held.clear();
       this.warm = true;
+      this.showHoses();
+      const now = displayOf(this.snapshot.devices);
+      if (now !== display) {
+        this.syncMonitor(now !== undefined);
+      }
       this._machine.syncPanel(this.panelOut);
       this.holdReeled();
       this.cost.patches++;
@@ -140,9 +159,10 @@ export abstract class StageRebuild extends StageBench {
     if (old) {
       this._machine.takeDoor(old);
     }
-    if (this._machine.hoses) {
-      this._machine.hoses.root.visible = !this.hosesOff;
+    if (this._machine.partLod) {
+      this._machine.partLod.pace = LOD_PACE;
     }
+    this.showHoses();
     scene.add(this._machine.root);
     this._machine.syncPanel(this.panelOut);
     this.holdReeled();

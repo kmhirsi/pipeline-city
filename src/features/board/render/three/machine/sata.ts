@@ -4,16 +4,12 @@ import { Group } from 'three';
 import { tag } from '@/core/render/three/pick';
 import { GEO } from '../../layout/layout';
 import { cageGrommet } from '../drivecage3d';
-import { drivePlug } from '../drive3d';
 import { sataPlug } from '../sockets3d';
-import { TRAY_Z, cableMesh, fromSlot, grommet, hangPts, hung } from '../wires3d';
-import { reversed } from '../power/runs';
+import { fromSlot, hung, solidsNear } from '../wires3d';
 import { idx } from '../parts';
-import type { DeviceSnap, Inside, Look, MachineParts, RectLike, RopeEnd, V3 } from './types';
-
-/** The data cable's look, and the power cable's. */
-const DATA: Look = { r: 15, base: '#4e5360', accent: null },
-  BLACK: Look = { r: 19, base: '#16171b', accent: null };
+import { DATA, driveCable } from './drivecord';
+import { holeIn, pieceOf } from './keep';
+import type { DeviceSnap, Inside, MachineParts, Object3D, RectLike, RopeEnd } from './types';
 
 /** The slot in the gutter the data cables come through, as tall as the board's SATA ports, or null with none. */
 function sataSlot(c: Inside): RectLike | null {
@@ -24,48 +20,29 @@ function sataSlot(c: Inside): RectLike | null {
     : null;
 }
 
-/** One cable at the drive: its plug pushed into the receptacle, the cable back into the slot in the tray sheet behind its cage (`cageGrommet`). */
-function driveCable(m: MachineParts, d: DeviceSnap, at: { g: Group; slot: RectLike; sock: V3; power: boolean }): void {
-  const { g, slot, sock, power } = at,
-    look = power ? BLACK : DATA;
-  const p = drivePlug(power, sock, power ? 0x16_17_1b : 0xb3_26_2f);
-  const back: RopeEnd = {
-    at: [
-      slot.x + slot.w * (power ? 0.62 : 0.38),
-      Math.min(-(slot.y + 80), Math.max(-(slot.y + slot.h - 80), sock[1] - 260)),
-      TRAY_Z - 30,
-    ],
-    dir: [0, 0, 1],
-  };
-  const pts = hangPts(p.end, back, {
-    look,
-    env: { planes: [], solids: [] },
-    slack: 1.15,
-    extra: 60,
-    stiff: 0.7,
-    n: 16,
-  });
-  g.add(p.root, cableMesh(pts, look));
-  // (the power cable is the lens's: from the slot behind the cage, where the supply's lead comes in, to the drive)
-  if (power) {
-    m.runs.set(`${d.id}:power`, {
-      id: `${d.id}:power`,
-      strands: [reversed(pts)],
-      r: look.r,
-      seated: true,
-      seat: { at: sock, axis: [-1, 0, 0] },
-      held: false,
-      fed: true,
-    });
-  }
+/** A box farther than this from its slot in the gutter is out of a data cable's way (the gutter runs along the board's edge). */
+const REACH = 3000;
+
+const hasSupply = (c: Inside): boolean => c.s.devices.some((x) => x.kind === 'psu');
+
+/** A drive's cables (`cablesOf`), or the ones built before when nothing they are made from changed. */
+function driveCables(m: MachineParts, c: Inside, at: { d: DeviceSnap; ends: readonly RopeEnd[] }): Object3D {
+  const { d } = at,
+    end = at.ends[idx(d.slot)],
+    near = end ? solidsNear(c.env.solids, { c: end.at, reach: REACH, r: 0 }) : [],
+    sockets = m.driveSockets.get(d.slot);
+  return pieceOf(m, { id: `drive ${d.id}`, from: [d.slot, end, near, sockets, hasSupply(c)] }, () => ({
+    root: cablesOf(m, c, { d, end }),
+  })).root;
 }
 
 /** A drive's cables: the data cable from its port into the gutter, and at the drive its data and power cables (the power one only with a supply). */
-function driveCables(m: MachineParts, c: Inside, { d, ends }: { d: DeviceSnap; ends: readonly RopeEnd[] }): Group {
+function cablesOf(m: MachineParts, c: Inside, { d, end }: { d: DeviceSnap; end: RopeEnd | undefined }): Group {
   const i = idx(d.slot),
     port = GEO.sata[i],
-    end = ends[i],
+    // (a pick of the cables is a pick of the drive, but they are not the drive: `findById`; they fade and come back with it: `partlatch.ts`)
     g = tag(new Group(), d.id);
+  g.userData['along'] = d.id;
   if (port && end) {
     const p = sataPlug(port);
     g.add(p.root, hung(p.end, end, { look: DATA, env: c.env, natural: true, slack: 1.05, stiff: 0.7, n: 18 }));
@@ -77,7 +54,7 @@ function driveCables(m: MachineParts, c: Inside, { d, ends }: { d: DeviceSnap; e
   }
   driveCable(m, d, { g, slot, sock: drive.data, power: false });
   // (the power cable is the supply's: with none fitted there is no such cable)
-  if (c.s.devices.some((x) => x.kind === 'psu')) {
+  if (hasSupply(c)) {
     driveCable(m, d, { g, slot, sock: drive.power, power: true });
   }
   return g;
@@ -87,7 +64,7 @@ function driveCables(m: MachineParts, c: Inside, { d, ends }: { d: DeviceSnap; e
 export function* sataCables(m: MachineParts, c: Inside): Generator<void> {
   const slot = sataSlot(c);
   if (slot) {
-    m.wires.add(grommet(slot, m.grommets));
+    m.wires.add(holeIn(m, slot));
   }
   const ends = slot ? fromSlot(slot, GEO.sata.length) : [];
   for (const d of c.s.devices) {

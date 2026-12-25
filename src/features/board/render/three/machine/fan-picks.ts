@@ -6,6 +6,7 @@ import { fanHost } from '../../../sim/board';
 import { coolerFanBox } from '../cooler3d';
 import { slotRects } from '../slots3d';
 import type { MachineParts, Snapshot } from './types';
+import { swapPick } from './swap';
 
 /** The same for the free fan spots of the heatsinks (a patch makes these again when a host or its fan comes or goes). */
 export function hostFanPicks(m: MachineParts, s: Snapshot, filled: ReadonlySet<string>): void {
@@ -24,15 +25,19 @@ export function hostFanPicks(m: MachineParts, s: Snapshot, filled: ReadonlySet<s
   }
 }
 
-/** The unseen drop box of each free fan spot, as big as the fan it takes: a case mount's in the case (a radiator leaves its side's fans on their mounts); a heatsink's on its end or over its top. */
-export function fanPicks(m: MachineParts, s: Snapshot, filled: ReadonlySet<string>): void {
+/** The drop box of each case mount: there while the mount is free, gone with a fan on it. */
+export function mountFanPicks(m: MachineParts, filled: ReadonlySet<string>): void {
   for (const f of fanMounts()) {
-    if (filled.has(f.id)) {
-      continue;
-    }
     const zc = f.side === 'rear' ? REAR_ZC : FAN_ZC,
       d = Math.min(f.side === 'top' ? f.rect.w : f.rect.h, FAN_MAX);
-    m.pickBox(f.rect, [zc - d / 2, zc + d / 2], f.id);
+    swapPick(m, { slot: f.id, filled: filled.has(f.id) }, () => {
+      m.pickBox(f.rect, [zc - d / 2, zc + d / 2], f.id);
+    });
   }
+}
+
+/** The unseen drop box of each free fan spot, as big as the fan it takes: a case mount's in the case (a radiator leaves its side's fans on their mounts); a heatsink's on its end or over its top. */
+export function fanPicks(m: MachineParts, s: Snapshot, filled: ReadonlySet<string>): void {
+  mountFanPicks(m, filled);
   hostFanPicks(m, s, filled);
 }

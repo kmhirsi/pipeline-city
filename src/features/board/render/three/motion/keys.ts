@@ -39,9 +39,10 @@ export function lift({
 
 /** A case fan: its screws, off its wall by `off`, then out through the open side. */
 export const fanMotion = (off: readonly [number, number, number]): Motion => ({
+  dip: 6,
   keys: [
-    hold(0.4, 'Undo the four fan screws', 'Tighten the four fan screws'),
-    k(off, 0.5, ['Pull the fan off its mount', 'Press the fan onto its mount']),
-    k([off[0], off[1], off[2] + 3000], 0.8, ['Lift the fan away', 'Bring the fan over its mount']),
+    hold(0.15, 'Undo the four fan screws', 'Tighten the four fan screws'),
+    k(off, 0.3, ['Pull the fan off its mount', 'Press the fan onto its mount']),
+    k([off[0], off[1], off[2] + 3000], 0.45, ['Lift the fan away', 'Bring the fan over its mount']),
   ],
 });

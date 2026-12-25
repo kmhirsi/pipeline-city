@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { busesOf } from './accelbus';
+import { busesOf, copiesOf } from './accelbus';
 
 const hop = (from: string, to: string, reverse = false) => ({ link: { from, to }, reverse });
+
+describe('the copies the host makes', () => {
+  it('runs both buses in while words go into a card, out while they come back, and none while it computes', () => {
+    const got = copiesOf([
+      { slot: 'pcie0', phase: 'in' },
+      { slot: 'pcie1', phase: 'out' },
+      { slot: 'pcie2', phase: 'run' },
+      { slot: 'pcie3', phase: 'idle' },
+    ]);
+    expect([...got].map(([slot, b]) => [slot, b.get('host'), b.get('mem')])).toStrictEqual([
+      ['pcie0', 1, 1],
+      ['pcie1', -1, -1],
+    ]);
+    expect(copiesOf().size).toBe(0);
+  });
+});
 
 describe("a card's buses", () => {
   it('a launch over the host link runs the receive lines inward, its answer back out', () => {

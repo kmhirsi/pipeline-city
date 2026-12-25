@@ -9,6 +9,7 @@ import type {
   ArtBaker,
   ArtSurface,
   Card3D,
+  CaseModel,
   Fan,
   FanMount,
   JackLamps,
@@ -55,6 +56,8 @@ export class MachineCore {
    */
   spill = new PointLight(0x8b_5c_ff, 0, 18_000, 0);
   leds: { on: MeshStandardMaterial; err: MeshStandardMaterial; disk: MeshStandardMaterial } | null = null;
+  /** The case's power button: its press and how lit its lights are (`casedetail/powerbutton.ts`). */
+  button: CaseModel['button'] | null = null;
   /** The two lights of each Ethernet jack the machine has, by port (`board`, or a network card's device id): the network's, set every frame (`frame`'s `net`). */
   lan = new Map<string, JackLamps>();
   /** The RGB's one colour: the case's accent (`caseModel`), so the fans, the strips and the light out through the glass match its trim. */
@@ -76,7 +79,7 @@ export class MachineCore {
   hoseSkins: [string, PartSkin][] = [];
   /** Each spin's live entry (its speed), made once. */
   readonly fanOf = new WeakMap<Spin, Fan>();
-  /** Parts a patch took away: hidden, not freed (the stand-ins of `partLod` know them by their hiding), freed with the machine. */
+  /** Parts a patch took away (`bury`): out of the tree, their shapes freed; their materials go with the machine, or once `GRAVE_MAX` newer ones lie here. */
   readonly graveyard: Object3D[] = [];
   /** The unseen box of each empty socket (a drop lands on it), and the plate over each empty PCIe slot, by socket id. */
   readonly picks = new Map<string, Object3D>();
@@ -84,9 +87,8 @@ export class MachineCore {
   /** The board's sockets by id (tagged while empty: a pick or a drop finds the socket). */
   sockets = new Map<string, Object3D>();
   pickBox: PickBox = noPick;
-  /** The bare CPU socket's gold contacts (made by the board model, added while no CPU stands on the socket). */
-  contacts: (() => Group) | null = null;
-  bare: Group | null = null;
+  /** The CPU socket's gold contacts, out of sight under a fitted CPU (`fill-cpu.ts`); null for a socket built bare (they are the board's own then). */
+  bare: Object3D | null = null;
   blankTone = 0;
   /** The memory map's reveal and rail, made again when the bank changes. */
   ramBits: { reveal: Reveal; rail: Rail } | null = null;
@@ -104,6 +106,8 @@ export class MachineCore {
   rad: (RadiatorAt & { span: FanMount & { ids: string[] } }) | null = null;
   /** The installed sticks' bank: the memory map's reveal and its flight (a double click) are read over it. */
   ram: RectLike | null = null;
+  /** The bank the cables were last hung round (`cablesSteps`): sticks inside it move no cable. */
+  hungRound: RectLike | null = null;
   /** The sticks (slot, size, the faces of their four data chips) and the live memory map painted on those faces. */
   ramSticks: ConstructorParameters<typeof RamMap3D>[0] = [];
   ramMap: RamMap3D | null = null;

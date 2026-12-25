@@ -1,5 +1,7 @@
-// The copper of a PCB top as `maskTop` (pcbmask3d.ts) paints it: a routed board's own runs, vias and pour, or seeded traces and vias.
+// The copper of a PCB top as `maskTop` (pcbmask3d.ts) paints it: the board's own runs, vias and pour, or the ones `partsCopper` (pcbroute3d.ts) routes between its parts.
 import type * as geometryTypes from '@/core/render/three/geometry';
+import { reliefRuns, tonesOf } from './pcbrelief3d';
+import type * as reliefTypes from './pcbrelief3d';
 
 type XY = readonly (readonly [number, number])[];
 
@@ -136,92 +138,39 @@ function thermalReliefs(p: MaskPen, cu: MaskCopper, { k, trace }: { k: number; t
   p.c.lineCap = 'round';
 }
 
-function paintPour(p: MaskPen, cu: MaskCopper, a: { mask: string; trace: string }): void {
+function paintPour(p: MaskPen, cu: MaskCopper, a: { mask: string; pour: string }): void {
   if (!cu.pour) {
     return;
   }
   const { clear: k, edge: e, round: rr } = cu.pour,
     { r } = p,
     [bx, by, bw, bh] = p.box({ x: r.x + e, y: r.y + e, w: r.w - 2 * e, h: r.h - 2 * e });
-  p.c.fillStyle = a.trace;
+  p.c.fillStyle = a.pour;
   p.c.beginPath();
   p.c.roundRect(bx, by, bw, bh, rr * p.sx);
   p.c.fill();
   clearNets(p, cu, { k, mask: a.mask });
-  thermalReliefs(p, cu, { k, trace: a.trace });
+  thermalReliefs(p, cu, { k, trace: a.pour });
 }
 
-/** A routed board's copper: the pour, the runs, the vias. */
+/** A routed board's copper: the pour, the runs with their relief (pcbrelief3d.ts), the vias (a tented ring that catches the light on one side, a dimple over its drill). */
 export function paintRouted(p: MaskPen, cu: MaskCopper, a: { mask: string; trace: string }): void {
-  paintPour(p, cu, a);
-  for (const t of cu.traces) {
-    p.run(t.pts, t.w, a.trace);
-  }
-  for (const v of cu.vias) {
-    p.disc(v, cu.via, a.trace);
-    p.disc(v, cu.drill, 'rgba(0,0,0,0.6)');
-  }
-}
-
-/** The traces: busses of parallel runs with 45-degree jogs, and single runs to the vias. */
-function seededBusses(p: MaskPen, rnd: () => number, trace: string): void {
-  const { c, W, H } = p;
-  c.strokeStyle = trace;
-  for (let b = 0; b < Math.round((W * H) / 26_000); b++) {
-    const n = 2 + Math.floor(rnd() * 6),
-      x0 = rnd() * W,
-      y0 = rnd() * H,
-      len = (0.08 + rnd() * 0.3) * W,
-      jog = (rnd() - 0.5) * H * 0.3,
-      lw = 1.2 + rnd() * 1.6,
-      gap = lw * 2.6;
-    c.lineWidth = lw;
-    for (let i = 0; i < n; i++) {
-      const o2 = i * gap;
-      c.beginPath();
-      c.moveTo(x0, y0 + o2);
-      c.lineTo(x0 + len * 0.4, y0 + o2);
-      c.lineTo(x0 + len * 0.4 + Math.abs(jog), y0 + o2 + jog);
-      c.lineTo(x0 + len + Math.abs(jog), y0 + o2 + jog);
-      c.stroke();
-    }
-  }
-}
-
-function dot(c: CanvasRenderingContext2D, at: { x: number; y: number; r: number }, style: string): void {
-  c.fillStyle = style;
-  c.beginPath();
-  c.arc(at.x, at.y, at.r, 0, Math.PI * 2);
-  c.fill();
-}
-
-/** Vias (a tented ring), and a few bare test points. */
-function seededVias(p: MaskPen, rnd: () => number, trace: string): void {
-  const { c, W, H } = p;
-  for (let i = 0; i < Math.round((W * H) / 1800); i++) {
-    const x = rnd() * W,
-      y = rnd() * H,
-      rr = 2.2 + rnd() * 1.4;
-    dot(c, { x, y, r: rr * 1.8 }, trace);
-    dot(c, { x, y, r: rr * 0.7 }, 'rgba(0,0,0,0.45)');
-  }
-  for (let i = 0; i < Math.round((W * H) / 40_000); i++) {
-    c.fillStyle = '#b8a678';
-    c.beginPath();
-    c.arc(rnd() * W, rnd() * H, 4.5, 0, Math.PI * 2);
-    c.fill();
-  }
-}
-
-/** Seeded copper, the same on every copy of a part. */
-export function paintSeeded(p: MaskPen, seed: number, trace: string): void {
-  let s = seed;
-  const rnd = () => {
-    s = (s * 16_807) % 2_147_483_647;
-    return s / 2_147_483_647;
+  const tones = tonesOf(a.mask, a.trace);
+  paintPour(p, cu, { mask: a.mask, pour: tones.pour });
+  const strand: reliefTypes.Strand = (pts, w, { dx, dy, style }) => {
+    p.run(
+      pts.map(([x, y]) => [x + dx, y + dy] as const),
+      w,
+      style,
+    );
   };
-  seededBusses(p, rnd, trace);
-  seededVias(p, rnd, trace);
+  reliefRuns(strand, cu.traces, tones);
+  for (const v of cu.vias) {
+    p.disc(v, cu.via, tones.run);
+    p.disc({ x: v.x - 0.5, y: v.y - 0.5 }, cu.via * 0.78, tones.lit);
+    p.disc(v, cu.via * 0.72, tones.run);
+    p.disc(v, cu.drill, tones.dip);
+  }
 }
 
 /** The contacts' rings round their drills in the board's finish, the bare holes, the fiducials in their rings of laminate. */

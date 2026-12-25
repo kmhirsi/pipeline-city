@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- it asks each system if the frame may rest */
 // What holds a frame of the 3D world back (board3d.ts): the frame rate's gate, a stage that covers the room, a new picture whose programs still
 // link; and the auto-adjust's watch over slow frames.
 import { autoStep, graphics, nextStep, watchFps } from '@/app/graphics';
@@ -5,6 +6,7 @@ import { snapshot } from '@/app/store';
 import { bootStage } from '@/app/boot';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import { cityChanging } from '@/features/room/render/three/room3d/citychange';
 import { install } from './build';
 import { resetWatches } from './clock';
 import { landed } from './partplay';
@@ -72,6 +74,9 @@ export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number
   const { g, fps } = at;
   if (
     graphics.peek().auto &&
+    // (a new board or case, or a new city, builds between the frames: slow ones then say nothing of the GPU)
+    w.held.build === null &&
+    !cityChanging() &&
     document.visibilityState === 'visible' &&
     w.clock.watch.tick((now - w.clock.last) / 1000, now, watchFps(g, fps))
   ) {

@@ -1,7 +1,7 @@
 // The loop's hoses (cooler3d.ts): two 12 mm braided hoses that arc from the G1/4 fittings in the pump's port block to the radiator's, hung round
 // the parts in their way (`hose`; `LoopHoses` is the rig that poses them).
 import { Group, Vector3 } from 'three';
-import { hang } from '@/core/render/three/rope';
+import { hang } from '@/core/render/three/ropesettle';
 import type { RadiatorFit } from '../../cooler';
 import { band, braidedTube } from '../cables3d';
 import { FIT, HOSE_R, nth } from './kit';

@@ -26,7 +26,7 @@ export interface Drawn {
 /** The cable held. */
 export interface Live extends Drawn {
   ropes: ropeTypes.Rope[];
-  /** Each strand's length (its seated one: it never changes), and how far the plug may turn from its seated turn (`freedom`). */
+  /** Each strand's length (its seated one; it changes only on the way to another socket: `letOut`), and how far the plug may turn from its seated turn (`freedom`). */
   lengths: number[];
   free: number;
   /** What the plug rides over and its spine falls in: the rig's walls and parts, and its deck (`spineEnv`). */
@@ -41,10 +41,19 @@ export interface Live extends Drawn {
   /** The socket the plug lines up with now (the rig's own, or one of its `alts`), and its `connectCable` port. */
   seat: cablerig3dTypes.Seat;
   port: string | undefined;
+  /** The strands as they hang from each socket tried, by its place (`plugsocket.ts`). */
+  homes: Map<string, ropeTypes.V3[][]>;
   /** The plug's model in the pivot, and what built it (a socket of another size takes a plug of its own). */
   plug: threeTypes.Object3D;
   build: cablerig3dTypes.CableRig['model'];
+  /** The ropes' steps this frame, and how far into the next one the frame ends (0 to 1): they step at one pace at every frame rate. */
+  steps: number;
+  into: number;
+  /** The falling cable's spine, and the lengths it is taken in between as the fall starts: from the held cable's own to a loose one's. */
   spine?: ropeTypes.Rope;
+  take?: { from: number; to: number } | undefined;
+  /** Seconds a falling plug has hung still. */
+  still: number;
   blend?: { a: ropeTypes.V3[][]; b: ropeTypes.V3[][] };
 }
 
@@ -113,4 +122,6 @@ export interface HandState {
   snapped: boolean;
   /** The built cable hidden while the hand holds it. */
   hidden: threeTypes.Object3D | null;
+  /** The mouth of the port that takes the held plug, for its outline (`plugport.ts`), where what takes it is a whole panel or a card. */
+  port: threeTypes.Mesh | null;
 }

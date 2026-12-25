@@ -1,19 +1,26 @@
 // A part's motion as Build my PC's stage and the game both play it (`partmotion.ts`): the first pose, the steps, the settle and the end.
 import { describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import { must } from '@/core/render/must';
+import { tag } from '@/core/render/three/pick';
 import { PSU_COVER } from './basement3d';
 import { LEVER_OPEN } from './boardhw3d';
 import { motionFor, motionSeconds } from './buildmotion';
+import { fixing } from './motion/fixings';
 import {
   SETTLE_SECONDS,
+  assemblyOf,
   coverOf,
   coverOff,
   endMotion,
+  motionOf,
+  partObject,
   readySocket,
   startHoses,
   startMotion,
   stepMotion,
+  turnBack,
 } from './partmotion';
 
 const SEAT = [50, 60, 70] as const;
@@ -48,7 +55,8 @@ const one = (m: threeTypes.Material | threeTypes.Material[]): threeTypes.Materia
 const hoses = () => ({
   root: new Group().add(new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial())),
   pose: vi.fn<(slide: number, offset: readonly number[], steps: number) => void>(),
-  rest: vi.fn<() => void>(),
+  live: vi.fn<() => void>(),
+  stand: vi.fn<(shown: boolean) => void>(),
 });
 
 describe('a part on its way in', () => {
@@ -71,10 +79,12 @@ describe('a part on its way in', () => {
       total = motionSeconds(motionFor('ram'));
     expect(stepMotion(a, total / 2).ended).toBe(false);
     expect(one(part.material)).not.toBe(mat);
-    // (the way is done: the settle still plays, the stick dips past its seat)
-    expect(stepMotion(a, total / 2).ended).toBe(false);
-    expect(stepMotion(a, SETTLE_SECONDS / 6).ended).toBe(false);
-    expect(part.position.z).toBeLessThan(SEAT[2]);
+    // (the stick touches its seat as its latches start to close, and dips past it)
+    const landed = total - must(motionFor('ram').keys[0], 'the latches').sec;
+    expect(stepMotion(a, landed - total / 2).ended).toBe(false);
+    expect(part.position.z).toBeCloseTo(SEAT[2]);
+    expect(stepMotion(a, SETTLE_SECONDS / 2).ended).toBe(false);
+    expect(part.position.z).toBeLessThan(SEAT[2] - 10);
     expect(stepMotion(a, SETTLE_SECONDS).ended).toBe(true);
     expect(part.position.toArray()).toStrictEqual([...SEAT]);
     expect(part.visible).toBe(true);
@@ -138,6 +148,99 @@ describe('a part on its way out', () => {
   });
 });
 
+/** A drive in its bay, its cables (a pick of them is a pick of the drive) and a screw on it. */
+function bay() {
+  const { root, part, mat } = bench(),
+    cables = tag(new Group(), 'dev9').add(new Mesh(new BoxGeometry(1, 1, 1), mat)),
+    screw = new Group();
+  cables.userData['along'] = 'dev9';
+  root.remove(part);
+  part.add(fixing(screw, { of: '', slide: [0, 0, 70] }));
+  root.add(cables, tag(part, 'dev9'));
+  return { root, part, cables, screw };
+}
+
+/** The motions of the VRM heat sink and of its fan beside a cooler. */
+function sinkBy(cooler: string): string[] {
+  const board = { tier: 2, caseTier: 2, nextId: 0, devices: [{ id: 'dev1', spec: cooler, slot: 'cooler0' }] };
+  return [motionOf('vrm-sink', 'vrm-sink0', board), motionOf('fan', 'vrm-sink0.fan0', board)];
+}
+
+describe('what works with a part as it goes', () => {
+  it('the cables of a drive come first in the machine, and yet the drive is what moves; they fade and hide with it', () => {
+    const { root, part, cables } = bay();
+    expect(partObject(root, 'dev9', 'storage')).toBe(part);
+    const a = startMotion(root, [part], { kind: 'tray', dir: 'out', slot: 'sata2' }),
+      total = motionSeconds(motionFor('tray'));
+    stepMotion(a, total * 0.6);
+    expect(part.position.z).toBeGreaterThan(SEAT[2] + 500);
+    expect(cables.position.z).toBe(0);
+    stepMotion(a, total);
+    expect([part.visible, cables.visible]).toStrictEqual([false, false]);
+    endMotion(a, true);
+    expect([part.visible, cables.visible]).toStrictEqual([true, true]);
+  });
+
+  it('its screw backs out while the part holds still, and is home again when the motion is called off', () => {
+    const { root, part, screw } = bay(),
+      a = startMotion(root, [part], { kind: 'nic', dir: 'out', slot: 'pcie1' });
+    stepMotion(a, must(motionFor('nic').keys[0], 'the screw').sec);
+    expect(screw.position.z).toBeCloseTo(70);
+    expect(part.position.toArray()).toStrictEqual([...SEAT]);
+    endMotion(a, true);
+    expect(screw.position.z).toBe(0);
+  });
+
+  it('turns back where it is: a part on its way out goes in again from there', () => {
+    const { root, part } = bench(),
+      a = startMotion(root, [part], { kind: 'gpu', dir: 'out', slot: 'pcie0' });
+    stepMotion(a, 1);
+    const at = part.position.toArray();
+    turnBack(a);
+    stepMotion(a, 0);
+    expect(part.position.distanceTo(new Vector3(...at))).toBeLessThan(1e-6);
+    expect(stepMotion(a, 0.1).ended).toBe(false);
+    expect(part.position.z).toBeLessThan(at[2]);
+    expect(stepMotion(a, 5).ended).toBe(true);
+    expect(part.position.toArray()).toStrictEqual([...SEAT]);
+    expect(part.visible).toBe(true);
+  });
+
+  it('the contacts under a CPU show as it comes off, and are out of sight again under one at its seat', () => {
+    const { root, part } = bench(),
+      contacts = new Group();
+    contacts.userData['under'] = 'cpu0';
+    contacts.visible = false;
+    root.add(contacts);
+    const a = startMotion(root, [part], { kind: 'cpu', dir: 'out', slot: 'cpu0' });
+    expect(contacts.visible).toBe(true);
+    stepMotion(a, 60);
+    expect(contacts.visible).toBe(true);
+    endMotion(a, true);
+    expect(contacts.visible).toBe(false);
+    readySocket(root, 'cpu', 'cpu0');
+    expect(contacts.visible).toBe(true);
+    stepMotion(startMotion(root, [part], { kind: 'cpu', dir: 'in', slot: 'cpu0' }), 60);
+    expect(contacts.visible).toBe(false);
+  });
+
+  it("a heat sink's fan leaves by the end of its housing that is free; the VRM sink comes out from under a tower first", () => {
+    expect(['vrm-sink0.fan0', 'ram-sink0.fan0'].map((s) => motionOf('fan', s))).toStrictEqual([
+      'fan-sink',
+      'fan-sink-east',
+    ]);
+    expect(sinkBy('cooler0')).toStrictEqual(['vrm-sink', 'fan-sink']);
+    expect(sinkBy('cooler1')).toStrictEqual(['vrm-sink-under', 'fan-sink-under']);
+    expect(sinkBy('cooler2')).toStrictEqual(['vrm-sink', 'fan-sink']);
+  });
+
+  it('a radiator and its assembly leave their own panel: down off the top one, back off the front one', () => {
+    expect(motionOf('radiator', 'rad-top')).toBe('radiator');
+    expect(motionOf('radiator', 'rad-front')).toBe('radiator-front');
+    expect([assemblyOf('rad-top'), assemblyOf('rad-front')]).toStrictEqual(['assembly', 'assembly-front']);
+  });
+});
+
 describe('a socket and a shroud cover round a motion', () => {
   it('opens the latches of a socket whose part waits its turn to go in', () => {
     const { root, north, south, lever } = bench();
@@ -170,22 +273,20 @@ describe('a socket and a shroud cover round a motion', () => {
 
 describe("the loop's hoses", () => {
   it('are driven by the pose, and end at rest: hidden when they came off, shown when they went on', () => {
-    const off = hoses();
-    off.root.visible = false;
-    const a = startHoses(off, 'out');
-    expect(off.root.visible).toBe(true);
+    const off = hoses(),
+      a = startHoses(off, 'out');
+    expect(off.live).toHaveBeenCalledOnce();
     expect(off.pose).toHaveBeenCalledOnce();
     expect(stepMotion(a, 1 / 60).ended).toBe(false);
     expect(off.pose).toHaveBeenCalledTimes(2);
     expect(stepMotion(a, 60).ended).toBe(true);
-    expect(off.rest).toHaveBeenCalledOnce();
-    expect(off.root.visible).toBe(false);
+    expect(off.stand).toHaveBeenCalledExactlyOnceWith(false);
 
     const on = hoses(),
       way = motionSeconds(motionFor('hoses'));
     const b = startHoses(on, 'in');
     // (a driven motion has no settle: it ends with its way)
     expect(stepMotion(b, way).ended).toBe(true);
-    expect(on.root.visible).toBe(true);
+    expect(on.stand).toHaveBeenCalledExactlyOnceWith(true);
   });
 });

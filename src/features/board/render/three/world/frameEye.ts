@@ -6,7 +6,7 @@ import { applyView, distanceOf, heightAt, settled } from '@/core/render/three/ca
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
-import { DAY_HIGH, KEY_DAY, LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS } from './consts';
+import { DAY_HIGH, KEY_DAY, LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS, STILL_REST_MS } from './consts';
 import { moving } from './partplay';
 import { aspect, overview } from './view';
 import type { World } from './world';
@@ -57,7 +57,7 @@ export const eyeStep = (w: World, hour: number): Eye => {
 
 /** The frame's own draw is the still (`stillStep` said so): copied right after it, in the same task. */
 export const keepStill = (w: World): void => {
-  saveStill(w.stage.canvas);
+  void saveStill(w.stage.canvas);
 };
 
 /** The eye rests: where it goes, held by no turn; no part and no plug is carried, and none plays its way in or out. A still taken now holds no motion back. */
@@ -74,9 +74,9 @@ const resting = ({ cam, grip, hands, held }: World): boolean => {
 };
 
 /**
- * A still of the room for the next boot screen: always from the overview's fixed angle, whatever the player looks at. Taken only while the eye
- * rests (`resting`): its draw and its copy hold the frame for some tens of ms, a hitch in a flight, a turn or a drag, unseen in a picture that
- * stands. At the overview the frame's own draw is the still: true, and `frame` copies it after the draw. From another view it is a draw of
+ * A still of the room for the next boot screen: always from the overview's fixed angle, whatever the player looks at. Taken only once the eye
+ * has rested for `STILL_REST_MS` (`resting`): its draw holds the frame for some tens of ms, a hitch in a flight, a turn, a drag or between the
+ * steps of a job, unseen in a picture that stands. At the overview the frame's own draw is the still: true, and `frame` copies it after the draw. From another view it is a draw of
  * its own, before the frame's (which paints over it), in the same task: the buffer is not kept, so it is copied right after the draw.
  * (not while the power lens darkens the picture: the title would show the dark)
  */
@@ -84,7 +84,11 @@ export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; 
   const { stage, clock, cam } = w,
     { now, eye } = p,
     { camera, renderer, scene, post } = stage;
-  if (!(clock.revealed && p.on && !eye.dark && now - clock.stillAt > STILL_MS && resting(w))) {
+  if (!resting(w)) {
+    clock.movedAt = now;
+  }
+  const due = now - clock.stillAt > STILL_MS && now - clock.movedAt > STILL_REST_MS;
+  if (!(clock.revealed && p.on && !eye.dark && due)) {
     return false;
   }
   clock.stillAt = now;
@@ -100,7 +104,7 @@ export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; 
   const focus = { at: distanceOf(ov), shows: ov.height };
   w.held.room?.drawOutside(renderer, scene, { camera, samples: p.g.msaa, focus, gain: gainOf(w, nr, eye.day) });
   post.render();
-  saveStill(stage.canvas);
+  void saveStill(stage.canvas);
   applyView(camera, cam.view, aspect(w));
   post.setReach(eye.seenH);
   eyeAt(w, eye.near, eye.day);

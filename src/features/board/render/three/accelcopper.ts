@@ -5,6 +5,7 @@
 // line's horizontal never meets another's vertical (`accelcopper.test.ts` checks it).
 import type { RectLike } from '@/core/render/three/geometry';
 import { must } from '@/core/render/must';
+import { railsOf } from './cardrails';
 import { chamfer, clean } from './niccopper';
 import type * as niccopperTypes from './niccopper';
 import { pinAt, txPin } from './pcie';
@@ -16,9 +17,9 @@ import type * as routesTypes from '../wiring/routes';
 const MM = 23;
 /** The ground pour's clearance off a run (layout units). */
 export const POUR_CLEAR = 2.4;
-/** A signal's width at most (0.17 mm), a power run's (0.6 mm), the clearance between runs (0.11 mm: the ground pour keeps `POUR_CLEAR` off each). */
+/** A signal's width at most (0.17 mm), a power plane's (2.6 mm), the clearance between runs (0.11 mm: the ground pour keeps `POUR_CLEAR` off each). */
 const SIG = 4,
-  WIDE = 14,
+  WIDE = 60,
   CLEAR = 2.6;
 /** The memory bus: this many lines, at this pitch (mm). */
 const MEM_LINES = 16,
@@ -32,6 +33,8 @@ export interface AccelCopperIn {
   core: RectLike;
   mem: RectLike;
   inductors: readonly RectLike[];
+  /** Where the picture's pairs end, by the bracket's sockets (layout x); none on a card with no sockets. */
+  out?: number | undefined;
 }
 
 export interface AccelCopper {
@@ -129,7 +132,7 @@ function memRuns({ core, mem }: AccelCopperIn): niccopperTypes.Trace[] {
   return traces;
 }
 
-/** The power stage: each inductor's east end to the die's west edge, a wide run. */
+/** The power stage: each inductor's east end to the die's west edge, one wide plane for the inductors of a row. */
 function powerRuns({ core, inductors }: AccelCopperIn): niccopperTypes.Trace[] {
   return inductors.map((r) => ({
     net: 'VCORE',
@@ -137,16 +140,37 @@ function powerRuns({ core, inductors }: AccelCopperIn): niccopperTypes.Trace[] {
     w: WIDE,
     pts: [
       [r.x + r.w - 0.2 * MM, r.y + r.h / 2],
-      [core.x + 1.2 * MM, r.y + r.h / 2],
+      [core.x + 0.2 * MM, r.y + r.h / 2],
     ],
   }));
+}
+
+/** The picture's pairs: from the die's west edge between the two rows of the power stage, west to the bracket's sockets, a pair a socket. */
+function displayRuns({ core, out }: AccelCopperIn): niccopperTypes.Trace[] {
+  if (out === undefined || core.x - out < 8 * MM) {
+    return [];
+  }
+  const cy = core.y + core.h / 2;
+  return Array.from({ length: 8 }, (_, k): niccopperTypes.Trace => {
+    const pair = Math.floor(k / 2),
+      y = cy + (pair - 1.5) * 1.1 * MM + (k % 2 ? 1 : -1) * 0.19 * MM;
+    return {
+      net: `DP${pair}${k % 2 ? '-' : '+'}`,
+      layer: 'top',
+      w: SIG,
+      pts: [
+        [out, y],
+        [core.x + 0.6 * MM, y],
+      ],
+    };
+  });
 }
 
 export function accelCopper(a: AccelCopperIn): AccelCopper {
   const host = hostRuns(a),
     mem = memRuns(a);
   return {
-    traces: [...host.traces, ...mem, ...powerRuns(a)],
+    traces: [...host.traces, ...mem, ...powerRuns(a), ...displayRuns(a)],
     host: host.traces.map((t) => t.pts),
     mem: mem.map((t) => t.pts),
     lanes: host.lanes,
@@ -161,7 +185,7 @@ export function accelLanes(c: AccelCopper, slot: number, x0: number): nicflowTyp
   const off = slot * TRACE_BAND - x0,
     to = (p: niccopperTypes.Pt): routesTypes.Pt => [p[0] + off, p[1]];
   const lane = (l: niccopperTypes.Pt[]) => mkLane(l.map((p) => to(p)));
-  const lanes = { media: c.mem.map((l) => lane(l)), host: c.host.map((l) => lane(l)) };
+  const lanes = { media: c.mem.map((l) => lane(l)), host: c.host.map((l) => lane(l)), rails: railsOf(c.traces, off) };
   const all = [...lanes.media, ...lanes.host].flatMap((l) => l.pts),
     M = 20;
   if (all.length === 0) {

@@ -13,6 +13,7 @@
 import { Group } from 'three';
 import type { RectLike } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { whole } from '@/core/render/three/steps';
 import { tag } from '@/core/render/three/pick';
 import type { CardFrame } from './gpu3d';
 import type * as nicchip3dTypes from './nicchip3d';
@@ -64,7 +65,10 @@ export interface NicSpec {
  * capacitors, the passives, the MAC label and the mask. The jacks, the controller, the crystal, the flash, the regulator and the label are each a group
  * tagged with its part's id (`<slot>.nic-<part>`), so a pick finds it; the controller's cap or lid, and the sink on it, fade away (`NicOut.chip.lod`) as the die under them shows its floorplan.
  */
-export function nicParts(g: Group, visual: string, { f, Z, inX, cu, build }: NicSpec): NicOut {
+export const nicParts = (g: Group, visual: string, at: NicSpec): NicOut => whole(nicPartsSteps(g, visual, at));
+
+/** `nicParts` in steps. */
+export function* nicPartsSteps(g: Group, visual: string, { f, Z, inX, cu, build }: NicSpec): Generator<void, NicOut> {
   const steel = mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.44 }),
     tin = mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.32 });
   const id = (part: string): string => `${build.slot}.nic-${part}`;
@@ -72,14 +76,18 @@ export function nicParts(g: Group, visual: string, { f, Z, inX, cu, build }: Nic
     jacks = tag(new Group(), id('jack'));
   const lamps = nicPorts(jacks, visual, { ys, Z, inX, steel });
   g.add(jacks);
+  yield;
   // the rest stands on the top face too: a group in the card's own frame (layout y as the negative of its y, depth up off the PCB's top, `Z`)
   const top = new Group();
   g.add(top);
   const { plan, floor } = build,
     chip = nicController(top, cu.at, { id: id('ctl'), zu: Z, C: ctrlOf(visual), tin, plan, floor });
+  yield;
   nicSupport(top, cu.at, { zu: Z, tin, id });
+  yield;
   const spec = { f, Z, cu, ys, P: jackOf(visual) };
   nicDress(top, visual, { ...spec, id: id('label') });
+  yield;
   top.add(tabMask(cu, f, { face: 'top', z: Z - 1 }));
   return { lamps, chip, bodies: nicBodies(spec, { coreTop: chip.top, id }), top };
 }

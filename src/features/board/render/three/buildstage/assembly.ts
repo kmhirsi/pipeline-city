@@ -3,6 +3,7 @@ import type { Object3D } from 'three';
 import { devNode } from '@/features/board/sim/removal';
 import { getSpec } from '@/features/board/sim/specs';
 import type { ScriptStep } from '@/features/board/sim/buildscript';
+import { assemblyOf } from '../partmotion';
 import { refit } from './parts';
 import { StagePutBack } from './putback';
 
@@ -41,6 +42,6 @@ export abstract class StageAssembly extends StagePutBack {
     }
     this.snaps.drop();
     this.bump();
-    await this.playAll(objs, 'assembly', 'in');
+    await this.playAll(objs, assemblyOf(s.slot ?? ''), 'in');
   }
 }

@@ -7,12 +7,15 @@ import { BoxGeometry, Group, Mesh, Vector2 } from 'three';
 import { fitLow, instanced, place, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
-import { hang, naturalLength } from '@/core/render/three/rope';
+import { naturalLength } from '@/core/render/three/rope';
+import { hang } from '@/core/render/three/ropesettle';
 import type * as ropeTypes from '@/core/render/three/rope';
 import { Sleeve } from '@/core/render/three/sleeve';
 import { CASE_Z } from '@/features/room/render/three/roomplan';
 import { samplesFor, sleeveMat } from './cables3d';
 import { outlinePts, shapeOf, slab } from './casekit3d';
+
+export { solidsNear } from '@/core/render/three/rope';
 
 /** The tray's face: a grommet sits in it, a lead comes out of it. */
 export const TRAY_Z = CASE_Z + 70;

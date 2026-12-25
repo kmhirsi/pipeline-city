@@ -7,6 +7,7 @@ import { instanced, paint, place, shareTex } from '@/core/render/three/geometry'
 import { CERAMIC, mat } from '@/core/render/three/materials';
 import { must } from '@/core/render/must';
 import { ramChips } from '../devices';
+import { maskMat } from './pcbmask3d';
 import { ramFace } from './ramface3d';
 import type * as ramface3dTypes from './ramface3d';
 import { CHIP_T, CHIP_Z0, CHIP_Z1, END, PCB_H, PCB_T, SINK, Z0, pcbShape, standing } from './ramspec3d';
@@ -82,7 +83,7 @@ export function pcb(root: threeTypes.Group, green: boolean, s: StickPlan): three
     pins = stickPins(visual);
   const marks = [`${rank} ${ecc ? 'ECC REG' : 'UNB'} DIMM`, `${ecc ? '9' : '8'}x 1R  ${pins * 2}P`];
   const map = ramFace(pcbColor, { L, H: PCB_H, notchU, pins, sink: SINK, foot }, marks);
-  const face = mat(0xff_ff_ff, { map, roughness: 0.45, metalness: 0.1 });
+  const face = maskMat(map, 0.45);
   const board = standing(pcbShape(L, notchU), { t: PCB_T, x: s.cx - PCB_T / 2, y: s.ys });
   root.add(place(new Mesh(board, [face, edge])));
   return edge;

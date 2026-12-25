@@ -1,6 +1,7 @@
 /* oxlint-disable unicorn/no-array-fill-with-reference-type -- Graphics.fill takes a fill style, it is not Array.fill */
 import { Container, Graphics } from 'pixi.js';
 import type { CpuSpec, RamSpec } from '../sim/specs';
+import { cpuFan } from './cpufan';
 import * as layout from './layout/layout';
 import { box, label, mix } from '@/core/render/ink';
 import { must } from '@/core/render/must';
@@ -91,6 +92,41 @@ export function cpuCaps(): layout.Rect[] {
 /** The theme colour a CPU's trim has, by its `visual` (else muted). */
 const CPU_ACCENT: Partial<Record<string, 'st' | 'alu'>> = { 'cpu-inorder-fwd': 'st', 'cpu-inorder': 'alu' };
 
+/** The substrate's copper: the runs from the pads in to the die (`cpuFan`), a dark edge under each. */
+function fanOut(g: Graphics, T: Theme, caps: readonly layout.Rect[]): void {
+  const runs = cpuFan(layout.PKG, layout.DIE, caps);
+  for (const [width, color] of [
+    [5, mix(T.sub, '#000000', 0.4)],
+    [3, mix(T.sub, T.pin, 0.42)],
+  ] as const) {
+    for (const r of runs) {
+      g.poly(
+        r.map(([x, y]) => ({ x, y })),
+        false,
+      );
+    }
+    g.stroke({ width, color });
+  }
+}
+
+/** The decoupling capacitors in a ring between the pad rows and the die, a pad at each end. */
+function capRing(g: Graphics, T: Theme, caps: readonly layout.Rect[]): void {
+  for (const c of caps) {
+    g.rect(c.x, c.y, c.w, c.h);
+  }
+  g.fill({ color: T.line });
+  for (const c of caps) {
+    if (c.w > c.h) {
+      g.rect(c.x, c.y, 5, c.h);
+      g.rect(c.x + c.w - 5, c.y, 5, c.h);
+    } else {
+      g.rect(c.x, c.y, c.w, 5);
+      g.rect(c.x, c.y + c.h - 5, c.w, 5);
+    }
+  }
+  g.fill({ color: T.pin });
+}
+
 export function cpuArt(T: Theme, spec: CpuSpec): Part {
   const root = new Container(),
     labels = new Container();
@@ -113,22 +149,9 @@ export function cpuArt(T: Theme, spec: CpuSpec): Part {
   }
   g.fill({ color: T.pin, alpha: 0.85 });
   g.poly([k.x + 20, k.y + 20, k.x + 62, k.y + 20, k.x + 20, k.y + 62]).fill({ color: T.pin, alpha: 0.85 });
-  // decoupling capacitors in a ring between the pad rows and the die, a pad at each end
   const caps = cpuCaps();
-  for (const c of caps) {
-    g.rect(c.x, c.y, c.w, c.h);
-  }
-  g.fill({ color: T.line });
-  for (const c of caps) {
-    if (c.w > c.h) {
-      g.rect(c.x, c.y, 5, c.h);
-      g.rect(c.x + c.w - 5, c.y, 5, c.h);
-    } else {
-      g.rect(c.x, c.y, c.w, 5);
-      g.rect(c.x, c.y + c.h - 5, c.w, 5);
-    }
-  }
-  g.fill({ color: T.pin });
+  fanOut(g, T, caps);
+  capRing(g, T, caps);
   // die
   box(g, d.x, d.y, d.w, d.h, 10, { fill: T.die, stroke: accent, lw: 3 });
   // the floorplan of this CPU's architecture (docs/DIE.md): blocks, stage frames and bond pads, in the die's own frame drawn at `CPU_S`; the

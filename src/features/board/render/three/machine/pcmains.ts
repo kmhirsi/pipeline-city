@@ -3,8 +3,9 @@ import { getSpec } from '@/features/board/sim/specs';
 import { CASE } from '../../layout/layout';
 import { mainsInlet, mainsPlug, PLUG_TAIL } from '../psu3d';
 import type { MachineParts, Outside, RopeEnd } from './types';
+import { pieceOf } from './keep';
 import { roomMains, wallMains } from './mains';
-import { GROMMET } from './outside';
+import { GROMMET } from './overdesk';
 
 /** The PC's mains cord: the C13 plug sits in the supply's C14 inlet (`psu3d.ts`), the cord leaves its strain relief. None with no supply fitted. */
 export function* pcMains(m: MachineParts, o: Outside): Generator<void> {
@@ -16,13 +17,15 @@ export function* pcMains(m: MachineParts, o: Outside): Generator<void> {
   const visual = (getSpec(psu.spec) as { visual?: string } | undefined)?.visual ?? 'psu-basic',
     inlet = mainsInlet(m.plan, visual);
   if (o.has('pcmains')) {
-    m.wires.add(mainsPlug(m.plan, visual));
+    m.wires.add(
+      pieceOf(m, { id: 'inlet plug', from: [m.plan, visual] }, () => ({ root: mainsPlug(m.plan, visual) })).root,
+    );
   }
   const from: RopeEnd = { at: [CASE.x - PLUG_TAIL, inlet[1], inlet[2]], dir: [-1, 0, 0] };
   if (o.w) {
     wallMains(m, o, { id: 'pcmains', from });
   } else {
-    roomMains(m, o, { id: 'pcmains', from, socket: o.geo.socket.pc, dx: GROMMET.mains.dx });
+    roomMains(m, o, { id: 'pcmains', from, dx: GROMMET.mains.dx });
   }
   yield;
 }
@@ -33,7 +36,6 @@ export function monMains(m: MachineParts, o: Outside): void {
     roomMains(m, o, {
       id: 'monmains',
       from: { at: o.seats.power.at, dir: o.seats.power.axis },
-      socket: o.geo.socket.mon,
       dx: -GROMMET.mains.dx,
     });
   } else if (o.w.monitor) {

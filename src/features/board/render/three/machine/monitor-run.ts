@@ -10,9 +10,10 @@ import { slab } from './bodies';
 import { nth } from './keys';
 import type { Env, Group, Outside, RopeEnd, Seat, V3 } from './types';
 
-/** The video cable's fixed run: from the monitor's back (its plug is built in), behind the stand and under the desk, up through its grommet. */
-export function monitorRun(o: Outside, g: Group, vz: number): void {
-  const { dg, deskTop, video, room, mp } = o;
+/** The video cable's fixed run, put in `g`: from the monitor's back (its plug is built in), behind the stand and under the desk, up through its grommet. */
+export function monitorRun(g: Group, o: Outside): Group {
+  const { dg, deskTop, video, room, mp } = o,
+    { vz } = dg;
   const kg = { x: MONITOR.x + MONITOR.w / 2 + KEY_LEAD[0] + 160, z: MONITOR_Z + 3600 + KEY_LEAD[1] - 150 },
     low = o.under - 340;
   const run: V3[] = [
@@ -34,5 +35,5 @@ export function monitorRun(o: Outside, g: Group, vz: number): void {
     mon = seatPlug(monSeat, hdmiPlug(hdmiReal(video.r)));
   const path = rounded(run, 250),
     drop = hangPts(up, nth(mon.strands, 0), { ...hang, look: video, env: stand });
-  g.add(mon.root, cableMesh([...path, ...drop], video));
+  return g.add(mon.root, cableMesh([...path, ...drop], video));
 }

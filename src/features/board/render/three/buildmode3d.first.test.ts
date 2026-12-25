@@ -170,7 +170,7 @@ describe('BuildStage first picture', () => {
       _machine: machine,
       _game: {},
       snaps: {
-        of: () => ({}),
+        of: () => ({ devices: [] }),
         drop: () => {
           /* no-op */
         },

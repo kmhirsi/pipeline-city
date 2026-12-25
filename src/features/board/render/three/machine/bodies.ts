@@ -30,11 +30,11 @@ export function boardRoots(m: MachineParts): Object3D[] {
 
 /** The box of the case without its side panel: the parts, the cables and the mains cord stay in or near it (a picture of the machine frames this: `BuildStage.capture`). */
 export function bodyBox(m: MachineParts): Box3 {
-  const door = m.door?.cm.door,
+  const hinge = m.door?.cm.door.parent,
     box = new Box3();
   m.root.updateMatrixWorld(true);
   for (const o of m.caseRoots) {
-    if (o !== door && o.visible) {
+    if (o !== hinge && o.visible) {
       box.union(new Box3().setFromObject(o));
     }
   }

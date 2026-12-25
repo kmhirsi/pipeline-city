@@ -103,18 +103,29 @@ export abstract class StageOutline extends StageTakeOut {
 
   /** The client rectangle of a fitted device or a socket as drawn now, for what is placed by it (the card); null when it is not on the screen. */
   anchorOf(id: string): Rect | null {
-    if (this.dead || !this._machine) {
+    const box = this.boxOf(id);
+    return box && this.rectOf(box);
+  }
+
+  /** The box of a fitted device or a socket in the world, or null: what follows many parts keeps it and asks `rectOf` on each frame. */
+  boxOf(id: string): Box3 | null {
+    const o = this.dead || !this._machine ? null : this.outlineOf(id);
+    if (!o) {
       return null;
     }
-    const o = this.outlineOf(id);
-    if (!o) {
+    o.updateWorldMatrix(true, true);
+    return new Box3().setFromObject(o);
+  }
+
+  /** Where a box of the world is on the screen now (client px); null when it is behind the eye. */
+  rectOf(box: Box3): Rect | null {
+    if (this.dead) {
       return null;
     }
     const { camera, renderer } = this.ctx,
       r = renderer.domElement.getBoundingClientRect();
     camera.updateMatrixWorld(true);
-    o.updateWorldMatrix(true, true);
-    return screenRect(new Box3().setFromObject(o), camera, { x: r.left, y: r.top, w: r.width, h: r.height });
+    return screenRect(box, camera, { x: r.left, y: r.top, w: r.width, h: r.height });
   }
 
   /** Is the side panel open (or opening)? The case hides what is inside it, so parts and sockets answer only then. */

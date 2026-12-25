@@ -1,21 +1,10 @@
-// The Swiss sockets (swisssocket3d.ts): the triple socket's pinwheel (where each recess and its holes stand, how a plug is turned in it) and the socket built from it,
-// a recess at any scale, and the room's two-gang wall plate.
+// The Swiss socket (swisssocket3d.ts): the triple socket's pinwheel (where each recess and its holes stand, how a plug is turned in it), the socket built from it,
+// and a recess at any scale.
 import { describe, expect, it } from 'vitest';
 import * as three from 'three';
 import { mat } from '@/core/render/three/materials';
-import { roomGeo } from '@/features/room/render/shell/room';
 import { lozenge, SWISS, T13 } from './plugs3d';
-import {
-  inPinwheel,
-  pinHoles,
-  pinwheel,
-  recessHoles,
-  recessOutline,
-  ROOM_SOCKET,
-  TRIPLE,
-  tripleSocket,
-  wallPlate,
-} from './swisssocket3d';
+import { inPinwheel, pinHoles, pinwheel, recessHoles, recessOutline, TRIPLE, tripleSocket } from './swisssocket3d';
 import { quietCanvas } from './testutil';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -244,76 +233,5 @@ describe('a recess of a plate', () => {
     expect(must(l2)[0]).toBeCloseTo((T13.pitch / 2) * 14, 5);
     expect(must(n2)[0]).toBeCloseTo(-(T13.pitch / 2) * 14, 5);
     expect(must(e2)[1]).toBeCloseTo(-(T13.ln - T13.earth) * 14, 5);
-  });
-});
-
-describe('wallPlate', () => {
-  const look = { plate: mat(0x2a_2d_32), black: mat(0x05_06_08) };
-  const g = roomGeo(),
-    p = g.socket.plate,
-    { k, face } = ROOM_SOCKET,
-    floor = face - T13.deep * k;
-  const build = (): { plate: three.Group; root: three.Group } => {
-    const root = new three.Group();
-    return { plate: wallPlate(root, { rect: p, outlets: [g.socket.mon, g.socket.pc], face, k, look }), root };
-  };
-
-  it("builds the room's plate over its layout rect, from the wall to the face and not past it", () => {
-    const { plate, root } = build(),
-      b = new three.Box3().setFromObject(plate);
-    expect(root.children).toContain(plate);
-    expect(b.min.x).toBeCloseTo(p.x, 0);
-    expect(b.max.x).toBeCloseTo(p.x + p.w, 0);
-    expect(b.min.y).toBeCloseTo(-(p.y + p.h), 0);
-    expect(b.max.y).toBeCloseTo(-p.y, 0);
-    expect(b.min.z).toBeGreaterThanOrEqual(-2);
-    expect(b.max.z).toBeLessThanOrEqual(face + 1);
-    expect(b.max.z).toBeGreaterThan(face - 2);
-  });
-
-  function assert_cuts_a_recess_for_each_outlet_down_to_its_floor_(): void {
-    const { plate } = build();
-    const holes = plate.children.filter((o) => isMesh(o) && asMeshStandardMaterial(asMesh(o).material) === look.black);
-    expect(holes).toHaveLength(6);
-    for (const h of holes) {
-      const b = new three.Box3().setFromObject(h);
-      expect(b.max.z).toBeCloseTo(floor + 0.3 * k, 0);
-      expect((b.max.x - b.min.x) / k).toBeCloseTo(T13.hole, 1);
-    }
-  }
-
-  it('cuts a recess for each outlet down to its floor, 13 mm under the face, with three black holes in it', () => {
-    expect.hasAssertions();
-    assert_cuts_a_recess_for_each_outlet_down_to_its_floor_();
-  });
-
-  function assert_fits_the_room_s_layout_both_recesses_upright_on_(): void {
-    const rs = [g.socket.mon, g.socket.pc].map((o) => recessOutline({ x: o.x, y: -o.y, roll: 0 }, k));
-    const [a, c] = rs.map((r) => ({
-      x0: Math.min(...r.map((q) => q.x)),
-      x1: Math.max(...r.map((q) => q.x)),
-      y0: Math.min(...r.map((q) => q.y)),
-      y1: Math.max(...r.map((q) => q.y)),
-    }));
-    // (the monitor's is the west one: its outlet stands at 0.28 of the plate, the PC's at 0.72)
-    expect(must(a).x1).toBeLessThan(must(c).x0 - 5 * k);
-    // (the frame's rim, 5.5 mm, and a little more of the insert)
-    for (const r of [must(a), must(c)]) {
-      expect(r.x0).toBeGreaterThan(p.x + 7 * k);
-      expect(r.x1).toBeLessThan(p.x + p.w - 7 * k);
-      expect(r.y0).toBeGreaterThan(-(p.y + p.h) + 7 * k);
-      expect(r.y1).toBeLessThan(-p.y - 7 * k);
-    }
-  }
-
-  it("fits the room's layout: both recesses upright on the plate at the outlets, a web between them, the frame clear of them", () => {
-    expect.hasAssertions();
-    assert_fits_the_room_s_layout_both_recesses_upright_on_();
-  });
-
-  it('is deep enough for a plug: the head and the pins go in at most as far as the wall', () => {
-    expect(floor).toBeGreaterThan(0);
-    // (the head fills the recess, the pins go through the floor into the wall's depth)
-    expect(SWISS.head.l).toBeLessThanOrEqual(T13.deep);
   });
 });

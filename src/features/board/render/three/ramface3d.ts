@@ -154,7 +154,7 @@ const cache = new Map<string, Texture | null>();
  * edge that drop into the gaps between the chips, test pads, the finger row at the bottom with the key's gap, and `marks` (the stick's model and rank) printed in silk.
  */
 export function ramFace(color: string, a: FaceIn, marks: readonly string[]): Texture | null {
-  const W = 2048,
+  const W = 3072,
     H = Math.round((W * a.H) / a.L);
   const parts = a.foot.map((f) => `${f.kind}${Math.trunc(f.u0)},${Math.trunc(f.v0)}`).join(';'),
     cut = sheetCut(W, H);

@@ -1,10 +1,9 @@
 // The machine's build (machine3d.ts): the case, the board, the parts, the loop's hoses, the cables and the router's board in turn, a `yield` at
 // each point where the page may have its turn (`Machine3D.make`), then the merge and the distance stand-ins.
 import { PartLod } from '@/core/render/three/partlod';
-import { CASE_FRONT as FRONT } from '@/features/room/render/three/roomplan';
-import { BD } from '../../layout/layout';
 import { buildEmpty } from './board';
 import { buildCase } from './case';
+import { placeLamps } from './caselamps';
 import { buildRouter } from './router';
 import { relist } from './list';
 import type { MachineParts, RoomGeo, Snapshot } from './types';
@@ -35,9 +34,7 @@ export function* assemble(m: MachineParts, s: Snapshot | null, o: BuildOpts): Ge
     yield* buildParts(m, s, o.geo);
   }
   buildRouter(m, s);
-  m.rgb.position.set(BD.x + BD.w / 2, -(BD.y + BD.h / 2), FRONT - 900);
-  m.spill.position.set(BD.x + BD.w / 2, -(BD.y + BD.h * 0.7), FRONT + 2500);
-  m.root.add(m.rgb, m.spill);
+  placeLamps(m);
   if (o.merge) {
     yield* share(m);
   }

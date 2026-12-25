@@ -1,19 +1,36 @@
 // The snap preview of a part the player drags: a glowing box over the socket it would fit in, in the game's machine view and on Build my PC's stage.
-import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { BASE_EXPOSURE } from '@/core/render/three/init';
 import { seeThrough } from '@/core/render/three/pick';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import type { Snapshot } from '@/worker/protocol';
+import type { Rect } from '../layout/layout';
+import { basementPlan } from './basement3d';
 import { slotRects } from './slots3d';
 
 /** How far over the board the box stands (world units). */
 const OVER = 250;
 const COLOR = 0x3b_e3_ff;
 
+/** Seconds the box takes to fade in or out, and how fast it slides from one socket to the next (per second). */
+const FADE_S = 0.12,
+  SLIDE = 25;
+
+/** Where the box of a socket goes. A power supply's is the supply's own place in the basement (its slot's rect is the whole basement's length). */
+export const markerRect = (slot: string, s: Snapshot): Rect | undefined => {
+  const rect = slotRects(s).get(slot);
+  return rect && slot.startsWith('atx') ? basementPlan().psu : rect;
+};
+
 export class DropMarker {
   private box: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private key = '';
+  /** How much of it shows (0 to 1), whether it is to show, and the socket it goes to. */
+  private alpha = 0;
+  private wanted = false;
+  private readonly goal = { at: new Vector3(), size: new Vector3(1, 1, 1) };
+  private last = 0;
 
   constructor(private readonly scene: threeTypes.Object3D) {}
 
@@ -29,25 +46,36 @@ export class DropMarker {
       return;
     }
     this.key = key;
-    const rect = s && key !== '' ? slotRects(s).get(slot ?? '') : undefined;
-    if (!rect) {
-      if (this.box) {
-        this.box.visible = false;
-      }
-      return;
+    const rect = s && key !== '' ? markerRect(slot ?? '', s) : undefined;
+    this.wanted = rect !== undefined;
+    if (rect) {
+      this.box ??= this.make();
+      this.goal.at.set(rect.x + rect.w / 2, -(rect.y + rect.h / 2), BOARD_Z + OVER);
+      this.goal.size.set(rect.w, rect.h, 1);
     }
-    this.box ??= this.make();
-    this.box.position.set(rect.x + rect.w / 2, -(rect.y + rect.h / 2), BOARD_Z + OVER);
-    this.box.scale.set(rect.w, rect.h, 1);
-    this.box.visible = true;
+    if (this.box && this.alpha === 0) {
+      // (nothing shows yet: it starts at its socket, or stays away)
+      this.box.position.copy(this.goal.at);
+      this.box.scale.copy(this.goal.size);
+      this.box.visible = this.wanted;
+    }
   }
 
   /** The box's pulse at `now` (ms). `exposure`: the picture's, which the box's colour holds against (in the dark room the eye opens, and the box would go white). */
   pulse(now: number, exposure: number): void {
-    if (this.box?.visible === true) {
-      this.box.material.opacity = 0.22 + 0.14 * Math.sin(now / 160);
-      this.box.material.color.setHex(COLOR).multiplyScalar(BASE_EXPOSURE / exposure);
+    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000)),
+      { box } = this;
+    this.last = now;
+    if (box?.visible !== true) {
+      return;
     }
+    this.alpha = Math.min(1, Math.max(0, this.alpha + (this.wanted ? dt : -dt) / FADE_S));
+    box.visible = this.wanted || this.alpha > 0;
+    const k = 1 - Math.exp(-SLIDE * dt);
+    box.position.lerp(this.goal.at, k);
+    box.scale.lerp(this.goal.size, k);
+    box.material.opacity = this.alpha * (0.22 + 0.14 * Math.sin(now / 160));
+    box.material.color.setHex(COLOR).multiplyScalar(BASE_EXPOSURE / exposure);
   }
 
   private make(): Mesh<PlaneGeometry, MeshBasicMaterial> {

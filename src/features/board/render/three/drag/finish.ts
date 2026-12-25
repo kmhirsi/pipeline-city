@@ -29,6 +29,9 @@ function finishCable(env: DragEnv, c: Cord, { cx, cy, cancelled }: Release): voi
 
 function finishKey(env: DragEnv, c: Key, { cx, cy, cancelled }: Release): void {
   const onPort = !cancelled && env.inside(cx, cy) && (env.idAt(cx, cy) === 'usb' || env.onPort(cx, cy));
+  if (!c.plugged) {
+    env.keys.letGo(onPort && !filled(c.why));
+  }
   if (!c.plugged && onPort) {
     if (filled(c.why)) {
       env.toast(c.why, cx, cy);
@@ -56,31 +59,33 @@ function misfit(c: Part, id: string | null): string | null {
   return null;
 }
 
-function finishPart(env: DragEnv, c: Part, at: Release): void {
+/** A shelf part let go: gives the socket it goes in, or null (nowhere, or a whole case or board). */
+export function finishPart(env: DragEnv, c: Part, at: Release): string | null {
   const { cx, cy, cancelled } = at;
   if (cancelled || !env.inside(cx, cy)) {
-    return;
+    return null;
   }
   const id = env.idAt(cx, cy),
     over = target(c, id) ?? within(env, c, at);
   if (filled(over)) {
-    install(c.invId, over === 'case' || over === 'board' ? undefined : over);
-    return;
+    const whole = over === 'case' || over === 'board';
+    install(c.invId, whole ? undefined : over);
+    return whole ? null : over;
   }
   const message = misfit(c, id);
   if (message !== null) {
     env.toast(message, cx, cy);
   }
+  return null;
 }
 
-export function finishHeld(env: DragEnv, c: Held, at: Release): void {
+/** Any other drag's end. */
+export function finishHeld(env: DragEnv, c: Exclude<Held, Part>, at: Release): void {
   if (c.dev) {
     finishDevice(c, at);
-  } else if (c.cable !== undefined) {
-    finishCable(env, c, at);
-  } else if (c.key === undefined) {
-    finishPart(env, c, at);
-  } else {
+  } else if (c.cable === undefined) {
     finishKey(env, c, at);
+  } else {
+    finishCable(env, c, at);
   }
 }

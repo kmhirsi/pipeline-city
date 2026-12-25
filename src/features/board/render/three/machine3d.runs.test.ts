@@ -8,8 +8,11 @@ import { Game } from '@/worker/game/game';
 import { Machine3D } from './machine3d';
 import { SWISS, swissEngage } from './plugs3d';
 import type { CableRun } from './power/runs';
-import { ROOM_SOCKET } from './swisssocket3d';
+import { roomPlates } from './roomwall';
 import { quietCanvas } from './testutil';
+
+/** The machine's units a millimetre: the room's plate and its plugs are at real size. */
+const MM = 23;
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -41,20 +44,17 @@ const dist = (a: readonly number[], b: readonly number[]): number =>
 const DATA = new Set(['video', 'lan']);
 
 function assert_plugs_each_mains_cord_into_its_recess_of_the_roo(): void {
-  const g = roomGeo(),
+  const { outlet } = roomPlates().mains,
     m = machine(maxed());
-  for (const [id, o] of [
-    ['pcmains', g.socket.pc],
-    ['monmains', g.socket.mon],
-  ] as const) {
+  for (const id of ['pcmains', 'monmains'] as const) {
     const rig = must(m.rig(id));
-    expect(rig.seat.at).toStrictEqual([o.x, -o.y, ROOM_SOCKET.face]);
+    expect(rig.seat.at).toStrictEqual(outlet[id]);
     expect(rig.seat.axis).toStrictEqual([0, 0, 1]);
-    expect(rig.engage).toBe(swissEngage(ROOM_SOCKET.k));
-    expect(rig.engage).toBeGreaterThan((SWISS.head.l + SWISS.pin.l) * ROOM_SOCKET.k);
-    // (the plug is 39 mm across at the plate's scale, as the recess it goes into)
+    expect(rig.engage).toBe(swissEngage(MM));
+    expect(rig.engage).toBeGreaterThan((SWISS.head.l + SWISS.pin.l) * MM);
+    // (the plug is 39 mm across, as the recess it goes into)
     const b = new three.Box3().setFromObject(rig.model().root),
-      across = (b.max.x - b.min.x) / ROOM_SOCKET.k;
+      across = (b.max.x - b.min.x) / MM;
     expect(across).toBeGreaterThan(39);
     expect(across).toBeLessThan(41);
   }
@@ -151,14 +151,13 @@ describe('Machine3D.cableRuns', () => {
     assert_runs_a_mains_cord_from_the_wall_up_to_its_device();
   });
 
-  it("plugs each mains cord into its recess of the room's Swiss plate: the seat on the plate's face, a type 12 plug at the plate's scale, drawn out clear of its pins", () => {
+  it("plugs each mains cord into its socket of the room's plate: the seat on the plate's face, a real type 12 plug, drawn out clear of its pins", () => {
     expect.hasAssertions();
     assert_plugs_each_mains_cord_into_its_recess_of_the_roo();
   });
 
   it("hands the lens the room's plate as the source: its outline, y up", () => {
-    const p = roomGeo().socket.plate;
-    expect(machine(maxed()).outlet).toStrictEqual({ x: p.x + p.w / 2, y: -(p.y + p.h / 2), hx: p.w / 2, hy: p.h / 2 });
+    expect(machine(maxed()).outlet).toStrictEqual(roomPlates().plate);
   });
 
   function assert_says_which_cables_come_in_behind_the_tray_from_t(): void {

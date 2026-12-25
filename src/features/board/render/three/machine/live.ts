@@ -56,6 +56,13 @@ export class MachineLive extends MachineQueries {
     }
   }
 
+  /** Hold the side panel shut whatever would open it (the case is lifted with it), or let it go as it was. */
+  holdShut(on: boolean): void {
+    if (this.door) {
+      this.door.shut = on;
+    }
+  }
+
   /** The side panel as `from` (the machine this one replaces) had it: how far open, and what holds it, so a new build does not swing it again. */
   takeDoor(from: Machine3D): void {
     takeDoor(this, from);

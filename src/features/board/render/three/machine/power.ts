@@ -32,8 +32,21 @@ const plainLook = (o: Object3D): o is Mesh & { material: MeshStandardMaterial } 
   return src instanceof MeshStandardMaterial && src.emissive.getHex() === 0;
 };
 
+/** A copy of a part's material that draws with the same program: `clone` leaves out the shader patch and the defines. */
+function lensCopy(src: MeshStandardMaterial): MeshStandardMaterial {
+  const c = src.clone();
+  // oxlint-disable-next-line typescript/unbound-method -- handed to the copy, which calls it as its own method
+  c.onBeforeCompile = src.onBeforeCompile;
+  // oxlint-disable-next-line typescript/unbound-method -- handed to the copy, which calls it as its own method
+  c.customProgramCacheKey = src.customProgramCacheKey;
+  if (src.defines) {
+    c.defines = { ...src.defines };
+  }
+  return c;
+}
+
 /** The part tagged `id` inside `root` gets a copy of each of its materials that no other part shares, so the lens can light one fan alone. A glow of the part's own (a fan's ring of light) is left as it is. */
-export function splitPart(m: MachineParts, id: string, root: Object3D): void {
+export function splitPart(m: Pick<MachineParts, 'powerSkins' | 'powerWas'>, id: string, root: Object3D): void {
   const part = findById(root, id);
   if (!part) {
     return;
@@ -47,7 +60,7 @@ export function splitPart(m: MachineParts, id: string, root: Object3D): void {
       src = mesh.material;
     let c = copies.get(src);
     if (!c) {
-      c = src.clone();
+      c = lensCopy(src);
       copies.set(src, c);
     }
     m.powerWas.set(mesh, src);

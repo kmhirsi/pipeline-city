@@ -19,11 +19,14 @@ import { NicView } from '@/features/network/render/nic/nicview';
 import { RouterView } from '@/features/network/render/router/routerview';
 import type { RouterGeo } from '@/features/network/render/router/routerlayout';
 import { DIE_PLAN } from '../layout/layout';
+import { copiesOf } from './accelbus';
+import { railLevels } from './cardrails';
+import { railLight } from './tracelight/railsight';
 import type { NicLanes } from './nicflow';
 import { NicTraceView } from './nictrace';
 import { freeFace, makeFace, paintFace, splitFaces } from './chipface3d';
 import type * as faceTypes from './chipface3d';
-import { sightNics, sightTraces, zoomCards } from './chipframe3d';
+import { sightNics, zoomCards } from './chipframe3d';
 import { hitFaces } from './chiphit3d';
 import type { PartSources } from './chipparts3d';
 import { planViews } from './chipplan3d';
@@ -58,10 +61,8 @@ export class Chips3D {
   private readonly npu = new NpuCardView(true);
   private readonly tpm = new TpmView(true);
   private readonly nic = new NicView();
-  /** The network cards' copper, lit: each frame the die's view launches runs the card's traces first (`traces`). */
+  /** The cards' copper, lit: what the dies' views send runs the card's own traces (`traces`). */
   private readonly nicTrace = new NicTraceView();
-  /** How much of each card's copper shows (its slot): it comes in once the card lies flat, component side up. */
-  private readonly traceAlpha = new Map<string, number>();
   /** The router's plan over its front in the room (`setRouter`), and how much of it shows: the zoom's fade, as the die's. */
   private readonly router = new RouterView();
   private routerAlpha = 0;
@@ -97,8 +98,7 @@ export class Chips3D {
     this.drop();
     this.planned = {};
     this.plan(s);
-    this.nicTrace.setScene(this.T);
-    this.traceAlpha.clear();
+    this.nicTrace.clear();
     // (the router is the room's, not the machine's: the machine brings it back with `setRouter`)
     this.src.routerGeo = null;
     this.router.setScene(this.T, null);
@@ -114,13 +114,10 @@ export class Chips3D {
   patchScene(s: Snapshot | null, gone: readonly threeTypes.Object3D[]): void {
     const { kept, taken } = splitFaces(this.faces, gone);
     for (const f of taken) {
-      if (f.kind === 'nictrace' && f.slot !== undefined) {
-        this.nicTrace.remove(f.slot);
-        this.traceAlpha.delete(f.slot);
-      }
       freeFace(f);
     }
     this.faces = kept;
+    this.nicTrace.leave(gone);
     this.plan(s);
     this.snap = undefined;
     this.update(s);
@@ -147,15 +144,13 @@ export class Chips3D {
   }
 
   /**
-   * A network card's copper (card3d.ts): its lit lanes on a plane over the card's component side, in `parent` (the frame the card's parts stand in; the lanes' drawing is layout's, y down)
-   * at depth `z`. The frames the card's die view launches (`NicView.onLaunch`) run on them, in the colour of the way they go.
+   * A card's copper (card3d.ts): its lit lanes over the card's component side, in `parent` (the frame the card's parts stand in; the lanes' drawing is layout's, y down) at depth `z`. The
+   * frames and words the card's die view sends run on them (nictrace.ts), in the motherboard's colours.
    */
   traces(parent: threeTypes.Object3D, slot: string, { lanes, z, band }: TracesAt): void {
-    if (lanes.media.length === 0 && lanes.host.length === 0) {
-      return;
+    if (lanes.media.length > 0 || lanes.host.length > 0) {
+      this.nicTrace.add(slot, lanes, { parent, z, band });
     }
-    this.nicTrace.add(slot, lanes);
-    this.face(parent, 'nictrace', { rect: lanes.rect, z, slot, band });
   }
 
   /** Show the live layer of the `kind` view on the face `at.rect` (layout units) at depth `at.z` under `parent`: it shows, moves and turns with it. */
@@ -175,6 +170,11 @@ export class Chips3D {
     this.tpm.update(s?.tpm);
     this.nic.update(s);
     this.router.update(s);
+    this.nicTrace.power(railLevels(s));
+    this.nicTrace.stream(copiesOf(machineLive(s) ? s?.gpus : []));
+    if (!machineLive(s)) {
+      this.nicTrace.still();
+    }
   }
 
   /**
@@ -189,10 +189,9 @@ export class Chips3D {
     this.frameDie(eye, paused);
     const lod = zoomCards(eye, { gpu: this.gpu, npu: this.npu, tpm: this.tpm }, this.budget);
     sightNics(eye, this.faces, { nic: this.nic, alphas: this.nicAlpha });
-    sightTraces(eye, this.faces, { trace: this.nicTrace, alphas: this.traceAlpha });
     this.tpm.frame(dt, true, { paused, lod });
     this.nic.frame(dt, true, paused);
-    this.nicTrace.frame(this.nic.clock);
+    this.nicTrace.frame(this.nic.clock, { ...eye, dpr, halo: this.live.ms < LIVE_LEVELS[0].ms, rail: railLight(now) });
     this.gpu.frame(dt, true, paused, lod);
     this.npu.frame(dt, true, { paused, lod });
     this.sightRouter(eye);
@@ -238,19 +237,17 @@ export class Chips3D {
       tpm: this.tpm,
       nic: this.nic,
       router: this.router,
-      nictrace: this.nicTrace,
     };
     return views[kind].root;
   }
 
-  /** How much of a face shows (a card's copper is drawn only while a packet is on it: a quiet card has nothing lit to show). */
+  /** How much of a face shows. */
   private alphaOf(f: faceTypes.Face): number {
     const slot = f.slot ?? '';
     const alphas: Record<faceTypes.ChipKind, () => number> = {
       die: () => this.dieAlpha,
       router: () => this.routerAlpha,
       nic: () => this.nicAlpha.get(slot) ?? 0,
-      nictrace: () => (this.nicTrace.busy(slot) ? (this.traceAlpha.get(slot) ?? 0) : 0),
       gpu: () => 1,
       npu: () => 1,
       tpm: () => 1,

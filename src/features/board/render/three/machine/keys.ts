@@ -3,7 +3,6 @@ import { getSpec } from '@/features/board/sim/specs';
 import { netPropsVisible } from '@/features/network/render/netvis';
 import { own } from '@/core/render/three/materials';
 import { lowDetail } from '@/core/render/three/detail';
-import { fanHost } from '../../../sim/board';
 import { routerTier } from '../studiowall3d';
 import type { DeviceSnap, DeviceSpec, Object3D, PartState, Shown, Snapshot, Spin } from './types';
 
@@ -58,34 +57,6 @@ export const markSpin = (s: Spin): void => {
 };
 
 export const keyOf = (d: { spec: string; slot: string }): string => `${d.spec}@${d.slot}`;
-/** The kinds a patch always may add or take away (`patchable`). */
-const PATCH_ALWAYS: ReadonlySet<string> = new Set([
-  'ram',
-  'gpu',
-  'npu',
-  'nic',
-  'cpu',
-  'vrm-sink',
-  'ram-sink',
-  'storage',
-]);
-/**
- * The parts a patch may add or take away: a stick, an M.2 or SATA drive, a card, the CPU, an air cooler, a VRM or memory heat sink, and a fan on one of those
- * (the host is built again with it). Not a liquid loop's pump (the hoses join it), a radiator, a case fan, a PSU, a cable or a case or board.
- */
-export const patchable = (d: DeviceSnap): boolean => {
-  const spec = getSpec(d.spec) as { visual?: string; loop?: unknown } | undefined;
-  if (PATCH_ALWAYS.has(d.kind)) {
-    return true;
-  }
-  if (d.kind === 'cooler') {
-    return spec?.loop === undefined;
-  }
-  if (d.kind === 'fan') {
-    return fanHost(d.slot) !== null;
-  }
-  return false;
-};
 /** A part a patch took away answers to no id (`findById`, a pick, the outline): its host, built again, keeps the same id. */
 export const untag = (root: Object3D): void => {
   root.traverse((o) => {

@@ -54,9 +54,13 @@ export function poseOnTip(
   return { at: T(V(at).sub(off)), q };
 }
 
+/** The share of its reach a point keeps its height up to (`withinReach`). */
+const HIGH = 0.9;
+
 /**
  * `p` pulled back toward `from` to stay within `reach` of it. With `n` (a unit normal) it keeps its height along `n` and comes in along the plane
- * square to it: a plug held over the board stays over it, never drawn down toward a grommet behind it.
+ * square to it: a plug held over the board stays over it, never drawn down toward a grommet behind it. Past `HIGH` of the reach there is no such
+ * height to keep: it comes in toward `from` as well, so it slides over the top of its reach and never jumps to the point straight over `from`.
  */
 export function withinReach(
   p: ropeTypes.V3,
@@ -64,16 +68,37 @@ export function withinReach(
   { reach, n }: { reach: number; n?: ropeTypes.V3 | undefined },
 ): ropeTypes.V3 {
   const d: ropeTypes.V3 = [p[0] - from[0], p[1] - from[1], p[2] - from[2]],
-    h = n ? d[0] * n[0] + d[1] * n[1] + d[2] * n[2] : 0;
-  const u: ropeTypes.V3 = n ? [d[0] - n[0] * h, d[1] - n[1] * h, d[2] - n[2] * h] : d,
-    l = Math.hypot(...u),
-    R = Math.sqrt(Math.max(0, reach * reach - h * h));
-  if (l <= R) {
+    far = Math.hypot(...d);
+  if (far <= reach) {
     return p;
   }
-  const k = R / l,
-    o: ropeTypes.V3 = n ? [from[0] + n[0] * h, from[1] + n[1] * h, from[2] + n[2] * h] : from;
-  return [o[0] + u[0] * k, o[1] + u[1] * k, o[2] + u[2] * k];
+  const up: ropeTypes.V3 = n ?? [0, 0, 0],
+    h = d[0] * up[0] + d[1] * up[1] + d[2] * up[2],
+    u: ropeTypes.V3 = [d[0] - up[0] * h, d[1] - up[1] * h, d[2] - up[2] * h],
+    l = Math.hypot(...u);
+  const top = reach * HIGH,
+    // (over the top: along the way to `from`, down to `top` at the least)
+    keep = Math.abs(h) > top ? Math.sign(h) * Math.max(top, (Math.abs(h) * reach) / far) : h,
+    k = l > 0 ? Math.sqrt(Math.max(0, reach * reach - keep * keep)) / l : 0;
+  return [from[0] + up[0] * keep + u[0] * k, from[1] + up[1] * keep + u[1] * k, from[2] + up[2] * keep + u[2] * k];
+}
+
+/** A ball: where a cable's plug can be. */
+export interface Ball {
+  at: ropeTypes.V3;
+  r: number;
+}
+
+/**
+ * How far along the ray `o + t·d` a plug under the pointer goes: `t`, but not out of the far side of the `ball` its cable reaches; the nearest
+ * point to a ball the ray misses. So a plug the cable stops stays under the pointer, and comes toward the eye.
+ */
+export function rayWithin({ o, d }: { o: ropeTypes.V3; d: ropeTypes.V3 }, t: number, { at, r }: Ball): number {
+  const c: ropeTypes.V3 = [at[0] - o[0], at[1] - o[1], at[2] - o[2]],
+    mid = c[0] * d[0] + c[1] * d[1] + c[2] * d[2],
+    off = c[0] * c[0] + c[1] * c[1] + c[2] * c[2] - mid * mid,
+    far = mid + Math.sqrt(Math.max(0, r * r - off));
+  return Math.max(0, Math.min(t, far));
 }
 
 /** `pts` resampled to `n` points evenly along its length. */

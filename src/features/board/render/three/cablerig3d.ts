@@ -7,7 +7,8 @@ import { Group, Quaternion, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { mergeWithin } from '@/core/render/three/merge';
 import { must } from '@/core/render/must';
-import { hang, lengthOf } from '@/core/render/three/rope';
+import { lengthOf } from '@/core/render/three/rope';
+import { hang } from '@/core/render/three/ropesettle';
 import type * as ropeTypes from '@/core/render/three/rope';
 import { T, V, exitAt, middle, poseOnTip } from './cablegeom3d';
 import type * as cablegeom3dTypes from './cablegeom3d';
@@ -25,6 +26,8 @@ export { reelAt } from './cablereel3d';
 export interface Rest {
   pose: cablegeom3dTypes.Pose;
   strands?: ropeTypes.V3[][];
+  /** The socket its plug was last made for (`CableRig.port`, or one of `alts`): a loose plug keeps the model it was let go with. */
+  port?: string | undefined;
 }
 
 export interface CableRig {
@@ -72,6 +75,10 @@ export interface CableRig {
   extra?: () => threeTypes.Object3D;
   /** What the power lens follows of it besides its strands: which way the power runs, and what the cable does past its fixed end (docs/render/power.md). */
   power?: RigPower;
+  /** What its plug's model follows that nothing else here says (the kinds of the ports at its ends): a cable whose data is the same is not built again (`machine/keep.ts`). */
+  fits?: string;
+  /** Where its plug lies before a hand has moved it (a mains plug, flat on the floor). Without it the plug hangs at the end of its cable. */
+  laid?: cablegeom3dTypes.Pose;
 }
 
 /**
@@ -109,11 +116,25 @@ export function setPose(pivot: threeTypes.Object3D, pose: cablegeom3dTypes.Pose)
   pivot.quaternion.copy(pose.q);
 }
 
+/** The rig of a loose cable whose plug was made for the socket `port`: that socket's plug, and as much cable as it takes. The rig itself when none of its other sockets is it. */
+export function withPlug(rig: CableRig, port: string | undefined): CableRig {
+  const to = rig.alts?.find((a) => a.port === port);
+  if (!to || port === rig.port) {
+    return rig;
+  }
+  const there = { at: to.at, q: new Quaternion() };
+  return {
+    ...rig,
+    model: to.model ?? rig.model,
+    seated: (exits) => rig.seated(exits.map((e) => exitAt(e, rig.seat, there))),
+  };
+}
+
 /** Each strand's length: the one it has seated, from its fixed point to its exit. */
 export const lengthsOf = (rig: CableRig, exits: readonly ropeTypes.RopeEnd[]): number[] =>
   rig.seated([...exits]).map((s) => lengthOf(s));
 
-/** A loose cable: at its rest pose, or hanging from its strands' middle with the plug at the tip. Each strand runs to its exit at its length. */
+/** A loose cable: at its rest pose, where it was laid (`laid`), or hanging from its strands' middle with the plug at the tip. Each strand runs to its exit at its length. */
 export function looseState(
   rig: CableRig,
   exits: readonly ropeTypes.RopeEnd[],
@@ -121,7 +142,7 @@ export function looseState(
 ): { rest: Rest; strands: ropeTypes.V3[][] } {
   const opt = { r: rig.look.r, stiff: rig.stiff, n: rig.n, lead: rig.lead, ...rig.env },
     lengths = lengthsOf(rig, exits);
-  let r = rest;
+  let r = rest ?? (rig.laid && { pose: rig.laid });
   if (!r) {
     const spine = hang({
         a: middle(rig.fixed),
@@ -158,29 +179,40 @@ export function rigStatic(rig: CableRig, seated: boolean, rest: Rest | undefined
   return rigBuild(rig, seated, rest).group;
 }
 
-/** `rigStatic`, with the points the strands settled to (from each fixed end to the plug) and whether the plug is in: the power lens follows them. */
-export function rigBuild(
+/** How a cable's strands settle, and its loose plug's pose (null: seated). `exits`: where the plug's model lets the strands out, in its socket. */
+export function rigStrands(
   rig: CableRig,
-  seated: boolean,
-  rest: Rest | undefined,
-): { group: Group; strands: ropeTypes.V3[][]; seated: boolean } {
-  const g = new Group(),
-    m = rig.model();
-  g.userData['rig'] = true;
+  { exits, seated, rest }: { exits: readonly ropeTypes.RopeEnd[]; seated: boolean; rest: Rest | undefined },
+): { strands: ropeTypes.V3[][]; pose: cablegeom3dTypes.Pose | null } {
   if (seated && rig.canSeat) {
-    m.root.userData['plug'] = true;
-    const strands = rig.seated(m.strands);
-    g.add(m.root, ...skins(rig, strands));
-    if (rig.extra) {
-      g.add(rig.extra());
-    }
-    return { group: merged(g), strands, seated: true };
+    return { strands: rig.seated([...exits]), pose: null };
   }
-  const l = looseState(rig, m.strands, rest);
-  const pivot = pivotOf(rig.seat, m.root, l.rest.pose);
-  pivot.userData['plug'] = true;
-  g.add(pivot, ...skins(rig, l.strands));
-  return { group: merged(g), strands: l.strands, seated: false };
+  const l = looseState(rig, exits, rest);
+  return { strands: l.strands, pose: l.rest.pose };
+}
+
+/** A cable as built: its group, the points its strands settled to (from each fixed end to the plug), its loose plug's pose, the plug's exits, and whether the plug is in. */
+interface BuiltCable extends ReturnType<typeof rigStrands> {
+  group: Group;
+  exits: ropeTypes.RopeEnd[];
+  seated: boolean;
+}
+
+/** `rigStatic`, with the points the strands settled to and whether the plug is in: the power lens follows them. */
+export function rigBuild(own: CableRig, seated: boolean, rest: Rest | undefined): BuiltCable {
+  const rig = seated ? own : withPlug(own, rest?.port),
+    g = new Group(),
+    m = rig.model(),
+    exits = m.strands,
+    { strands, pose } = rigStrands(rig, { exits, seated, rest });
+  g.userData['rig'] = true;
+  const plug = pose ? pivotOf(rig.seat, m.root, pose) : m.root;
+  plug.userData['plug'] = true;
+  g.add(plug, ...skins(rig, strands));
+  if (!pose && rig.extra) {
+    g.add(rig.extra());
+  }
+  return { group: merged(g), strands, pose, exits, seated: !pose };
 }
 
 /** The meshes of a rig's strands: one for all of them, or one for each where the strands have looks of their own (`CableRig.looks`). */

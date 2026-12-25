@@ -163,6 +163,18 @@ const cases: Case[] = [
     },
     pick: (d) => d.kind === 'cooler',
   },
+  { name: 'a case fan', setup: none, pick: (d) => d.kind === 'fan' && !d.slot.includes('.') },
+  { name: 'the power supply', setup: none, pick: (d) => d.kind === 'psu' },
+  { name: 'a monitor', setup: none, pick: (d) => d.kind === 'display' },
+  {
+    name: 'a TPM',
+    setup: (g) => {
+      buy(g, 'tpm1', 'tpm0');
+    },
+    pick: (d) => d.kind === 'tpm',
+  },
+  { name: 'a radiator', setup: none, pick: (d) => d.kind === 'radiator' },
+  { name: "a loop's pump", setup: none, pick: (d) => d.kind === 'cooler' },
   { name: 'a heatsink fan', setup: none, pick: (d) => d.kind === 'fan' && /-sink\d+\.fan/u.test(d.slot) },
 ];
 

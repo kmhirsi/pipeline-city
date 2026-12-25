@@ -3,7 +3,7 @@
 import { setPartDragHandler } from '@/core/ui/worldDrag';
 import { setWorldAnchors } from '../../board';
 import { Cues3D } from '../cues3d';
-import { anchorsOf, boxesOf } from './anchors';
+import { anchorsOf, boxesOf, screenBox } from './anchors';
 import { flyToId } from './flyToId';
 import { newHands } from './lift';
 import { openPointers } from './pointers';
@@ -23,6 +23,8 @@ export function openHands(s: Scope): Hands {
     has: (id) => boxesOf(s, id).some((b) => !b.isEmpty()),
     flyTo: (id, o) => flyToId(s, id, o),
     atRoom: () => s.cam.atOverview,
+    boxOf: (id) => boxesOf(s, id)[0] ?? null,
+    rectOf: (b) => screenBox(s, b),
   });
   return { ...own, cues, pointers };
 }

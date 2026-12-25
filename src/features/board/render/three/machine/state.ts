@@ -5,6 +5,7 @@ import { CASE_FRONT as FRONT, CASE_Z } from '@/features/room/render/three/roompl
 import { CASE, FOOT } from '../../layout/layout';
 import { ArtSet } from '../artset3d';
 import { GROMMETS } from '../casedetail3d';
+import { roomPlates } from '../roomwall';
 import { buildBoard } from './board';
 import { SHADE_IN } from './consts';
 import { MachineCore } from './core';
@@ -14,8 +15,9 @@ import type {
   CableRun,
   CaseKind,
   CaseModel,
-  Chips3D,
+  ChipSink,
   DeviceSnap,
+  DoorSwing,
   GrommetStyle,
   LoopHoses,
   Mesh,
@@ -38,23 +40,24 @@ import type {
 export interface MachineInit {
   q: BakeQueue;
   geo: RoomGeo;
-  chips: Chips3D | null;
+  chips: ChipSink | null;
   inRoom: boolean;
   shown: Shown;
   wall: StageWall | null;
 }
 
 /** The case's side panel's state (`door`). */
-export interface Door {
+export interface Door extends DoorSwing {
   kind: CaseKind;
   cm: CaseModel;
-  t: number;
   zoom: number;
   board: number;
   zoomOpen: boolean;
   manual: boolean | null;
   inside: boolean;
   busy: boolean;
+  /** Held shut whatever else says (`holdShut`). */
+  shut: boolean;
   /** The seconds the panel still stays open after what held it let go (`DOOR_LINGER`): the zoom does not shut it meanwhile. */
   linger: number;
 }
@@ -100,8 +103,10 @@ export class MachineParts extends MachineCore {
   pump = false;
   /** The CPU cooler's group: in the room the loop's hoses join it (they fade, merge and stand in with it). */
   cooler: Group | null = null;
-  /** The loop's hoses (they fade with the cooler; Build my PC takes them off and puts them on, `buildmode3d.ts`), or null: no pump or no radiator, or the room (they join the cooler). */
+  /** The loop's hoses where they stand live (they fade with the cooler; Build my PC, `buildmode3d.ts`), or null: no pump or no radiator, or the room (a copy joins the cooler). */
   hoses: LoopHoses | null = null;
+  /** The loop's hoses as a motion takes them off and puts them on, in the room too (`world/phases.ts`). Null: no pump or no radiator. */
+  loop: LoopHoses | null = null;
   /** Where the loop's hoses seat (the hot one first, the pump's end first): the airflow lens runs the coolant along them. Empty with no loop. */
   hosePaths: V3[][] = [];
   readonly heldSet = new Set<string>();
@@ -161,7 +166,7 @@ export class MachineParts extends MachineCore {
   stripMode: StripMode = 'off';
   blink = false;
   /** The live dies (they outlive a rebuild); the CPU's and the cards' faces show them. */
-  chips: Chips3D | null;
+  chips: ChipSink | null;
   /** False on the Build my PC stage, which has no router. */
   inRoom: boolean;
   /** Build my PC's empty start: `case` is the case alone, `nothing` no case either. */
@@ -176,8 +181,7 @@ export class MachineParts extends MachineCore {
     this.shown = o.shown;
     this.wall = o.wall;
     this.art = new ArtSet(o.q);
-    const p = o.geo.socket.plate;
-    this.outlet = o.wall ? o.wall.plan.plate : { x: p.x + p.w / 2, y: -(p.y + p.h / 2), hx: p.w / 2, hy: p.h / 2 };
+    this.outlet = (o.wall?.plan ?? roomPlates()).plate;
   }
 
   /** The board, its sockets and the parts' drop boxes (`buildBoard`, board.ts): a method, so a test can stand in for this step of the build. */

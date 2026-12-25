@@ -2,7 +2,7 @@
 import type { Motion } from './types';
 
 /**
- * One motion's channels (x, y, z, turn, slide) as a monotone cubic through its keys (Fritsch–Carlson, the end slopes 0): a part that goes on the same
+ * One motion's channels (x, y, z, turn, slide, tilt) as a monotone cubic through its keys (Fritsch–Carlson, the end slopes 0): a part that goes on the same
  * way from one key to the next keeps its speed through the key instead of stopping at it (a cooler eased off its paste flows into the lift). A channel
  * that stops or turns back at a key stops there (a slide out of a rear opening, then a lift), and nothing overshoots its keys. One key alone is the
  * old smoothstep.
@@ -12,7 +12,7 @@ interface Curve {
   v: number[][];
   d: number[][];
 }
-const CHANNELS = 5,
+const CHANNELS = 6,
   curves = new WeakMap<Motion, Curve>();
 const item = (a: readonly number[], i: number): number => a[i] ?? 0;
 
@@ -46,7 +46,7 @@ export function curveOf(m: Motion): Curve {
     end += key.sec;
     t.push(end);
   }
-  const rows = m.keys.map((key) => [key.at[0], key.at[1], key.at[2], key.turn ?? 0, key.slide ?? 0]);
+  const rows = m.keys.map((key) => [key.at[0], key.at[1], key.at[2], key.turn ?? 0, key.slide ?? 0, key.tilt ?? 0]);
   const v = Array.from({ length: CHANNELS }, (_, j) => [0, ...rows.map((row) => item(row, j))]);
   const d = v.map((y) => slopes(t, y));
   const c = { t, v, d };

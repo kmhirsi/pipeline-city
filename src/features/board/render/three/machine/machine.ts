@@ -5,13 +5,15 @@ import { MachineCables } from './cabling';
 import { sliced } from './slices';
 import { start } from './start';
 import { drain } from './keys';
-import { patch } from './patch';
-import type { BakeQueue, Chips3D, MakeOpts, RoomGeo, Shown, Snapshot, StageWall } from './types';
+import { aheadOf } from './keep';
+import { dropPrepared, patch, prepare } from './patch';
+import { readyRoots } from './ready';
+import type { BakeQueue, ChipSink, MakeOpts, Object3D, RoomGeo, Shown, Snapshot, StageWall } from './types';
 
 /** What a `Machine3D` is built from besides its snapshot and the room's geometry (the defaults: no dies, in the room, merged, with stand-ins as merged, built now, the whole machine, no wall). */
 export interface MachineOpts {
   q: BakeQueue;
-  chips?: Chips3D | null;
+  chips?: ChipSink | null;
   inRoom?: boolean;
   merge?: boolean;
   lod?: boolean;
@@ -22,7 +24,7 @@ export interface MachineOpts {
 /** `make`'s options: the bake queue, the dies and the room as the constructor's, then how it builds. */
 export interface MakeMachineOpts extends MakeOpts {
   q: BakeQueue;
-  chips: Chips3D | null;
+  chips: ChipSink | null;
   inRoom: boolean;
 }
 
@@ -75,21 +77,44 @@ export class Machine3D extends MachineCables {
   }
 
   /**
-   * Bring the machine in line with a snapshot that differs from it by whole sticks, drives or cards (Build my PC: a fit or a removal builds no
-   * new machine). A part that goes is hidden (the stand-ins of `partLod` know a part by its hiding) and its entries leave the shared lists; a part
-   * that comes is built alone and merged alone, as the build does it; the sockets they take or free change their look; the cables hang again.
-   * False, with nothing changed, when the change is more than that (another kind of part, a host's fans, a new board or case, a grave grown
-   * too big): the caller builds the machine again.
+   * Bring the machine in line with a snapshot that differs from it by whole parts (`patch`, patch.ts): a fit or a removal builds no new machine.
+   * False, with nothing changed, when the change is more than that (a new board or case, another PC loaded): the caller builds the machine again.
    */
   patch(s: Snapshot, geo: RoomGeo): boolean {
     return patch(this, s, geo);
   }
 
+  /**
+   * What `patch(s, geo)` will build, made ahead a slice at a time (`ahead.ts`): the machine stands as it is meanwhile, and the patch takes it. Null: no
+   * patch makes this change. It replaces what was made ahead for another change.
+   */
+  prepare(s: Snapshot, geo: RoomGeo): Generator<void> | null {
+    return prepare(this, s, geo);
+  }
+
+  /** What is built ahead and not taken yet, for its programs to link. */
+  get prepared(): Object3D[] {
+    return [...readyRoots(this), ...aheadOf(this)];
+  }
+
+  /** The change does not come: what was made ahead for it goes. */
+  unprepare(): void {
+    dropPrepared(this);
+  }
+
   /** Take it down: the meshes, the texture tiles, the bake jobs and the 2D art behind them. */
   dispose(): void {
+    dropPrepared(this);
     this.art.dispose();
     this.ramMap?.dispose();
     this.partLod?.dispose();
     disposeTree(this.root);
+    for (const o of this.graveyard) {
+      disposeTree(o);
+    }
+    // (the room's live hoses stand out of the tree between their motions)
+    if (this.loop) {
+      disposeTree(this.loop.root);
+    }
   }
 }

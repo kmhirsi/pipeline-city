@@ -1,4 +1,6 @@
 // The motion of a plug held, slid in, pulled out or run along its cable (plughand3d.ts): pure functions of time and screen distance.
+import { must } from '@/core/render/must';
+import type * as ropeTypes from '@/core/render/three/rope';
 
 /** Screen distances (px) from the point in front of the socket: the plug squares up from FAR_PX in, and snaps inside SNAP_PX. */
 export const SNAP_PX = 70,
@@ -8,6 +10,27 @@ export const POP_PX = 90;
 /** Seconds: the slide in (at the least), the click. */
 const INSERT_S = 0.18;
 export const CLICK_S = 0.05;
+
+/** 0 to 1, slow at both ends. */
+export const ease = (x: number): number => {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * (3 - 2 * u);
+};
+
+/** The point `k` of the way from `p` to `q`. */
+export const between = (p: ropeTypes.V3, q: ropeTypes.V3, k: number): ropeTypes.V3 => [
+  p[0] + (q[0] - p[0]) * k,
+  p[1] + (q[1] - p[1]) * k,
+  p[2] + (q[2] - p[2]) * k,
+];
+
+/** The strands `k` of the way from `a` to `b`. */
+export function mix(a: ropeTypes.V3[][], b: ropeTypes.V3[][], k: number): ropeTypes.V3[][] {
+  return a.map((strand, i) => {
+    const to = must(b[i], 'blend strand');
+    return strand.map((p, j) => between(p, must(to[j], 'blend point'), k));
+  });
+}
 
 /** One step of a critically damped spring toward `to.goal` at `to.w` per second, exact for any dt: the new value and velocity. */
 export function springStep(

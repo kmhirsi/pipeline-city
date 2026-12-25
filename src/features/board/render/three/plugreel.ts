@@ -1,7 +1,7 @@
 // A cable run out of its hole or taken back into it by the hand (plughand3d.ts; cablerig3d.ts "the reel").
 import { lengthOf } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
-import { pivotOf, reelAt, setPose } from './cablerig3d';
+import { pivotOf, reelAt, setPose, withPlug } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
 import type { Machine3D } from './machine3d';
 import {
@@ -85,10 +85,11 @@ function drawReel(r: handTypes.Reel, k: number): void {
 /** Start a run of a cable (false: it has no rig). */
 export function beginReel(h: handTypes.HandState, { kind, mode, speed, done }: Job): boolean {
   const m = h.host.machine(),
-    rig = m?.rig(kind);
-  if (!m || !rig) {
+    own = m?.rig(kind);
+  if (!m || !own) {
     return false;
   }
+  const rig = mode === 'in' ? own : withPlug(own, m.rest.get(kind)?.port);
   const model = ghosted(rig.model());
   // (a plug that goes in runs the path of the cable seated, a loose one the path it lies in: the run ends as the built cable stands)
   const stand =

@@ -163,10 +163,6 @@ describe('preview rebuild frees its textures', () => {
       const machine = buildMachine(s, true);
       collect(room.root);
       collect(machine.root);
-      const { ispText } = room;
-      if (ispText !== null) {
-        track(ispText.tex);
-      }
       // as board3d.ts rebuild() and install() free them
       room.dispose();
       disposeTree(room.root);

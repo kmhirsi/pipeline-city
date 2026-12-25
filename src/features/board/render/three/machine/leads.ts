@@ -5,9 +5,9 @@ import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { BD, GEO } from '../../layout/layout';
 import { ACCENT } from '../../devices';
 import { atxPlug, epsPlug } from '../sockets3d';
-import { fromSlot, grommet, hangPts } from '../wires3d';
+import { fromSlot, hangPts } from '../wires3d';
 import { nth } from './keys';
-import { addRig } from './rigs';
+import { addRig, holeIn } from './rigs';
 import type { CableRig, HangOpts, Inside, MachineParts, Object3D, RectLike, RopeEnd } from './types';
 
 /** A lead from a slot in the tray into its socket on the board: what differs between the 24-pin and the CPU's 8-pin. */
@@ -30,7 +30,7 @@ function* powerLead(m: MachineParts, c: Inside, p: Lead): Generator<void> {
     accent = ACCENT(c.T, p.id),
     fixed = fromSlot(p.slot, p.strands),
     { o, env } = { o: p.o, env: c.env };
-  m.wires.add(grommet(p.slot, m.grommets));
+  m.wires.add(holeIn(m, p.slot));
   addRig(
     m,
     {

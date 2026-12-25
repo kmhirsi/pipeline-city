@@ -8,10 +8,18 @@ import { seatPlug } from '../cablerig3d';
 import { boardHdmi, hdmiPlug, hdmiReal } from '../plugs3d';
 import { hangPts } from '../wires3d';
 import { nth } from './keys';
-import { addRig } from './rigs';
-import type { Env, MachineParts, Outside, RopeEnd, Seat, V3 } from './types';
+import { addRig, pieceOf } from './rigs';
+import type { Env, MachineParts, Object3D, Outside, RopeEnd, Seat, V3 } from './types';
 import { monitorRun } from './monitor-run';
 import { videoPorts } from './video-ports';
+
+/** The run that never moves (`monitorRun`). */
+const monitorEnd = (m: MachineParts, o: Outside): Object3D =>
+  pieceOf(
+    m,
+    { id: 'video at the monitor', from: [o.dg, o.deskTop, o.under, o.video, o.room, o.mp, o.seats.video] },
+    () => ({ root: monitorRun(new Group(), o) }),
+  ).root;
 
 /** The video cable, if it stands. */
 export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
@@ -19,9 +27,8 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
     return;
   }
   const { dg, deskTop, video, room } = o;
-  const g = tag(new Group(), 'cable.video'),
+  const g = tag(new Group().add(monitorEnd(m, o)), 'cable.video'),
     { vz } = dg;
-  monitorRun(o, g, vz);
   // the PC end: where the sim has it (the board's port, or a card's), and the other ports it could go to
   const ports = videoPorts(o);
   const now = ports.find((p) => p.port === o.s.videoPort) ?? nth(ports, 0),

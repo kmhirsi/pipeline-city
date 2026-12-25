@@ -6,16 +6,32 @@ import { findById } from '@/core/render/three/pick';
 import type { Board } from '@/features/board/sim/board';
 import { cablesLost } from '@/features/board/sim/cables';
 import type { DeviceSnap } from '@/worker/game/types';
-import { motionOf, partObject, startMotion } from '../partmotion';
+import type { LoopHoses } from '../cooler3d';
+import { alongOf } from '../partlatch';
+import { assemblyOf, motionOf, partObject, startHoses, startMotion } from '../partmotion';
 import type * as partmotionTypes from '../partmotion';
+import { inOrder } from './change';
 
 type PartAnim = partmotionTypes.PartAnim;
 type Dir = partmotionTypes.Dir;
 
+/**
+ * What starts a motion. `beside`: it starts with the one before it, not after it. `after`: it starts this long (s) after the one before it started,
+ * while that one still plays.
+ */
+export type Step = (() => PartAnim) & { beside?: boolean; after?: number };
+
 /** Some motions in turn (each starts when the one before has ended), and the objects they move. */
 export interface Steps {
-  steps: (() => PartAnim)[];
+  steps: Step[];
   objs: Object3D[];
+}
+
+/** What covers a part (a power supply's shroud cover), and its motion: off before the part goes, on after it came. `first`: it comes off before the part comes. */
+export interface Cover {
+  o: Object3D;
+  step: () => PartAnim;
+  first?: () => PartAnim;
 }
 
 /**
@@ -26,10 +42,11 @@ export interface CableHand {
   has: (id: string) => boolean;
   /** Is its plug in its socket? */
   plugged: (id: string) => boolean;
-  /** Pull its plug out and let it lie (`quick`: one of a long chain). */
-  pull: (id: string, quick: boolean) => Promise<unknown>;
-  out: (id: string) => Promise<unknown>;
-  in: (id: string) => Promise<unknown>;
+  /** Pull its plug out and let it lie. */
+  pull: (id: string) => Promise<unknown>;
+  /** Pull its plug out if it is in, and take the cable back; run the cable out and push its plug home (`quick`: one of a chain). */
+  out: (id: string, quick: boolean) => Promise<unknown>;
+  in: (id: string, quick: boolean) => Promise<unknown>;
   /** A step is cut short: the hand lets go. */
   stop: () => void;
   /** Keep these cables out of sight until the hand runs them out (`Machine3D.holdBack`), or show them again as they stand. */
@@ -40,6 +57,8 @@ export interface CableHand {
 /** The speed of the steps in the way in a chain of more than two, and of a plug pulled in one on top of it (the same small motion each time). */
 export const QUICK = 2.5,
   CABLE_QUICK = 1.8;
+/** The next cable of a part starts this long after the last one (s): its plug is about half out by then. */
+export const NEXT_CABLE_S = 0.18;
 
 /** How the steps play: the way, the board they play on (out: as it stood with the parts; in: as it stands with them), and the hand for the cables. */
 interface How {
@@ -47,11 +66,13 @@ interface How {
   board: Board;
   hand?: CableHand | null | undefined;
   /** What covers the parts (a power supply's shroud cover) and its motion: off right before the parts go, on right after they are in. */
-  cover?: { o: Object3D; step: () => PartAnim } | null;
+  cover?: Cover | null;
+  /** The loop's hoses, when they move with the parts: off before the parts and their cables, on right after the parts. */
+  hoses?: Pick<LoopHoses, 'root' | 'pose' | 'live' | 'stand' | 'objs'> | null | undefined;
 }
 
 /** What a phase of the game's parts plays on: the board, and the hand for its cables (`partplay.ts`). */
-export type On = Omit<How, 'dir' | 'cover'>;
+export type On = Omit<How, 'dir' | 'cover' | 'hoses'>;
 
 /**
  * A step the hand plays on the cable `id` (`act`): it lasts until the hand is done (`held`), and moves no object itself. Cut short, the hand lets
@@ -90,23 +111,56 @@ const stepOf =
     return startMotion(root, objs, how);
   };
 
-/** The hand's steps on the cables `ids` of parts that go: every plug comes out, then each cable is taken back (as in a Build my PC job). */
-function reelOut(hand: CableHand, ids: readonly string[]): Steps['steps'] {
-  const plugs = ids.filter((id) => hand.plugged(id)),
-    // (the part itself is one more step of the chain)
-    quick = plugs.length + 1 > 2;
-  return [
-    ...plugs.map((id) => handStep(hand, { id, dir: 'out' }, async () => hand.pull(id, quick))),
-    ...ids.map((id) => handStep(hand, { id, dir: 'out' }, async () => hand.out(id))),
-  ];
+/** The hand's steps on the cables `ids` of the parts that move: each cable is taken back or run out whole, and the next one starts soon after it. */
+function reelSteps(hand: CableHand, ids: readonly string[], dir: Dir): Step[] {
+  const quick = ids.length > 1;
+  return ids.map((id, i) => {
+    const step = handStep(hand, { id, dir }, async () => hand[dir](id, quick));
+    return i > 0 ? Object.assign(step, { after: NEXT_CABLE_S }) : step;
+  });
+}
+
+/** The supply's mains cord: it is behind the case, so nothing in front waits for it. */
+const MAINS = 'pcmains';
+
+/** The hand's steps on the mains cord: `beside` the cover's, and the `last` of the phase. */
+interface Mains {
+  beside: Step[];
+  last: Step[];
+}
+
+/** Out, its plug comes out as the cover does, and the hand takes the cord back as the supply leaves. In, the hand runs it out as the last of the cables. */
+function mainsSteps(hand: CableHand, dir: Dir): Mains {
+  const step = (act: () => Promise<unknown>): Step => handStep(hand, { id: MAINS, dir }, act);
+  if (dir === 'in') {
+    return {
+      beside: [],
+      last: [
+        Object.assign(
+          step(async () => hand.in(MAINS, true)),
+          { after: NEXT_CABLE_S },
+        ),
+      ],
+    };
+  }
+  const pull = step(async () => hand.pull(MAINS)),
+    reel = step(async () => hand.out(MAINS, false));
+  return {
+    beside: hand.plugged(MAINS) ? [Object.assign(pull, { beside: true })] : [],
+    last: [Object.assign(reel, { beside: true })],
+  };
 }
 
 /**
  * The cables that exist only with the parts `devs` (`cablesLost`, on the board that has them), as steps: the hand's, then the lifts. One that is
- * not built (a desk cable of the room) or that stands hidden on its way out has none.
+ * not built (a desk cable of the room) or that stands hidden on its way out has none. The mains cord of a covered supply has steps of its own.
  */
-export function cableSteps(root: Object3D, devs: readonly DeviceSnap[], { dir, board, hand }: How): Steps {
-  const out: Steps = { steps: [], objs: [] },
+export function cableSteps(
+  root: Object3D,
+  devs: readonly DeviceSnap[],
+  { dir, board, hand, cover }: How,
+): Steps & Mains {
+  const out: Steps & Mains = { steps: [], objs: [], beside: [], last: [] },
     reeled: string[] = [];
   for (const id of new Set(devs.flatMap((d) => cablesLost(board, d.id)))) {
     const o = findById(root, `cable.${id}`);
@@ -123,13 +177,16 @@ export function cableSteps(root: Object3D, devs: readonly DeviceSnap[], { dir, b
   if (!hand) {
     return out;
   }
-  if (dir === 'out') {
-    out.steps.unshift(...reelOut(hand, reeled));
-    return out;
+  const apart = Boolean(cover) && reeled.includes(MAINS),
+    inside = apart ? reeled.filter((id) => id !== MAINS) : reeled;
+  if (apart) {
+    Object.assign(out, mainsSteps(hand, dir));
   }
-  // (a cable the hand runs out stands out of sight until its turn)
-  hand.hold(reeled);
-  out.steps.unshift(...reeled.map((id) => handStep(hand, { id, dir }, async () => hand.in(id))));
+  if (dir === 'in') {
+    // (a cable the hand runs out stands out of sight until its turn)
+    hand.hold(reeled);
+  }
+  out.steps.unshift(...reelSteps(hand, inside, dir));
   return out;
 }
 
@@ -139,11 +196,13 @@ function ownSteps(root: Object3D, devs: readonly DeviceSnap[], { dir, board }: H
     const o = d.kind === 'display' ? null : partObject(root, d.id, d.kind);
     return o && (dir === 'in' || o.visible) ? [{ d, o }] : [];
   });
-  const objs = found.map((x) => x.o),
+  const parts = found.map((x) => x.o),
     moved = found.map((x) => x.d),
-    withRad = found.length > 1 && found.some((x) => x.d.kind === 'radiator');
-  if (withRad && found.every((x) => x.d.kind === 'radiator' || x.d.kind === 'fan')) {
-    return { steps: [stepOf(root, objs, { kind: 'assembly', dir })], objs, devs: moved };
+    // (a drive's cables fade and hide with it, so they wait out of sight and draw in full detail as it does)
+    objs = [...parts, ...alongOf(root, parts)],
+    rad = found.length > 1 ? found.find((x) => x.d.kind === 'radiator')?.d : undefined;
+  if (rad && found.every((x) => x.d.kind === 'radiator' || x.d.kind === 'fan')) {
+    return { steps: [stepOf(root, parts, { kind: assemblyOf(rad.slot), dir })], objs, devs: moved };
   }
   const steps = found.map(({ d, o }) =>
     stepOf(root, [o], { kind: motionOf(d.kind, d.slot, board), dir, slot: d.slot }),
@@ -151,16 +210,28 @@ function ownSteps(root: Object3D, devs: readonly DeviceSnap[], { dir, board }: H
   return { steps, objs, devs: moved };
 }
 
+/** The loop's hoses, with the motion the stage plays (`startHoses`). None: they do not move, or a way out before this one took them off already. */
+function hoseSteps(h: How['hoses'], dir: Dir): Steps {
+  return !h || (dir === 'out' && h.objs[0]?.visible === false)
+    ? { steps: [], objs: [] }
+    : { steps: [() => startHoses(h, dir)], objs: h.objs };
+}
+
 /**
  * The parts `devs` of the machine under `root` go out or come in. A part that is not built in the machine (the monitor is the room's) or that
  * stands hidden on its way out (it left already) has no step. The cables of the parts that move go out before them and come in after them, with
- * the parts' cover between the two (`How.cover`; none comes off when no part goes).
+ * the parts' cover between the two (`How.cover`; none comes off when no part goes). A loop's hoses come off first of all, and go on right after
+ * the parts, before the cables, as in a Build my PC job.
  */
 export function partSteps(root: Object3D, devs: readonly DeviceSnap[], how: How): Steps {
-  const own = ownSteps(root, devs, how),
+  const own = ownSteps(root, inOrder(how.board, devs, how.dir), how),
     cables = cableSteps(root, own.devs, how),
-    cover = how.dir === 'in' || own.steps.length > 0 ? (how.cover ?? null) : null,
-    between: Steps = cover ? { steps: [cover.step], objs: [cover.o] } : { steps: [], objs: [] },
-    order = how.dir === 'out' ? [cables, between, own] : [own, between, cables];
+    moves = how.dir === 'in' || own.steps.length > 0,
+    cover = moves ? how.cover : null,
+    between: Steps = cover ? { steps: [cover.step, ...cables.beside], objs: [cover.o] } : { steps: [], objs: [] },
+    first: Steps = { steps: cover?.first ? [cover.first] : [], objs: [] },
+    hoses = hoseSteps(moves ? how.hoses : null, how.dir),
+    last: Steps = { steps: cables.last, objs: [] },
+    order = how.dir === 'out' ? [hoses, cables, between, own, last] : [first, own, hoses, between, cables, last];
   return { steps: order.flatMap((x) => x.steps), objs: order.flatMap((x) => x.objs) };
 }

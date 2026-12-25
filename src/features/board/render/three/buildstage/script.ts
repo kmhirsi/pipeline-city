@@ -2,7 +2,9 @@
 // other, each on the machine as the step before left it.
 import { HOSES, SIDE } from '@/features/board/sim/removal';
 import type { Outcome, ScriptStep } from '@/features/board/sim/buildscript';
-import { inTurn } from './tuning';
+import { OUTSIDE } from '@/features/board/sim/cableList';
+import type { PlugHand } from '../plughand3d';
+import { CABLE_QUICK, inTurn } from './tuning';
 import { StageShellPlay } from './shellplay';
 
 /** The new part's step and the put-back steps right behind it: they play as one (`playPartIn`). None when the script fits no part. */
@@ -10,6 +12,23 @@ function partInGroup(script: ScriptStep[]): ScriptStep[] {
   const from = script.findIndex((s) => s.kind === 'part-in'),
     end = script.findIndex((s, i) => i > from && s.kind !== 'put-back');
   return from === -1 ? [] : script.slice(from, end === -1 ? script.length : end);
+}
+
+/** The steps that move a cable: some of one kind in a row play together. */
+const CABLE_STEPS: ReadonlySet<ScriptStep['kind']> = new Set(['cable-out', 'cable-in', 'cable-run'] as const);
+
+/** The script in rows: cable steps of one kind behind each other are one row, any other step is a row of its own. */
+export function rows<T extends Pick<ScriptStep, 'kind'>>(script: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (const s of script) {
+    const row = out.at(-1);
+    if (row && CABLE_STEPS.has(s.kind) && row[0]?.kind === s.kind) {
+      row.push(s);
+    } else {
+      out.push([s]);
+    }
+  }
+  return out;
 }
 
 export abstract class StageScript extends StageShellPlay {
@@ -35,11 +54,15 @@ export abstract class StageScript extends StageShellPlay {
   protected async playSteps(job: Outcome, quick: number): Promise<void> {
     const group = partInGroup(job.script);
     let others = quick;
-    await inTurn(job.script.values(), async (s) => {
-      if (this.dead) {
+    await inTurn(rows(job.script).values(), async (row) => {
+      const [s] = row;
+      if (this.dead || !s) {
         return false;
       }
-      if (s === group[0]) {
+      if (row.length > 1) {
+        this.pace = others;
+        await this.playCables(row);
+      } else if (s === group[0]) {
         await this.playPartIn(job, group);
         // (the hoses and the cables after the new part go at full pace)
         others = 1;
@@ -67,6 +90,63 @@ export abstract class StageScript extends StageShellPlay {
     }
     await this.playPlainStep(s);
     this.reach(s);
+  }
+
+  /** A row of cables comes out, or goes in, together (`together`); the last step's state then stands for them all. A cable no hand can move is lifted, as alone. */
+  protected async playCables(row: readonly ScriptStep[]): Promise<void> {
+    const [first] = row,
+      last = row.at(-1);
+    if (!first || !last) {
+      return;
+    }
+    const out = first.kind === 'cable-out',
+      missed = new Set<string>();
+    for (const s of row) {
+      for (const r of s.refusals) {
+        this.refuse(r);
+      }
+      this.note(this.labelOf(s.node, out ? 'Take out' : 'Put back'));
+    }
+    const ids = row.map((s) => s.node.slice(6));
+    if (out && ids.some((id) => !OUTSIDE.has(id))) {
+      await this.door(true);
+    }
+    this.setStep(out ? 'Pull the plugs out of their sockets' : 'Run the cables to their sockets');
+    await this.together(ids, async (id, hand) => {
+      if (!(await this.handCable(first.kind, id, hand))) {
+        missed.add(`cable:${id}`);
+      }
+    });
+    if (this.dead) {
+      return;
+    }
+    const lifts = row.filter((s) => missed.has(s.node)).map((s) => s.node);
+    if (out) {
+      await inTurn(lifts.values(), async (node) => this.play(node, 'cable', 'out'));
+    }
+    this.reach(last);
+    if (lifts.length === 0) {
+      this.bump();
+      return;
+    }
+    this.rebuild();
+    if (!out) {
+      await inTurn(lifts.values(), async (node) => this.play(node, 'cable', 'in'));
+    }
+  }
+
+  /** A hand moves the cable of a row; false when it cannot. */
+  private async handCable(kind: ScriptStep['kind'], id: string, hand: PlugHand): Promise<boolean> {
+    const speed = this.pace > 1 ? CABLE_QUICK : 1;
+    if (kind === 'cable-out') {
+      return hand.pullOut(id, speed);
+    }
+    if (kind === 'cable-run') {
+      // (one that is not held back lies loose already)
+      await this.runOut(id, false, hand);
+      return true;
+    }
+    return this.reeled.has(id) ? this.runOut(id, true, hand) : hand.plugIn(id, speed);
   }
 
   /** The steps that reach their state themselves; false for any other. */

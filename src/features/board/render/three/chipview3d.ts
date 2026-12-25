@@ -9,12 +9,15 @@ import type { LodRect } from '@/core/render/lod/lod';
 const MAX_PX = 10,
   MAX_SIDE = 2048,
   FRAME_MS = 33;
-/** The live faces at each level of the graphics settings: the least gap between two drawings (ms) and the finest density. Level 2 is the tuned look. */
+/**
+ * The live faces at each level of the graphics settings: the least gap between two drawings (ms), the finest density, and the width of the
+ * monitor's picture (pixels: at the closest view of the desk the screen is about as wide as a 1440p window). Level 2 is the tuned look.
+ */
 export const LIVE_LEVELS = [
-  { ms: FRAME_MS * 2, px: MAX_PX / 2 },
-  { ms: FRAME_MS, px: MAX_PX / 2 },
-  { ms: FRAME_MS, px: MAX_PX },
-  { ms: FRAME_MS / 2, px: MAX_PX },
+  { ms: FRAME_MS * 2, px: MAX_PX / 2, screen: 1280 },
+  { ms: FRAME_MS, px: MAX_PX / 2, screen: 1600 },
+  { ms: FRAME_MS, px: MAX_PX, screen: 2560 },
+  { ms: FRAME_MS / 2, px: MAX_PX, screen: 2560 },
 ] as const;
 const CORNERS = [
   [-1, -1],

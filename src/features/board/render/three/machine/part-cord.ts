@@ -4,11 +4,11 @@ import { BD, FAN_HUB } from '../../layout/layout';
 import { fanHost } from '../../../sim/board';
 import { coolerFanLead } from '../cooler3d';
 import { SINK_FAN_MID } from '../sink3d';
-import { at, cableMesh, fromSlot, grommet, hangPts } from '../wires3d';
+import { at, cableMesh, fromSlot, hangPts } from '../wires3d';
 import { caseEnv } from './bodies';
 import { nth, visualOf } from './keys';
 import type { CableRig, Cord, MachineParts, RopeEnd } from './types';
-import { cord, header } from './cord-kit';
+import { cord, header, holeIn } from './cord-kit';
 
 /** The fan's end: the cooler's west side, a heatsink fan's housing, the hub's input. */
 function anchorOf({ p, c }: Cord): RopeEnd {
@@ -40,7 +40,7 @@ export function partCord(m: MachineParts, k: Cord): CableRig {
     return cord(k, { fixed: anchor, env: fenv, o: { slack: 1.3, extra: 160, n: 20 } }, header(k));
   }
   const hole = { x: p.seat[0] - 40, y: BD.y + BD.h + 70, w: 80, h: 60 };
-  m.wires.add(grommet(hole, m.grommets));
+  m.wires.add(holeIn(m, hole));
   const holeEnd = nth(fromSlot(hole, 1), 0),
     hubRun = hangPts(nth(k.hubEnds, 0), anchor, { look: k.look, env: fenv, slack: 1.2, extra: 80, n: 14 });
   return cord(

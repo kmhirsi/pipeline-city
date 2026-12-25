@@ -7,6 +7,7 @@ import type * as casedecorTypes from '@/features/room/render/shell/casedecor';
 import { perforatedFlatRun, screws, shapeOf, slab, wallX } from './casekit3d';
 import type * as casekit3dTypes from './casekit3d';
 import { HDD_MM, SSD_MM, box, flat, xy, xz } from './driveshapes3d';
+import { fixing } from './motion/fixings';
 import { MM } from './pcbkit3d';
 
 /** A tray, in units: across, long, its floor's sheet, a rail's thickness and height, the handle's height. */
@@ -117,17 +118,22 @@ function trayPins(g: Group): void {
 }
 
 /** The handle across the front: a plate with a finger hole, the latch's grip at its east end with its ribs. */
-function trayHandle(g: Group, steel: threeTypes.Material): void {
+function trayHandle(g: Group, steel: threeTypes.Material, fitted: boolean): void {
   const { w: W, l: L, handleH: HH } = TRAY;
   const latch = mat(0x13_15_18, { roughness: 0.55 });
   const outline = xy({ x0: 0, y0: 0, x1: W, y1: HH }, 30),
     finger = xy({ x0: W / 2 - 420, y0: 120, x1: W / 2 + 420, y1: 245 }, 62),
     face = shapeOf(outline, [finger]);
   g.add(slab(face, L - 26, L, steel, 4));
-  g.add(box({ x0: W - 430, x1: W - 90, y0: 60, y1: 270, z0: L, z1: L + 22 }, latch));
+  // (the grip of a tray with a drive slides open before the tray comes out: `motion/fixings.ts`; an empty tray's stands still, one with its cage)
+  const grip = fitted ? fixing(new Group(), { of: '', step: 1, slide: [-50, 0, 0], springs: true }) : g;
+  grip.add(box({ x0: W - 430, x1: W - 90, y0: 60, y1: 270, z0: L, z1: L + 22 }, latch));
   const ribs = [0, 1, 2, 3].map((i) => ({ x: W - 380 + i * 80, y: 165, z: L + 26 }));
   const rib = new CylinderGeometry(9, 9, 160, SEG.rod);
-  g.add(instanced(rib, latch, ribs));
+  grip.add(instanced(rib, latch, ribs));
+  if (grip !== g) {
+    g.add(grip);
+  }
 }
 
 /** The SSD's four screws under the floor. */
@@ -146,7 +152,7 @@ export function trayModel(kind: casedecorTypes.CaseKind, fitted: 'hdd' | 'ssd' |
   trayFloor(g, kind, steel);
   trayRails(g, steel);
   trayPins(g);
-  trayHandle(g, steel);
+  trayHandle(g, steel, fitted !== null);
   if (fitted === 'ssd') {
     g.add(trayScrews());
   }

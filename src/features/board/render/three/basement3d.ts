@@ -9,6 +9,7 @@ import { paintLow, rectBox, softBox } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { NONE, perforated, perforatedFlatRun, plateY, ring, rivets, screws, thumbscrews, wallX } from './casekit3d';
 import type * as casekit3dTypes from './casekit3d';
+import { fixing } from './motion/fixings';
 import { mat } from '@/core/render/three/materials';
 import { tag } from '@/core/render/three/pick';
 import { CASE_FRONT as FRONT, CASE_Z } from '@/features/room/render/three/roomplan';
@@ -139,15 +140,15 @@ function cover({ look, m, screw, zf }: Parts, west: geometryTypes.RectLike): Gro
   panel.add(softBox(west, zf - 40, zf, m, 8));
   const knurl = mat(0x95_9a_a3, { metalness: 0.75, roughness: 0.38 }),
     tx = west.x + west.w - 170;
-  panel.add(
-    thumbscrews(
-      [west.y + 170, west.y + west.h - 170].map((y) => ({ x: tx, y: -y, z: zf + 2 })),
-      'z+',
-      80,
-      48,
-      knurl,
-    ),
+  const thumbs = thumbscrews(
+    [west.y + 170, west.y + west.h - 170].map((y) => ({ x: tx, y: -y, z: zf + 2 })),
+    'z+',
+    80,
+    48,
+    knurl,
   );
+  // (they turn out before the cover goes: `motion/fixings.ts`)
+  panel.add(fixing(thumbs, { of: '', turn: [0, 0, 3 * Math.PI], slide: [0, 0, 80], each: 0.35 }));
   panel.add(
     screws(
       [west.y + 110, west.y + west.h - 110].map((y) => ({ x: west.x + 110, y: -y, z: zf + 2 })),

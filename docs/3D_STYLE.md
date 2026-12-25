@@ -253,7 +253,7 @@ There is no separate sandbox camera. `board3d.ts:811` `caseView(yaw=0, pitch=0.0
 
 ### Active/Computation
 
-- **Bus traces**: a short bright packet runs the lanes between two parts that talk, the trace lit behind it for a moment (`BoardLive3D`, docs/render/live.md "Activity"; kept cheap, see "Performance" there)
+- **Bus traces**: the light is in the copper. A soft bright packet runs the lanes between two parts that talk; its tail dies in the trace behind it, and the mask beside it glows faintly. Data is cool (`wiring/buslight.ts`: ice, blue, violet, mint), control pale. Power rails are plain copper: they light only in the power view, a steady amber that follows the draw (`three/tracelight/`, docs/render/live.md "Activity")
 - **Heat**: no glow and no haze on the part; the airflow lens shows it
 - **Fan speed**: ramp up/down (not instant)
 

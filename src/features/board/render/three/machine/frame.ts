@@ -3,8 +3,9 @@
 import { DARK, lightJack } from '@/features/network/render/jackleds';
 import { fanBank } from '@/core/render/fanmotor';
 import { fanMounts } from '@/features/room/render/desk/props/case';
-import { stripModeOf } from '@/features/room/render/shell/exterior';
-import { stripLight } from '../case3d';
+import { doorSwings } from '../casedoor';
+import { lightLamps } from './caselamps';
+import { coversSlide, stepCovers } from './covers';
 import { doorOpen, swingDoor } from './door';
 import { stateOf } from './keys';
 import type { Fan, LinkLevels, MachineParts, Snapshot } from './types';
@@ -94,24 +95,18 @@ function turnFans(m: MachineParts, at: { live: boolean; s: Snapshot | null; dt: 
 }
 
 /** The RGB's lights, the strip, the side panel, the disk's blink and the front LEDs. */
-function frameCase(m: MachineParts, s: Snapshot | null, at: { live: boolean; doorDt: number }): void {
-  const { live } = at,
-    rgb = m.accent;
-  m.rgb.color.copy(rgb);
-  m.rgb.intensity = live && m.caseRgb ? 0.9 : 0;
-  m.spill.color.copy(rgb);
-  m.spill.intensity = m.rgb.intensity * 0.3;
-  m.stripMode = stripModeOf(s);
-  if (m.strip) {
-    stripLight(m.strip, m.stripMode, performance.now());
-  }
+function frameCase(m: MachineParts, s: Snapshot | null, at: { live: boolean; dt: number; doorDt: number }): void {
+  const { live } = at;
+  m.button?.step(
+    { powered: s?.powered === true, on: live, err: s?.phase === 'error' || s?.power.tripped === true },
+    at.dt,
+  );
+  lightLamps(m, s, live);
   if (m.door) {
     swingDoor(m, m.door, at.doorDt);
   }
   m.blink = live && s !== null && s.storage.some((d) => d.busy);
   if (m.leds) {
-    m.leds.on.emissiveIntensity = live ? 1.5 : 0;
-    m.leds.err.emissiveIntensity = s?.phase === 'error' || s?.power.tripped === true ? 1.5 : 0;
     m.leds.disk.emissiveIntensity = m.blink && performance.now() % 240 < 150 ? 1.6 : 0;
   }
 }
@@ -121,7 +116,8 @@ export function frame(m: MachineParts, s: Snapshot | null, t: Tick): void {
   const live = s !== null && s.powered && !s.power.tripped && !s.board.burnt;
   frameLooks(m, s, t);
   turnFans(m, { live, s, dt: t.dt });
-  frameCase(m, s, { live, doorDt: t.doorDt });
+  frameCase(m, s, { live, dt: t.dt, doorDt: t.doorDt });
+  stepCovers(m, t.dt);
 }
 
 /**
@@ -129,17 +125,17 @@ export function frame(m: MachineParts, s: Snapshot | null, t: Tick): void {
  * flickers, a part eases to its state's look. A frame drawn on demand (docs/render/load.md) keeps drawing meanwhile.
  */
 export function moving(m: MachineParts): boolean {
-  if (m.fans.some((f) => f.speed > 1e-3)) {
+  if (coversSlide(m) || m.fans.some((f) => f.speed > 1e-3)) {
     return true;
   }
   const d = m.door;
-  if (d && d.t !== (doorOpen(m) ? 1 : 0)) {
+  if (d && doorSwings(d, doorOpen(m) ? 1 : 0)) {
     return true;
   }
   if (m.strip && (m.stripMode === 'work' || m.stripMode === 'error')) {
     return true;
   }
-  if (m.blink && m.leds) {
+  if ((m.blink && m.leds) || m.button?.moving === true) {
     return true;
   }
   return [...m.skins.values(), ...m.powerSkins.values()].some((sk) => sk.easing);

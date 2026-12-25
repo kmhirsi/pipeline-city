@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- one sheet of copper, drawn step by step by the modules of its regions */
 // The network cards' copper (docs/PC_PARTS.md "Network card"), routed as a real four-layer NIC is: pure geometry in layout units, painted on
 // both faces' masks by nic3d.ts and checked by niccopper.test.ts as the TPM's is (every run ends on its own net's copper, runs at 0, 45 or 90
 // degrees and bends by 45, every net keeps its clearance off the others, the netlist is realised).
@@ -14,6 +15,7 @@
 // take the same pin frame, centred under the wider cage (`pinShift`): its netlist stays this copper bus, a stand-in for the four direct attach lanes. Their
 // pairs and the lights' lines run east as one bus to the controller's west edge, closing to its pitch by 45-degree jogs; the crystal's two lines
 // join it. The SPI flash east of the controller, the regulator with its two inductors and polymer capacitors past it.
+import { whole } from '@/core/render/three/steps';
 import { chipPower, regulator } from './niccupower';
 import { edgeFingers, northEdge } from './niccuedge';
 import { spiFlash } from './niccuflash';
@@ -33,20 +35,29 @@ export type { Face, Layer, NicCopper, Pt, Trace } from './niccutypes';
  * The card's copper on its frame `f` (layout: the PCB's west end and east end, the slot's line, the south edge), its finger tab from `tab.x` for
  * `tab.w` (card3d's `pcieTab`).
  */
-export function nicCopper(visual: string, f: CopperFrame, tab: CopperTab): NicCopper {
+export const nicCopper = (visual: string, f: CopperFrame, tab: CopperTab): NicCopper =>
+  whole(nicCopperSteps(visual, f, tab));
+
+/** `nicCopper` in steps. */
+export function* nicCopperSteps(visual: string, f: CopperFrame, tab: CopperTab): Generator<void, NicCopper> {
   // each step draws onto the one sheet, in order: the pour's vias come last and keep off all the rest
   const plan = nicPlan(visual, f, tab),
     pen = newPen();
   northEdge(pen, plan, edgeFingers(pen, plan));
+  yield;
   const west = jacks(pen, plan);
   crystalLines(pen, plan);
   westEdge(pen, plan, west);
+  yield;
   spiFlash(pen, plan);
   const reg = regulator(pen, plan);
+  yield;
   chipPower(pen, plan);
+  yield;
   const marks = marksOf(plan),
     port = jackOf(visual),
     jx1 = (JACK_X + port.d - f.x0) / MM;
   stitchGround(pen, { plan, marks, reg, jx1, jh: port.w / MM });
+  yield;
   return layoutCopper(pen.sheet, { visual, f, tab, plan, marks, reg });
 }

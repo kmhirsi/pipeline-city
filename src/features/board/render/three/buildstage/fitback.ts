@@ -4,6 +4,7 @@ import { deviceSpec } from '@/features/board/sim/board';
 import { getSpec } from '@/features/board/sim/specs';
 import type { Outcome, ScriptStep } from '@/features/board/sim/buildscript';
 import { playCue } from '@/app/audio/engine';
+import { assemblyOf } from '../partmotion';
 import type { Object3D } from './types';
 import { inTurn, QUICK } from './tuning';
 import { motionOf, refit } from './parts';
@@ -112,7 +113,7 @@ export abstract class StageFitBack extends StageAssembly {
         o.visible = true;
       }
       if (s.with !== undefined && s.with.length > 0) {
-        await this.playAll(objs, 'assembly', 'in');
+        await this.playAll(objs, assemblyOf(s.slot ?? ''), 'in');
         return true;
       }
       await this.seat(nodes[0] ?? s.node, motionOf(getSpec(s.spec ?? '')?.kind ?? '', s.slot ?? '', this.board));

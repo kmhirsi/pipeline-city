@@ -2,14 +2,14 @@
 // tutorial target inside holds it open, and a click on it opens or shuts it until the zoom crosses its band again.
 import { CASE_FRONT as FRONT } from '@/features/room/render/three/roomplan';
 import { CASE } from '../../layout/layout';
-import { DOOR_LINGER, DOOR_SECONDS, doorPose, lingerStep, stepDoor } from '../casedoor';
+import { DOOR_LINGER, doorPose, lingerStep, stepDoor } from '../casedoor';
 import { DOOR_ZOOM, HIT, NO_HIT } from './consts';
 import type { Door, MachineParts } from './types';
 
 /** Is the side panel open (or opening)? */
 export function doorOpen(m: MachineParts): boolean {
   const d = m.door;
-  return d !== null && (d.inside || (d.manual ?? d.zoomOpen));
+  return d !== null && !d.shut && (d.inside || (d.manual ?? d.zoomOpen));
 }
 
 /**
@@ -27,7 +27,7 @@ export function swingDoor(m: MachineParts, d: Door, dt: number): void {
     d.manual = null;
   }
   // (at rest it stays: a step back and forth would jiggle it every frame)
-  d.t = stepDoor(d.t, doorOpen(m) ? 1 : 0, { dt, seconds: DOOR_SECONDS[d.kind] });
+  Object.assign(d, stepDoor(d, doorOpen(m) ? 1 : 0, { dt, kind: d.kind }));
   const p = doorPose(d.kind, d.t);
   cm.door.position.set(cm.px - p.slide, 0, FRONT + p.out);
   cm.door.rotation.y = p.swing;
@@ -61,13 +61,6 @@ export function takeDoor(m: MachineParts, from: MachineParts): void {
   if (!a || !b) {
     return;
   }
-  b.t = a.t;
-  b.zoom = a.zoom;
-  b.board = a.board;
-  b.zoomOpen = a.zoomOpen;
-  b.manual = a.manual;
-  b.inside = a.inside;
-  b.busy = a.busy;
-  b.linger = a.linger;
+  Object.assign(b, { ...a, kind: b.kind, cm: b.cm });
   swingDoor(m, b, 0);
 }

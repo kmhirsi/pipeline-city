@@ -153,6 +153,7 @@ export function perfMat(
   // The holes are alpha-tested. A hard cut on mip-averaged alpha shimmers when the view moves: the coverage mask (the scene is multisampled) smooths it.
   // The sheet is pulled forward in depth, so the dark backing a few units behind it never wins a pixel at a far zoom (the hole flicker).
   // Once a hole is smaller than a few pixels no filter can draw it steadily: the sheet fades to a solid, darker average (the holes' mean look).
+  // (solid as the material is: a sheet of a case that fades (`PartFade`) goes with the case, it does not stay behind in the air)
   // (a thin sheet: over a real opening it shows from inside the case too)
   // (`inside`: a sheet in the case, behind the door. The factor scales the pull by the face's depth slope, which has no bound on a face seen
   // edge-on: a tray's floor, looked at from just under it, came forward through the shut door as a dark line. Such a sheet takes a fixed pull.)
@@ -174,7 +175,7 @@ export function perfMat(
       #ifdef USE_MAP
       { float tpp = max(length(dFdx(vMapUv * vec2(128.0))), length(dFdy(vMapUv * vec2(128.0))));
         float far = smoothstep(2.5, 9.0, tpp);
-        diffuseColor.a = mix(diffuseColor.a, 1.0, far);
+        diffuseColor.a = mix(diffuseColor.a, opacity, far);
         diffuseColor.rgb *= mix(1.0, 0.55, far); }
       #endif`,
     );

@@ -1,16 +1,25 @@
+/* oxlint-disable import/max-dependencies -- the types of all that the world holds */
 // What the 3D world holds (board3d.ts): the room and the machine as built and their keys, a new machine whose programs still link, the
 // programs of a new picture, Low's cheaper materials, and the room's probe and the metered eye.
 import type { Object3D, WebGLCubeRenderTarget } from 'three';
 import type { Program } from '@/core/render/three/compile';
 import type { Cheap } from '@/core/render/three/cheapmaterials';
-import type { Room } from '@/core/render/three/camera';
+import type { Box, Room } from '@/core/render/three/camera';
 import { boardEye } from '@/core/render/three/eye';
 import type * as eyeTypes from '@/core/render/three/eye';
 import { BASE_EXPOSURE } from '@/core/render/three/init';
 import type { Room3D } from '@/features/room/render/three/room3d';
 import type { Machine3D } from '../machine3d';
+import type * as aheadTypes from './ahead';
 import { newMoves } from './partplay';
 import type * as partplayTypes from './partplay';
+import type * as shellmoveTypes from './shellmove';
+
+/** A case in the layout: its outside, and its inside (the board hangs at that one's corner). */
+export interface CaseBox {
+  outer: Box;
+  inner: Box;
+}
 
 export interface Held {
   room: Room3D | null;
@@ -21,6 +30,20 @@ export interface Held {
   next: { m: Machine3D; programs: Program[] } | null;
   /** The parts that go in and come out, on their way (`partplay.ts`): they move as on the Build my PC stage. */
   moves: partplayTypes.Moves;
+  /** What the next patch of the machine builds, made ahead (`ahead.ts`). */
+  ahead: aheadTypes.Ahead | null;
+  /** The programs of the parts about to leave, started a slice at a time (`leavePrograms`). */
+  starting: Generator<void> | null;
+  /** The last move of a board or a case (`shellmove.ts`); it plays while the parts' queue is on its host. */
+  shell: shellmoveTypes.ShellMove | null;
+  /** A new board or case, built beside the machine that stands (`shellbuild.ts`): the move starts when it is ready. */
+  build: shellmoveTypes.ShellBuild | null;
+  /** The machine a swap replaced, the room too with a new case, and the steps since: they go once the new ones have drawn (`oldroom.ts`). */
+  replaced: { room: Room3D | null; machine: Machine3D | null; steps: number } | null;
+  /** The case the last room had, before this one (`shellview.ts`: the view matches a new case to it). */
+  oldCase: CaseBox | null;
+  /** The last snapshot built was a game's: a game that starts or a save loaded comes after none. */
+  inGame: boolean;
   /**
    * The programs of a new picture (the first, a new room, new graphics settings), started on its first frame (`warmed`): until they have
    * linked the frame draws nothing, and the canvas keeps its last picture.
@@ -55,6 +78,13 @@ export const newHeld = (): Held => ({
   machKey: '',
   next: null,
   moves: newMoves(),
+  ahead: null,
+  starting: null,
+  shell: null,
+  build: null,
+  replaced: null,
+  oldCase: null,
+  inGame: false,
   linking: null,
   warmed: false,
   blocks: [],

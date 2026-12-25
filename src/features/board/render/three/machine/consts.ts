@@ -28,8 +28,10 @@ export const SHADE_IN = 60,
  * board (the board beside the pump's base L 0.035 at High, 0.052 at Low without it) and round a cage on its shelf.
  */
 export const CAGE_SHADE = { reach: 240, peak: 0.3 };
-/** A patch that leaves this many hidden parts in the tree asks for a build instead (their geometry is freed by it). */
-export const GRAVE_MAX = 10;
+/** The most parts a patch adds and takes away (a CPU with all that covers it, a radiator with its fans); more is another PC: a new machine links its programs before it shows. */
+export const PATCH_MAX = 12;
+/** How many of the parts that patches took away keep their materials (`bury`): their programs stay linked. The oldest is freed past it. */
+export const GRAVE_MAX = 24;
 
 /** A fan or a light the live frame drives, with its speed. */
 export type Fan = Spin & { speed: number };

@@ -1,5 +1,9 @@
 // The paint of a memory stick's PCB face (ramface3d.ts has its geometry and its cache): the copper under the mask, the vias and pads, the
 // silkscreen and the finger row.
+import type { MaskCopper } from './pcbcopper3d';
+import { blend, reliefRuns, tonesOf } from './pcbrelief3d';
+import type * as reliefTypes from './pcbrelief3d';
+import { partsCopper } from './pcbroute3d';
 import type * as ramface3dTypes from './ramface3d';
 
 /** The face's canvas and its scale: the PCB frame's `u` and `v` to pixels, and pixels to a unit. */
@@ -29,28 +33,29 @@ interface TopBus {
 
 const SILK = 'rgba(236,240,244,0.55)';
 
-/** Mix a '#rrggbb' colour toward white (`t` 0 to 1). */
-function lift(hex: string, t: number): string {
-  const n = Number.parseInt(hex.slice(1), 16),
-    c = (s: number): number => Math.round(((n >> s) & 255) * (1 - t) + 255 * t);
-  return `rgb(${c(16)},${c(8)},${c(0)})`;
-}
+/** The ground pour: this far off every run, and in from the board's edge; it starts this high, over the fingers. */
+const CLEAR = 4,
+  RIM = 9,
+  LOW = 88;
 
-function stroke(b: Brush, pts: readonly ramface3dTypes.Pt[], line: { w: number; dy: number }): void {
-  const { c, px, py } = b;
-  c.lineWidth = Math.max(1.2, line.w * b.k);
-  c.beginPath();
-  for (const [i, p] of pts.entries()) {
-    const x = px(p[0]),
-      y = py(p[1]) + line.dy;
-    if (i) {
-      c.lineTo(x, y);
-    } else {
-      c.moveTo(x, y);
+/** Strokes a polyline of the PCB's frame, moved by (`dx`, `dy`) units, down the picture. */
+const strandOf =
+  ({ c, px, py, k }: Brush): reliefTypes.Strand =>
+  (pts, w, { dx, dy, style }) => {
+    c.strokeStyle = style;
+    c.lineWidth = Math.max(1, w * k);
+    c.beginPath();
+    for (const [i, [u, v]] of pts.entries()) {
+      const x = px(u + dx),
+        y = py(v - dy);
+      if (i) {
+        c.lineTo(x, y);
+      } else {
+        c.moveTo(x, y);
+      }
     }
-  }
-  c.stroke();
-}
+    c.stroke();
+  };
 
 function dot(b: Brush, p: ramface3dTypes.Pt, look: { rad: number; fill: string }): void {
   const { c } = b,
@@ -85,43 +90,58 @@ function topBus(a: ramface3dTypes.FaceIn): TopBus {
       [g - 4, low],
     ],
     [
-      [g + 4, top - 9],
-      [g + 4, low],
+      [g + 5, top - 34],
+      [g + 5, low],
     ],
   ]);
   return { top, bus, stubs, gaps };
 }
 
-/** The copper (a dark edge under each run), then the vias and the pads that end the runs: a ring of copper, a drill. */
+/** Everything routed on the face: the runs from the fingers, the top edge's bus, the short runs round the parts (`partsCopper`), and the vias. */
+function faceCopper(f: FacePaint): MaskCopper {
+  const { a, r } = f,
+    { top, bus, stubs, gaps } = topBus(a),
+    own = [
+      ...r.lines.map((pts) => ({ pts, w: 3 })),
+      ...bus.map((pts) => ({ pts, w: 3.4 })),
+      ...stubs.map((pts) => ({ pts, w: 2.4 })),
+    ],
+    cu = partsCopper({
+      board: { x: 0, y: LOW, w: a.L, h: a.H - LOW },
+      parts: a.foot.map((p) => ({ x: p.u0, y: p.v0, w: p.u1 - p.u0, h: p.v1 - p.v0 })),
+      runs: own,
+      seed: 5,
+    });
+  // (the second line of the bus passes under the third by two vias)
+  const taps = gaps.flatMap((g): ramface3dTypes.Pt[] => [
+    [g + 5, top - 9],
+    [g + 5, top - 34],
+  ]);
+  return { ...cu, vias: [...cu.vias, ...[...r.vias, ...taps].map(([x, y]) => ({ x, y }))] };
+}
+
+/** The pour over the face, cleared round every run and via but the ground's, then the runs with their relief, the vias and the pads that end the runs. */
 function copperRuns(b: Brush, f: FacePaint): void {
-  const { r } = f,
-    { top, bus, stubs, gaps } = topBus(f.a),
-    copper = lift(f.color, 0.2);
-  for (const [paint, dy] of [
-    ['rgba(0,0,0,0.38)', 1.4],
-    [copper, 0],
-  ] as const) {
-    b.c.strokeStyle = paint;
-    for (const p of r.lines) {
-      stroke(b, p, { w: 3, dy });
-    }
-    for (const p of bus) {
-      stroke(b, p, { w: 3.4, dy });
-    }
-    for (const p of stubs) {
-      stroke(b, p, { w: 2.4, dy });
-    }
+  const { c, px, py } = b,
+    t = tonesOf(f.color, blend(f.color, '#ffffff', 0.1)),
+    strand = strandOf(b),
+    cu = faceCopper(f),
+    still = { dx: 0, dy: 0, style: f.color };
+  c.fillStyle = t.pour;
+  c.fillRect(px(RIM), py(f.a.H - RIM), px(f.a.L - 2 * RIM), py(LOW) - py(f.a.H - RIM));
+  for (const run of cu.traces) {
+    strand(run.pts, run.w + 2 * CLEAR, still);
   }
-  for (const p of r.vias) {
-    dot(b, p, { rad: 5, fill: copper });
-    dot(b, p, { rad: 2.2, fill: 'rgba(0,0,0,0.7)' });
+  for (const v of cu.vias.filter((q) => q.gnd !== true)) {
+    dot(b, [v.x, v.y], { rad: cu.via + CLEAR, fill: f.color });
   }
-  for (const p of r.pads) {
-    dot(b, p, { rad: 3.2, fill: copper });
+  reliefRuns(strand, cu.traces, t);
+  for (const v of cu.vias) {
+    dot(b, [v.x, v.y], { rad: cu.via, fill: t.run });
+    dot(b, [v.x, v.y], { rad: cu.drill, fill: t.dip });
   }
-  for (const g of gaps) {
-    dot(b, [g - 4, top - 20], { rad: 3.4, fill: copper });
-    dot(b, [g + 4, top - 9], { rad: 3.4, fill: copper });
+  for (const p of f.r.pads) {
+    dot(b, p, { rad: 3.6, fill: t.lit });
   }
 }
 

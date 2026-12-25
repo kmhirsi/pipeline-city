@@ -1,29 +1,42 @@
 /* oxlint-disable import/max-dependencies -- the lens view joins the room's layout, tags and veil, the machine and its own parts */
-// The network lens in 3D (docs/render/net.md "The network lens"): the path data takes, lit in the room's own space. The plan's line runs from the wall plate to the router, the
-// real LAN lead from the router to the machine's jack; data that comes in is a cyan comet, results that go out are violet, and the faster the link the faster the comets. The
+// The network lens in 3D (docs/render/net.md "The network lens"): the path data takes, lit in the room's own space. The ISP's lead runs from the wall plate to the router, the
+// LAN lead from the router to the machine's jack; data that comes in is a cyan comet, results that go out are violet, and the faster the link the faster the comets. The
 // room goes dark under a veil, and the four limits of the link (plan, router, port, drive: the same ladder as the network panel) are pinned to the pieces they belong to as
 // light DOM pills, the slowest tagged as the limit. What is built once (the shape) changes only when the lead or the machine does; a snapshot only rewrites a few numbers.
 import * as THREE from 'three';
 import type { Snapshot } from '@/worker/protocol';
 import { viewInset } from '@/app/hover';
 import { NET_VEIL } from '@/core/render/three/powerscale';
-import { ROUTER_SPOT, ispPlate } from '@/features/board/render/layout/layout';
+import { ROUTER_SPOT } from '@/features/board/render/layout/layout';
 import { AirTags3D } from '@/features/board/render/three/air/airtags';
 import { makeVeil } from '@/features/board/render/three/air/ribbons';
 import type { Machine3D } from '@/features/board/render/three/machine3d';
+import { roomLeadPts, roomPlates } from '@/features/board/render/three/roomwall';
+import { LEAD_LOOK } from '@/features/board/render/three/studiowall/lead';
+import type { WallNet } from '@/features/board/render/three/studiowall/plan';
+import { ispTier, routerTier } from '@/features/board/render/three/studiowall3d';
 import { netLensReady } from '../netvis';
 import { NetFlows } from './flows';
 import * as shapeMod from './shape';
 
+/** The tiers of the router and of the plan the snapshot has (null: none). */
+const netFitted = (s: Snapshot): WallNet => ({ router: routerTier(s.net?.router?.id), isp: ispTier(s.net?.isp?.id) });
+
 /** The path's places for this machine, from the room's props and the machine's own lead. */
 function anchorsOf(s: Snapshot, machine: Machine3D): shapeMod.NetAnchors {
-  const plate = ispPlate(),
+  const { isp } = roomPlates(),
+    fitted = netFitted(s),
     rs = ROUTER_SPOT;
   const lan = machine.cableRuns().find((r) => r.id === 'lan');
   const os = s.storage.find((d) => d.hasOs),
     box = os ? machine.partBox(os.deviceId) : null;
   return {
-    plate: { at: [plate.x + plate.w / 2, -(plate.y + plate.h / 2), 96], hw: plate.w / 2, hh: plate.h / 2 },
+    plate: {
+      at: [(isp.x0 + isp.x1) / 2, (isp.y0 + isp.y1) / 2, isp.z],
+      hw: (isp.x1 - isp.x0) / 2,
+      hh: (isp.y1 - isp.y0) / 2,
+    },
+    isp: { pts: fitted.router === null || fitted.isp === null ? [] : roomLeadPts(fitted), r: LEAD_LOOK.r },
     router: { at: [rs.x + rs.w / 2, -(rs.y + rs.h / 2), 800], hw: rs.w / 2, hh: rs.h / 2 },
     lan: lan ? { strands: lan.strands, seated: lan.seated, jack: lan.seat.at, r: lan.r } : null,
     drive: box ? [(box.min[0] + box.max[0]) / 2, box.max[1], (box.min[2] + box.max[2]) / 2] : null,
@@ -41,6 +54,8 @@ export class NetView3D {
   private machine: Machine3D | null = null;
   private seen: Snapshot | null = null;
   private rev = -1;
+  /** The plan the ISP's lead was built for (another plan's port takes another plug). */
+  private plan = '';
   private clock = 0;
   /** Milliseconds a frame of the lens takes on the main thread, smoothed (a new machine's shape included). */
   cost = 0;
@@ -106,9 +121,11 @@ export class NetView3D {
     }
     const t0 = performance.now();
     this.clock = t0 / 1000;
-    if (!this.shape || machine !== this.machine || machine.cablesRev !== this.rev) {
+    const plan = snap.net?.isp?.id ?? '';
+    if (!this.shape || machine !== this.machine || machine.cablesRev !== this.rev || plan !== this.plan) {
       this.machine = machine;
       this.rev = machine.cablesRev;
+      this.plan = plan;
       this.rebuild(snap, machine);
     }
     const { shape, flows } = this;

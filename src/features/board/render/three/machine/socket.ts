@@ -6,7 +6,8 @@ import { SLOT_H } from '../ram3d';
 import { addBlank } from './trays';
 import { nth } from './keys';
 import type { Fill, MachineParts, Object3D } from './types';
-import { freeBox, swapPick } from './swap';
+import { slideCover } from './covers';
+import { swapPick } from './swap';
 
 /** A board socket (`dimm`, `m2`, `pcie`): its tag, a PCIe slot's plate, a memory socket's latches and the drop box. */
 export function fillSocket(
@@ -26,10 +27,12 @@ export function fillSocket(
   if (kind === 'pcie') {
     const b = m.blanks.get(slot);
     if (filled && b) {
-      freeBox(b);
+      slideCover(m, b, false);
       m.blanks.delete(slot);
     } else if (!filled && !b) {
-      at.added.push(addBlank(m, i));
+      const cover = addBlank(m, i);
+      slideCover(m, cover, true);
+      at.added.push(cover);
     }
     return;
   }

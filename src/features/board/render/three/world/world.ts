@@ -9,7 +9,7 @@ import type { Cues3D } from '../cues3d';
 import type { Held } from './held';
 import type { Live } from './live';
 import type { Stage } from './stage';
-import type { Drag3D, OrbitView } from './types';
+import type { Drag3D, HandPool, OrbitView } from './types';
 
 /** The renderer, what is built and the live layers: all the boot needs. */
 export interface Core {
@@ -34,8 +34,10 @@ export interface Cam {
   pending: ((arrived: boolean) => void) | null;
   /** The view is the overview the player has not moved off: it fits itself again when the HUD's inset changes. */
   atOverview: boolean;
-  /** The game's first flight, from the title's view to the overview: on its way the view does not shrink in the desk's shadow either (`keepWhole`), or the first frames would flash its underside. */
-  intro: boolean;
+  /** A drag stopped the view on its way (`holdStep`): where it stands, and where it goes on to after the drop. */
+  held: { at: OrbitView; to: OrbitView } | null;
+  /** The HUD's inset the overview is fitted to (it waits for the end of a drag). */
+  fitKey: string;
   /**
    * The network lens brings the camera in to its window when the view is farther out than that (a view already as close, in the case or at the board, stays as the
    * player has it). `netGoal` is the view it flew to and `netBack` where it came from: when the lens ends and the player has not moved the view since, the camera goes back.
@@ -76,6 +78,8 @@ export interface Scope extends Core {
 /** A cable's plug held in the scene (plughand3d.ts), the parts dragged in or lifted off (drag3d.ts) and the socket one would go in, the tutorial's cues and the pad. */
 export interface Hands {
   hand: PlugHand;
+  /** The hands that move a part's cables with it (`reel.ts`). */
+  helpers: HandPool;
   lift: Drag3D;
   marker: DropMarker;
   cues: Cues3D;
@@ -97,10 +101,11 @@ export interface Clock extends Watches {
   last: number;
   /** The layout's tier and case as last framed: a new case is a new room. */
   wasTier: string;
-  /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked; when the last still was saved. */
+  /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked; when the last still was saved; when a part, a plug or the eye last moved. */
   revealed: boolean;
   linkedAt: number;
   stillAt: number;
+  movedAt: number;
   onShown: () => void;
   shown: Promise<void>;
   /** The stage covered the room on the last tick (the first tick back draws); the outline's parts as last drawn. */

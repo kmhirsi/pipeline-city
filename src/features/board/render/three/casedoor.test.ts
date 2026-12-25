@@ -1,17 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_KIND } from '@/features/room/render/shell/casedecor';
+import type * as casedecorTypes from '@/features/room/render/shell/casedecor';
 import {
   DOOR_LINGER,
   DOOR_SECONDS,
   DOOR_SEES,
   SWING,
   doorAt,
+  doorAtRest,
   doorClear,
   doorPose,
+  doorSwings,
   doorWait,
+  doorWaitSeconds,
   lingerStep,
   stepDoor,
 } from './casedoor';
+import type * as casedoorTypes from './casedoor';
+
+type CaseKind = casedecorTypes.CaseKind;
+type DoorSwing = casedoorTypes.DoorSwing;
+
+/** Returns `value`, or fails the test with a clear message when it is missing. */
+function must<T>(value: T): NonNullable<T> {
+  if (value === undefined || value === null) {
+    throw new Error('expected a value, got nothing');
+  }
+  return value;
+}
 
 describe('the side panel opening', () => {
   it('starts shut and ends swung out past square, for every kind', () => {
@@ -36,11 +52,48 @@ describe('the side panel opening', () => {
   it("pops the Micro's panel off its latches first, and lets the Mid's glass overshoot a little", () => {
     expect(doorPose('matte', 0.1).out).toBeGreaterThan(30);
     expect(doorPose('matte', 0.1).swing).toBe(0);
-    const peak = Math.max(...Array.from({ length: 101 }, (_, i) => doorPose('gamer', i / 100).swing));
+    const swings = ways('gamer', 1).map((d) => doorPose('gamer', d.t).swing),
+      peak = Math.max(...swings);
     expect(peak).toBeGreaterThan(SWING);
-    expect(peak).toBeLessThan(SWING * 1.1);
+    const over = ((peak - SWING) * 180) / Math.PI;
+    expect(over).toBeLessThanOrEqual(3);
   });
 });
+
+/** The time of a drawn frame (s). */
+const FRAME = 1 / 60;
+
+/** A panel's states frame by frame to `want`, from `from` (at rest the other way) until it rests. */
+function ways(kind: CaseKind, want: 0 | 1, from?: DoorSwing): DoorSwing[] {
+  const out = [from ?? (want === 1 ? doorAtRest() : { ...doorAtRest(), t: 1, to: 1 as const })];
+  while (out.length === 1 || must(out.at(-1)).u < 1) {
+    const last = must(out.at(-1));
+    out.push(stepDoor(last, want, { dt: FRAME, kind }));
+  }
+  return out;
+}
+
+/** The speeds between the states (a second). */
+const speeds = (d: DoorSwing[]): number[] => d.slice(1).map((x, i) => (x.t - must(d[i]).t) / FRAME);
+
+/** The speeds of a panel's whole way to `want`. */
+const waySpeeds = (kind: CaseKind, want: 0 | 1): number[] => speeds(ways(kind, want));
+
+/** The last state of a way. */
+const lastOf = (d: DoorSwing[]): DoorSwing => must(d.at(-1));
+
+/** A panel halfway through its time on the way open. */
+const half = (kind: CaseKind): DoorSwing => stepDoor(doorAtRest(), 1, { dt: DOOR_SECONDS[kind] * 0.5, kind });
+
+/** How far open the panel is `s` seconds after it starts to open. */
+const openAfter = (kind: CaseKind, s: number): number => stepDoor(doorAtRest(), 1, { dt: s, kind }).t;
+
+/** The largest change of speed between two frames, as a share of the top speed. */
+function kink(d: DoorSwing[]): number {
+  const v = speeds(d);
+  const top = Math.max(...v.map((x) => Math.abs(x)));
+  return Math.max(...v.slice(1).map((x, i) => Math.abs(x - must(v[i])))) / top;
+}
 
 describe('how long a step waits for the panel', () => {
   it('waits until the panel has swung clear, for every kind', () => {
@@ -51,13 +104,21 @@ describe('how long a step waits for the panel', () => {
       expect(doorPose(k, w).swing).toBeGreaterThanOrEqual(0.75 * SWING - 1e-9);
     }
   });
-  it("keeps the share the Full tower's glass door always had, and gives the steel panels longer", () => {
-    expect(doorWait('show')).toBe(0.4);
-    expect(doorWait('gamer')).toBe(0.4);
-    expect(doorWait('matte')).toBeGreaterThan(0.6);
+  it('gives the steel panels longer than the glass doors', () => {
+    expect(doorWait('show')).toBe(0.75);
+    expect(doorWait('gamer')).toBe(0.75);
     expect(doorWait('oem')).toBeGreaterThan(doorWait('matte'));
     // (a step on the Mini starts about a second after the click, not at once)
-    expect(doorWait('oem') * DOOR_SECONDS.oem).toBeLessThan(1.2);
+    expect(doorWaitSeconds('oem')).toBeLessThan(1.2);
+    expect(doorWaitSeconds('oem')).toBeGreaterThan(doorWaitSeconds('show'));
+    expect(doorWaitSeconds('gamer')).toBeLessThan(0.6);
+  });
+  it.each(CASE_KIND)('is clear when the wait is over, and not long before (%s)', (k) => {
+    const wait = doorWaitSeconds(k),
+      after = openAfter(k, wait),
+      before = openAfter(k, wait - 0.05);
+    expect(doorClear(k, after)).toBe(true);
+    expect(doorClear(k, before)).toBe(false);
   });
   it('says when a panel is clear of the inside: swung as far as a step waits for, or no panel at all', () => {
     for (const k of CASE_KIND) {
@@ -76,32 +137,50 @@ describe('how long a step waits for the panel', () => {
 });
 
 describe('stepDoor', () => {
-  it('stays in [0, 1] for a negative dt, a NaN dt and a huge dt', () => {
+  it.each(CASE_KIND)('takes no step for a negative or NaN dt, and ends at the target for a huge one (%s)', (kind) => {
+    const d = half(kind);
     for (const want of [0, 1] as const) {
-      for (const t of [0, 0.5, 1]) {
-        for (const dt of [-5, -1e-3, Number.NaN, 1e9, Infinity]) {
-          const r = stepDoor(t, want, { dt, seconds: 1 });
-          expect(r, `${want} ${t} ${dt}`).toBeGreaterThanOrEqual(0);
-          expect(r, `${want} ${t} ${dt}`).toBeLessThanOrEqual(1);
-        }
-      }
+      expect(stepDoor(d, want, { dt: -5, kind }).t).toBeCloseTo(d.t, 9);
+      expect(stepDoor(d, want, { dt: Number.NaN, kind }).t).toBeCloseTo(d.t, 9);
+      expect(stepDoor(d, want, { dt: 1e9, kind }).t).toBe(want);
+      expect(stepDoor(d, want, { dt: Infinity, kind }).t).toBe(want);
     }
   });
-  it('a negative or NaN dt is no step', () => {
-    expect(stepDoor(0.4, 1, { dt: -1, seconds: 1 })).toBe(0.4);
-    expect(stepDoor(0.4, 0, { dt: Number.NaN, seconds: 1 })).toBe(0.4);
+  it.each(CASE_KIND)('takes its full time each way, rests there, and never goes into the case (%s)', (kind) => {
+    for (const [want, back] of [
+      [0, 1],
+      [1, 0],
+    ] as const) {
+      const d = ways(kind, want),
+        end = lastOf(d),
+        places = d.map((x) => x.t);
+      expect((d.length - 1) * FRAME).toBeCloseTo(DOOR_SECONDS[kind], 1);
+      expect(Math.min(...places)).toBe(0);
+      expect(doorSwings(end, want)).toBe(false);
+      expect(doorSwings(end, back)).toBe(true);
+    }
   });
-  it('clamps a t already out of range back into [0, 1]', () => {
-    expect(stepDoor(2.16, 1, { dt: 0, seconds: 1 })).toBe(1);
-    expect(stepDoor(2.16, 0, { dt: -0.5, seconds: 1 })).toBe(1);
-    expect(stepDoor(-3, 0, { dt: 0, seconds: 1 })).toBe(0);
-    expect(stepDoor(-3, 1, { dt: -0.5, seconds: 1 })).toBe(0);
+  it.each(['gamer', 'show'] as const)('starts and stops a glass door gently, open and shut (%s)', (kind) => {
+    for (const want of [0, 1] as const) {
+      const v = speeds(ways(kind, want)).map((x) => Math.abs(x));
+      const top = Math.max(...v);
+      expect(must(v[0]) / top).toBeLessThan(0.2);
+      expect(must(v.at(-1)) / top).toBeLessThan(0.05);
+      expect(kink(ways(kind, want))).toBeLessThan(0.2);
+    }
   });
-  it('steps toward the target at the given pace and reaches it', () => {
-    expect(stepDoor(0, 1, { dt: 0.25, seconds: 1 })).toBeCloseTo(0.25, 9);
-    expect(stepDoor(0.5, 0, { dt: 0.25, seconds: 1 })).toBeCloseTo(0.25, 9);
-    expect(stepDoor(0, 1, { dt: 10, seconds: 1 })).toBe(1);
-    expect(stepDoor(1, 0, { dt: 10, seconds: 1 })).toBe(0);
+  it('shuts with no overshoot, and overshoots only on the way open', () => {
+    expect(Math.min(...waySpeeds('show', 1))).toBeGreaterThanOrEqual(0);
+    expect(Math.min(...waySpeeds('gamer', 1))).toBeLessThan(0);
+    expect(Math.max(...waySpeeds('gamer', 0))).toBeLessThanOrEqual(0);
+  });
+  it.each(CASE_KIND)('turns round halfway with no jump of place or speed (%s)', (kind) => {
+    const before = ways(kind, 1).slice(0, 25),
+      back = ways(kind, 0, lastOf(before)),
+      all = [...before, ...back.slice(1)];
+    // (from full speed one way to the other takes several frames: a turn in one frame would be 1 or more)
+    expect(kink(all)).toBeLessThan(0.45);
+    expect(lastOf(all).t).toBe(0);
   });
   it('keeps a panel open a moment after a move let go of it, and not while it is held', () => {
     expect(lingerStep(DOOR_LINGER, true, 5)).toBe(DOOR_LINGER);

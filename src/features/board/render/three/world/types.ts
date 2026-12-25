@@ -5,6 +5,7 @@ export type { Box, OrbitView } from '@/core/render/three/camera';
 export type { WholeOpts } from '@/core/render/three/sight';
 export type { Pt } from '@/core/render/three/gesture';
 export type { Drag3D } from '../drag3d';
+export type { HandPool } from './handpool';
 
 /** A client point. */
 export interface At {

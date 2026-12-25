@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BusFlow, FADE_MS, MAX_LIT, MAX_MS, MIN_MS, slice } from './busflow';
+import { BusFlow, FADE_MS, MAX_LIT, MAX_MS, MIN_MS, gainOf, slice } from './busflow';
 import { mkLane } from './routes';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -82,6 +82,31 @@ describe('BusFlow', () => {
     f.send({ lanes: [lane], dir: 1, color: '#fff', now: 0, w: 9 });
     f.clear();
     expect(f.busy).toBe(false);
+  });
+});
+
+describe('a busy lane', () => {
+  it('softens the messages of a stream, never under half', () => {
+    expect(gainOf(Infinity)).toBe(1);
+    expect(gainOf(0)).toBe(0.5);
+    expect(gainOf(300)).toBeLessThan(gainOf(500));
+  });
+  it('softens each of many messages at once, down to a limit', () => {
+    expect(gainOf(Infinity, 4)).toBe(0.8);
+    expect(gainOf(Infinity, 60)).toBe(gainOf(Infinity, 8));
+  });
+  it('tells a drawing of its own when to read the packets again', () => {
+    const f = new BusFlow();
+    f.clear();
+    expect(f.rev).toBe(0);
+    const dur = f.send({ lanes: [lane], dir: 1, color: '#fff', now: 0, w: 9 });
+    f.send({ lanes: [lane], dir: 1, color: '#fff', now: 10, w: 9 });
+    expect(f.rev).toBe(2);
+    expect(f.live.map((r) => r.gain)).toStrictEqual([1, gainOf(10, 1)]);
+    f.step(dur + FADE_MS);
+    expect(f.live.map((r) => r.t0)).toStrictEqual([10]);
+    f.clear();
+    expect(f.rev).toBe(3);
   });
 });
 

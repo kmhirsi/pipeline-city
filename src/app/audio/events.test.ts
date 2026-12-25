@@ -339,7 +339,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'install',
   ],
   ['board/sim/game/partsPlace.ts', 'install', '{} removed', 'Cache removed', 'uninstall'],
-  ['board/sim/game/partsPlace.ts', 'install', '{} removed with the CPU', 'Cache removed with the CPU', 'uninstall'],
+  ['board/sim/game/partsPlace.ts', 'install', '{} removed with the {}', 'Cache removed with the CPU', 'uninstall'],
   ['board/sim/game/partsPlace.ts', 'install', '{} removed', 'Cache removed', 'uninstall'],
   // board/game/partsCables.ts (split from parts.ts)
   ['board/sim/game/partsCables.ts', 'cable', '{} connected', 'USB cable connected', 'cable_connect'],

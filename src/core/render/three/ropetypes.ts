@@ -18,6 +18,8 @@ export interface Plane {
 export interface Solid {
   min: V3;
   max: V3;
+  /** How much of its depth (off `max` z) is there for a hung cable only: a thin body has more behind its face than it shows. A hand goes through that. */
+  extra?: number;
 }
 
 export interface RopeSpec {

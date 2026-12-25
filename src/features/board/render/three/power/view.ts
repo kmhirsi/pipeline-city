@@ -11,7 +11,7 @@ import { must } from '@/core/render/must';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
 import { BOARD_Z, CASE_Z } from '@/features/room/render/three/roomplan';
 import { LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
-import * as routes from '../../wiring/routes';
+import { busesNow } from '../../wiring/buses';
 import { AirTags3D } from '../air/airtags';
 import { psuBay } from '../air/plan';
 import { makeVeil } from '../air/ribbons';
@@ -62,7 +62,6 @@ export class PowerView3D {
   private key = '';
   private rev = -1;
   private held = '';
-  private buses: { key: string; list: routes.Bus[] } | null = null;
   private glowing = false;
   private clock = 0;
   private corners: THREE.Vector3[] = [];
@@ -113,15 +112,6 @@ export class PowerView3D {
     }
   }
 
-  /** The board's traces for this tier and case. */
-  private busesFor(): routes.Bus[] {
-    const key = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
-    if (!this.buses || this.buses.key !== key) {
-      this.buses = { key, list: routes.buildBuses() };
-    }
-    return this.buses.list;
-  }
-
   /** Make the lines of a new machine. */
   private rebuild(s: Snapshot, machine: Machine3D): void {
     this.flows?.dispose();
@@ -129,7 +119,7 @@ export class PowerView3D {
     const shape = net.powerShape({
       s,
       runs: machine.cableRuns(),
-      buses: this.busesFor(),
+      buses: busesNow(),
       slots: slotRects(s),
       psu: psuBay(s),
       boardZ: BOARD_Z,

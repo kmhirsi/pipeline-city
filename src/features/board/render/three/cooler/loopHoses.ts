@@ -1,13 +1,18 @@
-// The loop's two hoses as one rig (cooler3d.ts): built where `hose` hangs them, posed live by Build my PC while it takes them off or puts them on.
+// The loop's two hoses as one rig (cooler3d.ts): built where `hose` hangs them, posed live while they come off or go on, on Build my PC's stage
+// and in the game (`startHoses`).
 import { CylinderGeometry, Group, Mesh, Vector3 } from 'three';
+import type * as threeTypes from 'three';
 import { SEG, place, withLow } from '@/core/render/three/geometry';
 import { tag } from '@/core/render/three/pick';
-import { Rope, hang } from '@/core/render/three/rope';
+import { Rope } from '@/core/render/three/rope';
+import { hang } from '@/core/render/three/ropesettle';
 import { Sleeve } from '@/core/render/three/sleeve';
 import { samplesFor, sleeveMat } from '../cables3d';
 import { HOSE_R, nth } from './kit';
 import { HOSE_LOOK, ferruleMat, hoseRope } from './hoses';
 import type { Env, MeshStandardMaterial, RopeEnd, RopeSpec, V3 } from './types';
+
+type Object3D = threeTypes.Object3D;
 
 /** How far a hose's end slides along its fitting to come off it: past the collar's tip and its ridges, with room. */
 const HOSE_PULL = 300;
@@ -51,7 +56,7 @@ const slid = (e: RopeEnd, s: number, off: V3): RopeEnd => ({
 
 /**
  * The loop's two hoses as one piece (machine3d.ts builds them only with a pump and a radiator both fitted). They stand as `hose` hangs them, and
- * Build my PC poses them live while it takes them off or puts them on (`pose`): each end slides along its fitting, the pair moves by an offset,
+ * a motion poses them live while they come off or go on (`pose`): each end slides along its fitting, the pair moves by an offset,
  * and between the ends each hose hangs on a live rope, so it bends, sags and trails as it is carried. A rigid copy would move as a stiff piece.
  */
 export class LoopHoses {
@@ -64,6 +69,10 @@ export class LoopHoses {
   private readonly hoses: Hose[] = [];
   /** The ropes' space while they move: the case's walls less the glass (the hoses leave through the open side), and the boxes. */
   private readonly free: Env;
+  /** The room's hoses at rest (`restIn`): the copy that stands in the cooler, and what the live ones join while they move. Null: they stand live. */
+  private still: { copy: Object3D; home: Object3D } | null = null;
+  /** Hears that the copy in the cooler shows again (the cooler's stand-ins are built again with it). */
+  settled: (() => void) | null = null;
 
   constructor(ends: readonly (readonly [RopeEnd, RopeEnd])[], env: Env) {
     this.root.add(this.body);
@@ -120,6 +129,58 @@ export class LoopHoses {
             })
           : live,
       );
+    }
+  }
+
+  /**
+   * At rest a copy draws the hoses, in the `cooler` (it merges, fades and stands in with it), so they cost the room what they did as a part of the
+   * cooler. The live ones are out of the tree: they join `home` only while they move.
+   */
+  restIn(cooler: Object3D, home: Object3D): void {
+    const copy = this.body.clone();
+    cooler.add(copy);
+    this.still = { copy, home };
+    // (the shadows draw them again each frame, and no stand-in takes them, as a cable in a hand)
+    for (const o of this.body.children) {
+      o.userData['live'] = true;
+    }
+  }
+
+  /** What stands for the hoses: what a motion holds in full detail, and hides until their turn. */
+  get objs(): Object3D[] {
+    return this.still ? [this.still.copy, this.root] : [this.root];
+  }
+
+  /** The hoses are to move soon: the live ones join the machine out of sight, so that their programs link. */
+  ready(): void {
+    if (this.still && this.root.parent !== this.still.home) {
+      this.root.visible = false;
+      this.still.home.add(this.root);
+    }
+  }
+
+  /** They move from now on: the live ones show (`pose` moves them), and not the copy at rest. */
+  live(): void {
+    this.ready();
+    this.root.visible = true;
+    if (this.still) {
+      this.still.copy.visible = false;
+    }
+  }
+
+  /** The end of their way: on their fittings as they were built (`shown`), or off and out of sight. */
+  stand(shown: boolean): void {
+    this.rest();
+    if (!this.still) {
+      this.root.visible = shown;
+      return;
+    }
+    const { copy } = this.still,
+      back = shown && !copy.visible;
+    this.root.removeFromParent();
+    copy.visible = shown;
+    if (back) {
+      this.settled?.();
     }
   }
 

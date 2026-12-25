@@ -48,6 +48,9 @@ const applyGraphics = (c: Core, g: Graphics): void => {
   applyLooks(c, g);
   // (a shadow map more or less makes every lit program again: the frame links them before it draws)
   held.warmed = false;
+  if (held.build) {
+    rebuild(c); // (a new board or case on its way was built for the old settings: it shows at once)
+  }
   stage.shadows.reset();
   const level = LIVE_LEVELS[g.live] ?? LIVE_LEVELS[2];
   live.boardLive.level = level;

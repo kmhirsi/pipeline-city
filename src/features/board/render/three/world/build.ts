@@ -6,23 +6,30 @@ import { snapshot } from '@/app/store';
 import { cheapMaterials } from '@/core/render/three/cheapmaterials';
 import { caseShaded } from '@/core/render/three/caseshade';
 import { lowDetail } from '@/core/render/three/detail';
+import { LOD_PACE } from '@/core/render/three/partlod';
 import type { Machine3D } from '../machine3d';
 import type { Core } from './world';
 
 // (a machine keeps High's materials: its metal reads by reflection and the GPU time is the same, 5.2 ms a board frame at 2560 x 1355.
-// It takes the case's shadow on its spot lights in place of the shadow maps Low does not draw, `caseshade.ts`)
-export const cheap = ({ held }: Core, root: Object3D): void => {
-  if (!isLow(effective.peek()) || held.cheaps.has(root)) {
+// It takes the case's shadow on its spot lights in place of the shadow maps Low does not draw, `caseshade.ts`). `asRoom`: a room, not a machine
+export const cheap = ({ held }: Core, root: Object3D, asRoom = root === held.room?.root): void => {
+  const had = held.cheaps.get(root);
+  // (a machine built beside the old one: what the two share lost its shade with the old one, `uncheap`)
+  had?.sync();
+  if (had || !isLow(effective.peek())) {
     return;
   }
-  held.cheaps.set(root, root === held.room?.root ? cheapMaterials(root) : caseShaded(root));
+  held.cheaps.set(root, asRoom ? cheapMaterials(root) : caseShaded(root));
 };
 export const uncheap = ({ held }: Core, root: Object3D): void => {
   held.cheaps.get(root)?.undo();
   held.cheaps.delete(root);
 };
-/** Puts `m` in the scene in the machine's place. */
-export const install = (c: Core, m: Machine3D): void => {
+const goes = (old: Machine3D): void => {
+  old.dispose();
+};
+/** Puts `m` in the scene in the machine's place; `free` is given the old one. */
+export const install = (c: Core, m: Machine3D, free = goes): void => {
   const { held, stage } = c;
   if (held.machine) {
     // (the side panel stands as the old machine had it: a new build does not shut it and swing it again, as on Build my PC's stage)
@@ -30,9 +37,12 @@ export const install = (c: Core, m: Machine3D): void => {
     held.machine.onRouterShell = null;
     uncheap(c, held.machine.root);
     stage.scene.remove(held.machine.root);
-    held.machine.dispose();
+    free(held.machine);
   }
   held.machine = m;
+  if (m.partLod) {
+    m.partLod.pace = LOD_PACE;
+  }
   // (the zoom takes the router's shell away to show its board: the room owns the shell)
   m.onRouterShell = (a) => held.room?.setRouterShell(a);
   stage.scene.add(m.root);

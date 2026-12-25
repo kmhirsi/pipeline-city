@@ -1,12 +1,14 @@
+/* oxlint-disable import/max-dependencies -- one model: the card, its die art and the shapes of both */
 // A card with the floorplans its dies wear (card3d.ts builds its body).
 import type { Theme } from '@/core/render/theme';
 import { FINISH } from '@/core/render/three/artlod';
 import type * as geometryTypes from '@/core/render/three/geometry';
+import { whole } from '@/core/render/three/steps';
 import { nicDie } from '@/features/network/render/nic/nicart';
 import { nicGeo } from '@/features/network/render/nic/niclayout';
 import { LV_DIE } from './artset3d';
 import type * as artset3dTypes from './artset3d';
-import { card3d } from './card3d';
+import { card3dSteps } from './card3d';
 import { dieArt } from './carddieart3d';
 import type * as cardtypes from './cardtypes3d';
 import type * as nicchip3dTypes from './nicchip3d';
@@ -31,16 +33,20 @@ function floorOf(
  * (the die with its floorplan), the NPU's its die without the lid (`npuFace`). The NIC has no 2D face: it is built in 3D, part by part, and only its controller's die wears a
  * floorplan (`nicDie`), under the lid. `onFace`: the face, at depth `z` (the machine runs the dies on it). `id`: the NIC's slot id, which the ids of its parts start with.
  */
-export function cardModel(
+export const cardModel = (at: Baking, card: cardtypes.CardSlot & { id?: string | undefined }): cardtypes.Card3D =>
+  whole(cardModelSteps(at, card));
+
+/** `cardModel` in steps. */
+export function* cardModelSteps(
   { art, T }: Baking,
   card: cardtypes.CardSlot & { id?: string | undefined },
-): cardtypes.Card3D {
+): Generator<void, cardtypes.Card3D> {
   const { kind, visual, slot, id } = card;
   if (kind === 'nic') {
     const geo = nicGeo(visual, slot),
       b = art.baker(() => nicDie(T, visual, slot)),
       floor = floorOf(art, b, geo.die);
-    return card3d(
+    return yield* card3dSteps(
       card,
       () => {
         throw new Error('a NIC has no 2D face');
@@ -51,7 +57,7 @@ export function cardModel(
   // (the card has no 2D face: its dies are 3D, each wearing its floorplan under a lid)
   const b = art.baker(() => dieArt(T, card));
   const accel: cardtypes.AccelFloor = (_part, plan) => floorOf(art, b, plan);
-  return card3d(
+  return yield* card3dSteps(
     card,
     () => {
       throw new Error('a card with dies has no 2D face');

@@ -55,7 +55,7 @@ function shieldPlate({ g, T, P, geo }: Scene): void {
 /** The ground plane: the whole board under the mask, a shade off the bare mask (the traces run in clear moats through it). */
 function groundPlane({ g, P }: Scene): void {
   const { x, y, w, h } = layout.BD;
-  g.roundRect(x + 56, y + 56, w - 112, h - 112, 80).fill({ color: P.pour, alpha: 0.3 });
+  g.roundRect(x + 56, y + 56, w - 112, h - 112, 80).fill({ color: P.pour, alpha: 0.5 });
 }
 
 /** The core voltage plane under the package edge, with its vias. */

@@ -134,4 +134,16 @@ describe('the case shades its inside from the spot lights (Low, no shadow map)',
     expect(classPatch(std, MeshStandardMaterial)).toBe(true);
     expect(late.customProgramCacheKey()).not.toContain('|case');
   });
+
+  it("leaves a fade's copy of a shaded material as it is: it draws with the program that has linked", () => {
+    const m = new MeshStandardMaterial(),
+      mesh = new Mesh(new BoxGeometry(), m),
+      s = caseShaded(new Group().add(mesh)),
+      copy = m.clone(),
+      key = m.customProgramCacheKey();
+    copy.customProgramCacheKey = () => key;
+    mesh.material = copy;
+    s.sync();
+    expect(copy.customProgramCacheKey()).toBe(key);
+  });
 });

@@ -1,7 +1,7 @@
 // The Swiss triple socket of the studio's wall (SN 441011: three type 13 sockets in a pinwheel round a screw, a 62 mm insert in a 91 mm frame, as on a real
 // wall). The recess is the traced one of plugs3d.ts (`T13`, `lozenge`); each takes a type 12 plug (`swissPlug`) whose pins go into its three holes, the earth
 // one nearest the screw. World frame as the wall's: x east, y up, z toward the viewer; `MM` = 23 units a mm. The plan of it is pure (`pinwheel`); `tripleSocket` builds it.
-// The room's two-gang plate (`wallPlate`) is cut with the same recess, drawn at the room's smaller scale (`ROOM_SOCKET`).
+// The room's wall under the desk has the same one (`roomwall.ts`).
 import { Group, Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { drum, rectBox, SEG } from '@/core/render/three/geometry';
@@ -126,7 +126,7 @@ export function tripleSocket(into: Group, o: TripleIn): Group {
   g.name = 'wall.mains';
   // (a square of `h` mm half-side round the screw, its corners `r` mm)
   const sq = (h: number, r: number): Vector2[] =>
-    outlinePts(lay([cx - h * MM, cx + h * MM], [cy - h * MM, cy + h * MM]), r * MM, undefined, SEG.cornerCoarse);
+    outlinePts(lay([cx - h * MM, cx + h * MM], [cy - h * MM, cy + h * MM]), r * MM);
   const floor = fz - T13.deep * MM,
     top = fz - 0.4 * MM,
     half = TRIPLE.insert / 2;
@@ -148,52 +148,6 @@ export function tripleSocket(into: Group, o: TripleIn): Group {
   g.add(drum({ x: cx, y: -cy, z0: top - 0.6 * MM, z1: top + 0.3 * MM, r: 3.1 * MM, sides: SEG.part }, m.steel));
   const slot = lay([cx - 0.45 * MM, cx + 0.45 * MM], [cy - 2.6 * MM, cy + 2.6 * MM]);
   g.add(rectBox(slot, top - 0.1 * MM, top + 0.4 * MM, m.black));
-  into.add(g);
-  return g;
-}
-
-/**
- * The room's wall sockets are drawn small (its plate is 1500 x 800 units, a two-gang plate's shape in a smaller scale): the recess at `k` units a mm, so two stand
- * on it with a web between them, and the plate's face `face` units off the wall (the recess's depth and a little more). The room's plugs are built at the same `k`.
- */
-export const ROOM_SOCKET = { k: 14, face: 230 } as const;
-
-/** A plate on a wall: `rect` (layout units, y down), a recess upright at each of `outlets` (their middles, layout units), the plate's face at `face` (z) from the wall at 0. */
-export interface WallPlateIn {
-  rect: geometryTypes.RectLike;
-  outlets: readonly { x: number; y: number }[];
-  face: number;
-  k: number;
-  look: { plate: threeTypes.Material; black: threeTypes.Material };
-}
-
-/**
- * A wall plate as the triple socket's: a frame with its edge rolled, the insert in it a hair under the frame's face with a recess cut for each outlet down to
- * its floor (`T13.deep` under the face) and the three contact holes in each floor. Every recess takes the type 12 plug of `swissPlug` upright, its earth pin down.
- */
-export function wallPlate(into: Group, o: WallPlateIn): Group {
-  const { rect: r, face, k } = o,
-    g = new Group(),
-    rim = 5.5 * k,
-    floor = face - T13.deep * k,
-    top = face - 0.4 * k;
-  g.name = 'wall.plate';
-  const edge = outlinePts(r, 3 * k, undefined, SEG.cornerCoarse),
-    inner = outlinePts(
-      { x: r.x + rim, y: r.y + rim, w: r.w - 2 * rim, h: r.h - 2 * rim },
-      1.2 * k,
-      undefined,
-      SEG.cornerCoarse,
-    );
-  const recesses = o.outlets.map((p): Recess => ({ x: p.x, y: -p.y, roll: 0 }));
-  const outlines = recesses.map((c) => recessOutline(c, k));
-  const frameShape = shapeOf(edge, [inner]),
-    floorShape = shapeOf(inner),
-    faceShape = shapeOf(inner, outlines);
-  g.add(slab(frameShape, 0, face, o.look.plate, 2.2 * k));
-  g.add(slab(floorShape, 0, floor, o.look.plate));
-  g.add(slab(faceShape, floor, top, o.look.plate, 0.5 * k));
-  cutHoles(g, recesses, { k, floor, black: o.look.black });
   into.add(g);
   return g;
 }

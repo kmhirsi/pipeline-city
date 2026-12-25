@@ -101,6 +101,20 @@ describe('the distance LOD rule (PERF6)', () => {
     expect(farClasses((0.05 / (1 + LOD_BAND)) * 0.99, [], 0.05).every(Boolean)).toBe(true);
   });
 
+  it('puts a mesh that is alone in its class in the next greater class that has its set', () => {
+    const root = new Group();
+    root.add(box(10, mat(0x11_11_11)), box(60, mat(0x22_22_22), 200), box(60, mat(0x33_33_33), 400));
+    const lod = new PartLod(root);
+    expect(lod.standIns).toHaveLength(1);
+    expect(lod.sourcesOf(must(lod.standIns[0]))).toHaveLength(3);
+    // (it draws as itself until that class is far)
+    lod.update(LOD_PX / LOD_RADII[0] / 1.01);
+    expect(root.children.slice(0, 3).map((o) => drawn(o))).toStrictEqual([true, true, true]);
+    lod.update(LOD_PX / LOD_RADII[2] / 1.01);
+    expect(root.children.slice(0, 3).map((o) => drawn(o))).toStrictEqual([false, false, false]);
+    lod.dispose();
+  });
+
   it('takes the small still meshes, by anchor, and leaves the rest', () => {
     const { root, fade } = model(),
       src = lodSources(root, { anchors: [fade] });

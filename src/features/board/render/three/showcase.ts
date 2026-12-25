@@ -54,7 +54,7 @@ function partShowcase(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTyp
       return sinkShowcase(spec.kind, spec.visual, T);
     }
     case 'display': {
-      return displayShowcase();
+      return displayShowcase(spec.graphics === true);
     }
     default: {
       return null;

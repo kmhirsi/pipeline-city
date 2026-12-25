@@ -80,15 +80,36 @@ export interface WallPlan {
   key: string;
 }
 
-/** The ISP's plate with its west edge at `x0` and its foot at `y0`. */
-function ispPlan(x0: number, y0: number): WallPlan['isp'] {
-  const z = WALL_Z + ISP.d;
+/** The two plates on a wall whose face is at `face.z`: what the plates' builders read, on the studio's wall and on the room's (`roomwall.ts`). */
+export type PlatesPlan = Pick<WallPlan, 'mains' | 'isp' | 'plate'> & { face: { z: number } };
+
+/** Where the plates go: the ISP's west edge and foot, the mains plate's middle, and the wall's face. */
+interface PlatesIn {
+  isp: readonly [number, number];
+  mains: readonly [number, number];
+  z: number;
+}
+
+/** The two plates' plan. */
+export function platesPlan({ isp, mains, z }: PlatesIn): PlatesPlan {
+  const [mx, my] = mains;
+  return {
+    face: { z },
+    isp: ispPlan(isp, z),
+    mains: mainsPlan(mains, z),
+    plate: { x: mx, y: my, hx: MAINS.w / 2, hy: MAINS.h / 2 },
+  };
+}
+
+/** The ISP's plate with its west edge at `x0` and its foot at `y0`, on the wall at `wall`. */
+function ispPlan([x0, y0]: PlatesIn['isp'], wall: number): WallPlan['isp'] {
+  const z = wall + ISP.d;
   return { x0, x1: x0 + ISP.w, y0, y1: y0 + ISP.h, z, jack: [x0 + ISP.w / 2, y0 + ISP.h * 0.6, z - 3] };
 }
 
-/** The mains plate round the middle (`mx`, `my`): the screw of its pinwheel at the plate's middle. */
-function mainsPlan(mx: number, my: number): WallPlan['mains'] {
-  const fz = WALL_Z + MAINS.d,
+/** The mains plate round the middle (`mx`, `my`), on the wall at `wall`: the screw of its pinwheel at the plate's middle. */
+function mainsPlan([mx, my]: PlatesIn['mains'], wall: number): WallPlan['mains'] {
+  const fz = wall + MAINS.d,
     y0 = my - MAINS.h / 2;
   const socket = (s: swisssocketTypes.PinSocket): WallSocket => ({
     at: [mx + s.x * MM, my + s.y * MM, fz],
@@ -125,11 +146,12 @@ function routerPlan(east: number, base: number): WallPlan['router'] {
 export function wallPlan(i: WallIn): WallPlan {
   const x0 = i.caseX - PLATE_OFF,
     row = i.caseTop - 1550;
-  const isp = ispPlan(x0, row);
   // (the mains plate under the ISP's, on the same column)
-  const mx = x0 + ISP.w / 2,
-    my = row - 160 - MAINS.h + MAINS.h / 2;
-  const mains = mainsPlan(mx, my);
+  const { isp, mains, plate } = platesPlan({
+    isp: [x0, row],
+    mains: [x0 + ISP.w / 2, row - 160 - MAINS.h / 2],
+    z: WALL_Z,
+  });
   const router = routerPlan(i.caseX - 300, row + 200);
   const face = { x0: i.caseX - 14_000, x1: i.caseX + i.caseW + 9000, y0: i.floorY, y1: i.floorY + 24_000, z: WALL_Z };
   const frame = { x0: x0 - 200, x1: router.east + 200, y0: mains.y0, y1: isp.y1 };
@@ -139,7 +161,7 @@ export function wallPlan(i: WallIn): WallPlan {
     isp,
     router,
     frame,
-    plate: { x: mx, y: my, hx: MAINS.w / 2, hy: MAINS.h / 2 },
+    plate,
     key: [i.caseX, i.caseTop, i.caseW, i.floorY].map((v) => Math.round(v)).join('|'),
   };
 }

@@ -3,13 +3,13 @@
 import { Mesh } from 'three';
 import type * as threeTypes from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { place, rectBox, softBox } from '@/core/render/three/geometry';
+import { place, rectBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { must } from '@/core/render/must';
 import { seeThrough } from '@/core/render/three/pick';
-import { glowMat, light } from './fans3d';
-import type * as fans3dTypes from './fans3d';
 import type * as ramboard3dTypes from './ramboard3d';
+import { barParts } from './rambar3d';
+import type * as rambar3dTypes from './rambar3d';
 import { plateFace } from './ramplate3d';
 import type * as ramplate3dTypes from './ramplate3d';
 import * as spec from './ramspec3d';
@@ -88,25 +88,25 @@ function clips(group: threeTypes.Group, p: Plates, s: ramboard3dTypes.StickPlan)
   group.add(fuse(boxes, m));
 }
 
-/**
- * The light bar on the plates: one frosted diffuser that glows with the fans. It rises with the tier (`over`) (smoked: unlit, the bar reads as
- * dark acrylic, not a pale block).
- */
-function lightBar(group: threeTypes.Group, p: Plates, s: ramboard3dTypes.StickPlan): fans3dTypes.Spin {
-  const { x0, u0, u1 } = p,
-    { t } = p.rung;
-  const bar = glowMat(0xff_ff_ff, 0x2c_30_3b);
-  bar.roughness = 0.85;
-  const rect = { x: s.cx - x0 - t + 6, y: -(s.ys + u1 - 26), w: 2 * (x0 + t) - 12, h: u1 - u0 - 52 };
-  group.add(seeThrough(softBox(rect, spec.Z0 + p.top0 - 2, spec.Z0 + spec.PCB_H + p.over, bar, 10)));
-  return light(bar, undefined, 0.8);
+/** The light bar on the plates (`barParts`): it rises with the tier (`over`). */
+function lightBar(group: threeTypes.Group, p: Plates, s: ramboard3dTypes.StickPlan): rambar3dTypes.Bar['spin'] {
+  const { parts, m, spin } = barParts({
+    cx: s.cx,
+    wide: p.x0 + p.rung.t,
+    y: -(s.ys + p.u1 - 26),
+    h: p.u1 - p.u0 - 52,
+    z0: spec.Z0 + p.top0 - 2,
+    z1: spec.Z0 + spec.PCB_H + p.over,
+  });
+  group.add(seeThrough(fuse(parts, m)));
+  return spin;
 }
 
 /** The spreader of a stick that has one, into `group`: the materials that follow the part's state, and the light bar's spin. */
 export function spreaderOf(
   group: threeTypes.Group,
   s: ramboard3dTypes.StickPlan,
-): { skin: threeTypes.MeshStandardMaterial[]; spins: fans3dTypes.Spin[] } {
+): { skin: threeTypes.MeshStandardMaterial[]; spins: rambar3dTypes.Bar['spin'][] } {
   const rung = must(spec.RUNGS[spec.stickTier(s.visual)], 'the rung of a stick with a spreader'),
     top0 = spec.PCB_H + rung.plate,
     over = Math.round(rung.over * spec.STICK_MM),

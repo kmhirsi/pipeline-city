@@ -143,6 +143,7 @@ describe('the baked bounce', () => {
   it('lights the meshes the bake knows: their UVs per corner, a shared material copied, the unknown ones named', () => {
     const root = new Group(),
       shared = new MeshStandardMaterial({ color: 0x80_80_80 });
+    shared.defines = { ...shared.defines, DECODED: '' };
     const wall = new Mesh(new BoxGeometry(20_000, 10_000, 500), shared),
       knob = new Mesh(new BoxGeometry(100, 100, 100), shared);
     const rug = new Mesh(new PlaneGeometry(30_000, 20_000), new MeshStandardMaterial());
@@ -199,6 +200,7 @@ describe('the baked bounce', () => {
     const copy = wall.material;
     expect(copy.lightMap).toBe(map);
     expect(copy.customProgramCacheKey()).toContain('|lm');
+    expect(copy.defines).toStrictEqual(shared.defines);
     // lit again (a bake loaded twice): the wall keeps the hash it was found by
     expect(applyLightmap(root, bake, { map, metre: 18_700 }).meshes).toStrictEqual([wall]);
   });

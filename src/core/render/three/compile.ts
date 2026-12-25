@@ -51,6 +51,13 @@ function currentProgram(props: unknown): Program | null {
   return isProgram(props.currentProgram) ? props.currentProgram : null;
 }
 
+/** Each variant these materials have made: a see-through double-sided one makes two, its back and its front. */
+const variantsOf = (r: threeTypes.WebGLRenderer, mats: ReadonlySet<threeTypes.Material>): Program[] =>
+  [...mats].flatMap((m) => {
+    const props: unknown = r.properties.get(m);
+    return [madePrograms(props), currentProgram(props) ?? []].flat();
+  });
+
 /** The opaque materials of the meshes under `fades`: `fadeTree` makes them see-through, another program each. */
 function opaqueUnder(fades: readonly threeTypes.Object3D[]): Set<threeTypes.Material> {
   const flip = new Set<threeTypes.Material>();
@@ -72,6 +79,8 @@ interface StartOptions {
   /** The scene whose lights light the root (default: the root). */
   scene?: Scene;
   fades?: readonly threeTypes.Object3D[];
+  /** The fades are parts that move (`PartFade`): see-through, a sheet with holes has no coverage (`alphaToCoverage`), which is one more program. */
+  parts?: boolean;
   toCanvas?: boolean;
 }
 
@@ -86,37 +95,40 @@ interface StartOptions {
 export function startPrograms(
   r: threeTypes.WebGLRenderer,
   root: threeTypes.Object3D,
-  { cam, scene, fades = [], toCanvas = false }: StartOptions,
+  { cam, scene, fades = [], parts = false, toCanvas = false }: StartOptions,
 ): Program[] {
-  const flip = opaqueUnder(fades);
+  const flip = opaqueUnder(fades),
+    cover = parts ? [...flip].filter((m) => m.alphaToCoverage) : [];
   const was = r.getRenderTarget(),
     rt = toCanvas ? null : new WebGLRenderTarget(1, 1, { type: HalfFloatType }),
     out = new Set<Program>();
-  // (each variant a material has made: a see-through double-sided one makes two, its back and its front)
-  const take = (mats: Set<threeTypes.Material>) => {
-    for (const m of mats) {
-      const props: unknown = r.properties.get(m);
-      for (const q of madePrograms(props)) {
-        out.add(q);
-      }
-      const current = currentProgram(props);
-      if (current) {
-        out.add(current);
-      }
+  const make = () => {
+    for (const p of variantsOf(r, r.compile(root, cam, scene))) {
+      out.add(p);
     }
   };
   r.setRenderTarget(rt);
   try {
-    take(r.compile(root, cam, scene));
+    make();
     if (flip.size > 0) {
       for (const m of flip) {
         m.transparent = true;
         m.needsUpdate = true;
       }
-      take(r.compile(root, cam, scene));
+      make();
+    }
+    if (cover.length > 0) {
+      for (const m of cover) {
+        m.alphaToCoverage = false;
+        m.needsUpdate = true;
+      }
+      make();
     }
     return [...out];
   } finally {
+    for (const m of cover) {
+      m.alphaToCoverage = true;
+    }
     for (const m of flip) {
       m.transparent = false;
       m.needsUpdate = true;

@@ -7,6 +7,7 @@
 /* oxlint-disable max-classes-per-file -- one pass's mesh and the lens's set of them share the strips' layout */
 import * as THREE from 'three';
 import { must } from '@/core/render/must';
+import { railLight } from '../tracelight/railsight';
 import type { PowerDraw, PowerLine, PowerShape } from './net';
 import { Nodes } from './plates';
 import { Rings } from './rings';
@@ -143,6 +144,8 @@ class Layer {
     must(u['uPixel'], 'uPixel').value = pixel;
     must(u['uT'], 'uT').value = t;
     must(u['uClock'], 'uClock').value = clock;
+    // (the lines fade in with the rails' own light, on the same switch)
+    must(u['uStrength'], 'uStrength').value = STRENGTH * railLight(clock * 1000);
   }
 
   get strips(): number {

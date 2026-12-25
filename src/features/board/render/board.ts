@@ -1,5 +1,6 @@
 // The bridge from the HTML UI to the 3D world (docs/render/interact.md). The 3D renderer (`board3d.ts`) registers its
 // anchors and flights with `setWorldAnchors`. Until then no id has a screen rectangle and no flight starts.
+import type { Box3 } from 'three';
 import type { FlyOpts } from '@/core/render/camera';
 
 /** Screen rectangle of a world object, for popups and tutorial pointers (see `anchorOf`). */
@@ -18,6 +19,10 @@ export interface WorldAnchors {
   flyTo: (id: string, opts: FlyOpts) => boolean;
   /** Is the camera at the room view, or on its way there (the world's `cam.atOverview`)? */
   atRoom: () => boolean;
+  /** The box of an object in the world (null: no such object). It takes a search of the scene: keep it, and ask `rectOf` on each frame. */
+  boxOf: (id: string) => Box3 | null;
+  /** Where a box of the world is on screen now, in client px; null behind the eye. */
+  rectOf: (box: Box3) => Anchor | null;
 }
 let world3d: WorldAnchors | null = null;
 export function setWorldAnchors(w: WorldAnchors | null): void {
@@ -61,6 +66,10 @@ export function flyTo(id: string, opts: FlyOpts = {}): boolean {
 export function atRoom(): boolean {
   return world3d?.atRoom() ?? false;
 }
+
+/** `WorldAnchors.boxOf` and `rectOf`: for what follows many objects on every frame (the Performance overlay). */
+export const boxOf = (id: string): Box3 | null => world3d?.boxOf(id) ?? null;
+export const rectOf = (box: Box3): Anchor | null => world3d?.rectOf(box) ?? null;
 
 /** Does the world currently have an object with this id (so `flyTo` / `highlight` can find it)? */
 export function hasTarget(id: string): boolean {

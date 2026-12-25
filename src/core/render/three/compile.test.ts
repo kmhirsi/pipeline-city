@@ -392,6 +392,19 @@ describe('startPrograms', () => {
     expect(seen).toStrictEqual([false, true]);
     expect(lid.material.transparent).toBe(false);
   });
+
+  it('makes the variant with no coverage too when the fade is a part that moves, and leaves the sheet as it was', () => {
+    const sheet = new Mesh(undefined, new Material()),
+      { r, seen } = fadeRig(sheet),
+      root = new Scene();
+    sheet.material.alphaToCoverage = true;
+    root.add(sheet);
+    startPrograms(r, root, { cam, fades: [sheet] });
+    expect(seen).toStrictEqual([false, true]);
+    startPrograms(r, root, { cam, fades: [sheet], parts: true });
+    expect(seen).toStrictEqual([false, true, false, true, true]);
+    expect(sheet.material.alphaToCoverage).toBe(true);
+  });
 });
 
 describe('startShadowPrograms', () => {

@@ -236,6 +236,10 @@ function twinOf(src: threeTypes.MeshStandardMaterial, { twin }: LitOptions): thr
   copy.onBeforeCompile = src.onBeforeCompile;
   // oxlint-disable-next-line typescript/unbound-method -- handed to the copy, which calls it as its own method
   copy.customProgramCacheKey = src.customProgramCacheKey;
+  // (`clone` leaves the defines out: without them the copy draws with another program)
+  if (src.defines) {
+    copy.defines = { ...src.defines };
+  }
   twin?.(src, copy);
   return copy;
 }

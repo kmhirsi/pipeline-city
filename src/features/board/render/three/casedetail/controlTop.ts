@@ -43,22 +43,23 @@ function panel(c: controlPanelTypes.Controls, f: commonTypes.Frame, at: { x: num
   }
 }
 
-function powerButton(power: threeTypes.Group, k: CaseKind, { x, y, z }: At): void {
+/** The button: what goes in is in its cap (the Full tower's knob sinks into its base; the Micro's flat one keeps an edge over the panel). */
+function powerButton({ power, button }: controlPanelTypes.Controls, k: CaseKind, { x, y, z }: At): void {
+  const { cap } = button;
   if (k === 'matte') {
     const m = mat(0x1d_1e_22, { roughness: 0.7 });
-    power.add(post({ x, y, z, r: 100, h: 14, sides: SEG.ring }, m));
+    cap.add(post({ x, y, z, r: 100, h: 14, sides: SEG.ring }, m));
+    button.travel = 11;
   } else if (k === 'gamer') {
     const body = mat(0x1d_1e_22, { metalness: 0.6, roughness: 0.35 }),
       knob = mat(0x2a_2d_32, { metalness: 0.6, roughness: 0.3 });
-    power.add(post({ x, y, z, r: 120, h: 34, sides: SEG.hexNut }, body));
-    power.add(post({ x, y: y - 34, z, r: 70, h: 6, sides: SEG.hexNut }, knob));
+    cap.add(post({ x, y, z, r: 120, h: 34, sides: SEG.hexNut }, body));
+    cap.add(post({ x, y: y - 34, z, r: 70, h: 6, sides: SEG.hexNut }, knob));
   } else {
     const alu = mat(0xb9_ba_bf, { map: tiled(brushed(), 2, 1), metalness: 0.8, roughness: 0.28 });
     const base = mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.4 });
-    power.add(
-      post({ x, y, z, r: 128, h: 22, sides: SEG.fineDisc }, base),
-      post({ x, y: y - 22, z, r: 118, h: 26, sides: SEG.fineDisc }, alu),
-    );
+    power.add(post({ x, y, z, r: 128, h: 22, sides: SEG.fineDisc }, base));
+    cap.add(post({ x, y: y - 22, z, r: 118, h: 26, sides: SEG.fineDisc }, alu));
   }
 }
 
@@ -89,10 +90,9 @@ export function topControls(
     y = CASE.y - 14,
     z = FRONT - 650;
   panel(c, f, { x, y });
-  powerButton(power, k, { x, y, z });
-  power.add(hitPlate(x, y, z));
+  powerButton(c, k, { x, y, z });
   const ring = powerRing(k, leds.on, { x, y, z });
-  root.add(power, seeThrough(ring));
+  root.add(power, hitPlate(x, y, z), seeThrough(ring));
   const status = (dz: number, m: threeTypes.Material) =>
     seeThrough(post({ x, y, z: z - dz, r: 16, h: 6, sides: SEG.part }, m));
   root.add(status(230, leds.err), status(300, leds.disk));

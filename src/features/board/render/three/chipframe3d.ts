@@ -1,13 +1,12 @@
-// A frame's reading of the camera for the live views (chips3d.ts): the cards' zoom, and the sight of each network card's die and copper.
+// A frame's reading of the camera for the live views (chips3d.ts): the cards' zoom, and the sight of each network card's die.
 import type { LodRect, TierBudget } from '@/core/render/lod/lod';
 import type { GpuView } from '@/features/gpu/render/gpuview';
 import type { NpuCardView } from '@/features/npu/render/npuview';
 import type { TpmView } from '@/features/tpm/render/tpmview';
 import type { NicView } from '@/features/network/render/nic/nicview';
 import { HINGE_Z } from './card3d';
-import type { NicTraceView } from './nictrace';
 import type { Face } from './chipface3d';
-import { EVERYWHERE, traceSight, viewSight } from './chipsight3d';
+import { EVERYWHERE, viewSight } from './chipsight3d';
 import { viewOn } from './chipview3d';
 import type * as viewTypes from './chipview3d';
 
@@ -47,22 +46,6 @@ export function sightNics(
       const { alpha, ...sight } = viewSight(eye, f);
       alphas.set(f.slot, alpha);
       nic.setSight(f.slot, sight);
-    }
-  }
-}
-
-/** A network card's copper, read in the frame of its component side. `alphas` gets how much of each shows. */
-export function sightTraces(
-  eye: viewTypes.Eye,
-  faces: readonly Face[],
-  { trace, alphas }: { trace: NicTraceView; alphas: Map<string, number> },
-): void {
-  alphas.clear();
-  for (const f of faces) {
-    if (f.kind === 'nictrace' && f.slot !== undefined) {
-      const { zoom, alpha } = traceSight(eye, f);
-      alphas.set(f.slot, alpha);
-      trace.setSight(f.slot, { zoom, shown: alpha > 0.01 });
     }
   }
 }

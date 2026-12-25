@@ -16,13 +16,11 @@ import {
   hdmiPlug,
   hdmiReal,
   lozenge,
-  QSFP_SIDE_K,
   qsfpAt,
   qsfpLength,
   qsfpPlug,
   QSFPM,
   qsfpReal,
-  qsfpSide,
   RJ45,
   rj45Jack,
   rj45Length,
@@ -36,6 +34,7 @@ import {
   T13,
 } from './plugs3d';
 import { QSFP } from './qsfp3d';
+import { shelfJack } from './roomwall';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -235,7 +234,7 @@ describe('the cables plugs', () => {
   });
 
   it("keeps the adapter's RJ45 plug a real plug's size to the cable at a smaller cage, and the adapter that much longer", () => {
-    const small = qsfpSide(LAN_R, 0),
+    const small = qsfpAt(12, LAN_R, 0),
       ad = adapterPlug(small);
     expect(ad.l).toBeCloseTo(rj45Length(rj45Jack(small.k, LAN_R, 0)) + (ADAPTER.out - ADAPTER.sink) * small.k);
     // (the RJ45 boot at that scale: never thinner than the cable over a real share, as in the other plugs)
@@ -255,12 +254,12 @@ describe('the cables plugs', () => {
     expect(cagePlug(f, 'rj45').l).toBe(adapterLength(f));
   });
 
-  it("draws the room router's QSFP+ side cage at the scale of the board's rear RJ45, with a plug that fits its mouth", () => {
-    expect(QSFP_SIDE_K * 13.75).toBeCloseTo(IO_Z.rj45[1] - IO_Z.rj45[0], 6);
-    const f = qsfpSide(LAN_R, 0);
-    expect(f.k).toBe(QSFP_SIDE_K);
-    expect(f.body.w).toBeLessThan(QSFP.mouth.w * QSFP_SIDE_K);
-    expect(f.body.h).toBeLessThan(QSFP.mouth.h * QSFP_SIDE_K);
+  it("makes a plug that fits the cage's mouth at the scale of the room's router", () => {
+    const { k } = shelfJack(4, 0),
+      f = qsfpAt(k, LAN_R, 0);
+    expect(k).toBeLessThan(MM);
+    expect(f.body.w).toBeLessThan(QSFP.mouth.w * k);
+    expect(f.body.h).toBeLessThan(QSFP.mouth.h * k);
   });
 
   it('builds a Swiss plug at real size: the head and the pins go in ahead of the mouth, the plug stands out of it, the cord leaves at 0', () => {

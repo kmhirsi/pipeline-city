@@ -68,9 +68,10 @@ export interface LodScope {
   skip?: readonly threeTypes.Object3D[];
 }
 
-/** A mesh that goes in a stand-in: its anchor (the nearest above it, else the root) and its size class. */
+/** A mesh that goes in a stand-in: its anchor (the nearest above it, else the root), its size class and its set (`standInKey`, but for the layers). */
 export interface Source {
   mesh: threeTypes.Mesh;
   anchor: threeTypes.Object3D;
   cls: number;
+  key: string;
 }

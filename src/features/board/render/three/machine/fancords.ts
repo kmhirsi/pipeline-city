@@ -5,8 +5,8 @@ import { tag } from '@/core/render/three/pick';
 import { hubHeaders } from '@/features/room/render/desk/props/case';
 import { FAN_SLOT } from '../../layout/layout';
 import { fanCordPlans } from '../../wiring/fancords';
-import { fromSlot, grommet } from '../wires3d';
-import { addRig } from './rigs';
+import { fromSlot } from '../wires3d';
+import { addRig, holeIn } from './rigs';
 import type { Cord, Inside, Look, MachineParts } from './types';
 import { hubCord } from './hub-cord';
 import { partCord } from './part-cord';
@@ -14,7 +14,7 @@ import { partCord } from './part-cord';
 /** The fans' cords, one at a time. */
 export function* fanCords(m: MachineParts, c: Inside): Generator<void> {
   const look: Look = { r: 11, base: '#14161c', accent: c.T.mul },
-    hubSlot = grommet(FAN_SLOT, m.grommets);
+    hubSlot = holeIn(m, FAN_SLOT);
   m.wires.add(hubSlot);
   const hubEnds = fromSlot(FAN_SLOT, hubHeaders().length + 1);
   for (const p of fanCordPlans()) {

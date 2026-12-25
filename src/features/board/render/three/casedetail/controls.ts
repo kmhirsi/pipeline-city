@@ -7,6 +7,7 @@ import type * as commonTypes from './common';
 import { miniControls } from './controlMini';
 import type * as controlPanelTypes from './controlPanel';
 import { topControls } from './controlTop';
+import { PowerButton } from './powerbutton';
 
 const pip = (c: number): threeTypes.MeshStandardMaterial =>
   mat(0x05_06_08, { emissive: c, emissiveIntensity: 0, roughness: 0.3 });
@@ -27,7 +28,9 @@ export function controls(f: commonTypes.Frame, ex: number, cap: number): control
   const on = pip(onTone(f)),
     err = pip(0xff_4a_5a),
     disk = pip(f.kind === 'oem' ? 0xff_b5_47 : 0xe8_f0_ff);
-  const c: controlPanelTypes.Controls = { root, power, leds: { on, err, disk }, spins: [] };
+  const button = new PowerButton({ on, err });
+  power.add(button.cap);
+  const c: controlPanelTypes.Controls = { root, power, leds: { on, err, disk }, spins: [], button };
   if (f.kind === 'oem') {
     miniControls(c, f, ex);
   } else {

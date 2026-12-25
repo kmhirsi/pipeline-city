@@ -5,6 +5,8 @@ import { byDetail } from '@/core/render/three/detail';
 import { mat } from '@/core/render/three/materials';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { COOLER_HOLE, COOLER_HOLES } from '../../layout/layout';
+import { thumbscrews } from '../casekit3d';
+import { fixing } from '../motion/fixings';
 import { METAL, alu, plastic, screwHead, steel } from './look';
 import type { BufferGeometry, Group, Material, MeshStandardMaterial } from './types';
 
@@ -123,7 +125,10 @@ export function mount(g: Group, o: { standoff?: number; nut?: number }): void {
     g.add(instanced(upright(58, 58, SEG.hexNut), steel(true), atHoles(BOARD_Z, standoff)));
   }
   if (nut !== undefined && Boolean(nut)) {
-    g.add(instanced(upright(80, 90, SEG.drum), steel(true), atHoles(nut, nut + 130)));
+    const spots = COOLER_HOLES.map(([x, y]) => ({ x, y: -y, z: nut })),
+      nuts = thumbscrews(spots, 'z+', 88, 130, steel());
+    // (they turn off their studs one after the other before the cooler goes: `motion/fixings.ts`)
+    g.add(fixing(nuts, { of: '', turn: [0, 0, 3 * Math.PI], slide: [0, 0, 150], each: 0.17 }));
   }
 }
 

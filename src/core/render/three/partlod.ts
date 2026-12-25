@@ -3,107 +3,28 @@
 // looks stay as they are: only the draw count falls. The parts stay in the tree on a layer no camera draws (`UNDRAWN`), so a ray, `findById`
 // and the outline find them as before. No WebGL here: the rule (which meshes, the size classes, the switch) is tested without a renderer.
 // The size classes and the hold rule: lodrules.ts. docs/render/lod.md "The machine's stand-ins".
-import { Matrix4 } from 'three';
 import type * as threeTypes from 'three';
-import { must } from '../must';
-import { BIG, LOD_RADII, farClasses, sizeClass, standInDraws } from './lodrules';
+import { BIG, LOD_RADII, farClasses, standInDraws } from './lodrules';
 import type * as lodTypes from './lodrules';
-import { standInKey, standIns } from './merge';
-import { isInstancedMesh, isMesh } from './nodes';
+import { addGuards, lodSourceSteps, lodSources } from './lodsources';
+import { standIns } from './merge';
+import { LodWork, byAnchor, seenUnder, withSharers } from './partlodsteps';
+import type * as stepTypes from './partlodsteps';
 import { UNDRAWN } from './pick';
 
+export { drawnMeshes, lodSources } from './lodsources';
 export { LOD_BAND, LOD_OVERVIEW, LOD_PX, LOD_RADII, farClasses, heldBy, sizeClass, standInDraws } from './lodrules';
 export type { LodScope } from './lodrules';
 
-const COPY = new Matrix4();
+type Built = stepTypes.Built;
 
-/** The world radius of a mesh: its geometry's sphere at its scale; for an instanced mesh, the radius of its largest copy. World matrices set. */
-function worldRadius(m: threeTypes.Mesh): number {
-  if (!m.geometry.boundingSphere) {
-    m.geometry.computeBoundingSphere();
-  }
-  let copy = 1;
-  if (isInstancedMesh(m)) {
-    copy = 0;
-    for (let i = 0; i < m.count; i++) {
-      m.getMatrixAt(i, COPY);
-      copy = Math.max(copy, COPY.getMaxScaleOnAxis());
-    }
-  }
-  return must(m.geometry.boundingSphere, 'bounding sphere').radius * m.matrixWorld.getMaxScaleOnAxis() * copy;
-}
+/** The `pace` of a machine on screen (ms a frame). */
+export const LOD_PACE = 2.5;
 
 /**
- * The meshes under `root` that go in stand-ins. In: a shown mesh of a size class that can join a set (`standInKey`). Out: what is hidden now,
- * under `skip`, a moving subtree (`userData.spin`, `live`: a rotor, a held cable), an anchor that is a mesh itself, and a stand-in. A
- * cable's still rig (`userData.rig`) is in: the hand hides it while it holds the cable (the anchor is built again), and the owner builds
- * the anchor again when it builds the rig again (`Machine3D.setCable`).
- */
-export function lodSources(root: threeTypes.Object3D, o: lodTypes.LodScope = {}): lodTypes.Source[] {
-  root.updateWorldMatrix(true, true);
-  const anchors = new Set(o.anchors),
-    skip = new Set(o.skip),
-    out: lodTypes.Source[] = [];
-  const walk = (x: threeTypes.Object3D, anchor: threeTypes.Object3D, off: boolean): void => {
-    const u = x.userData;
-    if (!x.visible || u['spin'] === true || u['live'] === true || u['standIn'] === true) {
-      return;
-    }
-    const own = x !== root && anchors.has(x),
-      a = own ? x : anchor,
-      left = own ? false : off || skip.has(x);
-    if (!left && !own && x !== root && isMesh(x)) {
-      const cls = sizeClass(worldRadius(x));
-      if (cls >= 0 && standInKey(x) !== null) {
-        out.push({ mesh: x, anchor: a, cls });
-      }
-    }
-    for (const c of x.children) {
-      walk(c, a, left);
-    }
-  };
-  walk(root, root, false);
-  return out;
-}
-
-/** How many meshes under `root` a camera on layer 0 draws: shown, with a shown material, on that layer. */
-export function drawnMeshes(root: threeTypes.Object3D): number {
-  let n = 0;
-  root.traverseVisible((o) => {
-    if (isMesh(o) && (o.layers.mask & 1) !== 0 && [o.material].flat().some((x) => x.visible)) {
-      n++;
-    }
-  });
-  return n;
-}
-
-/** Adds to `guards` each source and all over it, up to its anchor. */
-function addGuards(
-  guards: Set<threeTypes.Object3D>,
-  sources: readonly threeTypes.Object3D[],
-  anchor: threeTypes.Object3D,
-): void {
-  for (const s of sources) {
-    for (let p: threeTypes.Object3D | null = s; p && p !== anchor; p = p.parent) {
-      guards.add(p);
-    }
-  }
-}
-
-/** One stand-in as built: its mesh under its anchor, the meshes it draws for, their class and the layers they draw on. */
-interface Built {
-  mesh: threeTypes.Mesh;
-  sources: threeTypes.Mesh[];
-  anchor: threeTypes.Object3D;
-  cls: number;
-  mask: number;
-  held: boolean;
-}
-
-/**
- * The stand-ins of one model and their switch. `build` makes them (all, or one anchor's again); `update` takes the zoom and swaps each
- * class between its parts and its stand-ins. A swap changes only layers: a part goes to `UNDRAWN` and its stand-in to the part's layers, or
- * back. Both stay `visible`, so the shadow scan (`ShadowCache`) sees no change, and the maps hold (the depth is the same).
+ * The stand-ins of one model and their switch. `build` makes them (all, or one anchor's again), `renew` only what changed under an anchor, a
+ * little a frame when it has a `pace`; `update` takes the zoom and swaps each class between its parts and its stand-ins. A swap changes only
+ * layers: a part goes to `UNDRAWN` and its stand-in to the part's layers, or back. Both stay `visible`, so the shadow scan (`ShadowCache`) sees no change, and the maps hold (the depth is the same).
  */
 export class PartLod {
   private built: Built[] = [];
@@ -119,6 +40,24 @@ export class PartLod {
   private owed = false;
   /** Some mesh is a source of more than one stand-in (`settle` holds them together). */
   private shared = false;
+  /**
+   * How long an `update` may spend on stand-ins to make again (ms), or null: all at once, where the change is. At a pace the parts draw themselves
+   * meanwhile. It waits until the model has rested a while (`LodWork`) and nothing is held (a part that moves).
+   */
+  pace: number | null = null;
+  private readonly work = new LodWork({
+    sources: () => lodSourceSteps(this.root, this.scope()),
+    of: (anchor) => this.built.filter((b) => b.anchor === anchor),
+    bare: (built, read) => this.bare(built, read),
+    swapIn: (anchor, out, made) => {
+      this.swapIn(anchor, new Set(out), made);
+    },
+    pals: (anchor) => this.palsOf(anchor),
+    big: () => this.far[BIG] === true,
+    owe: () => {
+      this.owed = true;
+    },
+  });
 
   /** `scope`: the anchors and the left-out subtrees as they are now (asked on each build). */
   constructor(
@@ -160,6 +99,9 @@ export class PartLod {
       return;
     }
     this.holds = new Set(objects);
+    if (this.holds.size > 0) {
+      this.work.stop();
+    }
     this.settle();
   }
 
@@ -168,19 +110,8 @@ export class PartLod {
    * with a list of them, `standIns`) are held together, so a mesh draws whole or not at all.
    */
   private settle(fresh?: ReadonlySet<Built>): void {
-    const held = new Set(this.built.filter((b) => !standInDraws(true, b.sources, this.holds)));
-    if (this.shared) {
-      for (let grew = held.size > 0; grew;) {
-        grew = false;
-        const meshes = new Set([...held].flatMap((b) => b.sources));
-        for (const b of this.built) {
-          if (!held.has(b) && b.sources.some((s) => meshes.has(s))) {
-            held.add(b);
-            grew = true;
-          }
-        }
-      }
-    }
+    const own = this.built.filter((b) => !standInDraws(true, b.sources, this.holds)),
+      held = withSharers(this.built, own, this.shared);
     for (const b of this.built) {
       const h = held.has(b);
       if (h !== b.held || fresh?.has(b) === true) {
@@ -193,64 +124,115 @@ export class PartLod {
   /** Make the stand-ins again as the model stands: all, or those of one anchor (`only`: its content changed). The old ones are freed. */
   build(only?: threeTypes.Object3D): void {
     this.drop(only);
-    const by = new Map<threeTypes.Object3D, threeTypes.Mesh[][]>(),
-      fresh = new Set<Built>();
-    for (const s of lodSources(this.root, this.scope())) {
-      if (only && s.anchor !== only) {
+    const fresh = new Set<Built>();
+    for (const [anchor, sets] of byAnchor(lodSources(this.root, this.scope()))) {
+      if (only && anchor !== only) {
         continue;
       }
-      let sets = by.get(s.anchor);
-      if (!sets) {
-        by.set(s.anchor, (sets = LOD_RADII.map(() => [])));
-      }
-      must(sets[s.cls], 'size class').push(s.mesh);
-    }
-    for (const [anchor, sets] of by) {
-      let pals = this.pals.get(anchor);
-      if (!pals) {
-        this.pals.set(anchor, (pals = new Map<string, threeTypes.MeshStandardMaterial>()));
-      }
-      const guards = new Set<threeTypes.Object3D>();
+      const pals = this.palsOf(anchor);
       for (const [cls, meshes] of sets.entries()) {
         // the overview's class holds most of the model's triangles: it is made when the overview is first reached, not at each build
         if (cls === BIG && this.far[BIG] !== true) {
           this.owed ||= meshes.length > 1;
           continue;
         }
-        for (const { mesh, sources } of standIns(anchor, meshes, pals)) {
-          const b: Built = { mesh, sources, anchor, cls, mask: mesh.layers.mask, held: false };
-          addGuards(guards, sources, anchor);
+        for (const s of standIns(anchor, meshes, pals)) {
+          const b: Built = { ...s, anchor, cls, mask: s.mesh.layers.mask, held: false };
           this.built.push(b);
           fresh.add(b);
         }
       }
-      if (guards.size > 0) {
-        this.guards.set(anchor, [...guards]);
+      this.guard(anchor);
+    }
+    this.settle(fresh);
+  }
+
+  /** The palette materials of an anchor's stand-ins. */
+  private palsOf(anchor: threeTypes.Object3D): Map<string, threeTypes.MeshStandardMaterial> {
+    const pals = this.pals.get(anchor) ?? new Map<string, threeTypes.MeshStandardMaterial>();
+    this.pals.set(anchor, pals);
+    return pals;
+  }
+
+  /** Read anew what an anchor's stand-ins hang on, and whether any two share a mesh. */
+  private guard(anchor: threeTypes.Object3D): void {
+    const guards = new Set<threeTypes.Object3D>();
+    for (const b of this.built) {
+      if (b.anchor === anchor) {
+        addGuards(guards, b.sources, anchor);
       }
+    }
+    if (guards.size > 0) {
+      this.guards.set(anchor, [...guards]);
+    } else {
+      this.guards.delete(anchor);
     }
     // (a stand-in names each of its sources once)
     const all = this.built.flatMap((b) => b.sources);
     this.shared = new Set(all).size < all.length;
-    this.settle(fresh);
   }
 
-  /** Take the stand-ins away (all, or one anchor's) and free their geometry: the parts draw again. Call it before an anchor's content is disposed. */
-  drop(only?: threeTypes.Object3D): void {
-    this.built = this.built.filter((b) => {
-      if (only && b.anchor !== only) {
-        return true;
-      }
+  /** Take these stand-ins away and free their geometry: their parts draw again. */
+  private free(gone: ReadonlySet<Built>): void {
+    for (const b of gone) {
       this.swap(b, false);
       b.mesh.removeFromParent();
       b.mesh.userData['standIn'] = false;
       b.mesh.geometry.dispose();
-      return false;
-    });
+    }
+    this.built = this.built.filter((b) => !gone.has(b));
+  }
+
+  /** Take the stand-ins away (all, or one anchor's) and free their geometry: the parts draw again. Call it before an anchor's content is disposed. */
+  drop(only?: threeTypes.Object3D): void {
+    this.work.clear(only);
+    this.free(new Set(only ? this.built.filter((b) => b.anchor === only) : this.built));
     if (only) {
       this.guards.delete(only);
     } else {
       this.guards.clear();
     }
+  }
+
+  /**
+   * What is under `anchor` changed (some of it hidden, taken away, or new): its stand-ins are made again. At a `pace` only the ones that a gone mesh
+   * was in go now, and the ones that change are made once the model rests.
+   */
+  renew(anchor: threeTypes.Object3D): void {
+    if (this.pace === null) {
+      this.build(anchor);
+      return;
+    }
+    const lost = this.built.filter((b) => b.anchor === anchor && !b.sources.every((s) => seenUnder(s, anchor)));
+    this.work.add([anchor], true);
+    if (lost.length > 0) {
+      this.free(withSharers(this.built, lost, this.shared));
+      this.guard(anchor);
+    }
+  }
+
+  /** What `read` gives while the parts of these stand-ins stand on their own layers (`Making`). */
+  private bare<T>(built: readonly Built[], read: () => T): T {
+    for (const b of built) {
+      this.swap(b, false);
+    }
+    const out = read();
+    for (const b of built) {
+      this.swap(b);
+    }
+    return out;
+  }
+
+  /** The stand-ins `out` of an anchor go and `made` come in their place, in one go (`Making`). */
+  private swapIn(anchor: threeTypes.Object3D, out: ReadonlySet<Built>, made: readonly Built[]): void {
+    this.free(out);
+    for (const b of made) {
+      anchor.add(b.mesh);
+      b.mesh.updateMatrixWorld();
+    }
+    this.built.push(...made);
+    this.guard(anchor);
+    this.settle(new Set(made));
   }
 
   /**
@@ -264,18 +246,30 @@ export class PartLod {
     this.far = far;
     if (far[BIG] === true && this.owed) {
       this.owed = false;
-      this.build();
+      this.all();
     }
     if (far.some(Boolean)) {
       const stale = [...this.guards].filter(([, nodes]) => nodes.some((o) => !o.visible)).map(([anchor]) => anchor);
       for (const anchor of stale) {
-        this.build(anchor);
+        this.renew(anchor);
       }
     }
     for (const b of this.built) {
       if (far[b.cls] !== was[b.cls]) {
         this.swap(b);
       }
+    }
+    if (this.pace !== null && this.holds.size === 0 && far.some(Boolean)) {
+      this.work.run(this.pace);
+    }
+  }
+
+  /** The stand-ins of every anchor are to be made: at once, or at the `pace`. */
+  private all(): void {
+    if (this.pace === null) {
+      this.build();
+    } else {
+      this.work.add([this.root, ...(this.scope().anchors ?? [])], false);
     }
   }
 

@@ -68,7 +68,7 @@ export abstract class StageJob extends StageScript {
   /** After a script: the hand is empty, and the case and the hoses are as between two jobs. */
   protected putDown(): void {
     // (a cable still held back shows as it stands)
-    this.hand.cancel();
+    this.cancelHands();
     this.releaseReeled();
     this.panelHome();
     // (the side panel is the zoom's again: it stays while the view is on the board; a loop's hoses are never left off.

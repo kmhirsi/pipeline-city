@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Group, PerspectiveCamera, Scene } from 'three';
 import { BUILD_PRESETS } from '@/features/board/sim/buildspecs';
 import { inside, newStage } from './buildmode3d.testkit';
-import { DOOR_SECONDS, doorWait } from './casedoor';
+import { DOOR_SECONDS, doorWait, doorWaitSeconds } from './casedoor';
 import { CASE_KIND } from '@/features/room/render/shell/casedecor';
 import { setLayoutTier } from '../layout/layout';
 import { Game } from '@/worker/game/game';
@@ -185,7 +185,7 @@ async function assert_waits_for_the_panel_to_swing_clear_before_the_wo(tier: num
     const kind = must(CASE_KIND[tier]),
       s = stage();
     const { p, done } = startDoor(s, true);
-    const ms = DOOR_SECONDS[kind] * 1000 * doorWait(kind);
+    const ms = doorWaitSeconds(kind) * 1000;
     await vi.advanceTimersByTimeAsync(ms - 50);
     expect(done()).toBe(false);
     await vi.advanceTimersByTimeAsync(100);
@@ -205,7 +205,7 @@ async function assert_waits_for_the_panel_itself_when_a_slow_frame_lef(tier: num
       m = hid(s)._machine;
     m.doorT = 0.1; // (a hitch in the frames: the panel is a tenth open when the clock says it is clear)
     const { p, done } = startDoor(s, true);
-    await vi.advanceTimersByTimeAsync(DOOR_SECONDS[kind] * 1000 * doorWait(kind) + 200);
+    await vi.advanceTimersByTimeAsync(doorWaitSeconds(kind) * 1000 + 200);
     expect(done(), `${kind}: the clock ran out, the panel did not`).toBe(false);
     m.doorT = doorWait(kind); // (now it is clear)
     await vi.advanceTimersByTimeAsync(40);

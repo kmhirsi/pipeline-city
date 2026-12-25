@@ -16,8 +16,9 @@ export interface CaseModel {
   /** The Mini's thumbscrews in its panel's rear flange (they turn out before it opens). */
   screws: threeTypes.Object3D[];
   glass: threeTypes.Mesh | null;
-  /** The power button (`power`) and the lights on the case: on, error, drive activity. */
+  /** The power button (`power`; `button` moves its cap and lights it) and the lights on the case: on, error, drive activity. */
   power: threeTypes.Group;
+  button: casedetail3dTypes.Controls['button'];
   leds: casedetail3dTypes.Controls['leds'];
   /** The lights that follow the fans (a `Spin` with nothing to turn). */
   spins: fans3dTypes.Spin[];

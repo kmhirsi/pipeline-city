@@ -31,7 +31,7 @@ export abstract class StageMonitor extends StageScenery {
     // (built where the room puts it, then moved so its foot's middle stands on the stage's origin, beside the case and turned to the camera)
     const g = tag(new Group(), 'monitor'),
       m = new Monitor(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 });
-    m.set({ installed: true, powered: this.snapshot.monitorPowered, live: false, text: '' }, 12);
+    m.set({ installed: true, powered: this.snapshot.monitorPowered, live: false, text: '' });
     m.root.position.set(-(MONITOR.x + MONITOR.w / 2), DESK_Y, MONITOR_AT.rootZ);
     g.add(m.root);
     g.position.set(CASE_RECT.x + MONITOR_AT.dx, -(CASE_RECT.y + CASE_RECT.h), BOARD_Z + MONITOR_AT.dz);
@@ -54,15 +54,12 @@ export abstract class StageMonitor extends StageScenery {
     if (!m) {
       return;
     }
-    m.set(
-      {
-        installed: true,
-        powered: s.monitorPowered,
-        live: s.monitorLive && s.monitorPowered && on && s.display !== '',
-        text: s.display ?? '',
-      },
-      12,
-    );
+    m.set({
+      installed: true,
+      powered: s.monitorPowered,
+      live: s.monitorLive && s.monitorPowered && on && s.display !== '',
+      text: s.display ?? '',
+    });
     m.useLive(this.live.screen);
   }
 }

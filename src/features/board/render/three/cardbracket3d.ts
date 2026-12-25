@@ -4,41 +4,13 @@ import type * as threeTypes from 'three';
 import { rectBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { NIC_BRACKET_X } from '../layout/layout';
+import { bracketScrew, gpuBracket } from './cardplate3d';
 import * as spec from './cardspec3d';
 import type * as cardtypes from './cardtypes3d';
 import { wallX } from './casekit3d';
 import type * as casekit3dTypes from './casekit3d';
-import { OUT_TOP, outputHoles } from './gpu3d';
 import { nicBracket } from './nic3d';
 import { npuBracket } from './npuback3d';
-
-/**
- * A GPU's bracket, lying (the plate's y its depth, its z its height, the PCB's underside at `zP`): the plate with the outputs' openings, a hair
- * larger than their shells (`outputHoles`), and exhaust slots cut through it, across it past the outputs and beside them, away from the PCB.
- */
-function gpuBracket(
-  at: { y0: number; zP: number },
-  plate: casekit3dTypes.Span,
-  m: threeTypes.MeshStandardMaterial,
-): threeTypes.Mesh {
-  const { y0, zP } = at,
-    { z0 } = plate,
-    { MM } = spec,
-    ports = outputHoles(y0, zP),
-    vents: casekit3dTypes.Span[] = [...ports],
-    past = y0 + OUT_TOP + 3 * MM,
-    side = Math.min(...ports.map((p) => p.z0)) - 3 * MM;
-  // (the slots stay on the cooler's side of the PCB: under its underside)
-  for (let y = past; y < plate.y1 - 120; y += 64) {
-    vents.push({ y0: y - 16, y1: y + 16, z0: z0 + 70, z1: zP - 26, r: 14 });
-  }
-  if (side - (z0 + 70) > 120) {
-    for (let y = y0 + 120; y < past - 80; y += 64) {
-      vents.push({ y0: y - 16, y1: y + 16, z0: z0 + 70, z1: side, r: 14 });
-    }
-  }
-  return wallX(NIC_BRACKET_X, NIC_BRACKET_X + spec.BRACKET_T, plate, vents, m);
-}
 
 /** The kind's own plate. */
 function plateOf(
@@ -76,7 +48,7 @@ export function cardBracket(fades: threeTypes.Group, c: cardtypes.CardPlace): vo
     zHi = Z - (S.y0 - y0);
   fades.add(plateOf(c, { y0: ly0, y1: ly1, z0: zLo, z1: zHi }, steel));
   const fold = { x: NIC_BRACKET_X - 90, y: ly1, w: 90 + spec.BRACKET_T, h: 20 };
-  fades.add(rectBox(fold, zLo, zHi, steel));
+  fades.add(rectBox(fold, zLo, zHi, steel), ...bracketScrew({ y: ly1 + 20, zHi }, steel));
 }
 
 /**

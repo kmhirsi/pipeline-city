@@ -20,6 +20,9 @@ export const dragging = signal<Dragging | null>(null);
 /** The pointer of a part lifted off the board is over the inventory shelf (a drop there unmounts it). Render WRITES, UI reads. */
 export const overInventory = signal(false);
 
+/** A shelf part was let go over its socket and still goes in: the shelf stays away until it is seated. Render WRITES, UI reads. */
+export const landing = signal(false);
+
 /**
  * Bumped by the renderer (at most once per frame, only when something changed): the camera panned, zoomed, flew or was
  * reframed, the canvas resized, or the world layout changed (board tier, device install/uninstall, cables, tray and held

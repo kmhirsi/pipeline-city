@@ -1,6 +1,7 @@
 // What a drag holds, and what its parts ask of the scene (drag3d.ts).
 import type { Snapshot } from '@/worker/protocol';
 import type { PlugHand } from '../plughand3d';
+import type { Carried } from './carried';
 
 export type Dev = Snapshot['devices'][number];
 
@@ -56,6 +57,14 @@ export interface DragEnv {
   inside: (cx: number, cy: number) => boolean;
   inMachine: (id: string) => boolean;
   hand: PlugHand | null;
+  /** The 3D copy of a shelf part under the pointer. */
+  carried: Carried;
+  /** The key in the scene that follows the pointer: taken off the heap, moved (`lined`: over the port, which takes it), and let go (`plugs`: into the port). */
+  keys: {
+    take: (id: number) => void;
+    move: (at: Point, lined: boolean) => void;
+    letGo: (plugs: boolean) => void;
+  };
   onPort: (cx: number, cy: number) => boolean;
   boxOf: (id: string) => { x: number; y: number; w: number; h: number } | null;
   toast: (text: string, cx: number, cy: number) => void;

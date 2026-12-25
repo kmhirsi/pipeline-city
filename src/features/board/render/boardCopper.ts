@@ -6,6 +6,8 @@ import { mix } from '@/core/render/ink';
 import type { Scene } from './boardScene';
 import { must } from './layout/geoBase';
 import { tuneBump } from './layout/match';
+import { isPowerRun, pairOffset, strandWidth, stretches } from './wiring/copper';
+import { mkLane } from './wiring/lane';
 import * as routes from './wiring/routes';
 import { stitchVias } from './wiring/stitch';
 
@@ -15,10 +17,16 @@ export interface PadLane {
   w: number;
 }
 
-const POWER = new Set<string>(['pwr12', 'pwrcpu', 'vdimm', 'vcore']);
 const ROUND = { cap: 'round', join: 'round' } as const;
 
 type Points = routes.Lane['pts'];
+
+interface Ink {
+  width: number;
+  color: string;
+  alpha?: number;
+  at?: number;
+}
 
 function lengthOf(pts: Points): number {
   let total = 0;
@@ -42,19 +50,19 @@ function trail(g: Graphics, pts: Points): void {
   }
 }
 
-function strokeLane(g: Graphics, l: routes.Lane, pair = 0): void {
-  const parts = routes.visibleParts(l);
+/** The strands of a lane as they lie on the board, bends rounded: one line a stretch, two for a pair. */
+function strandsOf(l: routes.Lane, pair: number): Points[] {
+  const parts = stretches(l);
   const offsets = pair === 0 ? [0] : [-pair, pair];
-  for (const [pi, part] of parts.entries()) {
-    for (const [k, off] of offsets.entries()) {
-      let pts = off === 0 ? part : routes.offsetLine(part, off);
+  return parts.flatMap(({ pts: part }, pi) =>
+    offsets.map((off, k) => {
+      const pts = off === 0 ? part : routes.offsetLine(part, off);
       // a pair's skew-tuning bump: one strand of the pair (alternating from lane to lane) steps out and back on the last stretch before the pad
-      if (pair !== 0 && pi === parts.length - 1 && k === Math.floor(l.ph / 37) % 2) {
-        pts = tuneBump(pts, Math.max(0, lengthOf(pts) - 90), off < 0 ? -1 : 1);
-      }
-      trail(g, pts);
-    }
-  }
+      return pair !== 0 && pi === parts.length - 1 && k === Math.floor(l.ph / 37) % 2
+        ? tuneBump(pts, Math.max(0, lengthOf(pts) - 90), off < 0 ? -1 : 1)
+        : pts;
+    }),
+  );
 }
 
 function padPoly(g: Graphics, { l, w }: PadLane, end: 0 | 1): void {
@@ -97,29 +105,61 @@ export function drawPads(g: Graphics, lanes: PadLane[], color: string): void {
 
 const lanesOf = (b: routes.Bus): routes.Lane[] => [...b.lanes, ...(b.taps?.flatMap((t) => t.lanes) ?? [])];
 
-function strokeAll(g: Graphics, lanes: routes.Lane[], pair: number): void {
-  for (const l of lanes) {
-    strokeLane(g, l, pair);
+/** One pass over the strands: a stroke `width` wide, moved by `at` on both axes (the light comes from the top left). */
+function pass(g: Graphics, strands: Points[], { at = 0, ...ink }: Ink): void {
+  for (const s of strands) {
+    trail(g, at === 0 ? s : s.map(([x, y]) => [x + at, y + at]));
   }
+  g.stroke({ ...ink, ...ROUND });
 }
 
-/** Copper under the mask: each trace in a clear moat through the plane, thin (a pair: two strands, tight), a shade off the mask. */
+/** The copper's colour under the mask: the mask a shade off, a little warmer (too little to turn to metal: `artfinish.ts`). */
+const underMask = (tone: string): string => mix(tone, '#c98f62', 0.1);
+
+/**
+ * Copper under the mask: each trace in a narrow clear moat through the plane, as wide as its role asks (`copper.ts`; a pair is two tight strands). It
+ * stands off the board a little: a shaded edge away from the light, a lit one toward it.
+ */
 function drawBus({ g, P }: Scene, b: routes.Bus, far: boolean): void {
-  const power = POWER.has(b.id);
-  const all = lanesOf(b);
+  const power = isPowerRun(b.id),
+    w = strandWidth(b),
+    tone = underMask(power ? mix(P.pour, P.trace, 0.55) : mix(P.trace, P.tent, 0.35));
   if (far && !power) {
-    strokeAll(g, all, 0);
-    g.stroke({ width: b.w * 1.2, color: P.trace, alpha: 0.5, ...ROUND });
+    // (one line a lane, wide enough for the far textures' pixels)
+    const lines = lanesOf(b).flatMap((l) => strandsOf(l, 0));
+    pass(g, lines, { width: b.w * 0.85, color: tone, alpha: 0.75 });
     return;
   }
-  const paired = !power && Boolean(b.pair);
-  const pr = paired ? b.w * 0.3 : 0;
-  const thin = paired ? 2.8 : 4;
-  const sw = power ? b.w : thin;
-  strokeAll(g, all, pr);
-  g.stroke({ width: sw + (power ? 14 : 7), color: P.board, ...ROUND });
-  strokeAll(g, all, pr);
-  g.stroke({ width: sw, color: power ? P.pour : P.trace, ...ROUND });
+  const strands = lanesOf(b).flatMap((l) => strandsOf(l, pairOffset(b))),
+    edge = power ? 2.2 : 0.8;
+  pass(g, strands, { width: w + (power ? 12 : 5), color: mix(P.board, '#000000', 0.18), alpha: 0.85 });
+  pass(g, strands, { width: w, at: edge, color: mix(P.board, '#000000', 0.5), alpha: 0.7 });
+  pass(g, strands, { width: w, color: mix(tone, '#ffffff', 0.16) });
+  pass(g, strands, { width: w - edge, at: edge / 2, color: tone });
+}
+
+/** The gap between two vias of a power run's rows (units). */
+const ROW_STEP = 46;
+
+/** The vias of the wide runs: two rows along the edges that tie the run to its plane below. */
+function powerVias({ g, P }: Scene, b: routes.Bus, drill: string): void {
+  const rows = lanesOf(b).flatMap((l) =>
+    stretches(l).flatMap(({ pts }) => [-0.3, 0.3].map((k) => mkLane(routes.offsetLine(pts, k * b.w)))),
+  );
+  const vias = rows.flatMap((r) =>
+    Array.from({ length: Math.max(0, Math.floor((r.len - 30) / ROW_STEP)) }, (_, i) =>
+      routes.pointAt(r, 30 + i * ROW_STEP),
+    ),
+  );
+  for (const [rad, color] of [
+    [3.8, P.tent],
+    [1.8, drill],
+  ] as const) {
+    for (const [x, y] of vias) {
+      g.circle(x, y, rad);
+    }
+    g.fill({ color });
+  }
 }
 
 /** A via at each end of every hop (the lane dives under what it crosses), the mask over it. */
@@ -157,10 +197,12 @@ export function drawCopper(sc: Scene, far: boolean): { buses: routes.Bus[]; pads
   // (the slots' 12 V rail runs on an inner layer: nothing on the surface, the power lens still shows it)
   const surface = buses.filter((b) => b.id !== 'pwrpcie');
   for (const b of surface) {
-    if (!POWER.has(b.id)) {
-      pads.push(...lanesOf(b).map((l) => ({ l, w: b.pad ?? Math.min(b.w * 1.9, 20) })));
-    }
     drawBus(sc, b, far);
+    if (!isPowerRun(b.id)) {
+      pads.push(...lanesOf(b).map((l) => ({ l, w: b.pad ?? Math.min(b.w * 1.9, 20) })));
+    } else if (!far) {
+      powerVias(sc, b, drill);
+    }
   }
   for (const b of surface) {
     hopVias(sc, lanesOf(b), drill);

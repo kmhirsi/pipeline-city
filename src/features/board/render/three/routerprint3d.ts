@@ -4,8 +4,10 @@ import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { decal } from './casekit3d';
 import { decalMat, maskTop } from './pcbmask3d';
+import { partsCopper } from './pcbroute3d';
 import { pcbSlab } from './pcbshape3d';
-import { STAND, THICK, mm } from './routerboardfit3d';
+import { routerJack } from './router3d';
+import { SIDE, STAND, THICK, mm } from './routerboardfit3d';
 import type * as fitTypes from './routerboardfit3d';
 import { sticker } from './routerchips3d';
 import type { Bench } from './routerparts3d';
@@ -32,6 +34,30 @@ function references(fit: fitTypes.BoardFit): { r: geometryTypes.RectLike; ref: s
   return parts;
 }
 
+/** A jack's lands on the front strip: how wide they are, how far behind the strip's edge they start. */
+const JACK = mm(14),
+  BACK = mm(4);
+const jackLands = (fit: fitTypes.BoardFit): geometryTypes.RectLike[] =>
+  Array.from({ length: 5 }, (_, k) => ({
+    x: fit.board.w + SIDE + routerJack(k)[0] - JACK / 2,
+    y: fit.strip + BACK,
+    w: JACK,
+    h: fit.board.h - fit.strip - BACK,
+  }));
+
+/** The board's copper: the SoC to the switch and to the WAN's PHY, those to their jacks, then what the parts' places give. */
+function boardCopper(fit: fitTypes.BoardFit, seed: number): ReturnType<typeof partsCopper> {
+  const jacks = jackLands(fit),
+    { soc, lanphy, wanphy } = fit;
+  return partsCopper({
+    board: fit.board,
+    parts: references(fit).map((p) => p.r),
+    edge: jacks,
+    links: [[soc, lanphy], [soc, wanphy], ...jacks.slice(2, 4).map((j) => [lanphy, j] as const)],
+    seed,
+  });
+}
+
 /** The board: its mask over its copper, the silkscreen round each part, its four mounting posts. */
 export function bareBoard({ t, input, fit, plate }: Bench): void {
   const W = fit.board.w,
@@ -43,7 +69,8 @@ export function bareBoard({ t, input, fit, plate }: Bench): void {
     [0, H],
   ];
   const text = [{ x: W - mm(26), y: mm(11.2), s: `RELAY ${input.soc} REV A1`, mm: 1.6 }],
-    print = { ...MASK, parts: references(fit), text, seed: t * 31 + 7 },
+    seed = t * 31 + 7,
+    print = { ...MASK, parts: references(fit), text, seed, copper: () => boardCopper(fit, seed) },
     name = `router-board:${t}:${Math.round(W)}x${Math.round(H)}`;
   plate.add(
     pcbSlab(outline, { z0: -THICK, z1: 0 }, { mask: 0x0f_3a_49 }),

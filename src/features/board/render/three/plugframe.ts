@@ -1,13 +1,10 @@
 // One frame of the hand (plughand3d.ts): the held plug's phase, then its strands after it.
-import { Quaternion } from 'three';
 import { must } from '@/core/render/must';
-import type * as ropeTypes from '@/core/render/three/rope';
-import { exitAt, looseAt, middle, setPose } from './cablerig3d';
-import type * as cablerig3dTypes from './cablerig3d';
+import { exitAt, setPose } from './cablerig3d';
+import { fallStep } from './plugfall';
 import {
   CONFIRM_S,
-  T,
-  V,
+  STEP_RATE,
   blendTo,
   enter,
   fall,
@@ -21,16 +18,17 @@ import {
 } from './plughandcore';
 import type * as handTypes from './plughandtypes';
 import { hold } from './plughold';
-import { CLICK_S, POP_PX, insertOffset, insertTime, pullOffset } from './plugmotion';
+import { CLICK_S, POP_PX, ease, insertOffset, insertTime, mix, pullOffset } from './plugmotion';
+import { markPort } from './plugport';
 import { reelFrame } from './plugreel';
+import { homeStrands, letOut } from './plugsocket';
 
-/** Seconds: a slide back, the hand-over to the built cable, the longest fall; a scripted pull (against the latch). */
+/** Seconds: a slide back, the hand-over to the built cable; a scripted pull (against the latch). */
 const RESEAT_S = 0.12,
   BLEND_S = 0.3,
-  FALL_MAX_S = 3,
   AUTO_PULL_S = 0.3;
-/** Rope steps per frame. */
-const STEPS = 4;
+/** The most rope steps in a frame (a slow one). */
+const STEPS_MAX = 24;
 
 /** One phase's frame. False: the strands are drawn already, or the hold is over. */
 type Run = (h: handTypes.HandState, l: handTypes.Live, step: handTypes.Step) => boolean;
@@ -41,8 +39,7 @@ function travelOf(h: handTypes.HandState, l: handTypes.Live): number {
   if (!a) {
     return Math.hypot(h.px - h.sx, h.py - h.sy);
   }
-  const ease = Math.min(1, (l.t * a.speed) / AUTO_PULL_S);
-  return POP_PX * (ease * ease * (3 - 2 * ease));
+  return POP_PX * ease((l.t * a.speed) / AUTO_PULL_S);
 }
 
 const pull: Run = (h, l, step) => {
@@ -63,7 +60,7 @@ const reseat: Run = (_, l) => {
   const u = Math.min(1, l.t / RESEAT_S);
   slide(l, l.from * (1 - u) * (1 - u), 1);
   if (u >= 1) {
-    blendTo(l, l.rig.seated(l.exits));
+    blendTo(l, homeStrands(l));
   }
   return true;
 };
@@ -87,7 +84,7 @@ const wait: Run = (h, l) => {
   slide(l, 0, 0);
   if (isPlugged(h.host, l.rig.id)) {
     h.host.machine()?.rest.delete(l.rig.id);
-    blendTo(l, l.rig.seated(l.exits));
+    blendTo(l, homeStrands(l));
   } else if (l.t > CONFIRM_S) {
     enter(l, 'eject');
   }
@@ -103,24 +100,8 @@ const eject: Run = (_, l) => {
   return true;
 };
 
-/** The pose of a plug at its falling spine's tip: turned the least way that lines its cable up with the tip, so it keeps its roll as it falls. */
-function tipPose(l: handTypes.Live, tip: ropeTypes.RopeEnd): cablerig3dTypes.Pose {
-  const m = middle(l.exits),
-    out = V(m.dir).applyQuaternion(l.pose.q),
-    along = V(tip.dir).negate().normalize();
-  const turn = new Quaternion().setFromUnitVectors(out, along).multiply(l.pose.q),
-    q = new Quaternion().slerp(turn, l.free);
-  const off = V(m.at).sub(V(l.rig.seat.at)).applyQuaternion(q),
-    at = T(V(tip.at).sub(off));
-  return { at: looseAt(l.rig, l.exits, { lengths: l.lengths, pose: { at, q } }), q };
-}
-
-const falling: Run = (h, l) => {
-  const sp = must(l.spine, 'spine');
-  // (a scripted fall keeps the job's pace; it lasts until the cable rests: a cable handed over in the air stays in the air)
-  sp.step(h.auto ? Math.ceil(STEPS * h.auto.speed) : STEPS);
-  l.pose = tipPose(l, sp.tip());
-  if (!sp.resting && l.t <= FALL_MAX_S) {
+const falling: Run = (h, l, step) => {
+  if (!fallStep(l, step.dt, h.auto)) {
     return true;
   }
   // the built cable lies just as the held one does, loose: hand over at once (a cable left as it was built stood seated for a frame)
@@ -134,30 +115,18 @@ const falling: Run = (h, l) => {
   return false;
 };
 
-/** The point `k` of the way from `p` to `q`. */
-const between = (p: ropeTypes.V3, q: ropeTypes.V3, k: number): ropeTypes.V3 => [
-  p[0] + (q[0] - p[0]) * k,
-  p[1] + (q[1] - p[1]) * k,
-  p[2] + (q[2] - p[2]) * k,
-];
-
-/** The strands `k` of the way from `a` to `b`. */
-function mix(a: ropeTypes.V3[][], b: ropeTypes.V3[][], k: number): ropeTypes.V3[][] {
-  return a.map((strand, i) => {
-    const to = must(b[i], 'blend strand');
-    return strand.map((p, j) => between(p, must(to[j], 'blend point'), k));
-  });
-}
-
 const blend: Run = (h, l) => {
-  const u = Math.min(1, l.t / BLEND_S),
+  const u = l.t / BLEND_S,
     { a, b } = must(l.blend, 'blend');
-  l.sleeve.update(mix(a, b, u * u * (3 - 2 * u)));
+  l.sleeve.update(mix(a, b, ease(u)));
   if (u >= 1) {
     finish(h);
   }
   return false;
 };
+
+/** The phases that take the plug to a socket: its cable comes to that socket's length. */
+const LETS_OUT: ReadonlySet<handTypes.Phase> = new Set<handTypes.Phase>(['held', 'insert', 'wait']);
 
 const PHASES: Record<handTypes.Phase, Run> = { pull, reseat, held, insert, wait, eject, fall: falling, blend };
 
@@ -168,23 +137,35 @@ function follow(l: handTypes.Live): void {
   for (const [i, r] of l.ropes.entries()) {
     const exit = must(l.exits[i], 'strand exit');
     r.setEnds(must(rig.fixed[i], 'fixed end'), exitAt(exit, rig.seat, l.pose));
-    r.step(STEPS);
+    r.step(l.steps);
   }
-  l.sleeve.update(l.ropes.map((r) => r.points()));
+  l.sleeve.update(l.ropes.map((r) => r.points(l.into)));
 }
 
-export function handFrame(h: handTypes.HandState, { dt, cam }: handTypes.Step): void {
-  if (h.reel) {
-    reelFrame(h, h.reel, dt);
-    return;
-  }
-  const l = h.live;
-  if (!l) {
-    return;
-  }
+/** The rope steps this frame owes, so the ropes run at one pace at every frame rate. */
+function countSteps(l: handTypes.Live, dt: number): void {
+  const owed = l.into + dt * STEP_RATE;
+  l.steps = Math.min(STEPS_MAX, Math.floor(owed));
+  l.into = owed - Math.floor(owed);
+}
+
+function liveFrame(h: handTypes.HandState, l: handTypes.Live, step: handTypes.Step): void {
   hideHeld(h, true);
-  l.t += dt;
-  if (PHASES[l.phase](h, l, { dt, cam })) {
+  l.t += step.dt;
+  countSteps(l, step.dt);
+  if (LETS_OUT.has(l.phase)) {
+    letOut(l, step.dt);
+  }
+  if (PHASES[l.phase](h, l, step)) {
     follow(l);
   }
+}
+
+export function handFrame(h: handTypes.HandState, step: handTypes.Step): void {
+  if (h.reel) {
+    reelFrame(h, h.reel, step.dt);
+  } else if (h.live) {
+    liveFrame(h, h.live, step);
+  }
+  markPort(h);
 }

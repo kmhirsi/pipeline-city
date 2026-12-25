@@ -141,7 +141,7 @@ describe('livePx', () => {
 });
 
 describe("a network card's lit copper", () => {
-  it('stands on a plane of its own, its light added to the mask under it, drawn only while a packet runs', () => {
+  it("lies in the card's own runs, the brighter of its light and the mask under it, drawn only while a packet runs", () => {
     setLayoutTier(3, 3);
     const c = new Chips3D(),
       parent = new three.Group(),
@@ -150,11 +150,11 @@ describe("a network card's lit copper", () => {
     c.traces(parent, 'pcie0', { lanes, z: 5 });
     expect(parent.children).toHaveLength(1);
     const mesh = asMesh(parent.children[0]),
-      m = asMeshBasicMaterial(mesh.material);
-    expect(m.blending).toBe(three.AdditiveBlending);
+      m = must([mesh.material].flat()[0]);
+    expect([m.blending, m.blendEquation]).toStrictEqual([three.CustomBlending, three.MaxEquation]);
     expect(m.depthWrite).toBe(false);
     expect(m.polygonOffset).toBe(true);
-    // (no packet: nothing to draw, so the plane is not shown, here or after a frame)
+    // (no packet: nothing to draw, so the light is not shown, here or after a frame)
     expect(mesh.visible).toBe(false);
     const cam = new three.PerspectiveCamera(30, 1.6, 1, 1e6);
     cam.position.set(lanes.rect.x + lanes.rect.w / 2, -(lanes.rect.y + lanes.rect.h / 2), 600);

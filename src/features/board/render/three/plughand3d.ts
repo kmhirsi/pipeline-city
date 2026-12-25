@@ -11,6 +11,7 @@ import { handFrame } from './plugframe';
 import { takeHold } from './pluggrab';
 import { V, enter, fall, finish, isPlugged, preSeat, startInsert } from './plughandcore';
 import type * as handTypes from './plughandtypes';
+import { PORT_ID } from './plugport';
 import { beginReel, endReel } from './plugreel';
 
 export type { HandHost, HandSnap } from './plughandtypes';
@@ -55,6 +56,7 @@ export class PlugHand {
       over: null,
       snapped: false,
       hidden: null,
+      port: null,
     };
   }
 
@@ -196,10 +198,13 @@ export class PlugHand {
       : { text: `Plug into ${l.rig.name}`, ok: false };
   }
 
-  /** The ids to outline: what takes the held plug. */
+  /** The ids to outline: what takes the held plug (its port alone, not the panel or the card it is on). */
   targets(): string[] {
-    const l = this.state.live,
-      target = l?.phase === 'held' && l.rig.canSeat ? l.rig.target : null;
+    const l = this.state.live;
+    if (l?.phase !== 'held' || !l.rig.canSeat) {
+      return [];
+    }
+    const target = this.state.port ? PORT_ID : l.rig.target;
     return target === null || target === '' ? [] : [target];
   }
 

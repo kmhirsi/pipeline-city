@@ -1,11 +1,14 @@
 // A PCB's solder-mask top (docs/PC_PARTS.md "Detail"): the mask painted with traces, vias, pads and silkscreen, laid on the board as a decal.
-import type { Mesh } from 'three';
+import { NoColorSpace } from 'three';
 import type * as threeTypes from 'three';
+import { artMaterial, FINISH } from '@/core/render/three/artfinish';
+import { byDetail, lowDetail } from '@/core/render/three/detail';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { decal, tex } from './casekit3d';
-import { maskPen, paintContacts, paintRouted, paintSeeded } from './pcbcopper3d';
+import { maskPen, paintContacts, paintRouted } from './pcbcopper3d';
 import type * as copperTypes from './pcbcopper3d';
+import { partsCopper } from './pcbroute3d';
 
 /** Layout units a millimetre (the case's scale; pcbkit3d's `MM`, which imports this file). */
 const MM = 23;
@@ -26,11 +29,17 @@ export interface MaskArt {
   bare?: geometryTypes.RectLike[];
   /** Areas that are not board (a notch, a key, a chamfered corner): cut out of the texture (the slab has its own outline). */
   cuts?: { circle?: [number, number, number]; rect?: geometryTypes.RectLike; poly?: [number, number][] }[];
-  /** A seed for the traces and vias, so every copy of a part shows the same routing. */
+  /** A seed for where the loose vias stand, so every copy of a part shows the same. */
   seed: number;
-  /** A routed board's own copper: painted in place of the seeded traces and vias. */
-  copper?: copperTypes.MaskCopper;
+  /** A routed board's own copper: painted in place of the runs between `parts`. A function is asked only when the picture is painted (once per `key`). */
+  copper?: copperTypes.MaskCopper | (() => copperTypes.MaskCopper);
 }
+
+/** The art with its copper worked out. */
+type Painted = MaskArt & { copper: copperTypes.MaskCopper };
+
+/** The cards' finish: the board's with a lower relief, since the copper's lit and dark edges are painted (`pcbrelief3d.ts`) and a thin run seen at a slant would break into dashes. */
+const CARD = { ...FINISH.board, bump: 0.7 };
 
 /** A decal's material: drawn over the face it lies on (no fight with it at any distance). */
 export const decalMat = (
@@ -47,8 +56,21 @@ export const decalMat = (
     polygonOffsetUnits: -2,
   });
 
+/**
+ * A mask's material: the motherboard's own finish (`artMaterial`: the copper stands up under the gloss, gold and pads are metal, the relief fades far away), so a card
+ * and the board under it are one kind of thing. Low keeps the plain decal.
+ */
+export function maskMat(t: threeTypes.Texture | null, rough: number): threeTypes.MeshStandardMaterial {
+  if (!t || lowDetail()) {
+    return decalMat(t, { rough, metal: 0.02, cut: true });
+  }
+  // (the finish decodes the canvas's own values in its shader)
+  t.colorSpace = NoColorSpace;
+  return artMaterial(t, CARD, 1);
+}
+
 /** The bare laminate, then the SMD lands in their finish, the contacts and fiducials. */
-function paintBare(p: copperTypes.MaskPen, a: MaskArt): void {
+function paintBare(p: copperTypes.MaskPen, a: Painted): void {
   const finish = a.pad ?? '#c9a85e';
   p.c.fillStyle = '#2b2a24';
   for (const q of a.bare ?? []) {
@@ -62,12 +84,12 @@ function paintBare(p: copperTypes.MaskPen, a: MaskArt): void {
 }
 
 /** The silkscreen: the pin-1 dots, the parts' outlines and designators, the text. */
-function paintSilk(p: copperTypes.MaskPen, a: MaskArt): void {
+function paintSilk(p: copperTypes.MaskPen, a: Painted): void {
   const { c, sx, sy } = p;
   c.strokeStyle = '#d9dbe0';
   c.fillStyle = '#d9dbe0';
   c.lineWidth = Math.max(1.5, 0.15 * MM * sx);
-  for (const d of a.copper?.dots ?? []) {
+  for (const d of a.copper.dots ?? []) {
     p.disc(d, d.r, '#d9dbe0');
   }
   c.fillStyle = '#d9dbe0';
@@ -128,17 +150,21 @@ function paintCuts(p: copperTypes.MaskPen, a: MaskArt): void {
   p.c.restore();
 }
 
-function paintMask(p: copperTypes.MaskPen, a: MaskArt): void {
+/** The copper of a board that brings none: runs between its own parts, from its edge fingers (its bare strip) and its bare pads (`partsCopper`). */
+const routed = (board: geometryTypes.RectLike, { parts = [], pads = [], bare = [], seed }: MaskArt) =>
+  partsCopper({ board, parts: [...parts.map((q) => q.r), ...pads], edge: bare, seed });
+
+/** The copper to paint: the board's own, or the routed one. */
+const copperOf = (board: geometryTypes.RectLike, a: MaskArt): copperTypes.MaskCopper =>
+  typeof a.copper === 'function' ? a.copper() : (a.copper ?? routed(board, a));
+
+function paintMask(p: copperTypes.MaskPen, a: Painted): void {
   const { c, W, H } = p;
   c.fillStyle = a.mask;
   c.fillRect(0, 0, W, H);
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  if (a.copper) {
-    paintRouted(p, a.copper, a);
-  } else {
-    paintSeeded(p, a.seed, a.trace);
-  }
+  paintRouted(p, a.copper, a);
   paintBare(p, a);
   paintSilk(p, a);
   paintCuts(p, a);
@@ -157,16 +183,16 @@ export interface MaskFace {
  * A PCB's top face: the mask with the copper traces under it (runs at 0 and 45 degrees between the parts), vias, test points, the silkscreen,
  * the pads. `key` caches the painting (one per part model).
  */
-export function maskTop(key: string, face: MaskFace, a: MaskArt): Mesh {
+export function maskTop(key: string, face: MaskFace, a: MaskArt): threeTypes.Mesh {
   const { r, z, under = false } = face,
     k = (face.px ?? 26) / MM,
     W = Math.min(4096, Math.round(r.w * k)),
     H = Math.min(4096, Math.round(r.h * k));
   // (the underside is the face turned over about x: its picture's top row lies along the PCB's south edge)
-  const t = tex(`mask:${key}`, W, H, (c) => {
-    paintMask(maskPen(c, r, { W, H, under }), a);
+  const t = tex(byDetail(`mask:${key}`, `mask-low:${key}`), W, H, (c) => {
+    paintMask(maskPen(c, r, { W, H, under }), { ...a, copper: copperOf(r, a) });
   });
-  const d = decal(r, under ? z - 0.3 : z + 0.3, decalMat(t, { rough: face.rough ?? 0.6, metal: 0.02, cut: true }));
+  const d = decal(r, under ? z - 0.3 : z + 0.3, maskMat(t, face.rough ?? 0.6));
   if (under) {
     d.rotation.x = Math.PI;
   }

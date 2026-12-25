@@ -35,6 +35,7 @@ export function caseModel(kind: casedecorTypes.CaseKind, T: themeTypes.Theme): t
     screws,
     glass,
     power: ctl.power,
+    button: ctl.button,
     leds: ctl.leds,
     spins: c.spins,
     strip,

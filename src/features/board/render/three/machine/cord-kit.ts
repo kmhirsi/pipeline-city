@@ -5,6 +5,8 @@ import { at, hangPts } from '../wires3d';
 import { nth } from './keys';
 import type { CableRig, Env, FanCordPlan, Inside, Look, RopeEnd } from './types';
 
+export { holeIn } from './keep';
+
 /** One fan's cord: its plan, the cords' look, the deck a loose plug lies on and the hub's ends in the slot. */
 export interface Cord {
   p: FanCordPlan;

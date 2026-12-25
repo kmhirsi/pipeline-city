@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- it puts the machine, its patch, its links and its parts' motions together */
 // The machine follows the snapshot (rebuild.ts), as Build my PC's stage does it (`buildstage/rebuild.ts`): the parts that go play their way out
 // first (`partplay.ts`); then a patch brings the machine in line (`Machine3D.patch`: a stick, a drive, a card, the CPU or an air cooler more or
 // less builds no new machine), or a new machine is built, whose programs link while the old one shows; the parts that came then play their way in.
@@ -7,9 +8,12 @@ import type * as compileTypes from '@/core/render/three/compile';
 import type { Room3D } from '@/features/room/render/three/room3d';
 import { Machine3D } from '../machine3d';
 import { whileHidden } from '../whileHidden';
+import { aheadMade, dropAhead, startAhead, stepAhead } from './ahead';
 import { cheap, install, uncheap } from './build';
 import type * as buildTypes from './build';
-import { arrive, boardOf, callOff, changeOf, few, landed, leave, moving, stepMoves } from './partplay';
+import { boardOf, changeOf, few, hosesCome } from './change';
+import { arrive, callOff, landed, leave, moving, stepMoves } from './partplay';
+import { changePrograms, leavePrograms } from './links';
 import type { Core } from './world';
 
 type Snap = ReturnType<typeof buildTypes.current>;
@@ -49,10 +53,13 @@ function newMachine(c: Core, { s, room }: To, play: Play): void {
   }
   // its programs link while the old machine shows (hidden meanwhile, the old one's lights do not count twice); the see-through ones of every
   // part too when its new parts play their way in (they fade), as Build my PC's machine links them
+  if (play && hosesCome(play.change, play.board)) {
+    m.loop?.ready(); // (the live hoses join it, so their programs link too)
+  }
   cheap(c, m.root);
   const { renderer, camera, scene } = stage;
   const programs = whileHidden(held.machine.root, () => [
-    ...startPrograms(renderer, m.root, { cam: camera, scene, fades: play ? [m.root] : m.fades }),
+    ...startPrograms(renderer, m.root, { cam: camera, scene, fades: play ? [m.root] : m.fades, parts: play !== null }),
     ...startShadowPrograms(renderer, scene, { cam: camera, root: m.root }),
   ]);
   if (linked(programs)) {
@@ -64,18 +71,35 @@ function newMachine(c: Core, { s, room }: To, play: Play): void {
 }
 
 /**
- * The programs the shown machine draws with start to link (what a patch built, as a new machine's do), and the see-through ones of `objs`, the
- * parts about to move (they fade: `PartFade`). The machine is out of the scene for it, so its lights do not count twice.
+ * The programs of what a patch built start to link (as a new machine's do), and the see-through ones of `objs`, the parts about to move
+ * (`changePrograms`).
  */
 function links(c: Core, m: Machine3D, objs: readonly Object3D[]): Program[] {
-  const { renderer, camera, scene } = c.stage;
-  scene.remove(m.root);
-  const programs = [
-    ...startPrograms(renderer, m.root, { cam: camera, scene, fades: [...m.fades, ...objs] }),
-    ...startShadowPrograms(renderer, scene, { cam: camera, root: m.root }),
-  ];
-  scene.add(m.root);
-  return programs;
+  // (the live hoses that are about to move joined the machine just now)
+  c.held.cheaps.get(m.root)?.sync();
+  return changePrograms(c.stage, m, objs);
+}
+
+/** The see-through programs of `objs`, the parts about to leave: started in the frames to come (`stepParts`), and their motion waits for them. */
+function linksOut(c: Core, m: Machine3D, objs: readonly Object3D[]): Program[] {
+  const { held, stage } = c;
+  held.cheaps.get(m.root)?.sync();
+  const out = leavePrograms(stage, objs);
+  held.starting = out?.run ?? null;
+  return out?.wait ?? links(c, m, objs);
+}
+
+/** What a frame gives to the programs of the parts about to leave (ms). */
+const LINKING = 4;
+
+/** One frame of them. */
+function stepLinks({ held }: Core): void {
+  const end = performance.now() + LINKING;
+  while (held.starting && performance.now() < end) {
+    if (held.starting.next().done === true) {
+      held.starting = null;
+    }
+  }
 }
 
 /** The shown machine patched for the snapshot (`Machine3D.patch`). False: the change is more than a patch makes, and nothing changed. */
@@ -102,18 +126,34 @@ export function followMachine(c: Core, to: To, mk: string): void {
     m = held.machine;
   // the first machine, a new room or new graphics (not drawn yet), the dev preview, another detail: a new machine, with no motion
   if (!s || !m || !held.warmed || held.preview || !sameDetail(mk, held.machKey)) {
+    dropAhead(c);
     held.machKey = mk;
     newMachine(c, to, null);
     return;
   }
   const change = changeOf(m.devs, s.devices),
-    link = (objs: readonly Object3D[]): Program[] => links(c, m, objs);
-  if (!held.next && leave(mv, m, { key: mk, change, board: boardOf(m.devs, s), link })) {
+    link = (objs: readonly Object3D[]): Program[] => links(c, m, objs),
+    // (many parts at once show at once: nothing to wait for)
+    ahead = !held.next && few(change) ? startAhead(c, m, { key: mk, s }) : null;
+  // (the parts that go are out, and stay out of sight until what follows is made)
+  if (ahead && mv.outKey === mk && !moving(mv) && !aheadMade(ahead)) {
     return;
   }
+  if (
+    !held.next &&
+    leave(mv, m, { key: mk, change, board: boardOf(m.devs, s), link: (objs) => linksOut(c, m, objs) })
+  ) {
+    return;
+  }
+  if (ahead && !aheadMade(ahead)) {
+    return;
+  }
+  held.starting = null;
   held.machKey = mk;
   const play = { change, board: boardOf(s.devices, s) };
-  if (!held.next && patched(c, m, { s, room })) {
+  const fits = !held.next && patched(c, m, { s, room });
+  held.ahead = null; // (the patch took it)
+  if (fits) {
     // (a patch with no part to play in, many parts at once, shows at once: its new programs link at the next draw)
     arrive(mv, m, { ...play, link });
   } else {
@@ -122,15 +162,24 @@ export function followMachine(c: Core, to: To, mk: string): void {
   }
 }
 
-/** One frame of the parts that move (`stepMoves`). True, once: the parts on their way out are all out, and the machine is to follow the snapshot now. */
-export const stepParts = (c: Core, dt: number): boolean => stepMoves(c.held.moves, dt);
+/**
+ * One frame of the parts that move (`stepMoves`), and of what the machine becomes after them (`stepAhead`). True, once: the parts on their way out are
+ * all out, or what the machine waited for is made, and it is to follow the snapshot now.
+ */
+export function stepParts(c: Core, dt: number): boolean {
+  stepLinks(c);
+  const out = stepMoves(c.held.moves, dt),
+    made = stepAhead(c, moving(c.held.moves));
+  return out || made;
+}
 
-/** Does a part of the machine move now, or wait its turn to? */
-export const partsMove = (c: Core): boolean => moving(c.held.moves);
+/** Does a part of the machine move now, or wait its turn to, or for the machine to follow the snapshot? */
+export const partsMove = (c: Core): boolean => moving(c.held.moves) || Boolean(c.held.ahead?.run);
 
 /** The snapshot is the shown machine's own: parts on their way out stand at their seat again (the change was undone), and the cables that moved hang again. */
 export function keepMachine(c: Core, s: NonNullable<Snap>, room: Room3D): void {
   const { held } = c;
   callOff(held.moves);
+  dropAhead(c);
   (held.next?.m ?? held.machine)?.syncCables(s, room.geo);
 }

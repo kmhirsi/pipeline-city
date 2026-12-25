@@ -12,6 +12,7 @@ import type { NicLanes } from './nicflow';
 import { inductor, MM, passiveRow, passives } from './pcbkit3d';
 import { maskTop } from './pcbmask3d';
 import type * as pcbkit3dTypes from './pcbkit3d';
+import { partsCopper } from './pcbroute3d';
 import { CU } from './niccopper';
 
 export type AccelPart = 'core' | 'mem';
@@ -89,8 +90,16 @@ export function accelParts(g: Group, s: AccelSpec, Z: number): AccelOut {
   ];
   passives(top, caps, Z);
   // the copper under the mask on the PCB's face: the slot's receive pairs, the memory bus, the power runs, a ground pour round them
-  const copper = accelCopper({ tab: s.tab, y0: s.y0, core: core.rect, mem: mem.rect, inductors: coils });
-  top.add(boardMask(stage, copper, dies));
+  const copper = accelCopper({
+    tab: s.tab,
+    y0: s.y0,
+    core: core.rect,
+    mem: mem.rect,
+    inductors: coils,
+    // (a graphics card has the display sockets on its bracket, an AI card has none)
+    out: s.visual.startsWith('gpu') ? s.x0 + 14 * MM : undefined,
+  });
+  top.add(boardMask(stage, { copper, dies, coils, caps }));
   return {
     dies,
     floors: dies.map((d) => ({ part: d.part, root: d.chip.die })),
@@ -156,13 +165,26 @@ function decoupling(r: RectLike, n: number): pcbkit3dTypes.Passive[] {
   );
 }
 
-/** The PCB's face: its mask, silk and the copper under it. */
-function boardMask(
-  { s, Z }: Stage,
-  copper: accelcopperTypes.AccelCopper,
-  dies: AccelDie[],
-): ReturnType<typeof maskTop> {
+/** What stands on the PCB's face over its copper. */
+interface OnFace {
+  copper: accelcopperTypes.AccelCopper;
+  dies: readonly AccelDie[];
+  coils: readonly RectLike[];
+  caps: readonly pcbkit3dTypes.Passive[];
+}
+
+/** A 0603's lands, end to end. */
+const capRect = ({ x, y }: pcbkit3dTypes.Passive): RectLike => ({
+  x: x - 0.8 * MM,
+  y: y - 0.4 * MM,
+  w: 1.6 * MM,
+  h: 0.8 * MM,
+});
+
+/** The PCB's face: its mask, silk and the copper under it: the card's own runs, then the short runs to the vias round the packages and the pour's stitching. */
+function boardMask({ s, Z }: Stage, { copper, dies, coils, caps }: OnFace): ReturnType<typeof maskTop> {
   const b = s.board,
+    rects = dies.map((d) => d.rect),
     ref = (MARK[s.visual] ?? ['CARD']).slice(0, 2).join(' ');
   return maskTop(
     `accel-top:${s.visual}:${s.slot}`,
@@ -175,16 +197,17 @@ function boardMask(
         { x: b.x + 3 * MM, y: b.y + 3 * MM, s: `${ref} REV A`, mm: 1.6 },
         { x: b.x + 3 * MM, y: b.y + 5.6 * MM, s: 'PCIE X16', mm: 1.2 },
       ],
-      copper: {
-        traces: copper.traces.map((t) => ({ pts: t.pts, w: t.w })),
-        vias: [],
-        via: CU.via,
-        drill: CU.drill,
-        ring: CU.via,
-        hole: CU.drill,
-        keep: dies.map((d) => d.rect),
+      copper: () => ({
+        ...partsCopper({
+          board: b,
+          parts: rects,
+          keep: [...coils, ...caps.map((c) => capRect(c))],
+          runs: copper.traces.map((t) => ({ pts: t.pts, w: t.w })),
+          seed: 3,
+        }),
+        keep: [...rects, ...caps.map((c) => capRect(c))],
         pour: { clear: POUR_CLEAR, edge: CU.edge, round: 0 },
-      },
+      }),
     },
   );
 }

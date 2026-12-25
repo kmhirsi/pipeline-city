@@ -4,13 +4,18 @@ import { describe, expect, it } from 'vitest';
 import type { Mesh, Object3D } from 'three';
 
 import { Game } from '@/worker/game/game';
-import type { Snapshot } from '@/worker/game/types';
 import { BakeQueue } from '@/core/render/three/artlod';
 import { findById, idOf } from '@/core/render/three/pick';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { Chips3D } from './chips3d';
+import { stepCovers } from './machine/covers';
 import { Machine3D } from './machine3d';
 import { quietCanvas } from './testutil';
+
+type Snapshot = ReturnType<Game['snapshot']>;
+
+/** More swaps of one stick than the machine keeps parts that went (`GRAVE_MAX`). */
+const SWAPS = 26;
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -178,30 +183,105 @@ function assert_leaves_no_id_on_a_host_it_built_again_a_lookup_f(): void {
   expect(host.id).toBe(must(g.snapshot().devices.find((x) => x.slot === 'vrm-sink0')).id);
 }
 
-function assert_asks_for_a_build_for_a_liquid_pump_its_hoses_joi(): void {
-  const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true });
-  const m = stage(g.snapshot());
-  const rad = g.snapshot().devices.find((x) => x.kind === 'radiator'),
-    pump = g.snapshot().devices.find((x) => x.kind === 'cooler');
-  if (rad) {
-    g.uninstall(rad.id);
-  }
-  if (pump) {
-    g.uninstall(pump.id);
-  }
-  expect(m.patch(g.snapshot(), roomGeo())).toBe(false);
+/** The tags with the cables' own left out. */
+const sockets = (tags: string[]): string[] => tags.filter((x) => !x.startsWith('cable'));
+
+/** The maxed game, and a machine built for it by `build`: each `step` changes the game, patches the machine and compares it with a new one. */
+function patching(build: (s: Snapshot) => Machine3D) {
+  const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true }),
+    m = build(g.snapshot());
+  const step = (what: string, act: () => { ok: boolean }): void => {
+    ok(act(), what);
+    expect(m.patch(g.snapshot(), roomGeo()), `${what}: a patch`).toBe(true);
+    const got = shape(m),
+      want = shape(build(g.snapshot()));
+    expect(sockets(got.tagged), `${what}: sockets`).toStrictEqual(sockets(want.tagged));
+    expect(got.parts, `${what}: parts`).toStrictEqual(want.parts);
+  };
+  const find = (pick: (d: Snapshot['devices'][number]) => boolean) => must(g.snapshot().devices.find((d) => pick(d)));
+  /** The part out; gives what puts it back. */
+  const out = (what: string, pick: (d: Snapshot['devices'][number]) => boolean): (() => void) => {
+    const d = find(pick);
+    let inv = '';
+    step(`${what} out`, () => {
+      const r = g.uninstall(d.id);
+      inv = r.ok ? must(r.invId) : '';
+      return r;
+    });
+    return (): void => {
+      step(`${what} back`, () => g.install(inv, d.slot));
+    };
+  };
+  return { g, m, out };
 }
 
-function assert_asks_for_a_build_when_the_change_is_more_than_a_(): void {
-  const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true });
-  const m = stage(g.snapshot());
-  const cpu = must(g.snapshot().devices.find((x) => x.kind === 'cpu'));
-  const cooler = g.snapshot().devices.find((x) => x.kind === 'cooler');
-  if (cooler) {
-    g.uninstall(cooler.id);
+/** The game's machine, in the room, merged as it is drawn: the hoses rest in the cooler. */
+const roomy = (s: Snapshot): Machine3D =>
+  new Machine3D(s, roomGeo(), { q: new BakeQueue(), chips: null, inRoom: true, lod: false });
+
+function assert_takes_the_loop_apart_and_puts_it_together(build: (s: Snapshot) => Machine3D): void {
+  const { m, out } = patching(build);
+  const loop = must(m.loop);
+  const radiator = out('radiator', (d) => d.kind === 'radiator');
+  expect(m.loop, 'no loop with no radiator').toBeNull();
+  expect(m.hosePaths).toStrictEqual([]);
+  const pump = out('pump', (d) => d.kind === 'cooler');
+  pump();
+  radiator();
+  expect(must(m.loop).paths(), 'the hoses hang as they hung').toStrictEqual(loop.paths());
+  expect(m.hosePaths).toStrictEqual(loop.paths());
+}
+
+function assert_puts_the_shroud_cover_back_at_its_seat(): void {
+  const { m, out } = patching(stage);
+  const cover = must(m.root.getObjectByName('psu-cover'));
+  // (the way out leaves the cover off and out of sight: `coverOff`, `endMotion`)
+  cover.position.z += 900;
+  cover.visible = false;
+  const back = out('supply', (d) => d.kind === 'psu');
+  expect(cover.position.toArray()).toStrictEqual([0, 0, 0]);
+  expect(cover.visible).toBe(true);
+  back();
+}
+
+function assert_takes_a_case_fan_out_and_puts_it_back(side: string): void {
+  const { out } = patching(roomy);
+  out(`${side} fan`, (d) => d.kind === 'fan' && d.slot.startsWith(side))();
+}
+
+function assert_never_asks_for_a_build_however_many_parts_went(): void {
+  const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true }),
+    m = stage(g.snapshot()),
+    stick = must(g.snapshot().devices.find((d) => d.kind === 'ram'));
+  let { id } = stick;
+  for (let i = 0; i < SWAPS; i++) {
+    const r = g.uninstall(id);
+    ok(r, 'out');
+    expect(m.patch(g.snapshot(), roomGeo()), `out ${i}`).toBe(true);
+    ok(g.install(must(r.invId), stick.slot), 'back');
+    expect(m.patch(g.snapshot(), roomGeo()), `back ${i}`).toBe(true);
+    ({ id } = must(g.snapshot().devices.find((d) => d.slot === stick.slot)));
   }
-  g.uninstall(cpu.id);
-  expect(m.patch(g.snapshot(), roomGeo())).toBe(false);
+  // (the oldest is freed whole; none is left in the tree)
+  const { graveyard } = m;
+  expect(graveyard.length).toBeLessThan(SWAPS);
+  expect(graveyard.every((o) => o.parent === null)).toBe(true);
+}
+
+function assert_leaves_the_cables_as_they_hang_for_a_stick(): void {
+  const { m, out } = patching(stage);
+  const { runsRev } = m;
+  const back = out('stick', (d) => d.slot === 'dimm1');
+  back();
+  expect(m.runsRev, 'a stick touches no cable').toBe(runsRev);
+  out('card', (d) => d.kind === 'nic');
+  expect(m.runsRev, 'a card does').toBeGreaterThan(runsRev);
+}
+
+function assert_asks_for_a_build_for_another_case(): void {
+  const s = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true }).snapshot();
+  const m = stage(s);
+  expect(m.patch({ ...s, caseTier: s.caseTier + 1 }, roomGeo())).toBe(false);
 }
 
 function assert_takes_a_x_out_and_puts_it_back(kind: string): void {
@@ -242,6 +322,8 @@ function assert_takes_a_x_out_and_puts_it_back(kind: string): void {
   const back = g.install(must(out.invId), d.slot);
   expect(back.ok).toBe(true);
   expect(m.patch(g.snapshot(), roomGeo()), 'a patch for the fit').toBe(true);
+  // (the cover of a card's slot slides off first)
+  stepCovers(m, 1);
   const there = shape(m),
     built = fresh(g);
   expect(there.tagged.filter((t) => !t.startsWith('cable'))).toStrictEqual(
@@ -329,13 +411,44 @@ describe('a patched machine stands as a built one', () => {
     assert_leaves_no_id_on_a_host_it_built_again_a_lookup_f();
   }, 60_000);
 
-  it('asks for a build for a liquid pump (its hoses join it)', () => {
+  it.each([
+    ['on the stage', stage],
+    ['in the room', roomy],
+  ])(
+    'takes a radiator and a pump out and puts them back, their hoses with them, %s',
+    (_where, build) => {
+      expect.hasAssertions();
+      assert_takes_the_loop_apart_and_puts_it_together(build);
+    },
+    180_000,
+  );
+
+  it.each(['rear', 'top', 'front'])(
+    'takes a case fan out of its %s mount and puts it back',
+    (side) => {
+      expect.hasAssertions();
+      assert_takes_a_case_fan_out_and_puts_it_back(side);
+    },
+    60_000,
+  );
+
+  it("puts the shroud's cover back at its seat after the supply", () => {
     expect.hasAssertions();
-    assert_asks_for_a_build_for_a_liquid_pump_its_hoses_joi();
+    assert_puts_the_shroud_cover_back_at_its_seat();
   }, 60_000);
 
-  it('asks for a build when the change is more than a stick', () => {
+  it('never asks for a build, however many parts went', () => {
     expect.hasAssertions();
-    assert_asks_for_a_build_when_the_change_is_more_than_a_();
+    assert_never_asks_for_a_build_however_many_parts_went();
+  }, 60_000);
+
+  it('leaves the cables as they hang for a stick', () => {
+    expect.hasAssertions();
+    assert_leaves_the_cables_as_they_hang_for_a_stick();
+  }, 60_000);
+
+  it('asks for a build for another case', () => {
+    expect.hasAssertions();
+    assert_asks_for_a_build_for_another_case();
   }, 60_000);
 });

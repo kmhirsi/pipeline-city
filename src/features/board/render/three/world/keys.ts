@@ -1,5 +1,6 @@
-// The game's keys in the 3D world (board3d.ts): F the die, G the graphics card, B the board, R or Home the room, N P A the lenses, O the case's door.
-import { airflowLens, networkLens, powerLens } from '@/app/hover';
+// The game's keys in the 3D world (board3d.ts): F the die, G the graphics card, B the board, R or Home the room, N P A E the lenses, S the Status overlay, O the case's door.
+import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
+import { toggleStatusOverlay } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
 import { netLensReady } from '@/features/network/render/netvis';
 import { cancelFlight, flyToBoard, flyToCpu, flyToGpu, flyToRoom } from './flights';
@@ -44,6 +45,20 @@ export function listenKeys(s: Scope): void {
       return;
     }
     const k = e.key.toLowerCase();
+    // (the Status overlay leaves the view as it is; Ctrl+S is the browser's)
+    if (k === 's') {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        toggleStatusOverlay();
+      }
+      return;
+    }
+    // (the performance lens too leaves the view as it is: a flight goes on; Ctrl+E is the browser's)
+    if (k === 'e') {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        performanceLens.value = !performanceLens.value;
+      }
+      return;
+    }
     // (the network lens frames its path from the overview itself: it must find the view as the player left it)
     if (k === 'n') {
       toggleNetLens();

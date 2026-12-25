@@ -6,8 +6,12 @@ import { PANEL_IDS, isPanelId } from '../casetray3d';
 import { takeBack } from '../plugreel';
 import { playCue } from '@/app/audio/engine';
 import type { CueId } from '@/app/audio/mixTokens';
-import { CABLE_QUICK, inTurn, sure } from './tuning';
+import type { PlugHand } from '../plughand3d';
+import { CABLE_QUICK, inTurn, sleep, sure } from './tuning';
 import { StageRebuild } from './rebuild';
+
+/** How long after one cable of a row the next one starts (s): its plug is about out by then. */
+const LEAD_GAP_S = 0.25;
 
 export abstract class StagePanel extends StageRebuild {
   /** Cables the job keeps out of sight until it runs them out of their hole (a part just fitted brings its cables) and after it took them back into it. */
@@ -103,11 +107,25 @@ export abstract class StagePanel extends StageRebuild {
       return;
     }
     this.note('Plug in the front-panel leads');
-    await inTurn(ids.values(), async (id) => {
-      this.setStep('Run the lead to its header');
-      await this.runOut(id, true);
-      return !this.dead;
-    });
+    this.setStep('Run the leads to their headers');
+    await this.together(ids, async (id, hand) => this.runOut(id, true, hand));
+  }
+
+  /** Some cables (the front-panel leads, a part's own) play together, each with a hand of its own, one a moment (`LEAD_GAP_S`) after the other. */
+  protected async together(
+    ids: readonly string[],
+    step: (id: string, hand: PlugHand) => Promise<unknown>,
+  ): Promise<void> {
+    const hands = this.handsFor(ids.length);
+    await Promise.all(
+      hands.map(async (hand, i) => {
+        await sleep((LEAD_GAP_S * 1000 * i) / this.rate());
+        const id = ids[i];
+        if (id !== undefined && !this.dead) {
+          await step(id, hand);
+        }
+      }),
+    );
   }
 
   /** The board is to come out: the hand pulls each front-panel lead off its header and takes it back into its hole (the case keeps them: they come out again with the next board). */
@@ -117,10 +135,7 @@ export abstract class StagePanel extends StageRebuild {
       return;
     }
     this.note('Unplug the front-panel leads');
-    await inTurn(ids.values(), async (id) => {
-      await this.reelIn(id);
-      return !this.dead;
-    });
+    await this.together(ids, async (id, hand) => this.reelIn(id, hand));
   }
 
   /** The cables a part brought that nobody plugs (the video cable) run out and lie where they fall. */
@@ -155,11 +170,11 @@ export abstract class StagePanel extends StageRebuild {
   }
 
   /** The cable runs out of its hole: pushed home at its socket (`plug`), or to where it lies. False when there is nothing to run (the built cable shows as it stands). */
-  protected async runOut(id: string, plug: boolean): Promise<boolean> {
+  protected async runOut(id: string, plug: boolean, hand = this.hand): Promise<boolean> {
     if (!this.reeled.delete(id)) {
       return false;
     }
-    const ok = await this.hand.feed(id, plug, this.pace > 1 ? CABLE_QUICK : 1);
+    const ok = await hand.feed(id, plug, this.pace > 1 ? CABLE_QUICK : 1);
     if (!ok && !this.dead) {
       this._machine?.letRun([id]);
     }
@@ -167,11 +182,11 @@ export abstract class StagePanel extends StageRebuild {
   }
 
   /** A cable that goes with the part that is leaving is taken back into its hole along the way it lies (one still plugged is pulled out first), and stays out of sight. */
-  protected async reelIn(id: string): Promise<void> {
+  protected async reelIn(id: string, hand = this.hand): Promise<void> {
     if (!this.machine.rig(id)) {
       return;
     }
-    const gone = await takeBack(this.hand, {
+    const gone = await takeBack(hand, {
       id,
       plugged: isPanelId(id) ? !this.panelOut.has(id) : this.cables[id] === true,
       speed: this.pace > 1 ? CABLE_QUICK : 1,

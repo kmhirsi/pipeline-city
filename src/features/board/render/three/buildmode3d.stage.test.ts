@@ -124,7 +124,7 @@ function rigged(machine: object): Frame {
     _machine: machine,
     _game: {},
     snaps: {
-      of: () => ({}),
+      of: () => ({ devices: [] }),
       drop: () => {
         /* no-op */
       },

@@ -54,28 +54,55 @@ function logStage(el: HTMLElement, label: string): void {
 
 const STILL_KEY = 'pc.bootStill';
 
-/** Keeps a small still of the canvas for the next boot screen. Call right after a draw, in the same task: the buffer is not kept. */
-export function saveStill(src: HTMLCanvasElement): void {
+/** What the worker answers: the still as a JPEG, or none. */
+export type StillAnswer = Blob | null;
+
+/** The worker that makes the stills (`still.worker.ts`), once one is asked for. */
+let stills: Worker | null = null;
+
+function stillWorker(): Worker {
+  if (!stills) {
+    stills = new Worker(new URL('still.worker.ts', import.meta.url), { type: 'module' });
+    stills.addEventListener('message', (e: MessageEvent<StillAnswer>) => {
+      keep(e.data);
+    });
+  }
+  return stills;
+}
+
+/**
+ * Keeps a small still of the canvas for the next boot screen. Call right after a draw, in the same task: the buffer is not kept. Only the
+ * snapshot is taken here (a copy on the graphics card); a worker reads it back and encodes it, so no frame waits for the card's answer.
+ */
+export async function saveStill(src: HTMLCanvasElement): Promise<void> {
   try {
     if (!src.width || !src.height) {
       return;
     }
-    const w = 480,
-      c = document.createElement('canvas');
-    c.width = w;
-    c.height = Math.max(1, Math.round((w * src.height) / src.width));
-    const g = c.getContext('2d');
-    if (!g) {
-      return;
-    }
-    g.drawImage(src, 0, 0, c.width, c.height);
-    const url = c.toDataURL('image/jpeg', 0.62);
-    if (url.length > 20 && url.startsWith('data:image/jpeg')) {
-      localStorage.setItem(STILL_KEY, url);
-    }
+    const shot = await createImageBitmap(src);
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- `Worker.postMessage` has no target origin; the rule means `window.postMessage`
+    stillWorker().postMessage(shot, [shot]);
   } catch {
-    /* no storage, or a tainted canvas: the next boot has no still */
+    /* no snapshot or no worker here: the next boot has the still it had */
   }
+}
+
+/** The still's bytes, stored as the picture address the boot screen reads. */
+function keep(blob: StillAnswer): void {
+  if (blob?.type !== 'image/jpeg') {
+    return;
+  }
+  const r = new FileReader();
+  r.addEventListener('load', () => {
+    try {
+      if (typeof r.result === 'string') {
+        localStorage.setItem(STILL_KEY, r.result);
+      }
+    } catch {
+      /* no storage: the next boot has no still */
+    }
+  });
+  r.readAsDataURL(blob);
 }
 
 /**

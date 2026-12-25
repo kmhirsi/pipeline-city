@@ -2,7 +2,8 @@
 import { networkLens } from '@/app/hover';
 import type { Box } from '@/core/render/three/camera';
 import { CASE_Z } from '@/features/room/render/three/roomplan';
-import { CASE, ROUTER_SPOT, ispPlate } from '../../layout/layout';
+import { CASE, ROUTER_SPOT } from '../../layout/layout';
+import { roomPlates } from '../roomwall';
 import { ROOM_ANGLE } from './consts';
 import { flyTo, flyToRoom } from './flights';
 import { inFree } from './view';
@@ -10,13 +11,13 @@ import type { Scope } from './world';
 
 /** The network lens's window: the plan's plate, the router and the machine, so that the path reads from end to end (a margin above for the words). */
 const netWindow = (): Box => {
-  const p = ispPlate(),
+  const { isp: p } = roomPlates(),
     r = ROUTER_SPOT,
     c = CASE,
-    x0 = Math.min(p.x, r.x, c.x) - 600,
-    x1 = Math.max(p.x + p.w, r.x + r.w, c.x + c.w) + 600;
-  const y0 = Math.min(p.y, r.y, c.y) - 900,
-    y1 = Math.max(p.y + p.h, r.y + r.h, c.y + c.h) + 300;
+    x0 = Math.min(p.x0, r.x, c.x) - 600,
+    x1 = Math.max(p.x1, r.x + r.w, c.x + c.w) + 600;
+  const y0 = Math.min(r.y, c.y) - 900,
+    y1 = -p.y0 + 600;
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 };
 

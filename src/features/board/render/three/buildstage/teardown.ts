@@ -31,7 +31,7 @@ export abstract class StageTeardown extends StagePresets {
     this.moves.anims = [];
     this.moves.queue = [];
     this.cableDrop?.(); //(a plug the player holds: the window's pointer events come off)
-    this.hand.cancel();
+    this.cancelHands();
     this.onGrab = null;
     setLayoutTier(...this.was);
     if (import.meta.env.DEV && globalThis.__build === this) {

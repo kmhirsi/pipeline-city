@@ -9,6 +9,7 @@ import { GEO, PCIE_RAILS, PKG, SOCKET_E } from '../../layout/layout';
 import { hexNum, skinOf, slotArmour } from '../../skins';
 import { brushed, tiled } from '../casekit3d';
 import { grow } from '../boardModel/common';
+import { fixing } from '../motion/fixings';
 
 /** How far the CPU socket's load lever turns about its long side when it is lifted (radians; a bare socket, or a CPU on its way in or out). */
 export const LEVER_OPEN = -1.3;
@@ -18,8 +19,12 @@ interface Looks {
   latchM: threeTypes.Material;
 }
 
-/** The armour: a thin steel wall round the slot's sides, a little proud of it, its top edge rolled; the latch stands at the east end. */
-function slotParts(g: Group, r: geometryTypes.RectLike, { armour, steel, latchM }: Looks & { armour: boolean }): void {
+/** The armour: a thin steel wall round the slot's sides, a little proud of it, its top edge rolled. */
+function slotParts(
+  g: Group,
+  r: geometryTypes.RectLike,
+  { armour, steel }: { steel: threeTypes.Material; armour: boolean },
+): void {
   const t = 10,
     z0 = BOARD_Z + 10,
     z1 = BOARD_Z + 152;
@@ -32,8 +37,25 @@ function slotParts(g: Group, r: geometryTypes.RectLike, { armour, steel, latchM 
       g.add(softBox(s, z0, z1, steel, 4));
     }
   }
-  g.add(softBox({ x: r.x + r.w, y: r.y - 16, w: 70, h: r.h + 32 }, BOARD_Z, BOARD_Z + 190, latchM, 10));
-  g.add(rectBox({ x: r.x + r.w + 44, y: r.y - 16, w: 26, h: r.h + 32 }, BOARD_Z + 190, BOARD_Z + 240, latchM));
+}
+
+/** How far a slot's latch swings open (rad), its lip away from the slot. */
+const LATCH_OPEN = 0.45;
+
+/** The retention latch at the slot's east end, on its hinge at its foot: it opens as a card goes out or in (`motion/fixings.ts`). */
+function slotLatch(r: geometryTypes.RectLike, slot: string, latchM: threeTypes.Material): Group {
+  const g = new Group(),
+    hinge = r.x + r.w + 70;
+  g.position.set(hinge, 0, BOARD_Z);
+  g.add(
+    softBox({ x: r.x + r.w, y: r.y - 16, w: 70, h: r.h + 32 }, BOARD_Z, BOARD_Z + 190, latchM, 10),
+    rectBox({ x: r.x + r.w + 44, y: r.y - 16, w: 26, h: r.h + 32 }, BOARD_Z + 190, BOARD_Z + 240, latchM),
+  );
+  for (const o of g.children) {
+    o.position.x -= hinge;
+    o.position.z -= BOARD_Z;
+  }
+  return fixing(g, { of: slot, step: 1, turn: [0, LATCH_OPEN, 0], springs: true });
 }
 
 /** The load frame over the socket's border; `o`: its outline. */
@@ -107,7 +129,8 @@ export function slotHardware(cpuIn = true): Group {
     latchM = mat(hexNum(sk.latch), { roughness: 0.5 }),
     steel = mat(0x95_9a_a3, { metalness: 0.75, roughness: 0.38, map: tiled(brushed(), 10, 1) });
   for (const [i, r] of PCIE_RAILS.entries()) {
-    slotParts(g, r, { armour: slotArmour(GEO.tier, i), steel, latchM });
+    slotParts(g, r, { armour: slotArmour(GEO.tier, i), steel });
+    g.add(slotLatch(r, `pcie${i}`, latchM));
   }
   const o = grow(PKG, SOCKET_E + 20);
   g.add(loadFrame(o, steel));

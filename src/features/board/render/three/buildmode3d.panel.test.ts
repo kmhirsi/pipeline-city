@@ -238,6 +238,9 @@ function stage(): { s: BuildStage; fake: Fake } {
       /* no-op */
     },
     hand,
+    // (the leads' own hands write in the same list; no time between two leads)
+    newHand: () => t.hand,
+    rate: () => 1e4,
   });
   return { s, fake };
 }
@@ -292,9 +295,34 @@ describe('the front-panel leads', () => {
     await s.fit('board2');
     const pulls = LEADS.flatMap((id) => [`pull ${id}`, `stow ${id}`]),
       feeds = LEADS.map((id) => `feed ${id} in`);
-    // each lead is pulled off its header and taken back, one after the other; then the new board's come out (the machine stub has the same four)
+    // each lead is pulled off its header and taken back (this hand takes no time); then the new board's come out (the machine stub has the same four)
     expect(fake.calls).toStrictEqual([...pulls, ...feeds]);
     expect(hid(s).panelOut.size).toBe(0);
+  });
+
+  it('run out together: each lead starts while the ones before it are still on their way', async () => {
+    const { s } = stage(),
+      begun: string[] = [],
+      done: (() => void)[] = [];
+    await s.clear();
+    await s.fit('case3');
+    // (a hand that is on its way until the test lets it end)
+    hid(s).hand.feed = async (id): Promise<boolean> => {
+      begun.push(id);
+      return new Promise<boolean>((resolve) => {
+        done.push(() => {
+          resolve(true);
+        });
+      });
+    };
+    const job = s.fit('board3');
+    await vi.waitFor(() => {
+      expect(begun).toStrictEqual(LEADS);
+    });
+    for (const end of done) {
+      end();
+    }
+    await expect(job).resolves.not.toThrow();
   });
 
   it('are held back, out of sight and out of their headers, from the board that comes in until the hand runs them', async () => {

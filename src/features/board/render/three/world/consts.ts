@@ -57,6 +57,8 @@ export const REVEAL_MS = 4000;
 export const MIN_TARGET_PX = 10;
 /** How often a still of the room is saved for the next boot screen (ms). */
 export const STILL_MS = 30_000;
+/** How long nothing has moved (the eye, a part, a plug) before a still is taken (ms). */
+export const STILL_REST_MS = 6000;
 /** Ids the tutorial and the shop use that stand for another object here (the monitor and the supply stand for their sockets; the bay for its first free mouth). */
 export const ALIAS: Record<string, string[]> = {
   display0: ['monitor'],

@@ -239,6 +239,8 @@ function stage(): { s: BuildStage; fake: Fake } {
       /* no-op */
     },
     hand,
+    // (cables that play together have a hand each: here the same one writes down for them all)
+    handsFor: (n: number) => Array.from({ length: n }, () => hand),
   });
   return { s, fake };
 }

@@ -5,9 +5,9 @@ import { nicGeo } from '@/features/network/render/nic/niclayout';
 import { NIC_BRACKET_X } from '../layout/layout';
 import * as spec from './cardspec3d';
 import type * as cardtypes from './cardtypes3d';
-import { nicBack, nicParts } from './nic3d';
+import { nicBack, nicPartsSteps } from './nic3d';
 import type * as nicchip3dTypes from './nicchip3d';
-import { nicCopper } from './niccopper';
+import { nicCopperSteps } from './niccopper';
 import { nicLanes } from './nicflow';
 import type * as rj45jack3dTypes from './rj45jack3d';
 
@@ -36,17 +36,17 @@ function dieOf(c: cardtypes.CardPlace, chip: nicchip3dTypes.NicChip | null): car
   };
 }
 
-/** The parts go into `parts` (they do not fade: they show once the solder side's copper and the serial label in `fades` have gone with the cooler). */
-export function nicInside(
+/** In steps. The parts go into `parts` (they do not fade: they show once the solder side's copper and the serial label in `fades` have gone with the cooler). */
+export function* nicInside(
   g: { parts: Group; fades: Group },
   c: cardtypes.CardPlace,
   options: cardtypes.CardOptions,
-): NicInside {
+): Generator<void, NicInside> {
   const { visual, slot, f } = c,
     Z = spec.HINGE_Z;
-  const cu = nicCopper(visual, f, c.tab),
+  const cu = yield* nicCopperSteps(visual, f, c.tab),
     geo = nicGeo(visual, slot),
-    built = nicParts(g.parts, visual, {
+    built = yield* nicPartsSteps(g.parts, visual, {
       f,
       Z,
       inX: NIC_BRACKET_X + spec.BRACKET_T,
@@ -55,7 +55,9 @@ export function nicInside(
     });
   // where each part stands on the standing card: its footprint as it is built, and how high its top stands off the PCB's top face
   const bodies = built.bodies.map((b) => ({ id: b.id, lie: spec.standIn(slot, b.rect, Z + b.h) }));
+  yield;
   nicBack(g.fades, visual, { f, Zp: Z - spec.PCB_T, cu });
+  yield;
   // the lit copper's frame: in the top face's group, shifted so the lanes' drawing (the card's band of the shared one) lands on the card; its plane stands just over the mask's face
   const lit = nicLanes(cu, slot),
     tr = new Group();

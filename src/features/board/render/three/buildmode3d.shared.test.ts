@@ -6,6 +6,7 @@ import { roomGeo } from '@/features/room/render/shell/room';
 import { Room3D } from '@/features/room/render/three/room3d';
 import { Monitor } from '@/features/room/render/three/props3d';
 import { BakeQueue } from '@/core/render/three/artlod';
+import { shared } from '@/core/render/three/paint';
 import { DESK_Y, MONITOR, SCREEN } from '../layout/layout';
 import { Machine3D } from './machine3d';
 import { maxedSnapshot, quietCanvas } from './testutil';
@@ -30,7 +31,7 @@ function asTexture(o: unknown): three.Texture {
 
 quietCanvas();
 
-/** The materials under `o` and the textures they hold. */
+/** The materials under `o` and the textures they hold, less those `disposeTree` leaves alone (`shareTex`). */
 const owned = (o: three.Object3D) => {
   const mats = new Set<three.Material>(),
     texs = new Set<three.Texture>();
@@ -42,7 +43,7 @@ const owned = (o: three.Object3D) => {
     for (const x of [m].flat()) {
       mats.add(x);
       for (const v of Object.values(x)) {
-        if (isTexture(v)) {
+        if (isTexture(v) && !shared.has(v)) {
           texs.add(asTexture(v));
         }
       }
@@ -61,7 +62,7 @@ test('the Build my PC scene shares no material or texture with the live room or 
     live = new Machine3D(snap, roomGeo(), { q: new BakeQueue(), chips: null, inRoom: true });
   const room = new Room3D(),
     monitor = new Monitor(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 });
-  monitor.set({ installed: true, powered: true, live: false, text: '' }, 12);
+  monitor.set({ installed: true, powered: true, live: false, text: '' });
   for (const [name, other] of [
     ['machine', live.root],
     ['room', room.root],

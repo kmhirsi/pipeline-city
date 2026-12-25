@@ -1,15 +1,16 @@
 // The held plug's frame (plughand3d.ts): on its spring toward the pointer (or a scripted step's goal), turned along its cable, squared to a socket
 // near it.
-import { Quaternion, Vector2, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector2, Vector3 } from 'three';
 import type * as threeTypes from 'three';
-import { must } from '@/core/render/must';
-import { disposeTree } from '@/core/render/three/geometry';
-import { freedom, middle, withinCable } from './cablerig3d';
+import { rayWithin } from './cablegeom3d';
+import { reachBall } from './cablereach3d';
+import { middle, withinCable } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
-import { T, V, fall, ghosted, preSeat, startInsert } from './plughandcore';
+import { T, V, fall, preSeat, startInsert } from './plughandcore';
 import type * as handTypes from './plughandtypes';
 import { hover, keepClear } from './plughover';
 import { SNAP_PX, snapWeight, springStep } from './plugmotion';
+import { chooseSocket } from './plugsocket';
 
 /** The spring that carries the plug to the pointer (per second, critically damped). */
 const OMEGA = 25;
@@ -20,23 +21,28 @@ const CLEAR = 80,
 /** Seconds of a scripted lift away from the socket, a carry to a socket; how far (as a share of the plug's engage) a lifted plug goes. */
 const AUTO_LIFT_S = 0.3,
   AUTO_CARRY_S = 0.4,
-  AUTO_LIFT = 3.2;
+  AUTO_LIFT = 3.2,
+  AUTO_LIFT_MAX = 500;
+/** The share of its pull the spring starts with, and the seconds to the whole of it: a plug pulled free does not leap to the pointer. */
+const SOFT = 0.2,
+  SOFT_S = 0.25;
 
 /** The camera and the canvas' place on screen. */
 interface View {
   cam: threeTypes.PerspectiveCamera;
   box: DOMRect;
 }
-/** A socket that takes the held plug. */
-interface Socket {
-  seat: cablerig3dTypes.Seat;
-  port: string | undefined;
-  build: cablerig3dTypes.CableRig['model'];
-}
 /** The plug's turn this frame, and the share of its cable's reach it may go out to. */
 interface Aim {
   turn: threeTypes.Quaternion;
   share: number;
+}
+
+/** Where the plug's spring takes it, its turn there, and the spring's pull (per second). */
+interface Aimed {
+  goal: threeTypes.Vector3;
+  turn: threeTypes.Quaternion;
+  w: number;
 }
 
 /** The held plug's turn: hanging along its cable (which leaves it along the deck toward its grommet, not down through the board), squared to the
@@ -65,31 +71,49 @@ function clearParts(l: handTypes.Live, goal: threeTypes.Vector3, turn: threeType
   reach(l, goal, { turn, share: REACH });
 }
 
-/** One step of the plug's spring toward `goal` and of its turn toward `turn`. */
-function spring(l: handTypes.Live, to: { goal: threeTypes.Vector3; turn: threeTypes.Quaternion }, dt: number): void {
+/** One step of the plug's spring (`w` per second) toward `goal` and of its turn toward `turn`. */
+function spring(l: handTypes.Live, to: Aimed, dt: number): void {
   const p = l.pose.at;
   for (const j of [0, 1, 2] as const) {
     const from = { x: p[j], v: l.vel.getComponent(j) };
-    const [x, v] = springStep(from, { goal: to.goal.getComponent(j), w: OMEGA }, dt);
+    const [x, v] = springStep(from, { goal: to.goal.getComponent(j), w: to.w }, dt);
     p[j] = x;
     l.vel.setComponent(j, v);
   }
   l.pose.q.slerp(to.turn, 1 - Math.exp(-dt * 14));
 }
 
-/** Where the pointer takes the plug: over what is under it, else on at the plug's height over the deck. */
+/**
+ * The plane a held plug goes on in: along its deck where the eye looks down on it, across the view where the eye looks along it (a cord held over
+ * the desk, seen from the side: along the deck a little pointer travel would take it to the eye, or out of the room).
+ */
+function carryPlane(n: Vector3, cam: threeTypes.PerspectiveCamera): Vector3 {
+  const back = cam.getWorldDirection(new Vector3()).negate(),
+    faces = back.dot(n),
+    down = MathUtils.clamp((Math.abs(faces) - 0.4) / 0.4, 0, 1),
+    deck = n.multiplyScalar(faces < 0 ? -down : down);
+  return deck.addScaledVector(back, 1 - down).normalize();
+}
+
+/**
+ * Where the pointer takes the plug: over what is under it, else on at the plug's height over the deck, and always on the pointer's ray: where the cable
+ * stops the plug, it comes toward the eye.
+ */
 function pointerGoal(h: handTypes.HandState, l: handTypes.Live, { cam, box }: View): Vector3 {
   const { n } = l.rig.deck,
     x = ((h.px - box.left) / box.width) * 2 - 1,
     y = -((h.py - box.top) / box.height) * 2 + 1;
   h.ray.setFromCamera(new Vector2(x, y), cam);
-  const { origin, direction } = h.ray.ray;
-  const on = hover({ o: T(origin), d: T(direction) }, l.space, { m: CLEAR, up: n });
-  if (on) {
-    return V(on);
-  }
-  const level = h.plane.setFromNormalAndCoplanarPoint(V(n), V(l.pose.at));
-  return h.ray.ray.intersectPlane(level, new Vector3()) ?? V(l.pose.at);
+  const { origin, direction } = h.ray.ray,
+    line = { o: T(origin), d: T(direction) },
+    on = hover(line, l.space, { m: CLEAR, up: n }),
+    plane = carryPlane(V(n), cam),
+    level = h.ray.ray.distanceToPlane(h.plane.setFromNormalAndCoplanarPoint(plane, V(l.pose.at))) ?? Infinity,
+    under = on ? V(on).distanceTo(origin) : level;
+  // (seen along the deck, what is under the pointer can be far behind the plug: it does not go there)
+  const far = Math.abs(plane.dot(V(n))) > 0.999 ? under : Math.min(under, level),
+    t = rayWithin(line, far, reachBall(l.rig, l.exits, { lengths: l.lengths, share: REACH }));
+  return h.ray.ray.at(t, new Vector3());
 }
 
 /** How near (px, on screen) the pointer is to a socket: to the point in front of its mouth, or the mouth itself (a pointer on the socket you see is
@@ -108,37 +132,6 @@ function screenDistance(h: handTypes.HandState, l: handTypes.Live, { cam, box }:
     const front = far(preSeat(l, seat));
     return Math.min(front, far(V(seat.at)));
   };
-}
-
-/** Put the plug a socket takes in the hand (in the rig's seat, as every model is built): its model and its strands' exits. */
-function swap(l: handTypes.Live, build: cablerig3dTypes.CableRig['model']): void {
-  const m = build(),
-    inner = must(l.plug.parent, 'plug parent');
-  ghosted(m);
-  inner.remove(l.plug);
-  disposeTree(l.plug);
-  inner.add(m.root);
-  l.plug = m.root;
-  l.build = build;
-  l.exits = m.strands;
-  l.free = freedom(l.rig, m.strands, l.lengths);
-}
-
-/** Of the rig's sockets, the one nearest the pointer takes the plug. */
-function chooseSocket(l: handTypes.Live, dist: (seat: cablerig3dTypes.Seat) => number): void {
-  const { rig } = l;
-  let best: Socket = { seat: rig.seat, port: rig.port, build: rig.model };
-  for (const a of rig.alts ?? []) {
-    const other = { seat: { at: a.at, axis: rig.seat.axis }, port: a.port, build: a.model ?? rig.model };
-    if (dist(other.seat) < dist(best.seat)) {
-      best = other;
-    }
-  }
-  if (best.build !== l.build) {
-    swap(l, best.build);
-  }
-  l.seat = best.seat;
-  l.port = best.port;
 }
 
 /** Whether a drop now plugs in (`near`: the pointer's screen distance to the socket); returns how square to it the plug turns. */
@@ -174,8 +167,12 @@ function playerHold(h: handTypes.HandState, l: handTypes.Live, { dt, cam }: hand
   if (!h.snapped) {
     clearParts(l, goal, turn);
   }
-  spring(l, { goal, turn }, dt);
+  // (it takes up the hand's speed as it comes free, with no jerk)
+  spring(l, { goal, turn, w: OMEGA * Math.min(1, SOFT + ((1 - SOFT) * l.t) / SOFT_S) }, dt);
 }
+
+/** How far a scripted pull lifts a plug off the point in front of its socket: a long one (a wall plug) is clear of it already. */
+const liftOf = (engage: number): number => Math.max(engage * 0.15, Math.min(engage * AUTO_LIFT, AUTO_LIFT_MAX));
 
 /** Where a scripted hold takes the plug `u` (0 to 1) of the way through, and how square to its socket. */
 function scriptGoal(l: handTypes.Live, auto: handTypes.Auto, u: number): { goal: Vector3; w: number } {
@@ -183,7 +180,7 @@ function scriptGoal(l: handTypes.Live, auto: handTypes.Auto, u: number): { goal:
     e = u * u * (3 - 2 * u),
     pre = preSeat(l);
   if (auto.dir === 'out') {
-    return { goal: pre.clone().addScaledVector(V(l.seat.axis), rig.engage * AUTO_LIFT * e), w: 1 - e };
+    return { goal: pre.clone().addScaledVector(V(l.seat.axis), liftOf(rig.engage) * e), w: 1 - e };
   }
   auto.from ??= V(l.pose.at);
   const lift = Math.sin(Math.PI * u) * rig.engage * 0.6;
@@ -219,7 +216,7 @@ function scriptHold(h: handTypes.HandState, held: { l: handTypes.Live; auto: han
   if (!out && u < 1) {
     clearParts(l, goal, turn);
   }
-  spring(l, { goal, turn }, dt);
+  spring(l, { goal, turn, w: OMEGA }, dt);
   endScript(h, l, auto);
 }
 

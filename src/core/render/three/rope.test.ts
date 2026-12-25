@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Rope, dist, hang, lengthOf, naturalLength } from './rope';
+import { Rope, dist, lengthOf, naturalLength } from './rope';
+import { UnsettledError, hang, hangSteps, settledOnly } from './ropesettle';
 import type * as ropeTypes from './rope';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -31,6 +32,29 @@ const insideBox = (q: ropeTypes.V3, box: { min: ropeTypes.V3; max: ropeTypes.V3 
   [0, 1, 2].every((j) => must(q[j]) > must(box.min[j]) + inset && must(q[j]) < must(box.max[j]) - inset);
 /** The most any point moved between two frames. */
 const mostMoved = (now: ropeTypes.V3[], last: ropeTypes.V3[]) => Math.max(...now.map((q, i) => dist(q, must(last[i]))));
+
+/** A cable no other test hangs. */
+const fresh = (): ropeTypes.RopeSpec => ({ a: { at: A, dir: [0, 0, 1] }, b: null, length: 777 });
+
+describe('a cable settled ahead', () => {
+  it('is asked for by its spec, settles a few steps at a time and then is there at once, the same curve', () => {
+    const asked = (): unknown => {
+      try {
+        return settledOnly(() => hang(fresh()));
+      } catch (error) {
+        return error;
+      }
+    };
+    const miss = asked();
+    expect(miss).toBeInstanceOf(UnsettledError);
+    expect(miss).toHaveProperty('spec', fresh());
+    const slices = [...hangSteps(fresh())];
+    expect(slices.length).toBeGreaterThan(3);
+    const whole = new Rope(fresh());
+    whole.step(420);
+    expect(asked()).toStrictEqual(whole.points());
+  });
+});
 
 describe('a hanging cable', () => {
   it('keeps its ends on the plugs, leaves each along its plug and keeps its length', () => {
@@ -239,5 +263,30 @@ describe('a held cable (a live rope)', () => {
     expect(cord.step(2000)).toBe(true);
     cord.setEnds(spec.a, null);
     expect(cord.resting).toBe(true);
+  });
+
+  it('goes on with the push its free end is let go with, and is taken in to a new length', () => {
+    const line = Array.from({ length: 12 }, (_, i): ropeTypes.V3 => [i * 100, 0, 0]),
+      from: ropeTypes.RopeEnd = { at: [0, 0, 0], dir: [1, 0, 0] },
+      loose = { a: from, b: null, length: 1100, n: 12, lead: 100 };
+    const still = new Rope(loose, { live: true, start: line }),
+      thrown = new Rope(loose, { live: true, start: line, push: [0, 0, 10] });
+    still.step(1);
+    thrown.step(1);
+    expect(still.tip().at[2]).toBeCloseTo(0);
+    expect(thrown.tip().at[2]).toBeGreaterThan(5);
+    thrown.resize(600);
+    thrown.step(600);
+    const long = lengthOf(thrown.points());
+    expect(long).toBeGreaterThan(570);
+    expect(long).toBeLessThan(630);
+  });
+
+  it('gives its points between two steps, for a frame that falls between them', () => {
+    const rope = new Rope({ a: spec.a, b: null, length: 800 }, { live: true });
+    rope.step(20);
+    const [from, half, to] = [0, 0.5, 1].map((k) => rope.tip(k).at);
+    expect(dist(must(from), must(half))).toBeCloseTo(dist(must(half), must(to)), 6);
+    expect(rope.points().at(-1)).toStrictEqual(to);
   });
 });

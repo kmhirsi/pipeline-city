@@ -1,5 +1,5 @@
 // One live face (chips3d.ts): the plane over a part's baked art, and the drawing of its view's layer on it.
-import { AdditiveBlending, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import type * as threeTypes from 'three';
 import type { Container } from 'pixi.js';
 import { DECODE_SRGB, rawSrgb } from '@/core/render/three/artlod';
@@ -8,16 +8,14 @@ import { shareTex } from '@/core/render/three/geometry';
 import { seeThrough } from '@/core/render/three/pick';
 import { drawLive } from './bake';
 
-/** `nictrace`: a network card's copper, lit (nictrace.ts), on the card's component side; the others are dies. */
-export type ChipKind = 'die' | 'gpu' | 'npu' | 'tpm' | 'nic' | 'router' | 'nictrace';
+/** Whose die a face shows. */
+export type ChipKind = 'die' | 'gpu' | 'npu' | 'tpm' | 'nic' | 'router';
 
 /** Where a face stands: its layout rect at depth `z`, and its card's slot (a card's face only). */
 export interface FaceAt {
   rect: artlodTypes.Rect;
   z: number;
   slot?: string | undefined;
-  /** A lit copper's fade-in band over the zoom (a card's, with its dies); the network card's by default. */
-  band?: readonly [number, number] | undefined;
 }
 
 export interface Face extends FaceAt {
@@ -34,22 +32,11 @@ export interface Face extends FaceAt {
 
 /** The face of the `kind` view under `parent`, hidden until it first draws. */
 export function makeFace(parent: threeTypes.Object3D, kind: ChipKind, at: FaceAt): Face {
-  // (the copper's light is added to the mask under it, as the board's traces are: `BoardLive3D`)
-  const light =
-    kind === 'nictrace'
-      ? {
-          blending: AdditiveBlending,
-          toneMapped: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        }
-      : {};
-  const mat = new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, ...light });
+  const mat = new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 });
   const mesh = seeThrough(new Mesh(new PlaneGeometry(1, 1), mat));
   mesh.visible = false;
   parent.add(mesh);
-  const { rect, z, slot, band } = at;
+  const { rect, z, slot } = at;
   return {
     kind,
     parent,
@@ -62,7 +49,6 @@ export function makeFace(parent: threeTypes.Object3D, kind: ChipKind, at: FaceAt
     size: '',
     at: -Infinity,
     ...(slot === undefined || slot === '' ? {} : { slot }),
-    ...(band ? { band } : {}),
   };
 }
 

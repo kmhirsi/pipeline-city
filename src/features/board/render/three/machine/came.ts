@@ -1,23 +1,21 @@
 // The parts a patch adds (machine3d.ts, `patch`): each built alone and merged alone, as the build does it, with the boxes the cables go round.
-import { Box3, Group } from 'three';
+import { Group } from 'three';
 import { mergeSiblings } from '@/core/render/three/merge';
 import { shareMaterials } from '@/core/render/three/sharing';
 import { lowDetail } from '@/core/render/three/detail';
 import { slotRects } from '../slots3d';
 import { buildRamMap } from './rammap';
 import { fill } from './fill';
+import { solidsOf } from './ready';
 import { addPart, partContext, relist } from './list';
-import type { Diff, MachineParts, Object3D, PartBuild, Snapshot } from './types';
+import type * as listTypes from './list';
+import type { Diff, MachineParts, Object3D, Snapshot } from './types';
 
 /** The boxes the cables go round, of the parts just made. */
-function takeSolids(m: MachineParts, made: readonly PartBuild[]): void {
-  for (const b of made) {
-    for (const ob of b.obstacles) {
-      ob.updateWorldMatrix(true, true);
-      const box = new Box3().setFromObject(ob);
-      if (!box.isEmpty()) {
-        m.solids.set(ob, { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] });
-      }
+function takeSolids(m: MachineParts, made: readonly listTypes.Added[]): void {
+  for (const { b, solids } of made) {
+    for (const [ob, box] of solids ?? solidsOf(b)) {
+      m.solids.set(ob, box);
     }
   }
 }
@@ -47,7 +45,8 @@ export function addCame(m: MachineParts, s: Snapshot, { gone, came }: Diff): Obj
   m.rects = slotRects(s);
   const ctx = partContext(m),
     made = came.map((d) => addPart(m, d, ctx)),
-    added: Object3D[] = made.flatMap((b) => b.roots);
+    // (a part built ahead is merged already)
+    added: Object3D[] = made.filter((x) => x.solids === null).flatMap((x) => x.b.roots);
   relist(m);
   takeSolids(m, made);
   if (gone.some((d) => d.kind === 'ram') || came.some((d) => d.kind === 'ram')) {

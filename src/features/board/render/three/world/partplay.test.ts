@@ -7,23 +7,13 @@ import type { Program } from '@/core/render/three/compile';
 import { dev } from '@/core/ui/testdata';
 import type { DeviceSnap } from '@/worker/game/types';
 import { PSU_BODY, PSU_COVER } from '../basement3d';
-import {
-  arrive,
-  boardOf,
-  callOff,
-  changeOf,
-  few,
-  finish,
-  landed,
-  leave,
-  moving,
-  newMoves,
-  stepMoves,
-} from './partplay';
+import { boardOf, changeOf, few } from './change';
+import type * as changeTypes from './change';
+import { arrive, callOff, finish, landed, leave, moving, newMoves, stepMoves } from './partplay';
 import type * as partplayTypes from './partplay';
 
 type Object3D = threeTypes.Object3D;
-type Change = partplayTypes.Change;
+type Change = changeTypes.Change;
 type Link = partplayTypes.Link;
 
 const TIERS = { boardTier: 0, caseTier: 0 };
@@ -162,11 +152,14 @@ describe('a part that goes', () => {
     leave(mv, m, { ...at([cpu, ram], change), link: linker().link });
     expect(run(mv)).toBe(1);
     expect(m.of('dev2').visible).toBe(false);
+    // (it comes in again from where it left, and no machine is to follow)
     callOff(mv);
+    expect(mv.outKey).toBe('');
+    stepMoves(mv, 0.2);
     expect(m.of('dev2').visible).toBe(true);
+    expect(run(mv)).toBe(0);
     expect(m.of('dev2').position.z).toBe(0);
     expect(m.latch.rotation.x).toBeCloseTo(0);
-    expect(mv.outKey).toBe('');
     expect(m.holdDetail).toHaveBeenLastCalledWith([]);
     // (nothing was on its way: a call with no way out changes nothing)
     m.of('dev2').visible = false;
@@ -178,7 +171,7 @@ describe('a part that goes', () => {
     const m = host([cpu, ram, ram2]),
       mv = newMoves(),
       { link } = linker(),
-      monitor = dev({ id: 'dev7', spec: 'mon0', kind: 'display', slot: 'desk0' });
+      monitor = dev({ id: 'dev7', spec: 'display0', kind: 'display', slot: 'desk0' });
     const none = changeOf([cpu], [cpu, ram]),
       away = changeOf([monitor], []);
     expect(leave(mv, m, { ...at([cpu], none), link })).toBe(false);
@@ -259,10 +252,14 @@ describe('a part that came', () => {
     expect(m.of('dev2').visible).toBe(true);
   });
 
-  it("holds a power supply's shroud cover off while the supply goes in, then puts it back on", () => {
+  it("takes a power supply's shroud cover off before the supply goes in, then puts it back on", () => {
     const m = host([psu]),
       mv = newMoves();
     arrive(mv, m, at([psu], changeOf([], [psu])));
+    expect(m.of('cover').visible).toBe(true);
+    expect(m.of('dev4').visible).toBe(false);
+    expect(mv.anims[0]).toMatchObject({ kind: 'shroud', dir: 'out' });
+    stepMoves(mv, 5);
     expect(m.of('cover').visible).toBe(false);
     expect(mv.anims[0]?.kind).toBe('psu');
     run(mv);
@@ -271,7 +268,55 @@ describe('a part that came', () => {
     expect(m.of('dev4').visible).toBe(true);
   });
 
-  it('ends the motions of the machine before it: a new change cuts them short', () => {
+  it('holds the cover off when an old supply just came out: it is off already', () => {
+    const psu2 = dev({ id: 'dev8', spec: 'psu1', kind: 'psu', slot: 'atx0' }),
+      m = host([psu2]),
+      mv = newMoves();
+    arrive(mv, m, at([psu2], changeOf([psu], [psu2])));
+    expect(m.of('cover').visible).toBe(false);
+    expect(mv.anims[0]?.kind).toBe('psu');
+    run(mv);
+    expect(m.of('cover').position.toArray()).toStrictEqual([0, 0, 0]);
+  });
+
+  it('turns back where it is when it is taken out again on its way in', () => {
+    const m = host([cpu, ram]),
+      mv = newMoves(),
+      out = { ...at([cpu, ram], changeOf([cpu, ram], [cpu]), 'gone'), link: linker().link };
+    arrive(mv, m, at([cpu, ram], changeOf([cpu], [cpu, ram])));
+    stepMoves(mv, 0.3);
+    const { z } = m.of('dev2').position;
+    expect(leave(mv, m, out)).toBe(true);
+    expect(mv.outKey).toBe('gone');
+    stepMoves(mv, 0.01);
+    expect(Math.abs(m.of('dev2').position.z - z)).toBeLessThan(150);
+    expect(run(mv)).toBe(1);
+    expect(m.of('dev2').visible).toBe(false);
+    expect(leave(mv, m, out)).toBe(false);
+  });
+
+  it('ends its way quickly when another change waits, and the machine then follows', () => {
+    const m = host([cpu, ram]),
+      slow = host([cpu, ram]),
+      mv = newMoves(),
+      alone = newMoves(),
+      out = { ...at([cpu, ram], changeOf([cpu, ram], [ram]), 'gone'), link: linker().link };
+    arrive(mv, m, at([cpu, ram], changeOf([cpu], [cpu, ram])));
+    arrive(alone, slow, at([cpu, ram], changeOf([cpu], [cpu, ram])));
+    expect(leave(mv, m, out)).toBe(true);
+    expect(mv.outKey).toBe('');
+    stepMoves(mv, 0.1);
+    stepMoves(alone, 0.1);
+    expect(m.of('dev2').position.z).toBeLessThan(slow.of('dev2').position.z);
+    expect(run(mv)).toBe(1);
+    expect(m.of('dev2').position.z).toBe(0);
+    expect(mv.rush).toBe(false);
+    // (the frame asks again: the CPU goes now)
+    expect(leave(mv, m, out)).toBe(true);
+    expect(mv.anims[0]?.kind).toBe('cpu');
+  });
+
+  it('ends the motions of the machine before it: a new machine cuts them short', () => {
     const m = host([cpu, ram]),
       mv = newMoves();
     arrive(mv, m, at([cpu, ram], changeOf([], [cpu, ram])));
@@ -297,7 +342,7 @@ describe('a new machine that takes the place of the old one', () => {
     expect(mv.on).toBe(next);
     expect(mv.outKey).toBe('');
     expect(old.of('dev2').visible).toBe(false); // (its way out ended with the old machine)
-    expect(mv.anims[0]?.kind).toBe('psu');
+    expect(mv.anims[0]?.kind).toBe('shroud');
     landed(mv, old);
     expect(moving(mv)).toBe(false);
     expect(next.of('dev4').visible).toBe(true);

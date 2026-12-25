@@ -1,6 +1,7 @@
 import { Group, Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
 import * as rope from '@/core/render/three/rope';
+import { rayWithin } from './cablegeom3d';
 import * as cablerig3d from './cablerig3d';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -61,6 +62,32 @@ function assert_hangs_a_loose_cable_from_its_grommet_each_strand(): void {
 
 const home = (r: cablerig3d.CableRig) => r.seated(r.model().strands),
   end = (r: cablerig3d.CableRig) => ({ at: [...r.seat.at] as rope.V3, q: new Quaternion() });
+
+describe('a loose plug made for another socket', () => {
+  const other = new Group(),
+    exits: rope.RopeEnd[] = [
+      { at: [-40, 600, 380], dir: [0, 0, 1] },
+      { at: [40, 600, 380], dir: [0, 0, 1] },
+    ],
+    r: cablerig3d.CableRig = {
+      ...rig(),
+      port: 'board',
+      alts: [{ port: 'card', at: [0, 100, 300], model: () => ({ root: other, strands: exits }) }],
+    };
+
+  it('keeps the model of that socket, and the length it has there', () => {
+    const w = cablerig3d.withPlug(r, 'card');
+    expect(w.model().root).toBe(other);
+    expect(w.seated(exits).map((s) => s.at(-1))).toStrictEqual([
+      [-40, 100, 380],
+      [40, 100, 380],
+    ]);
+  });
+
+  it.each([undefined, 'board', 'none'])('is the rig itself for the port %s', (port) => {
+    expect(cablerig3d.withPlug(r, port)).toBe(r);
+  });
+});
 
 function assert_takes_the_first_part_of_a_polyline_by_length_spr(): void {
   const p: rope.V3[] = [
@@ -149,6 +176,25 @@ describe('a cable rig', () => {
     expect(rope.dist(p, from)).toBeCloseTo(500);
     expect(p[0]).toBeCloseTo(400);
     expect(cablerig3d.withinReach([300, 0, 300], from, { reach: 500, n: [0, 0, 1] })).toStrictEqual([300, 0, 300]);
+  });
+
+  it('slides a point over the top of its reach, with no jump', () => {
+    const from: rope.V3 = [0, 0, 0];
+    let last = cablerig3d.withinReach([800, 0, 0], from, { reach: 500, n: [0, 0, 1] });
+    for (let z = 10; z <= 2000; z += 10) {
+      const p = cablerig3d.withinReach([800, 0, z], from, { reach: 500, n: [0, 0, 1] });
+      expect(rope.dist(p, from)).toBeCloseTo(500);
+      expect(rope.dist(p, last), `at height ${z}`).toBeLessThan(40);
+      last = p;
+    }
+  });
+
+  it('keeps a plug that its cable stops on the ray of the pointer', () => {
+    const ray = { o: [0, 0, 1000] as rope.V3, d: [0, 0, -1] as rope.V3 };
+    expect(rayWithin(ray, 900, { at: [0, 0, 0], r: 300 })).toBe(900);
+    expect(rayWithin(ray, Infinity, { at: [0, 0, 0], r: 300 })).toBe(1300);
+    // (a ray that misses the ball: the point of it nearest the ball)
+    expect(rayWithin(ray, Infinity, { at: [900, 0, 200], r: 300 })).toBe(800);
   });
 
   it('lets a plug go only as far as its cable reaches: the length each strand has seated', () => {

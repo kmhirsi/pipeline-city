@@ -21,7 +21,7 @@ const roomRect = ({ held }: Scope): Box => {
     throw new Error('the overview frames the room once it is built');
   }
   const x0 = Math.max(WINDOW.x, g.desk.x0 - 16_900) - 1200,
-    y0 = Math.min(TRAY.y, ROUTER_SPOT.y, g.clock.y, VIEW_TOP) - 1200;
+    y0 = Math.min(TRAY.y, ROUTER_SPOT.y, VIEW_TOP) - 1200;
   return { x: x0, y: y0, w: Math.max(g.desk.x1, CASE.x + CASE.w) + 1200 - x0, h: g.ys + 7000 - y0 };
 };
 /**

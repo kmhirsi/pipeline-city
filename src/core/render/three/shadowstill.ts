@@ -28,6 +28,22 @@ export class StillPictures {
     return s?.epoch === epoch && sameSize(s.rt, map) ? s.rt : undefined;
   }
 
+  /**
+   * `l`'s last still picture, of whatever epoch, if it is its map's size and not out of date (`expire`). A caster that has joined the movers since
+   * stands in it where it stood then.
+   */
+  last(l: Light, map: threeTypes.RenderTarget): WebGLRenderTarget | undefined {
+    const s = this.pictures.get(l);
+    return s && s.epoch !== -1 && sameSize(s.rt, map) ? s.rt : undefined;
+  }
+
+  /** Every still picture is out of date. */
+  expireAll(): void {
+    for (const s of this.pictures.values()) {
+      s.epoch = -1;
+    }
+  }
+
   /** `l`'s still picture, made or resized to its map, marked as of `epoch`. */
   at(l: Light, map: threeTypes.RenderTarget, epoch: number): WebGLRenderTarget {
     let s = this.pictures.get(l);
@@ -53,16 +69,21 @@ export class StillPictures {
     return s.rt;
   }
 
-  /** Copies the depth of `from` into `to`. */
+  /**
+   * Copies the depth of `from` into `to`. three leaves the canvas bound after the copy, and the shadow pass runs inside the scene's render: the
+   * scene's own target is bound again, or the scene draws on the canvas and its target stays black for that frame.
+   */
   copy(from: threeTypes.RenderTarget, to: threeTypes.RenderTarget): void {
-    const source = from.depthTexture,
+    const { r } = this,
+      source = from.depthTexture,
       target = to.depthTexture;
     if (!source || !target) {
       throw new Error('a shadow map to copy has no depth texture');
     }
-    this.r.state.setScissorTest(false);
-    this.r.state.buffers.depth.setMask(true);
-    this.r.copyTextureToTexture(source, target);
+    r.state.setScissorTest(false);
+    r.state.buffers.depth.setMask(true);
+    r.copyTextureToTexture(source, target);
+    r.setRenderTarget(r.getRenderTarget(), r.getActiveCubeFace(), r.getActiveMipmapLevel());
   }
 
   /** `l`'s still picture is out of date. */

@@ -43,7 +43,11 @@ function moveCable({ env, labels, at: { cx, cy } }: Moving, c: Cord & Held): voi
 function moveKey({ env, labels, at: { cx, cy } }: Moving, c: Key & Held, id: string | null): void {
   c.over = id === 'usb' || id === `key:${c.key}` || (env.inside(cx, cy) && env.onPort(cx, cy)) ? 'usb' : null;
   const over = filled(c.over);
-  labels.set(filled(c.why) && over ? c.why : c.name, over && !filled(c.why));
+  const takes = over && !filled(c.why);
+  labels.set(filled(c.why) && over ? c.why : c.name, takes);
+  if (!c.plugged) {
+    env.keys.move({ cx, cy }, takes);
+  }
 }
 
 function movePart({ env, labels, at }: Moving, c: Part & Held, id: string | null): void {

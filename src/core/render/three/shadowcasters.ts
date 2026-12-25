@@ -5,6 +5,14 @@ import type * as threeTypes from 'three';
 import { boundsOf, boundsUnder, casterPrint, isMesh, layersUnder, printOf } from './shadowbounds';
 import type * as reachTypes from './shadowreach';
 
+/** `userData` key of an object that is always a mover. */
+const MOVER = 'mover';
+
+/** `o` moves often: the shadow cache always keeps it, and what is under it, out of the still pictures (`Movers`). */
+export function alwaysMoves(o: threeTypes.Object3D): void {
+  o.userData[MOVER] = true;
+}
+
 /** Is `o`, or an ancestor of it, in `set`? */
 export function within(o: threeTypes.Object3D, set: ReadonlySet<threeTypes.Object3D>): boolean {
   for (let p: threeTypes.Object3D | null = o; p; p = p.parent) {
@@ -30,26 +38,35 @@ export class CasterScan {
   /** Each spinning part's fingerprint at the last scan: it does not make a mover, only a change. */
   private spins = new Map<threeTypes.Object3D, number>();
   private nextSpins = new Map<threeTypes.Object3D, number>();
+  /** Each spinning part's seat at the last scan: its parent's fingerprint. */
+  private seats = new Map<threeTypes.Object3D, number>();
+  private nextSeats = new Map<threeTypes.Object3D, number>();
   /** This scan's changed casters, and how many of its casters the last scan did not see. */
   private fresh: threeTypes.Object3D[] = [];
   private added = 0;
+  /** The objects shown now that are always movers (`alwaysMoves`). */
+  always: threeTypes.Object3D[] = [];
 
   constructor(private readonly reach: reachTypes.LightReach) {}
 
   /**
-   * Walks `root` (every world matrix set). A spinning part (`userData.spin`, a fan's rotor) is no mover: it would move every frame. Its turn
-   * counts as a change, so a catch-up redraws. A mesh whose vertices move under a still matrix (`userData.live`, a held cable) changes on
+   * Walks `root` (every world matrix set). A spinning part (`userData.spin`, a fan's rotor) is no mover for its turn: it would move every frame. Its
+   * turn counts as a change, so a catch-up redraws. It is one when what carries it moves (`carried`). A mesh whose vertices move under a still matrix (`userData.live`, a held cable) changes on
    * every scan. A caster in `movers` (or under one) may go from view: no still picture holds it.
    */
   changes(root: threeTypes.Object3D, movers: ReadonlySet<threeTypes.Object3D>): Changes {
     this.next.clear();
     this.nextSpins.clear();
+    this.nextSeats.clear();
     this.fresh = [];
     this.added = 0;
+    this.always = [];
     this.reach.newScan();
     this.walk(root);
     const stale = this.lost(movers),
-      { seen, spins } = this;
+      { seen, spins, seats } = this;
+    this.seats = this.nextSeats;
+    this.nextSeats = seats;
     this.seen = this.next;
     this.next = seen;
     this.spins = this.nextSpins;
@@ -64,6 +81,9 @@ export class CasterScan {
     if (o.userData['spin'] === true) {
       this.spin(o);
       return;
+    }
+    if (o.userData[MOVER] === true) {
+      this.always.push(o);
     }
     if (isMesh(o) && o.castShadow) {
       this.caster(o);
@@ -80,6 +100,16 @@ export class CasterScan {
       this.reach.touch(o, boundsUnder(o, _bounds), layersUnder(o));
     }
     this.nextSpins.set(o, h);
+    this.carried(o);
+  }
+
+  /** A rotor carried by a part that moves is a mover as the part is: the still pictures kept its shadow where the part had come from. */
+  private carried(o: threeTypes.Object3D): void {
+    const at = o.parent ? printOf(o.parent) : 0;
+    if (this.seats.get(o) !== at) {
+      this.fresh.push(o);
+    }
+    this.nextSeats.set(o, at);
   }
 
   private caster(m: threeTypes.Mesh): void {

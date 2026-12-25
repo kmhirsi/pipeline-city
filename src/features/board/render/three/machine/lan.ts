@@ -2,9 +2,11 @@
 // case's rear panel, the board's or a network card's. On the studio's wall its router end is in the router's first LAN jack.
 import { Group } from 'three';
 import { tag } from '@/core/render/three/pick';
+import { routerSolids } from '../roomwall';
+import { routerTier } from '../studiowall3d';
 import { hangPts } from '../wires3d';
 import { netVisible, nth } from './keys';
-import { addRig } from './rigs';
+import { addRig, pieceOf } from './rigs';
 import type { Env, Jack, MachineParts, Outside, Seat } from './types';
 import { boardJackAt, jacksOf } from './lan-jacks';
 import { routerEnd, plugFor, leadOf } from './lan-ends';
@@ -15,18 +17,21 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
   if (!o.has('lan') || !(w || (netVisible(s) && m.inRoom))) {
     return;
   }
-  const g = tag(new Group(), 'cable.lan'),
-    lead = leadOf(s),
+  const lead = leadOf(s),
     { look } = lead;
   const jacks = jacksOf(o);
   // (no jack at all, a board without one and no card: the plug waits at the board's place, and nothing takes it)
   const picked = s.net?.port.kind === 'nic' ? jacks.find((j) => j.port === s.net?.port.deviceId) : undefined,
     now: Jack = picked ?? jacks[0] ?? { port: 'board', kind: 'rj45', at: boardJackAt() };
-  const fixed = routerEnd(o, lead, now);
-  g.add(fixed.root);
-  const from = nth(fixed.strands, 0);
+  const fits = JSON.stringify([lead, now.kind, routerTier(s.net?.router?.id), o.w?.plan.router.lan]),
+    fixed = pieceOf(m, { id: 'router end', from: fits }, () => routerEnd(o, lead, now)),
+    g = tag(new Group().add(fixed.root), 'cable.lan'),
+    from = nth(fixed.strands ?? [], 0);
   const seat: Seat = { at: now.at, axis: [-1, 0, 0] },
-    env: Env = o.stage ?? { planes: o.room.planes, solids: [o.caseBox] },
+    env: Env = o.stage ?? {
+      planes: o.room.planes,
+      solids: [...o.room.solids, ...routerSolids(routerTier(s.net?.router?.id))],
+    },
     // (a patch lead holds its bends wide: it leaves each boot straight for four of its radius)
     hang = { slack: 1.1, extra: 600, stiff: 0.6, n: 30, lead: look.r * 4 },
     plug = plugFor(lead, seat);
@@ -40,6 +45,7 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
       env,
       fixed: [from],
       model: plug(now),
+      fits,
       seat,
       canSeat: true,
       engage: 380,

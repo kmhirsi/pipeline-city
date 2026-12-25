@@ -3,11 +3,10 @@
 // `feed`). The sim has changed by then (the part is gone, its cables with it), so the hand reads the cables as the shown machine has them
 // meanwhile, and tells the sim nothing.
 import { connectCable, disconnectCable, snapshot } from '@/app/store';
-import type { PlugHand } from '../plughand3d';
 import type * as handTypes from '../plughandtypes';
 import { takeBack } from '../plugreel';
+import type { HandPool } from './handpool';
 import type * as partplayTypes from './partplay';
-import { CABLE_QUICK, QUICK } from './partsteps';
 import type * as partstepsTypes from './partsteps';
 import type { Scope } from './world';
 
@@ -19,6 +18,20 @@ interface Reeling {
   pulled: Set<string>;
   held: Set<string>;
   runs: number;
+  /** How many of them are of a chain. */
+  quicks: number;
+}
+
+/** How many times quicker the hands move the cables of a chain. */
+const CHAIN = 1.6;
+
+type Hand = Parameters<Parameters<HandPool['use']>[0]>[0];
+
+/** What the steps work with: the hands, whose pace they set (`Moves.pace`), and what they did. */
+interface Work {
+  pool: HandPool;
+  moves: partplayTypes.Moves;
+  r: Reeling;
 }
 
 const plugged = (id: string): boolean => snapshot.peek()?.cables.find((c) => c.id === id)?.connected === true;
@@ -48,13 +61,21 @@ function hostOf(s: Scope, r: Reeling, toast: HandHost['toast']): HandHost {
   };
 }
 
-/** A step of the hand plays: the hand reads the shown machine's cables meanwhile. */
-async function run(r: Reeling, step: () => Promise<unknown>): Promise<void> {
+/** A step of a hand plays: the hands read the shown machine's cables meanwhile, and go quicker while cables of a chain (`quick`) move. */
+async function run({ r, pool, moves }: Work, quick: boolean, step: (hand: Hand) => Promise<unknown>): Promise<void> {
   r.runs++;
+  if (quick) {
+    r.quicks++;
+    moves.pace = Math.max(moves.pace, CHAIN);
+  }
   try {
-    await step();
+    await pool.use(step);
   } finally {
     r.runs--;
+    if (quick) {
+      r.quicks--;
+      moves.pace = r.quicks > 0 ? moves.pace : 1;
+    }
   }
 }
 
@@ -62,56 +83,47 @@ async function run(r: Reeling, step: () => Promise<unknown>): Promise<void> {
 const seated = (r: Reeling, m: partplayTypes.Host, id: string): boolean =>
   m.built?.get(id)?.seated === true && !r.pulled.has(id);
 
-/** The hand's steps on the cables of the machine `m`. `moves`: whose pace they set (`Moves.pace`). */
-const handOn = (
-  { hand, moves }: { hand: PlugHand; moves: partplayTypes.Moves },
-  r: Reeling,
-  m: partplayTypes.Host,
-): CableHand => ({
-  has: (id) => (m.rig?.(id) ?? null) !== null,
-  plugged: (id) => seated(r, m, id),
-  pull: async (id, quick) =>
-    run(r, async () => {
-      moves.pace = quick ? QUICK : 1;
-      try {
-        await hand.pullOut(id, quick ? CABLE_QUICK : 1);
-      } finally {
-        moves.pace = 1;
-      }
-    }),
-  out: async (id) =>
-    run(r, async () => {
-      if (await takeBack(hand, { id, plugged: seated(r, m, id) })) {
+/** The hands' steps on the cables of the machine `m`. */
+function handOn(work: Work, m: partplayTypes.Host): CableHand {
+  const { r, pool } = work;
+  return {
+    has: (id) => (m.rig?.(id) ?? null) !== null,
+    plugged: (id) => seated(r, m, id),
+    pull: async (id) => run(work, true, async (hand) => hand.pullOut(id)),
+    out: async (id, quick) =>
+      run(work, quick, async (hand) => {
+        if (await takeBack(hand, { id, plugged: seated(r, m, id) })) {
+          r.held.add(id);
+        }
+      }),
+    in: async (id, quick) => run(work, quick, async (hand) => hand.feed(id, plugged(id))),
+    stop: () => {
+      pool.cancel();
+    },
+    hold: (ids) => {
+      m.letRun?.(r.held);
+      r.held.clear();
+      r.pulled.clear();
+      m.holdBack?.(ids);
+      for (const id of ids) {
         r.held.add(id);
       }
-    }),
-  in: async (id) => run(r, async () => hand.feed(id, plugged(id))),
-  stop: () => {
-    hand.cancel();
-  },
-  hold: (ids) => {
-    m.letRun?.(r.held);
-    r.held.clear();
-    r.pulled.clear();
-    m.holdBack?.(ids);
-    for (const id of ids) {
-      r.held.add(id);
-    }
-  },
-  free: (ids) => {
-    m.letRun?.(ids);
-    for (const id of ids) {
-      r.held.delete(id);
-      r.pulled.delete(id);
-    }
-  },
-});
+    },
+    free: (ids) => {
+      m.letRun?.(ids);
+      for (const id of ids) {
+        r.held.delete(id);
+        r.pulled.delete(id);
+      }
+    },
+  };
+}
 
-/** The hand's host in the game, and the hand's steps on a machine's cables once the hand is made (`bind`). */
+/** The hands' host in the game, and their steps on a machine's cables once they are there (`bind`). */
 export function reelHost(
   s: Scope,
   toast: HandHost['toast'],
-): { host: HandHost; bind: (hand: PlugHand) => partplayTypes.Reel } {
-  const r: Reeling = { pulled: new Set(), held: new Set(), runs: 0 };
-  return { host: hostOf(s, r, toast), bind: (hand) => (m) => handOn({ hand, moves: s.held.moves }, r, m) };
+): { host: HandHost; bind: (pool: HandPool) => partplayTypes.Reel } {
+  const r: Reeling = { pulled: new Set(), held: new Set(), runs: 0, quicks: 0 };
+  return { host: hostOf(s, r, toast), bind: (pool) => (m) => handOn({ pool, moves: s.held.moves, r }, m) };
 }

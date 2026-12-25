@@ -94,12 +94,14 @@ export function caseMats(
   return { body, inner, dark };
 }
 
+const LIGHTS = '#include <lights_fragment_begin>';
+
 /**
  * A window's glass: clear, so it adds no light of its own (a pale glass lit by a lamp hung a milky veil over the board), only its reflections
  * (a glass's 4 %, more toward grazing); its tint takes `tint` of the light through it. The reflections add whole (they are not the tint's share).
  */
 export function glassMat(tint: number): MeshStandardMaterial {
-  return new MeshStandardMaterial({
+  const m = new MeshStandardMaterial({
     color: 0x00_00_00,
     roughness: 0.03,
     metalness: 0,
@@ -111,4 +113,12 @@ export function glassMat(tint: number): MeshStandardMaterial {
     blendSrc: OneFactor,
     blendDst: OneMinusSrcAlphaFactor,
   });
+  // (a point light stands for a wide soft glow, such as the RGB's spill in front of this glass: mirrored, it hung as a white ball over the board)
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      LIGHTS,
+      `#define getPointLightInfo( lamp, at, light ) light = IncidentLight( vec3( 0.0 ), vec3( 0.0, 0.0, 1.0 ), false )\n${LIGHTS}`,
+    );
+  };
+  return m;
 }

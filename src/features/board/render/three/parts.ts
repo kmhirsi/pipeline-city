@@ -42,7 +42,7 @@ import type { Model, RadiatorAt } from './cooler3d';
 import { caseFan, fanDepth, fanPart } from './fans3d';
 import type { FanFit, Spin } from './fans3d';
 import { HINGE_Z, standIn } from './card3d';
-import { cardModel } from './cardmodel3d';
+import { cardModel, cardModelSteps } from './cardmodel3d';
 import type { Card3D } from './card3d';
 import { rearFanScrews } from './casedetail3d';
 import { sinkBody } from './sink3d';
@@ -143,6 +143,8 @@ export interface PartContext {
   readonly caseRgb: boolean;
   /** The loop's hoses, which fade with the cooler (read each frame: they are made after the parts). */
   readonly hoses: () => Object3D | null;
+  /** The card's model, built ahead in steps (`cardAhead`). */
+  readonly card?: Card3D;
 }
 
 export const emptyLists = (): Lists => ({
@@ -346,7 +348,7 @@ function cardPart(k: Kit, spec: SpecOf<'gpu' | 'npu' | 'nic'>): Built {
   const { b, d, visual } = k,
     i = idx(d.slot),
     { kind } = spec;
-  const c = cardModel(k.ctx, { kind, visual, slot: i, id: d.slot });
+  const c = k.ctx.card ?? cardModel(k.ctx, { kind, visual, slot: i, id: d.slot });
   model(k, c);
   c.pose(0);
   b.obstacles.push(c.root);
@@ -572,6 +574,16 @@ const emptyPart = (d: DeviceSnap): PartBuild => ({
   chips: [],
   cooler: null,
 });
+
+/** The context the part `d` is built in, with the model of a card made ahead of it, in steps. */
+export function* cardAhead(d: DeviceSnap, ctx: PartContext): Generator<void, PartContext> {
+  const spec = getSpec(d.spec);
+  if (spec?.kind !== 'gpu' && spec?.kind !== 'npu' && spec?.kind !== 'nic') {
+    return ctx;
+  }
+  const { kind, visual } = spec;
+  return { ...ctx, card: yield* cardModelSteps(ctx, { kind, visual, slot: idx(d.slot), id: d.slot }) };
+}
 
 /** Everything the part `d` adds to the machine. A part with no spec, or the display (the room's), adds nothing. */
 export function buildPart(d: DeviceSnap, ctx: PartContext): PartBuild {

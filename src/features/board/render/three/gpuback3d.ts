@@ -11,7 +11,9 @@ import type * as gpu3dTypes from './gpu3d';
 import { gpuDie, lookOf, uvSpan } from './gpukit3d';
 import { MM, passives } from './pcbkit3d';
 import type * as pcbkit3dTypes from './pcbkit3d';
+import type { MaskCopper } from './pcbcopper3d';
 import { decalMat, maskTop } from './pcbmask3d';
+import { partsCopper } from './pcbroute3d';
 
 /** Half the side of the cut-out behind the die. */
 const HOLE = 21 * MM;
@@ -150,6 +152,31 @@ function springBracket(g: threeTypes.Group, seat: { die: { x: number; y: number 
   g.add(screws(xs, 'z+', 2.6 * MM, mat(0xb9_ba_bf, { metalness: 0.85, roughness: 0.3 })));
 }
 
+/** The copper behind a die: the field of vias that comes through from its balls, between the capacitors, the runs that leave the field, the pour round it. */
+function backCopper(die: { x: number; y: number }, board: geometryTypes.RectLike): MaskCopper {
+  const pitch = 1.6 * MM,
+    at = (k: number): number => (k - 3) * pitch,
+    field = Array.from({ length: 49 }, (_, k) => ({
+      x: die.x + at(k % 7),
+      y: die.y + at(Math.floor(k / 7)),
+      gnd: k % 2 === 0,
+    })),
+    half = 5.6 * MM,
+    rows = [-1, 1].map((s) => ({
+      x: die.x - 7.6 * MM,
+      y: die.y + s * 7.5 * MM - 0.3 * MM,
+      w: 15.2 * MM,
+      h: 0.6 * MM,
+    }));
+  const cu = partsCopper({
+    board,
+    parts: [{ x: die.x - half, y: die.y - half, w: 2 * half, h: 2 * half }],
+    keep: rows,
+    seed: 77,
+  });
+  return { ...cu, vias: [...cu.vias, ...field] };
+}
+
 /**
  * The PCB behind a die, seen in a backplate's cut-out (`hole` its half-side) over the PCB's face at `Z`: the mask with its traces and vias and the
  * die's designator `ref`, the capacitor array behind the die, the X bracket and its four spring screws.
@@ -162,7 +189,13 @@ export function dieBack(
   const { key, die, hole, ref } = spec;
   const win = { x: die.x - hole, y: die.y - hole, w: 2 * hole, h: 2 * hole };
   const label = { x: die.x - hole + 2 * MM, y: die.y + hole - 2.5 * MM, s: ref, mm: 1.2 };
-  g.add(maskTop(key, { r: win, z: Z }, { mask: '#0d1016', trace: '#161b26', seed: 77, text: [label] }));
+  g.add(
+    maskTop(
+      key,
+      { r: win, z: Z },
+      { mask: '#0d1016', trace: '#161b26', seed: 77, text: [label], copper: () => backCopper(die, win) },
+    ),
+  );
   passives(g, dieCaps(die), Z);
   springBracket(g, { die, hole }, Z);
 }

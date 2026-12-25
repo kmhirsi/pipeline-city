@@ -36,9 +36,11 @@ export function viewSight(
   return { alpha, zoom, view, shown: alpha > 0.01 && shown(f.parent) };
 }
 
-/** A card's lit copper: it shows once the card lies flat, component side up (the card's parts band). */
-export function traceSight({ cam, H }: viewTypes.Eye, f: Face): { zoom: number; alpha: number } {
-  const { zoom } = viewOn(cam, H, { z: f.z, inv: frameOf(f.parent) }),
-    [lo, hi] = f.band ?? DEVICE_LOD.nic.parts;
-  return { zoom, alpha: shown(f.parent) ? smooth(lo, hi, zoom) : 0 };
+/** How much of a card's lit copper shows (0 to 1): it comes in over the zoom `band` (the network card's parts band by default), once the card stands under `parent` at depth `z`. */
+export function traceSight(
+  { cam, H }: viewTypes.Eye,
+  f: Pick<Face, 'parent' | 'z'> & { band?: readonly [number, number] | undefined },
+): number {
+  const [lo, hi] = f.band ?? DEVICE_LOD.nic.parts;
+  return shown(f.parent) ? smooth(lo, hi, viewOn(cam, H, { z: f.z, inv: frameOf(f.parent) }).zoom) : 0;
 }

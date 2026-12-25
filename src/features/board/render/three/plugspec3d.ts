@@ -95,7 +95,7 @@ export const rj45Jack = (k: number, cable: number, tone: number): Rj45Fit => ({
   tone,
 });
 
-/** A plug for a QSFP+ cage (qsfp3d.ts `qsfpFace`) built `k` units a mm: the card's cage and the router's are real size (`k` 23), the room's router has a small side cage. */
+/** A plug for a QSFP+ cage (qsfp3d.ts `qsfpFace`) built `k` units a mm: the card's cage and the router's are real size (`k` 23), the room's router stands a little smaller (`shelfJack`). */
 export const qsfpAt = (k: number, cable: number, tone: number): QsfpFit => ({
   k,
   body: { w: QSFPM.body.w * k, h: QSFPM.body.h * k },
@@ -103,12 +103,6 @@ export const qsfpAt = (k: number, cable: number, tone: number): QsfpFit => ({
   tone,
 });
 export const qsfpReal = (cable: number, tone: number): QsfpFit => qsfpAt(MM, cable, tone);
-/**
- * Units a mm of the room's router's side port when it is a QSFP+ cage (the edge router): the port is as wide as the board's rear RJ45 (`IO_Z.rj45`, which holds a 13.75 mm shell), so the
- * cage is drawn at the scale the board's jack is.
- */
-export const QSFP_SIDE_K = (IO_Z.rj45[1] - IO_Z.rj45[0]) / 13.75;
-export const qsfpSide = (cable: number, tone: number): QsfpFit => qsfpAt(QSFP_SIDE_K, cable, tone);
 
 /**
  * The board's rear I/O sockets (`ioShield`, casedetail3d.ts: the HDMI mouth 8 in from its shell, its corners cut 16; the RJ45 mouth 16 and 12 in

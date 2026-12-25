@@ -76,6 +76,8 @@ export function caseShadePatch(sh: { fragmentShader: string; uniforms?: Record<s
 type Lit = threeTypes.Material & { isMeshLambertMaterial?: boolean; isMeshStandardMaterial?: boolean };
 /** The materials shaded now (a Lambert shares its source's `userData`, so the mark is not kept there). */
 const done = new WeakSet<threeTypes.Material>();
+/** The end of a shaded material's program key: a copy that keeps the hooks keeps it too. */
+const MARK = '|case';
 const isLit = (m: Lit): boolean => m.isMeshLambertMaterial === true || m.isMeshStandardMaterial === true;
 /** A material's own compile hooks, as they were before it was shaded. */
 interface Hooks {
@@ -93,6 +95,9 @@ function shade(m: threeTypes.Material, was: Map<threeTypes.Material, Hooks>): vo
   // oxlint-disable-next-line typescript/unbound-method -- called with the material below, and put back on it as they were
   const { onBeforeCompile: before, customProgramCacheKey: key } = m;
   const fixed = m.customProgramCacheKey();
+  if (fixed.endsWith(MARK)) {
+    return; // (a fade's copy of a shaded one, `partfade.ts`: with a key of its own, each kind linked again at its first draw)
+  }
   was.set(m, { before, key });
   done.add(m);
   m.onBeforeCompile = function (
@@ -104,7 +109,7 @@ function shade(m: threeTypes.Material, was: Map<threeTypes.Material, Hooks>): vo
     caseShadePatch(sh);
   };
   // (read now: three's own key is the text of `onBeforeCompile`, which changes on the line above)
-  const shaded = `${fixed}|case`;
+  const shaded = `${fixed}${MARK}`;
   m.customProgramCacheKey = () => shaded;
   m.needsUpdate = true;
 }

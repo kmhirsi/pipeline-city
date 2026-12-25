@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PORT_Y, setLayoutTier } from '../layout/layout';
 import { plugRect } from '../devices';
 import * as routes from './routes';
-import { cordPath, cordPlan, cordRoute, cordSlack, CORD_END } from './cords';
 import { fanCordPlans, cordLen } from './fancords';
-import { pathLen } from '@/core/render/cable';
-import { roomGeo } from '@/features/room/render/shell/room';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -62,17 +59,5 @@ describe('loose cables lie where they would', () => {
   it('a fan cord that is out hangs on a cord a little longer than the way from its fixed end to its rest place', () => {
     expect.hasAssertions();
     assert_a_fan_cord_that_is_out_hangs_on_a_cord_a_little_();
-  });
-
-  it('a wall cord seated runs straight into its boot; out, it keeps its run and hangs to the plug', () => {
-    const geo = roomGeo();
-    const plan = cordPlan(geo).pcmains;
-    expect(cordPath(plan, plan.outlet, true).length).toBeGreaterThan(plan.route.length);
-    const out = cordPath(plan, plan.rest, false),
-      boot = [plan.rest[0], plan.rest[1] - CORD_END];
-    expect(must(out.at(-1))[0]).toBeCloseTo(must(boot[0]), 3);
-    expect(must(out.at(-1))[1]).toBeCloseTo(must(boot[1]), 3);
-    expect(pathLen(out)).toBeGreaterThan(pathLen(cordRoute(plan, plan.rest)) * 0.9);
-    expect(cordSlack(plan)).toBeGreaterThan(0);
   });
 });

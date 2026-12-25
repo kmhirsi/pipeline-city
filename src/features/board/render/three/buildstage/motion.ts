@@ -1,10 +1,11 @@
 // How a part comes out and goes in (`buildmotion.ts`): play the steps, seat the part, the hoses.
-import { linked, startPrograms } from '@/core/render/three/compile';
+import { linked } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import { findById } from '@/core/render/three/pick';
 import { devNode, isCableNode, isDevNode } from '@/features/board/sim/removal';
 import { deviceSpec } from '@/features/board/sim/board';
 import { coverOf, coverOff, partObject, startHoses, startMotion } from '../partmotion';
+import { changePrograms } from '../world/links';
 import { begin } from '../world/partplay';
 import type * as partplayTypes from '../world/partplay';
 import type { Anim, Dir, Object3D } from './types';
@@ -43,16 +44,30 @@ export abstract class StageMotion extends StageDoor {
     await this.play(node, kind, 'out');
   }
 
-  /** The part goes in, right after the rebuild that made it: a power supply with its shroud's cover held off, which then goes back on. */
+  /** The part goes in, right after the rebuild that made it: a power supply once its shroud's cover is off, which then goes back on. */
   protected async seat(node: string, kind: string): Promise<void> {
     const cover = coverOf(this.machine.root, kind),
-      // (the cover is out of sight while the supply goes in: it fades in on its own way back)
-      back = cover ? coverOff(cover) : null;
+      back = cover ? await this.uncover(cover, this.objectOf(node)) : null;
     await this.play(node, kind, 'in');
     if (cover && back) {
       back();
       await this.playAll([cover], 'shroud', 'in');
     }
+  }
+
+  /** A shroud's cover comes off before the supply `part` goes in, which stands out of sight meanwhile. Gives what puts the cover back at its seat, for its way in. */
+  private async uncover(cover: Object3D, part: Object3D | null): Promise<() => void> {
+    const at = cover.position.clone(),
+      seen = part?.visible === true;
+    if (part) {
+      part.visible = false;
+    }
+    await this.playAll([cover], 'shroud', 'out');
+    if (part) {
+      part.visible = seen;
+    }
+    cover.position.copy(at);
+    return coverOff(cover);
   }
 
   /** After the rebuild that took a power supply away: its shroud's cover, rebuilt in place, comes back from where it was left. */
@@ -108,8 +123,7 @@ export abstract class StageMotion extends StageDoor {
     if (objs.length === 0 || !this.programs.started) {
       return [];
     }
-    const { renderer, camera, scene } = this.ctx;
-    return startPrograms(renderer, scene, { cam: camera, fades: objs });
+    return changePrograms(this.ctx, this.machine, objs);
   }
 
   /**

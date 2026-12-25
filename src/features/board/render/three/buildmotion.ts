@@ -12,6 +12,8 @@ import type { Motion } from './motion/types';
 export { PUMP_TWIST } from './motion/keys';
 export type { Motion } from './motion/types';
 
+type V3 = readonly [number, number, number];
+
 /** The motion for a kind of part (every kind has one; an unknown kind gets the plain lift). */
 export function motionFor(kind: string): Motion {
   return MOTIONS[kind] ?? must(MOTIONS['tpm'], 'tpm motion');
@@ -31,13 +33,9 @@ export interface Pose {
   label: string;
   /** 0 at the seat, 1 at the end of the way out. */
   out: number;
-  /** A card tips about its short side (rad) as it is pulled out end first, and flattens as it is carried away. */
+  /** How far the part tips about its west foot (rad): a card as it is pulled out end first, an M.2 stick with its screw out. */
   tilt: number;
 }
-
-/** How far (layout units) a part presses in, and how far it rocks (rad), while a latch or a screw is worked. */
-const HOLD_PRESS = -14,
-  HOLD_ROCK = 0.012;
 
 const ease = (t: number): number => t * t * (3 - 2 * t);
 const unit = (x: number): number => Math.max(0, Math.min(1, x));
@@ -68,24 +66,19 @@ export function poseAt(m: Motion, t: number, dir: 'out' | 'in' = 'out'): Pose {
     return hermite({ y0: v[i] ?? 0, y1: v[i + 1] ?? 0, m0: d[i] ?? 0, m1: d[i + 1] ?? 0 }, h, raw);
   };
   const offset: [number, number, number] = [at(0), at(1), at(2)];
-  let turn = at(3);
-  // a hold (a latch, a screw, a lever): the part does not travel but it does not freeze: it presses in and rocks a little (zero at both ends)
-  if (key.hold === true) {
-    const bump = Math.sin(Math.PI * raw);
-    if (m.flat !== true) {
-      offset[2] += HOLD_PRESS * bump;
-    }
-    turn += HOLD_ROCK * Math.sin(2 * Math.PI * raw) * bump;
+  // (a hold presses a stick or the CPU in a little as its latches are worked, zero at both ends; any other part stands still)
+  if (key.hold === true && m.press !== undefined) {
+    offset[2] -= m.press * Math.sin(Math.PI * raw);
   }
   const reach = Math.hypot(...must(keys.at(-1), 'last keyframe').at) || 1,
     first = keys.find((x) => x.at !== HOME)?.at ?? HOME;
   return {
     offset,
-    turn,
+    turn: at(3),
     slide: at(4),
     label: dir === 'out' ? key.remove : key.fit,
     out: Math.min(1, Math.hypot(...offset) / reach),
-    tilt: (m.tilt ?? 0) * Math.sin(Math.PI * Math.min(1, Math.hypot(...offset) / (Math.hypot(...first) || 1))),
+    tilt: at(5) + (m.tilt ?? 0) * Math.sin(Math.PI * Math.min(1, Math.hypot(...offset) / (Math.hypot(...first) || 1))),
   };
 }
 
@@ -94,12 +87,7 @@ export function poseAt(m: Motion, t: number, dir: 'out' | 'in' = 'out'): Pose {
  * origin. The parts are built at the machine's origin with absolute coordinates, so a plain `rotation.z` would swing a part around that far-off point.
  */
 // oxlint-disable-next-line eslint/max-params -- a positional signature that buildmotion.test.ts calls
-export function placed(
-  base: readonly [number, number, number],
-  pivot: readonly [number, number],
-  turn: number,
-  offset: readonly [number, number, number],
-): [number, number, number] {
+export function placed(base: V3, pivot: readonly [number, number], turn: number, offset: V3): [number, number, number] {
   const cs = Math.cos(turn),
     sn = Math.sin(turn),
     dx = base[0] - pivot[0],
@@ -107,12 +95,21 @@ export function placed(
   return [pivot[0] + cs * dx - sn * dy + offset[0], pivot[1] + sn * dx + cs * dy + offset[1], base[2] + offset[2]];
 }
 
-/** How long (s) a part takes to fade at the far end of its way, at most `FADE_SHARE` of its motion. */
-const FADE_SECONDS = 0.3,
-  FADE_SHARE_MAX = 0.5;
+/** Where a group that stands at `at` goes when the part tips by `tilt` about its foot (`foot`: x and z, the part's west end at its seat's height, moved with the part). */
+export function tippedAt(at: V3, foot: readonly [number, number], tilt: number): [number, number, number] {
+  const cs = Math.cos(tilt),
+    sn = Math.sin(tilt),
+    dx = at[0] - foot[0],
+    dz = at[2] - foot[1];
+  return [foot[0] + cs * dx + sn * dz, at[1], foot[1] - sn * dx + cs * dz];
+}
+
+/** How long (s) a part takes to fade at the far end of its way, at most `FADE_SHARE_MAX` of its last stretch: it stays solid until it is nearly out of the picture. */
+const FADE_SECONDS = 0.15,
+  FADE_SHARE_MAX = 0.35;
 
 /**
- * How solid a part is drawn `t` seconds into a motion (`PartFade`): 1 at its seat and along most of the way, fading to 0 over the last stretch of
+ * How solid a part is drawn `t` seconds into a motion (`PartFade`): 1 at its seat and along most of the way, fading to 0 over the last moment of
  * the way out, so it never pops out of sight; going in ('in') it comes from 0 at the far end. A part that does not travel (a hold alone) stays solid.
  */
 export function solidAt(m: Motion, t: number, dir: 'out' | 'in' = 'out'): number {
@@ -120,10 +117,9 @@ export function solidAt(m: Motion, t: number, dir: 'out' | 'in' = 'out'): number
   if (m.keys.every((x) => x.hold === true)) {
     return 1;
   }
-  // (the fade runs across the whole last lift, the carry away: a cooler that rises over the CPU is gone by the time it blocks the view of it)
   const last = must(m.keys.at(-1), 'last keyframe'),
     s = Math.max(0, Math.min(total, dir === 'out' ? t : total - t)),
-    f = Math.min(Math.max(FADE_SECONDS, last.sec), total * FADE_SHARE_MAX);
+    f = Math.min(FADE_SECONDS, last.sec * FADE_SHARE_MAX);
   return f > 0 ? 1 - ease(unit((s - (total - f)) / f)) : 1;
 }
 
@@ -138,4 +134,27 @@ export function latchOpen(m: Motion, t: number, dir: 'out' | 'in'): number {
     s = Math.max(0, Math.min(total, dir === 'out' ? t : total - t)),
     u = Math.min(1, s / first);
   return ease(u);
+}
+
+/** How long a part that went in settles for (s), from the moment it lands. */
+export const SETTLE_SECONDS = 0.2;
+/** How far past its seat a part dips as it lands (layout units), when its motion does not say (`Motion.dip`). */
+const DIP = 15;
+
+/** When a part on its way in lands on its seat (s): its latches and screws are worked after that. */
+function landsAt(m: Motion): number {
+  const free = m.keys.findIndex((x) => x.hold !== true);
+  return m.keys.slice(Math.max(0, free)).reduce((s, x) => s + x.sec, 0);
+}
+
+/** The seconds a motion lasts one way, the settle of a part that went in counted. */
+export const waySeconds = (m: Motion, dir: 'out' | 'in'): number =>
+  dir === 'in' ? Math.max(motionSeconds(m), landsAt(m) + SETTLE_SECONDS) : motionSeconds(m);
+
+/** How far a part on its way in stands past its seat `t` seconds into it: it gives a little as it lands, along the way it came, and comes back with no rebound. */
+export function dipAt(m: Motion, t: number): V3 {
+  const u = unit((t - landsAt(m)) / SETTLE_SECONDS),
+    way = m.keys.map((x) => x.at).find((x) => Math.hypot(...x) > 0) ?? HOME,
+    k = (-(m.dip ?? DIP) * Math.sin(Math.PI * u) ** 2) / (Math.hypot(...way) || 1);
+  return [way[0] * k, way[1] * k, way[2] * k];
 }

@@ -2,11 +2,11 @@
 // part back to the inventory shelf, a key to the USB port, a cable's plug in or out of its socket. A cable with a rig is held in the scene by the
 // plug hand (plughand3d.ts: the plug follows the pointer, slides in, pulls out); this keeps the gesture, the label and the messages (DOM). The
 // targets are outlined by board3d.ts. The pieces: `drag/`.
-import { dragging, overInventory } from '@/app/interaction';
+import { dragging, landing, overInventory } from '@/app/interaction';
 import { playCue } from '@/app/audio/engine';
 import { disconnectCable, snapshot } from '@/app/store';
 import { OUTSIDE } from '@/features/board/sim/cableList';
-import { finishHeld } from './drag/finish';
+import { finishHeld, finishPart } from './drag/finish';
 import { follow } from './drag/gesture';
 import type * as gestureTypes from './drag/gesture';
 import { DragLabels } from './drag/labels';
@@ -27,16 +27,27 @@ function ejectRefusal(s: NonNullable<ReturnType<typeof snapshot.peek>>): string 
 }
 
 /** What a drag asks of the scene (`DragEnv`), the canvas it works over and the plug hand that holds a cable's plug (null: none). */
-interface DragScene extends Pick<DragEnv, 'idAt' | 'inMachine' | 'hand' | 'onPort' | 'boxOf'> {
+interface DragScene extends Pick<DragEnv, 'idAt' | 'inMachine' | 'hand' | 'onPort' | 'boxOf' | 'carried' | 'keys'> {
   canvas: HTMLCanvasElement;
 }
+
+/** The socket a held shelf part is over, or null (over none that takes it, or not a shelf part). */
+const socketOf = (c: Held | null): string | null =>
+  c?.invId === undefined || c.over === 'case' || c.over === 'board' ? null : c.over;
+
+/** Seconds a part let go over its socket has to start its way in (the sim answers, its programs link), or it is taken as seated. */
+const START_S = 0.8;
+/** The Parts shelf stays away no longer than this after a drop (s): a power supply's cables plug in one after the other, and the next part must not wait for them. */
+const AWAY_S = 2;
 
 export class Drag3D {
   private cur: Held | null = null;
   private readonly labels = new DragLabels();
   private readonly env: DragEnv;
+  /** A part let go over its socket: the seconds since, and whether its motion has started. */
+  private lands: { t: number; moves: boolean } | null = null;
 
-  constructor({ idAt, canvas, inMachine, hand, onPort, boxOf }: DragScene) {
+  constructor({ canvas, ...scene }: DragScene) {
     const inside = (cx: number, cy: number): boolean => {
       const r = canvas.getBoundingClientRect();
       return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
@@ -44,26 +55,43 @@ export class Drag3D {
     const toast = (text: string, cx: number, cy: number): void => {
       this.toast(text, cx, cy);
     };
-    this.env = { idAt, inside, inMachine, hand, onPort, boxOf, toast };
+    this.env = { ...scene, inside, toast };
   }
 
   get busy(): boolean {
     return this.cur !== null;
   }
 
-  /** Does the drag go into the case (a part, or a cable other than the ones out on the desk): the side panel opens for it. */
+  /** A frame, after the parts' motions took their step (`moves`: a part moves, or waits its turn). The Parts shelf stays away until the part is seated. */
+  frame(dt: number, moves: boolean): void {
+    const { carried } = this.env;
+    carried.frame(dt);
+    const l = this.lands;
+    if (!l) {
+      return;
+    }
+    l.t += dt;
+    l.moves ||= moves;
+    const seated = !moves && !carried.active && (l.moves || l.t > START_S);
+    if (seated || l.t > AWAY_S) {
+      this.lands = null;
+      landing.value = false;
+    }
+  }
+
+  /** Does the drag go into the case (a part, or a cable other than the ones out on the desk): the side panel opens for it, and stays open for the drop. */
   get intoCase(): boolean {
     const c = this.cur;
     if (!c) {
-      return false;
+      return this.lands?.moves === false;
     }
     return c.key === undefined && !(c.cable !== undefined && OUTSIDE.has(c.cable));
   }
 
   /** The socket in the machine the dragged shelf part would go in now, or null (the monitor's is on the desk). */
   get socket(): string | null {
-    const c = this.cur;
-    return c?.invId === undefined || c.over?.startsWith('display') === true ? null : c.over;
+    const slot = socketOf(this.cur);
+    return slot?.startsWith('display') === true ? null : slot;
   }
 
   /** The ids the scene should outline now. */
@@ -90,6 +118,10 @@ export class Drag3D {
     };
     dragging.value = { kind: 'part', id: invId };
     playCue('ui_pickup');
+    this.env.carried.take(
+      { spec: it.spec, kind: it.kind, slots: [...it.freeSlots, ...it.swapSlots] },
+      { cx: e.clientX, cy: e.clientY },
+    );
     this.run({ id: e.pointerId, cx: e.clientX, cy: e.clientY, target: e.target });
   }
 
@@ -152,6 +184,9 @@ export class Drag3D {
       over: null,
     };
     dragging.value = { kind: 'key', id: `key:${keyId}` };
+    if (!plugged) {
+      this.env.keys.take(keyId);
+    }
     this.run({ id: e.pointerId, cx: e.clientX, cy: e.clientY, target: null });
     return true;
   }
@@ -167,8 +202,11 @@ export class Drag3D {
         this.labels.make(press.cx, press.cy, this.cur?.name ?? '');
       },
       move: (at) => {
-        if (this.cur) {
-          moveHeld({ env: this.env, labels: this.labels, at }, this.cur);
+        const c = this.cur;
+        if (c) {
+          moveHeld({ env: this.env, labels: this.labels, at }, c);
+          this.env.carried.move(at, socketOf(c));
+          this.labels.follow(at.cx, at.cy - this.env.carried.above);
         }
       },
       finish: (at) => {
@@ -183,8 +221,17 @@ export class Drag3D {
     overInventory.value = false;
     dragging.value = null;
     this.labels.drop();
-    if (c) {
-      finishHeld(this.env, c, at);
+    if (!c) {
+      return;
     }
+    if (c.invId === undefined) {
+      finishHeld(this.env, c, at);
+      return;
+    }
+    const slot = finishPart(this.env, c, at);
+    this.env.carried.move(at, slot);
+    this.env.carried.letGo(slot);
+    this.lands = slot === null ? null : { t: 0, moves: false };
+    landing.value = slot !== null;
   }
 }

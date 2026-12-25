@@ -16,6 +16,9 @@ export interface Reeled {
   strands: ropeTypes.V3[][];
 }
 
+/** The last share of the run, in which the plug takes its end turn. */
+const TURN_SHARE = 0.45;
+
 const smooth = (x: number): number => {
   const u = Math.min(1, Math.max(0, x));
   return u * u * (3 - 2 * u);
@@ -42,7 +45,7 @@ export function reelAt(
   const mean = lens.reduce((a, b) => a + b, 0) / Math.max(1, lens.length),
     size = smooth((k * mean) / (2 * rig.engage));
   const run = poseOnTip(rig.seat, exits, { ...mid, free: freedom(rig, exits, lens) }),
-    q = run.q.slerp(end.q, smooth((k - 0.7) / 0.3));
+    q = run.q.slerp(end.q, smooth((k - 1 + TURN_SHARE) / TURN_SHARE));
   const off = V(m.at).sub(seat).applyQuaternion(q),
     at = V(mid.at).sub(off.multiplyScalar(size));
   const out = strands.map((s, i) => {
