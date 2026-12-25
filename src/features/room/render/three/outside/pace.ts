@@ -39,8 +39,9 @@ export class Pace {
       this.dt += (Math.min(d, LONG) - this.dt) * BLEND;
       this.short += (Math.min(d, HITCH) - this.short) * BLEND;
     }
-    this.quick = this.short < (this.quick ? QUICK_OUT : QUICK);
     this.slow = this.dt > (this.slow ? FAST : SLOW);
+    // (a GPU that falls behind takes short frames too, between its long ones: the mean says so)
+    this.quick = !this.slow && this.short < (this.quick ? QUICK_OUT : QUICK);
     return this.slow;
   }
 }

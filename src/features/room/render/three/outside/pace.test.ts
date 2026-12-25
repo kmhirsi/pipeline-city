@@ -35,8 +35,10 @@ test('frames slower than SLOW become slow, and fast again only under FAST', () =
 });
 
 test('a GPU that falls behind (five short frames, then one long) is slow: the mean counts', () => {
-  const { slow } = run(new Pace(), 0, BEHIND);
+  const p = new Pace();
+  const { slow } = run(p, 0, BEHIND);
   expect(slow.slice(60).every(Boolean)).toBe(true);
+  expect(p.quick).toBe(false);
 });
 
 test('frames at 100 a second are quick, at 60 they are not, and one hitch does not end it', () => {
