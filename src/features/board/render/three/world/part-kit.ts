@@ -6,7 +6,7 @@
 import type { Program } from '@/core/render/three/compile';
 import { lowDetail } from '@/core/render/three/detail';
 import { specimens } from '@/core/render/three/specimen';
-import type { DeviceSnap } from '@/worker/game/types';
+import { faceSpecimen } from '../chipface3d';
 import { partContext } from '../machine/list';
 import { mergedPart } from '../machine/merged-part';
 import { radiatorIn } from '../machine/start';
@@ -18,9 +18,11 @@ type Looks = ReturnType<typeof specimens>;
 
 /** The specimens of the parts built so far, by the part and the detail it was built with. */
 const made = new Map<string, Looks>();
+/** The specimen of a die's live face. */
+let face: ReturnType<typeof faceSpecimen> | null = null;
 
 /** The specimens of the part `d`: built on the first call. */
-function* looksOf(m: Machine3D, d: DeviceSnap, rad: Machine3D['rad']): Generator<void, Looks> {
+function* looksOf(m: Machine3D, d: ReturnType<typeof kitFor>[number], rad: Machine3D['rad']): Generator<void, Looks> {
   const key = `${d.spec}|${lowDetail()}`,
     had = made.get(key);
   if (had) {
@@ -43,4 +45,7 @@ export function* kitSteps(
   for (const d of devs) {
     add(yield* linkAhead(stage, yield* looksOf(m, d, rad)));
   }
+  // (a die's live face draws first when the eye comes near its chip)
+  face ??= faceSpecimen();
+  add(yield* linkAhead(stage, [face]));
 }
