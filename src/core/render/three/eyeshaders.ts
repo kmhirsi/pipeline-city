@@ -55,7 +55,8 @@ void main() {
 }`;
 
 // a grid texel (its cell, its bin): the sum of its cell's log luminances, each weighed by how near it is to the bin, and the sum of the weights,
-// both over the cell's texel count (the targets are half floats: a plain sum would overflow in the blur)
+// both over the cell's texel count (the targets are half floats: a plain sum would overflow in the blur). The texels are fetched by their
+// number: a filtered read in a loop with a `continue` asks for its level of detail each time, for a texture that has one level
 export const GRID_FRAG = /* glsl */ `
 uniform sampler2D tLum;
 uniform vec2 lumSize;
@@ -66,7 +67,7 @@ void main() {
   for (int j = 0; j < ${CELL / DOWN}; j++) for (int i = 0; i < ${CELL / DOWN}; i++) {
     vec2 t = vec2(cx, cy) * ${f(CELL / DOWN)} + vec2(float(i), float(j)) + 0.5;
     if (t.x > lumSize.x || t.y > lumSize.y) continue;
-    float l = texture2D(tLum, t / lumSize).r, b = clamp(l - ${f(LO)}, 0.0, ${f(BINS - 1)});
+    float l = texelFetch(tLum, ivec2(t), 0).r, b = clamp(l - ${f(LO)}, 0.0, ${f(BINS - 1)});
     float w = max(0.0, 1.0 - abs(b - z));
     sl += w * l; sw += w;
   }
@@ -84,7 +85,7 @@ void main() {
   for (int k = -1; k <= 1; k++) for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
     float zz = clamp(z + float(k), 0.0, ${f(BINS - 1)}), xx = clamp(cx + float(i), 0.0, grid.x - 1.0), yy = clamp(cy + float(j), 0.0, grid.y - 1.0);
     float w = (k == 0 ? 2.0 : 1.0) * g(i) * g(j);
-    s += w * texture2D(tGrid, (vec2(xx + zz * grid.x, yy) + 0.5) / vec2(grid.x * ${f(BINS)}, grid.y)).rg;
+    s += w * texelFetch(tGrid, ivec2(xx + zz * grid.x, yy), 0).rg;
   }
   gl_FragColor = vec4(s / 1024.0, 0.0, 1.0);
 }`;
