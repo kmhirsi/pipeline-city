@@ -338,6 +338,9 @@ dotk
 dotpulse
 dphases
 dpwm
+drawcall
+drawmemory
+drawrecord
 drawsort
 drivecage
 drivecasing
@@ -380,6 +383,7 @@ fanparts
 fanring
 fansize
 fasc
+fastdraw
 fbga
 fdddddddxmw
 fddddddxmw
@@ -642,6 +646,7 @@ lerp
 levelui
 lframe
 lgrad
+lightblocks
 lightmap
 lightmapapply
 lightmapbake
@@ -652,6 +657,7 @@ lightmaps
 linkwait
 litmem
 litpass
+litrenderer
 livelock
 llvmpipe
 loadconfirm
@@ -693,6 +699,7 @@ macrotasks
 mailpath
 mainmenu
 maskstack
+materiallook
 matmul
 matmuls
 mediump
@@ -1088,6 +1095,7 @@ regfile
 relu
 renderable
 renderbuffers
+renderfacts
 replug
 ress
 resultbus
@@ -1292,6 +1300,7 @@ texs
 tgrab
 threadjob
 threadtest
+threeparts
 thumbart
 tidx
 tindra
@@ -1400,6 +1409,7 @@ vcore
 vdimm
 verlet
 vertexao
+vertexarray
 vesa
 vessa
 vfill

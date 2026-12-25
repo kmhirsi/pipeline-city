@@ -122,6 +122,11 @@ Measured 2026-12-24 (RTX 5080, Chrome, 1920x1080, no frame limit, `bench:3d --on
 
 Low does not gain (measured with the program order on; Low now has the kept matrices only): its Scene pass takes 4.5 to 4.9 ms on the GPU, and the CPU time of the pass (5.6 to 6.1 ms) is mostly the wait for it. A slow CPU may show the gain; it is not measured.
 
+**The lights' blocks (`lightblocks.ts`, 2026-12-25).** three keeps the lights in the uniforms of each program, in view space: when the camera moves, each program takes each field of each light again. Now each array of lights and of shadow matrices is a std140 uniform block, with one buffer for all the programs, filled once a render and only if a value changed. High, 2560x1440, camera in motion, GL calls a frame: `uniform3f` 3,285 to 110 (room), `uniformMatrix4fv` 1,493 to 539 (room) and 1,603 to 633 (board). The scene target is the same at the room, the board and the CPU, day and night: 0.01 % of the pixels differ, by rounding.
+
+- The patch is on three's shader chunks, for all renderers of the page. So make each renderer with `litRenderer` (`litrenderer.ts`), also a small one: a plain `WebGLRenderer` draws no light.
+- `threeparts.ts` types the parts of three that its types leave out. `threeparts.test.ts` holds three's version: on a new three, read the listed files again first.
+
 **Not done, measured.**
 
 - **Low's stand-ins join nothing across materials.** `caseShaded` adds `|case` to the program key of each lit material of the Low machine, so `materialKey` gives null and a stand-in made later joins only the meshes of one material object. With `|case` left out of the key (`PURE` in `sharing.ts`), the room view at Low drew 377 meshes, not 510 (the machine 236, not 361). But two things changed in the shots: the cable under the monitor went dark in the room view, and a row of pin tips lost its glint in the board view. The cause is not found. It is the largest cut left at Low.

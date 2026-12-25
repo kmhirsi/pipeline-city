@@ -13,11 +13,11 @@ import {
   PMREMGenerator,
   SRGBColorSpace,
   Scene,
-  WebGLRenderer,
 } from 'three';
 import { effective } from '@/app/graphics';
 import { SEG } from './geometry';
 import { disposeRenderContext, restoreStudioEnv, studioEnv, trackRender } from './init';
+import { litRenderer } from './litrenderer';
 import { mountRig } from './viewrig';
 import type * as rigTypes from './viewrig';
 import { floorFade, placeStudio } from './viewstudio';
@@ -26,7 +26,7 @@ export type { Viewer } from './viewrig';
 
 /** The studio a part is shown in (the showcase, and the stills of the shop's tiles): the room's reflections, a warm key light with its shadow, a cool rim, the floor disc. */
 export function studio(antialias: boolean, still = false): rigTypes.Studio {
-  const renderer = new WebGLRenderer({ antialias, alpha: true, preserveDrawingBuffer: still }); // (the multisampling is fixed at creation)
+  const renderer = litRenderer({ antialias, alpha: true, preserveDrawingBuffer: still }); // (the multisampling is fixed at creation)
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.6;
