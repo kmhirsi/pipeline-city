@@ -65,7 +65,7 @@ export const stallKind = (key: string): joblog.VerdictKind => STALL_KIND[key] ??
 
 /** How each stage of a job still on the machine reads: an icon, a word, and the colour family it shares with the log's phases (amber waiting, green running, violet collecting). */
 export const STAGE: Record<KeyStage, readonly [IconName, string, joblog.VerdictKind]> = {
-  tray: ['box', 'In the tray', 'queue'],
+  tray: ['box', 'On the desk', 'queue'],
   offer: ['net', 'On offer', 'queue'],
   downloading: ['down', 'Downloading', 'queue'],
   ingesting: ['disk', 'Loading', 'queue'],

@@ -35,7 +35,7 @@ export const HINTS: Record<string, Hint> = {
   osFull: { id: 'osFull', text: 'The OS queue is full. A plugged key waits until a job finishes.' },
   retiredKeys: {
     id: 'retiredKeys',
-    text: 'The link is up: jobs come over the network now. Keys left in the tray expire without penalty.',
+    text: 'The link is up: jobs come over the network now. Keys left on the desk expire without penalty.',
   },
   spoolFull: {
     id: 'spoolFull',

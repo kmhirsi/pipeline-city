@@ -62,9 +62,9 @@ async function plugFirst(pl, s, kinds) {
   }
 }
 
-/** @type {Act} plugKey, cycle, osIngest: plug the first key of the tray */
+/** @type {Act} plugKey, cycle, osIngest: plug the heap's next key (the first runnable one, else the first: `nextKey`) */
 async function plugKey(pl, s) {
-  const k = s.tray.at(0);
+  const k = s.tray.find((x) => x.runnable) ?? s.tray.at(0);
   if (!s.plugged && k) {
     const a = await pl.anchor(`key:${k.id}`);
     const u = await pl.anchor('usb');

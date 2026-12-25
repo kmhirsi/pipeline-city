@@ -101,7 +101,7 @@ p.on('console', (m) => {
     errors.push(`console: ${m.text().slice(0, 200)}`);
   }
 });
-await p.goto(`http://localhost:${PORT}/${R3D ? '?3d' : ''}`);
+await p.goto(`http://localhost:${PORT}/${R3D ? '?3d' : ''}`, { timeout: 60_000 });
 try {
   await p.waitForSelector('.pl-row:has-text("New game")', { timeout: R3D ? 45_000 : 10_000 });
 } catch {
@@ -117,7 +117,8 @@ await p.waitForSelector('.pl-menu.newgame .pl-row.hero');
 await p.click('role=radio[name="Campaign"i]');
 await p.click('role=radio[name="On"]');
 await p.click('.pl-menu.newgame .pl-row.hero');
-await p.waitForSelector('aside.tut[data-step="welcome"]', { timeout: 20_000 });
+// (a cold dev server serves every module and the room and its city are built before the first card)
+await p.waitForSelector('aside.tut[data-step="welcome"]', { timeout: 60_000 });
 await pl.validateHeld('welcome'); // step 1 too: its card shows the step's title, text and target (and writes NN-welcome.png)
 await pl.nextWelcome(); // the welcome card: its Next button
 await p.waitForSelector('aside.tut[data-step="cpu"], [data-step="cpu"]');

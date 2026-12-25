@@ -54,9 +54,16 @@ function shelfSpace(r: DOMRect, screen: Screen): Shelf {
     : { side: 'bottom', v: bottomCover(r, screen) };
 }
 
-/** Widens `next` by what a card (not the part shelf) covers. */
-function coverCard(next: Inset, r: DOMRect, screen: Screen): void {
-  if (!atSide(r, screen)) {
+/** A card that stands whole in the screen's upper half (the tutorial's, docked under the cash tab): it covers nothing of the bottom. */
+const atTop = (r: DOMRect, { height }: Screen): boolean => r.bottom < height * 0.5;
+
+/** Widens `next` by what a card (not the part shelf) covers. A narrow one at the top is a corner of the view, as the tabs beside it: it moves nothing. */
+export function coverCard(next: Inset, r: DOMRect, screen: Screen): void {
+  if (atTop(r, screen)) {
+    if (r.width >= screen.width * 0.5) {
+      next.top = Math.max(next.top, Math.ceil(r.bottom + screen.gap));
+    }
+  } else if (!atSide(r, screen)) {
     next.bottom = Math.max(next.bottom, bottomCover(r, screen));
   } else if (r.left + r.width / 2 < screen.width / 2) {
     next.left = Math.max(next.left, Math.ceil(r.right + screen.gap));

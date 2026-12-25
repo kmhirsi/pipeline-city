@@ -26,14 +26,10 @@ function describeOs(id: string): regions.Description | null {
 }
 
 /** Words for the room's clickable props (the lamp and the window blind: scenery, `src/render/room/room.ts`). */
-const ROOM_TIPS: Record<'lamp' | 'blind' | 'clock' | 'mail', { title: string; plain: string }> = {
+const ROOM_TIPS: Record<'lamp' | 'blind' | 'clock', { title: string; plain: string }> = {
   lamp: {
     title: 'Desk lamp',
     plain: 'Click to switch it on or off. It does nothing for the machine, but the room is cosier with it.',
-  },
-  mail: {
-    title: 'Letter',
-    plain: 'A client key on its way: it arrives in a letter and goes out in one when its job is done.',
   },
   clock: { title: 'Wall clock', plain: 'The time of day in the room.' },
   blind: {
@@ -48,7 +44,7 @@ const ROOM_TIPS: Record<'lamp' | 'blind' | 'clock' | 'mail', { title: string; pl
  */
 export function describeId(id: string, s?: Snapshot | null): regions.Description | null {
   // the room's props (the lamp and the window blind) are scenery that answers a click
-  if (id === 'lamp' || id === 'blind' || id === 'clock' || id === 'mail') {
+  if (id === 'lamp' || id === 'blind' || id === 'clock') {
     return { ...ROOM_TIPS[id], nerd: 'scenery: no effect on the machine' };
   }
   const card =

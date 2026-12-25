@@ -186,11 +186,9 @@ export class PlayerBase {
    */
   async dragCable(kind) {
     const a = await this.anchor(`cable.${kind}`);
-    // (anchor.ts does not export anchorsOf since #93, so this call throws today and the step logs "action interrupted": see #119)
+    // (the plug's rectangle first, then its socket's: `__board.anchorsOf`, the dev hook)
     /** @type {unknown} */
-    const t = await this.p.evaluate(
-      `(async () => (await import('/src/features/tutorial/ui/anchor.ts')).anchorsOf(${JSON.stringify(`cable.${kind}`)})[1] ?? null)()`,
-    );
+    const t = await this.p.evaluate(`globalThis.__board?.anchorsOf(${JSON.stringify(`cable.${kind}`)})[1] ?? null`);
     if (!a || !isAnchor(t)) {
       log('  cable anchors missing', kind, a !== null, t !== null);
       return false;
