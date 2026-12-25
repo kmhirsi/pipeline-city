@@ -253,6 +253,10 @@ Last RTX 5080 run (`03fe0bc`, Chrome / ANGLE D3D11, GPU timers on, Auto-adjust o
 
 Room idle, High: 1,715k triangles drawn, 3.16 shadow maps per frame. Low: 1,611k triangles, no shadow maps. GTAO takes about 0.5 ms of High room time (half size, bilateral upsample). Medium runs GTAO at half size too, about 0.2 ms. Low has no GTAO.
 
+The occlusion's own costs (`postao.ts`, 2026-12-25, integrated AMD Radeon, Medium, 1920x1080, before to after): the denoise 4.4 to 2.2 ms in the room (a neighbour off the pixel's plane by `depthPhi` has no weight, so its normal is not worked out), the picture's copy and the blend 5.0 to 2.9 ms (one draw, not two). This GPU shares the system's memory, so the bytes a pass reads and writes set its time: a target has only the channels it needs.
+
+**A GPU time on a fast card is not the GPU's work.** The timer of a pass runs from its first command to its last. On the RTX 5080 the page sends the scene's draws slower than the card draws them, so the card waits inside the pass: the Scene pass read 5 ms at 2560x1440 and still 5 ms at 160x90. To read the true cost, queue other GPU work before the frame (twenty occlusion passes), so the draws wait for the card. Scene, High, 2560x1440, then: room 1.2 (day) to 1.7 ms (22:00), board 1.3, CPU die 1.4. The way to a higher frame rate there is fewer draws and state changes, not cheaper pixels.
+
 Program counts are cumulative per page. Textures are the same in every view (the scene is shared).
 
 The city in the window costs 0.7 ms GPU at High and 0.1 ms at Low on the RTX (door first open minus room idle). That is a lower bound.
