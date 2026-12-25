@@ -1,0 +1,326 @@
+/* The Performance overlay (features/board/ui/perf; docs/UI.md "Performance overlay"). Its boxes are the Status overlay's (`.st-hud`, `.st-at` in
+   status.css): the placer moves each with its transform. */
+
+.build > .pf-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pf-level {
+  animation: pf-in 0.2s ease-out;
+}
+
+.pf-level.out {
+  opacity: 0;
+  transition: opacity 0.2s ease-in;
+}
+
+.pf-level.out .st-at {
+  pointer-events: none;
+}
+
+/* The player's hand carries something: nothing may hide its socket. */
+.pf-hud.away .st-at {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes pf-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The line on the tag of the PC in the room. */
+.pf-slowed {
+  color: var(--c-warn);
+}
+
+.pf-num {
+  color: var(--k-ink);
+  font: 500 1.27rem / 1.2 var(--f-mono);
+}
+
+.pf-unit {
+  color: var(--k-ink-2);
+  font: 400 0.93rem / 1.2 var(--f-sans);
+}
+
+.pf-name {
+  font: 600 1.13rem / 1.2 var(--f-cond);
+}
+
+/* The bar shrinks by a transform: no new layout when the number changes. */
+.pf-bar {
+  display: block;
+  overflow: hidden;
+  height: 0.4rem;
+  background: rgb(130 150 195 / 26%);
+}
+
+.pf-bar > span {
+  display: block;
+  height: 100%;
+  background: #8fa3d6;
+  transform-origin: left;
+}
+
+.slow > .pf-bar > span {
+  background: var(--c-warn);
+}
+
+/* ---------- The pill of a part on the case, its card on the board ---------- */
+
+.st-hud .pf-pill {
+  --tr: 0.53rem;
+  --bl: 0.53rem;
+  --fill: rgb(8 10 15 / 92%);
+
+  display: flex;
+  gap: 0.53rem;
+  align-items: center;
+  height: 2.27rem;
+  padding: 0 0.87rem 0 0.67rem;
+  color: var(--k-ink-2);
+  text-align: left;
+  white-space: nowrap;
+  touch-action: none;
+}
+
+.st-hud .pf-pill.slow {
+  --cl: var(--c-warn);
+  --frame: var(--c-warn);
+
+  color: var(--c-warn);
+}
+
+.st-hud .pf-pill:hover,
+.st-hud .pf-pill:focus-visible {
+  --cl: var(--k-line-3);
+  --frame: var(--k-line-3);
+}
+
+.pf-pill svg {
+  flex: none;
+}
+
+.st-hud .pf-pill.board {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 0 0.53rem;
+  align-items: center;
+  min-width: 14rem;
+  height: auto;
+  padding: 0.6rem 0.93rem 0.73rem;
+}
+
+.st-hud .pf-pill.board.rest {
+  min-width: 0;
+}
+
+/* A part that works grows to its tag; one that rests is a small dim chip on the part. */
+.st-hud .pf-pill.case,
+.st-hud .pf-pill.board {
+  animation: pf-grow 0.3s ease-out;
+}
+
+.st-hud .pf-pill.chip {
+  --tr: 0.33rem;
+  --bl: 0.33rem;
+  --fill: rgb(8 10 15 / 78%);
+
+  gap: 0.27rem;
+  height: 1.6rem;
+  padding: 0 0.37rem;
+  color: var(--k-ink-3);
+  animation: pf-in 0.3s ease-out;
+}
+
+.st-hud .pf-pill.chip:hover,
+.st-hud .pf-pill.chip:focus-visible {
+  color: var(--k-ink);
+}
+
+.pf-count {
+  font: 500 0.87rem / 1 var(--f-mono);
+}
+
+/* (no scale: the placer's transform would grow with it) */
+@keyframes pf-grow {
+  from {
+    opacity: 0;
+    clip-path: inset(20% 70% 20% 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* From a tag to its part, when the tag has no room beside it. */
+.st-hud .pf-line {
+  width: 1px;
+  height: 0.13rem;
+  background: var(--k-ink-2);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* ---------- The full card ---------- */
+
+.st-hud .pf-card {
+  --fill: var(--k-plate-solid);
+
+  width: min(24rem, 100vw - 1rem);
+  padding: 1.07rem 1.33rem 1.2rem;
+  color: var(--k-ink);
+  font: 400 1rem / 1.35 var(--f-sans);
+  pointer-events: none;
+}
+
+.st-hud .pf-card.slow {
+  --cl: var(--c-warn);
+  --frame: var(--c-warn);
+}
+
+.pf-top {
+  display: flex;
+  gap: 0.67rem;
+  align-items: baseline;
+}
+
+.pf-top > .pf-name {
+  flex: 1;
+  font-size: 1.33rem;
+}
+
+.pf-top > .pf-num {
+  font-size: 1.73rem;
+}
+
+.pf-card > .pf-bar {
+  margin-top: 0.67rem;
+}
+
+.pf-pill.board > .pf-name {
+  margin-right: 0.8rem;
+}
+
+.pf-pill.board > .pf-bar {
+  grid-column: 1 / -1;
+  margin-top: 0.53rem;
+}
+
+.pf-pill.rest > .pf-num {
+  color: var(--k-ink-2);
+}
+
+.pf-card p {
+  margin: 0;
+}
+
+.pf-card .pf-cap {
+  margin-top: 0.4rem;
+  color: var(--k-ink-2);
+  font-size: 0.93rem;
+}
+
+.pf-rows {
+  display: grid;
+  gap: 0.47rem;
+  margin: 0.8rem 0 0;
+}
+
+.pf-rows > div {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.pf-rows dt {
+  flex: 1;
+  color: var(--k-ink-2);
+}
+
+.pf-rows dd {
+  margin: 0;
+  font: 500 1rem / 1.35 var(--f-mono);
+}
+
+.pf-head {
+  margin: 1.07rem 0 0.53rem;
+  color: var(--k-ink);
+  font: 600 1.13rem / 1.3 var(--f-cond);
+}
+
+.pf-time {
+  display: grid;
+  gap: 0.47rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-time li {
+  display: grid;
+  grid-template-columns: 10.6rem minmax(0, 1fr) 2.93rem;
+  gap: 0.67rem;
+  align-items: center;
+  color: var(--k-ink-2);
+}
+
+.pf-time li.slow {
+  color: var(--c-warn);
+}
+
+.pf-time b {
+  color: var(--k-ink);
+  font: 500 1rem / 1.35 var(--f-mono);
+  text-align: right;
+}
+
+.pf-card .pf-note {
+  margin-top: 0.8rem;
+  color: var(--k-ink-3);
+  font-size: 0.93rem;
+}
+
+.pf-card .pf-why {
+  margin-top: 0.8rem;
+  color: var(--c-warn);
+}
+
+/* ---------- The hit rates on the open die, and the line of a PC that is off ---------- */
+
+.st-hud .pf-mark {
+  --tr: 0.53rem;
+  --bl: 0.53rem;
+  --fill: rgb(8 10 15 / 92%);
+
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  padding: 0.33rem 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.st-hud .pf-off {
+  margin: 0;
+  padding: 0.67rem 1.2rem;
+  color: var(--k-ink-2);
+  font: 400 1.07rem / 1.35 var(--f-sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-level,
+  .st-hud .pf-pill {
+    animation: none;
+  }
+
+  .pf-level.out {
+    display: none;
+  }
+}

@@ -1,0 +1,47 @@
+// The machine's state in the plain words of the tag over the PC. The table that picks them is the status chip's own (`logicStatus.ts`).
+import type { Snapshot } from '../../worker/game/game';
+
+export interface Plain {
+  word: string;
+  /** Its colour: `busy` is a start-up, with nothing to do or to fix. */
+  tone: 'idle' | 'ok' | 'warn' | 'bad' | 'busy';
+  /** How far the state has come (0 to 1); null: it works, and nobody knows for how long. */
+  ring: number | null;
+}
+
+export const plain = (word: string, tone: Plain['tone'], ring: number | null = 1): Plain => ({
+  word: word.trim(),
+  tone,
+  ring,
+});
+
+/** The sim's reason as the start of a sentence. */
+export const asWord = (reason: string | null): string => {
+  const r = reason === null || reason === '' ? 'stopped' : reason;
+  return `${r.charAt(0).toUpperCase()}${r.slice(1)}`;
+};
+
+/** The OS at work: a job that runs has the word (the OS copies the next key meanwhile), else what it does to the plugged key. */
+export function osPlain(s: Snapshot, verb: string): Plain {
+  const run = s.os?.queue.find((j) => j.state === 'running');
+  return run ? plain(`Running ${run.label}`, 'ok', null) : plain(`${verb} ${s.plugged?.label ?? ''}`, 'ok', null);
+}
+
+/** Halted with a key it did not read, with no key at the start, or with its job done. */
+export function haltedPlain(s: Snapshot): Plain {
+  if (s.keyIgnored) {
+    return plain('Restart the PC', 'warn');
+  }
+  if (s.haltReason === 'no-boot-media') {
+    return plain('No key at the start', 'warn');
+  }
+  return plain(s.autoEject ? 'Job done' : 'Remove the key', 'warn');
+}
+
+/** Off: a press of the button starts it, or there is no power to start it with. */
+export const offPlain = (s: Snapshot): Plain =>
+  s.noPowerReason === null || s.noPowerReason === '' ? plain('Off', 'idle', 0) : plain('No power', 'bad', 0);
+
+/** The OS is up with nothing to run: once the link is up the jobs come over the network. */
+export const idlePlain = (s: Snapshot): Plain =>
+  plain(s.net.usbRetired ? 'Waiting for a job' : 'Waiting for a key', 'warn');

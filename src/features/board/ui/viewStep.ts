@@ -1,6 +1,6 @@
 // Which step of the View ladder (`ViewLadder.tsx`) the camera is at: Room, Case, Board or Chip.
 
-type Step = 'room' | 'case' | 'board' | 'chip';
+export type Step = 'room' | 'case' | 'board' | 'chip';
 
 /**
  * The board's size on screen, as a share of the free area (the window less what the HUD covers), from which each step starts.
@@ -25,4 +25,14 @@ export function stepAt(share: number, room: boolean): Step {
     return 'board';
   }
   return share >= FROM_CASE ? 'case' : 'room';
+}
+
+/** How far over a border (a share of the size) the camera must go before a step that was held changes. */
+const HOLD = 0.07;
+
+/** The same step for what shows different things on each: a camera that rests at a border does not flip it. `was`: the step held now. */
+export function heldStep(share: number, room: boolean, was: Step | null): Step {
+  const now = stepAt(share, room);
+  const near = [stepAt(share * (1 + HOLD), room), stepAt(share * (1 - HOLD), room)];
+  return was !== null && !room && near.includes(was) ? was : now;
 }

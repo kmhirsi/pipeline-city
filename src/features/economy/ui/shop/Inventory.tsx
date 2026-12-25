@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { InventorySnap, Snapshot } from '@/worker/game/game';
 import { selected } from '@/app/hover';
-import { dragging, highlight, overInventory } from '@/app/interaction';
+import { dragging, highlight, landing, overInventory } from '@/app/interaction';
 import * as uiLogic from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { StatCard } from './StatCard';
@@ -225,8 +225,8 @@ function Groups({
 
 /**
  * The inventory shelf: a large glass panel docked at the bottom (or at the right on tall screens, see ui.css), parts
- * grouped by kind. It collapses while a part is being dragged (`dragging` is written by the renderer), so the board is
- * visible for the drop; it keeps its layout space so nothing re-flows under the pointer.
+ * grouped by kind. It collapses while a part is being dragged (`dragging` is written by the renderer) and until it is seated
+ * (`landing`), so the board is visible for the drop; it keeps its layout space so nothing re-flows under the pointer.
  */
 export function InventoryPanel({ s }: { s: Snapshot }): JSX.Element | null {
   const [hover, onHover] = useRestingHover();
@@ -240,7 +240,7 @@ export function InventoryPanel({ s }: { s: Snapshot }): JSX.Element | null {
   if (!inventoryOpen.value) {
     return null;
   }
-  const away = dragging.value?.kind === 'part' && !lifted;
+  const away = (dragging.value?.kind === 'part' || landing.value) && !lifted;
   const { fitLabel, shown } = shelfView(s);
   const info = infoPart(s, hover);
   return (

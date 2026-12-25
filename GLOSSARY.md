@@ -45,7 +45,7 @@ The bottom-left control that moves the camera between Room, Case, Board and Chip
 _Avoid_: zoom bar
 
 **Overlay**:
-A view layer on the board: Power, Airflow or Network. One is on at a time.
+A view layer on the board: Power, Airflow or Network. One is on at a time. Status (the tag over the PC and the list of the keys) is on by default and hides while one of the three is on.
 _Avoid_: lens (in player text)
 
 ### Clock

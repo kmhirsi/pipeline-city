@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import type { Phase } from '../../worker/game/game';
+import { plainStatus } from './logic';
+import { key, snap } from './testdata';
+
+const plugged = key({ label: '#71 log' });
+const at = (phase: Phase, more: Parameters<typeof snap>[0] = {}) =>
+  plainStatus(snap({ phase, powered: phase !== 'off', plugged, ...more }));
+
+describe('the state of the PC in plain words', () => {
+  it.each<[Phase, string, string]>([
+    ['posting', 'Starting', 'busy'],
+    ['mounting', 'Checking the drives', 'busy'],
+    ['booting-os', 'Starting the OS', 'busy'],
+    ['waiting-for-key', 'Waiting for a key', 'warn'],
+    ['loading', 'Loading #71 log', 'ok'],
+    ['running', 'Running #71 log', 'ok'],
+    ['writing', 'Saving #71 log', 'ok'],
+    ['ingesting', 'Reading #71 log', 'ok'],
+    ['flashing', 'Saving #71 log', 'ok'],
+    ['done-remove-key', 'Remove the key', 'warn'],
+  ])('%s reads "%s"', (phase, word, tone) => {
+    const p = at(phase);
+    expect([p.word, p.tone]).toStrictEqual([word, tone]);
+    expect(p.title).not.toBe('');
+  });
+
+  it('is off, or has no power', () => {
+    expect(at('off', { noPowerReason: null })).toMatchObject({ word: 'Off', tone: 'idle', ring: 0 });
+    expect(at('off', { noPowerReason: 'the power cable is out' })).toMatchObject({
+      word: 'No power',
+      tone: 'bad',
+      title: 'the power cable is out',
+    });
+  });
+
+  it('halts for three reasons', () => {
+    expect(at('halted', { keyIgnored: true }).word).toBe('Restart the PC');
+    expect(at('halted', { haltReason: 'no-boot-media' }).word).toBe('No key at the start');
+    expect(at('halted', { haltReason: 'job-done' }).word).toBe('Remove the key');
+    expect(at('halted', { haltReason: 'job-done', autoEject: true }).word).toBe('Job done');
+  });
+
+  it('shows the reason of an error as a sentence', () => {
+    expect(at('error', { postFailed: true, phaseReason: 'no memory found' })).toMatchObject({
+      word: 'No memory found',
+      tone: 'bad',
+      ring: 1,
+    });
+  });
+
+  it('follows the boot, and does not invent a progress for a job', () => {
+    expect(at('posting', { bootProgress: 0.4 }).ring).toBe(0.4);
+    expect(at('running').ring).toBeNull();
+  });
+
+  it('waits for a key, or for a job once the link brings them', () => {
+    const s = snap();
+    expect(at('idle-os', { plugged: null }).word).toBe('Waiting for a key');
+    expect(at('idle-os', { plugged: null, net: { ...s.net, usbRetired: true } }).word).toBe('Waiting for a job');
+  });
+});

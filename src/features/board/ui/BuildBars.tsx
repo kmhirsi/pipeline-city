@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { airflowLens, powerLens } from '@/app/hover';
+import { airflowLens, performanceLens, powerLens } from '@/app/hover';
 import { openSettings } from '@/core/ui/state';
 import { Icon } from '@/core/ui/kit/Icons';
 import { OFF, RUN_SPEEDS } from '@/features/board/sim/buildrun';
@@ -27,7 +27,7 @@ const PANES: readonly [BuildPane, string][] = [
 ];
 
 /**
- * The lens tab: the overlays on the machine (the game's P and A), Graphics (its settings, SPEC 5.7), and the benchmark, which opens its screen. Its label shows the score once it is known.
+ * The lens tab: the overlays on the machine (the game's P, A and E), Graphics (its settings, SPEC 5.7), and the benchmark, which opens its screen. Its label shows the score once it is known.
  */
 export function ViewOptions(props: { ready: boolean; stage: Stage | null; onBench: () => void }): JSX.Element {
   const { ready, stage, onBench } = props;
@@ -36,6 +36,7 @@ export function ViewOptions(props: { ready: boolean; stage: Stage | null; onBenc
     <div class="mode-bar bld-lens" role="toolbar" aria-label="View options">
       {lensButton(powerLens, ready, { title: 'Power view (P)', icon: 'bolt', label: 'Power' })}
       {lensButton(airflowLens, ready, { title: 'Airflow view (A)', icon: 'wind', label: 'Airflow' })}
+      {lensButton(performanceLens, ready, { title: 'Performance view (E)', icon: 'stats', label: 'Performance' })}
       <button
         type="button"
         class="bld-gfx"
@@ -65,7 +66,7 @@ export function ViewOptions(props: { ready: boolean; stage: Stage | null; onBenc
 
 interface Lens {
   title: string;
-  icon: 'bolt' | 'wind';
+  icon: 'bolt' | 'wind' | 'stats';
   label: string;
 }
 

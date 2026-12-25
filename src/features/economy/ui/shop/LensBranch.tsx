@@ -2,10 +2,10 @@ import type { JSX, RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { Snapshot } from '@/worker/game/game';
-import { airflowLens, networkLens, powerLens } from '@/app/hover';
+import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
 import { highlight } from '@/app/interaction';
 import { Icon } from '@/core/ui/kit/Icons';
-import { AirflowButton, LensButton, NetLensButton } from './LensSwitches';
+import { AirflowButton, LensButton, NetLensButton, PerformanceButton, StatusButton } from './LensSwitches';
 
 /** Whether the phone's lens branch is open (its "Lens" button on the dock). */
 const lensBranchOpen = signal(false);
@@ -17,6 +17,9 @@ function lensName(): string | null {
   }
   if (airflowLens.value) {
     return 'Airflow';
+  }
+  if (performanceLens.value) {
+    return 'Performance';
   }
   return networkLens.value ? 'Network' : null;
 }
@@ -72,7 +75,7 @@ function LensToggle({
       aria-expanded={open}
       aria-haspopup="true"
       aria-label="Overlays"
-      title="Overlays: power, airflow and network views of the machine"
+      title="Overlays: power, airflow, network, performance and status views of the machine"
       onClick={() => {
         lensBranchOpen.value = !open;
       }}
@@ -83,7 +86,7 @@ function LensToggle({
 }
 
 /**
- * The Overlay group (the bottom right tab): the three overlay switches. On a phone they fold into one button that opens them as an upward
+ * The Overlay group (the bottom right tab): the overlay switches. On a phone they fold into one button that opens them as an upward
  * branch, and the button reads the name of the overlay that is on. A click outside, a pick of an overlay or Escape closes the branch.
  */
 export function LensBranch({ s }: { s: Snapshot }): JSX.Element {
@@ -115,6 +118,8 @@ export function LensBranch({ s }: { s: Snapshot }): JSX.Element {
         <LensButton />
         <AirflowButton />
         <NetLensButton s={s} />
+        <PerformanceButton />
+        <StatusButton />
       </div>
     </div>
   );

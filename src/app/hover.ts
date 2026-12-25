@@ -25,24 +25,19 @@ export const powerLens = signal(false);
 export const airflowLens = signal(false);
 // The network lens (docs/render/net.md "The network lens"): the N key and the network button write it. It darkens the room as the others do, so only one lens is on.
 export const networkLens = signal(false);
-powerLens.subscribe((v) => {
-  if (v) {
-    airflowLens.value = false;
-    networkLens.value = false;
-  }
-});
-airflowLens.subscribe((v) => {
-  if (v) {
-    powerLens.value = false;
-    networkLens.value = false;
-  }
-});
-networkLens.subscribe((v) => {
-  if (v) {
-    powerLens.value = false;
-    airflowLens.value = false;
-  }
-});
+// The performance lens (docs/UI.md "Performance overlay"): the E key and its button write it, the UI draws it over the picture. It does not darken the room.
+export const performanceLens = signal(false);
+// One lens is on at a time: each turns the others off.
+const LENSES = [powerLens, airflowLens, networkLens, performanceLens];
+for (const lens of LENSES) {
+  lens.subscribe((v) => {
+    if (v) {
+      for (const other of LENSES.filter((x) => x !== lens)) {
+        other.value = false;
+      }
+    }
+  });
+}
 
 // Set by the UI when a board element is clicked (render writes, ui reads).
 export const selected = signal<string | null>(null);

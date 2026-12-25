@@ -28,7 +28,8 @@ type HudIcon =
   | 'plus'
   | 'wrench'
   | 'folder'
-  | 'help';
+  | 'help'
+  | 'program';
 
 // Tiny stroke icons (16 px grid, currentColor). Used instead of sentences: bolt for power, flame for heat, clock for
 // speed and latency, dollar for price, lock for blocked, check for installed, box for the inventory.
@@ -136,6 +137,8 @@ const PATHS: Record<IconName | 'sun' | 'moon' | 'menu' | 'close' | 'stats' | 'ex
       'M10.3 2.3a3.5 3.5 0 0 0-3.4 4.6l-4.3 4.3a1.5 1.5 0 0 0 2.2 2.2l4.3-4.3a3.5 3.5 0 0 0 4.6-3.4l-2.3 2.2-1.9-.5-.5-1.9z',
     ],
     folder: ['M2.2 4h4l1.5 1.7h6.1v7.1H2.2z'],
+    // (the tag over the PC: a program, a small window with a prompt)
+    program: ['M2 3h12v10H2z', 'M5 6.4l2 1.8-2 1.8M8.7 10.1h2.4'],
     help: [
       'M8 1.9a6.1 6.1 0 1 0 0 12.2A6.1 6.1 0 0 0 8 1.9z',
       'M6.2 6.4a1.9 1.9 0 1 1 2.8 1.6c-.6.3-1 .7-1 1.4',

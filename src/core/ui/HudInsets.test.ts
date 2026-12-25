@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverCard } from './HudInsets';
+import { coverCard, restBox } from './HudInsets';
 
 const SCREEN = { width: 1600, height: 900, gap: 8 };
 /** What a card at this place covers. */
@@ -25,5 +25,12 @@ describe('what a card covers of the view', () => {
   it('a card at the bottom covers the bottom, a tall one its side', () => {
     expect(covered(400, 600, [800, 300])).toStrictEqual({ top: 0, right: 0, bottom: 308, left: 0 });
     expect(covered(1200, 70, [400, 800])).toStrictEqual({ top: 0, right: 408, bottom: 0, left: 0 });
+  });
+
+  it('the shelf counts where it stands after its slide, at every step of the slide', () => {
+    const rest = { left: 260, top: 588, width: 1080, height: 218 };
+    expect(restBox(rest, 'none')).toStrictEqual(rest);
+    expect(restBox({ ...rest, top: 830 }, 'matrix(1, 0, 0, 1, 0, 242)')).toStrictEqual(rest);
+    expect(restBox({ ...rest, left: 300 }, 'matrix(1, 0, 0, 1, 40, 0)')).toStrictEqual(rest);
   });
 });

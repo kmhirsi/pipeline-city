@@ -44,6 +44,8 @@ export const KEYS: readonly Row[] = [
   [['P'], 'Power overlay'],
   [['A'], 'Airflow overlay'],
   [['N'], 'Network overlay'],
+  [['E'], 'Performance overlay'],
+  [['S'], 'Status overlay'],
   [['Esc'], 'Close what is open, or open the menu'],
   [['?'], 'This list'],
 ];

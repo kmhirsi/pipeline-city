@@ -1,0 +1,400 @@
+/* The Status overlay (features/board/ui/status, features/jobs/ui/KeyHeap.tsx; docs/UI.md "Status overlay"): the tag over the PC, its warnings, the
+   count beside the heap of USB keys and the list of the keys. `useFollow` moves each box with its transform. */
+
+#hud > .st-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+}
+
+/* The first steps of the tutorial show the machine alone. */
+#hud.staged > .st-hud {
+  display: none;
+}
+
+/* A box at a thing of the world: hidden until it has a place, and it takes the pointer on its own plate only. */
+.st-at {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.st-at.placed {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.st-hud .k-plate {
+  --tr: 0.8rem;
+  --bl: 0.8rem;
+}
+
+.st-hud button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.st-hud button:hover:not(:disabled) {
+  background: none;
+}
+
+/* ---------- The tag ---------- */
+
+.st-tag {
+  --tone: var(--k-ink-2);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.93rem;
+  width: min(29.3rem, 100vw - 1rem);
+  min-height: 4.53rem;
+  padding: 0.6rem 1.07rem 0.6rem 0.6rem;
+}
+
+/* The optional last line, under the others. */
+.st-note {
+  flex: 0 0 100%;
+  overflow: hidden;
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0 0 0.4rem;
+  border-top: 1px solid var(--k-line);
+  color: var(--k-ink-2);
+  font: 400 1rem / 1.35 var(--f-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-tag[data-tone='busy'] {
+  --tone: var(--k-ink);
+}
+
+.st-tag[data-tone='ok'] {
+  --tone: var(--c-ok);
+}
+
+.st-tag[data-tone='warn'] {
+  --tone: var(--c-warn);
+}
+
+.st-tag[data-tone='bad'] {
+  --tone: var(--c-bad);
+}
+
+.st-hud .st-boot {
+  flex: none;
+  gap: 0.53rem;
+  height: 3.2rem;
+  padding: 0 1.07rem;
+  color: var(--k-cyan-ink);
+  background: var(--k-cyan);
+  font: 600 1.2rem var(--f-cond);
+  clip-path: polygon(0 0, calc(100% - 0.6rem) 0, 100% 0.6rem, 100% 100%, 0.6rem 100%, 0 calc(100% - 0.6rem));
+}
+
+.st-hud .st-boot:focus-visible {
+  outline: 0.133rem solid var(--k-cyan-ink);
+  outline-offset: -0.33rem;
+}
+
+.st-hud .st-boot:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--k-cyan) 70%, #fff);
+}
+
+.st-hud .st-power {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  padding: 0;
+  color: var(--k-ink);
+}
+
+.st-hud .st-power:hover {
+  color: var(--k-cyan);
+}
+
+.st-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.st-ring circle {
+  stroke-width: 3;
+}
+
+.st-ring-bed {
+  stroke: rgb(130 150 195 / 30%);
+}
+
+.st-ring-arc {
+  stroke: var(--tone);
+}
+
+.st-ring.turn {
+  animation: starting-turn 2.4s linear infinite;
+}
+
+.st-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.st-lab {
+  color: var(--k-ink-2);
+  font: 400 0.93rem / 1.2rem var(--f-sans);
+  white-space: nowrap;
+}
+
+.st-word {
+  overflow: hidden;
+  color: var(--tone);
+  font: 600 1.33rem / 1.6rem var(--f-cond);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-rate {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.st-num {
+  display: flex;
+  align-items: center;
+  gap: 0.47rem;
+  color: var(--k-ink);
+  font: 500 1.67rem / 1.73rem var(--f-mono);
+}
+
+.st-num svg {
+  color: var(--k-ink-2);
+}
+
+.st-hud .st-count {
+  flex: none;
+  gap: 0.33rem;
+  height: 2.93rem;
+  padding: 0;
+  color: var(--c-warn);
+  font: 500 1.33rem var(--f-mono);
+}
+
+.st-hud .st-count.bad {
+  color: var(--c-bad);
+}
+
+.st-hud .st-count:hover {
+  color: var(--k-ink);
+}
+
+/* ---------- The warnings beside the case ---------- */
+
+.st-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.53rem;
+  width: 21rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-warnings li {
+  position: relative;
+}
+
+.st-hud .st-warn {
+  gap: 0.67rem;
+  width: 100%;
+  min-height: 3.2rem;
+  padding: 0.4rem 0.93rem;
+  color: var(--k-ink);
+  font: 400 1.07rem / 1.3 var(--f-sans);
+  text-align: left;
+  white-space: normal;
+}
+
+.st-warn svg {
+  flex: none;
+  color: var(--c-warn);
+}
+
+.st-warn.bad svg {
+  color: var(--c-bad);
+}
+
+.st-hud .st-warn:hover,
+.st-hud .st-warn:focus-visible {
+  --cl: var(--k-line-3);
+  --frame: var(--k-line-3);
+}
+
+.st-hud .st-warn.more {
+  color: var(--k-ink-2);
+}
+
+.st-tip {
+  --fill: var(--k-plate-solid);
+
+  /* (`.k-plate` makes it relative) */
+  position: absolute;
+  top: 0;
+  right: calc(100% + 0.53rem);
+  width: 19.3rem;
+  padding: 0.8rem 1.07rem 0.93rem;
+  color: var(--k-ink);
+  font: 400 1rem / 1.35 var(--f-sans);
+}
+
+.st-warnings.right .st-tip {
+  right: auto;
+  left: calc(100% + 0.53rem);
+}
+
+.st-warnings.under .st-tip {
+  top: calc(100% + 0.27rem);
+  right: 0;
+  left: 0;
+  z-index: 1;
+  width: auto;
+}
+
+.st-tip p {
+  margin: 0;
+}
+
+.st-tip .st-fix {
+  margin-top: 0.53rem;
+  color: var(--k-ink-2);
+}
+
+/* ---------- The heap of USB keys ---------- */
+
+.st-hud .kh-pill {
+  --tr: 0.47rem;
+  --bl: 0.47rem;
+
+  height: 2rem;
+  padding: 0 0.8rem;
+  color: var(--k-ink);
+  font: 600 1.07rem var(--f-cond);
+}
+
+.kh-list {
+  --fill: var(--k-plate-solid);
+
+  width: min(22rem, 100vw - 1rem);
+}
+
+.kh-head {
+  margin: 0;
+  padding: 0.8rem 1.2rem 0;
+  color: var(--k-ink-2);
+  font: 400 0.93rem / 1.35 var(--f-sans);
+}
+
+/* Seven rows and a half: the cut row says that there is more. */
+.kh-rows {
+  max-height: 17.5rem;
+  margin: 0;
+  padding: 0.53rem 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--k-ink-3) transparent;
+}
+
+.st-hud .kh-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4.6rem;
+  gap: 0.67rem;
+  align-items: center;
+  width: 100%;
+  height: 2.4rem;
+  padding: 0 1.07rem;
+  color: var(--k-ink);
+  text-align: left;
+}
+
+@media (pointer: coarse) {
+  .kh-list {
+    width: min(25rem, 100vw - 1rem);
+  }
+
+  .kh-rows {
+    max-height: 20rem;
+  }
+
+  .st-hud .kh-row {
+    height: var(--hit);
+  }
+}
+
+.st-hud .kh-row:focus-visible {
+  outline-offset: -0.133rem;
+}
+
+.st-hud .kh-row:disabled {
+  color: #8f9cc0;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.st-hud .kh-row:hover:not(:disabled) {
+  background: rgb(59 227 255 / 16%);
+}
+
+.kh-name {
+  overflow: hidden;
+  font: 600 1.2rem var(--f-cond);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-name em {
+  margin-left: 0.6rem;
+  color: var(--k-cyan);
+  font-size: 0.93rem;
+  font-style: normal;
+}
+
+.kh-note {
+  color: var(--k-ink-2);
+  font: 400 0.93rem var(--f-sans);
+  white-space: nowrap;
+}
+
+.kh-note.late {
+  color: var(--c-bad);
+}
+
+.kh-pay {
+  color: var(--c-warn);
+  font: 500 1.07rem var(--f-mono);
+  text-align: right;
+}
+
+.kh-row:disabled .kh-pay {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-ring.turn {
+    animation: none;
+  }
+}

@@ -18,8 +18,11 @@ export interface Source {
   spec: string;
   name: string;
 }
-/** `target`: for a shelf part over the stage, the socket it would fit in ('' when none takes it, undefined when not over the stage). */
-export type Drag = Source & { x: number; y: number; over: Over; target?: string | undefined };
+/**
+ * `target`: for a shelf part over the stage, the socket it would fit in ('' when none takes it, undefined when not over the stage). `above`: how far (px)
+ * over the pointer the label stands clear of the part's 3D copy (0: no copy shows, the label has its picture).
+ */
+export type Drag = Source & { x: number; y: number; over: Over; target?: string | undefined; above: number };
 
 /** Pixels a press may move before it is a drag. */
 const SLOP = 6;
@@ -67,6 +70,12 @@ function dropOut(ends: DragEnds, src: Source, { x, y }: { x: number; y: number }
   }
 }
 
+/** The part goes in from where it was let go; one that the stage refuses goes away. */
+async function fitDropped(st: Stage, item: string, slot: string | undefined): Promise<void> {
+  await st.fit(item, slot);
+  st.endPart();
+}
+
 /** A part off the shelf, let go: on the stage it goes in. */
 function dropIn(ends: DragEnds, src: Source, { x, y }: { x: number; y: number }): void {
   const st = ends.stage.current;
@@ -74,8 +83,10 @@ function dropIn(ends: DragEnds, src: Source, { x, y }: { x: number; y: number })
     return;
   }
   // (a bare case has no socket at all: the stage's own refusal says why, on the hint line)
-  if (st.dropTarget(src.item, x, y) !== null) {
-    void st.fit(src.item, st.slotAt(x, y) ?? undefined);
+  const target = st.dropTarget(src.item, x, y);
+  if (target !== null) {
+    st.letGoPart(target);
+    void fitDropped(st, src.item, st.slotAt(x, y) ?? undefined);
   } else if (st.bare.peek()) {
     void st.fit(src.item);
   } else {
@@ -92,9 +103,12 @@ function drop(ends: DragEnds, src: Source, at: { x: number; y: number }): void {
 }
 
 /** A press that moved past the slop becomes a drag: the part leaves its place and is carried. */
-function pickUp(st: Stage | null, src: Source): void {
+function pickUp(st: Stage | null, src: Source, at: dragTypes.Point): void {
   playCue('ui_pickup');
   st?.carry(src.from === 'shelf' ? { item: src.item } : { device: src.item });
+  if (src.from === 'shelf') {
+    st?.takePart(src.item, at);
+  }
   // a shelf part can only land on a socket with the case open
   if (src.from === 'shelf' && st && !isShell(src.item) && !st.bare.peek() && !st.insideOpen) {
     st.openInside(true);
@@ -102,12 +116,14 @@ function pickUp(st: Stage | null, src: Source): void {
 }
 
 /** The carried part at the pointer: the stage outlines the socket it would fit in. */
-function carriedTo(ends: DragEnds, src: Source, { cx: x, cy: y }: dragTypes.Point): Drag {
-  const st = ends.stage.current;
+function carriedTo(ends: DragEnds, src: Source, at: dragTypes.Point): Drag {
+  const st = ends.stage.current,
+    { cx: x, cy: y } = at;
   const over = overAt(ends, x, y);
   const target = src.from === 'shelf' && over === 'stage' ? (st?.dropTarget(src.item, x, y) ?? '') : undefined;
-  st?.showTarget(target === '' ? null : (target ?? null));
-  return { ...src, x, y, over, target };
+  const slot = target === '' ? null : (target ?? null);
+  st?.showTarget(slot);
+  return { ...src, x, y, over, target, above: st?.movePart(at, slot) ?? 0 };
 }
 
 interface Press {
@@ -141,7 +157,7 @@ function followPress({ ends, src, e, click, setDrag, air, stop }: Press): void {
       slop: { px: SLOP, click },
       start: () => {
         air.current = true;
-        pickUp(ends.stage.current, src);
+        pickUp(ends.stage.current, src, { cx: e.clientX, cy: e.clientY });
       },
       move: (at) => {
         setDrag(carriedTo(ends, src, at));
@@ -155,6 +171,8 @@ function followPress({ ends, src, e, click, setDrag, air, stop }: Press): void {
         if (!cancelled) {
           drop(ends, src, { x, y });
         }
+        // (a part that no job took goes away; one let go over its socket has stopped following already)
+        ends.stage.current?.letGoPart(null);
       },
     },
   );

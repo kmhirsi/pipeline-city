@@ -4,6 +4,7 @@ import type { Snapshot } from '../../worker/game/game';
 import { SAY } from '../../app/say';
 import { specs } from './logicDeps';
 import { fmtMoney, fmtTicks, percent } from './logicFormat';
+import * as words from './logicPlain';
 
 // ---- HUD status text ----
 
@@ -50,6 +51,14 @@ interface Chip {
   text: string;
   title: string;
   level: ChipLevel;
+  /** The same state in the words of the tag over the PC. */
+  plain: words.Plain;
+}
+const { plain, osPlain } = words;
+
+/** The machine's state in plain words, from the same table as the chip: the two cannot disagree. */
+export function plainStatus(s: Snapshot): words.Plain & { title: string } {
+  return { ...baseChip(s).plain, title: statusChip(s).title };
 }
 
 /** A dead board: the VRM burnt out. The chip names the fix (same-tier replacement, powered off), priced when the sim offers it. */
@@ -64,6 +73,7 @@ function burntChip(s: Snapshot): Chip {
     text: 'Board dead: replace it',
     title: `The VRM burnt out, so the motherboard is dead. Power off and buy a ${name}${price} to replace it; your parts move over.`,
     level: 'bad',
+    plain: plain('Board dead', 'bad'),
   };
 }
 
@@ -73,6 +83,7 @@ function haltedChip(s: Snapshot): Chip {
       text: 'No boot media',
       title: 'The machine looked for a key at boot and found none. Plug a key in, then power off and on again.',
       level: 'warn',
+      plain: words.haltedPlain(s),
     };
   }
   return {
@@ -81,45 +92,86 @@ function haltedChip(s: Snapshot): Chip {
       ? 'The job is done and the machine has halted. The key pops out and pays by itself. Power off and on for the next job.'
       : 'The job is done and the machine has halted. Remove the key to get paid, then power off and on for the next job.',
     level: 'warn',
+    plain: words.haltedPlain(s),
   };
 }
 
 function errorChip(s: Snapshot): Chip {
+  const reason = plain(words.asWord(s.phaseReason), 'bad');
   if (s.postFailed) {
     return {
       text: `POST error: ${s.phaseReason ?? 'stopped'}`,
       title: `The self-test found a problem and the machine stopped: ${s.phaseReason ?? ''}. Power off, fix it, power on again.`,
       level: 'bad',
+      plain: reason,
     };
   }
   return {
     text: `Error: ${s.phaseReason ?? 'stopped'}`,
     title: s.phaseReason ?? 'The machine stopped.',
     level: 'bad',
+    plain: reason,
   };
 }
 
 /** The chip of each machine phase. */
 const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
-  off: (s) => ({ text: 'Off', title: s.noPowerReason ?? 'The machine is off.', level: 'idle' }),
-  posting: () => ({ text: 'POST', title: 'Power-on self-test: the chipset checks the parts.', level: 'ok' }),
+  off: (s) => ({
+    text: 'Off',
+    title: s.noPowerReason ?? 'The machine is off.',
+    level: 'idle',
+    plain: words.offPlain(s),
+  }),
+  posting: (s) => ({
+    text: 'POST',
+    title: 'Power-on self-test: the chipset checks the parts.',
+    level: 'ok',
+    plain: plain('Starting', 'busy', s.bootProgress),
+  }),
   mounting: (s) => ({
     text: `Checking drives ${percent(s.bootProgress / 0.4)}%`,
     title:
       'The OS scans every drive for errors before it boots. A full or dirty drive takes longer; a slow drive takes longer still.',
     level: 'ok',
+    plain: plain('Checking the drives', 'busy', s.bootProgress),
   }),
-  'waiting-for-key': () => ({ text: 'Waiting for key', title: 'Plug a client key into the USB port.', level: 'warn' }),
+  'waiting-for-key': () => ({
+    text: 'Waiting for key',
+    title: 'Plug a client key into the USB port.',
+    level: 'warn',
+    plain: plain('Waiting for a key', 'warn'),
+  }),
   halted: haltedChip,
-  loading: () => ({ text: 'Loading', title: 'Copying the job from the key into memory.', level: 'ok' }),
-  running: () => ({ text: 'Running', title: 'The processor is running the job.', level: 'ok' }),
-  writing: () => ({ text: 'Writing', title: 'Writing the answer back onto the key.', level: 'ok' }),
-  'done-remove-key': () => ({ text: 'Remove key', title: 'The job is done. Pull the key to get paid.', level: 'warn' }),
+  loading: (s) => ({
+    text: 'Loading',
+    title: 'Copying the job from the key into memory.',
+    level: 'ok',
+    plain: plain(`Loading ${s.plugged?.label ?? ''}`, 'ok', s.bootProgress),
+  }),
+  running: (s) => ({
+    text: 'Running',
+    title: 'The processor is running the job.',
+    level: 'ok',
+    plain: plain(`Running ${s.plugged?.label ?? ''}`, 'ok', null),
+  }),
+  writing: (s) => ({
+    text: 'Writing',
+    title: 'Writing the answer back onto the key.',
+    level: 'ok',
+    plain: plain(`Saving ${s.plugged?.label ?? ''}`, 'ok', null),
+  }),
+  'done-remove-key': () => ({
+    text: 'Remove key',
+    title: 'The job is done. Pull the key to get paid.',
+    level: 'warn',
+    plain: plain('Remove the key', 'warn'),
+  }),
   error: errorChip,
   'booting-os': (s) => ({
     text: `Booting OS ${percent(s.bootProgress)}%`,
     title: 'Loading the OS from the drive. Boot time depends on the processor and the drive.',
     level: 'ok',
+    plain: plain('Starting the OS', 'busy', s.bootProgress),
   }),
   'idle-os': (s) => ({
     text: 'OS idle',
@@ -127,12 +179,14 @@ const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
       ? 'The OS is up. Keys wait for it to take them.'
       : 'The OS is up and waiting for a key. Plug one into the USB port.',
     level: 'warn',
+    plain: s.plugged ? osPlain(s, 'Reading') : words.idlePlain(s),
   }),
   ingesting: (s) => ({
     text: `Ingesting ${s.plugged?.label ?? ''}`.trim(),
     title:
       "The OS is copying the plugged key's job onto the drive and queueing it. Keep the key in until it is queued.",
     level: 'ok',
+    plain: osPlain(s, 'Reading'),
   }),
   'running-os': (s) => {
     const run = s.os?.queue.find((j) => j.state === 'running');
@@ -140,12 +194,14 @@ const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
       text: run ? `Running ${run.label}` : 'Running job',
       title: 'The OS runs one queued job at a time. Keys wait in its queue until their turn.',
       level: 'ok',
+      plain: osPlain(s, 'Running'),
     };
   },
   flashing: (s) => ({
     text: `Flashing ${s.plugged?.label ?? ''}`.trim(),
     title: 'Writing the finished result onto the plugged key. Keep it in until it lands.',
     level: 'ok',
+    plain: osPlain(s, 'Saving'),
   }),
 };
 
@@ -154,7 +210,12 @@ function baseChip(s: Snapshot): Chip {
     return burntChip(s);
   }
   if (s.power.tripped) {
-    return { text: 'Tripped', title: 'The power supply tripped. Power cycle it from the power button.', level: 'bad' };
+    return {
+      text: 'Tripped',
+      title: 'The power supply tripped. Power cycle it from the power button.',
+      level: 'bad',
+      plain: plain('Power tripped', 'bad'),
+    };
   }
   return PHASE_CHIP[s.phase](s);
 }

@@ -1,6 +1,6 @@
-// The keys of Build my PC (BuildMode.tsx): O the side panel, P and A the overlays, F focus, R reset, Delete take out, Ctrl+Z / Ctrl+Y, and Escape,
+// The keys of Build my PC (BuildMode.tsx): O the side panel, P, A and E the overlays, F focus, R reset, Delete take out, Ctrl+Z / Ctrl+Y, and Escape,
 // which steps back one level: the OS sheet, the benchmark sheet, a part in the air, the selection, then the build mode itself.
-import { airflowLens, powerLens } from '@/app/hover';
+import { airflowLens, performanceLens, powerLens } from '@/app/hover';
 import { devNode } from '@/features/board/sim/removal';
 import { buildOpen, settingsOpen } from '@/core/ui/state';
 import type * as buildmode3d from '../render/three/buildmode3d';
@@ -63,6 +63,8 @@ function plainKey(st: Stage, e: KeyboardEvent, k: string): void {
     powerLens.value = !powerLens.value;
   } else if (k === 'a') {
     airflowLens.value = !airflowLens.value;
+  } else if (k === 'e') {
+    performanceLens.value = !performanceLens.value;
   } else if (k === 'f' && has) {
     st.focusDevice(picked);
   } else if (k === 'r' || k === 'home') {

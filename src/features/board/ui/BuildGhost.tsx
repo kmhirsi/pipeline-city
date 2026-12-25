@@ -54,7 +54,7 @@ function ghostSays(drag: builddrag.Drag, shown: Shown): string {
 }
 
 /**
- * The part on the pointer: its picture and name, and what a let-go would do (green: it fits, red: it fits nowhere). `shown`: with a bare case no part has a
+ * The part on the pointer: its name (with its picture while no 3D copy of it shows, `Carried`), and what a let-go would do (green: it fits, red: it fits nowhere). `shown`: with a bare case no part has a
  * socket; with nothing on the stage no part has a place but a case.
  */
 export function Ghost({ drag, shown }: { drag: builddrag.Drag; shown: Shown }): JSX.Element {
@@ -63,10 +63,10 @@ export function Ghost({ drag, shown }: { drag: builddrag.Drag; shown: Shown }): 
   return (
     <div
       class={`bld-ghost ${ok ? 'ok' : ''} ${no ? 'no' : ''}`}
-      style={{ left: `${drag.x}px`, top: `${drag.y}px` }}
+      style={{ left: `${drag.x}px`, top: `${drag.y - drag.above}px` }}
       aria-hidden="true"
     >
-      <PartArt id={drag.spec} size={44} />
+      {drag.above === 0 && <PartArt id={drag.spec} size={44} />}
       <span>
         <b>{drag.name}</b>
         <em>{ghostSays(drag, shown)}</em>

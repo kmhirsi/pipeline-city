@@ -176,7 +176,12 @@ export function useFraming(
       );
     };
     measure();
-    const mo = new MutationObserver(measure);
+    // (the Performance overlay follows the camera by its style and covers no tab: its changes need no new measure)
+    const mo = new MutationObserver((list) => {
+      if (list.some((m) => !(m.target instanceof Element && m.target.closest('.pf-hud')))) {
+        measure();
+      }
+    });
     mo.observe(el, {
       subtree: true,
       childList: true,

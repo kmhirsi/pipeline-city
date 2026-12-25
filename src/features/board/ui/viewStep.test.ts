@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { stepAt } from './viewStep';
+import { heldStep, stepAt } from './viewStep';
+
+describe('a step that is held at a border', () => {
+  it('stays until the camera is clearly over it', () => {
+    expect([0.48, 0.5, 0.53].map((share) => heldStep(share, false, 'case'))).toStrictEqual(['case', 'case', 'board']);
+    expect([0.5, 0.47, 0.44].map((share) => heldStep(share, false, 'board'))).toStrictEqual(['board', 'board', 'case']);
+  });
+
+  it('gives way to the room view at once, and starts from the size', () => {
+    expect(heldStep(0.5, true, 'case')).toBe('room');
+    expect(heldStep(0.5, false, null)).toBe('board');
+  });
+});
 
 // The board's share of the free area at each flight, measured in the game (the room, the case, the board, the die).
 describe('the View ladder lights the step the camera is at', () => {

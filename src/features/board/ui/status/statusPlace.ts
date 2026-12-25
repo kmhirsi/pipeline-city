@@ -1,0 +1,106 @@
+// Where the parts of the Status overlay stand on screen: the tag, the warnings, the pill at the heap and the list of the keys. Pure.
+// All numbers are client pixels measured from the page and the renderer, not design sizes.
+import * as place from '@/core/ui/place';
+
+export interface Size {
+  w: number;
+  h: number;
+}
+export interface Point {
+  x: number;
+  y: number;
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(lo, hi), Math.max(lo, v));
+
+/** What the placement needs to know: the area no panel covers, and the gap between two things. */
+export interface Room {
+  free: place.Rect;
+  gap: number;
+}
+
+/** The corner nearest to `p` where the whole box is in the free area. */
+const inside = (p: Point, size: Size, { free }: Room): Point => ({
+  x: clamp(p.x, free.x, free.x + free.w - size.w),
+  y: clamp(p.y, free.y, free.y + free.h - size.h),
+});
+
+/** The tag: over the middle of the case, never out of the free area. Null: the case is out of view. */
+export function tagPlace(pc: place.Rect, size: Size, room: Room): Point | null {
+  return place.overlaps(pc, room.free)
+    ? inside({ x: pc.x + pc.w / 2 - size.w / 2, y: pc.y - room.gap - size.h }, size, room)
+    : null;
+}
+
+/** What a box must leave clear when it stands beside the PC. Null: not in view. */
+export interface Clear {
+  tag: place.Rect | null;
+  monitor: place.Rect | null;
+}
+
+const covers = (p: Point, size: Size, thing: place.Rect | null): boolean =>
+  thing !== null && place.overlaps({ ...p, ...size }, thing);
+
+/**
+ * The warnings: left of the case under the tag's height, or right of it when the left has no room. Where the left spot would cover the
+ * monitor's picture: above the tag, and with no room there over the case. Null: no place.
+ */
+export function warningsPlace(pc: place.Rect, size: Size, room: Room & Clear): Point | null {
+  const { free, gap, tag, monitor } = room,
+    y = clamp(pc.y + gap, free.y, free.y + free.h - size.h),
+    left = { x: pc.x - gap - size.w, y },
+    right = { x: pc.x + pc.w + gap, y },
+    hasLeft = left.x >= free.x;
+  if (size.h > free.h) {
+    return null;
+  }
+  if (hasLeft && !covers(left, size, monitor)) {
+    return left;
+  }
+  if (right.x + size.w <= free.x + free.w) {
+    return right;
+  }
+  if (!hasLeft) {
+    return null;
+  }
+  const top = (tag ?? pc).y - gap - size.h;
+  return inside({ x: pc.x + pc.w / 2 - size.w / 2, y: top >= free.y ? top : y }, size, room);
+}
+
+/** The pill: right of the heap, or left of it at the edge of the screen. Null: the heap is out of view. */
+export function pillPlace(heap: place.Rect, size: Size, room: Room): Point | null {
+  const { free, gap } = room;
+  if (!place.overlaps(heap, free)) {
+    return null;
+  }
+  const right = heap.x + heap.w + gap,
+    x = right + size.w <= free.x + free.w ? right : heap.x - gap - size.w;
+  return inside({ x, y: heap.y + heap.h / 2 - size.h / 2 }, size, room);
+}
+
+/**
+ * The list: left of the case and level with the heap. Where that would cover the monitor's picture: right of the pill, as low as the free
+ * area lets it, over the lower case and the drawers. With no room there (a phone): over the heap.
+ */
+export function listPlace(
+  heap: place.Rect,
+  size: Size,
+  room: Room & { pc: place.Rect | null; pill: place.Rect | null; monitor: place.Rect | null },
+): Point {
+  const { free, gap, pc, pill } = room,
+    edge = Math.min(heap.x, pc?.x ?? heap.x) - gap,
+    left = inside({ x: edge - size.w, y: heap.y + heap.h - size.h }, size, room);
+  if (edge - size.w >= free.x && !covers(left, size, room.monitor)) {
+    return left;
+  }
+  const x = Math.max(heap.x + heap.w, pill ? pill.x + pill.w : 0) + gap;
+  if (x + size.w <= free.x + free.w) {
+    return inside({ x, y: pill?.y ?? heap.y }, size, room);
+  }
+  return inside({ x: heap.x + heap.w / 2 - size.w / 2, y: heap.y - gap - size.h }, size, room);
+}
+
+/** A box that would stand under the messages at the top of the screen goes down until it is clear of them. */
+export function belowMessages(at: Point, size: Size, messages: place.Rect & { gap: number }): Point {
+  return place.overlaps({ ...at, ...size }, messages) ? { x: at.x, y: messages.y + messages.h + messages.gap } : at;
+}

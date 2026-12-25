@@ -10,6 +10,9 @@ interface Inset {
   left: number;
 }
 
+/** A card's place on the screen (px). */
+type Edges = Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+
 /** The space the part shelf took last, and on which side. */
 interface Shelf {
   side: 'bottom' | 'right';
@@ -42,13 +45,13 @@ function measureTopBar(hud: HTMLElement | null, gap: number): number {
 }
 
 /** A card at the side of the screen (tall and narrow), not under it. */
-const atSide = (r: DOMRect, { width, height }: Screen): boolean => r.height > height * 0.5 && r.width < width * 0.5;
+const atSide = (r: Edges, { width, height }: Screen): boolean => r.height > height * 0.5 && r.width < width * 0.5;
 
-const bottomCover = (r: DOMRect, { height, gap }: Screen): number => Math.ceil(height - r.top + gap);
+const bottomCover = (r: Edges, { height, gap }: Screen): number => Math.ceil(height - r.top + gap);
 
-const rightCover = (r: DOMRect, { width, gap }: Screen): number => Math.ceil(width - r.left + gap);
+const rightCover = (r: Edges, { width, gap }: Screen): number => Math.ceil(width - r.left + gap);
 
-function shelfSpace(r: DOMRect, screen: Screen): Shelf {
+function shelfSpace(r: Edges, screen: Screen): Shelf {
   return atSide(r, screen)
     ? { side: 'right', v: rightCover(r, screen) }
     : { side: 'bottom', v: bottomCover(r, screen) };
@@ -72,6 +75,16 @@ export function coverCard(next: Inset, r: DOMRect, screen: Screen): void {
   }
 }
 
+/**
+ * Where a card stands once its slide is over: the shelf slides by a transform, and a measure taken on the way would send the camera after each frame of it.
+ * `transform`: the card's computed style now.
+ */
+export function restBox({ left, top, width, height }: Edges, transform: string): Edges {
+  const [, list = ''] = /^matrix\((?<list>[^)]*)\)$/u.exec(transform) ?? [];
+  const [dx = 0, dy = 0] = list.split(',').slice(4).map(Number);
+  return { left: left - dx, top: top - dy, width, height };
+}
+
 /** Widens `next` by every card on screen. Returns the shelf space to remember (null when there is no shelf). */
 function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | null {
   let invKept = kept;
@@ -86,7 +99,7 @@ function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | nu
     } else if (el.classList.contains('inv')) {
       invSeen = true;
       if (!el.classList.contains('away')) {
-        invKept = shelfSpace(r, screen);
+        invKept = shelfSpace(restBox(r, getComputedStyle(el).transform), screen);
       }
       if (invKept) {
         next[invKept.side] = Math.max(next[invKept.side], invKept.v);
@@ -105,6 +118,9 @@ function publishInset(next: Inset): void {
   }
 }
 
+/** The Status overlay follows the camera by its style on every frame of a flight and covers nothing: its changes need no new measure. */
+const matters = (m: MutationRecord): boolean => !(m.target instanceof Element && m.target.closest('.st-hud') !== null);
+
 /** Measures now and on every change of the HUD's contents or the window's size. Returns the cleanup. */
 function watchInsets(): () => void {
   const hud = document.querySelector<HTMLElement>('#hud');
@@ -120,7 +136,13 @@ function watchInsets(): () => void {
     publishInset(next);
   };
   measure();
-  const mo = hud ? new MutationObserver(measure) : null;
+  const mo = hud
+    ? new MutationObserver((list) => {
+        if (list.some((m) => matters(m))) {
+          measure();
+        }
+      })
+    : null;
   // `style` too: the tutorial card's height is set in its style (its fit), and the picker moves by its style.
   if (hud) {
     mo?.observe(hud, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });

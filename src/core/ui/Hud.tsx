@@ -7,6 +7,7 @@ import { booted } from '../../app/boot';
 import { leaving, snapshot, starting, toggleZoomSlow, zoomSlowdown } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
+import { StatusHud } from '../../features/board/ui/status/StatusHud';
 import { ViewLadder } from '../../features/board/ui/ViewLadder';
 import { MachineDrawer } from '../../features/board/ui/MachineDrawer';
 import { InventoryBar, InventoryPanel } from '../../features/economy/ui/shop/Inventory';
@@ -39,6 +40,10 @@ import { SpeedControl } from './HudSpeed';
 import { gameMenuOpen } from './state';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the game shell (after ui.css: they win its ties)
 import './shell.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of the Status overlay
+import './status.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of the Performance overlay (after status.css: it uses its boxes)
+import './perf.css';
 
 type Snap = NonNullable<typeof snapshot.value>;
 
@@ -257,6 +262,7 @@ export function Hud(): JSX.Element {
       <DockKeys />
       {topBar(s)}
       {topLane()}
+      <StatusHud s={s} />
       <TutorialCard />
       <pausedPanel.Paused features={PAUSED_FEATURES} />
       <PickerCard />

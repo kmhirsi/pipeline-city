@@ -968,10 +968,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .lensbtn {
-  gap: 0.494rem;
+  gap: 0.35rem;
   box-sizing: border-box;
   height: 2.099rem;
-  padding: 0 0.617rem;
+  padding: 0 0.5rem;
   border: 0;
   border-radius: 0;
   background: var(--k-cell);
@@ -3141,6 +3141,19 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 }
 
 /* ---------- Less room ---------- */
+
+/* The five overlay switches beside the dock: their key caps go first, then their words (the tooltip has both). */
+@media (width <= 110em), (aspect-ratio <= 2/1) {
+  .lensbtn .k-kbd {
+    display: none;
+  }
+}
+
+@media (width <= 95em) {
+  .lensbtn-lab {
+    display: none;
+  }
+}
 
 /* A laptop: the game time goes first, and the read-outs sit closer. */
 @media (width <= 104em) {

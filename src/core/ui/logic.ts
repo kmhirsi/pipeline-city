@@ -10,7 +10,7 @@ export type { Hint } from './logicHints';
 export { cpuFeatures, describeSpec } from './logicSpecDesc';
 export { VRM_IDS } from './logicBoardDesc';
 export { describeId } from './logicDescribe';
-export { billChip, fmtAgo, friendlyError, isOsActivity, saveSummary, statusChip } from './logicStatus';
+export { billChip, fmtAgo, friendlyError, isOsActivity, plainStatus, saveSummary, statusChip } from './logicStatus';
 export type { ChipLevel } from './logicStatus';
 export { fitFilterFor, fitsFilter, inventoryGroups, stackItems } from './logicInventory';
 export type { Stack } from './logicInventory';

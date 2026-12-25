@@ -11,6 +11,7 @@ import { BuildShelf } from './BuildShelf';
 import { Foot, ViewOptions } from './BuildBars';
 import { CableTip, Ghost } from './BuildGhost';
 import { BuildPointed, BuildSheets } from './BuildOverlays';
+import { BuildPerf } from './perf/BuildPerf';
 import { Readout } from './BuildReadout';
 import { stageHint } from './buildhint';
 import { useFraming, useNotes, usePanes, usePhone, useSheets, useShelfKind } from './buildhooks';
@@ -25,7 +26,7 @@ type Stage = buildstage.Stage;
 // unlimited. The machine answers as the game's board does: the part under the pointer is outlined and named, a click picks it (its card opens beside
 // it), a click on the shut side panel opens it. Drag a part onto the PC: the sockets it fits light up, and it fits the one it lands on. Drag a part off
 // the PC onto the shelf to take it out (with everything in its way; the order is `sim/removal.ts`). Styles: ui.css (the Build my PC section).
-// Keys as the game's (`buildkeys.ts`): O the side panel, P and A the overlays. Also F focus, R reset, Delete take out, Ctrl+Z / Ctrl+Y, Escape lets go, then leaves.
+// Keys as the game's (`buildkeys.ts`): O the side panel, P, A and E the overlays. Also F focus, R reset, Delete take out, Ctrl+Z / Ctrl+Y, Escape lets go, then leaves.
 // The benchmark (the summary's button, or the right panel's card) is a sheet over the stage (`BuildBench.tsx`): while it is open the stage's keys wait and Escape closes it first.
 // The machine runs on the stage: the power bar at the foot (`BuildBars.tsx` `RunBar`) switches it on and off and sets its speed, the case's own button does the same, a cable's
 // plug is pulled and plugged by hand (the stage's hand, as the game's), and the OS sheet (`BuildOs.tsx`: the game's OS window, and the OS to install) is a sheet like the benchmark's.
@@ -216,6 +217,9 @@ function ScreenOverlays({ v, avoid }: { v: Screen; avoid: () => (HTMLElement | n
           avoid={avoid}
           sheet={phone ? foot : undefined}
         />
+      )}
+      {stage && (
+        <BuildPerf stage={stage} root={root} covered={Boolean(drag) || busy || sheets.bench || sheets.osSheet} />
       )}
       {stage && <CableTip stage={stage} />}
       {drag && <Ghost drag={drag} shown={shown} />}

@@ -4,7 +4,7 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { gpuPicture } from '../sim/gen';
-import { frameColor, pictureOf } from '../../room/render/desk/screenmodel';
+import { frameColor, pictureOf } from '../../room/render/desk/framemodel';
 import type * as jobdexTypes from '../sim/jobdex';
 import { CODE_SOURCE } from '../sim/jobcode';
 import { Icon } from '@/core/ui/kit/Icons';

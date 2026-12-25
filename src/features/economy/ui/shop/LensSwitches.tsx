@@ -1,7 +1,8 @@
-// The three overlay switches of the dock (Power, Airflow, Network: P, A, N).
+// The overlay switches of the dock (Power, Airflow, Network, Performance, Status: P, A, N, E, S).
 import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
-import { airflowLens, networkLens, powerLens } from '@/app/hover';
+import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
+import { statusOverlay, toggleStatusOverlay } from '@/app/statusOverlay';
 import { netLensReady } from '@/features/network/render/netvis';
 import { highlight } from '@/app/interaction';
 import { Icon } from '@/core/ui/kit/Icons';
@@ -77,6 +78,40 @@ export function AirflowButton(): JSX.Element {
       run={() => {
         airflowLens.value = !airflowLens.value;
       }}
+    />
+  );
+}
+
+/** The performance overlay: how hard each part works, and which one slows the PC. It does not dim the room. */
+export function PerformanceButton(): JSX.Element {
+  return (
+    <LensSwitch
+      icon="stats"
+      label="Performance"
+      name="Performance overlay"
+      title="Performance overlay (E): see how hard each part works, and which one slows the PC"
+      cap="E"
+      on={performanceLens.value}
+      hud="performance"
+      run={() => {
+        performanceLens.value = !performanceLens.value;
+      }}
+    />
+  );
+}
+
+/** The Status overlay: the tag over the PC and the list of the keys. It does not turn the others off, and waits while one of them is on. */
+export function StatusButton(): JSX.Element {
+  return (
+    <LensSwitch
+      icon="gauge"
+      label="Status"
+      name="Status overlay"
+      title="Status overlay (S): what the PC does now, its programs per minute, its warnings and the keys that wait"
+      cap="S"
+      on={statusOverlay.value}
+      hud="status"
+      run={toggleStatusOverlay}
     />
   );
 }
