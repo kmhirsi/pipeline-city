@@ -1,10 +1,11 @@
 // The desk chair in 3D: a modern task chair at real sizes (seat 490 mm up, back to about 1.05 m), pulled out from the desk and turned away from it,
-// as left after use. A five-star base on twin-wheel castors, a gas lift, a fabric seat, an upholstered back on a moulded yoke, two armrests.
-// Built in its own frame (millimetres, y up from the floor, the sitter facing -z), then set on the floor and turned. Pure scenery: nothing
+// as left after use. A five-star base on twin-wheel castors, a gas lift, a fabric seat, an upholstered back on a moulded yoke, two
+// height-set armrests (`chairarm.ts`). Built in its own frame (millimetres, y up from the floor, the sitter facing -z), then set on the floor and turned. Pure scenery: nothing
 // answers a click; the room merges its still parts by material (`mergeStatic`).
 import { Group } from 'three';
 import { SEG } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { armrests } from './chairarm';
 import { backPad } from './chairback';
 import { MM, bar, can, slab } from './chairkit';
 import type * as kitTypes from './chairkit';
@@ -79,31 +80,6 @@ function backRest(c: Group, frame: Frame): void {
   c.add(backPad(), ...yoke(frame));
 }
 
-/** The armrests: a post up from under each side of the seat, a soft pad on it. */
-function armrests(c: Group, { black }: Frame): void {
-  for (const s of [-1, 1]) {
-    c.add(
-      bar(
-        [
-          [s * 120, 440, 40],
-          [s * 262, 440, 40],
-        ],
-        14,
-        { m: black, sides: SEG.frameBar },
-      ),
-      bar(
-        [
-          [s * 262, 440, 40],
-          [s * 268, 650, 20],
-        ],
-        18,
-        { m: black },
-      ),
-    );
-    c.add(slab([s * 268, 662, 0], [72, 28, 250], { m: black, radius: 12 }));
-  }
-}
-
 /** The chair, its seat's middle over the floor point (x, z) in room units, turned `turn` radians from square to the desk. */
 export function deskChair([x, z]: readonly [x: number, z: number], turn: number): Group {
   const root = new Group(),
@@ -116,7 +92,7 @@ export function deskChair([x, z]: readonly [x: number, z: number], turn: number)
   gasLift(c, frame);
   seat(c, frame);
   backRest(c, frame);
-  armrests(c, frame);
+  c.add(...armrests(frame));
 
   c.rotation.y = turn;
   c.position.set(x, -FLOOR_Y, z);

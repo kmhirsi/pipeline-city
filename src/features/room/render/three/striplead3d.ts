@@ -35,6 +35,43 @@ export interface LeadFrom {
   under: number;
 }
 
+/** How far (room units, about 1.5 mm) a point may sit off the line between its kept neighbours before the cord keeps it. */
+const THIN = 28;
+
+/** How far `p` sits from the line through `a` and `b`. */
+function offLine(p: V3, a: V3, b: V3): number {
+  const d: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    q: V3 = [p[0] - a[0], p[1] - a[1], p[2] - a[2]],
+    l = Math.hypot(...d) || 1;
+  return Math.hypot(q[1] * d[2] - q[2] * d[1], q[2] * d[0] - q[0] * d[2], q[0] * d[1] - q[1] * d[0]) / l;
+}
+
+/**
+ * The cord's points that shape it (Douglas-Peucker within `THIN`): the cord's builder takes three steps per point, so a straight run keeps
+ * two points and a bend or the sag keeps what it needs.
+ */
+export function thin(pts: readonly V3[]): V3[] {
+  const keep = new Uint8Array(pts.length),
+    at = (i: number): V3 => pts[i] ?? [0, 0, 0];
+  keep[0] = 1;
+  keep[pts.length - 1] = 1;
+  const stack: number[][] = [];
+  for (let span: number[] | undefined = [0, pts.length - 1]; span !== undefined; span = stack.pop()) {
+    const [i = 0, j = 0] = span;
+    let worst = THIN,
+      k = -1;
+    for (let m = i + 1; m < j; m++) {
+      const d = offLine(at(m), at(i), at(j));
+      [worst, k] = d > worst ? [d, m] : [worst, k];
+    }
+    if (k > 0) {
+      keep[k] = 1;
+      stack.push([i, k], [k, j]);
+    }
+  }
+  return pts.filter((_, i) => keep[i] === 1);
+}
+
 /** The plate on the column with its plug in it. Returns the plate's box and where the cord leaves the plug. */
 function wallEnd(g: Group, at: { x: number; y: number }): { box: wiresTypes.Env['solids'][number]; exit: V3 } {
   const { half, face } = PLATE;
@@ -102,6 +139,7 @@ export function stripLead({ sx, base, mid, under }: LeadFrom): Group {
     { at: plate.exit, dir: [0, 0, 1] },
     { look: LEAD, env, slack: 1.05, extra: 1500, stiff: 0.6, n: 36, lead: LEAD.r * 4 },
   );
-  g.add(cableMesh([...rounded(laid, 250), ...hung], LEAD));
+  const cord = thin([...rounded(laid, 250), ...hung]);
+  g.add(cableMesh(cord, LEAD));
   return g;
 }
