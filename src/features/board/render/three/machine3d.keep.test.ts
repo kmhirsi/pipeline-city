@@ -82,15 +82,23 @@ describe('the cables over a patch', () => {
 });
 
 describe('a patch made ahead', () => {
-  it.each(['fan', 'psu', 'nic', 'ram', 'cpu'])(
+  // (a part that goes leaves cables that were built before, or none; the fans of a radiator hang new cords on the case)
+  it.each([
+    ['fan', false],
+    ['psu', false],
+    ['nic', false],
+    ['ram', false],
+    ['cpu', false],
+    ['radiator', true],
+  ])(
     'leaves the machine as it stands while it is made, and gives the same patch with a %s out, then in',
-    (kind) => {
+    (kind, cords) => {
       const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true }),
         m = stage(g),
         plain = stage(g); // (patched with nothing made ahead)
       const { id, slot } = must(g.snapshot().devices.find((x) => x.kind === kind)),
         inv = takeOut(g, id);
-      const follow = (comes: boolean): void => {
+      const follow = (made: boolean): void => {
         const s = g.snapshot(),
           stood = wiresOf(m, m.root),
           rigs = rigsOf(m),
@@ -100,7 +108,7 @@ describe('a patch made ahead', () => {
         }
         expect(wiresOf(m, m.root)).toStrictEqual(stood);
         expect([...rigsOf(m)]).toStrictEqual([...rigs]);
-        expect(m.prepared.length > 0).toBe(comes); // (a part that goes leaves cables that were built before, or none)
+        expect(m.prepared.length > 0).toBe(made);
         expect(m.patch(s, roomGeo())).toBe(true);
         expect(m.prepared).toHaveLength(0);
         expect(plain.patch(s, roomGeo())).toBe(true);
@@ -109,7 +117,7 @@ describe('a patch made ahead', () => {
         expect(got.verts).toBe(want.verts);
         expect(got.at.distanceTo(want.at)).toBeLessThan(0.1);
       };
-      follow(false);
+      follow(cords);
       expect(g.install(inv, slot).ok).toBe(true);
       follow(true);
     },

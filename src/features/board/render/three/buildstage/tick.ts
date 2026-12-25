@@ -10,6 +10,7 @@ export abstract class StageTick extends StageParts {
    */
   protected step(dt: number): void {
     const played = this.anim !== null;
+    this.ahead.step(this.inMotion);
     stepMoves(this.moves, dt);
     if (played) {
       this.setStep(this.moves.label);

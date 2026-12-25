@@ -19,6 +19,7 @@ export abstract class StageTeardown extends StagePresets {
       return;
     }
     this.dead = true;
+    this.ahead.drop();
     studioMachine.value = null;
     this.onPicture(); // (an `open` that still waits for the first picture ends)
     this.benchStop.aborted = true; // (a run holds the game: it lets go at its next tick)
