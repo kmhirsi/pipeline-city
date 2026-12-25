@@ -470,16 +470,19 @@ describe('OutsideView detail', () => {
   }, 180_000);
 
   it('Low zoom: no cut draws more triangles than the uncut city, for the same view', () => {
-    const none = lowView('none');
-    for (const fov of [20, 45, 70]) {
-      const base = viewTriangles(none, fov);
-      expect(base).toBeGreaterThan(0);
-      expect(viewTriangles(low, fov)).toBeLessThanOrEqual(base);
-      // (`streets` and `palette` trade triangles for draws: wide cells, and one mesh over materials of unlike reach, cut the view more coarsely;
-      // alone they may draw more, the sum of all cuts may not. The other cuts may never draw more: a merged ring that mixes near and far
-      // pieces draws every near piece in the far pieces' wide band, so rings of unlike reach stay apart.)
-      for (const cut of CITY_CUTS.filter((c) => neverMore(c))) {
-        expect(viewTriangles(lowView(cut), fov), `${cut} at ${fov}`).toBeLessThanOrEqual(base);
+    const none = lowView('none'),
+      base = [20, 45, 70].map((fov) => ({ fov, most: viewTriangles(none, fov) }));
+    for (const { fov, most } of base) {
+      expect(most).toBeGreaterThan(0);
+      expect(viewTriangles(low, fov)).toBeLessThanOrEqual(most);
+    }
+    // (`streets` and `palette` trade triangles for draws: wide cells, and one mesh over materials of unlike reach, cut the view more coarsely;
+    // alone they may draw more, the sum of all cuts may not. The other cuts may never draw more: a merged ring that mixes near and far
+    // pieces draws every near piece in the far pieces' wide band, so rings of unlike reach stay apart.)
+    for (const cut of CITY_CUTS.filter((c) => neverMore(c))) {
+      const city = lowView(cut);
+      for (const { fov, most } of base) {
+        expect(viewTriangles(city, fov), `${cut} at ${fov}`).toBeLessThanOrEqual(most);
       }
     }
   }, 600_000);
