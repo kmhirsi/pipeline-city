@@ -43,6 +43,11 @@ vi.mock<object>(import('three'), async (orig) => {
   const PMREMGenerator = vi.fn<typeof pmremStandIn>(pmremStandIn);
   return { ...actual, WebGLRenderer, PMREMGenerator };
 });
+// (the stand-in has no context for the lights' buffers)
+vi.mock<object>(import('./litrenderer'), async () => {
+  const { WebGLRenderer } = await import('three');
+  return { litRenderer: () => new WebGLRenderer() };
+});
 vi.mock(import('./init'), async (orig) => ({
   ...(await orig()),
   studioEnv: vi.fn<typeof initTypes.studioEnv>(),
