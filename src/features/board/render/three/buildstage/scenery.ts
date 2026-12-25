@@ -1,6 +1,6 @@
 // The room behind the machine: the studio wall, the tabs that frame the view.
 import { ArtSet } from '../artset3d';
-import { fitRect } from '@/core/render/three/camera';
+import { fitRect, settled } from '@/core/render/three/camera';
 import { frameMachine } from '@/core/render/three/buildframe';
 
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
@@ -16,6 +16,9 @@ export abstract class StageScenery extends StageRun {
   /** Tab boxes the UI measured and this stage has not framed yet: a drag in progress holds them (`applyTabs`). */
   protected wantTabs: Box[] | null = null;
 
+  /** The start's view as it was last framed (`startView`); null before the first. */
+  protected framed: OrbitView | null = null;
+
   protected wall: StudioWall | null = null;
   // ------------------------------------------------------------------ drawing
   /** The case alone: the machine. The wall's plates and router stand behind it and may leave the frame (the Wall preset shows them). */
@@ -28,7 +31,7 @@ export abstract class StageScenery extends StageRun {
     );
   }
 
-  /** The tab boxes the UI measured (CSS px in the stage): the machine is framed in the free window they leave. A drag in progress holds the framing until it ends. */
+  /** The tab boxes the UI measured (CSS px in the stage): the machine is framed in the free window they leave, while the player has not moved the view. A drag in progress holds the framing until it ends. */
   setTabs(tabs: Box[]): void {
     this.wantTabs = tabs;
     this.applyTabs();
@@ -44,9 +47,19 @@ export abstract class StageScenery extends StageRun {
     if (JSON.stringify(t) === JSON.stringify(this.tabs)) {
       return;
     }
+    // (a view the player moved stays, as the game's does off its overview: a warning in a tab must not take the player off the plug in hand)
+    const still = this.framed === null || settled(this.goal, this.framed);
     this.tabs = t;
-    this.goal = this.frameView();
+    if (still) {
+      this.goal = this.startView();
+    }
     this.demand.ask();
+  }
+
+  /** The start's view, marked as the one the player has not moved off (`framed`): it follows the tabs. */
+  protected startView(): OrbitView {
+    this.framed = this.frameView();
+    return this.framed;
   }
 
   /** The wall's plates, the router and the cords between (the Wall preset): seen nearly head on, a little from the east, the target a little west for the free window. */

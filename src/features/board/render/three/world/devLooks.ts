@@ -2,7 +2,7 @@
 import { Box3, Vector3 } from 'three';
 import { autoStep } from '@/app/graphics';
 import { findById } from '@/core/render/three/pick';
-import { roots } from './anchors';
+import { anchorsOf, roots } from './anchors';
 import { idAt } from './pointer';
 import type { World } from './world';
 import type { Object3D } from './types';
@@ -85,5 +85,7 @@ export const devLooks = (w: World): Record<string, unknown> => {
     idAt: (x: number, y: number, raw = false) => idAt(w, { clientX: x, clientY: y }, { raw }),
     project: (x: number, y: number, z: number) => project(w, { x, y, z }),
     screenOf: (id: string) => screenOf(w, id),
+    // the client rectangles of an id: a cable's plug, then the socket a loose one goes to (e2e/tutorial)
+    anchorsOf: (id: string) => anchorsOf(w, id),
   };
 };

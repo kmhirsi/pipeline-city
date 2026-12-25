@@ -25,9 +25,7 @@ export abstract class StageLook extends StageOutline {
     this.syncOutline();
     // (a tick that drew no frame has the time for more tiles: the tiles' frames come in batches, `DrawGate.want`)
     this.bakes.run(this.drew ? BAKE_MS : BAKE_STILL_MS);
-    if (this.marker?.visible === true) {
-      this.marker.material.opacity = 0.22 + 0.14 * Math.sin(now / 160);
-    }
+    this.dropMarker?.pulse(now, renderer.toneMappingExposure);
     this.lens.frame({ cam: camera, H: this.H, s: snap, dt, dpr: renderer.getPixelRatio(), machine: this.machine });
     // (the power lens darkens the picture on purpose: the eye holds where it stood, and the local eye is out, or both would lift the dark back up)
     const { dark } = this.lens;

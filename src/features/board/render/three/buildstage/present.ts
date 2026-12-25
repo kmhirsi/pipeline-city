@@ -15,13 +15,13 @@ export abstract class StagePresent extends StageLook {
     const { camera, renderer } = this.ctx,
       D = distanceOf(this.view);
     return (
-      this.anim !== null ||
+      this.inMotion ||
       this.holding ||
       this.status.peek().busy ||
       this.machine.moving ||
       powerLens.peek() ||
       airflowLens.peek() ||
-      this.marker?.visible === true ||
+      this.dropMarker?.visible === true ||
       this._game?.powered === true ||
       net.moving ||
       this.eye.moving ||

@@ -1,10 +1,17 @@
 // How a part comes out and goes in (`buildmotion.ts`): play the steps, seat the part, the hoses.
+import { linked, startPrograms } from '@/core/render/three/compile';
+import type * as compileTypes from '@/core/render/three/compile';
 import { findById } from '@/core/render/three/pick';
 import { devNode, isCableNode, isDevNode } from '@/features/board/sim/removal';
 import { deviceSpec } from '@/features/board/sim/board';
 import { coverOf, coverOff, partObject, startHoses, startMotion } from '../partmotion';
-import type { Dir, Object3D } from './types';
+import { begin } from '../world/partplay';
+import type * as partplayTypes from '../world/partplay';
+import type { Anim, Dir, Object3D } from './types';
 import { StageDoor } from './door';
+
+type Program = compileTypes.Program;
+type Host = partplayTypes.Host;
 
 export abstract class StageMotion extends StageDoor {
   // ------------------------------------------------------------------ the steps
@@ -61,10 +68,48 @@ export abstract class StageMotion extends StageDoor {
    * the way it plays, or that and the socket of the part (`play`), whose latches swing with it.
    */
   protected async playAll(objs: Object3D[], kind: string, how: Dir | { dir: Dir; slot: string }): Promise<void> {
-    const { dir, slot } = typeof how === 'string' ? { dir: how, slot: '' } : how;
+    const { dir, slot } = typeof how === 'string' ? { dir: how, slot: '' } : how,
+      { root } = this.machine,
+      wait = this.fadePrograms(objs),
+      // (a part on its way in stands hidden until its see-through programs have linked, as in the game: `inPhase`)
+      hidden = dir === 'in' && !linked(wait) ? objs.filter((o) => o.visible) : [];
+    for (const o of hidden) {
+      o.visible = false;
+    }
     return new Promise((resolve) => {
-      this.anim = startMotion(this.machine.root, objs, { kind, dir, slot, done: resolve });
+      const start = (): Anim => {
+        for (const o of hidden) {
+          o.visible = true;
+        }
+        return startMotion(root, objs, { kind, dir, slot, done: resolve });
+      };
+      begin(this.moves, this.queueHost(), { steps: [start], objs, wait });
     });
+  }
+
+  /**
+   * The machine as the game's motion queue reads it (`Host`). The side panel is in a motion's way only while the job holds it open (a case
+   * that lifts off plays with it shut). The stage chooses the detail of its parts by its zoom (`stepParts`), so the queue holds none.
+   */
+  private queueHost(): Host {
+    const m = this.machine,
+      held = (): boolean => this.jobOpen;
+    return {
+      root: m.root,
+      holdDetail: (): void => undefined,
+      get doorClear(): boolean {
+        return !held() || m.doorClear;
+      },
+    };
+  }
+
+  /** The see-through programs of the objects about to move start to link (they fade: `PartFade`): the queue's motion waits for them, as the game's (`Link`). */
+  private fadePrograms(objs: readonly Object3D[]): Program[] {
+    if (objs.length === 0 || !this.programs.started) {
+      return [];
+    }
+    const { renderer, camera, scene } = this.ctx;
+    return startPrograms(renderer, scene, { cam: camera, fades: objs });
   }
 
   /**
@@ -79,7 +124,7 @@ export abstract class StageMotion extends StageDoor {
       return;
     }
     await new Promise<void>((resolve) => {
-      this.anim = startHoses(h, dir, resolve);
+      begin(this.moves, this.queueHost(), { steps: [() => startHoses(h, dir, resolve)], objs: [] });
     });
     this.hosesOff = dir === 'out';
     this.demand.ask();

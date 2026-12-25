@@ -13,6 +13,8 @@ export interface Anchor {
 /** The world as the 3D renderer answers for it (`board3d.ts`): the same anchors and flights, from its own scene and camera. */
 export interface WorldAnchors {
   anchorsOf: (id: string) => Anchor[];
+  /** Is there such an object, wherever the camera looks (one behind the eye has no rectangle, and a flight still finds it)? */
+  has: (id: string) => boolean;
   flyTo: (id: string, opts: FlyOpts) => boolean;
   /** Is the camera at the room view, or on its way there (the world's `cam.atOverview`)? */
   atRoom: () => boolean;
@@ -62,5 +64,5 @@ export function atRoom(): boolean {
 
 /** Does the world currently have an object with this id (so `flyTo` / `highlight` can find it)? */
 export function hasTarget(id: string): boolean {
-  return anchorsOf(id).length > 0;
+  return world3d?.has(id) ?? false;
 }

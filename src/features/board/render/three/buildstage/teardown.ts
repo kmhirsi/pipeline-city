@@ -28,8 +28,9 @@ export abstract class StageTeardown extends StagePresets {
       f();
     }
     this.cleanup.length = 0;
-    this.anim = null;
-    this.cableDrop?.(true); // (a plug the player holds: the window's pointer events come off)
+    this.moves.anims = [];
+    this.moves.queue = [];
+    this.cableDrop?.(); //(a plug the player holds: the window's pointer events come off)
     this.hand.cancel();
     this.onGrab = null;
     setLayoutTier(...this.was);
@@ -74,7 +75,7 @@ export abstract class StageTeardown extends StagePresets {
     this.snaps.drop();
     this.bakes.drop(''); // (a job's closure holds the art it bakes)
     this.floor = null;
-    this.marker = null;
+    this.dropMarker = null;
     void this.host;
   }
 }

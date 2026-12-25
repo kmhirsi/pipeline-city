@@ -1,0 +1,158 @@
+// The steps of the game's parts (`partsteps.ts`): the cables that go with a part move with it, out before it and in after it.
+import { describe, expect, it, vi } from 'vitest';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { dev } from '@/core/ui/testdata';
+import { cablesLost } from '@/features/board/sim/cables';
+import { must } from '@/core/render/must';
+import { PSU_BODY } from '../basement3d';
+import { endMotion, startMotion, stepMotion } from '../partmotion';
+import { boardOf } from './partplay';
+import { cableSteps, partSteps } from './partsteps';
+
+const psu = dev({ id: 'dev4', spec: 'psu0', kind: 'psu', slot: 'atx0' }),
+  cpu = dev({ id: 'dev1', spec: 'cpu0', kind: 'cpu', slot: 'cpu0' }),
+  board = boardOf([cpu, psu], { boardTier: 0, caseTier: 0 }),
+  lost = cablesLost(board, psu.id);
+
+const box = (): Mesh => new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial());
+
+/** A machine's root with the supply's unit, the CPU and one object for each cable that goes with the supply. */
+function machine() {
+  const root = new Group(),
+    unit = new Group(),
+    body = box(),
+    chip = box(),
+    cables = lost.map((id) => {
+      const o = box();
+      o.userData['id'] = `cable.${id}`;
+      return o;
+    });
+  body.name = PSU_BODY;
+  unit.add(body);
+  chip.userData['id'] = cpu.id;
+  root.add(unit, chip, ...cables);
+  return { root, unit, cables };
+}
+
+describe('the steps of the parts that move in the game', () => {
+  it('finds the cables that exist only with the supply', () => {
+    expect(lost.length).toBeGreaterThan(0);
+    expect(cablesLost(board, cpu.id)).toStrictEqual([]);
+  });
+
+  it('lifts the cables of a part off before the part goes, with the motion the stage plays for a cable', () => {
+    const m = machine(),
+      { steps, objs } = partSteps(m.root, [psu], { dir: 'out', board });
+    expect(steps).toHaveLength(lost.length + 1);
+    expect(objs.slice(0, lost.length)).toStrictEqual(m.cables);
+    const kinds = steps.map((s) => s().kind);
+    expect(kinds.slice(0, lost.length).every((k) => k === 'cable')).toBe(true);
+    expect(kinds.at(-1)).toBe('psu');
+  });
+
+  it('brings the cables in after the part, each shown at its turn', () => {
+    const m = machine();
+    for (const o of m.cables) {
+      o.visible = false;
+    }
+    const { steps } = partSteps(m.root, [psu], { dir: 'in', board });
+    expect(steps[0]?.().kind).toBe('psu');
+    expect(m.cables[0]?.visible).toBe(false);
+    expect(steps[1]?.().kind).toBe('cable');
+    expect(m.cables[0]?.visible).toBe(true);
+  });
+
+  it('gives the cables the hand has a rig for to the hand: the step lasts until the hand is done', async () => {
+    const m = machine(),
+      [first = ''] = lost,
+      calls: string[] = [],
+      gate: (() => void)[] = [],
+      waited = new Promise<void>((resolve) => {
+        gate.push(resolve);
+      });
+    const hand = {
+      has: (id: string) => id === first,
+      plugged: () => true,
+      pull: async (id: string, quick: boolean) => {
+        calls.push(`pull ${id} ${quick}`);
+        await waited;
+      },
+      out: async (id: string) => {
+        calls.push(`out ${id}`);
+        await waited;
+      },
+      in: async (id: string) => {
+        calls.push(`in ${id}`);
+        await waited;
+      },
+      stop: () => calls.push('stop'),
+      hold: (ids: string[]) => calls.push(`hold ${ids.join(',')}`),
+      free: (ids: string[]) => calls.push(`free ${ids.join(',')}`),
+    };
+    const out = cableSteps(m.root, [psu], { dir: 'out', board, hand });
+    expect(out.objs).toStrictEqual(m.cables.slice(1));
+    // (a way in holds the hand's cables out of sight until their turn; a step cut short lets go, and the cable shows)
+    const [back] = cableSteps(m.root, [psu], { dir: 'in', board, hand }).steps;
+    endMotion(must(back, 'the step in')());
+    expect(calls).toStrictEqual([`hold ${first}`, `in ${first}`, 'stop', `free ${first}`]);
+    calls.length = 0;
+    const anim = must(out.steps[0], 'the step out')();
+    expect(calls).toStrictEqual([`pull ${first} false`]);
+    expect(stepMotion(anim, 60).ended).toBe(false);
+    gate[0]?.();
+    await waited;
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(stepMotion(anim, 0.01).ended).toBe(true);
+    must(out.steps[1], 'the cable taken back')();
+    expect(calls).toStrictEqual([`pull ${first} false`, `out ${first}`]);
+  });
+
+  it('pulls every plug first (quick in a long chain), then takes each cable back, then the cover goes and the part', () => {
+    const m = machine(),
+      cover = box(),
+      calls: string[] = [];
+    const note =
+      (what: string) =>
+      async (id: string, quick?: boolean): Promise<void> => {
+        calls.push([what, id, quick].join(' ').trim());
+        await Promise.resolve();
+      };
+    const hand = {
+      has: () => true,
+      plugged: (id: string) => id !== lost.at(-1),
+      pull: note('pull'),
+      out: note('out'),
+      in: note('in'),
+      stop: vi.fn<() => void>(),
+      hold: vi.fn<() => void>(),
+      free: vi.fn<() => void>(),
+    };
+    const step = () => {
+      calls.push('cover');
+      return startMotion(m.root, [cover], { kind: 'shroud', dir: 'out' });
+    };
+    const how = { board, hand, cover: { o: cover, step } };
+    const last = partSteps(m.root, [psu], { dir: 'out', ...how })
+      .steps.map((s) => s())
+      .at(-1);
+    const pulls = lost.slice(0, -1).map((id) => `pull ${id} ${lost.length > 2}`);
+    expect(calls).toStrictEqual([...pulls, ...lost.map((id) => `out ${id}`), 'cover']);
+    expect(last?.kind).toBe('psu');
+    // (on the way in the cover goes on before the cables run out)
+    calls.length = 0;
+    const back = partSteps(m.root, [psu], { dir: 'in', ...how }).steps.map((s) => s());
+    expect(calls).toStrictEqual(['cover', ...lost.map((id) => `in ${id}`)]);
+    expect(back[0]?.kind).toBe('psu');
+  });
+
+  it('gives no step for a cable that is not built, or that left already', () => {
+    const m = machine();
+    for (const o of m.cables) {
+      o.visible = false;
+    }
+    expect(cableSteps(m.root, [psu], { dir: 'out', board }).steps).toHaveLength(0);
+    expect(cableSteps(new Group(), [psu], { dir: 'in', board }).steps).toHaveLength(0);
+    expect(partSteps(m.root, [cpu], { dir: 'out', board }).steps).toHaveLength(1);
+  });
+});

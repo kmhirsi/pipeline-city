@@ -2,7 +2,7 @@
 // tutorial target inside holds it open, and a click on it opens or shuts it until the zoom crosses its band again.
 import { CASE_FRONT as FRONT } from '@/features/room/render/three/roomplan';
 import { CASE } from '../../layout/layout';
-import { DOOR_SECONDS, doorPose, stepDoor } from '../casedoor';
+import { DOOR_LINGER, DOOR_SECONDS, doorPose, lingerStep, stepDoor } from '../casedoor';
 import { DOOR_ZOOM, HIT, NO_HIT } from './consts';
 import type { Door, MachineParts } from './types';
 
@@ -20,7 +20,9 @@ export function swingDoor(m: MachineParts, d: Door, dt: number): void {
   const { cm } = d,
     open = d.zoom > DOOR_ZOOM[1] * d.board,
     shut = d.zoom < DOOR_ZOOM[0] * d.board;
-  if ((open && !d.zoomOpen) || (shut && d.zoomOpen)) {
+  // (a panel that a move held open stays a moment after it: the next move finds it open, in the game and on Build my PC's stage)
+  d.linger = lingerStep(d.linger, d.inside, dt);
+  if ((open && !d.zoomOpen) || (shut && d.zoomOpen && d.linger <= 0)) {
     d.zoomOpen = open;
     d.manual = null;
   }
@@ -46,6 +48,7 @@ export function setOpen(m: MachineParts, inside: boolean, busy: boolean): void {
   if (d.inside && !inside && doorOpen(m)) {
     d.manual = null;
     d.zoomOpen = true;
+    d.linger = DOOR_LINGER;
   }
   d.inside = inside;
   d.busy = busy;
@@ -65,5 +68,6 @@ export function takeDoor(m: MachineParts, from: MachineParts): void {
   b.manual = a.manual;
   b.inside = a.inside;
   b.busy = a.busy;
+  b.linger = a.linger;
   swingDoor(m, b, 0);
 }

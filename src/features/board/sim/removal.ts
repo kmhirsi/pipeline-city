@@ -7,6 +7,7 @@
 
 import { boardSlots, deviceSpec, fanHost, fansOn, fittedRadiator, mountFan } from './board';
 import type * as B from './board';
+import { OUTSIDE } from './cableList';
 import { cablesOf, cardLeadIds } from './cables';
 import type * as cablesTypes from './cables';
 import { COVERS, overCooler, overM2, slotNo } from './removalCover';
@@ -24,9 +25,6 @@ export const cableNode = (id: string): string => `cable:${id}`;
 export const devNode = (id: string): string => `dev:${id}`;
 export const isCableNode = (n: string): boolean => n.startsWith('cable:');
 export const isDevNode = (n: string): boolean => n.startsWith('dev:');
-
-/** Cables that run outside the case (a part inside never blocks them and the side panel does not hide them). */
-const OUTSIDE = new Set(['video', 'lan', 'pcmains', 'monmains']);
 
 export type Graph = ReadonlyMap<string, readonly string[]>;
 

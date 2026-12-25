@@ -7,17 +7,10 @@ import type * as compileTypes from '@/core/render/three/compile';
 import type { Board } from '@/features/board/sim/board';
 import type { DeviceSnap } from '@/worker/game/types';
 import { keyOf } from '../machine/keys';
-import {
-  coverOf,
-  coverOff,
-  endMotion,
-  motionOf,
-  partObject,
-  readySocket,
-  startMotion,
-  stepMotion,
-} from '../partmotion';
+import { coverOf, coverOff, endMotion, motionOf, readySocket, startMotion, stepMotion } from '../partmotion';
 import type * as partmotionTypes from '../partmotion';
+import { partSteps } from './partsteps';
+import type * as partstepsTypes from './partsteps';
 
 type PartAnim = partmotionTypes.PartAnim;
 type Program = compileTypes.Program;
@@ -35,6 +28,11 @@ export interface Change {
 export interface Host {
   readonly root: Object3D;
   holdDetail: (held: readonly Object3D[]) => void;
+  /** The machine's cables, as the plug hand takes them (`Machine3D`: a cable's rig, and its hold out of sight). */
+  rig?: (id: string) => unknown;
+  readonly built?: ReadonlyMap<string, { seated: boolean }>;
+  holdBack?: (ids: Iterable<string>) => void;
+  letRun?: (ids: Iterable<string>) => void;
   /** False while the side panel is still in a part's way (`Machine3D.doorClear`): the next motion waits, as a step of a Build my PC job does (`door`). */
   readonly doorClear?: boolean;
 }
@@ -46,7 +44,7 @@ type Step = () => PartAnim;
 export type Link = (objs: readonly Object3D[]) => Program[];
 
 /** A phase's motions in turn, the objects they move (held in full detail meanwhile), and the programs its first motion waits for (`Link`). */
-interface Phase {
+export interface Phase {
   steps: Step[];
   objs: Object3D[];
   wait?: Program[] | null;
@@ -67,9 +65,30 @@ export interface Moves {
   outKey: string;
   /** A new machine whose programs still link, with the change it shows: its parts play their way in when it takes the old one's place (`landed`). */
   next: { m: Host; change: Change; board: Board } | null;
+  /** The words of the motion that plays (its pose's: "Lift the stick out of its socket"); Build my PC's stage shows them. */
+  label: string;
+  /** The plug hand for the cables of a part that moves, on a machine (the game's: `reel.ts`). None: a Build my PC job plays its cables itself. */
+  reel: Reel | null;
+  /** The hand's pace now: `QUICK` while it pulls a long chain of plugs, as in a Build my PC job; else 1. */
+  pace: number;
 }
 
-export const newMoves = (): Moves => ({ anims: [], queue: [], wait: null, left: [], on: null, outKey: '', next: null });
+/** The plug hand on the machine `m` (`CableHand`). */
+export type Reel = (m: Host) => partstepsTypes.CableHand;
+type On = partstepsTypes.On;
+
+export const newMoves = (): Moves => ({
+  anims: [],
+  queue: [],
+  wait: null,
+  left: [],
+  on: null,
+  outKey: '',
+  next: null,
+  label: '',
+  reel: null,
+  pace: 1,
+});
 
 /** Does a part move now, or wait its turn to? */
 export const moving = (mv: Moves): boolean => mv.anims.length > 0 || mv.queue.length > 0;
@@ -94,68 +113,33 @@ export const few = ({ gone, came }: Change): boolean => gone.length + came.lengt
 
 const isPsu = (d: DeviceSnap): boolean => d.kind === 'psu';
 
-/**
- * The parts `devs` of the machine go out or come in, one after the other; a radiator with the fans on it moves as one piece. A part that is not
- * built in the machine (the monitor is the room's) or that stands hidden on its way out (it left already) has no step.
- */
-function partSteps(m: Host, devs: readonly DeviceSnap[], how: { dir: partmotionTypes.Dir; board: Board }): Phase {
-  const { dir, board } = how;
-  const found = devs.flatMap((d) => {
-    const o = d.kind === 'display' ? null : partObject(m.root, d.id, d.kind);
-    return o && (dir === 'in' || o.visible) ? [{ d, o }] : [];
-  });
-  const objs = found.map((x) => x.o),
-    withRad = found.length > 1 && found.some((x) => x.d.kind === 'radiator');
-  if (withRad && found.every((x) => x.d.kind === 'radiator' || x.d.kind === 'fan')) {
-    const step = (): PartAnim => {
-      for (const o of objs) {
-        o.visible = true;
-      }
-      return startMotion(m.root, objs, { kind: 'assembly', dir });
-    };
-    return { steps: [step], objs };
-  }
-  const steps = found.map(({ d, o }) => (): PartAnim => {
-    o.visible = true;
-    return startMotion(m.root, [o], { kind: motionOf(d.kind, d.slot, board), dir, slot: d.slot });
-  });
-  return { steps, objs };
-}
-
-/** The way out: a power supply's shroud cover comes off first, then each part. */
-function outPhase(m: Host, gone: readonly DeviceSnap[], board: Board): Phase {
-  const { steps, objs } = partSteps(m, gone, { dir: 'out', board });
-  const cover = steps.length > 0 && gone.some((d) => isPsu(d)) ? coverOf(m.root, 'psu') : null;
-  if (!cover) {
-    return { steps, objs };
-  }
-  const first = (): PartAnim => startMotion(m.root, [cover], { kind: 'shroud', dir: 'out' });
-  return { steps: [first, ...steps], objs: [...objs, cover] };
+/** The way out (`partSteps`): the parts' cables, a power supply's shroud cover, the parts. */
+function outPhase(m: Host, gone: readonly DeviceSnap[], on: On): Phase {
+  const o = gone.some((d) => isPsu(d)) ? coverOf(m.root, 'psu') : null,
+    step = (): PartAnim => startMotion(m.root, o ? [o] : [], { kind: 'shroud', dir: 'out' });
+  return partSteps(m.root, gone, { dir: 'out', ...on, cover: o && { o, step } });
 }
 
 /**
  * The way in: the parts stand hidden until their turn, their sockets ready for them (the latches open); a power supply goes in with its shroud's
- * cover held off, which then goes back on. After a supply that only went, the cover (built again in its place) comes back.
+ * cover held off, which then goes back on, before its cables run out. After a supply that only went, the cover (built again in its place) comes back.
  */
-function inPhase(m: Host, { gone, came }: Change, board: Board): Phase {
-  const { steps, objs } = partSteps(m, came, { dir: 'in', board });
-  for (const o of objs) {
-    o.visible = false;
+function inPhase(m: Host, { gone, came }: Change, on: On): Phase {
+  const psuIn = came.some((d) => isPsu(d)),
+    o = psuIn || gone.some((d) => isPsu(d)) ? coverOf(m.root, 'psu') : null,
+    back = o && psuIn ? coverOff(o) : null;
+  const step = (): PartAnim => {
+    back?.();
+    return startMotion(m.root, o ? [o] : [], { kind: 'shroud', dir: 'in' });
+  };
+  const { steps, objs } = partSteps(m.root, came, { dir: 'in', ...on, cover: o && { o, step } });
+  for (const x of objs.filter((y) => y !== o)) {
+    x.visible = false;
   }
   for (const d of steps.length > 0 ? came : []) {
-    readySocket(m.root, motionOf(d.kind, d.slot, board), d.slot);
+    readySocket(m.root, motionOf(d.kind, d.slot, on.board), d.slot);
   }
-  const psuIn = steps.length > 0 && came.some((d) => isPsu(d));
-  const cover = psuIn || gone.some((d) => isPsu(d)) ? coverOf(m.root, 'psu') : null;
-  if (!cover) {
-    return { steps, objs };
-  }
-  const back = psuIn ? coverOff(cover) : null;
-  const last = (): PartAnim => {
-    back?.();
-    return startMotion(m.root, [cover], { kind: 'shroud', dir: 'in' });
-  };
-  return { steps: [...steps, last], objs: [...objs, cover] };
+  return { steps, objs };
 }
 
 /** The next motion in turn starts when none plays (the programs it waits for have linked, and the side panel is out of its way). */
@@ -172,8 +156,11 @@ function advance(mv: Moves): void {
   }
 }
 
-/** A phase begins on the machine: its objects draw in full detail while they move (no stand-in draws a part at its seat), and its first motion starts. */
-function begin(mv: Moves, m: Host, phase: Phase): void {
+/**
+ * A phase begins on the machine: its objects draw in full detail while they move (no stand-in draws a part at its seat), and its first motion
+ * starts. The game's phases and each step of a Build my PC job both play through here (`buildstage/motion.ts`).
+ */
+export function begin(mv: Moves, m: Host, phase: Phase): void {
   mv.on = m;
   mv.queue = phase.steps;
   mv.wait = phase.wait ?? null;
@@ -229,7 +216,7 @@ export function leave(mv: Moves, m: Host, at: { key: string; change: Change; boa
   if ((same && waited) || at.change.gone.length === 0 || !few(at.change)) {
     return false;
   }
-  const phase = outPhase(m, at.change.gone, at.board);
+  const phase = outPhase(m, at.change.gone, { board: at.board, hand: mv.reel?.(m) });
   if (phase.steps.length === 0) {
     return false;
   }
@@ -245,10 +232,13 @@ export function leave(mv: Moves, m: Host, at: { key: string; change: Change; boa
 export function arrive(mv: Moves, m: Host, at: { change: Change; board: Board; link?: Link }): void {
   finish(mv);
   mv.outKey = '';
+  // (the cables the hand took back are gone with their part: none stays held out of sight)
+  const hand = mv.reel?.(m);
+  hand?.hold([]);
   if (!few(at.change)) {
     return;
   }
-  const phase = inPhase(m, at.change, at.board);
+  const phase = inPhase(m, at.change, { board: at.board, hand });
   if (phase.steps.length > 0) {
     begin(mv, m, { ...phase, wait: at.link?.(phase.objs) ?? null });
   }
@@ -279,11 +269,17 @@ export function stepMoves(mv: Moves, dt: number): boolean {
   }
   const on: PartAnim[] = [];
   for (const a of mv.anims) {
-    if (!stepMotion(a, dt).ended) {
+    const { pose, ended } = stepMotion(a, dt);
+    mv.label = pose.label;
+    if (!ended) {
       on.push(a);
-    } else if (a.dir === 'out') {
+      continue;
+    }
+    // (a part that left for a snapshot stands hidden until the machine follows it; a step of a job goes on at its `done`)
+    if (a.dir === 'out' && mv.outKey !== '') {
       mv.left.push(a);
     }
+    a.done();
   }
   mv.anims = on;
   advance(mv);

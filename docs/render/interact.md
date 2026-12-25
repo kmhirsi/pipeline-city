@@ -48,7 +48,10 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 ## Interaction (hover, drag and drop)
 
 - **Parts**: `beginPartDrag(inventoryId, event)` (`src/core/ui/worldDrag.ts`) starts a part drag from the inventory menu. The drag itself is in `three/drag3d.ts`. The targets are outlined by `board3d.ts`.
+- **One code for the game and Build my PC.** The stage (`buildstage/`) and the machine view (`world/`) use the same gesture (`three/drag/gesture.ts` `follow`: the window listeners, a slop before a press is a drag, Escape and a lost focus call it off), the same rule for what lifts (`three/presslift.ts`), the same drop marker (`three/dropmarker.ts`: a box over the socket the carried part would go in) and the same outline rule (`outlinedNow` in `partmotion.ts`: none while a part moves).
 - **Cables and keys**: a cable plug is held by `three/plughand3d.ts` while `drag3d.ts` keeps the gesture and its messages.
+- **Which plug a point takes** (`three/plugnear.ts`, `PlugFinder`): the nearest one, a loose plug within 22 px, a seated one within 12 px. With the side panel shut only the cords outside the case count (`OUTSIDE` in `sim/cableList.ts`). The front panel's leads are never taken.
+- **The drop differs**: Build my PC takes the first free socket when none is under the pointer; the game needs a socket that fits under it (`drag/targets.ts`).
 - **Dragging state**: `dragging` in `src/app/interaction.ts`.
 
 ## Flights

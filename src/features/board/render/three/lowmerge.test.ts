@@ -1,4 +1,4 @@
-// Every tier merges the room's router, key rack and mailbox (MACH-02), the cable plugs and the machine's wires (`mergeWithin`). Each part is
+// Every tier merges the room's router, lamp and monitor (MACH-02), the cable plugs and the machine's wires (`mergeWithin`). Each part is
 // checked on its own, so a merge that stops (its mutation) fails here.
 import { afterEach, expect, test } from 'vitest';
 import type { Mesh, Object3D } from 'three';
@@ -71,8 +71,8 @@ function assert_every_tier_merges_the_router_the_key_rack_the_ma(): void {
   const hi = build(false),
     lo = build(true);
 
-  // the router on its shelf, the key rack, the letterbox, the architect lamp and the monitor's body (room3d/: `mergeWithin`)
-  for (const id of ['router', 'tray', 'mail', 'lamp', 'monitor']) {
+  // the router on its shelf, the architect lamp and the monitor's body (room3d/: `mergeWithin`)
+  for (const id of ['router', 'lamp', 'monitor']) {
     expect(merged(findById(hi.room.root, id)), `${id} merged at High`).toBeGreaterThan(0);
     expect(merged(findById(lo.room.root, id)), `${id} merged at Low`).toBeGreaterThan(0);
   }
@@ -90,7 +90,7 @@ function assert_every_tier_merges_the_router_the_key_rack_the_ma(): void {
   }
 }
 
-test('every tier merges the router, the key rack, the mailbox, the cable plugs and the wires', () => {
+test('every tier merges the router, the lamp, the monitor, the cable plugs and the wires', () => {
   expect.hasAssertions();
   assert_every_tier_merges_the_router_the_key_rack_the_ma();
 }, 120_000);

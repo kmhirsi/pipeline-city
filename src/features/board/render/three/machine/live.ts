@@ -52,6 +52,7 @@ export class MachineLive extends MachineQueries {
     if (d) {
       d.inside = false;
       d.manual = false;
+      d.linger = 0;
     }
   }
 

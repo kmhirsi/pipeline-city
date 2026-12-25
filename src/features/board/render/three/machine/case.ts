@@ -12,7 +12,18 @@ import { basement } from './basement';
 
 /** The side panel: it opens (casedoor.ts) from the board view in, for a drag or a tutorial target inside, or on a click on it (`toggleDoor`). */
 function sidePanel(m: MachineParts, kind: CaseKind, cm: CaseModel): void {
-  const door = { kind, cm, t: 0, zoom: 0, board: 0.13, zoomOpen: false, manual: null, inside: false, busy: false };
+  const door = {
+    kind,
+    cm,
+    t: 0,
+    zoom: 0,
+    board: 0.13,
+    zoomOpen: false,
+    manual: null,
+    inside: false,
+    busy: false,
+    linger: 0,
+  };
   m.door = door;
   reveal(m, { r: CASE_GLASS, z: FRONT, anywhere: true }, (z) => {
     door.zoom = z;

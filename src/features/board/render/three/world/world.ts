@@ -1,14 +1,15 @@
 // The 3D world's state (board3d.ts), by part: what is built (`Core`), the view (`Cam`), a gesture's hold (`Grip`), the hands and the pointers
 // (`Hands`), and the frame's clock (`Clock`). Each module takes the parts it reads.
-import type { OrbitView } from '@/core/render/three/camera';
 import type { FrameGate, FrameMeter, SlowWatch, TierWatch } from '@/app/graphics';
 import type { attachPad } from '@/core/render/three/paddom';
 import type { PlugHand } from '../plughand3d';
-import type { Drag3D } from '../drag3d';
+import type { DropMarker } from '../dropmarker';
+import type { PlugFinder } from '../plugnear';
 import type { Cues3D } from '../cues3d';
 import type { Held } from './held';
 import type { Live } from './live';
 import type { Stage } from './stage';
+import type { Drag3D, OrbitView } from './types';
 
 /** The renderer, what is built and the live layers: all the boot needs. */
 export interface Core {
@@ -54,13 +55,13 @@ export interface Turning {
 }
 
 /**
- * A gesture's hold: the loose plugs' screen centres (measured again after a moment: they fall and the camera moves); the depth of the surface a
+ * A gesture's hold: the plugs' places on the screen (`PlugFinder`); the depth of the surface a
  * pan or a pinch took hold of (the pan goes at it, so it stays under the fingers), the point a pinch zooms about (null: no surface under it), and a
  * turn's start: the view it turns from, and the angles it has reached (a turn that runs into a wall or a piece of furniture comes back to the
  * player's own height when it turns away again).
  */
 export interface Grip {
-  plugs: { at: number; key: string; list: { id: string; x: number; y: number; reach?: number }[] };
+  plugs: PlugFinder;
   grabZ: number | undefined;
   pinchAt: { x: number; y: number; z: number } | null | undefined;
   turning: Turning | null;
@@ -72,10 +73,11 @@ export interface Scope extends Core {
   grip: Grip;
 }
 
-/** A cable's plug held in the scene (plughand3d.ts), the parts dragged in or lifted off (drag3d.ts), the tutorial's cues and the pad. */
+/** A cable's plug held in the scene (plughand3d.ts), the parts dragged in or lifted off (drag3d.ts) and the socket one would go in, the tutorial's cues and the pad. */
 export interface Hands {
   hand: PlugHand;
   lift: Drag3D;
+  marker: DropMarker;
   cues: Cues3D;
   pointers: ReturnType<typeof attachPad>;
 }

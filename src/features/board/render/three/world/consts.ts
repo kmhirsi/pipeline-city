@@ -1,6 +1,7 @@
 // The 3D world's tuning (board3d.ts): the views' angles and depths, the eye's adaptation, the title's sway, the boot screen's limits, and the
 // pointer's reach.
 import { LIMITS } from '@/core/render/three/camera';
+import { OUTSIDE_CABLES } from '@/features/board/sim/cableList';
 
 export const ROOM_ANGLE = { yaw: 0, pitch: 0.09, fov: 26 };
 export const FLAT = { yaw: 0, pitch: 0, fov: 14 };
@@ -20,10 +21,7 @@ export const OUTSIDE = new Set([
   'power',
   'usb',
   'io',
-  'cable.video',
-  'cable.lan',
-  'cable.pcmains',
-  'cable.monmains',
+  ...OUTSIDE_CABLES.map((id) => `cable.${id}`),
 ]);
 /** The share of the particles at each level of the graphics settings. */
 export const PARTICLE_LEVELS = [0, 0.5, 1];
@@ -59,12 +57,6 @@ export const REVEAL_MS = 4000;
 export const MIN_TARGET_PX = 10;
 /** How often a still of the room is saved for the next boot screen (ms). */
 export const STILL_MS = 30_000;
-/** How far from a loose plug (px) the pointer takes it, and from a seated one's seat. */
-export const GRAB_PX = 22,
-  SEATED_PX = 12;
-/** A part this big on the screen (its larger side, or its share of the screen) is looked at, not carried: a mouse drag on it pans (a hold lifts it). */
-export const BIG_SIDE = 0.7,
-  BIG_AREA = 0.3;
 /** Ids the tutorial and the shop use that stand for another object here (the monitor and the supply stand for their sockets; the bay for its first free mouth). */
 export const ALIAS: Record<string, string[]> = {
   display0: ['monitor'],

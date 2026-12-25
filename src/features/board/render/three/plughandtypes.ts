@@ -51,6 +51,8 @@ export interface Live extends Drawn {
 /** What the hand reads of the game: which cables are plugged in (a game's cable, or a lead the stage adds: Build my PC's front-panel leads). */
 export interface HandSnap {
   cables: readonly { id: string; connected: boolean }[];
+  /** The machine runs: a cable that carries live power stays as it is (`PlugHand.refusal`). */
+  powered?: boolean;
 }
 
 export interface HandHost {

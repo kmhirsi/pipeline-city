@@ -55,6 +55,8 @@ export interface Door {
   manual: boolean | null;
   inside: boolean;
   busy: boolean;
+  /** The seconds the panel still stays open after what held it let go (`DOOR_LINGER`): the zoom does not shut it meanwhile. */
+  linger: number;
 }
 
 /** A rig's tagged group, whether it stands seated, and how its card fades it while it is plugged in (`built`). */

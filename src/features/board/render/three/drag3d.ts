@@ -5,6 +5,7 @@
 import { dragging, overInventory } from '@/app/interaction';
 import { playCue } from '@/app/audio/engine';
 import { disconnectCable, snapshot } from '@/app/store';
+import { OUTSIDE } from '@/features/board/sim/cableList';
 import { finishHeld } from './drag/finish';
 import { follow } from './drag/gesture';
 import type * as gestureTypes from './drag/gesture';
@@ -15,12 +16,6 @@ import type { Dev, DragEnv, Held, Release } from './drag/types';
 
 export { deviceOf } from './drag/device';
 
-const hot = (k: string): boolean =>
-  k === 'video' ||
-  k === 'lan' ||
-  k === 'pcmains' ||
-  k === 'monmains' ||
-  /^(?:cpufan|vrmfan|ramfan|sysfan|fan:)/u.test(k);
 const NO_EJECT = new Set(['loading', 'running', 'writing']);
 
 /** Why the plugged key must stay in the port now, or null. */
@@ -62,7 +57,13 @@ export class Drag3D {
     if (!c) {
       return false;
     }
-    return c.key === undefined && !(c.cable !== undefined && /^(?:video|lan|pcmains|monmains)$/u.test(c.cable));
+    return c.key === undefined && !(c.cable !== undefined && OUTSIDE.has(c.cable));
+  }
+
+  /** The socket in the machine the dragged shelf part would go in now, or null (the monitor's is on the desk). */
+  get socket(): string | null {
+    const c = this.cur;
+    return c?.invId === undefined || c.over?.startsWith('display') === true ? null : c.over;
   }
 
   /** The ids the scene should outline now. */
@@ -116,8 +117,9 @@ export class Drag3D {
     if (this.cur || !s) {
       return false;
     }
-    if (s.powered && !hot(kind)) {
-      this.toast('Power the machine off first: the PSU cables carry live power.', e.clientX, e.clientY);
+    const refusal = this.env.hand?.refusal(kind) ?? null;
+    if (refusal !== null) {
+      this.toast(refusal, e.clientX, e.clientY);
       return false;
     }
     const live = Boolean(this.env.hand?.grab(kind, e.clientX, e.clientY));
@@ -130,7 +132,7 @@ export class Drag3D {
     return true;
   }
 
-  /** Pick up a key: from the tray to the USB port, or the plugged one away from it. */
+  /** Pick up a key: from the heap to the USB port, or the plugged one away from it. */
   beginKey(keyId: number, e: PointerEvent): boolean {
     const s = snapshot.peek();
     if (this.cur || !s) {

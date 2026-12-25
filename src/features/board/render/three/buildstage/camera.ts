@@ -4,7 +4,8 @@ import { fitRect, LIMITS } from '@/core/render/three/camera';
 import { idOf, pickPoint } from '@/core/render/three/pick';
 import { devNode } from '@/features/board/sim/removal';
 import { getSpec } from '@/features/board/sim/specs';
-import { START, WALL_SHIFT, BIG_SIDE, STAY, FOCUS_FILL, BIG_AREA, FAR } from './tuning';
+import { fillsScreen } from '../presslift';
+import { START, WALL_SHIFT, STAY, FOCUS_FILL, FAR } from './tuning';
 import { clampTo } from './grip';
 import type { OrbitView } from './types';
 import { StageShot } from './shot';
@@ -37,12 +38,9 @@ export abstract class StageCamera extends StageShot {
     );
   }
 
-  /** A part this big on the screen is looked at, not carried (`BIG_SIDE`, `BIG_AREA`). */
+  /** Is a part too big on the screen to carry (`fillsScreen`)? */
   protected big(device: string): boolean {
-    const a = this.anchorOf(device);
-    return (
-      a !== null && (Math.max(a.w, a.h) > BIG_SIDE * Math.min(this.W, this.H) || a.w * a.h > BIG_AREA * this.W * this.H)
-    );
+    return fillsScreen(this.anchorOf(device), { W: this.W, H: this.H });
   }
 
   /** `v` kept on the stage: its target within reach of the start view's (the machine and the wall cannot be lost), and not out past `FAR` times its height. */
@@ -60,7 +58,7 @@ export abstract class StageCamera extends StageShot {
   }
 
   resetView(): void {
-    this.fly(this.frameView());
+    this.fly(this.startView());
   }
 
   /** A camera preset: the whole machine seen from the front, three-quarter (the start), the side, or from above; or the wall with its power plate and network jack. */

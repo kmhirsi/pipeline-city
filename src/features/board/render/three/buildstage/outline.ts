@@ -4,6 +4,7 @@ import { Box3 } from 'three';
 import { findById, ownerOf } from '@/core/render/three/pick';
 import { devNode } from '@/features/board/sim/removal';
 import { fitSlots, screenRect } from '../buildpick';
+import { outlinedNow } from '../partmotion';
 import type { Object3D, Rect } from './types';
 import { StageTakeOut } from './takeout';
 
@@ -55,9 +56,11 @@ export abstract class StageOutline extends StageTakeOut {
 
   /** The ids to outline now, as the game draws them (board3d.ts): the hovered part, the picked one, the socket a held plug fits, and while a shelf part is held every socket that takes it. */
   protected outlineIds(): string[] {
-    if (this.status.peek().busy || this.anim) {
-      return [];
-    }
+    return outlinedNow(this.status.peek().busy || this.inMotion, () => this.restIds());
+  }
+
+  /** The ids to outline while no part moves. */
+  private restIds(): string[] {
     const c = this.carried;
     if (c && 'item' in c) {
       const f = fitSlots(this.board, c.item);

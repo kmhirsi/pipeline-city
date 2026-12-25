@@ -46,12 +46,11 @@ const screenOf = (s: Snapshot | null) => ({
   text: s?.display ?? '',
 });
 
-/** The network as the room shows it: the router's and the plan's tiers, the plan's name, and mail on its way out. */
+/** The network as the room shows it: the router's and the plan's tiers, the plan's name. */
 const netOf = (s: Snapshot | null) => ({
   router: s ? Number(/\d+$/u.exec(s.net?.router?.id ?? '')?.[0] ?? 0) : 1,
   isp: Number(/\d+$/u.exec(s?.net?.isp?.id ?? '')?.[0] ?? 0),
   ispName: s?.net?.isp?.name ?? '',
-  mail: s !== null && Boolean(s.net) && (s.net.uploadsWaiting > 0 || s.net.transfers.some((t) => t.dir === 'up')),
 });
 
 /** The room at its hour (on the game's clock: it holds while paused); the Ethernet jacks' lights as they stand (`LinkLeds.step`). */

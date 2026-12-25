@@ -83,6 +83,15 @@ export function doorWait(kind: CaseKind): number {
   return 1;
 }
 
+/**
+ * How long a panel stays open after what held it open lets go (s): a part's move, a drag, a step of a Build my PC job. The next move finds it
+ * open; then the zoom decides (`machine/door.ts`). The stage and the game share the machine, so both wait this long.
+ */
+export const DOOR_LINGER = 1.5;
+
+/** The time left of a panel's stay (`DOOR_LINGER`) after a frame of `dt` seconds: it does not run while the panel is held (`held`). */
+export const lingerStep = (left: number, held: boolean, dt: number): number => (held ? left : Math.max(0, left - dt));
+
 /** How near (of a full opening) a panel is to a point of its swing to count as there. */
 const DOOR_NEAR = 0.01;
 

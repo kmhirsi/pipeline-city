@@ -30,8 +30,7 @@ export function frame(w: World, now: number): void {
   const s = snapshot.peek();
   viewStep(w, s, { now, dt });
   const { hour, net } = liveStep(w, { s, dt, ratio, g });
-  caseStep(w, s, { dt, net });
-  outlineStep(w);
+  outlineStep(w, caseStep(w, s, { dt, net }));
   const eye = eyeStep(w, hour);
   if (warmStep(w, now)) {
     return;

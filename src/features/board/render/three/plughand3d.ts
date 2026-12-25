@@ -6,6 +6,7 @@
 // The motion is in plugmotion.ts and plughover.ts; the hand's grab, frame, hold and reel in pluggrab.ts, plugframe.ts, plughold.ts and plugreel.ts.
 import { Group, Plane, Raycaster } from 'three';
 import type * as threeTypes from 'three';
+import { hotPluggable, OUTSIDE } from '@/features/board/sim/cableList';
 import { handFrame } from './plugframe';
 import { takeHold } from './pluggrab';
 import { V, enter, fall, finish, isPlugged, preSeat, startInsert } from './plughandcore';
@@ -123,9 +124,21 @@ export class PlugHand {
     a?.done(false);
   }
 
+  /** Why the player may not take this cable's plug now (the machine runs and the cable carries live power: `hotPluggable`), or null. The game and the stage ask before a grab. */
+  refusal(kind: string): string | null {
+    const live = this.host.snapshot()?.powered === true && !hotPluggable(kind);
+    return live ? 'Power the machine off first: the PSU cables carry live power.' : null;
+  }
+
   /** The cable held now (also while it slides in, falls or hands back, or is run out or taken back), or null. */
   get kind(): string | null {
     return this.state.live?.rig.id ?? this.state.reel?.rig.id ?? null;
+  }
+
+  /** Does the cable held now go into the case (not one of the cords outside it)? The side panel opens for it, in the game and on the stage. */
+  get insideCase(): boolean {
+    const { kind } = this;
+    return kind !== null && kind !== '' && !OUTSIDE.has(kind);
   }
 
   /** Take hold of a cable's plug (false: it has no rig, as the LAN lead). A seated plug is pulled; a loose one is held at once. */

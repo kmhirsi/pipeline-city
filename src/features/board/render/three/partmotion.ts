@@ -21,6 +21,9 @@ type Pose = buildmotionTypes.Pose;
 /** The way a motion plays: a part coming out, or going in. */
 export type Dir = 'out' | 'in';
 
+/** What is outlined now: nothing while a part moves (its outline would trail it), in the game and on Build my PC's stage. */
+export const outlinedNow = <T>(moving: boolean, ids: () => T[]): T[] => (moving ? [] : ids());
+
 /** How long a part that went in settles for (s). */
 export const SETTLE_SECONDS = 0.2;
 /** How far past its seat a part that went in dips (layout units). */
@@ -44,6 +47,8 @@ export interface PartAnim {
   latches: Object3D[];
   done: () => void;
   drive?: (p: Pose, steps: number) => void;
+  /** The motion lasts while this holds, not by its keyframes (the plug hand plays it: `world/partsteps.ts`). */
+  held?: () => boolean;
   /** What puts a driven thing away at the end: `shown` when it ends at its seat (a way in, or a motion called off). */
   end?: (shown: boolean) => void;
   fade?: PartFade;
@@ -279,10 +284,10 @@ export function stepMotion(a: PartAnim, dt: number): { pose: Pose; ended: boolea
   a.drive?.(p, ropeSteps(dt));
   a.fade?.set(solidAt(m, a.t, a.dir));
   turnLatches(a, latchOpen(m, a.t, a.dir));
-  if (a.t < total) {
+  if (a.held ? a.held() : a.t < total) {
     return { pose: p, ended: false };
   }
-  if (a.dir === 'in' && !a.drive && a.t < total + SETTLE_SECONDS) {
+  if (a.dir === 'in' && !a.drive && !a.held && a.t < total + SETTLE_SECONDS) {
     settle(a, m);
     return { pose: p, ended: false };
   }

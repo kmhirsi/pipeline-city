@@ -151,7 +151,7 @@ export abstract class StageRebuild extends StageBench {
     this.syncWall();
     this.syncMonitor(s.devices.some((d) => d.kind === 'display'));
     if (refit) {
-      this.goal = this.frameView();
+      this.goal = this.startView();
       this.view = this.goal;
     }
     const st = this.status.peek();

@@ -3,7 +3,7 @@
 import { setPartDragHandler } from '@/core/ui/worldDrag';
 import { setWorldAnchors } from '../../board';
 import { Cues3D } from '../cues3d';
-import { anchorsOf } from './anchors';
+import { anchorsOf, boxesOf } from './anchors';
 import { flyToId } from './flyToId';
 import { newHands } from './lift';
 import { openPointers } from './pointers';
@@ -11,7 +11,8 @@ import type { Hands, Scope } from './world';
 
 /** The hands, wired in the order the boot made them. */
 export function openHands(s: Scope): Hands {
-  const { hand, lift } = newHands(s);
+  const own = newHands(s),
+    { lift } = own;
   setPartDragHandler((invId, e) => {
     lift.beginPart(invId, e);
   });
@@ -19,8 +20,9 @@ export function openHands(s: Scope): Hands {
   const cues = new Cues3D((id) => anchorsOf(s, id));
   setWorldAnchors({
     anchorsOf: (id) => anchorsOf(s, id),
+    has: (id) => boxesOf(s, id).some((b) => !b.isEmpty()),
     flyTo: (id, o) => flyToId(s, id, o),
     atRoom: () => s.cam.atOverview,
   });
-  return { hand, lift, cues, pointers };
+  return { ...own, cues, pointers };
 }

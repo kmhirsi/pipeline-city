@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_KIND } from '@/features/room/render/shell/casedecor';
-import { DOOR_SECONDS, DOOR_SEES, SWING, doorAt, doorClear, doorPose, doorWait, stepDoor } from './casedoor';
+import {
+  DOOR_LINGER,
+  DOOR_SECONDS,
+  DOOR_SEES,
+  SWING,
+  doorAt,
+  doorClear,
+  doorPose,
+  doorWait,
+  lingerStep,
+  stepDoor,
+} from './casedoor';
 
 describe('the side panel opening', () => {
   it('starts shut and ends swung out past square, for every kind', () => {
@@ -91,5 +102,10 @@ describe('stepDoor', () => {
     expect(stepDoor(0.5, 0, { dt: 0.25, seconds: 1 })).toBeCloseTo(0.25, 9);
     expect(stepDoor(0, 1, { dt: 10, seconds: 1 })).toBe(1);
     expect(stepDoor(1, 0, { dt: 10, seconds: 1 })).toBe(0);
+  });
+  it('keeps a panel open a moment after a move let go of it, and not while it is held', () => {
+    expect(lingerStep(DOOR_LINGER, true, 5)).toBe(DOOR_LINGER);
+    expect(lingerStep(DOOR_LINGER, false, 0.5)).toBeCloseTo(DOOR_LINGER - 0.5, 9);
+    expect(lingerStep(0.2, false, 0.5)).toBe(0);
   });
 });

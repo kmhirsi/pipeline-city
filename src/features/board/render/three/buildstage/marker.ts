@@ -1,51 +1,19 @@
 // The marker that shows where a part goes, and the floor under the case.
-import { CircleGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { CircleGeometry, Color, Mesh, MeshStandardMaterial } from 'three';
 import { SEG } from '@/core/render/three/geometry';
 import { CASE as CASE_RECT } from '../../layout/layout';
-import { slotRects } from '../slots3d';
-import { seeThrough } from '@/core/render/three/pick';
+import { DropMarker } from '../dropmarker';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { StageMonitor } from './monitor';
 
 export abstract class StageMarker extends StageMonitor {
   protected floor: Mesh | null = null;
-  protected marker: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
-  protected markerAt = '';
-  /** The snap preview: a glowing box over the socket a dragged part would fit in (`dropTarget`); null hides it. A socket with no place of its own (a case fan) shows none. */
+  protected dropMarker: DropMarker | null = null;
+  /** The snap preview over the socket a dragged part would fit in (`dropTarget`); null hides it. */
   showTarget(slot: string | null): void {
     this.demand.ask();
-    const rect = slot !== null && slot !== '' && this.machine.doorOpen ? slotRects(this.snapshot).get(slot) : undefined;
-    if (!rect) {
-      if (this.marker) {
-        this.marker.visible = false;
-      }
-      this.markerAt = '';
-      return;
-    }
-    if (!this.marker) {
-      this.marker = seeThrough(
-        new Mesh(
-          new PlaneGeometry(1, 1),
-          new MeshBasicMaterial({
-            color: 0x3b_e3_ff,
-            transparent: true,
-            opacity: 0.3,
-            depthTest: false,
-            depthWrite: false,
-            toneMapped: false,
-          }),
-        ),
-      );
-      this.marker.renderOrder = 999;
-      this.ctx.scene.add(this.marker);
-    }
-    const key = `${slot}`;
-    if (key !== this.markerAt) {
-      this.markerAt = key;
-      this.marker.position.set(rect.x + rect.w / 2, -(rect.y + rect.h / 2), BOARD_Z + 250);
-      this.marker.scale.set(rect.w, rect.h, 1);
-    }
-    this.marker.visible = true;
+    this.dropMarker ??= new DropMarker(this.ctx.scene);
+    this.dropMarker.over(slot, this.machine.doorOpen ? this.snapshot : null);
   }
 
   /** The plain floor under the case. */

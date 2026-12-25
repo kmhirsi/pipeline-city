@@ -85,6 +85,15 @@ The 2D interior and exterior layers (`interior`, `exteriorLayer`, `monitorLayer`
 
 The bottom strip (`PSU`, the drop target) is two things: the **PSU unit** (`PSU_UNIT`, at the east end under the cable sockets: the intake fan seen edge-on in its bottom face (`psuFanRect`, an `EdgeFan`; it draws air up from under the case), label plate with the rated watts and an 80+ badge, the output sockets on its top edge, the power switch) and, beside it, the **shroud** that hides the cables (a lit top edge, the vent field `VENTS`, a brand line and the readout panel `PSU_PANEL`). The readout panel: **load** (watts drawn, "of N W", percentage, 20-segment gauge with the 100% mark, red over budget, `TRIPPED` / `OFF` states), **temperature** (value, COOL/WARM/HOT, bar) and **fan** (spinning icon, rpm, `STOPPED`). Data: `power.totalW` and `power.budgetW`, and the PSU fan speed, which follows load. **The temperature is an estimate**: the sim does not model PSU heat (its `tempC` stays ambient), so the renderer low-pass filters `25 + 34 * load^1.5` C; the fan rpm is likewise derived from the load-driven fan speed. If the sim grows a PSU temperature, replace `psuTemp` in `live/psu.ts` with it. No snapshot fields were added.
 
+## A part's cables and the side panel (the game and Build my PC)
+
+Both views play a part's move with the same steps and the same plug hand.
+
+- **The order** (`world/partsteps.ts` in the game, the job's script on the stage). Out: each plug is pulled, then the hand takes each cable back into its hole (`takeBack` in `plugreel.ts`), then the power supply's shroud cover, then the part. In: the part, the cover, then the cables run out. In the game the simulation leaves the supply's cables unplugged after a new supply goes in, so they run out and lie loose; the stage's job plugs them in.
+- **The pace.** In a chain of more than two steps the steps in the way play at `QUICK` (2.5x), and a pull in it at `CABLE_QUICK` (1.8x) on top.
+- **The side panel** (`Door` in `machine/door.ts`, `lingerStep` in `casedoor.ts`) opens for a move and stays open while moves wait. It shuts `DOOR_LINGER` (1.5 s) after the last one. The stage leaves a steel panel open after a job.
+- **Not the same yet.** The coolant hoses do not move in the game: in the room they are merged into the cooler (`machine/hoses.ts`). A new case or board is a new room in the game (`world/rebuild.ts`), with no motion.
+
 ## Build my PC's frame (PERF2)
 
 Goal: on the phone profile (412x915, dpr 2.6, CPU /4) a drawn frame of Build my PC holds 30 fps, with no change to the picture. Code: `buildstage/frame.ts` (`frame`, in `src/features/board/render/three`; the stage is `buildmode3d.ts`), and `ondemand.ts`, `postmeter.ts` (`LightMeter`), `stillworld.ts`, `drawsort.ts`, `eye.ts` (in `src/core/render/three`).

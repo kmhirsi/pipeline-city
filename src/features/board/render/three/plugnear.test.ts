@@ -1,0 +1,98 @@
+// The cable a point on the screen means (`PlugFinder`), the one rule for the game's machine view and Build my PC's stage.
+import { describe, expect, it } from 'vitest';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera } from 'three';
+import { PANEL_IDS } from './casetray3d';
+import { PlugFinder } from './plugnear';
+import type * as plugnearTypes from './plugnear';
+
+/** The screen is 200 by 200 px over a view 2 units wide, so a unit is 100 px and (0, 0) is its middle. */
+const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+camera.position.z = 5;
+const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }) };
+
+const box = (): Mesh => new Mesh(new BoxGeometry(0.01, 0.01, 0.01), new MeshBasicMaterial());
+
+/** A loose cable whose plug lies at `x`, its sleeve far off. */
+function looseAt(x: number): Group {
+  const g = new Group(),
+    plug = box(),
+    sleeve = box();
+  plug.userData['plug'] = true;
+  plug.position.x = x;
+  sleeve.position.x = -0.9;
+  g.add(sleeve, plug);
+  return g;
+}
+
+interface Setup {
+  open?: boolean;
+  doorT?: number | null;
+  hidden?: string[];
+  cables: (plugnearTypes.PlugView['cables'][number] & { x: number })[];
+}
+
+function view({ open = true, doorT = 1, hidden = [], cables }: Setup): plugnearTypes.PlugView {
+  const at = (id: string): number => cables.find((c) => c.id === id)?.x ?? 0;
+  return {
+    machine: {
+      rig: (id) => ({ seat: { at: [at(id), 0, 0] } }),
+      cableGroup: (id) => looseAt(at(id)),
+      isHeldBack: (id) => hidden.includes(id),
+      doorOpen: open,
+      doorT,
+    },
+    cables,
+    camera,
+    canvas,
+    key: '',
+  };
+}
+
+/** The cable meant at `x` px on the middle line, with the ray's id `top`. */
+const meant = (v: plugnearTypes.PlugView, x: number, top: string | null = null): string | null =>
+  new PlugFinder().cableAt(v, { x, y: 100 }, top);
+
+describe('the cable a point means', () => {
+  it('takes a loose plug within 22 px and a seated one within 12 px', () => {
+    const loose = view({ cables: [{ id: 'cpu', connected: false, x: 0 }] }),
+      seated = view({ cables: [{ id: 'cpu', connected: true, x: 0 }] });
+    expect([meant(loose, 120), meant(loose, 124)]).toStrictEqual(['cpu', null]);
+    expect([meant(seated, 111), meant(seated, 114)]).toStrictEqual(['cpu', null]);
+  });
+
+  it('takes the nearest plug, also when the ray meets the cable beside it', () => {
+    const v = view({
+      cables: [
+        { id: 'cpufan', connected: true, x: 0 },
+        { id: 'sysfan', connected: true, x: 0.11 },
+      ],
+    });
+    expect(meant(v, 109, 'cable.cpufan')).toBe('sysfan');
+    expect(meant(v, 160, 'cable.cpufan')).toBe('cpufan');
+  });
+
+  it('takes the cable seated in a socket for its socket', () => {
+    const v = view({ cables: [{ id: 'cpu', connected: true, x: 0 }] }),
+      out = view({ cables: [{ id: 'cpu', connected: false, x: 0 }] });
+    expect(meant(v, 180, 'cpw')).toBe('cpu');
+    expect(meant(out, 180, 'cpw')).toBeNull();
+  });
+
+  it('reaches only the cords outside the case while the side panel is shut', () => {
+    const cables: Setup['cables'] = [
+      { id: 'atx', connected: true, x: 0 },
+      { id: 'lan', connected: true, x: 0.5 },
+    ];
+    const shut = view({ open: false, doorT: 0, cables });
+    expect([meant(shut, 100), meant(shut, 100, 'cable.atx'), meant(shut, 150)]).toStrictEqual([null, null, 'lan']);
+    // (a case with no panel hides nothing)
+    expect(meant(view({ open: false, doorT: null, cables }), 100)).toBe('atx');
+  });
+
+  it('leaves out a cable the hand holds back and the case’s own leads', () => {
+    const v = view({ hidden: ['atx'], cables: [{ id: 'atx', connected: true, x: 0 }] });
+    expect(meant(v, 100)).toBeNull();
+    expect(meant({ ...v, machine: null }, 100, 'cable.atx')).toBeNull();
+    expect(meant(v, 100, `cable.${PANEL_IDS[0]}`)).toBeNull();
+  });
+});

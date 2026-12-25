@@ -150,6 +150,9 @@ export const noCables = (): Cables => ({
 });
 /** The cords from the wall: the PC's (into the PSU's inlet) and the monitor's (built in). A saved game from before them is given them plugged (nobody is locked out of a machine that used to run). */
 export const WALL_CABLES: readonly CableId[] = ['pcmains', 'monmains'];
+/** The cables that run outside the case: a part inside never blocks them, and the side panel does not hide them. */
+export const OUTSIDE_CABLES: readonly CableId[] = ['video', 'lan', ...WALL_CABLES];
+export const OUTSIDE: ReadonlySet<string> = new Set(OUTSIDE_CABLES);
 
 /**
  * Can this cable be plugged or pulled while the machine runs? Yes for the ethernet cable, the video cable, every fan cable and the two wall cords

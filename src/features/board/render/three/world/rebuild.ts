@@ -77,7 +77,7 @@ export function rebuild(c: Core, roomOnly = false, made: Made | null = null): vo
   } // a plug in or out: only its cable hangs again
 
   live.chips.update(s);
-  room.setKeys(s?.tray ?? []);
+  room.setKeys(s?.tray ?? [], s?.plugged ?? null);
   // the cables and keys this rebuild added or removed: a root in `cheaps` takes them in its sync (`cheap` skips it)
   for (const r of [room.root, held.machine?.root, held.next?.m.root]) {
     if (r) {

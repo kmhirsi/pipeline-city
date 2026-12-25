@@ -19,6 +19,26 @@ import {
 import type * as handTypes from './plughandtypes';
 import { insertTime, reelShare, reelTime } from './plugmotion';
 
+/** The steps of the hand that take a cable away with its part (`PlugHand`). */
+interface Taker {
+  pullOut: (kind: string, speed?: number) => Promise<boolean>;
+  stow: (kind: string, speed?: number) => Promise<boolean>;
+}
+
+/**
+ * Take a cable back into its hole before its part goes, in the game (`world/reel.ts`) and in a Build my PC job (`buildstage/panel.ts`): one still
+ * `plugged` is pulled out first (`pulled` is called between the two). True when it is gone; false when a step was cut short.
+ */
+export async function takeBack(
+  hand: Taker,
+  { id, plugged, speed = 1, pulled }: { id: string; plugged: boolean; speed?: number; pulled?: () => boolean },
+): Promise<boolean> {
+  if (plugged && !(await hand.pullOut(id, speed))) {
+    return false;
+  }
+  return pulled?.() === false ? false : hand.stow(id, speed);
+}
+
 /** What is asked of a run. */
 interface Job {
   kind: string;

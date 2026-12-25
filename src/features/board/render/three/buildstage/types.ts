@@ -81,13 +81,6 @@ export interface ShellJob {
   glass: boolean;
 }
 
-/** A cable the player holds (`trackCable`): its pointer, where that pointer was last, and what takes the window's listeners off. */
-export interface CableTrack {
-  id: number;
-  last: [number, number];
-  off: (() => void)[];
-}
-
 /** The kind of gesture the pad begins (`PadHost.begin`). */
 export type PadKind = Parameters<NonNullable<PadHost['begin']>>[0];
 

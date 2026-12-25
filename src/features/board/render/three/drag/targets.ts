@@ -13,8 +13,9 @@ export function outlined(c: Held | null, s: Snapshot | null, hand: PlugHand | nu
   if (c.cable !== undefined) {
     return c.live ? (hand?.targets() ?? []) : [];
   }
+  // (a lifted part glows in its socket while it is carried, as on Build my PC's stage)
   if (c.dev) {
-    return [];
+    return [c.dev.id];
   }
   if (c.key !== undefined) {
     return filled(c.why) ? [] : ['usb'];

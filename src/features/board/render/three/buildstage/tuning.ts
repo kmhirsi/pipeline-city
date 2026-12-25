@@ -37,26 +37,14 @@ function monitorPower(): { at: V3; axis: V3 } {
  * step moves parts (`frame`).
  */
 export const LOD_CEIL = 0.8;
-/** The settle after a part goes in: how long it lasts and how far (world units) the part dips past its seat. */
-/** The speed of the parts in the way in a chain of more than two steps, and of a skip. */
-export const QUICK = 2.5,
-  SKIP = 6;
-/** A part this big on the screen (its larger side, or its share of the screen) is looked at, not carried: a mouse drag on it pans (a hold lifts it), as in the game. */
-export const BIG_SIDE = 0.7,
-  BIG_AREA = 0.3;
+export { CABLE_QUICK, QUICK } from '../world/partsteps';
+/** The speed of a skip. */
+export const SKIP = 6;
 /** The view's target stays this far (in heights of the start view) from the start view's, and the view shows at most this many times its height. */
 export const STAY = 0.6,
   FAR = 2.5;
 /** A focused part fills this share of the stage's height (or of its width, for a wide one). */
 export const FOCUS_FILL = 0.5;
-/**
- * How near (px) the pointer must be to a plug to mean it: a loose plug is small and lies among parts, a seated one is a few pixels (the game's `looseNear`).
- * A ray that meets the cable itself needs none of this.
- */
-export const GRAB_PX = 22,
-  SEATED_PX = 12;
-/** A cable in a chain (a fan's lead) is pulled this much faster again: it is the same small motion each time. */
-export const CABLE_QUICK = 1.8;
 /** The tile bakes' time in a tick that follows a drawn frame, and in one that follows none (ms). */
 export const BAKE_MS = 6,
   BAKE_STILL_MS = 12;

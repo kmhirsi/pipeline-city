@@ -4,7 +4,8 @@ import { turnOf } from '@/core/render/three/gesture';
 import { attachPad } from '@/core/render/three/paddom';
 import { deviceFor } from '../buildpick';
 import type { Pt } from '../buildshot';
-import { give, clampTo } from './grip';
+import { giveUp } from '../presslift';
+import { clampTo } from './grip';
 import type { Grab, Grip, PadHost, PadKind } from './types';
 import { StageCableHand } from './cablehand';
 
@@ -69,7 +70,7 @@ export abstract class StageGestures extends StageCableHand {
       },
       // (a press that did not move: a click on a part picks it, as the UI's drag does when it does not move; the side panel opens, empty space lets go of the picked part)
       tap: (at) => {
-        const id = this.status.peek().busy || this.holding || !this.onGrab ? null : this.partAt(at.x, at.y);
+        const id = this.status.peek().busy || this.cableDrop || !this.onGrab ? null : this.partAt(at.x, at.y);
         if (id !== null && id !== '') {
           this.select(id);
         } else {
@@ -90,7 +91,7 @@ export abstract class StageGestures extends StageCableHand {
 
   /** A press: what a drag from it may lift (a cable's plug, a part), or null. */
   protected padPress(g: Grip, at: Pt, e: PointerEvent): Grab | null {
-    if (this.status.peek().busy || this.holding) {
+    if (this.status.peek().busy || this.cableDrop) {
       return null;
     }
     // a cable's plug lifts as the pointer moves (a press that does not move is a click); a refused lift (a lead that carries power) goes on as a pan
@@ -100,9 +101,9 @@ export abstract class StageGestures extends StageCableHand {
         eager: true,
         lift: (ev) => {
           this.beginCable(cable, ev);
-          const held = this.holding;
+          const held = this.cableDrop !== null;
           if (held) {
-            give(g.el, ev);
+            giveUp(g.el, ev);
           }
           return held;
         },
@@ -114,7 +115,7 @@ export abstract class StageGestures extends StageCableHand {
       return {
         eager: e.pointerType === 'mouse' && !this.big(id),
         lift: () => {
-          give(g.el, e);
+          giveUp(g.el, e);
           this.onGrab?.(id, e);
           return true;
         },

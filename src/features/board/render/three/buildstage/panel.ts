@@ -3,6 +3,7 @@ import type { CableOutcome } from '@/features/board/sim/buildsession';
 import type { HandSnap, Snapshot } from './types';
 import type { Machine3D } from '../machine3d';
 import { PANEL_IDS, isPanelId } from '../casetray3d';
+import { takeBack } from '../plugreel';
 import { playCue } from '@/app/audio/engine';
 import type { CueId } from '@/app/audio/mixTokens';
 import { CABLE_QUICK, inTurn, sure } from './tuning';
@@ -167,18 +168,21 @@ export abstract class StagePanel extends StageRebuild {
 
   /** A cable that goes with the part that is leaving is taken back into its hole along the way it lies (one still plugged is pulled out first), and stays out of sight. */
   protected async reelIn(id: string): Promise<void> {
-    const speed = this.pace > 1 ? CABLE_QUICK : 1;
     if (!this.machine.rig(id)) {
       return;
     }
-    if ((isPanelId(id) ? !this.panelOut.has(id) : this.cables[id] === true) && !(await this.hand.pullOut(id, speed))) {
-      return;
-    }
-    if (this.dead) {
-      return;
-    }
-    this.setStep('Take the cable back into its hole');
-    if (await this.hand.stow(id, speed)) {
+    const gone = await takeBack(this.hand, {
+      id,
+      plugged: isPanelId(id) ? !this.panelOut.has(id) : this.cables[id] === true,
+      speed: this.pace > 1 ? CABLE_QUICK : 1,
+      pulled: () => {
+        if (!this.dead) {
+          this.setStep('Take the cable back into its hole');
+        }
+        return !this.dead;
+      },
+    });
+    if (gone) {
       this.reeled.add(id);
     }
   }

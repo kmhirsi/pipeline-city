@@ -2,7 +2,7 @@
 // others go back, the hoses go on last, the cables the machine needs go in, and the cables the new part brought run out. It keeps each as a step of the
 // script (`buildscript.ts`).
 import type { InstalledDevice } from '@/features/board/sim';
-import { OUTSIDE } from './buildpreset';
+import { OUTSIDE } from './cableList';
 import { RemovalJob, nameOf, stateOf } from './buildscript';
 import { WALL_CABLES, cablesOf } from './cables';
 import { HOSES, devNode, hasLoop } from './removal';

@@ -3,7 +3,7 @@
 import { devNode } from '@/features/board/sim/removal';
 import { deviceSpec } from '@/features/board/sim/board';
 import { cablesLost } from '@/features/board/sim/cables';
-import { OUTSIDE } from '@/features/board/sim/buildpreset';
+import { OUTSIDE } from '@/features/board/sim/cableList';
 import type { ScriptStep } from '@/features/board/sim/buildscript';
 import type { InstalledDevice, Object3D } from './types';
 import { CABLE_QUICK, inTurn } from './tuning';

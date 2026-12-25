@@ -1,6 +1,7 @@
 // The world's view at the boot (board3d.ts): the title's sway, the title or the game, the view it starts at, and the network lens's flight.
 import { snapshot } from '@/app/store';
 import type { OrbitView } from '@/core/render/three/camera';
+import { PlugFinder } from '../plugnear';
 import { MENU_SWAY } from './consts';
 import { watchNetLens } from './netFlight';
 import { menuView, overview } from './view';
@@ -30,7 +31,7 @@ export function openScope(c: Core): Scope {
     revKey: '',
   };
   const grip: Grip = {
-    plugs: { at: -Infinity, key: '', list: [] },
+    plugs: new PlugFinder(),
     grabZ: undefined,
     pinchAt: undefined,
     turning: null,

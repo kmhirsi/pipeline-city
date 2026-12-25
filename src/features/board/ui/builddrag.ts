@@ -6,6 +6,8 @@ import { playCue } from '@/app/audio/engine';
 import { netKindOf } from '@/features/board/sim/buildnet';
 import { devNode } from '@/features/board/sim/removal';
 import type * as buildmode3d from '../render/three/buildmode3d';
+import { follow } from '../render/three/drag/gesture';
+import type * as dragTypes from '../render/three/drag/types';
 
 type Stage = buildmode3d.BuildStage;
 
@@ -100,7 +102,7 @@ function pickUp(st: Stage | null, src: Source): void {
 }
 
 /** The carried part at the pointer: the stage outlines the socket it would fit in. */
-function carriedTo(ends: DragEnds, src: Source, { clientX: x, clientY: y }: PointerEvent): Drag {
+function carriedTo(ends: DragEnds, src: Source, { cx: x, cy: y }: dragTypes.Point): Drag {
   const st = ends.stage.current;
   const over = overAt(ends, x, y);
   const target = src.from === 'shelf' && over === 'stage' ? (st?.dropTarget(src.item, x, y) ?? '') : undefined;
@@ -131,50 +133,31 @@ export interface BuildDrag {
   air: { current: boolean };
 }
 
-/** Follow a press to its let-go. */
-function follow({ ends, src, e, click, setDrag, air, stop }: Press): void {
-  const sx = e.clientX,
-    sy = e.clientY;
-  let moving = false;
-  const move = (m: PointerEvent) => {
-    if (!moving) {
-      if (Math.hypot(m.clientX - sx, m.clientY - sy) < SLOP) {
-        return;
-      }
-      moving = true;
-      air.current = true;
-      pickUp(ends.stage.current, src);
-    }
-    setDrag(carriedTo(ends, src, m));
-  };
-  const end = (u: PointerEvent | null) => {
-    globalThis.removeEventListener('pointermove', move);
-    globalThis.removeEventListener('pointerup', up);
-    globalThis.removeEventListener('pointercancel', cancel);
-    stop.current = idle;
-    air.current = false;
-    ends.stage.current?.showTarget(null);
-    ends.stage.current?.carry(null);
-    setDrag(null);
-    if (!u) {
-      return;
-    }
-    if (moving) {
-      drop(ends, src, { x: u.clientX, y: u.clientY });
-    } else {
-      click();
-    }
-  };
-  function up(u: PointerEvent): void {
-    end(u);
-  }
-  function cancel(): void {
-    end(null);
-  }
-  stop.current = cancel;
-  globalThis.addEventListener('pointermove', move);
-  globalThis.addEventListener('pointerup', up);
-  globalThis.addEventListener('pointercancel', cancel);
+/** Follow a press to its let-go, with the game's own gesture (`drag/gesture.ts`). */
+function followPress({ ends, src, e, click, setDrag, air, stop }: Press): void {
+  stop.current = follow(
+    { id: e.pointerId, cx: e.clientX, cy: e.clientY, target: null },
+    {
+      slop: { px: SLOP, click },
+      start: () => {
+        air.current = true;
+        pickUp(ends.stage.current, src);
+      },
+      move: (at) => {
+        setDrag(carriedTo(ends, src, at));
+      },
+      finish: ({ cx: x, cy: y, cancelled }) => {
+        stop.current = idle;
+        air.current = false;
+        ends.stage.current?.showTarget(null);
+        ends.stage.current?.carry(null);
+        setDrag(null);
+        if (!cancelled) {
+          drop(ends, src, { x, y });
+        }
+      },
+    },
+  );
 }
 
 /**
@@ -187,7 +170,7 @@ export function useBuildDrag(ends: DragEnds): BuildDrag {
   /** A drag is in the air (the press has moved past the slop). */
   const air = useRef(false);
   const begin = (src: Source, e: PointerEvent, click: () => void): void => {
-    follow({ ends, src, e, click, setDrag, air, stop });
+    followPress({ ends, src, e, click, setDrag, air, stop });
   };
   /** Let go of a drag in the air without a drop (Escape, a close). */
   const cancel = (): void => {

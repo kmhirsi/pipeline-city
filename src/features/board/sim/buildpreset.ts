@@ -4,7 +4,7 @@
 import type { Game } from '@/worker/game/game';
 import { deviceSpec, freeSlots, pcieLeadsNeeded } from './board';
 import { cableNeeded, cablesOf, cableBlocked } from './cables';
-import type * as cableListTypes from './cableList';
+import { OUTSIDE, OUTSIDE_CABLES } from './cableList';
 import { requireDefined } from './requireDefined';
 import { heatAlerts } from './buildalerts';
 import { fullDrawW, vrmRatioOf } from './compat';
@@ -13,10 +13,6 @@ import type * as specsTypes from './specs';
 import { VRM_OVERLOAD } from './vrm';
 import { BUILD_PRESETS } from './buildspecs';
 import type * as buildspecsTypes from './buildspecs';
-
-/** The cables that run outside the case (a player does not plug these by hand: the stage counts them plugged). */
-const OUTSIDE_CABLES: readonly cableListTypes.CableId[] = ['video', 'lan', 'pcmains', 'monmains'];
-export const OUTSIDE: ReadonlySet<string> = new Set(OUTSIDE_CABLES);
 
 /** The key of a ready-made machine in the Start list and in the baked pictures: its name in lower case. */
 export const presetKey = (p: buildspecsTypes.BuildPreset): string => p.name.toLowerCase();

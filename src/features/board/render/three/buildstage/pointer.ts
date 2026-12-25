@@ -1,26 +1,15 @@
 // What is under the pointer: a part, a slot, a cable, a plug, the power button.
-import { Box3, Vector3 } from 'three';
 import { idOf, pick } from '@/core/render/three/pick';
 import { deviceFor, socketFor } from '../buildpick';
-import { isPanelId } from '../casetray3d';
-import { OUTSIDE } from '@/features/board/sim/buildpreset';
-import type { CableSnap } from '@/worker/game/types';
-import type { Machine3D } from '../machine3d';
-import { GRAB_PX, SEATED_PX } from './tuning';
-import type { Object3D } from './types';
+import { PlugFinder } from '../plugnear';
 import { StageCamera } from './camera';
-
-/** A cable's rig in the machine (`Machine3D.rig`): where its plug seats. */
-type Rig = NonNullable<ReturnType<Machine3D['rig']>>;
 
 export abstract class StagePointer extends StageCamera {
   protected hoverTime = 0;
-  /** Each cable's plug as the screen has it (a loose plug's middle; the seat of a seated one, which has a smaller reach), measured again after a moment (they fall and the camera moves). */
-  protected plugs: { at: number; key: string; list: { id: string; x: number; y: number; reach: number }[] } = {
-    at: -Infinity,
-    key: '',
-    list: [],
-  };
+  /** Calls off the drag of the cable the player holds (its events on the window come off); null when none is held. A plug let go can be taken again as it falls. */
+  protected cableDrop: (() => void) | null = null;
+  /** The cables' plugs as the screen has them. */
+  protected readonly plugs = new PlugFinder();
 
   /** The id under a client point, from the board's own pieces (the case is left out: it hides what is inside). */
   protected hitId(x: number, y: number): string | null {
@@ -62,62 +51,22 @@ export abstract class StagePointer extends StageCamera {
     );
   }
 
-  /**
-   * The cable a client point means (its kind), or null: the one the ray meets, or the plug nearest the pointer within a thumb's reach (`plugNear`). Inside the
-   * case only with the side panel open; a cord outside it (the PC's and the monitor's mains, the video cable, the LAN lead) at any time. The case's own leads are
-   * inert (nothing to pick).
-   */
+  /** The cable a client point means (its kind), or null, by the game's own rule (`PlugFinder`). */
   protected cableAt(x: number, y: number, top: string | null = this.topId(x, y)): string | null {
     if (this.dead || !this._machine || this.shown.peek() !== 'machine') {
       return null;
     }
-    const open = this.machine.doorOpen,
-      ray = top?.startsWith('cable.') === true ? top.slice(6) : null;
-    const kind = this.plugNear(x, y, ray !== null && ray !== '' ? SEATED_PX : GRAB_PX) ?? ray;
-    return kind !== null && kind !== '' && (open || OUTSIDE.has(kind)) && !isPanelId(kind) ? kind : null;
-  }
-
-  /** The cable whose plug is nearest a client point and within `maxPx` of it, or null (`board3d.ts` `looseNear`). With the side panel shut only the cords outside the case count. */
-  protected plugNear(x: number, y: number, maxPx: number): string | null {
-    const m = this._machine;
-    if (!m) {
-      return null;
-    }
-    const open = m.doorOpen,
-      now = performance.now(),
-      key = `${this.viewKey}|${this.status.peek().rev}|${open}|${this.hand.kind ?? ''}`;
-    if (now - this.plugs.at > 120 || this.plugs.key !== key) {
-      const r = this.ctx.renderer.domElement.getBoundingClientRect(),
-        cam = this.ctx.camera,
-        list: { id: string; x: number; y: number; reach: number }[] = [];
-      cam.updateMatrixWorld();
-      for (const c of this.snapshot.cables) {
-        const rig = m.rig(c.id);
-        if (!rig || m.isHeldBack(c.id) || (!open && !OUTSIDE.has(c.id))) {
-          continue;
-        }
-        const at = plugPoint(m, c, rig);
-        if (!at) {
-          continue;
-        }
-        const { p, reach } = at;
-        p.project(cam);
-        if (p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) {
-          list.push({ id: c.id, x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height, reach });
-        }
-      }
-      this.plugs = { at: now, key, list };
-    }
-    let best: string | null = null,
-      d = maxPx;
-    for (const p of this.plugs.list) {
-      const k = Math.hypot(p.x - x, p.y - y);
-      if (k <= Math.min(d, p.reach)) {
-        d = k;
-        best = p.id;
-      }
-    }
-    return best;
+    return this.plugs.cableAt(
+      {
+        machine: this._machine,
+        cables: this.snapshot.cables,
+        camera: this.ctx.camera,
+        canvas: this.ctx.renderer.domElement,
+        key: `${this.viewKey}|${this.status.peek().rev}|${this.hand.kind ?? ''}`,
+      },
+      { x, y },
+      top,
+    );
   }
 
   /** Is the case's own power button under a client point? (A ray at the case's pieces: the side panel's and the shell's, with the button on the front.) */
@@ -163,7 +112,7 @@ export abstract class StagePointer extends StageCamera {
     if (this.dead || !this._machine) {
       return;
     }
-    if (this.carried || this.holding || this.status.peek().busy) {
+    if (this.carried || this.cableDrop || this.status.peek().busy) {
       if (this.hover.peek()) {
         this.hover.value = null;
       }
@@ -219,33 +168,4 @@ export abstract class StagePointer extends StageCamera {
       }),
     );
   }
-}
-
-/** Where a cable's plug is (its seat when it is plugged in, its loose plug or the cable otherwise) and how near a pointer must come to it; null when it is not drawn. */
-/** Is this a cable's plug (`userData.plug`: `true`, or the kind of plug)? */
-function isPlug(tag: unknown): boolean {
-  return tag === true || (typeof tag === 'string' && tag !== '');
-}
-
-function plugPoint(m: Machine3D, c: CableSnap, rig: Rig): { p: Vector3; reach: number } | null {
-  let p: Vector3 | null = null,
-    reach = GRAB_PX;
-  if (c.connected) {
-    p = new Vector3(...rig.seat.at);
-    reach = SEATED_PX;
-  } else {
-    const g = m.cableGroup(c.id);
-    let plug: Object3D | null = null;
-    g?.traverse((o) => {
-      if (!plug && isPlug(o.userData['plug'])) {
-        plug = o;
-      }
-    });
-    const o: Object3D | null = plug ?? g;
-    if (o) {
-      o.updateWorldMatrix(true, true);
-      p = new Box3().setFromObject(o).getCenter(new Vector3());
-    }
-  }
-  return p ? { p, reach } : null;
 }
