@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { CityPicture, GROW } from './picture';
 
 describe("the city picture's target", () => {
@@ -38,6 +38,25 @@ describe("the city picture's target", () => {
     const flat = p.fit({ rw: 400, rh: 200, ss: 1, ms: 2 });
     expect(flat.width).toBe(Math.ceil(400 / GROW) * GROW);
     expect(flat.height).toBe(Math.ceil(200 / GROW) * GROW);
+  });
+
+  it('draws the next picture under the last one: into the same samples, or without samples into two targets in turn', () => {
+    const p = new CityPicture(),
+      size = { rw: 800, rh: 400, ss: 2, ms: 2 },
+      bare = { ...size, ms: 0 };
+    expect(p.under(size)).toBeNull();
+    const a = p.fit(size);
+    expect(p.under(size)).toBe(a);
+    expect(p.under({ ...size, rw: 4000 })).toBeNull();
+    expect(p.under(bare)).toBeNull();
+    const b = p.fit(bare),
+      c = p.under(bare);
+    expect(c).not.toBe(b);
+    expect(p.target).toBe(b);
+    assert.exists(c);
+    p.finish(c);
+    expect(p.target).toBe(c);
+    expect(p.under(bare)).toBe(b);
   });
 
   it('makes a new target when the samples change', () => {

@@ -31,8 +31,9 @@ export interface Shot {
   gain?: number | undefined;
 }
 
-/** One draw of the picture: the frame's size, whether the eye moved, and the window's box in it. */
+/** One draw of the picture: the frame's size (`frame`: with its samples, as a name), whether the eye moved, and the window's box in it. */
 export interface Look extends Shot {
+  frame: string;
   fw: number;
   fh: number;
   moved: boolean;

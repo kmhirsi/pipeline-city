@@ -14,10 +14,22 @@ const LONG = 0.25;
 /** A gap longer than this (s) is no frame time: the page was hidden, or the loop stood. */
 const GAP = 1;
 
+/**
+ * Frames faster than `QUICK` (s) come so close that a moving eye takes a city picture two to four frames old (`cityflow.ts`), until they are
+ * slower than `QUICK_OUT`: at 60 a second each frame has a picture of its own.
+ */
+const QUICK = 1 / 75;
+const QUICK_OUT = 1 / 65;
+/** A frame counts for this long at most in that (s): what matters is how old the last few frames are, and a hitch is one of them. */
+const HITCH = 1 / 30;
+
 export class Pace {
   private dt = 1 / 60;
   private last = Number.NaN;
   private slow = false;
+  /** The frames come fast (`QUICK`), and the smoothed time that says so. */
+  quick = false;
+  private short = 1 / 60;
 
   /** A frame at time `t` (s; the page's own clock: the game's holds in a pause). True while the frames come slowly. */
   tick(t = performance.now() / 1000): boolean {
@@ -25,7 +37,9 @@ export class Pace {
     this.last = t;
     if (d > 0 && d < GAP) {
       this.dt += (Math.min(d, LONG) - this.dt) * BLEND;
+      this.short += (Math.min(d, HITCH) - this.short) * BLEND;
     }
+    this.quick = this.short < (this.quick ? QUICK_OUT : QUICK);
     this.slow = this.dt > (this.slow ? FAST : SLOW);
     return this.slow;
   }
