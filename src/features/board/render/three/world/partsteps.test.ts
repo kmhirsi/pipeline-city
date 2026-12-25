@@ -7,7 +7,7 @@ import { must } from '@/core/render/must';
 import { PSU_BODY } from '../basement3d';
 import { endMotion, startMotion, stepMotion } from '../partmotion';
 import { boardOf } from './change';
-import { NEXT_CABLE_S, cableSteps, partSteps } from './partsteps';
+import { cableSteps, chainPace, nextCable, partSteps } from './partsteps';
 
 const psu = dev({ id: 'dev4', spec: 'psu0', kind: 'psu', slot: 'atx0' }),
   cpu = dev({ id: 'dev1', spec: 'cpu0', kind: 'cpu', slot: 'cpu0' }),
@@ -77,12 +77,12 @@ describe('the steps of the parts that move in the game', () => {
         calls.push(`pull ${id}`);
         await waited;
       },
-      out: async (id: string, quick: boolean) => {
-        calls.push(`out ${id} ${quick}`);
+      out: async (id: string, pace: number) => {
+        calls.push(`out ${id} ${pace}`);
         await waited;
       },
-      in: async (id: string, quick: boolean) => {
-        calls.push(`in ${id} ${quick}`);
+      in: async (id: string, pace: number) => {
+        calls.push(`in ${id} ${pace}`);
         await waited;
       },
       stop: () => calls.push('stop'),
@@ -94,10 +94,10 @@ describe('the steps of the parts that move in the game', () => {
     // (a way in holds the hand's cables out of sight until their turn; a step cut short lets go, and the cable shows)
     const [back] = cableSteps(m.root, [psu], { dir: 'in', board, hand }).steps;
     endMotion(must(back, 'the step in')());
-    expect(calls).toStrictEqual([`hold ${first}`, `in ${first} false`, 'stop', `free ${first}`]);
+    expect(calls).toStrictEqual([`hold ${first}`, `in ${first} 1`, 'stop', `free ${first}`]);
     calls.length = 0;
     const anim = must(out.steps[0], 'the step out')();
-    expect(calls).toStrictEqual([`out ${first} false`]);
+    expect(calls).toStrictEqual([`out ${first} 1`]);
     expect(stepMotion(anim, 60).ended).toBe(false);
     gate[0]?.();
     await waited;
@@ -112,8 +112,8 @@ describe('the steps of the parts that move in the game', () => {
       calls: string[] = [];
     const note =
       (what: string) =>
-      async (id: string, quick?: boolean): Promise<void> => {
-        calls.push([what, id, quick].join(' ').trim());
+      async (id: string, speed?: number): Promise<void> => {
+        calls.push([what, id, speed].join(' ').trim());
         await Promise.resolve();
       };
     const hand = {
@@ -134,26 +134,31 @@ describe('the steps of the parts that move in the game', () => {
     // (the mains cord is behind the case: its plug comes out beside the cover, and the cord goes beside the supply)
     expect(lost.at(-1)).toBe('pcmains');
     const inside = lost.slice(0, -1),
+      pace = chainPace(inside.length),
       { steps } = partSteps(m.root, [psu], { dir: 'out', ...how }),
       kinds = steps.map((s) => s().kind);
     expect(inside.length).toBeGreaterThan(1);
-    expect(calls).toStrictEqual([
-      ...inside.map((id) => `out ${id} true`),
-      'cover',
-      'pull pcmains',
-      'out pcmains false',
-    ]);
-    // (the first cable starts at once, the cover and the supply wait for them all)
-    const soon = steps.map((s) => s.after === NEXT_CABLE_S);
-    expect(soon.slice(0, inside.length)).toStrictEqual(inside.map((_, i) => i > 0));
-    expect(soon.slice(inside.length)).toStrictEqual([false, false, false, false]);
+    expect(calls).toStrictEqual([...inside.map((id) => `out ${id} ${pace}`), 'cover', 'pull pcmains', 'out pcmains 1']);
+    // (the first cable starts at once; the cover starts a while after the last one, and the supply after the cover)
+    const after = steps.map((s) => s.after),
+      next = nextCable(inside.length);
+    expect(after.slice(0, inside.length)).toStrictEqual([undefined, ...inside.slice(1).map(() => next)]);
+    const [cover0 = 0, , part0 = 0] = after.slice(inside.length);
+    expect(cover0).toBeGreaterThan(next);
+    expect(part0).toBeGreaterThan(0.2);
     expect(kinds.slice(-4)).toStrictEqual(['shroud', 'cable', 'psu', 'cable']);
     expect(steps.slice(-4).map((s) => s.beside === true)).toStrictEqual([false, true, false, true]);
     // (on the way in the cover goes on before the cables run out)
     calls.length = 0;
     const back = partSteps(m.root, [psu], { dir: 'in', ...how }).steps.map((s) => s());
-    expect(calls).toStrictEqual(['cover', ...inside.map((id) => `in ${id} true`), 'in pcmains true']);
+    expect(calls).toStrictEqual(['cover', ...inside.map((id) => `in ${id} ${pace}`), 'in pcmains 1.6']);
     expect(back[0]?.kind).toBe('psu');
+  });
+
+  it('moves a long chain of cables quicker and closer together, so it takes no longer than a short one', () => {
+    expect([1, 2, 4, 14].map((n) => chainPace(n))).toStrictEqual([1, 1.6, 1.6, 2.4]);
+    expect(nextCable(2)).toBeCloseTo(0.18);
+    expect(nextCable(14) * 13).toBeCloseTo(0.45);
   });
 
   it('gives no step for a cable that is not built, or that left already', () => {
