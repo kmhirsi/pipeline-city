@@ -52,6 +52,26 @@ export function lightmapped(m: threeTypes.Material): void {
   m.customProgramCacheKey = () => key;
 }
 
+const NO_STAND_IN = ShaderChunk.lights_fragment_begin.replace(
+  SPOT_INFO,
+  `${SPOT_INFO}\n\t\tif ( abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) { directLight.color = vec3( 0.0 ); directLight.visible = false; }`,
+);
+
+/**
+ * Patches `m` to skip the stand-in light with no light map: a small thing with no bake among baked ones (a key, the tea) would take the
+ * window's whole light where the bake has shade, and glow. The room's probe gives it the window's soft light. Keeps an `onBeforeCompile` it has.
+ */
+export function noStandIn<M extends threeTypes.Material>(m: M): M {
+  const prev = m.onBeforeCompile.bind(m),
+    key = `${m.customProgramCacheKey()}|noStandIn`;
+  m.onBeforeCompile = (sh: threeTypes.WebGLProgramParametersWithUniforms, r: threeTypes.WebGLRenderer) => {
+    prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', NO_STAND_IN);
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
 /**
  * What `applyLightmap` did: the meshes it lit; the names of those that look like receivers but have no bake; the bake's meshes it found no
  * mesh for; how many of the lit ones it found by their count of corners, not by their hash (they moved or grew since the bake).

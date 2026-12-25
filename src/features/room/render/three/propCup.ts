@@ -1,6 +1,7 @@
 // The cup of matcha steaming on its cork coaster (`props3d.ts`): its shape and glaze in `propCupGlaze.ts`, the coaster in `propCoaster.ts`.
 import { CylinderGeometry, Group, LatheGeometry, Mesh, Sprite, SpriteMaterial } from 'three';
 import { SEG, paint, place } from '@/core/render/three/geometry';
+import { noStandIn } from '@/core/render/three/lightmapmix';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough } from '@/core/render/three/pick';
 import type { V3 } from '@/core/render/three/rope';
@@ -124,10 +125,8 @@ function steamWisps(g: Group): Sprite[] {
 export function teaCup(x: number, deskY: number, z: number): Cup {
   const g = new Group();
   // (foam: matt, no metal. It takes no shadow of its own: the wall's shade is in its map)
-  const tea = new Mesh(
-    new CylinderGeometry(FILL_R, FILL_R, 0.4, SEG.lathe),
-    mat(TEA, { map: matchaTop(), roughness: 0.2, metalness: 0 }),
-  );
+  const foam = mat(TEA, { map: matchaTop(), roughness: 0.2, metalness: 0 }),
+    tea = new Mesh(new CylinderGeometry(FILL_R, FILL_R, 0.4, SEG.lathe), noStandIn(foam));
   tea.scale.set(...ROUND);
   tea.rotation.y = TURN;
   tea.position.y = COASTER_T + FILL;

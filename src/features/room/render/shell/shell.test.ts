@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Graphics } from 'pixi.js';
-import { setLayoutTier } from '@/features/board/render/layout/layout';
+import { TRAY, setLayoutTier } from '@/features/board/render/layout/layout';
 import { roomBakeRect, roomBox, roomGeo } from './room';
 import { BOARD, FADE, TRIM, boardTop, drawCeiling, drawCrown, drawFloor, shellLook } from './shell';
 import { floorScale } from './persp';
@@ -47,7 +47,7 @@ describe('the room shell', () => {
       const g = roomGeo(),
         box = roomBox(g),
         region = roomBakeRect(g);
-      expect(g.ceil).toBeLessThan(Math.min(g.window.y, g.clock.y, g.keyRack.y) - TRIM.crown);
+      expect(g.ceil).toBeLessThan(Math.min(g.window.y, g.clock.y, TRAY.y) - TRIM.crown);
       expect(g.floor).toBeGreaterThan(g.ys);
       expect(box.y).toBeGreaterThan(g.ceil);
       expect(box.y + box.h).toBeGreaterThan(g.floor); // a little floor is part of the picture

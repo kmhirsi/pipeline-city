@@ -10,7 +10,7 @@ import type { Shape } from '@/core/render/shape';
 import * as layout from '@/features/board/render/layout/layout';
 import type { Theme } from '@/core/render/theme';
 
-// World props for the assembly game: part icons (ghost while dragging), the USB key tray, a key stick, the power button.
+// World props for the assembly game: part icons (ghost while dragging), a USB key stick, the power button.
 // Each prop that can be clicked or dragged is a Container centred on its own origin, so board.ts / interact.ts can
 // lift and scale it about its middle on hover.
 
@@ -29,9 +29,6 @@ interface PropObj {
   base: { x: number; y: number; s: number };
   /** A key's timer: redraws its dial for the key as it is now (the sim's age moves every tick; the stick itself is only rebuilt when something else changes). */
   retime?: (k: KeySnap) => void;
-  /** A key hanging on its lanyard: the container that swings about the hook (its origin is the stick's centre; the hook is `HANG_Y` above it), and the lanyard inside it (scaled to uncoil it). */
-  swing?: Container;
-  lan?: Container;
 }
 
 export interface PropsArt {
@@ -49,9 +46,9 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 // ---------------------------------------------------------------- icons for parts (nominal 480 x 480, centred)
 
-// ---------------------------------------------------------------- USB keys and the tray
+// ---------------------------------------------------------------- USB keys
 
-/** Full-size key in the tray: plug end 220 + body 740, 230 tall (a stubby stick, about 3:1 like a real one). */
+/** Full-size key: plug end 220 + body 740, 230 tall (a stubby stick, about 3:1 like a real one). */
 export const KEY_LEN = 960;
 const KEY_H = 230;
 /** Compact key drawn in the USB port: 190 of plug + 560 of body. */
@@ -166,21 +163,6 @@ function stickBody(g: Graphics, T: Theme, { bx, bw }: { bx: number; bw: number }
   g.rect(bx + bw - 54, -h / 2 + 4, 22, h - 8).fill({ color: mix(T.line, T.bg, 0.2), alpha: 0.9 }); // the collar band (the stage colour overrides it below)
 }
 
-/** Where the rack's hook for stick `i` is (rows of `TRAY_COLS`: the first row on the upper rail, the next on the lower one, staggered half a pitch). */
-export const trayHook = (i: number): { x: number; y: number } => {
-  const col = i % layout.TRAY_COLS,
-    row = Math.floor(i / layout.TRAY_COLS);
-  return {
-    x: layout.TRAY.x + 300 + col * layout.HOOK_PITCH + row * (layout.HOOK_PITCH / 2),
-    y: layout.TRAY.y + layout.HOOK_Y + row * layout.ROW_DROP,
-  };
-};
-/** The centre of the stick hanging from hook `i`: straight under it, a lanyard's length down, upright (the plug at the bottom). */
-export const trayKeyCentre = (i: number): { x: number; y: number } => {
-  const h = trayHook(i);
-  return { x: h.x, y: h.y + layout.LANYARD + KEY_LEN / 2 };
-};
-
 /** Where the plugged key's centre sits: the connector seated inside the USB port, the body sticking out west. */
 const pluggedKeyCentre = () => ({
   x: layout.USB_PORT.x + KEY_INSERT - KEY_LEN_PLUGGED / 2,
@@ -199,9 +181,6 @@ function vgradFill(top: string, bot: string) {
     textureSpace: 'local',
   });
 }
-
-/** How far the hook is above a hanging stick's centre: the lanyard's length and half the stick. */
-export const HANG_Y = layout.LANYARD + KEY_LEN / 2;
 
 /**
  * The key sitting in the USB port (drawn above the board art). `notRead`: the machine halted before this key was in the port, so it is

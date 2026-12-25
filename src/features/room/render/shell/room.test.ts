@@ -12,14 +12,9 @@ import {
   PC_CORD_X,
   PC_POWER,
   POWER_PLATE,
-  HOOK_PITCH,
-  LANYARD,
   ROUTER_SPOT,
-  ROW_DROP,
   SHELF_Y,
   TRAY,
-  TRAY_COLS,
-  TRAY_ROWS,
   VIDEO_RUN_Y,
   VIDEO_SOCKET,
   VIDEO_TRUNK_X,
@@ -32,7 +27,6 @@ import {
 } from '@/features/board/render/layout/layout';
 import type * as layoutTypes from '@/features/board/render/layout/layout';
 import { buildCables } from '@/features/board/render/wiring/routes';
-import { trayHook, trayKeyCentre } from '../desk/props/props';
 import {
   DAY_S,
   DESK,
@@ -79,10 +73,6 @@ function must<T>(value: T): NonNullable<T> {
 
 const inside = (r: layoutTypes.Rect, o: layoutTypes.Rect) =>
   r.x >= o.x && r.y >= o.y && r.x + r.w <= o.x + o.w && r.y + r.h <= o.y + o.h;
-
-/** Whether two rects overlap. */
-const overlap = (p: layoutTypes.Rect, q: layoutTypes.Rect): boolean =>
-  p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h;
 
 /** Whether a point is strictly inside a rect. */
 const within = (x: number, y: number, r: layoutTypes.Rect): boolean =>
@@ -131,37 +121,14 @@ describe('the desk follows the case', () => {
   );
 
   it.each([0, 1, 2, 3])(
-    'tier %i: the key rack is two rails of hooks on the wall above the monitor, left of the router, with the 10 sticks hanging clear of the monitor and of each other',
+    'tier %i: the clear wall area is above the monitor, left of the router; the mug stands in the gap on the desk',
     (t) => {
       setLayoutTier(t, t);
-      const g = roomGeo(),
-        r = g.keyRack;
-      expect(r).toStrictEqual(TRAY);
-      expect(TRAY_COLS * TRAY_ROWS).toBe(10); // the queue cap, two rows of 5
-      expect(r.x).toBeGreaterThanOrEqual(MONITOR.x); // above the monitor,
-      expect(r.x + r.w).toBeLessThan(ROUTER_SPOT.x - 300); // west of the router's shelf,
-      expect(r.y + r.h).toBeLessThan(MONITOR.y); // and the sticks' lower ends clear of the monitor's top
-      // every stick: under its hook by a lanyard's length, upright, inside the rack's area, and clear of every other
-      const rects = Array.from({ length: 10 }, (_, i) => {
-        const c = trayKeyCentre(i),
-          h = trayHook(i);
-        return { c, h, rect: { x: c.x - 115, y: c.y - 480, w: 230, h: 960 } };
-      });
-      for (const { c, h, rect } of rects) {
-        expect(c.x).toBe(h.x); // straight down from the hook,
-        expect(c.y - 480 - h.y).toBe(LANYARD); // the lanyard's length between the hook and the stick's top,
-        expect(inside(rect, r)).toBe(true);
-      }
-      for (let a = 0; a < 10; a++) {
-        for (let b = a + 1; b < 10; b++) {
-          const p = must(rects[a]).rect,
-            q = must(rects[b]).rect;
-          expect(overlap(p, q), `sticks ${a} and ${b} overlap`).toBe(false);
-        }
-      }
-      expect(trayHook(5).y - trayHook(0).y).toBe(ROW_DROP); // the lower rail is a drop under the upper,
-      expect(trayHook(5).x - trayHook(0).x).toBe(HOOK_PITCH / 2); // staggered half a pitch
-      expect(g.mug - 420).toBeGreaterThan(MONITOR_EAST); // the mug stands in the gap on the desk
+      const g = roomGeo();
+      expect(TRAY.x).toBeGreaterThanOrEqual(MONITOR.x); // above the monitor,
+      expect(TRAY.x + TRAY.w).toBeLessThan(ROUTER_SPOT.x - 300); // west of the router's shelf,
+      expect(TRAY.y + TRAY.h).toBeLessThan(MONITOR.y); // clear of the monitor's top
+      expect(g.mug - 420).toBeGreaterThan(MONITOR_EAST);
     },
   );
 
@@ -187,7 +154,7 @@ describe('the room layout', () => {
     setLayoutTier(t, t);
     const g = roomGeo(),
       box = roomBox(g);
-    for (const r of [g.window, g.lamp.rect, g.keyRack, g.clock, g.socket.plate, ROUTER_SPOT, WALL_PLATE]) {
+    for (const r of [g.window, g.lamp.rect, TRAY, g.clock, g.socket.plate, ROUTER_SPOT, WALL_PLATE]) {
       expect(inside(r, box)).toBe(true);
     }
     expect(g.lamp.rect.y + g.lamp.rect.h).toBeLessThanOrEqual(g.ys);

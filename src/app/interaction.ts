@@ -3,8 +3,8 @@ import { signal } from '@preact/signals';
 // Shared contract between src/render and src/ui for the assembly/onboarding UX.
 // World element ids (render owns them; see docs/render/interact.md): slot ids, device ids,
 // 'cable.atx' | 'cable.cpu' | 'cable.video',
-// 'key:<keyId>' for keys in the tray, 'usb' (the USB port), 'power' (the power button),
-// 'monitor', 'psu', 'tray'. Parts are dragged out of the HTML inventory via beginPartDrag (src/render/board/board.ts).
+// 'key:<keyId>' for keys on the desk's heap, 'usb' (the USB port), 'power' (the power button),
+// 'monitor', 'psu', 'tray' (the key heap with no key to take). Parts are dragged out of the HTML inventory via beginPartDrag (src/render/board/board.ts).
 
 /** Ids the UI wants pulsed in the world (tutorial target). Render READS, UI WRITES. */
 export const highlight = signal<string[]>([]);

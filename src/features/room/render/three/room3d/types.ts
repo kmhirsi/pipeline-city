@@ -16,7 +16,12 @@ export type {
 } from 'three';
 export type { Bake, LightmapMix } from '@/core/render/three/lightmapmix';
 export type { RoomEnv } from '../roomenv';
-export type { Arrival, RoomFrame, RoomParts, RoomStep } from './parts';
+export type { RoomFrame, RoomParts, RoomStep } from './parts';
+export type { Flight } from './flight';
+export type { KeyHeap } from './heap';
+export type { Slot } from './heapslots';
+export type { KeyEnd, P3 } from './mailpath';
+export type { BufferGeometry } from 'three';
 export type { Ao, Build } from './start';
 export type { AoPool } from '@/core/render/three/aopool';
 export type { Rect } from '@/features/board/render/layout/layout';

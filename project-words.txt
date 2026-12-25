@@ -204,6 +204,7 @@ casetray
 catmull
 cfgs
 chaikin
+chairarm
 chairback
 chairkit
 chairseat
@@ -335,6 +336,7 @@ driveports
 driveprint
 driveshapes
 drivetray
+dropmarker
 drow
 dseq
 dsub
@@ -470,6 +472,7 @@ hasl
 havekey
 hdmiplug
 hdrs
+heapslots
 heatpipes
 heatsink
 heatsink's
@@ -665,6 +668,7 @@ lumaro
 lvlmodal
 lvlup
 macrotasks
+mailpath
 mainmenu
 maskstack
 matmul
@@ -897,6 +901,7 @@ partfade
 partlod
 partmotion
 partplay
+partsteps
 pausebed
 pblock
 pcadd
@@ -949,6 +954,7 @@ plughold
 plughover
 plugkit
 plugmotion
+plugnear
 plugreel
 plugspec
 pmic
@@ -971,6 +977,7 @@ predecoded
 prefilter
 prefiltered
 prefilters
+presslift
 printkit
 prio
 procs

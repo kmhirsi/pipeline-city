@@ -8,7 +8,7 @@ import type { Snapshot } from '@/worker/game/game';
 
 const SWAP_WAIT = 'Waiting for the running job to finish: your part swaps in by itself.';
 const SWITCH_OFF = 'The machine is on. Press the power button to switch it off, then install parts.';
-const NO_KEY = 'No key yet. A client key will arrive in the tray soon.';
+const NO_KEY = 'No key yet. A client key will arrive by letter soon.';
 
 type Problem = (s: Snapshot) => string | null;
 

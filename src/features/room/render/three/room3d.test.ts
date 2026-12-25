@@ -318,7 +318,6 @@ test('the palette merge leaves every mesh the game shows and hides alone (checke
         router,
         isp: 0,
         ispName: '',
-        mail: false,
         t: 1,
       },
       0.016,
@@ -353,10 +352,7 @@ test("lights the router's side jack and its WAN jack from the levels of the link
   const room = new Room3D();
   const out = { installed: false, powered: false, live: false, text: '' };
   const frame = (router: number, net?: jackledsTypes.LinkLevels): void => {
-    room.frame(
-      { hour: 12, lamp: false, blind: false, screen: out, router, isp: 3, ispName: '', mail: false, t: 1, net },
-      0.016,
-    );
+    room.frame({ hour: 12, lamp: false, blind: false, screen: out, router, isp: 3, ispName: '', t: 1, net }, 0.016);
   };
   const glows = (hex: number): number[] => glowsOf(room.root, hex);
   const LINK = 0x58_e0_8a,

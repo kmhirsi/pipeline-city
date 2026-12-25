@@ -22,7 +22,7 @@ export function buildShell(b: Build): void {
 export function buildDesk(b: Build, env: Texture | null): void {
   const base = deskBase(b);
   setDesk(b, base);
-  buildColumn(b, base.steel);
+  buildColumn(b);
   buildPlates(b);
   lightRig(b, env);
 }

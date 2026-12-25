@@ -3,8 +3,8 @@
 // black-brown flat-pack furniture, cyan LED light at night; tones in `palette.ts`). A closed box at real sizes (`roomplan.ts`): a glass wall
 // behind the desk, floor to ceiling, onto the city in 3D (`outside/view.ts`; the glass looks north and is tinted, so the day stays soft), the
 // building's column in it, a stone bench along it; oak planks and a rug, the bed and its bedside drawer east of the desk, a bookcase and the door
-// on the west wall (`furniture/`). On and over the desk: the monitor, keyboard, mouse, tea cup, architect lamp, the key stand; on the
-// column: the digital clock, the router on its shelf, the letterbox and the wall plates (`props3d.ts`). x and y of the desk's things come from
+// on the west wall (`furniture/`). On and over the desk: the monitor, keyboard, mouse, tea cup, architect lamp, the heap of client keys; on
+// the column: the digital clock, the router on its shelf and the wall plates (`props3d.ts`). x and y of the desk's things come from
 // the 2D layout (`roomGeo`, `layout.ts`, y flipped), z is the distance out of the back wall. The lamps are real lamps (lumens, kelvin) and the
 // evening turns them on in steps: the floor lantern and the shelves' strips at dusk, the bed's cyan strips, then the bedside lantern, the
 // picture light and the door's sconce; the arc lamp is at half by day and full from dusk (the desk's overhead light, through the case's
@@ -253,9 +253,9 @@ export class Room3D extends RoomParts {
     return cast || Boolean(cache.pending);
   }
 
-  /** The keys on the rack: a white stick on its lanyard per hook. A key that arrives drops in from the mailbox. */
-  setKeys(tray: readonly KeySnap[]): void {
-    setKeys(this, tray);
+  /** The queued keys in a heap on the desk (`plugged`: the key in the port). A new key comes by letter; a finished one goes back that way. */
+  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null): void {
+    setKeys(this, tray, plugged);
   }
 
   /** The monitor's screen as the 2D game's `Live` draws it, or null for the plain picture (propMonitor.ts `Monitor.useLive`). */
@@ -271,7 +271,7 @@ export class Room3D extends RoomParts {
     setRouterShell(this, a);
   }
 
-  /** The room at frame `f`, `dt` seconds after the last: the mail, the hour's light, the blinds, the lamps, the screen, the router, the clock. */
+  /** The room at frame `f`, `dt` seconds after the last: the keys' letters, the hour's light, the blinds, the lamps, the screen, the router, the clock. */
   frame(f: RoomFrame, dt: number): void {
     frameRoom(this, f, dt);
   }

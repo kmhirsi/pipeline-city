@@ -1,4 +1,4 @@
-// The room's frame: the mail, the hour's sky and sun, the blinds, the window's light, the evening's lamps, the screen, the router and the
+// The room's frame: the keys' letters, the hour's sky and sun, the blinds, the window's light, the evening's lamps, the screen, the router and the
 // plates, the clock and the tea's steam.
 import { DARK, lightJack } from '@/features/network/render/jackleds';
 import { STRIP_STAND_IN } from '../furniture/strips';
@@ -131,7 +131,6 @@ function machineStep(room: RoomParts, f: RoomFrame): void {
   for (const [k, m] of room.ispDots.entries()) {
     m.emissiveIntensity = k < f.isp ? 2 : 0;
   }
-  room.mailLed.emissiveIntensity = f.mail ? 1.2 + 1.2 * Math.sin(f.t * 6) : 0;
 }
 
 /** The plan's name on the ISP plate, drawn again when it changes. */

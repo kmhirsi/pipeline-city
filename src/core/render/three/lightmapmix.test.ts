@@ -13,7 +13,16 @@ import {
 } from 'three';
 import type * as threeTypes from 'three';
 import { assert, describe, expect, it } from 'vitest';
-import { LightmapMix, STAND_IN_DECAY, applyLightmap, framed, keyFrames, lightmapped, meshHash } from './lightmapmix';
+import {
+  LightmapMix,
+  STAND_IN_DECAY,
+  applyLightmap,
+  framed,
+  keyFrames,
+  lightmapped,
+  meshHash,
+  noStandIn,
+} from './lightmapmix';
 import type * as lightmapmixTypes from './lightmapmix';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -121,6 +130,14 @@ describe('the baked bounce', () => {
     expect(f).not.toContain('#include <lights_fragment_maps>');
     expect(f).not.toContain('#include <lights_fragment_begin>');
     expect(m.customProgramCacheKey().split('|lm')).toHaveLength(2);
+  });
+
+  it('skips the stand-in light with no light map on a material that asks for it, in a program of its own', () => {
+    const m = noStandIn(new MeshStandardMaterial()),
+      f = compile(m);
+    expect(f).toContain(`abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} )`);
+    expect(f).not.toContain('#include <lights_fragment_begin>');
+    expect(m.customProgramCacheKey()).toContain('|noStandIn');
   });
 
   it('lights the meshes the bake knows: their UVs per corner, a shared material copied, the unknown ones named', () => {

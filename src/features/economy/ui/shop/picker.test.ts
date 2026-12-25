@@ -210,7 +210,7 @@ describe('picker contents per id', () => {
   it('tray: how many keys are waiting out of the cap', () => {
     const two = snap({ tray: [key({ id: 1 }), key({ id: 2 })] });
     const m = picker('tray', two);
-    expect(must(m.lines[0]).text).toBe('2 of 8 keys waiting. A full tray turns clients away.');
+    expect(must(m.lines[0]).text).toBe('2 of 8 keys waiting. A full desk turns clients away.');
   });
 
   it('power button on a machine that cannot start: refused with the sim reason', () => {

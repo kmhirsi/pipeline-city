@@ -94,7 +94,7 @@ export function takeBake(room: RoomParts, b: Bake): void {
 
 /**
  * Equal materials as one (`shareMaterials`: fewer uniform uploads per frame), once built and again once the bake has lit its meshes. The key
- * rack is built again with each new key; a replaced material leaves the reflections' register.
+ * heap and its letters change with the queue; a replaced material leaves the reflections' register.
  */
 export function shareRoom(room: RoomParts): void {
   const mats: Set<Material> = room.envs.mats;
@@ -109,7 +109,7 @@ export function shareRoom(room: RoomParts): void {
 /**
  * The still meshes whose materials differ only in colour, roughness and metalness as one mesh a cell of space (`mergePalette`): fewer draws
  * and fewer changes of material a frame. After the bake, as each keeps its light map's UVs (the bake's export reads the meshes it took in).
- * Only materials that take the room's reflections join; the key rack is built again with each key, the mouse's stand-in hides when the
+ * Only materials that take the room's reflections join; the key heap and its letters change with the queue, the mouse's stand-in hides when the
  * model is in (it can come after the bake).
  */
 function mergeByPalette(room: RoomParts): void {

@@ -1,144 +1,113 @@
-// The keys on the stand: a white stick on its lanyard per hook (`setKeys`), and the new key's letter that brings it (`mailStep`).
-import { Color, DoubleSide, Group, Mesh, PlaneGeometry, Shape, ShapeGeometry } from 'three';
-import { SEG, disposeTree, paint, rectBox, softBox, tube } from '@/core/render/three/geometry';
-import { NYLON, mat } from '@/core/render/three/materials';
-import { tag } from '@/core/render/three/pick';
-import { ENV_H, ENV_W, MAIL_S, keyPose, letterPose, mailStage } from '../../desk/props/mail';
-import { KEY_LEN, lanyardColour, trayHook, trayKeyCentre } from '../../desk/props/props';
-import { MANILA, PAPER } from '../palette';
-import { KEY_W } from './consts';
-import type { Arrival, KeySnap, MeshStandardMaterial, RoomParts, Texture } from './types';
+// The client keys in the room: the heap on the desk (`heap.ts`), one key a waiting job, each on a place of its own; a new key's letter that
+// brings it onto the heap, and a finished key's letter that takes it back out of the USB port (`flight.ts`, `mailStep`).
+import { Quaternion, Vector3 } from 'three';
+import { disposeTree } from '@/core/render/three/geometry';
+import { USB_PORT } from '@/features/board/render/layout/layout';
+import { nextKey } from '@/features/jobs/ui/nextKey';
+import { lanyardColour } from '../../desk/props/props';
+import { BOARD_Z } from '../roomplan';
+import { makeFlight, poseFlight, stageAt } from './flight';
+import { drawHeap, slotPose } from './heap';
+import { slotFor } from './heapslots';
+import type { Flight, KeySnap, RoomParts } from './types';
 
-/** The envelope: paper, and its flap, which turns about the top edge. */
-function envelope(): { env: Group; flap: Mesh; mats: MeshStandardMaterial[] } {
-  const paper = mat(PAPER, { roughness: 0.8 }),
-    darker = mat(MANILA, { roughness: 0.8 }),
-    env = new Group();
-  for (const m of [paper, darker]) {
-    m.transparent = true;
-    m.side = DoubleSide;
+/** A plugged key's end of the path: its centre with the plug seated in the port, pulled out west first; lying on its side as the port holds it. */
+const PORT_END = {
+  at: { x: USB_PORT.x - 380, y: -(USB_PORT.y + USB_PORT.h / 2), z: BOARD_Z + 600 },
+  from: { x: -900, y: 0, z: 0 },
+};
+const PORT_Q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+
+/** Draw the heap again: the keys that have a place and are not in the air, named for the pick by the key a click takes. */
+function redraw(room: RoomParts): void {
+  const { tray, plugged } = room.held,
+    flying = new Set(room.flights.filter((f) => !f.out).map((f) => f.id)),
+    lying = tray.flatMap((k) => {
+      const slot = room.slotOf.get(k.id) ?? -1;
+      return slot < 0 || flying.has(k.id) ? [] : [{ slot, col: lanyardColour(k) }];
+    }),
+    next = plugged ? undefined : nextKey(tray);
+  drawHeap(room, lying, next ? `key:${next.id}` : 'tray');
+}
+
+/** Take a letter away: off the room and its meshes freed. */
+function drop(f: Flight): void {
+  for (const o of [f.env, f.key]) {
+    o.removeFromParent();
+    disposeTree(o);
   }
-  env.add(softBox({ x: -ENV_W / 2, y: -ENV_H / 2, w: ENV_W, h: ENV_H }, 0, 40, paper, 20));
-  const tri = new Shape();
-  tri
-    .moveTo(-ENV_W / 2, 0)
-    .lineTo(ENV_W / 2, 0)
-    .lineTo(0, -ENV_H * 0.55)
-    .closePath();
-  const flap = new Mesh(new ShapeGeometry(tri), darker);
-  flap.position.set(0, ENV_H / 2, 44);
-  env.add(flap);
-  return { env, flap, mats: [paper, darker] };
 }
 
-/** A key's label: its lanyard's colour at the top, its name down the stick. */
-function keyLabel(k: KeySnap): Texture | null {
-  return paint({ w: 64, h: 256 }, (cx, w, h) => {
-    cx.fillStyle = '#eceef2';
-    cx.fillRect(0, 0, w, h);
-    cx.fillStyle = lanyardColour(k);
-    cx.fillRect(0, 0, w, 34);
-    cx.save();
-    cx.translate(w / 2, h / 2 + 14);
-    cx.rotate(Math.PI / 2);
-    cx.fillStyle = '#2b3140';
-    cx.font = 'bold 24px system-ui, sans-serif';
-    cx.textAlign = 'center';
-    cx.textBaseline = 'middle';
-    cx.fillText(k.label, 0, 0);
-    cx.restore();
-  });
-}
-
-/** Key `k` on hook `i`: the stick and its label, its ring, its lanyard up to the hook. `c`: where the stick hangs. */
-function keyOnHook(k: KeySnap, i: number): { g: Group; c: { x: number; y: number } } {
-  const hook = trayHook(i),
-    c = trayKeyCentre(i),
-    g = tag(new Group(), `key:${k.id}`),
-    col = new Color(lanyardColour(k)).getHex();
-  const label = keyLabel(k);
-  const shell = mat(NYLON, { roughness: 0.35 });
-  const body = softBox({ x: c.x - KEY_W / 2, y: c.y - KEY_LEN / 2, w: KEY_W, h: KEY_LEN }, 260, 400, shell, 40);
-  g.add(body);
-  if (label) {
-    const f = new Mesh(new PlaneGeometry(KEY_W - 40, KEY_LEN - 60), mat(0xff_ff_ff, { map: label, roughness: 0.4 }));
-    f.position.set(c.x, -c.y, 402);
-    g.add(f);
+/** Give each key a place on the heap (a key keeps its place while it waits), and free the places of the keys that left. */
+function placeKeys(room: RoomParts, tray: readonly KeySnap[]): void {
+  const ids = new Set(tray.map((k) => k.id));
+  for (const id of room.slotOf.keys()) {
+    if (!ids.has(id)) {
+      room.slotOf.delete(id);
+    }
   }
-  const ring = mat(0xb9_ba_bf, { metalness: 0.8, roughness: 0.3 });
-  g.add(rectBox({ x: c.x - 70, y: c.y + KEY_LEN / 2, w: 140, h: 190 }, 280, 380, ring));
-  const lanyard = mat(col, { roughness: 0.7 });
-  g.add(
-    tube(
-      [
-        [hook.x, -hook.y, 400],
-        [hook.x - 20, -(hook.y + 200), 380],
-        [c.x, -(c.y - KEY_LEN / 2), 340],
-      ],
-      { r: 26, sides: SEG.cord },
-      lanyard,
-    ),
-  );
-  return { g, c };
+  for (const k of tray) {
+    if (!room.slotOf.has(k.id)) {
+      const taken = new Set(room.slotOf.values());
+      room.slotOf.set(k.id, slotFor(k.id, taken));
+    }
+  }
 }
 
-/** The keys on the rack: a white stick on its lanyard per hook. A key that arrives drops in from the mailbox. */
-export function setKeys(room: RoomParts, tray: readonly KeySnap[]): void {
-  const key = tray.map((k) => `${k.id}:${k.type}:${k.label}`).join(',');
+/** The letters a change of the queue starts: one for each new key (onto its place), one for a key that left the port and the queue (back out). */
+function startFlights(room: RoomParts, tray: readonly KeySnap[], gone: { id: number; col: string } | null): void {
+  const ids = new Set(tray.map((k) => k.id)),
+    keep = room.flights.filter((f) => f.out || ids.has(f.id));
+  for (const f of room.flights.filter((x) => !keep.includes(x))) {
+    drop(f);
+  }
+  room.flights = keep;
+  const h = room.heap;
+  if (!room.known || !h) {
+    return;
+  }
+  for (const k of tray) {
+    const slot = room.slotOf.get(k.id) ?? -1;
+    if (!room.known.has(k.id) && slot >= 0) {
+      const { p, q } = slotPose(h, slot),
+        end = { at: { x: p.x, y: p.y, z: p.z }, from: { x: 0, y: 700, z: 0 } };
+      room.flights.push(makeFlight(room.keys, { id: k.id, col: lanyardColour(k), end, q }, false));
+    }
+  }
+  if (gone && !ids.has(gone.id)) {
+    room.flights.push(makeFlight(room.keys, { ...gone, end: PORT_END, q: PORT_Q }, true));
+  }
+}
+
+/** The keys as the snapshot has them: the queue (`tray`, oldest first) on the heap, and the key in the port. */
+export function setKeys(room: RoomParts, tray: readonly KeySnap[], plugged: KeySnap | null): void {
+  const key = `${tray.map((k) => `${k.id}:${k.type}`).join(',')}|${plugged?.id ?? '-'}`;
   if (key === room.keysKey) {
     return;
   }
   room.keysKey = key;
-  room.arrivals = [];
-  for (let c = room.keys.children.at(0); c; c = room.keys.children.at(0)) {
-    room.keys.remove(c);
-    disposeTree(c, true);
-  }
-  for (const [i, k] of tray.slice(0, 10).entries()) {
-    const { g, c } = keyOnHook(k, i);
-    if (room.known && !room.known.has(k.id)) {
-      const e = envelope();
-      g.visible = false;
-      room.keys.add(e.env);
-      room.arrivals.push({ g, env: e.env, flap: e.flap, mats: e.mats, rest: c, t0: -1 });
-    }
-    room.keys.add(g);
-  }
+  const was = room.held.plugged,
+    gone = was && was.id !== plugged?.id ? was : null;
+  placeKeys(room, tray);
+  startFlights(room, tray, gone);
   room.known = new Set(tray.map((k) => k.id));
+  room.held = { tray, plugged: plugged ? { id: plugged.id, col: lanyardColour(plugged) } : null };
+  redraw(room);
 }
 
-/** A letter at game time `t`: it drifts in and opens, the key rises out and is carried to its hook; once there, the key hangs and the letter goes. */
-function poseArrival(a: Arrival, t: number, stage: ReturnType<typeof mailStage>): void {
-  if (a.t0 < 0) {
-    a.t0 = t;
-  }
-  const u = (t - a.t0) / MAIL_S;
-  if (u >= 1) {
-    a.g.visible = true;
-    a.g.position.set(0, 0, 0);
-    a.g.rotation.z = 0;
-    a.env.visible = false;
+/** The mail, on the game's clock (it stops with the pause): each letter a step; a letter that is over leaves, and its key lies on the heap. */
+export function mailStep(room: RoomParts, t: number): void {
+  if (room.flights.length === 0 || !room.heap) {
     return;
   }
-  const lp = letterPose(Math.max(0, u), stage),
-    kp = keyPose(Math.max(0, u), stage, a.rest);
-  a.env.position.set(lp.x, -lp.y, 330);
-  a.env.rotation.z = -lp.rot;
-  a.flap.scale.y = lp.flap;
-  for (const m of a.mats) {
-    m.opacity = lp.alpha;
+  const stage = stageAt(room.heap.top),
+    over = room.flights.filter((f) => poseFlight(f, t, stage));
+  if (over.length === 0) {
+    return;
   }
-  a.env.visible = lp.alpha > 0.01;
-  a.g.visible = kp.phase !== 'wait';
-  // the key hangs from the carried end of its lanyard: it swings as it goes
-  a.g.position.set(kp.x - a.rest.x, -(kp.y - a.rest.y), kp.phase === 'settle' ? 0 : 160);
-}
-
-/** The mail, on the game's clock (it stops with the pause): each letter on its way a step, and the ones that have arrived leave the list. */
-export function mailStep(room: RoomParts, t: number): void {
-  const stage = mailStage();
-  for (const a of room.arrivals) {
-    poseArrival(a, t, stage);
+  for (const f of over) {
+    drop(f);
   }
-  room.arrivals = room.arrivals.filter((a) => (t - a.t0) / MAIL_S < 1 || a.t0 < 0);
+  room.flights = room.flights.filter((f) => !over.includes(f));
+  redraw(room);
 }

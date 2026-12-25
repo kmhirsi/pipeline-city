@@ -108,7 +108,6 @@ const BAKE_FRAME: Parameters<room3d.Room3D['frame']>[0] = {
   router: 1,
   isp: 0,
   ispName: '',
-  mail: false,
   t: 0,
 };
 

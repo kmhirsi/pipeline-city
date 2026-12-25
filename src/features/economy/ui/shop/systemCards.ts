@@ -1,4 +1,4 @@
-// The picker cards of the machine's own spots: the two VRMs, the key tray and the power button.
+// The picker cards of the machine's own spots: the two VRMs, the key heap (id 'tray') and the power button.
 
 import type { Snapshot } from '@/worker/game/game';
 import { vrmLines, vrmReadout } from '@/features/board/ui/vrm';
@@ -12,7 +12,7 @@ export function vrmCard(id: 'vrm' | 'vrm2', s: Snapshot): PickerModel {
   return { ...emptyCard(id, 'info', d), vrm: v, lines: v ? vrmLines(v) : [] };
 }
 
-/** The key tray: how full it is. */
+/** The key heap on the desk (the queue): how full it is. */
 export function trayCard(id: string, s: Snapshot): PickerModel {
   const d = described('tray');
   return {
@@ -20,7 +20,7 @@ export function trayCard(id: string, s: Snapshot): PickerModel {
     lines: [
       {
         level: s.tray.length >= s.queueCap ? 'bad' : 'info',
-        text: `${s.tray.length} of ${s.queueCap} keys waiting. A full tray turns clients away.`,
+        text: `${s.tray.length} of ${s.queueCap} keys waiting. A full desk turns clients away.`,
       },
     ],
   };

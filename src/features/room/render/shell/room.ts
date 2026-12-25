@@ -49,8 +49,6 @@ export interface RoomGeo {
   clock: layout.Rect;
   /** The desk lamp: its base x, and the box that answers a click. */
   lamp: { x: number; head: { x: number; y: number }; mouth: { x: number; y: number }; rect: layout.Rect };
-  /** The key rack on the wall above the monitor: two rails with five hooks each, the sticks hang from them on lanyards. */
-  keyRack: layout.Rect;
   /** The corner of the router shelf (the room draws the plank under the router). */
   top: number;
 }
@@ -151,7 +149,6 @@ export function roomGeo(): RoomGeo {
       mouth: { x: head.x + LAMP_D.x * LAMP.reach, y: head.y + LAMP_D.y * LAMP.reach },
       rect: { x: lx - 1900, y: ys - 8300, w: 6600, h: 8300 },
     },
-    keyRack: layout.TRAY,
     top: Math.min(window.y - 190, clock.y, layout.ROUTER_SPOT.y, layout.TRAY.y),
   };
 }

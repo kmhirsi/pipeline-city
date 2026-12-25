@@ -1,8 +1,8 @@
 // The monitor's stand (`monitor3d.ts`): a brushed aluminium column with a cable hole, on a thin chamfered foot plate with a boss under the column.
-import { Mesh, MeshBasicMaterial, Path, PlaneGeometry, ShaderChunk, Shape } from 'three';
+import { Mesh, MeshBasicMaterial, Path, PlaneGeometry, Shape } from 'three';
 import type * as threeTypes from 'three';
 import { extrude, paint, place, rectBox, SEG } from '@/core/render/three/geometry';
-import { STAND_IN_DECAY } from '@/core/render/three/lightmapmix';
+import { noStandIn } from '@/core/render/three/lightmapmix';
 import { seeThrough } from '@/core/render/three/pick';
 import type { MonitorPlan } from './monitor3d';
 import type { MonitorMats } from './monitorback';
@@ -81,27 +81,13 @@ function lengthwise(alu: threeTypes.MeshStandardMaterial): threeTypes.Material {
   return m;
 }
 
-// three's direct lights without the window's stand-in spot (`STAND_IN_DECAY`), as a mesh with a light map leaves it out
-const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
-const NO_WINDOW_SPOT = ShaderChunk.lights_fragment_begin.replace(
-  SPOT_INFO,
-  `${SPOT_INFO}\n\t\tif ( abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) directLight.color = vec3( 0.0 );`,
-);
-
 /**
  * The foot's finish: the stand's, without the window's stand-in spot. The plate's flat satin top mirrors that one spot to the desk's views (a
  * glare many times its diffuse light), and the spot's wide soft shadow edge, which three filters with five noise-turned taps, shows in the glare
  * as a dither over the plate, with the column's shadow a dark square in it. The room's probe gives the plate the window's soft light, the lamps
  * their own; a key of its own keeps the material and its program apart from the column's.
  */
-function footFinish(alu: threeTypes.Material): threeTypes.Material {
-  const finish = alu.clone();
-  finish.onBeforeCompile = (sh: threeTypes.WebGLProgramParametersWithUniforms) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', NO_WINDOW_SPOT);
-  };
-  finish.customProgramCacheKey = () => 'noWindowSpot';
-  return finish;
-}
+const footFinish = (alu: threeTypes.Material): threeTypes.Material => noStandIn(alu.clone());
 
 /** The soft dark patch the foot leaves on the desk: its outline, blurred. */
 function contactShadow(w: number, d: number): threeTypes.Mesh {

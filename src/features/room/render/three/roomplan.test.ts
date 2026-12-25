@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { distanceOf, eyeOf } from '@/core/render/three/camera';
 import { keepInside, reach } from '@/core/render/three/sight';
 import type * as cameraTypes from '@/core/render/three/camera';
-import { MONITOR, OUTBOX, ROUTER_SPOT, WALL_PLATE } from '@/features/board/render/layout/layout';
+import { CASE, MONITOR, ROUTER_SPOT, WALL_PLATE, ispPlate } from '@/features/board/render/layout/layout';
 import { roomGeo } from '../shell/room';
+import { HEAP } from './room3d/heapslots';
 import {
   BED,
   BENCH,
@@ -12,7 +13,6 @@ import {
   EAST_X,
   FLOOR_Y,
   FRONT_Z,
-  KEY_STAND,
   PIER,
   WEST_X,
   WINDOW,
@@ -151,9 +151,9 @@ describe('3D room plan', () => {
     });
   });
 
-  it('sets the glass wall round the desk: the column behind the things on the wall, the bench clear of the desk, the key stand on it', () => {
+  it('sets the glass wall round the desk: the column behind the things on the wall, the bench clear of the desk, the key heap on it', () => {
     const g = roomGeo();
-    for (const r of [ROUTER_SPOT, OUTBOX, g.socket.plate, WALL_PLATE]) {
+    for (const r of [ROUTER_SPOT, ispPlate(), g.socket.plate, WALL_PLATE]) {
       expect(r.x).toBeGreaterThanOrEqual(PIER.x0);
       expect(r.x + r.w).toBeLessThanOrEqual(PIER.x1);
     }
@@ -161,8 +161,10 @@ describe('3D room plan', () => {
     expect(PIER.x1).toBeLessThan(WINDOW.x + WINDOW.w);
     expect(BENCH.x0).toBeGreaterThan(WINDOW.x);
     expect(BENCH.x1).toBeLessThan(g.desk.x0);
-    expect(KEY_STAND.x).toBeGreaterThan(g.desk.x0);
-    expect(KEY_STAND.x + g.keyRack.w + 400).toBeLessThan(MONITOR.x);
+    // the heap lies on the desk between the monitor's foot and the case, in front of both
+    expect(HEAP.x0).toBeGreaterThan(MONITOR.x + MONITOR.w);
+    expect(HEAP.x1).toBeLessThan(CASE.x + CASE.w);
+    expect(HEAP.z1).toBeLessThan(DESK_D - 600);
   });
 
   it('stands the desk chair clear of the desk: its castors off the legs, its seat and its armrests out from under the top', () => {

@@ -104,7 +104,7 @@ const kind = (o: threeTypes.Mesh): string => {
 };
 
 export interface ShareOptions {
-  /** Subtrees left as they are: built again or written after the build (the key rack). Their materials are not shared outside them either. */
+  /** Subtrees left as they are: built again or written after the build (the key heap). Their materials are not shared outside them either. */
   skip?: readonly threeTypes.Object3D[];
   /** Subtrees that fade alone (`fadeTree`: a lid, a cooler, a spreader): each is a scope of its own, so a fade changes nothing outside it. */
   apart?: readonly threeTypes.Object3D[];

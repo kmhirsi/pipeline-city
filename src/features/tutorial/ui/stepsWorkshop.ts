@@ -120,8 +120,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Plug in a client key',
     flag: 'firstKeyPlugged',
-    text: 'Your first client has arrived! Jobs come on USB keys, a bit like a letter in an envelope. Plugging one in wakes the machine up: it checks itself, then reads the job off the key. Drag the key from the tray into the USB port.',
-    targets: (s, drag) => plugTarget(s, drag, s.tray[0]),
+    text: 'Your first client has arrived! Jobs come on USB keys, a bit like a letter in an envelope. Plugging one in wakes the machine up: it checks itself, then reads the job off the key. Drag a key from the pile on the desk into the USB port.',
+    targets: (s, drag) => plugTarget(s, drag),
   },
   {
     id: 'watch',
@@ -165,7 +165,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Next job: plug the next key',
     flag: 'firstManualCycle',
     text: 'With no operating system, the machine only looks at the USB port when it wakes up, so every job needs a fresh start. Plug in the next key and it starts again by itself.',
-    targets: (s, drag) => (!s.plugged && s.tray[0] ? plugTarget(s, drag, s.tray[0]) : []),
+    targets: (s, drag) => (!s.plugged && s.tray[0] ? plugTarget(s, drag) : []),
   },
   {
     id: 'spend',

@@ -4,6 +4,7 @@ import { invOf } from './tutorialQueries';
 import type { Dragging } from '@/app/interaction';
 import type { Snapshot } from '@/worker/game/game';
 import { levelBar } from '../../economy/ui/progress/levelui';
+import { nextKey } from '../../jobs/ui/nextKey';
 
 /** The inventory button (bottom bar). A UI-only id: the renderer ignores it, the bar pulses the button. */
 export const INVENTORY_ID = 'inventory';
@@ -28,17 +29,14 @@ export const whenAffordable =
 export const BROKE = ' Short on cash? Keep delivering jobs: the tile glows once you can afford it.';
 
 /**
- * Plugging a key: light the key until the player takes hold of it (a click plugs it by itself), then only the port it goes
- * into. Never both at once: that reads as two things to do.
+ * Plugging a key: light the heap's next key (`nextKey`: the one a click on the heap takes) until the player takes hold of it (a click plugs
+ * it by itself), then only the port it goes into. Never both at once: that reads as two things to do.
  */
-export const plugTarget = (
-  s: Snapshot,
-  drag: Dragging | null | undefined,
-  key: Snapshot['tray'][number] | undefined,
-): string[] => {
+export const plugTarget = (s: Snapshot, drag: Dragging | null | undefined): string[] => {
   if (drag?.kind === 'key') {
     return ['usb'];
   }
+  const key = nextKey(s.tray);
   if (key) {
     return [`key:${key.id}`];
   }

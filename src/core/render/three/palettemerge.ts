@@ -10,7 +10,7 @@ import { stillMaterial } from './materials';
 import { materialKey } from './sharing';
 
 export interface PaletteOptions {
-  /** Subtrees left as they are (built again after the build: the key rack). */
+  /** Subtrees left as they are (built again after the build: the key heap). */
   skip?: readonly threeTypes.Object3D[];
   /** Whether a material may join (the room: one that takes its reflections, `RoomEnv`). */
   ok?: (m: threeTypes.Material) => boolean;

@@ -121,8 +121,6 @@ export const BENCH = { x0: WINDOW.x + 1200, x1: -24_600, z0: 400, z1: 5600, top:
  * city). It stands west of the desk chair's back in that view. It lights the bench, the bookcase's end and the desk's west end.
  */
 export const FLOOR_LANTERN = { x: BENCH.x0 + 2500, z: 3000, r: 2100, h: 6400, legs: 900, on: BENCH.top } as const;
-/** The key stand on the desk west of the monitor: where the rack's west end stands (x) and its hooks' plane (z). */
-export const KEY_STAND = { x: -19_800, z: 5600 };
 /** The cable tray hung under the desk top's back edge, behind the monitor: its ends (x), its back and front (z), its top `drop` under the top, `h` deep. */
 export const TRAY = { x0: -16_000, x1: -5800, z0: 400, z1: 2600, drop: 400, h: 1500 };
 /** The drawer unit under the desk's east end: its west side `in` from the desk's east end, `w` wide. */

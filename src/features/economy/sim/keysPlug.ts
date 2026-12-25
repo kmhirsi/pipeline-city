@@ -103,7 +103,7 @@ export function ejectKey(this: Game): Result<{ payout: number; done: boolean }> 
     for (let i = 0; i < 2; i++) {
       this.enqueue({ template: 'cli', scale: 1, cls: 'cli' });
     }
-    this.note('key', 'your first client told two friends: new keys are in the tray');
+    this.note('key', 'your first client told two friends: new keys are on the desk');
   }
   this.progress.firstKeyEjected = true;
   if (this.os) {

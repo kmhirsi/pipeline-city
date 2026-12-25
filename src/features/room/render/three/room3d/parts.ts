@@ -16,7 +16,10 @@ import type {
   CityDetail,
   Cup,
   DigitalClock,
+  Flight,
   JackLamps,
+  KeyHeap,
+  KeySnap,
   Lamp,
   Lantern,
   LightmapMix,
@@ -45,23 +48,12 @@ export interface RoomFrame {
   screen: Screen;
   /** The tier of the router on its spot (1 to 4), or 0 for none. */
   router: number;
-  /** The ISP plan's tier (0 to 5), and whether an upload waits or goes out (the letterbox's light). */
+  /** The ISP plan's tier (0 to 5). */
   isp: number;
   ispName: string;
-  mail: boolean;
   t: number;
   /** The lights of the router's jacks, from the link's frames (`network/render/jackleds.ts`): the side jack the lead's cord goes into, and the WAN jack. All out when missing. */
   net?: LinkLevels | undefined;
-}
-
-/** A letter on its way to the key stand: the key's group, the envelope and its flap, their materials, the key's place, when it set out. */
-export interface Arrival {
-  g: Group;
-  env: Group;
-  flap: Mesh;
-  mats: MeshStandardMaterial[];
-  rest: { x: number; y: number };
-  t0: number;
 }
 
 /** The room's parts (`Room3D`'s fields): the builders and the frame read and set them, so they are not private. */
@@ -110,7 +102,6 @@ export class RoomParts {
   /** The lights of the router's two jacks that carry a cable: the side jack (the lead's cord) and the WAN jack (the line). Built with the router, lit by `frame`. */
   routerLamps: { lan: JackLamps; wan: JackLamps | null } | null = null;
   readonly ispDots: MeshStandardMaterial[] = [];
-  mailLed!: MeshStandardMaterial;
   ispText: { cv: HTMLCanvasElement; tex: CanvasTexture; shown: string } | null = null;
   routerBuild!: (tier: number) => void;
   routerSpot!: Mesh;
@@ -159,9 +150,13 @@ export class RoomParts {
   shadowTurn = 0;
   shadowAt = 0;
 
-  /** The keys that have been on the rack (a key not in it is new mail), and the new ones still arriving: a letter drifts in, opens, the key rises out and is carried to its hook (the 2D's `mail.ts` poses). */
+  /** The keys that have been in the queue (a key not in it is new mail), and the letters still on their way: a new key's letter drifts in and the key drops onto the heap; a finished key flies back out the way it came (`flight.ts`). */
   known: Set<number> | null = null;
-  arrivals: Arrival[] = [];
+  flights: Flight[] = [];
+  /** The loose keys on the desk (`heap.ts`), each queued key's slot in it, and the queue and plugged key as last set. */
+  heap: KeyHeap | null = null;
+  slotOf = new Map<number, number>();
+  held: { tray: readonly KeySnap[]; plugged: { id: number; col: string } | null } = { tray: [], plugged: null };
 
   constructor() {
     const g = roomGeo();

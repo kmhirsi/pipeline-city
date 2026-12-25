@@ -30,7 +30,7 @@ const isMesh = (o: threeTypes.Object3D): o is threeTypes.Mesh => o instanceof Me
 function materialsKeyed(root: threeTypes.Object3D, key: string): threeTypes.Material[] {
   const out = new Set<threeTypes.Material>();
   root.traverse((o) => {
-    if (isMesh(o) && !Array.isArray(o.material) && o.material.customProgramCacheKey() === key) {
+    if (isMesh(o) && !Array.isArray(o.material) && o.material.customProgramCacheKey().endsWith(key)) {
       out.add(o.material);
     }
   });
@@ -138,7 +138,7 @@ describe('the 3D monitor', () => {
 
   it("lights the foot's plate without the window's stand-in spot, on the stand's finish with a program of its own", () => {
     setLayoutTier(0, 0);
-    const feet = materialsKeyed(monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }), 'noWindowSpot');
+    const feet = materialsKeyed(monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }), '|noStandIn');
     expect(feet).toHaveLength(1);
     const foot = must(feet[0]);
     assert.instanceOf(foot, MeshStandardMaterial);
@@ -150,6 +150,6 @@ describe('the 3D monitor', () => {
     foot.onBeforeCompile(sh, renderer);
     // (the whole chunk is in, with the one line more: a new three that words the spot's line another way fails here)
     expect(sh.fragmentShader).not.toContain('#include <lights_fragment_begin>');
-    expect(sh.fragmentShader).toContain('abs( spotLight.decay - 0.800 ) < 0.001 ) directLight.color = vec3( 0.0 );');
+    expect(sh.fragmentShader).toContain('abs( spotLight.decay - 0.800 ) < 0.001 ) { directLight.color = vec3( 0.0 );');
   });
 });
