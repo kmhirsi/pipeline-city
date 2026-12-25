@@ -142,6 +142,8 @@ The 9 MB that stays after Build my PC does not grow after the third close. About
 - Gallery: `webglcontextlost` 1, `webglcontextrestored` 1, no page error. 38.6% of pixels differ by more than 24 of 255. The turntable turns (Spin is on); a control run with no loss shows the same turn. By eye: the case draws again, lit, not black or empty.
 - Build my PC: `webglcontextlost` 1, `webglcontextrestored` 1, no page error. 0.00% of pixels differ. By eye: the same picture as before the loss.
 
+The world draws again what it drew once: the room's light (three bounces), the city's sky, sun map and picture, and the parts' kit (`restored`, `world/effects.ts`; `redrawAll`). The light meter starts no read on a lost context (`postmeter.ts`): one never ends, and the eye stayed at its last exposure.
+
 `restoreContext` is asynchronous. The restored event fired inside the 1.5 s wait. The handlers (`viewer.ts`, `buildmode3d.ts`) ask for a frame. No code change was needed.
 
 ## Measured

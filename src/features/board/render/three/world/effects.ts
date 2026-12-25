@@ -6,11 +6,17 @@ import type { Core } from './world';
 
 /**
  * A lost context is back: every program is gone, so nothing waits for the old ones. A new board or case on its way shows at once, and the frame
- * links the picture's programs again (`warmStep`).
+ * links the picture's programs again (`warmStep`). Every picture the GPU drew for itself is gone too: the room's light is captured again as for a
+ * new room (it stayed dark until the hour changed it).
  */
 function restored(c: Core): void {
   const { held, stage } = c;
   held.linking = null;
+  held.kit = null;
+  held.priming = null;
+  held.bounces = 3;
+  held.probed = false;
+  held.room?.redrawAll();
   held.warmed = false;
   held.moves.wait = null;
   if (held.next) {

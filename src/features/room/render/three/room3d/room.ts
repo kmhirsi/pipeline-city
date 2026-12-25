@@ -255,6 +255,12 @@ export class Room3D extends RoomParts {
     return cast || Boolean(cache.pending);
   }
 
+  /** The GPU lost its pictures (a lost context): the baked light is summed again, and the city's sky, shadow and picture are drawn again. */
+  redrawAll(): void {
+    this.mixKey = '';
+    this.outside.redrawAll();
+  }
+
   /** The queued keys in a heap on the desk (`plugged`: the key in the port). A new key comes by letter; a finished one goes back that way. */
   setKeys(tray: readonly KeySnap[], plugged: KeySnap | null): void {
     setKeys(this, tray, plugged);
