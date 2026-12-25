@@ -3,9 +3,9 @@
 // side band. In the chair's frame: room units, y up from the floor, the sitter facing -z.
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from 'three';
 import type * as threeTypes from 'three';
-import { kept, tube } from '@/core/render/three/geometry';
+import { tube } from '@/core/render/three/geometry';
 import { cloth } from '@/core/render/three/materials';
-import { woven } from './furniture/textures';
+import { keptWoven } from './furniture/textures';
 
 /** Room units per millimetre. */
 const MM = 18.7;
@@ -124,7 +124,7 @@ function shade<T extends threeTypes.Object3D>(m: T): T {
 }
 
 /** The seat's weave. */
-const seatWeave = kept(() => woven('#4c4f55', { repeat: [1, 1] }));
+const seatWeave = keptWoven('#4c4f55', { repeat: [1, 1] });
 
 /** The seat pad: its side band, its top panel and the piped seam between them, in one cloth. */
 export function seatPad(): Group {

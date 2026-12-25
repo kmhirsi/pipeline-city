@@ -5,10 +5,10 @@
 import { Box3, Group, Mesh } from 'three';
 import type * as threeTypes from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SEG, kept, paint, place } from '@/core/render/three/geometry';
+import { SEG, paint, place } from '@/core/render/three/geometry';
 import { cloth, mat } from '@/core/render/three/materials';
 import { reseed, rnd, seedNow } from './furniture/seed';
-import { woven } from './furniture/textures';
+import { keptWoven } from './furniture/textures';
 import { FLOOR_Y } from './roomplan';
 import {
   BODY,
@@ -248,8 +248,8 @@ function leather(): threeTypes.Texture | null {
   });
 }
 
-const canvasWeave = kept(() => woven(CANVAS, { repeat: [1, 1] })),
-  baseWeave = kept(() => woven(BASE, { repeat: [1, 1] }));
+const canvasWeave = keptWoven(CANVAS, { repeat: [1, 1] }),
+  baseWeave = keptWoven(BASE, { repeat: [1, 1] });
 
 /** The stuffs' materials. The trim is the family's near black (webbing, zip tape and piping are that on most packs). */
 function stuffs(): Record<Stuff, threeTypes.Material> {

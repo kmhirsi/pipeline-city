@@ -1,13 +1,13 @@
 // The glass wall: slim black aluminium frames set back in the reveal, a pane a bay (the column parts two bays, a mullion parts the west one),
 // one picture of the city behind them all; a roller blind in each bay, its cassette at the top of the reveal.
 import { BoxGeometry, DoubleSide, Group, Mesh, MeshPhysicalMaterial, PlaneGeometry } from 'three';
-import { kept, place, softBox } from '@/core/render/three/geometry';
+import { place, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough, tag } from '@/core/render/three/pick';
 import { MULLION_X, PIER, WINDOW } from '../roomplan';
 import { roomCity } from './city';
 import { cityChanging } from './citychange';
-import { screenTex } from './cloth';
+import { screenCloth } from './cloth';
 import { FRAME_Z, GLASS_Z } from './consts';
 import type { Build, Material } from './types';
 
@@ -62,8 +62,6 @@ function glass(): Mesh {
   pane.position.set(W.x + W.w / 2, -(W.y + W.h / 2), GLASS_Z + 100);
   return pane;
 }
-
-const screenCloth = kept(() => ({ map: screenTex('#4b5059', [2, 4]) }));
 
 /** A roller blind in each bay, its cassette at the top of the reveal. */
 function blinds({ room }: Build, winG: Group, bays: Bay[]): void {

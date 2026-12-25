@@ -1,17 +1,17 @@
 // The bed's four pillows (`bed`), each settled on what is under it and leant on what is behind it.
 import { Mesh } from 'three';
 import { DepthMap, bake } from '@/core/render/three/contact';
-import { kept, place } from '@/core/render/three/geometry';
+import { place } from '@/core/render/three/geometry';
 import { cloth } from '@/core/render/three/materials';
 import { settlePillow } from '../bedding3d';
 import { DUVET, SHEET } from '../palette';
 import { BED, FLOOR_Y } from '../roomplan';
 import { pillow } from './shapes';
-import { woven } from './textures';
+import { keptWoven } from './textures';
 import type { BufferGeometry, Group, Material, V3 } from './types';
 
-const shamWeave = kept(() => woven(DUVET, { repeat: [3, 3] })),
-  paleWeave = kept(() => woven(SHEET, { repeat: [3, 3] }));
+const shamWeave = keptWoven(DUVET, { repeat: [3, 3] }),
+  paleWeave = keptWoven(SHEET, { repeat: [3, 3] });
 
 /** Where a pillow lies before it settles: its place, its tilt round x, its turn round y and the order of the two. */
 interface PillowPose {

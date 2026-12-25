@@ -2,19 +2,19 @@
 // duvet's own grid.
 import { Mesh } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { SEG, kept, place } from '@/core/render/three/geometry';
+import { SEG, place } from '@/core/render/three/geometry';
 import { cloth } from '@/core/render/three/materials';
 import { Drape, smooth } from '../bedding3d';
 import { breaks, slab } from '../clothslab';
 import type * as slabTypes from '../clothslab';
 import { DUVET, RUNNER, SHEET } from '../palette';
 import { BED, FLOOR_Y } from '../roomplan';
-import { woven } from './textures';
+import { keptWoven } from './textures';
 import type { BedForm, Group } from './types';
 
-const sheetWeave = kept(() => woven(SHEET)),
-  duvetWeave = kept(() => woven(DUVET, { repeat: [1, 1] })),
-  runnerWeave = kept(() => woven(RUNNER, { repeat: [1, 1] }));
+const sheetWeave = keptWoven(SHEET),
+  duvetWeave = keptWoven(DUVET, { repeat: [1, 1] }),
+  runnerWeave = keptWoven(RUNNER, { repeat: [1, 1] });
 
 /** The frame's levels (2D y down): the platform's top board down to `under`; the apron, set back `set` from its edges, down to `apron`. */
 export const PLAT = FLOOR_Y - 4600,
