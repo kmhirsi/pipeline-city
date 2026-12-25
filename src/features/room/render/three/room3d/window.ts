@@ -1,7 +1,7 @@
 // The glass wall: slim black aluminium frames set back in the reveal, a pane a bay (the column parts two bays, a mullion parts the west one),
 // one picture of the city behind them all; a roller blind in each bay, its cassette at the top of the reveal.
 import { BoxGeometry, DoubleSide, Group, Mesh, MeshPhysicalMaterial, PlaneGeometry } from 'three';
-import { place, softBox } from '@/core/render/three/geometry';
+import { kept, place, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough, tag } from '@/core/render/three/pick';
 import { MULLION_X, PIER, WINDOW } from '../roomplan';
@@ -63,11 +63,13 @@ function glass(): Mesh {
   return pane;
 }
 
+const screenCloth = kept(() => ({ map: screenTex('#4b5059', [2, 4]) }));
+
 /** A roller blind in each bay, its cassette at the top of the reveal. */
 function blinds({ room }: Build, winG: Group, bays: Bay[]): void {
   const W = WINDOW;
   const cassette = mat(0x2a_2d_32, { roughness: 0.5 }),
-    screen: Material = mat(0xff_ff_ff, { map: screenTex('#4b5059', [2, 4]), roughness: 0.9, side: DoubleSide });
+    screen: Material = mat(0xff_ff_ff, { ...screenCloth(), roughness: 0.9, side: DoubleSide });
   for (const b of bays) {
     winG.add(softBox({ x: b.x0 + 150, y: W.y, w: b.x1 - b.x0 - 300, h: 900 }, -900, -150, cassette, 120));
     const blind = place(new Mesh(new BoxGeometry(b.x1 - b.x0 - 500, 1, 40), screen));

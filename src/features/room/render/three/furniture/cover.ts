@@ -2,7 +2,7 @@
 // duvet's own grid.
 import { Mesh } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { SEG, place } from '@/core/render/three/geometry';
+import { SEG, kept, place } from '@/core/render/three/geometry';
 import { cloth } from '@/core/render/three/materials';
 import { Drape, smooth } from '../bedding3d';
 import { breaks, slab } from '../clothslab';
@@ -11,6 +11,10 @@ import { DUVET, RUNNER, SHEET } from '../palette';
 import { BED, FLOOR_Y } from '../roomplan';
 import { woven } from './textures';
 import type { BedForm, Group } from './types';
+
+const sheetWeave = kept(() => woven(SHEET)),
+  duvetWeave = kept(() => woven(DUVET, { repeat: [1, 1] })),
+  runnerWeave = kept(() => woven(RUNNER, { repeat: [1, 1] }));
 
 /** The frame's levels (2D y down): the platform's top board down to `under`; the apron, set back `set` from its edges, down to `apron`. */
 export const PLAT = FLOOR_Y - 4600,
@@ -27,7 +31,7 @@ export function madeMattress(g: Group): { mattress: Mesh; form: BedForm; mw: num
   const { x, w, z0, z1, head: hd } = BED,
     x1 = x + w,
     cx = x + w / 2;
-  const sheet = cloth(0xff_ff_ff, { ...woven(SHEET), roughness: 0.92 });
+  const sheet = cloth(0xff_ff_ff, { ...sheetWeave(), roughness: 0.92 });
   const mTop = BED.top,
     mr = 700,
     inset = 1100,
@@ -117,7 +121,7 @@ function grid(xs: number[], add: number[]): number[] {
 function duvetOf({ cover, tD, us, vs }: CoverGrid): Mesh {
   return slab(
     { surf: (u, v) => cover.at(u, v), us, vs, thick: tD, tile: 6000 },
-    cloth(0xff_ff_ff, { ...woven(DUVET, { repeat: [1, 1] }), roughness: 0.9 }),
+    cloth(0xff_ff_ff, { ...duvetWeave(), roughness: 0.9 }),
   );
 }
 
@@ -135,7 +139,7 @@ function runnerOf({ cover, tMax, us, vs, ar: Ar }: CoverGrid): Mesh {
     thick: (u, v) => 260 * (0.6 + 0.4 * smooth(0, 700, Math.min(Ar - Math.abs(u), v - RUNNER_V0, RUNNER_V1 - v))),
     tile: 4000,
   };
-  return slab(shape, cloth(0xff_ff_ff, { ...woven(RUNNER, { repeat: [1, 1] }), roughness: 0.94 }));
+  return slab(shape, cloth(0xff_ff_ff, { ...runnerWeave(), roughness: 0.94 }));
 }
 
 /** The duvet and the runner over the mattress's form (`form`), on one grid. */

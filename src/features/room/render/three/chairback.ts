@@ -4,7 +4,7 @@
 // chair's frame: millimetres, y up from the floor, the sitter facing -z.
 import { Group, Mesh } from 'three';
 import type * as threeTypes from 'three';
-import { place } from '@/core/render/three/geometry';
+import { kept, place } from '@/core/render/three/geometry';
 import { cloth } from '@/core/render/three/materials';
 import { mix, smooth, sp, surface } from './chairkit';
 import type * as kitTypes from './chairkit';
@@ -128,9 +128,9 @@ function piping(): threeTypes.BufferGeometry {
   });
 }
 
+const backWeave = kept(() => woven('#4c4f55', { repeat: [1, 1] }));
 /** The chair's cover on its back: the seat's weave (`chairseat.ts`). */
-const cover = (): threeTypes.Material =>
-  cloth(0xff_ff_ff, { ...woven('#4c4f55', { repeat: [1, 1] }), sheenColor: 0x6a_6c_70 });
+const cover = (): threeTypes.Material => cloth(0xff_ff_ff, { ...backWeave(), sheenColor: 0x6a_6c_70 });
 
 /** The back's cushion: its front panel, its rear panel and the piped seam between them, in one cloth. */
 export function backPad(): Group {

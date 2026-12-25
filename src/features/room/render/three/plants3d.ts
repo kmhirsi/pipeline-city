@@ -7,7 +7,7 @@ import type * as threeTypes from 'three';
 import { SEG, post } from '@/core/render/three/geometry';
 import type { V3 } from '@/core/render/three/rope';
 import { UP, rnd, turn } from './plantKit';
-import { aimed, leafBlade, leafMats, leafTex } from './plantLeaves';
+import { aimed, leafBlade, leafMats, leafTex, sharedLeaf } from './plantLeaves';
 import { lathePot, soil, stoneware } from './plantPots';
 
 export { floorPlant } from './plantFig';
@@ -15,6 +15,10 @@ export { LEAF_TINTS } from './plantLeaves';
 export { pothos } from './plantPothos';
 /** Where the fig stands: a little off the west wall, past the bookcase's end, so its leaves clear both. */
 export { FIG_AT } from './roomplan';
+
+/** The leaves' sheets, painted once a page (`sharedLeaf`): a relief reads its canvas back, which waits for the GPU. */
+let succulentTex: ReturnType<typeof leafTex> | null = null,
+  aloeTex: ReturnType<typeof leafTex> | null = null;
 
 // ---------------------------------------------------------------- succulents
 /** The rosette's three rings of leaves round `base`, sized by the pot's radius r. */
@@ -52,17 +56,19 @@ export function succulent([x, y, z]: V3, r: number): Group {
   ] as const;
   g.add(lathePot([x, y, z], profile, { m: stoneware(), ribs: 12, from: r * 0.1, to: r * 1.05 }));
   g.add(post({ x, y: y - r * 1.1, z, r: r * 0.96, h: r * 0.04, sides: SEG.post }, soil()));
-  const tex = leafTex('#86a893', '#a9c4b0', {
-    veins: 0,
-    extra: (c, w, h) => {
-      const b = c.createLinearGradient(0, 0, 0, h * 0.35);
-      b.addColorStop(0, 'rgba(206,120,128,0.75)');
-      b.addColorStop(1, 'rgba(206,120,128,0)');
-      c.fillStyle = b;
-      c.fillRect(0, 0, w, h * 0.35);
-    },
-  });
-  rosette(g, { base: new Vector3(x, -y + r * 1.15, z), r }, leafMats(tex, 0.5));
+  succulentTex ??= sharedLeaf(
+    leafTex('#86a893', '#a9c4b0', {
+      veins: 0,
+      extra: (c, w, h) => {
+        const b = c.createLinearGradient(0, 0, 0, h * 0.35);
+        b.addColorStop(0, 'rgba(206,120,128,0.75)');
+        b.addColorStop(1, 'rgba(206,120,128,0)');
+        c.fillStyle = b;
+        c.fillRect(0, 0, w, h * 0.35);
+      },
+    }),
+  );
+  rosette(g, { base: new Vector3(x, -y + r * 1.15, z), r }, leafMats(succulentTex, 0.5));
   return g;
 }
 
@@ -116,7 +122,7 @@ export function aloe(x: number, y: number, z: number): Group {
   ] as const;
   g.add(lathePot([x, y, z], profile, { m: stoneware() }));
   g.add(post({ x, y: y - 1280, z, r: 970, h: 40, sides: SEG.disc }, soil()));
-  const tex = leafTex('#5c9656', '#8fbf7f', { veins: 0, extra: spots });
-  aloeBlades(g, new Vector3(x, -y + 1320, z), leafMats(tex, 0.45));
+  aloeTex ??= sharedLeaf(leafTex('#5c9656', '#8fbf7f', { veins: 0, extra: spots }));
+  aloeBlades(g, new Vector3(x, -y + 1320, z), leafMats(aloeTex, 0.45));
   return g;
 }
