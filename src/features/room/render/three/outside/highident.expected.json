@@ -21,15 +21,15 @@
     "tris": 35584,
     "verts": 106752,
     "instances": 0,
-    "sum": "310d7c97"
+    "sum": "bd903870"
   },
   "Mesh#10": {
     "meshes": 1,
     "draws": 1,
-    "tris": 3226,
-    "verts": 6452,
+    "tris": 3202,
+    "verts": 6404,
     "instances": 0,
-    "sum": "95948b96"
+    "sum": "ce4542e4"
   },
   "Mesh#11": {
     "meshes": 1,
@@ -101,7 +101,7 @@
     "tris": 110906,
     "verts": 332718,
     "instances": 0,
-    "sum": "9cdcdb85"
+    "sum": "586ac879"
   },
   "Mesh#20": {
     "meshes": 1,
@@ -122,34 +122,34 @@
   "Mesh#3": {
     "meshes": 1,
     "draws": 1,
-    "tris": 221020,
-    "verts": 663060,
+    "tris": 220992,
+    "verts": 662976,
     "instances": 0,
-    "sum": "9c4cb6ab"
+    "sum": "1ed92ee2"
   },
   "Mesh#4": {
     "meshes": 1,
     "draws": 1,
-    "tris": 138790,
-    "verts": 416370,
+    "tris": 138756,
+    "verts": 416268,
     "instances": 0,
-    "sum": "a8e5bc72"
+    "sum": "da16a889"
   },
   "Mesh#5": {
     "meshes": 1,
     "draws": 1,
-    "tris": 236766,
-    "verts": 710298,
+    "tris": 278154,
+    "verts": 834462,
     "instances": 0,
-    "sum": "13c29ad3"
+    "sum": "43bf317a"
   },
   "Mesh#6": {
     "meshes": 1,
     "draws": 1,
-    "tris": 553970,
-    "verts": 1661910,
+    "tris": 592010,
+    "verts": 1776030,
     "instances": 0,
-    "sum": "2d3e78e6"
+    "sum": "8a6e66cd"
   },
   "Mesh#7": {
     "meshes": 1,

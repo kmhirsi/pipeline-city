@@ -50,8 +50,10 @@ vec3 lowRibLight(vec2 g, vec2 fw, vec4 c, vec3 V, vec3 N) {
   float seed = vLowSeed, refl = vLowMetal, home = step(5.5, vLowKind) * step(vLowKind, 6.5), shop = 1.0 - step(0.5, id.y);
   float cx = smoothstep(0.1, 0.35, fw.x), cf = max(cx, smoothstep(0.1, 0.35, fw.y)), fine = smoothstep(0.05, 0.18, max(fw.x, fw.y));
   float h = lowH(id + seed), h3 = lowH(id * 2.71 + seed * 0.13 + 3.3);
-  float habit = lowH(vec2(floor(seed) * 0.37, 21.7)), shareH = lowH(vec2(seed * 0.731, 5.3)), share = 0.07 + 0.55 * shareH * shareH, hw = lowH(vec2(seed, 8.1));
-  float zw = home > 0.5 ? 1.0 + step(0.55, lowH(vec2(seed, 8.7))) : habit < 0.2 ? 7.0 + floor(8.0 * hw) : habit < 0.55 ? 2.0 + floor(4.0 * hw) : habit < 0.8 ? 1.0 : 2.0 + floor(2.0 * hw);
+  float habit = lowH(vec2(floor(seed) * 0.37, 21.7)), shareH = lowH(vec2(seed * 0.731, 5.3)), hw = lowH(vec2(seed, 8.1));
+  // (a glass tower works late, as High's: more of its floors are lit, most of them from end to end)
+  float cur = smoothstep(0.5, 0.8, refl), share = mix(0.07 + 0.55 * shareH * shareH, 0.2 + 0.6 * shareH, cur);
+  float zw = home > 0.5 ? 1.0 + step(0.55, lowH(vec2(seed, 8.7))) : cur > 0.5 && habit < 0.6 ? 90.0 : habit < 0.2 ? 7.0 + floor(8.0 * hw) : habit < 0.55 ? 2.0 + floor(4.0 * hw) : habit < 0.8 ? 1.0 : 2.0 + floor(2.0 * hw);
   float zh = home < 0.5 && habit >= 0.8 ? 3.0 + floor(6.0 * lowH(vec2(seed, 19.3))) : 1.0;
   float zone = floor(id.x / zw), fl = floor(id.y / zh), cz = smoothstep(0.3, 0.7, fw.x / zw), cv = smoothstep(0.3, 0.7, fw.y / zh), cr = max(cz, cv);
   float gather = lowGather(vLowFuv, seed), gatherZ = lowGather(vec2(zone * zw * vLowLook.x, fl * zh * vLowLook.y), seed);
@@ -61,14 +63,16 @@ vec3 lowRibLight(vec2 g, vec2 fw, vec4 c, vec3 V, vec3 N) {
   float zlit = abs(step(lowH(vec2(zone * 1.91 + seed, fl * 0.83 + 4.7)), occ) - step(0.94, lowH(vec2(zone * 3.1 + seed + swN * 0.77, fl * 1.3 + 6.1))));
   if (zs > 0.0) zlit = mix(zlit, 0.5 * (zlit + step(lowH(vec2((zt < 0.5 ? zone - 1.0 : zone + 1.0) * 1.91 + seed, fl * 0.83 + 4.7)), occ)), 1.0 - smoothstep(0.0, zs, min(zt, 1.0 - zt)));
   float lit = mix(mix(zlit, occ, cz), share * gather * mix(0.86, 1.0, home), cv);
-  lit *= mix(mix(step(h3, 0.9), 0.9, cx), 1.0, home);
+  lit *= mix(mix(step(h3, 0.9), 0.9, cx), 1.0, max(home, cur));
   lit = max(lit, 0.05);
   float sw = 1.0 + floor(3.0 * lowH(vec2(seed, 13.7))), sid = floor(id.x / sw), hs = lowH(vec2(sid + seed * 2.3, 11.3)), sOpen = step(lowH(vec2(sid + seed, 17.1)), 0.8);
   vec3 sCol = hs < 0.5 ? vec3(1.0, 0.8, 0.58) : hs < 0.64 ? vec3(0.3, 0.8, 1.0) : hs < 0.78 ? vec3(1.0, 0.58, 0.2) : hs < 0.92 ? vec3(1.0, 0.32, 0.2) : vec3(1.0, 0.26, 0.64);
   sCol = mix(sCol, vec3(1.0, 0.7, 0.5), cx);
   lit = mix(lit, mix(sOpen, 0.8, cx), shop);
   float hc = lowH(vec2(zone + seed * 3.1, fl + 9.2)), bt = lowH(vec2(floor(seed) * 0.61, 33.1));
-  float kz = mix(0.55 + 0.7 * lowH(vec2(hc, 3.7)), 1.0, cr) * (0.72 + 0.56 * lowH(vec2(floor(seed) * 0.43, 41.9)));
+  // (a town's windows are far from one brightness, as High's: most rooms are dim, a few very bright)
+  float hk = lowH(vec2(hc, 3.7));
+  float kz = min(mix(0.4 + 1.3 * hk * hk * hk, 0.75, cr), 1.5) * (0.72 + 0.56 * lowH(vec2(floor(seed) * 0.43, 41.9)));
   vec3 lamp = lowLampCol(mix(0.04 + 0.5 * bt, 0.42 + 0.5 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));
   lamp = mix(lamp, mix(vec3(0.7, 1.0, 0.82), vec3(0.42, 0.56, 1.0), home), step(0.95, hc) * (1.0 - cr));
   lamp = mix(lamp, sCol, shop) * mix(vec3(1.0), vLowTint / max(max(vLowTint.r, vLowTint.g), max(vLowTint.b, 1e-3)), refl * 0.5 * (1.0 - shop));

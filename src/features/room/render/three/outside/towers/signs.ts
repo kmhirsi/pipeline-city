@@ -61,7 +61,7 @@ function avenueSigns({ m, t, r, q, share, y0, near: quiet, brand, tall }: Signin
     if (!on || r() > 0.5 * share) {
       continue;
     }
-    const w = 2.2 + r() * 1.2,
+    const w = (2.2 + r() * 1.2) * 1.3,
       h = tall(w),
       z = t.z0 + 2 + r() * (t.z1 - t.z0 - 4),
       near = x + out * 0.2,
@@ -89,7 +89,7 @@ function avenueSigns({ m, t, r, q, share, y0, near: quiet, brand, tall }: Signin
 
 /** A tall sign flat on a south wall over a street, its brand's letters one over the other. */
 function wallSign({ m, t, r, q, y0, near, brand, tall }: Signing): void {
-  const w = 2.2 + r() * 1.2,
+  const w = (2.2 + r() * 1.2) * 1.3,
     h = tall(w),
     x = t.x0 + w + r() * (t.x1 - t.x0 - 2 * w);
   if (h < w * 2) {
@@ -110,7 +110,7 @@ function wallSign({ m, t, r, q, y0, near, brand, tall }: Signing): void {
 /** A billboard on legs on the roof's south edge. */
 function roofSign({ m, t, r, q, near, brand }: Signing): void {
   const width = t.x1 - t.x0,
-    w = Math.min(width - 3, (8 + r() * 10) * (near ? 0.6 : 1)),
+    w = Math.min(width - 3, (8 + r() * 10) * (near ? 0.6 : 1) * 1.4),
     h = Math.max(2.4, w / (r() < 0.6 ? 2 : 3.6)),
     x = t.x0 + 1.5 + w / 2 + r() * (width - 3 - w);
   const z = t.z1 - 1,

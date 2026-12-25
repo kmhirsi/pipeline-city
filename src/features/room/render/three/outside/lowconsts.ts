@@ -26,6 +26,11 @@ export const LOW_FAR = { near: 150, far: 300 };
  * is about 2.7 of High's: unscaled, a far tower's lit floors and rows would go to a flat mean at a third of High's range. At 0.5 they hold to
  * about two Low pixels a storey, no finer, so no pixel picks a lit or a dark window (no speck). */
 export const LOW_FW = 0.5;
+/** Far off, a wall's grid is drawn coarser: where a bay (or a storey) is under `px` picture pixels, 2, 4 or at most `2 ** max` of them make
+ * one window, by day and at night (`lowStep`, `lowglslhead.ts`). The wall still reads as rows of windows (fewer and larger than High's) where
+ * the true ones are under Low's pixel; a coarse window is lit as its first room is, so the lit share is High's. Past the last step the
+ * windows go to their mean as before. */
+export const LOW_COARSE = { px: 3.5, max: 2 };
 /** The top mip of a SIZE atlas (a 1×1 texel: the map's mean). */
 export const LOW_TOP_MIP = Math.log2(SIZE);
 /** The atlas's window in its cell (a fraction of the bay across and the storey up; each facade maps its own share onto it), and its lites: three across, two up. */

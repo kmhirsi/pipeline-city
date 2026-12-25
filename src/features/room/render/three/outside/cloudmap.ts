@@ -12,7 +12,7 @@ import { CLOUD_LAYOUT } from './skyclouds';
 
 /** The map's size and the march's steps, at High and at Low; the noise's size. */
 const SIZES = { high: { w: 2048, h: 512, steps: 64, noise: 128 }, low: { w: 1024, h: 256, steps: 40, noise: 64 } };
-/** The strips a map is drawn in. */
+/** The strips a map is drawn in (Medium: more, `MEDIUM_CLOUD_STRIPS` in `detail.ts`). */
 const STRIPS = 32;
 /** The wind: how fast it turns the field round the window (rad/s), and how fast the billows change (noise periods a second). */
 const WIND = 0.0022,
@@ -20,6 +20,8 @@ const WIND = 0.0022,
 /** The light on the heaps at night (the moon's, high and from one side), and how far under the horizon the sun is when it is all theirs. */
 const NIGHT_LIGHT = [0.42, 0.84, -0.34] as const,
   NIGHT_UNDER = 0.14;
+/** A map of more strips than `STRIPS` is drawn whole when the look jumps past this (a set hour): the sun's turn (its cosine), the cover. */
+const JUMP = { cos: 0.87, cover: 0.25 };
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -157,9 +159,14 @@ export class CloudMap {
   private strip = 0;
   private doneAt = 0;
   private workAt = 0;
+  /** The sun the map in work began with. */
+  private readonly from = new Vector3(0, 1, 0);
   private canvas: HTMLCanvasElement | null = null;
 
-  constructor(low: boolean) {
+  constructor(
+    low: boolean,
+    private readonly strips = STRIPS,
+  ) {
     this.size = low ? SIZES.low : SIZES.high;
     const { w, h, steps } = this.size;
     this.maps = [target(w, h), target(w, h)];
@@ -189,6 +196,7 @@ export class CloudMap {
       s = Math.sin(turn);
     this.workAt = clock;
     this.strip = 0;
+    this.from.set(sun[0], sun[1], sun[2]);
     this.u.turn.value = turn;
     this.u.churn.value = CHURN * clock;
     this.u.cover.value = cover;
@@ -205,19 +213,19 @@ export class CloudMap {
   private drawStrip(r: threeTypes.WebGLRenderer): boolean {
     const { w, h } = this.size,
       t = this.maps[this.done === 0 ? 1 : 0],
-      x0 = Math.floor((this.strip * w) / STRIPS),
-      x1 = Math.floor(((this.strip + 1) * w) / STRIPS);
+      x0 = Math.floor((this.strip * w) / this.strips),
+      x1 = Math.floor(((this.strip + 1) * w) / this.strips);
     t.scissor.set(x0, 0, x1 - x0, h);
     t.scissorTest = true;
     r.setRenderTarget(t);
     this.quad.render(r);
     this.strip++;
-    return this.strip >= STRIPS;
+    return this.strip >= this.strips;
   }
 
   /**
    * One more strip of the clouds' map, and the finished map with its turn on the sky's uniforms. The first call draws a whole map, so the
-   * first picture has its clouds.
+   * first picture has its clouds; so does a jump of the look at Medium (`JUMP`), where a map in strips would lag for over 100 draws.
    */
   step(
     r: threeTypes.WebGLRenderer,
@@ -234,7 +242,12 @@ export class CloudMap {
       this.noise = cloudNoise(r, this.size.noise);
       this.u.tNoise.value = this.noise.texture;
     }
-    const first = this.done < 0;
+    const [sx, sy, sz] = look.sun,
+      jump =
+        this.strips > STRIPS &&
+        (this.from.x * sx + this.from.y * sy + this.from.z * sz < JUMP.cos ||
+          Math.abs(look.cover - this.u.cover.value) > JUMP.cover);
+    const first = this.done < 0 || jump;
     if (first || this.strip === 0) {
       this.begin(look);
     }

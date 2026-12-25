@@ -96,6 +96,10 @@ export const FRAG_SIGN = `} else if (fKind == 8) {
     vec3 sg;
     diffuseColor.rgb = fSignFace(vec2(vFuv.x, vFuv.y - vLook.z), vLook.xy, vec2(vLook.w, vAux.z), vColor.rgb, vTint, fNight, sg);
     fGlow = sg;
+#ifdef F_HIGH
+    // (High: the signs near the window are the night's bright things, well into the bloom's knee; the far ones stay under the towers' crowns)
+    fGlow *= 1.5 + 1.1 * (1.0 - smoothstep(350.0, 1500.0, length(vFW - cameraPosition)));
+#endif
     fRough = vLook.w > 0.5 && vLook.w < 2.5 ? 0.3 : 0.5;
   }
 `;

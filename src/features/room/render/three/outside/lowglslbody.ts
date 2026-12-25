@@ -38,6 +38,7 @@ export const LOW_FRAG_MAP = `{
   // (its frame each storey a touch different, as High's; its tone is High's lit beige under this lambert)
   float lowG = lowRibGlass();
   vec2 lowRg2 = lowRibUv(), lowRfw = lowRibFw();
+  lowCoarse(lowRg2, lowRfw);
   // (any wall's at night: its rooms are a ribbon's, room by room)
   if (vLowFac > 0.5 && (lowRib > 0.5 || fNight > 0.0)) lowRibC = lowRibCover(lowRg2, lowRfw);
   vec3 lowRibFr = vec3(${RIB_FRAME.join(', ')}) * (0.92 + 0.14 * mix(lowH(vec2(floor(lowRg2.y), vLowSeed)), 0.5, smoothstep(0.1, 0.35, lowRfw.y)));
@@ -140,6 +141,7 @@ export const LOW_FRAG_EMISSIVE = `{
     float lowFar = smoothstep(${LOW_FAR.near}.0, ${LOW_FAR.far}.0, length(vViewPosition));
     float lowRib = 1.0 - step(0.001, abs(vLowLook.w - ${RIB_WIN[1]}));
     vec2 lowRg2 = lowRibUv(), lowRfw = lowRibFw();
+    lowCoarse(lowRg2, lowRfw);
     float lowRg = lowRibGlass() * (1.0 - lowRibC.x);
     float lowGm = mix(mix(lowGlassM, lowRg, lowFar), lowRg, lowRib);
     if (vLowFac > 0.5) {

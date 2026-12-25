@@ -2,13 +2,13 @@
 // at Low past `LOW_WHOLE` a plain block with its night pieces only.
 import { GRID, rng, STYLES, topOf } from '../plan';
 import { Kind } from './basics';
-import { balconies, crown } from './crown';
+import { balconies } from './crown';
 import { ESCAPES, fireEscapes } from './escape';
-import { headLight, leds } from './leds';
+import { headLight } from './leds';
 import type { Mass } from './mass';
 import { roofLine } from './parapet';
 import { CLOSE, CLUTTER, clutter, FINE, NO_LAMPS } from './roof';
-import { signs } from './signs';
+import { topped } from './roofkit';
 import type { Building, Tier } from './types';
 
 /** A tower's head in floodlights (`headLight`), or none. */
@@ -94,9 +94,7 @@ export function block(m: Mass, b: Building, away: number): void {
     m.set(0x8a_87_80, Kind.Roof, { seed: b.seed % 991, look: [t.x0, t.x1, t.z0, t.z1] }).top(t, t.y1);
   }
   m.lightsOnly = true;
-  crown(m, b, rand);
-  leds(m, b);
-  signs(m, b, away);
+  topped(m, b, { rand, away, whole: false });
   m.lightsOnly = false;
 }
 
@@ -121,7 +119,5 @@ export function building(m: Mass, b: Building, away: number): void {
       fireEscapes(m, b, t);
     }
   }
-  crown(m, b, rand);
-  leds(m, b);
-  signs(m, b, away);
+  topped(m, b, { rand, away, whole: true });
 }

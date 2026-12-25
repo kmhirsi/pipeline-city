@@ -69,6 +69,14 @@ if (fKind == 0 || fKind == 6) {
   // dark but for its TV; a core's and a stair well's light is cold and steady)
   float hk = fHash(vec2(hc, 3.7)), tv = home * (1.0 - shop) * (1.0 - stair) * step(0.87, hc), red = home * step(hc, 0.05) * (1.0 - cr);
   float kz = mix(0.4 + 1.3 * hk * hk * hk, 0.75, cr) * (0.72 + 0.56 * fHash(vec2(floor(seed) * 0.43, 41.9)));
+  float fHold = 1.3;
+#ifdef F_HIGH
+  // (High: an office zone some bays wide at the brightest light is one white panel, and the bloom gives it a halo no other window has: its
+  // lamps are held lower, and its panes too)
+  float fWideZone = (1.0 - home) * smoothstep(1.0, 2.0, zw * zh);
+  kz = min(kz, mix(1.5, 0.95, fWideZone));
+  fHold = mix(1.3, 0.8, fWideZone * (1.0 - shop));
+#endif
   kz = mix(mix(mix(min(kz, 1.5), 0.6, max(tv, red)), 1.3, core), 0.6, stair);
   vec3 lamp = fLampCol(mix(0.04 + 0.5 * bt, 0.42 + 0.5 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));
   lamp = mix(lamp, vec3(0.7, 1.0, 0.82), max(step(0.95, hc) * (1.0 - home) * (1.0 - cr), stair));
@@ -176,7 +184,7 @@ if (fKind == 0 || fKind == 6) {
   // (a ceiling's light panel or a bare lamp seen straight on is many times its room's light: over 1.3 it is held, or one window is a
   // white blot in the bloom over its wall)
   float fHot = max(fGlow.r, max(fGlow.g, fGlow.b));
-  fGlow *= min(1.0, (1.3 + 0.02 * (fHot - 1.3)) / max(fHot, 1e-3));
+  fGlow *= min(1.0, (fHold + 0.02 * (fHot - fHold)) / max(fHot, 1e-3));
   fGlow += sCol * fasc * mix(sOpen, 0.8, cx) * 0.7 * fNight;
   fGlow += fr * lamp * lit * 0.06 * bNight * (1.0 - m);
   fGlow += fr * vec3(1.0, 0.58, 0.26) * (1.2 * exp(-vFuv.y / 6.0) + 0.1 * exp(-vFuv.y / 20.0)) * fNight * (1.0 - m);

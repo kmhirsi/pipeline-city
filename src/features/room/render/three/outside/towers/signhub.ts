@@ -40,7 +40,7 @@ const SHAPES = [3.6, 2, 2, 1.7, 0.5] as const;
 export function crownBand({ m, b, q, brand }: Signing): void {
   const t = headOf(b),
     id = brand(),
-    high = Math.min(4.6, Math.max(2.6, Math.min(t.x1 - t.x0, t.z1 - t.z0) * 0.13)),
+    high = Math.min(4.6, Math.max(2.6, Math.min(t.x1 - t.x0, t.z1 - t.z0) * 0.13)) * 1.25,
     y0 = t.y1 + PARAPET - 0.3,
     y = [y0, y0 + high] as const,
     make = q() < 0.7 ? ('wall' as const) : undefined;
@@ -75,7 +75,8 @@ export function wallBoard({ m, r, q, y0, near, brand }: Signing, t: Tier, west: 
     roof = Math.min(t.y1, Math.max(y0, t.y0) + 44),
     high = roof - Math.max(y0, t.y0) - 1.5,
     shape = SHAPES[Math.floor(r() * SHAPES.length)] ?? 2,
-    w = Math.min(len - 2, high * 0.8 * shape, ((shape < 1 ? 4 : 8) + r() * (shape < 1 ? 3 : 10)) * (near ? 0.6 : 1)),
+    size = (near ? 0.6 : 1) * 1.5,
+    w = Math.min(len - 2, high * 0.8 * shape, ((shape < 1 ? 4 : 8) + r() * (shape < 1 ? 3 : 10)) * size),
     h = w / shape,
     u = 1 + w / 2 + r() * (len - 2 - w),
     top = roof - 1.2 - r() * 0.4 * (high - h),

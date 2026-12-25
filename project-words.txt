@@ -1048,6 +1048,7 @@ rgrad
 rname
 rnext
 roff
+roofkit
 roomenv
 roomlights
 roomness

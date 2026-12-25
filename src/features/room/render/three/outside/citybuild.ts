@@ -8,7 +8,7 @@ import { Fleet } from './cars';
 import type * as carMaterialTypes from './carMaterial';
 import { land } from './city';
 import { CloudMap } from './cloudmap';
-import { LOW_CELL, LOW_FLEET, MEDIUM_FW } from './detail';
+import { LOW_CELL, LOW_FLEET, MEDIUM_CLOUD_STRIPS, MEDIUM_FW } from './detail';
 import type * as detailTypes from './detail';
 import { withHaze } from './haze';
 import type * as hazeTypes from './haze';
@@ -202,12 +202,12 @@ function addTraffic(
 }
 
 /** The sky round the camera, and its small copy the environment sees. */
-function addSky({ scene, envScene }: CityBase, low: boolean): Pick<City, 'sky' | 'dome' | 'cloud'> {
+function addSky({ scene, envScene }: CityBase, low: boolean, strips?: number): Pick<City, 'sky' | 'dome' | 'cloud'> {
   const sky = skyMaterial(low),
     dome = skyDome(sky, 15_000);
   scene.add(dome);
   envScene.add(skyDome(sky, 100));
-  return { sky, dome, cloud: new CloudMap(low) };
+  return { sky, dome, cloud: new CloudMap(low, strips) };
 }
 
 /** The lamps' pools on the ground, the street canyon's shade, the haze on every material in place of fog. */
@@ -270,7 +270,7 @@ export function* citySteps(
   base.scene.add(...plants.meshes);
   yield { label: 'Painting the sky', share: 0.9 };
   const traffic = addTraffic(base, cuts, streets.signals),
-    sky = addSky(base, cuts.sky);
+    sky = addSky(base, cuts.sky, detail === 'medium' ? MEDIUM_CLOUD_STRIPS : undefined);
   const own = [...mass, signLight, ...steam].flatMap((m) => materialsOf(m));
   const disposables = [...new Set(own), ...palette];
   patchMaterials(base, kit, palette);

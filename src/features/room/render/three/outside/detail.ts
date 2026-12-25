@@ -13,6 +13,11 @@ export const MEDIUM_SUPER = 1.25;
  * High's, so unscaled a tower some hundred metres off would be a flat block where High shows its rows of windows.
  */
 export const MEDIUM_FW = 0.6;
+/**
+ * At Medium the clouds' map is drawn in this many strips, one a draw of the picture (High: 32, `cloudmap.ts`). A strip of High's was 8.5 ms
+ * of a 75 ms draw on an integrated GPU; the map is the same, it is full four times later (the reader turns the last one with the wind).
+ */
+export const MEDIUM_CLOUD_STRIPS = 128;
 
 /** At Low, the rings (`RINGS` in `towers/rings.ts`) from the window that stay real buildings; the rest are one mesh of plain blocks. */
 export const LOW_NEAR_RINGS = 2;

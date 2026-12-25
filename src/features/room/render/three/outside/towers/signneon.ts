@@ -34,8 +34,8 @@ function videoWall({ m, b, q, brand }: Signing): void {
   const west = q() < 0.5,
     len = west ? t.z1 - t.z0 : t.x1 - t.x0,
     tall = t.y1 - t.y0,
-    w = Math.min(len - 4, 10 + q() * 10),
-    h = Math.min(tall * 0.42, w * (1.15 + q() * 0.6)),
+    w = Math.min(len - 4, (10 + q() * 10) * 1.4),
+    h = Math.min(tall * 0.5, w * (1.15 + q() * 0.6)),
     mid = (west ? t.z0 : t.x0) + len / 2 + (q() - 0.5) * (len - 4 - w),
     top = t.y1 - 3 - q() * (tall - h - 6) * 0.5;
   if (w < 8 || h < 8) {
@@ -56,7 +56,7 @@ function videoWall({ m, b, q, brand }: Signing): void {
 
 /** A tall blade on a building's south-west corner, out over the street on two brackets: its brand's letters one over the other, on the two faces the avenue sees. */
 function cornerBlade({ m, t, q, y0, near, brand }: Signing): void {
-  const w = 1.5 + q() * 0.9,
+  const w = (1.5 + q() * 0.9) * 1.3,
     h = Math.min(t.y1 - y0 - 1.6, w * (4.5 + q() * 3)),
     lit = q() < 0.45 && !near,
     x = t.x0 + 0.5,
@@ -84,11 +84,13 @@ function cornerBlade({ m, t, q, y0, near, brand }: Signing): void {
 function shopSigns({ m, t, q, y0, near, brand }: Signing, west: boolean): void {
   const len = west ? t.z1 - t.z0 : t.x1 - t.x0,
     n = Math.max(1, Math.round(len / (6.5 + q() * 3))),
-    bay = len / n;
+    bay = len / n,
+    // (High's board is a fascia 1.5 m high: one of .85 m was a line of light from the room, its print lost)
+    up = 0.65;
   for (let k = 0; k < n; k++) {
     // (under half the shops: each board is in Low's triangles too, `towers.test.ts` holds Low's share of High's)
     const none = q() > 0.4,
-      w = Math.min(bay * (0.55 + q() * 0.3), 7.5),
+      w = Math.min(bay * (0.55 + q() * 0.3 + up * 0.2), 7.5 + up * 2),
       lit = q() < (near ? 0.3 : 0.5),
       u = (k + 0.5) * bay;
     if (none || w < 2.6) {
@@ -98,7 +100,7 @@ function shopSigns({ m, t, q, y0, near, brand }: Signing, west: boolean): void {
       rect: west
         ? { x0: t.x0 - 0.24, x1: t.x0 - 0.04, z0: t.z0 + u - w / 2, z1: t.z0 + u + w / 2 }
         : { x0: t.x0 + u - w / 2, x1: t.x0 + u + w / 2, z0: t.z1 + 0.04, z1: t.z1 + 0.24 },
-      y: [y0 - 0.8, y0 + 0.05],
+      y: [y0 - 0.8, y0 + 0.05 + up],
       brand: (brand() + 3 + 7 * k) % BRANDS.length,
       lit,
       ...lineOr(q, lit, 0.5),

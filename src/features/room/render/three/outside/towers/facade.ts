@@ -65,6 +65,10 @@ export const toMeanAt = (fw: number): string =>
 /** A facade material on the uniforms `u`. `far`: for the walls no street lamp reaches. `fw`: see `facadeMaterial`. */
 function facadeOn(u: FacadeUniforms, far: boolean, fw: number): MeshStandardMaterial {
   const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  if (fw === 1) {
+    // (High's own lines in the shader: its signs' light, a wide lit zone's hold; Medium's picture and Low's twin do not take them)
+    mat.defines = { ...mat.defines, F_HIGH: '' };
+  }
   mat.onBeforeCompile = (sh) => {
     facadeShader(sh, u);
     if (far) {

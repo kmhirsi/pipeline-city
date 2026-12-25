@@ -1,5 +1,5 @@
 // The Low city's facade shader (`lowfacade.ts`): the fragment shader's declarations and the helpers of its windows and ribbons (GLSL).
-import { CELLS, LOW_FW, LOW_LAMPS, WIN } from './lowconsts';
+import { CELLS, LOW_COARSE, LOW_FW, LOW_LAMPS, WIN } from './lowconsts';
 import { FRAG_SIGN_LIB } from './towers/shaderSign';
 
 /** The fragment shader's head: the common chunk, the uniforms and varyings, the atlas's and the windows' helpers. */
@@ -44,12 +44,25 @@ vec2 lowAtlas() {
   vec2 pick = floor(vec2(h, fract(h * 7.31)) * ${CELLS}.0);
   return (mod(bay + pick, ${CELLS}.0) + clamp(lowLocal(), 0.0, 1.0)) / ${CELLS}.0;
 }
+// far off a wall's grid is coarser (LOW_COARSE): how many bays and storeys make one window, a power of two each way, for a pixel's share fw
+// of a bay and a storey (lowRibFw's). A window under Low's pixel is no window: a few larger ones keep the wall a building's
+vec2 lowStep(vec2 fw) { return exp2(clamp(ceil(log2(fw * ${(LOW_COARSE.px / LOW_FW).toFixed(2)})), 0.0, ${LOW_COARSE.max.toFixed(1)})); }
+// a wall's place g (bays, storeys) and a pixel's share fw on that coarser grid: the window's first bay and storey are its id (its room, its
+// cover), its fraction runs over the whole window. The ground floor's shops stay one storey: a coarse foot takes the first floor's rooms
+void lowCoarse(inout vec2 g, inout vec2 fw) {
+  vec2 s = lowStep(fw), c = g / s, id = floor(c) * s;
+  if (s.y > 1.5) id.y = max(id.y, 1.0);
+  g = id + fract(c);
+  fw /= s;
+}
 // a far wall's panes by day, with no texel read: one window a bay and a storey, its edge as wide as the pixel (fwidth). Where a bay or a
 // storey is under a few pixels, its window is its share of the cell, as High's: no pixel picks a pane or a frame
 float lowWinMask() {
   // (the edge by the pixel's true width; the step to the mean by LOW_FW's share of it, as the night's rooms: a tower some hundred metres
   // off keeps its rows of windows by day at Low's coarse pixel, down to about two pixels a bay, and is no flat block)
-  vec2 pw = fwidth(vLowBay) + 1e-4, fw = pw * ${LOW_FW}, f = fract(vLowBay);
+  vec2 pw = fwidth(vLowBay) + 1e-4, s = lowStep(pw * ${LOW_FW});
+  pw /= s;
+  vec2 fw = pw * ${LOW_FW}, f = fract(vLowBay / s);
   vec2 win = lowWin(), lo = vec2(0.5 - 0.5 * win.x, (1.0 - win.y) * 0.6), hi = lo + win;
   vec2 e = min(pw, 0.5 * win);
   vec2 m = mix(smoothstep(lo - e, lo + e, f) * (1.0 - smoothstep(hi - e, hi + e, f)), win, smoothstep(vec2(0.1), vec2(0.35), fw));
@@ -68,7 +81,9 @@ float lowBand(float a, float b, float x, float w) { return smoothstep(a - w, a +
 // a band's ribbon: the glass of each storey's window, the frame between. The mask is the glass (0..1), antialiased by the pixel's width;
 // where a bay or a storey is under a pixel, its mean (the window's part of the cell)
 float lowRibGlass() {
-  vec2 g = lowRibUv(), fw = lowRibFw(), f = fract(g);
+  vec2 g = lowRibUv(), fw = lowRibFw();
+  lowCoarse(g, fw);
+  vec2 f = fract(g);
   vec4 w = lowRibWin(1.0 - step(0.5, floor(g.y)));
   vec2 e = mix(smoothstep(w.xy - fw, w.xy + fw, f) - smoothstep(w.xy + w.zw - fw, w.xy + w.zw + fw, f), w.zw, smoothstep(0.1, 0.35, fw));
   return e.x * e.y;

@@ -15,6 +15,7 @@ import {
   LOW_NIGHT_WALL,
   lowFacadeMaps,
 } from './lowfacade';
+import { LOW_COARSE } from './lowconsts';
 import { GRID, buildings as plan } from './plan';
 import { MEDIUM_FW } from './detail';
 import { FAR_FROM, STREET_REACH, facadeMaterial, toMeanAt } from './towers/facade';
@@ -343,6 +344,25 @@ describe('Low city facade bake', () => {
     expect(sh).toContain('win, smoothstep(vec2(0.1), vec2(0.35), fw));');
   }, 180_000);
 
+  it('Low: far off a wall keeps rows of windows, 2 or 4 bays (storeys) to one, by day and at night on one grid', () => {
+    expect(LOW_COARSE.px).toBeGreaterThanOrEqual(2);
+    expect(LOW_COARSE.max).toBeGreaterThanOrEqual(1);
+    const [firstBuilding] = buildings(low);
+    assert.exists(firstBuilding);
+    const sh = compiled(materialOf(firstBuilding)).fragmentShader;
+    // the step is a power of two (the grids nest), from the pixel's share of a bay, and at most `max` doublings
+    expect(sh).toContain(
+      `vec2 lowStep(vec2 fw) { return exp2(clamp(ceil(log2(fw * ${(LOW_COARSE.px / LOW_FW).toFixed(2)})), 0.0, ${LOW_COARSE.max.toFixed(1)})); }`,
+    );
+    // the day's far panes, the ribbon's glass, the cover and the rooms all take it (each `lowRibUv` is followed by `lowCoarse`)
+    expect(sh).toContain('s = lowStep(pw * ');
+    // (the ribbon's glass in the head, and one more in the rooms' chunk or in the map's)
+    expect(sh.match(/lowCoarse\(\w+, \w+\);/gu)?.length).toBe(2);
+    expect(withMap(materialOf(firstBuilding)).match(/lowCoarse\(\w+, \w+\);/gu)?.length).toBe(2);
+    // a coarse foot is no shop of several storeys
+    expect(sh).toContain('if (s.y > 1.5) id.y = max(id.y, 1.0);');
+  }, 180_000);
+
   it("Low: the frame round a lit window catches its light, the street lamps wash the walls' foot, a head light floods the walls, as High's", () => {
     const [firstBuilding2] = buildings(low);
     assert.exists(firstBuilding2);
@@ -629,7 +649,8 @@ describe('Low city facade bake', () => {
         'float occ = home > 0.5 ? share * gatherZ : min(1.0, share * 2.6 * rf * rf * gatherZ);',
         'float swN = floor(fTime / (70.0 + 170.0 * fHash(vec2(zone + seed, fl + 1.7))) + fHash(vec2(fl + seed, zone + 2.3)));',
         'float lit = mix(mix(zlit, occ, cz), share * gather * mix(0.86, 1.0, home), cv);',
-        'lit *= mix(mix(step(h3, 0.9), 0.9, cx), 1.0, home);',
+        'lit *= mix(mix(step(h3, 0.9), 0.9, cx), 1.0, max(home, cur));',
+        'float hk = fHash(vec2(hc, 3.7));',
         'float sw = 1.0 + floor(3.0 * fHash(vec2(seed, 13.7))), sid = floor(id.x / sw), hs = fHash(vec2(sid + seed * 2.3, 11.3)), sOpen = step(fHash(vec2(sid + seed, 17.1)), 0.8);',
         'lit = mix(lit, mix(sOpen, 0.8, cx), shop);',
         'vec3 lamp = fLampCol(mix(0.04 + 0.5 * bt, 0.42 + 0.5 * bt, home) + (hc - 0.5) * 0.55 * (1.0 - cr));',

@@ -51,10 +51,11 @@ export const FRAG_CLOUDS = /* glsl */ `  // clouds: heaped cumulus over the land
     float cover = heap.a, per = 1.0 / max(cover, 1e-3), lit = heap.r * per, open = heap.g * per, far = heap.b * per;
     // in shade a cloud is the sky's light on white: the air's blue with the sun's colour in it, a grey at its base, where less of the sky reaches
     vec3 shade = hor * 0.3 + top * 0.3 + sunCol * 0.22 + dot(hor, vec3(0.2126, 0.7152, 0.0722)) * 0.12 + vec3(0.012, 0.014, 0.02) * night;
-    // (under a low sun a cloud's shade is a mauve grey, darker than the sky behind it; its flank toward the sun and its base are lit, a peach)
-    shade = mix(shade, hor * 0.13 + top * 0.3, lowSun * 0.9) * (0.5 + 0.62 * open);
+    // (under a low sun a cloud's shade is a warm rose grey, the gold air's light in it, darker than the sky behind it; its flank toward the
+    // sun and its base are lit, a peach. With the sky's blue as most of the shade the gold hour's heaps were grey-mauve slabs)
+    shade = mix(shade, hor * 0.27 + top * 0.11 + sunCol * 0.16, lowSun * 0.9) * (0.5 + 0.62 * open);
     // toward the sun the light comes on through a heap's thin edge: a bright rim
-    vec3 sunny = sunCol * (2.9 + 2.2 * pow(cs, 6.0)) * mix(1.0, 0.34, lowSun);
+    vec3 sunny = sunCol * (2.9 + 2.2 * pow(cs, 6.0)) * mix(1.0, 0.46, lowSun);
     vec3 cc = shade + sunny * lit * (0.3 + 0.7 * up) * up;
     // (away from a low sun they are dimmer, as the sky behind them is)
     cc *= 1.0 - 0.4 * lowSun * (1.0 - smoothstep(0.0, 0.5, near));
