@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASE_KIND } from '@/features/room/render/shell/casedecor';
-import { DOOR_SECONDS, DOOR_SEES, SWING, doorPose, doorWait, stepDoor } from './casedoor';
+import { DOOR_SECONDS, DOOR_SEES, SWING, doorAt, doorClear, doorPose, doorWait, stepDoor } from './casedoor';
 
 describe('the side panel opening', () => {
   it('starts shut and ends swung out past square, for every kind', () => {
@@ -47,6 +47,17 @@ describe('how long a step waits for the panel', () => {
     expect(doorWait('oem')).toBeGreaterThan(doorWait('matte'));
     // (a step on the Mini starts about a second after the click, not at once)
     expect(doorWait('oem') * DOOR_SECONDS.oem).toBeLessThan(1.2);
+  });
+  it('says when a panel is clear of the inside: swung as far as a step waits for, or no panel at all', () => {
+    for (const k of CASE_KIND) {
+      expect(doorClear(k, 0)).toBe(false);
+      expect(doorClear(k, doorWait(k) - 0.05)).toBe(false);
+      expect(doorClear(k, doorWait(k))).toBe(true);
+      expect(doorClear(k, 1)).toBe(true);
+      expect(doorClear(k, null)).toBe(true);
+    }
+    expect(doorAt(0.3, 0, false)).toBe(false);
+    expect(doorAt(0.005, 0, false)).toBe(true);
   });
   it('says which panels hide the inside when they are shut', () => {
     expect(DOOR_SEES).toStrictEqual({ oem: false, matte: false, gamer: true, show: true });

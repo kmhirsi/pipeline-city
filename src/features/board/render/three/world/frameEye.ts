@@ -24,7 +24,7 @@ export interface Eye {
 }
 
 /** How far the eye `nr` near has opened over the room's set eye. */
-const gainOf = (w: World, nr: number, day: number): number => (w.held.seen / NIGHT_EYE ** (1 - day)) ** nr;
+const gainOf = (w: World, nr: number, day: number): number => (w.held.eye.seen / NIGHT_EYE ** (1 - day)) ** nr;
 
 /**
  * (the local eye's night key is the room's: low-key, pools of lamp light. From the board view in it is the day's: the metered eye has
@@ -34,7 +34,7 @@ const eyeAt = (w: World, nr: number, day: number): void => {
   const dayHigh = DAY_HIGH + (HIGH_C - DAY_HIGH) * nr,
     lit = Math.max(Math.min(1, day / KEY_DAY), nr);
   w.stage.post.setEye(
-    (NIGHT_EYE ** (1 - day)) ** (1 - nr) * w.held.seen ** nr,
+    (NIGHT_EYE ** (1 - day)) ** (1 - nr) * w.held.eye.seen ** nr,
     MID ** lit * NIGHT_KEY ** (1 - lit),
     dayHigh + (NIGHT_HIGH - dayHigh) * (1 - day),
   );

@@ -1,7 +1,7 @@
 // The case's side panel: open and shut, and the part labels.
 import { devNode, HOSES, isCableNode, SIDE } from '@/features/board/sim/removal';
 import { deviceSpec } from '@/features/board/sim/board';
-import { DOOR_SECONDS, doorWait } from '../casedoor';
+import { DOOR_SECONDS, doorAt, doorWait } from '../casedoor';
 import { sleep, caseKind } from './tuning';
 import { StageTick } from './tick';
 
@@ -55,7 +55,7 @@ export abstract class StageDoor extends StageTick {
   /** Waits a frame at a time until the panel reaches `to` (or the stage closes, or `until` passes). */
   protected async swingTill(to: number, open: boolean, until: number): Promise<void> {
     const t = this._machine?.doorT;
-    if (this.dead || t === undefined || t === null || (open ? t >= to - 0.01 : t <= to + 0.01) || Date.now() > until) {
+    if (this.dead || t === undefined || doorAt(t, to, open) || Date.now() > until) {
       return;
     }
     await sleep(16);

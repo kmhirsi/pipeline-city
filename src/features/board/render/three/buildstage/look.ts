@@ -3,15 +3,15 @@ import { effective } from '@/app/graphics';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { heightAt } from '@/core/render/three/camera';
 import { BASE_EXPOSURE } from '@/core/render/three/init';
-import { Eye } from '@/core/render/three/eye';
+import { boardEye } from '@/core/render/three/eye';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import type { Snapshot } from '@/worker/protocol';
-import { EYE_KEY, BAKE_MS, EYE_RANGE, BAKE_STILL_MS } from './tuning';
+import { BAKE_MS, BAKE_STILL_MS } from './tuning';
 import { StageOutline } from './outline';
 
 export abstract class StageLook extends StageOutline {
-  protected readonly eye = new Eye(EYE_KEY / BASE_EXPOSURE, EYE_RANGE);
-  /** The last tick drew a frame; the drawn frames' count (`RANK_EVERY`). */
+  protected readonly eye = boardEye(BASE_EXPOSURE);
+  /** The last tick drew a frame. */
   protected drew = true;
   /** One frame of the look: the art's density, the motion, the outline, the tiles, the snap preview's pulse, the lens and the eye. */
   protected stepLook(now: number, snap: Snapshot, dt: number): void {

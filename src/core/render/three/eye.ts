@@ -10,12 +10,21 @@ const EYE_DONE = 1e-3;
  * The readings that come after a hold ends and are dropped: the meter answers a frame or more after its draw, so the first ones are of the picture the hold was
  * for (a lens that darkened it on purpose), not of the one now on the screen.
  */
-export const EYE_SKIP = 2;
+const EYE_SKIP = 2;
+
+/**
+ * The metered eye's key and range for a machine seen from the board view in (`src/features/room/light.md`): the exposure that shows the scene's
+ * mean luminance at `EYE_KEY`, within `EYE_RANGE` of the base. The game's world and Build my PC's stage both use them (`boardEye`).
+ */
+const EYE_KEY = 0.04,
+  EYE_RANGE = [0.3, 14] as const;
 
 export class Eye {
   /** The exposure's factor the meter asks for, and where the eye stands on its way to it. */
   goal = 1;
   seen = 1;
+  /** The last reading the eye took (0: none yet). */
+  reading = 0;
   private held = false;
   private skip = 0;
 
@@ -53,6 +62,7 @@ export class Eye {
       this.skip--;
       return;
     }
+    this.reading = lum;
     const g = Math.min(this.range[1], Math.max(this.range[0], this.key / lum));
     if (Math.abs(Math.log(g / this.goal)) > EYE_DEAD) {
       this.goal = g;
@@ -70,3 +80,6 @@ export class Eye {
     return Math.abs(Math.log(this.goal / this.seen)) > EYE_DONE;
   }
 }
+
+/** The metered eye of a machine's view, over the renderer's base exposure `base`: one for the game's world, one for Build my PC's stage. */
+export const boardEye = (base: number): Eye => new Eye(EYE_KEY / base, EYE_RANGE);

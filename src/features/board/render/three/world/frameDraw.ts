@@ -1,10 +1,7 @@
 // The frame's draw (board3d.ts), on demand (docs/render/load.md "Draw on demand"), and the metered eye's reading of what it drew.
 import type { Graphics } from '@/app/graphics';
 import { distanceOf } from '@/core/render/three/camera';
-import { EYE_SKIP } from '@/core/render/three/eye';
-import { BASE_EXPOSURE } from '@/core/render/three/init';
 import { STILL_PX } from '@/core/render/three/ondemand';
-import { EYE_KEY, EYE_RANGE } from './consts';
 import type { Eye } from './frameEye';
 import type { World } from './world';
 
@@ -34,7 +31,7 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
     held.machine?.moving === true ||
     stage.probe.busy ||
     held.bounces > 0 ||
-    (p.near > 0 && Math.abs(Math.log(held.metered / held.seen)) > 1e-3) ||
+    (p.near > 0 && held.eye.moving) ||
     (moved && !swaying);
   const draw = demand.want(p.now, busy);
   if (draw) {
@@ -48,19 +45,11 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
   return draw;
 };
 
-/** The metered eye reads the frame it drew, and eases toward its reading. */
+/** The metered eye reads the frame it drew, and eases toward its reading (`Eye`, as Build my PC's stage: `buildstage/look.ts`). */
 export const meterStep = (w: World, p: { draw: boolean; eye: Eye; dt: number }): void => {
-  const { held } = w;
-  const lum = p.draw && p.eye.near > 0 ? w.stage.post.meter() : null;
-  if (lum !== null) {
-    if (p.eye.dark) {
-      held.heldReads = EYE_SKIP;
-    } else if (held.heldReads > 0) {
-      held.heldReads -= 1;
-    } else {
-      held.reading = lum;
-      held.metered = Math.min(EYE_RANGE[1], Math.max(EYE_RANGE[0], EYE_KEY / (BASE_EXPOSURE * lum)));
-    }
-  }
-  held.seen *= (held.metered / held.seen) ** (1 - 0.01 ** p.dt);
+  const { eye } = w.held;
+  // (the power lens darkens the picture on purpose: the eye holds where it stood, `Eye.hold`)
+  eye.hold(p.eye.dark);
+  eye.read(p.draw && p.eye.near > 0 ? w.stage.post.meter() : null);
+  eye.step(p.dt);
 };

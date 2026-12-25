@@ -4,6 +4,9 @@ import type { Object3D, WebGLCubeRenderTarget } from 'three';
 import type { Program } from '@/core/render/three/compile';
 import type { Cheap } from '@/core/render/three/cheapmaterials';
 import type { Room } from '@/core/render/three/camera';
+import { boardEye } from '@/core/render/three/eye';
+import type * as eyeTypes from '@/core/render/three/eye';
+import { BASE_EXPOSURE } from '@/core/render/three/init';
 import type { Room3D } from '@/features/room/render/three/room3d';
 import type { Machine3D } from '../machine3d';
 import { newMoves } from './partplay';
@@ -37,12 +40,11 @@ export interface Held {
   probeAt: number;
   bounces: number;
   probed: boolean;
-  // the metered eye: the meter's last reading, the exposure's factor it asks for, and where the eye stands on its way to it
-  reading: number;
-  metered: number;
-  seen: number;
-  /** The power lens darkens the picture on purpose: the metered eye holds where it stood, and drops the readings of the darkened frames that come after the lens ends. */
-  heldReads: number;
+  /**
+   * The metered eye (`Eye`, the same as Build my PC's stage): the meter's last reading, the exposure's factor it asks for, and where the eye stands
+   * on its way to it. The power lens darkens the picture on purpose: the eye holds where it stood, and drops the first readings after the lens ends.
+   */
+  eye: eyeTypes.Eye;
 }
 
 /** Nothing built yet. */
@@ -63,8 +65,5 @@ export const newHeld = (): Held => ({
   probeAt: -Infinity,
   bounces: 0,
   probed: false,
-  reading: 0,
-  metered: 1,
-  seen: 1,
-  heldReads: 0,
+  eye: boardEye(BASE_EXPOSURE),
 });

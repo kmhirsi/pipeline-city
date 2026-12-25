@@ -1,20 +1,14 @@
 // Drawing a frame: when it is needed, and the first picture.
-import type { Material } from 'three';
 import { airflowLens, powerLens } from '@/app/hover';
 import { distanceOf } from '@/core/render/three/camera';
 import { STILL_PX, ViewWatch } from '@/core/render/three/ondemand';
-import { programId, rankMaterials } from '@/core/render/three/drawsort';
-import { syncWorld } from '@/core/render/three/stillworld';
 import { startPrograms } from '@/core/render/three/compile';
 import type { LinkLevels } from '@/features/network/render/jackleds';
-import { RANK_EVERY } from './tuning';
 import { StageLook } from './look';
 
 export abstract class StagePresent extends StageLook {
   protected readonly moved = new ViewWatch();
   protected pictured = false;
-  protected frames = 0;
-  protected readonly programOf = (m: Material): number => programId(this.ctx.renderer.properties.get(m));
 
   /** Is anything moving that needs a frame: a part's motion, a fan or a panel, a lens, the snap preview's pulse, the eye on its way, or a camera move? */
   protected moving(net: LinkLevels): boolean {
@@ -54,7 +48,7 @@ export abstract class StagePresent extends StageLook {
       this.demand.ask();
       return;
     }
-    syncWorld(scene);
+    // (the still parts keep their matrices: the scene's own update is `stillFrames`'s, as in the game)
     this.post.render();
     if (!this.pictured) {
       this.pictured = true;
@@ -70,9 +64,7 @@ export abstract class StagePresent extends StageLook {
     }
     this.moved.mark(camera, w, h);
     // (a frame with a change may have new materials or programs; the others refresh the ranks now and then)
-    if (this.demand.forced || !(++this.frames % RANK_EVERY)) {
-      rankMaterials(scene, this.programOf);
-    }
+    this.ranks.drew(scene, this.demand.forced);
     this.eye.read(this.post.meter());
   }
 }

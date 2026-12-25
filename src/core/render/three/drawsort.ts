@@ -65,7 +65,7 @@ export function programId(props: unknown): number {
 /** How many drawn frames pass between two rankings of a scene that did not say it changed. */
 const RANK_EVERY = 32;
 
-/** The ranks of a scene's materials, kept up to date frame by frame (the 3D world; Build my PC's stage ranks by its own count). */
+/** The ranks of a scene's materials, kept up to date frame by frame (the 3D world and Build my PC's stage). */
 export class ProgramRanks {
   private frames = 0;
   private low = false;
@@ -79,10 +79,11 @@ export class ProgramRanks {
    * After a drawn frame of `root`: ranks its materials on the first, then each `RANK_EVERY` frames (a new material or program waits that long at
    * most), and at once when the tier changes. At Low every rank is 0, which is three's own order: Low's case shade (`caseshade.ts`) gives the
    * lit materials a program of their own, and the machine has faces at one depth (a header's pins on its floor) whose order is the picture.
+   * `changed`: the frame drew a change (`DrawGate.forced`: a view drawn on demand may have new materials or programs), so it ranks now.
    */
-  drew(root: Object3D): void {
+  drew(root: Object3D, changed = false): void {
     const low = lowDetail();
-    if (this.frames++ % RANK_EVERY === 0 || low !== this.low) {
+    if (this.frames++ % RANK_EVERY === 0 || low !== this.low || changed) {
       this.low = low;
       rankMaterials(root, low ? () => 0 : this.programOf);
     }

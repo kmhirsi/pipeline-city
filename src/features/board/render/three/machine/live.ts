@@ -1,5 +1,6 @@
 // The machine live (machine3d.ts): `MachineQueries` (queries.ts) with its frame, its level of detail and its side panel.
 import { DARK } from '@/features/network/render/jackleds';
+import { doorClear } from '../casedoor';
 import { doorOpen, setOpen, takeDoor } from './door';
 import { frame, moving } from './frame';
 import { levelOfDetail } from './lod';
@@ -75,5 +76,10 @@ export class MachineLive extends MachineQueries {
   /** How far the side panel has really swung (0 shut, 1 open), as drawn: null when the case has no panel. A step waits for this, not for a clock (`BuildStage.door`). */
   get doorT(): number | null {
     return this.door ? this.door.t : null;
+  }
+
+  /** Is the side panel clear of the inside (`doorClear`: swung far enough, or the case has none)? A part's way in or out waits for it (`world/partplay.ts`). */
+  get doorClear(): boolean {
+    return this.door === null || doorClear(this.door.kind, this.door.t);
   }
 }

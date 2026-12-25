@@ -3,7 +3,6 @@ import { Vector3 } from 'three';
 import { effective } from '@/app/graphics';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { applyView, heightAt } from '@/core/render/three/camera';
-import { syncWorld } from '@/core/render/three/stillworld';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { centred, fitFactor, pictureWindow } from '../buildshot';
 import { sleep, sure } from './tuning';
@@ -84,7 +83,7 @@ export abstract class StageShot extends StageFrame {
 
   /** Draw the machine alone (no monitor, no wall, its side panel off) from `view`, and read the crop as a data URL of `out`'s size and type. The view comes back as it was. */
   protected shoot(view: OrbitView, crop: Win, out: { w: number; h: number; type: string; quality: number }): string {
-    const { scene, camera, renderer } = this.ctx,
+    const { camera, renderer } = this.ctx,
       canvas = renderer.domElement,
       m = this.machine,
       density = renderer.getPixelRatio() * (TEXTURE_LEVELS[effective.peek().textures] ?? 1);
@@ -102,7 +101,6 @@ export abstract class StageShot extends StageFrame {
         m.holdDetail([m.root]);
         m.lod(camera, this.H, density);
         this.post.setReach(heightAt(view, BOARD_Z));
-        syncWorld(scene);
         this.post.render();
         // (read at once: the canvas keeps its picture only until the task ends)
         const c = document.createElement('canvas');

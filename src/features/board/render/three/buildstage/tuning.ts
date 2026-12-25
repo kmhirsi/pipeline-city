@@ -12,9 +12,6 @@ import { ispTier, routerTier, wallPlan } from '../studiowall3d';
 /** How long a refusal stays on the hint line, counted from the end of the job that raised it. */
 export const REFUSAL_MS = 6000;
 
-/** The eye's key and range, as in the game's board view. */
-export const EYE_KEY = 0.04,
-  EYE_RANGE = [0.3, 14] as const;
 export { BUILD_START as START } from '@/core/render/three/buildframe';
 /** How far west (units) the start view moves the picture of the case and the wall (the wall's own views, `wallView`). */
 export const WALL_SHIFT = 1400;
@@ -60,10 +57,9 @@ export const GRAB_PX = 22,
   SEATED_PX = 12;
 /** A cable in a chain (a fan's lead) is pulled this much faster again: it is the same small motion each time. */
 export const CABLE_QUICK = 1.8;
-/** The tile bakes' time in a tick that follows a drawn frame, and in one that follows none (ms); the drawn frames between two rank refreshes. */
+/** The tile bakes' time in a tick that follows a drawn frame, and in one that follows none (ms). */
 export const BAKE_MS = 6,
-  BAKE_STILL_MS = 12,
-  RANK_EVERY = 32;
+  BAKE_STILL_MS = 12;
 export const sleep = async (ms: number): Promise<void> =>
   new Promise<void>((resolve) => {
     setTimeout(resolve, ms);

@@ -32,12 +32,11 @@ export const PROBE_MS = 1500;
 /**
  * The eye adapts, as a camera's exposure does (`src/features/room/light.md`); the light itself does not change. In the room's views the
  * exposure is set: by night `NIGHT_EYE` times the day's (the room has only its lamps). From the board view in it is metered (`Post.meter`):
- * the exposure that shows the scene's mean luminance at `EYE_KEY`, within `EYE_RANGE` of the base. The case's dark inside, lit by the room's
+ * the exposure that shows the scene's mean luminance at `EYE_KEY`, within `EYE_RANGE` of the base (`core/render/three/eye.ts`, shared with Build
+ * my PC's stage). The case's dark inside, lit by the room's
  * lamps alone, then reads, and a die's bright art does not burn out.
  */
-export const NIGHT_EYE = 1.4,
-  EYE_KEY = 0.04,
-  EYE_RANGE = [0.3, 14] as const;
+export const NIGHT_EYE = 1.4;
 /**
  * The local eye's key in the room's views (`LocalEye.key`; it fades out toward the board view, `Post.setReach`): the light it adapts each part
  * of the picture toward. By day middle grey (`MID`): the walls by the bright glass read. At night lower: the room stays low-key, its pools of

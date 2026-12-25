@@ -132,6 +132,23 @@ describe('ProgramRanks', () => {
     expect(byProgram(item(1, a), item(2, b))).toBeLessThan(0);
   });
 
+  it('ranks at once after a frame that drew a change (a view drawn on demand)', () => {
+    const a = new MeshStandardMaterial(),
+      b = new MeshStandardMaterial(),
+      root = new Group().add(new Mesh(undefined, a), new Mesh(undefined, b));
+    const programs = new Map<threeTypes.Material, number>([
+      [a, 9],
+      [b, 1],
+    ]);
+    const ranks = new ProgramRanks({ properties: { get: (m) => ({ currentProgram: { id: programs.get(m) } }) } });
+    ranks.drew(root);
+    programs.set(a, 1).set(b, 9);
+    ranks.drew(root);
+    expect(byProgram(item(1, a), item(2, b))).toBeGreaterThan(0);
+    ranks.drew(root, true);
+    expect(byProgram(item(1, a), item(2, b))).toBeLessThan(0);
+  });
+
   it("keeps three's own order at Low, from the frame the tier changes", () => {
     const a = new MeshStandardMaterial(),
       b = new MeshStandardMaterial(),

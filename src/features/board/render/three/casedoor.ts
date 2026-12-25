@@ -82,3 +82,16 @@ export function doorWait(kind: CaseKind): number {
   }
   return 1;
 }
+
+/** How near (of a full opening) a panel is to a point of its swing to count as there. */
+const DOOR_NEAR = 0.01;
+
+/**
+ * Has a panel at `t` (0 shut, 1 open; null: the case has none) swung to `to`: at least that far when `open`, at most when not? Build my PC's
+ * steps and the game's parts both wait on this, so no part moves through a panel that is still in its way.
+ */
+export const doorAt = (t: number | null, to: number, open: boolean): boolean =>
+  t === null || (open ? t >= to - DOOR_NEAR : t <= to + DOOR_NEAR);
+
+/** Is a panel at `t` clear of the inside (`doorWait`)? A part's way in or out starts only then, on the stage and in the game. */
+export const doorClear = (kind: CaseKind, t: number | null): boolean => doorAt(t, doorWait(kind), true);

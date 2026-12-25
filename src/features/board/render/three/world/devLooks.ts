@@ -81,7 +81,7 @@ export const devLooks = (w: World): Record<string, unknown> => {
       probe: stage.probe,
     }),
     // the metered eye (the meter's reading, the exposure's factor it asks for, and where it stands now)
-    eye: () => ({ reading: held.reading, metered: held.metered, seen: held.seen }),
+    eye: () => ({ reading: held.eye.reading, metered: held.eye.goal, seen: held.eye.seen }),
     idAt: (x: number, y: number, raw = false) => idAt(w, { clientX: x, clientY: y }, { raw }),
     project: (x: number, y: number, z: number) => project(w, { x, y, z }),
     screenOf: (id: string) => screenOf(w, id),

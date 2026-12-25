@@ -25,6 +25,8 @@ export const uncheap = ({ held }: Core, root: Object3D): void => {
 export const install = (c: Core, m: Machine3D): void => {
   const { held, stage } = c;
   if (held.machine) {
+    // (the side panel stands as the old machine had it: a new build does not shut it and swing it again, as on Build my PC's stage)
+    m.takeDoor(held.machine);
     held.machine.onRouterShell = null;
     uncheap(c, held.machine.root);
     stage.scene.remove(held.machine.root);

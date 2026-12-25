@@ -35,15 +35,14 @@ export interface Change {
 export interface Host {
   readonly root: Object3D;
   holdDetail: (held: readonly Object3D[]) => void;
+  /** False while the side panel is still in a part's way (`Machine3D.doorClear`): the next motion waits, as a step of a Build my PC job does (`door`). */
+  readonly doorClear?: boolean;
 }
 
 /** One motion that waits its turn: what starts it. */
 type Step = () => PartAnim;
 
-/**
- * Starts linking the programs the objects of a phase draw with, their see-through ones too (a part fades on its way: `PartFade`), and gives
- * them: the phase's first motion waits for them, so a fade holds no frame.
- */
+/** Starts linking the programs a phase's objects draw with, the see-through ones too (`PartFade`): its first motion waits for them, so a fade holds no frame. */
 export type Link = (objs: readonly Object3D[]) => Program[];
 
 /** A phase's motions in turn, the objects they move (held in full detail meanwhile), and the programs its first motion waits for (`Link`). */
@@ -159,13 +158,13 @@ function inPhase(m: Host, { gone, came }: Change, board: Board): Phase {
   return { steps: [...steps, last], objs: [...objs, cover] };
 }
 
-/** The next motion in turn starts when none plays (and the programs it waits for have linked). */
+/** The next motion in turn starts when none plays (the programs it waits for have linked, and the side panel is out of its way). */
 function advance(mv: Moves): void {
   if (mv.wait && !linked(mv.wait)) {
     return;
   }
   mv.wait = null;
-  if (mv.anims.length === 0) {
+  if (mv.anims.length === 0 && mv.on?.doorClear !== false) {
     const next = mv.queue.shift();
     if (next) {
       mv.anims.push(next());

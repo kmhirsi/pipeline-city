@@ -224,6 +224,20 @@ describe('a part that came', () => {
     expect(mv.on).toBeNull();
   });
 
+  it('waits for the side panel to swing clear, as a step of a Build my PC job does', () => {
+    const m = { ...host([cpu, ram]), doorClear: false },
+      mv = newMoves();
+    arrive(mv, m, at([cpu, ram], changeOf([cpu], [cpu, ram])));
+    expect(stepMoves(mv, 0.05)).toBe(false);
+    expect(mv.anims).toHaveLength(0);
+    expect(moving(mv)).toBe(true); // (it waits its turn: the frame holds the panel open meanwhile)
+    expect(m.of('dev2').visible).toBe(false);
+    m.doorClear = true;
+    stepMoves(mv, 0.05);
+    expect(mv.anims).toHaveLength(1);
+    expect(m.of('dev2').visible).toBe(true);
+  });
+
   it('plays one part after the other', () => {
     const m = host([cpu, ram]),
       mv = newMoves();

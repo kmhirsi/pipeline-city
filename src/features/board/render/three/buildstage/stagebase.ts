@@ -1,6 +1,7 @@
 // What the constructor makes (`buildstage.ts`) and calls of the later layers, declared for the layers between.
 import type { OrbitView } from '@/core/render/three/camera';
 import type { Post } from '@/core/render/three/post';
+import type { ProgramRanks } from '@/core/render/three/drawsort';
 import type { HandHost, PlugHand } from '../plughand3d';
 import type { BoardLive3D } from '../boardlive3d';
 import type { Lens3D } from '../lens3d';
@@ -12,6 +13,8 @@ export abstract class StageBase extends StageState {
   protected abstract readonly host: HTMLElement;
   protected abstract readonly ctx: RenderContext;
   protected abstract readonly post: Post;
+  /** The materials' program ranks, for the opaque draws' order (`stillFrames`, as the game's world). */
+  protected abstract readonly ranks: ProgramRanks;
   protected abstract readonly lens: Lens3D;
   protected abstract readonly live: BoardLive3D;
   protected abstract readonly hand: PlugHand;

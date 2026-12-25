@@ -2,6 +2,7 @@
 
 import { createRenderContext } from '@/core/render/three/init';
 import { Post } from '@/core/render/three/post';
+import type { ProgramRanks } from '@/core/render/three/drawsort';
 import { startBaker } from '../bake';
 import { PlugHand } from '../plughand3d';
 import { BoardLive3D } from '../boardlive3d';
@@ -18,6 +19,7 @@ declare global {
 export class BuildStage extends StageTeardown {
   protected override readonly ctx: RenderContext;
   protected override readonly post: Post;
+  protected override readonly ranks: ProgramRanks;
   /** The power and airflow lenses (the `powerLens` / `airflowLens` signals), over the machine as in the game. */
   protected override readonly lens: Lens3D;
   /** The board's live layer and the monitor's screen, drawn by the game's own `Live` while the machine is on (`screen`). */
@@ -35,7 +37,7 @@ export class BuildStage extends StageTeardown {
     const { scene, camera, renderer } = this.ctx;
     this.W = Math.max(1, host.clientWidth);
     this.H = Math.max(1, host.clientHeight);
-    lightStudio(scene, renderer);
+    this.ranks = lightStudio(scene, renderer);
     this.post = new Post({ renderer, scene, camera, w: this.W, h: this.H });
     this.warmModels();
     this.lens = new Lens3D(scene, renderer.domElement);

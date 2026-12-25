@@ -27,6 +27,9 @@ export {
   springStep,
 } from './plugmotion';
 
+/** The longest step (s) a frame of the hand takes: a slower frame plays the plug's motion a little late, not in one jump. */
+const HAND_STEP_MAX = 0.05;
+
 export class PlugHand {
   readonly root = new Group();
   private readonly state: handTypes.HandState;
@@ -187,7 +190,11 @@ export class PlugHand {
     return target === null || target === '' ? [] : [target];
   }
 
-  frame(dt: number, cam: threeTypes.PerspectiveCamera): void {
-    handFrame(this.state, { dt, cam });
+  /**
+   * One frame of the hand, `dt` seconds on: a slow frame counts for `HAND_STEP_MAX` at most (the plug's rope stays steady), in the game and on
+   * Build my PC's stage. `rate`: the stage's pace (its steps at 2x, a skip).
+   */
+  frame(dt: number, cam: threeTypes.PerspectiveCamera, rate = 1): void {
+    handFrame(this.state, { dt: Math.min(dt, HAND_STEP_MAX) * rate, cam });
   }
 }
