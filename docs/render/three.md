@@ -127,12 +127,20 @@ Low does not gain (measured with the program order on; Low now has the kept matr
 - The patch is on three's shader chunks, for all renderers of the page. So make each renderer with `litRenderer` (`litrenderer.ts`), also a small one: a plain `WebGLRenderer` draws no light.
 - `threeparts.ts` types the parts of three that its types leave out. `threeparts.test.ts` holds three's version: on a new three, read the listed files again first.
 
+**The short way to draw (`fastdraw.ts`, 2026-12-25).** three draws a mesh the first time. What it did is kept: the program, the material's values, the vertex array. While nothing that three looks at changes, the next draws send only what differs. All but 15 to 30 draws a frame go this way. High, camera in motion, a quarter of the resolution (so that the CPU sets the frame rate), off and on in turn on one page, with other work on the machine: median frame 8.8 to 6.4 ms (room), 17.2 to 12.8 ms (CPU), 23.3 to 11.2 ms (board); Scene pass on the main thread 6.4 to 4.4, 4.1 to 3.0 and 9.5 to 4.5 ms. The scene target is the same bit for bit, day and night.
+
+- A changed `material.version`, texture, `side`, geometry, attribute or index gives the mesh back to three for one draw. A fade, a glow, a colour or a map's strength (`SOFT` in `materiallook.ts`) goes the short way.
+- three always draws: sprites, skinned or morphed meshes, wireframes, physical materials with rare effects, a render to the canvas, a scene with fog or clipping planes.
+- three also draws the first lit mesh of each render: it works out the lights, the shadow maps and the environment.
+- Do not call `gl.useProgram`, `gl.bindVertexArray` or `gl.uniform*` past three inside a render: `fastdraw.ts` does not hear it.
+
+**The walks over the tree (2026-12-25).** `syncWorld` compares 10 numbers an object, not 26: a hook on `Object3D.updateMatrix` tells of a compose between two syncs. The shadow casters' scan does not read a caster that `syncWorld` did not place again. `findById` stops at the object it looks for. On the live scene, with cold caches, `syncWorld` takes 0.58 to 0.22 ms (room) and 0.81 to 0.76 ms (board).
+
 **Not done, measured.**
 
 - **Low's stand-ins join nothing across materials.** `caseShaded` adds `|case` to the program key of each lit material of the Low machine, so `materialKey` gives null and a stand-in made later joins only the meshes of one material object. With `|case` left out of the key (`PURE` in `sharing.ts`), the room view at Low drew 377 meshes, not 510 (the machine 236, not 361). But two things changed in the shots: the cable under the monitor went dark in the room view, and a row of pin tips lost its glint in the board view. The cause is not found. It is the largest cut left at Low.
 - **An atlas for the machine's painted sheets** (MACH-01, above): 113 materials of one mesh each at the room view. This is where the material count is, and a job of its own.
 - **A cull of meshes under a pixel**: 12 draws at the room view (status lights), so no.
-- **The shadow casters' scan** each frame (5 %): it belongs to the shadows.
 
 ## Cheap materials (Low)
 
