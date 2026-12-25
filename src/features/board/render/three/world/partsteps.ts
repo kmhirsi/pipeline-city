@@ -44,9 +44,9 @@ export interface CableHand {
   plugged: (id: string) => boolean;
   /** Pull its plug out and let it lie. */
   pull: (id: string) => Promise<unknown>;
-  /** Pull its plug out if it is in, and take the cable back; run the cable out and push its plug home (`quick`: one of a chain). */
-  out: (id: string, quick: boolean) => Promise<unknown>;
-  in: (id: string, quick: boolean) => Promise<unknown>;
+  /** Pull its plug out if it is in, and take the cable back; run the cable out and push its plug home (`pace`: how many times quicker, one of a chain). */
+  out: (id: string, pace: number) => Promise<unknown>;
+  in: (id: string, pace: number) => Promise<unknown>;
   /** A step is cut short: the hand lets go. */
   stop: () => void;
   /** Keep these cables out of sight until the hand runs them out (`Machine3D.holdBack`), or show them again as they stand. */
@@ -58,7 +58,30 @@ export interface CableHand {
 export const QUICK = 2.5,
   CABLE_QUICK = 1.8;
 /** The next cable of a part starts this long after the last one (s): its plug is about half out by then. */
-export const NEXT_CABLE_S = 0.18;
+const NEXT_CABLE_S = 0.18;
+/** The last cable of a long chain (a big supply has more than ten) starts at this time at the latest (s): they start closer together. */
+const CHAIN_S = 0.45;
+/** How many times quicker the hands move the cables of a chain, and of a long one (more than `LONG` cables). */
+const CHAIN = 1.6,
+  CHAIN_LONG = 2.4,
+  LONG = 4;
+
+/** How long after the last one each cable of a chain of `n` starts (s). */
+export const nextCable = (n: number): number => Math.min(NEXT_CABLE_S, CHAIN_S / Math.max(1, n - 1));
+/** The pace of the hands in a chain of `n` cables. */
+export const chainPace = (n: number): number => {
+  if (n < 2) {
+    return 1;
+  }
+  return n > LONG ? CHAIN_LONG : CHAIN;
+};
+
+/**
+ * What a covered supply's steps wait for, as the time since the step before them began (s; `motion/shell-parts.ts` has their keys). Out: the last
+ * cable is nearly in its hole when the cover's thumbscrews are undone, and gone when the cover lifts; the supply's rear screws come out as the cover
+ * leaves. In: the supply comes as the cover fades, the cover comes back as the supply is slid home, and the cables run out as it is screwed on.
+ */
+const SUPPLY = { out: { cover: 0.35, part: 0.3 }, in: { part: 0.85, cover: 0.9, cables: 0.4 } } as const;
 
 /** How the steps play: the way, the board they play on (out: as it stood with the parts; in: as it stands with them), and the hand for the cables. */
 interface How {
@@ -113,10 +136,11 @@ const stepOf =
 
 /** The hand's steps on the cables `ids` of the parts that move: each cable is taken back or run out whole, and the next one starts soon after it. */
 function reelSteps(hand: CableHand, ids: readonly string[], dir: Dir): Step[] {
-  const quick = ids.length > 1;
+  const pace = chainPace(ids.length),
+    after = nextCable(ids.length);
   return ids.map((id, i) => {
-    const step = handStep(hand, { id, dir }, async () => hand[dir](id, quick));
-    return i > 0 ? Object.assign(step, { after: NEXT_CABLE_S }) : step;
+    const step = handStep(hand, { id, dir }, async () => hand[dir](id, pace));
+    return i > 0 ? Object.assign(step, { after }) : step;
   });
 }
 
@@ -137,14 +161,14 @@ function mainsSteps(hand: CableHand, dir: Dir): Mains {
       beside: [],
       last: [
         Object.assign(
-          step(async () => hand.in(MAINS, true)),
+          step(async () => hand.in(MAINS, CHAIN)),
           { after: NEXT_CABLE_S },
         ),
       ],
     };
   }
   const pull = step(async () => hand.pull(MAINS)),
-    reel = step(async () => hand.out(MAINS, false));
+    reel = step(async () => hand.out(MAINS, 1));
   return {
     beside: hand.plugged(MAINS) ? [Object.assign(pull, { beside: true })] : [],
     last: [Object.assign(reel, { beside: true })],
@@ -217,11 +241,17 @@ function hoseSteps(h: How['hoses'], dir: Dir): Steps {
     : { steps: [() => startHoses(h, dir)], objs: h.objs };
 }
 
+/** The first of these steps starts `after` seconds after the step before it, while that one still plays. */
+function early({ steps, objs }: Steps, after: number | undefined): Steps {
+  const [first, ...rest] = steps;
+  return first && after !== undefined ? { steps: [Object.assign(first, { after }), ...rest], objs } : { steps, objs };
+}
+
 /**
  * The parts `devs` of the machine under `root` go out or come in. A part that is not built in the machine (the monitor is the room's) or that
  * stands hidden on its way out (it left already) has no step. The cables of the parts that move go out before them and come in after them, with
  * the parts' cover between the two (`How.cover`; none comes off when no part goes). A loop's hoses come off first of all, and go on right after
- * the parts, before the cables, as in a Build my PC job.
+ * the parts, before the cables, as in a Build my PC job. A covered supply's steps overlap (`SUPPLY`).
  */
 export function partSteps(root: Object3D, devs: readonly DeviceSnap[], how: How): Steps {
   const own = ownSteps(root, inOrder(how.board, devs, how.dir), how),
@@ -232,6 +262,18 @@ export function partSteps(root: Object3D, devs: readonly DeviceSnap[], how: How)
     first: Steps = { steps: cover?.first ? [cover.first] : [], objs: [] },
     hoses = hoseSteps(moves ? how.hoses : null, how.dir),
     last: Steps = { steps: cables.last, objs: [] },
-    order = how.dir === 'out' ? [hoses, cables, between, own, last] : [first, own, hoses, between, cables, last];
+    { out, in: into } = SUPPLY,
+    lap = <T>(s: T): T | undefined => (cover ? s : undefined),
+    order =
+      how.dir === 'out'
+        ? [hoses, cables, early(between, lap(out.cover)), early(own, lap(out.part)), last]
+        : [
+            first,
+            early(own, cover?.first ? into.part : undefined),
+            hoses,
+            early(between, lap(into.cover)),
+            early(cables, lap(into.cables)),
+            last,
+          ];
   return { steps: order.flatMap((x) => x.steps), objs: order.flatMap((x) => x.objs) };
 }

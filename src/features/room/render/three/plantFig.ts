@@ -8,7 +8,7 @@ import type { V3 } from '@/core/render/three/rope';
 import { floorShadow } from './furniture/shapes';
 import { BARK, STEM } from './palette';
 import { UP, rnd, turn } from './plantKit';
-import { aimed, leafBlade, leafMats, leafTex } from './plantLeaves';
+import { aimed, keptLeaf, leafBlade, leafMats } from './plantLeaves';
 import { figPot } from './plantPots';
 
 /** The trunk and its two branches, from the soil at (x, top, z): tapered, a little crooked. */
@@ -44,20 +44,22 @@ interface Foliage {
   n: number;
 }
 
+/** The fig's leaf, painted once a page. */
+const figTex = keptLeaf('#3f6e34', '#a9c98a', {
+  veins: 9,
+  extra: (c, w, h) => {
+    // the fig's gloss: a few broad pale smears
+    for (let k = 0; k < 6; k++) {
+      c.fillStyle = 'rgba(255,255,255,0.05)';
+      c.beginPath();
+      c.ellipse(w * (0.25 + rnd() * 0.5), h * rnd(), w * 0.25, h * 0.08, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  },
+});
+
 function foliage(g: Group, bark: threeTypes.Material): Foliage {
-  const tex = leafTex('#3f6e34', '#a9c98a', {
-    veins: 9,
-    extra: (c, w, h) => {
-      // the fig's gloss: a few broad pale smears
-      for (let k = 0; k < 6; k++) {
-        c.fillStyle = 'rgba(255,255,255,0.05)';
-        c.beginPath();
-        c.ellipse(w * (0.25 + rnd() * 0.5), h * rnd(), w * 0.25, h * 0.08, 0, 0, Math.PI * 2);
-        c.fill();
-      }
-    },
-  });
-  const leaves = leafMats(tex, 0.36),
+  const leaves = leafMats(figTex(), 0.36),
     stalk = mat(STEM, { roughness: 0.6 }),
     knob = new IcosahedronGeometry(1, SEG.nodeDetail);
   const shapes = [0, 1, 2, 3].map((k) =>

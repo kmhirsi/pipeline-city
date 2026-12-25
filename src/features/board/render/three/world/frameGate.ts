@@ -6,10 +6,13 @@ import { snapshot } from '@/app/store';
 import { bootStage } from '@/app/boot';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import type * as compileTypes from '@/core/render/three/compile';
+import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
 import { install } from './build';
 import { resetWatches } from './clock';
 import { landed } from './partplay';
+import { kitSteps } from './part-kit';
 import type { World } from './world';
 import type { Graphics } from './types';
 
@@ -48,16 +51,33 @@ const coveredTick = (w: World, now: number): boolean => {
   return false;
 };
 
+/** What a tick takes for the first uses (ms): nothing is drawn meanwhile, and the page has its turn between. */
+const PRIME_MS = 12;
+
+/** Are all the programs of the new picture linked and used once? A first use at the draw waits for the uploads of the whole scene (`prime`). */
+const ready = (w: World, linking: compileTypes.Program[]): boolean => {
+  const { held, clock } = w;
+  // (the programs of the parts that may come later start while the driver links the picture's: `part-kit.ts`)
+  if (held.kit && sliceOf(held.kit)) {
+    held.kit = null;
+  }
+  if (held.kit || !linked(linking)) {
+    if (!clock.revealed) {
+      bootStage('Preparing the shaders', 0.38 + (0.52 * linking.filter((p) => programDone(p)).length) / linking.length);
+    }
+    return false;
+  }
+  held.priming ??= [...new Set(linking)];
+  return prime(held.priming, PRIME_MS);
+};
+
 /** A new picture's programs still link: nothing is drawn (the canvas keeps its last picture; the boot screen covers the first). */
 const linkingTick = (w: World, now: number): boolean => {
   const { linking } = w.held;
   if (!linking) {
     return false;
   }
-  if (!linked(linking)) {
-    if (!w.clock.revealed) {
-      bootStage('Preparing the shaders', 0.38 + (0.52 * linking.filter((p) => programDone(p)).length) / linking.length);
-    }
+  if (!ready(w, linking)) {
     w.clock.last = now;
     return true;
   }
@@ -103,11 +123,13 @@ export const warmStep = (w: World, now: number): boolean => {
     ...stage.probe.startPrograms(renderer),
   ];
   held.linking = linking;
-  if (!linked(linking)) {
-    return true;
-  }
-  drawn(w, now);
-  return false;
+  held.priming = null;
+  // (Low draws cheaper materials, made once the parts stand: the kit's are not what it draws)
+  const add = (made: readonly compileTypes.Program[]): void => {
+    linking.push(...made);
+  };
+  held.kit = held.machine && held.cheaps.size === 0 ? kitSteps(stage, held.machine, add) : null;
+  return linkingTick(w, now);
 };
 
 /** A new machine whose programs have linked takes the old one's place. */

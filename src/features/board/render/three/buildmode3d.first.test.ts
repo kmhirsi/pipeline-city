@@ -112,6 +112,7 @@ vi.mock<Record<string, unknown>>(import('@/core/render/three/post'), () => ({
 vi.mock<Record<string, unknown>>(import('./lens3d'), () => ({
   Lens3D,
 }));
+vi.mock<Record<string, unknown>>(import('./world/part-kit'), () => ({ kitSteps: () => [].values() }));
 
 const TICK = 17; // ms; a little over 1/60 s, so the 60 fps gate lets every tick pass
 

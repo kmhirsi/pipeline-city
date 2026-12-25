@@ -110,6 +110,7 @@ vi.mock<Record<string, unknown>>(import('@/core/render/three/post'), () => ({
 vi.mock<Record<string, unknown>>(import('./lens3d'), () => ({
   Lens3D,
 }));
+vi.mock<Record<string, unknown>>(import('./world/part-kit'), () => ({ kitSteps: () => [].values() }));
 
 /** What the tests drive: the stage's protected frame, and its status. */
 interface Frame {

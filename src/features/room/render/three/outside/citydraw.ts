@@ -16,6 +16,13 @@ export class CityDraw extends ViewState {
   /** The hour and the clock of the last frame (another city takes the window at them). */
   at = { hour: 0, t: 0 };
 
+  /** The GPU lost its pictures (a lost context): the sky's light, the sun's shadow and the window's picture are drawn again. */
+  redrawAll(): void {
+    this.key = -1;
+    this.sunMap.ask();
+    this.live = null;
+  }
+
   /** One frame more. */
   protected count(hour: number, t: number): void {
     this.age++;

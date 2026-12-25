@@ -79,6 +79,10 @@ export class LightMeter {
   }
 
   private start(r: threeTypes.WebGLRenderer, picture: threeTypes.Texture): void {
+    // (a read on a lost context never ends: the meter would stay busy, and the eye blind, for good)
+    if (r.getContext().isContextLost()) {
+      return;
+    }
     const was = r.getRenderTarget();
     this.source.value = picture;
     r.setRenderTarget(this.target);

@@ -136,6 +136,7 @@ function stage(): BuildStage {
     holdDetail: () => {
       /* no-op */
     },
+    prepare: () => null,
     lod: () => {
       /* no-op */
     },

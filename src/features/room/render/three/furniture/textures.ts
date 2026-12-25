@@ -1,7 +1,7 @@
 // The furniture's painted textures: woven cloth (`weave`, `woven`), wood veneer (`oak`) and the relief of a painted map (`relief`).
 import { NoColorSpace } from 'three';
-import { paint } from '@/core/render/three/geometry';
-import { rnd } from './seed';
+import { kept, paint } from '@/core/render/three/geometry';
+import { rnd, shared } from './seed';
 import type { Texture } from './types';
 
 /** How deep a weave's threads are (`relief`, in its texels). */
@@ -14,6 +14,10 @@ export function woven(
   const map = weave(base, o);
   return { map, normalMap: relief(map, WEAVE_DEPTH) };
 }
+
+/** `woven`, painted once a page and shared between the rooms (`kept`). */
+export const keptWoven = (...cloth: Parameters<typeof woven>): (() => ReturnType<typeof woven>) =>
+  shared.paced(kept(() => woven(...cloth)));
 
 /** Cloth: a fine weave with a slub here and there. */
 export function weave(base: string, o: { repeat?: [number, number] } = {}): Texture | null {

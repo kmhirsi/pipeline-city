@@ -1,9 +1,10 @@
 // The plants' leaves (`plants3d.ts`): the blade, its painted face and relief, its materials and its placing.
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Mesh, Vector3 } from 'three';
 import type * as threeTypes from 'three';
-import { paint, place, shareTex } from '@/core/render/three/geometry';
+import { kept, paint, place, shareTex } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { relief } from './furniture/textures';
+import { plantStream } from './plantKit';
 
 /** A leaf's half width (a share of its full half width) at u, from its base (0) to its tip (1). */
 const OUTLINE = {
@@ -134,6 +135,10 @@ export function leafTex(
   });
   return { map, normalMap: relief(height, VEIN_DEPTH) };
 }
+
+/** `leafTex`, painted once a page and shared between the rooms (`kept`). */
+export const keptLeaf = (...leaf: Parameters<typeof leafTex>): (() => LeafSheets) =>
+  plantStream.paced(kept(() => ({ ...leafTex(...leaf) })));
 
 /** The leaves' three tints over one leaf map: fresh, pale, dusty. */
 export const LEAF_TINTS = [0xff_ff_ff, 0xd7_e4_c9, 0xae_bb_9f] as const;

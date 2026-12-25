@@ -1,6 +1,7 @@
 // The room and the machine built again from the snapshot (board3d.ts `rebuild`): a new room when its tiers change; when the machine's key does,
 // the machine follows (`follow.ts`: a patch or a new machine, with the parts' motions), else only the cables that moved hang again. A new board or
 // case is built beside the old one, plays its way out before the change and its way in after it (`shellmove.ts`, `shellbuild.ts`).
+import { fitting } from '@/app/interaction';
 import type { Room3D } from '@/features/room/render/three/room3d';
 import type { Snapshot } from '@/worker/protocol';
 import { machineKey } from '../machine3d';
@@ -9,7 +10,7 @@ import { followMachine, keepMachine, partsMove, stepParts } from './follow';
 import { freeReplaced, madeFor } from './oldroom';
 import { newRoom, takeBuild } from './roomswap';
 import type * as roomswapTypes from './roomswap';
-import { shellArrives, shellAsks, shellLeaves, shellShut } from './shellmove';
+import { shellArrives, shellAsks, shellLeaves, shellPlays, shellShut } from './shellmove';
 import type * as shellmoveTypes from './shellmove';
 import type { Core } from './world';
 
@@ -90,5 +91,7 @@ export function movesStep(c: Core, dt: number): boolean {
   }
   // (a case lifts with its side panel shut)
   c.held.machine?.holdShut(shellShut(c));
+  // (the PC's tag says that a new board or case is made ready and moves in)
+  fitting.value = c.held.build !== null || shellPlays(c);
   return partsMove(c);
 }

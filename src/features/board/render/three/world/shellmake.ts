@@ -34,20 +34,43 @@ async function makeRoom(c: Core, aside: Aside): Promise<Room3D> {
   return room;
 }
 
+/** The new machine, with no room round it yet. */
+async function makeMachine({ stage }: Core, aside: Aside): Promise<void> {
+  const { b, s, slices } = aside;
+  aside.enter();
+  b.machine = await Machine3D.make(s, roomGeo(), { q: stage.bakes, chips: b.chips, inRoom: true, ...slices });
+  aside.back();
+}
+
+/**
+ * The room and the machine, in turns: neither reads the other, and the room waits for its workers part of the time (`SHADING`). Both have ended
+ * when this does, whatever way, so nothing is made after a build that failed.
+ */
+async function makeBoth(c: Core, aside: Aside): Promise<void> {
+  const { b } = aside,
+    room = async (): Promise<void> => {
+      b.room = await makeRoom(c, aside);
+      aside.back();
+    };
+  const parts = [...(b.whole ? [room()] : []), makeMachine(c, aside)];
+  await Promise.allSettled(parts);
+  await Promise.all(parts); // (throws the first failure)
+}
+
 /** The whole build. It ends early when it is dropped: what it has made is in `aside.b` then. */
 export async function makeShell(c: Core, aside: Aside): Promise<void> {
   const { held, stage } = c,
-    { b, s, slices } = aside;
+    { b } = aside;
   // (the click that asked for it has its frame first)
   await aside.turn();
   if (aside.off) {
     return;
   }
-  b.room = b.whole ? await makeRoom(c, aside) : null;
-  const room = b.room ?? held.room;
-  const m = await Machine3D.make(s, roomGeo(), { q: stage.bakes, chips: b.chips, inRoom: true, ...slices });
-  b.machine = m;
-  const shown = held.machine;
+  await makeBoth(c, aside);
+  aside.enter();
+  const room = b.room ?? held.room,
+    { machine: m } = b,
+    shown = held.machine;
   if (!m || !room || !shown) {
     return;
   }

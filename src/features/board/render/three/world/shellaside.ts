@@ -72,21 +72,23 @@ export class Aside {
     }
   }
 
-  /** The page's turn: a task of its own. `label`: the room's step that comes next. */
-  readonly turn = async (label?: string): Promise<void> => {
+  /** The page's turn: a task of its own. */
+  readonly turn = async (): Promise<void> => {
+    this.back();
+    await turn();
+    this.enter();
+  };
+
+  /** The same, for the room's build, which ends by an error only. `label`: its step that comes next; the machine builds on between them. */
+  readonly roomTurn = async (label?: string): Promise<void> => {
     this.shading = label === undefined ? this.shading : label === SHADING;
     this.back();
     await turn();
-    if (!this.shading) {
-      this.enter();
-    }
-  };
-
-  /** The same, for the room's build, which ends by an error only. */
-  readonly roomTurn = async (label?: string): Promise<void> => {
-    await this.turn(label);
     if (this.off) {
       throw new Error('the swap is off');
+    }
+    if (!this.shading) {
+      this.enter();
     }
   };
 }
