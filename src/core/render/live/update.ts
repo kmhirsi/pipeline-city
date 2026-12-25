@@ -9,9 +9,9 @@ import {
   hasTpm,
   keyChain,
   slotChain,
+  cardLeads,
 } from './features';
 import { clamp } from './consts';
-import { updateGpuFrame, updateOsScreen } from './osScreen';
 import { updatePower } from './power';
 import type { Cpu } from './types';
 import type { LiveState } from './state';
@@ -150,7 +150,7 @@ function fireVideo(s: LiveState, snap: Snapshot): void {
 /** Cards on the PCIe slots (the host copies in, the card computes inside, the result is copied out) and network transfers. */
 function armCards(s: LiveState, snap: Snapshot): void {
   for (const g of snap.gpus ?? []) {
-    if (g.phase === 'in' || g.phase === 'out') {
+    if ((g.phase === 'in' || g.phase === 'out') && !cardLeads(g.slot)) {
       arm(s, `gpu:${g.slot}`, { hops: slotChain(g.slot, g.phase === 'in') });
     }
     // the card is drawing the picture the cable carries
@@ -229,8 +229,6 @@ export function update(s: LiveState, snap: Snapshot | null, now: number): void {
   armCards(s, snap);
   firePower(s, snap, cpu);
   s.keyActivity = snap.keyActivity ?? 'none';
-  updateGpuFrame(s, snap);
-  updateOsScreen(s, snap);
   settle(s, snap);
   updatePower(s, snap, cpu);
 }

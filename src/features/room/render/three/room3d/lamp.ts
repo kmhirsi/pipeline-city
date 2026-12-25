@@ -10,7 +10,7 @@ import type { Build } from './types';
 export function deskLamp({ room, R, g, ys, deskTop }: Build): void {
   const lx = g.lamp.x;
   const { head, mouth } = g.lamp;
-  room.lamp = lamp({ base: { x: lx, y: ys }, elbow: { x: lx - 1300, y: ys - 3900 }, head, mouth, z: 2600 });
+  room.lamp = lamp({ base: { x: lx, y: ys }, elbow: { x: lx - 1300, y: ys - 4350 }, head, mouth, z: 2600 });
   mergeWithin(room.lamp.root, { twin: room.envTwin, pbr: true });
   R.add(room.lamp.root);
   const [mx, my, mz] = room.lamp.mouth;

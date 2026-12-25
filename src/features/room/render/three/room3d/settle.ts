@@ -6,6 +6,7 @@ import { tag, unseen } from '@/core/render/three/pick';
 import { MONITOR } from '@/features/board/render/layout/layout';
 import { MONITOR_Z } from '../roomplan';
 import { settleBake, shareRoom } from './bake';
+import { keyPrograms } from './keyprograms';
 import type { RoomParts } from './types';
 
 /**
@@ -19,6 +20,8 @@ function settleRoom(room: RoomParts): void {
     'display0',
   );
   room.root.add(unseen(room.monitorSpot));
+  // (after the room's reflections took its materials: a key made later has none of their patches, and these must be as such a key's)
+  room.keys.add(keyPrograms());
   room.ready = settleBake(room);
 }
 

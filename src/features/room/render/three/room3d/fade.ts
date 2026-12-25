@@ -49,6 +49,21 @@ function showShellShadows(room: RoomParts): void {
   room.shellCasters = [];
 }
 
+/** The shell's lights at what is left of the shell and at the router's status. */
+function lightShell(room: RoomParts): void {
+  for (const g of room.shellGlows) {
+    g.m.emissiveIntensity = g.i * room.routerAlpha * room.routerStatus;
+  }
+}
+
+/** The router's front row, its power: lit with a plan on its line, dim without, as on the studio's wall (`statusLevel`). `share`: of its full light. */
+export function setRouterStatus(room: RoomParts, share: number): void {
+  if (share !== room.routerStatus) {
+    room.routerStatus = share;
+    lightShell(room);
+  }
+}
+
 /**
  * The zoom takes the router's shell away to show the board inside it (`Machine3D.onRouterShell`): `a` is how much of the shell is left, 1 whole to 0 gone. Its jacks, its plinth and its feet stay.
  * A shell that is mostly gone casts no shadow on the board (a shadow map ignores opacity).
@@ -61,9 +76,7 @@ export function setRouterShell(room: RoomParts, a: number): void {
   const was = room.routerAlpha;
   room.routerAlpha = a;
   fadeTree(sh, a);
-  for (const g of room.shellGlows) {
-    g.m.emissiveIntensity = g.i * a;
-  }
+  lightShell(room);
   if (was > 0.5 && a <= 0.5) {
     hideShellShadows(room, sh);
   } else if (was <= 0.5 && a > 0.5) {

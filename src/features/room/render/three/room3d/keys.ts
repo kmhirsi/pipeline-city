@@ -1,113 +1,178 @@
 // The client keys in the room: the heap on the desk (`heap.ts`), one key a waiting job, each on a place of its own; a new key's letter that
-// brings it onto the heap, and a finished key's letter that takes it back out of the USB port (`flight.ts`, `mailStep`).
-import { Quaternion, Vector3 } from 'three';
-import { disposeTree } from '@/core/render/three/geometry';
-import { USB_PORT } from '@/features/board/render/layout/layout';
-import { nextKey } from '@/features/jobs/ui/nextKey';
+// brings it onto the heap, and a finished key's letter that takes it back out of the USB port (`flight.ts`); a key carried from its place to the
+// port, or back to its place when it is pulled out unserved (`carry.ts`).
 import { lanyardColour } from '../../desk/props/props';
-import { BOARD_Z } from '../roomplan';
-import { makeFlight, poseFlight, stageAt } from './flight';
-import { drawHeap, slotPose } from './heap';
-import { slotFor } from './heapslots';
-import type { Flight, KeySnap, RoomParts } from './types';
+import { dropCarry, fadeCarry, lyingFade, makeCarry, stepCarry } from './carry';
+import { dropFlight, makeFlight, stageAt, stepFlight, takeOut } from './flight';
+import { deskPlace, placeKeys, redraw } from './heapkeys';
+import { fromHand, sendHome, stepHand } from './keyhand';
+import { PORT_END, PORT_Q } from './portkey';
+import type { KeyHeap, KeySnap, RoomParts } from './types';
 
-/** A plugged key's end of the path: its centre with the plug seated in the port, pulled out west first; lying on its side as the port holds it. */
-const PORT_END = {
-  at: { x: USB_PORT.x - 380, y: -(USB_PORT.y + USB_PORT.h / 2), z: BOARD_Z + 600 },
-  from: { x: -900, y: 0, z: 0 },
-};
-const PORT_Q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
-
-/** Draw the heap again: the keys that have a place and are not in the air, named for the pick by the key a click takes. */
-function redraw(room: RoomParts): void {
-  const { tray, plugged } = room.held,
-    flying = new Set(room.flights.filter((f) => !f.out).map((f) => f.id)),
-    lying = tray.flatMap((k) => {
-      const slot = room.slotOf.get(k.id) ?? -1;
-      return slot < 0 || flying.has(k.id) ? [] : [{ slot, col: lanyardColour(k) }];
-    }),
-    next = plugged ? undefined : nextKey(tray);
-  drawHeap(room, lying, next ? `key:${next.id}` : 'tray');
+/** A key in the port as the room remembers it. */
+interface Held {
+  id: number;
+  col: string;
 }
 
-/** Take a letter away: off the room and its meshes freed. */
-function drop(f: Flight): void {
-  for (const o of [f.env, f.key]) {
-    o.removeFromParent();
-    disposeTree(o);
-  }
+/** The queue and the port as a snapshot has them. */
+interface Queue {
+  tray: readonly KeySnap[];
+  plugged: Held | null;
 }
 
-/** Give each key a place on the heap (a key keeps its place while it waits), and free the places of the keys that left. */
-function placeKeys(room: RoomParts, tray: readonly KeySnap[]): void {
-  const ids = new Set(tray.map((k) => k.id));
-  for (const id of room.slotOf.keys()) {
-    if (!ids.has(id)) {
-      room.slotOf.delete(id);
-    }
+/** The game's usual speed (`DEFAULT_SPEED`, `app/store.ts`): the keys move in real time up to it, and at most `FASTEST` times that in a faster game. */
+const USUAL = 4,
+  FASTEST = 3;
+
+/** The key goes into the port: from its place, out of its letter while that still brings it, or it turns round on its way back. */
+function carryIn(room: RoomParts, h: KeyHeap, { id, col }: Held): void {
+  const back = room.carries.find((c) => c.id === id);
+  if (back) {
+    back.to = 1;
+    return;
   }
-  for (const k of tray) {
-    if (!room.slotOf.has(k.id)) {
-      const taken = new Set(room.slotOf.values());
-      room.slotOf.set(k.id, slotFor(k.id, taken));
-    }
+  if (room.known?.has(id) !== true) {
+    return; // (a loaded game: the key is in the port)
   }
+  const letter = room.flights.find((f) => f.id === id && !f.out && !f.taken);
+  let at = fromHand(room, id) ?? deskPlace(room, h, id);
+  if (letter) {
+    const { x, y, z } = letter.key.position;
+    at = { end: { at: { x, y, z }, from: { x: 0, y: 700, z: 0 } }, q: letter.key.quaternion, fade: false };
+    takeOut(letter);
+  }
+  room.carries.push(makeCarry(room.keys, { id, col, to: 1 }, at));
+}
+
+/** The key left the port unserved: back to its place, or it turns round on its way in. */
+function carryBack(room: RoomParts, h: KeyHeap, { id, col }: Held): void {
+  const c = room.carries.find((x) => x.id === id);
+  if (c) {
+    c.to = -1;
+    return;
+  }
+  room.carries.push(makeCarry(room.keys, { id, col, to: -1 }, deskPlace(room, h, id)));
 }
 
 /** The letters a change of the queue starts: one for each new key (onto its place), one for a key that left the port and the queue (back out). */
-function startFlights(room: RoomParts, tray: readonly KeySnap[], gone: { id: number; col: string } | null): void {
-  const ids = new Set(tray.map((k) => k.id)),
-    keep = room.flights.filter((f) => f.out || ids.has(f.id));
-  for (const f of room.flights.filter((x) => !keep.includes(x))) {
-    drop(f);
-  }
-  room.flights = keep;
-  const h = room.heap;
-  if (!room.known || !h) {
-    return;
-  }
+function startFlights(room: RoomParts, h: KeyHeap, { tray, gone }: { tray: Queue['tray']; gone: Held | null }): void {
+  const stage = stageAt(h.top, false);
   for (const k of tray) {
-    const slot = room.slotOf.get(k.id) ?? -1;
-    if (!room.known.has(k.id) && slot >= 0) {
-      const { p, q } = slotPose(h, slot),
-        end = { at: { x: p.x, y: p.y, z: p.z }, from: { x: 0, y: 700, z: 0 } };
-      room.flights.push(makeFlight(room.keys, { id: k.id, col: lanyardColour(k), end, q }, false));
+    if (room.known?.has(k.id) === false && k.id !== gone?.id && (room.slotOf.get(k.id) ?? -1) >= 0) {
+      const { end, q } = deskPlace(room, h, k.id);
+      room.flights.push(makeFlight(room.keys, { id: k.id, col: lanyardColour(k), end, q }, { stage, out: false }));
     }
   }
-  if (gone && !ids.has(gone.id)) {
-    room.flights.push(makeFlight(room.keys, { ...gone, end: PORT_END, q: PORT_Q }, true));
+  if (gone && tray.every((k) => k.id !== gone.id)) {
+    room.flights.push(
+      makeFlight(room.keys, { ...gone, end: PORT_END, q: PORT_Q }, { stage: stageAt(h.top, true), out: true }),
+    );
   }
+}
+
+/**
+ * The keys that are gone (another game, a declined key, a client who takes a late one back): their letters go, and a carried one fades out. A key
+ * on its way in stays while its letter out waits for it.
+ */
+function dropStale(room: RoomParts, { tray, plugged }: Queue, gone: Held | null): void {
+  const ids = new Set([plugged?.id, gone?.id, ...tray.map((k) => k.id)]),
+    leaving = new Set(room.flights.filter((f) => f.out).map((f) => f.id)),
+    letters = room.flights.filter((f) => !f.out && !f.taken && !ids.has(f.id)),
+    carries = room.carries.filter((c) => !ids.has(c.id) && !leaving.has(c.id));
+  for (const f of letters) {
+    dropFlight(f);
+  }
+  for (const c of carries) {
+    fadeCarry(c);
+  }
+  room.flights = room.flights.filter((f) => !letters.includes(f));
+  fadeLying(room, ids, new Set([...letters, ...carries].map((x) => x.id)));
+}
+
+/** The keys that leave the queue where they lie (declined, or late), or out of the hand: each fades there. `ids`: the ones that stay; `seen`: the ones that fade already. */
+function fadeLying(room: RoomParts, ids: ReadonlySet<number | undefined>, seen: ReadonlySet<number>): void {
+  const h = room.heap;
+  for (const k of room.held.tray) {
+    if (h && !ids.has(k.id) && !seen.has(k.id) && (room.slotOf.get(k.id) ?? -1) >= 0) {
+      const at = fromHand(room, k.id) ?? deskPlace(room, h, k.id);
+      room.carries.push(lyingFade(room.keys, { id: k.id, col: lanyardColour(k) }, at));
+    }
+  }
+}
+
+/** Start what moves when the queue or the port changes from what the room showed. */
+function follow(room: RoomParts, h: KeyHeap, q: Queue): void {
+  const was = room.held.plugged,
+    gone = was && was.id !== q.plugged?.id ? was : null;
+  dropStale(room, q, gone);
+  if (q.plugged && q.plugged.id !== was?.id) {
+    carryIn(room, h, q.plugged);
+  }
+  placeKeys(room, q.tray);
+  if (!room.known) {
+    return;
+  }
+  if (gone && q.tray.some((k) => k.id === gone.id)) {
+    carryBack(room, h, gone);
+  }
+  startFlights(room, h, { tray: q.tray, gone });
 }
 
 /** The keys as the snapshot has them: the queue (`tray`, oldest first) on the heap, and the key in the port. */
 export function setKeys(room: RoomParts, tray: readonly KeySnap[], plugged: KeySnap | null): void {
   const key = `${tray.map((k) => `${k.id}:${k.type}`).join(',')}|${plugged?.id ?? '-'}`;
-  if (key === room.keysKey) {
+  if (key === room.keysKey || !room.heap) {
     return;
   }
   room.keysKey = key;
-  const was = room.held.plugged,
-    gone = was && was.id !== plugged?.id ? was : null;
-  placeKeys(room, tray);
-  startFlights(room, tray, gone);
+  const q = { tray, plugged: plugged ? { id: plugged.id, col: lanyardColour(plugged) } : null };
+  follow(room, room.heap, q);
   room.known = new Set(tray.map((k) => k.id));
-  room.held = { tray, plugged: plugged ? { id: plugged.id, col: lanyardColour(plugged) } : null };
+  room.held = q;
   redraw(room);
 }
 
-/** The mail, on the game's clock (it stops with the pause): each letter a step; a letter that is over leaves, and its key lies on the heap. */
-export function mailStep(room: RoomParts, t: number): void {
-  if (room.flights.length === 0 || !room.heap) {
+/** The key the room carries into the port now: the machine does not show it there yet. Null: none. */
+export function keyInAir(room: RoomParts): number | null {
+  const id = room.held.plugged?.id;
+  return room.carries.find((c) => c.id === id)?.id ?? null;
+}
+
+/** The time the keys' moves take in a frame of `dt` seconds in which the game's clock ran `game`: the frame's own, or more in a fast game. */
+const moveTime = (game: number, dt: number): number => Math.min(Math.max(game / USUAL, dt), FASTEST * dt);
+
+/**
+ * A frame of the keys in the air; `t`: the game's clock (s). A new key's letter stops with the pause. A carry and a letter out go on, so no key
+ * hangs in the port that the next one goes into. What is over leaves, and its key lies on the heap.
+ */
+export function mailStep(room: RoomParts, t: number, dt: number): void {
+  const game = Math.max(0, t - (room.mailAt ?? t)),
+    hand = moveTime(game, dt),
+    mail = game > 0 ? hand : 0;
+  room.mailAt = t;
+  if (stepHand(room, dt)) {
+    redraw(room);
+  }
+  if (room.flights.length + room.carries.length === 0) {
     return;
   }
-  const stage = stageAt(room.heap.top),
-    over = room.flights.filter((f) => poseFlight(f, t, stage));
-  if (over.length === 0) {
-    return;
+  const there = room.carries.filter((c) => stepCarry(c, hand));
+  room.carries = room.carries.filter((c) => !there.includes(c));
+  // (a key finished before it was in: its letter waits for it)
+  const waits = new Set(room.carries.map((c) => c.id)),
+    over = room.flights.filter((f) => !(f.out && waits.has(f.id)) && stepFlight(f, f.out ? hand : mail));
+  room.flights = room.flights.filter((f) => !over.includes(f));
+  for (const c of there) {
+    if (!sendHome(room, c)) {
+      dropCarry(c);
+    }
   }
   for (const f of over) {
-    drop(f);
+    dropFlight(f);
   }
-  room.flights = room.flights.filter((f) => !over.includes(f));
-  redraw(room);
+  if (there.length + over.length > 0) {
+    placeKeys(room, room.held.tray);
+    redraw(room);
+  }
 }

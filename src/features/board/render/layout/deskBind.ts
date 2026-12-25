@@ -9,29 +9,37 @@ import * as caseBind from './caseBind';
 type Rect = base.Rect;
 
 // ---- monitor (west of the board, big, 16:9 screen) ----
-/** The monitor is drawn and laid out at its design size (3300 x 1995, screen 3120 x 1755) and scaled by this factor: an 18.5 inch monitor (9900 units, 430 mm at the machine's 23 units a mm, as every PC part; its 3D body is `monitor3d.ts`) next to the case. */
-export const MONITOR_K = 3;
+/** The monitor is drawn and laid out at its design size (`MONITOR_D`, its screen `SCREEN_D`) and scaled by this factor: a 27 inch monitor (14,073 units, 612 mm at the machine's 23 units a mm, as every PC part; its 3D bodies are `monitor3d.ts` and `monitorterm.ts`) next to the case. */
+export const MONITOR_K = 3.82;
+/** The monitor's design size: a border of 42 round the screen (7 mm), a chin of 76 under it. */
+export const MONITOR_D: { w: number; h: number; border: number } = { w: 3684, h: 2143, border: 42 };
+/** The place the text monitor takes in it at the design size, on the same middle and bottom edge (548 x 320 mm; its shell is narrower: `monitorterm.ts`). */
+export const TEXT_D: { w: number; h: number } = { w: 3300, h: 1927 };
 /** The monitor's east edge: the gap between it and the case holds the mug, then the cables' trunks by the case's rear wall. */
 export const MONITOR_EAST: number = boardlayout.IO_X - 2300;
-/** The screen's design size: the text and the OS screen are laid out in it, inside a container scaled by `MONITOR_K`. */
-export const SCREEN_D: { w: number; h: number } = { w: 3120, h: 1755 };
+/** The screen's design size (16:9; a 27 inch picture, 598 x 336 mm). */
+export const SCREEN_D: { w: number; h: number } = { w: 3600, h: 2025 };
 /** Furniture that follows the case tier (the desk top is where the case's feet stand): the feet, the desk slab's thickness and the height of the space under it. */
 export const FOOT = 110,
   DESK_SLAB = 340,
   DESK_UNDER = 2800;
-/** The monitor's foot ends this far under its bezel (`monitorArt`: the foot ends 400 design units down): it stands on the desk. */
-export const MON_STAND: number = 400 * MONITOR_K;
+/** The desk top is this far under the monitor's lower edge (52 mm): it stands on its foot there. */
+export const MON_STAND = 1200;
 /** The desk top, and the y where the dark under the desk is complete (no floor is drawn): both follow the case. */
 export let DESK_Y = 3610,
   FLOOR_Y: number = 3610 + DESK_SLAB + DESK_UNDER;
 /** The monitor stands on its foot on the desk, so it follows the desk (the case tier). */
-export let MONITOR: Rect = { x: MONITOR_EAST - 3300 * MONITOR_K, y: -6450, w: 3300 * MONITOR_K, h: 1995 * MONITOR_K };
-export let SCREEN: Rect = {
-  x: MONITOR.x + 90 * MONITOR_K,
-  y: MONITOR.y + 80 * MONITOR_K,
-  w: 3120 * MONITOR_K,
-  h: 1755 * MONITOR_K,
-};
+const MONITOR_W = MONITOR_D.w * MONITOR_K,
+  MONITOR_H = MONITOR_D.h * MONITOR_K;
+export let MONITOR: Rect = { x: MONITOR_EAST - MONITOR_W, y: -6450, w: MONITOR_W, h: MONITOR_H };
+/** The graphics monitor's screen on a monitor's rect (the text monitor's own is `monitorterm.ts` `textScreen`). */
+const screenOn = (m: Rect): Rect => ({
+  x: m.x + MONITOR_D.border * MONITOR_K,
+  y: m.y + MONITOR_D.border * MONITOR_K,
+  w: SCREEN_D.w * MONITOR_K,
+  h: SCREEN_D.h * MONITOR_K,
+});
+export let SCREEN: Rect = screenOn(MONITOR);
 /** Y of the HDMI port on the rear I/O (the video cable leaves it west, runs down the gap and enters the monitor from below). */
 export const VIDEO_Y = -1150;
 /** The monitor's video socket is in its underside, mouth facing down: `y` is the mouth (the plug's nose), `x` its centre. */
@@ -41,6 +49,9 @@ export let VIDEO_RUN_Y = 0;
 export const VIDEO_TRUNK_X: number = boardlayout.IO_X - 520;
 /** The monitor's mains inlet, also in its underside, west of the video socket and over the foot's east end (the mouth). */
 export let MONITOR_POWER: { x: number; y: number } = { x: 0, y: 0 };
+/** How far east of the monitor's middle its cables leave it: the same on both monitors, whatever their width. */
+export const VIDEO_DX = 4100,
+  POWER_DX = 2300;
 
 // ---- assembly props: the power button, the USB port (the client keys lie in a heap on the desk: room3d `heap.ts`) ----
 /**
@@ -69,34 +80,10 @@ export let ROUTER_SPOT: Rect = {
   w: 1600 * NET_K,
   h: 420 * NET_K,
 };
-/**
- * The router's LAN jack on its east side, its face's middle (layout x and y, depth z): a compact jack (rj45jack3d's `jackFace`) standing 14 proud
- * of the side. Room3d's router has it; the LAN lead's plug stays in it (machine3d).
- */
-export const routerLan = (): { x: number; y: number; z: number } => ({
-  x: ROUTER_SPOT.x + ROUTER_SPOT.w + 14,
-  y: ROUTER_SPOT.y + ROUTER_SPOT.h * 0.6,
-  z: 800,
-});
-/** The power socket plate on the wall under the desk (two outlets: the monitor's, the PC's). */
-/** Where the PC's mains cord drops: it leaves the plug's tail (the plug is 330 long, the cord turns down 150 beyond it) and falls straight to its outlet. */
-export const PC_CORD_X: number = boardlayout.IO_X - 476;
-const POWER_PLATE_W = 1500,
-  PC_OUTLET_AT = 0.72;
-export let POWER_PLATE: Rect = { x: PC_CORD_X - POWER_PLATE_W * PC_OUTLET_AT, y: 0, w: POWER_PLATE_W, h: 800 };
-/** The ISP's wall plate, under the desk next to the power socket, its jack position (bottom edge, `WALL_Y`) and the y of the ISP cable's turn under the desk (the cable then runs up behind the desk, the riser and the monitor to the router). */
+/** The ISP's wall plate of the flat art (`network/render/wallart.ts`), under the desk, and the y of its jack (its bottom edge). The 3D room's plates are `board/render/three/roomwall.ts`. */
 const WALL_PLATE_X = boardlayout.IO_X - 2690;
 export let WALL_PLATE: Rect = { x: WALL_PLATE_X, y: 0, w: 460 * NET_K, h: 420 * NET_K };
 export let WALL_Y = 0;
-export let WALL_JACK: { x: number; y: number } = { x: WALL_PLATE.x + WALL_PLATE.w / 2, y: 0 };
-export let ISP_ROW_Y = 0;
-/** The ISP's wall plate as the 3D room draws it: on the column between the router's shelf and the case, right of the monitor (layout units, y down). The network lens hangs its words on it. */
-export const ispPlate = (): Rect => ({
-  x: boardlayout.IO_X - 1900 + (1000 - WALL_PLATE.w) / 2,
-  y: -1700,
-  w: WALL_PLATE.w,
-  h: WALL_PLATE.h,
-});
 /** Vertical run of the ethernet cable in the gap between the monitor and the case (west of the PC's power plug and cord; a plugged key is drawn over it). */
 
 /** Onboard ethernet jack on the rear I/O (mouth faces west) and the plug length of an ethernet plug. */
@@ -167,26 +154,22 @@ export function boardBakeFrame(bd: Rect, io: Rect, pad = 40): Rect {
 
 /** The monitor stands on the desk; its sockets are in its underside. */
 function placeMonitor(): void {
-  const mw = 3300 * MONITOR_K,
-    mh = 1995 * MONITOR_K;
-  MONITOR = { x: MONITOR_EAST - mw, y: DESK_Y - MON_STAND - mh, w: mw, h: mh };
-  SCREEN = { x: MONITOR.x + 90 * MONITOR_K, y: MONITOR.y + 80 * MONITOR_K, w: 3120 * MONITOR_K, h: 1755 * MONITOR_K };
-  const by = MONITOR.y + MONITOR.h;
-  VIDEO_SOCKET = { x: MONITOR.x + mw - 388 * MONITOR_K, y: by }; // where the cable comes out from behind the bezel (its end is built into the monitor)
+  MONITOR = { x: MONITOR_EAST - MONITOR_W, y: DESK_Y - MON_STAND - MONITOR_H, w: MONITOR_W, h: MONITOR_H };
+  SCREEN = screenOn(MONITOR);
+  const cx = MONITOR.x + MONITOR_W / 2,
+    by = MONITOR.y + MONITOR.h;
+  VIDEO_SOCKET = { x: cx + VIDEO_DX, y: by }; // where the cable comes out from behind the bezel (its end is built into the monitor)
   VIDEO_RUN_Y = by + 700;
-  MONITOR_POWER = { x: MONITOR.x + mw - 900 * MONITOR_K, y: by }; // where its cord comes out from behind the monitor (built in as well)
+  MONITOR_POWER = { x: cx + POWER_DX, y: by }; // where its cord comes out from behind the monitor (built in as well)
 }
 
 /** The wall area over the monitor, the router and the plates follow the monitor and the floor. */
 function placeProps(): void {
   TRAY = { x: MONITOR.x + 1700, y: MONITOR.y - 2800, w: TRAY_W, h: TRAY_H };
-  SHELF_Y = MONITOR.y - 700;
+  SHELF_Y = MONITOR.y - 560;
   ROUTER_SPOT = { x: ROUTER_EAST - 1600 * NET_K, y: SHELF_Y - 420 * NET_K, w: 1600 * NET_K, h: 420 * NET_K };
-  POWER_PLATE = { x: PC_CORD_X - POWER_PLATE_W * PC_OUTLET_AT, y: FLOOR_Y - 1750, w: POWER_PLATE_W, h: 800 };
   WALL_PLATE = { x: WALL_PLATE_X, y: FLOOR_Y - 1750, w: 460 * NET_K, h: 420 * NET_K };
   WALL_Y = WALL_PLATE.y + WALL_PLATE.h;
-  WALL_JACK = { x: WALL_PLATE.x + WALL_PLATE.w / 2, y: WALL_Y };
-  ISP_ROW_Y = WALL_Y + 360;
 }
 
 /** The desk top is where the case's feet stand; the monitor, the wall area over it, the router and the plates all follow it. */

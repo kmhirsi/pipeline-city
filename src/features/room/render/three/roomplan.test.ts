@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { distanceOf, eyeOf } from '@/core/render/three/camera';
 import { keepInside, reach } from '@/core/render/three/sight';
 import type * as cameraTypes from '@/core/render/three/camera';
-import { CASE, MONITOR, ROUTER_SPOT, WALL_PLATE, ispPlate } from '@/features/board/render/layout/layout';
+import { CASE, MONITOR, ROUTER_SPOT, WALL_PLATE } from '@/features/board/render/layout/layout';
 import { roomGeo } from '../shell/room';
 import { HEAP } from './room3d/heapslots';
 import {
@@ -153,7 +153,7 @@ describe('3D room plan', () => {
 
   it('sets the glass wall round the desk: the column behind the things on the wall, the bench clear of the desk, the key heap on it', () => {
     const g = roomGeo();
-    for (const r of [ROUTER_SPOT, ispPlate(), g.socket.plate, WALL_PLATE]) {
+    for (const r of [ROUTER_SPOT, WALL_PLATE]) {
       expect(r.x).toBeGreaterThanOrEqual(PIER.x0);
       expect(r.x + r.w).toBeLessThanOrEqual(PIER.x1);
     }

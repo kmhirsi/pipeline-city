@@ -13,6 +13,15 @@ import { ViewState } from './viewstate';
 import type { Look } from './viewtypes';
 
 export class CityDraw extends ViewState {
+  /** The hour and the clock of the last frame (another city takes the window at them). */
+  at = { hour: 0, t: 0 };
+
+  /** One frame more. */
+  protected count(hour: number, t: number): void {
+    this.age++;
+    this.at = { hour, t };
+  }
+
   protected light(hour: number, sky: skyTypes.SkyUniforms): void {
     const { scene, haze, carLight, lampLight, lamps, lowLamps, off, leaf, facade, steam, kit } = this;
     const rig = { sky, scene, haze, leaf, facade, steam, lamps, lowLamps, kit, carLight, lampLight, off };

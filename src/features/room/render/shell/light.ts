@@ -1,8 +1,8 @@
 import type { Rect } from '@/features/board/render/layout/layout';
 
 // The room's light (docs/render/room/light.md "Light"): one layer above everything outside the case, made of three small textures that are redrawn only when the
-// light changes. The *shade* is the dark of the room (night, a dim evening) with the lit places cut out of it: the lamp's cone and pool, the screen and
-// the clock (they shine, so they are never dimmed), and the inside of the case (it has its own light). The *glow* is what the lights add on top: warm
+// light changes. The *shade* is the dark of the room (night, a dim evening) with the lit places cut out of it: the lamp's cone and pool, the screen
+// (it shines, so it is never dimmed), and the inside of the case (it has its own light). The *glow* is what the lights add on top: warm
 // in the lamp's cone, pale green round the screen and over the keyboard and the desk. The *focus* is a second dark that fades in while the case fills the
 // view, with the case, the monitor and the router cut out of it: the room recedes and the machine stays lit.
 //
@@ -54,7 +54,7 @@ export interface LightIn {
   beams: Beam[];
 }
 
-/** The places the light is cut around (world units): the whole region it covers, the case and its inside, the monitor and its screen, the router, the clock, the lamp's mouth, the desk top. */
+/** The places the light is cut around (world units): the whole region it covers, the case and its inside, the monitor and its screen, the router, the lamp's mouth, the desk top. */
 export interface LightGeo {
   window: Rect;
   region: Rect;
@@ -63,7 +63,6 @@ export interface LightGeo {
   monitor: Rect;
   screen: Rect;
   router: Rect;
-  clock: Rect;
   mouth: { x: number; y: number };
   dir: { x: number; y: number };
   ys: number;
@@ -86,7 +85,7 @@ interface LightLayer {
   color?: string | undefined;
   erase?: boolean;
 }
-/** One source of light (the window, the lamp, the screen, the clock, or a light a scene adds): what it lights and what it tints. `clip` keeps it inside a rectangle (the lamp does not light under the desk). */
+/** One source of light (the window, the lamp, the screen, or a light a scene adds): what it lights and what it tints. `clip` keeps it inside a rectangle (the lamp does not light under the desk). */
 export interface Emitter {
   id: string;
   clip?: Rect | undefined;
@@ -266,21 +265,9 @@ function screenLight(i: LightIn, G: LightGeo): Emitter {
   return { id: 'screen', lit, tint };
 }
 
-/** The clock: it shines, so it is not dimmed, and its LEDs light the wall round them. */
-function clockLight(G: LightGeo): Emitter {
-  const ck = G.clock,
-    cx = ck.x + ck.w / 2,
-    cy = ck.y + ck.h / 2;
-  return {
-    id: 'clock',
-    lit: [{ shape: { k: 'rect', r: ck, soft: 260 }, alpha: 0.9 }, blob({ x: cx, y: cy, w: 6200, h: 3400 }, 0.5)],
-    tint: [blob({ x: cx, y: cy, w: 5600, h: 3000 }, 0.26, '#ff9a3a')],
-  };
-}
-
 /** Every light of the room at a moment, in the order they are drawn (a later tint can take an earlier one away: the screen over the lamp's warmth). */
 export function emittersOf(i: LightIn, G: LightGeo): Emitter[] {
-  return [windowLight(i, G), lampLight(i, G), screenLight(i, G), clockLight(G)];
+  return [windowLight(i, G), lampLight(i, G), screenLight(i, G)];
 }
 
 // ---- the two soft shapes every light is made of ----

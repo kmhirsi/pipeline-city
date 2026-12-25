@@ -1,8 +1,8 @@
 import type { Snapshot } from '../../../worker/protocol';
-import type { Theme } from '../theme';
 import {
   BR,
   BIOS_CHAIN,
+  busLight,
   COOLER_CHAIN,
   VOLTAGE_CHAIN,
   boardNetChain,
@@ -11,27 +11,13 @@ import {
   slotChain,
   tpmChain,
   chipLegOf,
+  cardLeads,
+  cardWait,
+  takeAsks,
 } from './features';
 import { CHIPSET_BUSES, MIN_GAP } from './consts';
 import type { LiveState } from './state';
-import type { BusKind, Chain, Hop, Lane, Lit } from './types';
-
-/** The buses whose packets are violet: storage, chipset, USB and network. */
-const VIOLET_BUSES: ReadonlySet<BusKind> = new Set<BusKind>(['nvme', 'dmi', 'sata', 'usb', 'lan', 'phyl']);
-
-/** The colour of a bus's packets: memory cyan, the storage / chipset / USB buses violet, video green, PCIe the branch colour, the control buses amber. */
-export function busColor(T: Theme, id: BusKind): string {
-  if (id === 'mem') {
-    return T.alu;
-  }
-  if (VIOLET_BUSES.has(id)) {
-    return T.mul;
-  }
-  if (id === 'video') {
-    return T.st;
-  }
-  return id === 'pcie' ? T.br : T.ld;
-}
+import type { Chain, Hop, Lane, Lit } from './types';
 
 /** The memory bus moves data for as long as the phase does: it sends a packet every `STREAM_GAP` ms (re-armed by every snapshot of the phase, so it stops with it). */
 export function flowMem(s: LiveState, dir: number): void {
@@ -54,7 +40,8 @@ export function netHops(snap: Snapshot, dir: 'down' | 'up'): Hop[] {
   }
   if (p.kind === 'nic') {
     const d = snap.devices.find((x) => x.id === p.deviceId);
-    return d ? slotChain(d.slot, dir === 'up') : [];
+    // (a card whose own copper lights asks for each message itself: `fireAsks`)
+    return d && !cardLeads(d.slot) ? slotChain(d.slot, dir === 'up') : [];
   }
   return p.kind === 'board' ? boardNetChain(dir === 'down') : [];
 }
@@ -146,9 +133,9 @@ export function fire(s: LiveState, at: { key: string; gap?: number }, c: Chain):
   }
   s.chainAt.set(key, now + gap);
   const legs = resolve(s.flowBuses, c.hops);
-  const segs = legs.map((l) => ({ lanes: l.lanes, dir: l.dir, w: l.w, color: busColor(s.T, l.bus) }));
+  const segs = legs.map((l) => ({ lanes: l.lanes, dir: l.dir, w: l.w, color: busLight(l.bus) }));
   if (c.drive) {
-    const d = { lanes: [c.drive.lane], dir: c.drive.dir, w: 10, color: s.T.mul };
+    const d = { lanes: [c.drive.lane], dir: c.drive.dir, w: 10, color: busLight('sata') };
     if (c.drive.before) {
       segs.unshift(d);
     } else {
@@ -161,7 +148,8 @@ export function fire(s: LiveState, at: { key: string; gap?: number }, c: Chain):
       segs.push({ lanes: m.lanes, dir: 1, w: m.bus.w, color: m.color });
     }
   }
-  let delay = 0;
+  // (a word out of a card is on the card's copper first)
+  let delay = c.wait ?? cardWait(c.hops);
   const go = (sg: { lanes: Lane[]; w: number; color: string }, dir: number) => {
     const dur = s.busFlow.send({ lanes: sg.lanes, dir, color: sg.color, now, w: sg.w, delay });
     hitLegs(s, { lanes: sg.lanes, dir, color: sg.color }, { start: now + delay, dur });
@@ -180,6 +168,13 @@ export function fire(s: LiveState, at: { key: string; gap?: number }, c: Chain):
   }
   if (legs.some((l) => CHIPSET_BUSES.has(l.bus))) {
     s.pchUntil = Math.max(s.pchUntil, now + delay);
+  }
+}
+
+/** The board's half of the trips the cards' light started since the last frame (`cardtrip.ts`). */
+export function fireAsks(s: LiveState): void {
+  for (const { slot, toCard, wait } of takeAsks()) {
+    fire(s, { key: `card:${slot}:${toCard}`, gap: 0 }, { hops: slotChain(slot, toCard), wait });
   }
 }
 

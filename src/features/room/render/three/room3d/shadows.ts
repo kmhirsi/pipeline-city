@@ -3,7 +3,7 @@ import { LightShadow } from 'three';
 import { catchUp } from '@/core/render/three/shadows';
 import { LIGHT_ORDER, MACHINE_LIGHTS, chooseLights } from '../roomlights';
 import { loadCappedDirect } from './bake';
-import { theCity, wantedDetail } from './city';
+import { theCity } from './city';
 import {
   BEDSIDE_FAR,
   BEDSIDE_LAYER,
@@ -89,8 +89,8 @@ export function setShadows(room: RoomParts, level: number): void {
 }
 
 /**
- * Swaps the city in the window for the one of `d`: the old view is freed at once, the new one is built now (it takes seconds). The swap
- * is synchronous, so the window shows no old picture while the new one waits for its first draw.
+ * Swaps the city in the window for the one of `d`: the old view is freed at once, the new one is built now (it takes seconds). A change of
+ * the settings does it over some frames (`followCity`).
  */
 export function setCityDetail(room: RoomParts, d: CityDetail): void {
   if (d === room.cityDetail && room.outside.detail === d) {
@@ -102,21 +102,12 @@ export function setCityDetail(room: RoomParts, d: CityDetail): void {
   room.outside.setShadows(room.shadowLevel);
 }
 
-/** The city in the window at the detail the settings want now, if it changed (`drawOutside`). */
-export function followDetail(room: RoomParts): void {
-  const want = wantedDetail();
-  if (want !== room.cityDetail) {
-    setCityDetail(room, want);
-  }
-}
-
 /** Free what is not under the root: the baked bounce's target. The city stays for the next room: call it before the root is freed. */
 export function disposeRoom(room: RoomParts): void {
   room.gone = true;
   // the city first: it is not under the root, and the root's textures go next
   room.outside.mesh.removeFromParent();
   room.lightmap?.dispose();
-  room.ispText?.tex.dispose();
   // each caster's shadow map and its depth texture: this room drew them
   room.root.traverse((o) => {
     const s = 'shadow' in o && o.shadow instanceof LightShadow ? o.shadow : undefined;

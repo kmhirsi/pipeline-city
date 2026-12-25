@@ -54,14 +54,12 @@ export const WINDOW: Rect = {
   h: FLOOR_Y - 1900 - (CEIL_Y + 900),
 };
 /**
- * The building's column in the glass wall, behind the monitor's east end: plaster, the whole height. The things of the 2D wall stay on it at
- * their 2D places (the router's shelf, the letterbox, the network and power plates); the clock moves onto it (`CLOCK_Y`).
+ * The building's column in the glass wall, behind the monitor's east end: plaster, the whole height. The router's shelf is on it, and low
+ * under the desk the mains plate and the ISP's port (`board/render/three/roomwall.ts`).
  */
 export const PIER = { x0: -8400, x1: -2700 };
 /** The glazing's mullion: the bay west of the column is cut in two. */
 export const MULLION_X = (WINDOW.x + PIER.x0) / 2;
-/** The clock's top on the column (2D y down): over the router's antennas. */
-export const CLOCK_Y = -7900;
 /** The top of the room view's framing: the old window head, so the tall glass does not pull the camera back. */
 export const VIEW_TOP = -14_000;
 /**
@@ -99,7 +97,7 @@ export const SCONCE = { z: 43_300, y: FLOOR_Y - 31_800 } as const;
  * that the desk's west leg stands clear of its castors and its seat, and its armrests stay out from under the top (nearer, the leg went
  * through the seat). No further west: its back would hide the lantern on the bench.
  */
-export const CHAIR_AT = { dx: -8500, out: 6400, turn: -1.65 } as const;
+export const CHAIR_AT = { dx: -7150, out: 6400, turn: -1.65 } as const;
 /** The rug beside the bed, under its west side (clear of the desk chair's castors), and its thickness. */
 export const RUG = { x0: -8000, x1: 27_000, z0: 15_000, z1: 41_000, h: 300 };
 /** Is the floor point (x, z) on the rug? (A thing standing there stands on its top.) */
@@ -133,6 +131,9 @@ export function eyeRoom(): Room {
   const m = EYE_MARGIN;
   return { x0: WEST_X + m, x1: EAST_X - m, y0: -FLOOR_Y + m, y1: -CEIL_Y - m, z0: m, z1: FRONT_Z - m };
 }
+
+/** The west side of the backpack against the desk's drawer unit (`geo`: the 2D desk's east end). */
+export const packWest = (geo: { desk: { x1: number } }): number => geo.desk.x1 - PED.in - 5000;
 
 /**
  * The furniture the camera's eye keeps out of (world boxes, y up; `keepInside`), each round all of its piece: the bed's body to the duvet's
@@ -176,7 +177,7 @@ export function eyeBlocks(geo: { desk: { x0: number; x1: number }; ys: number })
     box([EAST_X - SHELF.d - 1000, EAST_X], [SHELF.y - 4000, SHELF.y + 7100], [SHELF.z0, SHELF.z1 + 400]),
     box([geo.desk.x0, geo.desk.x1], [geo.ys, under], [0, DESK_D]),
     box([ped, ped + PED.w], [under, fl], [300, DESK_D - 280]),
-    box([ped - 5000, ped], [fl - 9200, fl], [5000, 11_000]),
+    box([packWest(geo), ped], [fl - 9200, fl], [5000, 11_000]),
     // (the aloe stands up to 6,000 over the bench's top, the lantern to its legs and its paper)
     box([b.x0 - 400, b.x1 + 400], [b.top - FLOOR_LANTERN.legs - FLOOR_LANTERN.h - 300, fl], [b.z0 - 100, b.z1 + 400]),
   ];

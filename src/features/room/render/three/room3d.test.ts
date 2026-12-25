@@ -317,7 +317,6 @@ test('the palette merge leaves every mesh the game shows and hides alone (checke
         screen: { installed, powered: installed, live: false, text: '' },
         router,
         isp: 0,
-        ispName: '',
         t: 1,
       },
       0.016,
@@ -346,13 +345,13 @@ test('the palette merge leaves every mesh the game shows and hides alone (checke
   expect(flips.filter((o) => drawn().has(o))).toStrictEqual([]);
 });
 
-// The router's jack lights on the shelf (docs/render/net.md "LED meanings"): the side jack the lead's cord goes into and the WAN jack carry a light each way; the frames
+// The router's jack lights on the shelf (docs/render/net.md "LED meanings"): the first LAN jack, which the PC's lead goes into, and the WAN jack carry a light each way; the frames
 // of the link, as `LinkLeds` turns them into levels, are all that lights them, and the merges leave their lamps alone.
-test("lights the router's side jack and its WAN jack from the levels of the link, and no other", async () => {
+test("lights the router's first LAN jack and its WAN jack from the levels of the link, and no other", async () => {
   const room = new Room3D();
   const out = { installed: false, powered: false, live: false, text: '' };
   const frame = (router: number, net?: jackledsTypes.LinkLevels): void => {
-    room.frame({ hour: 12, lamp: false, blind: false, screen: out, router, isp: 3, ispName: '', t: 1, net }, 0.016);
+    room.frame({ hour: 12, lamp: false, blind: false, screen: out, router, isp: 3, t: 1, net }, 0.016);
   };
   const glows = (hex: number): number[] => glowsOf(room.root, hex);
   const LINK = 0x58_e0_8a,

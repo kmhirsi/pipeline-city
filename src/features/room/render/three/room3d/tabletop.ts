@@ -70,7 +70,7 @@ function keyboardAndMouse({ room, R, ys, until }: Build, { kx, kz }: Keys, under
     },
   );
   const kb = keyboard(kx, ys, kz),
-    pad = notebook({ x: -16_600, deskY: ys, z: 10_000 }, 0.22);
+    pad = notebook({ x: kx - 6540, deskY: ys, z: 10_000 }, 0.22);
   kb.name = 'keyboard';
   room.mouse.name = 'mouse';
   pad.name = 'notebook';
@@ -98,9 +98,9 @@ export function setDesk(b: Build, { pedX, under }: DeskBase): void {
   const litter = mess(pedX, under, grommet);
   litter.name = 'floor mess';
   R.add(litter);
-  // (the matcha by the mat's end, its coaster 3 mm clear of the mat: west of the PC's mains cord, which runs from the case's side to the
-  // desk's grommet and must stay in view)
-  room.cup = teaCup(keys.matEnd + 840, ys, MONITOR_Z + 3200);
+  // (the matcha east of the mat, before the screen's lower corner: west of the PC's mains cord, which runs from the case's side to the desk's
+  // grommet and must stay in view)
+  room.cup = teaCup(keys.matEnd + 1570, ys, MONITOR_Z + 3200);
   room.cup.root.name = 'tea cup';
   R.add(room.cup.root);
   deskLamp(b);

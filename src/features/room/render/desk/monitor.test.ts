@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monitorView, screenMode, standbyLook } from './monitor';
+import { monitorView, standbyLook } from './monitor';
 import type * as monitorTypes from './monitor';
 
 const base: monitorTypes.MonitorInput = {
@@ -51,18 +51,5 @@ describe('standbyLook', () => {
     expect(look({ phase: 'error' })).toBeNull(); // NO SIGNAL
     expect(look({ display: '' }, true)).toBeNull(); // the OS screen
     expect(look({ hasDisplay: false, powered: false, display: '' })).toBeNull();
-  });
-});
-
-describe('screenMode', () => {
-  it('shows text while the OS screen is off', () => {
-    expect(screenMode(false, true, 'idle-os')).toBe('text');
-  });
-  it('shows the status screen on the plain display', () => {
-    expect(screenMode(true, false, 'running-os')).toBe('os');
-  });
-  it('shows the dashboard on the graphics display once the OS is up, the status text while it boots', () => {
-    expect(screenMode(true, true, 'running-os')).toBe('dash');
-    expect(screenMode(true, true, 'booting-os')).toBe('os');
   });
 });

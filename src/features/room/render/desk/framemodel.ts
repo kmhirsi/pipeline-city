@@ -1,5 +1,5 @@
-// The GPU's frame on the dashboard (the graphics display with its cable on a card), as a pure function of the card's snapshot.
-// `screenmodel.ts` exports it with the rest of the screen's model.
+// The GPU's picture on the monitor (the graphics display with its cable on a card), as a pure function of the card's snapshot
+// (`screen/osdesk.ts` has it, `screen/painthero.ts` draws it).
 import type { GpuSnap } from '@/worker/game/types';
 
 /** Width of the picture in cells: the picture kernels' row (`PICTURE_COLS`); the other kernels' arrays read as bars of the same width. */
@@ -12,8 +12,8 @@ export interface FrameModel {
   rows: number;
   /** One value per cell, the word over 255 (row by row). */
   cells: number[];
-  /** The strip under the picture. */
-  status: string;
+  /** What the card does: `DRAWING`, `DONE` or `FAULT`. */
+  state: string;
   /** Launches so far: the frame number. */
   seq: number;
 }
@@ -40,13 +40,7 @@ export function frameModel(g: GpuSnap | undefined): FrameModel | null {
   if (!g || g.frame.length === 0) {
     return null;
   }
-  const slots = g.stats.instructions * g.lanes;
-  const busy = slots > 0 ? Math.round((100 * (slots - g.stats.idleLaneSlots)) / slots) : 0;
-  return {
-    ...pictureOf(g.frame),
-    seq: g.launches,
-    status: `FRAME ${g.launches}  ${frameState(g)}  ${g.stats.cycles} CYC  ${g.lanes} LANES ${busy}% BUSY  ${g.stats.conflictCycles} CONFLICTS`,
-  };
+  return { ...pictureOf(g.frame), seq: g.launches, state: frameState(g) };
 }
 
 /** What the screen remembers of a card to decide how long its frame stays up: the launch count it last saw and the tick it last saw the card busy or launched. */

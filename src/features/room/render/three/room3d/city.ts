@@ -26,10 +26,45 @@ const dropOldCity = (detail: CityDetail): void => {
     city = null;
   }
 };
-/** The city of `detail` (the wanted one by default), built now if the room has none of it. */
-export const theCity = (detail: CityDetail = wantedDetail()): OutsideView => {
+/** The city of `detail`, built now if the room has none of it. */
+export const theCity = (detail: CityDetail): OutsideView => {
   dropOldCity(detail);
   return (city ??= new OutsideView(cityQuad(), { detail }));
+};
+/** The city for a new room: the one there is while the next one builds (`citychange.ts`), else the wanted one. */
+export const roomCity = (changing: boolean): OutsideView => (changing && city ? city : theCity(wantedDetail()));
+
+/** The city of another detail that took the page's turns to build (`citychange.ts`) is the one from now on; the old one goes. */
+export function takeCity(next: OutsideView): void {
+  dropOldCity(next.detail);
+  city = next;
+}
+
+const settled = Promise.resolve();
+
+/** A turn for the page between two slices of the build. */
+const turn = async (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+
+/** A city of `detail` beside the one in the window, built in slices with a turn for the page between. `on`: false once it is not wanted: it stops there. */
+export const buildCity = async (detail: CityDetail, on: () => boolean): Promise<OutsideView | null> => {
+  const stop = new Error('the city is not wanted'),
+    pass = async (): Promise<void> => {
+      await turn();
+      if (!on()) {
+        throw stop;
+      }
+    };
+  try {
+    return await OutsideView.make(cityQuad(), { detail, between: pass, early: { until: settled, turn: pass } });
+  } catch (error) {
+    if (error === stop) {
+      return null;
+    }
+    throw error;
+  }
 };
 /**
  * How the boot follows the city's build: `between` runs before each step, told its name and how far along the work is (0 to 1); `until`: the
@@ -41,7 +76,6 @@ interface CityBoot {
 }
 
 /** A caller with no boot screen has nothing to show between the steps. */
-const settled = Promise.resolve();
 const noWait = async (): Promise<void> => settled;
 
 /**

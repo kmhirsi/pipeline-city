@@ -1,17 +1,13 @@
-// The feature code the live layer drives (src/core/render/live/): board layout and wiring, the card, drive, RAM and screen views.
+// The feature code the live layer drives (src/core/render/live/): board layout and wiring, the card, drive and RAM views.
 // The live modules import it from here, so core keeps one import per feature module (`architecture.test.ts` "core imports of feature code do not grow").
 export {
   BD,
   BR,
   GEO,
-  MONITOR,
-  MONITOR_K,
   PKG,
   PSU_PANEL,
   RAM_SINK,
   type Rect,
-  SCREEN,
-  SCREEN_D,
   USB_PORT,
   VRM_LED,
   VRM_SINK,
@@ -37,19 +33,10 @@ export {
 export type { DriveKind } from '../../../features/storage/render/drives';
 export { drawDriveLive } from '../../../features/storage/render/drivelive';
 export { EdgeFan } from '../../../features/room/render/desk/props/case';
-export { memoryTable, sizeText } from '../../../features/memory/render/ramlayout';
-export { type MonitorInput, monitorView, screenMode, standbyLook } from '../../../features/room/render/desk/monitor';
-export {
-  dashModel,
-  type FrameHold,
-  frameModel,
-  type FrameModel,
-  holdFrame,
-  IPC_SAMPLES,
-  ipcBetween,
-} from '../../../features/room/render/desk/screenmodel';
 export { assignLeads, getSpec } from '../../../features/board/sim';
 export { BusFlow, slice } from '../../../features/board/render/wiring/busflow';
+export { busLight } from '../../../features/board/render/wiring/buslight';
+export { cardLeads, cardWait, takeAsks } from '../../../features/board/render/wiring/cardtrip';
 export {
   BIOS_CHAIN,
   boardNetChain,
@@ -76,6 +63,4 @@ export { type GpuCardScene, GpuView } from '../../../features/gpu/render/gpuview
 export { DiskView } from '../../../features/storage/render/diskview';
 export { type TpmScene, TpmView } from '../../../features/tpm/render/tpmview';
 export { NpuCardView, type NpuScene } from '../../../features/npu/render/npuview';
-export { FrameView } from '../../../features/room/render/desk/frameview';
-export { ScreenView } from '../../../features/room/render/desk/screenview';
 export { blades } from '../../../features/board/render/devices';

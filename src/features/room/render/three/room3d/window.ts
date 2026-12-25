@@ -5,7 +5,8 @@ import { place, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough, tag } from '@/core/render/three/pick';
 import { MULLION_X, PIER, WINDOW } from '../roomplan';
-import { theCity } from './city';
+import { roomCity } from './city';
+import { cityChanging } from './citychange';
 import { screenTex } from './cloth';
 import { FRAME_Z, GLASS_Z } from './consts';
 import type { Build, Material } from './types';
@@ -87,7 +88,7 @@ export function buildWindow(b: Build): void {
   ];
   frames(winG, bays);
   const pane = glass();
-  room.outside = theCity();
+  room.outside = roomCity(cityChanging());
   room.cityDetail = room.outside.detail;
   room.window = winG;
   winG.add(room.outside.mesh, pane);

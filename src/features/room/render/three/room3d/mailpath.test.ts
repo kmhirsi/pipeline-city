@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyPose, letterPose } from './mailpath';
-
-const STAGE = { x: 0, y: 1000, z: 0 },
-  END = { at: { x: 2000, y: 0, z: 500 }, from: { x: 0, y: 700, z: 0 } };
+import { KEY1, keyShare, letterPose } from './mailpath';
 
 describe('letterPose', () => {
   it('comes in from the upper west, rests closed, then opens and fades out', () => {
@@ -19,19 +16,13 @@ describe('letterPose', () => {
   });
 });
 
-describe('keyPose', () => {
-  it('waits in the letter, rises out, and ends on its place, turned to lie flat', () => {
-    expect(keyPose(0.1, STAGE, END).phase).toBe('wait');
-    expect(keyPose(0.5, STAGE, END).phase).toBe('rise');
-    expect(keyPose(0.75, STAGE, END).phase).toBe('carry');
-    const end = keyPose(1, STAGE, END);
-    expect(end.phase).toBe('settle');
-    expect(end.p).toStrictEqual(END.at);
-    expect(end.turn).toBe(1);
-  });
-
-  it('moves without a jump from the carry to the end', () => {
-    const a = keyPose(0.899, STAGE, END).p;
-    expect(Math.hypot(a.x - END.at.x, a.y - END.at.y, a.z - END.at.z)).toBeLessThan(20);
+describe('keyShare', () => {
+  it('waits in the letter, then goes all the way without a stop', () => {
+    expect(keyShare(0.1)).toBeNull();
+    expect(keyShare(KEY1)).toBe(1);
+    expect(keyShare(1)).toBe(1);
+    const us = Array.from({ length: 20 }, (_, i) => 0.55 + i * 0.012),
+      steps = us.map((u) => Number(keyShare(u + 0.012)) - Number(keyShare(u)));
+    expect(Math.min(...steps)).toBeGreaterThan(0.01);
   });
 });

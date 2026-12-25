@@ -153,7 +153,6 @@ describe('the lights as data', () => {
     monitor: { x: -20_000, y: 1000, w: 9000, h: 5000 },
     screen: { x: -19_500, y: 1400, w: 8000, h: 4000 },
     router: { x: 0, y: 0, w: 10, h: 10 },
-    clock: geo.clock,
     mouth: geo.lamp.mouth,
     dir: { x: 0.8, y: 0.6 },
     ys: geo.ys,
@@ -163,8 +162,8 @@ describe('the lights as data', () => {
   };
   const night: lightTypes.LightIn = { ...day, night: 1 };
   const byId = (i: lightTypes.LightIn, g = G) => Object.fromEntries(emittersOf(i, g).map((e) => [e.id, e]));
-  it('has the window, the lamp, the screen and the clock', () => {
-    expect(emittersOf(night, G).map((e) => e.id)).toStrictEqual(['window', 'lamp', 'screen', 'clock']);
+  it('has the window, the lamp and the screen', () => {
+    expect(emittersOf(night, G).map((e) => e.id)).toStrictEqual(['window', 'lamp', 'screen']);
   });
   it('gives a light nothing to draw while its source is off', () => {
     const e = byId({ ...night, lamp: 0, screen: 0 });

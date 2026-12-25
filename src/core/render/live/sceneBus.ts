@@ -1,8 +1,7 @@
 import { Graphics } from 'pixi.js';
 import type { Theme } from '../theme';
-import { mkLane, slice, BUS_ROLE } from './features';
+import { mkLane, slice, busLight, BUS_ROLE } from './features';
 import type { LiveState } from './state';
-import { busColor } from './traffic';
 import type { Bus, Cable, Lane, SceneInput } from './types';
 
 /** Trace `pts` as one sub-path of `g` (nothing for an empty list). */
@@ -48,11 +47,9 @@ function memBundles(s: LiveState, bus: Bus, dimms: number[]): void {
     s.memLit.set(idx, {
       bus,
       lanes: t.lanes,
-      g: null,
-      level: 0,
       hold: 0,
       dir: 1,
-      color: busColor(s.T, 'mem'),
+      color: busLight('mem'),
       power: false,
       stream: false,
       nextAt: -1e9,
@@ -60,20 +57,7 @@ function memBundles(s: LiveState, bus: Bus, dimms: number[]): void {
   }
 }
 
-/** A power conductor's glow, drawn once along its lanes (its alpha follows the current). */
-function powerGlow(s: LiveState, bus: Bus, lanes: Lane[]): Graphics {
-  const g = new Graphics();
-  g.blendMode = 'add';
-  for (const l of lanes) {
-    trace(g, l.pts);
-  }
-  g.stroke({ width: bus.w * 0.7, color: busColor(s.T, bus.id), alpha: 1, cap: 'round', join: 'round' });
-  g.alpha = 0;
-  s.root.addChild(g);
-  return g;
-}
-
-/** The buses: the message buses for `busmap`, one bundle per stick, and the power conductors that glow. */
+/** The buses: the message buses for `busmap`, one bundle per stick, and the power conductors with their current (`hold`: the 3D board lights them in the power view). */
 export function sceneBuses(s: LiveState, sc: SceneInput): void {
   const { buses, dimms, flags } = sc;
   s.flowBuses.clear();
@@ -106,15 +90,12 @@ export function sceneBuses(s: LiveState, sc: SceneInput): void {
       ...bus.lanes,
       ...(bus.taps ? bus.taps.filter((t) => dimms.includes(Number(t.key.slice(4)))).flatMap((t) => t.lanes) : []),
     ];
-    const g = power ? powerGlow(s, bus, lanes) : null;
     s.lit.set(bus.id, {
       bus,
       lanes,
-      g,
-      level: 0,
       hold: 0,
       dir: 1,
-      color: busColor(s.T, bus.id),
+      color: busLight(bus.id),
       power,
       stream: false,
       nextAt: -1e9,

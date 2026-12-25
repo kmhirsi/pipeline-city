@@ -1,24 +1,12 @@
 // The room's frame: the keys' letters, the hour's sky and sun, the blinds, the window's light, the evening's lamps, the screen, the router and the
-// plates, the clock and the tea's steam.
-import { DARK, lightJack } from '@/features/network/render/jackleds';
+// ISP's port, and the tea's steam.
 import { STRIP_STAND_IN } from '../furniture/strips';
 import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
 import { steam } from '../props3d';
 import { daylight } from '../roomplan';
-import {
-  ARC_LM,
-  BIAS_LM,
-  DESK_LM,
-  LANTERN_LM,
-  PICTURE_LM,
-  SCONCE_LM,
-  SCREEN_NITS,
-  STRIP_NITS,
-  lumens,
-  nits,
-  smooth,
-} from './consts';
+import { ARC_LM, DESK_LM, LANTERN_LM, PICTURE_LM, SCONCE_LM, STRIP_NITS, lumens, nits, smooth } from './consts';
+import { deviceStep } from './devicestep';
 import { mailStep } from './keys';
 import { blindsStep, skyStep, windowLight } from './sky';
 import type { RoomFrame, RoomParts } from './types';
@@ -107,55 +95,9 @@ function eveningLamps(room: RoomParts, hour: number): Evening {
   return { dusk, led, bedside };
 }
 
-/** The screen's glow and the monitor's bias light (both stay in the scene at 0 without a monitor: the count of lights does not change). */
-function screenLights(room: RoomParts, screen: RoomFrame['screen']): void {
-  const lit = screen.installed && screen.powered;
-  room.screenLight.intensity = lit ? nits(SCREEN_NITS) : 0;
-  const { bias } = room.monitor;
-  bias.intensity = lit ? nits(BIAS_LM / ((Math.PI * bias.width * bias.height) / (M * M))) : 0;
-}
-
-/** The monitor, the router on its spot (or its empty place) and its jacks' lights, the ISP plate's lights, the letterbox's light. */
-function machineStep(room: RoomParts, f: RoomFrame): void {
-  room.monitor.set(f.screen, f.hour);
-  room.monitorSpot.visible = !f.screen.installed;
-  room.routerBody.visible = f.router > 0;
-  room.routerSpot.visible = f.router === 0;
-  if (f.router > 0) {
-    room.routerBuild(f.router);
-  }
-  // (the jacks' lights follow the frames the link carries; no router stands, or no game: they are out)
-  const net = f.router > 0 ? (f.net ?? DARK) : DARK;
-  lightJack(room.routerLamps?.lan, net.lan);
-  lightJack(room.routerLamps?.wan, net.wan);
-  for (const [k, m] of room.ispDots.entries()) {
-    m.emissiveIntensity = k < f.isp ? 2 : 0;
-  }
-}
-
-/** The plan's name on the ISP plate, drawn again when it changes. */
-function ispName(room: RoomParts, name: string): void {
-  const it = room.ispText;
-  if (!it || it.shown === name) {
-    return;
-  }
-  it.shown = name;
-  const c = it.cv.getContext('2d');
-  if (!c) {
-    return;
-  }
-  c.clearRect(0, 0, it.cv.width, it.cv.height);
-  c.fillStyle = '#7fd8ff';
-  c.font = '600 54px system-ui, sans-serif';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(name.toUpperCase(), it.cv.width / 2, it.cv.height / 2, it.cv.width - 24);
-  it.tex.needsUpdate = true;
-}
-
 /** The room at frame `f`, `dt` seconds after the last. */
 export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
-  mailStep(room, f.t);
+  mailStep(room, f.t, dt);
   const day = daylight(f.hour),
     hour = { hour: f.hour, day, night: 1 - day };
   room.outside.frame(f.hour, f.t);
@@ -165,10 +107,7 @@ export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
   PAPER_DAY.value = PAPER_DAY_K * day * open;
   deskLamp(room, f.lamp);
   const { dusk, led, bedside } = eveningLamps(room, f.hour);
-  screenLights(room, f.screen);
   room.lightKey = `${room.sunKey >> 1}|${f.lamp}|${Math.round(room.blindK * 6)}|${f.screen.powered}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
-  machineStep(room, f);
-  ispName(room, f.ispName);
-  room.clock.set(f.hour);
+  deviceStep(room, f, dt);
   steam(room.cup, f.t);
 }

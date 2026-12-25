@@ -47,7 +47,7 @@ describe('the room shell', () => {
       const g = roomGeo(),
         box = roomBox(g),
         region = roomBakeRect(g);
-      expect(g.ceil).toBeLessThan(Math.min(g.window.y, g.clock.y, TRAY.y) - TRIM.crown);
+      expect(g.ceil).toBeLessThan(Math.min(g.window.y, TRAY.y) - TRIM.crown);
       expect(g.floor).toBeGreaterThan(g.ys);
       expect(box.y).toBeGreaterThan(g.ceil);
       expect(box.y + box.h).toBeGreaterThan(g.floor); // a little floor is part of the picture

@@ -89,8 +89,8 @@ function strip(g: Group, { sx, base, sz, mid, grommet, under, shell, lead }: Str
 }
 
 /**
- * The strip's own lead out of the tray's back and down the wall to a socket over the skirting, on the building's column (the glass is behind
- * the rest of the desk): a Swiss plate, a real plug in it and a cord that hangs to it (`striplead3d.ts`).
+ * The strip's own lead out of the tray's back and down the wall to the free socket of the mains plate on the building's column (the glass is behind
+ * the rest of the desk): a real plug in it and a cord that hangs to it (`striplead3d.ts`).
  */
 function socket(g: Group, { sx, base, mid, under }: Strip): void {
   g.add(stripLead({ sx, base, mid, under }));

@@ -4,7 +4,7 @@ import { buildScene } from './scene';
 import { LiveState } from './state';
 import { tick } from './tick';
 import { touchIrq, touchRam } from './touch';
-import type { SceneArgs } from './types';
+import type { Lit, SceneArgs } from './types';
 import { update } from './update';
 
 /**
@@ -27,9 +27,19 @@ export class Live {
     return this.s.root;
   }
 
-  /** External things that stay at any zoom: the monitor screen content, the USB port LED, the monitor LED, the video cable glow. */
+  /** External things that stay at any zoom: the USB port LED, the video cable glow. */
   get ext(): LiveState['ext'] {
     return this.s.ext;
+  }
+
+  /** The packets on the board's lanes: `BoardLive3D` draws them in the copper. */
+  get flow(): LiveState['busFlow'] {
+    return this.s.busFlow;
+  }
+
+  /** The power conductors and the current each carries now (`hold`, 0 to 1). */
+  get power(): Lit[] {
+    return [...this.s.lit.values()].filter((l) => l.power);
   }
 
   /** 0..1: how lit the case's disk activity LED is (read by board.ts every frame). */

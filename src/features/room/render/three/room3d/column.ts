@@ -1,11 +1,9 @@
-// On the building's column and by it: the clock over the router on its shelf, the router and its empty place (the plates: `buildPlates`).
+// On the building's column and by it: the router on its shelf and its empty place (the plates under the desk: `buildPlates`).
 // The client keys lie in a heap on the desk (`heap.ts`).
 import { MeshStandardMaterial } from 'three';
 import { rectBox, softBox } from '@/core/render/three/geometry';
 import { tag, unseen } from '@/core/render/three/pick';
 import { ROUTER_SPOT, SHELF_Y } from '@/features/board/render/layout/layout';
-import { DigitalClock } from '../props3d';
-import { CLOCK_Y, PIER } from '../roomplan';
 import { buildHeap } from './heap';
 import { makeRouter } from './router';
 import type { Build } from './types';
@@ -24,11 +22,8 @@ function routerShelf({ room, R, dark }: Build): void {
   // (the LAN lead is the machine's: a cable with a plug to move, `Machine3D.buildRoomCords`)
 }
 
-/** On the building's column: the clock over the router on its shelf; the key heap on the desk. */
+/** The router on its shelf, on the building's column; the key heap on the desk. */
 export function buildColumn(b: Build): void {
-  const { room, R, g } = b;
-  room.clock = new DigitalClock({ ...g.clock, x: (PIER.x0 + PIER.x1) / 2 - g.clock.w / 2, y: CLOCK_Y });
-  R.add(room.clock.root);
   buildHeap(b);
   routerShelf(b);
 }

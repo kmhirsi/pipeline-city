@@ -146,7 +146,7 @@ export class OutsideView extends CityDraw {
 
   /** The hour's sky and light (a few times a game hour), the clouds' drift and the wind every frame. */
   frame(hour: number, t: number): void {
-    this.age++;
+    this.count(hour, t);
     // (Medium: Low's beat while the frames come slowly, `pace.ts`)
     this.every = this.cuts.cadence || (this.detail === 'medium' && this.pace.tick()) ? LOW_EVERY : EVERY;
     const clock = this.off.has('freeze') ? this.clock : t;

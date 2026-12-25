@@ -3,15 +3,12 @@ import {
   CASE,
   DESK_SLAB,
   FLOOR_Y,
-  ISP_ROW_Y,
   MON_STAND,
   MONITOR,
   MONITOR_EAST,
   MONITOR_K,
   MONITOR_POWER,
-  PC_CORD_X,
   PC_POWER,
-  POWER_PLATE,
   ROUTER_SPOT,
   SHELF_Y,
   TRAY,
@@ -19,7 +16,6 @@ import {
   VIDEO_SOCKET,
   VIDEO_TRUNK_X,
   VIDEO_Y,
-  WALL_JACK,
   WALL_PLATE,
   WALL_Y,
   WORLD,
@@ -107,16 +103,16 @@ describe('the desk follows the case', () => {
   });
 
   it.each([0, 1, 2, 3])(
-    'tier %i: the monitor stands on its foot on the desk, a 24 inch about as wide as the case is deep',
+    'tier %i: the monitor stands on its foot on the desk, a 27 inch about as wide as the case is deep',
     (t) => {
       setLayoutTier(t, t);
       const g = roomGeo(),
         by = MONITOR.y + MONITOR.h;
       expect(by + MON_STAND).toBeCloseTo(g.ys, 6); // the foot ends on the desk top (monitorArt: 400 design units under the bezel)
-      expect(MONITOR.x + MONITOR.w).toBe(MONITOR_EAST);
+      expect(MONITOR.x + MONITOR.w).toBeCloseTo(MONITOR_EAST, 6);
       expect(CASE.x - MONITOR_EAST).toBeGreaterThan(2000); // room between them for the mug and the cables
       expect(MONITOR.w / CASE.w).toBeGreaterThan(0.75); // (a Full tower, with room for a 45 mm radiator behind its front fans and an 8-bay drive cage, is deeper, as a Define 7 XL)
-      expect(MONITOR.w / CASE.w).toBeLessThan(1.3); // (the Mini's case is the smallest: a real mini-ITX case is shallower than a 24 inch is wide)
+      expect(MONITOR.w / CASE.w).toBeLessThan(1.45); // (the Mini's case is the smallest: a real mini-ITX case is shallower than a 27 inch is wide)
     },
   );
 
@@ -154,20 +150,17 @@ describe('the room layout', () => {
     setLayoutTier(t, t);
     const g = roomGeo(),
       box = roomBox(g);
-    for (const r of [g.window, g.lamp.rect, TRAY, g.clock, g.socket.plate, ROUTER_SPOT, WALL_PLATE]) {
+    for (const r of [g.window, g.lamp.rect, TRAY, ROUTER_SPOT, WALL_PLATE]) {
       expect(inside(r, box)).toBe(true);
     }
     expect(g.lamp.rect.y + g.lamp.rect.h).toBeLessThanOrEqual(g.ys);
-    // the window is west of the monitor, the clock above the case, the router shelf above the monitor
+    // the window is west of the monitor, the router shelf above the monitor
     expect(g.window.x + g.window.w).toBeLessThan(MONITOR.x);
-    expect(g.clock.y + g.clock.h).toBeLessThan(CASE.y - 300);
-    expect(g.clock.x).toBeGreaterThan(CASE.x - 2000);
     expect(ROUTER_SPOT.y + ROUTER_SPOT.h).toBeLessThan(MONITOR.y);
     expect(box.x).toBeLessThan(g.desk.x0);
     expect(box.x + box.w).toBeGreaterThan(g.desk.x1);
     expect(box.y + box.h).toBeGreaterThan(g.floor + 500); // a strip of floor is part of the picture (with the skirting board),
     expect(box.y + box.h).toBeLessThan(g.floor + 2500); // not more
-    expect(box.y + box.h).toBeGreaterThan(g.socket.plate.y + g.socket.plate.h); // and the wall socket is in it
     expect(box.y).toBeLessThan(g.top); // nothing above the highest thing (the router, the window) but a little wall
     expect(g.top - box.y).toBeLessThan(700);
     // the overview (WORLD) has the machine, the monitor and the router on their shelf
@@ -221,41 +214,22 @@ describe('time of day', () => {
 });
 
 describe('the mains, the ISP line and the video cable', () => {
-  it.each([0, 1, 2, 3])(
-    'tier %i: the sockets are on the wall under the desk, both outlets inside the plate, the inlets are where the cords start',
-    (t) => {
-      setLayoutTier(t, t);
-      const g = roomGeo(),
-        s = g.socket,
-        box = roomBox(g);
-      expect(s.plate).toStrictEqual(POWER_PLATE);
-      expect(s.plate.y).toBeGreaterThan(g.ys + DESK_SLAB + 900); // well under the slab
-      expect(s.plate.y + s.plate.h).toBeLessThan(g.floor - 90); // above the skirting board
-      expect(inside(s.plate, box)).toBe(true);
-      for (const o of [s.mon, s.pc]) {
-        expect(inside({ x: o.x - 300, y: o.y - 300, w: 600, h: 600 }, s.plate)).toBe(true);
-      }
-      expect(s.mon.x + 300).toBeLessThan(s.pc.x - 300); // two plugs side by side
-      // the PC's inlet is on the rear wall at the PSU; the monitor's is under its bezel, west of the video socket and east of the riser's foot
-      expect(PC_POWER.y).toBeGreaterThan(CASE.y + CASE.h / 2);
-      expect(PC_POWER.y).toBeLessThan(CASE.y + CASE.h);
-      expect(MONITOR_POWER.y).toBe(MONITOR.y + MONITOR.h); // its cord comes out from behind the monitor's bottom edge (it is built in: no inlet)
-      expect(MONITOR_POWER.x).toBeLessThan(VIDEO_SOCKET.x - 200);
-      expect(Math.abs(MONITOR_POWER.x - (MONITOR.x + MONITOR.w / 2))).toBeLessThan(800 * MONITOR_K + 85); // the plug hangs over the foot's east end (the foot is 1,600 design wide)
-    },
-  );
+  it.each([0, 1, 2, 3])('tier %i: the inlets are where the mains cords start', (t) => {
+    setLayoutTier(t, t);
+    // the PC's inlet is on the rear wall at the PSU; the monitor's is under its bezel, west of the video socket and east of the riser's foot
+    expect(PC_POWER.y).toBeGreaterThan(CASE.y + CASE.h / 2);
+    expect(PC_POWER.y).toBeLessThan(CASE.y + CASE.h);
+    expect(MONITOR_POWER.y).toBe(MONITOR.y + MONITOR.h); // its cord comes out from behind the monitor's bottom edge (it is built in: no inlet)
+    expect(MONITOR_POWER.x).toBeLessThan(VIDEO_SOCKET.x - 200);
+    expect(Math.abs(MONITOR_POWER.x - (MONITOR.x + MONITOR.w / 2))).toBeLessThan(800 * MONITOR_K + 85); // the plug hangs over the foot's east end (the foot is 1,600 design wide)
+  });
 
   it.each([0, 1, 2, 3])(
-    'tier %i: the ISP wall plate is under the desk, next to the power socket and level with it, its lead runs up behind the desk to the router shelf',
+    'tier %i: the ISP wall plate of the flat art is under the desk, the router shelf above the monitor',
     (t) => {
       setLayoutTier(t, t);
       const g = roomGeo();
-      expect(WALL_PLATE.y).toBe(POWER_PLATE.y); // level, tops aligned
-      expect(WALL_PLATE.x + WALL_PLATE.w).toBeLessThan(POWER_PLATE.x); // next to it, west
-      expect(POWER_PLATE.x - (WALL_PLATE.x + WALL_PLATE.w)).toBeLessThan(900);
       expect(WALL_Y).toBe(WALL_PLATE.y + WALL_PLATE.h);
-      expect(WALL_JACK.y).toBe(WALL_Y);
-      expect(ISP_ROW_Y).toBeGreaterThan(WALL_Y + 200); // below the plug that hangs from the jack
       expect(WALL_PLATE.y).toBeGreaterThan(g.ys + DESK_SLAB); // under the desk
       expect(SHELF_Y).toBeLessThan(MONITOR.y); // the router's shelf is above the monitor
       expect(MONITOR.y - SHELF_Y).toBeGreaterThan(500); // with the lead showing above the monitor
@@ -362,21 +336,6 @@ describe('the clickable props', () => {
     expect(isRoomId('blind')).toBe(true);
     expect(isRoomId('tray')).toBe(false);
   });
-});
-
-describe('the PC power cord', () => {
-  it.each([0, 1, 2, 3])(
-    'tier %i: the cord leaves the plug tail, turns down once and falls straight to the PC outlet (no jog, no doubling back)',
-    (t) => {
-      setLayoutTier(t, t);
-      const g = roomGeo(),
-        s = g.socket;
-      expect(s.pc.x).toBe(PC_CORD_X); // the outlet is right under the drop
-      expect(PC_CORD_X).toBeLessThan(PC_POWER.x - 330); // west of the plug's tail
-      expect(PC_CORD_X).toBeGreaterThan(CASE.x - 900); // and not far from the case
-      expect(POWER_PLATE.x + POWER_PLATE.w).toBeLessThan(CASE.x); // the strip is west of the case's rear wall
-    },
-  );
 });
 
 describe('the baked room', () => {

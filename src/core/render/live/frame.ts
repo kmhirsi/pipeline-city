@@ -2,7 +2,7 @@ import { fanBank } from '../fanmotor';
 import { pointAt, drawDriveLive, EdgeFan } from './features';
 import { PROBE_MS, STREAM_GAP, clamp } from './consts';
 import type { LiveState } from './state';
-import { fire, send } from './traffic';
+import { fire, fireAsks, send } from './traffic';
 import type { DriveLive } from './types';
 
 /** The fans ease toward their targets (fanmotor.ts): a fan seen edge-on slides its blades along it, the others turn. */
@@ -29,30 +29,15 @@ export function frameGlows(s: LiveState, now: number): void {
 
 /**
  * Data buses: a packet per message (events send theirs where they happen); a streaming bus sends the next one when the last has gone.
- * Power conductors glow in proportion to their current. The streams and the pings of POST send their next message.
+ * The streams and the pings of POST send their next message.
  */
-export function frameBuses(s: LiveState, dt: number, now: number): void {
-  // off, tripped or dead: no packet or glow on the next frame
+export function frameBuses(s: LiveState, now: number): void {
+  // off, tripped or dead: no packet on the next frame
   if (!s.liveOn) {
     s.busFlow.clear();
     s.extFlow.clear();
   }
-  for (const l of s.interior ? [...s.lit.values(), ...s.memLit.values()] : []) {
-    if (!s.liveOn) {
-      l.level = 0;
-      if (l.g) {
-        l.g.alpha = 0;
-      }
-      continue;
-    }
-    // current, not messages: glows in proportion
-    if (l.power) {
-      l.level += (l.hold - l.level) * Math.min(1, dt * 3);
-      if (l.g) {
-        l.g.alpha = l.level * 0.55;
-      }
-      continue;
-    }
+  for (const l of s.interior ? s.memLit.values() : []) {
     if (l.stream) {
       send(s, l, STREAM_GAP);
     }
@@ -60,6 +45,7 @@ export function frameBuses(s: LiveState, dt: number, now: number): void {
   for (const [key, c] of s.streams) {
     fire(s, { key, gap: STREAM_GAP }, c);
   }
+  fireAsks(s);
   if (s.probes.length > 0) {
     const i = Math.floor(now / PROBE_MS) % s.probes.length;
     const probe = s.probes[i];

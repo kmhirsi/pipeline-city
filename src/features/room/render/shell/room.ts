@@ -6,7 +6,7 @@ import * as layout from '@/features/board/render/layout/layout';
 
 // The room the machine lives in (docs/render/room/room.md "The room"): a bedroom wall, a long desk and what stands on it, seen from the front
 // like the rest of the world. It is all scenery behind the machine: one static art container plus a few live parts (the sky in
-// the window, the wall's light, the lamp's glow, the mug's steam, the clock's hands) that follow the game clock. The lamp and the
+// the window, the wall's light, the lamp's glow, the mug's steam) that follow the game clock. The lamp and the
 // window blind are the only things that answer a click.
 
 /** The desk's slab and the height of the space under it, and the feet the case stands on (all in `layout.ts`: the monitor, the riser, the router and the plates follow the same desk top). */
@@ -25,7 +25,7 @@ const CEIL_ABOVE = 2700;
 const SIDE = 1,
   LAMP_D = { x: 0.766 * SIDE, y: 0.643 };
 /** The lamp's head joint (offset from the base on the desk top) and the hood's length from the arm's end to its mouth. */
-const LAMP = { head: { x: 1400 * SIDE, y: -7600 }, reach: 1500 };
+const LAMP = { head: { x: 1400 * SIDE, y: -8450 }, reach: 1500 };
 
 /** Y of the desk's top surface: the case stands on it, so it follows the case (a taller case sits lower on the desk). */
 export const deskY = (): number => layout.DESK_Y;
@@ -41,12 +41,8 @@ export interface RoomGeo {
   desk: { x0: number; x1: number };
   /** The mug's centre x (east of the case; the steam rises from it). */
   mug: number;
-  /** The wall socket under the desk (its plate and its two outlets, left for the monitor, right for the PC). */
-  socket: { plate: layout.Rect; mon: { x: number; y: number }; pc: { x: number; y: number } };
   /** The window (its glass) and the blind that covers it. */
   window: layout.Rect;
-  /** The digital wall clock's body, above the case. */
-  clock: layout.Rect;
   /** The desk lamp: its base x, and the box that answers a click. */
   lamp: { x: number; head: { x: number; y: number }; mouth: { x: number; y: number }; rect: layout.Rect };
   /** The corner of the router shelf (the room draws the plank under the router). */
@@ -67,7 +63,7 @@ export const roomBakeRect = (geo: RoomGeo = roomGeo()): layout.Rect => {
   const b = roomBox(geo),
     y0 = geo.ceil - FADE.ceil - 500,
     y1 = geo.floor + FADE.floor + 500;
-  return { x: b.x - 2500, y: y0, w: b.w + 5000, h: y1 - y0 };
+  return { x: b.x - 1250, y: y0, w: b.w + 2500, h: y1 - y0 };
 };
 
 /** Whether the baked art fits `view` (a world rect) at zoom `z` on a display with `dpr` pixels per css pixel: the view lies inside the region and is no finer than the texture. */
@@ -113,21 +109,16 @@ export function shaftSpan(w: layout.Rect, y: number, slant: number): { xl: numbe
 export function roomGeo(): RoomGeo {
   const ys = deskY(),
     east = layout.CASE.x + layout.CASE.w,
-    lx = layout.MONITOR.x - 3600,
-    plate = layout.POWER_PLATE;
-  // the window: west of the desk, the whole height of the wall: from just under the top of the highest thing on it (the key rack) down to its sill, which is just above the desk top's height
-  const clock: layout.Rect = {
-    x: layout.CASE.x + layout.CASE.w / 2 - 1500,
-    y: Math.min(-5500, layout.CASE.y - 1500),
-    w: 3000,
-    h: 1100,
-  };
+    lx = layout.MONITOR.x - 3600;
+  // the highest thing on the wall: the router, the area over the monitor, or the wall kept clear over the case
+  const high = Math.min(-5500, layout.CASE.y - 1500, layout.ROUTER_SPOT.y, layout.TRAY.y);
+  // the window: west of the desk, the whole height of the wall: from just under the top of the highest thing on it down to its sill, which is just above the desk top's height
   const WIN_W = 5600,
-    winTop = Math.min(clock.y, layout.ROUTER_SPOT.y, layout.TRAY.y) + 190,
+    winTop = high + 190,
     WIN_H = ys - 700 - winTop;
   const window: layout.Rect = { x: lx - DESK_WEST - 250 - WIN_W, y: winTop, w: WIN_W, h: WIN_H };
   const head = { x: lx + LAMP.head.x, y: ys + LAMP.head.y };
-  const ceil = Math.min(window.y - 190, clock.y, layout.ROUTER_SPOT.y, layout.TRAY.y) - CEIL_ABOVE,
+  const ceil = high - CEIL_ABOVE,
     desk = { x0: lx - DESK_WEST, x1: east + DESK_EAST };
   return {
     ys,
@@ -136,20 +127,14 @@ export function roomGeo(): RoomGeo {
     persp: perspective.roomPersp({ ceil, floor: layout.FLOOR_Y, ...desk }),
     desk,
     mug: layout.MONITOR.x + layout.MONITOR.w + 710,
-    socket: {
-      plate,
-      mon: { x: plate.x + plate.w * 0.28, y: plate.y + plate.h / 2 },
-      pc: { x: plate.x + plate.w * 0.72, y: plate.y + plate.h / 2 },
-    },
     window,
-    clock,
     lamp: {
       x: lx,
       head,
       mouth: { x: head.x + LAMP_D.x * LAMP.reach, y: head.y + LAMP_D.y * LAMP.reach },
-      rect: { x: lx - 1900, y: ys - 8300, w: 6600, h: 8300 },
+      rect: { x: lx - 1900, y: ys - 9150, w: 6600, h: 9150 },
     },
-    top: Math.min(window.y - 190, clock.y, layout.ROUTER_SPOT.y, layout.TRAY.y),
+    top: high,
   };
 }
 

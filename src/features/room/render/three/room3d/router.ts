@@ -1,5 +1,4 @@
-// The router on its shelf: its tier's model (`router3d.ts`) with the LAN jack on its east side (`jack.ts`), built again when the tier
-// changes; its shell fades in `fade.ts`.
+// The router on its shelf: its tier's model (`router3d.ts`), built again when the tier changes; its shell fades in `fade.ts`.
 import { Group } from 'three';
 import { disposeTree } from '@/core/render/three/geometry';
 import { lowDetail } from '@/core/render/three/detail';
@@ -7,9 +6,8 @@ import { glows, mergeStatic, mergeWithin } from '@/core/render/three/merge';
 import { tag } from '@/core/render/three/pick';
 import { ROUTER_SPOT } from '@/features/board/render/layout/layout';
 import { routerModel, routerStand } from '@/features/board/render/three/router3d';
-import { routerKit, sideJack } from './jack';
 import { shellGlowsOf } from './fade';
-import type { Object3D, RoomParts, RouterKit } from './types';
+import type { Object3D, RoomEnv, RoomParts } from './types';
 
 /** The old router out, and freed. */
 function clearRouter(router: Group): void {
@@ -33,12 +31,11 @@ function inShell(o: Object3D, shell: Object3D): boolean {
  * The router of `tier`: its tier's look is the shared model's (`router3d.ts`, as the gallery and the studio's wall show it), in the router's
  * spot at one scale (the tier's box fits it), its east end and feet on the shelf, its front 1400 out.
  */
-function buildRouter(kit: RouterKit, tier: number): void {
-  const { room, router } = kit;
+function buildRouter(room: RoomParts, router: Group, tier: number): void {
   clearRouter(router);
   const { k, front, depth, ox, oy } = routerStand(tier, ROUTER_SPOT);
-  // (the wall hides its back, so it has none. The lead's cord goes into the side jack, the patch lead into the WAN jack: those two have lights, the other four jacks have no cable)
-  const m = routerModel(tier, { depth, fine: !lowDetail(), rear: false, drive: [4] });
+  // (the wall hides its back, so it has none. The PC's lead goes into the first LAN jack, the ISP's into the WAN jack: those two have lights, the other three jacks have no cable)
+  const m = routerModel(tier, { depth, fine: !lowDetail(), rear: false, drive: [0, 4] });
   m.root.position.set(ox, -oy, front);
   m.root.scale.setScalar(k);
   router.add(m.root);
@@ -46,15 +43,16 @@ function buildRouter(kit: RouterKit, tier: number): void {
   room.routerShell = m.shell;
   room.routerAlpha = 1;
   room.shellCasters = [];
-  const { side, look } = sideJack(tier, kit);
-  router.add(side);
   // (the frames light them: `frame`)
-  room.routerLamps = { lan: look, wan: m.jacks[4] ?? null };
+  room.routerLamps = { lan: m.jacks[0] ?? null, wan: m.jacks[4] ?? null };
   mergeWithin(router, { twin: room.envTwin, apart: [m.shell] }); // (the router's plates, vents and jacks in a few draws, every tier; the shell keeps palette materials of its own, for its fade)
   // (its status lights and its jacks' lenses in one draw a colour, where each light was a draw, every tier; CITY-06. The shell's lights merge within the shell: they fade with it)
   mergeStatic(m.shell, { ok: glows });
   mergeStatic(router, { own: true, ok: (x) => glows(x) && !inShell(x, m.shell) });
   room.shellGlows = shellGlowsOf(m.shell);
+  room.routerStatus = 1;
+  // (a router built after the room: the register of the reflections has not met its materials)
+  (room.envs as RoomEnv | undefined)?.adopt(router);
 }
 
 /**
@@ -66,11 +64,10 @@ export function makeRouter(room: RoomParts): Group {
   const router = tag(new Group(), 'router');
   // (its baked occlusion, 3 cm out: the antennas' hinges, its foot on the shelf; `vertexao.ts`)
   router.userData['ao'] = 560;
-  const kit = routerKit(room, router);
   room.routerBuild = (tier) => {
     if (tier !== room.routerTier) {
       room.routerTier = tier;
-      buildRouter(kit, tier);
+      buildRouter(room, router, tier);
     }
   };
   room.routerBuild(1);

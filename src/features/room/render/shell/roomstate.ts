@@ -32,13 +32,11 @@ export function roomClick(id: string): boolean {
     roomState.lamp = !roomState.lamp;
   } else if (id === 'blind') {
     roomState.blind = !roomState.blind;
-  } else if (id === 'clock') {
-    return true; // scenery that only answers the pointer: it has a ring and a tip, no state
   } else {
     return false;
   }
   save();
   return true;
 }
-const ROOM_IDS = new Set(['lamp', 'blind', 'clock']);
+const ROOM_IDS = new Set(['lamp', 'blind']);
 export const isRoomId = (id: string): boolean => ROOM_IDS.has(id);

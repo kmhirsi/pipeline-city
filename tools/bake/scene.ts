@@ -107,7 +107,6 @@ const BAKE_FRAME: Parameters<room3d.Room3D['frame']>[0] = {
   screen: { installed: true, powered: true, live: false, text: '' },
   router: 1,
   isp: 0,
-  ispName: '',
   t: 0,
 };
 

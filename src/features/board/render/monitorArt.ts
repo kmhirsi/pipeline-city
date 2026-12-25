@@ -6,120 +6,115 @@ import { box, disc, label, mix } from '@/core/render/ink';
 import type * as devices from './devices';
 import type { Theme } from '@/core/render/theme';
 
-// The monitor (west of the board, 16:9), drawn at its design size (3300 x 1995, the screen inset by 90 / 80).
+// The two monitors as flat art (the shop's thumbnails), at the design size of `MONITOR_D`, after their 3D bodies: the graphics one
+// (`monitor3d.ts`) is a dark slab with a border of 7 mm on a square column, the text one (`monitorterm.ts`) a bone shell with a wide bezel.
 
-const SCREEN_BG = '#050a0c';
-const M = { x: 0, y: 0, w: 3300, h: 1995 };
-const CX = M.x + M.w / 2,
-  BY = M.y + M.h;
+const M = layout.MONITOR_D;
+const CX = M.w / 2;
+/** The desk under the monitor. */
+const DESK = M.h + layout.MON_STAND / layout.MONITOR_K;
+/** One millimetre at the design size. */
+const MM = 23 / layout.MONITOR_K;
+/** The text monitor's top: it is lower than the graphics one, on the same bottom edge. */
+const TEXT_TOP = M.h - layout.TEXT_D.h;
 
-interface Shell {
+interface Look {
   shell: string;
-  hi: string;
-  lo: string;
+  bezel: string;
+  ink: string;
+  /** The shell's outline, the radius of its corners, and the screen in it. */
+  panel: layout.Rect;
+  rad: number;
+  screen: layout.Rect;
+  /** Half the width of the neck at its top and at the foot, and of the foot. */
+  neck: [number, number];
+  foot: number;
 }
 
-/** The stand: a flat oval base on a rubber strip, a neck that fans out to a hinge under the bezel (lit on the left, shaded on the right). */
-function stand(g: Graphics, T: Theme, c: Shell): void {
-  const cx = CX,
-    by = BY;
-  box(g, cx - 780, by + 345, 1560, 90, 45, { fill: '#000000', fa: 0.22 });
-  box(g, cx - 800, by + 318, 1600, 82, 41, { fill: c.shell, stroke: T.line, lw: 5 });
-  box(g, cx - 780, by + 322, 1560, 34, 17, { fill: c.hi, fa: 0.55 });
-  g.rect(cx - 740, by + 388, 1480, 12).fill({ color: '#000000', alpha: 0.45 });
-  g.poly([cx - 130, by, cx + 130, by, cx + 250, by + 322, cx - 250, by + 322])
-    .fill({ color: c.shell })
-    .stroke({ width: 4, color: T.line, alpha: 0.8 });
-  g.poly([cx - 130, by, cx - 10, by, cx - 20, by + 322, cx - 250, by + 322]).fill({ color: c.hi, alpha: 0.55 });
-  g.poly([cx + 60, by, cx + 130, by, cx + 250, by + 322, cx + 130, by + 322]).fill({ color: '#000000', alpha: 0.25 });
-  box(g, cx - 210, by - 22, 420, 74, 34, { fill: c.lo, stroke: T.line, lw: 4 });
-}
+const GRAPHICS: Look = {
+  shell: '#23262d',
+  bezel: '#0a0b0e',
+  ink: '#c9ced6',
+  panel: { x: 0, y: 0, w: M.w, h: M.h },
+  rad: 30,
+  screen: { x: M.border, y: M.border, w: layout.SCREEN_D.w, h: layout.SCREEN_D.h },
+  neck: [39 * MM, 39 * MM],
+  foot: 139.5 * MM,
+};
 
-/** The body: a soft shadow on the wall, the shell (a lit rim along the top, a darker chin), the glass set deep in a black border. */
-function body(g: Graphics, T: Theme, c: Shell): void {
-  const m = M;
-  box(g, m.x + 14, m.y + 26, m.w, m.h, 80, { fill: '#000000', fa: 0.26 });
-  box(g, m.x, m.y, m.w, m.h, 80, { fill: c.shell, stroke: T.line, lw: 7 });
-  box(g, m.x + 8, m.y + 8, m.w - 16, m.h * 0.46, 72, { fill: c.hi, fa: 0.4 });
-  box(g, m.x + 8, m.y + m.h * 0.72, m.w - 16, m.h * 0.28 - 8, 72, { fill: '#000000', fa: 0.18 });
-  g.roundRect(m.x + 4, m.y + 4, m.w - 8, m.h - 8, 76).stroke({ width: 5, color: '#ffffff', alpha: 0.12 });
-}
+const TEXT: Look = {
+  shell: '#d6d1c2',
+  bezel: '#d6d1c2',
+  ink: '#3c3f46',
+  panel: { x: CX - 239 * MM, y: TEXT_TOP, w: 478 * MM, h: layout.TEXT_D.h },
+  rad: 66,
+  screen: { x: CX - 223 * MM, y: TEXT_TOP + 14 * MM, w: 446 * MM, h: 278.75 * MM },
+  neck: [15 * MM, 17 * MM],
+  foot: 125 * MM,
+};
 
-/** The black border and the screen, lit faintly when on. */
-function screen(g: Graphics, T: Theme, view: { s: layout.Rect; on: boolean }): void {
-  const { s, on } = view;
-  box(g, s.x - 26, s.y - 26, s.w + 52, s.h + 52, 38, { fill: '#020406' });
-  g.roundRect(s.x - 26, s.y - 26, s.w + 52, s.h + 52, 38).stroke({ width: 4, color: '#000000', alpha: 0.6 });
-  box(g, s.x, s.y, s.w, s.h, 14, { fill: SCREEN_BG });
-  if (on) {
-    g.roundRect(s.x, s.y, s.w, s.h, 14).stroke({ width: 10, color: T.st, alpha: 0.08 });
-  }
-}
-
-/** Scanlines and glass: a sheen across, a lit line along the top edge, the corners darker. */
-function glass(g: Graphics, T: Theme, view: { s: layout.Rect; on: boolean }): void {
-  const { s, on } = view;
-  for (let y = s.y + 8; y < s.y + s.h; y += 10) {
-    g.moveTo(s.x, y).lineTo(s.x + s.w, y);
-  }
-  g.stroke({ width: 3, color: on ? T.st : '#ffffff', alpha: on ? 0.035 : 0.02 });
-  g.poly([s.x + 20, s.y + s.h - 20, s.x + 700, s.y + 20, s.x + 1120, s.y + 20, s.x + 440, s.y + s.h - 20]).fill({
+/** The stand: the neck behind the panel, down to a flat foot on the desk. */
+function stand(g: Graphics, l: Look): void {
+  const [top, low] = l.neck,
+    y = M.h - 20,
+    foot = DESK - 11 * MM;
+  box(g, CX - l.foot - 20, DESK - 14, l.foot * 2 + 40, 30, 15, { fill: '#000000', fa: 0.25 });
+  g.poly([CX - top, y, CX + top, y, CX + low, foot, CX - low, foot]).fill({ color: mix(l.shell, '#000000', 0.28) });
+  g.poly([CX - top, y, CX - top * 0.3, y, CX - low * 0.3, foot, CX - low, foot]).fill({
     color: '#ffffff',
-    alpha: 0.03,
+    alpha: 0.12,
   });
-  g.poly([s.x + 1300, s.y + s.h - 20, s.x + 1700, s.y + 20, s.x + 1820, s.y + 20, s.x + 1420, s.y + s.h - 20]).fill({
-    color: '#ffffff',
-    alpha: 0.018,
-  });
-  g.rect(s.x + 30, s.y + 4, s.w - 60, 6).fill({ color: '#ffffff', alpha: 0.07 });
-  for (const [qx, qy] of [
-    [s.x, s.y],
-    [s.x + s.w - 160, s.y],
-    [s.x, s.y + s.h - 160],
-    [s.x + s.w - 160, s.y + s.h - 160],
-  ] as const) {
-    g.rect(qx, qy, 160, 160).fill({ color: '#000000', alpha: 0.05 });
-  }
+  box(g, CX - l.foot, foot, l.foot * 2, 11 * MM, 5 * MM, { fill: mix(l.shell, '#000000', 0.12) });
+  box(g, CX - l.foot + 20, foot + 4, l.foot * 2 - 40, 10, 5, { fill: '#ffffff', fa: 0.25 });
 }
 
-/** The chin: the maker's lockup (`core/render/brands`, as on the 3D monitor), the power lamp and the touch buttons. */
-function chin(art: { g: Graphics; labels: Container; T: Theme }, s: layout.Rect, on: boolean): void {
-  const { g, labels, T } = art,
-    m = M;
-  const cy = s.y + s.h + 26 + (m.y + m.h - (s.y + s.h + 26)) / 2;
-  brandLockup(labels, 'hikari', { x: CX, y: cy, h: 48, ink: T.mute });
-  for (let k = 0; k < 4; k++) {
-    disc(g, m.x + m.w - 520 + k * 62, cy, 7, { fill: T.mute, fa: 0.35 });
+/** The shell, lit along its top edge, and the screen in it: a prompt on the text monitor, a soft field with its mark on the other. */
+function panel(g: Graphics, l: Look, gfx: boolean): void {
+  const { panel: p, screen: s } = l;
+  box(g, p.x, p.y, p.w, p.h, l.rad, { fill: l.bezel, stroke: mix(l.shell, '#000000', 0.35), lw: 6 });
+  g.roundRect(p.x + 5, p.y + 5, p.w - 10, p.h - 10, l.rad - 4).stroke({ width: 5, color: '#ffffff', alpha: 0.18 });
+  box(g, s.x - 8, s.y - 8, s.w + 16, s.h + 16, 12, { fill: '#050608' });
+  box(g, s.x, s.y, s.w, s.h, 6, { fill: gfx ? '#16303c' : '#0b0f10' });
+  if (gfx) {
+    disc(g, CX, s.y + s.h * 0.42, 250, { fill: '#8fd8cf' });
+    disc(g, CX + 110, s.y + s.h * 0.42 - 60, 215, { fill: '#16303c' });
+    box(g, CX - 420, s.y + s.h * 0.72, 840, 44, 22, { fill: '#ffffff', fa: 0.16 });
+    box(g, CX - 420, s.y + s.h * 0.72, 520, 44, 22, { fill: '#8fd8cf' });
+    return;
   }
-  disc(g, m.x + m.w - 220, cy, 26, { fill: '#000000', fa: 0.4 });
-  disc(g, m.x + m.w - 220, cy, 14, { fill: on ? T.st : T.mute, fa: on ? 1 : 0.4 });
-  if (on) {
-    disc(g, m.x + m.w - 220, cy, 34, { fill: T.st, fa: 0.12 });
+  for (const [k, w] of [1150, 820, 1430].entries()) {
+    box(g, s.x + 190, s.y + 220 + k * 190, w, 74, 10, { fill: '#c9d6c8', fa: k === 0 ? 0.95 : 0.45 });
   }
+  box(g, s.x + 190, s.y + 220 + 3 * 190, 110, 100, 6, { fill: '#e9b64c' });
 }
 
-/** `gfx`: the graphics display (`display1`): a bluer shell, an accent line under the glass and its own name; the CLI monitor is the plain one. */
+/** The chin: the maker's lockup (`core/render/brands`, as on the 3D monitors), the text monitor's keys, the power light. */
+function chin(g: Graphics, labels: Container, view: { l: Look; gfx: boolean; led: string }): void {
+  const { l, gfx, led } = view,
+    { panel: p, screen: s } = l,
+    y = (s.y + s.h + p.y + p.h) / 2;
+  brandLockup(labels, 'hikari', { x: gfx ? CX : p.x + 480, y, h: gfx ? 36 : 62, ink: l.ink });
+  for (const k of gfx ? [] : [0, 1, 2, 3]) {
+    box(g, p.x + p.w - (128 - k * 21) * MM, y - 4 * MM, 16 * MM, 8 * MM, 8, { fill: '#2a2d32' });
+  }
+  disc(g, p.x + p.w - 27 * MM, y, gfx ? 9 : 16, { fill: led });
+}
+
+/** `gfx`: the graphics display (`display1`), else the text one (`display0`). */
 export function monitorArt(T: Theme, on: boolean, gfx = false): devices.Part {
   const root = new Container(),
     labels = new Container();
-  const g = new Graphics();
+  const g = new Graphics(),
+    l = gfx ? GRAPHICS : TEXT;
   root.addChild(g);
   // drawn at its design size and scaled up into place
   root.position.set(layout.MONITOR.x, layout.MONITOR.y);
   root.scale.set(layout.MONITOR_K);
-  const s = { x: 90, y: 80, w: layout.SCREEN_D.w, h: layout.SCREEN_D.h };
-  const shell = gfx ? '#141c30' : '#171d2b',
-    colours: Shell = { shell, hi: mix(shell, '#ffffff', 0.1), lo: mix(shell, '#000000', 0.35) };
-  stand(g, T, colours);
-  body(g, T, colours);
-  screen(g, T, { s, on });
-  glass(g, T, { s, on });
-  if (gfx) {
-    g.rect(s.x + 120, s.y + s.h + 38, s.w - 240, 8).fill({ color: T.alu, alpha: on ? 0.55 : 0.25 });
-  }
-  chin({ g, labels, T }, s, on);
+  stand(g, l);
+  panel(g, l, gfx);
+  chin(g, labels, { l, gfx, led: on ? T.st : T.mute });
   // no sockets: the monitor's video cable and its mains cord are built in and come out from behind it
-  labels.addChild(label(gfx ? 'GRAPHICS MONITOR' : 'CLI MONITOR', M.x + 20, M.y - 40, 56, T.ink, { a: 0.8 }));
+  labels.addChild(label(gfx ? 'GRAPHICS MONITOR' : 'CLI MONITOR', 20, l.panel.y - 40, 56, T.ink, { a: 0.8 }));
   root.addChild(labels);
   return { root };
 }

@@ -3,8 +3,8 @@ import type { Snapshot } from '../../../worker/protocol';
 import type { KeyActivity } from '../../../worker/game/game';
 import type { Theme } from '../theme';
 import { TierBudget } from '../lod/lod';
-import { RamView, GpuView, DiskView, TpmView, NpuCardView, FrameView, ScreenView, BusFlow } from './features';
-import { fillPanelFan, makeBadge, makeNoSignal, makePsuTexts, makeScreenText, placePsuTexts } from './texts';
+import { RamView, GpuView, DiskView, TpmView, NpuCardView, BusFlow } from './features';
+import { fillPanelFan, makeBadge, makePsuTexts, placePsuTexts } from './texts';
 import type {
   Bus,
   BusKind,
@@ -13,15 +13,12 @@ import type {
   ChipLeg,
   DriveLive,
   FanLive,
-  FrameHold,
-  FrameModel,
   Glow,
   Lane,
   LegHit,
   Lit,
   LitCable,
   LodRect,
-  MonitorInput,
   PsuTexts,
   Rect,
   Renderer,
@@ -37,7 +34,7 @@ import type {
 export class LiveState {
   /** Interior art on top of the board (buses, cable glow, PSU readout, drives, OS badge). Hidden with the interior at far zoom. */
   readonly root = new Container();
-  /** External things that stay at any zoom: the monitor screen content, the USB port LED, the monitor LED, the video cable glow. */
+  /** External things that stay at any zoom: the USB port LED, the video cable glow. */
   readonly ext = new Container();
   readonly extG = new Graphics();
   /** Packets on the board's data buses (in `root`) and on the video cable outside the case (in `ext`), and the video cable's lit stretch. */
@@ -92,7 +89,6 @@ export class LiveState {
   gt = 0;
   cables: LitCable[] = [];
   readonly badge: Text;
-  readonly screenText: Text;
   readonly gauge = new Graphics();
   readonly psuTexts: PsuTexts;
   readonly panelFan = new Container();
@@ -112,7 +108,6 @@ export class LiveState {
   lastText = '';
   cpuHeat = 0;
   clockRatio = 1;
-  shownText = '\u0000';
   zoom = 0.1;
   view: LodRect | null = null;
   readonly detail = new TierBudget(2);
@@ -132,27 +127,8 @@ export class LiveState {
   powered = false;
   /** Machine switched on AND the power path is healthy (PSU not tripped, board not dead): fans spin, lights glow, buses move data. */
   liveOn = false;
-  hasDisplay = false;
-  /** The installed display is the graphics display (`display1`): its screen shows the dashboard, and what a GPU draws. */
-  gfxDisplay = false;
-  /** The graphics display's dashboard, and what it remembers between snapshots (IPC samples, when each program was first seen running). */
-  readonly dash = new ScreenView();
-  dashIpc: number[] = [];
-  dashPrev: Record<string, number> | null = null;
-  readonly dashStarted = new Map<number, number>();
-  /** What a GPU draws, when the graphics display's cable is on the card, and how long it stays up (`holdFrame`). */
-  readonly frameV = new FrameView();
-  frameHold: FrameHold = { seq: 0, at: -Infinity };
-  frameOn = false;
-  /** The card's picture for this snapshot (null when the frame is not up), shown by `updateDash`. */
-  frameM: FrameModel | null = null;
-  /** PCH, USB LED, monitor LED and boot bar: redrawn every frame while something is active. */
+  /** PCH and USB LED: redrawn every frame while something is active. */
   readonly bootG = new Graphics();
-  readonly noSignal: Text;
-  /** The blank screen's look (`standbyLook`): dim glass with the brand's mark, and `STANDBY` while the machine is off. */
-  readonly standby = new Container();
-  standbyCap: Text | null = null;
-  blank: MonitorInput | null = null;
   pchLevel = 0;
   /** The theme of the current scene (set by `setScene` before any update or frame). */
   T!: Theme;
@@ -161,20 +137,10 @@ export class LiveState {
   /** 0..1: how lit the case's disk activity LED is (read by board.ts every frame). */
   diskLevel = 0;
   keyActivity: KeyActivity = 'none';
-  readonly osRows: Text[] = [];
-  /** The monitor screen's contents (text, OS screen), in design units; scaled and placed in `setScene`. */
-  readonly scr = new Container();
   readonly badgeG = new Graphics();
   badgeText: Text | null = null;
   badgeRect: Rect | null = null;
   badgePhase: Snapshot['phase'] | 'off' = 'off';
-  readonly osG = new Graphics();
-  osSig = '';
-  osOn = false;
-  /** The row of the running job on the OS screen (the progress cue sits under it). */
-  osBarRow = 3;
-  osJob: 'none' | 'run' | 'ingest' | 'flash' = 'none';
-  osUpTick: number | null = null;
 
   constructor(renderer: Renderer) {
     this.busFlow = new BusFlow();
@@ -183,8 +149,6 @@ export class LiveState {
     this.dotTex = renderer.generateTexture(dg);
     dg.destroy();
     this.badge = makeBadge();
-    this.screenText = makeScreenText();
-    this.noSignal = makeNoSignal();
     this.psuTexts = makePsuTexts();
     fillPanelFan(this.panelFan);
     placePsuTexts(this.psuTexts, this.panelFan);

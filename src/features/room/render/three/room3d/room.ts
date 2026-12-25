@@ -1,10 +1,11 @@
+/* oxlint-disable import/max-dependencies -- the room puts its parts together, each in its own module */
 // The 3D room: a bedroom in a high-rise flat round the desk, modern and minimal, dark to sit with the game's interface (slate walls in one even
 // plaster whose fine relief only raking light shows, `plasterMaps`; smoked oak,
 // black-brown flat-pack furniture, cyan LED light at night; tones in `palette.ts`). A closed box at real sizes (`roomplan.ts`): a glass wall
 // behind the desk, floor to ceiling, onto the city in 3D (`outside/view.ts`; the glass looks north and is tinted, so the day stays soft), the
 // building's column in it, a stone bench along it; oak planks and a rug, the bed and its bedside drawer east of the desk, a bookcase and the door
 // on the west wall (`furniture/`). On and over the desk: the monitor, keyboard, mouse, tea cup, architect lamp, the heap of client keys; on
-// the column: the digital clock, the router on its shelf and the wall plates (`props3d.ts`). x and y of the desk's things come from
+// the column: the router on its shelf and, under the desk, the mains plate and the ISP's port (`plates.ts`). x and y of the desk's things come from
 // the 2D layout (`roomGeo`, `layout.ts`, y flipped), z is the distance out of the back wall. The lamps are real lamps (lumens, kelvin) and the
 // evening turns them on in steps: the floor lantern and the shelves' strips at dusk, the bed's cyan strips, then the bedside lantern, the
 // picture light and the door's sconce; the arc lamp is at half by day and full from dusk (the desk's overhead light, through the case's
@@ -17,12 +18,13 @@
 import { makeAoPool } from '@/core/render/three/aopool';
 import { takeBake } from './bake';
 import { buildRoom } from './build';
+import { followCity } from './citychange';
 import { frameRoom } from './frame';
 import { setKeys } from './keys';
 import { castersOf, lightGroups, mixLight } from './lights';
 import { RoomParts } from './parts';
 import { setRouterShell } from './fade';
-import { disposeRoom, followDetail, redrawShadows, setCityDetail, setLights, setShadows } from './shadows';
+import { disposeRoom, redrawShadows, setCityDetail, setLights, setShadows } from './shadows';
 import type {
   Ao,
   AoPool,
@@ -207,7 +209,7 @@ export class Room3D extends RoomParts {
    * stands in; `samples`: the scene target's multisampling.
    */
   drawOutside(renderer: WebGLRenderer, scene: Scene, shot: OutsideFrame): void {
-    followDetail(this);
+    followCity(this, renderer, scene);
     mixLight(this, renderer);
     this.outside.draw(renderer, scene, shot);
   }

@@ -1,9 +1,8 @@
 import { Graphics, Sprite, Text } from 'pixi.js';
 import { HEAD } from '../ink';
 import { FanMotor, fanBank } from '../fanmotor';
-import { MONITOR_K, PKG, SCREEN } from './features';
+import { PKG } from './features';
 import { LCD_INK, LCD_MUTE } from './consts';
-import { buildStandby, osRowsFor } from './screen';
 import type { LiveState } from './state';
 import { placePsuTexts } from './texts';
 import { sceneBuses, sceneCables } from './sceneBus';
@@ -12,16 +11,11 @@ import type { SceneInput } from './types';
 /** Drop the last scene's objects (the pooled ones stay) and forget its state. */
 function clearScene(s: LiveState): void {
   const keep = new Set<unknown>([
-    s.scr,
     s.vrmG,
     s.deadG,
     s.badgeG,
     s.badgeText,
     s.badge,
-    s.screenText,
-    s.noSignal,
-    s.osG,
-    ...s.osRows,
     s.bootG,
     s.extG,
     s.busFlow.g,
@@ -124,33 +118,15 @@ function sceneLayers(s: LiveState, sc: SceneInput, nDots: number): void {
   s.root.addChild(s.bootG, s.gauge, s.badge, s.panelFan, ...Object.values(s.psuTexts));
 }
 
-/** The monitor's screen (laid out at the design size inside a container scaled onto the bigger monitor) and what shows at first. */
-function sceneScreen(s: LiveState, sc: SceneInput): void {
-  const { T, flags } = sc;
-  s.scr.removeChildren();
-  buildStandby(s, T);
-  s.scr.addChild(s.standby, s.screenText, s.osG, ...osRowsFor(s), s.dash, s.frameV, s.noSignal);
-  s.scr.position.set(SCREEN.x, SCREEN.y);
-  s.scr.scale.set(MONITOR_K);
-  s.ext.addChild(s.extFlow.g, s.extG, s.scr);
-  const showPsu = flags.psu;
+/** The layer outside the case, and what the PSU panel shows at first. */
+function scenePanel(s: LiveState, sc: SceneInput): void {
+  s.ext.addChild(s.extFlow.g, s.extG);
+  const showPsu = sc.flags.psu;
   for (const t of Object.values(s.psuTexts)) {
     t.visible = showPsu;
   }
   s.panelFan.visible = showPsu;
-  s.screenText.visible = flags.display;
-  s.osSig = '\u0000';
-  s.osOn = false;
-  s.osG.visible = false;
-  for (const t of s.osRows) {
-    t.visible = false;
-  }
-  s.hasDisplay = flags.display;
-  s.gfxDisplay = flags.gfx === true;
-  s.noSignal.visible = false;
-  s.screenText.style.fill = T.st;
   s.badge.position.set(0, PKG.y - 160);
-  s.shownText = '\u0000';
   for (const c of s.panelFan.children) {
     c.tint = LCD_MUTE;
   }
@@ -167,5 +143,5 @@ export function buildScene(s: LiveState, sc: SceneInput): void {
   sceneBuses(s, sc);
   const nDots = sceneCables(s, sc.cables);
   sceneLayers(s, sc, nDots);
-  sceneScreen(s, sc);
+  scenePanel(s, sc);
 }

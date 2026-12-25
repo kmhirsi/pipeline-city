@@ -7,6 +7,8 @@ import { extrude, paint, place, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 
+/** The text monitor's bone plastic: the room's paper colour, not one more white. */
+export { PAPER as BONE } from './palette';
 /** The machine's scale: units a mm (the case and its parts are built at it too). */
 export const MM = 23;
 /** The foot is 15 mm thick, on 1.6 mm pads. */
@@ -98,8 +100,15 @@ export function along(o: Mesh, s: MonitorSeat, t: number): Mesh {
   return place(o);
 }
 
+/** What a monitor's rating label says of it. */
+export interface Rating {
+  model: string;
+  panel: string;
+  serial: string;
+}
+
 /** The rating label on the back: the maker, the model, the input, a serial's barcode and the approval marks. */
-export function ratingLabel(): threeTypes.Material {
+export function ratingLabel({ model, panel, serial }: Rating): threeTypes.Material {
   const W = 600,
     H = 340;
   const t = paint({ w: W, h: H }, (c) => {
@@ -109,23 +118,18 @@ export function ratingLabel(): threeTypes.Material {
     c.fillStyle = '#1b1d21';
     c.textBaseline = 'top';
     c.font = '19px system-ui, sans-serif';
-    const lines = [
-      'Model: HK19-F    18.5" LED monitor',
-      'Input: 100-240 V ~ 50/60 Hz 0.8 A',
-      'Panel: 1366 x 768  60 Hz',
-      'Made for Pipeline City',
-    ];
+    const lines = [`Model: ${model}`, 'Input: 100-240 V ~ 50/60 Hz 0.8 A', `Panel: ${panel}`, 'Made for Pipeline City'];
     for (const [i, l] of lines.entries()) {
       c.fillText(l, 24, 66 + i * 26);
     }
-    drawSerial(c);
+    drawSerial(c, serial);
     drawMarks(c);
   });
   return mat(0xff_ff_ff, { map: t, roughness: 0.6 });
 }
 
 /** The serial's barcode and number. */
-function drawSerial(c: CanvasRenderingContext2D): void {
+function drawSerial(c: CanvasRenderingContext2D, serial: string): void {
   let x = 24;
   for (let k = 0; x < 360; k++) {
     const bw = 2 + ((k * 7919) % 5);
@@ -135,7 +139,7 @@ function drawSerial(c: CanvasRenderingContext2D): void {
     x += bw;
   }
   c.font = '15px monospace';
-  c.fillText('S/N HK19F2611083', 24, 280);
+  c.fillText(`S/N ${serial}`, 24, 280);
 }
 
 /** The approval marks. */

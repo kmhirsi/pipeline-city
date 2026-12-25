@@ -1,16 +1,18 @@
-// The monitor's body in 3D (props3d.ts `Monitor` adds the picture, its glass and the power light), at the machine's scale (23 units a mm, as every
-// PC part, so it reads true beside the case; the room's furniture keeps its 18.7): an 18.5 in. office monitor (a 409 x 230 mm picture, the panel
-// 430 x 260 mm). A 7.8 mm panel in a satin metal band whose edges are cut 1.7 mm (the cut catches the light all round the front); one sheet of
-// black glass over the picture and its border, edge to edge on three sides (`glassRect`), and a dark satin chin with the maker's name; the back a
-// rounded housing in three steps (the skirt off the panel's edge, the hump with its vents, rating label and lock slot, the boss the VESA 100
-// bracket screws to); the video socket and the power cord's strain relief at the bottom edge, where the cables leave (`monitorSeats`); five
-// buttons under the chin's east end; a brushed aluminium stand (`monitorstand.ts`): a height-adjustable column with a cable hole through it, on
-// a thin plate with cut edges.
+// The graphics monitor's body in 3D, and the plan and the cable seats it shares with the text monitor (`monitorterm.ts`). `Monitor` (props3d.ts)
+// adds the picture, its glass and the lights. It is at the machine's scale (23 units a mm, as every PC part, so it reads true beside the case;
+// the room's furniture keeps its 18.7): a 27 in. monitor (a 598 x 336 mm picture, the panel 612 x 356 mm). A 7.8 mm panel in a satin metal band
+// whose edges are cut 1.7 mm (the cut catches the light all round the front); one sheet of black glass over the picture and its 7 mm border,
+// edge to edge on three sides (`glassRect`), and a 12 mm dark satin chin with the maker's name; the back thin at its top, with the electronics
+// in a rounded housing under it (its vents, rating label and lock slot, the boss the VESA 100 bracket screws to, a line of light round the
+// boss: `propMonitorParts.ts` `backRing`); the video socket and the power cord's strain relief at the bottom edge, where the cables leave
+// (`monitorSeats`); five buttons under the chin's east end; a brushed aluminium stand (`monitorstand.ts`): a height-adjustable column with a
+// cable hole through it, on a thin, wide plate with cut edges.
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { drawLockup } from '@/core/render/brands';
 import { paint, place, rectBox, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { POWER_DX, VIDEO_DX } from '@/features/board/render/layout/layout';
 import { bracket, housing } from './monitorback';
 import type * as backTypes from './monitorback';
 import { along, FOOT_T, MM, PAD, slab, strainRelief } from './monitorparts';
@@ -41,9 +43,9 @@ export interface MonitorPlan {
 
 export function monitorPlan(m: geometryTypes.RectLike, deskY: number, z0: number): MonitorPlan {
   const cx = m.x + m.w / 2,
-    vesa = { x: cx, y: m.y + m.h * 0.42 };
+    vesa = { x: cx, y: m.y + m.h * 0.5 };
   const hump: MonitorBox = {
-    r: { x: m.x + m.w * 0.12, y: m.y + m.h * 0.07, w: m.w * 0.76, h: m.h * 0.8 },
+    r: { x: m.x + m.w * 0.14, y: m.y + m.h * 0.2, w: m.w * 0.72, h: m.h * 0.72 },
     z0: z0 - 25.7 * MM,
     z1: z0,
   };
@@ -52,59 +54,66 @@ export function monitorPlan(m: geometryTypes.RectLike, deskY: number, z0: number
     z0: z0 - 37 * MM,
     z1: hump.z0,
   };
-  // the column: 70 x 30 mm, behind the bracket and its hinge block, from over the bracket down into the foot
+  // the stand carries the panel: its widths follow the panel's (70 and 250 mm under a 548 mm one, 78 and 279 mm under the 27 inch one)
+  const k = m.w / 548.1,
+    neck = 70 * k,
+    wide = 250 * k;
+  // the column: 30 mm deep, behind the bracket and its hinge block, from over the bracket down into the foot
   const top = vesa.y - 75 * MM,
     column: MonitorBox = {
-      r: { x: cx - 35 * MM, y: top, w: 70 * MM, h: deskY - PAD - FOOT_T + 3.2 * MM - top },
+      r: { x: cx - neck / 2, y: top, w: neck, h: deskY - PAD - FOOT_T + 3.2 * MM - top },
       z0: z0 - 70.6 * MM,
       z1: z0 - 35 * MM,
     };
-  // the foot: 200 x 165 mm, the column at its back, its front 74 mm out in front of the panel
+  // the foot: the column at its back, its front 74 mm out in front of the panel (the felt mat starts there: a bigger foot reaches further back)
   const foot: MonitorBox = {
-    r: { x: cx - 100 * MM, y: deskY - PAD - FOOT_T, w: 200 * MM, h: FOOT_T + PAD },
-    z0: z0 - 90.9 * MM,
+    r: { x: cx - wide / 2, y: deskY - PAD - FOOT_T, w: wide, h: FOOT_T + PAD },
+    z0: z0 - 90.9 * k,
     z1: z0 + 74.1 * MM,
   };
   return { panel: { r: m, z0, z1: z0 + 180 }, hump, boss, vesa, column, foot };
 }
 
 /**
- * The video socket and the power cord's exit, under the panel's east end (layout `VIDEO_SOCKET` and `MONITOR_POWER`, 388 and 900 design units in
- * from its east edge): 8.6 mm up inside the housing, 1 mm behind the panel, the cable leaving down and back toward the wall.
+ * The video socket and the power cord's exit, under the panel's east half (layout `VIDEO_SOCKET` and `MONITOR_POWER`): 8.6 mm up inside the
+ * housing, 1 mm behind the panel, the cable leaving down and back toward the wall. Both monitors have them at the same place.
  */
 export function monitorSeats(
   m: geometryTypes.RectLike,
   z0: number,
 ): { video: partTypes.MonitorSeat; power: partTypes.MonitorSeat } {
-  const k = m.w / 3300,
+  const cx = m.x + m.w / 2,
     y = -(m.y + m.h - 8.6 * MM),
     axis: V3 = [0, -0.6, -0.8];
   return {
-    video: { at: [m.x + m.w - 388 * k, y, z0 - 1.1 * MM], axis },
-    power: { at: [m.x + m.w - 900 * k, y, z0 - 1.1 * MM], axis },
+    video: { at: [cx + VIDEO_DX, y, z0 - 1.1 * MM], axis },
+    power: { at: [cx + POWER_DX, y, z0 - 1.1 * MM], axis },
   };
 }
 
 /** The video cable's plug at the monitor: a real HDMI plug's moulded boot, 21 x 10.5 mm, 32 mm of it out of the socket (plugs3d.ts `hdmiPlug`). */
 export const MONITOR_PLUG = { w: 21 * MM, h: 10.5 * MM, l: 32 * MM };
 
-/** The body: everything but the picture, its glass and the power light. `screen` is the picture's rect. */
+/** The materials of a monitor's body. */
+const monitorMats = (): backTypes.MonitorMats => ({
+  shell: mat(0x2a_2d_32, { roughness: 0.45, metalness: 0.2 }),
+  back: mat(0x2a_2d_32, { roughness: 0.6 }),
+  dark: mat(0x13_15_18, { roughness: 0.75 }),
+  rubber: mat(0x05_06_08, { roughness: 0.92 }),
+  steel: mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.35 }),
+  trim: mat(0x95_9a_a3, { metalness: 0.9, roughness: 0.3 }),
+  alu: mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.4, map: brushed() }),
+});
+
+/** The body: everything but the picture, its glass and the lights. `screen` is the picture's rect. */
 export function monitorBody(
   m: geometryTypes.RectLike,
   screen: geometryTypes.RectLike,
   { deskY, z0 }: { deskY: number; z0: number },
 ): Group {
   const R = new Group(),
-    p = monitorPlan(m, deskY, z0);
-  const mats: backTypes.MonitorMats = {
-    shell: mat(0x2a_2d_32, { roughness: 0.45, metalness: 0.2 }),
-    back: mat(0x2a_2d_32, { roughness: 0.6 }),
-    dark: mat(0x13_15_18, { roughness: 0.75 }),
-    rubber: mat(0x05_06_08, { roughness: 0.92 }),
-    steel: mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.35 }),
-    trim: mat(0x95_9a_a3, { metalness: 0.9, roughness: 0.3 }),
-    alu: mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.4, map: brushed() }),
-  };
+    p = monitorPlan(m, deskY, z0),
+    mats = monitorMats();
   front(R, { panel: p.panel, screen }, mats);
   housing(R, p, mats);
   bracket(R, p, mats);
@@ -153,7 +162,7 @@ function front(
     drawLockup(c, 'hikari', { x: w / 2, y: h / 2, h: h * 0.72, ink: '#c4c9cf', acc: null, align: 'center' });
   });
   const logo = new Mesh(
-    new PlaneGeometry(1400, 175),
+    new PlaneGeometry(1240, 155),
     mat(0xff_ff_ff, { map: name, transparent: true, roughness: 0.35, metalness: 0.5 }),
   );
   logo.position.set(cx, -(chinTop + chinBot) / 2, zf + 3);
@@ -167,10 +176,10 @@ function front(
 }
 
 /** The ports at the bottom edge: the video socket's dark surround the plug leaves through, the power cord's ribbed boot. */
-function ports(
+export function ports(
   R: Group,
   seat: { video: partTypes.MonitorSeat; power: partTypes.MonitorSeat },
-  { dark, rubber }: backTypes.MonitorMats,
+  { dark, rubber }: Pick<backTypes.MonitorMats, 'dark' | 'rubber'>,
 ): void {
   const surround = new BoxGeometry(MONITOR_PLUG.w + 6.4 * MM, MONITOR_PLUG.h + 4.8 * MM, 6.7 * MM);
   R.add(along(new Mesh(surround, dark), seat.video, 1.2 * MM));

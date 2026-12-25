@@ -9,20 +9,26 @@ import { setDesk } from './tabletop';
 import { buildWindow } from './window';
 import type { Build, Texture } from './types';
 
-/** The walls, the skirting, the floor, the window and the bench. */
-export function buildShell(b: Build): void {
+/** The walls, the skirting, the floor, the window and the bench; a `yield` where the page may have its turn. */
+export function* buildShell(b: Build): Generator<undefined> {
   buildWalls(b);
   buildSkirting(b);
+  yield;
   buildFloor(b);
+  yield;
   buildWindow(b);
+  yield;
   buildBench(b);
 }
 
-/** The desk and what stands on it, the column's things and the plates, and the light (`env`: the reflections' first). */
-export function buildDesk(b: Build, env: Texture | null): void {
+/** The desk and what stands on it, the column's things and the plates, and the light (`env`: the reflections' first), in steps too. */
+export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> {
   const base = deskBase(b);
+  yield;
   setDesk(b, base);
+  yield;
   buildColumn(b);
+  yield;
   buildPlates(b);
   lightRig(b, env);
 }

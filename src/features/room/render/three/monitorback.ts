@@ -7,6 +7,7 @@ import { MM, ratingLabel, step } from './monitorparts';
 
 /** The VESA 100 square's half: the bracket's screws. */
 const VESA = 50 * MM;
+const GRAPHICS_LABEL = { model: 'HK27-G    27" graphics monitor', panel: '2560 x 1440  60 Hz', serial: 'HK27G2611083' };
 
 /** The materials the body's parts share. */
 export interface MonitorMats {
@@ -41,7 +42,7 @@ export function housing(R: threeTypes.Group, p: MonitorPlan, mats: MonitorMats):
   const capZ = p.hump.z0,
     h = p.hump.r;
   // the rating label (it faces the wall), the lock slot
-  const label = new Mesh(new PlaneGeometry(80 * MM, 45.5 * MM), ratingLabel());
+  const label = new Mesh(new PlaneGeometry(80 * MM, 45.5 * MM), ratingLabel(GRAPHICS_LABEL));
   label.rotation.y = Math.PI;
   label.position.set(h.x + 75 * MM, -(h.y + h.h - 69.5 * MM), capZ - 2);
   R.add(label);
@@ -56,7 +57,7 @@ export function housing(R: threeTypes.Group, p: MonitorPlan, mats: MonitorMats):
 }
 
 /** The vents across the hump's top, two rows of slots either side of the boss. */
-function vents(p: MonitorPlan, dark: threeTypes.Material): threeTypes.Object3D {
+export function vents(p: Pick<MonitorPlan, 'hump' | 'boss'>, dark: threeTypes.Material): threeTypes.Object3D {
   const capZ = p.hump.z0,
     h = p.hump.r,
     b = p.boss.r;

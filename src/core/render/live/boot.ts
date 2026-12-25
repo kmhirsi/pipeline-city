@@ -1,6 +1,5 @@
 import { deviceLod } from '../lod/lod';
-import { BR, GEO, MONITOR, MONITOR_K, SCREEN, USB_PORT, HIT_MS, drawPch, ledOf } from './features';
-import { clamp } from './consts';
+import { BR, GEO, USB_PORT, HIT_MS, drawPch, ledOf } from './features';
 import type { LiveState } from './state';
 
 /** The chipset works only while a message is on a path through it (BIOS at POST, a SATA drive, a card on its slots, the power switch). */
@@ -90,59 +89,12 @@ function drawUsbLed(s: LiveState, now: number): void {
   }
 }
 
-/** The monitor power LED's colour (green live, amber standby) and alpha (dark with its cord out). */
-function monitorLed(s: LiveState): { col: string; a: number } {
-  const { T } = s;
-  if (!s.monitorLive) {
-    return { col: T.mute, a: s.monitorPowered ? 0.4 : 0.12 };
-  }
-  return { col: s.powered ? T.st : T.ld, a: s.monitorPowered ? 1 : 0.12 };
-}
-
-/** The monitor power LED, and the thin boot progress bar under the picture while the machine boots. */
-function drawMonitorLed(s: LiveState, showBar: boolean): void {
-  const e = s.extG,
-    m = MONITOR,
-    sc = SCREEN,
-    K = MONITOR_K,
-    cy = sc.y + sc.h + 14 * K + (m.y + m.h - (sc.y + sc.h + 14 * K)) / 2;
-  e.setFillStyle({ color: '#0a0f1a' })
-    .circle(m.x + m.w - 150 * K, cy, 19 * K)
-    .fill();
-  const led = monitorLed(s);
-  e.setFillStyle({ color: led.col, alpha: led.a })
-    .circle(m.x + m.w - 150 * K, cy, 15 * K)
-    .fill();
-  if (!showBar) {
-    return;
-  }
-  const bx = sc.x + 60 * K,
-    by = sc.y + sc.h - 36 * K,
-    bw = sc.w - 120 * K,
-    th = 14 * K;
-  e.setFillStyle({ color: '#0e1830' })
-    .roundRect(bx, by, bw, th, th / 2)
-    .fill();
-  e.setFillStyle({ color: s.T.st, alpha: 0.9 })
-    .roundRect(bx, by, Math.max(th, bw * clamp(s.bootProgress)), th, th / 2)
-    .fill();
-}
-
-/** PCH leg flashes, edge glow and LED (interior), USB activity LED, monitor power LED, thin boot progress bar (external). */
+/** PCH leg flashes, edge glow and LED (interior), USB activity LED (external). */
 export function drawBoot(s: LiveState, now: number, dt: number): void {
-  const ph = s.bootPhase;
   stepPch(s, now, dt);
-  const showBar =
-    s.hasDisplay &&
-    s.monitorLive &&
-    s.powered &&
-    (ph === 'posting' || ph === 'mounting' || ph === 'loading' || ph === 'booting-os');
   if (s.interior) {
     drawPchLive(s, now);
   }
   s.extG.clear();
   drawUsbLed(s, now);
-  if (s.hasDisplay) {
-    drawMonitorLed(s, showBar);
-  }
 }

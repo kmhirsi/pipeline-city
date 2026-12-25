@@ -1,6 +1,6 @@
 import { Graphics, Text } from 'pixi.js';
 import { HEAD, MONO } from '../ink';
-import { blades, PSU_PANEL, SCREEN_D } from './features';
+import { blades, PSU_PANEL } from './features';
 import type { Container, PsuTexts } from './types';
 
 /** The pooled texts of the live layer, made once by `LiveState`'s constructor. */
@@ -13,29 +13,6 @@ export function makeBadge(): Text {
     resolution: 2,
   });
   t.anchor.set(0.5, 0.5);
-  return t;
-}
-
-/** The monitor's text console (the CLI screen). */
-export function makeScreenText(): Text {
-  const t = new Text({
-    text: '',
-    style: { fontFamily: MONO, fontSize: 150, lineHeight: 190, fill: '#ffffff', fontWeight: '500' },
-    resolution: 2,
-  });
-  t.position.set(90, 70);
-  return t;
-}
-
-/** `NO SIGNAL`, centred on the screen. */
-export function makeNoSignal(): Text {
-  const t = new Text({
-    text: 'NO SIGNAL',
-    style: { fontFamily: HEAD, fontSize: 220, fontWeight: '700', fill: '#5d6a8f' },
-    resolution: 2,
-  });
-  t.anchor.set(0.5, 0.5);
-  t.position.set(SCREEN_D.w / 2, SCREEN_D.h / 2);
   return t;
 }
 

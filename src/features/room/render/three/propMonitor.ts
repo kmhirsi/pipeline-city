@@ -1,26 +1,41 @@
-// The monitor on the desk and its picture (`props3d.ts`): the hardware in `propMonitorParts.ts`, the plain picture in `propScreen.ts`.
-import { BoxGeometry, Color, Group, Mesh } from 'three';
+// The monitor on the desk (`props3d.ts`). There are two, the text one and the graphics one (`propMonitorParts.ts`), both built with the room; the
+// one the machine has shows. Its picture is the live screen's canvas (`desk/screen/painter.ts`), or a plain one with no machine to draw it.
+import { Color, Group } from 'three';
 import type * as threeTypes from 'three';
 import { rawSrgb } from '@/core/render/three/artlod';
 import { anisotropy } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { tag } from '@/core/render/three/pick';
-import { glassRect } from './monitor3d';
-import { addBody, biasLight, glassPane, pictureMaterial, powerLed } from './propMonitorParts';
+import type { MonitorKind } from '../desk/screen/types';
+import { biasLight, graphicsMonitor, textMonitor } from './propMonitorParts';
 import type * as partsTypes from './propMonitorParts';
-import { paintScreen } from './propScreen';
+import { pictureMaterial } from './propPicture';
+import { PlainScreen } from './propScreen';
 import type * as screenTypes from './propScreen';
+
+/** A picture for the glass: `w` x `h` is the drawn part of `canvas`, `rev` counts its drawings, `kind` says which monitor it is for. */
+export interface MonitorImage {
+  canvas: HTMLCanvasElement;
+  w: number;
+  h: number;
+  rev?: number;
+  kind?: MonitorKind;
+}
 
 export class Monitor {
   readonly root = tag(new Group(), 'monitor');
-  private readonly canvas: HTMLCanvasElement | null = null;
-  private readonly tex: threeTypes.Texture | null = null;
-  private key = '';
-  private readonly faceMat: threeTypes.MeshBasicMaterial;
+  /** The two monitors' groups (one alone in a showcase). */
+  private readonly models: Partial<Record<MonitorKind, threeTypes.Group>> = {};
+  private kind: MonitorKind = 'graphics';
+  private readonly plain = new PlainScreen();
+  private readonly faceMat = pictureMaterial(null);
+  /** The one picture texture: the live screen's, or the plain one's. */
   private liveTex: threeTypes.Texture | null = null;
   private liveRev: number | undefined;
   private liveSize = '';
+  /** The live screen has the glass. */
+  private live = false;
   private readonly led = mat(0x13_15_18, { emissive: new Color(0x3b_e3_ff), emissiveIntensity: 0 });
   /**
    * The bias light: a cyan strip round the back's edge (`NEON_WASH`), as one area light the back's size facing the wall (its east end over the
@@ -30,43 +45,52 @@ export class Monitor {
   readonly bias: threeTypes.RectAreaLight;
 
   constructor(m: geometryTypes.RectLike, screen: geometryTypes.RectLike, mount: partsTypes.MonitorMount) {
-    const R = this.root,
-      { z0 } = mount;
-    addBody(R, [m, screen], mount);
-    this.bias = biasLight(m, z0);
-    R.add(powerLed(m, z0, this.led));
-    if (typeof document !== 'undefined') {
-      this.canvas = document.createElement('canvas');
-      this.canvas.width = 1280;
-      this.canvas.height = 720;
-      this.tex = rawSrgb(this.canvas);
-      this.tex.anisotropy = anisotropy();
+    const look = { lit: this.led, picture: this.faceMat },
+      { only } = mount;
+    if (only !== 'text') {
+      this.models.graphics = graphicsMonitor([m, screen], mount, look);
     }
-    this.faceMat = pictureMaterial(this.tex);
-    const face = new Mesh(new BoxGeometry(screen.w, screen.h, 4), this.faceMat);
-    face.position.set(screen.x + screen.w / 2, -(screen.y + screen.h / 2), z0 + 182);
-    R.add(face, glassPane(glassRect(m, screen), z0));
+    if (only !== 'graphics') {
+      this.models.text = textMonitor(m, mount, look);
+    }
+    this.root.add(...Object.values(this.models));
+    this.bias = biasLight(m, mount.z0);
+    this.show(only ?? 'graphics');
+  }
+
+  /** Shows the text monitor or the graphics one. */
+  private show(kind: MonitorKind): void {
+    this.kind = kind;
+    for (const k of ['text', 'graphics'] as const) {
+      const g = this.models[k];
+      if (g) {
+        g.visible = k === kind;
+      }
+    }
   }
 
   /**
-   * The screen drawn by the 2D game's own `Live` (boardlive3d.ts: the text rows, the OS rows, the dashboard of the graphics display, what a GPU
-   * draws, the boot and no-signal screens) in place of the plain picture; null brings that back. `w` x `h` is the drawn part of `canvas`.
+   * The machine's own screen (`BoardLive3D.screen`: the text, the OS's desk, what a GPU draws, the boot and no-signal screens) in place of the
+   * plain picture; null brings that back at the next `set`.
    */
-  useLive(img: { canvas: HTMLCanvasElement; w: number; h: number; rev?: number } | null): void {
-    const m = this.faceMat;
+  useLive(img: MonitorImage | null): void {
+    this.live = img !== null;
     if (!img) {
       this.liveRev = undefined;
-      if (m.map !== this.tex) {
-        m.map = this.tex;
-        m.needsUpdate = true;
-      }
       return;
     } // (off: the next show uploads again)
-    // a new texture uploads by itself; an old one only when the canvas was drawn again (`rev`) or its size changed
+    this.present(img);
+  }
+
+  /** Puts a picture on the glass. A new texture uploads by itself; an old one only when its canvas was drawn again (`rev`) or its size changed. */
+  private present(img: MonitorImage): void {
+    if (img.kind !== undefined && img.kind !== this.kind) {
+      this.show(img.kind);
+    }
     if (!this.liveTex || this.liveTex.image !== img.canvas) {
       this.liveTex?.dispose();
       this.liveTex = rawSrgb(img.canvas);
-      this.liveTex.anisotropy = this.tex?.anisotropy ?? 1;
+      this.liveTex.anisotropy = anisotropy();
       this.liveRev = img.rev;
       this.liveSize = '';
     }
@@ -78,27 +102,19 @@ export class Monitor {
       this.liveRev = img.rev;
       this.liveSize = size;
     }
-    if (m.map !== this.liveTex) {
-      m.map = this.liveTex;
-      m.needsUpdate = true;
+    if (this.faceMat.map !== this.liveTex) {
+      this.faceMat.map = this.liveTex;
+      this.faceMat.needsUpdate = true;
     }
   }
 
-  set(s: screenTypes.Screen, hour: number): void {
+  /** The monitor's state each frame: there or not, its light (`light`: 0 to 1, on its way up or down), and the plain picture while no live one has the glass. */
+  set(s: screenTypes.Screen, light = s.powered ? 1 : 0): void {
     this.root.visible = s.installed;
-    this.led.emissiveIntensity = s.powered ? 1.4 : 0.1;
-    const key = `${s.powered}|${s.live}|${s.live ? s.text : Math.floor(hour * 12)}`;
-    if (key === this.key || !this.canvas) {
-      return;
-    }
-    this.key = key;
-    const c = this.canvas.getContext('2d');
-    if (!c) {
-      return;
-    }
-    paintScreen(c, [this.canvas.width, this.canvas.height], { s, hour });
-    if (this.tex) {
-      this.tex.needsUpdate = true;
+    this.led.emissiveIntensity = 0.1 + 1.3 * light;
+    const img = this.live || !s.installed ? null : this.plain.image(s, this.kind);
+    if (img) {
+      this.present(img);
     }
   }
 }

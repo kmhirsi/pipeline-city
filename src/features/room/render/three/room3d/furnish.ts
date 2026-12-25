@@ -72,16 +72,18 @@ function wallLights({ room, R }: Build): void {
   al.shadow.normalBias = 10;
 }
 
-/** The furniture round the bed (`bd`) and its nightstand (`ns`), which the build made a turn before. */
-export function furnish(b: Build, bd: Bed, ns: Bedside): void {
+/** The furniture round the bed (`bd`) and its nightstand (`ns`), which the build made a turn before; a `yield` where the page may have its turn. */
+export function* furnish(b: Build, bd: Bed, ns: Bedside): Generator<undefined> {
   const { room, R } = b;
   bedLights(room, bd, ns);
   floorLamp(room);
   const top = ceilingLight(4000, CEIL_Y, 30_000);
-  const bookshelf = bookcase(),
-    dr = door(),
-    plant = floorPlant(FIG_AT.x, FIG_AT.z),
-    ew = eastWall();
+  const bookshelf = bookcase();
+  yield;
+  const dr = door(),
+    plant = floorPlant(FIG_AT.x, FIG_AT.z);
+  yield;
+  const ew = eastWall();
   bd.root.name = 'bed';
   ns.root.name = 'nightstand';
   bookshelf.name = 'bookcase';

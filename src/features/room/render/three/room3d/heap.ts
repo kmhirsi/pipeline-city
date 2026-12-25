@@ -1,6 +1,6 @@
 // The client keys on the desk: a loose heap in front of the PC case, one key a waiting job (`heapslots.ts` places them). Three instanced
 // meshes draw them all: the white shells, the caps in their workload's colour, the plugs. A click anywhere on the heap takes the next key.
-import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { rectBox, softBox } from '@/core/render/three/geometry';
 import { noStandIn } from '@/core/render/three/lightmapmix';
 import { mat } from '@/core/render/three/materials';
@@ -8,7 +8,7 @@ import { tag, unseen } from '@/core/render/three/pick';
 import { PAPER } from '../palette';
 import { HEAP, HEAP_MAX, heapSlots } from './heapslots';
 import { KEY_W } from './consts';
-import type { Build, BufferGeometry, Mesh, RoomParts, Slot } from './types';
+import type { Build, BufferGeometry, RoomParts, Slot } from './types';
 
 /** A key's thickness: it lies flat on the desk, its centre this high over the top. */
 const KEY_T = 120;
@@ -56,6 +56,24 @@ export const keyMats = (): MeshStandardMaterial[] =>
     mat(0xb9_ba_bf, { metalness: 0.8, roughness: 0.3 }),
   ].map((m) => noStandIn(m));
 
+/** The pieces of every key model, built with the first one: a key that is thrown away frees their buffers, and the next one loads them again. */
+let pieces: BufferGeometry[] | null = null;
+
+/** One key as a model of its own (in the air, in the port): the heap's three pieces as plain meshes, its cap in `col`. */
+export function keyModel(col: string): Group {
+  const g = new Group(),
+    mats = keyMats();
+  mats[1]?.color.set(col);
+  pieces ??= keyGeos();
+  for (const [i, geo] of pieces.entries()) {
+    const o = new Mesh(geo, mats[i]);
+    o.castShadow = true;
+    o.receiveShadow = true;
+    g.add(o);
+  }
+  return g;
+}
+
 /** The heap on the desk, empty, and its pick box over its area (`room.keys` holds both). */
 export function buildHeap(b: Build): void {
   const { room, R, ys } = b,
@@ -68,12 +86,15 @@ export function buildHeap(b: Build): void {
     p.frustumCulled = false; // (its bounds are the first key's: the heap draws as a whole)
     g.add(p);
   }
+  // (the caps have their instance colours from the start: with the first key they would become another program)
+  parts[1]?.setColorAt(0, new Color());
   const clear = new MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false }),
     hit = tag(rectBox({ x: HEAP.x0, y: ys - 260, w: HEAP.x1 - HEAP.x0, h: 260 }, HEAP.z0, HEAP.z1, clear), 'tray');
   g.name = 'key heap';
   // (the box comes after the heap: the outline and the anchors find the heap's group first)
   room.keys.add(g, unseen(hit));
   room.heap = { g, parts, hit, slots: heapSlots(), top: -ys };
+  room.keys.name = 'keys';
   R.add(room.keys);
 }
 

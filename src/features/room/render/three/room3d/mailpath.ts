@@ -1,25 +1,29 @@
 // A key's letter: a new key comes in one, and a finished key goes back out in one. The letter drifts in over the desk and opens, the key rises
-// out of it and is carried down onto its place in the heap; the letter drops away, faded out. A finished key plays the same path backwards,
-// from the USB port: out of the port, up into the letter, which closes and goes back the way it came. All the maths here is pure, on the
-// game's clock (`keys.ts` drives it, so it stops with the pause).
+// out of it and is carried down onto its place in the heap in one move (`keyway.ts`); the letter drops away, faded out. A finished key plays the
+// same timeline backwards, from the USB port: out of the port, down into the letter, which closes and goes back the way it came. All the maths
+// here is pure, on the flight's own time (`keys.ts` drives it).
+import { easeWay } from './keyway';
+import type { KeyEnd, P3 } from './types';
 
-/** The whole flight, in game seconds. */
-export const MAIL_S = 3.6;
+/** The whole flight, in seconds at the game's usual speed. */
+export const MAIL_S = 2.8;
 export const ENV_W = 1900,
   ENV_H = 1400;
 
 // the timeline, as fractions of MAIL_S
-const FLY_END = 0.24,
+const SHOW = 0.09,
+  FLY_END = 0.24,
   FLAP0 = 0.34,
   FLAP1 = 0.46,
-  RISE0 = 0.46,
-  CARRY0 = 0.64,
-  CARRY1 = 0.9,
+  KEY0 = 0.44,
   LEAVE0 = 0.6,
   LEAVE1 = 0.88;
-/** How far the key's centre sits under the letter's centre while it is still inside, and how far it rises out of it. */
+/** The key lies on its place from here on; a finished key's flight starts here, so it leaves the port at once. */
+export const KEY1 = 0.9;
+/** How far the key's centre sits under the letter's centre while it is still inside, how far behind its paper, and how far it rises straight out of it. */
 const RISE_FROM = 190,
-  RISE = 700;
+  KEY_BACK = 90,
+  RISE = 1100;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const sm = (a: number, b: number, u: number) => {
@@ -28,20 +32,13 @@ const sm = (a: number, b: number, u: number) => {
 };
 const outCubic = (t: number) => 1 - (1 - clamp01(t)) ** 3;
 
-/** A point in the room (3D: y up). */
-export interface P3 {
-  x: number;
-  y: number;
-  z: number;
-}
-
 export interface LetterPose {
   /** Its centre's offset from the stage (3D: y up). */
   x: number;
   y: number;
   rot: number;
   alpha: number;
-  /** 1 closed .. -1 open (the flap's vertical scale about the top edge). */ flap: number;
+  /** 1 closed .. -1 open (the flap's turn about the top edge). */ flap: number;
 }
 
 /** The letter at `u` (0..1 of the flight), as an offset from where it comes to rest: in from the upper west, a bob, the flap, then away down. */
@@ -57,43 +54,14 @@ export function letterPose(u: number): LetterPose {
   x -= 300 * l;
   y -= 800 * l * l;
   rot -= 0.55 * l;
-  return { x, y, rot, alpha: Math.min(1, u / 0.04) * (1 - l), flap: 1 - 2 * sm(FLAP0, FLAP1, u) };
+  return { x, y, rot, alpha: sm(0, SHOW, u) * (1 - l), flap: 1 - 2 * sm(FLAP0, FLAP1, u) };
 }
 
-type MailPhase = 'wait' | 'rise' | 'carry' | 'settle';
-export interface KeyPose {
-  phase: MailPhase;
-  p: P3;
-  /** How far the key has turned from upright in the letter (0) to how it lies at its end (1). */
-  turn: number;
-}
+/** The key's end of the way in a letter that rests at `stage`: its centre while it is inside, and the straight rise out of it. */
+export const letterEnd = (stage: P3): KeyEnd => ({
+  at: { x: stage.x, y: stage.y - RISE_FROM, z: stage.z - KEY_BACK },
+  from: { x: 0, y: RISE, z: 0 },
+});
 
-/** Where the key's end is: its centre there, and the way it comes to it on the last stretch (the heap: from above; the port: from the west). */
-export interface KeyEnd {
-  at: P3;
-  from: P3;
-}
-
-/** The key's centre at `u`: in the letter at `stage`, rising out of it, carried over to `end` and onto it, then there. */
-export function keyPose(u: number, stage: P3, end: KeyEnd): KeyPose {
-  const low = stage.y - RISE_FROM;
-  if (u < RISE0) {
-    return { phase: 'wait', p: { x: stage.x, y: low, z: stage.z }, turn: 0 };
-  }
-  if (u < CARRY0) {
-    const r = sm(0, 1, (u - RISE0) / (CARRY0 - RISE0));
-    return { phase: 'rise', p: { x: stage.x, y: low + RISE * r, z: stage.z }, turn: 0 };
-  }
-  if (u >= CARRY1) {
-    return { phase: 'settle', p: { ...end.at }, turn: 1 };
-  }
-  const s = sm(0, 1, (u - CARRY0) / (CARRY1 - CARRY0)),
-    a = { x: stage.x, y: low + RISE, z: stage.z },
-    b = end.at,
-    p1 = { x: a.x + 0.25 * (b.x - a.x), y: Math.max(a.y, b.y) + 650, z: a.z + 0.25 * (b.z - a.z) },
-    p2 = { x: b.x + end.from.x, y: b.y + end.from.y, z: b.z + end.from.z };
-  const k = 1 - s,
-    w = [k * k * k, 3 * k * k * s, 3 * k * s * s, s * s * s] as const;
-  const at = (f: (q: P3) => number) => w[0] * f(a) + w[1] * f(p1) + w[2] * f(p2) + w[3] * f(b);
-  return { phase: 'carry', p: { x: at((q) => q.x), y: at((q) => q.y), z: at((q) => q.z) }, turn: sm(0.1, 0.85, s) };
-}
+/** How far the key is on its way from the letter (0) to its other end (1) at `u`; null while it is in the letter, out of sight. */
+export const keyShare = (u: number): number | null => (u < KEY0 ? null : easeWay((u - KEY0) / (KEY1 - KEY0)));

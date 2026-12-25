@@ -12,13 +12,14 @@ import { KEY_DECAY, PRINT } from './consts';
 import type {
   Bake,
   BoxEnv,
-  CanvasTexture,
+  Carry,
   CityDetail,
   Cup,
-  DigitalClock,
   Flight,
+  IspWall,
   JackLamps,
   KeyHeap,
+  KeyInHand,
   KeySnap,
   Lamp,
   Lantern,
@@ -50,9 +51,10 @@ export interface RoomFrame {
   router: number;
   /** The ISP plan's tier (0 to 5). */
   isp: number;
-  ispName: string;
   t: number;
-  /** The lights of the router's jacks, from the link's frames (`network/render/jackleds.ts`): the side jack the lead's cord goes into, and the WAN jack. All out when missing. */
+  /** The game's tick (null: no game): a load or a new game shows as a step back or a long step on, and nothing in the room moves for it (`arrive.ts`). */
+  tick?: number | null;
+  /** The lights of the router's jacks, from the link's frames (`network/render/jackleds.ts`): the first LAN jack, which the PC's lead goes into, and the WAN jack. All out when missing. */
   net?: LinkLevels | undefined;
 }
 
@@ -99,13 +101,14 @@ export class RoomParts {
   shellCasters: Object3D[] = [];
   /** The shell's lit materials and how bright each is whole: a light dims with its shell (an emissive light does not follow the opacity far: it would float, bright, over a clear shell). */
   shellGlows: { m: MeshStandardMaterial; i: number }[] = [];
-  /** The lights of the router's two jacks that carry a cable: the side jack (the lead's cord) and the WAN jack (the line). Built with the router, lit by `frame`. */
-  routerLamps: { lan: JackLamps; wan: JackLamps | null } | null = null;
-  readonly ispDots: MeshStandardMaterial[] = [];
-  ispText: { cv: HTMLCanvasElement; tex: CanvasTexture; shown: string } | null = null;
+  /** How bright the router's row of lights is, of its full light (`setRouterStatus`). */
+  routerStatus = 1;
+  /** The lights of the router's two jacks that carry a cable: the first LAN jack (the PC's lead) and the WAN jack (the ISP's). Built with the router, lit by `frame`. */
+  routerLamps: { lan: JackLamps | null; wan: JackLamps | null } | null = null;
+  /** The ISP's port under the desk, with its label, its lights and its lead to the router (`buildPlates`). */
+  isp!: IspWall;
   routerBuild!: (tier: number) => void;
   routerSpot!: Mesh;
-  clock!: DigitalClock;
   cup!: Cup;
   shade!: MeshStandardMaterial;
   bulbGlow!: MeshStandardMaterial;
@@ -153,6 +156,11 @@ export class RoomParts {
   /** The keys that have been in the queue (a key not in it is new mail), and the letters still on their way: a new key's letter drifts in and the key drops onto the heap; a finished key flies back out the way it came (`flight.ts`). */
   known: Set<number> | null = null;
   flights: Flight[] = [];
+  /** The keys carried between the heap and the USB port (`carry.ts`), and the game's clock at the last step of the keys in the air (s). */
+  carries: Carry[] = [];
+  /** The key the player holds with the pointer (`keyhand.ts`). */
+  hand: KeyInHand | null = null;
+  mailAt: number | null = null;
   /** The loose keys on the desk (`heap.ts`), each queued key's slot in it, and the queue and plugged key as last set. */
   heap: KeyHeap | null = null;
   slotOf = new Map<number, number>();

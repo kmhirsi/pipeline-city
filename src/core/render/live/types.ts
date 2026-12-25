@@ -8,30 +8,10 @@ import type { Bus, Cable, DriveKind, GpuCardScene, Hop, Lane, NpuScene, Rect, Tp
 // imports the same source twice (once for values, once for types).
 export type { Container, Renderer, Sprite, Text, Texture } from 'pixi.js';
 export type { LodRect } from '../lod/lod';
-export type {
-  Bus,
-  BusKind,
-  Cable,
-  CableKind,
-  ChipLeg,
-  DeviceHit,
-  FrameHold,
-  FrameModel,
-  Hop,
-  Lane,
-  LegHit,
-  MonitorInput,
-  Rect,
-} from './features';
+export type { Bus, BusKind, Cable, CableKind, ChipLeg, DeviceHit, Hop, Lane, LegHit, Rect } from './features';
 
 /** The CPU of a snapshot (any device of it, in fact: the same record type). */
 export type Cpu = Snapshot['devices'][number];
-
-/** One row of the OS screen: its text and ink. */
-export interface OsRow {
-  t: string;
-  c: string;
-}
 
 /** Per-device rectangle the glow is drawn around, keyed by device id (set by the scene). */
 interface GlowTarget {
@@ -49,15 +29,13 @@ export interface Glow {
   level: number;
 }
 /**
- * A power bus glows (`g`, strength `level`, target `hold`) in proportion to current; a memory bundle (one per stick, `memLit`) sends a packet
+ * A power bus carries its current (`hold`, 0 to 1; it lights only in the power view); a memory bundle (one per stick, `memLit`) sends a packet
  * per access, or every `STREAM_GAP` ms while `stream` is set (re-armed by each snapshot of a phase that moves data). Every other bus is a
  * `Chain` (below), found through `busmap.ts`.
  */
 export interface Lit {
   bus: Bus;
   /** The lanes that light (the main run plus the branches of the installed DIMMs). */ lanes: Lane[];
-  g: Graphics | null;
-  level: number;
   hold: number;
   dir: number;
   color: string;
@@ -76,6 +54,7 @@ export interface Chain {
   cable?: boolean;
   /** One stick's bundle after the hops (CPU to stick). */ mem?: number;
   /** The reply: the same legs again, back to front and the other way (a ping). */ pong?: boolean;
+  /** How long it waits before it starts (ms; by default for what is still on a card's copper: `cardWait`). */ wait?: number;
 }
 /**
  * An installed drive: where its moving parts are drawn, its SATA data cable lane (SATA only) and its activity state. `g` null: no art is drawn for it
@@ -125,12 +104,12 @@ export type PsuTexts = Record<'load' | 'of' | 'pct' | 'temp' | 'state' | 'rpm', 
 export interface SceneInput {
   T: Theme;
   targets: GlowTarget[];
-  buses: Bus[];
+  buses: readonly Bus[];
   cables: Cable[];
   fans: { c: Container; kind: string }[];
   dramChips: Rect[];
   dimms: number[];
-  flags: { psu: boolean; display: boolean; gfx?: boolean };
+  flags: { psu: boolean; display: boolean };
   drives: DriveHook[];
   gpuCards: GpuCardScene[];
   tpmModules: TpmScene[];

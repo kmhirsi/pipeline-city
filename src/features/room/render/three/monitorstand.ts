@@ -90,7 +90,7 @@ function lengthwise(alu: threeTypes.MeshStandardMaterial): threeTypes.Material {
 const footFinish = (alu: threeTypes.Material): threeTypes.Material => noStandIn(alu.clone());
 
 /** The soft dark patch the foot leaves on the desk: its outline, blurred. */
-function contactShadow(w: number, d: number): threeTypes.Mesh {
+export function contactShadow(w: number, d: number): threeTypes.Mesh {
   const pad = 0.16,
     map = paint({ w: 128, h: 128 }, (c, cw, ch) => {
       // (the outline is drawn off the canvas; only its blurred shadow lands on it)

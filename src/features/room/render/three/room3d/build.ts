@@ -17,14 +17,14 @@ export function* buildRoom(
   ao: Ao | null,
 ): Generator<RoomStep | Promise<unknown> | undefined> {
   const { b, built } = startBuild(room);
-  buildShell(b);
+  yield* buildShell(b);
   yield;
   const bd = bed(),
     ns = nightstand();
   yield;
-  furnish(b, bd, ns);
+  yield* furnish(b, bd, ns);
   yield { label: 'Setting the desk', share: 0.2 };
-  buildDesk(b, env);
+  yield* buildDesk(b, env);
   // the props' and the plants' baked occlusion (cast once here: 0.8 s on this thread a slice at a time, 0.3 s on a pool of workers that `make`
   // gives it, the page waiting), then the still scenery in few draws
   yield { label: 'Shading the corners', share: 0.4 };
