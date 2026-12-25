@@ -1,166 +1,35 @@
 // The room's own picture in the window's glass at night (`view.ts`): the room drawn from the eye mirrored in the glass, cut off at the glass's
 // plane (the camera's near plane tilted to lie on it, so what stands behind the glass does not get in the way), small and in the frame's light.
-// Only what glows is in it (`glowOnly`): the lamps, the screen and the LEDs (not the shelves' thin strips), not the surfaces they light. The window's quad lays it faintly
-// over the city. What does not glow draws black, so a plain black material takes its place: a tenth of the shading, and its draws sort together.
+// Only what glows is in it (`glowroom.ts`): the lamps, the screen and the LEDs (not the shelves' thin strips), not the surfaces they light. The
+// window's quad lays it faintly over the city. It is drawn whole (`draw`), or a lot of the room a frame (`begin`, `step`): the last whole
+// picture shows until the next one is done.
 import {
-  BackSide,
   DoubleSide,
   FrontSide,
   Group,
   HalfFloatType,
   InstancedBufferAttribute,
   InstancedMesh,
-  Light,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
-  NormalBlending,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  SkinnedMesh,
   Vector3,
   Vector4,
   WebGLRenderTarget,
 } from 'three';
 import type * as threeTypes from 'three';
-import { startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import { startPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
-import { isMesh } from './parts';
+import { KINDS, drawLot, roomOf } from './glowroom';
+import type * as glowroomTypes from './glowroom';
+
+export { NO_GLASS } from './glowroom';
 
 /** The picture's size, as a share of the frame's: it is blurred anyway. */
 const SCALE = 0.5;
-
-/** The brightest a glow is in the picture: the window's quad lifts what passes its threshold, and a lamp's own brightness would show as a white blot. */
-const GLOW_CAP = 0.08;
-
-/** The name of a glowing material that the glass does not show: the shelves' strips of LEDs (`furniture/strips.ts`), the picture light's bar (`furniture/walls.ts`). */
-export const NO_GLASS = 'no-glass';
-
-/** Opaque and drawn the usual way: no see-through, cut-out or special depth. */
-const solid = (s: threeTypes.MeshStandardMaterial): boolean =>
-  !s.transparent &&
-  s.alphaTest === 0 &&
-  !s.alphaHash &&
-  !s.alphaToCoverage &&
-  s.blending === NormalBlending &&
-  s.visible &&
-  s.colorWrite &&
-  s.depthWrite &&
-  s.depthTest &&
-  !(s instanceof MeshPhysicalMaterial && s.transmission !== 0);
-
-/** Its shape and its depth are its geometry's: nothing moves, cuts or turns them. */
-const plainShape = (o: Mesh, s: threeTypes.MeshStandardMaterial): boolean =>
-  s.side !== BackSide &&
-  s.shadowSide === null &&
-  !s.polygonOffset &&
-  !s.wireframe &&
-  (s.clippingPlanes?.length ?? 0) === 0 &&
-  !s.displacementMap &&
-  !(o instanceof SkinnedMesh) &&
-  !o.geometry.morphAttributes.position;
-
-/** The kinds of mesh a black must suit, each with a program of its own: plain, instanced, instanced with its colours. */
-const KINDS = 3;
-const kindOf = (o: Mesh): number => {
-  if (!(o instanceof InstancedMesh)) {
-    return 0;
-  }
-  return o.instanceColor ? 2 : 1;
-};
-
-/** The black that stands in for mesh `o` and its material `m`. */
-function blackFor(blacks: readonly threeTypes.Material[], o: Mesh, m: threeTypes.Material): threeTypes.Material {
-  const black = blacks[(m.side === DoubleSide ? KINDS : 0) + kindOf(o)];
-  if (!black) {
-    throw new Error('no black for this kind of mesh');
-  }
-  return black;
-}
-
-/** Any object that draws with materials (a mesh, a line, points, a sprite). */
-const isDrawn = (o: threeTypes.Object3D): o is threeTypes.Object3D & Pick<Mesh, 'material'> =>
-  'material' in o && Boolean(o.material);
-
-/** Lit by the room's environment: a standard material (or a physical one). */
-const isStandard = (m: threeTypes.Material): m is threeTypes.MeshStandardMaterial =>
-  'envMapIntensity' in m && m.envMapIntensity !== undefined;
-
-/**
- * Turns off all that lights the room (its lights, its light maps, its environment), holds each glow to `GLOW_CAP`, and gives back what turns
- * it all on again. The glass, far darker than the room it mirrors, shows only what glows, faintly: the lamps, the screen, the LEDs. Lit, the
- * room's surfaces would come through the window's lift as flat pale shapes (a chrome hook, the chair's back, a lamp's pool on the wall). Only
- * uniforms change, so no shader compiles again. A mesh that only hides what is behind it (`hidesOnly`) takes its black (`blacks`) meanwhile.
- */
-export function glowOnly(scene: threeTypes.Scene, blacks: readonly threeTypes.Material[]): () => void {
-  const lights: [threeTypes.Light, number][] = [],
-    mats: [threeTypes.MeshStandardMaterial, number, number, number][] = [],
-    seen = new Set<threeTypes.Material>(),
-    hid: [Mesh, threeTypes.Material][] = [];
-  scene.traverse((o) => {
-    if (o instanceof Light) {
-      lights.push([o, o.intensity]);
-      o.intensity = 0;
-      return;
-    }
-    if (!isDrawn(o)) {
-      return;
-    }
-    const m = o.material;
-    if (!Array.isArray(m) && isMesh(o) && isStandard(m) && hidesOnly(o, m)) {
-      hid.push([o, m]);
-      o.material = blackFor(blacks, o, m);
-      return;
-    }
-    for (const s of Array.isArray(m) ? m : [m]) {
-      if (seen.has(s) || !isStandard(s)) {
-        continue;
-      }
-      seen.add(s);
-      mats.push([s, s.envMapIntensity, s.lightMapIntensity, s.emissiveIntensity]);
-      s.envMapIntensity = 0;
-      s.lightMapIntensity = 0;
-      // (a thin strip or bar of LEDs is left out, `NO_GLASS`: over the sky its picture is a pale bar with no body, not a lamp)
-      s.emissiveIntensity = s.name === NO_GLASS ? 0 : glowIn(s.emissive, s.emissiveIntensity);
-    }
-  });
-  const env = scene.environmentIntensity;
-  scene.environmentIntensity = 0;
-  return () => {
-    for (const [l, i] of lights) {
-      l.intensity = i;
-    }
-    for (const [s, e, lm, g] of mats) {
-      s.envMapIntensity = e;
-      s.lightMapIntensity = lm;
-      s.emissiveIntensity = g;
-    }
-    for (const [o, x] of hid) {
-      o.material = x;
-    }
-    scene.environmentIntensity = env;
-  };
-}
-
-/**
- * Lit by nothing, does this mesh draw just what a plain opaque black does: no glow, no see-through or cut-out shape, no change to its shape or
- * its depth? A shadow due is drawn inside the picture's render, so the black must also cast the same depth (`shadowSide`).
- */
-function hidesOnly(o: Mesh, s: threeTypes.MeshStandardMaterial): boolean {
-  return (
-    (s.emissiveIntensity === 0 || (s.emissive.r === 0 && s.emissive.g === 0 && s.emissive.b === 0)) &&
-    solid(s) &&
-    plainShape(o, s)
-  );
-}
-
-/** A glow's strength in the picture: its own, or less, so that its brightest channel is `GLOW_CAP`. */
-function glowIn({ r, g, b }: threeTypes.Color, k: number): number {
-  const top = Math.max(r, g, b) * k;
-  return top > GLOW_CAP ? (k * GLOW_CAP) / top : k;
-}
 
 /** The glass's plane: a point on it, and its normal toward the room. */
 interface Glass {
@@ -176,9 +45,13 @@ interface GlassView extends Glass {
 }
 
 export class GlassMirror {
-  /** From a world point to its uv in the picture (divide by w). */
-  readonly uvOf = new Matrix4();
+  /** The last whole picture, and from a world point to its uv there (divide by w). */
   target: WebGLRenderTarget | null = null;
+  readonly uvOf = new Matrix4();
+  /** The target of the picture under way (in turn with the other), the room it shows, and the next lot. */
+  private next: WebGLRenderTarget | null = null;
+  private room: glowroomTypes.Room | null = null;
+  private lot = 0;
   private readonly cam = new PerspectiveCamera();
   private readonly plane = new Plane();
   private readonly clip = new Vector4();
@@ -193,8 +66,8 @@ export class GlassMirror {
   );
 
   /**
-   * Starts linking the blacks' programs (`compile.ts`), and their depth programs (the room's shadow due is drawn in the picture's render, with the
-   * blacks as the casters), for the room's `scene`, whose lights are in their keys.
+   * Starts linking the blacks' programs (`compile.ts`) for the room's `scene`, whose lights are in their keys. (They cast no shadow: the picture's
+   * render draws no shadow map, `step`.)
    */
   startPrograms(r: threeTypes.WebGLRenderer, scene: threeTypes.Scene): compileTypes.Program[] {
     const root = new Group(),
@@ -205,20 +78,37 @@ export class GlassMirror {
       if (kind === 2 && o instanceof InstancedMesh) {
         o.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3);
       }
-      o.castShadow = true;
       root.add(o);
     }
-    const out = [
-      ...startPrograms(r, root, { cam: this.cam, scene }),
-      ...startShadowPrograms(r, scene, { cam: this.cam, root }),
-    ];
+    const out = startPrograms(r, root, { cam: this.cam, scene });
     g.dispose();
     return out;
   }
 
+  /** A picture is under way. */
+  get busy(): boolean {
+    return this.room !== null;
+  }
+
+  /** The picture under way is given up. */
+  drop(): void {
+    this.room = null;
+  }
+
   /** Draw the room as the glass (a plane through `at`, its normal `n` toward the room) shows it to `camera`. False when the eye is behind the glass. */
-  draw(renderer: threeTypes.WebGLRenderer, scene: threeTypes.Scene, { camera, at, n, fw, fh }: GlassView): boolean {
-    const { cam, eye } = this;
+  draw(renderer: threeTypes.WebGLRenderer, scene: threeTypes.Scene, view: GlassView): boolean {
+    scene.updateMatrixWorld();
+    if (!this.begin(scene, view, 1)) {
+      return false;
+    }
+    this.step(renderer);
+    return true;
+  }
+
+  /** Starts a picture in `lots` steps: lists the room, draws nothing. False when the eye is behind the glass. */
+  begin(scene: threeTypes.Scene, { camera, at, n, fw, fh }: GlassView, lots: number): boolean {
+    this.room = null;
+    const { eye } = this;
     camera.getWorldPosition(eye);
     const side = eye.clone().sub(at).dot(n);
     if (side <= 0) {
@@ -228,19 +118,57 @@ export class GlassMirror {
     this.clipTo({ at, n });
     const w = Math.max(1, Math.round(fw * SCALE)),
       h = Math.max(1, Math.round(fh * SCALE));
-    if (!this.target || this.target.width !== w || this.target.height !== h) {
-      this.target?.dispose();
-      this.target = new WebGLRenderTarget(w, h, { type: HalfFloatType });
+    if (!this.next || this.next.width !== w || this.next.height !== h) {
+      this.next?.dispose();
+      this.next = new WebGLRenderTarget(w, h, { type: HalfFloatType });
     }
-    renderer.setRenderTarget(this.target);
-    renderer.clear();
-    const lit = glowOnly(scene, this.blacks);
-    renderer.render(scene, cam);
-    lit();
+    this.room = roomOf(scene, this.blacks, lots);
+    this.lot = 0;
     return true;
   }
 
-  /** Place the camera where the eye is mirrored in the glass, `side` in front of it, and set the picture's uv matrix. */
+  /** Draws the next lot of the picture under way. True when it is whole, and the one to show. */
+  step(renderer: threeTypes.WebGLRenderer): boolean {
+    const { room, next, lot, cam } = this;
+    if (!room || !next) {
+      return false;
+    }
+    const { scene } = room,
+      { background } = scene,
+      { shadowMap, autoClear } = renderer,
+      { autoUpdate, needsUpdate } = shadowMap;
+    renderer.setRenderTarget(next);
+    // (nothing lights this picture: a shadow map due waits for the frame's own draw, which has every caster)
+    shadowMap.autoUpdate = false;
+    shadowMap.needsUpdate = false;
+    // (the first lot clears the target to the room's background; a background clears it at any time)
+    renderer.autoClear = lot === 0;
+    scene.background = lot === 0 ? background : null;
+    drawLot(room, lot, () => {
+      renderer.render(scene, cam);
+    });
+    scene.background = background;
+    renderer.autoClear = autoClear;
+    shadowMap.autoUpdate = autoUpdate;
+    shadowMap.needsUpdate = needsUpdate;
+    this.lot++;
+    if (this.lot < room.lots.length) {
+      return false;
+    }
+    this.room = null;
+    this.next = this.target;
+    this.target = next;
+    this.uvOf
+      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(this.lens)
+      .multiply(cam.matrixWorldInverse);
+    return true;
+  }
+
+  /** The camera's projection before its near plane is tilted. */
+  private readonly lens = new Matrix4();
+
+  /** Place the camera where the eye is mirrored in the glass, `side` in front of it. */
   private mirrorCamera(camera: PerspectiveCamera, { at, n }: Glass, side: number): void {
     const { cam, eye, dir, up, look } = this;
     camera.getWorldDirection(dir);
@@ -256,10 +184,7 @@ export class GlassMirror {
     cam.layers.mask = camera.layers.mask;
     cam.updateMatrixWorld();
     cam.projectionMatrix.copy(camera.projectionMatrix);
-    this.uvOf
-      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-      .multiply(cam.projectionMatrix)
-      .multiply(cam.matrixWorldInverse);
+    this.lens.copy(camera.projectionMatrix);
   }
 
   /** The near plane tilted onto the glass (Lengyel's oblique projection). */
@@ -278,7 +203,9 @@ export class GlassMirror {
   }
 
   dispose(): void {
+    this.room = null;
     this.target?.dispose();
+    this.next?.dispose();
     for (const m of this.blacks) {
       m.dispose();
     }

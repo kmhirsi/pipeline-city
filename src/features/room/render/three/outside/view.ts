@@ -1,7 +1,7 @@
 /* oxlint-disable import/max-dependencies -- the view puts together each part of the city and its picture */
 // The view out of the room's window: a real city in 3D (`plan.ts`), drawn from where the room's camera stands, moved out to the room's
-// floor (`toOutside`), into a supersampled target the size of the window on screen: each frame while the eye moves, each few (`EVERY`)
-// while it holds still, and only what the camera sees (`sweep.ts`). The window's quad shows that picture (`quad.ts`), so the perspective
+// floor (`toOutside`), into a supersampled target the size of the window on screen: a picture each few frames (`EVERY`), its draws
+// shared by them (`cityflow.ts`), or each frame while the eye moves and frames come slowly, and only what the camera sees (`sweep.ts`). The window's quad shows that picture (`quad.ts`), so the perspective
 // is the room camera's own. Its light: the hour's sky (`sky.ts`, also the environment its materials take as sky light and reflections),
 // the sun with its shadows, the lamps and the lit windows at night (`lightsAt`), each sign's light on its wall (`signlight.ts`), the glow
 // round every bright thing at night (`glow.ts`), the haze over it all (`haze.ts`). The traffic moves on each frame (`traffic.ts`), steam
@@ -13,17 +13,13 @@ import { startPrograms, startShadowPrograms } from '@/core/render/three/compile'
 import type * as compileTypes from '@/core/render/three/compile';
 import { citySteps } from './citybuild';
 import type * as citybuildTypes from './citybuild';
-import { CityDraw } from './citydraw';
-import { LOW_EVERY, MEDIUM_SUPER, cityCuts, massDetail } from './detail';
+import { CityFlow } from './cityflow';
+import { LOW_EVERY, cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
-import { lensOf } from './focus';
 import { disposeKit } from './kit';
-import { Pace } from './pace';
-import { sizeOf } from './picture';
-import type * as pictureTypes from './picture';
 import { shadowSize } from './sunmap';
 import { buildings } from './plan';
-import { heldTint, superFor, windowQuad } from './quad';
+import { heldTint, windowQuad } from './quad';
 import type * as quadTypes from './quad';
 import { outsideDraws } from './sight';
 import type * as signlightTypes from './signlight';
@@ -47,14 +43,13 @@ const HOLD_PX = 1;
 /** At Low the steam and the leaves' sway stand at this clock (s): their poses at that instant, for good. */
 const STILL_T = 0;
 
-export class OutsideView extends CityDraw {
+export class OutsideView extends CityFlow {
   /** The quad in the window's opening (room units). */
   readonly mesh: quadTypes.QuadMesh;
   readonly detail: detailTypes.CityDetail;
   private readonly cuts: detailTypes.CityCuts;
   /** The buildings' detail (`massDetail`). */
   private readonly mass: detailTypes.CityDetail;
-  private readonly pace = new Pace();
 
   /** The window's quad (room units: its middle, its size, the depth of the glass). */
   constructor(
@@ -147,8 +142,17 @@ export class OutsideView extends CityDraw {
   /** The hour's sky and light (a few times a game hour), the clouds' drift and the wind every frame. */
   frame(hour: number, t: number): void {
     this.count(hour, t);
+    this.ticks++;
     // (Medium: Low's beat while the frames come slowly, `pace.ts`)
-    this.every = this.cuts.cadence || (this.detail === 'medium' && this.pace.tick()) ? LOW_EVERY : EVERY;
+    const slow = this.pace.tick();
+    // a picture under way holds the scene as it began, so all its shares are of one moment (`cityflow.ts`)
+    if (!this.run) {
+      this.every = this.cuts.cadence || (this.detail === 'medium' && slow) ? LOW_EVERY : EVERY;
+      this.apply(hour, t);
+    }
+  }
+
+  protected apply(hour: number, t: number): void {
     const clock = this.off.has('freeze') ? this.clock : t;
     const sky = skyUniformsOf(this.sky.uniforms);
     sky.time.value = clock;
@@ -175,19 +179,34 @@ export class OutsideView extends CityDraw {
    * the multisampling of the frame's scene target.
    */
   draw(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, shot: Shot): void {
+    // (a frame after a frame: the picture may take its time. The second draw of a frame, or the first after a pause, is whole)
+    const follows = this.ticks === 1;
+    this.ticks = 0;
     if (!outsideDraws(Boolean(this.mesh.parent), this.mesh.visible)) {
       this.live = null;
       this.age = 0;
+      this.drop();
       return;
     }
     this.quad.uniforms.tint.value.setScalar(heldTint(GLASS_T, shot.gain));
-    const look = this.look(renderer, shot);
-    if (look) {
+    const shown = this.live === shot.camera,
+      look = this.look(renderer, shot);
+    if (!look) {
+      this.drop();
+      return;
+    }
+    this.note(shot.camera, follows);
+    if (shown && follows && this.flow(renderer, room, look)) {
+      return;
+    }
+    this.drop();
+    if (!(shown && this.holds(look))) {
+      this.age = 0;
       this.paint(renderer, room, look);
     }
   }
 
-  /** This frame's look at the window; null when the picture needs no draw. */
+  /** This frame's look at the window; null when no picture shows, or the last one stands. */
   private look(renderer: threeTypes.WebGLRenderer, { camera, samples }: Shot): Look | null {
     camera.updateMatrixWorld();
     this.mesh.updateWorldMatrix(true, false);
@@ -201,7 +220,6 @@ export class OutsideView extends CityDraw {
       this.age = 0;
       return null;
     }
-    const shown = this.live === camera;
     this.live = null;
     // the window's box on screen, and how near its nearest corner is
     const box = screenBox(this.mesh, camera),
@@ -210,51 +228,18 @@ export class OutsideView extends CityDraw {
       this.age = 0;
       return null;
     }
-    // the eye has held (nearly) still since the picture was drawn: it stands for a few ticks (`EVERY`, counted by `frame`)
-    const drift = driftOf(box, this.box, { fw, fh, moved });
-    if (shown && frame === this.boxFrame && drift < HOLD_PX && this.age < this.every) {
+    return { camera, samples, frame, fw, fh, moved, box, crop };
+  }
+
+  /** The eye has held (nearly) still since the picture was drawn: it stands for a few ticks (`EVERY`, counted by `frame`). */
+  private holds({ camera, frame, box, ...size }: Look): boolean {
+    if (frame === this.boxFrame && driftOf(box, this.box, size) < HOLD_PX && this.age < this.every) {
       this.live = camera;
-      return null;
+      return true;
     }
-    this.age = 0;
     this.box.set(box.x0, box.y0, box.x1, box.y1);
     this.boxFrame = frame;
-    return { camera, samples, fw, fh, moved, box, crop };
-  }
-
-  private pictureSize({ samples, crop, fw, fh }: Look): pictureTypes.PictureSize {
-    // (supersampled, less at Medium, then at most 2 samples each)
-    const cap = this.detail === 'medium' ? MEDIUM_SUPER : Infinity;
-    const ss = samples > 0 && !this.off.has('flat') ? Math.min(superFor(fw, fh), cap) : 1;
-    return sizeOf(crop, ss, Math.min(samples, 2));
-  }
-
-  /** Draws the picture, and the room in the glass over it. */
-  private paint(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, look: Look): void {
-    const { camera, fw, fh, moved, crop } = look,
-      size = this.pictureSize(look);
-    const t = this.picture.fit(size);
-    this.target = t;
-    this.quad.uniforms.tOut.value = t.texture;
-    const shadowNow = this.stage({ ...look, size });
-    this.cloudStep(renderer);
-    if (this.envDirty) {
-      this.envDirty = false;
-      this.env.update(renderer, this.scene);
-    }
-    const was = renderer.getRenderTarget();
-    this.render(renderer, { target: t, w: size.rw, h: size.rh, ...lensOf(look, this.mesh, size.ss) }, shadowNow);
-    const at = this.mirrorAt;
-    this.glass.draw(renderer, room, { at, camera, mesh: this.mesh, quad: this.quad, fw, fh, moved });
-    renderer.setRenderTarget(was);
-    this.lights.sun.shadow.autoUpdate = false;
-    if (shadowNow) {
-      this.sunMap.drawn();
-    }
-    this.quad.uniforms.off.value.set(crop.rx, fh - crop.ry - size.rh / size.ss);
-    this.quad.uniforms.ss.value = size.ss;
-    this.quad.uniforms.inv.value.set(1 / t.width, 1 / t.height);
-    this.live = camera;
+    return false;
   }
 
   /**
@@ -280,6 +265,7 @@ export class OutsideView extends CityDraw {
     fleet.dispose();
     this.glow.dispose();
     this.focus.dispose();
+    this.freeFlow();
     this.cloud.dispose();
     this.glass.dispose();
     signals.mesh.dispose();

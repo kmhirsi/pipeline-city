@@ -5,6 +5,7 @@ import { assert, describe, expect, it, vi } from 'vitest';
 import { InstancedMesh, Matrix4, Mesh } from 'three';
 import type * as threeTypes from 'three';
 import { drawn } from './sweep';
+import { DEPTH } from './towers/prepass';
 import { OutsideView } from './view';
 
 /** The parts of `node:fs` this test reads and writes the golden with. */
@@ -92,7 +93,8 @@ function fingerprint(scene: threeTypes.Scene): Record<string, Row> {
     inst = new Matrix4();
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
-    if (!isMesh(o)) {
+    // (a ring's depth is the ring's own geometry once more: nothing of it shows)
+    if (!isMesh(o) || o.name === DEPTH) {
       return;
     }
     const mesh = o;

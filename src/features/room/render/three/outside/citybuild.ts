@@ -32,6 +32,7 @@ import type * as streetTypes from './street';
 import { Sweep, sweptMerge } from './sweep';
 import { FAR_FROM, STREET_REACH, facadeMaterial } from './towers/facade';
 import type * as facadeTypes from './towers/facade';
+import { depthMaterial, depthOf } from './towers/prepass';
 import { massGeometries } from './towers/rings';
 import type * as ringsTypes from './towers/rings';
 import type { Traffic } from './traffic';
@@ -160,11 +161,16 @@ function raiseTowers({ haze }: CityBase, { cuts, early, kit, facade, detail }: T
     // (no steam with the steam cut: a plume is a draw for a few roofs)
     steam = cuts.steam ? null : roofSteam(blocks, haze);
   const sweeps: Sweep[] = [];
+  // (Low's facade reads a baked picture: too cheap a shader to draw the walls twice for)
+  const deep = 'far' in facade ? depthMaterial(facade.u) : null;
   const mass = (early?.rings ?? massGeometries(blocks, washes, detail)).map((r) => {
     // (a ring no street lamp reaches: the shader without the lamps' loop, `FAR_FROM`)
     const m = new Mesh(r.geometry, 'far' in facade && r.from >= FAR_FROM ? facade.far : facade.mat);
     m.castShadow = true;
     m.receiveShadow = true;
+    if (deep) {
+      m.add(depthOf(m, deep));
+    }
     sweeps.push(new Sweep(r.balls, [{ mesh: m, at: r.at }]));
     return m;
   });
@@ -271,7 +277,8 @@ export function* citySteps(
   yield { label: 'Painting the sky', share: 0.9 };
   const traffic = addTraffic(base, cuts, streets.signals),
     sky = addSky(base, cuts.sky, detail === 'medium' ? MEDIUM_CLOUD_STRIPS : undefined);
-  const own = [...mass, signLight, ...steam].flatMap((m) => materialsOf(m));
+  // (a ring's depth is its child, `towers/prepass.ts`)
+  const own = [...mass, ...mass.flatMap((m) => m.children), signLight, ...steam].flatMap((m) => materialsOf(m));
   const disposables = [...new Set(own), ...palette];
   patchMaterials(base, kit, palette);
   // (`?debug` layers: the streets with the land under them, the buildings, the trees: each hides alone)

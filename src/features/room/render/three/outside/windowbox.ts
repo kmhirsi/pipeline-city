@@ -71,6 +71,14 @@ export function cropOf({ x0, y0, x1, y1 }: ScreenBox, { fw, fh }: FrameSize): Cr
   return rr - rx < 1 || rb - ry < 1 ? null : { rx, rr, ry, rb };
 }
 
+/** The box `px` wider on each side: past the frame's edge too, where a moving eye may look next. */
+export const growCrop = ({ rx, rr, ry, rb }: Crop, px: number): Crop => ({
+  rx: rx - px,
+  rr: rr + px,
+  ry: ry - px,
+  rb: rb + px,
+});
+
 /** How far (the frame's pixels) the box has moved from `last` (x0, y0, x1, y1). */
 export function driftOf(box: ScreenBox, last: Vector4, { fw, fh, moved }: FrameSize): number {
   if (box.behind) {

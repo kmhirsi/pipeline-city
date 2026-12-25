@@ -66,24 +66,26 @@ export class CityDraw extends ViewState {
     this.cloud.step(renderer, { clock: this.clock, sun: sunInSky(this.key / 30), cover: sky.clouds.value }, sky);
   }
 
-  /**
-   * The city into its target, soft when the eye looks at a thing in the room (`disc`: the radius of the lens's disc, in the picture's
-   * pixels), with the glow round its bright things: the soft picture's own glow where the quad shows it alone.
-   */
-  protected render(
+  /** An empty target for a picture of this size. */
+  protected static clear(
     renderer: threeTypes.WebGLRenderer,
-    picture: focusTypes.Picture & focusTypes.Lens,
-    shadowNow: boolean,
+    t: threeTypes.WebGLRenderTarget,
+    size: pictureTypes.PictureSize,
   ): void {
-    const { target: t, w, h, disc, soft } = picture,
-      u = this.quad.uniforms;
-    this.lights.sun.shadow.autoUpdate = shadowNow;
-    t.viewport.set(0, 0, w, h);
-    t.scissor.set(0, 0, w, h);
+    t.viewport.set(0, 0, size.rw, size.rh);
+    t.scissor.set(0, 0, size.rw, size.rh);
     t.scissorTest = true;
     renderer.setRenderTarget(t);
     renderer.clear();
-    renderer.render(this.scene, this.cam);
+  }
+
+  /**
+   * What a lens and the air add to a picture: it is soft when the eye looks at a thing in the room (`disc`: the radius of the lens's disc, in the
+   * picture's pixels), with a glow round its bright things: the soft picture's own glow where the quad shows it alone.
+   */
+  protected develop(renderer: threeTypes.WebGLRenderer, picture: focusTypes.Picture & focusTypes.Lens): void {
+    const { disc, soft } = picture,
+      u = this.quad.uniforms;
     const blurred = soft > 0 && !this.off.has('focus') ? this.focus.run(renderer, picture, disc) : null;
     u.soft.value = blurred ? soft : 0;
     u.tSoft.value = blurred?.target.texture ?? null;

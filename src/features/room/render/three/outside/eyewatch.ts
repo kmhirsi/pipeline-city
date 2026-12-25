@@ -30,6 +30,11 @@ export class EyeWatch {
     return this.sight.hidden;
   }
 
+  /** This frame's eye (the camera's projection and view). */
+  get now(): Readonly<Matrix4> {
+    return this.eyeNow;
+  }
+
   begin(renderer: threeTypes.WebGLRenderer): void {
     this.sight.begin(queryGl(renderer));
   }
