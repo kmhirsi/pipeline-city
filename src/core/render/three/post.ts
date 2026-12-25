@@ -5,7 +5,7 @@
 // Each full-screen pass writes a target that a phone's tile GPU sends out to memory and reads back (PERF21): the chain runs only the passes
 // that are on (`steps`), the AO and the outline draw on the scene's picture in one target, and the grade, the eye and the tone mapping are one
 // draw to the screen (`LocalEye.draw`). At Low with nothing picked: the scene, the eye's three small passes, the finish.
-// The passes are in `postpasses.ts`, the order and the look in `postchain.ts`, the light meter in `postmeter.ts`, the still view in `poststill.ts`.
+// The passes are in `postpasses.ts` and `postao.ts`, the order and the look in `postchain.ts`, the light meter in `postmeter.ts`, the still view in `poststill.ts`.
 import { HalfFloatType, Vector2, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
 import { pixelRatio } from '@/app/graphics';

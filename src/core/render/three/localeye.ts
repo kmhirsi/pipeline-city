@@ -20,7 +20,9 @@ import {
   NearestFilter,
   NoBlending,
   OneMinusConstantAlphaFactor,
+  RGFormat,
   RawShaderMaterial,
+  RedFormat,
   ShaderMaterial,
   SRGBTransfer,
   WebGLRenderTarget,
@@ -73,9 +75,14 @@ export function lift(base: number, exposure: number, { key = MID, high = HIGH_C 
   return Math.min(MAX_UP, Math.max(-MAX_DOWN, -d * (1 - (d < 0 ? SHADOW_C : high))));
 }
 
-const target = (w: number, h: number, filter: typeof LinearFilter | typeof NearestFilter) =>
-  new WebGLRenderTarget(w, h, {
+// (one channel for the luminance and two for the grid's sums, not four: each grid texel reads 64 luminances, and their bytes are its cost)
+const target = (
+  format: typeof RedFormat | typeof RGFormat,
+  filter: typeof LinearFilter | typeof NearestFilter = NearestFilter,
+) =>
+  new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
+    format,
     depthBuffer: false,
     magFilter: filter,
     minFilter: filter,
@@ -100,9 +107,9 @@ export class LocalEye {
   high = HIGH_C;
   /** 0: off; 1: the whole lift. */
   strength = 1;
-  private readonly lum = target(1, 1, NearestFilter);
-  private readonly grid = target(1, 1, NearestFilter);
-  private readonly blur = target(1, 1, LinearFilter);
+  private readonly lum = target(RedFormat);
+  private readonly grid = target(RGFormat);
+  private readonly blur = target(RGFormat, LinearFilter);
   private readonly down: ShaderMaterial;
   private readonly build = new ShaderMaterial({
     uniforms: { tLum: { value: this.lum.texture }, lumSize: { value: [1, 1] }, gx: { value: 1 } },

@@ -1002,6 +1002,7 @@ popcount
 portclear
 portkey
 portview
+postao
 postchain
 postmeter
 postoutline
