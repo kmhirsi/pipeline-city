@@ -170,6 +170,7 @@ function stage(): { s: BuildStage; fake: Fake } {
     holdDetail: () => {
       /* no-op */
     },
+    prepare: () => null,
     lod: () => {
       /* no-op */
     },
