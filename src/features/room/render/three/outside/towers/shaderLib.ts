@@ -24,7 +24,7 @@ if (look.w > 0.5 && (fk == ${Kind.Plain} || fk == ${Kind.Beacon} || fk == ${Kind
 export const VERT_BEGIN = `#include <begin_vertex>
 vFuv = fuv; vLook = look; vTint = tint; vAux = aux; vWash = wash; vWashY = washY;
 ${VERT_WIDEN}
-vFW =(modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * normal);`;
+vFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * normal);`;
 
 /** The fragment shader's uniforms, varyings and helpers, after three's common chunk. */
 export const FRAG_COMMON = `#include <common>
