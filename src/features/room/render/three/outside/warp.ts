@@ -18,6 +18,10 @@ export interface Plate {
   deep: boolean;
 }
 
+/** From the world to a camera's picture: its projection and view. */
+export const seenBy = (c: threeTypes.PerspectiveCamera): Matrix4 =>
+  new Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+
 /** Nothing out there is nearer to the glass than this (m): the most a step of the eye moves a point is this one's. */
 const NEAREST = 20;
 

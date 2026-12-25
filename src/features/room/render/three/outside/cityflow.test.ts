@@ -29,11 +29,11 @@ describe('the picture over the frames', () => {
   /** What each render of the city drew, since the last `frame`. */
   let drew: threeTypes.Mesh[][];
 
-  /** A frame of the game; `fast`: the frames come fast. */
-  function frame(fast = false): void {
+  /** A frame of the game; `fast`: the frames come fast; `warps`: a moving eye may see a picture warped then. */
+  function frame(fast = false, warps = true): void {
     drew = [];
     v.frame(12, ++t);
-    Object.assign(v, { envDirty: false, pace: { quick: fast, tick: () => false } });
+    Object.assign(v, { envDirty: false, warps, pace: { quick: fast, tick: () => false } });
     v.draw(renderer, room, { camera: cam, samples: 4 });
   }
   const warped = (): unknown => v.mesh.material.uniforms.warped.value;
@@ -99,7 +99,16 @@ describe('the picture over the frames', () => {
     }
   });
 
-  it('shows a moving eye its last picture from where it is now, while the next one is drawn in shares', () => {
+  it('draws a moving eye whole at any speed while the warp is off', () => {
+    for (let i = 0; i < 4; i++) {
+      cam.position.x += 0.05;
+      frame(true, false);
+      expect(drew).toHaveLength(1);
+      expect(warped()).toBe(0);
+    }
+  });
+
+  it('shows a moving eye its last picture from where it is now,while the next one is drawn in shares', () => {
     // (the first frame of a move at speed is whole: only then does a picture keep its depth)
     cam.position.x += 0.005;
     frame(true);

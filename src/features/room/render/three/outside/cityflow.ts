@@ -19,7 +19,7 @@ import { superFor } from './quad';
 import type * as quadTypes from './quad';
 import { Slices } from './slices';
 import type { Look } from './viewtypes';
-import { covers, depthOfPlate, warpOf } from './warp';
+import { covers, depthOfPlate, seenBy, warpOf } from './warp';
 import type * as warpTypes from './warp';
 import { cropOf, growCrop, nearly, screenBox } from './windowbox';
 import type * as windowboxTypes from './windowbox';
@@ -45,6 +45,8 @@ export abstract class CityFlow extends CityDraw {
   abstract readonly mesh: quadTypes.QuadMesh;
   abstract readonly detail: detailTypes.CityDetail;
   protected readonly pace = new Pace();
+  /** May a moving eye see its last picture warped while the frames come fast? Off: thin edges differ a little then, so each frame is drawn. */
+  protected warps = false;
   /** The picture the window shows, and the one under way (the scene holds its frame until it is done). */
   protected plate: warpTypes.Plate | null = null;
   protected run: Run | null = null;
@@ -87,15 +89,13 @@ export abstract class CityFlow extends CityDraw {
 
   /** What is noted of a picture drawn now (`cam`: as the city's camera stands) for the room camera `eye`. */
   private plateFor(eye: threeTypes.PerspectiveCamera, frame: string): warpTypes.Plate {
-    const { cam } = this;
-    return {
-      clip: new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
-      near: cam.near,
-      far: cam.far,
-      eye: new Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse),
-      frame,
-      deep: this.pace.quick,
-    };
+    const { near, far } = this.cam;
+    return { clip: seenBy(this.cam), near, far, eye: seenBy(eye), frame, deep: this.warping };
+  }
+
+  /** A moving eye sees its last picture warped now. */
+  private get warping(): boolean {
+    return this.warps && this.pace.quick;
   }
 
   /** Draws the picture whole, and the room in the glass over it. */
@@ -157,7 +157,7 @@ export abstract class CityFlow extends CityDraw {
   protected flow(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, look: Look): boolean {
     const { plate } = this;
     // (while the frames come slowly each frame of a moving eye is drawn: a picture some long frames old would swim)
-    if (!plate || plate.frame !== look.frame || (look.moved && !this.pace.quick)) {
+    if (!plate || plate.frame !== look.frame || (look.moved && !this.warping)) {
       return false;
     }
     if (!this.reaches(this.run && this.slices.last ? this.run.plate : plate, look)) {
@@ -193,7 +193,7 @@ export abstract class CityFlow extends CityDraw {
     if (!seen) {
       return false;
     }
-    for (const px of MARGINS) {
+    for (const px of this.warping ? MARGINS : [0]) {
       const crop = growCrop(seen, px),
         size = this.pictureSize(look, crop),
         target = this.picture.under(size);
