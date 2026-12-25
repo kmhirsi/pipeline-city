@@ -117,6 +117,17 @@ export function hasLoop(board: B.Board): boolean {
   return board.devices.some((d) => isPump(d)) && fittedRadiator(board) !== null;
 }
 
+/** Do a loop's hoses come off before this part does? The two parts they join, and the VRM sink and its fan, which they arc across. */
+export function underHoses(d: B.InstalledDevice): boolean {
+  const { kind } = deviceSpec(d);
+  return (
+    isPump(d) ||
+    kind === 'radiator' ||
+    kind === 'vrm-sink' ||
+    (kind === 'fan' && (fanHost(d.slot) ?? '').startsWith('vrm-sink'))
+  );
+}
+
 const offBoard = (d: B.InstalledDevice): boolean =>
   ['psu', 'display', 'radiator'].includes(deviceSpec(d).kind) ||
   deviceSpec(d).slot.startsWith('sata') ||
@@ -142,17 +153,10 @@ export function buildGraph(board: B.Board, cables: cablesTypes.Cables): Graph {
     const spec = deviceSpec(d);
     // the monitor and the wall sit outside the case; everything else needs the side panel off
     const inside = spec.kind !== 'display';
-    // (the hoses arc across the VRM sink and its fan: they come off before either goes)
-    const hosed =
-      loop &&
-      (isPump(d) ||
-        spec.kind === 'radiator' ||
-        spec.kind === 'vrm-sink' ||
-        (spec.kind === 'fan' && (fanHost(d.slot) ?? '').startsWith('vrm-sink')));
     add(
       devNode(d.id),
       ...(inside ? [SIDE] : []),
-      ...(hosed ? [HOSES] : []),
+      ...(loop && underHoses(d) ? [HOSES] : []),
       ...cablesOn(board, cables, d).map((id) => cableNode(id)),
       ...coveredBy(board, d).map((o) => devNode(o.id)),
     );

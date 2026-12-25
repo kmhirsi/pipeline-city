@@ -79,7 +79,8 @@ function assembled(economy: Partial<economyTypes.EconomyConfig> = NO_ARRIVALS): 
   for (const id of ['inv1', 'inv5', 'inv6', 'inv2', 'inv3', 'inv4']) {
     expect(g.install(id).ok).toBe(true);
   }
-  for (const c of ['atx', 'cpu', 'cpufan', 'video', 'pcmains', 'monmains']) {
+  // (the PSU's own cables went in with it)
+  for (const c of ['cpufan', 'video', 'monmains']) {
     expect(g.connectCable(c).ok).toBe(true);
   }
   return g;
@@ -265,10 +266,40 @@ describe('install, uninstall and cables', () => {
     expect(refusal(g.connectCable('video'))).toMatch(/no monitor/u);
     expect(refusal(g.connectCable('hdmi'))).toMatch(/unknown cable/u);
     g.install('inv2');
-    expect(g.connectCable('atx').ok).toBe(true);
     expect(refusal(g.connectCable('atx'))).toMatch(/already connected/u);
     expect(g.disconnectCable('atx').ok).toBe(true);
     expect(refusal(g.disconnectCable('atx'))).toMatch(/not connected/u);
+    expect(g.connectCable('atx').ok).toBe(true);
+  });
+
+  it("a PSU plugs its own leads and cord in as it goes in, each time; a swap keeps them, and the monitor's stay loose", () => {
+    const g = bare();
+    const on = () =>
+      g
+        .snapshot()
+        .cables.filter((c) => c.connected)
+        .map((c) => c.id);
+    g.install('inv4');
+    expect(on()).toStrictEqual([]);
+    g.install('inv2');
+    expect(on()).toStrictEqual(['atx', 'cpu', 'pcmains']);
+    expect(g.snapshot().progress).toMatchObject({ atxConnected: true, cpuPowerConnected: true, mainsConnected: false });
+    const psu = must(g.snapshot().devices.find((d) => d.kind === 'psu'));
+    g.uninstall(psu.id);
+    expect(on()).toStrictEqual([]);
+    const spare = must(g.snapshot().inventory.find((i) => i.spec === 'psu0'));
+    expect(g.install(spare.id).ok).toBe(true);
+    expect(on()).toStrictEqual(['atx', 'cpu', 'pcmains']);
+    g.money = 1e6;
+    const better = bought(g.purchase('psu1'));
+    expect(g.install(better).ok).toBe(true);
+    expect(on()).toStrictEqual(['atx', 'cpu', 'pcmains']);
+  });
+
+  it('Build my PC plugs them itself: a PSU that goes in there leaves its cables loose', () => {
+    const g = new Game({ seed: 1, sandbox: true, looseFit: true });
+    g.install('inv2');
+    expect(g.snapshot().cables.some((c) => c.connected)).toBe(false);
   });
 });
 
@@ -277,6 +308,8 @@ describe('power button and POST errors', () => {
     const g = bare();
     expect(refusal(g.powerButton())).toMatch(/no PSU/u);
     g.install('inv2');
+    g.disconnectCable('atx');
+    g.disconnectCable('pcmains');
     expect(refusal(g.powerButton())).toMatch(/ATX cable/u);
     g.connectCable('atx');
     expect(refusal(g.powerButton())).toMatch(/power cord/u);
@@ -663,15 +696,11 @@ describe('tutorial progress flags are set by real events', () => {
     expect(p().ramInstalled).toBe(true);
     g.install('inv4');
     expect(p().monitorInstalled).toBe(true);
-    g.connectCable('atx');
-    expect(p()).toMatchObject({ atxConnected: true, cpuPowerConnected: false });
-    g.connectCable('cpu');
-    expect(p().cpuPowerConnected).toBe(true);
+    expect(p()).toMatchObject({ atxConnected: true, cpuPowerConnected: true, videoConnected: false }); // (the PSU plugged its own)
     g.connectCable('cpufan'); // the CPU fan cable: POST stops without it
     g.connectCable('video');
     expect(p().videoConnected).toBe(true);
-    g.connectCable('pcmains');
-    expect(p().mainsConnected).toBe(false); // both cords make the milestone
+    expect(p().mainsConnected).toBe(false); // both cords make the milestone, and the PSU's is in
     g.connectCable('monmains');
     expect(p().mainsConnected).toBe(true);
     expect(p().poweredOn).toBe(false);

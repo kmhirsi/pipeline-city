@@ -195,7 +195,7 @@ describe('tutorial step from snapshot flags', () => {
   });
 
   it('walks the old steps in order as flags come in, then the OS steps', () => {
-    // the four cables are one step, the two wall cords the next; the key leaves by itself, so the watch step ends on its removal
+    // the cables are one step, the wall cords the next; the key leaves by itself, so the watch step ends on its removal
     const order = [
       'cpu',
       'cooler',
@@ -866,6 +866,24 @@ describe('step targets (what the renderer pulses)', () => {
     expect(wallStepTargets(['pcmains', 'monmains'])).toStrictEqual(['cable.pcmains', 'socket']);
     expect(wallStepTargets(['monmains'])).toStrictEqual(['cable.monmains', 'socket']);
     expect(wallStepTargets([])).toStrictEqual([]);
+  });
+
+  it('a supply cable pulled out again holds the cables step until the first power-on, and the card says so', () => {
+    const plugged = oldUpTo(8); // every cable flag is set, the wall is next
+    const cables = cablesOpen(['atx', 'cpu', 'cpufan', 'video'], ['atx']);
+    expect(welcomedStep(snap({ progress: plugged, cables }))).toBe('cables');
+    expect(stepProblem(snap({ cables }), stepWithId('cables'))).toMatch(/power supply cable is loose/u);
+    const allIn = cablesOpen(['atx', 'cpu', 'cpufan', 'video'], []);
+    expect(welcomedStep(snap({ progress: plugged, cables: allIn }))).toBe('wall');
+    expect(welcomedStep(snap({ progress: { ...plugged, poweredOn: true }, cables }))).toBe('wall');
+  });
+
+  it('the usual flow has no warning: only the fan, video and monitor cables are loose', () => {
+    const cables = cablesOpen(['atx', 'cpu', 'cpufan', 'video'], ['cpufan', 'video']);
+    expect(stepProblem(snap({ cables }), stepWithId('cables'))).toBeNull();
+    const cords = (open: string[]) => snap({ cables: cablesOpen(['pcmains', 'monmains'], open) });
+    expect(stepProblem(cords(['monmains']), stepWithId('wall'))).toBeNull();
+    expect(stepProblem(cords(['pcmains', 'monmains']), stepWithId('wall'))).toMatch(/own power cord is loose/u);
   });
 
   it('the key steps light the key until it is picked up, then only the port it goes into', () => {

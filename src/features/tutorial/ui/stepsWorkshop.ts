@@ -4,6 +4,7 @@ import type { StepDef } from './tutorialTypes';
 import {
   CABLES,
   OS_RAM_KB,
+  cableDone,
   cheapestCpu,
   coolerFanSpots,
   cpuFanFitted,
@@ -78,7 +79,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Install the power supply',
     flag: 'psuInstalled',
-    text: "Time for some energy! The power supply is the machine's battery pack: it feeds electricity to every other part. Drag it into the bay below the board.",
+    text: "Time for some energy! The power supply is the machine's battery pack: it feeds electricity to every other part. Drag it into the bay below the board. Its own cables plug themselves in.",
     targets: installTargets('psu'),
   },
   {
@@ -92,24 +93,25 @@ export const WORKSHOP_STEPS: StepDef[] = [
   {
     id: 'cables',
     chapter: 'Build',
-    title: 'Plug in the four cables',
+    title: 'Plug in the fan and the screen',
     flag: null,
-    done: (s, p) => CABLES.every((c) => (c.flag ? p[c.flag] : !s.cables.some((y) => y.id === c.id && !y.connected))), // the fan cable counts once the cooler it belongs to is on (else it is not listed)
-    text: "Parts need wires to talk to each other. Main power and processor power carry energy from the power supply to the board. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures from the board to the monitor. Drag the lit cable plug to its socket, four cables in all.",
-    // One cable at a time, and only its two ends (plug and socket), not the whole device around it.
+    done: (s, p) => CABLES.every((c) => cableDone(s, p, c)),
+    text: "The power supply's cables are taken care of. Two more are yours to plug in. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures from the board to the monitor. Drag the lit cable plug to its socket.",
+    // One cable at a time, and only its two ends (plug and socket), not the whole device around it. The supply's cables
+    // come first: they are loose only when the player pulled one out, or in an old save.
     targets: (s) => {
       const c = CABLES.find((x) => s.cables.find((y) => y.id === x.id)?.connected !== true);
       return c ? [`cable.${c.id}`] : [];
     },
   },
-  // The two cords from the wall: the machine has no power without its cord, the screen stays dark without its own.
+  // The monitor's cord: the screen stays dark without it. The PC's cord goes in with the power supply.
   {
     id: 'wall',
     chapter: 'Build',
-    title: 'Plug in to the wall',
+    title: 'Plug the monitor into the wall',
     flag: 'mainsConnected',
-    text: 'One last thing: electricity! The machine and its screen each have a power cord, and both lie loose by the wall socket under the desk. Drag each plug into a hole in the socket. Tip: the Power button (bottom right, key P) shows the power overlay, a map of where the power goes.',
-    // the PC's cord first, then the monitor's: one plug at a time
+    text: 'One last thing: electricity for the screen! The monitor has its own power cord, and it lies loose by the wall socket under the desk. Drag its plug into a hole in the socket. Tip: the Power button (bottom right, key P) shows the power overlay, a map of where the power goes.',
+    // the PC's cord first if it is out (pulled, or an old save), then the monitor's: one plug at a time
     targets: (s) => {
       const c = ['pcmains', 'monmains'].find((id) => s.cables.find((y) => y.id === id)?.connected !== true);
       return c === undefined ? [] : [`cable.${c}`, 'socket'];

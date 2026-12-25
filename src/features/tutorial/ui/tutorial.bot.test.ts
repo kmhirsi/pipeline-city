@@ -176,12 +176,13 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
   monitor: (t) => {
     installPart(t, ['display']);
   },
+  // the supply's own cables (atx, cpu, pcmains) went in with it
   cables: (t) => {
     powerOff(t.g);
-    connectAll(t, ['atx', 'cpu', 'cpufan', 'video']);
+    connectAll(t, ['cpufan', 'video']);
   },
   wall: (t) => {
-    connectAll(t, ['pcmains', 'monmains']);
+    connectAll(t, ['monmains']);
   },
   bootOs: ({ g }) => {
     powerOn(g);

@@ -9,9 +9,11 @@ import {
   boardToJson,
   deviceSpec,
   findDevices,
+  fittedRadiator,
   freeSlots,
   getSpec,
   install as boardInstall,
+  mountFan,
   slotRefusal,
   uninstall as boardUninstall,
 } from '..';
@@ -50,7 +52,20 @@ export function installRouter(
   return { ok: true, deviceId: null, slot: 'router' };
 }
 
-/** Take an installed part out; it goes to the inventory (a burnt part is scrapped). Only while off ("router" comes out any time). */
+/** The parts that come out with `dev`, as they hang on it: the last CPU's cooler, and the fans screwed to a radiator (Build my PC takes them out as one piece). */
+function hangOn(board: boardSimTypes.Board, dev: boardSimTypes.InstalledDevice): boardSimTypes.InstalledDevice[] {
+  const { kind } = deviceSpec(dev);
+  if (kind === 'cpu') {
+    return findDevices(board, 'cpu').length === 1 ? findDevices(board, 'cooler') : [];
+  }
+  const rad = kind === 'radiator' ? fittedRadiator(board) : null;
+  return (rad?.mounts ?? []).map((m) => mountFan(board, m)).filter((f) => f !== undefined);
+}
+
+/**
+ * Take an installed part out; it goes to the inventory (a burnt part is scrapped), and what hangs on it goes with it (`hangOn`). Only while off
+ * ("router" comes out any time).
+ */
 export function uninstall(this: Game, deviceId: string): Result<{ invId: string | null }> {
   if (deviceId === 'router') {
     const old = routerByTier(this.routerTier);
@@ -76,7 +91,9 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
     return { ok: false, reason: `the OS is installed on ${deviceSpec(dev).name}: uninstall the OS first` };
   }
   this.releaseOs(dev);
-  const r = boardUninstall(this.board, deviceId);
+  const along = hangOn(this.board, dev),
+    host = deviceSpec(dev).kind === 'cpu' ? 'CPU' : 'radiator',
+    r = boardUninstall(this.board, deviceId);
   if (!r.ok) {
     return r;
   }
@@ -86,15 +103,12 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
     invId = `inv${this.nextInvId++}`;
     this.inventory.push({ id: invId, spec: dev.spec });
   }
-  // The cooler mounts on the CPU: taking the CPU out takes the cooler with it, back into the inventory.
-  if (deviceSpec(dev).kind === 'cpu' && findDevices(this.board, 'cpu').length === 0) {
-    for (const c of findDevices(this.board, 'cooler')) {
-      boardUninstall(this.board, c.id);
-      if (c.burnt !== true) {
-        this.inventory.push({ id: `inv${this.nextInvId++}`, spec: c.spec });
-      }
-      this.note('install', `${deviceSpec(c).name} removed with the CPU`);
+  for (const c of along) {
+    boardUninstall(this.board, c.id);
+    if (c.burnt !== true) {
+      this.inventory.push({ id: `inv${this.nextInvId++}`, spec: c.spec });
     }
+    this.note('install', `${deviceSpec(c).name} removed with the ${host}`);
   }
   this.afterBoardChange();
   this.note('install', `${deviceSpec(dev).name} removed`);

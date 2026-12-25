@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { UNFANNED_SHARE, basicFan, deviceSpec, fittedRadiator, getSpec, mountFan, sideMounts } from '.';
+import { UNFANNED_SHARE, basicFan, deviceSpec, fittedRadiator, getSpec, isFanCable, mountFan, sideMounts } from '.';
 import type * as simTypes from '.';
 import { Game } from '@/worker/game/game';
 
@@ -73,5 +73,45 @@ describe("a radiator over its side's fans", () => {
     g.cables['sysfan'] = true;
     const all = Object.keys(g.cables).filter((id) => id.startsWith('fan:')).length;
     expect(g.fanPower().caseFans).toBe(all - r.mounts.length);
+  });
+
+  it('comes out with its fans on it, into the spare parts; fitted again, it goes in alone', () => {
+    const g = rig(),
+      r = must(fittedRadiator(g.board)),
+      devices = g.board.devices.length,
+      before = g.inventoryItems().length;
+    const out = g.uninstall(r.dev.id);
+    expect(out).toMatchObject({ ok: true });
+    const spares = g.inventoryItems().slice(before);
+    expect(spares.map((x) => x.spec)).toStrictEqual([r.dev.spec, 'fan140x', 'fan140x']);
+    expect(g.board.devices).toHaveLength(devices - 3);
+    expect(r.mounts.map((m) => g.cables[`fan:${m}`] === true)).toStrictEqual([false, false]);
+    // (a save holds them as any other spare)
+    expect(Game.fromSave(g.toSave()).inventoryItems().slice(before)).toStrictEqual(spares);
+    expect(g.install(must(spares[0]).id, r.dev.slot)).toMatchObject({ ok: true });
+    expect(g.board.devices).toHaveLength(devices - 2);
+    expect(g.inventoryItems().slice(before)).toStrictEqual(spares.slice(1));
+  });
+
+  it('stays out after a save; only a save from before the radiators (it has no fan cables) gets one for free', () => {
+    const g = rig();
+    g.uninstall(must(fittedRadiator(g.board)).dev.id);
+    const save = g.toSave();
+    expect(fittedRadiator(Game.fromSave(save).board)).toBeNull();
+    const plain = Object.entries(save.cables).filter(([id]) => !isFanCable(id));
+    save.cables = Object.fromEntries(plain);
+    const old = Game.fromSave(save);
+    expect(must(fittedRadiator(old.board)).dev.spec).toBe('rad1');
+  });
+
+  it('a burnt fan on it is scrapped, and a case fan of another side stays', () => {
+    const g = rig(),
+      r = must(fittedRadiator(g.board)),
+      before = g.inventoryItems().length,
+      others = g.board.devices.filter((d) => d.slot.startsWith('front')).length;
+    must(mountFan(g.board, must(r.mounts[0]))).burnt = true;
+    g.uninstall(r.dev.id);
+    expect(g.inventoryItems()).toHaveLength(before + 2);
+    expect(g.board.devices.filter((d) => d.slot.startsWith('front'))).toHaveLength(others);
   });
 });

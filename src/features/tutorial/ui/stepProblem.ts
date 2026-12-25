@@ -68,8 +68,19 @@ const cablesProblem: Problem = (s) => {
   if (blocked !== undefined) {
     return blocked;
   }
-  return s.powered ? 'The machine is on. Power it off before plugging cables.' : null;
+  if (s.powered) {
+    return 'The machine is on. Power it off before plugging cables.';
+  }
+  return open.some((c) => c.id === 'atx' || c.id === 'cpu')
+    ? 'A power supply cable is loose. Plug the lit one back in first.'
+    : null;
 };
+
+/** The PC's cord goes in with the power supply: the step's text speaks of the monitor's only. */
+const wallProblem: Problem = (s) =>
+  s.cables.some((c) => c.id === 'pcmains' && !c.connected)
+    ? "The machine's own power cord is loose too. Plug the lit one in first."
+    : null;
 
 const plugKeyProblem: Problem = (s) => {
   if (s.tray.length === 0 && !s.plugged) {
@@ -182,6 +193,7 @@ const PROBLEMS: Partial<Record<StepId, Problem>> = {
   cooler: coolerProblem,
   fan: fanProblem,
   cables: cablesProblem,
+  wall: wallProblem,
   plugKey: plugKeyProblem,
   watch: watchProblem,
   cycle: cycleProblem,

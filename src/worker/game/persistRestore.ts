@@ -23,9 +23,11 @@ import type * as saveFormat from './save';
 
 function restoreBoard(g: Game, s: saveFormat.SaveV5): void {
   g.board = boardFromJson(s.board);
-  // a save from before the radiators: its liquid loop kept the cooling of a slim radiator, so it gets one for free (top fan mount if the case has one)
   legacyRadiatorSlots(g.board);
-  if (g.board.devices.some((d) => d.spec === 'cooler2') && !fittedRadiator(g.board)) {
+  // a save from before the radiators (it has no fan cables, they came together): its liquid loop kept the cooling of a slim radiator, so it gets one
+  // for free (top fan mount if the case has one). In a later save the player took the radiator out.
+  const old = !Object.keys(s.cables).some((id) => isFanCable(id));
+  if (old && g.board.devices.some((d) => d.spec === 'cooler2') && !fittedRadiator(g.board)) {
     g.board.devices.push({
       id: `dev${g.board.nextId++}`,
       spec: 'rad1',

@@ -144,6 +144,7 @@ const on = (ids, a) => {
 };
 on(['cpu', 'cooler', 'ram', 'psu', 'monitor'], fitPart);
 on(['fan'], fitFan);
+// the supply's own cables (atx, cpu, pcmains) go in with it: they are here only in case one is loose
 on(['cables'], async (pl, s) => plugFirst(pl, s, ['atx', 'cpu', 'cpufan', 'video']));
 on(['wall'], async (pl, s) => plugFirst(pl, s, ['pcmains', 'monmains']));
 on(['plugKey', 'cycle', 'osIngest'], plugKey);

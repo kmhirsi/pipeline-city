@@ -99,10 +99,30 @@ export const cpuFanFitted = (s: Snapshot): boolean => {
   return spots.length === 0 || s.devices.some((d) => d.kind === 'fan' && spots.includes(d.slot));
 };
 
-/** The four cables of the first build, by cable id and the progress flag that says each is in (the fan cable has none: the cable list says). */
-export const CABLES: { id: 'atx' | 'cpu' | 'cpufan' | 'video'; flag: keyof Progress | null; end: string }[] = [
+interface BuildCable {
+  id: 'atx' | 'cpu' | 'cpufan' | 'video';
+  flag: keyof Progress | null;
+  end: string;
+}
+/**
+ * The cables of the first build, by cable id and the progress flag that says each is in (the fan cable has none: the
+ * cable list says). The supply's two (`atx`, `cpu`) go in with it: the player plugs them only after pulling one out, or
+ * in an old save.
+ */
+export const CABLES: BuildCable[] = [
   { id: 'atx', flag: 'atxConnected', end: 'psu' },
   { id: 'cpu', flag: 'cpuPowerConnected', end: 'psu' },
   { id: 'cpufan', flag: null, end: 'cooler' },
   { id: 'video', flag: 'videoConnected', end: 'monitor' },
 ];
+/**
+ * This cable needs nothing more from the `cables` step. The flags are sticky, so until the first power-on a cable that
+ * the player pulled out again, and could plug back in, still counts as open.
+ */
+export const cableDone = (s: Snapshot, p: Progress, { id, flag }: BuildCable): boolean => {
+  const loose = s.cables.find((y) => y.id === id && !y.connected);
+  if (flag === null) {
+    return loose === undefined; // the fan cable counts once the cooler it belongs to is on (else it is not listed)
+  }
+  return p[flag] && (p.poweredOn || loose === undefined || (loose.blocked ?? '') !== '');
+};

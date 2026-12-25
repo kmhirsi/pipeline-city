@@ -144,10 +144,26 @@ function installBoardUpgrade(
 }
 
 /**
+ * A power supply that goes in brings its cables with it: its leads and its cord are plugged, and the game's hand shows it (`world/partsteps.ts`).
+ * Build my PC (`looseFit`) plugs them itself, one step each (`plugNeeded`).
+ */
+function plugSupply(game: Game): void {
+  if (game.looseFit) {
+    return;
+  }
+  for (const c of cablesOf(game.board)) {
+    if (c.from === 'psu' && game.cables[c.id] !== true && cableNeeded(game.board, c.id)) {
+      // (a lead the supply does not have is refused, and stays out)
+      game.connectCable(c.id);
+    }
+  }
+}
+
+/**
  * Install an inventory item. With a `slotId` it goes there (a free slot, or an occupied slot of the same kind to
  * swap: the old part returns to the inventory, a burnt one is scrapped). Without, the first free compatible slot,
  * else it swaps with the installed part of its kind. A board item (`board1`) upgrades the board in place and
- * carries every part over. Only while the machine is off. Unplugs cables whose source part left.
+ * carries every part over. Only while the machine is off. Unplugs cables whose source part left; a power supply's own cables plug in with it.
  */
 export function install(this: Game, invId: string, slotId?: string): Result<{ deviceId: string | null; slot: string }> {
   const item = this.inventory.find((i) => i.id === invId);
@@ -190,5 +206,8 @@ export function install(this: Game, invId: string, slotId?: string): Result<{ de
   const fitted = requireDefined(getSpec(item.spec), `unknown device "${item.spec}"`);
   this.flagInstalled(fitted.kind);
   this.note('install', `${fitted.name} installed in ${r.slot}`);
+  if (fitted.kind === 'psu') {
+    plugSupply(this);
+  }
   return { ok: true, deviceId: r.id, slot: r.slot };
 }
