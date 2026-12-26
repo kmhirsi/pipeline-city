@@ -3,6 +3,7 @@
 // the traffic lights at the near crossings (their lamps lit by the traffic's clock, `Signals`), and the stone sill under our own window. All on
 // the kit's materials, merged by `view.ts`.
 import {
+  Box3,
   BoxGeometry,
   Color,
   CylinderGeometry,
@@ -16,9 +17,11 @@ import {
 } from 'three';
 import { LOW_FURNITURE_M } from './detail';
 import type * as detailTypes from './detail';
+import { pavements } from './groundseen';
+import type * as groundTypes from './groundseen';
 import type { Kit } from './kit';
 import { block } from './parts';
-import { CURB, DETAIL, GRID, PARKS, VIEW_TURN, avenueX, blockRect, inCity, lamps, streetZ, toFacade } from './plan';
+import { CURB, DETAIL, GRID, PARKS, VIEW_TURN, avenueX, blockRect, lamps, streetZ, toFacade } from './plan';
 import type * as planTypes from './plan';
 import { PAINT, roadPaint } from './roadpaint';
 import { lightAt } from './routes';
@@ -162,14 +165,25 @@ function blockGround(g: Group, k: Kit, { detail, i, j }: Block): void {
 }
 
 /** The asphalt under the whole grid and the built blocks' pavements on it (our own block's too: its lot is the ground under our window). */
-function ground(g: Group, k: Kit, detail: detailTypes.CityDetail): void {
+function ground(g: Group, k: Kit, { detail, seen }: Pick<Required<StreetDetail>, 'detail' | 'seen'>): void {
   g.add(block(k.asphalt, [REACH.west, -0.05, REACH.north, REACH.east, 0, REACH.south]));
-  for (let j = GRID.row0; j < GRID.rows; j++) {
-    for (let i = GRID.col0; i < GRID.col1; i++) {
-      if (inCity(i, j) || (i === 0 && j === -1)) {
-        blockGround(g, k, { detail, i, j });
-      }
+  for (const [n, [i, j]] of pavements().entries()) {
+    if (seen?.hidesPavement(n) !== true) {
+      blockGround(g, k, { detail, i, j });
     }
+  }
+}
+
+/** Takes out what no eye sees of the pieces in `g`. The streets cast no shadow, so nothing of it is missed. */
+function dropHidden(g: Group, seen: groundTypes.GroundSeen): void {
+  const box = new Box3(),
+    kept = g.children.filter((o) => {
+      const { min, max } = box.setFromObject(o);
+      return !seen.hides({ x0: min.x, x1: max.x, z0: min.z, z1: max.z }, max.y);
+    });
+  g.clear();
+  for (const o of kept) {
+    g.add(o);
   }
 }
 
@@ -231,27 +245,31 @@ function sill(g: Group, k: Kit): void {
   g.add(turned);
 }
 
-/** How much of the streets is built, and how much of their small furniture. */
+/** How much of the streets is built, how much of their small furniture, and what the window sees of them (null: all of it is built). */
 interface StreetDetail {
   detail?: detailTypes.CityDetail;
   furniture?: detailTypes.CityDetail;
+  seen?: groundTypes.GroundSeen | null;
 }
 
 /** The streets' still things in one group (to merge), where the lamps' lights are, and the signal heads' lamps. */
 export function street(
   k: Kit,
   ts: readonly planTypes.Tree[],
-  { detail = 'high', furniture = detail }: StreetDetail = {},
+  { detail = 'high', furniture = detail, seen = null }: StreetDetail = {},
 ): { group: Group; lights: Vector3[]; signals: SignalLamp[] } {
   const g = new Group();
   // (at Low the small furniture stands only near the window; a metre inside the limit, as a pit's grille lies off its tree's middle)
   const keep: Keep = (x, z) => furniture !== 'low' || Math.hypot(x, z) <= LOW_FURNITURE_M - 1;
-  ground(g, k, detail);
+  ground(g, k, { detail, seen });
   roadPaint(g, k);
   drains(g, k, keep);
   treePits(g, k, { ts, keep });
   const signals = trafficLights(g, k);
   sill(g, k);
   const lights = lamps().map((l) => lamp(g, l, k));
+  if (seen) {
+    dropHidden(g, seen);
+  }
   return { group: g, lights, signals };
 }

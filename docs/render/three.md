@@ -185,7 +185,7 @@ Code inventory (grep, `03fe0bc`): 20 Standard sites, 533 `mat()` calls (on 440 l
 
 ## City culling and the Firefox occlusion gate
 
-Culling layers, in order. Before them all, layer 0: the buildings, the parts of buildings and the trees that no point of the window's glass sees are not built, at any tier (`outside/seen.ts`; `src/features/room/light.md`, "What no eye can see").
+Culling layers, in order. Before them all, layer 0: the buildings, the trees, the parts of both, the streets and the parked cars that no point of the window's glass sees are not built, at any tier (`outside/seen.ts`; `src/features/room/light.md`, "What no eye can see").
 
 1. **Frustum, per mesh** (three.js bounds). Room, machine and city.
 2. **`Sweep.cut`** (`outside/sweep.ts`). Each city mesh draws only the run of pieces from the first to the last one the frustum touches. A sweep run still draws the whole run.

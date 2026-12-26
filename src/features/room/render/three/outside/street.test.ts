@@ -74,4 +74,15 @@ describe('street detail', () => {
     expect(low.lights.map((v) => v.toArray())).toStrictEqual(high.lights.map((v) => v.toArray()));
     expect(low.signals).toStrictEqual(high.signals);
   });
+
+  it('leaves out what no eye sees, and keeps the lights and the signals', () => {
+    const part = street(k, ts, { seen: { hides: (r) => r.x1 < 0, hidesPavement: (n) => n % 2 === 0 } }),
+      none = street(k, ts, { seen: { hides: () => false, hidesPavement: () => false } }),
+      box = new Box3();
+    expect(meshes(none)).toBe(meshes(high));
+    expect(meshes(part)).toBeLessThan(0.7 * meshes(high));
+    expect(part.group.children.filter((o) => box.setFromObject(o).max.x < 0)).toHaveLength(0);
+    expect(part.lights).toStrictEqual(high.lights);
+    expect(part.signals).toStrictEqual(high.signals);
+  }, 60_000);
 });

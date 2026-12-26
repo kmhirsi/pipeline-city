@@ -1,9 +1,10 @@
-// `seen.data.json` against the plan. Make it again after a change of the plan or of the window (some minutes):
+// `seen.data.json` against the plan. Make it again after a change of the plan or of the window (about 6 minutes):
 //   UPDATE_SEEN=1 npx vitest run src/features/room/render/three/outside/seen.test.ts
 import { assert, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GLASS_Z } from '../room3d/consts';
 import { WINDOW } from '../roomplan';
-import { toOutside, topOf } from './plan';
+import { groundCells, keptGround, keptPavements, pavementRect, pavements } from './groundseen';
+import { CURB, toOutside, topOf } from './plan';
 import type * as planTypes from './plan';
 import { GLASS, keptOf, planMark, reachOf, rectOf, seenPlan, shows } from './seen';
 import { hiddenUnder } from './sightline';
@@ -35,6 +36,8 @@ const pane = (nx: number, ny: number): sightlineTypes.Eye[] =>
 /** The buildings' stages, each solid to the ground: a stage stands on a wider one. */
 const solids = (bs: readonly planTypes.Building[]) => bs.flatMap((b) => b.tiers.map((t) => ({ ...t, top: t.y1 })));
 
+const walks = (): planTypes.Rect[] => pavements().map((p) => pavementRect(p));
+
 /** The height under which thing `i` is hidden (0: nothing of it is). */
 const over0 = (under: ArrayLike<number>, i: number): number => Math.max(0, under[i] ?? 0);
 
@@ -49,17 +52,17 @@ function builtTop(b: planTypes.Building): number {
 async function refresh(): Promise<void> {
   const { blocks, ts } = seenPlan(),
     things = [...blocks, ...ts],
-    under = hiddenUnder(
-      things.map((o) => rectOf(o)),
-      solids(blocks),
-      pane(ACROSS, UP),
-    ),
+    cells = groundCells(),
+    under = hiddenUnder([...things.map((o) => rectOf(o)), ...cells, ...walks()], solids(blocks), pane(ACROSS, UP)),
+    kept = {
+      plan: planMark(blocks, ts),
+      under: keptOf(things, under),
+      ground: keptGround(under.slice(things.length)),
+      pavements: keptPavements(under.slice(things.length + cells.length)),
+    },
     { writeFileSync } = await vi.importActual<NodeFs>('node:fs'),
     { fileURLToPath } = await vi.importActual<NodeUrl>('node:url');
-  writeFileSync(
-    fileURLToPath(new URL('seen.data.json', import.meta.url)),
-    `${JSON.stringify({ plan: planMark(blocks, ts), under: keptOf(things, under) }, null, 2)}\n`,
-  );
+  writeFileSync(fileURLToPath(new URL('seen.data.json', import.meta.url)), `${JSON.stringify(kept, null, 2)}\n`);
 }
 
 describe.runIf(env['UPDATE_SEEN'] === '1')('the kept answer', () => {
@@ -97,6 +100,27 @@ describe.runIf(env['UPDATE_SEEN'] !== '1')('what the glass sees', () => {
     const hidden = blocks.filter((b) => seen.under(b) > topOf(b));
     expect(hidden.length / blocks.length).toBeGreaterThan(0.75);
     expect(hidden.filter((b) => b.light !== undefined)).toHaveLength(0);
+  });
+
+  it('hides no more of the ground than each corner and the middle of the glass allow', () => {
+    const { blocks, seen } = plan;
+    assert.exists(seen);
+    const cells = groundCells(),
+      now = hiddenUnder([...cells, ...walks()], solids(blocks), pane(3, 3)),
+      // (a hair inside its cell: a rect on the line reads the next cell too)
+      inner = cells.map(({ x0, x1, z0, z1 }) => ({ x0: x0 + 0.1, x1: x1 - 0.1, z0: z0 + 0.1, z1: z1 - 0.1 })),
+      over = (i: number): number => Math.max(1, over0(now, i) + 0.01),
+      walksHidden = now.slice(cells.length).filter((_, k) => seen.hidesPavement(k));
+    expect(inner.filter((r, i) => seen.hides(r, over(i)))).toHaveLength(0);
+    expect(Math.min(...walksHidden)).toBeGreaterThan(CURB);
+  }, 120_000);
+
+  it('hides most of the pavements, and nothing off the cells it knows', () => {
+    const { seen } = plan;
+    assert.exists(seen);
+    const all = pavements();
+    expect(all.filter((_, k) => seen.hidesPavement(k)).length / all.length).toBeGreaterThan(0.75);
+    expect(seen.hides({ x0: -1e4, x1: -1e4 + 1, z0: -5, z1: -4 }, 1)).toBe(false);
   });
 
   it('takes no building for lower than it is built (`reachOf`)', () => {

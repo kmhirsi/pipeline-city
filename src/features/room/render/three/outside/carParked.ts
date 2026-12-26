@@ -4,6 +4,7 @@ import { Sphere, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { CAR_R, holds, within } from './carCull';
 import { fleetMesh, floats, must, paint, turned, upload } from './carInstances';
+import type * as groundTypes from './groundseen';
 import { GRID, rng } from './plan';
 import type * as planTypes from './plan';
 
@@ -48,8 +49,14 @@ export function parkCells(cars: readonly planTypes.Car[]): {
   return { cars: out, turn: Float64Array.from(out.flatMap((c) => [Math.cos(c.rot), Math.sin(c.rot)])), cells };
 }
 
-/** One model's parked cars: its mesh and its cars in cells. */
-export type Still = { im: threeTypes.InstancedMesh } & ReturnType<typeof parkCells>;
+/** One model's parked cars: its mesh, its cars in cells, and which of them no eye ever sees (`groundseen.ts`). */
+export type Still = { im: threeTypes.InstancedMesh; hidden: boolean[] } & ReturnType<typeof parkCells>;
+
+/** The highest a parked car stands (m), a van's roof and a little more. */
+const CAR_TOP = 4;
+/** Whether no eye ever sees the car. */
+const isHidden = (seen: groundTypes.GroundSeen | null, { x, z }: planTypes.Car): boolean =>
+  seen?.hides({ x0: x - CAR_R, x1: x + CAR_R, z0: z - CAR_R, z1: z + CAR_R }, CAR_TOP) === true;
 
 /** What the parked cars' meshes are made of: each model's geometry near, the far box, the cars' material; within `near` of the window, the full model. */
 export interface Models {
@@ -57,10 +64,11 @@ export interface Models {
   far: threeTypes.BufferGeometry;
   mat: threeTypes.Material;
   near: number;
+  seen: groundTypes.GroundSeen | null;
 }
 
 /** The parked cars: each model's in one mesh, the box past `near` of the window as for a moving car, their lamps dark, casting their shadows. */
-export function parkedMeshes(parked: readonly planTypes.Car[], { geos, far, mat, near }: Models): Still[] {
+export function parkedMeshes(parked: readonly planTypes.Car[], { geos, far, mat, near, seen }: Models): Still[] {
   const byModel = geos.map((): planTypes.Car[] => []),
     boxed: planTypes.Car[] = [];
   for (const c of parked) {
@@ -81,7 +89,8 @@ export function parkedMeshes(parked: readonly planTypes.Car[], { geos, far, mat,
     const im = fleetMesh(geos[k] ?? far, mat, all.length);
     im.castShadow = true;
     im.receiveShadow = true;
-    still.push({ im, ...parkCells(all) });
+    const cells = parkCells(all);
+    still.push({ im, ...cells, hidden: cells.cars.map((c) => isHidden(seen, c)) });
   }
   return still;
 }
@@ -98,7 +107,7 @@ const takes = (f: threeTypes.Frustum | undefined, cut: number, car: planTypes.Ca
   f !== undefined && cut >= 0 && holds(f, cut, car);
 
 /** Place one model's parked cars that the sight holds, and send them. */
-export function placeParked({ im, cars, turn, cells }: Still, { seen, also, dropped }: Sight): void {
+export function placeParked({ im, cars, hidden, turn, cells }: Still, { seen, also, dropped }: Sight): void {
   const a = floats(im.instanceMatrix),
     ca = floats(im.instanceColor);
   let k = 0;
@@ -110,8 +119,9 @@ export function placeParked({ im, cars, turn, cells }: Still, { seen, also, drop
       continue;
     }
     for (let i = from; i < to; i++) {
-      const c = must(cars[i]);
-      if (dropped(c) || (seen && !takes(seen, cut, c) && !takes(also, cutAlso, c))) {
+      const c = must(cars[i]),
+        eye = hidden[i] !== true && takes(seen, cut, c);
+      if (dropped(c) || (seen && !eye && !takes(also, cutAlso, c))) {
         continue;
       }
       turned(a, k, { x: c.x, z: c.z, c: must(turn[i * 2]), s: must(turn[i * 2 + 1]) });

@@ -22,7 +22,6 @@ import type * as leafTypes from './leaf';
 import { lowFacadeMaterial } from './lowfacade';
 import type * as lowfacadeTypes from './lowfacade';
 import { GRID, parked } from './plan';
-import type * as planTypes from './plan';
 import { raiseRings } from './raise';
 import type * as raiseTypes from './raise';
 import { seenPlan } from './seen';
@@ -144,12 +143,12 @@ const windowLamps = (lights: readonly Vector3[]): Vector3[] =>
   lights.toSorted((a, b) => a.distanceTo(LAMPS_AT) - b.distanceTo(LAMPS_AT)).slice(0, LIT_LAMPS);
 
 /** The first two steps: the streets, and the buildings' material. */
-function* streetSteps(cuts: detailTypes.CityCuts, detail: detailTypes.CityDetail, ts: planTypes.Tree[]) {
+function* streetSteps(cuts: detailTypes.CityCuts, detail: detailTypes.CityDetail, { ts, seen }: Plan) {
   yield { label: 'Laying the streets', share: 0 };
   // the buildings on their facade's material, ring by ring, the trees and the land in their own (each Low cut by its flag, `detail.ts`: High has none)
   const kit = makeKit();
   const still = new Group(),
-    st = street(kit, ts, { detail: on(cuts.streets), furniture: on(cuts.furniture) });
+    st = street(kit, ts, { detail: on(cuts.streets), furniture: on(cuts.furniture), seen });
   still.add(st.group);
   yield { label: 'Merging the streets', share: 0.2 };
   const merged = mergeStreets(still, kit, cuts);
@@ -190,10 +189,10 @@ interface TowerParts {
 function addTraffic(
   { scene, traffic, carLight, haze }: CityBase,
   cuts: detailTypes.CityCuts,
-  lamps: readonly streetTypes.SignalLamp[],
+  { signals: lamps, seen }: { signals: readonly streetTypes.SignalLamp[]; seen: Plan['seen'] },
 ): { fleet: Fleet; signals: Signals } {
   const capped = cuts.fleet ? { scale: LOW_FLEET, models: 1 } : {};
-  const fleet = new Fleet(traffic, parked(), { light: carLight, haze, ...capped });
+  const fleet = new Fleet(traffic, parked(), { light: carLight, haze, seen, ...capped });
   const signals = new Signals(lamps);
   scene.add(fleet.group, signals.mesh);
   return { fleet, signals };
@@ -258,7 +257,7 @@ export function* citySteps(
   early: Massing | null,
 ): Generator<Step, City> {
   const plan = early ?? seenPlan();
-  const streets = yield* streetSteps(cuts, detail, plan.ts),
+  const streets = yield* streetSteps(cuts, detail, plan),
     { kit, still, sweeps, palette, facade } = streets;
   yield { label: 'Raising the towers', share: 0.4 };
   const towers = raiseTowers(base, { cuts, early, plan, kit, facade, detail });
@@ -270,7 +269,7 @@ export function* citySteps(
   sweeps.push(...plants.sweeps);
   base.scene.add(...plants.meshes, ...plants.casters);
   yield { label: 'Painting the sky', share: 0.9 };
-  const traffic = addTraffic(base, cuts, streets.signals),
+  const traffic = addTraffic(base, cuts, { signals: streets.signals, seen: plan.seen }),
     sky = addSky(base, cuts.sky, detail === 'medium' ? MEDIUM_CLOUD_STRIPS : undefined);
   // (a ring's depth is its child, `towers/prepass.ts`)
   const own = [...mass, ...mass.flatMap((m) => m.children), ...casters, ...plants.casters, signLight, ...steam].flatMap(

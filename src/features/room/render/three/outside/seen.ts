@@ -6,6 +6,8 @@ import { GLASS_Z } from '../room3d/consts';
 import { WINDOW } from '../roomplan';
 import { buildings, toOutside, topOf, trees } from './plan';
 import type * as detailTypes from './detail';
+import { groundSeen } from './groundseen';
+import type * as groundTypes from './groundseen';
 import type * as planTypes from './plan';
 import data from './seen.data.json';
 import type { Eye } from './sightline';
@@ -69,7 +71,7 @@ export function planMark(bs: readonly planTypes.Building[], ts: readonly planTyp
 }
 
 /** What the glass sees of the city's things, for the builders. */
-export interface Seen {
+export interface Seen extends groundTypes.GroundSeen {
   /** The height (m) under which no eye sees anything on `o`; `Infinity` when it is wholly hidden. */
   under: (o: planTypes.Building | planTypes.Tree) => number;
   /** Whether the sun's shadow map ever holds `o`: a hidden building still casts its shadow into the view. */
@@ -96,6 +98,7 @@ function seenOf(bs: readonly planTypes.Building[], ts: readonly planTypes.Tree[]
     heights.set(o, y === ALL ? Infinity : y);
   }
   return {
+    ...groundSeen(),
     under: (o) => heights.get(o) ?? -Infinity,
     casts: (o) => sunReach(rectOf(o), reachOf(o)),
   };

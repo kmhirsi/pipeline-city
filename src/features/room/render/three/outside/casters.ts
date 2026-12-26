@@ -41,20 +41,6 @@ export class Casters {
   }
 }
 
-/** `casterMesh` in place of `m` (one piece), a mesh that no eye sees: `m`'s own geometry goes. */
-export function casterOf({ geometry, material }: threeTypes.Mesh): ReturnType<typeof casterMesh> {
-  const whole = geometry.index ? geometry.toNonIndexed() : geometry,
-    pos = whole.getAttribute('position').array,
-    cast = new Casters();
-  cast.add(Float32Array.from(pos), 0, pos.length / 3);
-  geometry.dispose();
-  const ring = cast.ring();
-  if (!ring) {
-    throw new Error('a caster with no triangles');
-  }
-  return casterMesh(ring, [material].flat()[0]?.side);
-}
-
 /** A mesh that casts its shadow and shows nothing, and its sweep. `side`: as the material of what it stands for. */
 export function casterMesh(
   { geometry, balls, at }: CastRing,

@@ -7,7 +7,6 @@
 import { Mesh } from 'three';
 import type * as threeTypes from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { casterOf } from './casters';
 import type { Kit } from './kit';
 import { grow } from './grow';
 import { leafShader } from './leaf';
@@ -17,6 +16,10 @@ import { GRID } from './plan';
 import type * as planTypes from './plan';
 import type { Planting } from './seen';
 import { ballOf, bearing, drawn, Sweep } from './sweep';
+import { cutTrees } from './treecut';
+import type * as treecutTypes from './treecut';
+
+type TreeRing = treecutTypes.TreeRing;
 
 /** Where the detail steps down (m from the window), and the most triangles a tree may have in each ring (docs/3D_STYLE.md "Asset standard", ASR2). */
 export const RINGS = [150, 300, 900] as const,
@@ -43,11 +46,7 @@ function ringsOf(list: readonly planTypes.Tree[], low: boolean): Map<Detail, pla
 }
 
 /** One ring's meshes (bark, where it has wood, then leaves) and what cuts them to the view. */
-function plantRing(
-  trees: readonly planTypes.Tree[],
-  k: Kit,
-  detailOf: (t: planTypes.Tree) => Detail,
-): { meshes: Mesh[]; sweep: Sweep } {
+function plantRing(trees: readonly planTypes.Tree[], k: Kit, detailOf: (t: planTypes.Tree) => Detail): TreeRing {
   const cards = new Lumps(),
     wood: threeTypes.BufferGeometry[] = [],
     balls: threeTypes.Sphere[] = [],
@@ -68,16 +67,11 @@ function plantRing(
     leafAt.push(cards.indices);
     barkAt.push(bark);
   }
-  const leaves = new Mesh(cards.geometry(), k.leaves),
-    meshes: Mesh[] = [],
-    runs = [{ mesh: leaves, at: leafAt }];
-  if (wood.length > 0) {
-    const b = new Mesh(mergeGeometries(wood, false), k.bark);
-    meshes.push(b);
-    runs.push({ mesh: b, at: barkAt });
+  const leaves = { mesh: new Mesh(cards.geometry(), k.leaves), at: leafAt };
+  if (wood.length === 0) {
+    return { balls, runs: [leaves] };
   }
-  meshes.push(leaves);
-  return { meshes, sweep: new Sweep(balls, runs) };
+  return { balls, runs: [{ mesh: new Mesh(mergeGeometries(wood, false), k.bark), at: barkAt }, leaves] };
 }
 
 /**
@@ -95,28 +89,31 @@ export function plantTrees(
     const d = detailAt(Math.hypot(t.x - GRID.av0, t.z));
     return low && d < Detail.Coarse ? Detail.Coarse : d;
   };
-  const hidden = (t: planTypes.Tree): boolean => (seen?.under(t) ?? 0) === Infinity;
   const meshes: Mesh[] = [],
     casters: Mesh[] = [],
     sweeps: Sweep[] = [];
   for (const all of ringsOf(list, low).values()) {
-    const dark = all.filter((t) => hidden(t) && seen?.casts(t) === true);
-    if (dark.length > 0) {
-      const shadows = plantRing(dark, k, own).meshes.map((m) => casterOf(m));
-      casters.push(...shadows.map((s) => s.mesh));
-      sweeps.push(...shadows.map((s) => s.sweep));
-    }
-    const trees = all.filter((t) => !hidden(t));
+    const trees = all.filter((t) => !seen || seen.under(t) < Infinity || seen.casts(t));
     if (trees.length === 0) {
       continue;
     }
     trees.sort((a, b) => bearing(a.x, a.z) - bearing(b.x, b.z));
     const ring = plantRing(trees, k, own);
-    meshes.push(...ring.meshes);
-    sweeps.push(ring.sweep);
+    if (seen) {
+      const cut = cutTrees(
+        ring,
+        trees.map((t) => seen.under(t)),
+      );
+      meshes.push(...cut.meshes);
+      casters.push(...cut.casters);
+      sweeps.push(...cut.sweeps);
+    } else {
+      meshes.push(...ring.runs.map((r) => r.mesh));
+      sweeps.push(new Sweep(ring.balls, ring.runs));
+    }
   }
   for (const m of meshes) {
-    m.castShadow = true;
+    m.castShadow = !seen;
     m.receiveShadow = true;
   }
   return { meshes, casters, sweeps, leaf: leafShader(k.leaves) };

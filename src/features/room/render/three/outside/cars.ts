@@ -16,6 +16,7 @@ import type * as carMaterialTypes from './carMaterial';
 import { carGeometry, farGeometry } from './carModel';
 import { parkedMeshes, placeParked } from './carParked';
 import type * as carParkedTypes from './carParked';
+import type * as groundTypes from './groundseen';
 import { withHaze } from './haze';
 import { heavyGeometry } from './heavyModel';
 import type * as hazeTypes from './haze';
@@ -51,9 +52,11 @@ interface Eye {
 
 /**
  * What the fleet looks like: the cars' light, the haze, the share of the moving cars that drive (1: all), and how many models there are
- * (fewer than `MODELS`: one mesh of them, the range `NEAR_LOW`).
+ * (fewer than `MODELS`: one mesh of them, the range `NEAR_LOW`). `seen`: what the window sees of the streets; a parked car it never sees is
+ * placed only for the sun.
  */
 interface Look {
+  seen?: groundTypes.GroundSeen | null;
   light: carMaterialTypes.CarLight;
   haze: hazeTypes.HazeUniforms;
   scale?: number;
@@ -107,7 +110,7 @@ export class Fleet {
   constructor(
     traffic: trafficTypes.Traffic,
     parked: readonly planTypes.Car[],
-    { light, haze, scale = 1, models = MODELS.length }: Look,
+    { light, haze, seen = null, scale = 1, models = MODELS.length }: Look,
   ) {
     this.traffic = traffic;
     this.light = light;
@@ -123,7 +126,7 @@ export class Fleet {
     this.mat = mat;
     withHaze(mat, haze);
     // the parked cars: each model's in one mesh, the box past `NEAR` of the window as for a moving car, their lamps dark, casting their shadows
-    this.still = parkedMeshes(parked, { geos, far: box, mat, near: this.capped ? 0 : NEAR });
+    this.still = parkedMeshes(parked, { geos, far: box, mat, near: this.capped ? 0 : NEAR, seen });
     for (const { im } of this.still) {
       this.group.add(im);
     }
