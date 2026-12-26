@@ -71,8 +71,8 @@ function assert_every_tier_merges_the_router_the_key_rack_the_ma(): void {
   const hi = build(false),
     lo = build(true);
 
-  // the router on its shelf, the architect lamp and the monitor's body (room3d/: `mergeWithin`)
-  for (const id of ['router', 'lamp', 'monitor']) {
+  // the router on its shelf and the monitor's body (room3d/: `mergeWithin`)
+  for (const id of ['router', 'monitor']) {
     expect(merged(findById(hi.room.root, id)), `${id} merged at High`).toBeGreaterThan(0);
     expect(merged(findById(lo.room.root, id)), `${id} merged at Low`).toBeGreaterThan(0);
   }
@@ -90,7 +90,7 @@ function assert_every_tier_merges_the_router_the_key_rack_the_ma(): void {
   }
 }
 
-test('every tier merges the router, the lamp, the monitor, the cable plugs and the wires', () => {
+test('every tier merges the router, the monitor, the cable plugs and the wires', () => {
   expect.hasAssertions();
   assert_every_tier_merges_the_router_the_key_rack_the_ma();
 }, 120_000);

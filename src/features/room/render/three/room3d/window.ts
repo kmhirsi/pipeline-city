@@ -74,18 +74,20 @@ function headRails(winG: Group, bays: Bay[]): void {
 export function buildWindow(b: Build): void {
   const { room, R } = b,
     W = WINDOW;
-  // (its id keeps it out of the room's merges: the city's quad changes with the graphics settings)
-  const winG = tag(new Group(), 'window');
+  // (the id keeps the glass and the city's quad out of the room's merges, as the quad changes with the graphics settings; the bars and the rails
+  // stand in a group of their own, for the merges)
+  const winG = tag(new Group(), 'window'),
+    bars = new Group();
   const bays: Bay[] = [
     { x0: W.x, x1: PIER.x0 },
     { x0: PIER.x1, x1: W.x + W.w },
   ];
-  frames(winG, bays);
+  frames(bars, bays);
+  headRails(bars, bays);
   const pane = glass();
   room.outside = roomCity(cityChanging());
   room.cityDetail = room.outside.detail;
   room.window = winG;
   winG.add(room.outside.mesh, pane);
-  headRails(winG, bays);
-  R.add(winG);
+  R.add(winG, bars);
 }

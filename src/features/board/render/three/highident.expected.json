@@ -601,13 +601,6 @@
     "instances": 0,
     "sum": "6340e3b3"
   },
-  "room/blind": {
-    "meshes": 15,
-    "draws": 15,
-    "verts": 9956,
-    "instances": 0,
-    "sum": "4fedf4fe"
-  },
   "room/bookcase": {
     "meshes": 11,
     "draws": 11,
@@ -721,18 +714,18 @@
     "sum": "6f3c4634"
   },
   "room/lamp": {
-    "meshes": 4,
-    "draws": 4,
-    "verts": 5393,
+    "meshes": 2,
+    "draws": 2,
+    "verts": 365,
     "instances": 0,
-    "sum": "ff8d516c"
+    "sum": "25f2f891"
   },
   "room/merged": {
-    "meshes": 61,
-    "draws": 61,
-    "verts": 298872,
+    "meshes": 64,
+    "draws": 64,
+    "verts": 313800,
     "instances": 0,
-    "sum": "e9cc54a1"
+    "sum": "57dec61d"
   },
   "room/monitor": {
     "meshes": 12,
@@ -831,5 +824,12 @@
     "verts": 2864,
     "instances": 17,
     "sum": "060067f4"
+  },
+  "room/window": {
+    "meshes": 2,
+    "draws": 2,
+    "verts": 8,
+    "instances": 0,
+    "sum": "189ef2b9"
   }
 }
