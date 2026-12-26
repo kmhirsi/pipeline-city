@@ -13,11 +13,12 @@ import {
   Texture,
 } from 'three';
 import type * as threeTypes from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { drawnPart } from './drawcall';
 import { isPlainDraw } from './drawrecord';
 import { FastDraw } from './fastdraw';
 import { MaterialLook } from './materiallook';
+import { contextOf } from './threeparts';
 import type * as partTypes from './threeparts';
 
 const triangle = (): BufferGeometry =>
@@ -169,6 +170,15 @@ describe('the short way to draw', () => {
     ways();
     deleteLast(renderer.getContext());
     expect(ways()).toStrictEqual(['short', 'short', 'three']);
+  });
+
+  it('keeps the texture units when a program made before is first set by name, with no units', () => {
+    const { ways, fast, renderer, program } = stage(),
+      late: partTypes.Uniform = { id: 'late', setValue: vi.fn<partTypes.Uniform['setValue']>() };
+    fast.heard(program, { seq: [late], map: {} });
+    ways();
+    late.setValue(contextOf(renderer), 1);
+    expect(ways()).toStrictEqual(SHORT);
   });
 
   it('forgets all with the context', () => {

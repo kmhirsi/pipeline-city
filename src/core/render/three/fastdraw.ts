@@ -107,9 +107,12 @@ export class FastDraw {
     const [first] = seq;
     if (first && !this.units) {
       const send = first.setValue.bind(first);
+      // (three also sets a uniform by its name, with no units: that call tells nothing)
       first.setValue = (gl, value, units) => {
-        this.units = units ?? null;
-        first.setValue = send;
+        if (units) {
+          this.units = units;
+          first.setValue = send;
+        }
         send(gl, value, units);
       };
     }
