@@ -75,7 +75,7 @@ A `vrm-sink` slot on every board. Matters with a liquid CPU cooler (no airflow o
 
 ## Display (built: 1)
 
-CLI monitor (text). Planned: a framebuffer/graphics display (needs a GPU on PCIe), bigger resolutions for render jobs.
+No tree: the 27 inch monitor is part of the desk from the start. It shows the machine's text, the OS and a graphics card's frame.
 
 ## NIC (planned; full design in [`NETWORK.md`](NETWORK.md): cards, router, cable, ISP plans, levels)
 

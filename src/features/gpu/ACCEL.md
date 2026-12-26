@@ -40,7 +40,7 @@ All three follow the existing device rules: a declarative spec in `DEVICE_SPECS`
 | `gpu3` | 2 SMs x 2 warps (32 lanes), L1 + shared L2 | 64K, 4 banks | 4          | 12 / 180      | yes, 2 leads | about $15,000 | 16    |
 
 - **Thermal:** its own cooler, built into the card (`passive` high, no cooler slot), throttles like a CPU. Fans on the card are art, not a part.
-- **Display:** `display1` (level 10, a part like `display0`, same slot) is the graphics display. Its OS screen has colour, the OS's own picture, the queue and the facts (`room/render/desk/screen/paintdesk.ts`; docs/render/live.md "The monitor's screen"). Its video cable can go to the board's HDMI port or to a display port on a GPU's bracket (`Game.video` = `"board"` or the slot, `connectCable("video", "pcie1")`, saved as `video`; refused on a text monitor, without a working card in that slot, or while powered; it comes out when the card or the graphics display leaves). With the cable on a card the card's frame (its output array as a grid, its number and state) takes the place of the OS's own picture while a `gpu` job draws and for 8 ticks after (every `gpu` job draws the same 16:10 picture, 64 x 40 words, 10 KB, on every card, as a few frames of an animation: the display plays them as the launches finish (docs/render/live.md); see "Picture jobs" below). Without the link the job still runs and pays, it just shows nothing.
+- **Display:** the desk's monitor (`display1`, there from the start, never bought). Its OS screen has colour, the OS's own picture, the queue and the facts (`room/render/desk/screen/paintdesk.ts`; docs/render/live.md "The monitor's screen"). Its video cable can go to the board's HDMI port or to a display port on a GPU's bracket (`Game.video` = `"board"` or the slot, `connectCable("video", "pcie1")`, saved as `video`; refused without a working card in that slot, or while powered; it comes out when the card leaves). With the cable on a card the card's frame (its output array as a grid, its number and state) takes the place of the OS's own picture while a `gpu` job draws and for 8 ticks after (every `gpu` job draws the same 16:10 picture, 64 x 40 words, 10 KB, on every card, as a few frames of an animation: the display plays them as the launches finish (docs/render/live.md); see "Picture jobs" below). Without the link the job still runs and pays, it just shows nothing.
 
 ## NPU
 
@@ -72,7 +72,7 @@ All three follow the existing device rules: a declarative spec in `DEVICE_SPECS`
 
 ## Unlock levels (summary)
 
-As already listed in PROGRESSION.md, unchanged: `tpm1` 9 (with the `secure` class), `gpu1` + `psu3` + `display1` 10 (with `gpu`), `npu1` 12 (with `npu`), `tpm2` 13, `gpu2` 14, `gpu3` + `npu2` 16. The only addition is `pcieLeads` on PSUs: `psu2` (level 5) gets one, so a level 10 GPU fits a Mainstream build if the watts allow; `psu3` is the comfortable choice.
+As already listed in PROGRESSION.md, unchanged: `tpm1` 9 (with the `secure` class), `gpu1` + `psu3` 10 (with `gpu`), `npu1` 12 (with `npu`), `tpm2` 13, `gpu2` 14, `gpu3` + `npu2` 16. The only addition is `pcieLeads` on PSUs: `psu2` (level 5) gets one, so a level 10 GPU fits a Mainstream build if the watts allow; `psu3` is the comfortable choice.
 
 ## Job classes
 
@@ -98,7 +98,7 @@ Only `secure` is gated: its arrival is refused (not queued) without a TPM, with 
 
 Every size in UI code relative (rem, em, %), as UI.md requires. Needed art:
 
-- **Shop / picker tiles** (illustrated, greyed with `Level N` until reached): `gpu1`, `gpu2`, `gpu3` (cards of growing length, 1 / 2 / 3 fans, the last with a power lead pair), `npu1`, `npu2` (low-profile card, a grid motif on the shroud), `tpm1`, `tpm2` (a small daughterboard with one chip), `psu3`, `display1`.
+- **Shop / picker tiles** (illustrated, greyed with `Level N` until reached): `gpu1`, `gpu2`, `gpu3` (cards of growing length, 1 / 2 / 3 fans, the last with a power lead pair), `npu1`, `npu2` (low-profile card, a grid motif on the shroud), `tpm1`, `tpm2` (a small daughterboard with one chip), `psu3`.
 - **Board view:** a card occupying a `pcie` slot (long cards overhang the next slot visually but not logically), the `pcie` cable drawn from the PSU to the card's top edge with plug / unplug like the other cables, the `tpm` header as a small pin row near the PCH (empty and filled states).
 - **Internal views** (zoom on a device, animated from sim state): GPU = built, see GPU.md section 7; NPU = built, see "NPU internal view" below; TPM = built, see "TPM internal view" below.
 - **Hover ids:** each lane / bank / MAC cell / TPM stage gets a hover id under the existing render/interact.md scheme (all built).
@@ -166,7 +166,7 @@ Each line is meant as one TODO entry, in dependency order:
 9. **NPU device** (descriptor list, systolic timing) and the **`npu` job template** with the GPU fallback; class runnable at level 12.
 10. **Fast-model keys:** accelerators in the hardware hash, per-class invalidation. Test: swapping a GPU keeps `cli` entries.
 11. **Board art** [visual]: card in slot, `pcie` cable, `tpm` header (empty / filled).
-12. **Picker art** [visual]: tiles for all accelerator tiers, `psu3`, `display1`.
+12. **Picker art** [visual]: tiles for all accelerator tiers, `psu3`.
 13. **Internal views** [visual]: GPU built (GPU.md); TPM built (above); NPU built (above); hover ids built.
 14. **Later tiers:** `gpu2`, `gpu3` built as engines (GPU.md); `npu2`, `tpm2` as data.
 

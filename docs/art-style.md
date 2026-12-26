@@ -187,7 +187,7 @@ Rules (targets; all values are proposals (J)):
 ### Anti-references (the old look, including the withdrawn light-part exceptions)
 
 - `public/boot-still.jpg`: a sunny warm room (48.0 % warm pixels (R > B + 5), 0 % neon, wood tones `#413124`, `#593e23`).
-- `public/stills/case0.webp`: was the cream case, mean L 231.6. Done 2026-11-16: the 3D case is the charcoal variant (§4; body and inner `#2a2d32`, plastic front `#1d1e22`, cage and buttons `#4e5360`, screws `#959aa3`), its still has mean L 57.8. The 2D shell art (`exteriorkit.ts` `STYLES[0]`, `devices.ts`, `monitorArt.ts`, `psuBoxArt.ts`, `desk/props/caseTones.ts`) uses the same charcoals (checked by its tests only, no picture looked at).
+- `public/stills/case0.webp`: was the cream case, mean L 231.6. Done 2026-11-16: the 3D case is the charcoal variant (§4; body and inner `#2a2d32`, plastic front `#1d1e22`, cage and buttons `#4e5360`, screws `#959aa3`), its still has mean L 57.8. The 2D shell art (`exteriorkit.ts` `STYLES[0]`, `devices.ts`, `psuBoxArt.ts`, `desk/props/caseTones.ts`) uses the same charcoals (checked by its tests only, no picture looked at).
 - Done 2026-11-16, the other three dark variants of §4 in 3D, stills baked again: `hdd0` (casting `#2a2d32`, cover `#4e5360`; mean L 191.4 → 131.2, its paper label stays white), `ram1` (plate `#4e5360`; 171.2 → 96.4), `cooler1` (fins `#4e5360`, base block `#2a2d32`; 166.5 → 107.1). All three meet C2 (≤ 140); `hdd0` and `cooler1` are above the dark default of 100.
 - `public/stills/hdd0.webp`: bright aluminium drive, mean L 191.4.
 - `public/stills/ram1.webp`: silver DDR2 spreader, mean L 171.2.
@@ -209,7 +209,7 @@ S ≈ hours, M ≈ days, L ≈ a week or more (J). The rework stays on hold unti
 7. **Zoom glow and motion (M).** `artlod.ts` FINISH and shader, `postpasses.ts` bloom, presets (live dies), 2D motion on 3D (§5).
 8. **Hard-coded colours (S).** Apply the deprecated-values table (§2), including `#8b5cff`→`#a68bff` in `fans3d.ts:106` and `machine/core.ts:51,56,61`.
 9. **Radiators `rad1-3` (S–M, decided earlier).** To 60–100 mean L.
-10. **`display1.webp` duplicate of `display0.webp` (M, decided earlier).** Needs its own model look ("monitor-gfx") and a re-rendered still.
+10. **`display1.webp` duplicate of `display0.webp`.** Dropped 2026-12-26: the monitor is part of the desk, not of the shop, and has no still.
 11. **Drop the light theme (S–M).** Dark is the only theme. Remove the living light path listed in §7: `ui.css:3-13` defaults (make the dark tokens the `:root` palette), `ui.css:23-33` (`prefers-color-scheme` / `:root:not([data-theme="light"])` becomes unnecessary), `ui.css:53`, `:523`, `:590`; `theme.ts` `LIGHT` (`:19-23`) and the light branches of `isDark` / `builtinTheme` / `makePalette`; `state.ts:28-43` (`Theme`, `toggleTheme`, `THEME_KEY`); `MainMenu.tsx:72-73`; `Hud.tsx:270-272`. Tests that construct a `LIGHT` palette (`src/core/render/art.test.ts:21`, `accelart.test.ts:18`, `src/features/board/render/cooler.test.ts:20`, `src/features/room/render/shell/room.test.ts:21`). Docs that present both themes as equal (`docs/UI.md:211`, `docs/LOWPOLY_STYLE.md` "Dark Mode & Light Mode", `docs/RENDER.md:64`).
 
 ## 11. Asset checklist (new batches)
