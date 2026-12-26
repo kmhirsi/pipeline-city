@@ -1,9 +1,12 @@
 // The patch lead from the ISP's port to the router's WAN port: one lead for the studio's wall (studiowall3d.ts) and the room's (`roomwall.ts`), each with a run of its own.
 import { Group } from 'three';
-import type { RopeEnd, V3 } from '@/core/render/three/rope';
+import type { V3 } from '@/core/render/three/rope';
+import { holders } from '../cableholds3d';
 import { seatPlug } from '../cablerig3d';
 import { cagePlug, qsfpAt, rj45Jack, rj45Plug } from '../plugs3d';
 import { routerPort } from '../router3d';
+import { runEnd } from '../roomruns';
+import type * as runsTypes from '../roomruns';
 import { cableMesh, hangPts } from '../wires3d';
 import type * as wiresTypes from '../wires3d';
 import { ispPort, JACK_SINK, MM, routerSolid } from './plan';
@@ -21,8 +24,8 @@ export interface LeadRun {
   k: number;
   env: wiresTypes.Env;
   hang: wiresTypes.HangOpts;
-  /** A hole on its way (the desk's grommet): the lead hangs from the plate to `low`, passes to `top`, and hangs from there to the router in a room of its own. */
-  through?: { low: V3; top: V3; env: wiresTypes.Env; hang: wiresTypes.HangOpts };
+  /** The part of its way that is held (`roomruns.ts`): the lead hangs from the plate to the first point, and from the last one to the router in a room of its own. */
+  held?: runsTypes.HeldRun & { env: wiresTypes.Env; hang: wiresTypes.HangOpts };
 }
 
 /** The run on the studio's wall: in front of its face, round the router. */
@@ -48,11 +51,11 @@ function leadEnds(run: LeadRun, net: planTypes.WallNet): [ReturnType<typeof seat
   return [seated(run.jack, a), seated(run.wan, b)];
 }
 
-/** The settled cord between the two plugs: one strand, or two that meet in the hole. */
+/** The settled cord between the two plugs: one strand, or two and the held run between them. */
 function strandsOf(run: LeadRun, [a, b]: ReturnType<typeof leadEnds>): V3[][] {
   const [from] = a.strands,
     [to] = b.strands,
-    t = run.through;
+    t = run.held;
   if (!from || !to) {
     return [];
   }
@@ -60,9 +63,11 @@ function strandsOf(run: LeadRun, [a, b]: ReturnType<typeof leadEnds>): V3[][] {
   if (!t) {
     return [hangPts(from, to, { look, env: run.env, ...run.hang })];
   }
-  const low: RopeEnd = { at: t.low, dir: [0, -1, 0] },
-    top: RopeEnd = { at: t.top, dir: [0, 1, 0] };
-  return [hangPts(from, low, { look, env: run.env, ...run.hang }), hangPts(top, to, { look, env: t.env, ...t.hang })];
+  return [
+    hangPts(from, runEnd(t.pts, 'first'), { look, env: run.env, ...run.hang }),
+    t.pts,
+    hangPts(runEnd(t.pts, 'last'), to, { look, env: t.env, ...t.hang }),
+  ];
 }
 
 /** The cord's points, from the ISP's plug to the router's. */
@@ -75,6 +80,9 @@ export function patchLead(run: LeadRun, net: planTypes.WallNet): Group {
   const cord = strandsOf(run, ends).flat();
   if (cord.length > 0) {
     g.add(cableMesh(cord, LEAD_LOOK));
+  }
+  if (run.held) {
+    g.add(holders(run.held.holds));
   }
   g.name = 'wall.lead';
   return g;

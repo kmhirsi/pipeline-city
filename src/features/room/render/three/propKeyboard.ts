@@ -42,9 +42,10 @@ function cable(): threeTypes.Object3D {
       [-1800, 160, -KEYS_D / 2 - RIM],
       [-1950, 35, -KEYS_D / 2 - 520],
       [-2450, 30, -1990],
-      [-2560, -15, -2300],
-      [-2620, -15, -3600],
-      [KEY_LEAD[0], -15, KEY_LEAD[1]],
+      // (off the mat, on the desk's top: the group stands on the mat, 40 over it)
+      [-2560, 8, -2300],
+      [-2620, 8, -3600],
+      [KEY_LEAD[0], 8, KEY_LEAD[1]],
     ],
     { r: 2 * MM, sides: SEG.cord },
     pvcMat(0x2a_2d_32),

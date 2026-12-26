@@ -1,4 +1,5 @@
 // A cable's curves (rope.ts): the vector maths, the Hermite curve along the plug directions, the curve a rope starts from, and lengths.
+import { fallPath } from './ropefall';
 import type { RopeEnd, RopeSpec, V3 } from './ropetypes';
 
 export const add = (x: V3, y: V3): V3 => [x[0] + y[0], x[1] + y[1], x[2] + y[2]];
@@ -51,7 +52,7 @@ export function naturalLength(
 }
 
 /** A rope's points before its first step: how many, the cable's length, its straight lead out of each plug, and which way is down. */
-interface Start {
+export interface Start {
   n: number;
   length: number;
   lead: number;
@@ -73,24 +74,13 @@ function between(s: RopeSpec & { b: RopeEnd }, { n, length, lead }: Start): (i: 
   };
 }
 
-/** Point `i` of a cable with a free end: straight out of the plug, then down. */
-function hanging({ at, dir }: RopeEnd, { n, length, lead, down }: Start): (i: number) => V3 {
-  return (i) => {
-    const t = i / (n - 1),
-      out = Math.min(t * length, lead * 2),
-      fall = Math.max(0, t * length - lead * 2);
-    const on = (j: 0 | 1 | 2): number => at[j] + dir[j] * out + down[j] * fall;
-    return [on(0), on(1), on(2)];
-  };
-}
-
 /**
  * The curve the rope of `s` starts from, as flat x, y, z: the points of `from` (a cable already hanging, `n` of them), else a smooth curve
- * between the leads' ends (a Hermite curve along the plug directions), or straight out and down from a free end.
+ * between the leads' ends (a Hermite curve along the plug directions), or out and down from a free end, round what is in the way (`fallPath`).
  */
 export function startCurve(s: RopeSpec, at: Start, from?: readonly V3[]): Float64Array {
   const { b } = s;
-  const curve = (): ((i: number) => V3) => (b ? between({ ...s, b }, at) : hanging(s.a, at));
+  const curve = (): ((i: number) => V3) => (b ? between({ ...s, b }, at) : fallPath(s, at));
   const point = from?.length === at.n ? (i: number) => from[i] : curve();
   const p = new Float64Array(at.n * 3);
   for (let i = 0; i < at.n; i++) {

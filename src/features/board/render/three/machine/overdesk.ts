@@ -2,6 +2,7 @@
 // (`roomwall.ts`) read the same ones.
 import { CASE_FRONT as FRONT, CASE_Z, MONITOR_Z } from '@/features/room/render/three/roomplan';
 import { monitorPlan } from '@/features/room/render/three/monitor3d';
+import { KEY_LEAD } from '@/features/room/render/three/props3d';
 import { CASE, FOOT, MONITOR } from '../../layout/layout';
 import { slab } from './bodies';
 import type { Env, MonitorPlan, RopePlane } from './types';
@@ -15,6 +16,12 @@ export const GROMMET = { r: 300, rim: 370, mains: { dx: 105, dz: -60 }, lead: -1
 
 /** The middle of the grommet, behind the case's west side. */
 export const deskHole = (): { x: number; z: number } => ({ x: CASE.x - 900, z: 1300 });
+
+/** Where the video cable goes through the desk behind the monitor: the keyboard's grommet. */
+export const videoHole = (): { x: number; z: number } => ({
+  x: MONITOR.x + MONITOR.w / 2 + KEY_LEAD[0] + 160,
+  z: MONITOR_Z + 3600 + KEY_LEAD[1] - 150,
+});
 
 /** The desk's top (`ys`: its layout y), the wall behind it, and the case and the monitor that stand on it. */
 export interface OverDesk {

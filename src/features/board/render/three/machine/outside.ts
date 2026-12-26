@@ -4,6 +4,7 @@ import { DESK_TOP, MONITOR_Z } from '@/features/room/render/three/roomplan';
 import { monitorSeats } from '@/features/room/render/three/monitor3d';
 import { MONITOR } from '../../layout/layout';
 import { routerSolid, routerTier } from '../studiowall3d';
+import { skirtSolid } from '../studiowall/plan';
 import { standing } from './keys';
 import { deskHole, GROMMET, overDesk } from './overdesk';
 import type * as overdeskTypes from './overdesk';
@@ -24,7 +25,7 @@ export interface Outside extends overdeskTypes.OverDesk {
   /** The desk's grommet the cords drop through, behind the case's west side: its middle, and where the video cable (`vz`) and the mains cords (`mz`) are in it. */
   dg: { x: number; z: number; vz: number; mz: number };
   w: StageWall | null;
-  /** The studio's wall: its floor and its face are the cords' planes, the router and the case their solids. */
+  /** The studio's wall: its floor and its face are the cords' planes, the router, the case and the monitor's foot their solids. */
   stage: Env | null;
 }
 
@@ -37,7 +38,12 @@ function stageOf(o: Pick<Outside, 's' | 'w' | 'deskTop' | 'caseBox'>): Env | nul
           { n: [0, 1, 0], d: o.deskTop },
           { n: [0, 0, 1], d: w.plan.face.z + 60 },
         ],
-        solids: [o.caseBox, routerSolid(w.plan, routerTier(o.s.net?.router?.id))],
+        solids: [
+          o.caseBox,
+          routerSolid(w.plan, routerTier(o.s.net?.router?.id)),
+          skirtSolid(w.plan),
+          ...w.monitor.foot,
+        ],
       }
     : null;
 }

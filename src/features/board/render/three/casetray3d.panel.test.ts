@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { lengthOf } from '@/core/render/three/rope';
 import { LAYOUT_TIER, setLayoutTier } from '../layout/layout';
 import { TIER_GEO } from '../layout/boardlayout';
-import { looseState, reelAt, rigBuild } from './cablerig3d';
+import { looseOf, reelAt, rigBuild } from './cablerig3d';
 import { PANEL_IDS, isPanelId, leadHole, panelId, panelRigs } from './casetray3d';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -106,7 +106,7 @@ function assert_can_be_run_out_of_the_hole_and_taken_back_like_a(): void {
       path = r.seated(model.strands),
       end = {
         at: [...r.seat.at] as [number, number, number],
-        q: looseState(r, model.strands, NO_REST).rest.pose.q,
+        q: looseOf(r, model).rest.pose.q,
       };
     const start = reelAt(r, model.strands, { strands: path, end: { at: end.at, q: end.q.clone().identity() }, f: 0 }),
       done = reelAt(r, model.strands, { strands: path, end: { at: end.at, q: end.q.clone().identity() }, f: 1 });

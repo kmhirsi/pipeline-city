@@ -25,7 +25,8 @@ export function* pcieLead(m: MachineParts, c: Inside, d: Deal): Generator<void> 
   const { k, sock, card } = d;
   // (the slot lies along x, as the plug's pins do: the four strands run side by side and never turn over)
   const sy = sock ? sock.y + 240 : (PCIE_RAILS[0]?.y ?? 0) + 300 + k * 260,
-    slot = { x: c.gx + 60 + k * 170, y: sy + (k % 2) * 90, w: 150, h: 60 };
+    // (over the shroud, whatever the card: a slot behind it would send the lead through its top)
+    slot = { x: c.gx + 60 + k * 170, y: Math.min(sy + (k % 2) * 90, m.plan.top - 150), w: 150, h: 60 };
   const g = tag(new Group(), `cable.${d.id}`),
     accent = ACCENT(c.T, d.id),
     look = c.lead(d.id),

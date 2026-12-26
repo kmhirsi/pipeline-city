@@ -1,15 +1,16 @@
-// The LAN lead (machine3d.ts, `buildRoomCords`): fixed at the router's port, its plug lies on the desk and goes into the network jack on the
-// case's rear panel, the board's or a network card's. On the studio's wall its router end is in the router's first LAN jack.
+// The LAN lead (machine3d.ts, `buildRoomCords`): from the router's port down the column in its clips (`roomruns.ts`); what the player moves is the end from the
+// last clip on, whose plug lies on the desk and goes into the network jack on the case's rear panel, the board's or a network card's. On the studio's wall it hangs
+// from the router's first LAN jack.
 import { Group } from 'three';
 import { tag } from '@/core/render/three/pick';
-import { routerSolids } from '../roomwall';
 import { routerTier } from '../studiowall3d';
 import { hangPts } from '../wires3d';
 import { netVisible, nth } from './keys';
 import { addRig, pieceOf } from './rigs';
-import type { Env, Jack, MachineParts, Outside, Seat } from './types';
+import type { Jack, MachineParts, Outside, Seat } from './types';
 import { boardJackAt, jacksOf } from './lan-jacks';
-import { routerEnd, plugFor, leadOf } from './lan-ends';
+import { plugFor, leadOf } from './lan-ends';
+import { lanEnv, routerWay } from './lan-way';
 
 /** The LAN lead, if it stands and the network shows (the room), or on the studio's wall. */
 export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
@@ -24,14 +25,12 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
   const picked = s.net?.port.kind === 'nic' ? jacks.find((j) => j.port === s.net?.port.deviceId) : undefined,
     now: Jack = picked ?? jacks[0] ?? { port: 'board', kind: 'rj45', at: boardJackAt() };
   const fits = JSON.stringify([lead, now.kind, routerTier(s.net?.router?.id), o.w?.plan.router.lan]),
-    fixed = pieceOf(m, { id: 'router end', from: fits }, () => routerEnd(o, lead, now)),
+    way = routerWay(o, lead, now),
+    fixed = pieceOf(m, { id: 'router end', from: [fits, way.run] }, way.make),
     g = tag(new Group().add(fixed.root), 'cable.lan'),
-    from = nth(fixed.strands ?? [], 0);
+    { from } = way;
   const seat: Seat = { at: now.at, axis: [-1, 0, 0] },
-    env: Env = o.stage ?? {
-      planes: o.room.planes,
-      solids: [...o.room.solids, ...routerSolids(routerTier(s.net?.router?.id))],
-    },
+    env = lanEnv(o),
     // (a patch lead holds its bends wide: it leaves each boot straight for four of its radius)
     hang = { slack: 1.1, extra: 600, stiff: 0.6, n: 30, lead: look.r * 4 },
     plug = plugFor(lead, seat);
@@ -56,6 +55,7 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
       n: hang.n,
       stiff: hang.stiff,
       lead: hang.lead,
+      ...(way.run.length > 0 && { power: { before: way.run } }),
     },
     { g, seated: o.on('lan') },
   );

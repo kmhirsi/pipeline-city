@@ -166,11 +166,20 @@ export function wallPlan(i: WallIn): WallPlan {
   };
 }
 
-/** What a machine on the stage needs of the wall: its plan, and where the stage's monitor lets its power cord out (the world). */
+/** What a machine on the stage needs of the wall: its plan, and the sockets in the back of the stage's monitor (the world): the way its power cord leaves it, its display port, and the boxes of its foot. */
 export interface StageWall {
   plan: WallPlan;
-  monitor: { at: V3; axis: V3 };
+  monitor: { at: V3; axis: V3; video: { at: V3; axis: V3 }; foot: { min: V3; max: V3 }[] };
 }
+
+/** The skirting along the studio's wall: how high, and how far out of its face. */
+export const SKIRT = { h: 1800, d: 180 } as const;
+
+/** The skirting's solid, for a cord to keep off. */
+export const skirtSolid = ({ face: f }: Pick<WallPlan, 'face'>): { min: V3; max: V3 } => ({
+  min: [f.x0, f.y0, f.z],
+  max: [f.x1, f.y0 + SKIRT.h, f.z + SKIRT.d],
+});
 
 /** How far behind a jack's face a plug's mouth sits (the plug's body is in the jack's mouth). */
 export const JACK_SINK = 20;

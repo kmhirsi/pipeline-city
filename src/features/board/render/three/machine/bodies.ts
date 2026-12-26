@@ -91,7 +91,15 @@ export function withoutDoor<T>(m: MachineParts, draw: () => T): T {
   }
 }
 
-/** What the cables inside the case keep clear of: the tray, the glass, the top, the shroud, the drive cage, the board, and the parts that stand in their way. */
+/** What a cord in the basement keeps clear of (the fan hub's): the shroud over it and the floor under it, the tray, the glass and the walls. It is hollow: no box. */
+export function basementEnv(m: MachineParts): Env {
+  return {
+    planes: [...caseEnv(m).planes, { n: [0, -1, 0], d: m.plan.top }],
+    solids: [cageBox(m.cage)],
+  };
+}
+
+/** What the cables inside the case keep clear of: the tray, the glass, the top, the floor, the shroud, the drive cage, the board, and the parts that stand in their way. */
 export function caseEnv(m: MachineParts, skip: readonly Object3D[] = []): Env {
   const solids: RopeSolid[] = [slab(BD, CASE_Z, BOARD_Z), basementBox(m), cageBox(m.cage)];
   if (m.ram) {
@@ -107,6 +115,7 @@ export function caseEnv(m: MachineParts, skip: readonly Object3D[] = []): Env {
       { n: [0, 0, 1], d: TRAY_Z },
       { n: [0, 0, -1], d: -(FRONT - 50) },
       { n: [0, -1, 0], d: CASE_IN.y },
+      { n: [0, 1, 0], d: -m.plan.floor },
       { n: [1, 0, 0], d: CASE_IN.x },
       { n: [-1, 0, 0], d: -(CASE_IN.x + CASE_IN.w) },
     ],

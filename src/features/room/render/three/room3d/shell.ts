@@ -4,13 +4,13 @@ import { bakedTex } from '@/core/render/three/baked';
 import { rectBox, shareTex, softBox } from '@/core/render/three/geometry';
 import { cloth, mat } from '@/core/render/three/materials';
 import { CEILING } from '../palette';
-import { CEIL_Y, DOOR, EAST_X, FRONT_Z, PIER, RUG, WALL_T, WEST_X, WINDOW, wallAround } from '../roomplan';
+import { CEIL_Y, DOOR, EAST_X, FRONT_Z, PIER, RUG, SKIRTING, WALL_T, WEST_X, WINDOW, wallAround } from '../roomplan';
 import { rugMap } from './cloth';
 import { oakFloor } from './planks';
 import type { Build, Material, Mesh, Rect } from './types';
 
-/** The skirting's height. */
-const SK = 1100;
+/** The skirting's height and depth. */
+const { h: SK, d: SK_D } = SKIRTING;
 /** A run of skirting: along x from `x0` to `x1`, along z from `z0` to `z1`, and the way its face looks. */
 interface Run {
   x0: number;
@@ -35,18 +35,18 @@ function runRect({ x0, x1, out }: Run, fl: number): Rect {
     return { x: x0, y: fl - SK, w: x1 - x0, h: SK };
   }
   if (out === 'x') {
-    return { x: x0, y: fl - SK, w: 110, h: SK };
+    return { x: x0, y: fl - SK, w: SK_D, h: SK };
   }
-  return { x: x1 - 110, y: fl - SK, w: 110, h: SK };
+  return { x: x1 - SK_D, y: fl - SK, w: SK_D, h: SK };
 }
 
-/** A run's depth: 110 out of the back or the front wall, or the whole run on a side wall. */
+/** A run's depth; `SKIRTING.d` out of the back or the front wall, or the whole run on a side wall. */
 function runDepth({ z0, z1, out }: Run): [number, number] {
   if (out === 'z') {
-    return [z0, z0 + 110];
+    return [z0, z0 + SK_D];
   }
   if (out === '-z') {
-    return [z1 - 110, z1];
+    return [z1 - SK_D, z1];
   }
   return [z0, z1];
 }

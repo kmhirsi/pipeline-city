@@ -28,7 +28,15 @@ const plan = studiowall3d.wallPlan({
   floorY: -(CASE.y + CASE.h) - 140,
 });
 /** The stage's wall, with the monitor's cord let out where the monitor would. */
-const WALL: studiowall3d.StageWall = { plan, monitor: { at: [-5856, -5352, 3510], axis: [-0.38, -0.6, -0.7] } };
+const WALL: studiowall3d.StageWall = {
+  plan,
+  monitor: {
+    at: [-5856, -5352, 3510],
+    axis: [-0.38, -0.6, -0.7],
+    video: { at: [-6400, -5352, 3800], axis: [-0.38, -0.6, -0.7] },
+    foot: [],
+  },
+};
 const dist = (a: readonly number[], b: readonly number[]): number =>
   Math.hypot(must(a[0]) - must(b[0]), must(a[1]) - must(b[1]), must(a[2]) - must(b[2]));
 /** The meshes of a cable that a ray can hit. */

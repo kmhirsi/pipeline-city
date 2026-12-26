@@ -58,6 +58,8 @@ export const WINDOW: Rect = {
  * under the desk the mains plate and the ISP's port (`board/render/three/roomwall.ts`).
  */
 export const PIER = { x0: -8400, x1: -2700 };
+/** The skirting along the walls: how high, and how far out of the wall. */
+export const SKIRTING = { h: 1100, d: 110 } as const;
 /** The glazing's mullion: the bay west of the column is cut in two. */
 export const MULLION_X = (WINDOW.x + PIER.x0) / 2;
 /** The top of the room view's framing: the old window head, so the tall glass does not pull the camera back. */

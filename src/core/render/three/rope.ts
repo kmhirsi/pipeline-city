@@ -7,6 +7,7 @@ import { num } from './cloth/num';
 import { calm, cordState, grip } from './ropecord';
 import type * as ropecordTypes from './ropecord';
 import { add, dist, mul, startCurve } from './ropecurve';
+import { standing } from './ropefall';
 import { pinDown, relax } from './ropesolve';
 import type * as solve from './ropesolve';
 import type { Plane, RopeEnd, RopeSpec, Solid, V3 } from './ropetypes';
@@ -73,7 +74,7 @@ export class Rope {
     this.sag = s.sag ?? 1;
     this.down = s.down ?? [0, -1, 0];
     this.lead = Math.min(s.lead ?? this.seg, this.length * 0.3);
-    const p = startCurve(s, { n, length: this.length, lead: this.lead, down: this.down }, o.start);
+    const p = startCurve(s, { n, length: this.length, lead: this.lead, down: this.down }, o.start ?? s.start);
     this.cord = o.cord === true ? cordState(n) : null;
     this.chain = {
       n,
@@ -88,9 +89,9 @@ export class Rope {
     // the bend limit: no joint turns more than `maxTurn` (a cable bends round, it never folds), held as a least distance between every other point
     this.bend = Math.cos((0.45 + (1 - this.stiff) * 0.55) / 2);
     this.live = Boolean(o.live);
-    this.all = s.solids ?? [];
-    this.solids = this.live ? this.reachable(a.at, this.length) : met(s);
     this.planes = s.planes ?? [];
+    this.all = standing(s.solids ?? [], this.planes, this.chain.r);
+    this.solids = this.live ? this.reachable(a.at, this.length) : standing(met(s), this.planes, this.chain.r);
     this.setEnds(a, b);
   }
 

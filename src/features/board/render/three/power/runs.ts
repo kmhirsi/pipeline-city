@@ -10,6 +10,8 @@ export interface RigPower {
   out?: boolean;
   /** The cable's run past its fixed end to its device (a mains cord's, from the desk's hole to the supply), in the order from that end: it goes on from the strands. */
   beyond?: V3[];
+  /** The cable's run to its fixed end from the thing it comes from (the LAN lead's, from the router along the wall): the first strand goes on from it. */
+  before?: V3[];
   /** Other pieces of the cable, in the order the power goes (the fan hub's lead, past the tray). */
   more?: V3[][];
   /** The cable comes from the supply, behind the tray (a lead from its grommet): the machine does not model that run, the lens shows where it goes on. */
@@ -47,7 +49,10 @@ const d2 = (a: V3, b: V3): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (
  * turned round. `beyond` goes on from the (first) strand's end when it starts at it; `more` are further pieces.
  */
 export function inFlowOrder(strands: readonly (readonly V3[])[], power: RigPower = {}): V3[][] {
-  const lines = strands.map((s) => (power.out === true ? reversed(s) : copied(s)));
+  const lines = strands.map((s, i) => [
+    ...(i === 0 ? copied(power.before ?? []) : []),
+    ...(power.out === true ? reversed(s) : copied(s)),
+  ]);
   const tail = power.beyond;
   if (tail && tail.length > 0 && lines.length > 0) {
     const first = must(lines[0], 'first strand'),

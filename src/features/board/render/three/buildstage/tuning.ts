@@ -1,7 +1,7 @@
 // The stage's places, speeds and timings (`buildstage.ts`): where its monitor and the wall stand, how fast a step plays, how near a pointer must be.
-import type { V3 } from '@/core/render/three/rope';
+import type { Solid, V3 } from '@/core/render/three/rope';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
-import { monitorSeats } from '@/features/room/render/three/monitor3d';
+import { monitorPlan, monitorSeats } from '@/features/room/render/three/monitor3d';
 import { CASE_KIND } from '@/features/room/render/shell/casedecor';
 import type { Snapshot } from '@/worker/protocol';
 import { CASE as CASE_RECT, DESK_Y, LAYOUT_CASE, MONITOR } from '../../layout/layout';
@@ -22,18 +22,57 @@ export const WALL_FOCUS_Z = 1800;
  * far to the camera. The panel's east end stops at the case, in front of the router's plugs and their leads.
  */
 export const MONITOR_AT = { dx: -6500, dz: 5500, yaw: 0.5, rootZ: 400 } as const;
-/** Where the stage's monitor lets its power cord out, in the world, and the way the cord leaves it (`monitorSeats`, turned and moved as `syncMonitor` places the monitor). */
-function monitorPower(): { at: V3; axis: V3 } {
-  const p = monitorSeats(MONITOR, 0).power,
-    c = Math.cos(MONITOR_AT.yaw),
+/** A way turned as the stage's monitor is. */
+function turned([x, y, z]: V3): V3 {
+  const c = Math.cos(MONITOR_AT.yaw),
     s = Math.sin(MONITOR_AT.yaw);
-  const turn = (v: V3): V3 => [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
-  const [x, y, z] = turn([p.at[0] - (MONITOR.x + MONITOR.w / 2), p.at[1] + DESK_Y, p.at[2] + MONITOR_AT.rootZ]);
-  return {
-    at: [x + CASE_RECT.x + MONITOR_AT.dx, y - (CASE_RECT.y + CASE_RECT.h), z + BOARD_Z + MONITOR_AT.dz],
-    axis: turn(p.axis),
-  };
+  return [x * c + z * s, y, -x * s + z * c];
 }
+
+/** A point of the monitor as it is built on the desk, in the world of the stage (turned and moved as `syncMonitor` places the monitor). */
+function onStage(p: V3): V3 {
+  const [x, y, z] = turned([p[0] - (MONITOR.x + MONITOR.w / 2), p[1] + DESK_Y, p[2] + MONITOR_AT.rootZ]);
+  return [x + CASE_RECT.x + MONITOR_AT.dx, y - (CASE_RECT.y + CASE_RECT.h), z + BOARD_Z + MONITOR_AT.dz];
+}
+
+/** A socket in the stage's monitor's back, in the world, and the way its cable leaves it (`monitorSeats`). */
+function monitorSocket(kind: 'power' | 'video'): { at: V3; axis: V3 } {
+  const { at, axis } = monitorSeats(MONITOR, 0)[kind];
+  return { at: onStage(at), axis: turned(axis) };
+}
+
+/** The slices a turned box is cut in for the cords: a cord keeps off boxes along the world's axes. */
+const SLICES = 10;
+
+/** The box `r` from `z0` to `z1` of the monitor, as it stands turned on the stage: slices across x, each as deep as the box is there. */
+function sliced({ r, z0, z1 }: ReturnType<typeof monitorPlan>['foot']): Solid[] {
+  const corners = [
+      [r.x, z0],
+      [r.x + r.w, z0],
+      [r.x + r.w, z1],
+      [r.x, z1],
+    ].map(([x = 0, z = 0]) => onStage([x, -r.y, z])),
+    [, low] = onStage([r.x, -(r.y + r.h), z0]),
+    top = corners[0]?.[1] ?? low,
+    x0 = Math.min(...corners.map((c) => c[0])),
+    step = (Math.max(...corners.map((c) => c[0])) - x0) / SLICES;
+  // where the world's line at `x` meets the box's outline
+  const edge = (x: number): number[] =>
+    corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % corners.length] ?? a,
+        t = (x - a[0]) / (b[0] - a[0]);
+      return t >= 0 && t <= 1 ? [a[2] + (b[2] - a[2]) * t] : [];
+    });
+  return Array.from({ length: SLICES }, (_, i): Solid => {
+    const a = x0 + i * step,
+      b = a + step,
+      z = [...edge(a), ...edge(b), ...corners.filter((c) => c[0] >= a && c[0] <= b).map((c) => c[2])];
+    return { min: [a, low, Math.min(...z)], max: [b, top, Math.max(...z)] };
+  });
+}
+
+/** The foot of the stage's monitor, for a cord to lie on. */
+const monitorFoot = (): Solid[] => sliced(monitorPlan(MONITOR, DESK_Y, 0).foot);
 /**
  * The distance stand-ins (`partlod.ts`) draw only from this part of the stage's own zoom out: at its own view and closer, every part is itself.
  * Low has no such floor (PHONE-01): the small parts draw merged at any zoom, as the size rule says, and the whole machine is held while a
@@ -85,7 +124,10 @@ export function wallNet(s: Snapshot): WallNet {
 export const steelCase = (): boolean => !DOOR_SEES[caseKind()];
 
 /** What the machine's cords need of the wall (the machine is built with it: `Machine3D`'s `wall`). */
-export const stageWall = (): StageWall => ({ plan: wallPlanNow(), monitor: monitorPower() });
+export const stageWall = (): StageWall => ({
+  plan: wallPlanNow(),
+  monitor: { ...monitorSocket('power'), video: monitorSocket('video'), foot: monitorFoot() },
+});
 
 /**
  * Runs `step` on each item in turn, each after the one before it has ended (the steps of a job play one at a time). A step that answers `false`

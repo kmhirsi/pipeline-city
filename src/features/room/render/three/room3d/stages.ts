@@ -1,4 +1,5 @@
 // The room's build in stages (`buildRoom`): the shell with its window and bench, and the desk with the column's things and the light.
+import { deskHolders } from '@/features/board/render/three/deskholds3d';
 import { buildBench } from './bench';
 import { buildColumn } from './column';
 import { deskBase } from './desk';
@@ -26,6 +27,7 @@ export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> 
   const base = deskBase(b);
   yield;
   setDesk(b, base);
+  b.R.add(deskHolders());
   yield;
   buildColumn(b);
   yield;

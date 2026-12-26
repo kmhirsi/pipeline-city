@@ -2,11 +2,12 @@
 // mains plate takes the PC's cord, the monitor's and the power strip's; the ISP's plate has the port of the plan, and its lead goes up through the desk's grommet
 // and behind the monitor to the router on its shelf. Pure: the plates, the plugs, the cords, the camera and the lenses read the same places.
 import type { V3 } from '@/core/render/three/rope';
-import { DESK_TOP, FLOOR_Y, PIER, TRAY } from '@/features/room/render/three/roomplan';
+import { DESK_TOP, FLOOR_Y, PIER, SKIRTING, TRAY } from '@/features/room/render/three/roomplan';
 import { DESK_Y, ROUTER_SPOT, SHELF_Y } from '../layout/layout';
 import { deskHole, GROMMET, overDesk } from './machine/overdesk';
 import { routerJack, routerStand } from './router3d';
-import { leadStrands } from './studiowall/lead';
+import { ispRun } from './roomruns';
+import { LEAD_LOOK, leadStrands } from './studiowall/lead';
 import type * as leadTypes from './studiowall/lead';
 import { ISP, MAINS, MM, platesPlan } from './studiowall/plan';
 import type * as planTypes from './studiowall/plan';
@@ -24,7 +25,7 @@ export function roomPlates(): planTypes.PlatesPlan {
   return platesPlan({ isp: [x0, y - ISP.h / 2], mains: [x0 + ISP.w + GAP + MAINS.w / 2, y], z: 0 });
 }
 
-/** The room under the desk, for a cord: the floor, the wall, the top's underside and the cable tray. */
+/** The room under the desk, for a cord: the floor, the wall with its skirting, the top's underside and the cable tray. */
 export function underDesk(): wiresTypes.Env {
   const under = DESK_Y + DESK_TOP,
     t = TRAY;
@@ -34,7 +35,10 @@ export function underDesk(): wiresTypes.Env {
       { n: [0, 0, 1], d: 40 },
       { n: [0, -1, 0], d: under },
     ],
-    solids: [{ min: [t.x0, -(under + t.drop + t.h), t.z0], max: [t.x1, -(under + t.drop), t.z1] }],
+    solids: [
+      { min: [t.x0, -(under + t.drop + t.h), t.z0], max: [t.x1, -(under + t.drop), t.z1] },
+      { min: [PIER.x0, -FLOOR_Y, 0], max: [PIER.x1, SKIRTING.h - FLOOR_Y, SKIRTING.d] },
+    ],
   };
 }
 
@@ -56,23 +60,21 @@ export function routerSolids(tier: number | null): wiresTypes.Env['solids'] {
   ];
 }
 
-/** The lead's run for the network shown: out of the plate's port, up through the grommet, over the desk behind the monitor, into the router's WAN port. */
+/** The lead's run for the network shown: out of the plate's port, up the column in its clips, through the grommet, up behind the monitor and into the router's WAN port. */
 export function roomLead({ router }: planTypes.WallNet): leadTypes.LeadRun {
   const wan = shelfJack(router, 4),
     h = deskHole(),
-    z = h.z + GROMMET.lead,
     over = overDesk(DESK_Y).room;
   return {
     jack: roomPlates().isp.jack,
     wan: wan.at,
     k: wan.k,
     env: underDesk(),
-    hang: { slack: 1.02, extra: 500, stiff: 0.4, n: 34 },
-    through: {
-      low: [h.x, -(DESK_Y + DESK_TOP) - 10, z],
-      top: [h.x, -DESK_Y + 10, z],
+    hang: { slack: 1.05, extra: 500, stiff: 0.4, n: 24 },
+    held: {
+      ...ispRun(LEAD_LOOK.r, { x: h.x, z: h.z + GROMMET.lead }),
       env: { planes: over.planes, solids: [...over.solids, ...routerSolids(router)] },
-      hang: { slack: 1.06, extra: 500, stiff: 0.4, n: 34 },
+      hang: { slack: 1.08, extra: 300, stiff: 0.4, n: 24 },
     },
   };
 }

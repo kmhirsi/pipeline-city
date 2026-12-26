@@ -10,7 +10,7 @@ import { Rope, lengthOf } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
 import { Sleeve } from '@/core/render/three/sleeve';
 import { samplesFor, sleeveMat } from './cables3d';
-import { along, looseState, middle, resample, setPose, spineLength } from './cablerig3d';
+import { along, looseOf, middle, resample, setPose, spineLength } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
 import type * as handTypes from './plughandtypes';
 
@@ -74,10 +74,10 @@ export const seatedPose = (rig: cablerig3dTypes.CableRig): cablerig3dTypes.Pose 
 /** The strands and the plug's pose of a loose cable, as it lies. */
 export function lying(
   rig: cablerig3dTypes.CableRig,
-  exits: ropeTypes.RopeEnd[],
+  model: PlugModel,
   rest: cablerig3dTypes.Rest | undefined,
 ): { strands: ropeTypes.V3[][]; pose: cablerig3dTypes.Pose } {
-  const l = looseState(rig, exits, rest);
+  const l = looseOf(rig, model, rest);
   return { strands: l.strands, pose: { at: [...l.rest.pose.at], q: l.rest.pose.q.clone() } };
 }
 

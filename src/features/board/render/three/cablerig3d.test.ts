@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as rope from '@/core/render/three/rope';
 import { rayWithin } from './cablegeom3d';
 import * as cablerig3d from './cablerig3d';
+import { plugBox } from './plugbox';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -46,17 +47,23 @@ function rig(): cablerig3d.CableRig {
   };
 }
 
+/** A rig's plug as a loose cable takes it: where its strands leave it, and its box. */
+const plugOf = (r: cablerig3d.CableRig) => {
+  const model = r.model();
+  return { exits: model.strands, box: plugBox(r, model) };
+};
+
 function assert_hangs_a_loose_cable_from_its_grommet_each_strand(): void {
   const r = rig(),
     ex = r.model().strands,
     L = cablerig3d.lengthsOf(r, ex),
-    { rest, strands } = cablerig3d.looseState(r, ex, NO_REST);
+    { rest, strands } = cablerig3d.looseState(r, plugOf(r), NO_REST);
   for (const [i, s] of strands.entries()) {
     expect(Math.abs(rope.lengthOf(s) / must(L[i]) - 1), `strand ${i}`).toBeLessThan(0.03);
   }
   expect(rest.pose.at[1]).toBeLessThan(-must(L[0]) * 0.5);
   // a plug that came to rest keeps its strands as they lay
-  const kept = cablerig3d.looseState(r, ex, { pose: rest.pose, strands });
+  const kept = cablerig3d.looseState(r, plugOf(r), { pose: rest.pose, strands });
   expect(kept.strands).toBe(strands);
 }
 
@@ -262,7 +269,7 @@ describe('a cable run out of its hole', () => {
   it('brings a loose plug to rest as it lies: its place and its turn at the end of the run', () => {
     const r = rig(),
       ex = r.model().strands,
-      { rest, strands } = cablerig3d.looseState(r, ex, NO_REST),
+      { rest, strands } = cablerig3d.looseState(r, plugOf(r), NO_REST),
       z = cablerig3d.reelAt(r, ex, { strands, end: rest.pose, f: 1 });
     expect(rope.dist(z.pose.at, rest.pose.at)).toBeLessThan(1e-3);
     expect(z.pose.q.angleTo(rest.pose.q)).toBeLessThan(1e-6);
