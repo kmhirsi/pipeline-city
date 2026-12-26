@@ -2,6 +2,7 @@
 // The exterior's rear I/O plate (west): a panel with the external connectors cut into it, and the vents of what is inside.
 import type { Graphics } from 'pixi.js';
 import { IO_PORTS, IO_X } from '@/features/board/render/layout/boardlayout';
+import { ioPlan, ioTops } from '@/features/board/render/layout/ioPorts';
 import { portProfile, shieldSheet } from '@/features/board/render/layout/ports';
 import { box, label, lgrad } from '@/core/render/ink';
 import * as layout from '@/features/board/render/layout/layout';
@@ -9,17 +10,6 @@ import { brush, exteriorTones } from './exteriorkit';
 import { dimInk } from './exteriorbody';
 import type * as kitTypes from './exteriorkit';
 import type * as exteriorTypes from './exterior';
-
-/** True if this board has the connector `id`. */
-function fitted(f: exteriorTypes.ExteriorOpts['features'], id: string): boolean {
-  if (id === 'eth') {
-    return f.ethernetMbps > 0;
-  }
-  if (id === 'dp') {
-    return f.displayPorts >= 2;
-  }
-  return id.startsWith('usb') ? Number(id.slice(3)) < f.usbPorts : true;
-}
 
 /** The two lights beside a network jack. */
 function jackLights(g: Graphics, xs: number[], at: { y: number; edge: string }): void {
@@ -40,8 +30,8 @@ function rearIo({ g, T }: kitTypes.Art, o: exteriorTypes.ExteriorOpts) {
     f = o.features,
     q = layout.BR.io;
   shieldSheet(g, T, { x: IO_X + 14, y: q.y + 20, w: layout.WALL_T - 28, h: q.h - 40 });
-  for (const p of IO_PORTS) {
-    portProfile(g, T, { port: p, fitted: fitted(f, p.id), ...wall() });
+  for (const p of ioTops(ioPlan(f, layout.GEO.tier))) {
+    portProfile(g, T, { port: p, fitted: true, ...wall() });
   }
   const eth = IO_PORTS.find((p) => p.id === 'eth');
   if (f.ethernetMbps > 0 && eth) {

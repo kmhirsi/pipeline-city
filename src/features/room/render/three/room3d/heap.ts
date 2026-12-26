@@ -39,7 +39,8 @@ export function keyGeos(): BufferGeometry[] {
   const out = [
     flat(softBox({ x: -480, y: -w / 2, w: 740, h: w }, -h, h, none, 40)),
     flat(softBox({ x: -492, y: -w / 2 - 6, w: 130, h: w + 12 }, -h - 6, h + 6, none, 40)),
-    flat(rectBox({ x: 250, y: -60, w: 230, h: 120 }, -40, 40, none)),
+    // (a USB-A plug, 12 x 4.5 mm)
+    flat(rectBox({ x: 250, y: -138, w: 230, h: 276 }, -51, 51, none)),
   ];
   none.dispose();
   return out;

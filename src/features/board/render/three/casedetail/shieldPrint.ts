@@ -1,82 +1,91 @@
-// The labels printed on a black I/O shield (shield.ts).
+// The labels printed on the I/O shield (shield.ts): white on the better boards' black plate, stamped dark into the cheap boards' steel.
 import type * as threeTypes from 'three';
-import type { BoardFeatures } from '@/features/board/sim/specs';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
-import { IO_PORTS } from '../../layout/boardlayout';
-import { BR } from '../../layout/layout';
-import type * as pins from '../../layout/pins';
+import { IO_HALF } from '../../layout/ioPorts';
+import type * as ioTypes from '../../layout/ioPorts';
+import type { IoPort } from '../../layout/pins';
 import { tex } from '../casekit3d';
-import type * as casekit3dTypes from '../casekit3d';
+import type * as shieldCtxTypes from './shieldCtx';
 
-/** Prints `t` at layout `y`, depth `z`. */
-type At = (t: string, y: number, z: number) => void;
+type Shield = shieldCtxTypes.Shield;
 
-/** The name of a port the board has, beside its mouth. */
-function portName(at: At, p: pins.IoPort, board: { tier: number; feat: BoardFeatures }): void {
-  const { y } = p,
-    { tier, feat } = board;
-  if (p.kind === 'jack') {
-    at({ 'line-out': 'OUT', 'line-in': 'IN', mic: 'MIC' }[p.id] ?? '', y, BOARD_Z + 350);
-  } else if (p.kind === 'rj45' && feat.ethernetMbps > 0) {
-    at(feat.ethernetMbps >= 2500 ? '2.5G LAN' : 'LAN', y, BOARD_Z + 485);
-  } else if (p.kind === 'hdmi') {
-    at('HDMI', y, BOARD_Z + 700);
-  } else if (p.kind === 'dp' && feat.displayPorts >= 2) {
-    at('DP', y, BOARD_Z + 385);
-  } else if (p.kind === 'usb' && Number(p.id.slice(3)) < feat.usbPorts) {
-    at(tier >= 3 ? 'USB 3.2' : 'USB 3', y, BOARD_Z + 650);
+const NAMES: Partial<Record<IoPort['kind'], string>> = {
+  hdmi: 'HDMI',
+  dp: 'DP',
+  usbc: 'USB-C',
+  din: 'PS/2',
+  jack: 'AUDIO',
+  optical: 'OPTICAL',
+};
+const USB: Record<string, string> = { usb2: 'USB 2.0', usb3: 'USB 3.0', usb32: 'USB 3.2' };
+
+/** The name of a port, as the shield prints it. */
+function nameOf({ tier, feat }: Shield, p: IoPort): string {
+  if (p.kind === 'usb') {
+    return USB[p.look === true ? (p.tone ?? '') : (['usb2', 'usb2', 'usb3', 'usb32'][tier] ?? '')] ?? 'USB';
+  }
+  if (p.kind === 'rj45') {
+    return feat.ethernetMbps >= 1000 ? `LAN ${feat.ethernetMbps / 1000}G` : 'LAN';
+  }
+  if (p.kind === 'button' || p.kind === 'dsub') {
+    return { bios: 'BIOS', clr: 'CLR', vga: 'VGA', serial: 'COM' }[p.tone ?? ''] ?? '';
+  }
+  return NAMES[p.kind] ?? '';
+}
+
+/** Prints the lines `t` from the depth `z` on, centred on layout `y`. */
+type At = (t: string[], y: number, z: number) => void;
+
+/** The names of a column's ports past its last connector or knockout, each once, the top port's first. */
+function columnNames(sh: Shield, at: At, { y, z1, ports }: Pick<ioTypes.IoHousing, 'y' | 'z1' | 'ports'>): void {
+  const names = ports.toSorted((a, b) => b.z - a.z).map((p) => nameOf(sh, p)),
+    ends = [...ports, ...sh.blanks, ...sh.plan].filter((p) => p.y === y).map((p) => p.z + IO_HALF[p.kind].z);
+  at([...new Set(names)], y, BOARD_Z + Math.max(z1, ...ends) + 34);
+}
+
+/** The names of the connectors that stand alone, past their own edge; the Wi-Fi posts' name stands between them and the plate's edge. */
+function loneNames(sh: Shield, at: At): void {
+  for (const p of sh.plan) {
+    if (['hdmi', 'dp', 'button'].includes(p.kind)) {
+      at([nameOf(sh, p)], p.y, BOARD_Z + p.z + IO_HALF[p.kind].z + (p.kind === 'button' ? 12 : 26));
+    }
+  }
+  const low = sh.plan.find((p) => p.kind === 'sma');
+  if (low) {
+    at(['Wi-Fi'], low.y - 142, BOARD_Z + 604);
+  }
+  const ports = sh.plan.filter((p) => p.kind === 'dsub');
+  if (ports[0]) {
+    columnNames(sh, at, { y: ports[0].y, z1: 0, ports });
   }
 }
 
-/** The names of the two buttons, in small print: they stand between the buttons and the HDMI mouth. */
-function buttonNames(at: At, tier: number): void {
-  if (tier >= 2) {
-    at('BIOS', -1290, BOARD_Z + 365);
-  }
-  if (tier >= 3) {
-    at('CLR', -1220, BOARD_Z + 365);
-  }
-}
-
-/** The names of the best board's extra jacks. */
-function extraNames(at: At, tier: number): void {
-  if (tier >= 3) {
-    at('Wi-Fi', -540, BOARD_Z + 960);
-    at('OPT', -430, BOARD_Z + 330);
-    at('USB-C', -320, BOARD_Z + 640);
-  }
-}
-
-/**
- * The labels printed on a black shield, laid out as `decalX` lays a face across x (the canvas's x is depth, its y the layout y down): the port
- * names in white beside their mouths.
- */
-export function shieldPrint(tier: number, feat: BoardFeatures, s: casekit3dTypes.Span): threeTypes.Texture | null {
-  const key = `io-print-${tier}-${feat.ethernetMbps > 0 ? 1 : 0}-${feat.usbPorts}-${feat.displayPorts}`;
-  return tex(key, 512, 1024, (c, w, h) => {
+/** The labels of this shield, laid out as `decalX` lays a face across x (the canvas's x is depth, its y the layout y down). */
+export function shieldPrint(sh: Shield): threeTypes.Texture | null {
+  const { s, tier, feat, stamped } = sh,
+    key = `io-print-${tier}-${feat.ethernetMbps}-${feat.usbPorts}-${feat.displayPorts}`,
+    ink = stamped ? '36,40,48' : '232,236,242';
+  return tex(key, 512, 1360, (c, w, h) => {
     const u = (z: number) => ((z - s.z0) / (s.z1 - s.z0)) * w,
       v = (y: number) => ((y - s.y0) / (s.y1 - s.y0)) * h;
     c.clearRect(0, 0, w, h);
-    c.fillStyle = 'rgba(232,236,242,0.9)';
-    c.strokeStyle = 'rgba(232,236,242,0.55)';
+    c.fillStyle = `rgba(${ink},0.9)`;
+    c.strokeStyle = `rgba(${ink},0.45)`;
     c.lineWidth = 2;
-    c.font = '700 20px system-ui, sans-serif';
+    c.font = '600 21px system-ui, sans-serif';
     c.textBaseline = 'middle';
-    const at: At = (t, y, z) => {
-      c.fillText(t, u(z), v(y));
+    const at: At = (lines, y, z) => {
+      for (const [i, t] of lines.entries()) {
+        c.fillText(t, u(z), v(y) + (i - (lines.length - 1) / 2) * 25);
+      }
     };
-    for (const p of IO_PORTS) {
-      portName(at, p, { tier, feat });
+    for (const q of sh.housings) {
+      columnNames(sh, at, q);
+      if (!stamped) {
+        // a fine line from the names to the plate's edge marks the stack
+        c.fillRect(u(BOARD_Z + 1020), v(q.y - q.h), 2, v(q.y + q.h) - v(q.y - q.h));
+      }
     }
-    // a frame line round the port field, as the printed shields carry (the Enthusiast's runs out over its antenna jacks)
-    const z1 = BOARD_Z + (tier >= 3 ? 1210 : 860),
-      x0 = u(BOARD_Z + 108),
-      y0 = v(BR.io.y + 20);
-    c.beginPath();
-    c.roundRect(x0, y0, u(z1) - x0, v(BR.io.y + BR.io.h + 20) - y0, 10);
-    c.stroke();
-    extraNames(at, tier);
-    c.font = '700 13px system-ui, sans-serif';
-    buttonNames(at, tier);
+    loneNames(sh, at);
   });
 }

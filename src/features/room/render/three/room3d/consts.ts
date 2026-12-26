@@ -5,7 +5,8 @@ import { M } from '../outside/plan';
 import { BED } from '../roomplan';
 import type { LightId } from './types';
 
-export const KEY_W = 230;
+/** A client key's width: a real USB-A plug (12 mm) needs a body a little wider. */
+export const KEY_W = 300;
 
 /**
  * The shadow map sizes at each level of the graphics settings (the window's sky light, the sun, the lamp, the bedside lantern, the floor

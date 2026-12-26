@@ -1,5 +1,5 @@
-// The moulded cover over the rear connectors (boardhw3d.ts `ioCover`), as high as the port stacks: plain (Basic: black; Mainstream: a teal line
-// down its inner edge), or the Enthusiast's armour. A stack taller than the cover (the Basic's legacy ports) rises through its top in bare steel.
+// The moulded cover over the rear connectors (boardhw3d.ts `ioCover`), over the tallest port stack: plain (Basic: black; Mainstream: a teal line
+// down its inner edge), or the Enthusiast's armour.
 import { BoxGeometry } from 'three';
 import type * as threeTypes from 'three';
 import { instanced, rectBox, softBox } from '@/core/render/three/geometry';
@@ -9,7 +9,6 @@ import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { hexNum } from '../../skins';
 import { armourTop } from './armour';
 import type { IoCtx } from './coverCtx';
-import { housing } from './coverStacks';
 import type { IoShell, IoStack } from './shells';
 import { wifiJacks } from './wifi';
 
@@ -38,15 +37,10 @@ function trim(c: IoCtx, body: geometryTypes.RectLike, H: number): threeTypes.Mes
 
 /** Gives the glow of the cover's lit line, or null. */
 export function mouldedCover(c: IoCtx, shells: IoShell[], stacks: IoStack[]): threeTypes.MeshStandardMaterial | null {
-  const H = BOARD_Z + 720,
+  const H = Math.max(...stacks.map((st) => st.top)) + 10,
     body = { ...c.ir, x: c.x0, w: c.inW },
     coverM = mat(hexNum(c.sk.sink), { metalness: 0.4, roughness: 0.48 });
   c.io.add(softBox(body, BOARD_Z, H, coverM, 30));
-  for (const st of stacks) {
-    if (st.top > H - 30) {
-      housing(c, st, H - 40);
-    }
-  }
   vents(c, body, H);
   const glow = trim(c, body, H);
   wifiJacks(c, shells, H);

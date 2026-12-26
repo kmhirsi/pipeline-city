@@ -108,14 +108,14 @@ export function ring(
 }
 
 /**
- * A wall across x (from x0 to x1) over the span `s`, with its openings `holes` (the rear wall's slot row and fan, a front's intake). A hole is a
- * span, or any outline of `wallPt` points (a keyed mouth).
+ * A wall across x (from x0 to x1) over the span `s`, with its openings `holes` (the rear wall's slot row and fan, a front's intake). The wall and a
+ * hole are each a span, or any outline of `wallPt` points (a keyed mouth, a D-sub's shell).
  */
 // oxlint-disable-next-line eslint/max-params -- the kit's call shape: its tests and many part files give these positionally
 export function wallX(
   x0: number,
   x1: number,
-  s: outlineTypes.Span,
+  s: outlineTypes.Span | Vector2[],
   holes: (outlineTypes.Span | Vector2[])[],
   m: threeTypes.Material,
   bevel = 0,
@@ -124,7 +124,7 @@ export function wallX(
   // the shape's (u, v) is the world's (z, y); its extrusion runs to -x after the turn
   const g = extruded(
     shapeOf(
-      spanPts(s),
+      Array.isArray(s) ? s : spanPts(s),
       holes.map((h) => (Array.isArray(h) ? h : spanPts(h))),
     ),
     {

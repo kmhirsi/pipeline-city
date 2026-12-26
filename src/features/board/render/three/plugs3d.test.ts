@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as three from 'three';
 import { MONITOR_PLUG } from '@/features/room/render/three/monitor3d';
-import { IO_HALF, IO_Z } from './boardhw3d';
+import { IO_HALF } from '../layout/ioPorts';
 import { OUTPUTS } from './gpu3d';
 import { MOUTH } from './nic3d';
 import {
@@ -162,11 +162,11 @@ describe('the cables plugs', () => {
     // the board's mouths (ioShield) are real size too: the HDMI's 10 in from its shell, the RJ45's a compact jack's (`jackFace`: 11.68 of 13.75 wide,
     // 2.45 less than its shell high)
     const br = rj45Jack(MM, LAN_R, 0);
-    expect(card.tip.w).toBeLessThan(2 * IO_HALF.hdmi - 20);
-    expect(card.tip.h).toBeLessThan(IO_Z.hdmi[1] - IO_Z.hdmi[0] - 20);
-    expect(IO_Z.rj45[1] - IO_Z.rj45[0]).toBeCloseTo(13.75 * MM, -1);
+    expect(card.tip.w).toBeLessThan(2 * IO_HALF.hdmi.y - 20);
+    expect(card.tip.h).toBeLessThan(2 * IO_HALF.hdmi.z - 20);
+    expect(2 * IO_HALF.rj45.y).toBeCloseTo(13.75 * MM, -1);
     expect(br.body.w).toBeLessThan(11.68 * MM);
-    expect(br.body.h).toBeLessThan(2 * IO_HALF.rj45 - 2.45 * MM);
+    expect(br.body.h).toBeLessThan(2 * IO_HALF.rj45.z - 2.45 * MM);
   });
 
   it('build real plugs at a real socket, and keep a real boot to the cable at a smaller one', () => {

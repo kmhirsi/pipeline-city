@@ -2,7 +2,8 @@
 
 import { BOARD_TIERS } from '../../sim/specs';
 import type { Rect } from './base';
-import { IO_X, R, must } from './geoBase';
+import { R, must } from './geoBase';
+import { IO_PORTS, IO_X } from './ioPorts';
 import type { Passives } from './geoTypes';
 import * as pins from './pins';
 import type { Spec } from './tierSpecs';
@@ -93,7 +94,7 @@ export const decoupling = ({ x, y }: Rect): Passives[] => [
 ];
 
 /** The sticker patch: along the bottom edge under the header trunk, or (on the top board, whose header bus runs there) in the free corner by
- * the rear I/O, beside the top hole and above the audio capacitors. */
+ * the rear I/O, beside the top hole and above the PHY. */
 export function patches({ tier, bd }: Spec): { hex: Rect; qr: Rect | null } {
   const south = bd.y + bd.h;
   if (tier >= 3) {
@@ -105,14 +106,23 @@ export function patches({ tier, bd }: Spec): { hex: Rect; qr: Rect | null } {
   };
 }
 
+/** The row of a rear port's traces: its chip stands level with it. */
+const ioAt = (id: string): number =>
+  pins.ioRow(
+    must(
+      IO_PORTS.find((p) => p.id === id),
+      'rear port',
+    ),
+  );
+
 /** The small chips and crystals on short links to the chipset and the rear I/O. */
 export function chips(s: Spec): { bios: Rect; codec: Rect; phy: Rect | null; xtalCpu: Rect; xtalPch: Rect } {
   const [spi] = pins.legsFrom(s.chip, 'w', { first: s.west.bios, k: 4 });
   const crystalLeg = must(pins.legsOf(s.chip, 'n').at(-2), 'north leg');
   return {
     bios: R(s.chip.x - 250, must(spi, 'BIOS leg')[1] + 39 - 45, 170, 90),
-    codec: R(IO_X + 470, -1967, 230, 234), // seven legs on its west side: the three jacks sit on the 1st, 4th and 7th
-    phy: s.tier >= 1 ? R(IO_X + 710, -1690, 220, 260) : null, // eight legs: the jack's four pads sit on the middle ones
+    codec: R(IO_X + 470, ioAt('line-in') - 117, 230, 234), // seven legs on its west side: the three jacks' pads sit on the 1st, 4th and 7th
+    phy: s.tier >= 1 ? R(IO_X + 710, ioAt('eth') - 130, 220, 260) : null, // eight legs: the jack's four pads sit on the middle ones
     // the crystals: the CPU's under its socket (west of the x16 lanes), the chipset's above its last north legs (east of the DMI lanes)
     xtalCpu: R(-640, 650, 100, 56),
     xtalPch: R(crystalLeg[0] + 13 - 50, s.chip.y - 150, 100, 56),

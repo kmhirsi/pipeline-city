@@ -3,7 +3,8 @@ import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { BOARD_TIERS } from '../../sim/specs';
 import { IO_PORTS } from '../layout/boardlayout';
 import { BR } from '../layout/layout';
-import { fitted, ioShells, ioStacks } from './boardhw3d';
+import { fitted } from '../layout/ioPorts';
+import { ioShells, ioStacks } from './boardhw3d';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -21,8 +22,8 @@ describe('the rear connectors behind the shield', () => {
       for (const s of shells) {
         expect(s.y0, `shell at y ${s.y0}`).toBeGreaterThanOrEqual(BR.io.y - 20);
         expect(s.y1, `shell at y ${s.y1}`).toBeLessThanOrEqual(BR.io.y + BR.io.h + 20);
-        expect(s.z0).toBeGreaterThanOrEqual(BOARD_Z + 80);
-        expect(s.z1).toBeLessThanOrEqual(BOARD_Z + 1220);
+        expect(s.z0).toBeGreaterThanOrEqual(BOARD_Z + 20);
+        expect(s.z1).toBeLessThanOrEqual(BOARD_Z + 1042);
       }
     };
 

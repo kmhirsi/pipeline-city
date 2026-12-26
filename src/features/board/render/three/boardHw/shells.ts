@@ -1,11 +1,10 @@
 // The connector shells behind the openings of the rear I/O shield, and the stacks they make on the board (boardhw3d.ts).
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
-import { IO_PORTS } from '../../layout/boardlayout';
+import { IO_HALF, ioHousings, ioPlan } from '../../layout/ioPorts';
+import type * as ioTypes from '../../layout/ioPorts';
 import type { IoPort } from '../../layout/pins';
-import { IO_EXTRA, IO_HALF, IO_Z, fitted, legacyIo } from './ports';
-import type * as portsTypes from './ports';
 
-/** A rear port's shell where it passes through the rear wall to the shield: layout y and depth spans (a round one is a barrel that fills them). */
+/** A rear port's shell (or the shell a stack of them shares) where it passes through the rear wall to the shield: layout y and depth spans (a round one is a barrel that fills them). */
 export interface IoShell {
   y0: number;
   y1: number;
@@ -27,51 +26,35 @@ interface Square {
 function square({ y, h, z: [z0, z1], m = 'steel' }: Square): IoShell {
   return { y0: y - h, y1: y + h, z0: BOARD_Z + z0, z1: BOARD_Z + z1, round: false, m };
 }
+/** A hollow shell: the mouths in it run on through the wall. */
+const sleeve = (at: Square): IoShell => ({ ...square(at), hollow: true });
 function round(y: number, z: number, { r, m }: { r: number; m: IoShell['m'] }): IoShell {
   return { y0: y - r, y1: y + r, z0: BOARD_Z + z - r, z1: BOARD_Z + z + r, round: true, m };
 }
 
-function portShell({ kind, y }: IoPort): IoShell {
-  if (kind === 'jack') {
-    return round(y, IO_Z.jack, { r: 26, m: 'plastic' });
+/** The shell of a connector that stands alone (the others share their housing's); none behind a knockout. */
+function loneShell({ kind, y, z }: IoPort): IoShell[] {
+  if (kind === 'hdmi' || kind === 'dp') {
+    const { y: h, z: d } = IO_HALF[kind];
+    return [sleeve({ y, h, z: [z - d, z + d] })];
   }
-  // (the real-size mouths run on through the wall: a hollow sleeve round each)
-  return { ...square({ y, h: IO_HALF[kind], z: IO_Z[kind] }), hollow: kind !== 'usb' };
+  if (kind === 'dsub') {
+    return [square({ y, h: 340, z: [z - 130, z + 130] })];
+  }
+  if (kind === 'sma') {
+    return [round(y, z, { r: 60, m: 'gold' })];
+  }
+  return kind === 'button' ? [round(y, z, { r: 44, m: 'plastic' })] : [];
 }
 
-function legacyShell(l: portsTypes.LegacyPort): IoShell {
-  return l.kind === 'din'
-    ? round(l.y, IO_Z.legacy, { r: 34, m: 'steel' })
-    : square({ y: l.y, h: l.len / 2 + 16, z: [IO_Z.legacy - 60, IO_Z.legacy + 60] });
-}
-
-/** The better boards' extras. */
-function extraShells(tier: number): IoShell[] {
-  const out: IoShell[] = [],
-    button = { r: 18, m: 'plastic' } as const;
-  if (tier >= 2) {
-    out.push(round(IO_EXTRA.bios, IO_Z.jack, button));
-  }
-  if (tier >= 3) {
-    out.push(round(IO_EXTRA.clr, IO_Z.jack, button));
-    for (const z of IO_EXTRA.wifi.z) {
-      out.push(round(IO_EXTRA.wifi.y, z, { r: 14, m: 'gold' }));
-    }
-    const { y, z } = IO_EXTRA.optical;
-    out.push(
-      square({ y, h: 20, z: [z - 20, z + 20], m: 'plastic' }),
-      square({ y: IO_EXTRA.usbc.y, h: 20, z: IO_EXTRA.usbc.z }),
-    );
-  }
-  return out;
-}
-
-/** The shells behind every opening the shield of this tier has (the fitted ports, the legacy ports, the extras). */
-export function ioShells(feat: portsTypes.IoFeatures, tier: number): IoShell[] {
+/** The shells behind every opening the shield of this tier has: a hollow sleeve round each housing's mouths, then the connectors that stand alone. */
+export function ioShells(feat: ioTypes.IoFeatures, tier: number): IoShell[] {
+  const plan = ioPlan(feat, tier);
   return [
-    ...IO_PORTS.filter((p) => fitted(p, feat)).map((p) => portShell(p)),
-    ...legacyIo(tier).map((l) => legacyShell(l)),
-    ...extraShells(tier),
+    ...ioHousings(plan).map(({ y, h, z0, z1, plastic }) =>
+      sleeve({ y, h, z: [z0, z1], m: plastic ? 'plastic' : 'steel' }),
+    ),
+    ...plan.flatMap((p) => loneShell(p)),
   ];
 }
 

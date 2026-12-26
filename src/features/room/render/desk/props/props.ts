@@ -53,7 +53,7 @@ export const KEY_LEN = 960;
 const KEY_H = 230;
 /** Compact key drawn in the USB port: 190 of plug + 560 of body. */
 export const KEY_LEN_PLUGGED = 750;
-/** The metal plug's height: it must slip into the USB port (108 tall, see `USB_PORT`). */
+/** The metal plug's height: it must slip into the USB port (`USB_PORT`). */
 const KEY_PLUG_H = 88;
 /** How far a seated key's plug is inside the port (the rest of the plug shows between the stick and the port's mouth). */
 const KEY_INSERT = 100;

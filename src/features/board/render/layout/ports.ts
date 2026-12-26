@@ -8,8 +8,11 @@
 
 import type { Graphics } from 'pixi.js';
 import { box, mix } from '@/core/render/ink';
-import type { IoPort } from './pins';
+import type * as pins from './pins';
 import type { Theme } from '@/core/render/theme';
+
+/** A connector as its side shows it: its height over the board does not matter here. */
+type IoPort = Omit<pins.IoPort, 'z'>;
 
 /** Metals and rubber for a theme: dimmer in the dark theme so a port never outshines the board. */
 function metalOf(_T: Theme) {
@@ -173,12 +176,23 @@ function usbProfile({ g, T, p, m, y0, w, tone }: Side) {
   metalBlock(g, T, { x: p.x - 8, y: y0 - 7, w: 30, h: p.h + 14, r: 7 }); // the rolled lip
 }
 
-const PROFILES: Record<IoPort['kind'], (s: Side) => void> = {
+/** A connector for looks only: its plain steel body and its lip. */
+function shellProfile({ g, T, p, y0, w }: Side) {
+  metalBlock(g, T, { x: p.x + 14, y: y0, w: w - 14, h: p.h, r: 8 });
+  metalBlock(g, T, { x: p.x - 8, y: y0 - 7, w: 30, h: p.h + 14, r: 7 });
+}
+
+/** What each kind looks like from the side (a post, a button and a knockout have no body on the board). */
+const PROFILES: Partial<Record<IoPort['kind'], (s: Side) => void>> = {
   jack: jackProfile,
   rj45: rj45Profile,
   hdmi: displayProfile,
   dp: displayProfile,
   usb: usbProfile,
+  usbc: shellProfile,
+  din: shellProfile,
+  dsub: shellProfile,
+  optical: shellProfile,
 };
 
 /**
@@ -205,8 +219,11 @@ export function portProfile(
     });
     return;
   }
-  wallHole(g, T, { wallX, wallW, y0, h: p.h });
-  PROFILES[p.kind]({ g, T, p, m, y0, w, tone: toneOf(T, p.tone) });
+  const profile = PROFILES[p.kind];
+  if (profile) {
+    wallHole(g, T, { wallX, wallW, y0, h: p.h });
+    profile({ g, T, p, m, y0, w, tone: toneOf(T, p.tone) });
+  }
 }
 
 // ---------------------------------------------------------------- plugs

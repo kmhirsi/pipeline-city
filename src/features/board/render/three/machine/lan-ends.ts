@@ -26,13 +26,13 @@ export function routerEnd(o: Outside, { look, tone, rport }: Lead, now: Jack): R
   return seatPlug({ at: [at[0], at[1], at[2] - JACK_SINK], axis: [0, 0, 1] }, fit);
 }
 
-/** The plug the lead's PC end takes for a jack: a card's jack is real, its latch slot up; the board's is a compact one (`jackFace`), as the router's, its latch notch down; the 40G card's QSFP+ cage takes a QSFP+ plug or an adapter, its pull tab down. */
+/** The plug the lead's PC end takes for a jack: a card's jack is real, its latch slot up; the board's is a compact one (`jackFace`), as the router's, its latch notch toward the board; the 40G card's QSFP+ cage takes a QSFP+ plug or an adapter, its pull tab down. */
 export const plugFor =
   ({ look, tone, rport }: Lead, seat: Seat) =>
   (j: Jack) =>
   (): ReturnType<typeof seatPlug> => {
     if (j.port === 'board') {
-      return seatPlug(seat, rj45Plug(rj45Jack(WALL_MM, look.r, tone)));
+      return seatPlug(seat, rj45Plug(rj45Jack(WALL_MM, look.r, tone)), -Math.PI / 2);
     }
     return j.kind === 'qsfp'
       ? seatPlug(seat, cagePlug(qsfpReal(look.r, tone), rport))
