@@ -6,6 +6,7 @@ import type { DexRecord } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import * as contractRules from '../../features/economy/sim/contracts';
 import type * as levelTable from '../../features/economy/sim/levels';
+import type { RepParts } from '../../features/economy/sim/repCause';
 import * as gameInternal from './internal';
 
 export class GameState {
@@ -37,6 +38,8 @@ export class GameState {
   levelTicks: Record<number, number> = {};
   declined = 0;
   expired = 0;
+  /** What makes up `avgTurnaround`, by cause (repCause.ts): the reason of a low reputation. Saved. */
+  repParts: RepParts = {};
   leveledUpAt: number | null = null;
   recentUnlocks: levelTable.ItemInfo[] = [];
   /** Sandbox: the rules level (patience, payout, demand, mix) is pinned here instead of following the score. */

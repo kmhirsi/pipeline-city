@@ -20,6 +20,7 @@ type CounterKey =
   | 'lastCompleted'
   | 'avgTurnaround'
   | 'reputation'
+  | 'reputationReason'
   | 'demandRate'
   | 'expired'
   | 'declined'
@@ -122,6 +123,7 @@ export const freshCounters = (): Pick<Snapshot, CounterKey> => ({
   lastCompleted: null,
   avgTurnaround: 0,
   reputation: 1,
+  reputationReason: null,
   demandRate: 0.1,
   expired: 0,
   declined: 0,

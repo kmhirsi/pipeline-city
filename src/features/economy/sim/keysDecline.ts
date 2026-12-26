@@ -77,7 +77,7 @@ export function declineKey(this: Game, keyId: number): Result<{ keyId: number }>
   }
   // A retired key costs nothing to decline (docs/NETWORK.md "Retired keys"): its client already went online.
   if (!this.sandbox && !taken.retired) {
-    this.avgTurnaround += this.cfg.emaAlpha * (this.targetTurnaround() - this.avgTurnaround);
+    this.countTurnaround('declined', { ticks: this.targetTurnaround() });
   }
   this.note('decline', `declined job ${keyId}${declineNote(this.sandbox, taken.retired)}`);
   return { ok: true, keyId };

@@ -4,7 +4,7 @@ import type { JSX } from 'preact';
 import type { snapshot } from '../../app/store';
 import { lit } from './hudLit';
 import { Icon } from './kit/Icons';
-import { billChip, fmtMoney, fmtNum, isOsActivity, statusChip } from './logic';
+import { billChip, fmtMoney, fmtNum, isOsActivity, reputationChip, statusChip } from './logic';
 import { machineTab, toggleBill, toggleStats } from './state';
 
 type Snap = NonNullable<typeof snapshot.value>;
@@ -27,18 +27,23 @@ export function Cash({ s }: { s: Snap }): JSX.Element {
   );
 }
 
+/** The reputation. When it is low it takes a colour and says why ("too slow: fewer clients"), in the simulation's own reason. */
 export function Reputation({ s }: { s: Snap }): JSX.Element {
-  const perMin = s.demandRate * 60;
+  const c = reputationChip(s);
   return (
-    <div
-      class={`hs ${lit('reputation')}`}
-      data-hud="reputation"
-      title={`Reputation ${fmtNum(s.reputation, 2)}: from how fast you answer. Demand ${fmtNum(perMin, 1)} keys a minute.`}
-    >
+    <div class={`hs ${lit('reputation')}`} data-hud="reputation" title={c.title}>
       <Icon name="star" size={17} class="hs-ico gold" />
       <span class="hs-col">
         <span class="hs-lab">Reputation</span>
-        <span class="hs-val">{fmtNum(s.reputation, 2)}</span>
+        <span class={`hs-val ${c.level}`}>
+          {c.value}
+          {c.why !== '' && (
+            <span class="rep-why">
+              <span>{c.why}:</span>
+              <span>fewer clients</span>
+            </span>
+          )}
+        </span>
       </span>
     </div>
   );

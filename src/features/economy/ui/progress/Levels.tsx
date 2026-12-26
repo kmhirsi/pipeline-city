@@ -29,7 +29,7 @@ function SandboxChip({ m }: { m: ReturnType<typeof levelUi.levelBar> }): JSX.Ele
 }
 
 /**
- * The HUD level bar: level number and name, a thin progress bar to the next threshold and the client base as a fraction.
+ * The HUD level bar: level number and name, the next goal in one line, a thin progress bar to it and the client base as a fraction.
  * Hover explains "client base" in plain words; a click opens the milestone screen. In the sandbox it is a chip
  * ("rules level N") because the sandbox pins the rules level and has no progress.
  */
@@ -49,7 +49,7 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
       data-cue="ui_click"
       data-cue-next="ui_transition_in"
       title={m.tooltip}
-      aria-label={`Level ${m.level}, ${m.name}. Client base ${m.label}. Open the levels`}
+      aria-label={`Level ${m.level}, ${m.name}. Client base ${m.label}. ${m.goal ? `${m.goal.need}: ${m.goal.gain}. ` : ''}Open the levels`}
       onClick={() => {
         openMilestones();
       }}
@@ -61,7 +61,12 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
       </span>
       <i class="hs-sep" aria-hidden="true" />
       <span class="hs-col lvl-goal">
-        <span class="hs-lab">Clients</span>
+        {m.goal && (
+          <span class="lvl-next">
+            <b>{m.goal.need}</b>
+            {m.goal.gain === '' ? '' : `: ${m.goal.gain}`}
+          </span>
+        )}
         <span class="lvl-prog">
           <span class="k-pips" aria-hidden="true">
             {Array.from({ length: n }, (_, i) => (
@@ -70,7 +75,7 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
           </span>
           <span class="lvl-num">
             {m.label}
-            {m.atMax ? ' +' : ''}
+            {m.atMax ? ' clients' : ''}
           </span>
         </span>
       </span>

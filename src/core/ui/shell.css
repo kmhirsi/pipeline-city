@@ -301,7 +301,8 @@
   inset: 0 0 auto;
   z-index: 30;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: 0.37rem;
   align-items: start;
 }
 
@@ -333,6 +334,7 @@
 
   grid-column: 2;
   justify-self: center;
+  max-width: 100%;
 }
 
 .hud-right {
@@ -406,6 +408,15 @@
   margin-left: 0.309rem;
 }
 
+/* Why the reputation is low and what it costs, in the colour of its value: two short lines beside it, so that the level keeps its room. */
+.rep-why {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  margin-left: 0.185rem;
+  font: 600 0.802rem/1 var(--f-cond);
+}
+
 .hs-ico {
   color: var(--k-ink-3);
 }
@@ -476,6 +487,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   align-items: center;
   gap: 0.864rem;
   box-sizing: border-box;
+  min-width: 0;
   height: 100%;
   padding: 0 1.358rem 0 1.235rem;
   border: 0;
@@ -511,6 +523,11 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-violet-ink);
 }
 
+/* (only the goal gives way) */
+.lvl > :not(.lvl-goal) {
+  flex: none;
+}
+
 .lvl-name {
   max-width: 12rem;
   overflow: hidden;
@@ -521,6 +538,21 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+/* The next goal, always in view. It gives way first when the side tabs need the room: its end is cut, the number of clients stands. */
+.lvl-next {
+  overflow: hidden;
+  font: 500 0.926rem/1.2 var(--f-cond);
+  letter-spacing: 0.01em;
+  color: var(--k-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lvl-next b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
 .lvl-prog {
   display: flex;
   align-items: center;
@@ -528,7 +560,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   min-height: 1.235rem;
 }
 
+/* (the cells get narrower before the count is cut) */
+.lvl-prog .k-pips {
+  min-width: 0;
+}
+
 .lvl-num {
+  flex: none;
   font: 500 0.802rem/1 var(--f-mono);
   color: var(--k-ink-2);
   white-space: nowrap;
@@ -1222,6 +1260,14 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 .k-drawer-body :is(.kv, .bar-row) b {
   font: 500 0.864rem/1 var(--f-mono);
   color: var(--k-ink);
+}
+
+.k-drawer-body .kv b.warn {
+  color: var(--c-warn);
+}
+
+.k-drawer-body .kv b.bad {
+  color: var(--c-bad);
 }
 
 /* (the network's cells are flat plates, as every other cell of the shell) */
@@ -3211,6 +3257,17 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     height: 3.2rem;
   }
 
+  /* (an open drawer has the right of this row: the level keeps to the rest) */
+  #hud:has(.k-drawer) .hud-center {
+    max-width: calc(100% - 28rem);
+    margin-right: 27.6rem;
+  }
+
+  #hud:has(.k-drawer[data-tab='trace']) .hud-center {
+    max-width: calc(100% - 31.8rem);
+    margin-right: 31.4rem;
+  }
+
   .hud-lane {
     top: calc(var(--tabs-h, 7.7rem) + 0.37rem);
   }
@@ -3291,15 +3348,32 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .hud-center {
+    position: static;
     flex: 1;
     justify-content: center;
     min-width: 0;
     height: auto;
   }
 
+  #hud:has(.k-drawer) .hud-center,
+  #hud:has(.k-drawer[data-tab='trace']) .hud-center {
+    max-width: none;
+    margin-right: 0;
+  }
+
   .lvl {
     gap: 0.5rem;
     padding: 0 0.4rem;
+  }
+
+  /* (the bar has no room for the next goal: it hangs under it, over the whole width, and says what the count said) */
+  .lvl-next {
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: 0.3rem 0.667rem 0.35rem;
+    border-bottom: 1px solid var(--k-line-2);
+    background: var(--k-plate-solid);
+    text-align: center;
   }
 
   .lvl-n {
@@ -3310,9 +3384,8 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
   .lvl > .hs-col:not(.lvl-goal),
   .lvl > .hs-sep,
-  .lvl-goal > .hs-lab,
   .lvl-chev,
-  .k-pips {
+  .lvl-prog {
     display: none;
   }
 
@@ -3338,7 +3411,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .hud-lane {
-    top: 3.2rem;
+    top: var(--tabs-h, 3.2rem);
   }
 
   .dockbar {

@@ -171,7 +171,7 @@ function applyFailed(this: Game, c: contractsSim.Contract, outcome: SettleOutcom
     this.money = Math.max(0, this.money - penalty);
   }
   const units = outcome === 'lost' ? cfg.lossRepUnits : cfg.breachRepUnits;
-  this.avgTurnaround += this.cfg.emaAlpha * (this.cfg.giveUpTurnaround * this.patience() - this.avgTurnaround) * units;
+  this.countTurnaround('contract', { ticks: this.cfg.giveUpTurnaround * this.patience(), units });
   return penalty;
 }
 

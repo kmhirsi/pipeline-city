@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from '@/worker/game/game';
+import { econ } from '@/worker/game/testkit';
+import * as repCause from './repCause';
+
+const { feedParts, mainCause } = repCause;
+
+/** The average and its parts after each event, from an average of `from`, with a step of 0.3. */
+function fed(from: number, events: [repCause.RepCause, number][]): { avg: number; parts: repCause.RepParts } {
+  let avg = from;
+  let parts: repCause.RepParts = {};
+  for (const [cause, ticks] of events) {
+    avg += 0.3 * (ticks - avg);
+    parts = feedParts(parts, cause, { ticks, weight: 0.3 });
+  }
+  return { avg, parts };
+}
+
+const run = (g: Game, ticks: number): void => {
+  for (let i = 0; i < ticks; i++) {
+    g.advanceBaseTick();
+  }
+};
+
+/** A level 5 game (the target is 120 ticks) with one job in the tray and no arrivals. */
+const oneJob = (): Game => new Game({ seed: 4, preassembled: true, startLevel: 5, economy: econ() });
+
+/** The same with an empty tray, so that no waiting job counts. */
+function noJobs(): Game {
+  const g = oneJob();
+  for (const k of g.tray.waiting()) {
+    g.tray.take(k.id);
+  }
+  return g;
+}
+
+describe('the parts of the turnaround average', () => {
+  it('add up to the average, with the start as the rest', () => {
+    const { avg, parts } = fed(60, [
+      ['slow', 200],
+      ['expired', 180],
+      ['slow', 20],
+    ]);
+    const all = Object.values(parts);
+    const share = all.reduce((s, p) => s + p.share, 0);
+    const ticks = all.reduce((s, p) => s + p.ticks, 0);
+    expect(share).toBeCloseTo(1 - 0.7 ** 3, 9);
+    expect(ticks + (1 - share) * 60).toBeCloseTo(avg, 9);
+  });
+
+  it('name the cause that lifts the average the most over the target', () => {
+    const slow = fed(60, [
+      ['expired', 180],
+      ['slow', 400],
+    ]);
+    expect(mainCause(slow.parts, slow.avg, 60)).toBe('slow');
+    const gone = fed(60, [
+      ['slow', 30], // quick work is not the reason, however often it comes
+      ['expired', 180],
+      ['slow', 30],
+      ['slow', 30],
+    ]);
+    expect(mainCause(gone.parts, gone.avg, 60)).toBe('expired');
+  });
+
+  it('name nothing when the start (or a value set by hand) is what is high', () => {
+    const { avg, parts } = fed(400, [['slow', 70]]);
+    expect(mainCause(parts, avg, 60)).toBeNull();
+    expect(mainCause({}, 60, 60)).toBeNull();
+  });
+});
+
+describe('the reason of a low reputation', () => {
+  it('there is none at the start, and a job left waiting past the target is the first', () => {
+    const g = oneJob();
+    expect(g.snapshot()).toMatchObject({ reputation: 1, reputationReason: null });
+    run(g, 119);
+    expect(g.snapshot().reputationReason).toBeNull();
+    run(g, 6);
+    expect(g.snapshot().reputation).toBeLessThan(1);
+    expect(g.snapshot().reputationReason).toBe('waiting');
+  });
+
+  it('a slow delivery says slow, and quick ones clear it', () => {
+    const g = noJobs();
+    g.countTurnaround('slow', { ticks: 500 });
+    expect(g.snapshot().reputationReason).toBe('slow');
+    for (let i = 0; i < 12; i++) {
+      g.countTurnaround('slow', { ticks: 40 });
+    }
+    expect(g.snapshot().reputation).toBeGreaterThan(1);
+    expect(g.snapshot().reputationReason).toBeNull();
+  });
+
+  it('a full tray says so', () => {
+    const economy = { baseDemandPerTick: 1, queueCap: 2 };
+    const g = new Game({ seed: 3, preassembled: true, startLevel: 5, economy });
+    run(g, 10);
+    expect(g.dropped).toBeGreaterThan(0);
+    expect(g.snapshot().reputationReason).toBe('full');
+  });
+
+  it('a job the machine cannot run says so when its client takes it back', () => {
+    const g = noJobs();
+    g.enqueue({ template: 'secure.sign', cls: 'secure' });
+    run(g, g.deadlineTicks() + 1);
+    expect(g.expired).toBe(1);
+    expect(g.snapshot().reputationReason).toBe('expired');
+  });
+
+  it('survives a save, and an older save without it gives no reason', () => {
+    const g = noJobs();
+    g.countTurnaround('contract', { ticks: 900 });
+    const { repParts, ...older } = g.toSave();
+    expect(Game.fromSave({ ...older, repParts }).snapshot().reputationReason).toBe('contract');
+    const old = Game.fromSave(older).snapshot();
+    expect(old.reputation).toBeLessThan(1);
+    expect(old.reputationReason).toBeNull();
+    const bad = { ...older, repParts: { slow: { share: 'x', ticks: 1 } } };
+    expect(() => Game.fromSave(bad)).toThrow(/repParts/u);
+  });
+});

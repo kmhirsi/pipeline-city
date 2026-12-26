@@ -94,7 +94,7 @@ const savedSandbox = (g: Game): Partial<Pick<Save, 'sandbox' | 'sandboxLevel' | 
       }
     : {};
 
-type ClientFields = 'clientBase' | 'level' | 'levelTicks' | 'declined' | 'expired' | 'jobDex' | 'jobLog';
+type ClientFields = 'clientBase' | 'level' | 'levelTicks' | 'declined' | 'expired' | 'repParts' | 'jobDex' | 'jobLog';
 
 /** A deep copy as the save file holds it: JSON drops `undefined` fields, which `structuredClone` would keep. */
 // oxlint-disable-next-line unicorn/prefer-structured-clone, typescript/no-unsafe-return -- a JSON round trip of a `T` is a `T` for these plain records
@@ -106,6 +106,7 @@ const savedClients = (g: Game): Pick<Save, ClientFields> => ({
   levelTicks: Object.fromEntries(Object.entries(g.levelTicks).map(([k, v]) => [k, v])),
   declined: g.declined,
   expired: g.expired,
+  ...(Object.keys(g.repParts).length > 0 ? { repParts: asSaved(g.repParts) } : {}),
   ...(Object.keys(g.dex).length > 0 ? { jobDex: asSaved(g.dex) } : {}),
   ...(g.jobLog.length > 0 ? { jobLog: asSaved(g.jobLog) } : {}),
 });

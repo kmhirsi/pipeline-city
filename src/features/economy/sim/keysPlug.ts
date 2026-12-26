@@ -140,7 +140,7 @@ export function deliver(this: Game, key: Key, how: string): number {
     this.money += pay; // the sandbox balance is a constant
   }
   this.completed++;
-  this.avgTurnaround += this.cfg.emaAlpha * (turnaround - this.avgTurnaround);
+  this.countTurnaround('slow', { ticks: turnaround });
   this.addClientBase(this.reputation());
   this.lastCompleted = {
     id: key.id,

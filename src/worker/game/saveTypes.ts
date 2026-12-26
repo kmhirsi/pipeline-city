@@ -2,6 +2,7 @@
 
 import type * as boardSim from '../../features/board/sim';
 import type * as contractBook from '../../features/economy/sim/contracts';
+import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
@@ -165,6 +166,8 @@ export interface SaveV6 {
   /** Jobs the player declined (lifetime) and clients that took an unrunnable job back at its deadline. */
   declined?: number;
   expired?: number;
+  /** What makes up `avgTurnaround`, by cause: the reason of a low reputation. Optional and additive, no version bump: absent means not known. */
+  repParts?: RepParts;
   /** Network state (docs/NETWORK.md "Save"). Optional and additive, no version bump: absent means no plan, no router, no cable. */
   net?: SavedNet;
   /** Where the video cable is plugged: absent means the board's HDMI port, else the slot of a GPU card ("pcie1"). Optional and additive, no version bump (docs/SAVE.md). */

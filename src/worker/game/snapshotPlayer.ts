@@ -25,6 +25,7 @@ type RecordPart = Pick<
   | 'lastCompleted'
   | 'avgTurnaround'
   | 'reputation'
+  | 'reputationReason'
   | 'demandRate'
 >;
 
@@ -47,6 +48,7 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
     lastCompleted: game.lastCompleted && { ...game.lastCompleted },
     avgTurnaround: game.avgTurnaround,
     reputation,
+    reputationReason: game.reputationReason(),
     demandRate: game.demand(),
   };
 }

@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import type { Snapshot } from '@/worker/game/game';
+import { snap } from '@/core/ui/testdata';
+import { levelRows } from '../../sim/levels';
+import { levelBar } from './leveluiBar';
+import type { LevelGoal } from './leveluiGoal';
+
+type Level = Snapshot['level'];
+type Row = Level['upcoming'][number];
+
+const bar = (o: Partial<Level>) => levelBar(snap({ level: { ...snap().level, ...o } }));
+
+/** The goal the bar shows; fails the test when it shows none. */
+function goal(o: Partial<Level>): LevelGoal {
+  const g = bar(o).goal;
+  if (!g) {
+    throw new Error('expected a goal');
+  }
+  return g;
+}
+
+/** The levels with one row changed. */
+function rowsWith(level: number, o: Partial<Row>): Row[] {
+  const rows = levelRows();
+  const row = rows[level - 1];
+  if (row) {
+    rows[level - 1] = { ...row, ...o };
+  }
+  return rows;
+}
+
+describe('the next goal', () => {
+  it('says how many clients are left and the two unlocks a player waits for', () => {
+    const o = { level: 4, clientBase: 9.4, floor: 9, next: 40 };
+    expect(goal(o)).toStrictEqual({ need: '31 clients to Level 5', gain: 'Mainstream board, DDR4 128K memory' });
+    expect(bar(o).label).toBe('9 / 40'); // the two numbers agree: 9 and 31 are 40
+  });
+
+  it('counts one client as one, and never says 0 before the level comes', () => {
+    expect(goal({ level: 1, clientBase: 2.2, next: 3 }).need).toBe('1 client to Level 2');
+    expect(goal({ level: 1, clientBase: 3, next: 3 }).need).toBe('1 client to Level 2');
+  });
+
+  it('at the last level it says so', () => {
+    const top = goal({ level: 18, next: null, clientBase: 1402 });
+    expect(top).toStrictEqual({ need: 'Top level', gain: 'every part is open' });
+  });
+
+  it('a level that unlocks nothing promises its pay, or nothing', () => {
+    const l = { level: 4, clientBase: 9, next: 40, payMul: 1 };
+    const paid = rowsWith(5, { unlocks: [], payMul: 1.5 });
+    const same = rowsWith(5, { unlocks: [], payMul: 1 });
+    expect(goal({ ...l, upcoming: paid }).gain).toBe('bigger payouts');
+    expect(goal({ ...l, upcoming: same }).gain).toBe('');
+  });
+
+  it('never promises an item that is only planned', () => {
+    const o = { level: 14, clientBase: 800, next: 900 };
+    expect(goal(o).gain).toBe('Tiny-OoO-W CPU, PSU 1 kW');
+    const unlocks = [{ id: 'board4', name: 'Server board', kind: 'board', planned: true }];
+    expect(goal({ ...o, upcoming: rowsWith(15, { unlocks }) }).gain).not.toContain('Server');
+  });
+
+  it('is one short line at every level, with no brackets', () => {
+    const rows = levelRows();
+    for (const r of rows.slice(1)) {
+      const g = goal({ level: r.level - 1, clientBase: r.threshold - 2, next: r.threshold });
+      expect(g.gain).not.toBe('');
+      expect(`${g.need}: ${g.gain}`).toMatch(/^[^(]{1,62}$/u); // what a 390 px phone and a 1600 px bar have room for
+    }
+  });
+
+  it('the sandbox has no goal', () => {
+    expect(bar({ sandbox: true, level: 7 }).goal).toBeUndefined();
+  });
+});

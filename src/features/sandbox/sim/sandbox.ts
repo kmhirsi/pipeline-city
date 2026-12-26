@@ -162,6 +162,7 @@ export function setReputation(this: Game, value: number): Result<{ reputation: n
   }
   const rep = Math.min(this.cfg.repMax, Math.max(this.cfg.repMin, value));
   this.avgTurnaround = Math.max(1, this.targetTurnaround() / rep);
+  this.repParts = {}; // (no client did this)
   for (const k of this.tray.waiting()) {
     if (this.baseTick - k.arrival > this.avgTurnaround) {
       k.arrival = this.baseTick;

@@ -11,6 +11,7 @@ import type { DexSnap } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type { CoresSnap, PipeSnap, RamMap } from '../../features/cpu/sim/pipesnap';
 import type { EconomyConfig } from '../../features/economy/sim/economy';
+import type { RepReason } from '../../features/economy/sim/repCause';
 import type { Progress } from './save';
 import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, PurchaseSnap, SlotSnap } from './typesBoard';
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
@@ -191,6 +192,8 @@ export interface Snapshot {
   lastCompleted: CompletedInfo | null;
   avgTurnaround: number;
   reputation: number;
+  /** What holds the reputation under 1 (`Game.reputationReason`); null when it is not under 1 or the reason is not known. */
+  reputationReason: RepReason | null;
   /** Key arrivals per base tick right now. */
   demandRate: number;
   /** Installed parts. */
