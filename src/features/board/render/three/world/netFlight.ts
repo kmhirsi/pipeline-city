@@ -5,7 +5,7 @@ import { CASE_Z } from '@/features/room/render/three/roomplan';
 import { CASE, ROUTER_SPOT } from '../../layout/layout';
 import { roomPlates } from '../roomwall';
 import { ROOM_ANGLE } from './consts';
-import { flyTo, flyToRoom } from './flights';
+import { flyBack, flyTo, flyToRoom } from './flights';
 import { inFree } from './view';
 import type { Scope } from './world';
 
@@ -43,7 +43,7 @@ function lensOff(s: Scope) {
     if (back.overview) {
       flyToRoom(s);
     } else {
-      flyTo(s, back.view);
+      flyBack(s, back.view);
     }
   }
 }

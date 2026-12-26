@@ -9,15 +9,11 @@ import * as room3d from '@/features/room/render/three/room3d';
 import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, WEST_X, sunDir } from '@/features/room/render/three/roomplan';
 import * as blender from './blender';
 
-/**
- * What the export reads of the room (`Room3D`): its root, its frame (to set the lights to full power) and light groups, and its blinds
- * (they neither receive nor block).
- */
+/** What the export reads of the room (`Room3D`): its root, its frame (to set the lights to full power) and its light groups. */
 export interface BakeRoom {
   root: THREE.Object3D;
   frame: (f: Parameters<room3d.Room3D['frame']>[0], dt: number) => void;
   lightGroups: () => { id: string; lights: THREE.Light[] }[];
-  blinds: readonly THREE.Object3D[];
 }
 
 const isMesh = (o: THREE.Object3D): o is THREE.Mesh => o instanceof THREE.Mesh;
@@ -99,11 +95,9 @@ class MeshList {
   }
 }
 
-/** The night the bake lights the room at: the desk lamp and the screen on, the blinds up. */
+/** The night the bake lights the room at, with the screen on. */
 const BAKE_FRAME: Parameters<room3d.Room3D['frame']>[0] = {
   hour: 23,
-  lamp: true,
-  blind: false,
   screen: { installed: true, powered: true, live: false, text: '' },
   router: 1,
   isp: 0,
@@ -121,15 +115,12 @@ export function exportRoom(room: BakeRoom, extra: THREE.Object3D[] = []): blende
     e.updateMatrixWorld(true);
   }
   const toRoom = new THREE.Matrix4().copy(room.root.matrixWorld).invert(),
-    blinds = new Set<THREE.Object3D>(room.blinds),
     list = new MeshList(toRoom);
   // (a LOD stand-in, `partlod.ts`, copies meshes that export already: skip it)
   const walk = (root: THREE.Object3D, receivers: boolean): void => {
     const standIn: unknown = root.userData['standIn'];
     if (standIn !== true) {
-      if (!blinds.has(root)) {
-        list.visit(root, receivers);
-      }
+      list.visit(root, receivers);
       for (const c of root.children) {
         walk(c, receivers);
       }

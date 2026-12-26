@@ -68,14 +68,8 @@ export abstract class StageGestures extends StageCableHand {
         g.pinchAt = undefined;
         g.turning = null;
       },
-      // (a press that did not move: a click on a part picks it, as the UI's drag does when it does not move; the side panel opens, empty space lets go of the picked part)
       tap: (at) => {
-        const id = this.status.peek().busy || this.cableDrop || !this.onGrab ? null : this.partAt(at.x, at.y);
-        if (id !== null && id !== '') {
-          this.select(id);
-        } else {
-          this.click(at.x, at.y);
-        }
+        this.padTap(at);
       },
       // (a double click on a part flies to it; on anything else it frames the machine again)
       focus: (at) => {
@@ -89,31 +83,55 @@ export abstract class StageGestures extends StageCableHand {
     };
   }
 
-  /** A press: what a drag from it may lift (a cable's plug, a part), or null. */
+  /** A press that did not move: a click on a plug or a part picks it; the side panel opens, empty space lets go of the picked part. */
+  protected padTap(at: Pt): void {
+    const still = this.status.peek().busy || this.cableDrop !== null,
+      cable = still ? null : this.cableAt(at.x, at.y),
+      id = still || !this.onGrab ? null : this.partAt(at.x, at.y);
+    if (cable !== null && cable !== '') {
+      this.pickPlug(cable);
+    } else if (id !== null && id !== '') {
+      this.select(id);
+    } else {
+      this.click(at.x, at.y);
+    }
+  }
+
+  /**
+   * A press: what a drag from it may lift (a cable's plug, a part), or null. As in the game (`world/press.ts`), a drag over what is fitted moves the
+   * view: with a mouse, click it and then drag it out; with a finger, hold on it. A loose plug lifts as the pointer moves.
+   */
   protected padPress(g: Grip, at: Pt, e: PointerEvent): Grab | null {
     if (this.status.peek().busy || this.cableDrop) {
       return null;
     }
-    // a cable's plug lifts as the pointer moves (a press that does not move is a click); a refused lift (a lead that carries power) goes on as a pan
+    const mouse = e.pointerType === 'mouse';
+    // (a refused lift, of a lead that carries power, goes on as a pan)
     const cable = this.cableAt(at.x, at.y);
     if (cable !== null && cable !== '') {
+      const free =
+        this.plugPicked === `cable.${cable}` || this.snapshot.cables.find((c) => c.id === cable)?.connected !== true;
+      if (mouse && !free) {
+        return null;
+      }
       return {
-        eager: true,
+        eager: free,
         lift: (ev) => {
           this.beginCable(cable, ev);
           const held = this.cableDrop !== null;
           if (held) {
+            this.plugPicked = null;
             giveUp(g.el, ev);
           }
           return held;
         },
       };
     }
-    // a part (the UI's drag takes it): a mouse drag on a small one lifts it. On a finger, and on a part that fills the screen, a drag pans over it and a hold lifts it
+    // a part (the UI's drag takes it): a picked one that fills the screen lifts after a hold
     const id = this.onGrab ? this.partAt(at.x, at.y) : null;
-    if (id !== null && id !== '') {
+    if (id !== null && id !== '' && (!mouse || this.selected.peek() === id)) {
       return {
-        eager: e.pointerType === 'mouse' && !this.big(id),
+        eager: mouse && !this.big(id),
         lift: () => {
           giveUp(g.el, e);
           this.onGrab?.(id, e);

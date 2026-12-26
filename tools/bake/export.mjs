@@ -93,7 +93,6 @@ async function exportIn(p) {
     return exportRoom(
       {
         root: room.root,
-        blinds: room.blinds,
         frame: (f, dt) => {
           room.frame(f, dt);
         },

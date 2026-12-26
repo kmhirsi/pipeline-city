@@ -88,8 +88,6 @@ export interface LitOptions {
   map: threeTypes.Texture;
   /** Units a metre (the receivers' least surface, `MIN_AREA`). */
   metre: number;
-  /** Meshes to leave out (the blinds: they move). */
-  skip?: (o: threeTypes.Object3D) => boolean;
   /** Hears of each material copied for the receivers (one they shared with a mesh the bake does not light): the copy keeps the source's patches. */
   twin?: (src: threeTypes.Material, copy: threeTypes.Material) => void;
 }
@@ -143,15 +141,15 @@ function countUses(meshes: readonly threeTypes.Mesh[]): Uses {
 const posed = (m: threeTypes.Mesh): boolean =>
   ('isInstancedMesh' in m && Boolean(m.isInstancedMesh)) || ('isSkinnedMesh' in m && Boolean(m.isSkinnedMesh));
 
-/** The mesh's material when it can take a lightmap: a plain mesh with one solid material that the caller does not leave out. */
-function materialOf(m: threeTypes.Mesh, options: LitOptions): threeTypes.MeshStandardMaterial | null {
+/** The mesh's material when it can take a lightmap: a plain mesh with one solid material. */
+function materialOf(m: threeTypes.Mesh): threeTypes.MeshStandardMaterial | null {
   const mat = m.material;
-  return posed(m) || Array.isArray(mat) || !solid(mat) || options.skip?.(m) === true ? null : mat;
+  return posed(m) || Array.isArray(mat) || !solid(mat) ? null : mat;
 }
 
 /** The bake's entry for the mesh, by hash and corners; else the mesh itself when it looks like a receiver; else nothing. */
 function lookUp(m: threeTypes.Mesh, { toRoot, byHash, options }: Lookup): Receiver | Unbaked | null {
-  const mat = materialOf(m, options);
+  const mat = materialOf(m);
   if (!mat) {
     return null;
   }

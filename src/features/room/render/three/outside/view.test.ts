@@ -71,11 +71,16 @@ function targetOf(v: OutsideView): threeTypes.WebGLRenderTarget | null {
   return target;
 }
 
-/** The picture's size in its target (the outside camera's crop), and the sides of the target that holds it: whole steps (`picture.ts`). */
+/**
+ * The picture's size in its target (the outside camera's crop), and the sides of the target that holds it: whole steps (`picture.ts`), with room
+ * for a moving eye's margin (32 px on each side at the picture's scale, `cityflow.ts`).
+ */
 function pictureOf(v: OutsideView): { w: number; h: number; held: [number, number] } {
   const w = num(dig(v, 'cam', 'view', 'width')),
-    h = num(dig(v, 'cam', 'view', 'height'));
-  return { w, h, held: [Math.ceil(w / GROW) * GROW, Math.ceil(h / GROW) * GROW] };
+    h = num(dig(v, 'cam', 'view', 'height')),
+    spare = 64 * num(uniformOf(v, 'ss')),
+    side = (px: number): number => Math.ceil((px + spare) / GROW) * GROW;
+  return { w, h, held: [side(w), side(h)] };
 }
 
 /** The kit's materials that glow at night. */
@@ -446,13 +451,13 @@ describe('OutsideView detail', () => {
     low = new OutsideView([0, 0, 10, 10, 0], { detail: 'low' });
   }, 180_000);
 
-  it('lock: High draws on frame 3, with the detail omitted or "high"', () => {
-    expect(ticks(plain)).toBe(3);
-    expect(ticks(high)).toBe(3);
+  it('lock: High draws on every frame, with the detail omitted or "high"', () => {
+    expect(ticks(plain)).toBe(1);
+    expect(ticks(high)).toBe(1);
     expect(meshes(high)).toBe(meshes(plain));
   });
 
-  it('Low: draws on frame LOW_EVERY, not on frame 3', () => {
+  it('Low: draws on frame LOW_EVERY, not on the first', () => {
     expect(ticks(low)).toBe(LOW_EVERY);
   });
 

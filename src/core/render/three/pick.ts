@@ -99,9 +99,16 @@ export const pick = (
 ): threeTypes.Object3D | null => hit(roots, camera, pointer)?.object ?? null;
 
 /**
- * Where the ray under the pointer meets that nearest surface (world), or null: the camera zooms and pans at its depth. `skip`: an object the ray goes through (a plate
- * that only takes a click over a window: the camera's depth is the surface behind it).
+ * That nearest surface (`object`) and where the ray meets it (`point`, world), or null: the camera zooms, pans and turns by it. `skip`: an object the ray goes through (a
+ * plate that only takes a click over a window: the camera's depth is the surface behind it).
  */
+export const pickSurface = (
+  roots: readonly threeTypes.Object3D[],
+  camera: threeTypes.Camera,
+  pointer: PointerRay,
+): { object: threeTypes.Object3D; point: threeTypes.Vector3 } | null => hit(roots, camera, pointer) ?? null;
+
+/** Where the ray meets that surface alone. */
 export const pickPoint = (
   roots: readonly threeTypes.Object3D[],
   camera: threeTypes.Camera,

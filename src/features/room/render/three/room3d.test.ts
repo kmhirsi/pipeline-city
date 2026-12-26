@@ -309,7 +309,7 @@ test('takes the baked bounce and then shares equal materials again, the replaced
 test('the palette merge leaves every mesh the game shows and hides alone (checked from what a frame changes)', async () => {
   const room = new Room3D();
   const frame = (router: number): void => {
-    room.frame({ hour: 12, lamp: false, blind: false, screen: { live: false, text: '' }, router, isp: 0, t: 1 }, 0.016);
+    room.frame({ hour: 12, screen: { live: false, text: '' }, router, isp: 0, t: 1 }, 0.016);
   };
   /** The meshes a camera would draw: shown, and every parent shown. */
   const drawn = (): Set<threeTypes.Object3D> => shownMeshes(room.root);
@@ -340,7 +340,7 @@ test("lights the router's first LAN jack and its WAN jack from the levels of the
   const room = new Room3D();
   const out = { live: false, text: '' };
   const frame = (router: number, net?: jackledsTypes.LinkLevels): void => {
-    room.frame({ hour: 12, lamp: false, blind: false, screen: out, router, isp: 3, t: 1, net }, 0.016);
+    room.frame({ hour: 12, screen: out, router, isp: 3, t: 1, net }, 0.016);
   };
   const glows = (hex: number): number[] => glowsOf(room.root, hex);
   const LINK = 0x58_e0_8a,

@@ -1,6 +1,5 @@
 // The hour's light on the city and the draw of its picture (`view.ts`).
 import type * as threeTypes from 'three';
-import type * as focusTypes from './focus';
 import { lightHour } from './hour';
 import { aimCamera } from './picture';
 import type * as pictureTypes from './picture';
@@ -8,9 +7,13 @@ import { GRID } from './plan';
 import { SUPER, nightLookAt } from './quad';
 import { skyUniformsOf } from './sky';
 import type * as skyTypes from './sky';
+import { SUN_STEPS } from './sunmap';
 import { sunInSky, sunOutside } from './sunway';
 import { ViewState } from './viewstate';
-import type { Look } from './viewtypes';
+import type { Focused, Look } from './viewtypes';
+
+/** The most the traffic moves on in one picture (s). */
+const CATCH_UP = 0.5;
 
 export class CityDraw extends ViewState {
   /** The hour and the clock of the last frame (another city takes the window at them). */
@@ -51,8 +54,9 @@ export class CityDraw extends ViewState {
     const per = fh * (this.lowLamps ? SUPER : size.ss);
     this.facade.pixel.value = (2 * Math.tan((c.fov * Math.PI) / 360)) / c.zoom / per;
     this.dome.position.copy(c.position);
-    // the traffic on to the frame's clock, each car placed for this eye, the signals lit
-    const dt = this.ran < 0 ? 0.1 : this.clock - this.ran;
+    // the traffic on to the frame's clock, each car placed for this eye, the signals lit (after a time out of sight it goes on from where it
+    // was: it does not run after the clock)
+    const dt = this.ran < 0 ? 0.1 : Math.min(CATCH_UP, this.clock - this.ran);
     this.ran = this.clock;
     // (a sun at 0 draws no shadow map: it waits for its first lit frame, `sunmap.ts`)
     const shadowNow = this.sunMap.due(sun.castShadow, sun.intensity);
@@ -62,7 +66,7 @@ export class CityDraw extends ViewState {
     this.fleet.update(Math.max(0, dt), { x: GRID.av0, z: 0 }, seen);
     this.signals.update(this.traffic.t);
     // the leaves' light from behind, in the camera's frame
-    const sd = sunOutside(this.key / 30);
+    const sd = sunOutside(this.key / SUN_STEPS);
     this.leaf.sunView.value.set(sd[0], sd[1], sd[2]).transformDirection(c.matrixWorldInverse);
     return shadowNow;
   }
@@ -70,7 +74,7 @@ export class CityDraw extends ViewState {
   /** One more strip of the clouds' map (`cloudmap.ts`), for the sky to read: before the sky is drawn, into the picture or the environment. */
   protected cloudStep(renderer: threeTypes.WebGLRenderer): void {
     const sky = skyUniformsOf(this.sky.uniforms);
-    this.cloud.step(renderer, { clock: this.clock, sun: sunInSky(this.key / 30), cover: sky.clouds.value }, sky);
+    this.cloud.step(renderer, { clock: this.clock, sun: sunInSky(this.key / SUN_STEPS), cover: sky.clouds.value }, sky);
   }
 
   /** An empty target for a picture of this size. */
@@ -90,7 +94,7 @@ export class CityDraw extends ViewState {
    * What a lens and the air add to a picture: it is soft when the eye looks at a thing in the room (`disc`: the radius of the lens's disc, in the
    * picture's pixels), with a glow round its bright things: the soft picture's own glow where the quad shows it alone.
    */
-  protected develop(renderer: threeTypes.WebGLRenderer, picture: focusTypes.Picture & focusTypes.Lens): void {
+  protected develop(renderer: threeTypes.WebGLRenderer, picture: Focused): void {
     const { disc, soft } = picture,
       u = this.quad.uniforms;
     const blurred = soft > 0 && !this.off.has('focus') ? this.focus.run(renderer, picture, disc) : null;

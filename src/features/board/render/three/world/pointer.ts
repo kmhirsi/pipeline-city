@@ -3,22 +3,33 @@
 import type { Vector3 } from 'three';
 import { INERT_REGIONS } from '@/app/hover';
 import { snapshot } from '@/app/store';
-import { idOf, pick, pickPoint } from '@/core/render/three/pick';
-import { eyeRoom } from '@/features/room/render/three/roomplan';
+import { idOf, pick, pickSurface } from '@/core/render/three/pick';
 import { TARGET_Z0 } from './consts';
 import { ndc, roots } from './anchors';
 import type { Scope } from './world';
-import type { At } from './types';
+import type { At, Object3D } from './types';
+
+/** What the player's hand takes hold of: the surface's point (null: nothing of the room is there, the view is out of the window), and whether it is the machine's (`firm`). */
+interface Hold {
+  p: Vector3 | null;
+  firm: boolean;
+}
 
 /**
- * The surface under a client point (world), if a target may lie there (not on a wall or the floor, not out of the window): a zoom and a pan go at its depth.
- * The shut side panel is glass, and the plate that takes a click on it (`case.side`) is no surface: the ray goes through it to the board, so a zoom and a pan
- * take hold of what is seen (at the plate's depth the board would move slower than the pointer, and a zoom would stop at the glass).
+ * The surface under a client point (world): a zoom, a pan and a turn go by it. The shut side panel is glass, and the plate that takes a click on it (`case.side`) is no
+ * surface: the ray goes through it to the board, so they take hold of what is seen (at the plate's depth the board would move slower than the pointer, and a zoom would
+ * stop at the glass).
  */
-export const anchor = (s: Scope, e: At): Vector3 | null => {
-  const p = pickPoint(roots(s), s.stage.camera, { ...ndc(s, e), skip: (o) => idOf(o) === 'case.side' }),
-    r = eyeRoom();
-  return p && p.z >= TARGET_Z0 && p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1 ? p : null;
+export const surfaceAt = (s: Scope, e: At): Hold => {
+  const h = pickSurface(roots(s), s.stage.camera, { ...ndc(s, e), skip: (o) => idOf(o) === 'case.side' });
+  if (!h || h.point.z < TARGET_Z0) {
+    return { p: null, firm: false };
+  }
+  let o: Object3D | null = h.object;
+  while (o?.parent && o !== s.held.machine?.root) {
+    o = o.parent;
+  }
+  return { p: h.point, firm: s.held.machine !== null && o === s.held.machine.root };
 };
 
 /** The cable a client point means when a press there may take it (`PlugFinder`, shared with Build my PC's stage). `top`: the id the ray meets. */

@@ -14,8 +14,6 @@ function stand() {
   const frame = (tick: number | null, on: boolean) => {
     const f: RoomFrame = {
       hour: 12,
-      lamp: false,
-      blind: false,
       screen: { live: false, text: '' },
       router: on ? 1 : 0,
       isp: 0,

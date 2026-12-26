@@ -252,7 +252,7 @@ function idleHint(h: HintState): string {
   if (!h.open) {
     return 'Click the side panel to reach the parts inside';
   }
-  return 'Drag a part onto the PC, or off it onto the shelf';
+  return 'Drag a part onto the PC, or click one in it to take it out';
 }
 
 /** The one line under the stage: what the player can do now. */

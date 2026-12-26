@@ -1,85 +1,79 @@
-// The view's moves on the pad (board3d.ts): a gesture's start (a flight in the air is caught where it is; a turn goes about what the player
-// looks at), the pan at the grabbed surface's depth, and the turn the room allows.
-import { LIMITS, heightAt, retarget } from '@/core/render/three/camera';
-import { turnReach } from '@/core/render/three/turnreach';
+// The view's moves by the player's hand (board3d.ts): a drag steps the eye aside with the surface it holds, a right drag on the machine walks the
+// eye round what it holds, and a right drag on anything else looks round from where the eye stands. The room's walls alone stop it
+// (`core/render/three/freelook.ts`). The walk by the keys: `walk.ts`.
+import { settled } from '@/core/render/three/camera';
+import { depthTo, lookBy, lookingAt, roundTo, stepBy } from '@/core/render/three/freelook';
 import type { PadHost } from '@/core/render/three/pad';
-import { turnOf } from '@/core/render/three/gesture';
+import { TURN, turnOf } from '@/core/render/three/gesture';
+import { eyeRoom } from '@/features/room/render/three/roomplan';
 import { freeRect } from './anchors';
-import { cancelFlight } from './flights';
-import { anchor } from './pointer';
-import { inRoom, panIn } from './view';
-import type { Scope, Turning } from './world';
+import { byHand } from './flights';
+import { surfaceAt } from './pointer';
+import type { Scope } from './world';
 import type { Pt } from './types';
 
 /** The kind of gesture the pad starts (`PadHost.begin`). */
 type PadKind = Parameters<NonNullable<PadHost['begin']>>[0];
 
-/** The turn the room allows: a wall or a piece of furniture stops it where it is (`turnReach`), the view is never shrunk into one or thrown to its far side. */
-const startTurn = (s: Scope): Turning => ({
-  base: s.cam.goal,
-  ref: inRoom(s, s.cam.goal).height,
-  yaw: s.cam.goal.yaw,
-  pitch: s.cam.goal.pitch,
-});
-const turnStep = (s: Scope, t: Turning, d: { yaw: number; pitch: number }): void => {
-  const want = {
-    yaw: Math.max(-LIMITS.yaw, Math.min(LIMITS.yaw, t.yaw + d.yaw)),
-    pitch: Math.max(LIMITS.pitchMin, Math.min(LIMITS.pitchMax, t.pitch + d.pitch)),
-  };
-  const got = turnReach(t.base, { from: t, to: want }, { fit: (v) => inRoom(s, v), ref: t.ref });
-  t.yaw = got.yaw;
-  t.pitch = got.pitch;
-  s.cam.goal = inRoom(s, { ...t.base, ...got });
-};
+/** A drag across the stage's height looks this many of the lens's own angles round: a close view's narrow lens turns slower. */
+const LOOK = 3;
+/** What is out of the window moves with a drag, and is looked at, as a thing this far off (world units: past the far wall). */
+const FAR = 90_000;
 
-/** A gesture starts about `at`: a flight in the air is caught where it is; a turn goes about the surface under the middle of the free window. */
+/** A gesture starts about `at`: a flight in the air is caught where it is. */
 export function beginMove(s: Scope, kind: PadKind, at: Pt): void {
-  const { cam, grip } = s;
-  cancelFlight(s);
-  cam.atOverview = false;
-  // (a flight in the air is caught where it is)
-  if (cam.flying) {
-    cam.flying = false;
-    cam.goal = inRoom(s, cam.view);
-  }
-  if (kind === 'turn') {
-    // the view turns about what the player looks at: the surface under the middle of the free window
-    const f = freeRect(s),
-      m = anchor(s, { clientX: f.x + f.w / 2, clientY: f.y + f.h / 2 });
-    if (m) {
-      cam.goal = retarget(cam.goal, m.z);
-      cam.view = retarget(cam.view, m.z);
-    }
-    grip.turning = startTurn(s);
+  byHand(s);
+  const { grip, cam } = s,
+    hold = surfaceAt(s, { clientX: at.x, clientY: at.y }),
+    { p, firm } = hold;
+  grip.busy = true;
+  grip.depth = p ? Math.max(1, depthTo(cam.goal, p)) : FAR;
+  grip.pinch = kind === 'pinch' ? hold : null;
+  grip.round = kind === 'turn' && p && firm ? { base: cam.goal, about: p } : null;
+}
+
+/** The grabbed surface follows the pointer: the eye steps aside at its depth. */
+export function panMove(s: Scope, dx: number, dy: number): void {
+  const { cam, grip, stage } = s,
+    k = (grip.depth * 2 * Math.tan((cam.goal.fov * Math.PI) / 360)) / stage.H;
+  cam.goal = stepBy(cam.goal, { right: -dx * k, up: dy * k }, eyeRoom());
+}
+
+/** A turn by a drag of (dx, dy) px: a walk round what it holds, or a look round. */
+export function turnMove(s: Scope, dx: number, dy: number): void {
+  const { cam, grip } = s,
+    { yaw, pitch } = turnOf(dx, dy, s.stage.H);
+  if (grip.round) {
+    cam.goal = roundTo(grip.round.base, grip.round.about, { to: lookBy(cam.goal, { yaw, pitch }), room: eyeRoom() });
     return;
   }
-  const p = anchor(s, { clientX: at.x, clientY: at.y });
-  grip.grabZ = p?.z;
-  grip.pinchAt = kind === 'pinch' ? p : undefined;
+  const k = (LOOK * cam.goal.fov * Math.PI) / 180 / TURN;
+  cam.goal = lookBy(cam.goal, { yaw: yaw * k, pitch: pitch * k });
 }
 
-/** The grabbed surface follows the pointer: the pan goes at its depth. */
-export function panMove(s: Scope, dx: number, dy: number): void {
-  const { cam, grip } = s,
-    k = (grip.grabZ === undefined ? cam.view.height : heightAt(cam.view, grip.grabZ)) / s.stage.H,
-    was = cam.goal;
-  cam.goal = panIn(s, cam.goal, { dx: -dx * k, dy: dy * k });
-  cam.view = {
-    ...cam.view,
-    x: cam.view.x + cam.goal.x - was.x,
-    y: cam.view.y + cam.goal.y - was.y,
-    z: cam.view.z + cam.goal.z - was.z,
-  };
-}
-
-/** A turn by a drag of (dx, dy) px, from the turn's start. */
-export function turnMove(s: Scope, dx: number, dy: number): void {
-  const t = turnOf(dx, dy, s.stage.H);
-  s.grip.turning ??= startTurn(s);
-  turnStep(s, s.grip.turning, t);
-}
-
-/** Two fingers turning: the pinch moves the goal meanwhile, so each twist is a turn of its own from where the goal is now. */
+/** Two fingers twist: the pinch moves the goal meanwhile, so each step is a walk of its own, round what the fingers hold. */
 export function twistMove(s: Scope, rad: number): void {
-  turnStep(s, startTurn(s), { yaw: rad, pitch: 0 });
+  const { cam, grip } = s,
+    about = grip.pinch?.p ?? cam.goal;
+  cam.goal = roundTo(cam.goal, about, { to: lookBy(cam.goal, { yaw: rad, pitch: 0 }), room: eyeRoom() });
+}
+
+/** The gesture is over. */
+export function endMove(s: Scope): void {
+  const { grip } = s;
+  grip.busy = false;
+  grip.pinch = null;
+  grip.round = null;
+}
+
+/** The hand has moved the view, and it rests now: its target goes to what is in the middle of the picture (the window's blur reads how far that is). */
+export function refocus(s: Scope): void {
+  const { cam, grip } = s;
+  if (!grip.stale || grip.busy || grip.walked || !settled(cam.view, cam.goal)) {
+    return;
+  }
+  grip.stale = false;
+  const f = freeRect(s),
+    { p } = surfaceAt(s, { clientX: f.x + f.w / 2, clientY: f.y + f.h / 2 });
+  cam.goal = lookingAt(cam.goal, p ? Math.max(100, depthTo(cam.goal, p)) : FAR);
 }

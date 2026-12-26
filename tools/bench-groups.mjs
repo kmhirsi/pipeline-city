@@ -13,7 +13,7 @@
 //   machine   the case, board, CPU, cooler, RAM, fans, heatsinks, GPU/NPU/NIC/TPM cards, NVMe and SATA drives, PSU, cables and plugs, key stand, and the
 //             screws/rivets (instanced meshes with no part over them). A part that has an id answers for itself; what has none is the case (under the
 //             case's roots), the cables (under the wires group) or the board.
-//   room      the monitor, the window (the city's quad and glass), lamps, the tagged props (blind, key tray, router, ...), and "room static": the merged
+//   room      the monitor, the window (the city's quad and glass), lamps, the tagged props (key tray, router, ...), and "room static": the merged
 //             walls, floor, desk, furniture and clutter (`mergeStatic` makes them one mesh per material cell, so they are not split further; see `topDraws`)
 //   scene     other children of the scene (particles, lens, hand, ...), by the part that owns them
 //   shadow    the shadow passes of the room's lights (by light, from the map it draws into)

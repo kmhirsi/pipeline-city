@@ -44,7 +44,7 @@ export const WEST_X = -40_000,
   FRONT_Z = 70_000;
 /**
  * The back wall's thickness (its reveal), and the glass wall in it (2D y down): floor-to-ceiling glazing from near the west corner to past the
- * case, from a slot under the ceiling (the blinds' pocket) down to a low upstand (10 cm). The city fills the view behind the desk.
+ * case, from a slot under the ceiling (the head rails' pocket) down to a low upstand (10 cm). The city fills the view behind the desk.
  */
 export const WALL_T = 2600;
 export const WINDOW: Rect = {

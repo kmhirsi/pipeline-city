@@ -1,6 +1,6 @@
 import { Matrix4, PerspectiveCamera, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { covers, depthOfPlate, warpOf } from './warp';
+import { covers, warpOf } from './warp';
 import type * as warpTypes from './warp';
 
 const FULL = { x0: -1, y0: -1, x1: 1, y1: 1 };
@@ -16,11 +16,8 @@ function cam(x: number, turn = 0): PerspectiveCamera {
 
 const plateOf = (c: PerspectiveCamera): warpTypes.Plate => ({
   clip: new Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse),
-  near: c.near,
-  far: c.far,
   eye: new Matrix4(),
   frame: '',
-  deep: true,
 });
 
 /** Where `now` sees `p`, as `warpOf` takes it: its place in the frame, and one over its depth. */
@@ -49,15 +46,13 @@ describe("a finished picture seen from this frame's eye", () => {
       plate = plateOf(old),
       warp = warpOf(plate, now),
       p = new Vector3(3, 60, -40),
-      [x, y, z] = depthOfPlate(plate),
-      depth = p.clone().project(old).z * 0.5 + 0.5,
-      away = x / (y - depth * z);
-    expect(away).toBeCloseTo(-p.clone().applyMatrix4(old.matrixWorldInverse).z, 3);
-    const s = seen(now, p),
+      // (what `AWAY` writes: `gl_FragCoord.w`, one over the clip space's w)
+      k = 1 / new Vector4(p.x, p.y, p.z, 1).applyMatrix4(plate.clip).w,
+      s = seen(now, p),
       a = new Vector4(s.x, s.y, 1, 0).applyMatrix4(warp);
     // (the way's last column is what one over the depth adds)
     const b = new Vector4(0, 0, 0, 1).applyMatrix4(warp);
-    expect(a.w / (away - b.w)).toBeCloseTo(s.w, 6);
+    expect((a.w * k) / (1 - b.w * k)).toBeCloseTo(s.w, 6);
   });
 
   it('covers the frame it was drawn for, and not one the eye has turned out of it', () => {

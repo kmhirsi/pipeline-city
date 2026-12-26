@@ -5,6 +5,7 @@ import { attachPad } from '@/core/render/three/paddom';
 import type { Drag3D } from '../drag3d';
 import { gestures } from './gestures';
 import { idAt } from './pointer';
+import { fitted } from './press';
 import type { Scope } from './world';
 
 /** The pad's pointers on the canvas, the hover with them. */
@@ -20,7 +21,8 @@ export function openPointers(s: Scope, lift: Drag3D): ReturnType<typeof attachPa
     hover.value = on ? { id, x: e.clientX, y: e.clientY } : null;
     let cursor = '';
     if (on) {
-      cursor = id.startsWith('cable.') || id.startsWith('key:') ? 'grab' : 'pointer';
+      // (the open hand: a drag takes it at once)
+      cursor = (id.startsWith('cable.') || id.startsWith('key:')) && !fitted(id) ? 'grab' : 'pointer';
     }
     canvas.style.cursor = cursor;
   });

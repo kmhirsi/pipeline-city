@@ -42,7 +42,7 @@ function glowGain(g: Glow): number {
 const glsl = (v: number): string => v.toFixed(4);
 
 /**
- * The daylight that comes through every lantern's paper (the room's frame sets it from the hour and the blinds): paper is not a wall, so by
+ * The daylight that comes through every lantern's paper (the room's frame sets it from the hour): paper is not a wall, so by
  * day it is pale where the room's light alone leaves it brown. It is the shade's look only: it lights nothing.
  */
 export const PAPER_DAY = { value: 0 };
