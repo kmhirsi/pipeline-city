@@ -2,7 +2,7 @@
 // new model at most three times a second while the state stays the same, and at once when the state changes.
 import type { Snapshot } from '@/worker/protocol';
 import { fontsLoaded, ScreenPainter } from './painter';
-import { isGraphics, newMemo, screenModel } from './screenmodel';
+import { newMemo, screenModel } from './screenmodel';
 import type { ScreenImage } from './types';
 
 /** The least gap between two drawings of the same state (ms). */
@@ -10,9 +10,7 @@ const STEP_MS = 300;
 
 /** What must show at once when it changes: the state, not the numbers in it. */
 const stateOf = (s: Snapshot): string =>
-  [s.phase, s.powered, s.monitorLive, s.monitorPowered, s.postFailed, s.plugged?.id, s.keyActivity, s.display].join(
-    '|',
-  );
+  [s.phase, s.powered, s.monitorLive, s.postFailed, s.plugged?.id, s.keyActivity, s.display].join('|');
 
 export class ScreenFeed {
   private readonly painter = new ScreenPainter();
@@ -22,7 +20,7 @@ export class ScreenFeed {
   private seen: { s: Snapshot; px: number; fonts: number } | null = null;
   private image: ScreenImage | null = null;
 
-  /** The screen for `s`, `px` wide, at the time `now` (ms); null without a monitor. */
+  /** The screen for `s`, `px` wide, at the time `now` (ms); null where there is no page to draw on. */
   frame(s: Snapshot, px: number, now: number): ScreenImage | null {
     const { seen } = this,
       fonts = fontsLoaded();
@@ -33,8 +31,7 @@ export class ScreenFeed {
     if (state === this.state && seen?.px === px && now - this.at < STEP_MS) {
       return this.image; // (due at a later frame: `seen` still names the older snapshot)
     }
-    const m = screenModel(s, this.memo);
-    this.image = m && this.painter.show(m, isGraphics(s) ? 'graphics' : 'text', px);
+    this.image = this.painter.show(screenModel(s, this.memo), px);
     this.seen = { s, px, fonts };
     this.state = state;
     this.at = now;

@@ -2,10 +2,10 @@
 // runs out of the plug), its LAN lead from the router's first jack to the case's network port, and a router of another tier builds the cords again.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BakeQueue } from '@/core/render/three/artlod';
+import { NO_RAY } from '@/core/render/three/pick';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { setNet } from '@/features/board/sim/buildnet';
 import { Game } from '@/worker/game/game';
-import type { Snapshot } from '@/worker/protocol';
 import { CASE } from '../layout/layout';
 import { Machine3D } from './machine3d';
 import * as studiowall3d from './studiowall3d';
@@ -27,18 +27,26 @@ const plan = studiowall3d.wallPlan({
   caseW: CASE.w,
   floorY: -(CASE.y + CASE.h) - 140,
 });
-/** The stage's wall, with the monitor's cord let out where a monitor would. */
-const wall = (monitor: boolean): studiowall3d.StageWall => ({
-  plan,
-  monitor: monitor ? { at: [-5856, -5352, 3510], axis: [-0.38, -0.6, -0.7] } : null,
-});
+/** The stage's wall, with the monitor's cord let out where the monitor would. */
+const WALL: studiowall3d.StageWall = { plan, monitor: { at: [-5856, -5352, 3510], axis: [-0.38, -0.6, -0.7] } };
 const dist = (a: readonly number[], b: readonly number[]): number =>
   Math.hypot(must(a[0]) - must(b[0]), must(a[1]) - must(b[1]), must(a[2]) - must(b[2]));
+/** The meshes of a cable that a ray can hit. */
+function pickable(cable: Machine3D['root']['children'][number]): unknown[] {
+  const hit: unknown[] = [];
+  cable.traverse((o) => {
+    if ('isMesh' in o && o.raycast !== NO_RAY) {
+      hit.push(o);
+    }
+  });
+  return hit;
+}
 const game = (): Game => {
   const g = new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true });
   expect(setNet(g, 'router', 'router2').ok).toBe(true);
   return g;
 };
+type Snapshot = ReturnType<Game['snapshot']>;
 const machine = (s: Snapshot, w: studiowall3d.StageWall | null): Machine3D =>
   new Machine3D(s, roomGeo(), {
     q: new BakeQueue(),
@@ -87,7 +95,7 @@ describe("Machine3D on the studio's wall", () => {
   beforeAll(() => {
     const g = game();
     snap = g.snapshot();
-    m = machine(snap, wall(true));
+    m = machine(snap, WALL);
     bare = machine(snap, null);
   });
 
@@ -105,12 +113,15 @@ describe("Machine3D on the studio's wall", () => {
     expect(must(m.rig('pcmains')).seat.at).not.toStrictEqual(must(m.rig('monmains')).seat.at);
   });
 
-  it("leaves the monitor's outlet empty when the stage has no monitor", () => {
-    const g = game();
-    const s = g.snapshot(),
-      m2 = machine(s, wall(false));
-    expect(m2.rig('pcmains')).not.toBeNull();
-    expect(m2.rig('monmains')).toBeNull();
+  it("keeps the monitor's cord plugged and out of the pointer's way: it is no cable of the game", () => {
+    expect(snap.cables.map((c) => c.id)).not.toContain('monmains');
+    for (const on of [m, bare]) {
+      expect(on.cableRuns().find((r) => r.id === 'monmains')?.seated).toBe(true);
+      const cord = must(on.wires.children.find((o) => o.userData['id'] === 'cable.monmains'));
+      expect(pickable(cord)).toStrictEqual([]);
+      const video = must(on.wires.children.find((o) => o.userData['id'] === 'cable.video'));
+      expect(pickable(video)).not.toStrictEqual([]);
+    }
   });
 
   it('runs each mains cord from the plug in the outlet to its device, a cord of one piece', () => {
@@ -156,7 +167,7 @@ describe("Machine3D on the studio's wall", () => {
   it('builds the cords again when the router is another tier, and not when nothing changed', () => {
     const g = game(),
       s2 = g.snapshot(),
-      m3 = machine(s2, wall(true));
+      m3 = machine(s2, WALL);
     const before = must(m3.rig('lan')),
       pc = must(m3.rig('pcmains'));
     m3.syncCables(s2, roomGeo());
@@ -172,7 +183,7 @@ describe("Machine3D on the studio's wall", () => {
   it('ends the LAN lead as its two ports do: an RJ45 plug in a jack, an adapter in the QSFP+ cage that faces a jack, a direct attach lead between two cages', () => {
     // (the PC has the 40G card, its two cages; the board has its RJ45 jack; the router of a tier has RJ45 jacks, the edge router QSFP+ cages)
     const g = game(),
-      mc = machine(g.snapshot(), wall(true));
+      mc = machine(g.snapshot(), WALL);
     const sync = (): void => {
       mc.syncCables(g.snapshot(), roomGeo());
     };

@@ -14,10 +14,10 @@ export abstract class StageMonitor extends StageScenery {
   /** The room's monitor as the stage drives it (`screen`). */
   protected mon: Monitor | null = null;
   /**
-   * The room's own monitor (`Monitor`, props3d.ts) on the stage when the machine has one, tagged for the animation. It works as the room's does (`screen`): on
-   * standby while the PC is off, the game's own screen (boot text, the OS) while it runs, dark with its cord out.
+   * The room's own monitor (`Monitor`, props3d.ts) on the stage, for the case there now (it stands beside it). It works as the room's does (`screen`): on
+   * standby while the PC is off, the game's own screen (boot text, the OS) while it runs. It is no part of the machine: the pointer does not find it.
    */
-  protected syncMonitor(on: boolean): void {
+  protected syncMonitor(): void {
     const { scene } = this.ctx;
     if (this.monitor) {
       scene.remove(this.monitor);
@@ -25,13 +25,10 @@ export abstract class StageMonitor extends StageScenery {
       this.monitor = null;
       this.mon = null;
     }
-    if (!on) {
-      return;
-    }
     // (built where the room puts it, then moved so its foot's middle stands on the stage's origin, beside the case and turned to the camera)
     const g = tag(new Group(), 'monitor'),
       m = new Monitor(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 });
-    m.set({ installed: true, powered: this.snapshot.monitorPowered, live: false, text: '' });
+    m.set({ live: false, text: '' });
     m.root.position.set(-(MONITOR.x + MONITOR.w / 2), DESK_Y, MONITOR_AT.rootZ);
     g.add(m.root);
     g.position.set(CASE_RECT.x + MONITOR_AT.dx, -(CASE_RECT.y + CASE_RECT.h), BOARD_Z + MONITOR_AT.dz);
@@ -43,7 +40,7 @@ export abstract class StageMonitor extends StageScenery {
 
   /**
    * One frame of the screen, as the game's does (`board3d.ts`): the board's live layer runs at the world's pace for the machine's speed while it is on (its packets,
-   * lights and replay: `BoardLive3D`) and draws the monitor's picture; the monitor shows it when the cord is in and the PC drives it, and its standby card otherwise.
+   * lights and replay: `BoardLive3D`) and draws the monitor's picture; the monitor shows it while the PC drives it, and its standby card otherwise.
    */
   protected screen(s: Snapshot, dt: number): void {
     const on = s.powered,
@@ -54,12 +51,7 @@ export abstract class StageMonitor extends StageScenery {
     if (!m) {
       return;
     }
-    m.set({
-      installed: true,
-      powered: s.monitorPowered,
-      live: s.monitorLive && s.monitorPowered && on && s.display !== '',
-      text: s.display ?? '',
-    });
+    m.set({ live: s.monitorLive && on && s.display !== '', text: s.display ?? '' });
     m.useLive(this.live.screen);
   }
 }

@@ -107,7 +107,7 @@ export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
   PAPER_DAY.value = PAPER_DAY_K * day * open;
   deskLamp(room, f.lamp);
   const { dusk, led, bedside } = eveningLamps(room, f.hour);
-  room.lightKey = `${room.sunKey >> 1}|${f.lamp}|${Math.round(room.blindK * 6)}|${f.screen.powered}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
+  room.lightKey = `${room.sunKey >> 1}|${f.lamp}|${Math.round(room.blindK * 6)}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
   deviceStep(room, f, dt);
   steam(room.cup, f.t);
 }

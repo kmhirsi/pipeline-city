@@ -57,7 +57,7 @@ export function housing(R: threeTypes.Group, p: MonitorPlan, mats: MonitorMats):
 }
 
 /** The vents across the hump's top, two rows of slots either side of the boss. */
-export function vents(p: Pick<MonitorPlan, 'hump' | 'boss'>, dark: threeTypes.Material): threeTypes.Object3D {
+function vents(p: Pick<MonitorPlan, 'hump' | 'boss'>, dark: threeTypes.Material): threeTypes.Object3D {
   const capZ = p.hump.z0,
     h = p.hump.r,
     b = p.boss.r;

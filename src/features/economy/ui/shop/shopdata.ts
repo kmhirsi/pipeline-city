@@ -1,14 +1,14 @@
 // The shop and the inventory's category icons, pure logic: every kind of item the game sells, in the order a build meets them.
 
 import { BOARD_TIERS, CASE_TIERS, getSpec, specsOfKind } from '@/features/board/sim/specs';
-import type { DeviceKind } from '@/features/board/sim/specTypes';
 import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import { KIND_LABEL } from '@/core/ui/logic';
 import * as picker from './picker';
+import type { SelectedKind, SoldKind } from './pickerTypes';
 
-export type ShopKind = DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp';
+export type ShopKind = SelectedKind;
 
 /** One picture per category, so the inventory and the shop read without words. */
 export const KIND_ICON: Record<ShopKind, picker.IconName> = {
@@ -17,7 +17,6 @@ export const KIND_ICON: Record<ShopKind, picker.IconName> = {
   cooler: 'tower',
   fan: 'fan',
   psu: 'bolt',
-  display: 'screen',
   storage: 'disk',
   board: 'board',
   case: 'case',
@@ -42,7 +41,6 @@ export const SHOP_ORDER: ShopKind[] = [
   'radiator',
   'ram',
   'psu',
-  'display',
   'storage',
   'vrm-sink',
   'ram-sink',
@@ -71,7 +69,6 @@ export const kindLabel = (k: string): string => {
 const RAIL_LABEL: Partial<Record<ShopKind, string>> = {
   board: 'Board',
   psu: 'Power',
-  display: 'Monitor',
   storage: 'Drive',
   nic: 'Network',
   gpu: 'Graphics',
@@ -93,7 +90,6 @@ const RAIL_TAG: Partial<Record<ShopKind, string>> = {
   radiator: 'RAD',
   ram: 'MEM',
   psu: 'PSU',
-  display: 'MON',
   storage: 'SSD',
   'vrm-sink': 'VRM',
   'ram-sink': 'RSK',
@@ -155,9 +151,9 @@ export interface GalleryGroup {
 }
 
 /** The device kinds the studio screens list, in the shop's order (so the Gallery, Build my PC and the shop agree on where a category sits). */
-const GALLERY_KINDS = SHOP_ORDER.filter((k): k is DeviceKind => hasModel(k) && k !== 'case' && k !== 'router');
+const GALLERY_KINDS = SHOP_ORDER.filter((k): k is SoldKind => hasModel(k) && k !== 'case' && k !== 'router');
 
-/** Every category of the studio screens, cases and boards first, the router last (the one network prop with a model): the Gallery's rail and Build my PC's shelf (which has no monitor) take their order from it. */
+/** Every category of the studio screens, cases and boards first, the router last (the one network prop with a model): the Gallery's rail and Build my PC's shelf take their order from it. */
 export const STUDIO_KINDS: readonly string[] = ['case', 'board', ...GALLERY_KINDS, 'router'];
 
 /** Every part the showcase can build, by category (cases first, as the shop lists them): the gallery's list, and the shop's stills (`tools/stills.mjs`). */

@@ -108,7 +108,7 @@ describe('the desk follows the case', () => {
       setLayoutTier(t, t);
       const g = roomGeo(),
         by = MONITOR.y + MONITOR.h;
-      expect(by + MON_STAND).toBeCloseTo(g.ys, 6); // the foot ends on the desk top (monitorArt: 400 design units under the bezel)
+      expect(by + MON_STAND).toBeCloseTo(g.ys, 6); // the foot ends on the desk top (1200 units under the bezel)
       expect(MONITOR.x + MONITOR.w).toBeCloseTo(MONITOR_EAST, 6);
       expect(CASE.x - MONITOR_EAST).toBeGreaterThan(2000); // room between them for the mug and the cables
       expect(MONITOR.w / CASE.w).toBeGreaterThan(0.75); // (a Full tower, with room for a 45 mm radiator behind its front fans and an 8-bay drive cage, is deeper, as a Define 7 XL)

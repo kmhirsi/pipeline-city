@@ -111,8 +111,8 @@ export interface SavedNet {
   spool: SavedKey[];
 }
 
-export interface SaveV5 {
-  version: 5;
+export interface SaveV6 {
+  version: 6;
   /** Seed the machine was created with (kept for reference; the live stream is `prngState`). */
   seed: number;
   /** Machine PRNG state (one uint32). */
@@ -188,7 +188,13 @@ export interface SaveV5 {
   bill?: SavedBill;
 }
 
-export type Save = SaveV5;
+export type Save = SaveV6;
+
+/** The shape when the monitor was a part the player owned (v5): its milestone, and its cord among the cables. Only the migration reads it. */
+export interface SaveV5 extends Omit<SaveV6, 'version' | 'progress'> {
+  version: 5;
+  progress: Progress & { monitorInstalled?: boolean };
+}
 
 /** The shape before fans were parts of their own (v4): the same fields. Only the migration reads it. */
 export interface SaveV4 extends Omit<SaveV5, 'version'> {

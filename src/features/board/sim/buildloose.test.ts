@@ -53,12 +53,12 @@ const step = (g: Game, loads: Record<string, number>): ThermalModel => {
 describe('Build my PC fits by shape alone', () => {
   it('a part that overloads the supply goes in, where a sandbox game refuses it', () => {
     // 40 W supply, a 35 W CPU and a 3 W monitor: the memory (7 W) makes it 45 W
-    const strict = rig(['psu0', 'cpu2', 'display0'], false),
-      loose = rig(['psu0', 'cpu2', 'display0'], true);
+    const strict = rig(['psu0', 'cpu2'], false),
+      loose = rig(['psu0', 'cpu2'], true);
     expect(refusal(put(strict, 'ram2'))).toMatch(/PSU gives 40 W/u);
     expect(put(loose, 'ram2')).toMatchObject({ ok: true });
     // (a supply too small for what is in is fitted as well)
-    const weak = rig(['cpu2', 'ram2', 'display0'], true);
+    const weak = rig(['cpu2', 'ram2'], true);
     expect(put(weak, 'psu0')).toMatchObject({ ok: true });
     // (and a swap for the smaller one)
     expect(put(weak, 'psu1')).toMatchObject({ ok: true });
@@ -99,7 +99,7 @@ describe('Build my PC fits by shape alone', () => {
   it('says what the machine will do, as the thermal model does: slows when a little short, trips when far short', () => {
     // 45 W of parts on a 40 W supply, and the regulators waste some more: every part runs at the supply's share of that draw
     const flat = { cpu: 1, ram: 1, gpu: 1, npu: 1 };
-    const brown = rig(['psu0', 'cpu2', 'ram2', 'display0'], true);
+    const brown = rig(['psu0', 'cpu2', 'ram2'], true);
     const slow = checkCompat(brown.board).find((i) => i.id === 'psu-brownout');
     expect(slow).toMatchObject({ severity: 'warn', limit: 40 });
     expect(must(slow).value).toBeGreaterThan(45); // (the regulators' loss is in it)
@@ -108,14 +108,14 @@ describe('Build my PC fits by shape alone', () => {
     expect(th.power.psuFactor).toBeCloseTo(40 / must(must(slow).value), 2);
     expect(must(slow).message).toContain(`${Math.round(th.power.psuFactor * 100)}% of its speed`);
     // far over: past one and a half times the supply
-    const far = rig(['psu0', 'cpu2', 'ram2', 'display0', 'gpu1'], true);
+    const far = rig(['psu0', 'cpu2', 'ram2', 'gpu1'], true);
     const trip = checkCompat(far.board).find((i) => i.id === 'psu-trip');
     expect(trip).toMatchObject({ severity: 'error', limit: 60 });
     expect(must(trip).value).toBeGreaterThan(85);
     expect(checkCompat(far.board).some((i) => i.id === 'psu-brownout')).toBe(false);
     expect(step(far, flat).power).toMatchObject({ tripped: true, off: true });
     // within the rating: neither
-    const fine = rig(['psu1', 'cpu2', 'ram2', 'display0'], true);
+    const fine = rig(['psu1', 'cpu2', 'ram2'], true);
     expect(checkCompat(fine.board).map((i) => i.id)).not.toStrictEqual(expect.arrayContaining(['psu-brownout']));
     expect(step(fine, { cpu: 1 }).power).toMatchObject({ tripped: false, psuFactor: 1 });
   });

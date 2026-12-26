@@ -165,7 +165,6 @@ const cases: Case[] = [
   },
   { name: 'a case fan', setup: none, pick: (d) => d.kind === 'fan' && !d.slot.includes('.') },
   { name: 'the power supply', setup: none, pick: (d) => d.kind === 'psu' },
-  { name: 'a monitor', setup: none, pick: (d) => d.kind === 'display' },
   {
     name: 'a TPM',
     setup: (g) => {

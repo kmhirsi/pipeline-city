@@ -4,13 +4,12 @@ import { getIspSpec, getRouterSpec } from '../../network/sim';
 import { getOsSpec } from '../../os/sim';
 import * as boardSim from '../../board/sim';
 
-/** Every kind of device the shop sells. */
+/** Every kind of device the shop sells (all but the display: the monitor is part of the desk). */
 const DEVICE_KINDS: boardSim.DeviceKind[] = [
   'cpu',
   'ram',
   'psu',
   'cooler',
-  'display',
   'storage',
   'vrm-sink',
   'ram-sink',
@@ -45,14 +44,19 @@ export function boardTierOf(id: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
+/** The list price of an item the player can own, or undefined for anything else. */
 export function offerPrice(id: string): number | undefined {
   const t = boardTierOf(id);
   const c = caseTierOf(id);
   if (c !== undefined) {
     return boardSim.CASE_TIERS[c]?.price;
   }
+  const device = boardSim.getSpec(id);
+  if (device?.kind === 'display') {
+    return undefined; // (the desk's monitor: not for sale)
+  }
   return t === undefined
-    ? (boardSim.getSpec(id)?.price ?? getOsSpec(id)?.price ?? getRouterSpec(id)?.price ?? getIspSpec(id)?.price)
+    ? (device?.price ?? getOsSpec(id)?.price ?? getRouterSpec(id)?.price ?? getIspSpec(id)?.price)
     : boardSim.BOARD_TIERS[t]?.price;
 }
 

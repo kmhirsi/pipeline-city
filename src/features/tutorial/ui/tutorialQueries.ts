@@ -6,7 +6,7 @@ import { getOsSpec } from '../../os/sim';
 import type { Snapshot } from '@/worker/game/game';
 import type { Progress } from '@/worker/game/save';
 
-const PART_KINDS = new Set(['cpu', 'ram', 'psu', 'cooler', 'display', 'board']);
+const PART_KINDS = new Set(['cpu', 'ram', 'psu', 'cooler', 'board']);
 /**
  * A bought upgrade that is still waiting to be fitted: a part in the inventory that is a higher tier than the best one
  * installed of its kind (on a one-DIMM board it swaps with the old stick, which then returns to the inventory as a lower tier).
@@ -100,18 +100,19 @@ export const cpuFanFitted = (s: Snapshot): boolean => {
 };
 
 interface BuildCable {
-  id: 'atx' | 'cpu' | 'cpufan' | 'video';
+  id: 'atx' | 'cpu' | 'pcmains' | 'cpufan' | 'video';
   flag: keyof Progress | null;
   end: string;
 }
 /**
  * The cables of the first build, by cable id and the progress flag that says each is in (the fan cable has none: the
- * cable list says). The supply's two (`atx`, `cpu`) go in with it: the player plugs them only after pulling one out, or
+ * cable list says). The supply's own (`atx`, `cpu`, `pcmains`) go in with it: the player plugs them only after pulling one out, or
  * in an old save.
  */
 export const CABLES: BuildCable[] = [
   { id: 'atx', flag: 'atxConnected', end: 'psu' },
   { id: 'cpu', flag: 'cpuPowerConnected', end: 'psu' },
+  { id: 'pcmains', flag: 'mainsConnected', end: 'psu' },
   { id: 'cpufan', flag: null, end: 'cooler' },
   { id: 'video', flag: 'videoConnected', end: 'monitor' },
 ];

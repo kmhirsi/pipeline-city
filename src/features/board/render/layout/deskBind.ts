@@ -9,16 +9,14 @@ import * as caseBind from './caseBind';
 type Rect = base.Rect;
 
 // ---- monitor (west of the board, big, 16:9 screen) ----
-/** The monitor is drawn and laid out at its design size (`MONITOR_D`, its screen `SCREEN_D`) and scaled by this factor: a 27 inch monitor (14,073 units, 612 mm at the machine's 23 units a mm, as every PC part; its 3D bodies are `monitor3d.ts` and `monitorterm.ts`) next to the case. */
+/** The monitor is drawn and laid out at its design size (`MONITOR_D`, its screen `SCREEN_D`) and scaled by this factor: a 27 inch monitor (14,073 units, 612 mm at the machine's 23 units a mm, as every PC part; its 3D body is `monitor3d.ts`) next to the case. */
 export const MONITOR_K = 3.82;
 /** The monitor's design size: a border of 42 round the screen (7 mm), a chin of 76 under it. */
-export const MONITOR_D: { w: number; h: number; border: number } = { w: 3684, h: 2143, border: 42 };
-/** The place the text monitor takes in it at the design size, on the same middle and bottom edge (548 x 320 mm; its shell is narrower: `monitorterm.ts`). */
-export const TEXT_D: { w: number; h: number } = { w: 3300, h: 1927 };
+const MONITOR_D: { w: number; h: number; border: number } = { w: 3684, h: 2143, border: 42 };
 /** The monitor's east edge: the gap between it and the case holds the mug, then the cables' trunks by the case's rear wall. */
 export const MONITOR_EAST: number = boardlayout.IO_X - 2300;
 /** The screen's design size (16:9; a 27 inch picture, 598 x 336 mm). */
-export const SCREEN_D: { w: number; h: number } = { w: 3600, h: 2025 };
+const SCREEN_D: { w: number; h: number } = { w: 3600, h: 2025 };
 /** Furniture that follows the case tier (the desk top is where the case's feet stand): the feet, the desk slab's thickness and the height of the space under it. */
 export const FOOT = 110,
   DESK_SLAB = 340,
@@ -32,7 +30,7 @@ export let DESK_Y = 3610,
 const MONITOR_W = MONITOR_D.w * MONITOR_K,
   MONITOR_H = MONITOR_D.h * MONITOR_K;
 export let MONITOR: Rect = { x: MONITOR_EAST - MONITOR_W, y: -6450, w: MONITOR_W, h: MONITOR_H };
-/** The graphics monitor's screen on a monitor's rect (the text monitor's own is `monitorterm.ts` `textScreen`). */
+/** The screen on the monitor's rect. */
 const screenOn = (m: Rect): Rect => ({
   x: m.x + MONITOR_D.border * MONITOR_K,
   y: m.y + MONITOR_D.border * MONITOR_K,

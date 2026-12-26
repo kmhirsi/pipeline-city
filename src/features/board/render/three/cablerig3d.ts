@@ -42,6 +42,8 @@ export interface CableRig {
   looks?: readonly wires3dTypes.Look[];
   /** The case's own lead (`panelRigs`), not the game's: no cable of the sim, no run of the power lens, nothing to pick. The stage plugs and pulls it for the show. */
   inert?: boolean;
+  /** Plugged in for good (the monitor's mains cord): drawn, and a run of the power lens, but nothing to pick. */
+  still?: boolean;
   env: wires3dTypes.Env;
   /** Where each strand leaves its grommet or its device (into the cable). */
   fixed: ropeTypes.RopeEnd[];

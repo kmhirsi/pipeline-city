@@ -8,12 +8,9 @@ export function filled<T extends string | number>(v: T | null | undefined): v is
 }
 
 /** The stable ids of the 3D scene, by the kind of device each stands for. */
-const STABLE = new Map([
-  ['psu', 'psu'],
-  ['monitor', 'display'],
-]);
+const STABLE = new Map([['psu', 'psu']]);
 
-/** The installed device an id of the 3D scene stands for (its own id, or the stable `psu` / `monitor`), or null. */
+/** The installed device an id of the 3D scene stands for (its own id, or the stable `psu`), or null. Never the monitor: it stays on the desk. */
 export function deviceOf(id: string | null, s: Snapshot | null): Dev | null {
   if (!filled(id) || !s) {
     return null;
@@ -25,9 +22,10 @@ export function deviceOf(id: string | null, s: Snapshot | null): Dev | null {
   return (
     s.devices.find(
       (d) =>
-        d.id === id ||
-        (kind !== null && d.kind === kind) ||
-        (part !== null && (d.slot === part || (part === 'cpu' && d.kind === 'cpu'))),
+        d.kind !== 'display' &&
+        (d.id === id ||
+          (kind !== null && d.kind === kind) ||
+          (part !== null && (d.slot === part || (part === 'cpu' && d.kind === 'cpu')))),
     ) ?? null
   );
 }

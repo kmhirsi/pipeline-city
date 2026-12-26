@@ -178,7 +178,7 @@ function commonBits(spec: specs.DeviceSpec): string[] {
   if (spec.kind !== 'psu') {
     bits.push(`${spec.idleW}-${spec.loadW} W`);
   }
-  if (spec.kind === 'cpu' || spec.kind === 'ram' || spec.kind === 'display') {
+  if (spec.kind === 'cpu' || spec.kind === 'ram') {
     bits.push(`throttle ${spec.thermal.throttleC} C, unstable ${spec.thermal.unstableC} C`);
   }
   return bits;
@@ -190,7 +190,6 @@ export const SLOT_PLAIN: Record<string, string> = {
   atx: 'power supply bay: drag a power supply here',
   'atx-plus': 'power supply bay (ATX+): drag a big power supply here',
   cooler: 'cooler mount: mounts on the CPU',
-  display: 'monitor port: drag a monitor here',
   pcie: 'expansion slot (PCIe): drag a card here',
   sata: 'drive bay (SATA): drag a drive here',
   m2: 'M.2 slot (fast NVMe drives): drag a drive here',

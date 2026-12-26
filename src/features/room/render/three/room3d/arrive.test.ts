@@ -6,34 +6,31 @@ import type { RoomFrame } from './types';
 
 const DT = 1 / 60;
 
-/** A room with a monitor and a router that stand at a height of 100, and what steps it to a game's tick. */
+/** A room with a router that stands at a height of 100, and what steps it to a game's tick. */
 function stand() {
-  const room = new RoomParts(),
-    monitor = { root: new Group() };
+  const room = new RoomParts();
   room.routerBody = new Group();
-  monitor.root.position.y = 100;
   room.routerBody.position.y = 100;
-  Object.assign(room, { monitor });
   const frame = (tick: number | null, on: boolean) => {
     const f: RoomFrame = {
       hour: 12,
       lamp: false,
       blind: false,
-      screen: { installed: on, powered: on, live: false, text: '' },
+      screen: { live: false, text: '' },
       router: on ? 1 : 0,
       isp: 0,
       t: 0,
       tick,
     };
-    return { ...arriveStep(room, f, DT), y: monitor.root.position.y, routerY: room.routerBody.position.y };
+    return { ...arriveStep(room, f, DT), y: room.routerBody.position.y };
   };
   return { frame };
 }
 
-const REST = { monitor: true, router: true, screen: 1, status: 1, y: 100, routerY: 100 };
+const REST = { router: true, status: 1, y: 100 };
 
-describe('the monitor and the router come and go', () => {
-  it('a loaded game shows them on their places at once, with their lights', () => {
+describe('the router comes and goes', () => {
+  it('a loaded game shows it on its place at once, with its light', () => {
     const { frame } = stand();
     expect(frame(500, true)).toStrictEqual(REST);
     expect(frame(501, true)).toStrictEqual(REST);
@@ -54,8 +51,8 @@ describe('the monitor and the router come and go', () => {
       ys = all.map((s) => s.y);
     expect(ys[0]).toBeGreaterThan(300);
     expect(ys).toStrictEqual(ys.toSorted((a, b) => b - a));
-    expect(all[0]?.screen).toBeLessThan(0.05);
-    expect(all[9]?.screen).toBeGreaterThan(0.3);
+    expect(all[0]?.status).toBeLessThan(0.05);
+    expect(all[9]?.status).toBeGreaterThan(0.3);
     expect(all.at(-1)).toStrictEqual(REST);
   });
 
@@ -63,9 +60,9 @@ describe('the monitor and the router come and go', () => {
     const { frame } = stand();
     frame(1, true);
     const all = Array.from({ length: 20 }, () => frame(2, false));
-    expect(all[0]).toMatchObject({ monitor: true, router: true });
+    expect(all[0]).toMatchObject({ router: true });
     expect(all[8]?.y).toBeGreaterThan(200);
-    expect(all[14]).toMatchObject({ monitor: false, router: false });
-    expect(all.at(-1)).toMatchObject({ screen: 0, status: 0 });
+    expect(all[14]).toMatchObject({ router: false });
+    expect(all.at(-1)).toMatchObject({ status: 0 });
   });
 });

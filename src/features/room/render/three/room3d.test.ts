@@ -304,33 +304,22 @@ test('takes the baked bounce and then shares equal materials again, the replaced
   expect(room.envs.mats.has(a.material)).toBe(true);
 });
 
-// (a) lock: `frame` shows and hides parts by the game's state (a router, a monitor). The palette merge after the bake must not take any mesh whose
+// (a) lock: `frame` shows and hides parts by the game's state (a router). The palette merge after the bake must not take any mesh whose
 // shown state the game changes: a merged copy would stay drawn. The test finds those meshes by running the frame in both states, not by name.
 test('the palette merge leaves every mesh the game shows and hides alone (checked from what a frame changes)', async () => {
   const room = new Room3D();
-  const frame = (installed: boolean, router: number): void => {
-    room.frame(
-      {
-        hour: 12,
-        lamp: false,
-        blind: false,
-        screen: { installed, powered: installed, live: false, text: '' },
-        router,
-        isp: 0,
-        t: 1,
-      },
-      0.016,
-    );
+  const frame = (router: number): void => {
+    room.frame({ hour: 12, lamp: false, blind: false, screen: { live: false, text: '' }, router, isp: 0, t: 1 }, 0.016);
   };
   /** The meshes a camera would draw: shown, and every parent shown. */
   const drawn = (): Set<threeTypes.Object3D> => shownMeshes(room.root);
-  frame(true, 1);
+  frame(1);
   const on = drawn();
-  frame(false, 0);
+  frame(0);
   const off = drawn();
   const flips = [...on].filter((o) => !off.has(o));
-  expect(flips.length).toBeGreaterThan(1); // (the router and the monitor)
-  frame(true, 1);
+  expect(flips.length).toBeGreaterThan(0); // (the router)
+  frame(1);
   await room.ready;
   const merged = new Set<threeTypes.Object3D>();
   room.root.traverse((o) => {
@@ -341,7 +330,7 @@ test('the palette merge leaves every mesh the game shows and hides alone (checke
   expect(merged.size).toBeGreaterThan(0); // (the merge ran)
   expect(flips.filter((o) => merged.has(o))).toStrictEqual([]);
   // and nothing the merge made stands drawn once the game hides them
-  frame(false, 0);
+  frame(0);
   expect(flips.filter((o) => drawn().has(o))).toStrictEqual([]);
 });
 
@@ -349,7 +338,7 @@ test('the palette merge leaves every mesh the game shows and hides alone (checke
 // of the link, as `LinkLeds` turns them into levels, are all that lights them, and the merges leave their lamps alone.
 test("lights the router's first LAN jack and its WAN jack from the levels of the link, and no other", async () => {
   const room = new Room3D();
-  const out = { installed: false, powered: false, live: false, text: '' };
+  const out = { live: false, text: '' };
   const frame = (router: number, net?: jackledsTypes.LinkLevels): void => {
     room.frame({ hour: 12, lamp: false, blind: false, screen: out, router, isp: 3, t: 1, net }, 0.016);
   };

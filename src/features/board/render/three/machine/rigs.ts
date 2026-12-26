@@ -30,10 +30,11 @@ export function placeRig(m: MachineParts, kind: string, seated?: boolean): boole
   }
   built.group.visible = !m.unrun.has(kind);
   b.g.add(built.group);
-  // (the case's own lead is nothing to pick, and no run of the power lens: it carries no power)
-  if (rig.inert === true) {
+  if (rig.inert === true || rig.still === true) {
     built.group.traverse(seeThrough);
-  } else {
+  }
+  // (the case's own lead is no run of the power lens: it carries no power)
+  if (rig.inert !== true) {
     m.runs.set(kind, {
       id: kind,
       strands: inFlowOrder(built.strands, rig.power),

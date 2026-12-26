@@ -264,7 +264,7 @@ export function ramArt(T: Theme, spec: RamSpec): Part {
 export const sinkFanRect = (kind: 'vrm-sink' | 'ram-sink'): layout.Rect =>
   kind === 'ram-sink' ? layout.RAM_FAN : layout.VRM_FAN;
 
-// (the cooler and the AIO's radiator are in cooler.ts; the sinks, the boxed PSU and the monitor are in sinkArt.ts, psuBoxArt.ts and monitorArt.ts)
+// (the cooler and the AIO's radiator are in cooler.ts; the sinks and the boxed PSU are in sinkArt.ts and psuBoxArt.ts)
 
 // ---------------------------------------------------------------- PSU (below the board)
 /** The PSU fan seen edge-on: a slab in the unit's bottom face (it draws air up from under the case). */

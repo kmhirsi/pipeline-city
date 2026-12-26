@@ -64,7 +64,7 @@ function rig(
   o: { clock?: number; cooler?: string; sink?: string | undefined; psu?: string } = {},
 ): simTypes.Board {
   const b = createBoard(tier);
-  for (const s of [cpu, 'ram0', 'display0', o.cooler ?? 'cooler1', o.psu ?? (tier >= 2 ? 'psu2' : 'psu1')]) {
+  for (const s of [cpu, 'ram0', o.cooler ?? 'cooler1', o.psu ?? (tier >= 2 ? 'psu2' : 'psu1')]) {
     ok(install(b, s));
   }
   if (o.cooler === 'cooler2') {

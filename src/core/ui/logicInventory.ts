@@ -10,7 +10,6 @@ const INVENTORY_ORDER = [
   'radiator',
   'ram',
   'psu',
-  'display',
   'case',
   'board',
   'storage',
@@ -64,7 +63,6 @@ export interface FitFilter {
 
 const FIT_KINDS: Record<string, string[]> = {
   psu: ['psu'],
-  monitor: ['display'],
   bay: ['storage', 'os'],
   os: ['os'],
   vrm: ['board'],
@@ -72,7 +70,7 @@ const FIT_KINDS: Record<string, string[]> = {
   case: ['case'],
 };
 
-/** The shelf filter for a selected world id (an empty socket, an installed device, the PSU, the monitor, the drive bay), or null. */
+/** The shelf filter for a selected world id (an empty socket, an installed device, the PSU, the drive bay), or null. */
 export function fitFilterFor(sel: string | null, s: Snapshot | null): FitFilter | null {
   if (sel === null || sel === '' || !s || sel.startsWith('inv:') || sel.startsWith('key:')) {
     return null;

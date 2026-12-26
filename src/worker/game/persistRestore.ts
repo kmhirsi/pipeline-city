@@ -21,7 +21,7 @@ import * as jobHistory from '../../features/jobs/sim/joblog';
 import * as levelTable from '../../features/economy/sim/levels';
 import type * as saveFormat from './save';
 
-function restoreBoard(g: Game, s: saveFormat.SaveV5): void {
+function restoreBoard(g: Game, s: saveFormat.Save): void {
   g.board = boardFromJson(s.board);
   legacyRadiatorSlots(g.board);
   // a save from before the radiators (it has no fan cables, they came together): its liquid loop kept the cooling of a slim radiator, so it gets one
@@ -37,7 +37,7 @@ function restoreBoard(g: Game, s: saveFormat.SaveV5): void {
 }
 
 /** The sandbox's own edits: the pinned level and what is switched off (an id that no longer exists is dropped). */
-function restoreSandbox(g: Game, s: saveFormat.SaveV5): void {
+function restoreSandbox(g: Game, s: saveFormat.Save): void {
   if (s.sandboxLevel !== undefined) {
     g.sandboxLevel = s.sandboxLevel;
   }
@@ -48,7 +48,7 @@ function restoreSandbox(g: Game, s: saveFormat.SaveV5): void {
 }
 
 /** The random stream, the money, the counters and the parts in the drawer. */
-function restoreCounters(g: Game, s: saveFormat.SaveV5): void {
+function restoreCounters(g: Game, s: saveFormat.Save): void {
   g.machine.prng.setState(s.prngState);
   g.money = g.sandbox ? SANDBOX_MONEY : s.money;
   if (g.sandbox) {
@@ -65,9 +65,9 @@ function restoreCounters(g: Game, s: saveFormat.SaveV5): void {
   g.nextInvId = s.nextInvId;
 }
 
-function restoreCables(g: Game, s: saveFormat.SaveV5): void {
-  g.cables = { ...s.cables, pcmains: s.cables['pcmains'] ?? true, monmains: s.cables['monmains'] ?? true }; // a save from before the wall cords had them plugged
-  pruneCables(g.board, g.cables); // (a cord belongs to its PSU or monitor: one that has none comes off)
+function restoreCables(g: Game, s: saveFormat.Save): void {
+  g.cables = { ...s.cables, pcmains: s.cables['pcmains'] ?? true }; // a save from before the wall cord had it plugged
+  pruneCables(g.board, g.cables); // (a cable belongs to its part: one that has none comes off)
   // a save from before the fan cables had the machine running: every fan it has is plugged (a machine that used to run is not locked out of POST)
   for (const [k, v] of Object.entries(allCables(g.board))) {
     if (isFanCable(k) && g.cables[k] === undefined) {
@@ -84,8 +84,8 @@ const isLogEntry = (e: Partial<jobHistory.JobLogEntry> | null | undefined): bool
   typeof e?.id === 'number' && typeof e.type === 'string';
 
 /** The lessons done, the job almanac and the job log. */
-function restoreHistory(g: Game, s: saveFormat.SaveV5): void {
-  g.progress = { ...s.progress, mainsConnected: s.progress.mainsConnected ?? true }; // a save from before the cords needs no lesson on them
+function restoreHistory(g: Game, s: saveFormat.Save): void {
+  g.progress = { ...s.progress, mainsConnected: s.progress.mainsConnected ?? true }; // a save from before the cord needs no lesson on it
   // The first boot marks when clients start arriving; a save without the field (older v4) restarts it at the load tick.
   g.firstBootTick = s.progress.poweredOn ? (s.firstBootTick ?? s.baseTick) : null;
   g.declined = s.declined ?? 0;
@@ -99,7 +99,7 @@ function restoreHistory(g: Game, s: saveFormat.SaveV5): void {
 }
 
 /** The client base and the level (campaign only). */
-function restoreLevel(g: Game, s: saveFormat.SaveV5): void {
+function restoreLevel(g: Game, s: saveFormat.Save): void {
   if (g.sandbox) {
     return;
   }
@@ -116,7 +116,7 @@ function restoreLevel(g: Game, s: saveFormat.SaveV5): void {
   g.levelTicks = { [g.lvl]: s.baseTick };
 }
 
-function restoreBill(g: Game, s: saveFormat.SaveV5): void {
+function restoreBill(g: Game, s: saveFormat.Save): void {
   if (!s.bill || g.sandbox) {
     return;
   }
@@ -133,7 +133,7 @@ function restoreBill(g: Game, s: saveFormat.SaveV5): void {
 }
 
 /** The plan, the router and the ethernet cable. */
-function restoreNet(g: Game, s: saveFormat.SaveV5): void {
+function restoreNet(g: Game, s: saveFormat.Save): void {
   if (s.net) {
     g.ispTier = s.net.ispTier;
     g.routerTier = s.net.routerTier;
@@ -151,7 +151,7 @@ function restoreNet(g: Game, s: saveFormat.SaveV5): void {
 }
 
 /** The video cable's port (absent: the board's); a card that is not there any more puts it back. */
-function restoreVideo(g: Game, s: saveFormat.SaveV5): void {
+function restoreVideo(g: Game, s: saveFormat.Save): void {
   g.video = typeof s.video === 'string' ? s.video : 'board';
   if (g.video !== 'board' && !g.videoCard()) {
     g.video = 'board';
@@ -160,7 +160,7 @@ function restoreVideo(g: Game, s: saveFormat.SaveV5): void {
 }
 
 /** The OS menu's settings, the OS, the drives and the contracts. */
-function restoreOs(g: Game, s: saveFormat.SaveV5): void {
+function restoreOs(g: Game, s: saveFormat.Save): void {
   g.osCfg = {
     spoolSlots: typeof s.osConfig?.spoolSlots === 'number' ? s.osConfig.spoolSlots : null,
     spoolOff: Array.isArray(s.osConfig?.spoolOff) ? [...s.osConfig.spoolOff] : [],
@@ -212,7 +212,7 @@ function restorePlugged(g: Game, p: saveFormat.SavedPlugged, legacyRetired: bool
 }
 
 /** The waiting keys, the network's offers and spool, and the plugged key. */
-function restoreKeys(g: Game, s: saveFormat.SaveV5): void {
+function restoreKeys(g: Game, s: saveFormat.Save): void {
   // A save from before the retired flag, whose link had been up: its USB keys are retired (the rule of the link's return).
   const legacyRetired = s.net?.networkLinked === true;
   try {
@@ -237,7 +237,7 @@ function restoreKeys(g: Game, s: saveFormat.SaveV5): void {
  * Put a parsed save into this fresh game (`Game.fromSave` builds the game and calls this). The machine loads powered off; a
  * plugged key stays plugged and its job restarts from boot at the next power-on.
  */
-export function restoreSave(this: Game, s: saveFormat.SaveV5): void {
+export function restoreSave(this: Game, s: saveFormat.Save): void {
   restoreBoard(this, s);
   restoreCounters(this, s);
   restoreCables(this, s);

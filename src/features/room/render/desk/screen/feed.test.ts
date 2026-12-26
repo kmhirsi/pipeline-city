@@ -1,7 +1,7 @@
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@/worker/protocol';
 import { ScreenFeed } from './feed';
-import { job, osOf, snap, TEXT_MONITOR } from './testutil';
+import { job, osOf, snap } from './testutil';
 import type { ScreenImage } from './types';
 
 /** The words the screen drew, in order. */
@@ -43,12 +43,9 @@ function shown(feed: ScreenFeed, s: Snapshot, now: number): ScreenImage {
 const idle = (tick: number): Snapshot => snap({ phase: 'idle-os', os: osOf([]), baseTick: tick });
 
 describe('ScreenFeed', () => {
-  it('draws each monitor in the shape of its screen', () => {
-    const wide = shown(new ScreenFeed(), snap(), 0),
-      text = shown(new ScreenFeed(), snap({ devices: TEXT_MONITOR }), 0);
-    expect([wide.kind, wide.w, wide.h]).toStrictEqual(['graphics', 1600, 900]);
-    expect([text.kind, text.w, text.h]).toStrictEqual(['text', 1600, 1000]);
-    expect(new ScreenFeed().frame(snap({ devices: [] }), PX, 0)).toBeNull();
+  it("draws in the shape of the monitor's screen", () => {
+    const { w, h } = shown(new ScreenFeed(), snap(), 0);
+    expect([w, h]).toStrictEqual([1600, 900]);
   });
 
   it('draws again only when what it says changes: an idle machine costs nothing', () => {
@@ -77,20 +74,16 @@ describe('ScreenFeed', () => {
     expect(words).toContain('NO SIGNAL');
   });
 
-  it('says every word a player needs, on both monitors', () => {
+  it('says every word a player needs', () => {
     const os = osOf([job('7 fib', 'running'), job('5 hash', 'result', -1)]),
       key = { plugged: { id: 4, label: '#4 dot' }, keyActivity: 'done' };
-    for (const devices of [snap().devices, TEXT_MONITOR]) {
-      words = [];
-      shown(new ScreenFeed(), snap({ os, devices, ...key }), 0);
-      const all = words.join(' ');
-      expect(all).toContain('QUEUE OS');
-      expect(all).toContain('fib');
-      expect(all).toContain('KEY #4 dot DONE');
-      words = [];
-      const failed = { phase: 'error', postFailed: true, os: null, display: 'POST FAILED: NO RAM' };
-      shown(new ScreenFeed(), snap({ devices, ...failed }), 0);
-      expect(words.join(' ')).toMatch(/POST FAILED.*NO RAM/u);
-    }
+    shown(new ScreenFeed(), snap({ os, ...key }), 0);
+    const all = words.join(' ');
+    expect(all).toContain('QUEUE OS');
+    expect(all).toContain('fib');
+    expect(all).toContain('KEY #4 dot DONE');
+    words = [];
+    shown(new ScreenFeed(), snap({ phase: 'error', postFailed: true, os: null, display: 'POST FAILED: NO RAM' }), 0);
+    expect(words.join(' ')).toMatch(/POST FAILED.*NO RAM/u);
   });
 });

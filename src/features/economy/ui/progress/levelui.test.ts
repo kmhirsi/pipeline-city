@@ -90,11 +90,9 @@ describe('milestone list', () => {
 
   it('lists what each level unlocks, with art only for real parts', () => {
     const l10 = must(rows[9]);
-    expect(l10.unlocks.map((u) => u.id)).toContain('display1');
-    const display = must(l10.unlocks.find((u) => u.id === 'display1'));
-    expect(display.planned).toBe(false);
-    expect(hasArt(display.id, display.kind, display.planned)).toBe(true);
-    expect(display.icon).toBe('screen');
+    const supply = must(l10.unlocks.find((u) => u.id === 'psu3'));
+    expect(supply.planned).toBe(false);
+    expect(hasArt(supply.id, supply.kind, supply.planned)).toBe(true);
     const planned = must(must(rows[14]).unlocks.find((u) => u.id === 'board4')); // still only a name in the table
     expect(planned.planned).toBe(true);
     expect(hasArt(planned.id, planned.kind, planned.planned)).toBe(false);

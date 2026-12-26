@@ -2,6 +2,7 @@
 // (the right panel's "Start from" has no confirm: the way back is Undo).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Group, PerspectiveCamera, Scene } from 'three';
+import { machineParts } from '@/features/board/sim/deskmonitor';
 import { BUILD_PRESETS } from '@/features/board/sim/buildspecs';
 import type { BuildStage } from './buildmode3d';
 import { newStage } from './buildmode3d.testkit';
@@ -146,7 +147,7 @@ function rebuild(this: { snaps: { drop: () => void } }): void {
   this.snaps.drop();
 }
 
-const fitted = (s: Stage): number => s.board.devices.length;
+const fitted = (s: Stage): number => machineParts(s.board).length;
 
 describe('BuildStage swaps and Undo', () => {
   beforeEach(() => {

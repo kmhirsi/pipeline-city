@@ -32,10 +32,9 @@ export function checkInventory(inventory: unknown): void {
   }
 }
 
-// the wall cords and their milestone came later: a save without them is read as plugged in (additive, no version bump)
+// the wall cord and its milestone came later: a save without them is read as plugged in (additive, no version bump)
 // and the fan cables later still: a save without them is read as plugged in (`Game.restore`)
-const isOptionalFlag = (k: string): boolean =>
-  k === 'pcmains' || k === 'monmains' || k === 'mainsConnected' || boardSim.isFanCable(k);
+const isOptionalFlag = (k: string): boolean => k === 'pcmains' || k === 'mainsConnected' || boardSim.isFanCable(k);
 
 /** An object that says true or false for every one of the keys (the ones that came later may be absent). */
 function hasFlags(o: unknown, keys: readonly string[]): boolean {

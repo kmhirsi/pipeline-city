@@ -5,11 +5,10 @@ export interface Progress {
   cpuInstalled: boolean;
   psuInstalled: boolean;
   ramInstalled: boolean;
-  monitorInstalled: boolean;
   atxConnected: boolean;
   cpuPowerConnected: boolean;
   videoConnected: boolean;
-  /** Both cords from the wall (the PC's and the monitor's) were plugged in (sticky; a save from before them has it true). */
+  /** The PC's cord was plugged into the wall (sticky; a save from before the cord has it true). */
   mainsConnected: boolean;
   poweredOn: boolean;
   firstKeyPlugged: boolean;
@@ -38,7 +37,6 @@ export const PROGRESS_KEYS: readonly (keyof Progress)[] = [
   'cpuInstalled',
   'psuInstalled',
   'ramInstalled',
-  'monitorInstalled',
   'atxConnected',
   'cpuPowerConnected',
   'videoConnected',

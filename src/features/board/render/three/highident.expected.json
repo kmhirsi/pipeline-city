@@ -105,11 +105,11 @@
     "sum": "046d8752"
   },
   "machine/cable.monmains": {
-    "meshes": 5,
+    "meshes": 4,
     "draws": 4,
-    "verts": 17449,
+    "verts": 17084,
     "instances": 16,
-    "sum": "943565a5"
+    "sum": "aaad4cba"
   },
   "machine/cable.panel:F_PANEL": {
     "meshes": 2,
@@ -217,123 +217,123 @@
     "sum": "3ac508d7"
   },
   "machine/dev10": {
-    "meshes": 6,
-    "draws": 6,
-    "verts": 3828,
-    "instances": 252,
-    "sum": "3c30e71d"
-  },
-  "machine/dev11": {
     "meshes": 13,
     "draws": 12,
     "verts": 20358,
     "instances": 20,
     "sum": "8c450b8f"
   },
-  "machine/dev12": {
+  "machine/dev11": {
     "meshes": 2,
     "draws": 2,
     "verts": 30912,
     "instances": 0,
     "sum": "edd4e1d7"
   },
-  "machine/dev13": {
+  "machine/dev12": {
     "meshes": 2,
     "draws": 2,
     "verts": 18312,
     "instances": 0,
     "sum": "d4440ba7"
   },
-  "machine/dev14": {
+  "machine/dev13": {
     "meshes": 6,
     "draws": 6,
     "verts": 11740,
     "instances": 16,
     "sum": "716abf12"
   },
-  "machine/dev15": {
+  "machine/dev14": {
     "meshes": 4,
     "draws": 4,
     "verts": 21495,
     "instances": 0,
     "sum": "2d49ef4e"
   },
-  "machine/dev16": {
+  "machine/dev15": {
     "meshes": 4,
     "draws": 4,
     "verts": 21495,
     "instances": 0,
     "sum": "825d961d"
   },
-  "machine/dev17": {
+  "machine/dev16": {
     "meshes": 4,
     "draws": 4,
     "verts": 21495,
     "instances": 0,
     "sum": "5d0c9bda"
   },
-  "machine/dev18": {
+  "machine/dev17": {
     "meshes": 4,
     "draws": 4,
     "verts": 21495,
     "instances": 0,
     "sum": "6e8759ae"
   },
-  "machine/dev19": {
+  "machine/dev18": {
     "meshes": 4,
     "draws": 4,
     "verts": 21495,
     "instances": 0,
     "sum": "a9888d19"
   },
-  "machine/dev20": {
+  "machine/dev19": {
     "meshes": 6,
     "draws": 6,
     "verts": 21648,
     "instances": 8,
     "sum": "4bd763dc"
   },
-  "machine/dev21": {
+  "machine/dev20": {
     "meshes": 3,
     "draws": 3,
     "verts": 11208,
     "instances": 0,
     "sum": "0660d6d6"
   },
-  "machine/dev22": {
+  "machine/dev21": {
     "meshes": 3,
     "draws": 3,
     "verts": 11208,
     "instances": 0,
     "sum": "a3391a05"
   },
-  "machine/dev23": {
+  "machine/dev22": {
     "meshes": 15,
     "draws": 6,
     "verts": 2984,
     "instances": 58,
     "sum": "e753cb2a"
   },
-  "machine/dev24": {
+  "machine/dev23": {
     "meshes": 15,
     "draws": 6,
     "verts": 2984,
     "instances": 58,
     "sum": "f023017b"
   },
-  "machine/dev25": {
+  "machine/dev24": {
     "meshes": 15,
     "draws": 6,
     "verts": 2984,
     "instances": 58,
     "sum": "ee165d5d"
   },
-  "machine/dev26": {
+  "machine/dev25": {
     "meshes": 15,
     "draws": 6,
     "verts": 2984,
     "instances": 58,
     "sum": "d9f0754f"
+  },
+  "machine/dev26": {
+    "meshes": 15,
+    "draws": 6,
+    "verts": 2984,
+    "instances": 58,
+    "sum": "095b0143"
   },
   "machine/dev27": {
     "meshes": 15,
@@ -357,39 +357,39 @@
     "sum": "095b0143"
   },
   "machine/dev30": {
-    "meshes": 15,
-    "draws": 6,
-    "verts": 2984,
-    "instances": 58,
-    "sum": "095b0143"
+    "meshes": 19,
+    "draws": 19,
+    "verts": 13374,
+    "instances": 515,
+    "sum": "077800c7"
   },
   "machine/dev31": {
     "meshes": 19,
     "draws": 19,
     "verts": 13374,
     "instances": 515,
-    "sum": "077800c7"
+    "sum": "05692461"
   },
   "machine/dev32": {
     "meshes": 19,
     "draws": 19,
     "verts": 13374,
     "instances": 515,
-    "sum": "05692461"
-  },
-  "machine/dev33": {
-    "meshes": 19,
-    "draws": 19,
-    "verts": 13374,
-    "instances": 515,
     "sum": "077800c7"
   },
-  "machine/dev34": {
+  "machine/dev33": {
     "meshes": 22,
     "draws": 16,
     "verts": 26824,
     "instances": 318,
     "sum": "4fcd46ff"
+  },
+  "machine/dev9": {
+    "meshes": 6,
+    "draws": 6,
+    "verts": 3828,
+    "instances": 252,
+    "sum": "3c30e71d"
   },
   "machine/io": {
     "meshes": 8,
@@ -671,13 +671,6 @@
     "instances": 0,
     "sum": "b66a1390"
   },
-  "room/display0": {
-    "meshes": 1,
-    "draws": 0,
-    "verts": 24,
-    "instances": 0,
-    "sum": "d0254fe2"
-  },
   "room/door": {
     "meshes": 7,
     "draws": 7,
@@ -742,11 +735,11 @@
     "sum": "e9cc54a1"
   },
   "room/monitor": {
-    "meshes": 22,
+    "meshes": 12,
     "draws": 12,
-    "verts": 55102,
-    "instances": 36,
-    "sum": "bbfd269c"
+    "verts": 32598,
+    "instances": 20,
+    "sum": "54470eb6"
   },
   "room/mouse": {
     "meshes": 1,

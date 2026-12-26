@@ -12,7 +12,6 @@ import {
 import { MONITOR_Z } from './roomplan';
 import { MONITOR_PLUG, monitorBody, monitorPlan, monitorSeats } from './monitor3d';
 import type * as monitor3dTypes from './monitor3d';
-import { terminalBody, textPanel, textScreen } from './monitorterm';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -139,54 +138,19 @@ describe('the 3D monitor', () => {
     expect(n).toBeLessThan(12_000);
   });
 
-  it('builds the text monitor on the same plan: another shell, the same desk, the same cable seats', () => {
-    for (const t of [0, 2]) {
-      setLayoutTier(t, t);
-      const p = monitorPlan(MONITOR, DESK_Y, 0),
-        body = terminalBody(MONITOR, { deskY: DESK_Y, z0: 0 }),
-        b = solidBox(body),
-        shell = textPanel(MONITOR),
-        pic = textScreen(MONITOR);
-      expect(b.min.y).toBeGreaterThanOrEqual(-DESK_Y - 1);
-      expect(b.max.y).toBeLessThanOrEqual(-MONITOR.y + 1);
-      expect(b.min.z).toBeGreaterThanOrEqual(p.foot.z0 - 1);
-      expect(b.max.z).toBeLessThanOrEqual(p.foot.z1 + 1);
-      expect(b.min.x).toBeGreaterThanOrEqual(shell.x - 1);
-      expect(b.max.x).toBeLessThanOrEqual(shell.x + shell.w + 1);
-      // (a 16:10 picture inside the shell, which is narrower than the graphics monitor's)
-      expect(pic.w / pic.h).toBeCloseTo(1.6);
-      expect(pic.y + pic.h).toBeLessThan(shell.y + shell.h);
-      expect(shell.w).toBeLessThan(MONITOR.w);
-      // (478 x 320 mm, on the graphics monitor's bottom edge)
-      expect([Math.round(shell.w / MM), Math.round(shell.h / MM)]).toStrictEqual([478, 320]);
-      expect(shell.y + shell.h).toBeCloseTo(MONITOR.y + MONITOR.h);
-      // the cables' seats are the plan's, and they are under this shell too
-      for (const seat of Object.values(monitorSeats(MONITOR, 0))) {
-        expect(seat.at[0]).toBeGreaterThan(shell.x);
-        expect(seat.at[0]).toBeLessThan(shell.x + shell.w);
-      }
-      expect(trianglesOf(body)).toBeLessThan(12_000);
-    }
-  });
-
-  it('leaves the picture free: nothing of the body stands before either panel (the picture is at 180 to 184)', () => {
+  it('leaves the picture free: nothing of the body stands before the panel (the picture is at 180 to 184)', () => {
     setLayoutTier(0, 0);
-    const mount = { deskY: DESK_Y, z0: 0 },
+    const body = monitorBody(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 }),
       ray = new Raycaster();
-    for (const [body, pic] of [
-      [terminalBody(MONITOR, mount), textScreen(MONITOR)],
-      [monitorBody(MONITOR, SCREEN, mount), SCREEN],
+    body.updateMatrixWorld(true);
+    for (const [u, v] of [
+      [0.01, 0.01],
+      [0.5, 0.5],
+      [0.99, 0.01],
+      [0.3, 0.99],
     ] as const) {
-      body.updateMatrixWorld(true);
-      for (const [u, v] of [
-        [0.01, 0.01],
-        [0.5, 0.5],
-        [0.99, 0.01],
-        [0.3, 0.99],
-      ] as const) {
-        ray.set(new Vector3(pic.x + pic.w * u, -(pic.y + pic.h * v), 5000), new Vector3(0, 0, -1));
-        expect(must(ray.intersectObject(body, true)[0]).point.z).toBeLessThan(184);
-      }
+      ray.set(new Vector3(SCREEN.x + SCREEN.w * u, -(SCREEN.y + SCREEN.h * v), 5000), new Vector3(0, 0, -1));
+      expect(must(ray.intersectObject(body, true)[0]).point.z).toBeLessThan(184);
     }
   });
 

@@ -9,7 +9,6 @@ export type TipPart =
   | 'ram'
   | 'bank'
   | 'cache'
-  | 'display'
   | 'tlb'
   | 'os'
   | 'drive'

@@ -1,5 +1,6 @@
 import { boardSlots, createBoard, slotAccepts } from './board';
 import type * as boardTypes from './board';
+import { withMonitor } from './deskmonitor';
 import { CASE_TIERS, getSpec } from './specs';
 import type * as specsTypes from './specs';
 
@@ -52,6 +53,8 @@ function isFanDevice(d: boardTypes.InstalledDevice): boolean {
 export function boardFromJson(json: BoardJson): boardTypes.Board {
   // an older save has no case: it sits in the smallest one that holds its board
   const board = createBoard(json.tier);
+  // (the save lists the desk's monitor; a save that lacks it gets it at the end)
+  board.devices = [];
   if (json.caseTier !== undefined) {
     if (!CASE_TIERS[json.caseTier]) {
       throw new Error(`save: unknown case tier ${json.caseTier}`);
@@ -90,7 +93,7 @@ export function boardFromJson(json: BoardJson): boardTypes.Board {
     }
     return n;
   };
-  board.devices = board.devices.toSorted((a, b) => savedOrder(a.id) - savedOrder(b.id));
+  board.devices = withMonitor(board.devices.toSorted((a, b) => savedOrder(a.id) - savedOrder(b.id)));
   if (json.burnt === true) {
     board.burnt = true;
   }

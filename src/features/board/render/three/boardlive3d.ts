@@ -128,7 +128,6 @@ export class BoardLive3D {
       dimms,
       flags: {
         psu: s.devices.some((d) => d.kind === 'psu'),
-        display: s.devices.some((d) => d.kind === 'display'),
       },
       drives,
     });
@@ -244,7 +243,7 @@ export class BoardLive3D {
     this.mesh.visible = true;
   }
 
-  /** The monitor's screen (`ScreenFeed`: drawn again only when what it says changed), or null without a monitor. */
+  /** The monitor's screen (`ScreenFeed`: drawn again only when what it says changed), or null with no machine. */
   screen: ScreenImage | null = null;
   private readonly feed = new ScreenFeed();
 

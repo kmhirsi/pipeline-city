@@ -186,14 +186,8 @@ async function airFans(run, at) {
   }
 }
 
-/** The monitor, then a liquid loop with a radiator on the front. @param {Run} run @param {At} at */
-async function monitorAndLoop(run, at) {
-  // the monitor stands at a yaw of its own: a motion must not straighten it
-  await go(run, at, { label: 'fit display1', op: { do: 'fit', item: 'display1' } });
-  const [monitor] = await run.page.evaluate(partsLike, 'display');
-  if (monitor) {
-    await outAndBack(run, at, { name: 'display', id: monitor.id });
-  }
+/** A liquid loop with a radiator on the front. @param {Run} run @param {At} at */
+async function liquidLoop(run, at) {
   // the loop: its radiator takes a whole side of the case, the fans on that side stay (the radiator and its fans come out as one piece)
   await go(run, at, { label: 'fit cooler2', op: { do: 'fit', item: 'cooler2' } });
   await go(run, at, { label: 'fit rad1@rad-front', op: { do: 'fit', item: 'rad1', slot: 'rad-front' } });
@@ -228,7 +222,7 @@ export async function playCombo(run, [c, b]) {
   }
   if (run.phases.includes('fans')) {
     await airFans(run, at);
-    await monitorAndLoop(run, at);
+    await liquidLoop(run, at);
   }
 }
 

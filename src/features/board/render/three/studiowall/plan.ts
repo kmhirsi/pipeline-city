@@ -166,10 +166,10 @@ export function wallPlan(i: WallIn): WallPlan {
   };
 }
 
-/** What a machine on the stage needs of the wall: its plan, and where the stage's monitor lets its power cord out (the world), or null with no monitor. */
+/** What a machine on the stage needs of the wall: its plan, and where the stage's monitor lets its power cord out (the world). */
 export interface StageWall {
   plan: WallPlan;
-  monitor: { at: V3; axis: V3 } | null;
+  monitor: { at: V3; axis: V3 };
 }
 
 /** How far behind a jack's face a plug's mouth sits (the plug's body is in the jack's mouth). */

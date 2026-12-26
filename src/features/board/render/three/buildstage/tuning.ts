@@ -85,9 +85,7 @@ export function wallNet(s: Snapshot): WallNet {
 export const steelCase = (): boolean => !DOOR_SEES[caseKind()];
 
 /** What the machine's cords need of the wall (the machine is built with it: `Machine3D`'s `wall`). */
-export function stageWall(s: Snapshot): StageWall {
-  return { plan: wallPlanNow(), monitor: s.devices.some((d) => d.kind === 'display') ? monitorPower() : null };
-}
+export const stageWall = (): StageWall => ({ plan: wallPlanNow(), monitor: monitorPower() });
 
 /**
  * Runs `step` on each item in turn, each after the one before it has ended (the steps of a job play one at a time). A step that answers `false`

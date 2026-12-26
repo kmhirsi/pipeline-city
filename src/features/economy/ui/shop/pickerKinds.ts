@@ -1,24 +1,22 @@
 // The part picker's ids: board and case ids, the kind a selected id stands for, and every spec id of a kind.
 
 import { BOARD_TIERS, CASE_TIERS, getSpec, specsOfKind } from '@/features/board/sim/specs';
-import type { DeviceKind } from '@/features/board/sim';
 import { getOsSpec, OS_SPECS } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec, ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
-import type { PickerKind, SelectedKind } from './pickerTypes';
+import type { PickerKind, SelectedKind, SoldKind } from './pickerTypes';
 
 /** Board ids in the board ladder, one per tier. */
 export const boardId = (tier: number): string => `board${tier}`;
 /** Case ids in the case ladder, one per tier. */
 export const caseId = (tier: number): string => `case${tier}`;
 
-const SLOT_KIND: Record<string, DeviceKind> = {
+const SLOT_KIND: Record<string, SoldKind> = {
   cpu: 'cpu',
   dimm: 'ram',
   atx: 'psu',
   'atx-plus': 'psu',
   cooler: 'cooler',
-  display: 'display',
   sata: 'storage',
   m2: 'storage',
   'vrm-sink': 'vrm-sink',
@@ -29,10 +27,9 @@ const SLOT_KIND: Record<string, DeviceKind> = {
   fan: 'fan',
 };
 
-/** World objects that stand for a part kind (the monitor, the PSU readout, the drive bay...). */
+/** World objects that stand for a part kind (the PSU readout, the drive bay...). */
 export const WORLD_KIND: Record<string, SelectedKind> = {
   psu: 'psu',
-  monitor: 'display',
   'psu.readout': 'psu',
   board: 'board',
   case: 'case',
@@ -41,6 +38,9 @@ export const WORLD_KIND: Record<string, SelectedKind> = {
   router: 'router',
   wall: 'isp',
 };
+
+/** The kind of a device, or null for the monitor: it is part of the desk, with no card and no ladder. */
+const soldKind = (kind: SelectedKind | 'display'): SelectedKind | null => (kind === 'display' ? null : kind);
 
 /** The kind of a spec id or a board or case tier id, if any. */
 function kindOfSpecId(id: string): SelectedKind | null {
@@ -52,7 +52,7 @@ function kindOfSpecId(id: string): SelectedKind | null {
   }
   const spec = getSpec(id);
   if (spec) {
-    return spec.kind;
+    return soldKind(spec.kind);
   }
   if (getOsSpec(id)) {
     return 'os';
@@ -74,11 +74,11 @@ export function kindOf(id: string, s: Snapshot): SelectedKind | null {
   }
   const dev = s.devices.find((d) => d.id === id);
   if (dev) {
-    return dev.kind;
+    return soldKind(dev.kind);
   }
   if (id.startsWith('inv:')) {
     const it = s.inventory.find((x) => x.id === id.slice(4));
-    return it ? it.kind : null;
+    return it ? soldKind(it.kind) : null;
   }
   const world = WORLD_KIND[id];
   if (world !== undefined) {
@@ -93,7 +93,6 @@ const SPEC_KINDS = new Set<PickerKind>([
   'psu',
   'cooler',
   'fan',
-  'display',
   'storage',
   'vrm-sink',
   'ram-sink',
@@ -104,7 +103,7 @@ const SPEC_KINDS = new Set<PickerKind>([
   'radiator',
 ]);
 
-const isSpecKind = (kind: PickerKind): kind is DeviceKind => SPEC_KINDS.has(kind);
+const isSpecKind = (kind: PickerKind): kind is SoldKind => SPEC_KINDS.has(kind);
 
 /** Every spec id of a kind, ordered by tier (or the board tiers). */
 export function catalogOf(kind: PickerKind): string[] {

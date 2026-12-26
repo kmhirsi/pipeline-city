@@ -46,7 +46,7 @@ function drawPicture(cv: HTMLCanvasElement, m: ReturnType<typeof pictureOf>): vo
   c.putImageData(img, 0, 0);
 }
 
-/** What the job leaves on a graphics display: its output words as the display shows them, one cell per word, on the same heat scale. Only for a job a GPU draws. */
+/** What the job leaves on the monitor: its output words as the screen shows them, one cell per word, on the same heat scale. Only for a job a GPU draws. */
 export function Preview({ e }: { e: jobdexTypes.DexEntry }): JSX.Element | null {
   const src = CODE_SOURCE[e.id];
   const scale = scaleOf.value[e.id] ?? src?.scales[0] ?? 1;
@@ -70,7 +70,7 @@ export function Preview({ e }: { e: jobdexTypes.DexEntry }): JSX.Element | null 
           <Icon name="screen" size={12} /> Output
         </span>
         <span class="mute">
-          {m.cols} x {m.rows} on a graphics display{n > 1 ? `, ${n} frames` : ''}
+          {m.cols} x {m.rows} on the monitor{n > 1 ? `, ${n} frames` : ''}
         </span>
       </div>
       <canvas

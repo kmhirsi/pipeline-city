@@ -318,7 +318,7 @@ describe('queue, reputation and demand', () => {
     g.install('inv2');
     g.install('inv3');
     g.install('inv4');
-    for (const c of ['atx', 'cpu', 'cpufan', 'video', 'pcmains', 'monmains']) {
+    for (const c of ['atx', 'cpu', 'cpufan', 'video', 'pcmains']) {
       g.connectCable(c);
     }
     expect(g.powerButton()).toStrictEqual({ ok: true, powered: true });
@@ -506,7 +506,7 @@ describe('board upgrade purchase', () => {
     expect(
       g
         .snapshot()
-        .cables.filter((c) => ['atx', 'cpu', 'cpufan', 'video', 'pcmains', 'monmains'].includes(c.id))
+        .cables.filter((c) => ['atx', 'cpu', 'cpufan', 'video', 'pcmains'].includes(c.id))
         .every((c) => c.connected),
     ).toBe(true); // parts and cables carried over
     expect(g.install(p).ok).toBe(true); // swaps over the 40 W PSU, which goes back to the inventory
@@ -519,7 +519,7 @@ describe('board upgrade purchase', () => {
     expect(s.devices.map((d) => d.spec).toSorted()).toStrictEqual([
       'cooler0',
       'cpu0',
-      'display0',
+      'display1',
       'fan92',
       'psu2',
       'ram0',

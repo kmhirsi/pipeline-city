@@ -6,6 +6,7 @@
 // The cover table (`COVERS`) is checked against the 3D geometry in render/three/fit.test.ts, so the rules and the models cannot drift apart.
 
 import { boardSlots, deviceSpec, fanHost, fansOn, fittedRadiator, mountFan } from './board';
+import { machineParts } from './deskmonitor';
 import type * as B from './board';
 import { OUTSIDE } from './cableList';
 import { cablesOf, cardLeadIds } from './cables';
@@ -75,7 +76,6 @@ const KIND_CABLES: Readonly<Partial<Record<specsTypes.DeviceKind, readonly strin
   cooler: ['cpufan'],
   'vrm-sink': ['vrmfan'],
   'ram-sink': ['ramfan'],
-  display: ['video', 'monmains'],
   nic: ['lan'],
 };
 
@@ -129,7 +129,7 @@ export function underHoses(d: B.InstalledDevice): boolean {
 }
 
 const offBoard = (d: B.InstalledDevice): boolean =>
-  ['psu', 'display', 'radiator'].includes(deviceSpec(d).kind) ||
+  ['psu', 'radiator'].includes(deviceSpec(d).kind) ||
   deviceSpec(d).slot.startsWith('sata') ||
   (deviceSpec(d).kind === 'fan' && fanHost(d.slot) === null);
 
@@ -149,21 +149,20 @@ export function buildGraph(board: B.Board, cables: cablesTypes.Cables): Graph {
       add(cableNode(id), ...(OUTSIDE.has(id) ? [] : [SIDE]));
     }
   }
-  for (const d of board.devices) {
-    const spec = deviceSpec(d);
-    // the monitor and the wall sit outside the case; everything else needs the side panel off
-    const inside = spec.kind !== 'display';
+  // (the desk's monitor stays where it is: it is no part of the machine)
+  const parts = machineParts(board);
+  for (const d of parts) {
     add(
       devNode(d.id),
-      ...(inside ? [SIDE] : []),
+      SIDE,
       ...(loop && underHoses(d) ? [HOSES] : []),
       ...cablesOn(board, cables, d).map((id) => cableNode(id)),
       ...coveredBy(board, d).map((o) => devNode(o.id)),
     );
   }
-  // The board comes out only bare: every part that sits on it and every cable inside the case first. The PSU, the drives in the cage, the monitor, the
+  // The board comes out only bare: every part that sits on it and every cable inside the case first. The PSU, the drives in the cage, the
   // radiator and the fans on the case mounts hang off the case.
-  const onBoard = board.devices.filter((d) => !offBoard(d));
+  const onBoard = parts.filter((d) => !offBoard(d));
   const innerCables = ['atx', 'cpu', 'sysfan', 'vrmfan', 'ramfan'].filter((id) => cables[id] === true);
   add(BOARD, SIDE, ...onBoard.map((d) => devNode(d.id)), ...innerCables.map((id) => cableNode(id)));
   const fanCables = [...cableIds].filter((id) => cables[id] === true && (id.startsWith('fan:') || id === 'sysfan'));
@@ -171,8 +170,10 @@ export function buildGraph(board: B.Board, cables: cablesTypes.Cables): Graph {
     CASE,
     SIDE,
     BOARD,
-    ...board.devices.map((d) => devNode(d.id)).filter((n) => !onBoard.some((d) => devNode(d.id) === n)),
+    ...parts.filter((d) => offBoard(d)).map((d) => devNode(d.id)),
     ...fanCables.map((id) => cableNode(id)),
+    // (the video cable runs from the desk's monitor into the case's rear: it comes out before the case goes)
+    ...(cables['video'] === true ? [cableNode('video')] : []),
   );
   return g;
 }

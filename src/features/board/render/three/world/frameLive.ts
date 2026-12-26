@@ -42,9 +42,7 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
 
 /** The monitor's screen as the room shows it. */
 const screenOf = (s: Snapshot | null) => ({
-  installed: s?.devices.some((d) => d.kind === 'display') === true,
-  powered: s?.monitorPowered === true,
-  live: s?.monitorLive === true && s.monitorPowered && s.powered && Boolean(s.display),
+  live: s?.monitorLive === true && s.powered && Boolean(s.display),
   text: s?.display ?? '',
 });
 

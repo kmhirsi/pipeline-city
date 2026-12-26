@@ -236,9 +236,8 @@ describe('cables that go with their part', () => {
     expect(lost).not.toContain('lan');
   });
 
-  it('a monitor takes the video cable and its cord, a fan its cord, a card the leads no card needs', () => {
-    const b = rig('psu4', ['gpu3', 'gpu2', 'fan140', 'display1']);
-    expect(cablesLost(b, idOf(b, 'display1')).toSorted()).toStrictEqual(['monmains', 'video']);
+  it('a fan takes its cord, a card the leads no card needs', () => {
+    const b = rig('psu4', ['gpu3', 'gpu2', 'fan140']);
     expect(cablesLost(b, idOf(b, 'fan140'))).toStrictEqual(['fan:front0']);
     // the big card asks for two of the three leads: without it the last two are not needed
     expect(cablesLost(b, idOf(b, 'gpu3')).length).toBeGreaterThan(0);

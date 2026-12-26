@@ -105,12 +105,9 @@ export function fault(this: Game): string | null {
   return null;
 }
 
+/** Does a picture reach the desk's monitor: its video cable is in the board, or in a card that works? */
 export function monitorLive(this: Game): boolean {
-  const [d] = findDevices(this.board, 'display');
-  if (!d || d.burnt === true || this.cables['video'] !== true || this.cables['monmains'] !== true) {
-    return false;
-  }
-  return this.video === 'board' || this.videoCard() !== null;
+  return this.cables['video'] === true && (this.video === 'board' || this.videoCard() !== null);
 }
 
 /**
@@ -155,14 +152,10 @@ export function fanPower(this: Game): boardSimTypes.FanPower {
   };
 }
 
-/** The machine's draw on the wall this tick (the parts' draw; a monitor whose cord is out takes nothing) added to the energy meter. */
+/** The machine's draw on the wall this tick (the parts' and the monitor's) added to the energy meter. */
 export function meterWall(this: Game): void {
   const p = this.thermal.power;
-  const mon =
-    this.cables['monmains'] === true
-      ? 0
-      : findDevices(this.board, 'display').reduce((a, d) => a + (this.thermal.state(d.id)?.powerW ?? 0), 0);
-  this.wallW = this.powered && !p.off ? Math.max(0, p.totalW - mon) : 0;
+  this.wallW = this.powered && !p.off ? p.totalW : 0;
   this.wattTicks += this.wallW;
 }
 

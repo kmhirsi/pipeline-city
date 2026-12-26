@@ -2,7 +2,7 @@
 // it runs whole to its outlet.
 import { Group, Quaternion, Vector3 } from 'three';
 import { mat } from '@/core/render/three/materials';
-import { tag, unseen } from '@/core/render/three/pick';
+import { seeThrough, tag, unseen } from '@/core/render/three/pick';
 import { reversed } from '../power/runs';
 import { cableMesh, hangPts } from '../wires3d';
 import { nth } from './keys';
@@ -11,11 +11,14 @@ import { wallEngage, wallModel } from './swiss';
 import { addRig, pieceOf } from './rigs';
 import type { Look, MachineParts, Mesh, Outside, Rest, RopeEnd, Seat, V3 } from './types';
 
-/** A mains cord: its cable id and where it leaves its device. */
+/** A mains cord: its cable id and where it leaves its device. The monitor's (`monmains`) is plugged for good: no cable of the game, nothing to pick. */
 interface Mains {
   id: 'pcmains' | 'monmains';
   from: RopeEnd;
 }
+
+/** Is this the cord that is plugged for good? */
+const isStill = (id: Mains['id']): boolean => id === 'monmains';
 
 /**
  * How a room's mains cord hangs over the desk, from its device to the grommet, and under it, down to its plug. Under the desk it is long enough for
@@ -41,18 +44,22 @@ function grabOf(run: V3[], cord: Look): Mesh {
 type RoomMains = Mains & { dx: number };
 
 /**
- * Where each loose plug lies on the floor under the desk, side by side: its mouth's x and z, and how far it is turned (each cord comes to it from the
- * east, so neither hangs over the ISP's plate). `UP`: half its height.
+ * Where the PC's loose plug lies on the floor under the desk: its mouth's x and z, and how far it is turned (its cord comes to it from the east, so it
+ * does not hang over the ISP's plate). `UP`: half its height.
  */
-const LAID = { pcmains: { x: -3250, z: 2500, yaw: -0.3 }, monmains: { x: -4850, z: 2250, yaw: -0.2 } } as const,
+const LAID = { x: -3250, z: 2500, yaw: -0.3 } as const,
   UP = 280;
 
 /** A loose plug flat on the floor (at height `floor`), its pins toward the room and its cord toward the wall. `turn`: its turn in its socket, taken off. */
-function laid(id: Mains['id'], turn: number, floor: number): Rest['pose'] {
-  const { x, z, yaw } = LAID[id],
+function laid(turn: number, floor: number): Rest['pose'] {
+  const { x, z, yaw } = LAID,
     q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI + yaw);
   return { at: [x, floor + UP, z], q: q.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -turn)) };
 }
+
+/** The part of a cord that lies over the desk, with the hand's grip on it; nothing grabs the monitor's (`still`). */
+const overDesk = (run: V3[], cord: Outside['cord'], still: boolean): Group =>
+  new Group().add(...(still ? [seeThrough(cableMesh(run, cord))] : [cableMesh(run, cord), grabOf(run, cord)]));
 
 /**
  * A mains cord in the room: it runs from its device through the desk's grommet for good; what the player moves is the plug under the desk. It lies
@@ -61,8 +68,9 @@ function laid(id: Mains['id'], turn: number, floor: number): Rest['pose'] {
  */
 export function roomMains(m: MachineParts, o: Outside, c: RoomMains): void {
   const { id, from, dx } = c,
-    { dg, cord } = o;
-  if (!o.has(id)) {
+    { dg, cord } = o,
+    still = isStill(id);
+  if (!still && !o.has(id)) {
     return;
   }
   const g = tag(new Group(), `cable.${id}`),
@@ -77,9 +85,7 @@ export function roomMains(m: MachineParts, o: Outside, c: RoomMains): void {
   const lead = cord.r * 4,
     run = hangPts(from, { at: hole, dir: [0, 1, 0] }, { look: cord, env: o.room, ...OVER, lead });
   g.add(
-    pieceOf(m, { id: `${id} over the desk`, from: [run, cord] }, () => ({
-      root: new Group().add(cableMesh(run, cord), grabOf(run, cord)),
-    })).root,
+    pieceOf(m, { id: `${id} over the desk`, from: [run, cord] }, () => ({ root: overDesk(run, cord, still) })).root,
   );
   addRig(
     m,
@@ -96,14 +102,15 @@ export function roomMains(m: MachineParts, o: Outside, c: RoomMains): void {
       engage: wallEngage(),
       seated: (ex) => [hangPts(low, nth(ex, 0), { ...hang, lead, look: cord, env: floor })],
       deck: ground,
-      laid: laid(id, turn[id], ground.d),
+      still,
+      laid: laid(turn[id], ground.d),
       n: hang.n,
       stiff: hang.stiff,
       lead,
       // (the power comes from the wall: out of the plug, up through the desk's hole and along the cord to its device)
       power: { out: true, beyond: [low.at, ...reversed(run)] },
     },
-    { g, seated: o.on(id) },
+    { g, seated: still || o.on(id) },
   );
   m.wires.add(g);
 }
@@ -113,8 +120,9 @@ export function roomMains(m: MachineParts, o: Outside, c: RoomMains): void {
  * the socket of the pinwheel it goes into: the power runs out of the plug.
  */
 export function wallMains(m: MachineParts, o: Outside, { id, from }: Mains): void {
-  const { w, stage, cord } = o;
-  if (!o.has(id) || !w || !stage) {
+  const { w, stage, cord } = o,
+    still = isStill(id);
+  if (!(still || o.has(id)) || !w || !stage) {
     return;
   }
   const g = tag(new Group(), `cable.${id}`),
@@ -138,12 +146,13 @@ export function wallMains(m: MachineParts, o: Outside, { id, from }: Mains): voi
       engage: wallEngage(),
       seated: (ex) => [hangPts(from, nth(ex, 0), { ...hang, look: cord, env: stage })],
       deck: ground,
+      still,
       n: hang.n,
       stiff: hang.stiff,
       lead: cord.r * 2.5,
       power: { out: true },
     },
-    { g, seated: o.on(id) },
+    { g, seated: still || o.on(id) },
   );
   m.wires.add(g);
 }

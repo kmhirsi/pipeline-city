@@ -1,65 +1,48 @@
-// The two monitors whole (`propMonitor.ts` shows one of them): the body, the picture, the glass, the LED; and the bias light they share.
+// The monitor whole (`propMonitor.ts` shows it): the body, the picture, the glass, the LED; and its bias light.
 import { BoxGeometry, Group, Mesh, Path, RectAreaLight, Shape } from 'three';
 import type * as threeTypes from 'three';
 import { extrude, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mergeWithin } from '@/core/render/three/merge';
 import { seeThrough } from '@/core/render/three/pick';
-import type { MonitorKind } from '../desk/screen/types';
 import { glassRect, monitorBody, monitorPlan } from './monitor3d';
 import type * as planTypes from './monitor3d';
 import { MM, roundRect } from './monitorparts';
-import { terminalBody, textLed, textScreen } from './monitorterm';
 import { NEON_WASH } from './palette';
 import { glassPane } from './propPicture';
 
-/** Where the monitor stands: the desk top's height (2D y down) and the depth of its back; `only`: build this monitor alone (a showcase). */
+/** Where the monitor stands: the desk top's height (2D y down) and the depth of its back. */
 export interface MonitorMount {
   deskY: number;
   z0: number;
-  only?: MonitorKind;
 }
 
-/** What both monitors share: the power light's material and the picture's. */
-export interface MonitorLook {
+/** The power light's material and the picture's. */
+interface MonitorLook {
   lit: threeTypes.Material;
   picture: threeTypes.Material;
 }
 
-/** A monitor whole: its body in a few draws, its picture in the rect `screen` (its front at `z0` + 184) and the glass over it. */
-function whole(
-  body: threeTypes.Group,
-  { screen, glass, z0 }: { screen: geometryTypes.RectLike; glass: geometryTypes.RectLike; z0: number },
-  look: MonitorLook,
-): threeTypes.Group {
-  const g = new Group();
-  // (its baked occlusion: the column into the back, the foot on the desk; `vertexao.ts` casts it for the monitor that shows at the build)
-  g.userData['ao'] = 40 * MM;
-  mergeWithin(body); // (the housing, bracket and stand in a few draws, every tier)
-  const face = new Mesh(new BoxGeometry(screen.w, screen.h, 4), look.picture);
-  face.position.set(screen.x + screen.w / 2, -(screen.y + screen.h / 2), z0 + 182);
-  g.add(body, face, glassPane(glass, z0));
-  return g;
-}
-
-/** The graphics monitor (`monitor3d.ts`), its power light in the chin and the line of light on its back. */
-export function graphicsMonitor(
+/**
+ * The monitor (`monitor3d.ts`): its body in a few draws, its picture in the rect `screen` (its front at `z0` + 184) and the glass over it, its power
+ * light in the chin and the line of light on its back.
+ */
+export function wholeMonitor(
   [m, screen]: readonly [geometryTypes.RectLike, geometryTypes.RectLike],
   mount: MonitorMount,
   look: MonitorLook,
 ): threeTypes.Group {
   const { z0 } = mount,
-    g = whole(monitorBody(m, screen, mount), { screen, glass: glassRect(m, screen), z0 }, look);
+    body = monitorBody(m, screen, mount),
+    g = new Group();
+  // (its baked occlusion: the column into the back, the foot on the desk; `vertexao.ts` casts it)
+  g.userData['ao'] = 40 * MM;
+  mergeWithin(body); // (the housing, bracket and stand in a few draws, every tier)
+  const face = new Mesh(new BoxGeometry(screen.w, screen.h, 4), look.picture);
+  face.position.set(screen.x + screen.w / 2, -(screen.y + screen.h / 2), z0 + 182);
+  g.add(body, face, glassPane(glassRect(m, screen), z0));
   g.add(powerLed({ x: m.x + m.w - 330, y: m.y + m.h - 145, z: z0 + 182 }, look.lit));
   g.add(backRing(monitorPlan(m, mount.deskY, z0), look.lit));
-  return g;
-}
-
-/** The text monitor (`monitorterm.ts`) and its power light. */
-export function textMonitor(m: geometryTypes.RectLike, mount: MonitorMount, look: MonitorLook): threeTypes.Group {
-  const screen = textScreen(m),
-    g = whole(terminalBody(m, mount), { screen, glass: screen, z0: mount.z0 }, look);
-  g.add(powerLed(textLed(m, mount.z0), look.lit));
   return g;
 }
 

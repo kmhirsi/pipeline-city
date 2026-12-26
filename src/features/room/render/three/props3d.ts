@@ -10,5 +10,4 @@ export type { Lamp } from './propLamp';
 export { Monitor } from './propMonitor';
 export { mouse } from './propMouse';
 export { notebook } from './propNotebook';
-export { demoImage } from './propScreen';
 export type { Screen } from './propScreen';

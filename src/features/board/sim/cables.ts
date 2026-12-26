@@ -1,7 +1,5 @@
 // Cables: which board connectors are plugged, and what the machine needs to boot. Plain data; the Game owns the state.
-// A cable belongs to the part it runs from (the PSU, the monitor, a fan...): it exists only while that part is installed, and removing the part
-// unplugs it. The `pcie` lead also needs the PSU to have one (`pcieLeads`). The two cords from the wall are the part's own: the PC's cord goes into
-// the PSU's inlet (`pcmains`), the monitor's cord is built into the monitor (`monmains`), and the video cable (`video`) runs from the monitor too.
+// The catalogue, and which part each cable belongs to, are in `cableList.ts`.
 
 import {
   deviceSpec,
@@ -16,20 +14,11 @@ import {
 import type * as boardTypes from './board';
 import { cardLeads } from './specs';
 import type * as specsTypes from './specs';
-import { cablesOf, isFanCable, mountName, PCIE_LEADS, pcieLeadNo, spec, WALL_CABLES } from './cableList';
+import { cablesOf, isFanCable, mountName, PCIE_LEADS, pcieLeadNo, spec } from './cableList';
 import type * as cableListTypes from './cableList';
 
 export type { CableId, Cables } from './cableList';
-export {
-  PCIE_LEADS,
-  CABLE_IDS,
-  cablesOf,
-  isFanCable,
-  noCables,
-  WALL_CABLES,
-  hotPluggable,
-  cableName,
-} from './cableList';
+export { PCIE_LEADS, CABLE_IDS, cablesOf, isFanCable, noCables, hotPluggable, cableName } from './cableList';
 
 function blockedSinkFan(board: boardTypes.Board, kind: 'vrm-sink' | 'ram-sink'): string | null {
   const what = kind === 'vrm-sink' ? 'VRM' : 'RAM VRM';
@@ -70,9 +59,8 @@ function missingSource(board: boardTypes.Board, from: specsTypes.DeviceKind, nam
   if (findDevices(board, from).length > 0) {
     return null;
   }
-  const who = from === 'display' ? 'monitor' : from.toUpperCase();
   const suffix = /(?:cable|cord)$/iu.test(name) ? '' : ' cable';
-  return `no ${who} installed for the ${name}${suffix}`;
+  return `no ${from.toUpperCase()} installed for the ${name}${suffix}`;
 }
 
 /** Why a cable cannot be plugged in right now (its source part is missing), or null if it can. */
@@ -108,7 +96,7 @@ export function cableNeeded(board: boardTypes.Board, id: cableListTypes.CableId)
   return true;
 }
 
-/** Everything plugged that has something to plug into (with a `board`, the cables of the parts and the case it has: no PSU, no leads; no monitor, no video cable or cord). */
+/** Everything plugged that has something to plug into (with a `board`, the cables of the parts and the case it has: no PSU, no leads and no cord). */
 export const allCables = (board?: boardTypes.Board): cableListTypes.Cables => {
   const c: cableListTypes.Cables = {
     atx: true,
@@ -116,7 +104,6 @@ export const allCables = (board?: boardTypes.Board): cableListTypes.Cables => {
     video: true,
     lan: false,
     pcmains: true,
-    monmains: true,
     pcie: false,
     pcie2: false,
     pcie3: false,
@@ -128,7 +115,7 @@ export const allCables = (board?: boardTypes.Board): cableListTypes.Cables => {
   };
   if (board) {
     for (const s of cablesOf(board)) {
-      if (isFanCable(s.id) || s.id === 'atx' || s.id === 'cpu' || s.id === 'video' || WALL_CABLES.includes(s.id)) {
+      if (isFanCable(s.id) || s.id === 'atx' || s.id === 'cpu' || s.id === 'video' || s.id === 'pcmains') {
         c[s.id] = cableBlocked(board, s.id) === null;
       }
     }
@@ -230,7 +217,7 @@ export function pruneCables(board: boardTypes.Board, cables: cableListTypes.Cabl
 }
 
 /**
- * The cables that exist now and would not once the device `devId` was gone: its own (the PSU's leads and cord, the monitor's cables, a fan's cord) and a PCIe
+ * The cables that exist now and would not once the device `devId` was gone: its own (the PSU's leads and cord, a fan's cord) and a PCIe
  * lead no card needs any more. They go back into their part with it: Build my PC reels them in before the part comes out (`BuildStage.takeOut`).
  */
 function cableExists(board: boardTypes.Board, id: cableListTypes.CableId): boolean {

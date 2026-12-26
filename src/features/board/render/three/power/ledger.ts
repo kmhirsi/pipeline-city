@@ -19,7 +19,6 @@ export interface Ledger {
   /** The machine draws now: it is powered and its supply holds. */
   on: boolean;
   hasPsu: boolean;
-  hasMonitor: boolean;
   /** What the wall gives the monitor, what it gives the PC (the total less the monitor), and what the meter reads at the wall (the supply's losses are in it). */
   monW: number;
   pcW: number;
@@ -219,7 +218,6 @@ export function powerLedger(s: Snapshot): Ledger {
   return {
     on,
     hasPsu: s.devices.some((d) => d.kind === 'psu'),
-    hasMonitor: s.devices.some((d) => d.kind === 'display'),
     monW: draws.monW,
     pcW: draws.pcW,
     wallW: s.energy.wallW,

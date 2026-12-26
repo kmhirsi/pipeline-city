@@ -113,19 +113,19 @@ describe('picker contents per id', () => {
     expect(badLines(hot).some((text) => text.includes('Unstable'))).toBe(true);
   });
 
-  it('a fitted part offers Remove (by its slot, its device id or its world id); an empty socket and a spare do not', () => {
+  it('a fitted part offers Remove (by its slot or its device id); an empty socket and a spare do not', () => {
     const s = snap({
-      devices: [dev({ id: 'dev9', spec: 'display0', kind: 'display', slot: 'display0', name: 'CLI monitor' })],
+      devices: [dev({ id: 'dev9', spec: 'ram0', kind: 'ram', slot: 'dimm0', name: 'Starter RAM' })],
       slots: [
-        { id: 'display0', type: 'display', deviceId: 'dev9' },
+        { id: 'dimm0', type: 'dimm', deviceId: 'dev9' },
         { id: 'cpu0', type: 'cpu', deviceId: null },
       ],
       powered: false,
       phase: 'off',
     });
-    for (const id of ['display0', 'dev9', 'monitor']) {
+    for (const id of ['dimm0', 'dev9']) {
       expect(picker(id, s).actions).toStrictEqual([
-        expect.objectContaining({ id: 'uninstall', deviceId: 'dev9', label: 'Remove CLI monitor' }),
+        expect.objectContaining({ id: 'uninstall', deviceId: 'dev9', label: 'Remove Starter RAM' }),
       ]);
       const [first] = picker(id, s).actions;
       expect(must(first).why).toBeUndefined();
@@ -135,13 +135,11 @@ describe('picker contents per id', () => {
     const [onFirst] = picker('dev9', { ...s, powered: true }).actions;
     expect(must(onFirst).why).toMatch(/Power the machine off/u);
     const burnt = snap({
-      devices: [
-        dev({ id: 'dev9', spec: 'display0', kind: 'display', slot: 'display0', name: 'CLI monitor', burnt: true }),
-      ],
+      devices: [dev({ id: 'dev9', spec: 'ram0', kind: 'ram', slot: 'dimm0', name: 'Starter RAM', burnt: true })],
       slots: s.slots,
     });
     const [scrap] = picker('dev9', burnt).actions;
-    expect(must(scrap).label).toBe('Scrap CLI monitor');
+    expect(must(scrap).label).toBe('Scrap Starter RAM');
   });
 
   it('a spec id that is not installed shows the spec, and is the default comparison', () => {
@@ -274,14 +272,6 @@ describe('picker contents per id', () => {
       expect(must(m).kind).toBe('info');
       expect(must(m).plain.length, `for ${id}`).toBeGreaterThan(10);
     }
-  });
-
-  it('monitor: explanation, and no upgrades to buy yet when only the starter monitor is installed (the graphics display waits for its level)', () => {
-    const starter = snap({ devices: [dev({ id: 'dev3', spec: 'display0', kind: 'display', name: 'CLI monitor' })] });
-    const m = picker('monitor', starter);
-    expect(m.kind).toBe('display');
-    expect(m.ladder.map((r) => r.state)).toStrictEqual(['installed', 'level']);
-    expect(m.emptyText).toBeUndefined(); // the locked graphics display is the next upgrade
   });
 
   it('board: the ladder offers the next motherboard tier, with its price', () => {

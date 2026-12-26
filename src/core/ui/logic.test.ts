@@ -22,6 +22,7 @@ import {
   triggeredHints,
   inventoryGroups,
 } from './logic';
+import { INERT_REGIONS } from '../../app/hover';
 import { SAY } from '../../app/say';
 import { REGIONS } from './regions';
 import { getSpec } from '../../features/board/sim/specs';
@@ -360,6 +361,11 @@ describe('descriptions', () => {
     expect(describeId('key:4', s)?.title).toBe('Client key #90 log');
   });
 
+  it('the monitor is part of the desk: no tooltip and no card', () => {
+    expect(INERT_REGIONS.has('monitor')).toBe(true);
+    expect(describeId('monitor', snap())).toBeNull();
+  });
+
   it('every id the renderer writes has a description', () => {
     const s = snap({ tray: [key({ id: 4 })] });
     const ids = [
@@ -367,7 +373,6 @@ describe('descriptions', () => {
       'tray',
       'usb',
       'power',
-      'monitor',
       'psu',
       'cable.atx',
       'cable.cpu',
@@ -439,12 +444,12 @@ describe('inventory stacks and the fit filter', () => {
     expect(st[1].rep.id).toBe('b');
   });
 
-  it('selecting a socket, a device, the PSU, the monitor or the drive bay asks for what fits there', () => {
+  it('selecting a socket, a device, the PSU or the drive bay asks for what fits there', () => {
     const s = snap({ devices: [dev({ id: 'dev1', kind: 'cpu', spec: 'cpu0', slot: 'cpu0' })] });
     expect(fitFilterFor('cpu0', s)).toMatchObject({ slots: ['cpu0'] });
     expect(fitFilterFor('dev1', s)).toMatchObject({ slots: ['cpu0'] });
     expect(fitFilterFor('psu', s)).toMatchObject({ kinds: ['psu'] });
-    expect(fitFilterFor('monitor', s)).toMatchObject({ kinds: ['display'] });
+    expect(fitFilterFor('monitor', s)).toBeNull(); // (it is part of the desk)
     expect(fitFilterFor('bay', s)).toMatchObject({ kinds: ['storage', 'os'] });
     expect(fitFilterFor('inv:inv1', s)).toBeNull();
     expect(fitFilterFor('key:3', s)).toBeNull();

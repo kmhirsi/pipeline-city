@@ -1,25 +1,20 @@
 import { assert, describe, expect, it } from 'vitest';
 import type { Snapshot } from '@/worker/protocol';
 import type { OsDesk } from './osdesk';
-import { isGraphics, newMemo, screenModel } from './screenmodel';
-import { job, osOf, snap, TEXT_MONITOR } from './testutil';
+import { newMemo, screenModel } from './screenmodel';
+import { job, osOf, snap } from './testutil';
 
 const model = (over: Record<string, unknown> = {}) => screenModel(snap(over), newMemo());
 
 /** The OS's desk for a snapshot. */
 function desk(s: Snapshot, memo = newMemo()): OsDesk {
   const m = screenModel(s, memo);
-  assert(m?.kind === 'os', 'the OS has the screen');
+  assert(m.kind === 'os', 'the OS has the screen');
   return m;
 }
 
 describe('screenModel, one screen for each state', () => {
-  it('has none without a monitor', () => {
-    expect(model({ devices: [] })).toBeNull();
-  });
-
-  it('is black without mains at the monitor, and stands by while the machine is off', () => {
-    expect(model({ monitorPowered: false })).toStrictEqual({ kind: 'dark' });
+  it('stands by while the machine is off', () => {
     expect(model({ powered: false, phase: 'off', os: null })).toStrictEqual({ kind: 'standby', waiting: false });
   });
 
@@ -41,12 +36,6 @@ describe('screenModel, one screen for each state', () => {
   it('shows the OS come up, then its desk', () => {
     expect(model({ phase: 'booting-os' })).toStrictEqual({ kind: 'os-boot', tier: 2, name: 'QUEUE OS', progress: 0.5 });
     expect(model()).toMatchObject({ kind: 'os', status: 'RUNNING', head: 'fib' });
-  });
-
-  it('knows the two monitors', () => {
-    expect(isGraphics(snap())).toBe(true);
-    const terminal = snap({ devices: TEXT_MONITOR });
-    expect(isGraphics(terminal)).toBe(false);
   });
 });
 

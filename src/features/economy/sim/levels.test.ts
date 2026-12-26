@@ -42,7 +42,7 @@ function reload(save: unknown): unknown {
 }
 
 /** The save as it comes back from storage, checked by the loader. */
-const roundTrip = (save: unknown): saves.SaveV5 => parseSave(reload(save));
+const roundTrip = (save: unknown): saves.Save => parseSave(reload(save));
 
 /** The new item's inventory id, or fails the test with the shop's reason. */
 function bought(r: ReturnType<Game['purchase']>): string {
@@ -165,7 +165,7 @@ describe('the level table', () => {
     const listed = LEVELS.flatMap((l) => l.unlocks);
     expect(new Set(listed).size).toBe(listed.length);
     const ids = [
-      ...Object.keys(DEVICE_SPECS),
+      ...Object.keys(DEVICE_SPECS).filter((id) => id !== 'display1'), // (the monitor is part of the desk)
       ...BOARD_TIERS.map((t) => `board${t.tier}`),
       ...OS_SPECS.map((o) => o.id),
     ];
@@ -742,7 +742,7 @@ describe('the save fields', () => {
     const s = base();
     must(s.tray[0]).cls = 'nope';
     expect(() => parseSave(s)).toThrow(/cls/u);
-    expect(parseSave(base()).version).toBe(5);
+    expect(parseSave(base()).version).toBe(saves.SAVE_VERSION);
   });
 
   it('is deterministic for the same seed, start level and script', { timeout: 30_000 }, () => {

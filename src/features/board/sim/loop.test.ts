@@ -61,7 +61,7 @@ function stateOf(
 // The liquid loop: the CPU gives its heat to the coolant, the radiator gives it to the air (BOARD.md "Liquid loop").
 function rig(rad: string | null, side: 'rad-front' | 'rad-top' = 'rad-top') {
   const b = createBoard(2);
-  for (const s of ['cpu1', 'ram0', 'display0', 'cooler2', 'psu2']) {
+  for (const s of ['cpu1', 'ram0', 'cooler2', 'psu2']) {
     expect(install(b, s).ok).toBe(true);
   }
   if (rad !== null) {
@@ -166,7 +166,7 @@ describe('the liquid loop', () => {
 
   it('an air cooler has no coolant and no loop; the machine switched off lets the coolant cool down', () => {
     const b = createBoard(2);
-    for (const s of ['cpu1', 'ram0', 'display0', 'cooler1', 'psu2']) {
+    for (const s of ['cpu1', 'ram0', 'cooler1', 'psu2']) {
       expect(install(b, s).ok).toBe(true);
     }
     const a = settle(b, { ...FANS_ON, caseFans: 0 }, 50);

@@ -198,8 +198,6 @@ interface DisplaySpec extends SpecBase {
   clock: ClockRange;
   /** Display ticks per landed write. */
   writeLatency: number;
-  /** A graphics display: its video cable can go to a GPU's display port, and the card's frame shows on it (docs/ACCEL.md "Display"). */
-  graphics?: boolean;
 }
 
 /**

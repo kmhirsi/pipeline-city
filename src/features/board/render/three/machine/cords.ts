@@ -1,6 +1,6 @@
 // The cords out of the case, over the room (machine3d.ts): the video cable runs from the board's HDMI port through the desk and up behind the
 // monitor's stand into its back (never across the desk in front of the stand); the mains cords (the PC's from the PSU's inlet in the case's rear
-// wall, the monitor's from its back) drop through the desk's grommet to the wall socket. A cord that is out lies loose from its device.
+// wall, the monitor's from its back) drop through the desk's grommet to the wall socket. A cord that is out lies loose from its device; the monitor's is never out.
 import { Group } from 'three';
 import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';

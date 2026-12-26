@@ -61,7 +61,7 @@ describe('what the Start list offers', () => {
 
 describe('the supply and the leads', () => {
   it('a supply a little too small is amber: the machine slows down', () => {
-    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']);
+    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2']);
     const a = must(alerts(g).find((x) => x.id === 'psu-brownout'));
     expect(a).toMatchObject({
       level: 'warn',
@@ -72,7 +72,7 @@ describe('the supply and the leads', () => {
   });
 
   it('a supply far too small is red: it trips', () => {
-    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'gpu1']);
+    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'gpu1']);
     expect(alerts(g)[0]).toMatchObject({ id: 'psu-trip', level: 'bad', title: 'Supply trips' });
   });
 
@@ -85,7 +85,7 @@ describe('the supply and the leads', () => {
 
 describe('what is missing', () => {
   it('is the power-on check, amber, after the breaking problems', () => {
-    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'gpu1']);
+    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'gpu1']);
     g.uninstall(must(g.board.devices.find((d) => deviceSpec(d).kind === 'cooler')).id);
     plugCables(g);
     expect(alerts(g).map((a) => a.id)).toStrictEqual(['psu-trip', 'boot']);
@@ -104,7 +104,7 @@ describe('what is missing', () => {
 describe('the heat, from the thermal model', () => {
   it('a hot CPU throttles (amber) and names the part', () => {
     // a plain heatsink and no case fans: the chip settles past its throttle point
-    const g = rig(['psu1', 'cpu2', 'cooler0', 'ram1', 'display0']);
+    const g = rig(['psu1', 'cpu2', 'cooler0', 'ram1']);
     const hot = alerts(g).find((a) => a.id.startsWith('hot-'));
     expect(hot).toBeDefined();
     expect(must(hot).part).toBe(must(g.board.devices.find((d) => deviceSpec(d).kind === 'cpu')).id);
@@ -113,7 +113,7 @@ describe('the heat, from the thermal model', () => {
 
   it('a part that would burn is red, and the run burns a copy: the real board is left as it was', () => {
     // a liquid loop with no radiator cannot give its heat away
-    const g = rig(['psu4', 'cpu4w', 'cooler2', 'ram5', 'display0'], 'case3', 'board3');
+    const g = rig(['psu4', 'cpu4w', 'cooler2', 'ram5'], 'case3', 'board3');
     const before = JSON.stringify(g.board);
     const a = alerts(g);
     expect(a.find((x) => x.id === 'hot-burn')).toMatchObject({
@@ -133,7 +133,6 @@ describe('the heat, from the thermal model', () => {
         'cooler2',
         'rad3@rad-top',
         'ram5',
-        'display0',
         'fan140x@top0',
         'fan140x@top1',
         'fan140x@front0',
@@ -153,7 +152,6 @@ describe('the heat, from the thermal model', () => {
         'cpu4',
         'cooler1',
         'ram2',
-        'display0',
         'fan120@front0',
         'fan120@front1',
         'fan120@front2',
@@ -174,7 +172,7 @@ describe('the heat, from the thermal model', () => {
   });
 
   it('a machine with no working supply does not run, so it has no heat to judge', () => {
-    const g = rig(['cpu2', 'cooler0', 'ram1', 'display0']);
+    const g = rig(['cpu2', 'cooler0', 'ram1']);
     expect(heatAlerts(g.board, g.fanPower())).toStrictEqual([]);
   });
 });
@@ -183,7 +181,7 @@ const keyOf = (g: Game, id: string) => alertKey(must(alerts(g).find((x) => x.id 
 
 describe('alertKey', () => {
   it('is the same for the same problem on the same part, whatever id the part has: a part that came out and went back is not news', () => {
-    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']);
+    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2']);
     const key = () => {
       const a = must(alerts(g).find((x) => x.id === 'psu-brownout'));
       return alertKey(a, g.board);
@@ -198,8 +196,8 @@ describe('alertKey', () => {
   });
 
   it('is one key for a supply that sags and a supply that trips: it is one problem in two degrees', () => {
-    const sag = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']),
-      trip = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'gpu1']);
+    const sag = rig(['psu0', 'cpu2', 'cooler0', 'ram2']),
+      trip = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'gpu1']);
     expect(keyOf(sag, 'psu-brownout')).toBe(keyOf(trip, 'psu-trip'));
   });
 });
@@ -210,34 +208,34 @@ const news = (before: Game, after: Game) =>
 
 describe('what is news after a change', () => {
   it('a problem the machine did not have is news', () => {
-    const sound = rig(['psu1', 'cpu2', 'cooler0', 'ram2', 'display0', 'fan92@front0']);
-    const small = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'fan92@front0']);
+    const sound = rig(['psu1', 'cpu2', 'cooler0', 'ram2', 'fan92@front0']);
+    const small = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'fan92@front0']);
     expect(news(sound, small)).toContain('psu-brownout');
   });
 
   it('a problem it had and still has is not news, with other numbers or not', () => {
-    const a = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']),
-      b = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'hdd0@sata0']);
+    const a = rig(['psu0', 'cpu2', 'cooler0', 'ram2']),
+      b = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'hdd0@sata0']);
     expect(alerts(a).some((x) => x.id === 'psu-brownout')).toBe(true);
     expect(news(a, a)).toStrictEqual([]);
     expect(news(a, b).filter((id) => id === 'psu-brownout')).toStrictEqual([]);
   });
 
   it('a problem that got worse is news: a sag that became a trip', () => {
-    const sag = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']),
-      trip = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'gpu1']);
+    const sag = rig(['psu0', 'cpu2', 'cooler0', 'ram2']),
+      trip = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'gpu1']);
     expect(news(sag, trip)).toContain('psu-trip');
   });
 
   it('a problem that only eased is not news: a trip that became a sag', () => {
-    const sag = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']),
-      trip = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0', 'gpu1']);
+    const sag = rig(['psu0', 'cpu2', 'cooler0', 'ram2']),
+      trip = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'gpu1']);
     // (a machine that is off has no heat to judge: when it runs again, the heat it makes is news of its own)
     expect(news(trip, sag).filter((id) => id.startsWith('psu'))).toStrictEqual([]);
   });
 
   it('the missing part (the power-on check) is the build in progress: never news', () => {
-    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2', 'display0']);
+    const g = rig(['psu0', 'cpu2', 'cooler0', 'ram2']);
     g.uninstall(must(g.board.devices.find((d) => deviceSpec(d).kind === 'cooler')).id);
     plugCables(g);
     expect(alerts(g).some((a) => a.id === 'boot')).toBe(true);

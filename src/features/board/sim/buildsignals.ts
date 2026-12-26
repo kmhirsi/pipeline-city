@@ -3,6 +3,7 @@ import { batch, computed, signal } from '@preact/signals-core';
 import type * as signals from '@preact/signals-core';
 import type { Game } from '@/worker/game/game';
 import type { Snapshot } from '@/worker/protocol';
+import { machineParts } from './deskmonitor';
 import type { BuildHistory } from './buildhistory';
 import type { SessionState } from './buildscript';
 
@@ -69,7 +70,7 @@ export class SessionSignals {
       board,
       parts: computed(() => {
         void this.edits.value;
-        return [...(this.held.value?.board ?? this.game().board).devices];
+        return machineParts(this.held.value?.board ?? this.game().board);
       }),
       cables: computed(() => {
         void this.edits.value;

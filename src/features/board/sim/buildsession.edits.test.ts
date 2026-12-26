@@ -25,7 +25,6 @@ const SMALL: BuildLayout = {
     { spec: 'fan120', slot: 'cooler0.fan1' },
     { spec: 'ram1b', slot: 'dimm0' },
     { spec: 'ssd1', slot: 'sata0' },
-    { spec: 'display0', slot: 'display0' },
     { spec: 'fan92', slot: 'front0' },
     { spec: 'fan92', slot: 'front1' },
     { spec: 'psu1', slot: 'atx0' },
@@ -272,7 +271,7 @@ describe('case and board', () => {
       }),
       s = new BuildSession(g),
       held = caseParts(g);
-    expect(fittedParts(g)).toStrictEqual(['rad1@rad-top']);
+    expect(fittedParts(g)).toStrictEqual(['display1@display0', 'rad1@rad-top']);
     const out = s.fitShell('case0');
     expect(String(out.refusal)).toMatch(/^Cannot fit it: .*no top fan mounts/u);
     expect(g.board.caseTier).toBe(1);
@@ -316,7 +315,7 @@ describe('the empty stage and the bare case', () => {
   it('refuses a part on a bare case until a board is there', async () => {
     const s = new BuildSession(await bareGame(1));
     expect(String(s.fit('cpu1', undefined, 'case').refusal)).toMatch(/Fit a motherboard first/u);
-    expect(s.game.board.devices).toStrictEqual([]);
+    expect(fittedParts(s.game)).toStrictEqual(['display1@display0']);
     expect(s.canUndo).toBe(false);
   });
 
@@ -495,7 +494,7 @@ describe('hand cables', () => {
   it('disconnects and connects a cable the player drags outside a job', async () => {
     const s = new BuildSession(await fullGame());
     s.game.powered = false;
-    const id = 'monmains';
+    const id = 'video';
     expect(s.disconnectCable(id).ok).toBe(true);
     expect(s.snapshot().cables.find((c) => c.id === id)?.connected).toBe(false);
     expect(s.connectCable(id).ok).toBe(true);
@@ -504,7 +503,7 @@ describe('hand cables', () => {
 
   it('refuses to connect a cable that is already connected, with words', async () => {
     const s = new BuildSession(await fullGame());
-    const r = s.connectCable('monmains');
+    const r = s.connectCable('video');
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/.+/u);
   });
@@ -512,8 +511,8 @@ describe('hand cables', () => {
   it('refuses to disconnect a cable that is not connected, with words', async () => {
     const s = new BuildSession(await fullGame());
     s.game.powered = false;
-    expect(s.disconnectCable('monmains').ok).toBe(true);
-    const r = s.disconnectCable('monmains');
+    expect(s.disconnectCable('video').ok).toBe(true);
+    const r = s.disconnectCable('video');
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/.+/u);
   });

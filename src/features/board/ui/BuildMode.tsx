@@ -31,11 +31,8 @@ type Stage = buildstage.Stage;
 // The machine runs on the stage: the power bar at the foot (`BuildBars.tsx` `RunBar`) switches it on and off and sets its speed, the case's own button does the same, a cable's
 // plug is pulled and plugged by hand (the stage's hand, as the game's), and the OS sheet (`BuildOs.tsx`: the game's OS window, and the OS to install) is a sheet like the benchmark's.
 
-/** The shelf's categories, in the order the Gallery and the shop list them (the monitor stands on the desk, not in the case), then the network: the OS, the router and the internet plan. */
-const KINDS = [
-  ...STUDIO_KINDS.filter((k) => k !== 'display' && !(NET_KINDS as readonly string[]).includes(k)),
-  ...NET_KINDS,
-];
+/** The shelf's categories, in the order the Gallery and the shop list them, then the network: the OS, the router and the internet plan. */
+const KINDS = [...STUDIO_KINDS.filter((k) => !(NET_KINDS as readonly string[]).includes(k)), ...NET_KINDS];
 
 /** The screen's state: the panes, the sheets, the notes, the drag, and the stage that opens with it. */
 function useBuildScreen() {

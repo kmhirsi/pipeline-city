@@ -52,11 +52,11 @@ export abstract class StageTakeOut extends StageMotion {
     }
     const { kind } = deviceSpec(d),
       // (a new case or board builds the machine again: nothing stays kept for it)
-      obj = kind !== 'display' && kind !== 'psu' && this.shellFit === null ? this.objectOf(node) : null;
+      obj = kind !== 'psu' && this.shellFit === null ? this.objectOf(node) : null;
     if (obj) {
       this.keep(obj, d);
     }
-    // the cables that go with the part (a supply's leads and cord, a monitor's cables) are taken back into their hole first
+    // the cables that go with the part (a supply's leads and cord) are taken back into their hole first
     await this.together([...cablesLost(this.board, d.id)], async (id, hand) => this.reelIn(id, hand));
     await this.unseat(node, motionOf(kind, d.slot, this.board));
     if (this.dead) {

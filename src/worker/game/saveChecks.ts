@@ -5,12 +5,10 @@ import { checkDisks } from './saveCheckDisks';
 import { checkCounters, checkLastCompleted, checkLevels, checkSandbox, checkVideo } from './saveCheckGame';
 import { checkNet, checkPlugged, checkTray } from './saveCheckKeys';
 import { checkBill, checkBoard, checkCables, checkInventory, checkOs, checkProgress } from './saveCheckMachine';
-import type { SaveV5 } from './saveTypes';
+import type { Save } from './saveTypes';
 
 /** Throws an Error with a clear message at the first bad field. */
-export function checkSave(
-  s: Readonly<Record<string, unknown>>,
-): asserts s is Readonly<Record<string, unknown>> & SaveV5 {
+export function checkSave(s: Readonly<Record<string, unknown>>): asserts s is Readonly<Record<string, unknown>> & Save {
   checkVideo(s['video']);
   checkNet(s['net']);
   checkSandbox(s);

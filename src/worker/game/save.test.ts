@@ -102,7 +102,7 @@ describe('save/load v2', () => {
     run(g, 10);
     const save = g.toSave();
     expect(save.version).toBe(SAVE_VERSION);
-    expect(SAVE_VERSION).toBe(5);
+    expect(SAVE_VERSION).toBe(6);
     const text = JSON.stringify(save);
     expect(JSON.parse(text)).toStrictEqual(save);
     expect(text).not.toMatch(/"(?:regs|ram|pipeline|program|registers)"/iu);
@@ -117,7 +117,7 @@ describe('save/load v2', () => {
     const l = Game.fromSave(json(g.toSave()));
     expect(l.toSave()).toStrictEqual(g.toSave());
     const s = l.snapshot();
-    expect(s.inventory.map((i) => i.spec)).toStrictEqual(['ram0', 'display0', 'cooler0', 'fan92']);
+    expect(s.inventory.map((i) => i.spec)).toStrictEqual(['ram0', 'cooler0', 'fan92']);
     const atxCable = s.cables.find((c) => c.id === 'atx');
     assert.exists(atxCable);
     expect(atxCable.connected).toBe(true);
@@ -367,7 +367,7 @@ describe('migration v1 -> v2', () => {
         .filter((d) => !isFan(d.spec))
         .map((d) => d.spec)
         .toSorted(),
-    ).toStrictEqual(['cooler1', 'cpu1', 'display0', 'psu1', 'ram0']);
+    ).toStrictEqual(['cooler1', 'cpu1', 'display1', 'psu1', 'ram0']);
     // the v5 step gives every case mount a basic fan and the tower heatsink the one fan it had built in
     const fans = s.devices.filter((d) => isFan(d.spec)).map((d) => [d.slot, d.spec]);
     const caseTier = CASE_TIERS[l.board.caseTier];
@@ -396,7 +396,7 @@ describe('migration v1 -> v2', () => {
 
   it('produces a valid current save that round-trips, and the migrated game plays', () => {
     const m = record(migrate(json(V1)));
-    expect(m['version']).toBe(5);
+    expect(m['version']).toBe(SAVE_VERSION);
     const l = Game.fromSave(json(V1));
     const reloaded = Game.fromSave(json(l.toSave()));
     expect(reloaded.toSave()).toStrictEqual(l.toSave());
@@ -422,10 +422,11 @@ describe('migrate', () => {
   });
 });
 
-/** A save as a build from before the fan parts wrote it: no fan devices (the case and the heatsinks had them built in). */
+/** A save as a build from before the fan parts wrote it: no fan devices (the case and the heatsinks had them built in), and the text monitor of the start. */
 function fanless(s: Record<string, unknown>): Record<string, unknown> {
-  const b = boardOf(s);
-  return { ...s, board: { ...b, devices: b.devices.filter((d) => !d.spec.startsWith('fan')) } };
+  const b = boardOf(s),
+    devices = b.devices.filter((d) => !d.spec.startsWith('fan') && d.spec !== 'display1');
+  return { ...s, board: { ...b, devices: [{ id: 'dev90', spec: 'display0', slot: 'display0' }, ...devices] } };
 }
 
 /** A version 2 save as the previous build wrote it: an assembled machine mid-game, no storage, no OS, 12 milestones. */
@@ -445,7 +446,7 @@ describe('migration v2 -> v3', () => {
     const v2 = v2Save();
     expect(v2['version']).toBe(2);
     const m = record(migrate(json(v2)));
-    expect(m['version']).toBe(5);
+    expect(m['version']).toBe(SAVE_VERSION);
     expect(m['os']).toBeNull();
     expect(m['progress']).toMatchObject({
       storageInstalled: false,
@@ -463,7 +464,7 @@ describe('migration v2 -> v3', () => {
         .map((d) => d.spec)
         .toSorted(),
     ).toStrictEqual(g2specs(v2));
-    expect(l.toSave().version).toBe(5);
+    expect(l.toSave().version).toBe(SAVE_VERSION);
   });
 
   it('loads, boots and earns money exactly as a fresh v3 save of the same game would', () => {
@@ -489,7 +490,7 @@ describe('migration v2 -> v3', () => {
 
 function g2specs(v2: Record<string, unknown>): string[] {
   return boardOf(v2)
-    .devices.map((d) => d.spec)
+    .devices.map((d) => (d.spec === 'display0' ? 'display1' : d.spec))
     .toSorted();
 }
 
@@ -519,7 +520,7 @@ function migrated(save: Record<string, unknown>): Migrated {
 describe('migration v3 -> v4', () => {
   it('maps old tier 0 to Basic, old tier 1 to Mainstream, and shifts board ids in the inventory', () => {
     const a = migrated(v3Save(0, [{ id: 'inv1', spec: 'board1' }]));
-    expect(a.version).toBe(5);
+    expect(a.version).toBe(SAVE_VERSION);
     expect(a.board.tier).toBe(1);
     expect(a.inventory.map((i) => i.spec)).toStrictEqual(['board2']);
     const b = migrated(v3Save(1));
@@ -533,7 +534,7 @@ describe('migration v3 -> v4', () => {
     expect(s.board.name).toBe('Basic');
     expect(s.board.burnt).toBe(false);
     expect(s.inventory.map((i) => i.spec)).toStrictEqual(['board2']);
-    expect(l.toSave().version).toBe(5);
+    expect(l.toSave().version).toBe(SAVE_VERSION);
   });
 });
 

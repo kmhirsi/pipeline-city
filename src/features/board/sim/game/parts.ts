@@ -12,7 +12,6 @@ import {
   isKeyOf,
   pruneCables,
   setClock,
-  specOfDevice,
   strayFans,
   uninstall as boardUninstall,
 } from '..';
@@ -55,7 +54,6 @@ export function flagInstalled(this: Game, kind: boardSimTypes.DeviceKind): void 
     cpu: 'cpuInstalled',
     psu: 'psuInstalled',
     ram: 'ramInstalled',
-    display: 'monitorInstalled',
     storage: 'storageInstalled',
     cooler: 'coolerInstalled',
   };
@@ -63,14 +61,9 @@ export function flagInstalled(this: Game, kind: boardSimTypes.DeviceKind): void 
   if (f) {
     this.progress[f] = true;
   }
-  // a sandbox machine is plugged into the wall as its parts go in (Build my PC plugs each cord by hand: the player watches it go in)
-  if (this.sandbox && !this.looseFit) {
-    if (kind === 'psu') {
-      this.cables['pcmains'] = true;
-    }
-    if (kind === 'display') {
-      this.cables['monmains'] = true;
-    }
+  // a sandbox machine is plugged into the wall as its supply goes in (Build my PC plugs the cord by hand: the player watches it go in)
+  if (this.sandbox && !this.looseFit && kind === 'psu') {
+    this.cables['pcmains'] = true;
   }
 }
 
@@ -101,14 +94,11 @@ export function afterBoardChange(this: Game): void {
     this.cables['lan'] = false;
     this.note('cable', 'Ethernet cable came unplugged');
   }
-  // A video cable plugged into a card that left the board (or into a card while the display is no longer a graphics one) comes out too.
-  if (this.video !== 'board') {
-    const [disp] = findDevices(this.board, 'display');
-    if (!this.videoCard() || !disp || specOfDevice(disp, 'display').graphics !== true) {
-      this.video = 'board';
-      this.cables['video'] = false;
-      this.note('cable', 'Video cable came unplugged');
-    }
+  // A video cable plugged into a card that left the board comes out too.
+  if (this.video !== 'board' && !this.videoCard()) {
+    this.video = 'board';
+    this.cables['video'] = false;
+    this.note('cable', 'Video cable came unplugged');
   }
   for (const c of pruneCables(this.board, this.cables)) {
     this.note('cable', `${cableName(c)} came unplugged`);

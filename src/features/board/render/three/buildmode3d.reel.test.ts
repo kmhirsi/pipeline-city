@@ -1,4 +1,4 @@
-// BuildStage and the cables that go with their part: a power supply's leads and cord, a monitor's cables. They exist only with the part. When it comes out the
+// BuildStage and the cables that go with their part: a power supply's leads and cord. They exist only with the part. When it comes out the
 // hand pulls the plugged ones and takes them all back into their hole before the part leaves; when it goes in they stay out of sight until the part is in, then
 // run out of their hole to their sockets (or, the video cable, to where it lies). The machine's drawing and the hand are stubbed: what is under test is the
 // order of the steps and what the stage asks of them.
@@ -265,8 +265,8 @@ async function assert_are_taken_back_into_their_hole_the_plugged_ones_(): Promis
   for (const id of plugged) {
     expect(fake.calls.indexOf(`pull ${id}`)).toBeLessThan(fake.calls.indexOf(`stow ${id}`));
   }
-  // (and none of them is stowed that goes on without the supply: the monitor's cables stay)
-  expect(fake.calls.join(',')).not.toMatch(/stow (?:video|monmains)/u);
+  // (and none of them is stowed that goes on without the supply: the video cable stays)
+  expect(fake.calls).not.toContain('stow video');
   for (const id of lost) {
     expect(s.cables[id]).not.toBe(true);
   }
@@ -295,26 +295,6 @@ async function assert_are_held_out_of_sight_while_their_part_goes_in_t(): Promis
   expect(fake.heldBack.size).toBe(0);
 }
 
-async function assert_are_the_monitor_s_only_with_a_monitor_the_video_(): Promise<void> {
-  const { s, fake } = stage(),
-    mon = kindOf(s, 'display');
-  const lost = cablesLost(s.board, mon.id) as string[];
-  expect(lost).toStrictEqual(expect.arrayContaining(['video', 'monmains']));
-  await s.remove(devNode(mon.id));
-  for (const id of lost) {
-    expect(fake.calls).toContain(`stow ${id}`);
-  }
-  expect(s.cables['video']).not.toBe(true);
-  expect(s.cables['monmains']).not.toBe(true);
-  fake.calls.length = 0;
-  await s.fit(mon.spec);
-  // the cord goes to the wall socket and is pushed in; the video cable lies where it falls (the player plugs it)
-  expect(fake.calls).toContain('feed monmains in');
-  expect(fake.calls).toContain('feed video loose');
-  expect(s.cables['monmains']).toBe(true);
-  expect(s.cables['video']).not.toBe(true);
-}
-
 describe('the cables that go with their part', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', ResizeObserverStub);
@@ -332,10 +312,5 @@ describe('the cables that go with their part', () => {
   it('are held out of sight while their part goes in, then run out to their sockets, and each cord plugged', async () => {
     expect.hasAssertions();
     await assert_are_held_out_of_sight_while_their_part_goes_in_t();
-  });
-
-  it("are the monitor's only with a monitor: the video cable and the monitor's cord go with it, and the cord is plugged to the wall", async () => {
-    expect.hasAssertions();
-    await assert_are_the_monitor_s_only_with_a_monitor_the_video_();
   });
 });

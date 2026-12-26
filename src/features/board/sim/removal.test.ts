@@ -58,7 +58,6 @@ function rig(): { b: boardTypes.Board; c: cablesTypes.Cables; id: Record<string,
     ['gpu', 'gpu2'],
     ['nic', 'nic1'],
     ['nvme', 'nvme2'],
-    ['mon', 'display0'],
   ] as const) {
     const r = install(b, spec);
     if (!r.ok) {
@@ -67,7 +66,7 @@ function rig(): { b: boardTypes.Board; c: cablesTypes.Cables; id: Record<string,
     id[k] = r.id;
   }
   const c = noCables();
-  for (const k of ['atx', 'cpu', 'cpufan', 'video', 'pcmains', 'monmains', 'pcie', 'pcie2']) {
+  for (const k of ['atx', 'cpu', 'cpufan', 'video', 'pcmains', 'pcie', 'pcie2']) {
     c[k] = true;
   }
   return { b, c, id };

@@ -63,7 +63,6 @@ function basicBoard(opts: { cpu?: string; cooler?: string; psu?: string } = {}):
   const b = createBoard(1);
   ok(install(b, opts.cpu ?? 'cpu0'));
   ok(install(b, 'ram0'));
-  ok(install(b, 'display0'));
   ok(install(b, opts.cooler ?? 'cooler0'));
   ok(install(b, opts.psu ?? 'psu0'));
   return b;
@@ -112,23 +111,20 @@ describe('slots and PSU validation', () => {
     const b = createBoard(1);
     ok(install(b, 'cpu1'));
     ok(install(b, 'ram0'));
-    ok(install(b, 'display0'));
-    ok(install(b, 'psu0')); // rated 20 + 2 + 3 = 25 W <= 40
+    ok(install(b, 'psu0')); // rated 20 + 2 + 3 (the monitor) = 25 W <= 40
     ok(install(b, 'ram2')); // 30 W
     ok(install(b, 'cooler2')); // 36 W
     const over = install(createBoard(1), 'ram2');
     expect(over.ok).toBe(true);
     const b2 = createBoard(1);
     ok(install(b2, 'psu0'));
-    ok(install(b2, 'cpu2')); // 35 W
-    const tooMuch = install(b2, 'ram2'); // 40 W exactly: fits
-    expect(tooMuch.ok).toBe(true);
-    const full = install(b2, 'display0'); // 43 W
+    ok(install(b2, 'cpu2')); // 38 W with the monitor
+    ok(install(b2, 'ram0')); // 40 W exactly: fits
+    const full = install(b2, 'ram0'); // 42 W
     expect(refusal(full)).toMatch(/PSU gives 40 W/u);
     const weak = createBoard(1);
     ok(install(weak, 'cpu2'));
     ok(install(weak, 'ram2'));
-    ok(install(weak, 'display0'));
     const small = install(weak, 'psu0');
     expect(refusal(small)).toMatch(/gives 40 W but installed parts need 43 W/u);
     expect(install(weak, 'psu1').ok).toBe(true);
@@ -140,14 +136,12 @@ describe('slots and PSU validation', () => {
     const b2 = createBoard(1);
     ok(install(b2, 'psu0'));
     ok(install(b2, 'cpu2'));
-    ok(install(b2, 'ram2'));
-    expect(install(b2, 'display0').ok).toBe(false);
-    ok(install(b2, 'display0', loose)); // 43 W on a 40 W supply
+    expect(install(b2, 'ram2').ok).toBe(false);
+    ok(install(b2, 'ram2', loose)); // 43 W on a 40 W supply
     // a supply smaller than the parts goes in
     const weak = createBoard(1);
     ok(install(weak, 'cpu2'));
     ok(install(weak, 'ram2'));
-    ok(install(weak, 'display0'));
     expect(install(weak, 'psu0').ok).toBe(false);
     ok(install(weak, 'psu0', loose));
     // a card with no lead for it, and on the board with no PCIe power connector

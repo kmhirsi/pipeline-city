@@ -56,7 +56,7 @@ function stateOf(
   return must(th.state(firstId(board, kind)));
 }
 
-const rig = (extra: string[], parts = ['cpu0', 'psu0', 'ram0', 'display0', 'cooler0']): simTypes.Board => {
+const rig = (extra: string[], parts = ['cpu0', 'psu0', 'ram0', 'cooler0']): simTypes.Board => {
   const b = createBoard(0);
   for (const s of [...parts, ...extra]) {
     expect(install(b, s).ok, `for ${s}`).toBe(true);
@@ -193,7 +193,7 @@ describe('the game sends stray fans to the inventory', () => {
 function tower(fans: string[]): simTypes.Board {
   const b = createBoard(1);
   b.caseTier = 2;
-  for (const s of ['cpu1', 'psu1', 'ram0', 'display0', 'cooler1']) {
+  for (const s of ['cpu1', 'psu1', 'ram0', 'cooler1']) {
     expect(install(b, s).ok).toBe(true);
   }
   for (const [k, f] of fans.entries()) {
@@ -233,7 +233,7 @@ describe('how much a fan helps', () => {
     expect(deviceSpec(fan).kind).toBe('fan');
   });
 
-  const stock = ['cpu0', 'psu0', 'ram0', 'display0'];
+  const stock = ['cpu0', 'psu0', 'ram0'];
 
   it('a bare stock heatsink runs hotter than a fanned one, and cooler than no heatsink', () => {
     const none = settle(rig([], stock), { ...FANS_ON });
@@ -283,7 +283,7 @@ describe('saves from before the fan parts', () => {
   it('fits a basic fan on every mount and the fan each heatsink had built in, from nextId', () => {
     const g = new Game({ seed: 3, preassembled: true });
     const m: saveTypes.Save = parseSave(migrate(v4(g)));
-    expect(m.version).toBe(5);
+    expect(m.version).toBe(6);
     const fans = m.board.devices.filter((d) => d.spec.startsWith('fan')).map((d) => [d.slot, d.spec]);
     expect(fans).toStrictEqual([
       ['front0', 'fan92'],

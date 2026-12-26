@@ -29,8 +29,6 @@ export interface Look {
   tile: string;
   /** What is written on the accent. */
   on: string;
-  /** The text monitor's one ink. */
-  mono: string;
   /** Good, take care, bad. */
   tones: Record<Exclude<Tone, 'plain'>, string>;
 }
@@ -50,12 +48,8 @@ export interface FirmwareModel {
   progress: number | null;
 }
 
-/** The two monitors: the terminal and the graphics one. */
-export type MonitorKind = 'text' | 'graphics';
-
-/** What a 3D monitor shows: the monitor it is for, the canvas, its drawn part, and the count of its drawings. */
+/** What the 3D monitor shows: the canvas, its drawn part, and the count of its drawings. */
 export interface ScreenImage {
-  kind: MonitorKind;
   canvas: HTMLCanvasElement;
   w: number;
   h: number;

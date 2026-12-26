@@ -29,9 +29,9 @@ async function fitOrWait(pl, s, kind) {
     : idle(pl));
 }
 
-/** @type {Act} cpu, cooler, ram, psu, monitor: drag the part to its free slot */
+/** @type {Act} cpu, cooler, ram, psu: drag the part to its free slot */
 async function fitPart(pl, s, id) {
-  const it = inv(s, id === 'monitor' ? 'display' : id);
+  const it = inv(s, id);
   const slot = it?.freeSlots[0];
   if (it && slot !== undefined && slot !== '') {
     await pl.dragPart(it.id, slot);
@@ -79,7 +79,7 @@ async function plugKey(pl, s) {
 /** @type {Act} fit: any part of the machine's kinds that fits a slot */
 async function fitAny(pl, s) {
   const it = s.inventory.find(
-    (x) => x.freeSlots.length + x.swapSlots.length > 0 && ['cpu', 'ram', 'psu', 'cooler', 'display'].includes(x.kind),
+    (x) => x.freeSlots.length + x.swapSlots.length > 0 && ['cpu', 'ram', 'psu', 'cooler'].includes(x.kind),
   );
   await (it ? pl.dragPart(it.id, it.freeSlots[0] ?? it.swapSlots[0]) : idle(pl));
 }
@@ -142,11 +142,10 @@ const on = (ids, a) => {
     ACTS.set(k, a);
   }
 };
-on(['cpu', 'cooler', 'ram', 'psu', 'monitor'], fitPart);
+on(['cpu', 'cooler', 'ram', 'psu'], fitPart);
 on(['fan'], fitFan);
 // the supply's own cables (atx, cpu, pcmains) go in with it: they are here only in case one is loose
-on(['cables'], async (pl, s) => plugFirst(pl, s, ['atx', 'cpu', 'cpufan', 'video']));
-on(['wall'], async (pl, s) => plugFirst(pl, s, ['pcmains', 'monmains']));
+on(['cables'], async (pl, s) => plugFirst(pl, s, ['atx', 'cpu', 'pcmains', 'cpufan', 'video']));
 on(['plugKey', 'cycle', 'osIngest'], plugKey);
 on(['money', 'reputation', 'level'], dialogue);
 on(['spend', 'buyIsp', 'buyRouter', 'buyDrive', 'buyOs', 'buyRam'], shop);

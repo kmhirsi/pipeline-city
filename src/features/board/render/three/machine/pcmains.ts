@@ -30,15 +30,15 @@ export function* pcMains(m: MachineParts, o: Outside): Generator<void> {
   yield;
 }
 
-/** The monitor's mains cord, from its back. */
+/** The monitor's mains cord, from its back: always there, always plugged in. */
 export function monMains(m: MachineParts, o: Outside): void {
-  if (!o.w) {
+  if (o.w) {
+    wallMains(m, o, { id: 'monmains', from: { at: o.w.monitor.at, dir: o.w.monitor.axis } });
+  } else {
     roomMains(m, o, {
       id: 'monmains',
       from: { at: o.seats.power.at, dir: o.seats.power.axis },
       dx: -GROMMET.mains.dx,
     });
-  } else if (o.w.monitor) {
-    wallMains(m, o, { id: 'monmains', from: { at: o.w.monitor.at, dir: o.w.monitor.axis } });
   }
 }

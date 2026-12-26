@@ -7,12 +7,13 @@ import { checkSave } from './saveChecks';
 import { fillSaveDefaults } from './saveDefaults';
 import { isObj } from './saveGuards';
 import { newProgress } from './saveProgress';
-import type { SavedKey, SaveV1, SaveV2, SaveV3, SaveV4, SaveV5 } from './saveTypes';
+import { withoutMonitors } from './saveMonitor';
+import type { Save, SavedKey, SaveV1, SaveV2, SaveV3, SaveV4, SaveV5 } from './saveTypes';
 
 export { PROGRESS_KEYS, newProgress, type Progress } from './saveProgress';
-export type { Save, SavedDisk, SavedKey, SavedNet, SavedPlugged, SaveV5 } from './saveTypes';
+export type { Save, SavedDisk, SavedKey, SavedNet, SavedPlugged } from './saveTypes';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 type Raw = Record<string, unknown>;
 
@@ -23,6 +24,15 @@ const isV2 = (s: Raw): s is Raw & SaveV2 => isObj(s['progress']) && isObj(s['boa
 const isV3 = (s: Raw): s is Raw & SaveV3 => isObj(s['board']) && Array.isArray(s['inventory']);
 const isV4 = (s: Raw): s is Raw & SaveV4 =>
   isObj(s['board']) && Array.isArray(s['board']['devices']) && isObj(s['cables']);
+const isV5 = (s: Raw): s is Raw & SaveV5 =>
+  isObj(s['board']) &&
+  Array.isArray(s['board']['devices']) &&
+  s['board']['devices'].every((d) => isObj(d)) &&
+  Array.isArray(s['inventory']) &&
+  s['inventory'].every((i) => isObj(i)) &&
+  isObj(s['cables']) &&
+  isObj(s['progress']) &&
+  typeof s['money'] === 'number';
 
 interface Upgraded {
   version: number;
@@ -82,7 +92,6 @@ const MIGRATIONS: Record<number, (s: Raw) => Upgraded> = {
         video: true,
         lan: false,
         pcmains: true,
-        monmains: true,
         pcie: false,
         pcie2: false,
         pcie3: false,
@@ -152,6 +161,8 @@ const MIGRATIONS: Record<number, (s: Raw) => Upgraded> = {
       cables,
     };
   }),
+  /** v5 -> v6: the monitor became a fixed part of the desk. The player's monitors leave the save, paid back at the sell price. */
+  5: step(5, isV5, (s) => withoutMonitors(s)),
   /** v2 -> v3: no storage or OS yet, so the machine keeps the reboot-per-job flow; the three new milestones start false. */
   2: step(2, isV2, (s): SaveV3 => ({
     ...s,
@@ -191,7 +202,7 @@ export function migrate(save: unknown): unknown {
 }
 
 /** Migrate and validate untrusted input (parsed JSON). Throws Error with a clear message. */
-export function parseSave(input: unknown): SaveV5 {
+export function parseSave(input: unknown): Save {
   const s = migrate(input);
   if (!isObj(s)) {
     throw new Error('save: not an object');

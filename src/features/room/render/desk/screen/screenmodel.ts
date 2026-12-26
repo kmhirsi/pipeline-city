@@ -12,8 +12,6 @@ import type * as deskTypes from './osdesk';
 import type { FirmwareModel } from './types';
 
 export type ScreenModel =
-  /** No power at the monitor: black glass. */
-  | { kind: 'dark' }
   /** The machine is off (`waiting` false), or on with no picture yet (the cold-boot wait). */
   | { kind: 'standby'; waiting: boolean }
   /** The machine is on and the picture is lost; `hint` says why when the screen can know it. */
@@ -41,22 +39,17 @@ const OS_PHASES: ReadonlySet<Snapshot['phase']> = new Set<Snapshot['phase']>([
 /** The phases with a progress bar. */
 const LOADS: ReadonlySet<Snapshot['phase']> = new Set<Snapshot['phase']>(['posting', 'mounting', 'loading']);
 
-export const isGraphics = (s: Snapshot): boolean =>
-  s.devices.some((d) => d.kind === 'display' && d.spec === 'display1');
-
 const inputOf = (s: Snapshot): monitorTypes.MonitorInput => ({
-  hasDisplay: s.devices.some((d) => d.kind === 'display'),
   powered: s.powered,
   monitorLive: s.monitorLive,
-  monitorPowered: s.monitorPowered,
   phase: s.phase,
   postFailed: s.postFailed,
   display: s.display,
 });
 
-/** The card whose picture the graphics display's cable carries. */
+/** The card whose picture the video cable carries. */
 const cardOf = (s: Snapshot): GpuSnap | undefined =>
-  isGraphics(s) && s.monitorLive && s.powered ? s.gpus?.find((g) => g.slot === s.videoPort) : undefined;
+  s.monitorLive && s.powered ? s.gpus?.find((g) => g.slot === s.videoPort) : undefined;
 
 /** The OS's screen, or null while no OS has it. The card's picture stays up a few ticks after its last launch (`holdFrame`). */
 function osScreen(s: Snapshot, memo: ScreenMemo): ScreenModel | null {
@@ -73,15 +66,9 @@ function osScreen(s: Snapshot, memo: ScreenMemo): ScreenModel | null {
     : osDesk(s, os, { started: memo.started, picture: held.show ? frameModel(card) : null });
 }
 
-/** The screen for the snapshot `s`, or null without a monitor. `memo` is the caller's, one for each screen. */
-export function screenModel(s: Snapshot, memo: ScreenMemo): ScreenModel | null {
+/** The screen for the snapshot `s`. `memo` is the caller's, one for each screen. */
+export function screenModel(s: Snapshot, memo: ScreenMemo): ScreenModel {
   const m = inputOf(s);
-  if (!m.hasDisplay) {
-    return null;
-  }
-  if (!s.monitorPowered) {
-    return { kind: 'dark' };
-  }
   const os = osScreen(s, memo);
   if (os) {
     return os;
