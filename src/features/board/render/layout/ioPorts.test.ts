@@ -54,6 +54,7 @@ describe.each([...BOARD_TIERS.entries()])('the rear I/O of board tier %i', (tier
 
   it('keeps the housings a hair apart', () => {
     const spans = ioHousings(plan).map(({ y, h }): [number, number] => [y - h, y + h]);
-    expect(Math.min(...gaps(spans, io.y))).toBeGreaterThanOrEqual(4);
+    // (the wall's opening is 20 wider than the plate's rect each way)
+    expect(Math.min(...gaps(spans, io.y - 20))).toBeGreaterThanOrEqual(4);
   });
 });
