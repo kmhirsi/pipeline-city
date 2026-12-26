@@ -1,5 +1,5 @@
 // Performance tiers: what the device can run, never what its input is.
-import { PRESETS } from './graphicsOptions';
+import { DEFAULTS, PRESETS } from './graphicsOptions';
 import type { DeviceInfo, Graphics, Tier } from './graphicsTypes';
 
 export const TIERS: readonly [Tier, Tier, Tier] = ['low', 'medium', 'high'];
@@ -11,9 +11,9 @@ export const TIER_NAMES: readonly (readonly [Tier, string])[] = [
 ];
 export const tierName = (t: Tier): string => TIER_NAMES.find(([id]) => id === t)?.[1] ?? t;
 
-/** A tier is its preset, at 60 fps. The Low preset is the Low tier's picture too. */
+/** A tier is its preset, High at 120 fps and the others at 60. The Low preset is the Low tier's picture too. */
 export function tierGraphics(tier: Tier, base: Graphics): Graphics {
-  return { ...base, ...PRESETS[tier], fps: 60 };
+  return { ...base, ...PRESETS[tier], fps: tier === 'high' ? DEFAULTS.fps : 60 };
 }
 
 /** An index into `TIERS`. */

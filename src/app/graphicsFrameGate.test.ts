@@ -1,0 +1,58 @@
+import { expect, test } from 'vitest';
+import { FrameGate } from './graphicsFrameGate';
+
+/** Runs a loop on a screen of `hz` for `s` seconds; a drawn frame keeps the page busy for `workMs(t)`. The gaps between drawn frames, in refreshes. */
+function steps(at: { hz: number; fps: number; s: number; workMs?: (t: number) => number }): { t: number; n: number }[] {
+  const gate = new FrameGate(),
+    ms = 1000 / at.hz,
+    out: { t: number; n: number }[] = [];
+  let last = 0,
+    free = 0;
+  for (let i = 1; i * ms < at.s * 1000; i++) {
+    const t = i * ms;
+    if (t < free || !gate.ready(t, at.fps)) {
+      continue; // (the page still works on a frame: no tick)
+    }
+    out.push({ t, n: Math.round((t - last) / ms) });
+    last = t;
+    free = t + (at.workMs?.(t) ?? 0);
+  }
+  return out;
+}
+
+const kinds = (list: { t: number; n: number }[], from = 1000): number[] =>
+  [...new Set(list.filter((x) => x.t > from).map((x) => x.n))].toSorted((a, b) => a - b);
+/** The work of a frame at `t` (ms): 8 ms for 5 s and light after it, 8 ms from the first second to the sixth, a hitch of 60 ms each half second. */
+const heavyFirst = (t: number): number => (t < 5000 ? 8 : 2),
+  heavyMiddle = (t: number): number => (t > 1000 && t < 6000 ? 8 : 1),
+  hitches = (t: number): number => (t % 500 < 7 ? 60 : 2);
+
+test('shows each frame for the same number of refreshes, the one nearest to the limit', () => {
+  expect(kinds(steps({ hz: 160, fps: 60, s: 4 }))).toStrictEqual([3]);
+  expect(kinds(steps({ hz: 144, fps: 60, s: 4 }))).toStrictEqual([2]);
+  expect(kinds(steps({ hz: 160, fps: 120, s: 4 }))).toStrictEqual([1]);
+  expect(kinds(steps({ hz: 60, fps: 120, s: 4 }))).toStrictEqual([1]);
+});
+
+test('takes one refresh more when the machine does not hold the step, so the step is even again', () => {
+  // (8 ms of work on a refresh of 6.25 ms)
+  const list = steps({ hz: 160, fps: 120, s: 8, workMs: () => 8 });
+  expect(kinds(list, 2000)).toStrictEqual([2]);
+});
+
+test('goes back to the faster step when the work gets light', () => {
+  const list = steps({ hz: 160, fps: 120, s: 30, workMs: heavyFirst });
+  expect(kinds(list, 25_000)).toStrictEqual([1]);
+});
+
+test('knows the screen while a busy page skips most refreshes', () => {
+  // (8 ms of work a frame for 5 s, on a refresh of 6.25 ms: most ticks are 12.5 ms apart)
+  const list = steps({ hz: 160, fps: 60, s: 9, workMs: heavyMiddle });
+  expect(kinds(list)).toStrictEqual([3]);
+});
+
+test('keeps the step through a few late frames', () => {
+  const list = steps({ hz: 160, fps: 120, s: 8, workMs: hitches }),
+    one = list.filter((x) => x.n === 1).length;
+  expect(one).toBeGreaterThan(900);
+});

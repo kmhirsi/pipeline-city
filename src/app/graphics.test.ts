@@ -593,7 +593,7 @@ describe('tier persistence', () => {
 describe('presets', () => {
   it('the default is High with nothing else set', () => {
     expect(graphicsTier.presetOf(graphicsTier.DEFAULTS)).toBe('high');
-    expect(graphicsTier.DEFAULTS).toMatchObject({ fps: 60, brightness: 1, auto: false });
+    expect(graphicsTier.DEFAULTS).toMatchObject({ fps: 120, brightness: 1, auto: false });
   });
 
   it('the lamp options are on offer and set by every preset', () => {
@@ -773,7 +773,8 @@ describe('the settings signal', () => {
     graphicsTier.setPreset('low');
     const byPreset = graphicsTier.graphics.value;
     graphicsTier.setTier('low');
-    expect(byPreset).toStrictEqual(graphicsTier.graphics.value);
+    // (a preset leaves the player's frame limit alone, a tier brings its own)
+    expect({ ...byPreset, fps: 60 }).toStrictEqual(graphicsTier.graphics.value);
     expect(graphicsTier.graphics.value).toMatchObject({
       scale: 0.75,
       shadows: 0,
@@ -846,9 +847,9 @@ describe('FrameGate', () => {
   it('a limit over the screen rate drops nothing', () => {
     expect(drawn(60, 120)).toBe(60);
   });
-  it('holds the limit on a faster screen', () => {
-    expect(drawn(144, 60)).toBeGreaterThanOrEqual(59);
-    expect(drawn(144, 60)).toBeLessThanOrEqual(61);
+  it('comes nearest to the limit on a faster screen, with an even step', () => {
+    expect(drawn(144, 60)).toBeGreaterThanOrEqual(66);
+    expect(drawn(144, 60)).toBeLessThanOrEqual(72);
     expect(drawn(240, 30)).toBeLessThanOrEqual(31);
   });
 });
