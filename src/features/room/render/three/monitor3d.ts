@@ -9,6 +9,7 @@
 // cable hole through it, on a thin, wide plate with cut edges.
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { drawLockup } from '@/core/render/brands';
+import { pvcMat } from '@/core/render/three/cordmats';
 import { paint, place, rectBox, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
@@ -175,14 +176,14 @@ function front(
   }
 }
 
-/** The ports at the bottom edge: the video socket's dark surround the plug leaves through, the power cord's ribbed boot. */
+/** The ports at the bottom edge: the video socket's dark surround the plug leaves through, the power cord's ribbed boot, moulded on the cord in its own black. */
 function ports(
   R: Group,
   seat: { video: partTypes.MonitorSeat; power: partTypes.MonitorSeat },
-  { dark, rubber }: Pick<backTypes.MonitorMats, 'dark' | 'rubber'>,
+  { dark }: Pick<backTypes.MonitorMats, 'dark'>,
 ): void {
   const surround = new BoxGeometry(MONITOR_PLUG.w + 6.4 * MM, MONITOR_PLUG.h + 4.8 * MM, 6.7 * MM);
   R.add(along(new Mesh(surround, dark), seat.video, 1.2 * MM));
-  const boot = new Mesh(strainRelief(), rubber);
+  const boot = new Mesh(strainRelief(), pvcMat(0x13_15_18));
   R.add(along(boot, seat.power, 0));
 }

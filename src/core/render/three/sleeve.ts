@@ -171,6 +171,15 @@ export class Sleeve {
     this.geometry.setAttribute('uv', new BufferAttribute(this.uv, 2));
   }
 
+  /** Let each strand wear a material of its own (one draw for each): material `s` on strand `s`, the last on every cap (they stand in the plug and the hole). */
+  dressByStrand(): void {
+    const { geometry, strands } = this,
+      tube = this.samples * this.radial * 6;
+    for (let s = 0; s < strands; s++) {
+      geometry.addGroup(s * tube, s + 1 < strands ? tube : Infinity, s);
+    }
+  }
+
   /** Skin each strand along its points (at least two each; a missing strand keeps its last skin). */
   update(paths: readonly (readonly V3[])[]): void {
     for (let s = 0; s < Math.min(this.strands, paths.length); s++) {

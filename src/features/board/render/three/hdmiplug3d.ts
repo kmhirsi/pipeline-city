@@ -1,8 +1,8 @@
 // The HDMI plug (plugs3d.ts).
 import { Group, Mesh, Path, Shape } from 'three';
 import type * as threeTypes from 'three';
+import { goldMat, insulatorMat, nickelMat, pvcMat } from '@/core/render/three/cordmats';
 import { extrude, place, SEG, softBox } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
 import { bootAt, box, boxes, keyed, relief, taper } from './plugkit3d';
 import { HDMI, bootScale } from './plugspec3d';
 import type * as specTypes from './plugspec3d';
@@ -26,8 +26,8 @@ function insulator(
   { tip, k }: specTypes.HdmiFit,
   { zf, zs, t }: { zf: number; zs: number; t: number },
 ): void {
-  const black = mat(0x05_06_08, { roughness: 0.7 }),
-    goldM = mat(0xd4_af_5f, { metalness: 0.9, roughness: 0.3 });
+  const black = insulatorMat(),
+    goldM = goldMat();
   const iw = tip.w - 2 * t,
     ih = tip.h - 2 * t,
     sw = tip.w * 0.74,
@@ -61,7 +61,7 @@ function insulator(
 
 /** The collar, the boot, its ribs and the strain relief, `b` units a mm, the plug `l` long. */
 function backEnd(g: Group, { tip, cable }: specTypes.HdmiFit, { b, l }: { b: number; l: number }): void {
-  const boot = mat(0x1d_1e_22, { roughness: 0.5 }),
+  const boot = pvcMat(0x1d_1e_22),
     z0 = -l + 1.2 * b,
     z1 = -l + 2.4 * b,
     z2 = -l + 23.5 * b,
@@ -101,7 +101,7 @@ export function hdmiPlug(f: specTypes.HdmiFit): { body: Group; l: number } {
     b = bootScale(k, cable, { h: HDMI.boot.h, share: 0.68 }),
     l = HDMI.l * b,
     g = new Group();
-  const nickel = mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.26 }),
+  const nickel = nickelMat(),
     ends = { zf: -l - HDMI.in * k, zs: -l + 3 * b, t: Math.max(2, 0.3 * k) };
   g.add(shell(tip, ends, nickel));
   insulator(g, f, ends);

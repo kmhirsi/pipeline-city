@@ -52,9 +52,12 @@ export interface Live extends Drawn {
   /** The falling cable's spine, and the lengths it is taken in between as the fall starts: from the held cable's own to a loose one's. */
   spine?: ropeTypes.Rope;
   take?: { from: number; to: number } | undefined;
-  /** Seconds a falling plug has hung still. */
+  /** Seconds a falling plug and its cable have been still, the seconds of the fall its cable has stepped, and the plug's pose a step before. */
   still: number;
-  blend?: { a: ropeTypes.V3[][]; b: ropeTypes.V3[][] };
+  fell: number;
+  before?: cablerig3dTypes.Pose;
+  /** The strands of the seated cable, which the held ones ease to. */
+  home?: ropeTypes.V3[][];
 }
 
 /** What the hand reads of the game: which cables are plugged in (a game's cable, or a lead the stage adds: Build my PC's front-panel leads). */

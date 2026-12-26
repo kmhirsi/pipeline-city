@@ -1,68 +1,92 @@
 // The fall of a plug let go (plughand3d.ts): it hangs at the tip of its cable's spine (`fall` in plughandcore.ts), which is taken in to a loose
-// cable's length, until it lies still.
+// cable's length, until it lies still. The spine, the plug and the strands go on together by whole rope steps, so the fall is the same at every frame rate.
 import { Quaternion } from 'three';
 import { must } from '@/core/render/must';
 import { dist } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
-import { looseAt, middle } from './cablerig3d';
+import { exitAt, looseAt, middle, setPose } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
-import { T, V } from './plughandcore';
+import { STEP_RATE, T, V } from './plughandcore';
 import type * as handTypes from './plughandtypes';
-import { between, ease } from './plugmotion';
+import { between, ease, fallClock } from './plugmotion';
 
-/** The longest fall (s), and the longest of a scripted one: its job waits for it. */
-const FALL_MAX_S = 3,
-  AUTO_FALL_S = 0.6;
-/** Seconds the spine of a plug let go takes to come in to its length, and how fast the plug turns with it (per second). */
+/** Seconds the spine of a plug let go takes to come in to its length, how fast the plug turns with it (per second), and the fastest (radians a second). */
 const TAKE_S = 0.25,
-  TURN_RATE = 14;
-/** A scripted fall is over once its plug has moved slower than this (units a second) for so long. */
+  TURN_RATE = 14,
+  TURN_MAX = 10;
+/** A fall is over early once its plug and the middle of its cable have moved slower than this (units a second) for so long. */
 const STILL_V = 60,
   STILL_S = 0.08;
 
 /**
- * The pose of a plug at its falling spine's tip: it turns, as fast as a held one does, the least way that lines its cable up with the tip, so it keeps
- * its roll as it falls. `t`: seconds since it was let go, `dt` this frame's. The place a loose plug may lie at (`looseAt`) takes over in `TAKE_S`.
+ * The pose of a plug at its falling spine's tip, a rope step on: it turns, as fast as a held one does, the least way that lines its cable up with the tip, so
+ * it keeps its roll as it falls. The place a loose plug may lie at (`looseAt`) takes over in `TAKE_S`.
  */
-function tipPose(
-  l: handTypes.Live,
-  tip: ropeTypes.RopeEnd,
-  { t, dt }: { t: number; dt: number },
-): cablerig3dTypes.Pose {
+function tipPose(l: handTypes.Live, tip: ropeTypes.RopeEnd): cablerig3dTypes.Pose {
   const m = middle(l.exits),
     out = V(m.dir).applyQuaternion(l.pose.q),
     along = V(tip.dir).negate().normalize();
   const turn = new Quaternion().setFromUnitVectors(out, along).multiply(l.pose.q),
     goal = new Quaternion().slerp(turn, l.free),
-    q = l.pose.q.clone().slerp(goal, 1 - Math.exp(-TURN_RATE * dt));
+    // (a plug has weight: it does not whip round with the last bit of its cord)
+    share = Math.min(
+      1 - Math.exp(-TURN_RATE / STEP_RATE),
+      TURN_MAX / STEP_RATE / Math.max(1e-6, l.pose.q.angleTo(goal)),
+    ),
+    q = l.pose.q.clone().slerp(goal, share);
   const off = V(m.at).sub(V(l.rig.seat.at)).applyQuaternion(q),
     at = T(V(tip.at).sub(off)),
     lies = looseAt(l.rig, l.exits, { lengths: l.lengths, pose: { at, q } });
-  return { at: between(at, lies, ease(t / TAKE_S)), q };
+  return { at: between(at, lies, ease(l.fell / TAKE_S)), q };
 }
 
 /** The spine is taken in from the length it was held at to a loose cable's. */
-function takeIn(l: handTypes.Live, sp: ropeTypes.Rope, t: number): void {
+function takeIn(l: handTypes.Live, sp: ropeTypes.Rope): void {
   if (l.take) {
     const { from, to } = l.take;
-    sp.resize(from + (to - from) * ease(t / TAKE_S));
-    if (t >= TAKE_S) {
+    sp.resize(from + (to - from) * ease(l.fell / TAKE_S));
+    if (l.fell >= TAKE_S) {
       l.take = undefined;
     }
   }
 }
 
-/** One frame of the fall. True when it is over: the cable rests; for a scripted one, its plug hangs nearly still, or its time is up. */
-export function fallStep(l: handTypes.Live, dt: number, auto: handTypes.Auto | null): boolean {
-  const sp = must(l.spine, 'spine'),
-    // (a scripted fall keeps the job's pace)
-    speed = auto?.speed ?? 1,
-    t = l.t * speed,
-    pace = dt * speed,
-    was = l.pose.at;
-  takeIn(l, sp, t);
-  sp.step(Math.round(l.steps * speed));
-  l.pose = tipPose(l, sp.tip(l.into), { t, dt: pace });
-  l.still = dist(was, l.pose.at) < STILL_V * pace ? l.still + pace : 0;
-  return sp.resting || t > FALL_MAX_S || (auto !== null && (l.still >= STILL_S || t >= AUTO_FALL_S));
+/** The seconds of the fall its cable has still to step to be in time with the clock (`fallClock`; a scripted fall keeps the job's pace). */
+export const fallTime = (l: handTypes.Live, auto: handTypes.Auto | null): number =>
+  Math.max(0, fallClock(l.t * (auto?.speed ?? 1), auto !== null).at - l.fell - l.into / STEP_RATE);
+
+/** One rope step of the spine, the plug at its tip and the strands that follow it. */
+function oneStep(l: handTypes.Live, sp: ropeTypes.Rope): void {
+  const { rig } = l,
+    [first] = l.ropes,
+    was = first?.points()[first.n >> 1];
+  l.fell += 1 / STEP_RATE;
+  takeIn(l, sp);
+  sp.step();
+  l.before = l.pose;
+  l.pose = tipPose(l, sp.tip());
+  for (const [i, r] of l.ropes.entries()) {
+    r.setEnds(must(rig.fixed[i], 'fixed end'), exitAt(must(l.exits[i], 'strand exit'), rig.seat, l.pose));
+    r.step();
+  }
+  const now = first?.points()[first.n >> 1],
+    far = Math.max(dist(l.before.at, l.pose.at), was && now ? dist(was, now) : 0);
+  l.still = far < STILL_V / STEP_RATE ? l.still + 1 / STEP_RATE : 0;
+}
+
+/** Draw the plug and its strands as they are `l.into` of the way through the last step. */
+function draw(l: handTypes.Live): void {
+  const from = l.before ?? l.pose;
+  setPose(l.pivot, { at: between(from.at, l.pose.at, l.into), q: from.q.clone().slerp(l.pose.q, l.into) });
+  l.sleeve.update(l.ropes.map((r) => r.points(l.into)));
+}
+
+/** One frame of the fall, drawn. True when it is over: the plug and its cable are still, or the clock has brought them to a stop. */
+export function fallStep(l: handTypes.Live, auto: handTypes.Auto | null): boolean {
+  const sp = must(l.spine, 'spine');
+  for (let k = 0; k < l.steps; k++) {
+    oneStep(l, sp);
+  }
+  draw(l);
+  return l.still >= STILL_S || fallClock(l.t * (auto?.speed ?? 1), auto !== null).over;
 }

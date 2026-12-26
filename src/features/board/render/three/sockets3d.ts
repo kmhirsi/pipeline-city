@@ -1,6 +1,7 @@
 // The board's power and SATA sockets in 3D, modelled with their cavities, and the plugs that seat in them (`wires3d.ts` hangs their cables).
 import { BoxGeometry, Group } from 'three';
 import type * as threeTypes from 'three';
+import { collarMat, goldMat, housingMat, nickelMat } from '@/core/render/three/cordmats';
 import { instanced, rectBox, softBox } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
@@ -11,11 +12,11 @@ import { outlinePts, shapeOf, slab, wallPt, wallX } from './casekit3d';
 import type * as casekit3dTypes from './casekit3d';
 
 const hex = (c: string): number => Number.parseInt(c.slice(1), 16);
-const housingM = () => mat(0x1d_1e_22, { roughness: 0.5 });
+const housingM = () => housingMat();
 const darkM = () => mat(0x05_06_08, { roughness: 0.9 });
 const tinM = () => mat(0x95_9a_a3, { metalness: 0.7, roughness: 0.5 });
 /** The accent's plastic on a plug. */
-const accentM = (accent: string) => mat(hex(accent), { roughness: 0.45 });
+const accentM = (accent: string) => collarMat(hex(accent));
 /** How deep a socket's mouth plate is: its cavities are holes through it, a contact sleeve stands in each, on a dark floor. */
 const MOUTH = 26;
 
@@ -168,7 +169,7 @@ export function sataPort(r: geometryTypes.RectLike): Group {
   g.add(wallX(x0, x1, { y0: r.y, y1: r.y + r.h, z0: Z, z1: Z + h, r: 8 }, [mouth], housingM(), 2));
   g.add(rectBox({ x: x0 - 2, y: ya - 4, w: 3, h: yb - ya + 8 }, Z + 30, Z + 84, darkM()));
   const tongue = { x: x0 - 2, y: r.y + 28, w: MOUTH - 4, h: r.h - 56 },
-    plastic = mat(0x2a_2d_32, { roughness: 0.5 });
+    plastic = housingMat(0x2a_2d_32);
   g.add(rectBox(tongue, Z + 40, Z + 52, plastic));
   const pins = Array.from({ length: 7 }, (_, k) => ({
     x: x1 - 15,
@@ -178,19 +179,19 @@ export function sataPort(r: geometryTypes.RectLike): Group {
     sy: 4,
     sz: 2,
   }));
-  g.add(contacts(mat(0xd4_af_5f, { metalness: 1, roughness: 0.25 }), pins));
+  g.add(contacts(goldMat(), pins));
   return g;
 }
 
 /** A SATA data plug seated in a port (dark, the L of its latch on top). Returns where its cable leaves (east). */
 export function sataPlug(r: geometryTypes.RectLike): { root: Group; end: ropeTypes.RopeEnd } {
   const g = new Group(),
-    body = mat(0x1d_1e_22, { roughness: 0.45 }),
+    body = housingM(),
     x0 = r.x + r.w - 6,
     L = 120;
   g.add(softBox({ x: x0, y: r.y + 10, w: L, h: r.h - 20 }, BOARD_Z + 16, BOARD_Z + 84, body, 8));
   const latch = { x: x0 + 20, y: r.y + 20, w: 60, h: r.h - 40 },
-    steel = mat(0xb9_ba_bf, { metalness: 0.8, roughness: 0.3 });
+    steel = nickelMat();
   g.add(rectBox(latch, BOARD_Z + 84, BOARD_Z + 96, steel));
   return { root: g, end: { at: [x0 + L + 2, -(r.y + r.h / 2), BOARD_Z + 50], dir: [1, 0, 0] } };
 }

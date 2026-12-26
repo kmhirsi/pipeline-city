@@ -7,8 +7,8 @@
 // y up, z along it from the connector end (0) to its front; a tray of the cage (drivecage3d.ts) carries it in the case.
 // The two drives are in hdd3d.ts and ssd3d.ts, their shared shapes in driveshapes3d.ts and driveports3d.ts.
 import { BoxGeometry, Group } from 'three';
+import { housingMat, nickelMat } from '@/core/render/three/cordmats';
 import { instanced, softBox } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
 import type { RopeEnd, V3 } from '@/core/render/three/rope';
 import type * as driveinner3dTypes from './driveinner3d';
 import { box, m } from './driveshapes3d';
@@ -27,19 +27,19 @@ export const sataDriveModel = (
 // ------------------------------------------------------------------ the cable's plugs
 /** The data plug's latch on its top. */
 function latch([x, y, z]: V3, h: number): ReturnType<typeof box> {
-  const steel = mat(0x95_9a_a3, { metalness: 0.85, roughness: 0.32 });
+  const steel = nickelMat();
   const top = y + h / 2;
   return box({ x0: x - m(2.4), x1: x + m(2.4), y0: top, y1: top + m(0.8), z0: z - m(8.5), z1: z - m(1.5) }, steel);
 }
 
 /** A SATA cable's plug pushed into a receptacle whose mouth is at `at`: its body behind the drive, grip ribs on top, a latch on the data plug; its cord leaves the back. */
-export function drivePlug(power: boolean, at: V3, tone: number): { root: Group; end: RopeEnd } {
+export function drivePlug(power: boolean, at: V3): { root: Group; end: RopeEnd } {
   const g = new Group(),
     [x, y, z] = at,
     w = m(power ? 23.4 : 11.2),
     h = m(5.6),
     L = m(power ? 13 : 12),
-    body = mat(tone, { roughness: 0.5 });
+    body = housingMat();
   g.add(softBox({ x: x - w / 2, y: -(y + h / 2), w, h }, z - L, z - m(0.1), body, m(0.7)));
   const ribs = [0, 1, 2].map((i) => ({
     x,

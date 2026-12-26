@@ -1,8 +1,8 @@
 // The Swiss mains plug and the outline of the socket it goes into (plugs3d.ts).
 import { CylinderGeometry, Group, Mesh, Shape } from 'three';
 import type * as threeTypes from 'three';
+import { insulatorMat, nickelMat, pvcMat } from '@/core/render/three/cordmats';
 import { place, SEG } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
 import { boxes, loft, relief } from './plugkit3d';
 import { MM, bootScale } from './plugspec3d';
 
@@ -111,8 +111,8 @@ function lozengeShape(k: number, inset = 0, seg: number = SEG.plug): Shape {
 
 /** The pins from the head's front face (`zb`): live and neutral over the middle with a sleeve on the root of each, the earth pin under it with its collar. */
 function pins(g: Group, k: number, zb: number): void {
-  const pin = mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.25 }),
-    sleeve = mat(0x05_06_08, { roughness: 0.6 }),
+  const pin = nickelMat(),
+    sleeve = insulatorMat(),
     P = SWISS.pin,
     rp = (P.d / 2) * k;
   // (a rod along z at (x, y) mm, from z0 into the head's front)
@@ -166,7 +166,7 @@ export function swissPlug(f: SwissFit): { body: Group; l: number } {
     b = swissScale(f),
     l = SWISS.l * b,
     g = new Group();
-  const shell = mat(f.tone, { roughness: 0.55 }),
+  const shell = pvcMat(f.tone),
     H = SWISS.head,
     S = SWISS.shoulder,
     zs = -l,

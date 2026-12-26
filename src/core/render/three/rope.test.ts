@@ -282,6 +282,42 @@ describe('a held cable (a live rope)', () => {
     expect(long).toBeLessThan(630);
   });
 
+  it('settles as a heavy cord, in under a second, with no stretch', () => {
+    const cord = new Rope({ a: spec.a, b: null, length: 800, n: 16 }, { live: true, cord: true }),
+      to: ropeTypes.RopeEnd = { at: [600, 0, 0], dir: [-1, 0, 0] };
+    cord.setEnds(spec.a, to);
+    cord.step(480);
+    // the held end is carried aside in one go: the middle comes to rest, and does not swing on
+    cord.setEnds(spec.a, { ...to, at: [450, 0, 150] });
+    const middle: ropeTypes.V3[] = [];
+    for (let i = 0; i < 480; i++) {
+      cord.step();
+      middle.push(must(cord.points()[8]));
+    }
+    const end = must(middle.at(-1)),
+      last = middle.findLastIndex((p) => dist(p, end) > 10);
+    expect(last / 240).toBeLessThan(1);
+    expect(lengthOf(cord.points()) / 800).toBeLessThan(1.03);
+  });
+
+  it('comes to a stop on the floor it is thrown along, and no faster than it falls', () => {
+    const line = Array.from({ length: 12 }, (_, i): ropeTypes.V3 => [i * 100, 10, 0]),
+      floor = { n: [0, 1, 0] as ropeTypes.V3, d: 0 };
+    const cord = new Rope(
+        { a: { at: [0, 10, 0], dir: [1, 0, 0] }, b: null, length: 1100, n: 12, lead: 100, r: 10, planes: [floor] },
+        { live: true, cord: true, start: line, push: [0, 0, 200] },
+      ),
+      tips = [cord.tip().at];
+    for (let i = 0; i < 240; i++) {
+      cord.step();
+      tips.push(cord.tip().at);
+    }
+    const moves = tips.slice(1).map((p, i) => dist(p, must(tips[i])));
+    // (a segment's weight is 1.2 units a step: 24 of them, however hard it is thrown)
+    expect(Math.max(...moves)).toBeLessThan(30);
+    expect(Math.max(...moves.slice(-20))).toBeLessThan(0.05);
+  });
+
   it('gives its points between two steps, for a frame that falls between them', () => {
     const rope = new Rope({ a: spec.a, b: null, length: 800 }, { live: true });
     rope.step(20);

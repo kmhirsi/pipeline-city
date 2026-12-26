@@ -43,7 +43,7 @@ function liveRopes(rig: cablerig3dTypes.CableRig, exits: ropeTypes.RopeEnd[], ta
       lead: rig.lead,
       ...inHand(rig.env),
     };
-    return new Rope(spec, { live: true, start: resample(strand, rig.n) });
+    return new Rope(spec, { live: true, cord: true, start: resample(strand, rig.n) });
   };
   return rig.fixed.map((a, i) => ropeOf(a, i));
 }
@@ -77,6 +77,7 @@ function newLive(rig: cablerig3dTypes.CableRig, model: PlugModel, taken: Taken):
     steps: 0,
     into: 0,
     still: 0,
+    fell: 0,
   };
 }
 

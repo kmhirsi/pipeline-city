@@ -4,6 +4,8 @@
 
 import { must } from '../must';
 import { num } from './cloth/num';
+import { calm, cordState, grip } from './ropecord';
+import type * as ropecordTypes from './ropecord';
 import { add, dist, mul, startCurve } from './ropecurve';
 import { pinDown, relax } from './ropesolve';
 import type * as solve from './ropesolve';
@@ -48,6 +50,8 @@ export class Rope {
   private readonly all: Solid[];
   private solids: Solid[];
   private readonly live: boolean;
+  /** A cord in the hand or let go: its damping (ropecord.ts). Null: a cable that settles once. */
+  private readonly cord: ropecordTypes.CordState | null;
   private rest2 = 0;
   /** Steps since the ends last moved, and whether the points have come to rest since. */
   private age = 0;
@@ -56,8 +60,9 @@ export class Rope {
   /**
    * The rope of `s`, from its start curve or from `start` (n points, a cable already hanging). A `live` rope keeps every box within its length
    * of `a`, since its other end will move (and again at each new end). `push`: how far its free end moves in a step at the start (less toward `a`).
+   * `cord`: it moves as a heavy, damped cord (ropecord.ts).
    */
-  constructor(s: RopeSpec, o: { live?: boolean; start?: readonly V3[]; push?: V3 } = {}) {
+  constructor(s: RopeSpec, o: { live?: boolean; cord?: boolean; start?: readonly V3[]; push?: V3 } = {}) {
     this.n = Math.max(6, s.n ?? 28);
     this.stiff = Math.min(1, Math.max(0, s.stiff ?? 0.3));
     const { n } = this,
@@ -69,6 +74,7 @@ export class Rope {
     this.down = s.down ?? [0, -1, 0];
     this.lead = Math.min(s.lead ?? this.seg, this.length * 0.3);
     const p = startCurve(s, { n, length: this.length, lead: this.lead, down: this.down }, o.start);
+    this.cord = o.cord === true ? cordState(n) : null;
     this.chain = {
       n,
       p,
@@ -76,6 +82,7 @@ export class Rope {
       kb: new Float64Array(n * 3),
       pinned: new Uint8Array(n),
       r: s.r ?? 0,
+      ...(this.cord ? { touch: this.cord.touch } : {}),
     };
     this.weigh();
     // the bend limit: no joint turns more than `maxTurn` (a cable bends round, it never folds), held as a least distance between every other point
@@ -172,6 +179,9 @@ export class Rope {
       { p, prev, pinned } = this.chain,
       [gx, gy, gz] = this.g;
     for (let s = 0; s < k && !this.rested; s++) {
+      if (this.cord) {
+        calm(this.chain, this.cord);
+      }
       // move: the velocity (damped) and gravity
       let still = true;
       for (let i = 0; i < n; i++) {
@@ -202,6 +212,9 @@ export class Rope {
       }
       this.age++;
       this.constrain();
+      if (this.cord) {
+        grip(this.chain, this.cord, { weight: Math.hypot(gx, gy, gz), free: pinned[n - 1] !== 1 });
+      }
     }
     return this.rested;
   }

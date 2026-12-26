@@ -4,6 +4,7 @@
 // Plain scenery at real sizes (layout x and y, y down from the ceiling side; z out of the back wall), nothing answers a click.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { pvcMat } from '@/core/render/three/cordmats';
 import { SEG, rectBox, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { backpack } from './backpack3d';
@@ -114,7 +115,7 @@ export function mess(ped: number, under: number, grommet: { x: number; z: number
     grommet,
     under,
     shell: mat(0x1d_1e_22, { roughness: 0.45 }),
-    lead: mat(0x13_15_18, { roughness: 0.55 }),
+    lead: pvcMat(0x13_15_18),
   };
   strip(g, at);
   socket(g, at);

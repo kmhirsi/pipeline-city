@@ -60,7 +60,7 @@ export function cableMesh(pts: readonly ropeTypes.V3[] | readonly ropeTypes.V3[]
           sleeve(n, k),
     ),
     full = sleeve(steps, sides);
-  const mesh = new Mesh(fitLow(full, lower), sleeveMat(look.base, look.accent));
+  const mesh = new Mesh(fitLow(full, lower), sleeveMat(look.base, look.accent, look.r));
   return place(mesh);
 }
 

@@ -78,6 +78,16 @@ function pulled(fps: number, engage = 60): V3[] {
   return path;
 }
 
+/** Where the plug in the hand is after each of `n` frames, at 60 a second. */
+function framesOf(hand: PlugHand, n: number): V3[] {
+  const cam = new PerspectiveCamera();
+  return Array.from({ length: n }, () => {
+    hand.frame(1 / 60, cam);
+    const { x, y, z } = must(hand.root.children[0], 'the plug').position;
+    return [x, y, z];
+  });
+}
+
 /** The plug's speeds (units a second) from frame to frame. */
 const speeds = (path: readonly V3[], fps: number): number[] =>
   path.slice(1).map((p, i) => dist(p, must(path[i], 'the frame before')) * fps);
@@ -92,9 +102,26 @@ describe('a plug let go on its cable', () => {
   });
 
   it('falls the same way at every frame rate', () => {
-    const slow = must(pulled(30).at(-1), 'the end'),
-      fast = must(pulled(144).at(-1), 'the end');
-    expect(dist(slow, fast)).toBeLessThan(250);
+    const slow = must(pulled(60).at(-1), 'the end'),
+      fast = must(pulled(240).at(-1), 'the end');
+    expect(dist(slow, fast)).toBeLessThan(40);
+  });
+
+  it('comes to rest smoothly: no speed is left when the hand gives it back', () => {
+    const last = speeds(pulled(240), 240).slice(-24);
+    expect(Math.max(...last)).toBeLessThan(150);
+  });
+
+  it('goes home with no snap when it did not come free', () => {
+    const hand = handOn(rigOf(600), true);
+    hand.grab('x', 100, 100);
+    hand.move(180, 100, null);
+    const out = framesOf(hand, 21);
+    hand.release(180, 100, false);
+    const home = speeds([...out.slice(-1), ...framesOf(hand, 16)], 60);
+    // (it is about 270 units out, let go over 0.24 s: a mean of 1,100 a second, and a slow start)
+    expect(must(home[0], 'the first step')).toBeLessThan(400);
+    expect(Math.max(...home)).toBeLessThan(2000);
   });
 
   it('lifts a long plug a little clear of its socket, not three times its length', () => {

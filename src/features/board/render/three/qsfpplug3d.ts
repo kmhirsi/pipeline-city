@@ -1,6 +1,7 @@
 // The plugs a QSFP+ cage takes (plugs3d.ts): the direct attach lead's plug, and the adapter an RJ45 patch lead plugs into.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { goldMat, housingMat, insulatorMat, pvcMat } from '@/core/render/three/cordmats';
 import { softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { bootAt, box, boxes, pullTab, relief, taper } from './plugkit3d';
@@ -11,12 +12,12 @@ import { rj45Plug } from './rj45plug3d';
 type Body = specTypes.QsfpFit['body'];
 
 const zincMat = (): threeTypes.Material => mat(0x95_9a_a3, { metalness: 0.85, roughness: 0.42 });
-const tabMat = (): threeTypes.Material => mat(0x16_29_4d, { roughness: 0.5 });
+const tabMat = (): threeTypes.Material => housingMat(0x16_29_4d);
 
 /** A QSFP+ module's nose, ahead of the cage's mouth (at z = `zf`): the dark recess in its face with the two rows of gold fingers of its card edge in it. */
 function qsfpNose(g: Group, B: Body, { k, zf }: { k: number; zf: number }): void {
-  const dark = mat(0x05_06_08, { roughness: 0.7 }),
-    goldM = mat(0xd4_af_5f, { metalness: 0.9, roughness: 0.3 });
+  const dark = insulatorMat(),
+    goldM = goldMat();
   const iw = B.w - 2.4 * k,
     ih = 3.4 * k,
     pitch = 0.8 * k,
@@ -70,7 +71,7 @@ function backEnd(
   { zo, b }: { zo: number; b: number },
 ): number {
   const T = QSFPM.boot,
-    boot = mat(tone, { roughness: 0.55 }),
+    boot = pvcMat(tone),
     hx = B.w / 2,
     hy = B.h / 2,
     bh = T.h * b,
@@ -155,7 +156,7 @@ export function adapterPlug(f: specTypes.QsfpFit): { body: Group; l: number } {
     rj = rj45Plug(rj45Jack(k, cable, f.tone)),
     l = adapterLength(f),
     g = new Group();
-  const dark = mat(0x05_06_08, { roughness: 0.7 }),
+  const dark = insulatorMat(),
     hx = B.w / 2,
     hy = B.h / 2,
     z0 = -l,
