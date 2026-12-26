@@ -5,6 +5,16 @@ import type * as localeyeTypes from './localeye';
 export const roomness = (height: number): number => Math.min(1, Math.max(0, (height - 9000) / 20_000));
 
 /**
+ * The local eye's strength from the board view in (it is 1 in the room's views). The case is a dark box with a bright room round it: with one
+ * exposure the frame's bright edge sets the meter, and the board and its parts fall to black shapes. A person's eye at that distance adapts
+ * to the inside. Half the room's lift keeps the parts' own contrast (a heatsink still has a dark side) and shows them.
+ */
+const BOARD_EYE = 0.5;
+
+/** The local eye's strength for a view's `roomness`. */
+export const eyeStrength = (k: number): number => BOARD_EYE + (1 - BOARD_EYE) * k;
+
+/**
  * The room's look over the picture, in its own light (before the tone mapping): the corners a little darker, as a lens's fall-off, and the
  * shadows a little warmer. `k` (`roomness`) fades it out toward the board view, where a part must read to the corners. The eye takes it in
  * its grid and its finish (`LocalEye`): it was a full-screen pass of its own.

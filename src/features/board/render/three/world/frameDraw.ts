@@ -35,6 +35,7 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
     (moved && !swaying);
   const draw = demand.want(p.now, busy);
   if (draw) {
+    stage.post.fit(p.g.scale, { renderer: stage.renderer, w: stage.W, h: stage.H });
     // (the eye's subject is its target: the city behind it is out of the lens's focus, `outside/focus.ts`)
     const focus = { at: D, shows: cam.view.height };
     held.room?.drawOutside(stage.renderer, stage.scene, { camera, samples: p.g.msaa, focus, gain: p.gain });

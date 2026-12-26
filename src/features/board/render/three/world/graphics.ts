@@ -44,7 +44,8 @@ const applyGraphics = (c: Core, g: Graphics): void => {
   if (setLowDetail(isLow(g))) {
     rebuild(c);
   }
-  stage.post.apply(g, { renderer: stage.renderer, w: stage.W, h: stage.H });
+  // (not the pixels drawn: a new size clears the canvas, which shows its last picture until the new programs link; `drawStep` sets them)
+  stage.post.applyLook(g);
   applyLooks(c, g);
   // (a shadow map more or less makes every lit program again: the frame links them before it draws)
   held.warmed = false;
@@ -64,6 +65,8 @@ const applyGraphics = (c: Core, g: Graphics): void => {
 
 /** The settings as they are, and each change of them. */
 export function followGraphics(c: Core): void {
+  const { stage } = c;
+  stage.post.fit(effective.peek().scale, { renderer: stage.renderer, w: stage.W, h: stage.H });
   effect(() => {
     applyGraphics(c, effective.value);
   });

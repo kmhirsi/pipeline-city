@@ -15,7 +15,7 @@ import { BASE_EXPOSURE } from './init';
 import { startPassPrograms } from './compile';
 import type * as compileTypes from './compile';
 import { HIGH_C, LocalEye, MID } from './localeye';
-import { grade, roomness, steps } from './postchain';
+import { eyeStrength, grade, roomness, steps } from './postchain';
 import type * as postchainTypes from './postchain';
 import { LightMeter } from './postmeter';
 import { AO_SCALE, PickOutline, ScenePass, emitterBloom, occlusion, setLevels } from './postpasses';
@@ -35,13 +35,6 @@ export interface PostScreen {
   w: number;
   h: number;
 }
-
-/**
- * The local eye's strength from the board view in (it is 1 in the room's views). The case is a dark box with a bright room round it: with one
- * exposure the frame's bright edge sets the meter, and the board and its parts fall to black shapes. A person's eye at that distance adapts
- * to the inside. Half the room's lift keeps the parts' own contrast (a heatsink still has a dark side) and shows them.
- */
-const BOARD_EYE = 0.5;
 
 export class Post {
   private readonly renderer: threeTypes.WebGLRenderer;
@@ -94,16 +87,26 @@ export class Post {
   }
 
   /** The graphics settings (`app/graphics.ts`): the passes, the multisampling and the pixels drawn. A new sample count frees the targets, so it costs a frame; the same one costs nothing. */
-  apply(g: PostOptions, { renderer, w, h }: PostScreen): void {
+  apply(g: PostOptions, screen: PostScreen): void {
+    this.applyLook(g);
+    this.fit(g.scale, screen);
+  }
+
+  /** The settings but the pixels drawn: the canvas keeps its picture (`fit` clears it). */
+  applyLook(g: PostOptions): void {
     setLevels({ ao: this.ao, bloom: this.bloom }, g);
     const t = this.scene.target;
     if (t.samples !== g.msaa) {
       t.samples = g.msaa;
       t.dispose();
     }
-    const ratio = pixelRatio(g.scale);
     this.brightness = g.brightness;
     this.expose();
+  }
+
+  /** The pixels drawn (`scale`). A new size clears the canvas, so a frame that draws calls it just before the draw; the same one costs nothing. */
+  fit(scale: number, { renderer, w, h }: PostScreen): void {
+    const ratio = pixelRatio(scale);
     if (ratio === renderer.getPixelRatio()) {
       return;
     }
@@ -121,7 +124,7 @@ export class Post {
     const k = roomness(height),
       r = Math.round(900 + k * 3100);
     this.look.uniforms.k.value = k;
-    this.local.strength = this.dark ? 0 : BOARD_EYE + (1 - BOARD_EYE) * k;
+    this.local.strength = this.dark ? 0 : eyeStrength(k);
     if (this.reach === r) {
       return;
     }
