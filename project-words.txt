@@ -1196,6 +1196,7 @@ serp
 settingsnav
 shadowbounds
 shadowcasters
+shadowhold
 shadowmap
 shadowmovers
 shadowreach

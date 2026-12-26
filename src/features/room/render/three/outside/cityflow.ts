@@ -234,7 +234,7 @@ export abstract class CityFlow extends CityDraw {
     // (three copies the samples to the texture after each draw. The window reads the last picture there until this one is whole: a target with
     // no samples to its name is not copied)
     target.samples = last ? samples : 0;
-    this.slices.next(() => {
+    this.slices.next(renderer.shadowMap, () => {
       renderer.render(this.scene, this.cam);
     });
     target.samples = samples;

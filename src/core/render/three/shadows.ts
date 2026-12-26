@@ -66,7 +66,10 @@ export class ShadowCache {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- three's types ask for a Scene; the shadow pass walks any root (`drawMovers`)
     this.draw = sm.render.bind(sm) as ShadowDraw;
     sm.render = (lights, scene, camera) => {
-      this.render(lights, scene, camera);
+      // (a draw that makes no map, `holdShadowMaps`: every request waits)
+      if (sm.autoUpdate || sm.needsUpdate) {
+        this.render(lights, scene, camera);
+      }
     };
   }
 

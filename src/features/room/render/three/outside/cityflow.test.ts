@@ -28,10 +28,13 @@ describe('the picture over the frames', () => {
   let v: OutsideView, room: Scene, cam: PerspectiveCamera, renderer: threeTypes.WebGLRenderer, t: number;
   /** What each render of the city drew, since the last `frame`. */
   let drew: threeTypes.Mesh[][];
+  /** May each of those renders draw a shadow map? */
+  let maps: boolean[];
 
   /** A frame of the game; `fast`: the frames come fast; `warps`: a moving eye may see a picture warped then. */
   function frame(fast = false, warps = true): void {
     drew = [];
+    maps = [];
     v.frame(12, ++t);
     Object.assign(v, { envDirty: false, warps, pace: { quick: fast, tick: () => false } });
     v.draw(renderer, room, { camera: cam, samples: 4 });
@@ -62,9 +65,11 @@ describe('the picture over the frames', () => {
       getRenderTarget: () => null,
       setRenderTarget: vi.fn<() => void>(),
       clear: vi.fn<() => void>(),
+      shadowMap: { autoUpdate: true, needsUpdate: false },
       render: (scene: Scene) => {
         if (scene === v.scene) {
           drew.push(shown(scene));
+          maps.push(stub.shadowMap.autoUpdate);
         }
       },
     };
@@ -88,6 +93,16 @@ describe('the picture over the frames', () => {
     expect(shares.length).toBeGreaterThan(5);
     expect(new Set(shares).size).toBe(shares.length);
     expect(warped()).toBe(0);
+  });
+
+  // (three binds the target again after a shadow map: a share drawn then is lost, and a ring of the city stands black)
+  it('lets the whole picture draw a shadow map, and no share of one', () => {
+    expect(maps).toStrictEqual([true]);
+    for (let i = 0; i < 2 * LOW_EVERY - 1; i++) {
+      frame();
+      expect(maps).not.toContain(true);
+    }
+    expect(renderer.shadowMap.autoUpdate).toBe(true);
   });
 
   it('draws a moving eye whole while the frames come slowly', () => {

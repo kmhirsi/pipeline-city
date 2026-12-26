@@ -111,7 +111,7 @@ test("keeps the bedside lantern's map to the drawer and the bed with the lamps' 
   const draw = (ls: threeTypes.Light[]): void => {
     drawPending(ls, drawn);
   };
-  const r = { shadowMap: { render: draw } };
+  const r = { shadowMap: { render: draw, autoUpdate: true } };
   assert(isRenderer(r), 'the stub stands in for a renderer');
   const eye = new PerspectiveCamera();
   const cache = new ShadowCache(r);

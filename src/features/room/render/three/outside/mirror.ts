@@ -23,6 +23,7 @@ import {
 import type * as threeTypes from 'three';
 import { startPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
+import { holdShadowMaps } from '@/core/render/three/shadowhold';
 import { KINDS, drawLot, roomOf } from './glowroom';
 import type * as glowroomTypes from './glowroom';
 
@@ -135,22 +136,19 @@ export class GlassMirror {
     }
     const { scene } = room,
       { background } = scene,
-      { shadowMap, autoClear } = renderer,
-      { autoUpdate, needsUpdate } = shadowMap;
+      { autoClear } = renderer;
     renderer.setRenderTarget(next);
-    // (nothing lights this picture: a shadow map due waits for the frame's own draw, which has every caster)
-    shadowMap.autoUpdate = false;
-    shadowMap.needsUpdate = false;
     // (the first lot clears the target to the room's background; a background clears it at any time)
     renderer.autoClear = lot === 0;
     scene.background = lot === 0 ? background : null;
-    drawLot(room, lot, () => {
-      renderer.render(scene, cam);
+    // (nothing lights this picture: a shadow map due waits for the frame's own draw, which has every caster)
+    holdShadowMaps(renderer.shadowMap, () => {
+      drawLot(room, lot, () => {
+        renderer.render(scene, cam);
+      });
     });
     scene.background = background;
     renderer.autoClear = autoClear;
-    shadowMap.autoUpdate = autoUpdate;
-    shadowMap.needsUpdate = needsUpdate;
     this.lot++;
     if (this.lot < room.lots.length) {
       return false;

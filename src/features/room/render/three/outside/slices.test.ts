@@ -47,11 +47,12 @@ describe('Slices', () => {
   it('draws each mesh once, the depth first and the glass last, and leaves the scene as it was', () => {
     const { scene, all, glass } = town(),
       slices = new Slices(),
+      maps = { autoUpdate: true, needsUpdate: false },
       shown: Mesh[][] = [];
     slices.begin(scene, 3);
     for (let i = 0; i < 3; i++) {
       expect(slices.last).toBe(i === 2);
-      slices.next(() => {
+      slices.next(maps, () => {
         shown.push(all.filter((m) => m.layers.isEnabled(0)));
       });
     }

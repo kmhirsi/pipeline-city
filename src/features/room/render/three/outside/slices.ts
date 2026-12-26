@@ -3,6 +3,8 @@
 // the depth settles which surface shows, in any order, and what is seen through goes last.
 import { InstancedMesh } from 'three';
 import type * as threeTypes from 'three';
+import { holdShadowMaps } from '@/core/render/three/shadowhold';
+import type * as shadowholdTypes from '@/core/render/three/shadowhold';
 import { isMesh } from './parts';
 import { drawn } from './sweep';
 import { DEPTH } from './towers/prepass';
@@ -91,8 +93,11 @@ export class Slices {
     return this.at >= this.lots.length - 1;
   }
 
-  /** Runs `draw` with only the next lot in the scene. */
-  next(draw: () => void): void {
+  /**
+   * Runs `draw` with only the next lot in the scene, and no shadow map: a lot has not every caster, and three binds the target again after a map,
+   * by its samples then (none, `cityflow.ts`), so the lot went to another buffer and was lost.
+   */
+  next(maps: shadowholdTypes.MapSwitch, draw: () => void): void {
     const now = this.at++,
       hid: [Mesh, number][] = [];
     for (const [i, lot] of this.lots.entries()) {
@@ -105,7 +110,7 @@ export class Slices {
         m.layers.mask = 0;
       }
     }
-    draw();
+    holdShadowMaps(maps, draw);
     for (const [m, mask] of hid) {
       m.layers.mask = mask;
     }

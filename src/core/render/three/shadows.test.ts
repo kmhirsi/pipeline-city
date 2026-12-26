@@ -12,6 +12,7 @@ import {
   SpotLight,
 } from 'three';
 import type * as threeTypes from 'three';
+import { holdShadowMaps } from './shadowhold';
 import { Movers } from './shadowmovers';
 import { ShadowCache, catchUp } from './shadows';
 
@@ -28,7 +29,7 @@ const isRenderer = (x: unknown): x is threeTypes.WebGLRenderer =>
   typeof x === 'object' && x !== null && 'shadowMap' in x;
 /** A renderer that is only its shadow map, which draws with `draw`. */
 function shadowRenderer(draw: (ls: never[], s: threeTypes.Object3D) => void): threeTypes.WebGLRenderer {
-  const r = { shadowMap: { render: draw } };
+  const r = { shadowMap: { render: draw, autoUpdate: true, needsUpdate: false } };
   assert(isRenderer(r));
   return r;
 }
@@ -410,6 +411,26 @@ describe('ShadowCache layers', () => {
 });
 
 describe('ShadowCache maps', () => {
+  it('draws no map in a held draw, and the map asked for in the next one', () => {
+    const drawn: threeTypes.Light[] = [],
+      sun = new DirectionalLight(),
+      scene = new Scene();
+    const r = shadowRenderer((ls) => {
+      drawn.push(...ls);
+    });
+    const cache = new ShadowCache(r),
+      render = (): void => {
+        r.shadowMap.render([sun], scene, cam);
+      };
+    sun.shadow.autoUpdate = false;
+    sun.shadow.needsUpdate = true;
+    holdShadowMaps(r.shadowMap, render);
+    expect(drawn).toStrictEqual([]);
+    expect(sun.shadow.needsUpdate).toBe(true);
+    render();
+    expect(drawn).toStrictEqual([sun]);
+    expect(cache.pending).toBe(false);
+  });
   it('draws no map in a still scene, catch-up requests included', () => {
     const { lamp, bulb, frame } = lit();
     for (let i = 0; i < 10; i++) {

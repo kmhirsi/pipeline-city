@@ -47,7 +47,7 @@ function rig() {
     }
   };
   const r = {
-    shadowMap: { render: draw },
+    shadowMap: { render: draw, autoUpdate: true },
     state: { setScissorTest: noop, buffers: { depth: { setMask: noop } } },
     initRenderTarget: noop,
     // (three leaves the canvas bound after a copy)
