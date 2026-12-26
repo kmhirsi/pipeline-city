@@ -3,7 +3,9 @@
 import { H, W } from './bench3d-config.mjs';
 import { frameTimes } from './flame-sum.mjs';
 
-const EMPTY_MS = 4000,
+const EMPTY_MS = 5000,
+  /** The picture's buffers are made in this time: it does not count. */
+  WARM_MS = 1000,
   /** The page may lose this much of the time before the recording is in doubt. */
   MOST_LOST = 0.03;
 
@@ -51,5 +53,9 @@ export async function emptyPage(browser, over) {
   await page.goto('about:blank');
   const frames = await page.evaluate(clearedFrames, { w: W, h: H, ms: EMPTY_MS });
   await page.close();
-  return verdict(frames, over);
+  const [start = 0] = frames;
+  return verdict(
+    frames.filter((t) => t > start + WARM_MS),
+    over,
+  );
 }
