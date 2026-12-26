@@ -24,3 +24,9 @@ export const statusView = computed<'room' | 'case' | null>(() => {
     wanted = statusOverlay.value || (performanceLens.value && step === 'room');
   return wanted && !lensOn() && !covered() && (step === 'room' || step === 'case') ? step : null;
 });
+
+/** The marks of the alerts on the parts show from the case view to the chip; in the room the tag's count stands for them. */
+export const badgesShow = computed<boolean>(() => {
+  const step = viewStep.value;
+  return statusOverlay.value && !lensOn() && !covered() && step !== null && step !== 'room';
+});

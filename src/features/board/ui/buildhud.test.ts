@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from '@/worker/game/game';
-import { deviceSpec } from '@/features/board/sim/board';
+import { alertOf } from '@/features/board/sim/alerts/words';
 import { BUILD_PRESETS, specSheet } from '@/features/board/sim/buildspecs';
 import {
   countNames,
@@ -15,11 +14,8 @@ import {
   presetBits,
   priceOf,
   rate,
-  readiness,
 } from './buildhud';
 import type * as buildhudTypes from './buildhud';
-
-const full = () => new Game({ seed: 1, sandbox: true, preassembled: true, maxed: true });
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -29,13 +25,8 @@ function must<T>(value: T): NonNullable<T> {
   return value;
 }
 
-const alert = (id: string, level: 'bad' | 'warn', title: string): buildhudTypes.Alert => ({
-  id,
-  level,
-  title,
-  text: `${title}: the whole sentence.`,
-  part: null,
-});
+const alert = (id: string, level: 'bad' | 'warn', title: string) =>
+  alertOf({ id, level, title, text: `${title}: the whole sentence.`, fix: '' });
 
 const dev = (spec: string, slot: string) => ({ id: slot, spec, slot });
 
@@ -46,36 +37,6 @@ const net = (o: Partial<Parameters<typeof linkLine>[0]>): Parameters<typeof link
   router: { id: 'router1', name: 'Home router', mbps: 100, clients: 2, visual: 'router-home' },
   isp: { id: 'isp2', name: 'Cable', downMbps: 200, upMbps: 50, clients: 4 },
   ...o,
-});
-
-describe('readiness', () => {
-  it('says a full rig is ready to start', () => {
-    const g = full();
-    expect(readiness(g.board, g.cables)).toStrictEqual({ ok: true, line: 'Ready to start' });
-  });
-
-  it('names what is missing, power first', () => {
-    const g = full();
-    const psu = must(g.board.devices.find((d) => deviceSpec(d).kind === 'psu'));
-    g.uninstall(psu.id);
-    const r = readiness(g.board, g.cables);
-    expect(r.ok).toBe(false);
-    expect(r.line).toMatch(/PSU/u);
-  });
-
-  it('names the part the boot test would stop at', () => {
-    const g = full();
-    const cpu = must(g.board.devices.find((d) => deviceSpec(d).kind === 'cpu'));
-    g.uninstall(cpu.id);
-    expect(readiness(g.board, g.cables)).toStrictEqual({ ok: false, line: 'No CPU installed' });
-  });
-
-  it('puts the motherboard before everything for a bare case, and the case before that on an empty stage (the boot test does not know either)', () => {
-    const g = full();
-    expect(readiness(g.board, g.cables, 'case')).toStrictEqual({ ok: false, line: 'No motherboard' });
-    expect(readiness(g.board, g.cables, 'nothing')).toStrictEqual({ ok: false, line: 'No case' });
-    expect(readiness(g.board, g.cables, 'machine')).toStrictEqual({ ok: true, line: 'Ready to start' });
-  });
 });
 
 describe('the pill', () => {

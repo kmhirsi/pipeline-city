@@ -3,7 +3,7 @@ import { buildGraph, devNode, removalPlan } from '@/features/board/sim/removal';
 import { boardSlots, freeSlots, slotAccepts, slotFits } from '@/features/board/sim/board';
 import { getSpec } from '@/features/board/sim/specs';
 import { netKindOf } from '@/features/board/sim/buildnet';
-import { standing } from '@/features/board/sim/buildalerts';
+import { standing } from '@/features/board/sim/alerts/track';
 import { isOutStep } from '@/features/board/sim/buildsession';
 import { playCue } from '@/app/audio/engine';
 import type { InstalledDevice, SlotInfo } from './types';

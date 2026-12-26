@@ -3,7 +3,7 @@ import { fitting } from '@/app/interaction';
 import { plainStatus } from '@/core/ui/logic';
 import { programRate, rateText } from '@/features/jobs/ui/programRate';
 import type { Snapshot } from '@/worker/game/game';
-import * as warn from './machineWarnings';
+import type { Alert } from '../../sim/alerts/types';
 
 export interface PcStatus {
   name: string;
@@ -18,7 +18,7 @@ export interface PcStatus {
   powered: boolean;
   /** Programs that finished in the last minute of game time. */
   rate: string;
-  warnings: warn.MachineWarning[];
+  warnings: readonly Alert[];
 }
 
 /** A new board or case is made ready and moves in: nobody knows for how long, and the PC does not start meanwhile. */
@@ -29,7 +29,8 @@ const FITTING = {
   ring: null,
 } as const;
 
-export function pcStatus(s: Snapshot, name: string): PcStatus {
+/** `warnings`: what is wrong with this machine (`sim/alerts/alerts.ts`). */
+export function pcStatus(s: Snapshot, name: string, warnings: readonly Alert[]): PcStatus {
   const { word, title, tone, ring } = fitting.value ? FITTING : plainStatus(s);
   return {
     name,
@@ -40,6 +41,6 @@ export function pcStatus(s: Snapshot, name: string): PcStatus {
     boot: tone === 'idle',
     powered: s.powered,
     rate: rateText(programRate(s)),
-    warnings: warn.machineWarnings(s),
+    warnings,
   };
 }

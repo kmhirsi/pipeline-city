@@ -6,6 +6,7 @@ import type { SavedBuild } from '@/features/board/sim/buildspecs';
 import { Icon } from '@/core/ui/kit/Icons';
 import { STUDIO_KINDS } from '@/features/economy/ui/shop/shopdata';
 import { NET_KINDS } from '@/features/board/sim/buildnet';
+import { BuildBadges } from './alerts/BuildBadges';
 import { BuildMachine } from './BuildMachine';
 import { BuildShelf } from './BuildShelf';
 import { Foot, ViewOptions } from './BuildBars';
@@ -202,6 +203,7 @@ function ScreenOverlays({ v, avoid }: { v: Screen; avoid: () => (HTMLElement | n
   const { stage, drag, busy, phone, root, sheets, shown } = v;
   const { toast } = v.notes;
   const foot = () => root.current?.querySelector<HTMLElement>('.bld-foot') ?? null;
+  const covered = Boolean(drag) || busy || sheets.bench || sheets.osSheet;
   return (
     <>
       {stage && <BuildSheets stage={stage} sheets={sheets} />}
@@ -215,9 +217,8 @@ function ScreenOverlays({ v, avoid }: { v: Screen; avoid: () => (HTMLElement | n
           sheet={phone ? foot : undefined}
         />
       )}
-      {stage && (
-        <BuildPerf stage={stage} root={root} covered={Boolean(drag) || busy || sheets.bench || sheets.osSheet} />
-      )}
+      {stage && <BuildBadges stage={stage} root={root} covered={covered} onShelf={v.shelfKind.setKind} />}
+      {stage && <BuildPerf stage={stage} root={root} covered={covered} />}
       {stage && <CableTip stage={stage} />}
       {drag && <Ghost drag={drag} shown={shown} />}
       {toast && (

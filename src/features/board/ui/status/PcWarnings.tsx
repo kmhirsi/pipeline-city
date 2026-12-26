@@ -4,14 +4,16 @@ import { useId, useMemo, useRef, useState } from 'preact/hooks';
 import { Icon } from '@/core/ui/kit/Icons';
 import { overlaps } from '@/core/ui/place';
 import { openMachine } from '@/core/ui/state';
-import type { MachineWarning } from './machineWarnings';
+import type { Alert } from '../../sim/alerts/types';
+import { alertId } from '../../sim/alerts/words';
+import { pickAlert } from '../alerts/pickAlert';
 import { warningsPlace } from './statusPlace';
 import * as follow from './useFollow';
 
 /** More lines than this are folded into one that opens the Machine panel. */
 const MAX_LINES = 5;
 
-function Line({ warning }: { warning: MachineWarning }) {
+function Line({ warning }: { warning: Alert }) {
   const [tip, setTip] = useState(false),
     id = useId();
   const show = (): void => {
@@ -30,13 +32,16 @@ function Line({ warning }: { warning: MachineWarning }) {
         onPointerLeave={hide}
         onFocus={show}
         onBlur={hide}
+        onClick={() => {
+          pickAlert(warning);
+        }}
       >
         <Icon name="warn" size={20} />
-        {warning.text}
+        {warning.title}
       </button>
       {tip && (
         <div class="st-tip k-plate" id={id} role="tooltip">
-          <p>{warning.why}</p>
+          <p>{warning.text}</p>
           {warning.fix !== '' && <p class="st-fix">{warning.fix}</p>}
         </div>
       )}
@@ -45,7 +50,7 @@ function Line({ warning }: { warning: MachineWarning }) {
 }
 
 interface PcWarningsProps {
-  warnings: MachineWarning[];
+  warnings: readonly Alert[];
   /** The world id of the case. */
   anchor: string;
   /** The case view; else the room view, where the monitor stays clear. */
@@ -77,7 +82,7 @@ export function PcWarnings({ warnings, anchor, near }: PcWarningsProps): JSX.Ele
   return (
     <ul ref={box} class="st-at st-warnings">
       {lines.map((w) => (
-        <Line key={w.id} warning={w} />
+        <Line key={alertId(w)} warning={w} />
       ))}
       {more > 0 && (
         <li>

@@ -1,6 +1,7 @@
 // The hints of the UI: what triggers each toast and how they queue (logic.ts).
 
 import type { Snapshot } from '../../worker/game/game';
+import { RUN_FAULTS } from './logicDeps';
 import { totalStalls } from './logicStats';
 
 // ---- hints ----
@@ -69,29 +70,9 @@ export function triggeredHints(s: Snapshot): string[] {
   if (s.devices.some((d) => d.burnt)) {
     out.push('burnt');
   }
-  if (s.power.tripped) {
-    out.push('trip');
-  } else if (s.power.psuFactor < 1 && !s.power.off) {
-    out.push('brownout');
-  }
-  // A fitted fan whose cable is out (a cable with no fan to power is `blocked`, not loose).
-  if (
-    s.powered &&
-    s.cables.some(
-      (c) => /^(?:cpufan|vrmfan|ramfan|sysfan|fan:)/u.test(c.id) && !c.connected && (c.blocked ?? '') === '',
-    )
-  ) {
-    out.push('looseFan');
-  }
-  if (s.keyIgnored) {
-    out.push('keyIgnored');
-  }
-  // The OS has no free queue slot and keys are waiting (a plugged key stays stage "tray" then).
-  if (s.os && s.os.queue.length >= s.os.queueSlots && s.tray.length > 0) {
-    out.push('osFull');
-  }
-  out.push(...netHints(s));
-  return out;
+  // (what the alerts of the machine say too: one test for both)
+  const faults = (['trip', 'brownout', 'looseFan', 'keyIgnored', 'osFull'] as const).filter((id) => RUN_FAULTS[id](s));
+  return [...out, ...faults, ...netHints(s)];
 }
 
 /** The network hints (docs/NETWORK.md): what the link does to the keys, the port, the spool and the line itself. */
@@ -101,13 +82,7 @@ function netHints(s: Snapshot): string[] {
   if (n.usbRetired && n.retiredKeys > 0) {
     out.push('retiredKeys');
   }
-  if (s.os && (s.os.spoolFull ?? s.os.spool?.full) && (n.state === 'link-up' || n.state === 'saturated')) {
-    out.push('spoolFull');
-  }
-  // The link was up once and is down now (not just the boot that every power-on goes through).
-  if (n.state === 'down' && n.usbFallback.state !== 'off' && n.reason !== 'the OS is starting') {
-    out.push('linkDown');
-  }
+  out.push(...(['spoolFull', 'linkDown'] as const).filter((id) => RUN_FAULTS[id](s)));
   if (n.state === 'saturated') {
     out.push('saturated');
   }

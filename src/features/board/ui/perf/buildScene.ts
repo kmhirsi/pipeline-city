@@ -3,7 +3,7 @@ import type { RefObject } from 'preact';
 import { clearance } from '@/core/ui/kit/clearance';
 import type { Rect } from '@/core/ui/place';
 import type * as buildmode3d from '../../render/three/buildmode3d';
-import { remNow } from '../status/useFollow';
+import { placedBoxes, remNow } from '../status/useFollow';
 import { devicesOf } from './perfBoxes';
 import type { PerfScene } from './perfScene';
 
@@ -44,7 +44,8 @@ export function sceneOf(stage: buildmode3d.BuildStage, root: RefObject<HTMLEleme
       }
       return free;
     },
-    blocked: () => blocked,
+    // (and the marks of the alerts)
+    blocked: () => [...blocked, ...placedBoxes.values()],
     closer: (it) => {
       const [id] = devicesOf(it);
       if (id !== undefined) {

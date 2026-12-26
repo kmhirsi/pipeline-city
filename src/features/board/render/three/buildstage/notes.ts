@@ -1,7 +1,8 @@
 // The hint line and the step log: what the stage says it does, a refusal, the alerts of the machine.
 import { signal } from '@preact/signals';
 import type { Shown } from '@/features/board/sim/buildspecs';
-import { buildAlerts, newAlerts } from '@/features/board/sim/buildalerts';
+import { machineAlerts } from '@/features/board/sim/alerts/alerts';
+import { newAlerts } from '@/features/board/sim/alerts/track';
 import type { BuildSignals } from '@/features/board/sim/buildsignals';
 import { REFUSAL_MS } from './tuning';
 import type { Alert } from './types';
@@ -59,15 +60,15 @@ export abstract class StageNotes extends StagePrograms {
   }
 
   /**
-   * What is wrong with the machine as it stands (`buildAlerts`): a supply too small, a card with no lead, a part too hot. One run per change of the machine (the
-   * heat is a dry run of the thermal model, some milliseconds), and none while a job runs: the machine is half taken apart then, and the list stays as it was.
+   * What is wrong with the machine as it stands: the game's own list (`machineAlerts`). One run per change of the machine or of its phase, and none while a job
+   * runs: the machine is half taken apart then, and the list stays as it was.
    */
   get alerts(): readonly Alert[] {
     if (this.alertMemo && this.status.peek().busy) {
       return this.alertMemo.list;
     }
     // (keyed on the game's changes and on what has burnt, not on its snapshot: a machine that runs gives a new snapshot every tick, and its parts and cables have not changed)
-    const rev = `${this.editRev}|${this.board.burnt === true ? 'b' : ''}${this.board.devices
+    const rev = `${this.editRev}|${this.state.peek().phase}|${this.board.burnt === true ? 'b' : ''}${this.board.devices
         .filter((d) => d.burnt === true)
         .map((d) => d.id)
         .join(',')}`,
@@ -76,7 +77,7 @@ export abstract class StageNotes extends StagePrograms {
       this.alertMemo = {
         rev,
         shown,
-        list: buildAlerts({ board: this.board, cables: this.cables, shown, fans: this.game.fanPower() }),
+        list: machineAlerts(this.snapshot, shown),
       };
     }
     return this.alertMemo.list;
