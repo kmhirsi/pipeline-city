@@ -32,7 +32,8 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
   const seat: Seat = { at: now.at, axis: [-1, 0, 0] },
     env = lanEnv(o),
     // (a patch lead holds its bends wide: it leaves each boot straight for four of its radius)
-    hang = { slack: 1.1, extra: 600, stiff: 0.6, n: 30, lead: look.r * 4 },
+    // (from the last clip the end is short: the studio's slack curled it in a loop)
+    hang = { slack: 1.1, extra: w ? 600 : 100, stiff: 0.6, n: 30, lead: look.r * 4 },
     plug = plugFor(lead, seat);
   addRig(
     m,
