@@ -51,33 +51,43 @@ const rj45: Draw = (sh, p) => {
   return lamps;
 };
 
-/** The keyed mouth of a video port (layout y from `a` to `b`, depth from `c0` to `c1`): HDMI's two corners cut on its inner side, DP's one. */
+/** The keyed mouth of a video port (layout y from `a` to `b`, depth from `c0` to `c1`): HDMI's two corners cut 1.4 mm on its inner side, DP's one. */
 function keyedMouth(hdmi: boolean, [a, b]: commonTypes.Range, [c0, c1]: commonTypes.Range): threeTypes.Vector2[] {
-  const k = 16,
+  const k = 32,
     top = [wallPt(a + k, c0), wallPt(a, c0 + k), wallPt(a, c1), wallPt(b, c1)];
   return hdmi ? [...top, wallPt(b, c0 + k), wallPt(b - k, c0)] : [...top, wallPt(b, c0)];
 }
 
-/** HDMI and DP: the shell and its keyed mouth, the dark inside and the tongue. */
-const video: Draw = (sh, p) => {
-  const { g, x, shell, hole } = sh,
-    cy = -p.y,
-    ly = p.y,
-    z0 = BOARD_Z + IO_Z.video[0],
-    z1 = BOARD_Z + IO_Z.video[1],
-    y0 = ly - IO_HALF.video,
-    y1 = ly + IO_HALF.video,
-    c0 = z0 + 8,
-    c1 = z1 - 8,
-    zc = (z0 + z1) / 2;
-  const mouth = keyedMouth(p.kind === 'hdmi', [y0 + 8, y1 - 8], [c0, c1]);
-  rim(sh, { y0: cy - IO_HALF.video, y1: cy + IO_HALF.video, z0, z1 });
-  g.add(wallX(x - 16, x - 8, { y0, y1, z0, z1 }, [mouth], shell));
-  g.add(boxW({ x: [x - 12, x - 8], y: [cy - 50, cy + 50], z: [c0, c1] }, hole));
-  const tongue = mat(0x13_15_18, { roughness: 0.5 });
-  g.add(boxW({ x: [x - 15, x - 10], y: [cy - 40, cy + 40], z: [zc - 6, zc + 6] }, tongue));
-  return null;
-};
+/** How deep a video port's mouth is seen, behind the plate: to the rear wall's inner face, where the connector's housing starts. */
+const VIDEO_DEEP = 160;
+
+/** HDMI and DP at real size: the shell and its keyed mouth sunk through the wall, its dark floor, the tongue out from it with the contacts along it. */
+const video =
+  (kind: 'hdmi' | 'dp'): Draw =>
+  (sh, p) => {
+    const { g, x, shell, hole, gold } = sh,
+      cy = -p.y,
+      h = IO_HALF[kind],
+      z0 = BOARD_Z + IO_Z[kind][0],
+      z1 = BOARD_Z + IO_Z[kind][1],
+      e = 10,
+      zc = (z0 + z1) / 2,
+      tw = h * 0.68;
+    const span = (n: number) => ({ y0: p.y - h + n, y1: p.y + h - n, z0: z0 + n, z1: z1 - n }),
+      mouth = (): threeTypes.Vector2[] => keyedMouth(kind === 'hdmi', [p.y - h + e, p.y + h - e], [z0 + e, z1 - e]);
+    rim(sh, { y0: cy - h, y1: cy + h, z0, z1 }, true);
+    g.add(
+      wallX(x - 16, x - 8, span(0), [mouth()], shell),
+      wallX(x - 8, x + VIDEO_DEEP, span(5), [mouth()], shell),
+      boxW({ x: [x + VIDEO_DEEP - 6, x + VIDEO_DEEP], y: [cy - h + 6, cy + h - 6], z: [z0 + 6, z1 - 6] }, hole),
+    );
+    const tongue = mat(0x13_15_18, { roughness: 0.5 });
+    g.add(
+      boxW({ x: [x + 16, x + VIDEO_DEEP - 6], y: [cy - tw, cy + tw], z: [zc - 14, zc + 14] }, tongue),
+      boxW({ x: [x + 22, x + 110], y: [cy - tw + 12, cy + tw - 12], z: [zc + 14, zc + 16] }, gold),
+    );
+    return null;
+  };
 
 /** USB-A: the mouth sunk into the shell, the tongue in it with its four contacts on the open side, its colour by generation. */
 const usbA: Draw = (sh, p) => {
@@ -108,8 +118,8 @@ const usbA: Draw = (sh, p) => {
 const DRAW: Record<pins.IoPort['kind'], Draw> = {
   jack: audioJack,
   rj45,
-  hdmi: video,
-  dp: video,
+  hdmi: video('hdmi'),
+  dp: video('dp'),
   usb: usbA,
 };
 

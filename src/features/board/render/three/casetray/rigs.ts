@@ -9,7 +9,7 @@ import type * as wires3dTypes from '../wires3d';
 import { LEADS, leadHole, panelId } from './leadLooks';
 
 /** What a lead's hand-run sleeve wears where its wires differ (the switch and LED wires: a mid grey between their colours). */
-const BUNDLE: wires3dTypes.Look = { r: 6, base: '#6b6f78', accent: null };
+const BUNDLE: wires3dTypes.Look = { r: 11, base: '#6b6f78', accent: null };
 
 type Header = (typeof GEO.hdrs)[number];
 

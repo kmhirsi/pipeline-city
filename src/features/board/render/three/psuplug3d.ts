@@ -25,7 +25,7 @@ function ribs(g: Group, gx: number, { grip, m }: { grip: casekit3dTypes.Span; m:
 
 /** The strain relief behind the grip's end at `gx`: a taper, then four rings narrowing to the cord. */
 function relief(g: Group, { x, y, z }: { x: number; y: number; z: number }, m: ReturnType<typeof mat>): void {
-  const taper = new CylinderGeometry(5.8 * MM, 3.7 * MM, 16 * MM, SEG.drum).rotateZ(-Math.PI / 2),
+  const taper = new CylinderGeometry(5 * MM, 3.6 * MM, 16 * MM, SEG.drum).rotateZ(-Math.PI / 2),
     cone = new Mesh(taper, m);
   cone.position.set(x - 8 * MM, -y, z);
   g.add(cone);
@@ -34,8 +34,8 @@ function relief(g: Group, { x, y, z }: { x: number; y: number; z: number }, m: R
     y: -y,
     z,
     sx: 1.2 * MM,
-    sy: (5.6 - k * 0.5) * MM,
-    sz: (5.6 - k * 0.5) * MM,
+    sy: (5 - k * 0.29) * MM,
+    sz: (5 - k * 0.29) * MM,
   }));
   const disc = new CylinderGeometry(1, 1, 1, SEG.disc).rotateZ(Math.PI / 2);
   g.add(instanced(disc, m, rings));
@@ -53,11 +53,12 @@ export function mainsPlug(p: basement3dTypes.BasementPlan, visual: string): Grou
     m = mat(0x13_15_18, { roughness: 0.55 }),
     nose = mouth(i, -0.25 * MM);
   g.add(prismX({ x0: face - 0.4 * MM, x1: rx + 6 * MM }, { outline: nose, holes: [] }, m));
+  // (a compact C13's grip, 19 x 27 mm)
   const grip: casekit3dTypes.Span = {
-      y0: i.y - 11 * MM,
-      y1: i.y + 11 * MM,
-      z0: i.z - 15 * MM,
-      z1: i.z + 15 * MM,
+      y0: i.y - 9.5 * MM,
+      y1: i.y + 9.5 * MM,
+      z0: i.z - 13.5 * MM,
+      z1: i.z + 13.5 * MM,
       r: 3.5 * MM,
     },
     gx = face - 0.4 * MM - 30 * MM;

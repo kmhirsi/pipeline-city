@@ -11,9 +11,18 @@ export interface IoFeatures {
 /**
  * Where the rear ports sit in the I/O shield (`ioShield`, casedetail3d.ts): each mouth's depth over the board (from BOARD_Z) and the half-width
  * of its shell (layout y). The connectors behind the shield (`ioCover`) take the same numbers, so each shell meets its opening.
+ * The ports the player's leads go in are real size, 23 units a mm, so they take the leads' real plugs: a compact RJ45 jack 13.75 x 10.6 mm, HDMI
+ * 15.2 x 6 (as a card's); DP 17 x 6.2 stands under the HDMI, as a stacked pair does. The rest (audio, USB, the legacy ports) is drawn smaller.
  */
-export const IO_Z = { jack: 300, rj45: [220, 380], video: [488, 552], usb: [572, 628], legacy: 880 } as const;
-export const IO_HALF = { rj45: 62, video: 58, usb: 56 } as const;
+export const IO_Z = {
+  jack: 300,
+  rj45: [142, 458],
+  hdmi: [521, 659],
+  dp: [214, 356],
+  usb: [572, 628],
+  legacy: 880,
+} as const;
+export const IO_HALF = { rj45: 122, hdmi: 175, dp: 196, usb: 56 } as const;
 /** The better boards' extras on the shield (look only): the BIOS flashback and clear-CMOS buttons, two Wi-Fi antenna jacks, the optical out, a USB-C. */
 export const IO_EXTRA = {
   bios: -1290,

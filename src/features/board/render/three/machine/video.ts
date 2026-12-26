@@ -5,7 +5,7 @@
 import { Group } from 'three';
 import { tag } from '@/core/render/three/pick';
 import { seatPlug } from '../cablerig3d';
-import { boardHdmi, hdmiPlug, hdmiReal } from '../plugs3d';
+import { hdmiPlug, hdmiReal } from '../plugs3d';
 import { hangPts } from '../wires3d';
 import { nth } from './keys';
 import { addRig, pieceOf } from './rigs';
@@ -36,13 +36,10 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
   const seat: Seat = { at: now.at, axis },
     grom: RopeEnd = { at: [dg.x, deskTop + 10, vz], dir: [0, 1, 0] };
   const env: Env = { planes: room.planes, solids: [o.caseBox] },
-    // (a braided lead 6 mm thick holds its bends wide: it leaves each end straight for four of its radius, then hangs in one arc)
+    // (a braided lead 5 mm thick holds its bends wide: it leaves each end straight for four of its radius, then hangs in one arc)
     pc = { slack: 1.1, extra: 900, stiff: 0.7, n: 30, lead: video.r * 4 };
-  // (each socket takes its plug, plugs3d.ts: a card's is real; the board's is cut to its rear I/O's smaller mouth, its keyed side toward the board)
-  const plug = (port: string) => () =>
-    port === 'board'
-      ? seatPlug(seat, hdmiPlug(boardHdmi(video.r)), -Math.PI / 2)
-      : seatPlug(seat, hdmiPlug(hdmiReal(video.r)));
+  // (one real plug for every port, plugs3d.ts: in the board's it is turned, its keyed side toward the board)
+  const plug = (port: string) => () => seatPlug(seat, hdmiPlug(hdmiReal(video.r)), port === 'board' ? -Math.PI / 2 : 0);
   addRig(
     m,
     {

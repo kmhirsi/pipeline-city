@@ -154,7 +154,7 @@ function drawMarks(c: CanvasRenderingContext2D): void {
   c.stroke();
 }
 
-/** The power cord's strain relief: a ribbed rubber boot, 13.4 mm across at the housing, tapering to 8 mm round the cord, 22.5 mm long. */
+/** The power cord's strain relief: a ribbed rubber boot, 11.4 mm across at the housing, tapering to 7.2 mm round the cord, 22.5 mm long. */
 export function strainRelief(): threeTypes.BufferGeometry {
   const y0 = -2.1 * MM,
     L = 22.5 * MM,
@@ -162,7 +162,7 @@ export function strainRelief(): threeTypes.BufferGeometry {
     pts: Vector2[] = [bottom];
   for (let i = 0; i <= 24; i++) {
     const y = y0 + (i / 24) * L,
-      r = (6.7 - 2.7 * Math.min(1, (y - y0) / L) + (i > 4 && i % 2 === 0 ? 0.5 : 0)) * MM;
+      r = (5.7 - 2.1 * Math.min(1, (y - y0) / L) + (i > 4 && i % 2 === 0 ? 0.35 : 0)) * MM;
     pts.push(new Vector2(r, y));
   }
   pts.push(new Vector2(0, y0 + L));

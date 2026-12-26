@@ -45,14 +45,16 @@ export function newShield(feat: BoardFeatures, tier: number): Shield {
   const plateM = stamped
     ? mat(0xb9_ba_bf, { metalness: 0.65, roughness: 0.46 })
     : mat(0x13_15_18, { metalness: 0.35, roughness: 0.5 });
-  // (the plate is open behind the RJ45's mouth, which runs on through the wall into the jack)
-  const rj45 = IO_PORTS.filter((p) => p.kind === 'rj45' && fitted(p, feat)).map((p): casekit3dTypes.Span => ({
-    y0: p.y - IO_HALF.rj45 + 4,
-    y1: p.y + IO_HALF.rj45 - 4,
-    z0: Z + IO_Z.rj45[0] + 4,
-    z1: Z + IO_Z.rj45[1] - 4,
-  }));
-  g.add(wallX(x - 8, x, s, rj45, plateM));
+  // (the plate is open behind the RJ45's and the video ports' mouths, which run on through the wall into the connector)
+  const open = IO_PORTS.filter((p) => fitted(p, feat)).flatMap(({ kind, y }): casekit3dTypes.Span[] => {
+    if (kind === 'jack' || kind === 'usb') {
+      return [];
+    }
+    const h = IO_HALF[kind] - 4,
+      [z0, z1] = IO_Z[kind];
+    return [{ y0: y - h, y1: y + h, z0: Z + z0 + 4, z1: Z + z1 - 4 }];
+  });
+  g.add(wallX(x - 8, x, s, open, plateM));
   const hole = black(),
     shell = steel(),
     gold = mat(0xd4_af_5f, { metalness: 0.9, roughness: 0.34 });

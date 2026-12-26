@@ -7,17 +7,17 @@ import type { V3 } from '@/core/render/three/rope';
 import { cableMesh, fromSlot, TRAY_Z } from '../wires3d';
 import { LEADS, leadHole } from './leadLooks';
 
-/** Lead `i`'s path: out of the hole, two turns of radius `r` round (cx, cy), then a tail to its plug. */
+/** Lead `i`'s path: out of the hole, two turns round (cx, cy), `out` wider and higher than the first lead's, then a tail to its plug. */
 function coilPath(
   start: V3,
   i: number,
-  { cx, cy, count }: { cx: number; cy: number; count: number },
+  { cx, cy, count, out }: { cx: number; cy: number; count: number; out: number },
 ): { pts: V3[]; tail: V3; zc: number } {
   const pts: V3[] = [start, [start[0], start[1], TRAY_Z + 60]],
-    r = 200 + (i % 3) * 22,
+    r = 200 + out,
     turns = 2.25,
     n = 44,
-    zc = TRAY_Z + 60 + (i % 3) * 22;
+    zc = TRAY_Z + 60 + out;
   let last = start;
   for (let k = 0; k <= n; k++) {
     const a = -Math.PI / 2 + (k / n) * turns * Math.PI * 2;
@@ -37,19 +37,22 @@ export function leadCoil(): Group {
     cy = hole.y - 340,
     all = ['F_PANEL', 'USB_2', 'USB_3'].flatMap((h) => LEADS[h]?.looks ?? []),
     from = fromSlot(hole, all.length);
+  // (each lead lies beside the one before it: their two radii, on the slant)
+  let out = 0;
   for (const [i, end] of from.entries()) {
     const look = all[i];
     if (!look) {
       continue;
     }
-    const { pts, tail, zc } = coilPath(end.at, i, { cx, cy, count: all.length });
+    out += i > 0 ? ((all[i - 1]?.r ?? 0) + look.r) * Math.SQRT1_2 : 0;
+    const { pts, tail, zc } = coilPath(end.at, i, { cx, cy, count: all.length, out });
     g.add(cableMesh(pts, look));
     const plug = mat(0x1d_1e_22, { roughness: 0.5 });
     g.add(softBox({ x: tail[0] - 36, y: -tail[1], w: 72, h: 90 }, zc - 26, zc + 34, plug, 6));
   }
   // the tie
   const nylon = mat(NYLON, { roughness: 0.6 });
-  g.add(rectBox({ x: cx - 34, y: cy - 280, w: 68, h: 100 }, TRAY_Z + 30, TRAY_Z + 134, nylon));
+  g.add(rectBox({ x: cx - 34, y: cy - 246 - out, w: 68, h: out + 66 }, TRAY_Z + 30, TRAY_Z + 104 + out, nylon));
   g.traverse(seeThrough);
   return g;
 }

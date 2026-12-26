@@ -69,19 +69,19 @@ export function lozenge(inset = 0, seg = 4): [number, number][] {
  * A Swiss mains plug's real size (mm), type 12: three round pins 4 across and 19 long on the head's front, the live and the neutral one 19 apart with the root
  * 8.5 mm of each in an insulating sleeve, the earth pin 5 mm under their line with a short collar (a plain nickel pin). The head is the rounded hexagon of the
  * recess (`lozenge`, 0.6 under it) and goes 12.5 into it; the shoulder behind (3 long, 0.6 over the recess: the pinwheel's recesses stand 3 apart, so a
- * plug is no wider than its own); then the grip, drawn in to half its size over 29 with eight ribs across both broad faces, and the ribbed strain relief
- * down to the cord (the last 20); 52 out of the socket to the cord's end. The plug's origin is the middle of its head, at the socket's mouth.
+ * plug is no wider than its own); then the grip, drawn in to half its size over 27 with eight ribs across both broad faces, and the ribbed strain relief
+ * down to the cord (the last 16); 46 out of the socket to the cord's end. The plug's origin is the middle of its head, at the socket's mouth.
  */
 export const SWISS = {
   pin: { d: 4, l: 19, sleeve: 8.5, collar: 6.2, collarL: 2.4 },
   head: { l: 12.5, fit: 0.6, roll: 0.8 },
   shoulder: { out: 0.6, l: 3 },
   grip: { scale: 0.5, ribs: 8 },
-  relief: 20,
-  l: 52,
+  relief: 16,
+  l: 46,
 } as const;
-/** The grip's height where it ends (the hexagon's 22 drawn in), for the share of it the cord takes. */
-const SWISS_GRIP_H = 22 * SWISS.grip.scale;
+/** The grip's height where it ends (the hexagon's 22 drawn in), and the share of it a cord takes at most: a real 6.6 mm cord takes 0.6 (more would swell the whole plug). */
+const SWISS_END = { h: 22 * SWISS.grip.scale, share: 0.62 };
 
 /** A mains plug for one socket: `k` units a mm, the cord's radius and the plug's colour. */
 export interface SwissFit {
@@ -90,7 +90,7 @@ export interface SwissFit {
   tone: number;
 }
 export const swissReal = (cable: number, tone: number, k: number = MM): SwissFit => ({ k, cable, tone });
-const swissScale = (f: SwissFit): number => bootScale(f.k, f.cable, { h: SWISS_GRIP_H, share: 0.55 });
+const swissScale = (f: SwissFit): number => bootScale(f.k, f.cable, SWISS_END);
 export const swissLength = (f: SwissFit): number => SWISS.l * swissScale(f);
 /** How far a Swiss plug is drawn out of its mouth when it lines up to go in: its head and its pins clear of the recess and of the holes in its floor. */
 export const swissEngage = (k: number): number => Math.ceil((SWISS.head.l + SWISS.pin.l + 1) * k);

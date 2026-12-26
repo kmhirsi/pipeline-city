@@ -68,9 +68,9 @@ describe('the 3D power supply', () => {
         // the nose goes into the mouth, short of its floor
         expect(box.max.x).toBeLessThan(CASE.x + 7 * MM);
         expect(box.max.x).toBeGreaterThan(CASE.x);
-        // the grip: 22 mm tall, 30 mm wide round the inlet's middle
-        expect((box.max.y - box.min.y) / MM).toBeCloseTo(23, 0);
-        expect((box.max.z - box.min.z) / MM).toBeCloseTo(31, 0);
+        // the grip: 19 mm tall, 27 mm wide round the inlet's middle, its ribs half a millimetre proud
+        expect((box.max.y - box.min.y) / MM).toBeCloseTo(20, 0);
+        expect((box.max.z - box.min.z) / MM).toBeCloseTo(28, 0);
       }
     }
   });

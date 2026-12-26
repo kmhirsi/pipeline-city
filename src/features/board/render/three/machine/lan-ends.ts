@@ -3,7 +3,7 @@ import { hexNum } from '../../skins';
 import { routerPort } from '../router3d';
 import { shelfJack } from '../roomwall';
 import { seatPlug } from '../cablerig3d';
-import { boardRj45, cagePlug, qsfpAt, qsfpReal, rj45Jack, rj45Plug, rj45Real } from '../plugs3d';
+import { cagePlug, qsfpAt, qsfpReal, rj45Jack, rj45Plug, rj45Real } from '../plugs3d';
 import { JACK_SINK, MM as WALL_MM, routerTier } from '../studiowall3d';
 import { LAN_LEAD } from './consts';
 import type { Jack, Look, Outside, PortKind, Seat, Snapshot } from './types';
@@ -26,13 +26,13 @@ export function routerEnd(o: Outside, { look, tone, rport }: Lead, now: Jack): R
   return seatPlug({ at: [at[0], at[1], at[2] - JACK_SINK], axis: [0, 0, 1] }, fit);
 }
 
-/** The plug the lead's PC end takes for a jack: a card's jack is real, its latch slot up; the board's is cut to its rear I/O's smaller mouth, its latch notch down; the 40G card's QSFP+ cage takes a QSFP+ plug or an adapter, its pull tab down. */
+/** The plug the lead's PC end takes for a jack: a card's jack is real, its latch slot up; the board's is a compact one (`jackFace`), as the router's, its latch notch down; the 40G card's QSFP+ cage takes a QSFP+ plug or an adapter, its pull tab down. */
 export const plugFor =
   ({ look, tone, rport }: Lead, seat: Seat) =>
   (j: Jack) =>
   (): ReturnType<typeof seatPlug> => {
     if (j.port === 'board') {
-      return seatPlug(seat, rj45Plug(boardRj45(look.r, tone)));
+      return seatPlug(seat, rj45Plug(rj45Jack(WALL_MM, look.r, tone)));
     }
     return j.kind === 'qsfp'
       ? seatPlug(seat, cagePlug(qsfpReal(look.r, tone), rport))

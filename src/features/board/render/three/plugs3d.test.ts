@@ -8,11 +8,8 @@ import {
   ADAPTER,
   adapterLength,
   adapterPlug,
-  boardHdmi,
-  boardRj45,
   cagePlug,
   HDMI,
-  hdmiLength,
   hdmiPlug,
   hdmiReal,
   lozenge,
@@ -54,8 +51,8 @@ function asMesh(o: unknown): three.Mesh {
 }
 
 const MM = 23,
-  VIDEO_R = 34,
-  LAN_R = 40;
+  VIDEO_R = 58,
+  LAN_R = 63;
 
 function assert_build_real_plugs_at_a_real_socket_and_keep_a_rea(): void {
   const real = hdmiPlug(hdmiReal(VIDEO_R)),
@@ -73,15 +70,15 @@ function assert_build_real_plugs_at_a_real_socket_and_keep_a_rea(): void {
   expect(lan.l).toBeCloseTo(RJ45.l * MM);
   expect((c.max.x - c.min.x) / MM).toBeCloseTo(RJ45.boot.w, 0);
   expect(c.min.z).toBeCloseTo(-lan.l - RJ45.in * MM, 0);
-  // at the board, the boot stays a real plug's size to the cable: never thinner than the cable over a real share
-  for (const [f, l, h, share] of [
-    [boardHdmi(VIDEO_R), hdmiLength(boardHdmi(VIDEO_R)), HDMI.boot.h, 0.68],
-    [boardRj45(LAN_R, 0), rj45Length(boardRj45(LAN_R, 0)), RJ45.boot.h, 0.62],
-  ] as const) {
-    const scale = l / (h === HDMI.boot.h ? HDMI.l : RJ45.l);
-    expect(scale).toBeGreaterThanOrEqual(f.k);
-    expect((2 * f.cable) / (h * scale)).toBeLessThanOrEqual(share + 1e-9);
-  }
+  // at a smaller jack (the room's router), the boot stays a real plug's size to the cable: never thinner than the cable over a real share
+  const small = rj45Jack(14, LAN_R, 0),
+    scale = rj45Length(small) / RJ45.l;
+  expect(scale).toBeGreaterThanOrEqual(small.k);
+  expect((2 * small.cable) / (RJ45.boot.h * scale)).toBeLessThanOrEqual(RJ45.boot.share + 1e-9);
+  // the video cable's boot is slim: under 5 mm wider than its metal shell and twice its height, wide and flat, and it takes the cord with room for the relief
+  expect(HDMI.boot.w - HDMI.tip.w).toBeLessThan(5);
+  expect(HDMI.boot.h).toBeLessThan(2 * HDMI.tip.h);
+  expect((2 * VIDEO_R) / MM).toBeLessThan(HDMI.boot.h1 * 0.7);
 }
 
 /** The kinds of plug a built plug is made of, the plug itself first (each plug builder tags its own group). */
@@ -162,15 +159,14 @@ describe('the cables plugs', () => {
     expect(nic.body.h).toBeLessThanOrEqual(MOUTH.main);
     expect(nic.latch.w).toBeLessThan(MOUTH.slotW);
     expect(nic.latch.rise).toBeLessThan(MOUTH.slot);
-    // the board's mouths (ioShield): the HDMI 8 in from its shell, the RJ45 16 and 12 in along y, 12 along z, its notch 48 x 8
-    const bh = boardHdmi(VIDEO_R),
-      br = boardRj45(LAN_R, 0);
-    expect(bh.tip.w).toBeLessThan(2 * IO_HALF.video - 16);
-    expect(bh.tip.h).toBeLessThan(IO_Z.video[1] - IO_Z.video[0] - 16);
-    expect(br.body.w).toBeLessThan(IO_Z.rj45[1] - IO_Z.rj45[0] - 24);
-    expect(br.body.h).toBeLessThan(2 * IO_HALF.rj45 - 28);
-    expect(br.latch.w).toBeLessThan(48);
-    expect(br.latch.rise).toBeLessThan(8);
+    // the board's mouths (ioShield) are real size too: the HDMI's 10 in from its shell, the RJ45's a compact jack's (`jackFace`: 11.68 of 13.75 wide,
+    // 2.45 less than its shell high)
+    const br = rj45Jack(MM, LAN_R, 0);
+    expect(card.tip.w).toBeLessThan(2 * IO_HALF.hdmi - 20);
+    expect(card.tip.h).toBeLessThan(IO_Z.hdmi[1] - IO_Z.hdmi[0] - 20);
+    expect(IO_Z.rj45[1] - IO_Z.rj45[0]).toBeCloseTo(13.75 * MM, -1);
+    expect(br.body.w).toBeLessThan(11.68 * MM);
+    expect(br.body.h).toBeLessThan(2 * IO_HALF.rj45 - 2.45 * MM);
   });
 
   it('build real plugs at a real socket, and keep a real boot to the cable at a smaller one', () => {
@@ -240,7 +236,7 @@ describe('the cables plugs', () => {
     // (the RJ45 boot at that scale: never thinner than the cable over a real share, as in the other plugs)
     const scale = rj45Length(rj45Jack(small.k, LAN_R, 0)) / RJ45.l;
     expect(scale).toBeGreaterThanOrEqual(small.k);
-    expect((2 * LAN_R) / (RJ45.boot.h * scale)).toBeLessThanOrEqual(0.62 + 1e-9);
+    expect((2 * LAN_R) / (RJ45.boot.h * scale)).toBeLessThanOrEqual(RJ45.boot.share + 1e-9);
   });
 
   it('puts a QSFP+ plug in a cage whose lead ends in another cage, and an adapter where it ends in an RJ45 jack', () => {
@@ -283,8 +279,10 @@ describe('the cables plugs', () => {
       f = swissReal(70, 0x18_18_1b, k),
       plug = swissPlug(f),
       b = new three.Box3().setFromObject(plug.body);
-    // (a cord of 70 needs the boot of a plug 23 units a mm: the grip is 11 mm high at its end and the cord takes 55 of it)
-    expect(swissLength(f)).toBeCloseTo((SWISS.l * (2 * 70)) / 0.55 / (22 * SWISS.grip.scale));
+    // (a cord of 70 needs the boot of a plug 20.5 units a mm: the grip is 11 mm high at its end and the cord takes 62 percent of it)
+    expect(swissLength(f)).toBeCloseTo((SWISS.l * (2 * 70)) / 0.62 / (22 * SWISS.grip.scale));
+    // (the game's cord, 76, does not swell the real-size plug)
+    expect(swissLength(swissReal(76, 0))).toBeCloseTo(SWISS.l * MM);
     expect(plug.l).toBeCloseTo(swissLength(f));
     expect(b.min.z).toBeCloseTo(-plug.l - (SWISS.head.l + SWISS.pin.l) * k, 0);
     expect((b.max.x - b.min.x) / k).toBeGreaterThan(39);

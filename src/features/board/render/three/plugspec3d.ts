@@ -1,29 +1,31 @@
 // The network and video plugs' real sizes (plugs3d.ts), the fit of each plug to its socket, and how far each stands out of it.
-import { IO_HALF, IO_Z } from './boardhw3d';
 
 /** The machine's scale: units a mm. */
 export const MM = 23;
 
 /**
- * An HDMI (type A) plug's real size (mm): the metal tip 13.9 x 4.45, its two keyed corners cut 1.3, 8.5 of it into the socket; the moulded boot
- * 21 x 10.5 tapering to 18.5 x 9; 32 out of the socket to the cable's end of the strain relief.
+ * An HDMI (type A) plug's real size (mm), a compact cable's: the metal tip 13.9 x 4.45, its two keyed corners cut 1.3, 8.5 of it into the socket and
+ * `bare` of it seen ahead of the boot; the moulded boot 18.6 x 8.6 tapering to 17 x 7.8 over `boot.l`, its corners on the keyed side cut `boot.cut`; the
+ * shoulder, `neck` long, down to the short strain relief; 30 out of the socket to the cable.
  */
 export const HDMI = {
   tip: { w: 13.9, h: 4.45, cut: 1.3 },
   in: 8.5,
-  boot: { w: 21, h: 10.5, w1: 18.5, h1: 9 },
-  l: 32,
+  bare: 1.2,
+  boot: { w: 18.6, h: 8.6, w1: 17, h1: 7.8, l: 16.5, cut: 2.2 },
+  neck: 3.3,
+  l: 30,
 } as const;
 /**
  * An RJ45 plug's real size (mm): the clear body 11.6 x 6.5, 14 of it into the jack and 6 out; the latch on its keyed side, 6 wide at its
- * shoulders, 1.8 off the body at the jack's mouth (in the jack's latch slot); the boot 13.5 x 10; 23 out of the jack to the cable.
+ * shoulders, 1.8 off the body at the jack's mouth (in the jack's latch slot); the boot 12.6 x 8.9; 23 out of the jack to the cable.
  */
 export const RJ45 = {
   body: { w: 11.6, h: 6.5 },
   in: 14,
   out: 6,
   latch: { w: 6, rise: 1.8 },
-  boot: { w: 13.5, h: 10, w1: 9.5, h1: 8.5 },
+  boot: { w: 12.6, h: 8.9, w1: 9, h1: 7.9, share: 0.65 },
   l: 23,
 } as const;
 
@@ -72,7 +74,7 @@ export interface Rj45Fit {
 /** What a network port is: an RJ45 jack, or a QSFP+ cage. A lead between two ports of one kind is plain (an RJ45 patch lead, a QSFP+ direct attach lead); between unlike ports the cage's end is an adapter (`cagePlug`). */
 export type PortKind = 'rj45' | 'qsfp';
 
-/** A real socket's plug (a card's output, the monitor's input). */
+/** A real socket's plug (a card's output, the board's, the monitor's input). */
 export const hdmiReal = (cable: number): HdmiFit => ({
   k: MM,
   tip: { w: HDMI.tip.w * MM, h: HDMI.tip.h * MM, cut: HDMI.tip.cut * MM },
@@ -104,28 +106,12 @@ export const qsfpAt = (k: number, cable: number, tone: number): QsfpFit => ({
 });
 export const qsfpReal = (cable: number, tone: number): QsfpFit => qsfpAt(MM, cable, tone);
 
-/**
- * The board's rear I/O sockets (`ioShield`, casedetail3d.ts: the HDMI mouth 8 in from its shell, its corners cut 16; the RJ45 mouth 16 and 12 in
- * along y and 12 along z, its latch notch 48 wide and 8 deep): each plug's tip a hair inside its mouth.
- */
-export const boardHdmi = (cable: number): HdmiFit => {
-  const w = 2 * IO_HALF.video - 16 - 4,
-    h = IO_Z.video[1] - IO_Z.video[0] - 16 - 4;
-  return { k: w / HDMI.tip.w, tip: { w, h, cut: 15 }, cable };
-};
-export const boardRj45 = (cable: number, tone: number): Rj45Fit => {
-  const w = IO_Z.rj45[1] - IO_Z.rj45[0] - 24 - 4,
-    h = 2 * IO_HALF.rj45 - 28 - 4;
-  return { k: w / RJ45.body.w, body: { w, h }, latch: { w: 44, rise: 7 }, cable, tone };
-};
-
 /** The scale of a plug's boot and strain relief: the plug's own, or more, so the cable is no thicker than a real one is to its boot (`share`). */
 export const bootScale = (k: number, cable: number, { h, share }: { h: number; share: number }): number =>
   Math.max(k, (2 * cable) / share / h);
 
 /** How far a plug stands out of its socket (its seat's `l`). */
-export const hdmiLength = (f: HdmiFit): number => HDMI.l * bootScale(f.k, f.cable, { h: HDMI.boot.h, share: 0.68 });
-export const rj45Length = (f: Rj45Fit): number => RJ45.l * bootScale(f.k, f.cable, { h: RJ45.boot.h, share: 0.62 });
+export const rj45Length = (f: Rj45Fit): number => RJ45.l * bootScale(f.k, f.cable, RJ45.boot);
 export const qsfpLength = (f: QsfpFit): number => QSFPM.l * bootScale(f.k, f.cable, { h: QSFPM.boot.h, share: 0.6 });
 /** The adapter's: out of the cage to its RJ45 mouth, less the plug's tip sunk in it, and the RJ45 plug's own (a plug for a compact jack at the cage's scale) from there. */
 export const adapterLength = (f: QsfpFit): number =>

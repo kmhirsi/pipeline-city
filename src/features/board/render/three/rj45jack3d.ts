@@ -84,7 +84,7 @@ export const jackLook = (shell: threeTypes.Material): JackLook => ({
 
 /**
  * A compact jack's face (the board's rear I/O's, a router's ports), `k` units a mm from its width (13.75 mm over the span's depth z): the steel
- * shell over the span `s` (its face at x, 1 mm thick), the mouth sunk through it (the plug's fit, plugs3d's `boardRj45`) with its latch slot
+ * shell over the span `s` (its face at x, 1 mm thick), the mouth sunk through it (the plug's fit, plugs3d's `rj45Jack`) with its latch slot
  * toward +y, the insert `deep` behind (`jackInside`), the lights in their windows on the contact side's corners. Returns the mouth. `fine` false:
  * no springs and no comb (their eight and nine boxes are two draws a jack).
  */

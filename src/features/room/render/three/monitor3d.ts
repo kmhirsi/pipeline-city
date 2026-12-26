@@ -91,8 +91,8 @@ export function monitorSeats(
   };
 }
 
-/** The video cable's plug at the monitor: a real HDMI plug's moulded boot, 21 x 10.5 mm, 32 mm of it out of the socket (plugs3d.ts `hdmiPlug`). */
-export const MONITOR_PLUG = { w: 21 * MM, h: 10.5 * MM, l: 32 * MM };
+/** The video cable's plug at the monitor: a real HDMI plug's moulded boot, 18.6 x 8.6 mm, 30 mm of it out of the socket (plugs3d.ts `hdmiPlug`). */
+export const MONITOR_PLUG = { w: 18.6 * MM, h: 8.6 * MM, l: 30 * MM };
 
 /** The materials of a monitor's body. */
 const monitorMats = (): backTypes.MonitorMats => ({

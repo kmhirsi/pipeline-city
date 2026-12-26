@@ -18,11 +18,11 @@ function portName(at: At, p: pins.IoPort, board: { tier: number; feat: BoardFeat
   if (p.kind === 'jack') {
     at({ 'line-out': 'OUT', 'line-in': 'IN', mic: 'MIC' }[p.id] ?? '', y, BOARD_Z + 350);
   } else if (p.kind === 'rj45' && feat.ethernetMbps > 0) {
-    at(feat.ethernetMbps >= 2500 ? '2.5G LAN' : 'LAN', y, BOARD_Z + 400);
+    at(feat.ethernetMbps >= 2500 ? '2.5G LAN' : 'LAN', y, BOARD_Z + 485);
   } else if (p.kind === 'hdmi') {
-    at('HDMI', y, BOARD_Z + 570);
+    at('HDMI', y, BOARD_Z + 700);
   } else if (p.kind === 'dp' && feat.displayPorts >= 2) {
-    at('DP', y, BOARD_Z + 570);
+    at('DP', y, BOARD_Z + 385);
   } else if (p.kind === 'usb' && Number(p.id.slice(3)) < feat.usbPorts) {
     at(tier >= 3 ? 'USB 3.2' : 'USB 3', y, BOARD_Z + 650);
   }
@@ -64,7 +64,7 @@ export function shieldPrint(tier: number, feat: BoardFeatures, s: casekit3dTypes
     }
     // a frame line round the port field, as the printed shields carry (the Enthusiast's runs out over its antenna jacks)
     const z1 = BOARD_Z + (tier >= 3 ? 1210 : 860),
-      x0 = u(BOARD_Z + 190),
+      x0 = u(BOARD_Z + 108),
       y0 = v(BR.io.y + 20);
     c.beginPath();
     c.roundRect(x0, y0, u(z1) - x0, v(BR.io.y + BR.io.h + 20) - y0, 10);
