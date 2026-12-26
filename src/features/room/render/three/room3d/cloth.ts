@@ -1,13 +1,13 @@
 // The room's cloths, painted from the room's stream (`rnd`): the blinds' screen and the rug.
-import { paint } from '@/core/render/three/geometry';
+import { kept, paint } from '@/core/render/three/geometry';
 import { RUG_LINE, RUG_WOOL } from '../palette';
-import { reseed, rnd, seedNow } from './seed';
+import { own, reseed, rnd, seedNow } from './seed';
 import type { Texture } from './types';
 
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
 /** The blinds' screen: a dark cloth with a soft cloud of light and shade (smooth noise over three scales, seamless) and a fine stipple. */
-export function screenTex(base: string, repeat: [number, number]): Texture | null {
+function screenTex(base: string, repeat: [number, number]): Texture | null {
   return paint({ w: 512, h: 512, repeat }, (c, w, h) => {
     c.fillStyle = base;
     c.fillRect(0, 0, w, h);
@@ -47,6 +47,9 @@ export function screenTex(base: string, repeat: [number, number]): Texture | nul
     c.putImageData(img, 0, 0);
   });
 }
+
+/** The blinds' screen cloth, painted once a page and shared between the rooms (`kept`). */
+export const screenCloth = own.paced(kept(() => ({ map: screenTex('#4b5059', [2, 4]) })));
 
 /**
  * A flat-woven wool rug: charcoal, a faint weave of light and dark rows, a thin quiet line inside a plain edge; a fleck of pile (its bump too).

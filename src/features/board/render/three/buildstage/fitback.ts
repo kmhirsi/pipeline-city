@@ -31,6 +31,11 @@ export abstract class StageFitBack extends StageAssembly {
     if (put === undefined || last === undefined) {
       return;
     }
+    this.ahead.start(this.ctx, this.machine, last.snapshot);
+    await this.ahead.made();
+    if (this.dead) {
+      return;
+    }
     this.refitGroup(group, put);
     this.reach(last);
     this.holdBrought(job);

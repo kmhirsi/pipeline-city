@@ -97,7 +97,8 @@ const cellsOf = (call: Parameters<threeTypes.WebGLRenderer['readRenderTargetPixe
 
 /** A renderer whose pixel reads end when the test says so: each read waits in `reads` with the cells it reads into. */
 function meterRenderer() {
-  const reads: { buf: threeTypes.TypedArray; done: () => void; fail: () => void }[] = [];
+  const context = { lost: false },
+    reads: { buf: threeTypes.TypedArray; done: () => void; fail: () => void }[] = [];
   const readAsync = vi.fn<threeTypes.WebGLRenderer['readRenderTargetPixelsAsync']>(async () => {
     const { promise, resolve, reject } = Promise.withResolvers<threeTypes.TypedArray>(),
       buf = cellsOf(must(readAsync.mock.lastCall));
@@ -116,6 +117,7 @@ function meterRenderer() {
   const r = {
     ...stubParts(),
     extensions: { has: () => true },
+    getContext: () => ({ isContextLost: () => context.lost }),
     getRenderTarget: () => null,
     setRenderTarget: vi.fn<() => void>(),
     render: vi.fn<() => void>(),
@@ -125,7 +127,7 @@ function meterRenderer() {
     readRenderTargetPixelsAsync: readAsync,
   };
   assert(isRenderer(r));
-  return { r, reads };
+  return { r, reads, context };
 }
 /** Lets the pending reads settle. */
 const tick = async () =>
@@ -294,6 +296,21 @@ describe('the light meter', () => {
       post.meter();
     }
     expect(reads).toHaveLength(2);
+  });
+
+  it('starts no read on a lost context, which would never end, and reads again after it', () => {
+    const { r, reads, context } = meterRenderer();
+    const post = new Post({ renderer: r, scene: new Scene(), camera: new PerspectiveCamera(), w: 400, h: 300 });
+    context.lost = true;
+    for (let i = 0; i < 8; i++) {
+      post.meter();
+    }
+    expect(reads).toHaveLength(0);
+    context.lost = false;
+    for (let i = 0; i < 4; i++) {
+      post.meter();
+    }
+    expect(reads).toHaveLength(1);
   });
 
   it('goes on after a read that failed, and drops a reading that comes after the close', async () => {

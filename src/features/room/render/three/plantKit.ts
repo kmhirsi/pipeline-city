@@ -1,5 +1,6 @@
 // What every plant builder shares (`plants3d.ts`): the up vector, the cyclic pick and one seeded random stream (its order is the plants' shape).
 import { Vector3 } from 'three';
+import { Stream } from './stream';
 
 /** The `i`th of a list taken round and round. */
 export function turn<T>(list: readonly T[], i: number): T {
@@ -12,5 +13,5 @@ export function turn<T>(list: readonly T[], i: number): T {
 
 export const UP = new Vector3(0, 1, 0);
 
-let seedN = 29;
-export const rnd = (): number => (seedN = (seedN * 16_807) % 2_147_483_647) / 2_147_483_647;
+export const plantStream = new Stream(29);
+export const rnd = plantStream.next;

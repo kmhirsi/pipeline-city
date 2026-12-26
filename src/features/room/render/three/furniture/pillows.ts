@@ -7,8 +7,11 @@ import { settlePillow } from '../bedding3d';
 import { DUVET, SHEET } from '../palette';
 import { BED, FLOOR_Y } from '../roomplan';
 import { pillow } from './shapes';
-import { woven } from './textures';
+import { keptWoven } from './textures';
 import type { BufferGeometry, Group, Material, V3 } from './types';
+
+const shamWeave = keptWoven(DUVET, { repeat: [3, 3] }),
+  paleWeave = keptWoven(SHEET, { repeat: [3, 3] });
 
 /** Where a pillow lies before it settles: its place, its tilt round x, its turn round y and the order of the two. */
 interface PillowPose {
@@ -47,8 +50,8 @@ export function bedPillows(g: Group, { mattress, duvet, mw }: { mattress: Mesh; 
     g.add(o);
     return o;
   };
-  const sham = cloth(0xff_ff_ff, { ...woven(DUVET, { repeat: [3, 3] }), roughness: 0.92 }),
-    pale = cloth(0xff_ff_ff, { ...woven(SHEET, { repeat: [3, 3] }), roughness: 0.9 });
+  const sham = cloth(0xff_ff_ff, { ...shamWeave(), roughness: 0.92 }),
+    pale = cloth(0xff_ff_ff, { ...paleWeave(), roughness: 0.9 });
   const shams = [-1, 1].map((s, i) =>
     lay(pillow([mw * 0.48, 2500, 7600], { seed: i * 2.1 }), sham, {
       at: [cx + s * mw * 0.255, -mTop + 4500, z0 + hd + 3000],

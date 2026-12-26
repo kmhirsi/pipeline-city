@@ -7,7 +7,7 @@ import type * as threeTypes from 'three';
 import { SEG, post } from '@/core/render/three/geometry';
 import type { V3 } from '@/core/render/three/rope';
 import { UP, rnd, turn } from './plantKit';
-import { aimed, leafBlade, leafMats, leafTex } from './plantLeaves';
+import { aimed, keptLeaf, leafBlade, leafMats } from './plantLeaves';
 import { lathePot, soil, stoneware } from './plantPots';
 
 export { floorPlant } from './plantFig';
@@ -36,6 +36,17 @@ function rosette(g: Group, { base, r }: { base: Vector3; r: number }, ms: threeT
   }
 }
 
+const succulentTex = keptLeaf('#86a893', '#a9c4b0', {
+  veins: 0,
+  extra: (c, w, h) => {
+    const b = c.createLinearGradient(0, 0, 0, h * 0.35);
+    b.addColorStop(0, 'rgba(206,120,128,0.75)');
+    b.addColorStop(1, 'rgba(206,120,128,0)');
+    c.fillStyle = b;
+    c.fillRect(0, 0, w, h * 0.35);
+  },
+});
+
 /** A small succulent rosette in a stoneware pot standing on the layout point (x, y): three rings of fleshy leaves, blushed at their tips. */
 export function succulent([x, y, z]: V3, r: number): Group {
   const g = new Group();
@@ -52,17 +63,7 @@ export function succulent([x, y, z]: V3, r: number): Group {
   ] as const;
   g.add(lathePot([x, y, z], profile, { m: stoneware(), ribs: 12, from: r * 0.1, to: r * 1.05 }));
   g.add(post({ x, y: y - r * 1.1, z, r: r * 0.96, h: r * 0.04, sides: SEG.post }, soil()));
-  const tex = leafTex('#86a893', '#a9c4b0', {
-    veins: 0,
-    extra: (c, w, h) => {
-      const b = c.createLinearGradient(0, 0, 0, h * 0.35);
-      b.addColorStop(0, 'rgba(206,120,128,0.75)');
-      b.addColorStop(1, 'rgba(206,120,128,0)');
-      c.fillStyle = b;
-      c.fillRect(0, 0, w, h * 0.35);
-    },
-  });
-  rosette(g, { base: new Vector3(x, -y + r * 1.15, z), r }, leafMats(tex, 0.5));
+  rosette(g, { base: new Vector3(x, -y + r * 1.15, z), r }, leafMats(succulentTex(), 0.5));
   return g;
 }
 
@@ -97,6 +98,8 @@ function spots(c: CanvasRenderingContext2D, w: number, h: number): void {
   }
 }
 
+const aloeTex = keptLeaf('#5c9656', '#8fbf7f', { veins: 0, extra: spots });
+
 /** An aloe in a stoneware pot on the bench at the layout point (x, y): long spotted blades fanning out of the soil, arching over. */
 export function aloe(x: number, y: number, z: number): Group {
   const g = new Group();
@@ -116,7 +119,6 @@ export function aloe(x: number, y: number, z: number): Group {
   ] as const;
   g.add(lathePot([x, y, z], profile, { m: stoneware() }));
   g.add(post({ x, y: y - 1280, z, r: 970, h: 40, sides: SEG.disc }, soil()));
-  const tex = leafTex('#5c9656', '#8fbf7f', { veins: 0, extra: spots });
-  aloeBlades(g, new Vector3(x, -y + 1320, z), leafMats(tex, 0.45));
+  aloeBlades(g, new Vector3(x, -y + 1320, z), leafMats(aloeTex(), 0.45));
   return g;
 }

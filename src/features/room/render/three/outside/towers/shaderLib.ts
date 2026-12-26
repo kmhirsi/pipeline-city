@@ -10,16 +10,20 @@ export const LAMP_REACH = 13;
 export const VERT_COMMON =
   '#include <common>\nattribute vec2 fuv;\nattribute vec4 look;\nattribute vec3 tint;\nattribute vec3 aux;\nattribute vec3 wash;\nattribute vec2 washY;\nuniform float fPixel;\nvarying vec2 vFuv;\nflat varying vec4 vLook;\nvarying vec3 vTint;\nflat varying vec3 vAux;\nflat varying vec3 vWash;\nflat varying vec2 vWashY;\nvarying float vWide;\nvarying vec3 vFW;\nvarying vec3 vFN;';
 
-/** After three's begin_vertex: a thin thing far off holds a whole pixel of the window's (two of the picture's); a lit one dims as it grows. */
-export const VERT_BEGIN = `#include <begin_vertex>
-vFuv = fuv; vLook = look; vTint = tint; vAux = aux; vWash = wash; vWashY = washY; vWide = 1.0;
+/** A thin thing far off (`transformed`) holds a whole pixel of the window's (two of the picture's); `vWide`: a lit one dims as it grows. */
+export const VERT_WIDEN = `vWide = 1.0;
 int fk = int(aux.y + 0.5);
 if (look.w > 0.5 && (fk == ${Kind.Plain} || fk == ${Kind.Beacon} || fk == ${Kind.Led})) {
   vec3 wo = transformed - look.xyz, wa = abs(wo), wm = look.w < 1.5 ? vec3(1.0, 0.0, 1.0) : look.w < 2.5 ? vec3(0.0, 1.0, 0.0) : vec3(1.0);
   vec3 wg = mix(wa, max(wa, vec3(distance(transformed, cameraPosition) * fPixel)), wm);
   transformed += sign(wo) * (wg - wa);
   vWide = dot(wa / wg, wm) / dot(wm, wm);
-}
+}`;
+
+/** After three's begin_vertex: what the fragment takes, and the thin things widened. */
+export const VERT_BEGIN = `#include <begin_vertex>
+vFuv = fuv; vLook = look; vTint = tint; vAux = aux; vWash = wash; vWashY = washY;
+${VERT_WIDEN}
 vFW = (modelMatrix * vec4(transformed, 1.0)).xyz; vFN = normalize(mat3(modelMatrix) * normal);`;
 
 /** The fragment shader's uniforms, varyings and helpers, after three's common chunk. */

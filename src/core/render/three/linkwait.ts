@@ -29,19 +29,38 @@ export const LINK_MAX_MS = 15_000;
 /** The time a tick spends on the first use of linked programs (`prime`): the page stays alive between the ticks. */
 const PRIME_MS = 4;
 
+/** What a tick that draws nothing spends on starting more programs (ms). */
+const SLICE_MS = 12;
+
+/** One tick's slice of `run`. Has it ended? */
+export function sliceOf(run: Generator<void>): boolean {
+  const end = performance.now() + SLICE_MS;
+  while (performance.now() < end) {
+    if (run.next().done === true) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The wait for a scene's programs before it is drawn (docs/render/load.md). Call `ready` in each tick that would draw, and draw when it says so.
  * The first call starts the programs (`start`: `startPrograms` and what else the draw needs). Each call after asks the driver, without waiting.
  * Once they have linked, `PRIME_MS` of each tick makes their first use (`prime`), while no upload is queued: at the draw it would wait for the
  * whole scene's uploads. After `LINK_MAX_MS` the draw goes on and links what is left. `reset` when the scene's materials change (a new part)
- * or its context came back (the old programs are gone): the next call starts again.
+ * or its context came back (the old programs are gone): the next call starts again. `more` starts others a slice at a time, while the driver
+ * links the first ones.
  */
 export class ProgramGate {
   private linking: compileTypes.Program[] | null = null;
   private priming: compileTypes.Program[] | null = null;
+  private rest: Generator<void> | null = null;
   private from = 0;
 
-  constructor(private readonly start: () => compileTypes.Program[]) {}
+  constructor(
+    private readonly start: () => compileTypes.Program[],
+    private readonly more?: (add: (made: readonly compileTypes.Program[]) => void) => Generator<void>,
+  ) {}
 
   /** Have the programs started (a first `ready`, and no `reset` since)? A model that joins before that is in the batch (`joinModel`). */
   get started(): boolean {
@@ -51,9 +70,17 @@ export class ProgramGate {
   ready(now = performance.now()): boolean {
     if (!this.linking) {
       this.from = now;
-      this.linking = this.start();
+      const all = this.start();
+      this.linking = all;
+      const add = (made: readonly compileTypes.Program[]): void => {
+        all.push(...made);
+      };
+      this.rest = this.more?.(add) ?? null;
     }
-    if (!linked(this.linking)) {
+    if (this.rest && sliceOf(this.rest)) {
+      this.rest = null;
+    }
+    if (this.rest || !linked(this.linking)) {
       return now - this.from > LINK_MAX_MS;
     }
     this.priming ??= [...this.linking];
@@ -63,6 +90,7 @@ export class ProgramGate {
   reset(): void {
     this.linking = null;
     this.priming = null;
+    this.rest = null;
   }
 }
 

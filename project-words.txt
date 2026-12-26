@@ -3,15 +3,18 @@ accelart
 accelbus
 citybuild
 citydraw
+cityflow
 exteriorbody
 exteriorkit
 exteriorlow
 exteriorrear
 exteriorside
+eyepath
 eyewatch
 framemodel
 frameview
 glasspass
+glowroom
 leword
 nicback
 nicctl
@@ -37,6 +40,7 @@ npushow
 npusnap
 npusymbols
 npusymbolswork
+prepass
 ramlens
 rampages
 ramspot
@@ -1009,6 +1013,7 @@ popcount
 portclear
 portkey
 portview
+postao
 postchain
 postmeter
 postoutline

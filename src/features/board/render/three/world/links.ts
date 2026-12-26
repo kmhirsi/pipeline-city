@@ -88,10 +88,12 @@ const CHUNK = 24;
 
 /**
  * Starts the programs that parts built ahead (`Machine3D.prepared`) draw with once they stand in the machine, the see-through ones and the shadows' too,
- * some meshes at a time. `changePrograms` then has only to wait for them. Not for a part with a light of its own: it changes every lit program.
+ * some meshes at a time, and returns them. `changePrograms` then has only to wait for them. Not for a part with a light of its own: it changes every
+ * lit program.
  */
-export function* linkAhead(draw: Draw, roots: readonly Object3D[]): Generator<void> {
-  const { renderer, camera: cam, scene } = draw;
+export function* linkAhead(draw: Draw, roots: readonly Object3D[]): Generator<void, compileTypes.Program[]> {
+  const { renderer, camera: cam, scene } = draw,
+    all: compileTypes.Program[] = [];
   for (const root of roots.filter((o) => !lit([o]))) {
     const own: compileTypes.Program[] = [],
       meshes: threeTypes.Mesh[] = [];
@@ -111,7 +113,9 @@ export function* linkAhead(draw: Draw, roots: readonly Object3D[]): Generator<vo
       known.add(o);
     }
     ahead.set(root, own);
+    all.push(...own);
   }
+  return all;
 }
 
 /**

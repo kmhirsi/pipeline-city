@@ -22,7 +22,7 @@ import { place } from '@/core/render/three/shapebase';
 
 export { FAN_SCREW, FAN_THROAT, fanFlange, fanRotor } from '@/core/render/three/fanparts';
 export { fanSides, fitLow, LOW_TOL, lowSides, SEG, withLow } from '@/core/render/three/lowpoly';
-export { anisotropy, paint, paintLow, refilter, shadowBlob, shareTex } from '@/core/render/three/paint';
+export { anisotropy, kept, paint, paintLow, refilter, shadowBlob, shareTex } from '@/core/render/three/paint';
 export { extrude, place } from '@/core/render/three/shapebase';
 
 export interface RectLike {

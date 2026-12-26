@@ -7,6 +7,7 @@ import { Machine3D, machineKey } from '../machine3d';
 import type { Held } from './types';
 import { stageWall } from './tuning';
 import { StageBench } from './bench';
+import { PatchAhead } from './patch-ahead';
 
 /** The monitor among some parts (its spec): the stage's own, beside the machine (`syncMonitor`). */
 const displayOf = (devs: readonly DeviceSnap[]): string | undefined => devs.find((d) => d.kind === 'display')?.spec;
@@ -14,6 +15,8 @@ const displayOf = (devs: readonly DeviceSnap[]): string | undefined => devs.find
 export abstract class StageRebuild extends StageBench {
   /** The loop's hoses are off their fittings (a step took them off, or a part just made the loop): a build keeps them hidden until they go on. */
   protected hosesOff = false;
+  /** What the next patch builds, made ahead while a job plays. */
+  protected readonly ahead = new PatchAhead();
   protected tierKey = '';
   /** What the machine builds cost since the stage opened (a swap's cost, read by the bench through `window.__build` in dev; `docs/render/load.md`). */
   readonly cost = { builds: 0, buildMs: 0, skipped: 0, patches: 0, patchMs: 0 };
@@ -61,6 +64,7 @@ export abstract class StageRebuild extends StageBench {
     // (a case that gains or loses its board, or a stage that gains or loses its case, is built again: a patch keeps the board it has)
     if (this._machine && this._machine.shown === shown && this._machine.patch(this.snapshot, roomGeo())) {
       this.builtKey = key;
+      this.ahead.drop();
       this.held.clear();
       this.warm = true;
       this.showHoses();
@@ -132,6 +136,7 @@ export abstract class StageRebuild extends StageBench {
 
   /** The machine for the snapshot, now. `made`: one built already (`buildFirst`), in place of building it here. */
   protected rebuildNow(made?: Machine3D): void {
+    this.ahead.drop();
     this.held.clear();
     // (the redraw always reads the game as it is now)
     this.snaps.drop();

@@ -91,6 +91,25 @@ export function shareTex<T extends threeTypes.Texture | null | undefined>(t: T):
   return t;
 }
 
+/**
+ * The sheets `make` paints, painted once a page and shared: a room built again for another case takes them as they are. A relief reads its canvas
+ * back, which waits for the GPU each time. Only the first call's arguments count: they are the same in every room. With no canvas nothing is kept.
+ */
+export function kept<A extends unknown[], T extends Record<string, threeTypes.Texture | null>>(
+  make: (...args: A) => T,
+): (...args: A) => T {
+  let sheets: T | null = null;
+  return (...args) => {
+    if (sheets) {
+      return sheets;
+    }
+    const made = make(...args),
+      all = Object.values(made).map((t) => shareTex(t));
+    sheets = all.includes(null) ? null : made;
+    return made;
+  };
+}
+
 /** A soft dark blob: the baked contact shadow under a thing that stands on a surface. */
 let blobTex: threeTypes.Texture | null = null;
 export function shadowBlob(): threeTypes.Texture | null {

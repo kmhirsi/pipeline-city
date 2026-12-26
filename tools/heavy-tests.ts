@@ -59,6 +59,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/npu/sim/npu.game.test.ts',
   'src/features/room/render/three/furniture3d.test.ts',
   'src/features/room/render/three/outside/cars.test.ts',
+  'src/features/room/render/three/outside/cityflow.test.ts',
   'src/features/room/render/three/outside/highident.test.ts',
   'src/features/room/render/three/outside/towers.test.ts',
   'src/features/room/render/three/outside/trees.test.ts',

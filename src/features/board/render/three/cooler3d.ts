@@ -12,7 +12,7 @@
 export { pipe } from './cooler/kit';
 export { COOLER_AIR, coolerFanBox, coolerFanLead, coolerFoot } from './cooler/plan';
 export { coolerModel, type Model, type RadiatorAt } from './cooler/model';
-export { HOSE_COLD, HOSE_HOT, hose, hoseEnds } from './cooler/hoses';
+export { HOSE_COLD, HOSE_HOT, hose, hoseEnds, hoseRope } from './cooler/hoses';
 export { LoopHoses } from './cooler/loopHoses';
 export { radiatorDepth, radiatorFlow, radiatorPorts3d, radiatorTubeLayout, type RadiatorFlow } from './cooler/radiator';
 export { radiatorModel } from './cooler/radiatorModel';

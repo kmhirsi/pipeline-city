@@ -36,6 +36,7 @@ Rules:
 - The scene has 22 real lights: the room's 20 and the machine's 2 (`case`, `spill`). Low keeps 4: `key`, `arc`, `case`, `spill` (GFX-04, src/features/room/light.md "The lamp cap"). Medium keeps 6: Low's 4, `sun` and `desk` (the sun's shaft moves with the clock, and the desk's props have no light map). A manual cap of 8 adds `floor` and `bedside`. High and Ultra keep all 22 (`roomlights.ts`).
 - Why Medium caps at 6 (integrated AMD Radeon, 1440x810, MSAA 2, 22:00, room view, city hidden, Scene pass on the GPU, 2026-12-24): all 22 lights 41 to 50 ms, cap 8: 27.6 (the bedside lantern's cube shadow is 5 of them), cap 6: 18 to 21, cap 4: 17, cap 4 with no shadow maps: 13. The 12 area lights are about half of the fill cost. At cap 6 their light comes from the baked direct maps, with baked shadows.
 - **A light that does not reach a pixel is not shaded** (`arealoop.ts`, every tier): a pixel outside a spot's cone or past a lamp's range skips that light's shading, and a mesh with a light map skips the window's stand-in and its shadow lookup (`lightmapapply.ts`). The picture is the same. Same view with all 22 lights: Scene 44.7 to 35.5 ms; at cap 6: 19.1 to 18.0.
+- **A face turned from a light reads no shadow of it** (`arealoop.ts`, 2026-12-25): a point, spot or sun light behind both the bent normal and the clearcoat's normal adds 0, so its shadow lookup and its shading are skipped. An area light that is out is skipped, and what the area lights share (the lobe's fit, the Fresnel scale) is worked out once a pixel, before their loop. The picture differs by at most 5 of 255, on a few pixels.
 - A capped light is hidden (`visible = false`). Its fixture still glows. Its baked direct map takes its place on the still meshes (`<id>-direct`); with no direct map its bounce is lifted (`CAPPED_BOUNCE` 2.5).
 - Room shadow maps by level (`SHADOW_LEVELS`, `room3d/consts.ts`), in px: key / sun / desk / bedside (cube) / floor (cube) / arc.
 
@@ -131,10 +132,12 @@ Low does not gain (measured with the program order on; Low now has the kept matr
 
 - A changed `material.version`, texture, `side`, geometry, attribute or index gives the mesh back to three for one draw. A fade, a glow, a colour or a map's strength (`SOFT` in `materiallook.ts`) goes the short way.
 - three always draws: sprites, skinned or morphed meshes, wireframes, physical materials with rare effects, a render to the canvas, a scene with fog or clipping planes.
-- three also draws the first lit mesh of each render: it works out the lights, the shadow maps and the environment.
+- three also draws the first mesh that it sees with a camera: it sets the camera up there.
 - Do not call `gl.useProgram`, `gl.bindVertexArray` or `gl.uniform*` past three inside a render: `fastdraw.ts` does not hear it.
 
 **The walks over the tree (2026-12-25).** `syncWorld` compares 10 numbers an object, not 26: a hook on `Object3D.updateMatrix` tells of a compose between two syncs. The shadow casters' scan does not read a caster that `syncWorld` did not place again. `findById` stops at the object it looks for. On the live scene, with cold caches, `syncWorld` takes 0.58 to 0.22 ms (room) and 0.81 to 0.76 ms (board).
+
+**A bench with no frame limit stalls (2026-12-26).** On the test machine, frames of 100 to 800 ms come also in a still room, with and without the changes above. The main thread waits for the GPU process, and the graphics card has no work. The cause is not found. With no frame limit, more frames a second bring more of these stalls. So compare stalls with the display's frame limit on (`--no-vsync-off`).
 
 **Not done, measured.**
 
@@ -187,7 +190,7 @@ Culling layers, in order:
 2. **`Sweep.cut`** (`outside/sweep.ts`). Each city mesh draws only the run of pieces from the first to the last one the frustum touches. A sweep run still draws the whole run.
 3. **Car cut** (`cars.ts`). Moving cars use `reach()` (`carCull.ts`) on each route. Parked cars use 48 m cells with a per-car test (`carParked.ts`). On a frame that draws the sun's map, a parked car or a ring piece is placed when the eye's frustum or the sun's shadow box holds it (`Fleet.park`, `Sweep.cut`, `also`).
 4. **Occlusion query** (`outside/sight.ts`). One `ANY_SAMPLES_PASSED_CONSERVATIVE` query on the window quad. While the eye is still and the answer says hidden, the city is not drawn.
-5. **Cadence** (`view.ts`, `detail.ts`). While the eye moves under 1 px (`HOLD_PX`), the city draws every `LOW_EVERY` (6) frames at Low, `EVERY` (3) at High.
+5. **Cadence** (`view.ts`, `detail.ts`). While the eye moves under 1 px (`HOLD_PX`), the city draws every `LOW_EVERY` (6) frames at Low, `EVERY` (3) at High. Those frames share the work of the next picture (`cityflow.ts`; `src/features/room/light.md`, "A picture over some frames").
 6. **Window-box crop** (`view.ts`, `setViewOffset`). The city camera is cropped to the window's screen box.
 
 **Low city cuts** (this branch, code at `384106a`; [lod.md](lod.md#the-city-at-low-outside)). At Low, every building ring past 300 m is merged into one mesh, street cells are 96 m, and `lowfacade.ts` / `detail.ts` apply. Car distances at Low are 100 m (full model) and 350 m (clip); a far car drives by its own fixed key (`share`), so none blinks. Window-avenue cars clip at 900 m (`CLIP_AVENUE_LOW`, `cars.ts`; CITY-07). Every car distance runs from the window's point (`GRID.av0`), not the eye. Firefox Low takes the same cuts as Chrome Low (CITY-05: its old gate is gone, the numbers are in lod.md). High has none of these cuts.
@@ -264,6 +267,10 @@ Last RTX 5080 run (`03fe0bc`, Chrome / ANGLE D3D11, GPU timers on, Auto-adjust o
 | Door first open | 9.7         | 1,057      | 128           | 4.4        | 923       | 203          |
 
 Room idle, High: 1,715k triangles drawn, 3.16 shadow maps per frame. Low: 1,611k triangles, no shadow maps. GTAO takes about 0.5 ms of High room time (half size, bilateral upsample). Medium runs GTAO at half size too, about 0.2 ms. Low has no GTAO.
+
+The occlusion's own costs (`postao.ts`, 2026-12-25, integrated AMD Radeon, Medium, 1920x1080, before to after): the denoise 4.4 to 2.2 ms in the room (a neighbour off the pixel's plane by `depthPhi` has no weight, so its normal is not worked out), the picture's copy and the blend 5.0 to 2.9 ms (one draw, not two). This GPU shares the system's memory, so the bytes a pass reads and writes set its time: a target has only the channels it needs.
+
+**A GPU time on a fast card is not the GPU's work.** The timer of a pass runs from its first command to its last. On the RTX 5080 the page sends the scene's draws slower than the card draws them, so the card waits inside the pass: the Scene pass read 5 ms at 2560x1440 and still 5 ms at 160x90. To read the true cost, queue other GPU work before the frame (twenty occlusion passes), so the draws wait for the card. Scene, High, 2560x1440, then: room 1.2 (day) to 1.7 ms (22:00), board 1.3, CPU die 1.4. The way to a higher frame rate there is fewer draws and state changes, not cheaper pixels.
 
 Program counts are cumulative per page. Textures are the same in every view (the scene is shared).
 

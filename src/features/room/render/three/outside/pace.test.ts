@@ -35,8 +35,25 @@ test('frames slower than SLOW become slow, and fast again only under FAST', () =
 });
 
 test('a GPU that falls behind (five short frames, then one long) is slow: the mean counts', () => {
-  const { slow } = run(new Pace(), 0, BEHIND);
+  const p = new Pace();
+  const { slow } = run(p, 0, BEHIND);
   expect(slow.slice(60).every(Boolean)).toBe(true);
+  expect(p.quick).toBe(false);
+});
+
+test('frames at 100 a second are quick, at 60 they are not, and one hitch does not end it', () => {
+  const p = new Pace();
+  const a = run(p, 0, at(1 / 60));
+  expect(p.quick).toBe(false);
+  const b = run(p, a.t, at(1 / 100));
+  expect(p.quick).toBe(true);
+  p.tick(b.t + 0.3);
+  expect(p.quick).toBe(true);
+  // between the two edges it holds
+  const c = run(p, b.t + 0.3, at(1 / 70));
+  expect(p.quick).toBe(true);
+  run(p, c.t, at(1 / 60));
+  expect(p.quick).toBe(false);
 });
 
 test('a gap of the loop (a hidden page) is no frame time, nor is a clock that goes back', () => {

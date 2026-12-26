@@ -4,6 +4,7 @@
 import { Color, Matrix4, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { lightsAt } from './hourof';
+import { WARP_FN } from './warp';
 
 const QUAD_VERT = /* glsl */ `
 varying vec3 vWorld;
@@ -64,7 +65,8 @@ const QUAD_FRAG = /* glsl */ `
 uniform sampler2D tOut, tSoft, tGlow, tMirror;
 uniform samplerCube tEnv;
 uniform vec2 off, inv, mirrorPx, toe;
-uniform float live, ss, glowK, mirrorK, soft;
+uniform float live, ss, glowK, mirrorK, soft, warped;
+uniform vec2 frame;
 uniform vec3 tint, glassN;
 uniform mat4 mirrorOf;
 varying vec3 vWorld;
@@ -73,6 +75,7 @@ const float CAP = 4.0, GLOW_CAP = 1.2;
 // (the night's air scatters a light's blue a little more than its red: the glow over a district of warm windows is not a brown veil)
 const vec3 GLOW_AIR = vec3(0.88, 0.97, 1.15);
 ${NIGHT_LOOK}
+${WARP_FN}
 /** The room's picture in the glass at this point, blurred a little, as the glass reflects it (little head on, much at a slant). */
 vec3 inGlass() {
   vec4 q = mirrorOf * vec4(vWorld, 1.0);
@@ -91,6 +94,8 @@ vec3 inGlass() {
 }
 void main() {
   vec2 uv = (gl_FragCoord.xy - off) * ss * inv;
+  // (the picture of an eye a few frames ago, or a few ahead)
+  if (live > 0.5 && warped > 0.5) uv = clamp(plateAt(gl_FragCoord.xy / frame * 2.0 - 1.0) * fit, 0.5 * inv, fit - 0.5 * inv);
   vec3 c = live > 0.5 ? texture2D(tOut, uv).rgb : textureCube(tEnv, normalize(vWorld - cameraPosition)).rgb;
   // a bad pixel out there must not reach the room's bloom, which would spread it over the whole frame
   c = min(max(c, vec3(0.0)), vec3(1e3));
@@ -124,6 +129,13 @@ const quadUniforms = (env: threeTypes.Texture, glass: number) => ({
   inv: { value: new Vector2(1, 1) },
   live: { value: 0 },
   ss: { value: 1 },
+  // the picture seen from another eye than its own (`warp.ts`): on or off, the way to it, its depth, its share of the target, the frame's size
+  warped: { value: 0 },
+  warp: { value: new Matrix4() },
+  tDepth: noTexture(),
+  depthK: { value: new Vector3() },
+  fit: { value: new Vector2(1, 1) },
+  frame: { value: new Vector2(1, 1) },
   tSoft: noTexture(),
   soft: { value: 0 },
   tGlow: noTexture(),
