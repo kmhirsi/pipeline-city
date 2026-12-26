@@ -1,5 +1,6 @@
 // The leads of a new case, coiled on the tray (casetray3d.ts).
 import { Group } from 'three';
+import { housingMat } from '@/core/render/three/cordmats';
 import { rectBox, softBox } from '@/core/render/three/geometry';
 import { NYLON, mat } from '@/core/render/three/materials';
 import { seeThrough } from '@/core/render/three/pick';
@@ -44,7 +45,7 @@ export function leadCoil(): Group {
     }
     const { pts, tail, zc } = coilPath(end.at, i, { cx, cy, count: all.length });
     g.add(cableMesh(pts, look));
-    const plug = mat(0x1d_1e_22, { roughness: 0.5 });
+    const plug = housingMat();
     g.add(softBox({ x: tail[0] - 36, y: -tail[1], w: 72, h: 90 }, zc - 26, zc + 34, plug, 6));
   }
   // the tie

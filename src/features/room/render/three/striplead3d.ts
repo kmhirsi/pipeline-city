@@ -3,8 +3,8 @@
 // (`room3d/plates.ts`), the plug and the cord are the machine's builders: a type 12 plug (plugs3d.ts `swissPlug`), a round cord that hangs from the
 // tray to the plug with its slack in a hook under it (wires3d.ts). Plain scenery.
 import { Group } from 'three';
+import { pvcMat } from '@/core/render/three/cordmats';
 import { rounded } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
 import type { RopeEnd } from '@/core/render/three/rope';
 import { seatPlug } from '@/features/board/render/three/cablerig3d';
 import { relief } from '@/features/board/render/three/plugkit3d';
@@ -87,7 +87,7 @@ function wallEnd(g: Group): { exit: RopeEnd; boxes: wiresTypes.Env['solids'] } {
 function stripEnd(g: Group, [x, y, z]: V3): void {
   const boot = relief(
     { z0: 0, z1: 16 * MM, r0: LEAD.r + 3 * MM, r1: LEAD.r + 0.5 * MM, pitch: 2 * MM, rib: 0.3 * MM },
-    mat(TONE, { roughness: 0.55 }),
+    pvcMat(TONE),
   );
   boot.rotation.y = -Math.PI / 2;
   boot.position.set(x, y, z);

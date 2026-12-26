@@ -45,12 +45,21 @@ export function ghosted(model: PlugModel): PlugModel {
   return model;
 }
 
-/** The sleeve of a held or reeled cable of `strands` strands (its segments along, and its sides: a plain jacket takes fewer), and its mesh. */
+/**
+ * The sleeve of a held or reeled cable of `strands` strands (its segments along, and its sides: a plain jacket takes fewer), and its mesh, in the skin of
+ * the built cable: wires with looks of their own (`CableRig.looks`) keep them in the hand.
+ */
 export function cableMesh(rig: cablerig3dTypes.CableRig, strands: number): { sleeve: Sleeve; mesh: threeTypes.Mesh } {
   const { r, base, accent } = rig.look,
     radial = accent === undefined || accent === null || accent === '' ? 10 : 14,
-    sleeve = new Sleeve(strands, r, { samples: samplesFor(rig.n), radial });
-  const built = new Mesh(sleeve.geometry, sleeveMat(base, accent));
+    sleeve = new Sleeve(strands, r, { samples: samplesFor(rig.n), radial }),
+    skin = sleeveMat(base, accent, r),
+    wires =
+      rig.looks?.length === strands && strands > 1 ? rig.looks.map((w) => sleeveMat(w.base, w.accent, w.r)) : null;
+  if (wires) {
+    sleeve.dressByStrand();
+  }
+  const built = new Mesh<threeTypes.BufferGeometry>(sleeve.geometry, wires ?? skin);
   const mesh = seeThrough(place(built));
   mesh.userData['live'] = true;
   return { sleeve, mesh };
@@ -153,13 +162,22 @@ export function startInsert(l: handTypes.Live, pre: threeTypes.Vector3): void {
   l.off = V(l.pose.at).sub(pre);
 }
 
-/** On the socket's axis, `out` of its engage from the mouth, square to it; `left` of the spring's way at the slide's start still to close. */
-export function slide(l: handTypes.Live, out: number, left: number): void {
+/** How fast a plug that slides in comes square to its socket (per second). */
+const SQUARE_RATE = 26;
+
+/**
+ * On the socket's axis, `out` of its engage from the mouth; `left` of the spring's way at the slide's start still to close. It comes square to the socket
+ * in the frame's `dt` seconds, or at once (no `dt`: it is home).
+ */
+export function slide(
+  l: handTypes.Live,
+  { out, left = 0, dt = Infinity }: { out: number; left?: number; dt?: number },
+): void {
   const at = V(l.seat.at)
     .addScaledVector(V(l.seat.axis), l.rig.engage * out)
     .addScaledVector(l.off, left);
   l.pose.at = T(at);
-  l.pose.q.slerp(ID, left > 0 ? 0.35 : 1);
+  l.pose.q.slerp(ID, 1 - Math.exp(-dt * SQUARE_RATE));
   l.vel.set(0, 0, 0);
 }
 
@@ -217,10 +235,12 @@ export function fall(l: handTypes.Live): void {
       lead: rig.lead,
       ...l.space,
     },
-    { live: true, start, push },
+    { live: true, cord: true, start, push },
   );
   l.take = { from, to };
   l.still = 0;
+  l.fell = 0;
+  l.into = 0;
   enter(l, 'fall');
   l.vel.set(0, 0, 0);
 }
@@ -233,6 +253,6 @@ export function restOf(l: handTypes.Live): cablerig3dTypes.Rest {
 /** Ease the strands from where they are to the cable Machine3D builds, then hand over to it. */
 export function blendTo(l: handTypes.Live, to: ropeTypes.V3[][]): void {
   setPose(l.pivot, l.pose);
-  l.blend = { a: l.ropes.map((r) => r.points(l.into)), b: to.map((s) => resample(s, l.rig.n)) };
+  l.home = to.map((s) => resample(s, l.rig.n));
   enter(l, 'blend');
 }

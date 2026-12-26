@@ -21,7 +21,7 @@ export function driveCable(
 ): void {
   const { g, slot, sock, power } = at,
     look = power ? BLACK : DATA;
-  const p = drivePlug(power, sock, power ? 0x16_17_1b : 0xb3_26_2f);
+  const p = drivePlug(power, sock);
   const back: RopeEnd = {
     at: [
       slot.x + slot.w * (power ? 0.62 : 0.38),

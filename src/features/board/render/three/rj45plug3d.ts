@@ -1,6 +1,7 @@
 // The RJ45 plug (plugs3d.ts).
 import { BoxGeometry, CylinderGeometry, Group, Mesh } from 'three';
 import type * as threeTypes from 'three';
+import { goldMat, pvcMat } from '@/core/render/three/cordmats';
 import { place, SEG, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { bootAt, box, boxes, relief, taper } from './plugkit3d';
@@ -37,7 +38,7 @@ function wiring(
     jacket = new Mesh(round, boot);
   jacket.position.set(0, 0, zb - 3 * b);
   g.add(place(jacket));
-  const goldM = mat(0xd4_af_5f, { metalness: 0.9, roughness: 0.3 }),
+  const goldM = goldMat(),
     blades = [];
   for (let i = 0; i < 8; i++) {
     blades.push({
@@ -120,7 +121,7 @@ export function rj45Plug(f: specTypes.Rj45Fit): { body: Group; l: number } {
     g = new Group();
   const clear = mat(0xff_ff_ff, { transparent: true, opacity: 0.4, roughness: 0.1, metalness: 0 }),
     lever = mat(0xff_ff_ff, { transparent: true, opacity: 0.6, roughness: 0.15 }),
-    boot = mat(f.tone, { roughness: 0.55 });
+    boot = pvcMat(f.tone);
   const ends: Ends = { zf: -l - RJ45.in * k, zb: -l + RJ45.out * b, b, l },
     hy = B.h / 2;
   // the wires and the jacket inside first (the clear body over them draws after)

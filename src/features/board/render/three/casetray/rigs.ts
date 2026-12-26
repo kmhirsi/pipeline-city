@@ -1,4 +1,5 @@
 // The case's front-panel leads as rigs (casetray3d.ts), one for each header the fitted board has.
+import { must } from '@/core/render/must';
 import type { RopeEnd, V3 } from '@/core/render/three/rope';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { GEO } from '../../layout/layout';
@@ -7,9 +8,6 @@ import { fanPlug } from '../sockets3d';
 import { fromSlot, hangPts } from '../wires3d';
 import type * as wires3dTypes from '../wires3d';
 import { LEADS, leadHole, panelId } from './leadLooks';
-
-/** What a lead's hand-run sleeve wears where its wires differ (the switch and LED wires: a mid grey between their colours). */
-const BUNDLE: wires3dTypes.Look = { r: 6, base: '#6b6f78', accent: null };
 
 type Header = (typeof GEO.hdrs)[number];
 
@@ -23,8 +21,7 @@ interface Lead {
 function leadRig({ h, looks, plug }: Lead, fixed: RopeEnd[], env: wires3dTypes.Env): CableRig {
   const rect = { x: h.x, y: h.y, w: h.cols * 52 + 24, h: h.rows * 52 + 24 },
     deck = { n: [0, 0, 1] as V3, d: BOARD_Z };
-  const [first = BUNDLE] = looks,
-    look = looks.length > 1 ? BUNDLE : first,
+  const look = must(looks[0], 'lead look'),
     o = { slack: 1.25, extra: 120, n: 16 };
   return {
     id: panelId(h.name),

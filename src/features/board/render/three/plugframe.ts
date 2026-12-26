@@ -1,7 +1,7 @@
 // One frame of the hand (plughand3d.ts): the held plug's phase, then its strands after it.
 import { must } from '@/core/render/must';
 import { exitAt, setPose } from './cablerig3d';
-import { fallStep } from './plugfall';
+import { fallStep, fallTime } from './plugfall';
 import {
   CONFIRM_S,
   STEP_RATE,
@@ -18,13 +18,14 @@ import {
 } from './plughandcore';
 import type * as handTypes from './plughandtypes';
 import { hold } from './plughold';
-import { CLICK_S, POP_PX, ease, insertOffset, insertTime, mix, pullOffset } from './plugmotion';
+import { CLICK_S, POP_PX, ease, insertOffset, insertTime, mix, pullOffset, reseatOffset } from './plugmotion';
 import { markPort } from './plugport';
 import { reelFrame } from './plugreel';
 import { homeStrands, letOut } from './plugsocket';
 
-/** Seconds: a slide back, the hand-over to the built cable; a scripted pull (against the latch). */
-const RESEAT_S = 0.12,
+/** Seconds: a slide back, a refused plug's slide out, the hand-over to the built cable; a scripted pull (against the latch). */
+const RESEAT_S = 0.24,
+  EJECT_S = 0.16,
   BLEND_S = 0.3,
   AUTO_PULL_S = 0.3;
 /** The most rope steps in a frame (a slow one). */
@@ -45,7 +46,7 @@ function travelOf(h: handTypes.HandState, l: handTypes.Live): number {
 const pull: Run = (h, l, step) => {
   const p = pullOffset(travelOf(h, l));
   if (!p.popped) {
-    slide(l, p.out, 1);
+    slide(l, { out: p.out, dt: step.dt });
     return true;
   }
   // the loose cable the sim's answer builds (hidden while held) takes the strands as they are, so nothing hangs again
@@ -58,7 +59,7 @@ const pull: Run = (h, l, step) => {
 
 const reseat: Run = (_, l) => {
   const u = Math.min(1, l.t / RESEAT_S);
-  slide(l, l.from * (1 - u) * (1 - u), 1);
+  slide(l, { out: reseatOffset(l.from, u) });
   if (u >= 1) {
     blendTo(l, homeStrands(l));
   }
@@ -70,9 +71,9 @@ const held: Run = (h, l, step) => {
   return true;
 };
 
-const insert: Run = (h, l) => {
+const insert: Run = (h, l, step) => {
   const dur = insertTime(l.rig.engage);
-  slide(l, insertOffset(l.t, dur), Math.max(0, 1 - l.t / dur));
+  slide(l, { out: insertOffset(l.t, dur, l.rig.engage), left: Math.max(0, 1 - l.t / dur), dt: step.dt });
   if (l.t >= dur + CLICK_S) {
     sendPlug(h.host, l.rig.id, l.port);
     enter(l, 'wait');
@@ -81,7 +82,7 @@ const insert: Run = (h, l) => {
 };
 
 const wait: Run = (h, l) => {
-  slide(l, 0, 0);
+  slide(l, { out: 0 });
   if (isPlugged(h.host, l.rig.id)) {
     h.host.machine()?.rest.delete(l.rig.id);
     blendTo(l, homeStrands(l));
@@ -92,17 +93,17 @@ const wait: Run = (h, l) => {
 };
 
 const eject: Run = (_, l) => {
-  const u = Math.min(1, l.t / RESEAT_S);
-  slide(l, u * (2 - u), 0);
+  const u = Math.min(1, l.t / EJECT_S);
+  slide(l, { out: u * (2 - u) });
   if (u >= 1) {
     fall(l);
   }
   return true;
 };
 
-const falling: Run = (h, l, step) => {
-  if (!fallStep(l, step.dt, h.auto)) {
-    return true;
+const falling: Run = (h, l) => {
+  if (!fallStep(l, h.auto)) {
+    return false;
   }
   // the built cable lies just as the held one does, loose: hand over at once (a cable left as it was built stood seated for a frame)
   setPose(l.pivot, l.pose);
@@ -116,9 +117,13 @@ const falling: Run = (h, l, step) => {
 };
 
 const blend: Run = (h, l) => {
+  // (the ropes swing on under the ease: the cable does not stop dead as its plug goes home)
   const u = l.t / BLEND_S,
-    { a, b } = must(l.blend, 'blend');
-  l.sleeve.update(mix(a, b, ease(u)));
+    now = l.ropes.map((r) => {
+      r.step(l.steps);
+      return r.points(l.into);
+    });
+  l.sleeve.update(mix(now, must(l.home, 'home strands'), ease(u)));
   if (u >= 1) {
     finish(h);
   }
@@ -152,7 +157,7 @@ function countSteps(l: handTypes.Live, dt: number): void {
 function liveFrame(h: handTypes.HandState, l: handTypes.Live, step: handTypes.Step): void {
   hideHeld(h, true);
   l.t += step.dt;
-  countSteps(l, step.dt);
+  countSteps(l, l.phase === 'fall' ? fallTime(l, h.auto) : step.dt);
   if (LETS_OUT.has(l.phase)) {
     letOut(l, step.dt);
   }

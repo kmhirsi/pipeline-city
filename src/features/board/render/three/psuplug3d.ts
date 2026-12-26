@@ -1,7 +1,7 @@
 // The mains cord's plug in the power supply's inlet (psu3d.ts).
 import { CylinderGeometry, Group, Mesh } from 'three';
+import { pvcMat } from '@/core/render/three/cordmats';
 import { SEG, instanced } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
 import { CASE } from '../layout/layout';
 import type * as basement3dTypes from './basement3d';
 import type * as casekit3dTypes from './casekit3d';
@@ -9,7 +9,7 @@ import { prismX } from './gpukit3d';
 import { FLANGE, MM, inletOf, mouth, psuBox, spanPts } from './psuform3d';
 
 /** The grip's five ribs, from its back end at `gx`. */
-function ribs(g: Group, gx: number, { grip, m }: { grip: casekit3dTypes.Span; m: ReturnType<typeof mat> }): void {
+function ribs(g: Group, gx: number, { grip, m }: { grip: casekit3dTypes.Span; m: ReturnType<typeof pvcMat> }): void {
   for (let k = 0; k < 5; k++) {
     const x = gx + 2.5 * MM + k * 3 * MM,
       rib: casekit3dTypes.Span = {
@@ -24,7 +24,7 @@ function ribs(g: Group, gx: number, { grip, m }: { grip: casekit3dTypes.Span; m:
 }
 
 /** The strain relief behind the grip's end at `gx`: a taper, then four rings narrowing to the cord. */
-function relief(g: Group, { x, y, z }: { x: number; y: number; z: number }, m: ReturnType<typeof mat>): void {
+function relief(g: Group, { x, y, z }: { x: number; y: number; z: number }, m: ReturnType<typeof pvcMat>): void {
   const taper = new CylinderGeometry(5.8 * MM, 3.7 * MM, 16 * MM, SEG.drum).rotateZ(-Math.PI / 2),
     cone = new Mesh(taper, m);
   cone.position.set(x - 8 * MM, -y, z);
@@ -50,7 +50,7 @@ export function mainsPlug(p: basement3dTypes.BasementPlan, visual: string): Grou
     i = inletOf(psuBox(p.psu, visual)),
     rx = CASE.x,
     face = rx - FLANGE,
-    m = mat(0x13_15_18, { roughness: 0.55 }),
+    m = pvcMat(0x13_15_18),
     nose = mouth(i, -0.25 * MM);
   g.add(prismX({ x0: face - 0.4 * MM, x1: rx + 6 * MM }, { outline: nose, holes: [] }, m));
   const grip: casekit3dTypes.Span = {

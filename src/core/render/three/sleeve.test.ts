@@ -120,6 +120,17 @@ describe('Sleeve', () => {
     }
   });
 
+  it('lets each strand wear its own material: every face in one group', () => {
+    const sl = new Sleeve(3, 10, { samples: 4, radial: 6 });
+    sl.dressByStrand();
+    const tube = 4 * 6 * 6;
+    expect(sl.geometry.groups).toStrictEqual([
+      { start: 0, count: tube, materialIndex: 0 },
+      { start: tube, count: tube, materialIndex: 1 },
+      { start: 2 * tube, count: Infinity, materialIndex: 2 },
+    ]);
+  });
+
   it('runs the arc length along u, the same pitch on any strand', () => {
     const r = 10,
       sl = new Sleeve(1, r, { samples: 10, radial: 6 });

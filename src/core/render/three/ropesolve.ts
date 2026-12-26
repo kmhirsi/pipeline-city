@@ -14,6 +14,8 @@ export interface Chain {
   readonly kb: Float64Array;
   readonly pinned: Uint8Array;
   readonly r: number;
+  /** The points that lie on something (`keepOff` marks them), for a cord's friction (ropecord.ts). */
+  readonly touch?: Uint8Array;
 }
 
 /** A pinned point: its index and where it is held. */
@@ -130,8 +132,8 @@ function holdLengths(c: Chain, seg: number): void {
   }
 }
 
-/** Push the point at `p[o..o+2]` out of the box (grown by r) through its nearest face; it keeps no speed into the box (`prev`). */
-function outOf({ p, prev, r }: Chain, o: number, bx: Solid): void {
+/** Push the point at `p[o..o+2]` out of the box (grown by r) through its nearest face; it keeps no speed into the box (`prev`). Whether it was in. */
+function outOf({ p, prev, r }: Chain, o: number, bx: Solid): boolean {
   let best = -1,
     gap = Infinity,
     to = 0,
@@ -141,7 +143,7 @@ function outOf({ p, prev, r }: Chain, o: number, bx: Solid): void {
       hi = (bx.max[j] ?? 0) + r,
       q = read(p, o + j);
     if (q <= lo || q >= hi) {
-      return;
+      return false;
     }
     if (q - lo < gap) {
       gap = q - lo;
@@ -161,14 +163,15 @@ function outOf({ p, prev, r }: Chain, o: number, bx: Solid): void {
   if (up ? read(p, k) < read(prev, k) : read(p, k) > read(prev, k)) {
     prev[k] = read(p, k);
   }
+  return true;
 }
 
-/** Push the point at `p[o..o+2]` back to its side of the plane (r off it); it keeps no speed into the plane. */
-function offPlane({ p, prev, r }: Chain, o: number, { n, d }: Plane): void {
+/** Push the point at `p[o..o+2]` back to its side of the plane (r off it); it keeps no speed into the plane. Whether it was past it. */
+function offPlane({ p, prev, r }: Chain, o: number, { n, d }: Plane): boolean {
   const [x, y, z] = n,
     e = read(p, o) * x + read(p, o + 1) * y + read(p, o + 2) * z - d - r;
   if (e >= 0) {
-    return;
+    return false;
   }
   bump(p, o, -(x * e));
   bump(p, o + 1, -(y * e));
@@ -182,6 +185,7 @@ function offPlane({ p, prev, r }: Chain, o: number, { n, d }: Plane): void {
     bump(prev, o + 1, y * v);
     bump(prev, o + 2, z * v);
   }
+  return true;
 }
 
 /**
@@ -193,11 +197,15 @@ function keepOff(c: Chain, { planes, solids }: Hold): void {
     if (c.pinned[i] === 1) {
       continue;
     }
+    let on = false;
     for (const pl of planes) {
-      offPlane(c, i * 3, pl);
+      on = offPlane(c, i * 3, pl) || on;
     }
     for (const bx of solids) {
-      outOf(c, i * 3, bx);
+      on = outOf(c, i * 3, bx) || on;
+    }
+    if (on && c.touch) {
+      c.touch[i] = 1;
     }
   }
 }

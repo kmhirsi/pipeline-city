@@ -4,8 +4,8 @@
 import { CatmullRomCurve3, CylinderGeometry, Group, Mesh, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { mix } from '@/core/render/ink';
+import { braidMat, collarMat, housingMat, pvcMat } from '@/core/render/three/cordmats';
 import { SEG, paint, place, rectBox, shareTex, softBox, withLow } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
 import type { V3 } from '@/core/render/three/rope';
 import { Sleeve } from '@/core/render/three/sleeve';
 
@@ -20,14 +20,15 @@ const rgb = (s: string): number[] => [1, 3, 5].map((i) => Number.parseInt(s.slic
 /**
  * A woven sleeve's tile, a 2-over-2 twill as PET sleeving is braided: two sets of round yarns cross on the diagonals, each over two and under
  * two, with dark gaps between them. Both sets are alike (one set brighter than the other read as a twisted rope); one yarn in four is the accent.
+ * `fine`: how many times the tile repeats where the sleeve lays it once.
  */
-function braid(base: string, tint: string): threeTypes.Texture | null {
-  const key = base + tint;
+function braid(base: string, tint: string, fine: number): threeTypes.Texture | null {
+  const key = `${base}${tint}${fine}`;
   if (!braids.has(key)) {
     braids.set(
       key,
       shareTex(
-        paint({ w: TILE, h: TILE, repeat: [1, 1] }, (c, w, h) => {
+        paint({ w: TILE, h: TILE, repeat: [fine, fine] }, (c, w, h) => {
           const img = c.createImageData(w, h),
             span = w / BANDS;
           const gap = rgb(mix(base, '#000000', 0.55)),
@@ -67,13 +68,19 @@ function braid(base: string, tint: string): threeTypes.Texture | null {
   return braids.get(key) ?? null;
 }
 
-/** A sleeve's material: the weave of `base` toward `tint` (its pitch lives in the geometry's u, `Sleeve`), or a plain jacket. */
-export function sleeveMat(base: string, tint: string | null): threeTypes.MeshStandardMaterial {
+/** The radius a tile of the weave is drawn for: a cord twice as thick has twice the yarns round it, not yarns twice as thick. */
+const WEAVE_R = 30;
+
+/**
+ * The skin of a cord `r` thick: the weave of `base` toward `tint` (its pitch lives in the geometry's u, `Sleeve`), or a plain jacket. With no `r` it is
+ * one tile's weave (the loop's hoses: a coarse braid).
+ */
+export function sleeveMat(base: string, tint: string | null, r = WEAVE_R): threeTypes.MeshStandardMaterial {
   if (tint === null || tint === '') {
-    return mat(hex(base), { roughness: 0.55 });
+    return pvcMat(hex(base));
   }
-  const tex = braid(base, tint);
-  return mat(0xff_ff_ff, { map: tex, bumpMap: tex, bumpScale: 0.6, roughness: 0.62 });
+  const fine = Math.max(1, Math.round(r / WEAVE_R));
+  return braidMat(braid(base, tint, fine));
 }
 
 /** Segments along a strand of `n` settled points. */
@@ -124,10 +131,9 @@ export function plugBody(
   accent: string,
 ): Group {
   const g = new Group(),
-    dark = mat(0x1d_1e_22, { roughness: 0.5 }),
+    dark = housingMat(),
     k = Math.min(14, r.w / 4, r.h / 4),
-    tint = hex(accent),
-    collar = mat(tint, { roughness: 0.45 });
+    collar = collarMat(hex(accent));
   g.add(softBox(r, z0, z1 - 34, dark, k));
   g.add(softBox({ x: r.x - 4, y: r.y - 4, w: r.w + 8, h: r.h + 8 }, z1 - 36, z1 - 12, collar, Math.min(8, k)));
   g.add(softBox(r, z1 - 14, z1, dark, Math.min(6, k)));
@@ -144,7 +150,7 @@ export const CARD_PLUG = { w: 20.5 * 23, h: 9.1 * 23 };
 export function standingPlug(at: { x: number; y: number; z: number }, accent: string, top: number): Group {
   const { w, h } = CARD_PLUG,
     g = plugBody({ x: at.x - w / 2, y: at.y - h / 2, w, h }, { z0: at.z - 30, z1: top }, accent),
-    m = mat(0x1d_1e_22, { roughness: 0.5 });
+    m = housingMat();
   const y1 = at.y + 6.5 * 23;
   g.add(rectBox({ x: at.x - 60, y: y1, w: 120, h: 30 }, at.z - 125, at.z + 70, m));
   g.add(

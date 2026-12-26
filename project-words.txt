@@ -259,6 +259,7 @@ completability
 consolas
 constexpr
 contractui
+cordmats
 coreplan
 corestats
 coretiles
@@ -1123,6 +1124,7 @@ roomplan
 roomswap
 roomwall
 ropecurve
+ropecord
 ropesettle
 ropesolve
 ropetypes

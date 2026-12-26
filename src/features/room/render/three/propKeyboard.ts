@@ -1,6 +1,7 @@
 // The keyboard on the desk's mat (`props3d.ts`): its case and cable; the keys in `propKeyCaps.ts`.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { pvcMat } from '@/core/render/three/cordmats';
 import { SEG, rectBox, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { KEYS_D, KEYS_W, addKeys } from './propKeyCaps';
@@ -46,7 +47,7 @@ function cable(): threeTypes.Object3D {
       [KEY_LEAD[0], -15, KEY_LEAD[1]],
     ],
     { r: 45, sides: SEG.cord },
-    mat(0x2a_2d_32, { roughness: 0.6 }),
+    pvcMat(0x2a_2d_32),
   );
 }
 
