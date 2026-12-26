@@ -1513,3 +1513,10 @@ zento
 zlit
 zoomslow
 zstd
+cableclear
+cableholds
+plugbox
+roomruns
+cablecheck
+deskholds
+ropefall

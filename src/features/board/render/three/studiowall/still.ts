@@ -3,7 +3,7 @@ import type * as threeTypes from 'three';
 import { rectBox, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { tripleSocket } from '../swisssocket3d';
-import { ROUTER_DEPTH, routerSize } from './plan';
+import { ROUTER_DEPTH, SKIRT, routerSize } from './plan';
 import type * as planTypes from './plan';
 import { lay, plateMaterial } from './plate';
 
@@ -14,7 +14,10 @@ const WALL = 0x26_2b_38,
 function addSlab(root: threeTypes.Group, { face: f }: planTypes.WallPlan): void {
   const wall = mat(WALL, { roughness: 0.92 }),
     skirt = mat(0x1d_1e_22, { roughness: 0.7 });
-  root.add(rectBox(lay(f), f.z - 600, f.z, wall), softBox(lay({ ...f, y1: f.y0 + 1800 }), f.z, f.z + 180, skirt, 40));
+  root.add(
+    rectBox(lay(f), f.z - 600, f.z, wall),
+    softBox(lay({ ...f, y1: f.y0 + SKIRT.h }), f.z, f.z + SKIRT.d, skirt, 40),
+  );
 }
 
 /** The mains plate: a Swiss triple socket round its screw (three recesses, each with its three contact holes). */

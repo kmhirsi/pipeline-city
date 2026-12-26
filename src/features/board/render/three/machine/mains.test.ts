@@ -5,7 +5,7 @@ import { BakeQueue } from '@/core/render/three/artlod';
 import { must } from '@/core/render/must';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { Game } from '@/worker/game/game';
-import { looseState, pivotOf } from '../cablerig3d';
+import { looseOf, pivotOf } from '../cablerig3d';
 import { Machine3D } from '../machine3d';
 import { roomPlates, underDesk } from '../roomwall';
 import { quietCanvas } from '../testutil';
@@ -14,17 +14,15 @@ quietCanvas();
 
 /** How far the floor is under the scene's zero. */
 const FLOOR_Y = -must(underDesk().planes[0], 'floor').d;
-/** No hand has moved the plug: it has no rest pose of its own yet. */
-const NO_HAND = undefined;
 
 /** The room a plug takes where it lies, and the points of its cord. */
 function lying(m: Machine3D, id: string): { box: Box3; cord: number[][] } {
   const rig = must(m.rig(id), id),
     model = rig.model(),
-    { rest, strands } = looseState(rig, model.strands, NO_HAND),
+    { rest, strands } = looseOf(rig, model),
     pivot = pivotOf(rig.seat, model.root, rest.pose);
   pivot.updateWorldMatrix(true, true);
-  return { box: new Box3().setFromObject(pivot), cord: strands.flat() };
+  return { box: new Box3().setFromObject(pivot, true), cord: strands.flat() };
 }
 
 describe("the PC's loose mains plug", () => {

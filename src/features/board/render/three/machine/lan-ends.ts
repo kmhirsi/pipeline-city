@@ -9,7 +9,7 @@ import { LAN_LEAD } from './consts';
 import type { Jack, Look, Outside, PortKind, Seat, Snapshot } from './types';
 
 /** The lead's look, the tone its plugs are made in, and the kind of port at its router end. */
-interface Lead {
+export interface Lead {
   look: Look;
   tone: number;
   rport: PortKind;

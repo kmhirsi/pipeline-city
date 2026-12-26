@@ -25,7 +25,7 @@ export function* fanCords(m: MachineParts, c: Inside): Generator<void> {
     const g = tag(new Group(), `cable.${p.id}`),
       plugged = c.on(p.id),
       k: Cord = { p, look, c, hubEnds };
-    addRig(m, p.id.startsWith('fan:') ? hubCord(k) : partCord(m, k), { g, seated: plugged });
+    addRig(m, p.id.startsWith('fan:') ? hubCord(m, k) : partCord(m, k), { g, seated: plugged });
     m.wires.add(g);
     yield;
   }

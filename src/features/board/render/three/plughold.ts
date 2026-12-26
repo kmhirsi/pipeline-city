@@ -6,6 +6,7 @@ import { rayWithin } from './cablegeom3d';
 import { reachBall } from './cablereach3d';
 import { middle, withinCable } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
+import { clearOf, plugBox } from './plugbox';
 import { T, V, fall, preSeat, startInsert } from './plughandcore';
 import type * as handTypes from './plughandtypes';
 import { hover, keepClear } from './plughover';
@@ -69,6 +70,10 @@ function clearParts(l: handTypes.Live, goal: threeTypes.Vector3, turn: threeType
   const clear = keepClear(T(goal), l.space, CLEAR);
   goal.copy(V(clear));
   reach(l, goal, { turn, share: REACH });
+  // (the whole plug over the desk and off the walls, whatever its size)
+  const box = plugBox(l.rig, { root: l.plug, strands: l.exits }),
+    whole = clearOf(box, { at: T(goal), q: turn }, { planes: l.space.planes, solids: [] });
+  goal.copy(V(whole));
 }
 
 /** One step of the plug's spring (`w` per second) toward `goal` and of its turn toward `turn`. */

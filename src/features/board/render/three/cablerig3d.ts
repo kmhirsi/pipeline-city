@@ -13,13 +13,15 @@ import type * as ropeTypes from '@/core/render/three/rope';
 import { T, V, exitAt, middle, poseOnTip } from './cablegeom3d';
 import type * as cablegeom3dTypes from './cablegeom3d';
 import { freedom, looseAt, spineEnv, spineLength } from './cablereach3d';
+import { layFlat, plugBox } from './plugbox';
+import type * as plugboxTypes from './plugbox';
 import type { RigPower } from './power/runs';
 import { cableMesh } from './wires3d';
 import type * as wires3dTypes from './wires3d';
 
 export { along, exitAt, middle, prefixOf, resample, withinReach } from './cablegeom3d';
 export type { Pose, Seat } from './cablegeom3d';
-export { freedom, looseAt, spineEnv, spineLength, withinCable } from './cablereach3d';
+export { asTheyAre, freedom, looseAt, spineEnv, spineLength, withinCable } from './cablereach3d';
 export { reelAt } from './cablereel3d';
 
 /** A loose plug that came to rest where it was dropped, and its strands as they lay (the hand keeps them: nothing hangs again). */
@@ -79,7 +81,7 @@ export interface CableRig {
   power?: RigPower;
   /** What its plug's model follows that nothing else here says (the kinds of the ports at its ends): a cable whose data is the same is not built again (`machine/keep.ts`). */
   fits?: string;
-  /** Where its plug lies before a hand has moved it (a mains plug, flat on the floor). Without it the plug hangs at the end of its cable. */
+  /** Where its plug lies before a hand has moved it, and which way it is turned there (a mains plug, on the floor): its box finds the height. Without it the plug hangs at the end of its cable. */
   laid?: cablegeom3dTypes.Pose;
 }
 
@@ -136,15 +138,50 @@ export function withPlug(rig: CableRig, port: string | undefined): CableRig {
 export const lengthsOf = (rig: CableRig, exits: readonly ropeTypes.RopeEnd[]): number[] =>
   rig.seated([...exits]).map((s) => lengthOf(s));
 
+/** The spine's points moved over to run from `a` to `b`: where a strand of its cable starts from, on the spine's side of every part. */
+function beside(spine: readonly ropeTypes.V3[], a: ropeTypes.V3, b: ropeTypes.V3): ropeTypes.V3[] {
+  const first = must(spine[0], 'spine start'),
+    last = must(spine.at(-1), 'spine tip');
+  return spine.map((p, i) => {
+    const t = i / (spine.length - 1),
+      by = (j: 0 | 1 | 2): number => p[j] + (a[j] - first[j]) * (1 - t) + (b[j] - last[j]) * t;
+    return [by(0), by(1), by(2)];
+  });
+}
+
+/** A plug at the tip of its cable's spine: its cable back along the tip, laid flat as it comes down on a level deck (`layFlat`), and clear of what it falls on (`looseAt`). */
+function tipRest(
+  rig: CableRig,
+  exits: readonly ropeTypes.RopeEnd[],
+  {
+    tip,
+    lengths,
+    box,
+    free,
+  }: { tip: ropeTypes.RopeEnd; lengths: readonly number[]; box: plugboxTypes.PlugBox; free: number },
+): cablegeom3dTypes.Pose {
+  const hangs = poseOnTip(rig.seat, exits, { ...tip, free }),
+    q = layFlat(box, hangs, { deck: rig.deck, toward: middle(rig.fixed).at }),
+    off = V(middle(exits).at).sub(V(rig.seat.at)).applyQuaternion(q),
+    pose = { at: T(V(tip.at).sub(off)), q };
+  return { at: looseAt(rig, exits, { lengths, pose, box }), q };
+}
+
 /** A loose cable: at its rest pose, where it was laid (`laid`), or hanging from its strands' middle with the plug at the tip. Each strand runs to its exit at its length. */
 export function looseState(
   rig: CableRig,
-  exits: readonly ropeTypes.RopeEnd[],
+  { exits, box }: { exits: readonly ropeTypes.RopeEnd[]; box: plugboxTypes.PlugBox },
   rest: Rest | undefined,
 ): { rest: Rest; strands: ropeTypes.V3[][] } {
   const opt = { r: rig.look.r, stiff: rig.stiff, n: rig.n, lead: rig.lead, ...rig.env },
     lengths = lengthsOf(rig, exits);
-  let r = rest ?? (rig.laid && { pose: rig.laid });
+  let r = rest,
+    along: ropeTypes.V3[] | undefined;
+  if (!r && rig.laid) {
+    const { at } = rig.laid,
+      q = layFlat(box, rig.laid, { deck: rig.deck, toward: middle(rig.fixed).at });
+    r = { pose: { at: looseAt(rig, exits, { lengths, pose: { at, q }, box }), q } };
+  }
   if (!r) {
     const spine = hang({
         a: middle(rig.fixed),
@@ -155,17 +192,25 @@ export function looseState(
       }),
       tip = must(spine.at(-1), 'spine tip'),
       prev = must(spine.at(-2), 'spine point');
-    const way = V(tip).sub(V(prev)).normalize(),
-      pose = poseOnTip(rig.seat, exits, { at: tip, dir: T(way), free: freedom(rig, exits, lengths) });
-    r = { pose: { at: looseAt(rig, exits, { lengths, pose }), q: pose.q } };
+    along = spine;
+    const dir = T(V(tip).sub(V(prev)).normalize());
+    r = { pose: tipRest(rig, exits, { tip: { at: tip, dir }, lengths, box, free: freedom(rig, exits, lengths) }) };
   }
   const strands =
     r.strands ??
-    rig.fixed.map((a, i) =>
-      hang({ a, b: exitAt(must(exits[i], 'cable exit'), rig.seat, r.pose), length: lengths[i] ?? 0, ...opt }),
-    );
+    rig.fixed.map((a, i) => {
+      const b = exitAt(must(exits[i], 'cable exit'), rig.seat, r.pose);
+      return hang({ a, b, length: lengths[i] ?? 0, ...opt, ...(along && { start: beside(along, a.at, b.at) }) });
+    });
   return { rest: r, strands };
 }
+
+/** The loose cable of a plug's model as it is built (`looseState`). */
+export const looseOf = (
+  rig: CableRig,
+  model: { root: threeTypes.Object3D; strands: readonly ropeTypes.RopeEnd[] },
+  rest?: Rest,
+): ReturnType<typeof looseState> => looseState(rig, { exits: model.strands, box: plugBox(rig, model) }, rest);
 
 /** The plug's still parts in a few draws (the plug's group and the strands' mesh keep their places, ids and flags). */
 function merged(g: Group): Group {
@@ -181,15 +226,25 @@ export function rigStatic(rig: CableRig, seated: boolean, rest: Rest | undefined
   return rigBuild(rig, seated, rest).group;
 }
 
-/** How a cable's strands settle, and its loose plug's pose (null: seated). `exits`: where the plug's model lets the strands out, in its socket. */
+/** How a cable's strands settle, and its loose plug's pose (null: seated). `exits`: where the plug's model lets the strands out, in its socket; `box`: the model's box (a loose plug's only). */
 export function rigStrands(
   rig: CableRig,
-  { exits, seated, rest }: { exits: readonly ropeTypes.RopeEnd[]; seated: boolean; rest: Rest | undefined },
+  {
+    exits,
+    seated,
+    rest,
+    box,
+  }: {
+    exits: readonly ropeTypes.RopeEnd[];
+    seated: boolean;
+    rest: Rest | undefined;
+    box: () => plugboxTypes.PlugBox;
+  },
 ): { strands: ropeTypes.V3[][]; pose: cablegeom3dTypes.Pose | null } {
   if (seated && rig.canSeat) {
     return { strands: rig.seated([...exits]), pose: null };
   }
-  const l = looseState(rig, exits, rest);
+  const l = looseState(rig, { exits, box: box() }, rest);
   return { strands: l.strands, pose: l.rest.pose };
 }
 
@@ -198,15 +253,20 @@ interface BuiltCable extends ReturnType<typeof rigStrands> {
   group: Group;
   exits: ropeTypes.RopeEnd[];
   seated: boolean;
+  /** The plug's box, measured when a loose plug first asks for it. */
+  box: () => plugboxTypes.PlugBox;
 }
 
 /** `rigStatic`, with the points the strands settled to and whether the plug is in: the power lens follows them. */
-export function rigBuild(own: CableRig, seated: boolean, rest: Rest | undefined): BuiltCable {
+export function rigBuild(own: CableRig, seated: boolean, rest?: Rest): BuiltCable {
   const rig = seated ? own : withPlug(own, rest?.port),
     g = new Group(),
     m = rig.model(),
     exits = m.strands,
-    { strands, pose } = rigStrands(rig, { exits, seated, rest });
+    first = seated ? null : plugBox(rig, m),
+    // (a plug built in its socket is measured on a model of its own: the cable's is merged and moved by then)
+    box = () => first ?? plugBox(rig, rig.model()),
+    { strands, pose } = rigStrands(rig, { exits, seated, rest, box });
   g.userData['rig'] = true;
   const plug = pose ? pivotOf(rig.seat, m.root, pose) : m.root;
   plug.userData['plug'] = true;
@@ -214,7 +274,7 @@ export function rigBuild(own: CableRig, seated: boolean, rest: Rest | undefined)
   if (!pose && rig.extra) {
     g.add(rig.extra());
   }
-  return { group: merged(g), strands, pose, exits, seated: !pose };
+  return { group: merged(g), strands, pose, exits, seated: !pose, box };
 }
 
 /** The meshes of a rig's strands: one for all of them, or one for each where the strands have looks of their own (`CableRig.looks`). */

@@ -60,56 +60,56 @@
     "draws": 2,
     "verts": 656,
     "instances": 0,
-    "sum": "f0eb43a8"
+    "sum": "cb197c50"
   },
   "machine/cable.fan:front1": {
     "meshes": 2,
     "draws": 2,
     "verts": 656,
     "instances": 0,
-    "sum": "753b5b38"
+    "sum": "f30ebffd"
   },
   "machine/cable.fan:front2": {
     "meshes": 2,
     "draws": 2,
     "verts": 656,
     "instances": 0,
-    "sum": "8c6da688"
+    "sum": "30767ee7"
   },
   "machine/cable.fan:rear": {
     "meshes": 2,
     "draws": 2,
     "verts": 656,
     "instances": 0,
-    "sum": "6ad1d48a"
+    "sum": "63605502"
   },
   "machine/cable.fan:top0": {
     "meshes": 2,
     "draws": 2,
     "verts": 656,
     "instances": 0,
-    "sum": "8e254af8"
+    "sum": "063e0f2d"
   },
   "machine/cable.fan:top1": {
     "meshes": 2,
     "draws": 2,
     "verts": 656,
     "instances": 0,
-    "sum": "9df623de"
+    "sum": "f85196f4"
   },
   "machine/cable.lan": {
-    "meshes": 9,
-    "draws": 9,
-    "verts": 14784,
+    "meshes": 11,
+    "draws": 11,
+    "verts": 24024,
     "instances": 112,
-    "sum": "046d8752"
+    "sum": "4bd7dc5a"
   },
   "machine/cable.monmains": {
     "meshes": 4,
     "draws": 4,
-    "verts": 16604,
+    "verts": 17462,
     "instances": 16,
-    "sum": "c4cc9bbe"
+    "sum": "78fd1fed"
   },
   "machine/cable.panel:F_PANEL": {
     "meshes": 2,
@@ -135,9 +135,9 @@
   "machine/cable.pcmains": {
     "meshes": 5,
     "draws": 4,
-    "verts": 16969,
+    "verts": 17629,
     "instances": 16,
-    "sum": "58c3a7cb"
+    "sum": "0c94411e"
   },
   "machine/cable.ramfan": {
     "meshes": 2,
@@ -151,14 +151,14 @@
     "draws": 2,
     "verts": 8160,
     "instances": 0,
-    "sum": "d9aee282"
+    "sum": "38b4ef26"
   },
   "machine/cable.video": {
     "meshes": 8,
     "draws": 8,
     "verts": 31920,
     "instances": 58,
-    "sum": "00263749"
+    "sum": "59705f7c"
   },
   "machine/cable.vrmfan": {
     "meshes": 2,
@@ -564,7 +564,7 @@
     "draws": 14,
     "verts": 32188,
     "instances": 186,
-    "sum": "ac90cf3a"
+    "sum": "9a239981"
   },
   "room/aloe": {
     "meshes": 1,
@@ -607,6 +607,13 @@
     "verts": 2552,
     "instances": 358,
     "sum": "66cbd105"
+  },
+  "room/cable holders": {
+    "meshes": 1,
+    "draws": 1,
+    "verts": 5400,
+    "instances": 0,
+    "sum": "2e7253c5"
   },
   "room/ceiling": {
     "meshes": 1,
@@ -688,9 +695,9 @@
   "room/floor mess": {
     "meshes": 9,
     "draws": 9,
-    "verts": 5827,
+    "verts": 5860,
     "instances": 16,
-    "sum": "05c0ddaa"
+    "sum": "28f61f42"
   },
   "room/floor plant": {
     "meshes": 2,
@@ -704,7 +711,7 @@
     "draws": 5,
     "verts": 2005,
     "instances": 0,
-    "sum": "c3b8eb20"
+    "sum": "ed60b0fc"
   },
   "room/keys": {
     "meshes": 11,

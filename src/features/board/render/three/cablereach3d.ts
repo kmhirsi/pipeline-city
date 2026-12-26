@@ -6,6 +6,8 @@ import type * as ropeTypes from '@/core/render/three/rope';
 import { T, V, middle, withinReach } from './cablegeom3d';
 import type * as cablegeom3dTypes from './cablegeom3d';
 import type { CableRig } from './cablerig3d';
+import { clearOf } from './plugbox';
+import type * as plugboxTypes from './plugbox';
 import type * as wires3dTypes from './wires3d';
 
 /**
@@ -98,20 +100,37 @@ export const spineEnv = (rig: CableRig): wires3dTypes.Env => ({
   solids: rig.env.solids,
 });
 
-/** About half a plug's thickness: how far a loose plug's mouth and back keep in front of its deck. */
-const PLUG_HALF = 60;
+/** The bodies as they are, without what a hung cable alone keeps off (`Solid.extra`): a hand and a plug go there. */
+export function asTheyAre<E extends { solids: ropeTypes.Solid[] }>(env: E): E {
+  const solids = env.solids.map(({ min, max, extra = 0 }): ropeTypes.Solid => ({
+    min,
+    max: [max[0], max[1], max[2] - extra],
+  }));
+  return { ...env, solids };
+}
 
-/** Where a loose plug at `pose` lies: its mouth and its back in front of its deck, and within its cable's reach (at its height over the deck). */
+/** The rounds a loose plug's place is settled in: out of what it lies on, back within its cable's reach. */
+const ROUNDS = 5;
+
+/**
+ * Where a loose plug at `pose` lies: its whole box (`box`) in front of its deck, off the walls and out of the parts, and within its cable's reach (at
+ * its height over the deck). Between the two, the box has the last word: no plug stands in a solid thing.
+ */
 export function looseAt(
   rig: CableRig,
   exits: readonly ropeTypes.RopeEnd[],
-  { lengths, pose }: { lengths: readonly number[]; pose: cablegeom3dTypes.Pose },
+  { lengths, pose, box }: { lengths: readonly number[]; pose: cablegeom3dTypes.Pose; box: plugboxTypes.PlugBox },
 ): ropeTypes.V3 {
-  const n = V(rig.deck.n),
-    at = V(pose.at),
-    off = V(middle(exits).at).sub(V(rig.seat.at)),
-    back = off.applyQuaternion(pose.q).add(at),
-    low = Math.min(n.dot(at), n.dot(back));
-  at.addScaledVector(n, Math.max(0, PLUG_HALF + rig.deck.d - low));
-  return withinCable(rig, exits, { lengths, at: T(at), q: pose.q, n: rig.deck.n });
+  const all = asTheyAre(spineEnv(rig)),
+    { q } = pose;
+  let { at } = pose;
+  for (let k = 0; k < ROUNDS; k++) {
+    const clear = clearOf(box, { at, q }, all),
+      near = withinCable(rig, exits, { lengths, at: clear, q, n: rig.deck.n });
+    at = near;
+    if (dist(near, clear) < 0.5) {
+      break;
+    }
+  }
+  return clearOf(box, { at, q }, all);
 }

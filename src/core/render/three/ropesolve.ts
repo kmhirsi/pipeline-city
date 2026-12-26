@@ -32,6 +32,9 @@ export interface Hold {
   solids: readonly Solid[];
 }
 
+/** The least rise of a face's normal that a cable lies on; a steeper one it only leans on. */
+const LEVEL = 0.5;
+
 /** `a[i]`, on the chain's own arrays only (one array kind keeps the reads fast). */
 const read = (a: Float64Array, i: number): number => a[i] ?? 0;
 const bump = (a: Float64Array, i: number, d: number): void => {
@@ -132,7 +135,7 @@ function holdLengths(c: Chain, seg: number): void {
   }
 }
 
-/** Push the point at `p[o..o+2]` out of the box (grown by r) through its nearest face; it keeps no speed into the box (`prev`). Whether it was in. */
+/** Push the point at `p[o..o+2]` out of the box (grown by r) through its nearest face; it keeps no speed into the box (`prev`). Whether it lies on its top. */
 function outOf({ p, prev, r }: Chain, o: number, bx: Solid): boolean {
   let best = -1,
     gap = Infinity,
@@ -163,10 +166,10 @@ function outOf({ p, prev, r }: Chain, o: number, bx: Solid): boolean {
   if (up ? read(p, k) < read(prev, k) : read(p, k) > read(prev, k)) {
     prev[k] = read(p, k);
   }
-  return true;
+  return up && best === 1;
 }
 
-/** Push the point at `p[o..o+2]` back to its side of the plane (r off it); it keeps no speed into the plane. Whether it was past it. */
+/** Push the point at `p[o..o+2]` back to its side of the plane (r off it); it keeps no speed into the plane. Whether it lies on it (a wall it only leans on has no weight to grip it by). */
 function offPlane({ p, prev, r }: Chain, o: number, { n, d }: Plane): boolean {
   const [x, y, z] = n,
     e = read(p, o) * x + read(p, o + 1) * y + read(p, o + 2) * z - d - r;
@@ -185,7 +188,7 @@ function offPlane({ p, prev, r }: Chain, o: number, { n, d }: Plane): boolean {
     bump(prev, o + 1, y * v);
     bump(prev, o + 2, z * v);
   }
-  return true;
+  return y > LEVEL;
 }
 
 /**
@@ -210,6 +213,48 @@ function keepOff(c: Chain, { planes, solids }: Hold): void {
   }
 }
 
+/** The middle of a stretch, as a chain of one point (`keepSpansOff`'s scratch). */
+const MID = {
+  n: 1,
+  p: new Float64Array(3),
+  prev: new Float64Array(3),
+  kb: new Float64Array(3),
+  pinned: new Uint8Array(1),
+  r: 0,
+};
+
+/**
+ * Keep the middle of each free stretch out of the boxes too: two points on two sides of an edge would let the cable cut through the corner between
+ * them. Both ends of the stretch take the push; one whose end is pinned keeps its own way out of its plug.
+ */
+function keepSpansOff(c: Chain, solids: readonly Solid[]): void {
+  const { p, pinned, n } = c;
+  MID.r = c.r;
+  // (from both ends in turn, as the lengths: the push of one stretch moves the next)
+  for (let k = 0; k < 2 * (n - 1); k++) {
+    const i = k < n - 1 ? k : 2 * (n - 1) - 1 - k;
+    if (pinned[i] === 1 || pinned[i + 1] === 1) {
+      continue;
+    }
+    const o = i * 3;
+    for (const bx of solids) {
+      for (let j = 0; j < 3; j++) {
+        const m = (read(p, o + j) + read(p, o + 3 + j)) / 2;
+        MID.p[j] = m;
+        MID.prev[j] = m;
+      }
+      outOf(MID, 0, bx);
+      for (let j = 0; j < 3; j++) {
+        const by = read(MID.p, j) - read(MID.prev, j);
+        if (by !== 0) {
+          bump(p, o + j, by);
+          bump(p, o + 3 + j, by);
+        }
+      }
+    }
+  }
+}
+
 /** Set the pinned points back on their pins, still. */
 export function pinDown({ p, prev }: Chain, pins: readonly Pin[]): void {
   for (const [i, q] of pins) {
@@ -229,4 +274,6 @@ export function relax(c: Chain, h: Hold): void {
     keepOff(c, h);
     pinDown(c, h.pins);
   }
+  // (once a step: the points keep to their side in every pass, the stretches between them follow)
+  keepSpansOff(c, h.solids);
 }

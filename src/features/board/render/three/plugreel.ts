@@ -93,9 +93,7 @@ export function beginReel(h: handTypes.HandState, { kind, mode, speed, done }: J
   const model = ghosted(rig.model());
   // (a plug that goes in runs the path of the cable seated, a loose one the path it lies in: the run ends as the built cable stands)
   const stand =
-    mode === 'in'
-      ? { strands: rig.seated(model.strands), pose: seatedPose(rig) }
-      : lying(rig, model.strands, m.rest.get(kind));
+    mode === 'in' ? { strands: rig.seated(model.strands), pose: seatedPose(rig) } : lying(rig, model, m.rest.get(kind));
   const path = stand.strands,
     end = stand.pose,
     { sleeve, mesh } = cableMesh(rig, path.length),

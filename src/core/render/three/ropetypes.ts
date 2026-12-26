@@ -42,6 +42,8 @@ export interface RopeSpec {
   lead?: number;
   /** How much of its weight pulls it (default 1): a lead combed into place holds its arcs, a loose cord sags fully. */
   sag?: number;
+  /** The points it starts from (`n` of them) in place of a curve of its own: a strand of a cable whose spine has settled round the parts. */
+  start?: V3[];
   /** The start curve's handles, in gaps (default: at least half the length): longer handles round a U-turn out of two parallel plugs. */
   handle?: number;
 }

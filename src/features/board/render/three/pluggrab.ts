@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { must } from '@/core/render/must';
 import { Rope, lengthOf } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
-import { exitAt, freedom, pivotOf, resample, spineEnv, withPlug } from './cablerig3d';
+import { asTheyAre, exitAt, freedom, pivotOf, resample, spineEnv, withPlug } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
 import { cableMesh, finish, ghosted, hideHeld, isPlugged, lying, seatedPose } from './plughandcore';
 import type * as handTypes from './plughandtypes';
@@ -19,15 +19,6 @@ interface Taken {
   phase: handTypes.Phase;
 }
 
-/** What the hand and its cable keep off: the bodies as they are, without what a hung cable alone keeps off (`Solid.extra`). */
-function inHand<E extends { solids: ropeTypes.Solid[] }>(env: E): E {
-  const solids = env.solids.map(({ min, max, extra = 0 }): ropeTypes.Solid => ({
-    min,
-    max: [max[0], max[1], max[2] - extra],
-  }));
-  return { ...env, solids };
-}
-
 /** The live ropes of a held cable, one a strand, started as the strands lie now. */
 function liveRopes(rig: cablerig3dTypes.CableRig, exits: ropeTypes.RopeEnd[], taken: Taken): Rope[] {
   const ropeOf = (a: ropeTypes.RopeEnd, i: number): Rope => {
@@ -41,7 +32,7 @@ function liveRopes(rig: cablerig3dTypes.CableRig, exits: ropeTypes.RopeEnd[], ta
       stiff: rig.stiff,
       n: rig.n,
       lead: rig.lead,
-      ...inHand(rig.env),
+      ...asTheyAre(rig.env),
     };
     return new Rope(spec, { live: true, cord: true, start: resample(strand, rig.n) });
   };
@@ -62,7 +53,7 @@ function newLive(rig: cablerig3dTypes.CableRig, model: PlugModel, taken: Taken):
     ropes,
     lengths,
     free: freedom(rig, model.strands, lengths),
-    space: inHand(spineEnv(rig)),
+    space: asTheyAre(spineEnv(rig)),
     pose,
     vel: new Vector3(),
     phase,
@@ -97,7 +88,7 @@ export function takeHold(h: handTypes.HandState, kind: string, { cx, cy }: { cx:
     model = ghosted(own.model()),
     home = own.seated(model.strands),
     lengths = home.map((s) => lengthOf(s));
-  const stand = seated ? { strands: home, pose: seatedPose(rig) } : lying(own, model.strands, rest);
+  const stand = seated ? { strands: home, pose: seatedPose(rig) } : lying(own, model, rest);
   const live = newLive(rig, model, { lengths, ...stand, phase: seated ? 'pull' : 'held' });
   live.build = own.model;
   live.port = own === rig ? rig.port : rest?.port;

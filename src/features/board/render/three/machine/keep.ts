@@ -106,7 +106,7 @@ export function cableOf(m: MachineParts, rig: CableRig, seated: boolean): BuiltC
       return false;
     }
     const { strands, pose, exits } = had.cable,
-      now = rigStrands(withPlug(rig, port), { exits, seated, rest });
+      now = rigStrands(withPlug(rig, port), { exits, seated, rest, box: had.cable.box });
     return JSON.stringify([now.strands, now.pose]) === JSON.stringify([strands, pose]);
   };
   const had = hung.get(rig.id);

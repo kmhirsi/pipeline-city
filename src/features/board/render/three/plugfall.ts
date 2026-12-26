@@ -6,6 +6,7 @@ import { dist } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
 import { exitAt, looseAt, middle, setPose } from './cablerig3d';
 import type * as cablerig3dTypes from './cablerig3d';
+import { layFlat, plugBox } from './plugbox';
 import { STEP_RATE, T, V } from './plughandcore';
 import type * as handTypes from './plughandtypes';
 import { between, ease, fallClock } from './plugmotion';
@@ -20,14 +21,17 @@ const STILL_V = 60,
 
 /**
  * The pose of a plug at its falling spine's tip, a rope step on: it turns, as fast as a held one does, the least way that lines its cable up with the tip, so
- * it keeps its roll as it falls. The place a loose plug may lie at (`looseAt`) takes over in `TAKE_S`.
+ * it keeps its roll as it falls, and lies over flat as it comes down on the desk or the floor (`layFlat`). The place a loose plug may lie at (`looseAt`)
+ * takes over in `TAKE_S`.
  */
 function tipPose(l: handTypes.Live, tip: ropeTypes.RopeEnd): cablerig3dTypes.Pose {
   const m = middle(l.exits),
     out = V(m.dir).applyQuaternion(l.pose.q),
     along = V(tip.dir).negate().normalize();
-  const turn = new Quaternion().setFromUnitVectors(out, along).multiply(l.pose.q),
-    goal = new Quaternion().slerp(turn, l.free),
+  const box = plugBox(l.rig, { root: l.plug, strands: l.exits }),
+    turn = new Quaternion().setFromUnitVectors(out, along).multiply(l.pose.q),
+    hangs = { at: l.pose.at, q: new Quaternion().slerp(turn, l.free) },
+    goal = layFlat(box, hangs, { deck: l.rig.deck, toward: middle(l.rig.fixed).at }),
     // (a plug has weight: it does not whip round with the last bit of its cord)
     share = Math.min(
       1 - Math.exp(-TURN_RATE / STEP_RATE),
@@ -36,7 +40,7 @@ function tipPose(l: handTypes.Live, tip: ropeTypes.RopeEnd): cablerig3dTypes.Pos
     q = l.pose.q.clone().slerp(goal, share);
   const off = V(m.at).sub(V(l.rig.seat.at)).applyQuaternion(q),
     at = T(V(tip.at).sub(off)),
-    lies = looseAt(l.rig, l.exits, { lengths: l.lengths, pose: { at, q } });
+    lies = looseAt(l.rig, l.exits, { lengths: l.lengths, pose: { at, q }, box });
   return { at: between(at, lies, ease(l.fell / TAKE_S)), q };
 }
 

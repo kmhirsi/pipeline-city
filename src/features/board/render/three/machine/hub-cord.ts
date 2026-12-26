@@ -5,16 +5,17 @@ import { hubHeaders } from '@/features/room/render/desk/props/case';
 import { CASE_Z } from '@/features/room/render/three/roomplan';
 import { FAN_HUB } from '../../layout/layout';
 import { nth } from './keys';
-import type { CableRig, Cord } from './types';
+import { basementEnv } from './bodies';
+import type { CableRig, Cord, MachineParts } from './types';
 import { cord } from './cord-kit';
 
 /** A case fan's cord: the hub's header on its top edge, the cord down to it from the slot. */
-export function hubCord(k: Cord): CableRig {
+export function hubCord(m: MachineParts, k: Cord): CableRig {
   const [hx] = k.p.seat,
     from = k.hubEnds[1 + hubHeaders().findIndex((h) => h.x === hx)] ?? nth(k.hubEnds, 0);
   return cord(
     k,
-    { fixed: from, env: k.c.env, o: { slack: 1.2, extra: 80, n: 14 } },
+    { fixed: from, env: basementEnv(m), o: { slack: 1.2, extra: 80, n: 14 } },
     {
       model: () => ({
         root: rectBox({ x: hx - 34, y: FAN_HUB.y - 70, w: 68, h: 70 }, CASE_Z + 206, CASE_Z + 276, housingMat()),
