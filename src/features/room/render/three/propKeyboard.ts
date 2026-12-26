@@ -46,7 +46,7 @@ function cable(): threeTypes.Object3D {
       [-2620, -15, -3600],
       [KEY_LEAD[0], -15, KEY_LEAD[1]],
     ],
-    { r: 45, sides: SEG.cord },
+    { r: 2 * MM, sides: SEG.cord },
     pvcMat(0x2a_2d_32),
   );
 }

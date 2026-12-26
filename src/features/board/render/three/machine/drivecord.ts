@@ -6,9 +6,9 @@ import { reversed } from '../power/runs';
 import { TRAY_Z, cableMesh, hangPts } from '../wires3d';
 import type { DeviceSnap, Look, MachineParts, RectLike, RopeEnd, V3 } from './types';
 
-/** The data cable's look, and the power cable's. */
-export const DATA: Look = { r: 15, base: '#4e5360', accent: null };
-const BLACK: Look = { r: 19, base: '#16171b', accent: null };
+/** The data cable's look (2.6 mm thick), and the power cable's (3.5 mm, its wires in one sleeve). */
+export const DATA: Look = { r: 30, base: '#4e5360', accent: null };
+const BLACK: Look = { r: 40, base: '#16171b', accent: null };
 
 /** How far a drive's plug backs out of its socket (layout units). */
 const UNPLUG = 260;

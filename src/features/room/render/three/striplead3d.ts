@@ -19,8 +19,8 @@ const MM = 18.7;
 
 type V3 = [number, number, number];
 
-/** The lead: a three-core mains cord 6.6 mm thick, in the strip's black. */
-const LEAD: wiresTypes.Look = { r: 62, base: '#131518', accent: null };
+/** The lead: a three-core mains cord as thick as the two beside it in the plate (machine/outside.ts `cord`): 6.6 mm at the plate's scale, in the strip's black. */
+const LEAD: wiresTypes.Look = { r: 76, base: '#131518', accent: null };
 const TONE = 0x13_15_18;
 
 /** How far in from the tray's east end the lead goes over its back wall: over the space between the two plates, clear of the ISP's. */

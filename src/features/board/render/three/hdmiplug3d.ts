@@ -2,9 +2,9 @@
 import { Group, Mesh, Path, Shape } from 'three';
 import type * as threeTypes from 'three';
 import { goldMat, insulatorMat, nickelMat, pvcMat } from '@/core/render/three/cordmats';
-import { extrude, place, SEG, softBox } from '@/core/render/three/geometry';
-import { bootAt, box, boxes, keyed, relief, taper } from './plugkit3d';
-import { HDMI, bootScale } from './plugspec3d';
+import { extrude, place, SEG } from '@/core/render/three/geometry';
+import { bootAt, box, boxes, keyed, loft, relief, taper } from './plugkit3d';
+import { HDMI } from './plugspec3d';
 import type * as specTypes from './plugspec3d';
 
 type Tip = specTypes.HdmiFit['tip'];
@@ -59,52 +59,64 @@ function insulator(
   g.add(boxes(goldM, pins));
 }
 
-/** The collar, the boot, its ribs and the strain relief, `b` units a mm, the plug `l` long. */
-function backEnd(g: Group, { tip, cable }: specTypes.HdmiFit, { b, l }: { b: number; l: number }): void {
+/** The boot's outline, drawn in by `bev` (the loft's roll puts it back): the shell's own shape, wide and flat, its two corners on the keyed side cut. */
+function bootShape(k: number, bev: number): Shape {
+  const B = HDMI.boot,
+    x = (B.w / 2) * k - bev,
+    y = (B.h / 2) * k - bev,
+    c = B.cut * k - bev * 0.6,
+    r = 1.6 * k - bev,
+    s = new Shape();
+  s.moveTo(-x + c, -y);
+  s.lineTo(x - c, -y);
+  s.lineTo(x, -y + c);
+  s.lineTo(x, y - r);
+  s.quadraticCurveTo(x, y, x - r, y);
+  s.lineTo(-x + r, y);
+  s.quadraticCurveTo(-x, y, -x, y - r);
+  s.lineTo(-x, -y + c);
+  s.lineTo(-x + c, -y);
+  return s;
+}
+
+/** The boot with its grip ribs, the shoulder and the strain relief, `k` units a mm. */
+function backEnd(g: Group, { k, cable }: specTypes.HdmiFit): void {
   const boot = pvcMat(0x1d_1e_22),
-    z0 = -l + 1.2 * b,
-    z1 = -l + 2.4 * b,
-    z2 = -l + 23.5 * b,
-    B = HDMI.boot;
-  g.add(
-    softBox(
-      { x: -(tip.w / 2 + 0.9 * b), y: -(tip.h / 2 + 0.9 * b), w: tip.w + 1.8 * b, h: tip.h + 1.8 * b },
-      z0,
-      z1 + 0.5 * b,
-      boot,
-      0.8 * b,
-    ),
-  );
-  const size = { w0: B.w * b, h0: B.h * b, w1: B.w1 * b, h1: B.h1 * b };
-  g.add(taper(size, { z0: z1, z1: z2, r: 2.4 * b, bev: 1.1 * b }, boot));
+    B = HDMI.boot,
+    z1 = (-HDMI.l + HDMI.bare) * k,
+    z2 = z1 + B.l * k,
+    z3 = z2 + HDMI.neck * k,
+    bev = 0.8 * k;
+  g.add(loft(bootShape(k, bev), { sx: B.w1 / B.w, sy: B.h1 / B.h, z0: z1, z1: z2, bev }, boot));
   const ribs = [];
-  for (let i = 0; i < 6; i++) {
-    const z = z1 + (4.5 + i * 1.7) * b,
-      { w, h } = bootAt(B, { z, z0: z1, z1: z2, b });
+  for (let i = 0; i < 5; i++) {
+    const z = z1 + (6 + i * 1.7) * k,
+      { w, h } = bootAt(B, { z, z0: z1, z1: z2, b: k });
     for (const s of [-1, 1]) {
-      ribs.push({ x: 0, y: s * (h / 2 + 0.05 * b), z, sx: w * 0.62, sy: 0.5 * b, sz: 0.55 * b });
+      ribs.push({ x: 0, y: (s * h) / 2, z, sx: w * 0.55, sy: 0.4 * k, sz: 0.6 * k });
     }
   }
   g.add(boxes(boot, ribs));
-  const r1 = cable + 0.35 * b,
-    r0 = Math.max(r1 + 0.3 * b, Math.min(4.1 * b, cable + 1.2 * b));
-  g.add(relief({ z0: z2 - 0.6 * b, z1: 0, r0, r1, pitch: 1.6 * b, rib: 0.25 * b }, boot));
+  // the shoulder draws the flat boot in to the round relief, and the relief to the cord
+  const r0 = cable + 0.95 * k,
+    neck = { w0: (B.w1 - 3) * k, h0: (B.h1 - 0.7) * k, w1: 2 * r0 + 0.6 * k, h1: 2 * r0 };
+  g.add(taper(neck, { z0: z2 - 0.8 * k, z1: z3, r: 2.6 * k, bev: 0.5 * k }, boot));
+  g.add(relief({ z0: z3 - 0.6 * k, z1: 0, r0, r1: cable + 0.25 * k, pitch: 1.6 * k, rib: 0.2 * k }, boot));
 }
 
 /**
  * An HDMI plug: the nickel-plated keyed shell, open at its front, the black insulator in it with the slot the socket's tongue goes into and the
- * 19 gold contacts (ten on the slot's top, nine on its floor); the collar where the shell goes into the boot; the moulded boot, tapering back,
- * its grip ribs across both broad faces; the ribbed strain relief down to the cable.
+ * 19 gold contacts (ten on the slot's top, nine on its floor); the slim moulded boot in the shell's own keyed shape, tapering back, grip ribs across
+ * both broad faces; the shoulder and the short ribbed strain relief down to the cable.
  */
 export function hdmiPlug(f: specTypes.HdmiFit): { body: Group; l: number } {
-  const { k, tip, cable } = f,
-    b = bootScale(k, cable, { h: HDMI.boot.h, share: 0.68 }),
-    l = HDMI.l * b,
+  const { k, tip } = f,
+    l = HDMI.l * k,
     g = new Group();
   const nickel = nickelMat(),
-    ends = { zf: -l - HDMI.in * k, zs: -l + 3 * b, t: Math.max(2, 0.3 * k) };
+    ends = { zf: -l - HDMI.in * k, zs: -l + 3 * k, t: 0.3 * k };
   g.add(shell(tip, ends, nickel));
   insulator(g, f, ends);
-  backEnd(g, f, { b, l });
+  backEnd(g, f);
   return { body: g, l };
 }

@@ -116,7 +116,7 @@ function backEnd(g: Group, cable: number, { ends: { zb, b }, boot }: { ends: End
  */
 export function rj45Plug(f: specTypes.Rj45Fit): { body: Group; l: number } {
   const { k, body: B, cable } = f,
-    b = bootScale(k, cable, { h: RJ45.boot.h, share: 0.62 }),
+    b = bootScale(k, cable, RJ45.boot),
     l = RJ45.l * b,
     g = new Group();
   const clear = mat(0xff_ff_ff, { transparent: true, opacity: 0.4, roughness: 0.1, metalness: 0 }),

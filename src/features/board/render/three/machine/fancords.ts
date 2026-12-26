@@ -13,7 +13,8 @@ import { partCord } from './part-cord';
 
 /** The fans' cords, one at a time. */
 export function* fanCords(m: MachineParts, c: Inside): Generator<void> {
-  const look: Look = { r: 11, base: '#14161c', accent: c.T.mul },
+  // (a sleeved lead 1.7 mm thick: half its header's 3.3)
+  const look: Look = { r: 20, base: '#14161c', accent: c.T.mul },
     hubSlot = holeIn(m, FAN_SLOT);
   m.wires.add(hubSlot);
   const hubEnds = fromSlot(FAN_SLOT, hubHeaders().length + 1);

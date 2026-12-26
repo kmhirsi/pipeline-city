@@ -18,7 +18,7 @@ export interface Outside extends overdeskTypes.OverDesk {
   deskTop: number;
   under: number;
   seats: ReturnType<typeof monitorSeats>;
-  /** A mains cord is a real IEC lead's, 6.6 mm thick, in a plain jacket; the video cable is a braided HDMI lead, 6 mm thick. */
+  /** A mains cord is a real IEC lead's, 6.6 mm thick, in a plain jacket; the video cable is a braided HDMI lead, 5 mm thick. */
   cord: Look;
   video: Look;
   /** The desk's grommet the cords drop through, behind the case's west side: its middle, and where the video cable (`vz`) and the mains cords (`mz`) are in it. */
@@ -48,7 +48,7 @@ export function outsideOf(m: MachineParts, s: Snapshot, geo: RoomGeo): Outside {
     has = (id: string): boolean => alive.some((c) => c.id === id),
     on = (id: string): boolean => alive.some((c) => c.id === id && c.connected);
   const cord: Look = { r: 76, base: '#18181b', accent: null },
-    video: Look = { r: 69, base: '#1d1f24', accent: '#959aa3' };
+    video: Look = { r: 58, base: '#1d1f24', accent: '#959aa3' };
   const { x, z } = deskHole(),
     dg = { x, z, vz: z + GROMMET.video, mz: z + GROMMET.mains.dz };
   const ends = { deskTop: -geo.ys, under: -(geo.ys + DESK_TOP), seats: monitorSeats(MONITOR, MONITOR_Z) };

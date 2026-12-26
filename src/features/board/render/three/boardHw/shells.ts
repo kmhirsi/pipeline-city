@@ -35,13 +35,8 @@ function portShell({ kind, y }: IoPort): IoShell {
   if (kind === 'jack') {
     return round(y, IO_Z.jack, { r: 26, m: 'plastic' });
   }
-  if (kind === 'rj45') {
-    return { ...square({ y, h: IO_HALF.rj45, z: IO_Z.rj45 }), hollow: true };
-  }
-  if (kind === 'usb') {
-    return square({ y, h: IO_HALF.usb, z: IO_Z.usb });
-  }
-  return square({ y, h: IO_HALF.video, z: IO_Z.video });
+  // (the real-size mouths run on through the wall: a hollow sleeve round each)
+  return { ...square({ y, h: IO_HALF[kind], z: IO_Z[kind] }), hollow: kind !== 'usb' };
 }
 
 function legacyShell(l: portsTypes.LegacyPort): IoShell {
