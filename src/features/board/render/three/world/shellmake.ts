@@ -29,7 +29,6 @@ async function makeRoom(c: Core, aside: Aside): Promise<Room3D> {
   }
   room.setShadows(g.shadows);
   room.setLights(g.lights, g.lightShadows > 0);
-  room.blindK = held.room?.blindK ?? 0;
   cheap(c, room.root, true);
   return room;
 }

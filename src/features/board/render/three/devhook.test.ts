@@ -14,7 +14,7 @@ interface NodeUrl {
 
 const fs = await vi.importActual<NodeFs>('node:fs');
 const nodeUrl = await vi.importActual<NodeUrl>('node:url');
-const FILES = ['view.ts', 'flights.ts', 'frameView.ts', 'devhook.ts'];
+const FILES = ['view.ts', 'flights.ts', 'frameEase.ts', 'devhook.ts'];
 const pathOf = (f: string): string => nodeUrl.fileURLToPath(new URL(`world/${f}`, import.meta.url));
 const text: string = FILES.map((f) => fs.readFileSync(pathOf(f), 'utf8')).join('\n');
 
@@ -38,7 +38,7 @@ function assert_unclamped_is_read_only_where_the_DEV_gate_makes(): void {
   expect(reads).toStrictEqual([
     'export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeRoom(), keeping(s, restore))',
     'return import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true))',
-    'view = atOverview && !(import.meta.env.DEV && cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
+    'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
   ]);
   // (whatever the lines say, each read has the DEV test in front of it: the bundler folds it to false in prod and the read goes)
   for (const l of reads) {
@@ -52,9 +52,9 @@ function assert_the_frame_loop_eases_the_view_once_and_only_its(): void {
   // the eased view goes through `inRoom`, or, on the way to the overview, through `keepWhole` (the desk's shadow)
   const eases = statements.filter((s) => s.includes('stepView(view, goal, dt)'));
   expect(eases).toStrictEqual(['const eased = stepView(view, goal, dt)']);
-  const sets = statements.filter((s) => s.startsWith('view = ') && s.includes('eased'));
+  const sets = statements.filter((s) => s.startsWith('return ') && s.includes('eased'));
   expect(sets).toStrictEqual([
-    'view = atOverview && !(import.meta.env.DEV && cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
+    'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
   ]);
 }
 

@@ -52,6 +52,7 @@ export function frameRoom(s: Scope): void {
   }
   const goal = matchView(cam.goal, was, { outer: CASE, inner: CASE_IN });
   if (goal !== cam.goal) {
-    cam.goal = inRoom(s, clampView(goal));
+    // (a view the hand has set keeps its angles, wherever the eye stands)
+    cam.goal = cam.hand > 0 ? goal : inRoom(s, clampView(goal));
   }
 }

@@ -36,13 +36,10 @@ import {
   deskY,
   duskAt,
   hourAt,
-  isRoomId,
   lightsAt,
   nightAt,
-  roomClick,
   roomBox,
   roomGeo,
-  roomState,
   shaftSpan,
   skyAt,
 } from './room';
@@ -316,25 +313,6 @@ describe('the window light follows the sun and the moon', () => {
     }
     expect(bodiesAt(0).sun).toBeNull();
     expect(bodiesAt(12).moon).toBeNull();
-  });
-});
-
-describe('the clickable props', () => {
-  it('lamp and blind toggle and report that they handled the click, anything else is left alone', () => {
-    const l = roomState.lamp,
-      b = roomState.blind;
-    expect(roomClick('lamp')).toBe(true);
-    expect(roomState.lamp).toBe(!l);
-    expect(roomClick('blind')).toBe(true);
-    expect(roomState.blind).toBe(!b);
-    expect(roomClick('power')).toBe(false);
-    expect(roomClick('case')).toBe(false);
-    roomClick('lamp');
-    roomClick('blind');
-    expect(roomState).toStrictEqual({ lamp: l, blind: b });
-    expect(isRoomId('lamp')).toBe(true);
-    expect(isRoomId('blind')).toBe(true);
-    expect(isRoomId('tray')).toBe(false);
   });
 });
 

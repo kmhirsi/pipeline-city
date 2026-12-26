@@ -74,14 +74,12 @@ export function mergeAfterBake(root: Object3D, envs: RoomEnv, skip: readonly Obj
 
 /** The bake's lightmap on the meshes it knows. The others keep the probe; the dev build names them (the bake is older than the room). */
 export function takeBake(room: RoomParts, b: Bake): void {
-  const mix = new LightmapMix(b),
-    blinds = new Set<Object3D>(room.blinds);
+  const mix = new LightmapMix(b);
   // (the bake is of the first board in the first case: there each mesh has its hash. With another tier the desk and what stands on it
   // move, and those meshes are found by their count of corners, `loose`; a mesh with no pair keeps the probe's light)
   applyLightmap(room.root, b, {
     map: mix.texture,
     metre: M,
-    skip: (o) => blinds.has(o),
     twin: (src, c) => {
       room.envs.twin(src, c);
     },

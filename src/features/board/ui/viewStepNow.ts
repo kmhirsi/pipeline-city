@@ -7,13 +7,16 @@ import { stepAt } from './viewStep';
 
 type Step = ReturnType<typeof stepAt>;
 
-/** The step the camera is at now: the world's room flag, then how large the board is on screen (`viewStep.ts`). Null before the 3D world answers. */
+/**
+ * The step the camera is at now: the world's room flag, then how large the board is on screen (`viewStep.ts`). Null before the 3D world answers,
+ * and while the board is out of sight (the player looks at another part of the room).
+ */
 function stepNow(): Step | null {
   const b = anchorOf('board');
   const inset = viewInset.value;
   const w = globalThis.innerWidth - inset.left - inset.right;
   const h = globalThis.innerHeight - inset.top - inset.bottom;
-  if (!b || !(w > 0) || !(h > 0)) {
+  if (b?.visible !== true || !(w > 0) || !(h > 0)) {
     return null;
   }
   return stepAt(Math.max(b.w / w, b.h / h), atRoom());

@@ -22,6 +22,7 @@ export function openScope(c: Core): Scope {
     menu,
     view: BLANK,
     goal: BLANK,
+    hand: 0,
     flying: false,
     pending: null,
     atOverview: false,
@@ -33,9 +34,13 @@ export function openScope(c: Core): Scope {
   };
   const grip: Grip = {
     plugs: new PlugFinder(),
-    grabZ: undefined,
-    pinchAt: undefined,
-    turning: null,
+    busy: false,
+    depth: 1,
+    pinch: null,
+    round: null,
+    walk: { ahead: 0, side: 0, up: 0, run: false },
+    walked: false,
+    stale: false,
   };
   const s: Scope = { ...c, cam, grip };
   const view = menu ? menuView(s, performance.now() / 1000) : overview(s);

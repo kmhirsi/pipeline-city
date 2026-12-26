@@ -42,7 +42,7 @@ for (const lens of LENSES) {
 // Set by the UI when a board element is clicked (render writes, ui reads).
 export const selected = signal<string | null>(null);
 
-/** Board scenery and fixed sockets the player cannot act on: no hover ring, no tooltip, no card. */
+/** Board scenery, fixed sockets and the room's lamp and window, which the player cannot act on: no hover ring, no tooltip, no card. */
 export const INERT_REGIONS: ReadonlySet<string> = new Set([
   'pcie',
   'chipset',
@@ -53,4 +53,6 @@ export const INERT_REGIONS: ReadonlySet<string> = new Set([
   'audio',
   'hex',
   'qr',
+  'lamp',
+  'window',
 ]);

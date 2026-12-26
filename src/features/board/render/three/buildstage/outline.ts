@@ -13,16 +13,25 @@ export abstract class StageOutline extends StageTakeOut {
   readonly hover = signal<{ id: string; x: number; y: number } | null>(null);
   /** The fitted device the player picked (its id): outlined, and the card's subject. A job that moves parts lets go of it (`job`). */
   readonly selected = signal<string | null>(null);
+  /** The seated plug the player picked with a click (`cable.` and its kind): outlined, and a mouse drag on it pulls it out. */
+  protected plugPicked: string | null = null;
   protected glowing: string | null = null;
   protected outlineKey = '';
   /** Pick a fitted device by its id (null lets go): it is outlined, and the UI's card is about it. */
   select(id: string | null): void {
     const known = id !== null && this.board.devices.some((d) => d.id === id);
     const next = known ? id : null;
+    this.plugPicked = null;
     if (this.selected.peek() !== next) {
       this.selected.value = next;
     }
     this.demand.ask();
+  }
+
+  /** Pick a seated plug by its cable's kind; the picked part is let go. */
+  protected pickPlug(kind: string): void {
+    this.select(null);
+    this.plugPicked = `cable.${kind}`;
   }
 
   /** The UI starts (or ends, with null) a drag: a shelf part's sockets are outlined while it is held, a machine part's own outline stays. */
@@ -71,7 +80,7 @@ export abstract class StageOutline extends StageTakeOut {
     }
     return [
       ...new Set(
-        [this.hover.peek()?.id, this.selected.peek(), this.glowing, ...this.hand.targets()].filter(
+        [this.hover.peek()?.id, this.selected.peek(), this.plugPicked, this.glowing, ...this.hand.targets()].filter(
           (x): x is string => x !== null && x !== undefined && x !== '',
         ),
       ),

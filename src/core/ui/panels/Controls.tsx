@@ -14,10 +14,11 @@ type Row = readonly [keys: readonly string[], does: string];
 // oxlint-disable-next-line react/only-export-components -- the screen's test reads the lists from this module
 export const MOUSE: readonly Row[] = [
   [['Drag'], 'Pan the view'],
-  [['Right-drag'], 'Turn the view'],
+  [['Right-drag'], 'Look round, or turn round the machine'],
   [['Scroll'], 'Zoom in or out at the pointer'],
   [['Double-click'], 'Fly to a part, or back to the room'],
   [['Click'], 'Pick a part and open its card'],
+  [['Click, then drag'], 'Take a part or a plug out'],
   [['Drag a part'], 'From the shelf onto the board to fit it'],
 ];
 
@@ -34,6 +35,8 @@ export const TOUCH: readonly Row[] = [
 
 // oxlint-disable-next-line react/only-export-components -- the screen's test reads the lists from this module
 export const KEYS: readonly Row[] = [
+  [['Arrows'], 'Walk (Shift: faster)'],
+  [['W A S D'], 'Walk, with the right button held (Q, E: down, up)'],
   [['Space'], 'Pause or resume'],
   [['1 to 5'], 'Parts, Shop, Jobs, Machine, Almanac'],
   [['F'], 'Zoom to the processor'],

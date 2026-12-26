@@ -9,7 +9,7 @@ import type { Cues3D } from '../cues3d';
 import type { Held } from './held';
 import type { Live } from './live';
 import type { Stage } from './stage';
-import type { Drag3D, HandPool, OrbitView } from './types';
+import type { Aim, Drag3D, HandPool, OrbitView, P3 } from './types';
 
 /** The renderer, what is built and the live layers: all the boot needs. */
 export interface Core {
@@ -28,6 +28,11 @@ export interface Cam {
   menu: boolean;
   view: OrbitView;
   goal: OrbitView;
+  /**
+   * How the eye goes to its goal: 0, a flight between framed views, which the room and its furniture shape (`keepInside`); else free, as the
+   * hand moves it (`stepEye`), its gap to the goal down to 1/e in this many seconds.
+   */
+  hand: number;
   /** A flight runs (`flyTo`): the first touch of the view catches it where it is. */
   flying: boolean;
   /** The flight the tutorial asked for (`flyToId`): told whether the view arrived, or was cut short by the player or another flight. */
@@ -48,25 +53,29 @@ export interface Cam {
   revKey: string;
 }
 
-/** The view a turn starts from and the angles it has reached. */
-export interface Turning {
-  base: OrbitView;
-  ref: number;
-  yaw: number;
-  pitch: number;
+/** What the walk keys that are down ask for: -1 to 1 along the floor ahead, to the right and up, and whether the eye runs. */
+export interface Walk {
+  ahead: number;
+  side: number;
+  up: number;
+  run: boolean;
 }
 
 /**
- * A gesture's hold: the plugs' places on the screen (`PlugFinder`); the depth of the surface a
- * pan or a pinch took hold of (the pan goes at it, so it stays under the fingers), the point a pinch zooms about (null: no surface under it), and a
- * turn's start: the view it turns from, and the angles it has reached (a turn that runs into a wall or a piece of furniture comes back to the
- * player's own height when it turns away again).
+ * A gesture's hold: the plugs' places on the screen (`PlugFinder`); whether a gesture runs (`busy`); how far ahead the surface lies that a pan
+ * took hold of (the pan goes at it, so it stays under the fingers); what a pinch zooms and twists about; the point of the machine a turn walks
+ * round and the view it began at (null: the turn looks round); the walk keys, and whether they walk the eye now (`walked`). `stale`: the hand
+ * has moved the view, and its target is not yet on what is in the middle of the picture (`refocus`).
  */
 export interface Grip {
   plugs: PlugFinder;
-  grabZ: number | undefined;
-  pinchAt: { x: number; y: number; z: number } | null | undefined;
-  turning: Turning | null;
+  busy: boolean;
+  depth: number;
+  pinch: Pick<Aim, 'p' | 'firm'> | null;
+  round: { base: OrbitView; about: P3 } | null;
+  walk: Walk;
+  walked: boolean;
+  stale: boolean;
 }
 
 /** What the view functions read: the core, the view and the gesture's hold. */
@@ -96,8 +105,12 @@ export interface Watches {
 
 /** The frame's clock and its marks. */
 export interface Clock extends Watches {
-  /** The game's time of day (ms) and the last frame's time. */
+  /**
+   * The game's clock (ms), the clock of the day and of all that moves in the background (`air`, ms), and the last frame's time. `air` keeps real
+   * time at any game speed (it holds in a pause): a fast game costs no more to draw, and its cars do not jump.
+   */
   gt: number;
+  air: number;
   last: number;
   /** The layout's tier and case as last framed: a new case is a new room. */
   wasTier: string;

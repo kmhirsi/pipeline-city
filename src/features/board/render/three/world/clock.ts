@@ -37,6 +37,7 @@ export function newClock(): Clock {
   return {
     ...watches,
     gt,
+    air: gt,
     last,
     wasTier,
     revealed: false,

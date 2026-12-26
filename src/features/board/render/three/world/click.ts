@@ -1,9 +1,8 @@
-// A click in the 3D world (board3d.ts): the same quick actions as the 2D renderer's click (`Interact.click`): the room's props, the power
-// button, a key; anything else opens its card.
+// A click in the 3D world (board3d.ts): the same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key;
+// anything else opens its card.
 import { selected } from '@/app/hover';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
-import { roomClick } from '@/features/room/render/shell/room';
 import { idAt } from './pointer';
 import type { Core, Scope } from './world';
 import type { At } from './types';
@@ -58,9 +57,9 @@ function quickAction(id: string, s: ReturnType<typeof snapshot.peek>): boolean {
   return false;
 }
 
-/** The same quick actions as the 2D renderer's click (`Interact.click`): the room's props, the power button, a key; anything else opens its card. */
+/** The same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key; anything else opens its card. */
 const click = (c: Core, hit: string | null): void => {
-  if (hit === null || hit === '' || roomClick(hit)) {
+  if (hit === null || hit === '') {
     selected.value = null;
     return;
   }
@@ -81,7 +80,7 @@ const click = (c: Core, hit: string | null): void => {
   selected.value = id;
 };
 
-/** A tap or a click at the client point `e`. */
+/** A tap or a click at the client point `e`: on what the hover names there, a plug near it too (a click picks what a drag then takes out). */
 export const clickAt = (s: Scope, e: At): void => {
-  click(s, idAt(s, e));
+  click(s, idAt(s, e, { grab: true }));
 };

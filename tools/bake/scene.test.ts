@@ -18,7 +18,6 @@ quietCanvas();
 /** A room with nothing in it: the export reads the machine as an extra blocker. */
 const roomOf = (root: Group = new Group()): BakeRoom => ({
   root,
-  blinds: [],
   frame: () => {
     // (an empty room: no lights to set)
   },

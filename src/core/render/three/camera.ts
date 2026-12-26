@@ -54,6 +54,8 @@ export interface Room {
 
 /** The near plane's distance, as a share of the eye's distance to the target (`applyView`). */
 export const NEAR = 0.04;
+/** The near plane is no farther off than this (world units, 5 cm): an eye that walks through a room looks far, and still sees what it stands by. */
+const NEAR_MOST = 900;
 
 /** The view height that fits a `w` by `h` box on a screen of this aspect, with the margin (1 fills the screen). */
 export const fitHeight = ({ w, h }: { w: number; h: number }, aspect: number, margin = 0.92): number =>
@@ -210,7 +212,7 @@ export function applyView(camera: PerspectiveCamera, v: OrbitView, aspect: numbe
   camera.fov = v.fov;
   camera.aspect = aspect;
   // the depth range follows the distance: a close look at a die keeps its precision
-  camera.near = Math.max(4, d * NEAR);
+  camera.near = Math.max(4, Math.min(NEAR_MOST, d * NEAR));
   camera.far = d + 120_000;
   camera.updateProjectionMatrix();
 }

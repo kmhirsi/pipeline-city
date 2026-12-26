@@ -3,9 +3,12 @@ export type { Object3D } from 'three';
 export type { Graphics } from '@/app/graphics';
 export type { Box, OrbitView } from '@/core/render/three/camera';
 export type { WholeOpts } from '@/core/render/three/sight';
+export type { Aim, P3 } from '@/core/render/three/freelook';
 export type { Pt } from '@/core/render/three/gesture';
+export type { Snapshot } from '@/worker/protocol';
 export type { Drag3D } from '../drag3d';
 export type { HandPool } from './handpool';
+export type { Scope } from './world';
 
 /** A client point. */
 export interface At {

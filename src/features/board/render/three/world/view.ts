@@ -25,8 +25,8 @@ const roomRect = ({ held }: Scope): Box => {
   return { x: x0, y: y0, w: Math.max(g.desk.x1, CASE.x + CASE.w) + 1200 - x0, h: g.ys + 7000 - y0 };
 };
 /**
- * A view with its eye in the room (the walls hide all outside it) and out of the furniture: a goal may narrow its fov back (`restore`), the
- * eased view only widens. `toward`: the y a flight goes to (`keepWhole`).
+ * A framed view (a flight's, never one the player's hand sets) with its eye in the room (the walls hide all outside it) and out of the
+ * furniture: a goal may narrow its fov back (`restore`), the eased view only widens. `toward`: the y a flight goes to (`keepWhole`).
  */
 export const keeping = (s: Scope, restore: boolean, toward?: number): WholeOpts => ({
   targetZ0: TARGET_Z0,
@@ -37,22 +37,6 @@ export const keeping = (s: Scope, restore: boolean, toward?: number): WholeOpts 
 });
 export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView =>
   import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeRoom(), keeping(s, restore));
-/** A pan that would push the eye through a wall or into the furniture slides along it (one axis), or stops. */
-export const panIn = (s: Scope, v: OrbitView, d: { dx: number; dy: number }): OrbitView => {
-  const { dx, dy } = d;
-  for (const [a, b] of [
-    [dx, dy],
-    [dx, 0],
-    [0, dy],
-  ] as const) {
-    const p = panBy(v, a, b),
-      k = inRoom(s, p);
-    if (Math.abs(k.height - p.height) < 1 && Math.hypot(k.x - p.x, k.y - p.y, k.z - p.z) < 1) {
-      return k;
-    }
-  }
-  return v;
-};
 /** How a rect is fitted (`fitRect`): its depth, the angles it is seen at, and the share of the free window it fills. */
 export interface Fit {
   z: number;
@@ -86,10 +70,3 @@ export const menuView = (s: Scope, t: number): OrbitView => {
 export const boardView = (s: Scope): OrbitView => inFree(s, CASE_IN, { z: BOARD_Z, from: FLAT, margin: 0.95 });
 // close enough that the cooler and the lid have faded (`DEVICE_LOD.die.fade`) and the die's names read
 export const cpuView = (s: Scope): OrbitView => inFree(s, DIE, { z: BOARD_Z + 200, from: FLAT, margin: 0.95 });
-/**
- * After the player moves the goal (a zoom, the end of a pan or a turn): the eye stays in the room. Nothing else holds the view: it stays at any angle
- * and any depth the player leaves it (a part's aligned view is a flight, `focusPart`, not a rail).
- */
-export const settle = (s: Scope): void => {
-  s.cam.goal = inRoom(s, s.cam.goal);
-};
