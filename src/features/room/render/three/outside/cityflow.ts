@@ -19,7 +19,7 @@ import { superFor } from './quad';
 import type * as quadTypes from './quad';
 import { Slices } from './slices';
 import type { Look } from './viewtypes';
-import { covers, depthOfPlate, seenBy, warpOf } from './warp';
+import { covers, seenBy, warpOf } from './warp';
 import type * as warpTypes from './warp';
 import { cropOf, growCrop, nearly, screenBox } from './windowbox';
 import type * as windowboxTypes from './windowbox';
@@ -28,7 +28,8 @@ import type * as windowboxTypes from './windowbox';
  * The frame's pixels a picture holds past the window's box on each side, for the eye's next steps. The widest first: a target too small for it
  * takes the next. (By fours: the picture's scale goes in quarters, so its pixels stay at the same places in the window's.)
  */
-const MARGINS = [32, 16, 8, 0];
+const WIDEST = 32,
+  MARGINS = [WIDEST, 16, 8, 0];
 /** The frame's pixels a picture may miss at the window's edge: they show its last row. */
 const SLACK_PX = 3;
 
@@ -45,8 +46,8 @@ export abstract class CityFlow extends CityDraw {
   abstract readonly mesh: quadTypes.QuadMesh;
   abstract readonly detail: detailTypes.CityDetail;
   protected readonly pace = new Pace();
-  /** May a moving eye see its last picture warped while the frames come fast? Off: thin edges differ a little then, so each frame is drawn. */
-  protected warps = false;
+  /** May a moving eye see its last picture warped while the frames come fast (the owner's call, 2026-12-26)? Off: each frame is drawn. */
+  protected warps = true;
   /** The picture the window shows, and the one under way (the scene holds its frame until it is done). */
   protected plate: warpTypes.Plate | null = null;
   protected run: Run | null = null;
@@ -89,8 +90,7 @@ export abstract class CityFlow extends CityDraw {
 
   /** What is noted of a picture drawn now (`cam`: as the city's camera stands) for the room camera `eye`. */
   private plateFor(eye: threeTypes.PerspectiveCamera, frame: string): warpTypes.Plate {
-    const { near, far } = this.cam;
-    return { clip: seenBy(this.cam), near, far, eye: seenBy(eye), frame, deep: this.warping };
+    return { clip: seenBy(this.cam), eye: seenBy(eye), frame };
   }
 
   /** A moving eye sees its last picture warped now. */
@@ -102,14 +102,13 @@ export abstract class CityFlow extends CityDraw {
   protected paint(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, look: Look): void {
     const size = this.pictureSize(look, look.crop),
       { sun } = this.lights;
-    const target = this.picture.fit(size);
+    const target = this.picture.fit(size, this.warps ? 2 * WIDEST * size.ss : 0);
     const shadowNow = this.stage({ ...look, size });
     this.skies(renderer);
     const was = renderer.getRenderTarget(),
       plate = this.plateFor(look.camera, look.frame);
     sun.shadow.autoUpdate = shadowNow;
     CityDraw.clear(renderer, target, size);
-    target.resolveDepthBuffer = plate.deep;
     renderer.render(this.scene, this.cam);
     sun.shadow.autoUpdate = false;
     if (shadowNow) {
@@ -141,8 +140,6 @@ export abstract class CityFlow extends CityDraw {
     u.ss.value = size.ss;
     u.inv.value.set(1 / target.width, 1 / target.height);
     u.fit.value.set(size.rw / target.width, size.rh / target.height);
-    u.tDepth.value = plate.deep ? target.depthTexture : null;
-    u.depthK.value.set(...depthOfPlate(plate));
   }
 
   /** Notes this frame's eye for the pictures to come. `follows`: the last frame drew too. */
@@ -165,6 +162,10 @@ export abstract class CityFlow extends CityDraw {
     }
     if (!this.run && (this.age >= this.every || !nearly(plate.eye, this.eye.now))) {
       if (this.sunMap.due(this.lights.sun.castShadow, this.lights.sun.intensity)) {
+        // (a picture a frame: no frame goes without its own, so the map is drawn with it)
+        if (this.every === 1) {
+          return false;
+        }
         this.sunAlone(renderer);
       } else if (!this.begin(renderer, look)) {
         return false;
@@ -193,7 +194,8 @@ export abstract class CityFlow extends CityDraw {
     if (!seen) {
       return false;
     }
-    for (const px of this.warping ? MARGINS : [0]) {
+    // (a picture done in this frame is not seen by a later eye: no margin)
+    for (const px of this.warping && n > 1 ? MARGINS : [0]) {
       const crop = growCrop(seen, px),
         size = this.pictureSize(look, crop),
         target = this.picture.under(size);
@@ -222,7 +224,7 @@ export abstract class CityFlow extends CityDraw {
 
   /** Draws the next share of the picture under way; after the last one the window has it. */
   private step(renderer: threeTypes.WebGLRenderer, look: Look, run: Run): void {
-    const { target, plate } = run,
+    const { target } = run,
       { samples } = target,
       { last } = this.slices,
       was = renderer.getRenderTarget(),
@@ -232,7 +234,6 @@ export abstract class CityFlow extends CityDraw {
     // (three copies the samples to the texture after each draw. The window reads the last picture there until this one is whole: a target with
     // no samples to its name is not copied)
     target.samples = last ? samples : 0;
-    target.resolveDepthBuffer = plate.deep;
     this.slices.next(() => {
       renderer.render(this.scene, this.cam);
     });
@@ -276,9 +277,6 @@ export abstract class CityFlow extends CityDraw {
   private reaches(plate: warpTypes.Plate, { camera, crop, fw, fh }: Look): boolean {
     if (nearly(plate.eye, this.eye.now)) {
       return true;
-    }
-    if (!plate.deep) {
-      return false;
     }
     const c = this.seenFrom;
     poseOutside(c, camera);

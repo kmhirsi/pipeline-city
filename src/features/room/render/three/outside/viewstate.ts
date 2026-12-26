@@ -22,10 +22,11 @@ import { SunMap } from './sunmap';
 import { Traffic } from './traffic';
 
 /**
- * While the eye holds still the picture is drawn each this many frames: the traffic, the leaves, the clouds and the steam move on slowly at
- * that distance. An eye that moves the window's box by `HOLD_PX` (the frame's pixels) or more has it drawn again at once.
+ * The picture is drawn each this many frames: all of them, so the traffic moves as smoothly as the room (the owner's call, 2026-12-26; each
+ * third one, a car at speed was seen to jump). On a screen of very fast frames (`Pace.rapid`) it takes two: still 50 pictures a second or more.
  */
-export const EVERY = 3;
+export const EVERY = 1,
+  RAPID_EVERY = 2;
 
 export class ViewState {
   /** Read and set by the `?debug` layers (`app/debug/city-layers.ts`), not by other callers. */

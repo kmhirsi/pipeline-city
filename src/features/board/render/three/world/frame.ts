@@ -26,6 +26,7 @@ export function frame(w: World, now: number): void {
     ratio = stage.renderer.getPixelRatio();
   clock.last = now;
   clock.gt += dt * 1000 * speed.value;
+  clock.air += dt * 1000 * Math.min(1, speed.value);
   swapNext(w);
   const s = snapshot.peek();
   viewStep(w, s, { now, dt });
@@ -40,7 +41,7 @@ export function frame(w: World, now: number): void {
   if (warmStep(w, now)) {
     return;
   }
-  const still = stillStep(w, { now, on: s !== null, g, eye });
+  const still = stillStep(w, { now, on: s !== null, msaa: g.msaa, eye });
   const draw = drawStep(w, { now, g, near: eye.near, gain: eye.gain });
   if (still && draw) {
     keepStill(w);

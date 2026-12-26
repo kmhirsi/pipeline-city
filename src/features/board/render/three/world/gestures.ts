@@ -4,9 +4,8 @@ import type { PadHost } from '@/core/render/three/pad';
 import type { Drag3D } from '../drag3d';
 import { clickAt } from './click';
 import { focusAt } from './focus';
-import { beginMove, panMove, turnMove, twistMove } from './moves';
+import { beginMove, endMove, panMove, turnMove, twistMove } from './moves';
 import { pressAt } from './press';
-import { settle } from './view';
 import { zoomToward } from './zoom';
 import type { Scope } from './world';
 
@@ -23,16 +22,13 @@ export const gestures = (s: Scope, lift: Drag3D): PadHost => ({
     turnMove(s, dx, dy);
   },
   zoom: (k, at) => {
-    zoomToward(s, { clientX: at.x, clientY: at.y }, { k, at: s.grip.pinchAt });
+    zoomToward(s, { clientX: at.x, clientY: at.y }, { k, on: s.grip.pinch });
   },
   twist: (rad) => {
     twistMove(s, rad);
   },
   end: () => {
-    s.grip.grabZ = undefined;
-    s.grip.pinchAt = undefined;
-    s.grip.turning = null;
-    settle(s);
+    endMove(s);
   },
   tap: (_at, e) => {
     clickAt(s, e);

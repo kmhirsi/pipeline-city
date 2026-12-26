@@ -1,5 +1,5 @@
 // The city's picture (`view.ts`): its supersampled target, and the camera outside that draws it.
-import { DepthTexture, HalfFloatType, Quaternion, Vector3, WebGLRenderTarget } from 'three';
+import { HalfFloatType, Quaternion, Vector3, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
 import { toOutside, M, VIEW_TURN } from './plan';
 import type { Crop } from './windowbox';
@@ -27,14 +27,9 @@ export const sizeOf = (crop: Crop, ss: number, ms: number): PictureSize => ({
 export const GROW = 256;
 const stepUp = (px: number): number => Math.ceil(px / GROW) * GROW;
 
-// (the depth is copied out of the samples only for a picture that a moving eye may take: the copy covers the whole target)
+// (its depth is never copied out of the samples: that copy holds the driver. How far a point is stands in the alpha, `away.ts`)
 const targetOf = (w: number, h: number, ms: number): WebGLRenderTarget =>
-  new WebGLRenderTarget(w, h, {
-    type: HalfFloatType,
-    samples: ms,
-    resolveDepthBuffer: false,
-    depthTexture: new DepthTexture(w, h),
-  });
+  new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: ms, resolveDepthBuffer: false });
 
 export class CityPicture {
   target: WebGLRenderTarget | null = null;
@@ -44,10 +39,14 @@ export class CityPicture {
 
   /**
    * The target for a picture of this size: within one scale it only grows, and by whole steps (`GROW`), so a flight does not make a new one
-   * each frame; a change of scale (the `flat` toggle) takes the size it needs, and frees the old.
+   * each frame; a change of scale (the `flat` toggle) takes the size it needs, and frees the old. `spare`: pixels it has over the picture each
+   * way, for the margin of a moving eye's (`MARGINS` in `cityflow.ts`).
    */
-  fit({ rw, rh, ss, ms }: PictureSize): WebGLRenderTarget {
-    const t = this.target;
+  fit(size: PictureSize, spare = 0): WebGLRenderTarget {
+    const { ss, ms } = size,
+      rw = size.rw + spare,
+      rh = size.rh + spare,
+      t = this.target;
     if (t && this.ss === ss && t.width >= rw && t.height >= rh && t.samples === ms) {
       return t;
     }
@@ -86,10 +85,8 @@ export class CityPicture {
   }
 
   private drop(): void {
-    for (const t of [this.target, this.next]) {
-      t?.depthTexture?.dispose();
-      t?.dispose();
-    }
+    this.target?.dispose();
+    this.next?.dispose();
     this.next = null;
   }
 

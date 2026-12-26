@@ -1,5 +1,5 @@
 // What the room allows of the orbit camera (docs/render/interact.md "Camera"): the free stretch of the line of sight among the walls and
-// the furniture, and the view moved to keep the eye in it. How far a turn may go: `turnreach.ts`. Pure maths.
+// the furniture, and the view moved to keep the eye in it. The player's own moves: `freelook.ts`. Pure maths.
 import { LIMITS, NEAR, distanceOf } from './camera';
 import type * as cameraTypes from './camera';
 

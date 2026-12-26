@@ -1,12 +1,12 @@
 // The frame's eye (board3d.ts): it adapts, as a camera's exposure does (`src/features/room/light.md`), set in the room's views and metered
 // from the board view in; and the still of the room the next boot screen shows.
-import type { Graphics } from '@/app/graphics';
 import { saveStill } from '@/app/boot';
 import { applyView, distanceOf, heightAt, settled } from '@/core/render/three/camera';
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
 import { DAY_HIGH, KEY_DAY, LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS, STILL_REST_MS } from './consts';
+import { machineHeight } from './machineview';
 import { moving } from './partplay';
 import { aspect, overview } from './view';
 import type { World } from './world';
@@ -40,10 +40,10 @@ const eyeAt = (w: World, nr: number, day: number): void => {
   );
 };
 
-/** (How near the eye is, by the height shown at `LOOK_Z`: the same picture reads the same whatever its target.) */
+/** (How near the eye is, by the height shown at the machine: the same picture reads the same whatever its target.) */
 export const eyeStep = (w: World, hour: number): Eye => {
   const { post } = w.stage;
-  const seenH = heightAt(w.cam.view, LOOK_Z),
+  const seenH = machineHeight(w.cam.view),
     { dark } = w.live.lens;
   // (the local eye is out while the power lens darkens the picture, or it would lift the dark back up)
   post.setDark(dark);
@@ -65,7 +65,8 @@ const resting = ({ cam, grip, hands, held }: World): boolean => {
   const { kind } = hands.hand;
   return (
     !cam.flying &&
-    grip.turning === null &&
+    !grip.busy &&
+    !grip.walked &&
     settled(cam.view, cam.goal) &&
     !moving(held.moves) &&
     !hands.lift.busy &&
@@ -80,7 +81,7 @@ const resting = ({ cam, grip, hands, held }: World): boolean => {
  * its own, before the frame's (which paints over it), in the same task: the buffer is not kept, so it is copied right after the draw.
  * (not while the power lens darkens the picture: the title would show the dark)
  */
-export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; eye: Eye }): boolean => {
+export const stillStep = (w: World, p: { now: number; on: boolean; msaa: number; eye: Eye }): boolean => {
   const { stage, clock, cam } = w,
     { now, eye } = p,
     { camera, renderer, scene, post } = stage;
@@ -102,7 +103,7 @@ export const stillStep = (w: World, p: { now: number; on: boolean; g: Graphics; 
   post.setReach(h);
   eyeAt(w, nr, eye.day);
   const focus = { at: distanceOf(ov), shows: ov.height };
-  w.held.room?.drawOutside(renderer, scene, { camera, samples: p.g.msaa, focus, gain: gainOf(w, nr, eye.day) });
+  w.held.room?.drawOutside(renderer, scene, { camera, samples: p.msaa, focus, gain: gainOf(w, nr, eye.day) });
   post.render();
   void saveStill(stage.canvas);
   applyView(camera, cam.view, aspect(w));

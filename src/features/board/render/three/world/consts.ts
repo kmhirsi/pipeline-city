@@ -4,6 +4,8 @@ import { LIMITS } from '@/core/render/three/camera';
 import { OUTSIDE_CABLES } from '@/features/board/sim/cableList';
 
 export const ROOM_ANGLE = { yaw: 0, pitch: 0.09, fov: 26 };
+/** The lens a zoom out from a close view's narrow one opens to, by and by (`zoomFrom`). */
+export const ROOM_LENS = 29;
 export const FLAT = { yaw: 0, pitch: 0, fov: 14 };
 /** The view onto a part that lies on a shelf (`Rail.lie`): from the front, tilted down as far as the camera goes. */
 export const LIE = { yaw: 0, pitch: LIMITS.pitchMax, fov: 20 };

@@ -44,14 +44,14 @@ export interface RoomStep {
 
 export interface RoomFrame {
   hour: number;
-  lamp: boolean;
-  blind: boolean;
   screen: Screen;
   /** The tier of the router on its spot (1 to 4), or 0 for none. */
   router: number;
   /** The ISP plan's tier (0 to 5). */
   isp: number;
+  /** The game's clock (s), and the background's (the city, the cup's steam), which a fast game does not speed up. Missing: the game's. */
   t: number;
+  air?: number;
   /** The game's tick (null: no game): a load or a new game shows as a step back or a long step on, and nothing in the room moves for it (`arrive.ts`). */
   tick?: number | null;
   /** The lights of the router's jacks, from the link's frames (`network/render/jackleds.ts`): the first LAN jack, which the PC's lead goes into, and the WAN jack. All out when missing. */
@@ -86,8 +86,6 @@ export class RoomParts {
   /** The detail of the city in the window (`setCityDetail`). */
   cityDetail: CityDetail = 'high';
   window!: Group;
-  blinds: Mesh[] = [];
-  blindK = 0;
   sunKey = -1;
   keysKey = '';
   lamp!: Lamp;

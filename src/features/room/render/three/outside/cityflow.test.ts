@@ -109,9 +109,6 @@ describe('the picture over the frames', () => {
   });
 
   it('shows a moving eye its last picture from where it is now,while the next one is drawn in shares', () => {
-    // (the first frame of a move at speed is whole: only then does a picture keep its depth)
-    cam.position.x += 0.005;
-    frame(true);
     const whole = drew.flat().length;
     for (let i = 0; i < 2 * LOW_EVERY; i++) {
       cam.position.x += 0.005;

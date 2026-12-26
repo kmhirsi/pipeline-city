@@ -1,5 +1,5 @@
-// The room's frame: the keys' letters, the hour's sky and sun, the blinds, the window's light, the evening's lamps, the screen, the router and the
-// ISP's port, and the tea's steam.
+// The room's frame: the keys' letters, the hour's sky and sun, the window's light, the evening's lamps, the screen, the router and the ISP's
+// port, and the tea's steam.
 import { STRIP_STAND_IN } from '../furniture/strips';
 import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
@@ -8,10 +8,10 @@ import { daylight } from '../roomplan';
 import { ARC_LM, DESK_LM, LANTERN_LM, PICTURE_LM, SCONCE_LM, STRIP_NITS, lumens, nits, smooth } from './consts';
 import { deviceStep } from './devicestep';
 import { mailStep } from './keys';
-import { blindsStep, skyStep, windowLight } from './sky';
+import { skyStep, windowLight } from './sky';
 import type { RoomFrame, RoomParts } from './types';
 
-/** The daylight through the lanterns' paper at noon with the blinds up (`PAPER_DAY`): pale paper, well under the bloom's threshold. */
+/** The daylight through the lanterns' paper at noon (`PAPER_DAY`): pale paper, well under the bloom's threshold. */
 const PAPER_DAY_K = 0.24;
 /**
  * The arc lamp by day, as a share of its evening light: its paper stays a warm tan (the north star's is, at noon), and the machine under it
@@ -28,11 +28,11 @@ interface Evening {
   bedside: number;
 }
 
-/** The desk lamp, the player's (a lamp is as bright by day as by night: the camera does not adapt). */
-function deskLamp(room: RoomParts, on: boolean): void {
-  room.lampLight.intensity = on ? lumens(DESK_LM, room.lampLight.angle) : 0;
-  room.lamp.bulb.emissiveIntensity = on ? 3 : 0.05;
-  room.lamp.inner.emissiveIntensity = on ? 0.6 : 0;
+/** The desk lamp: always on, as bright by day as by night (the camera does not adapt). */
+function deskLamp(room: RoomParts): void {
+  room.lampLight.intensity = lumens(DESK_LM, room.lampLight.angle);
+  room.lamp.bulb.emissiveIntensity = 3;
+  room.lamp.inner.emissiveIntensity = 0.6;
 }
 
 /** At dusk the floor lantern and the shelves' strips; capped strips light the books as a line light of their own (`stripLit`). */
@@ -100,14 +100,14 @@ export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
   mailStep(room, f.t, dt);
   const day = daylight(f.hour),
     hour = { hour: f.hour, day, night: 1 - day };
-  room.outside.frame(f.hour, f.t);
+  const air = f.air ?? f.t;
+  room.outside.frame(f.hour, air);
   skyStep(room, hour);
-  const open = blindsStep(room, f.blind, dt);
-  windowLight(room, hour, open);
-  PAPER_DAY.value = PAPER_DAY_K * day * open;
-  deskLamp(room, f.lamp);
+  windowLight(room, hour);
+  PAPER_DAY.value = PAPER_DAY_K * day;
+  deskLamp(room);
   const { dusk, led, bedside } = eveningLamps(room, f.hour);
-  room.lightKey = `${room.sunKey >> 1}|${f.lamp}|${Math.round(room.blindK * 6)}|${f.screen.powered}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
+  room.lightKey = `${room.sunKey >> 1}|${f.screen.powered}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
   deviceStep(room, f, dt);
-  steam(room.cup, f.t);
+  steam(room.cup, air);
 }

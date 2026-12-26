@@ -4,6 +4,7 @@ import { toggleStatusOverlay } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
 import { netLensReady } from '@/features/network/render/netvis';
 import { cancelFlight, flyToBoard, flyToCpu, flyToGpu, flyToRoom } from './flights';
+import { listenWalk } from './walk';
 import type { Scope } from './world';
 
 /** The N key: the network lens, once there is a network to light (a lens that is on can always be turned off). */
@@ -35,7 +36,7 @@ const viewKey = (s: Scope, k: string): void => {
   }
 };
 
-/** The keys, on the window. */
+/** The keys, on the window; the walk's too. */
 export function listenKeys(s: Scope): void {
   const onKey = (e: KeyboardEvent): void => {
     if (s.cam.menu) {
@@ -67,4 +68,5 @@ export function listenKeys(s: Scope): void {
     viewKey(s, k);
   };
   globalThis.addEventListener('keydown', onKey);
+  listenWalk(s);
 }

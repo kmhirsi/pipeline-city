@@ -19,7 +19,6 @@ import {
 } from './camera';
 import type * as cameraTypes from './camera';
 import { keepInside, keepWhole, reach, sight } from './sight';
-import { turnReach } from './turnreach';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -61,11 +60,6 @@ const eyeNear = (v: cameraTypes.OrbitView, b: cameraTypes.Room, gap: number) => 
     e.x > b.x0 - gap && e.x < b.x1 + gap && e.y > b.y0 - gap && e.y < b.y1 + gap && e.z > b.z0 - gap && e.z < b.z1 + gap
   );
 };
-/** The fit a turn is checked with: kept in the room `r` and out of its blocks, restoring the height. */
-const fit =
-  (r: cameraTypes.Room, blocks: cameraTypes.Room[] = []) =>
-  (v: cameraTypes.OrbitView) =>
-    keepInside(v, r, { restore: true, blocks });
 /** Where a point is on a screen 900 px tall (px from the top), for a view looking straight on: its target is at the middle. */
 const screenY = (v: cameraTypes.OrbitView, y: number) => 450 - (y - v.y) / (v.height / 900);
 
@@ -317,56 +311,6 @@ describe('3D camera', () => {
         back = { ...V, x: 0, y: -5000, z: 9950, height: 8000, fov: 26 };
       expect(sight(back, short, { blocks: [B] })).toStrictEqual([0, expect.closeTo(50)]);
       expect(sight({ ...back, z: 12_000 }, short, { blocks: [B] })).toStrictEqual([1000, 1000]);
-    });
-
-    describe('a turn that the room stops', () => {
-      const walled: cameraTypes.Room = { x0: -5000, x1: 5000, y0: -2000, y1: 3000, z0: 500, z1: 8000 };
-
-      it('goes all the way when the room leaves the eye its place', () => {
-        const base = { ...V, x: 0, y: 0, z: 4000, height: 1000, fov: 26 };
-        const got = turnReach(base, { from: { yaw: 0, pitch: 0 }, to: { yaw: 0.5, pitch: 0.3 } }, { fit: fit(walled) });
-        expect(got).toStrictEqual({ yaw: 0.5, pitch: 0.3 });
-      });
-
-      it('stops at a wall the target is at, not shrinking the view into it', () => {
-        // the target 500 east of the west wall: a turn that puts the eye west of the wall would shrink the view to nothing
-        const base = { ...V, x: -4500, y: 0, z: 4000, height: 1000, fov: 26 },
-          f = fit(walled),
-          ref = f(base).height;
-        const got = turnReach(base, { from: { yaw: 0, pitch: 0 }, to: { yaw: -1, pitch: 0 } }, { fit: f, ref });
-        expect(got.yaw).toBeGreaterThan(-0.6);
-        expect(got.yaw).toBeLessThan(-0.2);
-        const k = f({ ...base, ...got });
-        expect(k.height).toBeGreaterThan(ref * 0.79);
-        expect(k.height).toBeLessThan(ref * 1.26);
-        // the other way is free
-        const free = turnReach(base, { from: { yaw: 0, pitch: 0 }, to: { yaw: 1, pitch: 0 } }, { fit: f, ref });
-        expect(free.yaw).toBe(1);
-      });
-
-      it('slides along the stop: the pitch goes on when the yaw cannot', () => {
-        const base = { ...V, x: -4500, y: 0, z: 4000, height: 1000, fov: 26 },
-          f = fit(walled),
-          ref = f(base).height;
-        const stop = turnReach(base, { from: { yaw: 0, pitch: 0 }, to: { yaw: -1, pitch: 0 } }, { fit: f, ref });
-        const got = turnReach(base, { from: stop, to: { yaw: stop.yaw - 0.5, pitch: 0.4 } }, { fit: f, ref });
-        expect(got.pitch).toBeGreaterThan(0.2);
-        expect(got.yaw).toBeGreaterThan(stop.yaw - 0.05);
-      });
-
-      it('never puts the eye on the far side of a block', () => {
-        const wide: cameraTypes.Room = { x0: -50_000, x1: 50_000, y0: -20_000, y1: 20_000, z0: 0, z1: 60_000 };
-        // the target on the near face of the cupboard, looked at from the south: a turn through the cupboard would throw the eye to its north
-        const base = { ...V, x: 0, y: -5000, z: 9950, height: 1000, fov: 26 },
-          f = fit(wide, [B]),
-          ref = f(base).height;
-        for (const yaw of [-1.1, -0.5, 0.5, 1.1]) {
-          const got = turnReach(base, { from: { yaw: 0, pitch: 0 }, to: { yaw, pitch: 0 } }, { fit: f, ref }),
-            k = f({ ...base, ...got });
-          expect(k.height).toBeGreaterThan(ref * 0.79);
-          expect(k.height).toBeLessThan(ref * 1.26);
-        }
-      });
     });
 
     it('sizes the near plane for a wide room view', () => {

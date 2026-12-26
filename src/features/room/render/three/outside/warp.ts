@@ -4,18 +4,14 @@
 import { Matrix4, Vector4 } from 'three';
 import type * as threeTypes from 'three';
 
-/** A finished picture: from where it was drawn, and what its target holds. */
+/** A finished picture: from where it was drawn, and for which frame. */
 export interface Plate {
   /** From the city's metres to the picture (its camera's projection and view). */
   clip: Matrix4;
-  near: number;
-  far: number;
   /** The room camera's projection and view it was drawn for. */
   eye: Matrix4;
   /** The frame it was drawn for (its size and samples). */
   frame: string;
-  /** The target holds the picture's depth. */
-  deep: boolean;
 }
 
 /** From the world to a camera's picture: its projection and view. */
@@ -68,22 +64,21 @@ const STEPS = 8;
 /**
  * `plateAt(p)`: where the picture (0 to 1 each way) has what shows at `p` of the frame (-1 to 1). It walks along the points that could show
  * there, from the nearest on, to the first that the picture's depth has; with none (the picture did not see past an edge), the farthest
- * thing it met.
+ * thing it met. It reads the quad's `tOut` and `inv`.
  */
 export const WARP_FN = /* glsl */ `
-uniform sampler2D tDepth;
 uniform mat4 warp;
-uniform vec3 depthK;
 uniform vec2 fit;
 const float S_NEAR = ${(1 / NEAREST).toFixed(4)}, S_STEP = S_NEAR / ${STEPS}.0;
 vec2 plateOf(vec4 a, vec4 b, float s) {
   vec4 q = a + b * s;
   return q.xy / q.w * 0.5 + 0.5;
 }
-/** One over the depth (from this frame's eye) of what the picture has at u. */
+/** One over the depth (from this frame's eye) of what the picture has at u: from the picture's own, in its alpha (\`away.ts\`). */
 float nearAt(vec4 a, vec4 b, vec2 u) {
-  float w = depthK.x / (depthK.y - texture2D(tDepth, u * fit).r * depthK.z);
-  return a.w / max(w - b.w, 1e-3);
+  vec2 px = fit / inv;
+  float k = texelFetch(tOut, ivec2(clamp(u * px, vec2(0.0), px - 1.0)), 0).a;
+  return a.w * k / max(1.0 - b.w * k, 1e-3);
 }
 vec2 plateAt(vec2 p) {
   vec4 a = warp * vec4(p, 1.0, 0.0), b = warp[3];
@@ -98,10 +93,3 @@ vec2 plateAt(vec2 p) {
   }
   return plateOf(a, b, back);
 }`;
-
-/** The depth's uniform (`depthK`): the picture's distance is `x / (y - depth * z)`. */
-export const depthOfPlate = ({ near, far }: Pick<Plate, 'near' | 'far'>): [number, number, number] => [
-  near * far,
-  far,
-  far - near,
-];

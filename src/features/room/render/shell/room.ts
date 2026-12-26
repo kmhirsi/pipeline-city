@@ -6,8 +6,8 @@ import * as layout from '@/features/board/render/layout/layout';
 
 // The room the machine lives in (docs/render/room/room.md "The room"): a bedroom wall, a long desk and what stands on it, seen from the front
 // like the rest of the world. It is all scenery behind the machine: one static art container plus a few live parts (the sky in
-// the window, the wall's light, the lamp's glow, the mug's steam) that follow the game clock. The lamp and the
-// window blind are the only things that answer a click.
+// the window, the wall's light, the lamp's glow, the mug's steam) that follow the game clock. None of
+// it answers a click.
 
 /** The desk's slab and the height of the space under it, and the feet the case stands on (all in `layout.ts`: the monitor, the riser, the router and the plates follow the same desk top). */
 export const DESK = { slab: layout.DESK_SLAB, under: layout.DESK_UNDER };
@@ -41,9 +41,9 @@ export interface RoomGeo {
   desk: { x0: number; x1: number };
   /** The mug's centre x (east of the case; the steam rises from it). */
   mug: number;
-  /** The window (its glass) and the blind that covers it. */
+  /** The window (its glass). */
   window: layout.Rect;
-  /** The desk lamp: its base x, and the box that answers a click. */
+  /** The desk lamp: its base x, its joints and the box it fills. */
   lamp: { x: number; head: { x: number; y: number }; mouth: { x: number; y: number }; rect: layout.Rect };
   /** The corner of the router shelf (the room draws the plank under the router). */
   top: number;
@@ -138,8 +138,8 @@ export function roomGeo(): RoomGeo {
   };
 }
 
-export { isRoomId, roomClick, roomDebug, roomState } from './roomstate';
-export type { RoomState } from './roomstate';
+/** Dev and tests: pin the hour of the day (null follows the game clock). */
+export const roomDebug: { hour: number | null } = { hour: null };
 
 // ---- time of day: one day is `DAY_S` seconds of game time, and the first view is the evening ----
 export const DAY_S = 1800;

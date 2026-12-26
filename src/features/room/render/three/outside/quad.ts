@@ -129,11 +129,9 @@ const quadUniforms = (env: threeTypes.Texture, glass: number) => ({
   inv: { value: new Vector2(1, 1) },
   live: { value: 0 },
   ss: { value: 1 },
-  // the picture seen from another eye than its own (`warp.ts`): on or off, the way to it, its depth, its share of the target, the frame's size
+  // the picture seen from another eye than its own (`warp.ts`): on or off, the way to it, its share of the target, the frame's size
   warped: { value: 0 },
   warp: { value: new Matrix4() },
-  tDepth: noTexture(),
-  depthK: { value: new Vector3() },
   fit: { value: new Vector2(1, 1) },
   frame: { value: new Vector2(1, 1) },
   tSoft: noTexture(),

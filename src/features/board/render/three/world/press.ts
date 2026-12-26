@@ -1,5 +1,6 @@
 // A press in the game's view (board3d.ts, the pad's `press`): what a drag from it lifts. A plug or a key as the pointer moves; an installed part
 // on a mouse drag when it is small and the machine is off, else after a hold.
+import { selected } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import type { Grab } from '@/core/render/three/pad';
 import type { Pt } from '@/core/render/three/gesture';
@@ -8,8 +9,7 @@ import { fillsScreen, giveUp } from '../presslift';
 import { anchorsOf } from './anchors';
 import { cancelFlight } from './flights';
 import { idAt } from './pointer';
-import type { Scope } from './world';
-import type { Drag3D } from './types';
+import type { Drag3D, Scope } from './types';
 
 /** `Drag3D` took the pointer: the canvas lets it go. False: refused (it said why), the press goes on as a pan. */
 const taken = (s: Scope, ok: boolean, e: PointerEvent): boolean => {
@@ -23,10 +23,27 @@ const taken = (s: Scope, ok: boolean, e: PointerEvent): boolean => {
 const liftGrab = (lift: Drag3D, grab: string, ev: PointerEvent): boolean =>
   grab.startsWith('key:') ? lift.beginKey(Number(grab.slice(4)), ev) : lift.beginCable(grab.slice(6), ev);
 
+/** Is this thing fitted: a part in its socket, a plug that is in, the key in the port? A loose plug and a key of the heap are not. */
+export const fitted = (id: string): boolean => {
+  const s = snapshot.peek();
+  if (id.startsWith('cable.')) {
+    return s?.cables.find((c) => c.id === id.slice(6))?.connected === true;
+  }
+  return id.startsWith('key:') ? s?.plugged?.id === Number(id.slice(4)) : deviceOf(id, s) !== null;
+};
+
+/** Has the player picked it with a click (its card is open)? */
+const picked = (id: string): boolean => {
+  const s = snapshot.peek(),
+    now = selected.peek();
+  return now !== null && (now === id || (deviceOf(id, s)?.id ?? id) === deviceOf(now, s)?.id);
+};
+
 /**
- * The press at `at`: a plug or a key lifts as the pointer moves, a finger's too (it is small, and a press on it means to take it). An installed part: a mouse drag on a small one lifts it. On a finger, on a part that fills the screen
- * and on a machine that runs, a drag pans over it (as over the empty board), and holding on it lifts it (or says why it cannot be: the machine
- * must be off).
+ * The press at `at`. A loose plug and a key lift as the pointer moves: they are small, and a press on one means to take it. What is fitted stays where it is
+ * under a drag, which moves the view as it does over the empty board: the player looks round the machine all the time and takes a part out now and then. To
+ * take it out with a mouse, click it, then drag it; with a finger, hold on it, then drag. A picked part that fills the screen, and one of a machine that runs,
+ * lifts after a hold (or says why it cannot be: the machine must be off).
  */
 export function pressAt(s: Scope, lift: Drag3D, p: { at: Pt; e: PointerEvent }): Grab | null {
   cancelFlight(s);
@@ -35,9 +52,15 @@ export function pressAt(s: Scope, lift: Drag3D, p: { at: Pt; e: PointerEvent }):
   if (id === null || id === '') {
     return null;
   }
+  const mouse = p.e.pointerType === 'mouse',
+    free = !fitted(id) || picked(id);
+  // (a mouse has the click to pick a thing with: a drag, or a button held a little long, on a thing that is not picked moves the view and nothing else)
+  if (mouse && !free) {
+    return null;
+  }
   if (id.startsWith('cable.') || id.startsWith('key:')) {
     return {
-      eager: true,
+      eager: free,
       lift: (ev) => taken(s, liftGrab(lift, id, ev), ev),
     };
   }
@@ -46,10 +69,7 @@ export function pressAt(s: Scope, lift: Drag3D, p: { at: Pt; e: PointerEvent }):
     return null;
   }
   return {
-    eager:
-      p.e.pointerType === 'mouse' &&
-      snapshot.peek()?.powered !== true &&
-      !fillsScreen(anchorsOf(s, dev.id)[0], s.stage),
+    eager: mouse && snapshot.peek()?.powered !== true && !fillsScreen(anchorsOf(s, dev.id)[0], s.stage),
     lift: (ev) => taken(s, lift.beginDevice(dev, ev), ev),
   };
 }

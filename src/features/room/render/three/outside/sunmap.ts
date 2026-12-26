@@ -22,8 +22,8 @@ export function shadowSize(sun: DirectionalLight, level: number): void {
   sh.radius = 2;
 }
 
-/** The sun's steps an hour: its map is drawn again on each (3 game minutes). */
-const SUN_STEPS = 20;
+/** The sun's steps an hour (one a minute of the day): the light is set and its map is drawn again on each, so the shadows creep and do not hop. */
+export const SUN_STEPS = 60;
 
 export class SunMap {
   /** The sun's step at the last `frame`. */

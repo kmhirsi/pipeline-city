@@ -17,7 +17,7 @@ import { CityFlow } from './cityflow';
 import { LOW_EVERY, cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
 import { disposeKit } from './kit';
-import { shadowSize } from './sunmap';
+import { SUN_STEPS, shadowSize } from './sunmap';
 import { buildings } from './plan';
 import { heldTint, windowQuad } from './quad';
 import type * as quadTypes from './quad';
@@ -26,7 +26,7 @@ import type * as signlightTypes from './signlight';
 import { skyUniformsOf } from './sky';
 import { disposeGeometries } from './parts';
 import { massSteps } from './towers/rings';
-import { EVERY } from './viewstate';
+import { EVERY, RAPID_EVERY } from './viewstate';
 import type { Look, MakeOptions, Shot, ViewOptions } from './viewtypes';
 import { cropOf, driftOf, screenBox } from './windowbox';
 
@@ -147,7 +147,8 @@ export class OutsideView extends CityFlow {
     const slow = this.pace.tick();
     // a picture under way holds the scene as it began, so all its shares are of one moment (`cityflow.ts`)
     if (!this.run) {
-      this.every = this.cuts.cadence || (this.detail === 'medium' && slow) ? LOW_EVERY : EVERY;
+      const every = this.pace.rapid ? RAPID_EVERY : EVERY;
+      this.every = this.cuts.cadence || (this.detail === 'medium' && slow) ? LOW_EVERY : every;
       this.apply(hour, t);
     }
   }
@@ -163,7 +164,7 @@ export class OutsideView extends CityFlow {
     this.facade.time.value = clock;
     this.haze.hzTime.value = clock;
     this.clock = clock;
-    const key = Math.round(hour * 30);
+    const key = Math.round(hour * SUN_STEPS);
     if (key === this.key) {
       return;
     }

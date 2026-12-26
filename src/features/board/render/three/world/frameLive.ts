@@ -1,14 +1,14 @@
 // The frame's live layers (board3d.ts): the machine's detail, the dies' replay at the game's pace, the particles, the lenses, the board's
 // traffic, the tutorial's cues, the bakes, and the room at its hour.
 import { speed, zoomSlowOn, zoomSlowdown } from '@/app/store';
-import type { Graphics } from '@/app/graphics';
-import type { Snapshot } from '@/worker/protocol';
 import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
-import { hourAt, roomDebug, roomState } from '@/features/room/render/shell/room';
+import { hourAt, roomDebug } from '@/features/room/render/shell/room';
 import { keyInAir } from '@/features/room/render/three/room3d/keys';
 import { showKey } from '../machine/rigs';
+import { atMachine } from './machineview';
+import type { Graphics, Snapshot } from './types';
 import type { World } from './world';
 
 /** What a step of the frame reads: the snapshot, the step (s), the pixel ratio and the settings. */
@@ -25,7 +25,8 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
     { camera, H } = stage;
   held.machine?.lod(camera, H, ratio * (TEXTURE_LEVELS[g.textures] ?? 1));
   const scale = worldPace(speed.peek()),
-    pace = zoomSlowOn.peek() ? zoomSlow(H / cam.view.height, CYCLES_PER_SEC, scale) : scale,
+    slow = zoomSlowOn.peek() && atMachine(cam.view),
+    pace = slow ? zoomSlow(H / cam.view.height, CYCLES_PER_SEC, scale) : scale,
     note = scale > 0 ? Math.round((pace / scale) * 100) / 100 : 1;
   if (zoomSlowdown.peek() !== note) {
     zoomSlowdown.value = note;
@@ -54,18 +55,17 @@ const netOf = (s: Snapshot | null) => ({
   isp: Number(/\d+$/u.exec(s?.net?.isp?.id ?? '')?.[0] ?? 0),
 });
 
-/** The room at its hour (on the game's clock: it holds while paused); the Ethernet jacks' lights as they stand (`LinkLeds.step`). */
+/** The room at its hour (real time at any game speed, held in a pause: `Clock.air`); the Ethernet jacks' lights as they stand (`LinkLeds.step`). */
 const roomStep = (w: World, { s, dt }: Step): { hour: number; net: ReturnType<World['live']['leds']['step']> } => {
-  const hour = roomDebug.hour ?? hourAt(w.clock.gt);
+  const hour = roomDebug.hour ?? hourAt(w.clock.air);
   const net = w.live.leds.step(s, dt * worldPace(speed.peek()));
   w.held.room?.frame(
     {
       hour,
-      lamp: roomState.lamp,
-      blind: roomState.blind,
       screen: screenOf(s),
       ...netOf(s),
       t: w.clock.gt / 1000,
+      air: w.clock.air / 1000,
       tick: s?.baseTick ?? null,
       net,
     },

@@ -4,6 +4,7 @@
 // glow behind it. Every material of the outside takes it in place of three's fog (`withHaze`); the lights on the road (`carGround.ts`) are dimmed by
 // it instead (`hzFog`).
 import type { Color, Material, Vector3 } from 'three';
+import { AWAY } from './away';
 
 /** The haze's uniforms: its colour, the sun's light in it and the sun's way, its density at the street (per m) and its fall with height (per m), the low mist's colour and density at the street (per m), the clock. */
 export interface HazeUniforms {
@@ -83,7 +84,7 @@ export function withHaze(m: Material, u: HazeUniforms): void {
       .replace('#include <fog_vertex>', VERT);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <fog_pars_fragment>', `varying vec3 vHzW;\n${HAZE_FN}`)
-      .replace('#include <fog_fragment>', 'gl_FragColor.rgb = hzApply(gl_FragColor.rgb, vHzW);');
+      .replace('#include <fog_fragment>', `gl_FragColor.rgb = hzApply(gl_FragColor.rgb, vHzW);\n${AWAY}`);
   };
   m.customProgramCacheKey = () => key;
   m.needsUpdate = true;
