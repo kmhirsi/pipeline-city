@@ -9,12 +9,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GRID } from './plan';
 import {
   apartArrays,
-  firstOf,
   gatherPieces,
-  KEEP,
   meshesOn,
   plainGeometry,
   replaceMeshes,
+  sharedColumns,
   startsOf,
   writePart,
 } from './sweepparts';
@@ -48,21 +47,41 @@ interface Run {
   at: readonly number[];
 }
 
+/** Whom a sweep's pieces are for: the eye, the sun's shadow map, or both. */
+type For = 'both' | 'eye' | 'sun';
+
 /** The pieces of one or more meshes in bearing order: each piece's ball, and for each mesh where each piece starts in it (then its end). */
 export class Sweep {
   private readonly balls: readonly Sphere[];
   private readonly runs: readonly Run[];
+  private readonly of: For;
 
-  constructor(balls: readonly Sphere[], runs: readonly Run[]) {
+  constructor(balls: readonly Sphere[], runs: readonly Run[], of: For = 'both') {
     this.balls = balls;
     this.runs = runs;
+    this.of = of;
   }
 
   /**
    * Each mesh draws the run of pieces from the first that `seen` (the camera's frustum) holds to the last; with no `seen`, every piece. `also`: a
    * second frustum whose pieces join the run (the sun's shadow box, on a frame that draws its map: the pieces behind the camera that cast into it).
+   * Pieces for the eye alone leave `also` out; those for the sun alone are drawn only with it (`casters.ts`).
    */
   cut(seen?: threeTypes.Frustum, also?: threeTypes.Frustum): void {
+    if (this.of === 'both' || !seen) {
+      this.run(seen, also);
+    } else if (this.of === 'eye') {
+      this.run(seen);
+    } else if (also) {
+      this.run(also);
+    } else {
+      for (const { mesh } of this.runs) {
+        mesh.visible = false;
+      }
+    }
+  }
+
+  private run(seen?: threeTypes.Frustum, also?: threeTypes.Frustum): void {
     let a = 0,
       b = this.balls.length;
     if (seen) {
@@ -171,54 +190,6 @@ export function sweptMergeReference(
 ): Sweep[] {
   root.updateMatrixWorld(true);
   return mats.flatMap((mat) => referenceMerge(root, mat, options) ?? []);
-}
-
-/** What a mesh holds once merged: its attributes and their item sizes, as the reference leaves them (the kept ones in their order, then a normal and a uv if it had none). Null: plain floats it is not. */
-export function columnsOf(g: threeTypes.BufferGeometry, keep: readonly string[]): Map<string, number> | null {
-  if (Object.keys(g.morphAttributes).length > 0) {
-    return null;
-  }
-  const cols = new Map<string, number>();
-  for (const k of Object.keys(g.attributes)) {
-    if (!KEEP.has(k) && !keep.includes(k)) {
-      continue;
-    }
-    const a = g.getAttribute(k);
-    // (only an interleaved attribute holds the flag)
-    if ('isInterleavedBufferAttribute' in a || !(a.array instanceof Float32Array) || a.normalized) {
-      return null;
-    }
-    cols.set(k, a.itemSize);
-  }
-  if (cols.get('position') !== 3 || (cols.has('normal') && cols.get('normal') !== 3)) {
-    return null;
-  }
-  if (!cols.has('normal')) {
-    cols.set('normal', 3);
-  }
-  if (!cols.has('uv')) {
-    cols.set('uv', 2);
-  }
-  return cols;
-}
-
-const sameColumns = (a: Map<string, number>, b: Map<string, number>): boolean =>
-  a.size === b.size && [...a].every(([k, s]) => b.get(k) === s);
-
-/** Each mesh's columns, when every mesh holds the same attributes at the same sizes; else null. */
-function sharedColumns(
-  meshes: readonly threeTypes.Mesh[],
-  keep: readonly string[],
-): { sizes: Map<string, number>; each: Map<string, number>[] } | null {
-  const each: Map<string, number>[] = [];
-  for (const m of meshes) {
-    const cols = columnsOf(m.geometry, keep);
-    if (!cols || !sameColumns(each[0] ?? cols, cols)) {
-      return null;
-    }
-    each.push(cols);
-  }
-  return { sizes: firstOf(each), each };
 }
 
 /** One material's meshes (two or more, of the same attributes) as one mesh, their triangles written into one array an attribute. */

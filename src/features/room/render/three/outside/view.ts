@@ -17,7 +17,7 @@ import { cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
 import { disposeKit } from './kit';
 import { SUN_STEPS, shadowSize } from './sunmap';
-import { buildings } from './plan';
+import { seenPlan } from './seen';
 import { heldTint, windowQuad } from './quad';
 import type * as quadTypes from './quad';
 import { outsideDraws } from './sight';
@@ -86,9 +86,10 @@ export class OutsideView extends CityStill {
    * the baked textures load (`make`), and `build` takes it in place of building it. The same geometry as `build` makes.
    */
   *massing(): Generator<unknown, void> {
-    const blocks = buildings(),
-      washes: signlightTypes.SignWash[] = [];
-    this.early = { blocks, washes, rings: yield* massSteps(blocks, washes, { detail: this.mass }) };
+    const plan = seenPlan(),
+      washes: signlightTypes.SignWash[] = [],
+      { blocks, seen } = plan;
+    this.early = { ...plan, washes, rings: yield* massSteps(blocks, washes, { detail: this.mass, seen }) };
   }
 
   /**

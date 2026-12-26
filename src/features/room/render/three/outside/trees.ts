@@ -7,14 +7,15 @@
 import { Mesh } from 'three';
 import type * as threeTypes from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { casterOf } from './casters';
 import type { Kit } from './kit';
-import type { CityDetail } from './detail';
 import { grow } from './grow';
 import { leafShader } from './leaf';
 import type * as leafTypes from './leaf';
 import { Detail, Lumps } from './lumps';
 import { GRID } from './plan';
 import type * as planTypes from './plan';
+import type { Planting } from './seen';
 import { ballOf, bearing, drawn, Sweep } from './sweep';
 
 /** Where the detail steps down (m from the window), and the most triangles a tree may have in each ring (docs/3D_STYLE.md "Asset standard", ASR2). */
@@ -81,22 +82,34 @@ function plantRing(
 
 /**
  * The trees' meshes (for each ring of their `Detail`: bark, leaves; each casts and takes shadows), what cuts them to the camera's view (a tree
- * a piece, `sweep.ts`), and their leaves' uniforms. Far from the window they are sparser (`Detail`).
+ * a piece, `sweep.ts`), and their leaves' uniforms. Far from the window they are sparser (`Detail`). A tree that no eye sees is only a caster.
  */
 export function plantTrees(
   list: readonly planTypes.Tree[],
   k: Kit,
-  city: CityDetail = 'high',
-): { meshes: Mesh[]; sweeps: Sweep[]; leaf: leafTypes.LeafUniforms } {
+  { city, seen }: Planting,
+): { meshes: Mesh[]; casters: Mesh[]; sweeps: Sweep[]; leaf: leafTypes.LeafUniforms } {
   const low = city === 'low';
   // (at Low every ring is one mesh pair: the trees keep the coarse look their distance gives them, none finer than `Coarse`)
   const own = (t: planTypes.Tree): Detail => {
     const d = detailAt(Math.hypot(t.x - GRID.av0, t.z));
     return low && d < Detail.Coarse ? Detail.Coarse : d;
   };
+  const hidden = (t: planTypes.Tree): boolean => (seen?.under(t) ?? 0) === Infinity;
   const meshes: Mesh[] = [],
+    casters: Mesh[] = [],
     sweeps: Sweep[] = [];
-  for (const trees of ringsOf(list, low).values()) {
+  for (const all of ringsOf(list, low).values()) {
+    const dark = all.filter((t) => hidden(t) && seen?.casts(t) === true);
+    if (dark.length > 0) {
+      const shadows = plantRing(dark, k, own).meshes.map((m) => casterOf(m));
+      casters.push(...shadows.map((s) => s.mesh));
+      sweeps.push(...shadows.map((s) => s.sweep));
+    }
+    const trees = all.filter((t) => !hidden(t));
+    if (trees.length === 0) {
+      continue;
+    }
     trees.sort((a, b) => bearing(a.x, a.z) - bearing(b.x, b.z));
     const ring = plantRing(trees, k, own);
     meshes.push(...ring.meshes);
@@ -106,7 +119,7 @@ export function plantTrees(
     m.castShadow = true;
     m.receiveShadow = true;
   }
-  return { meshes, sweeps, leaf: leafShader(k.leaves) };
+  return { meshes, casters, sweeps, leaf: leafShader(k.leaves) };
 }
 
 /** The triangles of one tree as built `away` metres from the window (the caps' test). */

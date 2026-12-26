@@ -373,10 +373,11 @@ describe('OutsideView.draw, flat (City 1x)', () => {
   });
 });
 
+/** The scene's meshes, but not those only the sun's map draws (`casters.ts`). */
 const meshes = (v: OutsideView): number => {
   let n = 0;
   v.scene.traverse((o) => {
-    if (isMesh(o)) {
+    if (isMesh(o) && o.visible) {
       n++;
     }
   });

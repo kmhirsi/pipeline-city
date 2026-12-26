@@ -4,12 +4,12 @@ import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Matrix3, Matri
 import type * as threeTypes from 'three';
 
 /** The attributes a merged street mesh keeps, besides those its caller names. */
-export const KEEP: ReadonlySet<string> = new Set(['position', 'normal', 'uv']);
+const KEEP: ReadonlySet<string> = new Set(['position', 'normal', 'uv']);
 
 const isMesh = (o: threeTypes.Object3D): o is Mesh => 'isMesh' in o && o.isMesh === true;
 
 /** The first of a list that is known to hold one. */
-export function firstOf<T>(list: readonly T[]): T {
+function firstOf<T>(list: readonly T[]): T {
   const [first] = list;
   if (first === undefined) {
     throw new Error('sweep: an empty list');
@@ -49,6 +49,54 @@ export function plainGeometry(m: Mesh, toRoot: Matrix4, keep: readonly string[])
   g.clearGroups();
   g.computeBoundingSphere();
   return g;
+}
+
+/** What a mesh holds once merged: its attributes and their item sizes, as the reference leaves them (the kept ones in their order, then a normal and a uv if it had none). Null: plain floats it is not. */
+export function columnsOf(g: threeTypes.BufferGeometry, keep: readonly string[]): Map<string, number> | null {
+  if (Object.keys(g.morphAttributes).length > 0) {
+    return null;
+  }
+  const cols = new Map<string, number>();
+  for (const k of Object.keys(g.attributes)) {
+    if (!KEEP.has(k) && !keep.includes(k)) {
+      continue;
+    }
+    const a = g.getAttribute(k);
+    // (only an interleaved attribute holds the flag)
+    if ('isInterleavedBufferAttribute' in a || !(a.array instanceof Float32Array) || a.normalized) {
+      return null;
+    }
+    cols.set(k, a.itemSize);
+  }
+  if (cols.get('position') !== 3 || (cols.has('normal') && cols.get('normal') !== 3)) {
+    return null;
+  }
+  if (!cols.has('normal')) {
+    cols.set('normal', 3);
+  }
+  if (!cols.has('uv')) {
+    cols.set('uv', 2);
+  }
+  return cols;
+}
+
+const sameColumns = (a: Map<string, number>, b: Map<string, number>): boolean =>
+  a.size === b.size && [...a].every(([k, s]) => b.get(k) === s);
+
+/** Each mesh's columns, when every mesh holds the same attributes at the same sizes; else null. */
+export function sharedColumns(
+  meshes: readonly threeTypes.Mesh[],
+  keep: readonly string[],
+): { sizes: Map<string, number>; each: Map<string, number>[] } | null {
+  const each: Map<string, number>[] = [];
+  for (const m of meshes) {
+    const cols = columnsOf(m.geometry, keep);
+    if (!cols || !sameColumns(each[0] ?? cols, cols)) {
+      return null;
+    }
+    each.push(cols);
+  }
+  return { sizes: firstOf(each), each };
 }
 
 /** Where each piece starts in the merged mesh (then its end), from each piece's vertex count. */

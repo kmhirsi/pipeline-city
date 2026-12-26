@@ -25,6 +25,7 @@
     ".claude/swarm/**",
     "docs/agents/swarm-log.md",
     ".cache/**",
+    "**/*.data.json",
     ".claude/skills/ticket-swarm/vendor/**"
   ],
   "dictionaryDefinitions": [

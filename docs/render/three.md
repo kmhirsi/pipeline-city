@@ -185,7 +185,7 @@ Code inventory (grep, `03fe0bc`): 20 Standard sites, 533 `mat()` calls (on 440 l
 
 ## City culling and the Firefox occlusion gate
 
-Culling layers, in order:
+Culling layers, in order. Before them all, layer 0: the buildings, the parts of buildings and the trees that no point of the window's glass sees are not built, at any tier (`outside/seen.ts`; `src/features/room/light.md`, "What no eye can see").
 
 1. **Frustum, per mesh** (three.js bounds). Room, machine and city.
 2. **`Sweep.cut`** (`outside/sweep.ts`). Each city mesh draws only the run of pieces from the first to the last one the frustum touches. A sweep run still draws the whole run.
@@ -202,7 +202,7 @@ Culling layers, in order:
 - The answer counts only while the eye stands still. Any eye move clears `hidden` and redraws at once, so nothing pops.
 - With a lost GL context, no call reaches the GPU.
 
-There is no browser sniffing. No per-building occlusion exists. A tower behind another tower still draws if the frustum sees it.
+There is no browser sniffing. Buildings hidden behind others are not a draw-time test: they are never built (layer 0 above).
 
 Firefox numbers (desktop geo run, 4K, `bfe11c6`):
 

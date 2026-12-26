@@ -35,14 +35,14 @@ export const toOutside = (x: number, y: number, z: number): [number, number, num
 };
 
 /** How far a ground point lies in front of our facade's plane (m). Under 0 it is behind the plane, out of the window's sight. */
-const ahead = (x: number, z: number): number => x * TURN_S - z * TURN_C;
+export const aheadOf = (x: number, z: number): number => x * TURN_S - z * TURN_C;
 
 /**
  * Whether a footprint lies wholly behind our facade's plane. No eye in the room sees such a building: a line of sight through the window
  * goes out in front of the plane. It only casts its shadow into the view, so it is built plain (`towers/rings.ts`).
  */
 export const behindUs = ({ x0, x1, z0, z1 }: gridTypes.Rect): boolean =>
-  Math.max(ahead(x0, z0), ahead(x0, z1), ahead(x1, z0), ahead(x1, z1)) < 0;
+  Math.max(aheadOf(x0, z0), aheadOf(x0, z1), aheadOf(x1, z0), aheadOf(x1, z1)) < 0;
 
 /**
  * A block this far behind our facade's plane (m) is still built: the window does not see it, but its shadow falls into the view while the
@@ -60,7 +60,7 @@ export function inCity(i: number, j: number): boolean {
   const b = blockRect(i, j),
     x = (b.x0 + b.x1) / 2,
     z = (b.z0 + b.z1) / 2,
-    a = ahead(x, z),
+    a = aheadOf(x, z),
     d = Math.hypot(x, z);
   if (a < -BEHIND) {
     return false;

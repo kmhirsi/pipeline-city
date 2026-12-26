@@ -19,7 +19,7 @@ export const MEDIUM_FW = 0.6;
  */
 export const MEDIUM_CLOUD_STRIPS = 128;
 
-/** At Low, the rings (`RINGS` in `towers/rings.ts`) from the window that stay real buildings; the rest are one mesh of plain blocks. */
+/** At Low, the rings (`RINGS` in `towers/ringplan.ts`) from the window that stay real buildings; the rest are one mesh of plain blocks. */
 export const LOW_NEAR_RINGS = 2;
 /** At Low, `sweptMerge` cuts the streets by cells of the ground this size (m). */
 export const LOW_CELL = 96;

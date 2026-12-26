@@ -5,6 +5,13 @@ import type * as threeTypes from 'three';
 import { inAScene, isPoint, layersOf, rangeOf } from './shadowbounds';
 import type * as boundsTypes from './shadowbounds';
 
+const OWN_MAP = 'shadowOwnMap';
+
+/** `l`'s owner says when its map is drawn (the city's sun: its casters are in the scene on that draw only), so `askAll` leaves it alone. */
+export function drawsOwnMap(l: threeTypes.Light): void {
+  l.userData[OWN_MAP] = true;
+}
+
 /** A light the cache has drawn for: its range, its map's layers, and whether a caster in both changed since its map's last draw. */
 export interface Lit {
   l: boundsTypes.Light;
@@ -63,7 +70,7 @@ export class LightReach {
   askAll(): void {
     for (const r of this.lights) {
       const sh = r.l.shadow;
-      if (sh?.map && !sh.autoUpdate && !isPoint(r.l)) {
+      if (sh?.map && !sh.autoUpdate && !isPoint(r.l) && r.l.userData[OWN_MAP] !== true) {
         sh.needsUpdate = true;
         this.defer(r);
       }

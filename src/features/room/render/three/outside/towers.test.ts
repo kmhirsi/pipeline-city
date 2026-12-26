@@ -4,7 +4,8 @@ import { LOW_NEAR_RINGS, MEDIUM_WHOLE } from './detail';
 import { behindUs, buildings, GRID, topOf } from './plan';
 import type * as planTypes from './plan';
 import { bearing, drawn } from './sweep';
-import { LOW_WHOLE, massGeometries, massSteps } from './towers/rings';
+import { LOW_WHOLE } from './towers/ringplan';
+import { massGeometries, massSteps } from './towers/rings';
 import type * as ringsTypes from './towers/rings';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */

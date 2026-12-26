@@ -249,6 +249,25 @@ export class Mass {
     this.washY.set(lights, 2 * i);
   }
 
+  /** Of the triangles from vertex `from` on, keeps those that `keep` takes (by their first vertex). */
+  thin(from: number, keep: (v: number) => boolean): void {
+    const { pos, nor, fuv, col, look, tint, aux, wash, washY } = this,
+      all = [pos, nor, fuv, col, look, tint, aux, wash, washY] as const,
+      sizes = [3, 3, 2, 3, 4, 3, 3, 3, 2];
+    let to = from;
+    for (let v = from; v < this.n; v += 3) {
+      if (!keep(v)) {
+        continue;
+      }
+      for (const [i, a] of all.entries()) {
+        const k = sizes[i] ?? 0;
+        a.copyWithin(to * k, v * k, (v + 3) * k);
+      }
+      to += 3;
+    }
+    this.n = to;
+  }
+
   /** The vertices so far, and their places. */
   get vertices(): number {
     return this.n;

@@ -15,7 +15,8 @@ import {
 } from 'three';
 import type * as threeTypes from 'three';
 import { assert, describe, expect, it, vi } from 'vitest';
-import { ballOf, bearing, columnsOf, Sweep, sweptMerge, sweptMergeReference } from './sweep';
+import { ballOf, bearing, Sweep, sweptMerge, sweptMergeReference } from './sweep';
+import { columnsOf } from './sweepparts';
 import { GRID } from './plan';
 import { LOW_CELL } from './detail';
 

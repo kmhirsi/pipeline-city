@@ -1119,6 +1119,7 @@ rgbm
 rgrad
 rname
 rnext
+ringplan
 roff
 roofkit
 roomenv
@@ -1222,6 +1223,7 @@ shopdata
 sico
 sidepanel
 sidx
+sightline
 signatlas
 signbrands
 signhub
@@ -1282,6 +1284,7 @@ studiowall
 substeps
 subticks
 sunmap
+sunreach
 sunshares
 sunway
 supercompression

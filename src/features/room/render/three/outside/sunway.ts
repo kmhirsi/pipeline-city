@@ -4,7 +4,7 @@ import { sunDir } from '../roomplan';
 import { VIEW_TURN } from './planview';
 
 /**
- * Where the sun's shadow looks (`SHADOW_HALF` round it, `citybuild.ts`): the near blocks in front of the window, along the way it looks.
+ * Where the sun's shadow looks (`SHADOW_HALF` round it, `sunreach.ts`): the near blocks in front of the window, along the way it looks.
  */
 const SHADOW_OUT = 330;
 export const SHADOW_AT = new Vector3(Math.sin(VIEW_TURN) * SHADOW_OUT, 0, -Math.cos(VIEW_TURN) * SHADOW_OUT);
