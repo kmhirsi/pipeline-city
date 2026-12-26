@@ -196,6 +196,16 @@ describe('the post chain', () => {
     expect(post.steps()).toStrictEqual(['scene', 'ao', 'bloom', 'eye', 'finish']);
   });
 
+  it('keeps the size of the canvas until the frame that draws fits it', () => {
+    const r = stubRenderer();
+    const post = new Post({ renderer: r, scene: new Scene(), camera: new PerspectiveCamera(), w: 400, h: 300 }),
+      was = r.getPixelRatio();
+    post.applyLook(LOW);
+    expect(r.getPixelRatio()).toBe(was);
+    post.fit(LOW.scale, { renderer: r, w: 400, h: 300 });
+    expect(r.getPixelRatio()).toBe(0.6);
+  });
+
   it('puts the local eye out while a lens darkens the picture on purpose, and back when it ends', () => {
     const r = stubRenderer();
     const post = new Post({ renderer: r, scene: new Scene(), camera: new PerspectiveCamera(), w: 400, h: 300 });
