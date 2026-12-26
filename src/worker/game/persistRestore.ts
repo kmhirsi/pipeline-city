@@ -60,6 +60,7 @@ function restoreCounters(g: Game, s: saveFormat.Save): void {
   g.errors = s.errors;
   g.dropped = s.dropped;
   g.avgTurnaround = s.avgTurnaround;
+  g.repParts = { ...s.repParts };
   g.lastCompleted = s.lastCompleted && { ...s.lastCompleted };
   g.inventory = s.inventory.map((i) => ({ ...i }));
   g.nextInvId = s.nextInvId;

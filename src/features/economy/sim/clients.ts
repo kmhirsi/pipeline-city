@@ -7,6 +7,7 @@ import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
 import * as levelsSim from './levels';
+import * as repCause from './repCause';
 
 export { rebuild } from './clientsRebuild';
 
@@ -36,7 +37,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
   if (src.waiting().length >= this.cfg.queueCap) {
     this.dropped++;
     // The client takes the key back: that counts against the turnaround average, so it costs reputation.
-    this.avgTurnaround += this.cfg.emaAlpha * (this.cfg.giveUpTurnaround * this.patience() - this.avgTurnaround);
+    this.countTurnaround('full', { ticks: this.cfg.giveUpTurnaround * this.patience() });
     this.note('drop', net ? 'offer list full: a client gave up' : 'tray full: a client gave up');
     return false;
   }
@@ -147,7 +148,7 @@ export function expireKeys(this: Game): void {
     this.offersQ.take(k.id);
     this.expired++;
     this.addLog({ k, outcome: 'expired', pay: 0, late: true });
-    this.avgTurnaround += this.cfg.emaAlpha * (this.cfg.giveUpTurnaround * this.patience() - this.avgTurnaround);
+    this.countTurnaround('expired', { ticks: this.cfg.giveUpTurnaround * this.patience() });
     this.note('expire', `a client took back job ${k.id} (${k.type}): the machine cannot run it`);
   }
 }
@@ -170,6 +171,23 @@ export function addClientBase(this: Game, rep: number): void {
   this.lvl = to;
   this.leveledUpAt = this.baseTick;
   this.note('level', `Level ${to}: ${levelsSim.levelDef(to).name}`);
+}
+
+/** Feeds the turnaround average behind the reputation, and remembers what for (`reputationReason`). `units` scales the step (a contract counts for more or less than a job). */
+export function countTurnaround(this: Game, cause: repCause.RepCause, fed: { ticks: number; units?: number }): void {
+  const { ticks, units = 1 } = fed;
+  this.avgTurnaround += this.cfg.emaAlpha * (ticks - this.avgTurnaround) * units;
+  this.repParts = repCause.feedParts(this.repParts, cause, { ticks, weight: this.cfg.emaAlpha * units });
+}
+
+/** Why the reputation is under 1: a client that waits too long now, else what lifted the average the most. Null when it is not, or when nobody knows (an old save, the sandbox's own value). */
+export function reputationReason(this: Game): repCause.RepReason | null {
+  const target = this.targetTurnaround();
+  const now = this.serviceTurnaround();
+  if (now <= target) {
+    return null;
+  }
+  return now > this.avgTurnaround ? 'waiting' : repCause.mainCause(this.repParts, this.avgTurnaround, target);
 }
 
 /** Turnaround that drives reputation: the average, or the oldest waiting key's age if that is worse. */

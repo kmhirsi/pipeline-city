@@ -3,7 +3,7 @@ import type { VNode } from 'preact';
 import { must } from '@/core/sim/must';
 import { snapshot } from '@/app/store';
 import type { Snapshot } from '@/worker/game/game';
-import { cacheHitRate, cpiIpc, fmtNum, powerLevel, stallsByCause, totalStalls } from '../logic';
+import { cacheHitRate, cpiIpc, fmtNum, powerLevel, reputationChip, stallsByCause, totalStalls } from '../logic';
 import { postBreakdown } from '@/features/economy/ui/progress/levelui';
 import { history } from '../state';
 import { Meter } from '../kit/Meter';
@@ -147,8 +147,13 @@ function Boot({ s }: { s: Snapshot }) {
 }
 
 function Clients({ s }: { s: Snapshot }) {
+  const rep = reputationChip(s);
   return (
-    <Fold title="Clients" note={`${s.completed} served`} open={s.expired > 0}>
+    <Fold title="Clients" note={`${s.completed} served`} open={s.expired > 0 || rep.level !== ''}>
+      <div class="kv" title={rep.title}>
+        <span>reputation</span>
+        <b class={rep.level}>{rep.why === '' ? rep.value : `${rep.value}, ${rep.why}`}</b>
+      </div>
       <div class="kv" title="Jobs finished and paid">
         <span>served</span>
         <b>{s.completed}</b>

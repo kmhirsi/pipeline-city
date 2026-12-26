@@ -408,6 +408,15 @@
   margin-left: 0.309rem;
 }
 
+/* Why the reputation is low and what it costs, in the colour of its value: two short lines beside it, so that the level keeps its room. */
+.rep-why {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  margin-left: 0.185rem;
+  font: 600 0.802rem/1 var(--f-cond);
+}
+
 .hs-ico {
   color: var(--k-ink-3);
 }
@@ -478,6 +487,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   align-items: center;
   gap: 0.864rem;
   box-sizing: border-box;
+  min-width: 0;
   height: 100%;
   padding: 0 1.358rem 0 1.235rem;
   border: 0;
@@ -513,6 +523,11 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-violet-ink);
 }
 
+/* (only the goal gives way) */
+.lvl > :not(.lvl-goal) {
+  flex: none;
+}
+
 .lvl-name {
   max-width: 12rem;
   overflow: hidden;
@@ -545,7 +560,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   min-height: 1.235rem;
 }
 
+/* (the cells get narrower before the count is cut) */
+.lvl-prog .k-pips {
+  min-width: 0;
+}
+
 .lvl-num {
+  flex: none;
   font: 500 0.802rem/1 var(--f-mono);
   color: var(--k-ink-2);
   white-space: nowrap;
@@ -1239,6 +1260,14 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 .k-drawer-body :is(.kv, .bar-row) b {
   font: 500 0.864rem/1 var(--f-mono);
   color: var(--k-ink);
+}
+
+.k-drawer-body .kv b.warn {
+  color: var(--c-warn);
+}
+
+.k-drawer-body .kv b.bad {
+  color: var(--c-bad);
 }
 
 /* (the network's cells are flat plates, as every other cell of the shell) */
@@ -3228,6 +3257,17 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     height: 3.2rem;
   }
 
+  /* (an open drawer has the right of this row: the level keeps to the rest) */
+  #hud:has(.k-drawer) .hud-center {
+    max-width: calc(100% - 28rem);
+    margin-right: 27.6rem;
+  }
+
+  #hud:has(.k-drawer[data-tab='trace']) .hud-center {
+    max-width: calc(100% - 31.8rem);
+    margin-right: 31.4rem;
+  }
+
   .hud-lane {
     top: calc(var(--tabs-h, 7.7rem) + 0.37rem);
   }
@@ -3313,6 +3353,12 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     justify-content: center;
     min-width: 0;
     height: auto;
+  }
+
+  #hud:has(.k-drawer) .hud-center,
+  #hud:has(.k-drawer[data-tab='trace']) .hud-center {
+    max-width: none;
+    margin-right: 0;
   }
 
   .lvl {

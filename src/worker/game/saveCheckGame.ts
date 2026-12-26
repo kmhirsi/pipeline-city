@@ -35,6 +35,9 @@ export function checkSandbox(s: Raw): void {
 const isLevelTicks = (x: unknown): boolean =>
   isObj(x) && Object.entries(x).every(([k, v]) => /^[0-9]+$/u.test(k) && isNat(v));
 
+const isRepParts = (x: unknown): boolean =>
+  isObj(x) && Object.values(x).every((p) => isObj(p) && isAmount(p['share']) && isAmount(p['ticks']));
+
 /** The client base, the level and the counts that go with them. */
 export function checkLevels(s: Raw): void {
   if (s['clientBase'] !== undefined && !isAmount(s['clientBase'])) {
@@ -50,6 +53,9 @@ export function checkLevels(s: Raw): void {
   }
   if (s['levelTicks'] !== undefined && !isLevelTicks(s['levelTicks'])) {
     throw new Error('save: "levelTicks" must map level numbers to ticks');
+  }
+  if (s['repParts'] !== undefined && !isRepParts(s['repParts'])) {
+    throw new Error('save: "repParts" must map causes to a share and ticks');
   }
 }
 
