@@ -282,6 +282,102 @@
   color: var(--k-ink-2);
 }
 
+/* ---------- The marks of the alerts on the parts (features/board/ui/alerts), in the game and in Build my PC ---------- */
+
+.build > .al-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.al-hud.st-hud button.al-badge {
+  --tone: var(--c-warn);
+
+  display: grid;
+  place-items: center;
+  width: 1.73rem;
+  height: 1.73rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: #10131f;
+  background: var(--tone);
+  box-shadow:
+    0 0 0 0.133rem rgb(8 11 22 / 85%),
+    0 0.133rem 0.53rem 0.133rem rgb(0 0 0 / 45%);
+  font: 700 1.07rem / 1 var(--f-mono);
+}
+
+/* (a finger needs more than the mark to land on) */
+.al-badge::after {
+  content: '';
+  position: absolute;
+  inset: -0.4rem;
+}
+
+.al-hud.st-hud button.al-badge.bad {
+  --tone: var(--c-bad);
+}
+
+.al-hud.st-hud button.al-badge:hover:not(:disabled),
+.al-hud.st-hud button.al-badge[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--tone) 75%, #fff);
+}
+
+.st-hud .al-badge:focus-visible {
+  outline: 0.133rem solid var(--k-ink);
+  outline-offset: 0.2rem;
+}
+
+.al-tip {
+  --fill: var(--k-plate-solid);
+
+  z-index: 1;
+  width: min(21.3rem, 100vw - 1rem);
+}
+
+.st-at.al-tip {
+  position: absolute;
+}
+
+.al-hud .al-row {
+  display: block;
+  width: 100%;
+  padding: 0.67rem 1.07rem 0.8rem;
+  color: var(--k-ink);
+  text-align: left;
+  white-space: normal;
+}
+
+.al-hud .al-row + .al-row {
+  border-top: 1px solid var(--k-line);
+}
+
+.al-hud .al-row:hover:not(:disabled) {
+  background: rgb(59 227 255 / 12%);
+}
+
+.al-words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.27rem;
+  font: 400 1rem / 1.35 var(--f-sans);
+}
+
+.al-words b {
+  color: var(--c-warn);
+  font: 600 1.13rem / 1.3 var(--f-cond);
+}
+
+.bad > .al-words b {
+  color: var(--c-bad);
+}
+
+.al-words em {
+  color: var(--k-ink-2);
+  font-style: normal;
+}
+
 /* ---------- The heap of USB keys ---------- */
 
 .st-hud .kh-pill {

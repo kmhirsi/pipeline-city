@@ -1,44 +1,11 @@
-// The numbers and words of Build my PC's HUD, pure (BuildMode.tsx and its panels draw them): can the machine boot yet, the power meter, the fitted
+// The numbers and words of Build my PC's HUD, pure (BuildMode.tsx and its panels draw them): the pill, the power meter, the fitted
 // parts by kind, what a tile costs, and the one line that says what to do now.
-import type { Board } from '@/features/board/sim/board';
-import { bootCheck } from '@/features/board/sim/cables';
-import type * as cablesSim from '@/features/board/sim/cables';
-import type { Alert } from '@/features/board/sim/buildalerts';
+import type { Alert } from '@/features/board/sim/alerts/types';
 import type { BuildPreset, Shown, SpecSheet } from '@/features/board/sim/buildspecs';
 import { getSpec } from '@/features/board/sim/specs';
 import type { NetSnap } from '@/worker/game/types';
 
-export interface Readiness {
-  ok: boolean;
-  line: string;
-}
-
-const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
-/**
- * Would the machine start as it stands? The game's own power-on check (`bootCheck`). The cord to the wall is the stage's own business here (a
- * player cannot unplug it), so it counts as plugged. `shown`: with a bare case (no board in it) or an empty stage (no case) there is nothing
- * to start, which the game's check does not know.
- */
-export function readiness(board: Board, cables: cablesSim.Cables, shown: Shown = 'machine'): Readiness {
-  if (shown === 'nothing') {
-    return { ok: false, line: 'No case' };
-  }
-  if (shown === 'case') {
-    return { ok: false, line: 'No motherboard' };
-  }
-  const c = bootCheck(board, { ...cables, pcmains: true });
-  if (c.noPower !== undefined && c.noPower !== null && c.noPower !== '') {
-    return { ok: false, line: sentence(c.noPower) };
-  }
-  if (c.post) {
-    return { ok: false, line: sentence(c.post.reason) };
-  }
-  return { ok: true, line: 'Ready to start' };
-}
-
-// (what is wrong with the machine, as a list, is the sim's: `sim/buildalerts.ts`, worked out once per change by the stage: `BuildStage.alerts`)
-export type { Alert } from '@/features/board/sim/buildalerts';
+// (what is wrong with the machine, as a list, is the sim's: `sim/alerts/alerts.ts`, worked out once per change by the stage: `BuildStage.alerts`)
 
 export type Tone = 'none' | 'ok' | 'warn' | 'bad';
 

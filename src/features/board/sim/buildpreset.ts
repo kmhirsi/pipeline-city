@@ -6,7 +6,7 @@ import { deviceSpec, freeSlots, pcieLeadsNeeded } from './board';
 import { cableNeeded, cablesOf, cableBlocked } from './cables';
 import { OUTSIDE, OUTSIDE_CABLES } from './cableList';
 import { requireDefined } from './requireDefined';
-import { heatAlerts } from './buildalerts';
+import { heatAlerts } from './alerts/heat';
 import { fullDrawW, vrmRatioOf } from './compat';
 import { BOARD_TIERS, CASE_TIERS, getSpec, specsOfKind } from './specs';
 import type * as specsTypes from './specs';
@@ -208,7 +208,7 @@ function coolTheCpu(g: Game, p: buildspecsTypes.BuildPreset, options: readonly s
  * A ready-made machine: `level` 0..1 picks how high a tier of each part; `ram`, `storage`, `gpus` and `npus` how many of each to fit. Parts that fit
  * nowhere are skipped. Its cables are plugged. A ready-made machine is a sound one (a shop sells no other): the processor is the highest the level picks
  * that the board's regulator can feed, a liquid loop has its radiator, and the supply is the one the level picks or, when that is too small, the smallest
- * that carries the whole with a fifth to spare and has the leads its cards need (`buildalerts.test.ts` holds every start to it: nothing to warn about).
+ * that carries the whole with a fifth to spare and has the leads its cards need (`alerts/alerts.test.ts` holds every start to it: nothing to warn about).
  */
 export async function presetGame(p: buildspecsTypes.BuildPreset): Promise<Game> {
   const g = await fresh();

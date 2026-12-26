@@ -234,11 +234,11 @@ describe('hints', () => {
     ).toStrictEqual(['brownout']);
   });
   it('looseFan: a fitted fan with its cable out while the machine is on', () => {
-    const loose = [cable('fan:front0', false)],
-      none = [cable('fan:front0', false, 'no fan fitted'), cable('vrmfan', true)];
-    expect(triggeredHints(snap({ powered: true, cables: loose }))).toContain('looseFan');
-    expect(triggeredHints(snap({ powered: false, cables: loose }))).not.toContain('looseFan');
-    expect(triggeredHints(snap({ powered: true, cables: none }))).not.toContain('looseFan');
+    const cables = [cable('fan:front0', false), cable('sysfan', true)],
+      devices = [dev({ kind: 'fan', spec: 'fan92', slot: 'front0' })];
+    expect(triggeredHints(snap({ powered: true, cables, devices }))).toContain('looseFan');
+    expect(triggeredHints(snap({ powered: false, cables, devices }))).not.toContain('looseFan');
+    expect(triggeredHints(snap({ powered: true, cables, devices: [] }))).not.toContain('looseFan');
   });
   it("a radiator fan cable is described as the radiator's, a bare mount's as a case fan", () => {
     const s = snap({ devices: [dev({ kind: 'radiator', slot: 'rad-top' })] });

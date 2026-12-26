@@ -13,7 +13,7 @@ export type { RunSpeed, RunState } from '@/features/board/sim/buildrun';
 export type { Grab, PadHost } from '@/core/render/three/pad';
 export type { Object3D, Scene, WebGLRenderer } from 'three';
 export type { NetKind } from '@/features/board/sim/buildnet';
-export type { Alert } from '@/features/board/sim/buildalerts';
+export type { Alert } from '@/features/board/sim/alerts/types';
 export type { Rect } from '../buildpick';
 export type { Pt, Win } from '../buildshot';
 export type { LinkLevels } from '@/features/network/render/jackleds';
