@@ -62,7 +62,7 @@ test('the Build my PC scene shares no material or texture with the live room or 
     live = new Machine3D(snap, roomGeo(), { q: new BakeQueue(), chips: null, inRoom: true });
   const room = new Room3D(),
     monitor = new Monitor(MONITOR, SCREEN, { deskY: DESK_Y, z0: 0 });
-  monitor.set({ installed: true, powered: true, live: false, text: '' });
+  monitor.set({ live: false, text: '' });
   for (const [name, other] of [
     ['machine', live.root],
     ['room', room.root],

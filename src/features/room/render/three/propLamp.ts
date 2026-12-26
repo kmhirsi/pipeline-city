@@ -3,15 +3,13 @@ import { BackSide, Color, CylinderGeometry, Group, Mesh, SphereGeometry, TorusGe
 import type * as threeTypes from 'three';
 import { SEG, place, post, rod } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
-import { seeThrough, tag } from '@/core/render/three/pick';
+import { seeThrough } from '@/core/render/three/pick';
 import type { V3 } from '@/core/render/three/rope';
 import { OPAL, STEEL } from './palette';
 import { MM } from './propUnits';
 
 export interface Lamp {
   root: Group;
-  bulb: threeTypes.MeshStandardMaterial;
-  inner: threeTypes.MeshStandardMaterial;
   mouth: V3;
   dir: [number, number];
 }
@@ -53,15 +51,12 @@ function arms(
 /** The shade's length from the head to its mouth. */
 const SHADE_L = 1500;
 
-/** The shade, hanging down -y from the head: its cone, opal inside, cap, lip, knob and bulb. */
-function shadeOf(
-  coat: threeTypes.Material,
-  joint: threeTypes.Material,
-): Pick<Lamp, 'bulb' | 'inner'> & { shade: Group } {
+/** The shade, hanging down -y from the head: its cone, opal inside, cap, lip, knob and bulb. It is always lit, as bright by day as by night. */
+function shadeOf(coat: threeTypes.Material, joint: threeTypes.Material): Group {
   const shade = new Group(),
     L = SHADE_L;
   const outer = place(new Mesh(new CylinderGeometry(300, 820, L, SEG.drum, 1, true), coat));
-  const inner = mat(OPAL, { roughness: 0.6, side: BackSide, emissive: new Color(0xff_d9_a0), emissiveIntensity: 0 });
+  const inner = mat(OPAL, { roughness: 0.6, side: BackSide, emissive: new Color(0xff_d9_a0), emissiveIntensity: 0.6 });
   const innerM = new Mesh(new CylinderGeometry(296, 812, L, SEG.drum, 1, true), inner);
   const cap = place(new Mesh(new SphereGeometry(300, SEG.disc, SEG.ringsMid, 0, Math.PI * 2, 0, Math.PI / 2), coat));
   innerM.position.y = -L / 2;
@@ -75,11 +70,11 @@ function shadeOf(
   knob.rotation.z = Math.PI / 2;
   knob.position.set(0, 120, 0);
   shade.add(lip, knob);
-  const bulb = mat(OPAL, { emissive: new Color(0xff_e2_b0), emissiveIntensity: 0 });
+  const bulb = mat(OPAL, { emissive: new Color(0xff_e2_b0), emissiveIntensity: 3 });
   const bulbM = new Mesh(new SphereGeometry(240, SEG.disc, SEG.ringsFine), bulb);
   bulbM.position.y = -L + 380;
   shade.add(outer, innerM, cap, seeThrough(bulbM));
-  return { shade, bulb, inner };
+  return shade;
 }
 
 /**
@@ -89,7 +84,9 @@ function shadeOf(
 export function lamp({ base, elbow, head, mouth, z }: LampPose): Lamp {
   const coat = mat(STEEL, { roughness: 0.4, metalness: 0.3 }),
     joint = mat(0x4e_53_60, { metalness: 0.6, roughness: 0.3 });
-  const g = tag(new Group(), 'lamp');
+  // (no id: it answers no click, so the room's merges take it)
+  const g = new Group();
+  g.name = 'lamp';
   // (its baked occlusion: the joints between the paired arms, the base under them; `vertexao.ts`)
   g.userData['ao'] = 30 * MM;
   g.add(post({ x: base.x, y: base.y, z, r: 950, h: 150, sides: SEG.ring, rTop: 880 }, coat));
@@ -104,10 +101,10 @@ export function lamp({ base, elbow, head, mouth, z }: LampPose): Lamp {
     len = Math.hypot(dx, dy),
     ux = dx / len,
     uy = dy / len;
-  const { shade, bulb, inner } = shadeOf(coat, joint);
+  const shade = shadeOf(coat, joint);
   shade.position.set(...hd);
   shade.rotation.z = Math.atan2(ux, -uy);
   g.add(shade);
   const reach = SHADE_L - 300;
-  return { root: g, bulb, inner, mouth: [hd[0] + ux * reach, hd[1] + uy * reach, z], dir: [ux, uy] };
+  return { root: g, mouth: [hd[0] + ux * reach, hd[1] + uy * reach, z], dir: [ux, uy] };
 }

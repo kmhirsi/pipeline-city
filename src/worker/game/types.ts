@@ -165,7 +165,7 @@ export interface Snapshot {
   npus?: NpuSnap[];
   /** The secure module's insides (registers, protected mode, sealed values, the last commands), while the machine is on; absent without a module. */
   tpm?: TpmView;
-  /** What the monitor shows (POST text, the job's output, REMOVE KEY, ...). Empty when off or no monitor is connected. */
+  /** What the monitor shows (POST text, the job's output, REMOVE KEY, ...). Empty when off or with no video cable. */
   display: string;
   /** Engine counters since power-on, by name (all zero when no engine). */
   counters: Record<string, number>;
@@ -209,11 +209,9 @@ export interface Snapshot {
   powered: boolean;
   /** 0..1 progress through POST and loading; 1 once the program runs. */
   bootProgress: number;
-  /** The monitor is installed, its cable is connected and it is not burnt. */
+  /** The monitor's video cable is connected (to the board, or to a card that works). */
   monitorLive: boolean;
-  /** The monitor's own cord is in the wall (the screen is lit): false shows a dark screen, not NO SIGNAL. */
-  monitorPowered: boolean;
-  /** What the machine takes from the wall right now (W, the parts' draw; a monitor with its cord out takes nothing) and the energy it has taken in total (Wh, one game tick counted as one second: the power bill reads this). */
+  /** What the machine takes from the wall right now (W, the parts' and the monitor's draw) and the energy it has taken in total (Wh, one game tick counted as one second: the power bill reads this). */
   energy: { wallW: number; wh: number };
   /** The power bill (docs/GAME.md "The power bill"), or null when there is none (the sandbox, or a game with the rate at 0). */
   bill: BillSnap | null;

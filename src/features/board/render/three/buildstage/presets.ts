@@ -1,4 +1,5 @@
 // Preset builds and layouts, reset and clear: each a swap by the Build session, which the stage then shows.
+import { machineParts } from '@/features/board/sim/deskmonitor';
 import type { BuildLayout, BuildPreset, Shown } from '@/features/board/sim/buildspecs';
 import type { BuildSession } from '@/features/board/sim/buildsession';
 import type { Outcome } from '@/features/board/sim/buildscript';
@@ -18,7 +19,7 @@ export abstract class StagePresets extends StageFit {
     return {
       caseTier: this.board.caseTier,
       boardTier: this.board.tier,
-      parts: this.board.devices.map((d) => ({ spec: d.spec, slot: d.slot })),
+      parts: machineParts(this.board).map((d) => ({ spec: d.spec, slot: d.slot })),
       os: this.snapshot.os?.tier ?? 0,
       router: g.routerTier,
       isp: g.ispTier,

@@ -7,8 +7,6 @@ import { extrude, paint, place, SEG } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 
-/** The text monitor's bone plastic: the room's paper colour, not one more white. */
-export { PAPER as BONE } from './palette';
 /** The machine's scale: units a mm (the case and its parts are built at it too). */
 export const MM = 23;
 /** The foot is 15 mm thick, on 1.6 mm pads. */

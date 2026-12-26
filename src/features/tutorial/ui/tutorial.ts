@@ -27,12 +27,11 @@ export { stepProblem } from './stepProblem';
 
 export const STEPS: types.StepDef[] = [...WORKSHOP_STEPS, ...OS_NET_STEPS];
 
-/** The twelve steps before storage and the OS existed. A player who finished them is not forced through the rest. */
+/** The steps before storage and the OS existed. A player who finished them is not forced through the rest. */
 const OLD_FLAGS: (keyof Progress)[] = [
   'cpuInstalled',
   'ramInstalled',
   'psuInstalled',
-  'monitorInstalled',
   'atxConnected',
   'cpuPowerConnected',
   'videoConnected',
@@ -64,11 +63,10 @@ export function effectiveProgress(s: Snapshot, st: types.TutorialState): Progres
     coolerInstalled: has('cooler'),
     psuInstalled: has('psu'),
     ramInstalled: has('ram'),
-    monitorInstalled: has('display'),
     atxConnected: cable('atx'),
     cpuPowerConnected: cable('cpu'),
     videoConnected: cable('video'),
-    mainsConnected: cable('pcmains') && cable('monmains'),
+    mainsConnected: cable('pcmains'),
     poweredOn: s.powered && s.phase !== 'off',
     storageInstalled: s.storage.length > 0,
     osInstalled: Boolean(s.os),

@@ -1,16 +1,12 @@
 // Building the machine's model from the game's snapshot, a slice at a time, and patching it after an edit.
 import { LOD_PACE } from '@/core/render/three/partlod';
 import { roomGeo } from '@/features/room/render/shell/room';
-import type { DeviceSnap } from '@/worker/game/types';
 import { setLayoutTier } from '../../layout/layout';
 import { Machine3D, machineKey } from '../machine3d';
 import type { Held } from './types';
 import { stageWall } from './tuning';
 import { StageBench } from './bench';
 import { PatchAhead } from './patch-ahead';
-
-/** The monitor among some parts (its spec): the stage's own, beside the machine (`syncMonitor`). */
-const displayOf = (devs: readonly DeviceSnap[]): string | undefined => devs.find((d) => d.kind === 'display')?.spec;
 
 export abstract class StageRebuild extends StageBench {
   /** The loop's hoses are off their fittings (a step took them off, or a part just made the loop): a build keeps them hidden until they go on. */
@@ -58,8 +54,7 @@ export abstract class StageRebuild extends StageBench {
       this.demand.ask();
       return;
     }
-    const t0 = performance.now(),
-      display = displayOf(this._machine?.devs ?? []);
+    const t0 = performance.now();
     // a part more or less: the machine stays, only that part is built or taken away (`patch`)
     // (a case that gains or loses its board, or a stage that gains or loses its case, is built again: a patch keeps the board it has)
     if (this._machine && this._machine.shown === shown && this._machine.patch(this.snapshot, roomGeo())) {
@@ -68,10 +63,6 @@ export abstract class StageRebuild extends StageBench {
       this.held.clear();
       this.warm = true;
       this.showHoses();
-      const now = displayOf(this.snapshot.devices);
-      if (now !== display) {
-        this.syncMonitor(now !== undefined);
-      }
       this._machine.syncPanel(this.panelOut);
       this.holdReeled();
       this.cost.patches++;
@@ -119,7 +110,7 @@ export abstract class StageRebuild extends StageBench {
       inRoom: false,
       stop: () => this.dead,
       shown,
-      wall: stageWall(s),
+      wall: stageWall(),
     });
     if (this.dead) {
       made?.dispose();
@@ -159,7 +150,7 @@ export abstract class StageRebuild extends StageBench {
         chips: null,
         inRoom: false,
         shown: this.shown.peek(),
-        wall: stageWall(s),
+        wall: stageWall(),
       });
     if (old) {
       this._machine.takeDoor(old);
@@ -174,7 +165,7 @@ export abstract class StageRebuild extends StageBench {
     this.warm = true;
     this.stage(caseTier);
     this.syncWall();
-    this.syncMonitor(s.devices.some((d) => d.kind === 'display'));
+    this.syncMonitor();
     if (refit) {
       this.goal = this.startView();
       this.view = this.goal;

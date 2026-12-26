@@ -168,7 +168,7 @@ The 4K room is CPU-bound: about 2,000 draws each upload the uniforms of every li
 Cyan (`NEON`, `NEON_WASH`) only on tech, and few: quietly cyberpunk, not a club.
 
 - The bed's strips (under the frame, behind the headboard) and the desk's strip: they exist.
-- A bias light behind the monitor (built in T176, `Monitor.bias`; the room holds it, at 0 without a monitor, so the count of lights stays, [load.md](../../../docs/render/load.md)): a cyan strip round its back (90 lm since 2026-12-23; it was 400), on with the screen; a faint cyan wash on the column behind its east end and the router.
+- A bias light behind the monitor (built in T176, `Monitor.bias`; the room holds it, so the count of lights stays, [load.md](../../../docs/render/load.md)): a cyan strip round its back (90 lm since 2026-12-23; it was 400), on with the screen; a faint cyan wash on the column behind its east end and the router.
 - The case's RGB (`rgb`, `spill`; `machine/caselamps.ts`) in its accent colour. `rgb` is an elbow (`core/render/three/elbowlight.ts`): it shines from the light strips along the top and the front edge, so it is strongest by them and falls off over the board. It stops at the case's top, front, back and glass, with no shadow map. `spill` stands before the glass: a weak halo on the desk, next to nothing on the wall. Both are in the lamp cap (`case`, `spill`) and stay live at Low.
 
 Accents outside the palette (the case's purple next to the room's cyan) are the owner's call in T170.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILD_PRESETS } from './buildspecs';
 import { deviceSpec } from './board';
+import { machineParts } from './deskmonitor';
 import {
   PICTURE_KEYS,
   START_KEYS,
@@ -37,7 +38,7 @@ describe('the starts as games', () => {
 
   it('builds a bare case with nothing in it, at the tier asked', async () => {
     const g = await bareGame();
-    expect(g.board.devices).toHaveLength(0);
+    expect(machineParts(g.board)).toHaveLength(0);
     expect(g.board.caseTier).toBe(0);
     const big = await bareGame(2);
     expect(big.board.caseTier).toBe(2);

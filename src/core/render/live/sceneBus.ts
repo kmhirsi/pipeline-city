@@ -59,12 +59,9 @@ function memBundles(s: LiveState, bus: Bus, dimms: number[]): void {
 
 /** The buses: the message buses for `busmap`, one bundle per stick, and the power conductors with their current (`hold`: the 3D board lights them in the power view). */
 export function sceneBuses(s: LiveState, sc: SceneInput): void {
-  const { buses, dimms, flags } = sc;
+  const { buses, dimms } = sc;
   s.flowBuses.clear();
   for (const bus of buses) {
-    if (bus.id === 'video' && !flags.display) {
-      continue;
-    }
     const role = BUS_ROLE[bus.id];
     // nothing moves on it in the game
     if (role === 'dark') {

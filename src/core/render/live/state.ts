@@ -123,7 +123,6 @@ export class LiveState {
   bootPhase: Snapshot['phase'] = 'off';
   bootProgress = 0;
   monitorLive = false;
-  monitorPowered = true;
   powered = false;
   /** Machine switched on AND the power path is healthy (PSU not tripped, board not dead): fans spin, lights glow, buses move data. */
   liveOn = false;

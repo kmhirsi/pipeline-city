@@ -32,7 +32,6 @@ type PowerKey =
   | 'powered'
   | 'bootProgress'
   | 'monitorLive'
-  | 'monitorPowered'
   | 'energy'
   | 'bill'
   | 'noPowerReason'
@@ -56,9 +55,8 @@ export const freshCables = (): Snapshot['cables'] =>
   [
     { id: 'atx', name: '24-pin ATX power', connected: false, blocked: 'the power supply is not installed' },
     { id: 'cpu', name: '8-pin CPU power', connected: false, blocked: 'the power supply is not installed' },
-    { id: 'video', name: 'Video cable', connected: false, blocked: 'the monitor is not installed' },
-    { id: 'pcmains', name: 'PC power cord', connected: false },
-    { id: 'monmains', name: 'Monitor power cord', connected: false },
+    { id: 'video', name: 'Video cable', connected: false },
+    { id: 'pcmains', name: 'PC power cord', connected: false, blocked: 'the power supply is not installed' },
   ] as Snapshot['cables'];
 
 /** The network stack with no NIC enabled and no traffic. */
@@ -139,7 +137,6 @@ export const freshPower = (): Pick<Snapshot, PowerKey> => ({
   powered: false,
   bootProgress: 0,
   monitorLive: false,
-  monitorPowered: true,
   energy: { wallW: 0, wh: 0 },
   bill: null,
   noPowerReason: 'Install a power supply and connect the ATX cable first.',

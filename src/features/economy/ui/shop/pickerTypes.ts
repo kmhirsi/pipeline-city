@@ -6,11 +6,13 @@ import type { Level } from '@/core/ui/logic';
 import type { JobView, LevelLock, MoreOffer } from '../progress/levelui';
 import type { BoardCard, VrmReadout } from '@/features/board/ui/vrm';
 
-/** What a selected id can stand for: a part kind or a world object with a ladder of its own. */
-export type SelectedKind = DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp';
+/** The part kinds the shop sells: all but the display (the monitor is part of the desk). */
+export type SoldKind = Exclude<DeviceKind, 'display'>;
 
-export type PickerKind =
-  DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'key' | 'tray' | 'power' | 'usb' | 'info';
+/** What a selected id can stand for: a part kind or a world object with a ladder of its own. */
+export type SelectedKind = SoldKind | 'board' | 'case' | 'os' | 'router' | 'isp';
+
+export type PickerKind = SelectedKind | 'key' | 'tray' | 'power' | 'usb' | 'info';
 export type IconName =
   | 'bolt'
   | 'flame'

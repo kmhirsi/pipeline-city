@@ -200,7 +200,7 @@ Tests: `contracts.test.ts` (model, offers, accept gates, hold, reads, unservable
 
 The page of a job that has been met shows its program on the main page (`src/features/jobs/ui/AlmanacCode.tsx`, data in `src/features/jobs/sim/code/`, colouring in `src/features/tutorial/ui/highlight.ts`):
 
-- **Output (GPU jobs):** a window above the code shows the picture the job leaves on a graphics display (`gpuPicture` in `gen/templates.gpu.ts` replays the job's seed, `pictureOf` in `render/room/screenmodel.ts` scales it, drawn on a canvas); the scale chips change it.
+- **Output (GPU jobs):** a window above the code shows the picture the job leaves on the monitor (`gpuPicture` in `gen/templates.gpu.ts` replays the job's seed, `pictureOf` in `render/room/screenmodel.ts` scales it, drawn on a canvas); the scale chips change it.
 
 - **Assembly** (the core view, unlocked when the job is met, and the tab the page opens on). The program the generator makes for the job (`profileOf(template, scale)`, a scale selector for the jobs that have one) is **run on the reference interpreter**, counting every instruction by what it does. From that the page draws:
   - **The sprite** and **where the work goes:** the program as a picture (see above), a bar of the instructions executed by kind (arithmetic and logic, loads, stores, multiplies, branches, system), and three **rings** for what the job leans on: _compute_ (ALU and multiplier), _memory_ (loads and stores) and _control_ (branches), each a share of the instructions that did something. They point at the hardware to look at: CPU clock and width, caches and RAM, predictor.

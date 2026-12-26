@@ -114,7 +114,7 @@ One palette for every draw the lens shows: a dark amber is a trickle, a bright a
 - One pill for each kind of part: `CPU`, `RAM` (all sticks), `GPU`, `NPU`, `NIC`, `TPM`, `DRIVE` (one for each drive: they stand far apart), and `FAN HUB` at the fan hub (a hub).
 - Each pill starts with a chip of its role: a circle (source, white), a diamond (hub, cyan) or a triangle (use, amber), so the roles read without the colour too.
 - A legend under the scale pill: the three chips with their words, `source`, `hands on`, `uses`.
-- Warnings, at the open socket of each cable that is out: `PLUG THE PC IN`, `PLUG THE MONITOR IN`, `NO MAIN POWER`, `NO CPU POWER`, `NO CARD POWER`, `NO FAN POWER`; and `NO POWER SUPPLY` when there is none.
+- Warnings, at the open socket of each cable that is out: `PLUG THE PC IN`, `NO MAIN POWER`, `NO CPU POWER`, `NO CARD POWER`, `NO FAN POWER`; and `NO POWER SUPPLY` when there is none.
 - A scale pill under the first words: a bar of the palette from `0 W` to the draw at the top of the scale.
 - The words of each part's draw, the regulators and the `FAN HUB` words are details (`minor`). They show only while the case takes more than about half of the view's height: from `BIG` (0.52) up, until it falls under `SMALL` (0.45; the two differ so a view that rests between them does not flicker). In the room's view the machine is small, and the main words (`WALL`, `SUPPLY`, `MONITOR`, the warnings and the scale) are enough. `PowerView3D` measures the share by projecting the corners of the case's box, `share`.
 

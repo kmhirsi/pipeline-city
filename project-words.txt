@@ -298,6 +298,7 @@ denoiser
 denoises
 depthcasters
 depthmap
+deskmonitor
 devhook
 devicestep
 dflt
@@ -729,7 +730,6 @@ moiré
 monitorback
 monitorparts
 monitorstand
-monitorterm
 monmains
 montecarlo
 morvi

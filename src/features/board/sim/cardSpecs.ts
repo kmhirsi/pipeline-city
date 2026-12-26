@@ -1,8 +1,8 @@
-// Accelerator cards (GPU, NPU), the TPM module and the displays, in catalog order.
+// Accelerator cards (GPU, NPU), the TPM module and the desk's monitor, in catalog order.
 // BALANCE IS A PLACEHOLDER: every number here is a round, plausible guess to be tuned by playing.
 
 import type { DeviceSpec } from './specTypes';
-import { dispThermal } from './specThermal';
+import { inertThermal } from './specThermal';
 
 /** The GPUs, the NPUs and the TPM modules. */
 export const CARD_SPECS: DeviceSpec[] = [
@@ -131,38 +131,25 @@ export const CARD_SPECS: DeviceSpec[] = [
   },
 ];
 
-/** The displays. */
+/**
+ * The desk's monitor (`builtInMonitor`): a peripheral every machine has. It is not for sale, it cannot be removed and it never burns. It shows the OS
+ * dashboard, or what a GPU draws when the video cable is on the card (docs/ACCEL.md "Display"). Its draw is low: it counts in the PSU's load from the
+ * start, and the starter PSU gives 40 W.
+ */
 export const DISPLAY_SPECS: DeviceSpec[] = [
   {
-    id: 'display0',
+    id: 'display1',
     kind: 'display',
     tier: 0,
-    name: 'CLI monitor',
+    name: 'Monitor',
     slot: 'display',
     price: 0,
     idleW: 1,
     loadW: 3,
     heatFactor: 1,
     clock: { min: 0.5, base: 1, max: 2 },
-    thermal: dispThermal,
-    visual: 'monitor-cli',
-    writeLatency: 1,
-  },
-  // The graphics display (docs/ACCEL.md "Display"): a faster panel (writes land at once) with a richer screen: the OS dashboard, or what a GPU draws when the cable is on the card.
-  {
-    id: 'display1',
-    kind: 'display',
-    tier: 1,
-    name: 'Graphics display',
-    slot: 'display',
-    price: 2500,
-    idleW: 3,
-    loadW: 8,
-    heatFactor: 1,
-    clock: { min: 0.5, base: 1, max: 2 },
-    thermal: dispThermal,
+    thermal: inertThermal,
     visual: 'monitor-gfx',
     writeLatency: 0,
-    graphics: true,
   },
 ];

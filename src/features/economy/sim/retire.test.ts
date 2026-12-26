@@ -51,7 +51,7 @@ function reload(save: unknown): unknown {
 }
 
 /** A save whose keys carry no `retired` flag, as written before the flag existed. */
-function withoutRetiredFlag(save: saves.SaveV5): saves.SaveV5 {
+function withoutRetiredFlag(save: saves.Save): saves.Save {
   return { ...save, tray: save.tray.map(({ retired: _retired, ...k }) => k) };
 }
 

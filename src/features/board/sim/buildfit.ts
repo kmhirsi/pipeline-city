@@ -4,7 +4,7 @@
 import type { InstalledDevice } from '@/features/board/sim';
 import { OUTSIDE } from './cableList';
 import { RemovalJob, nameOf, stateOf } from './buildscript';
-import { WALL_CABLES, cablesOf } from './cables';
+import { cablesOf } from './cables';
 import { HOSES, devNode, hasLoop } from './removal';
 
 type Outcome = ReturnType<RemovalJob['run']>;
@@ -99,10 +99,10 @@ export class FitJob extends RemovalJob {
     }
   }
 
-  /** The cables the machine needs go in. The cords from the wall go in too; the video cable and the LAN lead stay out: they are the player's. */
+  /** The cables the machine needs go in. The cord from the wall goes in too; the video cable and the LAN lead stay out: they are the player's. */
   protected plugNeeded(): void {
     for (const c of cablesOf(this.game.board)) {
-      if (!OUTSIDE.has(c.id) || WALL_CABLES.includes(c.id)) {
+      if (!OUTSIDE.has(c.id) || c.id === 'pcmains') {
         this.plugBack(c.id);
       }
     }

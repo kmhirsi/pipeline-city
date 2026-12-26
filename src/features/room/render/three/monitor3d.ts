@@ -1,4 +1,4 @@
-// The graphics monitor's body in 3D, and the plan and the cable seats it shares with the text monitor (`monitorterm.ts`). `Monitor` (props3d.ts)
+// The monitor's body in 3D, its plan and its cable seats. `Monitor` (props3d.ts)
 // adds the picture, its glass and the lights. It is at the machine's scale (23 units a mm, as every PC part, so it reads true beside the case;
 // the room's furniture keeps its 18.7): a 27 in. monitor (a 598 x 336 mm picture, the panel 612 x 356 mm). A 7.8 mm panel in a satin metal band
 // whose edges are cut 1.7 mm (the cut catches the light all round the front); one sheet of black glass over the picture and its 7 mm border,
@@ -176,7 +176,7 @@ function front(
 }
 
 /** The ports at the bottom edge: the video socket's dark surround the plug leaves through, the power cord's ribbed boot. */
-export function ports(
+function ports(
   R: Group,
   seat: { video: partTypes.MonitorSeat; power: partTypes.MonitorSeat },
   { dark, rubber }: Pick<backTypes.MonitorMats, 'dark' | 'rubber'>,

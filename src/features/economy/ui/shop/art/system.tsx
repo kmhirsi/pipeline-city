@@ -66,17 +66,3 @@ export function OsDisc({ tier }: { tier: number }): JSX.Element {
     </>
   );
 }
-
-export function Display(): JSX.Element {
-  return (
-    <>
-      <rect x={20} y={12} width={80} height={52} rx={4} class="plate edge" />
-      <rect x={26} y={18} width={68} height={40} rx={2} class="screen" />
-      {[0, 1, 2, 3].map((i) => (
-        <rect key={i} x={32} y={24 + i * 8} width={38 - i * 6} height={3} rx={1} class="scrtxt" />
-      ))}
-      <rect x={52} y={64} width={16} height={6} class="ink2" />
-      <rect x={36} y={70} width={48} height={4} rx={2} class="ink2" />
-    </>
-  );
-}

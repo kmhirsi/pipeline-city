@@ -79,8 +79,8 @@ const run = (id: string, strands: V3[][], over: Partial<CableRun> = {}): CableRu
   ...over,
 });
 
-/** A running machine: PSU, CPU, RAM, a SATA drive and a monitor, 54 W on the supply; `pc` and `mon` say whether each mains cord is in. */
-function running(over: Partial<Snapshot> = {}, pc = true, mon = true): Snapshot {
+/** A running machine: PSU, CPU, RAM, a SATA drive and a monitor, 54 W on the supply; `pc` says whether the PC's mains cord is in. */
+function running(over: Partial<Snapshot> = {}, pc = true): Snapshot {
   return snap({
     powered: true,
     phase: 'idle-os',
@@ -99,7 +99,6 @@ function running(over: Partial<Snapshot> = {}, pc = true, mon = true): Snapshot 
       { id: 'cpu', name: 'CPU', connected: true },
       { id: 'video', name: 'Video', connected: true },
       { id: 'pcmains', name: 'PC cord', connected: pc },
-      { id: 'monmains', name: 'Monitor cord', connected: mon },
     ] as Snapshot['cables'],
     ...over,
   });
@@ -341,7 +340,6 @@ function assert_a_plate_is_out_with_the_cable_that_feeds_it_the_(): void {
   const stateOfNode = (r: ReturnType<typeof out>, id: string): number | undefined =>
     r.d.nodeState[r.sh.nodes.findIndex((n) => n.id === id)];
   expect(stateOfNode(out('pcmains'), 'node.wall')).toBe(2);
-  expect(stateOfNode(out('monmains'), 'node.wall')).toBe(2);
   // (each unplugged machine is drawn once: a draw takes about 0.2 s)
   const cpu = out('cpu');
   expect(stateOfNode(cpu, 'node.vrm')).toBe(2);
@@ -448,9 +446,10 @@ describe('a snapshot on the shape', () => {
   });
 
   it('a cord that is out says to plug it in', () => {
-    const { d } = draw(running({}, false, false));
+    const { d } = draw(running({}, false));
     expect(must(d.tags.find((t) => t.id === 'p.pcmains.warn')).text).toBe('PLUG THE PC IN');
-    expect(must(d.tags.find((t) => t.id === 'p.monmains.warn')).text).toBe('PLUG THE MONITOR IN');
+    // (the monitor's cord is always in: it never asks)
+    expect(d.tags.some((t) => t.id === 'p.monmains.warn')).toBe(false);
   });
 
   it("says the wall, the supply's load, the monitor and each part kind once, with the scale and the legend under the first", () => {

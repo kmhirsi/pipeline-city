@@ -55,7 +55,7 @@ export function specBrief(spec: DeviceSpec): string {
       return `${spec.size} mm fan, ${spec.airflow}x airflow`;
     }
     case 'display': {
-      return 'text monitor';
+      return 'the monitor of the desk';
     }
     case 'storage': {
       return `${spec.capacityBytes / 1024}K, ${spec.slot === 'm2' ? 'M.2' : 'SATA'}`;

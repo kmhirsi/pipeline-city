@@ -69,11 +69,8 @@ function pairedSeat(c: Part, slot: string | null): string | null {
   return null;
 }
 
-/** The monitor and the power supply stand for their sockets (they are not on the board). */
-const OFF_BOARD = new Map([
-  ['monitor', 'display'],
-  ['psu', 'atx'],
-]);
+/** The power supply stands for its socket (it is not on the board). */
+const OFF_BOARD = new Map([['psu', 'atx']]);
 
 function offBoardSeat(c: Part, id: string): string | null {
   const kind = OFF_BOARD.get(id);

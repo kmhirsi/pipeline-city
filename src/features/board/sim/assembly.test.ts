@@ -38,8 +38,8 @@ function payoutOf(r: ReturnType<Game['ejectKey']>): number {
   return r.payout;
 }
 
-/** Whether a cable needs a part before it can go in (the case's hub and its fans need none). */
-const needsAPart = (id: string): boolean => id !== 'sysfan' && !id.startsWith('fan:');
+/** Whether a cable needs a part before it can go in (the case's hub, its fans and the desk's monitor need none). */
+const needsAPart = (id: string): boolean => id !== 'sysfan' && id !== 'video' && !id.startsWith('fan:');
 
 /** Whether a cable says why it cannot go in yet. */
 const isBlocked = (c: { blocked?: string }): boolean => (c.blocked ?? '') !== '';
@@ -69,18 +69,18 @@ ECONOMY.caseGating = false;
 // The manual removal of a finished key is what most of these tests are about: auto-eject has its own tests at the end.
 const NO_ARRIVALS: Partial<economyTypes.EconomyConfig> = { baseDemandPerTick: 0, autoEjectTicks: 0 };
 
-/** Bare game with the starter crate, ids inv1..inv6 = cpu0 psu0 ram0 display0 cooler0 fan92. */
+/** Bare game with the starter crate, ids inv1..inv5 = cpu0 psu0 ram0 cooler0 fan92. */
 function bare(economy: Partial<economyTypes.EconomyConfig> = NO_ARRIVALS): Game {
   return new Game({ seed: 1, economy });
 }
 
 function assembled(economy: Partial<economyTypes.EconomyConfig> = NO_ARRIVALS): Game {
   const g = bare(economy);
-  for (const id of ['inv1', 'inv5', 'inv6', 'inv2', 'inv3', 'inv4']) {
+  for (const id of ['inv1', 'inv4', 'inv5', 'inv2', 'inv3']) {
     expect(g.install(id).ok).toBe(true);
   }
   // (the PSU's own cables went in with it)
-  for (const c of ['cpufan', 'video', 'monmains']) {
+  for (const c of ['cpufan', 'video']) {
     expect(g.connectCable(c).ok).toBe(true);
   }
   return g;
@@ -126,12 +126,13 @@ describe('the bare start', () => {
     const g = bare();
     const s = g.snapshot();
     expect(s).toMatchObject({ phase: 'off', powered: false, money: 0, boardTier: 0, display: '', monitorLive: false });
-    // only the case's two front fans are mounted: the heatsink and its fan are in the crate and mount on the CPU
+    // only the desk's monitor and the case's two front fans are there: the heatsink and its fan are in the crate and mount on the CPU
     expect(s.devices.map((d) => [d.spec, d.slot])).toStrictEqual([
+      ['display1', 'display0'],
       ['fan92', 'front0'],
       ['fan92', 'front1'],
     ]);
-    expect(s.inventory.map((i) => i.spec)).toStrictEqual(['cpu0', 'psu0', 'ram0', 'display0', 'cooler0', 'fan92']);
+    expect(s.inventory.map((i) => i.spec)).toStrictEqual(['cpu0', 'psu0', 'ram0', 'cooler0', 'fan92']);
     expect(s.tray).toHaveLength(1);
     expect(s.plugged).toBeNull();
     expect(Object.values(s.progress).every((v) => v === false)).toBe(true);
@@ -141,13 +142,12 @@ describe('the bare start', () => {
       ['cpu', false],
       ['video', false],
       ['pcmains', false],
-      ['monmains', false],
       ['sysfan', false],
       ['lan', false],
       ['fan:front0', false],
       ['fan:front1', false],
     ]);
-    expect(s.cables.filter((c) => needsAPart(c.id)).every((c) => isBlocked(c))).toBe(true); // no PSU / monitor yet (only the case's hub and fans need no part: the wall cords belong to the PSU and the monitor)
+    expect(s.cables.filter((c) => needsAPart(c.id)).every((c) => isBlocked(c))).toBe(true); // no PSU yet (the case's hub, its fans and the monitor need no part)
     expect(s.noPowerReason).toMatch(/PSU/u);
     expect(
       s.slots
@@ -159,7 +159,6 @@ describe('the bare start', () => {
       'cooler0',
       'cpu0',
       'dimm0',
-      'display0',
       'pcie0',
       'rad-front',
       'ram-sink0',
@@ -176,7 +175,6 @@ describe('the bare start', () => {
     expect(by('cpu0')).toMatchObject({ freeSlots: ['cpu0'], swapSlots: [], installable: true });
     expect(by('ram0').freeSlots).toStrictEqual(['dimm0']); // the Starter board has one DIMM slot
     expect(by('psu0').freeSlots).toStrictEqual(['atx0']);
-    expect(by('display0').freeSlots).toStrictEqual(['display0']);
   });
 
   it('preassembled: everything installed, cables on, powered, milestones reached', () => {
@@ -206,8 +204,8 @@ describe('install, uninstall and cables', () => {
     expect(refusal(g.install('inv1', 'nope9'))).toMatch(/no slot/u);
     expect(refusal(g.install('inv99'))).toMatch(/no inventory item/u);
     expect(refusal(g.install('inv2', 'cooler0'))).toMatch(/needs a atx slot/u);
-    expect(g.snapshot().inventory).toHaveLength(6); // nothing was consumed
-    expect(g.snapshot().devices).toHaveLength(2); // the case fans only
+    expect(g.snapshot().inventory).toHaveLength(5); // nothing was consumed
+    expect(g.snapshot().devices).toHaveLength(3); // the monitor and the case fans only
   });
 
   it('installs into a chosen slot, then a second part of the same kind swaps over it and the old one comes back', () => {
@@ -263,7 +261,8 @@ describe('install, uninstall and cables', () => {
 
   it('validates cables', () => {
     const g = bare();
-    expect(refusal(g.connectCable('video'))).toMatch(/no monitor/u);
+    expect(refusal(g.connectCable('atx'))).toMatch(/no PSU/u);
+    expect(refusal(g.connectCable('monmains'))).toMatch(/unknown cable/u); // (the monitor's own cord is in the wall for good)
     expect(refusal(g.connectCable('hdmi'))).toMatch(/unknown cable/u);
     g.install('inv2');
     expect(refusal(g.connectCable('atx'))).toMatch(/already connected/u);
@@ -272,18 +271,28 @@ describe('install, uninstall and cables', () => {
     expect(g.connectCable('atx').ok).toBe(true);
   });
 
-  it("a PSU plugs its own leads and cord in as it goes in, each time; a swap keeps them, and the monitor's stay loose", () => {
+  it('the monitor is part of the desk: it cannot be taken out, bought or sold, and it is no free socket', () => {
+    const g = bare();
+    g.money = 1e6;
+    const before = g.snapshot();
+    expect(refusal(g.uninstall('monitor'))).toMatch(/stays on the desk/u);
+    expect(g.purchase('display1').ok).toBe(false);
+    expect(before.purchases.some((p) => p.id.startsWith('display'))).toBe(false);
+    expect(g.snapshot().devices).toStrictEqual(before.devices);
+    expect(g.snapshot().money).toBe(before.money);
+  });
+
+  it('a PSU plugs its own leads and cord in as it goes in, each time; a swap keeps them, and the video cable stays loose', () => {
     const g = bare();
     const on = () =>
       g
         .snapshot()
         .cables.filter((c) => c.connected)
         .map((c) => c.id);
-    g.install('inv4');
     expect(on()).toStrictEqual([]);
     g.install('inv2');
     expect(on()).toStrictEqual(['atx', 'cpu', 'pcmains']);
-    expect(g.snapshot().progress).toMatchObject({ atxConnected: true, cpuPowerConnected: true, mainsConnected: false });
+    expect(g.snapshot().progress).toMatchObject({ atxConnected: true, cpuPowerConnected: true, mainsConnected: true });
     const psu = must(g.snapshot().devices.find((d) => d.kind === 'psu'));
     g.uninstall(psu.id);
     expect(on()).toStrictEqual([]);
@@ -688,21 +697,23 @@ describe('tutorial progress flags are set by real events', () => {
     expect(p().cpuInstalled).toBe(false);
     g.install('inv1');
     expect(p()).toMatchObject({ cpuInstalled: true, psuInstalled: false, coolerInstalled: false });
-    g.install('inv5');
+    g.install('inv4');
     expect(p().coolerInstalled).toBe(true);
+    expect(p().mainsConnected).toBe(false);
     g.install('inv2');
     expect(p().psuInstalled).toBe(true);
     g.install('inv3');
     expect(p().ramInstalled).toBe(true);
-    g.install('inv4');
-    expect(p().monitorInstalled).toBe(true);
-    expect(p()).toMatchObject({ atxConnected: true, cpuPowerConnected: true, videoConnected: false }); // (the PSU plugged its own)
+    // (the PSU plugged its own)
+    expect(p()).toMatchObject({
+      atxConnected: true,
+      cpuPowerConnected: true,
+      mainsConnected: true,
+      videoConnected: false,
+    });
     g.connectCable('cpufan'); // the CPU fan cable: POST stops without it
     g.connectCable('video');
     expect(p().videoConnected).toBe(true);
-    expect(p().mainsConnected).toBe(false); // both cords make the milestone, and the PSU's is in
-    g.connectCable('monmains');
-    expect(p().mainsConnected).toBe(true);
     expect(p().poweredOn).toBe(false);
     expect(p().firstKeyPlugged).toBe(false);
     g.plugKey(1);
@@ -743,18 +754,18 @@ describe('tutorial progress flags are set by real events', () => {
 describe('the CPU cooler mounts on the CPU', () => {
   it('is in the crate, not mounted, and cannot be installed before the CPU', () => {
     const g = bare();
-    const cooler = must(g.snapshot().inventory.find((i) => i.id === 'inv5'));
+    const cooler = must(g.snapshot().inventory.find((i) => i.id === 'inv4'));
     expect(cooler).toMatchObject({ spec: 'cooler0', installable: false });
     expect(cooler.reason).toMatch(/install the CPU first/u);
-    expect(g.install('inv5')).toMatchObject({ ok: false, reason: 'install the CPU first: the cooler mounts on it' });
-    expect(g.install('inv5', 'cooler0')).toMatchObject({ ok: false });
+    expect(g.install('inv4')).toMatchObject({ ok: false, reason: 'install the CPU first: the cooler mounts on it' });
+    expect(g.install('inv4', 'cooler0')).toMatchObject({ ok: false });
     expect(g.snapshot().progress.coolerInstalled).toBe(false);
     g.install('inv1');
-    expect(g.snapshot().inventory.find((i) => i.id === 'inv5')).toMatchObject({
+    expect(g.snapshot().inventory.find((i) => i.id === 'inv4')).toMatchObject({
       installable: true,
       freeSlots: ['cooler0'],
     });
-    expect(g.install('inv5')).toMatchObject({ ok: true, slot: 'cooler0' });
+    expect(g.install('inv4')).toMatchObject({ ok: true, slot: 'cooler0' });
     expect(g.snapshot().progress.coolerInstalled).toBe(true);
   });
 
@@ -847,48 +858,27 @@ describe('auto-eject and quick boots (no OS)', () => {
   });
 });
 
-/** The two wall cords of the machine: the PC's and the monitor's. */
-const cords = (g: Game) => g.snapshot().cables.filter((c) => c.id === 'pcmains' || c.id === 'monmains');
+/** The machine's cord from the wall. */
+const cord = (g: Game) => must(g.snapshot().cables.find((c) => c.id === 'pcmains'));
 
-describe('the cords from the wall', () => {
-  it('start loose in a campaign, plugged in as their part goes into a sandbox, and plugged in a preassembled machine', () => {
-    const g = bare();
-    expect(cords(g).map((c) => c.connected)).toStrictEqual([false, false]);
-    // (a sandbox plugs the cord with its part: a PSU for the PC's, a monitor for the monitor's)
+describe('the cord from the wall', () => {
+  it('starts loose, goes in with the PSU, and is plugged in a preassembled machine', () => {
+    expect(cord(bare()).connected).toBe(false);
     const sb = new Game({ seed: 1, sandbox: true });
-    expect(cords(sb).map((c) => c.connected)).toStrictEqual([false, false]);
+    expect(cord(sb).connected).toBe(false);
     sb.install('inv2');
-    expect(cords(sb).map((c) => [c.id, c.connected])).toStrictEqual([
-      ['pcmains', true],
-      ['monmains', false],
-    ]);
-    sb.install('inv4');
-    expect(cords(sb).every((c) => c.connected)).toBe(true);
+    expect(cord(sb).connected).toBe(true);
     const pre = new Game({ seed: 1, sandbox: true, preassembled: true });
     expect(pre.snapshot().progress.mainsConnected).toBe(true);
-    expect(cords(pre).every((c) => c.connected)).toBe(true);
+    expect(cord(pre).connected).toBe(true);
   });
 
-  it("belong to their parts: the PC's to the PSU, the monitor's to the monitor, with the video cable; they come off with the part and cannot be plugged without it", () => {
+  it('belongs to the PSU: it comes off with it and cannot be plugged without it; the video cable stays, the monitor is always there', () => {
     const g = assembled();
     expect(refusal(g.connectCable('pcmains'))).toMatch(/already connected/u);
-    bootWithKey(g);
-    expect(g.disconnectCable('monmains').ok).toBe(true); // a running machine: allowed
-    expect(g.connectCable('monmains').ok).toBe(true);
-    g.powerButton();
-    g.uninstall(must(g.snapshot().devices.find((d) => d.kind === 'display')).id);
-    // (no monitor: no video cable, no cord)
-    const monCord = must(cords(g).find((c) => c.id === 'monmains')),
-      video = must(g.snapshot().cables.find((c) => c.id === 'video'));
-    expect(monCord).toMatchObject({ connected: false });
-    expect(monCord.blocked).toMatch(/no monitor installed/u);
-    expect(video).toMatchObject({ connected: false });
-    expect(video.blocked).toMatch(/no monitor installed/u);
-    expect(refusal(g.connectCable('monmains'))).toMatch(/no monitor installed/u);
-    expect(g.connectCable('video').ok).toBe(false);
-    expect(must(cords(g).find((c) => c.id === 'pcmains')).connected).toBe(true);
     g.uninstall(must(g.snapshot().devices.find((d) => d.kind === 'psu')).id);
-    const pcCord = must(cords(g).find((c) => c.id === 'pcmains'));
+    expect(g.snapshot().cables.find((c) => c.id === 'video')?.connected).toBe(true);
+    const pcCord = cord(g);
     expect(pcCord).toMatchObject({ connected: false });
     expect(pcCord.blocked).toMatch(/no PSU installed/u);
     expect(refusal(g.connectCable('pcmains'))).toMatch(/no PSU installed/u);
@@ -908,22 +898,17 @@ describe('the cords from the wall', () => {
     expect(g.powerButton().ok).toBe(true);
   });
 
-  it("without the monitor's cord the screen is dark (not NO SIGNAL) and the machine keeps running", () => {
+  it('without the video cable the monitor has no picture and the machine keeps running', () => {
     const g = assembled();
-    g.disconnectCable('monmains');
+    g.disconnectCable('video');
     bootWithKey(g);
     ticks(g, 30);
-    let s = g.snapshot();
-    expect(s.powered).toBe(true);
-    expect(s.monitorLive).toBe(false);
-    expect(s.monitorPowered).toBe(false);
-    g.connectCable('monmains');
-    s = g.snapshot();
-    expect(s.monitorLive).toBe(true);
-    expect(s.monitorPowered).toBe(true);
+    expect(g.snapshot()).toMatchObject({ powered: true, monitorLive: false });
+    g.connectCable('video');
+    expect(g.snapshot().monitorLive).toBe(true);
   });
 
-  it('the wall meters what the machine draws while it is on, and a monitor with its cord out draws nothing', () => {
+  it('the wall meters what the machine draws while it is on', () => {
     const g = assembled();
     expect(g.snapshot().energy).toStrictEqual({ wallW: 0, wh: 0 });
     bootWithKey(g);
@@ -933,35 +918,25 @@ describe('the cords from the wall', () => {
     expect(a.wh).toBeGreaterThan(0);
     ticks(g, 60);
     expect(g.snapshot().energy.wh).toBeGreaterThan(a.wh);
-    g.disconnectCable('monmains');
-    ticks(g, 2);
-    expect(g.snapshot().energy.wallW).toBeLessThan(a.wallW);
     g.powerButton();
     ticks(g, 2);
     expect(g.snapshot().energy.wallW).toBe(0);
   });
 
-  it('a save from before the cords loads with both plugged', () => {
+  it('a save from before the cord loads with it plugged, but not without a PSU', () => {
     const g = assembled();
-    const save = structuredClone(g.toSave());
-    delete save.cables['pcmains'];
-    delete save.cables['monmains'];
-    const progress = Object.fromEntries(Object.entries(save.progress).filter(([k]) => k !== 'mainsConnected'));
-    const l = Game.fromSave({ ...save, progress });
-    expect(cords(l).every((c) => c.connected)).toBe(true);
+    const old = () => {
+      const save = structuredClone(g.toSave());
+      delete save.cables['pcmains'];
+      return save;
+    };
+    const progress = Object.fromEntries(Object.entries(old().progress).filter(([k]) => k !== 'mainsConnected'));
+    const l = Game.fromSave({ ...old(), progress });
+    expect(cord(l).connected).toBe(true);
     expect(l.snapshot().progress.mainsConnected).toBe(true);
-  });
-
-  it('a save from before the cords has none plugged for a part it lacks (no monitor, no monitor cord)', () => {
-    const g = assembled();
-    g.uninstall(must(g.snapshot().devices.find((d) => d.kind === 'display')).id);
-    const save = structuredClone(g.toSave());
-    delete save.cables['pcmains'];
-    delete save.cables['monmains'];
-    const l = Game.fromSave(save);
-    expect(cords(l).map((c) => [c.id, c.connected])).toStrictEqual([
-      ['pcmains', true],
-      ['monmains', false],
-    ]);
+    const psu = must(g.snapshot().devices.find((d) => d.kind === 'psu'));
+    g.uninstall(psu.id);
+    const bareSave = old();
+    expect(cord(Game.fromSave(bareSave)).connected).toBe(false);
   });
 });

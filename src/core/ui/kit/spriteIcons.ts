@@ -9,7 +9,6 @@ export const PART_ICON: Record<TipPart, IconName> = {
   ram: 'memory',
   bank: 'slot',
   cache: 'box',
-  display: 'screen',
   tlb: 'grid',
   os: 'layers',
   drive: 'disk',

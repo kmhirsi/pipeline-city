@@ -98,7 +98,7 @@ class MeshList {
 /** The night the bake lights the room at, with the screen on. */
 const BAKE_FRAME: Parameters<room3d.Room3D['frame']>[0] = {
   hour: 23,
-  screen: { installed: true, powered: true, live: false, text: '' },
+  screen: { live: false, text: '' },
   router: 1,
   isp: 0,
   t: 0,

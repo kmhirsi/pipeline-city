@@ -87,7 +87,7 @@ function powerRefusal(board: boardTypes.Board, spec: specsTypes.DeviceSpec): str
  * otherwise the first free one is used). A PSU needs a matching connector and enough watts for the
  * rated load of what is installed; any other device must not push the rated load past an installed PSU
  * (both only with `opts.power`, which is on by default).
- * Only one CPU/PSU/cooler/display per board falls out of the slot counts.
+ * Only one CPU/PSU/cooler per board falls out of the slot counts.
  * `slotOrOpts` may be a slot id or an `InstallOpts` object (which may itself name the slot).
  */
 export function install(

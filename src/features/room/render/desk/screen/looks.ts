@@ -15,7 +15,6 @@ const LOOKS: readonly [Look, ...Look[]] = [
     accent: '#ffc247',
     tile: '#4d2f0d',
     on: '#1b0f03',
-    mono: '#ffc247',
     tones: NIGHT,
   },
   {
@@ -25,7 +24,6 @@ const LOOKS: readonly [Look, ...Look[]] = [
     accent: '#6dffa6',
     tile: '#0d594e',
     on: '#032522',
-    mono: '#6dffa6',
     tones: NIGHT,
   },
   {
@@ -35,7 +33,6 @@ const LOOKS: readonly [Look, ...Look[]] = [
     accent: '#ff9ce9',
     tile: '#46329e',
     on: '#1a1048',
-    mono: '#c3b2ff',
     tones: NIGHT,
   },
   {
@@ -45,7 +42,6 @@ const LOOKS: readonly [Look, ...Look[]] = [
     accent: '#1463d2',
     tile: '#e6eef7',
     on: '#f3f8ff',
-    mono: '#a9dcff',
     tones: DAY,
   },
 ];
@@ -61,7 +57,6 @@ export const FIRMWARE: Look = {
   accent: '#3be3ff',
   tile: '#18245c',
   on: '#04060f',
-  mono: '#dbe5ff',
   tones: NIGHT,
 };
 

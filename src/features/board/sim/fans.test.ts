@@ -48,7 +48,7 @@ const BUILT_IN: Record<string, string> = { cooler0: 'fan92', cooler1: 'fan120', 
 
 function rig(sink?: string, cooler = 'cooler1'): simTypes.Board {
   const b = createBoard(2);
-  for (const s of ['cpu1', 'ram0', 'display0', cooler, 'psu2', ...(sink === undefined ? [] : [sink])]) {
+  for (const s of ['cpu1', 'ram0', cooler, 'psu2', ...(sink === undefined ? [] : [sink])]) {
     ok(install(b, s));
   }
   const builtIn = b.devices.flatMap((d) => {

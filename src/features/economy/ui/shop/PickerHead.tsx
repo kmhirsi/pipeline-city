@@ -14,7 +14,6 @@ const ART_KINDS: ReadonlySet<picker.PickerModel['kind']> = new Set([
   'cooler',
   'fan',
   'radiator',
-  'display',
   'board',
   'vrm-sink',
   'ram-sink',

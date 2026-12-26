@@ -19,13 +19,12 @@ import { describeId } from '@/core/ui/logic';
 import { dev, EMPTY_SLOTS, key, snap, STARTER_CRATE, STOCK_COOLER } from '@/core/ui/testdata';
 
 const welcomed: tutorialTypes.TutorialState = { ...INITIAL_TUTORIAL, welcomed: true };
-/** The first fifteen flags, in the order the player meets them (the pre-OS tutorial: key in first, then power, then the manual cycle). */
+/** The first fourteen flags, in the order the player meets them (the pre-OS tutorial: key in first, then power, then the manual cycle). */
 const OLD_IN_ORDER: (keyof saveTypes.Progress)[] = [
   'cpuInstalled',
   'coolerInstalled',
   'ramInstalled',
   'psuInstalled',
-  'monitorInstalled',
   'atxConnected',
   'cpuPowerConnected',
   'videoConnected',
@@ -47,10 +46,10 @@ const oldUpTo = (n: number): saveTypes.Progress => {
 const idOf = (s: ReturnType<typeof currentStep>) => s?.id ?? null;
 /** The id of the step the player is on. */
 const stepOf = (s: ReturnType<typeof snap>, st: tutorialTypes.TutorialState) => idOf(currentStep(s, st));
-/** The id of the step the player is on with these flags (nothing else done). */
+/** The id of the step the player is on with these flags (nothing else done, no cable pulled out again). */
 const stepAfter = (progress: saveTypes.Progress, st: tutorialTypes.TutorialState) =>
-  idOf(currentStep(snap({ progress }), st));
-const oldDone = () => oldUpTo(15);
+  idOf(currentStep(snap({ progress, cables: [] }), st));
+const oldDone = () => oldUpTo(OLD_IN_ORDER.length);
 
 const drive = (o: Partial<StorageSnap> = {}): StorageSnap => ({
   deviceId: 'dev-hdd',
@@ -167,8 +166,12 @@ const cablesOpen = (ids: CableSnap['id'][], open: string[]): CableSnap[] =>
 /** What the `stepId` step lights with these cables, all plugged in except the `open` ones. */
 const cableTargets = (stepId: string, ids: CableSnap['id'][], open: string[]) =>
   stepWithId(stepId).targets(snap({ cables: cablesOpen(ids, open) }));
-const cableStepTargets = (open: string[]) => cableTargets('cables', ['atx', 'cpu', 'cpufan', 'video'], open);
-const wallStepTargets = (open: string[]) => cableTargets('wall', ['pcmains', 'monmains'], open);
+/** The cables of the first build. */
+const BUILD_CABLES: CableSnap['id'][] = ['atx', 'cpu', 'pcmains', 'cpufan', 'video'];
+const cableStepTargets = (open: string[]) => cableTargets('cables', BUILD_CABLES, open);
+/** The warning on the cables step with these cables out. */
+const cableStepProblem = (open: string[]) =>
+  stepProblem(snap({ cables: cablesOpen(BUILD_CABLES, open) }), stepWithId('cables'));
 /** The progress flags the steps are driven by. */
 const stepFlags = () => STEPS.flatMap((s) => (s.flag === null ? [] : [s.flag]));
 
@@ -195,17 +198,16 @@ describe('tutorial step from snapshot flags', () => {
   });
 
   it('walks the old steps in order as flags come in, then the OS steps', () => {
-    // the cables are one step, the wall cords the next; the key leaves by itself, so the watch step ends on its removal
+    // the cables are one step; the key leaves by itself, so the watch step ends on its removal
     const order = [
       'cpu',
       'cooler',
       'ram',
       'psu',
-      'monitor',
       'cables',
       'cables',
       'cables',
-      'wall',
+      'cables',
       'plugKey',
       'watch',
       'watch',
@@ -219,14 +221,14 @@ describe('tutorial step from snapshot flags', () => {
   });
 
   it('after the first pay the three numbers are explained one by one, each ended by Got it, before the next key', () => {
-    const paid = { progress: oldUpTo(13) }; // firstKeyEjected is the 13th flag
+    const paid = { progress: oldUpTo(12) }; // firstKeyEjected is the 12th flag
     const at = (acks: string[]) => stepOf(snap(paid), { ...welcomed, acks });
     expect(at([])).toBe('money');
     expect(at(['money'])).toBe('reputation');
     expect(at(['money', 'reputation'])).toBe('level');
     expect(at(['money', 'reputation', 'level'])).toBe('cycle');
     // A player already past them (an older save) is not sent back.
-    expect(stepAfter(oldUpTo(14), welcomed)).toBe('spend');
+    expect(stepAfter(oldUpTo(13), welcomed)).toBe('spend');
     expect(STEPS.filter((x) => x.ack === true).map((x) => x.targets(snap()))).toStrictEqual([
       ['hud:money'],
       ['hud:reputation'],
@@ -307,12 +309,12 @@ describe('tutorial step from snapshot flags', () => {
   });
 
   it('resumes mid-way from a loaded save, without the welcome card again', () => {
-    // A save where the CPU, cooler, RAM, PSU, monitor and two cables are already in: resume at the cables step (the third cable).
-    const s = snap({ progress: oldUpTo(7) });
+    // A save where the CPU, cooler, RAM, PSU and two cables are already in: resume at the cables step (the third cable).
+    const s = snap({ progress: oldUpTo(6) });
     const step = currentStep(s, INITIAL_TUTORIAL);
     expect(step?.id).toBe('cables');
     assert.exists(step);
-    expect(stepCount(step)).toStrictEqual({ n: 7, total: 8, chapter: 'Build' });
+    expect(stepCount(step)).toStrictEqual({ n: 6, total: 6, chapter: 'Build' });
   });
 
   it('resumes at the drive step from a save that has the bought part fitted and no drive yet', () => {
@@ -351,10 +353,9 @@ describe('tutorial step from snapshot flags', () => {
   });
 
   it('out of order: parts placed before the earlier ones are skipped past, not repeated', () => {
-    // The player installs the PSU and monitor first. The CPU is still the first thing to ask for.
+    // The player installs the PSU first. The CPU is still the first thing to ask for.
     const p = newProgress(false);
     p.psuInstalled = true;
-    p.monitorInstalled = true;
     expect(stepAfter(p, welcomed)).toBe('cpu');
     // Then the CPU and RAM: the next open step is the cables, not the PSU again.
     p.cpuInstalled = true;
@@ -370,7 +371,7 @@ describe('tutorial step from snapshot flags', () => {
     expect(stepAfter(p, welcomed)).toBe('cooler');
     // Everything but the cooler is done: still the cooler, not the power button.
     const q = {
-      ...oldUpTo(15),
+      ...oldDone(),
       coolerInstalled: false,
       poweredOn: false,
       firstKeyPlugged: false,
@@ -686,7 +687,8 @@ describe('replay', () => {
       progress: newProgress(true),
       inventory: [...STARTER_CRATE, { ...STARTER_CRATE[0], id: 'inv9' }],
     });
-    expect(effectiveProgress(s, { ...replay, replay: { completed: 0, owned: 5 } }).firstPurchase).toBe(true);
+    const since = { completed: 0, owned: STARTER_CRATE.length };
+    expect(effectiveProgress(s, { ...replay, replay: since }).firstPurchase).toBe(true);
   });
 
   it('a replay does not show the welcome card a second time once welcomed', () => {
@@ -862,28 +864,23 @@ describe('step targets (what the renderer pulses)', () => {
     expect(cableStepTargets([])).toStrictEqual([]);
   });
 
-  it('the wall step lights the PC cord first, then the monitor cord, with the socket they go into', () => {
-    expect(wallStepTargets(['pcmains', 'monmains'])).toStrictEqual(['cable.pcmains', 'socket']);
-    expect(wallStepTargets(['monmains'])).toStrictEqual(['cable.monmains', 'socket']);
-    expect(wallStepTargets([])).toStrictEqual([]);
+  it('the cables step lights the PC cord with the wall socket it goes into, before the fan and video cables', () => {
+    expect(cableStepTargets(['pcmains', 'cpufan', 'video'])).toStrictEqual(['cable.pcmains', 'socket']);
   });
 
   it('a supply cable pulled out again holds the cables step until the first power-on, and the card says so', () => {
-    const plugged = oldUpTo(8); // every cable flag is set, the wall is next
-    const cables = cablesOpen(['atx', 'cpu', 'cpufan', 'video'], ['atx']);
+    const plugged = oldUpTo(8); // every cable flag is set, the key is next
+    const cables = cablesOpen(BUILD_CABLES, ['atx']);
     expect(welcomedStep(snap({ progress: plugged, cables }))).toBe('cables');
     expect(stepProblem(snap({ cables }), stepWithId('cables'))).toMatch(/power supply cable is loose/u);
-    const allIn = cablesOpen(['atx', 'cpu', 'cpufan', 'video'], []);
-    expect(welcomedStep(snap({ progress: plugged, cables: allIn }))).toBe('wall');
-    expect(welcomedStep(snap({ progress: { ...plugged, poweredOn: true }, cables }))).toBe('wall');
+    const allIn = cablesOpen(BUILD_CABLES, []);
+    expect(welcomedStep(snap({ progress: plugged, cables: allIn }))).toBe('plugKey');
+    expect(welcomedStep(snap({ progress: { ...plugged, poweredOn: true }, cables }))).toBe('plugKey');
   });
 
-  it('the usual flow has no warning: only the fan, video and monitor cables are loose', () => {
-    const cables = cablesOpen(['atx', 'cpu', 'cpufan', 'video'], ['cpufan', 'video']);
-    expect(stepProblem(snap({ cables }), stepWithId('cables'))).toBeNull();
-    const cords = (open: string[]) => snap({ cables: cablesOpen(['pcmains', 'monmains'], open) });
-    expect(stepProblem(cords(['monmains']), stepWithId('wall'))).toBeNull();
-    expect(stepProblem(cords(['pcmains', 'monmains']), stepWithId('wall'))).toMatch(/own power cord is loose/u);
+  it('the usual flow has no warning: only the fan and video cables are loose', () => {
+    expect(cableStepProblem(['cpufan', 'video'])).toBeNull();
+    expect(cableStepProblem(['pcmains', 'video'])).toMatch(/own power cord is loose/u);
   });
 
   it('the key steps light the key until it is picked up, then only the port it goes into', () => {

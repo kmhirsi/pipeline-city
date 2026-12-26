@@ -28,7 +28,7 @@ function rig(
   o: { ram: string; clock?: number; sink?: string | undefined },
 ): simTypes.Board {
   const b = createBoard(tier);
-  for (const s of ['cpu1', 'display0', 'cooler1', 'psu2'.replace('psu2', tier >= 2 ? 'psu2' : 'psu1')]) {
+  for (const s of ['cpu1', 'cooler1', 'psu2'.replace('psu2', tier >= 2 ? 'psu2' : 'psu1')]) {
     ok(install(b, s));
   }
   for (let i = 0; i < sticks; i++) {
@@ -111,7 +111,7 @@ describe('the memory VRM', () => {
     expect(a.vrmLossW).toBeGreaterThan(0);
     const b = rig(1, 2, { ram: 'ram2' });
     const noRam = createBoard(1);
-    for (const s of ['cpu1', 'display0', 'cooler1', 'psu1']) {
+    for (const s of ['cpu1', 'cooler1', 'psu1']) {
       ok(install(noRam, s));
     }
     expect(run(noRam, 5).th.power.totalW).toBeLessThan(a.totalW);

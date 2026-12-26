@@ -12,7 +12,7 @@ import { caseShowcase } from './showcase/case';
 import { cardShowcase, cpuShowcase, ramShowcase, tpmShowcase } from './showcase/chips';
 import { coolerShowcase, fanShowcase, radiatorShowcase, sinkShowcase } from './showcase/cooling';
 import { driveShowcase } from './showcase/drives';
-import { displayShowcase, psuShowcase } from './showcase/shelf';
+import { psuShowcase } from './showcase/shelf';
 
 const CASE_ID = /^case(?<tier>\d)$/u,
   BOARD_ID = /^board(?<tier>\d)$/u;
@@ -54,7 +54,7 @@ function partShowcase(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTyp
       return sinkShowcase(spec.kind, spec.visual, T);
     }
     case 'display': {
-      return displayShowcase(spec.graphics === true);
+      return null; // (part of the desk: no shop, no shelf)
     }
     default: {
       return null;

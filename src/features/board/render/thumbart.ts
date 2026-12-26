@@ -5,7 +5,6 @@ import * as specs from '../sim/specs';
 import { getIspSpec, getRouterSpec } from '../../network/sim/specs';
 import { buildBoard } from './boardArt';
 import { cpuArt, ramArt, sinkFanRect } from './devices';
-import { monitorArt } from './monitorArt';
 import { psuBoxArt } from './psuBoxArt';
 import { vrmSinkArt } from './sinkArt';
 import { coolerKitArt, FAN_ART_MAX, fanKitArt, radiatorKitArt } from './cooler';
@@ -109,9 +108,6 @@ function partArt(T: Theme, spec: Spec): pixi.Container[] {
     case 'psu': {
       return [psuBoxArt(T, spec)];
     }
-    case 'display': {
-      return [monitorArt(T, true, spec.visual === 'monitor-gfx').root];
-    }
     case 'vrm-sink':
     case 'ram-sink':
     case 'nic':
@@ -120,6 +116,9 @@ function partArt(T: Theme, spec: Spec): pixi.Container[] {
     case 'tpm':
     case 'storage': {
       return boardPartArt(T, spec);
+    }
+    case 'display': {
+      return []; // (part of the desk: no shop, no shelf)
     }
     default: {
       return [];

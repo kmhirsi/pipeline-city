@@ -5,7 +5,7 @@ import { Cpu, Ram } from './chips';
 import { Cooler } from './cooler';
 import { Fan, VrmSink } from './cooling';
 import { Drive } from './storage';
-import { Display, Psu } from './system';
+import { Psu } from './system';
 
 /** The drawing for a board device, by its kind; null for a kind with no drawing. */
 export function specArt(spec: boardSim.DeviceSpec): JSX.Element | null {
@@ -24,9 +24,6 @@ export function specArt(spec: boardSim.DeviceSpec): JSX.Element | null {
     }
     case 'psu': {
       return <Psu spec={spec} />;
-    }
-    case 'display': {
-      return <Display />;
     }
     case 'vrm-sink':
     case 'ram-sink': {
@@ -47,6 +44,7 @@ export function specArt(spec: boardSim.DeviceSpec): JSX.Element | null {
     case 'storage': {
       return <Drive visual={spec.visual} />;
     }
+    case 'display':
     case 'radiator': {
       return null;
     }

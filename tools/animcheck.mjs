@@ -1,9 +1,9 @@
-// `node tools/animcheck.mjs [--combos 0:0,1:0,1:1,2:0,2:1,2:2,3:0,3:1,3:2,3:3] [--kinds psu,cpu,cooler,ram,display,storage,gpu,nic,fan] [--phases build,remove,undo,swap] [--speed 4] [--out <log>]` (the defaults)
+// `node tools/animcheck.mjs [--combos 0:0,1:0,1:1,2:0,2:1,2:2,3:0,3:1,3:2,3:3] [--kinds psu,cpu,cooler,ram,storage,gpu,nic,fan] [--phases build,remove,undo,swap] [--speed 4] [--out <log>]` (the defaults)
 // Plays Build my PC's jobs (fit, remove, Undo, swaps) on each case and board tier (`case:board`) in a headless Chrome on the real GPU, with the dev server (`window.__build`).
 // After every job it checks that the job ended, that no part is left displaced, turned or hidden (the machine is built again from the game: each part's world position
 // and rotation, the RAM latches and the CPU lever must match), that the side panel does what its kind does, and that no part is refused when it fits.
 // Phases: build = one part of each kind goes in; remove and undo = each part comes out and goes back; fans = a tower heatsink with a fan on each end, a fan on every
-// case mount, the monitor, a liquid loop with a radiator; swap = case and board swapped on a built machine.
+// case mount, a liquid loop with a radiator; swap = case and board swapped on a built machine.
 // Prints one line per job, then a summary (`N jobs, M with problems`) and the distinct console warnings. Takes 10 to 30 minutes for four combos.
 // Options: --combos case:board pairs to run; --kinds part kinds for the build phase; --phases phases to run (add `fans` after `build`: it needs the CPU the build phase fits); --speed animation speed;
 // --out log file (default: animcheck.log in the temp folder). A quick run: `--combos 2:2 --kinds psu,cpu --phases build,fans`. Do not add or remove files under the repo while it runs: the dev server reloads the page.
@@ -40,7 +40,7 @@ const pair = (s) => {
 const COMBOS = flag('combos', '0:0,1:0,1:1,2:0,2:1,2:2,3:0,3:1,3:2,3:3')
   .split(',')
   .map((s) => pair(s));
-const KINDS = flag('kinds', 'psu,cpu,cooler,ram,display,storage,gpu,nic,fan').split(',');
+const KINDS = flag('kinds', 'psu,cpu,cooler,ram,storage,gpu,nic,fan').split(',');
 const PHASES = flag('phases', 'build,remove,undo,swap').split(',');
 const SPEED = Number(flag('speed', '4'));
 

@@ -21,7 +21,7 @@ const eccTick = (a: simTypes.RamSpec, b: simTypes.RamSpec): number => Number(b.e
 /** How many memory channels a tier-3 board with one stick of `ram` gets (0 on the reference engine). */
 function channels(ram: string): number {
   const b = createBoard(3);
-  for (const s of ['cpu3m', 'display0', 'cooler2', 'psu2', ram]) {
+  for (const s of ['cpu3m', 'cooler2', 'psu2', ram]) {
     expect(install(b, s).ok).toBe(true);
   }
   const c = must(engineConfigFor(b));

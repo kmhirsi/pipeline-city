@@ -227,7 +227,6 @@ export async function presetGame(p: buildspecsTypes.BuildPreset): Promise<Game> 
   fillKind({ g, p, kind: 'gpu', n: p.gpus });
   fillKind({ g, p, kind: 'npu', n: p.npus });
   fillKind({ g, p, kind: 'nic', n: 1 });
-  fillKind({ g, p, kind: 'display', n: 1 });
   fitFans(g, p);
   fitSupply(g, p);
   const tierOf = (n: number) => Math.min(n, 1 + Math.round(p.level * (n - 1)));

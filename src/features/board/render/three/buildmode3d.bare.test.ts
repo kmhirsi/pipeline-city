@@ -3,6 +3,7 @@
 // The rules of a new case or board are the session's (sim/buildsession.edits.test.ts).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Group, PerspectiveCamera, Scene } from 'three';
+import { machineParts } from '@/features/board/sim/deskmonitor';
 import { BUILD_PRESETS } from '@/features/board/sim/buildspecs';
 import { binParts } from './buildmode3d';
 import { newStage } from './buildmode3d.testkit';
@@ -194,7 +195,7 @@ describe('the empty start', () => {
     await s.clear();
     expect(s.shown.peek()).toBe('nothing');
     expect(s.bare.peek()).toBe(true);
-    expect(s.board.devices).toHaveLength(0);
+    expect(machineParts(s.board)).toHaveLength(0);
     expect(s.canUndo).toBe(true);
   });
 
@@ -206,7 +207,7 @@ describe('the empty start', () => {
     expect(s.refusal.peek()?.text).toMatch(/Fit a case first/u);
     await s.fit('board1');
     expect(s.refusal.peek()?.text).toMatch(/Fit a case first/u);
-    expect(s.board.devices).toHaveLength(0);
+    expect(machineParts(s.board)).toHaveLength(0);
     expect(s.shown.peek()).toBe('nothing');
     expect(s.canUndo).toBe(past);
     // (a drop has nothing to land on, but a case has the stage itself)
@@ -223,13 +224,13 @@ describe('the empty start', () => {
     expect(s.shown.peek()).toBe('case');
     expect(s.bare.peek()).toBe(true);
     expect(s.board.caseTier).toBe(0);
-    expect(s.board.devices).toHaveLength(0);
+    expect(machineParts(s.board)).toHaveLength(0);
     const t = stage();
     await t.clear();
     await t.fit('case2');
     expect(t.shown.peek()).toBe('case');
     expect(t.board.caseTier).toBe(2);
-    expect(t.board.devices).toHaveLength(0);
+    expect(machineParts(t.board)).toHaveLength(0);
   });
 
   it('takes no part in a bare case until a board is in: a refusal says why, and a board or a case has the PC itself to land on', async () => {
@@ -239,7 +240,7 @@ describe('the empty start', () => {
     const past = s.canUndo;
     await s.fit(cpu());
     expect(s.refusal.peek()?.text).toMatch(/Fit a motherboard first/u);
-    expect(s.board.devices).toHaveLength(0);
+    expect(machineParts(s.board)).toHaveLength(0);
     expect(s.shown.peek()).toBe('case');
     expect(s.canUndo).toBe(past);
     expect(s.dropTarget(cpu())).toBeNull();
@@ -270,7 +271,7 @@ describe('the empty start', () => {
     await s.fit('case2');
     expect(s.shown.peek()).toBe('case');
     expect(s.board.caseTier).toBe(2);
-    expect(s.board.devices).toHaveLength(0);
+    expect(machineParts(s.board)).toHaveLength(0);
   });
 
   it('is a chain Undo takes back and Redo brings again: the machine, the bare case, nothing, then the machine before', async () => {
@@ -282,7 +283,7 @@ describe('the empty start', () => {
     expect(s.shown.peek()).toBe('machine');
     await s.undo(); // (the board out: the bare case it was)
     expect(s.shown.peek()).toBe('case');
-    expect(s.board.devices).toHaveLength(0);
+    expect(machineParts(s.board)).toHaveLength(0);
     expect(s.canRedo).toBe(true);
     await s.redo();
     expect(s.shown.peek()).toBe('machine');

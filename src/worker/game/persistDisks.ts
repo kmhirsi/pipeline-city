@@ -42,7 +42,7 @@ export function restoreDisks(this: Game, list: readonly saveFormat.SavedDisk[]):
 }
 
 /** The contracts block of the save, back into the game: offers, running contracts, the id counter and the offers' stream. */
-export function restoreContracts(this: Game, c: NonNullable<saveFormat.SaveV5['contracts']>): void {
+export function restoreContracts(this: Game, c: NonNullable<saveFormat.Save['contracts']>): void {
   this.nextContractId = c.nextId;
   this.contractRng.setState(c.rng);
   // oxlint-disable-next-line unicorn/prefer-structured-clone, typescript/no-unsafe-type-assertion -- a save is JSON data: structuredClone keeps what JSON drops, and JSON gives back the shape it was given

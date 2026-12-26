@@ -1,4 +1,5 @@
 // Board model: pure data plus validation. A Board is plain JSON-serialisable data.
+import { builtInMonitor } from './deskmonitor';
 import { requireDefined } from './requireDefined';
 import { BOARD_TIERS, CASE_TIERS, cardLeads, caseMounts, getSpec, pcieLabel } from './specs';
 import type * as specsTypes from './specs';
@@ -41,7 +42,7 @@ export function slotAccepts(have: specsTypes.SlotType, need: specsTypes.SlotType
   return have === need || (have === 'atx-plus' && need === 'atx');
 }
 
-/** A fresh board in the smallest case that holds it (or in `caseTier`, which must hold it). */
+/** A fresh board in the smallest case that holds it (or in `caseTier`, which must hold it), with the desk's monitor on it. */
 export function createBoard(tier = 0, caseTier?: number): Board {
   if (!BOARD_TIERS[tier]) {
     throw new RangeError(`unknown board tier ${tier}`);
@@ -51,7 +52,7 @@ export function createBoard(tier = 0, caseTier?: number): Board {
   if (!fit || fit.maxBoard < tier) {
     throw new RangeError(`case ${c} cannot hold board tier ${tier}`);
   }
-  return { tier, caseTier: c, nextId: 1, devices: [] };
+  return { tier, caseTier: c, nextId: 1, devices: [builtInMonitor()] };
 }
 
 /** Does the board's case hold a board of this tier? */
@@ -282,9 +283,7 @@ export function pcieLeadsNeeded(board: Board): number {
   let n = 0;
   for (const d of board.devices) {
     const s = deviceSpec(d);
-    if (d.burnt !== true && (s.kind === 'gpu' || s.kind === 'npu')) {
-      n += cardLeads(s);
-    }
+    n += d.burnt !== true && (s.kind === 'gpu' || s.kind === 'npu') ? cardLeads(s) : 0;
   }
   return n;
 }

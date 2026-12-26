@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
+import { machineParts } from './deskmonitor';
 import { BOARD, CASE, SIDE, buildGraph, isCableNode, isDevNode, removalPlan } from './removal';
 import { ECONOMY } from '../../economy/sim/economy';
 
@@ -47,7 +48,7 @@ describe("the removal graph against the game's rules", () => {
     const probe = maxed(),
       osOn = probe.os?.deviceId;
     // the drive holding the OS needs the OS taken off first
-    for (const d of probe.board.devices.filter((x) => x.id !== osOn)) {
+    for (const d of machineParts(probe.board).filter((x) => x.id !== osOn)) {
       const g = maxed();
       const plan = removalPlan(buildGraph(g.board, g.cables), `dev:${d.id}`);
       expect(plan.at(-1), `for ${d.spec}`).toBe(`dev:${d.id}`);

@@ -1,7 +1,7 @@
 // Cable catalogue: ids, names and which part a cable runs from. Plain data; cables.ts owns plug state and boot checks.
-// A cable belongs to the part it runs from (the PSU, the monitor, a fan...): it exists only while that part is installed, and removing the part
-// unplugs it. The `pcie` lead also needs the PSU to have one (`pcieLeads`). The two cords from the wall are the part's own: the PC's cord goes into
-// the PSU's inlet (`pcmains`), the monitor's cord is built into the monitor (`monmains`), and the video cable (`video`) runs from the monitor too.
+// A cable belongs to the part it runs from (the PSU, a cooler, a fan...): it exists only while that part is installed, and removing the part
+// unplugs it. The `pcie` lead also needs the PSU to have one (`pcieLeads`). The PC's cord goes from the wall into the PSU's inlet (`pcmains`). The video
+// cable (`video`) runs from the desk's monitor, which is always there. The monitor's own cord is always in the wall: it is scenery, not a cable here.
 
 import type * as boardTypes from './board';
 import { caseMounts } from './specs';
@@ -9,7 +9,7 @@ import type * as specsTypes from './specs';
 
 /** The cables every machine has. A case fan's cable has the id `fan:<mount>` (`caseMounts`): those depend on the case. `pcie` to `pcie4` are the PSU's PCIe power leads, one cable each. */
 export type StaticCableId =
-  'atx' | 'cpu' | 'video' | 'lan' | 'pcmains' | 'monmains' | PcieLeadId | 'cpufan' | 'vrmfan' | 'ramfan' | 'sysfan';
+  'atx' | 'cpu' | 'video' | 'lan' | 'pcmains' | PcieLeadId | 'cpufan' | 'vrmfan' | 'ramfan' | 'sysfan';
 export type PcieLeadId = 'pcie' | 'pcie2' | 'pcie3' | 'pcie4';
 /** The PCIe lead cables in the order they are used (the first is `pcie`, as in older saves). */
 export const PCIE_LEADS: readonly PcieLeadId[] = ['pcie', 'pcie2', 'pcie3', 'pcie4'];
@@ -59,13 +59,6 @@ const CABLES: readonly (Omit<CableSpec, 'id'> & { id: StaticCableId })[] = [
     from: 'psu',
     plain:
       "From the PSU's power inlet (in the case's rear wall) to the wall socket. Without it the PSU has no power at all. Can be plugged or pulled at any time (pulling it cuts the power).",
-  },
-  {
-    id: 'monmains',
-    name: 'Monitor power cord',
-    from: 'display',
-    plain:
-      'From the monitor (its cord is built in) to the wall socket. Without it the screen stays dark. Can be plugged or pulled at any time.',
   },
   {
     id: 'cpufan',
@@ -138,7 +131,6 @@ export const noCables = (): Cables => ({
   video: false,
   lan: false,
   pcmains: false,
-  monmains: false,
   pcie: false,
   pcie2: false,
   pcie3: false,
@@ -148,18 +140,16 @@ export const noCables = (): Cables => ({
   ramfan: false,
   sysfan: false,
 });
-/** The cords from the wall: the PC's (into the PSU's inlet) and the monitor's (built in). A saved game from before them is given them plugged (nobody is locked out of a machine that used to run). */
-export const WALL_CABLES: readonly CableId[] = ['pcmains', 'monmains'];
 /** The cables that run outside the case: a part inside never blocks them, and the side panel does not hide them. */
-export const OUTSIDE_CABLES: readonly CableId[] = ['video', 'lan', ...WALL_CABLES];
+export const OUTSIDE_CABLES: readonly CableId[] = ['video', 'lan', 'pcmains'];
 export const OUTSIDE: ReadonlySet<string> = new Set(OUTSIDE_CABLES);
 
 /**
- * Can this cable be plugged or pulled while the machine runs? Yes for the ethernet cable, the video cable, every fan cable and the two wall cords
- * (a pulled PC cord cuts the power). No for the PSU's cables (24-pin, 8-pin CPU, PCIe leads): pulling a live power rail would crash or fry the parts.
+ * Can this cable be plugged or pulled while the machine runs? Yes for the ethernet cable, the video cable, every fan cable and the PC's wall cord
+ * (pulling it cuts the power). No for the PSU's cables (24-pin, 8-pin CPU, PCIe leads): pulling a live power rail would crash or fry the parts.
  */
 export const hotPluggable = (id: string): boolean =>
-  id === 'lan' || id === 'video' || id === 'pcmains' || id === 'monmains' || isFanCable(id);
+  id === 'lan' || id === 'video' || id === 'pcmains' || isFanCable(id);
 
 /** The cable called `id`: a fixed one, or a fan mount's (of `board`'s case when given, any mount otherwise). */
 export function spec(id: string, board?: boardTypes.Board): CableSpec | undefined {

@@ -80,7 +80,6 @@ type PowerPart = Pick<
   | 'powered'
   | 'bootProgress'
   | 'monitorLive'
-  | 'monitorPowered'
   | 'energy'
   | 'bill'
   | 'noPowerReason'
@@ -98,7 +97,6 @@ export function powerPart(
     powered: game.powered,
     bootProgress: game.bootProgress(phase),
     monitorLive: at.live,
-    monitorPowered: Boolean(game.cables['monmains']),
     energy: { wallW: game.wallW, wh: game.wattTicks / 3600 },
     bill: game.billSnap(),
     noPowerReason: game.cutReason() ?? at.chk.noPower,

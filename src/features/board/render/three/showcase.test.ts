@@ -46,7 +46,6 @@ const BUILT = new Set([
   'tpm',
   'vrm-sink',
   'ram-sink',
-  'display',
 ]);
 
 function assert_builds_every_spec_of_the_modelled_kinds_solid_re(): void {

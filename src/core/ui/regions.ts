@@ -102,12 +102,6 @@ export const REGIONS: Record<string, Description> = {
     plain: 'Feeds the whole machine. If parts ask for more power than it has, everything slows down or shuts off.',
     nerd: 'Select it for load and upgrades. The ATX and CPU cables plug into it.',
   },
-  monitor: {
-    title: 'Monitor',
-    plain:
-      'Shows what the machine is doing: the self-test, then the work on each client job. It needs its video cable.',
-    nerd: 'CLI display driven by the PCH through the HDMI path. Rows 0-3 POST, 5 status, 8 the job output.',
-  },
   crate: {
     title: 'Parts',
     plain: 'Spare parts you own but have not fitted. Open Parts (key 1) and drag them onto the matching socket.',
@@ -148,11 +142,6 @@ export const REGIONS: Record<string, Description> = {
     title: 'PC power cord',
     plain: 'Brings electricity from the wall to the power supply. Without it the machine has no power at all.',
     nerd: 'Mains into the PSU inlet. Pulling it on a running machine cuts the power: a hard power-off.',
-  },
-  'cable.monmains': {
-    title: 'Monitor power cord',
-    plain: 'Brings electricity from the wall to the monitor. Without it the screen stays dark.',
-    nerd: 'The machine keeps running; you just cannot see it.',
   },
   socket: {
     title: 'Wall socket',

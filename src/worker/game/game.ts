@@ -222,8 +222,8 @@ export class Game extends GameState {
     for (const m of ['front0', 'front1']) {
       this.mustInstall('fan92', { slot: m });
     }
-    // The crate: CPU, PSU, RAM, monitor, stock heatsink and its fan (last, so the older item ids stay inv1..inv4). Nothing else is mounted at the start.
-    for (const spec of ['cpu0', 'psu0', 'ram0', 'display0', 'cooler0', 'fan92']) {
+    // The crate: CPU, PSU, RAM, stock heatsink and its fan. Nothing else is mounted at the start (the monitor is on the desk: `createBoard`).
+    for (const spec of ['cpu0', 'psu0', 'ram0', 'cooler0', 'fan92']) {
       this.inventory.push({ id: `inv${this.nextInvId++}`, spec });
     }
     for (const q of this.cfg.startQueue) {

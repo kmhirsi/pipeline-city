@@ -2,13 +2,13 @@
 // free of DOM and Pixi imports: it is shared by both sides.
 
 import type { Snapshot } from './game/game';
-import type { SaveV5 } from './game/save';
+import type { Save } from './game/save';
 import type { CrashReport } from './crash';
 
 export type { Snapshot } from './game/game';
 export type { CrashReport } from './crash';
 /** The current save shape (older versions are migrated on load). The old name is kept for the main thread. */
-export type SaveV1 = SaveV5;
+export type SaveV1 = Save;
 
 /**
  * Speed as a multiplier of base ticks per second (0 = paused). The player sees it divided by 4: the pace the game is

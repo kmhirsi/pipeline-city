@@ -10,13 +10,13 @@ export const EVERYDAY_ENTRIES: readonly DexEntry[] = [
     template: 'cli.log',
     legacy: true,
     blurb: 'A few status lines written to the display.',
-    stresses: ['display speed', 'CPU clock'],
+    stresses: ['CPU clock', 'byte stores'],
     footprint: 'a few bytes of the display',
     tips: [
       {
-        part: 'display',
-        short: 'Faster display',
-        text: 'It waits for the display to be idle and writes line by line: a faster display (its write latency) and a higher CPU clock shorten it.',
+        part: 'clock',
+        short: 'Higher CPU clock',
+        text: 'It waits for the display to be idle and writes line by line, one byte at a time: a higher CPU clock shortens it.',
       },
       {
         part: 'ram',
@@ -117,18 +117,13 @@ export const EVERYDAY_ENTRIES: readonly DexEntry[] = [
     template: 'cli.reverse',
     level: 4,
     blurb: 'Write a word to the display backwards, one byte at a time.',
-    stresses: ['display speed', 'byte stores'],
+    stresses: ['CPU clock', 'byte stores'],
     footprint: 'a few bytes of the display',
     tips: [
       {
-        part: 'display',
-        short: 'Faster display',
-        text: 'Every byte goes straight to the display, which takes its time on each store: a faster display (its write latency) shortens it most.',
-      },
-      {
         part: 'clock',
         short: 'Higher CPU clock',
-        text: 'Between the stores the CPU only counts down and steps two pointers: a higher clock shortens the gaps.',
+        text: 'Every byte goes straight to the display. Between the stores the CPU only counts down and steps two pointers: a higher clock shortens it.',
       },
       {
         part: 'ram',

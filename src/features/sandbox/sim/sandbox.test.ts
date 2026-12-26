@@ -123,8 +123,8 @@ describe('sandbox start', () => {
   });
   it('bare keeps the starter crate', () => {
     const s = sb().snapshot();
-    expect(s.devices.map((d) => d.slot)).toStrictEqual(['front0', 'front1']); // only the case's two fans
-    expect(s.inventory.map((i) => i.spec)).toStrictEqual(['cpu0', 'psu0', 'ram0', 'display0', 'cooler0', 'fan92']);
+    expect(s.devices.map((d) => d.slot)).toStrictEqual(['display0', 'front0', 'front1']); // only the desk's monitor and the case's two fans
+    expect(s.inventory.map((i) => i.spec)).toStrictEqual(['cpu0', 'psu0', 'ram0', 'cooler0', 'fan92']);
   });
   it('campaign is unchanged', () => {
     const g = new Game({ seed: 3, economy: econ() });
@@ -274,7 +274,7 @@ describe('sandbox save', () => {
     buy(g, 'board2');
     const save = jsonData(g.toSave());
     expect(save).toHaveProperty('sandbox', true);
-    expect(save).toHaveProperty('version', 5);
+    expect(save).toHaveProperty('version', 6);
     const g2 = Game.fromSave(parseSave(save), { baseDemandPerTick: 0 });
     expect(g2.sandbox).toBe(true);
     expect(g2.snapshot().money).toBe(SANDBOX_MONEY);
@@ -378,7 +378,7 @@ describe('sandbox maxed machine', () => {
     expect(specs.filter((x) => x === 'cpu4w')).toHaveLength(1);
     expect(specs.filter((x) => x === 'ram5')).toHaveLength(8);
     expect(specs.filter((x) => x === 'nvme2')).toHaveLength(3);
-    for (const id of ['psu4', 'cooler2', 'vsink2', 'rsink2', 'nic3', 'display0']) {
+    for (const id of ['psu4', 'cooler2', 'vsink2', 'rsink2', 'nic3']) {
       expect(specs).toContain(id);
     }
     expect(specs).not.toContain('cpu0');

@@ -25,14 +25,13 @@ export const osOf = (
   queue,
 });
 
-/** A machine with the graphics monitor, its OS up and one program running. */
+/** A machine with its OS up and one program running. */
 export function snap(over: Record<string, unknown> = {}): Snapshot {
   const s = {
     phase: 'running-os',
     baseTick: 100,
     powered: true,
     monitorLive: true,
-    monitorPowered: true,
     postFailed: false,
     bootProgress: 0.5,
     display: '',
@@ -50,6 +49,3 @@ export function snap(over: Record<string, unknown> = {}): Snapshot {
   }
   return s;
 }
-
-/** The same machine with the text monitor. */
-export const TEXT_MONITOR = [part('cpu', 'cpu1'), part('display', 'display0')];

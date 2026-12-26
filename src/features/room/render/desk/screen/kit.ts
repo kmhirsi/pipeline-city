@@ -1,9 +1,10 @@
 // Small drawing helpers of the monitor's screens (`painter.ts`): text that keeps to its width, filled boxes, a ground.
-import { HEAD, MONO } from '@/core/render/ink';
+import { HEAD } from '@/core/render/ink';
 import type { Box, Ctx } from './types';
 
-/** The screens are laid out 1600 units wide; the height follows the panel's shape. */
-export const W = 1600;
+/** The screens are laid out 1600 x 900 units (16:9, as the monitor's panel). */
+export const W = 1600,
+  H = 900;
 /** The margin at each side. */
 export const X0 = 72,
   X1 = W - X0;
@@ -17,16 +18,14 @@ interface TextLook {
   align?: CanvasTextAlign;
   /** The widest it may be: a longer text is set smaller, down to half, then cut. */
   max?: number;
-  mono?: boolean;
 }
 
-/** The two faces ship with the game (`core/ui/tokens.css`), so the screens look the same on every machine. */
-const fontOf = (size: number, { mono = false }: TextLook): string =>
-  mono ? `500 ${size}px "Plex Mono", ${MONO}` : `600 ${size}px "Plex Cond", ${HEAD}`;
+/** The face ships with the game (`core/ui/tokens.css`), so the screens look the same on every machine. */
+const fontOf = (size: number): string => `600 ${size}px "Plex Cond", ${HEAD}`;
 
 /** The size at which `text` keeps to `max` (never under half of `size`). */
 function fitted(c: Ctx, text: string, t: TextLook): number {
-  c.font = fontOf(t.size, t);
+  c.font = fontOf(t.size);
   const { width } = c.measureText(text);
   if (t.max === undefined || !(width > t.max)) {
     return t.size;
@@ -37,7 +36,7 @@ function fitted(c: Ctx, text: string, t: TextLook): number {
 /** Writes `text`; returns the size it was set at. */
 export function put(c: Ctx, text: string, t: TextLook): number {
   const size = fitted(c, text, t);
-  c.font = fontOf(size, t);
+  c.font = fontOf(size);
   c.fillStyle = t.ink;
   c.textAlign = t.align ?? 'left';
   c.textBaseline = 'alphabetic';

@@ -81,7 +81,7 @@ function formatAction({ s, kind, dev }: PartCtx): PickerAction[] {
   return [{ id: 'formatDrive', deviceId: dev.id, label: 'Format drive', why: st.format.why ?? undefined }];
 }
 
-/** Any fitted part (the monitor, the PSU, a DIMM, a card...) can come out again, into the inventory; a burnt one is scrapped. */
+/** Any fitted part (the PSU, a DIMM, a card...) can come out again, into the inventory; a burnt one is scrapped. */
 function uninstallAction(c: PartCtx): PickerAction[] {
   const { dev, id } = c;
   if (!dev || c.emptySocket || c.invItem) {

@@ -66,7 +66,7 @@ export const untag = (root: Object3D): void => {
   });
 };
 
-/** What the video and LAN cables' PC ends depend on: the port each is in and the cards and display that offer ports (they are built again when these change). */
+/** What the video and LAN cables' PC ends depend on: the port each is in and the cards that offer ports (they are built again when these change). */
 export const netVisible = (s: Snapshot): boolean =>
   netPropsVisible({
     level: s.level.level,
@@ -77,14 +77,14 @@ export const netVisible = (s: Snapshot): boolean =>
   });
 /**
  * The cables that stand: the sim lists a cable with the part it runs from fitted (or while it is plugged); `blocked` says that part is missing. A
- * cable never stands without its part: no PSU, no leads and no PC cord; no monitor, no video cable and no monitor cord.
+ * cable never stands without its part: no PSU, no leads and no PC cord. (The monitor's own cord is no cable of the sim: `monMains`.)
  */
 export const standing = (s: Snapshot): Snapshot['cables'] =>
   s.cables.filter((c) => c.connected || (c.blocked ?? '') === '');
-/** What the cables are built from: the net's lens, the router's tier (another tier has other ports, so the LAN lead's router end is another plug, in the room as on the stage, where its body is also a box the cords keep off), the ports the leads are in, the cards and display that offer them. */
+/** What the cables are built from: the net's lens, the router's tier (another tier has other ports, so the LAN lead's router end is another plug, in the room as on the stage, where its body is also a box the cords keep off), the ports the leads are in, the cards that offer them. */
 export const videoKey = (s: Snapshot): string =>
   `${netVisible(s)}|${routerTier(s.net?.router?.id) ?? ''}|${s.videoPort}|${s.net?.port.kind}${s.net?.port.deviceId ?? ''}|${s.devices
-    .filter((d) => d.kind === 'gpu' || d.kind === 'display' || d.kind === 'nic')
+    .filter((d) => d.kind === 'gpu' || d.kind === 'nic')
     .map((d) => `${d.id}@${d.slot}${d.burnt ? 'x' : ''}`)
     .join(',')}`;
 

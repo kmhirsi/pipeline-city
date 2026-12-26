@@ -83,38 +83,20 @@ export const WORKSHOP_STEPS: StepDef[] = [
     targets: installTargets('psu'),
   },
   {
-    id: 'monitor',
-    chapter: 'Build',
-    title: 'Install the monitor',
-    flag: 'monitorInstalled',
-    text: 'A screen lets you see what your machine is up to, from its first wake-up to the finished answer. Drag the monitor onto the display bay.',
-    targets: installTargets('display'),
-  },
-  {
     id: 'cables',
     chapter: 'Build',
     title: 'Plug in the fan and the screen',
     flag: null,
     done: (s, p) => CABLES.every((c) => cableDone(s, p, c)),
-    text: "The power supply's cables are taken care of. Two more are yours to plug in. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures from the board to the monitor. Drag the lit cable plug to its socket.",
+    text: "The power supply's cables are taken care of. Two more are yours to plug in. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures from the board to the monitor on your desk, so you can see what the machine is up to. Drag the lit cable plug to its socket. Tip: the Power button (bottom right, key P) shows the power overlay, a map of where the power goes.",
     // One cable at a time, and only its two ends (plug and socket), not the whole device around it. The supply's cables
     // come first: they are loose only when the player pulled one out, or in an old save.
     targets: (s) => {
       const c = CABLES.find((x) => s.cables.find((y) => y.id === x.id)?.connected !== true);
-      return c ? [`cable.${c.id}`] : [];
-    },
-  },
-  // The monitor's cord: the screen stays dark without it. The PC's cord goes in with the power supply.
-  {
-    id: 'wall',
-    chapter: 'Build',
-    title: 'Plug the monitor into the wall',
-    flag: 'mainsConnected',
-    text: 'One last thing: electricity for the screen! The monitor has its own power cord, and it lies loose by the wall socket under the desk. Drag its plug into a hole in the socket. Tip: the Power button (bottom right, key P) shows the power overlay, a map of where the power goes.',
-    // the PC's cord first if it is out (pulled, or an old save), then the monitor's: one plug at a time
-    targets: (s) => {
-      const c = ['pcmains', 'monmains'].find((id) => s.cables.find((y) => y.id === id)?.connected !== true);
-      return c === undefined ? [] : [`cable.${c}`, 'socket'];
+      if (!c) {
+        return [];
+      }
+      return c.id === 'pcmains' ? ['cable.pcmains', 'socket'] : [`cable.${c.id}`];
     },
   },
   {

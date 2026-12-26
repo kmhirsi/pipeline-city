@@ -16,7 +16,7 @@ type Host = partplayTypes.Host;
 
 export abstract class StageMotion extends StageDoor {
   // ------------------------------------------------------------------ the steps
-  /** The scene object that stands for a node, or null (the monitor stands in the room, not in the machine). */
+  /** The scene object that stands for a node, or null. */
   protected objectOf(node: string): Object3D | null {
     const { root } = this.machine;
     if (isCableNode(node)) {
@@ -24,13 +24,7 @@ export abstract class StageMotion extends StageDoor {
     }
     if (isDevNode(node)) {
       const d = this.board.devices.find((x) => devNode(x.id) === node);
-      if (!d) {
-        return null;
-      }
-      if (deviceSpec(d).kind === 'display') {
-        return this.monitor;
-      }
-      return partObject(root, d.id, deviceSpec(d).kind);
+      return d ? partObject(root, d.id, deviceSpec(d).kind) : null;
     }
     return null;
   }
@@ -79,7 +73,7 @@ export abstract class StageMotion extends StageDoor {
   }
 
   /**
-   * Play a motion on some objects together. Without any (the monitor of a part that is not built) the time still passes, so the log reads right. `how`:
+   * Play a motion on some objects together. Without any (a part that is not built) the time still passes, so the log reads right. `how`:
    * the way it plays, or that and the socket of the part (`play`), whose latches swing with it.
    */
   protected async playAll(objs: Object3D[], kind: string, how: Dir | { dir: Dir; slot: string }): Promise<void> {

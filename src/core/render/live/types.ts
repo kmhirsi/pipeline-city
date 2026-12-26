@@ -109,7 +109,7 @@ export interface SceneInput {
   fans: { c: Container; kind: string }[];
   dramChips: Rect[];
   dimms: number[];
-  flags: { psu: boolean; display: boolean };
+  flags: { psu: boolean };
   drives: DriveHook[];
   gpuCards: GpuCardScene[];
   tpmModules: TpmScene[];

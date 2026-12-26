@@ -545,10 +545,6 @@ button.chip[aria-pressed='true'] {
   stroke-width: 0.8;
 }
 
-.art .scrtxt {
-  fill: var(--alu);
-}
-
 .art .gauge-track {
   stroke: var(--dot);
 }

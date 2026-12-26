@@ -153,7 +153,7 @@ describe('airflow zones', () => {
 
 function rig() {
   const b = createBoard(2);
-  for (const s of ['cpu1', 'ram0', 'display0', 'cooler1', 'psu2']) {
+  for (const s of ['cpu1', 'ram0', 'cooler1', 'psu2']) {
     expect(install(b, s).ok).toBe(true);
   }
   expect(setClock(b, firstId(b, 'cpu'), 1).ok).toBe(true);
@@ -204,7 +204,7 @@ const hdds = (n: number, from = BASE_BAYS) => Array.from({ length: n }, (_, k) =
 
 const cardTemp = (drives: number, from: number, mounts = caseMounts(3)) => {
   const b = createBoard(3);
-  for (const s of ['cpu1', 'ram0', 'display0', 'cooler1', 'psu2', 'gpu1']) {
+  for (const s of ['cpu1', 'ram0', 'cooler1', 'psu2', 'gpu1']) {
     expect(install(b, s, s === 'gpu1' ? 'pcie0' : undefined).ok).toBe(true);
   }
   for (let k = 0; k < drives; k++) {
@@ -310,7 +310,7 @@ describe('the weights', () => {
 
 const gpuRig = () => {
   const b = createBoard(2);
-  for (const s of ['cpu1', 'ram0', 'display0', 'cooler1', 'psu2', 'gpu1']) {
+  for (const s of ['cpu1', 'ram0', 'cooler1', 'psu2', 'gpu1']) {
     expect(install(b, s, s === 'gpu1' ? 'pcie0' : undefined).ok).toBe(true);
   }
   return b;

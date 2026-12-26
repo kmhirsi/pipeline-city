@@ -121,7 +121,7 @@ export const LEVELS: readonly LevelDef[] = [
     payMul: 2.56,
     demandMul: 2.08,
     mix: { cli: 20, scan: 15, db: 15, web: 18, secure: 12, gpu: 20 },
-    unlocks: ['gpu1', 'psu3', 'display1'],
+    unlocks: ['gpu1', 'psu3'],
   },
   {
     level: 11,
@@ -208,7 +208,7 @@ export const LEVELS: readonly LevelDef[] = [
 export const MAX_LEVEL = LEVELS.length;
 
 /** Items of the start crate: level 1, never gated. */
-export const START_CRATE: readonly string[] = ['cpu0', 'ram0', 'psu0', 'cooler0', 'fan92', 'display0', 'board0'];
+export const START_CRATE: readonly string[] = ['cpu0', 'ram0', 'psu0', 'cooler0', 'fan92', 'board0'];
 
 /** Items in the unlock table that have no spec in the catalog yet: listed (milestone screen), never purchasable. */
 const PLANNED_ITEMS: Readonly<Record<string, { name: string; kind: string }>> = {

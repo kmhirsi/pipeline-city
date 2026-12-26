@@ -9,7 +9,7 @@ import * as saveFormat from './save';
 export { restoreContracts, restoreDisks } from './persistDisks';
 export { restoreSave } from './persistRestore';
 
-type Save = saveFormat.SaveV5;
+type Save = saveFormat.Save;
 
 const savedKey = (k: Key): saveFormat.SavedKey => ({
   id: k.id,

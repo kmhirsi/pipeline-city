@@ -64,10 +64,10 @@ export const EMPTY_SLOTS: SlotSnap[] = [
   { id: 'dimm1', type: 'dimm', deviceId: null },
   { id: 'atx0', type: 'atx', deviceId: null },
   { id: 'cooler0', type: 'cooler', deviceId: null },
-  { id: 'display0', type: 'display', deviceId: null },
+  { id: 'display0', type: 'display', deviceId: 'monitor' },
 ];
 
-/** The starter crate: CPU, PSU, RAM, monitor and the stock cooler. */
+/** The starter crate: CPU, PSU, RAM and the stock cooler. */
 export const STARTER_CRATE: InventorySnap[] = [
   {
     id: 'inv1',
@@ -90,15 +90,6 @@ export const STARTER_CRATE: InventorySnap[] = [
   },
   {
     id: 'inv4',
-    spec: 'display0',
-    kind: 'display',
-    name: 'CLI monitor',
-    freeSlots: ['display0'],
-    swapSlots: [],
-    installable: true,
-  },
-  {
-    id: 'inv5',
     spec: 'cooler0',
     kind: 'cooler',
     name: 'Stock heatsink',

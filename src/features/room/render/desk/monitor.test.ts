@@ -3,7 +3,6 @@ import { monitorView, standbyLook } from './monitor';
 import type * as monitorTypes from './monitor';
 
 const base: monitorTypes.MonitorInput = {
-  hasDisplay: true,
   powered: true,
   monitorLive: true,
   phase: 'running',
@@ -18,7 +17,7 @@ describe('monitorView', () => {
   it('shows NO SIGNAL, not a blank screen, after a PSU trip or a burnt part (phase error, no POST failure)', () => {
     expect(monitorView({ ...base, phase: 'error' })).toStrictEqual({ text: '', noSignal: true });
   });
-  it('shows NO SIGNAL when the monitor itself is burnt (not live) while powered', () => {
+  it('shows NO SIGNAL while the machine is on and the video cable is out', () => {
     expect(monitorView({ ...base, monitorLive: false, display: '' })).toStrictEqual({ text: '', noSignal: true });
   });
   it('keeps a POST error text on screen', () => {
@@ -27,9 +26,8 @@ describe('monitorView', () => {
       noSignal: false,
     });
   });
-  it('stays black when off, and has no NO SIGNAL without a monitor', () => {
+  it('says no NO SIGNAL while the machine is off', () => {
     expect(monitorView({ ...base, powered: false, phase: 'off' }).noSignal).toBe(false);
-    expect(monitorView({ ...base, hasDisplay: false, phase: 'error' }).noSignal).toBe(false);
   });
 });
 
@@ -46,10 +44,9 @@ describe('standbyLook', () => {
   it('is the mark alone while the machine is on and has no picture yet (the cold-boot wait)', () => {
     expect(look({ phase: 'posting', display: '' })).toBe('wait');
   });
-  it('is nothing while the screen has its own content, and without a display', () => {
+  it('is nothing while the screen has its own content', () => {
     expect(look({})).toBeNull(); // text
     expect(look({ phase: 'error' })).toBeNull(); // NO SIGNAL
     expect(look({ display: '' }, true)).toBeNull(); // the OS screen
-    expect(look({ hasDisplay: false, powered: false, display: '' })).toBeNull();
   });
 });

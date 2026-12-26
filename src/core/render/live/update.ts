@@ -69,7 +69,6 @@ function readMachine(s: LiveState, snap: Snapshot, cpu: Cpu | undefined): void {
   s.bootPhase = snap.phase;
   s.bootProgress = snap.bootProgress;
   s.monitorLive = snap.monitorLive;
-  s.monitorPowered = snap.monitorPowered ?? true;
   s.powered = snap.powered;
 }
 

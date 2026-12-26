@@ -69,7 +69,7 @@ export class GameState {
   ispTier = 0;
   /** Where the ethernet cable is plugged: "board", a NIC device id, or null. */
   lan: string | null = null;
-  /** Where the video cable's PC end is plugged: "board" (the rear HDMI port) or the slot of a GPU card ("pcie1"), which needs a graphics display. */
+  /** Where the video cable's PC end is plugged: "board" (the rear HDMI port) or the slot of a GPU card ("pcie1"). */
   video = 'board';
   /** The link has been up once: USB keys retired (sticky, saved). */
   networkLinked = false;

@@ -1,13 +1,12 @@
-// An OS's desk on the graphics monitor (1600 x 900): the OS's name and its state at the top, one headline a player reads across the room, the
+// An OS's desk on the monitor (1600 x 900): the OS's name and its state at the top, one headline a player reads across the room, the
 // OS's own picture under it, what waits at the right, and at the foot three facts, or the one thing to do with a key.
-import { box, ground, put, W, X0, X1 } from './kit';
+import { box, ground, H, put, W, X0, X1 } from './kit';
 import { lookOf, osLockup, toneInk } from './looks';
 import type { OsDesk, WaitRow } from './osdesk';
 import { paintFrame, paintHero } from './painthero';
 import type { Box, Ctx, Look } from './types';
 
-const H = 900,
-  FOOT = 744,
+const FOOT = 744,
   /** Where the right column starts, when there is one. */
   SPLIT = 890,
   /** Where a graphics card's picture starts. */

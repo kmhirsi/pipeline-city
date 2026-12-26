@@ -7,7 +7,6 @@ import type { BoxOf, PowerShape } from './net';
 /** The words of a cable that is out. */
 const WARNINGS: Readonly<Record<string, string>> = {
   pcmains: 'PLUG THE PC IN',
-  monmains: 'PLUG THE MONITOR IN',
   atx: 'NO MAIN POWER',
   cpu: 'NO CPU POWER',
 };
@@ -87,7 +86,7 @@ function regulatorTags(shape: PowerShape, l: ledger.Ledger): AirTag[] {
 }
 
 function monitorTags(shape: PowerShape, l: ledger.Ledger): AirTag[] {
-  if (!shape.monitor || !l.hasMonitor) {
+  if (!shape.monitor) {
     return [];
   }
   return [

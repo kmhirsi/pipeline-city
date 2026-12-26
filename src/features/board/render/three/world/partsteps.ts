@@ -217,7 +217,7 @@ export function cableSteps(
 /** The parts themselves, one after the other; a radiator with the fans on it moves as one piece. */
 function ownSteps(root: Object3D, devs: readonly DeviceSnap[], { dir, board }: How): Steps & { devs: DeviceSnap[] } {
   const found = devs.flatMap((d) => {
-    const o = d.kind === 'display' ? null : partObject(root, d.id, d.kind);
+    const o = partObject(root, d.id, d.kind);
     return o && (dir === 'in' || o.visible) ? [{ d, o }] : [];
   });
   const parts = found.map((x) => x.o),
@@ -248,7 +248,7 @@ function early({ steps, objs }: Steps, after: number | undefined): Steps {
 }
 
 /**
- * The parts `devs` of the machine under `root` go out or come in. A part that is not built in the machine (the monitor is the room's) or that
+ * The parts `devs` of the machine under `root` go out or come in. A part that is not built in the machine or that
  * stands hidden on its way out (it left already) has no step. The cables of the parts that move go out before them and come in after them, with
  * the parts' cover between the two (`How.cover`; none comes off when no part goes). A loop's hoses come off first of all, and go on right after
  * the parts, before the cables, as in a Build my PC job. A covered supply's steps overlap (`SUPPLY`).

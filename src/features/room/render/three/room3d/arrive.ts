@@ -1,5 +1,5 @@
-// The monitor and the router as they come and go: the body settles on its place while its light comes up, and both are quick on the way out.
-// A room that was just loaded, or a new game, shows them where they stand with no motion.
+// The router as it comes and goes: the body settles on its place while its light comes up, and both are quick on the way out.
+// A room that was just loaded, or a new game, shows it where it stands with no motion.
 import { joinFrom } from '@/features/board/render/three/drag/join';
 import { smooth } from './consts';
 import type { Object3D, RoomFrame, RoomParts, Vector3 } from './types';
@@ -18,12 +18,6 @@ interface Pace {
   calm: boolean;
 }
 
-/** What stands on a place now ('': nothing), and the socket the player drops it on. */
-interface Place {
-  is: string;
-  slot: string;
-}
-
 /** A body that comes to its place, or leaves it: what it is, since when (s), where it stands, and its way on from the drop. */
 interface Body {
   is: string;
@@ -32,23 +26,21 @@ interface Body {
   join: ReturnType<typeof joinFrom>;
 }
 
-const newBody = (): Body => ({ is: '', t: Infinity, home: null, join: undefined });
-
-/** Puts `root` where it is now. True while it shows. */
-function stepBody(b: Body, root: Object3D, p: Place & Pace): boolean {
+/** Puts the router's body `root` where it is now: `is` says which router stands ('': none). True while it shows. */
+function stepBody(b: Body, root: Object3D, { is, dt, calm }: Pace & { is: string }): boolean {
   b.home ??= root.position.clone();
   root.position.copy(b.home);
-  b.t += p.dt;
-  if (p.is !== b.is) {
-    b.is = p.is;
+  b.t += dt;
+  if (is !== b.is) {
+    b.is = is;
     b.t = 0;
     // (dropped by hand: it goes on from there)
-    b.join = p.calm || p.is === '' ? undefined : joinFrom([root], p.slot);
+    b.join = calm || is === '' ? undefined : joinFrom([root], 'router');
   }
-  if (p.calm) {
+  if (calm) {
     b.t = Infinity;
   }
-  if (p.is === '') {
+  if (is === '') {
     root.position.y += LIFT * smooth(0, LEAVE_S, b.t);
     return b.t < LEAVE_S;
   }
@@ -67,39 +59,31 @@ function stepLight(k: number, on: boolean, { dt, calm }: Pace): number {
   return k + Math.max(-step, Math.min(step, to - k));
 }
 
-/** The monitor and the router of a room, their lights' levels, and the game's tick at its last frame. */
+/** The router of a room, its light's level, and the game's tick at its last frame. */
 interface Arrivals {
   tick: number | null;
-  monitor: Body;
   router: Body;
-  screen: number;
   status: number;
 }
 
 const all = new WeakMap<RoomParts, Arrivals>();
 
-/** What shows of the monitor and the router at a frame: their bodies, and their lights' shares (0 to 1). */
+/** What shows of the router at a frame: its body, and its lights' share (0 to 1). */
 export interface Shown {
-  monitor: boolean;
   router: boolean;
-  screen: number;
   status: number;
 }
 
-/** The monitor and the router at frame `f`: their bodies take their places, and what shows of them is told. */
+/** The router at frame `f`: its body takes its place, and what shows of it is told. */
 export function arriveStep(room: RoomParts, f: RoomFrame, dt: number): Shown {
-  const a = all.get(room) ?? { tick: null, monitor: newBody(), router: newBody(), screen: 0, status: 0 };
+  const a = all.get(room) ?? { tick: null, router: { is: '', t: Infinity, home: null, join: undefined }, status: 0 };
   all.set(room, a);
   const tick = f.tick ?? null,
     pace: Pace = { dt, calm: tick === null || a.tick === null || tick < a.tick || tick > a.tick + JUMP };
   a.tick = tick;
-  const { installed, powered } = f.screen;
-  a.screen = stepLight(a.screen, installed && powered, pace);
   a.status = stepLight(a.status, f.router > 0, pace);
   return {
-    monitor: stepBody(a.monitor, room.monitor.root, { is: installed ? 'monitor' : '', slot: 'display0', ...pace }),
-    router: stepBody(a.router, room.routerBody, { is: f.router > 0 ? `${f.router}` : '', slot: 'router', ...pace }),
-    screen: smooth(0, 1, a.screen),
+    router: stepBody(a.router, room.routerBody, { is: f.router > 0 ? `${f.router}` : '', ...pace }),
     status: smooth(0, 1, a.status),
   };
 }

@@ -17,6 +17,7 @@ import {
   slotRefusal,
   uninstall as boardUninstall,
 } from '..';
+import { MONITOR_ID } from '../deskmonitor';
 import { requireDefined } from '../requireDefined';
 import type * as boardSimTypes from '..';
 import { routerByTier } from '@/features/network/sim';
@@ -84,8 +85,8 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
     return { ok: false, reason: 'power the machine off first' };
   }
   const dev = this.board.devices.find((d) => d.id === deviceId);
-  if (!dev) {
-    return { ok: false, reason: `no installed device "${deviceId}"` };
+  if (!dev || dev.id === MONITOR_ID) {
+    return { ok: false, reason: dev ? 'the monitor stays on the desk' : `no installed device "${deviceId}"` };
   }
   if (this.os?.deviceId === deviceId && !this.looseFit) {
     return { ok: false, reason: `the OS is installed on ${deviceSpec(dev).name}: uninstall the OS first` };

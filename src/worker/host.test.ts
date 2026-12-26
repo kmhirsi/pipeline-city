@@ -89,7 +89,6 @@ describe('host message handling', () => {
     handleMessage(h, { type: 'connectCable', cable: 'cpufan' });
     handleMessage(h, { type: 'connectCable', cable: 'video' });
     handleMessage(h, { type: 'connectCable', cable: 'pcmains' });
-    handleMessage(h, { type: 'connectCable', cable: 'monmains' });
     expect(snap(handleMessage(h, { type: 'powerButton' })).phase).toBe('posting');
     expect(types(handleMessage(h, { type: 'disconnectCable', cable: 'atx' }))).toStrictEqual(['error', 'snapshot']); // powered on
     for (let i = 0; i < 8; i++) {

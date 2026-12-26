@@ -28,7 +28,7 @@ const SMOOTH_STEP_TICKS = 120;
 const SMOOTH_TOTAL_TICKS = 520;
 /** Steps a player may already be past when they come up (the level is reached while the OS lesson runs). */
 const OPTIONAL = new Set<tutorialTypes.StepId>(['reachLevel4']);
-const PART_KINDS = ['cpu', 'ram', 'psu', 'cooler', 'display', 'case', 'board', 'storage', 'os'];
+const PART_KINDS = ['cpu', 'ram', 'psu', 'cooler', 'case', 'board', 'storage', 'os'];
 
 /**
  * Keep serving the queue while a step waits (money for the next purchase): before an OS is installed the player runs the
@@ -173,16 +173,10 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
   psu: (t) => {
     installPart(t, ['psu']);
   },
-  monitor: (t) => {
-    installPart(t, ['display']);
-  },
   // the supply's own cables (atx, cpu, pcmains) went in with it
   cables: (t) => {
     powerOff(t.g);
     connectAll(t, ['cpufan', 'video']);
-  },
-  wall: (t) => {
-    connectAll(t, ['monmains']);
   },
   bootOs: ({ g }) => {
     powerOn(g);

@@ -73,7 +73,6 @@ function running(over: Partial<Snapshot> = {}, pc = true): Snapshot {
       { id: 'cpu', name: 'CPU', connected: true },
       { id: 'video', name: 'Video', connected: true },
       { id: 'pcmains', name: 'PC cord', connected: pc },
-      { id: 'monmains', name: 'Monitor cord', connected: true },
     ] as Snapshot['cables'],
     ...over,
   });

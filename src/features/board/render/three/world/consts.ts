@@ -61,9 +61,8 @@ export const MIN_TARGET_PX = 10;
 export const STILL_MS = 30_000;
 /** How long nothing has moved (the eye, a part, a plug) before a still is taken (ms). */
 export const STILL_REST_MS = 6000;
-/** Ids the tutorial and the shop use that stand for another object here (the monitor and the supply stand for their sockets; the bay for its first free mouth). */
+/** Ids the tutorial and the shop use that stand for another object here (the supply stands for its sockets; the bay for its first free mouth). */
 export const ALIAS: Record<string, string[]> = {
-  display0: ['monitor'],
   atx0: ['psu'],
   'atx-plus0': ['psu'],
   bay: Array.from({ length: 8 }, (_, i) => `sata${i}`),

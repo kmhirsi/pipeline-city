@@ -171,7 +171,7 @@ describe('a part that goes', () => {
     const m = host([cpu, ram, ram2]),
       mv = newMoves(),
       { link } = linker(),
-      monitor = dev({ id: 'dev7', spec: 'display0', kind: 'display', slot: 'desk0' });
+      monitor = dev({ id: 'dev7', spec: 'display1', kind: 'display', slot: 'desk0' });
     const none = changeOf([cpu], [cpu, ram]),
       away = changeOf([monitor], []);
     expect(leave(mv, m, { ...at([cpu], none), link })).toBe(false);

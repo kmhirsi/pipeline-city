@@ -88,10 +88,9 @@ export class Drag3D {
     return c.key === undefined && !(c.cable !== undefined && OUTSIDE.has(c.cable));
   }
 
-  /** The socket in the machine the dragged shelf part would go in now, or null (the monitor's is on the desk). */
+  /** The socket in the machine the dragged shelf part would go in now, or null. */
   get socket(): string | null {
-    const slot = socketOf(this.cur);
-    return slot?.startsWith('display') === true ? null : slot;
+    return socketOf(this.cur);
   }
 
   /** The ids the scene should outline now. */
