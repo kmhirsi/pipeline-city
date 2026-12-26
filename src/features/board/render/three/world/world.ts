@@ -106,11 +106,13 @@ export interface Watches {
 /** The frame's clock and its marks. */
 export interface Clock extends Watches {
   /**
-   * The game's clock (ms), the clock of the day and of all that moves in the background (`air`, ms), and the last frame's time. `air` keeps real
-   * time at any game speed (it holds in a pause): a fast game costs no more to draw, and its cars do not jump.
+   * The game's clock (ms), the clock of all that moves in the background (`air`, ms), the clock of the day (`day`, ms), and the last frame's time.
+   * `air` and `day` keep real time at any game speed (they hold in a pause): a fast game costs no more to draw, and its cars do not jump. At Low
+   * the day holds (`dayPace`).
    */
   gt: number;
   air: number;
+  day: number;
   last: number;
   /** The layout's tier and case as last framed: a new case is a new room. */
   wasTier: string;

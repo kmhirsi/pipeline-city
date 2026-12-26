@@ -54,21 +54,26 @@ export class CityDraw extends ViewState {
     const per = fh * (this.lowLamps ? SUPER : size.ss);
     this.facade.pixel.value = (2 * Math.tan((c.fov * Math.PI) / 360)) / c.zoom / per;
     this.dome.position.copy(c.position);
-    // the traffic on to the frame's clock, each car placed for this eye, the signals lit (after a time out of sight it goes on from where it
-    // was: it does not run after the clock)
-    const dt = this.ran < 0 ? 0.1 : Math.min(CATCH_UP, this.clock - this.ran);
-    this.ran = this.clock;
     // (a sun at 0 draws no shadow map: it waits for its first lit frame, `sunmap.ts`)
     const shadowNow = this.sunMap.due(sun.castShadow, sun.intensity);
-    const seen = this.cull.cut({ cam: c, sun, shadowNow, sweeps: this.sweeps, fleet: this.fleet });
-    // (the moving cars always for the eye's frustum alone: they cast no shadows in the sun's map. Their distances run from the window's point,
-    // as the rings', the trees' and the parked cars' do (CITY-07): a car does not change its model when the camera moves)
-    this.fleet.update(Math.max(0, dt), { x: GRID.av0, z: 0 }, seen);
-    this.signals.update(this.traffic.t);
+    this.drive(this.cull.cut({ cam: c, sun, shadowNow, sweeps: this.sweeps, fleet: this.fleet }));
     // the leaves' light from behind, in the camera's frame
     const sd = sunOutside(this.key / SUN_STEPS);
     this.leaf.sunView.value.set(sd[0], sd[1], sd[2]).transformDirection(c.matrixWorldInverse);
     return shadowNow;
+  }
+
+  /**
+   * The traffic on to the frame's clock, each car placed for the eye that sees `seen`, the signals lit (after a time out of sight it goes on from
+   * where it was: it does not run after the clock). The moving cars are always for the eye's frustum alone: they cast no shadows in the sun's
+   * map. Their distances run from the window's point, as the rings', the trees' and the parked cars' do (CITY-07): a car does not change its
+   * model when the camera moves.
+   */
+  protected drive(seen: threeTypes.Frustum): void {
+    const dt = this.ran < 0 ? 0.1 : Math.min(CATCH_UP, this.clock - this.ran);
+    this.ran = this.clock;
+    this.fleet.update(Math.max(0, dt), { x: GRID.av0, z: 0 }, seen);
+    this.signals.update(this.traffic.t);
   }
 
   /** One more strip of the clouds' map (`cloudmap.ts`), for the sky to read: before the sky is drawn, into the picture or the environment. */

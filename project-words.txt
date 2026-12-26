@@ -4,6 +4,8 @@ accelbus
 citybuild
 citydraw
 cityflow
+citypaint
+citystill
 exteriorbody
 exteriorkit
 exteriorlow
@@ -667,6 +669,7 @@ linkwait
 litmem
 litpass
 litrenderer
+livelayer
 livelock
 llvmpipe
 loadconfirm
@@ -1279,6 +1282,7 @@ studiowall
 substeps
 subticks
 sunmap
+sunshares
 sunway
 supercompression
 superellipse

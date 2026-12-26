@@ -1,20 +1,19 @@
 /* oxlint-disable import/max-dependencies -- the view puts together each part of the city and its picture */
 // The view out of the room's window: a real city in 3D (`plan.ts`), drawn from where the room's camera stands, moved out to the room's
-// floor (`toOutside`), into a supersampled target the size of the window on screen: a picture each few frames (`EVERY`), its draws
-// shared by them (`cityflow.ts`), or each frame while the eye moves and frames come slowly, and only what the camera sees (`sweep.ts`). The window's quad shows that picture (`quad.ts`), so the perspective
-// is the room camera's own. Its light: the hour's sky (`sky.ts`, also the environment its materials take as sky light and reflections),
+// floor (`toOutside`), into a supersampled target the size of the window on screen, on each frame (`EVERY`), and only what the camera sees
+// (`sweep.ts`). At Low and Medium what stands still is a picture of its own under what moves (`citystill.ts`). The window's quad shows the
+// picture (`quad.ts`), so the perspective is the room camera's own. Its light: the hour's sky (`sky.ts`, also what its materials mirror),
 // the sun with its shadows, the lamps and the lit windows at night (`lightsAt`), each sign's light on its wall (`signlight.ts`), the glow
-// round every bright thing at night (`glow.ts`), the haze over it all (`haze.ts`). The traffic moves on each frame (`traffic.ts`), steam
-// rises off a few roofs (`steam.ts`). As the light goes the room shows faintly in the glass (`mirror.ts`). Another camera (the room's
-// probe) sees the window as the sky's cube instead.
+// (`glow.ts`), the haze (`haze.ts`). The traffic moves on each frame (`traffic.ts`), steam rises off a few roofs (`steam.ts`). As the light
+// goes the room shows faintly in the glass (`mirror.ts`). Another camera (the room's probe) sees the window as the sky's cube instead.
 import { Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import { citySteps } from './citybuild';
 import type * as citybuildTypes from './citybuild';
-import { CityFlow } from './cityflow';
-import { LOW_EVERY, cityCuts, massDetail } from './detail';
+import { CityStill } from './citystill';
+import { cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
 import { disposeKit } from './kit';
 import { SUN_STEPS, shadowSize } from './sunmap';
@@ -24,6 +23,7 @@ import type * as quadTypes from './quad';
 import { outsideDraws } from './sight';
 import type * as signlightTypes from './signlight';
 import { skyUniformsOf } from './sky';
+import type * as skyTypes from './sky';
 import { disposeGeometries } from './parts';
 import { massSteps } from './towers/rings';
 import { EVERY, RAPID_EVERY } from './viewstate';
@@ -40,10 +40,10 @@ export { EVERY } from './viewstate';
 
 /** The eye's move of the window's box (the frame's pixels) that has the picture drawn again at once. */
 const HOLD_PX = 1;
-/** At Low the steam and the leaves' sway stand at this clock (s): their poses at that instant, for good. */
+/** At Low the steam, and at Low and Medium the leaves, the signs and the haze, stand at this clock (s), for good. */
 const STILL_T = 0;
 
-export class OutsideView extends CityFlow {
+export class OutsideView extends CityStill {
   /** The quad in the window's opening (room units). */
   readonly mesh: quadTypes.QuadMesh;
   readonly detail: detailTypes.CityDetail;
@@ -106,6 +106,9 @@ export class OutsideView extends CityFlow {
     Object.assign(this, city);
     this.lamps.push(...lamps);
     this.early = null;
+    if (this.detail !== 'high') {
+      this.splitLayers();
+    }
     this.setShadows(3);
   }
 
@@ -135,6 +138,7 @@ export class OutsideView extends CityFlow {
 
   /** The sun's shadow map at `level` of the graphics settings. */
   setShadows(level: number): void {
+    this.sunShares.drop();
     shadowSize(this.lights.sun, level);
     this.sunMap.ask();
   }
@@ -143,32 +147,39 @@ export class OutsideView extends CityFlow {
   frame(hour: number, t: number): void {
     this.count(hour, t);
     this.ticks++;
-    // (Medium: Low's beat while the frames come slowly, `pace.ts`)
-    const slow = this.pace.tick();
-    // a picture under way holds the scene as it began, so all its shares are of one moment (`cityflow.ts`)
-    if (!this.run) {
-      const every = this.pace.rapid ? RAPID_EVERY : EVERY;
-      this.every = this.cuts.cadence || (this.detail === 'medium' && slow) ? LOW_EVERY : every;
+    this.pace.tick();
+    // a picture under way holds the scene as it began, so all its shares are of one moment (`cityflow.ts`); what moves over a still one goes on
+    if (!this.busy) {
+      this.every = this.pace.rapid && !this.split ? RAPID_EVERY : EVERY;
       this.apply(hour, t);
+    } else if (this.split) {
+      this.move(t);
     }
   }
 
-  protected apply(hour: number, t: number): void {
-    const clock = this.off.has('freeze') ? this.clock : t;
-    const sky = skyUniformsOf(this.sky.uniforms);
+  /** The clock of what moves: the traffic, the sky, the steam (it stands at Low, `STILL_T`). */
+  private move(t: number): skyTypes.SkyUniforms {
+    const clock = this.off.has('freeze') ? this.clock : t,
+      sky = skyUniformsOf(this.sky.uniforms);
     sky.time.value = clock;
-    // at Low the steam and the leaves hold still (`STILL_T`); the lit windows and the haze keep the real clock
-    const still = this.clockCut ? STILL_T : clock;
-    this.leaf.time.value = still;
-    this.steam.time.value = still;
-    this.facade.time.value = clock;
-    this.haze.hzTime.value = clock;
+    this.steam.time.value = this.clockCut ? STILL_T : clock;
     this.clock = clock;
+    return sky;
+  }
+
+  protected apply(hour: number, t: number): void {
+    const sky = this.move(t),
+      // (the leaves, the signs' text, the rooms and the haze are of the still picture at Low and Medium: they stand, as they would only hop)
+      still = this.split || this.clockCut ? STILL_T : this.clock;
+    this.leaf.time.value = still;
+    this.facade.time.value = still;
+    this.haze.hzTime.value = still;
     const key = Math.round(hour * SUN_STEPS);
     if (key === this.key) {
       return;
     }
     this.key = key;
+    this.stale = true;
     this.envDirty = true;
     this.light(hour, sky);
     this.sunMap.frame(hour);
@@ -194,6 +205,10 @@ export class OutsideView extends CityFlow {
       look = this.look(renderer, shot);
     if (!look) {
       this.drop();
+      return;
+    }
+    if (this.split) {
+      this.layered(renderer, room, { look, stands: shown && !look.moved });
       return;
     }
     this.note(shot.camera, follows);
@@ -259,16 +274,11 @@ export class OutsideView extends CityFlow {
 
   dispose(): void {
     this.eye.dispose();
-    this.picture.dispose();
     this.env.dispose();
     this.lights.sun.shadow.map?.dispose();
     const { fleet, signals, sky, disposables, kit } = this;
     fleet.dispose();
-    this.glow.dispose();
-    this.focus.dispose();
-    this.freeFlow();
-    this.cloud.dispose();
-    this.glass.dispose();
+    this.freeTargets();
     signals.mesh.dispose();
     for (const m of [signals.mesh.material].flat()) {
       m.dispose();

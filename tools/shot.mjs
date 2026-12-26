@@ -11,7 +11,7 @@
 //                         is absent there, so --view takes cpu or board (the F / B keys), not x,y,z
 //   (default)             the Three.js renderer, the game's view; --view also takes `room` there
 //   --hour h              (dev server, --3d) pin the room's hour (`roomDebug.hour`), e.g. 23 or 14.2
-//   --query "a=b&c=d"     the page's query string, e.g. `citycuts=cadence,far` (the Low city's cuts by name, `outside/detail.ts`)
+//   --query "a=b&c=d"     the page's query string, e.g. `citycuts=steam,far` (the Low city's cuts by name, `outside/detail.ts`)
 //   --firefox             the same shot in Firefox (playwright's, headless, WebGL forced on), to see a shader as Firefox compiles it
 //   --look x,y,z,yaw,pitch,height (dev server, --3d) an exact 3D view (`window.__board.lookAt({ x, y, z, yaw, pitch, height })`); the room may move the eye to keep it inside.
 //                         Measure the picture with `node tools/lum.mjs <png> x,y,w,h ...`

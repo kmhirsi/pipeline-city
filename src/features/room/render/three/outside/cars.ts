@@ -91,6 +91,12 @@ export class Fleet {
   private readonly clip: number;
   private readonly avenueClip: number;
   private readonly traffic: trafficTypes.Traffic;
+
+  /** What moves: the cars on their way, their pools of light, and the shadows (one mesh, with those of the parked cars). */
+  get live(): readonly InstancedMesh[] {
+    return [...this.moving, this.pools, this.shades];
+  }
+
   /** Whether a car at `x`, `d2` (m²) from the window, is past the clip. */
   private clipped(x: number, d2: number): boolean {
     return (

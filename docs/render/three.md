@@ -12,7 +12,7 @@ Figures are for `03fe0bc` (origin/main, 2026-11-14), on an RTX 5080 at 1920x1080
 
 | Option                            | Low     | Medium | High | Ultra |
 | --------------------------------- | ------- | ------ | ---- | ----- |
-| `scale` (render size)             | 0.75    | 0.75   | 1    | 1     |
+| `scale` (render size)             | 1       | 1      | 1    | 1     |
 | `msaa`                            | 0       | 2      | 4    | 8     |
 | `ao`                              | 0       | 1      | 2    | 3     |
 | `bloom`                           | 0       | 1      | 2    | 2     |
@@ -26,8 +26,9 @@ Figures are for `03fe0bc` (origin/main, 2026-11-14), on an RTX 5080 at 1920x1080
 
 Rules:
 
+- **No tier lowers the resolution or the frame rate** (the owner's rule, 2026-12-26): a cheaper tier has less in the picture. Auto-adjust keeps to it too.
 - **Low builds coarser geometry.** Medium, High and Ultra use the same triangles. Low reads `lowDetail()` (`core/render/three/detail.ts`) in the part builders: heat pipes and coils with fewer segments, a flat NVMe label, merged parts (see Merges and Cheap materials). `docs/3D_STYLE.md` says the same. The city has its own detail (`CityDetail`: `high`, `medium`, `low`; `docs/render/lod.md`). The shadow levels and the material swap are the other graphics reads.
-- A tier changes: render scale, MSAA, AO, bloom, shadow maps, the room lamp cap, the Lambert swap (Low only, see below), and texture filtering.
+- A tier changes: MSAA, AO, bloom, shadow maps, the room lamp cap, the Lambert swap (Low only, see below), and texture filtering.
 - The preset does not change frame limit, brightness or auto-adjust.
 - Measured 2026-12-24, 1920x1080, `bench:3d` room idle / board idle / room night hover, fps (Scene pass on the GPU, ms). RTX 5080: High 164 / 161 / 132 (3.1 to 4.1), Medium 256 / 195 / 257 (2.1 to 2.8), Low 313 / 190 / 325 (1.9 to 3.5). Integrated AMD Radeon (`--lowpower`): High 5 / 14 / 5 (89 to 107), Medium 18 / 17 / 21 (18 to 27), Low 45 / 39 / 44 (9 to 15). The RTX frame is CPU-bound: load from another program moves its numbers by 30%.
 
@@ -190,7 +191,7 @@ Culling layers, in order:
 2. **`Sweep.cut`** (`outside/sweep.ts`). Each city mesh draws only the run of pieces from the first to the last one the frustum touches. A sweep run still draws the whole run.
 3. **Car cut** (`cars.ts`). Moving cars use `reach()` (`carCull.ts`) on each route. Parked cars use 48 m cells with a per-car test (`carParked.ts`). On a frame that draws the sun's map, a parked car or a ring piece is placed when the eye's frustum or the sun's shadow box holds it (`Fleet.park`, `Sweep.cut`, `also`).
 4. **Occlusion query** (`outside/sight.ts`). One `ANY_SAMPLES_PASSED_CONSERVATIVE` query on the window quad. While the eye is still and the answer says hidden, the city is not drawn.
-5. **Cadence** (`view.ts`, `detail.ts`). While the eye moves under 1 px (`HOLD_PX`), the city draws every `LOW_EVERY` (6) frames at Low, and on each frame at High (`EVERY`; each 2nd over about 100 frames a second, `RAPID_EVERY`). The frames between share the work of the next picture (`cityflow.ts`; `src/features/room/light.md`, "A picture over some frames").
+5. **Two layers at Low and Medium** (`citystill.ts`). For a still eye only what moves is drawn on each frame, over a picture of the rest ([lod.md](lod.md), "The city at Low"). High draws the city on each frame (`EVERY`; each 2nd over about 100 frames a second, `RAPID_EVERY`, with the work shared by both: `cityflow.ts`; `src/features/room/light.md`, "A picture over some frames").
 6. **Window-box crop** (`view.ts`, `setViewOffset`). The city camera is cropped to the window's screen box.
 
 **Low city cuts** (this branch, code at `384106a`; [lod.md](lod.md#the-city-at-low-outside)). At Low, every building ring past 300 m is merged into one mesh, street cells are 96 m, and `lowfacade.ts` / `detail.ts` apply. Car distances at Low are 100 m (full model) and 350 m (clip); a far car drives by its own fixed key (`share`), so none blinks. Window-avenue cars clip at 900 m (`CLIP_AVENUE_LOW`, `cars.ts`; CITY-07). Every car distance runs from the window's point (`GRID.av0`), not the eye. Firefox Low takes the same cuts as Chrome Low (CITY-05: its old gate is gone, the numbers are in lod.md). High has none of these cuts.

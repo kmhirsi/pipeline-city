@@ -87,7 +87,7 @@ export class BoardLive3D {
   /** The packets and the power, in the copper. */
   private readonly light: BoardLight;
   /** How often and how finely the layer draws: an entry of `LIVE_LEVELS` (the graphics settings; the game's and Build my PC's stages set it). */
-  level: { ms: number; px: number; screen: number } = LIVE_LEVELS[2];
+  level: { ms: number; px: number; screen: number; halo: boolean } = LIVE_LEVELS[2];
 
   constructor(scene: threeTypes.Scene) {
     this.light = new BoardLight(scene, Z);
@@ -153,7 +153,7 @@ export class BoardLive3D {
    */
   frame({ cam, H, s, gdt, paused, dpr, on }: BoardFrame): void {
     this.drawScreen(s);
-    const eye = { cam, pxH: H * dpr, halo: this.level.px > LIVE_LEVELS[0].px || this.level.ms <= LIVE_MS };
+    const eye = { cam, pxH: H * dpr, halo: this.level.halo };
     this.mesh.visible = false;
     if (!s) {
       this.light.hide();

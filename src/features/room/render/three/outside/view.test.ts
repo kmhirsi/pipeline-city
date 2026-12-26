@@ -15,7 +15,7 @@ import {
 import type * as threeTypes from 'three';
 import { assert, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { debugLayer, debugStats } from '@/app/debug/city-layers';
-import { CITY_CUTS, LOW_EVERY, parseCityCuts } from './detail';
+import { CITY_CUTS, parseCityCuts } from './detail';
 import { GROW } from './picture';
 import { GRID } from './plan';
 import { Fleet } from './cars';
@@ -457,8 +457,8 @@ describe('OutsideView detail', () => {
     expect(meshes(high)).toBe(meshes(plain));
   });
 
-  it('Low: draws on frame LOW_EVERY, not on the first', () => {
-    expect(ticks(low)).toBe(LOW_EVERY);
+  it('Low: draws on every frame, as High does', () => {
+    expect(ticks(low)).toBe(1);
   });
 
   it('Low: the scene has at most 19 meshes', () => {
@@ -550,13 +550,13 @@ describe('OutsideView ambient motion', () => {
     expect(a[0]).toBe(a[1]);
   });
 
-  it('Low: the sky, the facade beacons and the haze keep the clock', () => {
+  it('Low: the sky keeps the clock; the facades and the haze stand with the still picture', () => {
     low.frame(12, 7);
     const sky = dig(low, 'sky');
     assert.instanceOf(sky, ShaderMaterial);
     expect(must(sky.uniforms['time']).value).toBe(7);
-    expect(num(dig(low, 'facade', 'time', 'value'))).toBe(7);
-    expect(num(dig(low, 'haze', 'hzTime', 'value'))).toBe(7);
+    expect(num(dig(low, 'facade', 'time', 'value'))).toBe(0);
+    expect(num(dig(low, 'haze', 'hzTime', 'value'))).toBe(0);
   });
 
   it('Low: the traffic (and so the signals) still runs on each frame', () => {
@@ -668,6 +668,7 @@ describe('OutsideView.dispose (the canvas it watched)', () => {
       setRenderTarget: vi.fn<() => void>(),
       clear: vi.fn<() => void>(),
       render: vi.fn<() => void>(),
+      shadowMap: { autoUpdate: true, needsUpdate: false },
     };
     assert(isRenderer(renderer));
     v.frame(12, 1);

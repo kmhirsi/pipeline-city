@@ -69,6 +69,14 @@ const startRec = (r: object, now: number, fp = 'gpu|1920x1080') =>
 
 const detectHigh = () => ({ tier: 'high' as const, reason: '' });
 
+/** The graphics of a start from `saved`, with `tier` chosen by the player. */
+const chosenStart = (saved: object, tier: 'low' | 'medium') =>
+  graphicsTier.resolveStart(
+    { fps: 60, ...saved },
+    { mode: 'manual', tier, reason: 'chosen' },
+    { search: '', detect: detectHigh },
+  ).g;
+
 /** The index of `v` among the choices of `k`. */
 const rank = (k: keyof typeof graphicsTier.CHOICES, v: number) => graphicsTier.CHOICES[k].findIndex(([x]) => x === v);
 
@@ -253,7 +261,7 @@ describe('tier persistence', () => {
   it('a first start applies the detected tier, in auto mode', () => {
     const s = graphicsTier.resolveStart(null, null, { search: '', detect: detect('low') });
     expect(s.rec).toStrictEqual({ mode: 'auto', tier: 'low', reason: 'test' });
-    expect(s.g).toMatchObject({ ...graphicsTier.PRESETS.low, scale: 0.75, shadows: 0, fps: 60 });
+    expect(s.g).toMatchObject({ ...graphicsTier.PRESETS.low, scale: 1, shadows: 0, fps: 60 });
   });
   it('an old save with no tier record is manual and keeps the settings', () => {
     const s = graphicsTier.resolveStart({ ...graphicsTier.PRESETS.high, msaa: 8, fps: 120, v: 2 }, null, {
@@ -390,7 +398,7 @@ describe('tier persistence', () => {
       });
     });
   });
-  describe('the Low picture moves from 0.6 / shadows 1 to 0.75 / shadows 0 (save v4)', () => {
+  describe('the Low picture moves from 0.6 / shadows 1 to all pixels / shadows 0 (save v4)', () => {
     // the full old Low, hard-coded: PRESETS.low no longer holds it
     const OLD_LOW = {
       scale: 0.6,
@@ -409,19 +417,19 @@ describe('tier persistence', () => {
     it('a v3 save at the old Low parses to the new Low, which is Low', () => {
       const stored = { ...OLD_LOW, fps: 60, brightness: 1, auto: false, v: 3 };
       const s = graphicsTier.resolveStart(stored, lowRec, { search: '', detect: detectHigh });
-      expect(s.g).toMatchObject({ scale: 0.75, shadows: 0, fps: 60, lights: 4 });
+      expect(s.g).toMatchObject({ scale: 1, shadows: 0, fps: 60, lights: 4 });
       expect(graphicsTier.presetOf(s.g)).toBe('low');
     });
     it('a v2 old Low at 30 fps moves to the new Low and to 60 fps', () => {
       const s = graphicsTier.resolveStart({ ...OLD_LOW, fps: 30, v: 2 }, null, { search: '', detect: detectHigh });
       expect(s.rec.mode).toBe('manual');
-      expect(s.g).toMatchObject({ scale: 0.75, shadows: 0, fps: 60 });
+      expect(s.g).toMatchObject({ scale: 1, shadows: 0, fps: 60 });
       expect(graphicsTier.presetOf(s.g)).toBe('low');
     });
     it('a v2 old Low with no lamp keys moves to the new Low, lamps included', () => {
       const { lights: _l, lightShadows: _s, ...noLamps } = OLD_LOW;
       const s = graphicsTier.resolveStart({ ...noLamps, fps: 60, v: 2 }, null, { search: '', detect: detectHigh });
-      expect(s.g).toMatchObject({ scale: 0.75, shadows: 0, lights: 4, lightShadows: 0 });
+      expect(s.g).toMatchObject({ scale: 1, shadows: 0, lights: 4, lightShadows: 0 });
       expect(graphicsTier.presetOf(s.g)).toBe('low');
     });
     it("a v4 Custom at 0.6 / shadows 1 stays the player's", () => {
@@ -438,8 +446,8 @@ describe('tier persistence', () => {
     });
   });
   describe('Medium moves from every light to 6 live lamps (save v5)', () => {
-    // the full old Medium: today's, with its old lamp cap
-    const OLD_MEDIUM = { ...graphicsTier.PRESETS.medium, lights: 0 };
+    // the full old Medium: today's, with its old lamp cap and scale
+    const OLD_MEDIUM = { ...graphicsTier.PRESETS.medium, scale: 0.75, lights: 0 };
     const mediumRec = { mode: 'manual', tier: 'medium', reason: 'chosen' };
     it('a v4 save at the old Medium parses to the new Medium', () => {
       const stored = { ...OLD_MEDIUM, fps: 60, brightness: 1, auto: false, v: 4 };
@@ -463,6 +471,17 @@ describe('tier persistence', () => {
       expect(s.g).toMatchObject({ lights: 0, msaa: 4 });
     });
   });
+  describe("Low and Medium move from 3/4 of the pixels to the screen's own (save v6)", () => {
+    it.each(['low', 'medium'] as const)('a v5 save at the old %s parses to the new one', (tier) => {
+      const g = chosenStart({ ...graphicsTier.PRESETS[tier], scale: 0.75, v: 5 }, tier);
+      expect(g.scale).toBe(1);
+      expect(graphicsTier.presetOf(g)).toBe(tier);
+    });
+    it("a v5 mix at that scale, and a v6 save at it, stay the player's", () => {
+      expect(chosenStart({ ...graphicsTier.PRESETS.high, scale: 0.75, v: 5 }, 'low').scale).toBe(0.75);
+      expect(chosenStart({ ...graphicsTier.PRESETS.low, scale: 0.75, v: 6 }, 'low').scale).toBe(0.75);
+    });
+  });
   describe('the touch default from before tiers', () => {
     const old = {
       ...graphicsTier.PRESETS.low,
@@ -478,7 +497,7 @@ describe('tier persistence', () => {
     it('reads as Low, auto, with 4 lamps', () => {
       const s = graphicsTier.resolveStart(old, null, { search: '', detect: detect('high') });
       expect(s.rec).toMatchObject({ mode: 'auto', tier: 'low' });
-      expect(s.g).toMatchObject({ lights: 4, lightShadows: 0, scale: 0.75, shadows: 0, fps: 60 });
+      expect(s.g).toMatchObject({ lights: 4, lightShadows: 0, scale: 1, shadows: 0, fps: 60 });
     });
     // a picture key off the touch default makes it Custom: no lamps. fps and brightness are not picture keys, so the save keeps Low's 4 lamps
     it.each([
@@ -540,7 +559,7 @@ describe('tier persistence', () => {
       { search: '?tier=low', detect: detect('high') },
     );
     expect(s.rec).toMatchObject({ mode: 'manual', tier: 'low' });
-    expect(s.g).toMatchObject({ scale: 0.75, shadows: 0, fps: 60 });
+    expect(s.g).toMatchObject({ scale: 1, shadows: 0, fps: 60 });
     expect(graphicsTier.resolveStart(null, null, { search: '?tier=bogus', detect: detect('medium') }).rec.tier).toBe(
       'medium',
     );
@@ -667,76 +686,47 @@ describe('stored settings', () => {
 });
 
 describe('auto-adjust', () => {
-  it('walks the GPU steps, then the CPU steps', () => {
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 0)).toBe(graphicsTier.DEFAULTS);
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 1)).toStrictEqual({ ...graphicsTier.DEFAULTS, ao: 0 });
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 2)).toStrictEqual({
-      ...graphicsTier.DEFAULTS,
-      ao: 0,
-      bloom: 0,
-      msaa: 0,
-      live: 0,
-    });
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 3)).toStrictEqual({
-      ...graphicsTier.DEFAULTS,
-      ao: 0,
-      bloom: 0,
-      msaa: 0,
-      live: 0,
-      scale: 0.75,
-    });
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 4)).toStrictEqual({
-      ...graphicsTier.DEFAULTS,
-      ao: 0,
-      bloom: 0,
-      msaa: 0,
-      live: 0,
-      scale: 0.75,
-      shadows: 0,
-      lightShadows: 0,
-    });
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 5)).toStrictEqual({
-      ...graphicsTier.DEFAULTS,
-      ao: 0,
-      bloom: 0,
-      msaa: 0,
-      live: 0,
-      scale: 0.75,
-      shadows: 0,
-      lightShadows: 0,
-      fps: 30,
-    });
+  const { DEFAULTS, PRESETS } = graphicsTier;
+  it('takes the effects, then lamps and detail, then the shadows, down to the content of Low', () => {
+    const plain = { ...DEFAULTS, ao: 0, bloom: 0, msaa: 0, live: 0 },
+      medium = { ...plain, lights: 6, textures: 1, filtering: 4, particles: 1 };
+    expect(graphicsTier.lowered(DEFAULTS, 0)).toBe(DEFAULTS);
+    expect(graphicsTier.lowered(DEFAULTS, 1)).toStrictEqual({ ...DEFAULTS, ao: 0 });
+    expect(graphicsTier.lowered(DEFAULTS, 2)).toStrictEqual(plain);
+    expect(graphicsTier.lowered(DEFAULTS, 3)).toStrictEqual(medium);
+    expect(graphicsTier.lowered(DEFAULTS, 4)).toStrictEqual({ ...medium, shadows: 0, lightShadows: 0 });
+    expect(graphicsTier.lowered(DEFAULTS, 5)).toStrictEqual({ ...DEFAULTS, ...PRESETS.low });
   });
 
-  it('step 5 caps the frame limit at 30 and never raises it', () => {
-    expect(graphicsTier.lowered({ ...graphicsTier.DEFAULTS, fps: 0 }, 5).fps).toBe(30);
-    expect(graphicsTier.lowered({ ...graphicsTier.DEFAULTS, fps: 120 }, 5).fps).toBe(30);
-    expect(graphicsTier.lowered({ ...graphicsTier.DEFAULTS, fps: 30 }, 5).fps).toBe(30);
-    expect(graphicsTier.lowered({ ...graphicsTier.DEFAULTS, fps: 20 }, 5).fps).toBe(20);
-  });
-
-  it('step 4 leaves the frame limit as it is', () => {
-    expect(graphicsTier.lowered({ ...graphicsTier.DEFAULTS, fps: 120 }, 4).fps).toBe(120);
-  });
-
-  it('keeps the resolution until the effects are gone', () => {
-    expect(graphicsTier.lowered(graphicsTier.DEFAULTS, 2).scale).toBe(graphicsTier.DEFAULTS.scale);
+  it("no step and no preset takes pixels or frames away (the owner's rule)", () => {
+    for (const p of Object.values(PRESETS)) {
+      expect(p.scale).toBe(1);
+      expect(p).not.toHaveProperty('fps');
+    }
+    for (let step = 1; step <= graphicsTier.AUTO_STEPS; step++) {
+      for (const [scale, fps] of [
+        [1, 60],
+        [0.5, 0],
+        [1.5, 120],
+      ] as const) {
+        expect(graphicsTier.lowered({ ...DEFAULTS, scale, fps }, step)).toMatchObject({ scale, fps });
+      }
+    }
   });
 
   it('never raises what the player set lower', () => {
-    expect(graphicsTier.lowered({ ...graphicsTier.DEFAULTS, scale: 0.5 }, 3).scale).toBe(0.5);
+    const own = { lights: 4, textures: 0, filtering: 2, particles: 0 } as const;
+    expect(graphicsTier.lowered({ ...DEFAULTS, ...own }, 3)).toMatchObject(own);
   });
 
   it('skips the steps that change nothing', () => {
     expect(graphicsTier.nextStep(graphicsTier.DEFAULTS, 0)).toBe(1);
     expect(graphicsTier.nextStep({ ...graphicsTier.DEFAULTS, ao: 0 }, 0)).toBe(2);
-    expect(graphicsTier.nextStep({ ...graphicsTier.DEFAULTS, ...graphicsTier.PRESETS.low, fps: 30 }, 0)).toBeNull();
-    expect(graphicsTier.nextStep({ ...graphicsTier.DEFAULTS, ...graphicsTier.PRESETS.low }, 0)).toBe(5);
+    expect(graphicsTier.nextStep({ ...graphicsTier.DEFAULTS, ...graphicsTier.PRESETS.low }, 0)).toBeNull();
     expect(graphicsTier.nextStep(graphicsTier.DEFAULTS, 3)).toBe(4);
     expect(graphicsTier.nextStep(graphicsTier.DEFAULTS, 4)).toBe(5);
     expect(graphicsTier.nextStep(graphicsTier.DEFAULTS, 5)).toBeNull();
     expect(graphicsTier.nextStep({ ...graphicsTier.DEFAULTS, shadows: 0, lightShadows: 0 }, 3)).toBe(5);
-    expect(graphicsTier.nextStep({ ...graphicsTier.DEFAULTS, shadows: 0, lightShadows: 0, fps: 30 }, 3)).toBeNull();
   });
 });
 
@@ -761,10 +751,10 @@ describe('the settings signal', () => {
   it('any change hands the picture back to the player', () => {
     graphicsTier.setGraphic('auto', true);
     graphicsTier.autoStep.value = 3;
-    expect(graphicsTier.effective.value.scale).toBe(0.75);
+    expect(graphicsTier.effective.value.textures).toBe(graphicsTier.PRESETS.medium.textures);
     graphicsTier.setGraphic('shadows', 2);
     expect(graphicsTier.autoStep.value).toBe(0);
-    expect(graphicsTier.effective.value.scale).toBe(1);
+    expect(graphicsTier.effective.value.textures).toBe(graphicsTier.PRESETS.high.textures);
   });
 
   it('setPreset and setTier give Low the same picture', () => {
@@ -775,7 +765,7 @@ describe('the settings signal', () => {
     graphicsTier.setTier('low');
     expect(byPreset).toStrictEqual(graphicsTier.graphics.value);
     expect(graphicsTier.graphics.value).toMatchObject({
-      scale: 0.75,
+      scale: 1,
       shadows: 0,
       fps: 60,
       brightness: 1.2,
@@ -786,7 +776,7 @@ describe('the settings signal', () => {
   it('setPreset gives Medium and High their own pictures, scale and shadows included', () => {
     graphicsTier.setPreset('medium');
     expect(graphicsTier.graphics.value).toMatchObject({
-      scale: 0.75,
+      scale: 1,
       shadows: 2,
       msaa: 2,
       ao: 1,

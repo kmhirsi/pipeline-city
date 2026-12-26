@@ -19,7 +19,7 @@ export interface CutFrame {
 
 export class Cull {
   /** What the picture's camera sees: the buildings, the trees and the cars out of it are not drawn (`sweep.ts`, `Fleet.update`). */
-  private readonly seen = new Frustum();
+  readonly seen = new Frustum();
   private readonly seenOf = new Matrix4();
   /** The sun's shadow box, for a frame that draws its map. */
   private readonly sunBox = new Frustum();

@@ -11,13 +11,14 @@ const MAX_PX = 10,
   FRAME_MS = 33;
 /**
  * The live faces at each level of the graphics settings: the least gap between two drawings (ms), the finest density, and the width of the
- * monitor's picture (pixels: at the closest view of the desk the screen is about as wide as a 1440p window). Level 2 is the tuned look.
+ * monitor's picture (pixels: at the closest view of the desk the screen is about as wide as a 1440p window), and whether a light on a trace has
+ * its halo. Level 2 is the tuned look. No level draws less often than that one (the owner's rule, 2026-12-26: never choppy).
  */
 export const LIVE_LEVELS = [
-  { ms: FRAME_MS * 2, px: MAX_PX / 2, screen: 1280 },
-  { ms: FRAME_MS, px: MAX_PX / 2, screen: 1600 },
-  { ms: FRAME_MS, px: MAX_PX, screen: 2560 },
-  { ms: FRAME_MS / 2, px: MAX_PX, screen: 2560 },
+  { ms: FRAME_MS, px: MAX_PX / 2, screen: 1280, halo: false },
+  { ms: FRAME_MS, px: MAX_PX / 2, screen: 1600, halo: true },
+  { ms: FRAME_MS, px: MAX_PX, screen: 2560, halo: true },
+  { ms: FRAME_MS / 2, px: MAX_PX, screen: 2560, halo: true },
 ] as const;
 const CORNERS = [
   [-1, -1],

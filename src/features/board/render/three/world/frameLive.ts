@@ -4,9 +4,9 @@ import { speed, zoomSlowOn, zoomSlowdown } from '@/app/store';
 import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
-import { hourAt, roomDebug } from '@/features/room/render/shell/room';
 import { keyInAir } from '@/features/room/render/three/room3d/keys';
 import { showKey } from '../machine/rigs';
+import { dayStep } from './clock';
 import { atMachine } from './machineview';
 import type { Graphics, Snapshot } from './types';
 import type { World } from './world';
@@ -53,9 +53,9 @@ const netOf = (s: Snapshot | null) => ({
   isp: Number(/\d+$/u.exec(s?.net?.isp?.id ?? '')?.[0] ?? 0),
 });
 
-/** The room at its hour (real time at any game speed, held in a pause: `Clock.air`); the Ethernet jacks' lights as they stand (`LinkLeds.step`). */
-const roomStep = (w: World, { s, dt }: Step): { hour: number; net: ReturnType<World['live']['leds']['step']> } => {
-  const hour = roomDebug.hour ?? hourAt(w.clock.air);
+/** The room at its hour (real time at any game speed, held in a pause and at Low: `Clock.day`); the Ethernet jacks' lights as they stand (`LinkLeds.step`). */
+const roomStep = (w: World, { s, dt, g }: Step): { hour: number; net: ReturnType<World['live']['leds']['step']> } => {
+  const hour = dayStep(w.clock, g, dt * Math.min(1, speed.peek()));
   const net = w.live.leds.step(s, dt * worldPace(speed.peek()));
   w.held.room?.frame(
     {

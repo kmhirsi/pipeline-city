@@ -1,6 +1,6 @@
 // What a start applies: the stored graphics and tier record, made safe and brought up to today's.
 import { DEFAULTS, PRESETS } from './graphicsOptions';
-import { isOldTouchDefault, isRecord, parseGraphics, presetKeys, presetOf } from './graphicsParse';
+import { isOldTouchDefault, isRecord, OLD_SCALE, parseGraphics, presetKeys, presetOf } from './graphicsParse';
 import { device, isTier, tierGraphics, TIERS } from './graphicsTier';
 import type { DeviceInfo, Graphics, PresetOptions, Tier, TierRecord } from './graphicsTypes';
 
@@ -98,6 +98,19 @@ function movedOldMedium(saved: unknown): unknown {
   return { ...saved, lights: PRESETS.medium.lights };
 }
 
+/**
+ * A save at the old Low or Medium (before v6: 3/4 of the pixels) drawn at the screen's own size, as both are now. Any other picture at that scale
+ * is the player's, and comes back as it is.
+ */
+function movedScale(saved: unknown): unknown {
+  if (!isRecord(saved) || (typeof saved['v'] === 'number' && saved['v'] >= 6) || saved['scale'] !== OLD_SCALE) {
+    return saved;
+  }
+  const free = new Set<keyof PresetOptions>(['scale', 'lights', 'lightShadows']);
+  const at = [PRESETS.low, PRESETS.medium].find((p) => presetKeys.every((k) => free.has(k) || saved[k] === p[k]));
+  return at ? { ...saved, scale: at.scale } : saved;
+}
+
 /** The graphics and the tier record of a start. */
 interface Start {
   g: Graphics;
@@ -160,8 +173,9 @@ export function resolveStart(saved: unknown, rec: unknown, input: StartInput): S
   const hasSave = saved !== null && typeof saved === 'object',
     stored = parseTierRecord(rec);
   // an old Low save (before v4) takes the new Low's scale and shadows first, so the checks below see the new Low
-  // (and an old Medium save, before v5, the new Medium's lamp cap)
-  const base = parseGraphics(movedOldMedium(movedOldLow(saved)));
+  // (and an old Medium save, before v5, the new Medium's lamp cap; both, before v6, all the screen's pixels)
+  const sharp = movedScale(saved),
+    base = parseGraphics(movedOldMedium(movedOldLow(sharp)));
   if (hasSave) {
     upgradeSaved(saved, base, stored);
   }
@@ -182,7 +196,7 @@ export function resolveStart(saved: unknown, rec: unknown, input: StartInput): S
 }
 
 export const KEY = 'pipeline-city.graphics';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const TIER_KEY = 'pipeline-city.graphics.tier';
 
 /**

@@ -58,6 +58,8 @@ export class ViewState {
   protected clock = 0;
   protected ran = -1;
   key = -1;
+  /** The hour's light has changed since the still picture of the two layers (`citystill.ts`) began. */
+  stale = true;
   /** When the sun's shadow map is drawn: on its steps, and not while it is at 0 (`sunmap.ts`). */
   protected sunMap = new SunMap();
   /** The camera the window's picture is drawn for this frame: the quad shows the picture only to it. */
@@ -92,7 +94,7 @@ export class ViewState {
   get due(): boolean {
     return this.age >= this.every;
   }
-  /** The ticks between two draws of a still eye (`EVERY`; `LOW_EVERY` at Low). */
+  /** The ticks between two draws of a still eye (`EVERY`, `RAPID_EVERY`). */
   protected every = EVERY;
   /** The Low cut of the steam and leaves' clock (`clock`, `detail.ts`): they stand at `STILL_T`. */
   protected clockCut = false;

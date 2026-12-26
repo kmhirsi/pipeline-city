@@ -24,7 +24,7 @@ int lowKind = int(aux.y + 0.5);
 float lowWide = 1.0;
 if (look.w > 0.5 && (lowKind == 2 || lowKind == 3 || lowKind == 5)) {
   vec3 wo = transformed - look.xyz, wa = abs(wo), wm = look.w < 1.5 ? vec3(1.0, 0.0, 1.0) : look.w < 2.5 ? vec3(0.0, 1.0, 0.0) : vec3(1.0);
-  // (a lit beacon to two pixels: Low's picture is upscaled to the screen, and one pixel of red comes out a dull dot, not High's bright one;
+  // (a lit beacon to two pixels: Low's picture has no supersampling, and one pixel of red comes out a dull dot, not High's bright one;
   // by day, unlit, one pixel, or a dark dot tops each mast)
   vec3 wg = mix(wa, max(wa, vec3(distance(transformed, cameraPosition) * fPixel * (lowKind == 3 ? 1.0 + fNight : 1.0))), wm);
   transformed += sign(wo) * (wg - wa);

@@ -17,13 +17,16 @@ const isChoice = (k: string): k is Choice => k in CHOICES;
 const isGraphicsKey = (k: string): k is keyof Graphics => k in DEFAULTS;
 export const presetKeys: readonly (keyof PresetOptions)[] = Object.keys(PRESETS.high).filter((k) => isPresetKey(k));
 
+/** The render scale of Low and Medium before save v6. */
+export const OLD_SCALE = 0.75;
+
 /** The touch default from before tiers: Low's values (scale 0.75, shadows 0), 30 fps, and no lamp keys. */
 export function isOldTouchDefault(raw: unknown): boolean {
   const o: Record<string, unknown> = isRecord(raw) ? raw : {};
   if (o['lights'] !== undefined || o['lightShadows'] !== undefined) {
     return false;
   }
-  const want: Record<string, number> = { ...PRESETS.low, fps: 30, brightness: 1 };
+  const want: Record<string, number> = { ...PRESETS.low, scale: OLD_SCALE, fps: 30, brightness: 1 };
   delete want['lights'];
   delete want['lightShadows'];
   return Object.keys(want).every((k) => o[k] === want[k]);
@@ -79,10 +82,19 @@ export function parseGraphics(raw: unknown, base: Graphics = DEFAULTS): Graphics
   return out;
 }
 
+/** `g` with no more lamps, particles and detail (of the textures and the city) than `p`. A cap of 0 lamps is every lamp. */
+function contentOf(g: Graphics, p: PresetOptions): void {
+  g.lights = g.lights === 0 ? p.lights : Math.min(g.lights, p.lights);
+  for (const k of ['textures', 'filtering', 'particles'] as const) {
+    g[k] = Math.min(g[k], p[k]);
+  }
+}
+
 /**
- * Auto-adjust's steps, each cheaper than the last: 1 drops the ambient occlusion, 2 also drops the bloom and the multisampling and calms the live dies,
- * 3 also draws at 3/4 of the pixels (the resolution is the last to go). The GPU steps come first. 4 drops the sun and lamp shadows (CPU and GPU), and 5
- * caps the frame limit at 30 (CPU-bound phones). A step only lowers: an option already below it stays where the player put it; a limit of 0 (none) becomes 30.
+ * Auto-adjust's steps, each cheaper than the last: 1 drops the ambient occlusion, 2 also the bloom and the multisampling, and calms the live dies,
+ * 3 also takes Medium's lamps, particles and city, 4 drops the sun and lamp shadows, and 5 takes Low's lamps and city. They take things out of the
+ * picture: never its pixels, never its frames (the owner's rule, 2026-12-26). A step only lowers: an option already below it stays where the
+ * player put it.
  */
 export function lowered(g: Graphics, step: number): Graphics {
   if (step <= 0) {
@@ -95,14 +107,14 @@ export function lowered(g: Graphics, step: number): Graphics {
     out.live = 0;
   }
   if (step >= 3) {
-    out.scale = Math.min(out.scale, 0.75); // the resolution goes last: effects first
+    contentOf(out, PRESETS.medium);
   }
   if (step >= 4) {
     out.shadows = 0;
     out.lightShadows = 0;
   }
   if (step >= 5) {
-    out.fps = out.fps !== 0 && out.fps <= 30 ? out.fps : 30;
+    contentOf(out, PRESETS.low);
   }
   return out;
 }

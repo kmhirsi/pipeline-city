@@ -1,13 +1,13 @@
 /**
  * How much of the city is built: 'high' is the full city, 'low' the cut one for the Low tier (docs: low-city-draws design). 'medium' is
- * High's city with High's shader, its far buildings plain blocks (`MEDIUM_WHOLE`), in a picture of fewer pixels (`MEDIUM_SUPER`).
+ * High's city with High's shader, its far buildings plain blocks (`MEDIUM_WHOLE`), in a picture with no supersampling (`MEDIUM_SUPER`).
  */
 export type CityDetail = 'high' | 'medium' | 'low';
 
 /** At Medium, a building within this distance of the window (m, a ring's edge: where High's roof clutter ends) is whole; past it, a plain block. */
 export const MEDIUM_WHOLE = 900;
-/** At Medium, the picture's pixels per frame pixel each way at most (High: `SUPER`, `quad.ts`). */
-export const MEDIUM_SUPER = 1.25;
+/** At Medium, the picture's pixels per frame pixel each way at most (High: `SUPER`, `quad.ts`). Never under 1. */
+export const MEDIUM_SUPER = 1;
 /**
  * At Medium a wall's windows go to their mean at this share of High's pixel width (`towers/facade.ts`): Medium's picture pixel is about twice
  * High's, so unscaled a tower some hundred metres off would be a flat block where High shows its rows of windows.
@@ -23,8 +23,6 @@ export const MEDIUM_CLOUD_STRIPS = 128;
 export const LOW_NEAR_RINGS = 2;
 /** At Low, `sweptMerge` cuts the streets by cells of the ground this size (m). */
 export const LOW_CELL = 96;
-/** At Low, the picture is drawn each this many ticks (High: 3). */
-export const LOW_EVERY = 6;
 /** At Low, the share of the cars that drive. */
 export const LOW_FLEET = 0.5;
 /** At Low, street furniture (small things: drains, tree pits) is built only within this distance of the window (m). */
@@ -32,7 +30,6 @@ export const LOW_FURNITURE_M = 150;
 
 /** The Low cuts, each by name: `?citycuts=` picks which apply (isolation, to find what a cut costs). */
 export const CITY_CUTS = [
-  'cadence',
   'far',
   'streets',
   'furniture',
@@ -50,7 +47,6 @@ export type CityCuts = Readonly<Record<CityCut, boolean>>;
 const cuts = (on: boolean | ReadonlySet<string>): CityCuts => {
   const has = (c: CityCut): boolean => on === true || (on !== false && on.has(c));
   return {
-    cadence: has('cadence'),
     far: has('far'),
     streets: has('streets'),
     furniture: has('furniture'),

@@ -122,7 +122,7 @@ describe('setPost', () => {
   it("from the real Low tier (tierGraphics, not PRESETS.low): post on gives Medium's ao, bloom and msaa and leaves every other setting as it was", () => {
     setAutoTier({ tier: 'low', reason: 'test' });
     const before = { ...effective.value };
-    expect([before.scale, before.shadows, before.fps]).toStrictEqual([0.75, 0, 60]);
+    expect([before.scale, before.shadows, before.fps]).toStrictEqual([1, 0, 60]);
     setPost(true);
     const after = effective.value;
     expect([after.ao, after.bloom, after.msaa]).toStrictEqual([
@@ -145,7 +145,7 @@ describe('backToAuto', () => {
     setPost(true);
     expect(overridden()).toBe(true);
     backToAuto({ tier: 'low', reason: 'test' });
-    expect(effective.value.scale).toBe(0.75);
+    expect(effective.value.scale).toBe(1);
     expect(postOn(effective.value)).toBe(false);
     expect(overridden()).toBe(false);
     expect(tierRecord.value.mode).toBe('auto');

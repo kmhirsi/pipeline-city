@@ -22,6 +22,9 @@ const MESH_COST = 0.005,
 const FIRST_COST = 0.5,
   LAST_COST = 0.4;
 
+/** The same for the first lot of the sun's map (million triangles): it covers most of an empty map, the later ones hide behind it. */
+const FIRST_MAP = 0.15;
+
 const isFacade = (m: Mesh): boolean => m.children.some((c) => c.name === DEPTH);
 
 const materialOf = (m: Mesh): threeTypes.Material | undefined => [m.material].flat()[0];
@@ -88,6 +91,18 @@ export class Slices {
     });
   }
 
+  /** What of `scene` casts a shadow, in `n` lots, for the sun's map: its triangles are all it costs. */
+  beginMap(scene: threeTypes.Object3D, n: number): void {
+    this.at = 0;
+    const casters = drawnOf(scene).filter((m) => m.castShadow);
+    this.lots = lotsOf(casters, { n, cost: millions, first: FIRST_MAP, last: 0, stay: () => false });
+  }
+
+  /** The next lot is the first. */
+  get first(): boolean {
+    return this.at === 0;
+  }
+
   /** The next lot is the last. */
   get last(): boolean {
     return this.at >= this.lots.length - 1;
@@ -98,6 +113,13 @@ export class Slices {
    * by its samples then (none, `cityflow.ts`), so the lot went to another buffer and was lost.
    */
   next(maps: shadowholdTypes.MapSwitch, draw: () => void): void {
+    this.only(() => {
+      holdShadowMaps(maps, draw);
+    });
+  }
+
+  /** Runs `draw` with only the next lot in the scene. */
+  only(draw: () => void): void {
     const now = this.at++,
       hid: [Mesh, number][] = [];
     for (const [i, lot] of this.lots.entries()) {
@@ -110,7 +132,7 @@ export class Slices {
         m.layers.mask = 0;
       }
     }
-    holdShadowMaps(maps, draw);
+    draw();
     for (const [m, mask] of hid) {
       m.layers.mask = mask;
     }

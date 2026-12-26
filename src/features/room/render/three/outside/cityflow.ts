@@ -2,27 +2,19 @@
 // frame pays for a whole city. The window shows the last finished picture; while the eye moves, the quad sees it from this frame's eye
 // (`warp.ts`), and the next one is drawn for where the eye will be (`eyepath.ts`). What this cannot show (a jump, a new size, an eye that
 // outruns the picture's edge, a frame that comes alone) is drawn whole at once.
-/* oxlint-disable import/max-dependencies -- it leads each part of the picture through its frames */
-import { HalfFloatType, Matrix4, PerspectiveCamera, WebGLRenderTarget } from 'three';
+import { Matrix4, PerspectiveCamera } from 'three';
 import type * as threeTypes from 'three';
 import { CityDraw } from './citydraw';
-import { MEDIUM_SUPER } from './detail';
-import type * as detailTypes from './detail';
+import { CityPaint } from './citypaint';
+import type * as citypaintTypes from './citypaint';
 import { EyePath } from './eyepath';
-import { lensOf } from './focus';
-import type * as focusTypes from './focus';
-import type { GlassFrame } from './glasspass';
 import { Pace } from './pace';
-import { poseOutside, sizeOf } from './picture';
-import type * as pictureTypes from './picture';
-import { superFor } from './quad';
-import type * as quadTypes from './quad';
+import { poseOutside } from './picture';
 import { Slices } from './slices';
 import type { Look } from './viewtypes';
-import { covers, seenBy, warpOf } from './warp';
+import { covers, warpOf } from './warp';
 import type * as warpTypes from './warp';
 import { cropOf, growCrop, nearly, screenBox } from './windowbox';
-import type * as windowboxTypes from './windowbox';
 
 /**
  * The frame's pixels a picture holds past the window's box on each side, for the eye's next steps. The widest first: a target too small for it
@@ -30,21 +22,12 @@ import type * as windowboxTypes from './windowbox';
  */
 const WIDEST = 32,
   MARGINS = [WIDEST, 16, 8, 0];
+type Run = citypaintTypes.Run;
+
 /** The frame's pixels a picture may miss at the window's edge: they show its last row. */
 const SLACK_PX = 3;
 
-/** A picture under way: what it will be, and its lens. */
-interface Run {
-  plate: warpTypes.Plate;
-  target: WebGLRenderTarget;
-  size: pictureTypes.PictureSize;
-  crop: windowboxTypes.Crop;
-  lens: focusTypes.Lens;
-}
-
-export abstract class CityFlow extends CityDraw {
-  abstract readonly mesh: quadTypes.QuadMesh;
-  abstract readonly detail: detailTypes.CityDetail;
+export abstract class CityFlow extends CityPaint {
   protected readonly pace = new Pace();
   /** May a moving eye see its last picture warped while the frames come fast (the owner's call, 2026-12-26)? Off: each frame is drawn. */
   protected warps = true;
@@ -57,9 +40,6 @@ export abstract class CityFlow extends CityDraw {
   private readonly path = new EyePath();
   private readonly seenFrom = new PerspectiveCamera();
   private readonly warp = new Matrix4();
-  /** The sun's map is drawn in a frame of its own: with a camera that sees next to nothing, into a target that nothing reads. */
-  private readonly blind = new PerspectiveCamera(1, 1, 1, 2);
-  private readonly blindTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
 
   /** The hour's and the clock's changes to the scene (`frame`). */
   protected abstract apply(hour: number, t: number): void;
@@ -72,27 +52,6 @@ export abstract class CityFlow extends CityDraw {
     }
   }
 
-  private pictureSize({ samples, fw, fh }: Look, crop: windowboxTypes.Crop): pictureTypes.PictureSize {
-    // (supersampled, less at Medium, then at most 2 samples each)
-    const cap = this.detail === 'medium' ? MEDIUM_SUPER : Infinity;
-    const ss = samples > 0 && !this.off.has('flat') ? Math.min(superFor(fw, fh), cap) : 1;
-    return sizeOf(crop, ss, Math.min(samples, 2));
-  }
-
-  /** The sky for the next picture: a strip of its clouds, and what the city mirrors of it once it has changed. */
-  private skies(renderer: threeTypes.WebGLRenderer): void {
-    this.cloudStep(renderer);
-    if (this.envDirty) {
-      this.envDirty = false;
-      this.env.update(renderer, this.scene);
-    }
-  }
-
-  /** What is noted of a picture drawn now (`cam`: as the city's camera stands) for the room camera `eye`. */
-  private plateFor(eye: threeTypes.PerspectiveCamera, frame: string): warpTypes.Plate {
-    return { clip: seenBy(this.cam), eye: seenBy(eye), frame };
-  }
-
   /** A moving eye sees its last picture warped now. */
   private get warping(): boolean {
     return this.warps && this.pace.quick;
@@ -100,46 +59,19 @@ export abstract class CityFlow extends CityDraw {
 
   /** Draws the picture whole, and the room in the glass over it. */
   protected paint(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, look: Look): void {
-    const size = this.pictureSize(look, look.crop),
-      { sun } = this.lights;
-    const target = this.picture.fit(size, this.warps ? 2 * WIDEST * size.ss : 0);
-    const shadowNow = this.stage({ ...look, size });
-    this.skies(renderer);
-    const was = renderer.getRenderTarget(),
-      plate = this.plateFor(look.camera, look.frame);
-    sun.shadow.autoUpdate = shadowNow;
-    CityDraw.clear(renderer, target, size);
-    renderer.render(this.scene, this.cam);
-    sun.shadow.autoUpdate = false;
-    if (shadowNow) {
-      this.sunMap.drawn();
-    }
-    const lens = lensOf(look, this.mesh, size.ss);
-    this.finish(renderer, look, { plate, target, size, crop: look.crop, lens });
+    const was = renderer.getRenderTarget();
+    this.finish(renderer, look, this.drawWhole(renderer, look, this.warps ? 2 * WIDEST : 0));
     this.glass.draw(renderer, room, this.glassOf(look));
     renderer.setRenderTarget(was);
     this.quad.uniforms.warped.value = 0;
     this.live = look.camera;
   }
 
-  /** What the room in the glass is drawn for. */
-  private glassOf({ camera, fw, fh, moved }: Look): GlassFrame {
-    return { at: this.mirrorAt, camera, mesh: this.mesh, quad: this.quad, fw, fh, moved };
-  }
-
-  /** The window has the picture of `run`: its lens and its glow, and where the quad finds it. */
-  private finish(renderer: threeTypes.WebGLRenderer, { fh }: Look, run: Run): void {
-    const { plate, target, size, crop, lens } = run,
-      u = this.quad.uniforms;
-    this.plate = plate;
-    this.picture.finish(target);
-    this.target = target;
-    this.develop(renderer, { target, w: size.rw, h: size.rh, ...lens });
-    u.tOut.value = target.texture;
-    u.off.value.set(crop.rx, fh - crop.ry - size.rh / size.ss);
-    u.ss.value = size.ss;
-    u.inv.value.set(1 / target.width, 1 / target.height);
-    u.fit.value.set(size.rw / target.width, size.rh / target.height);
+  /** The window has the picture of `run`. */
+  private finish(renderer: threeTypes.WebGLRenderer, look: Look, run: Run): void {
+    this.plate = run.plate;
+    this.picture.finish(run.target);
+    this.reveal(renderer, look, run);
   }
 
   /** Notes this frame's eye for the pictures to come. `follows`: the last frame drew too. */
@@ -175,13 +107,18 @@ export abstract class CityFlow extends CityDraw {
       this.step(renderer, look, this.run);
     }
     const was = renderer.getRenderTarget();
+    this.flowGlass(renderer, room, look);
+    renderer.setRenderTarget(was);
+    this.show(look);
+    return true;
+  }
+
+  /** The room in the glass, a lot of its picture a frame. */
+  protected flowGlass(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, look: Look): void {
     this.glass.flow(renderer, room, {
       ...this.glassOf(look),
       ahead: (frames) => this.path.ahead(look.camera, frames),
     });
-    renderer.setRenderTarget(was);
-    this.show(look);
-    return true;
   }
 
   /** Starts a picture. False when its target cannot hold it. */
@@ -205,14 +142,9 @@ export abstract class CityFlow extends CityDraw {
         // (a frame drawn whole after this one does not hold on to an older picture's box)
         this.boxFrame = '';
         this.stage({ ...look, camera: eye, box, crop, size });
-        this.skies(renderer);
-        this.run = {
-          plate: this.plateFor(eye, look.frame),
-          target,
-          size,
-          crop,
-          lens: lensOf(look, this.mesh, size.ss),
-        };
+        this.cloudStep(renderer);
+        this.mirrored(renderer);
+        this.run = { ...this.runOf(look, { target, size, crop }), plate: this.plateFor(eye, look.frame) };
         this.slices.begin(this.scene, n);
         CityDraw.clear(renderer, target, size);
         renderer.setRenderTarget(was);
@@ -246,19 +178,6 @@ export abstract class CityFlow extends CityDraw {
     renderer.setRenderTarget(was);
   }
 
-  /** The sun's shadow map, in a frame of its own. */
-  private sunAlone(renderer: threeTypes.WebGLRenderer): void {
-    const { sun } = this.lights,
-      was = renderer.getRenderTarget();
-    this.cull.cut({ cam: this.cam, sun, shadowNow: true, sweeps: this.sweeps, fleet: this.fleet });
-    sun.shadow.autoUpdate = true;
-    renderer.setRenderTarget(this.blindTarget);
-    renderer.render(this.scene, this.blind);
-    sun.shadow.autoUpdate = false;
-    renderer.setRenderTarget(was);
-    this.sunMap.drawn();
-  }
-
   /** The window shows its picture as this frame's eye sees it. */
   private show(look: Look): void {
     const { plate, quad } = this,
@@ -289,10 +208,5 @@ export abstract class CityFlow extends CityDraw {
       y1: 1 - (crop.ry / fh) * 2,
     };
     return covers(this.warp, part, (2 * SLACK_PX) / fh);
-  }
-
-  /** Frees the flow's own target. */
-  protected freeFlow(): void {
-    this.blindTarget.dispose();
   }
 }

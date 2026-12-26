@@ -12,8 +12,8 @@ const DEVICES = new Map([
 
 /** The stored graphics of each preset, in the order of the names in `PRESETS`. */
 const PRESET_ROWS = /** @type {const} */ ([
-  ['low', 0.6, 0, 0, 0, 1, 4, 0, 0, 2, 0, 0],
-  ['medium', 0.75, 2, 0, 1, 2, 4, 1, 1, 4, 1, 1],
+  ['low', 1, 0, 0, 0, 0, 4, 0, 0, 2, 0, 0],
+  ['medium', 1, 2, 1, 1, 2, 6, 0, 1, 4, 1, 1],
   ['high', 1, 4, 2, 2, 3, 0, 1, 2, 8, 2, 2],
   ['ultra', 1, 8, 3, 2, 4, 0, 1, 3, 16, 3, 2],
 ]);

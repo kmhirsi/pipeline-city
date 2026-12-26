@@ -8,6 +8,8 @@ import * as outside from '@/features/room/render/three/outside/view';
 
 /** The layer of what the `?debug` overlay hides (no camera draws it). */
 const HIDDEN_LAYER = 30;
+/** The layers of what is hidden now (at Low and Medium what moves has one of its own, `livelayer.ts`). */
+const masks = new WeakMap<three.Object3D, number>();
 
 /**
  * Turns one layer of the city off or on (never saved; the overlay's Auto turns all on). `lights`: the lamps' light, the windows, the signs'
@@ -30,9 +32,11 @@ export function debugLayer(v: outside.OutsideView, layer: string, off: boolean):
       o.traverse((n) => {
         // (layers, not `visible`: a sweep sets that on each cut)
         if (off) {
+          masks.set(n, masks.get(n) ?? n.layers.mask);
           n.layers.set(HIDDEN_LAYER);
         } else {
-          n.layers.set(0);
+          n.layers.mask = masks.get(n) ?? n.layers.mask;
+          masks.delete(n);
         }
       });
     }
@@ -56,6 +60,7 @@ export function debugLayer(v: outside.OutsideView, layer: string, off: boolean):
     hide(v.parts['steam']);
   }
   v.age = outside.EVERY;
+  v.stale = true;
 }
 
 /** A mesh with the default geometry and material types (a bare `instanceof` gives them as `any`). */

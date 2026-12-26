@@ -18,7 +18,7 @@ export const AO_SCALE = 0.5;
  * by how near its depth is to the pixel's (`tDepth`: the scene's depth, full size), so no occlusion bleeds over an edge. Where no texel's depth
  * is near (a sharp edge), the bilinear share alone keeps the blend whole. `intensity` mixes it toward white, as three's blend does; the picture
  * (`tScene`) times that is the picture drawn. A NaN or Inf sum gives white (no occlusion) for that pixel: one bad value would otherwise blank the
- * frame (Medium, 0.75 scale).
+ * frame (seen at 0.75 of the pixels).
  */
 const AO_UPSAMPLE = /* glsl */ `
   #include <packing>

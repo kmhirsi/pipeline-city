@@ -74,10 +74,13 @@ export const SCALE_MIN = 0.5,
   BRIGHT_MIN = 0.7,
   BRIGHT_MAX = 1.3;
 
-/** `high` is the look the game is tuned on: the default. */
+/**
+ * `high` is the look the game is tuned on: the default. A cheaper preset has less in the picture (effects, lights, detail, traffic), never fewer
+ * pixels and never fewer frames (the owner's rule, 2026-12-26).
+ */
 export const PRESETS: Record<Preset, PresetOptions> = {
   low: {
-    scale: 0.75,
+    scale: 1,
     msaa: 0,
     ao: 0,
     bloom: 0,
@@ -90,7 +93,7 @@ export const PRESETS: Record<Preset, PresetOptions> = {
     particles: 0,
   },
   medium: {
-    scale: 0.75,
+    scale: 1,
     msaa: 2,
     ao: 1,
     bloom: 1,

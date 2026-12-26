@@ -84,7 +84,7 @@ export class Chips3D {
   private readonly budget = new TierBudget(2);
   private dieAlpha = 0;
   /** How often and how finely the faces draw: an entry of `LIVE_LEVELS` (the graphics settings, board3d.ts). */
-  live: { ms: number; px: number } = LIVE_LEVELS[2];
+  live: { ms: number; px: number; halo: boolean } = LIVE_LEVELS[2];
   /** The chips' clock: game ms, eased by the zoom (board3d.ts). */
   private t = 0;
 
@@ -191,7 +191,7 @@ export class Chips3D {
     sightNics(eye, this.faces, { nic: this.nic, alphas: this.nicAlpha });
     this.tpm.frame(dt, true, { paused, lod });
     this.nic.frame(dt, true, paused);
-    this.nicTrace.frame(this.nic.clock, { ...eye, dpr, halo: this.live.ms < LIVE_LEVELS[0].ms, rail: railLight(now) });
+    this.nicTrace.frame(this.nic.clock, { ...eye, dpr, halo: this.live.halo, rail: railLight(now) });
     this.gpu.frame(dt, true, paused, lod);
     this.npu.frame(dt, true, { paused, lod });
     this.sightRouter(eye);

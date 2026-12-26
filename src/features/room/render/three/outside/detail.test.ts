@@ -25,7 +25,7 @@ describe('parseCityCuts', () => {
       '',
       '?citycuts=far',
       '?citycuts=none',
-      '?citycuts=cadence,far,streets,furniture,trees,steam,fleet,palette',
+      '?citycuts=far,streets,furniture,trees,steam,fleet,palette',
     ]) {
       expect(on(s, 'high')).toStrictEqual([]);
     }
@@ -42,7 +42,7 @@ describe('no browser gate (cityCuts)', () => {
     agent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36');
     expect(cityCuts('low')).toStrictEqual(fox);
     expect(Object.values(fox).every(Boolean)).toBe(true);
-    expect([fox.facade, fox.sky, fox.clock, fox.cadence]).toStrictEqual([true, true, true, true]);
+    expect([fox.facade, fox.sky, fox.clock]).toStrictEqual([true, true, true]);
     vi.unstubAllGlobals();
   });
   it('High takes none on any browser', () => {
