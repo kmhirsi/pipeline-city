@@ -1285,6 +1285,7 @@ tbtns
 tcells
 tcore
 tcount
+tdur
 techtree
 testbi
 testdata

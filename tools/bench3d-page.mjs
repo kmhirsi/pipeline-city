@@ -56,15 +56,21 @@ const checkGpu = (/** @type {string} */ gl) => {
   }
 };
 
+/** Prints the GPU that draws, and throws on a wrong one. @param {Page} page */
+export async function checkedGl(page) {
+  const gl = await page.evaluate(glRenderer);
+  console.log(`GL renderer: ${gl}`);
+  checkGpu(gl);
+  return gl;
+}
+
 /** Puts the probe and the profiler on the page, and checks the GPU. @param {Page} page */
 export async function prepare(page) {
   await installProbe(page);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
-  const gl = await page.evaluate(glRenderer);
-  console.log(`GL renderer: ${gl}`);
-  checkGpu(gl);
+  const gl = await checkedGl(page);
   const timers = await page.evaluate(gpuTimers);
   console.log(`GPU timers: ${timers ? 'yes' : 'no'}   ${W} x ${H}`);
   if (NEED_TIMERS && !timers) {
