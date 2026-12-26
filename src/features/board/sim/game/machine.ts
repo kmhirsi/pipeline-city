@@ -4,22 +4,8 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import {
-  applyRates,
-  basicFan,
-  bootCheck,
-  CASE_TIERS,
-  caseMounts,
-  clockToRate,
-  fanAir,
-  findDevices,
-  fittedRadiator,
-  mountFan,
-  specOfDevice,
-  UNFANNED_SHARE,
-} from '..';
+import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices } from '..';
 import type * as boardSimTypes from '..';
-import { requireDefined } from '../requireDefined';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
@@ -110,46 +96,9 @@ export function monitorLive(this: Game): boolean {
   return this.cables['video'] === true && (this.video === 'board' || this.videoCard() !== null);
 }
 
-/**
- * Which fans turn: the heatsinks' fans on their header's cable, and the case fans (a fan on the mount, its cable and the hub's, with the hub on the board's
- * SYS_FAN header). The board says which fans sit where.
- */
+/** Which fans turn, by the board and its cables (`fanPowerOf`). */
 export function fanPower(this: Game): boardSimTypes.FanPower {
-  const c = this.cables,
-    b = this.board;
-  const hub = c['sysfan'] === true;
-  const rad = fittedRadiator(b);
-  const radSpec = rad ? specOfDevice(rad.dev, 'radiator') : null;
-  const flowOf = (m: string): number => {
-    const f = mountFan(b, m);
-    return f ? fanAir([f]) : 0;
-  };
-  const turns = (m: string): boolean => hub && c[`fan:${m}`] === true && flowOf(m) > 0;
-  // The radiator spans every mount of its side: those fans are not case fans, they push air through it, and the more air they move the nearer it gets
-  // to its full cooling (none: UNFANNED_SHARE of it; a basic fan on every mount: all of it).
-  const mounts = caseMounts(b.caseTier).filter((m) => rad?.mounts.includes(m) !== true);
-  const radAir = rad
-    ? rad.mounts.filter((m) => turns(m)).reduce((a, m) => a + flowOf(m), 0) /
-      (rad.mounts.length * basicFan(requireDefined(CASE_TIERS[b.caseTier], 'case tier').fanSize).airflow)
-    : 0;
-  const loopK =
-    rad && radSpec && rad.dev.burnt !== true
-      ? radSpec.coolingPerC * (UNFANNED_SHARE + (1 - UNFANNED_SHARE) * Math.min(1, radAir))
-      : 0;
-  const spinning = mounts.filter((m) => turns(m));
-  // the radiator's own fans move air through the case too (they count for the areas' air, not as case fans)
-  const radSpinning = rad ? rad.mounts.filter((m) => turns(m)) : [];
-  const all = [...spinning, ...radSpinning];
-  return {
-    cpu: c['cpufan'] === true,
-    vrm: c['vrmfan'] === true,
-    ram: c['ramfan'] === true,
-    caseFans: spinning.length,
-    mounts: all,
-    mountFlow: Object.fromEntries(all.map((m) => [m, flowOf(m)])),
-    loopK,
-    ...(rad ? { radSide: rad.side } : {}),
-  };
+  return fanPowerOf(this.board, this.cables);
 }
 
 /** The machine's draw on the wall this tick (the parts' and the monitor's) added to the energy meter. */

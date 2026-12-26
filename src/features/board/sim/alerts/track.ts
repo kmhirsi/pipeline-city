@@ -1,8 +1,14 @@
-import type * as boardTypes from './board';
-import type { Alert } from './buildalerts';
+// Which alerts are news after a change of the machine: Build my PC's hint line says those once (`BuildStage.caution`).
+import type * as boardTypes from '../board';
+import type { Alert } from './types';
 
+/**
+ * Alerts that are one problem in two degrees: a supply that trips and one that only sags are both a supply too small, a part that throttles, makes errors or
+ * burns is too hot. The alert's level is the degree (`warn` runs badly, `bad` breaks). An id with no entry is a problem of its own.
+ */
 const FAMILY: Record<string, string> = {
   'psu-trip': 'psu',
+  'psu-tripped': 'psu',
   'psu-brownout': 'psu',
   'vrm-burn': 'vrm',
   'vrm-overload': 'vrm',
@@ -27,13 +33,13 @@ export const alertKey = (a: Alert, board: boardTypes.Board): string =>
   `${FAMILY[a.id] ?? a.id}:${board.devices.find((d) => d.id === a.part)?.spec ?? ''}`;
 
 /**
- * The problems a machine has, each by its key (`alertKey`) with how bad the worst of it is (1 runs badly, 2 breaks). The power-on test (`boot`) is left out: a
+ * The problems a machine has, each by its key (`alertKey`) with how bad the worst of it is (1 runs badly, 2 breaks). What is `unfinished` is left out: a
  * part still missing is the build in progress, not a problem a change made.
  */
 export function standing(list: readonly Alert[], board: boardTypes.Board): Map<string, number> {
   const out = new Map<string, number>();
   for (const a of list) {
-    if (a.id !== 'boot') {
+    if (!a.unfinished) {
       const k = alertKey(a, board);
       out.set(k, Math.max(out.get(k) ?? 0, RANK[a.level]));
     }
@@ -47,6 +53,6 @@ export function standing(list: readonly Alert[], board: boardTypes.Board): Map<s
  */
 export function newAlerts(list: readonly Alert[], board: boardTypes.Board, had: ReadonlyMap<string, number>): Alert[] {
   return list
-    .filter((a) => a.id !== 'boot' && RANK[a.level] > (had.get(alertKey(a, board)) ?? 0))
+    .filter((a) => !a.unfinished && RANK[a.level] > (had.get(alertKey(a, board)) ?? 0))
     .toSorted((a, b) => RANK[b.level] - RANK[a.level]);
 }

@@ -5,6 +5,7 @@ import { findById, ownerOf } from '@/core/render/three/pick';
 import { devNode } from '@/features/board/sim/removal';
 import { fitSlots, screenRect } from '../buildpick';
 import { outlinedNow } from '../partmotion';
+import { seatBox } from '../seatbox';
 import type { Object3D, Rect } from './types';
 import { StageTakeOut } from './takeout';
 
@@ -116,8 +117,12 @@ export abstract class StageOutline extends StageTakeOut {
     return box && this.rectOf(box);
   }
 
-  /** The box of a fitted device or a socket in the world, or null: what follows many parts keeps it and asks `rectOf` on each frame. */
+  /** The box of a fitted device or a socket (`seat.<cable>`: a cable's) in the world, or null: what follows many parts keeps it and asks `rectOf` on each frame. */
   boxOf(id: string): Box3 | null {
+    const seat = this.dead ? null : seatBox(id, this._machine);
+    if (seat) {
+      return seat;
+    }
     const o = this.dead || !this._machine ? null : this.outlineOf(id);
     if (!o) {
       return null;

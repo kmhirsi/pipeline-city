@@ -176,9 +176,9 @@ export function useFraming(
       );
     };
     measure();
-    // (the Performance overlay follows the camera by its style and covers no tab: its changes need no new measure)
+    // (the Performance overlay and the marks of the alerts follow the camera by their style and cover no tab: their changes need no new measure)
     const mo = new MutationObserver((list) => {
-      if (list.some((m) => !(m.target instanceof Element && m.target.closest('.pf-hud')))) {
+      if (list.some((m) => !(m.target instanceof Element && m.target.closest('.pf-hud, .al-hud')))) {
         measure();
       }
     });

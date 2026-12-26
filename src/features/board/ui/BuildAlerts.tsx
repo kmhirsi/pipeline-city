@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
-import type { Alert } from './buildhud';
+import type { Alert } from '../sim/alerts/types';
+import { alertId } from '../sim/alerts/words';
 import type * as buildmode3d from '../render/three/buildmode3d';
 
 type Stage = buildmode3d.BuildStage;
@@ -23,13 +24,13 @@ export function BuildAlerts({ stage, alerts }: { stage: Stage | null; alerts: re
               <Icon name="warn" size={13} class="bld-ai" />
               <span class="bld-at">
                 <b>{a.title}</b>
-                <em>{a.text}</em>
+                <em>{a.fix === '' ? a.text : `${a.text} ${a.fix}`}</em>
               </span>
             </>
           );
           return (
-            <li key={`${a.id}:${a.part ?? ''}`} class={`bld-al ${a.level}`}>
-              {a.part !== undefined && a.part !== null && a.part !== '' && stage ? (
+            <li key={alertId(a)} class={`bld-al ${a.level}`}>
+              {a.part !== null && stage ? (
                 <button
                   type="button"
                   title="Pick the part this is about"

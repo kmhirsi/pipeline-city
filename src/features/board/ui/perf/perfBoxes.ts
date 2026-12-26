@@ -28,7 +28,7 @@ export class PartBoxes {
   private turn = 0;
   private at = -Infinity;
 
-  constructor(private readonly scene: PerfScene) {}
+  constructor(private readonly scene: Pick<PerfScene, 'boxOf' | 'rectOf'>) {}
 
   /** Measures one of the kept boxes again, a few times a second: parts seldom move, and a measure walks the part's meshes. */
   refresh(): void {

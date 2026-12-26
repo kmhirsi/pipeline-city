@@ -1,7 +1,7 @@
 // Compatibility checks: does this build work together? Pure and static (no ticks): they read the board as it is and say what will go wrong.
 // Two users: tests (a rig that overloads its own parts fails with a clear message, not a timeout) and, later, the player (warnings and tips in the UI:
 // every issue has an id, a severity, the part it is about and a plain message). `install` still refuses what cannot be fitted at all; these are for what fits but runs badly.
-// Build my PC (`Game.looseFit`) also fits a part the power rules would refuse (a supply too small, a card with no lead): Build my PC's panel shows these issues (`buildAlerts`).
+// Build my PC (`Game.looseFit`) also fits a part the power rules would refuse (a supply too small, a card with no lead): the alerts say these issues (`alerts/supply.ts`).
 //   error  it breaks: a part burns, a part has no power, the supply trips, the machine cannot run
 //   warn   it runs badly: crashes, throttling, heat
 //   tip    it works, but there is something better to do

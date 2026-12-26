@@ -136,6 +136,7 @@ boardlight
 boardlive
 boardmodel
 boardx
+bootcheck
 boxenv
 boxless
 brandsheet
@@ -144,7 +145,6 @@ brightline
 bsearch
 bslots
 bufs
-buildalerts
 builddrag
 buildframe
 buildhistory
@@ -387,6 +387,7 @@ fanless
 fanlod
 fanmotor
 fanparts
+fanpower
 fanring
 fansize
 fasc
@@ -1179,6 +1180,7 @@ sched
 screenmodel
 screenview
 scrtxt
+seatbox
 securejob
 segf
 segoe

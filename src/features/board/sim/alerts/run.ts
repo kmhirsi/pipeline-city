@@ -1,0 +1,165 @@
+// What a machine that runs has to say: its supply, its drives, its OS and its link. The hints' toasts (`core/ui/logicHints.ts`) read the same tests. Pure.
+import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
+import { fansOut } from './setup';
+import { boardOf, cablesNow } from './facts';
+import type { Alert } from './types';
+import { alertOf, percent, sentence } from './words';
+
+type RunFault = 'trip' | 'brownout' | 'looseFan' | 'keyIgnored' | 'osFull' | 'spoolFull' | 'linkDown';
+
+/** One test for each thing that goes wrong in a run. */
+export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
+  trip: (s) => s.power.tripped,
+  brownout: (s) => !s.power.tripped && s.power.psuFactor < 1 && !s.power.off,
+  looseFan: (s) => s.powered && fansOut(boardOf(s), cablesNow(s)).length > 0,
+  keyIgnored: (s) => s.keyIgnored,
+  /** The OS has no free queue slot and keys wait (a plugged key stays stage "tray" then). */
+  osFull: (s) => s.os !== null && s.os.queue.length >= s.os.queueSlots && s.tray.length > 0,
+  spoolFull: (s) =>
+    (s.os?.spoolFull ?? s.os?.spool?.full) === true && (s.net.state === 'link-up' || s.net.state === 'saturated'),
+  /** The link was up once and is down now (not just the boot that every power-on goes through). */
+  linkDown: (s) => s.net.state === 'down' && s.net.usbFallback.state !== 'off' && s.net.reason !== 'the OS is starting',
+};
+
+type Words = Pick<Alert, 'id' | 'level' | 'title' | 'text' | 'fix'>;
+
+/** The faults that are alerts of their own (a loose fan is one of the setup's: `setup.ts`). */
+const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
+  trip: () => ({
+    id: 'psu-tripped',
+    level: 'bad',
+    title: 'Supply tripped',
+    text: 'The parts drew more than the power supply can give, and it shut off.',
+    fix: 'Turn the PC off and on, then fit a bigger power supply.',
+  }),
+  brownout: (s) => ({
+    id: 'psu-brownout',
+    level: 'warn',
+    title: 'Supply too small',
+    text: `The parts want more than the power supply can give, so all of them run at ${percent(s.power.psuFactor)} of their speed.`,
+    fix: 'Fit a bigger power supply, or lower the clock.',
+  }),
+  keyIgnored: () => ({
+    id: 'key-ignored',
+    level: 'warn',
+    title: 'The PC did not read the key',
+    text: 'Without an OS it looks for a program only at the start.',
+    fix: 'Turn the PC off and on again.',
+  }),
+  osFull: () => ({
+    id: 'os-full',
+    level: 'warn',
+    title: 'The OS queue is full',
+    text: 'A new key waits until a job finishes.',
+    fix: 'Wait, or install an OS that holds more jobs.',
+  }),
+  spoolFull: () => ({
+    id: 'spool-full',
+    level: 'warn',
+    title: 'There is no room for new jobs',
+    text: 'The jobs wait on the drive until they run, and that space is full.',
+    fix: 'Fit a bigger drive or a bigger OS.',
+  }),
+  linkDown: (s) => ({
+    id: 'link-down',
+    level: 'warn',
+    title: 'The network is down',
+    text: s.net.reason === null || s.net.reason === '' ? 'No jobs come in over the link.' : `Cause: ${s.net.reason}.`,
+    fix: 'Open the Network overlay to see where the path stops.',
+  }),
+};
+
+/** A drive with less room than this says so. */
+const DRIVE_FULL = 0.9;
+
+function driveAlerts(d: StorageSnap): Alert[] {
+  if (d.burnt) {
+    return [];
+  }
+  const out: Alert[] = [],
+    used = d.capacityBytes > 0 ? d.usedBytes / d.capacityBytes : 0,
+    on = { part: d.deviceId, at: d.deviceId };
+  if (d.badGroups > 0 || d.lostBlocks > 0) {
+    out.push(
+      alertOf({
+        ...on,
+        id: 'drive-worn',
+        level: 'bad',
+        title: 'Drive is worn out',
+        text: `${d.name} has cells that no longer hold data.`,
+        fix: 'Move what you need to a new drive.',
+      }),
+    );
+  }
+  if (used >= DRIVE_FULL) {
+    out.push(
+      alertOf({
+        ...on,
+        id: 'drive-full',
+        level: 'warn',
+        title: 'Drive is almost full',
+        text: `${d.name} has ${percent(used)} in use. New jobs stop at 100%.`,
+        fix: 'Delete old files, or add a bigger drive.',
+      }),
+    );
+  }
+  return out;
+}
+
+/** What the health panel counts over the whole session (killed jobs, bit flips): no act of the player clears it, so it is history and not an alert. */
+const HISTORY = /this session|bit flip/u;
+const FEW_FRAMES = /free frames/u;
+
+/** An OS health check that fails now: the sim's own line is the cause. */
+function healthAlert(h: HealthItem): Alert | null {
+  if (h.level === 'ok' || HISTORY.test(h.text)) {
+    return null;
+  }
+  const memory = FEW_FRAMES.test(h.text);
+  return alertOf({
+    id: memory ? 'memory-full' : `health:${h.text}`,
+    level: h.level,
+    title: memory ? 'Memory is almost full' : 'The OS has a problem',
+    text: `${sentence(h.text)}.`,
+    fix: memory ? 'Add memory, or run fewer programs at once.' : 'Turn the PC off and on again.',
+  });
+}
+
+const isFault = (key: string): key is RunFault => Object.hasOwn(RUN_FAULTS, key);
+
+/** What goes wrong in the run, with the drives and the OS. The supply's alerts stand at the supply. */
+export function runAlerts(s: Snapshot): Alert[] {
+  const psu = s.devices.find((d) => d.kind === 'psu')?.id ?? null;
+  const faults = Object.keys(WORDS).flatMap((key) => {
+    const words = isFault(key) && RUN_FAULTS[key](s) ? WORDS[key]?.(s) : undefined;
+    return words ? [alertOf({ ...words, ...(words.id.startsWith('psu') ? { part: psu, at: psu } : {}) })] : [];
+  });
+  return [
+    ...faults.filter((a) => a.id !== 'link-down' || s.powered),
+    ...s.storage.flatMap((d) => driveAlerts(d)),
+    ...(s.health ?? []).flatMap((h) => healthAlert(h) ?? []),
+  ];
+}
+
+/** A machine that stopped for a reason no other alert gives: the wall is cut for a bill, or a fault with no words of its own. */
+export function stopAlert(s: Snapshot): Alert | null {
+  if (s.bill?.cut === true) {
+    return alertOf({
+      id: 'power-cut',
+      level: 'bad',
+      title: 'No power from the wall',
+      text: `The power company cut the wall: the $${s.bill.unpaid} bill is unpaid.`,
+      fix: 'Earn the money: the bill is paid once you have it.',
+    });
+  }
+  const why = s.phase === 'error' ? s.phaseReason : s.noPowerReason;
+  return why === null || why === ''
+    ? null
+    : alertOf({
+        id: 'stopped',
+        level: 'bad',
+        title: s.phase === 'error' ? 'The PC stopped' : 'No power',
+        text: `${sentence(why)}.`,
+        fix: 'Turn the PC off, fix the cause, then turn it on again.',
+      });
+}

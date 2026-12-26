@@ -2,7 +2,7 @@
 
 import type { Game } from '@/worker/game/game';
 import * as boardSim from '../../board/sim';
-import { KIND_NAME } from '../../board/sim/buildalerts';
+import { KIND_NAME } from '../../board/sim/alerts/words';
 
 /** The first thing the copy logged as a fault since it was made, as a cause ("VRM voltage droop"). */
 export function faultOf(g: Game): string | null {

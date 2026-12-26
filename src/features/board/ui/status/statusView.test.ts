@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
 import { statusOverlay } from '@/app/statusOverlay';
 import { gameMenuOpen } from '@/core/ui/state';
-import { keysShow, statusView } from './statusView';
+import { badgesShow, keysShow, statusView } from './statusView';
 
 const step = vi.hoisted(() => ({ now: null as { value: string | null } | null }));
 vi.mock(import('../viewStepNow'), () => {
@@ -33,6 +33,20 @@ describe('when the Status overlay shows', () => {
       return statusView.value;
     });
     expect(seen).toStrictEqual(['room', 'case', null, null, null]);
+  });
+
+  it('marks the parts closer than the room, and goes with the switch and under another overlay', () => {
+    const seen = ['room', 'case', 'board', 'chip', null].map((to) => {
+      goTo(to);
+      return badgesShow.value;
+    });
+    expect(seen).toStrictEqual([false, true, true, true, false]);
+    goTo('case');
+    powerLens.value = true;
+    expect(badgesShow.value).toBe(false);
+    powerLens.value = false;
+    statusOverlay.value = false;
+    expect(badgesShow.value).toBe(false);
   });
 
   it.each([

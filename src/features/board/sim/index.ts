@@ -5,4 +5,6 @@ export * from './boardEdit';
 export * from './thermal';
 export * from './apply';
 export * from './cables';
+export * from './bootcheck';
+export * from './fanpower';
 export * from './compat';
