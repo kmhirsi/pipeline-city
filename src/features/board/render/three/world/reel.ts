@@ -7,6 +7,7 @@ import type * as handTypes from '../plughandtypes';
 import { takeBack } from '../plugreel';
 import type { HandPool } from './handpool';
 import type * as partplayTypes from './partplay';
+import { chainPace } from './partsteps';
 import type * as partstepsTypes from './partsteps';
 import type { Scope } from './world';
 
@@ -18,12 +19,9 @@ interface Reeling {
   pulled: Set<string>;
   held: Set<string>;
   runs: number;
-  /** How many of them are of a chain. */
+  /** How many of them are of a chain (quicker than one alone). */
   quicks: number;
 }
-
-/** How many times quicker the hands move the cables of a chain. */
-const CHAIN = 1.6;
 
 type Hand = Parameters<Parameters<HandPool['use']>[0]>[0];
 
@@ -61,12 +59,13 @@ function hostOf(s: Scope, r: Reeling, toast: HandHost['toast']): HandHost {
   };
 }
 
-/** A step of a hand plays: the hands read the shown machine's cables meanwhile, and go quicker while cables of a chain (`quick`) move. */
-async function run({ r, pool, moves }: Work, quick: boolean, step: (hand: Hand) => Promise<unknown>): Promise<void> {
+/** A step of a hand plays: the hands read the shown machine's cables meanwhile, and go `pace` times quicker while cables of a chain move. */
+async function run({ r, pool, moves }: Work, pace: number, step: (hand: Hand) => Promise<unknown>): Promise<void> {
+  const quick = pace > 1;
   r.runs++;
   if (quick) {
     r.quicks++;
-    moves.pace = Math.max(moves.pace, CHAIN);
+    moves.pace = Math.max(moves.pace, pace);
   }
   try {
     await pool.use(step);
@@ -89,14 +88,14 @@ function handOn(work: Work, m: partplayTypes.Host): CableHand {
   return {
     has: (id) => (m.rig?.(id) ?? null) !== null,
     plugged: (id) => seated(r, m, id),
-    pull: async (id) => run(work, true, async (hand) => hand.pullOut(id)),
-    out: async (id, quick) =>
-      run(work, quick, async (hand) => {
+    pull: async (id) => run(work, chainPace(2), async (hand) => hand.pullOut(id)),
+    out: async (id, pace) =>
+      run(work, pace, async (hand) => {
         if (await takeBack(hand, { id, plugged: seated(r, m, id) })) {
           r.held.add(id);
         }
       }),
-    in: async (id, quick) => run(work, quick, async (hand) => hand.feed(id, plugged(id))),
+    in: async (id, pace) => run(work, pace, async (hand) => hand.feed(id, plugged(id))),
     stop: () => {
       pool.cancel();
     },

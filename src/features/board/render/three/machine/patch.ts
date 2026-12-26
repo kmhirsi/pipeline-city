@@ -66,7 +66,7 @@ export function patch(m: MachineParts, s: Snapshot, geo: RoomGeo): boolean {
     loop = both.some((d) => endsLoop(d));
   if (loop) {
     dropHoses(m);
-    m.rad = radiatorIn(s);
+    m.rad = radiatorIn(s.devices);
   }
   const went = dropGone(m, diff);
   // (the game's live dies: the faces of the parts that went go with them, the parts that come bring their own)

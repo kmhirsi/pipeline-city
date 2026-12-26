@@ -52,7 +52,12 @@ export abstract class StageScript extends StageShellPlay {
 
   /** The steps in turn (a new part with the parts behind it, as one), then what the job refused. */
   protected async playSteps(job: Outcome, quick: number): Promise<void> {
-    const group = partInGroup(job.script);
+    const group = partInGroup(job.script),
+      next = group.at(-1) ?? job.script.at(-1);
+    // (what the machine is built to next: with the new part and the ones behind it, or at the end of the job)
+    if (next && this.shellFit === null) {
+      this.ahead.start(this.ctx, this.machine, next.snapshot);
+    }
     let others = quick;
     await inTurn(rows(job.script).values(), async (row) => {
       const [s] = row;

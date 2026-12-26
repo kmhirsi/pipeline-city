@@ -3,27 +3,24 @@
 // position, turn, scale or parent changed since its last call, and for what is under it. The result is the same as `updateMatrixWorld`.
 // Use: `scene.matrixWorldAutoUpdate = false`, then `syncWorld(scene)` before each draw.
 import { Object3D } from 'three';
-import { num } from './cloth/num';
 
-/** What `syncWorld` keeps on an object: the position, turn and scale of its last compose with the matrix they gave (26 numbers), and its parent. */
+/** What `syncWorld` keeps on an object: the position, turn and scale of its last compose (10 numbers), its parent, and when it was last placed. */
 interface Kept {
   _trs?: Float64Array;
   _in?: Object3D | null;
+  _placed?: number;
 }
 
 /** three's own update: an object that has another one does more than the matrices. */
 // oxlint-disable-next-line typescript/unbound-method -- only compared with an object's method, never called
 const OWN = Object3D.prototype.updateMatrixWorld;
 
-/** Whether `o` still stands where it was composed from, with the matrix that came of it (`k`, see `Kept`). */
+/** Whether `o` still stands where it was composed from (`k`, see `Kept`). */
 function unmoved(o: Object3D, k: Float64Array): boolean {
   const p = o.position,
     q = o.quaternion,
     s = o.scale;
-  const e = o.matrix.elements;
-  // the place it was composed from, and the matrix that came of it: three's own update may have composed another pose between two calls
-  // (a part moved, measured and moved back)
-  let same =
+  return (
     k[0] === p.x &&
     k[1] === p.y &&
     k[2] === p.z &&
@@ -33,19 +30,29 @@ function unmoved(o: Object3D, k: Float64Array): boolean {
     k[6] === q.w &&
     k[7] === s.x &&
     k[8] === s.y &&
-    k[9] === s.z;
-  for (let i = 0; same && i < 16; i++) {
-    same = k[10 + i] === e[i];
-  }
-  return same;
+    k[9] === s.z
+  );
 }
 
-/** Writes down in `k` where `o` stands and the matrix that came of it. */
+/**
+ * three's own compose, which any code may call between two syncs (a part moved, measured and moved back). From another place than the kept
+ * one it leaves another matrix behind, so the kept place counts no more.
+ */
+// oxlint-disable-next-line typescript/unbound-method -- called on the object
+const ownCompose = Object3D.prototype.updateMatrix;
+Object3D.prototype.updateMatrix = function updateMatrix(this: Object3D & Kept): void {
+  ownCompose.call(this);
+  const k = this._trs;
+  if (k && !unmoved(this, k)) {
+    k[0] = Number.NaN;
+  }
+};
+
+/** Writes down in `k` where `o` stands. */
 function keepPose(o: Object3D, k: Float64Array): void {
   const p = o.position,
     q = o.quaternion,
     s = o.scale;
-  const e = o.matrix.elements;
   k[0] = p.x;
   k[1] = p.y;
   k[2] = p.z;
@@ -56,16 +63,13 @@ function keepPose(o: Object3D, k: Float64Array): void {
   k[7] = s.x;
   k[8] = s.y;
   k[9] = s.z;
-  for (let i = 0; i < 16; i++) {
-    k[10 + i] = num(e, i);
-  }
 }
 
 /** Composes the matrix of `o` again if it moved since the last call. */
 function compose(o: Object3D, kept: Kept): void {
   let k = kept._trs;
   if (!k) {
-    k = new Float64Array(26);
+    k = new Float64Array(10);
     k[0] = Number.NaN;
     kept._trs = k;
   }
@@ -75,8 +79,16 @@ function compose(o: Object3D, kept: Kept): void {
   }
 }
 
+/** Counts the world matrices that `syncWorld` wrote. */
+let places = 0;
+
+/** When `syncWorld` last wrote the world matrix of `o`: the same number, the same place (undefined: another update places it). */
+export const placedAt = (o: Object3D & Kept): number | undefined => o._placed;
+
 /** The world matrix of `o` from its parent's. */
-function placeInWorld(o: Object3D): void {
+function placeInWorld(o: Object3D & Kept): void {
+  places += 1;
+  o._placed = places;
   if (o.parent === null) {
     o.matrixWorld.copy(o.matrix);
   } else {

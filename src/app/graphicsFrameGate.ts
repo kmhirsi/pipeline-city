@@ -1,30 +1,90 @@
 // The frame loop's limit: `loopLimit` gives it and `FrameGate` holds the loop to it.
+import { Refresh } from './graphicsRefresh';
 
-/** Holds a frame loop to `fps`. It skips frames of the screen's own rate and keeps the remainder, so a limit of 60 on a 144 Hz screen is 60 and not 48. */
+/** Drawn frames for one reading of the pace. */
+const FRAMES = 40;
+/** Over this share of late frames the pace is one the machine does not hold. */
+const LATE = 0.2;
+/** The wait before a faster pace is tried again (ms): the first, and the longest. It doubles at each try that fails. */
+const TRY_MS = 10_000,
+  TRY_MOST_MS = 160_000;
+/** No pace is slower than this for being late (ms a frame). */
+const SLOWEST_MS = 34;
+
+/**
+ * Holds a frame loop to `fps` with an even step: each drawn frame stays up for the same number of the screen's refreshes, the number that comes
+ * nearest to the limit (60 on a 160 Hz screen: 3 of them, 53 a second; on 144 Hz: 2, 72 a second). A step that varies between 2 and 3 looks
+ * like a stutter with no frame late. When the machine does not hold the step, it takes one refresh more, and tries again later.
+ */
 export class FrameGate {
+  private readonly refresh = new Refresh();
   private last = -Infinity;
+  private fps = 0;
+  /** Refreshes added to the step because frames came late. */
+  private extra = 0;
+  private frames = 0;
+  private late = 0;
+  private tryAt = Infinity;
+  private wait = TRY_MS;
 
-  /** May this frame draw? The millisecond of slack keeps a limit equal to the screen's rate from dropping every other frame to timer jitter. */
+  /** May this frame draw? */
   ready(now: number, fps: number): boolean {
+    this.refresh.tick(now);
+    if (fps !== this.fps) {
+      this.fps = fps;
+      this.start(0);
+    }
+    const screen = this.refresh.ms,
+      gone = now - this.last;
     if (!fps) {
       this.last = now;
       return true;
     }
-    const step = 1000 / fps,
-      gone = now - this.last;
-    if (gone < step - 1) {
+    if (!screen) {
+      return this.limited(now, gone);
+    }
+    const count = Math.max(1, Math.round(1000 / fps / screen)) + this.extra;
+    if (gone < (count - 0.5) * screen) {
       return false;
     }
-    // (a frame inside the slack owes its share of a step to the next one)
-    this.last = this.nextLast(now, gone, step);
+    this.last = now;
+    this.judge(now, { gone, count, screen });
     return true;
   }
 
-  private nextLast(now: number, gone: number, step: number): number {
-    if (!Number.isFinite(gone)) {
-      return now;
+  /** The limit before the screen's rate is known. */
+  private limited(now: number, gone: number): boolean {
+    if (gone < 1000 / this.fps - 1) {
+      return false;
     }
-    return gone < step ? this.last + step : now - ((gone - step) % step);
+    this.last = now;
+    return true;
+  }
+
+  private start(extra: number): void {
+    this.extra = extra;
+    this.frames = 0;
+    this.late = 0;
+  }
+
+  /** Counts a drawn frame, and changes the step when too many came late or when it is time to try a faster one. */
+  private judge(now: number, { gone, count, screen }: { gone: number; count: number; screen: number }): void {
+    this.frames += 1;
+    this.late += gone > (count + 0.5) * screen ? 1 : 0;
+    if (this.frames < FRAMES) {
+      return;
+    }
+    const slow = this.late > FRAMES * LATE;
+    if (slow && (count + 1) * screen <= SLOWEST_MS) {
+      this.start(this.extra + 1);
+      this.tryAt = now + this.wait;
+      this.wait = Math.min(this.wait * 2, TRY_MOST_MS);
+    } else if (!slow && this.extra > 0 && now >= this.tryAt) {
+      this.start(this.extra - 1);
+      this.tryAt = now + this.wait;
+    } else {
+      this.start(this.extra);
+    }
   }
 }
 

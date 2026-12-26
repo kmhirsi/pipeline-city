@@ -4,6 +4,7 @@ import { Sphere } from 'three';
 import type * as threeTypes from 'three';
 import { boundsOf, boundsUnder, casterPrint, isMesh, layersUnder, printOf } from './shadowbounds';
 import type * as reachTypes from './shadowreach';
+import { placedAt } from './stillworld';
 
 /** `userData` key of an object that is always a mover. */
 const MOVER = 'mover';
@@ -29,21 +30,34 @@ export interface Changes {
   stale: boolean;
 }
 
+/** A caster at a scan: its fingerprint, and what that was taken from. */
+interface Seen {
+  print: number;
+  placed: number | undefined;
+  geometry: threeTypes.BufferGeometry;
+  /** The number of the last scan that saw it. */
+  scan: number;
+}
+
+/** `m` was not placed again since (`stillworld.ts`) and has the same geometry: its fingerprint is the same one. (Copies may move alone.) */
+const stands = (m: threeTypes.Mesh, { placed, geometry }: Seen): boolean =>
+  placed !== undefined && placed === placedAt(m) && geometry === m.geometry && !('isInstancedMesh' in m);
+
 const _bounds = new Sphere();
 
 export class CasterScan {
-  /** Each shown caster's fingerprint at the last scan. */
-  private seen = new Map<threeTypes.Object3D, number>();
-  private next = new Map<threeTypes.Object3D, number>();
+  /** Each caster shown at the last scan. */
+  private readonly seen = new Map<threeTypes.Object3D, Seen>();
   /** Each spinning part's fingerprint at the last scan: it does not make a mover, only a change. */
   private spins = new Map<threeTypes.Object3D, number>();
   private nextSpins = new Map<threeTypes.Object3D, number>();
   /** Each spinning part's seat at the last scan: its parent's fingerprint. */
   private seats = new Map<threeTypes.Object3D, number>();
   private nextSeats = new Map<threeTypes.Object3D, number>();
-  /** This scan's changed casters, and how many of its casters the last scan did not see. */
+  /** This scan's changed casters, its number, and how many casters it saw. */
   private fresh: threeTypes.Object3D[] = [];
-  private added = 0;
+  private scans = 0;
+  private shown = 0;
   /** The objects shown now that are always movers (`alwaysMoves`). */
   always: threeTypes.Object3D[] = [];
 
@@ -55,20 +69,18 @@ export class CasterScan {
    * every scan. A caster in `movers` (or under one) may go from view: no still picture holds it.
    */
   changes(root: threeTypes.Object3D, movers: ReadonlySet<threeTypes.Object3D>): Changes {
-    this.next.clear();
     this.nextSpins.clear();
     this.nextSeats.clear();
     this.fresh = [];
-    this.added = 0;
+    this.scans++;
+    this.shown = 0;
     this.always = [];
     this.reach.newScan();
     this.walk(root);
     const stale = this.lost(movers),
-      { seen, spins, seats } = this;
+      { spins, seats } = this;
     this.seats = this.nextSeats;
     this.nextSeats = seats;
-    this.seen = this.next;
-    this.next = seen;
     this.spins = this.nextSpins;
     this.nextSpins = spins;
     return { fresh: this.fresh, stale };
@@ -113,13 +125,21 @@ export class CasterScan {
   }
 
   private caster(m: threeTypes.Mesh): void {
-    const h = casterPrint(m),
-      was = this.seen.get(m);
-    this.next.set(m, h);
-    if (was === undefined) {
-      this.added++;
+    this.shown++;
+    let was = this.seen.get(m);
+    if (!was) {
+      this.seen.set(m, (was = { print: Number.NaN, placed: undefined, geometry: m.geometry, scan: this.scans }));
     }
-    if (was !== h || m.userData['live'] === true) {
+    was.scan = this.scans;
+    if (stands(m, was) && m.userData['live'] !== true) {
+      return;
+    }
+    const print = casterPrint(m),
+      same = was.print === print;
+    was.print = print;
+    was.placed = placedAt(m);
+    was.geometry = m.geometry;
+    if (!same || m.userData['live'] === true) {
       this.fresh.push(m);
       this.reach.touch(m, boundsOf(m, _bounds), m.layers.mask);
     }
@@ -127,12 +147,16 @@ export class CasterScan {
 
   /** Is a still caster gone from view (hidden or removed)? It is still in the still pictures. */
   private lost(movers: ReadonlySet<threeTypes.Object3D>): boolean {
-    if (this.next.size - this.added >= this.seen.size) {
+    if (this.shown === this.seen.size) {
       return false;
     }
     let stale = false;
-    for (const o of this.seen.keys()) {
-      if (!this.next.has(o) && !within(o, movers)) {
+    for (const [o, { scan }] of this.seen) {
+      if (scan === this.scans) {
+        continue;
+      }
+      this.seen.delete(o);
+      if (!within(o, movers)) {
         stale = true;
         this.reach.gone(o);
       }

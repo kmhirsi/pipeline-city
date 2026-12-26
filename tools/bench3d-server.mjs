@@ -28,7 +28,8 @@ export async function serve() {
   return server;
 }
 
-export async function launch() {
+/** Chrome on the real GPU. `vsync`: the screen's rate holds the frames. */
+export async function launch(vsync = NO_VSYNC_OFF) {
   return chromium.launch({
     headless: true,
     channel: 'chrome',
@@ -38,7 +39,7 @@ export async function launch() {
       '--use-angle=d3d11',
       '--ignore-gpu-blocklist',
       '--enable-gpu-rasterization',
-      ...(NO_VSYNC_OFF ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']),
+      ...(vsync ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']),
       ...(LOW ? ['--force_low_power_gpu'] : []),
     ],
   });

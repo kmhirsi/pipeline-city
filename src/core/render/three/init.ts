@@ -11,23 +11,23 @@ import {
   SRGBColorSpace,
   Scene,
   WebGLCubeRenderTarget,
-  WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 // oxlint-disable-next-line import/no-unassigned-import -- the module patches a three shader chunk when it loads
 import './arealoop';
 import { ktx2Support } from './gltf';
+import { litRenderer } from './litrenderer';
 
 declare global {
   /** Dev only: the live renders the memory probe reads (`trackRender`). */
-  var __renders: Map<WebGLRenderer, Scene> | undefined;
+  var __renders: Map<threeTypes.WebGLRenderer, Scene> | undefined;
 }
 
 /** `pmrem`: a prefilter for environment maps, its programs linked. */
 export interface RenderContext {
   scene: Scene;
   camera: PerspectiveCamera;
-  renderer: WebGLRenderer;
+  renderer: threeTypes.WebGLRenderer;
   canvas: HTMLCanvasElement;
   pmrem: PMREMGenerator;
 }
@@ -53,7 +53,7 @@ export function restoreStudioEnv(scene: Scene, pmrem: PMREMGenerator): void {
 }
 
 export function createRenderContext(host: HTMLElement, background: string): RenderContext {
-  const renderer = new WebGLRenderer({
+  const renderer = litRenderer({
     antialias: false,
     powerPreference: new URLSearchParams(location.search).has('lowpower') ? 'low-power' : 'high-performance',
   }); // the scene's target (`postpasses.ts`) does the antialiasing
@@ -86,14 +86,14 @@ export function createRenderContext(host: HTMLElement, background: string): Rend
 }
 
 /** Dev only: the live renders (renderer -> scene), for the memory probe (`tools/bench-modes.mjs`, PHONE-03). `disposeRenderContext` drops one. */
-export function trackRender(renderer: WebGLRenderer, scene: Scene): void {
+export function trackRender(renderer: threeTypes.WebGLRenderer, scene: Scene): void {
   if (!import.meta.env.DEV || typeof window === 'undefined') {
     return;
   }
   (globalThis.__renders ??= new Map()).set(renderer, scene);
 }
 
-function untrackRender(renderer: WebGLRenderer): void {
+function untrackRender(renderer: threeTypes.WebGLRenderer): void {
   if (import.meta.env.DEV && typeof window !== 'undefined') {
     globalThis.__renders?.delete(renderer);
   }

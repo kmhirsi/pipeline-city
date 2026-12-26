@@ -1,5 +1,5 @@
 // One live face (chips3d.ts): the plane over a part's baked art, and the drawing of its view's layer on it.
-import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { Mesh, MeshBasicMaterial, PlaneGeometry, Texture } from 'three';
 import type * as threeTypes from 'three';
 import type { Container } from 'pixi.js';
 import { DECODE_SRGB, rawSrgb } from '@/core/render/three/artlod';
@@ -30,9 +30,26 @@ export interface Face extends FaceAt {
   at: number;
 }
 
+const faceMaterial = (): MeshBasicMaterial =>
+  new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 });
+
+/** The drawing `tex` on a face: with it the face's shader program changes. */
+function dress(mat: MeshBasicMaterial, tex: threeTypes.Texture): void {
+  mat.map = tex;
+  mat.defines = { ...DECODE_SRGB };
+  mat.needsUpdate = true;
+}
+
+/** A mesh that draws with a face's program, so that it links before the first face shows (`world/part-kit.ts`). */
+export function faceSpecimen(): Mesh {
+  const mat = faceMaterial();
+  dress(mat, new Texture());
+  return new Mesh(new PlaneGeometry(1, 1), mat);
+}
+
 /** The face of the `kind` view under `parent`, hidden until it first draws. */
 export function makeFace(parent: threeTypes.Object3D, kind: ChipKind, at: FaceAt): Face {
-  const mat = new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 });
+  const mat = faceMaterial();
   const mesh = seeThrough(new Mesh(new PlaneGeometry(1, 1), mat));
   mesh.visible = false;
   parent.add(mesh);
@@ -93,9 +110,7 @@ export function paintFace(
   if (!f.tex || f.size !== size) {
     f.tex?.dispose();
     f.tex = shareTex(rawSrgb(canvas));
-    f.mat.map = f.tex;
-    f.mat.defines = { ...DECODE_SRGB };
-    f.mat.needsUpdate = true;
+    dress(f.mat, f.tex);
     f.size = size;
   }
   // the drawing fills the canvas's top left corner (the canvas grows in steps)

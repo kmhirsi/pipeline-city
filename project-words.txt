@@ -3,15 +3,18 @@ accelart
 accelbus
 citybuild
 citydraw
+cityflow
 exteriorbody
 exteriorkit
 exteriorlow
 exteriorrear
 exteriorside
+eyepath
 eyewatch
 framemodel
 frameview
 glasspass
+glowroom
 leword
 nicback
 nicctl
@@ -37,6 +40,7 @@ npushow
 npusnap
 npusymbols
 npusymbolswork
+prepass
 ramlens
 rampages
 ramspot
@@ -338,6 +342,9 @@ dotk
 dotpulse
 dphases
 dpwm
+drawcall
+drawmemory
+drawrecord
 drawsort
 drivecage
 drivecasing
@@ -380,6 +387,7 @@ fanparts
 fanring
 fansize
 fasc
+fastdraw
 fbga
 fdddddddxmw
 fddddddxmw
@@ -642,6 +650,7 @@ lerp
 levelui
 lframe
 lgrad
+lightblocks
 lightmap
 lightmapapply
 lightmapbake
@@ -652,6 +661,7 @@ lightmaps
 linkwait
 litmem
 litpass
+litrenderer
 livelock
 llvmpipe
 loadconfirm
@@ -693,6 +703,7 @@ macrotasks
 mailpath
 mainmenu
 maskstack
+materiallook
 matmul
 matmuls
 mediump
@@ -1002,6 +1013,7 @@ popcount
 portclear
 portkey
 portview
+postao
 postchain
 postmeter
 postoutline
@@ -1088,11 +1100,13 @@ regfile
 relu
 renderable
 renderbuffers
+renderfacts
 replug
 ress
 resultbus
 retime
 retint
+retroreflectivity
 rfoot
 rgbm
 rgrad
@@ -1280,6 +1294,7 @@ tbtns
 tcells
 tcore
 tcount
+tdur
 techtree
 testbi
 testdata
@@ -1292,6 +1307,7 @@ texs
 tgrab
 threadjob
 threadtest
+threeparts
 thumbart
 tidx
 tindra
@@ -1400,6 +1416,7 @@ vcore
 vdimm
 verlet
 vertexao
+vertexarray
 vesa
 vessa
 vfill

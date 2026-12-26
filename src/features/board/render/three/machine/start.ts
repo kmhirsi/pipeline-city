@@ -3,11 +3,11 @@ import { radiatorSpan } from '@/features/room/render/desk/props/case';
 import { COOLER } from '../../layout/layout';
 import { radiatorFit, radiatorGrade } from '../../cooler';
 import { visualOf } from './keys';
-import type { MachineParts, Snapshot } from './types';
+import type { DeviceSnap, MachineParts, Snapshot } from './types';
 
-/** Where the radiator of a snapshot stands and its form, or null with none fitted (`MachineCore.rad`). */
-export function radiatorIn(s: Snapshot | null): MachineParts['rad'] {
-  const dev = s?.devices.find((d) => d.kind === 'radiator'),
+/** Where the radiator among these parts stands and its form, or null with none (`MachineCore.rad`). */
+export function radiatorIn(devs: readonly DeviceSnap[]): MachineParts['rad'] {
+  const dev = devs.find((d) => d.kind === 'radiator'),
     span = dev ? radiatorSpan(dev.slot === 'rad-front' ? 'front' : 'top') : null;
   return span && dev
     ? {
@@ -23,6 +23,6 @@ export function start(m: MachineParts, s: Snapshot | null, merge: boolean): void
   m.merged = merge;
   m.tiers = s ? `${s.boardTier}|${s.caseTier}` : '';
   m.chips?.setScene(s);
-  m.rad = radiatorIn(s);
   m.devs = s?.devices ?? [];
+  m.rad = radiatorIn(m.devs);
 }

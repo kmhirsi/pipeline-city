@@ -64,6 +64,18 @@ describe('a build aside', () => {
     expect(tiers()).toStrictEqual([1, 3]);
   });
 
+  it('gives the machine’s slices the new tiers while the room shades', async () => {
+    const { aside } = world(),
+      { slice: machineTurn } = aside.slices;
+    await aside.roomTurn('Shading the corners');
+    await machineTurn();
+    expect(tiers()).toStrictEqual([1, 3]);
+    const room = aside.roomTurn();
+    expect(tiers()).toStrictEqual([2, 2]);
+    await room;
+    expect(tiers()).toStrictEqual([2, 2]);
+  });
+
   it('leaves the layout alone once it is dropped, and ends the room’s build', async () => {
     const { b, aside } = world();
     aside.enter();

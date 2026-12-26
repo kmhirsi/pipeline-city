@@ -41,7 +41,7 @@ export const BUDGET = {
   /** Machine and room: the vertices of the meshes drawn. */
   machineRoomVerts: 1_241_506, // (was 1,172,752 before the room's new chair, monitor, cords and desk props)
   /** City: the triangles drawn (instances counted). */
-  cityTris: 2_865_126, // (was 2,103,386 before the New York city: set-back towers, crowns, signs, water towers)
+  cityTris: 4_590_818, // (was 2,865,126 before the buildings drew their depth first, which halves the picture's GPU time)
 } as const;
 
 /** The slack over a row before the test fails. */

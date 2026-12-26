@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Flame graph</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          0.8125rem/1.45 system-ui,
+          sans-serif;
+        background: #14161a;
+        color: #dfe3ea;
+      }
+      body {
+        margin: 0;
+        padding: 1rem 1.25rem;
+      }
+      h1 {
+        font-size: 1.0625rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 0.875rem;
+        margin: 1rem 0 0.35rem;
+      }
+      p {
+        margin: 0.2rem 0;
+        color: #9aa3b2;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin: 0.75rem 0;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        background: #232730;
+        border: 1px solid #353b47;
+        border-radius: 0.3rem;
+        padding: 0.25rem 0.6rem;
+      }
+      button {
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #35507d;
+        border-color: #5d83c4;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+      }
+      #tip {
+        position: fixed;
+        display: none;
+        pointer-events: none;
+        max-width: 40rem;
+        overflow-wrap: anywhere;
+        background: #0b0d10;
+        border: 1px solid #454c5a;
+        border-radius: 0.3rem;
+        padding: 0.35rem 0.55rem;
+      }
+      .key {
+        display: inline-block;
+        width: 0.8rem;
+        height: 0.8rem;
+        border-radius: 0.15rem;
+        margin: 0 0.3rem -0.1rem 0.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title"></h1>
+    <p id="sum"></p>
+    <p>
+      A wide box took a long time. Click a box to zoom, click the top box to go back.
+      <span class="key" style="background: #d98a3d"></span>its thread worked
+      <span class="key" style="background: #4a78c9"></span>its thread waited
+    </p>
+    <nav id="frames"></nav>
+    <canvas id="strip" height="70"></canvas>
+    <nav id="tabs"></nav>
+    <input id="find" type="search" placeholder="Find a function" aria-label="Find a function" />
+    <span id="found"></span>
+    <div id="out"></div>
+    <div id="tip"></div>
+    <script id="data" type="application/json">
+      /*DATA*/
+    </script>
+    <script>
+      const data = JSON.parse(document.getElementById('data').textContent);
+      const $ = (id) => document.getElementById(id);
+      const ROW = 18;
+      const tip = $('tip');
+      const ms = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(v >= 1 ? 1 : 2)) + ' ms';
+      let word = '';
+
+      $('title').textContent = data.title;
+      $('sum').textContent = data.summary;
+
+      const colour = (b) => {
+        if (word && !b.name.toLowerCase().includes(word)) return '#30343d';
+        if (word) return '#e05fc4';
+        let h = 0;
+        for (const c of b.name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+        const waits = b.ms > 0 && b.wait / b.ms > 0.5;
+        return waits ? `hsl(${215 + (h % 14)} 52% ${48 + (h % 9)}%)` : `hsl(${18 + (h % 30)} 66% ${50 + (h % 9)}%)`;
+      };
+      const size = (c, h) => {
+        const k = devicePixelRatio;
+        c.style.height = h + 'px';
+        c.width = c.clientWidth * k;
+        c.height = h * k;
+        const g = c.getContext('2d');
+        g.scale(k, k);
+        g.font = '11px system-ui, sans-serif';
+        g.textBaseline = 'middle';
+        return g;
+      };
+      /** Draws boxes `{ x, w, row, b }` (x, w: shares of the width) and wires the pointer. */
+      const boxes = (host, make, click) => {
+        const c = host.appendChild(document.createElement('canvas'));
+        let list = [];
+        const draw = () => {
+          list = make();
+          const rows = Math.max(1, ...list.map((l) => l.row + 1)),
+            g = size(c, rows * ROW + 2),
+            W = c.clientWidth;
+          for (const l of list) {
+            const x = l.x * W,
+              w = Math.max(0.6, l.w * W - 0.6),
+              y = l.row * ROW;
+            g.fillStyle = colour(l.b);
+            g.fillRect(x, y, w, ROW - 1);
+            if (w > 26) {
+              g.save();
+              g.beginPath();
+              g.rect(x, y, w - 3, ROW);
+              g.clip();
+              g.fillStyle = '#101216';
+              g.fillText(l.b.name, x + 4, y + ROW / 2);
+              g.restore();
+            }
+          }
+        };
+        const at = (e) => {
+          const r = c.getBoundingClientRect(),
+            x = (e.clientX - r.left) / r.width,
+            row = Math.floor((e.clientY - r.top) / ROW);
+          return list.find((l) => l.row === row && x >= l.x && x <= l.x + Math.max(l.w, 1 / r.width));
+        };
+        c.onmousemove = (e) => {
+          const l = at(e);
+          tip.style.display = l ? 'block' : 'none';
+          if (l) {
+            tip.textContent = `${l.b.name}: ${ms(l.b.ms)}${l.share ? ` (${(l.share * 100).toFixed(1)} %)` : ''}${l.b.wait > 0.05 ? `, waited ${ms(l.b.wait)}` : ''}`;
+            tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+            tip.style.top = e.clientY + 16 + 'px';
+          }
+        };
+        c.onmouseleave = () => (tip.style.display = 'none');
+        c.onclick = (e) => {
+          const l = at(e);
+          if (l && click) {
+            click(l);
+            draw();
+          }
+        };
+        draw();
+        return draw;
+      };
+
+      let redraw = [];
+      const section = (title) => {
+        const h = $('out').appendChild(document.createElement('h2'));
+        h.textContent = title;
+      };
+      const flame = (title, root) => {
+        section(`${title}: ${ms(root.ms)}`);
+        let path = [root];
+        const make = () => {
+          const list = path.map((b, row) => ({ x: 0, w: 1, row, b, share: b.ms / root.ms }));
+          const top = path.at(-1);
+          const add = (kids, x0, row, over) => {
+            let x = x0;
+            for (const b of kids) {
+              const w = b.ms / top.ms;
+              if (w * innerWidth > 0.5) {
+                list.push({ x, w, row, b, share: b.ms / root.ms, path: [...over, b] });
+                add(b.kids, x, row + 1, [...over, b]);
+              }
+              x += w;
+            }
+          };
+          add(top.kids, 0, path.length, path);
+          return list;
+        };
+        redraw.push(boxes($('out'), make, (l) => (path = l.path ?? path.slice(0, l.row + 1))));
+      };
+      const chart = (title, lane) => {
+        section(title);
+        redraw.push(
+          boxes($('out'), () => {
+            const list = [];
+            const add = (spans, row) => {
+              for (const b of spans) {
+                list.push({ x: (b.at - lane.from) / lane.ms, w: b.ms / lane.ms, row, b });
+                add(b.kids, row + 1);
+              }
+            };
+            add(lane.spans, 0);
+            return list;
+          }),
+        );
+      };
+      const views = [
+        ...data.threads.map((t) => ({
+          name: t.name,
+          show: () => {
+            if (t.script) flame('Script (sampled)', t.script);
+            flame('Browser work (traced)', t.spans);
+          },
+        })),
+        ...data.freezes.map((f) => ({
+          name: `Freeze ${ms(f.ms)} at ${(f.at / 1000).toFixed(2)} s`,
+          at: f.at,
+          show: () => {
+            for (const lane of f.lanes) chart(`${lane.name} in time order, ${ms(lane.ms)} wide`, lane);
+          },
+        })),
+      ];
+      let now = 0;
+      const show = (i) => {
+        now = i;
+        redraw = [];
+        $('out').replaceChildren();
+        views[i].show();
+        for (const [k, b] of [...$('tabs').children].entries()) b.setAttribute('aria-pressed', String(k === i));
+        strip();
+      };
+      const strip = () => {
+        const c = $('strip'),
+          g = size(c, 70),
+          W = c.clientWidth,
+          most = Math.max(33, ...data.frames.map((f) => f[1]));
+        for (const [at, len] of data.frames) {
+          const h = Math.max(1, (len / most) * 64);
+          g.fillStyle = len > data.over ? '#e0564f' : '#5c8f6a';
+          g.fillRect((at / data.ms) * W, 68 - h, Math.max(1, (len / data.ms) * W - 0.5), h);
+        }
+      };
+      $('strip').onclick = (e) => {
+        const at = (e.offsetX / $('strip').clientWidth) * data.ms;
+        let best = -1;
+        for (const [i, v] of views.entries())
+          if (v.at !== undefined && (best < 0 || Math.abs(v.at - at) < Math.abs(views[best].at - at))) best = i;
+        if (best >= 0) show(best);
+      };
+      for (const [i, v] of views.entries()) {
+        const b = $('tabs').appendChild(document.createElement('button'));
+        b.textContent = v.name;
+        b.onclick = () => show(i);
+      }
+      const matched = (f) => (f.name.toLowerCase().includes(word) ? f.ms : f.kids.reduce((a, k) => a + matched(k), 0));
+      $('find').oninput = (e) => {
+        word = e.target.value.trim().toLowerCase();
+        for (const d of redraw) d();
+        const t = data.threads[now];
+        const root = t?.script ?? t?.spans;
+        $('found').textContent = word && root ? `${ms(matched(root))} of ${ms(root.ms)}` : '';
+      };
+      addEventListener('resize', () => show(now));
+      show(0);
+    </script>
+  </body>
+</html>

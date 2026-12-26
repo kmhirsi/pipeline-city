@@ -19,17 +19,18 @@ import { LOW_COARSE } from './lowconsts';
 import { GRID, buildings as plan } from './plan';
 import { MEDIUM_FW } from './detail';
 import { FAR_FROM, STREET_REACH, facadeMaterial, toMeanAt } from './towers/facade';
+import { DEPTH } from './towers/prepass';
 
 const inner = (v: OutsideView): { scene: threeTypes.Scene } => v;
 
 /** Whether the object is a mesh. */
 const isMesh = (o: threeTypes.Object3D): o is threeTypes.Mesh => o instanceof Mesh;
 
-/** The city's building meshes: those with the facade's `fuv` attribute. */
+/** The city's building meshes: those with the facade's `fuv` attribute, without their depth's own meshes (`towers/prepass.ts`). */
 function buildings(v: OutsideView): threeTypes.Mesh[] {
   const out: threeTypes.Mesh[] = [];
   inner(v).scene.traverse((o) => {
-    if (isMesh(o) && o.geometry.attributes['fuv'] !== undefined) {
+    if (isMesh(o) && o.name !== DEPTH && o.geometry.attributes['fuv'] !== undefined) {
       out.push(o);
     }
   });

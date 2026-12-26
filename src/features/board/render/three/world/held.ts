@@ -49,6 +49,10 @@ export interface Held {
    * linked the frame draws nothing, and the canvas keeps its last picture.
    */
   linking: Program[] | null;
+  /** With `linking`: the programs of parts that may come later, started a slice at a time (`part-kit.ts`); null: all have started. */
+  kit: Generator<void> | null;
+  /** The linked programs that have not had their first use (`prime`): null until all have linked. */
+  priming: Program[] | null;
   warmed: boolean;
   /** The furniture the eye keeps out of (`eyeBlocks`), for the room as built. */
   blocks: Room[];
@@ -86,6 +90,8 @@ export const newHeld = (): Held => ({
   oldCase: null,
   inGame: false,
   linking: null,
+  kit: null,
+  priming: null,
   warmed: false,
   blocks: [],
   preview: null,

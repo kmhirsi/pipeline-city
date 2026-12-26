@@ -2,7 +2,7 @@
 // the desk. In mm, its foot at y = 0 (the desk top), its middle on the y axis.
 import { LatheGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Vector2 } from 'three';
 import type * as threeTypes from 'three';
-import { SEG, paint, place } from '@/core/render/three/geometry';
+import { SEG, kept, paint, place } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { seeThrough } from '@/core/render/three/pick';
 import { relief } from './furniture/textures';
@@ -172,10 +172,15 @@ function deskShade(): Mesh {
   return seeThrough(m);
 }
 
+/** The cork's grains and their relief (`span`: the disc's, folded out). */
+const corkSheets = kept((span: number) => {
+  const map = paint({ w: 384, h: 384 }, corkPainter(span));
+  return { map, normalMap: relief(map, PIT) };
+});
+
 /** The coaster and its shadow on the desk. */
 export function coaster(): threeTypes.Object3D[] {
   const { g, span } = disc(),
-    map = paint({ w: 384, h: 384 }, corkPainter(span)),
-    cork = mat(0xff_ff_ff, { map, normalMap: relief(map, PIT), roughness: 0.9, metalness: 0 });
+    cork = mat(0xff_ff_ff, { ...corkSheets(span), roughness: 0.9, metalness: 0 });
   return [place(new Mesh(g, cork)), deskShade()];
 }

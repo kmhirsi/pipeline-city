@@ -7,7 +7,7 @@ import { seeThrough, tag } from '@/core/render/three/pick';
 import { MULLION_X, PIER, WINDOW } from '../roomplan';
 import { roomCity } from './city';
 import { cityChanging } from './citychange';
-import { screenTex } from './cloth';
+import { screenCloth } from './cloth';
 import { FRAME_Z, GLASS_Z } from './consts';
 import type { Build, Material } from './types';
 
@@ -67,7 +67,7 @@ function glass(): Mesh {
 function blinds({ room }: Build, winG: Group, bays: Bay[]): void {
   const W = WINDOW;
   const cassette = mat(0x2a_2d_32, { roughness: 0.5 }),
-    screen: Material = mat(0xff_ff_ff, { map: screenTex('#4b5059', [2, 4]), roughness: 0.9, side: DoubleSide });
+    screen: Material = mat(0xff_ff_ff, { ...screenCloth(), roughness: 0.9, side: DoubleSide });
   for (const b of bays) {
     winG.add(softBox({ x: b.x0 + 150, y: W.y, w: b.x1 - b.x0 - 300, h: 900 }, -900, -150, cassette, 120));
     const blind = place(new Mesh(new BoxGeometry(b.x1 - b.x0 - 500, 1, 40), screen));

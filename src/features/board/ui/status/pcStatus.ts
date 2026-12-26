@@ -1,4 +1,5 @@
-// What the tag over a PC shows, for one machine. The tag takes this and an anchor only, so a second machine needs no new tag. Pure.
+// What the tag over a PC shows, for one machine. The tag takes this and an anchor only, so a second machine needs no new tag.
+import { fitting } from '@/app/interaction';
 import { plainStatus } from '@/core/ui/logic';
 import { programRate, rateText } from '@/features/jobs/ui/programRate';
 import type { Snapshot } from '@/worker/game/game';
@@ -20,8 +21,16 @@ export interface PcStatus {
   warnings: warn.MachineWarning[];
 }
 
+/** A new board or case is made ready and moves in: nobody knows for how long, and the PC does not start meanwhile. */
+const FITTING = {
+  word: 'Fitting…',
+  title: 'The new board or case is made ready, then it goes in with the parts.',
+  tone: 'busy',
+  ring: null,
+} as const;
+
 export function pcStatus(s: Snapshot, name: string): PcStatus {
-  const { word, title, tone, ring } = plainStatus(s);
+  const { word, title, tone, ring } = fitting.value ? FITTING : plainStatus(s);
   return {
     name,
     word,

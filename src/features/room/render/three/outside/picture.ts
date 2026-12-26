@@ -1,5 +1,5 @@
 // The city's picture (`view.ts`): its supersampled target, and the camera outside that draws it.
-import { HalfFloatType, Quaternion, Vector3, WebGLRenderTarget } from 'three';
+import { DepthTexture, HalfFloatType, Quaternion, Vector3, WebGLRenderTarget } from 'three';
 import type * as threeTypes from 'three';
 import { toOutside, M, VIEW_TURN } from './plan';
 import type { Crop } from './windowbox';
@@ -27,8 +27,19 @@ export const sizeOf = (crop: Crop, ss: number, ms: number): PictureSize => ({
 export const GROW = 256;
 const stepUp = (px: number): number => Math.ceil(px / GROW) * GROW;
 
+// (the depth is copied out of the samples only for a picture that a moving eye may take: the copy covers the whole target)
+const targetOf = (w: number, h: number, ms: number): WebGLRenderTarget =>
+  new WebGLRenderTarget(w, h, {
+    type: HalfFloatType,
+    samples: ms,
+    resolveDepthBuffer: false,
+    depthTexture: new DepthTexture(w, h),
+  });
+
 export class CityPicture {
   target: WebGLRenderTarget | null = null;
+  /** Without samples: the target the next picture is drawn into, in turn with the first. */
+  private next: WebGLRenderTarget | null = null;
   private ss = 1;
 
   /**
@@ -43,16 +54,48 @@ export class CityPicture {
     const same = t && this.ss === ss ? t : null;
     const w = Math.max(stepUp(rw), same?.width ?? 0),
       h = Math.max(stepUp(rh), same?.height ?? 0);
-    t?.dispose();
-    // (nothing reads the picture's depth after its draw: without this the resolve copies the depth of the whole target on each repaint)
-    const next = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: ms, resolveDepthBuffer: false });
-    this.target = next;
+    this.drop();
+    this.target = targetOf(w, h, ms);
     this.ss = ss;
-    return next;
+    return this.target;
+  }
+
+  /**
+   * The target to draw the next picture into over some frames while the window still shows the last one; null when `fit` would make a new one.
+   * With samples it is the same target: the window reads its texture, which the samples reach only at the end (`cityflow.ts`). Without, a
+   * second one.
+   */
+  under({ rw, rh, ss, ms }: PictureSize): WebGLRenderTarget | null {
+    const t = this.target;
+    if (!t || this.ss !== ss || t.width < rw || t.height < rh || t.samples !== ms) {
+      return null;
+    }
+    if (ms > 0) {
+      return t;
+    }
+    this.next ??= targetOf(t.width, t.height, ms);
+    return this.next;
+  }
+
+  /** `t` (from `under`) holds a whole picture: it is the target now. */
+  finish(t: WebGLRenderTarget): void {
+    if (t !== this.target) {
+      this.next = this.target;
+      this.target = t;
+    }
+  }
+
+  private drop(): void {
+    for (const t of [this.target, this.next]) {
+      t?.depthTexture?.dispose();
+      t?.dispose();
+    }
+    this.next = null;
   }
 
   dispose(): void {
-    this.target?.dispose();
+    this.drop();
+    this.target = null;
   }
 }
 
@@ -70,12 +113,18 @@ export interface Aim {
 /** The building's turn from the grid (`VIEW_TURN`), as a turn of the camera. */
 const TURN = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -VIEW_TURN);
 
-/** The camera outside: the room camera's place in metres, its turn with the building's, its lens, cropped to the box. */
-export function aimCamera(c: threeTypes.PerspectiveCamera, { camera, nearest, fw, fh, crop, size }: Aim): void {
-  const wp = camera.getWorldPosition(new Vector3()),
-    { rw, rh, ss } = size;
+/** Puts the camera outside: the room camera's place in metres, its turn with the building's. */
+export function poseOutside(c: threeTypes.PerspectiveCamera, camera: threeTypes.PerspectiveCamera): void {
+  const wp = camera.getWorldPosition(new Vector3());
   c.position.set(...toOutside(wp.x, wp.y, wp.z));
   camera.getWorldQuaternion(c.quaternion).premultiply(TURN);
+  c.updateMatrixWorld();
+}
+
+/** The camera outside at the room camera's place, with its lens, cropped to the box. */
+export function aimCamera(c: threeTypes.PerspectiveCamera, { camera, nearest, fw, fh, crop, size }: Aim): void {
+  const { rw, rh, ss } = size;
+  poseOutside(c, camera);
   c.fov = camera.fov;
   c.aspect = camera.aspect;
   c.zoom = camera.zoom;
