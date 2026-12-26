@@ -2,8 +2,9 @@ import { assert, describe, expect, it } from 'vitest';
 import { CityPicture, GROW } from './picture';
 
 describe("the city picture's target", () => {
-  it('does not resolve its depth: nothing reads it, and the copy covers the whole target on each repaint', () => {
+  it('does not copy its depth out of the samples: that holds the driver, and the alpha has it (`away.ts`)', () => {
     const t = new CityPicture().fit({ rw: 900, rh: 600, ss: 2, ms: 2 });
+    expect(t.depthTexture).toBeNull();
     expect(t.resolveDepthBuffer).toBe(false);
     expect(t.depthBuffer).toBe(true);
     expect(t.samples).toBe(2);
@@ -57,6 +58,13 @@ describe("the city picture's target", () => {
     p.finish(c);
     expect(p.target).toBe(c);
     expect(p.under(bare)).toBe(b);
+  });
+
+  it('has room for the margin of a moving eye, also when the picture alone fills whole steps', () => {
+    const p = new CityPicture(),
+      size = { rw: 4 * GROW, rh: 2 * GROW, ss: 2, ms: 2 };
+    p.fit(size, 128);
+    expect(p.under({ ...size, rw: size.rw + 128, rh: size.rh + 128 })).toBe(p.target);
   });
 
   it('makes a new target when the samples change', () => {

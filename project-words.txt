@@ -12,6 +12,8 @@ exteriorside
 eyepath
 eyewatch
 framemodel
+freelook
+machineview
 frameview
 glasspass
 glowroom

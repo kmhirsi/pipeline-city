@@ -31,6 +31,9 @@ export interface Shot {
   gain?: number | undefined;
 }
 
+/** A picture the lens works on, and how soft it makes it. */
+export type Focused = focusTypes.Picture & focusTypes.Lens;
+
 /** One draw of the picture: the frame's size (`frame`: with its samples, as a name), whether the eye moved, and the window's box in it. */
 export interface Look extends Shot {
   frame: string;

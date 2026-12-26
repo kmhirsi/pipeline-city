@@ -3,6 +3,7 @@
 import { DirectionalLight, Group, HemisphereLight, Mesh, PointLight, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { mergePalette, mergeStatic } from '@/core/render/three/merge';
+import { keepAway } from './away';
 import { withCanyon } from './canyon';
 import { Fleet } from './cars';
 import type * as carMaterialTypes from './carMaterial';
@@ -232,6 +233,7 @@ function patchMaterials({ scene, lampLight, haze }: CityBase, k: kitTypes.Kit, p
   scene.traverse((o) => {
     for (const m of materialsOf(o)) {
       withHaze(m, haze);
+      keepAway(m);
     }
   });
 }

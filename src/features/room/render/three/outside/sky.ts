@@ -120,7 +120,8 @@ const FRAG_STARS = /* glsl */ `  // the stars
     float ar = length(d - ad);
     c += ((fk == 1.0 ? vec3(0.3, 1.0, 0.45) : vec3(1.0, 0.18, 0.1)) * 0.75 * smoothstep(0.0012, 0.0003, ar) + vec3(1.0, 0.97, 0.9) * 2.2 * blink * smoothstep(0.0016, 0.0002, ar)) * night * step(0.0, e);
   }
-  gl_FragColor = vec4(c, 1.0);
+  // (its alpha: endlessly far, \`away.ts\`)
+  gl_FragColor = vec4(c, 0.0);
 }`;
 
 /** The sky's fragment shader. `fbm` is the cloud and moon-sea noise: the live one at High, the baked map's at Low. */
