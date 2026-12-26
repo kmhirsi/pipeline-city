@@ -85,8 +85,8 @@ export function headers(s: Spec, { sio, bat, hdrY, pwm, dpwm, ramFanX }: HeaderA
   return [
     ...row,
     { name: 'CLR_CMOS', x: s.tier >= 3 ? bcx + br + 74 : bcx - br - 150, y: bcy - 62, cols: 1, rows: 3 },
-    // the CPU fan's header south of the I/O hub (four lanes from the hub's south legs; the cooler's cable comes to it)
-    { name: 'CPU_FAN', x: HUB.x + 90, y: 320, cols: 4, rows: 1 },
+    // the CPU fan's header south of the I/O hub (four lanes from the hub's south legs; the cooler's cable comes to it), clear of the codec's lanes
+    { name: 'CPU_FAN', x: HUB.x + 90, y: 370, cols: 4, rows: 1 },
     // the heatsink fans' headers, each a vertical row beside its controller on the side away from its phases (four lanes from the controller's legs
     // on that side), clear of the fan over its sink: the sinks' fan cables come to them
     // (the top board's controller stands further north: its header drops 100, so it and its printed name clear the mounting hole north-west of it)

@@ -5,6 +5,7 @@ import * as boardlayout from './boardlayout';
 import * as boardBind from './boardBind';
 import type * as base from './base';
 import * as caseBind from './caseBind';
+import { IO_HALF } from './ioPorts';
 
 type Rect = base.Rect;
 
@@ -38,8 +39,13 @@ const screenOn = (m: Rect): Rect => ({
   h: SCREEN_D.h * MONITOR_K,
 });
 export let SCREEN: Rect = screenOn(MONITOR);
+/** The mouth of a rear port (ioPorts.ts) as a layout rect, `half` its width each side of its middle. */
+function mouthOf(id: string, half: number): Rect {
+  const { x, y, w } = boardlayout.ioPort(id);
+  return { x, y: y - half, w, h: 2 * half };
+}
 /** Y of the HDMI port on the rear I/O (the video cable leaves it west, runs down the gap and enters the monitor from below). */
-export const VIDEO_Y = -1150;
+export const VIDEO_Y: number = boardlayout.ioPort('hdmi').y;
 /** The monitor's video socket is in its underside, mouth facing down: `y` is the mouth (the plug's nose), `x` its centre. */
 export let VIDEO_SOCKET: { x: number; y: number } = { x: 0, y: 0 };
 /** The video cable's run under the monitor (y, above its foot) and its vertical run in the gap between the monitor and the case (x). */
@@ -61,9 +67,9 @@ const TRAY_W = 3700,
 export let TRAY: Rect = { x: 0, y: 0, w: TRAY_W, h: TRAY_H };
 
 /** The USB-A port on the rear I/O panel that keys plug into (its mouth faces west). */
-export const USB_PORT: Rect = { x: boardlayout.IO_X + 18, y: -54, w: 290, h: 108 };
+export const USB_PORT: Rect = mouthOf('usb0', IO_HALF.usb.y);
 /** HDMI socket on the rear I/O panel (the video plug goes here). */
-export const HDMI_PORT: Rect = { x: boardlayout.IO_X, y: VIDEO_Y - 60, w: 240, h: 120 };
+export const HDMI_PORT: Rect = mouthOf('hdmi', IO_HALF.hdmi.y);
 
 // ---- network props (docs/render/net.md "Network"): the router stands on a shelf above the monitor, the ISP's wall plate is under the desk by the power socket ----
 /** Scale of the network props (router, wall plate) against their design size. */
@@ -86,7 +92,7 @@ export let WALL_Y = 0;
 
 /** Onboard ethernet jack on the rear I/O (mouth faces west) and the plug length of an ethernet plug. */
 
-export const ETH0_RECT: Rect = { x: boardlayout.IO_X + 10, y: -1622, w: 170, h: 124 };
+export const ETH0_RECT: Rect = mouthOf('eth', IO_HALF.rj45.y);
 
 /** NIC card geometry: the bracket sits at the board's west edge, the jack pokes out of it (mouth faces west); `i` is the PCIe slot index. */
 export const nicY = (i: number): number => {

@@ -1051,7 +1051,7 @@ describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
       // the I/O hub's links
       for (const l of must(ids('hda')[0]).lanes) {
         hit(must(l.pts[0]), legsOf(g.codec, 'e'), 'hda starts on a codec leg');
-        hit(end(l), legsOf(g.hub, 'n').slice(4), 'hda ends on a hub leg');
+        hit(end(l), legsOf(g.hub, 's').slice(0, 4), 'hda ends on a hub leg');
       }
       if (g.phy) {
         for (const l of must(ids('phyl')[0]).lanes) {

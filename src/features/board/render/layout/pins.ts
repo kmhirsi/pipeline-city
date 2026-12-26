@@ -201,18 +201,26 @@ export function cpuPowerPins(r: Rect): Pt[] {
 export const atx12v = (r: Rect): Pt => [r.x + 75, r.y + 66];
 
 // ---- rear I/O: connectors on the west edge, mouths facing west ----
+/** A connector of the rear I/O (the table is `ioPorts.ts`): its mouth's middle along the board's edge (`y`) and over the board (`z`), and its housing's footprint on the board (`x`, `w` deep, `h` wide). */
 export interface IoPort {
   id: string;
-  kind: 'jack' | 'rj45' | 'hdmi' | 'dp' | 'usb';
+  kind: 'jack' | 'rj45' | 'hdmi' | 'dp' | 'usb' | 'usbc' | 'din' | 'dsub' | 'optical' | 'sma' | 'button' | 'blank';
   x: number;
   y: number;
+  z: number;
   w: number;
   h: number;
+  /** How far from the housing's middle its own pads are (stacked ports share a housing). */
+  pad?: number;
   tone?: string;
+  /** For looks only: no copper, no hover, no plug, no warning. */
+  look?: true;
 }
+/** The row a connector's traces arrive on. */
+export const ioRow = (p: IoPort): number => p.y + (p.pad ?? 0);
 /** n pads, 26 apart, centred on a connector's row, just behind its rear (east) end, where its traces arrive. */
 export const ioPads = (p: IoPort, n: number): Pt[] =>
-  Array.from({ length: n }, (_, k) => [p.x + p.w + 2, p.y + (k - (n - 1) / 2) * 26] as Pt);
+  Array.from({ length: n }, (_, k) => [p.x + p.w + 2, ioRow(p) + (k - (n - 1) / 2) * 26] as Pt);
 
 // ---- VRM power stages: seven legs down the west side (see `powerStage` in passiveParts.ts) ----
 /** The tip of the control leg (west leg 3) of a power stage at (x, y), size s. */

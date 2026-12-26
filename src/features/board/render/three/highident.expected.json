@@ -25,14 +25,14 @@
     "draws": 62,
     "verts": 74490,
     "instances": 734,
-    "sum": "bd0d32ec"
+    "sum": "41f4b308"
   },
   "machine/board.nic-ctl": {
     "meshes": 3,
     "draws": 3,
     "verts": 1840,
     "instances": 0,
-    "sum": "b56b84a6"
+    "sum": "37042035"
   },
   "machine/cable.atx": {
     "meshes": 2,
@@ -53,7 +53,7 @@
     "draws": 2,
     "verts": 1838,
     "instances": 0,
-    "sum": "25541d53"
+    "sum": "e1dc110c"
   },
   "machine/cable.fan:front0": {
     "meshes": 2,
@@ -158,7 +158,7 @@
     "draws": 8,
     "verts": 31920,
     "instances": 58,
-    "sum": "af704597"
+    "sum": "00263749"
   },
   "machine/cable.vrmfan": {
     "meshes": 2,
@@ -172,7 +172,7 @@
     "draws": 140,
     "verts": 157366,
     "instances": 1230,
-    "sum": "7d31fd0b"
+    "sum": "0a5f43cb"
   },
   "machine/case hinge": {
     "meshes": 9,
@@ -392,11 +392,11 @@
     "sum": "3c30e71d"
   },
   "machine/io": {
-    "meshes": 8,
-    "draws": 8,
-    "verts": 7524,
-    "instances": 51,
-    "sum": "b4a2b2ee"
+    "meshes": 9,
+    "draws": 9,
+    "verts": 31668,
+    "instances": 57,
+    "sum": "8bf966e3"
   },
   "machine/pcie blank 0": {
     "meshes": 1,
@@ -527,9 +527,9 @@
   "machine/standin": {
     "meshes": 8,
     "draws": 0,
-    "verts": 195348,
+    "verts": 195924,
     "instances": 0,
-    "sum": "6ebbd771"
+    "sum": "43cd339a"
   },
   "machine/tpm0": {
     "meshes": 1,
@@ -543,7 +543,7 @@
     "draws": 0,
     "verts": 24,
     "instances": 0,
-    "sum": "6dc48aab"
+    "sum": "546e5758"
   },
   "machine/vrm": {
     "meshes": 8,
@@ -564,7 +564,7 @@
     "draws": 14,
     "verts": 32188,
     "instances": 186,
-    "sum": "ba7d554b"
+    "sum": "ac90cf3a"
   },
   "room/aloe": {
     "meshes": 1,
@@ -711,7 +711,7 @@
     "draws": 0,
     "verts": 4788,
     "instances": 0,
-    "sum": "6f3c4634"
+    "sum": "e4271f1f"
   },
   "room/lamp": {
     "meshes": 2,
@@ -816,7 +816,7 @@
     "draws": 3,
     "verts": 1848,
     "instances": 0,
-    "sum": "1f01c986"
+    "sum": "2748f9a9"
   },
   "room/wall": {
     "meshes": 11,

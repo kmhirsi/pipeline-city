@@ -15,29 +15,22 @@ function header(g: TierGeo, name: string): TierGeo['hdrs'][number] {
 }
 
 /**
- * The I/O hub's links: the Ethernet PHY's four middle east legs and the audio codec's go down to the hub's north legs, the PHY's to the
- * left four, the codec's to the right four (they dive under the display lanes they cross).
+ * The I/O hub's links: the Ethernet PHY's four middle east legs go down to the left four of the hub's north legs (they dive under the display
+ * lanes they cross); the audio codec's north four east legs run east and up to the left four of its south legs, past the CPU fan's header.
  */
 export function hubBuses(g: TierGeo): Bus[] {
   const hubN = legsOf(g.hub, 'n'),
+    hubS = legsOf(g.hub, 's').slice(0, 4),
     [, top] = nth(hubN, 0),
-    cl = legRun(g.codec, 'e', { k: 4 }),
+    cl = legsOf(g.codec, 'e').slice(0, 4),
     cy = mean(cl, 1),
-    xc = mean(hubN.slice(4), 0);
+    xc = mean(hubS, 0);
   const hda: Pt[] = [
     [nth(cl, 0)[0], cy],
     [xc, cy],
-    [xc, top],
+    [xc, nth(hubS, 0)[1]],
   ];
-  const out = [
-    mk('hda', hda, {
-      n: 4,
-      spacing: LEG_PITCH,
-      w: 8,
-      c: 80,
-      ends: { from: cl, to: hubN.slice(4), match: { w: 8, flare: 40, axis: 'h' } },
-    }),
-  ];
+  const out = [mk('hda', hda, { n: 4, spacing: LEG_PITCH, w: 8, c: 60, ends: { from: cl, to: hubS } })];
   if (g.phy) {
     const pl = legRun(g.phy, 'e', { k: 4 }),
       py = mean(pl, 1),

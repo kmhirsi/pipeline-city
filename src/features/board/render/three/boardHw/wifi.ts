@@ -8,13 +8,14 @@ import type { IoShell } from './shells';
 
 /** `H`: the cover's top. */
 export function wifiJacks({ io, x0, xs, steelM, shellM }: IoCtx, shells: IoShell[], H: number): void {
-  for (const [i, s] of shells.filter((x) => x.m === 'gold').entries()) {
+  // (a jack lower than the cover's top is inside the cover)
+  for (const [i, s] of shells.filter((x) => x.m === 'gold' && x.z0 > H).entries()) {
     const y = (s.y0 + s.y1) / 2,
       z = (s.z0 + s.z1) / 2,
-      xe = x0 + 90 + i * 60;
+      xe = x0 + 120 + i * 60;
     io.add(
-      barrel({ x0: xs, x1: x0 + 24, y, z, r: (s.y1 - s.y0) / 2, sides: SEG.chipRound }, shellM.gold),
-      barrel({ x0, x1: x0 + 22, y, z, r: 26, sides: SEG.hexNut }, steelM),
+      barrel({ x0: xs, x1: x0 + 60, y, z, r: (s.y1 - s.y0) / 2, sides: SEG.chipRound }, shellM.gold),
+      barrel({ x0, x1: x0 + 40, y, z, r: 92, sides: SEG.hexNut }, steelM),
     );
     const path = rounded(
       [

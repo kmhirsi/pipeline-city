@@ -6,6 +6,7 @@ import {
   dramStageCtl,
   headerPin,
   ioPads,
+  ioRow,
   legAt,
   legRun,
   legsFrom,
@@ -41,7 +42,7 @@ export function videoBuses(g: TierGeo, { px }: Edges): Bus[] {
     hp = ioPads(hdmi, 4),
     match = { w: 11, flare: 34, axis: 'h' } as const;
   const out: Bus[] = [
-    mk('video', ramp(px, { y0: VIDEO_Y0, y1: hdmi.y, x0: VIDEO_RAMP_X }, nth(hp, 0)), {
+    mk('video', ramp(px, { y0: VIDEO_Y0, y1: ioRow(hdmi), x0: VIDEO_RAMP_X }, nth(hp, 0)), {
       n: 4,
       spacing: LEG_PITCH,
       w: 11,
@@ -52,7 +53,7 @@ export function videoBuses(g: TierGeo, { px }: Edges): Bus[] {
   if (g.dp) {
     const dp = ioPort('dp'),
       dpp = ioPads(dp, 4),
-      route = ramp(px, { y0: VIDEO_Y0 + 120, y1: dp.y, x0: VIDEO_RAMP_X - 80 }, nth(dpp, 0));
+      route = ramp(px, { y0: VIDEO_Y0 + 120, y1: ioRow(dp), x0: VIDEO_RAMP_X - 80 }, nth(dpp, 0));
     out.push(
       mk('dp', route, {
         n: 4,

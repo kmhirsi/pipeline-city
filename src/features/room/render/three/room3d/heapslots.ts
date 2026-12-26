@@ -7,7 +7,7 @@ export const HEAP = { x0: -4300, x1: -1100, z0: 8500, z1: 10_700 } as const;
 export const HEAP_MAX = 10;
 /** A key's half length (its plug included) and half width, and the clear gap kept round each key. */
 const HALF_L = 480,
-  HALF_W = 115,
+  HALF_W = 150,
   GAP = 60;
 
 /** A key's place on the desk: its centre (layout x, room z) and its turn about the vertical (rad; 0 points its plug east). */
@@ -56,7 +56,7 @@ const within = (s: Slot): boolean =>
  * that hits one already placed, or leaves the area, is thrown away.
  */
 export function heapSlots(n = HEAP_MAX): Slot[] {
-  const r = new Prng(0x5e_ed_11),
+  const r = new Prng(22),
     cx = (HEAP.x0 + HEAP.x1) / 2,
     cz = (HEAP.z0 + HEAP.z1) / 2,
     out: Slot[] = [];

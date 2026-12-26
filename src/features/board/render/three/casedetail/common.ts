@@ -52,21 +52,22 @@ export function boxW(at: { x: Range; y: Range; z: Range }, m: threeTypes.Materia
 export const kindTone = (k: CaseKind): number =>
   ({ oem: 0x2a_2d_32, matte: 0x1c_1d_22, gamer: 0x26_2c_3c, show: 0x5a_5f_69 })[k];
 
-/** The audio jack colour codes (PC 99): line out green, line in blue, mic pink. */
+/** The audio jack colour codes (PC 99): line out green, line in blue, mic pink; the surround jacks black (rear) and grey (side). */
 export const JACK: Record<string, number> = {
   'line-out': 0x8f_d1_4f,
   'line-in': 0x5a_a9_e6,
   mic: 0xf0_8c_b0,
+  rear: 0x2a_2d_32,
+  side: 0x95_9a_a3,
 };
 
 /** The USB-A tongue's colour by the board's generation: black USB 2 (Starter, Basic), blue USB 3 (Mainstream), red USB 3.2 (Enthusiast). */
-/** The USB tongue colour codes by generation: black USB 2.0, white and blue USB 3.0, red USB charging. */
 export const USB_TONGUE = [0x16_17_1b, 0x16_17_1b, 0x2a_6f_dc, 0xc8_32_3c];
 
-/** The rear I/O plate's extent: layout y (the board's I/O strip and a margin) and depth. */
+/** The rear I/O plate's extent: layout y (the board's I/O strip and a margin) and depth. Its opening in the wall is a real one's 44.5 mm deep. */
 export const plateSpan = (): casekit3dTypes.Span => ({
   y0: BR.io.y - 40,
   y1: BR.io.y + BR.io.h + 40,
-  z0: BOARD_Z + 60,
-  z1: BOARD_Z + 1240,
+  z0: BOARD_Z,
+  z1: BOARD_Z + 1062,
 });

@@ -8,6 +8,8 @@ import * as scene from './boardScene';
 import * as connectorParts from './connectorParts';
 import { IO_PORTS, ioPort } from './layout/boardlayout';
 import { must } from './layout/geoBase';
+import { fitted, ioPlan, ioTops } from './layout/ioPorts';
+import { ioRow } from './layout/pins';
 import { cap } from './passiveParts';
 
 type Scene = scene.Scene;
@@ -61,31 +63,12 @@ function battery({ g, P, labels, geo }: Scene): void {
   labels.addChild(label('CR2032', cx, cy, r < 130 ? 34 : 44, P.silk, { anchor: [0.5, 0.5], weight: '700' }));
 }
 
-/** Whether the tier has the port. */
-function fitted(id: string, feat: Features): boolean {
-  if (id === 'eth') {
-    return feat.ethernetMbps > 0;
-  }
-  if (id === 'dp') {
-    return feat.displayPorts >= 2;
-  }
-  return !id.startsWith('usb') || Number(id.slice(3)) < feat.usbPorts;
-}
-
+/** The working ports' names, each on the row its lanes arrive on. */
 function portNames({ P, labels }: Scene, feat: Features): void {
-  const tag = (t: string, id: string, a = 0.7): void => {
-    const p = ioPort(id);
-    labels.addChild(label(t, p.x + p.w / 2, p.y, 28, P.silkHi, { anchor: [0.5, 0.5], a }));
-  };
-  tag('HDMI', 'hdmi', 0.85);
-  if (feat.displayPorts >= 2) {
-    tag('DP', 'dp');
-  }
-  for (const [i, p] of IO_PORTS.filter((o) => o.kind === 'usb').entries()) {
-    if (i < feat.usbPorts) {
-      labels.addChild(
-        label(`USB ${i + 1}`, p.x + p.w / 2 - 40, p.y + 30, 24, P.silkHi, { anchor: [0.5, 0.5], a: 0.6 }),
-      );
+  for (const p of IO_PORTS.filter((o) => fitted(o, feat))) {
+    const name = { hdmi: 'HDMI', dp: 'DP', usb: `USB ${Number(p.id.slice(3)) + 1}` }[p.kind as string];
+    if (name !== undefined) {
+      labels.addChild(label(name, p.x + p.w / 2, ioRow(p), 26, P.silkHi, { anchor: [0.5, 0.5], a: 0.7 }));
     }
   }
 }
@@ -108,8 +91,9 @@ function ethernet({ g, P, labels }: Scene, feat: Features): void {
 function rearIo(sc: Scene): void {
   const q = sc.geo.io;
   const feat = BOARD_TIERS[sc.tier]?.features ?? { ethernetMbps: 0, usbPorts: 1, displayPorts: 1 };
-  for (const p of IO_PORTS) {
-    connectorParts.ioConnector(sc, p, fitted(p.id, feat));
+  // (from above a stack shows its top connector)
+  for (const p of ioTops(ioPlan(feat, sc.tier))) {
+    connectorParts.ioConnector(sc, p, true);
   }
   portNames(sc, feat);
   ethernet(sc, feat);
@@ -120,9 +104,9 @@ function rearIo(sc: Scene): void {
 function ioChips(sc: Scene): void {
   const { T, geo } = sc;
   chip(sc, geo.codec, { legs: 7, pitch: 26, text: 'CODEC', size: 36, accent: T.mul });
-  // the audio capacitors above the codec
+  // the audio capacitors under the codec
   for (let k = 0; k < 3; k++) {
-    cap(sc, { x: geo.codec.x + 50 + k * 66, y: geo.codec.y - 90, r: 26 }, T.ld);
+    cap(sc, { x: geo.codec.x + 50 + k * 66, y: geo.codec.y + geo.codec.h + 70, r: 26 }, T.ld);
   }
   chip(sc, geo.hub, { legs: 8, pitch: 26, text: 'I/O HUB', size: 34, accent: T.mul });
   if (geo.phy) {

@@ -2,6 +2,7 @@
 import { BOARD_TIERS } from '@/features/board/sim/specs';
 import { nicInput } from '@/features/network/render/nic/nicplan';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
+import { ioPort } from '../../layout/boardlayout';
 import { CASE, ETH0_RECT } from '../../layout/layout';
 import { nicJackAt } from '../card3d';
 import { idx } from '../parts';
@@ -16,7 +17,7 @@ export interface Jack {
 }
 
 /** The board's jack's mouth, on the case's west side. */
-export const boardJackAt = (): V3 => [CASE.x, -(ETH0_RECT.y + ETH0_RECT.h / 2), BOARD_Z + 300];
+export const boardJackAt = (): V3 => [CASE.x, -(ETH0_RECT.y + ETH0_RECT.h / 2), BOARD_Z + ioPort('eth').z];
 
 /** A card's jack is on its bracket, in the slot's opening: the plug goes into its mouth (nic3d's `mouthAt`). */
 const nicAt = (d: { spec: string; slot: string }): V3 => {

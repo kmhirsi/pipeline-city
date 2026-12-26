@@ -20,7 +20,8 @@
 // The parts: tierSpecs.ts (what each tier is made of), powerGeo.ts, memGeo.ts, southGeo.ts and extraGeo.ts place them; geoTypes.ts is the
 // shape of the result and geoBase.ts holds the shared measures. Import from here.
 
-import { HUB, IO_PLATE, IO_PORTS, R, must } from './geoBase';
+import { HUB, IO_PLATE, R, must } from './geoBase';
+import { IO_PORTS } from './ioPorts';
 import type { TierGeo } from './geoTypes';
 import * as tiers from './tierSpecs';
 import { bankWest, cpuVrm, memVrm, powerPlugs, sinkFans } from './powerGeo';
@@ -31,7 +32,8 @@ import * as pins from './pins';
 
 export type { TierGeo } from './geoTypes';
 export { passiveRect } from './geoTypes';
-export { BD_X, DIMM_H0, DIMM_W0, IO_PORTS, IO_X, SINK_FAN, SINK_FAN_RIM } from './geoBase';
+export { BD_X, DIMM_H0, DIMM_W0, SINK_FAN, SINK_FAN_RIM } from './geoBase';
+export { IO_PORTS, IO_X } from './ioPorts';
 
 export const ioPort = (id: string): pins.IoPort => {
   const port = IO_PORTS.find((p) => p.id === id);
