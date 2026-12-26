@@ -23,7 +23,7 @@ export function boardPicks(m: MachineParts, s: Snapshot | null, filled: Readonly
     m.root.add(b);
   };
   m.pickBox = pickBox;
-  pickBox(grow(USB_PORT, 60), [BOARD_Z, BOARD_Z + 1400], 'usb');
+  pickBox(grow(USB_PORT, 16), [BOARD_Z, BOARD_Z + 1400], 'usb');
   for (const [i, d] of GEO.dimm.entries()) {
     if (!filled.has(`dimm${i}`)) {
       pickBox(d.rect, [BOARD_Z, BOARD_Z + SLOT_H], `dimm${i}`);
