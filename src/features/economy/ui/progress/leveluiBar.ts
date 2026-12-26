@@ -2,6 +2,7 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { fmtNum } from '@/core/ui/logic';
+import * as goals from './leveluiGoal';
 
 export interface LevelBarModel {
   level: number;
@@ -14,6 +15,8 @@ export interface LevelBarModel {
   pct: number;
   /** "12 / 38" (the score and the next threshold), or the raw score at the last level. */
   label: string;
+  /** The line that is always there: what is left to do and what it opens. None in the sandbox. */
+  goal?: goals.LevelGoal;
   tooltip: string;
 }
 
@@ -52,7 +55,8 @@ export function levelBar(s: Snapshot): LevelBarModel {
     lines.push(`Next level unlocks: ${nextNames.join(', ')}${more}.`);
   }
   lines.push('Click for all the levels.');
-  return { level: l.level, name: l.name, sandbox: false, atMax, pct, label, tooltip: lines.join(' ') };
+  const goal = goals.levelGoal(l, pts(l.clientBase));
+  return { level: l.level, name: l.name, sandbox: false, atMax, pct, label, goal, tooltip: lines.join(' ') };
 }
 
 // ---------- milestone screen ----------

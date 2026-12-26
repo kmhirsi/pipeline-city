@@ -301,7 +301,8 @@
   inset: 0 0 auto;
   z-index: 30;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  column-gap: 0.37rem;
   align-items: start;
 }
 
@@ -333,6 +334,7 @@
 
   grid-column: 2;
   justify-self: center;
+  max-width: 100%;
 }
 
 .hud-right {
@@ -519,6 +521,21 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The next goal, always in view. It gives way first when the side tabs need the room: its end is cut, the number of clients stands. */
+.lvl-next {
+  overflow: hidden;
+  font: 500 0.926rem/1.2 var(--f-cond);
+  letter-spacing: 0.01em;
+  color: var(--k-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lvl-next b {
+  font-weight: 600;
+  color: var(--k-ink);
 }
 
 .lvl-prog {
@@ -3291,6 +3308,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .hud-center {
+    position: static;
     flex: 1;
     justify-content: center;
     min-width: 0;
@@ -3302,6 +3320,16 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     padding: 0 0.4rem;
   }
 
+  /* (the bar has no room for the next goal: it hangs under it, over the whole width, and says what the count said) */
+  .lvl-next {
+    position: absolute;
+    inset: 100% 0 auto;
+    padding: 0.3rem 0.667rem 0.35rem;
+    border-bottom: 1px solid var(--k-line-2);
+    background: var(--k-plate-solid);
+    text-align: center;
+  }
+
   .lvl-n {
     width: 1.8rem;
     height: 1.8rem;
@@ -3310,9 +3338,8 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
   .lvl > .hs-col:not(.lvl-goal),
   .lvl > .hs-sep,
-  .lvl-goal > .hs-lab,
   .lvl-chev,
-  .k-pips {
+  .lvl-prog {
     display: none;
   }
 
@@ -3338,7 +3365,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .hud-lane {
-    top: 3.2rem;
+    top: var(--tabs-h, 3.2rem);
   }
 
   .dockbar {

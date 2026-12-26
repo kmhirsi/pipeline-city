@@ -1,0 +1,66 @@
+// The next goal, in one line beside the level bar: how many clients are left and what the next level opens. Pure: no DOM, no signals.
+
+import type { Snapshot } from '@/worker/game/game';
+import { shortName } from '../shop/pickerText';
+
+export interface LevelGoal {
+  /** "31 clients to Level 5". */
+  need: string;
+  /** "Mainstream board, DDR4 128K memory"; empty when the level opens nothing and pays the same. */
+  gain: string;
+}
+
+type Unlock = Snapshot['level']['upcoming'][number]['unlocks'][number];
+
+/** The kinds of item, the ones a player waits for first. A kind that is not here comes last. */
+const KIND_ORDER = [
+  'cpu',
+  'gpu',
+  'npu',
+  'board',
+  'os',
+  'ram',
+  'storage',
+  'tpm',
+  'router',
+  'isp',
+  'nic',
+  'psu',
+  'cooler',
+];
+
+/** The word a kind needs after its name: "Mainstream" alone does not say that it is a board. */
+const KIND_WORD: Readonly<Record<string, string>> = { cpu: ' CPU', board: ' board', ram: ' memory' };
+
+/** How many items the line names. */
+const NAMED = 2;
+
+const rank = (u: Unlock): number => {
+  const i = KIND_ORDER.indexOf(u.kind);
+  return i === -1 ? KIND_ORDER.length : i;
+};
+
+/** The most wanted items of a level, one of each kind. An item that is only planned is not in the game, so it is not promised. */
+function gainText(unlocks: readonly Unlock[]): string {
+  return unlocks
+    .filter((u) => !u.planned)
+    .toSorted((a, b) => rank(a) - rank(b))
+    .filter((u, i, all) => all.findIndex((x) => x.kind === u.kind) === i)
+    .slice(0, NAMED)
+    .map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`)
+    .join(', ');
+}
+
+/** The next goal of a campaign. `points` is the whole client base the bar shows, so that the two numbers agree. */
+export function levelGoal(l: Snapshot['level'], points: number): LevelGoal {
+  if (l.next === null) {
+    return { need: 'Top level', gain: 'every part is open' };
+  }
+  const left = Math.max(1, l.next - points);
+  const row = l.upcoming[l.level];
+  const pay = row && row.payMul > l.payMul ? 'bigger payouts' : '';
+  return {
+    need: `${left} ${left === 1 ? 'client' : 'clients'} to Level ${l.level + 1}`,
+    gain: gainText(row?.unlocks ?? []) || pay,
+  };
+}

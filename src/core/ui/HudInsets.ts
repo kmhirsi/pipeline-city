@@ -36,10 +36,11 @@ function measureTopBar(hud: HTMLElement | null, gap: number): number {
   if (sideTabs.length > 0) {
     hud?.style.setProperty('--bar-h', `${bottomOf(sideTabs)}px`);
   }
-  // `--tabs-h`: the bottom of the whole top bar (the phone's level row included), for a card that opens under it
+  // `--tabs-h`: the bottom of the whole top bar (the small window's level row and the phone's goal line included), for a card that opens under it
   if (tabs.length > 0) {
-    hud?.style.setProperty('--tabs-h', `${bottomOf(tabs)}px`);
-    return Math.ceil(bottomOf(tabs) + gap);
+    const bottom = bottomOf([...tabs, ...document.querySelectorAll<HTMLElement>('.lvl-next')]);
+    hud?.style.setProperty('--tabs-h', `${bottom}px`);
+    return Math.ceil(bottom + gap);
   }
   return 0;
 }
