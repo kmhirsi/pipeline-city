@@ -136,4 +136,4 @@ export const PRESET_NAMES: readonly (readonly [Preset, string])[] = [
   ['ultra', 'Ultra'],
 ];
 
-export const DEFAULTS: Graphics = { ...PRESETS.high, fps: 120, brightness: 1, auto: false };
+export const DEFAULTS: Graphics = { ...PRESETS.high, fps: 60, brightness: 1, auto: false };

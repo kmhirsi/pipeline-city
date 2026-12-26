@@ -593,7 +593,7 @@ describe('tier persistence', () => {
 describe('presets', () => {
   it('the default is High with nothing else set', () => {
     expect(graphicsTier.presetOf(graphicsTier.DEFAULTS)).toBe('high');
-    expect(graphicsTier.DEFAULTS).toMatchObject({ fps: 120, brightness: 1, auto: false });
+    expect(graphicsTier.DEFAULTS).toMatchObject({ fps: 60, brightness: 1, auto: false });
   });
 
   it('the lamp options are on offer and set by every preset', () => {
@@ -773,8 +773,7 @@ describe('the settings signal', () => {
     graphicsTier.setPreset('low');
     const byPreset = graphicsTier.graphics.value;
     graphicsTier.setTier('low');
-    // (a preset leaves the player's frame limit alone, a tier brings its own)
-    expect({ ...byPreset, fps: 60 }).toStrictEqual(graphicsTier.graphics.value);
+    expect(byPreset).toStrictEqual(graphicsTier.graphics.value);
     expect(graphicsTier.graphics.value).toMatchObject({
       scale: 0.75,
       shadows: 0,
