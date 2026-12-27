@@ -4,6 +4,7 @@
 
 /* oxlint-disable import/max-dependencies -- the snapshot's shapes gather one type from each feature */
 
+import type { BusinessSnap } from '../../features/business/sim/snapTypes';
 import type { GpuView } from '../../features/gpu/sim/port';
 import type { NpuView } from '../../features/npu/sim/port';
 import type { HelperView } from '../../features/helper/sim/view';
@@ -194,6 +195,8 @@ export interface Snapshot {
   jobLog?: JobLogEntry[];
   /** Cloud-storage contracts: the open offers and the running contracts (docs/JOBS.md "Contracts"). */
   contracts?: ContractsSnap;
+  /** The laptop: the accounts and the market (features/business). Null, or absent in older test data, before level 4. */
+  business?: BusinessSnap | null;
   dropped: number;
   lastCompleted: CompletedInfo | null;
   avgTurnaround: number;

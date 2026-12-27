@@ -38,7 +38,7 @@ export const KEYS: readonly Row[] = [
   [['Arrows'], 'Walk (Shift: faster)'],
   [['W A S D'], 'Walk, with the right button held (Q, E: down, up)'],
   [['Space'], 'Pause or resume'],
-  [['1 to 5'], 'Parts, Shop, Jobs, Machine, Almanac'],
+  [['1 to 6'], 'Parts, Shop, Jobs, Machine, Almanac, Laptop'],
   [['F'], 'Zoom to the processor'],
   [['G'], 'Zoom to the graphics card'],
   [['B'], 'Zoom to the board'],

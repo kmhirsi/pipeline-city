@@ -1,10 +1,11 @@
 // Whether the port table shows (PortTable.tsx), and when there is one to show.
-import { signal } from '@preact/signals';
 import { several } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
+import { portsOpen } from '@/core/ui/panelState';
 import type { Snapshot } from '@/worker/protocol';
 
-export const portsOpen = signal(false);
+export { portsOpen } from '@/core/ui/panelState';
+
 export const openPorts = (): void => {
   portsOpen.value = true;
 };

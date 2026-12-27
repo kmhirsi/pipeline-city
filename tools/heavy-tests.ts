@@ -39,6 +39,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/board/render/three/showcase.test.ts',
   'src/features/board/render/wiring/stitch.test.ts',
   'src/features/board/ui/buildtabs.test.ts',
+  'src/features/business/sim/study.test.ts',
   'src/features/cpu/sim/engines/smp/interrupts.test.ts',
   'src/features/cpu/sim/engines/wide.test.ts',
   'src/features/cpu/sim/multicore/frames.test.ts',

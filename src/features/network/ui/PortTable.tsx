@@ -3,7 +3,8 @@
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { machinesView, several } from '@/app/machinesView';
-import { setPort, snapshot } from '@/app/store';
+import { setPort } from '@/app/commands';
+import { snapshot } from '@/app/store';
 import { PanelHead } from '@/core/ui/kit/Panel';
 import { asWord } from '@/core/ui/logicPlain';
 import { PortHeads } from './PortHead';
