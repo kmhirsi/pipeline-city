@@ -42,7 +42,6 @@ export type {
   NicSpec,
   PsuSpec,
   RamSpec,
-  RivalMaker,
   SlotType,
   StorageSpec,
   TpmSpec,

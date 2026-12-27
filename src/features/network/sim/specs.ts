@@ -119,6 +119,7 @@ export const DISK_NET_MBPS: Readonly<Record<string, number>> = {
   hdd0: 80,
   ssd1: 400,
   nvme2: 2000,
+  nvme2u: 2000,
   raid2: 2000,
   hdds1: 200,
   ssds1: 600,

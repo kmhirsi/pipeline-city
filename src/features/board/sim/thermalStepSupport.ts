@@ -9,6 +9,7 @@ import type { ServerAir } from './serverAir';
 import { currentDemand, efficiency, lossW, loadRatio, ramDemand } from './vrm';
 import { THROTTLE_MIN, TRIP_RATIO, clockPowerW, isCard } from './thermalCore';
 import type * as thermalCoreTypes from './thermalCore';
+import { speedLeft } from './usedParts';
 
 /** The live fields `runThermalStep` reads and writes (the `ThermalModel` instance). */
 export interface ThermalRuntime {
@@ -182,8 +183,8 @@ export function makePowerOf(input: {
     if (lastTherm === undefined) {
       throw new Error(`no thermal state for ${d.id}`);
     }
-    const clk =
-      (d.clock ?? spec.clock.base) * lastTherm * clockTrim(spec.kind, input.vrmThrottle, input.ramThrottle) * psuFactor;
+    const trim = clockTrim(spec.kind, input.vrmThrottle, input.ramThrottle),
+      clk = (d.clock ?? spec.clock.base) * speedLeft(d) * lastTherm * trim * psuFactor;
     return { w: clockPowerW(spec, clk / spec.clock.base, input.load(d)), clk };
   };
 }

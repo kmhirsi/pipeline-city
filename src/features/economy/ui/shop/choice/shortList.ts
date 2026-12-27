@@ -2,6 +2,7 @@
 // many there are and why (docs/BRAND_CHOICE.md "The short list"). A part that is fitted, or that the game asks for, is never put away. Pure.
 import * as boardSim from '@/features/board/sim/specs';
 import { slotAccepts } from '@/features/board/sim/slotFit';
+import { conditionOf } from '@/features/board/sim/usedParts';
 import type { Snapshot } from '@/worker/game/game';
 import { statsOf } from '../pickerStats';
 import type { LadderStep, Stat } from '../pickerTypes';
@@ -31,7 +32,11 @@ function traitsOf(id: string): Measure[] {
   if (spec === undefined) {
     return [];
   }
-  const out = [more('life', spec.life ?? 1), { ...more('width', spec.pcieWidth ?? 1), higherIsBetter: false }];
+  const out = [
+    more('life', spec.life ?? 1),
+    more('condition', conditionOf({ spec: id }) ?? 1),
+    { ...more('width', spec.pcieWidth ?? 1), higherIsBetter: false },
+  ];
   if (spec.kind === 'ram') {
     out.push(more('ecc', Number(spec.ecc === true)));
   } else if (spec.kind === 'psu') {

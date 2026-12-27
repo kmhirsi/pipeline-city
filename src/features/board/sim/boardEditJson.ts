@@ -24,6 +24,9 @@ export function boardToJson(board: boardTypes.Board): BoardJson {
       if (d.worn !== undefined) {
         dev.worn = d.worn;
       }
+      if (d.condition !== undefined) {
+        dev.condition = d.condition;
+      }
       return dev;
     }),
   };
@@ -51,6 +54,12 @@ function deviceFromJson(d: boardTypes.InstalledDevice, spec: specsTypes.DeviceSp
       throw new Error(`save: wear ${d.worn} of ${d.spec} is not 0 to 1`);
     }
     dev.worn = d.worn;
+  }
+  if (d.condition !== undefined) {
+    if (!(d.condition >= 0 && d.condition <= 1)) {
+      throw new Error(`save: condition ${d.condition} of ${d.spec} is not 0 to 1`);
+    }
+    dev.condition = d.condition;
   }
   return dev;
 }

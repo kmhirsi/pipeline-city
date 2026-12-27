@@ -12,6 +12,7 @@ const LINE: Words = {
   suzume: 'Small and many. Few watts, but each job takes longer.',
   kame: 'Made to last. Simple, and no more than you need.',
   hanabi: 'The fastest at one job. Hot and hungry.',
+  tsugi: 'Second-hand, tested. Cheap now, but it wears out.',
 };
 
 const TAKE: Words = {
@@ -22,6 +23,7 @@ const TAKE: Words = {
   suzume: 'jobs wait in line, or your power, regulator or cooling is near its limit.',
   kame: 'you do not want to think about it again.',
   hanabi: 'jobs come back late, and you have power and cooling to spare.',
+  tsugi: 'you need it today, and you will have a better one soon.',
 };
 
 export const makerLine = (id: brands.BrandId): string => LINE[id] ?? '';

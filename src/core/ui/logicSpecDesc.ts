@@ -82,6 +82,11 @@ const BRANCH_LEAN: Partial<Record<string, string>> = {
   multicore: 'on cores (several programs at once)',
 };
 
+/** A second-hand part says first how long it lasts. */
+const usedPlain = ({ used }: specs.DeviceSpec): string | undefined =>
+  used &&
+  `Second-hand, tested. It does all that the new one does for about ${Math.round(used.ticks / 60)} minutes with the PC on. Then it runs at half speed. It never breaks and never loses a job.`;
+
 export function describeSpec(spec: specs.DeviceSpec): regions.Description {
   const bits: string[] = [
     `tier ${spec.tier}`,
@@ -93,7 +98,7 @@ export function describeSpec(spec: specs.DeviceSpec): regions.Description {
   ];
   return {
     title: spec.name,
-    plain: serverPlain(spec) ?? (spec.kind === 'helper' ? helperPlain(spec) : PLAIN_KIND[spec.kind]),
+    plain: usedPlain(spec) ?? serverPlain(spec) ?? (spec.kind === 'helper' ? helperPlain(spec) : PLAIN_KIND[spec.kind]),
     nerd: bits.join(' | ') + (spec.kind === 'nic' ? ` | ${BANDWIDTH_NERD}` : ''),
   };
 }

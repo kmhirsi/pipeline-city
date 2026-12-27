@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
+import { conditionOf } from '@/features/board/sim/usedParts';
 import { statsOf } from '../pickerStats';
 import type { Stat } from '../pickerTypes';
 import { priceOf } from '../shopdata';
@@ -77,6 +78,25 @@ function jobPairs(work: factsTypes.Work, a: string, b: string): Pair[] {
 /** The two sums of a processor come first, for the player's jobs. */
 const SUMMED: ReadonlySet<string> = new Set(['speed', 'allcores']);
 
+/** A second-hand part against a new one: what is left of each. */
+function conditionPair(a: string, b: string): Pair[] {
+  const [x, y] = [a, b].map((spec) => conditionOf({ spec }));
+  return typeof x === 'number' || typeof y === 'number'
+    ? [
+        {
+          key: 'condition',
+          label: 'Condition',
+          icon: 'clock',
+          a: 100 * (x ?? 1),
+          b: 100 * (y ?? 1),
+          unit: '%',
+          higherIsBetter: true,
+          help: STAT_HELP['condition'],
+        },
+      ]
+    : [];
+}
+
 function partPairs(a: string, b: string): Pair[] {
   const other = statsOf(b);
   return [
@@ -92,6 +112,7 @@ function partPairs(a: string, b: string): Pair[] {
         b: other.find((o) => o.key === key)?.value ?? 0,
         help: STAT_HELP[key],
       })),
+    ...conditionPair(a, b),
     {
       key: 'price',
       label: 'Price',

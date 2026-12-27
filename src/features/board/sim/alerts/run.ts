@@ -4,6 +4,7 @@ import { fansOut } from './setup';
 import { boardOf, cablesNow } from './facts';
 import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
+import { usedAlerts } from './used';
 import { alertOf, percent, sentence } from './words';
 
 type RunFault = 'trip' | 'brownout' | 'looseFan' | 'keyIgnored' | 'osFull' | 'spoolFull' | 'linkDown';
@@ -141,6 +142,7 @@ export function runAlerts(s: Snapshot): Alert[] {
     ...faults.filter((a) => a.id !== 'link-down' || s.powered),
     ...s.storage.flatMap((d) => driveAlerts(d)),
     ...serverRunAlerts(s),
+    ...usedAlerts(s),
     ...(s.health ?? []).flatMap((h) => healthAlert(h) ?? []),
   ];
 }

@@ -24,6 +24,7 @@ import { hikari } from './hikari';
 import { suzume } from './suzume';
 import { kame } from './kame';
 import { hanabi } from './hanabi';
+import { tsugi } from './tsugi';
 import { pipeline } from './pipeline';
 
 export type { BrandId } from './kit';
@@ -44,6 +45,7 @@ export const BRANDS: Record<kitTypes.BrandId, kitTypes.Brand> = {
   suzume,
   kame,
   hanabi,
+  tsugi,
   pipeline,
 };
 const isBrandId = (id: string): id is kitTypes.BrandId => Object.hasOwn(BRANDS, id);

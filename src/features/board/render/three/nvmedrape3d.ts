@@ -3,6 +3,7 @@ import type * as threeTypes from 'three';
 import { lowDetail } from '@/core/render/three/detail';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { mendMat } from './mend3d';
 import { MM } from './pcbkit3d';
 import type * as pcbkit3dTypes from './pcbkit3d';
 import { drape } from './pcbshape3d';
@@ -61,5 +62,10 @@ export function drapedLabel(
     polygonOffsetUnits: -4,
   });
   cover.add(drape({ r: L, base: z1, bumps, step: 24, flat: lowDetail() }, label)); // (ASR3: about 1 mm a quad, some 2,000 triangles, was 24,344; Low: one flat quad over the packages, its whole picture, no part through it)
+  if (worn.look.mend) {
+    const seam = mendMat({ key: 'nvme', w: L.w, h: L.h, tag: { x: 0.62, y: 0.8, h: 0.24 } });
+    cover.add(drape({ r: L, base: z1 + 1, bumps, step: 24, flat: lowDetail() }, seam));
+    worn.look.mend(seam);
+  }
   return label;
 }

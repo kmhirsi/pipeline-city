@@ -14,16 +14,20 @@ import { fadeTree } from '@/core/render/three/artlod';
 import { instanced, softBox } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { CERAMIC, mat } from '@/core/render/three/materials';
-import type { CpuSpec } from '@/features/board/sim/specs';
+import { getSpec } from '@/features/board/sim/specs';
+import type * as specsTypes from '@/features/board/sim/specs';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { DIE, PKG } from '../layout/layout';
 import { cpuArt, cpuCaps } from '../devices';
 import { LV_PART } from './artset3d';
 import type * as artset3dTypes from './artset3d';
-import { outlinePts, shapeOf, slab, tex } from './casekit3d';
+import { decal, outlinePts, shapeOf, slab, tex } from './casekit3d';
 import { lidInk, lidLook } from './cpulook';
 import type * as cpulookTypes from './cpulook';
 import { LIVE_Z, dieArt, silicon } from './die3d';
+import { mendMat } from './mend3d';
+
+type CpuSpec = specsTypes.CpuSpec;
 
 /** The package's depths off the board: the substrate's top, the die's top, the lid's flange and its top (the cooler's plate rests there, cooler3d.ts). */
 export const CPU_Z = {
@@ -40,6 +44,8 @@ export interface Cpu3D {
   lid: Group;
   /** The materials that follow the part's state (`PartSkin`). */
   skin: MeshStandardMaterial[];
+  /** The lit seam of a second-hand one (`mend3d.ts`). */
+  seam: MeshStandardMaterial | null;
   /** The die's face and the depth over it, in its frame, where the live die runs (`Chips3D.face`). */
   die: { root: Object3D; z: number };
   /** A point over the die's middle: where the zoom that drives `lod` is read. */
@@ -78,6 +84,11 @@ function matrixOn(at: { i: number; j: number; n: number }, r: number): boolean {
 
 /** Who etches its name on the lid. */
 const makerOf = (spec: CpuSpec): brandsTypes.BrandId => spec.maker ?? 'axiom';
+/** The part as it left its maker: a second-hand one is still the old maker's. */
+function asNew(spec: CpuSpec): CpuSpec {
+  const own = spec.used && getSpec(spec.used.of);
+  return own?.kind === 'cpu' ? own : spec;
+}
 
 /**
  * The lid's laser etching for a `w` x `h` face: the maker, the model, its cores and threads, a lot line and a matrix code, and the pin 1 mark at
@@ -215,8 +226,17 @@ function spreader(lid: Group, spec: CpuSpec): MeshStandardMaterial[] {
   return [...new Set([look.top, look.flange])];
 }
 
-/** The processor `spec`, its faces from `art`. */
-export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cpu3D {
+/** The mended crack over the lid of a second-hand one. */
+function mendLid(lid: Group, spec: CpuSpec): MeshStandardMaterial {
+  const r = grow(plateau(lidLook(spec).form, grow(DIE, 26)), -10),
+    m = mendMat({ key: 'cpu', w: r.w, h: r.h, tag: { x: 0.72, y: 0.47, h: 0.13 } });
+  lid.add(decal(r, CPU_Z.top + 1, m));
+  return m;
+}
+
+/** The processor `sold`, its faces from `art`. */
+export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, sold: CpuSpec): Cpu3D {
+  const spec = asNew(sold);
   const g = new Group(),
     lid = new Group();
   // the substrate: the package's rounded rect (as the art's), its top the package art
@@ -227,7 +247,8 @@ export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cp
   art.surface(g, packageArt.bake, PKG, CPU_Z.sub, LV_PART);
   capacitors(g);
   const face = silicon(g, { art, bake: dieArt(art, T, spec).bake }, [CPU_Z.sub, CPU_Z.die]).root;
-  const metals = spreader(lid, spec);
+  const metals = spreader(lid, spec),
+    seam = spec === sold ? null : mendLid(lid, spec);
   g.add(lid);
   const centre = new Object3D();
   centre.position.set(DIE.x + DIE.w / 2, -(DIE.y + DIE.h / 2), CPU_Z.top);
@@ -236,6 +257,7 @@ export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cp
     root: g,
     lid,
     skin: metals,
+    seam,
     centre,
     die: { root: face, z: LIVE_Z },
     lod: (zoom) => {

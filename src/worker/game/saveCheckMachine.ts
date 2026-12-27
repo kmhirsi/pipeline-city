@@ -24,7 +24,11 @@ export function checkBoard(board: unknown): boardSim.BoardJson {
 }
 
 const isOwnedItem = (p: unknown): boolean =>
-  isObj(p) && typeof p['id'] === 'string' && typeof p['spec'] === 'string' && offerPrice(p['spec']) !== undefined;
+  isObj(p) &&
+  typeof p['id'] === 'string' &&
+  typeof p['spec'] === 'string' &&
+  offerPrice(p['spec']) !== undefined &&
+  (p['condition'] === undefined || (isAmount(p['condition']) && p['condition'] <= 1));
 
 export function checkInventory(inventory: unknown): void {
   if (!Array.isArray(inventory) || !inventory.every((p) => isOwnedItem(p))) {
