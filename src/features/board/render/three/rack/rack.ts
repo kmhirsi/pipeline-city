@@ -8,7 +8,8 @@ import { rackFrame } from './frame';
 import { block, looks, mirrored, settled } from './kit';
 import type * as kitTypes from './kit';
 import { patchPanel } from './patchpanel';
-import { PANEL_AT, PULL, RACK, RACK_UNITS, SERVER, SERVERS_AT, mm, unitY } from './plan';
+import { PANEL_AT, RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
+import type * as planTypes from './plan';
 import { Server } from './server';
 
 const SEEN = new Box3();
@@ -17,15 +18,15 @@ const SEEN = new Box3();
 const seat = (unit: number): number => unitY(unit) + 0.8;
 
 /** A slide between the rack and a server on each side: the rack's half, in `frame`, and the middle half, given back: it comes out half the server's way. */
-function slides(frame: Group, unit: number, L: kitTypes.Looks): Group {
+function slides(frame: Group, { unit, rail }: { unit: number; rail: number }, L: kitTypes.Looks): Group {
   const y = seat(unit) + SERVER.h / 2,
     half = SERVER.w / 2,
     outer = {
       x: [half + 5.4, RACK.w / 2 - RACK.sheet] as const,
       y: [y - 21, y + 21] as const,
-      z: [RACK.sheet, RACK.rail - 3] as const,
+      z: [RACK.sheet, rail - 3] as const,
     },
-    middle = { x: [half + 2.6, half + 5.4] as const, y: [y - 18, y + 18] as const, z: [6, RACK.rail - 10] as const },
+    middle = { x: [half + 2.6, half + 5.4] as const, y: [y - 18, y + 18] as const, z: [6, rail - 10] as const },
     mid = new Group();
   frame.add(block(outer, L.satin), block(mirrored(outer), L.satin));
   mid.add(block(middle, L.bright), block(mirrored(middle), L.bright));
@@ -44,21 +45,22 @@ export class Rack {
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
 
-  constructor(units = RACK_UNITS) {
+  constructor(private readonly plan: planTypes.RackPlan = RACKS.half) {
     const L = looks(),
-      frame = rackFrame(units, L),
+      { rail } = plan,
+      frame = rackFrame(plan, L),
       panel = patchPanel(L);
     this.root.name = 'rack';
     for (const unit of SERVERS_AT) {
-      const s = new Server(L);
+      const s = new Server(L, plan.chassis);
       s.root.position.y = mm(seat(unit));
-      s.slide(RACK.rail, 0);
-      const mid = slides(frame, unit, L);
+      s.slide(rail, 0);
+      const mid = slides(frame, { unit, rail }, L);
       this.mids.push(mid);
       this.servers.push(s);
       this.root.add(s.root, mid);
     }
-    panel.position.set(0, mm(unitY(PANEL_AT) + 0.4), mm(RACK.rail));
+    panel.position.set(0, mm(unitY(PANEL_AT) + 0.4), mm(rail));
     this.root.add(settled(frame), panel);
     this.box = new Box3().setFromObject(this.root);
     this.lod = new PartLod(this.root, () => ({
@@ -87,8 +89,8 @@ export class Rack {
     } else {
       this.apart.delete(k);
     }
-    s.slide(RACK.rail, out);
-    mid.position.z = mm((PULL / 2) * out);
+    s.slide(this.plan.rail, out);
+    mid.position.z = mm((this.plan.chassis.pull / 2) * out);
     if (s.open(lidOff) || moved) {
       this.root.updateMatrixWorld(true);
       this.lod.build();

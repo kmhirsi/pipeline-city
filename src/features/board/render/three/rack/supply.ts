@@ -11,10 +11,11 @@ import { ratingLabel } from '../psulabel3d';
 import { block, face } from './kit';
 import type * as kitTypes from './kit';
 import { SUPPLY, mm } from './plan';
+import { INLET_AT } from './ports';
 
 const WATTS = 800,
   FAN = { size: 36, x: 21 },
-  INLET = { x: 55, y: 22, w: 28, h: 20 };
+  INLET = { ...INLET_AT, w: 28, h: 20 };
 
 /** The C14 mouth's outline at the inlet's middle, in the rear's plane (`mouth` gives it as (z, y)). */
 const mouthAt = (e: number): Vector2[] =>
