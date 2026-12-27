@@ -1,5 +1,5 @@
-// The second PC pays: built from its own kit, as its guide builds it, it brings in more than one good PC alone. (With the slow parts of a new game it did
-// not: its clients waited, the reputation fell, and two PCs earned less than one.)
+// The second PC pays: built from its own kit, as its guide builds it, it brings in clearly more than one good PC alone, and the reputation holds. (When it
+// made all clients come twice as often, the first PC had too much work: its clients waited, and the reputation fell for both.)
 
 import { expect, test } from 'vitest';
 import { must } from '../../features/cpu/sim/must';
@@ -70,24 +70,28 @@ function player(): Game {
   return g;
 }
 
-/** What the business earns in a minute, once it has settled; the level stays. */
-function income(g: Game): number {
+/** What the business earns in a minute, once it has settled, and its mean reputation; the level stays. */
+function run(g: Game): { income: number; reputation: number } {
   const { lvl } = g.biz;
   let from = 0;
+  let reputation = 0;
   for (let i = 0; i < START + TICKS; i++) {
     from = i === START ? g.money : from;
     g.advanceBaseTick();
     g.biz.lvl = lvl;
+    reputation += i < START ? 0 : g.reputation() / TICKS;
   }
-  return (g.money - from) / (TICKS / 60);
+  return { income: (g.money - from) / (TICKS / 60), reputation };
 }
 
-test('the second PC with its kit, a drive and an OS brings in more than one good PC alone', () => {
-  const one = income(player());
+test('the second PC with its kit, a drive and an OS brings in clearly more than one good PC alone, at no cost to the reputation', () => {
+  const one = run(player());
   const g = player();
   g.purchase(SECOND_PC.id);
   const second = must(g.biz.machine(2), 'PC 2');
   build(second, [...SECOND_PC.kit, 'ssd1', 'os1']);
-  second.setPort('web');
-  expect(income(g)).toBeGreaterThan(1.1 * one);
+  second.setPort('everyday'); // (as the guide says)
+  const two = run(g);
+  expect(two.income).toBeGreaterThan(1.3 * one.income);
+  expect(two.reputation).toBeGreaterThan(0.9 * one.reputation);
 });
