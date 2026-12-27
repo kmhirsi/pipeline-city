@@ -146,6 +146,7 @@
 }
 
 .pt-dot {
+  flex: none;
   box-sizing: border-box;
   width: 0.802rem;
   height: 0.802rem;
@@ -155,6 +156,11 @@
 
 .pt-cell.on .pt-dot {
   border: 0.247rem solid var(--k-cyan);
+}
+
+/* Where a type can go to several machines the marks are boxes. */
+.pt-cell.many .pt-dot {
+  border-radius: 0;
 }
 
 .pt-fit {
@@ -172,6 +178,152 @@
   color: var(--k-ink-2);
   font-size: 0.895rem;
   text-align: center;
+}
+
+/* ---------- The load balancer over the table ---------- */
+
+.pt-lb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 1rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--k-line-2);
+  background: var(--k-cell);
+}
+
+.pt-lb > b {
+  color: var(--k-ink);
+  font: 600 1.235rem/1.2 var(--f-cond);
+}
+
+.pt-lb p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--k-ink-2);
+  font: 400 0.95rem/1.35 var(--f-sans);
+}
+
+.pt-lb p.warn {
+  color: var(--c-warn);
+}
+
+.pt-lb p.bad {
+  color: var(--c-bad);
+}
+
+.pt-host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--k-ink-2);
+}
+
+#hud .pt-host select {
+  height: 1.975rem;
+  margin-left: 0.3rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: #0a0e17;
+  font: 500 0.95rem/1 var(--f-sans);
+  color: var(--k-ink);
+}
+
+#hud .pt-host .k-btn {
+  height: 1.975rem;
+}
+
+/* ---------- Many machines: a line for each ---------- */
+
+#hud .k-win.ports.wide {
+  width: min(100%, 68rem);
+}
+
+.pt-grid {
+  min-width: 46rem;
+}
+
+.pt-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.pt-tops {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  align-items: end;
+  margin-top: 0;
+  padding: 0.35rem 0;
+  background: #0b0f18;
+}
+
+.pt-tops > span:not(.pt-pay) {
+  display: grid;
+  padding-left: 0.6rem;
+}
+
+.pt-tops b {
+  color: var(--k-ink);
+  font: 600 1.111rem/1.2 var(--f-cond);
+}
+
+.pt-tops small {
+  color: var(--k-ink-3);
+  font: 500 0.8rem/1.3 var(--f-mono);
+}
+
+.pt-tops em {
+  overflow: hidden;
+  color: var(--k-ink-2);
+  font: 400 0.9rem/1.35 var(--f-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pt-tops em.on {
+  color: var(--k-cyan);
+}
+
+.pt-line .pt-pay {
+  padding-right: 0.75rem;
+  font-size: 1.05rem;
+  text-align: right;
+}
+
+.pt-tops .pt-pay {
+  grid-area: auto;
+  color: var(--k-ink-3);
+  font: 400 0.87rem/1.35 var(--f-sans);
+}
+
+.pt-line .pt-pc {
+  align-content: center;
+  padding: 0;
+}
+
+#hud .pt-line .pt-cell {
+  flex-flow: row nowrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 2.7rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.87rem;
+  line-height: 1.2;
+}
+
+.pt-line .pt-fit {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* The way to it on the tag over the PC. */
