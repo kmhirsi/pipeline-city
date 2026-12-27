@@ -1,7 +1,7 @@
 // What an air tag says and where the view it hangs over lies (airtags.ts).
 import type * as powerscale from '@/core/render/three/powerscale';
 
-/** `heat`: a temperature; `watts`: a draw (the power lens); `warn`: something wrong; `dim`: a hint; `net`: a link's speed (the network lens); `limit`: the slowest link, or a link that needs care. */
+/** `heat`: a temperature (the air conditioner); `watts`: a draw (the power lens); `warn`: something wrong; `dim`: a hint; `net`: a link's speed (the network lens); `limit`: the slowest link, or a link that needs care. */
 type TagTone = 'heat' | 'warn' | 'dim' | 'watts' | 'net' | 'limit';
 
 export interface AirTag {
@@ -10,8 +10,6 @@ export interface AirTag {
   at: [number, number, number];
   text: string;
   tone: TagTone;
-  /** A temperature the tag follows: a small arrow shows while it climbs or falls. */
-  tempC?: number;
   /** Which side of `at` the pill sits: centred (default), growing to the right, or to the left. */
   anchor?: 'c' | 'l' | 'r' | undefined;
   /** A scale in place of words: a bar of the palette with the values at its two ends (foot and top), in °C on the thermal scale, in W on the power scale (`unit`). */

@@ -1,5 +1,6 @@
 // The shapes of the machines of a business: what one is, and the short account of it that the page gets while another machine is in view.
 
+import type { MachineHeat } from '../../features/board/sim/heat/types';
 import type { Need } from '../../features/economy/sim/levels';
 import type { ClientType } from '../../features/network/sim/ports';
 import type { RackId } from './site/racks';
@@ -80,6 +81,8 @@ export interface MachineSummary extends MachineInfo {
   warnings: MachineWarning[];
   /** A server's alone. */
   care?: ServerCare;
+  /** Its hottest part and what helps (docs/render/air.md "The boxes and the tags"); absent while it is off. */
+  heat?: MachineHeat;
   /**
    * A server in a rack: which one, its lowest unit, and what its model shows. `parts`: each part as `slot=spec`, a space between them (one text: it goes with
    * every snapshot); `loose`: the bays of the supplies whose power cord is out, and

@@ -1,7 +1,9 @@
-// What a server says about its own parts in the short account of a machine (`MachineSummary`): the ones that wear out, the dead ones, its drive sets and its air. Plain
-// helpers.
+// What a server says about its own parts in the short account of a machine (`MachineSummary`): the ones that wear out, the dead ones, its drive sets and its air, and
+// what any machine says about its heat. Plain helpers.
 
 import { deviceSpec } from '../../features/board/sim';
+import { machineHeat } from '../../features/board/sim/heat/advice';
+import { heatOfModel } from '../../features/board/sim/heat/read';
 import * as serverWear from '../../features/board/sim/serverWear';
 import { fansOf } from '../../features/network/sim/controller';
 import { setLabel } from '../../features/storage/sim/driveSet';
@@ -62,4 +64,14 @@ export function serverCare(g: Game): Pick<MachineSummary, 'care'> {
       hotC: Math.round(Math.max(inC, ...cpus)),
     },
   };
+}
+
+/** Its hottest part, and what helps when that is near its limit. */
+export function heatOf(g: Game): Pick<MachineSummary, 'heat'> {
+  if (!g.powered) {
+    return {};
+  }
+  const airCon = Boolean(g.biz.site.climate.airCon),
+    heat = machineHeat(heatOfModel(g.thermal, { board: g.board, cables: g.cables, airCon }));
+  return heat ? { heat } : {};
 }

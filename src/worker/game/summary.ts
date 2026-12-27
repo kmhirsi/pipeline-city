@@ -7,7 +7,7 @@ import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
 import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
-import { serverCare, setWarnings, wearWarning } from './summaryServer';
+import { heatOf, serverCare, setWarnings, wearWarning } from './summaryServer';
 import { waitWarnings, workOf } from './summaryWork';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
@@ -99,5 +99,6 @@ export function machineSummary(this: Game): MachineSummary {
     warnings: warningsOf(this),
     ...rackPlace(this),
     ...serverCare(this),
+    ...heatOf(this),
   };
 }

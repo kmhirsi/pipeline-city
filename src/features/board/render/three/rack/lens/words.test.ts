@@ -1,5 +1,5 @@
 // The words of the overlays at a rack.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { offState, runningState } from '../state';
 import { rackNow, serverNow } from './testkit';
 import { partWords, totalOf, wordsOf } from './words';
@@ -8,7 +8,8 @@ import type * as wordsTypes from './words';
 type LensMode = wordsTypes.LensMode;
 
 const says = (mode: LensMode, now: wordsTypes.RackNow): string[] => wordsOf(mode, now).map((w) => w.text);
-const MODES: LensMode[] = ['power', 'air', 'net', 'work', 'status'];
+/** (in the Airflow overlay the page has a box for each server) */
+const MODES: LensMode[] = ['power', 'net', 'work', 'status'];
 
 const well = runningState(0.5),
   hurt = {
@@ -22,7 +23,6 @@ describe('the words of the devices', () => {
     const now = rackNow([serverNow()]);
     expect(MODES.map((m) => says(m, now)[0])).toStrictEqual([
       'SERVER 1 · 100 W',
-      'SERVER 1 · 37°C',
       'SERVER 1 · 400 Mbit/s',
       'SERVER 1 · 50% BUSY',
       'SERVER 1 · RUNS THE OS',
@@ -31,20 +31,16 @@ describe('the words of the devices', () => {
 
   it('say only that a server is off', () => {
     const now = rackNow([serverNow({ state: { ...well, power: 'standby' }, watts: 0, mbps: 0 })]);
-    expect(MODES.slice(0, 4).map((m) => says(m, now)[0])).toStrictEqual(
-      Array.from({ length: 4 }, () => 'SERVER 1 · OFF'),
+    expect(MODES.slice(0, 3).map((m) => says(m, now)[0])).toStrictEqual(
+      Array.from({ length: 3 }, () => 'SERVER 1 · OFF'),
     );
   });
 
   it('call for a person when a part is dead, a cord has no power or the cable is out', () => {
     const now = rackNow([serverNow({ state: hurt, offline: true })]);
-    const words = (['power', 'air', 'net'] as const).map((m) => wordsOf(m, now)[0]);
-    expect(words.map((w) => w?.text)).toStrictEqual([
-      'SERVER 1 · 100 W, ONE SUPPLY IS DEAD',
-      'SERVER 1 · 37°C, A FAN IS DEAD',
-      'SERVER 1 · NO LINK',
-    ]);
-    expect(words.map((w) => w?.tone)).toStrictEqual(['warn', 'warn', 'warn']);
+    const words = (['power', 'net'] as const).map((m) => wordsOf(m, now)[0]);
+    expect(words.map((w) => w?.text)).toStrictEqual(['SERVER 1 · 100 W, ONE SUPPLY IS DEAD', 'SERVER 1 · NO LINK']);
+    expect(words.map((w) => w?.tone)).toStrictEqual(['warn', 'warn']);
     const dark = rackNow([serverNow({ state: offState() })]);
     expect(says('power', dark)[0]).toBe('SERVER 1 · NO POWER');
   });
@@ -74,12 +70,16 @@ describe('the words of the devices', () => {
   });
 });
 
+test('the words are none in the Airflow overlay: the page has a box for each server', () => {
+  const now = rackNow([serverNow({ state: hurt })]);
+  expect([wordsOf('air', now), partWords('air', hurt), totalOf('air', now)]).toStrictEqual([[], [], null]);
+});
+
 describe('the word of a rack from afar', () => {
   it('adds up its servers', () => {
     const two = rackNow([serverNow(), serverNow({ unit: 3, load: 1 })]);
     expect(MODES.map((m) => totalOf(m, two)?.text)).toStrictEqual([
       expect.stringMatching(/^HALF RACK · 2\d\d W$/u),
-      'HALF RACK · 37°C',
       'HALF RACK · 800 Mbit/s',
       'HALF RACK · 75% BUSY',
       undefined,
@@ -106,8 +106,7 @@ describe('the words of the parts of an open server', () => {
     expect(texts.some((t) => t.startsWith('CARD 2'))).toBe(true);
   });
 
-  it('count the dead fans, and say which supply is dead', () => {
-    expect(partWords('air', hurt).find((w) => w.at === 'fans')?.text).toBe('1 OF 5 FANS IS DEAD');
+  it('say which supply is dead', () => {
     expect(partWords('power', hurt).find((w) => w.at === 'supply 1')?.text).toBe('SUPPLY 2 IS DEAD');
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atRack, heldStep, shareInside, stepAt } from './viewStep';
+import { atRack, coverOf, heldStep, shareInside, stepAt } from './viewStep';
 
 describe('a step that is held at a border', () => {
   it('stays until the camera is clearly over it', () => {
@@ -48,5 +48,12 @@ describe('the Rack step', () => {
     expect(shareInside({ x: 100, y: 480, w: 700, h: 600 }, area)).toBe(0);
     expect(shareInside({ x: 100, y: -500, w: 700, h: 800 }, area)).toBeCloseTo(0.7);
     expect(shareInside({ x: 400, y: 30, w: 180, h: 440 }, area)).toBeCloseTo(0.88);
+  });
+
+  it('knows on a phone, where the case and the rack under it are as wide as the picture, which one shows more', () => {
+    const phone = { x: 0, y: 48, w: 390, h: 692 },
+      pc = { x: 35, y: 262, w: 325, h: 312 },
+      rack = { x: 38, y: 625, w: 310, h: 300 };
+    expect(coverOf(rack, phone)).toBeLessThan(coverOf(pc, phone));
   });
 });

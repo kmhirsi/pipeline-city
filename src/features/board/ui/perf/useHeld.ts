@@ -1,9 +1,14 @@
 // Gives an element of the overlay to the placer for as long as it is on the page.
 import type { RefObject } from 'preact';
 import { useLayoutEffect } from 'preact/hooks';
-import type { PerfPlacer } from './perfPlacer';
+import type { HeldBoxes } from './heldBox';
 
-export function useHeld(placer: PerfPlacer, key: string, box: RefObject<HTMLElement | null>): void {
+/** What moves the boxes of an overlay. */
+export interface Placer extends Pick<HeldBoxes, 'hold' | 'mark'> {
+  update: () => void;
+}
+
+export function useHeld(placer: Placer, key: string, box: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     if (!box.current) {
       // oxlint-disable-next-line unicorn/no-useless-undefined -- noImplicitReturns needs the value

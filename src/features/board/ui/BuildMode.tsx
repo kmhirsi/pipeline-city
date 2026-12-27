@@ -12,6 +12,7 @@ import { BuildShelf } from './BuildShelf';
 import { Foot, ViewOptions } from './BuildBars';
 import { CableTip, Ghost } from './BuildGhost';
 import { BuildPointed, BuildSheets } from './BuildOverlays';
+import { BuildHeat } from './heat/BuildHeat';
 import { BuildPerf } from './perf/BuildPerf';
 import { Readout } from './BuildReadout';
 import { stageHint } from './buildhint';
@@ -219,6 +220,7 @@ function ScreenOverlays({ v, avoid }: { v: Screen; avoid: () => (HTMLElement | n
       )}
       {stage && <BuildBadges stage={stage} root={root} covered={covered} onShelf={v.shelfKind.setKind} />}
       {stage && <BuildPerf stage={stage} root={root} covered={covered} />}
+      {stage && <BuildHeat stage={stage} root={root} covered={covered} onShelf={v.shelfKind.setKind} />}
       {stage && <CableTip stage={stage} />}
       {drag && <Ghost drag={drag} shown={shown} />}
       {toast && (

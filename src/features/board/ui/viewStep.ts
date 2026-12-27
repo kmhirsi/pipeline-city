@@ -47,6 +47,10 @@ export function shareInside(b: Rect, area: Rect): number {
   return Math.min(wide, tall) < STRIP ? 0 : Math.max(wide, tall);
 }
 
+/** The share of `area` that `b` covers. */
+export const coverOf = (b: Rect, area: Rect): number =>
+  part([b.x, b.w], [area.x, area.w]) * part([b.y, b.h], [area.y, area.h]);
+
 /** The share of the free area from which the camera is at a server rack. */
 const FROM_RACK = 0.5;
 

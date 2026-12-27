@@ -32,6 +32,8 @@ const BOX = new Box3(),
   P = new Vector3();
 /** How far past the view's edge the point of a word may lie (the view's half is 1). */
 const EDGE = 1.02;
+/** Of the parts of an open server the network says nothing; of the status and the heat the page's own boxes speak. */
+const QUIET: ReadonlySet<LensMode> = new Set(['status', 'net', 'air']);
 /** How open a server is when the words of its parts show. */
 const OPEN = 0.6;
 
@@ -94,7 +96,7 @@ export class RackOverlays {
     }
     this.near.add(rack);
     const k = mine ? rack.servers.indexOf(mine) : -1;
-    if (mine && k !== -1 && mine.at.lid > OPEN && mode !== 'status' && mode !== 'net') {
+    if (mine && k !== -1 && mine.at.lid > OPEN && mode && !QUIET.has(mode)) {
       return { see: 'parts', k };
     }
     return { see: 'devices', hide: mode === 'status' ? k : -1 };
@@ -105,7 +107,7 @@ export class RackOverlays {
     const key = JSON.stringify(tags);
     if (tags.length > 0 && key !== this.words) {
       this.words = key;
-      this.tags.set(tags, performance.now() / 1000);
+      this.tags.set(tags);
     }
     this.tags.over(cam, dom, tags.length > 0);
   }

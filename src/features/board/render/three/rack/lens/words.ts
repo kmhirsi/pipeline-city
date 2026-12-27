@@ -36,7 +36,7 @@ export interface RackNow {
 
 /** What a word is about: a device by its lowest unit, a strip, or the rack. */
 export type At = number | 'strip a' | 'strip b' | 'switch' | 'battery' | 'rack';
-export interface Word extends Pick<tagTypes.AirTag, 'text' | 'tone' | 'tempC' | 'role'> {
+export interface Word extends Pick<tagTypes.AirTag, 'text' | 'tone' | 'role'> {
   at: At;
 }
 
@@ -50,7 +50,6 @@ const word = (at: At, says: readonly [name: string, value: string], more: Omit<W
 });
 const off = (at: At, name: string, value = 'OFF'): Word => word(at, [name, value], { tone: 'dim' });
 const bad = (at: At, name: string, value: string): Word => word(at, [name, value], { tone: 'warn' });
-const degrees = (t: number): string => `${Math.round(t)}°C`;
 
 /** What the switch of a rack takes now (W). */
 export function switchDraw({ switch: sw }: gearstateTypes.RackPower): number {
@@ -81,14 +80,8 @@ const SERVER_WORD: Record<LensMode, (s: ServerNow) => Word | null> = {
     }
     return isOn(s) ? word(s.unit, [s.name, wattsText(s.watts)], USE) : off(s.unit, s.name);
   },
-  air: (s) => {
-    if (!isOn(s)) {
-      return off(s.unit, s.name);
-    }
-    return s.state.fans.some((f) => f.failed)
-      ? bad(s.unit, s.name, `${degrees(s.state.outletC)}, A FAN IS DEAD`)
-      : word(s.unit, [s.name, degrees(s.state.outletC)], { tone: 'heat', tempC: s.state.outletC });
-  },
+  // (the page has a box for each server: `ui/heat`)
+  air: () => null,
   net: (s) => {
     if (!isOn(s)) {
       return off(s.unit, s.name);
@@ -154,10 +147,7 @@ export function totalOf(mode: LensMode, now: RackNow): Word | null {
     alarm = wordsOf(mode, now).filter((w) => w.tone === 'warn'),
     value = {
       power: (): Word => word('rack', [name, wattsText(rackWatts(now))], USE),
-      air: (): Word => {
-        const outC = Math.max(...on.map((s) => s.state.outletC));
-        return word('rack', [name, degrees(outC)], { tone: 'heat', tempC: outC });
-      },
+      air: null,
       net: (): Word => word('rack', [name, `${count(on.reduce((n, s) => n + s.mbps, 0))} Mbit/s`], { tone: 'net' }),
       work: (): Word =>
         word('rack', [name, `${Math.round((100 * on.reduce((n, s) => n + s.load, 0)) / on.length)}% BUSY`], {
@@ -165,7 +155,7 @@ export function totalOf(mode: LensMode, now: RackNow): Word | null {
         }),
       status: null,
     }[mode];
-  // (in the Status overlay the marks and the tag of the server in view stand for the rack)
+  // (in the Status overlay the marks and the tag of the server in view stand for the rack, in the Airflow overlay the page's box)
   if (!value || (servers.length === 0 && !now.power.switch)) {
     return null;
   } else if (alarm.length > 0) {
@@ -175,15 +165,15 @@ export function totalOf(mode: LensMode, now: RackNow): Word | null {
 }
 
 /** A part of an open server: which one (`marks.ts` has its place), and its word. */
-export type PartAt = `${'cpu' | 'ram' | 'card' | 'supply'} ${number}` | 'fans' | 'drives' | 'in' | 'out';
-export interface PartWord extends Pick<tagTypes.AirTag, 'text' | 'tone' | 'tempC' | 'role'> {
+export type PartAt = `${'cpu' | 'ram' | 'card' | 'supply'} ${number}` | 'fans' | 'drives';
+export interface PartWord extends Pick<tagTypes.AirTag, 'text' | 'tone' | 'role'> {
   at: PartAt;
 }
 const part = (at: PartAt, text: string, more: Omit<PartWord, 'at' | 'text'>): PartWord => ({ at, text, ...more });
 const sum = (a: readonly number[]): number => a.reduce((n, x) => n + x, 0);
 
 /** The parts that work, by the rows of the state: the name of each, its place and its draw (W). */
-function rowsOf(s: stateTypes.ServerState): { at: PartAt; name: string; work: number; tempC: number; watts: number }[] {
+function rowsOf(s: stateTypes.ServerState): { at: PartAt; name: string; work: number; watts: number }[] {
   const draw = drawOf(s);
   return (
     [
@@ -192,10 +182,10 @@ function rowsOf(s: stateTypes.ServerState): { at: PartAt; name: string; work: nu
       ['card', s.cards, draw.card],
     ] as const
   ).flatMap(([at, row, watts]) =>
-    row.flatMap(({ empty, work, tempC }, k) =>
+    row.flatMap(({ empty, work }, k) =>
       empty === true
         ? []
-        : [{ at: `${at} ${k}` as const, name: `${at.toUpperCase()} ${k + 1}`, work, tempC, watts: watts[k] ?? 0 }],
+        : [{ at: `${at} ${k}` as const, name: `${at.toUpperCase()} ${k + 1}`, work, watts: watts[k] ?? 0 }],
     ),
   );
 }
@@ -219,20 +209,7 @@ const PART_WORDS: Record<LensMode, (s: stateTypes.ServerState) => PartWord[]> = 
       ),
     ];
   },
-  air: (s) => {
-    const heat = (at: PartAt, name: string, tempC: number): PartWord =>
-        part(at, `${name} ${degrees(tempC)}`, { tone: 'heat', tempC }),
-      dead = s.fans.filter((f) => f.failed).length,
-      fastest = Math.max(0, ...s.fans.map((f) => f.speed));
-    return [
-      heat('in', 'AIR IN', s.inletC),
-      ...rowsOf(s).map(({ at, name, tempC }) => heat(at, name, tempC)),
-      dead > 0
-        ? part('fans', `${dead} OF ${s.fans.length} FANS ${dead === 1 ? 'IS' : 'ARE'} DEAD`, { tone: 'warn' })
-        : part('fans', `FANS ${Math.round(100 * fastest)}%`, { tone: 'dim' }),
-      heat('out', 'AIR OUT', s.outletC),
-    ];
-  },
+  air: () => [],
   net: () => [],
   work: (s) => [
     ...rowsOf(s).map(({ at, name, work }) => part(at, `${name} ${Math.round(100 * work)}%`, { tone: 'net' })),
