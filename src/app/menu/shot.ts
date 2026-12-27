@@ -10,10 +10,10 @@ interface Stand {
   fov: number;
 }
 
-/** `wide`: the PC in front of the city, and the plain wall east of the window for the menu. `tall`, for a phone: the PC at the foot, and the wall over it. */
+/** `wide`: the PC in front of the city, and the plain wall east of the window for the menu. `tall`, for a phone: the PC at the foot, and the night sky over it. */
 export const SHOTS: Record<'wide' | 'tall', Stand> = {
   wide: { eye: [17_000, 5600, 47_000], yaw: 0.25, pitch: 0.055, fov: 33.5 },
-  tall: { eye: [9000, 5000, 47_000], yaw: 0.08, pitch: 0.16, fov: 50 },
+  tall: { eye: [13_500, 5000, 47_000], yaw: 0.2, pitch: -0.2, fov: 53 },
 };
 /** The hour the picture is composed for: the town's lights are on, and the lamps carry the room. The day holds at it while the menu shows. */
 export const MENU_HOUR = 20.9;

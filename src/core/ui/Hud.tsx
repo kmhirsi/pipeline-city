@@ -47,6 +47,8 @@ import './status.css';
 import './perf.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of what shows with several machines (after shell.css: it uses its windows)
 import './fleet.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the main menu's screens on its wall (after shell.css: their windows are the game's)
+import './wall.css';
 
 type Snap = NonNullable<typeof played.value>;
 

@@ -27,7 +27,7 @@ export async function openGame(browser) {
   await load(page, 180_000, 2000);
   await load(page, 60_000, 1500);
   // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
-  await page.click('.pl-row:has-text("New game")');
+  await page.click('.mm-btn:has-text("New game")');
   await page.click('.ng-card[data-mode="sandbox"]');
   await page.click('.pl-menu.newgame .pl-row.hero');
   await page.waitForFunction(ready, null, { timeout: 30_000 });

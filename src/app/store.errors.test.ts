@@ -39,7 +39,7 @@ describe('the game fails to start', () => {
     lastError.value = null;
   });
 
-  it('says the game could not start and how to go on (reload), and clears "starting"', () => {
+  it('says the game could not start and how to go on, and clears "starting"', () => {
     startSim(null);
     expect(starting.value).toBe(true);
     const [worker] = FakeWorker.made;
@@ -47,7 +47,7 @@ describe('the game fails to start', () => {
     worker.onerror?.();
     expect(starting.value).toBe(false);
     expect(lastError.value).toMatch(/could not start/iu);
-    expect(lastError.value).toMatch(/reload the page and try again/iu);
+    expect(lastError.value).toMatch(/your saves are safe\. try again/iu);
   });
 });
 

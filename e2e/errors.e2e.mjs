@@ -7,10 +7,10 @@
 // States:
 //   corrupt file    "Load file" with a file that is not JSON, and with JSON that is no save: the notice says so and the main menu stays.
 //   offline         the browser goes offline: the notice says how to go on; back online, it goes.
-//   boot failure    the 3D world cannot start (a browser with no WebGL): the boot screen stays and covers the menu, says why and what to try,
+//   boot failure    the 3D world cannot start (a browser with no WebGL): the dark room stays and covers the menu, says why and what to try,
 //                   and "Try again" reloads the page. Desktop and phone.
-//   starting        a game starts while its worker is held: "Starting…" with what to do next.
-//   start failure   the held worker fails to load: the notice says to reload, and the main menu comes back.
+//   starting        a game starts while its worker is held: "Starting…" over the dark room.
+//   start failure   the held worker fails to load: the notice says to try again, and the main menu comes back.
 //   crash           the crash panel (the report is set through the app's own store, as a sim crash does) and its way out: Close.
 //   failed export   the browser refuses the download (Menu, Files, Export game): the notice says the save is unchanged and what to try, and
 //                   trying again saves the file.

@@ -42,9 +42,8 @@ export const CITY_LAYERS: readonly (readonly [string, string])[] = [
 const SHOW_MS = 250;
 
 /**
- * The panel's width cap. The main menu is centred (`.mainmenu`, ui.css) and its buttons are `clamp(13rem, 24vw, 17rem)` wide, so their left
- * edge is at least 50vw - 8.5rem. The panel is border-box, so this cap includes its padding. Its right edge is at the cap plus its 0.25rem
- * left offset: 50vw - 9.25rem, which leaves 0.75rem (12px at 16px) before the button. Any width of the window.
+ * The panel's width cap. In a window that is wider than high the main menu stands right of the middle (`--mm-x`, menu.css). The panel is
+ * border-box, so this cap includes its padding. Its right edge is at the cap plus its 0.25rem left offset: 50vw - 9.25rem.
  */
 export const PANEL_MAX_WIDTH = 'calc(50vw - 9.5rem)';
 

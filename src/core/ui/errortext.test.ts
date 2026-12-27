@@ -2,7 +2,7 @@
 // larger for facts that decide an action"). The messages that tell the player what to do next are never small print:
 //   - the notice (`.notice`: bad file, failed export, offline, a game that would not start) and the hint toast (`.toast`),
 //   - the crash screen's message (`.modal .pplain` "It is paused..." and `.crash-line`, the headline),
-//   - the Starting line (`.starting`),
+//   - the line under the game's name on the main menu: how far the load is, or that a game starts (`.mm-stage`),
 //   - the boot failure's help text and its Try again button (index.html `#boot.fail .boot-help`, `.boot-retry`).
 // The agreed floor is MIN_REM. The test reads the style sheet as text (no DOM), so it checks the rule, not a computed style: the browser test
 // (src/app/errors.browser.test.ts) checks the computed size on the real page.
@@ -36,7 +36,7 @@ const MIN_REM = 1;
 const MIN_CONTRAST = 4.5;
 
 // The sheets in the order the page loads them (Hud.tsx imports shell.css after ui.css), so the later rule wins as it does in the browser.
-const css = ['tokens.css', 'ui.css', 'shell.css']
+const css = ['tokens.css', 'menu.css', 'ui.css', 'shell.css']
   .map((name) => fs.readFileSync(`${ROOT}src/core/ui/${name}`, 'utf8'))
   .join('\n')
   .replaceAll(/\/\*[\s\S]*?\*\//gu, '');
@@ -194,8 +194,8 @@ describe('the text of a message that decides an action is 1 rem or larger', () =
     expect(sizeProblems(css, 'the crash headline', (s) => s === '.crash-line')).toStrictEqual([]);
   });
 
-  it('the Starting line', () => {
-    expect(sizeProblems(css, 'the Starting line', (s) => s === '.starting')).toStrictEqual([]);
+  it('the line under the name on the main menu', () => {
+    expect(sizeProblems(css, 'the line under the name', (s) => s === '.mm-stage')).toStrictEqual([]);
   });
 
   it('the boot failure: the help text and the Try again button do not shrink with a small screen', () => {

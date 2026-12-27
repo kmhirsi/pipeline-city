@@ -4,7 +4,7 @@
 //   1. offline: the browser goes offline on the main menu; the notice says so and says what to do (reload once back online).
 //   2. crash: the sim reports a crash in a running game; the crash screen says what happened, that it is paused, and offers copy,
 //      download and close; Close returns to the game.
-//   3. boot failure: no WebGL; the boot screen stays, says why in plain words, and shows Try again.
+//   3. boot failure: no WebGL; the dark room stays, says why in plain words, and shows Try again.
 //   4. Starting: after Start the menu is replaced by "Starting..." (a status line); when the world cannot start, the notice says to reload
 //      and the menu is back (no dead end).
 //   5. a corrupt file: a notice with a next step, and the main menu stays (it never opens the Load confirm screen).
@@ -388,7 +388,7 @@ describe.skipIf(!GATE)('error and offline states in the browser (ticket #45)', (
   );
 
   it(
-    '3. boot failure (no WebGL): the boot screen stays, says why in plain words, tells what to try, and shows Try again',
+    '3. boot failure (no WebGL): the dark room stays, says why in plain words, tells what to try, and shows Try again',
     async () => {
       const { page } = await openMenu(
         { width: 390, height: 844 },
@@ -436,7 +436,7 @@ describe.skipIf(!GATE)('error and offline states in the browser (ticket #45)', (
   );
 
   it(
-    '4b. Starting, and the world cannot start: the notice says to reload and try again, and the menu is back',
+    '4b. Starting, and the world cannot start: the notice says to try again, and the menu is back',
     async () => {
       const { page } = await openMenu({ width: 1280, height: 720 }, async (ctx) => {
         await ctx.route(/\/worker\/worker\.ts/u, async (route) => route.abort());
@@ -445,7 +445,7 @@ describe.skipIf(!GATE)('error and offline states in the browser (ticket #45)', (
       await page.waitForSelector('.notice[role="alert"]', { timeout: BOOT_MS });
       const said = await textOf(page, '.notice');
       expect(said).toMatch(/could not start/iu);
-      expect(said).toMatch(/reload the page and try again/iu);
+      expect(said).toMatch(/try again, or use another browser/iu);
       await expectOneRem(page, '.notice', 'the could-not-start notice');
       await expect(page.locator('.starting').count(), 'Starting is gone').resolves.toBe(0);
       await page.waitForSelector('button.mm-btn:has-text("New game")');

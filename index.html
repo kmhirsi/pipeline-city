@@ -80,29 +80,46 @@
         opacity: clamp(0, (var(--boot) - var(--at)) * 999, 1);
         transition: opacity 1.4s cubic-bezier(0.3, 0, 0.2, 1);
       }
+      /* (the lamp and its pool on the desk; the screen and the PC; the lantern; the picture on the wall) */
       .lit.desk {
         --at: 0.12;
-        mask: radial-gradient(ellipse 24% 50% at 14% 66%, #000 55%, transparent);
+        mask:
+          radial-gradient(ellipse 17% 20% at 17% 82%, #000 50%, transparent),
+          radial-gradient(ellipse 4% 9% at 17% 51%, #000 60%, transparent);
       }
       .lit.pc {
         --at: 0.3;
-        mask: radial-gradient(ellipse 15% 46% at 43% 57%, #000 55%, transparent);
+        mask:
+          radial-gradient(ellipse 13% 24% at 26% 61%, #000 70%, transparent),
+          radial-gradient(ellipse 14% 40% at 45% 66%, #000 60%, transparent);
       }
       .lit.lantern {
-        --at: 0.37;
-        mask: radial-gradient(ellipse 34% 82% at 59% 86%, #000 30%, transparent);
+        --at: 0.5;
+        mask: radial-gradient(ellipse 24% 74% at 61% 96%, #000 30%, transparent);
       }
       .lit.picture {
-        --at: 0.55;
-        mask: radial-gradient(ellipse 30% 62% at 90% 6%, #000 40%, transparent);
+        --at: 0.68;
+        mask: radial-gradient(ellipse 26% 62% at 92% 14%, #000 40%, transparent);
       }
       .lit.all {
         --at: 0.85;
       }
       @media (orientation: portrait) {
         .boot-room {
-          width: max(100vw, 64.923vh);
-          aspect-ratio: 844 / 1300;
+          width: max(80vh, 100vw);
+          aspect-ratio: 0.8;
+        }
+        .lit.desk {
+          mask: radial-gradient(ellipse 26% 12% at 8% 97%, #000 50%, transparent);
+        }
+        .lit.pc {
+          mask: radial-gradient(ellipse 40% 26% at 34% 86%, #000 60%, transparent);
+        }
+        .lit.lantern {
+          mask: radial-gradient(ellipse 30% 60% at 84% 98%, #000 30%, transparent);
+        }
+        .lit.picture {
+          mask: radial-gradient(ellipse 80% 34% at 80% 4%, #000 40%, transparent);
         }
       }
       .boot-col {

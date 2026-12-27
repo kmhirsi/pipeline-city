@@ -228,39 +228,27 @@ Live data used on several screens:
 - Build line: "build " + the short git hash of the build (`__BUILD__`, IMPLEMENTATION.md step 3).
 - Saved builds count: "3 saved builds" (`n saved builds`, "1 saved build", or "no saved builds"). Gallery count: "75 parts" (the live count of parts in the Gallery list: 17 groups, the case and board tiers, then one group per kind, see `galleryGroups()` in `shopdata.ts`). The mocks show "64 parts"; that is an older count and the live value wins.
 
-### 5.1 Main menu (`01-main-menu-v2-desktop.png`, `-phone.png`)
-- Backdrop: the live room behind the main menu, as today. Surface: `--scrim-menu`.
-- Wordmark "PIPELINE" / "CITY" on two lines, `--t-display-lg` (108 / 100) ink; strip after "CITY": cell 1 violet, cells 2 to 5 graphite, no cyan cell. The lit trace leaves the bottom of cell 1 (desktop x 447, y 281) and runs to the IF chip (Appendix A gives the polyline). Build line Mono `--t-xs` mute under the wordmark: "build 7f56e17" *(sample)*.
-- Spine, desktop x 96, phone x 1.6 rem (rows 504 px wide on desktop, 33.6 rem on phone):
+### 5.1 Main menu (design A, chosen by the owner on 2026-12-27; replaces the mocks 01 and 02)
+The menu is the player's own room at night. The camera looks at the plain wall beside the desk. The words stand on that wall; the PC, the lamps and the window stand next to them. There is no surface: no scrim, no panel, no strip.
+- Name: "PIPELINE CITY", IBM Plex Sans Condensed SemiBold, ink. Under it the state: the load's stage, then "build " + the short git hash.
+- The trace: one hairline from the name through a node at each row. It fills with the load. Only the focused row's node is `--c-focus`; no other thing is cyan.
+- Rows, in this order: "Continue" (large, meta: the save summary), "New game", "Build my PC", "Gallery", "Previous save" (only while the copy exists), "Load file", "Settings".
+- Places: in vh from the middle of the window, one set for a wide window and one for a tall one (`--mm-` in `src/core/ui/menu.css`). The page's first frame (`index.html`) has the same places.
+- Tall window (390 x 844): the rows stand on the night sky and the wall, the PC stands under them.
+- Behaviour: "Continue" lets the saved game, which already stands behind the menu, go on: the camera moves from the menu's view to the desk in one go. "New game" opens 04, "Build my PC" 07, "Gallery" 08, "Load file" the file picker then 05, "Settings" 06.
 
-| Tag | Row | Copy | Desktop y | Phone y |
-|---|---|---|---|---|
-| IF (focused) | Hero | "Continue" + meta save summary | 622 | 50.13 |
-| ID | Normal | "New game" + "campaign · sandbox" | 717 | 56 |
-| EX | Normal | "Build my PC" + saved builds count | 777 | 59.73 |
-| MEM | Normal | "Gallery" + Gallery count | 838 | 63.47 |
-| WB | Utility | "Load file"  "Settings" | 898 | 67.2 |
-- Hints (desktop only) Mono `--t-xs` mute at x 165, y 967: "↑ ↓ move   Enter open   Esc back" (three spaces between pairs).
-- No test point on 01 (the approved mock has none).
-- Wordmark on phone: glyph boxes from y 34.2 rem ("PIPELINE") and 38.8 rem ("CITY"), build line at y 45.67 rem (Appendix A).
-- Behaviour: "Continue" resumes the autosave. "New game" opens 04. "Build my PC" opens 07, "Gallery" opens 08, "Load file" opens the file picker then 05, "Settings" opens 06. The current "Sandbox" row is removed (Sandbox lives in New game).
+### 5.2 Main menu, no save
+As 5.1 without "Continue"; "New game" is the large row and has the focus. A first PC stands on the desk, off, with its side open.
 
-### 5.2 Main menu, no save (`02-main-menu-nosave-v2-*`)
-Same as 01 without "Continue":
-| Tag | Row | Copy | Desktop y | Phone y |
-|---|---|---|---|---|
-| IF (focused) | Hero | "New game" + "Campaign or sandbox" | 682 | 808 |
-| ID | Normal | "Build my PC" + saved builds count | 777 | see App. A |
-| EX | Normal | "Gallery" + Gallery count | 838 | see App. A |
-| MEM | Utility | "Load file"  "Settings" | 898 | see App. A |
-Test point rule: the spine ends in K5 "TP1" on desktop only, as on this screen's mock. Phone screens show no test point.
+### 5.3 Loading (replaces the mock 03)
+- There is no loading screen. The first paint is a sharp still from the menu's own camera with the lamps out. The desk lamp, the PC, the lantern, the picture and then the whole room come on as the load passes their share. Then the live room takes the still's place: it is the same picture.
+- The name, the trace and the rows are there from the start. "Build my PC" and "Gallery" are disabled bubbles (§4.2) with the meta "after loading" until the 3D world is ready. A game chosen before that starts when the load ends.
+- The start of a new game or of a loaded file: the lamps go down, the room changes in the dark, the lamps come up as the camera moves in. No card, no spinner.
+- Failure: the dark room stays. A short message in the menu's place says what failed, with "Try again".
+- How it works, and how to take the stills again: `docs/render/load.md`, "The menu is the room" and "The stills".
 
-### 5.3 Loading (`03-loading-v2-*`)
-- Shown while the 3D world boots (before `booted`). Backdrop: the boot still as today. Surfaces: `--veil-loading` then `--scrim-menu`.
-- Wordmark as 01. The build line becomes the boot status: `<stage label> · <pct> %`, for example "Lighting the room · 62 %" (labels from `bootStage()` calls, then "Ready").
-- Strip: cell n (2 to 5) turns `--c-ink` when the boot share ≥ (n − 1) × 0.2. At 62 %, cells 2, 3 and 4 are ink. Cell 1 stays violet.
-- Rows as 01 (or 02 when there is no save). "Build my PC" and "Gallery" are disabled bubbles (§4.2) with the meta "after loading". Test point rule: desktop only, as on 02 (the spine ends in K5 "TP1"). Phone shows none.
-- No progress bar, no bottom bar. `index.html` shows only the `--c-void` page and the static wordmark (same position and size as 01) before the app mounts.
+### 5.3a The menu's screens (04, 05, 06 opened from the main menu)
+They stand in the menu's column on the same wall, with the room's lamps down (`src/core/ui/wall.css`). The words, the controls and the behaviour of 5.4 to 5.6 stay. Their surfaces (`--scrim-wide`, `--scrim-menu`) and the strip go. Opened in a game, they are the windows of the game's UI.
 
 ### 5.4 New game (`04-new-game-v2-*`)
 - Backdrop: the live room. Surface: `--scrim-wide`. Opens on the last mode played.
@@ -464,7 +452,7 @@ Proposed in this package, not in the mocks. Check each with the owner before the
 - Empty shelf for a kind: one Mono line in mute, "none yet". Wording to confirm.
 - Boot failure: no design yet. The Loading screen (03) keeps its build line; the failure text and its actions are open (KNOWN-ISSUES 12).
 - Offline: the menus work. The only network state is the NET chip in the HUD. Verify during the work (KNOWN-ISSUES 12).
-- Crash panel and starting screen keep their current wording; only their surfaces change.
+- Crash panel keeps its current wording; only its surface changes.
 
 ### 5.15 Not covered by this package
 - Audio: no audio design is in scope. Sounds, music and volume keep their current behaviour and controls.
@@ -565,8 +553,8 @@ Every screen change reads as the trace growing from where you were to where you 
 |---|---|---|
 | Focus moves on a spine or rail | The chip slides to the new tag; the lit trace grows or shrinks with it | 120 ms, `--ease` |
 | Value changes in a branch | The lit leg retracts to the tag and extends to the new value; values swap ink and mute | 120 ms |
-| Main menu → sub-screen | 1) the chosen row's chip flashes once (80 ms); 2) the lit trace runs from the chip back up the spine to the matching strip cell, which turns cyan; 3) the wordmark cross-fades into the display title in the same box (160 ms), strip and scrim stay put; 4) the new lit trace draws from that cell to the new focus (240 ms); rows fade in 40 ms apart behind the trace head | about 480 ms total |
-| Sub-screen → back | The reverse: the trace retracts into the cell, the title cross-fades back to the wordmark, the cell returns to graphite | about 360 ms |
+| Main menu → sub-screen | The room's lamps go down; the screen takes the menu's place in the same column | about 600 ms |
+| Sub-screen → back | The reverse: the lamps come up, the menu returns with the focus on the row that opened the screen | about 600 ms |
 | Commit (WB) | The WB chip fills, the lit trace runs to the screen edge, then the next screen starts | 240 ms |
 | Studio enter (Build, Gallery) | Title and spine as above; Gallery K1 brackets draw corner by corner (60 ms each); the 3D subject fades in | 160 ms |
 | Pause open | The speed rail's ink moves to "Pause"; the clock stops; the ramp fades in; title and spine draw from cell 1 | 160 ms |
@@ -574,7 +562,7 @@ Every screen change reads as the trace growing from where you were to where you 
 | Tutorial step | The Mono meta types in (20 ms per character, capped at 300 ms), the title fades in, then the lit trace draws from "Next" to the target | 240 ms |
 | Build flyout | Opens with a 120 ms slide from the rail (transform only); closes the same | 120 ms |
 | Loading | Strip cells turn ink one per boot stage | instant |
-`prefers-reduced-motion: reduce`: every duration is 0, no typing, no drawing; end states appear at once (`tokens.css` sets the durations to 0). The 3D camera never moves for a menu change. Animate `opacity`, `transform` and SVG `stroke-dashoffset` only.
+`prefers-reduced-motion: reduce`: every duration is 0, no typing, no drawing; end states appear at once (`tokens.css` sets the durations to 0). The 3D camera moves only between the menu and a game. Animate `opacity`, `transform` and SVG `stroke-dashoffset` only.
 
 ---
 
@@ -622,7 +610,7 @@ Every screen change reads as the trace growing from where you were to where you 
 |---|---|---|---|---|---|---|---|
 | Menu scrim, desktop / phone | 14.0 / 14.3 | 8.1 / 8.3 | 10.9 / 11.1 | 10.4 / 10.7 | 5.6 / 5.7 | 13.2 / 13.5 | 6.2 / 6.3 |
 | Wide scrim, desktop / phone | 13.8 / 14.0 | 8.1 / 8.1 | 10.8 / 10.9 | 10.4 / 10.4 | 5.5 / 5.6 | 13.1 / 13.2 | 6.1 / 6.2 |
-| Loading | 15.7 | 9.1 | 12.2 | 11.7 | 6.3 | 14.8 | 7.0 |
+| Loading | The trace fills and the lamps come on with the load (§5.3) | with the load |
 | In-game edge tab or ramp (86 % `#0a0a0c`), over pure white | 11.5 | 6.7 | 9.0 | 8.6 | 4.6 | 10.9 | 5.1 |
 | `--c-studio` `#111113` | 15.7 | 9.1 | 12.2 | 11.7 | 6.3 | 14.8 | 7.0 |
 Contrast exceptions: none.

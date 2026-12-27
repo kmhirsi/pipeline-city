@@ -109,10 +109,10 @@ describe('panels', () => {
   });
 
   it('the Build my PC row does not play a transition cue over the open cue', () => {
-    // (the menu rows share one button: only New game and Gallery name a transition)
-    expect(src('src/core/ui/panels/mainMenuParts.tsx')).toContain(
-      "data-cue-next={r.key === 'new' || r.key === 'gallery' ? 'ui_transition_in' : undefined}",
-    );
+    // (the menu rows share one button: a row that opens a screen names the transition, `opens`)
+    const rows = src('src/core/ui/panels/menuRows.ts');
+    expect(rows).toMatch(/opens: true,\s*run: \(\) => \{\s*galleryOpen/u);
+    expect(rows).not.toMatch(/opens: true,\s*run: \(\) => \{\s*buildOpen/u);
   });
 
   // The machine list has no close X of its own: the Build flyout's X closes it. The Paused menu closes with Resume (ui_back).

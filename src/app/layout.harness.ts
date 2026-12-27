@@ -132,8 +132,8 @@ export async function openBooted(
   page.setDefaultTimeout(STEP_MS);
   try {
     await page.goto(dev.url, { timeout: LOAD_MS });
-    await page.waitForSelector('.pl-row', { timeout: LOAD_MS });
-    await page.waitForFunction(() => document.querySelectorAll('.pl-row:disabled').length === 0, null, {
+    await page.waitForSelector('.mm-btn', { timeout: LOAD_MS });
+    await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
       timeout: BOOT_MS,
     });
   } catch (error) {

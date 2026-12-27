@@ -1,0 +1,705 @@
+/* The screens of the main menu on the wall (docs/UI.md "The main menu"): New game, Settings, the load question and a notice stand in the menu's own column, over
+   the same room with its lamps down (`app/menu/lamps.ts`). They keep their words and controls; the window, its frame and the scrim are the game's (shell.css). One
+   look for all: the name in caps, a trace with a node at each choice, ink for what is chosen, cyan for the focus alone. Imported after shell.css. */
+
+#hud:has(> .mainmenu:not(.gone)) {
+  /* ---------- The column ---------- */
+
+  .pl-menu:is(.newgame, .settings, .loadconfirm) {
+    display: block;
+    padding: 0;
+    background: none;
+  }
+
+  :is(.ng-win, .sw-win, .loadconfirm .pl-stack) {
+    position: absolute;
+    left: var(--mm-x);
+    top: var(--mm-top);
+    bottom: 4vh;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: var(--mm-w);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    clip-path: none;
+    color: var(--c-ink);
+    animation: mm-late 0.35s ease 0.15s backwards;
+  }
+
+  :is(.ng-win, .sw-win)::before,
+  .k-head::after,
+  .k-head-ico,
+  .ng-check svg,
+  .sw-tab svg,
+  .pl-trace,
+  .pl-strip,
+  .pl-hints,
+  .pl-tag svg,
+  .pl-facts svg,
+  .sw-foot svg {
+    display: none;
+  }
+
+  /* the name of the screen, as the game's */
+  .k-head {
+    display: block;
+    flex: none;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  :is(.k-title, .loadconfirm .pl-title) {
+    margin: 0;
+    font: 600 min(7.4vh, var(--mm-w) * 0.16) / 0.9 var(--f-cond);
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    color: var(--c-ink);
+  }
+
+  :is(.k-sub, .loadconfirm .pl-meta) {
+    max-width: none;
+    margin: 1.6vh 0 0;
+    font: 400 max(1.8vh, 1rem) / 1.4 var(--f-sans);
+    white-space: normal;
+    color: var(--c-mute);
+  }
+
+  /* (Back and Done say the same: this one stays for a mouse that looks for it at the corner) */
+  .k-close {
+    position: absolute;
+    right: 0;
+    top: 0;
+    border: 0;
+    background: none;
+    color: var(--c-mute);
+  }
+
+  /* ---------- The controls ---------- */
+
+  .k-seg {
+    border: 0;
+    background: none;
+  }
+
+  .k-seg > button {
+    min-width: 0;
+    height: 2.4rem;
+    padding: 0 max(1.3vh, 0.6rem);
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--mm-trace);
+    font: 500 max(1.7vh, 0.95rem) / 1 var(--f-sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-mute);
+  }
+
+  .k-seg > button.on {
+    background: none;
+    box-shadow: inset 0 -0.16rem 0 var(--c-ink);
+    color: var(--c-ink);
+  }
+
+  :is(.k-seg > button, .sw-tab):focus-visible {
+    outline: none;
+    box-shadow: inset 0 -0.16rem 0 var(--c-accent);
+    color: var(--c-accent);
+  }
+
+  /* an answer: a row with a node, as on the menu */
+  .k-foot {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .k-foot .k-btn,
+  .loadconfirm .pl-row {
+    position: relative;
+    display: block;
+    flex: none;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: var(--mm-gap) 0 var(--mm-gap) var(--mm-in);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    outline: none;
+    font: 600 var(--mm-row) / 1 var(--f-cond);
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+    color: var(--c-ink);
+  }
+
+  .k-foot .k-btn::before,
+  .loadconfirm .pl-tag {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(var(--mm-gap) + (var(--mm-row) - var(--mm-node)) / 2);
+    display: block;
+    width: var(--mm-node);
+    height: var(--mm-node);
+    border: 0;
+    background: #0a0b12;
+    box-shadow: inset 0 0 0 max(0.2vh, 1px) rgb(226 234 255 / 65%);
+  }
+
+  .k-foot .k-btn:is(:hover, :focus-visible)::before,
+  .loadconfirm .pl-chip .pl-tag {
+    background: var(--c-accent);
+    box-shadow: 0 0 1.6vh rgb(59 227 255 / 60%);
+  }
+
+  /* ---------- New game ---------- */
+
+  .newgame .ng-body {
+    display: block;
+    flex: 0 1 auto;
+    margin-top: 3vh;
+    padding: 0;
+    overflow: hidden auto;
+  }
+
+  .ng-modes,
+  .newgame .ng-foot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* the trace, from the first choice to the last */
+  .ng-modes::before,
+  .ng-opt::before,
+  .newgame .ng-foot::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--mm-node) / 2);
+    top: 2vh;
+    bottom: 0;
+    width: max(0.2vh, 1px);
+    margin-left: calc(max(0.2vh, 1px) / -2);
+    background: var(--mm-trace);
+  }
+
+  .ng-card {
+    display: block;
+    width: 100%;
+    padding: 0 0 2.6vh var(--mm-in);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    outline: none;
+    color: var(--c-mute);
+  }
+
+  .ng-card > span {
+    display: block;
+  }
+
+  .ng-card .ng-art {
+    display: none;
+  }
+
+  .ng-card .ng-check {
+    top: calc((var(--mm-hero) - var(--mm-node)) / 2);
+    right: auto;
+    left: 0;
+    width: var(--mm-node);
+    height: var(--mm-node);
+    border: 0;
+    background: #0a0b12;
+    box-shadow: inset 0 0 0 max(0.2vh, 1px) rgb(226 234 255 / 65%);
+  }
+
+  .ng-card.on .ng-check {
+    background: var(--c-ink);
+  }
+
+  .ng-card:focus-visible .ng-check {
+    background: var(--c-accent);
+    box-shadow: 0 0 1.6vh rgb(59 227 255 / 60%);
+  }
+
+  .ng-card .ng-name {
+    margin: 0;
+    font: 600 var(--mm-hero) / 1 var(--f-cond);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-mute);
+  }
+
+  .ng-card .ng-line {
+    margin: 1vh 0 0;
+    font: 400 max(1.85vh, 1rem) / 1.4 var(--f-sans);
+    color: inherit;
+  }
+
+  .ng-card .ng-facts {
+    margin: 0.8vh 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .ng-card .ng-fact {
+    gap: 1vh;
+    padding: 0.35vh 0;
+    font: 400 max(1.7vh, 0.95rem) / 1.35 var(--f-sans);
+    color: inherit;
+  }
+
+  .ng-card .ng-fact svg {
+    color: inherit;
+  }
+
+  .ng-card:is(.on, :hover) .ng-name,
+  .ng-card.on {
+    color: var(--c-ink);
+  }
+
+  .ng-opt {
+    position: relative;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.4rem;
+    padding: 1.6vh 0 1.6vh var(--mm-in);
+    border: 0;
+    background: none;
+  }
+
+  .ng-opt::before {
+    top: 0;
+  }
+
+  .ng-opt .ng-opt-text {
+    flex: 1 1 14rem;
+  }
+
+  .ng-opt-label {
+    font: 600 var(--mm-row) / 1.1 var(--f-cond);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-ink);
+  }
+
+  .ng-opt-help {
+    font: 400 max(1.6vh, 0.9rem) / 1.4 var(--f-sans);
+    color: var(--c-mute);
+  }
+
+  .ng-win .ng-opt .k-seg > button {
+    min-width: 0;
+    height: 2.4rem;
+    padding: 0 max(1.3vh, 0.6rem);
+    font: 500 max(1.7vh, 0.95rem) / 1 var(--f-sans);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* the answers: Start first, large; what it replaces is said right over it */
+  .newgame .ng-foot {
+    padding-top: 1.6vh;
+  }
+
+  .newgame .ng-foot::before {
+    top: 0;
+    bottom: calc(var(--mm-gap) + var(--mm-row) / 2);
+  }
+
+  .newgame .ng-replaces {
+    order: 1;
+    flex: none;
+    margin: 0;
+    padding-left: var(--mm-in);
+    font: 400 max(1.7vh, 0.95rem) / 1.35 var(--f-sans);
+  }
+
+  .newgame .ng-foot .ng-start {
+    order: 2;
+    height: auto;
+    padding: var(--mm-gap) 0 var(--mm-gap) var(--mm-in);
+    background: none;
+    font-size: var(--mm-hero);
+    color: var(--c-ink);
+  }
+
+  .newgame .ng-foot .ng-start::before {
+    top: calc(var(--mm-gap) + (var(--mm-hero) - var(--mm-node)) / 2);
+  }
+
+  .newgame .ng-foot .ng-start::after {
+    display: none;
+  }
+
+  .newgame .ng-foot .ng-start.bad {
+    background: none;
+    color: #ff8b9f;
+  }
+
+  .newgame .ng-foot .ng-cancel {
+    order: 3;
+    height: auto;
+  }
+
+  /* ---------- The load question ---------- */
+
+  .loadconfirm .pl-head {
+    padding: 0;
+  }
+
+  .loadconfirm .pl-facts {
+    width: auto;
+    max-width: none;
+    margin: 3vh 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 400 max(1.85vh, 1rem) / 1.4 var(--f-sans);
+    color: var(--c-ink);
+  }
+
+  .loadconfirm .pl-facts b {
+    font: 400 max(1.85vh, 1rem) / 1.4 var(--f-sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-mute);
+  }
+
+  .loadconfirm .pl-spine {
+    display: block;
+    width: auto;
+    margin: 3vh 0 0;
+  }
+
+  .loadconfirm .pl-spine::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--mm-node) / 2);
+    top: 2vh;
+    bottom: calc(var(--mm-gap) + var(--mm-row) / 2);
+    width: max(0.2vh, 1px);
+    margin-left: calc(max(0.2vh, 1px) / -2);
+    background: var(--mm-trace);
+  }
+
+  .loadconfirm .pl-row .pl-text {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .loadconfirm .pl-row .pl-label {
+    font: 600 var(--mm-row) / 1 var(--f-cond);
+    color: var(--c-ink);
+  }
+
+  .loadconfirm .pl-row.bad .pl-label {
+    color: #ff8b9f;
+  }
+
+  .loadconfirm .pl-row .pl-meta-row {
+    margin-left: 1.6vh;
+    font: 500 var(--mm-small) / 1.3 var(--f-mono);
+    color: var(--c-mute);
+  }
+
+  /* ---------- Settings ---------- */
+
+  .sw-main {
+    flex-direction: column;
+    margin-top: 2.4vh;
+  }
+
+  .sw-rail {
+    flex-flow: row wrap;
+    gap: 0 max(2vh, 0.9rem);
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .sw-tab {
+    flex: none;
+    flex-direction: row;
+    height: 2.8rem;
+    padding: 0;
+    font: 600 max(2.5vh, 1.15rem) / 1 var(--f-cond);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-mute);
+  }
+
+  .sw-tab.on {
+    background: none;
+    box-shadow: inset 0 -0.16rem 0 var(--c-ink);
+    color: var(--c-ink);
+  }
+
+  .sw-list {
+    padding: 0.8vh 0 1vh;
+  }
+
+  .sw-row {
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    min-height: 0;
+    padding: 1.5vh 0;
+    border-bottom: 1px solid rgb(226 234 255 / 12%);
+    background: none;
+    box-shadow: none;
+  }
+
+  .sw-row .sw-name {
+    flex: 1 1 13rem;
+  }
+
+  .sw-row .sw-name b {
+    font: 600 max(2.1vh, 1.05rem) / 1.2 var(--f-sans);
+    color: var(--c-ink);
+  }
+
+  .sw-row:is(.at, :focus-visible) .sw-name b {
+    color: var(--c-accent);
+  }
+
+  .sw-help {
+    font: 400 max(1.6vh, 0.9rem) / 1.4 var(--f-sans);
+    color: var(--c-mute);
+  }
+
+  .sw-win .k-seg.sw-vals > button {
+    min-width: 0;
+    height: 2.4rem;
+    padding: 0 max(1.2vh, 0.6rem);
+    font: 500 max(1.7vh, 0.95rem) / 1 var(--f-sans);
+  }
+
+  .sw-track {
+    flex: 1 1 9rem;
+    width: auto;
+    max-width: 15rem;
+  }
+
+  .sw-fill {
+    background: var(--c-ink);
+    box-shadow: none;
+  }
+
+  .sw-thumb {
+    border: 0;
+  }
+
+  .sw-go {
+    border: 0;
+    color: var(--c-ink);
+  }
+
+  .sw-now {
+    border: 0;
+    border-top: 1px solid var(--mm-trace);
+    background: none;
+  }
+
+  .sw-win p.sw-now > span {
+    padding: 1.4vh 0;
+  }
+
+  .sw-win p.sw-now > span + span {
+    border: 0;
+  }
+
+  .sw-now i {
+    font: 400 max(1.6vh, 0.9rem) / 1 var(--f-sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--c-mute);
+  }
+
+  /* one line: Done as a row of the menu, and the two tools beside it, quieter */
+  .sw-win .sw-foot {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0 max(3vh, 1.2rem);
+    padding-top: 1vh;
+  }
+
+  .sw-win .sw-foot .k-btn {
+    height: auto;
+    margin: 0;
+    padding: var(--mm-gap) 0;
+    font: 500 max(1.85vh, 1rem) / 1 var(--f-sans);
+    color: var(--c-mute);
+  }
+
+  .sw-win .sw-foot .k-btn:not(.pl-back)::before {
+    display: none;
+  }
+
+  .sw-win .sw-foot .k-btn:not(.pl-back):is(:hover, :focus-visible) {
+    box-shadow: inset 0 -0.16rem 0 var(--c-accent);
+    color: var(--c-ink);
+  }
+
+  .sw-win .sw-foot .pl-back {
+    order: -1;
+    margin-right: auto;
+    padding: var(--mm-gap) 0 var(--mm-gap) var(--mm-in);
+    font: 600 var(--mm-row) / 1 var(--f-cond);
+    color: var(--c-ink);
+  }
+
+  /* ---------- A notice, at the foot of the column ---------- */
+
+  .stack.over-menu {
+    inset: auto auto 14vh var(--mm-x);
+    align-items: stretch;
+    width: var(--mm-w);
+    padding: 0;
+  }
+
+  .stack.over-menu .notice {
+    width: auto;
+    max-width: none;
+    padding: 1.4vh 0;
+    border: 0;
+    border-top: 1px solid var(--mm-trace);
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    font: 400 max(1.85vh, 1rem) / 1.45 var(--f-sans);
+    color: var(--c-ink);
+  }
+
+  .stack.over-menu .notice::before {
+    display: none;
+  }
+}
+
+/* A tall window: the column lies on the window, the city and the PC, so the whole picture goes darker under a screen */
+@media (orientation: portrait) {
+  #hud:has(> .mainmenu:not(.gone)) {
+    .pl-menu:is(.newgame, .settings, .loadconfirm) {
+      background: rgb(6 8 18 / 72%);
+    }
+
+    :is(.k-title, .loadconfirm .pl-title) {
+      font-size: min(13vw, 7vh);
+    }
+
+    .newgame .ng-foot .ng-start {
+      font-size: min(var(--mm-hero), 7.6vw);
+    }
+
+    .sw-row .sw-name {
+      flex: 1 0 100%;
+    }
+
+    .stack.over-menu {
+      bottom: 5vh;
+    }
+  }
+}
+
+/* A phone: only the chosen way to play lists its facts */
+@media (width <= 48em), (height <= 30rem) {
+  #hud:has(> .mainmenu:not(.gone)) {
+    .ng-card:not(.on) .ng-facts {
+      display: none;
+    }
+
+    .newgame .ng-replaces {
+      white-space: normal;
+    }
+
+    .loadconfirm .pl-facts {
+      flex-direction: column;
+      gap: 1vh;
+    }
+
+    .loadconfirm .pl-facts p {
+      flex-wrap: nowrap;
+      align-items: baseline;
+    }
+
+    .loadconfirm .pl-facts span {
+      flex-basis: auto;
+    }
+  }
+}
+
+/* A phone on its side: the head is one line and the answers another, so the list between them has room; its foot fades where it goes on */
+@media (orientation: landscape) and (height <= 30rem) {
+  #hud:has(> .mainmenu:not(.gone)) {
+    .k-sub,
+    .sw-now {
+      display: none;
+    }
+
+    .newgame .ng-body,
+    .sw-main {
+      margin-top: 1.5vh;
+    }
+
+    .newgame .ng-body,
+    .sw-list {
+      mask-image: linear-gradient(#000 calc(100% - 1.6rem), transparent);
+    }
+
+    .newgame .ng-foot {
+      flex-flow: row wrap;
+      align-items: baseline;
+      gap: 0 1.4rem;
+      padding-top: 1vh;
+    }
+
+    .newgame .ng-foot::before,
+    .newgame .ng-foot .ng-cancel::before {
+      display: none;
+    }
+
+    .newgame .ng-replaces {
+      flex: 1 0 100%;
+      font-size: 0.9rem;
+    }
+
+    .newgame .ng-foot .ng-start {
+      font-size: 1.5rem;
+    }
+
+    .newgame .ng-foot .ng-cancel {
+      padding-left: 0;
+    }
+
+    .stack.over-menu {
+      bottom: 2vh;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud:has(> .mainmenu:not(.gone)) :is(.ng-win, .sw-win, .loadconfirm .pl-stack) {
+    animation: none;
+  }
+}

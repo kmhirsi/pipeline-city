@@ -8,6 +8,7 @@
   --mm-w: calc(100vw - var(--mm-x) - 4vh);
   --mm-top: 8.4vh;
   --mm-name: min(11.5vh, var(--mm-w) * 0.27);
+
   /* from the trace to the words of a row */
   --mm-in: 4.4vh;
   --mm-row: max(3vh, 1.2rem);
@@ -177,7 +178,7 @@
 }
 
 /* a game was chosen: the rows go at once. The name stays while the world still loads; over a room that changes, only a line stands, if it takes its time */
-.mainmenu.starts .mm-rows > .mm-btn {
+#hud .mainmenu.starts .mm-btn {
   opacity: 0;
 }
 
@@ -228,6 +229,11 @@
 
   .mm-build {
     right: 7vw;
+  }
+
+  /* (the end of a row lies on the lit city) */
+  #hud .mm-btn:not(.hero, :disabled) .mm-meta {
+    display: none;
   }
 }
 

@@ -1753,18 +1753,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
 /* ---------- The menus: one column of rows ---------- */
 
-/* The main menu, the pause menu and the load question share a column: a title, a line of plain words, then rows. A row starts with an icon in a
+/* The pause menu and the load question share a column: a title, a line of plain words, then rows. A row starts with an icon in a
    cell; the lit trace runs from the title's strip to the cell of the chosen row. These rules sit over the older "Pipeline" rules of ui.css. */
 .pl-menu .pl-meta {
   max-width: 24rem;
   margin-top: 1.3rem;
   font: 400 1.05rem/1.45 var(--f-sans);
   color: var(--k-ink-2);
-}
-
-/* The main menu's line takes two lines, so the lit trace passes at its right. */
-.pl-menu.mainmenu .pl-meta {
-  max-width: 14.8rem;
 }
 
 /* (the rows sit over the trace layer: the lit trace passes behind the cells over the chosen row) */
@@ -1882,8 +1877,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   gap: 0.309rem;
 }
 
-.pl-hint kbd,
-.pl-go kbd {
+.pl-hint kbd {
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
@@ -1899,87 +1893,9 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   margin-right: 0.185rem;
 }
 
-/* The last save, on the main menu: one card with one Play. */
-.pl-menu .pl-row.cont {
-  min-height: 7.099rem;
-}
-
-.pl-menu .pl-row.cont::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 0 3.827rem;
-  background:
-    linear-gradient(315deg, var(--k-cyan-line) 0.62rem, transparent 0) border-box,
-    var(--k-plate);
-  border: 1px solid var(--k-cyan-line);
-  box-shadow: inset 0 0 1.6rem rgb(59 227 255 / 9%);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.864rem), calc(100% - 0.864rem) 100%, 0 100%);
-  transition: border-color var(--d-fast);
-}
-
-.pl-menu .pl-row.cont.pl-chip::before {
-  border-color: var(--k-cyan);
-}
-
-.pl-menu .pl-row.cont .pl-text {
-  position: relative;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.37rem;
-  padding: 0 1.235rem;
-  background: none;
-  box-shadow: none;
-}
-
-.pl-menu .pl-row.cont .pl-label {
-  font-size: 1.975rem;
-  color: var(--k-ink);
-}
-
 /* (the row under the pointer: after every row kind, because it is the heaviest of the label rules) */
 .pl-menu .pl-row:hover:not(:disabled) .pl-label {
   color: var(--k-ink);
-}
-
-.pl-menu .pl-row.cont .pl-meta-row {
-  margin-left: 0;
-  font-size: 0.926rem;
-  color: var(--k-ink-2);
-  text-align: left;
-}
-
-.pl-go {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.617rem;
-  height: 2.84rem;
-  margin-right: 1.111rem;
-  padding: 0 0.988rem 0 1.111rem;
-  background: var(--k-cyan);
-  box-shadow: var(--k-glow);
-  font: 600 0.988rem/1 var(--f-cond);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--k-cyan-ink);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.556rem), calc(100% - 0.556rem) 100%, 0 100%);
-}
-
-.pl-menu .pl-go kbd {
-  border-color: rgb(4 18 26 / 45%);
-  color: var(--k-cyan-ink);
-}
-
-/* The build's name: small, in the corner. */
-.pl-ver {
-  position: absolute;
-  right: 1.481rem;
-  bottom: 1.111rem;
-  margin: 0;
-  font: 500 0.679rem/1 var(--f-mono);
-  color: var(--k-ink-3);
 }
 
 /* A list that a row opens (Files, Help on the pause menu): plain rows under it. */
@@ -2115,19 +2031,6 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     row-gap: 0.741rem;
   }
 
-  .pl-menu.mainmenu .pl-stack {
-    padding-top: 3.6rem;
-    padding-bottom: 3rem;
-  }
-
-  .pl-menu.mainmenu .pl-title {
-    font-size: 4.6rem;
-  }
-
-  .pl-menu .pl-row.cont {
-    min-height: 5.6rem;
-  }
-
   .pl-menu.paused .pl-stack {
     padding-top: 6.8rem;
     padding-bottom: 1.6rem;
@@ -2179,8 +2082,6 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   }
 
   .pl-menu .pl-hints,
-  .pl-ver,
-  .pl-go kbd,
   .pl-menu .pl-row .pl-key {
     display: none;
   }
@@ -2227,42 +2128,6 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
   #hud:has(.pl-menu.paused) .hud-center {
     visibility: hidden;
-  }
-
-  /* The main menu: the title takes one line, and the column scrolls when the screen cannot hold the rows. The dark side is the left one, where
-     the column is. The line of words shows only while the game loads (it tells the progress). */
-  .pl-menu.mainmenu {
-    background: linear-gradient(90deg, rgb(3 5 9 / 90%) 0, rgb(3 5 9 / 78%) 24rem, rgb(3 5 9 / 0%) 44rem);
-  }
-
-  .pl-menu.mainmenu .pl-meta {
-    max-width: 19.5rem;
-    margin-top: 0.6rem;
-  }
-
-  .pl-menu.mainmenu:not(.loading) .pl-meta {
-    display: none;
-  }
-
-  .pl-menu.mainmenu .pl-stack {
-    padding: 1.2rem 1.6rem;
-    overflow-y: auto;
-  }
-
-  .pl-menu.mainmenu .pl-title {
-    font-size: var(--t-display-sm);
-  }
-
-  .pl-menu.mainmenu .pl-line {
-    display: inline;
-  }
-
-  .pl-menu.mainmenu .pl-line:first-child {
-    margin-right: 0.22em;
-  }
-
-  .pl-menu.mainmenu .pl-spine {
-    margin: 1.6rem 0 0;
   }
 }
 

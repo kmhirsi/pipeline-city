@@ -1,7 +1,7 @@
 // The error states of a game, for errors.e2e.mjs: starting and a start failure, the crash panel, a failed export, a corrupt file in a game.
 /// <reference path="../browser.d.ts" />
 import { check } from '../lib/run.mjs';
-import { BOOT_MS, exportFromMenu, judge, measure, menuShown, shot } from './page.mjs';
+import { BOOT_MS, exportFromMenu, judge, menuShown, shot } from './page.mjs';
 
 /**
  * @typedef {import('./page.mjs').Session} Session
@@ -25,21 +25,16 @@ export async function startFailure(open) {
   await s.page.waitForSelector('.pl-menu.newgame .pl-row.hero');
   await s.page.click('.pl-menu.newgame .pl-row.hero');
   await s.page.waitForSelector('.starting');
-  await judge(s, { sel: '.starting-text', label: 'starting', words: ['This takes a few seconds', 'reload the page'] });
-  const startingText = await measure(s.page, '.starting-text');
-  check(/^(?:Starting…|Getting the room ready…)/u.test(startingText?.text ?? ''), 'starting: it says what is going on');
-  const hint = await measure(s.page, '.starting-hint');
-  check(
-    hint !== null && hint.px >= hint.root - 0.01 && hint.ratio >= 4.5,
-    `starting: the next step is 1 rem and contrast ${hint?.ratio.toFixed(2)}:1`,
-  );
+  // (the line comes in when the lamps are down: menu.css)
+  await s.page.waitForTimeout(1600);
+  await judge(s, { sel: '.starting', label: 'starting', words: ['Starting…'], overPicture: true });
   await shot(s, 'starting');
   latch.release?.(null);
   await s.page.waitForSelector('.notice', { timeout: BOOT_MS });
   await judge(s, {
     sel: '.notice > span',
     label: 'start failure',
-    words: ['The game could not start', 'Reload the page'],
+    words: ['The game could not start', 'Your saves are safe', 'Try again'],
   });
   check((await s.page.locator('.starting').count()) === 0, 'start failure: "Starting…" is gone');
   check(await menuShown(s), 'start failure: the main menu is back, so the player can try again');

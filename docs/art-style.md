@@ -186,7 +186,7 @@ Rules (targets; all values are proposals (J)):
 
 ### Anti-references (the old look, including the withdrawn light-part exceptions)
 
-- `public/boot-still.jpg`: a sunny warm room (48.0 % warm pixels (R > B + 5), 0 % neon, wood tones `#413124`, `#593e23`).
+- `public/boot-still.jpg`: a sunny warm room. Done 2026-12-27: gone. The stills of `public/menu/` are the night room itself (`docs/render/load.md`, "The stills").
 - `public/stills/case0.webp`: was the cream case, mean L 231.6. Done 2026-11-16: the 3D case is the charcoal variant (§4; body and inner `#2a2d32`, plastic front `#1d1e22`, cage and buttons `#4e5360`, screws `#959aa3`), its still has mean L 57.8. The 2D shell art (`exteriorkit.ts` `STYLES[0]`, `devices.ts`, `psuBoxArt.ts`, `desk/props/caseTones.ts`) uses the same charcoals (checked by its tests only, no picture looked at).
 - Done 2026-11-16, the other three dark variants of §4 in 3D, stills baked again: `hdd0` (casting `#2a2d32`, cover `#4e5360`; mean L 191.4 → 131.2, its paper label stays white), `ram1` (plate `#4e5360`; 171.2 → 96.4), `cooler1` (fins `#4e5360`, base block `#2a2d32`; 166.5 → 107.1). All three meet C2 (≤ 140); `hdd0` and `cooler1` are above the dark default of 100.
 - `public/stills/hdd0.webp`: bright aluminium drive, mean L 191.4.
@@ -201,7 +201,7 @@ All stills are still lit warm-key and unpowered, so even the references are "par
 S ≈ hours, M ≈ days, L ≈ a week or more (J). The rework stays on hold until Khalil says go.
 
 1. **Room: night light and charcoal / graphite surfaces (L).** Cool night key (moon, city), neon fixtures first in `LIGHT_ORDER`, warm lamps as one or two practicals, oak and ash veneer replaced by the charcoal/graphite specs in §3. _Touches:_ `palette.ts` (`WALL`, `OAK`, `VENEER`, …), `room3d/`, `furniture/oak.ts` (`smokedOak`), `roomlights.ts`, `room/light.md` targets, **lightmap re-bake** (`tools/bake/`), screenshots per preset (`npm run shot -- out.png --preset Low|Medium|High`).
-2. **Boot still (S, after 1).** Re-shoot at night; replace `public/boot-still.jpg`. Fold the boot gradient `#8b5cff`→`#a68bff` in `index.html:21,32` at the same time (or with item 8).
+2. **Boot still.** Done 2026-12-27: `public/menu/`, taken by `npm run menustills`.
 3. **Instruction-class hues (S).** `--ld #9ab8ff` and `--st #a8ff55` in `ui.css` and `theme.ts`; update tests that hard-code the old amber/green class colours. Live die and pipeline art follow the tokens. Refresh `docs/art/cpu2-die-crop.png` once a die still exists with the new hues.
 4. **Dark / anodised variants of the light parts (M).** `case0`, `hdd0`, `ram1`, `cooler1` to the material specs in §4; re-render their stills; they must meet C2's dark default (40–100). _Touches:_ `case3d.ts` `LOOKS.oem`, `exterior.ts` `STYLES[0]`, `casedetail3d.ts` beige button, `drive3d.ts` `hddModel`, `ram3d.ts` `'low'` plate, `cooler3d.ts` `tower` fins.
 5. **Stills relight (S code + M re-render).** Cool key and neon rim in `viewer.ts` `studio`; `npm run stills` for all 71; check C1 and C2.
