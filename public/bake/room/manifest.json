@@ -1,8 +1,8 @@
 {
  "version": 1,
  "encoding": "rgbm-sqrt",
- "width": 1033,
- "height": 1245,
+ "width": 1142,
+ "height": 1342,
  "texelsPerMetre": 50,
  "samples": 16384,
  "groups": [
@@ -11,7 +11,7 @@
    "kind": "lamp",
    "file": "desk.png",
    "ktx2": "desk.ktx2",
-   "scale": 4.866198539733887,
+   "scale": 3.2334671020507812,
    "lead": 223047328.25021774
   },
   {
@@ -19,7 +19,7 @@
    "kind": "lamp",
    "file": "downlight.png",
    "ktx2": "downlight.ktx2",
-   "scale": 0.24511635303497314,
+   "scale": 0.14677627384662628,
    "lead": 924849525.4452969
   },
   {
@@ -27,7 +27,7 @@
    "kind": "lamp",
    "file": "floor.png",
    "ktx2": "floor.ktx2",
-   "scale": 0.31975069642066956,
+   "scale": 0.3375113904476166,
    "lead": 31166739.54789073
   },
   {
@@ -35,7 +35,7 @@
    "kind": "lamp",
    "file": "bedside.png",
    "ktx2": "bedside.ktx2",
-   "scale": 2.481837272644043,
+   "scale": 2.8564629554748535,
    "lead": 31166739.54789073
   },
   {
@@ -43,7 +43,7 @@
    "kind": "lamp",
    "file": "strips.png",
    "ktx2": "strips.ktx2",
-   "scale": 0.7243597507476807,
+   "scale": 0.7399798035621643,
    "lead": 18.750043845656187
   },
   {
@@ -51,15 +51,23 @@
    "kind": "lamp",
    "file": "picture.png",
    "ktx2": "picture.ktx2",
-   "scale": 0.12286975234746933,
+   "scale": 0.14567823708057404,
    "lead": 13.105280390932647
+  },
+  {
+   "id": "wall",
+   "kind": "lamp",
+   "file": "wall.png",
+   "ktx2": "wall.ktx2",
+   "scale": 49.19453811645508,
+   "lead": 168.468862421031
   },
   {
    "id": "sconce",
    "kind": "lamp",
    "file": "sconce.png",
    "ktx2": "sconce.ktx2",
-   "scale": 0.07855680584907532,
+   "scale": 0.0792134553194046,
    "lead": 286418197.70789385
   },
   {
@@ -67,7 +75,7 @@
    "kind": "lamp",
    "file": "led.png",
    "ktx2": "led.ktx2",
-   "scale": 0.02973155304789543,
+   "scale": 0.033747248351573944,
    "lead": 0.48
   },
   {
@@ -75,7 +83,7 @@
    "kind": "lamp",
    "file": "screen.png",
    "ktx2": "screen.ktx2",
-   "scale": 0.04532614350318909,
+   "scale": 0.07134350389242172,
    "lead": 0.168
   },
   {
@@ -83,21 +91,21 @@
    "kind": "sky",
    "file": "sky.png",
    "ktx2": "sky.ktx2",
-   "scale": 6.015133380889893
+   "scale": 7.275437355041504
   },
   {
    "id": "city",
    "kind": "city",
    "file": "city.png",
    "ktx2": "city.ktx2",
-   "scale": 10.667436599731445
+   "scale": 15.486981391906738
   },
   {
    "id": "sun-20",
    "kind": "sun",
    "file": "sun-20.png",
    "ktx2": "sun-20.ktx2",
-   "scale": 0.09830089658498764,
+   "scale": 0.10780966281890869,
    "hour": 20
   }
  ],
@@ -112,7 +120,7 @@
  ],
  "meshes": [
   {
-   "name": "oak floor-1d1e22-map-4",
+   "name": "oak floor-1d1e22-map-6",
    "hash": "4-9a3aff38",
    "corners": 6,
    "offset": 0
@@ -130,13 +138,13 @@
    "offset": 906
   },
   {
-   "name": "duvet-ffffff-map-19626",
+   "name": "duvet-ffffff-map-113160",
    "hash": "19626-a79541c9",
    "corners": 113160,
    "offset": 3822
   },
   {
-   "name": "runner-ffffff-map-4570",
+   "name": "runner-ffffff-map-24648",
    "hash": "4570-bca37056",
    "corners": 24648,
    "offset": 116982
@@ -148,19 +156,19 @@
    "offset": 141630
   },
   {
-   "name": "mesh-2a2d32-196",
+   "name": "mesh-2a2d32-384",
    "hash": "196-29a839b5",
    "corners": 384,
    "offset": 144546
   },
   {
-   "name": "mesh-ffffff-map-4",
+   "name": "mesh-ffffff-map-6",
    "hash": "4-f26d5e40",
    "corners": 6,
    "offset": 144930
   },
   {
-   "name": "mesh-ffffff-map-4-1",
+   "name": "mesh-ffffff-map-6-1",
    "hash": "4-d4bd8020",
    "corners": 6,
    "offset": 144936
@@ -238,346 +246,496 @@
    "offset": 169446
   },
   {
-   "name": "mesh-ffffff-map-1064",
-   "hash": "1064-8cc630d9",
-   "corners": 5664,
-   "offset": 169980
-  },
-  {
-   "name": "mesh-ffffff-map-245",
-   "hash": "245-c7352f57",
-   "corners": 1224,
-   "offset": 175644
-  },
-  {
-   "name": "mesh-1d1e22-1192",
-   "hash": "1192-772d5639",
-   "corners": 5280,
-   "offset": 176868
-  },
-  {
-   "name": "mesh-ffffff-map-396",
+   "name": "mesh-ffffff-map-2112",
    "hash": "396-974d7075",
    "corners": 2112,
-   "offset": 182148
+   "offset": 169980
   },
   {
    "name": "mesh-131518-900",
    "hash": "900-a4518105",
    "corners": 900,
-   "offset": 184260
+   "offset": 172092
   },
   {
    "name": "router shelf-2a2d32-900",
    "hash": "900-0d605b43",
    "corners": 900,
-   "offset": 185160
+   "offset": 172992
   },
   {
    "name": "mesh-b9babf-1728",
    "hash": "1728-837cbda9",
    "corners": 1728,
-   "offset": 186060
+   "offset": 173892
   },
   {
    "name": "mesh-b9babf-1440",
    "hash": "1440-4a8f1619",
    "corners": 1440,
-   "offset": 187788
+   "offset": 175620
   },
   {
-   "name": "merged-33384e-180",
-   "hash": "180-7f2df415",
-   "corners": 180,
-   "offset": 189228
+   "name": "mesh-ffffff-map-5664",
+   "hash": "1064-8cc630d9",
+   "corners": 5664,
+   "offset": 177060
   },
   {
-   "name": "merged-33384e-108",
-   "hash": "108-42dfec35",
-   "corners": 108,
-   "offset": 189408
+   "name": "mesh-ffffff-map-1224",
+   "hash": "245-c7352f57",
+   "corners": 1224,
+   "offset": 182724
   },
   {
-   "name": "merged-4e5360-4500",
-   "hash": "4500-641edbe5",
-   "corners": 4500,
-   "offset": 189516
-  },
-  {
-   "name": "merged-ffffff-map-5832",
-   "hash": "5832-2e2e2015",
-   "corners": 5832,
-   "offset": 194016
-  },
-  {
-   "name": "merged-ffffff-map-12384",
-   "hash": "12384-3e5fd845",
-   "corners": 12384,
-   "offset": 199848
-  },
-  {
-   "name": "merged-ffffff-map-12384-1",
-   "hash": "12384-606906cc",
-   "corners": 12384,
-   "offset": 212232
-  },
-  {
-   "name": "merged-ffffff-map-5832-1",
-   "hash": "5832-ba4b6dfd",
-   "corners": 5832,
-   "offset": 224616
-  },
-  {
-   "name": "merged-ffffff-map-2700",
-   "hash": "2700-8f7d0425",
-   "corners": 2700,
-   "offset": 230448
-  },
-  {
-   "name": "merged-1d1e22-map-29160",
-   "hash": "29160-e9bde34d",
-   "corners": 29160,
-   "offset": 233148
+   "name": "mesh-1d1e22-5280",
+   "hash": "1192-772d5639",
+   "corners": 5280,
+   "offset": 183948
   },
   {
    "name": "merged-ffffff-map-17496",
    "hash": "17496-529306c5",
    "corners": 17496,
-   "offset": 262308
-  },
-  {
-   "name": "merged-ffffff-map-9072",
-   "hash": "9072-c5ea4df1",
-   "corners": 9072,
-   "offset": 279804
-  },
-  {
-   "name": "merged-ffffff-map-18432",
-   "hash": "18432-d195a8f7",
-   "corners": 18432,
-   "offset": 288876
-  },
-  {
-   "name": "ceiling-4e5360-24",
-   "hash": "24-0c342ae9",
-   "corners": 36,
-   "offset": 307308
-  },
-  {
-   "name": "merged-131518-2700",
-   "hash": "2700-92dded75",
-   "corners": 2700,
-   "offset": 307344
-  },
-  {
-   "name": "bench slab-4e5360-900",
-   "hash": "900-a7e0634d",
-   "corners": 900,
-   "offset": 310044
-  },
-  {
-   "name": "bench plinth-4e5360-900",
-   "hash": "900-f2a180d5",
-   "corners": 900,
-   "offset": 310944
-  },
-  {
-   "name": "mesh-e6e2d8-24",
-   "hash": "24-02f76335",
-   "corners": 36,
-   "offset": 311844
-  },
-  {
-   "name": "mesh-1d1e22-900-1",
-   "hash": "900-622d167d",
-   "corners": 900,
-   "offset": 311880
-  },
-  {
-   "name": "mesh-131518-1685",
-   "hash": "1685-1cd5eafd",
-   "corners": 9060,
-   "offset": 312780
-  },
-  {
-   "name": "merged-1d1e22-8676",
-   "hash": "8676-9dbe4015",
-   "corners": 8676,
-   "offset": 321840
-  },
-  {
-   "name": "merged-4e5360-2700",
-   "hash": "2700-e61045e7",
-   "corners": 2700,
-   "offset": 330516
-  },
-  {
-   "name": "merged-1d1e22-15900",
-   "hash": "15900-db8c61da",
-   "corners": 15900,
-   "offset": 333216
-  },
-  {
-   "name": "merged-b9babf-2040",
-   "hash": "2040-bdcda207",
-   "corners": 2040,
-   "offset": 349116
-  },
-  {
-   "name": "merged-131518-4896",
-   "hash": "4896-62ca110b",
-   "corners": 4896,
-   "offset": 351156
-  },
-  {
-   "name": "mesh-050608-24-8",
-   "hash": "24-332b3c09",
-   "corners": 36,
-   "offset": 356052
-  },
-  {
-   "name": "mesh-e6e2d8-24-1",
-   "hash": "24-de7e34b9",
-   "corners": 36,
-   "offset": 356088
-  },
-  {
-   "name": "mesh-2a2d32-900-2",
-   "hash": "900-bdec7215",
-   "corners": 900,
-   "offset": 356124
-  },
-  {
-   "name": "mesh-050608-900",
-   "hash": "900-5749dd8d",
-   "corners": 900,
-   "offset": 357024
-  },
-  {
-   "name": "merged-1d1e22-6300",
-   "hash": "6300-0f89461d",
-   "corners": 6300,
-   "offset": 357924
-  },
-  {
-   "name": "mesh-1d1e22-900-2",
-   "hash": "900-5dd74705",
-   "corners": 900,
-   "offset": 364224
-  },
-  {
-   "name": "mesh-2a2d32-900-3",
-   "hash": "900-a6814a15",
-   "corners": 900,
-   "offset": 365124
-  },
-  {
-   "name": "merged-2a2d32-72",
-   "hash": "72-99845755",
-   "corners": 72,
-   "offset": 366024
-  },
-  {
-   "name": "merged-1d1e22-2352",
-   "hash": "2352-67c7d195",
-   "corners": 2352,
-   "offset": 366096
-  },
-  {
-   "name": "mesh-131518-24-113",
-   "hash": "24-bcce1569",
-   "corners": 36,
-   "offset": 368448
-  },
-  {
-   "name": "mesh-2a2d32-900-4",
-   "hash": "900-b3d60795",
-   "corners": 900,
-   "offset": 368484
-  },
-  {
-   "name": "mesh-1d1e22-900-3",
-   "hash": "900-993eb99d",
-   "corners": 900,
-   "offset": 369384
-  },
-  {
-   "name": "merged-4e5360-2700-1",
-   "hash": "2700-2da44b8d",
-   "corners": 2700,
-   "offset": 370284
-  },
-  {
-   "name": "merged-1d1e22-3840",
-   "hash": "3840-76db8695",
-   "corners": 3840,
-   "offset": 372984
-  },
-  {
-   "name": "merged-1d1e22-1836",
-   "hash": "1836-0268ce0d",
-   "corners": 1836,
-   "offset": 376824
-  },
-  {
-   "name": "mesh-e6e2d8-900",
-   "hash": "900-fba89abd",
-   "corners": 900,
-   "offset": 378660
-  },
-  {
-   "name": "mesh-2a2d32-900-5",
-   "hash": "900-15fd43fd",
-   "corners": 900,
-   "offset": 379560
-  },
-  {
-   "name": "mesh-131518-900-11",
-   "hash": "900-79ba1df5",
-   "corners": 900,
-   "offset": 380460
-  },
-  {
-   "name": "mesh-131518-900-12",
-   "hash": "900-bafb2abd",
-   "corners": 900,
-   "offset": 381360
-  },
-  {
-   "name": "mesh-1d1e22-124",
-   "hash": "124-8939e20d",
-   "corners": 240,
-   "offset": 382260
-  },
-  {
-   "name": "merged-1d1e22-1872",
-   "hash": "1872-d6a08fe9",
-   "corners": 1872,
-   "offset": 382500
-  },
-  {
-   "name": "merged-1d1e22-8100",
-   "hash": "8100-009ae6b5",
-   "corners": 8100,
-   "offset": 384372
-  },
-  {
-   "name": "merged-2a2d32-1800",
-   "hash": "1800-f26e1c55",
-   "corners": 1800,
-   "offset": 392472
+   "offset": 189228
   },
   {
    "name": "merged-050608-216",
    "hash": "216-8f739305",
    "corners": 216,
-   "offset": 394272
+   "offset": 206724
   },
   {
    "name": "merged-1d1e22-180",
    "hash": "180-b1edfea7",
    "corners": 180,
-   "offset": 394488
+   "offset": 206940
+  },
+  {
+   "name": "merged-1d1e22-2376",
+   "hash": "2376-d5d3d3f5",
+   "corners": 2376,
+   "offset": 207120
+  },
+  {
+   "name": "mesh-050608-36",
+   "hash": "24-d1ecece9",
+   "corners": 36,
+   "offset": 209496
+  },
+  {
+   "name": "mesh-131518-900-10",
+   "hash": "900-6811e33d",
+   "corners": 900,
+   "offset": 209532
+  },
+  {
+   "name": "mesh-ffffff-map-6-2",
+   "hash": "4-f1231bf0",
+   "corners": 6,
+   "offset": 210432
+  },
+  {
+   "name": "merged-ffffff-map-8748",
+   "hash": "8748-747e84e5",
+   "corners": 8748,
+   "offset": 210438
+  },
+  {
+   "name": "mesh-2a2d32-900-2",
+   "hash": "900-c40915dd",
+   "corners": 900,
+   "offset": 219186
+  },
+  {
+   "name": "mesh-e6e2d8-900",
+   "hash": "900-b9391231",
+   "corners": 900,
+   "offset": 220086
+  },
+  {
+   "name": "merged-1d1e22-1152",
+   "hash": "1152-cc61d905",
+   "corners": 1152,
+   "offset": 220986
+  },
+  {
+   "name": "mesh-1d1e22-900-1",
+   "hash": "900-98f19189",
+   "corners": 900,
+   "offset": 222138
+  },
+  {
+   "name": "mesh-1f6678-3240",
+   "hash": "637-e6ff8e92",
+   "corners": 3240,
+   "offset": 223038
+  },
+  {
+   "name": "mesh-1f6678-3240-1",
+   "hash": "637-19e2ea9b",
+   "corners": 3240,
+   "offset": 226278
+  },
+  {
+   "name": "mesh-2a2d32-3240",
+   "hash": "637-66626f2f",
+   "corners": 3240,
+   "offset": 229518
+  },
+  {
+   "name": "mesh-1f6678-3240-2",
+   "hash": "637-9d4fcdc9",
+   "corners": 3240,
+   "offset": 232758
+  },
+  {
+   "name": "merged-4e5360-3912",
+   "hash": "3912-0612449d",
+   "corners": 3912,
+   "offset": 235998
+  },
+  {
+   "name": "merged-ffffff-map-8748-1",
+   "hash": "8748-4ac8a8e5",
+   "corners": 8748,
+   "offset": 239910
+  },
+  {
+   "name": "merged-4e5360-720",
+   "hash": "720-64903c65",
+   "corners": 720,
+   "offset": 248658
+  },
+  {
+   "name": "merged-b9babf-6132",
+   "hash": "6132-65e6dd3f",
+   "corners": 6132,
+   "offset": 249378
+  },
+  {
+   "name": "merged-b9babf-2112",
+   "hash": "2112-6092cb65",
+   "corners": 2112,
+   "offset": 255510
+  },
+  {
+   "name": "merged-131518-252",
+   "hash": "252-e7ea169d",
+   "corners": 252,
+   "offset": 257622
+  },
+  {
+   "name": "mesh-050608-36-1",
+   "hash": "24-d42f2985",
+   "corners": 36,
+   "offset": 257874
+  },
+  {
+   "name": "merged-1d1e22-1872",
+   "hash": "1872-479515f1",
+   "corners": 1872,
+   "offset": 257910
+  },
+  {
+   "name": "mesh-4e5360-900",
+   "hash": "900-0f7db765",
+   "corners": 900,
+   "offset": 259782
+  },
+  {
+   "name": "merged-4e5360-1872",
+   "hash": "1872-3e6ec9cd",
+   "corners": 1872,
+   "offset": 260682
+  },
+  {
+   "name": "merged-d6d1c2-432",
+   "hash": "432-5f3eda35",
+   "corners": 432,
+   "offset": 262554
+  },
+  {
+   "name": "merged-33384e-180",
+   "hash": "180-7f2df415",
+   "corners": 180,
+   "offset": 262986
+  },
+  {
+   "name": "merged-33384e-78",
+   "hash": "78-2cd5c3a9",
+   "corners": 78,
+   "offset": 263166
+  },
+  {
+   "name": "merged-4e5360-4500",
+   "hash": "4500-641edbe5",
+   "corners": 4500,
+   "offset": 263244
+  },
+  {
+   "name": "merged-ffffff-map-5832",
+   "hash": "5832-2e2e2015",
+   "corners": 5832,
+   "offset": 267744
+  },
+  {
+   "name": "merged-ffffff-map-12384",
+   "hash": "12384-3e5fd845",
+   "corners": 12384,
+   "offset": 273576
+  },
+  {
+   "name": "merged-ffffff-map-12384-1",
+   "hash": "12384-606906cc",
+   "corners": 12384,
+   "offset": 285960
+  },
+  {
+   "name": "merged-ffffff-map-5832-1",
+   "hash": "5832-ba4b6dfd",
+   "corners": 5832,
+   "offset": 298344
+  },
+  {
+   "name": "merged-ffffff-map-2700",
+   "hash": "2700-8f7d0425",
+   "corners": 2700,
+   "offset": 304176
+  },
+  {
+   "name": "merged-1d1e22-map-29160",
+   "hash": "29160-e9bde34d",
+   "corners": 29160,
+   "offset": 306876
+  },
+  {
+   "name": "merged-1d1e22-1836",
+   "hash": "1836-0268ce0d",
+   "corners": 1836,
+   "offset": 336036
+  },
+  {
+   "name": "merged-ffffff-map-9072",
+   "hash": "9072-c5ea4df1",
+   "corners": 9072,
+   "offset": 337872
+  },
+  {
+   "name": "merged-ffffff-map-18432",
+   "hash": "18432-d195a8f7",
+   "corners": 18432,
+   "offset": 346944
+  },
+  {
+   "name": "ceiling-4e5360-36",
+   "hash": "24-0c342ae9",
+   "corners": 36,
+   "offset": 365376
+  },
+  {
+   "name": "merged-131518-2700",
+   "hash": "2700-92dded75",
+   "corners": 2700,
+   "offset": 365412
+  },
+  {
+   "name": "bench slab-4e5360-900",
+   "hash": "900-a7e0634d",
+   "corners": 900,
+   "offset": 368112
+  },
+  {
+   "name": "bench plinth-4e5360-900",
+   "hash": "900-f2a180d5",
+   "corners": 900,
+   "offset": 369012
+  },
+  {
+   "name": "mesh-e6e2d8-36",
+   "hash": "24-02f76335",
+   "corners": 36,
+   "offset": 369912
+  },
+  {
+   "name": "mesh-1d1e22-900-2",
+   "hash": "900-622d167d",
+   "corners": 900,
+   "offset": 369948
+  },
+  {
+   "name": "mesh-131518-9060",
+   "hash": "1685-1cd5eafd",
+   "corners": 9060,
+   "offset": 370848
+  },
+  {
+   "name": "merged-1d1e22-8676",
+   "hash": "8676-9dbe4015",
+   "corners": 8676,
+   "offset": 379908
+  },
+  {
+   "name": "merged-4e5360-2700",
+   "hash": "2700-e61045e7",
+   "corners": 2700,
+   "offset": 388584
+  },
+  {
+   "name": "merged-1d1e22-15900",
+   "hash": "15900-db8c61da",
+   "corners": 15900,
+   "offset": 391284
+  },
+  {
+   "name": "merged-b9babf-2040",
+   "hash": "2040-bdcda207",
+   "corners": 2040,
+   "offset": 407184
+  },
+  {
+   "name": "merged-131518-4896",
+   "hash": "4896-62ca110b",
+   "corners": 4896,
+   "offset": 409224
+  },
+  {
+   "name": "mesh-050608-36-2",
+   "hash": "24-332b3c09",
+   "corners": 36,
+   "offset": 414120
+  },
+  {
+   "name": "mesh-e6e2d8-36-1",
+   "hash": "24-de7e34b9",
+   "corners": 36,
+   "offset": 414156
+  },
+  {
+   "name": "mesh-2a2d32-900-3",
+   "hash": "900-bdec7215",
+   "corners": 900,
+   "offset": 414192
+  },
+  {
+   "name": "mesh-050608-900",
+   "hash": "900-5749dd8d",
+   "corners": 900,
+   "offset": 415092
+  },
+  {
+   "name": "merged-1d1e22-6300",
+   "hash": "6300-0f89461d",
+   "corners": 6300,
+   "offset": 415992
+  },
+  {
+   "name": "mesh-1d1e22-900-3",
+   "hash": "900-5dd74705",
+   "corners": 900,
+   "offset": 422292
+  },
+  {
+   "name": "mesh-2a2d32-900-4",
+   "hash": "900-a6814a15",
+   "corners": 900,
+   "offset": 423192
+  },
+  {
+   "name": "merged-2a2d32-72",
+   "hash": "72-99845755",
+   "corners": 72,
+   "offset": 424092
+  },
+  {
+   "name": "merged-1d1e22-2352",
+   "hash": "2352-67c7d195",
+   "corners": 2352,
+   "offset": 424164
+  },
+  {
+   "name": "mesh-131518-36",
+   "hash": "24-bcce1569",
+   "corners": 36,
+   "offset": 426516
+  },
+  {
+   "name": "mesh-2a2d32-900-5",
+   "hash": "900-b3d60795",
+   "corners": 900,
+   "offset": 426552
+  },
+  {
+   "name": "mesh-1d1e22-900-4",
+   "hash": "900-993eb99d",
+   "corners": 900,
+   "offset": 427452
+  },
+  {
+   "name": "merged-4e5360-2700-1",
+   "hash": "2700-2da44b8d",
+   "corners": 2700,
+   "offset": 428352
+  },
+  {
+   "name": "merged-1d1e22-3840",
+   "hash": "3840-76db8695",
+   "corners": 3840,
+   "offset": 431052
+  },
+  {
+   "name": "mesh-e6e2d8-900-1",
+   "hash": "900-fba89abd",
+   "corners": 900,
+   "offset": 434892
+  },
+  {
+   "name": "mesh-2a2d32-900-6",
+   "hash": "900-15fd43fd",
+   "corners": 900,
+   "offset": 435792
+  },
+  {
+   "name": "mesh-131518-900-17",
+   "hash": "900-79ba1df5",
+   "corners": 900,
+   "offset": 436692
+  },
+  {
+   "name": "mesh-131518-900-18",
+   "hash": "900-bafb2abd",
+   "corners": 900,
+   "offset": 437592
+  },
+  {
+   "name": "mesh-1d1e22-240",
+   "hash": "124-8939e20d",
+   "corners": 240,
+   "offset": 438492
+  },
+  {
+   "name": "mesh-1d1e22-240-1",
+   "hash": "124-af1d12cd",
+   "corners": 240,
+   "offset": 438732
+  },
+  {
+   "name": "merged-1d1e22-1872-1",
+   "hash": "1872-d6a08fe9",
+   "corners": 1872,
+   "offset": 438972
+  },
+  {
+   "name": "merged-1d1e22-8100",
+   "hash": "8100-009ae6b5",
+   "corners": 8100,
+   "offset": 440844
+  },
+  {
+   "name": "merged-2a2d32-1800",
+   "hash": "1800-f26e1c55",
+   "corners": 1800,
+   "offset": 448944
   }
  ],
  "uvs": "meshes.packed",
@@ -592,11 +750,11 @@
     "id": "desk",
     "map": 0,
     "channel": 0,
-    "scale": 36.4284782409668,
+    "scale": 32.27037811279297,
     "colour": [
-     0.9999856175677544,
-     0.6600567109297852,
-     0.30277360134136017
+     0.9999813039096288,
+     0.659054279260621,
+     0.30291074384232725
     ],
     "lead": 223047328.25021774
    },
@@ -604,11 +762,11 @@
     "id": "floor",
     "map": 0,
     "channel": 1,
-    "scale": 2.6687211990356445,
+    "scale": 3.4556939601898193,
     "colour": [
-     0.999998585299575,
-     0.5729940140345885,
-     0.19667829088726704
+     0.9999984482283077,
+     0.5720721954333028,
+     0.19680437307404464
     ],
     "lead": 31166739.54789073
    },
@@ -616,11 +774,11 @@
     "id": "bedside",
     "map": 0,
     "channel": 2,
-    "scale": 4.721919059753418,
+    "scale": 3.2477927207946777,
     "colour": [
-     0.999997464537666,
-     0.5721160756313802,
-     0.19724617231245473
+     0.999998391927815,
+     0.5699956053834799,
+     0.19706533318835986
     ],
     "lead": 31166739.54789073
    },
@@ -628,11 +786,11 @@
     "id": "strips",
     "map": 1,
     "channel": 0,
-    "scale": 3.985515594482422,
+    "scale": 3.968358039855957,
     "colour": [
-     0.9999995552803979,
-     0.5737467970558892,
-     0.19836433010625015
+     0.9999996033112379,
+     0.5731817677452927,
+     0.19805217368749262
     ],
     "lead": 18.750043845656187
    },
@@ -640,11 +798,11 @@
     "id": "picture",
     "map": 1,
     "channel": 1,
-    "scale": 1.215351939201355,
+    "scale": 1.0872802734375,
     "colour": [
-     0.9999990352797681,
-     0.6608119462646515,
-     0.30501554393880415
+     0.9999989171255134,
+     0.6603777080708351,
+     0.304800621877467
     ],
     "lead": 13.105280390932647
    },
@@ -652,11 +810,11 @@
     "id": "sconce",
     "map": 1,
     "channel": 2,
-    "scale": 5.2570977210998535,
+    "scale": 5.347278594970703,
     "colour": [
-     0.9999925684869406,
-     0.57292405681881,
-     0.1978362624876013
+     0.9999875546133435,
+     0.5727631073574434,
+     0.19779393794584754
     ],
     "lead": 286418197.70789385
    },
@@ -664,11 +822,11 @@
     "id": "led",
     "map": 2,
     "channel": 0,
-    "scale": 1.2748442888259888,
+    "scale": 1.2068630456924438,
     "colour": [
-     0.34621844274592595,
-     0.8779590326015819,
-     0.9999801883305982
+     0.3461047222677021,
+     0.877406574391931,
+     0.9999729509187776
     ],
     "lead": 0.48
    },
@@ -676,11 +834,11 @@
     "id": "screen",
     "map": 2,
     "channel": 1,
-    "scale": 0.25759005546569824,
+    "scale": 0.2573417127132416,
     "colour": [
-     0.38241295091265354,
-     0.6747837748760186,
-     0.9999905088259635
+     0.38307458448294035,
+     0.6710927628744489,
+     0.999996005080449
     ],
     "lead": 0.168
    }
