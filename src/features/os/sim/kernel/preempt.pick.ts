@@ -32,6 +32,7 @@ const kpickEnterAsm = ({ at }: PreemptCtx): string[] => [
   `  li t1, ${INTC_BASE}`,
   `  lw s0, ${INTC_REG.CORE_ID}(t1)`,
   '  slli s1, s0, 6',
+  ...(at.many === null ? [] : ['  li a0, 0']), // on a server a0 says at `kpgo` whether another idle core has to look: this one was idle, or its scan saw more that can run
   '  call klk',
   `  lw t0, ${at.coreBlocks + PC_CURP}(s1)`,
   `  li t3, ${at.idlePcb}`,
@@ -43,6 +44,7 @@ const kpickEnterAsm = ({ at }: PreemptCtx): string[] => [
   `  sw t3, ${PCB.CORE}(t0)`, // free, or waiting for memory
   '  j kps',
   'kpi:', // the core was idle
+  ...(at.many === null ? [] : ['  li a0, 1']),
   '  li t4, 1',
   '  sll t4, t4, s0',
   '  sub t3, zero, t4',
@@ -56,6 +58,7 @@ const kpickEnterAsm = ({ at }: PreemptCtx): string[] => [
  * (not on OS 4): the scan ends when it has seen as many jobs as run.
  */
 const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
+  ...(at.many === null ? [] : ['  li a0, -1']), // how many more can run
   '  li a2, 0', // the best PCB
   '  li a3, 2147483647', // its key
   `  li t2, ${PCBS}`,
@@ -70,6 +73,7 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   ...(thr ? [] : ['  addi a1, a1, -1']),
   `  lw t3, ${PCB.CORE}(t0)`,
   '  bne t3, zero, kpn3',
+  ...(at.many === null ? [] : ['  addi a0, a0, 1']),
   `  lw t4, ${PCB.USED}(t0)`,
   '  slli t4, t4, 1',
   ...(smp
@@ -91,7 +95,7 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
 ];
 
 /** `kpick` on several cores: the kernel first when it has work, then the program that has run the least. The context a2 is this core's from here on. */
-const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx): string[] => [
+const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx, n = at.many === null ? 'a0' : 'a1'): string[] => [
   `  li a2, ${at.kernelPcb}`,
   `  lw t3, ${KWORK}(zero)`,
   '  beq t3, zero, kpp',
@@ -115,14 +119,15 @@ const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx): string[] => [
         '  beq t4, zero, kpg1',
         '  beq t4, t3, kpg1',
         `  li t4, ${at.migrations}`, // a migration: another core ran it last
-        '  lw a0, 0(t4)',
-        '  addi a0, a0, 1',
-        '  sw a0, 0(t4)',
+        `  lw ${n}, 0(t4)`,
+        `  addi ${n}, ${n}, 1`,
+        `  sw ${n}, 0(t4)`,
         'kpg1:',
       ]
     : []),
   `  sw t3, ${PCB.LAST}(a2)`,
   'kpgo:',
+  ...(at.many === null ? [] : ['  beq a0, zero, kpp3', '  call kwidle', 'kpp3:']),
   '  addi t3, s0, 1',
   `  sw t3, ${PCB.CORE}(a2)`, // claimed
   `  sw a2, ${at.coreBlocks + PC_CURP}(s1)`,

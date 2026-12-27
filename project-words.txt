@@ -1722,6 +1722,8 @@ serverdrag
 serverfit
 rackears
 tierwear
+kwake
+kwidle
 menustills
 menuview
 roomshade

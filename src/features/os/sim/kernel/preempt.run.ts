@@ -12,7 +12,7 @@ import {
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
 import { KWORK, PCB, PCBS, RUNNING, SET_LOW } from './layout';
-import { takeContextsAsm, wakeSome } from './many';
+import { takeContextsAsm } from './many';
 import { wakeIdle } from './preempt.pick';
 import { ADDI_OP, clearRow, roff } from './shared';
 import type { PreemptCtx } from './types';
@@ -163,7 +163,7 @@ const kstPAsm = (ctx: PreemptCtx): string[] => {
 /** `preemptive`: a part of its code. */
 export const kstRunAsm = (ctx: PreemptCtx): string[] => {
   const { smp, thr, at } = ctx;
-  const wakeForThreads = at.many === null ? wakeIdle('s2', 'kst_w') : wakeSome('kst_w');
+  const wake = at.many === null ? wakeIdle(thr ? 's2' : 'one', 'kst_w') : ['  call kwidle'];
   return [
     // its context(s)
     ...(thr ? [...kstT1Asm(ctx), ...kstCf2Asm(ctx), ...kstT1ThrAsm(ctx)] : kstPAsm(ctx)),
@@ -173,7 +173,7 @@ export const kstRunAsm = (ctx: PreemptCtx): string[] => {
           `  li a0, ${INTC_BASE}`,
           `  sw zero, ${INTC_REG.CTRL}(a0)`,
           '  call klk',
-          ...(thr ? wakeForThreads : wakeIdle('one', 'kst_w')),
+          ...wake,
           '  call kuk',
           '  li t0, 1',
           `  sw t0, ${INTC_REG.CTRL}(a0)`,
