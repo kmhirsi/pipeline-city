@@ -206,24 +206,31 @@ function refusable(g: Game, what: string, r: { ok: boolean; reason?: string }): 
   return out;
 }
 
+/** When a call of `advance` stops although more time is owed. `late`: asked after each tick, whether the caller cannot wait any longer. */
+interface Limits {
+  maxTicks?: number;
+  late?: () => boolean;
+}
+
 /**
  * Advance by `elapsedMs` of wall time at the current speed (1 base tick per second at 1x). Catches up after a
- * throttled tab but at most `maxTicks` per call; time beyond that is dropped (offline catch-up is out of scope).
+ * throttled tab but only as far as `limits` go; time beyond that is dropped (offline catch-up is out of scope), so a computer
+ * that is too slow for the speed runs the game slower and still answers the player at once.
  * Returns the number of ticks simulated. Deterministic: the sim only sees whole base ticks.
  */
-export function advance(state: HostState, elapsedMs: number, maxTicks = MAX_TICKS_PER_FRAME): number {
+export function advance(state: HostState, elapsedMs: number, limits: Limits = {}): number {
   const g = state.game;
   if (!g || state.speed === 0) {
     return 0;
   }
   state.owed += (Math.max(0, elapsedMs) / 1000) * state.speed;
-  const n = Math.min(Math.floor(state.owed), maxTicks);
-  state.owed -= n;
-  if (state.owed >= 1) {
-    state.owed -= Math.floor(state.owed); // drop the backlog beyond the cap
-  }
+  const due = Math.floor(state.owed);
+  state.owed -= due; // what the limits leave of it is dropped
+  const most = Math.min(due, limits.maxTicks ?? MAX_TICKS_PER_FRAME);
+  let n = 0;
   try {
-    for (let i = 0; i < n; i++) {
+    while (n < most && (n === 0 || limits.late?.() !== true)) {
+      n++;
       g.advanceBaseTick();
     }
   } catch (error) {
