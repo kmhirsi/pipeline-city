@@ -1,14 +1,20 @@
-// The laptop's picture (`laptop.ts`): a quiet wallpaper while nobody sits at it, the home screen with its three tiles once the camera is there. A
+// The laptop's picture (`laptop.ts`): a quiet wallpaper while nobody sits at it, the home screen with its three tiles and their figures
+// once the camera is there. A
 // canvas drawn when the picture changes, never by the frame.
 import { drawMark } from '@/core/render/brands';
 import { rawSrgb } from '@/core/render/three/artlod';
 import { byDetail } from '@/core/render/three/detail';
 import { anisotropy } from '@/core/render/three/geometry';
+import type { BusinessSnap } from '@/features/business/sim/snapTypes';
+import { homeTiles } from '@/features/business/ui/tiles';
+import type * as tileTypes from '@/features/business/ui/tiles';
 import type * as threeTypes from 'three';
 import { TILE_ICONS } from './icons';
 
 /** What the screen shows. */
 export type LaptopPage = 'idle' | 'home';
+/** The shop the home screen tells of; nothing before level 4. */
+export type Shop = BusinessSnap | null | undefined;
 
 /** The picture's size in its own units: 16:10. */
 const PAGE = { w: 1536, h: 960 } as const;
@@ -62,18 +68,9 @@ function plate(c: Ctx, [x, y, w, h]: readonly [number, number, number, number], 
   c.closePath();
 }
 
-const TILES = [
-  { name: 'Marketing', line: 'Promote your services', icon: TILE_ICONS.marketing },
-  { name: 'Market', line: 'Rivals and demand', icon: TILE_ICONS.market },
-  { name: 'Accounts', line: 'Income and costs', icon: TILE_ICONS.accounts },
-] as const;
 const TILE_AT = { x: 96, y: 330, w: 424, h: 452, gap: 36 } as const;
 
-function tile(c: Ctx, i: number): void {
-  const t = TILES[i];
-  if (!t) {
-    return;
-  }
+function tile(c: Ctx, t: tileTypes.HomeTile, i: number): void {
   const { y, w, h, gap } = TILE_AT,
     x = TILE_AT.x + i * (w + gap),
     left = x + 40;
@@ -85,28 +82,25 @@ function tile(c: Ctx, i: number): void {
   c.stroke();
   c.save();
   c.translate(left, y + 44);
-  c.strokeStyle = ACCENT;
-  c.fillStyle = ACCENT;
+  c.strokeStyle = t.open ? ACCENT : MUTE;
+  c.fillStyle = c.strokeStyle;
   c.lineWidth = 8;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  t.icon(c);
+  TILE_ICONS[t.app](c);
   c.restore();
-  c.fillStyle = INK;
+  c.fillStyle = t.open ? INK : MUTE;
   c.font = `600 68px ${COND}`;
   c.fillText(t.name, left, y + 256);
+  c.fillStyle = t.open ? ACCENT : MUTE;
+  c.font = `600 62px ${COND}`;
+  c.fillText(t.figure, left, y + 348, w - 80);
   c.fillStyle = MUTE;
   c.font = `500 34px ${SANS}`;
-  c.fillText(t.line, left, y + 310);
-  plate(c, [left, y + 354, 262, 58], 14);
-  c.strokeStyle = EDGE;
-  c.stroke();
-  c.fillStyle = MUTE;
-  c.font = `600 32px ${COND}`;
-  c.fillText('COMING SOON', left + 34, y + 395);
+  c.fillText(t.line, left, y + 400, w - 80);
 }
 
-function home(c: Ctx): void {
+function home(c: Ctx, tiles: readonly tileTypes.HomeTile[]): void {
   wallpaper(c, 0.22);
   drawMark(c, 'pipeline', { x: 96, y: 118, h: 112, ink: INK });
   c.textAlign = 'left';
@@ -114,8 +108,8 @@ function home(c: Ctx): void {
   c.fillStyle = INK;
   c.font = `600 88px ${COND}`;
   c.fillText('Your business', 222, 204);
-  for (const i of TILES.keys()) {
-    tile(c, i);
+  for (const [i, t] of tiles.entries()) {
+    tile(c, t, i);
   }
 }
 
@@ -128,6 +122,8 @@ export class LaptopScreen {
   readonly map: threeTypes.Texture | null;
   private readonly c: Ctx | null;
   private page: LaptopPage | null = null;
+  /** The words of the tiles on it. */
+  private says = '';
 
   constructor() {
     const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
@@ -139,20 +135,32 @@ export class LaptopScreen {
     this.show('idle');
   }
 
-  /** Shows `page`: the canvas is drawn, and sent to the GPU, only when that is another one. True: it changed. */
-  show(page: LaptopPage): boolean {
-    if (page === this.page || !this.c || !this.map) {
+  /** Shows `page` (the home screen with the shop's figures): the canvas is drawn, and sent to the GPU, only when that changes it. True: it changed. */
+  show(page: LaptopPage, shop?: Shop): boolean {
+    const tiles = page === 'home' ? homeTiles(shop) : [];
+    const says = tiles.map((t) => `${t.figure} ${t.line}`).join('|');
+    if ((page === this.page && says === this.says) || !this.c || !this.map) {
       return false;
     }
-    this.page = page;
-    const k = sharp(page);
-    this.c.canvas.width = PAGE.w * k;
-    this.c.canvas.height = PAGE.h * k;
-    this.c.scale(k, k);
-    (page === 'home' ? home : idle)(this.c);
-    // (a texture on the GPU keeps its size: another size needs another one)
-    this.map.dispose();
+    if (page !== this.page) {
+      this.page = page;
+      this.resize(this.c, sharp(page));
+    }
+    this.says = says;
+    if (page === 'home') {
+      home(this.c, tiles);
+    } else {
+      idle(this.c);
+    }
     this.map.needsUpdate = true;
     return true;
+  }
+
+  /** `k` pixels to a unit. A texture on the GPU keeps its size: another size needs another one. */
+  private resize(c: Ctx, k: number): void {
+    c.canvas.width = PAGE.w * k;
+    c.canvas.height = PAGE.h * k;
+    c.scale(k, k);
+    this.map?.dispose();
   }
 }

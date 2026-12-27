@@ -3,6 +3,7 @@ import { must } from '@/core/sim/must';
 import { Game } from '@/worker/game/game';
 import { BOUNDS, INTERNET_FEE, MINUTE, PRICES } from './config';
 import { NEUTRAL } from './market';
+import { shop } from './testkit';
 
 const ticks = (g: Game, n: number): Game => {
   for (let i = 0; i < n; i++) {
@@ -56,15 +57,15 @@ describe('the business in a game', () => {
   });
 
   it('several machines share one market, and a type is judged by the machine its port leads to', () => {
-    const g = at(5);
+    const g = shop(5, { seed: 1 });
     const second = Game.join(g.biz, { id: 2, kind: 'pc', name: 'PC 2' });
     ticks(g, 2 * MINUTE);
     expect(second.trade).toBe(g.trade);
     expect(must(g.trade.s.rows[0], 'row').busy).toBeLessThanOrEqual(0.5);
-    expect(g.businessSnap()?.market?.types[0]?.can).toBe(1);
-    g.biz.room.ports = { everyday: second.id };
+    expect(g.businessSnap()?.market?.types[1]?.can).toBe(1); // Data runs on the PC, and not in a bare case
+    g.biz.room.ports = { data: second.id };
     g.trade.view = null;
-    expect(g.businessSnap()?.market?.types[0]?.can).toBe(0);
+    expect(g.businessSnap()?.market?.types[1]?.can).toBe(0);
   });
 
   it('the sandbox has every screen open from the start, and its money stands still', () => {

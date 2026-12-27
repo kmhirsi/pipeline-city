@@ -10,6 +10,7 @@ import { LAPTOP_ID, atScreen } from './plan';
 import type * as planTypes from './plan';
 import { laptopPrint } from './print';
 import { LaptopScreen } from './screen';
+import type * as screenTypes from './screen';
 import { panel, shade } from './sheets';
 
 export class Laptop {
@@ -39,8 +40,8 @@ export class Laptop {
     root.add(shade(), machine);
   }
 
-  /** The home screen while one of the views looks at the laptop from near, else the quiet picture. True: the picture changed. */
-  look(views: readonly OrbitView[]): boolean {
-    return this.screen.show(views.some((v) => atScreen(this.spot, v)) ? 'home' : 'idle');
+  /** The home screen with this shop's figures while one of the views looks at the laptop from near, else the quiet picture. True: the picture changed. */
+  look(views: readonly OrbitView[], shop: screenTypes.Shop): boolean {
+    return views.some((v) => atScreen(this.spot, v)) ? this.screen.show('home', shop) : this.screen.show('idle');
   }
 }

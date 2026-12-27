@@ -1,13 +1,20 @@
 // The keyboard of the open laptop, and where the focus goes.
 
 import { useEffect, useRef } from 'preact/hooks';
+import { holdActive } from '@/core/ui/state';
 import * as laptop from './laptopState';
 
-function onKey(e: KeyboardEvent): void {
-  if (e.ctrlKey || e.metaKey || e.altKey) {
+type Key = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'preventDefault' | 'stopPropagation'>;
+
+/** What a key does while the laptop is open. A message that holds the clock stands over it, and has the keys first. */
+export function onKey(e: Key): void {
+  if (e.ctrlKey || e.metaKey || e.altKey || holdActive.peek()) {
     return;
   }
   if (e.key === 'Escape') {
+    // (spent here: the page's own Escape would find nothing open, and bring up the game's menu)
+    e.preventDefault();
+    e.stopPropagation();
     laptop.closeLaptop();
     return;
   }

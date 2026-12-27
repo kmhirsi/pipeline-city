@@ -4,7 +4,7 @@ import type { PadHost } from '@/core/render/three/pad';
 import type { Drag3D } from '../drag3d';
 import { clickAt } from './click';
 import { focusAt } from './focus';
-import { openLaptop } from './laptop';
+import { sitAtLaptop } from './laptop';
 import { beginMove, endMove, panMove, turnMove, twistMove } from './moves';
 import { pressAt } from './press';
 import { zoomToward } from './zoom';
@@ -32,12 +32,12 @@ export const gestures = (s: Scope, lift: Drag3D): PadHost => ({
     endMove(s);
   },
   tap: (_at, e) => {
-    if (!openLaptop(s, e)) {
+    if (!sitAtLaptop(s, e)) {
       clickAt(s, e);
     }
   },
   focus: (_at, e) => {
-    if (!openLaptop(s, e)) {
+    if (!sitAtLaptop(s, e)) {
       focusAt(s, e);
     }
   },

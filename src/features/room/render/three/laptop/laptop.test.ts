@@ -1,6 +1,7 @@
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Box3, CatmullRomCurve3, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { setLowDetail } from '@/core/render/three/detail';
+import { Game } from '@/worker/game/game';
 import { MM } from '../propUnits';
 import { cordPath } from './cord';
 import { Laptop } from './laptop';
@@ -76,10 +77,10 @@ describe('Laptop', () => {
       { x, y, z, h, yaw, pitch } = lidWindow(SPOT);
     const near = { x, y, z, yaw, pitch, fov: 26, height: h },
       room = { x: -13_610, y: 147, z: 5047, yaw: 0, pitch: 0.09, fov: 30.9, height: 34_000 };
-    expect(l.look([room, room])).toBe(false);
-    expect(l.look([near, room])).toBe(true);
-    expect(l.look([near, near])).toBe(false);
-    expect(l.look([room, room])).toBe(true);
+    expect(l.look([room, room], null)).toBe(false);
+    expect(l.look([near, room], null)).toBe(true);
+    expect(l.look([near, near], null)).toBe(false);
+    expect(l.look([room, room], null)).toBe(true);
   });
 });
 
@@ -92,6 +93,16 @@ describe('LaptopScreen', () => {
     s.show('home');
     expect(s.map?.image).toMatchObject({ width: 2304, height: 1440 });
     expect(freed).toHaveBeenCalledOnce();
+  });
+
+  it('is drawn again when a figure changes, at the same size', () => {
+    const s = new LaptopScreen();
+    expect(s.show('home')).toBe(true);
+    expect(s.show('home')).toBe(false);
+    const freed = vi.fn<() => void>();
+    s.map?.addEventListener('dispose', freed);
+    expect(s.show('home', new Game({ seed: 1, startLevel: 5 }).snapshot().business)).toBe(true);
+    expect(freed).not.toHaveBeenCalled();
   });
 });
 
