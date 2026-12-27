@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Prng } from '@/core/sim';
 import { AIR_ZONES, BASE_BAYS, BAY_SHADE, cageShade, MAX_TRAPPED, QUALITY, zoneAir, zoneOf } from './airflow';
-import { basicFan, caseMounts, CASE_TIERS, getSpec } from './specs';
+import { basicFan, caseMounts, PC_CASES, getSpec } from './specs';
 import { createBoard, findDevices, install, setClock, ThermalModel } from './index';
 import { CARD_FAN_START_C, CASE_FAN_K, CASE_HEAT_C_PER_W, cardFan, FANS_ON } from './thermal';
 import type * as thermalTypes from './thermal';
@@ -59,12 +59,12 @@ describe('airflow zones', () => {
   });
 
   it("with a basic fan on every mount each area is as designed (flow 1) and the cooling is the fans' airflow times the area's quality", () => {
-    for (let tier = 0; tier < CASE_TIERS.length; tier++) {
+    for (let tier = 0; tier < PC_CASES.length; tier++) {
       const a = air(tier, all(tier));
       for (const z of AIR_ZONES) {
         expect(a[z].flow).toBeCloseTo(1, 6);
         expect(a[z].fans).toBeCloseTo(
-          all(tier).length * basicFan(must(CASE_TIERS[tier]).fanSize).airflow * QUALITY[z],
+          all(tier).length * basicFan(must(PC_CASES[tier]).fanSize).airflow * QUALITY[z],
           6,
         );
       }
@@ -220,8 +220,8 @@ const cardTemp = (drives: number, from: number, mounts = caseMounts(3)) => {
 
 describe('the drive cages', () => {
   it("a drive in the main cage blocks a share of the front fans level with it; the basement's cost nothing, an SSD less than a disk", () => {
-    for (let tier = 0; tier < CASE_TIERS.length; tier++) {
-      const { front } = must(CASE_TIERS[tier]).fans,
+    for (let tier = 0; tier < PC_CASES.length; tier++) {
+      const { front } = must(PC_CASES[tier]).fans,
         t = must(BAY_SHADE[tier]);
       expect(t.hdd).toHaveLength(t.ssd.length);
       for (const row of [...t.hdd, ...t.ssd]) {
@@ -239,14 +239,14 @@ describe('the drive cages', () => {
         expect(s).toBeLessThanOrEqual(1);
       }
     }
-    for (let tier = 1; tier < CASE_TIERS.length; tier++) {
+    for (let tier = 1; tier < PC_CASES.length; tier++) {
       const full = cageShade(tier, hdds(must(BAY_SHADE[tier]).hdd.length));
       expect(full[0]).toBe(0);
     }
   });
 
   it("a blocked share of a fan does not reach the board: the cards lose most, the processor's area a little, the bay keeps its air", () => {
-    for (let tier = 1; tier < CASE_TIERS.length; tier++) {
+    for (let tier = 1; tier < PC_CASES.length; tier++) {
       const free = air(tier, all(tier)),
         shade = cageShade(tier, hdds(must(BAY_SHADE[tier]).hdd.length));
       const full = zoneAir({
@@ -297,7 +297,7 @@ describe('the weights', () => {
   });
 
   it("with every fan out, no area is hotter than MAX_TRAPPED times the cards' heat, and none is cooler than with the fans on", () => {
-    for (let tier = 0; tier < CASE_TIERS.length; tier++) {
+    for (let tier = 0; tier < PC_CASES.length; tier++) {
       const on = air(tier, all(tier), 100),
         off = air(tier, [], 100);
       for (const z of AIR_ZONES) {

@@ -1,6 +1,6 @@
 // The plain lines on a part's picker card: install hints, load, drive state, the case, empty spots, fans, cards and coolers.
 
-import { BOARD_TIERS, CASE_TIERS, cardLeads, getSpec } from '@/features/board/sim/specs';
+import { BOARD_TIERS, CASE_TIERS, PC_CASES, cardLeads, getSpec } from '@/features/board/sim/specs';
 import { clockWarning, fmtMoney } from '@/core/ui/logic';
 import { liquidVrmNote } from '@/features/board/ui/vrm';
 import { nicLines } from '@/features/network/ui/netui';
@@ -106,7 +106,7 @@ function caseLines({ s, kind }: PartCtx): PickerLine[] {
   const lines: PickerLine[] = [
     { level: 'info', text: `${cur.name}: holds boards up to ${cur.form}. Your ${board.name} board is fitted.` },
   ];
-  const next = CASE_TIERS[s.caseTier + 1];
+  const next = PC_CASES[s.caseTier + 1];
   if (next) {
     lines.push({
       level: 'info',

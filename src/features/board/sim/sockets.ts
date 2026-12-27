@@ -2,18 +2,15 @@
 
 import { findDevices, specOfDevice } from './board';
 import type * as boardTypes from './board';
+import { workingCpus } from './boardPower';
 
 /** The sockets a server board has at most. */
 const MAX_SOCKETS = 2;
 
 /** The working processors that run together, in the order of their sockets: the first one, and a second of the same model (another model stays off). */
 export function socketCpus(board: boardTypes.Board): boardTypes.InstalledDevice[] {
-  const cpus = findDevices(board, 'cpu').filter((d) => d.burnt !== true);
-  if (cpus.length < 2) {
-    return cpus;
-  }
-  cpus.sort((a, b) => a.slot.localeCompare(b.slot));
-  const model = cpus[0]?.spec;
+  const cpus = workingCpus(board),
+    model = cpus[0]?.spec;
   return cpus.filter((d) => d.spec === model).slice(0, MAX_SOCKETS);
 }
 

@@ -154,7 +154,7 @@ export function makePowerOf(input: {
   };
 }
 
-/** The processor's regulator. A server has one of these for each processor, all with the same load: `ratio` is that of one, `loss` of them all. */
+/** The regulator that feeds the processors: a PC's one, or both of a server (the same model with the same load). */
 export function vrmAtOf(input: {
   cpuDevs: readonly boardTypes.InstalledDevice[];
   live: boolean;
@@ -171,10 +171,11 @@ export function vrmAtOf(input: {
     if (cs.clock === undefined) {
       return { ratio: 0, eff: vspec.peakEfficiency, loss: 0 };
     }
-    const p = powerOf(cpuDev, psuFactor);
-    const ratio = loadRatio(vspec, currentDemand(p.w, p.clk / cs.clock.base));
+    const { w, clk } = powerOf(cpuDev, psuFactor),
+      watts = w * cpuDevs.length;
+    const ratio = loadRatio(vspec, currentDemand(watts, clk / cs.clock.base));
     const eff = efficiency(vspec, ratio);
-    return { ratio, eff, loss: lossW(p.w, eff) * cpuDevs.length };
+    return { ratio, eff, loss: lossW(watts, eff) };
   };
 }
 

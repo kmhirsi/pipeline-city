@@ -86,13 +86,17 @@ export function catalog(): Offer[] {
   for (const t of boardSim.BOARD_TIERS) {
     out.push({ id: `board${t.tier}`, name: t.name, kind: 'board', price: floorPrice(t.price) });
   }
-  for (const c of boardSim.CASE_TIERS) {
+  // (a rack chassis is not a part: a server comes in it)
+  for (const c of boardSim.PC_CASES) {
     out.push({ id: `case${c.tier}`, name: c.name, kind: 'case', price: floorPrice(c.price) });
   }
   for (const kind of DEVICE_KINDS) {
     for (const s of boardSim.specsOfKind(kind)) {
       out.push({ id: s.id, name: s.name, kind: s.kind, price: floorPrice(s.price) });
     }
+  }
+  for (const s of boardSim.SERVER_SPECS) {
+    out.push({ id: s.id, name: s.name, kind: s.kind, price: floorPrice(s.price) });
   }
   return out;
 }

@@ -1,6 +1,6 @@
 // The part picker's ids: board and case ids, the kind a selected id stands for, and every spec id of a kind.
 
-import { BOARD_TIERS, CASE_TIERS, getSpec, specsOfKind } from '@/features/board/sim/specs';
+import { PC_BOARDS, PC_CASES, getSpec, specsOfKind } from '@/features/board/sim/specs';
 import { getOsSpec, OS_SPECS } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec, ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
@@ -114,10 +114,10 @@ const isSpecKind = (kind: PickerKind): kind is SoldKind => SPEC_KINDS.has(kind);
 /** Every spec id of a kind, ordered by tier (or the board tiers). */
 export function catalogOf(kind: PickerKind): string[] {
   if (kind === 'board') {
-    return BOARD_TIERS.map((b) => boardId(b.tier));
+    return PC_BOARDS.map((b) => boardId(b.tier));
   }
   if (kind === 'case') {
-    return CASE_TIERS.map((c) => caseId(c.tier));
+    return PC_CASES.map((c) => caseId(c.tier));
   }
   if (isSpecKind(kind)) {
     return specsOfKind(kind).map((x) => x.id);

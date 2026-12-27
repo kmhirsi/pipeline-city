@@ -1,7 +1,8 @@
 // Board model: pure data plus validation. A Board is plain JSON-serialisable data.
 import { builtInMonitor } from './deskmonitor';
 import { requireDefined } from './requireDefined';
-import { BOARD_TIERS, CASE_TIERS, cardLeads, caseMounts, getSpec, pcieLabel } from './specs';
+import { slotAccepts, slotFits } from './slotFit';
+import { BOARD_TIERS, CASE_TIERS, caseMounts, caseTakes, getSpec } from './specs';
 import type * as specsTypes from './specs';
 
 export interface InstalledDevice {
@@ -27,37 +28,35 @@ export interface Board {
   burnt?: boolean;
 }
 
-/** `width`: a `pcie` slot's lanes. `size`: a `fan` spot's fan size, mm. */
+/** `width`: a `pcie` slot's lanes. `size`: a `fan` spot's fan size, mm. `ecc`: a server's memory socket, for sticks with error correction. `short`: a card slot with no room for a long card. */
 export interface SlotInfo {
   id: string;
   type: specsTypes.SlotType;
+  ecc?: true;
+  short?: true;
   width?: number | undefined;
   size?: number | undefined;
 }
 
 export type Result<T> = ({ ok: true } & T) | { ok: false; reason: string };
 
-/** A slot of type `have` takes a device that needs `need`: same type, or an ATX+ connector taking a plain ATX PSU. */
-export function slotAccepts(have: specsTypes.SlotType, need: specsTypes.SlotType): boolean {
-  return have === need || (have === 'atx-plus' && need === 'atx');
-}
+/** Is this a server: does its board sit in a rack chassis? */
+export const isServer = (board: Pick<Board, 'tier'>): boolean => BOARD_TIERS[board.tier]?.server === true;
 
-/** A fresh board in the smallest case that holds it (or in `caseTier`, which must hold it), with the desk's monitor on it. */
+/** A fresh board in the smallest case that holds it (or in `caseTier`, which must hold it), with the desk's monitor on it (a server has none). */
 export function createBoard(tier = 0, caseTier?: number): Board {
   if (!BOARD_TIERS[tier]) {
     throw new RangeError(`unknown board tier ${tier}`);
   }
   const c = caseTier ?? CASE_TIERS.findIndex((x) => x.maxBoard >= tier);
-  const fit = CASE_TIERS[c];
-  if (!fit || fit.maxBoard < tier) {
+  if (!caseTakes(c, tier)) {
     throw new RangeError(`case ${c} cannot hold board tier ${tier}`);
   }
-  return { tier, caseTier: c, nextId: 1, devices: [builtInMonitor()] };
+  return { tier, caseTier: c, nextId: 1, devices: isServer({ tier }) ? [] : [builtInMonitor()] };
 }
 
 /** Does the board's case hold a board of this tier? */
-export const caseHolds = (board: Board, boardTier: number): boolean =>
-  (CASE_TIERS[board.caseTier]?.maxBoard ?? -1) >= boardTier;
+export const caseHolds = (board: Board, boardTier: number): boolean => caseTakes(board.caseTier, boardTier);
 
 /** The sides of the case a radiator can bolt onto (the rear has one fan and the tubes cannot reach it). */
 const RADIATOR_SIDES = ['front', 'top'] as const;
@@ -93,6 +92,9 @@ export function upgradeCase(board: Board, tier: number): Result<object> {
   if (tier === board.caseTier) {
     return { ok: false, reason: `the ${c.name} is already fitted` };
   }
+  if (c.rack || isServer(board)) {
+    return { ok: false, reason: 'a server board stays in its chassis, and a PC board does not fit one' };
+  }
   if (c.maxBoard < board.tier) {
     return {
       ok: false,
@@ -118,9 +120,16 @@ export function boardSlots(board: Board): SlotInfo[] {
   const out: SlotInfo[] = [];
   for (const type of Object.keys(t.slots).filter((key) => isKeyOf(t.slots, key))) {
     for (let k = 0; k < (t.slots[type] ?? 0); k++) {
-      out.push(type === 'pcie' ? { id: `${type}${k}`, type, width: t.pcieWidths[k] } : { id: `${type}${k}`, type });
+      out.push({
+        id: `${type}${k}`,
+        type,
+        ...(type === 'pcie' ? { width: t.pcieWidths[k] } : {}),
+        ...(type === 'pcie' && CASE_TIERS[board.caseTier]?.rack?.longCards === false ? { short: true } : {}),
+        ...(type === 'dimm' && t.server ? { ecc: true } : {}),
+      });
     }
   }
+  out.push(...chassisBays(board));
   // A radiator bolts onto one side of the case (front or top) and spans every fan mount of that side; their fans push air through it.
   for (const side of RADIATOR_SIDES) {
     if (sideMounts(board.caseTier, side).length > 0) {
@@ -128,6 +137,21 @@ export function boardSlots(board: Board): SlotInfo[] {
     }
   }
   return [...out, ...fanSlots(board)];
+}
+
+/** The bays that a rack chassis brings to its board: supplies, fans and drives. */
+function chassisBays(board: Board): SlotInfo[] {
+  const box = CASE_TIERS[board.caseTier],
+    bays = box?.rack?.bays ?? {};
+  return Object.keys(bays)
+    .filter((key) => isKeyOf(bays, key))
+    .flatMap((type) =>
+      Array.from({ length: bays[type] ?? 0 }, (_, k) => ({
+        id: `${type}${k}`,
+        type,
+        ...(type === 'fan-bay' ? { size: box?.fanSize } : {}),
+      })),
+    );
 }
 
 /** The fan spots: every case mount (the case's fan size), then the spots of each fitted heatsink that has them (`<its slot>.fan<k>`). */
@@ -177,7 +201,7 @@ export function strayFans(board: Board): InstalledDevice[] {
   const spots = new Map(fanSlots(board).map((s) => [s.id, s.size]));
   return board.devices.filter((d) => {
     const s = getSpec(d.spec);
-    return s?.kind === 'fan' && spots.get(d.slot) !== s.size;
+    return s?.kind === 'fan' && s.slot === 'fan' && spots.get(d.slot) !== s.size;
   });
 }
 
@@ -234,25 +258,6 @@ export function findDevices(board: Board, kind: specsTypes.DeviceSpec['kind']): 
   return board.devices.filter((d) => deviceSpec(d).kind === kind);
 }
 
-/** Does `spec` fit the slot's size: a card narrow enough for its lanes, a fan of the spot's size? (Always, for a slot without a width or a size.) */
-export const slotFits = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
-  (slot.width === undefined || (spec.pcieWidth ?? 1) <= slot.width) &&
-  (slot.size === undefined || ('size' in spec && spec.size === slot.size));
-
-/** Why `spec` does not go into `slot`, or null if it does. */
-export function slotRefusal(slot: SlotInfo, spec: specsTypes.DeviceSpec): string | null {
-  if (!slotAccepts(slot.type, spec.slot)) {
-    return `${spec.name} needs a ${spec.slot} slot, "${slot.id}" is ${slot.type}`;
-  }
-  if (slot.size !== undefined && !slotFits(slot, spec)) {
-    return `${spec.name} does not fit: "${slot.id}" takes a ${slot.size} mm fan`;
-  }
-  if (!slotFits(slot, spec)) {
-    return `${spec.name} needs a ${pcieLabel(spec.pcieWidth ?? 1)} slot, "${slot.id}" is only ${pcieLabel(slot.width ?? 1)}`;
-  }
-  return null;
-}
-
 /**
  * Free slots of `type`; with `spec`, only those it fits, the narrowest first (a small card does not take the big slot a GPU needs) and a
  * heatsink's fan spot before a case mount (the processor's cooling first).
@@ -262,38 +267,8 @@ export function freeSlots(board: Board, type: specsTypes.SlotType, spec?: specsT
   const free = boardSlots(board).filter(
     (s) => slotAccepts(s.type, type) && !used.has(s.id) && (!spec || slotFits(s, spec)),
   );
-  const rank = (s: SlotInfo) => (s.width ?? 0) + (s.type === 'fan' && fanHost(s.id) === null ? 1 : 0);
+  // (a server's heatsink goes over a processor first)
+  const bare = (s: SlotInfo): boolean => s.type === 'heatsink-s' && !used.has(s.id.replace('heatsink', 'socket'));
+  const rank = (s: SlotInfo) => (s.width ?? 0) + ((s.type === 'fan' && fanHost(s.id) === null) || bare(s) ? 1 : 0);
   return spec ? free.toSorted((a, b) => rank(a) - rank(b)) : free;
-}
-
-/** Rated load (W, at base clocks) of everything except the PSU. */
-export function ratedLoadW(board: Board, extra?: specsTypes.DeviceSpec): number {
-  let w = extra && extra.kind !== 'psu' ? extra.loadW : 0;
-  for (const d of board.devices) {
-    const s = deviceSpec(d);
-    if (s.kind !== 'psu') {
-      w += s.loadW;
-    }
-  }
-  return w;
-}
-
-/** PCIe power leads the working GPUs and NPUs on the board take together (burnt cards count out). */
-export function pcieLeadsNeeded(board: Board): number {
-  let n = 0;
-  for (const d of board.devices) {
-    const s = deviceSpec(d);
-    n += d.burnt !== true && (s.kind === 'gpu' || s.kind === 'npu') ? cardLeads(s) : 0;
-  }
-  return n;
-}
-
-export function installedPsu(board: Board): { dev: InstalledDevice; spec: specsTypes.PsuSpec } | null {
-  for (const d of board.devices) {
-    const s = deviceSpec(d);
-    if (s.kind === 'psu') {
-      return { dev: d, spec: s };
-    }
-  }
-  return null;
 }

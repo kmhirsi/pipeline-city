@@ -2,7 +2,8 @@
 // the pointer is outlined and named, a click picks it, a drag from the shelf outlines every socket that takes the part. Pure: ids, boxes and rectangles.
 import { Vector3 } from 'three';
 import type * as threeTypes from 'three';
-import { boardSlots, deviceSpec, freeSlots, slotAccepts, slotFits } from '@/features/board/sim/board';
+import { boardSlots, deviceSpec, freeSlots } from '@/features/board/sim/board';
+import { slotAccepts, slotFits } from '@/features/board/sim/slotFit';
 import type * as boardTypes from '@/features/board/sim/board';
 import { getSpec } from '@/features/board/sim/specs';
 

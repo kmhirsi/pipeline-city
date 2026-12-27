@@ -1,7 +1,7 @@
 // PC cases (docs/BOARD.md "Cases"): a case holds boards up to its tier, a bigger board needs a bigger case first, the case follows
 // the board where nothing gates it (the sandbox, tests), and the save carries it.
 import { describe, expect, it } from 'vitest';
-import { CASE_TIERS, caseFor, caseHolds, createBoard, upgradeBoard, upgradeCase } from '.';
+import { PC_CASES, caseFor, caseHolds, createBoard, upgradeBoard, upgradeCase } from '.';
 import { ECONOMY } from '../../economy/sim/economy';
 import { Game } from '@/worker/game/game';
 import { unlockLevelOf } from '../../economy/sim/levels';
@@ -49,9 +49,9 @@ const campaign = (level = 5) => {
 
 describe('case tiers', () => {
   it('is a four step ladder, one case per board form factor', () => {
-    expect(CASE_TIERS.map((c) => c.maxBoard)).toStrictEqual([0, 1, 2, 3]);
+    expect(PC_CASES.map((c) => c.maxBoard)).toStrictEqual([0, 1, 2, 3]);
     expect([0, 1, 2, 3].map((t) => caseFor(t))).toStrictEqual([0, 1, 2, 3]);
-    expect(CASE_TIERS.map((c) => c.price)).toStrictEqual(CASE_TIERS.map((c) => c.price).toSorted((a, b) => a - b));
+    expect(PC_CASES.map((c) => c.price)).toStrictEqual(PC_CASES.map((c) => c.price).toSorted((a, b) => a - b));
   });
 
   it('a board starts in the smallest case that holds it, and a case can change as long as it holds the board', () => {
@@ -160,7 +160,7 @@ describe('a board needs a case that holds it', () => {
     expect(c).not.toHaveLength(0);
     expect(refusal(g.install(c))).toMatch(/power the machine off/u);
     g.powerButton();
-    expect(g.money).toBe(money - must(CASE_TIERS[1]).price);
+    expect(g.money).toBe(money - must(PC_CASES[1]).price);
     g.install(c);
     expect(g.snapshot().devices.map((d) => `${d.spec}@${d.slot}`)).toStrictEqual(parts);
   });

@@ -1,5 +1,6 @@
 // One tick of the thermal model. Called from ThermalModel.step.
-import { deviceSpec, findDevices, fittedRadiator, installedPsu } from './board';
+import { deviceSpec, findDevices, fittedRadiator } from './board';
+import { installedPsu } from './boardPower';
 import type * as boardTypes from './board';
 import { socketCpus } from './sockets';
 import { AMBIENT_C, BOARD_TIERS } from './specs';

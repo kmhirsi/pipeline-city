@@ -1,5 +1,6 @@
 // Power-supply and cooler compatibility issues for checkCompat. Pure and static, like compat.ts.
 import * as B from './board';
+import { installedPsu, pcieLeadsNeeded } from './boardPower';
 import type { CompatIssue } from './compatTypes';
 import { TRIP_RATIO } from './thermal';
 
@@ -56,7 +57,7 @@ function psuDrawIssues(part: string, need: number, watts: number): CompatIssue[]
 }
 
 function psuLeadIssues(board: B.Board, part: string, have: number): CompatIssue[] {
-  const leads = B.pcieLeadsNeeded(board);
+  const leads = pcieLeadsNeeded(board);
   if (leads <= have) {
     return [];
   }
@@ -73,7 +74,7 @@ function psuLeadIssues(board: B.Board, part: string, have: number): CompatIssue[
 }
 
 export function psuIssues(board: B.Board, need: number): CompatIssue[] {
-  const psu = B.installedPsu(board);
+  const psu = installedPsu(board);
   if (!psu) {
     return [psuMissing()];
   }

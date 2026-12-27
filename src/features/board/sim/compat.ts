@@ -9,6 +9,7 @@
 import { AMBIENT_C, basicFan, BOARD_TIERS, CASE_TIERS, fanShare } from './specs';
 import type * as specsTypes from './specs';
 import * as B from './board';
+import { ratedLoadW } from './boardPower';
 import { requireDefined } from './requireDefined';
 import { clockPowerW, UNFANNED_SHARE } from './thermal';
 import { coolerTipIssues, psuIssues } from './compatTips';
@@ -65,7 +66,7 @@ function ramVrmRatio(board: B.Board): number {
  * It is the sum `ThermalModel.step` holds against the supply (a draw over the rating slows every clock by rating / draw; over `TRIP_RATIO` times it trips).
  */
 export function fullDrawW(board: B.Board): number {
-  let w = B.ratedLoadW(board);
+  let w = ratedLoadW(board);
   const cpu = B.findDevices(board, 'cpu').find((d) => d.burnt !== true);
   if (cpu) {
     const s = B.specOfDevice(cpu, 'cpu'),
