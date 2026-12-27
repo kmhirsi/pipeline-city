@@ -72,7 +72,7 @@ describe('what holds the jobs up', () => {
   it('sends nobody to a part that the level still locks: it says when it comes', () => {
     const s = online({ jobLog: [job({ start: 1, ran: 2, finish: 300 })] });
     expect(cause(s, [machineAccount()], 8)).toMatchObject({
-      text: 'A faster CPU makes each job shorter. The next CPU comes at level 8.',
+      text: 'A faster CPU makes each job shorter. A new CPU comes at level 8.',
       goal: { to: 'past' },
     });
   });

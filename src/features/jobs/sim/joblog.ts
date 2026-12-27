@@ -7,4 +7,3 @@ export type { JobLogEntry, JobOutcome, JobWindow, Phases } from './joblog.core';
 export { verdictOf } from './joblog.verdict';
 export type { Verdict, VerdictKind } from './joblog.verdict';
 export { aggregate, byKind, stallShares, summarise } from './joblog.totals';
-export type { Agg } from './joblog.totals';

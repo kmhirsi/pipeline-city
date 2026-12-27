@@ -9,7 +9,7 @@ import { lastRun } from './orderui';
 import type * as orderui from './orderui';
 
 /** `ok` green, `slow` amber, `no` it cannot be done now, `ask` nothing is known. */
-export type Tone = 'ok' | 'slow' | 'no' | 'ask';
+type Tone = 'ok' | 'slow' | 'no' | 'ask';
 
 export interface Card {
   key: string;

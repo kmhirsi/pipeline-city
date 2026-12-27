@@ -28,10 +28,10 @@ function Stage({ art, name, note, count, slow = false, children }: StageProps): 
           <Art name={art} />
         </span>
         <span class="jw-name">
-          <b>{name}</b>
-          <span>{note}</span>
+          <b class="jw-step">{name}</b>
+          <span class="jw-note">{note}</span>
         </span>
-        <strong class={typeof count === 'string' ? 'money' : ''}>{count}</strong>
+        <strong class={`jw-count${typeof count === 'string' ? ' money' : ''}`}>{count}</strong>
       </header>
       <div class="jw-hold">{children}</div>
     </section>

@@ -154,16 +154,16 @@
   height: 2rem;
 }
 
-.jw-stage .jw-name b {
+.jw-name .jw-step {
   font: 600 1.25rem/1.25 var(--f-cond);
 }
 
-.jw-stage > header strong {
+.jw-count {
   font: 600 2.7rem/1 var(--f-cond);
   color: var(--k-ink);
 }
 
-.jw-stage > header strong.money {
+.jw-count.money {
   font-size: 2.2rem;
 }
 
@@ -218,8 +218,9 @@
   color: #241a00;
 }
 
-.jw-stage.slow > header strong,
-.jw-stage.slow .jw-name > *,
+.jw-stage.slow .jw-count,
+.jw-stage.slow .jw-step,
+.jw-stage.slow .jw-note,
 .jw-stage.slow .jw-token.more {
   color: var(--k-gold);
 }
@@ -290,6 +291,7 @@
 
 .jw-say > span {
   flex: 1;
+  text-wrap: pretty;
 }
 
 .jw-say b {
@@ -395,7 +397,7 @@
   background: var(--k-cell);
 }
 
-.jw-card > header {
+.jw-what {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -415,7 +417,7 @@
   color: var(--k-ink);
 }
 
-.jw-card > select {
+.jw-drive {
   margin-bottom: 0.9rem;
 }
 
@@ -458,7 +460,7 @@
   align-self: flex-start;
 }
 
-.jw-list .k-seg > button {
+#hud .jw-list .k-seg > button {
   padding: 0 0.9rem;
   font-size: 0.94rem;
 }
@@ -583,7 +585,7 @@
 }
 
 .jw-parts .slow,
-.jw-parts .slow b,
+.jw-parts .slow > *,
 .jw-parts .slow .jw-art {
   color: var(--k-gold);
 }
@@ -759,11 +761,11 @@
     display: none;
   }
 
-  .jw-stage > header strong {
+  .jw-count {
     font-size: 2rem;
   }
 
-  .jw-stage > header strong.money {
+  .jw-count.money {
     font-size: 1.5rem;
   }
 

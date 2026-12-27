@@ -34,6 +34,31 @@ function Left({ left }: Pick<cards.Card, 'left'>): JSX.Element {
   );
 }
 
+interface DriveProps extends Pick<cards.OfferCard, 'drives'> {
+  value: string;
+  onPick: (id: string) => void;
+}
+
+function DrivePick({ drives, value, onPick }: DriveProps): JSX.Element {
+  return (
+    <select
+      class="jw-drive"
+      aria-label="Which drive holds it"
+      value={value}
+      onChange={(e) => {
+        onPick(e.currentTarget.value);
+      }}
+    >
+      <option value="">Best drive</option>
+      {drives.map((d) => (
+        <option key={d.id} value={d.id}>
+          {d.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 interface OfferProps {
   c: cards.OfferCard;
   take: (drive?: string) => void;
@@ -44,7 +69,7 @@ function Offer({ c, take, drop }: OfferProps): JSX.Element {
   const [drive, setDrive] = useState('');
   return (
     <article class="jw-card" title={c.more}>
-      <header>
+      <header class="jw-what">
         <Token kind={c.kind} />
         <span class="jw-name">
           <b>{c.title}</b>
@@ -55,22 +80,7 @@ function Offer({ c, take, drop }: OfferProps): JSX.Element {
         <strong>{c.pay}</strong>
         <Says says={c.says} />
       </div>
-      {c.drives.length > 0 && (
-        <select
-          aria-label="Which drive holds it"
-          value={drive}
-          onChange={(e) => {
-            setDrive(e.currentTarget.value);
-          }}
-        >
-          <option value="">Best drive</option>
-          {c.drives.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-      )}
+      {c.drives.length > 0 && <DrivePick drives={c.drives} value={drive} onPick={setDrive} />}
       <footer>
         <button
           type="button"

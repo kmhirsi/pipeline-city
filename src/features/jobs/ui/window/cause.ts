@@ -92,7 +92,7 @@ function speedUp(a: Ask, head: string, say?: string): Cause {
     return shop({ ...pick, text }, head, at);
   }
   const level = a.next('cpu'),
-    later = typeof level === 'number' ? ` The next CPU comes at level ${level}.` : '';
+    later = typeof level === 'number' ? ` A new CPU comes at level ${level}.` : '';
   return { head, text: `${text}${later}`, label: 'See where time goes', goal: { to: 'past' }, machine: null };
 }
 
