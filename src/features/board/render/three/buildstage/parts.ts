@@ -47,6 +47,7 @@ export function binParts(): BinPart[] {
     'npu',
     'nic',
     'tpm',
+    'helper',
     'psu',
   ] as const) {
     for (const s of specsOfKind(k)) {

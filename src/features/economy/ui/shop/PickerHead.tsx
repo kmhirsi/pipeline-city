@@ -17,6 +17,7 @@ const ART_KINDS: ReadonlySet<picker.PickerModel['kind']> = new Set([
   'board',
   'vrm-sink',
   'ram-sink',
+  'helper',
 ] as const);
 
 const close = (): void => {

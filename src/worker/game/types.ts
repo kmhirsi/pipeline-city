@@ -6,6 +6,7 @@
 
 import type { GpuView } from '../../features/gpu/sim/port';
 import type { NpuView } from '../../features/npu/sim/port';
+import type { HelperView } from '../../features/helper/sim/view';
 import type { TpmView } from '../../features/tpm/sim/tpm';
 import type { DexSnap } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
@@ -171,6 +172,8 @@ export interface Snapshot {
   npus?: NpuSnap[];
   /** The secure module's insides (registers, protected mode, sealed values, the last commands), while the machine is on; absent without a module. */
   tpm?: TpmView;
+  /** The insides of the module in the helper slot (the cache module's lines, or the coprocessor's stack and unit), while the machine is on; absent without one. */
+  helper?: HelperView;
   /** What the monitor shows (POST text, the job's output, REMOVE KEY, ...). Empty when off or with no video cable. */
   display: string;
   /** Engine counters since power-on, by name (all zero when no engine). */

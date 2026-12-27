@@ -15,6 +15,7 @@ const SLOTS = [
   'm20',
   'pcie0',
   'tpm0',
+  'helper0',
 ];
 
 describe('the parts of the kit', () => {

@@ -22,6 +22,7 @@ const KIT: readonly (readonly [spec: string, kind: DeviceKind, slot: string])[] 
   ['gpu1', 'gpu', 'pcie'],
   ['npu1', 'npu', 'pcie'],
   ['tpm1', 'tpm', 'tpm'],
+  ['fpu1', 'helper', 'helper'],
 ];
 
 const device = (spec: string, kind: DeviceKind, slot: string): DeviceSnap => ({

@@ -27,7 +27,7 @@ import * as tiers from './tierSpecs';
 import { bankWest, cpuVrm, memVrm, powerPlugs, sinkFans } from './powerGeo';
 import { memBank } from './memGeo';
 import { cell, headers, ioController, sataPorts } from './southGeo';
-import { chips, decoupling, holesOf, patches, pcieSlots, topExtras } from './extraGeo';
+import { chips, decoupling, helperRect, holesOf, patches, pcieSlots, topExtras } from './extraGeo';
 import * as pins from './pins';
 
 export type { TierGeo } from './geoTypes';
@@ -72,13 +72,14 @@ function build(s: tiers.Spec): TierGeo {
     // the M.2 2280 slots (pins.ts `M2_STICK`) end where the cooler's hoses climb, west of the ATX plug's column
     m2: s.m2Y.map((y) => R(2910 - pins.M2_W, y, pins.M2_W, pins.M2_H)),
     sata: sataPorts(s),
+    helper: helperRect(s.tier),
     ...patches(s),
     ...chips(s),
     ...topExtras(s),
     hdrY,
     sio,
     hdrs: headers(s, { sio, bat, hdrY, pwm: power.pwm, dpwm: power.dpwm, ramFanX }),
-    passives: decoupling(s.chip),
+    passives: decoupling(s.chip, helperRect(s.tier) !== null),
     holes: holesOf(s.tier),
   };
 }

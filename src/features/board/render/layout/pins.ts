@@ -150,6 +150,35 @@ export function m2Contacts(m: Rect): Pt[] {
 }
 export const m2Pads = (m: Rect): Pt[] => m2Contacts(m).slice(3, 6);
 
+// ---- the helper slot: a flat two-row connector under the module's east side, its contacts 20 apart (0.87 mm) down the board; the CPU's lanes come in on its
+// east row. Two posts hold the module's west side ----
+export const HELPER_CONTACTS = 12,
+  HELPER_PITCH = 20,
+  /** The lanes to the CPU; the row's other contacts are power and ground. */
+  HELPER_LANES = 8;
+/** The connector's housing under the module `r`. */
+export const helperConn = (r: Rect): Rect => ({
+  x: r.x + r.w - 106,
+  y: r.y + 14,
+  w: 74,
+  h: HELPER_CONTACTS * HELPER_PITCH + 44,
+});
+/** The contacts of a row, north to south: the ends of their legs, just outside the housing. */
+export function helperContacts(r: Rect, side: 'e' | 'w'): Pt[] {
+  const c = helperConn(r);
+  return Array.from({ length: HELPER_CONTACTS }, (_, k) => [
+    side === 'e' ? c.x + c.w + 8 : c.x - 8,
+    c.y + c.h / 2 + (k - (HELPER_CONTACTS - 1) / 2) * HELPER_PITCH,
+  ]);
+}
+/** The contacts the CPU's lanes land on. */
+export const helperPads = (r: Rect): Pt[] => helperContacts(r, 'e').slice(0, HELPER_LANES);
+/** The two posts the module's west corners rest on. */
+export const helperPosts = (r: Rect): Pt[] => [
+  [r.x + 34, r.y + 34],
+  [r.x + 34, r.y + r.h - 34],
+];
+
 // ---- SATA ports: three signal pads on the west edge, 26 apart ----
 export const SATA_LANES = 3;
 const SATA_PAD = 26;

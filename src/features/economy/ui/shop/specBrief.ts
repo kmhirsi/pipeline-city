@@ -2,6 +2,7 @@
 
 import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim';
 import { cpuFeatures } from '@/core/ui/logic';
+import { helperBrief } from '@/features/helper/ui/helperdesc';
 import { gpuSms } from './partStats';
 
 type SpecOf<K extends DeviceKind> = DeviceSpec & { kind: K };
@@ -33,6 +34,15 @@ function npuBrief(spec: CardSpec): string {
   return `${grid}x${grid} cells, ${(spec.npu?.memBytes ?? 0) / 1024}K, ${spec.loadW} W`;
 }
 
+const COOLED = {
+  cooler: (w: number) => `${w} W/C cooling`,
+  radiator: (w: number) => `adds ${w} W/C to a liquid loop`,
+  'vrm-sink': (w: number) => `${w} W/C cooling for the VRM`,
+  'ram-sink': (w: number) => `${w} W/C cooling for the memory VRM`,
+} as const;
+const coolingBrief = (spec: Extract<DeviceSpec, { kind: keyof typeof COOLED }>): string =>
+  COOLED[spec.kind](spec.coolingPerC);
+
 /** One line of key stats for a spec (used in tooltips and the nerd text). */
 export function specBrief(spec: DeviceSpec): string {
   switch (spec.kind) {
@@ -45,11 +55,11 @@ export function specBrief(spec: DeviceSpec): string {
     case 'psu': {
       return `${spec.watts} W${spec.slot === 'atx-plus' ? ', needs ATX+ board' : ''}`;
     }
-    case 'cooler': {
-      return `${spec.coolingPerC} W/C cooling`;
-    }
-    case 'radiator': {
-      return `adds ${spec.coolingPerC} W/C to a liquid loop`;
+    case 'cooler':
+    case 'radiator':
+    case 'vrm-sink':
+    case 'ram-sink': {
+      return coolingBrief(spec);
     }
     case 'fan': {
       return `${spec.size} mm fan, ${spec.airflow}x airflow`;
@@ -59,12 +69,6 @@ export function specBrief(spec: DeviceSpec): string {
     }
     case 'storage': {
       return `${spec.capacityBytes / 1024}K, ${spec.slot === 'm2' ? 'M.2' : 'SATA'}`;
-    }
-    case 'vrm-sink': {
-      return `${spec.coolingPerC} W/C cooling for the VRM`;
-    }
-    case 'ram-sink': {
-      return `${spec.coolingPerC} W/C cooling for the memory VRM`;
     }
     case 'nic': {
       return `${spec.mbps} Mbit network card`;
@@ -77,6 +81,9 @@ export function specBrief(spec: DeviceSpec): string {
     }
     case 'tpm': {
       return `secure module, ${spec.loadW} W`;
+    }
+    case 'helper': {
+      return helperBrief(spec);
     }
     default: {
       return '';

@@ -3,6 +3,7 @@
 import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim/specs';
 import { ECONOMY } from '../../sim/economy';
 import { cpuProfile } from '@/features/cpu/sim/cpuprofile';
+import { helperProfile } from '@/features/helper/sim/profile';
 import { nicStats } from '@/features/network/ui/netui';
 import type { GpuConfig } from '@/features/gpu/sim';
 import { must } from './pickerBase';
@@ -196,6 +197,16 @@ const tpmStats = (spec: SpecOf<'tpm'>): Stat[] => [
   powerStat(spec),
 ];
 
+/** Measured on the real engine (helper/sim/profile.ts): how many times faster each of the two kinds of job runs with the module. */
+function helperStats(spec: SpecOf<'helper'>): Stat[] {
+  const p = helperProfile(spec);
+  return [
+    { key: 'memjobs', label: 'Memory jobs', icon: 'memory', value: p.memory, unit: 'x', higherIsBetter: true },
+    { key: 'mathjobs', label: 'Calculation jobs', icon: 'wave', value: p.maths, unit: 'x', higherIsBetter: true },
+    powerStat(spec),
+  ];
+}
+
 /** Numeric stats of a device spec. */
 export function deviceStats(specId: string, spec: DeviceSpec): Stat[] {
   switch (spec.kind) {
@@ -236,6 +247,9 @@ export function deviceStats(specId: string, spec: DeviceSpec): Stat[] {
     }
     case 'tpm': {
       return tpmStats(spec);
+    }
+    case 'helper': {
+      return helperStats(spec);
     }
     default: {
       return [];

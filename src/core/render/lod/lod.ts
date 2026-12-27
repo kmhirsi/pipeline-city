@@ -72,6 +72,8 @@ export const DEVICE_LOD = {
   gpu: { ...BASE_LOD, fan: 0.3, lens: 3 },
   npu: { ...BASE_LOD, fine: 0.75, lid: 0.15 },
   tpm: { ...BASE_LOD, lid: 0.1 },
+  /** The module of the helper slot: its dies fade in over the die's own band. */
+  helper: { ...BASE_LOD, lid: 0.1 },
   /** The network card: its solder side fades and its parts show on the component face (the card stays standing, nothing folds it); its parts' live layers (the lit copper) fade in over `parts`, and
    * a flight to a part ends at its far end. Its controller's lid fades over the die's own band (`die`), and the die's floorplan takes hits from the hover zoom on. The parts can be pointed at once their layers show. */
   nic: { ...BASE_LOD, text: 0.6, parts: [0.6, 0.78] },

@@ -99,6 +99,7 @@ export function restorePlugged(g: Game, p: saveFormat.SavedPlugged, legacyRetire
       hosted: true,
       gpu: g.gpuTarget(),
       npu: g.npuTarget(),
+      fpu: g.fpuFitted(),
     }).program,
     done: key.done,
     result: key.result,
@@ -134,6 +135,7 @@ export function settle(g: Game, tripped: boolean): void {
   g.syncGpus();
   g.syncNpus();
   g.syncTpm();
+  g.syncHelper();
   g.syncRates(false);
   g.link = g.computeLink();
 }

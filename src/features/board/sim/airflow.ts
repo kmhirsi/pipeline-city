@@ -37,6 +37,7 @@ const ZONE_OF: Readonly<Record<specsTypes.DeviceKind, AirZoneId | null>> = {
   npu: 'cards',
   nic: 'cards',
   tpm: 'cards',
+  helper: 'north',
   storage: 'bay',
   cooler: null,
   display: null,

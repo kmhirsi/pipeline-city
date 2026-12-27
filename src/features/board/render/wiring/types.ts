@@ -18,6 +18,7 @@ export interface Lane {
 export type BusKind =
   | 'mem'
   | 'nvme'
+  | 'help'
   | 'dmi'
   | 'pcie'
   | 'sata'

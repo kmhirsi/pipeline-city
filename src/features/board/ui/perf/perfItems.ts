@@ -49,6 +49,7 @@ const KINDS: Record<PerfItem['kind'], Pick<PerfItem, 'icon' | 'name'>> = {
   gpu: { icon: 'card', name: 'Graphics card' },
   nic: { icon: 'net', name: 'Network card' },
   npu: { icon: 'card', name: 'AI card' },
+  helper: { icon: 'memory', name: 'Cache module' },
 };
 
 /** The model's details with words of their own here; an empty one stays out (its number is in the caption or on the die). */
@@ -73,6 +74,9 @@ const WORDS: Record<string, string> = {
   down: 'Down',
   up: 'Up',
   drops: 'Packets lost',
+  asked: 'Reads the CPU sent it',
+  filled: 'Space used',
+  cpuWaits: 'The CPU waits for it',
 };
 
 /** "146 B/s" as its number and its unit; a word alone ("idle", "seeking") and a percentage have no unit. */
@@ -83,6 +87,9 @@ export function split(text: string): [num: string, unit: string] {
 }
 
 const detail = (r: PerfReading, key: string): number => (r.details.find((m) => m.key === key)?.value ?? 0) / 100;
+
+/** The module in the helper slot is the maths chip, not the cache. */
+const isMaths = (r: PerfReading): boolean => r.main.key === 'sums';
 
 /** The bar that tells the player something, and its sentence. For the RAM it is the wait of the processor: its speed is seldom near the limit, even when it is what holds the PC back. */
 function barOf(r: PerfReading): [bar: number, caption: string] {
@@ -98,6 +105,11 @@ function barOf(r: PerfReading): [bar: number, caption: string] {
   }
   if (r.kind === 'cpu') {
     return [share, `${percent(share)}% of this processor's ${r.main.limit ?? 0} IPC`];
+  }
+  if (r.kind === 'helper') {
+    return isMaths(r)
+      ? [detail(r, 'busy'), `It works ${percent(detail(r, 'busy'))}% of the time`]
+      : [share, `It had ${percent(share)}% of what the CPU needed: no wait for the RAM`];
   }
   const way = r.main.key === 'up' ? 'upload' : 'download';
   return [share, `${percent(share)}% of your ${r.main.limit ?? 0} Mbit/s for ${way}s`];
@@ -150,8 +162,10 @@ const timeOf = (r: PerfReading): PerfRow[] =>
     .map((m) => ({ key: m.key, label: m.label, text: m.text, share: m.share ?? 0 }));
 
 /** The number of a part that works. A graphics card's is a share: its unit says of what. */
-const numberOf = (r: PerfReading): [num: string, unit: string] =>
-  r.kind === 'gpu' && r.state === 'active' ? [r.main.text, 'busy'] : split(r.main.text);
+function numberOf(r: PerfReading): [num: string, unit: string] {
+  const word = { gpu: 'busy', helper: 'found' }[r.kind as string];
+  return word !== undefined && r.main.unit === '%' && r.state === 'active' ? [r.main.text, word] : split(r.main.text);
+}
 
 function itemOf(r: PerfReading, b: Bottleneck | null): PerfItem {
   const [num, unit] = numberOf(r),
@@ -160,6 +174,7 @@ function itemOf(r: PerfReading, b: Bottleneck | null): PerfItem {
   return {
     ...KINDS[r.kind],
     ...(r.id === 'lan' ? { name: 'Network port' } : {}),
+    ...(isMaths(r) ? { name: 'Maths chip', icon: 'cpu' as const } : {}),
     id: r.id,
     kind: r.kind,
     state: r.state,
@@ -259,6 +274,7 @@ export function slowedBy(b: Bottleneck | null, items: readonly PerfItem[]): stri
     gpu: 'graphics card',
     nic: 'network card',
     npu: 'AI card',
+    helper: 'maths chip',
   };
   const kind = items.find((it) => it.id === b.id)?.kind;
   const word = outside[b.id] ?? (kind === undefined ? undefined : words[kind]);

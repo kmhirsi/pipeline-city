@@ -25,6 +25,10 @@ export const JOB_TICKS: Readonly<Record<string, number>> = {
   transpose: 31,
   sieve: 43,
   db: 66,
+  // The sums with a fraction, by the CPU alone: the maths coprocessor is a choice, so no level expects it.
+  loan: 53,
+  wave: 52,
+  orbit: 125,
   hashtab: 32,
   page: 48,
   api: 38,

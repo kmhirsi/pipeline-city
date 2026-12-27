@@ -156,6 +156,16 @@ export const BOARD_PART_MOTIONS: Record<string, Motion> = {
       k([0, -600, 2400], 0.55, ['Lift the module away', 'Bring the module over its header']),
     ],
   },
+  // (the module's plug sits in a low connector, its holes over two posts: straight out of them, then away)
+  helper: {
+    keys: [
+      k([0, 0, 200], 0.35, [
+        'Pull the module off its connector and its two posts',
+        'Press the module onto its connector and its two posts',
+      ]),
+      k([-300, -300, 2400], 0.55, ['Lift the module away', 'Bring the module over its connector']),
+    ],
+  },
   // (the pump's two fittings reach over its lower edge)
   'vrm-sink': sinkMotion('VRM', 75),
   // (a tower's fans stand over the sink's lower half, a millimetre above it: it comes out from under them first, clear of the CPU power plug)

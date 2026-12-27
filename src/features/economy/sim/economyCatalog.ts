@@ -14,6 +14,7 @@ const DEVICE_KINDS: boardSim.DeviceKind[] = [
   'vrm-sink',
   'ram-sink',
   'nic',
+  'helper',
   'gpu',
   'npu',
   'tpm',

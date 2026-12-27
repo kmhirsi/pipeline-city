@@ -104,7 +104,16 @@ describe('milestone list', () => {
   it('names the job classes that arrive at a level and compares with the level before', () => {
     expect(must(rows[2]).newJobs).toStrictEqual([]); // plain work until the network opens
     // the classes come first, then the kinds of job that arrive after their class did (docs/JOBS.md "The catalogue")
-    expect(must(rows[4]).newJobs.map((j) => j.id)).toStrictEqual(['scan', 'db', 'gcd', 'popcount', 'dns', 'form']);
+    expect(must(rows[4]).newJobs.map((j) => j.id)).toStrictEqual([
+      'scan',
+      'db',
+      'gcd',
+      'popcount',
+      'loan',
+      'wave',
+      'dns',
+      'form',
+    ]);
     expect(must(rows[3]).newJobs.map((j) => j.label)).toStrictEqual([
       'Web',
       'Cloud storage',

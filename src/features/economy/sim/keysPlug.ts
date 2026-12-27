@@ -45,6 +45,7 @@ export function plugKey(this: Game, keyId: number): Result<{ key: number }> {
       hosted: true,
       gpu: this.gpuTarget(),
       npu: this.npuTarget(),
+      fpu: this.fpuFitted(),
     }));
   } catch (error) {
     this.tray.giveBack(key);

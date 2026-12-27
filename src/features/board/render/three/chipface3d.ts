@@ -9,7 +9,7 @@ import { seeThrough } from '@/core/render/three/pick';
 import { drawLive } from './bake';
 
 /** Whose die a face shows. */
-export type ChipKind = 'die' | 'gpu' | 'npu' | 'tpm' | 'nic' | 'router';
+export type ChipKind = 'die' | 'gpu' | 'npu' | 'tpm' | 'helper' | 'nic' | 'router';
 
 /** Where a face stands: its layout rect at depth `z`, and its card's slot (a card's face only). */
 export interface FaceAt {

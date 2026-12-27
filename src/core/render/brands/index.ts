@@ -49,6 +49,7 @@ export const MAKER = {
   gpu: 'ocula',
   npu: 'synapta',
   tpm: 'sigil',
+  helper: 'sigil',
   ram: 'kaiju',
   storage: 'kura',
   psu: 'raiden',
