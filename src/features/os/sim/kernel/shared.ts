@@ -57,3 +57,16 @@ const firstWord = (program: Uint32Array): number => {
 };
 /** The nop that marks a threaded program (`addi zero, zero, T`) without its immediate: the kernel of OS 4 reads T from the program's first word. */
 export const ADDI_OP = firstWord(assemble('addi zero, zero, 0').program);
+
+/** Clears `lines` 16-byte lines from `at` + `from` on, with one line store each. */
+export const clearRow = (at: string, from: number, lines: number): string[] =>
+  Array.from({ length: lines }, (_, k) => `  fill zero, ${from + 16 * k}(${at})`);
+/** Clears RAM from `at` up to `end` (a whole number of 64-byte blocks), four lines a pass; `at` ends at `end`. */
+export const clearLines = (label: string, at: string, end: string): string[] => [
+  `${label}:`,
+  ...clearRow(at, 0, 4),
+  `  addi ${at}, ${at}, 64`,
+  `  bne ${at}, ${end}, ${label}`,
+];
+/** Clears the page at `at`, without a loop. */
+export const clearPage = (at: string): string[] => clearRow(at, 0, 16);

@@ -302,6 +302,10 @@ describe('the MMU device', () => {
     expect(mmu.lookup(0x85_34, true, false)).toBe(0);
     expect(mmu.hit).toBe(true);
     expect(mmu.lookup(0x86_34, true, false)).toBe(VmFault.Write);
+    expect(mmu.walkN).toBe(1); // the walker still has the level 1 entry of the last walk
+    mmu.flush();
+    expect(mmu.lookup(0x86_34, true, false)).toBe(VmFault.Write);
+    expect(mmu.walkN).toBe(2); // and drops it with the TLB
     expect(mmu.lookup(0x86_34, false, true)).toBe(0);
     expect(mmu.lookup(0x85_34, false, true)).toBe(VmFault.Exec);
     expect(mmu.lookup(0x87_34, false, false)).toBe(VmFault.NotPresent);

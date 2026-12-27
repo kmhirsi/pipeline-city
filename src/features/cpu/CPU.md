@@ -19,14 +19,14 @@ Game.advanceBaseTick()                      one base tick = 1 s of game time at 
 
 ## 2. What the CPU sees
 
-| Thing             | How                                                                                                                                                                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Registers         | 16 x 32-bit, owned by the `Machine` (`machine.regs`); `x0` reads 0; `sp` starts at the top of RAM                                                                                                                                                                   |
-| Instruction fetch | a real read through the bus (`bus.load32(pc)`). There is no instruction cache: a fetch takes one cycle. A pc outside RAM or unaligned fetches an illegal word (op 0), a fault only if it reaches execution                                                          |
-| RAM               | `machine.ram` at address 0                                                                                                                                                                                                                                          |
-| Data cache        | per engine, direct-mapped, tags only; RAM is write-through, no-allocate, so memory is always up to date. A load miss freezes MEM for `missPenalty` cycles. **Only RAM addresses are cached**                                                                        |
-| Devices           | memory-mapped; any address at or above the RAM size goes to the device that owns it. Access is uncached, byte-granular (the bus builds a word from four byte accesses, low byte first), and misaligned or unmapped access throws `RangeError` (a crash in the game) |
-| Stores to devices | happen at the same architectural point as stores to RAM (MEM in the in-order engines, commit in the out-of-order one) and are never speculative                                                                                                                     |
+| Thing             | How                                                                                                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registers         | 16 x 32-bit, owned by the `Machine` (`machine.regs`); `x0` reads 0; `sp` starts at the top of RAM                                                                                                                                                                 |
+| Instruction fetch | a real read through the bus (`bus.load32(pc)`). There is no instruction cache: a fetch takes one cycle. A pc outside RAM or unaligned fetches an illegal word (op 0), a fault only if it reaches execution                                                        |
+| RAM               | `machine.ram` at address 0                                                                                                                                                                                                                                        |
+| Data cache        | per engine, direct-mapped, tags only; RAM is write-through, no-allocate, so memory is always up to date. A load miss freezes MEM for `missPenalty` cycles. **Only RAM addresses are cached**                                                                      |
+| Devices           | memory-mapped; any address at or above the RAM size goes to the device that owns it. Access is uncached, byte-granular (the bus builds a word from four byte accesses, low byte first), and a CPU access that is misaligned or unmapped is a fault (see "Faults") |
+| Stores to devices | happen at the same architectural point as stores to RAM (MEM in the in-order engines, commit in the out-of-order one) and are never speculative                                                                                                                   |
 
 Memory map (`src/core/sim/memmap.ts`):
 
@@ -131,7 +131,17 @@ On entry **every register belongs to the interrupted program**, and there is no 
 3. **Acknowledges** the line (`sw` to `ACK`).
 4. Restores the registers, then `iret`.
 
-Not supported, on purpose: **nesting** (interrupts stay off in the handler; a handler that turns them on must save `EPC` itself) and **priorities beyond the line number**. There are no exceptions or traps yet: an illegal instruction, a misaligned access or an unmapped address still throws `RangeError`, which the game treats as a crash. There is no privilege level, no `wfi` (a waiting kernel spins), and no timer device (line 0 is reserved for it).
+Not supported, on purpose: **nesting** (interrupts stay off in the handler; a handler that turns them on must save `EPC` itself) and **priorities beyond the line number**. There is no privilege level, no `wfi` (a waiting kernel spins), and no timer device (line 0 is reserved for it).
+
+### Faults
+
+An illegal instruction, a misaligned word, an address nothing answers and an atomic outside RAM are faults (`VmFault.Illegal`, `VmFault.Bus`), like a page the MMU refuses. The engine marks the slot and takes the fault only on the right path, with everything older finished (`takeFault` in `engines/fetch.ts`). Who takes it:
+
+1. Translation is on (OS 2 and up): the page-fault handler. The OS kills the job for any cause but a missing page.
+2. The protection unit is on (OS 1): the unit trips, and the CPU goes to `KERNEL_FAULT`. The OS kills the job.
+3. Neither (no OS, or the kernel itself): `Machine.hub.onFault`, and the engine halts. The game reboots a machine with an OS up ("the machine crashed and rebooted"). Without an OS the machine stays halted: phase `error`, `haltReason` "crashed", the cause on the monitor, until the player switches it off and on. A job that runs an `ecall` ends the same way. A bare `Machine` (a test) sets no `onFault`, so the engine throws `RangeError`.
+
+A killed job's result is `SEGFAULT`: the client does not pay (src/features/jobs/JOBS.md "The log", `failed`). A job that never ends has no watchdog: the player switches the machine off and on.
 
 ### Using it from a device
 

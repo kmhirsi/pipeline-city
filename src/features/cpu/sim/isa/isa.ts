@@ -52,6 +52,8 @@ export const OPS: readonly OpSpec[] = [
   { name: 'lbu', op: 0x22, fmt: 'I', mem: true },
   { name: 'sw', op: 0x28, fmt: 'S' },
   { name: 'sb', op: 0x29, fmt: 'S' },
+  // Fill a line: each of the four words of the 16-byte line that holds the address = rs2 (with rs2 = zero this is a cache block zero, as RISC-V's cbo.zero).
+  { name: 'fill', op: 0x2c, fmt: 'S' },
   // Atomics: rd = mem[rs1]; mem[rs1] = rd + rs2 (amoadd) or rs2 (amoswap), as one step.
   { name: 'amoadd', op: 0x2a, fmt: 'R', amo: true },
   { name: 'amoswap', op: 0x2b, fmt: 'R', amo: true },

@@ -3,7 +3,7 @@
 
 import type { FirmwareModel, Tone } from './types';
 
-/** The states the boot ROM writes (`pch/rom.ts`), and how each reads. */
+/** The states the boot ROM writes (`pch/rom.ts`) and the one of a stopped CPU (`machineTick.ts`), and how each reads. */
 const STATES: Partial<Record<string, Tone>> = {
   'NO BOOT MEDIA': 'warn',
   'BOOTING OS': 'plain',
@@ -11,6 +11,7 @@ const STATES: Partial<Record<string, Tone>> = {
   'RUNNING JOB': 'plain',
   WRITING: 'plain',
   'JOB DONE': 'ok',
+  'MACHINE HALTED': 'bad',
 };
 const FAILED = 'POST FAILED',
   /** The most lines under the state, and the widest one. */

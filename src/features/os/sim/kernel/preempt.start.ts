@@ -1,6 +1,8 @@
 // The preemptive kernel: the start of a job, its tables and its image (`kstart`).
 
 import { INTC_BASE, INTC_REG, KSLOT } from '@/core/sim/memmap';
+import { FAULT_RUNS } from './layout';
+import { clearPage } from './shared';
 import type { PreemptCtx } from './types';
 
 /** `preemptive`: the code from `kst_t` on. */
@@ -17,6 +19,10 @@ export const kstTAsm = (ctx: PreemptCtx): string[] => {
     '  srli t1, t1, 6',
     '  addi t1, t1, 1',
     `  sw t1, ${K + 12}(zero)`, // the owner
+    '  slli t2, t1, 2',
+    `  li t3, ${FAULT_RUNS - 4}`,
+    '  add t2, t2, t3',
+    '  sw zero, 0(t2)', // no page fault yet
     `  li t2, ${INTC_BASE}`,
     `  sw zero, ${INTC_REG.CTRL}(t2)`, // the frame map is taken without interruption (a page fault would take frames too)
     '  li s2, 0',
@@ -35,11 +41,7 @@ export const kstTAsm = (ctx: PreemptCtx): string[] => {
     '  slli t0, s2, 2',
     `  lw t0, ${K + 16}(t0)`,
     '  slli t0, t0, 8',
-    '  addi t1, t0, 256',
-    'kst_zz:',
-    '  sw zero, 0(t0)',
-    '  addi t0, t0, 4',
-    '  bne t0, t1, kst_zz',
+    ...clearPage('t0'),
     '  addi s2, s2, 1',
     '  li t0, 4',
     '  bne s2, t0, kst_z',

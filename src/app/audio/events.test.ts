@@ -292,6 +292,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'CPU: the machine crashed and rebooted',
     'fault_crash',
   ],
+  [
+    'board/sim/game/machineTick.ts',
+    'fault',
+    '{}: the machine halted',
+    'illegal instruction 0x0 at pc=0x1000: the machine halted',
+    'fault_soft',
+  ],
   // board/game/partsInstall.ts (split from parts.ts)
   [
     'board/sim/game/partsInstall.ts',
@@ -413,6 +420,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   ['economy/sim/cloudTick.ts', 'contract', '{}: {} {}', 'Acme: Backup ended', 'contract_ended'],
   ['economy/sim/keysPlug.ts', 'key', 'key {} refused: needs {}', 'key 3 refused: needs CPU', 'key_refused'],
+  [
+    'economy/sim/keysPlug.ts',
+    'fault',
+    'key {}: the job crashed, the client does not pay',
+    'key 3: the job crashed, the client does not pay',
+    'fault_soft',
+  ],
   ['economy/sim/keysPlug.ts', 'key', 'key {} plugged in', 'key 3 plugged in', null],
   [
     'economy/sim/keysPlug.ts',
@@ -435,16 +449,16 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Second PC for $65000', 'purchase'],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
   // memory, network, os, sandbox
-  ['memory/sim/memory.ts', 'ecc', 'ECC corrected a flipped bit at 0x{}', 'ECC corrected a flipped bit at 0x1f', 'ecc'],
+  ['memory/sim/faults.ts', 'ecc', 'ECC corrected a flipped bit at 0x{}', 'ECC corrected a flipped bit at 0x1f', 'ecc'],
   [
-    'memory/sim/memory.ts',
+    'memory/sim/faults.ts',
     'fault',
     'a bit flipped in memory at 0x{}: no ECC',
     'a bit flipped in memory at 0x1f: no ECC',
     'fault_soft',
   ],
   [
-    'memory/sim/memory.ts',
+    'memory/sim/faults.ts',
     'fault',
     'memory fault: {} {} at 0x{} and was killed by the OS',
     'memory fault: sort touched memory it has no right to at 0x1f and was killed by the OS',

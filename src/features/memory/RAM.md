@@ -46,11 +46,11 @@ The machine's memory array is 1 MiB (`MACHINE_RAM_BYTES`, the paged OSes' 20-bit
 | OS 2 | the kernel reads the size, and its frame allocator hands out the frames between the program and the tables, then everything from 0x10000 up; a program's **big heap** is virtual 0x10000 up, claimed by page faults, with a second-level table allocated on the first touch of each 16K of it |
 | OS 3 | needs 256K: a frame map (a word per 256-byte frame, up to 4096) at 0x10000 and the kernel's identity table at 0x14000 sit above 64K; the same big heap per program; frames come from a next-fit allocator, and a program's tables are freed with its frames                                   |
 
-The big heap (`HEAP_BASE` 0x10000) is where memory-hungry jobs keep their data (the in-memory index, `db.index`, src/features/jobs/JOBS.md). Under a paged OS claiming it costs a page fault per page, which is real time.
+The big heap (`HEAP_BASE` 0x10000) is where memory-hungry jobs keep their data (the in-memory index, `db.index`, src/features/jobs/JOBS.md). Under a paged OS claiming it costs page faults and a clear of every page, which is real time; a job that goes through it in order gets several pages a fault (src/features/memory/VM.md).
 
 ## ECC and bit flips
 
-`RamSpec.ecc` marks error-correcting sticks (ram3). Memory can suffer a **bit flip** (`EconomyConfig.memoryFlipRate`, the chance per base tick that a bit flips in memory the running job uses; **very low by default (0.00005 a tick: about one flip in five and a half hours of running)**, to be tuned in the balance pass). Plain RAM keeps the flip (the job may crash or answer wrongly; `Snapshot.bitFlips`, logged); ECC RAM corrects it (`Snapshot.eccCorrected`, logged). A **TPM needs ECC**: the module is off the bus unless every working stick is ECC, and `secure` jobs need `{tpm, ecc}` (`Caps.ecc`). Counters are this session's, not saved.
+`RamSpec.ecc` marks error-correcting sticks (ram3). Memory can suffer a **bit flip** (`EconomyConfig.memoryFlipRate`, the chance per base tick that a bit flips in memory the running job uses; **very low by default (0.00005 a tick: about one flip in five and a half hours of running)**, to be tuned in the balance pass). Plain RAM keeps the flip (the job may crash, never end or answer wrongly; `Snapshot.bitFlips`, logged; a crash takes the path of src/features/cpu/CPU.md "Faults", and `flips.fuzz.test.ts` proves that no flip throws out of the sim; a wrong answer is not noticed and is paid); ECC RAM corrects it (`Snapshot.eccCorrected`, logged). A **TPM needs ECC**: the module is off the bus unless every working stick is ECC, and `secure` jobs need `{tpm, ecc}` (`Caps.ecc`). Counters are this session's, not saved.
 
 ## Look
 

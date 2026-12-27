@@ -64,6 +64,13 @@ const ENDED: Record<Exclude<joblogTypes.JobOutcome, 'done'>, Verdict> = {
     text: 'Too many reads were missed: the OS was down, the drive was not mounted or the queue was full.',
     hint: 'Keep the OS up with the drive mounted, and a deeper queue (NVMe) for busy contracts.',
   },
+  failed: {
+    where: 'none',
+    kind: 'lost',
+    tag: 'Crashed',
+    text: 'The job broke a memory rule or ran a bad instruction: the OS killed it and the client did not pay.',
+    hint: 'A flipped bit in memory can do this: ECC memory corrects it.',
+  },
   expired: {
     where: 'wait',
     kind: 'lost',

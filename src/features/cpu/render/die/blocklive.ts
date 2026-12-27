@@ -28,7 +28,7 @@ export interface LiveGlyph {
 }
 
 const LOADS: ReadonlySet<string> = new Set(['lw', 'lb', 'lbu']);
-const STORES: ReadonlySet<string> = new Set(['sw', 'sb']);
+const STORES: ReadonlySet<string> = new Set(['sw', 'sb', 'fill']);
 const SYSTEM: ReadonlySet<string> = new Set(['ecall', 'iret']);
 /** The operations that take an immediate and do not end in `i`. */
 const IMM_OPS: ReadonlySet<string> = new Set([...LOADS, ...STORES, 'jalr', 'lui', 'auipc', 'jal']);

@@ -134,7 +134,6 @@ export abstract class OooIssue extends OooLoad {
   /** An atomic always goes through the L2 (never the L1): the access costs the miss cost; the word is read and written now. */
   private amoLatency(s: number): number {
     const addr = this.pool.addr[s] ?? 0;
-    this.amoCheck(addr, this.pool.pc[s] ?? 0);
     this.amoApply(s);
     return HIT_LAT + this.missCost(addr);
   }

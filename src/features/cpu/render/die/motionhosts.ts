@@ -10,7 +10,7 @@ export function opClass(op: string): OpClass {
   if (op === 'lw' || op === 'lb' || op === 'lbu') {
     return 'ld';
   }
-  if (op === 'sw' || op === 'sb') {
+  if (op === 'sw' || op === 'sb' || op === 'fill') {
     return 'st';
   }
   if (op === 'jal' || op === 'jalr' || op.startsWith('b')) {

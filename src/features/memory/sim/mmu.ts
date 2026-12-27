@@ -1,9 +1,9 @@
 // Memory management unit (docs/VM.md): the MMU a CPU may have, with its TLB. While it is on, the CPU's instruction fetches and its loads and stores
 // use virtual addresses: a 20-bit space (1 MiB) of 256-byte pages, translated through a two-level page table the OS keeps in RAM. Addresses from
-// 0x4000_0000 up are devices and are never translated. A translation missing from the TLB is a table walk: two RAM reads, paid by the engine through its
-// L2 and DRAM. A translation that cannot be made, or an access the page does not allow, is a page fault: the engine takes it precisely (the faulting
-// instruction has done nothing, everything older has finished, everything younger is gone), the MMU leaves translation off for the OS, and `iret`
-// goes back to the faulting instruction with translation on again.
+// 0x4000_0000 up are devices and are never translated. A translation missing from the TLB is a table walk: two RAM reads (one when the last walk read the
+// same level 1 entry), paid by the engine through its L2 and DRAM. A translation that cannot be made, or an access the page does not allow, is a page fault:
+// the engine takes it precisely (the faulting instruction has done nothing, everything older has finished, everything younger is gone), the MMU leaves
+// translation off for the OS, and `iret` goes back to the faulting instruction with translation on again.
 //
 //   virtual address: [ level 1 index (6) | level 2 index (6) | offset (8) ]
 //   table entry:     bit 0 valid, bit 1 write, bit 2 execute, bits 8.. the frame (the physical address of the page or of the next table >> 8)
@@ -13,6 +13,7 @@
 import { MMU_BASE, MMU_REG, MMU_SIZE, DEVICE_BASE, PteBit, VmFault } from '@/core/sim/memmap';
 import type { Device } from '@/core/sim/hw/device';
 import { leWord } from './leword';
+import { WalkCache } from './walk';
 
 const VA_BITS = 20;
 
@@ -46,6 +47,7 @@ export class Mmu implements Device {
   private tFrame: Int32Array = new Int32Array(0);
   private tUsed: Float64Array = new Float64Array(0);
   private useClock = 0;
+  private readonly level1 = new WalkCache();
 
   /** Results of the last `lookup`: the physical address, whether the TLB had it, the table reads the walk needed (physical addresses), and the slot the entry sits in. */
   pa = 0;
@@ -86,6 +88,7 @@ export class Mmu implements Device {
   flush(): void {
     this.tVpn.fill(-1);
     this.useClock = 0;
+    this.level1.clear();
   }
 
   /** The TLB as the die shows it: the virtual page and the frame of every entry (-1: empty). */
@@ -164,15 +167,14 @@ export class Mmu implements Device {
   private walk(va: number): { flags: number; frame: number } | null {
     this.hit = false;
     const l1 = (this.table + ((va >>> 14) & 63) * 4) >>> 0;
+    const e1 = this.level1.read(l1, this.word(l1));
     this.walkAt[0] = l1;
-    this.walkN = 1;
-    const e1 = this.word(l1);
+    this.walkN = this.level1.fresh ? 1 : 0;
     if (!(e1 & PteBit.Valid)) {
       return null;
     }
     const l2 = ((e1 >>> 8) * 256 + ((va >>> 8) & 63) * 4) >>> 0;
-    this.walkAt[1] = l2;
-    this.walkN = 2;
+    this.walkAt[this.walkN++] = l2;
     const e2 = this.word(l2);
     if (!(e2 & PteBit.Valid)) {
       return null;

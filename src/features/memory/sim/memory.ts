@@ -6,7 +6,7 @@ import type * as enginesTypes from '../../cpu/sim/engines';
 import { must } from '../../cpu/sim/must';
 import type { Engine } from '@/core/sim/engine';
 import { JobState, KSLOT_BYTES, PAGED_HEAP, PAGED_TABLES } from '@/core/sim/memmap';
-import { jobTableFor, FMAP, FRAME_END, KBUMP, KFAULTS, PCB, PCBS } from '../../os/sim';
+import { jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, PCB, PCBS } from '../../os/sim';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import { pipeSnapOf, ramMapOf } from '../../cpu/sim/pipesnap';
@@ -15,6 +15,7 @@ import { protectedPage, ramRegionsOf } from './ramregions';
 import type * as ramregionsTypes from './ramregions';
 import { walkTable } from './vmmap';
 
+export { checkFaults, memoryFlips } from './faults';
 export { health } from './health';
 
 /** A CPU's engine: it has a pipeline view and stored state (the reference engine has neither). */
@@ -53,9 +54,9 @@ export function vmSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.VmSnap | nu
     if (j.state !== JobState.Running) {
       continue;
     }
-    // OS 4: a threaded job has one context per thread, not one per slot: the contexts that belong to the slot (their PCB.SLOT is its record address) share the table
-    let ctx = j.slot;
-    if (tier >= 4) {
+    // OS 3 and up: a job has any free context (OS 4: one per thread, and they share the table): the ones whose PCB.SLOT is the address of its record
+    let ctx = 0;
+    if (tier >= 3) {
       for (let c = 0; c < 8; c++) {
         if (bus.load32(PCBS + c * PCB.BYTES + PCB.SLOT) === jobTableFor(tier).base + j.slot * KSLOT_BYTES) {
           ctx = c;
@@ -80,7 +81,7 @@ export function ramRegions(this: Game, jobs: KernelJob[]): ramregionsTypes.RamRe
   if (os && os.spec.tier >= 3) {
     // the preemptive OS keeps a map of RAM frames: whose every page is comes from there, for every running program
     const { bus } = this.machine;
-    const frames = Array.from({ length: FRAME_END }, (_, f) => bus.load32(FMAP + 4 * f));
+    const frames = Array.from({ length: FRAME_END }, (_, f) => bus.load32(FMAP + 4 * f) & FRAME_OWNER);
     const procs: NonNullable<ramregionsTypes.RamContext['procs']> = [];
     for (const j of jobs) {
       const key = this.plugged?.id === j.key ? this.plugged : this.spool.find((k) => k.id === j.key);
@@ -218,53 +219,6 @@ export function coresSnap(this: Game): pipesnapTypes.CoresSnap | null {
   });
   const tiles = engines.map((e) => (isPipeline(e) ? this.pipeSnap(e) : { width: 1, stages: [] }));
   return { selected: sel, live, tiles, stats: engines.map((e) => coreStatsOf(e)) };
-}
-
-/** A cosmic ray: at the economy's rate a bit flips in memory the running job uses. ECC memory corrects it; plain memory keeps it. */
-export function memoryFlips(this: Game): void {
-  const rate = this.cfg.memoryFlipRate;
-  if (rate <= 0 || this.flipRng.nextU32() / 4_294_967_296 >= rate) {
-    return;
-  }
-  const regions = this.ramRegions(this.kernelJobs()).filter((r) => r.kind === 'app' || r.kind === 'work');
-  if (regions.length === 0) {
-    return;
-  }
-  const r = must(regions[this.flipRng.nextU32() % regions.length], 'region');
-  const addr = r.lo + (this.flipRng.nextU32() % (r.hi - r.lo)),
-    bit = this.flipRng.nextU32() & 7;
-  if (this.eccInstalled()) {
-    this.eccCorrected++;
-    this.note('ecc', `ECC corrected a flipped bit at 0x${addr.toString(16)}`);
-  } else {
-    this.machine.ram[addr] = (this.machine.ram[addr] ?? 0) ^ (1 << bit);
-    this.bitFlips++;
-    this.note('fault', `a bit flipped in memory at 0x${addr.toString(16)}: no ECC`);
-  }
-}
-
-/** A fault is the OS killing a job that wrote to protected memory: counted and logged; the kernel has already ended the job. */
-export function checkFaults(this: Game): void {
-  if (!this.powered || !this.pch.osMode) {
-    this.mpuSeen = 0;
-    return;
-  }
-  const killed = this.machine.bus.load32(KFAULTS); // the kernel counts the jobs it kills
-  if (killed < this.mpuSeen) {
-    this.mpuSeen = 0;
-  }
-  if (killed === this.mpuSeen) {
-    return;
-  }
-  this.mpuSeen = killed;
-  this.faults++;
-  const job = this.claimKey >= 0 ? `job on key ${this.claimKey}` : 'a job';
-  const paged = (this.os?.spec.tier ?? 1) >= 2,
-    at = paged ? this.machine.mmu.faultAddr : this.machine.mpu.faultAddr;
-  this.note(
-    'fault',
-    `memory fault: ${job} ${paged ? 'touched memory it has no right to' : 'wrote to protected memory'} at 0x${at.toString(16)} and was killed by the OS`,
-  );
 }
 
 /** The pages the running program has written to outside the OS and its own image: it claims memory by using it (docs/OS.md "Memory"). */

@@ -12,6 +12,8 @@ export class IntcHub {
   readonly banks: Intc[] = [];
   /** The core that takes each device line, as written to the ROUTE registers (a bad core number means core 0). */
   readonly routes = new Uint32Array(INTC_ROUTES);
+  /** Told when an instruction faults and no OS protection is on to take it (no OS, or the kernel itself): the core stops there. Null: the engine throws. */
+  onFault: ((text: string) => void) | null = null;
 
   routeOf(line: number): number {
     const r = this.routes[line] ?? 0;

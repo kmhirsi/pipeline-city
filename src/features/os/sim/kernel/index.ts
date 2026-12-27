@@ -26,14 +26,16 @@ import {
   OS_MAGIC,
   OS_SPOOL_MAP,
 } from '@/core/sim/memmap';
-import { JT_SLOTS } from './layout';
+import { JT_SLOTS, KDATA_LIMIT, kdataEndFor } from './layout';
 import { kernelSource } from './source';
 
 export {
   ARENA1,
+  FAULT_RUNS_END,
   FMAP,
   FRAME_END,
   FRAME_FIRST,
+  FRAME_OWNER,
   JT_BASE,
   JT_SLOTS,
   jobTableFor,
@@ -125,6 +127,16 @@ must(
     KDATA_BASE,
   'kernel overlaps its data',
 );
+
+for (const [tier, smp] of [
+  [1, false],
+  [2, false],
+  [2, true],
+  [3, false],
+  [3, true],
+] as const) {
+  must(kdataEndFor(tier, smp) <= KDATA_LIMIT, `kernel: the data of OS ${tier} overlaps the stack pages of a program`);
+}
 
 export interface BootParams {
   /** Jobs the queue may hold (already bounded by the OS tier and the disk space). */

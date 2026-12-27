@@ -18,20 +18,33 @@ import {
   USER_BASE,
 } from '@/core/sim/memmap';
 import { ROW, status } from '../asmtext';
-import { ARENA1, ARENA1_HEAP, ARENA1_SHIFT, BUMP1, C1BUSY, CUR1, KFAULTS, KSTK1, LOCK, MBOX, PFS1 } from './layout';
-import { bump1, mapTables, pageFault } from './paging';
+import {
+  ARENA1,
+  ARENA1_HEAP,
+  ARENA1_SHIFT,
+  BUMP1,
+  C1BUSY,
+  CUR1,
+  KFAULTS,
+  KSTK1,
+  LOCK,
+  MBOX,
+  PFS1,
+  RUN1,
+} from './layout';
+import { frames1, mapTables, pageFault } from './paging';
 
 /** Where core 1 of the multicore OS 2 builds and keeps things. */
-const smp2Ctx = (kendPage: number) => {
+const smp2Ctx = () => {
   const rowAddr = DISPLAY_BASE + (JOB_ROW + 1) * ROW,
     ownRow = DISPLAY_BASE + JOB_ROW * ROW; // core 1's output row; core 1 itself reaches it as JOB_ROW (its row base is 1)
-  return { kendPage, rowAddr, ownRow };
+  return { rowAddr, ownRow };
 };
 type Smp2Ctx = ReturnType<typeof smp2Ctx>;
 
 /** `secondary`: the code from `kmap1` on. */
 const kmap1Asm = (ctx: Smp2Ctx): string[] => {
-  const { kendPage, rowAddr } = ctx;
+  const { rowAddr } = ctx;
   return [
     'kmap1:',
     ...mapTables({
@@ -41,10 +54,10 @@ const kmap1Asm = (ctx: Smp2Ctx): string[] => {
       cur: CUR1,
       bumpAt: BUMP1,
       bumpFrom: ARENA1_HEAP,
-      kendPage,
+      run: RUN1,
     }),
     '  ret',
-    ...pageFault({ tag: '1', tbl: ARENA1, pfs: PFS1, bump: bump1 }),
+    ...pageFault({ tag: '1', tbl: ARENA1, pfs: PFS1, run: RUN1, frames: frames1 }),
 
     // ---- kdispatch: core 0 hands the job in slot a0 to core 1 ----
     'kdispatch:',
@@ -199,7 +212,7 @@ const kfz1Asm = (): string[] => [
  * core 1 wakes in `k2entry`, turns its translation on and runs the job. The job ends in `kdone`/`kfault`, which branch to `kdone1`/`kfault1` on core 1: they store the
  * result under the big lock and park the core again (`k2idle`: acknowledge, look in the mailbox, park). Core 1 never touches a drive or the display's status line.
  */
-export function secondary(kendPage: number): string[] {
-  const ctx = smp2Ctx(kendPage);
+export function secondary(): string[] {
+  const ctx = smp2Ctx();
   return [...kmap1Asm(ctx), ...klockAsm(), ...k2runAsm(ctx), ...kfz1Asm()];
 }
