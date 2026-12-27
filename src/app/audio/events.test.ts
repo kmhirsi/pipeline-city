@@ -485,6 +485,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'download #07 failed: the machine did not answer, it goes back to the offers',
     'ui_notify',
   ],
+  ['network/sim/portTable.ts', 'net', '{} clients go to {} now', 'web clients go to PC 2 now', 'ui_notify'],
   ['os/sim/os.ts', 'install', '{} installed on {}', 'Paged OS 2.0 installed on Drive', 'os_install'],
   ['os/sim/os.ts', 'install', '{} formatted', 'Disk formatted', 'os_install'],
   ['os/sim/os.ts', 'install', '{} removed', 'Paged OS 2.0 removed', 'os_remove'],

@@ -236,6 +236,7 @@ With one machine nothing on the screen speaks of machines. From the second one (
 - **Switch**: a click on a small plate (`status/OtherPcs.tsx`), the `M` key (`nextMachine`), or the buttons in the head of the Machine drawer (`MachineSwitch.tsx`: the board view and phones have no plates). A plate stands over the world id `case@<id>`; while the room has no such id, beside the tag.
 - **Names**: the Machine read-out carries the name of the machine in view. Power is the sum of all, as the bill is. The shelf, the shop, the drawer and the OS window name the machine they act on. Cash and the pay under it are of the whole business.
 - **Out of view**: a new trouble of another machine is a toast with its name and "Show it" (`logicMachine.ts` `newTroubles`, `toastState.ts`; the same one again after ten minutes of game time at the earliest). Its own sounds are silent (`audio/directorSnapshot.ts`); pay, clients and levels sound for every machine.
+- **Port table** (`features/network/ui/PortTable.tsx`, words in `portTableModel.ts`): five client types, each to one machine, with the state and the pay of the last minute of each machine, and what a machine lacks for a type (`MachineSummary.lacks`, `offline`). It opens from the router's card, the tag over the PC and the foot of the Machine drawer, once there is a router (`portTableReady`). The router reads ports only: no word may promise more.
 
 ## Alert marks (`features/board/ui/alerts`, `status.css`)
 

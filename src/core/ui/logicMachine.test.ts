@@ -2,25 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MachineSummary, MachineWarning } from '@/worker/game/typesFleet';
 import { machineWord, newTroubles, troubleKeys } from './logicMachine';
+import { machineAccount } from './testdata.fleet';
 
 const FAULT: MachineWarning = { kind: 'fault', text: 'out of memory' };
 const HOT: MachineWarning = { kind: 'hot', text: 'Core X2 is slowed by heat' };
 const LINK: MachineWarning = { kind: 'link', text: 'the cable is out' };
 
-const machine = (over: Partial<MachineSummary> = {}): MachineSummary => ({
-  id: 2,
-  kind: 'pc',
-  name: 'PC 2',
-  powered: true,
-  phase: 'running-os',
-  programsPerMinute: 0,
-  incomePerMinute: 0,
-  load: 0,
-  wallW: 0,
-  clients: [],
-  warnings: [],
-  ...over,
-});
+const machine = (over: Partial<MachineSummary> = {}): MachineSummary => machineAccount({ id: 2, ...over });
 
 /** The troubles of PC 2 that are new after `before`, while PC 1 is in view. */
 const heard = (before: MachineSummary, now: MachineSummary, inView = 1): string[] =>

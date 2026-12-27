@@ -1,4 +1,5 @@
 // The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
+import type { ClientType } from '../features/network/sim/ports';
 import type { ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
@@ -57,6 +58,8 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
   deviceId,
 }));
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
+/** The router's port table: this type of client goes to this machine. */
+export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
 // Sandbox tools (docs/SANDBOX.md): the sim refuses them outside a sandbox game.
 export const spawnKey = command((template: string, scale?: number) => ({ type: 'spawnKey', template, scale }));
 export const clearQueue = command(() => ({ type: 'clearQueue' }));

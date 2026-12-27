@@ -1,16 +1,17 @@
-// The centre window slot (docs/pipeline-city-nav-ui, "Panels: three slots"): the Shop, the Jobs, the Almanac, the OS window and the levels share it,
+// The centre window slot (docs/pipeline-city-nav-ui, "Panels: three slots"): the Shop, the Jobs, the Almanac, the OS window, the port table and the levels share it,
 // so one is open at a time. A window that opens shuts the one that was open. The dock loads this module (`DockButtons.tsx`).
 import { batch, effect } from '@preact/signals';
 import { almanacOpen } from '@/features/jobs/ui/almanacState';
 import { logOpen } from '@/core/ui/panels/logState';
 import { milestones, osOpen, shopOpen } from '@/core/ui/state';
+import { portsOpen } from '@/features/network/ui/portTableState';
 
 interface Win {
   open: () => boolean;
   shut: () => void;
 }
 
-const WINDOWS: readonly Win[] = [shopOpen, logOpen, almanacOpen, osOpen].map((flag) => ({
+const WINDOWS: readonly Win[] = [shopOpen, logOpen, almanacOpen, osOpen, portsOpen].map((flag) => ({
   open: () => flag.value,
   shut: () => {
     flag.value = false;
