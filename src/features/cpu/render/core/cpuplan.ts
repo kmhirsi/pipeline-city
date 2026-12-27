@@ -6,7 +6,7 @@
 // that talk to the board sit on the edge their package pins are on (the memory controller east, PCIe/DMI/NVMe and the clock south,
 // USB and the display west, power and SVID north); the core fills the middle.
 
-import type { EngineConfig } from '../../sim/engines';
+import type { EngineConfig } from '../../sim/engines/config';
 import { unreachable } from '../../sim/must';
 
 export interface Rect {

@@ -51,6 +51,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/gpu/sim/gpu.game.test.ts',
   'src/features/gpu/sim/gpujob.test.ts',
   'src/features/gpu/sim/gpujobtiers.test.ts',
+  'src/features/helper/sim/choice.test.ts',
   'src/features/jobs/sim/gen/accelTasks.test.ts',
   'src/features/jobs/sim/gen/gen.test.ts',
   'src/features/jobs/sim/tasks.trust.test.ts',

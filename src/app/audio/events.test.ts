@@ -514,7 +514,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
 
 /** Call sites whose first argument is not a kind literal: another signature, not log notes. */
 // oxlint-enable eslint/no-template-curly-in-string
-const NOT_AUDIO: Record<string, number> = { 'npu/sim/port.ts': 2, 'tpm/sim/tpm.ts': 2 };
+const NOT_AUDIO: Record<string, number> = { 'helper/sim/modcache.ts': 2, 'npu/sim/port.ts': 2, 'tpm/sim/tpm.ts': 2 };
 
 const rowKey = (file: string, kind: string, text: string): string => `${file} | ${kind} | ${text}`;
 

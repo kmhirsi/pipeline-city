@@ -23,6 +23,8 @@ export interface GenParams {
   gpu?: GpuTarget | undefined;
   /** A working NPU the job may use (`npu.infer` runs its network on it; without one it falls back to the GPU, then the CPU). */
   npu?: NpuTarget | undefined;
+  /** A working maths coprocessor the job may use (the maths jobs; without one they work their fractions out with whole numbers). */
+  fpu?: boolean | undefined;
 }
 
 /** Where an NPU sits on the bus and what it has. */
@@ -51,6 +53,7 @@ export interface ResolvedParams {
   jobId: number;
   gpu?: GpuTarget | undefined;
   npu?: NpuTarget | undefined;
+  fpu?: boolean | undefined;
 }
 
 /** What a template returns. */
@@ -94,6 +97,10 @@ export class Builder {
     for (const l of lines) {
       this.body.push(`  ${l}`);
     }
+  }
+  /** A place in the program to jump to (a name from `ns`). */
+  label(name: string): void {
+    this.body.push(`${name}:`);
   }
   addData(lines: string[]): void {
     this.data.push(...lines);

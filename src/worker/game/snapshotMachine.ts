@@ -41,7 +41,10 @@ export function queuePart(game: Game, eng: Pick<cpuEngines.PipelineEngine, 'cycl
   };
 }
 
-type MachinePart = Pick<Snapshot, 'pipe' | 'cores' | 'ram' | 'gpus' | 'npus' | 'tpm' | 'display' | 'counters'>;
+type MachinePart = Pick<
+  Snapshot,
+  'pipe' | 'cores' | 'ram' | 'gpus' | 'npus' | 'tpm' | 'helper' | 'display' | 'counters'
+>;
 
 export function machinePart(
   game: Game,
@@ -49,6 +52,7 @@ export function machinePart(
 ): MachinePart {
   const { eng, cores } = at;
   const tpm = game.powered && game.tpm.present ? game.tpm.view() : null;
+  const helper = game.powered ? game.helperSnap() : null;
   return {
     pipe: pipeOf(game, cores, eng),
     ...(cores ? { cores } : {}),
@@ -56,6 +60,7 @@ export function machinePart(
     ...(game.powered && game.gpus.some((p) => p.present) ? { gpus: game.gpuSnaps() } : {}),
     ...(game.powered && game.npus.some((p) => p.present) ? { npus: game.npuSnaps() } : {}),
     ...(tpm ? { tpm } : {}),
+    ...(helper ? { helper } : {}),
     display: game.powered && at.live ? game.machine.display.text() : '',
     counters: countersOf(eng),
   };

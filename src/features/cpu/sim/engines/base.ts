@@ -120,7 +120,7 @@ export abstract class EngineBase extends EngineFetch {
     } else {
       this.bus.store8(addr, value);
     }
-    this.logMem(1, addr, value);
+    this.logStore(addr, value, op === OP_SW ? 4 : 1);
   }
 
   /** A load in MEM: started in its first step, then it holds while its cache miss is paid. */
@@ -217,7 +217,7 @@ export abstract class EngineBase extends EngineFetch {
     this.bus.store32(addr, nw);
     p.res[s] = old;
     this.logMem(0, addr, old);
-    this.logMem(1, addr, nw);
+    this.logStore(addr, nw, 4);
   }
 
   protected load(op: number, addr: number): number {

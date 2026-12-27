@@ -3,6 +3,7 @@
 
 import { cardPowered, deviceSpec, findDevices, specOfDevice } from '..';
 import type * as boardSimTypes from '..';
+import type { HelperView } from '@/features/helper/sim/view';
 import type { GpuTarget, NpuTarget } from '@/features/jobs/sim/gen';
 import { GPU_BASE, GPU_PORTS, GPU_STRIDE, NPU_BASE, NPU_STRIDE } from '@/core/sim/memmap';
 import { Disk } from '@/core/sim';
@@ -72,6 +73,42 @@ export function syncTpm(this: Game): void {
   const d = this.board.devices.find((x) => x.burnt !== true && deviceSpec(x).kind === 'tpm');
   // the module encrypts memory: it only works when every stick can correct errors
   this.tpm.configure(d && this.eccInstalled() ? (specOfDevice(d, 'tpm').tpm ?? null) : null);
+}
+
+/** The working module in the helper slot (HELPER.md), or undefined. */
+function helperSpec(g: Game): boardSimTypes.HelperSpec | undefined {
+  const d = g.board.devices.find((x) => x.burnt !== true && deviceSpec(x).kind === 'helper');
+  return d && specOfDevice(d, 'helper');
+}
+
+/** The coprocessor in the helper slot (a burnt or removed one drops off the bus). A cache module is part of the engine (`engineConfigFor`). */
+export function syncHelper(this: Game): void {
+  this.fpu.configure(helperSpec(this)?.fpu ?? null);
+}
+
+/** Whether a job generator may write its program for the maths coprocessor. */
+export function fpuFitted(this: Game): boolean {
+  return helperSpec(this)?.fpu !== undefined;
+}
+
+/** How hard the helper module worked since the last tick, 0..1 (its power): the coprocessor by the cycles its unit ran, the cache module by the lines it looked up. */
+export function helperLoad(this: Game): number {
+  const cache = this.machine.engine?.memSystem?.module;
+  const lookups = cache?.takeBusy() ?? 0;
+  if (this.fpu.present) {
+    return this.fpu.takeLoad();
+  }
+  return Math.min(1, lookups / Math.max(1, this.cfg.cpuCyclesPerClock));
+}
+
+/** The insides of the helper module for the snapshot, or null (none, or the machine has not started). */
+export function helperSnap(this: Game): HelperView | null {
+  const cache = this.machine.engine?.memSystem?.module;
+  if (cache) {
+    return { kind: 'cache', ...cache.view() };
+  }
+  const fpu = this.fpu.view();
+  return fpu ? { kind: 'fpu', ...fpu } : null;
 }
 
 /** The first working GPU as a job generator sees it (undefined without one, or while its power lead is unplugged): `gpu.render` programs offload to it. */

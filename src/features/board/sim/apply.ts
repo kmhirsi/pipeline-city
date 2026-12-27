@@ -21,7 +21,7 @@ export function clockToRate(clock: number): Rate {
 
 function working(
   board: boardTypes.Board,
-  kind: 'cpu' | 'ram' | 'display' | 'storage' | 'gpu' | 'npu' | 'tpm',
+  kind: 'cpu' | 'ram' | 'display' | 'storage' | 'gpu' | 'npu' | 'tpm' | 'helper',
 ): boardTypes.InstalledDevice[] {
   return findDevices(board, kind).filter((d) => d.burnt !== true);
 }
@@ -91,6 +91,12 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
   if (machine.clock.hasDomain('tpm')) {
     machine.clock.setRate('tpm', clockToRate(working(board, 'tpm').length > 0 ? 1 : 0));
   }
+  // The maths coprocessor runs on the CPU's clock.
+  if (machine.clock.hasDomain('helper')) {
+    const [cpu] = working(board, 'cpu');
+    const fpu = working(board, 'helper').some((d) => specOfDevice(d, 'helper').fpu !== undefined);
+    machine.clock.setRate('helper', clockToRate(cpu && fpu ? clockOf(cpu, thermal) : 0));
+  }
   // GPU cards: one clock domain per PCIe slot, driven by the card installed there.
   for (const slot of GPU_PORTS) {
     if (!machine.clock.hasDomain(slot)) {
@@ -126,6 +132,11 @@ export function engineConfigFor(board: boardTypes.Board): enginesTypes.EngineCon
     if (cfg.kind !== 'unpipelined') {
       cfg.dram = dramConfig(sticks, cpu.memory ?? { channels: 1, policy: 'open' });
     }
+  }
+  // A cache module in the helper slot answers before the sticks do; its time is its own, so a faster CPU waits more of its cycles for it.
+  const [cache] = working(board, 'helper').map((d) => specOfDevice(d, 'helper').cache);
+  if (cache && cfg.kind !== 'ref') {
+    cfg.module = { lines: cache.lines, ways: cache.ways, penalty: Math.ceil(cache.latency * cpuClock) };
   }
   return cfg;
 }

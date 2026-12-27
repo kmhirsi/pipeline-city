@@ -137,7 +137,7 @@ export abstract class OooCommit extends OooSquash {
     } else {
       this.bus.store8(addr, value);
     }
-    this.logMem(1, addr, value);
+    this.logStore(addr, value, this.pool.op[s] === OP_SW ? 4 : 1);
     return (addr - MMU_BASE) >>> 0 < MMU_SIZE;
   }
 

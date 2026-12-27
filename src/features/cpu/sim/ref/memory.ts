@@ -13,6 +13,7 @@ import {
 
 import type { Device } from '@/core/sim/hw/device';
 import { Prng } from '@/core/sim/prng';
+import { FpuPort } from '@/features/helper/sim/fpu';
 import { TpmPort } from '@/features/tpm/sim/tpm';
 
 interface Region {
@@ -32,7 +33,7 @@ export class RefMemory {
   readonly display: Region;
   readonly status: Region;
   private readonly regions: Region[];
-  /** Devices with behaviour (byte access through `read` / `write`). The reference has one: an instant TPM, so a job that talks to the TPM runs here. */
+  /** Devices with behaviour (byte access through `read` / `write`). The reference has an instant TPM and an instant maths coprocessor, so a job that talks to one runs here. */
   private readonly devices: Device[] = [];
 
   constructor(ramSize = RAM_DEFAULT_SIZE) {
@@ -42,7 +43,9 @@ export class RefMemory {
     this.regions = [this.ram, this.display, this.status];
     const tpm = new TpmPort(null, this.ram.bytes, new Prng(1), true);
     tpm.configure({ measureTicks: 0, attestTicks: 0, surcharge: 0 });
-    this.devices.push(tpm);
+    const fpu = new FpuPort(null, true);
+    fpu.configure({ add: 0, mul: 0, div: 0 });
+    this.devices.push(tpm, fpu);
   }
 
   private device(addr: number, n: number): Device | null {

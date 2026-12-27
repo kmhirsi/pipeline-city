@@ -205,6 +205,7 @@ function restorePlugged(g: Game, p: saveFormat.SavedPlugged, legacyRetired: bool
       hosted: true,
       gpu: g.gpuTarget(),
       npu: g.npuTarget(),
+      fpu: g.fpuFitted(),
     }).program,
     done: key.done,
     result: key.result,
@@ -258,6 +259,7 @@ export function restoreSave(this: Game, s: saveFormat.Save): void {
   this.syncGpus();
   this.syncNpus();
   this.syncTpm();
+  this.syncHelper();
   this.syncRates(false);
   this.link = this.computeLink();
 }
