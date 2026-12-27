@@ -18,6 +18,8 @@ import type * as partplayTypes from './partplay';
 import type * as shellmoveTypes from './shellmove';
 import type * as linesTypes from './lines';
 import type * as pcsTypes from './pcs';
+import { newRacks } from './racks';
+import type * as racksTypes from './racks';
 import { newGlow } from './stillglow';
 import type * as stillglowTypes from './stillglow';
 import type { P3 } from './types';
@@ -35,6 +37,9 @@ export interface Held {
   /** The id of the PC in focus, and the last snapshot of it that the machine followed. */
   focus: number;
   snap: Snapshot | null;
+  /** While a server is in view: that PC's snapshot as the sim last told it, and when it was asked (`serverview.ts`). */
+  aside: Snapshot | null;
+  asideAt: number;
   /** The other PC, which stands still (`pcs.ts`), and one on its way (`pcbuild.ts`). */
   other: pcsTypes.StillPc | null;
   coming: pcsTypes.ComingPc | null;
@@ -66,6 +71,8 @@ export interface Held {
   shell: shellmoveTypes.ShellMove | null;
   /** A new board or case, built beside the machine that stands (`shellbuild.ts`): the move starts when it is ready. */
   build: shellmoveTypes.ShellBuild | null;
+  /** The server racks as they stand (`racks.ts`). */
+  racks: racksTypes.Racks;
   /** The room and the machine of a game about to show, built beside what stands (`gameload.ts`). */
   game: shellmoveTypes.ShellBuild | null;
   /** The machine a swap replaced, the room too with a new case, and the steps since: they go once the new ones have drawn (`oldroom.ts`). */
@@ -110,6 +117,8 @@ export const newHeld = (): Held => ({
   machine: null,
   focus: DESK_PC,
   snap: null,
+  aside: null,
+  asideAt: -Infinity,
   other: null,
   coming: null,
   lines: null,
@@ -128,6 +137,7 @@ export const newHeld = (): Held => ({
   starting: null,
   shell: null,
   build: null,
+  racks: newRacks(),
   game: null,
   replaced: null,
   oldCase: null,

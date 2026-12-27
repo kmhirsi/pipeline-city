@@ -5,11 +5,18 @@ import { WINDOW, sunDir } from '../roomplan';
 import { GLASS_Z, SKY_K, SUN_D, SUN_HOURS } from './consts';
 import type { Color, Light, LightId, PointLight, RoomParts, SpotLight, WebGLRenderer } from './types';
 
+/** A light group of the bake. `whole`: the bake holds all of its light, the direct too, and it is never live. */
+export interface LightGroup {
+  id: string;
+  lights: Light[];
+  whole?: boolean;
+}
+
 /**
  * The baked bounce's light groups: the lights the room scales by one value (a switch, a step of the evening). `tools/bake/` bakes each at
  * its lights' full power, and the mix scales it by its first light's intensity over the one baked.
  */
-export function lightGroups(room: RoomParts): { id: string; lights: Light[] }[] {
+export function lightGroups(room: RoomParts): LightGroup[] {
   return [
     { id: 'desk', lights: [room.lampLight] },
     { id: 'downlight', lights: [room.downlight.light] },
@@ -17,6 +24,7 @@ export function lightGroups(room: RoomParts): { id: string; lights: Light[] }[] 
     { id: 'bedside', lights: [room.bedLight] },
     { id: 'strips', lights: room.strips.lights },
     { id: 'picture', lights: [room.picture.light] },
+    { id: 'wall', lights: [room.wallLamp.light, room.rackLamp.light], whole: true },
     { id: 'sconce', lights: [room.sconce.up, room.sconce.down] },
     { id: 'led', lights: [room.ledUnder, room.ledHalo, room.deskLed] },
     { id: 'screen', lights: [room.screenLight, room.monitor.bias] },
@@ -65,7 +73,7 @@ export function mixLight(room: RoomParts, renderer: WebGLRenderer): void {
   // its pool; a bake without it lifts the bounce in its place, `CAPPED_BOUNCE`)
   for (const g of lightGroups(room)) {
     const level = g.lights[0]?.intensity ?? 0,
-      capped = g.lights.filter((l) => !l.visible).length;
+      capped = g.whole === true ? 0 : g.lights.filter((l) => !l.visible).length;
     if (capped && lm.hasDirect(g.id)) {
       levels.set(g.id, level);
       direct.set(g.id, level * (capped / g.lights.length));

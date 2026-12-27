@@ -9,19 +9,12 @@ type Draw = Parameters<typeof linkAhead>[0];
 export class RackPrograms {
   private readonly gates = new Set<ProgramGate>();
 
-  /** `cheap`: gives what is new the materials that the preset draws. */
-  constructor(
-    private readonly draw: Draw,
-    private readonly cheap: () => void,
-  ) {}
+  constructor(private readonly draw: Draw) {}
 
   readonly prepare: nearTypes.Prepare = (roots) => {
-    const { draw, cheap, gates } = this,
+    const { draw, gates } = this,
       gate = new ProgramGate(
-        () => {
-          cheap();
-          return [];
-        },
+        () => [],
         function* more(add): Generator<void> {
           add(yield* linkAhead(draw, roots));
         },

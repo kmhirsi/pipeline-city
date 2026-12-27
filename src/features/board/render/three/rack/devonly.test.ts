@@ -1,4 +1,5 @@
-// The rack is a model only: no code of the game reaches it but the two dev views, each behind `import.meta.env.DEV` (docs/render/rack.md).
+// The rack's models are a chunk of their own: the game loads it when it first has a rack (`world/racks.ts`), the dev views behind `import.meta.env.DEV`
+// (docs/render/rack.md).
 import { describe, expect, it } from 'vitest';
 
 const sources = import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
@@ -8,13 +9,24 @@ const users = (pattern: RegExp): string[] =>
     .map(([path]) => path.split('/').at(-1) ?? path)
     .toSorted();
 
-describe('the rack stays out of the game', () => {
-  it('only the two dev files import the model', () => {
-    expect(users(/from '\.\.\/rack\//u)).toStrictEqual(['devrack.ts', 'rack.ts']);
+describe('the rack costs nothing until it stands', () => {
+  it('only the chunk the game loads on demand, its plain lists and the two dev files import from the model', () => {
+    expect(users(/^import (?!type).*from '\.\.\/rack\//mu)).toStrictEqual([
+      'devrack.ts',
+      'rack.ts',
+      'racklife.ts',
+      'rackmodels.ts',
+      'site.ts',
+    ]);
+    // (the game's list needs a chassis' measures: `plan.ts` is numbers)
+    expect(users(/^import \{ CHASSIS \} from '\.\.\/rack\/plan'/mu)).toStrictEqual(['site.ts']);
+    expect(users(/^import (?!type|\{ CHASSIS \} from).*from '\.\.\/rack\//mu)).not.toContain('site.ts');
     expect(users(/three\/rack\//u)).toStrictEqual([]);
+    expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['racks.ts']);
+    expect(users(/^import (?!type).*from '.*\/rackmodels'/mu)).toStrictEqual([]);
   });
 
-  it('those files load on demand, after the DEV gate', () => {
+  it('the dev files load on demand, after the DEV gate', () => {
     expect(users(/import\('\.\/devrack'\)/u)).toStrictEqual(['devhook.ts']);
     expect(users(/import\('@\/features\/board\/render\/three\/showcase\/rack'\)/u)).toStrictEqual(['Showcase.tsx']);
     const [hook = '', shop = ''] = ['devhook.ts', 'Showcase.tsx'].map(

@@ -9,8 +9,8 @@ import path from 'node:path';
 
 /**
  * A light group as Blender bakes it (`scene.json`): a lamp group's lights, the sky, the city, the sun at an hour, or a lamp group's direct
- * light (`of`: the lamp group).
- * @typedef {{ id: string; kind: 'lamp' | 'sky' | 'city' | 'sun' | 'direct'; lights?: BakeLight[]; hour?: number; dir?: [number, number, number]; of?: string }} WorkGroup
+ * light (`of`: the lamp group). `whole`: a lamp group that is never live, so its map holds the direct light too.
+ * @typedef {{ id: string; kind: 'lamp' | 'sky' | 'city' | 'sun' | 'direct'; lights?: BakeLight[]; whole?: boolean; hour?: number; dir?: [number, number, number]; of?: string }} WorkGroup
  */
 /**
  * `scene.json` in the work dir, as `writeWork` wrote it (the fields read back: the bake's settings and the groups).
@@ -36,7 +36,7 @@ const ALWAYS_LIVE = new Set(['downlight']);
  */
 export const directGroups = (groups) =>
   groups
-    .filter((g) => g.kind === 'lamp' && !ALWAYS_LIVE.has(g.id))
+    .filter((g) => g.kind === 'lamp' && g.whole !== true && !ALWAYS_LIVE.has(g.id))
     .map((g) => ({ id: `${g.id}-direct`, kind: 'direct', of: g.id, lights: g.lights }));
 
 /**
@@ -68,6 +68,7 @@ const meshEntries = (meshes, { atlas, receivers, put }) =>
     return {
       name: m.name,
       receiver: k !== -1,
+      ...(m.state ? { state: m.state } : {}),
       colour: m.colour,
       roughness: m.roughness,
       metalness: m.metalness,
@@ -104,7 +105,12 @@ export function writeWork(scene, { atlas, receivers, settings }) {
   const meshes = meshEntries(scene.meshes, { atlas, receivers, put });
   /** @type {WorkGroup[]} */
   const base = [
-    ...scene.groups.map((g) => ({ id: g.id, kind: /** @type {const} */ ('lamp'), lights: g.lights })),
+    ...scene.groups.map((g) => ({
+      id: g.id,
+      kind: /** @type {const} */ ('lamp'),
+      lights: g.lights,
+      ...(g.whole === true ? { whole: true } : {}),
+    })),
     { id: 'sky', kind: 'sky' },
     { id: 'city', kind: 'city' },
     ...scene.suns.map((s) => ({ id: `sun-${s.hour}`, kind: /** @type {const} */ ('sun'), hour: s.hour, dir: s.dir })),

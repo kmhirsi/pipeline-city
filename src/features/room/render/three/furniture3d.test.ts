@@ -16,9 +16,8 @@ import type * as threeTypes from 'three';
 import { assert, describe, expect, it } from 'vitest';
 import type { Room } from '@/core/render/three/camera';
 import { setLowDetail } from '@/core/render/three/detail';
-import { MONITOR } from '@/features/board/render/layout/layout';
 import { roomGeo } from '../shell/room';
-import { mess } from './clutter3d';
+import { backpack } from './backpack3d';
 import { bed } from './furniture/bed';
 import { SPINE_ROUND } from './furniture/books';
 import { bookcase } from './furniture/bookcase';
@@ -28,22 +27,8 @@ import { OAK_ROUGH, OAK_TILE } from './furniture/oak';
 import { EDGE_R, PILLOW_WELT, pillow } from './furniture/shapes';
 import { OAK } from './palette';
 import { floorPlant } from './plants3d';
-import { KEY_LEAD } from './props3d';
 import { deskSlab, drawerUnit, oakFloor } from './room3d';
-import {
-  BED,
-  BOOKCASE,
-  DESK_TOP,
-  EAST_X,
-  FIG_AT,
-  FLOOR_Y,
-  MONITOR_Z,
-  PED,
-  RUG,
-  WEST_X,
-  eyeBlocks,
-  eyeRoom,
-} from './roomplan';
+import { BED, BOOKCASE, EAST_X, FIG_AT, FLOOR_Y, PED, RUG, WEST_X, eyeBlocks, eyeRoom } from './roomplan';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {
@@ -356,13 +341,7 @@ describe('3D furniture', () => {
       blocks = eyeBlocks(g),
       r = eyeRoom(),
       reach = 2500;
-    const kx = MONITOR.x + MONITOR.w / 2,
-      kz = MONITOR_Z + 3600;
-    const pack = mess(g.desk.x1 - PED.in, g.ys + DESK_TOP, {
-      x: kx + KEY_LEAD[0],
-      z: kz + KEY_LEAD[1],
-    }).getObjectByName('backpack');
-    assert.exists(pack);
+    const pack = backpack(g.desk.x1 - PED.in);
     const pieces: Record<string, threeTypes.Object3D> = {
       bed: bed().root,
       nightstand: nightstand().root,

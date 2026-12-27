@@ -8,12 +8,14 @@ import { FULL_PLAN, HALF_PLAN, chassisOf, oneOf, seatOf, serversOf } from './lay
 import type * as leadTypes from './lead';
 import { leadsOf } from './leads';
 import { portAt } from './switchface';
+import { BOUGHT } from './testbends';
 
 type P = [number, number, number];
 /** The racks, and how far behind the posts a lead may lie: the half rack stands 22 mm before the wall. */
 const PLANS = [
   ['half', HALF_PLAN, 22],
   ['full', FULL_PLAN, 90],
+  ['bought', BOUGHT, 22],
 ] as const;
 
 const far = (a: readonly number[], b: readonly number[]): number =>

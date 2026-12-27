@@ -2,6 +2,7 @@
 import { Box3, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { studio } from '@/core/render/three/viewer';
 import { makeVeil } from '../air/ribbons';
+import { PAIR_GEAR } from './gearlist';
 import { RACKS, mm } from './plan';
 import { CARDS, PLAYS, playPose } from './plays';
 import type * as playsTypes from './plays';
@@ -77,7 +78,7 @@ export function sheet(o: SheetOptions): HTMLCanvasElement {
   const { play, cols = 4, size = [480, 360], rack: kind = 'half' } = o,
     [w, h] = size,
     set = studio(true, true),
-    rack = new Rack(RACKS[kind], [{}, { cards: o.cards ?? CARDS[kind] }]),
+    rack = new Rack(RACKS[kind], PAIR_GEAR, [{}, { cards: o.cards ?? CARDS[kind] }]),
     cam = new PerspectiveCamera(32, w / h, mm(20), mm(9000)),
     canvas = document.createElement('canvas'),
     pen = canvas.getContext('2d'),
@@ -95,8 +96,7 @@ export function sheet(o: SheetOptions): HTMLCanvasElement {
   }
   rack.root.updateMatrixWorld(true);
   const box = new Box3().setFromObject(rack.root),
-    [, server] = rack.servers,
-    origin = new Vector3(0, server?.root.position.y ?? 0, mm(RACKS[kind].rail));
+    origin = rack.servers[1]?.root.parent?.position.clone() ?? new Vector3();
   set.place({ size: box.getSize(new Vector3()), centre: box.getCenter(new Vector3()) });
   for (const [i, s] of shots.entries()) {
     settle(rack, o, s.pose);
