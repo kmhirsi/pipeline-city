@@ -5,6 +5,7 @@
 //   --samples n   Cycles' samples a texel (16384: the dim groups need them; about a minute a group on an RTX 5080)
 //   --texels n    texels a metre (50: 2 cm)
 //   --only a,b    bake again only these groups, on the last bake's room and atlas (the work dir); the others' files stay
+//   --racks       bake again only what comes with the server racks (a change of theirs alone): all else keeps its light (the work dir)
 //   --fast        64 samples and no denoiser: to try the tool
 //   --preview     also render each group's lightmap on the room (`preview-<group>.png` in the work dir): look at it
 //   --pack        no Blender: write the lightmap files again from the last bake's light (the work dir), for a change to their format
@@ -55,7 +56,8 @@ const FAST = args.includes('--fast'),
   TEXELS = Number(flag('texels', '50')),
   PADDING = 4;
 const ONLY = flag('only', '').split(',').filter(Boolean),
-  PACK = args.includes('--pack');
+  PACK = args.includes('--pack'),
+  RACKS = args.includes('--racks');
 const BLENDER = env('BLENDER', 'C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe');
 const root = fileURLToPath(new URL('../..', import.meta.url)),
   out = join(root, 'public/bake/room'),
@@ -69,6 +71,8 @@ const config = {
 const { module: atlasLib } = await runnerImport(join(root, 'tools/bake/atlas.ts'), config);
 /** @type {{ module: typeof import('./rgbm'); dependencies: string[] }} */
 const { module: rgbm } = await runnerImport(join(root, 'tools/bake/rgbm.ts'), config);
+/** @type {{ module: typeof import('./fit'); dependencies: string[] }} */
+const { module: fit } = await runnerImport(join(root, 'tools/bake/fit.ts'), config);
 /** @type {{ module: typeof import('./halve'); dependencies: string[] }} */
 const {
   module: { halve },
@@ -110,14 +114,22 @@ function lastBake() {
 }
 
 /**
- * A new bake: the room exported, its atlas, the work dir for Blender, the receivers' UVs (`meshes.bin`) and the manifest's start.
- * @returns {Promise<{ manifest: BakeManifest; groups: WorkGroup[]; all: WorkGroup[] }>}
+ * The receivers' atlas: a new one, or with `--racks` the last bake's with the racks' new charts in it.
+ * @param {import('./blender').BakeScene['meshes']} receivers
  */
-async function newBake() {
-  const scene = await exportScene(root);
-  const receivers = scene.meshes.filter((m) => m.receiver);
-  console.log(`room: ${scene.meshes.length} meshes, ${receivers.length} receivers (${secs()})`);
-  const atlas = await atlasLib.buildAtlas(
+async function atlasOf(receivers) {
+  if (RACKS) {
+    // (only this flag needs the module)
+    const { racksAtlas } = await import('./racks.mjs');
+    return racksAtlas(receivers, readManifest(join(out, 'manifest.json')), {
+      work,
+      texels: TEXELS,
+      padding: PADDING,
+      atlas: atlasLib,
+      fit,
+    });
+  }
+  return atlasLib.buildAtlas(
     receivers.map((m) => ({
       pos: decode(m.pos, Float32Array) ?? new Float32Array(),
       index: decode(m.index, Uint32Array),
@@ -125,6 +137,17 @@ async function newBake() {
     TEXELS,
     PADDING,
   );
+}
+
+/**
+ * A new bake: the room exported, its atlas, the work dir for Blender, the receivers' UVs (`meshes.bin`) and the manifest's start.
+ * @returns {Promise<{ manifest: BakeManifest; groups: WorkGroup[]; all: WorkGroup[] }>}
+ */
+async function newBake() {
+  const scene = await exportScene(root);
+  const receivers = scene.meshes.filter((m) => m.receiver);
+  console.log(`room: ${scene.meshes.length} meshes, ${receivers.length} receivers (${secs()})`);
+  const atlas = await atlasOf(receivers);
   console.log(`atlas: ${atlas.width} x ${atlas.height}, ${(atlas.utilization * 100).toFixed(0)}% used (${secs()})`);
   const groups = writeWork(scene, {
     atlas,
@@ -163,7 +186,7 @@ async function newBake() {
 const { manifest, groups, all } = ONLY.length > 0 || PACK ? lastBake() : await newBake();
 
 if (!PACK) {
-  await blender({ exe: BLENDER, root, work }, [...ONLY, ...(args.includes('--preview') ? ['--preview'] : [])]);
+  await blender({ exe: BLENDER, root, work }, [...ONLY, ...args.filter((a) => a === '--preview' || a === '--racks')]);
 }
 if (args.includes('--preview')) {
   console.log(`previews: ${work}`);

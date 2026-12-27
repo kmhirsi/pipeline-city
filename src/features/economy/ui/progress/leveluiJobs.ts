@@ -5,7 +5,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import type { IconKey } from './leveluiIcons';
 import { ECONOMY } from '../../sim/economy';
 import { getSpec } from '@/features/board/sim/specs';
-import { levelDef, unlockLevelOf } from '../../sim/levels';
+import { describeThreads, levelDef, unlockLevelOf } from '../../sim/levels';
 import * as leveluiLocks from './leveluiLocks';
 import type { LevelLock } from './leveluiLocks';
 
@@ -30,7 +30,7 @@ const NEED_LONG: Record<string, string> = {
   TPM: 'a TPM',
   GPU: 'a GPU',
   NPU: 'an NPU',
-  CORES: 'a multicore CPU',
+  'OS 4': 'Multicore OS 4.0',
 };
 const NEED_ICON: Record<string, IconKey> = {
   OS: 'cpu',
@@ -40,8 +40,11 @@ const NEED_ICON: Record<string, IconKey> = {
   TPM: 'lock',
   GPU: 'screen',
   NPU: 'cpu',
-  CORES: 'fan',
+  'OS 4': 'cpu',
+  THREADS: 'cpu',
 };
+/** "8 THREADS". */
+const THREADS = /^(?<n>\d+) THREADS$/u;
 
 export interface NeedChip {
   short: string;
@@ -53,8 +56,11 @@ export interface NeedChip {
 /** One chip per need (a device icon and its short name); `missing` ones are shown red. */
 export function needChips(j: Pick<JobView, 'needs' | 'missing'>): NeedChip[] {
   return j.needs.map((short) => {
-    const long = NEED_LONG[short] ?? short.toLowerCase();
-    return { short, long, icon: NEED_ICON[short] ?? 'box', missing: j.missing.includes(long) };
+    const threads = THREADS.exec(short)?.groups?.['n'];
+    const long =
+      threads === undefined ? (NEED_LONG[short] ?? short.toLowerCase()) : describeThreads(Number(threads)).long;
+    const icon = NEED_ICON[threads === undefined ? short : 'THREADS'] ?? 'box';
+    return { short, long, icon, missing: j.missing.includes(long) };
   });
 }
 

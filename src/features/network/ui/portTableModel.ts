@@ -57,12 +57,12 @@ export interface PortRow {
   to: string;
 }
 
-/** A machine with no maths coprocessor still does the sums, so this is not a lack. */
-const READY = { yes: 'Ready', slow: 'Slow: no maths chip' } as const;
+/** A machine with no maths coprocessor still does the sums, and one with no AI card the AI jobs, so this is not a lack. */
+const SLOW: Partial<Record<ports.ClientType, string>> = { maths: 'Slow: no maths chip', compute: 'Slow: no AI card' };
 
 function cellOf(m: MachineSummary, client: ports.ClientType, isOut: boolean): PortCell {
   const lacks = isOut ? ['does not answer'] : [...new Set((m.lacks[client] ?? []).map((n) => lackWord(n)))];
-  const ready = m.slow.includes(client) ? READY.slow : READY.yes;
+  const ready = (m.slow.includes(client) ? SLOW[client] : undefined) ?? 'Ready';
   return {
     machine: m.id,
     name: m.name,

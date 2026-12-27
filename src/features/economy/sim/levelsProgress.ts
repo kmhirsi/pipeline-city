@@ -3,9 +3,12 @@
 import * as levelsClasses from './levelsClasses';
 import * as levelsTable from './levelsTable';
 
-/** Points one delivered job adds to the client base. */
-export function pointsFor(reputation: number): number {
-  return Math.min(2, Math.max(0.5, reputation));
+/** A calculation for many cores (`hpc`, from level 14) comes from a whole firm: it counts as so many clients. It is long, so without this a shop for Compute came to a level far later than one for the web. */
+const FIRM = 3;
+
+/** Points one delivered job of a class adds to the client base. */
+export function pointsFor(reputation: number, cls?: string): number {
+  return Math.min(2, Math.max(0.5, reputation)) * (cls === 'hpc' ? FIRM : 1);
 }
 
 /** The highest level whose threshold the client base has reached (monotonic in the score). */

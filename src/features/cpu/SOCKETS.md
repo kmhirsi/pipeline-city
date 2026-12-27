@@ -6,10 +6,12 @@ Status: built, for the server of [`docs/SERVER_RACK.md`](../../../docs/SERVER_RA
 
 | Part    | Name    | Cores | Threads | Clock (base, top) | Shared cache | Idle, load  | Price    | Level |
 | ------- | ------- | ----- | ------- | ----------------- | ------------ | ----------- | -------- | ----- |
-| `cpus1` | Tiny-S4 | 4     | 8       | 2.5, 3            | 128 lines    | 20 W, 95 W  | $60,000  | 14    |
-| `cpus2` | Tiny-S6 | 6     | 12      | 2.4, 2.8          | 256 lines    | 26 W, 130 W | $84,000  | 15    |
-| `cpus3` | Tiny-S8 | 8     | 16      | 2.2, 2.6          | 256 lines    | 32 W, 165 W | $120,000 | 16    |
+| `cpus1` | Tiny-S4 | 4     | 8       | 2.5, 3            | 128 lines    | 20 W, 95 W  | $72,000  | 14    |
+| `cpus2` | Tiny-S6 | 6     | 12      | 2.5, 3            | 256 lines    | 26 W, 130 W | $108,000 | 15    |
+| `cpus3` | Tiny-S8 | 8     | 16      | 2.5, 3            | 256 lines    | 32 W, 165 W | $144,000 | 16    |
 
+- **The same clock for all three.** Before, the larger ones were slower (2.4 and 2.2). Short jobs wait for the kernel, which runs on one core, so the dearest part lost to the cheapest one on them. Real processors of one family reach the same clock while few of their cores work.
+- A server also has a steady rate that grows with its cores ([`SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "A server's steady rate").
 - The cores are the in-order cores of `cpu5s`: small, and two threads take turns on a miss.
 - Each has four memory channels and takes error-corrected sticks only.
 - For comparison: `cpu5s` takes 95 W and `cpu5h` 115 W.
@@ -48,60 +50,19 @@ Each socket has a memory system of its own (`SocketMem`): a shared cache with on
 OS 3 and 4 have images of their own for a server (`kernelSource({ wide })`, `Places.many`): longer tables, and queues in place of walks (`kernel/many.ts`). The PC's images are the same as before, byte for byte.
 
 - **Queues.** The jobs that can start and the results to send are in two rings. A third table finds the slot of a network job by its key.
-- **The queue on the drive** has eight places more than there are programs (`autoQueueSlots`), unless the OS menu asks for another number.
-- **Threads count as programs.** All the threads of the jobs that run together stay within the program slots. So on `cpus1` a job of 8 threads runs alone, as on a PC. Two of them on 8 logical cores wait at their barriers for threads that have no core: before this rule they did not end in 3,000 ticks, and now each takes about 330.
+- **The queue on the drive** is as long as on a PC (12 jobs with OS 3, 16 with OS 4), unless the OS menu asks for another number. It had eight places more than there are programs: the jobs only waited longer there, and paid less. A `ssd1` holds four jobs beside OS 3: enough for `cpus1`, but `cpus3` does a quarter less than with a larger drive.
+- **Threads count as programs.** All the threads of the jobs that run together stay within the program slots. A job of several threads also starts only when the machine has a logical core for each of them (`OS_HEADER.THREAD_SLOTS`). So on `cpus1` a job of 8 threads runs alone, as on a PC, and on `cpus3` two run together. Four on 16 logical cores took more than 1,200 ticks each. Two of them on 8 logical cores wait at their barriers for threads that have no core: before this rule they did not end in 3,000 ticks, and now each takes about 330.
 - **The slice.** At the end of a slice a program goes on if a core is idle or another core holds the big lock. With more than 16 busy cores the switch at each slice held the lock 93% of the time.
 - **The console.** A server has no monitor cable, and its programs still write to the display device (`Game.consoleLive`).
 
-**Limits.** The kernel's work (start a job, send a result) runs in one context at a time, about 560 to 1000 cycles a job. Today's jobs keep about 8 to 10 cores busy with it. The kernel manages 1 MiB of memory: 32 programs that each want much of it wait for each other. The resident kernel of OS 4 has 8 bytes left, so a new feature needs room first.
+**Limits.** The kernel's work (start a job, send a result) runs in one context at a time, about 560 to 1000 cycles a job. Today's jobs keep about 8 to 10 cores busy with it. The kernel manages 1 MiB of memory: 32 programs that each want much of it wait for each other. The resident kernel of OS 4 has no bytes left, so a new feature needs room first.
 
 ## What a server processor earns
 
-Measured at level 14 parts and OS 4, with a player who answers each offer that fits. The processors stood on a PC's harness with enough cooling, so heat is not in the numbers.
+The table is in [`SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "A server's steady rate": jobs a minute with a full queue, for each kind of client and for the mix.
 
-**One kind of client at a time**, more offers than any machine can take. Jobs a minute at speed 1x (1,500 ticks, one seed):
-
-| Kind            | `cpu5s` | `cpu5h` | `cpus1` | `cpus2` | `cpus3` | two `cpus1` | two `cpus3` |
-| --------------- | ------: | ------: | ------: | ------: | ------: | ----------: | ----------: |
-| `cli.log`       |      44 |      39 |      45 |      42 |      39 |          44 |          38 |
-| `cli.loan`      |      37 |      33 |      41 |      40 |      36 |             |          36 |
-| `cli.scan` 4    |      30 |      28 |      29 |      30 |      28 |             |          28 |
-| `cli.sort` 14   |      26 |      23 |      18 |      35 |      32 |          36 |          32 |
-| `db.index`      |       9 |       7 |      15 |      16 |      26 |          28 |          26 |
-| `web.page` 2    |      40 |      34 |      44 |      43 |      38 |             |          38 |
-| `secure.sign`   |      40 |      33 |      45 |      44 |      40 |             |          40 |
-| `gpu.render`    |     3.7 |     3.7 |     2.9 |     3.0 |     2.9 |             |         2.9 |
-| `npu.infer` 4   |      28 |      28 |      28 |      28 |      27 |             |          27 |
-| `hpc.reduce` 8  |      11 |      11 |      11 |      11 |      11 |             |          11 |
-| `hpc.matmul` 14 |       9 |       6 |       5 |      10 |      10 |          11 |          10 |
-
-**The real mix**, 2,500 ticks, the money and the jobs, the mean of two seeds. The two seeds are up to 20% apart, so a smaller gap says nothing:
-
-| Offers     | `cpu5s`        | `cpu5h`        | `cpus1`        | `cpus2`        | `cpus3`        | two `cpus1`    | two `cpus3`    |
-| ---------- | -------------- | -------------- | -------------- | -------------- | -------------- | -------------- | -------------- |
-| as today   | $72,300 (104)  | $69,300 (100)  | $77,200 (118)  | $76,400 (112)  | $69,300 (106)  | $76,000 (111)  | $74,500 (111)  |
-| four times | $113,700 (205) | $101,500 (194) | $150,300 (243) | $171,900 (280) | $163,000 (259) | $173,500 (281) | $140,000 (240) |
-
-**One job alone**, ticks from the queue to its result:
-
-| Job             | `cpu5s` | `cpu5h` | `cpus1` | `cpus2` | `cpus3` | two `cpus3` |
-| --------------- | ------: | ------: | ------: | ------: | ------: | ----------: |
-| `cli.sort` 14   |      51 |      54 |      60 |      62 |      68 |          69 |
-| `db.index` 4    |     104 |     101 |     123 |     128 |     140 |         145 |
-| `web.page` 4    |      23 |      24 |      26 |      27 |      30 |          31 |
-| `hpc.matmul` 14 |     104 |     118 |      98 |     102 |     111 |         112 |
-
-**A pile of long jobs**, ticks until the last one ends:
-
-| Pile              | one `cpus1` | two `cpus1` | one `cpus3` | two `cpus3` |
-| ----------------- | ----------: | ----------: | ----------: | ----------: |
-| 8 `hpc.matmul` 14 |         631 |         383 |         462 |         277 |
-| 40 `cli.sort` 14  |        1011 |         559 |         940 |         605 |
-
-- **The choice:** a server processor wins when many jobs wait at once, and takes 13 to 39% longer than the best PC for one job of one thread.
-- **One client's offers are not enough for it.** Today's offers at level 14 keep one to four cores busy, so there every processor earns the same within the luck of a seed. With four times the offers the servers earn 23 to 53% more than `cpu5s`.
-- **More cores are not always better.** Short jobs wait for the kernel, which runs at the clock of one core: there the fast clock of `cpus1` beats the many cores of `cpus3`. `cpus3` pays for jobs that wait for memory (`db.index`) and for piles of long jobs. Two `cpus1` are the best buy for most work.
-- **Which OS:** with four times the offers and one `cpus3`, OS 2 earns $20,300, OS 3 $138,800 and OS 4 $166,800 (one seed).
+- **Dearer is better, for each kind of client.** With the mix `cpus2` does 1.4 times the work of `cpus1`, `cpus3` 1.9 times, and two `cpus3` 3 times.
+- **Most cores rest with short jobs.** The kernel starts them one by one, so about two programs run at once and 40 to 80 % of the cores are free. The steady rate makes up for it. Long jobs (`hpc`) and jobs that wait for memory use the cores themselves.
 
 ## What it costs to simulate
 

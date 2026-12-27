@@ -9,6 +9,7 @@ denoises it, and writes `<group>.f32` (RGB float32, rows from the bottom) back i
 The room has two states (`BakeMesh.state`): without the server racks, and with both of them. Each group bakes in the
 first one (the meshes of both states, and those that go with a rack), then in the second one only what comes with the
 racks, with the racks in the way of the light. The two share the atlas: the game shows and hides meshes, no more.
+`--racks` bakes the second state alone and leaves the first one's light in `<group>.f32` as it is.
 
 The light reaches the lightmaps in the game's units: the irradiance its shader adds (a lamp's: what its real-time
 light would give once it bounced; the sky's and the city's: for a radiance of 1 in their half of the sky; the sun's:
@@ -37,6 +38,8 @@ from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 WORK, ONLY, PREVIEW = ARGS[0], {a for a in ARGS[1:] if not a.startswith("--")}, "--preview" in ARGS
+SOFT = 0.15  # metres: the half-size of a ceiling lamp that no live light stands for; its shadows have no hard edge
+RACKS = "--racks" in ARGS  # only the second state: the first one's texels keep the light in the work dir
 with Path(WORK, "scene.json").open(encoding="utf-8") as f:
     CFG: dict[str, Any] = json.load(f)
 BLOB = Path(WORK, "scene.bin").read_bytes()
@@ -485,14 +488,12 @@ def build_passes(width: int, height: int, t0: float) -> list[Pass]:
     lit = {k: [m for m in v if m["receiver"]] for k, v in states.items()}
     dark = {k: [m for m in v if not m["receiver"]] for k, v in states.items()}
     first, second = float_image("lm", width, height), float_image("lm-racks", width, height)
-    passes = [
-        Pass(
-            "room",
-            first,
-            one_object("receivers", lit[None] + lit["none"], first),
-            one_object("blockers", dark[None] + dark["none"], None),
+    passes: list[Pass] = []
+    if not RACKS:
+        lit_room, dark_room = lit[None] + lit["none"], dark[None] + dark["none"]
+        passes.append(
+            Pass("room", first, one_object("receivers", lit_room, first), one_object("blockers", dark_room, None))
         )
-    ]
     if lit["racks"]:
         passes.append(
             Pass(
@@ -581,6 +582,9 @@ def make_lights(cal: dict[str, float]) -> dict[str, list[Any]]:
             lights[g["id"]] = [
                 lamp(g["id"], k, lt, cal, live=g["kind"] == "direct") for k, lt in enumerate(g["lights"])
             ]
+            for ob in lights[g["id"]]:
+                if g.get("whole") and ob.data.type == "SPOT":  # (no live light draws its shadow, so it can be soft)
+                    ob.data.shadow_soft_size = SOFT
         elif g["kind"] == "sun":
             ob = light("sun", g["id"], (0, 0, 5), Vector(g["dir"]).to_track_quat("Z", "Y").to_matrix())
             ob.data.energy, ob.data.angle = 1 / cal["sun"], math.radians(0.53)
@@ -637,7 +641,15 @@ def main() -> None:
         raw = bake_passes(passes, covers, group_passes(g))
         atlas.pixels.foreach_set(raw.ravel())
         out = denoise(dn, ins, atlas) if CFG["denoise"] else raw
-        out[..., :3].astype("<f4").tofile(str(Path(WORK) / f"{g['id']}.f32"))
+        path = Path(WORK) / f"{g['id']}.f32"
+        light_map = out[..., :3].astype("<f4")
+        if RACKS:  # (the atlas may have grown at its top: rows count from the bottom)
+            kept = np.fromfile(path, "<f4").reshape(-1, width, 3)[:height]
+            grown = np.zeros_like(light_map)
+            grown[: len(kept)] = kept
+            grown[covers[0]] = light_map[covers[0]]
+            light_map = grown
+        light_map.tofile(str(path))
         if PREVIEW:
             show = bpy.data.images.get("show") or float_image("show", width, height)
             show.pixels.foreach_set(out.ravel())

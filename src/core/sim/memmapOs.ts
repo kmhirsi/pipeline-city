@@ -80,6 +80,8 @@ export const OS_HEADER = {
   SPOOL_LBA: 4,
   SPOOL_BLOCKS: 5,
   TIER: 6,
+  /** Only a server's image reads it: the threads that jobs of several threads share, one for each logical core. */
+  THREAD_SLOTS: 7,
 } as const;
 /**
  * The spool map in the header: one word per queue slot (from word `OS_SPOOL_MAP`), the slot's first spool block. The top byte names the drive:

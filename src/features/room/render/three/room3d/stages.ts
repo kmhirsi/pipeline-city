@@ -7,7 +7,7 @@ import { buildColumn } from './column';
 import { deskBase } from './desk';
 import { lightRig } from './lighting';
 import { buildPlates } from './plates';
-import { buildFloor, buildSkirting, buildWalls } from './shell';
+import { buildFloor, buildSkirting, buildWalls, rackWall } from './shell';
 import { setDesk } from './tabletop';
 import { buildWindow } from './window';
 import type { Build, Texture } from './types';
@@ -37,6 +37,7 @@ export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> 
   yield;
   const { racks, wallLamp, rackLamp } = b.room;
   buildBackWall(racks, wallLamp.root);
+  racks.board.add(...rackWall(b));
   wallLamp.light.visible = false;
   rackLamp.light.visible = false;
   b.R.add(...setsOf(racks), racks.cut, rackLamp.root);

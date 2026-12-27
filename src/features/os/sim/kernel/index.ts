@@ -173,6 +173,8 @@ export interface BootParams {
   queueSlots: number;
   /** Programs that may run at once (1 for v1; the kernel checks it before starting a job). */
   programSlots: number;
+  /** A server: the contexts that jobs of several threads fill at most (its logical cores). A thread that waits at a barrier for one with no core only burns time. */
+  threadSlots?: number;
   /** First block of the job spool and the blocks each queue slot gets. */
   spoolLba: number;
   spoolBlocks: number;
@@ -207,6 +209,7 @@ export function bootImage(p: BootParams): Uint8Array {
     SPOOL_LBA: p.spoolLba,
     SPOOL_BLOCKS: p.spoolBlocks,
     TIER: p.tier,
+    THREAD_SLOTS: p.threadSlots ?? 0,
   };
   for (const k of Object.keys(OS_HEADER).filter((key) => isHeaderKey(key))) {
     w.setUint32(4 * OS_HEADER[k], header[k] >>> 0, true);

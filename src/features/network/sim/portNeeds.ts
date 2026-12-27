@@ -1,4 +1,5 @@
 // What a machine lacks for each type of client: the port table shows it, so the player sees which machine can take which clients.
+import { deviceSpec } from '../../board/sim';
 import * as levels from '../../economy/sim/levels';
 import type { Game } from '@/worker/game/game';
 import * as ports from './ports';
@@ -25,5 +26,9 @@ export function lacksOf(g: Game): Lacks {
   return out;
 }
 
-/** The types it can do, but slowly, for want of the part that is made for them. */
-export const slowOf = (g: Game): ports.ClientType[] => (g.fpuFitted() ? [] : ['maths']);
+/** The types it can do, but slowly, for want of the part that is made for them: the sums with no maths chip, and from the level of the AI jobs Compute with no AI card. */
+export function slowOf(g: Game): ports.ClientType[] {
+  const card = g.board.devices.some((d) => d.burnt !== true && deviceSpec(d).kind === 'npu'),
+    ai = (levels.jobClass('npu')?.firstLevel ?? 0) <= g.level;
+  return [...(g.fpuFitted() ? [] : ['maths' as const]), ...(ai && !card ? ['compute' as const] : [])];
+}

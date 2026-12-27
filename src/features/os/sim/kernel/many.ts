@@ -2,7 +2,7 @@
 // a queue of the jobs that can start, the slot of each transfer, and whether a result waits. A PC's kernel walks its short tables, and its image has none of this.
 
 import { JobState, KSLOT, KSLOT_BYTES, OS_HEADER, OS_HEADER_BASE } from '@/core/sim/memmap';
-import { PCB, PCBS, RUNNING } from './layout';
+import { PCB, RUNNING } from './layout';
 import type * as places from './places';
 import { RING } from './places';
 import { clearLines } from './shared';
@@ -113,18 +113,20 @@ export const nextResultMany = ({ done }: places.ManyWords): string[] => [
 ];
 
 /**
- * OS 4 at the start of a job: `s2` contexts are its own, or `kst_full` when fewer are free (clobbers t0 and t1). There are as many as the program slots of this machine, so with eight logical cores
- * a job of eight threads runs alone, as on a PC: two of them would wait at their barriers for threads that have no core, and never end. With none in use, the look of the scheduler is short again.
+ * OS 4 at the start of a job: `s2` contexts are its own, or `kst_full` when fewer are free (clobbers t0 to t2). A job of one thread may use all the program slots. A job of several needs a logical
+ * core for each: its threads wait for each other at their barriers, and one with no core makes the others turn for nothing. With none in use, the look of the scheduler is short again.
  */
 export const takeContextsAsm = (many: places.ManyWords): string[] => [
-  `  lw t1, ${many.used}(zero)`,
-  `  li t0, ${PCBS}`,
-  '  bne t1, zero, 8',
-  `  sw t0, ${many.top}(zero)`,
-  `  lw t0, ${OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS}(zero)`,
-  '  sub t0, t0, t1',
-  '  blt t0, s2, kst_full',
   `  li t1, ${many.used}`,
+  '  lw t2, 0(t1)',
+  '  bne t2, zero, 8',
+  `  sw zero, ${many.top}(zero)`,
+  '  slti t0, s2, 2',
+  '  xori t0, t0, 1',
+  '  slli t0, t0, 4', // a job of several threads: THREAD_SLOTS
+  `  lw t0, ${OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS}(t0)`,
+  '  sub t0, t0, t2',
+  '  blt t0, s2, kst_full',
   '  amoadd t0, s2, (t1)',
 ];
 /** One context fewer is in use (clobbers `a` and `b`). */

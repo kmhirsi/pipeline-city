@@ -118,9 +118,10 @@ describe('the port table', () => {
 
 describe('the shared line', () => {
   it('two busy machines share its megabits and its client slots', () => {
-    const fleet = fleetRig(['server'], { isp: 'isp1', router: 'router1' });
+    // (two PCs: a server with this rig's old one-core parts drops packets at its steady rate, and a flow that sends again goes over the slots)
+    const fleet = fleetRig(['pc'], { isp: 'isp1', router: 'router1' });
     const [a, b] = fleet;
-    must(b, 'server 2').setPort('web');
+    must(b, 'PC 2').setPort('web');
     offers(must(a, 'PC 1'), 'cli.log', 6);
     offers(must(a, 'PC 1'), 'web.page', 6);
     const most = watchLine(fleet, 1500);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@/worker/game/game';
 import { snap } from '@/core/ui/testdata';
+import { machineAccount } from '@/core/ui/testdata.fleet';
 import { levelRows } from '../../sim/levels';
 import { levelBar } from './leveluiBar';
 import type { LevelGoal } from './leveluiGoal';
@@ -27,11 +28,11 @@ const rackOffer = (id: string): Snapshot['purchases'][number] => ({
   affordable: false,
 });
 
-/** The goal of a player with a rack and $20,000; `next` is null at the last level. */
+/** The goal of a player with two strong PCs and $20,000; `next` is null at the last level. */
 function goalAt(next: number | null, purchases: Snapshot['purchases'], full = {}): LevelGoal | undefined {
   const s = snap({ level: { ...snap().level, level: 16, next }, purchases, money: 20_000 });
   const power = { ...s.site.power, full: { meanW: 1860.7, goalW: 3000, at: null, ...full } };
-  return levelBar({ ...s, site: { ...s.site, power } }).goal;
+  return levelBar({ ...s, site: { ...s.site, power } }, [machineAccount(), machineAccount({ id: 2 })]).goal;
 }
 
 /** The levels with one row changed. */

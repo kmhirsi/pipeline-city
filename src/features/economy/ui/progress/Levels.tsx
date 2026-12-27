@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useRef } from 'preact/hooks';
-import type { Snapshot } from '@/worker/game/game';
+import type { MachineSummary, Snapshot } from '@/worker/game/game';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
 import * as levelUi from './levelui';
@@ -33,8 +33,8 @@ function SandboxChip({ m }: { m: ReturnType<typeof levelUi.levelBar> }): JSX.Ele
  * Hover explains "client base" in plain words; a click opens the milestone screen. In the sandbox it is a chip
  * ("rules level N") because the sandbox pins the rules level and has no progress.
  */
-export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
-  const m = levelUi.levelBar(s);
+export function LevelBar({ s, machines }: { s: Snapshot; machines: readonly MachineSummary[] }): JSX.Element {
+  const m = levelUi.levelBar(s, machines);
   if (m.sandbox) {
     return <SandboxChip m={m} />;
   }

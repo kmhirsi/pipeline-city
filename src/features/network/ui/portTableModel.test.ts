@@ -44,8 +44,10 @@ describe('the port table', () => {
     });
   });
 
-  it('says that a machine with no maths chip is slow at the sums, which is no lack', () => {
+  it('says that a machine with no maths chip is slow at the sums, which is no lack, and one with no AI card at Compute', () => {
     const fits = Object.fromEntries(rows.map((r) => [r.client, r.cells.map((c) => c.fit)]));
+    const compute = portRows([machineAccount({ slow: ['compute'] })]).find((r) => r.client === 'compute');
+    expect(compute?.cells[0]?.fit).toBe('Slow: no AI card');
     expect(fits).toMatchObject({
       everyday: ['Ready', 'Ready'],
       maths: ['Ready', 'Slow: no maths chip'],

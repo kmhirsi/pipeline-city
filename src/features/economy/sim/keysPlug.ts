@@ -164,7 +164,7 @@ export function deliver(this: Game, key: Key, how: string): number {
   this.meterPay(pay, 1);
   this.completed++;
   this.countTurnaround('slow', { ticks: waited });
-  this.addClientBase(this.reputation());
+  this.addClientBase(this.reputation(), key.cls);
   this.lastCompleted = {
     id: key.id,
     template: key.template,

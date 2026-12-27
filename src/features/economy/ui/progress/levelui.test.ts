@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@/worker/game/game';
-import { levelRows } from '../../sim/levels';
+import { describeNeed, levelRows } from '../../sim/levels';
 import {
   cannotRunText,
   celebrationFor,
@@ -271,6 +271,17 @@ describe('job needs, deadlines and declining', () => {
     ]);
     expect(needChips({ needs: [], missing: [] })).toStrictEqual([]);
     expect(must(needChips({ needs: ['GPU'], missing: ['a GPU'] })[0]).icon).toBe('screen');
+  });
+
+  it('a threaded job says how many threads it needs, on which OS, and which processors have them', () => {
+    const { short, long } = describeNeed({ kind: 'cores', min: 8 });
+    expect(long).toBe("a processor with 8 threads (Tiny-5F x4 SMT or a server's)");
+    expect(describeNeed({ kind: 'cores', min: 4 }).long).toContain('Tiny-OoO x2 SMT');
+    const os = describeNeed({ kind: 'os', min: 4 });
+    expect(needChips({ needs: [short, os.short], missing: [long, os.long] })).toStrictEqual([
+      { short: '8 THREADS', long, icon: 'cpu', missing: true },
+      { short: 'OS 4', long: 'Multicore OS 4.0', icon: 'cpu', missing: true },
+    ]);
   });
 
   it('says plainly what a job cannot run on, and nothing for a runnable one', () => {

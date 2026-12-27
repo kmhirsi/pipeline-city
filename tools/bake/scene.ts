@@ -31,16 +31,9 @@ interface Piece {
 
 type State = blender.BakeMesh['state'];
 /** The state each set of the room belongs to; the back wall's own is there in both. */
-const statesOf = ({
-  drawers,
-  cabinet,
-  legs,
-  spot,
-  board,
-  cooler,
-}: backwallTypes.RackStates): [THREE.Object3D, State][] => [
+const statesOf = ({ drawers, cabinet, legs, spot, board }: backwallTypes.RackStates): [THREE.Object3D, State][] => [
   ...[drawers, cabinet].map((s): [THREE.Object3D, State] => [s, 'none']),
-  ...[legs, spot, board, cooler].map((s): [THREE.Object3D, State] => [s, 'racks']),
+  ...[legs, spot, board].map((s): [THREE.Object3D, State] => [s, 'racks']),
 ];
 
 /** The export's meshes: each piece found, named and encoded for Blender. */
