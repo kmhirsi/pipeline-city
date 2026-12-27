@@ -39,6 +39,8 @@ export class ServerLights {
   private readonly power: number;
   private readonly find: number;
   private readonly health: number;
+  /** The bays with no drive: their lights stay out. */
+  bare: ReadonlySet<number> = new Set();
 
   constructor({ root, front, bays, tails }: Hosts) {
     const lamps = new Lamps(root, 2 * COUNTS.caddy + COUNTS.psu + COUNTS.fan + 3),
@@ -104,7 +106,7 @@ export class ServerLights {
   private drives(s: ServerState, beat: number): void {
     for (const [k, [power, work]] of this.drive.entries()) {
       const { failed = false, work: load = 0 } = s.drives[k] ?? {},
-        on = s.power === 'on',
+        on = s.power === 'on' && !this.bare.has(k),
         well = failed ? 'bad' : 'ok';
       this.lamps.set(power, on ? well : 'off');
       this.lamps.set(work, calls('work', on && !failed && works(beat, k, load)));

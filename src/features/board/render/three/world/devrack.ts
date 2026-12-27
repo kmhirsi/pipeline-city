@@ -112,7 +112,7 @@ export async function standRack(
     return null;
   }
   setServer(w, { posed, which: rack }, pose);
-  w.held.racks.roll.to = pose.roll ?? 0;
+  Object.assign(w.held.racks.roll, { to: pose.roll ?? 0, rear: pose.roll === 1 });
   w.stage.shadows.reset();
   w.stage.demand.ask();
   const size = new Box3().setFromObject(posed.root).getSize(new Vector3());

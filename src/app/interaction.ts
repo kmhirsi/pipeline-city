@@ -26,6 +26,9 @@ export const landing = signal(false);
 /** A new board or case is being made ready and moved in: the PC's tag says so. Render WRITES, UI reads. */
 export const fitting = signal(false);
 
+/** The view of the server in view that the camera is at: its front, its inside, its processors, its cards or its rear; null: somewhere else. Render WRITES, UI reads. */
+export const serverSight = signal<'front' | 'open' | 'cpu' | 'cards' | 'rear' | null>(null);
+
 /**
  * Bumped by the renderer (at most once per frame, only when something changed): the camera panned, zoomed, flew or was
  * reframed, the canvas resized, or the world layout changed (board tier, device install/uninstall, cables, tray and held

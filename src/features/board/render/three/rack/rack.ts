@@ -16,17 +16,18 @@ import { gearPlanOf } from './gearplan';
 import type * as gearstateTypes from './gearstate';
 import { gearState } from './gearstate';
 import { holdFrame, raysPass } from './hold';
-import { looks, settled } from './kit';
+import { settled } from './kit';
 import type * as kitTypes from './kit';
 import { HALF_GEAR } from './gearlist';
 import type * as gearTypes from './gearlist';
 import { BESIDE, RACK, RACKS, mm, rackHeight } from './plan';
 import type * as planTypes from './plan';
-import { isShut } from './poses';
+import { isStill } from './poses';
 import type * as posesTypes from './poses';
-import { stand } from './seat';
+import { rearPoseOf } from './rearpose';
+import { holdsNow, stand } from './seat';
 import type * as seatTypes from './seat';
-import { setShade, shadeOf, shaded } from './shade';
+import { setShade, shadeOf, shaded, shadedLooks } from './shade';
 import type * as shadeTypes from './shade';
 import type { Server, ServerFit } from './server';
 import { offState, runningState } from './state';
@@ -39,15 +40,6 @@ const FAR = 0.034,
 
 const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
   a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis && a.machine === b.machine;
-
-/** The rack's own materials, with its shade (`shade.ts`). */
-function shadedLooks(shade: shadeTypes.Shade): kitTypes.Looks {
-  const L = looks();
-  for (const m of Object.values(L)) {
-    shaded(m, shade);
-  }
-  return L;
-}
 
 export class Rack {
   readonly root = new Group();
@@ -172,7 +164,7 @@ export class Rack {
 
   /** The leads follow the servers; `dt`: the seconds since the last time, for their swing (0: they hang still). */
   private follow(dt = 0): void {
-    this.gear?.pose({ servers: this.servers.map((s) => s.out) }, dt);
+    this.gear?.pose(rearPoseOf(this.servers), dt);
   }
 
   /** The state of the server `k`, from the foot up (`state.ts`); the lights and the displays of the gear say what they all do. */
@@ -225,14 +217,14 @@ export class Rack {
     }
     const { server, mid } = seat.served,
       built = server.pose(to),
-      apart = !isShut(server.at),
+      apart = !isStill(server.at),
       moved = apart !== this.apart.has(server);
     if (apart) {
       this.apart.add(server);
     } else {
       this.apart.delete(server);
     }
-    seat.hold.visible = server.at.lid === 0;
+    holdsNow(this.seats);
     mid.position.z = mm(server.way / 2);
     if (built || moved) {
       this.settle();
@@ -242,6 +234,7 @@ export class Rack {
   /** `dt` seconds of the game go by. */
   frame(dt: number): void {
     this.t += dt;
+    holdsNow(this.seats);
     if (this.servers.map((s) => s.frame(dt)).includes(true)) {
       this.settle();
     }

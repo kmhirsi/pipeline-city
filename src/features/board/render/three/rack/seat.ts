@@ -22,6 +22,14 @@ export interface Seat {
   hold: threeTypes.Object3D;
 }
 
+/** The one box of a server answers the pointer while it is shut and no hand is on it (`Server.gripped`). */
+export function holdsNow(seats: readonly Seat[]): void {
+  for (const seat of seats) {
+    const server = seat.served?.server;
+    seat.hold.visible = !server || (server.at.lid === 0 && !server.gripped);
+  }
+}
+
 /** A slide between the rack and a server on each side: the rack's half, in `g`, and the middle half, given back. */
 function slides(g: Group, rail: number, L: kitTypes.Looks): Group {
   const y = SERVER.h / 2,

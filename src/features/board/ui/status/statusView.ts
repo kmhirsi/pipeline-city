@@ -1,10 +1,11 @@
 // When the Status overlay shows.
 import { computed } from '@preact/signals';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
+import { serverSight } from '@/app/interaction';
 import { statusOverlay } from '@/app/statusOverlay';
 import { leaving } from '@/app/store';
 import { buildOpen, galleryOpen, gameMenuOpen, settingsOpen } from '@/core/ui/state';
-import { viewStep } from '../viewStepNow';
+import { rackStep, viewStep } from '../viewStepNow';
 
 /** One of the exclusive overlays is on: it owns the screen. */
 const lensOn = (): boolean => powerLens.value || airflowLens.value || networkLens.value;
@@ -25,8 +26,9 @@ export const statusView = computed<'room' | 'case' | null>(() => {
   return wanted && !lensOn() && !covered() && (step === 'room' || step === 'case') ? step : null;
 });
 
-/** The marks of the alerts on the parts show from the case view to the chip; in the room the tag's count stands for them. */
+/** The marks of the alerts on the parts show from the case view to the chip, and at a server rack; in the room the tag's count stands for them. */
 export const badgesShow = computed<boolean>(() => {
-  const step = viewStep.value;
-  return statusOverlay.value && !lensOn() && !covered() && step !== null && step !== 'room';
+  const step = viewStep.value,
+    near = (step !== null && step !== 'room') || rackStep.value === 'here' || serverSight.value !== null;
+  return statusOverlay.value && !lensOn() && !covered() && near;
 });

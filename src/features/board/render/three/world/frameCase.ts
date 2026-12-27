@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the machine, the plug hand and the outline of one frame */
 // The frame's machine (board3d.ts): the side panel open while a drag or the tutorial goes into the case, the machine and the plug hand
 // stepped, and the outline (`frameOutline.ts`).
 import { highlight } from '@/app/interaction';
@@ -9,6 +10,7 @@ import { inCase } from './panel';
 import { ROUTER_SPOT } from '../../layout/layout';
 import { atDesk } from './pcs';
 import { movesStep, shellShut } from './rebuild';
+import { serverInView } from './serverview';
 import type { World } from './world';
 
 /** How far out of the wall the light over the router's place stands: the middle of its shelf. */
@@ -34,12 +36,16 @@ export const caseStep = (w: World, s: Snapshot | null, p: { dt: number; net: Ret
   // the parts that go in and come out take their step (`partplay.ts`); once the ones on their way out are out, the machine follows the snapshot
   // (a part on its way holds the panel open, as a step of a Build my PC job does)
   const partMoves = movesStep(w, p.dt),
-    { machine } = w.held;
-  lift.frame(p.dt, partMoves);
+    { machine, racks } = w.held;
+  lift.frame(p.dt, partMoves || racks.hands?.moving === true);
   if (machine) {
     const m = machine;
+    // (a part for a server in its rack is none for the case)
     m.setOpen(
-      lift.intoCase || handIn || (partMoves && !shellShut(w)) || highlight.peek().some((id) => inCase(w, id)),
+      (lift.intoCase && serverInView() === null) ||
+        handIn ||
+        (partMoves && !shellShut(w)) ||
+        highlight.peek().some((id) => inCase(w, id)),
       lift.busy || handIn || partMoves,
     );
   }

@@ -5,7 +5,8 @@ import { ARM, LANES } from './arm';
 import { armWay } from './armlead';
 import { bendOf, sag } from './bends';
 import type * as bendsTypes from './bends';
-import { BACK, UP, exitOf } from './lead';
+import { BACK, UP, exitOf, pulled } from './lead';
+import { swung } from '../armaside';
 import type * as leadTypes from './lead';
 import { chassisOf, seatOf, serversOf, uprightAt, wiredOf } from './layout';
 import type * as layoutTypes from './layout';
@@ -47,16 +48,32 @@ const POWER_BEND = bendOf({ r: POWER_R }),
 export const LEAVE = -184;
 const LEAVE_DOWN = -176;
 
+/** How a server's rear stands: how far it is out, its arm aside, its power cords off (`LeadPose`). */
+interface Rear {
+  out: number;
+  aside: number;
+  off: readonly [number, number];
+}
+const HOME: Rear = { out: 0, aside: 0, off: [0, 0] };
+const rearOf = ({ j }: Place, { servers, cords }: leadTypes.LeadPose): Rear => ({
+  ...HOME,
+  ...cords?.[j],
+  out: servers[j] ?? 0,
+});
+
 /** The way through the arm in the lane `k`, in the rack's frame; `join`: where it comes onto the arm (mm behind the first strap). */
 function throughArm(
   { j, y, home, chassis, under }: Place,
   { k, join }: { k: number; join: number },
-  out: number,
+  { out, aside }: Rear,
 ): bendsTypes.Corner[] {
   const power = k < 2,
     leave = power && home < 80 && (j === 0 || under !== null) ? LEAVE_DOWN : LEAVE - 8 * out,
     lead = { y: LANES[k] ?? ARM.y, bend: power ? POWER_BEND : DATA_BEND, join, leave };
-  return armWay(out, chassis, lead).map(([x, dy, z]) => [x, y + dy, home + z]);
+  return armWay(out, chassis, lead).map(([x, dy, z]) => {
+    const [ax, az] = aside > 0 ? swung([x, z], aside) : [x, z];
+    return [ax, y + dy, home + az];
+  });
 }
 
 /** A server's own mouth in the rack's frame. */
@@ -64,10 +81,20 @@ function mouth({ y, home, chassis }: Place, port: V3, out: number): V3 {
   return [port[0], y + port[1], home + chassis.d + port[2] + out * chassis.pull];
 }
 
-/** The plug in the lower (0) or the upper (1) supply's inlet: its lead leaves to the west. */
-function inletPlug(p: Place, k: 0 | 1, out: number): leadTypes.PlugAt {
-  const { inlets } = serverPorts(p.chassis);
-  return { kind: 'c13', tone: TONES.cord, at: mouth(p, inlets[k], out), out: BACK, up: UP };
+/** Out of its inlet a plug hangs beside the way of its supply: so far to the west of it, and lower (mm). */
+const ASIDE = { west: 84, drop: 16 } as const;
+/** The plug in the lower (0) or the upper (1) supply's inlet, or off it: its lead leaves to the west. */
+function inletPlug(p: Place, k: 0 | 1, { out, off }: Rear): leadTypes.PlugAt {
+  const { inlets } = serverPorts(p.chassis),
+    { [k]: u } = off,
+    plug: leadTypes.PlugAt = { kind: 'c13', tone: TONES.cord, at: mouth(p, inlets[k], out), out: BACK, up: UP };
+  if (u === 0) {
+    return plug;
+  }
+  // (straight out of the inlet first, then aside)
+  const { at } = pulled(plug, u, { far: 40, drop: k === 0 ? 0 : ASIDE.drop }),
+    then = Math.max(0, u * 1.8 - 0.8);
+  return { ...plug, at: [at[0] - ASIDE.west * then * then * (3 - 2 * then), at[1], at[2]] };
 }
 
 /** The free loop of each power lead: how high and how far off the server's rear it runs, and where it joins the arm. The upper one goes round the lower one. */
@@ -78,15 +105,22 @@ const LOOP = [
 
 /** From the inlet down along the server's rear, up in a loop onto the arm, and through it. */
 function powerRun(p: Place, k: 0 | 1, pose: leadTypes.LeadPose): bendsTypes.Corner[] {
-  const out = pose.servers[p.j] ?? 0,
-    at = exitOf(inletPlug(p, k, out)),
+  const rear = rearOf(p, pose),
+    { out } = rear,
+    at = exitOf(inletPlug(p, k, rear)),
     { off, join } = LOOP[k],
     y = p.y + LOOP[k].y,
-    z = p.home + out * p.chassis.pull - off,
-    arm = throughArm(p, { k, join }, out),
+    // (a plug that is off its inlet takes the loop back with it)
+    near = p.home + out * p.chassis.pull - off,
+    z = rear.off[k] > 0 ? Math.min(near, near + (at[2] + 12 - near) * rear.off[k]) : near,
+    arm = throughArm(p, { k, join }, rear),
     // (the loop's foot is under the place where the lead joins the folded arm, and stays there)
-    [foot = at] = throughArm(p, { k, join }, 0),
+    [foot = at] = throughArm(p, { k, join }, { ...HOME, aside: rear.aside }),
     low = at[0] - 40 - (at[1] - y) * 0.9;
+  if (rear.aside > 0.02) {
+    // (the arm is off the server: the lead hangs from the plug to it)
+    return [at, [at[0] - 34, at[1] - 4, at[2]], ...arm];
+  }
   return [at, [at[0] - 34, at[1] - 1, at[2]], [low, y, z], [foot[0], y, z], ...arm];
 }
 
@@ -180,7 +214,7 @@ export function powerLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
         moves: p.j,
         shape: (pose) => ({
           way: [...powerRun(p, k, pose), ...rest, exitOf(plug)],
-          plugs: [inletPlug(p, k, pose.servers[p.j] ?? 0), plug],
+          plugs: [inletPlug(p, k, rearOf(p, pose)), plug],
         }),
       };
     }),
@@ -221,10 +255,10 @@ function dataLead(
     bend: DATA_BEND,
     moves: p.j,
     shape: (pose) => {
-      const out = pose.servers[p.j] ?? 0,
-        plug: leadTypes.PlugAt = { kind: 'rj45up', tone, at: mouth(p, port, out), out: BACK, up: UP },
+      const rear = rearOf(p, pose),
+        plug: leadTypes.PlugAt = { kind: 'rj45up', tone, at: mouth(p, port, rear.out), out: BACK, up: UP },
         from = exitOf(plug),
-        arm = throughArm(p, { k, join: 24 + a * 2 }, out);
+        arm = throughArm(p, { k, join: 24 + a * 2 }, rear);
       return { way: [from, [from[0], y, from[2]], ...arm, ...fixed], plugs: [plug, end] };
     },
   };

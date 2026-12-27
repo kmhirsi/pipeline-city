@@ -1,5 +1,6 @@
 // The View ladder (the bottom left tab): Room, Case, Board, Chip, and Rack once a server rack stands. Each step flies the camera there, and the step the camera is at is lit.
 import type { JSX } from 'preact';
+import { serverSight } from '@/app/interaction';
 import { Icon } from '@/core/ui/kit/Icons';
 import { flyTo } from '../render/board';
 import { rackStep, viewStep } from './viewStepNow';
@@ -46,9 +47,14 @@ const RACK: StepInfo = {
   go: press('k'),
 };
 
+/** The same steps at the server in view: its front, its inside, its processors; its rear is the rack's. */
+const AT_SERVER = { front: 'case', open: 'board', cards: 'board', cpu: 'chip', rear: 'rack' } as const;
+
 export function ViewLadder(): JSX.Element {
   const rack = rackStep.value,
-    cur = rack === 'here' ? 'rack' : viewStep.value;
+    sight = serverSight.value,
+    room = rack === 'here' ? 'rack' : viewStep.value,
+    cur = sight === null ? room : AT_SERVER[sight];
   return (
     <nav class="hud-view k-plate" aria-label="View">
       <span class="hs-lab hud-foot-lab" aria-hidden="true">

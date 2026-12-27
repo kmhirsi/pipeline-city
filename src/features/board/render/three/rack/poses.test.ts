@@ -4,7 +4,7 @@ import { ARM as LINKS, LANES, armLinks, armPath, armPoint } from './gear/arm';
 import { swung } from './armaside';
 import * as moves from './moves';
 import { CHASSIS, RACKS, SERVER, SUPPLY } from './plan';
-import { STEPS, heldOpen, inTheWay, isShut, shutPose, stepsBefore } from './poses';
+import { STEPS, heldOpen, inTheWay, isStill, shutPose, stepsBefore } from './poses';
 import { cardRoom, riserSlots } from './serverplan';
 
 const { short, deep } = CHASSIS;
@@ -33,8 +33,13 @@ describe('the order of the work', () => {
     const pose = { ...shutPose(), slide: 1, lid: 1, fan: [0, 1, 0, 0, 0] };
     expect(heldOpen(pose, 'lid', deep)).toStrictEqual(['fan']);
     expect(heldOpen(pose, 'slide', deep)).toStrictEqual(['lid', 'fan']);
-    expect(isShut(pose)).toBe(false);
-    expect(isShut(shutPose())).toBe(true);
+  });
+
+  it('is still when each part is in its place, or not there', () => {
+    expect(isStill(shutPose())).toBe(true);
+    expect(isStill({ ...shutPose(), fan: [0, 1, 0, 0, 0], psu: [1, 0] })).toBe(true);
+    expect(isStill({ ...shutPose(), psu: [0.5, 0] })).toBe(false);
+    expect(isStill({ ...shutPose(), slide: 1 })).toBe(false);
   });
 
   it('has a rule for every pose', () => {

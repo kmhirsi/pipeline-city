@@ -4,6 +4,7 @@ import { RACKS } from '../rack/plan';
 import { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
 
+export { RackHands } from './rackhands';
 export { RackLife } from './racklife';
 // (the leads' ways in the room, `rackleads.ts`: they need the plugs' models)
 export { roomWays } from '../rack/gear/roomways';

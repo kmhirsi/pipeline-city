@@ -10,6 +10,7 @@ import { flyTo } from './flights';
 import { windowFor } from './flyWindow';
 import { flyToRack } from './rackview';
 import { flyToServer } from './serverflight';
+import { flyToPart } from './serverhands';
 import { inFree, overview } from './view';
 import type { Scope } from './world';
 import type { OrbitView } from './types';
@@ -25,7 +26,7 @@ function arrive({ cam }: Scope, o: FlyOpts): void {
 /** Flies to what the id stands for (a key with its port); false: nothing of it in the scene. */
 export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
   // (the racks have views of their own)
-  if (flyToRack(s, id)) {
+  if (flyToRack(s, id) || flyToPart(s, id)) {
     arrive(s, o);
     return true;
   }

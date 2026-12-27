@@ -4,7 +4,6 @@
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
-import { snapshot } from '@/app/store';
 import { NO_RACKS } from '@/features/room/render/three/backwall/backwall';
 import type * as backwallTypes from '@/features/room/render/three/backwall/backwall';
 import { RACK_PLACE, rackBlocks } from '@/features/room/render/three/backwall/plan';
@@ -23,7 +22,9 @@ import type * as rackmodelsTypes from './rackmodels';
 import { powerOf, stateOf } from './rackpower';
 import { rollPlace, rollStep } from './rackroll';
 import type * as rackrollTypes from './rackroll';
-import { serverInView } from './serverview';
+import type * as rackhandsTypes from './rackhands';
+import { seenIn, serversOf } from './rackseen';
+import { handsStep } from './serverhands';
 import type { OrbitView } from './types';
 import type { Core, World } from './world';
 
@@ -76,6 +77,8 @@ export interface Racks {
   models: RackModels | null;
   /** What lives in their servers, while a rack stands. */
   life: racklifeTypes.RackLife | null;
+  /** The hands on them. */
+  hands: rackhandsTypes.RackHands | null;
   /** What each server did when it last showed it (`showWork`), and when the racks last moved (s). */
   nowKeys: Map<string, string>;
   last: number;
@@ -99,9 +102,10 @@ export const newRacks = (): Racks => ({
   rolled: 0,
   models: null,
   life: null,
+  hands: null,
   nowKeys: new Map(),
   last: 0,
-  roll: { u: 0, to: 0 },
+  roll: { u: 0, to: 0, rear: false },
 });
 
 /** How often the lights of a rack in sight ask for a frame (seconds): their own beat (`server.ts`). */
@@ -184,11 +188,12 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
       stands = racks[id];
     if (gear === null) {
       drop(c, id);
-      racks.roll = id === 'half' ? { u: 0, to: 0 } : racks.roll;
+      racks.roll = id === 'half' ? { u: 0, to: 0, rear: false } : racks.roll;
     } else if (stands) {
       stands.set(gear);
     } else if (models) {
       racks.life ??= new models.RackLife(c.stage);
+      racks.hands ??= new models.RackHands();
       const rack = models.makeRack(id, gear, { ...racks.life.fit, cards: lists.cards?.(id) ?? [] });
       racks[id] = rack;
       c.stage.scene.add(rack.root);
@@ -200,27 +205,10 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   if (!racks.half && !racks.full) {
     racks.life?.dispose();
     racks.life = null;
+    racks.hands = null;
   }
   racks.nowKeys.clear();
   setRoom(c);
-}
-
-/** The servers of a rack's list, from the foot up. */
-const serversOf = ({ lists }: Racks, id: RackId): Gear[] =>
-  (lists[id] ?? []).filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);
-
-/** The server in view and its snapshot; null: a PC is in view, or its rack does not stand yet. */
-function seenIn(racks: Racks): racklifeTypes.Seen | null {
-  if (racks.lists.live) {
-    return racks.lists.live();
-  }
-  const m = serverInView();
-  if (!m?.rack) {
-    return null;
-  }
-  const { id } = m.rack,
-    server = racks[id]?.servers[serversOf(racks, id).findIndex((g) => g.machine === m.id)];
-  return server ? { server, s: snapshot.peek() } : null;
 }
 
 /** The servers and the gear show what the game's machines do. */
@@ -272,6 +260,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   const beat = Math.floor(t / BEAT),
     dt = Math.min(0.1, Math.max(0, t - racks.last));
   racks.last = t;
+  handsStep(w, dt, (id) => racks[id] !== null && inSight(racks[id], stage.camera));
   rollStep(w, dt);
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);

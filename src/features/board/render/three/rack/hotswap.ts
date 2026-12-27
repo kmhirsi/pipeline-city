@@ -7,6 +7,7 @@ import { smooth } from '@/core/render/lod/lod';
 import { screenPx } from '@/core/render/three/artlod';
 import type * as closeupTypes from '../showcase/closeup';
 import { caddy, faces } from './caddy';
+import type * as caddyTypes from './caddy';
 import { cage } from './cage';
 import type { Copies } from './copies';
 import { bankBack } from './front';
@@ -32,7 +33,9 @@ export class HotSwap {
   readonly rotors: threeTypes.Object3D[] = [];
   readonly lights: ServerLights;
   readonly supplies: (ReturnType<typeof supply> | null)[] = [null, null];
-  private readonly caddies: (movingTypes.Part | null)[] = BAY_X.map(() => null);
+  private readonly caddies: (caddyTypes.Caddy | null)[] = BAY_X.map(() => null);
+  /** The bays with no drive: their caddies are empty, their lights out. */
+  private readonly bare = new Set<number>();
   readonly faces: Copies;
   /** What closes the banks from inside, while nothing lets the eye in behind them. */
   private readonly back: Group;
@@ -82,6 +85,20 @@ export class HotSwap {
     }
   }
 
+  /** A drive is in the caddy of the bay `k`, or none. */
+  fill(k: number, drive: boolean): void {
+    const part = this.caddies[k];
+    if (drive) {
+      this.bare.delete(k);
+    } else {
+      this.bare.add(k);
+    }
+    this.lights.bare = this.bare;
+    if (part) {
+      part.drive.visible = drive;
+    }
+  }
+
   /** The drives at their poses; whether a model was built for it. */
   drives(at: readonly number[]): boolean {
     let built = false;
@@ -91,6 +108,7 @@ export class HotSwap {
         this.cage();
         part = caddy(k, this.L, this.o.near);
         part.root.visible = false;
+        part.drive.visible = !this.bare.has(k);
         this.caddies[k] = part;
         this.root.add(part.root);
         this.lights.host('drive', k, part.root);

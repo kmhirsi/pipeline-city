@@ -65,34 +65,46 @@ function caddyLever(L: kitTypes.Looks): { lever: Group; tab: Group } {
   return { lever, tab };
 }
 
-/** The sled behind the face: two side rails, a cross bar, the drive on its side with its connector to the rear. */
-function sled(L: kitTypes.Looks, near?: closeupTypes.NearHost): Group {
-  const g = new Group(),
-    label = { name: 'Enterprise SSD', capacityBytes: 960e9 },
-    drive = near ? driveNear(near, false, label) : sataDriveModel(false, label).root,
-    turned = new Group();
+/** The sled behind the face: two side rails, a cross bar. */
+function sled(L: kitTypes.Looks): Group {
+  const g = new Group();
   for (const y of [BAYS.y0 + 0.6, BAYS.y1 - 1.6]) {
     g.add(block({ x: [-HALF + 2, HALF - 2], y: [y, y + 1], z: [BACKPLANE_Z + 8, 0] }, L.bright));
   }
   g.add(block({ x: [-HALF + 1.4, -HALF + 2.2], y: [BAYS.y0 + 0.6, BAYS.y0 + 13], z: [BACKPLANE_Z + 12, 0] }, L.bright));
-  // (lying flat it is 69.85 across and 7 up: on its side its label looks east, its width stands in the bay)
-  turned.rotation.z = -Math.PI / 2;
-  turned.position.set(-mm(3.5), mm(BAYS.y0 + 72.4), mm(BACKPLANE_Z + 3.6));
-  turned.add(drive);
-  g.add(turned);
   return g;
 }
 
+/** The drive on its side, with its connector to the rear. */
+function driveOn(near?: closeupTypes.NearHost): Group {
+  const label = { name: 'Enterprise SSD', capacityBytes: 960e9 },
+    turned = new Group();
+  // (lying flat it is 69.85 across and 7 up: on its side its label looks east, its width stands in the bay)
+  turned.rotation.z = -Math.PI / 2;
+  turned.position.set(-mm(3.5), mm(BAYS.y0 + 72.4), mm(BACKPLANE_Z + 3.6));
+  turned.add(near ? driveNear(near, false, label) : settled(sataDriveModel(false, label).root));
+  return turned;
+}
+
+/** A caddy that moves, and the drive in it (not visible: the caddy of an empty bay). */
+export interface Caddy extends movingTypes.Part {
+  drive: Group;
+}
+
 /** The caddy of the bay `k`, in the server's frame. `near`: the drive shows its inside from near, as the PC's does. */
-export function caddy(k: number, L: kitTypes.Looks, near?: closeupTypes.NearHost): movingTypes.Part {
+export function caddy(k: number, L: kitTypes.Looks, near?: closeupTypes.NearHost): Caddy {
   const root = new Group(),
-    body = settled(caddyFace(L)),
+    drive = driveOn(near),
+    held = new Group(),
     { lever, tab } = caddyLever(L);
   root.name = `server caddy ${k}`;
   root.position.x = mm(BAY_X[k] ?? 0);
-  root.add(body, lever, near ? sled(L, near) : settled(sled(L)));
-  return partOf(root, CADDY, {
-    anchors: [lever, tab],
+  // (the fade at the end of the way shows and hides all that is under `held`; whether there is a drive is `drive`'s own)
+  held.add(settled(caddyFace(L)), lever, settled(sled(L)), drive);
+  root.add(held);
+  const part = partOf(root, CADDY, {
+    anchors: [lever, tab, drive],
+    fades: [held],
     place: (u) => {
       const p = moveAt(CADDY, u);
       tab.position.set(0, 0, -mm(1.1) * p.tab);
@@ -100,6 +112,7 @@ export function caddy(k: number, L: kitTypes.Looks, near?: closeupTypes.NearHost
       root.position.z = mm(p.way);
     },
   });
+  return { ...part, drive };
 }
 
 /** The faces of the sixteen caddies, each a copy of one face with its lever. A drive that moves takes its own out. */
