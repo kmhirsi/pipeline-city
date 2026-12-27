@@ -32,21 +32,24 @@ export function tagPlace(pc: place.Rect, size: Size, room: Room): Point | null {
     : null;
 }
 
-/** The plate of machine number `index` out of view: in a row right of the tag, or left of it, or in a column over it (under it at the top of the area). */
+/** The plate of machine number `index` out of view: in rows right of the tag, or left of it, or in a column over it (under it at the top of the area). */
 export function otherPlace(tag: place.Rect, size: Size, room: Room & { index: number }): Point {
   const { free, gap, index } = room,
     y = tag.y + tag.h - size.h,
-    right = tag.x + tag.w + gap + index * (size.w + gap),
-    left = tag.x - (index + 1) * (size.w + gap),
-    up = tag.y - (index + 1) * (size.h + gap / 2),
+    step = size.w + gap,
+    line = size.h + gap / 2,
+    // (how many plates a row has at each side)
+    right = Math.floor((free.x + free.w - tag.x - tag.w) / step),
+    left = Math.floor((tag.x - free.x) / step),
+    up = tag.y - (index + 1) * line,
     middle = tag.x + tag.w / 2 - size.w / 2;
-  if (right + size.w <= free.x + free.w) {
-    return { x: right, y };
+  if (right > 0) {
+    return { x: tag.x + tag.w + gap + (index % right) * step, y: y + Math.floor(index / right) * line };
   }
-  if (left >= free.x) {
-    return { x: left, y };
+  if (left > 0) {
+    return { x: tag.x - ((index % left) + 1) * step, y: y + Math.floor(index / left) * line };
   }
-  return inside({ x: middle, y: up >= free.y ? up : tag.y + tag.h + gap / 2 + index * (size.h + gap / 2) }, size, room);
+  return inside({ x: middle, y: up >= free.y ? up : tag.y + tag.h + gap / 2 + index * line }, size, room);
 }
 
 /** What a box must leave clear when it stands beside the PC. Null: not in view. */

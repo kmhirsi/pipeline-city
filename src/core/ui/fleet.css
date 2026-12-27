@@ -1,4 +1,4 @@
-/* What shows with several machines alone (docs/UI.md "Several machines"): the router's port table (features/network/ui/PortTable.tsx). */
+/* What shows with several machines alone (docs/UI.md "Several machines"): the router's port table (features/network/ui/PortTable.tsx) and the drawer's list. */
 
 #hud .k-win.ports {
   align-self: center;
@@ -324,6 +324,19 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The list of machines in the head of the Machine drawer, where their names do not fit side by side. */
+#hud .machine-pick {
+  flex: none;
+  width: 6.9rem;
+  height: 1.975rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: #0a0e17;
+  font: 500 0.95rem/1 var(--f-sans);
+  color: var(--k-ink);
 }
 
 /* The way to it on the tag over the PC. */
