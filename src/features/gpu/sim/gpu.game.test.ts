@@ -56,7 +56,7 @@ function serve(g: Game) {
   g.clearQueue();
   expect(g.spawnKey('gpu').ok).toBe(true);
   const key = must(g.snapshot().tray.find((k) => k.cls === 'gpu'));
-  expect(key.runnable).toBe(true); // no card needed
+  expect(key.runnable).toBe(true);
   const op = new Operator(g, 1);
   let ticks = 0;
   while (g.completed < 1 && ticks < 5_000_000) {
@@ -142,15 +142,19 @@ describe('a GPU in the machine', () => {
 });
 
 describe('a gpu job in the machine', () => {
-  it('runs on the CPU alone and faster with a card (the job and its class pay are the same either way: the key is the same)', () => {
-    const cpu = serve(maxed());
+  it('needs a card: refused without one, and with one it holds the PC for about a minute at most (that it beats the CPU is in gpujob.test.ts)', () => {
+    const bare = maxed();
+    bare.clearQueue();
+    expect(bare.spawnKey('gpu').ok).toBe(true);
+    const key = must(bare.snapshot().tray.find((k) => k.cls === 'gpu'));
+    expect(key).toMatchObject({ runnable: false, missing: ['a GPU'] });
+    expect(bare.plugKey(key.id).ok).toBe(false);
     const withCard = maxed();
     installCard(withCard);
     const gpu = serve(withCard);
-    expect(gpu.ticks).toBeLessThan(cpu.ticks);
-    // the log marks only the card run: without a card the CPU stalls are the job's own
+    expect(gpu.ticks).toBeLessThan(300);
+    // the log marks the card run
     expect(must(must(gpu.snap.jobLog).at(-1)).gpu).toBe(true);
-    expect(must(must(cpu.snap.jobLog).at(-1)).gpu).toBeUndefined();
   }, 120_000);
 });
 

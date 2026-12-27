@@ -72,7 +72,7 @@ describe('case tiers', () => {
 
 describe('a board needs a case that holds it', () => {
   it('is bought freely, refuses to fit until the case is in, then takes case and board; the old ones come back as spares', () => {
-    const g = campaign();
+    const g = campaign(6); // the Mainstream board opens at level 6
     g.powerButton(); // a campaign machine starts powered: boards and cases are installed with it off
     const s0 = g.snapshot();
     expect(s0.caseTier).toBe(0);
