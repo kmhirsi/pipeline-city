@@ -20,6 +20,8 @@ export interface MemoryTouch {
   cls: diemotion.OpClass;
   at: number;
   core?: number;
+  /** The processor whose core it is, on a server with two. */
+  socket?: number;
 }
 
 /** The core fetches the instruction at `pc`: it enters the fetch stage. */
@@ -51,11 +53,13 @@ export class DieTraffic {
   private lanes: diemotion.Player[] = [];
   /** A multicore die: each hardware core has its own trace (`Snapshot.cores`), else the one pipeline's (`Snapshot.pipe`). */
   private split = false;
+  /** Hardware cores of one processor. */
+  private each = 1;
   /** For each hardware core, the logical core its reaches are put down to (as `DieView` does). */
   private logical: number[] = [];
 
-  /** The CPU's floorplan (none: no CPU): a replay for each hardware core, from the same split as the die's tiles. The old replays go. */
-  setPlan(plan: CpuPlan | null): void {
+  /** The CPU's floorplan (none: no CPU): a replay for each hardware core of its `sockets` processors, from the same split as the die's tiles. The old replays go. */
+  setPlan(plan: CpuPlan | null, sockets = 1): void {
     this.lanes = [];
     this.logical = [];
     const sp = plan ? splitPlan(plan) : null;
@@ -65,7 +69,8 @@ export class DieTraffic {
     }
     // (the replay needs the plan's kind of engine, not its geometry: there are no blocks to place a chip in)
     const bare: CpuPlan = { arch: plan.arch, cores: 1, die: plan.die, blocks: [], links: [] };
-    for (let k = 0; k < (sp ? sp.tiles.length : 1); k++) {
+    this.each = sp ? sp.tiles.length : 1;
+    for (let k = 0; k < (sp ? this.each * sockets : 1); k++) {
       this.lanes.push(new diemotion.Player(bare, diemotion.CYCLES_PER_SEC, true));
     }
   }
@@ -95,8 +100,9 @@ export class DieTraffic {
       if (fr.applied.length === 0 && fr.beats.length === 0) {
         continue;
       }
-      // (a multicore die puts each reach down to its logical core, a single core has none: `DieMulti` and `DieView`)
-      const tell = (t: MemoryTouch) => this.onMemory?.(this.split ? { ...t, core: this.logical[k] ?? k } : t);
+      // (a multicore die puts each reach down to its logical core and its processor, a single core has none: `DieMulti` and `DieView`)
+      const tell = (t: MemoryTouch) =>
+        this.onMemory?.(this.split ? { ...t, core: this.logical[k] ?? k, socket: Math.floor(k / this.each) } : t);
       for (const e of fr.applied) {
         if (e.kind === Ev.Irq) {
           this.onInterrupt?.(e.a);

@@ -46,6 +46,11 @@ export class DieView {
   /** The hardware cores of this processor, as the last snapshot had them. */
   private own: socketview.CoresSnap | undefined;
 
+  /** Does it have a floorplan (a processor runs in its socket)? */
+  get planned(): boolean {
+    return this.plan !== null;
+  }
+
   /** `bare`: the 3D view's (three/chips3d.ts): the near layer's still art and the colour key are not drawn (the die's baked face has them). */
   constructor(private readonly bare = false) {
     this.shared.still = !bare;

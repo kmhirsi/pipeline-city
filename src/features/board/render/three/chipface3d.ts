@@ -30,8 +30,16 @@ export interface Face extends FaceAt {
   at: number;
 }
 
+/** Seen aslant, the baked art's own offset (`artMaterial`, up to -4 and -8 by its level) lifted it over the live layer: this one goes further. */
 const faceMaterial = (): MeshBasicMaterial =>
-  new MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 });
+  new MeshBasicMaterial({
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -6,
+    polygonOffsetUnits: -12,
+  });
 
 /** The drawing `tex` on a face: with it the face's shader program changes. */
 function dress(mat: MeshBasicMaterial, tex: threeTypes.Texture): void {

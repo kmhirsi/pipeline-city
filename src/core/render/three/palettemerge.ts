@@ -8,6 +8,7 @@ import { ON_VERTEX, paletteOf } from './palettematerial';
 import { freeGone, paletteMesh } from './palettemesh';
 import { stillMaterial } from './materials';
 import { materialKey } from './sharing';
+import { whole } from './steps';
 
 export interface PaletteOptions {
   /** Subtrees left as they are (built again after the build: the key heap). */
@@ -118,17 +119,23 @@ function replace({ root, toRoot, opt }: Merge, meshes: readonly mergeableTypes.S
  * has a writer (`own`), or a material of unknown inputs, stays as it is. The merged meshes keep their own attributes (the light map's `uv1`,
  * the baked occlusion). Returns how many meshes were merged.
  */
-export function mergePalette(root: threeTypes.Object3D, o: PaletteOptions = {}): number {
+export const mergePalette = (root: threeTypes.Object3D, o: PaletteOptions = {}): number =>
+  whole(mergePaletteSteps(root, o));
+
+/** `mergePalette` in steps, a set a step: nothing may draw or move the root in between. */
+export function* mergePaletteSteps(root: threeTypes.Object3D, o: PaletteOptions = {}): Generator<void, number> {
   root.updateMatrixWorld(true);
   const into: Merge = { root, toRoot: root.matrixWorld.clone().invert(), opt: o },
     gone: mergeableTypes.StandardMesh[] = [];
   // (made in the order of their programs: three draws by material, and the palette materials of one program side by side change no program)
   const sets = collect(into).toSorted((a, b) => Number(a.prog > b.prog) - Number(a.prog < b.prog));
   for (const { meshes } of sets) {
+    yield;
     if (replace(into, meshes)) {
       gone.push(...meshes);
     }
   }
+  yield;
   freeGone(root, gone, o.drop);
   return gone.length;
 }
