@@ -91,7 +91,7 @@ export class RoomParts {
   keysKey = '';
   lamp!: Lamp;
   monitor!: Monitor;
-  /** The laptop at the desk's west end; null while it is switched off (`laptopOn`). */
+  /** The laptop at the desk's west end; null until the desk is laid (`setDesk`). */
   laptop: Laptop | null = null;
   routerBody!: Group;
   routerTier = 0;

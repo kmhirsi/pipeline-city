@@ -3,7 +3,7 @@
 import { viewInset } from '@/app/hover';
 import { fitRect, panBy } from '@/core/render/three/camera';
 import { keepInside, keepWhole } from '@/core/render/three/sight';
-import { BOARD_Z, VIEW_TOP, WINDOW, eyeRoom } from '@/features/room/render/three/roomplan';
+import { BOARD_Z, FLOOR_LANTERN, VIEW_TOP, eyeRoom } from '@/features/room/render/three/roomplan';
 import { CASE, CASE_IN, DIE, ROUTER_SPOT, TRAY } from '../../layout/layout';
 import { FLAT, LOOK_Z, MENU_S, ROOM_ANGLE, TARGET_Z0 } from './consts';
 import type { Scope } from './world';
@@ -11,7 +11,7 @@ import type { Box, OrbitView, WholeOpts } from './types';
 
 export const aspect = ({ stage }: Scope): number => stage.W / stage.H;
 /**
- * The reference's framing: front on, a little from above, from the bench's west end to the drawers, from the old window head to the desk's
+ * The reference's framing: front on, a little from above, from the lantern on the bench's west end to the drawers, from the old window head to the desk's
  * drawers. Its west end is that far out for the picture: the bookcase and its plants frame the left side, the arc lamp's dome hangs in front
  * of the east wall and not of the glass, and the frame's east edge cuts the bedside drawer and not the bed's headboard.
  */
@@ -20,7 +20,7 @@ const roomRect = ({ held }: Scope): Box => {
   if (!g) {
     throw new Error('the overview frames the room once it is built');
   }
-  const x0 = Math.max(WINDOW.x, g.desk.x0 - 16_900) - 1200,
+  const x0 = FLOOR_LANTERN.x - 1000,
     y0 = Math.min(TRAY.y, ROUTER_SPOT.y, VIEW_TOP) - 1200;
   return { x: x0, y: y0, w: Math.max(g.desk.x1, CASE.x + CASE.w) + 1200 - x0, h: g.ys + 7000 - y0 };
 };
