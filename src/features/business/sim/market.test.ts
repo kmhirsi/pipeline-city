@@ -32,8 +32,17 @@ describe('the market', () => {
     const s = newState();
     s.types.data.rep = 90;
     const { weights } = factorsOf(s, MIX);
-    expect(weights.data).toBeGreaterThan(1.2);
+    expect(weights.data).toBeGreaterThan(1.05);
     expect(weights.everyday).toBeLessThan(1);
+  });
+
+  it('a type that the PC lets expire sends less, but its clients do not all turn to the other types', () => {
+    const s = newState();
+    s.types.data.rep = 15;
+    const { weights } = factorsOf(s, MIX);
+    expect(weights.data).toBeLessThan(0.85);
+    expect(weights.everyday).toBeGreaterThan(1);
+    expect(weights.everyday).toBeLessThan(1.15);
   });
 
   it('a price goes to the clients slowly: cheap brings more of them, premium fewer', () => {

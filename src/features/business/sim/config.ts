@@ -46,6 +46,9 @@ export const REP = {
   goal: { fast: 95, justInTime: 60, late: 20, expired: 0, failed: 0, declined: 25, full: 10 },
   /** Minutes in which clients forget: it drifts back to the start. */
   forget: 150,
+  /** How far a type's reputation counts against the mean of all types, and the power that softens it: at 1 a PC that lets one type expire gets much more of the work it can do. */
+  apart: [0.2, 1.8],
+  power: 0.3,
 } as const;
 
 export const CAMPAIGN = {

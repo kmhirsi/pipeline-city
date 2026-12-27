@@ -22,7 +22,7 @@ export function pulls(s: BusinessState, mix: PerType): PerType {
   const mean = meanRep(s.types, mix);
   return eachType((t) => {
     const { rep, pricePull, boost } = s.types[t];
-    return clamp(rep / mean, [0.2, 1.8]) * pricePull * (1 + boost);
+    return clamp(rep / mean, REP.apart) ** REP.power * pricePull * (1 + boost);
   });
 }
 

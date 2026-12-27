@@ -67,7 +67,7 @@ With normal prices, no campaign and an even reputation, only the town's demand m
 
 ### Reputation in a type
 
-0 to 100, and 50 at the start. A job that ends moves it: fast work up, late work down, work that expires, crashes, is declined or meets a full queue down more. It drifts back to 50 over about 150 minutes. The market uses it **against the mean of all types**, so an even reputation, good or bad, changes nothing. The reputation of the whole shop has its own effect on demand (`GAME.md`), as before.
+0 to 100, and 50 at the start. A job that ends moves it: fast work up, late work down, work that expires, crashes, is declined or meets a full queue down more. It drifts back to 50 over about 150 minutes. The market uses it **against the mean of all types**, so an even reputation, good or bad, changes nothing: the reputation part of the pull is `(type / mean) ^ 0.3`. The reputation of the whole shop has its own effect on demand (`GAME.md`), as before.
 
 ### Price
 
@@ -113,25 +113,29 @@ Profit a minute, the mean of three seeds over 400 minutes. In brackets: the lowe
 
 | Level | Ignores the market | Specialist | Gain             | Weak PC | Promotes what it cannot do | Loss             |
 | ----- | ------------------ | ---------- | ---------------- | ------- | -------------------------- | ---------------- |
-| 5     | $146               | $179       | 1.23 (1.21-1.24) | $157    | $133                       | 0.85 (0.84-0.86) |
-| 6     | $400               | $500       | 1.25 (1.20-1.33) | $249    | $222                       | 0.89 (0.82-0.93) |
-| 7     | $429               | $546       | 1.27 (1.26-1.29) | $282    | $242                       | 0.86 (0.84-0.88) |
-| 8     | $455               | $609       | 1.34 (1.31-1.36) | $334    | $285                       | 0.85 (0.80-0.90) |
-| 9     | $549               | $705       | 1.28 (1.27-1.29) | $555    | $488                       | 0.88 (0.87-0.90) |
-| 10    | $533               | $677       | 1.27 (1.21-1.30) | $525    | $466                       | 0.89 (0.84-0.95) |
+| 5     | $145               | $166       | 1.14 (1.13-1.17) | $147    | $118                       | 0.80 (0.79-0.82) |
+| 6     | $394               | $493       | 1.25 (1.21-1.27) | $233    | $189                       | 0.81 (0.78-0.86) |
+| 7     | $425               | $541       | 1.27 (1.24-1.31) | $254    | $201                       | 0.79 (0.76-0.82) |
+| 8     | $448               | $611       | 1.36 (1.26-1.47) | $282    | $229                       | 0.81 (0.77-0.88) |
+| 9     | $564               | $706       | 1.25 (1.24-1.27) | $508    | $426                       | 0.84 (0.80-0.88) |
+| 10    | $508               | $677       | 1.33 (1.27-1.43) | $507    | $439                       | 0.87 (0.84-0.90) |
+
+The goal is a gain of 20 to 40 %. Level 5 is under it here. Six more seeds of level 5 gave 1.22 (1.10-1.27), so all nine give about 1.19.
 
 All of these PCs run `os1`. A player can fit `os2` from level 8. The same study with `os2`:
 
 | Level | Ignores the market | Specialist | Gain             | Weak PC | Promotes what it cannot do | Loss             |
 | ----- | ------------------ | ---------- | ---------------- | ------- | -------------------------- | ---------------- |
-| 8     | $283               | $418       | 1.48 (1.47-1.49) |         |                            |                  |
-| 9     | $338               | $447       | 1.32 (1.28-1.41) | $324    | $298                       | 0.92 (0.90-0.93) |
-| 10    | $374               | $476       | 1.27 (1.25-1.30) | $368    | $333                       | 0.90 (0.90-0.92) |
+| 8     | $265               | $389       | 1.47 (1.43-1.51) |         |                            |                  |
+| 9     | $343               | $450       | 1.31 (1.25-1.41) | $316    | $273                       | 0.86 (0.84-0.89) |
+| 10    | $373               | $482       | 1.29 (1.28-1.30) | $352    | $318                       | 0.90 (0.90-0.91) |
 
-At level 8 the gain is above the goal of 20 to 40 %. The weak PC of level 8 has too little RAM for `os2`. Later systems are not in the study.
+At level 8 the gain is above the goal. The weak PC of level 8 has too little RAM for `os2`. Later systems are not in the study.
 
 The test is a short form of the first table (`os1`): 150 minutes, two seeds, fewer levels, wider bounds.
 
-What makes the difference: a premium price alone earns 17 to 25 % more, since the shop works less and faster and its reputation holds. A modest campaign on the best type adds the rest, 3 to 10 %. A campaign at a normal price can lose money on a busy PC: the requests wait longer, and the reputation of the shop falls.
+What makes the difference: a premium price alone earns 21 to 24 % more (levels 5, 6, 7 and 9, the same seeds), since the shop works less and faster and its reputation holds. That is about the whole gain. The specialist's campaigns add 1 to 3 % at levels 6, 7 and 9, and cost 7 % at level 5. A campaign at a normal price can lose money on a busy PC: the requests wait longer, and the reputation of the shop falls.
 
-**A neutral shop earns what it did without the market.** With normal prices and no campaign the profit is 0.99 to 1.01 of the same shop with the market switched off, and the jobs 1.00 to 1.01 (levels 5, 6, 7 and 9, three seeds).
+**A neutral shop earns what it did without the market.** With normal prices and no campaign the profit is 0.97 to 1.04 of the same shop with the market switched off, and the jobs 0.98 to 1.02 (levels 5, 6, 7 and 9, three seeds).
+
+A PC that lets one type expire gets a little more of the work it can do. A PC with no OS does 1.02 times the jobs on the seeds that `REP.power` was chosen on, and 1.07 on six others. With a power of 1 it did 1.1 to 1.3 times the jobs, which paid the player for a PC that cannot keep up.
