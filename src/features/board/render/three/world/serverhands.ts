@@ -50,11 +50,14 @@ function lookBack(s: Scope, hands: Hands): void {
   flyToSight(s, hands.isOpen('slide') ? 'open' : 'front');
 }
 
-/** Flies to the rack or the device an id names (`flyToRack`); the server in view as the hands have it, open or shut. False: the id names none. */
+/** Flies to the rack or the device an id names (`flyToRack`); the server in view as the hands have it, or from its front opens it up. False: the id names none. */
 export function flyToGear(s: Scope, id: string | null): boolean {
   const hands = handsOf(s),
     own = hands !== null && id !== null && serverAt(s, id) === inView.peek();
-  if (own) {
+  if (own && sightNow(s) === 'front') {
+    hands.open('lid');
+    flyToSight(s, 'open');
+  } else if (own) {
     lookBack(s, hands);
   }
   return own || flyToRack(s, id);
@@ -102,6 +105,9 @@ export function flyToPart(s: Scope, id: string): boolean {
   const hands = handsOf(s),
     slot = snapshot.peek()?.devices.find((d) => d.id === id)?.slot ?? id,
     row = hands?.rowOf(slot) ?? null;
+  if (hands && /^(?:cable|seat)\./u.test(id)) {
+    return flyToSight(s, 'rear');
+  }
   if (!hands || row === null) {
     return false;
   }
@@ -140,7 +146,8 @@ export function stepBack(s: Scope): boolean {
   if (!hands || taken()) {
     return false;
   }
-  const rear = sightNow(s) === 'rear';
+  // (looking round there it is still the rear)
+  const rear = !s.cam.atOverview && hands.isAway('drive-bay0', s.stage.camera.position);
   if (hands.back()) {
     if (!rear) {
       lookBack(s, hands);

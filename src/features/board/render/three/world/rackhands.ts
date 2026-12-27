@@ -42,6 +42,10 @@ const RUNS: Readonly<Partial<Record<Opener, string>>> = {
 /** The kind of part that a slot takes; null: none that the model shows. */
 const rowOf = (slot: string): Row | null => placeOf(slot)?.row ?? null;
 
+/** The side of a server that a place is at: its front (1), its rear (-1), under its lid (0). */
+const sideOf = (slot: string): number =>
+  slot.startsWith('cable.') ? -1 : ({ caddy: 1, psu: -1 }[String(rowOf(slot))] ?? 0);
+
 /** Where the half rack goes: it rolls with its servers in, so one that is out goes back first; the view at its rear shuts them. */
 function rollTo(its: readonly HeldServer[], rear: boolean): 0 | 1 {
   if (rear) {
@@ -128,14 +132,13 @@ export class RackHands {
 
   /** Can the hand of a player whose eye is at `eye` reach this place of the server in view now? */
   reaches(slot: string, eye: threeTypes.Vector3): boolean {
-    const { mine } = this,
-      side = { caddy: 1, psu: -1 }[String(rowOf(slot))] ?? 0;
-    if (!mine) {
-      return false;
-    }
-    // (a drive from the front, a supply from the rear)
-    const { z } = mine.server.root.worldToLocal(eye.clone());
-    return z * side >= 0 && mine.grips.reaches(slot);
+    return !this.isAway(slot, eye) && this.mine?.grips.reaches(slot) === true;
+  }
+
+  /** Is this place at the other side of the server in view: a drive for an eye behind it, a supply for one before it? */
+  isAway(slot: string, eye: threeTypes.Vector3): boolean {
+    const root = this.mine?.server.root;
+    return root !== undefined && root.worldToLocal(eye.clone()).z * sideOf(slot) < 0;
   }
 
   /** The room in the world that a view of the server in view shows; null: none is in view. */

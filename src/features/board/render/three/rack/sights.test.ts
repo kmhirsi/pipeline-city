@@ -1,6 +1,6 @@
 // What each view of a server shows, and where the hand finds its places. No WebGL.
 import { describe, expect, it } from 'vitest';
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { must } from '@/core/render/must';
 import { ServerGrips } from './grips';
 import type { Leads } from './handparts';
@@ -52,6 +52,10 @@ describe('the places of a server that answer the hand', () => {
     reached = (p: posesTypes.ServerPose | null, cords?: Leads): string[] => {
       g.show(p, cords);
       return PLACES.filter((slot) => g.reaches(slot));
+    },
+    plugZ = (cords: Leads): number => {
+      g.show(pose(), cords);
+      return must(g.boxOf('cable.lan'), 'the plug').getCenter(new Vector3()).z;
     };
 
   it('has its drives and supplies when it is shut, and the rest as it opens', () => {
@@ -67,6 +71,10 @@ describe('the places of a server that answer the hand', () => {
     expect(reached(pose(), [1, 0, 1])).toContain(cord);
     expect(reached(pose(), [0.5, 0, 0])).not.toContain(cord);
     expect(reached(pose({ psu: [1, 0] }), [1, 0, 0])).not.toContain(cord);
+  });
+
+  it('moves the box of a loose plug to where the plug hangs', () => {
+    expect(plugZ([0, 0, 1])).toBeLessThan(plugZ([0, 0, 0]));
   });
 
   it('knows where a place will be while the server is on its way out', () => {

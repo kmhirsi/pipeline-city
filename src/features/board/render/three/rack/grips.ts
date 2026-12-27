@@ -26,13 +26,15 @@ interface Reach {
   when: (p: Pose, cords: Cords) => boolean;
   up?: (p: Pose) => number;
   tall?: (p: Pose) => number;
+  /** How far a plug hangs off its place (mm), by its lead. */
+  aside?: (cords: Cords) => readonly [x: number, y: number, z: number];
 }
 interface Grip extends Reach {
   mesh: threeTypes.Object3D;
   /** The slot, or `server.<step>`; null: the server's own body, which has its name in the rack. */
   id: string | null;
-  /** Its middle's height and its own (units). */
-  y: number;
+  /** Its middle and its height (units). */
+  at: threeTypes.Vector3;
   h: number;
 }
 
@@ -41,6 +43,8 @@ const always: Reach = { when: () => true },
   open = (p: Pose): boolean => p.lid === 1,
   bare = (p: Pose): boolean => open(p) && p.guide === 1,
   up = (p: Pose): number => moveAt(RISER, p.riser).rise;
+/** A plug is home or off, not on its way. */
+const rests = (u: number | undefined): boolean => u === 0 || u === 1;
 const round = (c: number, half: number): readonly [number, number] => [c - half, c + half];
 /** How far the boxes stand out: the drives' in front, the handles' of the ears; the supplies' behind, a loose plug's place. */
 const FRONT = 16,
@@ -75,7 +79,7 @@ export class ServerGrips {
     if (id !== null) {
       tag(mesh, id);
     }
-    this.grips.push({ mesh, id, y: mesh.position.y, h: mm(box.y[1] - box.y[0]), ...reach });
+    this.grips.push({ mesh, id, at: mesh.position.clone(), h: mm(box.y[1] - box.y[0]), ...reach });
     this.root.add(mesh);
   }
 
@@ -116,36 +120,29 @@ export class ServerGrips {
     }
     this.network();
     for (const [k, [x, y, z]] of serverPorts(this.plan).inlets.entries()) {
-      const id = `cable.cord:psu-bay${k}`,
-        // (off its inlet a plug hangs beside it: `gear/rearleads.ts`)
-        hangs = {
-          x: round(x - HANGS.west, 22),
-          y: round(y - HANGS.drop * k, 14),
-          z: [z - HANGS.far - 34, z - HANGS.far + 24],
-        } as const;
       this.add(
-        id,
-        { x: round(x, 16), y: round(y, 13), z: [z - PLUG, z] },
-        { when: (p, cords) => cords[k] === 0 && p.psu[k] === 0 },
+        `cable.cord:psu-bay${k}`,
+        { x: round(x, 19), y: round(y, 14), z: [z - PLUG, z] },
+        {
+          when: (p, cords) => rests(cords[k]) && p.psu[k] === 0,
+          // (off its inlet a plug hangs beside it: `gear/rearleads.ts`)
+          aside: (cords) => (cords[k] === 0 ? [0, 0, 0] : [-HANGS.west, -HANGS.drop * k, PLUG / 2 - HANGS.far - 5]),
+        },
       );
-      this.add(id, hangs, { when: (p, cords) => cords[k] === 1 && p.psu[k] === 0 });
     }
   }
 
   /** The network cable's two plugs, in their jacks or off them. */
   private network(): void {
-    const [[a, y, z], [b]] = serverPorts(this.plan).lan,
-      { far, drop } = JACK_OFF,
-      x = [Math.min(a, b) - 9, Math.max(a, b) + 9] as const;
-    for (const out of [0, 1]) {
-      const low = y - drop * out,
-        rear = z - far * out;
-      this.add(
-        'cable.lan',
-        { x, y: [low - 9, low + 24], z: [rear - 22, rear + 2] },
-        { when: (_, cords) => cords[2] === out },
-      );
-    }
+    const [[a, y, z], [b]] = serverPorts(this.plan).lan;
+    this.add(
+      'cable.lan',
+      { x: [Math.min(a, b) - 9, Math.max(a, b) + 9], y: [y - 9, y + 24], z: [z - 22, z + 2] },
+      {
+        when: (_, cords) => rests(cords[2]),
+        aside: (cords) => (cords[2] === 0 ? [0, 0, 0] : [0, -JACK_OFF.drop, -JACK_OFF.far]),
+      },
+    );
   }
 
   /** Under the lid: the fans, the air guide, and under it the sockets and the sticks. */
@@ -202,11 +199,12 @@ export class ServerGrips {
       return;
     }
     this.slide = pose.slide;
-    for (const { mesh, y, h, when, up: rise, tall } of this.grips) {
-      const share = tall?.(pose) ?? 1;
+    for (const { mesh, at, h, when, up: rise, tall, aside } of this.grips) {
+      const share = tall?.(pose) ?? 1,
+        [x, y, z] = aside?.(cords) ?? [0, 0, 0];
       mesh.visible = when(pose, cords);
       mesh.scale.y = share;
-      mesh.position.y = y + mm(rise?.(pose) ?? 0) - (h * (1 - share)) / 2;
+      mesh.position.set(at.x + mm(x), at.y + mm(y + (rise?.(pose) ?? 0)) - (h * (1 - share)) / 2, at.z + mm(z));
     }
   }
 
