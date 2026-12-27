@@ -3,6 +3,7 @@
 import { speedLevel } from '@/features/network/render/lens/shape';
 import type * as netTypes from '../../power/net';
 import { levelIn } from '../runs';
+import type { RackGear } from '../gear/gear';
 import type * as layoutTypes from '../gear/layout';
 import { UPLINK } from '../gear/patchleads';
 import { switchDraw } from './words';
@@ -20,6 +21,9 @@ export interface Wiring {
   rev: string;
   wires: () => Wire[];
 }
+/** The leads of a rack's gear as they lie now. */
+export const wiringOf = (gear: Pick<RackGear, 'plan' | 'root' | 'cables'> | null): Wiring | null =>
+  gear && { plan: gear.plan, rev: `${gear.root.id}.${gear.cables.rev}`, wires: () => gear.cables.wires() };
 type Now = wordsTypes.RackNow;
 
 /** Volts of the mains: a strip's display says amperes. */

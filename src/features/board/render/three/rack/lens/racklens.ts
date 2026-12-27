@@ -12,6 +12,7 @@ import type * as serverTypes from '../server';
 import { Light } from './light';
 import { hangOf, partAt } from './marks';
 import type * as marksTypes from './marks';
+import { wiringOf } from './wires';
 import { partWords, totalOf, wordsOf } from './words';
 import type * as wordsTypes from './words';
 
@@ -35,7 +36,7 @@ export class RackLens {
   /** The overlay `mode` with what the game says now; null: none shows. */
   show(mode: Mode | null, now: wordsTypes.RackNow | null): void {
     const { rack } = this,
-      { wiring } = rack;
+      wiring = wiringOf(rack.gear);
     if (mode === null || now === null || !wiring) {
       this.light?.dispose();
       this.light = null;
@@ -66,7 +67,7 @@ export class RackLens {
   /** The words for this eye, at their places in the world. */
   words(cam: threeTypes.PerspectiveCamera, level: Level): airtagTypes.AirTag[] {
     const { light, now, rack } = this,
-      plan = rack.wiring?.plan;
+      plan = rack.gear?.plan;
     if (!light || !now || !plan) {
       return [];
     }

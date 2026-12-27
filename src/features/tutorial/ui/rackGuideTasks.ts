@@ -88,8 +88,8 @@ export const RACK_TASKS: readonly RackTask[] = [
   {
     card: 'rackLan',
     done: (s) => s.cables.some((c) => c.id === LAN && c.connected),
-    goal: () => 'Next: the network cable.',
-    targets: () => [],
+    goal: () => 'Next: the network cable, at the rear.',
+    targets: () => ['cable.lan'],
   },
   {
     card: 'rackOn',

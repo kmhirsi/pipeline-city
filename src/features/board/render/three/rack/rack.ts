@@ -20,7 +20,6 @@ import { settled } from './kit';
 import type * as kitTypes from './kit';
 import { HALF_GEAR } from './gearlist';
 import type * as gearTypes from './gearlist';
-import type * as wiresTypes from './lens/wires';
 import { BESIDE, RACK, RACKS, mm, rackHeight } from './plan';
 import type * as planTypes from './plan';
 import { isStill } from './poses';
@@ -30,7 +29,8 @@ import { holdsNow, stand } from './seat';
 import type * as seatTypes from './seat';
 import { setShade, shadeOf, shaded, shadedLooks } from './shade';
 import type * as shadeTypes from './shade';
-import type { Server, ServerFit } from './server';
+import type { Server } from './server';
+import type { ServerFit } from './serverfit';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
 
@@ -47,7 +47,7 @@ export class Rack {
   /** The frame and the servers: what the stand-ins are made of. */
   private readonly body = new Group();
   /** All that is no server, with every lead, and where the leads leave to. */
-  private gear: RackGear | null = null;
+  gear: RackGear | null = null;
   private ways: layoutTypes.GearPlan['ways'];
   /** What each server does now; `told`: the gear shows it. */
   private readonly states = new Map<Server, stateTypes.ServerState>();
@@ -99,12 +99,6 @@ export class Rack {
   /** The servers, from the foot up. */
   get servers(): Server[] {
     return this.seats.flatMap((s) => s.served?.server ?? []);
-  }
-
-  /** Its leads as they lie now, for an overlay that lights them (`lens/`). */
-  get wiring(): wiresTypes.Wiring | null {
-    const { gear } = this;
-    return gear && { plan: gear.plan, rev: `${gear.root.id}.${gear.cables.rev}`, wires: () => gear.cables.wires() };
   }
 
   /** The devices that stand in it, each by its lowest unit. */

@@ -13,9 +13,13 @@ import type { Scope } from './world';
 export const bodyNamed = (s: Scope, id: string | null): string | null =>
   id !== null && serverInView() && serverAt(s, id) === inView.peek() ? 'server.body' : id;
 
-/** Does a power cord go in where this id is: on its own supply? Null: a PC is in view. */
-export const takesCord = (id: string, cable: string): boolean | null =>
-  serverInView() ? cable === cordOf(slotOf(id) ?? '') : null;
+/** Does a plug go in where this id is: a power cord on its own supply, the network cable anywhere on the server? Null: a PC is in view. */
+export function takesCord(id: string, cable: string): boolean | null {
+  if (!serverInView()) {
+    return null;
+  }
+  return cable === 'lan' ? id === 'server.body' || slotOf(id) !== null : cable === cordOf(slotOf(id) ?? '');
+}
 
 /** Where the way in to a slot of the server in view starts, in `place` (`CarryHost.seat`). */
 export function serverSeat(s: Scope, place: threeTypes.Object3D): NonNullable<carriedTypes.CarryHost['seat']> {

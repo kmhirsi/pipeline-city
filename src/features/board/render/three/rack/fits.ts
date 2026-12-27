@@ -26,12 +26,6 @@ export function placeOf(slot: string): { row: Row; k: number } | null {
   return row === undefined ? null : { row, k: Number(k) };
 }
 
-/** The look of the server's board (`board=tier` in the list); undefined: the list has none. */
-export function boardOf(parts: string): string | undefined {
-  const tier = /(?:^| )board=(?<tier>\d+)/u.exec(parts)?.groups?.['tier'];
-  return tier === undefined ? undefined : BOARD_TIERS[Number(tier)]?.visual;
-}
-
 /** What is in each place, from the game's list (`slot=spec slot=spec`). */
 export function fitOf(parts: string): handpartsTypes.Fit {
   const fit = emptyFit();
@@ -45,13 +39,19 @@ export function fitOf(parts: string): handpartsTypes.Fit {
   return fit;
 }
 
+/** The look of the server's board (`tiers.ts`), from the same list: `board=<tier>`. */
+export function boardOf(parts: string): string | undefined {
+  const tier = /(?:^| )board=(?<n>\d+)/u.exec(parts)?.groups?.['n'];
+  return tier === undefined ? undefined : BOARD_TIERS[Number(tier)]?.visual;
+}
+
 const specOf = (id: string | null) => (id === null ? undefined : getSpec(id));
-/** The look of a part, by which a model knows its tier (`tiers.ts`). */
-export const lookOf = (id: string): string | undefined => getSpec(id)?.visual;
 export const cpuOf = (id: string | null): specsTypes.CpuSpec | null => {
   const spec = specOf(id);
   return spec?.kind === 'cpu' ? spec : null;
 };
+/** The look of a part (`tiers.ts`); null: none is there. */
+export const lookOf = (id: string | null): string | null => specOf(id)?.visual ?? null;
 export const cardOf = (id: string | null): cardspotTypes.ServerCard | null => {
   const spec = specOf(id);
   return spec?.kind === 'nic' || spec?.kind === 'gpu' || spec?.kind === 'npu'

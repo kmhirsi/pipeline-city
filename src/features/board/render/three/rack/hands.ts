@@ -1,7 +1,7 @@
 // The hands on a server (docs/render/rack.md "The hands"): from what the game says is in it (`Fit`) and what the player opened, one movement after the other, in the
 // order of `poses.ts`. What is in the way opens first, a part goes out and the new one comes in, and what the player shuts goes back in the reverse order. A
 // movement that is called back turns round where it is. Pure: numbers only, `world/rackhands.ts` moves the models.
-import { DOORS, KEEPS, OPENERS, PARTS, SECONDS, isOpener, isRow, restOf } from './handparts';
+import { DOORS, KEEPS, LEADS, OPENERS, PARTS, SECONDS, isOpener, isRow, restOf } from './handparts';
 import type * as handpartsTypes from './handparts';
 import { HandState } from './handstate';
 import type * as planTypes from './plan';
@@ -27,9 +27,9 @@ const LINGER = 1.2,
   CORD_S = 0.55;
 
 export class ServerHands extends HandState {
-  /** The power cords, the lower supply's first: 0 in the inlet, 1 off it. A supply moves with its cord off only. */
-  readonly cords: [number, number] = [0, 0];
-  private plugged: readonly boolean[] = [true, true];
+  /** The power cords and the network cable (`LEADS`): 0 in, 1 off. A supply moves with its cord off only. */
+  readonly cords: [number, number, number] = [0, 0, 0];
+  private plugged: readonly boolean[] = [];
   /** What stays open until the player shuts it. */
   private readonly opened = new Set<Opener>();
   /** What a part in the hand asks for: the server is ready for it when it is let go. */
@@ -41,7 +41,7 @@ export class ServerHands extends HandState {
   constructor(
     fit: Fit,
     private readonly chassis: Pick<planTypes.Chassis, 'd'>,
-    plugged: readonly boolean[] = [true, true],
+    plugged: readonly boolean[] = [],
   ) {
     super(fit);
     this.plugged = plugged;
@@ -54,26 +54,27 @@ export class ServerHands extends HandState {
     this.opened.clear();
     this.cur = null;
     this.speed = 0;
-    for (const k of [0, 1] as const) {
+    for (const k of LEADS) {
       this.cords[k] = this.cordGoal(k);
     }
   }
 
-  /** The game has these parts in it now, and these supplies have their cords in. */
+  /** The game has these parts in it now, and these of its leads in (`LEADS`). */
   set(fit: Fit, plugged = this.plugged): void {
     this.fit = fit;
     this.plugged = plugged;
   }
 
-  /** Where the cord of a supply goes to: off it while the supply moves or is not there, or the game has the cord out. */
-  private cordGoal(k: 0 | 1): 0 | 1 {
-    return this.isBusy({ step: 'psu', k }) || this.shown.psu[k] === null || this.plugged[k] === false ? 1 : 0;
+  /** Where a lead goes to: off while the game has it out; the cord of a supply also while the supply moves or is not there. */
+  private cordGoal(k: (typeof LEADS)[number]): 0 | 1 {
+    const bare = k < 2 && (this.isBusy({ step: 'psu', k }) || this.shown.psu[k] === null);
+    return bare || this.plugged[k] === false ? 1 : 0;
   }
 
   /** The cords go by themselves, beside what else moves. */
   private plug(dt: number, place: Place): boolean {
     let moved = false;
-    for (const k of [0, 1] as const) {
+    for (const k of LEADS) {
       const to = this.cordGoal(k),
         was = this.cords[k];
       if (was !== to && place.rear) {
@@ -146,7 +147,7 @@ export class ServerHands extends HandState {
 
   /** Is there work at its rear: a supply on its way, or the arm aside? */
   get rear(): boolean {
-    const cords = this.cords.some((u, k) => u !== this.cordGoal(k === 0 ? 0 : 1));
+    const cords = LEADS.some((k) => this.cords[k] !== this.cordGoal(k));
     return this.want === 'psu' || cords || this.pose.arm > 0 || this.opened.has('arm') || this.rowBusy('psu');
   }
 

@@ -26,12 +26,18 @@ test('names the board and the parts from the list of the game', () => {
 });
 
 test('another tier of a part has its own model in its place, and the rest stays', () => {
-  const was = { sinks: [...parts.heatsink], fans: [...parts.fan], board: [...parts.shell.children] },
+  const was = { sinks: [...parts.heatsink], fans: [...parts.fan] },
     seat = must(was.sinks[0], 'a heatsink').root.parent;
-  held.tell(told(FIRST.replace('heats1', 'heats3').replace('board=4', 'board=5')), false);
+  held.tell(told(FIRST.replace('heats1', 'heats3')), false);
   expect(parts.heatsink.map((p, k) => p === was.sinks[k])).toStrictEqual([false, true]);
   expect(Object.is(parts.heatsink[0]?.root.parent, seat)).toBe(true);
   expect(must(was.sinks[0], 'a heatsink').root.parent).toBeNull();
   expect(parts.fan.map((p, k) => p === was.fans[k])).not.toContain(false);
-  expect(parts.shell.children.some((o) => was.board.includes(o))).toBe(false);
+});
+
+test('another board takes the inside with it, which is built again when the lid is off', () => {
+  held.tell(told(FIRST.replace('board=4', 'board=5')), false);
+  expect(server.inside).toBeNull();
+  rack.pose(0, { lid: 1 });
+  expect(server.inside).not.toBeNull();
 });

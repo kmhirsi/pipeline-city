@@ -147,69 +147,55 @@ export function caddy(k: number, L: kitTypes.Looks, of: CaddyIn = {}): Caddy {
 /** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives are a second set. A drive that moves takes its own out. */
 export class Faces {
   readonly root = new Group();
-  private sets: { bays: number[]; copies: Copies }[] = [];
-  /** The bays whose own caddy is drawn. */
-  private readonly out = new Set<number>();
-  private stale = false;
+  private readonly sets: { fast: boolean; copies: Copies }[] = [];
+  private readonly away = new Set<number>();
+  private readonly fast = new Set<number>();
 
-  /** `fast`, by bay: it has a fast drive. */
-  constructor(
-    private readonly L: kitTypes.Looks,
-    private readonly fast: boolean[] = [],
-  ) {
+  constructor(private readonly L: kitTypes.Looks) {
     this.root.name = 'server caddy faces';
-    this.lay();
   }
 
-  private lay(): void {
-    for (const { copies } of this.sets) {
-      copies.dispose();
+  private set(fast: boolean): Copies {
+    const was = this.sets.find((s) => s.fast === fast);
+    if (was) {
+      return was.copies;
     }
-    this.sets = [];
-    for (const kind of [false, true]) {
-      const bays = [...BAY_X.keys()].filter((k) => (this.fast[k] ?? false) === kind);
-      if (bays.length > 0) {
-        const one = caddyFace(this.L);
-        one.add(caddyLever(this.L, kind).lever);
-        const spots = bays.map((k) => new Matrix4().makeTranslation(mm(BAY_X[k] ?? 0), 0, 0)),
-          copies = new Copies('server caddy faces of one kind', settled(one), spots);
-        this.sets.push({ bays, copies });
-        this.root.add(copies.root);
-      }
+    const one = caddyFace(this.L);
+    one.add(caddyLever(this.L, fast).lever);
+    const spots = BAY_X.map((x) => new Matrix4().makeTranslation(mm(x), 0, 0)),
+      copies = new Copies('server caddy faces of one kind', settled(one), spots);
+    for (const k of spots.keys()) {
+      copies.show(k, false);
     }
+    this.sets.push({ fast, copies });
+    this.root.add(copies.root);
+    return copies;
   }
 
-  /** The bay `k` has a fast drive now, or another one. */
-  wear(k: number, fast: boolean): void {
-    if ((this.fast[k] ?? false) === fast) {
-      return;
+  /** The caddy of the bay `k` is a fast drive's, or not. */
+  kind(k: number, fast: boolean): void {
+    if (fast) {
+      this.fast.add(k);
+    } else {
+      this.fast.delete(k);
     }
-    this.fast[k] = fast;
-    this.lay();
-    for (const bay of this.out) {
-      this.show(bay, false);
-    }
-    this.stale = true;
+    this.show(k, !this.away.has(k));
   }
 
   /** Did a face come or go since this was last asked. */
   moved(): boolean {
-    const was = this.stale;
-    this.stale = false;
-    return this.sets.map(({ copies }) => copies.moved()).includes(true) || was;
+    return this.sets.map(({ copies }) => copies.moved()).includes(true);
   }
 
   show(k: number, on: boolean): void {
     if (on) {
-      this.out.delete(k);
+      this.away.delete(k);
     } else {
-      this.out.add(k);
+      this.away.add(k);
     }
-    for (const { bays, copies } of this.sets) {
-      const n = bays.indexOf(k);
-      if (n !== -1) {
-        copies.show(n, on);
-      }
+    this.set(this.fast.has(k));
+    for (const { fast, copies } of this.sets) {
+      copies.show(k, on && fast === this.fast.has(k));
     }
   }
 }

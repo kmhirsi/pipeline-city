@@ -123,7 +123,7 @@ const LIT = ['power', 'activity', 'net'] as const;
 export class Overlay {
   /** In the server's frame. */
   readonly root = new Group();
-  private skins: { skin: PartSkin; part: Glows }[] = [];
+  private readonly skins: { skin: PartSkin; part: Glows }[] = [];
   private readonly lines: Record<(typeof LIT)[number], Lines>;
   private readonly light = { power: 0, activity: 0, net: 0, air: 0 };
   private readonly air: ServerAir;
@@ -143,13 +143,6 @@ export class Overlay {
     this.air = new ServerAir(chassis.d);
     this.ribbons = new Ribbons(this.air);
     this.root.add(...LIT.map((name) => this.lines[name].flows.mesh), this.ribbons.mesh);
-    this.glow(parts);
-  }
-
-  /** These parts glow, the ones that do already as before. */
-  glow(parts: readonly Glows[]): void {
-    // (one that another took the place of is gone)
-    this.skins = this.skins.filter(({ part }) => part.root.parent !== null);
     for (const part of parts) {
       this.add(part);
     }
@@ -157,9 +150,6 @@ export class Overlay {
 
   /** A part glows from now on (a model that is built while the overlay shows, too). */
   add(part: Glows): void {
-    if (this.skins.some((s) => s.part.root === part.root)) {
-      return;
-    }
     const mats = new Set<MeshStandardMaterial>();
     ownMaterials(part.root);
     part.root.traverse((o) => {

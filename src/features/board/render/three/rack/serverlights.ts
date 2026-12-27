@@ -75,21 +75,22 @@ export class ServerLights {
     return this.lamps.mesh;
   }
 
-  /** The lights of a drive, a supply or a fan hang on another model now. */
-  host(kind: 'drive' | 'supply' | 'fan', k: number, on: Object3D): void {
-    const lights = { drive: this.drive[k] ?? [], supply: [this.supply[k] ?? -1], fan: [this.fans[k] ?? -1] }[kind];
-    for (const i of lights) {
+  /** The drive's or the supply's lights hang on its own model now. */
+  host(kind: 'drive' | 'supply', k: number, on: Group): void {
+    for (const i of kind === 'drive' ? (this.drive[k] ?? []) : [this.supply[k] ?? -1]) {
       this.lamps.move(i, on);
     }
   }
 
-  /** The fans are built: a lamp on each, at the part given. */
+  /** The fans are built, or built again: a lamp on each, at the part given. */
   fansAt(lamps: readonly Object3D[]): void {
-    if (this.fans.length === 0) {
-      this.fans.push(...lamps.map((on) => this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] })));
-    }
     for (const [k, on] of lamps.entries()) {
-      this.host('fan', k, on);
+      const was = this.fans[k];
+      if (was === undefined) {
+        this.fans[k] = this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] });
+      } else {
+        this.lamps.move(was, on);
+      }
     }
   }
 

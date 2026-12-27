@@ -23,9 +23,12 @@ import { Near } from './near';
 import type * as nearTypes from './near';
 import { mm } from './plan';
 import { DIMMS, SINK } from './serverplan';
+import type * as tiersTypes from './tiers';
 
-/** The stick by its `visual`; with none the plain one with its error correction chip. */
-const stickOf = (visual = 'dimm-ecc'): specsTypes.RamSpec =>
+/** The plain stick, with its error correction chip: it is in a socket of which nobody says what it holds. */
+const PLAIN = 'dimm-ecc';
+/** The stick by its `visual`. */
+const stickOf = (visual: string): specsTypes.RamSpec =>
   must(
     allOfKind('ram').find((s) => s.visual === visual),
     "the server's stick",
@@ -46,7 +49,7 @@ export const dimmRect = (k: number): geometryTypes.RectLike => ({
 });
 
 /** The stick `k` with its latches. `visual`: which stick. `near`: its chips show their dies from near. */
-function stick(k: number, visual?: string, near?: closeupTypes.NearHost): movingTypes.Part {
+function stick(k: number, visual: string, near?: closeupTypes.NearHost): movingTypes.Part {
   const r = dimmRect(k),
     root = new Group(),
     { latches } = dimmSlot(r, false),
@@ -74,31 +77,17 @@ function stick(k: number, visual?: string, near?: closeupTypes.NearHost): moving
   };
 }
 
-/** Sticks of one kind at the processor `c`, by their numbers: one set of copies. */
+/** Sticks of one kind at the processor `c`: a copy in each of its sockets, of which those show that hold such a stick at rest. */
 interface StickSet {
   c: number;
-  ks: number[];
-  visual: string | undefined;
+  visual: string;
+  copies: Copies;
 }
-/** The sticks in sets: one for each processor, and one more for each other kind of stick it has. */
-function setsOf(visuals: readonly (string | undefined)[] = []): StickSet[] {
-  const sets: StickSet[] = [];
-  for (const k of DIMMS.keys()) {
-    const c = Math.floor(k / SET),
-      visual = visuals[k],
-      mine = sets.find((s) => s.c === c && s.visual === visual);
-    if (mine) {
-      mine.ks.push(k);
-    } else {
-      sets.push({ c, ks: [k], visual });
-    }
-  }
-  return sets;
-}
+const setOf = (k: number): number => Math.floor(k / SET);
 
 /** What the memory is built with: which stick is in each socket (`tiers.ts`), the art of its dies, and who hears of a model that is new. */
 interface MemoryFit {
-  visuals?: readonly (string | undefined)[] | undefined;
+  visuals: tiersTypes.OwnParts['dimm'];
   near?: closeupTypes.NearHost | undefined;
   prepare?: nearTypes.Prepare | undefined;
   made: (part: movingTypes.Part, k: number) => void;
@@ -107,11 +96,8 @@ interface MemoryFit {
 export class Memory {
   /** In board space. */
   readonly root = new Group();
-  /** The sticks at rest, by set. */
-  rows: readonly Copies[] = [];
-  private sets: readonly StickSet[] = [];
-  /** One finished stick of each kind, for the copies. */
-  private readonly models = new Map<string | undefined, threeTypes.Object3D>();
+  /** The sticks at rest. */
+  private readonly sets: StickSet[] = [];
   private readonly own: (movingTypes.Part | null)[] = DIMMS.map(() => null);
   private readonly nears: readonly Near[];
   private at: readonly number[] = DIMMS.map(() => 0);
@@ -119,7 +105,6 @@ export class Memory {
   private readonly waits = new Map<number, () => boolean>();
 
   constructor(private readonly o: MemoryFit) {
-    this.lay();
     this.nears = DIMMS.map((_, k) => {
       const { x, y, w, h } = dimmRect(k),
         low = new Vector3(x, -y - h, TOP_Z),
@@ -127,41 +112,58 @@ export class Memory {
       return new Near(this.root, new Box3(low, high), NEAR);
     });
     this.root.name = 'server memory';
-  }
-
-  /** The sets of copies, as the sticks are now. */
-  private lay(): void {
-    for (const r of this.rows) {
-      r.dispose();
+    for (const k of DIMMS.keys()) {
+      if (o.visuals[k] !== null) {
+        this.row(k);
+      }
     }
-    this.sets = setsOf(this.o.visuals);
-    this.rows = this.sets.map(({ c, ks, visual }) => {
-      const from = DIMMS[0] ?? 0,
-        model = this.models.get(visual) ?? settled(stick(0, visual).root),
-        spots = ks.map((k) => new Matrix4().makeTranslation(mm((DIMMS[k] ?? 0) - from), 0, 0));
-      this.models.set(visual, model);
-      return new Copies(`server memory of ${c}`, model, spots);
-    });
-    this.root.add(...this.rows.map((r) => r.root));
-  }
-
-  /** Another stick is in the socket `k` (`visuals` says which): the sets are laid again. */
-  wear(k: number): void {
-    this.own[k]?.root.removeFromParent();
-    this.own[k] = null;
-    this.waits.delete(k);
-    this.lay();
-    this.pose(this.at);
   }
 
   get parts(): readonly movingTypes.Part[] {
     return this.own.filter((p) => p !== null);
   }
 
+  /** The sets of sticks at rest. */
+  get rows(): Copies[] {
+    return this.sets.map((s) => s.copies);
+  }
+
+  /** The set that the stick `k` is in at rest, with none of its copies there yet when it is new. */
+  private row(k: number): StickSet {
+    const c = setOf(k),
+      visual = this.o.visuals[k] ?? PLAIN,
+      was = this.sets.find((s) => s.c === c && s.visual === visual);
+    if (was) {
+      return was;
+    }
+    const spots = Array.from({ length: SET }, (_, n) =>
+        new Matrix4().makeTranslation(mm((DIMMS[c * SET + n] ?? 0) - (DIMMS[0] ?? 0)), 0, 0),
+      ),
+      copies = new Copies(`server memory of ${c}`, settled(stick(0, visual).root), spots);
+    for (const n of spots.keys()) {
+      copies.show(n, false);
+    }
+    const made = { c, visual, copies };
+    this.sets.push(made);
+    this.root.add(copies.root);
+    return made;
+  }
+
+  /** Another kind of stick is in the socket `k` (`visuals`), while none is seen there. Returns what is new. */
+  refit(k: number): threeTypes.Object3D[] {
+    const { length } = this.sets,
+      { copies } = this.row(k);
+    this.own[k]?.root.removeFromParent();
+    this.own[k] = null;
+    this.waits.delete(k);
+    this.set(k);
+    return this.sets.length > length ? [copies.root] : [];
+  }
+
   /** What an overlay lights: the sets at rest, and the sticks with a model of their own, each by the number of a stick. */
   glows(): { k: number; root: threeTypes.Object3D }[] {
     return [
-      ...this.rows.map((r, i) => ({ k: this.sets[i]?.ks[0] ?? 0, root: r.root })),
+      ...this.sets.map(({ c, copies }) => ({ k: c * SET, root: copies.root })),
       ...this.own.flatMap((p, k) => (p ? [{ k, root: p.root }] : [])),
     ];
   }
@@ -196,7 +198,7 @@ export class Memory {
       wanted = u > 0 || this.nears[k]?.on === true;
     let part = this.own[k];
     if (wanted && !part) {
-      part = stick(k, this.o.visuals?.[k], this.o.near);
+      part = stick(k, this.o.visuals[k] ?? PLAIN, this.o.near);
       this.own[k] = part;
       this.root.add(part.root);
       this.o.made(part, k);
@@ -211,10 +213,9 @@ export class Memory {
       part.root.visible = apart;
       part.pose(u);
     }
-    for (const [i, { ks }] of this.sets.entries()) {
-      const n = ks.indexOf(k);
-      if (n !== -1) {
-        this.rows[i]?.show(n, !apart);
+    for (const s of this.sets) {
+      if (s.c === setOf(k)) {
+        s.copies.show(k % SET, !apart && s.visual === (this.o.visuals[k] ?? PLAIN));
       }
     }
   }

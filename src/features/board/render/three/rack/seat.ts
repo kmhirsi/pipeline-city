@@ -10,7 +10,7 @@ import type * as kitTypes from './kit';
 import { EARS, RACK, SERVER, UNIT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
 import { Server } from './server';
-import type { ServerFit } from './serverfit';
+import type * as serverfitTypes from './serverfit';
 
 export interface Seat {
   gear: gearTypes.Gear;
@@ -61,7 +61,7 @@ const DEEP: Readonly<Record<Exclude<gearTypes.GearKind, 'server'>, readonly [num
 interface Into {
   plan: planTypes.RackPlan;
   L: kitTypes.Looks;
-  fit: ServerFit;
+  fit: serverfitTypes.ServerFit;
 }
 
 /** A server of the list on its slides, at its units, with its shapes from afar on it (`farShape`). */

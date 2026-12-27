@@ -71,9 +71,9 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 
 ## The tiers
 
-`tiers.ts` gives each part of the ladder its form by the part's `visual` key. `ServerFit.parts` (`ServerParts`) says which part stands in each place. A place with no key keeps the first model.
+`tiers.ts` gives each part of the ladder its form by the part's `visual` key. `ServerFit.parts` (`ServerParts`) says which part stands in each place. A place with no key keeps the first model, a place with `null` is empty.
 
-In the game the looks come from `MachineSummary.rack.parts` (`board=tier`, then `slot=spec`). `HeldServer` gives each one to `Server.wearPart` or `Server.wearBoard` while the part is out of sight. `partwear.ts` then puts the other model in the place; the rest of the server stays as it is.
+In the game the hands give each part its look: `Server.wearPart(row, k, visual)` and `Server.wearBoard(visual)`, from `MachineSummary.rack.parts`. `tierwear.ts` puts the new model in the place of the old one, while no picture shows that place.
 
 | Part            | The first                          | The second                      | The third                                                       |
 | --------------- | ---------------------------------- | ------------------------------- | --------------------------------------------------------------- |
@@ -110,8 +110,8 @@ In the game the looks come from `MachineSummary.rack.parts` (`board=tier`, then 
 In the game the player opens a server and changes its parts. Nothing else sets a pose there.
 
 - **`ServerHands`** (`hands.ts`, pure) brings a server from what the player sees (`shown`) to what the game has (`fit`), one movement at a time. It takes the order from `STEPS`, so nothing goes through another part. A movement that is called back turns round where it is, with its speed. A supply waits until the rack lets a person reach its rear (`Place.rear`).
-- **`HeldServer`** joins the hands to one model. It reads `MachineSummary.rack.parts` and `loose`. `wear(row, i, what)` puts another part on the model while nobody sees that place: **a new look of a part (a tier) goes there**.
-- **`ServerGrips`** (`grips.ts`) has an unseen box round each place. A box answers the pointer only when a hand can reach that place at this pose. Its id is the slot, or the device in it. What opens has the id `server.slide`, `server.lid`, `server.guide`, `server.riser` or `server.arm`. A plug has the PC's id, `cable.cord:psu-bay0`.
+- **`HeldServer`** joins the hands to one model. It reads `MachineSummary.rack.parts` and `loose`. `wear(row, i, what)` puts another part on the model, with its own look, while nobody sees that place.
+- **`ServerGrips`** (`grips.ts`) has an unseen box round each place. A box answers the pointer only when a hand can reach that place at this pose. Its id is the slot, or the device in it. What opens has the id `server.slide`, `server.lid`, `server.guide`, `server.riser` or `server.arm`. A plug has the PC's id: `cable.cord:psu-bay0`, and `cable.lan` for the network cable, whose two plugs go together.
 - **`carrySeat`** (`carry.ts`) says how a part of the shelf hangs in the hand, and where its way in starts.
 - **`sightBox`** (`sights.ts`) gives the room of each view: `front`, `open`, `cpu`, `cards`, `rear`.
 - **`world/rackhands.ts`** (`RackHands`) is the one door for the world. `world/serverhands.ts` has the clicks and the keys, `world/serverdrag.ts` what a drag asks.
@@ -125,7 +125,7 @@ What the player does:
 | Esc                                               | takes the last step back; with all shut, the view goes back                                                                     |
 | drag a part from the shelf                        | the server opens for it and the view goes there; let go on the place, or anywhere on the server for the first free one          |
 | click a part, then drag it                        | it comes out and goes to the shelf. A drag on a part that is not picked moves the view (`world/press.ts`)                       |
-| click a loose plug, or drag it to its supply      | it goes in. To pull one out: click it, then drag it off                                                                         |
+| click a loose plug, or drag it to its place       | it goes in: a power cord on its supply, the network cable anywhere on the server. To pull one out: click it, then drag it off   |
 | drag a supply, or a drive                         | from the rear and from the front, with the server shut. The half rack rolls out for the rear, and its servers go in before that |
 
 The front's two buttons work too: the power button starts the server or switches it off (`server.power`), the other one asks the controller for the find light (`server.light`).
@@ -142,7 +142,7 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## The touches
 
-`touches.ts` has the marks of each movement: the second at which a screw lets go, a part leaves its seat, a rail stops. `Server.pose` gives each new pose to `takePose`, which reports the marks that it passes (`contacts.ts`). So whoever moves a server through `Rack.pose` is heard at the touch, and calls no sound. A pose that jumps 0.6 or more of a way at once was set, not moved: it is silent. A new step needs a row in `HEARD`, and its cue in `rackCues.ts`.
+`touches.ts` has the marks of each movement: the second at which a screw lets go, a part leaves its seat, a rail stops. `Server.pose` gives each new pose to `takePose`, which reports the marks that it passes (`contacts.ts`). So whoever moves a server through `Rack.pose` is heard at the touch, and calls no sound. The plugs at the rear are heard in the same way (`takeLeads`). A pose that jumps 0.6 or more of a way at once was set, not moved: it is silent. A new step needs a row in `HEARD`, and its cue in `rackCues.ts`.
 
 ## The cable arm
 
@@ -261,6 +261,5 @@ With both, the longest picture of the first service on a processor took 64 ms (H
 
 ## Not done
 
-- No key or button opens a server.
 - The floor under the desk keeps the shade of the light bake while the half rack is out.
 - The space beside the deep server's board is bare steel.

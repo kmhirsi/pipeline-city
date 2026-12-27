@@ -3,7 +3,6 @@
 // supplies), and all that comes off, each part from its own file. It is built in steps: a server that starts to slide out builds it a little a picture.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
-import { whole } from '@/core/render/three/steps';
 import type { CpuSpec } from '@/features/board/sim/specs';
 import type * as closeupTypes from '../showcase/closeup';
 import { laid } from './boardkit';
@@ -40,7 +39,7 @@ interface Fit {
   chassis: planTypes.Chassis;
   cards: readonly (ServerCard | null)[];
   /** Which tier of each part (`tiers.ts`). */
-  parts: tiersTypes.ServerParts;
+  parts: tiersTypes.OwnParts;
   near?: closeupTypes.NearHost | undefined;
   prepare?: nearTypes.Prepare | undefined;
   made: (it: Made) => void;
@@ -105,35 +104,22 @@ export class Inside {
     }
   }
 
-  /** Another heatsink, fan or stick is in the place `k`, at the pose of its place. */
+  /** Another kind of part is in the place `k`, by its `visual`, while none is seen there. Returns the roots of what is new. */
   refit(
     row: 'heatsink' | 'fan' | 'dimm',
     k: number,
-    { L, visual }: { L: kitTypes.Looks; visual: string | undefined },
-  ): void {
-    const { parts, at } = this,
-      stand = <T extends movingTypes.Part>(list: T[], p: T): void => {
-        const was = list[k];
-        was?.root.parent?.add(p.root);
-        was?.root.removeFromParent();
-        list[k] = p;
-        p.pose(at?.[row][k] ?? 0);
-      };
+    { visual, L }: { visual: string; L: kitTypes.Looks },
+  ): threeTypes.Object3D[] {
+    const { parts, at } = this;
     if (row === 'dimm') {
-      parts.memory.wear(k);
-    } else if (row === 'fan') {
-      stand(parts.fan, fanModule(k, L, visual));
-    } else {
-      stand(parts.heatsink, heatsink(k, L, visual));
-      this.uncover();
+      return parts.memory.refit(k);
     }
-  }
-
-  /** Another board stands in it, with its sockets. */
-  reboard(o: mainboardTypes.WhichBoard, L: kitTypes.Looks): void {
-    const { shell } = this.parts;
-    shell.clear();
-    shell.add(whole(shellSteps(o, L)));
+    const old = parts[row][k],
+      part = row === 'fan' ? (parts.fan[k] = fanModule(k, L, visual)) : (parts.heatsink[k] = heatsink(k, L, visual));
+    old?.root.parent?.add(part.root);
+    old?.root.removeFromParent();
+    part.pose(at?.[row][k] ?? 0);
+    return [part.root];
   }
 
   /** What turns by itself. */
@@ -271,10 +257,10 @@ export function* insideSteps(
     }),
   };
   for (const [n, make] of [
-    [COUNTS.heatsink, (k: number) => parts.heatsink.push(heatsink(k, L, tiers.heatsink?.[k]))],
+    [COUNTS.heatsink, (k: number) => parts.heatsink.push(heatsink(k, L, tiers.heatsink[k] ?? undefined))],
     [COUNTS.cpu, (k: number) => parts.cpu.push(processor(k, L))],
     [COUNTS.plate, (k: number) => parts.plate.push(loadPlate(k))],
-    [COUNTS.fan, (k: number) => parts.fan.push(fanModule(k, L, tiers.fan?.[k]))],
+    [COUNTS.fan, (k: number) => parts.fan.push(fanModule(k, L, tiers.fan[k] ?? undefined))],
   ] as const) {
     yield;
     for (let k = 0; k < n; k++) {

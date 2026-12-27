@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cueForContact } from '@/app/audio/contactCues';
 import * as contacts from '@/app/audio/contacts';
 import * as poses from './poses';
-import { takePose } from './touches';
+import { takeLeads, takePose } from './touches';
 
 type Pose = Partial<poses.ServerPose>;
 const { shutPose } = poses;
@@ -91,6 +91,19 @@ describe('a movement of a server', () => {
     takePose(at, { slide: 1, lid: 1, fan: [1, 1, 1, 1, 1] });
     takePose(at, shutPose());
     expect(heard).toStrictEqual([]);
+  });
+
+  it('a plug at its rear is heard as it comes free and as it is home, not on its way', () => {
+    takeLeads([0, 0, 0], [0.1, 0, 0]);
+    takeLeads([0.1, 0, 0], [0.2, 0, 0.1]);
+    takeLeads([0.1, 0, 0.1], [0, 0, 0]);
+    takeLeads([1, 1, 1], [0, 1, 0]);
+    expect(heard).toStrictEqual([
+      { what: 'plug', cable: 'cord:psu-bay0', at: 'out' },
+      { what: 'plug', cable: 'lan', at: 'out' },
+      { what: 'plug', cable: 'cord:psu-bay0', at: 'in' },
+      { what: 'plug', cable: 'lan', at: 'in' },
+    ]);
   });
 
   it('is heard too when its hands write in the very pose they hand over', () => {

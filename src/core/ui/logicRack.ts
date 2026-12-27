@@ -1,6 +1,7 @@
 // The server racks and what stands in them, in plain words: their tooltips in the room (`rack.half`, `rack.full.u12`: docs/render/interact.md "The racks").
 import type { MachineSummary } from '../../worker/game/typesFleet';
 import type { SnapSite } from '../../worker/game/typesSite';
+import { inView } from '../../app/machinesView';
 import { machineWord } from './logicMachine';
 
 type SnapRack = SnapSite['racks'][number];
@@ -53,7 +54,10 @@ export function describeRack(
   const gear = rack.gear.find((g) => g.unit === Number(unit)),
     m = machines.find((x) => x.id === gear?.machine);
   if (m) {
-    return { title: m.name, plain: `${machineWord(m).word}: click to go to it` };
+    return {
+      title: m.name,
+      plain: `${machineWord(m).word}: ${m.id === inView.peek() ? 'click to open it (O)' : 'click to go to it'}`,
+    };
   }
   return gear ? GEAR[gear.kind] : null;
 }

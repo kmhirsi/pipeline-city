@@ -66,8 +66,9 @@ export interface MachineSummary extends MachineInfo {
   /** A server's alone. */
   care?: ServerCare;
   /**
-   * A server in a rack: which one, its lowest unit, and what its model shows. `parts`: the board as `board=tier`, then each part as `slot=spec`, a space between them (one text: it goes with
-   * every snapshot); `loose`: the bays of the supplies whose power cord is out.
+   * A server in a rack: which one, its lowest unit, and what its model shows. `parts`: each part as `slot=spec`, a space between them (one text: it goes with
+   * every snapshot); `loose`: the bays of the supplies whose power cord is out, and
+   * `lan` with the network cable out. (`board=<tier>` leads the list of the parts.)
    */
   rack?: { id: RackId; unit: number; parts?: string; loose?: string[] };
 }

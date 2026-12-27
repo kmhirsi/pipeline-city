@@ -6,18 +6,17 @@ import { ServerGrips } from './grips';
 import { OPENERS, ROWS } from './handparts';
 import type * as handpartsTypes from './handparts';
 import { ServerHands } from './hands';
-import { TIERED } from './partwear';
-import type * as partwearTypes from './partwear';
 import { STEPS, isStill } from './poses';
 import type { Rack } from './rack';
 import type { Server } from './server';
-
-const isTiered = (row: handpartsTypes.Row): row is partwearTypes.Tiered => (TIERED as readonly string[]).includes(row);
+import { takeLeads } from './touches';
 
 type Told = Pick<MachineSummary, 'rack' | 'powered'>;
 /** What a server tells of itself, as one text. */
 const keyOf = ({ rack }: Told): string => `${rack?.parts ?? ''}|${rack?.loose?.join(' ') ?? ''}`;
-const pluggedOf = ({ rack }: Told): boolean[] => [0, 1].map((i) => rack?.loose?.includes(`psu-bay${i}`) !== true);
+/** Which of its cords are in (`LEADS`). */
+const pluggedOf = ({ rack }: Told): boolean[] =>
+  ['psu-bay0', 'psu-bay1', 'lan'].map((slot) => rack?.loose?.includes(slot) !== true);
 
 export class HeldServer {
   readonly hands: ServerHands;
@@ -29,8 +28,8 @@ export class HeldServer {
   private made: ServerGrips | null = null;
   private key: string;
   private readonly cpus: (specsTypes.CpuSpec | null)[] = [null, null];
-  /** The cards whose models still wait: the server's inside was on its way when they came. */
-  private readonly owed = new Set<number>();
+  /** The parts whose models still wait: the server's inside was on its way when they came. */
+  private owed: { row: handpartsTypes.Row; i: number }[] = [];
   /** All of it is at rest: it waits for the game or the player. */
   private quiet = false;
 
@@ -42,7 +41,6 @@ export class HeldServer {
     this.hands = new ServerHands(fitOf(m.rack?.parts ?? ''), server.plan, pluggedOf(m));
     this.key = keyOf(m);
     this.on = m.powered;
-    server.wearBoard(boardOf(m.rack?.parts ?? ''));
     this.dress();
   }
 
@@ -72,7 +70,7 @@ export class HeldServer {
     if (this.key !== key) {
       this.key = key;
       this.quiet = false;
-      server.wearBoard(boardOf(m.rack?.parts ?? ''));
+      server.wearBoard(boardOf(key));
       hands.set(fitOf(m.rack?.parts ?? ''), pluggedOf(m));
       if (!seen) {
         hands.settle();
@@ -87,15 +85,13 @@ export class HeldServer {
 
   /** `dt` seconds go by. Returns whether something moved. */
   move(dt: number, place: Omit<handpartsTypes.Place, 'wear'>): boolean {
-    const { hands, owed, server } = this;
+    const { hands, server } = this;
     if (this.quiet && !server.gripped) {
       return false;
     }
-    for (const i of owed) {
-      if (!this.wear('card', i, hands.shown.card[i] ?? null)) {
-        return true;
-      }
-      owed.delete(i);
+    this.owed = this.owed.filter(({ row, i }) => !this.wear(row, i, hands.shown[row][i] ?? null));
+    if (this.owed.length > 0) {
+      return true;
     }
     const wear: handpartsTypes.Place['wear'] = (row, i, what) => {
         const done = this.wear(row, i, what);
@@ -113,36 +109,32 @@ export class HeldServer {
   /** The model stands as the hands have it. */
   private place(): void {
     const { hands, rack, server } = this;
-    server.cords = hands.cords;
+    takeLeads(server.cords, hands.cords);
+    server.cords = [...hands.cords];
     rack.pose(rack.servers.indexOf(server), hands.pose);
   }
 
   /** All of its places as the hands have them, at once. */
   private dress(): void {
-    const { hands } = this;
-    for (const row of ROWS) {
-      for (const [i, what] of hands.shown[row].entries()) {
-        if (!this.wear(row, i, what)) {
-          this.owed.add(i);
-        }
-      }
-    }
+    const { hands, server } = this;
+    server.wearBoard(boardOf(this.key));
+    this.owed = ROWS.flatMap((row) =>
+      hands.shown[row].flatMap((what, i) => (this.wear(row, i, what) ? [] : [{ row, i }])),
+    );
     this.place();
   }
 
   /** Another part in one place, while nobody sees it. False: its model is not built yet. */
   private wear(row: handpartsTypes.Row, i: number, what: string | null): boolean {
     const { cpus, server } = this;
-    // (an empty place keeps the look of what was in it: nothing shows there)
-    if (isTiered(row) && what !== null) {
-      server.wearPart(row, i, lookOf(what));
-    }
     if (row === 'cpu') {
       cpus[i] = cpuOf(what);
-      server.dress(cpus);
-    } else if (row === 'caddy') {
-      server.wearDrive(i, what !== null);
+      server.wear(cpus, true);
+      return true;
     }
-    return row !== 'card' || server.wearCard(i, cardOf(what));
+    if (row === 'card') {
+      return server.wearCard(i, cardOf(what));
+    }
+    return server.wearPart(row === 'caddy' ? 'drive' : row, i, lookOf(what));
   }
 }

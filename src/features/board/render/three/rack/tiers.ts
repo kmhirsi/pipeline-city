@@ -2,16 +2,36 @@
 // A place with no key keeps the model as it was first built. Pure data.
 import { allOfKind } from '@/features/board/sim/specs';
 
+/** How the part of one place looks: its `visual` key; none: as the first model; null: the place is empty. */
+type Look = string | null | undefined;
 /** The parts in a server by their `visual` keys, each list by the part's place. */
 export interface ServerParts {
   board?: string | undefined;
-  heatsink?: readonly (string | undefined)[];
-  fan?: readonly (string | undefined)[];
-  dimm?: readonly (string | undefined)[];
-  psu?: readonly (string | undefined)[];
+  heatsink?: readonly Look[];
+  fan?: readonly Look[];
+  dimm?: readonly Look[];
+  psu?: readonly Look[];
   /** By bay. */
-  drive?: readonly (string | undefined)[];
+  drive?: readonly Look[];
 }
+/** The same, as one server keeps them: a part that comes in writes its look here (`Server.wearPart`). */
+export type OwnParts = Pick<ServerParts, 'board'> & Record<TierRow, Look[]>;
+export type TierRow = Exclude<keyof ServerParts, 'board'>;
+export const ownParts = ({
+  board,
+  heatsink = [],
+  fan = [],
+  dimm = [],
+  psu = [],
+  drive = [],
+}: ServerParts = {}): OwnParts => ({
+  board,
+  heatsink: [...heatsink],
+  fan: [...fan],
+  dimm: [...dimm],
+  psu: [...psu],
+  drive: [...drive],
+});
 
 /** A passive heatsink: how far apart its fins stand and how thick each is (mm), its heat pipes, and whether its foot is a vapour chamber under a closed top. */
 export interface SinkForm {

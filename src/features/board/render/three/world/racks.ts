@@ -14,7 +14,7 @@ import type { GearPlan } from '../rack/gear/layout';
 import type { LitRack } from '../rack/lens/overlays';
 import type { RackNow } from '../rack/lens/words';
 import type { Rack } from '../rack/rack';
-import type { ServerFit } from '../rack/server';
+import type { ServerFit } from '../rack/serverfit';
 import type { Held } from './held';
 import { listen } from './rackears';
 import { nameRack } from './rackids';

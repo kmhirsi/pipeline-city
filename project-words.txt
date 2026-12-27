@@ -1718,7 +1718,6 @@ heldserver
 rackseen
 serversights
 serverdrag
-partwear
-reboard
 serverfit
 rackears
+tierwear

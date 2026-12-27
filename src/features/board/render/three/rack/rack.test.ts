@@ -121,11 +121,11 @@ describe('a server on its rails', () => {
   it('builds its inside only for a lid that comes off', () => {
     expect(insideAtFirst).toStrictEqual([null, null]);
     r.pull(1, 1, true);
-    expect(upper.lidPart.root.visible).toBe(false);
+    expect(upper.lid.visible).toBe(false);
     expect(upper.inside?.parts.shell.visible).toBe(true);
     expect(lower.inside).toBeNull();
     r.pull(1, 0);
-    expect(upper.lidPart.root.visible).toBe(true);
+    expect(upper.lid.visible).toBe(true);
     expect(upper.inside?.parts.shell.visible).toBe(false);
   });
 

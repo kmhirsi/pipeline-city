@@ -179,17 +179,18 @@ describe('the hands on a server', () => {
     expect(Math.max(...off)).toBe(0);
     expect([h.pose.psu, h.cords, h.shown.psu]).toStrictEqual([
       [0, 0],
-      [0, 0],
+      [0, 0, 0],
       ['b', 'a'],
     ]);
   });
 
-  it('a cord that the game has out stays out, until it is plugged in', () => {
-    const h = new ServerHands(full(), CHASSIS.deep, [true, false]);
-    expect(h.cords).toStrictEqual([0, 1]);
-    h.set(full(), [true, true]);
+  it('a power cord or a network cable that the game has out stays out, until it is plugged in', () => {
+    const h = new ServerHands(full(), CHASSIS.deep, [true, false, false]);
+    expect(h.cords).toStrictEqual([0, 1, 1]);
+    h.set(full(), [true, true, true]);
+    expect(h.rear).toBe(true);
     play(h, CHASSIS.deep);
-    expect(h.cords).toStrictEqual([0, 0]);
+    expect(h.cords).toStrictEqual([0, 0, 0]);
   });
 
   it('a step shuts what stands on it too, and Esc takes the last one back', () => {

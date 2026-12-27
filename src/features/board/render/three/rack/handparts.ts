@@ -56,6 +56,9 @@ export interface Place {
   /** The part of this place is `what` now (it is out, nobody sees it). False: its model is not ready yet. */
   wear: (row: Row, k: number, what: string | null) => boolean;
 }
+/** What is plugged at its rear: the power cords, the lower supply's first, then the network cable. */
+export const LEADS = [0, 1, 2] as const;
+export type Leads = readonly [number, number, number];
 export const isRow = (s: Step): s is Row => ROWS.some((r) => r === s),
   isOpener = (s: Step): s is Opener => OPENERS.some((o) => o === s);
 /** An empty place of these keeps its carrier: the rails of a socket, the caddy of a bay. */
