@@ -239,11 +239,16 @@ describe('the baked bounce', () => {
     for (const m of moved) {
       m.position.y = 2800;
     }
+    root.updateMatrixWorld(true);
+    const own = moved.map((m) => hashOf(m, root));
     const lit = applyLightmap(root, bake, { map: new Texture(), metre: 18_700 });
     expect(lit).toMatchObject({ stale: 0, missing: [], loose: 3 });
     expect(lit.meshes).toStrictEqual(moved);
-    expect(matA.userData['bakeHash']).toBe(must(entries[1]).hash);
-    expect(matB.userData['bakeHash']).toBe(must(entries[2]).hash);
+    // each keeps its own hash, which the next bake's export reads
+    expect(moved.map((m): unknown => m.userData['bakeHash'])).toStrictEqual(own);
+    expect(own).not.toContain(must(entries[1]).hash);
+    // (a second pass, with another map, finds them again)
+    expect(applyLightmap(root, bake, { map: new Texture(), metre: 18_700 }).meshes).toStrictEqual(moved);
   });
 
   it("starts the programs of both its materials, each once, and leaves the quad with the sum's", () => {
