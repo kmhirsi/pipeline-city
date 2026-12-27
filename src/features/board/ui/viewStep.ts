@@ -27,6 +27,12 @@ export function stepAt(share: number, room: boolean): Step {
   return share >= FROM_CASE ? 'case' : 'room';
 }
 
+/** The share of the free area from which the camera is at a server rack. */
+const FROM_RACK = 0.5;
+
+/** Is the camera at a rack? `rack`: the larger share of the free area that a rack fills; `board`: the board's (the racks stand by the desk's PC too). */
+export const atRack = (rack: number, board: number): boolean => rack >= FROM_RACK && rack > board;
+
 /** How far over a border (a share of the size) the camera must go before a step that was held changes. */
 const HOLD = 0.07;
 

@@ -1,0 +1,6 @@
+// The racks' models, a chunk of its own (`racks.ts` loads it when the game first has a rack).
+import type { Gear } from '../rack/gearlist';
+import { RACKS } from '../rack/plan';
+import { Rack } from '../rack/rack';
+
+export const makeRack = (id: keyof typeof RACKS, gear: readonly Gear[]): Rack => new Rack(RACKS[id], gear);

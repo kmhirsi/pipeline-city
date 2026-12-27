@@ -30,12 +30,14 @@ type HudIcon =
   | 'folder'
   | 'help'
   | 'program'
-  | 'laptop';
+  | 'laptop'
+  | 'rack';
 
 // Tiny stroke icons (16 px grid, currentColor). Used instead of sentences: bolt for power, flame for heat, clock for
 // speed and latency, dollar for price, lock for blocked, check for installed, box for the inventory.
 const PATHS: Record<IconName | 'sun' | 'moon' | 'menu' | 'close' | 'stats' | 'export' | 'import' | HudIcon, string[]> =
   {
+    rack: ['M3 1.8h10v12.4H3z', 'M3 5.9h10M3 10h10', 'M10.6 3.9h.01M10.6 8h.01M10.6 12.1h.01'],
     board: ['M2 2.5h12v11H2z', 'M4.5 5h3v3h-3z', 'M9.5 5h2M9.5 7.5h2M4.5 10.5h7'],
     pc: ['M1.6 3h7.8v6.2H1.6z', 'M5.5 9.2v3M3.4 12.6h4.2', 'M11.6 3h2.9v9.6h-2.9z', 'M13 5.2h.01'],
     case: ['M4.4 1.8h7.2v12.4H4.4z', 'M6.4 4.4h3.2M6.4 6.4h3.2', 'M8 12h.01'],

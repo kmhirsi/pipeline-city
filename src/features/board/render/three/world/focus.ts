@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- a double click finds the flight of each kind of thing, each in its own module */
 // A part's aligned view (board3d.ts `focusPart`): head on, centred in the free window, the part filling most of it.
 import { Box3 } from 'three';
 import { snapshot } from '@/app/store';
@@ -6,6 +7,7 @@ import { FLAT, LIE, ROOM_ANGLE } from './consts';
 import { objOf, real } from './anchors';
 import { flyTo, flyToBoard, flyToRoom } from './flights';
 import { chosePc, idAt } from './pointer';
+import { flyToRack } from './rackview';
 import { inFree, inPc } from './view';
 import type { Scope } from './world';
 import type { At } from './types';
@@ -53,13 +55,13 @@ export const focusPart = (s: Scope, id: string): boolean => {
 
 /**
  * A double click or tap: on a part it brings it up, aligned; on the board it fits the board, anywhere else it frames the room again (as in Build my
- * PC and the Gallery). A part with a detailed view of its own has a flight of its own: a NIC's parts and its controller's die (`nicBits` in
+ * PC and the Gallery); a server of a rack by its front. A part with a detailed view of its own has a flight of its own: a NIC's parts and its controller's die (`nicBits` in
  * `parts.ts`), the router's blocks (`Machine3D.buildRouter`).
  */
 export function focusAt(s: Scope, e: At): void {
   const id = idAt(s, e),
     dev = deviceOf(id, snapshot.peek());
-  if (chosePc(s, id)) {
+  if (chosePc(s, id) || flyToRack(s, id)) {
     return;
   }
   if (id !== null && s.held.machine?.rails.some((r) => r.id === id) === true && focusPart(s, id)) {

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the machines and the racks beside the one in focus, out of their modules */
 // The PC that stands beside the one in focus, a frame at a time (pcs.ts): it lives on by its last snapshot (its fans turn while it runs) and draws in
 // the detail that the eye needs there. And the place of the PC in focus, which the live layers hang in.
 import { Raycaster, Vector2, Vector3 } from 'three';
@@ -10,6 +11,7 @@ import { machineHeight, seenFrom } from './machineview';
 import { atTiers, spotOf } from './pcs';
 import type * as pcsTypes from './pcs';
 import { rgbStep } from './pclamps';
+import { rackHeightSeen } from './rackids';
 import type { Box, OrbitView } from './types';
 import type { Core } from './world';
 
@@ -67,9 +69,12 @@ export function nearest(held: Held, f: (spot: Vector3, box: Box) => number): num
   return Math.min(here, f(other.m.root.position, { x: min.x, y: -max.y, w: max.x - min.x, h: max.y - min.y }));
 }
 
-/** The height a view shows at the PC it is nearest to (`machineHeight`). */
+/** The height a view shows at the PC or the server rack it is nearest to (`machineHeight`). */
 export const seenHeight = (held: Held, v: OrbitView): number =>
-  nearest(held, (spot, box) => machineHeight(seenFrom(v, spot), box));
+  Math.min(
+    nearest(held, (spot, box) => machineHeight(seenFrom(v, spot), box)),
+    rackHeightSeen(held, v),
+  );
 
 /** The id that a hover and a click find on the case of the PC beside. */
 export const besideId = ({ other }: Held): string => caseOf(other?.id ?? 0);

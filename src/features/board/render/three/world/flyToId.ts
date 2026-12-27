@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- a flight to an id finds the view of each kind of thing, each in its own module */
 // The tutorial's and the cards' flights to an id (board3d.ts `flyToId`, the same contract as the 2D renderer's `flyTo` in board.ts): the
 // target framed with room round it, a plug or a key close enough to grab, under the desk from low down.
 import { Box3 } from 'three';
@@ -7,12 +8,26 @@ import { lowerInBand } from '@/core/render/three/camera';
 import { restBoxesOf } from './anchors';
 import { flyTo } from './flights';
 import { windowFor } from './flyWindow';
+import { flyToRack } from './rackview';
 import { inFree, overview } from './view';
 import type { Scope } from './world';
 import type { OrbitView } from './types';
 
+/** A flight that has begun: at once where it goes, when it is asked so; it tells when it arrives. */
+function arrive({ cam }: Scope, o: FlyOpts): void {
+  if (o.smooth === false) {
+    cam.view = cam.goal;
+  }
+  cam.pending = o.onDone ?? ((): void => undefined);
+}
+
 /** Flies to what the id stands for (a key with its port); false: nothing of it in the scene. */
 export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
+  // (the racks have views of their own)
+  if (flyToRack(s, id)) {
+    arrive(s, o);
+    return true;
+  }
   const box = new Box3();
   // a key shows with its port
   for (const i of id.startsWith('key:') ? [id, 'usb'] : [id]) {
@@ -38,9 +53,6 @@ export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
     v = lowerInBand(v, viewInset.peek(), { screen: H, h: bh });
   }
   flyTo(s, v);
-  if (o.smooth === false) {
-    s.cam.view = s.cam.goal;
-  }
-  s.cam.pending = o.onDone ?? ((): void => undefined);
+  arrive(s, o);
   return true;
 };

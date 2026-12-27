@@ -11,7 +11,7 @@ import { ndc, roots } from './anchors';
 import type { Scope } from './world';
 import type { At, Object3D } from './types';
 
-/** What the player's hand takes hold of: the surface's point (null: nothing of the room is there, the view is out of the window), and whether it is the machine's (`firm`). */
+/** What the player's hand takes hold of: the surface's point (null: nothing of the room is there, the view is out of the window), and whether it is the machine's or a rack's (`firm`). */
 interface Hold {
   p: Vector3 | null;
   firm: boolean;
@@ -32,11 +32,14 @@ export const surfaceAt = (s: Scope, e: At): Hold => {
   if (!h || h.point.z < TARGET_Z0) {
     return { p: null, firm: false };
   }
+  // (the machine and the server racks: the eye walks round them, and a zoom stops at their face)
+  const { machine, racks } = s.held,
+    solid = new Set<Object3D | undefined>([machine?.root, racks.half?.root, racks.full?.root]);
   let o: Object3D | null = h.object;
-  while (o?.parent && o !== s.held.machine?.root) {
+  while (o && !solid.has(o)) {
     o = o.parent;
   }
-  return { p: h.point, firm: s.held.machine !== null && o === s.held.machine.root };
+  return { p: h.point, firm: o !== null };
 };
 
 /** The cable a client point means when a press there may take it (`PlugFinder`, shared with Build my PC's stage). `top`: the id the ray meets. */
