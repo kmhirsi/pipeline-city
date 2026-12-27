@@ -1,6 +1,7 @@
 // One machine's boxes in the Status overlay: its tag, and its warnings when they are open.
 import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import { inView, nameInView } from '@/app/machinesView';
 import type { Snapshot } from '@/worker/game/game';
 import type { Alert } from '../../sim/alerts/types';
 import { usePhone } from '../buildhooks';
@@ -28,7 +29,7 @@ export function PcBoxes({ s, alerts, anchor, near, note }: PcBoxesProps): JSX.El
   useEffect(() => {
     setAsked(null);
   }, [near]);
-  const pc = pcStatus(s, 'PC 1', alerts),
+  const pc = pcStatus(s, { id: inView.value, name: nameInView.value }, alerts),
     open = (asked ?? (near && !phone)) && pc.warnings.length > 0;
   return (
     <>

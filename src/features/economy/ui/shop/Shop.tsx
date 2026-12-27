@@ -6,6 +6,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
+import { PcOffer } from './PcOffer';
 import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
 import { StatCard } from './StatCard';
@@ -215,7 +216,8 @@ function ShopDetail({
           }}
         />
       )}
-      {shown !== null && shown !== '' && (
+      {shownKind === 'pc' && <PcOffer />}
+      {shown !== null && shown !== '' && shownKind !== 'pc' && (
         <StatCard
           s={s}
           specId={shown}

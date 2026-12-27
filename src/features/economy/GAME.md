@@ -106,12 +106,12 @@ The factors are against level 3 and multiply. The instructions are the largest: 
 
 (The prices leave out the processor branches.) Nobody gets stuck: the player who buys nothing still earns `cpu2` in 11 minutes at any level. Levels 15 to 18 are calculated from the reference income, not run.
 
-### Where the first version ends: reserved prices
+### The second PC, and a reserved price
 
-These two are not in the shop. Keep room for them:
-
-- **Second PC: $65,000, opens at level 10.** 42 minutes of the reference income, 30 to 33 of a sensible player's. He gets it at about level 12 or 13 if he saves for it.
-- **First server rack: $175,000, opens at level 14.** 75 minutes of the reference income of one PC, about 35 to 45 with two. After it `payMul` is flat, so the income stays where the machines put it.
+- **Second PC (`pc2`, `machineOffers.ts`): $65,000, opens at level 10.** 42 minutes of the reference income, 30 to 33 of a sensible player's. He gets it at about level 12 or 13 if he saves for it.
+  - **What he gets:** a Micro tower with a Basic board (the Starter board has no network jack), two fans, and the parts of a new game's crate on the shelf. The kit is worth about $50. It is there because the price can take his last dollar: with it he can always build the PC and switch it on. The sandbox gives it for free, at any level. The room has a place for two.
+  - **Its clients:** `demand()` is multiplied by the number of machines that take clients (`Business.serving`): 1, and 1 more for each other machine that is on the network and has a type of client sent to it. With one PC nothing changes. Without this rule a second PC earned nothing: arrivals are the limit, and one good PC serves them all. Measured at level 11 (OS 1, mean of seeds 3, 7 and 11, dollars a minute): one PC 1,696; with a second PC (`cpu3`, `ram3`, `nvme2`, no cards) that takes web 2,234, web and data 2,773, everyday and web 3,196. A weak second PC (`cpu2`) on everyday work earns less than one PC alone (219): its clients wait, and the reputation falls for the whole business.
+- **First server rack: $175,000, opens at level 14; not in the shop yet.** 75 minutes of the reference income of one PC, about 35 to 45 with two. After it `payMul` is flat, so the income stays where the machines put it.
 
 **When OS 2 and OS 4 are repaired:** today they slow a job, so the runs use OS 1. A repaired OS finishes more jobs a minute, and the pay per job stays. Then run `jobTicks.test.ts` again, set the times of the `hpc` kinds (estimates now, 110 to 180 ticks), and check the prices from level 8.
 

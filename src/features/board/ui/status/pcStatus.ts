@@ -29,8 +29,12 @@ const FITTING = {
   ring: null,
 } as const;
 
-/** `warnings`: what is wrong with this machine (`sim/alerts/alerts.ts`). */
-export function pcStatus(s: Snapshot, name: string, warnings: readonly Alert[]): PcStatus {
+/** `s` is of the machine with this id. `warnings`: what is wrong with it (`sim/alerts/alerts.ts`). */
+export function pcStatus(
+  s: Snapshot,
+  { id, name }: { id: number; name: string },
+  warnings: readonly Alert[],
+): PcStatus {
   const { word, title, tone, ring } = fitting.value ? FITTING : plainStatus(s);
   return {
     name,
@@ -40,7 +44,7 @@ export function pcStatus(s: Snapshot, name: string, warnings: readonly Alert[]):
     ring,
     boot: tone === 'idle',
     powered: s.powered,
-    rate: rateText(programRate(s)),
+    rate: rateText(programRate(s, id)),
     warnings,
   };
 }

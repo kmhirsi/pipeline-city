@@ -98,9 +98,9 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** Key arrivals per tick now: the base rate times the reputation. */
+/** Key arrivals per tick now: the base rate times the reputation, for each machine that takes clients. */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation());
+  return demandRate(this.cfg, this.reputation()) * this.biz.serving;
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */

@@ -55,7 +55,7 @@ export function levelBar(s: Snapshot): LevelBarModel {
     lines.push(`Next level unlocks: ${nextNames.join(', ')}${more}.`);
   }
   lines.push('Click for all the levels.');
-  const goal = goals.levelGoal(l, pts(l.clientBase));
+  const goal = goals.pcGoal(s) ?? goals.levelGoal(l, pts(l.clientBase));
   return { level: l.level, name: l.name, sandbox: false, atMax, pct, label, goal, tooltip: lines.join(' ') };
 }
 
