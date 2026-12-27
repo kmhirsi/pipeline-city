@@ -3,6 +3,7 @@
 
 import { cardPowered, deviceSpec, findDevices, specOfDevice } from '..';
 import type * as boardSimTypes from '..';
+import { cpuShape, reachableRamBytes } from '../sockets';
 import type { HelperView } from '@/features/helper/sim/view';
 import type { GpuTarget, NpuTarget } from '@/features/jobs/sim/gen';
 import { GPU_BASE, GPU_PORTS, GPU_STRIDE, NPU_BASE, NPU_STRIDE } from '@/core/sim/memmap';
@@ -201,20 +202,14 @@ export function cpuHasMmu(this: Game): boolean {
   return cpu !== undefined && (specOfDevice(cpu, 'cpu').mmu?.tlb ?? 0) > 0;
 }
 
-/** Hardware cores of the installed CPU (1 for a single-core part or none). */
+/** Hardware cores of the processors that run (1 for a single-core part or none). */
 export function cpuCores(this: Game): number {
-  const cpu = findDevices(this.board, 'cpu').find((d) => d.burnt !== true);
-  return cpu ? (specOfDevice(cpu, 'cpu').cores ?? 1) : 1;
+  return cpuShape(this.board).cores;
 }
 
-/** Logical cores of the installed CPU: its hardware cores times their threads (what the OS sees as processors). */
+/** Logical cores of the processors that run: their hardware cores times the threads of each (what the OS sees as processors). */
 export function cpuLogicalCores(this: Game): number {
-  const cpu = findDevices(this.board, 'cpu').find((d) => d.burnt !== true);
-  if (!cpu) {
-    return 1;
-  }
-  const spec = specOfDevice(cpu, 'cpu');
-  return (spec.cores ?? 1) * (spec.threads ?? 1);
+  return cpuShape(this.board).logical;
 }
 
 /** The port the OS boots from, if its drive works. */
@@ -241,10 +236,7 @@ export function installedMemory(this: Game): Uint8Array {
   return n >= this.machine.ram.length ? this.machine.ram : this.machine.ram.subarray(0, n);
 }
 
-/** The memory of the sticks, less what the load balancer holds if it runs here. */
+/** The memory of the sticks that a processor reaches, less what the load balancer holds if it runs here. */
 export function installedRamBytes(this: Game): number {
-  const sticks = findDevices(this.board, 'ram')
-    .filter((d) => d.burnt !== true)
-    .reduce((n, d) => n + specOfDevice(d, 'ram').sizeBytes, 0);
-  return Math.max(0, sticks - this.balancerRam());
+  return Math.max(0, reachableRamBytes(this.board) - this.balancerRam());
 }

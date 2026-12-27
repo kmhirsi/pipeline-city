@@ -73,16 +73,16 @@ export const canRun = ([pcb, tmp]: readonly [string, string], no: string): strin
   `  bne ${tmp}, zero, ${no}`,
 ];
 
-/** The first word of an assembled program. */
-const firstWord = (program: Uint32Array): number => {
-  const [word] = program;
+/** The word of one instruction. */
+export const wordOf = (instruction: string): number => {
+  const [word] = assemble(instruction).program;
   if (word === undefined) {
     throw new Error('kernel: the program is empty');
   }
   return word;
 };
 /** The nop that marks a threaded program (`addi zero, zero, T`) without its immediate: the kernel of OS 4 reads T from the program's first word. */
-export const ADDI_OP = firstWord(assemble('addi zero, zero, 0').program);
+export const ADDI_OP = wordOf('addi zero, zero, 0');
 
 /** Clears `lines` 16-byte lines from `at` + `from` on, with one line store each. */
 export const clearRow = (at: string, from: number, lines: number): string[] =>

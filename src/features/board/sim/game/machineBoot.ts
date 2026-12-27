@@ -3,7 +3,7 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import { applyEngine, bootCheck, deviceSpec, findDevices, workingCpus } from '..';
+import { applyEngine, bootCheck, deviceSpec, workingCpus } from '..';
 import { BLOCK_BYTES, PchPhase } from '@/core/sim/memmap';
 import { bootBlocksFor } from '@/features/os/sim';
 import { ROM_IMAGE } from '../pch';
@@ -55,7 +55,7 @@ export function coldBoot(this: Game): void {
   this.loseRam();
   this.machine.ram.fill(0);
   this.machine.display.clear();
-  this.machine.display.connected = this.monitorLive();
+  this.machine.display.connected = this.consoleLive();
   this.machine.engine = null;
   this.bootDelay = postTicks(this.cfg, this.board);
   this.postError = bootCheck(this.board, this.cables).post;
@@ -67,16 +67,7 @@ export function coldBoot(this: Game): void {
     this.note('fault', `POST failed: ${this.postError.reason}`);
     return;
   }
-  let ram = 0;
-  for (const d of findDevices(this.board, 'ram')) {
-    if (d.burnt === true) {
-      continue;
-    }
-    const spec = deviceSpec(d);
-    if (spec.kind === 'ram') {
-      ram += spec.sizeBytes;
-    }
-  }
+  const ram = this.installedRamBytes();
   const [cpu] = workingCpus(this.board);
   if (cpu === undefined) {
     throw new Error('starting board: no CPU');
@@ -188,7 +179,8 @@ function loadingProgress(g: Game): number {
 
 function osBootProgress(g: Game): number {
   const read = (g.osPort()?.media?.bytesRead ?? 0) - g.bootRead0;
-  const blocks = bootBlocksFor(g.os?.spec.tier ?? 1, g.osSmp(g.os?.spec.tier ?? 1)) * BLOCK_BYTES;
+  const tier = g.os?.spec.tier ?? 1;
+  const blocks = bootBlocksFor(tier, g.osSmp(tier), g.osWide(tier)) * BLOCK_BYTES;
   return 0.4 + 0.6 * Math.min(1, read / blocks);
 }
 

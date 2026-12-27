@@ -1,5 +1,5 @@
 // The multicore die (see cpuplans.ts): core tiles in the die's middle (each core laid out for its own tile, then scaled to fit), a shared
-// L2 at their east end and one system bus under them (nothing multicore is simulated yet).
+// L2 at their east end and one system bus under them. A server processor's tiles stand on both sides of the cache (serverplan.ts).
 
 import type { Block, CpuPlan, Link, PlanInput, Rect } from './cpuplan';
 import * as cpufloor from './cpufloor';
@@ -9,6 +9,8 @@ import { pipeline } from './inorderplan';
 import { outOfOrder } from './oooplan';
 import { R, edgeLinks, fabric, links, ringTree } from './planring';
 import type { Engine, Fit, L } from './plantypes';
+import { SERVER_TILE_H, SERVER_TILE_TEXT, serverFloor, serverLinks } from './serverplan';
+import { must } from '../../sim/must';
 
 /** The core's floorplan, from the engine of its architecture. */
 export const engineOf = (i: PlanInput, fit: Fit): Engine => (i.arch === 'ooo' ? outOfOrder(i, fit) : pipeline(i, fit));
@@ -18,6 +20,11 @@ function coreTile(i: PlanInput, w: number, h: number): { blocks: Block[]; links:
   const { tree, specs } = engineOf(i, { cw: w, tile: true });
   const blocks: Block[] = [];
   cpufloor.place(tree, { x: 0, y: 0, w, h }, blocks);
+  if (i.server === true) {
+    for (const b of blocks) {
+      b.text = b.kind === 'stage' ? SERVER_TILE_TEXT.frame : SERVER_TILE_TEXT.block;
+    }
+  }
   const have = new Set(blocks.map((b) => b.id));
   const inner = specs.filter((l) => have.has(l.from) && have.has(l.to));
   // docked into the symbols once the tile is placed (the symbols are drawn at the placed size)
@@ -29,9 +36,14 @@ export const CORE_TILE_W = 1136;
 /** The gutter between core tiles. */
 const TILE_GAP = 18;
 
-/** The die around the tiles: the edge ring, and in its middle the region of the tiles, the shared L2 and the system bus. */
-function ringAround(i: PlanInput): { region: Rect; blocks: Block[] } {
-  const lines = i.l2Lines ?? 64;
+/** The die around the tiles, and the regions the tiles fill: tile `k` stands in region `k % regions.length`. */
+interface Around {
+  regions: Rect[];
+  blocks: Block[];
+}
+
+/** The edge ring, and in its middle the region of the tiles, the shared L2 and the system bus. */
+function ringAround(lines: number): Around {
   const shared = cpufloor.leaf('l2s', 'l2', {
     label: 'SHARED L2',
     cells: lines,
@@ -48,7 +60,7 @@ function ringAround(i: PlanInput): { region: Rect; blocks: Block[] } {
   if (!region) {
     throw new Error('the multicore die has no tile region');
   }
-  return { region, blocks: ring.filter((b) => b.id !== '__tiles') };
+  return { regions: [region], blocks: ring.filter((b) => b.id !== '__tiles') };
 }
 
 /** A grid of tiles: its columns and rows, the scale of a tile, and the height a tile is laid out at. */
@@ -68,7 +80,7 @@ const cellOf = (region: Rect, cols: number, rows: number): [number, number] => [
  * The tile grid: of every (cols x rows) that holds n tiles, each tile laid out at its cell's shape, the one whose tiles cover the most area
  * (a tall stack of wide tiles has the biggest scale but leaves the region half empty: a squarer grid fills it).
  */
-function bestGrid(region: Rect, n: number): Grid {
+function bestGrid(region: Rect, n: number, tallest: number): Grid {
   let best = { cols: 1, rows: n, s: 0, th: 0, area: 0 };
   for (let cols = 1; cols <= n; cols++) {
     if (n % cols !== 0) {
@@ -76,7 +88,7 @@ function bestGrid(region: Rect, n: number): Grid {
     }
     const rows = n / cols;
     const [cellW, cellH] = cellOf(region, cols, rows);
-    const th = Math.min(900, Math.max(380, Math.round((CORE_TILE_W * cellH) / cellW)));
+    const th = Math.min(tallest, Math.max(380, Math.round((CORE_TILE_W * cellH) / cellW)));
     const s = Math.min(cellW / CORE_TILE_W, cellH / th),
       area = s * s * CORE_TILE_W * th;
     if (area > best.area + 1e-6) {
@@ -135,11 +147,17 @@ function placedLink(l: Link, { k, at, blocks }: Tile): Link[] {
   return [{ ...l, id: p + l.id, from: p + l.from, to: p + l.to, pts: docked }];
 }
 
-/** The `n` core tiles in `region`: each one's rectangle, blocks and inner links. */
-function placeTiles(i: PlanInput, n: number, region: Rect) {
-  const grid = bestGrid(region, n);
+/** The `n` core tiles, dealt out to the `regions` in turn (they are all of one size): each one's rectangle, blocks and inner links. */
+function placeTiles(i: PlanInput, n: number, regions: Rect[]) {
+  const sides = regions.length;
+  const grid = bestGrid(
+    must(regions[0], 'a region of tiles'),
+    Math.ceil(n / sides),
+    i.server === true ? SERVER_TILE_H : 900,
+  );
   const one = coreTile(i, CORE_TILE_W, grid.th);
-  const at = placer(region, grid);
+  const places = regions.map((r) => placer(r, grid));
+  const at: At = (k, x, y) => must(places[k % sides], 'the region of a tile')(Math.floor(k / sides), x, y);
   const size = { w: Math.round(CORE_TILE_W * grid.s), h: Math.round(grid.th * grid.s) };
   return Array.from({ length: n }, (_, k) => {
     const blocks = one.blocks.map((b) => placedBlock(b, k, at));
@@ -152,11 +170,14 @@ function placeTiles(i: PlanInput, n: number, region: Rect) {
 /** The edge links that name one core: a multicore die has its own for each core. */
 const ONE_CORE = new Set(['irq-pc', 'clk-core']);
 
-/** The links out of every tile: its caches into the shared L2, its device path to the system bus; the edge blocks hang off the system bus. */
-function outerLinks(i: PlanInput, n: number): L[] {
+/** The links out of every tile: its caches into the shared L2, its device path to the system bus. */
+function tileLinks(i: PlanInput, n: number): L[] {
   const cores = Array.from({ length: n }, (_, k) => `c${k}.`);
   const source = (i.icacheLines ?? 0) > 0 ? 'ic' : 'fetch';
   const device = i.arch === 'ooo' ? 'lsu' : 'dev';
+  if (i.server === true) {
+    return serverLinks(n, { source, device });
+  }
   return [
     ...cores.flatMap((p): L[] => [
       [`${p}dc-l2`, 'mem', `${p}dc`, 'l2s', 3, undefined, true],
@@ -165,16 +186,25 @@ function outerLinks(i: PlanInput, n: number): L[] {
     ]),
     ...cores.map((p): L => [`${p}irq`, 'irq', 'intc', `${p}pc`, 1]),
     ['l2-fab', 'mem', 'l2s', 'fabric', 4, undefined, true],
-    ...edgeLinks([], 'c0.pc', 'c0.fetch').filter(([id]) => !ONE_CORE.has(id)),
   ];
+}
+
+/** The links outside the tiles: the tiles' own, and the edge blocks (those this die has) on the system bus. */
+function outerLinks(i: PlanInput, n: number, ring: Block[]): L[] {
+  const have = new Set(ring.map((b) => b.id));
+  const edge = edgeLinks([], 'c0.pc', 'c0.fetch').filter(
+    ([id, , from, to]) => !ONE_CORE.has(id) && have.has(from) && have.has(to),
+  );
+  return [...tileLinks(i, n), ...edge];
 }
 
 export function multicore(i: PlanInput): CpuPlan {
   const n = Math.max(2, Math.floor(i.cores ?? 2));
-  const ring = ringAround(i);
-  const tiles = placeTiles(i, n, ring.region);
+  const lines = i.l2Lines ?? 64;
+  const ring = i.server === true ? serverFloor(lines) : ringAround(lines);
+  const tiles = placeTiles(i, n, ring.regions);
   const blocks = [...ring.blocks, ...tiles.flatMap((t) => t.blocks)];
-  const routed = cpufloor.routeLinks(DIE_PLAN, blocks, links(outerLinks(i, n)));
+  const routed = cpufloor.routeLinks(DIE_PLAN, blocks, links(outerLinks(i, n, ring.blocks)));
   return {
     arch: i.arch,
     cores: n,

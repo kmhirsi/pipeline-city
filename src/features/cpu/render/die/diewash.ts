@@ -144,11 +144,14 @@ function drawRates(wash: Wash, f: Frame, { lead, lanes }: { lead: coretiles.Tile
   }
   const ipc = `IPC ${lead.ipc.toFixed(2)} (work done per cycle)`;
   caption(wash, lead, { text: ipc, x: tx, y: by + bh * 1.6, color: lead.color, size: fs, anchor: [0, 0] });
-  const stalled = `STALLED ${Math.round(lead.stall * 100)}%`;
+  const stalled = `STALLED ${Math.round(lead.stall * 100)}%`,
+    under = by + bh * 1.6 + fs * 1.4,
+    flat = under + fs > q.y + q.h - f.inset;
   caption(wash, lead, {
     text: stalled,
     x: tx + bw,
-    y: by + bh * 1.6 + fs * 1.4,
+    // (a flat tile has no room for a second line: the two share one)
+    y: flat ? by + bh * 1.6 : under,
     color: T.br,
     size: fs,
     anchor: [1, 0],

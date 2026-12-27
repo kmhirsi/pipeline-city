@@ -15,21 +15,22 @@ import {
 import { status } from '../asmtext';
 import { nicRings, nicStart } from '../nicdriver';
 import { C1BUSY, KWORK, NIC_EV, RUNNING, jobTableFor, kdataEndFor } from './layout';
+import { DATA_END_MANY, placesFor } from './places';
 import { jobTableWalk } from './shared';
-import { findSlotAsm, kflashAsm, kicopyAsm, kioutAsm } from './source.ingest';
-import { krunAsm } from './source.run';
+import { findSlotAsm, kflashAsm, kicopyAsm, kioutAsm, krunAsm } from './source.ingest';
 import { bootMemoryAsm } from './source.start';
 import type { SourceCtx, SourceOpts } from './types';
 
 /** The options of `kernelSource` and the places that follow from them. */
 const sourceCtx = (o: SourceOpts): SourceCtx => {
-  const { paged, pre, smp } = o;
+  const { paged, pre, smp, wide = false } = o;
   /** Where the job table is and where it ends: the tiers with a frame map (OS 3 and up) keep it above the frame map (`JT_BASE`), the others at `KDATA_BASE`. */
   const tier = 1 + Number(paged) + Number(pre); // the preemptive kernels are paged too
   const table = jobTableFor(tier);
-  const KEND = kdataEndFor(tier, smp);
+  const KEND = wide ? DATA_END_MANY : kdataEndFor(tier, smp);
   return {
     ...o,
+    at: placesFor(smp, wide),
     jt: jobTableWalk(pre),
     KD: table.base,
     JT_END: table.base + table.slots * KSLOT_BYTES,
@@ -90,16 +91,35 @@ const bootAsm = (ctx: SourceCtx): string[] => {
 const bootLastAsm = (ctx: SourceCtx): string[] => (ctx.pre ? bootAsm(ctx) : []);
 
 /** Where the timer's interrupt goes on core 0. */
-const timerEntry = ({ pre, smp }: SourceCtx): string => {
+const timerEntry = ({ pre, smp, wide }: SourceCtx): string => {
   if (!pre) {
     return 'ktimeout';
+  }
+  if (wide === true) {
+    return 'kfault'; // (not used: a server's cores have stubs in RAM, stubs.ts)
   }
   return smp ? 'ktimer_c0' : 'ktimer';
 };
 
+/** The vectors of the second core and up: `KERNEL_SECONDARY` = + 20, then each core's timer and page-fault entries. */
+const coreVectorsAsm = ({ pre, smp, wide }: SourceCtx): string[] => {
+  if (!smp || !pre) {
+    return [];
+  }
+  const cores = Array.from({ length: wide === true ? 0 : KERNEL_VEC_CORES }, (_, c) => c);
+  return [
+    'k_sec_vec:',
+    '  j k3entry',
+    'k_spare_vec:',
+    '  j kfault',
+    ...cores.flatMap((c) => [`k_tvec${c}:`, `  j ktimer_c${c}`]),
+    ...cores.flatMap((c) => [`k_pvec${c}:`, `  j kpf_c${c}`]),
+  ];
+};
+
 /** `kernelSource`: the code from `k_entry` on. */
 const kEntryAsm = (ctx: SourceCtx): string[] => {
-  const { pre, smp, smp2 } = ctx;
+  const { pre, smp, smp2, wide } = ctx;
   return [
     kernelTitle(ctx),
     'k_entry:',
@@ -109,20 +129,11 @@ const kEntryAsm = (ctx: SourceCtx): string[] => {
     'k_fault_vec:', // KERNEL_FAULT = KERNEL_BASE + 8: the CPU is sent here when a job wrote to protected memory
     '  j kfault',
     'k_pf_vec:', // KERNEL_PAGEFAULT = KERNEL_BASE + 12: the MMU sends the CPU here on a page fault
-    smp && pre ? '  j kpf_c0' : '  j kpf',
+    smp && pre && wide !== true ? '  j kpf_c0' : '  j kpf',
     'k_timer_vec:', // KERNEL_TIMER = KERNEL_BASE + 16: the timer went off, the end of a slice (OS 3 and up) or of a job's time
     `  j ${timerEntry(ctx)}`,
     ...(smp2 ? ['k_sec_vec:', '  j k2entry', 'k_pf1_vec:', '  j kpf1'] : []), // KERNEL_SECONDARY = + 20, KERNEL_PAGEFAULT1 = + 24
-    ...(smp && pre
-      ? [
-          'k_sec_vec:',
-          '  j k3entry',
-          'k_spare_vec:',
-          '  j kfault',
-          ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_tvec${c}:`, `  j ktimer_c${c}`]).flat(),
-          ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_pvec${c}:`, `  j kpf_c${c}`]).flat(),
-        ]
-      : []), // KERNEL_SECONDARY = + 20, then each core's timer and page-fault entries
+    ...coreVectorsAsm(ctx),
     ...(pre ? nicStart(true) : bootAsm(ctx)),
     'kloop:',
     ...(pre ? [`  sw zero, ${KWORK}(zero)`] : []), // what happens from here on is for the next turn

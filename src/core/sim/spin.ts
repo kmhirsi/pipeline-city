@@ -25,7 +25,7 @@ export interface Spinner {
 }
 
 /** The machine as the loop sees it. */
-type Host = Pick<Machine, 'bus' | 'cores' | 'mem' | 'clock'>;
+type Host = Pick<Machine, 'bus' | 'cores' | 'mem' | 'second' | 'clock'>;
 
 /** The longest loop that is looked for, and the cycles that are watched for it: two rounds of the longest. */
 const LONGEST = 240;
@@ -157,11 +157,19 @@ export class IdleSpin {
     }
     const cycles = times * period;
     const lookups = round.spinner.spinRepeat(round.mark, times);
-    m.mem?.skip(cycles, lookups);
+    this.skipMemory(cycles, lookups);
     for (const [k, c] of m.cores.entries()) {
       c.intc.parkedCycles += times * (c.intc.parkedCycles - (round.parked[k] ?? 0));
     }
     this.done = cycles;
     this.skipped += cycles;
+  }
+
+  /** The memory of both processors goes on by as many cycles. The lookups were in the shared cache of the one whose core ran. */
+  private skipMemory(cycles: number, lookups: number): void {
+    const { mem, second, cores } = this.m;
+    const far = second !== null && cores.slice(second.from).some((c) => !c.intc.parked);
+    mem?.skip(cycles, far ? 0 : lookups);
+    second?.mem.skip(cycles, far ? lookups : 0);
   }
 }

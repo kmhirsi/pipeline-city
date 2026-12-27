@@ -4,7 +4,7 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies } from '..';
+import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies, isServer } from '..';
 import type * as boardSimTypes from '..';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
@@ -108,6 +108,11 @@ export function fault(this: Game): string | null {
 /** Does a picture reach the desk's monitor: its video cable is in the board, or in a card that works? */
 export function monitorLive(this: Game): boolean {
   return this.cables['video'] === true && (this.video === 'board' || this.videoCard() !== null);
+}
+
+/** Does what the machine prints arrive somewhere: on the desk's monitor, or in a server's management controller? The OS reads the results of its programs there. */
+export function consoleLive(this: Game): boolean {
+  return isServer(this.board) || this.monitorLive();
 }
 
 /** Which fans turn, by the board and its cables (`fanPowerOf`). */

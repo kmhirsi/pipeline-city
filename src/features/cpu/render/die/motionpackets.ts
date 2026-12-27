@@ -41,7 +41,7 @@ class Wires {
     return this.ctx.events.some((e) => e.kind === kind && e.a === which);
   }
 
-  /** Packets along a chain of blocks, each hop `step` cycles after the last; blocks the die lacks are skipped. */
+  /** Packets along a chain of blocks, each hop `step` cycles after the last; blocks the die lacks are skipped (only a server processor's tile has a `stop` on a ring). */
   chain(ids: string[], delay: number, { color = 'inst', step = 0.3, kinds }: ChainStyle = {}): void {
     const list = ids.filter((id) => this.has(id)).filter((x, i, all) => i === 0 || x !== all[i - 1]);
     for (let i = 1; i < list.length; i++) {
@@ -59,8 +59,8 @@ class Wires {
       this.chain(['dc', 'lsu'], delay + 0.5);
       return;
     }
-    this.chain(['dc', this.outer, 'fabric', 'mc'], delay + 0.3, { color: 'mute', step: 0.25 });
-    this.chain(['mc', 'fabric', this.outer, 'dc', 'lsu'], delay + 1 + wait * 0.6);
+    this.chain(['dc', 'stop', this.outer, 'fabric', 'mc'], delay + 0.3, { color: 'mute', step: 0.25 });
+    this.chain(['mc', 'fabric', this.outer, 'stop', 'dc', 'lsu'], delay + 1 + wait * 0.6);
   }
 }
 
@@ -68,15 +68,16 @@ function fetchPackets(w: Wires): void {
   w.chain(['pc', 'fetch'], 0);
   if (!w.has('ic')) {
     // no instruction cache: fetches go to the system bus, through the shared L2 when the fetch unit is wired to it (a multicore tile)
-    const wired = w.outer === 'l2' && linkBetween(w.plan, { from: 'fetch', to: 'l2' }) !== null;
+    const next = w.has('stop') ? 'stop' : 'l2';
+    const wired = w.outer === 'l2' && linkBetween(w.plan, { from: 'fetch', to: next }) !== null;
     const via = wired ? 'l2' : 'fabric';
-    w.chain(['fetch', via, 'fabric', 'mc'], 0.1, { color: 'mute', step: 0.2 });
-    w.chain(['mc', 'fabric', via, 'fetch'], 0.6);
+    w.chain(['fetch', 'stop', via, 'fabric', 'mc'], 0.1, { color: 'mute', step: 0.2 });
+    w.chain(['mc', 'fabric', via, 'stop', 'fetch'], 0.6);
   } else if (w.saw(Ev.Fill, Which.I)) {
-    w.chain(['fetch', 'ic', w.outer, 'fabric', 'mc'], 0.1, { color: 'mute', step: 0.25 });
-    w.chain(['mc', 'fabric', w.outer, 'ic', 'fetch'], 1);
+    w.chain(['fetch', 'ic', 'stop', w.outer, 'fabric', 'mc'], 0.1, { color: 'mute', step: 0.25 });
+    w.chain(['mc', 'fabric', w.outer, 'stop', 'ic', 'fetch'], 1);
   } else if (w.outer === 'l2' && w.saw(Ev.Hit, Which.L2)) {
-    w.chain(['l2', 'ic', 'fetch'], 0.2);
+    w.chain(['l2', 'stop', 'ic', 'fetch'], 0.2);
   } else {
     w.chain(['ic', 'fetch'], 0.2);
   }
@@ -115,7 +116,7 @@ function memoryPackets(w: Wires, ev: BeatEvent): void {
     w.load(0, ev.miss, Math.max(0, ev.dwell - 1));
   } else if (cls === 'st') {
     w.chain(['lsu', 'dc'], 0);
-    w.chain(['dc', w.outer, 'fabric', 'mc'], 0.4, { step: 0.25 });
+    w.chain(['dc', 'stop', w.outer, 'fabric', 'mc'], 0.4, { step: 0.25 });
   }
 }
 
