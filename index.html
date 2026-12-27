@@ -191,6 +191,12 @@
         font: 600 max(1.4rem, 3.4vh) / 1 var(--f-cond);
         cursor: pointer;
       }
+      @media (orientation: portrait) {
+        /* (the words lie on the lit city) */
+        #boot.fail .boot-room {
+          opacity: 0.45;
+        }
+      }
       .boot-retry::before {
         content: '';
         width: var(--mm-node);

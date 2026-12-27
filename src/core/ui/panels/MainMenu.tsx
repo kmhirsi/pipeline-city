@@ -1,6 +1,6 @@
 /* oxlint-disable import/max-dependencies -- the main menu puts its rows, its words of the load and the keys together, each in its own module */
 import type { VNode } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { bootProgress } from '@/app/boot';
 import { autosaveOffer, previousOffer, starting } from '@/app/store';
 import { BUILD_HASH } from '../build';
@@ -64,6 +64,18 @@ function stageText(ready: boolean, starts: boolean, { label, share }: typeof boo
   return ready ? '' : bootLine(label, share);
 }
 
+/** A game starts, or it shows now and this menu fades: the rows that went at Start do not come back for the fade. */
+function useStarts(gone: boolean): boolean {
+  const starts = starting.value,
+    [went, setWent] = useState(false);
+  useLayoutEffect(() => {
+    if (starts || !gone) {
+      setWent(starts);
+    }
+  }, [starts, gone]);
+  return starts || (gone && went);
+}
+
 interface Shown {
   /** The 3D world is up. */
   ready?: boolean;
@@ -77,7 +89,7 @@ export function MainMenu({ ready = true, gone = false, back = false }: Shown): V
   const offer = autosaveOffer.value,
     previous = previousOffer.value,
     boot = bootProgress.value,
-    starts = starting.value,
+    starts = useStarts(gone),
     under = underScreen.value,
     away = gone || starts || under;
   const { root, at, setAt, onHover, onKey } = useSpine({ away, saved: offer !== null, ready });

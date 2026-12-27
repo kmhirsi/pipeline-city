@@ -11,6 +11,9 @@ vi.mock(import('preact/hooks'), () => ({
   useEffect: () => {
     /* no-op */
   },
+  useLayoutEffect: () => {
+    /* no-op */
+  },
   useRef: () => ({ current: null }),
   useState: (v: unknown) => [
     v,

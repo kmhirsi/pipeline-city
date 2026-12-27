@@ -233,7 +233,7 @@
 
   /* (the end of a row lies on the lit city) */
   #hud .mm-btn:not(.hero, :disabled) .mm-meta {
-    display: none;
+    visibility: hidden;
   }
 }
 
