@@ -130,7 +130,7 @@ Before, the clients ran out: the processors of the servers were 1 to 12 % busy, 
 
 ## The controller
 
-Each server has a management controller (`network/sim/controller.ts`), a small computer with a network jack of its own. It runs on the standby power of the supplies: it answers while the server is off, and not when both supplies are dark or its cable leads nowhere. The laptop's **Servers** page (`src/features/business/ui/servers/`) shows what it reads (temperatures, fans, supplies, drives, watts) and has its buttons: on and off, restart, and the light on the front (`rackNet.controllers[].light`).
+Each server has a management controller (`network/sim/controller.ts`), a small computer with a network jack of its own. It runs on the standby power of the supplies: it answers while the server is off, and not when both supplies are dark or its cable leads nowhere. The laptop's **Servers** page (`src/features/business/ui/servers/`) shows what it reads (temperatures, fans, supplies, drives and their sets, watts, and the parts that die soon) and has its buttons: on and off, restart, and the light on the front (`rackNet.controllers[].light`).
 
 The same page has the racks as a picture. Gear is bought and moved there, with two clicks or one pull. A server moves only while it is off. The page also shows the power leads of each server and the battery supply (`setFeed`, `setBatteryCircuit`).
 

@@ -4,6 +4,7 @@
 
 import { deviceSpec, findDevices, installedSupplies, workingCpus, workingSupplies } from '../../board/sim';
 import { serverAir } from '../../board/sim/serverAir';
+import * as serverWear from '../../board/sim/serverWear';
 import { AMBIENT_C, CASE_TIERS, serverDepth } from '../../board/sim/specs';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
@@ -82,13 +83,21 @@ function drivesOf(g: Game): rackNetTypes.SnapSensors['drives'] {
   return findDevices(g.board, 'storage').map((d) => {
     const disk = g.disks.get(d.id),
       wearPct = disk?.wearPct ?? 0;
-    let state: rackNetTypes.SnapSensors['drives'][number]['state'] = wearPct >= WORN_PCT ? 'worn' : 'good';
+    let state: rackNetTypes.SnapSensors['drives'][number]['state'] =
+      wearPct >= WORN_PCT || serverWear.isWorn(d) ? 'worn' : 'good';
     if (d.burnt === true) {
       state = 'dead';
     } else if (disk?.mount === 'damaged') {
       state = 'damaged';
     }
     return { slot: d.slot, name: deviceSpec(d).name, wearPct, state };
+  });
+}
+
+function failingOf(g: Game): rackNetTypes.SnapSensors['failing'] {
+  return g.board.devices.flatMap((d) => {
+    const sign = d.burnt === true ? null : serverWear.signOf(d);
+    return sign === null ? [] : [{ place: serverWear.placeName(d.slot), sign }];
   });
 }
 
@@ -112,6 +121,8 @@ export function controllerSnap(g: Game, jack: cablingTypes.Jack | undefined): ra
             supplies: suppliesOf(g),
             drives: drivesOf(g),
             driveBays: CASE_TIERS[g.board.caseTier]?.rack?.bays['drive-bay'] ?? 0,
+            sets: (g.driveSetSnaps().driveSets ?? []).map(({ name, state }) => ({ name, state })),
+            failing: failingOf(g),
           }
         : null,
   };

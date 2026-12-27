@@ -73,6 +73,29 @@ function driveText(x: rackNet.SnapSensors): { tone: string; text: string } {
     : { tone: 'warn', text: `${bad.length} of ${x.drives.length}: ${bad[0]?.state ?? ''}` };
 }
 
+const SET_FACT = {
+  ok: { tone: '', text: 'protected' },
+  degraded: { tone: 'warn', text: 'no protection' },
+  rebuilding: { tone: '', text: 'rebuilds' },
+  failed: { tone: 'bad', text: 'failed' },
+} as const;
+
+/** The parts that die soon, each with its sign: the player can change them before. */
+export function Failing({ x }: { x: rackNet.SnapSensors }): JSX.Element | null {
+  return x.failing.length === 0 ? null : (
+    <section class="sv-failing">
+      <h3>Change soon</h3>
+      <ul>
+        {x.failing.map(({ place, sign }) => (
+          <li key={place}>
+            <b>{place}</b>: {sign}.
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Parts({ x }: { x: rackNet.SnapSensors }): JSX.Element {
   const drives = driveText(x);
   return (
@@ -98,6 +121,11 @@ export function Parts({ x }: { x: rackNet.SnapSensors }): JSX.Element {
         <Fact name="Drives" tone={drives.tone}>
           {drives.text}
         </Fact>
+        {x.sets.map(({ name, state }) => (
+          <Fact key={name} name={name} tone={SET_FACT[state].tone}>
+            {SET_FACT[state].text}
+          </Fact>
+        ))}
       </ul>
     </section>
   );

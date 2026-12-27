@@ -76,6 +76,10 @@ export interface SnapSensors {
   supplies: { slot: string; name: string; watts: number; loadW: number; ok: boolean; cord: boolean }[];
   drives: { slot: string; name: string; wearPct: number; state: 'good' | 'worn' | 'damaged' | 'dead' }[];
   driveBays: number;
+  /** The drive sets of its storage controller. */
+  sets: { name: string; state: 'ok' | 'degraded' | 'rebuilding' | 'failed' }[];
+  /** The parts that wear out and die soon: where each one is, and the sign. */
+  failing: { place: string; sign: string }[];
 }
 
 export interface SnapController {

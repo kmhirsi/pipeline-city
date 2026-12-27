@@ -527,6 +527,19 @@
   color: var(--k-ink);
 }
 
+.sv-failing b::first-letter {
+  text-transform: uppercase;
+}
+
+.sv-failing b {
+  display: inline-block;
+  color: var(--c-warn);
+}
+
+.sv-failing li {
+  padding: 0.2rem 0;
+}
+
 .sv-facts + .lap-sub {
   margin-top: 0.3rem;
 }

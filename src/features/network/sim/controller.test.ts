@@ -39,6 +39,19 @@ describe('the management controller', () => {
     expect(sensors?.drives).toMatchObject([{ state: 'good' }]);
   });
 
+  it('names a part that dies soon and its sign, and a dead part no more', () => {
+    const { pc, server } = pair();
+    const fan = must(
+      server.board.devices.find((d) => d.slot === 'fan-bay2'),
+      'a fan',
+    );
+    expect(controllerOf(pc).sensors).toMatchObject({ failing: [], sets: [] });
+    fan.worn = 0.5;
+    expect(controllerOf(pc).sensors?.failing).toStrictEqual([{ place: 'fan bay 3', sign: 'it turns 25% too slow' }]);
+    fan.burnt = true;
+    expect(controllerOf(pc).sensors).toMatchObject({ failing: [], fans: { dead: 1 } });
+  });
+
   it('switches its server off and on again: it runs on standby power', () => {
     const { pc, server } = pair();
     expect(server.remote('on')).toStrictEqual({ ok: false, reason: 'Server 1 is on already' });

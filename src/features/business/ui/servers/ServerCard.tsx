@@ -8,7 +8,7 @@ import { closeLaptop } from '../laptopState';
 import type { Snapshot } from '@/worker/protocol';
 import { CardHead } from './GearCard';
 import { ServerLeads } from './Leads';
-import { Parts, Temps } from './Sensors';
+import { Failing, Parts, Temps } from './Sensors';
 import type * as model from './serversModel';
 
 function Buttons({ view: { m, c } }: { view: model.ServerView }): JSX.Element {
@@ -77,6 +77,7 @@ export function ServerCard({ s, g, view }: { s: Snapshot; g: model.GearView; vie
           <div class="lap-sub">cores busy</div>
         </div>
       </div>
+      {c.sensors && <Failing x={c.sensors} />}
       {c.sensors && <Temps x={c.sensors} />}
       {c.sensors && <Parts x={c.sensors} />}
       <ServerLeads s={s} machine={m.id} />
