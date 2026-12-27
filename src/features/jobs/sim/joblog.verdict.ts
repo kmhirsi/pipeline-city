@@ -1,11 +1,10 @@
 // A plain reading of a job log entry: what held the job up, and what to try.
 
-import { livePhases, phasesOf } from './joblog.core';
+import { phasesOf } from './joblog.core';
 import type * as joblogTypes from './joblog.core';
 
 type JobLogEntry = joblogTypes.JobLogEntry;
 type JobWindow = joblogTypes.JobWindow;
-type LiveShape = joblogTypes.LiveShape;
 type Phases = joblogTypes.Phases;
 
 /** What held a job up, in one word the UI can colour and draw an icon for. */
@@ -224,32 +223,4 @@ function counterReading(w: JobWindow, p: Phases): Verdict {
     text: `It ran ${p.run}s and kept the CPU busy (CPI ${cpi.toFixed(2)}, ${pc(sShare)} stalls).`,
     hint: 'Compute bound: a higher clock, a wider or out-of-order CPU, or a multiplier if the job multiplies.',
   };
-}
-
-/** A reading of a job that is running now, from the cycles counted so far: what is holding it up, or null while there is nothing to read yet. */
-export function liveVerdict(k: LiveShape, now: number): Verdict | null {
-  const w = k.live;
-  if (!w || w.cycles < 200) {
-    return null;
-  }
-  const run = Math.max(1, livePhases(k, now).run);
-  const v = verdictOf({
-    id: 0,
-    type: '',
-    scale: 1,
-    outcome: 'done',
-    arrival: 0,
-    start: 0,
-    finish: run,
-    end: run,
-    deadline: 0,
-    payout: 0,
-    late: false,
-    attempts: 1,
-    os: 0,
-    ...(k.gpu ? { gpu: true as const } : {}),
-    ...(k.reloaded ? { reloaded: true as const } : {}),
-    win: w,
-  });
-  return v.kind === 'none' || v.kind === 'queue' || v.kind === 'collect' || v.kind === 'lost' ? null : v;
 }

@@ -1456,14 +1456,12 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   width: min(100%, 82rem);
 }
 
-#hud .k-win.joblog,
 #hud .k-win.ospanel {
   width: min(100%, 66rem);
 }
 
 /* (a short window is only as tall as what it shows) */
-#hud .k-win.ms,
-#hud .k-win.jl-none {
+#hud .k-win.ms {
   align-self: center;
   width: min(100%, 46rem);
   height: auto;
@@ -1481,14 +1479,6 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   box-sizing: border-box;
   min-height: 0;
   padding: 1.1rem 1.235rem 1.2rem;
-}
-
-.jl-win {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .k-win .k-foot {
