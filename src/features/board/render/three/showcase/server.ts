@@ -20,7 +20,7 @@ import { supply } from '../rack/supply';
 import { dimmSlot } from '../ram3d';
 import { centred, withArt } from './stand';
 
-/** Turned by `y` (radians) about its own upright axis, and leant to the viewer by `x`. */
+/** Turned by `y` (radians) about its own upright axis, and leant to the viewer by `x`. Its own place in the server counts no more (`centred` sets the outer group). */
 function turned(o: threeTypes.Object3D, { x = 0, y = 0 }: { x?: number; y?: number }): Group {
   const spin = new Group(),
     lean = new Group();
@@ -58,10 +58,10 @@ export function serverShowcase(spec: specsTypes.DeviceSpec, T: Theme): threeType
   if (kind === 'cooler') {
     const g = laid();
     g.add(heatsink(0, L, visual).root);
-    return centred(g);
+    return turned(g, {});
   }
   if (kind === 'fan') {
-    return centred(fanModule(0, L, visual).root);
+    return turned(fanModule(0, L, visual).root, {});
   }
   if (kind === 'psu') {
     // (its rear end to the viewer: the fan, the inlet, the handle)
