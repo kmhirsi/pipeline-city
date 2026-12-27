@@ -1,4 +1,4 @@
-import { KERNEL_FAULT } from './memmap';
+import { KERNEL_FAULT, SMT_LOAD_SHARE } from './memmap';
 import type { Bus } from './hw/bus';
 import type { Engine } from './engine';
 
@@ -13,6 +13,16 @@ export interface CycleCount {
 export function isPrimary(c: Core): boolean {
   const t = c.engine?.threads;
   return !t || t[0] === c;
+}
+
+/** What the hardware core of primary `c` adds to `Machine.busyCores`: 0 when it halted or every thread of it is parked. */
+export function coreLoad(c: Core): number {
+  const e = c.engine;
+  if (!e || e.halted) {
+    return 0;
+  }
+  const live = (e.threads ?? [c]).filter((t) => !t.intc.parked).length;
+  return live > 0 ? 1 + SMT_LOAD_SHARE * (live - 1) : 0;
 }
 
 /**

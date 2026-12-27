@@ -133,6 +133,11 @@ export class Crowd {
         first.enqueue({ template: c.template, scale: c.scale, cls: c.id, pick: true, net });
       }
     }
+    this.serve();
+  }
+
+  /** The keys that wait go to the machines; no new client comes. */
+  serve(): void {
     for (const b of this.bots) {
       b.step();
     }

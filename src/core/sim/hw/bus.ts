@@ -30,6 +30,8 @@ export class Bus {
   readonly dirty: Uint8Array;
   /** Memory protection: a store the unit denies is dropped and trips it. Null = none. */
   mpu: Mpu | null = null;
+  /** Writes to devices, but for the interrupt controller: its registers are the core's own state. */
+  deviceWrites = 0;
   /** The logical core the access in progress comes from; the machine sets it before each core's step, so per-core devices answer per core. */
   core = 0;
 
@@ -101,6 +103,9 @@ export class Bus {
   private rouse(d: Device): void {
     if (d.clock) {
       this.clocks?.wake(d.name);
+    }
+    if (d.name !== 'intc') {
+      this.deviceWrites++;
     }
   }
 

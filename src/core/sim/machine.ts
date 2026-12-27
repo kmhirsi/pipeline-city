@@ -1,8 +1,8 @@
 /* oxlint-disable import/max-dependencies -- the machine wires every part of the simulated hardware together */
 import { REG_SP } from '../../features/cpu/sim/isa/isa';
 import { must } from './must';
-import { IRQ, RAM_DEFAULT_SIZE, SMT_LOAD_SHARE, STATUS_BASE, STATUS_SIZE } from './memmap';
-import { CoreStepper, isPrimary } from './machineStep';
+import { IRQ, RAM_DEFAULT_SIZE, STATUS_BASE, STATUS_SIZE } from './memmap';
+import { coreLoad, CoreStepper, isPrimary } from './machineStep';
 import type { MemSystem } from '../../features/memory/sim/memsys';
 import { Bus } from './hw/bus';
 import * as hwClock from './hw/clock';
@@ -11,6 +11,7 @@ import * as hwDevice from './hw/device';
 import { Display } from './hw/display';
 import type { Engine } from './engine';
 import { IntcHub } from './hw/intc';
+import { IdleSpin } from './spin';
 import { Prng } from './prng';
 
 export interface MachineConfig {
@@ -125,6 +126,8 @@ export class Machine {
 
   private readonly perCore: { pick: (c: Core) => hwDevice.Device; dev: hwDevice.Device }[];
   private readonly stepper: CoreStepper;
+  /** Counts the idle loop of a machine that is not in view. */
+  readonly spin = new IdleSpin(this);
 
   /** The bus device for one per-core unit: the unit itself on a single core, else a banked device that answers for the core being served. */
   private deviceFor(pick: (c: Core) => hwDevice.Device): hwDevice.Device {
@@ -178,19 +181,7 @@ export class Machine {
    * core for each core whose second thread is busy too (more of the core switches).
    */
   busyCores(): number {
-    let n = 0;
-    for (const c of this.cores) {
-      const e = c.engine;
-      if (!e || e.halted || !isPrimary(c)) {
-        continue;
-      }
-      const ts = e.threads ?? [c];
-      const live = ts.filter((t) => !t.intc.parked).length;
-      if (live > 0) {
-        n += 1 + SMT_LOAD_SHARE * (live - 1);
-      }
-    }
-    return n;
+    return this.cores.reduce((n, c) => n + (isPrimary(c) ? coreLoad(c) : 0), 0);
   }
 
   /**
@@ -212,7 +203,9 @@ export class Machine {
 
   /** One CPU cycle of every core (see `CoreStepper.step`). */
   stepCpu(): void {
-    this.stepper.step(this.cores, this.mem);
+    if (this.spin.runs()) {
+      this.stepper.step(this.cores, this.mem);
+    }
   }
 
   /** Map a device on the bus; if it has clock settings it gets a domain named after it. */
@@ -293,6 +286,7 @@ export class Machine {
   }
 
   advanceBaseTick(): void {
+    this.spin.begin();
     this.clock.advanceBaseTick();
   }
 }

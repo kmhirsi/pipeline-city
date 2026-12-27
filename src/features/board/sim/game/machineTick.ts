@@ -42,6 +42,7 @@ function tickWhileBooting(g: Game): boolean {
   }
   if (running) {
     g.pch.usbTick();
+    g.machine.spin.on = g.biz.inView !== g && g.pch.phase === PchPhase.OsIdle;
     g.machine.advanceBaseTick();
     g.trackPages();
     g.checkFaults();

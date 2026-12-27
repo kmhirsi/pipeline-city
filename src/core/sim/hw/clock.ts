@@ -57,6 +57,8 @@ export class ClockScheduler {
   private awake: Domain[] = [];
   private at = -1;
   private seq = 0;
+  /** The last sub-tick of the current `advance`. */
+  private end = 0;
   /** Total sub-ticks advanced. */
   subTicks = 0;
 
@@ -119,6 +121,15 @@ export class ClockScheduler {
     return d.ticks;
   }
 
+  /** The ticks that a domain has still to come in the current `advance`, if no other domain has anything to do in it; else 0. */
+  alone(name: string): number {
+    const d = this.get(name);
+    if (this.at < 0 || this.awake.length !== 1 || this.awake[0] !== d || d.pending.length > 0) {
+      return 0;
+    }
+    return Math.floor((d.phase + d.rate.mul * (this.end - this.subTicks)) / (d.rate.div * this.subticksPerBase));
+  }
+
   /** The state of a domain changed from outside its own tick (a write to its device): it may have work, so it is stepped again. */
   wake(name: string): void {
     const d = this.domains.get(name);
@@ -175,6 +186,7 @@ export class ClockScheduler {
       d.since = this.subTicks;
     }
     this.awake = this.order.filter((d) => !d.rests);
+    this.end = this.subTicks + subTicks;
     try {
       for (let i = 0; i < subTicks; i++) {
         this.subTicks++;
