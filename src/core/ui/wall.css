@@ -563,6 +563,7 @@
   }
 
   .sw-win .sw-foot .pl-back {
+    inset: auto;
     order: -1;
     margin-right: auto;
     padding: var(--mm-gap) 0 var(--mm-gap) var(--mm-in);
@@ -597,6 +598,13 @@
   }
 }
 
+/* (the lantern stands under it) */
+@media (orientation: landscape) and (height > 30rem) {
+  #hud:has(> .mainmenu:not(.gone)) .sw-win {
+    bottom: 13.5vh;
+  }
+}
+
 /* A tall window: the column lies on the window, the city and the PC, so the whole picture goes darker under a screen */
 @media (orientation: portrait) {
   #hud:has(> .mainmenu:not(.gone)) {
@@ -610,6 +618,14 @@
 
     .newgame .ng-foot .ng-start {
       font-size: min(var(--mm-hero), 7.6vw);
+    }
+
+    .sw-rail {
+      gap: 0 3.4vw;
+    }
+
+    .sw-tab {
+      font-size: min(2.5vh, 4.8vw);
     }
 
     .sw-row .sw-name {
@@ -659,7 +675,7 @@
 
     .newgame .ng-body,
     .sw-main {
-      margin-top: 1.5vh;
+      margin-top: 2.5vh;
     }
 
     .newgame .ng-body,
@@ -681,6 +697,7 @@
 
     .newgame .ng-replaces {
       flex: 1 0 100%;
+      box-sizing: border-box;
       font-size: 0.9rem;
     }
 
