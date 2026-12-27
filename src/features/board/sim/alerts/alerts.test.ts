@@ -69,6 +69,24 @@ describe('a sound machine', () => {
   });
 });
 
+describe('an old memory stick beside a better one', () => {
+  it('says how much it slows the PC, at the old stick', () => {
+    const g = rig(['cpu1', 'ram1@dimm0', 'ram0@dimm1']);
+    const [a, ...rest] = alerts(g).filter((x) => x.id === 'slow-stick');
+    expect(rest).toStrictEqual([]);
+    expect(must(a)).toMatchObject({ level: 'warn', unfinished: false, fix: 'Turn the PC off and take SDRAM 16K out.' });
+    expect(must(a).text).toContain('SDRAM 16K takes 33 times as long as DDR2 32K');
+    expect(placeOf(g, must(a).at)).toBe('ram dimm1');
+  });
+
+  it.each([[['ram0']], [['ram0', 'ram0']], [['ram1', 'ram1b']], [['ram1', 'ram5']]])(
+    'says nothing for %j',
+    (sticks) => {
+      expect(ids(rig(['cpu1', ...sticks]))).not.toContain('slow-stick');
+    },
+  );
+});
+
 describe('a cable that is out', () => {
   it.each([
     { cable: 'atx', id: 'atx-out', level: 'bad', at: 'seat.atx' },

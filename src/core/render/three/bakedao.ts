@@ -5,7 +5,8 @@ import type { Material, WebGLProgramParametersWithUniforms, WebGLRenderer } from
 
 const shade = (direct: number) => /* glsl */ `
 #include <aomap_fragment>
-float bakedAo = gl_FrontFacing ? vBakedAo.x : vBakedAo.y;
+// (clamped: at the edge of a face thinner than a pixel the value is read outside the face, and a wild one makes a white dot)
+float bakedAo = saturate( gl_FrontFacing ? vBakedAo.x : vBakedAo.y );
 reflectedLight.indirectDiffuse *= bakedAo;
 reflectedLight.directDiffuse *= mix( 1.0, bakedAo, ${direct.toFixed(3)} );
 #ifdef USE_SHEEN

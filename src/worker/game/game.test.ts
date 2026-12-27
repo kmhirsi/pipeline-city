@@ -267,7 +267,7 @@ describe('queue, reputation and demand', () => {
   });
 
   it('keys sitting unserved lower reputation and demand', () => {
-    const g = new gameSim.Game({ seed: 2, preassembled: true });
+    const g = new gameSim.Game({ seed: 2, preassembled: true, economy: { friendlyLevel: 0 } });
     const fresh = g.snapshot();
     for (let t = 0; t < 300; t++) {
       g.advanceBaseTick();

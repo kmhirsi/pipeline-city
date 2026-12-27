@@ -45,6 +45,11 @@ export interface EconomyConfig {
   targetTurnaround: number;
   /** Smoothing of the turnaround moving average (weight of the newest completion). */
   emaAlpha: number;
+  /**
+   * Up to this level the first clients are friends: however long they wait, the reputation does not fall under 1. The tutorial stops the PC again and again to
+   * fit parts, and a player who does what it says must not end it with no clients. 0 switches it off.
+   */
+  friendlyLevel: number;
   /** Reputation = clamp(target / averageTurnaround, repMin, repMax). Demand = baseDemand * reputation. */
   repMin: number;
   repMax: number;
@@ -158,6 +163,7 @@ export const ECONOMY: EconomyConfig = {
   baseDemandPerTick: 0.03,
   targetTurnaround: 60,
   emaAlpha: 0.3,
+  friendlyLevel: 4,
   repMin: 0.4,
   repMax: 4,
   queueCap: 10,
