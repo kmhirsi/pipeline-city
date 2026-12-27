@@ -17,6 +17,6 @@ export { jackLook } from '../../rj45jack3d';
 export { legs, qfnLeads } from '../../routerchips3d';
 export { jackIn, jackRow } from '../../routerjacks3d';
 export { at } from '../boardkit';
-export { block, face, mirrored, settled } from '../kit';
+export { block, face, looks, mirrored, settled } from '../kit';
 export type { Looks } from '../kit';
 export { EARS, HOLE, UNIT, mm } from '../plan';

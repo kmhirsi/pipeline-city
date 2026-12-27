@@ -139,13 +139,12 @@ class Layer {
     must(this.mat.uniforms['uDim'], 'uDim').value = dim;
   }
 
-  frame(pixel: number, t: number, clock: number): void {
+  frame(pixel: number, t: number, { clock, light }: { clock: number; light: number }): void {
     const u = this.mat.uniforms;
     must(u['uPixel'], 'uPixel').value = pixel;
     must(u['uT'], 'uT').value = t;
     must(u['uClock'], 'uClock').value = clock;
-    // (the lines fade in with the rails' own light, on the same switch)
-    must(u['uStrength'], 'uStrength').value = STRENGTH * railLight(clock * 1000);
+    must(u['uStrength'], 'uStrength').value = STRENGTH * light;
   }
 
   get strips(): number {
@@ -198,14 +197,21 @@ export class PowerFlows {
     this.nodes.set(draw);
   }
 
-  /** Per frame: `dt` game seconds (0 holds the pulses), `clock` real seconds (the red pulse of what is wrong goes on while the game is paused). */
-  frame(cam: THREE.PerspectiveCamera, pxHeight: number, time: { dt: number; clock: number }): void {
-    this.t = (this.t + time.dt) % 10_000;
+  /**
+   * Per frame: `dt` game seconds (0 holds the pulses), `clock` real seconds (the red pulse of what is wrong goes on while the game is paused). `light`: how lit the lines
+   * are; left out, they fade in with the rails' own light, on the power view's switch.
+   */
+  frame(
+    cam: THREE.PerspectiveCamera,
+    pxHeight: number,
+    { dt, clock, light = railLight(clock * 1000) }: { dt: number; clock: number; light?: number },
+  ): void {
+    this.t = (this.t + dt) % 10_000;
     const pixel = 2 / (cam.projectionMatrix.elements[5] * Math.max(1, pxHeight));
-    this.solid.frame(pixel, this.t, time.clock);
-    this.ghost.frame(pixel, this.t, time.clock);
-    this.rings.frame(pixel, time.clock % 1000);
-    this.nodes.frame(time.clock % 1000);
+    this.solid.frame(pixel, this.t, { clock, light });
+    this.ghost.frame(pixel, this.t, { clock, light });
+    this.rings.frame(pixel, clock % 1000);
+    this.nodes.frame(clock % 1000);
   }
 
   /** How many strips are drawn, for the check tool. */

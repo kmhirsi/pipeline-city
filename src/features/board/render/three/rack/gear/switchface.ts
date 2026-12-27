@@ -3,7 +3,7 @@
 import { Group } from 'three';
 import { RACK_SWITCH } from '@/features/network/sim/rackswitch';
 import type { LampSpot } from './lamps';
-import { SFP, cages, dustPlug } from './sfp';
+import { SFP, cages, copperModule, dustPlug } from './sfp';
 import {
   EARS,
   FONT,
@@ -21,7 +21,10 @@ import {
 } from './parts';
 import type * as partsTypes from './parts';
 
-const COLS = RACK_SWITCH.copper.ports / 2,
+/** The copper ports, and all of them. */
+export const COPPER_PORTS = RACK_SWITCH.copper.ports,
+  PORTS = COPPER_PORTS + RACK_SWITCH.cages.ports;
+const COLS = COPPER_PORTS / 2,
   PITCH = 14.1,
   /** The first jack column's middle, and the gap between the two blocks of six columns. */
   X0 = -118,
@@ -65,7 +68,7 @@ function jacks(g: Group, L: partsTypes.Looks): void {
 /** Every light: for each copper port its link and its traffic light in the jack's own two windows, one for each cage, then the four of the switch itself. */
 export function switchLamps(): LampSpot[] {
   const out: LampSpot[] = [];
-  for (let p = 0; p < RACK_SWITCH.copper.ports; p++) {
+  for (let p = 0; p < COPPER_PORTS; p++) {
     const { x, y, up } = portAt(p),
       s = up ? -1 : 1;
     for (const side of [-1, 1]) {
@@ -73,7 +76,7 @@ export function switchLamps(): LampSpot[] {
     }
   }
   for (let k = 0; k < RACK_SWITCH.cages.ports; k++) {
-    const { x, up } = portAt(RACK_SWITCH.copper.ports + k);
+    const { x, up } = portAt(COPPER_PORTS + k);
     out.push({ x: x + (up ? -3 : 3), y: (ROWS[0] + ROWS[1]) / 2, z: EARS.t + 0.2, w: 2.6, h: 1.6 });
   }
   for (let k = 0; k < STATUS.length; k++) {
@@ -82,7 +85,7 @@ export function switchLamps(): LampSpot[] {
   return out;
 }
 /** The first status light among the lamps. */
-export const STATUS_AT = RACK_SWITCH.copper.ports * 2 + RACK_SWITCH.cages.ports;
+export const STATUS_AT = COPPER_PORTS * 2 + RACK_SWITCH.cages.ports;
 
 /** The print: the ports' numbers over the jacks and under them, the cages', the words at the status lights. */
 function print(g: Group): void {
@@ -99,7 +102,7 @@ function print(g: Group): void {
       };
       c.textAlign = 'center';
       c.font = `600 ${2.9 * px}px ${FONT}`;
-      for (let p = 0; p < RACK_SWITCH.copper.ports + RACK_SWITCH.cages.ports; p++) {
+      for (let p = 0; p < PORTS; p++) {
         const { x, up } = portAt(p);
         say(String(p + 1), x, up ? 36.2 : 4.6);
       }
@@ -113,18 +116,26 @@ function print(g: Group): void {
   g.add(decal(face([x0, x1], [0, 42]), mm(EARS.t) + 1, decalMat(map, { cut: true, rough: 0.6 })));
 }
 
-/** The front's parts on the ears' plate: the jacks, the cages with their dust plugs where `empty` says so, the badge, the console port, the vents at the right. */
-export function switchFront(L: partsTypes.Looks, empty: readonly number[]): Group {
+/** What is in the cages, by port: a dust plug (`empty`), a copper module. An optical module comes with its lead (`plugs.ts`). */
+export interface Cages {
+  empty?: readonly number[];
+  copper?: readonly number[];
+}
+
+/** The front's parts on the ears' plate: the jacks, the cages with what is in them, the badge, the console port, the vents at the right. */
+export function switchFront(L: partsTypes.Looks, { empty = [], copper = [] }: Cages): Group {
   const g = new Group(),
     z = mm(EARS.t) + 1,
     row = jackRow();
   jacks(g, L);
-  const spots = [0, 1, 2, 3].map((k) => portAt(RACK_SWITCH.copper.ports + k));
+  const spots = [0, 1, 2, 3].map((k) => portAt(COPPER_PORTS + k));
   cages(g, spots, { z: EARS.t, L });
-  for (const p of empty) {
-    const { x, y } = portAt(p),
-      plug = dustPlug();
-    plug.position.set(mm(x), mm(y), mm(EARS.t + 0.8));
+  for (const [p, plug] of [
+    ...empty.map((k) => [k, dustPlug()] as const),
+    ...copper.map((k) => [k, copperModule()] as const),
+  ]) {
+    const { x, y, z: cage } = portAt(p);
+    plug.position.set(mm(x), mm(y), mm(cage));
     g.add(plug);
   }
   print(g);

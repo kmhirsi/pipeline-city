@@ -27,7 +27,7 @@ export const TONES = {
 /** The west riser behind the post's flange: the first column's x and the first row's z (a server has a row, its three leads the columns). */
 const RISER = { x: -229, z: -6.5 } as const;
 export const rowZ = (j: number): number => RISER.z - PITCH * j;
-const columnX = (a: number): number => RISER.x - PITCH * a;
+export const columnX = (a: number): number => RISER.x - PITCH * a;
 
 /** Where a server and its lanes are in the rack. */
 interface Place {
@@ -157,6 +157,8 @@ export function powerLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
 
 /** Where the leads run along the back of the patch panel: the row `j`'s z, the lane `a`'s height over the panel's foot, and the punch-down blocks' face. */
 export const LACING = { z: -62, y: 9 } as const;
+/** Where the row `j` of the riser turns to the front, across. */
+export const turnX = (j: number): number => -212 + PITCH * j;
 export const PUNCH = { y: 20, z: -45.5 } as const;
 
 /** From the riser's row `j`, lane `a`, to the back of the panel's jack at `x`. */
@@ -166,7 +168,7 @@ export function alongPanel(
 ): V3[] {
   const y = foot + LACING.y + PITCH * a,
     z = rail + LACING.z - PITCH * j,
-    turn = -212 + PITCH * j;
+    turn = turnX(j);
   return [
     [turn, y, rowZ(j)],
     [turn, y, z],

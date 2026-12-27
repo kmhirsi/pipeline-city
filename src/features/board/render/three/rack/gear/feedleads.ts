@@ -121,7 +121,10 @@ function switchLead(plan: layoutTypes.GearPlan, foot: number): leadTypes.Lead[] 
       far = plug('c14', [UPRIGHT.x, yo, UPRIGHT.z], { tone: TONES.a });
     const way: V3[] = [
       [214, y, z],
-      [214, y, -14],
+      // (it hangs a little between the switch and the rear post)
+      [214, y - 9, z * 0.72],
+      [214, y - 11, z * 0.38],
+      [214, y - 2, -14],
       [246, y - 4, -34],
       [UPRIGHT.x, y - 14, -64],
       [UPRIGHT.x, yo, -76],

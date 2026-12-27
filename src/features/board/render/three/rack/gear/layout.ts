@@ -1,6 +1,6 @@
 // What stands in a rack and where, for the gear and its cables (docs/render/rack.md "The gear"): each device by its lowest unit, and the points of the room that
 // the leads go to. Pure data in mm, in the rack's frame (`plan.ts`: x across from its middle, y up from the floor, z from its rear to its front).
-import { RACKS, UNIT, rackHeight, unitY } from '../plan';
+import { CHASSIS, RACKS, UNIT, rackHeight, unitY } from '../plan';
 import type * as planTypes from '../plan';
 import { UPRIGHT } from './sizes';
 
@@ -49,12 +49,12 @@ export const FULL_PLAN: GearPlan = {
   rack: RACKS.full,
   gear: [
     { unit: 1, kind: 'battery' },
-    ...[3, 4, 5, 6, 7, 8].map((unit) => ({ unit, kind: 'blank' as const })),
-    ...[9, 11, 13, 15, 17, 19].map((unit) => ({ unit, kind: 'server' as const })),
-    ...[21, 22, 23].map((unit) => ({ unit, kind: 'blank' as const })),
-    { unit: 24, kind: 'switch' },
-    { unit: 25, kind: 'bar' },
-    { unit: 26, kind: 'panel' },
+    ...[3, 4, 5, 6, 11].map((unit) => ({ unit, kind: 'blank' as const })),
+    ...[7, 9].map((unit) => ({ unit, kind: 'server' as const, chassis: CHASSIS.short })),
+    ...[12, 14, 16, 18].map((unit) => ({ unit, kind: 'server' as const })),
+    { unit: 32, kind: 'switch' },
+    { unit: 33, kind: 'bar' },
+    { unit: 34, kind: 'panel' },
   ],
   ways: {
     a: { at: [-420, 300, -400], out: [0, 0, 1] },
@@ -66,6 +66,8 @@ export const FULL_PLAN: GearPlan = {
 /** The first device of a kind, or null. */
 export const oneOf = (plan: GearPlan, kind: GearKind): GearItem | null =>
   plan.gear.find((g) => g.kind === kind) ?? null;
+/** The name of a device's place in its rack. */
+export const keyOf = ({ kind, unit }: GearItem): string => `${kind} ${unit}`;
 /** The servers from the lowest up. */
 export const serversOf = (plan: GearPlan): GearItem[] =>
   plan.gear.filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);

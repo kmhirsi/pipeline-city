@@ -7,18 +7,22 @@ import type * as layoutTypes from './layout';
 import type * as leadTypes from './lead';
 import { leadsOf } from './leads';
 import { Loom } from './loom';
+import { FarPlugs } from './farplugs';
 import { Plugs } from './plugs';
 
 const NEAR = { rings: 72, sides: 8, per: 5 },
-  FAR = { rings: 13, sides: 3, per: 1 };
+  FAR = { rings: 12, sides: 3, per: 1 };
 /** How fast a swing dies (a second), how far a lead swings for a way of 1 a second (mm), and when it is at rest. */
 const SWING = { w: 7, reach: 9, rest: 0.05 } as const;
 
 export class RackCables {
+  /** The leads and their plugs, near (`root`) and from afar (`far`). */
   readonly root = new Group();
+  readonly far = new Group();
   readonly leads: readonly leadTypes.Lead[];
-  readonly far: Loom;
   private readonly near: Loom;
+  private readonly thin: Loom;
+  private readonly blocks: FarPlugs;
   private readonly plugs: Plugs;
   private pose: leadTypes.LeadPose;
   /** The swing of each thing that moves: its place and its speed. */
@@ -29,11 +33,14 @@ export class RackCables {
     this.pose = { servers: serversOf(plan).map(() => 0), switch: 0, battery: 0 };
     this.root.name = 'rack cables';
     this.near = new Loom(this.leads, NEAR);
-    this.far = new Loom(
+    this.thin = new Loom(
       this.leads.map((l) => ({ ...l, r: l.r * 1.25 })),
       FAR,
     );
-    this.plugs = new Plugs(this.leads.flatMap((l) => l.shape(this.pose).plugs));
+    const plugs = this.leads.flatMap((l) => l.shape(this.pose).plugs);
+    this.plugs = new Plugs(plugs);
+    this.blocks = new FarPlugs(plugs);
+    this.far.add(this.thin.mesh, this.blocks.mesh);
     this.root.add(this.near.mesh, this.plugs.root);
     this.lay(() => true);
   }
@@ -47,15 +54,18 @@ export class RackCables {
           swung = this.swung(l, way);
         any = true;
         this.near.lay(i, swung);
-        this.far.lay(i, swung);
-        this.plugs.put(i * 2, plugs[0]);
-        this.plugs.put(i * 2 + 1, plugs[1]);
+        this.thin.lay(i, swung);
+        for (const set of [this.plugs, this.blocks]) {
+          set.put(i * 2, plugs[0]);
+          set.put(i * 2 + 1, plugs[1]);
+        }
       }
     }
     if (any) {
       this.near.done();
-      this.far.done();
+      this.thin.done();
       this.plugs.done();
+      this.blocks.done();
     }
   }
 
@@ -100,7 +110,8 @@ export class RackCables {
 
   dispose(): void {
     this.near.dispose();
-    this.far.dispose();
+    this.thin.dispose();
     this.plugs.dispose();
+    this.blocks.dispose();
   }
 }

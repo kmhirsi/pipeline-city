@@ -6,6 +6,7 @@ import { inlet } from './mains';
 import { EarMount, LoosePart } from './hands';
 import type { SwitchState } from './state';
 import { STATUS_AT, switchFront, switchLamps } from './switchface';
+import type * as faceTypes from './switchface';
 import { switchInside } from './switchinside';
 import {
   UNIT,
@@ -80,14 +81,15 @@ export class RackSwitch {
   readonly lid: LoosePart;
   readonly lamps = new Lamps(switchLamps());
   inside: Group | null = null;
-  /** The finned block over the chip: the overlay takes it away. */
-  sink: Group | null = null;
+  /** The finned block over the chip. */
+  private sink: Group | null = null;
+  private isBare = false;
   rotors: Group[] = [];
   private readonly mount: EarMount;
 
   constructor(
     private readonly L: partsTypes.Looks,
-    empty: readonly number[] = [27, 26],
+    modules: faceTypes.Cages = {},
   ) {
     const shell = new Group(),
       { w, h, d, sheet } = SWITCH,
@@ -98,7 +100,7 @@ export class RackSwitch {
       block({ x: [-w / 2, w / 2], y: [0, sheet], z: [-d, 0] }, L.steel),
       block(wall, L.steel),
       block(mirrored(wall), L.steel),
-      switchFront(L, empty),
+      switchFront(L, modules),
       rear(L),
     );
     const lid = settled(lidOf(L)),
@@ -121,11 +123,20 @@ export class RackSwitch {
     }
   }
 
+  /** Without the finned block over the chip, for the overlay. */
+  bare(on: boolean): void {
+    this.isBare = on;
+    if (this.sink) {
+      this.sink.visible = !on;
+    }
+  }
+
   private build(): void {
     const { root, rotors, sink } = switchInside(this.L, -SWITCH.d);
     sink.removeFromParent();
     this.inside = settled(root);
     this.sink = settled(sink);
+    this.sink.visible = !this.isBare;
     this.inside.add(this.sink);
     this.rotors = rotors.map((r) => settled(r));
     this.root.add(this.inside);

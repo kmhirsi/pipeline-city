@@ -1624,3 +1624,11 @@ earmount
 feedleads
 patchleads
 rearleads
+armmodel
+farbody
+farplugs
+farshapes
+gearpose
+powerview
+switchroute
+switchview
