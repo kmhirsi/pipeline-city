@@ -10,6 +10,7 @@ import {
   INTC_REG,
   IRQ,
   KSLOT,
+  MMU_BASE,
   MMU_REG,
   NPU_BASE,
   NPU_STRIDE,
@@ -19,8 +20,8 @@ import {
   TPM_REG,
   VmFault,
 } from '@/core/sim/memmap';
-import { CARDS2, CARD_WAITS, LOCK, PCB, POOL, POOL3, ofSet } from './layout';
-import type { Places } from './places';
+import { CARDS2, CARD_WAITS, LOCK, MEM_WAIT, PCB, PCBS, POOL, POOL3, ofSet } from './layout';
+import { wakeIdle } from './preempt.pick';
 import type { PreemptCtx } from './types';
 
 const { CMD, OWNER } = GPU_REG;
@@ -154,8 +155,7 @@ export const cardFault3 = ({ at, curpf, lock }: PreemptCtx): string[] => [
   '  bne t4, zero, kpw4', // (gives the lock back, and `kfault`)
   `  lw t4, ${OWNER}(t1)`,
   '  beq t4, zero, kcg',
-  '  li t4, 1',
-  `  sw t4, ${CARD_WAITS}(zero)`,
+  ...(at.many === null ? ['  li t4, 1', `  sw t4, ${CARD_WAITS}(zero)`] : []),
   '  li t4, 0',
   '  j kpwait',
   'kcg:',
@@ -164,8 +164,80 @@ export const cardFault3 = ({ at, curpf, lock }: PreemptCtx): string[] => [
   '  j kpret',
 ];
 
-/** OS 3 and up, `kfreeown` with the lock: the job with the tables a1 (t2 = a1 >> 8, see `ofSet`) has ended (clobbers t3 and t4). Those who wait for its card are woken with those who wait for memory (`kmwake`); when nobody waits, no core is disturbed. */
-export const cardRelease3 = (at: Places): string[] => [
+// ---- how the programs of a server wait for a card ----
+// A server runs many jobs at once, so several wait for the same card. When its job ends, the oldest of those that wait gets the card at once and the others sleep on: were all of them woken, each would
+// take the big lock to find the card taken. A PC runs a few jobs, and its kernel wakes them with those that wait for memory.
+
+/** The end of the contexts to look at, into `reg`: OS 4 keeps it, OS 3 looks at all. */
+const contextsEnd = ({ at, thr }: PreemptCtx, reg: string): string =>
+  at.many !== null && thr ? `  lw ${reg}, ${at.many.top}(zero)` : `  li ${reg}, ${at.kernelPcb}`;
+
+/** `kpwait`: what the program waits for, into t0 (t4 = 0: a card): the address of the card's registers, or `MEM_WAIT` for memory. A PC's kernel knows only `MEM_WAIT`. */
+export const waitsForAsm = ({ at }: PreemptCtx): string[] => [
+  `  li t0, ${MEM_WAIT}`,
+  ...(at.many === null
+    ? []
+    : ['  bne t4, zero, kpw6', `  li t0, ${MMU_BASE}`, `  lw t0, ${MMU_REG.FAULT_CARD}(t0)`, 'kpw6:']),
+];
+
+/** With the lock, the card t3 is free: the oldest job that waits for it owns it from here on, and its threads may run (clobbers t0, t2, t4 and s2). `kcx` when nobody waits. */
+const passCardAsm = (ctx: PreemptCtx): string[] => [
+  '  li t0, 0', // the oldest job's tables
+  '  li t2, -1', // its place in the order of arrival
+  `  li s2, ${PCBS}`,
+  'kcp1:',
+  `  lw t4, ${PCB.WAIT}(s2)`,
+  '  bne t4, t3, kcp2',
+  `  lw t4, ${PCB.SLOT}(s2)`,
+  `  lw t4, ${KSLOT.SEQ}(t4)`,
+  '  bgeu t4, t2, kcp2',
+  '  mv t2, t4',
+  `  lw t0, ${PCB.TABLE}(s2)`,
+  'kcp2:',
+  `  addi s2, s2, ${PCB.BYTES}`,
+  contextsEnd(ctx, 't4'),
+  '  blt s2, t4, kcp1',
+  `  sw t0, ${GPU_REG.OWNER}(t3)`, // (0: nobody waits)
+  '  beq t0, zero, kcx',
+  '  srli t2, t0, 8',
+  `  sw t3, ${ofSet(ctx.at.cardOf)}(t2)`,
+  '  call kwake',
+];
+
+/**
+ * `kmwake` on a server: the contexts that wait for memory, and only those, may try again. `kwake`: those that wait for t3 and have the tables t0 (0: any). An idle core takes one of them, and wakes the
+ * next core while there are more (`preempt.pick.ts`). A core that still saves a context finds no wait, and sets it free itself. Clobbers t0 and t2 to t4.
+ */
+export const kmwakeManyAsm = (ctx: PreemptCtx): string[] => [
+  'kmwake:',
+  `  lw t2, ${POOL3.WAITS}(zero)`,
+  '  beq t2, zero, kfo6',
+  `  sw zero, ${POOL3.WAITS}(zero)`,
+  `  li t3, ${MEM_WAIT}`,
+  '  li t0, 0',
+  'kwake:',
+  `  li t2, ${PCBS}`,
+  'kfo5:',
+  `  lw t4, ${PCB.WAIT}(t2)`,
+  '  bne t4, t3, kfo7',
+  `  lw t4, ${PCB.TABLE}(t2)`,
+  '  beq t0, zero, 8',
+  '  bne t4, t0, kfo7',
+  `  sw zero, ${PCB.WAIT}(t2)`,
+  `  lw t4, ${PCB.CORE}(t2)`,
+  '  bne t4, t3, kfo7',
+  `  sw zero, ${PCB.CORE}(t2)`,
+  'kfo7:',
+  `  addi t2, t2, ${PCB.BYTES}`,
+  contextsEnd(ctx, 't4'),
+  '  blt t2, t4, kfo5',
+  'kwidle:', // an idle core, if there is one, looks for something to run (clobbers t2 and t3)
+  ...wakeIdle('one', 'kfo6'),
+  '  ret',
+];
+
+/** OS 3 and up, `kfreeown` with the lock: the job with the tables a1 (t2 = a1 >> 8, see `ofSet`) has ended (clobbers t3 and t4). A PC wakes those who wait for its card with those who wait for memory (`kmwake`), and no core when nobody waits. A server gives the card to the next one (`passCardAsm`). */
+export const cardRelease3 = (ctx: PreemptCtx, { at } = ctx): string[] => [
   `  li t3, ${TPM_CLOSE}`,
   '  sw a1, 0(t3)',
   `  lw t3, ${ofSet(at.cardOf)}(t2)`,
@@ -173,11 +245,15 @@ export const cardRelease3 = (at: Places): string[] => [
   `  sw zero, ${ofSet(at.cardOf)}(t2)`,
   `  li t4, ${CardCmd.Reset}`,
   `  sw t4, ${CMD}(t3)`,
-  `  sw zero, ${OWNER}(t3)`,
-  `  lw t4, ${CARD_WAITS}(zero)`,
-  `  sw zero, ${CARD_WAITS}(zero)`,
-  `  lw t3, ${POOL3.WAITS}(zero)`,
-  '  add t4, t4, t3',
-  `  sw t4, ${POOL3.WAITS}(zero)`, // (1 when only cards are waited for: one core is enough)
+  ...(at.many === null
+    ? [
+        `  sw zero, ${OWNER}(t3)`,
+        `  lw t4, ${CARD_WAITS}(zero)`,
+        `  sw zero, ${CARD_WAITS}(zero)`,
+        `  lw t3, ${POOL3.WAITS}(zero)`,
+        '  add t4, t4, t3',
+        `  sw t4, ${POOL3.WAITS}(zero)`, // (1 when only cards are waited for: one core is enough)
+      ]
+    : passCardAsm(ctx)),
   'kcx:',
 ];

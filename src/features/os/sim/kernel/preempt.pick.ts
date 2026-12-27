@@ -56,6 +56,7 @@ const kpickEnterAsm = ({ at }: PreemptCtx): string[] => [
  * (not on OS 4): the scan ends when it has seen as many jobs as run.
  */
 const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
+  ...(at.many === null ? [] : ['  li a0, -1']), // how many more can run
   '  li a2, 0', // the best PCB
   '  li a3, 2147483647', // its key
   `  li t2, ${PCBS}`,
@@ -70,6 +71,7 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   ...(thr ? [] : ['  addi a1, a1, -1']),
   `  lw t3, ${PCB.CORE}(t0)`,
   '  bne t3, zero, kpn3',
+  ...(at.many === null ? [] : ['  addi a0, a0, 1']),
   `  lw t4, ${PCB.USED}(t0)`,
   '  slli t4, t4, 1',
   ...(smp
@@ -106,6 +108,7 @@ const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx): string[] => [
   'kpp1:',
   ...scanAsm(ctx),
   '  beq a2, zero, kpnone',
+  ...(at.many === null ? [] : ['  beq a0, zero, kpp2', '  call kwidle']), // a server: an idle core takes the next one, and so on
   'kpp2:',
   `  sw a2, ${at.coreBlocks + PC_NEXT}(s1)`,
   '  addi t3, s0, 1',

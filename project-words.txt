@@ -1705,3 +1705,5 @@ memlight
 menustills
 menuview
 rackears
+kwake
+kwidle
