@@ -4,7 +4,7 @@ import { CARD_LEN } from '@/core/render/accelart';
 import { COVERS, overM2 } from '@/features/board/sim/removal';
 import { BAY_SHADE } from '@/features/board/sim/airflow';
 import { frontFanRects } from '@/features/room/render/desk/props/case';
-import { BOARD_TIERS, CASE_TIERS, specsOfKind } from '@/features/board/sim/specs';
+import { PC_BOARDS, PC_CASES, specsOfKind } from '@/features/board/sim/specs';
 import { geoOf } from '../layout/boardlayout';
 import { BD, GUTTER_X, LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../layout/layout';
 import { m2Stick } from '../layout/pins';
@@ -42,7 +42,7 @@ afterEach(() => {
 
 function assert_a_card_covers_the_next_PCIe_slot_when_its_cooler(): void {
   const FINGER = 15 * 23;
-  for (let t = 1; t < BOARD_TIERS.length; t++) {
+  for (let t = 1; t < PC_BOARDS.length; t++) {
     const { pcie } = geoOf(t),
       pitch = must(pcie[1]).y - must(pcie[0]).y;
     for (const kind of ['gpu', 'npu', 'nic'] as const) {
@@ -61,7 +61,7 @@ function assert_a_card_covers_the_next_PCIe_slot_when_its_cooler(): void {
 }
 
 function assert_a_NIC_s_jacks_stand_13_5_mm_up_its_top_face_toward(): void {
-  for (let t = 1; t < BOARD_TIERS.length; t++) {
+  for (let t = 1; t < PC_BOARDS.length; t++) {
     const { pcie } = geoOf(t),
       pitch = must(pcie[1]).y - must(pcie[0]).y;
     for (const kind of ['gpu', 'npu'] as const) {
@@ -93,9 +93,9 @@ function recordM2Overlaps(
 }
 
 function assert_the_cards_whose_coolers_stand_over_an_M_2_stick_(): void {
-  for (let t = 2; t < BOARD_TIERS.length; t++) {
+  for (let t = 2; t < PC_BOARDS.length; t++) {
     const g = geoOf(t),
-      widths = must(BOARD_TIERS[t]).pcieWidths,
+      widths = must(PC_BOARDS[t]).pcieWidths,
       found: string[] = [],
       rule: string[] = [];
     for (const s of [...specsOfKind('gpu'), ...specsOfKind('npu'), ...specsOfKind('nic')]) {
@@ -116,7 +116,7 @@ function assert_the_cards_whose_coolers_stand_over_an_M_2_stick_(): void {
 function assert_each_CPU_RAM_cooler_and_card_fits_the_board_tier(): void {
   for (const k of ['cpu', 'ram', 'cooler', 'gpu', 'npu', 'nic', 'storage', 'tpm', 'vrm-sink', 'ram-sink'] as const) {
     for (const s of specsOfKind(k)) {
-      const tiers = BOARD_TIERS.filter(
+      const tiers = PC_BOARDS.filter(
         (b) =>
           or(b.slots[s.slot], 0) > 0 && (s.pcieWidth === undefined || b.pcieWidths.some((w) => w >= must(s.pcieWidth))),
       );
@@ -129,20 +129,20 @@ function assert_every_card_is_shorter_than_the_board_and_its_cas(): void {
   for (const s of [...specsOfKind('gpu'), ...specsOfKind('npu')]) {
     expect(CARD_LEN[s.visual]).toBeGreaterThan(0);
   }
-  for (const b of BOARD_TIERS) {
-    expect(CASE_TIERS.some((c) => c.maxBoard >= b.tier)).toBe(true);
+  for (const b of PC_BOARDS) {
+    expect(PC_CASES.some((c) => c.maxBoard >= b.tier)).toBe(true);
   }
 }
 
 function assert_every_standing_card_is_lower_than_the_glass_and_(): void {
-  for (let t = 0; t < BOARD_TIERS.length; t++) {
+  for (let t = 0; t < PC_BOARDS.length; t++) {
     setLayoutTier(t, t);
     const glass = CASE_Z + CASE_D;
     for (const kind of ['gpu', 'npu', 'nic'] as const) {
       expect(card3d.HINGE_Z + card3d.STAND[kind], `${kind} in case ${t}`).toBeLessThan(glass - 200);
     }
     for (const s of [...specsOfKind('gpu'), ...specsOfKind('npu'), ...specsOfKind('nic')]) {
-      if (!must(BOARD_TIERS[t]).pcieWidths.some((w) => w >= or(s.pcieWidth, 1))) {
+      if (!must(PC_BOARDS[t]).pcieWidths.some((w) => w >= or(s.pcieWidth, 1))) {
         continue;
       }
       expect(BD.x + card3d.cardReach(s.kind, s.visual).len, `${s.id} on board ${t}`).toBeLessThan(GUTTER_X - 40);
@@ -152,7 +152,7 @@ function assert_every_standing_card_is_lower_than_the_glass_and_(): void {
 }
 
 function assert_the_share_of_each_front_fan_a_drive_in_the_main_(): void {
-  for (let t = 0; t < CASE_TIERS.length; t++) {
+  for (let t = 0; t < PC_CASES.length; t++) {
     setLayoutTier(t, t);
     const fans = frontFanRects();
     for (const hdd of [true, false]) {

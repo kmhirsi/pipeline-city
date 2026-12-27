@@ -2,19 +2,10 @@
 
 import { BOARD_TIERS, PCIE_POWER_MIN_TIER, PCIE_SLOT_W, cardLeads, getSpec, pcieLabel } from './specs';
 import type * as specsTypes from './specs';
-import {
-  boardSlots,
-  deviceSpec,
-  fittedRadiator,
-  freeSlots,
-  installedPsu,
-  pcieLeadsNeeded,
-  ratedLoadW,
-  slotAccepts,
-  slotFits,
-  slotRefusal,
-} from './board';
+import { boardSlots, deviceSpec, fittedRadiator, freeSlots, isServer } from './board';
 import type * as boardTypes from './board';
+import { installedSupplies, pcieLeadsHave, pcieLeadsNeeded, ratedLoadW, supplyWatts } from './boardPower';
+import { otherMachine, slotAccepts, slotFits, slotRefusal } from './slotFit';
 
 /** What `install` checks besides the shape of the part, and optionally which slot to use. */
 export interface InstallOpts {
@@ -34,6 +25,10 @@ const installArgs = (slotOrOpts?: string | InstallOpts): { slotId?: string | und
     : { slotId: slotOrOpts?.slotId, power: slotOrOpts?.power !== false };
 
 function noFreeSlotReason(board: boardTypes.Board, spec: specsTypes.DeviceSpec): string {
+  const other = otherMachine(isServer(board), spec);
+  if (other !== null) {
+    return other;
+  }
   const all = boardSlots(board).filter((s) => slotAccepts(s.type, spec.slot)),
     total = all.length,
     wide = all.filter((s) => slotFits(s, spec)).length;
@@ -47,6 +42,10 @@ function noFreeSlotReason(board: boardTypes.Board, spec: specsTypes.DeviceSpec):
   if (total === 0) {
     return `this board has no ${spec.slot} slot for ${spec.name}`;
   }
+  const [first] = all;
+  if (wide === 0 && first && (first.ecc === true || first.short === true || first.type === 'drive-bay')) {
+    return slotRefusal(first, spec) ?? `no slot for ${spec.name}`;
+  }
   if (wide === 0) {
     return `no ${spec.slot} slot on this board is wide enough for ${spec.name} (needs ${pcieLabel(spec.pcieWidth ?? 1)}, the widest is ${pcieLabel(Math.max(...all.map((s) => s.width ?? 0)))})`;
   }
@@ -54,32 +53,27 @@ function noFreeSlotReason(board: boardTypes.Board, spec: specsTypes.DeviceSpec):
 }
 
 function powerRefusal(board: boardTypes.Board, spec: specsTypes.DeviceSpec): string | null {
+  const supplies = installedSupplies(board),
+    fitted = supplyWatts(supplies);
   if ((spec.kind === 'gpu' || spec.kind === 'npu') && cardLeads(spec) > 0) {
     // The card draws more than the slot's share (PCIE_SLOT_W): it needs PCIe power leads, and the board needs a connector for them.
     if (board.tier < PCIE_POWER_MIN_TIER) {
       return `${spec.name} draws ${spec.loadW} W, more than a PCIe slot gives (${PCIE_SLOT_W} W), and this board has no PCIe power connector`;
     }
     const need = pcieLeadsNeeded(board) + cardLeads(spec),
-      psu = installedPsu(board);
-    if (psu && psu.spec.pcieLeads < need) {
-      return `${spec.name} brings the cards to ${need} PCIe power lead${need === 1 ? '' : 's'} but the PSU has ${psu.spec.pcieLeads}`;
+      have = pcieLeadsHave(board);
+    if (supplies.length > 0 && have < need) {
+      return `${spec.name} brings the cards to ${need} PCIe power lead${need === 1 ? '' : 's'} but the PSU has ${have}`;
     }
   }
   if (spec.kind === 'psu') {
-    const need = ratedLoadW(board);
-    if (spec.watts < need) {
-      return `${spec.name} gives ${spec.watts} W but installed parts need ${need} W`;
-    }
-    return null;
+    // (a server's supplies share the load)
+    const need = ratedLoadW(board),
+      watts = fitted + spec.watts;
+    return watts < need ? `${spec.name} gives ${spec.watts} W but installed parts need ${need} W` : null;
   }
-  const psu = installedPsu(board);
-  if (psu) {
-    const need = ratedLoadW(board, spec);
-    if (need > psu.spec.watts) {
-      return `PSU gives ${psu.spec.watts} W but parts would need ${need} W`;
-    }
-  }
-  return null;
+  const need = ratedLoadW(board, spec);
+  return supplies.length > 0 && need > fitted ? `PSU gives ${fitted} W but parts would need ${need} W` : null;
 }
 
 /**
@@ -191,6 +185,14 @@ export function upgradeBoard(board: boardTypes.Board, tier: number): boardTypes.
   const nextTier = BOARD_TIERS[tier];
   if (nextTier === undefined) {
     return { ok: false, reason: `unknown board tier ${tier}` };
+  }
+  if ((nextTier.server === true) !== isServer(board)) {
+    return {
+      ok: false,
+      reason: isServer(board)
+        ? `the ${nextTier.name} board is a desktop board: a server takes a server board`
+        : `the ${nextTier.name} goes into a rack chassis, not into a PC case`,
+    };
   }
   // A dead board may be replaced by one of the same tier.
   if (tier === board.tier && board.burnt !== true) {

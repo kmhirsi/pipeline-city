@@ -1,6 +1,6 @@
 // A job on the machine: power off, take out what stands in the way, do it, put the rest back.
 import { buildGraph, devNode, removalPlan } from '@/features/board/sim/removal';
-import { boardSlots, freeSlots, slotAccepts, slotFits } from '@/features/board/sim/board';
+import { boardSlots, freeSlots, slotAccepts, slotFits } from '@/features/board/sim';
 import { getSpec } from '@/features/board/sim/specs';
 import { netKindOf } from '@/features/board/sim/buildnet';
 import { standing } from '@/features/board/sim/alerts/track';

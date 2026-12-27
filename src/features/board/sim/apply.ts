@@ -2,11 +2,12 @@
 
 import { createEngine } from '../../cpu/sim/engines';
 import type * as enginesTypes from '../../cpu/sim/engines';
-import { GPU_PORTS, KERNEL_SECONDARY, NPU_PORTS, STORAGE_PORTS } from '@/core/sim/memmap';
+import { DRIVE_BAYS, GPU_PORTS, KERNEL_SECONDARY, NPU_PORTS, STORAGE_PORTS } from '@/core/sim/memmap';
 import type { Machine, MachineConfig } from '@/core/sim/machine';
 import type { Rate } from '@/core/sim/hw/clock';
 import type { DramSettings } from '@/features/memory/sim/dram';
-import { findDevices, specOfDevice } from './board';
+import { findDevices, isServer, specOfDevice } from './board';
+import { workingCpus } from './boardPower';
 import type * as boardTypes from './board';
 import { requireDefined } from './requireDefined';
 import type * as specsTypes from './specs';
@@ -25,6 +26,9 @@ function working(
   board: boardTypes.Board,
   kind: 'cpu' | 'ram' | 'display' | 'storage' | 'gpu' | 'npu' | 'tpm' | 'helper',
 ): boardTypes.InstalledDevice[] {
+  if (kind === 'cpu') {
+    return workingCpus(board);
+  }
   return findDevices(board, kind).filter((d) => d.burnt !== true);
 }
 
@@ -73,8 +77,12 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
   set('cpu', 'cpu');
   set('display', 'display');
   set('ram', 'ram');
+  const server = isServer(board);
+  if (server) {
+    machine.clock.setRate('display', clockToRate(1)); // (no monitor: the management controller takes what the machine prints)
+  }
   // Storage ports: one clock domain per storage slot, driven by the drive installed there (0 when empty or burnt).
-  for (const slot of STORAGE_PORTS) {
+  for (const slot of server ? DRIVE_BAYS : STORAGE_PORTS) {
     if (!machine.clock.hasDomain(slot)) {
       continue;
     }

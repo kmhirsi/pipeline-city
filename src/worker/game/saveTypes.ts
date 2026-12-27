@@ -1,5 +1,6 @@
 // The shapes of a save, current and old. save.ts re-exports the ones other files use.
 
+/* oxlint-disable import/max-dependencies -- the save gathers one type from each feature */
 import type * as boardSim from '../../features/board/sim';
 import type { SavedBusiness } from '../../features/business/sim/types';
 import type * as contractBook from '../../features/economy/sim/contracts';
@@ -9,6 +10,7 @@ import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
 import type { PortTable } from '../../features/network/sim/ports';
 import type { Progress } from './saveProgress';
+import type { SavedSite } from './site/siteSave';
 import type { MachineInfo } from './typesFleet';
 
 /** A key (job) as seeds/params only; the program is regenerated on load. */
@@ -196,6 +198,8 @@ export interface SaveV6 {
   business?: SavedBusiness;
   /** The machines after the first one, whose fields are those above (docs/SAVE.md "Machines"). Optional and additive, no version bump: absent means one PC. */
   machines?: SavedMachine[];
+  /** The racks and their gear (docs/SAVE.md "The room"). Optional and additive, no version bump: absent means no rack. */
+  site?: SavedSite;
   /** What the business keeps about its machines. Optional and additive: there when `machines` is, or when something in it is not the default. */
   fleet?: SavedFleet;
 }

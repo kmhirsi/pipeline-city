@@ -19,6 +19,7 @@ import {
   isCard,
 } from './thermalCore';
 import type * as thermalCoreTypes from './thermalCore';
+import type { ServerAir } from './serverAir';
 import { ensure } from './thermalStepSupport';
 import type * as thermalStepSupportTypes from './thermalStepSupport';
 
@@ -35,21 +36,26 @@ export function caseAir(input: {
   fans: thermalCoreTypes.FanPower;
   airW: number;
   effLive: boolean;
+  /** A server's own air (`serverAir.ts`), in place of the case's fans. */
+  wind?: ServerAir | null;
 }): {
   air: Record<airflowTypes.AirZoneId, airflowTypes.ZoneAir>;
   caseRiseC: number;
   airOf: (kind: specsTypes.DeviceKind) => { k: number; rise: number };
 } {
-  const air = zoneAir({
-    tier: input.board.caseTier,
-    turning: input.fans.mounts,
-    caseFans: input.fans.caseFans,
-    cardW: input.airW,
-    heatPerW: CASE_HEAT_C_PER_W,
-    flowOf: input.fans.mountFlow,
-    shade: cageShade(input.board.caseTier, bayDrives(input.board)),
-  });
-  const caseRiseC = input.fans.mounts ? (air.north.riseC + air.bay.riseC) / 2 : CASE_HEAT_C_PER_W * input.airW;
+  const air =
+    input.wind?.air ??
+    zoneAir({
+      tier: input.board.caseTier,
+      turning: input.fans.mounts,
+      caseFans: input.fans.caseFans,
+      cardW: input.airW,
+      heatPerW: CASE_HEAT_C_PER_W,
+      flowOf: input.fans.mountFlow,
+      shade: cageShade(input.board.caseTier, bayDrives(input.board)),
+    });
+  const caseRiseC =
+    input.fans.mounts || input.wind ? (air.north.riseC + air.bay.riseC) / 2 : CASE_HEAT_C_PER_W * input.airW;
   const meanFans = AIR_ZONES.reduce((a, z) => a + air[z].fans, 0) / AIR_ZONES.length;
   const airOf = (kind: specsTypes.DeviceKind) => {
     const z = zoneOf(kind);
@@ -88,6 +94,14 @@ export function coolerCoeff(input: {
   return { coolerK, cpuAir, loop, loopK };
 }
 
+/** How fast the part's fan turns: a card's by its own heat, a server's fan with the wall. */
+function fanOf(spec: specsTypes.DeviceSpec, tempC: number, wind: ServerAir | null): number {
+  if (spec.kind === 'fan') {
+    return wind?.speed ?? 0;
+  }
+  return (spec.thermal.fanPerC ?? 0) > 0 ? cardFan(tempC, spec.thermal.throttleC) : 0;
+}
+
 export function stepDeviceTemps(input: {
   board: boardTypes.Board;
   model: thermalStepSupportTypes.ThermalRuntime;
@@ -96,7 +110,8 @@ export function stepDeviceTemps(input: {
   powerOf: thermalStepSupportTypes.PowerOf;
   airOf: (kind: specsTypes.DeviceKind) => { k: number; rise: number };
   air: Record<airflowTypes.AirZoneId, airflowTypes.ZoneAir>;
-  coolerK: number;
+  coolerK: (cpu: boardTypes.InstalledDevice) => number;
+  wind: ServerAir | null;
   therm: Map<string, number>;
 }): { cpus: { st: thermalCoreTypes.DeviceThermal; mass: number }[]; partsW: number } {
   const cpus: { st: thermalCoreTypes.DeviceThermal; mass: number }[] = [];
@@ -108,22 +123,20 @@ export function stepDeviceTemps(input: {
     partsW += p.w;
     const heat = p.w * spec.heatFactor;
     const around = input.airOf(spec.kind);
-    st.fan =
-      input.effLive && d.burnt !== true && (spec.thermal.fanPerC ?? 0) > 0
-        ? cardFan(st.tempC, spec.thermal.throttleC)
-        : 0;
+    st.fan = input.effLive && d.burnt !== true ? fanOf(spec, st.tempC, input.wind) : 0;
     const cardAir = isCard(spec.kind) ? CARD_FAN_AIR_MIN + (1 - CARD_FAN_AIR_MIN) * input.air.cards.flow : 1;
     const k =
       spec.thermal.passive +
       around.k +
-      (spec.kind === 'cpu' ? input.coolerK : 0) +
+      (spec.kind === 'cpu' ? input.coolerK(d) : 0) +
       st.fan * (spec.thermal.fanPerC ?? 0) * cardAir;
     st.powerW = p.w;
     st.heatW = heat;
     if (spec.kind === 'cpu') {
       cpus.push({ st, mass: spec.thermal.mass });
     }
-    st.tempC += (heat - k * (st.tempC - (AMBIENT_C + (isCard(spec.kind) ? 0 : around.rise)))) / spec.thermal.mass;
+    st.tempC +=
+      (heat - k * (st.tempC - (AMBIENT_C + (isCard(spec.kind) && !input.wind ? 0 : around.rise)))) / spec.thermal.mass;
     st.effClock = p.clk;
     finishDeviceTemp({ st, d, spec, therm: input.therm });
   }

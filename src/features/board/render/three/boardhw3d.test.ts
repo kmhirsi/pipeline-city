@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
-import { BOARD_TIERS } from '../../sim/specs';
+import { PC_BOARDS } from '../../sim/specs';
 import { IO_PORTS } from '../layout/boardlayout';
 import { BR } from '../layout/layout';
 import { fitted } from '../layout/ioPorts';
@@ -15,7 +15,7 @@ function must<T>(value: T): NonNullable<T> {
 }
 
 describe('the rear connectors behind the shield', () => {
-  describe.each([...BOARD_TIERS.entries()])('board tier %i', (tier, spec) => {
+  describe.each([...PC_BOARDS.entries()])('board tier %i', (tier, spec) => {
     const feat = spec.features,
       shells = ioShells(feat, tier);
     const assert_x_every_shell_goes_through_the_rear_wall_s_I_O_o = (): void => {

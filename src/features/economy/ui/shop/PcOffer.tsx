@@ -15,18 +15,26 @@ const LINES = [
   'Clients you send to PC 2 come twice as often.',
 ];
 
-export function PcOffer(): JSX.Element {
+interface OfferCardProps {
+  id: string;
+  name: string;
+  sub: string;
+  lines: readonly string[];
+}
+
+/** The card of a whole thing (a PC, a rack, a server): its picture and what you get. */
+export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element {
   return (
-    <div class="statcard" aria-label={SECOND_PC.name}>
+    <div class="statcard" aria-label={name}>
       <header class="sc-head">
-        <PartArt id={SECOND_PC.id} size={96} />
+        <PartArt id={id} size={96} />
         <div class="sc-title">
-          <b>{SECOND_PC.name}</b>
-          <span class="mute">A whole PC, for your desk</span>
+          <b>{name}</b>
+          <span class="mute">{sub}</span>
         </div>
       </header>
       <ul class="sc-lines">
-        {LINES.map((text) => (
+        {lines.map((text) => (
           <li key={text}>
             <Icon name="check" size={13} /> {text}
           </li>
@@ -35,3 +43,7 @@ export function PcOffer(): JSX.Element {
     </div>
   );
 }
+
+export const PcOffer = (): JSX.Element => (
+  <OfferCard id={SECOND_PC.id} name={SECOND_PC.name} sub="A whole PC, for your desk" lines={LINES} />
+);

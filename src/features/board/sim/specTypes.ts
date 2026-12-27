@@ -22,7 +22,13 @@ export type SlotType =
   | 'tpm'
   | 'helper'
   | 'radiator'
-  | 'fan';
+  | 'fan'
+  // A server's own (docs/SERVER_RACK.md): the processor's socket and the heatsink over it, and the bays that a part slides into while the machine runs.
+  | 'socket-s'
+  | 'heatsink-s'
+  | 'psu-bay'
+  | 'fan-bay'
+  | 'drive-bay';
 
 export type DeviceKind =
   | 'cpu'
@@ -41,8 +47,8 @@ export type DeviceKind =
   | 'radiator'
   | 'fan';
 
-/** The standard fan sizes, mm: a fan fits only a spot of its own size (a case mount, a heatsink's fan spot). */
-export type FanSize = 40 | 92 | 120 | 140;
+/** The standard fan sizes, mm: a fan fits only a spot of its own size (a case mount, a heatsink's fan spot). 80 is the server's fan wall. */
+export type FanSize = 40 | 80 | 92 | 120 | 140;
 
 /** What a PCIe slot can give a card on its own (W). A card that draws more takes PCIe power leads, `cardLeads` (docs/ACCEL.md). */
 export const PCIE_SLOT_W = 75;

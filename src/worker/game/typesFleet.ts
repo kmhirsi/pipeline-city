@@ -2,6 +2,7 @@
 
 import type { Need } from '../../features/economy/sim/levels';
 import type { ClientType } from '../../features/network/sim/ports';
+import type { RackId } from './site/racks';
 import type { Phase } from './types';
 
 /** A desktop PC stands on the desk, a server in the rack. */
@@ -12,6 +13,11 @@ export interface MachineInfo {
   id: number;
   kind: MachineKind;
   name: string;
+}
+
+/** The machine to make: with a `chassis` (its case tier) a server, with no board of a PC in between. */
+export interface NewMachine extends MachineInfo {
+  chassis?: number | undefined;
 }
 
 export interface MachineWarning {
@@ -39,4 +45,6 @@ export interface MachineSummary extends MachineInfo {
   /** The types it can serve, but slowly: it does not have the part that is made for their work. Empty while it is the only machine. */
   slow: ClientType[];
   warnings: MachineWarning[];
+  /** A server in a rack: which one, and its lowest unit. */
+  rack?: { id: RackId; unit: number };
 }

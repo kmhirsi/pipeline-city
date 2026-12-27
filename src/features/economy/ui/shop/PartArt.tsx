@@ -1,11 +1,13 @@
+/* oxlint-disable import/max-dependencies -- the one place that finds the drawing of every kind of item */
 import type { JSX } from 'preact';
 import * as boardSim from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
 import { rem } from '@/core/ui/kit/units';
 import { thumbOf, thumbsVersion } from '@/features/board/render/thumbs';
-import { SECOND_PC } from '../../sim/machineOffers';
+import { RACK_OFFERS, SECOND_PC } from '../../sim/machineOffers';
 import { PlanPlate, RouterArt } from './art/network';
+import { RackArt } from './art/rack';
 import { specArt } from './art/specArt';
 import { Board, OsDisc } from './art/system';
 
@@ -17,6 +19,10 @@ const VB = { w: 120, h: 84 };
 
 /** The drawing for an id (a board tier, an OS, a router, an ISP plan or a device); null for an unknown one. */
 function bodyOf(id: string): JSX.Element | null {
+  const rack = RACK_OFFERS.find((o) => o.id === id);
+  if (rack !== undefined) {
+    return <RackArt offer={rack} />;
+  }
   const bm = /^board(?<tier>\d+)$/u.exec(id);
   if (bm !== null) {
     return <Board tier={Number(bm[1])} />;

@@ -7,7 +7,7 @@ export { JOB_CLASSES, jobClass, classOfTemplate } from './levelsClasses';
 export type { Caps } from './levelsNeed';
 export { NO_CAPS, describeNeed, needsMet } from './levelsNeed';
 export type { ItemInfo } from './levelsTable';
-export { LEVELS, MAX_LEVEL, START_CRATE, isPlannedItem, unlockLevelOf, itemInfo } from './levelsTable';
+export { LEVELS, MAX_LEVEL, START_CRATE, unlockLevelOf, itemInfo } from './levelsTable';
 export type { LevelRowSnap } from './levelsProgress';
 export {
   pointsFor,

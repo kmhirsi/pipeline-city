@@ -20,6 +20,13 @@ export const STORAGE_PORTS: readonly string[] = [
   'sata6',
   'sata7',
 ];
+/** A server's drive bays, which stand at the same addresses in their own order: it has no other storage slots. */
+export const DRIVE_BAYS: readonly string[] = Array.from({ length: 16 }, (_, k) => `drive-bay${k}`);
+/** The storage port of a slot, or -1 for a slot with none. */
+export const storagePortNo = (slot: string): number => {
+  const bay = DRIVE_BAYS.indexOf(slot);
+  return bay === -1 ? STORAGE_PORTS.indexOf(slot) : bay;
+};
 /** A block is 64 words. */
 export const BLOCK_BYTES = 256;
 

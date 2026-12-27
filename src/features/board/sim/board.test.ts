@@ -18,8 +18,8 @@ import {
   upgradeBoard,
 } from './index';
 import type * as simTypes from './index';
-import { pcieLeadsNeeded } from './board';
-import { BOARD_TIERS, DEVICE_SPECS, PCIE_SLOT_W, cardLeads } from './specs';
+import { pcieLeadsNeeded } from './boardPower';
+import { DEVICE_SPECS, PC_BOARDS, PCIE_SLOT_W, cardLeads } from './specs';
 import type * as specsTypes from './specs';
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
@@ -283,7 +283,7 @@ function stepUntilHalted(engine: { halted: boolean; step: () => unknown }, max: 
 }
 
 /** How many slots of `type` a board tier has. */
-const slotsOf = (t: (typeof BOARD_TIERS)[number], type: 'tpm' | 'pcie'): number => t.slots[type] ?? 0;
+const slotsOf = (t: (typeof PC_BOARDS)[number], type: 'tpm' | 'pcie'): number => t.slots[type] ?? 0;
 
 /** A writable view of the spec table, for the made-up parts the accelerator tests add. */
 const SPECS: Record<string, specsTypes.DeviceSpec> = DEVICE_SPECS;
@@ -458,7 +458,7 @@ describe('accelerator slots', () => {
   });
 
   it('the TPM header exists on Mainstream and Enthusiast only', () => {
-    expect(BOARD_TIERS.map((t) => slotsOf(t, 'tpm'))).toStrictEqual([0, 0, 1, 1]);
+    expect(PC_BOARDS.map((t) => slotsOf(t, 'tpm'))).toStrictEqual([0, 0, 1, 1]);
   });
 
   it('a TPM goes in the header, and Starter and Basic refuse it', () => {
@@ -527,7 +527,7 @@ const widths = (b: simTypes.Board) =>
 
 describe('PCIe slot widths', () => {
   it('each tier lists a width per pcie slot, widest first', () => {
-    for (const t of BOARD_TIERS) {
+    for (const t of PC_BOARDS) {
       expect(t.pcieWidths).toHaveLength(slotsOf(t, 'pcie'));
       expect(t.pcieWidths.toSorted((a, b) => b - a)).toStrictEqual(t.pcieWidths);
     }

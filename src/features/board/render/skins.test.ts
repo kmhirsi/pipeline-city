@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_TIERS } from '../sim/specs';
+import { PC_BOARDS } from '../sim/specs';
 import { SKINS, skinOf, slotArmour } from './skins';
 
 describe('board skins', () => {
   it('gives every board tier a skin of its own: no two tiers share a mask', () => {
-    expect(SKINS).toHaveLength(BOARD_TIERS.length);
+    expect(SKINS).toHaveLength(PC_BOARDS.length);
     expect(new Set(SKINS.map((s) => s.mask[0])).size).toBe(SKINS.length);
     expect(new Set(SKINS.map((s) => s.mask[1])).size).toBe(SKINS.length);
   });

@@ -19,6 +19,7 @@ import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, PurchaseSnap, Slo
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
 import type { ContractsSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap } from './typesNet';
+import type { SnapSite } from './typesSite';
 
 export type {
   BoardSnap,
@@ -279,6 +280,10 @@ export interface Snapshot {
   declined: number;
   /** POST (cold boot) time of the machine as built, in ticks. */
   postTicks: number;
+
+  // ---- the room (docs/SERVER_RACK.md; additive) ----
+  /** The racks and their gear; absent before the first rack. */
+  site?: SnapSite;
 
   // ---- network (docs/NETWORK.md; additive) ----
   net: NetSnap;

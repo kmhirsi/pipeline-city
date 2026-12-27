@@ -1,6 +1,7 @@
-import { boardSlots, createBoard, slotAccepts } from './board';
+import { boardSlots, caseHolds, createBoard, isServer } from './board';
 import type * as boardTypes from './board';
 import { withMonitor } from './deskmonitor';
+import { slotAccepts } from './slotFit';
 import { CASE_TIERS, getSpec } from './specs';
 import type * as specsTypes from './specs';
 
@@ -49,9 +50,8 @@ function isFanDevice(d: boardTypes.InstalledDevice): boolean {
   return getSpec(d.spec)?.kind === 'fan';
 }
 
-/** Rebuild and validate a board from JSON (unknown specs, bad slots, duplicates throw). */
-export function boardFromJson(json: BoardJson): boardTypes.Board {
-  // an older save has no case: it sits in the smallest one that holds its board
+/** The board in its case, with no parts. An older save has no case: it sits in the smallest one that holds its board. */
+function bareBoard(json: BoardJson): boardTypes.Board {
   const board = createBoard(json.tier);
   // (the save lists the desk's monitor; a save that lacks it gets it at the end)
   board.devices = [];
@@ -60,7 +60,16 @@ export function boardFromJson(json: BoardJson): boardTypes.Board {
       throw new Error(`save: unknown case tier ${json.caseTier}`);
     }
     board.caseTier = Math.max(json.caseTier, board.caseTier);
+    if (!caseHolds(board, board.tier)) {
+      throw new Error(`save: case ${json.caseTier} does not hold board ${json.tier}`);
+    }
   }
+  return board;
+}
+
+/** Rebuild and validate a board from JSON (unknown specs, bad slots, duplicates throw). */
+export function boardFromJson(json: BoardJson): boardTypes.Board {
+  const board = bareBoard(json);
   const seen = new Set<string>();
   // the fans last: a heatsink's spots exist once it is in
   let slots = boardSlots(board),
@@ -93,7 +102,8 @@ export function boardFromJson(json: BoardJson): boardTypes.Board {
     }
     return n;
   };
-  board.devices = withMonitor(board.devices.toSorted((a, b) => savedOrder(a.id) - savedOrder(b.id)));
+  const inOrder = board.devices.toSorted((a, b) => savedOrder(a.id) - savedOrder(b.id));
+  board.devices = isServer(board) ? inOrder : withMonitor(inOrder);
   if (json.burnt === true) {
     board.burnt = true;
   }

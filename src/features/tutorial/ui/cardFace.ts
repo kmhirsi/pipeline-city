@@ -19,7 +19,10 @@ const GUIDE_ACTION: Record<'show' | 'ports', NonNullable<StepView['action']>> = 
   show: {
     label: 'Go to PC 2',
     run: () => {
-      focusMachine(2);
+      const pc = secondPc.secondOf(machinesView.peek().machines);
+      if (pc) {
+        focusMachine(pc.id);
+      }
     },
   },
   ports: { label: 'Open the port table', run: openPorts },
