@@ -12,7 +12,7 @@ import type { Color, Light, LightId, PointLight, RoomParts, SpotLight, WebGLRend
 export function lightGroups(room: RoomParts): { id: string; lights: Light[] }[] {
   return [
     { id: 'desk', lights: [room.lampLight] },
-    { id: 'arc', lights: [room.arc.light] },
+    { id: 'downlight', lights: [room.downlight.light] },
     { id: 'floor', lights: [room.floorLight] },
     { id: 'bedside', lights: [room.bedLight] },
     { id: 'strips', lights: room.strips.lights },
@@ -25,14 +25,14 @@ export function lightGroups(room: RoomParts): { id: string; lights: Light[] }[] 
 
 /** The lights that cast shadows, in `SHADOW_LEVELS`' order. */
 export function castersOf(room: RoomParts): (SpotLight | PointLight)[] {
-  return [room.key, room.sun, room.lampLight, room.bedLight, room.floorLight, room.arc.light];
+  return [room.key, room.sun, room.lampLight, room.bedLight, room.floorLight, room.downlight.light];
 }
 
 /** The room's lights by their name in `LIGHT_ORDER` (roomlights.ts). */
 const LIGHTS: Record<LightId, (room: RoomParts) => Light[]> = {
   key: (room) => [room.key],
   sun: (room) => [room.sun],
-  arc: (room) => [room.arc.light],
+  downlight: (room) => [room.downlight.light],
   desk: (room) => [room.lampLight],
   floor: (room) => [room.floorLight],
   bedside: (room) => [room.bedLight],

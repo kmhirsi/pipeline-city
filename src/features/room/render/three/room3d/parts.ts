@@ -2,7 +2,7 @@
 // `Room3D` is this with its public methods.
 import { Group, PointLight, RectAreaLight, SpotLight } from 'three';
 import { roomGeo } from '../../shell/room';
-import { arcLamp, sconce } from '../furniture/lamps';
+import { downlight, sconce } from '../furniture/lamps';
 import { shelfStrips } from '../furniture/strips';
 import { pictureLight } from '../furniture/walls';
 import { LANTERN, NEON_WASH, kelvin } from '../palette';
@@ -120,8 +120,8 @@ export class RoomParts {
   /** The picture light over the print and the sconce by the door (they come on as night falls). */
   picture = pictureLight(PRINT, 0);
   sconce = sconce();
-  /** The arc lamp over the desk east of the case: an overhead cozy light (`ARC_LM` from dusk, half of it by day). */
-  arc = arcLamp();
+  /** The downlight in the ceiling, aimed at the desk and the case: an overhead cozy light (`DOWNLIGHT_LM` from dusk, half of it by day). */
+  downlight = downlight();
   /** The bed's LED strips, and the area lights they stand for (the floor round the bed, the wall over the headboard). */
   ledGlow!: MeshStandardMaterial;
   ledUnder!: RectAreaLight;

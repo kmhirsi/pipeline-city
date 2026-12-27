@@ -1,27 +1,10 @@
-// The lights and the art on the walls: the ceiling light (`ceilingLight`), the print over the bed (`print`) and its picture light (`pictureLight`).
+// The art on the wall over the bed (`print`) and its picture light (`pictureLight`).
 import { Color, Group, Mesh, PlaneGeometry, RectAreaLight } from 'three';
-import { SEG, paint, place, post, rectBox, softBox } from '@/core/render/three/geometry';
+import { paint, rectBox, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
-import { OPAL, kelvin } from '../palette';
+import { kelvin } from '../palette';
 import { rnd } from './seed';
 import type { MeshStandardMaterial, Texture } from './types';
-
-/**
- * A slim round LED ceiling light (y: the ceiling, 2D y down): a dark body off the ceiling on a short shadow line, its opal face; the face
- * glows when lit.
- */
-export function ceilingLight(x: number, y: number, z: number): { root: Group; glow: MeshStandardMaterial } {
-  const g = new Group(),
-    r = 5000;
-  const line = mat(0x13_15_18, { roughness: 0.9 });
-  g.add(place(post({ x, y: y + 250, z, r: r - 300, h: 250, sides: SEG.fineDisc }, line), false));
-  const body = mat(0x2a_2d_32, { roughness: 0.5 });
-  g.add(place(post({ x, y: y + 900, z, r, h: 650, sides: SEG.fineDisc }, body), false));
-
-  const glow = mat(OPAL, { roughness: 0.5, emissive: new Color(0xff_e6_c4), emissiveIntensity: 0 });
-  g.add(place(post({ x, y: y + 940, z, r: r - 250, h: 40, sides: SEG.fineDisc }, glow), false));
-  return { root: g, glow };
-}
 
 /** A framed print over the bed: a thin black frame, an ink-wash scene on warm paper (misty ridges, a small vermilion sun, a red seal). */
 export function print(r: { x: number; y: number; w: number; h: number }, z: number): Group {

@@ -4,7 +4,7 @@
 export type LightId =
   | 'key'
   | 'sun'
-  | 'arc'
+  | 'downlight'
   | 'case'
   | 'spill'
   | 'desk'
@@ -26,7 +26,7 @@ export type LightId =
  * what moves and its gloss. So the unbaked ones come first.
  * - `key`: the window's sky and city. The bake holds its light whole (`STAND_IN_DECAY`): live, it lights only what moves, and nothing else
  *   from outside does.
- * - `arc`: on at every hour (half by day); the board reads by it (light.md "How the case reads"). Its direct light is not baked.
+ * - `downlight`: on at every hour (half by day); the board reads by it (light.md "How the case reads"). Its direct light is not baked.
  * - `case`, `spill`: the machine's RGB (`machine3d.ts`): its glow on the parts in the case, and its light from in front of the glass on the
  *   parts' faces, the desk and the wall (the case's violet in the board view). Nothing bakes them: they come and go with the power.
  * - `sun`: the moon's shaft at night and the low sun at dusk. Its bounce is baked, its direct light is not; but with no window shadow (Low)
@@ -34,13 +34,13 @@ export type LightId =
  * - `desk`: the player's switch; its pool on the desk is baked (GFX-04), so a cap keeps it, without its gloss and its light on the chair.
  * - `floor`, `bedside`: the two lanterns. The largest warm pools, each with shadows: they shape the room's two ends at night.
  * - `sconce`: the two scallops on the west wall (the "wall in a lamp's pool" target). Together, or the fixture reads broken.
- * - `screen`: its glow falls where the arc and the desk lamp already light, and the panel itself glows.
+ * - `screen`: its glow falls where the downlight and the desk lamp already light, and the panel itself glows.
  * - `deskLed`, `picture`, `ledHalo`, `ledUnder`, `bias`, `strips`: accents. Each has a glowing line at its source and a short reach, so
  *   its baked light stands in for it best. The strips are many lights for one soft wash: last.
  */
 export const LIGHT_ORDER: readonly LightId[] = [
   'key',
-  'arc',
+  'downlight',
   'case',
   'spill',
   'sun',
@@ -63,7 +63,7 @@ export const MACHINE_LIGHTS: readonly LightId[] = ['case', 'spill'];
 /** The window's lights: their shadows follow the `shadows` option alone. */
 export const WINDOW_LIGHTS: readonly LightId[] = ['key', 'sun'];
 /** The lamps that can cast a shadow (a point or a spot with a map: `SHADOW_LEVELS` in room3d/consts.ts). */
-export const LAMP_CASTERS: readonly LightId[] = ['desk', 'bedside', 'floor', 'arc'];
+export const LAMP_CASTERS: readonly LightId[] = ['desk', 'bedside', 'floor', 'downlight'];
 /**
  * The lamps that cast also with the lamps' shadows off, while they are live, at the smallest map (`LightChoice.small`).
  * - `bedside`: its bulb stands just over the drawer it sits on. With no shadow its light passes the drawer's top: the wall and the floor

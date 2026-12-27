@@ -12,8 +12,8 @@ import type { Box, OrbitView, WholeOpts } from './types';
 export const aspect = ({ stage }: Scope): number => stage.W / stage.H;
 /**
  * The reference's framing: front on, a little from above, from the lantern on the bench's west end to the drawers, from the old window head to the desk's
- * drawers. Its west end is that far out for the picture: the bookcase and its plants frame the left side, the arc lamp's dome hangs in front
- * of the east wall and not of the glass, and the frame's east edge cuts the bedside drawer and not the bed's headboard.
+ * drawers. Its west end is that far out for the picture: the bookcase and its plants frame the left side, a strip of the east
+ * wall closes the right one, and the frame's east edge cuts the bedside drawer and not the bed's headboard.
  */
 const roomRect = ({ held }: Scope): Box => {
   const g = held.room?.geo;
