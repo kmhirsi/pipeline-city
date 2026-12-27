@@ -20,7 +20,7 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 ## The half rack rolls out
 
 - `roll.ts` (pure): `rollAt(u)` gives its place for 0 (under the desk) to 1 (out). At 1 its rear is clear of the desk's front edge, with 55 cm behind it. The front castors climb the rug's edge, so it tilts a little on its way.
-- `held.racks.roll.to` is the one switch: set it to 0 or 1 and `world/rackroll.ts` moves the rack in `ROLL_S` seconds. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
+- `held.racks.roll.to` is the one switch: set it to 0 or 1 and `world/rackroll.ts` moves the rack in `ROLL_S` seconds, while the game is paused too. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
 - The sockets stay on the wall. `farther` gives their places as the rolled rack sees them, and `RackGear.reach` lays only the leads that go there.
 
 ## In the game
