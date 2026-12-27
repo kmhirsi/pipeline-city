@@ -1,4 +1,4 @@
-// Headless game loop: one Machine + Board + ThermalModel + PCH + USB key tray + economy.
+// Headless game loop: one machine (Machine + Board + ThermalModel + PCH) of the player's business (`business.ts`: money, clients, tray, shelf, room).
 // Deterministic: all randomness comes from the machine PRNG. No DOM. See src/features/economy/GAME.md and src/features/cpu/ASSEMBLY.md.
 //
 // The player builds the machine (install parts from the inventory, connect cables) and serves clients one USB key at a
@@ -6,7 +6,7 @@
 // loads the key's program, runs it, writes the result back and halts; remove the key to get paid, power off and on for
 // the next job. Parts and cables can only change while the machine is off.
 //
-// This file holds the game's state (part of it in `gameState.ts`) and constructor. The behaviour is split by feature into the files below: each one
+// This file holds the machine's state (part of it in `gameState.ts`) and constructor; `this.money` and the other shared fields are the business's. The behaviour is split by feature into the files below: each one
 // exports plain functions written as `function name(this: Game, ...)`, and every export becomes a method of `Game`
 // (mixed into the prototype at the bottom). A feature file therefore imports `Game` as a type only, calls the other
 // features through `this`, and never imports another feature file. Add a method by exporting it from the feature it
@@ -31,22 +31,19 @@
 import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
 import { GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
-import { must } from '../../core/sim/must';
 import { Prng } from '../../core/sim/prng';
 import { GPU_PORTS, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
-import { NetworkSource } from '../../features/network/sim';
 import { Nic } from '../../features/network/sim/nic';
+import { Business } from './business';
 import { GameState } from './gameState';
 import * as pchChip from '../../features/board/sim/pch';
 import * as bill from '../../features/economy/sim/bill';
 import * as clients from '../../features/economy/sim/clients';
-import * as economyRules from '../../features/economy/sim/economy';
+import type * as economyRules from '../../features/economy/sim/economy';
 import * as hardware from '../../features/board/sim/game/hardware';
 import * as gameInternal from './internal';
 import * as cloud from '../../features/economy/sim/cloud';
-import { newContractRng } from '../../features/economy/sim/contracts';
 import * as keys from '../../features/economy/sim/keys';
-import * as levelTable from '../../features/economy/sim/levels';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
 import * as machineTick from '../../features/board/sim/game/machineTick';
@@ -65,8 +62,7 @@ import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
-import type { CompletedInfo, GameEvent, GameOptions } from './types';
-import { UsbTray } from '../../features/jobs/sim/work';
+import type { GameOptions } from './types';
 
 // oxlint-disable-next-line oxc/no-barrel-file -- game.ts is the public face of the game's types
 export type * from './types';
@@ -98,7 +94,6 @@ export interface Game extends Features {}
 
 // The fields below are the state the feature files share, so none is private.
 export class Game extends GameState {
-  readonly cfg: economyRules.EconomyConfig;
   readonly machine: Machine;
   readonly thermal: boardSim.ThermalModel;
   readonly pch: pchChip.Pch;
@@ -108,19 +103,12 @@ export class Game extends GameState {
   wattTicks = 0;
   /** What the wall is giving the machine this tick (W), kept for the snapshot. */
   wallW = 0;
-  progress: saveFormat.Progress = saveFormat.newProgress();
   readonly flipRng: Prng;
-  lastCompleted: CompletedInfo | null = null;
-  /** Sandbox game: free purchases, the sandbox tools work. */
-  readonly sandbox: boolean;
   /** Build my PC's game: only the shape of a part decides whether it fits (`GameOptions.looseFit`). */
   readonly looseFit: boolean;
   /** `looseFit` only: the socket the OS's drive was in when it left, where `keepOs` puts the OS back. Not saved. */
   osSlot: string | null = null;
 
-  inventory: gameInternal.InvItem[] = [];
-  nextInvId = 1;
-  readonly tray: UsbTray<gameInternal.Key>;
   plugged: gameInternal.Key | null = null;
   readonly ports: StoragePort[] = STORAGE_PORTS.map((slot, i) => new StoragePort(slot, i));
   tpm!: TpmPort;
@@ -131,14 +119,9 @@ export class Game extends GameState {
   readonly disks = new Map<string, Disk>();
   os: gameInternal.InstalledOs | null = null;
   pchKey: pchChip.PchKey | null = null;
-  nextKeyId = 1;
-  avgTurnaround: number;
   postError: { reason: string; short: string } | null = null;
   /** Bytes the OS drive had read when the machine booted (for the boot progress bar). */
   bootRead0 = 0;
-  log: GameEvent[] = [];
-  /** Base tick of the first real power-on (the client patience schedule runs from here), or null before it. */
-  firstBootTick: number | null = null;
   /** An install waiting for the running job to finish (not saved). */
   pendingSwaps: { invId: string; slotId: string }[] = [];
   /** Ticks the finished key has sat in the port since the halt (auto-eject, see `autoEject`). */
@@ -162,24 +145,14 @@ export class Game extends GameState {
   traceCycles = TRACE_CYCLES;
   /** The logical core the snapshot's `pipe` (the die's detailed view and the Trace panel) follows (memory.ts `setViewCore`). */
   viewCore = 0;
-  readonly offersQ: NetworkSource<gameInternal.Key>;
   readonly seed: number;
 
-  constructor(opts: GameOptions) {
-    super();
+  /** A machine of `biz`, or of a business of its own (a one-PC game). */
+  constructor(opts: GameOptions, biz: Business = new Business(opts)) {
+    super(biz);
+    biz.machines.push(this);
     this.seed = opts.seed >>> 0;
-    this.contractRng = newContractRng(this.seed);
-    this.cfg = { ...economyRules.ECONOMY, ...opts.economy };
-    this.sandbox = Boolean(opts.sandbox);
     this.looseFit = this.sandbox && Boolean(opts.looseFit);
-    const start = Math.min(levelTable.MAX_LEVEL, Math.max(1, Math.round(opts.startLevel ?? 1)));
-    this.lvl = this.sandbox ? 1 : start;
-    this.clientBase = this.sandbox ? 0 : must(levelTable.LEVELS[start - 1], 'start level').threshold;
-    this.levelTicks = this.sandbox || start > 1 ? {} : { 1: 0 };
-    this.avgTurnaround = this.cfg.targetTurnaround * this.patience(); // the clients start out content: reputation 1
-    this.money = this.sandbox ? economyRules.SANDBOX_MONEY : this.cfg.startMoney;
-    this.tray = new UsbTray<gameInternal.Key>(this.cfg.queueCap);
-    this.offersQ = new NetworkSource<gameInternal.Key>(this.cfg.queueCap);
     this.board = boardSim.createBoard(0);
     // The machine's memory array is built once at the most the paged OSes can use (1 MiB, their 20-bit virtual space); the installed RAM
     // changes the PCH-reported size (what the OS manages and the screens show), the cache miss penalty and which jobs arrive (EconomyConfig.mix).
@@ -268,11 +241,6 @@ export class Game extends GameState {
     const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
     g.restoreSave(s);
     return g;
-  }
-
-  /** The player level (campaign) or the pinned rules level (sandbox). */
-  get level(): number {
-    return this.sandbox ? this.sandboxLevel : this.lvl;
   }
 
   /** The link is carrying traffic (up, or up but out of client slots). */

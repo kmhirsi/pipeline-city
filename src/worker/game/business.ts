@@ -1,0 +1,99 @@
+// The player's business: the money, the clients, the shelf and the room, shared by every machine. A `Game` is one machine of it and reads these fields
+// as its own (`shared.ts`), so a feature file does not care where a field lives. The first machine is the one a one-PC game has always had.
+
+/* oxlint-disable import/max-dependencies -- the shared state gathers one type from each feature */
+import type { DexRecord } from '../../features/jobs/sim/jobdex';
+import type { JobLogEntry } from '../../features/jobs/sim/joblog';
+import * as contractRules from '../../features/economy/sim/contracts';
+import * as economyRules from '../../features/economy/sim/economy';
+import * as levelTable from '../../features/economy/sim/levels';
+import type { RepParts } from '../../features/economy/sim/repCause';
+import { UsbTray } from '../../features/jobs/sim/work';
+import { must } from '../../core/sim/must';
+import type { Game } from './game';
+import * as gameInternal from './internal';
+import { Room } from './room';
+import * as saveFormat from './save';
+import type { CompletedInfo, GameEvent, GameOptions } from './types';
+
+export class Business {
+  readonly cfg: economyRules.EconomyConfig;
+  /** Sandbox game: free purchases, the sandbox tools work. */
+  readonly sandbox: boolean;
+  readonly room: Room;
+  /** The machines, in the order they were bought. Each `Game` adds itself. */
+  readonly machines: Game[] = [];
+
+  /** The power bill (bill.ts): energy already on a bill (Wh), the tick the next one is issued, dollars issued and unpaid (and since when), dollars paid so far, the last bill. */
+  billedWh = 0;
+  nextBillTick: number | null = null;
+  unpaid = 0;
+  unpaidSince: number | null = null;
+  billPaid = 0;
+  lastBill: { tick: number; wh: number; amount: number } | null = null;
+
+  money: number;
+  baseTick = 0;
+  completed = 0;
+  dropped = 0;
+  declined = 0;
+  expired = 0;
+  lastCompleted: CompletedInfo | null = null;
+  avgTurnaround: number;
+  /** What makes up `avgTurnaround`, by cause (repCause.ts): the reason of a low reputation. Saved. */
+  repParts: RepParts = {};
+
+  /** Client base score (campaign only; the sandbox leaves it at 0) and the level derived from it (never decreases). */
+  clientBase: number;
+  lvl: number;
+  /** Base tick each level was first reached (drives the job-class ramp); a level not listed counts as long reached. */
+  levelTicks: Record<number, number>;
+  leveledUpAt: number | null = null;
+  recentUnlocks: levelTable.ItemInfo[] = [];
+
+  /** Sandbox: the rules level (patience, payout, demand, mix) is pinned here instead of following the score. */
+  sandboxLevel = gameInternal.SANDBOX_LEVEL;
+  /** Sandbox: job classes switched off for the natural arrivals (spawnKey still adds any). Saved (docs/SAVE.md "sandbox"). */
+  sandboxOff = new Set<levelTable.JobClassId>();
+  /** Sandbox: kinds of job (job dex ids) switched off for the natural arrivals, on top of `sandboxOff`. Saved. */
+  sandboxKindsOff = new Set<string>();
+
+  readonly tray: UsbTray<gameInternal.Key>;
+  nextKeyId = 1;
+  inventory: gameInternal.InvItem[] = [];
+  nextInvId = 1;
+
+  /** Cloud-storage contracts (cloud.ts): the open offers, the accepted ones, the next id (offers and contracts share it) and the stream that rolls offers. Saved. */
+  contractOffers: contractRules.ContractOffer[] = [];
+  contracts: contractRules.Contract[] = [];
+  nextContractId = 1;
+  contractRng: ReturnType<typeof contractRules.newContractRng>;
+
+  progress: saveFormat.Progress = saveFormat.newProgress();
+  /** Base tick of the first real power-on (the client patience schedule runs from here), or null before it. */
+  firstBootTick: number | null = null;
+  log: GameEvent[] = [];
+  /** The job log: the last jobs that ended, oldest first (docs/JOBS.md "The log"). */
+  jobLog: JobLogEntry[] = [];
+  /** The job almanac's record per kind of job (docs/JOBS.md). */
+  dex: Record<string, DexRecord> = {};
+
+  constructor(opts: Pick<GameOptions, 'seed' | 'economy' | 'sandbox' | 'startLevel'>) {
+    this.contractRng = contractRules.newContractRng(opts.seed >>> 0);
+    this.cfg = { ...economyRules.ECONOMY, ...opts.economy };
+    this.sandbox = Boolean(opts.sandbox);
+    this.room = new Room(this.cfg.queueCap);
+    this.tray = new UsbTray<gameInternal.Key>(this.cfg.queueCap);
+    const start = Math.min(levelTable.MAX_LEVEL, Math.max(1, Math.round(opts.startLevel ?? 1)));
+    this.lvl = this.sandbox ? 1 : start;
+    this.clientBase = this.sandbox ? 0 : must(levelTable.LEVELS[start - 1], 'start level').threshold;
+    this.levelTicks = this.sandbox || start > 1 ? {} : { 1: 0 };
+    this.avgTurnaround = this.cfg.targetTurnaround * levelTable.patienceMul(this.level); // the clients start out content: reputation 1
+    this.money = this.sandbox ? economyRules.SANDBOX_MONEY : this.cfg.startMoney;
+  }
+
+  /** The player level (campaign) or the pinned rules level (sandbox). */
+  get level(): number {
+    return this.sandbox ? this.sandboxLevel : this.lvl;
+  }
+}
