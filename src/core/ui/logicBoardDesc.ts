@@ -30,9 +30,21 @@ const FAN_CABLE_TIPS: Record<string, { title: string; plain: string; nerd: strin
 };
 const MOUNT_NAME: Record<string, string> = { top: 'top', front: 'front', rear: 'rear' };
 
-/** The tip of a fan cable (`cable.<id>`): the fixed ones by id, and `cable.fan:<mount>` by the mount's place in the case. */
+/** The tip of a power cord of a server (`cable.cord:<bay>`: `cableList.ts`). */
+function describeCord(id: string): regions.Description | null {
+  const bay = /^cable\.cord:psu-bay(?<k>\d+)$/u.exec(id)?.groups?.['k'];
+  return bay === undefined
+    ? null
+    : {
+        title: `Power cord ${Number(bay) + 1}`,
+        plain: 'Brings electricity to one of the two power supplies of the server. Click a loose plug to put it in.',
+        nerd: 'Each supply has its own cord. With one cord out, the other supply carries the whole server.',
+      };
+}
+
+/** The tip of a cable (`cable.<id>`): a server's cords, the fixed fan cables by id, and `cable.fan:<mount>` by the mount's place in the case. */
 export function describeFanCable(id: string, s?: Snapshot | null): regions.Description | null {
-  const tip = FAN_CABLE_TIPS[id];
+  const tip = describeCord(id) ?? FAN_CABLE_TIPS[id];
   if (tip) {
     return tip;
   }
