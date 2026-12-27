@@ -141,6 +141,7 @@ export function machineTick(this: Game): void {
   this.meterLoad(busy);
   this.trade.meterBusy(busy);
   const boardWasOk = this.board.burnt !== true;
+  this.thermal.ambientC = this.biz.site.climate.airC;
   this.thermal.step(this.board, { loads: tickLoads(this, busy), powered: this.powered, fans: this.fanPower() });
   this.meterWall();
   this.syncStorage(); // a drive that burnt out drops off the bus

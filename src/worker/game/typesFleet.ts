@@ -4,6 +4,8 @@ import type { Need } from '../../features/economy/sim/levels';
 import type { ClientType } from '../../features/network/sim/ports';
 import type { Phase } from './types';
 
+export type { PortTable } from '../../features/network/sim/ports';
+
 /** A desktop PC stands on the desk, a server in the rack. */
 export type MachineKind = 'pc' | 'server';
 
@@ -15,8 +17,8 @@ export interface MachineInfo {
 }
 
 export interface MachineWarning {
-  /** `power` no power at the wall, `post` a failed self-test, `fault` stopped, `burnt` a dead part, `hot` a part slowed by heat, `link` clients cannot reach it, `drive` a damaged drive. */
-  kind: 'power' | 'post' | 'fault' | 'burnt' | 'hot' | 'link' | 'drive';
+  /** `power` no power at the wall, `post` a failed self-test, `fault` stopped, `burnt` a dead part, `hot` a part slowed by heat, `link` clients cannot reach it, `drive` a damaged drive, `circuit` the wire it hangs on is warm, `room` the air it takes in is hot. */
+  kind: 'power' | 'post' | 'fault' | 'burnt' | 'hot' | 'link' | 'drive' | 'circuit' | 'room';
   text: string;
 }
 

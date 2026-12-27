@@ -1,4 +1,5 @@
 // The airflow lens's words (`AirTag`).
+import { siteView } from '@/app/siteView';
 import type { Snapshot } from '@/worker/protocol';
 import type * as layout from '@/features/board/render/layout/layout';
 import * as specs from '@/features/board/sim/specs';
@@ -64,21 +65,22 @@ function loopTags(s: Snapshot, mounts: AirMountState[], running: boolean): AirTa
   ];
 }
 
-/** The temperatures at a glance: the room (the sim's constant), the air of the case (the room plus how much the areas' air is warmed) and the PSU's own case. */
+/** The temperatures at a glance: the room (features/site), the air of the case (the room plus how much the areas' air is warmed) and the PSU's own case. */
 function glanceTags(s: Snapshot, zones: AirZone[], gl: layout.Rect): AirTag[] {
   const rises = s.board?.air.map((a) => a.riseC) ?? [];
   let sum = 0;
   for (const rise of rises) {
     sum += rise;
   }
-  const caseC = specs.AMBIENT_C + (rises.length > 0 ? sum / rises.length : 0),
+  const roomC = siteView.peek()?.climate.airC ?? specs.AMBIENT_C,
+    caseC = roomC + (rises.length > 0 ? sum / rises.length : 0),
     psuZone = zones.find((z) => z.id === 'psu');
   const gy = gl.y - 190; // above the glass, clear of the top fans and radiator
   const tags: AirTag[] = [
     {
       id: 'g.room',
       at: [gl.x + gl.w * 0.16, gy],
-      text: `ROOM ${deg(specs.AMBIENT_C)}`,
+      text: `ROOM ${deg(roomC)}`,
       tone: 'dim',
       anchor: 'c',
     },
@@ -86,7 +88,7 @@ function glanceTags(s: Snapshot, zones: AirZone[], gl: layout.Rect): AirTag[] {
       id: 'g.case',
       at: [gl.x + gl.w * 0.5, gy],
       text: `CASE AIR ${deg(caseC)}`,
-      tone: caseC > specs.AMBIENT_C + 12 ? 'warn' : 'heat',
+      tone: caseC > roomC + 12 ? 'warn' : 'heat',
       anchor: 'c',
       tempC: caseC,
     },

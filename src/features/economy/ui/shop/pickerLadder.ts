@@ -1,19 +1,16 @@
 // The picker's upgrade ladder: one rung per tier of a kind, with what the player owns, can buy, or must wait for.
 
-import { BOARD_TIERS, CASE_TIERS, getSpec } from '@/features/board/sim/specs';
-import { getOsSpec } from '@/features/os/sim';
-import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
+import { SITE_OFFERS } from '@/features/site/sim/siteOffers';
 import type { InventorySnap, PurchaseSnap, Snapshot } from '@/worker/game/types';
 import { fmtMoney } from '@/core/ui/logic';
 import { isNextLevelLock, lockOf, lockTooltip, moreOffer } from '../progress/levelui';
+import { headOf } from './ladderHead';
 import { filled } from './pickerBase';
 import { boardId, caseId, catalogOf } from './pickerKinds';
 import { warnRungs } from './ladderWarnings';
-import type { LadderStep, PickerKind } from './pickerTypes';
+import type { LadderStep, PickerKind, RungHead } from './pickerTypes';
 
 type BuyState = 'ready' | 'poor' | 'blocked';
-/** The fields every rung starts with. */
-type RungHead = Pick<LadderStep, 'specId' | 'name' | 'tier' | 'onDesk'>;
 type Lock = NonNullable<LadderStep['lock']>;
 
 /** A part the player has in place: its spec, and the device id for a fitted device ('' for a world object). */
@@ -43,32 +40,14 @@ function installedOf(s: Snapshot, kind: PickerKind): Owned[] {
   if (kind === 'router') {
     return s.net.router ? [{ spec: s.net.router.id, devId: '' }] : [];
   }
+  if (kind === 'room') {
+    // (an item of the room leaves the offers once it is there)
+    return SITE_OFFERS.filter((o) => !s.purchases.some((p) => p.id === o.id)).map((o) => ({ spec: o.id, devId: '' }));
+  }
   if (kind === 'isp') {
     return s.net.isp ? [{ spec: s.net.isp.id, devId: '' }] : [];
   }
   return s.devices.filter((d) => d.kind === kind).map((d) => ({ spec: d.spec, devId: d.id }));
-}
-
-function tierOf(kind: PickerKind, id: string): number {
-  if (kind === 'board') {
-    return Number(id.slice(5));
-  }
-  if (kind === 'case') {
-    return Number(id.slice(4));
-  }
-  return getSpec(id)?.tier ?? getOsSpec(id)?.tier ?? getRouterSpec(id)?.tier ?? getIspSpec(id)?.tier ?? -1;
-}
-
-function nameOf(kind: PickerKind, id: string): string {
-  if (kind === 'board') {
-    return BOARD_TIERS[Number(id.slice(5))]?.name ?? id;
-  }
-  if (kind === 'case') {
-    return CASE_TIERS[Number(id.slice(4))]?.name ?? id;
-  }
-  const isp = getIspSpec(id);
-  const plan = isp ? `${isp.name} plan` : undefined;
-  return getSpec(id)?.name ?? getOsSpec(id)?.name ?? getRouterSpec(id)?.name ?? plan ?? id;
 }
 
 /** A tier the shop offers (no level lock, not "later"): ready, too dear, or blocked by the hardware. */
@@ -106,10 +85,7 @@ function levelRung(s: Snapshot, rung: RungHead, offer: { p: PurchaseSnap | undef
 function rungFor(c: LadderCtx, id: string): LadderStep {
   const { s } = c;
   const p = s.purchases.find((x) => x.id === id);
-  const rung =
-    c.kind === 'pc'
-      ? { specId: id, name: p?.name ?? id, tier: 0, onDesk: true }
-      : { specId: id, name: nameOf(c.kind, id), tier: tierOf(c.kind, id) };
+  const rung = headOf(c.kind, id, p);
   const inst = c.installed.find((x) => x.spec === id);
   const copies = c.crate.filter((x) => x.spec === id);
   // The player level comes first: before money, hardware and "later".

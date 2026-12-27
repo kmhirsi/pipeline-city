@@ -3,6 +3,7 @@
 
 import { boardToJson, cablesOf, deviceSpec } from '../../features/board/sim';
 import { saveBusiness } from '../../features/business/sim/businessSave';
+import { saveSite } from '../../features/site/sim/siteSave';
 import type { Game } from './game';
 import type { Key } from './internal';
 import { FIRST_MACHINE } from './machineKinds';
@@ -218,6 +219,7 @@ export function toSave(this: Game): Save {
     ...savedBill(first),
     ...savedFleet(first),
     ...saveBusiness(first.trade),
+    ...saveSite(this.biz.site),
   };
 }
 

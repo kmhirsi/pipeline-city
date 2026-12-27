@@ -39,8 +39,13 @@ export const LOG_RULES = [
   },
   {
     kind: 'power',
-    match: 'reconnected',
+    match: 'reconnected|at its breaker',
     cue: 'wall_on',
+  },
+  {
+    kind: 'power',
+    match: 'is warm',
+    cue: 'ui_notify',
   },
   {
     kind: 'power',
@@ -114,7 +119,7 @@ export const LOG_RULES = [
   },
   {
     kind: 'fault',
-    match: 'VRM burnt out|cut the wall|power cord was pulled|hard power-off',
+    match: 'VRM burnt out|breaker of the|cut the wall|power cord was pulled|hard power-off',
     cue: 'fault_hard',
   },
   {

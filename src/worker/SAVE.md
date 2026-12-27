@@ -68,7 +68,9 @@ There is no offline progress: while the game is closed nothing runs, because wit
 
 Several machines: every message can carry `machine` (an id; the first machine without it). `focus {machine}` chooses the machine in view, `setPort {client}` sends a type of client to the message's machine, `nameMachine {name}` gives it a name, and `purchase {id: 'pc2'}` puts the second PC on the desk and in view.
 
-`FromSim`: `ready`, `snapshot {snapshot, machine, machines}` (the `Game` snapshot of the machine in view, its id, and a `MachineSummary` of every machine), `saved {save}`, `error {message}` (bad save, a refused action with its reason, message before init).
+The room ([`SITE.md`](../features/site/SITE.md); its optional block in the save is `site`): `setBreaker {circuit, on}`, `setFeed {machine, supply, circuit}`, `setAirCon {on?, targetC?, circuit?}`.
+
+`FromSim`: `ready`, `snapshot {snapshot, machine, machines, site}` (the `Game` snapshot of the machine in view, its id, a `MachineSummary` of every machine, and the room's `SnapSite`), `saved {save}`, `error {message}` (bad save, a refused action with its reason, message before init).
 
 The worker ticks every 100 ms of wall time: `advance` adds `elapsed x speed` base ticks to an accumulator and simulates the whole ones, at most `MAX_TICKS_PER_FRAME` = 128 per call in every game (backlog beyond that is dropped; there is no offline catch-up). A snapshot is posted at most every 100 ms and only if ticks ran, plus immediately after any action and init.
 

@@ -67,7 +67,8 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
     <>
       {fitted ? (
         <span class="need ok" title={spares > 0 ? `${spares} more in your inventory` : undefined}>
-          <Icon name="check" size={11} /> Fitted{spares > 0 ? ` +${spares}` : ''}
+          <Icon name="check" size={11} /> {step.goesTo === 'wall' ? 'In place' : 'Fitted'}
+          {spares > 0 ? ` +${spares}` : ''}
         </span>
       ) : (
         <span class="need ok">
@@ -82,7 +83,7 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   const free = step.free === true;
   const cost = free ? 'free' : fmtMoney(step.price ?? 0);
-  const where = step.onDesk === true ? 'on your desk' : 'into your inventory';
+  const where = step.goesTo === undefined ? 'into your inventory' : `on your ${step.goesTo}`;
   return (
     <button
       type="button"
@@ -90,7 +91,7 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
       onClick={(e) => {
         e.stopPropagation();
         purchase(step.specId);
-        if (step.onDesk === true) {
+        if (step.goesTo === 'desk') {
           closeShop();
         }
       }}
@@ -139,7 +140,7 @@ function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
 function rungTitle(step: picker.LadderStep): string | undefined {
   let title = step.reason;
   if (title === undefined && step.state !== 'crate') {
-    title = step.state === 'installed' ? 'Fitted in the machine' : step.name;
+    title = step.state === 'installed' && step.goesTo === undefined ? 'Fitted in the machine' : step.name;
   }
   return step.warn !== undefined && step.warn !== '' ? `${String(title)}. Warning: ${step.warn}` : title;
 }
@@ -148,6 +149,9 @@ function rungClass(step: picker.LadderStep, picked: boolean): string {
   const pulse = highlight.value.includes(`buy:${step.specId}`) ? 'pulse' : '';
   return `rung ${step.state} ${step.soon === true ? 'soon' : ''} ${picked ? 'picked' : ''} ${pulse}`;
 }
+
+/** What stands in place of the tier on a thing that has none. */
+const PLACE_LABEL = { desk: 'PC 2', wall: 'The room' } as const;
 
 /** One upgrade rung: owned, next (buy), blocked or later. Pressing the card compares it with the current part. */
 export function Rung({
@@ -183,7 +187,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">{step.onDesk === true ? 'PC 2' : `Tier ${step.tier}`}</span>
+      <span class="rtier">{step.goesTo === undefined ? `Tier ${step.tier}` : PLACE_LABEL[step.goesTo]}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">

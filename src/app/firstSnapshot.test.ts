@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snap } from '@/core/ui/testdata';
+import { roomAccount } from '@/core/ui/testdata.fleet';
 import { dropFirst, showWhenBuilt, titleBuilt, worldHooks } from './firstSnapshot';
 
 type First = Parameters<typeof showWhenBuilt>[0];
 
-const message = (money: number): First => ({ type: 'snapshot', machine: 1, machines: [], snapshot: snap({ money }) });
+const message = (money: number): First => ({
+  type: 'snapshot',
+  machine: 1,
+  machines: [],
+  snapshot: snap({ money }),
+  site: roomAccount(),
+});
 
 /** A 3D world that builds until `built` is called. */
 function world() {

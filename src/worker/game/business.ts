@@ -10,6 +10,7 @@ import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
 import type { RepParts } from '../../features/economy/sim/repCause';
 import { clientTypeOf } from '../../features/network/sim/ports';
+import { Site } from '../../features/site/sim/site';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { must } from '../../core/sim/must';
 import type { Prng } from '../../core/sim/prng';
@@ -25,6 +26,8 @@ export class Business {
   /** Sandbox game: free purchases, the sandbox tools work. */
   readonly sandbox: boolean;
   readonly room: Room;
+  /** The power and the air of the room (features/site). */
+  readonly site = new Site();
   /** The machines, in the order they were bought. Each `Game` adds itself. */
   readonly machines: Game[] = [];
   /** The id of the machine the page shows: only this one sends a full snapshot. Not saved. */

@@ -4,9 +4,13 @@
 import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { ClientType } from '../features/network/sim/ports';
+import type { CircuitId } from '../features/site/sim/types';
+import type { AirConOrder } from '../features/site/sim/siteCommands';
+import type { SnapSite } from '../features/site/sim/siteSnap';
 import type { CrashReport } from './crash';
 
 export type { MachineSummary, Snapshot } from './game/game';
+export type { SnapSite } from '../features/site/sim/siteSnap';
 export type { CrashReport } from './crash';
 /** The current save shape (older versions are migrated on load). The old name is kept for the main thread. */
 export type SaveV1 = Save;
@@ -76,6 +80,10 @@ type Command =
   | { type: 'stopPromotion'; id: number }
   /** The router's port table: clients of this type go to the machine the message names. */
   | { type: 'setPort'; client: ClientType }
+  /** The room's power (features/site): switch the breaker of a circuit, plug a supply of the message's machine into another circuit, set the air conditioner. */
+  | { type: 'setBreaker'; circuit: CircuitId; on: boolean }
+  | { type: 'setFeed'; supply: number; circuit: CircuitId }
+  | ({ type: 'setAirCon' } & AirConOrder)
   | { type: 'requestSave' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }
@@ -100,8 +108,8 @@ export type ToSim = Command & { machine?: number | undefined };
 
 export type FromSim =
   | { type: 'ready' }
-  /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too. */
-  | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[] }
+  /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too; `site` is the room's power and air. */
+  | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[]; site: SnapSite }
   /** The answer to `readMachine`: that machine as it stands now. */
   | { type: 'machine'; machine: number; snapshot: Snapshot }
   | { type: 'saved'; save: SaveV1 }

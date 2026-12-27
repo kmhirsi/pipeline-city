@@ -1,7 +1,6 @@
 // Power-draw helpers for one thermal tick.
 import { deviceSpec, fanHost } from './board';
 import type * as boardTypes from './board';
-import { AMBIENT_C } from './specs';
 import type * as specsTypes from './specs';
 import type * as airflowTypes from './airflow';
 import { currentDemand, efficiency, lossW, loadRatio, ramDemand } from './vrm';
@@ -14,6 +13,7 @@ export interface ThermalRuntime {
   vrm: thermalCoreTypes.VrmThermal;
   ramVrm: thermalCoreTypes.VrmThermal;
   power: thermalCoreTypes.PowerReport;
+  ambientC: number;
   caseRiseC: number;
   loopC: number;
   loopRejectW: number;
@@ -53,13 +53,13 @@ function deviceTherm(st: thermalCoreTypes.DeviceThermal, t: specsTypes.DeviceSpe
 }
 
 export function ensure(
-  devices: Map<string, thermalCoreTypes.DeviceThermal>,
+  { devices, ambientC }: Pick<ThermalRuntime, 'devices' | 'ambientC'>,
   d: boardTypes.InstalledDevice,
 ): thermalCoreTypes.DeviceThermal {
   let s = devices.get(d.id);
   if (!s) {
     s = {
-      tempC: AMBIENT_C,
+      tempC: ambientC,
       powerW: 0,
       heatW: 0,
       effClock: 0,
@@ -89,7 +89,7 @@ export function pruneDevices(model: ThermalRuntime, board: boardTypes.Board): vo
 export function lastTickTherm(model: ThermalRuntime, board: boardTypes.Board): Map<string, number> {
   const therm = new Map<string, number>();
   for (const d of board.devices) {
-    therm.set(d.id, deviceTherm(ensure(model.devices, d), deviceSpec(d).thermal));
+    therm.set(d.id, deviceTherm(ensure(model, d), deviceSpec(d).thermal));
   }
   return therm;
 }

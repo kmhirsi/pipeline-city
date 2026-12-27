@@ -50,8 +50,8 @@ export interface VrmThermal {
   errProb: number;
 }
 
-export const freshVrm = (): VrmThermal => ({
-  tempC: AMBIENT_C,
+export const freshVrm = (tempC = AMBIENT_C): VrmThermal => ({
+  tempC,
   heatW: 0,
   loadRatio: 0,
   efficiency: 1,

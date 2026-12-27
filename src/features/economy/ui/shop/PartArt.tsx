@@ -1,41 +1,15 @@
 import type { JSX } from 'preact';
 import * as boardSim from '@/features/board/sim/specs';
-import { getOsSpec } from '@/features/os/sim';
-import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
 import { rem } from '@/core/ui/kit/units';
 import { thumbOf, thumbsVersion } from '@/features/board/render/thumbs';
 import { SECOND_PC } from '../../sim/machineOffers';
-import { PlanPlate, RouterArt } from './art/network';
-import { specArt } from './art/specArt';
-import { Board, OsDisc } from './art/system';
+import { bodyOf } from './art/bodyOf';
 
 // Inline SVG illustrations of each part, drawn from its spec: a CPU die with its pipeline per tier, RAM sticks (count
 // and size) with a latency gauge, a cooler with fins/fan/tubes, a PSU wattage dial, a board with its slot counts.
 // The drawings are in `art/`. Colours come from the theme classes in ui.css (`.art .ink` etc.), so light and dark both work.
 
 const VB = { w: 120, h: 84 };
-
-/** The drawing for an id (a board tier, an OS, a router, an ISP plan or a device); null for an unknown one. */
-function bodyOf(id: string): JSX.Element | null {
-  const bm = /^board(?<tier>\d+)$/u.exec(id);
-  if (bm !== null) {
-    return <Board tier={Number(bm[1])} />;
-  }
-  const os = getOsSpec(id);
-  if (os !== undefined) {
-    return <OsDisc tier={os.tier} />;
-  }
-  const router = getRouterSpec(id);
-  if (router !== undefined) {
-    return <RouterArt tier={router.tier} />;
-  }
-  const isp = getIspSpec(id);
-  if (isp !== undefined) {
-    return <PlanPlate tier={isp.tier} down={isp.downMbps} />;
-  }
-  const spec = boardSim.getSpec(id);
-  return spec === undefined ? null : specArt(spec);
-}
 
 /** Illustration for a spec id or a board tier id (`board1`). Unknown ids draw nothing. */
 export function PartArt({

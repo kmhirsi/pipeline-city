@@ -1,7 +1,7 @@
 // One tick of the thermal model. Called from ThermalModel.step.
 import { deviceSpec, findDevices, fittedRadiator, installedPsu } from './board';
 import type * as boardTypes from './board';
-import { AMBIENT_C, BOARD_TIERS } from './specs';
+import { BOARD_TIERS } from './specs';
 import { CASE_FAN_K, LOOP_BLOCK_K, parseStepOpts } from './thermalCore';
 import type * as thermalCoreTypes from './thermalCore';
 import {
@@ -97,8 +97,10 @@ function applyThermalHeat(ctx: ReturnType<typeof gatherThermal>): void {
   const pumping = loop !== undefined && drawn.effLive && fans.cpu;
   const blockK = pumping ? LOOP_BLOCK_K : 0;
   const radK = pumping ? loopK : 0;
-  const airInC = AMBIENT_C + (radSide === 'top' ? air.north.riseC : 0);
-  const rejectW = loop ? Math.max(0, loop.pumpPerC * (model.loopC - AMBIENT_C) + radK * (model.loopC - airInC)) : 0;
+  const airInC = model.ambientC + (radSide === 'top' ? air.north.riseC : 0);
+  const rejectW = loop
+    ? Math.max(0, loop.pumpPerC * (model.loopC - model.ambientC) + radK * (model.loopC - airInC))
+    : 0;
   const { cpus, partsW } = stepDeviceTemps({
     board,
     model,
@@ -134,6 +136,7 @@ function applyVrmPair(ctx: ReturnType<typeof gatherThermal>, cpuAir: number): vo
     throttle: vrmThrottle,
     live: drawn.effLive,
     sinkKind: 'vrm-sink',
+    ambientC: model.ambientC,
     caseRiseC: north.rise,
     sinkFanOn: fans.vrm,
     cpuAir,
@@ -147,6 +150,7 @@ function applyVrmPair(ctx: ReturnType<typeof gatherThermal>, cpuAir: number): vo
     throttle: ramThrottle,
     live: drawn.effLive,
     sinkKind: 'ram-sink',
+    ambientC: model.ambientC,
     caseRiseC: north.rise,
     sinkFanOn: fans.ram,
     cpuAir,

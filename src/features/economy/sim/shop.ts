@@ -7,6 +7,7 @@ import type { Game } from '@/worker/game/game';
 import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
 import { SECOND_PC } from './machineOffers';
+import { deliverSite, siteOffersFor } from '../../site/sim/siteOffers';
 import { MACHINE_PLACES } from '@/worker/game/machineKinds';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
 
@@ -21,6 +22,10 @@ function deliver(g: Game, offer: PurchaseSnap): string {
   }
   if (offer.kind === 'pc') {
     g.addPc(SECOND_PC);
+    return '';
+  }
+  if (offer.kind === 'room') {
+    deliverSite(g.biz.site, offer.id);
     return '';
   }
   const invId = `inv${g.nextInvId++}`;
@@ -112,6 +117,13 @@ export function priceText(this: Game, price: number): string {
   return this.sandbox ? '(sandbox: free)' : `for $${price}`;
 }
 
+/** What the room itself can still take: a second circuit, an air conditioner (features/site/SITE.md "The shop"). */
+const roomOffers = (g: Game): PurchaseSnap[] =>
+  siteOffersFor(g.biz.site).map(({ id, name, description, price: list }) => {
+    const price = g.cost(list);
+    return { id, name, kind: 'room', price, affordable: g.money >= price, description };
+  });
+
 /**
  * Operating systems, routers and internet plans for sale: every tier, as many as you like (a plan applies at once, so the one you are on is not offered
  * again). The second PC stands first, for as long as the room has a place for one.
@@ -162,5 +174,5 @@ export function extraOffers(this: Game): PurchaseSnap[] {
       description: `ISP plan: ${p.downMbps} down / ${p.upMbps} up Mbit/s, ${p.clients} clients at once. One-off purchase.`,
     });
   }
-  return out;
+  return [...out, ...roomOffers(this)];
 }

@@ -5,6 +5,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import { KIND_LABEL } from '@/core/ui/logic';
+import { getSiteOffer } from '@/features/site/sim/siteOffers';
 import { SECOND_PC } from '../../sim/machineOffers';
 import * as picker from './picker';
 import type { SelectedKind, SoldKind } from './pickerTypes';
@@ -14,6 +15,7 @@ export type ShopKind = SelectedKind;
 /** One picture per category, so the inventory and the shop read without words. */
 export const KIND_ICON: Record<ShopKind, picker.IconName> = {
   pc: 'pc',
+  room: 'home',
   cpu: 'cpu',
   ram: 'memory',
   cooler: 'tower',
@@ -37,6 +39,7 @@ export const KIND_ICON: Record<ShopKind, picker.IconName> = {
 
 export const SHOP_ORDER: ShopKind[] = [
   'pc',
+  'room',
   'case',
   'board',
   'cpu',
@@ -72,6 +75,7 @@ export const kindLabel = (k: string): string => {
  * the tooltip and the screen reader say it in full (`kindLabel`).
  */
 const RAIL_LABEL: Partial<Record<ShopKind, string>> = {
+  room: 'Room',
   board: 'Board',
   psu: 'Power',
   storage: 'Drive',
@@ -88,6 +92,7 @@ const RAIL_LABEL: Partial<Record<ShopKind, string>> = {
 export const railLabel = (k: string): string => (isShopKind(k) ? RAIL_LABEL[k] : undefined) ?? kindLabel(k);
 /** A category's opcode tag (SPEC 4.2): the short caps the rail and the spine show before the name. */
 const RAIL_TAG: Partial<Record<ShopKind, string>> = {
+  room: 'RM',
   case: 'CS',
   board: 'MB',
   cpu: 'CPU',
@@ -114,7 +119,7 @@ export const kindIcon = (k: string): picker.IconName => (isShopKind(k) ? KIND_IC
 
 /** Has this kind a 3D model in the showcase? (Boards, software and plans are not parts you can turn in your hand; a router is.) */
 export const hasModel = (k: string | null): boolean =>
-  k !== null && k !== '' && !['board', 'os', 'isp', 'pc'].includes(k);
+  k !== null && k !== '' && !['board', 'os', 'isp', 'pc', 'room'].includes(k);
 
 /** The list price of a catalogue item (a part, a board tier or a case tier, an OS, a router or an internet plan), or null for an id it does not know. */
 export function priceOf(item: string): number | null {
@@ -127,6 +132,7 @@ export function priceOf(item: string): number | null {
     getOsSpec(item)?.price ??
     ROUTER_SPECS.find((r) => r.id === item)?.price ??
     ISP_SPECS.find((p) => p.id === item)?.price ??
+    getSiteOffer(item)?.price ??
     [SECOND_PC].find((m) => m.id === item)?.price ??
     null
   );
@@ -213,9 +219,15 @@ function sellsPc(s: Snapshot): boolean {
   return offer !== undefined && (offer.locked === undefined || offer.locked.level <= s.level.level + 1);
 }
 
+/** The room's own things show from the level before the first of them opens, until all are there. */
+const sellsRoom = (s: Snapshot): boolean =>
+  s.purchases.some((p) => p.kind === 'room' && (p.locked === undefined || p.locked.level <= s.level.level + 1));
+
+const sells = (s: Snapshot, kind: ShopKind): boolean => (kind === 'room' ? sellsRoom(s) : kind !== 'pc' || sellsPc(s));
+
 /** Every item the game sells, by category, with its state for this player (buy, poor, blocked, level lock, later, owned, outgrown). */
 export function shopFor(s: Snapshot): ShopSection[] {
-  return SHOP_ORDER.filter((kind) => kind !== 'pc' || sellsPc(s))
+  return SHOP_ORDER.filter((kind) => sells(s, kind))
     .map((kind) => ({
       kind,
       label: kindLabel(kind),

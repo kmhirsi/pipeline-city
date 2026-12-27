@@ -5,6 +5,7 @@ import { getIspSpec, getRouterSpec } from '../../network/sim';
 import { getOsSpec } from '../../os/sim';
 import type { JobClassId } from './levelsClasses';
 import { SECOND_PC } from './machineOffers';
+import { getSiteOffer } from '../../site/sim/siteOffers';
 
 export interface LevelDef {
   level: number;
@@ -164,7 +165,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 7, maths: 3, scan: 7, db: 11, web: 19, secure: 11, gpu: 14, npu: 14, hpc: 14 },
-    unlocks: ['gpu3', 'npu2', 'raid2'],
+    unlocks: ['gpu3', 'npu2', 'raid2', 'circuit20', 'aircon1'],
   },
   {
     level: 17,
@@ -223,6 +224,10 @@ export function itemInfo(id: string): ItemInfo {
   }
   if (id === SECOND_PC.id) {
     return { id, name: SECOND_PC.name, kind: 'pc', planned: false };
+  }
+  const site = getSiteOffer(id);
+  if (site) {
+    return { id, name: site.name, kind: 'room', planned: false };
   }
   const board = /^board(?<tier>[0-9]+)$/u.exec(id);
   if (board) {

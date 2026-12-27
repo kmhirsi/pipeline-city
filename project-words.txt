@@ -1610,3 +1610,4 @@ fpusymbols
 helperpen
 fpusteps
 helperplan
+aircon
