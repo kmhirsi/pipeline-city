@@ -7,7 +7,7 @@ import { caseOf } from '@/app/pcId';
 import { CASE } from '../../layout/layout';
 import type { Held } from './held';
 import { machineHeight, seenFrom } from './machineview';
-import { spotOf } from './pcs';
+import { atTiers, spotOf } from './pcs';
 import type * as pcsTypes from './pcs';
 import { rgbStep } from './pclamps';
 import type { Box, OrbitView } from './types';
@@ -25,9 +25,13 @@ export function placeStep({ stage, held }: Core): void {
 
 /** Both machines' level of detail. */
 export function besideLod({ held, stage }: Core, dpr: number): void {
-  for (const m of [held.other?.m, held.machine]) {
-    m?.lod(stage.camera, stage.H, dpr);
+  const { other, machine } = held;
+  if (other) {
+    atTiers(other.at, () => {
+      other.m.lod(stage.camera, stage.H, dpr);
+    });
   }
+  machine?.lod(stage.camera, stage.H, dpr);
 }
 
 /** The sim's short account of each machine says if it runs: the still PC's snapshot follows that. */
@@ -43,8 +47,12 @@ function told(pc: pcsTypes.StillPc): pcsTypes.StillPc['s'] {
 /** One frame of `dt` seconds of the PC beside, and of the pair of RGB lights between the two. */
 export function besideFrame(held: Held, dt: number): void {
   rgbStep(held, dt);
-  if (held.other) {
-    held.other.m.frame(told(held.other), { dt });
+  const { other } = held;
+  if (other) {
+    // (its side panel and its lamps stand by the layout of its own case)
+    atTiers(other.at, () => {
+      other.m.frame(told(other), { dt });
+    });
   }
 }
 

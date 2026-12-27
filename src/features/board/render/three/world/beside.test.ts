@@ -4,7 +4,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { machinesView, NO_MACHINES } from '@/app/machinesView';
 import { caseOf, pcOf } from '@/app/pcId';
 import { machineAccount } from '@/core/ui/testdata.fleet';
-import { setLayoutTier } from '../../layout/layout';
+import { LAYOUT_CASE, setLayoutTier } from '../../layout/layout';
 import { besideFrame, besideHit, nearest } from './beside';
 import { twoPcs } from './pcs.testkit';
 
@@ -51,6 +51,17 @@ describe('a frame of the PC beside', () => {
     expect(calls.two.frame).toHaveBeenCalledWith(expect.objectContaining({ powered: true, phase: 'running' }), {
       dt: 0.1,
     });
+  });
+
+  it('is made at the layout of its own case, whose side panel stands by it, and leaves the layout as it was', () => {
+    const { c, calls, still } = twoPcs(),
+      seen: number[] = [];
+    still.at = { ...still.at, tier: 0, caseTier: 0 };
+    calls.two.frame.mockImplementation(() => {
+      seen.push(LAYOUT_CASE);
+    });
+    besideFrame(c.held, 0.1);
+    expect([...seen, LAYOUT_CASE]).toStrictEqual([0, 2]);
   });
 
   it('reads the nearest PC, each at its place', () => {
