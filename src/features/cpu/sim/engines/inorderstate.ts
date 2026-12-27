@@ -45,7 +45,7 @@ export abstract class InOrderState extends EngineSpin {
   protected fetchStopped = false;
   protected readonly mask: number;
   // Per thread: where it resumes fetching, whether it ended, and its outstanding load miss (at most one).
-  protected readonly resume = new Uint32Array(MAX_THREADS);
+  protected readonly resumePc = new Uint32Array(MAX_THREADS);
   protected readonly tHalted = new Uint8Array(MAX_THREADS);
   protected readonly missOn = new Uint8Array(MAX_THREADS);
   protected readonly missWait = new Int32Array(MAX_THREADS);
@@ -79,7 +79,7 @@ export abstract class InOrderState extends EngineSpin {
 
   protected override onReset(): void {
     this.fetchStopped = false;
-    this.resume.fill(0);
+    this.resumePc.fill(0);
     this.tHalted.fill(0);
     this.missOn.fill(0);
     this.want = -1;

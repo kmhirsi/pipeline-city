@@ -25,6 +25,7 @@
 // the threads, the reset and the cycle itself.
 
 import type { Core } from '../core';
+import type { ThreadPlace } from './fetch';
 import { OooFront } from './ooofetch';
 import { countUp, Os } from './ooostate';
 import { mix } from './spin';
@@ -59,6 +60,18 @@ export class OooEngine extends OooFront {
   }
   threadHalted(t: number): boolean {
     return this.lane(t).halted;
+  }
+
+  override places(): ThreadPlace[] {
+    return this.cores.map((_, t) => ({ pc: this.lane(t).pc, over: this.lane(t).halted }));
+  }
+  override resume(places: readonly ThreadPlace[], cycle: number): void {
+    super.resume(places, cycle);
+    for (const [t, { pc, over }] of places.entries()) {
+      const L = this.lane(t);
+      L.reset(pc);
+      L.halted = over;
+    }
   }
 
   addThread(core: Core): void {

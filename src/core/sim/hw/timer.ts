@@ -36,6 +36,19 @@ export class Timer implements Device {
     }
   }
 
+  /** `cycles` CPU cycles, fewer than an interval. */
+  pass(cycles: number): void {
+    if (this.interval === 0) {
+      return;
+    }
+    this.count += cycles;
+    if (this.count >= this.interval) {
+      this.count -= this.interval;
+      this.fired++;
+      this.intc.raise(IRQ.TIMER);
+    }
+  }
+
   private readonly bytes = new Map<number, number>();
 
   read(off: number): number {

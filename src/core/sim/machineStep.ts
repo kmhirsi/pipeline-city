@@ -1,6 +1,7 @@
-import { KERNEL_FAULT, SMT_LOAD_SHARE } from './memmap';
+import { SMT_LOAD_SHARE } from './memmap';
 import type { Bus } from './hw/bus';
 import type { Engine } from './engine';
+import { trap } from './trap';
 
 type Core = NonNullable<Engine['activeCore']>;
 
@@ -25,43 +26,6 @@ export function coreLoad(c: Core): number {
   return live > 0 ? 1 + SMT_LOAD_SHARE * (live - 1) : 0;
 }
 
-/**
- * An interrupt for core `c` if the engine is between instructions (otherwise stop fetching so it gets there), and the jump to the kernel's fault handler after
- * a write to protected memory or an instruction that cannot be done (the OS ends the job). `draining` is a parked core finishing what it has in flight: it takes neither.
- */
-function trap(e: Engine, c: Core, draining: boolean): void {
-  const { intc, mpu, mmu } = c;
-  // (the fault goes first: a handler started now would come back to a job that is over)
-  if (!draining && !mpu.tripped && e.drained !== undefined && e.holdFetch && e.redirect) {
-    const line = intc.next();
-    if (line < 0) {
-      e.holdFetch(false);
-      c.irqWait = 0;
-    } else if (e.drained) {
-      intc.enter(line, e.pc, c.irqWait);
-      e.note?.({ kind: 8, a: line, b: e.pc, c: intc.vector }); // Ev.Irq
-      mmu.enterKernel(); // the handler runs on physical addresses
-      e.redirect(intc.vector);
-      e.holdFetch(false);
-      c.irqWait = 0;
-    } else {
-      e.holdFetch(true);
-      c.irqWait++;
-    }
-  }
-  // A job wrote to protected memory, or ran an instruction that cannot be done: stop fetching until the pipeline is empty, then send the CPU to the kernel's fault handler (the OS ends the job).
-  if (mpu.tripped && e.drained !== undefined && e.holdFetch && e.redirect) {
-    if (e.drained) {
-      mpu.tripped = false;
-      mpu.enabled = false;
-      e.redirect(KERNEL_FAULT);
-      e.holdFetch(false);
-    } else {
-      e.holdFetch(true);
-    }
-  }
-}
-
 /** A core that did nothing in its last cycle but count it as parked, and will do the same in the next ones until the interrupt controllers change. */
 interface Rest {
   core: Core;
@@ -76,6 +40,8 @@ interface Rest {
 
 /** One CPU cycle of a machine's cores: interrupts, parked cores, threads and protection faults. */
 export class CoreStepper {
+  /** No core fetches and none takes an interrupt: what is in flight ends. */
+  quiet = false;
   /** The rest of each core (by its index), or null for one that has to be stepped. */
   private readonly rests: (Rest | null)[] = [];
   /** The threads that only counted as parked in the cycle of the core that was just stepped, or null when it did more. */
@@ -177,7 +143,10 @@ export class CoreStepper {
       p.cpuStall--;
       return;
     }
-    trap(e, c, draining);
+    if (this.quiet) {
+      e.holdFetch?.(true);
+    }
+    trap(e, c, draining || this.quiet);
     this.runEngine(e, p);
   }
 
@@ -228,7 +197,10 @@ export class CoreStepper {
         draining = true;
       }
       busy = true;
-      trap(e, c, draining);
+      if (this.quiet) {
+        e.holdFetch?.(true);
+      }
+      trap(e, c, draining || this.quiet);
     }
     if (busy) {
       this.runEngine(e, p);

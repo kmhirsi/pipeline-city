@@ -1,0 +1,93 @@
+// One thread of a paced engine (paced.ts): where it is, how fast it goes, and what it runs.
+
+import type { Core } from '../core';
+import { COUNTER_COUNT } from '../engines/counters';
+import type { ViewState } from '../engines/view';
+import { PaceEntry } from './entry';
+import { LoopWatch } from './loop';
+
+/** How a thread goes: the cycles an instruction takes, and what the pipelines showed of it. */
+export interface Pace {
+  readonly cycles: number;
+  readonly seen: PaceEntry;
+}
+
+/** What a paced engine asks the timing map. */
+export interface Pacing {
+  /** The pace of thread `c` now, while `live` threads of its hardware core run. */
+  paceOf: (c: Core, live: number) => Pace;
+  /** Whether more than one thread of the whole machine runs now. */
+  readonly company: boolean;
+}
+
+const FIRST: Pace = { cycles: 1, seen: new PaceEntry() };
+
+/** What thread `c` runs: its page table, or -2 for a program behind the protection unit, or -1 for the kernel. */
+export function spaceOf(c: Core): number {
+  if (c.mmu.enabled) {
+    return c.mmu.table;
+  }
+  return c.mpu.enabled ? -2 : -1;
+}
+
+/** The instructions that each thread has retired, when the engine counts them by thread. */
+export function retiredByThread(v: object): Float64Array | null {
+  return 'threadRetired' in v && v.threadRetired instanceof Float64Array ? v.threadRetired : null;
+}
+
+export class Lane {
+  /** Cycles until its next instruction is due: it is due at 0 and below. */
+  wait = 0;
+  readonly loop: LoopWatch;
+  /** Its pace, for the address space and the number of running threads that it was asked for. */
+  private pace = FIRST;
+  private space = Number.NaN;
+  private live = 0;
+  /** The part of an instruction that a sleep has left over. */
+  private part = 0;
+  /** Instructions whose misses and stalls are not counted yet, and the fractions of a count. */
+  private due = 0;
+  private readonly rest = new Float64Array(COUNTER_COUNT);
+
+  constructor(
+    readonly core: Core,
+    public pc: number,
+    public over: boolean,
+  ) {
+    this.loop = new LoopWatch(core);
+  }
+
+  /** The cycles that its next instruction takes, while `live` threads of the core run. */
+  next(pacing: Pacing, live: number, view: ViewState): number {
+    const space = spaceOf(this.core);
+    if (space !== this.space || live !== this.live) {
+      this.settle(view);
+      this.space = space;
+      this.live = live;
+      this.pace = pacing.paceOf(this.core, live);
+    }
+    this.due++;
+    return this.pace.cycles;
+  }
+
+  /** It sleeps in a loop: the instructions that it would do in these cycles. */
+  spins(cycles: number): number {
+    const done = cycles / this.pace.cycles + this.part,
+      whole = Math.floor(done);
+    this.part = done - whole;
+    this.due += whole;
+    return whole;
+  }
+
+  /** The pace is asked for again: the other cores do something else now, or the map knows more. */
+  refresh(view: ViewState): void {
+    this.settle(view);
+    this.space = Number.NaN;
+  }
+
+  /** Counts what its instructions since the last time cost. */
+  settle(view: ViewState): void {
+    this.pace.seen.credit(this.due, view.counters, this.rest);
+    this.due = 0;
+  }
+}

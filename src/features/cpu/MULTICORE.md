@@ -187,6 +187,18 @@ Before and after these three, in ms a tick (the mean of two runs of each, in tur
 
 The results are the same bit for bit. Only the instruction ids of a machine that was out of view differ from a full run.
 
+### A machine out of view runs at a learned pace
+
+The pipeline is the dear part of a machine, and nobody sees the one of a machine that is not in view. There it is replaced, and only it: the RAM, the kernel, the job table, the page tables, the interrupts, the cards, the drives and the network are the same ones, and they go on as before.
+
+- **The paced engine** (`cpu/sim/pace/paced.ts`) takes the place of a core's pipeline. It does one whole instruction at a time, with the semantics of `EngineBase`, and then waits as long as the timing map says. So the result of a job, a violation or a trap comes from the program, never from a guess.
+- **The timing map** (`cpu/sim/pace/map.ts`) belongs to the business. For a processor with its caches and its memory it holds the cycles per instruction of the kernel and of each kind and size of job, for one thread or more on the core and for the number of other cores that run. A clock that throttles needs no entry: it changes the cycles in a tick, not the cycles of an instruction.
+- **Who fills it**: every pipeline that runs, the one in view too. A machine out of view keeps its pipelines until the map knows what it runs, so the first run of a new kind of job is a real one. The map is not saved: after a load every machine is off, and it is learned again in the same way.
+
+What goes over, when the view leaves a machine: the pipelines stop to fetch, and what is in flight ends (some tens of cycles that count as usual). Then the registers, the interrupt controller and the page tables are already where they belong, in the `Core`, and the paced engine takes the pc of each thread, whether it has ended, the cycle number and the counters. When the view comes back, the pipeline takes the same four back and starts empty. Its caches hold what they held when it stopped: they keep tags, not data, so an old tag costs time and never a wrong value. Nothing jumps, because there is no second state.
+
+A business with one PC never uses it. The switch is `Business.pacing`; a test compares both ways.
+
 A computer that is too slow for the speed runs the game slower and stays quick to answer: a call of the worker stops its ticks after 80 ms and drops the time that is left (`advance` in `worker/host.ts`).
 
 ## 11. Task split (for owner approval)

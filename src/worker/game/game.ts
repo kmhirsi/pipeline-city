@@ -54,6 +54,7 @@ import * as machineBoot from '../../features/board/sim/game/machineBoot';
 import type { MachineOffer } from '../../features/economy/sim/machineOffers';
 import { FIRST_MACHINE } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
+import { pacerFor } from '../../features/board/sim/game/pace';
 import * as memory from '../../features/memory/sim/memory';
 import * as network from '../../features/network/sim/network';
 import * as os from '../../features/os/sim/os';
@@ -162,6 +163,8 @@ export class Game extends GameState {
   traceCycles = TRACE_CYCLES;
   /** The logical core the snapshot's `pipe` (the die's detailed view and the Trace panel) follows (memory.ts `setViewCore`). */
   viewCore = 0;
+  /** Runs the machine at a learned pace while it is out of view. */
+  readonly pacer = pacerFor(this);
   readonly seed: number;
 
   /** The first machine of a business of its own (a one-PC game), or with `biz` and `who` one more machine of that business. */
