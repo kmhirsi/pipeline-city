@@ -71,11 +71,11 @@ function open(s: Scope, step: Step, say: Say): boolean {
   return true;
 }
 
-/** A click on what opens (`server.<step>`) or on a loose power cord (`cable.cord:<bay>`) of the server in view. False: the id is none of them. */
+/** A click on what opens (`server.<step>`) or on a loose cable (`cable.cord:<bay>`, `cable.lan`) of the server in view. False: the id is none of them. */
 export function clickServer(s: Scope, id: string, say: Say): boolean {
   const [head, what = ''] = id.split('.'),
     hands = handsOf(s),
-    loose = head === 'cable' && what.startsWith('cord:') && !fitted(id);
+    loose = head === 'cable' && (what === 'lan' || what.startsWith('cord:')) && !fitted(id);
   if ((head !== 'server' && !loose) || !hands) {
     return false;
   }

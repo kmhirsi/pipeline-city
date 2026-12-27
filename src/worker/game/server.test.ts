@@ -140,7 +140,7 @@ describe('the supplies of a server', () => {
 });
 
 describe('what the model of a server reads', () => {
-  it('names each part by its slot, and the supplies whose cord is out', () => {
+  it('names its board and each part by its slot, and the leads that are out', () => {
     const g = serverRig();
     expect(g.machineSummary().rack).toBeUndefined();
     g.biz.site.racks.place('half');
@@ -150,7 +150,10 @@ describe('what the model of a server reads', () => {
     const { rack } = g.machineSummary();
     expect(rack?.parts?.split(' ')).toContain('socket-s0=cpus1');
     expect(rack?.parts).not.toContain('fan-bay4');
+    expect(rack?.parts).toMatch(/^board=4 /u);
     expect(rack?.loose).toStrictEqual(['psu-bay1']);
+    g.disconnectCable('lan');
+    expect(g.machineSummary().rack?.loose).toStrictEqual(['psu-bay1', 'lan']);
   });
 });
 

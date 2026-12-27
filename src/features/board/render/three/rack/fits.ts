@@ -1,5 +1,5 @@
 // What the game says is in a server, by the rows of the model (docs/render/rack.md "The hands"): `MachineSummary.rack` names each part by its slot.
-import { getSpec } from '@/features/board/sim/specs';
+import { BOARD_TIERS, getSpec } from '@/features/board/sim/specs';
 import type * as specsTypes from '@/features/board/sim/specs';
 import type * as cardspotTypes from './cardspot';
 import { emptyFit } from './handparts';
@@ -39,11 +39,19 @@ export function fitOf(parts: string): handpartsTypes.Fit {
   return fit;
 }
 
+/** The look of the server's board (`tiers.ts`), from the same list: `board=<tier>`. */
+export function boardOf(parts: string): string | undefined {
+  const tier = /(?:^| )board=(?<n>\d+)/u.exec(parts)?.groups?.['n'];
+  return tier === undefined ? undefined : BOARD_TIERS[Number(tier)]?.visual;
+}
+
 const specOf = (id: string | null) => (id === null ? undefined : getSpec(id));
 export const cpuOf = (id: string | null): specsTypes.CpuSpec | null => {
   const spec = specOf(id);
   return spec?.kind === 'cpu' ? spec : null;
 };
+/** The look of a part (`tiers.ts`); null: none is there. */
+export const lookOf = (id: string | null): string | null => specOf(id)?.visual ?? null;
 export const cardOf = (id: string | null): cardspotTypes.ServerCard | null => {
   const spec = specOf(id);
   return spec?.kind === 'nic' || spec?.kind === 'gpu' || spec?.kind === 'npu'

@@ -144,24 +144,42 @@ export function caddy(k: number, L: kitTypes.Looks, of: CaddyIn = {}): Caddy {
   return { ...part, drive };
 }
 
-/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives (`fast`, by bay) are a second set. A drive that moves takes its own out. */
+/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives are a second set. A drive that moves takes its own out. */
 export class Faces {
   readonly root = new Group();
-  private readonly sets: { bays: number[]; copies: Copies }[] = [];
+  private readonly sets: { fast: boolean; copies: Copies }[] = [];
+  private readonly away = new Set<number>();
+  private readonly fast = new Set<number>();
 
-  constructor(L: kitTypes.Looks, fast: readonly boolean[] = []) {
+  constructor(private readonly L: kitTypes.Looks) {
     this.root.name = 'server caddy faces';
-    for (const kind of [false, true]) {
-      const bays = [...BAY_X.keys()].filter((k) => (fast[k] ?? false) === kind);
-      if (bays.length > 0) {
-        const one = caddyFace(L);
-        one.add(caddyLever(L, kind).lever);
-        const spots = bays.map((k) => new Matrix4().makeTranslation(mm(BAY_X[k] ?? 0), 0, 0)),
-          copies = new Copies('server caddy faces of one kind', settled(one), spots);
-        this.sets.push({ bays, copies });
-        this.root.add(copies.root);
-      }
+  }
+
+  private set(fast: boolean): Copies {
+    const was = this.sets.find((s) => s.fast === fast);
+    if (was) {
+      return was.copies;
     }
+    const one = caddyFace(this.L);
+    one.add(caddyLever(this.L, fast).lever);
+    const spots = BAY_X.map((x) => new Matrix4().makeTranslation(mm(x), 0, 0)),
+      copies = new Copies('server caddy faces of one kind', settled(one), spots);
+    for (const k of spots.keys()) {
+      copies.show(k, false);
+    }
+    this.sets.push({ fast, copies });
+    this.root.add(copies.root);
+    return copies;
+  }
+
+  /** The caddy of the bay `k` is a fast drive's, or not. */
+  kind(k: number, fast: boolean): void {
+    if (fast) {
+      this.fast.add(k);
+    } else {
+      this.fast.delete(k);
+    }
+    this.show(k, !this.away.has(k));
   }
 
   /** Did a face come or go since this was last asked. */
@@ -170,11 +188,14 @@ export class Faces {
   }
 
   show(k: number, on: boolean): void {
-    for (const { bays, copies } of this.sets) {
-      const n = bays.indexOf(k);
-      if (n !== -1) {
-        copies.show(n, on);
-      }
+    if (on) {
+      this.away.delete(k);
+    } else {
+      this.away.add(k);
+    }
+    this.set(this.fast.has(k));
+    for (const { fast, copies } of this.sets) {
+      copies.show(k, on && fast === this.fast.has(k));
     }
   }
 }

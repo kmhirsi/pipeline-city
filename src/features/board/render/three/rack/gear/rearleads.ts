@@ -48,13 +48,13 @@ const POWER_BEND = bendOf({ r: POWER_R }),
 export const LEAVE = -184;
 const LEAVE_DOWN = -176;
 
-/** How a server's rear stands: how far it is out, its arm aside, its power cords off (`LeadPose`). */
+/** How a server's rear stands: how far it is out, its arm aside, its leads off (`LeadPose`). */
 interface Rear {
   out: number;
   aside: number;
-  off: readonly [number, number];
+  off: readonly [number, number, number];
 }
-const HOME: Rear = { out: 0, aside: 0, off: [0, 0] };
+const HOME: Rear = { out: 0, aside: 0, off: [0, 0, 0] };
 const rearOf = ({ j }: Place, { servers, cords }: leadTypes.LeadPose): Rear => ({
   ...HOME,
   ...cords?.[j],
@@ -83,6 +83,8 @@ function mouth({ y, home, chassis }: Place, port: V3, out: number): V3 {
 
 /** Out of its inlet a plug hangs beside the way of its supply: so far to the west of it, lower (the upper one's), and to the rear (mm). */
 export const HANGS = { west: 84, drop: 16, far: 40 } as const;
+/** So far off its jack a network plug hangs, and so much lower (mm). */
+export const JACK_OFF = { far: 26, drop: 6 } as const;
 /** The plug in the lower (0) or the upper (1) supply's inlet, or off it: its lead leaves to the west. */
 function inletPlug(p: Place, k: 0 | 1, { out, off }: Rear): leadTypes.PlugAt {
   const { inlets } = serverPorts(p.chassis),
@@ -256,7 +258,12 @@ function dataLead(
     moves: p.j,
     shape: (pose) => {
       const rear = rearOf(p, pose),
-        plug: leadTypes.PlugAt = { kind: 'rj45up', tone, at: mouth(p, port, rear.out), out: BACK, up: UP },
+        // (the two jacks' leads are the server's network cable; the management's stays in)
+        plug = pulled(
+          { kind: 'rj45up', tone, at: mouth(p, port, rear.out), out: BACK, up: UP },
+          a < 2 ? rear.off[2] : 0,
+          JACK_OFF,
+        ),
         from = exitOf(plug),
         arm = throughArm(p, { k, join: 24 + a * 2 }, rear);
       return { way: [from, [from[0], y, from[2]], ...arm, ...fixed], plugs: [plug, end] };

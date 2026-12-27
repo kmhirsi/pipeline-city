@@ -2,6 +2,7 @@
 // leaves its seat or lands, and a pose that passes a mark reports it (`contacts.ts`), whoever drives the pose. Pure but for the report.
 import * as heard from '@/app/audio/contacts';
 import { motionFor, motionSeconds, touchesIn } from '../buildmotion';
+import type { Leads } from './handparts';
 import * as moves from './moves';
 import type { ServerPose, Step } from './poses';
 
@@ -119,6 +120,17 @@ const LAST = new WeakMap<ServerPose, Map<Step, number[]>>();
 const OUTSIDE: readonly Step[] = ['slide', 'arm', 'lid', 'caddy', 'psu'],
   INSIDE: readonly Step[] = ['guide', 'riser', 'card', 'dimm', 'heatsink', 'plate', 'cpu', 'fan'],
   ALL = [...OUTSIDE, ...INSIDE];
+
+/** A lead at a server's rear (`handparts.ts` `LEADS`) went from `was` to `now`: its plug comes free as it starts to move, and is home at the end. */
+export function takeLeads(was: Leads, now: Leads): void {
+  for (const [k, u] of now.entries()) {
+    const from = was[k] ?? u,
+      cable = ['cord:psu-bay0', 'cord:psu-bay1'][k] ?? 'lan';
+    if (from !== u && Math.abs(u - from) < JUMP && (from === 0 || u === 0)) {
+      heard.contact({ what: 'plug', cable, at: u === 0 ? 'in' : 'out' });
+    }
+  }
+}
 
 /** A server at `at` takes what `to` names (returned), and what it passes on the way is heard. */
 export function takePose(at: ServerPose, to: Partial<ServerPose>): ServerPose {

@@ -8,10 +8,12 @@ const BAD: ReadonlySet<MachineWarning['kind']> = new Set(['power', 'post', 'faul
 const PRE = 'server-';
 
 /** One sentence each, none twice. */
-function wordsOf({ warnings, rack }: MachineSummary): string[] {
-  const loose = rack?.loose?.length ?? 0,
-    cords = loose === 0 ? [] : [loose === 1 ? 'a power cord is out' : 'no power cord is in'];
-  return [...new Set([...warnings.map((w) => w.text), ...cords])].map(
+function wordsOf({ warnings, rack, powered }: MachineSummary): string[] {
+  const { length: loose } = rack?.loose?.filter((x) => x !== 'lan') ?? [],
+    cords = loose === 0 ? [] : [loose === 1 ? 'a power cord is out' : 'no power cord is in'],
+    // (one that the player still builds gets its network cable last)
+    net = powered && rack?.loose?.includes('lan') === true ? ['the network cable is out'] : [];
+  return [...new Set([...warnings.map((w) => w.text), ...cords, ...net])].map(
     (t) => `${t.slice(0, 1).toUpperCase()}${t.slice(1)}.`,
   );
 }

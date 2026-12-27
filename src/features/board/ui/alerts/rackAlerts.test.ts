@@ -39,6 +39,14 @@ describe('the marks of the servers in the racks', () => {
     expect(words).toStrictEqual(['A power cord is out.', 'No power cord is in.']);
   });
 
+  it('says that the network cable of one that runs is out, and not of one that is still built', () => {
+    const rack = { id: 'half', unit: 1, loose: ['lan'] } as const;
+    const marks = [true, false].map((powered) =>
+      rackAlerts([machine({ powered, rack: { ...rack, loose: ['lan'] } })], 1),
+    );
+    expect(marks.map(([m]) => m?.text)).toStrictEqual(['The network cable is out.', undefined]);
+  });
+
   it('is red for what stops a server', () => {
     const levels = (['power', 'post', 'fault', 'burnt', 'hot', 'raid'] as const).map(
       (kind) => rackAlerts([machine({ warnings: [{ kind, text: 'x' }] })], 1)[0]?.level,

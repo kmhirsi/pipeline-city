@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Group } from 'three';
 import { must } from '@/core/render/must';
 import { ServerGrips } from './grips';
+import type { Leads } from './handparts';
 import { CHASSIS, mm } from './plan';
 import { shutPose } from './poses';
 import type * as posesTypes from './poses';
@@ -42,19 +43,20 @@ const PLACES = [
   'dimm0',
   'pcie0',
   'cable.cord:psu-bay0',
+  'cable.lan',
 ];
 const pose = (over: Partial<posesTypes.ServerPose> = {}): posesTypes.ServerPose => ({ ...shutPose(), ...over });
 
 describe('the places of a server that answer the hand', () => {
   const g = new ServerGrips(plan),
-    reached = (p: posesTypes.ServerPose | null, cords?: [number, number]): string[] => {
+    reached = (p: posesTypes.ServerPose | null, cords?: Leads): string[] => {
       g.show(p, cords);
       return PLACES.filter((slot) => g.reaches(slot));
     };
 
   it('has its drives and supplies when it is shut, and the rest as it opens', () => {
     expect(reached(null)).toStrictEqual([]);
-    expect(reached(pose())).toStrictEqual(['drive-bay0', 'psu-bay0', 'cable.cord:psu-bay0']);
+    expect(reached(pose())).toStrictEqual(['drive-bay0', 'psu-bay0', 'cable.cord:psu-bay0', 'cable.lan']);
     expect(reached(pose({ slide: 1, lid: 1 }))).toContain('fan-bay0');
     expect(reached(pose({ slide: 1, lid: 1 }))).not.toContain('dimm0');
     expect(reached(pose(OPEN))).toStrictEqual(PLACES);
@@ -62,9 +64,9 @@ describe('the places of a server that answer the hand', () => {
 
   it('has the plug of a cord in its inlet or beside it, not on its way, and none on a supply that is out', () => {
     const cord = 'cable.cord:psu-bay0';
-    expect(reached(pose(), [1, 0])).toContain(cord);
-    expect(reached(pose(), [0.5, 0])).not.toContain(cord);
-    expect(reached(pose({ psu: [1, 0] }), [1, 0])).not.toContain(cord);
+    expect(reached(pose(), [1, 0, 1])).toContain(cord);
+    expect(reached(pose(), [0.5, 0, 0])).not.toContain(cord);
+    expect(reached(pose({ psu: [1, 0] }), [1, 0, 0])).not.toContain(cord);
   });
 
   it('knows where a place will be while the server is on its way out', () => {

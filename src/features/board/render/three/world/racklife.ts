@@ -6,13 +6,14 @@ import { BakeQueue } from '@/core/render/three/artlod';
 import { ArtSet } from '../artset3d';
 import type * as chips3dTypes from '../chips3d';
 import type * as nearTypes from '../rack/near';
-import type * as serverTypes from '../rack/server';
+import type { Server } from '../rack/server';
+import type * as serverfitTypes from '../rack/serverfit';
 import { ServerDies } from '../rack/serverdies';
 import { RackPrograms } from './rackprograms';
 
 /** The server whose processors are seen at work, and its snapshot. */
 export interface Seen {
-  server: serverTypes.Server;
+  server: Server;
   s: Snapshot | null;
 }
 /** The dies' replay in this frame, and how much of it the preset draws. */
@@ -22,11 +23,11 @@ export interface LifeStep extends chips3dTypes.FrameStep {
 
 export class RackLife {
   /** What each server is built with. */
-  readonly fit: serverTypes.ServerFit;
+  readonly fit: serverfitTypes.ServerFit;
   private readonly bakes = new BakeQueue();
   private readonly art = new ArtSet(this.bakes);
   private readonly programs: RackPrograms;
-  private live: { server: serverTypes.Server; dies: ServerDies } | null = null;
+  private live: { server: Server; dies: ServerDies } | null = null;
 
   constructor(draw: ConstructorParameters<typeof RackPrograms>[0]) {
     this.programs = new RackPrograms(draw);

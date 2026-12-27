@@ -29,7 +29,8 @@ import { holdsNow, stand } from './seat';
 import type * as seatTypes from './seat';
 import { setShade, shadeOf, shaded, shadedLooks } from './shade';
 import type * as shadeTypes from './shade';
-import type { Server, ServerFit } from './server';
+import type { Server } from './server';
+import type { ServerFit } from './serverfit';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
 

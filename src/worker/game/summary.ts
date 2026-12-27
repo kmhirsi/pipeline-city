@@ -72,9 +72,10 @@ function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {
     return {};
   }
   const { devices } = g.board,
-    parts = devices.map((d) => `${d.slot}=${d.spec}`).join(' '),
-    loose = devices.filter((d) => d.slot.startsWith('psu-bay') && g.cables[cordOf(d.slot)] !== true);
-  return { rack: { id: at.rack, unit: at.gear.unit, parts, loose: loose.map((d) => d.slot) } };
+    parts = [`board=${g.board.tier}`, ...devices.map((d) => `${d.slot}=${d.spec}`)].join(' '),
+    cords = devices.filter((d) => d.slot.startsWith('psu-bay') && g.cables[cordOf(d.slot)] !== true).map((d) => d.slot),
+    loose = [...cords, ...(g.cables['lan'] === true ? [] : ['lan'])];
+  return { rack: { id: at.rack, unit: at.gear.unit, parts, loose } };
 }
 
 export function machineSummary(this: Game): MachineSummary {

@@ -42,7 +42,8 @@ export class HotSwap {
   private readonly back: Group;
   /** What stands behind the drives and before the supplies: it shows with the lid off, or through an empty bay. */
   private readonly within = new Group();
-  private readonly tails: readonly Group[];
+  private readonly tails: Group[];
+  private readonly bays: readonly Group[];
   private hasCage = false;
   private hasPower = false;
 
@@ -53,16 +54,12 @@ export class HotSwap {
     private readonly o: {
       d: number;
       near?: closeupTypes.NearHost | undefined;
-      parts?: tiersTypes.ServerParts | undefined;
+      parts: tiersTypes.OwnParts;
     },
   ) {
-    this.faces = new Faces(L, o.parts?.drive?.map(isFastDrive));
+    this.faces = new Faces(L);
     this.back = bankBack(L);
-    this.tails = PAIR.map((k) => {
-      const tail = settled(supplyTail(L, o.parts?.psu?.[k]));
-      supplySpot(tail, k, o.d);
-      return tail;
-    });
+    this.tails = PAIR.map((k) => this.tail(k));
     const front = new Group(),
       bays = BAY_X.map((x) => {
         const g = new Group();
@@ -72,8 +69,46 @@ export class HotSwap {
     front.add(...bays);
     this.within.visible = false;
     root.add(this.faces.root, this.back, this.within, ...this.tails, front);
+    this.bays = bays;
     this.lights = new ServerLights({ root, front, bays, tails: this.tails });
     this.rotors.push(this.lights.mesh);
+    for (const k of BAY_X.keys()) {
+      this.faces.kind(k, isFastDrive(o.parts.drive[k] ?? undefined));
+    }
+  }
+
+  /** The rear end of the supply `k`. */
+  private tail(k: 0 | 1): Group {
+    const tail = settled(supplyTail(this.L, this.o.parts.psu[k] ?? undefined));
+    supplySpot(tail, k, this.o.d);
+    return tail;
+  }
+
+  /** Another kind of drive or supply is in the place `k` (`parts`), while none is seen there. */
+  refit(row: 'drive' | 'psu', k: number): void {
+    const { caddies, lights, root, rotors, supplies, tails } = this;
+    if (row === 'drive') {
+      caddies[k]?.root.removeFromParent();
+      caddies[k] = null;
+      lights.host('drive', k, this.bays[k] ?? root);
+      this.faces.kind(k, isFastDrive(this.o.parts.drive[k] ?? undefined));
+      return;
+    }
+    const i = k === 0 ? 0 : 1,
+      old = tails[i],
+      was = supplies[i],
+      tail = this.tail(i);
+    tail.visible = old?.visible !== false;
+    old?.removeFromParent();
+    root.add(tail);
+    tails[i] = tail;
+    if (was) {
+      was.root.removeFromParent();
+      rotors.splice(rotors.indexOf(was.rotor), 1);
+      supplies[i] = null;
+      this.supply(i).pose(1);
+    }
+    lights.host('supply', i, tail.visible ? tail : (supplies[i]?.body ?? tail));
   }
 
   get parts(): readonly (movingTypes.Part | null)[] {
@@ -111,17 +146,17 @@ export class HotSwap {
       let part = this.caddies[k];
       if (!part && u > 0) {
         this.cage();
-        part = caddy(k, this.L, { near: this.o.near, visual: this.o.parts?.drive?.[k] });
+        part = caddy(k, this.L, { near: this.o.near, visual: this.o.parts.drive[k] ?? undefined });
         part.root.visible = false;
         part.drive.visible = !this.bare.has(k);
         this.caddies[k] = part;
         this.root.add(part.root);
-        this.lights.host('drive', k, part.root);
         built = true;
       }
       if (part && part.root.visible !== u > 0) {
         // (back in its bay it is one of the sixteen copies again)
         part.root.visible = u > 0;
+        this.lights.host('drive', k, u > 0 ? part.root : (this.bays[k] ?? part.root));
         this.faces.show(k, u === 0);
       }
       part?.pose(u);
@@ -139,7 +174,7 @@ export class HotSwap {
       this.hasPower = true;
       this.within.add(powerBoard(this.L, this.o.d));
     }
-    const s = supply(k, this.L, { d: this.o.d, visual: this.o.parts?.psu?.[k] }),
+    const s = supply(k, this.L, { d: this.o.d, visual: this.o.parts.psu[k] ?? undefined }),
       tail = this.tails[k];
     this.supplies[k] = s;
     this.root.add(s.root);

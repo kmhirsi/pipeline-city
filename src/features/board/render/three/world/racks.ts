@@ -12,7 +12,7 @@ import type { FrameStep } from '../chips3d';
 import type { Gear } from '../rack/gearlist';
 import type { GearPlan } from '../rack/gear/layout';
 import type { Rack } from '../rack/rack';
-import type { ServerFit } from '../rack/server';
+import type { ServerFit } from '../rack/serverfit';
 import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
 import { listen } from './rackears';

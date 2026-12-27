@@ -39,7 +39,7 @@ interface Fit {
   chassis: planTypes.Chassis;
   cards: readonly (ServerCard | null)[];
   /** Which tier of each part (`tiers.ts`). */
-  parts: tiersTypes.ServerParts;
+  parts: tiersTypes.OwnParts;
   near?: closeupTypes.NearHost | undefined;
   prepare?: nearTypes.Prepare | undefined;
   made: (it: Made) => void;
@@ -102,6 +102,24 @@ export class Inside {
         d.wear(cpu);
       }
     }
+  }
+
+  /** Another kind of part is in the place `k`, by its `visual`, while none is seen there. Returns the roots of what is new. */
+  refit(
+    row: 'heatsink' | 'fan' | 'dimm',
+    k: number,
+    { visual, L }: { visual: string; L: kitTypes.Looks },
+  ): threeTypes.Object3D[] {
+    const { parts, at } = this;
+    if (row === 'dimm') {
+      return parts.memory.refit(k);
+    }
+    const old = parts[row][k],
+      part = row === 'fan' ? (parts.fan[k] = fanModule(k, L, visual)) : (parts.heatsink[k] = heatsink(k, L, visual));
+    old?.root.parent?.add(part.root);
+    old?.root.removeFromParent();
+    part.pose(at?.[row][k] ?? 0);
+    return [part.root];
   }
 
   /** What turns by itself. */
@@ -239,10 +257,10 @@ export function* insideSteps(
     }),
   };
   for (const [n, make] of [
-    [COUNTS.heatsink, (k: number) => parts.heatsink.push(heatsink(k, L, tiers.heatsink?.[k]))],
+    [COUNTS.heatsink, (k: number) => parts.heatsink.push(heatsink(k, L, tiers.heatsink[k] ?? undefined))],
     [COUNTS.cpu, (k: number) => parts.cpu.push(processor(k, L))],
     [COUNTS.plate, (k: number) => parts.plate.push(loadPlate(k))],
-    [COUNTS.fan, (k: number) => parts.fan.push(fanModule(k, L, tiers.fan?.[k]))],
+    [COUNTS.fan, (k: number) => parts.fan.push(fanModule(k, L, tiers.fan[k] ?? undefined))],
   ] as const) {
     yield;
     for (let k = 0; k < n; k++) {

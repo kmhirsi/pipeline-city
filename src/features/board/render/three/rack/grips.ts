@@ -7,7 +7,8 @@ import { tag } from '@/core/render/three/pick';
 import { DIMM_H } from '../../layout/layout';
 import { BUTTONS } from './front';
 import { ARM } from './gear/arm';
-import { HANGS } from './gear/rearleads';
+import { HANGS, JACK_OFF } from './gear/rearleads';
+import type * as handpartsTypes from './handparts';
 import { holdBox } from './hold';
 import type * as kitTypes from './kit';
 import { RISER, SLIDE, moveAt } from './moves';
@@ -18,7 +19,7 @@ import type * as posesTypes from './poses';
 import { BAY_X, BOARD_TOP, CPUS, DIMMS, FAN_X, MODULE, SINK, SOCKET, boardX, cardRoom, riserSlots } from './serverplan';
 
 type Pose = posesTypes.ServerPose;
-type Cords = readonly [number, number];
+type Cords = handpartsTypes.Leads;
 
 /** When the hand reaches a place; how far it is off its rest then (mm up); how much of its height is there (1: all). */
 interface Reach {
@@ -113,6 +114,7 @@ export class ServerGrips {
       const x = [SUPPLY.x, SUPPLY.x + SUPPLY.w] as const;
       this.add(`psu-bay${k}`, { x, y: [y, y + SUPPLY.h], z: [-d - REAR, SUPPLY.d - d] }, always);
     }
+    this.network();
     for (const [k, [x, y, z]] of serverPorts(this.plan).inlets.entries()) {
       const id = `cable.cord:psu-bay${k}`,
         // (off its inlet a plug hangs beside it: `gear/rearleads.ts`)
@@ -127,6 +129,22 @@ export class ServerGrips {
         { when: (p, cords) => cords[k] === 0 && p.psu[k] === 0 },
       );
       this.add(id, hangs, { when: (p, cords) => cords[k] === 1 && p.psu[k] === 0 });
+    }
+  }
+
+  /** The network cable's two plugs, in their jacks or off them. */
+  private network(): void {
+    const [[a, y, z], [b]] = serverPorts(this.plan).lan,
+      { far, drop } = JACK_OFF,
+      x = [Math.min(a, b) - 9, Math.max(a, b) + 9] as const;
+    for (const out of [0, 1]) {
+      const low = y - drop * out,
+        rear = z - far * out;
+      this.add(
+        'cable.lan',
+        { x, y: [low - 9, low + 24], z: [rear - 22, rear + 2] },
+        { when: (_, cords) => cords[2] === out },
+      );
     }
   }
 
@@ -177,8 +195,8 @@ export class ServerGrips {
     }
   }
 
-  /** The boxes stand by the parts at this pose, with the cords in their inlets (0) or out (1); null: no hand is on this server. */
-  show(pose: Pose | null, cords: Cords = [0, 0]): void {
+  /** The boxes stand by the parts at this pose, with its leads in (0) or out (1); null: no hand is on this server. */
+  show(pose: Pose | null, cords: Cords = [0, 0, 0]): void {
     this.root.visible = pose !== null;
     if (!pose) {
       return;

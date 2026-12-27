@@ -74,9 +74,16 @@ export class ServerLights {
     }
   }
 
-  /** The fans are built: a lamp on each, at the part given. */
+  /** The fans are built, or built again: a lamp on each, at the part given. */
   fansAt(lamps: readonly Object3D[]): void {
-    this.fans.push(...lamps.map((on) => this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] })));
+    for (const [k, on] of lamps.entries()) {
+      const was = this.fans[k];
+      if (was === undefined) {
+        this.fans[k] = this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] });
+      } else {
+        this.lamps.move(was, on);
+      }
+    }
   }
 
   follow(): void {
