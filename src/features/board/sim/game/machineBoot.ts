@@ -21,6 +21,7 @@ function resetBootDevices(g: Game): void {
   g.syncGpus();
   g.syncNpus();
   g.syncTpm();
+  g.syncHelper();
   for (const p of g.ports) {
     p.cutPower();
     p.reset(); // a crash reboot tears a write in flight too
@@ -32,6 +33,7 @@ function resetBootDevices(g: Game): void {
     p.reset();
   }
   g.tpm.reset();
+  g.fpu.reset();
   g.nic.reset();
   g.refreshBootImage();
 }

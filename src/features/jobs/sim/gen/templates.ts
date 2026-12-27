@@ -9,6 +9,7 @@
 
 import { EVERYDAY_TEMPLATES } from './tasks.everyday';
 import { HPC_TEMPLATES } from './tasks.hpc';
+import { MATHS_TEMPLATES } from './tasks.maths';
 import { MEMORY_TEMPLATES } from './tasks.memory';
 import { TRUST_TEMPLATES } from './tasks.trust';
 import { WEB_TEMPLATES } from './tasks.web';
@@ -28,6 +29,7 @@ export const TEMPLATES: Record<string, buildTypes.TemplateFn> = {
   'secure.sign': secureSign,
   'npu.infer': npuInfer,
   ...EVERYDAY_TEMPLATES,
+  ...MATHS_TEMPLATES,
   ...MEMORY_TEMPLATES,
   ...WEB_TEMPLATES,
   ...HPC_TEMPLATES,

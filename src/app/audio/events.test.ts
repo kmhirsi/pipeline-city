@@ -379,6 +379,8 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['board/sim/game/parts.ts', 'cable', 'Ethernet cable came unplugged', 'Ethernet cable came unplugged', null],
   ['board/sim/game/parts.ts', 'cable', 'Video cable came unplugged', 'Video cable came unplugged', null],
   ['board/sim/game/parts.ts', 'cable', '{} came unplugged', 'USB cable came unplugged', null],
+  // business: the end of a campaign, no sound yet
+  ['business/sim/businessGame.ts', 'business', 'text', 'the campaign for Web is over', null],
   // economy
   ['economy/sim/bill.ts', 'bill', 'power bill: ${} for {} Wh', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
   ['economy/sim/bill.ts', 'bill', 'paid the power bill: ${}', 'paid the power bill: $12', 'bill_paid'],
@@ -518,7 +520,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
 
 /** Call sites whose first argument is not a kind literal: another signature, not log notes. */
 // oxlint-enable eslint/no-template-curly-in-string
-const NOT_AUDIO: Record<string, number> = { 'npu/sim/port.ts': 2, 'tpm/sim/tpm.ts': 2 };
+const NOT_AUDIO: Record<string, number> = { 'helper/sim/modcache.ts': 2, 'npu/sim/port.ts': 2, 'tpm/sim/tpm.ts': 2 };
 
 const rowKey = (file: string, kind: string, text: string): string => `${file} | ${kind} | ${text}`;
 

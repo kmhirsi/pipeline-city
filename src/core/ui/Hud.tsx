@@ -4,18 +4,15 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
-import { inView } from '../../app/machinesView';
 import { leaving, snapshot, starting } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
 import { StatusHud } from '../../features/board/ui/status/StatusHud';
 import { ViewLadder } from '../../features/board/ui/ViewLadder';
-import { MachineDrawer } from '../../features/board/ui/MachineDrawer';
+import { PcWindows } from '../../features/board/ui/PcWindows';
 import { InventoryBar, InventoryPanel } from '../../features/economy/ui/shop/Inventory';
 import { LensBranch } from '../../features/economy/ui/shop/LensBranch';
 import { PickerCard } from '../../features/economy/ui/shop/PickerCard';
-import { OsModal } from '../../features/os/ui/OsPanel';
-import { PortTable } from '../../features/network/ui/PortTable';
 import { Tooltip } from './kit/Hover';
 import { Notice, Toasts } from './panels/Toasts';
 import { watchPanelCues } from './panelCues';
@@ -24,8 +21,8 @@ import { MainMenu } from './panels/MainMenu';
 import * as pausedPanel from './panels/Paused';
 import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
-import { SandboxJobs } from '../../features/sandbox/ui/SandboxJobs';
-import { SandboxTools } from '../../features/sandbox/ui/SandboxTools';
+import { SandboxBar } from '../../features/sandbox/ui/SandboxBar';
+import { Laptop } from '../../features/business/ui/Laptop';
 import { LevelUpModal } from '../../features/economy/ui/progress/LevelUp';
 import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
@@ -140,8 +137,7 @@ function centreTab(s: Snap) {
         role="group"
         aria-label="Sandbox"
       >
-        <SandboxTools s={s} />
-        <SandboxJobs s={s} />
+        <SandboxBar s={s} />
       </div>
     );
   }
@@ -248,13 +244,12 @@ export function Hud(): JSX.Element {
       <NewGameScreen />
       <MilestoneScreen s={s} />
       <Shop s={s} />
-      <MachineDrawer />
+      <PcWindows />
       <SettingsScreen />
       <LoadConfirm />
       <Controls />
       {leaving.value && <Starting text="Saving…" />}
-      <OsModal key={inView.value} />
-      <PortTable />
+      <Laptop s={s} />
       <AlmanacPanel />
       <LogPanel />
       <CrashPanel />

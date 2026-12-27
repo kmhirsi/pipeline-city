@@ -30,11 +30,12 @@ function artIdOf(m: picker.PickerModel, s: Snapshot): string | null {
 
 const isCalm = (l: picker.PickerLine): boolean => l.level === 'info' || l.level === 'ok';
 
-/** Words only where something is wrong or the object has nothing else to show: warnings always, one plain line for a bare socket. */
+/** Words only where something is wrong or the object has nothing else to show: warnings always, one plain line for a bare or a helper socket. */
 function shownLines(m: picker.PickerModel): picker.PickerLine[] {
   // With a clock dial the overclock warnings are shown by the dial's zone, not as text.
   const lines = m.clock ? m.lines.filter((l) => isCalm(l)) : m.lines;
-  const bare = !m.device && m.ladder.length === 0;
+  // (the helper slot is a choice between two parts, so an empty one says what each is for)
+  const bare = !m.device && (m.ladder.length === 0 || m.kind === 'helper');
   return [...lines.filter((l) => !isCalm(l)), ...(bare ? lines.filter((l) => isCalm(l)).slice(0, 1) : [])];
 }
 

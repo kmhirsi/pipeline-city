@@ -67,6 +67,11 @@ function partClaims(readings: readonly PerfReading[], s: Snapshot): Claim[] {
       share: r.strain,
       why: (pct: number) => `The program runs on the graphics card ${pct}% of the time; the processor waits for it.`,
     })),
+    ...ofKind(readings, 'helper').map((r) => ({
+      id: r.id,
+      share: r.strain,
+      why: (pct: number) => `The processor waits for the maths chip ${pct}% of the time.`,
+    })),
     ...aiClaims(s),
   ];
 }

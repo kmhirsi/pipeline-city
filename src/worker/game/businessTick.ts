@@ -24,4 +24,5 @@ export function tickBusiness(biz: Business): void {
     g.syncRates(true);
   }
   biz.running = null;
+  first.tradeTick();
 }

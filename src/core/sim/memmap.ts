@@ -188,6 +188,7 @@ export const VmFault = { None: 0, NotPresent: 1, Write: 2, Exec: 3, Range: 4, Il
 export const FAULT_CAUSE_LINE = 30;
 
 export * from './memmapAccel';
+export * from './memmapHelper';
 
 // ---- The network interface (docs/NETSTACK.md section 3.1). Word registers, offsets from NIC_BASE. One device, bound to the uplink port the cable is in.
 //

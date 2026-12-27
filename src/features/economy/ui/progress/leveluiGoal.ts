@@ -23,6 +23,7 @@ const KIND_ORDER = [
   'os',
   'ram',
   'storage',
+  'helper',
   'tpm',
   'router',
   'isp',

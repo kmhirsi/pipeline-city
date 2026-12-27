@@ -73,6 +73,7 @@ export abstract class EngineRoot implements PipelineEngine {
       l2Lines: s.l2Lines ?? 0,
       l2Penalty: s.l2Penalty ?? 2,
       dram: s.dram,
+      module: s.module,
     });
     this.redirectPenalty = s.redirectPenalty ?? 0;
     if (!Number.isInteger(this.redirectPenalty) || this.redirectPenalty < 0) {
@@ -198,6 +199,13 @@ export abstract class EngineRoot implements PipelineEngine {
     if (kind === 1 && this.mem.shared && addr < this.ramSize) {
       this.mem.storeLanded(this.port, addr, this.cycleNo);
     } // the store has landed in RAM: other cores drop the line
+  }
+  /** A store of `bytes` bytes has landed at `addr`: log it, and let the memory system see it if it went to RAM. */
+  protected logStore(addr: number, value: number, bytes: number): void {
+    this.logMem(1, addr, value);
+    if (addr < this.ramSize) {
+      this.mem.wrote(addr, bytes);
+    }
   }
   /** Train the predictor and log the counter's change. */
   protected trainPred(pc: number, taken: boolean): void {

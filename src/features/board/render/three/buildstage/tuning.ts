@@ -79,6 +79,8 @@ const monitorFoot = (): Solid[] => sliced(monitorPlan(MONITOR, DESK_Y, 0).foot);
  * step moves parts (`frame`).
  */
 export const LOD_CEIL = 0.8;
+/** The tallest view of the stage: the room's own limit is farther out (its glass wall is wider), and from there stand-ins would draw. */
+export const STAGE_HEIGHT_MAX = 34_000;
 export { CABLE_QUICK, QUICK } from '../world/partsteps';
 /** The speed of a skip. */
 export const SKIP = 6;

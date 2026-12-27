@@ -111,6 +111,6 @@ export function hasArt(id: string, kind: string, planned: boolean): boolean {
   }
   return (
     /^board\d+$/u.test(id) ||
-    ['pc', 'cpu', 'ram', 'cooler', 'fan', 'psu', 'vrm-sink', 'ram-sink', 'storage', 'os'].includes(kind)
+    ['pc', 'cpu', 'ram', 'cooler', 'fan', 'psu', 'vrm-sink', 'ram-sink', 'storage', 'os', 'helper'].includes(kind)
   );
 }

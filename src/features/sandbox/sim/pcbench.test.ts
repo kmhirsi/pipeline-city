@@ -63,6 +63,7 @@ describe('the tasks', () => {
     expect(BENCH_GROUPS.map((g) => g.id)).toStrictEqual([
       'everyday',
       'memory',
+      'maths',
       'network',
       'trust',
       'accel',

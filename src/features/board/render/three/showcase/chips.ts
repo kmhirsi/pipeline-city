@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- each part's own builder */
 // The parts with dies in the showcase (showcase.ts): memory, the cards, the CPU and the TPM. Their covers fade as the camera comes in.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
@@ -8,6 +9,7 @@ import { GEO } from '../../layout/layout';
 import { cardModel } from '../cardmodel3d';
 import { cpuModel } from '../cpu3d';
 import { dieShown, ramStick, stickFade } from '../ram3d';
+import { helperModel, helperOpen, helperStillFade, helperStills } from '../helper3d';
 import { tpmDieFace, tpmDieFade, tpmModel } from '../tpm3d';
 import { marker, markerOn, upright, withArt, withLayout } from './stand';
 
@@ -89,6 +91,27 @@ export function tpmShowcase(visual: string, T: Theme): threeTypes.Object3D {
         });
         return g;
       }),
+    ),
+  );
+}
+
+/** The helper slot's module, on the first board that has the slot: the dies' stills fade in and the coprocessor's lid goes, as in the case. */
+export function helperShowcase(visual: string, T: Theme): threeTypes.Object3D {
+  return upright(
+    withLayout(
+      () =>
+        withArt((art) => {
+          const g = new Group(),
+            r = must(GEO.helper, 'helper slot'),
+            m = helperModel(g, visual, r),
+            stills = helperStills({ art, T }, g, m);
+          art.reveal(marker(g, r, m.face.z), (zoom) => {
+            helperOpen(m, zoom);
+            helperStillFade(stills, m, zoom);
+          });
+          return g;
+        }),
+      1,
     ),
   );
 }

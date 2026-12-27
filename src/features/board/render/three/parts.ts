@@ -24,6 +24,7 @@ import { gpuPlan, moveRect } from '@/features/gpu/render/gpulayout';
 import { npuGeo } from '@/features/npu/render/npulayout';
 import { BOARD_NIC } from '@/features/network/render/nic/nicplan';
 import { driveBody, driveKindOf } from '@/features/storage/render/drives';
+import { HELPER_RAIL, helperModel, helperOpen, helperStillFade, helperStills } from './helper3d';
 import { fanMounts } from '@/features/room/render/desk/props/case';
 import type { FanMount } from '@/features/room/render/desk/props/case';
 import { BOARD_Z, FAN_MAX, FAN_ZC, REAR_ZC } from '@/features/room/render/three/roomplan';
@@ -396,6 +397,34 @@ function tpmPart(k: Kit): Built {
   return true;
 }
 
+/**
+ * The module in the helper slot (helper3d.ts): its dies run over its chips, and the coprocessor's lid goes as the camera comes in. Where no live view runs
+ * the dies' stills are baked there.
+ */
+function helperPart(k: Kit): Built {
+  const { b, d, ctx } = k,
+    { helper: r } = GEO;
+  if (!r) {
+    return false;
+  }
+  const m = helperModel(k.g, k.visual, r);
+  if (ctx.live) {
+    b.chips.push({ face: [k.g, 'helper', m.face.r, m.face.z, d.slot] });
+  }
+  const stills = ctx.live ? null : helperStills({ art: ctx.art, T: ctx.T }, k.g, m);
+  b.reveals.push(
+    revealOver(r, m.face.z, (zoom) => {
+      helperOpen(m, zoom);
+      if (stills) {
+        helperStillFade(stills, m, zoom);
+      }
+    }),
+  );
+  b.rails.push(railAt(d.id, r, HELPER_RAIL));
+  b.powerRoots.push([d.id, k.g]);
+  return true;
+}
+
 /** At the basement's back corner, by its mains inlet (`psuUnit`); the shroud's panel over it answers the click. */
 function psuPart(k: Kit, spec: SpecOf<'psu'>): Built {
   const u = psuUnit(k.ctx.plan, { visual: k.visual, fan: spec.fan, watts: spec.watts });
@@ -532,6 +561,9 @@ function buildKind(k: Kit, spec: NonNullable<ReturnType<typeof getSpec>>): Built
     }
     case 'tpm': {
       return tpmPart(k);
+    }
+    case 'helper': {
+      return helperPart(k);
     }
     case 'psu': {
       return psuPart(k, spec);

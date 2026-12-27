@@ -10,10 +10,11 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { StatCard } from './StatCard';
 import { kindIcon, kindLabel } from './shopdata';
 import { fitTarget, inventoryKind, inventoryOpen, toggleInventory } from '@/core/ui/state';
+import { LaptopButton } from '@/features/business/ui/LaptopButton';
 import { AlmanacButton, InventoryButton, LogButton, MachineButton, ShopButton } from './DockButtons';
 import { Tile } from './InventoryTile';
 
-/** The dock (bottom centre): the five places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
+/** The dock (bottom centre): the places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
 export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
   return (
     <div class="invbar">
@@ -24,6 +25,7 @@ export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
         <LogButton s={s} />
         <MachineButton />
         <AlmanacButton />
+        <LaptopButton s={s} />
         <i class="dock-cap" aria-hidden="true" />
       </div>
     </div>

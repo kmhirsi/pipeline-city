@@ -146,7 +146,7 @@ export const REGIONS: Record<string, Description> = {
   laptop: {
     title: 'Laptop',
     plain: 'Your business on one screen. Click it to sit down at it.',
-    nerd: 'A 14 inch notebook: marketing, the market and the accounts (coming soon).',
+    nerd: 'A 14 inch notebook: the accounts from level 4, marketing and the market from level 5.',
   },
   socket: {
     title: 'Wall socket',

@@ -1,5 +1,15 @@
 import { IRQ } from '../../sim/memmap';
-import { VIDEO_CHAIN, chipsetChain, deviceAt, keyChain, npuAccess, slotChain, tpmChain } from './features';
+import {
+  VIDEO_CHAIN,
+  cacheAnswer,
+  chipsetChain,
+  deviceAt,
+  helperChain,
+  keyChain,
+  npuAccess,
+  slotChain,
+  tpmChain,
+} from './features';
 import type { DeviceHit } from './types';
 import type { LiveState } from './state';
 import { driveMsg, fire, netHops, triggerMem } from './traffic';
@@ -40,6 +50,12 @@ function touchFixed(s: LiveState, hit: DeviceHit, write: boolean): boolean {
   if (hit.kind === 'tpm') {
     if (s.tpmFitted) {
       fire(s, { key: 'dev:tpm' }, { hops: tpmChain(write) });
+    }
+    return true;
+  }
+  if (hit.kind === 'helper') {
+    if (s.helperFitted) {
+      fire(s, { key: 'dev:helper' }, { hops: helperChain(write) });
     }
     return true;
   }
@@ -96,6 +112,14 @@ export function touchRam(s: LiveState, kind: string, at: { addr: number; core?: 
   // RAM only cares whether it is read (a fetch or a load) or written (a store), not which instruction asked; on a multicore die it also hears which core
   s.ram.touch(kind, addr, kind === 'store' ? s.T.br : s.T.alu, core);
   const idx = s.ram.stickOf(addr);
+  // the cache module is asked first: a line it holds never reaches the sticks
+  const answer = idx >= 0 && kind !== 'store' ? cacheAnswer(s.snap?.helper, addr) : null;
+  if (answer) {
+    fire(s, { key: 'dev:helper' }, { hops: helperChain(false) });
+    if (answer === 'hit') {
+      return;
+    }
+  }
   // the stick that holds the address answers (or is written)
   if (idx >= 0) {
     triggerMem(s, idx, kind === 'store' ? 1 : -1);

@@ -46,7 +46,7 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
   live.boardLive.frame({ cam: near, H, s, gdt: dt * pace, paused: speed.peek() <= 0, dpr: ratio, on });
   held.room?.setScreenImage(live.boardLive.screen);
   // (the laptop wakes as a flight to it starts, and sleeps once the eye has left)
-  if (held.room?.laptop?.look([cam.goal, cam.view]) === true) {
+  if (held.room?.laptop?.look([cam.goal, cam.view], s?.business) === true) {
     stage.demand.ask();
   }
   w.hands.cues.frame(cam.menu ? null : s);

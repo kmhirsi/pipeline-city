@@ -20,6 +20,7 @@ const NAMES: Readonly<Record<string, string>> = {
   gpu: 'GPU',
   npu: 'NPU',
   tpm: 'TPM',
+  helper: 'HELPER',
   storage: 'DRIVE',
 };
 

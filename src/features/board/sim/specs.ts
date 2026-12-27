@@ -14,6 +14,7 @@ export type {
   FanSize,
   FanSpec,
   FanSpots,
+  HelperSpec,
   NicSpec,
   PsuSpec,
   RamSpec,

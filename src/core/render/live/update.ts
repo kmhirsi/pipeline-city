@@ -6,6 +6,7 @@ import {
   POWER_ON_CHAIN,
   VIDEO_CHAIN,
   VOLTAGE_CHAIN,
+  hasHelper,
   hasTpm,
   keyChain,
   slotChain,
@@ -64,6 +65,7 @@ function readMachine(s: LiveState, snap: Snapshot, cpu: Cpu | undefined): void {
   s.snap = snap;
   s.installed = new Set([...snap.devices.map((d) => d.slot), ...(snap.storage ?? []).map((d) => d.slot)]);
   s.tpmFitted = hasTpm(snap.devices);
+  s.helperFitted = hasHelper(snap.devices);
   s.keyIn = Boolean(snap.plugged);
   s.boardVideo = (snap.videoPort ?? 'board') === 'board';
   s.bootPhase = snap.phase;

@@ -37,6 +37,7 @@ const BUSINESS_FIELDS = [
   'contracts',
   'nextContractId',
   'contractRng',
+  'trade',
   'progress',
   'firstBootTick',
   'log',

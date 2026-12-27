@@ -1,6 +1,6 @@
 // A fan's cord to the board (machine3d.ts, the fans' cords): from the fan on its heatsink, its radiator or its mount to its header.
 import { CASE_Z } from '@/features/room/render/three/roomplan';
-import { BD, FAN_HUB } from '../../layout/layout';
+import { BD, FAN_HUB, GEO } from '../../layout/layout';
 import { fanHost } from '../../../sim/board';
 import { coolerFanLead } from '../cooler3d';
 import { SINK_FAN_MID } from '../sink3d';
@@ -37,7 +37,13 @@ export function partCord(m: MachineParts, k: Cord): CableRig {
       : m.obstacles.filter((o) => o.userData['sink'] === true);
   const fenv = caseEnv(m, skip);
   if (p.id !== 'sysfan') {
-    return cord(k, { fixed: anchor, env: fenv, o: { slack: 1.3, extra: 160, n: 20 } }, header(k));
+    // (the cooler's lead goes over the helper slot: tied up short there, it does not hang over the module)
+    const short = p.id === 'cpufan' && GEO.helper !== null;
+    return cord(
+      k,
+      { fixed: anchor, env: fenv, o: short ? { slack: 1.01, extra: 4, n: 20 } : { slack: 1.3, extra: 160, n: 20 } },
+      header(k),
+    );
   }
   const hole = { x: p.seat[0] - 40, y: BD.y + BD.h + 70, w: 80, h: 60 };
   m.wires.add(holeIn(m, hole));

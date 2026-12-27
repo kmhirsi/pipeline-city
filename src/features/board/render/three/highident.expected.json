@@ -23,9 +23,9 @@
   "machine/board part": {
     "meshes": 66,
     "draws": 62,
-    "verts": 74490,
-    "instances": 734,
-    "sum": "41f4b308"
+    "verts": 73194,
+    "instances": 698,
+    "sum": "e6ea6da2"
   },
   "machine/board.nic-ctl": {
     "meshes": 3,
@@ -53,7 +53,7 @@
     "draws": 2,
     "verts": 1838,
     "instances": 0,
-    "sum": "e1dc110c"
+    "sum": "05ae27c7"
   },
   "machine/cable.fan:front0": {
     "meshes": 2,
@@ -391,6 +391,13 @@
     "instances": 252,
     "sum": "3c30e71d"
   },
+  "machine/helper0": {
+    "meshes": 3,
+    "draws": 3,
+    "verts": 2484,
+    "instances": 48,
+    "sum": "0e4ea350"
+  },
   "machine/io": {
     "meshes": 9,
     "draws": 9,
@@ -527,9 +534,9 @@
   "machine/standin": {
     "meshes": 8,
     "draws": 0,
-    "verts": 195924,
+    "verts": 197652,
     "instances": 0,
-    "sum": "43cd339a"
+    "sum": "ce964431"
   },
   "machine/tpm0": {
     "meshes": 1,

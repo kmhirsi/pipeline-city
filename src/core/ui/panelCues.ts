@@ -5,10 +5,9 @@
 import * as signals from '@preact/signals';
 import { playCue } from '@/app/audio/engine';
 import { almanacOpen } from '@/features/jobs/ui/almanacState';
-import { portsOpen } from '@/features/network/ui/portTableState';
 import { logOpen } from './panels/logState';
 import { visibleToasts } from './panels/toastsShown';
-import { buildOpen, inventoryOpen, osOpen, shopOpen } from './state';
+import { buildOpen, inventoryOpen, laptopOpen, osOpen, portsOpen, shopOpen } from './state';
 
 const PANELS: readonly signals.Signal<boolean>[] = [
   inventoryOpen,
@@ -17,6 +16,7 @@ const PANELS: readonly signals.Signal<boolean>[] = [
   logOpen,
   osOpen,
   portsOpen,
+  laptopOpen,
   buildOpen,
 ];
 

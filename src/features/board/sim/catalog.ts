@@ -5,6 +5,7 @@ import { COOLING_SPECS } from './coolingSpecs';
 import { CPU_BRANCH_SPECS } from './cpuBranchSpecs';
 import { CPU_SPECS } from './cpuSpecs';
 import { FAN_SPECS } from './fanSpecs';
+import { HELPER_SPECS } from './helperSpecs';
 import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
 import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
 import { NIC_SPECS, STORAGE_SPECS } from './storageNicSpecs';
@@ -19,6 +20,7 @@ export const specList: DeviceSpec[] = [
   ...STORAGE_SPECS,
   ...NIC_SPECS,
   ...CARD_SPECS,
+  ...HELPER_SPECS,
   ...DISPLAY_SPECS,
 ];
 

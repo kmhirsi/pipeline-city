@@ -1,6 +1,6 @@
 // The shapes of the Performance overlay's model: one reading for each installed part. Pure data, no drawing.
 
-type PerfKind = 'cpu' | 'ram' | 'storage' | 'gpu' | 'nic';
+type PerfKind = 'cpu' | 'ram' | 'storage' | 'gpu' | 'nic' | 'helper';
 
 /**
  * What a part does now. `off`: no power. `dead`: burnt out. `measuring`: there is no time between two snapshots yet (after a power-on, a load or a counter that

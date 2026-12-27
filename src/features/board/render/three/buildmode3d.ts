@@ -8,7 +8,7 @@
 // The stage itself lives in `buildstage/` (one layer of the class per file, `buildstage/buildstage.ts` on top); this file keeps the public import path.
 export { BuildStage } from './buildstage/buildstage';
 export type { BinPart } from './buildstage/types';
-export { LOD_CEIL } from './buildstage/tuning';
+export { LOD_CEIL, STAGE_HEIGHT_MAX } from './buildstage/tuning';
 export { SnapCache, binParts } from './buildstage/parts';
 /** @public `tools/clipcheck.mjs` loads it from this file by its URL. */
 export { motionOf } from './buildstage/parts';

@@ -1,0 +1,43 @@
+// What part of each type's requests the PC can run, and what the rest needs.
+
+import { needsMet } from '../../economy/sim/levels';
+import type { JobClassDef } from '../../economy/sim/levelsClasses';
+import type { Caps } from '../../economy/sim/levelsNeed';
+import { classBlocked, JOB_DEX, taskLevel, taskNeeds } from '../../jobs/sim/jobdex';
+import type { Game } from '@/worker/game/game';
+import { eachType, typeOfClass } from './clientTypes';
+import type { Ability, ClientType } from './types';
+
+/** The kinds of job a class sends at `level`, each with its share of the class and what it needs. */
+function kindsOf(c: JobClassDef, level: number): { share: number; needs: JobClassDef['needs'] }[] {
+  const open = JOB_DEX.filter((e) => e.cls === c.id && e.planned !== true && taskLevel(e) <= level);
+  const total = open.reduce((n, e) => n + (e.weight ?? 1), 0);
+  return total === 0 || classBlocked(c, level, new Set())
+    ? [{ share: 1, needs: c.needs }]
+    : open.map((e) => ({ share: (e.weight ?? 1) / total, needs: taskNeeds(e) }));
+}
+
+/** What a machine can offer while its link is up (one that is off counts as linked: it says nothing of the work it can do). */
+export const capsLinked = (g: Game): Caps => g.capsWith(g.linkUsable || (g.networkLinked && !g.powered));
+
+/** `capsFor`: what the machine that gets this class of job can offer (the router's port table sends each type to one machine). */
+export function abilities(
+  mix: readonly (readonly [JobClassDef, number])[],
+  level: number,
+  capsFor: (cls: string) => Caps,
+): Record<ClientType, Ability> {
+  const sum = eachType(() => ({ all: 0, can: 0, missing: new Set<string>() }));
+  for (const [c, weight] of mix) {
+    const at = sum[typeOfClass(c.id)];
+    const caps = capsFor(c.id);
+    for (const { share, needs } of kindsOf(c, level)) {
+      const met = needsMet(needs, caps);
+      at.all += weight * share;
+      at.can += met.ok ? weight * share : 0;
+      for (const m of met.missing) {
+        at.missing.add(m);
+      }
+    }
+  }
+  return eachType((t) => ({ can: sum[t].all > 0 ? sum[t].can / sum[t].all : 0, missing: [...sum[t].missing] }));
+}

@@ -1,4 +1,4 @@
-// The HUD's keys: Space (pause), Esc (menu), ? (controls), 1 to 5 (the dock) and M (the next machine). The components show nothing.
+// The HUD's keys: Space (pause), Esc (menu), ? (controls), 1 to 6 (the dock) and M (the next machine). The components show nothing.
 
 import { useEffect } from 'preact/hooks';
 import { selected } from '../../app/hover';
@@ -102,7 +102,7 @@ const COVERED =
   '.modal-back:not(.k-win-back), .held:not([data-at="dock"]), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
 
 /**
- * The digits 1 to 5 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac): each button carries its digit in `data-key`. M shows the next
+ * The digits 1 to 6 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac, Laptop): each button carries its digit in `data-key`. M shows the next
  * machine; it waits while the player holds a part.
  */
 export function DockKeys(): null {
@@ -111,7 +111,7 @@ export function DockKeys(): null {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || typing(e)) {
         return;
       }
-      if (!/^[1-5Mm]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
+      if (!/^[1-6Mm]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
         return;
       }
       if (e.key.toLowerCase() === 'm') {

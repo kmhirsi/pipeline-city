@@ -24,6 +24,7 @@
 //   memory     RAM map and regions, page tracking, bit flips, faults, the health panel
 //   network    link state, transfers, the NIC feed into the kernel, the network snapshot
 //   cloud      cloud-storage contracts: offers, accept and ignore, the hold, the reads, the end (model in contracts.ts)
+//   business   the market, campaigns, prices and the accounts: hooks to the `Trade` object that the business holds (features/business)
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
 //   summary    the short account of a machine that is not in view
@@ -31,7 +32,7 @@
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
-import { GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
+import { FpuPort, GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
 import { Prng } from '../../core/sim/prng';
 import { GPU_PORTS, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
 import { Nic } from '../../features/network/sim/nic';
@@ -39,6 +40,7 @@ import { Business } from './business';
 import { GameState } from './gameState';
 import * as pchChip from '../../features/board/sim/pch';
 import * as bill from '../../features/economy/sim/bill';
+import * as businessGame from '../../features/business/sim/businessGame';
 import * as clients from '../../features/economy/sim/clients';
 import type * as economyRules from '../../features/economy/sim/economy';
 import * as hardware from '../../features/board/sim/game/hardware';
@@ -93,7 +95,8 @@ type Features = typeof parts &
   typeof snapshot &
   typeof persist &
   typeof summary &
-  typeof cloud;
+  typeof cloud &
+  typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
 
@@ -125,6 +128,8 @@ export class Game extends GameState {
   plugged: gameInternal.Key | null = null;
   readonly ports: StoragePort[] = STORAGE_PORTS.map((slot, i) => new StoragePort(slot, i));
   tpm!: TpmPort;
+  /** The maths coprocessor's window on the bus (HELPER.md): empty while the helper slot holds a cache module or nothing. */
+  fpu!: FpuPort;
   /** The network interface (docs/NETSTACK.md): the kernel's driver talks to it; the wire (`network.ts`) feeds it and takes what it sends. */
   nic!: Nic;
   readonly npus: NpuPort[] = NPU_PORTS.map((slot, i) => new NpuPort(slot, i));
@@ -148,6 +153,7 @@ export class Game extends GameState {
     'cpu',
     'display',
     'tpm',
+    'helper',
     'nic',
     ...STORAGE_PORTS,
     ...GPU_PORTS,
@@ -182,17 +188,13 @@ export class Game extends GameState {
       this.applyBoost();
     };
     this.machine.addDevice(this.pch);
-    for (const p of this.ports) {
-      this.machine.addDevice(p);
-    }
-    for (const p of this.gpus) {
-      this.machine.addDevice(p);
-    }
-    for (const p of this.npus) {
+    for (const p of [...this.ports, ...this.gpus, ...this.npus]) {
       this.machine.addDevice(p);
     }
     this.tpm = new TpmPort(this.machine.bus, this.machine.ram, this.machine.prng);
     this.machine.addDevice(this.tpm);
+    this.fpu = new FpuPort(this.machine.bus);
+    this.machine.addDevice(this.fpu);
     this.nic = new Nic(this.machine.ram, (line) => {
       this.machine.raise(line);
     });
@@ -327,4 +329,5 @@ Object.assign(
   persist,
   summary,
   cloud,
+  businessGame,
 );

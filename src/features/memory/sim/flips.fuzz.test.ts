@@ -6,12 +6,16 @@ import { rig } from '@/worker/game/testkit';
 const KEYS = ['cli.scan', 'mem.transpose', 'cli.calc', 'db.index', 'cli.log', 'web.page'].map((template) => ({
   template,
 }));
+/** Jobs that send the maths chip its numbers and commands. */
+const MATHS = ['cli.loan', 'cli.wave', 'cli.orbit', 'cli.loan'].map((template) => ({ template }));
 
 interface Build {
   name: string;
   cpu: string;
   ram: string;
   os: 'os1' | 'os2' | 'os3' | null;
+  /** A module in the helper slot. */
+  helper?: 'cache1' | 'fpu1';
   /** Runs of the build, each `TICKS` long. */
   seeds: number;
 }
@@ -25,6 +29,9 @@ const BUILDS: Build[] = [
   { name: 'OS 2, in-order', cpu: 'cpu2', ram: 'ram2', os: 'os2', seeds: 5 },
   { name: 'OS 2, out-of-order', cpu: 'cpu4', ram: 'ram2', os: 'os2', seeds: 3 },
   { name: 'OS 3, out-of-order', cpu: 'cpu4', ram: 'ram4', os: 'os3', seeds: 1 },
+  { name: 'no OS, in-order, maths chip', cpu: 'cpu2', ram: 'ram1', os: null, helper: 'fpu1', seeds: 3 },
+  { name: 'OS 1, in-order, maths chip', cpu: 'cpu1', ram: 'ram1', os: 'os1', helper: 'fpu1', seeds: 3 },
+  { name: 'OS 2, in-order, cache module', cpu: 'cpu2', ram: 'ram2', os: 'os2', helper: 'cache1', seeds: 2 },
 ];
 
 const machineOf = (b: Build, seed: number): Game => {
@@ -33,14 +40,14 @@ const machineOf = (b: Build, seed: number): Game => {
     ram: b.ram,
     os: false,
     seed,
-    keys: KEYS,
+    keys: b.helper === 'fpu1' ? MATHS : KEYS,
     economy: { memoryFlipRate: 0.2 },
   });
-  if (b.os !== null) {
-    const bought = g.purchase(b.os);
+  for (const id of [b.os, b.helper ?? null].filter((x) => x !== null)) {
+    const bought = g.purchase(id);
     const r = bought.ok ? g.install(bought.invId) : bought;
     if (!r.ok) {
-      throw new Error(`${b.os}: ${r.reason}`);
+      throw new Error(`${id}: ${r.reason}`);
     }
   }
   return g;

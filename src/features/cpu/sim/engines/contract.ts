@@ -2,6 +2,7 @@
 
 import type { Engine } from '@/core/sim/engine';
 import type { DramSettings } from '@/features/memory/sim/dram';
+import type { ModCacheSettings } from '@/features/helper/sim/modcache';
 import type { EngineView } from './view';
 import type { EventLog } from './events';
 
@@ -61,6 +62,8 @@ export interface EngineSettings {
    * conflict instead of the flat `missPenalty`. Default: none (the flat penalty), so the engine tests are unchanged.
    */
   dram?: DramSettings | undefined;
+  /** The cache module in the board's helper slot, between the CPU's caches and the DRAM (HELPER.md). Default: none. */
+  module?: ModCacheSettings | undefined;
   /** Timeline ring: instructions kept (>= 8, default 32) and cycles kept (default 64). */
   timelineRows?: number;
   timelineCols?: number;
