@@ -29,6 +29,7 @@
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
 //   summary    the short account of a machine that is not in view
+//   rackGame   the racks: buying one, a server or gear, moving it (`site/`, the state is `Business.site`)
 
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
@@ -67,6 +68,7 @@ import * as persist from './persist';
 import { TRACE_CYCLES } from '../../features/cpu/sim/pipesnap';
 import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
+import * as rackGame from './site/rackGame';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
 import * as summary from './summary';
@@ -99,6 +101,7 @@ type Features = typeof parts &
   typeof snapshot &
   typeof persist &
   typeof summary &
+  typeof rackGame &
   typeof cloud &
   typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
@@ -232,6 +235,13 @@ export class Game extends GameState {
     return pc;
   }
 
+  /** A server from the shop, off and bare in its chassis (the case tier). Its place in a rack is `rackGame.ts`'s. */
+  addServer(chassis: number): Game {
+    const { biz } = this;
+    const name = `Server ${biz.machines.filter((g) => g.kind === 'server').length + 1}`;
+    return Game.join(biz, { id: biz.nextMachineId, kind: 'server', name, chassis });
+  }
+
   /** The chipset on the bus: its USB port raises an interrupt line, and its phase sets the clock boost. */
   private wirePch(): void {
     this.pch.onUsb = () => {
@@ -342,6 +352,7 @@ Object.assign(
   snapshot,
   persist,
   summary,
+  rackGame,
   cloud,
   businessGame,
 );

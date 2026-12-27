@@ -13,7 +13,7 @@ import type { LadderStep, PickerKind } from './pickerTypes';
 
 type BuyState = 'ready' | 'poor' | 'blocked';
 /** The fields every rung starts with. */
-type RungHead = Pick<LadderStep, 'specId' | 'name' | 'tier' | 'onDesk'>;
+type RungHead = Pick<LadderStep, 'specId' | 'name' | 'tier' | 'onDesk' | 'inRoom'>;
 type Lock = NonNullable<LadderStep['lock']>;
 
 /** A part the player has in place: its spec, and the device id for a fitted device ('' for a world object). */
@@ -102,14 +102,18 @@ function levelRung(s: Snapshot, rung: RungHead, offer: { p: PurchaseSnap | undef
   };
 }
 
+function headOf(kind: PickerKind, id: string, p: PurchaseSnap | undefined): RungHead {
+  if (kind === 'pc' || kind === 'rack') {
+    return { specId: id, name: p?.name ?? id, tier: 0, ...(kind === 'pc' ? { onDesk: true } : { inRoom: true }) };
+  }
+  return { specId: id, name: nameOf(kind, id), tier: tierOf(kind, id) };
+}
+
 /** One rung: installed, a spare in the inventory, level-locked, later, or for sale. */
 function rungFor(c: LadderCtx, id: string): LadderStep {
   const { s } = c;
   const p = s.purchases.find((x) => x.id === id);
-  const rung =
-    c.kind === 'pc'
-      ? { specId: id, name: p?.name ?? id, tier: 0, onDesk: true }
-      : { specId: id, name: nameOf(c.kind, id), tier: tierOf(c.kind, id) };
+  const rung = headOf(c.kind, id, p);
   const inst = c.installed.find((x) => x.spec === id);
   const copies = c.crate.filter((x) => x.spec === id);
   // The player level comes first: before money, hardware and "later".

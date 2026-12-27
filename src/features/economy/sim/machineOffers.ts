@@ -1,4 +1,7 @@
-// The machines the shop sells (GAME.md "The second PC"). Data only: `shop.ts` sells one, `levelsTable.ts` says at which level.
+// The machines the shop sells (GAME.md "The second PC", docs/SERVER_RACK.md). Data only: `shop.ts` sells one, `levelsTable.ts` says at which level.
+
+import type { GearKind, RackId } from '@/worker/game/site/racks';
+import { DEEP_CHASSIS, SHORT_CHASSIS } from '../../board/sim/specs';
 
 export interface MachineOffer {
   /** The id in the shop and in the unlock table. */
@@ -26,3 +29,67 @@ export const SECOND_PC: MachineOffer = {
   description:
     'One more PC on the desk, with clients of its own. You get a Micro tower with a Basic board, two fans and a starter kit of parts. You build it.',
 };
+
+export interface RackOffer {
+  /** The id in the shop and in the unlock table. */
+  id: string;
+  name: string;
+  price: number;
+  /** The rack that the offer is about: it brings it, or its server goes in it. */
+  rack: RackId;
+  /** What comes into the room: the rack itself, gear in it, and a bare server in this chassis (`CASE_TIERS`). */
+  brings: { rack?: true; gear?: readonly GearKind[]; chassis?: number };
+  /** The parts that go on the shelf with it. */
+  kit: readonly string[];
+  description: string;
+}
+
+/** One of each part that a server cannot start without, and all its fans. */
+const SERVER_KIT = ['cpus1', 'heats1', 'psus1', 'fan80s', 'fan80s', 'fan80s', 'fan80s', 'fan80s'];
+
+/**
+ * The racks and the servers (docs/SERVER_RACK.md). The first one is enough to serve: its kit has the second supply, the memory that the OS needs, a drive and the
+ * OS. The next servers come with less, as the player chooses. PLACEHOLDER PRICES, to be tuned by playing.
+ */
+export const RACK_OFFERS: readonly RackOffer[] = [
+  {
+    id: 'rack1',
+    name: 'Half rack',
+    price: 175_000,
+    rack: 'half',
+    brings: { rack: true, gear: ['patch', 'switch'], chassis: SHORT_CHASSIS },
+    kit: [...SERVER_KIT, 'psus1', 'ram3', 'ram3', 'ssd1', 'os3'],
+    description:
+      'A rack of 9 units under the desk, with a patch panel, a switch and your first server. The parts to build it are on the shelf, the OS too.',
+  },
+  {
+    id: 'server1',
+    name: 'Short server',
+    price: 80_000,
+    rack: 'half',
+    brings: { chassis: SHORT_CHASSIS },
+    kit: SERVER_KIT,
+    description:
+      'One more server for the half rack, 400 mm deep, with a processor, a power supply and its fans. You add memory, a drive and an OS. It takes a network card, but no graphics card.',
+  },
+  {
+    id: 'rack2',
+    name: 'Full rack',
+    price: 120_000,
+    rack: 'full',
+    brings: { rack: true, gear: ['patch', 'switch'] },
+    kit: [],
+    description:
+      'A rack of 36 units on the back wall, with a patch panel and a switch. It takes the deep servers, which hold graphics cards. The half rack stays.',
+  },
+  {
+    id: 'server2',
+    name: 'Deep server',
+    price: 95_000,
+    rack: 'full',
+    brings: { chassis: DEEP_CHASSIS },
+    kit: SERVER_KIT,
+    description:
+      'A server for the full rack, 610 mm deep, with a processor, a power supply and its fans. It has room for two graphics cards. You add memory, a drive and an OS.',
+  },
+];

@@ -279,6 +279,9 @@ export const SERVER_BOARD = 4;
 export const SHORT_CHASSIS = 4;
 export const DEEP_CHASSIS = 5;
 
+/** How deep a rack chassis is, mm; 0 for a PC case. */
+export const serverDepth = (caseTier: number): number => CASE_TIERS[caseTier]?.rack?.depth ?? 0;
+
 /** The boards for a PC, tier by tier. */
 export const PC_BOARDS: readonly BoardTierSpec[] = BOARD_TIERS.filter((b) => b.server === undefined);
 

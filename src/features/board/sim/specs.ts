@@ -11,6 +11,7 @@ export {
   PC_CASES,
   SERVER_BOARD,
   SHORT_CHASSIS,
+  serverDepth,
   caseFor,
   caseMounts,
   caseTakes,

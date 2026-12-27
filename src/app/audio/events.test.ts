@@ -389,6 +389,9 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['board/sim/game/parts.ts', 'cable', '{} came unplugged', 'USB cable came unplugged', null],
   // business: the end of a campaign, no sound yet
   ['business/sim/businessGame.ts', 'business', 'text', 'the campaign for Web is over', null],
+  // the racks (worker/game/site)
+  ['worker/game/site/rackGame.ts', 'purchase', 'bought {} {}', 'bought battery supply for $15000', 'purchase'],
+  ['worker/game/site/rackGame.ts', 'purchase', 'sold {} for ${}', 'sold battery supply for $12000', 'sell'],
   // economy
   ['economy/sim/bill.ts', 'bill', 'power bill: ${} for {} Wh', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
   ['economy/sim/bill.ts', 'bill', 'paid the power bill: ${}', 'paid the power bill: $12', 'bill_paid'],

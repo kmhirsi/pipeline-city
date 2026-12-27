@@ -3,6 +3,7 @@
 
 import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
+import type { GearKind, RackId } from './game/site/racks';
 import type { ClientType } from '../features/network/sim/ports';
 import type { CrashReport } from './crash';
 
@@ -76,6 +77,10 @@ type Command =
   | { type: 'stopPromotion'; id: number }
   /** The router's port table: clients of this type go to the machine the message names. */
   | { type: 'setPort'; client: ClientType }
+  /** The racks (docs/SERVER_RACK.md): buy gear and put it in one (the first free place without `unit`), move gear (a server only while it is off), sell it. */
+  | { type: 'rackAdd'; kind: GearKind; rack: RackId; unit?: number | undefined }
+  | { type: 'rackMove'; id: number; rack: RackId; unit?: number | undefined }
+  | { type: 'rackRemove'; id: number }
   | { type: 'requestSave' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }
