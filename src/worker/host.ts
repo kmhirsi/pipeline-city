@@ -3,6 +3,7 @@
 
 import { Game } from './game/game';
 import type { Business } from './game/business';
+import { copyMachine } from '../features/economy/sim/copyMachine';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
 import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
@@ -166,6 +167,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   },
   readMachine: (g) => [{ type: 'machine', machine: g.id, snapshot: g.snapshot() }],
   nameMachine: (g, msg) => refusable(g, 'nameMachine', nameMachine(g, msg.name)),
+  copyMachine: (g) => refusable(g, 'copyMachine', copyMachine(g)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],
 };
 

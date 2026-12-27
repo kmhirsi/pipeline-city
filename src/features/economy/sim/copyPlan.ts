@@ -1,0 +1,125 @@
+// What a copy of a machine takes and costs (GAME.md "A copy of a machine"): the new machine from the shop, then each part that neither comes with it nor lies in Parts.
+// Pure. The sim checks a copy with it and the page shows it, so the price on the screen is the price that is paid.
+
+import { SERVER_BOARD, caseFor } from '../../board/sim/specs';
+import type { BuildLayout } from '../../board/sim/buildspecs';
+import type { PurchaseSnap } from '@/worker/game/types';
+import { RACK_OFFERS, SECOND_PC } from './machineOffers';
+
+/** The two fans that hang in the case of every new PC (`Game.hangFans`). */
+const CASE_FANS = ['fan92', 'fan92'];
+
+/** One kind of part of the copy. */
+export interface CopyLine {
+  spec: string;
+  name: string;
+  /** How many the copy has. Those that do not come with the machine come from Parts, and the rest are bought. */
+  count: number;
+  fromParts: number;
+  buy: number;
+  /** What the bought ones cost together. */
+  price: number;
+  /** The level that sells it, while the player is below it and one must be bought. */
+  locked: number | null;
+}
+
+export interface CopyPlan {
+  /** What the shop sells the bare machine as; null: it sells none now. */
+  offer: PurchaseSnap | null;
+  lines: CopyLine[];
+  total: number;
+  /** Why the copy cannot be bought now, or null. */
+  why: string | null;
+}
+
+interface Stock {
+  layout: BuildLayout;
+  /** All that the shop sells now (`Snapshot.purchases`). */
+  purchases: readonly PurchaseSnap[];
+  /** The specs of the free parts in Parts. */
+  parts: readonly string[];
+  money: number;
+}
+
+interface Bare {
+  id: string;
+  /** What comes with it. */
+  brings: readonly string[];
+}
+
+/** The offer of the shop that a machine with this board comes from. A second rack is no part of it: only a server for a rack that stands. */
+function bareFor({ boardTier, caseTier }: BuildLayout): Bare | null {
+  if (boardTier < SERVER_BOARD) {
+    const { id, board, kit } = SECOND_PC;
+    return { id, brings: [`case${caseFor(board)}`, `board${board}`, ...CASE_FANS, ...kit] };
+  }
+  const offer = RACK_OFFERS.find((o) => o.brings.chassis === caseTier && o.brings.rack !== true);
+  return offer ? { id: offer.id, brings: [`case${caseTier}`, `board${SERVER_BOARD}`, ...offer.kit] } : null;
+}
+
+const specsOf = ({ caseTier, boardTier, parts, os = 0 }: BuildLayout): string[] => [
+  `case${caseTier}`,
+  `board${boardTier}`,
+  ...parts.map((p) => p.spec),
+  ...(os > 0 ? [`os${os}`] : []),
+];
+
+const countOf = (list: readonly string[], spec: string): number => list.filter((x) => x === spec).length;
+
+interface LineStock {
+  brings: readonly string[];
+  parts: readonly string[];
+  sale: PurchaseSnap | undefined;
+}
+
+function lineOf(spec: string, count: number, { brings, parts, sale }: LineStock): CopyLine {
+  const missing = Math.max(0, count - countOf(brings, spec)),
+    fromParts = Math.min(missing, countOf(parts, spec)),
+    buy = missing - fromParts;
+  return {
+    spec,
+    name: sale?.name ?? spec,
+    count,
+    fromParts,
+    buy,
+    price: buy * (sale?.price ?? 0),
+    locked: buy > 0 ? (sale?.locked?.level ?? null) : null,
+  };
+}
+
+const dollars = (n: number): string => `$${n.toLocaleString('en-US')}`;
+
+/** Why the shop does not sell the bare machine now, or null. */
+function noMachine({ boardTier }: BuildLayout, offer: PurchaseSnap | undefined): string | null {
+  if (offer === undefined) {
+    return boardTier < SERVER_BOARD
+      ? 'the room has no place for one more PC'
+      : 'no rack stands here for one more server';
+  }
+  return offer.locked ? `${offer.name} is for sale from level ${offer.locked.level}` : (offer.blocked ?? null);
+}
+
+function lockWords(lines: readonly CopyLine[]): string | null {
+  const [first, ...more] = lines.filter((l) => l.locked !== null);
+  return first === undefined
+    ? null
+    : `${first.name} is for sale from level ${first.locked}${more.length > 0 ? ` (and ${more.length} more locked)` : ''}`;
+}
+
+export function planCopy({ layout, purchases, parts, money }: Stock): CopyPlan {
+  const bare = bareFor(layout),
+    offer = purchases.find((p) => p.id === bare?.id),
+    specs = specsOf(layout),
+    all = [...new Set(specs)].map((spec) => {
+      const sale = purchases.find((p) => p.id === spec),
+        line = lineOf(spec, countOf(specs, spec), { brings: bare?.brings ?? [], parts, sale });
+      return { line, sold: sale !== undefined };
+    }),
+    // (the chassis of a server is not sold alone: it comes with the server, and needs no line)
+    lines = all.filter(({ line, sold }) => sold || line.buy > 0).map(({ line }) => line),
+    missing = all.find(({ line, sold }) => !sold && line.buy > 0)?.line,
+    total = (offer?.price ?? 0) + lines.reduce((sum, l) => sum + l.price, 0),
+    poor = money < total ? `it costs ${dollars(total)}, and you have ${dollars(money)}` : null,
+    notSold = missing ? `the shop does not sell ${missing.name}` : null;
+  return { offer: offer ?? null, lines, total, why: noMachine(layout, offer) ?? notSold ?? lockWords(lines) ?? poor };
+}

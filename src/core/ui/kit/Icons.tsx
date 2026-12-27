@@ -32,7 +32,8 @@ type HudIcon =
   | 'program'
   | 'laptop'
   | 'battery'
-  | 'pencil';
+  | 'pencil'
+  | 'copy';
 
 // Tiny stroke icons (16 px grid, currentColor). Used instead of sentences: bolt for power, flame for heat, clock for
 // speed and latency, dollar for price, lock for blocked, check for installed, box for the inventory.
@@ -119,6 +120,7 @@ const PATHS: Record<IconName | 'sun' | 'moon' | 'menu' | 'close' | 'stats' | 'ex
     eject: ['M8 2.6 3.4 9.2h9.2z', 'M3.4 12.2h9.2'],
     skip: ['M2.6 3.2 7.4 8l-4.8 4.8z', 'M8.6 3.2 13.4 8l-4.8 4.8z'],
     pencil: ['M3 13l.7-3L10.9 2.8l2.3 2.3L6 12.3z', 'M9.4 4.3l2.3 2.3'],
+    copy: ['M5.6 5.6h7.8v7.8H5.6z', 'M3.4 10.4H2.6V2.6h7.8v.8'],
     save: ['M3 2.5h7.8l2.2 2.2v8.8H3z', 'M5.4 2.5v3.4h4.4V2.5', 'M5.4 13.5V9.4h5.2v4.1'],
     stop: ['M4.4 4.4h7.2v7.2H4.4z'],
     // (the Gallery's view buttons and its part stepper)

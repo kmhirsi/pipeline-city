@@ -130,7 +130,9 @@ type Command =
   /** One machine in full, once, with no change of focus: what a machine out of view is drawn from. Replies with `machine`. */
   | { type: 'readMachine'; machine: number }
   /** Give the machine that the message names a new name. */
-  | { type: 'nameMachine'; name: string };
+  | { type: 'nameMachine'; name: string }
+  /** Buy and build one more machine like the one that the message names. It is the machine in view then. */
+  | { type: 'copyMachine' };
 
 /** A message to the sim. `machine` is the id of the machine it is for: the first one without it. The messages about the whole business do not read it. */
 export type ToSim = Command & { machine?: number | undefined };
