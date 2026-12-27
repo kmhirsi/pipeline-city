@@ -21,6 +21,8 @@ import type * as stateTypes from './state';
 
 /** The hot end of the thermal scale (°C): the air's, and the parts'. */
 const HOT = { air: 50, part: 90 } as const;
+/** A part that works less than this rests (0 to 1). */
+const IDLE = 0.02;
 const NONE: ReadonlySet<string> = new Set();
 
 /** A part that glows in an overlay: which kind it is, and its number. */
@@ -106,7 +108,9 @@ function glowOf(skin: PartSkin, { kind, k }: Glows, s: stateTypes.ServerState): 
       }[kind];
     skin.electric(levelIn(watts ?? 0), supply?.failed === true, supply ? 'hub' : 'use');
   } else if (s.overlay === 'activity' && !supply) {
-    skin.electric(live ? (one?.work ?? 0) * 0.55 : 0, false, 'hub');
+    // (a part at rest keeps its own look: the lowest colour of the scale is a bright one)
+    const work = live ? (one?.work ?? 0) : 0;
+    skin.electric(work > IDLE ? work * 0.55 : null, false, 'hub');
   } else {
     skin.thermal(null);
   }

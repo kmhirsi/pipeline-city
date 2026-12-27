@@ -87,18 +87,17 @@ export class RackOverlays {
     cam: threeTypes.PerspectiveCamera,
     { mine, mode }: Pick<Lit, 'mine' | 'mode'>,
   ): racklensTypes.Level {
-    const k = mine ? rack.servers.indexOf(mine) : -1,
-      hide = mode === 'status' ? k : -1;
+    const share = shareSeen(cam, cornersOf(rack.bounds(BOX)));
+    if (share <= (this.near.has(rack) ? SMALL : BIG)) {
+      this.near.delete(rack);
+      return { see: 'rack' };
+    }
+    this.near.add(rack);
+    const k = mine ? rack.servers.indexOf(mine) : -1;
     if (mine && k !== -1 && mine.at.lid > OPEN && mode !== 'status' && mode !== 'net') {
       return { see: 'parts', k };
     }
-    const share = shareSeen(cam, cornersOf(rack.bounds(BOX)));
-    if (share > (this.near.has(rack) ? SMALL : BIG)) {
-      this.near.add(rack);
-      return { see: 'devices', hide };
-    }
-    this.near.delete(rack);
-    return { see: 'rack' };
+    return { see: 'devices', hide: mode === 'status' ? k : -1 };
   }
 
   /** The words at their points. */
