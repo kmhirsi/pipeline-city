@@ -2,6 +2,7 @@
 // the switches between them.
 
 import type { Core } from '../core';
+import type { ThreadPlace } from './fetch';
 import { InOrderState, MAX_THREADS } from './inorderstate';
 import { F, OP_ECALL, OP_IRET } from './ops';
 import { St } from './pool';
@@ -22,8 +23,30 @@ export abstract class InOrderThreads extends InOrderState {
     if (this.cores.length >= MAX_THREADS) {
       throw new RangeError(`at most ${MAX_THREADS} threads on a core`);
     }
-    this.resume[this.cores.length] = core.entry;
+    this.resumePc[this.cores.length] = core.entry;
     this.cores.push(core);
+  }
+
+  override places(): ThreadPlace[] {
+    return this.cores.length < 2
+      ? super.places()
+      : this.cores.map((_, t) => ({
+          pc: t === this.fetchThread && !this.fetchIdle ? this.fetchPc : (this.resumePc[t] ?? 0),
+          over: this.tHalted[t] !== 0,
+        }));
+  }
+
+  override resume(places: readonly ThreadPlace[], cycle: number): void {
+    super.resume(places, cycle);
+    this.fetchStopped = false;
+    if (this.cores.length < 2) {
+      return;
+    }
+    for (const [t, { pc, over }] of places.entries()) {
+      this.resumePc[t] = pc;
+      this.tHalted[t] = over ? 1 : 0;
+    }
+    this.leave(this.fetchThread);
   }
 
   private ready(t: number): boolean {
@@ -42,14 +65,14 @@ export abstract class InOrderThreads extends InOrderState {
     return -1;
   }
 
-  /** Fetch for thread `t` from where it left off (its pc is in `resume`; the caller saved the old thread's). */
+  /** Fetch for thread `t` from where it left off (its pc is in `resumePc`; the caller saved the old thread's). */
   private switchFetch(t: number): void {
     if (t !== this.fetchThread) {
       this.bump(Counter.ThreadSwitches);
     }
     this.fetchThread = t;
     this.fetchIdle = false;
-    this.fetchPc = this.resume[t] ?? 0;
+    this.fetchPc = this.resumePc[t] ?? 0;
     this.fetchStopped = false;
     this.want = -1;
     this.runLen = 0;
@@ -72,7 +95,7 @@ export abstract class InOrderThreads extends InOrderState {
 
   yieldThread(): void {
     const ft = this.fetchThread;
-    this.resume[ft] = this.fetchPc;
+    this.resumePc[ft] = this.fetchPc;
     this.leave(ft);
   }
 
@@ -113,7 +136,7 @@ export abstract class InOrderThreads extends InOrderState {
       return;
     }
     if (!this.fetchIdle) {
-      this.resume[this.fetchThread] = this.fetchPc;
+      this.resumePc[this.fetchThread] = this.fetchPc;
     }
     if (this.ready(this.want)) {
       this.switchFetch(this.want);
@@ -215,7 +238,7 @@ export abstract class InOrderThreads extends InOrderState {
     this.missOp[t] = p.op[s] ?? 0;
     this.missRd[t] = p.rd[s] ?? 0;
     this.missId[t] = this.v.stageId[Stage.MEM] ?? 0;
-    this.resume[t] = ((p.pc[s] ?? 0) + 4) >>> 0;
+    this.resumePc[t] = ((p.pc[s] ?? 0) + 4) >>> 0;
   }
 
   /** True when a thread other than `t` is neither halted nor parked. */

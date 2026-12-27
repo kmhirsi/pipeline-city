@@ -12,6 +12,7 @@ import type { RepParts } from '../../features/economy/sim/repCause';
 import { clientTypeOf } from '../../features/network/sim/ports';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { serverDepth } from '../../features/board/sim/specs';
+import { PaceMap } from '../../features/cpu/sim/pace/map';
 import { must } from '../../core/sim/must';
 import type { Prng } from '../../core/sim/prng';
 import { tickBusiness } from './businessTick';
@@ -40,6 +41,10 @@ export class Business {
   nextMachineId = 2;
   /** The clients' own random stream, from the second machine on. */
   marketRng: Prng | null = null;
+  /** A machine out of view runs at a learned pace, without its pipelines (features/cpu/sim/pace); off: every machine runs in full. */
+  pacing = true;
+  /** What the pipelines have shown of the pace of each kind of job. Not saved: after a load every machine is off. */
+  readonly paces = new PaceMap();
   /** The machine that runs its part of a tick now (a crash report names it), or null between ticks. */
   running: Game | null = null;
 
