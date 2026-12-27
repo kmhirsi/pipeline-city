@@ -18,6 +18,23 @@ export function wordHash(words: Iterable<number>): number {
   return h >>> 0;
 }
 
+/**
+ * One program's side of the module: each address space (a program, or the kernel and a machine without paging: -1) has registers of its own, as the localities of a real TPM.
+ * The module runs one command at a time; the others wait and see Busy.
+ */
+export interface TpmLocality {
+  space: number;
+  arg0: number;
+  arg1: number;
+  result: number;
+  fault: number;
+  done: boolean;
+  error: boolean;
+  /** The command that runs or waits (0: none), and the core that wrote it: its page table resolves the command's virtual addresses. */
+  cmd: number;
+  core: number;
+}
+
 export type TpmPhase = 'idle' | 'in' | 'work' | 'out';
 
 /** Commands kept in the log the board view replays. */

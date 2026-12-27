@@ -13,6 +13,8 @@ export interface TpmRange {
 export abstract class TpmGuard {
   private range: TpmRange | null = null;
   private violated = false;
+  /** The address space that protected mode guards (the last one that asked). */
+  protected protectedSpace = -1;
   /** Paged space: the physical frame numbers the virtual `range` maps to (null: the range is physical). */
   private frames: Set<number> | null = null;
   /** The RAM address of the last refused access (for the tests and the log). */
@@ -42,6 +44,7 @@ export abstract class TpmGuard {
     { space, core, watch }: { space: number; core: number; watch: boolean },
   ): void {
     this.range = range;
+    this.protectedSpace = space;
     this.frames = null;
     if (space !== -1 && this.bus?.translate) {
       this.resolve(core);
