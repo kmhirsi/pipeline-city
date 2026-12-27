@@ -59,10 +59,9 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
 }
 
 export function arrivals(this: Game): void {
-  const rate = this.demand();
   const prng = this.biz.clientRng;
   // Two draws per tick whatever happens, so the PRNG stream does not depend on state.
-  const hit = prng.next() < rate;
+  const hit = prng.next() < this.demand();
   const pick = prng.next();
   // No clients before the first boot: the market opens when the player's PC first comes up.
   if (hit && this.progress.poweredOn) {
@@ -203,7 +202,8 @@ export function addClientBase(this: Game, rep: number): void {
 
 /** Feeds the turnaround average behind the reputation, and remembers what for (`reputationReason`). `units` scales the step (a contract counts for more or less than a job). */
 export function countTurnaround(this: Game, cause: repCause.RepCause, fed: { ticks: number; units?: number }): void {
-  const { ticks, units = 1 } = fed;
+  const { units = 1 } = fed,
+    ticks = repCause.friendTicks(this, fed.ticks);
   this.avgTurnaround += this.cfg.emaAlpha * (ticks - this.avgTurnaround) * units;
   this.repParts = repCause.feedParts(this.repParts, cause, { ticks, weight: this.cfg.emaAlpha * units });
 }
@@ -239,7 +239,7 @@ export function serviceTurnaround(this: Game): number {
     }
   }
   const age = oldest && this.progress.poweredOn ? this.baseTick - oldest.arrival : 0;
-  return Math.max(this.avgTurnaround, age);
+  return repCause.friendTicks(this, Math.max(this.avgTurnaround, age));
 }
 
 export function reputation(this: Game): number {

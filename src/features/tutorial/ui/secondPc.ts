@@ -46,7 +46,7 @@ const CARDS: Record<PcStepId, Card> = {
   },
   pc2clients: {
     title: 'Send it clients',
-    text: 'All clients still go to your first PC. The router reads the port of each one: choose which types go to the new PC. Send it Everyday first: most clients are of that type. Clients with a PC of their own come twice as often.',
+    text: 'Your first PC still gets all clients. Send the new PC Everyday first: most clients are of that type. Clients with a PC of their own come twice as often.',
     n: 3,
     act: 'ports',
   },

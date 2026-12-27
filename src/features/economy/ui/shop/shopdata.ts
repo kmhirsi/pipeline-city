@@ -5,6 +5,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import { KIND_LABEL } from '@/core/ui/logic';
+import { SECOND_PC } from '../../sim/machineOffers';
 import * as picker from './picker';
 import type { SelectedKind, SoldKind } from './pickerTypes';
 
@@ -126,6 +127,7 @@ export function priceOf(item: string): number | null {
     getOsSpec(item)?.price ??
     ROUTER_SPECS.find((r) => r.id === item)?.price ??
     ISP_SPECS.find((p) => p.id === item)?.price ??
+    [SECOND_PC].find((m) => m.id === item)?.price ??
     null
   );
 }

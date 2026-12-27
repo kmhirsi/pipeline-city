@@ -49,6 +49,7 @@ describe('the shop', () => {
     expect(firstAt(8, [locked]).kind).toBe('case');
     expect(firstAt(9, [locked]).kind).toBe('pc');
     expect(must(firstAt(10, [offer]).items[0])).toMatchObject({ specId: 'pc2', name: 'Second PC', state: 'poor' });
+    expect(priceOf('pc2')).toBe(65_000);
     expect(firstAt(10, []).kind).toBe('case');
   });
 

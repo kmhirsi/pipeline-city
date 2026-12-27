@@ -3442,6 +3442,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-ink);
 }
 
+.held .lvl-card.many {
+  width: 48rem;
+}
+
 .lvl-card > .held-tag {
   box-sizing: border-box;
   align-self: stretch;
@@ -3485,6 +3489,31 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   font: 600 var(--t-xl) / 1.1 var(--f-cond);
   overflow-wrap: anywhere;
   animation: fade-in var(--d-slow) ease var(--d-slow) both;
+}
+
+/* What else the level changes: the pay first, in the money's green. */
+.lvl-news {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.309rem;
+  margin: 0.741rem 0 0;
+  padding: 0 1.605rem;
+  list-style: none;
+  font-size: 0.988rem;
+  color: var(--k-ink-2);
+  animation: fade-in var(--d-slow) ease var(--d-slow) both;
+}
+
+.lvl-news li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.494rem;
+}
+
+.lvl-news li[data-news='pay'] {
+  font-weight: 600;
+  color: var(--c-ok);
 }
 
 .lvl-unl {

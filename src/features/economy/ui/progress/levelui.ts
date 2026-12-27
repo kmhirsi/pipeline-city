@@ -2,6 +2,7 @@
 // celebration, declining a job, job needs and the POST readout. See docs/PROGRESSION.md "UI the level system needs".
 
 export { levelBar } from './leveluiBar';
+export { newsOf } from './leveluiNews';
 export type { MilestoneUnlock, MilestoneRow } from './leveluiRows';
 export { milestoneRows, hasArt } from './leveluiRows';
 export type { LevelLock, Celebration } from './leveluiLocks';
