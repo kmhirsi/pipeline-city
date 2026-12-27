@@ -56,6 +56,11 @@ describe('the start of a server', () => {
     ).not.toMatch(/\bPC\b/u);
   });
 
+  it('says that the server stopped, not a PC', () => {
+    const s = { ...serverRig().snapshot(), phase: 'error' as const, phaseReason: 'kernel panic' };
+    expect(machineAlerts(s)[0]).toMatchObject({ title: 'The server stopped', text: 'Kernel panic.' });
+  });
+
   it('needs a cord that is in', () => {
     const g = bareServer();
     fit(g, 'psus1');
