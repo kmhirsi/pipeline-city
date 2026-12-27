@@ -172,11 +172,12 @@ function tallName(b: PlanBlock, { names, T, k }: Lettering): void {
 function flatName(b: PlanBlock, { names, subs, T, k }: Lettering): void {
   const r = b.rect;
   const fs = Math.max(8 * k, Math.min(14 * k, (r.w - 14) / (b.label.length * 0.66), r.h * 0.45));
-  if (r.h >= 20 && r.w >= 40) {
+  const least = Math.min(1, k);
+  if (r.h >= 20 * least && r.w >= 40 * least) {
     names.addChild(label(b.label, r.x + 7, r.y + 6 + fs / 2, fs, T.ink, { weight: '700' }));
   }
   // (a larger second line is fitted to the block: the die's own 9 is not)
-  if (b.sub !== undefined && b.sub !== '' && r.h >= 44 && r.w >= 100) {
+  if (b.sub !== undefined && b.sub !== '' && r.h >= 44 * least && r.w >= 100 * least) {
     const size = k === 1 ? 9 : Math.min(9 * k, (r.w - 14) / (b.sub.length * 0.56));
     subs.addChild(label(b.sub, r.x + 7, r.y + 9 + fs + 6, size, T.mute, { a: 0.95 }));
   }
@@ -213,7 +214,7 @@ export function planNear<B extends PlanBlock, L extends PlanLink>(
   cells.addChild(cg);
   for (const b of plan.blocks) {
     drawBody({ g: cg, subs }, b, pen);
-    drawName(b, lettering, style.frame(b));
+    drawName(b, b.text === undefined ? lettering : { ...lettering, k: lettering.k * b.text }, style.frame(b));
   }
   return { root, wires, cells, names, subs };
 }

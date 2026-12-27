@@ -15,7 +15,8 @@ import {
   NicTxSlot,
   PCH_RESULT_WORDS,
 } from '@/core/sim/memmap';
-import { nk, txSlot, word } from './nicasm';
+import { nextResultMany } from './kernel/many';
+import { counted, nk, txSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** Give back the transmit slots the NIC has sent (every turn: the acknowledgements below need free slots). */
@@ -75,30 +76,34 @@ export function acknowledge(): string[] {
 }
 
 /** Find the next finished network job (only while the table holds a network job). Falls through into the packet of `sendResult`. */
-export function findResult({ kd, jt }: asm.NicDriverEnv): string[] {
+export function findResult({ kd, jt, many }: asm.NicDriverEnv): string[] {
   return [
     'nc_sp0:',
     `  lw t1, ${nk('JOBS')}(zero)`,
-    '  beq t1, zero, nc_out',
+    ...(many === null ? ['  beq t1, zero, nc_out'] : ['  bne t1, zero, nc_sp', `  sw zero, ${many.clash}(zero)`]),
     'nc_sp:',
     `  lw t0, ${NIC_REG.TX_TAIL}(t4)`,
     `  lw t1, ${nk('TXC')}(zero)`,
     '  sub t2, t0, t1', // slots in use
     `  li t3, ${NIC_TX_SLOTS}`,
     '  bge t2, t3, nc_out', // the ring is full: the next pass
-    `  li a3, ${kd}`,
-    ...jt.used('a2', 'a3'),
-    'nc_q:',
-    `  lw t2, ${KSLOT.STATE}(a3)`,
-    `  li t3, ${JobState.Result}`,
-    '  bne t2, t3, nc_qn',
-    `  lw t2, ${KSLOT.KEY}(a3)`,
-    '  bge t2, zero, nc_qn', // a USB job: its result goes onto the key
+    ...(many === null
+      ? [
+          `  li a3, ${kd}`,
+          ...jt.used('a2', 'a3'),
+          'nc_q:',
+          `  lw t2, ${KSLOT.STATE}(a3)`,
+          `  li t3, ${JobState.Result}`,
+          '  bne t2, t3, nc_qn',
+          `  lw t2, ${KSLOT.KEY}(a3)`,
+          '  bge t2, zero, nc_qn', // a USB job: its result goes onto the key
+        ]
+      : nextResultMany(many)),
   ];
 }
 
 /** Write the result of the job in a3 into the transmit slot of the tail t0 and ring the doorbell. Ends the routine when the table has no more. */
-export function sendResult({ paged }: asm.NicDriverEnv): string[] {
+export function sendResult({ paged, many }: asm.NicDriverEnv): string[] {
   return [
     // t0 = the tail. The kernel drops the packet into the slot with plain stores.
     `  andi t1, t0, ${NIC_TX_SLOTS - 1}`,
@@ -121,15 +126,11 @@ export function sendResult({ paged }: asm.NicDriverEnv): string[] {
     `  sw t2, ${word(NicTxSlot.STATUS)}(t1)`,
     `  li t2, ${JobState.Sending}`,
     `  sw t2, ${KSLOT.STATE}(a3)`,
-    `  lw t2, ${nk('SENT')}(zero)`,
-    '  addi t2, t2, 1',
-    `  sw t2, ${nk('SENT')}(zero)`,
+    ...counted(many, 'SENT', 't2'),
     '  addi t0, t0, 1',
     `  sw t0, ${NIC_REG.TX_TAIL}(t4)`, // the doorbell: the NIC reads the slot
     '  j nc_sp',
-    'nc_qn:',
-    `  addi a3, a3, ${KSLOT_BYTES}`,
-    '  bne a3, a2, nc_q',
+    ...(many === null ? ['nc_qn:', `  addi a3, a3, ${KSLOT_BYTES}`, '  bne a3, a2, nc_q'] : []),
     'nc_out:',
     '  jalr zero, s2, 0',
   ];

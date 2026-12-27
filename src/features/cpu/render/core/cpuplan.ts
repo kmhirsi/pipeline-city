@@ -30,6 +30,9 @@ export type BlockKind =
   | 'timer'
   | 'mpu'
   | 'fabric'
+  // a server processor's: the ring between its cores, and the link to the other socket
+  | 'corering'
+  | 'link'
   // the core
   | 'stage'
   | 'latch'
@@ -89,6 +92,8 @@ export interface Block {
   zone: 'edge' | 'core';
   /** The core tile of a multicore die. */
   core?: number;
+  /** The scale of its name (default 1). */
+  text?: number;
 }
 
 export type LinkKind = 'data' | 'control' | 'flush' | 'forward' | 'wakeup' | 'irq' | 'mem' | 'mmio' | 'power';
@@ -130,6 +135,8 @@ export interface PlanInput {
   commitWidth?: number;
   /** Cores tiled on the die (default 1). */
   cores?: number;
+  /** A server processor: a ring joins its cores to the shared cache between them, and a link goes to the other socket (serverplan.ts). */
+  server?: boolean;
 }
 
 export interface CpuPlan {

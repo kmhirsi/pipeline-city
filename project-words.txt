@@ -274,7 +274,13 @@ constexpr
 contractui
 cordmats
 coreplan
+corering
+coresnap
 corestats
+serverkit
+serverplan
+socketview
+uncoreserver
 coretiles
 corvid
 cout
@@ -453,6 +459,9 @@ fract
 framebuffers
 fritsch
 fshit
+fsno
+kbzl
+kprx
 fujin
 funct
 fxaa
@@ -1657,3 +1666,8 @@ vrmeff
 passivecard
 nicports
 slotback
+armlead
+netplugs
+panelleads
+rearlanes
+testbends

@@ -143,6 +143,20 @@ describe('uncore state', () => {
       fx.draw(g, blocks, { T, now: 300 });
     }).not.toThrow();
   });
+  it("lights a server's link only when something crosses it, and its ring when the shared cache is asked", () => {
+    const fx = new UncoreFx();
+    const painted = (kind: string, now: number): number => {
+      const g = new Graphics();
+      fx.draw(g, [block(kind, { cols: 2, rows: 8, count: 16 })], { T, now });
+      return g.context.instructions.length;
+    };
+    expect([painted('link', 0), painted('corering', 0)]).toStrictEqual([0, 0]);
+    fx.touch('link', 0, { write: false, addr: 3 });
+    expect([painted('link', 100) > 0, painted('corering', 100)]).toStrictEqual([true, 0]);
+    fx.touch('l2', 100, { write: false, addr: 64 });
+    expect(painted('corering', 100)).toBeGreaterThan(0);
+    expect(painted('link', 5000)).toBe(0);
+  });
   it('lights the VRM phases by the load, all alike and steady: the picture does not change with the time (no shimmer, no blink)', () => {
     const fx = new UncoreFx();
     const power = [block('power', { cols: 6, rows: 1, count: 6 })];

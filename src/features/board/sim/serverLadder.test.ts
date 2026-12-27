@@ -2,10 +2,9 @@
 import { assert, describe, expect, it } from 'vitest';
 import { createBoard, install, upgradeBoard } from '.';
 import type * as simTypes from '.';
-import { getSpec, isServerPart, specList, specsOfKind } from './specs';
+import { getSpec, isServerPart, specList, specsOfKind, supplyLoss } from './specs';
 import type * as specsTypes from './specs';
 import { serverSpecsOfKind, serverTakes } from './serverTakes';
-import { supplyLoss } from './serverSupply';
 
 const server = (tier = 4): simTypes.Board => {
   const b = createBoard(tier);

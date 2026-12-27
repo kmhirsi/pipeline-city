@@ -1,7 +1,6 @@
 // The descriptions of the parts that only a server takes (logicSpecDesc.ts): what the part is, and why a server has it.
 
 import { specs } from './logicDeps';
-import { supplyLoss } from '@/features/board/sim/serverSupply';
 
 const PLAIN: Partial<Record<specs.DeviceKind, string>> = {
   cpu: 'A server processor: many cores at a lower clock, and more memory channels than a PC has. It does more work at once, not one job faster. It needs a server heatsink on top.',
@@ -23,7 +22,7 @@ export const serverPlain = (spec: specs.DeviceSpec): string | undefined =>
 
 /** The efficiency of a server's supply at a load, %. */
 const efficiency = (spec: specs.PsuSpec, loadW: number): number =>
-  Math.round((loadW / (loadW + supplyLoss(spec, loadW))) * 1000) / 10;
+  Math.round((loadW / (loadW + specs.supplyLoss(spec, loadW))) * 1000) / 10;
 
 /** What a supply of a server gives of what it takes from the wall at half its load, %, or undefined for a PC's supply, which loses nothing here. */
 export const halfLoadEfficiency = (spec: specs.PsuSpec): number | undefined =>

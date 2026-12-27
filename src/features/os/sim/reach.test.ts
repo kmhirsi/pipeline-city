@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from 'vitest';
-import { getOsSpec, programSlotsOn, smpOn, threadsOn } from '.';
+import { autoQueueSlots, getOsSpec, programSlotsOn, smpOn, threadsOn } from '.';
 
 // What each OS does with a CPU's cores (docs/MULTICORE.md section 6): the numbers the OS sheet of Build my PC shows, and the ones the machine's boot image uses (`Game.osProgramSlots`).
 const os = (id: string) => {
@@ -7,6 +7,14 @@ const os = (id: string) => {
   assert.exists(getOsSpecResult);
   return getOsSpecResult;
 };
+
+describe('the queue on the drive', () => {
+  it('is the number of the OS on a PC, and all programs and eight more on a large server', () => {
+    expect(autoQueueSlots(os('os4'), 8)).toBe(os('os4').queueSlots);
+    expect(autoQueueSlots(os('os3'), 12)).toBe(20);
+    expect(autoQueueSlots(os('os4'), 32)).toBe(40);
+  });
+});
 
 describe('programs at once', () => {
   it('the resident OS runs one, on core 0, whatever the CPU has', () => {
@@ -25,6 +33,15 @@ describe('programs at once', () => {
     expect(programSlotsOn(os('os3'), 2, 2)).toBe(4);
     expect(programSlotsOn(os('os3'), 2, 4)).toBe(8);
     expect(programSlotsOn(os('os3'), 4, 8)).toBe(8);
+  });
+
+  it('two for each logical core of a server, up to 32, and eight where it has no more cores than a PC', () => {
+    for (const id of ['os3', 'os4']) {
+      expect([8, 12, 16, 32].map((logical) => programSlotsOn(os(id), logical / 2, logical))).toStrictEqual([
+        8, 24, 32, 32,
+      ]);
+    }
+    expect(programSlotsOn(os('os2'), 16, 32)).toBe(2);
   });
 
   it('the multicore OS runs eight, and never fewer than the preemptive one on the same CPU', () => {

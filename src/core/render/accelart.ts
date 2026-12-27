@@ -1,4 +1,3 @@
-/* oxlint-disable import/max-dependencies -- the flat view of three kinds of card, each with its own layout */
 /* oxlint-disable unicorn/no-array-fill-with-reference-type -- Graphics.fill takes a fill style, it is not Array.fill */
 import { Container, Graphics } from 'pixi.js';
 import { geoOf } from '../../features/board/render/layout/boardlayout';
@@ -10,7 +9,6 @@ import { gpuFar, gpuNear } from '../../features/gpu/render/gpuart';
 import { tpmPcb } from '../../features/tpm/render/tpmlayout';
 import * as npuLayout from '../../features/npu/render/npulayout';
 import type { Theme } from './theme';
-import { isPassiveCard } from '../../features/board/render/cardform';
 
 // The accelerator parts (docs/ACCEL.md "Picker and board art"): graphics and AI cards in a PCIe slot, and the board's TPM header (the
 // module's art is in features/tpm/render/moduleArt.ts). A card is drawn the way the NIC is (net.ts `nicArt`): in board space, on the slot's rail, bracket at the board's west edge,
@@ -77,7 +75,7 @@ export function npuCover(T: Theme, geo: npuLayout.NpuGeo): Container {
   const root = new Container(),
     g = new Graphics(),
     r = geo.lid,
-    two = geo.visual === 'npu-2' || isPassiveCard(geo.visual),
+    two = geo.visual !== 'npu-1',
     K = geo.grid;
   root.addChild(g);
   box(g, r.x, r.y, r.w, r.h, 10, { fill: '#0d1220', stroke: two ? T.alu : T.line, lw: two ? 6 : 4 });

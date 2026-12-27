@@ -1,9 +1,14 @@
 // The half rack's leads in the room (docs/render/rack.md "The gear"): they end in the free mains socket and in a jack of the router that nothing else takes.
 import { describe, expect, it } from 'vitest';
+import { must } from '@/core/render/must';
 import { quietCanvas } from '../../testutil';
 import { roomPlates, shelfJack } from '../../roomwall';
 import { mm } from '../plan';
+import { leastInside } from './bends';
+import { HALF_PLAN } from './layout';
+import { leadsOf } from './leads';
 import { roomWays } from './roomways';
+import { sharpest } from './testbends';
 
 quietCanvas();
 
@@ -29,6 +34,16 @@ describe('the ways of the half rack in the room', () => {
     expect(Math.abs(y - at[1])).toBeLessThan(mm(3));
     expect(z).toBeGreaterThan(at[2]);
     expect(z - at[2]).toBeLessThan(mm(90));
+  });
+
+  it.each([1, 2, 3, 4, null])('bends no tighter than the cable takes on its way to the router of tier %s', (router) => {
+    const { ways } = roomWays(FOOT, { router }),
+      house = must(
+        leadsOf({ ...HALF_PLAN, ways }).find((l) => l.name === 'uplink'),
+        'the uplink',
+      ),
+      { way } = house.shape({ servers: [0, 0], switch: 0, battery: 0 });
+    expect(sharpest(way, house.bend) - house.r).toBeGreaterThan(leastInside(house) - 0.05);
   });
 
   it('has no plug without a router', () => {

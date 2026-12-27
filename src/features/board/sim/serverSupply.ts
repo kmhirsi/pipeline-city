@@ -2,12 +2,8 @@
 import type * as boardTypes from './board';
 import { installedSupplies, supplyWatts } from './boardPower';
 import type * as boardPowerTypes from './boardPower';
-import type * as specsTypes from './specs';
+import { supplyLoss } from './specs';
 import type * as thermalCoreTypes from './thermalCore';
-
-/** What a supply of a server loses while it gives `loadW`, W: a part of its own, a share of the load, and the heat of its wires by the square of the current. */
-export const supplyLoss = (spec: specsTypes.PsuSpec, loadW: number): number =>
-  spec.idleW + (spec.loss?.line ?? 0) * loadW + ((spec.loss?.heat ?? 0) * loadW ** 2) / spec.watts;
 
 /** What each supply of a server gives and loses: they share the load, each by its size. */
 function supplyReports(

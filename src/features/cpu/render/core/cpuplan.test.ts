@@ -89,6 +89,9 @@ const CONFIGS: [string, planTypes.PlanInput][] = [
   ],
   ['4 cores in-order', { arch: 'inorder', forwarding: true, cacheLines: 16, cores: 4, l2Lines: 64 }],
   ['8 cores in-order', { arch: 'inorder', forwarding: true, cacheLines: 8, cores: 8, l2Lines: 128 }],
+  ['server, 4 cores', { arch: 'inorder', cacheLines: 16, cores: 4, l2Lines: 128, tlbEntries: 16, server: true }],
+  ['server, 6 cores', { arch: 'inorder', cacheLines: 16, cores: 6, l2Lines: 256, tlbEntries: 16, server: true }],
+  ['server, 8 cores', { arch: 'inorder', cacheLines: 16, cores: 8, l2Lines: 256, tlbEntries: 16, server: true }],
   [
     '2 cores ooo',
     {
@@ -265,6 +268,9 @@ const CATALOG = specsOfKind('cpu').map((spec) => ({
   full: specPlan(spec),
 }));
 
+/** The links that leave a die in the west: a server processor has the one to the other socket there. */
+const westOut = (i: planTypes.PlanInput): string[] => (i.server === true ? ['link'] : ['usb', 'display']);
+
 const get = (plan: planTypes.CpuPlan, id: string): planTypes.Block => {
   const b = plan.blocks.find((x) => x.id === id);
   if (!b) {
@@ -369,7 +375,7 @@ describe('cpu floorplans', () => {
         bottom = Math.max(...core.map((b) => b.rect.y + b.rect.h));
       const west = (id: string) => get(plan, id).rect.x + get(plan, id).rect.w <= left;
       expect(get(plan, 'mc').rect.x).toBeGreaterThanOrEqual(right); // the DIMM bus leaves east
-      expect(['usb', 'display', 'intc', 'timer', 'mpu'].filter((id) => !west(id))).toStrictEqual([]); // USB, video out, interrupts, the timer and the MPU: west
+      expect([...westOut(input), 'intc', 'timer', 'mpu'].filter((id) => !west(id))).toStrictEqual([]); // USB, video out, interrupts, the timer and the MPU: west
       for (const id of ['pwr', 'thermal']) {
         expect(get(plan, id).rect.y + get(plan, id).rect.h).toBeLessThanOrEqual(top);
       } // vcore and SVID: north
@@ -382,7 +388,8 @@ describe('cpu floorplans', () => {
   it('has the clock, the interrupt controller and every edge block exactly once', () => {
     for (const [, input] of CONFIGS) {
       const plan = cpuPlan(input);
-      for (const id of ['pwr', 'thermal', 'mc', 'pcie', 'clk', 'usb', 'display', 'intc', 'timer', 'mpu', 'fabric']) {
+      const edge = ['pwr', 'thermal', 'mc', 'pcie', 'clk', ...westOut(input), 'intc', 'timer', 'mpu', 'fabric'];
+      for (const id of edge) {
         expect(
           plan.blocks.filter((b) => b.id === id),
           `block ${id}`,

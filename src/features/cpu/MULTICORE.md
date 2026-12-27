@@ -2,6 +2,8 @@
 
 Status: **design, not built** (T85). It is the plan for T53 (multicore) and T50 (the `hpc` class runnable). It builds on the engines ([`ENGINES.md`](ENGINES.md)), the machine and interrupts ([`MACHINE.md`](MACHINE.md), [`CPU.md`](CPU.md)), the OS ladder ([`OS.md`](OS.md)), paging ([`VM.md`](VM.md)), the VRM ([`VRM.md`](VRM.md)) and the level ladder ([`PROGRESSION.md`](PROGRESSION.md)). The multicore die layouts already exist ([`DIE.md`](DIE.md) "Multicore"). Numbers are placeholders for the balance pass.
 
+A server's processors, two sockets and up to 32 logical cores: [`SOCKETS.md`](SOCKETS.md).
+
 ## Decided (owner, 2026-10-29)
 
 1. **Atomics are instructions**: `amoadd` and `amoswap` (section 4), not a device.
