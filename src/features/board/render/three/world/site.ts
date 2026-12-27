@@ -20,11 +20,11 @@ const gearOf = ({ unit, kind, machine, depth }: SnapGear): Gear => ({
   ...(depth === undefined ? {} : { chassis: chassisOf(depth) }),
 });
 
-/** The game's racks as the world's lists. (The air conditioner comes with the room's air, `site.climate`.) */
+/** The game's racks as the world's lists, and its air conditioner. */
 export function listsOf(site: SnapSite | undefined): racksTypes.RackLists {
   const of = (id: racksTypes.RackId): Gear[] | null =>
     site?.racks.find((r) => r.id === id)?.gear.map((g) => gearOf(g)) ?? null;
-  return { half: of('half'), full: of('full') };
+  return { half: of('half'), full: of('full'), cooler: (site?.climate.airCon ?? null) !== null };
 }
 
 /** The racks follow the snapshot; only a change of them asks for anything. */
@@ -34,9 +34,11 @@ export function followSite(c: Core): void {
   if (!s && starting.peek()) {
     return; // (a game is on its way: the room stands as it is until then)
   }
-  const key = s?.site ? JSON.stringify(s.site.racks) : '';
+  const lists = listsOf(s?.site),
+    // (a room with none of it asks for nothing)
+    key = lists.half || lists.full || lists.cooler === true ? JSON.stringify([s?.site?.racks, lists.cooler]) : '';
   if (key !== racks.siteKey) {
     racks.siteKey = key;
-    void askRacks(c, listsOf(s?.site));
+    void askRacks(c, lists);
   }
 }

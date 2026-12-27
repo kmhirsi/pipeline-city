@@ -2,7 +2,8 @@
 
 import { copyRow } from '../asmtext';
 import { INTC_BASE, INTC_REG, JobState, KSLOT, MMU_BASE, MMU_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KWORK, PCB, PCORE, PC_CURP, REQUEUED, RUNNING } from './layout';
+import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KWORK, NIC_EV, PCB, PC_CURP, REQUEUED, RUNNING } from './layout';
+import { contextFreed, queuePut, ringPut } from './many';
 import type { PreemptCtx } from './types';
 import { ktimeoutAsm } from './watchdog';
 
@@ -15,17 +16,30 @@ const jobOver: readonly string[] = [
 ];
 
 /** The slot a0 has its result, or is in the queue again (`REQUEUED`). Its frames are back by now. */
-const slotOver: readonly string[] = [
+const slotOver = ({ at }: PreemptCtx): string[] => [
   `  lw t0, ${KSLOT.DEAD}(a0)`,
   `  andi t0, t0, ${REQUEUED}`,
   '  sub t0, zero, t0',
   `  addi t0, t0, ${JobState.Result}`,
   `  sw t0, ${KSLOT.STATE}(a0)`,
+  ...(at.many === null
+    ? []
+    : [`  addi t0, t0, ${-JobState.Queued}`, '  bne t0, zero, kso', ...queuePut(at.many, 'a0'), 'kso:']),
+];
+
+/** A job's slot (a0) has been marked done: when it is a network job, its result is for the NIC (clobbers t0). The flag is set after the state, so that the driver finds the result. */
+const nicKick = ({ at }: PreemptCtx, tag: string): string[] => [
+  `  lw t0, ${KSLOT.KEY}(a0)`,
+  `  bge t0, zero, ${tag}`,
+  '  li t0, 1',
+  ...(at.many === null ? [] : ringPut(at.many.done, 'a0')),
+  `  sw t0, ${NIC_EV}(zero)`,
+  `${tag}:`,
 ];
 
 /** `preemptive`: the code from `kthrdead` on. */
 export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
-  const { KD, curp, nicKick } = ctx;
+  const { KD, curp } = ctx;
   return [
     // OS 4: the context ends (it is free for another job); the last thread of the job gives the frames back and marks the slot done
     ...curp('t0', 't1'),
@@ -33,6 +47,7 @@ export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
     '  call klk',
     `  sw zero, ${PCB.SLOT}(t0)`,
     `  sw zero, ${PCB.CORE}(t0)`,
+    ...contextFreed(ctx.at.many, 't1', 't2'),
     `  lw t1, ${KSLOT.LIVE}(a0)`,
     '  addi t1, t1, -1',
     `  sw t1, ${KSLOT.LIVE}(a0)`,
@@ -43,8 +58,8 @@ export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
     '  srli t1, t1, 6',
     '  addi t1, t1, 1',
     '  call kfreeown',
-    ...slotOver,
-    ...nicKick('knk3'),
+    ...slotOver(ctx),
+    ...nicKick(ctx, 'knk3'),
     ...jobOver,
     '  j kpick',
     'kthrdead:', // a thread of a killed job found out at its interrupt: t1 = its PCB
@@ -55,7 +70,7 @@ export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: a part of its code. */
 export const jobEndAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, KD, curp, nicKick } = ctx;
+  const { smp, KD, curp } = ctx;
   return [
     ...curp('t0', 't1'),
     `  lw a1, ${PCB.TABLE}(t0)`,
@@ -67,8 +82,8 @@ export const jobEndAsm = (ctx: PreemptCtx): string[] => {
     ...curp('t0', 't1'),
     `  sw zero, ${PCB.SLOT}(t0)`, // the context is free for another job
     ...(smp ? [`  sw zero, ${PCB.CORE}(t0)`] : []), // the job lets go of its core's claim
-    ...slotOver,
-    ...nicKick(smp ? 'knk2' : 'knk1'),
+    ...slotOver(ctx),
+    ...nicKick(ctx, smp ? 'knk2' : 'knk1'),
     ...jobOver,
     '  j kpick',
   ];
@@ -76,7 +91,7 @@ export const jobEndAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the code from `kdone` on. */
 export const kdone3Asm = (ctx: PreemptCtx): string[] => {
-  const { smp, thr } = ctx;
+  const { smp, thr, at } = ctx;
   return [
     // ---- a job finished (it jumped to the ROM done vector, which lands here) ----
     'kdone:',
@@ -91,7 +106,7 @@ export const kdone3Asm = (ctx: PreemptCtx): string[] => {
           '  slli t1, t0, 8',
           '  sub sp, sp, t1', // this core's end-of-job stack
           '  slli t0, t0, 6',
-          `  lw t0, ${PCORE + PC_CURP}(t0)`,
+          `  lw t0, ${at.coreBlocks + PC_CURP}(t0)`,
         ]
       : [`  lw t0, ${CURP}(zero)`]),
     `  lw a0, ${PCB.SLOT}(t0)`,

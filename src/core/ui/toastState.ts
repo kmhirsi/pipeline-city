@@ -61,10 +61,18 @@ const AGAIN_TICKS = 600;
 let troubles: ReadonlySet<string> | null = null;
 const told = new Map<string, number>();
 
+/** Says a trouble before the hints that wait, as it costs money now. The same one waits `AGAIN_TICKS` before it speaks again. */
+export function tellTrouble(hint: logic.Hint): void {
+  const tick = snapshot.peek()?.baseTick ?? 0;
+  if (tick - (told.get(hint.id) ?? -AGAIN_TICKS) >= AGAIN_TICKS) {
+    told.set(hint.id, tick);
+    pump(toasts.peek(), [hint, ...queued.peek()]);
+  }
+}
+
 /** The machine out of view that stops, burns or loses its network says so, with its name; the store sets both signals in one batch. */
 effect(() => {
-  const { machines, inView } = machinesView.value,
-    tick = snapshot.peek()?.baseTick ?? 0;
+  const { machines, inView } = machinesView.value;
   if (machines.length === 0) {
     troubles = null; // (the next game's first account is old news)
     told.clear();
@@ -73,12 +81,7 @@ effect(() => {
   const fresh = troubles === null ? [] : newTroubles(troubles, machines, inView);
   troubles = troubleKeys(machines);
   for (const { machine, name, warning } of fresh) {
-    const id = `machine:${machine}:${warning.kind}`;
-    if (tick - (told.get(id) ?? -AGAIN_TICKS) >= AGAIN_TICKS) {
-      told.set(id, tick);
-      // (before the hints that wait: a trouble costs money now)
-      pump(toasts.peek(), [{ id, text: `${name}: ${warning.text}`, machine }, ...queued.peek()]);
-    }
+    tellTrouble({ id: `machine:${machine}:${warning.kind}`, text: `${name}: ${warning.text}`, machine });
   }
 });
 

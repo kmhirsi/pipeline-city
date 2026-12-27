@@ -9,8 +9,8 @@ import type { BoardCard, VrmReadout } from '@/features/board/ui/vrm';
 /** The part kinds the shop sells: all but the display (the monitor is part of the desk). */
 export type SoldKind = Exclude<DeviceKind, 'display'>;
 
-/** What a selected id can stand for: a part kind or a world object with a ladder of its own. (`pc`: a whole one, `rack`: a rack or a server, both in the shop alone.) */
-export type SelectedKind = SoldKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack';
+/** What a selected id can stand for: a part kind or a world object with a ladder of its own. (In the shop alone: `pc`, a whole one; `rack`, a rack or a server; `room`, what the room itself takes.) */
+export type SelectedKind = SoldKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack' | 'room';
 
 export type PickerKind = SelectedKind | 'key' | 'tray' | 'power' | 'usb' | 'info';
 export type IconName =
@@ -46,6 +46,7 @@ export type IconName =
   | 'layers'
   | 'router'
   | 'globe'
+  | 'home'
   | 'shop'
   | 'play'
   | 'pause'
@@ -58,7 +59,18 @@ export interface PickerLine {
 }
 
 export interface PickerAction {
-  id: 'power' | 'powerCycle' | 'plug' | 'eject' | 'uninstall' | 'uninstallOs' | 'formatDrive' | 'ports';
+  id:
+    | 'power'
+    | 'powerCycle'
+    | 'plug'
+    | 'eject'
+    | 'uninstall'
+    | 'uninstallOs'
+    | 'formatDrive'
+    | 'ports'
+    | 'wearPart'
+    | 'killPart'
+    | 'mendPart';
   label: string;
   keyId?: number | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */
@@ -66,6 +78,8 @@ export interface PickerAction {
   primary?: boolean | undefined;
   /** Disabled reason, when the action is shown but cannot be taken now. */
   why?: string | undefined;
+  /** What is lost: the first press asks it, the second one does it. */
+  ask?: string | undefined;
 }
 
 /** One numeric property of a part, for the bars. `value` is in `unit`; bars use `goodness` (0..1). */
@@ -108,15 +122,16 @@ export interface LadderStep {
   fittedLabel?: string | undefined;
   /** Buying applies it at once (an internet plan) instead of adding it to the inventory. */
   applied?: boolean | undefined;
-  /** A whole PC: it goes on the desk, not on the shelf, and the player goes to it (the shop closes). */
-  onDesk?: boolean | undefined;
-  /** A rack or a server: it goes in the room, and only its kit on the shelf. */
-  inRoom?: boolean | undefined;
+  /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `rack`: a rack or a server, only its kit goes on the shelf. `wall`: a thing for the room. */
+  goesTo?: 'desk' | 'rack' | 'wall' | undefined;
   /** Copies of it in the inventory (a spare), on a fitted or spare tile. */
   spares?: number | undefined;
   /** Buying another copy: set on a fitted or spare tile, where the tile itself has no buy button. */
   more?: MoreOffer | undefined;
 }
+
+/** The fields every rung starts with. */
+export type RungHead = Pick<LadderStep, 'specId' | 'name' | 'tier' | 'goesTo'>;
 
 export interface PickerModel {
   id: string;

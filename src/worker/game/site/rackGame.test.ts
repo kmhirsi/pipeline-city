@@ -141,7 +141,7 @@ describe('the half rack in the shop', () => {
 
   it('is not in the snapshot or the save of a game with no rack', () => {
     const g = player(14, 0);
-    expect(g.snapshot()).not.toHaveProperty('site');
+    expect(g.snapshot().site.racks).toStrictEqual([]);
     expect(g.toSave()).not.toHaveProperty('site');
   });
 });

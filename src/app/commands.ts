@@ -1,8 +1,13 @@
 // The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
 import type { ClientType } from '../features/network/sim/ports';
+import type { CircuitId, Outlet } from '../features/site/sim/types';
+import type { AirConOrder } from '../features/site/sim/siteCommands';
+import type { RackId } from '../worker/game/site/racks';
 import type { ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
+
+type SetOrder = Pick<Extract<ToSim, { type: 'makeDriveSet' }>, 'kind' | 'bays' | 'confirm'>;
 
 /** A UI command: it sends the message that its arguments make, to the machine in view. */
 const command =
@@ -20,7 +25,12 @@ export const setRamClock = command((deviceId: string, clock: number) => ({ type:
 export const powerCycle = command(() => ({ type: 'powerCycle' }));
 // Assembly and keys (docs/ASSEMBLY.md): each refused action sets `lastError` and always refreshes the snapshot.
 export const install = command((invId: string, slotId?: string) => ({ type: 'install', invId, slotId }));
-export const uninstall = command((deviceId: string) => ({ type: 'uninstall', deviceId }));
+/** `confirm` accepts losing the datasets on a drive of a server. */
+export const uninstall = command((deviceId: string, confirm?: boolean) => ({ type: 'uninstall', deviceId, confirm }));
+/** The storage controller of a server: its drive sets and hot spares (features/storage/STORAGE.md). */
+export const makeDriveSet = command((order: SetOrder) => ({ type: 'makeDriveSet', ...order }));
+export const dropDriveSet = command((id: string, confirm: boolean) => ({ type: 'dropDriveSet', id, confirm }));
+export const setSpareBay = command((bay: string, on: boolean) => ({ type: 'setSpareBay', bay, on }));
 export const connectCable = command((cable: string, port?: string) => ({ type: 'connectCable', cable, port }));
 export const disconnectCable = command((cable: string) => ({ type: 'disconnectCable', cable }));
 export const powerButton = command(() => ({ type: 'powerButton' }));
@@ -63,6 +73,21 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
 /** The router's port table: this type of client goes to this machine. */
 export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
+/** The room's power (features/site): a breaker, the cord of one supply of a machine or of a battery supply, the air conditioner, and the power button of any machine. */
+export const setBreaker = command((circuit: CircuitId, on: boolean) => ({ type: 'setBreaker', circuit, on }));
+export const setFeed = command((machine: number, supply: number, outlet: Outlet) => ({
+  type: 'setFeed',
+  machine,
+  supply,
+  outlet,
+}));
+export const setBatteryCircuit = command((rack: RackId, circuit: CircuitId) => ({
+  type: 'setBatteryCircuit',
+  rack,
+  circuit,
+}));
+export const setAirCon = command((order: AirConOrder) => ({ type: 'setAirCon', ...order }));
+export const powerButtonAt = command((machine: number) => ({ type: 'powerButton', machine }));
 /** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
 export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
 export const promote = command((client: string, budget: number, length: number) => ({
@@ -76,6 +101,11 @@ export const stopPromotion = command((id: number) => ({ type: 'stopPromotion', i
 export const spawnKey = command((template: string, scale?: number) => ({ type: 'spawnKey', template, scale }));
 export const clearQueue = command(() => ({ type: 'clearQueue' }));
 export const repairAll = command(() => ({ type: 'repairAll' }));
+export const failPart = command((deviceId: string, stage: 'warn' | 'dead' | 'ok') => ({
+  type: 'failPart',
+  deviceId,
+  stage,
+}));
 export const setReputation = command((value: number) => ({ type: 'setReputation', value }));
 export const setLevel = command((level: number) => ({ type: 'setLevel', level }));
 /** Follow a logical core of a multicore CPU in the die's detail and the Trace panel. */

@@ -32,7 +32,8 @@ export class PerfMeter {
       ...cpuReading(s, cpu),
       ...ramReading(s, cpu),
       ...s.devices.filter((d) => d.kind === 'helper').map((d) => helperReading(s, d, this.window(d.id))),
-      ...s.storage.map((d) => driveReading(s, d, this.window(d.deviceId))),
+      // (the drives of a set show their share of it; the set itself is no part)
+      ...s.storage.filter((d) => !d.members).map((d) => driveReading(s, d, this.window(d.deviceId))),
       ...s.devices.filter((d) => d.kind === 'gpu').map((d) => gpuReading(s, d, this.card(d.id))),
       ...portsOf(s).map((d) => nicReading(s, d, this.window(d?.id ?? 'lan'))),
     ];

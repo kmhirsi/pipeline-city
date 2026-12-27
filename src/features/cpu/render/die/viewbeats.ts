@@ -19,7 +19,11 @@ const WHICH = ['d', 'i', 'l2'];
 interface BeatHooks {
   onMemory: ((e: dietraffic.MemoryTouch) => void) | null;
   onInterrupt: ((line: number) => void) | null;
+  onLink: LinkHook | null;
 }
+
+/** Told when something of this core crosses the link to the other socket: an order to `drop` a line, or else a line that was read; the 16K block it is in, and the game ms. */
+export type LinkHook = (drop: boolean, block: number, now: number) => void;
 
 /** Where the beats of a frame land. `plan` is the plan the replay moves on. */
 export interface BeatSink extends Pick<SendAt, 'T' | 'now'> {
@@ -92,6 +96,12 @@ const STORED = new Map<number, StoreHandler>([
     Ev.Space,
     (_e, { marks, now }) => {
       marks.sys.set('space', now);
+    },
+  ],
+  [
+    Ev.Link,
+    (e, { hooks, now }) => {
+      hooks.onLink?.(dietraffic.isDrop(e), e.c, now);
     },
   ],
   [

@@ -4,6 +4,7 @@
 import { Game } from './game/game';
 import type { Business } from './game/business';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
+import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
 import type { FromSim, Speed, ToSim } from './protocol';
@@ -103,6 +104,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   spawnKey: (g, msg) => refusable(g, 'spawnKey', g.spawnKey(msg.template, msg.scale)),
   clearQueue: (g) => refusable(g, 'clearQueue', g.clearQueue()),
   repairAll: (g) => refusable(g, 'repairAll', g.repairAll()),
+  failPart: (g, msg) => refusable(g, 'failPart', g.failPart(msg.deviceId, msg.stage)),
   setReputation: (g, msg) => refusable(g, 'setReputation', g.setReputation(msg.value)),
   setLevel: (g, msg) => refusable(g, 'setLevel', g.setLevel(msg.level)),
   setJobClasses: (g, msg) => refusable(g, 'setJobClasses', g.setJobClasses(msg.off)),
@@ -113,7 +115,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setCpuClock: (g, msg) => refusable(g, 'setCpuClock', g.setCpuClock(msg.clock)),
   setRamClock: (g, msg) => refusable(g, 'setRamClock', g.setRamClock(msg.deviceId, msg.clock)),
   install: (g, msg) => refusable(g, 'install', g.swapInstall(msg.invId, msg.slotId)),
-  uninstall: (g, msg) => refusable(g, 'uninstall', g.uninstall(msg.deviceId)),
+  uninstall: (g, msg) => refusable(g, 'uninstall', g.uninstall(msg.deviceId, msg.confirm)),
   connectCable: (g, msg) => refusable(g, 'connectCable', g.connectCable(msg.cable, msg.port)),
   disconnectCable: (g, msg) => refusable(g, 'disconnectCable', g.disconnectCable(msg.cable)),
   powerButton: (g) => refusable(g, 'powerButton', g.powerButton()),
@@ -123,6 +125,9 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   declineJob: (g, msg) => refusable(g, 'declineJob', g.declineJob(msg.id)),
   uninstallOs: (g) => refusable(g, 'uninstallOs', g.uninstallOs()),
   formatDrive: (g, msg) => refusable(g, 'formatDrive', g.formatDrive(msg.deviceId, msg.confirm)),
+  makeDriveSet: (g, msg) => refusable(g, 'makeDriveSet', g.makeDriveSet(msg)),
+  dropDriveSet: (g, msg) => refusable(g, 'dropDriveSet', g.dropDriveSet(msg.id, msg.confirm)),
+  setSpareBay: (g, msg) => refusable(g, 'setSpareBay', g.setSpareBay(msg.bay, msg.on)),
   setSpoolSlots: (g, msg) => refusable(g, 'setSpoolSlots', g.setSpoolSlots(msg.slots)),
   setDataReserve: (g, msg) => refusable(g, 'setDataReserve', g.setDataReserve(msg.deviceId, msg.blocks)),
   setSpoolAlloc: (g, msg) => refusable(g, 'setSpoolAlloc', g.setSpoolAlloc(msg.deviceId, msg.slots)),
@@ -136,6 +141,12 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
   rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
+  setBreaker: (g, msg) => refusable(g, 'setBreaker', roomCommands.setBreaker(g.biz, msg.circuit, msg.on)),
+  setFeed: (g, msg) =>
+    refusable(g, 'setFeed', roomCommands.setFeed(g.biz, { machine: g.id, supply: msg.supply, outlet: msg.outlet })),
+  setBatteryCircuit: (g, msg) =>
+    refusable(g, 'setBatteryCircuit', roomCommands.setBatteryCircuit(g.biz, msg.rack, msg.circuit)),
+  setAirCon: (g, msg) => refusable(g, 'setAirCon', roomCommands.setAirCon(g.biz, msg)),
   powerCycle: (g) => {
     g.powerCycle();
     return [viewMessage(g.biz)];

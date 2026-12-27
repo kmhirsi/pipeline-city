@@ -12,12 +12,12 @@ import type { Gear } from '../rack/gearlist';
 import type { GearPlan } from '../rack/gear/layout';
 import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
-import type { ServerState } from '../rack/state';
 import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as rackmodelsTypes from './rackmodels';
+import { powerOf, stateOf } from './rackpower';
 import { rollPlace, rollStep } from './rackroll';
 import type * as rackrollTypes from './rackroll';
 import type { OrbitView } from './types';
@@ -192,32 +192,23 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   setRoom(c);
 }
 
-/** What a server shows of its machine; a server of the dev views is no machine of the game: it is at work. */
-function stateOf(m: MachineSummary | undefined, dev: boolean, states: RackModels): ServerState {
-  if (m?.powered === true || dev) {
-    const s = states.runningState(m ? Math.round(m.load * 10) / 10 : undefined);
-    // (each supply gives half of what the machine takes from the wall)
-    return m
-      ? { ...s, supplies: s.supplies.map(({ live, failed }) => ({ live, failed, watts: Math.round(m.wallW / 2) })) }
-      : s;
-  }
-  // (off, its cords in: only its controller runs)
-  const s = states.offState();
-  return { ...s, power: 'standby', supplies: s.supplies.map(({ failed, watts }) => ({ live: true, failed, watts })) };
-}
-
 /** The servers and the gear show what the game's machines do. */
 function showWork(racks: Racks, machines: readonly MachineSummary[]): void {
   const { models } = racks;
   for (const id of RACK_IDS) {
+    const power = powerOf(id),
+      dead = JSON.stringify([power.strips?.a.tripped, power.strips?.b.tripped]);
+    racks[id]?.feed(power);
     const list = (racks.lists[id] ?? []).filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);
     for (const [k, { machine }] of models ? list.entries() : []) {
       const m = machines.find((x) => x.id === machine),
         key = `${id} ${k}`,
-        now = m ? `${m.id} ${m.powered} ${Math.round(m.load * 10)} ${Math.round(m.wallW / 5)}` : `${machine ?? 'dev'}`;
+        now = m
+          ? `${m.id} ${m.powered} ${Math.round(m.load * 10)} ${Math.round(m.wallW / 5)} ${dead}`
+          : `${machine ?? 'dev'}`;
       if (models && racks.nowKeys.get(key) !== now) {
         racks.nowKeys.set(key, now);
-        racks[id]?.show(k, stateOf(m, machine === undefined, models));
+        racks[id]?.show(k, machine === undefined || m ? stateOf(m, power, models) : models.offState());
       }
     }
   }

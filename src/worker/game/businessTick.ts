@@ -1,5 +1,6 @@
 // One base tick of the business. The order of the parts decides which random number each of them draws, so it is part of every save: do not move them.
 
+import { tickSite } from '../../features/site/sim/siteTick';
 import type { Business } from './business';
 
 export function tickBusiness(biz: Business): void {
@@ -25,4 +26,5 @@ export function tickBusiness(biz: Business): void {
   }
   biz.running = null;
   first.tradeTick();
+  tickSite(biz);
 }

@@ -2,6 +2,7 @@
 // money by itself, and an unpaid bill cuts the wall after a grace period (docs/GAME.md "The power bill"). Every export is a
 // `Game` method (see game.ts).
 
+import { cutDark, darkReason, hasPower } from '../../site/sim/machines';
 import type { Game } from '@/worker/game/game';
 import type { BillSnap } from '@/worker/game/types';
 
@@ -10,9 +11,10 @@ export function billActive(this: Game): boolean {
   return !this.sandbox && this.cfg.powerRatePerWh > 0;
 }
 
-/** Energy the wall has given the machines since the last bill (Wh): each has its own meter, the bill is one. */
+/** Energy the wall has given the machines and the air conditioner since the last bill (Wh): each has its own meter, the bill is one. The rent pays the small things. */
 export function unbilledWh(this: Game): number {
-  return Math.max(0, this.biz.machines.reduce((sum, g) => sum + g.wattTicks, 0) / 3600 - this.billedWh);
+  const { machines, site } = this.biz;
+  return Math.max(0, machines.reduce((sum, g) => sum + g.wattTicks, site.climate.wattTicks) / 3600 - this.billedWh);
 }
 
 /** Whole dollars for some energy, rounded up so any use costs at least a dollar. */
@@ -57,9 +59,7 @@ export function billTick(this: Game): void {
   if (this.unpaid > 0 && !this.powerCut && this.baseTick >= (this.cutTick() ?? Infinity)) {
     this.powerCut = true;
     this.note('fault', `the power company cut the wall: the $${this.unpaid} bill is unpaid`);
-    for (const g of this.biz.machines.filter((m) => m.powered)) {
-      g.powerButton(); // a hard power-off, like pulling the cord
-    }
+    cutDark(this.biz.machines); // a hard power-off, like pulling the cord
   }
 }
 
@@ -68,11 +68,11 @@ export function cutTick(this: Game): number | null {
   return this.unpaid > 0 && this.unpaidSince !== null ? this.unpaidSince + this.cfg.billGraceTicks : null;
 }
 
-/** Why the wall is cut (the power button's refusal), or null. */
+/** Why this machine has no power (the power button's refusal), or null: the bill, or its breaker. A battery supply can carry a server through both. */
 export function cutReason(this: Game): string | null {
-  return this.powerCut
+  return this.powerCut && !hasPower(this)
     ? `the power company cut the wall: the $${this.unpaid} bill is unpaid (it is paid once you have the money)`
-    : null;
+    : darkReason(this);
 }
 
 export function billSnap(this: Game): BillSnap | null {

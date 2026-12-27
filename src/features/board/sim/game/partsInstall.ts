@@ -200,11 +200,10 @@ export function install(this: Game, invId: string, slotId?: string): Result<{ de
     const old = r.replaced;
     this.releaseOs(old);
     this.disks.delete(old.id);
-    if (old.burnt !== true) {
-      this.inventory.push({ id: `inv${this.nextInvId++}`, spec: old.spec });
-    }
+    this.shelve(old);
   }
   this.afterBoardChange();
+  this.drivesChanged();
   const fitted = requireDefined(getSpec(item.spec), `unknown device "${item.spec}"`);
   this.flagInstalled(fitted.kind);
   this.note('install', `${fitted.name} installed in ${r.slot}`);

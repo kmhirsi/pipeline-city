@@ -4,6 +4,7 @@ import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 import { machinesView, NO_MACHINES } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { snap } from '@/core/ui/testdata';
+import { roomAccount } from '@/core/ui/testdata.fleet';
 import { GEAR } from '@/worker/game/site/racks';
 import type { SnapSite } from '@/worker/game/typesSite';
 import type { MachineSummary } from '@/worker/protocol';
@@ -33,6 +34,7 @@ const isSummary = (x: unknown): x is MachineSummary => typeof x === 'object' && 
 const isScope = (x: unknown): x is Scope => typeof x === 'object' && x !== null && 'cam' in x;
 
 const SITE: SnapSite = {
+  ...roomAccount(),
   racks: [
     {
       id: 'half',
@@ -132,13 +134,14 @@ describe('the flight to a server', () => {
 
 describe("the game's racks", () => {
   it('stand as the list says: each device at its unit, a server with its own chassis', () => {
-    expect(listsOf(snap({}).site)).toStrictEqual({ half: null, full: null });
+    expect(listsOf(snap({}).site)).toStrictEqual({ half: null, full: null, cooler: false });
     expect(listsOf(SITE)).toStrictEqual({
       half: [
         { unit: 9, kind: 'patch' },
         { unit: 1, kind: 'server', machine: 3, chassis: CHASSIS.short },
       ],
       full: null,
+      cooler: false,
     });
   });
 
@@ -154,7 +157,7 @@ describe("the game's racks", () => {
     expect(racks.askRacks).toHaveBeenCalledOnce();
     snapshot.value = snap({});
     followSite(c);
-    expect(racks.askRacks).toHaveBeenLastCalledWith(c, { half: null, full: null });
+    expect(racks.askRacks).toHaveBeenLastCalledWith(c, { half: null, full: null, cooler: false });
   });
 
   it('take the units that the game counts', () => {

@@ -4,6 +4,7 @@
 
 import type { Block, CpuPlan, Link, Rect } from './cpuplan';
 import { CORE_TILE_W } from './multicoreplan';
+import { ringOf } from './serverplan';
 
 export interface CoreTile {
   /** The tile as a single-core plan: ids without the `c<k>.` prefix, positions still on the die. */
@@ -26,7 +27,13 @@ export interface SplitPlan {
 
 const coreOf = (id: string) => /^c(?<core>\d+)\./u.exec(id)?.groups?.['core'];
 const isShared = (id: string) => coreOf(id) === undefined;
-const sharedName = (id: string) => (id === 'l2s' ? 'l2' : id);
+/** What the replay of tile `k` calls a shared block: the shared cache is its `l2`, its side of a server's ring is its `stop`. */
+const sharedName = (id: string, k: number) => {
+  if (id === 'l2s') {
+    return 'l2';
+  }
+  return id === ringOf(k) ? 'stop' : id;
+};
 /** A wire inside one core tile. */
 const isInner = (l: Link) => coreOf(l.from) !== undefined && coreOf(l.from) === coreOf(l.to);
 
@@ -45,7 +52,7 @@ const renamedBlock = (b: Block, id: string): Block => ({ ...b, id });
 function coreTile(plan: CpuPlan, shared: Block[], { rect, k }: { rect: Rect; k: number }): CoreTile {
   const p = `c${k}.`;
   const own = (id: string) => id.startsWith(p);
-  const strip = (id: string) => (own(id) ? id.slice(p.length) : sharedName(id));
+  const strip = (id: string) => (own(id) ? id.slice(p.length) : sharedName(id, k));
   const blocks = plan.blocks.filter((b) => b.core === k).map((b) => localBlock(b, p));
   const links = plan.links
     .filter((l) => own(l.from) && own(l.to))
@@ -66,7 +73,7 @@ function coreTile(plan: CpuPlan, shared: Block[], { rect, k }: { rect: Rect; k: 
       arch: plan.arch,
       cores: 1,
       die,
-      blocks: [...blocks, ...shared.map((b) => renamedBlock(b, sharedName(b.id)))],
+      blocks: [...blocks, ...shared.map((b) => renamedBlock(b, sharedName(b.id, k)))],
       links: [...links, ...out],
     },
     scale: rect.w / CORE_TILE_W,

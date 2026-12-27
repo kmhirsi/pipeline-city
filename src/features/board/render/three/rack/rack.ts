@@ -13,6 +13,7 @@ import { RackGear } from './gear/gear';
 import { FULL_PLAN, HALF_PLAN } from './gear/layout';
 import type * as layoutTypes from './gear/layout';
 import { gearPlanOf } from './gearplan';
+import type * as gearstateTypes from './gearstate';
 import { gearState } from './gearstate';
 import { holdFrame, raysPass } from './hold';
 import { looks, settled } from './kit';
@@ -58,6 +59,7 @@ export class Rack {
   /** What each server does now; `told`: the gear shows it. */
   private readonly states = new Map<Server, stateTypes.ServerState>();
   private told = false;
+  private power: gearstateTypes.RackPower = {};
   /** The rack's own clock (s). */
   private t = 0;
   /** What stands in it, by its lowest unit, from the foot up. */
@@ -186,6 +188,12 @@ export class Rack {
     }
   }
 
+  /** The rack's power as the game has it now. */
+  feed(power: gearstateTypes.RackPower): void {
+    this.told &&= JSON.stringify(power) === JSON.stringify(this.power);
+    this.power = power;
+  }
+
   /** What moves or shows by itself of a server. */
   private anchorsOf(server: Server): threeTypes.Object3D[] {
     const mid = this.seats.find((s) => s.served?.server === server)?.served?.mid;
@@ -237,7 +245,7 @@ export class Rack {
     if (!this.told) {
       this.told = true;
       const states = this.servers.map((s) => this.states.get(s) ?? offState());
-      this.gear?.show(gearState(states, this.plan.free === true));
+      this.gear?.show(gearState(states, this.plan.free === true, this.power));
     }
     this.follow(dt);
     this.gear?.run(this.t);

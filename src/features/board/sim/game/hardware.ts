@@ -3,6 +3,7 @@
 
 import { cardPowered, deviceSpec, findDevices, specOfDevice } from '..';
 import type * as boardSimTypes from '..';
+import { cpuShape, reachableRamBytes } from '../sockets';
 import type { HelperView } from '@/features/helper/sim/view';
 import type { GpuTarget, NpuTarget } from '@/features/jobs/sim/gen';
 import { GPU_BASE, GPU_PORTS, GPU_STRIDE, NPU_BASE, NPU_STRIDE } from '@/core/sim/memmap';
@@ -36,21 +37,6 @@ function hashSeed(id: string): number {
     h = Math.imul(h ^ (id.codePointAt(i) ?? 0), 16_777_619);
   }
   return h >>> 0;
-}
-
-/** Attach each working drive to its port (a burnt or removed drive drops off the bus). A burnt drive loses every dataset on it. */
-export function syncStorage(this: Game): void {
-  for (const d of this.board.devices) {
-    if (d.burnt === true && deviceSpec(d).kind === 'storage') {
-      this.disks.get(d.id)?.fs.loseKind('dataset');
-    }
-  }
-  for (const port of this.ports) {
-    const d = this.board.devices.find(
-      (x) => x.slot === port.name && deviceSpec(x).kind === 'storage' && x.burnt !== true,
-    );
-    port.attach(d ? this.diskFor(d) : null);
-  }
 }
 
 /** Put each working NPU on the bus (port npuK for the card in slot pcieK). */
@@ -216,20 +202,14 @@ export function cpuHasMmu(this: Game): boolean {
   return cpu !== undefined && (specOfDevice(cpu, 'cpu').mmu?.tlb ?? 0) > 0;
 }
 
-/** Hardware cores of the installed CPU (1 for a single-core part or none). */
+/** Hardware cores of the processors that run (1 for a single-core part or none). */
 export function cpuCores(this: Game): number {
-  const cpu = findDevices(this.board, 'cpu').find((d) => d.burnt !== true);
-  return cpu ? (specOfDevice(cpu, 'cpu').cores ?? 1) : 1;
+  return cpuShape(this.board).cores;
 }
 
-/** Logical cores of the installed CPU: its hardware cores times their threads (what the OS sees as processors). */
+/** Logical cores of the processors that run: their hardware cores times the threads of each (what the OS sees as processors). */
 export function cpuLogicalCores(this: Game): number {
-  const cpu = findDevices(this.board, 'cpu').find((d) => d.burnt !== true);
-  if (!cpu) {
-    return 1;
-  }
-  const spec = specOfDevice(cpu, 'cpu');
-  return (spec.cores ?? 1) * (spec.threads ?? 1);
+  return cpuShape(this.board).logical;
 }
 
 /** The port the OS boots from, if its drive works. */
@@ -241,7 +221,7 @@ export function osPort(this: Game): simTypes.StoragePort | null {
   if (os.spec.needsMmu === true && !this.cpuHasMmu()) {
     return null; // the OS cannot boot on this CPU: the machine falls back to the key loader
   }
-  const d = this.board.devices.find((x) => x.id === os.deviceId);
+  const d = this.osDrive(os.deviceId);
   if (!d || d.burnt === true) {
     return null;
   }
@@ -257,7 +237,5 @@ export function installedMemory(this: Game): Uint8Array {
 }
 
 export function installedRamBytes(this: Game): number {
-  return findDevices(this.board, 'ram')
-    .filter((d) => d.burnt !== true)
-    .reduce((n, d) => n + specOfDevice(d, 'ram').sizeBytes, 0);
+  return reachableRamBytes(this.board);
 }

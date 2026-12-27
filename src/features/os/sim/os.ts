@@ -2,8 +2,10 @@
 // `Game` method (see game.ts); the spool, the kernel's jobs, the mounts and the snapshots have their own files.
 
 import * as boardSim from '../../board/sim';
+import { cpuShape } from '../../board/sim/sockets';
 import { BLOCK_BYTES } from '@/core/sim/memmap';
 import { must } from '../../cpu/sim/must';
+import { setLabel } from '../../storage/sim/driveSet';
 import * as osSim from '.';
 import type { Game } from '@/worker/game/game';
 import type { InvItem } from '@/worker/game/internal';
@@ -37,9 +39,10 @@ export {
 
 /** Why the OS cannot go on this drive, or null. */
 export function osBlock(this: Game, os: osSim.OsSpec, d: boardSim.InstalledDevice): string | null {
-  const s = boardSim.deviceSpec(d);
+  const s = boardSim.deviceSpec(d),
+    name = this.driveName(d);
   if (d.burnt === true) {
-    return `${s.name} is burnt out`;
+    return `${name} is burnt out`;
   }
   const ram = this.installedRamBytes();
   if (ram < os.minRamBytes) {
@@ -54,11 +57,11 @@ export function osBlock(this: Game, os: osSim.OsSpec, d: boardSim.InstalledDevic
   const disk = this.diskFor(d);
   const need = os.diskBytes + osSim.SPOOL_BLOCKS_PER_JOB * BLOCK_BYTES;
   if (disk.hasLostBlocks(0, Math.ceil(need / BLOCK_BYTES))) {
-    return `${s.name} has bad blocks where ${os.name} must go`;
+    return `${name} has bad blocks where ${os.name} must go`;
   }
   const free = disk.capacityBytes - disk.usedBytes;
   if (free < need) {
-    return `${os.name} needs ${need / 1024}K free on ${s.name}, only ${Math.floor(free / 1024)}K free`;
+    return `${os.name} needs ${need / 1024}K free on ${name}, only ${Math.floor(free / 1024)}K free`;
   }
   return null;
 }
@@ -77,9 +80,7 @@ export function installOs(
   if (this.os) {
     return { ok: false, reason: `${this.os.spec.name} is already installed: uninstall it first` };
   }
-  const drives = this.board.devices.filter(
-    (d) => boardSim.deviceSpec(d).kind === 'storage' && (slotId === undefined || d.slot === slotId),
-  );
+  const drives = this.osDrives().filter((d) => slotId === undefined || d.slot === slotId);
   if (drives.length === 0) {
     return {
       ok: false,
@@ -96,7 +97,7 @@ export function installOs(
     this.formatOs({ os, deviceId: d.id });
     this.removeItem(item.id);
     this.progress.osInstalled = true;
-    this.note('install', `${os.name} installed on ${boardSim.deviceSpec(d).name}`);
+    this.note('install', `${os.name} installed on ${this.driveName(d)}`);
     return { ok: true, deviceId: d.id, slot: d.slot };
   }
   return { ok: false, reason: must(why, 'reason') };
@@ -107,7 +108,7 @@ export function formatOs(
   this: Game,
   { os, deviceId, count = true }: { os: osSim.OsSpec; deviceId: string; count?: boolean },
 ): void {
-  const dev = this.board.devices.find((d) => d.id === deviceId);
+  const dev = this.osDrive(deviceId);
   if (!dev || boardSim.deviceSpec(dev).kind !== 'storage') {
     throw new Error('save: the OS drive is missing');
   }
@@ -140,14 +141,18 @@ export function formatOs(
 
 /** Why this drive cannot be formatted now, or null. Formatting needs an OS with allocation (filesystem tier 2+), a data drive and a powered-off machine. */
 export function formatBlock(this: Game, deviceId: string): string | null {
-  const dev = this.board.devices.find((d) => d.id === deviceId);
+  const dev = this.osDrive(deviceId);
   if (!dev || boardSim.deviceSpec(dev).kind !== 'storage') {
     return 'no such drive';
   }
   if (dev.burnt === true) {
-    return `${boardSim.deviceSpec(dev).name} is burnt out`;
+    return `${this.driveName(dev)} is burnt out`;
   }
-  if (this.powered) {
+  const inSet = this.setOfBay(dev.slot);
+  if (inSet && inSet.id !== deviceId) {
+    return `this drive is part of ${setLabel(inSet)}`;
+  }
+  if (this.powered && !boardSim.isServer(this.board)) {
     return 'power the machine off first';
   }
   if (!this.os) {
@@ -168,10 +173,7 @@ export function formatDrive(this: Game, deviceId: string, confirm = false): Resu
   if (why !== null) {
     return { ok: false, reason: why };
   }
-  const dev = must(
-    this.board.devices.find((d) => d.id === deviceId),
-    'drive',
-  );
+  const dev = must(this.osDrive(deviceId), 'drive');
   const disk = this.disks.get(deviceId) ?? this.diskFor(dev);
   const wiped = disk.fs.list('dataset').length;
   if (wiped > 0 && !confirm) {
@@ -182,7 +184,9 @@ export function formatDrive(this: Game, deviceId: string, confirm = false): Resu
   }
   disk.format();
   disk.mount = 'clean';
-  this.note('install', `${boardSim.deviceSpec(dev).name} formatted`);
+  this.mounts.delete(deviceId);
+  this.drivesChanged(); // (a server formats while it runs: the OS mounts the drive now)
+  this.note('install', `${this.driveName(dev)} formatted`);
   return { ok: true, wiped };
 }
 
@@ -196,6 +200,11 @@ export function osSmp(this: Game, tier: number): boolean {
   return osSim.smpOn(tier, this.cpuCores(), this.cpuLogicalCores());
 }
 
+/** The OS tier boots its server kernel on this machine. */
+export function osWide(this: Game, tier: number): boolean {
+  return osSim.isWide(tier, cpuShape(this.board).server);
+}
+
 /** The boot area of `os` as this machine needs it (the paged OS has a multicore kernel for a CPU with two cores or more). */
 export function osBootImage(this: Game, os: osSim.OsSpec, spoolMap: number[]): Uint8Array {
   return osSim.bootImage({
@@ -206,13 +215,14 @@ export function osBootImage(this: Game, os: osSim.OsSpec, spoolMap: number[]): U
     spoolMap,
     tier: os.tier,
     smp: this.osSmp(os.tier),
+    wide: this.osWide(os.tier),
   });
 }
 
 /** Write the boot area again, so the kernel on the drive matches the CPU and the spool areas match the drives (the player may swap either after installing the OS). Only while off. */
 export function refreshBootImage(this: Game): void {
   const { os } = this;
-  const dev = os && this.board.devices.find((d) => d.id === os.deviceId);
+  const dev = os && this.osDrive(os.deviceId);
   if (!os || !dev || dev.burnt === true) {
     return;
   }

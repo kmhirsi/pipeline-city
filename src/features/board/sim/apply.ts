@@ -5,12 +5,12 @@ import type * as enginesTypes from '../../cpu/sim/engines';
 import { DRIVE_BAYS, GPU_PORTS, KERNEL_SECONDARY, NPU_PORTS, STORAGE_PORTS } from '@/core/sim/memmap';
 import type { Machine, MachineConfig } from '@/core/sim/machine';
 import type { Rate } from '@/core/sim/hw/clock';
-import type { DramSettings } from '@/features/memory/sim/dram';
 import { findDevices, isServer, specOfDevice } from './board';
-import { workingCpus } from './boardPower';
 import type * as boardTypes from './board';
+import { dramConfig } from './dramConfig';
 import { requireDefined } from './requireDefined';
-import type * as specsTypes from './specs';
+import { socketMems } from './socketMems';
+import { cpuShape, reachableRamBytes, socketCpus, sticksBySocket } from './sockets';
 import type { ThermalModel } from './thermal';
 
 const CLOCK_SCALE = 100;
@@ -27,7 +27,7 @@ function working(
   kind: 'cpu' | 'ram' | 'display' | 'storage' | 'gpu' | 'npu' | 'tpm' | 'helper',
 ): boardTypes.InstalledDevice[] {
   if (kind === 'cpu') {
-    return workingCpus(board);
+    return socketCpus(board);
   }
   return findDevices(board, kind).filter((d) => d.burnt !== true);
 }
@@ -42,10 +42,7 @@ function clockOf(d: boardTypes.InstalledDevice, thermal?: ThermalModel): number 
 
 /** Construction-time machine settings from the board: total RAM, initial rates, display latency. */
 export function machineConfigFor(board: boardTypes.Board, seed?: number): MachineConfig {
-  let ram = 0;
-  for (const d of working(board, 'ram')) {
-    ram += specOfDevice(d, 'ram').sizeBytes;
-  }
+  const ram = reachableRamBytes(board);
   const [disp] = working(board, 'display');
   const cfg: MachineConfig = {};
   if (seed !== undefined) {
@@ -61,6 +58,17 @@ export function machineConfigFor(board: boardTypes.Board, seed?: number): Machin
   return cfg;
 }
 
+/** Storage ports: one clock domain per storage slot, driven by the drive installed there (0 when empty or burnt). */
+function driveRates(board: boardTypes.Board, machine: Machine, thermal?: ThermalModel): void {
+  for (const slot of isServer(board) ? DRIVE_BAYS : STORAGE_PORTS) {
+    if (!machine.clock.hasDomain(slot)) {
+      continue;
+    }
+    const d = working(board, 'storage').find((x) => x.slot === slot);
+    machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) : 0));
+  }
+}
+
 /**
  * Set the "cpu", "display" (and "ram", if the machine has such a domain) clock rates. Call after each
  * ThermalModel.step so throttled/browned-out rates take effect. Without `thermal`, requested clocks are used.
@@ -71,24 +79,19 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
     if (!machine.clock.hasDomain(name)) {
       return;
     }
-    const [d] = working(board, kind);
-    machine.clock.setRate(name, clockToRate(d ? clockOf(d, thermal) : 0));
+    // two processors run on one clock, the slower one's
+    const parts = kind === 'cpu' ? socketCpus(board) : working(board, kind).slice(0, 1),
+      clocks = parts.map((d) => clockOf(d, thermal)),
+      slowest = clocks.length > 0 ? Math.min(...clocks) : 0;
+    machine.clock.setRate(name, clockToRate(slowest));
   };
   set('cpu', 'cpu');
   set('display', 'display');
   set('ram', 'ram');
-  const server = isServer(board);
-  if (server) {
+  if (isServer(board)) {
     machine.clock.setRate('display', clockToRate(1)); // (no monitor: the management controller takes what the machine prints)
   }
-  // Storage ports: one clock domain per storage slot, driven by the drive installed there (0 when empty or burnt).
-  for (const slot of server ? DRIVE_BAYS : STORAGE_PORTS) {
-    if (!machine.clock.hasDomain(slot)) {
-      continue;
-    }
-    const d = working(board, 'storage').find((x) => x.slot === slot);
-    machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) : 0));
-  }
+  driveRates(board, machine, thermal);
   // NPU cards: the port npuK follows the card in slot pcieK.
   for (const [k, port] of NPU_PORTS.entries()) {
     if (!machine.clock.hasDomain(port)) {
@@ -122,7 +125,7 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
  * latency (RAM ticks) converted to CPU cycles by the requested clock ratio (the slowest stick counts). Null if there is no working CPU.
  */
 export function engineConfigFor(board: boardTypes.Board): enginesTypes.EngineConfig | null {
-  const [cpuDev] = working(board, 'cpu');
+  const [cpuDev] = socketCpus(board);
   if (!cpuDev) {
     return null;
   }
@@ -133,14 +136,19 @@ export function engineConfigFor(board: boardTypes.Board): enginesTypes.EngineCon
   }
   // Several sticks run at the speed of the slowest one: the miss penalty comes from the stick that costs most cycles.
   const cpuClock = cpuDev.clock ?? cpu.clock.base;
-  const sticks = working(board, 'ram').map((d) => {
-    const ram = specOfDevice(d, 'ram');
-    return { ram, penalty: Math.ceil(ram.latency * (cpuClock / (d.clock ?? ram.clock.base))) };
-  });
+  const bySocket = sticksBySocket(board).map((ds) =>
+    ds.map((d) => {
+      const ram = specOfDevice(d, 'ram');
+      return { ram, penalty: Math.ceil(ram.latency * (cpuClock / (d.clock ?? ram.clock.base))) };
+    }),
+  );
+  const sticks = bySocket.flat();
   if (sticks.length > 0 && cfg.kind !== 'ref') {
     cfg.missPenalty = Math.max(1, ...sticks.map((s) => s.penalty));
     if (cfg.kind !== 'unpipelined') {
-      cfg.dram = dramConfig(sticks, cpu.memory ?? { channels: 1, policy: 'open' });
+      // two processors have the same settings: as many channels as the one with fewer sticks (one with none has the other's)
+      const least = bySocket.filter((s) => s.length > 0).toSorted((a, b) => a.length - b.length)[0] ?? sticks;
+      cfg.dram = dramConfig(sticks, least, cpu.memory ?? { channels: 1, policy: 'open' });
     }
   }
   // A cache module in the helper slot answers before the sticks do; its time is its own, so a faster CPU waits more of its cycles for it.
@@ -149,47 +157,6 @@ export function engineConfigFor(board: boardTypes.Board): enginesTypes.EngineCon
     cfg.module = { lines: cache.lines, ways: cache.ways, penalty: Math.ceil(cache.latency * cpuClock) };
   }
   return cfg;
-}
-
-/** An installed RAM stick and its miss penalty in CPU cycles. */
-interface Stick {
-  ram: specsTypes.RamSpec;
-  penalty: number;
-}
-
-/**
- * The DRAM the CPU reaches: as many banks as the weakest stick has, the slowest stick's timing (docs/RAM.md): an activate costs the stick's latency, the open
- * row a share of it, a conflict half as much again.
- */
-function dramConfig(sticks: readonly Stick[], mc: NonNullable<specsTypes.CpuSpec['memory']>): DramSettings {
-  // the first of the sticks with the highest penalty
-  const slow = requireDefined(sticks.toSorted((a, b) => b.penalty - a.penalty)[0], 'slowest RAM stick');
-  const r = slow.ram,
-    k = Math.max(0.01, slow.penalty / Math.max(1, r.latency)); // RAM ticks -> CPU cycles for this clock ratio
-  const cy = (t: number) => Math.max(1, Math.ceil(t * k));
-  let channels = 1;
-  let lanes = 0; // a DDR5 stick brings two sub-channels
-  for (const s of sticks) {
-    lanes += s.ram.subChannels ?? 1;
-  }
-  while (channels * 2 <= Math.min(mc.channels, lanes)) {
-    channels *= 2;
-  }
-  return {
-    channels,
-    banks: Math.min(...sticks.map((s) => s.ram.banks)),
-    bankGroups: Math.min(...sticks.map((s) => s.ram.bankGroups)),
-    rowBytes: r.rowBytes,
-    tCL: cy(r.tCL),
-    tRCD: cy(r.tRCD),
-    tRP: cy(r.tRP),
-    burst: cy(r.burst),
-    ccdS: cy(r.burst),
-    ccdL: cy(r.burst * 2),
-    refreshEvery: 6000,
-    tRFC: cy(r.tRCD + r.tRP),
-    policy: mc.policy,
-  };
 }
 
 /**
@@ -202,13 +169,20 @@ export function applyEngine(board: boardTypes.Board, machine: Machine, program: 
   if (!cfg) {
     return false;
   }
-  const spec = specOfDevice(requireDefined(working(board, 'cpu')[0], 'working CPU'), 'cpu');
+  const shape = cpuShape(board),
+    spec = specOfDevice(requireDefined(socketCpus(board)[0], 'working CPU'), 'cpu');
   // the MMU the CPU has (none: the unit cannot be switched on and the paged OS will not boot)
   machine.mmu.configure(spec.mmu?.tlb ?? 0);
   const first = createEngine(cfg);
-  const cores = first.memSystem ? (spec.cores ?? 1) : 1; // an engine without a memory system (the reference, the unpipelined one) cannot share one
-  const threads = cfg.kind === 'inorder' || cfg.kind === 'ooo' ? (spec.threads ?? 1) : 1; // the in-order engine switches threads on a miss, the out-of-order one runs them together
+  const cores = first.memSystem ? shape.cores : 1; // an engine without a memory system (the reference, the unpipelined one) cannot share one
+  const threads = cfg.kind === 'inorder' || cfg.kind === 'ooo' ? shape.threads : 1; // the in-order engine switches threads on a miss, the out-of-order one runs them together
   machine.mem = cores > 1 ? requireDefined(first.memSystem, 'memory system') : null;
+  machine.second = null;
+  if (shape.sockets > 1) {
+    const [near, far] = socketMems(board, cfg);
+    machine.mem = near;
+    machine.second = { mem: far, from: shape.perSocket };
+  }
   machine.setCores(cores * threads); // after the memory system is set: it switches the shared L2 on
   machine.attach(first, program);
   for (let k = 1; k < cores; k++) {

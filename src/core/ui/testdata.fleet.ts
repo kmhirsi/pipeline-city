@@ -1,5 +1,13 @@
 // The short account of a machine, for the UI tests: a PC that runs, with nothing wrong and no clients.
+import type { SnapSite } from '../../worker/game/typesSite';
 import type { MachineSummary } from '../../worker/protocol';
+
+/** A room with nothing on its one circuit, and the air at its normal temperature. */
+export const roomAccount = (): SnapSite => ({
+  racks: [],
+  power: { cut: false, circuits: [], batteries: [], strips: {} },
+  climate: { airC: 25, outsideC: 20, heatW: 0, heldW: 1450, normalC: 25, airCon: null },
+});
 
 export const machineAccount = (over: Partial<MachineSummary> = {}): MachineSummary => ({
   id: 1,

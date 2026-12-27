@@ -30,7 +30,7 @@ export interface RamRegion {
 
 export interface RamContext {
   /** The OS is up (kernel loaded). */
-  os: null | { name: string; tier?: number };
+  os: null | { name: string; tier?: number; wide?: boolean };
   /** The program in RAM at USER_BASE, or null. */
   job: null | { key: number; label: string; type: string; words: number };
   /** Pages (256 bytes each, by page number) the running program has written to outside its image and the OS: memory it claimed. */
@@ -182,7 +182,7 @@ export function ramRegionsOf(ram: Uint8Array, ctx: RamContext): RamRegion[] {
   const tier = ctx.os?.tier ?? 1;
   const all = [
     BOOT_ROM,
-    ...(ctx.os ? osRegions(ctx.os.name, tier) : []),
+    ...(ctx.os ? osRegions(ctx.os.name, tier, ctx.os.wide) : []),
     ...(ctx.os && ctx.frames ? frameRegions(ram, ctx.frames, ctx.procs) : []),
     ...(ctx.job && !ctx.frames ? [jobRegion(ram, ctx.job, tier)] : []),
     ...(ctx.job && ctx.work ? workRegions(ctx.job, ctx.work) : []),

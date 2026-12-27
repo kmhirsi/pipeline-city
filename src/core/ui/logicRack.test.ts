@@ -2,8 +2,10 @@
 import { expect, test } from 'vitest';
 import type { SnapSite } from '../../worker/game/typesSite';
 import { describeRack } from './logicRack';
+import { roomAccount } from './testdata.fleet';
 
 const SITE: SnapSite = {
+  ...roomAccount(),
   racks: [{ id: 'half', units: 9, depth: 400, gear: [{ id: 1, kind: 'patch', unit: 9, units: 1 }] }],
 };
 

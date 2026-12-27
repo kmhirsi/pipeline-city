@@ -1,12 +1,14 @@
 // The room in the save (`Save.site`): one optional block, one field for each part of `Site`. A part with nothing to say is left out, and so is the block.
 
 import { isServer, serverDepth } from '../../../features/board/sim';
+import { checkRoom, restoreRoom, savedRoom } from '../../../features/site/sim/roomSave';
+import type * as roomSaveTypes from '../../../features/site/sim/roomSave';
 import { isNat, isObj } from '../saveGuards';
 import { checkRacks, restoreRacks, savedRacks } from './rackSave';
 import type * as rackSaveTypes from './rackSave';
 import type { Site } from './site';
 
-export interface SavedSite {
+export interface SavedSite extends roomSaveTypes.SavedRoom {
   racks?: rackSaveTypes.SavedRacks;
 }
 
@@ -14,13 +16,15 @@ type Raw = Readonly<Record<string, unknown>>;
 
 export function savedSite(site: Site): { site?: SavedSite } {
   const racks = savedRacks(site.racks);
-  return racks ? { site: { racks } } : {};
+  const out: SavedSite = { ...(racks ? { racks } : {}), ...savedRoom(site) };
+  return Object.keys(out).length > 0 ? { site: out } : {};
 }
 
 export function restoreSite(site: Site, saved: SavedSite | undefined): void {
   if (saved?.racks) {
     restoreRacks(site.racks, saved.racks);
   }
+  restoreRoom(site, saved ?? {});
 }
 
 /** How deep the chassis of this machine of the save is, mm; undefined when it is no server. (`machines` is checked before.) */
@@ -44,4 +48,5 @@ export function checkSite(s: Raw): void {
   if (site['racks'] !== undefined) {
     checkRacks(site['racks'], (id) => depthIn(machines, id));
   }
+  checkRoom(site);
 }
