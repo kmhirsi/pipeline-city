@@ -240,6 +240,10 @@ With one machine nothing on the screen speaks of machines. From the second one (
 - **Out of view**: a new trouble of another machine is a toast with its name and "Show it" (`logicMachine.ts` `newTroubles`, `toastState.ts`; the same one again after ten minutes of game time at the earliest). Its own sounds are silent (`audio/directorSnapshot.ts`); pay, clients and levels sound for every machine.
 - **Port table** (`features/network/ui/PortTable.tsx`, words in `portTableModel.ts`): five client types, each to one machine, with the state and the pay of the last minute of each machine, and what a machine lacks for a type (`MachineSummary.lacks`, `offline`). It opens from the router's card, the tag over the PC and the foot of the Machine drawer, once there is a router (`portTableReady`). The router reads ports only: no word may promise more.
 
+## Room power (`features/site/ui`, `src/features/site/SITE.md`)
+
+A centre window for the whole room: a card for each circuit, the air and its conditioner, the bill in one line. The Machine drawer's Power tab has it in short (`RoomBrief.tsx`). While something is wrong the Power read-out of the top bar says it in a word (`roomTrouble`) and opens the window; else it opens the drawer. A notice of the room is a toast with `room: true` ("Show it" opens the window), and one stands for all machines.
+
 ## Alert marks (`features/board/ui/alerts`, `status.css`)
 
 A small badge at each part or socket that is at fault: amber when the machine runs badly, red when it does not start or breaks. The game (`GameBadges.tsx`, a part of the Status overlay) and Build my PC (`BuildBadges.tsx`) draw one component, `AlertBadges.tsx`. Each gives it a scene (the Performance overlay's `PerfScene`) and what a click does.

@@ -20,10 +20,12 @@ The end of the first version of the game: a room with two PCs and one full rack,
 | Limit                           | Breaker     | Trips over | Continuous (80 %) |
 | ------------------------------- | ----------- | ---------- | ----------------- |
 | The room's circuit (from day 1) | 15 A, 120 V | 1,800 W    | 1,440 W           |
-| The rack's circuit (bought)     | 20 A, 120 V | 2,400 W    | 1,920 W           |
+| The wall circuit (bought)       | 20 A, 120 V | 2,400 W    | 1,920 W           |
+
+Built: [`SITE.md`](../src/features/site/SITE.md). A circuit belongs to a place: the wall circuit has its outlet at the back wall, so the half rack under the desk cannot use it.
 
 - **3,360 W continuous is the end.** No third circuit exists: the building gives no more. The shop says so.
-- A breaker is thermal: it holds 100 % for ever, it trips in some minutes at 130 %, in seconds at 200 %. All that is on its circuit goes dark. The player switches it on again at the panel, after he takes load away.
+- A breaker is thermal: it holds 100 % for ever, it trips in about 3 minutes at 130 %, in under one at 200 %. All that is on its circuit goes dark. The player switches it on again at the panel, after he takes load away.
 - All that the machines draw becomes heat in the room. The air conditioner takes heat out, and it takes its power from the same circuits. So each watt of cooling is a watt that no server gets.
 
 ## The rack's units
