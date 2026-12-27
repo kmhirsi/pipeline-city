@@ -9,6 +9,7 @@ import { benchFleet, Crowd, ROWS, warm } from './fleetBench';
 import type { Game } from './game';
 
 const TICKS = 900;
+const SEED = 7;
 
 interface Run {
   /** The jobs that were delivered, in turn. */
@@ -48,10 +49,10 @@ function look(first: Game): void {
 }
 
 /** Two machines with all the work they can do, while the player looks at one or the other for 1 to `longest` ticks. */
-function runLookedAt(seed: number, longest: number): Run {
-  const first = benchFleet(must(ROWS.find((r) => r.name === 'two at 14')?.rigs, 'the row'), seed),
+function runLookedAt(row: string, longest: number): Run {
+  const first = benchFleet(must(ROWS.find((r) => r.name === row)?.rigs, 'the row'), SEED),
     crowd = new Crowd(first),
-    looks = new Prng(seed),
+    looks = new Prng(SEED),
     run: Run = { ids: [], wrong: [], paced: 0, save: '' };
   warm(first, crowd);
   follow(first, run);
@@ -71,15 +72,19 @@ function runLookedAt(seed: number, longest: number): Run {
 }
 
 describe('a business that the player looks at in turns', () => {
-  it.each([3, 60])(
-    'gives every job its right answer once, with looks of up to %i ticks',
-    (longest) => {
-      const run = runLookedAt(7, longest);
+  it.each([
+    ['two at 14', 3],
+    ['two at 14', 60],
+    ['a server beside a PC', 60],
+  ])(
+    'gives every job its right answer once: %s, looks of up to %i ticks',
+    (row, longest) => {
+      const run = runLookedAt(row, longest);
       expect(run.wrong).toStrictEqual([]);
       expect(new Set(run.ids).size).toBe(run.ids.length);
       expect(run.ids.length).toBeGreaterThan(40);
       expect(run.paced).toBeGreaterThan(0.1);
-      expect(runLookedAt(7, longest)).toStrictEqual(run);
+      expect(runLookedAt(row, longest)).toStrictEqual(run);
     },
     120_000,
   );

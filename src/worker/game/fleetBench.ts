@@ -66,7 +66,7 @@ export const ROWS: readonly { name: string; rigs: readonly Rig[] }[] = [
   { name: 'level 14 cpu5h', rigs: [TOP_WIDE] },
   { name: 'two at 14', rigs: [TOP_THREADS, TOP_WIDE] },
   { name: 'two + six at 14', rigs: Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? TOP_THREADS : TOP_WIDE)) },
-  { name: 'a server beside a PC', rigs: [TOP_THREADS, server(1)] },
+  { name: 'a server beside a PC', rigs: [TOP_THREADS, server(2)] },
   { name: 'two PCs + six servers', rigs: [TOP_THREADS, TOP_WIDE, ...[1, 2, 1, 2, 1, 2].map((n) => server(n))] },
 ];
 
