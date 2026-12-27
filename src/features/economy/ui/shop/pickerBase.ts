@@ -2,6 +2,9 @@
 
 import { describeId } from '@/core/ui/logic';
 import type { Description } from '@/core/ui/regions';
+import { isServer } from '@/features/board/sim';
+import { hotSwap } from '@/features/board/sim/boardPower';
+import { getSpec } from '@/features/board/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
 import type { PickerKind, PickerModel } from './pickerTypes';
 
@@ -35,3 +38,9 @@ export function emptyCard(id: string, kind: PickerKind, d: Description): PickerM
 
 /** A string that is set and not empty (what a truthiness test on a nullable string meant). */
 export const filled = (x: string | null | undefined): x is string => x !== undefined && x !== null && x !== '';
+
+/** A part that goes in and comes out of a server while it runs. */
+export function goesLive(s: Snapshot, specId: string | undefined): boolean {
+  const spec = filled(specId) ? getSpec(specId) : undefined;
+  return spec !== undefined && isServer({ tier: s.boardTier }) && hotSwap(spec);
+}

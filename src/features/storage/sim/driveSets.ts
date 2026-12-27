@@ -242,5 +242,5 @@ export function pullOf(this: Game, dev: Dev): Pull {
 /** Why this drive does not come out now, or null. `confirm`: the player accepts the loss. */
 export function pullBlock(this: Game, dev: Dev, confirm: boolean): string | null {
   const { why, loses } = this.pullOf(dev);
-  return why ?? (loses === null || confirm ? null : `${loses}: confirm to take it out`);
+  return why ?? (loses === null || confirm ? null : `${loses}. To take it out all the same, press Remove on its card`);
 }

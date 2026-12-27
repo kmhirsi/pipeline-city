@@ -58,7 +58,18 @@ export interface PickerLine {
 }
 
 export interface PickerAction {
-  id: 'power' | 'powerCycle' | 'plug' | 'eject' | 'uninstall' | 'uninstallOs' | 'formatDrive' | 'ports';
+  id:
+    | 'power'
+    | 'powerCycle'
+    | 'plug'
+    | 'eject'
+    | 'uninstall'
+    | 'uninstallOs'
+    | 'formatDrive'
+    | 'ports'
+    | 'wearPart'
+    | 'killPart'
+    | 'mendPart';
   label: string;
   keyId?: number | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */
@@ -66,6 +77,8 @@ export interface PickerAction {
   primary?: boolean | undefined;
   /** Disabled reason, when the action is shown but cannot be taken now. */
   why?: string | undefined;
+  /** What is lost: the first press asks it, the second one does it. */
+  ask?: string | undefined;
 }
 
 /** One numeric property of a part, for the bars. `value` is in `unit`; bars use `goodness` (0..1). */

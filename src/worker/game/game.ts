@@ -66,6 +66,7 @@ import * as partsInventory from '../../features/board/sim/game/partsInventory';
 import * as partsPlace from '../../features/board/sim/game/partsPlace';
 import * as partsSwap from '../../features/board/sim/game/partsSwap';
 import * as driveSets from '../../features/storage/sim/driveSets';
+import * as driveSnap from '../../features/storage/sim/driveSnap';
 import * as volumes from '../../features/storage/sim/volumes';
 import * as serverCare from '../../features/board/sim/game/serverCare';
 import * as serverFeed from '../../features/board/sim/game/serverFeed';
@@ -99,6 +100,7 @@ type Features = typeof parts &
   typeof serverCare &
   typeof volumes &
   typeof driveSets &
+  typeof driveSnap &
   typeof bill &
   typeof keys &
   typeof clients &
@@ -353,6 +355,7 @@ Object.assign(
   serverCare,
   volumes,
   driveSets,
+  driveSnap,
   bill,
   keys,
   clients,

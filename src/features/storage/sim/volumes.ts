@@ -111,14 +111,17 @@ export function syncStorage(this: Game): void {
 }
 
 /** The clock of a set is the slowest of its drives', whatever sits in the bay of its port. */
+export function setClock(this: Game, set: driveSetTypes.DriveSet, useThermal: boolean): number {
+  const clocks = set.bays
+    .map((bay) => usableIn(this, bay, set.spec))
+    .filter((d) => d !== undefined)
+    .map((d) => (useThermal ? this.thermal.effectiveClock(d.id) : (d.clock ?? 0)));
+  return set.disk.failed || clocks.length === 0 ? 0 : Math.min(...clocks);
+}
+
 export function syncSetRates(this: Game, useThermal: boolean): void {
   for (const set of this.driveSets) {
-    const clocks = set.bays
-      .map((bay) => usableIn(this, bay, set.spec))
-      .filter((d) => d !== undefined)
-      .map((d) => (useThermal ? this.thermal.effectiveClock(d.id) : (d.clock ?? 0)));
-    const clock = set.disk.failed || clocks.length === 0 ? 0 : Math.min(...clocks);
-    this.machine.clock.setRate(set.port, clockToRate(clock));
+    this.machine.clock.setRate(set.port, clockToRate(this.setClock(set, useThermal)));
   }
 }
 

@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { dropDriveSet, makeDriveSet, setSpareBay } from '@/app/commands';
 import { inView, nameInView, several } from '@/app/machinesView';
 import { formatDrive, setDataReserve, setSpoolAlloc, snapshot } from '@/app/store';
 import { PanelHead, PanelTabs } from '@/core/ui/kit/Panel';
@@ -26,6 +27,17 @@ const actions: osviews.OsActions = {
   },
   setSpoolAlloc,
   setDataReserve,
+  bays: {
+    make: (order) => {
+      makeDriveSet(order);
+    },
+    drop: (id, confirm) => {
+      dropDriveSet(id, confirm);
+    },
+    spare: (bay, on) => {
+      setSpareBay(bay, on);
+    },
+  },
 };
 
 /** Escape closes the window while it is open. */
