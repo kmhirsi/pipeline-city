@@ -173,6 +173,16 @@ Chrome, ANGLE D3D11, 1600x900, an optimized build without minifying, to the end 
 
 A game's start at the same tier (a new campaign) builds no room. The dev server adds 4 to 5 s, mostly its module load, before the first stage.
 
+A maxed save by Continue (2026-12-27, 1920x1080, an optimized build, three runs each, other work on the PC; the longest task while the card is up, then when the game is drawn):
+
+|                                   | Before: held, drawn           | After: longest task, drawn  |
+| --------------------------------- | ----------------------------- | --------------------------- |
+| One PC                            | 8.0 to 10.6 s, 10.6 to 13.8 s | 161 to 187 ms, 7.1 to 8.4 s |
+| Two PCs                           | 8.9 to 9.6 s, 12.8 to 13.9 s  | 159 to 201 ms, 7.1 to 7.6 s |
+| Main menu from the game (one run) | 6.5 s, 6.7 s                  | 185 ms, 3.2 s               |
+
+After the card: the first frame (170 to 230 ms), the first draw's uploads (150 to 230 ms) and the largest drawings of the board, one job each (`BakeQueue`, up to 0.3 s). At Low the first draw takes 0.9 s, as before.
+
 Measure the 3D renderer, the game's only view. `npm run shot -- --prod` shoots the same build.
 
 ### Boot, 2026-11-18 (the menu review)
