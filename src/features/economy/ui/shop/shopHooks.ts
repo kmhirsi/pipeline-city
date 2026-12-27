@@ -31,13 +31,15 @@ export function useShopFocus(opts: {
     if (!open || focus === null || focus === '') {
       return;
     }
-    const k = kindOf(focus, s);
-    if (!all.some((x) => x.items.some((i) => i.specId === focus))) {
+    // (a category's name opens it at its first part)
+    const whole = all.find((x) => x.kind === focus),
+      k = whole?.kind ?? kindOf(focus, s);
+    if (!whole && !all.some((x) => x.items.some((i) => i.specId === focus))) {
       setSide(sideOfPart(focus));
     }
     newCategory();
     setKind(all.find((x) => x.kind === k)?.kind ?? null);
-    setPicked(focus);
+    setPicked(whole ? null : focus);
     setView3d(true);
     shopFocus.value = null;
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new focus jumps: a new snapshot must not move the player's pick

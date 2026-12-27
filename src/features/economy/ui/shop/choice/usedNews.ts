@@ -5,14 +5,14 @@ import { snapshot } from '@/app/store';
 import type { Hint } from '@/core/ui/logicHints';
 import { tellTrouble } from '@/core/ui/toastState';
 import { usedName } from '@/features/board/sim/alerts/used';
-import { getSpec } from '@/features/board/sim/specs';
 import { isLate, minutesOf } from '@/features/board/sim/usedParts';
-import type { Snapshot } from '@/worker/game/game';
+import type { Snapshot } from '@/worker/game/types';
+import { nextFor } from './nextPart';
 
 const told = new Set<string>();
 
 /** The messages of the parts that still work and have few minutes left. `machine`: the one that the snapshot is of. */
-export const usedHints = (s: Pick<Snapshot, 'devices'>, machine: number): Hint[] =>
+export const usedHints = (s: Snapshot, machine: number): Hint[] =>
   s.devices.flatMap((d) =>
     d.burnt || d.used === undefined || !isLate(d.used) || d.used.ticks === 0
       ? []
@@ -20,7 +20,7 @@ export const usedHints = (s: Pick<Snapshot, 'devices'>, machine: number): Hint[]
           {
             id: `used:${machine}:${d.id}:${d.spec}`,
             text: `${usedName(d)} has ${minutesOf(d.used.ticks)} minutes left. Then it runs at half speed.`,
-            shop: getSpec(d.spec)?.used?.of ?? d.spec,
+            shop: nextFor(s, d),
           },
         ],
   );

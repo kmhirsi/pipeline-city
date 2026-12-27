@@ -31,18 +31,24 @@ export interface ChoiceProps {
   setPicked: (id: string) => void;
 }
 
-/** A maker's parts after a place of the same size with its mark and the line that says what it stands for; without a maker, the parts alone. */
+/** A maker's parts after a place of the same size with its mark and the line that says what it stands for; without a maker, the parts alone. The mark never ends a row: its first part is always beside it. */
 function Group({ group, children }: { group: MakerGroup; children: JSX.Element[] }): JSX.Element {
-  const { id } = group;
+  const { id } = group,
+    [first, ...rest] = children;
   return (
     <section class="ch-group" aria-label={id === null ? 'Parts' : brands.BRANDS[id].word}>
-      {id !== null && (
-        <header>
-          <MakerMark id={id} h={18} word />
-          <p>{makerLine(id)}</p>
-        </header>
+      {id === null ? (
+        first
+      ) : (
+        <div class="ch-lead">
+          <header>
+            <MakerMark id={id} h={18} word />
+            <p>{makerLine(id)}</p>
+          </header>
+          {first}
+        </div>
       )}
-      {children}
+      {rest}
     </section>
   );
 }

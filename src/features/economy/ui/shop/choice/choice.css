@@ -69,7 +69,14 @@
   display: contents;
 }
 
-.ch-group > header {
+/* the mark and the first part of its maker: two places of the grid that stay in one row */
+.ch-lead {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: subgrid;
+}
+
+.ch-lead > header {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -79,7 +86,7 @@
   border-left: 0.125rem solid var(--k-line-2);
 }
 
-.ch-group > header p {
+.ch-lead > header p {
   margin: 0;
   font: 400 0.8rem/1.35 var(--f-sans);
   color: var(--k-ink-2);
