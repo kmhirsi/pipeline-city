@@ -26,6 +26,10 @@ _Avoid_: celebration, level-up (alone)
 One piece of hardware the player installs in a slot of the machine: a CPU, a stick of RAM, a card, a drive, a cooler, a fan.
 _Avoid_: device, component
 
+**Helper slot**:
+The one slot beside the CPU on the first boards. It takes a cache module or a maths coprocessor, never both.
+_Avoid_: coprocessor socket, cache slot
+
 ### Interface
 
 **Dock**:
