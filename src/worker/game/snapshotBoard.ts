@@ -2,6 +2,7 @@
 
 import * as boardSim from '../../features/board/sim';
 import { AIR_ZONES } from '../../features/board/sim/airflow';
+import { signOf } from '../../features/board/sim/serverWear';
 import { must } from '../../features/cpu/sim/must';
 import type { Game } from './game';
 import type { BoardSnap, DeviceSnap, SlotSnap, Snapshot, VrmSnap } from './types';
@@ -16,6 +17,7 @@ export function deviceSnap(this: Game, d: boardSim.InstalledDevice): DeviceSnap 
     name: s.name,
     slot: d.slot,
     burnt: Boolean(d.burnt),
+    ...(d.worn === undefined ? {} : { worn: d.worn, sign: signOf(d) ?? '' }),
     requestedClock: d.clock ?? null,
     effectiveClock: t?.effClock ?? 0,
     tempC: t?.tempC ?? 25,

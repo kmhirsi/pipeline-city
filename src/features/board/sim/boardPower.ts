@@ -78,4 +78,4 @@ export const coolerOver = (
 
 /** The parts of a server that come out and go in while it runs. */
 const HOT_SLOTS: ReadonlySet<string> = new Set(['psu-bay', 'fan-bay']);
-export const hotSwap = (spec: specsTypes.DeviceSpec): boolean => HOT_SLOTS.has(spec.slot);
+export const hotSwap = (spec: specsTypes.DeviceSpec): boolean => spec.kind === 'storage' || HOT_SLOTS.has(spec.slot);

@@ -5,6 +5,7 @@
 //   memory.ts  an old stick that slows the others
 //   heat.ts    the heat at full load, and the heat now
 //   run.ts     the supply, the drives, the OS and the link of a machine that runs
+//   serverRun.ts  the parts of a server that wear out, and its drive sets
 import type { Snapshot } from '@/worker/game/types';
 import type { Shown } from '../buildspecs';
 import { fanPowerOf } from '../fanpower';
@@ -38,6 +39,12 @@ function setupAlerts(s: Snapshot): Alert[] {
   ];
 }
 
+/** How a part died, in its key. */
+const deadKey = (d: Snapshot['devices'][number]): string => {
+  const how = d.worn === undefined ? 'x' : 'w';
+  return d.burnt ? how : '';
+};
+
 /** All that `setupAlerts` reads, in one string: the parts, their clocks, what burnt and what is plugged. */
 const keyOf = (s: Snapshot): string =>
   [
@@ -45,7 +52,7 @@ const keyOf = (s: Snapshot): string =>
     s.caseTier,
     s.board.burnt,
     s.net.router !== null,
-    ...s.devices.map((d) => `${d.id} ${d.spec} ${d.slot} ${d.requestedClock ?? ''} ${d.burnt ? 'x' : ''}`),
+    ...s.devices.map((d) => `${d.id} ${d.spec} ${d.slot} ${d.requestedClock ?? ''} ${deadKey(d)}`),
     ...s.cables.map((c) => `${c.id}${c.connected ? '+' : '-'}`),
   ].join('|');
 
@@ -70,6 +77,9 @@ function setupOf(s: Snapshot): readonly Alert[] {
 const troubleOf = (a: Alert): string | null => {
   if (a.id === 'psu-trip' || a.id === 'psu-tripped' || a.id === 'psu-brownout') {
     return 'supply';
+  }
+  if (a.id === 'burnt' || a.id === 'set-degraded') {
+    return `dead ${a.at ?? ''}`; // (a dead drive of a set: the set's alert says more)
   }
   return a.id.includes('hot-') ? `heat ${a.at ?? ''}` : null;
 };

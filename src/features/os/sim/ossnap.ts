@@ -4,6 +4,7 @@
 import * as boardSim from '../../board/sim';
 import { BLOCK_BYTES, JobState, PchPhase } from '@/core/sim/memmap';
 import { must } from '../../cpu/sim/must';
+import { volumeOf } from '../../storage/sim/driveSet';
 import type * as storageFs from '../../storage/sim/fs';
 import * as osSim from '.';
 import type { Game } from '@/worker/game/game';
@@ -18,8 +19,8 @@ export function fsCaps(this: Game): { fsTier: number; dataFreeBytes: number } {
   }
   let free = 0;
   let any = false;
-  for (const d of this.board.devices) {
-    if (boardSim.deviceSpec(d).kind !== 'storage' || !this.driveCanHold(d.id, 'dataset')) {
+  for (const d of this.osDrives()) {
+    if (!this.driveCanHold(d.id, 'dataset')) {
       continue;
     }
     any = true;
@@ -28,48 +29,53 @@ export function fsCaps(this: Game): { fsTier: number; dataFreeBytes: number } {
   return { fsTier: any ? os.spec.fsTier : 0, dataFreeBytes: free };
 }
 
+/** One drive of the machine, or a set of a server (`volumeOf`): it is in no slot, so its own id stands there. */
+function storageSnap(game: Game, d: boardSim.InstalledDevice): StorageSnap {
+  const s = boardSim.specOfDevice(d, 'storage');
+  const disk = game.diskFor(d);
+  const set = game.driveSets.find((x) => x.id === d.id);
+  const port = game.ports.find((p) => p.name === d.slot);
+  const clk = set ? game.setClock(set, true) : (game.thermal.state(d.id)?.effClock ?? 0);
+  return {
+    deviceId: d.id,
+    slot: set ? set.id : d.slot,
+    spec: d.spec,
+    name: game.driveName(d),
+    burnt: d.burnt === true,
+    capacityBytes: disk.capacityBytes,
+    usedBytes: disk.usedBytes,
+    bytesRead: disk.bytesRead,
+    bytesWritten: disk.bytesWritten,
+    busy: port?.isBusy === true && port.media === disk,
+    latencyTicks: s.latencyTicks,
+    blockTicks: s.blockTicks,
+    bytesPerSecond: Math.round((clk * game.cfg.cpuCyclesPerClock * BLOCK_BYTES) / s.blockTicks),
+    hasOs: game.os?.deviceId === d.id,
+    fs: {
+      runs: disk.fs.runs(),
+      fragmentation: disk.fs.fragmentation(),
+      byKind: disk.fs.usage().byKind,
+      files: disk.fs.list().map((f) => ({ id: f.id, owner: f.owner, kind: f.kind, lost: f.lost })),
+    },
+    wear: disk.wearGroups(),
+    headLba: port?.media === disk ? port.headLba : 0,
+    cmds: port?.media === disk ? [...port.cmds] : [],
+    wearPct: Math.round(disk.wearPct * 10) / 10,
+    badGroups: disk.badTotal,
+    lostBlocks: disk.fs.lostBlocks(),
+    queueDepth: disk.queueDepth,
+    queued: port ? port.queueLoad() : 0,
+    mirror: disk.redundant,
+    mount: game.mountSnap(d.id, disk.mount),
+    format: { why: game.formatBlock(d.id), datasets: disk.fs.list('dataset').length },
+    ...(set ? { members: [...set.bays] } : game.baySnap(d)),
+  };
+}
+
+/** The fitted drives, then the drive sets of a server. */
 export function storageSnaps(this: Game): StorageSnap[] {
-  return this.board.devices
-    .filter((d) => boardSim.deviceSpec(d).kind === 'storage')
-    .map((d) => {
-      const s = boardSim.specOfDevice(d, 'storage');
-      const disk = this.diskFor(d);
-      const port = this.ports.find((p) => p.name === d.slot);
-      const clk = this.thermal.state(d.id)?.effClock ?? 0;
-      return {
-        deviceId: d.id,
-        slot: d.slot,
-        spec: d.spec,
-        name: s.name,
-        burnt: d.burnt === true,
-        capacityBytes: disk.capacityBytes,
-        usedBytes: disk.usedBytes,
-        bytesRead: disk.bytesRead,
-        bytesWritten: disk.bytesWritten,
-        busy: port?.isBusy === true && port.media === disk,
-        latencyTicks: s.latencyTicks,
-        blockTicks: s.blockTicks,
-        bytesPerSecond: Math.round((clk * this.cfg.cpuCyclesPerClock * BLOCK_BYTES) / s.blockTicks),
-        hasOs: this.os?.deviceId === d.id,
-        fs: {
-          runs: disk.fs.runs(),
-          fragmentation: disk.fs.fragmentation(),
-          byKind: disk.fs.usage().byKind,
-          files: disk.fs.list().map((f) => ({ id: f.id, owner: f.owner, kind: f.kind, lost: f.lost })),
-        },
-        wear: disk.wearGroups(),
-        headLba: port?.media === disk ? port.headLba : 0,
-        cmds: port?.media === disk ? [...port.cmds] : [],
-        wearPct: Math.round(disk.wearPct * 10) / 10,
-        badGroups: disk.badGroups + (disk.twin?.badGroups ?? 0),
-        lostBlocks: disk.fs.lostBlocks(),
-        queueDepth: disk.queueDepth,
-        queued: port ? port.queueLoad() : 0,
-        mirror: disk.twin !== null,
-        mount: this.mountSnap(d.id, disk.mount),
-        format: { why: this.formatBlock(d.id), datasets: disk.fs.list('dataset').length },
-      };
-    });
+  const fitted = this.board.devices.filter((d) => boardSim.deviceSpec(d).kind === 'storage');
+  return [...fitted, ...this.driveSets.map((s) => volumeOf(s))].map((d) => storageSnap(this, d));
 }
 
 export function mountSnap(this: Game, deviceId: string, state: storageFs.MountState): StorageSnap['mount'] {
@@ -120,7 +126,7 @@ function driveConfig(
   return {
     deviceId: d.id,
     slot: d.slot,
-    name: s.name,
+    name: game.driveName(d),
     tier: s.tier,
     home,
     on: !game.osCfg.spoolOff.includes(d.id),
@@ -144,10 +150,7 @@ export function osSnap(this: Game, jobs: KernelJob[]): OsSnap | null {
   if (!os) {
     return null;
   }
-  const dev = must(
-    this.board.devices.find((d) => d.id === os.deviceId),
-    'OS drive',
-  );
+  const dev = must(this.osDrive(os.deviceId), 'OS drive');
   const spool = this.spoolSnap();
   return {
     spec: os.spec.id,
@@ -166,9 +169,7 @@ export function osSnap(this: Game, jobs: KernelJob[]): OsSnap | null {
       spoolWanted: this.osCfg.spoolSlots,
       spoolMax: osSim.tableSlots(os.spec),
       spoolAuto: osSim.autoQueueSlots(os.spec, this.osProgramSlots(os.spec)),
-      drives: this.board.devices
-        .filter((d) => boardSim.deviceSpec(d).kind === 'storage')
-        .map((d) => driveConfig(this, os, d)),
+      drives: this.osDrives().map((d) => driveConfig(this, os, d)),
     },
   };
 }
@@ -178,7 +179,7 @@ export function spoolSnap(this: Game): OsSnap['spool'] {
   const { os } = this;
   const slots = os?.queueSlots ?? 0;
   const used = Math.min(slots, this.reserved());
-  const dev = os && this.board.devices.find((d) => d.id === os.deviceId);
+  const dev = os && this.osDrive(os.deviceId);
   const free = dev ? this.diskFor(dev).capacityBytes - this.diskFor(dev).usedBytes : 0;
   return { slotBytes, slots, used, freeBytes: free, full: slots > 0 && used >= slots };
 }

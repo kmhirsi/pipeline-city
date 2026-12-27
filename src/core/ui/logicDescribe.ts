@@ -7,6 +7,7 @@ import { describeGpuId } from '../../features/gpu/ui/gpudesc';
 import { describeHelperId } from '../../features/helper/ui/helperdesc';
 import { describeTpmId } from '../../features/tpm/ui/tpmdesc';
 import { describeNpuId } from '../../features/npu/ui/npudesc';
+import { serverPartLines } from '../../features/storage/ui/bays';
 import { INERT_REGIONS, describeNet, specs } from './logicDeps';
 import { fmtMoney, tierAt } from './logicFormat';
 import { SLOT_PLAIN, describeSpec } from './logicSpecDesc';
@@ -60,7 +61,7 @@ function describeChassis(id: string, s: Snapshot): regions.Description | null {
     const host = s.storage.find((x) => x.hasOs);
     return {
       title: s.os.name,
-      plain: `The operating system installed on the drive in ${host?.slot ?? s.os.slot}. Click it for the queue, status and uninstall. The monitor only shows its text.`,
+      plain: `The operating system installed on ${host?.members ? host.name : `the drive in ${host?.slot ?? s.os.slot}`}. Click it for the queue, status and uninstall. The monitor only shows its text.`,
       nerd: `tier ${s.os.tier} | ${s.os.programSlots} program slot(s), ${s.os.queueSlots} queue slots | queue ${s.os.queue.length}`,
     };
   }
@@ -124,6 +125,13 @@ function describeKey(id: string, s: Snapshot): regions.Description | undefined {
   );
 }
 
+/** A fitted part: its spec, and what a part of a server has to say (that it dies soon, the set of a drive). */
+function describeDevice(d: Snapshot['devices'][number], s: Snapshot): regions.Description | null {
+  const said = describeId(d.spec),
+    now = serverPartLines(s, d).map((l) => l.text);
+  return said && now.length > 0 ? { ...said, plain: [...now, said.plain].join(' ') } : said;
+}
+
 /** Ids only a running game knows. `undefined` when this one does not; `null` when it knows there is nothing to say. */
 function describeInGame(id: string, s: Snapshot): regions.Description | null | undefined {
   const chassis = describeChassis(id, s);
@@ -137,7 +145,7 @@ function describeInGame(id: string, s: Snapshot): regions.Description | null | u
   const occupant = slot && s.devices.find((d) => d.id === slot.deviceId);
   const dev = occupant ?? s.devices.find((d) => d.id === id);
   if (dev) {
-    return describeId(dev.spec);
+    return describeDevice(dev, s);
   }
   if (id.startsWith('inv:')) {
     return describeInventory(id, s);

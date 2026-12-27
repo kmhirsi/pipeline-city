@@ -18,7 +18,7 @@ function OsChips({ sec }: { sec: picker.OsSection }): JSX.Element {
         <Icon name="slot" size={12} /> {sec.queue.length}/{sec.queueSlots}
       </span>
       {sec.host && (
-        <span class="chip" title={`Space used on the drive in ${sec.host.slot}`}>
+        <span class="chip" title={`Space used on the OS drive (${sec.host.slot})`}>
           <Icon name="memory" size={12} /> {sec.host.usedK}/{sec.host.capK}K
         </span>
       )}
