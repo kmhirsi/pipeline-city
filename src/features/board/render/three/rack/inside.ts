@@ -14,6 +14,7 @@ import { heatsink } from './heatsink';
 import { settledSteps } from './kit';
 import type * as kitTypes from './kit';
 import { mainboardSteps } from './mainboard';
+import type * as mainboardTypes from './mainboard';
 import { Memory, memorySockets } from './memory';
 import type * as movingTypes from './moving';
 import type * as nearTypes from './near';
@@ -23,6 +24,7 @@ import type * as posesTypes from './poses';
 import { riserSteps } from './riser';
 import type * as riserTypes from './riser';
 import { loadPlate, processor, socketBody } from './socket';
+import type * as tiersTypes from './tiers';
 
 /** A model of a stick or of a card that was built since: its number, its root (an overlay lights it), the anchors its stand-ins hang on. */
 interface Made {
@@ -36,6 +38,8 @@ interface Made {
 interface Fit {
   chassis: planTypes.Chassis;
   cards: readonly (ServerCard | null)[];
+  /** Which tier of each part (`tiers.ts`). */
+  parts: tiersTypes.ServerParts;
   near?: closeupTypes.NearHost | undefined;
   prepare?: nearTypes.Prepare | undefined;
   made: (it: Made) => void;
@@ -103,7 +107,7 @@ export class Inside {
   /** What turns by itself. */
   get rotors(): threeTypes.Object3D[] {
     const { fan, riser } = this.parts;
-    return [...fan.map((f) => f.rotor), ...riser.cards.flatMap((c) => c?.spins.map((s) => s.rotor) ?? [])];
+    return [...fan.flatMap((f) => f.rotors), ...riser.cards.flatMap((c) => c?.spins.map((s) => s.rotor) ?? [])];
   }
 
   /** What moves by itself, for the stand-ins. */
@@ -181,13 +185,13 @@ export class Inside {
 }
 
 /** What stands still under the lid: the board with its sockets, the wall of the fans. */
-function* shellSteps(d: number, L: kitTypes.Looks): Generator<void, Group> {
+function* shellSteps(o: mainboardTypes.WhichBoard, L: kitTypes.Looks): Generator<void, Group> {
   const shell = new Group(),
     board = laid();
   shell.name = 'server inside';
   shell.add(board);
   fanWall(shell, L);
-  yield* mainboardSteps(board, L, d);
+  yield* mainboardSteps(board, L, o);
   yield;
   for (let k = 0; k < COUNTS.cpu; k++) {
     socketBody(board, k, L);
@@ -199,10 +203,10 @@ function* shellSteps(d: number, L: kitTypes.Looks): Generator<void, Group> {
 
 /** Builds the inside of a server, a part a step. */
 export function* insideSteps(
-  { chassis: { d }, cards, near, prepare, made }: Fit,
+  { chassis: { d }, cards, parts: tiers, near, prepare, made }: Fit,
   L: kitTypes.Looks,
 ): Generator<void, Inside> {
-  const shell = yield* shellSteps(d, L);
+  const shell = yield* shellSteps({ d, visual: tiers.board }, L);
   yield;
   const riser = yield* riserSteps(
     {
@@ -226,6 +230,7 @@ export function* insideSteps(
     cpu: [],
     fan: [],
     memory: new Memory({
+      visuals: tiers.dimm,
       near,
       prepare,
       made: (p, k) => {
@@ -234,10 +239,10 @@ export function* insideSteps(
     }),
   };
   for (const [n, make] of [
-    [COUNTS.heatsink, (k: number) => parts.heatsink.push(heatsink(k, L))],
+    [COUNTS.heatsink, (k: number) => parts.heatsink.push(heatsink(k, L, tiers.heatsink?.[k]))],
     [COUNTS.cpu, (k: number) => parts.cpu.push(processor(k, L))],
     [COUNTS.plate, (k: number) => parts.plate.push(loadPlate(k))],
-    [COUNTS.fan, (k: number) => parts.fan.push(fanModule(k, L))],
+    [COUNTS.fan, (k: number) => parts.fan.push(fanModule(k, L, tiers.fan?.[k]))],
   ] as const) {
     yield;
     for (let k = 0; k < n; k++) {

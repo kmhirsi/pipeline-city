@@ -73,6 +73,8 @@ export interface ThermalSpec {
   passive: number;
   /** A card's own fans (graphics, neural): extra W per degree C at full fan speed. The speed follows the card's heat (`cardFan`, thermal.ts). */
   fanPerC?: number | undefined;
+  /** A server's card, with no fan of its own: extra W per degree C in the air of the fan wall at full flow (`serverAir.ts`). */
+  windPerC?: number | undefined;
   /** Thermal mass: joules per degree C (one base tick = 1 s). */
   mass: number;
   /** Above this the clock is throttled. */
@@ -141,6 +143,8 @@ export interface RamSpec extends SpecBase {
   burst: number;
   /** Error-correcting memory: a flipped bit is found and fixed instead of corrupting a program. A TPM needs it. */
   ecc?: boolean;
+  /** A server's stick: a buffer chip repeats the commands, one tick later. It does not work beside a stick without one. */
+  registered?: true;
   /** The memory generation, for the name and the look: SDR, DDR2, DDR3, DDR4, DDR5 (docs/RAM.md "The ladder"). */
   gen: string;
   /** Independent channels one stick brings to the controller (DDR5: two 32-bit sub-channels on one stick); default 1. */
@@ -155,6 +159,8 @@ export interface PsuSpec extends SpecBase {
   pcieLeads: number;
   /** Whether the PSU has a fan: the two cheapest are passive (fan-less) units. */
   fan: boolean;
+  /** A server's supply: what it loses on the way from the wall, besides `idleW`. `line` is a share of what it gives; `heat` is a share of `watts`, by the square of its load (`supplyLoss`). */
+  loss?: { line: number; heat: number };
 }
 
 /**
@@ -230,6 +236,8 @@ export interface StorageSpec extends SpecBase {
   mechBadRate?: number;
   /** A module with two member drives that every write goes to (RAID 1): needs a filesystem tier 4 OS, survives the loss of one member's blocks. */
   mirror?: boolean;
+  /** The plug of a server's 2.5-inch drive. */
+  bus?: 'SAS' | 'SATA' | 'NVMe';
 }
 
 /** A PCIe network card (docs/NETWORK.md). Its jack replaces the onboard one for the cable plugged into it; load watts follow the traffic. */
@@ -237,6 +245,8 @@ export interface NicSpec extends SpecBase {
   kind: 'nic';
   /** Link speed in Mbit/s (halved above the throttle temperature). */
   mbps: number;
+  /** The jacks on the card; absent: one. */
+  ports?: number;
 }
 
 /** An accelerator card in a PCIe slot (docs/ACCEL.md): a GPU or an NPU. Its own regulator is folded into `heatFactor`; it draws from the PSU. */

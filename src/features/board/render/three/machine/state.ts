@@ -26,6 +26,7 @@ import type {
   PartLod,
   P3,
   PartSkin,
+  PortKey,
   Rail,
   Rest,
   RoomGeo,
@@ -100,7 +101,7 @@ export class MachineParts extends MachineCore {
   /** The cables built (their kinds), and the key in the port. */
   cableIds = '';
   videoKey = '';
-  key: { id: number; g: Group } | null = null;
+  key: { id: number; g: Group; live: PortKey } | null = null;
   /** Is the CPU cooler a liquid loop's pump? With a radiator too, the loop's hoses join them (`hoses`). */
   pump = false;
   /** The CPU cooler's group: in the room the loop's hoses join it (they fade, merge and stand in with it). */

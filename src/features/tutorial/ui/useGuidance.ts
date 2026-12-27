@@ -2,10 +2,9 @@ import { effect } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { viewInset } from '@/app/hover';
 import { cameraRev, dragging } from '@/app/interaction';
-import { flyTo } from './anchor';
 import { flightTarget, isInView, resolveTarget } from './guidanceTargets';
 import { drawGhost, drawHole, drawLead } from './pointerDraw';
-import { reducedMotion } from './motion';
+import { flyGently, useFlight, useTileInView } from './stepMoves';
 import type { PointerState } from './guidanceTypes';
 import type { RefObject } from 'preact';
 
@@ -24,24 +23,6 @@ interface LoopRefs {
   cardRef: Guidance['cardRef'];
   dimRef: Guidance['dimRef'];
   svgRef: Guidance['svgRef'];
-}
-
-/** Fly to the new step's target when it is not already comfortably visible. */
-function useFlight(active: boolean, targets: string[]): void {
-  const key = targets.join('|');
-  useEffect(() => {
-    const world = active ? flightTarget(targets) : undefined;
-    const t =
-      world === undefined || dragging.peek() || isInView(world)
-        ? undefined
-        : setTimeout(() => {
-            flyTo(world, { smooth: !reducedMotion() });
-          }, 350);
-    return () => {
-      clearTimeout(t);
-    };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `targets` is derived from `key`: only a change of the ids flies again
-  }, [active, key]);
 }
 
 function drawFrame(st: PointerState, refs: LoopRefs, { now, dt }: { now: number; dt: number }): void {
@@ -93,6 +74,7 @@ function usePointerLoop({ active, targets, cardRef, dimRef, svgRef }: Guidance):
     stateRef.current.idleAt = performance.now();
   }, [key]);
   useFlight(active, targets);
+  useTileInView(active, targets);
   useEffect(
     () => (active ? runPointerLoop(stateRef.current, { targetsRef, cardRef, dimRef, svgRef }) : undefined),
     [active, cardRef, dimRef, svgRef],
@@ -131,7 +113,7 @@ export function useGuidance(g: Guidance): { offscreen: boolean; showMe: () => vo
   const showMe = () => {
     const world = flightTarget(g.targets);
     if (world !== undefined) {
-      flyTo(world, { smooth: !reducedMotion() });
+      flyGently(world);
     }
   };
   return { offscreen, showMe };

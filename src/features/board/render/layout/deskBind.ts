@@ -111,8 +111,15 @@ export const gpuPort = (i: number): Rect => ({
   w: HDMI_PORT.w,
   h: HDMI_PORT.h,
 });
-/** A NIC's length from the board's west edge: real low-profile cards, 115, 135 and 145 mm (23 units a mm). */
-export const NIC_LEN: Record<string, number> = { 'nic-gbe': 2645, 'nic-10g': 3105, 'nic-40g': 3335 };
+/** A NIC's length from the board's west edge: real low-profile cards, 115, 135 and 145 mm (23 units a mm); a server's cards 135, 145 and 149 mm. */
+export const NIC_LEN: Record<string, number> = {
+  'nic-gbe': 2645,
+  'nic-10g': 3105,
+  'nic-40g': 3335,
+  'nic-server-10g': 3105,
+  'nic-server-25g': 3335,
+  'nic-server-100g': 3427,
+};
 export const nicRect = (i: number, visual: string): Rect => ({
   x: nicJack(i).x,
   y: nicY(i) - 98,

@@ -43,6 +43,12 @@ function noFreeSlotReason(board: boardTypes.Board, spec: specsTypes.DeviceSpec):
     return `this board has no ${spec.slot} slot for ${spec.name}`;
   }
   const [first] = all;
+  // (a server's memory: say why the empty sockets do not take the stick)
+  const empty = all.find((s) => s.ecc === true && !board.devices.some((d) => d.slot === s.id));
+  const stick = empty && slotRefusal(empty, spec);
+  if (stick !== undefined && stick !== null) {
+    return stick;
+  }
   if (wide === 0 && first && (first.ecc === true || first.short === true || first.type === 'drive-bay')) {
     return slotRefusal(first, spec) ?? `no slot for ${spec.name}`;
   }
@@ -163,9 +169,14 @@ function placeOnNextBoard(
     .toSorted((a, b) => (deviceSpec(b).pcieWidth ?? 0) - (deviceSpec(a).pcieWidth ?? 0))) {
     const slot = place(d);
     if (slot === undefined || slot === '') {
+      const spec = deviceSpec(d);
+      const gen = slots.find((s) => s.type === spec.slot)?.gen;
       return {
         ok: false,
-        reason: `the ${nextName} board has no slot for ${deviceSpec(d).name}: take it out first`,
+        reason:
+          spec.kind === 'ram' && gen !== undefined
+            ? `the ${nextName} board takes ${gen} memory, and ${spec.name} is ${spec.gen}: take the memory out first`
+            : `the ${nextName} board has no slot for ${spec.name}: take it out first`,
       };
     }
     used.add(slot);

@@ -4038,6 +4038,15 @@ button.buy {
   padding-right: 0.3rem;
 }
 
+.shop-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  font: 500 0.895rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
 .shop-sec h3 {
   display: flex;
   align-items: center;

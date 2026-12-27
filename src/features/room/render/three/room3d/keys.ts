@@ -2,18 +2,17 @@
 // brings it onto the heap, and a finished key's letter that takes it back out of the USB port (`flight.ts`); a key carried from its place to the
 // port, or back to its place when it is pulled out unserved (`carry.ts`).
 import { contact } from '@/app/audio/contacts';
-import { lanyardColour } from '../../desk/props/props';
 import { dropCarry, fadeCarry, lyingFade, makeCarry, stepCarry } from './carry';
 import { dropFlight, makeFlight, stageAt, stepFlight, takeOut } from './flight';
-import { deskPlace, placeKeys, redraw } from './heapkeys';
+import { settleHeap } from './heap';
+import { deskPlace, keyOf, learnLooks, leaves, placeKeys, redraw } from './heapkeys';
 import { fromHand, sendHome, stepHand } from './keyhand';
 import { PORT_Q, portEnd } from './portkey';
-import type { KeyHeap, KeySnap, P3, RoomParts } from './types';
+import type { Group, KeyHeap, KeySnap, P3, RoomParts } from './types';
 
 /** A key in the port as the room remembers it. */
 interface Held {
   id: number;
-  col: string;
 }
 
 /** The queue and the port as a snapshot has them. */
@@ -27,7 +26,7 @@ const USUAL = 4,
   FASTEST = 3;
 
 /** The key goes into the port: from its place, out of its letter while that still brings it, or it turns round on its way back. */
-function carryIn(room: RoomParts, h: KeyHeap, { id, col }: Held): void {
+function carryIn(room: RoomParts, h: KeyHeap, { id }: Held): void {
   const back = room.carries.find((c) => c.id === id);
   if (back) {
     back.to = 1;
@@ -43,17 +42,19 @@ function carryIn(room: RoomParts, h: KeyHeap, { id, col }: Held): void {
     at = { end: { at: { x, y, z }, from: { x: 0, y: 700, z: 0 } }, q: letter.key.quaternion, fade: false };
     takeOut(letter);
   }
-  room.carries.push(makeCarry(room.keys, { id, col, port: portEnd(room.port), to: 1 }, at));
+  leaves(room, id);
+  room.carries.push(makeCarry(room.keys, { id, key: keyOf(h, id), port: portEnd(room.port), to: 1 }, at));
 }
 
 /** The key left the port unserved: back to its place, or it turns round on its way in. */
-function carryBack(room: RoomParts, h: KeyHeap, { id, col }: Held): void {
+function carryBack(room: RoomParts, h: KeyHeap, { id }: Held): void {
   const c = room.carries.find((x) => x.id === id);
   if (c) {
     c.to = -1;
     return;
   }
-  room.carries.push(makeCarry(room.keys, { id, col, port: portEnd(room.port), to: -1 }, deskPlace(room, h, id)));
+  const who = { id, key: keyOf(h, id), port: portEnd(room.port) };
+  room.carries.push(makeCarry(room.keys, { ...who, to: -1 }, deskPlace(room, h, id)));
 }
 
 /** The letters a change of the queue starts: one for each new key (onto its place), one for a key that left the port and the queue (back out). */
@@ -62,14 +63,14 @@ function startFlights(room: RoomParts, h: KeyHeap, { tray, gone }: { tray: Queue
   for (const k of tray) {
     if (room.known?.has(k.id) === false && k.id !== gone?.id && (room.slotOf.get(k.id) ?? -1) >= 0) {
       const { end, q } = deskPlace(room, h, k.id);
-      room.flights.push(makeFlight(room.keys, { id: k.id, col: lanyardColour(k), end, q }, { stage, out: false }));
+      room.flights.push(makeFlight(room.keys, { id: k.id, key: keyOf(h, k.id), end, q }, { stage, out: false }));
     }
   }
   if (gone && tray.every((k) => k.id !== gone.id)) {
     room.flights.push(
       makeFlight(
         room.keys,
-        { ...gone, end: portEnd(room.port), q: PORT_Q },
+        { id: gone.id, key: keyOf(h, gone.id), end: portEnd(room.port), q: PORT_Q },
         { stage: stageAt(h.top, true), out: true },
       ),
     );
@@ -101,7 +102,7 @@ function fadeLying(room: RoomParts, ids: ReadonlySet<number | undefined>, seen: 
   for (const k of room.held.tray) {
     if (h && !ids.has(k.id) && !seen.has(k.id) && (room.slotOf.get(k.id) ?? -1) >= 0) {
       const at = fromHand(room, k.id) ?? deskPlace(room, h, k.id);
-      room.carries.push(lyingFade(room.keys, { id: k.id, col: lanyardColour(k), port: portEnd(room.port) }, at));
+      room.carries.push(lyingFade(room.keys, { id: k.id, key: keyOf(h, k.id), port: portEnd(room.port) }, at));
     }
   }
 }
@@ -151,7 +152,8 @@ export function setKeys(room: RoomParts, tray: readonly KeySnap[], plugged: KeyS
     return;
   }
   room.keysKey = key;
-  const q = { tray, plugged: plugged ? { id: plugged.id, col: lanyardColour(plugged) } : null };
+  learnLooks(room, room.heap, plugged ? [...tray, plugged] : tray);
+  const q = { tray, plugged: plugged ? { id: plugged.id } : null };
   follow(room, room.heap, q);
   room.known = new Set(tray.map((k) => k.id));
   room.held = q;
@@ -162,6 +164,11 @@ export function setKeys(room: RoomParts, tray: readonly KeySnap[], plugged: KeyS
 export function keyInAir(room: RoomParts): number | null {
   const id = room.held.plugged?.id;
   return room.carries.find((c) => c.id === id)?.id ?? null;
+}
+
+/** A key in the air is there: the heap has it from where it came down. */
+function comesDown({ heap }: RoomParts, { id, key }: { id: number; key: Group }): void {
+  heap?.landed.set(id, { p: key.position.clone(), q: key.quaternion.clone() });
 }
 
 /** The time the keys' moves take in a frame of `dt` seconds in which the game's clock ran `game`: the frame's own, or more in a fast game. */
@@ -176,6 +183,9 @@ export function mailStep(room: RoomParts, t: number, dt: number): void {
     hand = moveTime(game, dt),
     mail = game > 0 ? hand : 0;
   room.mailAt = t;
+  if (room.heap) {
+    settleHeap(room.heap, dt);
+  }
   if (stepHand(room, dt)) {
     redraw(room);
   }
@@ -193,11 +203,13 @@ export function mailStep(room: RoomParts, t: number, dt: number): void {
     if (!sendHome(room, c)) {
       if (lands) {
         contact({ what: 'key', at: c.to > 0 ? 'in' : 'lie' });
+        comesDown(room, c);
       }
       dropCarry(c);
     }
   }
   for (const f of over) {
+    comesDown(room, f);
     dropFlight(f);
   }
   if (there.length + over.length > 0) {

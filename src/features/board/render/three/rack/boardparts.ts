@@ -45,9 +45,10 @@ const pinsOf = ({ x, y, n }: boardplanTypes.BoardPlan['pins'][number]): Solid[] 
 
 /** What stands on the board and is no socket of a part that comes off. */
 export function* boardParts(board: Group, p: boardplanTypes.BoardPlan, L: kitTypes.Looks): Generator<void, void> {
-  const g = new Group();
+  const g = new Group(),
+    { coil = { w: 8, d: 8, h: 5.6, value: 'R15' } } = p;
   for (const [x, y] of p.coils) {
-    inductor(g, at(x, y, { w: 8, d: 8 }), { z: TOP_Z, h: mm(5.6), value: 'R15' });
+    inductor(g, at(x, y, coil), { z: TOP_Z, h: mm(coil.h), value: coil.value });
   }
   for (const [x, y] of p.stages) {
     pkg(g, at(x, y, { w: 5, d: 6 }), { z: TOP_Z, h: mm(0.9), lines: ['70A'] });

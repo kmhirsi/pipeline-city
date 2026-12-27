@@ -17,14 +17,20 @@ describe('the rack costs nothing until it stands', () => {
       'rackhands.ts',
       'racklife.ts',
       'rackmodels.ts',
+      'server.ts',
       'site.ts',
     ]);
     // (the game's list needs a chassis' measures: `plan.ts` is numbers)
-    expect(users(/^import \{ CHASSIS \} from '\.\.\/rack\/plan'/mu)).toStrictEqual(['site.ts']);
+    expect(users(/^import \{ CHASSIS \} from '\.\.\/rack\/plan'/mu)).toStrictEqual(['server.ts', 'site.ts']);
     expect(users(/^import (?!type|\{ CHASSIS \} from).*from '\.\.\/rack\//mu)).not.toContain('site.ts');
     expect(users(/three\/rack\//u)).toStrictEqual([]);
     expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['racks.ts']);
     expect(users(/^import (?!type).*from '.*\/rackmodels'/mu)).toStrictEqual([]);
+  });
+
+  it('the pictures of the parts of a server load on demand', () => {
+    expect(users(/import\('\.\/showcase\/server'\)/u)).toStrictEqual(['showcase.ts']);
+    expect(users(/^import (?!type).*from '.*\/showcase\/server'/mu)).toStrictEqual([]);
   });
 
   it('the dev files load on demand, after the DEV gate', () => {

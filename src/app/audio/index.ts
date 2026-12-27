@@ -3,13 +3,15 @@
 // the clock (`readUi`) and the screen (`readScene`). The director also drives the ambience (ambience.ts).
 import { effect } from '@preact/signals';
 import { booted } from '../boot';
-import { inView } from '../machinesView';
+import { inView, machinesView } from '../machinesView';
 import { snapshot } from '../store';
 import { debugOn } from '../debugflag';
 import * as audioDirector from './director';
 import { applyMix, engineSink, setHidden, startLoading, unlockOnGesture } from './engine';
 import { audioMix } from './mix';
 import { hearContacts } from './contacts';
+import { hearFrom } from './ears';
+import { rackLoad } from './rackAmbience';
 import { studioMachine } from './studio';
 import { installUiCues } from './uiListener';
 
@@ -46,6 +48,16 @@ function loadAfterBoot(query: string): void {
   });
 }
 
+/** The director hears what the room reports: what the hands touch, and how far the eye is from the racks. */
+function hearTheRoom(director: Pick<ReturnType<typeof audioDirector.createDirector>, 'onContact' | 'onEars'>): void {
+  hearContacts((c) => {
+    director.onContact(c);
+  });
+  hearFrom((ears) => {
+    director.onEars(ears);
+  });
+}
+
 /**
  * `search` defaults to the page's query string, read here (not at import), so a test without `location` can call it.
  * `readUi` gives the clock's speed, the hold on it and a crash. `readScene` says which screen shows (the room loop plays in menu and game).
@@ -61,9 +73,7 @@ export function initAudio(
     director.onUnlock();
   });
   installUiCues();
-  hearContacts((c) => {
-    director.onContact(c);
-  });
+  hearTheRoom(director);
   // The hidden tab fades the sound and suspends the context (engine.ts `setHidden`). Only visibility drives it.
   // The music follows too (ticket #63): it ignores state while hidden and sets it at once on return.
   const hide = (h: boolean) => {
@@ -81,7 +91,9 @@ export function initAudio(
   effect(() => {
     const s = snapshot.value;
     if (s) {
-      director.onSnapshot(s, inView.peek()); // (the store sets both in one batch)
+      const id = inView.peek(); // (the store sets both in one batch)
+      director.onRacks(rackLoad(s, machinesView.peek().machines, id));
+      director.onSnapshot(s, id);
     } else {
       director.reset();
     }

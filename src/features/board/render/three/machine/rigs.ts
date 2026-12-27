@@ -10,7 +10,7 @@ import type { BuiltRig, CableRig, CableRun, MachineParts, Snapshot } from './typ
 export { holeIn, pieceOf } from './keep';
 
 /** The key in the port as the snapshot has it. */
-type PluggedKey = Pick<NonNullable<Snapshot['plugged']>, 'id' | 'type'>;
+type PluggedKey = Pick<NonNullable<Snapshot['plugged']>, 'id' | 'type' | 'cls' | 'jobNo'>;
 
 /** Put one draggable cable's rig in as it stands (`setCable`, less the stand-ins). False: no such cable. */
 export function placeRig(m: MachineParts, kind: string, seated?: boolean): boolean {
@@ -108,9 +108,10 @@ export function setKey(m: MachineParts, plugged: PluggedKey | null): void {
   if (!plugged) {
     return;
   }
-  const g = tag(portKey(plugged), `key:${plugged.id}`);
+  const live = portKey(plugged),
+    g = tag(live.g, `key:${plugged.id}`);
   m.wires.add(g);
-  m.key = { id: plugged.id, g };
+  m.key = { id: plugged.id, g, live };
 }
 
 /** Show the key in the port, but not while the room still carries it there (`inAir`, `keyInAir`). */

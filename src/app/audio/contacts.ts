@@ -29,8 +29,23 @@ interface SmallContact {
   what: 'letter' | 'button';
   at: 'open' | 'shut' | 'press';
 }
+/**
+ * A server in its rack, by the step of its movement (`rack/poses.ts`): a screw, a lever or a latch of it comes undone, it leaves its seat, it lands, a screw or a latch
+ * is taken up. On its rails: they lock at their end (`stop`), they are let go of there (`back`) and it runs in (`run`).
+ */
+export interface ServerContact {
+  what: 'server';
+  step: string;
+  at: 'free' | 'off' | 'seat' | 'fix' | 'stop' | 'back' | 'run';
+}
+/** The half rack on its castors: it starts to roll, it comes to stand. */
+export interface RackContact {
+  what: 'rack';
+  at: 'roll' | 'stand';
+}
 
-export type Contact = PartContact | PlugContact | PanelContact | KeyContact | SmallContact;
+export type Contact =
+  PartContact | PlugContact | PanelContact | KeyContact | SmallContact | ServerContact | RackContact;
 
 let listener: ((c: Contact) => void) | null = null;
 

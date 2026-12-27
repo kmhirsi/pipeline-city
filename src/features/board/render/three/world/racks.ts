@@ -15,6 +15,7 @@ import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
 import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
+import { listen } from './rackears';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as racklifeTypes from './racklife';
@@ -238,6 +239,14 @@ function inSight(rack: Rack, cam: threeTypes.PerspectiveCamera): boolean {
   return SIGHT.intersectsBox(rack.bounds(BOX));
 }
 
+/** `dt` seconds of the player's own moves on the racks, which go on while the game is paused: the hands on a server, and the half rack's way. */
+export function rackMoves(w: World, dt: number): void {
+  const { held, stage } = w,
+    { racks } = held;
+  handsStep(w, dt, (id) => racks[id] !== null && inSight(racks[id], stage.camera));
+  rollStep(w, dt);
+}
+
 /** A frame of the racks at the background's clock `t` (seconds): their places in a new room, their lights and fans, their detail by the zoom, and the processors in view at the game's pace (`step`). */
 export function rackStep(w: World, t: number, step: FrameStep): void {
   const { held, stage } = w,
@@ -260,10 +269,9 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   const beat = Math.floor(t / BEAT),
     dt = Math.min(0.1, Math.max(0, t - racks.last));
   racks.last = t;
-  handsStep(w, dt, (id) => racks[id] !== null && inSight(racks[id], stage.camera));
-  rollStep(w, dt);
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
+    listen(stage.camera.position, racks);
   }
   let inPicture = false;
   for (const id of RACK_IDS) {

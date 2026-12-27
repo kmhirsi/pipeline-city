@@ -20,6 +20,8 @@ import type * as movingTypes from './moving';
 import { mm } from './plan';
 import { SINK_UNDO } from './poses';
 import { CPUS, PACKAGE, SINK } from './serverplan';
+import { sinkForm } from './tiers';
+import type * as tiersTypes from './tiers';
 
 /** The base over the board (mm): the foot stands on the processor's lid. */
 const FOOT = 2.6,
@@ -100,16 +102,11 @@ function mark(by: geometryTypes.RectLike, i: number, { z, m }: { z: number; m: t
 }
 
 /** The pipes: each comes out of an end of the base and goes back into the fins above it. */
-function pipes(g: Group, cx: number): void {
+function pipes(g: Group, cx: number, form: tiersTypes.SinkForm): void {
   const m = copper(),
     low = TOP_Z + mm(BASE + 4.5),
     high = TOP_Z + mm(SINK.h - 13);
-  for (const [dx, s] of [
-    [-22, 1],
-    [-7, -1],
-    [8, 1],
-    [23, -1],
-  ] as const) {
+  for (const [dx, s] of form.pipes) {
     const x = mm(cx + dx),
       y = (d: number): number => -mm(SINK.y + s * (SINK.d / 2 + d));
     const pts = [
@@ -135,21 +132,46 @@ function screwsOf(): Captive {
   return new Captive(spots, screws(spots, 'z+', mm(3.9), metal));
 }
 
+/** The top of the best one: a copper chamber under all the fins, and a dark sheet folded over them, so that no air leaves over the top; its two slots show the fins. */
+function chamber(g: Group, cx: number): void {
+  const sheet = alu(0x4e_53_60, 0.36),
+    z = [mm(SINK.h), mm(SINK.h + 0.8)] as const,
+    ends = [-1, 1] as const;
+  g.add(
+    boardBox(at(cx, SINK.y, { w: SINK.w + 0.6, d: SINK.d + 1 }), [mm(BASE + 0.4), mm(BASE + PLATE + 0.6)], {
+      m: copper(),
+    }),
+    boardBox(at(cx, SINK.y, { w: SINK.w, d: 22 }), z, { m: sheet }),
+  );
+  for (const s of ends) {
+    g.add(
+      boardBox(at(cx, SINK.y + s * (SINK.d / 2 - 6), { w: SINK.w, d: 12 }), z, { m: sheet }),
+      boardBox(at(cx + s * (SINK.w / 2 - 5), SINK.y, { w: 10, d: SINK.d }), z, { m: sheet }),
+      boardBox(at(cx + s * (SINK.w / 2 + 0.3), SINK.y, { w: 0.6, d: SINK.d }), [mm(SINK.h - 12), z[1]], { m: sheet }),
+    );
+  }
+}
+
 /** All of a heatsink but its screws, over the first processor: the paste under it apart, as only a heatsink that is off shows it. */
-const bodyParts = mould((L: kitTypes.Looks) => {
+const bodyParts = mould((L, visual) => {
   const [cx] = CPUS,
     body = new Group(),
-    metal = alu(0xa3_a8_b1, 0.38);
+    metal = alu(0xa3_a8_b1, 0.38),
+    form = sinkForm(visual),
+    foot = form.pipes.length > 0 ? copper() : metal;
   body.add(
-    boardBox(at(cx, SINK.y, { w: 50, d: 64 }), [mm(PACKAGE.top), mm(BASE)], { m: copper() }),
+    boardBox(at(cx, SINK.y, { w: 50, d: 64 }), [mm(PACKAGE.top), mm(BASE)], { m: foot }),
     boardBox(at(cx, SINK.y, { w: SINK.w - 4, d: SINK.d + 27 }), [mm(BASE), mm(BASE + 1.4)], { m: L.satin }),
   );
   fins(
     body,
-    { x: cx, y: SINK.y, w: SINK.w, d: SINK.d, h: SINK.h - BASE, pitch: 2.35, foot: BASE + 0.4, base: PLATE },
+    { ...form, x: cx, y: SINK.y, w: SINK.w, d: SINK.d, h: SINK.h - BASE, foot: BASE + 0.4, base: PLATE },
     metal,
   );
-  pipes(body, cx);
+  pipes(body, cx, form);
+  if (form.chamber) {
+    chamber(body, cx);
+  }
   // (each screw on a spring in the foot plate, its number beside it)
   const numbers = marksMat(),
     [z0, z1] = SCREW_Z;
@@ -166,9 +188,9 @@ const bodyParts = mould((L: kitTypes.Looks) => {
   return { body: settled(body), paste };
 });
 
-/** The heatsink of the processor `k`. */
-export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Clear {
-  const shared = bodyParts(L),
+/** The heatsink of the processor `k`; `visual`: which tier (`tiers.ts`). */
+export function heatsink(k: number, L: kitTypes.Looks, visual?: string): movingTypes.Clear {
+  const shared = bodyParts(L, visual),
     [body, paste] = [shared.body.clone(), shared.paste.clone()],
     root = new Group(),
     hold = new Group(),

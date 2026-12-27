@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the words of a whole card: its memory, its link, its ports, its addresses */
 // Case descriptions for NIC part ids (used by describeNicId in nicdesc.ts).
 import type * as boardSpecs from '../../board/sim/specs';
 import { NIC_RX_SLOT_BYTES, NIC_RX_SLOTS, NIC_TX_SLOT_BYTES, NIC_TX_SLOTS } from '@/core/sim/memmap';
@@ -9,6 +10,7 @@ import * as nicplan from '../render/nic/nicplan';
 import { ifaceOf, netAddrs } from '../render/plan/netaddr';
 import { fmtFrames } from '../render/plan/netmeter';
 import { fmtMbit } from './fmt';
+import { CAGES, PHY_BODY } from './nicports';
 
 type NicPlan = nicplan.NicPlanInput | undefined;
 
@@ -62,13 +64,10 @@ export function nicName(onboard: boolean, spec: boardSpecs.NicSpec | undefined):
   return 'network card';
 }
 
-function phyPlain(plan: { port?: string; pairs?: number } | undefined, onboard: boolean): string {
+function phyPlain(plan: NicPlan, onboard: boolean): string {
   const head =
     'Turns the signal on the wires into bits, and bits into signal. When the cable goes in it agrees a speed with the router. ';
-  const body =
-    plan?.port === 'qsfp'
-      ? 'Each of the four lanes has a front end, an equaliser that makes up for the loss in the wire, and a coding stage. A lane carries data one way only, so there is no echo to cancel.'
-      : 'Each pair has a front end, a signal processor that cancels echo and noise, and a coding stage.';
+  const body = PHY_BODY[plan?.port ?? 'rj45'];
   if (!onboard) {
     return `${head}${body} A card that is too hot falls back to half speed.`;
   }
@@ -137,13 +136,16 @@ function describeNicCtl(c: NicDescCtx): Description {
         nerd: `${c.name} | ${c.chip}${c.dev ? ` | ${c.dev.tempC.toFixed(0)} C, ${c.dev.powerW.toFixed(1)} W` : ''}`,
       };
 }
+
 function describeNicJack(c: NicDescCtx): Description {
-  return c.plan?.port === 'qsfp'
+  const { plan } = c,
+    cage = plan && CAGES[plan.std],
+    four = plan?.port === 'qsfp';
+  return cage
     ? {
-        title: 'QSFP+ cage',
-        plain:
-          'The socket for a QSFP+ module. The plug of the cable is the module: it carries four lanes, and each lane carries data one way over its own twinax wire. A cage has no transformers: the four lanes go straight from the plug to the chip on short tracks. The green light is on while the link is up. The amber light flashes with the frames that pass. Both lights stand in a small block over the cage and follow the real link.',
-        nerd: `${linkWords(c.s, c.dev?.id)} | two cages on the bracket, the game has one cable | 4 lanes of 10.3125 Gbit/s each way, ${c.plan.std} direct attach lead | amber follows the frame counter`,
+        title: `${cage.name} cage`,
+        plain: `The socket for ${four ? 'a' : 'an'} ${cage.name} module. The plug of the cable is the module: it carries ${four ? 'four lanes, and each lane carries data one way' : 'one lane out and one lane in, each'} over its own twinax wire. A cage has no transformers: the ${four ? 'four lanes go' : 'lane goes'} straight from the plug to the chip on short tracks. The green light is on while the link is up. The amber light flashes with the frames that pass. Both lights stand in a small block over the cage and follow the real link.`,
+        nerd: `${linkWords(c.s, c.dev?.id)} | two cages on the bracket, the game has one cable | ${cage.lanes} each way, ${plan.std} direct attach lead | amber follows the frame counter`,
       }
     : {
         title: 'RJ45 jack',

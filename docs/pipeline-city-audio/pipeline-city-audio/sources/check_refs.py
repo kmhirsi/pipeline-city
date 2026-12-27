@@ -32,7 +32,7 @@ def refs_in(text):
         out.update(expand(r))
     return out
 fail = []
-disk = {os.path.relpath(p, A) for p in glob.glob(os.path.join(A, "**", "*.ogg"), recursive=True)}
+disk = {os.path.relpath(p, A).replace(os.sep, "/") for p in glob.glob(os.path.join(A, "**", "*.ogg"), recursive=True)}
 docs = {n: open(os.path.join(PKG, n)).read() for n in ("SPEC.md", "IMPLEMENTATION.md")}
 tok = json.load(open(os.path.join(PKG, "mix-tokens.json")))
 ms = json.load(open(os.path.join(A, "music", "music-spec.json")))

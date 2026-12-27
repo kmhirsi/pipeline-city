@@ -14,10 +14,37 @@ export function slotAccepts(have: specsTypes.SlotType, need: specsTypes.SlotType
 
 /** A spinning disk is a 3.5-inch drive: too big for the 2.5-inch caddy of a server's drive bay. */
 const tooBigForCaddy = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
-  slot.type === 'drive-bay' && spec.kind === 'storage' && spec.seekByDistance === true;
+  slot.type === 'drive-bay' && spec.slot === 'sata' && spec.kind === 'storage' && spec.seekByDistance === true;
 
 const lacksEcc = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
   slot.ecc === true && spec.kind === 'ram' && spec.ecc !== true;
+
+const otherGen = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
+  slot.gen !== undefined && spec.kind === 'ram' && spec.gen !== slot.gen;
+
+/** Sticks with a buffer chip and sticks without one listen to the commands at other times: one server takes one kind. */
+const mixesSticks = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
+  slot.beside !== undefined && spec.kind === 'ram' && (spec.registered === true) !== (slot.beside === 'registered');
+
+/** Why a stick does not go into a server's memory socket, or null. */
+function stickRefusal(slot: SlotInfo, spec: specsTypes.DeviceSpec): string | null {
+  if (lacksEcc(slot, spec)) {
+    return `${spec.name} has no error correction: a server takes ECC memory only`;
+  }
+  if (otherGen(slot, spec)) {
+    return `${spec.name} does not fit: the memory sockets of this server board are ${slot.gen}`;
+  }
+  if (mixesSticks(slot, spec)) {
+    return slot.beside === 'registered'
+      ? `${spec.name} has no buffer chip: it does not work beside registered memory`
+      : `${spec.name} is registered: it does not work beside memory without a buffer chip. Take those sticks out first`;
+  }
+  return null;
+}
+
+/** A card or a stick of a server in a PC's slot: its connector fits, and nothing else does. (Every other part of a server has a slot of its own.) */
+const serverOnly = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
+  (slot.type === 'pcie' || slot.type === 'dimm') && slot.server !== true && isServerPart(spec);
 
 const tooLong = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
   slot.short === true && (spec.kind === 'gpu' || spec.kind === 'npu');
@@ -26,7 +53,8 @@ const tooLong = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
 export const slotFits = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =>
   (slot.width === undefined || (spec.pcieWidth ?? 1) <= slot.width) &&
   (slot.size === undefined || ('size' in spec && spec.size === slot.size)) &&
-  !lacksEcc(slot, spec) &&
+  !serverOnly(slot, spec) &&
+  stickRefusal(slot, spec) === null &&
   !tooLong(slot, spec) &&
   !tooBigForCaddy(slot, spec);
 
@@ -35,8 +63,9 @@ export function slotRefusal(slot: SlotInfo, spec: specsTypes.DeviceSpec): string
   if (!slotAccepts(slot.type, spec.slot)) {
     return `${spec.name} needs a ${spec.slot} slot, "${slot.id}" is ${slot.type}`;
   }
-  if (lacksEcc(slot, spec)) {
-    return `${spec.name} has no error correction: a server takes ECC memory only`;
+  const stick = serverOnly(slot, spec) ? otherMachine(false, spec) : stickRefusal(slot, spec);
+  if (stick !== null) {
+    return stick;
   }
   if (tooLong(slot, spec)) {
     return `${spec.name} is too long for the short chassis: it takes network cards only`;

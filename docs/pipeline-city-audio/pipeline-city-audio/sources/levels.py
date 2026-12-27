@@ -12,4 +12,4 @@ TARGETS = {
     "sfx.key": -20.0,       # job fulfilled, payout, power on, POST, crash, hard fault
     "sfx.stinger": -18.0,   # level-up
 }
-AMBIENCE = {"amb_room_city_loop": -40.0, "amb_machine_hum_loop": -38.0}   # integrated loudness of the loop
+AMBIENCE = {"amb_room_city_loop": -40.0, "amb_machine_hum_loop": -38.0, "amb_rack_hum_loop": -36.0, "amb_aircon_loop": -41.0}   # integrated loudness of the loop

@@ -14,6 +14,7 @@ import { withLayout } from '../showcase/stand';
 import { plainer } from './kit';
 import { mm } from './plan';
 import type * as serverplanTypes from './serverplan';
+import { slotBack } from './slotback';
 
 /** A card a server takes. */
 export type ServerCard = Pick<cardTypes.CardSlot, 'kind' | 'visual'>;
@@ -43,11 +44,13 @@ export function slotTail(slot: serverplanTypes.RiserSlot, d: number, card: Serve
     if (card) {
       // (a bracket is built lying, as its card is, and stood up on the slot's line: `card3d.ts`)
       const hinge = new Group(),
-        lying = new Group();
+        lying = new Group(),
+        place = placeCard({ ...card, slot: 0 });
       hinge.position.set(0, -nicY(0), HINGE_Z);
       hinge.rotation.x = -Math.PI / 2;
       lying.position.set(0, nicY(0), -HINGE_Z);
-      cardBracket(lying, placeCard({ ...card, slot: 0 }));
+      cardBracket(lying, place);
+      slotBack(lying, place);
       hinge.add(lying);
       g.add(plainer(hinge));
     } else {

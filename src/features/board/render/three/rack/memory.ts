@@ -6,7 +6,8 @@ import { Box3, Group, Matrix4, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { must } from '@/core/render/must';
 import type * as geometryTypes from '@/core/render/three/geometry';
-import { specsOfKind } from '@/features/board/sim/specs';
+import { allOfKind } from '@/features/board/sim/specs';
+import type * as specsTypes from '@/features/board/sim/specs';
 import { DIMM_H } from '../../layout/layout';
 import { latchOpen, motionFor, motionSeconds, poseAt, solidAt } from '../buildmotion';
 import { turnLatches } from '../partlatch';
@@ -23,11 +24,12 @@ import type * as nearTypes from './near';
 import { mm } from './plan';
 import { DIMMS, SINK } from './serverplan';
 
-/** The stick a server takes: bare, with its error correction chip. */
-const STICK = must(
-  specsOfKind('ram').find((s) => s.visual === 'dimm-ecc'),
-  "the server's stick",
-);
+/** The stick by its `visual`; with none the plain one with its error correction chip. */
+const stickOf = (visual = 'dimm-ecc'): specsTypes.RamSpec =>
+  must(
+    allOfKind('ram').find((s) => s.visual === visual),
+    "the server's stick",
+  );
 const MOTION = motionFor('ram');
 /** The zoom from which a stick has its own model: before its chips show their dies. */
 const NEAR = 0.9;
@@ -43,12 +45,13 @@ export const dimmRect = (k: number): geometryTypes.RectLike => ({
   h: DIMM_H,
 });
 
-/** The stick `k` with its latches. `near`: its chips show their dies from near. */
-function stick(k: number, near?: closeupTypes.NearHost): movingTypes.Part {
+/** The stick `k` with its latches. `visual`: which stick. `near`: its chips show their dies from near. */
+function stick(k: number, visual?: string, near?: closeupTypes.NearHost): movingTypes.Part {
   const r = dimmRect(k),
     root = new Group(),
     { latches } = dimmSlot(r, false),
-    body = near ? stickNear(near, STICK, r) : settled(ramStick(STICK.visual, r, { ecc: true, label: STICK.name }).root),
+    spec = stickOf(visual),
+    body = near ? stickNear(near, spec, r) : settled(ramStick(spec.visual, r, { ecc: true, label: spec.name }).root),
     levers: threeTypes.Object3D[] = [...latches.children].map((p) => settled(p));
   root.name = `server memory ${k}`;
   root.add(body, latches);
@@ -71,8 +74,31 @@ function stick(k: number, near?: closeupTypes.NearHost): movingTypes.Part {
   };
 }
 
-/** What the memory is built with: the art of its dies, and who hears of a model that is new. */
+/** Sticks of one kind at the processor `c`, by their numbers: one set of copies. */
+interface StickSet {
+  c: number;
+  ks: number[];
+  visual: string | undefined;
+}
+/** The sticks in sets: one for each processor, and one more for each other kind of stick it has. */
+function setsOf(visuals: readonly (string | undefined)[] = []): StickSet[] {
+  const sets: StickSet[] = [];
+  for (const k of DIMMS.keys()) {
+    const c = Math.floor(k / SET),
+      visual = visuals[k],
+      mine = sets.find((s) => s.c === c && s.visual === visual);
+    if (mine) {
+      mine.ks.push(k);
+    } else {
+      sets.push({ c, ks: [k], visual });
+    }
+  }
+  return sets;
+}
+
+/** What the memory is built with: which stick is in each socket (`tiers.ts`), the art of its dies, and who hears of a model that is new. */
 interface MemoryFit {
+  visuals?: readonly (string | undefined)[] | undefined;
   near?: closeupTypes.NearHost | undefined;
   prepare?: nearTypes.Prepare | undefined;
   made: (part: movingTypes.Part, k: number) => void;
@@ -81,8 +107,9 @@ interface MemoryFit {
 export class Memory {
   /** In board space. */
   readonly root = new Group();
-  /** The sticks at rest, a set for each processor. */
+  /** The sticks at rest, by set. */
   readonly rows: readonly Copies[];
+  private readonly sets: readonly StickSet[];
   private readonly own: (movingTypes.Part | null)[] = DIMMS.map(() => null);
   private readonly nears: readonly Near[];
   private at: readonly number[] = DIMMS.map(() => 0);
@@ -90,13 +117,12 @@ export class Memory {
   private readonly waits = new Map<number, () => boolean>();
 
   constructor(private readonly o: MemoryFit) {
-    const model = settled(stick(0).root),
-      from = DIMMS[0] ?? 0,
-      spots = DIMMS.map((x) => new Matrix4().makeTranslation(mm(x - from), 0, 0));
-    this.rows = Array.from(
-      { length: DIMMS.length / SET },
-      (_, c) => new Copies(`server memory of ${c}`, model, spots.slice(c * SET, (c + 1) * SET)),
-    );
+    this.sets = setsOf(o.visuals);
+    this.rows = this.sets.map(({ c, ks, visual }) => {
+      const from = DIMMS[0] ?? 0,
+        spots = ks.map((k) => new Matrix4().makeTranslation(mm((DIMMS[k] ?? 0) - from), 0, 0));
+      return new Copies(`server memory of ${c}`, settled(stick(0, visual).root), spots);
+    });
     this.nears = DIMMS.map((_, k) => {
       const { x, y, w, h } = dimmRect(k),
         low = new Vector3(x, -y - h, TOP_Z),
@@ -114,7 +140,7 @@ export class Memory {
   /** What an overlay lights: the sets at rest, and the sticks with a model of their own, each by the number of a stick. */
   glows(): { k: number; root: threeTypes.Object3D }[] {
     return [
-      ...this.rows.map((r, c) => ({ k: c * SET, root: r.root })),
+      ...this.rows.map((r, i) => ({ k: this.sets[i]?.ks[0] ?? 0, root: r.root })),
       ...this.own.flatMap((p, k) => (p ? [{ k, root: p.root }] : [])),
     ];
   }
@@ -149,7 +175,7 @@ export class Memory {
       wanted = u > 0 || this.nears[k]?.on === true;
     let part = this.own[k];
     if (wanted && !part) {
-      part = stick(k, this.o.near);
+      part = stick(k, this.o.visuals?.[k], this.o.near);
       this.own[k] = part;
       this.root.add(part.root);
       this.o.made(part, k);
@@ -164,7 +190,12 @@ export class Memory {
       part.root.visible = apart;
       part.pose(u);
     }
-    this.rows[Math.floor(k / SET)]?.show(k % SET, !apart);
+    for (const [i, { ks }] of this.sets.entries()) {
+      const n = ks.indexOf(k);
+      if (n !== -1) {
+        this.rows[i]?.show(n, !apart);
+      }
+    }
   }
 }
 

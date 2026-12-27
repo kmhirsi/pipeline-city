@@ -167,3 +167,16 @@ describe('the operating system tiles and the installed memory', () => {
     expect(ladderFor(s, 'os').find((r) => r.specId === 'os1')?.warn).toBeUndefined();
   });
 });
+
+describe('a spare part of a server, seen from a PC', () => {
+  it('waits for a server and can be bought again: that no PC slot takes it is no fault', () => {
+    const spare = { id: 'i1', spec: 'rams1', kind: 'ram' as const, name: 'rams1', freeSlots: [], swapSlots: [] };
+    const s = snap({
+      inventory: [{ ...spare, installable: false, reason: 'No slot takes it', sellPrice: 0 }],
+      purchases: [{ id: 'rams1', name: 'rams1', kind: 'ram', price: 100, affordable: true }],
+    });
+    const rung = ladderFor(s, 'ram', 'server').find((r) => r.specId === 'rams1');
+    expect(rung?.reason).toMatch(/^In your inventory: open a server/u);
+    expect(rung?.more).toBeDefined();
+  });
+});

@@ -4,8 +4,11 @@
 import { Group } from 'three';
 import { materialsOf } from '@/core/render/three/nodes';
 import { seeThrough } from '@/core/render/three/pick';
+import type { KeyLook } from '../usbkey/kinds';
+import { keyModel } from '../usbkey/model';
 import { envelope } from './envelope';
-import { keyModel } from './heap';
+
+const ANY: KeyLook = { form: 'slim', kind: 'other', no: 0 };
 
 /** Its materials blend, as a key's that fades (`carry.ts`): that is another program. */
 function blend(g: Group): Group {
@@ -19,7 +22,7 @@ function blend(g: Group): Group {
 export function keyPrograms(): Group {
   const g = new Group();
   g.name = 'key programs';
-  g.add(keyModel('#ffffff'), blend(keyModel('#ffffff')), envelope().env);
+  g.add(keyModel(ANY), blend(keyModel(ANY)), envelope().env);
   g.traverse(seeThrough);
   g.visible = false;
   return g;

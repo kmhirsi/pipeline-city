@@ -7,7 +7,7 @@ import { assert, describe, expect, it } from 'vitest';
 import * as audioDirector from './director';
 import { MIX } from './mixTokens';
 
-type LoopId = 'amb_room_city_loop' | 'amb_machine_hum_loop';
+type LoopId = 'amb_room_city_loop' | 'amb_machine_hum_loop' | 'amb_rack_hum_loop' | 'amb_aircon_loop';
 
 /** The snapshot fields the ambience rules read. */
 interface AmbSnap {
@@ -38,11 +38,15 @@ function fakeBackend() {
     stopLoop(id: LoopId, fadeOutMs: number) {
       calls.push({ kind: 'loop', id, op: 'stop', fadeOutMs });
     },
-    setHum(gainDb: number, rate: number, smoothMs: number) {
+    setLoop(id: string, { gainDb, rate }: { gainDb: number; rate: number }, smoothMs: number) {
+      expect(id).toBe('amb_machine_hum_loop');
       calls.push({ kind: 'hum', gainDb, rate, smoothMs });
     },
-    duckHum(gainDb: number, fadeMs: number) {
-      calls.push({ kind: 'humDuck', gainDb, fadeMs });
+    // (the loops of the racks dip with the clock too, playing or not: rackAmbience.test.ts)
+    dipLoop(id: string, gainDb: number, fadeMs: number) {
+      if (id === 'amb_machine_hum_loop') {
+        calls.push({ kind: 'humDuck', gainDb, fadeMs });
+      }
     },
   };
   return {

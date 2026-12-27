@@ -13,7 +13,9 @@ import { RoomOffer } from './RoomOffer';
 import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
 import { StatCard } from './StatCard';
-import { kindOf } from './picker';
+import { ShopSides } from './ShopSide';
+import { kindOf, sideOf } from './picker';
+import type * as pickerTypes from './picker';
 import { closeShop, shopFocus, shopOpen } from '@/core/ui/state';
 import * as shopData from './shopdata';
 
@@ -32,9 +34,11 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const [kind, setKind] = useState<shopData.ShopKind | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [view3d, setView3d] = useState(true);
-  const all = open ? shopData.shopFor(s) : [];
+  const [side, setSide] = useState<pickerTypes.ShopSide | null>(null);
+  const shownSide = side ?? sideOf(s);
+  const all = open ? shopData.shopFor(s, shownSide) : [];
   const focus = shopFocus.value;
-  useShopFocus({ open, focus, s, all, setKind, setPicked, setView3d });
+  useShopFocus({ open, focus, s, all, setKind, setPicked, setView3d, setSide });
   const sections = kind ? all.filter((x) => x.kind === kind) : all;
   const flat = sections.flatMap((x) => x.items.map((i) => i.specId));
   const shown = picked !== null && flat.includes(picked) ? picked : (flat[0] ?? null);
@@ -48,17 +52,25 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
     setKind(k);
     setPicked(null);
   };
+  const sides = shopData.sellsServers(s) ? (
+    <ShopSides
+      side={shownSide}
+      pick={(x) => {
+        setSide(x);
+        pickKind(null);
+      }}
+    />
+  ) : null;
   return (
     <ShopLayout
       s={s}
       kind={kind}
       all={all}
-      sections={sections}
       shown={shown}
       view3d={view3d}
       setView3d={setView3d}
-      setPicked={setPicked}
       pickKind={pickKind}
+      list={<ShopList sections={sections} shown={shown} setPicked={setPicked} sides={sides} />}
     />
   );
 }
@@ -67,21 +79,19 @@ function ShopLayout({
   s,
   kind,
   all,
-  sections,
+  list,
   shown,
   view3d,
   setView3d,
-  setPicked,
   pickKind,
 }: {
   s: Snapshot;
   kind: shopData.ShopKind | null;
   all: ReturnType<typeof shopData.shopFor>;
-  sections: ReturnType<typeof shopData.shopFor>;
+  list: JSX.Element;
   shown: string | null;
   view3d: boolean;
   setView3d: (v: boolean) => void;
-  setPicked: (id: string) => void;
   pickKind: (k: shopData.ShopKind | null) => void;
 }) {
   const shownKind = shown !== null && shown !== '' ? kindOf(shown, s) : null;
@@ -106,7 +116,7 @@ function ShopLayout({
         <ShopHead s={s} all={all} />
         <div class="shop-body k-win-body">
           <ShopRail kind={kind} all={all} pickKind={pickKind} />
-          <ShopList sections={sections} shown={shown} setPicked={setPicked} />
+          {list}
           <ShopDetail s={s} shown={shown} shownKind={shownKind} view3d={view3d} setView3d={setView3d} />
         </div>
       </div>
@@ -175,13 +185,16 @@ function ShopList({
   sections,
   shown,
   setPicked,
+  sides,
 }: {
   sections: ReturnType<typeof shopData.shopFor>;
   shown: string | null;
   setPicked: (id: string) => void;
+  sides: JSX.Element | null;
 }) {
   return (
     <div class="shop-list">
+      {sides}
       {sections.map((sec) => (
         <section key={sec.kind} class="shop-sec" aria-label={sec.label}>
           <h3>

@@ -306,6 +306,15 @@ def level_up(key_pc):
     place(x, glint(hz(root + 36), 0.25, 0.15), 0.32)
     return echo_tail(x, gain_db=-14)
 
+def battery_beep(o):
+    """Two short tones of a small buzzer, rounded: it may sound for half an hour, so no edge and no octave over 2 kHz to speak of."""
+    x = mono(0.5)
+    for at in (0.0, 0.17):
+        t = np.arange(int(0.10 * SR)) / SR; f = hz(deg(FL(o), 4))
+        b = (np.sin(2 * np.pi * f * t) + 0.16 * np.sin(4 * np.pi * f * t) + 0.05 * np.sin(6 * np.pi * f * t)) * np.sin(np.pi * np.clip(t / 0.10, 0, 1)) ** 0.7
+        place(x, b * (0.7 if at else 0.6), at)
+    return x
+
 # Recordings took their place (gen_organic.py). They are still rendered, not written: the noise of the cues after them comes out of one random stream.
 RETIRED = {"cable_connect", "cable_disconnect", "cable_unplugged", "key_plug", "key_eject", "power_on", "power_off"}
 
@@ -323,5 +332,8 @@ if __name__ == "__main__":
         x = small_room(level_up(pc), 0.12)
         rows.append(save("sfx", f"level_up__{k}", x, TARGETS["sfx.stinger"], dict(id="level_up", family="milestone", level="sfx.stinger",
                          pitched=True, root=k, trigger="note kind 'level' / levelUp signal; play the file of the NEW key on the next bar line, rate 1.0")))
+    for rname, off in ROOTS.items():   # (last: the cues before it keep their noise)
+        rows.append(save("sfx", f"battery_beep__{rname}", small_room(battery_beep(off), 0.10), TARGETS["sfx.soft"], dict(id="battery_beep", family="rack", level="sfx.soft",
+                         pitched=True, root=rname, trigger="a battery supply of a rack carries its load on its cells (ambience of the racks: seldom, and more often when they are nearly empty)")))
     json.dump(rows, open(os.path.join(HERE, "manifest_sfx.json"), "w"), indent=1)
     print(len(rows), "sfx files")

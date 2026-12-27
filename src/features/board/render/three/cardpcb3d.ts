@@ -1,8 +1,10 @@
+/* oxlint-disable import/max-dependencies -- each kind of card brings its own outline and edge */
 // A card's PCB on edge: the part with the 2D art, the finger tab, the part past the 2D edge and the lanes' capacitors (card3d.ts).
 import type * as threeTypes from 'three';
 import { rectBox } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { isPassiveCard } from '../cardform';
 import { transmitCaps } from './cardcaps3d';
 import * as spec from './cardspec3d';
 import { pcieTab } from './cardtab3d';
@@ -65,8 +67,8 @@ export function cardPcb(g: PcbGroups, c: cardtypes.CardPlace): threeTypes.MeshSt
   pcieTab(g.lying, { x: tab.x, w: tab.w, y0, Z }, pcbM);
   g.flatOnly.add(rectBox(strip, Z - spec.PCB_T + 2, Z - 2, pcbM));
   g.fades.add(slab(kind, { x: x0, y: south, w, h: end - south }, pcbM));
-  // (an AI card's PCB runs the shroud's length; a GPU's ends short of its cooler, which runs on past it)
-  if (kind === 'npu' && xe > x1) {
+  // (an AI card's PCB and a server card's run the shroud's length; a GPU's ends short of its cooler, which runs on past it)
+  if ((kind === 'npu' || isPassiveCard(c.visual)) && xe > x1) {
     g.fades.add(slab(kind, { x: x1, y: y0, w: xe - x1, h: end - y0 }, pcbM));
   }
   // (a NIC's routed copper puts its own capacitors on the solder side, on side A's lines: niccopper.ts)

@@ -29,6 +29,8 @@ interface Row {
 }
 export interface BoardPlan {
   coils: readonly Spot[];
+  /** A coil's body, where it is not the first board's. */
+  coil?: { w: number; d: number; h: number; value: string };
   /** The power stages by their coils: all one chip. */
   stages: readonly Spot[];
   cans: readonly Spot[];
@@ -135,11 +137,13 @@ const deepPart: BoardPlan = {
 const phases = (cx: number, n: number): number[] => each(n, (k) => cx - 26 + (k * 52) / (n - 1)),
   beside = (y: number): Spot[] => CPUS.flatMap((cx) => [-1, 1].map((s): Spot => [cx + s * BESIDE, y]));
 
-/** The regulators round the two processors and their memory. */
-function regulators(): Pick<BoardPlan, 'coils' | 'stages' | 'cans'> {
+/** The regulators round the two processors and their memory. The second board has more of them, each smaller. */
+function regulators(second: boolean): Pick<BoardPlan, 'coils' | 'coil' | 'stages' | 'cans'> {
+  const at = (cx: number): number[] => (second ? each(10, (k) => cx - 33.3 + k * 7.4) : phases(cx, 6));
   return {
-    coils: [...CPUS.flatMap((cx) => phases(cx, 6).map((x): Spot => [x, VRM.rear])), ...beside(VRM.memory)],
-    stages: [...CPUS.flatMap((cx) => phases(cx, 6).map((x): Spot => [x, VRM.stages])), ...beside(VRM.memory - 9)],
+    coils: [...CPUS.flatMap((cx) => at(cx).map((x): Spot => [x, VRM.rear])), ...beside(VRM.memory)],
+    ...(second ? { coil: { w: 6.4, d: 8.4, h: 4.6, value: 'R10' } } : {}),
+    stages: [...CPUS.flatMap((cx) => at(cx).map((x): Spot => [x, VRM.stages])), ...beside(VRM.memory - 9)],
     cans: CPUS.flatMap((cx) =>
       phases(cx, 8).flatMap((x): Spot[] => [
         [x, 88],
@@ -149,9 +153,24 @@ function regulators(): Pick<BoardPlan, 'coils' | 'stages' | 'cans'> {
   };
 }
 
+/** The chips that run the server and its network: on the second board one larger chip has its memory inside, and has two flash chips (one is the spare). */
+const keepers = (y0: number, second: boolean): Chip[] =>
+  second
+    ? [
+        { x: 66, y: y0 + 44, w: 27, d: 27, h: 2.2, lines: ['BMC', '2700', 'DDR5 IN'] },
+        ...[38, 54].map((y): Chip => ({ x: 90, y: y0 + y, w: 8, d: 6, h: 1.4, lines: ['FLASH'], legs: 5 })),
+        { x: 24, y: y0 + 40, w: 13, d: 13, h: 1.2, lines: ['25G PHY'] },
+      ]
+    : [
+        { x: 66, y: y0 + 44, w: 21, d: 21, h: 1.8, lines: ['BMC', '2600'] },
+        { x: 88, y: y0 + 38, w: 8, d: 12, h: 1.1, lines: ['DDR4', '512M'] },
+        { x: 88, y: y0 + 54, w: 8, d: 6, h: 1.6, lines: ['FLASH'], legs: 5 },
+        { x: 24, y: y0 + 40, w: 13, d: 13, h: 1.2, lines: ['10G PHY'] },
+      ];
+
 /** The small parts in rows that both boards have; `y0`: the rear edge. */
-const rowsOf = (y0: number): Row[] => [
-  ...ring({ x: 66, y: y0 + 44, w: 21, d: 21 }),
+const rowsOf = (y0: number, second: boolean): Row[] => [
+  ...ring({ x: 66, y: y0 + 44, w: second ? 27 : 21, d: second ? 27 : 21 }),
   ...ring({ x: 24, y: y0 + 40, w: 13, d: 13 }),
   ...CPUS.flatMap((cx): Row[] => [
     { x: cx - 29, y: 94, n: 24, step: 2.5, pkg: '0603' },
@@ -165,17 +184,14 @@ const rowsOf = (y0: number): Row[] => [
 ];
 
 /** What both boards have. */
-const common = (y0: number): BoardPlan => ({
-  ...regulators(),
+const common = (y0: number, second: boolean): BoardPlan => ({
+  ...regulators(second),
   chips: [
-    { x: 66, y: y0 + 44, w: 21, d: 21, h: 1.8, lines: ['BMC', '2600'] },
-    { x: 88, y: y0 + 38, w: 8, d: 12, h: 1.1, lines: ['DDR4', '512M'] },
-    { x: 88, y: y0 + 54, w: 8, d: 6, h: 1.6, lines: ['FLASH'], legs: 5 },
-    { x: 24, y: y0 + 40, w: 13, d: 13, h: 1.2, lines: ['10G PHY'] },
+    ...keepers(y0, second),
     ...CPUS.map((cx): Chip => ({ x: cx - 38, y: 226, w: 7, d: 7, h: 1, lines: ['PWM', '8P'] })),
     { x: 152, y: 226, w: 6, d: 5, h: 1.6, lines: ['HOT', 'SWAP'], legs: 4 },
   ],
-  rows: rowsOf(y0),
+  rows: rowsOf(y0, second),
   pins: [{ x: 16, y: 236, w: 27, d: 5.4, n: 10 }],
   drives: [],
   power: [],
@@ -193,6 +209,7 @@ const common = (y0: number): BoardPlan => ({
 
 /** The parts of both. */
 const joined = (a: BoardPlan, b: BoardPlan): BoardPlan => ({
+  ...a,
   coils: [...a.coils, ...b.coils],
   stages: [...a.stages, ...b.stages],
   cans: [...a.cans, ...b.cans],
@@ -207,10 +224,10 @@ const joined = (a: BoardPlan, b: BoardPlan): BoardPlan => ({
   pads: [...a.pads, ...b.pads],
 });
 
-/** All that stands on the board of a server. */
-export function boardPlan(chassis: Pick<planTypes.Chassis, 'd'>): BoardPlan {
+/** All that stands on the board of a server; `second`: the second board (`tiers.ts`). */
+export function boardPlan(chassis: Pick<planTypes.Chassis, 'd'>, second = false): BoardPlan {
   const y0 = -behind(chassis),
-    all = common(y0);
+    all = common(y0, second);
   return y0 < 0
     ? joined(all, deepPart)
     : {
