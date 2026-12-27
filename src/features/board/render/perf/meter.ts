@@ -5,6 +5,7 @@ import { cpuReading, pushCpu } from './cpuReading';
 import { driveReading } from './driveReading';
 import { gpuReading, newGpuMemory } from './gpuReading';
 import type * as gpuTypes from './gpuReading';
+import { helperReading } from './helperReading';
 import { nicReading } from './nicReading';
 import { ramReading } from './ramReading';
 import type { PerfReading } from './types';
@@ -30,6 +31,7 @@ export class PerfMeter {
     return [
       ...cpuReading(s, cpu),
       ...ramReading(s, cpu),
+      ...s.devices.filter((d) => d.kind === 'helper').map((d) => helperReading(s, d, this.window(d.id))),
       ...s.storage.map((d) => driveReading(s, d, this.window(d.deviceId))),
       ...s.devices.filter((d) => d.kind === 'gpu').map((d) => gpuReading(s, d, this.card(d.id))),
       ...portsOf(s).map((d) => nicReading(s, d, this.window(d?.id ?? 'lan'))),

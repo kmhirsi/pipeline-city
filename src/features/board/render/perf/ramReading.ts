@@ -43,9 +43,9 @@ function peakBytes(e: EngineConfig): number | null {
 
 const rowsOf = (w: CounterWindow): number => w.grew('rowHits') + w.grew('rowEmpty') + w.grew('rowConflicts');
 
-/** Bytes fetched in the window. The unpipelined engine has no DRAM model: every miss of its only cache goes to the memory. */
+/** Bytes fetched in the window. The unpipelined engine has no DRAM model: every miss of its only cache that the cache module did not answer goes to the memory. */
 const bytesOf = (w: CounterWindow, e: EngineConfig): number =>
-  lineOf(e) * (e.kind === 'unpipelined' ? w.grew('cacheMisses') : rowsOf(w));
+  lineOf(e) * (e.kind === 'unpipelined' ? Math.max(0, w.grew('cacheMisses') - w.grew('moduleHits')) : rowsOf(w));
 
 function details(s: Snapshot, w: CounterWindow, wait: number): PerfMetric[] {
   const filled = s.ram?.filled ?? [];
