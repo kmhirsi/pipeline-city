@@ -1,5 +1,5 @@
 /* oxlint-disable import/max-dependencies -- the PC's cards, their slots and their motion on a board of the server */
-// A server's riser (docs/render/rack.md "The riser"): a board that stands on the mainboard and turns the card slots on their side, so that the PC's own cards
+// A server's riser (docs/render/rack.md "Inside a server"): a board that stands on the mainboard and turns the card slots on their side, so that the PC's own cards
 // lie flat in a server. It comes out with its cards on it; then a card comes out of it by the PC's own motion (`buildmotion.ts`). New: the riser and its frame.
 import { Group } from 'three';
 import type * as threeTypes from 'three';

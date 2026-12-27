@@ -1,5 +1,5 @@
 /* oxlint-disable import/max-dependencies -- where the PC's cards, blanks and slots meet a server */
-// Where a card stands in a server (docs/render/rack.md "The riser"): the PC's cards, blanks and slots are built in the PC's board space, on its first slot; here is
+// Where a card stands in a server (docs/render/rack.md "Inside a server"): the PC's cards, blanks and slots are built in the PC's board space, on its first slot; here is
 // the group that lays that space on a slot of the riser. The card's bracket is in the server's rear wall.
 import { Group, Matrix4, Vector3 } from 'three';
 import type * as threeTypes from 'three';

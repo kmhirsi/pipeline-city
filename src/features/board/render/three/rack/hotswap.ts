@@ -1,5 +1,5 @@
 /* oxlint-disable import/max-dependencies -- the drives, the supplies and their lights, in one place */
-// What comes out of a server that runs, without its lid (docs/render/rack.md "The parts"): the sixteen drives in front and the two supplies at the rear, with
+// What comes out of a server that runs, without its lid (docs/render/rack.md "Inside a server"): the sixteen drives in front and the two supplies at the rear, with
 // their lights. Until one moves, only its face is built: the sixteen faces are one set of copies, a supply is its rear end.
 import { Box3, Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';

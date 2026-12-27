@@ -15,7 +15,7 @@ export interface ServerState {
   power: 'off' | 'standby' | 'on';
   /** The light that finds the server among others. */
   find: boolean;
-  /** Something needs a person: the health light goes red. */
+  /** Something needs a person: the health light blinks amber. */
   fault: boolean;
   /** West to east: how fast (0 to 1), and whether it failed (it stands still). */
   fans: readonly { speed: number; failed: boolean }[];
