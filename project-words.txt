@@ -1666,3 +1666,7 @@ netplugs
 panelleads
 rearlanes
 testbends
+chipdies
+cpudie
+serverdies
+memlight

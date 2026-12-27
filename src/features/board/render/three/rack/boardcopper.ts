@@ -12,8 +12,8 @@ type Pt = readonly [x: number, y: number];
 type Line = readonly Pt[];
 
 /** A signal's width, the space between two of a bus, a via's ring and its drill, the pitch of the vias that stitch the pour (mm). */
-const WIDE = 0.3,
-  THICK = 0.9,
+export const WIDE = 0.3;
+const THICK = 0.9,
   PITCH = 0.95,
   VIA = 0.32,
   DRILL = 0.15,
@@ -25,25 +25,24 @@ const HALF = SOCKET.w / 2 - 1,
 
 const each = <T>(n: number, make: (k: number) => T): T[] => Array.from({ length: n }, (_, k) => make(k));
 
-/** From a processor to its four slots: every other lane goes on under the near slot to the far one. */
-const memoryLanes = (): Line[] =>
-  CPUS.flatMap((c, k) =>
-    each(4, (o) => o).flatMap((o) => {
-      const slot = DIMMS[4 * k + o] ?? c,
-        edge = c + Math.sign(slot - c) * HALF,
-        far = o === 0 || o === 3 ? 1 : 0;
-      return each(Math.floor(REACH / PITCH), (i): Line => {
-        const y = SINK.y - REACH + (2 * i + far) * PITCH;
-        return [
-          [edge, y],
-          [slot, y],
-        ];
-      });
-    }),
-  );
+/** The lanes from its processor to the memory slot `n`: every other lane goes on under the near slot to the far one. */
+export function stickLanes(n: number): Line[] {
+  const c = CPUS[Math.floor(n / 4)] ?? CPUS[0],
+    slot = DIMMS[n] ?? c,
+    edge = c + Math.sign(slot - c) * HALF,
+    far = n % 4 === 0 || n % 4 === 3 ? 1 : 0;
+  return each(Math.floor(REACH / PITCH), (i): Line => {
+    const y = SINK.y - REACH + (2 * i + far) * PITCH;
+    return [
+      [edge, y],
+      [slot, y],
+    ];
+  });
+}
+const memoryLanes = (): Line[] => DIMMS.flatMap((_, n) => stickLanes(n));
 
-/** Between the processors: what shows of their link, from the slots of one to the slots of the other. */
-const linkLanes = (): Line[] =>
+/** Between the processors: what shows of their link, from the slots of the first to the slots of the second. */
+export const linkLanes = (): Line[] =>
   each(40, (i): Line => {
     const y = SINK.y + (i - 19.5) * PITCH;
     return [

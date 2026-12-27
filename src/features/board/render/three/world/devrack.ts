@@ -8,6 +8,7 @@ import { mat } from '@/core/render/three/materials';
 import { isMesh } from '@/core/render/three/nodes';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
 import { builtinTheme } from '@/core/render/theme';
+import type { Snapshot } from '@/worker/protocol';
 import { STEEL } from '@/features/room/render/three/palette';
 import { DESK_D, DESK_TOP, FLOOR_Y, PED, RACK_SPOT, packWest } from '@/features/room/render/three/roomplan';
 import { ArtSet } from '../artset3d';
@@ -21,6 +22,7 @@ import { Player, isPlaying } from '../rack/player';
 import { CARDS } from '../rack/plays';
 import { shutPose } from '../rack/poses';
 import type * as posesTypes from '../rack/poses';
+import { ServerDies } from '../rack/serverdies';
 import { runningState } from '../rack/state';
 import type * as stateTypes from '../rack/state';
 import { makeVeil } from '../air/ribbons';
@@ -41,6 +43,8 @@ export interface RackPose {
   overlay?: stateTypes.ServerState['overlay'];
   /** How hard the servers work (0 to 1). */
   work?: number;
+  /** A server's snapshot, asked for on each picture: the server's processors at work. */
+  feed?: () => Snapshot | null;
   server?: number;
   out?: number;
   lid?: boolean;
@@ -71,6 +75,7 @@ interface Stood {
   kind: keyof typeof RACKS;
   player: Player | null;
   veil: threeTypes.Mesh | null;
+  live?: { dies: ServerDies; feed: () => Snapshot | null };
   last: number;
 }
 
@@ -184,6 +189,8 @@ function tick(w: World, me: Stood): void {
   gear.see(stage.camera, stage.H);
   me.art.frame(stage.camera, stage.H);
   me.programs.step();
+  me.live?.dies.show(me.live.feed());
+  me.live?.dies.frame({ cam: stage.camera, H: stage.H }, { dt, paused: false, dpr: devicePixelRatio });
   stage.demand.ask();
   requestAnimationFrame(() => {
     tick(w, me);
@@ -254,6 +261,11 @@ export function standRack(w: World, pose: RackPose | null = {}): Standing | null
   s.rack.pose(server, { ...shutPose(), slide: out, lid: Number(lid), ...pose.pose });
   s.player = isPlaying(play) ? new Player(s.rack, { name: play, k: server, chassis: RACKS[s.kind].chassis }) : null;
   showState(w, s, pose);
+  const fed = s.rack.servers[server],
+    { feed } = pose;
+  if (fed && feed) {
+    s.live = { dies: new ServerDies(fed), feed };
+  }
   // (Low: the machine's own materials, so the rack brings no program of its own)
   cheap(w, s.rack.root);
   w.stage.shadows.reset();

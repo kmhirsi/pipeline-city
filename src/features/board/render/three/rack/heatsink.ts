@@ -167,7 +167,7 @@ const bodyParts = mould((L: kitTypes.Looks) => {
 });
 
 /** The heatsink of the processor `k`. */
-export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Part {
+export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Clear {
   const shared = bodyParts(L),
     [body, paste] = [shared.body.clone(), shared.paste.clone()],
     root = new Group(),

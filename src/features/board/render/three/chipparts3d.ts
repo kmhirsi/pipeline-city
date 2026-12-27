@@ -14,10 +14,12 @@ import { tpmGeo, tpmParts } from '@/features/tpm/render/tpmlayout';
 import { helperGeo, helperKind } from '@/features/helper/render/helpergeo';
 import { helperParts } from '@/features/helper/render/helperparts';
 import type { Face } from './chipface3d';
+import { placeOf } from './chipscene3d';
 
 /** What the machine holds that the faces' parts come from. */
 export interface PartSources {
-  cpuSpec: CpuSpec | null;
+  /** The processors that run, by the place of their socket. */
+  cpus: Map<number, CpuSpec>;
   routerGeo: routerTypes.RouterGeo | null;
   cards: Map<string, { visual: string; origin: { x: number; y: number } }>;
   tpms: Map<string, { visual: string; hdr: Rect }>;
@@ -36,11 +38,12 @@ const part = (id: string, rect: Rect, min: number): HitPart => ({ id, rect, min 
 
 const inSlot = <T>(map: Map<string, T>, f: Face): T | undefined => (f.slot === undefined ? undefined : map.get(f.slot));
 
-function dieHits({ cpuSpec }: PartSources): HitPart[] {
-  if (!cpuSpec) {
+function dieHits({ cpus }: PartSources, f: Face): HitPart[] {
+  const cpu = cpus.get(placeOf(f.slot));
+  if (!cpu) {
     return [];
   }
-  return planOf(cpuSpec)
+  return planOf(cpu)
     .blocks.filter((b) => b.kind !== 'stage')
     .map((b) => part(`cpu.${b.kind}`, b.rect, DEVICE_LOD.die.hover));
 }

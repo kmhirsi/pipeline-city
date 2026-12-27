@@ -3,6 +3,7 @@
 // a large land grid socket: a load plate held by three screws, a frame of rails under it, the package in a carrier that slides in the rails.
 import { Group, Object3D } from 'three';
 import type * as threeTypes from 'three';
+import { ownMaterials } from '@/core/render/three/artlod';
 import { rectBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { badgeTex, brushed, decal, screws, shapeOf, slab, tex, tiled } from '../casekit3d';
@@ -149,8 +150,10 @@ function spreader(): Group {
 }
 
 /** A processor's parts the live die needs (docs/render/rack.md "The die"). */
-interface Processor extends movingTypes.Part {
+export interface Processor extends movingTypes.Part {
   lid: threeTypes.Object3D;
+  /** All of it that is not the die: an overlay lights it. */
+  shell: Group;
   /** Where the die goes: the middle of the substrate's top, z off the board, `userData.size` its room in units. */
   die: Object3D;
 }
@@ -177,6 +180,14 @@ const packageParts = mould((L: kitTypes.Looks) => {
     ),
     mm(0.9),
   );
+  // (what the lid covers: the die's own capacitors, over and under it)
+  passives(
+    body,
+    [-27, -24, -21, 21, 24, 27].flatMap((y) =>
+      passiveRow({ x: -mm(18), y: mm(y), n: 17, step: mm(2.25), pkg: '0402', turn: true }),
+    ),
+    mm(0.9),
+  );
   const slide = mat(0x2a_6f_80, { roughness: 0.5 }),
     wide = PACKAGE.w + 4,
     long = PACKAGE.d + 6,
@@ -192,13 +203,17 @@ export function processor(k: number, L: kitTypes.Looks): Processor {
     shared = packageParts(L),
     [rails, body, lid] = [shared.rails.clone(), shared.body.clone(), shared.lid.clone()],
     carrier = new Group(),
+    shell = new Group(),
     die = new Object3D(),
     midY = -mm(SINK.y - HINGE_Y);
+  // (it fades off its die, and the other processor's does not)
+  ownMaterials(lid);
   die.name = `server cpu die ${k}`;
   die.position.z = mm(0.9);
   die.userData['size'] = { w: mm(44), h: mm(56) };
   carrier.position.y = midY;
-  carrier.add(body, lid, die);
+  shell.add(body, lid);
+  carrier.add(shell, die);
   root.add(rails, carrier);
   const part = partOf(root, PROCESSOR, {
     anchors: [carrier, lid],
@@ -210,5 +225,5 @@ export function processor(k: number, L: kitTypes.Looks): Processor {
       carrier.position.set(0, midY - mm(p.slide), mm(p.rise));
     },
   });
-  return { ...part, lid, die };
+  return { ...part, lid, shell, die };
 }

@@ -3,9 +3,11 @@
 // supplies), and all that comes off, each part from its own file. It is built in steps: a server that starts to slide out builds it a little a picture.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import type { CpuSpec } from '@/features/board/sim/specs';
 import type * as closeupTypes from '../showcase/closeup';
 import { laid } from './boardkit';
 import type { ServerCard } from './cardspot';
+import { CpuDie } from './cpudie';
 import { fanModule, fanWall } from './fanwall';
 import { guide } from './guide';
 import { heatsink } from './heatsink';
@@ -44,7 +46,7 @@ interface Parts {
   shell: Group;
   guide: movingTypes.Clear;
   riser: riserTypes.Riser;
-  heatsink: movingTypes.Part[];
+  heatsink: movingTypes.Clear[];
   plate: movingTypes.Part[];
   cpu: ReturnType<typeof processor>[];
   memory: Memory;
@@ -57,11 +59,21 @@ export class Inside {
   readonly roots: readonly Group[];
   /** What each heatsink hides: the processor under it, with its load plate. */
   private readonly under: readonly Group[];
+  /** The two processors' dies. */
+  readonly dies: readonly CpuDie[];
+  /** How far each heatsink has made way for the die under it, and the guide for both (0 to 1); how much of the guide an overlay leaves. */
+  private readonly clear = [0, 0];
+  private guided = 1;
+  private at: posesTypes.ServerPose | null = null;
 
-  constructor(readonly parts: Parts) {
+  constructor(
+    readonly parts: Parts,
+    near?: closeupTypes.NearHost,
+  ) {
     const { plate, cpu, heatsink: sinks, memory, guide: cover, riser, fan } = parts,
       onBoard = laid(),
       loose = new Group();
+    this.dies = cpu.map((c) => new CpuDie(c, near));
     this.under = cpu.map((c, k) => {
       const g = new Group(),
         p = plate[k];
@@ -76,6 +88,16 @@ export class Inside {
   /** Is the lid off it? */
   get shown(): boolean {
     return this.roots[0]?.visible === true;
+  }
+
+  /** The processors by socket: null for an empty one, none given for one that no game knows of. */
+  wear(cpus: readonly (CpuSpec | null)[]): void {
+    for (const [k, d] of this.dies.entries()) {
+      const cpu = cpus[k];
+      if (cpu !== undefined) {
+        d.wear(cpu);
+      }
+    }
   }
 
   /** What turns by itself. */
@@ -97,9 +119,9 @@ export class Inside {
 
   /** The parts at their poses. Returns the anchors under which something came or went. */
   pose(at: posesTypes.ServerPose): threeTypes.Object3D[] {
-    const { parts, under } = this,
-      { riser, memory } = parts,
-      changed: threeTypes.Object3D[] = [];
+    const { parts } = this,
+      { riser, memory } = parts;
+    this.at = at;
     for (const g of this.roots) {
       g.visible = at.lid > 0;
     }
@@ -113,26 +135,48 @@ export class Inside {
         p.pose(at[name][k] ?? 0);
       }
     }
+    memory.pose(at.dimm);
+    return [...this.uncover(), ...memory.rows.filter((r) => r.moved()).map((r) => r.root)];
+  }
+
+  /** An overlay leaves `a` of the guide (0 to 1). */
+  veil(a: number): void {
+    this.guided = a;
+    this.uncover();
+  }
+
+  /** What stands over each processor, as solid as the camera leaves it; one that a hand moves stays whole. Returns the anchors under which something came or went. */
+  private uncover(): threeTypes.Object3D[] {
+    const { parts, under, clear, at } = this,
+      changed: threeTypes.Object3D[] = [];
+    parts.guide.dim(this.guided * (at?.guide === 0 ? 1 - Math.max(...clear) : 1));
     for (const [k, g] of under.entries()) {
-      const bare = (at.heatsink[k] ?? 0) > 0;
+      const off = at?.heatsink[k] ?? 0,
+        gone = off === 0 ? (clear[k] ?? 0) : 0,
+        bare = off > 0 || gone > 0;
+      parts.heatsink[k]?.dim(1 - gone);
       if (bare !== g.visible) {
         g.visible = bare;
         changed.push(...[parts.cpu[k], parts.plate[k]].flatMap((p) => p?.anchors ?? []));
       }
     }
-    memory.pose(at.dimm);
-    return [...changed, ...memory.rows.filter((r) => r.moved()).map((r) => r.root)];
+    return changed;
   }
 
-  /** The sticks and the cards near the camera show their dies. */
-  see(view: nearTypes.View): void {
+  /** The processors, the sticks and the cards near the camera show their dies. Returns the anchors under which something came or went. */
+  see(view: nearTypes.View): threeTypes.Object3D[] {
     const { memory, riser } = this.parts;
-    if (this.shown) {
-      memory.see(view);
-      for (const c of riser.cards) {
-        c?.see(view);
-      }
+    if (!this.shown) {
+      return [];
     }
+    memory.see(view);
+    for (const c of riser.cards) {
+      c?.see(view);
+    }
+    for (const [k, d] of this.dies.entries()) {
+      this.clear[k] = d.see(view);
+    }
+    return this.uncover();
   }
 }
 
@@ -200,5 +244,5 @@ export function* insideSteps(
       make(k);
     }
   }
-  return new Inside(parts);
+  return new Inside(parts, near);
 }

@@ -3,9 +3,10 @@
 // model when it first moves (`pose`), the inside when the lid first does. `show` gives it its state, `frame` lets time go by.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
-import { FanMotor } from '@/core/render/fanmotor';
+import type { CpuSpec } from '@/features/board/sim/specs';
 import type * as closeupTypes from '../showcase/closeup';
 import { cableArm } from './arm';
+import { laid } from './boardkit';
 import type * as cardspotTypes from './cardspot';
 import { shellOf } from './chassis';
 import { earScrews } from './front';
@@ -22,13 +23,12 @@ import { Overlay } from './overlay';
 import type * as overlayTypes from './overlay';
 import { mm } from './plan';
 import type * as planTypes from './plan';
-import { COUNTS, shutPose } from './poses';
+import { shutPose } from './poses';
 import type * as posesTypes from './poses';
+import { Spins } from './spin';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
 
-/** The fans at full speed (radians a second). */
-const SPIN = 38;
 /** The zoom (screen pixels per unit) from which a server builds its inside: it can be taken hold of. */
 const REACH = 0.035;
 /** How long a picture may spend on the inside of a server (ms): a step more than this ends it. */
@@ -39,6 +39,8 @@ export interface ServerFit {
   /** Where its ears stand in the rack's frame (mm). */
   rail?: number;
   cards?: readonly (cardspotTypes.ServerCard | null)[];
+  /** The processors by socket, null for an empty one (`Server.wear` changes them). */
+  cpus?: readonly (CpuSpec | null)[];
   /** The art of the dies: with it the cards, the sticks and the drives show their insides from near, as in the PC. */
   near?: closeupTypes.NearHost;
   /** Links the programs of what is built, before it draws (`near.ts`). */
@@ -48,6 +50,8 @@ export interface ServerFit {
 export class Server {
   /** In the rack's frame: it slides along z. */
   readonly root = new Group();
+  /** In board space: what draws over the board and changes on every picture (`serverdies.ts`). */
+  readonly live = laid();
   /** What the lid covers; null until it is built: a little a picture once the camera has it in reach or it slides out (`frame`), or all of it when the lid moves first. */
   inside: insideTypes.Inside | null = null;
   /** Where each part is now. */
@@ -59,7 +63,8 @@ export class Server {
   private readonly arm: ReturnType<typeof cableArm>;
   private readonly brackets: Group;
   private readonly swap: HotSwap;
-  private readonly motors = Array.from({ length: COUNTS.fan }, () => new FanMotor());
+  private cpus: readonly (CpuSpec | null)[];
+  private readonly spins = new Spins();
   private overlay: Overlay | null = null;
   private state: stateTypes.ServerState = offState();
   private rail: number;
@@ -78,11 +83,13 @@ export class Server {
     const { shell, brackets } = shellOf(L, plan, fit.cards ?? []);
     this.root.name = 'server';
     this.rail = fit.rail ?? 0;
+    this.cpus = fit.cpus ?? [];
+    this.live.name = 'server live';
     this.brackets = brackets;
     this.lidPart = lidOf(L, plan.d);
     this.ears = earScrews(L);
     this.arm = cableArm(L, plan);
-    this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, brackets);
+    this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, brackets, this.live);
     this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near });
     this.pose({});
     this.show(this.state);
@@ -94,13 +101,29 @@ export class Server {
     return this.way / this.plan.pull;
   }
 
+  /** The zoom at the processor that the camera is nearest to (`CpuDie.zoom`). */
+  get zoom(): number {
+    return Math.max(0, ...(this.inside?.dies.map((d) => d.zoom) ?? []));
+  }
+
+  /** The processors in its sockets (null: an empty one). */
+  wear(cpus: readonly (CpuSpec | null)[]): void {
+    this.cpus = cpus;
+    this.inside?.wear(cpus);
+  }
+
   get lid(): Group {
     return this.lidPart.root;
   }
 
   /** What turns or changes by itself: it stays out of the stand-ins. */
   get rotors(): readonly threeTypes.Object3D[] {
-    return [...this.swap.rotors, ...(this.overlay ? [this.overlay.root] : []), ...(this.inside?.rotors ?? [])];
+    return [
+      this.live,
+      ...this.swap.rotors,
+      ...(this.overlay ? [this.overlay.root] : []),
+      ...(this.inside?.rotors ?? []),
+    ];
   }
 
   /** What moves by itself, for the stand-ins. */
@@ -187,6 +210,7 @@ export class Server {
     this.inside = step.value;
     this.steps = null;
     this.root.add(...this.inside.roots);
+    this.inside.wear(this.cpus);
     this.fit.prepare?.(this.inside.roots);
     this.swap.lights.fansAt(this.inside.parts.fan.map((f) => f.lamp));
     return true;
@@ -226,7 +250,7 @@ export class Server {
     }
     this.overlay?.set(state);
     // (the guide would hide what an overlay shows)
-    this.inside?.parts.guide.dim(state.overlay === 'none' ? 1 : 0);
+    this.inside?.veil(state.overlay === 'none' ? 1 : 0);
     return first;
   }
 
@@ -234,7 +258,7 @@ export class Server {
   private glows({ parts: { heatsink, cpu, memory, riser } }: insideTypes.Inside): overlayTypes.Glows[] {
     return [
       ...heatsink.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 0.42 })),
-      ...cpu.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 1 })),
+      ...cpu.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.shell, gain: 1 })),
       ...memory.glows().map(({ k, root }): overlayTypes.Glows => ({ kind: 'memory', k, root, gain: 0.8 })),
       ...riser.cards.flatMap((c, k): overlayTypes.Glows[] => (c ? [{ kind: 'card', k, root: c.root, gain: 0.8 }] : [])),
       ...([0, 1] as const).map((k): overlayTypes.Glows => ({
@@ -250,11 +274,11 @@ export class Server {
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
     this.swap.see(cam, H);
     this.reached ||= this.reach.see({ cam, H });
-    this.inside?.see({ cam, H });
+    this.changed.push(...(this.inside?.see({ cam, H }) ?? []));
     this.overlay?.see(cam, H);
   }
 
-  /** The server at the time `t` (seconds), at work or off: for a view without a game. */
+  /** At the time `t` (seconds), at work or off: a view without a game. */
   run(t: number, on: boolean): void {
     this.show(on ? runningState() : offState());
     this.frame(Math.max(0, t - this.t));
@@ -265,33 +289,11 @@ export class Server {
     this.t += dt;
     this.overlay?.frame(dt);
     this.swap.lights.set(this.state, this.t);
-    this.spin(dt);
+    this.spins.step(dt, this.state, { inside: this.inside, supplies: this.swap.supplies });
     if ((this.reached || this.at.slide > 0) && this.build(BUILD_MS)) {
       this.inside?.pose(this.at);
       return true;
     }
     return false;
-  }
-
-  private spin(dt: number): void {
-    const parts = this.inside?.parts;
-    for (const [k, m] of this.motors.entries()) {
-      const f = this.state.fans[k],
-        speed = m.step(dt, this.state.power === 'on' && f?.failed === false ? f.speed * SPIN : 0),
-        rotor = parts?.fan[k]?.rotor;
-      if (rotor) {
-        rotor.rotation.z -= speed * dt;
-      }
-    }
-    for (const [k, s] of this.swap.supplies.entries()) {
-      if (s && this.state.supplies[k]?.live === true) {
-        s.rotor.rotation.z -= SPIN * 0.7 * dt;
-      }
-    }
-    if (this.state.power === 'on') {
-      for (const s of parts?.riser.cards.flatMap((c) => c?.spins ?? []) ?? []) {
-        s.rotor.rotation.z -= SPIN * 0.6 * dt;
-      }
-    }
   }
 }
