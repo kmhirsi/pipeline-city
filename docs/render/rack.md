@@ -81,14 +81,20 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## From near
 
-- With `ServerFit.near` (`{ art, T }`, an `ArtSet` and the theme) the sticks, the cards and the drives show their dies from near, by the PC's own reveals (`showcase/closeup.ts`). Use one `ArtSet` for a rack: run its `frame` or `look`, and drop it with the rack.
+- With `ServerFit.near` (`{ art, T }`, an `ArtSet` and the theme) the sticks, the cards and the drives show their dies from near, by the PC's own reveals (`showcase/closeup.ts`). Use one `ArtSet` for all the racks (`world/racklife.ts` in the game): run its `frame` or `look`, and drop it with them.
 - At rest a stick is one of a set of copies (`memory.ts`, `copies.ts`), and a card is its plain merged model (`cardonriser.ts`). Each takes its own model with dies when the camera is near (`near.ts`) or when it moves. The new model draws only when its programs have linked.
 - A supply's cover goes from near too. Its inside is built at that time.
 - `rack.see(camera, H)` must run each frame.
 
-## The die
+## The dies
 
-Each processor has an empty group `server cpu die 0` (or `1`) on its substrate, with its room in units in `userData.size`. The live die goes there. Its lid is the group `server cpu lid`, a material set that can fade.
+A zoom into either processor of a server shows its own die at work, as on the PC.
+
+- **What covers it goes** (`cpudie.ts`): the air guide and the heatsink fade by the PC's cooler zooms, then the lid by its die zooms (`dieShow`). They fade only while they stand in place: a part on its way stays solid. The die is the PC's block of silicon (`die3d.ts`), built when the camera first comes near.
+- **The live dies** (`serverdies.ts`): `ServerDies` is the PC's `Chips3D` on the two faces. `ChipDies` (`chipdies3d.ts`) holds a `DieView` for each socket. Its `show(snapshot)` also puts the right processors in the sockets (`Server.wear`): an empty socket is empty.
+- **The light in the copper** (`memlight.ts`): the PC's packets on every third lane between a processor and its sticks. A reach for near memory lights the stick that answers. One for far memory crosses the link too. The replay behind it (`DieTraffic`) runs only while the board is near enough to see it.
+- **In the game** `world/racklife.ts` holds all this for the racks: one `ArtSet`, the programs, one `ServerDies` for the server in view. It is a part of the racks' own chunk. The game goes slower near a die, as at the PC (`frameLive.ts`).
+- Only the server in view has live dies. The others keep the baked art.
 
 ## The gear
 
@@ -133,7 +139,7 @@ Draws and vertices, without the shadow pass. The rack brings no light.
 | the full rack, one server open, near | 307   | 1,237,185 |
 | the half rack, one server open, near | 273   | 892,395   |
 
-The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 once a server was open. The servers and the frame of the half rack, one open near, take 160 draws and 480,000 vertices at most (`rack.test.ts`).
+The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 once a server was open. The servers and the frame of the half rack, one open near, take 165 draws and 480,000 vertices at most (`rack.test.ts`).
 
 What keeps it there:
 
@@ -148,6 +154,7 @@ With both, the longest picture of the first service on a processor took 64 ms (H
 
 - `?rack` in the page's address stands the half rack at `RACK_SPOT` (`world/devrack.ts`), `?rack=full` the full one. `&play=lid` plays a movement over and over. `service` plays all the work on a processor. The names are in `plays.ts`.
 - `__board.rack({ rack: 'full', server: 1, pose: { slide: 1, lid: 1 }, overlay: 'air', work: 0.8 })`. `at: { x, z, turn }` stands it at another place. `null` takes it away.
+- `stand: 'game'` poses a server of the game that runs. `feed: () => snapshot` gives the posed server a snapshot of its own: its processors at work.
 - `await __board.rackSheet({ play: 'heatsink' })` gives a picture: eight moments side by side (`sheet.ts`).
 - `?preview=rack` (or `open`, `server`, `inside`, `rear`) shows it in the Gallery and in the shop's 3D view, with `&rack=full`, `&play=`, `&overlay=` and `&work=` (`showcase/rack.ts`).
 
