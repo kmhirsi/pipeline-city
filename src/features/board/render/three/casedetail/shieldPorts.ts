@@ -10,7 +10,7 @@ import { IO_HALF } from '../../layout/ioPorts';
 import { wallPt } from '../casekit3d';
 import { jackFace, jackLook } from '../rj45jack3d';
 import type * as rj45jack3dTypes from '../rj45jack3d';
-import { boxW, JACK, USB_TONGUE } from './common';
+import { boxW, JACK, usbTongue } from './common';
 import type * as commonTypes from './common';
 import { DEEP, rim, roundAt, sleeve, spanAt } from './shieldCtx';
 import type * as shieldCtxTypes from './shieldCtx';
@@ -61,7 +61,7 @@ const GEN: Record<string, number> = { usb2: 0x16_17_1b, usb3: 0x2a_6f_dc, usb32:
 /** USB-A: the shell's lip round the mouth and its walls through the plate, the dark floor, the tongue in its lower half in the generation's colour with its contacts on it. */
 const usbA: Draw = (sh, p) => {
   const inner = spanAt(p, USB_A, 6),
-    tone = p.look === true ? GEN[p.tone ?? ''] : USB_TONGUE[sh.tier];
+    tone = p.look === true ? GEN[p.tone ?? ''] : usbTongue(sh.tier);
   sleeve(sh, { x: [-18, DEEP], outer: spanAt(p, { y: USB_A.y + 8, z: USB_A.z + 8 }, 10), inner }, sh.shell);
   block(sh, p)({ x: [DEEP - 6, DEEP], y: [-USB_A.y, USB_A.y], z: [-USB_A.z, USB_A.z] }, sh.hole);
   block(sh, p)({ x: [0, DEEP - 6], y: [-120, 120], z: [-46, -8] }, mat(tone ?? 0x2a_6f_dc, { roughness: 0.5 }));

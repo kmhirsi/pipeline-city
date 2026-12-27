@@ -1,6 +1,7 @@
 // The rear I/O of every board tier, in one table: each connector's place on the shield in two dimensions, its real size and whether the game uses it.
 // `y` runs along the board's edge (layout y), `z` is the height over the board (from BOARD_Z), both at the mouth's centre, 23 units a mm. The shield,
 // its connectors, the plugs, the USB key, the picks, the 2D art and the traces all read it. Pure data.
+import { formOf } from '../../sim/specs';
 import type { IoPort } from './pins';
 
 /** West edge of the rear I/O block: flush with the case's rear panel (the wall's outer face), see layout.ts. The board's west edge is 210 east of it. */
@@ -175,7 +176,7 @@ export function fitted(p: IoPort, f: IoFeatures): boolean {
 export function ioPlan(feat: IoFeatures, tier: number): IoPort[] {
   const live = IO_PORTS.filter((p) => fitted(p, feat)),
     free = (q: IoPort): boolean => !live.some((p) => p.y === q.y && p.z === q.z);
-  return [...live, ...(IO_LOOKS[tier] ?? []).filter((q) => free(q))];
+  return [...live, ...(IO_LOOKS[formOf(tier)] ?? []).filter((q) => free(q))];
 }
 
 /** What a set of connectors shows from over the board: the top one of each column. */

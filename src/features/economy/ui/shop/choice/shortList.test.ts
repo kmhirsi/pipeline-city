@@ -88,7 +88,7 @@ describe('the short list of the shop', () => {
   });
 
   it('a short category hides nothing', () => {
-    expect(shortList(askFor(nine, 'board'))).toMatchObject({ count: 0 });
+    expect(shortList(askFor(nine, 'case'))).toMatchObject({ count: 0 });
   });
 });
 

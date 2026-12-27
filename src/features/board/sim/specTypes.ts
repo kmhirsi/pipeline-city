@@ -86,7 +86,7 @@ export interface ThermalSpec {
 }
 
 /** The makers that stand against the standard line (docs/BRAND_CHOICE.md). Every other part has the one maker of its kind (`core/render/brands`). */
-export type RivalMaker = 'suzume' | 'kame' | 'hanabi' | 'tsugi';
+export type RivalMaker = 'suzume' | 'kame' | 'hanabi' | 'tsugi' | 'hiroba';
 
 interface SpecBase {
   /** Unique key, also what a save stores. */

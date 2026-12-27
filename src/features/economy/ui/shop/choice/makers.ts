@@ -1,6 +1,6 @@
 // Who makes a part, and what that maker stands for, in the words of the shop (docs/BRAND_CHOICE.md).
 import * as brands from '@/core/render/brands';
-import { getSpec } from '@/features/board/sim/specs';
+import { getSpec, rivalOf } from '@/features/board/sim/specs';
 
 type Words = Partial<Record<brands.BrandId, string>>;
 
@@ -13,6 +13,8 @@ const LINE: Words = {
   kame: 'Made to last. Simple, and no more than you need.',
   hanabi: 'The fastest at one job. Hot and hungry.',
   tsugi: 'Second-hand, tested. Cheap now, but it wears out.',
+  kitsune: 'The standard boards. Each one feeds a stronger processor.',
+  hiroba: 'Room to grow. Two graphics cards share the jobs, and so do two AI cards.',
 };
 
 const TAKE: Words = {
@@ -24,6 +26,8 @@ const TAKE: Words = {
   kame: 'you do not want to think about it again.',
   hanabi: 'jobs come back late, and you have power and cooling to spare.',
   tsugi: 'you need it today, and you will have a better one soon.',
+  kitsune: 'you want the strongest processor, or more memory and drives.',
+  hiroba: 'you sell graphics or AI jobs. On other boards only the first card works.',
 };
 
 export const makerLine = (id: brands.BrandId): string => LINE[id] ?? '';
@@ -42,7 +46,7 @@ const SHELLS: readonly [RegExp, brands.BrandId][] = [
 export function makerOf(specId: string): brands.BrandId | null {
   const spec = getSpec(specId);
   if (spec === undefined) {
-    return SHELLS.find(([id]) => id.test(specId))?.[1] ?? null;
+    return rivalOf(specId) ?? SHELLS.find(([id]) => id.test(specId))?.[1] ?? null;
   }
   return spec.maker ?? (hasMaker(spec.kind) ? brands.MAKER[spec.kind] : null);
 }

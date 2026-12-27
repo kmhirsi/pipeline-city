@@ -129,7 +129,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.15,
     mix: { cli: 13, maths: 5, scan: 13, db: 14, web: 21, secure: 12, gpu: 12, npu: 10 },
-    unlocks: ['npu1', 'gpu2u'],
+    unlocks: ['npu1', 'gpu2u', 'board6'],
   },
   {
     level: 13,
@@ -192,6 +192,7 @@ export const LEVELS: readonly LevelDef[] = [
       'nvmes1',
       'gpus1',
       'npus1',
+      'board7',
     ],
   },
   {

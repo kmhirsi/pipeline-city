@@ -1,6 +1,6 @@
 // The head of a rung of the upgrade ladder (`pickerLadder.ts`): what the thing is called, and its tier or its place.
 
-import { BOARD_TIERS, CASE_TIERS, getSpec } from '@/features/board/sim/specs';
+import { BOARD_TIERS, CASE_TIERS, formOf, getSpec } from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
 import { getSiteOffer } from '@/features/site/sim/siteOffers';
@@ -9,7 +9,7 @@ import type { PickerKind, RungHead } from './pickerTypes';
 
 function tierOf(kind: PickerKind, id: string): number {
   if (kind === 'board') {
-    return Number(id.slice(5));
+    return formOf(Number(id.slice(5)));
   }
   if (kind === 'case') {
     return Number(id.slice(4));

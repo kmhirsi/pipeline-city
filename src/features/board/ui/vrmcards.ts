@@ -1,7 +1,7 @@
 // The motherboard cards of the UI (docs/VRM.md, docs/UI.md): one per board tier, with its state and its strength against the fitted board.
 // Pure, like `vrm.ts`, which re-exports them.
 
-import { PC_BOARDS } from '../sim/specs';
+import { ALL_PC_BOARDS, BOARD_TIERS } from '../sim/specs';
 import type { Snapshot } from '@/worker/game/game';
 import { isNextLevelLock, lockOf, lockTooltip, moreOffer } from '../../economy/ui/progress/levelui';
 import type * as levelui from '../../economy/ui/progress/levelui';
@@ -70,7 +70,7 @@ const SLOT_LABELS: { key: keyof Tier['slots']; label: string; icon: BoardSlotIco
   { key: 'atx-plus', label: 'big power connector (ATX+)', icon: 'bolt' },
 ];
 
-type Tier = (typeof PC_BOARDS)[number];
+type Tier = (typeof ALL_PC_BOARDS)[number];
 type Purchase = Snapshot['purchases'][number];
 
 const phaseAmps = (t: { vrm: { phases: number; ampsPerPhase: number } }) => t.vrm.phases * t.vrm.ampsPerPhase;
@@ -207,10 +207,10 @@ function strengthOf(a: number, curA: number, maxA: number) {
 
 /** Cards for every board tier: the installed one, the spares you own and each tier the shop sells (smaller ones too: a downgrade, a second machine). */
 export function boardCards(s: Snapshot): BoardCard[] {
-  const maxA = Math.max(...PC_BOARDS.map((t) => phaseAmps(t)));
+  const maxA = Math.max(...ALL_PC_BOARDS.map((t) => phaseAmps(t)));
   // oxlint-disable-next-line typescript/no-non-null-assertion -- the table is never empty: tier 0 is the first board
-  const curA = phaseAmps(PC_BOARDS[s.boardTier] ?? PC_BOARDS[0]!);
-  return PC_BOARDS.map((t) => cardOf(offerOf(s, t), t, { curA, maxA }));
+  const curA = phaseAmps(BOARD_TIERS[s.boardTier] ?? BOARD_TIERS[0]!);
+  return ALL_PC_BOARDS.map((t) => cardOf(offerOf(s, t), t, { curA, maxA }));
 }
 
 function cardOf(o: Offer, t: Tier, amps: { curA: number; maxA: number }): BoardCard {

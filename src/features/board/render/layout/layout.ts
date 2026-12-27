@@ -11,6 +11,7 @@
 // that `setLayoutTier(tier)` reassigns. The renderer calls it first thing when it builds a scene, so every importer sees the current
 // tier's rectangles; never copy one of these into a module-level constant.
 
+import { formOf } from '../../sim/specs';
 import * as boardlayout from './boardlayout';
 import { placeBoard } from './boardBind';
 import { placePsu } from './psuBind';
@@ -31,7 +32,7 @@ export { BASE_BAYS } from '../../sim/airflow';
 /** Point every tier-dependent binding at this tier's board (call before building anything). */
 export function setLayoutTier(tier: number, caseTier: number = tier): void {
   const g = boardlayout.geoOf(tier),
-    cg = boardlayout.geoOf(Math.max(tier, caseTier));
+    cg = boardlayout.geoOf(Math.max(formOf(tier), formOf(caseTier)));
   // the lower compartment and the case follow the board: the PSU shroud runs under the board and the cable gutter, the drive bay
   // sits at its east end, the case closes round them
   const frame = { g, cg, east: cg.bd.x + cg.bd.w, south: cg.bd.y + cg.bd.h };
