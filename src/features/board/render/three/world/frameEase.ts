@@ -3,6 +3,7 @@ import { settled, stepView } from '@/core/render/three/camera';
 import { stepEye } from '@/core/render/three/freelook';
 import { keepWhole } from '@/core/render/three/sight';
 import { eyeRoom } from '@/features/room/render/three/roomplan';
+import { sweepStep } from './menuview';
 import { inRoom, keeping } from './view';
 import type { OrbitView, Scope } from './types';
 
@@ -26,7 +27,7 @@ const nextView = (s: Scope, dt: number): OrbitView => {
 export const ease = (s: Scope, dt: number): void => {
   const { cam } = s,
     { goal } = cam,
-    view = nextView(s, dt);
+    view = sweepStep(s, dt) ?? nextView(s, dt);
   cam.view = view;
   if (cam.flying && settled(view, goal)) {
     cam.flying = false;

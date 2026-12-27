@@ -13,8 +13,8 @@
 11. **Responsive behaviour is rule-based.** Only 1920 × 1080 (desktop) and the phone mocks are drawn. The phone reference is 390 × 844. SPEC §6 defines the rest; screenshots at the sizes in ACCEPTANCE.md §4 are the check.
 12. **To verify during the work (not yet checked).** Each item below is a claim the package makes without a test:
     - Offline behaviour: the menus and the game load and run with no network; only the NET chip changes.
-    - Boot failure: no designed state exists yet (SPEC §5.14 is proposed).
-    - Crash panel and Starting screen: keep their current wording; check the surfaces only.
+    - Boot failure: done with design A (SPEC §5.3).
+    - Crash panel: keeps its current wording; check the surfaces only. (The Starting screen is gone, SPEC §5.3.)
     - NetLensButton gate: the network lens button shows only when its gate (`Inventory.tsx:75`) is open; confirm the gate before the HUD tabs ship.
     - Gallery stills at 480 px: the mock stills are 480 px wide; in-game the part is live 3D, so confirm the Gallery look at 390 × 844 and 1920 × 1080 before relying on stills.
 13. **Contrast and glyph coverage are unverified.**

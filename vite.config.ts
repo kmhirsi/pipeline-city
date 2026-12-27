@@ -20,6 +20,12 @@ function buildHash(): string {
   }
 }
 
+/** The build's name for the scripts, and for the first script in index.html (as %VITE_BUILD%). */
+const buildNames = (name: string): Record<string, string> => ({
+  __BUILD__: JSON.stringify(name),
+  'import.meta.env.VITE_BUILD': JSON.stringify(name),
+});
+
 // base './' so the build works from any path (GitHub Pages, file://, artifact)
 export default defineConfig(({ command }) => ({
   base: './',
@@ -28,7 +34,7 @@ export default defineConfig(({ command }) => ({
   plugins: [preactPreset()],
   resolve: { alias: { '@': fileURLToPath(new URL('src', import.meta.url)) } },
   worker: { format: 'es' },
-  define: { __BUILD__: JSON.stringify(command === 'serve' ? 'dev' : buildHash()) },
+  define: buildNames(command === 'serve' ? 'dev' : buildHash()),
   // Tests. The default pool (forks) fails on this checkout ("reading 'config'"), so every run uses vmThreads.
   // Three projects: `fast` (the bulk, under a minute), `heavy` (the slow 3D and long simulations, few workers so they do not time
   // out on each other) and `browser` (Chrome, one file at a time; skipped unless T44_BROWSER=1). See `npm run test:fast`.

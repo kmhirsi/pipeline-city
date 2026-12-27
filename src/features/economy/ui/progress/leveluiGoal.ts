@@ -40,6 +40,8 @@ const KIND_WORD: Readonly<Record<string, string>> = { cpu: ' CPU', board: ' boar
 /** How many items the line names. */
 const NAMED = 2;
 
+const fmtWatts = (w: number): string => `${Math.floor(w).toLocaleString('en-US')} W`;
+
 const rank = (u: Unlock): number => {
   const i = KIND_ORDER.indexOf(u.kind);
   return i === -1 ? KIND_ORDER.length : i;
@@ -65,6 +67,35 @@ export function pcGoal(s: Pick<Snapshot, 'purchases' | 'money'>): LevelGoal | nu
   return offer.affordable
     ? { need: 'You can buy a second PC', gain: 'it is in the shop' }
     : { need: 'Save for a second PC', gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}` };
+}
+
+/** What the player saves for, in words: an offer of the shop that opens the next part of the game. */
+function saveFor(s: Pick<Snapshot, 'purchases' | 'money'>, id: string, name: string): LevelGoal | null {
+  const offer = s.purchases.find((p) => p.id === id);
+  if (offer === undefined || offer.locked) {
+    return null;
+  }
+  return offer.affordable
+    ? { need: `You can buy the ${name}`, gain: 'it is in the shop' }
+    : { need: `Save for the ${name}`, gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}` };
+}
+
+/** The half rack from the level that opens it; at the top level the full rack, and then the last goal: machines that take all that the flat can give (`site/sim/full.ts`). */
+export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'site'>): LevelGoal | null {
+  const half = saveFor(s, 'rack1', 'half rack');
+  const { full } = s.site.power;
+  if (half || s.level.next !== null || !full) {
+    return half;
+  }
+  if (full.at !== null) {
+    return { need: 'The room is full', gain: 'the flat has no more power to give' };
+  }
+  return (
+    saveFor(s, 'rack2', 'full rack') ?? {
+      need: 'Fill the room with servers',
+      gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)}`,
+    }
+  );
 }
 
 /** The next goal of a campaign. `points` is the whole client base the bar shows, so that the two numbers agree. */

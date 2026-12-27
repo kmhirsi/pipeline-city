@@ -4,6 +4,8 @@
 import { deviceSpec } from '../../features/board/sim';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
+import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
+import { tooLongAt } from '../../features/economy/sim/waiting';
 import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
 import { setWarnings, wearWarning } from './summaryServer';
@@ -47,6 +49,14 @@ function partWarnings(g: Game): MachineWarning[] {
   return [...out, ...setWarnings(g)];
 }
 
+/** Its clients wait: the reputation of the whole business falls for it, so it says what helps. */
+function waitWarnings(g: Game): MachineWarning[] {
+  const client = tooLongAt(g);
+  return client === null
+    ? []
+    : [{ kind: 'wait', text: `${CLIENT_TYPES[client].name} clients wait too long: share them, or raise the price` }];
+}
+
 function warningsOf(g: Game): MachineWarning[] {
   const out: MachineWarning[] = [];
   const cut = g.cutReason();
@@ -62,7 +72,7 @@ function warningsOf(g: Game): MachineWarning[] {
   if (g.networkLinked && g.lan !== null && !g.linkUsable && g.link.reason !== null) {
     out.push({ kind: 'link', text: g.link.reason });
   }
-  return [...out, ...siteWarnings(g), ...partWarnings(g)];
+  return [...out, ...siteWarnings(g), ...waitWarnings(g), ...partWarnings(g)];
 }
 
 function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {

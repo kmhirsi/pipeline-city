@@ -1,8 +1,8 @@
 // What only a server's kernel has (places.ts, `ManyWords`). One core at a time does the kernel's work, and with many programs its walks through the tables are what the others wait for. So it keeps
 // a queue of the jobs that can start, the slot of each transfer, and whether a result waits. A PC's kernel walks its short tables, and its image has none of this.
 
-import { INTC_BASE, INTC_REG, JobState, KSLOT, KSLOT_BYTES, OS_HEADER } from '@/core/sim/memmap';
-import { IDLE, PCB, PCBS, RUNNING } from './layout';
+import { JobState, KSLOT, KSLOT_BYTES, OS_HEADER, OS_HEADER_BASE } from '@/core/sim/memmap';
+import { PCB, PCBS, RUNNING } from './layout';
 import type * as places from './places';
 import { RING } from './places';
 import { clearLines } from './shared';
@@ -112,30 +112,16 @@ export const nextResultMany = ({ done }: places.ManyWords): string[] => [
   `  lw t2, ${KSLOT.KEY}(a3)`,
 ];
 
-/** Wakes as many idle cores as the job has threads (s2), and no more: each takes the big lock for its look (clobbers t2 to t4 and s2). */
-export const wakeSome = (tag: string): string[] => [
-  `  lw t2, ${IDLE}(zero)`,
-  `  beq t2, zero, ${tag}`,
-  '  mv t4, t2',
-  `${tag}1:`,
-  '  addi t3, t4, -1',
-  '  and t4, t4, t3', // without the lowest of them
-  '  addi s2, s2, -1',
-  '  beq t4, zero, 8',
-  `  bne s2, zero, ${tag}1`,
-  '  sub t2, t2, t4',
-  `  li t3, ${INTC_BASE}`,
-  `  sw t2, ${INTC_REG.IPI}(t3)`,
-  `${tag}:`,
-];
-
-/** OS 4 at the start of a job: `s2` contexts of the `all` are its own, or `kst_full` when there are not so many (clobbers t0 and t1). With none in use, the look of the scheduler is short again. */
-export const takeContextsAsm = (many: places.ManyWords, all: number): string[] => [
+/**
+ * OS 4 at the start of a job: `s2` contexts are its own, or `kst_full` when fewer are free (clobbers t0 and t1). There are as many as the program slots of this machine, so with eight logical cores
+ * a job of eight threads runs alone, as on a PC: two of them would wait at their barriers for threads that have no core, and never end. With none in use, the look of the scheduler is short again.
+ */
+export const takeContextsAsm = (many: places.ManyWords): string[] => [
   `  lw t1, ${many.used}(zero)`,
   `  li t0, ${PCBS}`,
   '  bne t1, zero, 8',
   `  sw t0, ${many.top}(zero)`,
-  `  li t0, ${all}`,
+  `  lw t0, ${OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS}(zero)`,
   '  sub t0, t0, t1',
   '  blt t0, s2, kst_full',
   `  li t1, ${many.used}`,

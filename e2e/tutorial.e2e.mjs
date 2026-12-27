@@ -102,7 +102,7 @@ p.on('console', (m) => {
 });
 await p.goto(`http://localhost:${PORT}/${R3D ? '?3d' : ''}`, { timeout: 60_000 });
 try {
-  await p.waitForSelector('.pl-row:has-text("New game")', { timeout: R3D ? 45_000 : 10_000 });
+  await p.waitForSelector('.mm-btn:has-text("New game")', { timeout: R3D ? 45_000 : 10_000 });
 } catch {
   console.log('the main menu never came');
   process.exit(3);
@@ -111,7 +111,7 @@ const pl = new Player({ page: p, width: W, height: H, shots: SHOTS });
 
 // ---- play ----
 // New game: a campaign with the tutorial on (Start in the dialog).
-await p.click('.pl-row:has-text("New game")');
+await p.click('.mm-btn:has-text("New game")');
 await p.waitForSelector('.pl-menu.newgame .pl-row.hero');
 await p.click('role=radio[name="Campaign"i]');
 await p.click('role=radio[name="On"]');

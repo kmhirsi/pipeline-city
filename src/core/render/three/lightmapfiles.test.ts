@@ -54,19 +54,23 @@ const uvsOf = async (base: string) => {
 const KTX2 = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];
 
 describe('the bake files', () => {
-  it('each group has its PNG and its KTX2, and the KTX2 is an atlas-sized texture with no mips', () => {
+  it('each group has its PNG and its KTX2, a texture with no mips of the size of the atlas or half of it, all under 16 MB on the GPU', () => {
+    let texels = 0;
     for (const g of manifest.groups) {
       expect(existsSync(`${dir}${g.file}`), `${g.file} exists`).toBe(true);
       expect(g.ktx2, `${g.id}: its KTX2`).toBe(`${g.id}.ktx2`);
       const b = readFileSync(`${dir}${g.ktx2}`),
         v = new DataView(b.buffer, b.byteOffset, b.byteLength);
       expect([...b.subarray(0, 12)], `${g.id}: KTX2 magic`).toStrictEqual(KTX2);
-      expect([v.getUint32(20, true), v.getUint32(24, true)], `${g.id}: size`).toStrictEqual([
-        manifest.width,
-        manifest.height,
-      ]);
+      const size = [v.getUint32(20, true), v.getUint32(24, true)] as const;
+      expect(
+        [1, 2].map((k) => [manifest.width / k, manifest.height / k]),
+        `${g.id}: size`,
+      ).toContainEqual([...size]);
+      texels += size[0] * size[1];
       expect(v.getUint32(40, true), `${g.id}: levels`).toBe(1); // (levelCount: the light is read texel for texel)
     }
+    expect(texels).toBeLessThan(16e6); // (a byte a texel: the budget in light.md)
   });
 
   it('the gzipped UVs are meshes.bin', () => {

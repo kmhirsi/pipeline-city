@@ -86,15 +86,15 @@ async function openGame(vp, saveJson) {
   });
   p.setDefaultTimeout(8000);
   await p.goto(url);
-  await p.waitForSelector('.pl-row', { timeout: 60_000 });
+  await p.waitForSelector('.mm-btn', { timeout: 60_000 });
   await p.waitForTimeout(900);
   console.log(
     '  main menu rows:',
-    JSON.stringify(await p.locator('.pl-row').allInnerTexts()),
+    JSON.stringify(await p.locator('.mm-btn').allInnerTexts()),
     'errors:',
     JSON.stringify(errors),
   );
-  await p.locator('.pl-row', { hasText: 'Continue' }).first().click({ timeout: 10_000 });
+  await p.locator('.mm-btn', { hasText: 'Continue' }).first().click({ timeout: 10_000 });
   await p.waitForSelector('header.hud', { timeout: 60_000 });
   await p.waitForTimeout(900);
   // The welcome is a card (.tut) that holds the game until Next or Skip. Skip hides the tutorial for this run.

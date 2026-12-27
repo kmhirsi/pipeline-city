@@ -1,5 +1,7 @@
 // The reputation read-out: its colour and, when it is low, the reason the simulation gives (`Snapshot.reputationReason`).
 
+import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
+import { BALANCER } from '../../features/network/sim/balancer';
 import type { Snapshot } from '../../worker/game/game';
 import { fmtNum, fmtTicks } from './logicFormat';
 
@@ -35,6 +37,18 @@ const WHY: Record<Reason, { short: string; long: (like: string) => string }> = {
   contract: { short: 'contract broken', long: () => 'You broke a storage contract.' },
 };
 
+/** Who waits, where, and what helps. */
+function whoWaits({ reputationWait, level }: Snapshot): string {
+  if (!reputationWait) {
+    return '';
+  }
+  const { client, machine } = reputationWait,
+    { name } = CLIENT_TYPES[client],
+    share =
+      level.level >= BALANCER.level ? 'share this type between more machines' : 'send this type to the faster machine';
+  return ` The longest wait: a ${name} client${machine === null ? '' : ` of ${machine}`}. You can ${share}, or raise its price so that fewer come.`;
+}
+
 /** What the reputation read-out shows. */
 export function reputationChip(s: Snapshot): ReputationChip {
   const value = fmtNum(s.reputation, 2);
@@ -48,6 +62,6 @@ export function reputationChip(s: Snapshot): ReputationChip {
     value,
     level: s.reputation < BAD ? 'bad' : 'warn',
     why: reason?.short ?? 'low',
-    title: `Reputation ${value}: low, so fewer clients come.${long} ${demand}`,
+    title: `Reputation ${value}: low, so fewer clients come.${long}${whoWaits(s)} ${demand}`,
   };
 }

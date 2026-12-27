@@ -150,8 +150,8 @@ try {
     const p = await ctx.newPage();
     await p.goto(url);
     // The menu rows (Build my PC among them) stay disabled until the 3D world boots: wait for that, capped at 120 s.
-    await p.waitForSelector('.pl-row', { timeout: 60_000 });
-    await p.waitForFunction(() => document.querySelectorAll('.pl-row:disabled').length === 0, null, {
+    await p.waitForSelector('.mm-btn', { timeout: 60_000 });
+    await p.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
       timeout: 120_000,
     });
     await p.waitForTimeout(1500);

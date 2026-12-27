@@ -191,7 +191,8 @@ const savedOther = (g: Game): saveFormat.SavedMachine => ({
 
 /** The other machines and what the business keeps about them; nothing in a game that has only ever had one PC. */
 function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
-  const { machines, room, nextMachineId, marketRng } = biz;
+  const { machines, room, nextMachineId, marketRng } = biz,
+    focus = biz.inView.id;
   if (
     nextMachineId === FIRST_MACHINE.id + 1 &&
     name === FIRST_MACHINE.name &&
@@ -205,6 +206,7 @@ function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
     fleet: {
       nextId: nextMachineId,
       firstName: name,
+      ...(focus !== FIRST_MACHINE.id && { focus }),
       clientRng: marketRng && marketRng.getState(),
       ports: { ...room.ports },
       ...savedBalancer(room.balancer),

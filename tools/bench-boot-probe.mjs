@@ -76,7 +76,7 @@ function watchBootScreen(boot) {
     if (screen?.classList.contains('done') === true) {
       mark(boot, 'bootDone');
     }
-    if (document.querySelector('nav.mainmenu') !== null) {
+    if (document.querySelector('.mainmenu') !== null) {
       mark(boot, 'menuMounted');
     }
   };

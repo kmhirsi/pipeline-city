@@ -14,9 +14,9 @@ import type { World } from './world';
  * Mounts the 3D world behind the boot screen (docs/render/load.md): it builds the room and the machine, waits for the room's light bake, links
  * every program on the driver's threads while the page still draws, lets the room's light settle, then ends the boot screen.
  */
-export async function mountBoard3d(host: HTMLElement): Promise<void> {
+export async function mountBoard3d(host: HTMLElement, saved: Promise<void>): Promise<void> {
   const { core, baked } = await startWorld(host);
-  await buildFirst(core, baked);
+  await buildFirst(core, baked, saved);
   const scope = openScope(core);
   const hands = openHands(scope);
   listenKeys(scope);

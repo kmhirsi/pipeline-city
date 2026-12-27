@@ -12,6 +12,8 @@ export interface Lamp {
   root: Group;
   mouth: V3;
   dir: [number, number];
+  /** The shade's lit inside and its bulb, at their full light. */
+  glow: { mat: threeTypes.MeshStandardMaterial; full: number }[];
 }
 
 interface Point {
@@ -51,8 +53,8 @@ function arms(
 /** The shade's length from the head to its mouth. */
 const SHADE_L = 1500;
 
-/** The shade, hanging down -y from the head: its cone, opal inside, cap, lip, knob and bulb. It is always lit, as bright by day as by night. */
-function shadeOf(coat: threeTypes.Material, joint: threeTypes.Material): Group {
+/** The shade, hanging down -y from the head: its cone, opal inside, cap, lip, knob and bulb. It is as bright by day as by night. */
+function shadeOf(coat: threeTypes.Material, joint: threeTypes.Material): { shade: Group; glow: Lamp['glow'] } {
   const shade = new Group(),
     L = SHADE_L;
   const outer = place(new Mesh(new CylinderGeometry(300, 820, L, SEG.drum, 1, true), coat));
@@ -74,7 +76,10 @@ function shadeOf(coat: threeTypes.Material, joint: threeTypes.Material): Group {
   const bulbM = new Mesh(new SphereGeometry(240, SEG.disc, SEG.ringsFine), bulb);
   bulbM.position.y = -L + 380;
   shade.add(outer, innerM, cap, seeThrough(bulbM));
-  return shade;
+  return {
+    shade,
+    glow: [inner, bulb].map((m) => ({ mat: m, full: m.emissiveIntensity })),
+  };
 }
 
 /**
@@ -101,10 +106,10 @@ export function lamp({ base, elbow, head, mouth, z }: LampPose): Lamp {
     len = Math.hypot(dx, dy),
     ux = dx / len,
     uy = dy / len;
-  const shade = shadeOf(coat, joint);
+  const { shade, glow } = shadeOf(coat, joint);
   shade.position.set(...hd);
   shade.rotation.z = Math.atan2(ux, -uy);
   g.add(shade);
   const reach = SHADE_L - 300;
-  return { root: g, mouth: [hd[0] + ux * reach, hd[1] + uy * reach, z], dir: [ux, uy] };
+  return { root: g, mouth: [hd[0] + ux * reach, hd[1] + uy * reach, z], dir: [ux, uy], glow };
 }

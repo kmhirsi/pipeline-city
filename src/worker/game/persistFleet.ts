@@ -13,6 +13,7 @@ export function restoreFleet(g: Game, s: Save): void {
   const { biz } = g;
   g.name = s.fleet.firstName;
   biz.nextMachineId = s.fleet.nextId;
+  biz.focus = s.fleet.focus ?? biz.focus;
   biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
   biz.room.ports = { ...s.fleet.ports };
   restoreBalancer(biz.room.balancer, s.fleet.balancer);

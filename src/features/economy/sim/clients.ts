@@ -10,8 +10,10 @@ import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
 import { arrivalRate, moreOfOwn } from './ownMachine';
 import * as repCause from './repCause';
+import { runnableHere } from './waiting';
 
 export { rebuild } from './clientsRebuild';
+export { serviceTurnaround } from './waiting';
 
 interface EnqueueOpts {
   template: string;
@@ -144,18 +146,6 @@ export function runnable(this: Game, k: Key, have = this.caps()): boolean {
   return levelsSim.needsMet(k.needs, have).ok;
 }
 
-/**
- * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the ones that its port leads to. What every machine can do
- * is read once, for a whole list of keys.
- */
-function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Key) => boolean } {
-  const can = new Map(g.biz.machines.map((m) => [m, m.caps()]));
-  return {
-    key: (k) => [...can.values()].some((have) => g.runnable(k, have)),
-    offer: (k) => g.biz.serversFor(k.cls).some((m) => g.runnable(k, can.get(m))),
-  };
-}
-
 /** The client takes back a job no machine can run once its deadline passes: a give-up in the turnaround average. */
 export function expireKeys(this: Game): void {
   if (!this.progress.poweredOn) {
@@ -216,30 +206,6 @@ export function reputationReason(this: Game): repCause.RepReason | null {
     return null;
   }
   return now > this.avgTurnaround ? 'waiting' : repCause.mainCause(this.repParts, this.avgTurnaround, target);
-}
-
-/** Turnaround that drives reputation: the average, or the oldest waiting key's age if that is worse. */
-export function serviceTurnaround(this: Game): number {
-  // Jobs no machine can run are left out: they cost reputation once, when they expire, not also while they wait.
-  const canRun = runnableHere(this);
-  // Retired USB keys (docs/NETWORK.md "Retired keys") are left out too: the client went online.
-  const waiting = [
-    ...this.tray.waiting().filter((k) => !k.retired && canRun.key(k)),
-    ...this.offersQ.waiting().filter((k) => canRun.offer(k)),
-    ...this.biz.machines.flatMap((m) => [
-      ...m.downloads.map((t) => t.key),
-      ...m.rx,
-      ...m.spool.filter((k) => !m.uploads.some((t) => t.key.id === k.id)),
-    ]),
-  ];
-  let oldest: Key | undefined;
-  for (const k of waiting) {
-    if (oldest === undefined || k.arrival < oldest.arrival) {
-      oldest = k;
-    }
-  }
-  const age = oldest && this.progress.poweredOn ? this.baseTick - oldest.arrival : 0;
-  return repCause.friendTicks(this, Math.max(this.avgTurnaround, age));
 }
 
 export function reputation(this: Game): number {

@@ -1,4 +1,5 @@
 // The frame's room (frameLive.ts): its hour, the monitor's screen, the network's lights and the keys, at the layout of the PC on its desk.
+import { lampsStep } from '@/app/menu/lamps';
 import { speed } from '@/app/store';
 import { worldPace } from '@/core/render/lod/lod';
 import { dayStep } from './clock';
@@ -26,6 +27,16 @@ const netOf = (s: Snapshot | null) => ({
   isp: Number(/\d+$/u.exec(s?.net?.isp?.id ?? '')?.[0] ?? 0),
 });
 
+/** How much of their light the lamps give now: they dim behind the menu's screens, and a frame that dims them draws. */
+const lampsOn = ({ clock, stage }: World, dt: number): number => {
+  const on = lampsStep(dt);
+  if (clock.lamps !== on) {
+    clock.lamps = on;
+    stage.demand.ask();
+  }
+  return on;
+};
+
 /** The room's own frame, with the layout of the PC on its desk. */
 const roomFrame = (w: World, s: Snapshot | null, { hour, net, dt }: Hour & { dt: number }): void => {
   w.held.room?.frame(
@@ -35,6 +46,7 @@ const roomFrame = (w: World, s: Snapshot | null, { hour, net, dt }: Hour & { dt:
       ...netOf(s),
       t: w.clock.gt / 1000,
       air: w.clock.air / 1000,
+      lamps: lampsOn(w, dt),
       tick: s?.baseTick ?? null,
       net,
     },

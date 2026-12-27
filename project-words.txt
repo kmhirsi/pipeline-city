@@ -1702,7 +1702,12 @@ chipdies
 cpudie
 serverdies
 memlight
+kwake
+kwidle
+menustills
+menuview
 rackears
 brandmock
 hanabi
 suzume
+roomshade

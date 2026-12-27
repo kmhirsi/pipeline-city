@@ -44,7 +44,8 @@ function walk(dir: string, out: string[] = []): string[] {
 describe('build hash', () => {
   it('vite.config.ts defines __BUILD__ from git, with "dev" as the fallback', () => {
     const cfg = fs.readFileSync(`${ROOT}vite.config.ts`, 'utf8');
-    expect(cfg).toMatch(/define:\s*\{[^}]*__BUILD__/u);
+    expect(cfg).toMatch(/__BUILD__: JSON\.stringify\(name\)/u);
+    expect(cfg).toMatch(/define: buildNames\(/u);
     expect(cfg).toMatch(/rev-parse/u);
     expect(cfg).toMatch(/'dev'/u);
   });

@@ -14,9 +14,11 @@ import { settingsScreen } from './menu-matrix-settings.mjs';
 /** Screens 03 and 02: the menu while the world loads, then booted. Leaves their screenshots. */
 const boot = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
   await page.goto(url);
-  // 03: the menu shows over the boot screen while the world loads; Build my PC and Gallery are disabled
-  await page.waitForSelector('.pl-menu', { timeout: 30_000 });
-  const loading = await page.evaluate(() => document.querySelector('.pl-menu')?.classList.contains('loading') ?? false);
+  // 03: the menu shows over the still of the room while the world loads; Build my PC and Gallery are disabled
+  await page.waitForSelector('.mainmenu', { timeout: 30_000 });
+  const loading = await page.evaluate(
+    () => document.querySelector('.mainmenu')?.classList.contains('loading') ?? false,
+  );
   if (loading) {
     await page.waitForTimeout(800); // the menu's 0.6 s fade-in
     await page.screenshot({ path: `${outDir}/03-loading-${vp.name}.png` });
@@ -27,7 +29,7 @@ const boot = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
 
   // 02: booted, the rows enabled
   try {
-    await page.waitForFunction(() => document.querySelectorAll('.pl-row:disabled').length === 0, null, {
+    await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
       timeout: 90_000,
     });
   } catch {
@@ -40,7 +42,7 @@ const boot = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
 /** No control outside the viewport, no page scroll, and rows do not overlap. */
 const layout = async (/** @type {Page} */ page, /** @type {string} */ label) => {
   const geo = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.pl-row, .pl-title, .pl-hints')].map((e) => {
+    const boxes = [...document.querySelectorAll('.mm-btn, .mm-title')].map((e) => {
       const r = e.getBoundingClientRect();
       return { t: e.className || e.tagName, x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
     });
@@ -52,7 +54,7 @@ const layout = async (/** @type {Page} */ page, /** @type {string} */ label) => 
     `${label}: no control outside the viewport${outside.length > 0 ? ` (${outside.map((b) => b.t).join(', ')})` : ''}`,
   );
   check(geo.sw <= geo.vw + 1, `${label}: no horizontal page scroll (${geo.sw} <= ${geo.vw})`);
-  const overlap = overlapOf(geo.boxes.filter((b) => /pl-row/u.test(b.t)));
+  const overlap = overlapOf(geo.boxes.filter((b) => /mm-btn/u.test(b.t)));
   check(overlap === null, `${label}: rows do not overlap${overlap === null ? '' : ` (${overlap})`}`);
 };
 
@@ -64,7 +66,7 @@ const focusedGroup = async (/** @type {Page} */ page) =>
 
 /** ↓ moves the chip to the next row; a mouse move at once does not move it back; after one second it may. */
 const arrows = async (/** @type {Page} */ page, /** @type {string} */ label) => {
-  await page.focus('.pl-row');
+  await page.focus('.mm-btn');
   const before = await focusedGroup(page);
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(150);
@@ -73,14 +75,14 @@ const arrows = async (/** @type {Page} */ page, /** @type {string} */ label) => 
     before !== null && afterKey !== before,
     `${label}: ArrowDown moves focus (${String(before)} -> ${String(afterKey)})`,
   );
-  const hoverTarget = await page.locator('.pl-row').first().boundingBox();
+  const hoverTarget = await page.locator('.mm-btn').first().boundingBox();
   if (hoverTarget) {
     await page.mouse.move(hoverTarget.x + 4, hoverTarget.y + 4);
   }
   await page.waitForTimeout(100);
-  // the chip is `pl-chip`, on a row
+  // the lit node is on the row with `at`
   const chipNow = await page.evaluate(() => {
-    const row = document.querySelector('.pl-row.pl-chip');
+    const row = document.querySelector('.mm-btn.at');
     return row instanceof HTMLElement ? (row.dataset.group ?? null) : null;
   });
   check(

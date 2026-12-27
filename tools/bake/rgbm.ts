@@ -32,6 +32,16 @@ export function scaleOf(rgb: Float32Array): number {
   return s > 0 ? s : 1;
 }
 
+/** Writes a texel's light `v` (a share of the scale) at byte `o` as RGBM. */
+export function putTexel(out: Uint8Array, o: number, v: readonly number[]): void {
+  const e = v.map((vk) => Math.sqrt(Math.min(1, Math.max(0, vk)))),
+    m = Math.max(1, Math.ceil(Math.max(...e) * 255));
+  for (const [k, ek] of e.entries()) {
+    out[o + k] = Math.min(255, Math.round((ek * 255 * 255) / m));
+  }
+  out[o + 3] = m;
+}
+
 /**
  * RGBM bytes, rows from the top (as a PNG holds them). A texel `keep` (rows from the top) marks 0 is black: nothing reads it, and the noise
  * the bake leaves there is a third of a file (`chartTexels`).
@@ -47,15 +57,11 @@ export function encode({ width, height, rgb, scale }: Light, keep?: Uint8Array):
         out[o + 3] = 1;
         continue;
       }
-      const e = [0, 1, 2].map((k) => {
-        const v = num(rgb, i + k) / scale;
-        return Math.sqrt(Math.min(1, Math.max(0, v)));
-      });
-      const m = Math.max(1, Math.ceil(Math.max(...e) * 255));
-      for (const [k, ek] of e.entries()) {
-        out[o + k] = Math.min(255, Math.round((ek * 255 * 255) / m));
-      }
-      out[o + 3] = m;
+      putTexel(
+        out,
+        o,
+        [0, 1, 2].map((k) => num(rgb, i + k) / scale),
+      );
     }
   }
   return out;

@@ -34,6 +34,7 @@ You need only the repo and this folder.
 
 ## Superseded mocks
 These pictures do not match the current spec. Do not build from them:
+- `01`, `02` and `03` (Main menu, no save, Loading): superseded by design A, the menu in the player's own room (SPEC §5.1 to §5.3a, 2026-12-27). `04`, `05` and `06` keep their content; from the main menu they stand on the room's wall.
 - `13` Flow diagram (`mocks/`): a reference picture only. Its Gallery and Build thumbnails are superseded by the 07 and 08 v3 slots (`mocks/SLOTS.md`).
 - The "64 parts" count in the mocks: superseded by the live count, 75 parts in 17 groups (SPEC §5.8).
 - The phone mocks stay the measured reference for 01 to 06 (drawn at a 530 px wide layout). The phone layout is checked at 390 x 844 (SPEC §0.2).

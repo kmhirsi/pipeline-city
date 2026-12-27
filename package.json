@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run --silent check:types && vitest run src/features/economy/ui/shop/stills.test.ts src/features/board/sim/buildstills.test.ts && vite build",
+    "build": "npm run --silent check:types && vitest run src/features/economy/ui/shop/stills.test.ts src/features/board/sim/buildstills.test.ts tools/menu-stills.test.ts && vite build",
     "preview": "vite preview",
     "prod": "npm run build && vite preview --open",
     "test": "vitest run --project fast",
@@ -33,6 +33,7 @@
     "bake": "node tools/bake/bake.mjs",
     "stills": "node tools/stills.mjs",
     "buildstills": "node tools/buildstills.mjs",
+    "menustills": "node tools/menu-stills.mjs",
     "brands": "node tools/brandsheet.mjs",
     "bake:cloth": "node tools/bake-cloth.mjs",
     "bake:lm": "node tools/bake/lightmaps.mjs",

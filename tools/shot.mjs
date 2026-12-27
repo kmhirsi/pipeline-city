@@ -162,7 +162,7 @@ try {
     await p.waitForTimeout(1000);
   } else {
     // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
-    await p.click('.pl-row:has-text("New game")');
+    await p.click('.mm-btn:has-text("New game")');
     await p.click('.ng-card[data-mode="sandbox"]');
     // (by its class: the Campaign card is a button too, and its "starter crate" matches a text search for Start)
     await p.click('.pl-menu.newgame .pl-row.hero');

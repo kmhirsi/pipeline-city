@@ -99,7 +99,7 @@ try {
     process.exitCode = 2;
     throw new Error('software GL');
   }
-  await p.waitForSelector('.pl-menu.mainmenu .pl-spine', { timeout: 150_000 });
+  await p.waitForSelector('.mainmenu .mm-rows', { timeout: 150_000 });
 
   // decodes run before any gesture (OfflineAudioContext): wait until they stop
   await settleDecodes(p);

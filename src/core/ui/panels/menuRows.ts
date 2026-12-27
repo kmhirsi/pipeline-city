@@ -1,21 +1,25 @@
-import { autosaveAt, startSim } from '@/app/store';
+import { autosaveAt, continueGame, previousAt, startSim } from '@/app/store';
 import { savedBuilds } from '@/features/board/ui/savedbuilds';
 import { galleryGroups } from '@/features/economy/ui/shop/shopdata';
 import { saveSummary } from '../logic';
 import { openNewGame } from './newGameState';
-import { buildOpen, galleryOpen } from '../state';
+import { buildOpen, galleryOpen, openSettings } from '../state';
 
-// The rows of the Main menu's spine (MainMenu.tsx draws them).
+// The rows of the main menu (MainMenu.tsx draws them).
 
-export interface SpineRow {
+interface MenuRow {
   key: string;
-  /** The icon in the row's cell: what the row is, at a glance. */
-  icon: 'play' | 'plus' | 'wrench' | 'grid';
   label: string;
   meta?: string;
+  /** The first row, set larger: Continue, or New game when there is no save. */
   hero?: boolean;
   disabled?: boolean;
-  run: () => void;
+  /** It starts a game. */
+  starts?: boolean;
+  /** It opens a screen. */
+  opens?: boolean;
+  /** Missing: it opens the file dialog, which only the menu's own hidden input can. */
+  run?: () => void;
 }
 
 /** SPEC §5.1 meta of Build my PC: "no saved builds", "1 saved build" or "3 saved builds". */
@@ -31,53 +35,76 @@ const partsText = () => {
 type Offer = NonNullable<Parameters<typeof startSim>[0]>;
 
 /** Continue, the hero row of a menu with a save. */
-function continueRow(offer: Offer): SpineRow {
-  return {
-    key: 'continue',
-    icon: 'play',
-    label: 'Continue',
-    meta: saveSummary(offer, autosaveAt.value, Date.now()),
-    hero: true,
-    run: () => {
-      startSim(offer);
-    },
-  };
-}
+const continueRow = (offer: Offer): MenuRow => ({
+  key: 'continue',
+  label: 'Continue',
+  meta: saveSummary(offer, autosaveAt.value, Date.now()),
+  hero: true,
+  starts: true,
+  run: () => {
+    continueGame(offer);
+  },
+});
 
-/** The spine's first rows; the menu adds Previous save, Load file and Settings after them (MainMenu.tsx). */
-export function menuRows(offer: Offer | null, ready: boolean): SpineRow[] {
-  const rows: SpineRow[] = offer ? [continueRow(offer)] : [];
-  rows.push(
+/** The game that New game replaced. */
+const previousRow = (save: Offer): MenuRow => ({
+  key: 'previous',
+  label: 'Previous save',
+  meta: saveSummary(save, previousAt.value, Date.now()),
+  starts: true,
+  run: () => {
+    startSim(save);
+  },
+});
+
+/** The two stages that need the 3D world: they say so while it loads. */
+const stageRows = (ready: boolean): MenuRow[] => [
+  {
+    key: 'build',
+    label: 'Build my PC',
+    meta: ready ? buildsText(savedBuilds().length) : 'after loading',
+    disabled: !ready,
+    run: () => {
+      buildOpen.value = true;
+    },
+  },
+  {
+    key: 'gallery',
+    label: 'Gallery',
+    meta: ready ? partsText() : 'after loading',
+    disabled: !ready,
+    opens: true,
+    run: () => {
+      galleryOpen.value = true;
+    },
+  },
+];
+
+/** The menu's rows, from the first to the last. */
+export function menuRows(offer: Offer | null, previous: Offer | null, ready: boolean): MenuRow[] {
+  return [
+    ...(offer ? [continueRow(offer)] : []),
     {
       key: 'new',
-      icon: 'plus',
       label: 'New game',
       meta: 'Campaign or sandbox',
       hero: !offer,
+      opens: true,
       run: () => {
         openNewGame();
       },
     },
+    ...stageRows(ready),
+    ...(previous ? [previousRow(previous)] : []),
+    { key: 'load', label: 'Load file', meta: 'a save from your disk' },
     {
-      key: 'build',
-      icon: 'wrench',
-      label: 'Build my PC',
-      meta: ready ? buildsText(savedBuilds().length) : 'after loading',
-      disabled: !ready,
+      key: 'settings',
+      label: 'Settings',
+      meta: 'picture, sound, keys',
+      opens: true,
       run: () => {
-        buildOpen.value = true;
+        openSettings('menu');
       },
     },
-    {
-      key: 'gallery',
-      icon: 'grid',
-      label: 'Gallery',
-      meta: ready ? partsText() : 'after loading',
-      disabled: !ready,
-      run: () => {
-        galleryOpen.value = true;
-      },
-    },
-  );
-  return rows;
+  ];
 }

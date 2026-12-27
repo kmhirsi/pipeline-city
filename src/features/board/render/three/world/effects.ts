@@ -2,7 +2,7 @@
 import { effect } from '@preact/signals';
 import { worldHooks } from '@/app/firstSnapshot';
 import { snapshot, starting } from '@/app/store';
-import { prepareGame } from './gameload';
+import { dropGame, prepareGame } from './gameload';
 import { rebuild } from './rebuild';
 import { asideRev } from './serverview';
 import { followSite } from './site';
@@ -35,6 +35,10 @@ function restored(c: Core): void {
 export function followPage(c: Core): void {
   const { stage } = c;
   worldHooks.prepare = async (s, inView): Promise<void> => prepareGame(c, s, inView);
+  worldHooks.drop = (): void => {
+    dropGame(c);
+    stage.demand.ask();
+  };
   effect(() => {
     void snapshot.value;
     void asideRev.value;

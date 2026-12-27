@@ -1,7 +1,7 @@
-// Leaving a game for the main menu (the in-game menu's "Main menu"). The game is saved (`leaveSim`), the sim stops, and what belonged to the game shuts:
-// a shop or a card left open must not open again over the next game, and the stats start from nothing. The 3D world stays built, so this is no reload.
+// Leaving a game for the main menu (the in-game menu's "Main menu"). The game is saved and stands on behind the menu (`leaveSim`), and what belonged to its HUD shuts:
+// a shop or a card left open must not open again over the next game, and the stats start from nothing. The 3D world stays as it is, so this is no reload.
 import { highlight } from '../../app/interaction';
-import { selected } from '../../app/hover';
+import { airflowLens, networkLens, performanceLens, powerLens, selected } from '../../app/hover';
 import { leaveSim } from '../../app/store';
 import { almanacOpen } from '../../features/jobs/ui/almanacState';
 import { logOpen } from './panels/logState';
@@ -24,6 +24,10 @@ export function leaveGame(): void {
   openMachine(null);
   for (const open of [osOpen, laptopOpen, shopOpen, controlsOpen, gameMenuOpen, almanacOpen, logOpen]) {
     open.value = false;
+  }
+  // (the room stands on behind the menu: no lens on it)
+  for (const lens of [powerLens, networkLens, airflowLens, performanceLens]) {
+    lens.value = false;
   }
   milestones.value = null;
   selected.value = null;

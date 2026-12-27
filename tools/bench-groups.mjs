@@ -135,7 +135,7 @@ async function setPreset(page) {
 async function startSandbox(page) {
   await setPreset(page);
   // (the main menu has no Sandbox row: New game opens the dialog, whose Sandbox choice starts a sandbox game)
-  await page.click('.pl-row:has-text("New game")');
+  await page.click('.mm-btn:has-text("New game")');
   await page.click('.ng-card[data-mode="sandbox"]');
   await page.click('.pl-menu.newgame .pl-row.hero');
   await page.waitForSelector('header.hud', { timeout: 60_000 });

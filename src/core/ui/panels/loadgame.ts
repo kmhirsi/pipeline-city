@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { readSaveFile, snapshot } from '@/app/store';
+import { played, readSaveFile } from '@/app/store';
 import type { SaveV1 } from '@/worker/protocol';
 import { leaveGame } from '../leave';
 import { fmtMoney } from '../logic';
@@ -23,7 +23,7 @@ export async function loadFromFile(file: File): Promise<void> {
     loadOffer.value = save;
     return;
   }
-  if (snapshot.peek()) {
+  if (played.peek()) {
     leaveGame();
   }
 }
