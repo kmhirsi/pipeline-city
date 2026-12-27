@@ -3,6 +3,7 @@
 // height-set armrests (`chairarm.ts`). Built in its own frame (millimetres, y up from the floor, the sitter facing -z), then set on the floor and turned. Pure scenery: nothing
 // answers a click; the room merges its still parts by material (`mergeStatic`).
 import { Group } from 'three';
+import type * as threeTypes from 'three';
 import { SEG } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { armrests } from './chairarm';
@@ -15,6 +16,16 @@ import { floorShadow } from './furniture/shapes';
 import { FLOOR_Y } from './roomplan';
 
 type Frame = kitTypes.Frame;
+
+/** A castor on the floor at the origin: two wheels under a cover, 59 mm tall (the chair's millimetres); its swivel is over the origin. The half rack stands on it too. */
+export function castor(m: threeTypes.Material): Group {
+  const wheel = new Group();
+  for (const s of [-1, 1]) {
+    wheel.add(can([s * 12, 26, -14], [26, 18], { m, axis: 'x', sides: SEG.roundCap }));
+  }
+  wheel.add(slab([0, 46, -10], [34, 26, 44], { m, radius: 6 }));
+  return wheel;
+}
 
 /** The base: a hub, five legs falling to the castors, each castor two wheels on a swivel. */
 function castorBase(c: Group, { black, steel }: Frame): void {
@@ -35,11 +46,7 @@ function castorBase(c: Group, { black, steel }: Frame): void {
       ),
     );
     c.add(can([ca * tip, 62, sa * tip], [12, 30], { m: steel, sides: SEG.smallDisc }));
-    const wheel = new Group();
-    for (const s of [-1, 1]) {
-      wheel.add(can([s * 12, 26, -14], [26, 18], { m: black, axis: 'x', sides: SEG.roundCap }));
-    }
-    wheel.add(slab([0, 46, -10], [34, 26, 44], { m: black, radius: 6 }));
+    const wheel = castor(black);
     wheel.position.set(ca * tip * MM, 0, sa * tip * MM);
     wheel.rotation.y = a * 1.7 + 0.4;
     c.add(wheel);

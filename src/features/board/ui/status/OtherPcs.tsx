@@ -1,20 +1,19 @@
-// The Status overlay's small plates (plates.ts): the machines that are not in view, a rack of them on one plate. A click shows the machine, or the page of the racks.
+// The Status overlay's small plates: one for each machine that is not in view. A click shows that machine.
 import type { JSX } from 'preact';
 import { useMemo, useRef } from 'preact/hooks';
 import { focusMachine, machinesView } from '@/app/machinesView';
 import { caseOf } from '@/app/pcId';
 import { Icon } from '@/core/ui/kit/Icons';
-import { openLaptop } from '@/features/business/ui/laptopState';
-import { platesOf } from './plates';
-import type * as plates from './plates';
+import { machineWord } from '@/core/ui/logicMachine';
+import type { MachineSummary } from '@/worker/protocol';
 import { otherPlace, tagPlace } from './statusPlace';
 import * as follow from './useFollow';
 
-function OtherPlate({ p, index }: { p: plates.Plate; index: number }) {
+function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
   const box = useRef<HTMLButtonElement>(null);
   const place = useMemo<follow.Place>(
     () => (size, room) => {
-      const at = follow.shownRect(caseOf(p.at)),
+      const at = follow.shownRect(caseOf(m.id)),
         tag = follow.placedBox('st-tag');
       // (while the room has no such case, the plate stands beside the tag)
       if (at) {
@@ -22,11 +21,11 @@ function OtherPlate({ p, index }: { p: plates.Plate; index: number }) {
       }
       return tag && otherPlace(tag, size, { ...room, index });
     },
-    [p.at, index],
+    [m.id, index],
   );
   follow.useFollow(box, place);
-  const { name, word, tone, machine } = p,
-    n = p.warnings.length;
+  const { word, tone } = machineWord(m),
+    n = m.warnings.length;
   return (
     <button
       ref={box}
@@ -34,22 +33,18 @@ function OtherPlate({ p, index }: { p: plates.Plate; index: number }) {
       class="st-at st-other k-plate"
       data-tone={tone}
       data-cue="ui_click"
-      title={machine === null ? `${name}: see every server on the laptop` : `Show ${name} (M)`}
-      aria-label={`Show ${name}: ${word}`}
+      title={`Show ${m.name} (M)`}
+      aria-label={`Show ${m.name}: ${word}`}
       onClick={() => {
-        if (machine === null) {
-          openLaptop('servers');
-        } else {
-          focusMachine(machine);
-        }
+        focusMachine(m.id);
       }}
     >
       <span class="st-state">
-        <span class="st-lab">{name}</span>
+        <span class="st-lab">{m.name}</span>
         <span class="st-word">{word}</span>
       </span>
       {n > 0 && (
-        <span class="st-warned" title={p.warnings.join('. ')}>
+        <span class="st-warned" title={m.warnings.map((w) => w.text).join('. ')}>
           <Icon name="warn" size={18} />
           {n}
         </span>
@@ -59,8 +54,10 @@ function OtherPlate({ p, index }: { p: plates.Plate; index: number }) {
   );
 }
 
-/** Nothing with one machine. */
+/** Nothing with one machine. A server has no plate: it is seen, and clicked, in its rack. */
 export function OtherPcs(): JSX.Element[] {
   const { inView, machines } = machinesView.value;
-  return platesOf(machines, inView).map((p, i) => <OtherPlate key={p.key} p={p} index={i} />);
+  return machines
+    .filter((m) => m.id !== inView && m.kind === 'pc')
+    .map((m, i) => <OtherPc key={m.id} m={m} index={i} />);
 }

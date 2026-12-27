@@ -5,7 +5,7 @@ import { bent, leastInside, sag } from './bends';
 import { FULL_PLAN, HALF_PLAN, serversOf } from './layout';
 import type * as leadTypes from './lead';
 import { leadsOf } from './leads';
-import { sharpest } from './testbends';
+import { BOUGHT, sharpest } from './testbends';
 
 type P = readonly [number, number, number];
 const less = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -36,6 +36,7 @@ function startsOf(l: leadTypes.Lead, pose: leadTypes.LeadPose): { at: string; co
 describe.each([
   ['half', HALF_PLAN],
   ['full', FULL_PLAN],
+  ['bought', BOUGHT],
 ] as const)('the bends of the %s rack', (_, plan) => {
   const leads = leadsOf(plan),
     n = serversOf(plan).length,

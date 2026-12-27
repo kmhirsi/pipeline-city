@@ -1,13 +1,15 @@
 // The desk: its oak top (`deskSlab`), the drawer unit under its east end (`drawerUnit`), its legs, its cable tray and its LED strip.
 
+import { Group } from 'three';
 import { SEG, post, rectBox, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { backpack } from '../backpack3d';
 import { OAK_TILE, grainUv, smokedOak } from '../furniture/oak';
 import { board } from '../furniture/shapes';
 import { oak } from '../furniture/textures';
 import { STEEL, VENEER, VENEER_GRAIN } from '../palette';
 import { DESK_D, DESK_TOP, FLOOR_Y, PED, TRAY } from '../roomplan';
-import type { Build, Group, Mesh, MeshStandardMaterial, RoomGeo } from './types';
+import type { Build, Mesh, MeshStandardMaterial, RoomGeo } from './types';
 
 /** The desk's top: one slab of the floor's smoked oak, its grain along the desk, its edges rounded as all the furniture's (`board`). */
 export function deskSlab(g: RoomGeo): Mesh {
@@ -50,10 +52,10 @@ export interface DeskBase {
   under: number;
 }
 
-/** The legs at the west end: round steel tubes screwed into plates under the top, a plastic foot on each. */
-function deskLegs({ R, g, ys, fl }: Build, steel: MeshStandardMaterial): void {
-  const legH = fl - ys - DESK_TOP,
-    tx = g.desk.x0 + 1000;
+/** Two legs of `steel` at `tx`, the back one and the front one: round steel tubes screwed into plates under the top, a plastic foot on each. */
+function deskLegs({ ys, fl }: Build, tx: number, steel: MeshStandardMaterial): Group {
+  const R = new Group(),
+    legH = fl - ys - DESK_TOP;
   for (const [j, z] of [1000, DESK_D - 1000].entries()) {
     const rubber = mat(0x13_15_18, { roughness: 0.8 });
     const leg = post({ x: tx, y: fl - 200, z, r: 280, h: legH - 200, sides: SEG.drum }, steel),
@@ -63,6 +65,7 @@ function deskLegs({ R, g, ys, fl }: Build, steel: MeshStandardMaterial): void {
     R.add(leg, foot);
     R.add(softBox({ x: tx - 600, y: ys + DESK_TOP, w: 1200, h: 60 }, z - 600, z + 600, steel, 20));
   }
+  return R;
 }
 
 /** The cable tray: a black steel trough hung under the top's back edge (the power strip lies in it, `clutter3d.ts`) on two brackets. */
@@ -113,8 +116,13 @@ export function deskBase(b: Build): DeskBase {
   desk.name = 'desk top';
   R.add(desk);
   const steel = mat(STEEL, { roughness: 0.45, metalness: 0.4 });
-  deskLegs(b, steel);
-  R.add(...drawerUnit(g));
+  R.add(...deskLegs(b, g.desk.x0 + 1000, steel).children);
+  const pack = backpack(g.desk.x1 - PED.in);
+  pack.name = 'backpack';
+  // (the backpack leans on the drawer unit and goes with it)
+  b.room.racks.drawers.add(...drawerUnit(g), pack);
+  // (with the half rack in the drawer unit's place, two more legs hold this end)
+  b.room.racks.legs.add(deskLegs(b, g.desk.x1 - 700, steel));
   const base = { steel, pedX: g.desk.x1 - PED.in, under: ys + DESK_TOP };
   cableTray(R, steel, base.under);
   kneeLed(b, base);

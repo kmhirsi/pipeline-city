@@ -1,9 +1,12 @@
-// The game's keys in the 3D world (board3d.ts): F the die, G the graphics card, B the board, R or Home the room, N P A E the lenses, S the Status overlay, O the case's door.
+// The game's keys in the 3D world (board3d.ts): F the die, G the graphics card, B the board, R or Home the room, K the server racks, N P A E the lenses, S the Status overlay, O the case's door.
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
 import { toggleStatusOverlay } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
 import { netLensReady } from '@/features/network/render/netvis';
 import { cancelFlight, flyToBoard, flyToCpu, flyToGpu, flyToRoom } from './flights';
+import { nextRackView } from './rackview';
+import { flyToServer } from './serverflight';
+import { serverInView } from './serverview';
 import { listenWalk } from './walk';
 import type { Scope } from './world';
 
@@ -15,11 +18,16 @@ const toggleNetLens = (): void => {
   }
 };
 
+/** The keys that show a place in the PC in view. */
+const FOR_PC = new Set(['f', 'g', 'b', 'o']);
+
 /** The view's keys: they cut a flight and leave the overview. */
 const viewKey = (s: Scope, k: string): void => {
   cancelFlight(s);
   s.cam.atOverview = false;
-  if (k === 'f') {
+  if (FOR_PC.has(k) && serverInView()) {
+    flyToServer(s); // (the board, the chips and the door are a PC's)
+  } else if (k === 'f') {
     flyToCpu(s);
   } else if (k === 'g') {
     flyToGpu(s);
@@ -63,6 +71,11 @@ export function listenKeys(s: Scope): void {
     // (the network lens frames its path from the overview itself: it must find the view as the player left it)
     if (k === 'n') {
       toggleNetLens();
+      return;
+    }
+    // (without a rack it does nothing: the view stays as it is)
+    if (k === 'k') {
+      nextRackView(s);
       return;
     }
     viewKey(s, k);

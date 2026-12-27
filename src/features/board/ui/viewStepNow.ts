@@ -2,24 +2,27 @@
 import { computed } from '@preact/signals';
 import { viewInset } from '@/app/hover';
 import { cameraRev } from '@/app/interaction';
-import { anchorOf, atRoom } from '../render/board';
-import { stepAt } from './viewStep';
+import { anchorOf, atRoom, hasTarget } from '../render/board';
+import { atRack, shareInside, stepAt } from './viewStep';
 
 type Step = ReturnType<typeof stepAt>;
+
+/** The share of the free area that a world object fills; 0 when it is out of sight. */
+function shareOf(id: string): number {
+  const b = anchorOf(id),
+    { left, right, top, bottom } = viewInset.value,
+    w = globalThis.innerWidth - left - right,
+    h = globalThis.innerHeight - top - bottom;
+  return b?.visible === true && w > 0 && h > 0 ? Math.max(b.w / w, b.h / h) : 0;
+}
 
 /**
  * The step the camera is at now: the world's room flag, then how large the board is on screen (`viewStep.ts`). Null before the 3D world answers,
  * and while the board is out of sight (the player looks at another part of the room).
  */
 function stepNow(): Step | null {
-  const b = anchorOf('board');
-  const inset = viewInset.value;
-  const w = globalThis.innerWidth - inset.left - inset.right;
-  const h = globalThis.innerHeight - inset.top - inset.bottom;
-  if (b?.visible !== true || !(w > 0) || !(h > 0)) {
-    return null;
-  }
-  return stepAt(Math.max(b.w / w, b.h / h), atRoom());
+  const share = shareOf('board');
+  return share > 0 ? stepAt(share, atRoom()) : null;
 }
 
 /** (a computed: the camera moves every frame of a flight, and what reads it draws again only when the step changes) */
@@ -27,4 +30,31 @@ export const viewStep = computed<Step | null>(() => {
   // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe: the step is measured again when the camera moves
   cameraRev.value;
   return stepNow();
+});
+
+/** The share of the free area that the part of a rack in sight fills. */
+function rackShare(id: string): number {
+  const b = anchorOf(id),
+    { left, right, top, bottom } = viewInset.value;
+  return b?.visible === true
+    ? shareInside(b, {
+        x: left,
+        y: top,
+        w: globalThis.innerWidth - left - right,
+        h: globalThis.innerHeight - top - bottom,
+      })
+    : 0;
+}
+
+const RACKS = ['rack.half', 'rack.full'];
+
+/** The server racks: none stands (null), or whether the camera is at one. */
+export const rackStep = computed<'here' | 'away' | null>(() => {
+  // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe, as above
+  cameraRev.value;
+  const standing = RACKS.filter((id) => hasTarget(id));
+  if (standing.length === 0) {
+    return null;
+  }
+  return !atRoom() && atRack(Math.max(...standing.map((id) => rackShare(id))), shareOf('board')) ? 'here' : 'away';
 });

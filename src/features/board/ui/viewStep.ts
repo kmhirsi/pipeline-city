@@ -27,6 +27,32 @@ export function stepAt(share: number, room: boolean): Step {
   return share >= FROM_CASE ? 'case' : 'room';
 }
 
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+/** A strip at the edge of the picture thinner than this share is not looked at. */
+const STRIP = 0.12;
+
+/** The share of a span (from, length) that another one covers. */
+const part = ([at, size]: readonly [number, number], [from, all]: readonly [number, number]): number =>
+  Math.max(0, Math.min(at + size, from + all) - Math.max(at, from)) / Math.max(1, all);
+
+/** The share of `area` that the part of `b` inside it fills, by its longer side; 0 for a strip at the edge (the rack under the desk, from the case's view). */
+export function shareInside(b: Rect, area: Rect): number {
+  const wide = part([b.x, b.w], [area.x, area.w]),
+    tall = part([b.y, b.h], [area.y, area.h]);
+  return Math.min(wide, tall) < STRIP ? 0 : Math.max(wide, tall);
+}
+
+/** The share of the free area from which the camera is at a server rack. */
+const FROM_RACK = 0.5;
+
+/** Is the camera at a rack? `rack`: the larger share of the free area that a rack fills; `board`: the board's (the racks stand by the desk's PC too). */
+export const atRack = (rack: number, board: number): boolean => rack >= FROM_RACK && rack > board;
+
 /** How far over a border (a share of the size) the camera must go before a step that was held changes. */
 const HOLD = 0.07;
 

@@ -17,7 +17,7 @@ type V3 = layoutTypes.V3;
 const HOUSE_R = 2.75,
   FIBRE_R = 1.6;
 /** The house's cable at the back of the panel: over the servers' rows, and down to the jacks' blocks at its own. */
-const BLOCK = { y: 20, over: 32, z: -45.5, lane: -90, rear: -16.6 } as const;
+const BLOCK = { y: 20, over: 34, z: -45.5, lane: -90, rear: -16.6 } as const;
 
 /** The half rack's: the house's cable from the back of the panel, west past the post and on to the socket of the network. */
 function houseCable(plan: layoutTypes.GearPlan, panel: patchTypes.PanelAt): leadTypes.Lead {

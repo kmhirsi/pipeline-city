@@ -2,12 +2,13 @@
 // snapshot as the board shows it, and the room's tiers for it.
 import type { Object3D } from 'three';
 import { effective, isLow } from '@/app/graphics';
-import { snapshot } from '@/app/store';
 import { cheapMaterials } from '@/core/render/three/cheapmaterials';
 import { caseShaded } from '@/core/render/three/caseshade';
 import { lowDetail } from '@/core/render/three/detail';
 import { LOD_PACE } from '@/core/render/three/partlod';
 import type { Machine3D } from '../machine3d';
+import { shownPc } from './serverview';
+import type { Snapshot } from './types';
 import type { Core } from './world';
 
 // (a machine keeps High's materials: its metal reads by reflection and the GPU time is the same, 5.2 ms a board frame at 2560 x 1355.
@@ -54,9 +55,9 @@ export const install = (c: Core, m: Machine3D, free = goes): void => {
   cheap(c, m.root);
   stage.demand.ask();
 };
-/** What the board shows: the game's snapshot, or the dev preview's board and case in its place. */
-export const current = ({ held }: Core): ReturnType<typeof snapshot.peek> => {
-  const live = snapshot.peek(),
+/** What the board shows: the snapshot of the PC in focus, or the dev preview's board and case in its place. */
+export const current = ({ held }: Core): Snapshot | null => {
+  const live = shownPc(held).s,
     { preview } = held;
   return preview && live
     ? { ...live, boardTier: preview.board, caseTier: preview.case, devices: [], cables: [], plugged: null }
