@@ -26,12 +26,16 @@ export class FarMarks {
   }[] = [];
   private far = false;
 
-  constructor(private readonly root: threeTypes.Object3D) {}
+  /** `own`: marks that are too long for the rule (`MARK`). */
+  constructor(
+    private readonly root: threeTypes.Object3D,
+    private readonly own: readonly threeTypes.Object3D[] = [],
+  ) {}
 
   /** Read them again: a device came, went or opened. */
   build(): void {
     const { root, far } = this,
-      marks: threeTypes.Object3D[] = [];
+      marks: threeTypes.Object3D[] = [...this.own];
     this.show(false);
     this.lights = [];
     root.traverseVisible((o) => {
