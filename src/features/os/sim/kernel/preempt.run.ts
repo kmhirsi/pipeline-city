@@ -13,7 +13,7 @@ import {
   USER_BASE,
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
-import { PCB, PCBS, SLICE_CYCLES, SLICE_CYCLES_THR } from './layout';
+import { PCB, PCBS, sliceFor } from './layout';
 import { ADDI_OP, roff } from './shared';
 import type { PreemptCtx } from './types';
 
@@ -175,7 +175,7 @@ export const kstRunAsm = (ctx: PreemptCtx): string[] => {
     '  li t2, 3',
     `  sw t2, ${KSLOT.STATE}(t0)`, // it can run now
     `  li t2, ${TIMER_BASE}`,
-    `  li t3, ${thr ? SLICE_CYCLES_THR : SLICE_CYCLES}`,
+    `  li t3, ${sliceFor(smp, thr)}`,
     `  sw t3, ${TIMER_REG.INTERVAL}(t2)`,
     ...(smp
       ? [

@@ -67,8 +67,12 @@ function machine(cpu: string, os: string): Game {
   return g;
 }
 
-/** Runs `programs` as if they had been ingested, until each has its result and the OS is idle. */
-function runAll(g: Game, os: string, programs: Uint32Array[]): void {
+/** The state of the job in slot `k` of the kernel's table. */
+const stateOf = (g: Game, os: string, k: number): number =>
+  g.machine.bus.load32(jobTableFor(getOsSpec(os)?.tier ?? 1).base + k * KSLOT_BYTES + KSLOT.STATE);
+
+/** Puts `programs` on the queue as if they had been ingested, the first one as the oldest, from slot `first` of the job table on. */
+function queueJobs(g: Game, os: string, { programs, first = 0 }: { programs: Uint32Array[]; first?: number }): void {
   const boot = g.board.devices.find((d) => d.id === g.os?.deviceId);
   assert.exists(boot);
   const disk = g.diskFor(boot);
@@ -77,8 +81,9 @@ function runAll(g: Game, os: string, programs: Uint32Array[]): void {
   const spool = Math.ceil(spec.diskBytes / BLOCK_BYTES),
     { base } = jobTableFor(spec.tier);
   const dv = new DataView(g.machine.ram.buffer);
-  for (const [k, program] of programs.entries()) {
-    const lba = spool + k * SPOOL_BLOCKS_PER_JOB,
+  for (const [n, program] of programs.entries()) {
+    const k = first + n,
+      lba = spool + k * SPOOL_BLOCKS_PER_JOB,
       at = base + k * KSLOT_BYTES;
     disk.poke(lba, new Uint8Array(program.buffer, program.byteOffset, program.length * 4));
     dv.setUint32(at + KSLOT.KEY, 100 + k, true);
@@ -87,9 +92,11 @@ function runAll(g: Game, os: string, programs: Uint32Array[]): void {
     dv.setUint32(at + KSLOT.SEQ, k + 1, true);
     dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
   }
-  until(g, () =>
-    programs.every((_, k) => dv.getUint32(base + k * KSLOT_BYTES + KSLOT.STATE, true) === JobState.Result),
-  );
+}
+/** Runs `programs` until each has its result and the OS is idle. */
+function runAll(g: Game, os: string, programs: Uint32Array[]): void {
+  queueJobs(g, os, { programs });
+  until(g, () => programs.every((_, k) => stateOf(g, os, k) === JobState.Result));
   until(g, idle(g));
 }
 
@@ -239,11 +246,40 @@ function ticksOn(os: string, keys: kit.Keys): number {
   return g.lastCompleted?.execTicks ?? 0;
 }
 
+/** Ticks until a short job that comes in just after a long one has started has its result. */
+function shortBehindLong(os: string): number {
+  const g = machine('cpu2', os);
+  queueJobs(g, os, { programs: [job('db.index', 1, 3)] });
+  until(g, () => stateOf(g, os, 0) === JobState.Running);
+  const start = g.baseTick;
+  queueJobs(g, os, { programs: [job('cli.log', 2)], first: 1 });
+  until(g, () => stateOf(g, os, 1) === JobState.Result);
+  return g.baseTick - start;
+}
+
+/** Ticks for one scan with OS 3 to itself. */
+function loneScan(cpu: string): number {
+  const g = machine(cpu, 'os3');
+  const start = g.baseTick;
+  runAll(g, 'os3', [job('cli.scan', 1, 16)]);
+  return g.baseTick - start;
+}
+
+describe('a short job behind long ones', { timeout: 60_000 }, () => {
+  it('has its result on OS 3 in less than half the time of OS 2: the timer slice is shorter than most jobs', () => {
+    expect(shortBehindLong('os3') / shortBehindLong('os2')).toBeLessThan(0.45);
+  });
+
+  it('on four logical cores the slice leaves the big lock time to be free: a lone job is at most three times slower than on one core', () => {
+    expect(loneScan('cpu3t') / loneScan('cpu2')).toBeLessThan(3);
+  });
+});
+
 describe('what the address space of a lone job costs', { timeout: 60_000 }, () => {
   it.each([
     { template: 'cli.calc', paged: 1.15, preemptive: 1.7 },
     { template: 'cli.log', paged: 1.15, preemptive: 1.7 },
-    { template: 'db.index', paged: 2.9, preemptive: 4.5 },
+    { template: 'db.index', paged: 2.9, preemptive: 4.9 },
   ])(
     '$template: at most $paged times OS 1 on OS 2, and $preemptive times on OS 3',
     ({ template, paged, preemptive }) => {

@@ -134,10 +134,19 @@ export const jobTableFor = (tier: number): { base: number; slots: number } =>
 
 /** Interrupt-free stack of the code that ends a job. */
 export const KSTK = 0xfc_00;
-/** CPU cycles one program runs before the scheduler looks again. */
-export const SLICE_CYCLES = 5000;
-/** The threaded kernel's slice: with up to eight cores asking for the one big lock every slice, 5000 cycles keeps the lock busy most of the time. */
-export const SLICE_CYCLES_THR = 20_000;
+/** CPU cycles one program runs before the scheduler looks again, on one core. */
+const SLICE_CYCLES = 2500;
+/** The slice of the multicore OS 3: every core asks for the one big lock each slice, and with four cores 2500 cycles leaves the lock no time to be free. */
+const SLICE_CYCLES_SMP = 5000;
+/** The threaded kernel's slice: with up to eight cores even 5000 cycles keeps the lock busy most of the time. */
+const SLICE_CYCLES_THR = 20_000;
+/** The timer slice of a preemptive kernel. */
+export const sliceFor = (smp: boolean, thr: boolean): number => {
+  if (thr) {
+    return SLICE_CYCLES_THR;
+  }
+  return smp ? SLICE_CYCLES_SMP : SLICE_CYCLES;
+};
 /** A program's stack pages start here: the kernel's data must end before them, as the page tables map its pages for the OS. */
 export const KDATA_LIMIT = 0xf0_00;
 /** Where the end of the kernel's data is, by OS tier. */
