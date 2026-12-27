@@ -6,6 +6,7 @@ import { saveBusiness } from '../../features/business/sim/businessSave';
 import type { Game } from './game';
 import type { Key } from './internal';
 import { FIRST_MACHINE } from './machineKinds';
+import { savedServer } from './persistServer';
 import * as saveFormat from './save';
 import { savedSite } from './site/siteSave';
 
@@ -184,6 +185,7 @@ const savedOther = (g: Game): saveFormat.SavedMachine => ({
   ...savedDrives(g),
   ...savedVideo(g),
   ...savedOsConfig(g),
+  ...savedServer(g),
 });
 
 /** The other machines and what the business keeps about them; nothing in a game that has only ever had one PC. */
@@ -225,15 +227,13 @@ export function toSave(this: Game): Save {
 
 /**
  * The drives as logical records (docs/SAVE.md "Disks"): each ledger file, the blocks written outside files, the mount flag, the wear and bad groups
- * of the media (and of a mirror's second member). Never bytes. A drive that holds nothing and never wore is left out.
+ * of the media (and of a mirror's second member). Never bytes. A drive that holds nothing and never wore is left out. A server's drive sets come first.
  */
 export function savedDisks(this: Game): saveFormat.SavedDisk[] {
   const out: saveFormat.SavedDisk[] = [];
-  for (const d of this.board.devices) {
-    if (deviceSpec(d).kind !== 'storage') {
-      continue;
-    }
-    const disk = this.disks.get(d.id);
+  const fitted = this.board.devices.filter((d) => deviceSpec(d).kind === 'storage');
+  for (const { id } of [...this.driveSets, ...fitted]) {
+    const disk = this.disks.get(id);
     if (!disk) {
       continue;
     }
@@ -249,7 +249,7 @@ export function savedDisks(this: Game): saveFormat.SavedDisk[] {
     }
     const written = disk.fs.writtenOutsideFiles();
     out.push({
-      deviceId: d.id,
+      deviceId: id,
       mount: disk.mount,
       files,
       ...(written.length > 0 ? { written } : {}),

@@ -8,10 +8,10 @@ import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
-import type { PortTable } from '../../features/network/sim/ports';
+import type { SavedServer } from './persistServer';
 import type { Progress } from './saveProgress';
 import type { SavedSite } from './site/siteSave';
-import type { MachineInfo } from './typesFleet';
+import type { MachineInfo, PortTable } from './typesFleet';
 
 /** A key (job) as seeds/params only; the program is regenerated on load. */
 export interface SavedKey {
@@ -198,7 +198,7 @@ export interface SaveV6 {
   business?: SavedBusiness;
   /** The machines after the first one, whose fields are those above (docs/SAVE.md "Machines"). Optional and additive, no version bump: absent means one PC. */
   machines?: SavedMachine[];
-  /** The racks and their gear (docs/SAVE.md "The room"). Optional and additive, no version bump: absent means no rack. */
+  /** The racks and their gear, the room's power and its air (SAVE.md "The room"). Optional and additive, no version bump: absent means no rack, the room's one circuit, on, and air at its normal temperature. */
   site?: SavedSite;
   /** What the business keeps about its machines. Optional and additive: there when `machines` is, or when something in it is not the default. */
   fleet?: SavedFleet;
@@ -213,6 +213,8 @@ export interface SavedMachine extends Pick<SaveV6, MachineFields>, MachineInfo {
   spool: SavedKey[];
   /** Its own meter (Wh, all time): the bill takes the sum of all. */
   wh: number;
+  /** A server's drive sets, hot spares and the clock of its wear. Optional and additive, no version bump: absent means none, and a fresh clock. */
+  server?: SavedServer;
 }
 
 interface SavedFleet {

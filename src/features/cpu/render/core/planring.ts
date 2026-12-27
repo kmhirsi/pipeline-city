@@ -13,6 +13,8 @@ import { DIE_PLAN } from '@/features/board/render/layout/layout';
 /** The die's usable area (in the floorplan's own frame), the width of the edge columns and the height of the north and south bands. */
 export const R: Rect = { x: DIE_PLAN.x + 24, y: DIE_PLAN.y + 24, w: DIE_PLAN.w - 48, h: DIE_PLAN.h - 48 };
 const EDGE = { side: 104, north: 64, south: 84 };
+/** The memory channels of a server processor: its controller has one cell for each. */
+export const MEMORY_CHANNELS = 4;
 export const CORE: Rect = {
   x: R.x + EDGE.side + cpufloor.GAP,
   y: R.y + EDGE.north + cpufloor.GAP,
@@ -20,12 +22,11 @@ export const CORE: Rect = {
   h: R.h - EDGE.north - EDGE.south - 2 * cpufloor.GAP,
 };
 
-/** The west edge column: the slow links and the interrupt controller. */
-function westColumn(): cpufloor.Node {
+/** The west edge column: the links that leave the die there and the interrupt controller. */
+function westColumn(out: cpufloor.Node[]): cpufloor.Node {
   return cpufloor.col(
     [
-      cpufloor.leaf('usb', 'usb', { label: 'USB', sub: 'four lanes', shape: [1, 4], f: 1 }),
-      cpufloor.leaf('display', 'display', { label: 'DISPLAY', sub: 'video pairs', shape: [1, 2], f: 1 }),
+      ...out,
       cpufloor.leaf('intc', 'intc', { label: 'INTC', sub: 'four lines', shape: [4, 1], f: 1 }),
       cpufloor.leaf('timer', 'timer', { label: 'TIMER', sub: 'tick', f: 0.6 }),
       cpufloor.leaf('mpu', 'mpu', { label: 'MPU', sub: 'protection', f: 0.6 }),
@@ -61,15 +62,32 @@ function southBand(): cpufloor.Node {
   );
 }
 
+const around = (west: cpufloor.Node, core: cpufloor.Node, mc: cpufloor.Node): cpufloor.Node =>
+  cpufloor.col([northBand(), cpufloor.row([west, core, mc], { f: 1 }), southBand()], { zone: 'edge' });
+
 /** The edge ring around `core`. */
 export function ringTree(core: cpufloor.Node): cpufloor.Node {
+  const usb = cpufloor.leaf('usb', 'usb', { label: 'USB', sub: 'four lanes', shape: [1, 4], f: 1 }),
+    display = cpufloor.leaf('display', 'display', { label: 'DISPLAY', sub: 'video pairs', shape: [1, 2], f: 1 });
   const mc = cpufloor.leaf('mc', 'mc', {
     label: 'MEMORY CONTROLLER',
     sub: 'six lanes a DIMM',
     shape: [1, 6],
     px: EDGE.side,
   });
-  return cpufloor.col([northBand(), cpufloor.row([westColumn(), core, mc], { f: 1 }), southBand()], { zone: 'edge' });
+  return around(westColumn([usb, display]), core, mc);
+}
+
+/** The edge ring of a server processor: the link to the other socket where a PC has USB and the display, and a memory controller with four channels. */
+export function serverRingTree(core: cpufloor.Node): cpufloor.Node {
+  const link = cpufloor.leaf('link', 'link', { label: 'SOCKET LINK', sub: 'other CPU', shape: [2, 8], f: 2 });
+  const mc = cpufloor.leaf('mc', 'mc', {
+    label: 'MEMORY CONTROLLER',
+    sub: 'four channels',
+    shape: [1, MEMORY_CHANNELS],
+    px: EDGE.side,
+  });
+  return around(westColumn([link]), core, mc);
 }
 
 /** The system bus under the core. */

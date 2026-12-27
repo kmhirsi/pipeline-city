@@ -21,12 +21,13 @@ export function contractDriveWhy(
   offer: contractsSim.ContractOffer,
   d: boardSim.InstalledDevice,
 ): string | null {
-  const s = boardSim.deviceSpec(d);
+  const s = boardSim.deviceSpec(d),
+    name = this.driveName(d);
   if (s.kind !== 'storage') {
-    return `${s.name} is not a drive`;
+    return `${name} is not a drive`;
   }
   if (d.burnt === true) {
-    return `${s.name} is burnt out`;
+    return `${name} is burnt out`;
   }
   if (!this.osUp()) {
     return 'the OS must be up: power the machine on';
@@ -39,28 +40,28 @@ export function contractDriveWhy(
     return `${os.spec.name} cannot store files: Paged OS 2.0 or better`;
   }
   if (s.mirror === true && os.spec.fsTier < 4) {
-    return `${s.name} is a RAID module: it needs Multicore OS 4.0`;
+    return `${name} is a RAID module: it needs Multicore OS 4.0`;
   }
   if (!this.driveUp(d.id)) {
-    return `${s.name} is not mounted`;
+    return `${name} is not mounted`;
   }
   if (!this.driveCanHold(d.id, 'dataset')) {
-    return `${s.name} is not formatted clean`;
+    return `${name} is not formatted clean`;
   }
   if (s.tier < offer.minDriveTier) {
-    return `it needs a SATA SSD or better, ${s.name} is too slow`;
+    return `it needs a SATA SSD or better, ${name} is too slow`;
   }
   const reserve = this.osCfg.dataReserve[d.id];
   if (reserve !== undefined && this.datasetBlocks(d.id) + offer.blocks > reserve) {
-    return `${s.name} reserves ${reserve} blocks for datasets and ${this.datasetBlocks(d.id)} are in use: raise the reserve in the OS window`;
+    return `${name} reserves ${reserve} blocks for datasets and ${this.datasetBlocks(d.id)} are in use: raise the reserve in the OS window`;
   }
   const held = this.disks.get(d.id);
   if (held === undefined) {
-    return `${s.name} is not mounted`;
+    return `${name} is not mounted`;
   }
   const free = held.fs.freeBlocks();
   if (free < offer.blocks) {
-    return `${s.name} has ${free} free blocks, the dataset needs ${offer.blocks}`;
+    return `${name} has ${free} free blocks, the dataset needs ${offer.blocks}`;
   }
   return null;
 }
@@ -71,7 +72,7 @@ export function contractPlan(
   offer: contractsSim.ContractOffer,
   deviceId?: string,
 ): { deviceId: string | null; why: string | null } {
-  const drives = this.board.devices.filter((d) => boardSim.deviceSpec(d).kind === 'storage');
+  const drives = this.osDrives();
   if (deviceId !== undefined) {
     const d = drives.find((x) => x.id === deviceId);
     if (!d) {
@@ -108,7 +109,7 @@ export function acceptContract(this: Game, offerId: number, deviceId?: string): 
   if (plan.deviceId === null) {
     return { ok: false, reason: plan.why ?? 'no drive can hold it' };
   }
-  const dev = this.board.devices.find((d) => d.id === plan.deviceId);
+  const dev = this.osDrive(plan.deviceId);
   const disk = dev === undefined ? undefined : this.disks.get(dev.id);
   if (dev !== undefined && disk !== undefined) {
     const file = disk.fs.create(`c${offer.id}`, 'dataset', offer.blocks, { seed: offer.seed });
@@ -142,7 +143,7 @@ function beginContract(
 ): contractsSim.Contract {
   const { offer, dev, disk, fileId } = opts;
   const kind = requireKind(offer.kind);
-  const mirrored = disk.twin !== null;
+  const mirrored = disk.redundant;
   const rng = new Prng(offer.seed);
   const nextRead = game.baseTick + contractsSim.nextReadGap(rng, offer.readEvery);
   const rngState = rng.getState();
@@ -152,7 +153,7 @@ function beginContract(
     id: game.nextContractId++,
     ...machineTag(game),
     deviceId: dev.id,
-    drive: boardSim.deviceSpec(dev).name,
+    drive: game.driveName(dev),
     fileId,
     startedAt: game.baseTick,
     endsAt: game.baseTick + offer.duration,

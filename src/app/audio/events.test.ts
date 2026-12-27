@@ -33,8 +33,8 @@ const nodeUrl = urlMod;
 const note = (tick: number, kind: string, text: string): GameEvent => ({ tick, kind, text });
 
 describe('cueForNote: the ordered rules, first match wins', () => {
-  it('the rule table has 33 rules', () => {
-    expect(MIX.logRules).toHaveLength(33);
+  it('the rule table has 34 rules', () => {
+    expect(MIX.logRules).toHaveLength(34);
   });
 
   it.each([
@@ -275,6 +275,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   ['board/sim/game/machine.ts', 'power', 'powered off', 'powered off', 'power_off'],
   ['board/sim/game/machine.ts', 'power', 'powered on', 'powered on', 'power_on'],
+  [
+    'board/sim/game/machine.ts',
+    'power',
+    'stays off when the power is back',
+    'Server 1 stays off when the power is back',
+    null,
+  ],
   // board/game/machineBoot.ts (split from machine.ts)
   ['board/sim/game/machineBoot.ts', 'fault', 'POST failed: {}', 'POST failed: no memory', 'fault_soft'],
   // board/game/machineTick.ts (split from machine.ts)
@@ -300,6 +307,21 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'fault_soft',
   ],
   // board/game/serverFeed.ts
+  [
+    'board/sim/game/serverCare.ts',
+    'fault',
+    'the {} wore out and is dead',
+    'the fan in fan bay 3 wore out and is dead',
+    'fault_soft',
+  ],
+  [
+    'board/sim/game/serverCare.ts',
+    'fault',
+    'the {} starts to wear out: change it when you can',
+    'the fan in fan bay 3 starts to wear out: change it when you can',
+    'fault_soft',
+  ],
+  ['board/sim/game/serverCare.ts', 'sandbox', 'the {}: {}', 'the fan in fan bay 3: dead', 'ui_notify'],
   [
     'board/sim/game/serverFeed.ts',
     'fault',
@@ -390,6 +412,50 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   // business: the end of a campaign, no sound yet
   ['business/sim/businessGame.ts', 'business', 'text', 'the campaign for Web is over', null],
   // the racks (worker/game/site)
+  // storage: the drive sets of a server
+  ['storage/sim/driveSets.ts', 'install', '{} installed on {} drives', 'Mirror 1 installed on 2 drives', 'install'],
+  [
+    'storage/sim/driveSets.ts',
+    'install',
+    '{} removed: its drives are single again',
+    'Mirror 1 removed: its drives are single again',
+    'uninstall',
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'install',
+    '{}: the spare in {} takes the place of {}',
+    'Mirror 1: the spare in drive bay 6 takes the place of drive bay 2',
+    null,
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'fault',
+    '{} lost a drive: it runs on, but the next one that goes takes the data with it',
+    'Mirror 1 lost a drive: it runs on, but the next one that goes takes the data with it',
+    'fault_soft',
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'fault',
+    '{} lost more drives than it can: its data is gone',
+    'Mirror 1 lost more drives than it can: its data is gone',
+    'fault_soft',
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'install',
+    '{} puts its data on the new drive',
+    'Mirror 1 puts its data on the new drive',
+    null,
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'install',
+    '{} is whole: the new drive is installed',
+    'Mirror 1 is whole: the new drive is installed',
+    'install',
+  ],
   ['worker/game/site/rackGame.ts', 'purchase', 'bought {} {}', 'bought battery supply for $15000', 'purchase'],
   ['worker/game/site/rackGame.ts', 'purchase', 'sold {} for ${}', 'sold battery supply for $12000', 'sell'],
   // economy
@@ -534,6 +600,42 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'ui_notify',
   ],
   ['sandbox/sim/sandbox.ts', 'sandbox', 'reputation set to {}', 'reputation set to 0.50', 'ui_notify'],
+  // site
+  [
+    'site/sim/siteCommands.ts',
+    'power',
+    'switched the {} {} at its breaker',
+    'switched the room circuit on at its breaker',
+    'wall_on',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'fault',
+    'the breaker of the {} tripped: {} on {}',
+    'the breaker of the room circuit tripped: 2023 W on 1800 W',
+    'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'fault',
+    'the battery supply of the {} rack {}: what hangs on it is off',
+    'the battery supply of the half rack is empty: what hangs on it is off',
+    'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'power',
+    'the battery supply of the {} rack carries {}: its circuit is dark',
+    'the battery supply of the half rack carries 420 W: its circuit is dark',
+    'ui_notify',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'power',
+    'the wire of the {} is warm: {}, and it is made for {} all day',
+    'the wire of the room circuit is warm: 1693 W, and it is made for 1440 W all day',
+    'ui_notify',
+  ],
 ];
 
 /** Call sites whose first argument is not a kind literal: another signature, not log notes. */

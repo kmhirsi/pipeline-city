@@ -1,16 +1,14 @@
 // Game feature: one tick of cloud-storage contracts, missed reads, and settlement. Every export is a `Game` method (see game.ts).
 
 import { Prng } from '@/core/sim/prng';
+import type { Disk } from '../../storage/sim/disk';
+import { readRateOf } from '../../storage/sim/driveSet';
 import * as contractsSim from './contracts';
 import { lossPenalty, readFee } from './economy';
 import type { Game } from '@/worker/game/game';
 import { machineTag } from '@/worker/game/internal';
 import * as jobLogSim from '../../jobs/sim/joblog';
 import { levelPayMul } from './levels';
-
-interface QueuedDisk {
-  queued: number;
-}
 
 function requireKind(id: string): contractsSim.ContractKind {
   const kind = contractsSim.contractKind(id);
@@ -61,7 +59,7 @@ function accrueHold(this: Game, c: contractsSim.Contract): void {
   }
 }
 
-function maybeRequestRead(this: Game, opts: { c: contractsSim.Contract; disk: QueuedDisk; hot: boolean }): void {
+function maybeRequestRead(this: Game, opts: { c: contractsSim.Contract; disk: Disk; hot: boolean }): void {
   const { c, disk, hot } = opts;
   if (this.baseTick < c.nextRead) {
     return;
@@ -77,20 +75,34 @@ function maybeRequestRead(this: Game, opts: { c: contractsSim.Contract; disk: Qu
   this.missRead(c, hot);
 }
 
+/** The drive works `rate` ticks' worth on the contract's reads, oldest first and at most one tick's worth on each. Returns what it used. */
+function workOnReads(c: contractsSim.Contract, disk: Disk, rate: number): number {
+  let used = 0;
+  for (const read of c.pending) {
+    const part = Math.min(1, rate - used);
+    read.left -= part;
+    used += part;
+    if (used >= rate) {
+      break;
+    }
+  }
+  const open = c.pending.filter((p) => p.left > 0),
+    done = c.pending.length - open.length;
+  c.pending = open;
+  c.served += done;
+  disk.queued = Math.max(0, disk.queued - done);
+  return used;
+}
+
 function servePendingReads(
   this: Game,
-  opts: { c: contractsSim.Contract; disk: QueuedDisk; busy: Set<string>; hot: boolean },
+  opts: { c: contractsSim.Contract; disk: Disk; left: Map<string, number>; hot: boolean },
 ): void {
-  const { c, disk, busy, hot } = opts;
+  const { c, disk, left, hot } = opts,
+    rate = left.get(c.deviceId) ?? readRateOf(disk);
   const up = this.driveUp(c.deviceId);
-  if (up && c.pending.length > 0 && !busy.has(c.deviceId)) {
-    busy.add(c.deviceId);
-    const [head] = c.pending;
-    if (head !== undefined && --head.left <= 0) {
-      c.pending.shift();
-      disk.queued = Math.max(0, disk.queued - 1);
-      c.served++;
-    }
+  if (up && c.pending.length > 0 && rate > 0) {
+    left.set(c.deviceId, rate - workOnReads(c, disk, rate));
   }
   for (const r of c.pending.filter((p) => this.baseTick >= p.due && p.left > 0)) {
     c.pending.splice(c.pending.indexOf(r), 1);
@@ -109,10 +121,10 @@ function maybeSettle(this: Game, c: contractsSim.Contract): void {
   }
 }
 
-function tickOneContract(this: Game, c: contractsSim.Contract, busy: Set<string>): void {
+function tickOneContract(this: Game, c: contractsSim.Contract, left: Map<string, number>): void {
   const disk = this.disks.get(c.deviceId);
   const file = disk?.fs.file(c.fileId);
-  const dev = this.board.devices.find((d) => d.id === c.deviceId);
+  const dev = this.osDrive(c.deviceId);
   if (disk === undefined || file === undefined || file.lost || dev === undefined || dev.burnt === true) {
     this.settleContract(c, 'lost');
     return;
@@ -120,7 +132,7 @@ function tickOneContract(this: Game, c: contractsSim.Contract, busy: Set<string>
   const kind = requireKind(c.kind);
   accrueHold.call(this, c);
   maybeRequestRead.call(this, { c, disk, hot: kind.hot });
-  servePendingReads.call(this, { c, disk, busy, hot: kind.hot });
+  servePendingReads.call(this, { c, disk, left, hot: kind.hot });
   maybeSettle.call(this, c);
 }
 
@@ -128,9 +140,9 @@ function tickOneContract(this: Game, c: contractsSim.Contract, busy: Set<string>
 export function contractTick(this: Game): void {
   expireAndRollOffers.call(this);
   for (const g of this.biz.machines) {
-    const busy = new Set<string>(); // a drive serves one read per tick
+    const left = new Map<string, number>(); // what each drive can still serve in this tick (one read; a drive set more, `readRate`)
     for (const c of this.contracts.filter((x) => (x.machine ?? 1) === g.id)) {
-      tickOneContract.call(g, c, busy);
+      tickOneContract.call(g, c, left);
     }
   }
 }

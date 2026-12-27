@@ -1,5 +1,7 @@
 # Storage and the OS (v1)
 
+The drive bays, drive sets and worn parts of a server: [`STORAGE.md`](../storage/STORAGE.md).
+
 Code: `src/features/storage/sim/storage.ts` (block device), `src/features/os/sim/` (OS ladder data, kernel in toy-ISA asm, shared block-I/O asm), `src/features/board/sim/pch/` (ROM boot path, USB timers), `src/features/os/sim/os.ts` (install, format) with `osspool.ts`, `osjobs.ts`, `osmount.ts` and `ossnap.ts` (queue view), `memory.ts` (RAM map, faults), `snapshot.ts`. Tests: `src/features/os/sim/os.test.ts`, `src/features/storage/sim/storage.test.ts`. All numbers are placeholders.
 
 ## Storage devices
@@ -85,7 +87,7 @@ The code is split by part: `index.ts` (the assembled images, `kernelImageFor`, `
 
 Written in toy-ISA asm, assembled at import. The boot of OS 3 and 4 (`kmain`) comes last in the image and is used once: it may lie in the network card's area (`NICA`), which the resident part clears first. Vectors: `KERNEL_BASE+0` boot, `+4` job-done (the ROM epilogue jumps there when `OS_MODE` is set, so jobs still end with the usual jump to `ROM_DONE_VECTOR`). It keeps a **job table in RAM** at `KDATA_BASE` 0xE200: 16 slots (OS 3 and up: 56, at `JT_BASE`) of 64 bytes (`state, key id, length in words, spool block, 8 result words, sequence`). States: free (0), receiving (1, a network job whose segments are still coming in), queued (2), running (3), result (4), sending (5, a network result in the NIC's transmit ring). The key id of a network job has its top bit set (`NET_KEY`). Loop, forever:
 
-1. A key is plugged and **enumerated** (USB latency, see below): if its id has a slot with a result and the flash has not landed, **flash** it (copy result to the PCH result window, write DONE); if the flash landed (STATUS bit1), free the slot. A key with a slot that is queued/running is left alone. An unknown key without a result is **ingested**: if a slot is free and the queue is under its bound, the kernel copies the key's program from the PCH key window into the **spool on disk** (`blk_write` per block), then fills the slot and queues it. If the key is pulled during the copy, or the queue is full, nothing is queued.
+1. A key is plugged and **enumerated** (USB latency, see below): if its id has a slot with a result and the flash has not landed, **flash** it (copy result to the PCH result window, write DONE); if the flash landed (STATUS bit1), free the slot. A key with a slot that is queued/running is left alone. An unknown key without a result is **ingested**: if a slot is free and the queue is under its bound, the kernel copies the key's program from the PCH key window into the **spool on disk** (`blk_write` per block), then fills the slot and queues it. If the key is pulled during the copy, nothing is queued. If the queue is full, the key waits in the port and the kernel goes on with step 2: the jobs in the queue start, and the key comes in when a slot is free (`fullQueue.test.ts`).
 2. Otherwise run the **oldest queued job** (lowest sequence) if fewer than `programSlots` jobs run: read its blocks from the spool into RAM at `USER_BASE`, clear the job's output row, `jalr` into it. Non-preemptive: **one program at a time**; ingest and flash wait until it ends (a long job delays ingest, which is the cost of a single-task OS).
 3. `kdone` saves the job's output line (display row `JOB_ROW`) into the slot as the result, state = result.
 
@@ -175,6 +177,8 @@ A CPU with more than one logical core (`cpuLogicalCores()` = cores x threads, up
 - **The kernel's context runs on any core.** `ROW_BASE` is 0 for it and the core number for a program, so each core's program writes its own display row and the row copy to and from the PCB follows. `kalloc` and `kfreeown` take the lock inline (interrupts are off wherever they run).
 - **Per-core entry points.** Each core has its own interrupt vector words (`KERNEL_TVEC + 4c`, `KERNEL_PVEC + 4c`) and a block of scratch words (`PCORE + 64c`: the handlers' borrowed registers, the running PCB, the program to go on with). Core 0 sends an IPI to the others once it is up (`kmain`); a parked core wakes into `k3entry`, sets its vectors, MMU and timer and idles. A fault kills the program on whichever core it ran.
 - **Contention.** A lock spinner must not use `amoswap` in its loop (the atomics go to the shared L2 port and starve the holder). On a switch-on-miss CPU a spinner never misses, so the in-order engine hands the pipeline to another ready thread after `THREAD_TIMEOUT` (24) cycles (src/features/cpu/ENGINES.md).
+
+On a server OS 3 and OS 4 run up to 32 programs, with kernel images of their own: [`SOCKETS.md`](../cpu/SOCKETS.md) "The operating systems".
 
 ## OS 4: threaded programs (`KERNEL_IMAGE_THR`)
 

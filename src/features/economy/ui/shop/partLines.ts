@@ -4,7 +4,8 @@ import { BOARD_TIERS, CASE_TIERS, PC_CASES, cardLeads, getSpec } from '@/feature
 import { clockWarning, fmtMoney } from '@/core/ui/logic';
 import { liquidVrmNote } from '@/features/board/ui/vrm';
 import { nicLines } from '@/features/network/ui/netui';
-import { filled, must } from './pickerBase';
+import { serverPartLines } from '@/features/storage/ui/bays';
+import { filled, goesLive, must } from './pickerBase';
 import { boardId } from './pickerKinds';
 import type { PickerLine } from './pickerTypes';
 import type { PartCtx } from './partCtx';
@@ -15,11 +16,12 @@ function invLines({ s, invItem }: PartCtx): PickerLine[] {
   if (!invItem) {
     return [];
   }
+  const waits = s.powered && !goesLive(s, invItem.spec);
   const lines: PickerLine[] = [
-    { level: 'info', text: s.powered ? 'Power the machine off to install it.' : 'Drag it onto its socket.' },
+    { level: 'info', text: waits ? 'Power the machine off to install it.' : 'Drag it onto its socket.' },
   ];
   const why = s.inventory.find((x) => x.id === invItem.id)?.reason;
-  if (filled(why) && !s.powered) {
+  if (filled(why) && !waits) {
     lines.push({ level: 'warn', text: capital(why) });
   }
   return lines;
@@ -50,7 +52,8 @@ function mountText(state: string): string {
 
 function storageLines({ s, kind, dev }: PartCtx): PickerLine[] {
   const st = kind === 'storage' && dev ? s.storage.find((x) => x.deviceId === dev.id) : undefined;
-  if (!st) {
+  // (a drive of a set, or a spare, has no files of its own: `serverLines`)
+  if (!st || (st.bay?.role ?? 'loose') !== 'loose') {
     return [];
   }
   const full = st.usedBytes / st.capacityBytes > 0.9;
@@ -65,6 +68,9 @@ function storageLines({ s, kind, dev }: PartCtx): PickerLine[] {
   }
   return lines;
 }
+
+/** A part of a server: how it wears out, and the drive set it is in. */
+const serverLines = ({ s, dev }: PartCtx): PickerLine[] => (dev ? serverPartLines(s, dev) : []);
 
 function osLines({ kind, sec }: PartCtx): PickerLine[] {
   return !sec && kind === 'os'
@@ -226,6 +232,7 @@ function coolerLines({ s, kind, dev, invItem }: PartCtx): PickerLine[] {
 const PART_LINES = [
   invLines,
   psuLines,
+  serverLines,
   storageLines,
   osLines,
   cpuLines,

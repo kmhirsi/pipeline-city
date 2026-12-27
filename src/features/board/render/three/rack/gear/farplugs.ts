@@ -9,6 +9,7 @@ const SIZE: Readonly<Record<PlugKind, readonly [number, number, number]>> = {
   c13: [30, 22, 24],
   c14: [26, 20, 40],
   rj45: [11.6, 8, 22],
+  rj45up: [11.6, 18, 14],
   optic: [13, 9, 44],
   wall: [28, 14, 44],
   none: [0, 0, 0],

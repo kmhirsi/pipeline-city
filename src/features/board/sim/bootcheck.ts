@@ -7,6 +7,7 @@ import type * as cableListTypes from './cableList';
 import { noPost, noPower } from './bootcheckTypes';
 import type * as bootTypes from './bootcheckTypes';
 import { serverFaults } from './serverBoot';
+import { reachableRamBytes } from './sockets';
 
 export type { BootFaultId } from './bootcheckTypes';
 
@@ -75,6 +76,8 @@ export function bootFaults(board: Board, cables: Cables): bootTypes.BootFault[] 
   const out = [...dead, ...own];
   if (!findDevices(board, 'ram').some((d) => d.burnt !== true)) {
     out.push(noPost('no-ram', 'no working RAM installed', 'NO RAM'));
+  } else if (reachableRamBytes(board) === 0) {
+    out.push(noPost('no-ram', 'all the RAM is in the slots of the empty processor socket: move it', 'NO RAM'));
   }
   const missing = leadsOut(board, cables).length;
   if (missing > 0) {

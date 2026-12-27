@@ -4,7 +4,7 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies } from '..';
+import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies, isServer } from '..';
 import type * as boardSimTypes from '..';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
@@ -44,6 +44,10 @@ export function powerButton(this: Game): Result<{ powered: boolean }> {
     return { ok: true, powered: false };
   }
   const cut = this.cutReason();
+  if (cut !== null && this.biz.site.power.waiting.delete(this.id)) {
+    this.note('power', 'stays off when the power is back');
+    return { ok: true, powered: false };
+  }
   if (cut !== null) {
     return { ok: false, reason: `no power: ${cut}` };
   }
@@ -95,7 +99,7 @@ export function fault(this: Game): string | null {
     return 'the PSU burnt out';
   }
   const { os } = this;
-  if (os && this.pch.osMode && this.board.devices.find((d) => d.id === os.deviceId)?.burnt === true) {
+  if (os && this.pch.osMode && this.osDrive(os.deviceId)?.burnt === true) {
     return 'the OS drive burnt out';
   }
   return null;
@@ -104,6 +108,11 @@ export function fault(this: Game): string | null {
 /** Does a picture reach the desk's monitor: its video cable is in the board, or in a card that works? */
 export function monitorLive(this: Game): boolean {
   return this.cables['video'] === true && (this.video === 'board' || this.videoCard() !== null);
+}
+
+/** Does what the machine prints arrive somewhere: on the desk's monitor, or in a server's management controller? The OS reads the results of its programs there. */
+export function consoleLive(this: Game): boolean {
+  return isServer(this.board) || this.monitorLive();
 }
 
 /** Which fans turn, by the board and its cables (`fanPowerOf`). */
@@ -121,6 +130,7 @@ export function meterWall(this: Game): void {
 /** Set the CPU and display domain rates from the board, then scale by cpuCyclesPerClock and the firmware boost. */
 export function syncRates(this: Game, useThermal: boolean): void {
   applyRates(this.board, this.machine, useThermal ? this.thermal : undefined);
+  this.syncSetRates(useThermal);
   // The NIC steps on its own fixed clock while the uplink port works (a dead card or no cable: it stands still).
   if (this.machine.clock.hasDomain('nic')) {
     this.machine.clock.setRate('nic', clockToRate(this.portInfo().mbps > 0 ? 1 : 0));

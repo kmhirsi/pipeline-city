@@ -2,9 +2,10 @@
 // its actions, the current part and the part to compare.
 
 import { getSpec } from '@/features/board/sim/specs';
+import { isServer } from '@/features/board/sim';
 import type { DeviceSnap, Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
-import { filled } from './pickerBase';
+import { filled, goesLive } from './pickerBase';
 import { boardId, caseId, WORLD_KIND } from './pickerKinds';
 import type { OsSection, PickerAction, SelectedKind } from './pickerTypes';
 import { osSection } from './osSection';
@@ -64,18 +65,26 @@ export function partCtx(id: string, s: Snapshot, kind: SelectedKind): PartCtx {
   };
 }
 
+/** What the drive is in its bay; nothing for a drive of a PC. */
+const bayOf = ({ s, dev }: PartCtx): Snapshot['storage'][number]['bay'] =>
+  dev?.kind === 'storage' ? s.storage.find((x) => x.deviceId === dev.id)?.bay : undefined;
+
 /** Why a fitted part cannot come out now, if it cannot. */
-function uninstallWhy({ s, hostsOs }: PartCtx): string | undefined {
-  if (s.powered) {
+function uninstallWhy(c: PartCtx): string | undefined {
+  if (c.s.powered && !goesLive(c.s, c.dev?.spec)) {
     return 'Power the machine off first';
   }
-  return hostsOs ? 'The OS is on this drive: uninstall the OS first' : undefined;
+  if (c.hostsOs) {
+    return 'The OS is on this drive: uninstall the OS first';
+  }
+  const why = bayOf(c)?.pull.why;
+  return filled(why) ? `${why.charAt(0).toUpperCase()}${why.slice(1)}` : undefined;
 }
 
 /** Format a drive that does not hold the OS. */
 function formatAction({ s, kind, dev }: PartCtx): PickerAction[] {
   const st = kind === 'storage' && dev ? s.storage.find((x) => x.deviceId === dev.id) : undefined;
-  if (!st || !dev || st.hasOs || dev.burnt) {
+  if (!st || !dev || st.hasOs || dev.burnt || (st.bay?.role ?? 'loose') !== 'loose') {
     return [];
   }
   return [{ id: 'formatDrive', deviceId: dev.id, label: 'Format drive', why: st.format.why ?? undefined }];
@@ -91,13 +100,33 @@ function uninstallAction(c: PartCtx): PickerAction[] {
   if (!fitted) {
     return [];
   }
+  const loses = bayOf(c)?.pull.loses,
+    gone = dev.burnt || dev.worn !== undefined;
   return [
     {
       id: 'uninstall',
       deviceId: dev.id,
-      label: dev.burnt ? `Scrap ${dev.name}` : `Remove ${dev.name}`,
+      label: gone ? `Scrap ${dev.name}` : `Remove ${dev.name}`,
       why: uninstallWhy(c),
+      ...(filled(loses) ? { ask: `${loses.charAt(0).toUpperCase()}${loses.slice(1)}. Take it out?` } : {}),
     },
+  ];
+}
+
+/** The kinds of part that wear out in a server (`serverWear.ts`). */
+const WEARS: ReadonlySet<SelectedKind> = new Set<SelectedKind>(['storage', 'fan', 'psu', 'ram']);
+
+/** Sandbox: fail a part of a server by hand. */
+function failActions({ s, kind, dev, emptySocket }: PartCtx): PickerAction[] {
+  if (!s.sandbox || !dev || emptySocket || !WEARS.has(kind) || !isServer({ tier: s.boardTier })) {
+    return [];
+  }
+  const bad = dev.burnt || dev.worn !== undefined,
+    deviceId = dev.id;
+  return [
+    ...(bad ? [{ id: 'mendPart', label: 'Mend it', deviceId } as const] : []),
+    ...(bad ? [] : [{ id: 'wearPart', label: 'Wear it out', deviceId } as const]),
+    ...(dev.burnt ? [] : [{ id: 'killPart', label: 'Kill it', deviceId } as const]),
   ];
 }
 
@@ -116,7 +145,7 @@ export function partActions(c: PartCtx): PickerAction[] {
       why: s.powered ? 'Power the machine off first' : undefined,
     });
   }
-  actions.push(...uninstallAction(c));
+  actions.push(...uninstallAction(c), ...failActions(c));
   return actions;
 }
 

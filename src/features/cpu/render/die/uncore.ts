@@ -7,18 +7,17 @@ import type { Graphics } from 'pixi.js';
 import { box, mix } from '@/core/render/ink';
 import type { Theme } from '@/core/render/theme';
 import { must } from '../../sim/must';
+import { MEMORY_CHANNELS } from '../core/planring';
 import * as dieart from './dieart';
+import * as uncoreserver from './uncoreserver';
 import * as uncorestate from './uncorestate';
 
 export { fresh, uncoreInput, type UncoreInput, type UncoreUnit } from './uncorestate';
 
-/** Where a painter paints: the block, with the colours and the instant (game ms). */
-interface Paint {
-  g: Graphics;
-  b: dieart.PlanBlock;
-  T: Theme;
-  now: number;
-}
+type Paint = uncoreserver.Paint;
+
+/** A page of the memory (a row of a bank) is 256 bytes. */
+const PAGE_SHIFT = 8;
 
 const { fresh } = uncorestate;
 type UncoreInput = uncorestate.UncoreInput;
@@ -142,8 +141,21 @@ export class UncoreFx extends uncorestate.UncoreState {
         break;
       }
       default: {
-        break;
+        this.server(p);
       }
+    }
+  }
+
+  /** The blocks that only a server processor has. */
+  private server(p: Paint): void {
+    if (p.b.kind === 'corering') {
+      uncoreserver.ring(p, this.activity('l2', p.now));
+    } else if (p.b.kind === 'link') {
+      const hits = this.live('link', p.now);
+      uncoreserver.link(
+        p,
+        hits.map((h) => ({ left: fresh(h, 'link', p.now), drop: h.write, seed: h.seed })),
+      );
     }
   }
 
@@ -154,8 +166,10 @@ export class UncoreFx extends uncorestate.UncoreState {
       return;
     }
     const busy = this.activity('mc', now);
+    // (a server's controller has a cell for each channel, and the pages of the memory are dealt out to the channels in turn: sim/dram.ts)
+    const shift = cells.length === MEMORY_CHANNELS ? PAGE_SHIFT : 4;
     for (const h of this.live('mc', now)) {
-      const c = must(cells[(h.seed >>> 4) % cells.length], 'a memory lane cell'),
+      const c = must(cells[(h.seed >>> shift) % cells.length], 'a memory lane cell'),
         f = fresh(h, 'mc', now),
         run = 1 - f;
       const col = h.write ? T.br : T.alu,
@@ -264,6 +278,7 @@ export class UncoreFx extends uncorestate.UncoreState {
       this.activity('dmi', now),
       this.activity('usb', now),
       this.activity('display', now),
+      this.activity('link', now),
     );
     if (a <= 0.03) {
       return;

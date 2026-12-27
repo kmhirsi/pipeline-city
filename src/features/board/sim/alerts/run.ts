@@ -2,6 +2,7 @@
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
 import { fansOut } from './setup';
 import { boardOf, cablesNow } from './facts';
+import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
 import { alertOf, percent, sentence } from './words';
 
@@ -78,8 +79,10 @@ function driveAlerts(d: StorageSnap): Alert[] {
   }
   const out: Alert[] = [],
     used = d.capacityBytes > 0 ? d.usedBytes / d.capacityBytes : 0,
+    // (a set reads around bad cells, and a drive of a server that wears out has its own alert)
+    minded = d.members !== undefined || d.bay?.state === 'worn',
     on = { part: d.deviceId, at: d.deviceId };
-  if (d.badGroups > 0 || d.lostBlocks > 0) {
+  if ((d.badGroups > 0 && !minded) || d.lostBlocks > 0) {
     out.push(
       alertOf({
         ...on,
@@ -137,6 +140,7 @@ export function runAlerts(s: Snapshot): Alert[] {
   return [
     ...faults.filter((a) => a.id !== 'link-down' || s.powered),
     ...s.storage.flatMap((d) => driveAlerts(d)),
+    ...serverRunAlerts(s),
     ...(s.health ?? []).flatMap((h) => healthAlert(h) ?? []),
   ];
 }

@@ -1,25 +1,27 @@
 // The skin of all the leads of a rack in one mesh (docs/render/rack.md "The gear"). The PC's `Sleeve` samples a strand evenly, so a lead of 3 m with bends of 10 mm
-// would need hundreds of rings; here the rings stand where the way bends (`rounded`). Its frame along the lead is the sleeve's own (`sleeveframe.ts`). Each strand has
+// would need hundreds of rings; here the rings stand where the way bends (`bent`). Its frame along the lead is the sleeve's own (`sleeveframe.ts`). Each strand has
 // its radius and its colour, so power leads, patch leads and a fibre are one draw.
 import { BufferAttribute, BufferGeometry, Color, Mesh } from 'three';
 import type * as threeTypes from 'three';
-import { rounded } from '@/core/render/three/geometry';
 import { num } from '@/core/render/three/cloth/num';
 import { cross, leastAxis, square, tangent } from '@/core/render/three/sleeveframe';
 import type * as frameTypes from '@/core/render/three/sleeveframe';
-import type * as layoutTypes from './layout';
+import { bent } from './bends';
+import type * as bendsTypes from './bends';
 import { mm, pvcMat } from './parts';
 
 export interface StrandLook {
   r: number;
   tone: number;
   bend: number;
+  /** Its rings, when they are not the loom's. */
+  rings?: number;
 }
-/** How fine: the rings of a strand, the sides round it, the points in a bend. */
+/** How fine: the rings of a strand, the sides round it, the most that a piece of a bend turns (rad). */
 export interface LoomMesh {
   rings: number;
   sides: number;
-  per: number;
+  step: number;
 }
 
 type Point = readonly [x: number, y: number, z: number];
@@ -74,24 +76,30 @@ export class Loom {
   readonly mesh: Mesh<BufferGeometry, threeTypes.MeshStandardMaterial>;
   private readonly pos: BufferAttribute;
   private readonly nrm: BufferAttribute;
-  private readonly even: Float64Array;
+  /** The rings of each strand, the first of them, and the points of its way. */
+  private readonly spans: readonly { rings: number; first: number; even: Float64Array }[];
 
   constructor(
     private readonly looks: readonly StrandLook[],
     private readonly size: LoomMesh,
   ) {
-    const { rings, sides } = size,
-      n = looks.length * rings * sides,
+    const { sides } = size,
+      counts = looks.map((l) => l.rings ?? size.rings),
+      n = counts.reduce((a, b) => a + b, 0) * sides,
       g = new BufferGeometry(),
       rgb = new Float32Array(n * 3),
       idx: number[] = [],
       c = new Color();
     this.pos = new BufferAttribute(new Float32Array(n * 3), 3);
     this.nrm = new BufferAttribute(new Float32Array(n * 3), 3);
-    this.even = new Float64Array(rings * 3);
-    for (const [s, { tone }] of looks.entries()) {
-      const base = s * rings * sides;
-      c.set(tone);
+    this.spans = counts.map((rings, i) => ({
+      rings,
+      first: counts.slice(0, i).reduce((a, b) => a + b, 0),
+      even: new Float64Array(rings * 3),
+    }));
+    for (const [s, { rings, first }] of this.spans.entries()) {
+      const base = first * sides;
+      c.set(looks[s]?.tone ?? 0);
       for (let v = 0; v < rings * sides; v++) {
         rgb.set([c.r, c.g, c.b], (base + v) * 3);
       }
@@ -115,20 +123,17 @@ export class Loom {
     this.mesh.receiveShadow = true;
   }
 
-  /** Skins the strand `s` along its way (mm). */
-  lay(s: number, way: readonly layoutTypes.V3[]): void {
-    const look = this.looks[s];
-    if (!look) {
+  /** Skins the strand `s` along its way (its corners, mm). */
+  lay(s: number, way: readonly bendsTypes.Corner[]): void {
+    const look = this.looks[s],
+      span = this.spans[s];
+    if (!look || !span) {
       return;
     }
-    const { rings, sides, per } = this.size,
-      { even } = this,
+    const { sides, step } = this.size,
+      { rings, first, even } = span,
       points = toCount(
-        rounded(
-          way.map(([x, y, z]) => [mm(x), mm(y), mm(z)]),
-          mm(look.bend),
-          per,
-        ),
+        bent(way, look.bend, step).map(([x, y, z]) => [mm(x), mm(y), mm(z)]),
         rings,
       ),
       t: frameTypes.Vec = [0, 0, 0],
@@ -145,7 +150,7 @@ export class Loom {
       for (let j = 0; j < sides; j++) {
         const th = (j / sides) * Math.PI * 2,
           [c, d] = [Math.cos(th), Math.sin(th)],
-          v = (s * rings + i) * sides + j,
+          v = (first + i) * sides + j,
           [x, y, z] = [c * n[0] + d * b[0], c * n[1] + d * b[1], c * n[2] + d * b[2]];
         this.nrm.setXYZ(v, x, y, z);
         this.pos.setXYZ(v, num(even, i * 3) + x * r, num(even, i * 3 + 1) + y * r, num(even, i * 3 + 2) + z * r);

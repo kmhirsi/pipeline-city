@@ -1,8 +1,9 @@
 // The preemptive kernel: the frames of a job given back (`kfinish`, `kfreeown`) and the frame allocator (`kalloc`).
 
 import { INTC_BASE, INTC_REG, KSLOT, PCH_REG, PchPhase } from '@/core/sim/memmap';
-import { FMAP, FMAP_LAST, HINT, MEM_WAIT, PCB, PCBS, POOL3, SET_OWNERS, ofSet } from './layout';
+import { FMAP, FMAP_LAST, HINT, MEM_WAIT, PCB, PCBS, POOL3, ofSet } from './layout';
 import { cardRelease3 } from './cards';
+import { contextFreed } from './many';
 import { clearAhead3, freeBlocks3, splitBlock3 } from './preempt.blocks';
 import { jobEndAsm, kthrdeadAsm } from './preempt.end';
 import { wakeIdle } from './preempt.pick';
@@ -10,14 +11,15 @@ import type { PreemptCtx } from './types';
 
 /** `kfreeown`: the code from `kfo1` on. Then the contexts that wait for memory may try again. */
 const kfo1Asm = (ctx: PreemptCtx): string[] => {
-  const { FL, FREE, lockIn, unlockIn } = ctx;
+  const { at, FL, FREE, lockIn, unlockIn } = ctx;
   return [
     '  slli t1, t1, 2',
     ...lockIn('kfl0', ['t2', 't3', 't4']),
     '  srli t2, a1, 8',
-    `  sw zero, ${ofSet(SET_OWNERS)}(t2)`, // its page tables are free
-    ...cardRelease3,
+    `  sw zero, ${ofSet(at.setOwners)}(t2)`, // its page tables are free
+    ...cardRelease3(at),
     ...freeBlocks3(),
+    ...(at.many === null ? [] : unlockIn('t2')), // on a server the walk goes without the lock: a frame is anybody's from the moment its word is 0, and the count and the hint come after
     `  lw t2, ${FL}(t1)`, // the job's newest frame
     `  sw zero, ${FL}(t1)`,
     `  li t1, ${FMAP}`,
@@ -36,6 +38,7 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
     '  srli t2, t3, 12', // the one it took before
     '  bne t2, zero, kfo1',
     'kfo3:',
+    ...(at.many === null ? [] : lockIn('kfl2', ['t1', 't2', 't3'])),
     `  lw t2, ${HINT}(zero)`, // nothing below the hint is free
     '  bge t4, t2, kfo4',
     `  sw t4, ${HINT}(zero)`,
@@ -52,12 +55,12 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
 };
 
 /** `kmwake`, with the lock: the contexts that wait for memory may try again (clobbers t2-t4). */
-const kmwakeAsm = ({ smp }: PreemptCtx): string[] => [
+const kmwakeAsm = ({ smp, at }: PreemptCtx): string[] => [
   'kmwake:',
   `  lw t2, ${POOL3.WAITS}(zero)`,
   '  beq t2, zero, kfo6',
   `  li t2, ${PCBS}`,
-  `  li t3, ${PCBS + 8 * PCB.BYTES}`,
+  `  li t3, ${at.kernelPcb}`,
   'kfo5:',
   `  sw zero, ${PCB.WAIT}(t2)`,
   `  lw t4, ${PCB.CORE}(t2)`,
@@ -96,14 +99,14 @@ const claimAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the code from `kfl1` on. */
 export const kfl1Asm = (ctx: PreemptCtx): string[] => {
-  const { thr } = ctx;
+  const { thr, at } = ctx;
   return [
     '  bne t1, t2, kfz3',
     ...(thr
       ? [
           'kflk:', // with the lock
           `  li t1, ${PCBS}`,
-          `  li t2, ${PCBS + 8 * PCB.BYTES}`,
+          `  li t2, ${at.kernelPcb}`,
           'kfl1:',
           `  lw t3, ${PCB.SLOT}(t1)`,
           '  bne t3, a0, kfn',
@@ -112,6 +115,7 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
           '  bne t4, zero, kfn',
           `  sw zero, ${PCB.CORE}(t1)`,
           `  sw zero, ${PCB.SLOT}(t1)`,
+          ...contextFreed(at.many, 't0', 't3'),
           `  lw t4, ${KSLOT.LIVE}(a0)`,
           '  addi t4, t4, -1',
           `  sw t4, ${KSLOT.LIVE}(a0)`,

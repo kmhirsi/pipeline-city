@@ -33,7 +33,7 @@ export class FsQueries {
   }
 
   /** A block no file owns and nothing was written to. */
-  protected isFree(b: number): boolean {
+  isFree(b: number): boolean {
     return this.owner[b] === 0 && !this.disk.isUsed(b) && !this.disk.blockLost(b);
   }
 
