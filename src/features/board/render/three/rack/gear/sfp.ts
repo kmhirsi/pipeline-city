@@ -8,7 +8,7 @@ import { block, box, boxes, face, housingMat, insulatorMat, mat, mm, pvcMat, rel
 import type * as partsTypes from './parts';
 
 /** A cage's face, its mouth, how deep it is (mm). */
-export const SFP = { w: 15, h: 10.2, mouth: { w: 13.8, h: 8.8 }, deep: 48 } as const;
+const SFP = { w: 15, h: 10.2, mouth: { w: 13.8, h: 8.8 }, deep: 48 } as const;
 /** How far a module stands out of the cage, and how far off the cage's face its cable leaves (mm). */
 const OUT = { optic: 12, copper: 18, fibre: 46 } as const;
 /** The radius of a duplex fibre lead and the colour of its jacket (aqua: OM3). */
