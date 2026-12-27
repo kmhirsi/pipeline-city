@@ -102,14 +102,18 @@ export function rackRemove(this: Game, id: number): Result<{ money: number }> {
   return { ok: true, money };
 }
 
-const snapGear = (g: racksTypes.RackGear): SnapGear => ({ ...g, units: GEAR[g.kind].units });
+const snapGear = ({ depthOf }: racksTypes.Racks, g: racksTypes.RackGear): SnapGear => ({
+  ...g,
+  units: GEAR[g.kind].units,
+  ...(g.machine === undefined ? {} : { depth: depthOf(g.machine) }),
+});
 
 /** The room for the page; nothing before the first rack. */
 export function siteSnap(this: Game): { site?: SnapSite } {
   const { racks } = this.biz.site;
   const list = RACK_IDS.flatMap((id) => {
     const { units, depth } = RACKS[id],
-      gear = racks.gear[id]?.map((g) => snapGear(g));
+      gear = racks.gear[id]?.map((g) => snapGear(racks, g));
     return gear ? [{ id, units, depth, gear }] : [];
   });
   return list.length > 0 ? { site: { racks: list } } : {};

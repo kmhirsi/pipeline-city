@@ -99,7 +99,7 @@ describe('the half rack in the shop', () => {
         gear: [
           { id: 1, kind: 'patch', unit: 9, units: 1 },
           { id: 2, kind: 'switch', unit: 8, units: 1 },
-          { id: 3, kind: 'server', unit: 1, units: 2, machine: 2 },
+          { id: 3, kind: 'server', unit: 1, units: 2, machine: 2, depth: 400 },
         ],
       },
     ]);
