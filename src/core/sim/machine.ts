@@ -75,8 +75,7 @@ export class Machine {
 
   constructor(cfg: MachineConfig = {}) {
     this.ram = new Uint8Array(cfg.ramSize ?? RAM_DEFAULT_SIZE);
-    this.bus = new Bus(this.ram);
-    this.stepper = new CoreStepper(this.bus);
+    this.bus = new Bus(this.ram, this.clock);
     this.prng = new Prng(cfg.seed ?? 1);
     this.mem = cfg.mem ?? null;
     const n = cfg.cores ?? 1;
@@ -87,6 +86,7 @@ export class Machine {
       this.mem.shared = true;
     }
     this.hub = new IntcHub();
+    this.stepper = new CoreStepper(this.bus, this.hub);
     this.cores = Array.from({ length: n }, (_, k) => new Core(k, this.ram, this.hub));
     const c0 = this.coreAt(0);
     this.regs = c0.regs;
@@ -219,9 +219,7 @@ export class Machine {
   addDevice(d: hwDevice.Device): void {
     this.bus.attach(d);
     if (d.clock) {
-      this.clock.addDomain(d.name, d.clock, () => {
-        d.tick();
-      });
+      this.clock.addDomain(d.name, d.clock, hwDevice.workOf(d));
     }
   }
 

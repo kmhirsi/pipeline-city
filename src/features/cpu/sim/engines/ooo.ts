@@ -28,17 +28,12 @@ import type { Core } from '../core';
 import { OooFront } from './ooofetch';
 import { countUp, Os } from './ooostate';
 import { Counter } from './view';
-import type * as viewooo from './viewooo';
 
 export type { OooSettings } from './ooosettings';
 
 export class OooEngine extends OooFront {
   /** The thread `drained`, `pc`, `holdFetch` and `redirect` speak for. */
   private cur = 0;
-
-  override get view(): viewooo.OooView {
-    return this.ov;
-  }
 
   /** Nothing in the fetch queue, decode, or the ROB (units and the scheduler only hold ROB entries): of the thread chosen with `selectThread`. */
   get drained(): boolean {
