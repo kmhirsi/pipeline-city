@@ -182,8 +182,8 @@ export const MMU_REG = {
 } as const;
 /** Table entry bits (the frame is bits 8 and up). `Large`, in a level 1 entry: the entry maps its whole 16K itself (a frame that starts on 16K), there is no level 2 table. */
 export const PteBit = { Valid: 1, Write: 2, Exec: 4, Large: 8 } as const;
-/** Why a translation failed (MMU_REG.FAULT_CAUSE). */
-export const VmFault = { None: 0, NotPresent: 1, Write: 2, Exec: 3, Range: 4 } as const;
+/** Why an instruction faulted (MMU_REG.FAULT_CAUSE): 1 to 4 the MMU refused it, `Illegal` no such instruction, `Bus` an address nothing answers or a misaligned word. */
+export const VmFault = { None: 0, NotPresent: 1, Write: 2, Exec: 3, Range: 4, Illegal: 5, Bus: 6 } as const;
 /** The interrupt-controller cause a page fault shows. */
 export const FAULT_CAUSE_LINE = 30;
 

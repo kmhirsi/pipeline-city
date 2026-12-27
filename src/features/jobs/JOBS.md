@@ -153,6 +153,7 @@ The **Log** button in the bottom bar (beside Almanac; a modal, Esc closes it) (`
 | outcome                   | when                                                                                                    |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- |
 | done                      | the client has the result (`deliver`: key collected, or the result uploaded)                            |
+| failed                    | the OS killed the job (its result is `SEGFAULT`): no pay, no client base, and it counts as a give-up    |
 | expired                   | a client took back a job the machine could not run, at its deadline                                     |
 | declined                  | the player declined it (`declineKey`)                                                                   |
 | completed, lost, breached | a cloud-storage contract ended (see "Contracts" below); these entries carry `contract` and are not jobs |

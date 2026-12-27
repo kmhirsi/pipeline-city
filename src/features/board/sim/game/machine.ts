@@ -70,6 +70,9 @@ export function fault(this: Game): string | null {
   if (!this.powered) {
     return null;
   }
+  if (this.halt !== null) {
+    return this.halt;
+  }
   if (this.board.burnt === true) {
     return 'board dead: replace the board';
   }

@@ -2,7 +2,7 @@
 // a job runs. A store into a protected range is dropped and trips the unit; the machine then sends the CPU to the kernel's fault handler,
 // which ends the job (the OS kills the process; the machine goes on). Off by default, and off whenever the kernel itself is running.
 
-import { MPU_BASE, MPU_REG, MPU_SIZE } from '@/core/sim/memmap';
+import { MPU_BASE, MPU_REG, MPU_SIZE, VmFault } from '@/core/sim/memmap';
 import type { Device } from '@/core/sim/hw/device';
 
 export class Mpu implements Device {
@@ -15,9 +15,10 @@ export class Mpu implements Device {
   readonly hi: [number, number] = [0, 0];
   /** A store was refused and the CPU has not been sent to the handler yet. */
   tripped = false;
-  /** Faults since power-on, and the address of the last one. */
+  /** Faults since power-on, the address of the last one, and why (`VmFault`: `Write` a store into a protected range). */
   faults = 0;
   faultAddr = 0;
+  cause: number = VmFault.None;
 
   reset(): void {
     this.enabled = false;
@@ -26,6 +27,7 @@ export class Mpu implements Device {
     this.tripped = false;
     this.faults = 0;
     this.faultAddr = 0;
+    this.cause = VmFault.None;
   }
 
   /** Whether a store to `addr` must be refused: the unit is on and the address is in a protected range, or a fault is waiting for the CPU to drain (what the job still has in flight does not land). */
@@ -36,11 +38,12 @@ export class Mpu implements Device {
     );
   }
 
-  /** A store was refused. */
-  trip(addr: number): void {
+  /** A store was refused, or (with `cause`) the job's instruction cannot be done. */
+  trip(addr: number, cause: number = VmFault.Write): void {
     if (!this.tripped) {
       this.faults++;
       this.faultAddr = addr >>> 0;
+      this.cause = cause;
     }
     this.tripped = true;
   }

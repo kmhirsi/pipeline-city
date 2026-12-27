@@ -42,6 +42,7 @@ export function snap(over: Record<string, unknown> = {}): Snapshot {
     devices: [part('cpu', 'cpu1'), part('display', 'display1')],
     os: osOf([job('7 fib', 'running')]),
     ram: null,
+    net: { state: 'no-device' },
     ...over,
   };
   if (!isSnapshot(s)) {
