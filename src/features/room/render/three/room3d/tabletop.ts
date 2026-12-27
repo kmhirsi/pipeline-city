@@ -87,14 +87,14 @@ function keyboardAndMouse({ room, R, ys, until }: Build, { kx, kz }: Keys, under
 }
 
 /** On the desk and by it, after its base (`base`: the drawer unit's side and the top's underside, where the things about go). */
-export function setDesk(b: Build, { pedX, under }: DeskBase): void {
+export function setDesk(b: Build, { under }: DeskBase): void {
   const { room, R, ys } = b;
   const keys = monitorAndMat(b);
   const grommet = keyboardAndMouse(b, keys, under);
   setLaptop(b, keys.kx, grommet);
   setChair(b, keys.kx);
-  // the things about: a backpack against the drawer unit, the power strip in the tray and its leads
-  const litter = mess(pedX, under, grommet);
+  // the things about: the power strip in the tray and its leads
+  const litter = mess(under, grommet);
   litter.name = 'floor mess';
   R.add(litter);
   // (the matcha east of the mat, before the screen's lower corner: west of the PC's mains cord, which runs from the case's side to the desk's

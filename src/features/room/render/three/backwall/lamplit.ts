@@ -1,0 +1,80 @@
+// The light of the back wall's two lamps on what the light bake has no map for: the server racks. The rack's lamp (`RACK_LAMP`) lights their fronts, the wall's lamp
+// (over `PICTURE`) the full rack's rear. Neither is ever a live light of the scene, as each live light costs every surface of the room; the still things have
+// their light in the bake, and the racks' materials work it out themselves, with no shadow.
+import { Color, MeshStandardMaterial } from 'three';
+import type * as threeTypes from 'three';
+import { glows } from '@/core/render/three/merge';
+import { isMesh } from '@/core/render/three/nodes';
+import { CEIL_Y, FRONT_Z } from '../roomplan';
+import { PICTURE, RACK_LAMP, RACK_PLACE } from './plan';
+
+/** The lamp's light now: its colour times its intensity (the room sets it each frame; black: it is off). */
+export const RACK_LAMP_LIGHT = { value: new Color(0, 0, 0) };
+/** The wall lamp's, the same way, and where it hangs (world). The light it leaves behind the rack does not go far in between the servers (`IN`). */
+export const WALL_LAMP_LIGHT = { value: new Color(0, 0, 0) };
+const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 },
+  IN = 4500;
+
+/** A material with no patch: its program key tells one that has none. */
+const PLAIN = new MeshStandardMaterial();
+
+const vec3 = (x: number, y: number, z: number): string => `vec3(${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)})`;
+
+/** The spot by the shader's own surface model, so a metal takes its glint too. */
+const SPOT = `#include <lights_fragment_begin>
+  if (uRackLamp.r + uRackLamp.g + uRackLamp.b > 0.0) {
+    vec3 lampAt = ${vec3(RACK_LAMP.x, -CEIL_Y, RACK_LAMP.z)};
+    vec3 lampTo = (viewMatrix * vec4(lampAt, 1.0)).xyz - geometryPosition;
+    float lampD = max(length(lampTo), 1.0);
+    vec3 lampAim = normalize((viewMatrix * vec4(${vec3(RACK_LAMP.aim.x, -RACK_LAMP.aim.y, RACK_LAMP.aim.z)} - lampAt, 0.0)).xyz);
+    IncidentLight lampLight;
+    lampLight.direction = lampTo / lampD;
+    lampLight.color = uRackLamp * smoothstep(${Math.cos(RACK_LAMP.cone).toFixed(4)}, 1.0, dot(-lampLight.direction, lampAim)) / (lampD * lampD);
+    lampLight.visible = true;
+    RE_Direct(lampLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    float lampIn = smoothstep(${(RACK_PLACE.z - IN).toFixed(1)}, ${RACK_PLACE.z.toFixed(1)}, (cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition).z);
+    if (lampIn > 0.0) {
+      lampTo = (viewMatrix * vec4(${vec3(WALL_LAMP.x, WALL_LAMP.y, WALL_LAMP.z)}, 1.0)).xyz - geometryPosition;
+      lampD = max(length(lampTo), 5000.0);
+      lampLight.direction = normalize(lampTo);
+      lampLight.color = uWallLamp * lampIn / (lampD * lampD);
+      RE_Direct(lampLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+    }
+  }`;
+
+/** The solid things under `root` take the lamp's light (or another `patch`): each material as a copy of its own, for the room and the PC share some of them. */
+export function lampLitUnder(
+  root: threeTypes.Object3D,
+  patch: (m: threeTypes.MeshStandardMaterial) => threeTypes.MeshStandardMaterial = lampLit,
+): void {
+  const lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>();
+  root.traverse((o) => {
+    if (!isMesh(o) || !(o.material instanceof MeshStandardMaterial) || glows(o)) {
+      return;
+    }
+    const own = o.material,
+      patched = own.customProgramCacheKey() !== PLAIN.customProgramCacheKey();
+    if (patched) {
+      return; // (a copy would lose its patch)
+    }
+    const m = lit.get(own) ?? patch(own.clone());
+    lit.set(own, m);
+    o.material = m;
+  });
+}
+
+/** Patches a material to take the two lamps' light; keeps an `onBeforeCompile` it already has. */
+export function lampLit<T extends threeTypes.MeshStandardMaterial>(m: T): T {
+  const prev = m.onBeforeCompile.bind(m),
+    key = `${m.customProgramCacheKey()}|rack-lamp`;
+  m.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    sh.uniforms['uRackLamp'] = RACK_LAMP_LIGHT;
+    sh.uniforms['uWallLamp'] = WALL_LAMP_LIGHT;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRackLamp;\nuniform vec3 uWallLamp;')
+      .replace('#include <lights_fragment_begin>', SPOT);
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
+}

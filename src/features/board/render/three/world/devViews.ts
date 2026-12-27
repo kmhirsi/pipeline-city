@@ -1,9 +1,9 @@
 // Dev only (board3d.ts `__board`): the views the tools and the tests fly to or jump to, the case's door, and a case of another tier.
-import { clampView, fitRect, orbitBy } from '@/core/render/three/camera';
+import { clampView, distanceOf, fitRect, orbitBy } from '@/core/render/three/camera';
 import { BOARD_Z, CASE_D, CASE_Z } from '@/features/room/render/three/roomplan';
 import { CASE, LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
 import { FLAT } from './consts';
-import { flyToBoard, flyToCpu, flyToGpu, flyToRoom, jump } from './flights';
+import { byHand, flyToBoard, flyToCpu, flyToGpu, flyToRoom, jump } from './flights';
 import { focusPart } from './focus';
 import { rebuild } from './rebuild';
 import { aspect, atPc, inRoom } from './view';
@@ -18,6 +18,33 @@ interface Look {
   pitch: number;
   height: number;
 }
+
+/** Where the eye stands and how it looks. */
+interface Stand {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  fov?: number;
+}
+
+/** The eye at a point of the room, as the player's hand could leave it: no flight, no clamp of its angles. */
+const standAt = (w: World, { x, y, z, yaw, pitch, fov = 29 }: Stand): void => {
+  const at = distanceOf({ height: 20_000, fov }),
+    c = Math.cos(pitch);
+  byHand(w);
+  w.cam.goal = {
+    x: x - at * Math.sin(yaw) * c,
+    y: y - at * Math.sin(pitch),
+    z: z - at * Math.cos(yaw) * c,
+    yaw,
+    pitch,
+    fov,
+    height: 20_000,
+  };
+  w.cam.view = w.cam.goal;
+};
 
 /** The case of tier `c` (board tier `b`, default the same), empty; null goes back to the game's. */
 const previewCase = (w: World, c: number | null, b: number): void => {
@@ -54,6 +81,10 @@ export const devViews = (w: World): Record<string, unknown> => ({
   // a close look at a layout point (x, y) at depth z, `height` world units tall, turned by `yaw`, from `pitch` above
   lookAt: ({ x, y, z, yaw, pitch, height }: Look) => {
     jump(w, clampView(atPc(w, { x, y: -y, z, yaw, pitch, fov: 26, height })));
+  },
+  // the eye at a point of the room (world, y up), looking along the angles with the lens `fov`, as the player's own hand can put it
+  stand: ({ fov = 29, ...at }: Stand) => {
+    standAt(w, { ...at, fov });
   },
   toggleDoor: () => w.held.machine?.toggleDoor(),
   // the whole case from the side, turned by `yaw` and seen from `pitch` above

@@ -7,7 +7,7 @@ import { bendOf, sag } from './bends';
 import type * as bendsTypes from './bends';
 import { BACK, UP, exitOf } from './lead';
 import type * as leadTypes from './lead';
-import { chassisOf, seatOf, serversOf, uprightAt } from './layout';
+import { chassisOf, seatOf, serversOf, uprightAt, wiredOf } from './layout';
 import type * as layoutTypes from './layout';
 import { alongPanel } from './panelleads';
 import type * as panelTypes from './panelleads';
@@ -23,12 +23,23 @@ interface Place {
   y: number;
   home: number;
   chassis: { d: number; pull: number };
+  /** The strip that it is on is over it, so its power leads go up at once: its place under the strip (0: the nearest). Null: the strip is under it, or beside the posts. */
+  under: number | null;
 }
-const placesOf = (plan: layoutTypes.GearPlan): Place[] =>
-  serversOf(plan).map((g, j) => {
-    const chassis = chassisOf(plan, g);
-    return { j, y: seatOf(g), home: plan.rack.rail - chassis.d, chassis };
+function placesOf(plan: layoutTypes.GearPlan): Place[] {
+  const strip = plan.gear.find((g) => g.kind === 'strip');
+  return serversOf(plan).map((g, j) => {
+    const chassis = chassisOf(plan, g),
+      y = seatOf(g);
+    return {
+      j,
+      y,
+      home: plan.rack.rail - chassis.d,
+      chassis,
+      under: strip && strip.unit > g.unit ? Math.floor((strip.unit - g.unit - 1) / 2) : null,
+    };
   });
+}
 
 const POWER_BEND = bendOf({ r: POWER_R }),
   DATA_BEND = bendOf({ r: DATA_R });
@@ -38,12 +49,12 @@ const LEAVE_DOWN = -176;
 
 /** The way through the arm in the lane `k`, in the rack's frame; `join`: where it comes onto the arm (mm behind the first strap). */
 function throughArm(
-  { j, y, home, chassis }: Place,
+  { j, y, home, chassis, under }: Place,
   { k, join }: { k: number; join: number },
   out: number,
 ): bendsTypes.Corner[] {
   const power = k < 2,
-    leave = power && home < 80 && j === 0 ? LEAVE_DOWN : LEAVE - 8 * out,
+    leave = power && home < 80 && (j === 0 || under !== null) ? LEAVE_DOWN : LEAVE - 8 * out,
     lead = { y: LANES[k] ?? ARM.y, bend: power ? POWER_BEND : DATA_BEND, join, leave };
   return armWay(out, chassis, lead).map(([x, dy, z]) => [x, y + dy, home + z]);
 }
@@ -128,6 +139,23 @@ function toFlat(p: Place, k: 0 | 1, { at, foot }: { at: V3; foot: number }): ben
   ];
 }
 
+/**
+ * To a 1 unit strip over the servers: up inside the post, each server in a plane of its own (the lowest the farthest in, so none crosses the way in of one over
+ * it), then east behind the strip, the lead of the nearest outlet over the next, and round into it.
+ */
+function upToFlat({ y: floor, under }: Place, k: 0 | 1, at: V3): bendsTypes.Corner[] {
+  const n = (under ?? 0) * 2 + k,
+    x = k === 0 ? -219.8 : -213.6,
+    z = 3.2 + 7.4 * Math.min(2, under ?? 0),
+    y = at[1] + 6 - 6.2 * n;
+  return [
+    [x, floor + LANES[k], z],
+    [x, y, z],
+    [at[0], y, COLUMN.z],
+    [at[0], at[1], at[2] - 53],
+  ];
+}
+
 /** The outlet `k` of the 1 unit strip in the rack's frame (its face looks to the rear, so it counts from the east). */
 export const flatOutlet = (foot: number, k: number): V3 => [-(outletsAcross()[k] ?? 0), foot + FLAT_OUTLET_Y, FLAT.z];
 
@@ -139,10 +167,11 @@ export function powerLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
     ([0, 1] as const).map((k): leadTypes.Lead => {
       const foot = flat ? seatOf(flat) : 0,
         at = flat
-          ? flatOutlet(foot, FLAT.n - 2 - p.j * 2 - k)
+          ? flatOutlet(foot, FLAT.n - 2 - (p.under ?? p.j) * 2 - k)
           : pick(k === 0 ? 'a' : 'b', p.y + (k === 0 ? 26 : LANES[1])),
         plug = stripPlug(at, k === 0 ? TONES.a : TONES.b),
-        rest = flat ? toFlat(p, k, { at, foot }) : toUpright(p, k, at);
+        down = flat ? toFlat(p, k, { at, foot }) : toUpright(p, k, at),
+        rest = p.under === null ? down : upToFlat(p, k, at);
       return {
         name: `power ${p.j}${k === 0 ? 'a' : 'b'}`,
         r: POWER_R,
@@ -160,7 +189,7 @@ export function powerLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
 
 /** Where the network leads leave the west riser's columns for the panel: over the last server's lanes, or a hand under the panel. */
 export const riserTop = (plan: layoutTypes.GearPlan, foot: number): number => {
-  const last = serversOf(plan).at(-1);
+  const last = wiredOf(plan).at(-1);
   return Math.max(last ? seatOf(last) + LANES[4] : 0, foot - 110);
 };
 
@@ -210,10 +239,12 @@ export function dataLeads(
   { foot, jackX }: { foot: number; jackX: (k: number) => number },
 ): leadTypes.Lead[] {
   const top = riserTop(plan, foot);
-  return placesOf(plan).flatMap((p) => {
-    const { lan, management } = serverPorts(p.chassis);
-    return [lan[0], lan[1], management].map((port, a) =>
-      dataLead(p, a, { port, x: jackX(jackOf(p.j, a)), foot, rail: plan.rack.rail, top }),
-    );
-  });
+  return placesOf(plan)
+    .slice(0, wiredOf(plan).length)
+    .flatMap((p) => {
+      const { lan, management } = serverPorts(p.chassis);
+      return [lan[0], lan[1], management].map((port, a) =>
+        dataLead(p, a, { port, x: jackX(jackOf(p.j, a)), foot, rail: plan.rack.rail, top }),
+      );
+    });
 }

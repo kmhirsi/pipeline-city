@@ -1,9 +1,11 @@
 // The room's light bake (`public/bake/room/`): its load, its lightmap on the meshes, and the merges that wait for it.
 
+import { setsOf } from '../backwall/backwall';
 import { effective } from '@/app/graphics';
 import { LightmapMix, applyLightmap, loadBake, loadDirect } from '@/core/render/three/lightmapmix';
 import { shareMaterials } from '@/core/render/three/sharing';
 import { mergePalette } from '@/core/render/three/merge';
+import { isMesh } from '@/core/render/three/nodes';
 import { M } from '../outside/plan';
 import { PALETTE_CELL } from './consts';
 import type { Bake, Material, Object3D, RoomEnv, RoomParts, WebGLRenderer } from './types';
@@ -74,9 +76,14 @@ export function mergeAfterBake(root: Object3D, envs: RoomEnv, skip: readonly Obj
 
 /** The bake's lightmap on the meshes it knows. The others keep the probe; the dev build names them (the bake is older than the room). */
 export function takeBake(room: RoomParts, b: Bake): void {
-  const mix = new LightmapMix(b);
+  const mix = new LightmapMix(b),
+    hidden = setsOf(room.racks).filter((s) => !s.visible);
   // (the bake is of the first board in the first case: there each mesh has its hash. With another tier the desk and what stands on it
   // move, and those meshes are found by their count of corners, `loose`; a mesh with no pair keeps the probe's light)
+  // (the racks' sets that do not show now are in the bake too: it takes only what shows)
+  for (const s of hidden) {
+    s.visible = true;
+  }
   applyLightmap(room.root, b, {
     map: mix.texture,
     metre: M,
@@ -84,6 +91,9 @@ export function takeBake(room: RoomParts, b: Bake): void {
       room.envs.twin(src, c);
     },
   });
+  for (const s of hidden) {
+    s.visible = false;
+  }
   room.lightmap = mix;
   room.bake = b;
   room.mixKey = '';
@@ -107,11 +117,29 @@ export function shareRoom(room: RoomParts): void {
 /**
  * The still meshes whose materials differ only in colour, roughness and metalness as one mesh a cell of space (`mergePalette`): fewer draws
  * and fewer changes of material a frame. After the bake, as each keeps its light map's UVs (the bake's export reads the meshes it took in).
- * Only materials that take the room's reflections join; the key heap and its letters change with the queue, the mouse's stand-in hides when the
- * model is in (it can come after the bake).
+ * The racks' sets merge each on its own, as each shows and hides as one. Only materials that take the room's reflections join; the key heap and its letters
+ * change with the queue, the mouse's stand-in hides when the model is in (it can come after the bake).
  */
 function mergeByPalette(room: RoomParts): void {
-  mergeAfterBake(room.root, room.envs, [room.keys, room.mouse]);
+  const sets = setsOf(room.racks),
+    mats: Set<Material> = room.envs.mats,
+    before = new Set(mats);
+  mergeAfterBake(room.root, room.envs, [room.keys, room.mouse, ...sets]);
+  for (const s of sets) {
+    // (a merge takes only what shows)
+    const shown = s.visible;
+    s.visible = true;
+    mergeAfterBake(s, room.envs, []);
+    s.visible = shown;
+  }
+  // (a set's merge knows of its own meshes alone: a material it was done with can still draw the rest of the room)
+  room.root.traverse((o) => {
+    for (const m of isMesh(o) ? [o.material].flat() : []) {
+      if (before.has(m)) {
+        mats.add(m);
+      }
+    }
+  });
 }
 
 /** The baked bounce once its files are in; until then, and on a mesh the bake does not know, the probe's. Then the still scenery by palette. */

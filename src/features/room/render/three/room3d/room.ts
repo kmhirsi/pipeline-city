@@ -16,12 +16,15 @@
 // dark (`localeye.ts`). The sim knows nothing of it.
 // This module is the class: its parts are `parts.ts`, its build `build.ts`, its frame `frame.ts`.
 import { makeAoPool } from '@/core/render/three/aopool';
+import { showRacks } from '../backwall/backwall';
+import type * as backwallTypes from '../backwall/backwall';
 import { takeBake } from './bake';
 import { buildRoom } from './build';
 import { followCity } from './citychange';
 import { frameRoom } from './frame';
 import { setKeys, toPort } from './keys';
 import { castersOf, lightGroups, mixLight } from './lights';
+import type * as lightsTypes from './lights';
 import { RoomParts } from './parts';
 import { setRouterShell } from './fade';
 import { disposeRoom, redrawShadows, setCityDetail, setLights, setShadows } from './shadows';
@@ -31,7 +34,6 @@ import type {
   Bake,
   CityDetail,
   KeySnap,
-  Light,
   LightId,
   Object3D,
   PointLight,
@@ -145,7 +147,7 @@ export class Room3D extends RoomParts {
    * The baked bounce's light groups: the lights the room scales by one value (a switch, a step of the evening). `tools/bake/` bakes each at
    * its lights' full power, and the mix scales it by its first light's intensity over the one baked.
    */
-  lightGroups(): { id: string; lights: Light[] }[] {
+  lightGroups(): lightsTypes.LightGroup[] {
     return lightGroups(this);
   }
 
@@ -266,6 +268,14 @@ export class Room3D extends RoomParts {
   setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: P3 = this.port): void {
     toPort(this, port);
     setKeys(this, tray, plugged);
+  }
+
+  /**
+   * Which server racks stand in the room, and whether the air conditioner hangs: the drawer unit, the low cabinet and the racks' own things show or hide. The
+   * racks themselves are the board's (`world/racks.ts`). Returns whether anything changed.
+   */
+  setRacks(shown: backwallTypes.RacksShown): boolean {
+    return showRacks(this.racks, shown);
   }
 
   /** The monitor's screen as the 2D game's `Live` draws it, or null for the plain picture (propMonitor.ts `Monitor.useLive`). */

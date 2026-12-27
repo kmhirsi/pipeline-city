@@ -1,12 +1,14 @@
 // A click in the 3D world (board3d.ts): the same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key;
 // anything else opens its card.
 import { selected } from '@/app/hover';
-import { focusMachine } from '@/app/machinesView';
+import { focusMachine, inView } from '@/app/machinesView';
 import { pcOf } from '@/app/pcId';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
 import { idAt } from './pointer';
-import type { Core, Scope } from './world';
+import { serverAt } from './rackids';
+import { flyToRack } from './rackview';
+import type { Scope } from './world';
 import type { At } from './types';
 
 /** The id a click on `hit` opens: a part of a card, the router's blocks and the board's Ethernet chip stand for their device. */
@@ -60,7 +62,7 @@ function quickAction(id: string, s: ReturnType<typeof snapshot.peek>): boolean {
 }
 
 /** The same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key; anything else opens its card. */
-const click = (c: Core, hit: string | null): void => {
+const click = (c: Scope, hit: string | null): void => {
   if (hit === null || hit === '') {
     selected.value = null;
     return;
@@ -70,6 +72,15 @@ const click = (c: Core, hit: string | null): void => {
   if (pc !== null) {
     selected.value = null;
     focusMachine(pc);
+    return;
+  }
+  // a server rack, or a device in it: the eye goes to it, and to a server the focus too
+  if (flyToRack(c, hit)) {
+    selected.value = null;
+    const server = serverAt(c, hit);
+    if (server !== null && server !== inView.peek()) {
+      focusMachine(server);
+    }
     return;
   }
   // the shut side panel: a click opens the case
