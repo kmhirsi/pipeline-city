@@ -5,7 +5,8 @@
     "src/**/*.harness.ts",
     "tools/**/*.{ts,mjs}",
     "e2e/**/*.mjs",
-    "src/features/sandbox/sim/speed.ts"
+    "src/features/sandbox/sim/speed.ts",
+    "src/worker/game/fleetBench.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "tools/**/*.{ts,mjs}", "e2e/**/*.mjs"],
   "ignoreUnresolved": ["^/src/", "^/tools/", "^/v2/"],
