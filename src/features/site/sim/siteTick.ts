@@ -6,6 +6,7 @@ import type * as racksTypes from '@/worker/game/site/racks';
 import { stepBattery } from './battery';
 import { CIRCUITS, continuousW, nameOfOutlet, ratedW } from './circuits';
 import { stepClimate } from './climate';
+import { FULL_W, stepFull } from './full';
 import { deskLoads, switchLoad } from './gear';
 import { consumerOf, cutDark, wakeWaiting } from './machines';
 import { noLoads, plug, plugMachine, stepWall, sumW } from './power';
@@ -89,6 +90,9 @@ export function tickSite(biz: Business): void {
   const wallW = CIRCUITS.reduce((sum, c) => sum + sumW(loads[c.id].filter((l) => l.kind !== 'air')), 0);
   const storeW = RACK_IDS.reduce((sum, rack) => sum + (power.battery(rack)?.storeW ?? 0), 0);
   wallTick(biz, loads);
+  if (stepFull(power, wallW + (climate.airCon?.drawW ?? 0), biz.baseTick)) {
+    biz.first.note('power', `the room is full: ${watt(FULL_W)}, and the flat has no more to give`);
+  }
   cutDark(machines);
   wakeWaiting(machines);
   const { airCon } = climate;

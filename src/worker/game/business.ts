@@ -9,7 +9,7 @@ import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
 import type { RepParts } from '../../features/economy/sim/repCause';
-import { clientShare } from '../../features/economy/sim/clientShare';
+import { shareOf } from '../../features/economy/sim/clientShare';
 import { clientTypeOf } from '../../features/network/sim/ports';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { serverDepth } from '../../features/board/sim/specs';
@@ -142,7 +142,7 @@ export class Business {
     return ids ? this.machines.filter((g) => ids.includes(g.id)) : [this.serverFor(cls)];
   }
 
-  /** The clients of this class that the machines beside the first one bring, counted in PCs (`clientShare`): those that take its jobs and are on the network. A group counts while its load balancer runs. */
+  /** The clients of this class that the machines beside the first one bring, counted in PCs (`shareOf`): those that take its jobs and are on the network. A group counts while its load balancer runs. */
   ownShares(cls: string): number {
     const { groups, machine } = this.room.balancer;
     if (groups[clientTypeOf(cls)] && this.machine(machine ?? 0)?.linkUsable !== true) {
@@ -150,7 +150,7 @@ export class Business {
     }
     return this.serversFor(cls)
       .filter((g) => g !== this.first && g.linkUsable)
-      .reduce((sum, g) => sum + clientShare(g), 0);
+      .reduce((sum, g) => sum + shareOf(g, cls), 0);
   }
 
   /** The machine the page shows. */

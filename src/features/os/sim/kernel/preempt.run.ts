@@ -50,7 +50,7 @@ const freeContextsAsm = ({ at }: PreemptCtx): string[] =>
         '  bne t1, t4, kst_cf',
         '  blt t0, s2, kst_full', // not enough free contexts: the job waits
       ]
-    : takeContextsAsm(at.many, at.contexts);
+    : takeContextsAsm(at.many);
 
 /** `preemptive`: the code from `kst_t1` on. */
 const kstT1Asm = (ctx: PreemptCtx): string[] => {

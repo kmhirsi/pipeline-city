@@ -72,7 +72,8 @@ function restoreLevel(g: Game, s: saveFormat.Save): void {
   }
   if (s.clientBase !== undefined) {
     g.clientBase = s.clientBase;
-    g.lvl = levelTable.levelFor(g.clientBase);
+    // A level that the player had stays, also when its threshold has gone up since.
+    g.lvl = Math.max(levelTable.levelFor(g.clientBase), s.level ?? 1);
     g.levelTicks = Object.fromEntries(Object.entries(s.levelTicks ?? {}).map(([k, v]) => [Number(k), v]));
     return;
   }

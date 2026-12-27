@@ -50,6 +50,11 @@ export interface EconomyConfig {
    * fit parts, and a player who does what it says must not end it with no clients. 0 switches it off.
    */
   friendlyLevel: number;
+  /**
+   * From this level on, a client whose long job still runs does not count that job's own time (`longJobTicks`) as waiting. It is the level of the threaded
+   * jobs: they hold a PC for minutes, so each one pulled the reputation down although it was on time.
+   */
+  longJobLevel: number;
   /** Reputation = clamp(target / averageTurnaround, repMin, repMax). Demand = baseDemand * reputation. */
   repMin: number;
   repMax: number;
@@ -164,6 +169,7 @@ export const ECONOMY: EconomyConfig = {
   targetTurnaround: 60,
   emaAlpha: 0.3,
   friendlyLevel: 4,
+  longJobLevel: 14,
   repMin: 0.4,
   repMax: 4,
   queueCap: 10,
