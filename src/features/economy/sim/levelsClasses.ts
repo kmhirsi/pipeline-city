@@ -14,7 +14,7 @@ export type Need =
   /** A mounted, clean drive under an OS whose filesystem tier is at least `min`, with `freeBytes` free on it (docs/OS.md, contracts). */
   | { kind: 'fs'; min: number; freeBytes?: number };
 
-export type JobClassId = 'cli' | 'scan' | 'db' | 'web' | 'secure' | 'gpu' | 'npu' | 'hpc' | 'cloud';
+export type JobClassId = 'cli' | 'maths' | 'scan' | 'db' | 'web' | 'secure' | 'gpu' | 'npu' | 'hpc' | 'cloud';
 
 export interface JobClassDef {
   id: JobClassId;
@@ -43,6 +43,8 @@ export interface JobClassDef {
 
 export const JOB_CLASSES: readonly JobClassDef[] = [
   { id: 'cli', template: 'cli', scale: 1, payMul: 1, needs: [], firstLevel: 1, rampTicks: 0, heavy: false },
+  // Sums with a fraction. Any PC can do them; the maths coprocessor does them in half the time or less.
+  { id: 'maths', template: 'cli.loan', scale: 1, payMul: 1, needs: [], firstLevel: 5, rampTicks: 300, heavy: false },
   { id: 'scan', template: 'cli.scan', scale: 4, payMul: 1, needs: [], firstLevel: 5, rampTicks: 300, heavy: false },
   // The in-memory index: a 32K table at virtual 0x10000, so it needs RAM that reaches past it (96K), an OS and a SATA SSD or better.
   {
@@ -128,6 +130,9 @@ export function jobClass(id: string): JobClassDef | undefined {
 }
 
 const TEMPLATE_CLASS: Record<string, JobClassId> = {
+  'cli.loan': 'maths',
+  'cli.wave': 'maths',
+  'cli.orbit': 'maths',
   'cli.scan': 'scan',
   'db.index': 'db',
 };

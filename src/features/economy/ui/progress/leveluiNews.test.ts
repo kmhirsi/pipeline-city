@@ -14,7 +14,7 @@ describe('what a new level changes besides its parts', () => {
       'New clients: Web',
       'Your laptop now keeps the accounts',
     ]);
-    expect(texts(5)).toContain('New clients: Scans and Database');
+    expect(texts(5)).toContain('New clients: Calculation, Scans and Database');
     expect(texts(6)).toContain('Other workshops now want your clients');
   });
 

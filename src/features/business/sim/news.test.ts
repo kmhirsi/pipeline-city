@@ -20,7 +20,7 @@ function tell(seed: number): string {
 }
 
 /** An even pull in each type but Web. */
-const pull = (web: number): PerType => ({ everyday: 1, data: 1, web, secure: 1, compute: 1 });
+const pull = (web: number): PerType => ({ everyday: 1, data: 1, web, secure: 1, compute: 1, maths: 1 });
 
 describe('the news', () => {
   it('a change is known ahead of time and comes true as it was told', () => {

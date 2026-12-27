@@ -12,6 +12,10 @@ const REASONS: Readonly<Record<ClientType, { up: readonly string[]; down: readon
     up: ['Tax forms are due', 'The library closes its computer room', 'School projects are due'],
     down: ['The holidays start', 'The town hall opens free computers'],
   },
+  maths: {
+    up: ['House prices jump', 'The observatory opens to visitors', 'A bridge has to be checked'],
+    down: ['The banks stop their loan offers', 'The observatory closes for the season'],
+  },
   data: {
     up: ['Shops count their stock', 'The museum lists its whole archive', 'A survey of the town starts'],
     down: ['The archives close for repairs', 'The survey of the town is over'],

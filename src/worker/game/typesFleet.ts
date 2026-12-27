@@ -36,5 +36,7 @@ export interface MachineSummary extends MachineInfo {
   offline: string | null;
   /** What it lacks for the work of each type of client, as the player's level sends it; a type it can serve is not listed. Empty while it is the only machine. */
   lacks: Partial<Record<ClientType, Need[]>>;
+  /** The types it can serve, but slowly: it does not have the part that is made for their work. Empty while it is the only machine. */
+  slow: ClientType[];
   warnings: MachineWarning[];
 }

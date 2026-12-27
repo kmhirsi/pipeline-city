@@ -54,7 +54,7 @@ describe('the business in a save', () => {
     expect(b.s.types.web).toMatchObject({ rep: REP.max, price: 'normal', demand: 1 });
     expect(b.s.campaigns).toHaveLength(1);
     expect(b.s.news).toHaveLength(0);
-    expect(b.s.rows[0]?.income).toStrictEqual([1, 0, 0, 0, 0]);
+    expect(b.s.rows[0]?.income).toStrictEqual([1, 0, 0, 0, 0, 0]);
   });
 
   it('a block that is not a block is refused', () => {

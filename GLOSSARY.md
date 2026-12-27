@@ -33,7 +33,7 @@ _Avoid_: coprocessor socket, cache slot
 ### Business
 
 **Client type**:
-A group of clients that send the same kind of work: Everyday, Data, Web, Secure or Compute. A type covers one or more job classes.
+A group of clients that send the same kind of work: Everyday, Calculation, Data, Web, Secure or Compute. A type covers one or more job classes.
 _Avoid_: segment, customer type
 
 **Campaign**:

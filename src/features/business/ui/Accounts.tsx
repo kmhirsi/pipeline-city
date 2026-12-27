@@ -1,7 +1,7 @@
 // The laptop's Accounts screen: the profit now and over the last hour, where the money comes from and goes, and what the last parts earned back.
 
 import type { JSX } from 'preact';
-import { CLIENT_TYPES, TYPE_IDS } from '../sim/clientTypes';
+import { CLIENT_TYPES, SHOWN_TYPES, TYPE_IDS } from '../sim/clientTypes';
 import type { AccountsSnap, BusinessSnap, PurchaseSnap } from '../sim/snapTypes';
 import { costOf } from './facts';
 import * as fmt from './format';
@@ -10,12 +10,13 @@ import { ProfitChart } from './ProfitChart';
 
 const SHOWN = 3;
 
-function change(a: AccountsSnap): string {
+/** Nothing in the first hour: there is no hour ago yet. */
+function change(a: AccountsSnap): string | null {
   if (a.profit === null) {
     return 'counted a minute at a time';
   }
   if (a.before === null) {
-    return 'compared with an hour ago: later';
+    return null;
   }
   const d = a.profit - a.before;
   if (Math.abs(d) < Math.max(1, Math.abs(a.before) * 0.02)) {
@@ -25,6 +26,7 @@ function change(a: AccountsSnap): string {
 }
 
 function Hero({ a }: { a: AccountsSnap }): JSX.Element {
+  const line = change(a);
   return (
     <section class="lap-hero">
       <h3>
@@ -33,7 +35,7 @@ function Hero({ a }: { a: AccountsSnap }): JSX.Element {
       <div class={`lap-huge ${(a.profit ?? 0) < 0 ? 'bad' : ''}`}>
         {a.profit === null ? '…' : fmt.dollars(a.profit)}
       </div>
-      <p>{change(a)}</p>
+      {line !== null && <p>{line}</p>}
       <p>
         Parts, last hour: <b>{fmt.dollars(a.parts)}</b>
         <small>not in the profit</small>
@@ -107,7 +109,7 @@ function Payback({ purchases }: { purchases: PurchaseSnap[] }): JSX.Element {
 export function Accounts({ b }: { b: BusinessSnap }): JSX.Element {
   const a = b.accounts;
   const known = b.market?.types.filter((t) => t.reached).map((t) => t.id);
-  const income = TYPE_IDS.map((t, i) => ({ t, v: a.income[i] ?? 0 }))
+  const income = SHOWN_TYPES.map((t) => ({ t, v: a.income[TYPE_IDS.indexOf(t)] ?? 0 }))
     .filter(({ t, v }) => v !== 0 || t === 'everyday' || known?.includes(t) === true)
     .map(({ t, v }): [string, number] => [CLIENT_TYPES[t].name, v]);
   const costs: [string, number][] = [

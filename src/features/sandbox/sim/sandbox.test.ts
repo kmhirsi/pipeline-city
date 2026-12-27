@@ -431,14 +431,14 @@ describe('sandbox: which job classes arrive on their own', () => {
   });
   it('stops an off class arriving while the others still do', () => {
     const g = start();
-    g.setJobClasses(['cli', 'scan', 'db', 'web', 'secure', 'npu', 'hpc']);
+    g.setJobClasses(['cli', 'maths', 'scan', 'db', 'web', 'secure', 'npu', 'hpc']);
     const seen = arrivals(g, 6000);
     expect(seen.has('gpu')).toBe(true);
     expect([...seen].filter((c) => c !== 'gpu')).toStrictEqual([]);
   });
   it('brings nothing when every class is off, but spawnKey still works', () => {
     const g = start();
-    g.setJobClasses(['cli', 'scan', 'db', 'web', 'secure', 'gpu', 'npu', 'hpc']);
+    g.setJobClasses(['cli', 'maths', 'scan', 'db', 'web', 'secure', 'gpu', 'npu', 'hpc']);
     expect(arrivals(g, 3000).size).toBe(0);
     expect(g.spawnKey('gpu').ok).toBe(true);
   });
@@ -472,7 +472,7 @@ describe('sandbox: which job classes arrive on their own', () => {
   });
   it('a class with every kind off sends nothing, and spawnKey still works', () => {
     const g = start();
-    g.setJobClasses(['cli', 'scan', 'db', 'web', 'secure', 'npu', 'hpc']); // only gpu is left at level 18...
+    g.setJobClasses(['cli', 'maths', 'scan', 'db', 'web', 'secure', 'npu', 'hpc']); // only gpu is left at level 18...
     g.setJobKinds(JOB_DEX.filter((e) => e.cls === 'gpu').map((e) => e.id));
     expect(kinds(g, 3000).size).toBe(0);
     expect(g.spawnKey('gpu').ok).toBe(true);

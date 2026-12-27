@@ -20,6 +20,7 @@ const TEMPLATE_LABEL: Record<string, string> = {
 
 const CLASS_LABEL: Record<string, string> = {
   cli: 'Command line',
+  maths: 'Calculation',
   scan: 'Memory scan',
   db: 'Database',
   web: 'Web page',

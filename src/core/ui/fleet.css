@@ -187,8 +187,32 @@
   color: var(--k-cyan);
 }
 
-/* A phone: the type of client goes over its cells, and the five rows fit over the view ladder. */
+/* A low window: one line in each cell, so that the six rows fit. */
+@media (height <= 50em) {
+  #hud .pt-cell {
+    flex-flow: row wrap;
+    gap: 0.123rem 0.617rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.35rem;
+    padding-block: 0.25rem;
+  }
+
+  .pt-type {
+    padding-block: 0;
+  }
+
+  .pt-wants {
+    display: none;
+  }
+}
+
+/* A phone: the type of client goes over its cells, and the six rows fit over the view ladder. */
 @media (width <= 48em) {
+  .pt-body {
+    gap: 0.35rem;
+  }
+
   #hud .k-win-back:has(.ports) {
     padding-top: calc(var(--tabs-h, 7.7rem) + 0.6rem);
     padding-bottom: calc(var(--k-dock-h) + 2.3rem);
@@ -204,7 +228,7 @@
     align-items: baseline;
     justify-content: space-between;
     min-height: 0;
-    padding-block: 0.37rem;
+    padding-block: 0.2rem;
   }
 
   .pt-row {
@@ -227,13 +251,11 @@
     display: none;
   }
 
-  .pt-pc {
-    grid-template-columns: minmax(0, 1fr);
+  .pt-word {
+    grid-column: 1 / -1;
   }
 
   .pt-pay {
-    grid-row: auto;
-    grid-column: 1;
-    justify-self: start;
+    grid-row: 1;
   }
 }

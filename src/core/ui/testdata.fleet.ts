@@ -14,6 +14,7 @@ export const machineAccount = (over: Partial<MachineSummary> = {}): MachineSumma
   clients: [],
   offline: null,
   lacks: {},
+  slow: [],
   warnings: [],
   ...over,
 });

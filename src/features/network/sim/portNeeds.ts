@@ -24,3 +24,6 @@ export function lacksOf(g: Game): Lacks {
   }
   return out;
 }
+
+/** The types it can do, but slowly, for want of the part that is made for them. */
+export const slowOf = (g: Game): ports.ClientType[] => (g.fpuFitted() ? [] : ['maths']);

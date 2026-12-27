@@ -3,7 +3,7 @@
 
 import type { Trade } from './trade';
 import { eachType, RIVAL_IDS, TYPE_IDS } from './clientTypes';
-import { CAMPAIGN, LEDGER, MARKET, PRICE_LEVELS, REP, RIVAL } from './config';
+import { CAMPAIGN, LEDGER, MARKET, PRICE_LEVELS, PRICES, REP, RIVAL } from './config';
 import { clamp } from './market';
 import { newRow, newState } from './state';
 import type { BusinessState, Campaign, NewsItem, Purchase, Row, SavedBusiness } from './types';
@@ -84,8 +84,8 @@ function readNews(raw: Record<string, unknown>): NewsItem | null {
   return rival === undefined || kind === undefined ? null : { ...n, move: { rival, kind }, ...late };
 }
 
-/** Five numbers, one for each type. */
-const five = (raw: unknown): number[] =>
+/** One number for each type (a save from before a type came has fewer). */
+const byType = (raw: unknown): number[] =>
   TYPE_IDS.map((_, i): number => {
     const x: unknown = Array.isArray(raw) ? raw[i] : 0;
     return typeof x === 'number' && Number.isFinite(x) ? x : 0;
@@ -93,7 +93,8 @@ const five = (raw: unknown): number[] =>
 
 const readRow = (raw: unknown): Row => {
   const row = read(newRow(), raw);
-  return { ...row, income: five(row.income), done: five(row.done), lost: five(row.lost), failed: five(row.failed) };
+  const { income, done, lost, failed } = row;
+  return { ...row, income: byType(income), done: byType(done), lost: byType(lost), failed: byType(failed) };
 };
 
 const FRESH_PURCHASE: Purchase = {
@@ -119,7 +120,8 @@ function inBounds(s: BusinessState): BusinessState {
     const t = s.types[type];
     t.rep = clamp(t.rep, [REP.min, REP.max]);
     t.price = PRICE_LEVELS.find((p) => p === t.price) ?? 'normal';
-    t.pricePull = clamp(t.pricePull, [0.5, 1.5]);
+    t.pricePull = clamp(t.pricePull, [PRICES.premium.pull, PRICES.cheap.pull]);
+    t.focus = clamp(t.focus, [0.05, 20]);
     t.boost = clamp(t.boost, [0, CAMPAIGN.most]);
     t.demand = clamp(t.demand, MARKET.demand);
     t.goal = clamp(t.goal, MARKET.demand);

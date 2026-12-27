@@ -1,4 +1,4 @@
-// The router's port table: five types of client, each sent to one machine by hand. It opens from the router's card, the PC's tag and the Machine drawer,
+// The router's port table: six types of client, each sent to one machine by hand. It opens from the router's card, the PC's tag and the Machine drawer,
 // once there is a router and a second machine (`portTableReady`).
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
@@ -6,7 +6,6 @@ import { machinesView, several } from '@/app/machinesView';
 import { setPort } from '@/app/commands';
 import { snapshot } from '@/app/store';
 import { PanelHead } from '@/core/ui/kit/Panel';
-import { asWord } from '@/core/ui/logicPlain';
 import { PortHeads } from './PortHead';
 import * as model from './portTableModel';
 import { closePorts, portsOpen } from './portTableState';
@@ -15,8 +14,7 @@ type Row = ReturnType<typeof model.portRows>[number];
 type Cell = Row['cells'][number];
 
 function Choice({ row, cell }: { row: Row; cell: Cell }) {
-  const { lacks, on, machine, name } = cell;
-  const fit = lacks.length === 0 ? 'Ready' : asWord(lacks.join(', '));
+  const { lacks, fit, on, machine, name } = cell;
   return (
     <button
       type="button"

@@ -5,11 +5,11 @@ import { setPrice } from '@/app/store';
 import { CLIENT_TYPES } from '../sim/clientTypes';
 import { CAMPAIGN, PRICE_LEVELS, PRICES } from '../sim/config';
 import type { CampaignPick, MarketSnap, TypeSnap } from '../sim/snapTypes';
-import { typeState } from './facts';
+import { premiumFact, typeState } from './facts';
 import * as fmt from './format';
 import { TYPE_ICON } from './glyphs';
 import { laptopType } from './laptopState';
-import { Bar, Choices, Glyph } from './parts';
+import { Bar, Choices, Glyph, Say } from './parts';
 
 export function TypeChoice({ m, busy }: { m: MarketSnap; busy: number }): JSX.Element {
   return (
@@ -17,7 +17,7 @@ export function TypeChoice({ m, busy }: { m: MarketSnap; busy: number }): JSX.El
       <h3>Who do you want to reach?</h3>
       <Choices
         label="Type of client"
-        class="k5"
+        class="k6"
         value={laptopType.value}
         onPick={(t) => {
           laptopType.value = t;
@@ -70,6 +70,7 @@ export function PriceChoice({ t }: { t: TypeSnap }): JSX.Element {
           ),
         }))}
       />
+      {t.here && <Say fact={premiumFact(t)} />}
     </div>
   );
 }

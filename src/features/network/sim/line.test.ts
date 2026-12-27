@@ -75,7 +75,7 @@ describe('the port table', () => {
     h.game = a;
     handleMessage(h, { type: 'setPort', client: 'web', machine: 2 });
     expect(b.machineSummary().clients).toStrictEqual(['web']);
-    expect(a.machineSummary().clients).toStrictEqual(['everyday', 'data', 'secure', 'compute']);
+    expect(a.machineSummary().clients).toStrictEqual(['everyday', 'data', 'secure', 'compute', 'maths']);
     offers(a, 'web.page', 2);
     offers(a, 'cli.log', 1);
     watchLine([a, b], 900);
@@ -90,6 +90,7 @@ describe('the port table', () => {
     expect(b.machineSummary()).toMatchObject({
       offline: null,
       lacks: { secure: [{ kind: 'tpm' }, { kind: 'ecc' }], compute: [{ kind: 'gpu', minTier: 1 }] },
+      slow: ['maths'],
     });
     expect(Object.keys(b.machineSummary().lacks)).toStrictEqual(['secure', 'compute']);
     b.setPort('web');

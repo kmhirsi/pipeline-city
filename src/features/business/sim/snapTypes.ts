@@ -27,8 +27,11 @@ export interface TypeSnap {
   failed: number;
   /** The player's requests at each price (in the order of `PRICE_LEVELS`), once the clients know it. */
   atPrice: number[];
-  /** The requests a campaign adds at its full effect, for each budget on offer. */
+  /** What decides whether a premium price holds here (`Standing` in market.ts), as it will be with that price; `part` is as it is now, `soon` as it will be. */
+  standing: { known: number; good: number; part: number; soon: number; partAll: number; repAll: number };
+  /** The requests a campaign adds at its full effect, for each budget on offer, and the requests of all other types that it costs. */
   adds: number[];
+  takes: number[];
   /** Each rival's part of these clients. */
   rivals: { id: RivalId; share: number }[];
 }
@@ -105,9 +108,11 @@ export interface Forecast {
   budget: number;
   adds: number;
   served: number;
-  /** Requests of this type the PC has time for beside its work now (null: not measured yet). */
+  /** The requests of the other types that go elsewhere. */
+  takes: number;
+  /** Requests of this type the PC has time for beside the work that stays (null: not measured yet). */
   room: number | null;
-  /** In all: its cost, the pay of the served ones (null without a known pay). */
+  /** In all: its cost, and the pay of the served ones less the pay that goes elsewhere (null without a known pay). */
   cost: number;
   income: number | null;
   verdict: 'cannot' | 'unknown' | 'full' | 'part' | 'fits';

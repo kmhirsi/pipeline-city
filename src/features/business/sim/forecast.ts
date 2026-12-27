@@ -35,6 +35,18 @@ function incomeOf(jobs: number, pay: number | null): number | null {
   return pay === null ? null : jobs * pay;
 }
 
+/** What a request of the other types is to the shop on average: its pay and its PC time. */
+function otherWork(m: MarketSnap, type: TypeSnap): { pay: number; minutes: number } {
+  const others = m.types.filter((t) => t.id !== type.id && t.here);
+  const mean = (of: (t: TypeSnap) => number): number =>
+    others.reduce((n, t) => n + t.requests * t.can * of(t), 0) /
+    Math.max(
+      1e-6,
+      others.reduce((n, t) => n + t.requests, 0),
+    );
+  return { pay: mean((t) => t.pay ?? 0), minutes: mean((t) => t.jobMinutes ?? 0) };
+}
+
 export function forecast(
   m: MarketSnap,
   busy: number,
@@ -44,16 +56,20 @@ export function forecast(
   const budget = m.budgets[pick.budget] ?? 1;
   const minutes = CAMPAIGN.lengths[pick.length] ?? 0;
   const adds = type.adds[pick.budget] ?? 0;
+  const takes = type.takes[pick.budget] ?? 0;
+  const other = otherWork(m, type);
   const runs = adds * type.can;
-  const room = roomFor(type, busy);
+  const room = roomFor(type, busy - takes * other.minutes);
   const served = room === null ? runs : Math.min(runs, room);
+  const income = incomeOf(served, type.pay);
   return {
     budget,
     adds,
+    takes,
     served,
     room,
     cost: budget * minutes,
-    income: incomeOf(served * fullMinutes(minutes), type.pay),
+    income: income === null ? null : (income - takes * other.pay) * fullMinutes(minutes),
     verdict: verdictOf(type, runs, room),
   };
 }

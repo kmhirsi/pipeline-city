@@ -6,7 +6,8 @@ import type { EconomyConfig } from '../../economy/sim/economy';
 import { LEVELS } from '../../economy/sim/levels';
 import { Game } from '@/worker/game/game';
 import { MINUTE } from './config';
-import type { TypeSnap } from './snapTypes';
+import type { MarketSnap } from './snapTypes';
+import type { ClientType } from './types';
 
 /** The parts of a sensible PC at each level of the study: a list of ids to buy and fit, after the case, the board and the fans. */
 interface Rig {
@@ -38,10 +39,40 @@ const weakType = (level: number): 'data' | 'secure' => (level < 9 ? 'data' : 'se
 const weaken = (r: Rig, level: number): Rig =>
   weakType(level) === 'data' ? { ...r, ram: 'ram1' } : { ...r, parts: r.parts.filter((p) => p !== 'tpm1') };
 
-/** A running shop at a level, on the network, with the study's PC. */
-export function shop(level: number, opts: { seed: number; weak?: boolean; economy?: Partial<EconomyConfig> }): Game {
+/** The work a shop can be built for. */
+export type Craft = 'maths' | 'data' | 'web';
+
+const add = (r: Rig, id: string): Rig => ({ ...r, parts: [...r.parts, id] });
+
+/** A network card, from the level that sells it: the port of a smaller board holds up the work that moves much data. */
+const wired = (r: Rig, level: number): Rig => (level < 7 ? r : add(r, 'nic1'));
+
+/** The same PC with the parts for one type of work, as a player of that level can buy them. Only the smaller boards have the slot for a coprocessor, so a maths shop keeps one. */
+const FITTED: Readonly<Record<Craft, (r: Rig, level: number) => Rig>> = {
+  maths: (r, level) => wired({ ...add(r, 'fpu1'), board: 2 }, level),
+  data: (r, level) => wired({ ...r, sticks: (r.sticks ?? 1) + 1 }, level),
+  web: wired,
+};
+
+interface ShopOptions {
+  seed: number;
+  /** A PC that cannot run one type of work, or one that is built for a type. */
+  weak?: boolean;
+  fit?: Craft | null;
+  economy?: Partial<EconomyConfig>;
+}
+
+function rigOf(level: number, { weak = false, fit = null }: ShopOptions): Rig {
   const full = must(RIGS[level], 'study rig');
-  const rig = opts.weak === true ? weaken(full, level) : full;
+  if (fit) {
+    return FITTED[fit](full, level);
+  }
+  return weak ? weaken(full, level) : full;
+}
+
+/** A running shop at a level, on the network, with one of the study's PCs. */
+export function shop(level: number, opts: ShopOptions): Game {
+  const rig = rigOf(level, opts);
   const g = new Game({
     seed: opts.seed,
     preassembled: true,
@@ -95,7 +126,12 @@ function build(g: Game, rig: Rig): void {
   for (const c of g.missingCables()) {
     g.connectCable(c);
   }
-  g.connectCable('lan');
+  const card = g.board.devices.find((d) => d.spec === 'nic1');
+  if (card) {
+    g.connectCable('lan', card.id);
+  } else {
+    g.connectCable('lan');
+  }
 }
 
 /** Runs the game for some minutes at a level that stands still, and calls `each` once a minute. */
@@ -110,34 +146,52 @@ export function run(g: Game, minutes: number, each?: (minute: number) => void): 
   }
 }
 
-/** What a minute of the PC earns on a type of work. */
-const perPcMinute = (t: TypeSnap): number => (t.pay ?? 0) / (t.jobMinutes ?? Infinity);
+/** What a player does at each minute. */
+export type Player = (g: Game) => () => void;
 
-/** A player who looks at the laptop every five minutes: premium prices, and a modest campaign for the work that pays the PC's time best (a second one while the PC has much time left). */
-export function specialist(g: Game): (minute: number) => void {
-  return (minute) => {
-    const view = g.businessSnap();
-    if (minute % 5 !== 0 || !view?.market) {
-      return;
-    }
-    const good = view.market.types.filter((t) => t.here && t.can > 0.99);
-    for (const t of good) {
-      g.setPrice(t.id, 'premium');
-    }
-    const running = view.market.campaigns.filter((c) => !c.over).map((c) => c.type);
-    const [best] = good.filter((t) => !running.includes(t.id)).toSorted((a, b) => perPcMinute(b) - perPcMinute(a));
-    if (best && running.length < (view.accounts.busy < 0.6 ? 2 : 1)) {
-      g.promote({ type: best.id, budget: 1, length: 1 });
-    }
-  };
+/** Never opens the laptop. */
+export const ignorer: Player = () => () => {
+  /* does nothing */
+};
+
+const marketOf = (g: Game): MarketSnap => must(g.businessSnap()?.market, 'an open market');
+
+/** Keeps a campaign running for a type. */
+function keepPromoting(g: Game, order: { type: ClientType; budget: number; length: number }): void {
+  if (!marketOf(g).campaigns.some((c) => c.type === order.type && !c.over)) {
+    g.promote(order);
+  }
 }
 
-/** A player who keeps two campaigns' worth of money on work the PC cannot do. */
-export function blunderer(g: Game): () => void {
-  return () => {
-    const type = weakType(g.level);
-    if (g.businessSnap()?.market?.campaigns.some((c) => c.type === type && !c.over) === false) {
-      g.promote({ type, budget: 2, length: 1 });
-    }
+/** Keeps a modest campaign for one type at the normal price. */
+export const campaigner =
+  (type: Craft): Player =>
+  (g) =>
+  () => {
+    keepPromoting(g, { type, budget: 1, length: 2 });
   };
-}
+
+/** The same campaign, and a premium price for the type while the laptop shows that it keeps most of the requests. */
+export const specialist =
+  (type: Craft): Player =>
+  (g) =>
+  () => {
+    const [, normal = 0, premium = 0] = must(
+      marketOf(g).types.find((t) => t.id === type),
+      type,
+    ).atPrice;
+    g.setPrice(type, premium > 0.8 * normal ? 'premium' : 'normal');
+    keepPromoting(g, { type, budget: 1, length: 2 });
+  };
+
+/** Asks a premium of everybody, and does nothing else. */
+export const greedy: Player = (g) => () => {
+  for (const t of marketOf(g).types) {
+    g.setPrice(t.id, 'premium');
+  }
+};
+
+/** Keeps two campaigns' worth of money on work the PC cannot do. */
+export const blunderer: Player = (g) => () => {
+  keepPromoting(g, { type: weakType(g.level), budget: 2, length: 1 });
+};

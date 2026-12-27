@@ -31,6 +31,8 @@ export type Answer = { ok: true } | { ok: false; reason: string };
 export interface TypeState {
   /** The player's reputation with these clients, 0 to 100. */
   rep: number;
+  /** What the shop is known for: the type's part in its requests, in times the usual part (as odds). It follows the market slowly. */
+  focus: number;
   price: PriceLevel;
   /** The pull of the price as the clients know it: it follows `price` slowly. */
   pricePull: number;

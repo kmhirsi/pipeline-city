@@ -40,6 +40,26 @@ export function typeState(t: TypeSnap, m: MarketSnap, busy: number): Fact {
   return room > 0.15 ? { tone: 'ok', text: 'PC has time' } : { tone: 'warn', text: 'PC is full' };
 }
 
+/** Whether clients of a type will pay a premium, and what decides it: how much of this work the shop gets, and its reputation with them. */
+export function premiumFact(t: TypeSnap): Fact {
+  const { known, good, part, soon, partAll, repAll } = t.standing;
+  const name = nameOf(t);
+  const hold = known * good;
+  if (hold >= 0.8) {
+    // A campaign that has just started has not changed the requests yet.
+    const text =
+      part > soon - 0.05
+        ? `Premium holds: ${name} is ${fmt.percent(part)} of your requests, and these clients know you for it.`
+        : `Premium will hold: with your campaign, ${name} goes from ${fmt.percent(part)} to ${fmt.percent(soon)} of your requests.`;
+    return { tone: 'ok', text };
+  }
+  const why =
+    known <= good
+      ? `${name} is ${fmt.percent(part)} of your requests. Clients know a shop for it from ${fmt.percent(partAll)}.`
+      : `your reputation with these clients is ${Math.round(t.rep)} of 100. They ask for ${Math.round(repAll)}.`;
+  return { tone: 'warn', text: `Premium ${hold < 0.3 ? 'will not hold' : 'holds in part'}: ${why}` };
+}
+
 const NOT_YET: Fact = { tone: 'plain', text: 'The first full minute is not over yet.' };
 const usage = (busy: number): string => `${fmt.percent(busy)} of the PC time was in use in the last minutes.`;
 
@@ -124,7 +144,10 @@ export function verdict(t: TypeSnap, f: Forecast): { tone: Tone; head: string; t
     part: { tone: 'warn', head: 'More than your PC has time for', text: `${room}${some}` },
     fits: { tone: 'ok', head: 'Your PC has time for these', text: `${room}${some}` },
   };
-  return all[f.verdict];
+  const { [f.verdict]: said } = all;
+  return f.takes < 0.05
+    ? said
+    : { ...said, text: `${said.text} ${fmt.rate(f.takes)} requests a minute of other work go elsewhere.` };
 }
 
 export const APP_NAMES = { marketing: 'Marketing', market: 'Market', accounts: 'Accounts' } as const;
