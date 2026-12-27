@@ -120,7 +120,17 @@ Profit a minute, the mean of three seeds over 400 minutes. In brackets: the lowe
 | 9     | $549               | $705       | 1.28 (1.27-1.29) | $555    | $488                       | 0.88 (0.87-0.90) |
 | 10    | $533               | $677       | 1.27 (1.21-1.30) | $525    | $466                       | 0.89 (0.84-0.95) |
 
-The test is a short form of this: 150 minutes, two seeds, fewer levels, wider bounds.
+All of these PCs run `os1`. A player can fit `os2` from level 8. The same study with `os2`:
+
+| Level | Ignores the market | Specialist | Gain             | Weak PC | Promotes what it cannot do | Loss             |
+| ----- | ------------------ | ---------- | ---------------- | ------- | -------------------------- | ---------------- |
+| 8     | $283               | $418       | 1.48 (1.47-1.49) |         |                            |                  |
+| 9     | $338               | $447       | 1.32 (1.28-1.41) | $324    | $298                       | 0.92 (0.90-0.93) |
+| 10    | $374               | $476       | 1.27 (1.25-1.30) | $368    | $333                       | 0.90 (0.90-0.92) |
+
+At level 8 the gain is above the goal of 20 to 40 %. The weak PC of level 8 has too little RAM for `os2`. Later systems are not in the study.
+
+The test is a short form of the first table (`os1`): 150 minutes, two seeds, fewer levels, wider bounds.
 
 What makes the difference: a premium price alone earns 17 to 25 % more, since the shop works less and faster and its reputation holds. A modest campaign on the best type adds the rest, 3 to 10 %. A campaign at a normal price can lose money on a busy PC: the requests wait longer, and the reputation of the shop falls.
 
