@@ -49,6 +49,7 @@ OS 3 and 4 have images of their own for a server (`kernelSource({ wide })`, `Pla
 
 - **Queues.** The jobs that can start and the results to send are in two rings. A third table finds the slot of a network job by its key.
 - **The queue on the drive** has eight places more than there are programs (`autoQueueSlots`), unless the OS menu asks for another number.
+- **Threads count as programs.** All the threads of the jobs that run together stay within the program slots. So on `cpus1` a job of 8 threads runs alone, as on a PC. Two of them on 8 logical cores wait at their barriers for threads that have no core: before this rule they did not end in 3,000 ticks, and now each takes about 330.
 - **The slice.** At the end of a slice a program goes on if a core is idle or another core holds the big lock. With more than 16 busy cores the switch at each slice held the lock 93% of the time.
 - **The console.** A server has no monitor cable, and its programs still write to the display device (`Game.consoleLive`).
 
