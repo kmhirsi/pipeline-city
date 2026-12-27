@@ -12,6 +12,7 @@ import { INERT_REGIONS, describeNet, specs } from './logicDeps';
 import { fmtMoney, tierAt } from './logicFormat';
 import { SLOT_PLAIN, describeSpec } from './logicSpecDesc';
 import { BOARD_PLAIN, CASE_PLAIN, describeFanCable, describeVrmId } from './logicBoardDesc';
+import { CHASSIS_PLAIN } from './logicServerDesc';
 import * as regions from './regions';
 
 /** Plain words and the nerd line for an operating system item or installed OS. */
@@ -69,7 +70,7 @@ function describeChassis(id: string, s: Snapshot): regions.Description | null {
     const c = tierAt(specs.CASE_TIERS, s.caseTier);
     return {
       title: c.name,
-      plain: `${CASE_PLAIN[c.tier] ?? 'A computer case.'} Click it to see bigger cases.`,
+      plain: CHASSIS_PLAIN[c.tier] ?? `${CASE_PLAIN[c.tier] ?? 'A computer case.'} Click it to see bigger cases.`,
       nerd: `tier ${c.tier} | holds boards up to ${c.form} | the ${specs.BOARD_TIERS[s.boardTier]?.name ?? 'board'} board is fitted`,
     };
   }

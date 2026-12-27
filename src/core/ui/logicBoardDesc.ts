@@ -3,6 +3,7 @@
 import type { Snapshot } from '../../worker/game/game';
 import { specs } from './logicDeps';
 import { tierAt } from './logicFormat';
+import { SERVER_BOARD_PLAIN } from './logicServerDesc';
 import type * as regions from './regions';
 
 const FAN_CABLE_TIPS: Record<string, { title: string; plain: string; nerd: string }> = {
@@ -62,6 +63,7 @@ export const BOARD_PLAIN: Record<number, string> = {
   1: 'A step up: two memory slots, two expansion slots, three drive bays and 100 Mbit ethernet, with a stronger voltage regulator.',
   2: 'Mainstream: four memory slots, three expansion slots, four drive bays, two M.2 slots for fast drives, the big ATX+ power connector and a stronger voltage regulator.',
   3: 'Enthusiast: eight memory slots, four expansion slots, six drive bays, three M.2 slots, four USB ports, gigabit ethernet and the strongest voltage regulator on offer.',
+  4: SERVER_BOARD_PLAIN,
 };
 
 /** One plain line per case. A case holds boards up to its size: a bigger board needs a bigger case first. */

@@ -2,6 +2,7 @@
 
 import { BANDWIDTH_NERD, specs } from './logicDeps';
 import { HELPER_PLAIN, helperBits, helperPlain } from '@/features/helper/ui/helperdesc';
+import { SERVER_PLAIN } from './logicServerDesc';
 import type * as regions from './regions';
 
 /** A card's PCIe power in a spec line: slot power only, or its lead count. */
@@ -89,9 +90,10 @@ export function describeSpec(spec: specs.DeviceSpec): regions.Description {
     ...hardwareBits(spec),
     ...commonBits(spec),
   ];
+  const plain = SERVER_PLAIN[spec.slot] ?? PLAIN_KIND[spec.kind];
   return {
     title: spec.name,
-    plain: spec.kind === 'helper' ? helperPlain(spec) : PLAIN_KIND[spec.kind],
+    plain: spec.kind === 'helper' ? helperPlain(spec) : plain,
     nerd: bits.join(' | ') + (spec.kind === 'nic' ? ` | ${BANDWIDTH_NERD}` : ''),
   };
 }
