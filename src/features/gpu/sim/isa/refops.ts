@@ -33,7 +33,7 @@ interface OpState {
 /** One instruction being run: `mask` is the mask it runs under, `fault` makes the error to throw. */
 export interface Op {
   m: OpState;
-  i: isa.GpuInstr;
+  i: Readonly<isa.GpuInstr>;
   mask: number;
   fault: (msg: string) => Error;
 }
@@ -56,17 +56,20 @@ function register(o: Op, r: number): Int32Array {
   return v;
 }
 
-function activeLanes({ m, mask }: Op): number[] {
-  return Array.from({ length: m.lanes }, (_, l) => l).filter((l) => ((mask >>> l) & 1) === 1);
-}
+const NOTHING: OpResult = {};
+const isActive = (mask: number, l: number): boolean => ((mask >>> l) & 1) === 1;
 
 /** Writes `value(lane)` to rd on the active lanes (the register keeps the low 32 bits). */
 function write(o: Op, value: (l: number) => number): OpResult {
   const d = register(o, o.i.rd);
-  for (const l of activeLanes(o)) {
-    d[l] = value(l);
+  const { mask } = o,
+    { lanes } = o.m;
+  for (let l = 0; l < lanes; l++) {
+    if (isActive(mask, l)) {
+      d[l] = value(l);
+    }
   }
-  return {};
+  return NOTHING;
 }
 
 const withRegister =
@@ -90,13 +93,13 @@ const compare =
     const a = register(o, o.i.rs1),
       b = register(o, o.i.rs2);
     let next = 0;
-    for (const l of activeLanes(o)) {
-      if (cmp(a[l] ?? 0, b[l] ?? 0)) {
+    for (let l = 0; l < o.m.lanes; l++) {
+      if (isActive(o.mask, l) && cmp(a[l] ?? 0, b[l] ?? 0)) {
         next |= 1 << l;
       }
     }
     o.m.mask = next >>> 0;
-    return {};
+    return NOTHING;
   };
 
 function addressOf(o: Op, l: number): number {
@@ -116,7 +119,8 @@ function touched({ mem }: OpState, addrs: number[]): GpuMemTouch | undefined {
   const first = Math.max(0, Math.min((head >>> 2) - (GPU_AROUND >> 1), mem.length - GPU_AROUND));
   return {
     addrs: [...addrs],
-    data: [...Int32Array.from(addrs, (a) => mem[a >>> 2] ?? 0)],
+    // oxlint-disable-next-line unicorn/prefer-math-trunc -- `| 0` reads the unsigned word as signed; Math.trunc would not
+    data: addrs.map((a) => (mem[a >>> 2] ?? 0) | 0),
     at: first * 4,
     around: [...mem.subarray(first, first + GPU_AROUND)],
   };
@@ -127,10 +131,12 @@ const access =
   (move: (o: Op, l: number, word: number) => void): Run =>
   (o) => {
     const addrs: number[] = [];
-    for (const l of activeLanes(o)) {
-      const a = addressOf(o, l);
-      addrs.push(a);
-      move(o, l, a >>> 2);
+    for (let l = 0; l < o.m.lanes; l++) {
+      if (isActive(o.mask, l)) {
+        const a = addressOf(o, l);
+        addrs.push(a);
+        move(o, l, a >>> 2);
+      }
     }
     return { addrs, touch: touched(o.m, addrs) };
   };
@@ -150,7 +156,7 @@ const mpush: Run = ({ m, mask, fault }) => {
     throw fault('mask stack overflow');
   }
   m.stack.push(mask);
-  return {};
+  return NOTHING;
 };
 
 const mpop: Run = (o) => {
@@ -159,7 +165,7 @@ const mpop: Run = (o) => {
     throw emptyStack(o);
   }
   o.m.mask = t;
-  return {};
+  return NOTHING;
 };
 
 const melse: Run = (o) => {
@@ -168,7 +174,7 @@ const melse: Run = (o) => {
     throw emptyStack(o);
   }
   o.m.mask = (t & ~o.mask & o.m.all) >>> 0;
-  return {};
+  return NOTHING;
 };
 
 const add: Fn = (a, b) => a + b;
@@ -203,8 +209,8 @@ const OPS: Record<string, Run> = {
   mpush,
   mpop,
   melse,
-  bar: () => ({}),
-  bany: ({ m, i, mask }) => (mask === 0 ? {} : { next: m.pc + i.imm }),
+  bar: () => NOTHING,
+  bany: ({ m, i, mask }) => (mask === 0 ? NOTHING : { next: m.pc + i.imm }),
   jmp: ({ m, i }) => ({ next: m.pc + i.imm }),
   halt: ({ m }) => {
     m.halted = true;
@@ -213,4 +219,4 @@ const OPS: Record<string, Run> = {
 };
 
 /** Runs one decoded instruction on the machine. */
-export const runOp = (o: Op): OpResult => OPS[o.i.name]?.(o) ?? {};
+export const runOp = (o: Op): OpResult => OPS[o.i.name]?.(o) ?? NOTHING;

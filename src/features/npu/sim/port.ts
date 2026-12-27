@@ -242,6 +242,10 @@ export class NpuPort implements Device {
     this.active = true;
   }
 
+  get resting(): boolean {
+    return this.core === null || !this.isBusy;
+  }
+
   tick(): void {
     const { core } = this;
     if (core && this.isBusy) {

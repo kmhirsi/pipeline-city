@@ -142,6 +142,13 @@ export abstract class InOrderThreads extends InOrderState {
     }
   }
 
+  /** The threads after `cycles` more in which only the one that runs could run: its turn starts again each time it ends. */
+  protected skipTurns(cycles: number): void {
+    if (this.cores.length > 1) {
+      this.runLen = (this.runLen + cycles) % (THREAD_TIMEOUT + 1);
+    }
+  }
+
   /** The miss of thread `t` ends: the line fills, the load writes its register and retires, the thread can run again. */
   private completeMiss(t: number): void {
     this.useThread(t);

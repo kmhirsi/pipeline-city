@@ -2,7 +2,7 @@ import type { GpuSnap } from '@/worker/game/types';
 import type { Theme } from '@/core/render/theme';
 import * as lodApi from '@/core/render/lod/lod';
 import type { Pt } from '../../../cpu/render/core/cpuplan';
-import type { GpuStepKind } from '../../sim/isa/ref';
+import type { GpuStepKind } from '../../sim/isa/decoded';
 
 // What the card view and its parts share: the zoom levels, the fan speeds, the colours of the instruction kinds.
 

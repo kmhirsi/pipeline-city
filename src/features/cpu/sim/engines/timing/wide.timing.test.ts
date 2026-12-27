@@ -293,7 +293,7 @@ describe('ooo view', () => {
     const t = v.timeline;
     while (!e.halted) {
       e.step();
-      const { rob, robWait, sched, units, unitsLeft, fetch } = occupancyOf(v);
+      const { rob, robWait, sched, units, unitsLeft, fetch } = occupancyOf(e.view); // (the arrays are filled when the view is asked for)
       expect(rob).toBe(v.occ[Occ.Rob]);
       expect(sched).toBe(v.occ[Occ.Sched]);
       expect(sched).toBe(robWait); // every waiting ROB entry is in the scheduler

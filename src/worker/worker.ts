@@ -6,6 +6,9 @@ const post = (m: FromSim) => {
   postMessage(m);
 };
 const host = newHost();
+/** The time between two calls, and how much of it the ticks may take: the rest is for the snapshot and the player's messages. */
+const PERIOD_MS = 100;
+const TICKS_MS = 80;
 let last = performance.now();
 
 onmessage = (e: MessageEvent<ToSim>) => {
@@ -22,7 +25,7 @@ onmessage = (e: MessageEvent<ToSim>) => {
 setInterval(() => {
   const now = performance.now();
   try {
-    const n = advance(host, now - last);
+    const n = advance(host, now - last, { late: () => performance.now() - now > TICKS_MS });
     last = now;
     if (n > 0 && host.business) {
       post(viewMessage(host.business));
@@ -34,4 +37,4 @@ setInterval(() => {
   for (const m of takeCrash(host)) {
     post(m);
   }
-}, 100);
+}, PERIOD_MS);

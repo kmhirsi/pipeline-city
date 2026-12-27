@@ -202,6 +202,10 @@ export class StoragePort implements Device {
     m.commands++;
   }
 
+  get resting(): boolean {
+    return this.busy <= 0;
+  }
+
   tick(): void {
     if (this.busy <= 0) {
       return;
