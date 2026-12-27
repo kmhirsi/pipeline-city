@@ -138,6 +138,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
     g.biz.focus = g.id;
     return [viewMessage(g.biz)];
   },
+  readMachine: (g) => [{ type: 'machine', machine: g.id, snapshot: g.snapshot() }],
   buyMachine: (g, msg) => refusable(g, 'buyMachine', fleet.buyMachine(g.biz, msg.kind, msg.name)),
   nameMachine: (g, msg) => refusable(g, 'nameMachine', fleet.nameMachine(g, msg.name)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],

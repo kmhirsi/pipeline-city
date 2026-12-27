@@ -87,6 +87,8 @@ type Command =
   | { type: 'setJobKinds'; off: string[] }
   /** Show this machine: from now on it is the one that sends the full snapshot. Replies with a snapshot. */
   | { type: 'focus'; machine: number }
+  /** One machine in full, once, with no change of focus: what a machine out of view is drawn from. Replies with `machine`. */
+  | { type: 'readMachine'; machine: number }
   /** One more machine, bare and off; its id is the last one in the reply's `machines`. Refused without the dev flag: there is no price for it yet. */
   | { type: 'buyMachine'; kind: MachineKind; name?: string | undefined }
   /** Give the machine that the message names a new name. Refused without the dev flag. */
@@ -99,6 +101,8 @@ export type FromSim =
   | { type: 'ready' }
   /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too. */
   | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[] }
+  /** The answer to `readMachine`: that machine as it stands now. */
+  | { type: 'machine'; machine: number; snapshot: Snapshot }
   | { type: 'saved'; save: SaveV1 }
   | { type: 'error'; message: string }
   /** The sim threw while running: it is paused, and the report says where and why (docs/ARCHITECTURE.md "Crash report"). */
