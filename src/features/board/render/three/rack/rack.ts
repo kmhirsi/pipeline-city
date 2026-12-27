@@ -98,22 +98,31 @@ export class Rack {
     }
     mid.position.z = mm(s.way / 2);
     if (built || moved) {
-      this.root.updateMatrixWorld(true);
-      this.lod.build();
+      this.standIns();
+    }
+  }
+
+  /** All the stand-ins again. */
+  private standIns(): void {
+    this.root.updateMatrixWorld(true);
+    this.lod.build();
+    for (const s of this.servers) {
+      s.renewed();
     }
   }
 
   /** The state of the server `k` (`state.ts`). */
   show(k: number, state: stateTypes.ServerState): void {
     if (this.servers[k]?.show(state) === true) {
-      this.lod.build();
+      this.standIns();
     }
   }
 
   /** `dt` seconds of the game go by. */
   frame(dt: number): void {
-    for (const s of this.servers) {
-      s.frame(dt);
+    const built = this.servers.map((s) => s.frame(dt));
+    if (built.includes(true)) {
+      this.standIns();
     }
   }
 
@@ -129,6 +138,10 @@ export class Rack {
     const box = SEEN.copy(this.box).applyMatrix4(this.root.matrixWorld);
     for (const s of this.servers) {
       s.see(cam, H);
+    }
+    // (only the stand-ins of what came or went since the last picture)
+    for (const anchor of new Set(this.servers.flatMap((s) => s.renewed()))) {
+      this.lod.renew(anchor);
     }
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
   }

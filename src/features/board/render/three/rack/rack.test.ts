@@ -1,6 +1,6 @@
 // The first server rack (docs/render/rack.md): its place, its units, what a lid that comes off builds, its cost from afar. No WebGL.
-import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { Box3, Light, PerspectiveCamera, Vector3 } from 'three';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { Box3, Color, InstancedMesh, Light, PerspectiveCamera, Vector3 } from 'three';
 import type * as three from 'three';
 import { must } from '@/core/render/must';
 import { isMesh } from '@/core/render/three/nodes';
@@ -107,17 +107,17 @@ describe('a server on its rails', () => {
     expect(insideAtFirst).toStrictEqual([null, null]);
     r.pull(1, 1, true);
     expect(upper.lid.visible).toBe(false);
-    expect(upper.inside?.shell.visible).toBe(true);
+    expect(upper.inside?.parts.shell.visible).toBe(true);
     expect(lower.inside).toBeNull();
     r.pull(1, 0);
     expect(upper.lid.visible).toBe(true);
-    expect(upper.inside?.shell.visible).toBe(false);
+    expect(upper.inside?.parts.shell.visible).toBe(false);
   });
 
   it('keeps its inside under its lid', () => {
     r.pull(1, 0, true);
     const shell = boxOf(upper.root),
-      inside = boxOf(must(upper.inside, 'the inside').shell);
+      inside = boxOf(must(upper.inside, 'the inside').parts.shell);
     expect(inside.max.y).toBeLessThanOrEqual(upper.root.position.y + mm(SERVER.h - SERVER.sheet));
     expect(shell.containsBox(inside)).toBe(true);
   });
@@ -145,6 +145,31 @@ const show = (overlay: 'none' | 'power' | 'air'): void => {
   }
   r.see(camAt(mm(900)), 1080);
 };
+/** Which of the last `n` lights are red. */
+function redOf(lamps: three.Object3D, n: number): boolean[] {
+  if (!(lamps instanceof InstancedMesh)) {
+    throw new TypeError('the lights are copies of one');
+  }
+  return Array.from({ length: n }, (_, k) => {
+    const c = new Color();
+    lamps.getColorAt(lamps.count - n + k, c);
+    return c.r > c.g;
+  });
+}
+/** Does the upper server's stick 3 draw as a model of its own? */
+const stickOwn = (): boolean => upper.root.getObjectByName('server memory 3')?.visible ?? false;
+/** The pictures it takes `rack` to build the inside of its first server, a step a millisecond. */
+function picturesOf(rack: Rack): number {
+  let n = 0,
+    now = 100;
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 1));
+  while (rack.servers[0]?.inside === null && n < 5000) {
+    rack.frame(0.016);
+    n++;
+  }
+  clock.mockReturnValue(100);
+  return n;
+}
 /** How many overlays draw. */
 const lit = (): number => named('server overlay').children.filter((o) => o.visible).length;
 
@@ -196,6 +221,19 @@ describe('the state of a server', () => {
     expect(lit()).toBe(0);
   });
 
+  it('shows a fan that failed by a red lamp on it, and the others by a green one', () => {
+    r.pull(1, 1, true);
+    const state = runningState(),
+      lamps = must(
+        upper.rotors.find((o) => o.name === 'server lights'),
+        'its lights',
+      );
+    r.show(1, { ...state, fans: state.fans.map((f, k) => ({ ...f, failed: k === 2 })) });
+    // (it blinks: the first half of a second it is lit)
+    expect(redOf(lamps, 5)).toStrictEqual([false, false, true, false, false]);
+    r.show(1, state);
+  });
+
   it('opens a supply only from near', () => {
     r.pull(1, 1, true);
     r.see(camAt(mm(3000)), 1080);
@@ -210,6 +248,47 @@ describe('the state of a server', () => {
     expect(lid.parent?.children).toHaveLength(parts + 1);
     r.see(camAt(mm(3000)), 1080);
     expect(lid.visible).toBe(true);
+  });
+});
+
+describe('the cost of an open server', () => {
+  it('is less than the open PC: 160 draws and 480,000 vertices near', () => {
+    r.pull(1, 1, true);
+    r.see(camAt(mm(900)), 1080);
+    const all = drawn();
+    expect(all.draws).toBeLessThanOrEqual(160);
+    expect(all.vertices).toBeLessThanOrEqual(480_000);
+  });
+
+  it('draws nothing of what a shut lid covers', () => {
+    r.pull(1, 0);
+    r.see(camAt(mm(520)), 1080);
+    const hidden = ['server inside', 'server memory', 'server riser', 'server power board', 'server supply 0'],
+      seen: string[] = [];
+    upper.root.traverseVisible((o) => {
+      seen.push(o.name);
+    });
+    expect(hidden.filter((name) => seen.includes(name))).toStrictEqual([]);
+  });
+
+  it('gives a stick its own model while it moves, and takes it back', () => {
+    r.pull(1, 1, true);
+    expect(stickOwn()).toBe(false);
+    r.pose(1, { dimm: [0, 0, 0, 0.5, 0, 0, 0, 0] });
+    expect(stickOwn()).toBe(true);
+    r.pose(1, shutPose());
+    expect(stickOwn()).toBe(false);
+  });
+
+  it('builds the inside a little a picture once the camera has the server in reach', () => {
+    const rack = new Rack(),
+      [first] = rack.servers;
+    rack.see(camAt(60_000), 1080);
+    rack.frame(0.016);
+    rack.see(camAt(mm(900)), 1080);
+    expect(picturesOf(rack)).toBeGreaterThan(5);
+    expect(first?.inside?.shown).toBe(false);
+    rack.dispose();
   });
 });
 

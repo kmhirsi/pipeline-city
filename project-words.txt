@@ -1646,3 +1646,8 @@ switchview
 fullgear
 outageenergy
 roomways
+boardplan
+boardparts
+cardonriser
+rackprograms
+CPLD

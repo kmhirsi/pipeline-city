@@ -1,13 +1,14 @@
 // What the rack's models are built with: boxes and faces given in mm, and the merge of a finished part.
-import { BoxGeometry, Mesh, Vector2 } from 'three';
+import { BoxGeometry, BufferAttribute, InstancedMesh, Matrix4, Mesh, Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SEG, place, post, rectBox, withLow } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
-import { glows, mergePalette, mergeStatic } from '@/core/render/three/merge';
+import { glows, mergePaletteSteps, mergeStatic } from '@/core/render/three/merge';
 import { mat } from '@/core/render/three/materials';
 import { isMesh } from '@/core/render/three/nodes';
 import { lowOf } from '@/core/render/three/palettemesh';
+import { whole } from '@/core/render/three/steps';
 import { mm } from './plan';
 
 type Ends = readonly [number, number];
@@ -62,7 +63,7 @@ export const looks = (): Looks => ({
   bright: mat(0xb9_ba_bf, { metalness: 0.85, roughness: 0.32 }),
   plastic: mat(0x13_15_18, { roughness: 0.6 }),
   dark: mat(0x05_06_08, { roughness: 0.92 }),
-  pcb: mat(0x17_3d_29, { roughness: 0.6 }),
+  pcb: mat(0x0f_2a_1f, { roughness: 0.6 }),
   header: mat(0xd6_d1_c2, { roughness: 0.6 }),
   touch: mat(0x1f_66_78, { roughness: 0.5 }),
 });
@@ -77,10 +78,91 @@ export function plainer<T extends threeTypes.Object3D>(part: T): T {
   return part;
 }
 
-/** A finished part in a few draws: its lights by their material, all else by its palette. What the caller still writes to stays apart (`own`). */
-export function settled<T extends threeTypes.Object3D>(part: T): T {
-  mergeStatic(part, { ok: (m) => glows(m) });
-  mergePalette(part);
+/** Does it draw a picture? The palette merge takes none of these; two that share the material merge by it. */
+const printed = (m: threeTypes.Mesh): boolean => Boolean(Reflect.get(m.material, 'map'));
+
+/** A copy with a uv, all zero, and no lower level. */
+function zeroUv(g: threeTypes.BufferGeometry): threeTypes.BufferGeometry {
+  const out = g.clone(),
+    zeros = new Float32Array(2 * g.getAttribute('position').count);
+  out.userData = {};
+  return out.setAttribute('uv', new BufferAttribute(zeros, 2));
+}
+
+/** The geometry with a uv (all zero where it had none), its lower level too: the merge takes only geometries of the same attributes. */
+function withUv(g: threeTypes.BufferGeometry): threeTypes.BufferGeometry {
+  if (g.hasAttribute('uv')) {
+    return g;
+  }
+  const low = lowOf(g),
+    out = zeroUv(g);
+  return low ? withLow(out, () => (low.hasAttribute('uv') ? low : zeroUv(low))) : out;
+}
+
+const isCopies = (m: threeTypes.Mesh): m is threeTypes.InstancedMesh => m instanceof InstancedMesh;
+
+/** A few copies of one shape cost a draw of their own: they become plain meshes, which merge. */
+function spread(set: threeTypes.InstancedMesh): void {
+  const at = new Matrix4();
+  for (let i = 0; i < set.count; i++) {
+    const one = new Mesh(set.geometry, set.material);
+    set.getMatrixAt(i, at);
+    set.updateMatrix();
+    one.applyMatrix4(at.premultiply(set.matrix));
+    one.castShadow = set.castShadow;
+    one.receiveShadow = set.receiveShadow;
+    set.parent?.add(one);
+  }
+  set.removeFromParent();
+}
+
+/** Is one copy of a set under 4 mm across: its shadow is never seen. */
+function small({ geometry: g }: threeTypes.Mesh): boolean {
+  if (!g.boundingSphere) {
+    g.computeBoundingSphere();
+  }
+  return (g.boundingSphere?.radius ?? 0) < mm(2);
+}
+
+/** The most indices a set of copies may have to be spread (`spread`). */
+const SPREAD = 9000;
+
+/** The meshes under `o` that no turning or live part holds. */
+function stillOf(o: threeTypes.Object3D, out: threeTypes.Mesh[] = []): threeTypes.Mesh[] {
+  if (o.userData['spin'] !== true && o.userData['live'] !== true) {
+    if (isMesh(o)) {
+      out.push(o);
+    }
+    for (const c of o.children) {
+      stillOf(c, out);
+    }
+  }
+  return out;
+}
+
+/** A finished part in a few draws: its lights and its prints by their material, all else by its palette. What still moves in it (`userData.spin`, `live`) stays apart. */
+export const settled = <T extends threeTypes.Object3D>(part: T): T => whole(settledSteps(part));
+
+/** `settled` in steps. */
+export function* settledSteps<T extends threeTypes.Object3D>(part: T): Generator<void, T> {
+  for (const m of stillOf(part)) {
+    yield;
+    m.geometry = withUv(m.geometry);
+    const merges = !Array.isArray(m.material) && !m.material.transparent,
+      indices = m.geometry.index?.count ?? 0;
+    if (!isCopies(m)) {
+      continue;
+    }
+    if (merges && m.count * indices <= SPREAD) {
+      spread(m);
+    } else if (small(m)) {
+      m.castShadow = false;
+    }
+  }
+  yield;
+  mergeStatic(part, { ok: (m) => glows(m) || printed(m) });
+  yield;
+  yield* mergePaletteSteps(part);
   return part;
 }
 

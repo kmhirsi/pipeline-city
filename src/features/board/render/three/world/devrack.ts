@@ -25,6 +25,7 @@ import { runningState } from '../rack/state';
 import type * as stateTypes from '../rack/state';
 import { makeVeil } from '../air/ribbons';
 import { cheap, uncheap } from './build';
+import { RackPrograms } from './rackprograms';
 import type { World } from './world';
 
 export { sheet } from '../rack/sheet';
@@ -62,6 +63,8 @@ interface Stood {
   gear: RackGear;
   /** The art of the dies in its servers: its own set, which goes with it. */
   art: ArtSet;
+  /** The programs of what it builds later. */
+  programs: RackPrograms;
   legs: Group;
   room: World['held']['room'];
   at: RackPose['at'];
@@ -173,7 +176,6 @@ function tick(w: World, me: Stood): void {
   stood.last = now;
   if (stood.player) {
     stood.player.frame(dt);
-    stage.shadows.reset();
   }
   rack.frame(dt);
   rack.see(stage.camera, stage.H);
@@ -181,6 +183,7 @@ function tick(w: World, me: Stood): void {
   gear.run(now);
   gear.see(stage.camera, stage.H);
   me.art.frame(stage.camera, stage.H);
+  me.programs.step();
   stage.demand.ask();
   requestAnimationFrame(() => {
     tick(w, me);
@@ -204,14 +207,20 @@ function build(w: World, { rack: kind = 'half', at }: RackPose): Stood {
   const cards = CARDS[kind],
     art = new ArtSet(),
     near = { art, T: builtinTheme() },
+    programs = new RackPrograms(w.stage, () => {
+      if (stood) {
+        cheap(w, stood.rack.root);
+      }
+    }),
+    { prepare } = programs,
     rack = new Rack(RACKS[kind], [
-      { cards, near },
-      { cards, near },
+      { cards, near, prepare },
+      { cards, near, prepare },
     ]),
     gear = new RackGear(GEAR[kind]),
     legs = new Group(),
     now = performance.now() / 1000,
-    s: Stood = { rack, gear, art, legs, room: null, at, kind, player: null, veil: null, last: now };
+    s: Stood = { rack, gear, art, programs, legs, room: null, at, kind, player: null, veil: null, last: now };
   stood = s;
   gear.show(AT_WORK);
   rack.root.add(gear.root);

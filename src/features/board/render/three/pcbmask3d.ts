@@ -177,6 +177,8 @@ export interface MaskFace {
   rough?: number;
   under?: boolean;
   px?: number;
+  /** The board's own rect, where `r` is a part of a board painted in parts. */
+  whole?: geometryTypes.RectLike;
 }
 
 /**
@@ -190,7 +192,7 @@ export function maskTop(key: string, face: MaskFace, a: MaskArt): threeTypes.Mes
     H = Math.min(4096, Math.round(r.h * k));
   // (the underside is the face turned over about x: its picture's top row lies along the PCB's south edge)
   const t = tex(byDetail(`mask:${key}`, `mask-low:${key}`), W, H, (c) => {
-    paintMask(maskPen(c, r, { W, H, under }), { ...a, copper: copperOf(r, a) });
+    paintMask(maskPen(c, r, { W, H, under, whole: face.whole }), { ...a, copper: copperOf(r, a) });
   });
   const d = decal(r, under ? z - 0.3 : z + 0.3, maskMat(t, face.rough ?? 0.6));
   if (under) {

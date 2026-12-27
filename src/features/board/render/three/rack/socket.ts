@@ -11,6 +11,7 @@ import { passiveRow, passives } from '../pcbkit3d';
 import { decalMat } from '../pcbmask3d';
 import { TOP_Z, at, boardBox } from './boardkit';
 import { pasteMat } from './heatsink';
+import { mould } from './copies';
 import { corners, settled } from './kit';
 import type * as kitTypes from './kit';
 import { PLATE, PROCESSOR, moveAt } from './moves';
@@ -45,6 +46,8 @@ const contacts = (lands: boolean): threeTypes.Material =>
     }),
     { rough: 0.35, metal: 0.55 },
   );
+
+const pins = mould(() => contacts(false));
 
 /** A frame in a hinge's own space: its rear edge on the origin, its front to -y. */
 function framed(
@@ -85,7 +88,7 @@ export function socketBody(g: Group, k: number, L: kitTypes.Looks): void {
       boardBox(at(cx + s * 24, HINGE_Y - 1.5, { w: 9, d: 5 }), [mm(1.2), mm(H.plate + 0.4)], { m: metal, round: 0.8 }),
     );
   }
-  g.add(decal(at(cx, SINK.y, { w: PACKAGE.w - 2, d: PACKAGE.d - 2 }), TOP_Z + mm(H.floor) + 1, contacts(false)));
+  g.add(decal(at(cx, SINK.y, { w: PACKAGE.w - 2, d: PACKAGE.d - 2 }), TOP_Z + mm(H.floor) + 1, pins(L)));
   for (const x of [-26, 0, 26]) {
     g.add(
       boardBox(at(cx + x, SINK.y + SOCKET.d / 2 - 1, { w: 7, d: 7 }), [mm(1.2), mm(H.plate - 1.4)], {
@@ -147,20 +150,15 @@ function spreader(): Group {
 
 /** A processor's parts the live die needs (docs/render/rack.md "The die"). */
 interface Processor extends movingTypes.Part {
-  lid: Group;
+  lid: threeTypes.Object3D;
   /** Where the die goes: the middle of the substrate's top, z off the board, `userData.size` its room in units. */
   die: Object3D;
 }
 
-/** The processor of the socket `k`: the frame of rails, the carrier with the package in it. */
-export function processor(k: number, L: kitTypes.Looks): Processor {
-  const root = hinged(k, `server cpu ${k}`),
-    rails = new Group(),
-    carrier = new Group(),
-    body = new Group(),
-    lid = spreader(),
-    die = new Object3D(),
-    midY = -mm(SINK.y - HINGE_Y);
+/** What the two processors share: the frame of rails, the package in its carrier, its lid. */
+const packageParts = mould((L: kitTypes.Looks) => {
+  const rails = new Group(),
+    body = new Group();
   rails.add(framed({ w: 67, d: SOCKET.d - 6, rim: [3, 7, 3.2], z: [-0.4, 0.5] }, L.satin));
   // the package, its middle on the carrier's origin: the substrate with its lands, the small parts round the lid
   const half = { x: PACKAGE.w / 2, y: PACKAGE.d / 2 };
@@ -185,12 +183,23 @@ export function processor(k: number, L: kitTypes.Looks): Processor {
     frame = framed({ w: wide, d: long, rim: [3, 3, 3.6], z: [0.1, 1.5] }, slide);
   frame.position.y = mm(long / 2);
   body.add(frame, rectBox({ x: -mm(13), y: mm(long / 2 - 0.4), w: mm(26), h: mm(8) }, mm(0.3), mm(1.3), slide));
+  return { rails: settled(rails), body: settled(body), lid: spreader() };
+});
+
+/** The processor of the socket `k`: the frame of rails, the carrier with the package in it. */
+export function processor(k: number, L: kitTypes.Looks): Processor {
+  const root = hinged(k, `server cpu ${k}`),
+    shared = packageParts(L),
+    [rails, body, lid] = [shared.rails.clone(), shared.body.clone(), shared.lid.clone()],
+    carrier = new Group(),
+    die = new Object3D(),
+    midY = -mm(SINK.y - HINGE_Y);
   die.name = `server cpu die ${k}`;
   die.position.z = mm(0.9);
   die.userData['size'] = { w: mm(44), h: mm(56) };
   carrier.position.y = midY;
-  carrier.add(settled(body), lid, die);
-  root.add(settled(rails), carrier);
+  carrier.add(body, lid, die);
+  root.add(rails, carrier);
   const part = partOf(root, PROCESSOR, {
     anchors: [carrier, lid],
     fades: [carrier],
