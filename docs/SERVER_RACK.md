@@ -1,0 +1,82 @@
+# The server rack: the plan
+
+The end of the first version of the game: a room with two PCs and one full rack, and a wall socket that gives no more. This file is the contract between the people who build it. Change it in the same commit as the code that breaks it.
+
+## Decided (owner, 2026-12-27)
+
+- The rack model is good enough. Each part of it now gets a real function, a real inside (LOD) and a real animation.
+- The rack stands on the wall behind the viewer, which is empty today. The desk stays as it is: the drawer unit stays.
+- **The last limit of the game is the power that a room of an apartment can give.** It is not a count of machines.
+
+## The place
+
+- One open rack, full height: **36 units** (at the hardware's scale it is 2.05 m of the 2.5 m room). Its rear is to the front wall (`FRONT_Z`), with 40 cm of free space behind it, so the player can work at the rear. Its front looks at the window.
+- The view can turn right round and go behind the rack. The things that a wall needs stand beside it: the breaker panel, the rack's own outlet, a cable ladder under the ceiling from the router's column to the rack, the air conditioner.
+- One scale for hardware (23 units a mm, `rack/plan.ts`), as the PC.
+
+## The power of the room
+
+| Limit                           | Breaker     | Trips over | Continuous (80 %) |
+| ------------------------------- | ----------- | ---------- | ----------------- |
+| The room's circuit (from day 1) | 15 A, 120 V | 1,800 W    | 1,440 W           |
+| The rack's circuit (bought)     | 20 A, 120 V | 2,400 W    | 1,920 W           |
+
+- **3,360 W continuous is the end.** No third circuit exists: the building gives no more. The shop says so.
+- A breaker is thermal: it holds 100 % for ever, it trips in some minutes at 130 %, in seconds at 200 %. All that is on its circuit goes dark. The player switches it on again at the panel, after he takes load away.
+- All that the machines draw becomes heat in the room. The air conditioner takes heat out, and it takes its power from the same circuits. So each watt of cooling is a watt that no server gets.
+
+## The rack's units
+
+| Gear           | Units | What it does                                                                                          |
+| -------------- | ----- | ----------------------------------------------------------------------------------------------------- |
+| Patch panel    | 1     | ends the cables that come from the ladder                                                             |
+| Switch         | 1     | joins the servers to the router; its uplink and its ports have a speed                                |
+| Server         | 2     | one machine (`MachineKind` `server`)                                                                  |
+| Battery supply | 2     | rides through a trip or a cut bill for some minutes                                                   |
+| Power strips   | 0     | two, upright at the rear (A and B): one on each circuit, so each server can take one supply from each |
+| Blanking panel | 1     | closes an empty unit: with it open, hot air goes back to the front                                    |
+
+## The server
+
+A server is a `Game` with the kind `server`: the same simulator, OS, jobs and network as a PC. What differs is its board tier (`board4`, "Server board", planned at level 15 until now), its chassis and the parts they take.
+
+| Part       | In a server                                                                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Processors | two sockets of the server size (`socket: 'server'`). A server works with one. Many cores at a lower clock, a large shared cache, more memory channels                 |
+| Heatsinks  | passive and low, no fan of their own: the fan wall and the air guide cool them                                                                                        |
+| Memory     | the PC's own ECC sticks (`ram3`, `ram5`), eight slots, four on each processor. No plain sticks: the board refuses them                                                |
+| Supplies   | two hot-swap bays (`psu-bay`). With one good supply the server runs. Both share the load                                                                              |
+| Fans       | a wall of five hot-swap fans of 80 mm (`fan-bay`). The server runs with one dead, and the others turn faster. Fan power goes with the cube of the speed               |
+| Drives     | sixteen hot-swap bays at the front (`drive-bay`), a drive pulled while it runs, a mirror or parity that rebuilds                                                      |
+| Cards      | three slots on a riser, for the PC's network, graphics and neural cards                                                                                               |
+| Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop |
+| No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                  |
+
+## Names that the workers share
+
+- Slot types: `socket-s` (server processor), `heatsink-s`, `psu-bay`, `fan-bay`, `drive-bay`. The memory stays `dimm`, a card stays `pcie`.
+- `Business.site`: the state of the room that no machine owns. `site.power` (circuits, breakers, what is on each), `site.climate` (the air's temperature, the air conditioner), `site.rack` (which gear is in which unit). Each has its own file, its own optional block in the save and its own part in the snapshot (`SnapSite`). A save without the block loads as a room without a rack.
+- The simulator says what is true. The renderer takes it from the snapshot and animates it. No rule lives in the renderer.
+
+## Rules for each part
+
+1. **Real**: its size, its form, its numbers and its limits agree with a real one. No brand, no copy of a real product.
+2. **It works**: to take it out has a result, to break it has a result, and the player can see why.
+3. **LOD**: from the room it is a clean shape and its lights. Near, it has its small parts. Through the overlay, its inside at work.
+4. **It moves**: in, out, open, shut, running, failed. The order is the real one (the rails, the lid, the air guide, then the heatsink's screws in their order, then the socket's frame). The easing is the PC builder's.
+5. **It costs little**: the rack in the room view stays under 60 draws and 150,000 vertices, with all that is in it. What nobody can see is not drawn.
+6. **It is explained**: a tooltip in short words, a reason when the game refuses.
+
+## The order of the work
+
+**First wave** (they do not need each other):
+
+1. The server as a machine: types, catalog, `site.rack`, buying, saves, snapshot. (sim)
+2. The room's power and air: circuits, breakers, heat, the air conditioner. (sim and its panel)
+3. The server processors: two sockets, many cores, the OS on them. (sim)
+4. The cost of many machines: eight at work must not slow the game. (sim)
+5. The place: the wall, the camera, the full rack, the ladder, the panel, the light bake. (render)
+6. The server's inside: each part, its LOD and its movements. (render, development views)
+7. The rack's gear: switch, patch panel, battery supply, power strips, their cables. (render, development views)
+
+**Second wave** (on top of the first): supplies and battery, server air, drives, the switch and the load balancer, remote management, the hands on a server in the game, sounds, the guide, the economy, then a full play-through.
