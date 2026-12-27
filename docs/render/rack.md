@@ -1,4 +1,4 @@
-# The server rack (the model)
+# The server rack
 
 Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.site.racks`; its models are a chunk of their own that loads with the first rack ("In the game").
 
@@ -27,7 +27,9 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 
 - `world/site.ts` (`followSite`) turns `site.racks` into lists; `askRacks` (`world/racks.ts`) stands the racks. A device that stays keeps its model.
 - `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `site.climate.airCon` hangs the air conditioner.
-- `showWork` gives each server its state from its `MachineSummary`: on or off, the load, the watts. The overlays, the cards in it (`RackLists.fits`) and its faults are not joined yet.
+- `world/rackwork.ts` (`showWork`) gives each server its state from its `MachineSummary`: on or off, the load, the watts, the air at its two ends, its worn and dead parts (`care`). The server in view takes the temperature and the watts of each part from its own snapshot (`world/serverparts.ts`).
+- `switchOf` (`world/rackpower.ts`) gives the switch its lamps from `rackNet.switches[].ports`. `portsOf` (`gearstate.ts`) says which port each lead of a server ends in. The find light of a controller lights the blue lamps of its server.
+- An id under the pointer on an open server: a block of a die by the PC's own `Chips3D` (`RackLife.hitAt`), then what stands there (`world/pointer.ts`).
 - A server in view is never drawn as a PC: the view goes to its place in the rack (`world/serverflight.ts`).
 - The simulator does not say that a server is open. `Rack.pose` opens it; only the dev views call it.
 
@@ -97,11 +99,26 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## The lights
 
-`serverlights.ts` draws all of a server's lamps in one draw. A drive has two (state, work), a supply one, the front has power, health and find. A drive or a supply that failed goes red. With `fault` the health light blinks amber. Under the lid each fan has a green lamp on its top. A fan that failed stands still, and its lamp blinks red.
+`serverlights.ts` draws all of a server's lamps in one draw. A drive has two (state, work), a supply one, the front has power, health and find. A worn drive, supply or fan has an amber lamp, a dead one a red lamp. With `fault` the health light blinks amber. Under the lid each fan has a green lamp on its top. A fan that failed stands still, and its lamp blinks red.
 
 ## The overlays
 
-- `state.overlay`: `power`, `heat`, `air`, `activity`. They draw over a server whose lid is off. The air guide goes while one shows.
+The five overlays of the game show on every rack, by the PC's own meshes. How near the eye is says how much there is to read (`rack/lens/overlays.ts`, one for all the racks):
+
+| The eye                  | The words                                | The light                                  |
+| ------------------------ | ---------------------------------------- | ------------------------------------------ |
+| across the room          | one over the rack: its total             | the leads and the plates                   |
+| at the rack              | one beside each device                   | the same                                   |
+| at a server that is open | one at each part, by what the part takes | what is on its board too (`state.overlay`) |
+
+- **The light** (`lens/light.ts`): the power leads and the network leads are the lines of `PowerFlows` and `NetFlows` along their real ways (`wires.ts`). A shut server and each device of the gear has a plate on its face (`plates.ts`), with a thin edge, so that the face still shows. The air goes in at the front and out at the rear (`breath.ts`).
+- **The words** (`lens/words.ts`, pure) are those of the PC's overlays. A dead supply, a dead fan, a cord with no power or a cable that is out is in the colour of a warning.
+- **The Status overlay** has no light: the tag of the server in view hangs over its rack (`ui/status/statusView.ts`), and each other device has a word.
+- When the eye is at the rack of the server in view, the PC's own overlays say no words and shine through nothing (`aside`).
+
+Inside a server whose lid is off:
+
+- `state.overlay`: `power`, `heat`, `air`, `net`, `activity`. The air guide goes while one shows.
 - `runs.ts` (pure) has the ways of the power and of the data over the board, `airlanes.ts` (pure) the lanes of the air. `overlay.ts` draws them with the PC's own flows, ribbons and glow.
 - The dark veil belongs to who shows the overlay, as on the PC. The server does not draw it.
 - A fan that failed has no air behind it.
