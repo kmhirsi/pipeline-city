@@ -238,7 +238,7 @@
 .lap-opts.k6 {
   --opt-pad: 0.5rem 0.2rem 0.5rem 0.4rem;
   --opt-text: 0.86rem;
-  --opt-name: 0.98rem;
+  --opt-name: 0.92rem;
 
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0.35rem;
