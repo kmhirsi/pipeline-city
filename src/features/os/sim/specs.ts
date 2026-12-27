@@ -75,7 +75,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     fsTier: 3,
     needsMmu: true,
     visual: 'os-preempt',
-    gain: 'For two logical cores or more: earns about 15 to 40% more than OS 2 there, as short jobs no longer wait behind long ones. On one core it earns a little less.',
+    gain: 'For two logical cores or more: earns about 30% more than OS 2 there, and up to 75% more on the server and HPC processors, as short jobs no longer wait behind long ones. On one core it earns a little less.',
     description:
       'Preemptive scheduling: a timer interrupt shares each core between programs, up to four on one core and up to eight on a multicore CPU, each in its own address space. Needs a CPU with an MMU and 256K of RAM.',
   },
@@ -91,7 +91,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     fsTier: 4,
     needsMmu: true,
     visual: 'os-smp',
-    gain: 'Earns about 5 to 20% more than OS 3 on the server and HPC processors: one threaded job uses several cores at once.',
+    gain: 'Earns about 5 to 10% more than OS 3 on the server and HPC processors: one threaded job uses several cores at once.',
     description:
       'Preemptive scheduling on every logical core, and threaded programs: one program on several cores at once, with the threads kept on the cores they ran on. Needs a CPU with an MMU and 256K of RAM.',
   },

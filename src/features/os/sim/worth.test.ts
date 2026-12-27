@@ -101,7 +101,7 @@ describe('an OS earns more than an older one, on the PC it is for', { timeout: 6
   it.each([
     { from: 'os1', to: 'os2', pc: LEVEL_9 },
     { from: 'os2', to: 'os3', pc: LEVEL_13 },
-    // OS 4 over OS 3 is 5 to 20%: less than the luck of so few seeds, so OS 2 is the one to beat here
+    // OS 4 over OS 3 is 5 to 10%: less than the luck of so few seeds, so OS 2 is the one to beat here
     { from: 'os2', to: 'os4', pc: LEVEL_14 },
   ])('$to more than $from, on a $pc.cpu at level $pc.level', ({ from, to, pc }) => {
     const total = (os: string): number => [1, 2].reduce((sum, seed) => sum + earns(pc, os, { seed, ticks: 1000 }), 0);

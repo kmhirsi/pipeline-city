@@ -240,19 +240,19 @@ A GPU or an NPU has one memory and one engine, and a program copies its code and
 
 ## What an OS earns
 
-Each OS must earn more than the OS before it on the machine it is meant for. Measured on the PC and the job mix of the level where the OS unlocks, with bit flips on and a player who answers each offer that fits; 12 seeds (24 for the first row), 2,500 to 4,000 ticks after the warm-up. The luck of a seed moves an average by 2 to 5%.
+Each OS must earn more than the OS before it on the machine it is meant for. Measured on the PC and the job mix of the level where the OS unlocks, with bit flips on and a player who answers each offer that fits; 12 seeds (24 for the first row), 2,500 to 4,000 ticks after the warm-up. Levels 13 and 14 were measured again (2,500 ticks) once a card worked for one job at a time: the PCs with several cores earn 4 to 23% less than with two jobs on one card, whose answers were often wrong. The luck of a seed moves an average by 2 to 5%.
 
-| Level | CPU and RAM                 | OS 1    | OS 2    | OS 3    | OS 4    | Gain            |
-| ----- | --------------------------- | ------- | ------- | ------- | ------- | --------------- |
-| 8     | `cpu3`, `ram2`              | $30,335 | $33,116 |         |         | +9%             |
-| 8     | `cpu2`, `ram2`              | $26,716 | $29,019 |         |         | +9%             |
-| 9     | `cpu3`, `ram3`              | $38,129 | $43,977 |         |         | +15%            |
-| 9     | `cpu2d` (2 cores), `ram3`   | $32,306 | $52,044 |         |         | +61%            |
-| 13    | `cpu3t` (2 threads), `ram5` |         | $59,184 | $67,043 |         | +13%            |
-| 13    | `cpu2d` (2 cores), `ram5`   |         | $55,959 | $77,823 |         | +39%            |
-| 13    | `cpu4` (1 core), `ram5`     |         | $40,687 | $38,135 |         | -6%             |
-| 14    | `cpu5s`, `ram5`             |         | $47,472 | $78,776 | $81,839 | +66%, then +4%  |
-| 14    | `cpu5h` at clock 2, `ram5`  |         | $41,744 | $63,238 | $75,902 | +51%, then +20% |
+| Level | CPU and RAM                 | OS 1    | OS 2    | OS 3    | OS 4    | Gain           |
+| ----- | --------------------------- | ------- | ------- | ------- | ------- | -------------- |
+| 8     | `cpu3`, `ram2`              | $30,335 | $33,116 |         |         | +9%            |
+| 8     | `cpu2`, `ram2`              | $26,716 | $29,019 |         |         | +9%            |
+| 9     | `cpu3`, `ram3`              | $38,129 | $43,977 |         |         | +15%           |
+| 9     | `cpu2d` (2 cores), `ram3`   | $32,306 | $52,044 |         |         | +61%           |
+| 13    | `cpu3t` (2 threads), `ram5` |         | $42,096 | $54,648 |         | +30%           |
+| 13    | `cpu2d` (2 cores), `ram5`   |         | $45,573 | $60,752 |         | +33%           |
+| 13    | `cpu4` (1 core), `ram5`     |         | $34,955 | $32,032 |         | -8%            |
+| 14    | `cpu5s`, `ram5`             |         | $41,451 | $70,416 | $74,791 | +70%, then +6% |
+| 14    | `cpu5h` at clock 2, `ram5`  |         | $35,003 | $61,452 | $66,427 | +76%, then +8% |
 
 - **On one core OS 3 earns less than OS 2:** the slices and the switches cost cycles, and one core has nothing to share. The purchase text says so.
 - **The hpc jobs need OS 4.** On OS 2 and OS 3 their offers run out, with no penalty.
