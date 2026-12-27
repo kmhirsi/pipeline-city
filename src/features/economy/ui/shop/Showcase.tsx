@@ -26,6 +26,17 @@ function fitShowcase(el: HTMLElement, vw: Viewer, studio?: Studio): void {
   vw.resize();
 }
 
+/** Dev only: `?preview=rack` in the page's address puts a model the game does not have yet in every part's place. */
+const previews = (): boolean =>
+  import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('preview');
+async function previewOf(build: Build): Promise<Build> {
+  if (import.meta.env.DEV) {
+    const { previewed } = await import('@/features/board/render/three/showcase/rack');
+    return previewed(build);
+  }
+  return build;
+}
+
 /**
  * The showcase: the part you picked as a 3D model on a turntable. Its pointers read as the game's (`core/render/three/pad.ts`): drag to pan, right-drag or
  * two fingers swiped together to turn it, scroll or pinch to zoom toward a point, double-click or double-tap to reset. The viewer
@@ -50,13 +61,14 @@ function startShowcase(opts: {
         import('@/core/render/three/viewer'),
         import('@/features/board/render/three/showcase'),
       ]);
+      const model = previews() ? await previewOf(sc.buildShowcaseModel) : sc.buildShowcaseModel;
       if (dead || !host.current) {
         return;
       }
       const el = host.current;
       const vw = v.mountViewer(el);
       viewer.current = vw;
-      build.current = sc.buildShowcaseModel;
+      build.current = model;
       // (the panels' own size changes too: the dock grows with a part's variants)
       const fit = () => {
         fitShowcase(el, vw, studio);

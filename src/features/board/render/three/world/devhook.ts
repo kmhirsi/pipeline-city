@@ -6,6 +6,7 @@ import { clampView } from '@/core/render/three/camera';
 import { roots } from './anchors';
 import { devLooks, objectOf } from './devLooks';
 import { devViews } from './devViews';
+import type { RackPose } from './devrack';
 import type { World } from './world';
 import type { OrbitView } from './types';
 
@@ -47,7 +48,19 @@ export function devHook(w: World): void {
         return frameOf(w, id, { yaw, pitch, fill });
       },
       ids: (): string[] => hoverIds(w),
+      // the server rack at its place in the room (`devrack.ts`); its own chunk, which the prod build does not have
+      rack: async (pose?: RackPose | null) => {
+        const d = await import('./devrack');
+        return d.standRack(w, pose);
+      },
     };
+    if (new URLSearchParams(location.search).has('rack')) {
+      const stand = async () => {
+        const d = await import('./devrack');
+        d.rackByAddress(w);
+      };
+      void stand();
+    }
   }
 }
 

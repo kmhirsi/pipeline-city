@@ -1,11 +1,14 @@
 absarc
 accelart
 accelbus
+boardkit
 citybuild
 citydraw
 cityflow
 citypaint
 citystill
+devonly
+devrack
 exteriorbody
 exteriorkit
 exteriorlow
@@ -45,6 +48,7 @@ npushow
 npusnap
 npusymbols
 npusymbolswork
+patchpanel
 pcask
 pcbuild
 pclamps

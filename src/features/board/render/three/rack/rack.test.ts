@@ -1,0 +1,155 @@
+// The first server rack (docs/render/rack.md): its place, its units, what a lid that comes off builds, its cost from afar. No WebGL.
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { Box3, Light, PerspectiveCamera, Vector3 } from 'three';
+import type * as three from 'three';
+import { must } from '@/core/render/must';
+import { isMesh } from '@/core/render/three/nodes';
+import { RACK_SPOT } from '@/features/room/render/three/roomplan';
+import { quietCanvas } from '../testutil';
+import { EARS, HOLE, HOLES, PULL, RACK_UNITS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
+import { Rack } from './rack';
+
+quietCanvas();
+
+/** A camera at the room view's distance from the rack, or just before it. */
+const camAt = (z: number): PerspectiveCamera => {
+  const cam = new PerspectiveCamera(40, 16 / 9, 10, 1e6);
+  cam.position.set(0, mm(240), z);
+  return cam;
+};
+
+// (a rack and an open server take seconds to build here: the tests share one, put back in order after each)
+const r = new Rack(),
+  insideAtFirst = r.servers.map((s) => s.inside),
+  lower = must(r.servers[0], 'the lower server'),
+  upper = must(r.servers[1], 'the upper server');
+r.pull(1, 1, true);
+r.pull(1, 0);
+afterEach(() => {
+  r.pull(1, 0);
+  r.see(camAt(mm(520)), 1080);
+});
+afterAll(() => {
+  r.dispose();
+});
+
+const boxOf = (o: three.Object3D): Box3 => new Box3().setFromObject(o);
+const vertices = (m: three.Mesh): number => m.geometry.index?.count ?? m.geometry.getAttribute('position').count;
+/** What the camera draws of the rack: how many meshes, and their vertices. */
+const drawn = () => {
+  const all: three.Mesh[] = [];
+  r.root.traverseVisible((o) => {
+    if (isMesh(o) && o.layers.isEnabled(0)) {
+      all.push(o);
+    }
+  });
+  return { draws: all.length, vertices: all.reduce((n, m) => n + vertices(m), 0) };
+};
+
+describe('the rack in its place', () => {
+  it('fits RACK_SPOT', () => {
+    const size = boxOf(r.root).getSize(new Vector3());
+    expect(size.x).toBeLessThanOrEqual(RACK_SPOT.w);
+    expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0);
+    expect(size.y).toBeLessThanOrEqual(RACK_SPOT.h);
+    expect(size.y).toBeCloseTo(mm(rackHeight(RACK_UNITS)), 0);
+  });
+
+  it('stands on the floor, its back at its origin', () => {
+    const box = boxOf(r.root);
+    expect(box.min.y).toBeCloseTo(0, 0);
+    expect(box.min.z).toBeGreaterThanOrEqual(-1);
+  });
+
+  it('has the 19 inch standard: three holes a unit, 465 mm across, plates of 482.6 mm', () => {
+    expect(UNIT).toBe(44.45);
+    expect(HOLES).toHaveLength(3);
+    expect(2 * HOLE.x).toBeCloseTo(465.1, 1);
+    expect(EARS.w).toBe(482.6);
+    // (a hole's pitch over the join of two units is a third step of the same rhythm)
+    expect(UNIT - HOLES[2] + HOLES[0]).toBeCloseTo(12.7, 5);
+  });
+
+  it('holds two servers, 2 units each, that do not meet', () => {
+    expect(r.servers).toHaveLength(2);
+    expect(boxOf(lower.root).max.y).toBeLessThan(boxOf(upper.root).min.y);
+    expect(SERVERS_AT).toStrictEqual([4, 6]);
+    expect(SERVER.h).toBeLessThan(2 * UNIT);
+  });
+
+  it('brings no light', () => {
+    r.pull(1, 1, true);
+    const all: three.Object3D[] = [];
+    r.root.traverse((o) => all.push(o));
+    expect(all.filter((o) => o instanceof Light)).toHaveLength(0);
+  });
+});
+
+describe('a server on its rails', () => {
+  it('comes out by PULL, its slide half the way, and goes back', () => {
+    const { z } = upper.root.position;
+    r.pull(1, 1);
+    expect(upper.root.position.z - z).toBeCloseTo(mm(PULL), 3);
+    expect(lower.root.position.z).toBe(z);
+    r.pull(1, 0);
+    expect(upper.root.position.z).toBe(z);
+  });
+
+  it('builds its inside only for a lid that comes off', () => {
+    expect(insideAtFirst).toStrictEqual([null, null]);
+    r.pull(1, 1, true);
+    expect(upper.lid.visible).toBe(false);
+    expect(upper.inside?.visible).toBe(true);
+    expect(lower.inside).toBeNull();
+    r.pull(1, 0);
+    expect(upper.lid.visible).toBe(true);
+    expect(upper.inside?.visible).toBe(false);
+  });
+
+  it('keeps its inside under its lid', () => {
+    r.pull(1, 0, true);
+    const shell = boxOf(upper.root),
+      inside = boxOf(must(upper.inside, 'the inside'));
+    expect(inside.max.y).toBeLessThanOrEqual(upper.root.position.y + mm(SERVER.h - SERVER.sheet));
+    expect(shell.containsBox(inside)).toBe(true);
+  });
+
+  it('turns its fans while it runs', () => {
+    r.pull(1, 0, true);
+    const { rotors } = upper;
+    r.run(1);
+    const at = rotors.map((o) => o.rotation.z);
+    r.run(1.02);
+    expect(rotors).toHaveLength(5);
+    expect(rotors.map((o) => o.rotation.z)).not.toStrictEqual(at);
+  });
+});
+
+describe('the rack from afar', () => {
+  it('draws within its budget in the room view: 60 draws, 150,000 vertices', () => {
+    const near = drawn();
+    r.see(camAt(60_000), 1080);
+    const far = drawn();
+    expect(far.draws).toBeLessThanOrEqual(60);
+    expect(far.vertices).toBeLessThanOrEqual(150_000);
+    expect(far.draws).toBeLessThan(near.draws);
+  });
+
+  it('draws all its parts again from near', () => {
+    const near = drawn();
+    r.see(camAt(60_000), 1080);
+    r.see(camAt(mm(520)), 1080);
+    expect(drawn()).toStrictEqual(near);
+  });
+
+  it('gives a server that is out its own stand-ins, and takes them back', () => {
+    r.see(camAt(60_000), 1080);
+    const shut = drawn();
+    r.pull(1, 0.5);
+    r.see(camAt(60_000), 1080);
+    expect(drawn().draws).toBeGreaterThan(shut.draws);
+    r.pull(1, 0);
+    r.see(camAt(60_000), 1080);
+    expect(drawn()).toStrictEqual(shut);
+  });
+});
