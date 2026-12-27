@@ -62,6 +62,8 @@ export interface SnapStrip {
 export interface SnapPower {
   /** The power company has cut the wall. */
   cut: boolean;
+  /** The last goal: what both circuits gave over the last minutes, what fills the room (W), and the tick at which it was full, or null. Absent without a rack. */
+  full?: { meanW: number; goalW: number; at: number | null };
   circuits: SnapCircuit[];
   batteries: SnapBattery[];
   strips: Partial<Record<RackId, { a: SnapStrip; b: SnapStrip }>>;

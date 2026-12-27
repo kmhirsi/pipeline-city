@@ -5,9 +5,9 @@ import { CASE, CASE_IN, LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
 import { flyTo, flyToCase, flyToRoom } from './flights';
 import { atMachine, seenAt, seenFrom } from './machineview';
 import { spotOf } from './pcs';
-import type { CaseBox } from './held';
+import { serverInView } from './serverview';
 import { shellPlays } from './shellmove';
-import type { Box, OrbitView } from './types';
+import type { Box, CaseBox, OrbitView } from './types';
 import { inRoom, overview } from './view';
 import type { Scope, World } from './world';
 
@@ -62,7 +62,10 @@ function frameRoom(s: Scope): void {
   const { cam, held } = s,
     was = held.oldCase;
   if (!was || !shellPlays(s)) {
-    flyToRoom(s);
+    // (a loaded game with a server in view: the eye is at its rack by now, and the desk's PC comes in behind it)
+    if (cam.atOverview || !serverInView()) {
+      flyToRoom(s);
+    }
     return;
   }
   if (cam.atOverview) {

@@ -65,6 +65,10 @@ function checkFleetBlock(fleet: unknown, ids: ReadonlySet<number>): void {
   if (!isPortTable(fleet['ports'], ids)) {
     throw new Error('save: "fleet.ports" must map types of client to machines');
   }
+  const { focus } = fleet;
+  if (focus !== undefined && !(isNat(focus) && ids.has(focus))) {
+    throw new Error('save: "fleet.focus" must be the id of a machine');
+  }
   checkBalancer(fleet['balancer'], ids);
 }
 

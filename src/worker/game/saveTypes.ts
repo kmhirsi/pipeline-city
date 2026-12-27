@@ -163,7 +163,7 @@ export interface SaveV6 {
   tutorial?: unknown;
   /**
    * Client base score and the derived level (docs/PROGRESSION.md). Optional and additive, no version bump: a save without
-   * `clientBase` gets `completed * 1.1` on load (the level is derived from the score, `level` is informational).
+   * `clientBase` gets `completed * 1.1` on load. The level comes from the score, but it is never under the saved `level`.
    */
   clientBase?: number;
   level?: number;
@@ -223,6 +223,8 @@ interface SavedFleet {
   nextId: number;
   /** The name of machine 1. */
   firstName: string;
+  /** The id of the machine in view; missing: machine 1. */
+  focus?: number;
   /** The state of the clients' own random stream; null while they share machine 1's (it has always been the only machine). */
   clientRng: number | null;
   /** The router's port table: the machine of each type of client; a type that is not here goes to machine 1. */

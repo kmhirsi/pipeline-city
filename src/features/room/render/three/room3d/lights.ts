@@ -1,9 +1,11 @@
 // The room's lights: their groups for the bake's mix, the casters, the lights by name, the baked bounce's mix and the sun's aim.
+import { Color } from 'three';
 import { keyFrames } from '@/core/render/three/lightmapmix';
+import { shadeByDesk, shadeByWall, standInStrip } from '@/core/render/three/roomshade';
 import { bounceLift } from '../roomlights';
-import { WINDOW, sunDir } from '../roomplan';
+import { DESK_D, DESK_TOP, PIER, WALL_T, WINDOW, sunDir } from '../roomplan';
 import { GLASS_Z, SKY_K, SUN_D, SUN_HOURS } from './consts';
-import type { Color, Light, LightId, PointLight, RoomParts, SpotLight, WebGLRenderer } from './types';
+import type { Light, LightId, PointLight, RoomParts, SpotLight, WebGLRenderer } from './types';
 
 /** A light group of the bake. `whole`: the bake holds all of its light, the direct too, and it is never live. */
 export interface LightGroup {
@@ -60,8 +62,22 @@ const LIGHTS: Record<LightId, (room: RoomParts) => Light[]> = {
 /** The room's lights by their name in `LIGHT_ORDER` (roomlights.ts). */
 export const lightsOf = (room: RoomParts, id: LightId): Light[] => LIGHTS[id](room);
 
-/** The baked bounce for the light as it stands, summed again only when that light changes (`lightKey`). */
+const STAND_IN = new Color();
+
+/** The flats that shade the lights with no shadow map (this room's desk top, the back wall round its window), and the desk's strip while it is capped. */
+function shadeFlats({ geo, deskLed: led }: RoomParts): void {
+  shadeByDesk({ x0: geo.desk.x0, x1: geo.desk.x1, lo: 0, hi: DESK_D, y: -(geo.ys + DESK_TOP) });
+  shadeByWall({ x0: WINDOW.x, x1: WINDOW.x + WINDOW.w, lo: -(WINDOW.y + WINDOW.h), hi: -WINDOW.y }, PIER, WALL_T);
+  const { x, y, z } = led.position;
+  standInStrip(
+    { x0: x - led.width / 2, x1: x + led.width / 2, y, z },
+    STAND_IN.copy(led.color).multiplyScalar(led.visible ? 0 : led.intensity * led.height),
+  );
+}
+
+/** The light before a frame's draw: its shades, and the baked bounce for it as it stands, summed again only when it changes (`lightKey`). */
 export function mixLight(room: RoomParts, renderer: WebGLRenderer): void {
+  shadeFlats(room);
   const lm = room.lightmap;
   if (!lm || room.mixKey === room.lightKey) {
     return;

@@ -79,7 +79,7 @@ export function ServerCard({ s, g, view }: { s: Snapshot; g: model.GearView; vie
       </div>
       <p
         class="lap-sub"
-        title="Each type of client that it takes comes more often: as one PC for each two cores, as four at the most. It needs OS 3 or later."
+        title="Each type of client that it takes comes more often: as one PC for each two cores, as four at the most. It needs OS 3 or later. For Compute it is always one PC, because one of these jobs takes the whole server."
       >
         Brings as many clients as {c.brings === 1 ? 'one PC' : `${c.brings} PCs`}
       </p>
