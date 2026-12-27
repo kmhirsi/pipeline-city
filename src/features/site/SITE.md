@@ -136,7 +136,17 @@ The last goal of the first version (`sim/full.ts`): a mean of **3,000 W** from b
 
 - The goal line in the top bar says it: "Save for the half rack" from level 14, "Save for the full rack" at the top level, then "Fill the room with servers: 1,860 W of 3,000 W" (`rackGoal` in `leveluiGoal.ts`).
 - When it is reached, the log says so once and a card opens (`ui/RoomFull.tsx`): the watts, the machines, the jobs done and the income. The game goes on after it.
-- Each way to play gets there: few servers with two processors and cards, or many small ones.
+- More than one way to play gets there (played by a bot from level 12 with $13,500, minutes at 1x, 170 minutes, seed 1 / seed 2):
+
+| Way to play                               | Level 18  | Room full     | $ a minute at 130 | $ a minute at 170 | Machines |
+| ----------------------------------------- | --------- | ------------- | ----------------- | ----------------- | -------- |
+| Web first, large processors, no cards     | 94 / 78   | 138 / 112     | 121k / 159k       | 127k / 121k       | 20 / 19  |
+| Compute first, with cards                 | 128 / 106 | 166 / 152     | 34k / 52k         | 126k / 145k       | 14 / 14  |
+| All types, one large processor and cards  | 102 / 82  | not yet / 147 | 41k / 66k         | 86k / 113k        | 14 / 16  |
+| Many small servers                        | 102 / 82  | 169 / 152     | 41k / 60k         | 65k / 74k         | 20 / 21  |
+| All types, two large processors and cards | 115 / -   | no / -        | 14k / -           | 34k / -           | 6 / -    |
+
+Web first is the fastest in both seeds; Compute first earns the same or more at the end, with fewer servers. A second large processor in the same server is a bad buy: it brings no more clients (`clientShare`), and another server does.
 
 ## The shop
 
