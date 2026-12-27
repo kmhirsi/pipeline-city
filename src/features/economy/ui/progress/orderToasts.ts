@@ -1,4 +1,4 @@
-// What the client orders say while the job log is shut: an order ended, or new offers came. Loaded with the cards (`OrderCards.tsx`).
+// What the client orders say while the Jobs window is shut: an order ended, or new offers came. Loaded with the cards (`Deals.tsx`).
 import { effect } from '@preact/signals';
 import { snapshot } from '@/app/store';
 import { tellTrouble } from '@/core/ui/state';

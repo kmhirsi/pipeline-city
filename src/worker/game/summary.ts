@@ -5,11 +5,10 @@ import { deviceSpec } from '../../features/board/sim';
 import { cordOf } from '../../features/board/sim/cableList';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
-import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
-import { tooLongAt } from '../../features/economy/sim/waiting';
 import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
 import { serverCare, setWarnings, wearWarning } from './summaryServer';
+import { waitWarnings, workOf } from './summaryWork';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
 /** The window of the rates: a minute of game time (`programRate.ts` uses the same). */
@@ -48,14 +47,6 @@ function partWarnings(g: Game): MachineWarning[] {
     }
   }
   return [...out, ...setWarnings(g)];
-}
-
-/** Its clients wait: the reputation of the whole business falls for it, so it says what helps. */
-function waitWarnings(g: Game): MachineWarning[] {
-  const client = tooLongAt(g);
-  return client === null
-    ? []
-    : [{ kind: 'wait', text: `${CLIENT_TYPES[client].name} clients wait too long: share them, or raise the price` }];
 }
 
 function warningsOf(g: Game): MachineWarning[] {
@@ -98,6 +89,7 @@ export function machineSummary(this: Game): MachineSummary {
     phase: this.currentPhase(),
     programsPerMinute: recent.reduce((n, p) => n + p.programs, 0),
     incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),
+    ...workOf(this),
     load: this.loadAvg,
     wallW: this.wallW,
     clients: CLIENT_PORTS.filter((p) => this.biz.serversFor(p.classes[0] ?? '').includes(this)).map((p) => p.id),

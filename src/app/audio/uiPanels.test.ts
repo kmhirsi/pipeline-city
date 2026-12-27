@@ -90,7 +90,7 @@ const PANELS: [string, string][] = [
   ['inventory', 'src/features/economy/ui/shop/Inventory.tsx'],
   ['Shop', 'src/features/economy/ui/shop/Shop.tsx'],
   ['Almanac', 'src/features/jobs/ui/AlmanacPanel.tsx'],
-  ['Log', 'src/core/ui/panels/LogPanel.tsx'],
+  ['Jobs', 'src/features/jobs/ui/window/JobsWindow.tsx'],
   ['OS', 'src/features/os/ui/OsPanel.tsx'],
   ['Paused menu', 'src/core/ui/panels/Paused.ts'],
 ];

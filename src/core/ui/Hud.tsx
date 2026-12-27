@@ -28,7 +28,7 @@ import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Le
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
 import { TutorialLayer } from '../../features/tutorial/ui/TutorialLayer';
 import { AlmanacPanel } from '../../features/jobs/ui/AlmanacPanel';
-import { LogPanel } from './panels/LogPanel';
+import { JobsWindow } from '@/features/jobs/ui/window/JobsWindow';
 import { CrashPanel } from './panels/CrashPanel';
 import { SettingsScreen } from './panels/Settings';
 import { Cash, MachineStat, PowerStat, Reputation } from './HudChips';
@@ -241,7 +241,7 @@ export function Hud(): JSX.Element {
       {leaving.value && <Leaving />}
       <Laptop s={s} />
       <AlmanacPanel />
-      <LogPanel />
+      <JobsWindow />
       <CrashPanel />
       <Tooltip />
       {bottomEdge(s)}

@@ -140,31 +140,3 @@ export function phasesOf(e: JobLogEntry): Phases {
     run = Math.max(0, e.finish - ran);
   return { wait, queue, run, collect, total: wait + queue + run + collect };
 }
-
-/** A job still on the machine, as the key snapshot shows it (docs/JOBS.md "On the machine now"). */
-export interface LiveShape {
-  arrivalTick: number;
-  deadlineTick: number;
-  startedAt?: number;
-  ranAt?: number;
-  finishedAt?: number;
-  live?: JobWindow;
-  gpu?: true;
-  reloaded?: true;
-}
-
-/** Where a job's time has gone so far: waiting for the machine, queued in it, running on it, and (once the result is written) the result waiting to be collected. */
-export function livePhases(k: LiveShape, now: number): Phases {
-  const at = Math.max(k.arrivalTick, now);
-  if (k.startedAt === undefined) {
-    return { wait: at - k.arrivalTick, queue: 0, run: 0, collect: 0, total: at - k.arrivalTick };
-  }
-  const start = Math.min(Math.max(k.arrivalTick, k.startedAt), at);
-  const fin = k.finishedAt === undefined ? at : Math.min(Math.max(start, k.finishedAt), at);
-  const ran = k.ranAt === undefined ? start : Math.min(Math.max(start, k.ranAt), fin);
-  const wait = start - k.arrivalTick,
-    queue = ran - start,
-    run = fin - ran,
-    collect = at - fin;
-  return { wait, queue, run, collect, total: wait + queue + run + collect };
-}

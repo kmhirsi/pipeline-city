@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { key, snap } from '@/core/ui/testdata';
+import { machineAccount } from '@/core/ui/testdata.fleet';
+import { job } from '@/features/economy/ui/progress/deals.testdata';
+import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import { causeOf } from './cause';
+import type * as causes from './cause';
+import { wayOf } from './way';
+
+function cause(
+  s: Snapshot,
+  machines: MachineSummary[] = [machineAccount()],
+  next: causes.Next = 'now',
+): causes.Cause | null {
+  const scope = { s, machines, only: null };
+  return causeOf({ ...scope, w: wayOf(scope), next: () => next });
+}
+/** An OS and a network that let every job in. */
+const online = (o: Partial<Snapshot>): Snapshot => {
+  const s = snap(o);
+  return { ...s, net: { ...s.net, state: 'link-up', reason: null, offers: [key({ stage: 'offer' })] } };
+};
+const busy = { id: 5, type: 'loan', at: 'run', ran: 10 } as const;
+const waits = { id: 6, type: 'loan', at: 'line' } as const;
+const two = [machineAccount({ work: [busy] }), machineAccount({ id: 2, work: [busy, waits] })];
+
+describe('what holds the jobs up', () => {
+  it('says nothing while no job waits', () => {
+    expect(cause(snap())).toBeNull();
+  });
+
+  it('a machine that is off comes first, when jobs wait for it', () => {
+    const off = machineAccount({ powered: false }),
+      s = snap({ tray: [key()] });
+    expect(cause(s, [off])).toMatchObject({ head: 'PC 1 is off.', goal: { to: 'room' } });
+    expect(cause(snap(), [off])).toBeNull();
+  });
+
+  it('keys on the desk and an empty port: the player puts one in', () => {
+    const s = snap({ tray: [key(), key({ id: 2 })] });
+    expect(cause(s)).toMatchObject({
+      head: '2 keys wait on the desk.',
+      goal: { to: 'room' },
+    });
+  });
+
+  it('keys on the desk behind a running one: an OS, when the shop has one', () => {
+    const s = snap({ tray: [key()] }),
+      pc = [machineAccount({ work: [busy] })];
+    expect(cause(s, pc)?.goal).toStrictEqual({ to: 'shop', kind: 'os' });
+    expect(cause(s, pc, 'never')?.goal).toStrictEqual({ to: 'past' });
+  });
+
+  it('jobs that no machine can run lead to the part they need', () => {
+    const stuck = key({ runnable: false, missing: ['a TPM'] });
+    expect(cause(snap({ tray: [stuck] }))).toMatchObject({
+      head: 'One job cannot run here.',
+      text: 'It needs a TPM.',
+      goal: { to: 'shop', kind: 'tpm' },
+    });
+  });
+
+  it('a full line leads to a faster CPU of the machine with the most jobs in line', () => {
+    const s = online({ jobLog: [job({ start: 10, ran: 100 })] });
+    expect(cause(s, two)).toMatchObject({
+      head: 'The line of PC 2 is full.',
+      goal: { to: 'shop', kind: 'cpu' },
+      machine: 2,
+    });
+  });
+
+  it('sends nobody to a part that the level still locks: it says when it comes', () => {
+    const s = online({ jobLog: [job({ start: 1, ran: 2, finish: 300 })] });
+    expect(cause(s, [machineAccount()], 8)).toMatchObject({
+      text: 'A faster CPU makes each job shorter. The next CPU comes at level 8.',
+      goal: { to: 'past' },
+    });
+  });
+
+  it('long runs name the machine that runs the most', () => {
+    const s = online({ jobLog: [job({ start: 1, ran: 2, finish: 300 })] });
+    expect(cause(s, two)?.head).toBe('Running takes the longest on PC 1.');
+  });
+});
