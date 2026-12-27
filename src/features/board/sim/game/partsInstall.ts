@@ -176,7 +176,7 @@ export function install(this: Game, invId: string, slotId?: string): Result<{ de
   if (routerSpec) {
     return this.installRouter({ item, r: routerSpec, slotId });
   }
-  if (this.powered) {
+  if (this.powered && !this.fitsLive(item.spec)) {
     return { ok: false, reason: 'power the machine off first' };
   }
   const osSpec = getOsSpec(item.spec);

@@ -1,5 +1,6 @@
 // Game feature: plug, eject and pay a USB key. Every export is a `Game` method (see game.ts).
 
+import { isServer } from '../../board/sim';
 import { generate } from '../../jobs/sim/gen';
 import { JOB_ROW } from '@/core/sim/memmap';
 import { payout, slaFactor } from './economy';
@@ -22,6 +23,9 @@ export function plugAndBoot(this: Game, keyId: number): Result<{ key: number }> 
 
 /** Plug a key from the tray into the USB port. One program at a time: a key already in the port must come out first. */
 export function plugKey(this: Game, keyId: number): Result<{ key: number }> {
+  if (isServer(this.board)) {
+    return { ok: false, reason: 'a server has no port for keys: its jobs come over the network' };
+  }
   if (this.plugged) {
     return { ok: false, reason: 'a key is already plugged in: remove it first' };
   }

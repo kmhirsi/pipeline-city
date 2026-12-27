@@ -299,6 +299,14 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'illegal instruction 0x0 at pc=0x1000: the machine halted',
     'fault_soft',
   ],
+  // board/game/serverFeed.ts
+  [
+    'board/sim/game/serverFeed.ts',
+    'fault',
+    'hard power-off: no supply of the server has power',
+    'hard power-off: no supply of the server has power',
+    'fault_hard',
+  ],
   // board/game/partsInstall.ts (split from parts.ts)
   [
     'board/sim/game/partsInstall.ts',

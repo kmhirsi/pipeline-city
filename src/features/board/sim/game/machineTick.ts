@@ -1,6 +1,6 @@
 // Game feature: one base tick of the running machine; the order of the parts of a tick is in `worker/game/businessTick.ts`. Every export is a `Game` method (see game.ts).
 
-import { findDevices } from '..';
+import { workingCpus } from '..';
 import type * as boardSimTypes from '..';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
@@ -93,8 +93,8 @@ function settleTrap(g: Game): void {
   g.machine.display.setText(['MACHINE HALTED', '', why.toUpperCase(), '', 'POWER OFF AND ON TO RESET']);
 }
 
-function crashReason(g: Game, cpu: boardSimTypes.InstalledDevice | undefined, violated: boolean): string | null {
-  if (cpu && g.thermal.errorRoll(cpu.id)) {
+function crashReason(g: Game, cpus: readonly string[], violated: boolean): string | null {
+  if (cpus.some((id) => g.thermal.errorRoll(id))) {
     return 'thermal error';
   }
   if (g.thermal.vrmErrorRoll()) {
@@ -141,7 +141,15 @@ export function machineTick(this: Game): void {
   this.meterLoad(busy);
   this.trade.meterBusy(busy);
   const boardWasOk = this.board.burnt !== true;
-  this.thermal.step(this.board, { loads: tickLoads(this, busy), powered: this.powered, fans: this.fanPower() });
+  const cpusWere = workingCpus(this.board).map((d) => d.id);
+  this.supplyTick();
+  this.thermal.step(this.board, {
+    loads: tickLoads(this, busy),
+    powered: this.powered,
+    fans: this.fanPower(),
+    fed: this.fedBays(),
+    inletC: this.inletC(),
+  });
   this.meterWall();
   this.syncStorage(); // a drive that burnt out drops off the bus
   this.syncGpus();
@@ -152,10 +160,10 @@ export function machineTick(this: Game): void {
   if (boardWasOk && this.board.burnt === true) {
     this.note('fault', 'the VRM burnt out: board dead: replace the board');
   }
-  if (this.powered && busy && this.board.burnt !== true) {
+  if (this.powered && this.board.burnt !== true) {
     // A thermal error or a VRM voltage droop crashes the machine.
-    const [cpu] = findDevices(this.board, 'cpu');
-    const why = crashReason(this, cpu, violated);
+    const cpus = workingCpus(this.board).map((d) => d.id);
+    const why = this.lostProcessor(cpusWere) ?? (busy ? crashReason(this, cpus, violated) : null);
     if (why !== null && why !== '') {
       crash(this, why);
     }

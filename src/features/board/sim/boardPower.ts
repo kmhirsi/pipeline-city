@@ -59,14 +59,19 @@ export const workingCpus = (board: boardTypes.Board): boardTypes.InstalledDevice
     .filter((d) => d.burnt !== true)
     .toSorted((a, b) => a.slot.localeCompare(b.slot));
 
-/** The cooler over a processor: a PC has one, a server's socket has a heatsink of its own. */
+/** Is this the cooler of this processor? A PC has one cooler, a server's socket has a heatsink of its own. */
+export const cooledBy = (
+  board: boardTypes.Board,
+  cpu: Pick<boardTypes.InstalledDevice, 'slot'>,
+  cooler: Pick<boardTypes.InstalledDevice, 'slot'>,
+): boolean => !isServer(board) || cooler.slot === cpu.slot.replace('socket', 'heatsink');
+
+/** The working cooler over a processor. */
 export const coolerOver = (
   board: boardTypes.Board,
   cpu: boardTypes.InstalledDevice,
 ): boardTypes.InstalledDevice | undefined =>
-  findDevices(board, 'cooler').find(
-    (c) => c.burnt !== true && (!isServer(board) || c.slot === cpu.slot.replace('socket', 'heatsink')),
-  );
+  findDevices(board, 'cooler').find((c) => c.burnt !== true && cooledBy(board, cpu, c));
 
 /** The parts of a server that come out and go in while it runs. */
 const HOT_SLOTS: ReadonlySet<string> = new Set(['psu-bay', 'fan-bay']);

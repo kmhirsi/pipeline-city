@@ -3,7 +3,7 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import { applyEngine, bootCheck, deviceSpec, findDevices } from '..';
+import { applyEngine, bootCheck, deviceSpec, findDevices, workingCpus } from '..';
 import { BLOCK_BYTES, PchPhase } from '@/core/sim/memmap';
 import { bootBlocksFor } from '@/features/os/sim';
 import { ROM_IMAGE } from '../pch';
@@ -77,7 +77,7 @@ export function coldBoot(this: Game): void {
       ram += spec.sizeBytes;
     }
   }
-  const [cpu] = findDevices(this.board, 'cpu');
+  const [cpu] = workingCpus(this.board);
   if (cpu === undefined) {
     throw new Error('starting board: no CPU');
   }

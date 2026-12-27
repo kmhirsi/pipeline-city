@@ -14,6 +14,11 @@ export interface MachineInfo {
   name: string;
 }
 
+/** The machine to make: with a `chassis` (its case tier) a server, with no board of a PC in between. */
+export interface NewMachine extends MachineInfo {
+  chassis?: number | undefined;
+}
+
 export interface MachineWarning {
   /** `power` no power at the wall, `post` a failed self-test, `fault` stopped, `burnt` a dead part, `hot` a part slowed by heat, `link` clients cannot reach it, `drive` a damaged drive. */
   kind: 'power' | 'post' | 'fault' | 'burnt' | 'hot' | 'link' | 'drive';

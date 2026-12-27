@@ -1,34 +1,17 @@
 // What stops the machine from starting: the power button's check and the self-test (POST) read the first fault, the alerts (`alerts/`) read them all.
-import { findDevices, specOfDevice } from './board';
+import { findDevices, isServer, specOfDevice } from './board';
 import { installedPsu, pcieLeadsNeeded } from './boardPower';
 import type * as boardTypes from './board';
 import { PCIE_LEADS } from './cableList';
 import type * as cableListTypes from './cableList';
+import { noPost, noPower } from './bootcheckTypes';
+import type * as bootTypes from './bootcheckTypes';
+import { serverFaults } from './serverBoot';
+
+export type { BootFaultId } from './bootcheckTypes';
 
 type Board = boardTypes.Board;
 type Cables = cableListTypes.Cables;
-
-export type BootFaultId =
-  | 'board-dead'
-  | 'no-psu'
-  | 'psu-burnt'
-  | 'atx-out'
-  | 'mains-out'
-  | 'no-cpu'
-  | 'cpu-burnt'
-  | 'no-cooler'
-  | 'pump-out'
-  | 'cpu-power-out'
-  | 'no-ram'
-  | 'leads-out';
-
-/** One thing that stops the start. `power`: the machine gets no power at all; else the self-test fails, and `short` is the line the PCH shows on the monitor. */
-export interface BootFault {
-  id: BootFaultId;
-  power: boolean;
-  reason: string;
-  short: string;
-}
 
 export interface BootCheck {
   /** Set if the machine gets no power at all (the power button does nothing). */
@@ -37,21 +20,15 @@ export interface BootCheck {
   post: { reason: string; short: string } | null;
 }
 
-const noPower = (id: BootFaultId, reason: string): BootFault => ({ id, power: true, reason, short: '' });
-const noPost = (id: BootFaultId, reason: string, short: string): BootFault => ({ id, power: false, reason, short });
-
 /** The PCIe leads that the fitted cards need and that are not plugged. */
 export const leadsOut = (board: Board, cables: Cables): cableListTypes.PcieLeadId[] =>
   PCIE_LEADS.slice(0, pcieLeadsNeeded(board)).filter((id) => cables[id] !== true);
 
-function powerFaults(board: Board, cables: Cables): BootFault[] {
-  const out: BootFault[] = [],
+function powerFaults(board: Board, cables: Cables): bootTypes.BootFault[] {
+  const out: bootTypes.BootFault[] = [],
     psu = installedPsu(board);
-  if (board.burnt === true) {
-    out.push(noPower('board-dead', 'board dead: replace the board'));
-  }
   if (!psu) {
-    return [...out, noPower('no-psu', 'no PSU installed')];
+    return [noPower('no-psu', 'no PSU installed')];
   }
   if (psu.dev.burnt === true) {
     out.push(noPower('psu-burnt', 'the PSU is burnt out'));
@@ -66,12 +43,12 @@ function powerFaults(board: Board, cables: Cables): BootFault[] {
 }
 
 /** The processor, its cooler and its power. With no processor the rest has nothing to serve. */
-function cpuFaults(board: Board, cables: Cables): BootFault[] {
+function cpuFaults(board: Board, cables: Cables): bootTypes.BootFault[] {
   const [cpu] = findDevices(board, 'cpu');
   if (!cpu) {
     return [noPost('no-cpu', 'no CPU installed', 'NO CPU')];
   }
-  const out: BootFault[] = [],
+  const out: bootTypes.BootFault[] = [],
     coolers = findDevices(board, 'cooler');
   if (cpu.burnt === true) {
     out.push(noPost('cpu-burnt', 'the CPU is burnt out', 'CPU FAILED'));
@@ -90,8 +67,12 @@ function cpuFaults(board: Board, cables: Cables): BootFault[] {
 }
 
 /** Everything that stops this board with these cables from starting, in the order the machine finds it (burnt parts count as missing). */
-export function bootFaults(board: Board, cables: Cables): BootFault[] {
-  const out = [...powerFaults(board, cables), ...cpuFaults(board, cables)];
+export function bootFaults(board: Board, cables: Cables): bootTypes.BootFault[] {
+  const dead = board.burnt === true ? [noPower('board-dead', 'board dead: replace the board')] : [];
+  const own = isServer(board)
+    ? serverFaults(board, cables)
+    : [...powerFaults(board, cables), ...cpuFaults(board, cables)];
+  const out = [...dead, ...own];
   if (!findDevices(board, 'ram').some((d) => d.burnt !== true)) {
     out.push(noPost('no-ram', 'no working RAM installed', 'NO RAM'));
   }
