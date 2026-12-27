@@ -20,6 +20,7 @@ export type BrandId =
   | 'kame'
   | 'hanabi'
   | 'tsugi'
+  | 'hiroba'
   | 'pipeline';
 
 /**

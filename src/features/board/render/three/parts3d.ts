@@ -8,6 +8,7 @@ import { SEG, drum, paint, place, rectBox, shareTex, softBox } from '@/core/rend
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { NYLON, mat } from '@/core/render/three/materials';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
+import { formOf } from '../../sim/specs';
 import { pchFixings, pchPlateau } from '../boardArt';
 import { m2Standoffs } from '../layout/pins';
 import { hexNum, skinOf } from '../skins';
@@ -114,9 +115,13 @@ function pchHolders(g: Group, q: geometryTypes.RectLike, { tier, top }: { tier: 
 }
 
 /** The lit strip along the south face of the Enthusiast's sink; returns its material. */
-function pchStrip(g: Group, q: geometryTypes.RectLike, { pad, top }: SinkZ): threeTypes.MeshStandardMaterial {
+function pchStrip(
+  g: Group,
+  q: geometryTypes.RectLike,
+  { tier, pad, top }: SinkZ & { tier: number },
+): threeTypes.MeshStandardMaterial {
   const s = grow(q, PCH_OVER),
-    glow = mat(0x1d_1e_22, { emissive: hexNum(skinOf(3).accent), emissiveIntensity: 0.9, roughness: 0.4 });
+    glow = mat(0x1d_1e_22, { emissive: hexNum(skinOf(tier).accent), emissiveIntensity: 0.9, roughness: 0.4 });
   g.add(rectBox({ x: s.x + 110, y: s.y + s.h - 3, w: s.w - 220, h: 8 }, pad + 30, top - 30, glow));
   return glow;
 }
@@ -148,7 +153,7 @@ export function chipset(
   );
   pchSink(g, q, { tier, raise, pad, top });
   pchHolders(g, q, { tier, top });
-  const glow = tier === 3 ? pchStrip(g, q, { pad, top }) : null;
+  const glow = formOf(tier) === 3 ? pchStrip(g, q, { tier, pad, top }) : null;
   return { root: g, glow };
 }
 

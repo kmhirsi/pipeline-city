@@ -3,6 +3,7 @@
 // low heat sink. (The 3D builds the sink's body over these drawings: parts3d.ts `chipset`, whose plateau wears `pchPlateau`.)
 
 import { box, disc, label, mix } from '@/core/render/ink';
+import { formOf } from '../sim/specs';
 import { legRects, shadow } from './boardParts';
 import type { Scene } from './boardScene';
 import * as layout from './layout/layout';
@@ -116,7 +117,7 @@ function heatSink(sc: Scene, q: layout.Rect): void {
   }
   plateau(sc, q);
   fixings(sc, q);
-  if (tier === 3) {
+  if (formOf(tier) === 3) {
     // the top board's lit edge round the facets and the accent bar under the plateau
     const pl = pchPlateau(q, tier);
     g.poly(facets(q, 76, 6)).stroke({ width: 5, color: T.mul, alpha: 0.5, join: 'round' });

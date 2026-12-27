@@ -10,6 +10,7 @@ describe('the makers that come to the shop', () => {
       { level: 6, makers: ['tsugi'] },
       { level: 7, makers: ['kame'] },
       { level: 11, makers: ['hanabi'] },
+      { level: 12, makers: ['hiroba'] },
       { level: 13, makers: ['suzume'] },
     ]);
   });

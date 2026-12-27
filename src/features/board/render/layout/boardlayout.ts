@@ -20,6 +20,7 @@
 // The parts: tierSpecs.ts (what each tier is made of), powerGeo.ts, memGeo.ts, southGeo.ts and extraGeo.ts place them; geoTypes.ts is the
 // shape of the result and geoBase.ts holds the shared measures. Import from here.
 
+import { ALL_PC_BOARDS, formOf } from '../../sim/specs';
 import { HUB, IO_PLATE, R, must } from './geoBase';
 import { IO_PORTS } from './ioPorts';
 import type { TierGeo } from './geoTypes';
@@ -85,5 +86,14 @@ function build(s: tiers.Spec): TierGeo {
 }
 
 export const TIER_GEO: readonly TierGeo[] = tiers.SPECS.map((s) => build(s));
+
+/** The boards of another maker: the geometry of the standard board of their size, with card slots of their own. */
+const MADE: ReadonlyMap<number, TierGeo> = new Map(
+  ALL_PC_BOARDS.filter((b) => b.form !== undefined).map((b) => [
+    b.tier,
+    { ...must(TIER_GEO[formOf(b.tier)], 'form'), tier: b.tier, ...pcieSlots(b.tier) },
+  ]),
+);
+
 export const geoOf = (tier: number): TierGeo =>
-  must(TIER_GEO[Math.max(0, Math.min(TIER_GEO.length - 1, tier))], 'tier');
+  MADE.get(tier) ?? must(TIER_GEO[Math.max(0, Math.min(TIER_GEO.length - 1, tier))], 'tier');

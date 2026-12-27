@@ -6,7 +6,7 @@
 // holds no key. With an OS it keeps the machine on: plug a tray key to ingest it, unplug it once queued (the OS holds it),
 // plug a held key whose result is ready, remove it when the flash landed. The sim itself never needs it.
 
-import { deviceSpec, getSpec } from '../../board/sim';
+import { deviceSpec, formOf, getSpec } from '../../board/sim';
 import { getRouterSpec } from '../../network/sim';
 import { boardTierOf, caseTierOf } from './economy';
 import type { Game } from '@/worker/game/game';
@@ -126,7 +126,7 @@ export class Operator {
           const bt = boardTierOf(it.spec),
             ct = caseTierOf(it.spec);
           if (bt !== undefined) {
-            return bt > g.board.tier; // a board or a case only when it is bigger: the ones it replaced come back as spares
+            return formOf(bt) > formOf(g.board.tier); // a board or a case only when it is bigger: the ones it replaced come back as spares
           }
           if (ct !== undefined) {
             return ct > g.board.caseTier;

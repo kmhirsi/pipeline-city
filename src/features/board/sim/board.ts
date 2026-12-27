@@ -3,7 +3,7 @@ import { builtInMonitor } from './deskmonitor';
 import { deviceSpec, findDevices, partsOf } from './parts';
 import { requireDefined } from './requireDefined';
 import { slotAccepts, slotFits } from './slotFit';
-import { BOARD_TIERS, CASE_TIERS, caseMounts, caseTakes, getSpec } from './specs';
+import { BOARD_TIERS, CASE_TIERS, caseMounts, caseTakes, formOf, getSpec } from './specs';
 import type * as specsTypes from './specs';
 
 export { deviceSpec, findDevices, partsOf } from './parts';
@@ -58,7 +58,7 @@ export function createBoard(tier = 0, caseTier?: number): Board {
   if (!BOARD_TIERS[tier]) {
     throw new RangeError(`unknown board tier ${tier}`);
   }
-  const c = caseTier ?? CASE_TIERS.findIndex((x) => x.maxBoard >= tier);
+  const c = caseTier ?? CASE_TIERS.findIndex((x) => x.maxBoard >= formOf(tier));
   if (!caseTakes(c, tier)) {
     throw new RangeError(`case ${c} cannot hold board tier ${tier}`);
   }
@@ -105,7 +105,7 @@ export function upgradeCase(board: Board, tier: number): Result<object> {
   if (c.rack || isServer(board)) {
     return { ok: false, reason: 'a server board stays in its chassis, and a PC board does not fit one' };
   }
-  if (c.maxBoard < board.tier) {
+  if (c.maxBoard < formOf(board.tier)) {
     return {
       ok: false,
       reason: `the ${c.name} is too small for the ${requireDefined(BOARD_TIERS[board.tier], 'board tier').name} board: fit a smaller board first`,

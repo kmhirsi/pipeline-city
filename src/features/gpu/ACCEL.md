@@ -148,6 +148,17 @@ Data: `Snapshot.npus` is `NpuPort.view()` per card (`slot` = the PCIe slot): pha
 - **Read back:** after the last poll the CPU loads the result words one by one from the last layer's buffer (`finalAt`) and sends them to the display.
 - **Traces:** each such access reaches `Live.touchRam` -> `touchDevice` -> `deviceAt` (card, `pcie<k>`) -> `slotChain`: a write lights `dmi` then `pcie` toward the card (slot 0 hangs off the CPU's own x16: `pcie` only), a read lights `pcie` then `dmi` coming back. The same access reaches the die view (`npuAccess`, `CardView.touch`). `board/npuflow.test.ts` runs a real job and checks every step above, the counters in `NpuView`, and the lit lanes on all four board tiers.
 
+## Two cards of one kind share the jobs
+
+Code: `src/features/board/sim/game/cardShare.ts`, read by `Game.gpuTarget(seed)` and `Game.npuTarget(seed)`.
+
+- **Only on a board with `sharesCards`** (the HIROBA boards, [`BRAND_CHOICE.md`](../../../docs/BRAND_CHOICE.md) section 6). On every other board the first card that is not burnt gets all the jobs.
+- A job is written for one card. With two working cards of a kind, the seed of the job says which one. Each card gets a share of the jobs as large as its share of the pace: lanes x clock for a GPU, cells x clock for an NPU.
+- The kernel lets one job at a time use a card (`src/features/os/OS.md`). Two cards thus work on two jobs at the same time.
+- One job does not get faster. Two cards help a machine that has two or more jobs for them at the same time.
+- The choice keeps no state: a job that is made again after a load, or on its way through the network, gets the same card.
+- A card that is burnt or has no power lead gets no jobs. The other one takes them all.
+
 ## Out of scope for this phase
 
 DMA and interrupts, multi-GPU, GPU-to-NPU sharing, a programmable NPU ISA, TPM firmware updates, secure boot of the OS.

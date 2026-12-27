@@ -20,6 +20,7 @@ const NEONS = [
   '#d4af5f',
   '#c0793a',
   '#7fb8a4',
+  '#d2c3a5',
 ];
 const HEX = /^#[0-9a-f]{6}$/u;
 
@@ -57,7 +58,7 @@ describe('the brands', () => {
     for (const id of BRAND_IDS) {
       expect(BRANDS[id].id).toBe(id);
     }
-    expect(BRAND_IDS).toHaveLength(17);
+    expect(BRAND_IDS).toHaveLength(18);
   });
 
   it('each maker is a known brand', () => {

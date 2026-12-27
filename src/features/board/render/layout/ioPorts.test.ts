@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PC_BOARDS } from '../../sim/specs';
+import { ALL_PC_BOARDS } from '../../sim/specs';
 import { BR } from './layout';
 import { IO_HALF, IO_PORTS, ioHousings, ioPlan } from './ioPorts';
 import type { IoPort } from './pins';
@@ -23,7 +23,7 @@ function gaps(spans: [number, number][], from: number): number[] {
     });
 }
 
-describe.each([...PC_BOARDS.entries()])('the rear I/O of board tier %i', (tier, spec) => {
+describe.each(ALL_PC_BOARDS.map((b) => [b.tier, b] as const))('the rear I/O of board tier %i', (tier, spec) => {
   const plan = ioPlan(spec.features, tier),
     { io } = BR;
 

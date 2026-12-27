@@ -2,7 +2,7 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import type { Theme } from '@/core/render/theme';
-import { PC_BOARDS } from '@/features/board/sim/specs';
+import { ALL_PC_BOARDS } from '@/features/board/sim/specs';
 import { boardModel } from '../boardmodel3d';
 import { routerModel } from '../router3d';
 import { routerInsides } from '../routerinside3d';
@@ -10,7 +10,7 @@ import { centred, upright, withArt, withLayout } from './stand';
 
 /** The board of this tier, or null where there is none. */
 export function boardShowcase(tier: number, T: Theme): threeTypes.Object3D | null {
-  return tier < PC_BOARDS.length
+  return ALL_PC_BOARDS.some((b) => b.tier === tier)
     ? upright(withLayout(() => withArt((art) => boardModel(art, T, tier).root), tier))
     : null;
 }

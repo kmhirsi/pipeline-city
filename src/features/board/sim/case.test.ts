@@ -70,6 +70,17 @@ describe('case tiers', () => {
   });
 });
 
+describe('the boards of HIROBA stand beside the standard line', () => {
+  it('need the case of the standard board of their size, and carry its parts over', () => {
+    expect([caseFor(6), caseFor(7)]).toStrictEqual([2, 3]);
+    expect(() => createBoard(6, 1)).toThrow(/cannot hold/u);
+    const b = createBoard(6, 2);
+    expect(upgradeCase(b, 1).ok).toBe(false);
+    expect(upgradeBoard(b, 2).ok).toBe(true);
+    expect(upgradeBoard(b, 6).ok).toBe(true);
+  });
+});
+
 describe('a board needs a case that holds it', () => {
   it('is bought freely, refuses to fit until the case is in, then takes case and board; the old ones come back as spares', () => {
     const g = campaign(6); // the Mainstream board opens at level 6

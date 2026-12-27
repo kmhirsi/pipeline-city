@@ -3,7 +3,7 @@ import { effect, signal } from '@preact/signals';
 import { snapshot } from '@/app/store';
 import type { BrandId } from '@/core/render/brands';
 import { setHold } from '@/core/ui/state';
-import { getSpec } from '@/features/board/sim/specs';
+import { rivalOf } from '@/features/board/sim/specs';
 import { LEVELS } from '../../../sim/levels';
 
 export interface Newcomer {
@@ -15,7 +15,7 @@ export interface Newcomer {
 /** The first part of each maker that stands against the standard line, in the order of the levels. */
 const FIRST: readonly Newcomer[] = LEVELS.flatMap((l) => l.unlocks)
   .flatMap((part) => {
-    const maker = getSpec(part)?.maker;
+    const maker = rivalOf(part);
     return maker === undefined ? [] : [{ maker, part }];
   })
   .filter((x, i, all) => all.findIndex((y) => y.maker === x.maker) === i);
