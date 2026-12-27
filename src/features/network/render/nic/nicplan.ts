@@ -20,8 +20,8 @@ export interface NicPlanInput {
   /** The controller's marking (as nic3d's chip) and the standard its PHY speaks. */
   chip: string;
   std: string;
-  /** The card's edge connector (x1, x4, x8) and the ports on its bracket. */
-  lanes: 1 | 4 | 8;
+  /** The card's edge connector (x1, x4, x8, x16) and the ports on its bracket. */
+  lanes: 1 | 4 | 8 | 16;
   ports: 1 | 2;
   /** What the ports are: RJ45 jacks on twisted pairs, QSFP cages on four lanes of twinax (the 40G card's), or SFP cages on one lane (a server's 10 and 25G cards). */
   port: 'rj45' | 'qsfp' | 'sfp';
@@ -100,7 +100,7 @@ export const NIC_LINK: Record<string, NicPlanInput> = {
   'nic-server-100g': serverLink('nic-server-100g', {
     chip: 'RL-S600',
     std: '100GBASE-CR4',
-    lanes: 8,
+    lanes: 16,
     pairs: 4,
     port: 'qsfp',
     fifo: fifoSegsOf('nics3'),

@@ -91,7 +91,8 @@ export class GpuPort implements Device {
 
   /** The card seen from outside, or null without one. Copies, so the snapshot never aliases the core's arrays. */
   view(): GpuView | null {
-    const { core, phase, trace, launches, error } = this;
+    const { core, phase, launches, error } = this,
+      trace = this.trace.slice(-GPU_TRACE_STEPS);
     return core ? portview.gpuView(core, { phase, trace, launches, error }) : null;
   }
 
@@ -254,8 +255,8 @@ export class GpuPort implements Device {
       const issued = core.step();
       if (issued) {
         this.trace.push(issued);
-        if (this.trace.length > GPU_TRACE_STEPS) {
-          this.trace.shift();
+        if (this.trace.length >= 2 * GPU_TRACE_STEPS) {
+          this.trace = this.trace.slice(-GPU_TRACE_STEPS); // (dropping one at each step would cost more than the step)
         }
       }
     } catch (error) {

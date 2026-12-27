@@ -12,7 +12,7 @@ export const REGIONS: Record<string, Description> = {
   board: {
     title: 'Motherboard',
     plain: 'Everything plugs into this. Each part has its own socket.',
-    nerd: 'Mini board: 1 CPU, 2 DIMM, 1 ATX, 1 cooler, 1 display slot. Bigger boards cost more.',
+    nerd: 'A bigger board has more memory slots, expansion slots and drive ports, and a stronger regulator. It needs a case that holds it.',
   },
   vrm: {
     title: 'Voltage regulators (core)',
@@ -22,12 +22,12 @@ export const REGIONS: Record<string, Description> = {
   vrm2: {
     title: 'Voltage regulators (memory)',
     plain: 'The same job for the memory sticks: a gentle, steady supply for the RAM.',
-    nerd: 'DRAM VRM: phases of buck converters feeding the DIMMs at 1.2 V. RAM current loads it; overclocking memory loads it more, a RAM VRM heatsink cools it.',
+    nerd: 'DRAM VRM: phases of buck converters feeding the DIMMs at a little over 1 V. RAM current loads it; overclocking memory loads it more, a RAM VRM heatsink cools it.',
   },
   pcie: {
     title: 'Expansion slots (PCIe)',
-    plain: 'Long slots for add-in cards. A network card goes here; graphics cards come later.',
-    nerd: 'PCIe x16 lanes straight from the CPU. No GPU exists in the sim yet, so the bus stays dark.',
+    plain: 'Long slots for add-in cards: a network card, a graphics card or an AI card.',
+    nerd: 'PCIe lanes. The more lanes a slot has, the faster data gets to its card. The top slot has the most.',
   },
   chipset: {
     title: 'Chipset (PCH)',
@@ -57,7 +57,8 @@ export const REGIONS: Record<string, Description> = {
   },
   sata: {
     title: 'SATA ports',
-    plain: 'The drive cables plug in here, one per drive bay. A bigger board has more of them (two, three, four, six).',
+    plain:
+      'The drive cables plug in here, one per drive bay. A bigger board has more of them (two, three, four, eight).',
     nerd: 'SATA ports (sata0 .. sata7, by board tier: 2, 3, 4, 8), served by the chipset. Each runs a cable to its cell in the drive cage; a drive draws PSU watts.',
   },
   bay: {
@@ -69,7 +70,7 @@ export const REGIONS: Record<string, Description> = {
   case: {
     title: 'Computer case',
     plain: 'The box everything sits in: the board, the power supply and the drive bays.',
-    nerd: 'Chassis. Decor only: the parts inside are what matter.',
+    nerd: 'The chassis. Its size sets the biggest board it holds, and how many fans, of what size.',
   },
   os: {
     title: 'Operating system (on this drive)',
@@ -80,7 +81,7 @@ export const REGIONS: Record<string, Description> = {
   bat: {
     title: 'Clock battery',
     plain: 'A coin battery that keeps the clock and settings alive when the power is off.',
-    nerd: 'CR2032 backing the RTC and CMOS. Decor: no effect in the sim.',
+    nerd: 'CR2032 backing the RTC and CMOS. It has no effect in this game.',
   },
   audio: {
     title: 'Audio chip',
@@ -105,22 +106,22 @@ export const REGIONS: Record<string, Description> = {
   crate: {
     title: 'Parts',
     plain: 'Spare parts you own but have not fitted. Open Parts (key 1) and drag them onto the matching socket.',
-    nerd: 'The inventory: purchases land here; parts only change while the machine is off.',
+    nerd: 'What you buy lands here. To swap a part of a running machine, drag the new one on: the machine waits for its job, then swaps it.',
   },
   tray: {
-    title: 'Key tray',
+    title: 'Keys on the desk',
     plain: 'Clients leave their jobs here on USB keys. Pick one and plug it into the USB port.',
     nerd: 'The work queue (capped). Old keys hurt your reputation while they wait.',
   },
   usb: {
     title: 'USB port',
     plain:
-      'Work comes in here. Plug in one client key and the machine runs that job and writes the answer on the key. Remove the key to get paid.',
+      'Work comes in here. Plug in one client key and the machine runs that job and writes the answer on the key. The key then pops out and you get paid.',
     nerd: 'PCH USB host, one key at a time. The boot ROM copies the program into RAM, runs it, and writes the result back.',
   },
   power: {
     title: 'Power button',
-    plain: 'Turns the machine on and off. Parts and cables can only be changed while it is off.',
+    plain: 'Turns the machine on and off. Most parts and cables inside it only move while it is off.',
     nerd: 'On needs a PSU and the ATX cable. POST then needs a CPU, the CPU power cable and RAM.',
   },
   'cable.atx': {
@@ -146,7 +147,7 @@ export const REGIONS: Record<string, Description> = {
   laptop: {
     title: 'Laptop',
     plain: 'Your business on one screen. Click it to sit down at it.',
-    nerd: 'A 14 inch notebook: the accounts from level 4, marketing and the market from level 5.',
+    nerd: 'A 14 inch notebook: the accounts from level 4, marketing and the market from level 5, the servers from level 14.',
   },
   socket: {
     title: 'Wall socket',
@@ -155,13 +156,13 @@ export const REGIONS: Record<string, Description> = {
   },
   'cable.pcie': {
     title: 'PCIe power cable',
-    plain: 'Extra power for graphics cards. Not needed yet.',
-    nerd: 'PCIe 6-pin; arrives with GPUs.',
+    plain: 'Extra power for a graphics card, straight from the power supply.',
+    nerd: 'A PCIe slot gives a card 75 W at most. A bigger card takes the rest through its own power cable.',
   },
   'psu.readout': {
     title: 'Power readout',
     plain: 'Shows how much power the machine uses compared with what the supply can give.',
-    nerd: 'Load = sum of device watts against the rated budget; over 100% trips the supply.',
+    nerd: 'Load = sum of device watts against the rated budget. Over 100% every clock slows down; over 150% the supply trips.',
   },
   // Zoomed-in processor die (src/render/die/dieview.ts, docs/DIE.md): one id per kind of block, `cpu.<kind>`.
   'cpu.power': {
@@ -245,6 +246,6 @@ export const JOB_TYPES: Record<string, string> = {
   web: 'A web job: serve a page over the network. Needs a network link.',
   secure: 'A secure job: signs and checks data. Needs a secure module (TPM).',
   gpu: 'A graphics job: heavy parallel work. Needs a graphics card.',
-  npu: 'An AI job: neural network work. Needs a neural accelerator.',
+  npu: 'An AI job: neural network work. An AI card or a graphics card does it fast.',
   hpc: 'A heavy compute job: threads that split big work between the cores. Needs OS 4 and a multicore processor.',
 };

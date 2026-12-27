@@ -86,13 +86,13 @@ export function DieMark({ row, placer }: { row: PerfRow; placer: PerfPlacer }): 
   );
 }
 
-/** The PC is off: no part has a number. */
+/** The machine is off: no part has a number. */
 export function PcOff({ placer }: { placer: PerfPlacer }): JSX.Element {
   const box = useRef<HTMLParagraphElement>(null);
   useHeld(placer, 'off', box);
   return (
     <p ref={box} class="st-at pf-off k-plate">
-      Turn the PC on to see how hard each part works
+      Turn the machine on to see how hard each part works
     </p>
   );
 }

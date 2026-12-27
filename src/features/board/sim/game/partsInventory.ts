@@ -12,6 +12,7 @@ import {
   caseHolds,
   deviceSpec,
   getSpec,
+  isServer,
   slotAccepts,
   slotFits,
   slotRefusal,
@@ -155,6 +156,9 @@ function noFitWhy(spec: boardSimTypes.DeviceSpec, why: string | undefined): stri
   return why ?? `no ${spec.slot} slot for ${spec.name}`;
 }
 
+/** Why a part does not go into a server that runs. */
+const LIVE_ONLY = 'switch the server off first: while it runs only drives, fans and supplies go in';
+
 function snapPart(opts: { game: Game; it: InvItem; spec: boardSimTypes.DeviceSpec; off: boolean }): InvItemSnap {
   const { game, it, spec, off } = opts;
   const free: string[] = [];
@@ -182,7 +186,12 @@ function snapPart(opts: { game: Game; it: InvItem; spec: boardSimTypes.DeviceSpe
   if (free.length + swap.length === 0) {
     why = noFitWhy(spec, why);
   }
-  const installable = free.length + swap.length > 0 && off;
+  // (a server that runs is not switched off for a part: its clients are on it)
+  const running = isServer(game.board) && game.powered && !game.fitsLive(it.spec);
+  if (running && free.length + swap.length > 0) {
+    why = LIVE_ONLY;
+  }
+  const installable = free.length + swap.length > 0 && off && !running;
   return {
     id: it.id,
     spec: it.spec,

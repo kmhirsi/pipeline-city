@@ -43,7 +43,7 @@ function linkChecklist(s: Snapshot): CheckItem[] {
       id: 'router',
       label: 'Router',
       ok: Boolean(s.net.router),
-      why: s.net.router ? s.net.router.name : 'needs a router next to the monitor',
+      why: s.net.router ? s.net.router.name : 'needs a router on the shelf above the monitor',
     },
     {
       id: 'jack',

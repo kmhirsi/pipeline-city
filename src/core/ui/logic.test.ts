@@ -198,6 +198,23 @@ describe('hints', () => {
   it('nothing on a calm snapshot', () => {
     expect(hintsFor({ devices: [dev()] })).toStrictEqual([]);
   });
+  it('tells of the client orders until the player has taken one', () => {
+    const offer = {
+      id: '1-6-batch',
+      kind: 'loan',
+      client: 'A',
+      count: 9,
+      duration: 1200,
+      limit: null,
+      bonus: 1,
+      left: 9,
+      missing: [],
+    };
+    const orders = { offers: [offer], active: null, ended: [], known: false };
+    expect(triggeredHints(snap({ orders }))).toContain('order');
+    expect(triggeredHints(snap({ orders: { ...orders, known: true } }))).not.toContain('order');
+    expect(triggeredHints(snap({ orders: { ...orders, offers: [] } }))).not.toContain('order');
+  });
   it('triggers each condition', () => {
     expect(triggeredHints(snap({ counters: { stallCache: 2 } }))).toContain('stall');
     expect(hintsFor({ devices: [dev({ throttle: 0.9 })] })).toContain('throttle');
@@ -357,7 +374,7 @@ describe('descriptions', () => {
 
   it('crate items and keys', () => {
     const s = snap({ tray: [key({ id: 4, label: '#90 log' })] });
-    expect(describeId('inv:inv1', s)?.plain).toMatch(/In your inventory/u);
+    expect(describeId('inv:inv1', s)?.plain).toMatch(/In Parts: /u);
     expect(describeId('key:4', s)?.title).toBe('Client key #90 log');
   });
 

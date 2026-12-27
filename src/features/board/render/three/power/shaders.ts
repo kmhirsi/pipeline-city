@@ -1,5 +1,6 @@
 // The shaders of the power lens's meshes (`flows.ts`, `rings.ts`, `plates.ts`), and the numbers they share with them.
 import * as powerscale from '@/core/render/three/powerscale';
+import { thermalGlsl } from '@/core/render/three/thermal';
 
 /** The brightness of the lines over the picture. */
 export const STRENGTH = 1.25;
@@ -13,8 +14,8 @@ const SPEED_LO = 1500,
 /** A held cable's lines (the hand draws its own). */
 export const HELD = 3;
 
-/** A line's tone in its strips' state: a use's amber, a hub's cyan, a source's white. */
-export const TONE: Record<powerscale.Role, number> = { use: 0, hub: 1, source: 2 };
+/** A line's tone in its strips' state: a use's amber, a hub's cyan, a source's white; and a plate's that shows a temperature (the airflow overlay's, on the thermal scale). */
+export const TONE: Record<powerscale.Role | 'heat', number> = { use: 0, hub: 1, source: 2, heat: 3 };
 
 export const VERT = /* glsl */ `
 attribute vec2 corner;
@@ -140,18 +141,20 @@ void main() {
 }`;
 
 export const NODE_FRAG = /* glsl */ `
-uniform float uClock, uStrength;
+uniform float uClock, uStrength, uFill, uEdge, uIdle;
 varying vec2 vLocal, vHalf;
 varying float vRole, vLevel, vState, vRound, vSeed;
 ${powerscale.powerGlsl()}
 ${ROLE_GLSL}
+${thermalGlsl()}
+vec3 tint(float tone, float h) { return tone > 2.5 ? thermal(h) : role(tone, h); }
 // the signed distance to a rounded box: negative inside
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 void main() {
-  float d = sdBox(vLocal, vHalf, vRound), w = max(26.0, 0.1 * min(vHalf.x, vHalf.y));
+  float d = sdBox(vLocal, vHalf, vRound), w = max(26.0, uEdge * min(vHalf.x, vHalf.y));
   // a bright edge and a soft fill: the node's outline, so it reads as a thing and not a smear
   float edge = 1.0 - smoothstep(0.0, w, abs(d));
-  float fill = 1.0 - smoothstep(-w, w * 0.4, d);
+  float fill = uFill * (1.0 - smoothstep(-w, w * 0.4, d));
   vec3 col;
   float a;
   if (vState > 1.5) {
@@ -161,11 +164,11 @@ void main() {
     a = edge * (0.5 + 0.4 * p) + fill * 0.2 * p;
   } else if (vState < 0.5) {
     // nothing passes: a dim outline
-    col = role(vRole, 0.0);
-    a = edge * 0.45 + fill * 0.06;
+    col = tint(vRole, 0.0);
+    a = edge * uIdle + fill * 0.06;
   } else {
-    float lv = max(vLevel, 0.2), breathe = 0.86 + 0.14 * sin(uClock * 2.4 + vSeed * 6.2831853);
-    col = role(vRole, lv) * (0.9 + 0.5 * lv);
+    float lv = max(vLevel, vRole > 2.5 ? 0.0 : 0.2), breathe = 0.86 + 0.14 * sin(uClock * 2.4 + vSeed * 6.2831853);
+    col = tint(vRole, lv) * (0.9 + 0.5 * lv);
     a = (edge * 0.95 + fill * (0.2 + 0.2 * lv)) * breathe;
   }
   if (d > w * 1.2) discard;

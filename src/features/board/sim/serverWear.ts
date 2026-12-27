@@ -94,6 +94,8 @@ const PLACE: Record<string, string> = {
   'psu-bay': 'supply bay',
   'drive-bay': 'drive bay',
   dimm: 'memory slot',
+  'socket-s': 'processor socket',
+  'heatsink-s': 'heatsink place',
 };
 
 /** Where the player finds a part: "drive bay 3" for `drive-bay2`. */

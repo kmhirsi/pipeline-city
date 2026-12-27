@@ -84,9 +84,14 @@ function hitAt(
   { live, stage, held, ...s }: Scope,
   at: { nx: number; ny: number },
 ): { hit: string | null; pc: boolean } {
-  const die = live.chips.hitAt(stage.camera, stage.H, { x: at.nx, y: at.ny }),
+  const eye = [stage.camera, stage.H, { x: at.nx, y: at.ny }] as const,
+    served = held.racks.life?.hitAt(...eye) ?? null,
+    die = served ?? live.chips.hitAt(...eye),
     top = die === null ? pick(roots({ live, stage, held, ...s }), stage.camera, at) : null;
-  return { hit: die ?? idOf(top), pc: die !== null || (top !== null && isUnder(top, held.machine?.root)) };
+  return {
+    hit: die ?? idOf(top),
+    pc: served === null && (die !== null || (top !== null && isUnder(top, held.machine?.root))),
+  };
 }
 
 const named = (id: string | null | undefined): id is string => id !== null && id !== undefined && id !== '';

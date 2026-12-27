@@ -79,7 +79,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Install the power supply',
     flag: 'psuInstalled',
-    text: "Time for some energy! The power supply is the machine's battery pack: it feeds electricity to every other part. Drag it into the bay below the board. Its own cables plug themselves in.",
+    text: 'Time for some energy! The power supply takes electricity from the wall socket and turns it into the low voltages that every other part needs. Drag it into the bay below the board. Its own cables plug themselves in.',
     targets: installTargets('psu'),
   },
   {

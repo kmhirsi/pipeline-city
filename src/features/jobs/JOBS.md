@@ -194,6 +194,14 @@ The short list beside it is the recent jobs: the sprite, the name, the phase bar
 
 Not built: the log is not written to disk beyond the save (the last 60 only), a job's page faults are the machine's during the run (not its own when several run), and the readings are text rather than a chart over time.
 
+## Client orders (a batch or a rush, opt-in)
+
+The same section of the Log shows the client orders (`OrderCards.tsx`, logic in `orderui.ts`): many jobs of one kind in a time, or a few that must run fast. The player takes one or none. Model and numbers: `src/features/economy/sim/orders/`; the reasons: [`docs/MID_GAME.md`](../../../docs/MID_GAME.md).
+
+- The jobs of an order come beside the arrivals: at most `ORDER.ahead` for each machine, and only while a machine is up and can run them. They pay as others do at the normal price, and they are in the log and the almanac as others are.
+- A job counts when it is done. In a rush its run (`finish - ran`) must also be inside the limit; over it, the job pays `ORDER.rush.slow` of its pay.
+- An order ends as `met` (bonus, and `ORDER.rep` with that type of client), `missed` (the time is over) or `stopped`. The last two cost nothing: the client takes back the jobs that no machine has begun.
+
 ## Contracts (cloud-storage, opt-in)
 
 The **Contracts** section at the top of the Log (`src/features/economy/ui/progress/ContractsSection.tsx`, logic in `contractui.ts`) is the only opt-in work. A client offers to leave a dataset on the player's drive for a number of ticks. Nothing arrives in the USB tray or the network queue. The player accepts or ignores each offer. An ignored or unanswered offer just goes away (it lives `offerTtl` ticks): no money, no reputation. Contracts do not exist in the sandbox (its money is constant).

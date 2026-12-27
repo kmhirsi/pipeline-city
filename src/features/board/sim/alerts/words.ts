@@ -20,7 +20,7 @@ export const KIND_NAME: Partial<Record<DeviceKind, string>> = {
   ram: 'Memory',
   storage: 'Drive',
   nic: 'Network card',
-  tpm: 'Security chip',
+  tpm: 'Secure module',
   helper: 'Helper module',
 };
 

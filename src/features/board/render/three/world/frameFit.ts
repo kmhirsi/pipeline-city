@@ -6,13 +6,21 @@ import { snapshot } from '@/app/store';
 import { settled } from '@/core/render/three/camera';
 import { comfortablyVisible } from '@/core/ui/place';
 import { anchorsOf, freeRect } from './anchors';
+import { serverInView } from './serverview';
 import { overview } from './view';
 import type { World } from './world';
 
 /** Is a place the dragged thing goes to well inside the part of the screen the HUD leaves free? */
 const inSight = (w: World): boolean => {
-  const free = freeRect(w);
-  return w.hands.lift.targets().some((id) => anchorsOf(w, id).some((a) => a.visible && comfortablyVisible(a, free)));
+  const free = freeRect(w),
+    { lift } = w.hands,
+    { hands } = w.held.racks,
+    eye = w.stage.camera.position;
+  // (a server that is still shut, or seen from its other side: its places are behind its front)
+  if (serverInView() && !lift.takes.some((slot) => hands?.reaches(slot, eye) === true)) {
+    return false;
+  }
+  return lift.targets().some((id) => anchorsOf(w, id).some((a) => a.visible && comfortablyVisible(a, free)));
 };
 
 /**

@@ -56,7 +56,7 @@ const waitForLink = (g: Game): void => {
 };
 /** A player who bought the half rack, built its server and sends it the web clients. */
 const served = (): Game => {
-  const g = player(14, 150_000),
+  const g = player(14, 120_000),
     before = g.inventory.length;
   expect(g.purchase('rack1').ok).toBe(true);
   const server = serverOf(g);
@@ -76,19 +76,19 @@ const racksIn = (s: Save): NonNullable<NonNullable<Save['site']>['racks']> => mu
 const gearIn = (s: Save): object[] => must(racksIn(s).half, 'the half rack');
 
 describe('the half rack in the shop', () => {
-  it('opens at level 14 for $150,000', () => {
+  it('opens at level 14 for $120,000', () => {
     expect(player(13, 1_000_000).purchase('rack1')).toMatchObject({
       ok: false,
       reason: 'needs Level 14 (Compute Floor)',
     });
-    expect(player(14, 149_999).purchase('rack1').ok).toBe(false);
-    const g = player(14, 150_000);
+    expect(player(14, 119_999).purchase('rack1').ok).toBe(false);
+    const g = player(14, 120_000);
     expect(g.purchase('rack1').ok).toBe(true);
     expect(g.money).toBe(0);
   });
 
   it('comes with a patch panel, a switch, a bare server that is off, and the kit on the shelf; the view stays', () => {
-    const g = player(14, 150_000),
+    const g = player(14, 120_000),
       before = g.inventory.length;
     g.purchase('rack1');
     expect(g.snapshot().site?.racks).toStrictEqual([
@@ -210,7 +210,7 @@ describe('a server from the shop to its clients', () => {
       back = Game.fromSave(save),
       again = serverOf(back);
     expect(again.board).toStrictEqual(server.board);
-    expect(again.machineSummary().rack).toStrictEqual({ id: 'half', unit: 1 });
+    expect(again.machineSummary().rack).toMatchObject({ id: 'half', unit: 1 });
 
     for (const m of back.biz.machines) {
       m.powerButton();
@@ -245,7 +245,7 @@ describe('a save with a bad room', () => {
     ['is not a server of its own', (s) => Object.assign(must(gearIn(s)[2], 'the server'), { machine: 1 })],
     ['must name its machine', (s) => Object.assign(must(gearIn(s)[2], 'the server'), { machine: undefined })],
   ])('is refused: %s', (message, change) => {
-    const g = player(14, 150_000);
+    const g = player(14, 120_000);
     g.purchase('rack1');
     const save = file(g);
     change(save);

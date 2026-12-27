@@ -82,7 +82,7 @@ export function connectLan(this: Game, port?: string): Result<{ cable: boardSimT
     return { ok: false, reason: 'Ethernet cable is already connected' };
   }
   if (!this.routerTier) {
-    return { ok: false, reason: 'needs a router: install one next to the monitor first' };
+    return { ok: false, reason: 'needs a router: put one on the shelf above the monitor first' };
   }
   const nics = this.board.devices.filter((d) => deviceSpec(d).kind === 'nic' && d.burnt !== true);
   const boardTier = requireDefined(BOARD_TIERS[this.board.tier], `unknown board tier ${this.board.tier}`);

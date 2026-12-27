@@ -3,6 +3,7 @@
 import { Box3, Vector3 } from 'three';
 import { snapshot } from '@/app/store';
 import { clampView } from '@/core/render/three/camera';
+import type { SnapClimate } from '@/features/site/sim/snapTypes';
 import { roots } from './anchors';
 import { devLooks, objectOf } from './devLooks';
 import { devViews } from './devViews';
@@ -52,6 +53,11 @@ export function devHook(w: World): void {
       rack: async (pose?: devrackTypes.RackPose | null) => {
         const d = await import('./devrack');
         return d.standRack(w, pose);
+      },
+      // the air conditioner as this climate has it, in place of the game's (null: the game's again)
+      aircon: (climate: SnapClimate | null): void => {
+        w.held.aircon.dev = climate;
+        w.stage.demand.ask();
       },
       // moments of a server's movement side by side, as a picture's address (`rack/sheet.ts`): `await __board.rackSheet({ play: 'lid' })`
       rackSheet: async (o: Parameters<typeof devrackTypes.sheet>[0]) => {

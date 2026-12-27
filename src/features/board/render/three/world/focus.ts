@@ -7,7 +7,7 @@ import { FLAT, LIE, ROOM_ANGLE } from './consts';
 import { objOf, real } from './anchors';
 import { flyTo, flyToBoard, flyToRoom } from './flights';
 import { chosePc, idAt } from './pointer';
-import { flyToRack } from './rackview';
+import { flyToGear, flyToPart } from './serverhands';
 import { inFree, inPc } from './view';
 import type { Scope } from './world';
 import type { At } from './types';
@@ -61,7 +61,7 @@ export const focusPart = (s: Scope, id: string): boolean => {
 export function focusAt(s: Scope, e: At): void {
   const id = idAt(s, e),
     dev = deviceOf(id, snapshot.peek());
-  if (chosePc(s, id) || flyToRack(s, id)) {
+  if (chosePc(s, id) || flyToGear(s, id) || (id !== null && (id.startsWith('server.') || flyToPart(s, id)))) {
     return;
   }
   if (id !== null && s.held.machine?.rails.some((r) => r.id === id) === true && focusPart(s, id)) {

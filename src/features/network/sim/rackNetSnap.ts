@@ -19,9 +19,9 @@ function portsOf(g: Game, plan: cablingTypes.Cabling, sw: cablingTypes.RackSwitc
   const { copper, cages } = RACK_SWITCH,
     { biz } = g,
     meter = biz.room.uplinks.of(sw.id),
-    ports = Array.from({ length: copper.ports + cages.ports }, () => ({ up: false, busy: 0 })),
-    light = (at: number, busy: number): void => {
-      ports[at] = { up: sw.on, busy: sw.on ? round(busy) : 0 };
+    ports = Array.from({ length: copper.ports + cages.ports }, (): rackNetTypes.SnapPort => ({ up: false, busy: 0 })),
+    light = (at: number, busy: number, of: Omit<rackNetTypes.SnapPort, 'up' | 'busy'> = {}): void => {
+      ports[at] = { up: sw.on, busy: sw.on ? round(busy) : 0, ...of };
     };
   for (const at of uplinkPorts(sw)) {
     light(at, Math.max(meter.down, meter.up));
@@ -30,10 +30,10 @@ function portsOf(g: Game, plan: cablingTypes.Cabling, sw: cablingTypes.RackSwitc
     const [jack, own] = [plan.jacks.get(m.id), plan.managed.get(m.id)];
     if (jack?.at === 'switch' && jack.sw === sw && m.powered && m.lan !== null) {
       const hops = (['down', 'up'] as const).map((way) => biz.room.traffic?.hops.get(cableHop(m.id, way))?.used ?? 0);
-      light(jack.port, Math.max(...hops) / jack.mbps);
+      light(jack.port, Math.max(...hops) / jack.mbps, { machine: m.id });
     }
     if (own?.at === 'switch' && own.sw === sw) {
-      light(own.port, 0);
+      light(own.port, 0, { machine: m.id, managed: true });
     }
   }
   return ports;

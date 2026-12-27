@@ -14,7 +14,7 @@ export function spoolDriveWhy(this: Game, d: boardSim.InstalledDevice, menuOff =
   const os = must(this.os, 'installed OS'),
     s = boardSim.deviceSpec(d);
   if (menuOff && this.osCfg.spoolOff.includes(d.id)) {
-    return 'turned off in the OS menu';
+    return 'turned off in the OS window';
   }
   if (d.burnt === true) {
     return `${this.driveName(d)} is burnt out`;

@@ -67,12 +67,12 @@ export function coldBoot(this: Game): void {
     this.note('fault', `POST failed: ${this.postError.reason}`);
     return;
   }
-  const ram = this.installedRamBytes();
+  const ram = this.installedRamBytes(); // (without what the load balancer holds)
   const [cpu] = workingCpus(this.board);
   if (cpu === undefined) {
     throw new Error('starting board: no CPU');
   }
-  this.pch.powerOn((ram - this.balancerRam()) >> 10, deviceSpec(cpu).tier);
+  this.pch.powerOn(ram >> 10, deviceSpec(cpu).tier);
   // A bootable OS drive: the ROM loads the kernel from it. USB then has latency (enumerating, flashing).
   resetBootDevices(this);
   const boot = this.osPort();

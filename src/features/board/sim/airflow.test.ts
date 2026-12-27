@@ -31,7 +31,7 @@ function stateOf(
 
 const all = (tier: number) => caseMounts(tier);
 const without = (tier: number, ...ids: string[]) => all(tier).filter((m) => !ids.includes(m));
-const air = (tier: number, turning: string[] | undefined, cardW = 0) =>
+const air = (tier: number, turning: readonly string[] | undefined, cardW = 0) =>
   zoneAir({ tier, turning, caseFans: turning?.length ?? 0, cardW, heatPerW: CASE_HEAT_C_PER_W });
 
 const tops = (t: number) => all(t).filter((m) => m.startsWith('top'));

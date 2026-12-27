@@ -175,30 +175,45 @@ export interface ZoneAir {
 
 const gauss = (x: number, c: number) => Math.exp(-(((x - c) / 0.3) ** 2));
 
+interface Mount {
+  id: string;
+  /** Its place among the front fans, top to bottom; -1 for an exhaust. */
+  front: number;
+  /** How level a front fan stands with each area; how strongly an exhaust draws from it. */
+  pull: Record<AirZoneId, number>;
+}
+
+function mountsOf(tier: number): Mount[] {
+  const ids = caseMounts(tier),
+    nFront = ids.filter((m) => m.startsWith('front')).length;
+  return ids.map((id) => {
+    if (id.startsWith('front')) {
+      const front = Number(id.slice(5));
+      return { id, front, pull: perZone((z) => gauss((front + 0.5) / nFront, LEVEL[z])) };
+    }
+    return { id, front: -1, pull: id === 'rear' ? DRAW_REAR : DRAW_TOP };
+  });
+}
+
 /** Supply and draw of an area for the turning fans (ids as `caseMounts`, each with its airflow); `shade` is what the main cage blocks of each front fan. */
 function supplyDraw(
-  tier: number,
+  mounts: readonly Mount[],
   turning: ReadonlyMap<string, number>,
   shade?: readonly number[],
 ): Record<AirZoneId, { supply: number; draw: number }> {
-  const mounts = caseMounts(tier),
-    nFront = mounts.filter((m) => m.startsWith('front')).length;
   return perZone((z) => {
     let supply = 0,
       draw = PASSIVE * DRAW_REAR[z];
-    for (const m of mounts) {
-      const w = turning.get(m);
+    for (const { id, front, pull } of mounts) {
+      const w = turning.get(id);
       if (w === undefined) {
         continue;
       }
-      if (m.startsWith('front')) {
-        const i = Number(m.slice(5)),
-          kept = z === 'bay' ? 1 : 1 - (shade?.[i] ?? 0);
-        supply += w * REACH[z] * gauss((i + 0.5) / nFront, LEVEL[z]) * Math.max(0, kept);
-      } else if (m === 'rear') {
-        draw += w * DRAW_REAR[z];
+      if (front >= 0) {
+        const kept = z === 'bay' ? 1 : 1 - (shade?.[front] ?? 0);
+        supply += w * REACH[z] * pull[z] * Math.max(0, kept);
       } else {
-        draw += w * DRAW_TOP[z];
+        draw += w * pull[z];
       }
     }
     return { supply, draw };
@@ -207,6 +222,30 @@ function supplyDraw(
 
 /** The harmonic mean: 0 unless both are there. */
 const through = (s: number, d: number) => (s > 0 && d > 0 ? (2 * s * d) / (s + d) : 0) + (STIR * (s + d)) / 2;
+
+/** What a case is by itself: its mounts, the airflow of a basic fan of its size, and the air through each area with such a fan on every mount. */
+interface CaseAir {
+  mounts: readonly Mount[];
+  base: number;
+  best: Record<AirZoneId, number>;
+}
+
+function caseAirOf(tier: number): CaseAir {
+  const size = CASE_TIERS[tier]?.fanSize,
+    base = size ? basicFan(size).airflow : 1,
+    mounts = mountsOf(tier),
+    full = supplyDraw(mounts, new Map(mounts.map((m) => [m.id, base])));
+  return { mounts, base, best: perZone((z) => through(full[z].supply, full[z].draw)) };
+}
+
+/** By case tier. It never changes, and every machine asks for it each tick. */
+const caseAirs = new Map<number, CaseAir>();
+
+function knownCase(tier: number): CaseAir {
+  const kept = caseAirs.get(tier) ?? caseAirOf(tier);
+  caseAirs.set(tier, kept);
+  return kept;
+}
 
 /** Inputs to `zoneAir`. */
 export interface ZoneAirInput {
@@ -238,14 +277,11 @@ export function zoneAir(input: ZoneAirInput): Record<AirZoneId, ZoneAir> {
   if (!turning) {
     return perZone(() => ({ fans: caseFans, flow: 1, riseC: heatPerW * cardW }));
   }
-  const size = CASE_TIERS[tier]?.fanSize,
-    base = size ? basicFan(size).airflow : 1;
-  const all = caseMounts(tier),
-    n = all.length * base;
-  const now = supplyDraw(tier, new Map(turning.map((m) => [m, flowOf?.[m] ?? base])), shade),
-    best = supplyDraw(tier, new Map(all.map((m) => [m, base])));
+  const { mounts, base, best } = knownCase(tier),
+    n = mounts.length * base;
+  const now = supplyDraw(mounts, new Map(turning.map((m) => [m, flowOf?.[m] ?? base])), shade);
   return perZone((z) => {
-    const ratio = through(now[z].supply, now[z].draw) / Math.max(1e-6, through(best[z].supply, best[z].draw)),
+    const ratio = through(now[z].supply, now[z].draw) / Math.max(1e-6, best[z]),
       flow = Math.min(1, ratio);
     return {
       fans: n * ratio * QUALITY[z],

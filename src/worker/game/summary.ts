@@ -2,13 +2,14 @@
 // method (see game.ts). What it reads (`recentPay`, `loadAvg`) is a meter of this session: not saved, and it changes nothing in the game.
 
 import { deviceSpec } from '../../features/board/sim';
+import { cordOf } from '../../features/board/sim/cableList';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
 import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
 import { tooLongAt } from '../../features/economy/sim/waiting';
 import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
-import { setWarnings, wearWarning } from './summaryServer';
+import { serverCare, setWarnings, wearWarning } from './summaryServer';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
 /** The window of the rates: a minute of game time (`programRate.ts` uses the same). */
@@ -77,7 +78,14 @@ function warningsOf(g: Game): MachineWarning[] {
 
 function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {
   const at = g.biz.site.racks.serverAt(g.id);
-  return at ? { rack: { id: at.rack, unit: at.gear.unit } } : {};
+  if (!at) {
+    return {};
+  }
+  const { devices } = g.board,
+    parts = [`board=${g.board.tier}`, ...devices.map((d) => `${d.slot}=${d.spec}`)].join(' '),
+    cords = devices.filter((d) => d.slot.startsWith('psu-bay') && g.cables[cordOf(d.slot)] !== true).map((d) => d.slot),
+    loose = [...cords, ...(g.cables['lan'] === true ? [] : ['lan'])];
+  return { rack: { id: at.rack, unit: at.gear.unit, parts, loose } };
 }
 
 export function machineSummary(this: Game): MachineSummary {
@@ -98,5 +106,6 @@ export function machineSummary(this: Game): MachineSummary {
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
     warnings: warningsOf(this),
     ...rackPlace(this),
+    ...serverCare(this),
   };
 }

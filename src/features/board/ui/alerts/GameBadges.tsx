@@ -6,8 +6,17 @@ import { GAME_SCENE } from '../perf/gameScene';
 import { badgesShow } from '../status/statusView';
 import { AlertBadges } from './AlertBadges';
 import { pickAlert } from './pickAlert';
+import { RackBadges } from './RackBadges';
 
 /** (while the hand carries a part or a plug the marks go: they would hide the socket) */
 export const GameBadges = ({ alerts }: { alerts: readonly Alert[] }): JSX.Element => (
-  <AlertBadges scene={GAME_SCENE} alerts={alerts} on={badgesShow.value && dragging.value === null} onPick={pickAlert} />
+  <>
+    <AlertBadges
+      scene={GAME_SCENE}
+      alerts={alerts}
+      on={badgesShow.value && dragging.value === null}
+      onPick={pickAlert}
+    />
+    <RackBadges />
+  </>
 );

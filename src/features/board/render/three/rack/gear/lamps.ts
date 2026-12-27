@@ -1,6 +1,7 @@
 // The small lights of one piece of the rack's gear (docs/render/rack.md "The gear"): every lens is a flat quad of one mesh, its colour in the vertices, so a switch
 // with sixty lights is one draw, and a light that blinks writes four colours.
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial } from 'three';
+import { LIGHT } from '../lamps';
 import { mm } from './parts';
 
 /** A lens (mm, the device's frame): its middle, its size, and whether it looks to the rear. */
@@ -14,7 +15,7 @@ export interface LampSpot {
 }
 
 /** The colours of the gear's lights. */
-export const LAMP = { green: 0x58_e0_8a, amber: 0xff_b5_47, red: 0xff_5a_78, cyan: 0x3b_e3_ff } as const;
+export const LAMP = { green: LIGHT.ok, amber: LIGHT.wait, red: LIGHT.bad, cyan: LIGHT.work } as const;
 
 /** A lens that is out: dark glass. */
 const OUT = 0.006;

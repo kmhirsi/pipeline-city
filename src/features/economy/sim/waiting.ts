@@ -5,6 +5,7 @@ import type { Key } from '@/worker/game/internal';
 import { clientTypeOf } from '../../network/sim/ports';
 import type * as ports from '../../network/sim/ports';
 import { longJobTicks } from './jobTicks';
+import type { Caps } from './levels';
 import * as repCause from './repCause';
 
 /** The client that waits the longest: what kind he is, the machine that has his job (null while no machine has it), and for how long he counts it. */
@@ -24,13 +25,18 @@ export interface LowRep {
 
 /**
  * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the ones that its port leads to. What every machine can do
- * is read once, for a whole list of keys.
+ * is read once, for a whole list of keys, and not at all while no job waits (it counts the free blocks of the drives).
  */
 export function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Key) => boolean } {
-  const can = new Map(g.biz.machines.map((m) => [m, m.caps()]));
+  const known = new Map<Game, Caps>();
+  const runs = (m: Game, k: Key): boolean => {
+    const have = known.get(m) ?? m.caps();
+    known.set(m, have);
+    return g.runnable(k, have);
+  };
   return {
-    key: (k) => [...can.values()].some((have) => g.runnable(k, have)),
-    offer: (k) => g.biz.serversFor(k.cls).some((m) => g.runnable(k, can.get(m))),
+    key: (k) => g.biz.machines.some((m) => runs(m, k)),
+    offer: (k) => g.biz.serversFor(k.cls).some((m) => runs(m, k)),
   };
 }
 

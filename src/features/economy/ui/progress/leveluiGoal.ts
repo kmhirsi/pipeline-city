@@ -39,6 +39,8 @@ const KIND_WORD: Readonly<Record<string, string>> = { cpu: ' CPU', board: ' boar
 
 /** How many items the line names. */
 const NAMED = 2;
+/** The letters that the bar has for them; two names that are longer leave room for the first alone. */
+const NAMES_FIT = 38;
 
 const fmtWatts = (w: number): string => `${Math.floor(w).toLocaleString('en-US')} W`;
 
@@ -49,13 +51,14 @@ const rank = (u: Unlock): number => {
 
 /** The most wanted items of a level, one of each kind. An item that is only planned is not in the game, so it is not promised. */
 function gainText(unlocks: readonly Unlock[]): string {
-  return unlocks
+  const [first = '', ...more] = unlocks
     .filter((u) => !u.planned)
     .toSorted((a, b) => rank(a) - rank(b))
     .filter((u, i, all) => all.findIndex((x) => x.kind === u.kind) === i)
     .slice(0, NAMED)
-    .map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`)
-    .join(', ');
+    .map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`);
+  const both = [first, ...more].join(', ');
+  return both.length > NAMES_FIT ? first : both;
 }
 
 /** From the level that opens it until it is on the desk, the goal is the second PC: the first thing in the game that a player must save for. */

@@ -4,13 +4,14 @@ import { flyToCase } from './flights';
 import { atMachine } from './machineview';
 import { spotOf } from './pcs';
 import { flyToRack } from './rackview';
+import { flyToSight } from './serversights';
 import { serverInView } from './serverview';
 import type { Scope } from './types';
 
 /** Flies to the server in view, by the front it has in its rack; false: a PC is in view, or that rack does not stand yet. */
 export function flyToServer(s: Scope): boolean {
   const at = serverInView()?.rack;
-  return at !== undefined && flyToRack(s, `rack.${at.id}.u${at.unit}`);
+  return at !== undefined && (flyToSight(s, 'front') || flyToRack(s, `rack.${at.id}.u${at.unit}`));
 }
 
 /**

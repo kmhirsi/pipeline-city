@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { overlaps } from '@/core/ui/place';
-import { belowMessages, listPlace, otherPlace, pillPlace, tagPlace, warningsPlace } from './statusPlace';
+import { belowMessages, hangPlace, listPlace, otherPlace, pillPlace, tagPlace, warningsPlace } from './statusPlace';
 
 // The room view of the approved design: 1600 x 900, the case at the right of the desk and the heap at its foot.
 const pc = { x: 1075, y: 312, w: 372, h: 328 };
@@ -36,6 +36,13 @@ describe('where the Status overlay stands', () => {
     expect(warningsPlace(pc, size, { ...room, ...clear })).toStrictEqual({ x: 747, y: 324 });
     expect(warningsPlace({ ...pc, x: 200 }, size, { ...room, ...clear })?.x).toBe(584);
     expect(warningsPlace({ x: 10, y: 300, w: 370, h: 300 }, size, { ...phone, ...clear })).toBeNull();
+  });
+
+  it('hangs the warnings of a server under its tag, in the free area', () => {
+    const size = { w: 316, h: 104 },
+      at = hangPlace(tag, size, room);
+    expect(at).toStrictEqual({ x: tag.x + tag.w / 2 - size.w / 2, y: tag.y + tag.h + room.gap / 2 });
+    expect(hangPlace(null, size, room)).toBeNull();
   });
 
   it('keeps the warnings off the monitor: above the tag, or over the case when they are too many', () => {

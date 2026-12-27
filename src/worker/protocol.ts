@@ -84,6 +84,9 @@ type Command =
   /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts"); `deviceId` picks the drive, else the slowest that qualifies. Ignoring just removes the offer. */
   | { type: 'acceptContract'; offerId: number; deviceId?: string | undefined }
   | { type: 'ignoreContract'; offerId: number }
+  /** Client orders (docs/MID_GAME.md): take an offer, or give the running order back. */
+  | { type: 'acceptOrder'; id: string }
+  | { type: 'stopOrder' }
   /** The laptop (features/business): the price for a type of client, a campaign for it (which of the budgets and lengths on offer; one that runs is changed), and its end. */
   | { type: 'setPrice'; client: string; price: string }
   | { type: 'promote'; client: string; budget: number; length: number }

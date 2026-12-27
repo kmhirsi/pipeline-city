@@ -119,7 +119,7 @@ function standingOf(o: Offer): Standing {
     return fittedStanding(o);
   }
   if (o.spares > 0) {
-    return { state: 'crate', reason: 'In your inventory: drag it onto the board' };
+    return { state: 'crate', reason: 'In Parts: drag it onto the board' };
   }
   const { lock, p, s } = o;
   if (lock) {

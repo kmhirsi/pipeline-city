@@ -24,7 +24,7 @@ const rackOffer = (id: string): Snapshot['purchases'][number] => ({
   id,
   name: id,
   kind: 'rack',
-  price: 150_000,
+  price: 120_000,
   affordable: false,
 });
 
@@ -76,7 +76,7 @@ describe('the next goal', () => {
   });
 
   it('is the half rack until it is bought; at the last level the full rack, then a room that takes all the power', () => {
-    const half = { need: 'Save for the half rack', gain: '$20,000 of $150,000' };
+    const half = { need: 'Save for the half rack', gain: '$20,000 of $120,000' };
     expect(goalAt(1700, [rackOffer('rack1')])).toStrictEqual(half);
     expect(goalAt(1700, [rackOffer('rack2')])?.need).toMatch(/clients to Level 17$/u);
     expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for the full rack');

@@ -10,6 +10,7 @@ import { must } from '@/core/render/must';
 import { railLight } from '../tracelight/railsight';
 import type { PowerDraw, PowerLine, PowerShape } from './net';
 import { Nodes } from './plates';
+import type * as platesTypes from './plates';
 import { Rings } from './rings';
 import { FRAG, HELD, STRENGTH, TONE, VERT } from './shaders';
 
@@ -167,7 +168,8 @@ export class PowerFlows {
   private readonly nodes: Nodes;
   private t = 0;
 
-  constructor(shape: PowerShape) {
+  /** `look`: how the plates of the places look (a wide one shows what it lies on). */
+  constructor(shape: PowerShape, look?: platesTypes.PlateLook) {
     const idx = shape.lines.map((_, i) => i),
       line = (i: number): PowerLine => must(shape.lines[i], 'power line'),
       pick = (ghost: boolean): number[] => idx.filter((i) => (line(i).kind === 'ghost') === ghost);
@@ -184,7 +186,7 @@ export class PowerFlows {
       { depth: false, order: 1003 },
     );
     this.rings = new Rings(shape);
-    this.nodes = new Nodes(shape);
+    this.nodes = new Nodes(shape, look);
     this.mesh.add(this.nodes.mesh, this.solid.mesh, this.ghost.mesh, this.rings.mesh);
   }
 
@@ -212,6 +214,12 @@ export class PowerFlows {
     this.ghost.frame(pixel, this.t, { clock, light });
     this.rings.frame(pixel, clock % 1000);
     this.nodes.frame(clock % 1000);
+  }
+
+  /** Do the hidden runs and the places shine through what stands in front of them? */
+  through(on: boolean): void {
+    this.ghost.mesh.visible = on && this.ghost.strips > 0;
+    this.nodes.through(on);
   }
 
   /** How many strips are drawn, for the check tool. */

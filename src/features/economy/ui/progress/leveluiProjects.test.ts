@@ -12,7 +12,7 @@ const offer = (id: string, price: number, affordable = false): Snapshot['purchas
   price,
   affordable,
 });
-const RACK = offer('rack1', 150_000);
+const RACK = offer('rack1', 120_000);
 
 /** What a processor with two threads and OS 3 lacks for the Compute jobs. */
 const WEAK: MachineSummary['lacks'] = {
@@ -58,7 +58,7 @@ describe('the projects between level 14 and the half rack', () => {
   it('says nothing under level 14, and nothing once the rack can be bought or is there', () => {
     const early = { level: { ...snap().level, level: 13 } };
     expect(project(early, [pc(1, true)])).toBeNull();
-    expect(project({ purchases: [offer('rack1', 150_000, true)] }, [pc(1, true)])).toBeNull();
+    expect(project({ purchases: [offer('rack1', 120_000, true)] }, [pc(1, true)])).toBeNull();
     expect(project({ purchases: [] }, [pc(1, true)])).toBeNull();
   });
 });

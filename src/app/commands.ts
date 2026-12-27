@@ -74,6 +74,9 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
   deviceId,
 }));
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
+/** Take a client order from the job log, or give the running one back. */
+export const acceptOrder = command((id: string) => ({ type: 'acceptOrder', id }));
+export const stopOrder = command(() => ({ type: 'stopOrder' }));
 /** The router's port table: this type of client goes to this machine. */
 export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
 /** The same for several machines: they share the clients through the load balancer. */

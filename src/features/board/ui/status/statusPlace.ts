@@ -87,6 +87,10 @@ export function warningsPlace(pc: place.Rect, size: Size, room: Room & Clear): P
   return inside({ x: pc.x + pc.w / 2 - size.w / 2, y: top >= free.y ? top : y }, size, room);
 }
 
+/** The warnings of a server: under its tag (its rack fills the view, or stands at a wall). Null: the tag has no place. */
+export const hangPlace = (tag: place.Rect | null, size: Size, room: Room): Point | null =>
+  tag && inside({ x: tag.x + tag.w / 2 - size.w / 2, y: tag.y + tag.h + room.gap / 2 }, size, room);
+
 /** The pill: right of the heap, or left of it at the edge of the screen. Null: the heap is out of view. */
 export function pillPlace(heap: place.Rect, size: Size, room: Room): Point | null {
   const { free, gap } = room;

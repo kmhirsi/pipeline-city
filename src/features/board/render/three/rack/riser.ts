@@ -24,6 +24,8 @@ const PCB = { gap: 12, len: 104, foot: BOARD_TOP + 4.6, top: 81 } as const;
 /** The riser of a server `d` deep, with its cards by slot. */
 export interface Riser extends movingTypes.Part {
   cards: (cardonriserTypes.CardOnRiser | null)[];
+  /** Another card in the slot `i`, or none, in steps: the one that was there goes when the new one is built. */
+  wear: (i: number, card: cardspotTypes.ServerCard | null) => Generator<void, cardonriserTypes.CardOnRiser | null>;
 }
 
 /** The board, its slots' bodies, the edge that stands in the mainboard's socket, the steel frame with its two grips. */
@@ -71,45 +73,51 @@ const spacesOf = (d: number, body: Group, L: kitTypes.Looks): threeTypes.Object3
     }),
   );
 
-/** The riser with its cards, in the server's frame, a card a step. `near`: the cards show their dies from near; `made`: hears of a card that is built for it. */
-export function* riserSteps(
-  o: {
-    d: number;
-    cards: readonly (cardspotTypes.ServerCard | null)[];
-    near?: closeupTypes.NearHost | undefined;
-    prepare?: nearTypes.Prepare | undefined;
-    made: (root: threeTypes.Object3D, slot: number) => void;
-  },
-  L: kitTypes.Looks,
-): Generator<void, Riser> {
-  const { d, near } = o,
+/** What a riser is built with. `near`: the cards show their dies from near; `made`: hears of a card that is built for it. */
+interface RiserFit {
+  d: number;
+  cards: readonly (cardspotTypes.ServerCard | null)[];
+  near?: closeupTypes.NearHost | undefined;
+  prepare?: nearTypes.Prepare | undefined;
+  made: (root: threeTypes.Object3D, slot: number) => void;
+}
+
+/** How a card comes into the slot `i` of `spaces`, and into the list `cards`. */
+const wearing = (o: RiserFit, spaces: readonly threeTypes.Object3D[], cards: Riser['cards']): Riser['wear'] =>
+  function* wear(i, card) {
+    const space = spaces[i],
+      made = (live: threeTypes.Object3D): void => {
+        o.made(live, i);
+      },
+      next = space && card ? yield* cardSteps(space, card, { host: o.near, prepare: o.prepare, made }) : null;
+    cards[i]?.root.removeFromParent();
+    cards[i] = next;
+    return next;
+  };
+
+/** The riser with its cards, in the server's frame, a card a step. */
+export function* riserSteps(o: RiserFit, L: kitTypes.Looks): Generator<void, Riser> {
+  const { d } = o,
     root = new Group(),
     body = new Group(),
     grips = frame(body, d, L),
     spaces = spacesOf(d, body, L);
   root.name = 'server riser';
   root.add(settled(body), ...grips, ...spaces);
-  const cards: (cardonriserTypes.CardOnRiser | null)[] = [];
-  for (const [i, space] of spaces.entries()) {
-    const card = o.cards[i];
+  const cards: Riser['cards'] = spaces.map(() => null),
+    wear = wearing(o, spaces, cards);
+  for (const i of spaces.keys()) {
     yield;
-    cards.push(
-      card
-        ? yield* cardSteps(space, card, {
-            host: near,
-            prepare: o.prepare,
-            made: (live) => {
-              o.made(live, i);
-            },
-          })
-        : null,
-    );
+    yield* wear(i, o.cards[i] ?? null);
   }
   let at = -1;
   return {
     root,
-    anchors: [root, ...grips, ...cards.flatMap((c) => (c ? [c.root] : []))],
+    get anchors() {
+      return [root, ...grips, ...cards.flatMap((c) => (c ? [c.root] : []))];
+    },
     cards,
+    wear,
     pose: (u) => {
       if (u !== at) {
         at = u;

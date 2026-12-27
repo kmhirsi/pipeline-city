@@ -5,7 +5,6 @@
 // light DOM pills, the slowest tagged as the limit. What is built once (the shape) changes only when the lead or the machine does; a snapshot only rewrites a few numbers.
 import * as THREE from 'three';
 import type { Snapshot } from '@/worker/protocol';
-import { viewInset } from '@/app/hover';
 import { NET_VEIL } from '@/core/render/three/powerscale';
 import { AirTags3D } from '@/features/board/render/three/air/airtags';
 import { makeVeil } from '@/features/board/render/three/air/ribbons';
@@ -79,8 +78,9 @@ export class NetView3D {
     this.seen = null;
   }
 
-  /** Per frame, after the camera. `dt`: game seconds (0 holds the comets); `pxH`: the view's height in pixels; `room`: the room round the machine. */
+  /** Per frame, after the camera. `dt`: game seconds (0 holds the comets); `pxH`: the view's height in pixels; `room`: the room round the machine; `aside`: no words. */
   frame(opts: {
+    aside?: boolean | undefined;
     cam: THREE.PerspectiveCamera;
     pxH: number;
     snap: Snapshot | null;
@@ -116,17 +116,7 @@ export class NetView3D {
     }
     flows.frame({ cam, pxHeight: pxH, dt, clock: this.clock });
     this.group.visible = true;
-    this.tags.show(true);
-    const r = this.dom?.getBoundingClientRect();
-    if (r) {
-      this.tags.frame(cam, {
-        left: r.left,
-        top: r.top,
-        width: r.width,
-        height: r.height,
-        minTop: viewInset.peek().top,
-      });
-    }
+    this.tags.over(cam, this.dom, opts.aside !== true);
     this.cost += (performance.now() - t0 - this.cost) * 0.05;
   }
 

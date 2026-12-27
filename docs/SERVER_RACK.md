@@ -63,6 +63,8 @@ A server is a `Game` with the kind `server`: the same simulator, OS, jobs and ne
 | Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop             |
 | No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                              |
 
+The player opens a server and changes its parts by hand, as with a PC: [`render/rack.md`](render/rack.md) "The hands".
+
 Fans, supplies, drives and memory wear out, one part at a time, each with a sign 30 minutes before (`STORAGE.md` "Parts that wear out"). About one part for each server in 2 hours at 1x, and the first server shows its first sign after 40 to 55 minutes. The server goes on, and the player changes the part.
 
 ## The ladder of server parts
@@ -168,7 +170,7 @@ What brings money, measured with the steady rate: two strong PCs that share all 
 | a second `cpus1` and its heatsink                      | $75,500  | $4,290             | 18 min     |
 | a second `cpus3` and its heatsink                      | $147,500 | $3,670             | 40 min     |
 
-The first server of all brings more ($12,400 a minute at level 14), and it comes with the half rack at the price of a server.
+The first server of all brings more ($12,400 a minute at level 14), and with the half rack it costs less than the next one: it is the reward for the time with two PCs, and it pays in 10 minutes.
 
 - **One big processor or two small ones** cost the same and bring the same. The big one takes fewer watts (165 W against 190 W at full load) and leaves the second socket free for a second big one. The small ones can be bought one at a time.
 - **A second `cpus3` pays now.** It does half as much work again, and it counts for six PCs in place of four. Another server brings more for its price, until the units or the watts run out.
@@ -268,7 +270,7 @@ The prices follow "What a step costs, and when it pays"; a play-through can stil
 
 | Offer     | Price    | Level | What comes                                                                                                                                                       |
 | --------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rack1`   | $150,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
+| `rack1`   | $120,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
 | `server1` | $150,000 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
 | `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch, after the half rack                                                                                               |
 | `server2` | $200,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |

@@ -2,7 +2,6 @@
 // scoreboard and memory unit.
 
 import * as code from '../isa/decoded';
-import type * as isa from '../isa/isa';
 import * as gpuref from '../isa/ref';
 import type { GpuSmView, GpuWarpView } from './engine';
 import type * as gpuMem from './memsys';
@@ -24,18 +23,12 @@ interface Warp {
   pending: number[];
   /** Why the warp could not issue in the last scheduler pass. */
   blocked: 'mem' | 'branch' | 'unit' | null;
+  /** The instruction it issues next, once the scheduler has found it ready; null for a fetch that faults. */
+  next: code.Decoded | null;
 }
 
 /** Whether the data of register `r` (null: none) is still on its way in `cycle`. */
 const waits = (wp: Warp, r: number | null, cycle: number): boolean => r !== null && (wp.pending[r] ?? 0) > cycle;
-
-const popcount = (m: number): number => {
-  let n = 0;
-  for (let x = m >>> 0; x; x &= x - 1) {
-    n++;
-  }
-  return n;
-};
 
 function viewState(wp: Warp): GpuWarpView['state'] {
   if (wp.state !== 'ready') {
@@ -103,6 +96,7 @@ export class SmCore {
       nextIssue: 0,
       pending: Array.from({ length: 8 }, () => 0),
       blocked: null,
+      next: null,
     }));
     this.issued = Array.from({ length: warps }, () => 0);
   }
@@ -111,7 +105,16 @@ export class SmCore {
     return this.nWarps * this.warpLanes;
   }
   get done(): boolean {
-    return this.warps.every((x) => x.state === 'done');
+    return !this.someAre('ready') && !this.someAre('barrier');
+  }
+
+  private someAre(state: State): boolean {
+    for (const x of this.warps) {
+      if (x.state === state) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** `activeLanes` = the launch's lanes that fall on this SM. */
@@ -162,6 +165,7 @@ export class SmCore {
       return false;
     }
     const d = this.peek(wp);
+    wp.next = d;
     if (!d) {
       return true; // an illegal fetch faults when it issues
     }
@@ -200,49 +204,45 @@ export class SmCore {
     }
     const { ref } = wp;
     const before = ref.pc;
-    const i = this.peek(wp)?.i;
-    ref.step();
-    const s = ref.lastStep;
-    if (!s) {
-      throw new Error('an issued warp ran no instruction');
-    }
+    const s = ref.issue(wp.next ?? undefined);
     this.last = k;
     this.instructions++;
     this.issued[k] = (this.issued[k] ?? 0) + 1;
-    this.idleLaneSlots += this.warpLanes - popcount(s.mask);
+    this.idleLaneSlots += this.warpLanes - gpuref.popcount(s.mask);
     this.drainAt = Math.max(this.drainAt, cycle + 1 + WARP_DRAIN);
 
-    // The reference unit's own timing gives way to the SM's: the step is a new object each time, so it is finished here.
+    // The timing is the SM's: the step is a new object each time, so it is finished here.
     s.startCycle = cycle;
     s.sm = this.index;
     s.warp = k;
-    if (i && (s.name === 'vld' || s.name === 'vst')) {
-      Object.assign(s, this.access(wp, i, cycle));
-    } else {
-      s.cost = 1;
-      s.banks = null;
-      s.stall = null;
+    if (s.kind === 'ld' || s.kind === 'st') {
+      this.access(wp, s, cycle);
+    } else if (s.kind === 'br') {
       schedule(wp, { name: s.name, taken: ref.pc !== before + 4, cycle });
+    } else if (s.kind === 'sys') {
+      schedule(wp, { name: s.name, taken: false, cycle });
+      this.release(cycle);
     }
-    this.release(cycle);
     return s;
   }
 
   /** A load or store: the memory unit is busy for its rounds, a load's register waits for the data. */
-  private access(wp: Warp, i: Readonly<isa.GpuInstr>, cycle: number): Pick<gpuref.GpuStep, 'cost' | 'banks' | 'stall'> {
-    const acc =
-      i.name === 'vld' ? this.memsys.load(this.index, wp.ref.lastAddrs, cycle) : this.memsys.store(wp.ref.lastAddrs);
+  private access(wp: Warp, s: gpuref.GpuStep, cycle: number): void {
+    const { lastAddrs } = wp.ref,
+      acc = s.kind === 'ld' ? this.memsys.load(this.index, lastAddrs, cycle) : this.memsys.store(lastAddrs);
     this.memFree = cycle + acc.rounds;
     this.conflictCycles += acc.rounds - 1;
-    if (i.name === 'vld' && acc.latency > 0) {
-      wp.pending[i.rd] = cycle + acc.latency;
+    if (s.dest !== null && acc.latency > 0) {
+      wp.pending[s.dest] = cycle + acc.latency;
     }
-    return { cost: acc.rounds, banks: acc.perBank, stall: acc.rounds > 1 ? 'bank' : null };
+    s.cost = acc.rounds;
+    s.banks = acc.perBank;
+    s.stall = acc.rounds > 1 ? 'bank' : null;
   }
 
   /** Let the warps go once every warp that is not done waits at the barrier. */
   private release(cycle: number): void {
-    if (this.done || this.warps.some((x) => x.state === 'ready')) {
+    if (this.someAre('ready')) {
       return;
     }
     for (const x of this.warps) {

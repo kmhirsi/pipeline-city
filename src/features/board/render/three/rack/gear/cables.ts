@@ -1,7 +1,10 @@
+/* oxlint-disable import/max-dependencies -- the leads join their ways, their looks near and far, and their plugs */
 // All the leads of a rack (docs/render/rack.md "The gear"): their ways (`rearleads.ts`, `patchleads.ts`, `feedleads.ts`, `uplink.ts`), their skin near and from afar
 // (`loom.ts`), their plugs. Only the leads of a device that moved are laid again. A lead that is moved swings and comes to rest (`springStep`, the PC's cables').
 import { Group } from 'three';
 import { springStep } from '../../plugmotion';
+import type * as wiresTypes from '../lens/wires';
+import { mm } from '../plan';
 import { bent } from './bends';
 import type * as bendsTypes from './bends';
 import { serversOf } from './layout';
@@ -14,10 +17,18 @@ import { Plugs } from './plugs';
 
 const NEAR = { rings: 128, sides: 8, step: 0.26 },
   FAR = { rings: 12, sides: 3, step: 0.8 };
+/** How far a bend turns between two points of the line that an overlay draws (rad). */
+const LIT_STEP = 0.4;
 /** The most rings of a lead from afar: the full rack has 53 leads and its budget is small, the half rack has 21. The long way to the room's network keeps all of its bends. */
 const MOST = { full: 12, half: 18, uplink: 40 } as const;
 /** How fast a swing dies (a second), how far a lead swings for a way of 1 a second (mm), and when it is at rest. */
 const SWING = { w: 7, reach: 9, rest: 0.05 } as const;
+
+/** How the arm and the power cords of the server `j` stand. */
+const cordKey = ({ cords }: leadTypes.LeadPose, j: number): string => {
+  const { aside = 0, off = [0, 0] } = cords?.[j] ?? {};
+  return `${aside} ${off.join(' ')}`;
+};
 
 /** The leads that can end at a socket of the room. */
 const ROOM: ReadonlySet<string> = new Set(['strip a', 'strip b', 'battery in', 'uplink']);
@@ -27,6 +38,8 @@ export class RackCables {
   readonly root = new Group();
   readonly far = new Group();
   readonly leads: leadTypes.Lead[];
+  /** Goes up each time a lead is laid. */
+  rev = 0;
   private readonly near: Loom;
   private readonly thin: Loom;
   private readonly blocks: FarPlugs;
@@ -76,11 +89,21 @@ export class RackCables {
       }
     }
     if (any) {
+      this.rev++;
       this.near.done();
       this.thin.done();
       this.plugs.done();
       this.blocks.done();
     }
+  }
+
+  /** The middle line of each lead as it lies now, for an overlay that lights it (`../lens/wires.ts`). */
+  wires(): wiresTypes.Wire[] {
+    return this.leads.map((l) => ({
+      name: l.name,
+      pts: bent(this.swung(l, l.shape(this.pose).way), l.bend, LIT_STEP).map(([x, y, z]) => [mm(x), mm(y), mm(z)]),
+      r: mm(l.r),
+    }));
   }
 
   /** The way with its swing: the corners between its plugs go up and down, the most in the first stretch, which hangs free. */
@@ -123,6 +146,9 @@ export class RackCables {
     };
     for (const [j, out] of pose.servers.entries()) {
       move(j, was.servers[j] ?? 0, out);
+      if (cordKey(was, j) !== cordKey(pose, j)) {
+        moved.add(j);
+      }
     }
     move('switch', was.switch, pose.switch);
     move('battery', was.battery, pose.battery);

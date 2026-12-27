@@ -12,6 +12,8 @@ import type { Room3D } from '@/features/room/render/three/room3d';
 import type { Snapshot } from '@/worker/protocol';
 import type { Machine3D } from '../machine3d';
 import type * as aheadTypes from './ahead';
+import { newAirPlace } from './aircon';
+import type * as airconTypes from './aircon';
 import { newMoves } from './partplay';
 import { DESK_PC } from './places';
 import type * as partplayTypes from './partplay';
@@ -73,6 +75,8 @@ export interface Held {
   build: shellmoveTypes.ShellBuild | null;
   /** The server racks as they stand (`racks.ts`). */
   racks: racksTypes.Racks;
+  /** The air conditioner on the back wall (`aircon.ts`). */
+  aircon: airconTypes.AirPlace;
   /** The room and the machine of a game about to show, built beside what stands (`gameload.ts`). */
   game: shellmoveTypes.ShellBuild | null;
   /** The machine a swap replaced, the room too with a new case, and the steps since: they go once the new ones have drawn (`oldroom.ts`). */
@@ -138,6 +142,7 @@ export const newHeld = (): Held => ({
   shell: null,
   build: null,
   racks: newRacks(),
+  aircon: newAirPlace(),
   game: null,
   replaced: null,
   oldCase: null,

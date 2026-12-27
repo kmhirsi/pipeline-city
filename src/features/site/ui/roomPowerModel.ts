@@ -1,5 +1,5 @@
-// What the Room power window says of each circuit and of the air (SITE.md "The panel"). Pure: the snapshot in, words and shares out. The battery supplies are in
-// batteryModel.ts.
+// What the Room power window says of each circuit, and the notices of the room (SITE.md "The panel"). Pure: the snapshot in, words and shares out. The battery
+// supplies are in batteryModel.ts, the air is in airModel.ts.
 import { fmtTicks } from '@/core/ui/logic';
 import type { SnapSite } from '@/worker/game/typesSite';
 import { HOT_ROOM_C } from '../sim/climate';
@@ -88,34 +88,6 @@ export function barOf(c: SnapCircuit): { segments: Segment[]; continuous: number
 
 /** Where the cord of this thing can go from the outlet that it is in. */
 export const otherOutlets = (here: Outlet, l: SnapLoad): Outlet[] => l.outlets.filter((id) => id !== here);
-
-export function airState({ airC, heatW, heldW, airCon }: Room['climate']): words.State {
-  const deg = Math.round(airC);
-  if (airCon?.on === true && airCon.coolingW > airCon.maxW * 0.98 && airC > airCon.targetC + 1) {
-    return {
-      tone: 'warn',
-      word: 'At its limit',
-      say: 'The air conditioner moves all the heat it can, and it is not enough.',
-    };
-  }
-  if (deg >= HOT_ROOM_C) {
-    return {
-      tone: deg >= 35 ? 'bad' : 'warn',
-      word: 'Hot room',
-      say: 'Every part takes in this air, so every part runs hotter by as much.',
-    };
-  }
-  if (deg > 25) {
-    return {
-      tone: 'warn',
-      word: heatW > heldW ? 'Gets warmer' : 'Warm',
-      say: 'The building cannot take out all the heat.',
-    };
-  }
-  return deg < 25
-    ? { tone: 'ok', word: 'Cool', say: 'Every part runs cooler by as much.' }
-    : { tone: 'ok', word: 'Normal', say: 'The building holds this temperature by itself.' };
-}
 
 /** A short peak is no trouble: a breaker counts once it lets go within this many ticks. */
 const SOON_TICKS = 180;

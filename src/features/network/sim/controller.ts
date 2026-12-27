@@ -54,7 +54,7 @@ function tempsOf(g: Game): rackNetTypes.SnapSensors['temps'] {
   });
 }
 
-function fansOf(g: Game): rackNetTypes.SnapSensors['fans'] {
+export function fansOf(g: Game): rackNetTypes.SnapSensors['fans'] {
   const fans = findDevices(g.board, 'fan'),
     dead = fans.filter((d) => d.burnt === true).length,
     tempOf = (id: string): number => g.thermal.state(id)?.tempC ?? AMBIENT_C,

@@ -9,6 +9,9 @@ export interface SnapPort {
   up: boolean;
   /** 0 to 1 of its speed. */
   busy: number;
+  /** The machine whose cable is in it, and whether that is the cable of its management controller; neither at the uplink's. */
+  machine?: number;
+  managed?: boolean;
 }
 
 /** A part that the player can buy, and why it is of no use now. */

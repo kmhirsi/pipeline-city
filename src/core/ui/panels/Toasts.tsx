@@ -5,6 +5,7 @@ import { friendlyError } from '../logic';
 import { Icon } from '../kit/Icons';
 import { dismissToast, roomPowerOpen } from '../state';
 import { playCue } from '@/app/audio/engine';
+import { logOpen } from './logState';
 import { visibleToasts } from './toastsShown';
 import type { JSX, VNode } from 'preact';
 
@@ -43,7 +44,7 @@ export function Notice(): VNode | null {
   );
 }
 
-/** The toast speaks of a machine out of view, or of the power of the room: this shows it. */
+/** The toast speaks of a machine out of view, of the power of the room or of the job log: this shows it. */
 function ShowIt({ toast, show }: { toast: string; show: () => void }) {
   return (
     <button
@@ -60,10 +61,15 @@ function ShowIt({ toast, show }: { toast: string; show: () => void }) {
   );
 }
 
-function wayTo({ machine, room }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
+function wayTo({ machine, room, jobs }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
   if (room === true) {
     return () => {
       roomPowerOpen.value = true;
+    };
+  }
+  if (jobs === true) {
+    return () => {
+      logOpen.value = true;
     };
   }
   return machine === undefined
@@ -88,8 +94,8 @@ export function Toasts(): JSX.Element | null {
     <div class="toasts" aria-live="polite">
       {list.map((t) => (
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the card keeps its element
-        <div class="card toast" key={t.id} role="status" data-cue="ui_warn">
-          <Icon name="warn" size={13} />
+        <div class="card toast" key={t.id} role="status" data-cue={t.good ? undefined : 'ui_warn'}>
+          <Icon name={t.good ? 'check' : 'warn'} size={13} />
           <span>{t.text}</span>
           <Go toast={t} />
           <button

@@ -11,7 +11,7 @@ const PLAIN: Partial<Record<specs.DeviceKind, string>> = {
   fan: 'One of the five fans in the wall behind the drives. They cool everything in the server. The power of a fan goes with the cube of its speed, so a fan that moves more air can turn slower and take less.',
   storage:
     'A drive for the bays at the front of a server. It sits in a caddy, and it takes far more writes than a PC drive before it wears out.',
-  nic: 'A network card with two ports for a server. It has no fan: the fan wall cools it. The link runs at the speed of the slowest part on the way: the card, the router and the internet plan.',
+  nic: 'A network card with two ports for a server. It has no fan: the fan wall cools it. The link runs at the speed of the slowest part on the way: the card, the uplink of the switch, the router or the internet plan.',
   gpu: 'A graphics card with no fans of its own, for the deep server. The fan wall blows through it from end to end. It does more work for each watt than a PC card. Behind a weak fan wall it gets hot and slows down.',
   npu: 'An AI card with no fan of its own. It multiplies matrices in hardware, at less power than a PC card for the same work. The fan wall cools it: behind a weak wall it slows down.',
 };

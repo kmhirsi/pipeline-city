@@ -8,6 +8,7 @@ import { BALANCER, BALANCER_BYTES, balancerShare, SHARE_WAYS } from './balancer'
 import type * as balancerTypes from './balancer';
 import { CLIENT_PORTS, clientTypeOf } from './ports';
 import type * as portTypes from './ports';
+import { sendTo } from './portTable';
 
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
 
@@ -68,7 +69,7 @@ export function removeBalancer(this: Game): Result {
   for (const { id } of CLIENT_PORTS) {
     const [first] = balancer.groups[id] ?? [];
     if (first !== undefined) {
-      this.biz.machine(first)?.setPort(id);
+      sendTo(this.biz.machine(first) ?? this.biz.first, id);
     }
   }
   balancer.machine = null;

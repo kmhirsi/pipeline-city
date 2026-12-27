@@ -33,6 +33,18 @@ export interface MachineWarning {
   text: string;
 }
 
+/** What the lamps of a server and its overlays show, also while another machine is in view. */
+export interface ServerCare {
+  /** The parts that wear out or are dead: `slot=worn` or `slot=dead`, a space between them. */
+  bad: string;
+  /** How fast its fans turn, 0 to 1. */
+  fan: number;
+  /** The air that it takes in, the air that leaves it, and its hottest processor, °C. */
+  inC: number;
+  outC: number;
+  hotC: number;
+}
+
 export interface MachineSummary extends MachineInfo {
   powered: boolean;
   phase: Phase;
@@ -52,6 +64,12 @@ export interface MachineSummary extends MachineInfo {
   /** The types it can serve, but slowly: it does not have the part that is made for their work. Empty while it is the only machine. */
   slow: ClientType[];
   warnings: MachineWarning[];
-  /** A server in a rack: which one, and its lowest unit. */
-  rack?: { id: RackId; unit: number };
+  /** A server's alone. */
+  care?: ServerCare;
+  /**
+   * A server in a rack: which one, its lowest unit, and what its model shows. `parts`: each part as `slot=spec`, a space between them (one text: it goes with
+   * every snapshot); `loose`: the bays of the supplies whose power cord is out, and
+   * `lan` with the network cable out. (`board=<tier>` leads the list of the parts.)
+   */
+  rack?: { id: RackId; unit: number; parts?: string; loose?: string[] };
 }

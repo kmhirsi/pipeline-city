@@ -53,6 +53,17 @@ describe('ui.css vendor prefixes', () => {
   });
 });
 
+/** The declarations of the first rule that starts with `s`. */
+const ruleOf = (s: string): string => css.slice(css.indexOf(s), css.indexOf('}', css.indexOf(s)));
+
+describe('ui.css the guide card and an open panel', () => {
+  it('hides the card and its pointer while the picker or a centre window is open: they never lie on each other', () => {
+    const open = '#hud:has(.picker, .k-win-back)';
+    expect(ruleOf(`${open} .tut:not(.held-card) {`)).toMatch(/opacity: 0;\s+pointer-events: none/u);
+    expect(ruleOf(`${open} > .pointer {`)).toContain('opacity: 0 !important');
+  });
+});
+
 describe('ui.css Build my PC shelf', () => {
   it('keeps the chamfer off the desk panel, so the parts flyout that hangs outside it is not clipped', () => {
     // A `clip-path` on `.bld-bin` cut the flyout (it sits at `left: 100%`): the part tiles never showed, in any category.
