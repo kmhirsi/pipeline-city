@@ -20,3 +20,10 @@ test('has nothing to say of what the game does not have', () => {
   }
   expect(describeRack('rack.half', undefined, [])).toBeNull();
 });
+
+test('says what a click opens on the server in view', () => {
+  for (const what of ['slide', 'lid', 'guide', 'riser', 'arm']) {
+    expect(describeRack(`server.${what}`, SITE, [])?.plain).toMatch(/^Click to /u);
+  }
+  expect(describeRack('server.body', SITE, [])).toBeNull();
+});

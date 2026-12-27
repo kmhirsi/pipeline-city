@@ -22,6 +22,8 @@ export interface CarryHost {
   camera: threeTypes.PerspectiveCamera;
   renderer: threeTypes.WebGLRenderer;
   snapshot: () => Snapshot | null;
+  /** A machine that is no PC (a server in its rack): where the way in to this slot starts and how the shop's model is turned there, in `place`; null: a PC. */
+  seat?: (item: CarryItem, slot: string) => { at: threeTypes.Vector3; turn: threeTypes.Quaternion } | null;
   /** Ask for a frame. */
   ask: () => void;
 }
@@ -71,7 +73,8 @@ const LEAST_PX = 90,
 const GROW_S = 0.14,
   WAIT_S = 2.5;
 /** How fast its distance, its size and its turn follow (per second). */
-const FOLLOW = 14;
+const FOLLOW = 14,
+  MEET = 9;
 
 const isFrame = (f: unknown): f is Copy['frames'][number] => typeof f === 'function',
   isEnd = (f: unknown): f is () => void => typeof f === 'function';
@@ -229,8 +232,12 @@ export class Carried {
       c.programs = null;
       place.add(c.root);
     }
+    const seat = c.state === 'dropped' ? this.host.seat?.(c.item, c.slot ?? '') : null;
     if (c.state === 'held') {
       this.place(c, dt);
+    } else if (seat) {
+      // (a server's part starts its own way at its far end: the copy goes to meet it)
+      c.world.lerp(seat.at, 1 - Math.exp(-MEET * dt));
     }
     const g = c.grown * (2 - c.grown);
     c.root.position.copy(camera.position).lerp(c.world, NEARER);
@@ -249,7 +256,11 @@ export class Carried {
       k = dt > 0 ? 1 - Math.exp(-FOLLOW * dt) : 1;
     const box = renderer.domElement.getBoundingClientRect(),
       forward = camera.getWorldDirection(new Vector3());
-    const goal = Math.max(startPoint(c.item.kind, slot, s).sub(camera.position).dot(forward), c.size * 1.5);
+    const { at, turn } = this.host.seat?.(c.item, slot) ?? {
+        at: startPoint(c.item.kind, slot, s),
+        turn: seatTurn(c.item.kind, slot, s),
+      },
+      goal = Math.max(at.sub(camera.position).dot(forward), c.size * 1.5);
     c.ahead = c.ahead === null ? goal : c.ahead + (goal - c.ahead) * k;
     const x = ((c.at.cx - box.left) / box.width) * 2 - 1,
       y = 1 - ((c.at.cy - box.top) / box.height) * 2,
@@ -259,7 +270,6 @@ export class Carried {
       bigger = c.slot === null ? Math.max(1, LEAST_PX / px) : 1;
     c.half = (px * bigger) / 2;
     c.bigger = c.grown < 0.02 ? bigger : c.bigger + (bigger - c.bigger) * k;
-    const turn = seatTurn(c.item.kind, slot, s);
     c.model.quaternion.slerp(c.slot === null ? turn.premultiply(LEAN) : turn, c.grown < 0.02 ? 1 : k);
   }
 }

@@ -7,6 +7,7 @@ import { smooth } from '@/core/render/lod/lod';
 import { screenPx } from '@/core/render/three/artlod';
 import type * as closeupTypes from '../showcase/closeup';
 import { Faces, caddy } from './caddy';
+import type * as caddyTypes from './caddy';
 import { cage } from './cage';
 import { bankBack } from './front';
 import { settled } from './kit';
@@ -33,43 +34,43 @@ export class HotSwap {
   readonly rotors: threeTypes.Object3D[] = [];
   readonly lights: ServerLights;
   readonly supplies: (ReturnType<typeof supply> | null)[] = [null, null];
-  private readonly caddies: (movingTypes.Part | null)[] = BAY_X.map(() => null);
+  private readonly caddies: (caddyTypes.Caddy | null)[] = BAY_X.map(() => null);
+  /** The bays with no drive: their caddies are empty, their lights out. */
+  private readonly bare = new Set<number>();
   readonly faces: Faces;
   /** What closes the banks from inside, while nothing lets the eye in behind them. */
   private readonly back: Group;
   /** What stands behind the drives and before the supplies: it shows with the lid off, or through an empty bay. */
   private readonly within = new Group();
-  private readonly tails: readonly Group[];
+  private readonly tails: Group[];
+  /** Where each drive's lights are while its caddy is one of the copies. */
+  private readonly bays: readonly Group[];
   private hasCage = false;
   private hasPower = false;
 
-  /** `root`: the server's frame; `d`: how deep it is; `near`: the drives show their insides from near; `parts`: which tiers it has. */
+  /** `root`: the server's frame; `d`: how deep it is; `near`: the drives show their insides from near; `parts`: which tiers it has now (`partwear.ts`). */
   constructor(
     private readonly root: Group,
     private readonly L: kitTypes.Looks,
     private readonly o: {
       d: number;
       near?: closeupTypes.NearHost | undefined;
-      parts?: tiersTypes.ServerParts | undefined;
+      parts: tiersTypes.ServerParts;
     },
   ) {
-    this.faces = new Faces(L, o.parts?.drive?.map(isFastDrive));
+    this.faces = new Faces(L, o.parts.drive?.map(isFastDrive));
     this.back = bankBack(L);
-    this.tails = PAIR.map((k) => {
-      const tail = settled(supplyTail(L, o.parts?.psu?.[k]));
-      supplySpot(tail, k, o.d);
-      return tail;
+    this.tails = PAIR.map((k) => this.tail(k));
+    const front = new Group();
+    this.bays = BAY_X.map((x) => {
+      const g = new Group();
+      g.position.x = mm(x);
+      return g;
     });
-    const front = new Group(),
-      bays = BAY_X.map((x) => {
-        const g = new Group();
-        g.position.x = mm(x);
-        return g;
-      });
-    front.add(...bays);
+    front.add(...this.bays);
     this.within.visible = false;
     root.add(this.faces.root, this.back, this.within, ...this.tails, front);
-    this.lights = new ServerLights({ root, front, bays, tails: this.tails });
+    this.lights = new ServerLights({ root, front, bays: this.bays, tails: this.tails });
     this.rotors.push(this.lights.mesh);
   }
 
@@ -87,6 +88,63 @@ export class HotSwap {
     }
   }
 
+  /** A drive is in the caddy of the bay `k`, or none. */
+  fill(k: number, drive: boolean): void {
+    const part = this.caddies[k];
+    if (drive) {
+      this.bare.delete(k);
+    } else {
+      this.bare.add(k);
+    }
+    this.lights.bare = this.bare;
+    if (part) {
+      part.drive.visible = drive;
+    }
+  }
+
+  /** The rear end of the supply `k`. */
+  private tail(k: 0 | 1): Group {
+    const tail = settled(supplyTail(this.L, this.o.parts.psu?.[k]));
+    supplySpot(tail, k, this.o.d);
+    return tail;
+  }
+
+  /** Another drive is in the bay `k`: its caddy is built again when it moves. */
+  wearDrive(k: number): void {
+    this.faces.wear(k, isFastDrive(this.o.parts.drive?.[k]));
+    const was = this.caddies[k],
+      bay = this.bays[k];
+    if (was && bay) {
+      was.root.removeFromParent();
+      this.caddies[k] = null;
+      this.faces.show(k, true);
+      this.lights.host('drive', k, bay);
+    }
+  }
+
+  /** Another supply is in the bay `k`. Returns its model, if the one before had one. */
+  wearSupply(k: 0 | 1): ReturnType<typeof supply> | null {
+    const old = this.supplies[k],
+      was = this.tails[k],
+      tail = this.tail(k);
+    tail.visible = was?.visible !== false;
+    was?.removeFromParent();
+    this.tails[k] = tail;
+    this.root.add(tail);
+    this.lights.host('supply', k, tail);
+    if (!old) {
+      return null;
+    }
+    old.root.removeFromParent();
+    this.rotors.splice(this.rotors.indexOf(old.rotor), 1);
+    this.supplies[k] = null;
+    const s = this.supply(k);
+    if (s.root.visible) {
+      this.lights.host('supply', k, s.body);
+    }
+    return s;
+  }
+
   /** The drives at their poses; whether a model was built for it. */
   drives(at: readonly number[]): boolean {
     let built = false;
@@ -94,8 +152,9 @@ export class HotSwap {
       let part = this.caddies[k];
       if (!part && u > 0) {
         this.cage();
-        part = caddy(k, this.L, { near: this.o.near, visual: this.o.parts?.drive?.[k] });
+        part = caddy(k, this.L, { near: this.o.near, visual: this.o.parts.drive?.[k] });
         part.root.visible = false;
+        part.drive.visible = !this.bare.has(k);
         this.caddies[k] = part;
         this.root.add(part.root);
         this.lights.host('drive', k, part.root);
@@ -121,7 +180,7 @@ export class HotSwap {
       this.hasPower = true;
       this.within.add(powerBoard(this.L, this.o.d));
     }
-    const s = supply(k, this.L, { d: this.o.d, visual: this.o.parts?.psu?.[k] }),
+    const s = supply(k, this.L, { d: this.o.d, visual: this.o.parts.psu?.[k] }),
       tail = this.tails[k];
     this.supplies[k] = s;
     this.root.add(s.root);

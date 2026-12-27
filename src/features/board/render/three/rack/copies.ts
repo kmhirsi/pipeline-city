@@ -75,6 +75,14 @@ export class Copies {
     this.root.add(mesh);
   }
 
+  /** It is gone from what it stood in, for good. */
+  dispose(): void {
+    this.root.removeFromParent();
+    for (const { mesh } of this.sets) {
+      mesh.dispose();
+    }
+  }
+
   /** Did a copy come or go since the last time this was asked: the stand-ins of the set are old. */
   moved(): boolean {
     const was = this.stale;

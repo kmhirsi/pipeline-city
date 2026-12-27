@@ -22,8 +22,10 @@ import type * as racklifeTypes from './racklife';
 import type * as rackmodelsTypes from './rackmodels';
 import { rollPlace } from './rackroll';
 import type * as rackrollTypes from './rackroll';
+import type * as rackhandsTypes from './rackhands';
 import { seenIn } from './rackseen';
 import { lensMode, showWork } from './rackwork';
+import { handsStep } from './serverhands';
 import type { OrbitView } from './types';
 import type { Core, World } from './world';
 
@@ -76,6 +78,8 @@ export interface Racks {
   models: RackModels | null;
   /** What lives in their servers, while a rack stands. */
   life: racklifeTypes.RackLife | null;
+  /** The hands on them. */
+  hands: rackhandsTypes.RackHands | null;
   /** What each server did when it last showed it (`showWork`), and when the racks last moved (s). */
   nowKeys: Map<string, string>;
   /** What the overlay that is on says of each rack; null: none is on. */
@@ -101,10 +105,11 @@ export const newRacks = (): Racks => ({
   rolled: 0,
   models: null,
   life: null,
+  hands: null,
   nowKeys: new Map(),
   now: { half: null, full: null },
   last: 0,
-  roll: { u: 0, to: 0 },
+  roll: { u: 0, to: 0, rear: false },
 });
 
 /** How often the lights of a rack in sight ask for a frame (seconds): their own beat (`server.ts`). */
@@ -187,11 +192,12 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
       stands = racks[id];
     if (gear === null) {
       drop(c, id);
-      racks.roll = id === 'half' ? { u: 0, to: 0 } : racks.roll;
+      racks.roll = id === 'half' ? { u: 0, to: 0, rear: false } : racks.roll;
     } else if (stands) {
       stands.set(gear);
     } else if (models) {
       racks.life ??= new models.RackLife(c.stage);
+      racks.hands ??= new models.RackHands();
       const rack = models.makeRack(id, gear, { ...racks.life.fit, cards: lists.cards?.(id) ?? [] });
       racks[id] = rack;
       c.stage.scene.add(rack.root);
@@ -203,6 +209,7 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   if (!racks.half && !racks.full) {
     racks.life?.dispose();
     racks.life = null;
+    racks.hands = null;
   }
   racks.nowKeys.clear();
   setRoom(c);
@@ -258,6 +265,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   const beat = Math.floor(t / BEAT),
     dt = Math.min(0.1, Math.max(0, t - racks.last));
   racks.last = t;
+  handsStep(w, dt, (id) => racks[id] !== null && inSight(racks[id], stage.camera));
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
   }

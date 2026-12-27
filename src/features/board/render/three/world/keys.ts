@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- a key for each place and each overlay of the world */
 // The game's keys in the 3D world (board3d.ts): F the die, G the graphics card, B the board, R or Home the room, K the server racks, N P A E the lenses, S the Status overlay, O the case's door.
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
 import { toggleStatusOverlay } from '@/app/statusOverlay';
@@ -5,8 +6,9 @@ import { snapshot } from '@/app/store';
 import { netLensReady } from '@/features/network/render/netvis';
 import { cancelFlight, flyToBoard, flyToCpu, flyToGpu, flyToRoom } from './flights';
 import { nextRackView } from './rackview';
-import { flyToServer } from './serverflight';
+import { listenEsc, serverKey } from './serverhands';
 import { serverInView } from './serverview';
+import type { Drag3D } from './types';
 import { listenWalk } from './walk';
 import type { Scope } from './world';
 
@@ -21,12 +23,20 @@ const toggleNetLens = (): void => {
 /** The keys that show a place in the PC in view. */
 const FOR_PC = new Set(['f', 'g', 'b', 'o']);
 
+/** Says in the middle of the view why a key does nothing. */
+const sayBy =
+  ({ stage: { canvas } }: Scope, lift: Pick<Drag3D, 'toast'>) =>
+  (why: string): void => {
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    lift.toast(why, left + width / 2, top + height / 2);
+  };
+
 /** The view's keys: they cut a flight and leave the overview. */
-const viewKey = (s: Scope, k: string): void => {
+const viewKey = (s: Scope, k: string, lift: Pick<Drag3D, 'toast'>): void => {
   cancelFlight(s);
   s.cam.atOverview = false;
   if (FOR_PC.has(k) && serverInView()) {
-    flyToServer(s); // (the board, the chips and the door are a PC's)
+    serverKey(s, k, sayBy(s, lift)); // (the board, the chips and the door are the server's then)
   } else if (k === 'f') {
     flyToCpu(s);
   } else if (k === 'g') {
@@ -45,7 +55,7 @@ const viewKey = (s: Scope, k: string): void => {
 };
 
 /** The keys, on the window; the walk's too. */
-export function listenKeys(s: Scope): void {
+export function listenKeys(s: Scope, lift: Pick<Drag3D, 'toast'>): void {
   const onKey = (e: KeyboardEvent): void => {
     if (s.cam.menu) {
       return;
@@ -78,8 +88,9 @@ export function listenKeys(s: Scope): void {
       nextRackView(s);
       return;
     }
-    viewKey(s, k);
+    viewKey(s, k, lift);
   };
   globalThis.addEventListener('keydown', onKey);
+  listenEsc(s);
   listenWalk(s);
 }

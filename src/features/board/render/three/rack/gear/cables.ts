@@ -24,6 +24,12 @@ const MOST = { full: 12, half: 18, uplink: 40 } as const;
 /** How fast a swing dies (a second), how far a lead swings for a way of 1 a second (mm), and when it is at rest. */
 const SWING = { w: 7, reach: 9, rest: 0.05 } as const;
 
+/** How the arm and the power cords of the server `j` stand. */
+const cordKey = ({ cords }: leadTypes.LeadPose, j: number): string => {
+  const { aside = 0, off = [0, 0] } = cords?.[j] ?? {};
+  return `${aside} ${off.join(' ')}`;
+};
+
 /** The leads that can end at a socket of the room. */
 const ROOM: ReadonlySet<string> = new Set(['strip a', 'strip b', 'battery in', 'uplink']);
 
@@ -140,6 +146,9 @@ export class RackCables {
     };
     for (const [j, out] of pose.servers.entries()) {
       move(j, was.servers[j] ?? 0, out);
+      if (cordKey(was, j) !== cordKey(pose, j)) {
+        moved.add(j);
+      }
     }
     move('switch', was.switch, pose.switch);
     move('battery', was.battery, pose.battery);

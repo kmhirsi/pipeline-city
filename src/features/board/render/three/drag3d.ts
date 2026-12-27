@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the one gesture that all the pieces of `drag/` make */
 // Dragging parts in the 3D world (the 2D rules are in docs/render/interact.md, "Interaction"): a part from the inventory onto a socket, an installed
 // part back to the inventory shelf, a key to the USB port, a cable's plug in or out of its socket. A cable with a rig is held in the scene by the
 // plug hand (plughand3d.ts: the plug follows the pointer, slides in, pulls out); this keeps the gesture, the label and the messages (DOM). The
@@ -6,6 +7,7 @@ import { dragging, landing, overInventory } from '@/app/interaction';
 import { playCue } from '@/app/audio/engine';
 import { disconnectCable, snapshot } from '@/app/store';
 import { OUTSIDE } from '@/features/board/sim/cableList';
+import { liveRefusal } from './drag/device';
 import { finishHeld, finishPart } from './drag/finish';
 import { follow } from './drag/gesture';
 import type * as gestureTypes from './drag/gesture';
@@ -96,6 +98,17 @@ export class Drag3D {
     return socketOf(this.cur);
   }
 
+  /** The sockets that take the shelf part in the hand: the free ones, then the ones with a part to change. Empty: none is held, or it goes nowhere now. */
+  get takes(): readonly string[] {
+    const c = this.cur;
+    return c?.invId === undefined || c.why !== null ? [] : [...c.free, ...c.swap];
+  }
+
+  /** The part that was let go is on its own way in now (a server's, which no motion of the PC takes): the copy goes. */
+  arrived(): void {
+    this.env.carried.giveUp();
+  }
+
   /** The ids the scene should outline now. */
   targets(): string[] {
     return outlined(this.cur, snapshot.peek(), this.env.hand);
@@ -133,8 +146,9 @@ export class Drag3D {
     if (this.cur || !s) {
       return false;
     }
-    if (s.powered) {
-      this.toast('Power the machine off first: parts only come out while it is off.', e.clientX, e.clientY);
+    const why = s.powered ? liveRefusal(dev, s) : null;
+    if (why !== null) {
+      this.toast(why, e.clientX, e.clientY);
       return false;
     }
     this.cur = { dev, name: dev.name ?? dev.spec, osDrive: s.os?.deviceId === dev.id, over: null };
@@ -156,11 +170,13 @@ export class Drag3D {
       this.toast(refusal, e.clientX, e.clientY);
       return false;
     }
-    const live = Boolean(this.env.hand?.grab(kind, e.clientX, e.clientY));
-    if (!live && s.cables.find((c) => c.id === kind)?.connected === true) {
+    const live = Boolean(this.env.hand?.grab(kind, e.clientX, e.clientY)),
+      now = s.cables.find((c) => c.id === kind),
+      pulled = !live && now?.connected === true;
+    if (pulled) {
       disconnectCable(kind);
     }
-    this.cur = { cable: kind, name: `cable ${kind}`, live, over: null };
+    this.cur = { cable: kind, name: now?.name ?? `cable ${kind}`, live, pulled, over: null };
     dragging.value = { kind: 'cable', id: `cable.${kind}` };
     this.run({ id: e.pointerId, cx: e.clientX, cy: e.clientY, target: null });
     return true;

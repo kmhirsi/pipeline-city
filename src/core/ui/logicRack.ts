@@ -14,6 +14,19 @@ const GEAR: Readonly<Record<SnapGear['kind'], { title: string; plain: string }>>
   battery: { title: 'Battery supply', plain: 'It keeps the rack on when the power fails' },
   blank: { title: 'Blanking panel', plain: 'It closes an empty unit, so that the cold air goes through the servers' },
 };
+/** What a click opens on the server in view (`server.lid`; docs/render/rack.md "The hands"). */
+const OPENS: Readonly<Partial<Record<string, { title: string; plain: string }>>> = {
+  power: { title: 'Power button', plain: 'Click to start the server, or to switch it off' },
+  light: {
+    title: 'Find light',
+    plain: 'Click to switch it on or off: it shows which server you mean, at the front and the rear',
+  },
+  slide: { title: 'Handles', plain: 'Click to pull the server out on its rails, or to shut it and push it back (O)' },
+  lid: { title: 'Lid', plain: 'Click to slide the server out and take the lid off (O). The server can stay on' },
+  guide: { title: 'Air guide', plain: 'Click to lift it off the processors and the memory' },
+  riser: { title: 'Riser', plain: 'Click to lift it up with its cards, or to put it back' },
+  arm: { title: 'Cable arm', plain: 'Click to swing it aside: the supplies come out past it' },
+};
 const NAMES: Readonly<Record<SnapRack['id'], string>> = { half: 'Half rack', full: 'Full rack' };
 
 const ID = /^rack\.(?<rack>half|full)(?:\.u(?<unit>\d+))?$/u;
@@ -24,6 +37,10 @@ export function describeRack(
   site: SnapSite | undefined,
   machines: readonly MachineSummary[],
 ): { title: string; plain: string } | null {
+  const opens = id.startsWith('server.') ? OPENS[id.slice('server.'.length)] : undefined;
+  if (opens) {
+    return opens;
+  }
   const { rack: which, unit } = ID.exec(id)?.groups ?? {},
     rack = site?.racks.find((r) => r.id === which);
   if (!rack) {

@@ -49,7 +49,10 @@ export const txPin = (k: number): number => {
 
 const lane = (side: 'PER' | 'PET', k: number) => [`${side}${k}+`, `${side}${k}-`];
 const G = 'GND';
-/** Side A, pins 1 to 49 (an x8 edge; an x1 or x4 one stops at 18 or 32). */
+/** The lanes that an x16 edge has more than an x8 one: a ground at each side of a pair. */
+const upper = (side: 'PER' | 'PET'): string[] =>
+  [8, 9, 10, 11, 12, 13, 14, 15].flatMap((k) => [G, lane(side, k), G].flat());
+/** Side A, pins 1 to 82 (an x16 edge; an x1, x4 or x8 one stops at 18, 32 or 49). */
 const SIDE_A: readonly string[] = [
   'PRSNT1#',
   '+12V',
@@ -92,8 +95,10 @@ const SIDE_A: readonly string[] = [
   G,
   ...lane('PER', 7),
   G,
+  'RSVD',
+  ...upper('PER'),
 ];
-/** Side B, pins 1 to 49. */
+/** Side B, pins 1 to 82. */
 const SIDE_B: readonly string[] = [
   '+12V',
   '+12V',
@@ -135,7 +140,9 @@ const SIDE_B: readonly string[] = [
   ...lane('PET', 7),
   G,
   'PRSNT2#',
-  G,
+  ...upper('PET'),
+  'PRSNT2#',
+  'RSVD',
 ];
 
 /**

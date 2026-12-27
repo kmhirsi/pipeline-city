@@ -1,37 +1,42 @@
 import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
+import { serverSight } from '@/app/interaction';
 import { machinesView } from '@/app/machinesView';
 import { statusOverlay } from '@/app/statusOverlay';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import { gameMenuOpen } from '@/core/ui/state';
-import { badgesShow, keysShow, rackInView, statusView } from './statusView';
+import { badgesShow, keysShow, rackInView, rackMarks, statusView } from './statusView';
 
 const step = vi.hoisted(() => ({
   now: null as { value: string | null } | null,
-  rack: null as { value: string | null } | null,
+  rack: null as { value: 'here' | 'away' | null } | null,
 }));
 vi.mock(import('../viewStepNow'), () => {
-  const viewStep = signal<'room' | 'case' | 'board' | 'chip' | null>('room');
-  const rackStep = signal<'here' | 'away' | null>('away');
+  const viewStep = signal<'room' | 'case' | 'board' | 'chip' | null>('room'),
+    rackStep = signal<'here' | 'away' | null>(null);
   step.now = viewStep;
   step.rack = rackStep;
   return { viewStep, rackStep };
 });
+const atRack = (to: 'here' | 'away' | null): void => {
+  if (step.rack) {
+    step.rack.value = to;
+  }
+};
 const goTo = (to: string | null): void => {
   if (step.now) {
     step.now.value = to;
   }
 };
-const atRack = (to: string): void => {
-  if (step.rack) {
-    step.rack.value = to;
-  }
-};
+/** The marks on the parts, and those of the servers that are not in view. */
+const marks = (): boolean[] => [badgesShow.value, rackMarks.value];
 
 describe('when the Status overlay shows', () => {
   afterEach(() => {
     goTo('room');
+    atRack(null);
+    serverSight.value = null;
     statusOverlay.value = true;
     gameMenuOpen.value = false;
     for (const lens of [powerLens, airflowLens, networkLens, performanceLens]) {
@@ -59,6 +64,25 @@ describe('when the Status overlay shows', () => {
     powerLens.value = false;
     statusOverlay.value = false;
     expect(badgesShow.value).toBe(false);
+  });
+
+  it('marks the parts of a server at its rack, and the other servers from the room to its front and rear', () => {
+    expect(marks()).toStrictEqual([false, true]);
+    goTo(null);
+    expect(marks()).toStrictEqual([false, false]);
+    atRack('here');
+    expect(marks()).toStrictEqual([true, true]);
+    const seen = (['front', 'rear', 'open', 'cpu', 'cards'] as const).map((sight) => {
+      serverSight.value = sight;
+      return marks();
+    });
+    expect(seen).toStrictEqual([
+      [true, true],
+      [true, true],
+      [true, false],
+      [true, false],
+      [true, false],
+    ]);
   });
 
   it.each([

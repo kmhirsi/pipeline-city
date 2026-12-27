@@ -17,6 +17,8 @@ export interface LeadPose {
   servers: readonly number[];
   switch: number;
   battery: number;
+  /** Each server's cable arm (0 at its rear, 1 swung aside), and its power cords, the lower one first (0 in, 1 out of the inlet). None given: all at home. */
+  cords?: readonly { aside: number; off: readonly [number, number] }[];
 }
 interface LeadShape {
   /** Its corners (mm), each an arc (`bent`). The first and the last are where the plugs let go of it. */

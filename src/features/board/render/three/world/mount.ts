@@ -19,7 +19,7 @@ export async function mountBoard3d(host: HTMLElement): Promise<void> {
   await buildFirst(core, baked);
   const scope = openScope(core);
   const hands = openHands(scope);
-  listenKeys(scope);
+  listenKeys(scope, hands.lift);
   followPage(core);
   followGraphics(core);
   const w: World = { ...scope, hands, clock: newClock() };

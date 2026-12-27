@@ -89,37 +89,49 @@ function tray(g: Group, L: kitTypes.Looks): void {
   );
 }
 
-/** The sled behind the face: two side rails, a cross bar, the drive on its side with its connector to the rear. */
-function sled(L: kitTypes.Looks, { near, visual }: CaddyIn): Group {
-  const g = new Group(),
-    { hdd, label } = driveForm(visual),
-    drive = near ? driveNear(near, hdd, label) : sataDriveModel(hdd, label).root,
-    turned = new Group();
+/** The sled behind the face: two side rails, a cross bar, under a fast drive its tray. */
+function sled(L: kitTypes.Looks, visual?: string): Group {
+  const g = new Group();
   for (const y of [BAYS.y0 + 0.6, BAYS.y1 - 1.6]) {
     g.add(block({ x: [-HALF + 2, HALF - 2], y: [y, y + 1], z: [BACKPLANE_Z + 8, 0] }, L.bright));
   }
   g.add(block({ x: [-HALF + 1.4, -HALF + 2.2], y: [BAYS.y0 + 0.6, BAYS.y0 + 13], z: [BACKPLANE_Z + 12, 0] }, L.bright));
-  // (lying flat it is 69.85 across and 7 up: on its side its label looks east, its width stands in the bay)
-  turned.rotation.z = -Math.PI / 2;
-  turned.position.set(-mm(3.5), mm(BAYS.y0 + 72.4), mm(BACKPLANE_Z + 3.6));
-  turned.add(drive);
   if (isFastDrive(visual)) {
     tray(g, L);
   }
-  g.add(turned);
   return g;
 }
 
+/** The drive on its side, with its connector to the rear. */
+function driveOn({ near, visual }: CaddyIn): Group {
+  const { hdd, label } = driveForm(visual),
+    turned = new Group();
+  // (lying flat it is 69.85 across and 7 up: on its side its label looks east, its width stands in the bay)
+  turned.rotation.z = -Math.PI / 2;
+  turned.position.set(-mm(3.5), mm(BAYS.y0 + 72.4), mm(BACKPLANE_Z + 3.6));
+  turned.add(near ? driveNear(near, hdd, label) : settled(sataDriveModel(hdd, label).root));
+  return turned;
+}
+
+/** A caddy that moves, and the drive in it (not visible: the caddy of an empty bay). */
+export interface Caddy extends movingTypes.Part {
+  drive: Group;
+}
+
 /** The caddy of the bay `k`, in the server's frame. `near`: the drive shows its inside from near, as the PC's does. */
-export function caddy(k: number, L: kitTypes.Looks, drive: CaddyIn = {}): movingTypes.Part {
+export function caddy(k: number, L: kitTypes.Looks, which: CaddyIn = {}): Caddy {
   const root = new Group(),
-    body = settled(caddyFace(L)),
-    { lever, tab } = caddyLever(L, isFastDrive(drive.visual));
+    drive = driveOn(which),
+    held = new Group(),
+    { lever, tab } = caddyLever(L, isFastDrive(which.visual));
   root.name = `server caddy ${k}`;
   root.position.x = mm(BAY_X[k] ?? 0);
-  root.add(body, lever, drive.near ? sled(L, drive) : settled(sled(L, drive)));
-  return partOf(root, CADDY, {
-    anchors: [lever, tab],
+  // (the fade at the end of the way shows and hides all that is under `held`; whether there is a drive is `drive`'s own)
+  held.add(settled(caddyFace(L)), lever, settled(sled(L, which.visual)), drive);
+  root.add(held);
+  const part = partOf(root, CADDY, {
+    anchors: [lever, tab, drive],
+    fades: [held],
     place: (u) => {
       const p = moveAt(CADDY, u);
       tab.position.set(0, 0, -mm(1.1) * p.tab);
@@ -127,20 +139,36 @@ export function caddy(k: number, L: kitTypes.Looks, drive: CaddyIn = {}): moving
       root.position.z = mm(p.way);
     },
   });
+  return { ...part, drive };
 }
 
-/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives (`fast`, by bay) are a second set. A drive that moves takes its own out. */
+/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives are a second set. A drive that moves takes its own out. */
 export class Faces {
   readonly root = new Group();
-  private readonly sets: { bays: number[]; copies: Copies }[] = [];
+  private sets: { bays: number[]; copies: Copies }[] = [];
+  /** The bays whose own caddy is drawn. */
+  private readonly out = new Set<number>();
+  private stale = false;
 
-  constructor(L: kitTypes.Looks, fast: readonly boolean[] = []) {
+  /** `fast`, by bay: it has a fast drive. */
+  constructor(
+    private readonly L: kitTypes.Looks,
+    private readonly fast: boolean[] = [],
+  ) {
     this.root.name = 'server caddy faces';
+    this.lay();
+  }
+
+  private lay(): void {
+    for (const { copies } of this.sets) {
+      copies.dispose();
+    }
+    this.sets = [];
     for (const kind of [false, true]) {
-      const bays = [...BAY_X.keys()].filter((k) => (fast[k] ?? false) === kind);
+      const bays = [...BAY_X.keys()].filter((k) => (this.fast[k] ?? false) === kind);
       if (bays.length > 0) {
-        const one = caddyFace(L);
-        one.add(caddyLever(L, kind).lever);
+        const one = caddyFace(this.L);
+        one.add(caddyLever(this.L, kind).lever);
         const spots = bays.map((k) => new Matrix4().makeTranslation(mm(BAY_X[k] ?? 0), 0, 0)),
           copies = new Copies('server caddy faces of one kind', settled(one), spots);
         this.sets.push({ bays, copies });
@@ -149,12 +177,32 @@ export class Faces {
     }
   }
 
+  /** The bay `k` has a fast drive now, or another one. */
+  wear(k: number, fast: boolean): void {
+    if ((this.fast[k] ?? false) === fast) {
+      return;
+    }
+    this.fast[k] = fast;
+    this.lay();
+    for (const bay of this.out) {
+      this.show(bay, false);
+    }
+    this.stale = true;
+  }
+
   /** Did a face come or go since this was last asked. */
   moved(): boolean {
-    return this.sets.map(({ copies }) => copies.moved()).includes(true);
+    const was = this.stale;
+    this.stale = false;
+    return this.sets.map(({ copies }) => copies.moved()).includes(true) || was;
   }
 
   show(k: number, on: boolean): void {
+    if (on) {
+      this.out.delete(k);
+    } else {
+      this.out.add(k);
+    }
     for (const { bays, copies } of this.sets) {
       const n = bays.indexOf(k);
       if (n !== -1) {

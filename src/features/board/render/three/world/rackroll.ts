@@ -3,10 +3,11 @@ import { FLOOR_Y, RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { leadsOut } from './rackleads';
 import type { Core } from './world';
 
-/** How far the half rack is out from under the desk (0 to 1), and where it goes to. */
+/** How far the half rack is out from under the desk (0 to 1), and where it goes to; `rear`: the view stands at its rear (work there brings it out too: `rackhands.ts`). */
 export interface Roll {
   u: number;
   to: number;
+  rear: boolean;
 }
 
 /** The half rack where its roll has it, its leads still in their sockets. */

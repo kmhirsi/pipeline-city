@@ -2,6 +2,7 @@
 // method (see game.ts). What it reads (`recentPay`, `loadAvg`) is a meter of this session: not saved, and it changes nothing in the game.
 
 import { deviceSpec } from '../../features/board/sim';
+import { cordOf } from '../../features/board/sim/cableList';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
 import { siteWarnings } from '../../features/site/sim/siteWarnings';
@@ -67,7 +68,13 @@ function warningsOf(g: Game): MachineWarning[] {
 
 function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {
   const at = g.biz.site.racks.serverAt(g.id);
-  return at ? { rack: { id: at.rack, unit: at.gear.unit } } : {};
+  if (!at) {
+    return {};
+  }
+  const { devices, tier } = g.board,
+    parts = [`board=${tier}`, ...devices.map((d) => `${d.slot}=${d.spec}`)].join(' '),
+    loose = devices.filter((d) => d.slot.startsWith('psu-bay') && g.cables[cordOf(d.slot)] !== true);
+  return { rack: { id: at.rack, unit: at.gear.unit, parts, loose: loose.map((d) => d.slot) } };
 }
 
 export function machineSummary(this: Game): MachineSummary {

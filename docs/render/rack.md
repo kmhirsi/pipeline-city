@@ -20,7 +20,7 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 ## The half rack rolls out
 
 - `roll.ts` (pure): `rollAt(u)` gives its place for 0 (under the desk) to 1 (out). At 1 its rear is clear of the desk's front edge, with 55 cm behind it. The front castors climb the rug's edge, so it tilts a little on its way.
-- `held.racks.roll.to` is the one switch: set it to 0 or 1 and `world/rackroll.ts` moves the rack in `ROLL_S` seconds, while the game is paused too. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
+- `held.racks.roll.to` is the one switch: at 0 or 1 `world/rackroll.ts` moves the rack in `ROLL_S` seconds, while the game is paused too. The hands set it (`rollTo` in `world/rackhands.ts`): the rack rolls out for its rear (`roll.rear`) or for a supply, once all its servers are in. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
 - The sockets stay on the wall. `farther` gives their places as the rolled rack sees them, and `RackGear.reach` lays only the leads that go there.
 
 ## In the game
@@ -31,7 +31,7 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 - `switchOf` (`world/rackpower.ts`) gives the switch its lamps from `rackNet.switches[].ports`. `portsOf` (`gearstate.ts`) says which port each lead of a server ends in. The find light of a controller lights the blue lamps of its server.
 - An id under the pointer on an open server: a block of a die by the PC's own `Chips3D` (`RackLife.hitAt`), then what stands there (`world/pointer.ts`).
 - A server in view is never drawn as a PC: the view goes to its place in the rack (`world/serverflight.ts`).
-- The simulator does not say that a server is open. `Rack.pose` opens it; only the dev views call it.
+- The simulator does not say that a server is open. `Rack.pose` opens it; the player's hands call it ("The hands").
 
 ## Its shade and its light
 
@@ -73,6 +73,8 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 
 `tiers.ts` gives each part of the ladder its form by the part's `visual` key. `ServerFit.parts` (`ServerParts`) says which part stands in each place. A place with no key keeps the first model.
 
+In the game the looks come from `MachineSummary.rack.parts` (`board=tier`, then `slot=spec`). `HeldServer` gives each one to `Server.wearPart` or `Server.wearBoard` while the part is out of sight. `partwear.ts` then puts the other model in the place; the rest of the server stays as it is.
+
 | Part            | The first                          | The second                      | The third                                                       |
 | --------------- | ---------------------------------- | ------------------------------- | --------------------------------------------------------------- |
 | heatsink        | thick fins, wide gaps, no pipe     | thin fins, four pipes           | closer fins, six pipes, a copper chamber, a dark cover          |
@@ -102,6 +104,35 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 - `stepsBefore(step, chassis)`: all the steps before one. `inTheWay(pose, step, { k, chassis })`: those not done yet. `heldOpen(pose, step, chassis)`: what must go back first.
 - The two chassis differ in two steps. In the short one the riser comes out before the air guide, and a supply comes out past the cable arm. In the deep one the arm must go aside first.
 - The heatsink's screws come out 4, 3, 2, 1, as their printed numbers say (`SINK_UNDO`).
+
+## The hands
+
+In the game the player opens a server and changes its parts. Nothing else sets a pose there.
+
+- **`ServerHands`** (`hands.ts`, pure) brings a server from what the player sees (`shown`) to what the game has (`fit`), one movement at a time. It takes the order from `STEPS`, so nothing goes through another part. A movement that is called back turns round where it is, with its speed. A supply waits until the rack lets a person reach its rear (`Place.rear`).
+- **`HeldServer`** joins the hands to one model. It reads `MachineSummary.rack.parts` and `loose`. `wear(row, i, what)` puts another part on the model while nobody sees that place: **a new look of a part (a tier) goes there**.
+- **`ServerGrips`** (`grips.ts`) has an unseen box round each place. A box answers the pointer only when a hand can reach that place at this pose. Its id is the slot, or the device in it. What opens has the id `server.slide`, `server.lid`, `server.guide`, `server.riser` or `server.arm`. A plug has the PC's id, `cable.cord:psu-bay0`.
+- **`carrySeat`** (`carry.ts`) says how a part of the shelf hangs in the hand, and where its way in starts.
+- **`sightBox`** (`sights.ts`) gives the room of each view: `front`, `open`, `cpu`, `cards`, `rear`.
+- **`world/rackhands.ts`** (`RackHands`) is the one door for the world. `world/serverhands.ts` has the clicks and the keys, `world/serverdrag.ts` what a drag asks.
+
+What the player does:
+
+| Hand                                              | Result                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| click the ears, the lid, the air guide, the riser | it opens, and all that is in its way before it; a second click shuts it                                                         |
+| O                                                 | opens the server up to its lid, or shuts all of it                                                                              |
+| Esc                                               | takes the last step back; with all shut, the view goes back                                                                     |
+| drag a part from the shelf                        | the server opens for it and the view goes there; let go on the place, or anywhere on the server for the first free one          |
+| click a part, then drag it                        | it comes out and goes to the shelf. A drag on a part that is not picked moves the view (`world/press.ts`)                       |
+| click a loose plug, or drag it to its supply      | it goes in. To pull one out: click it, then drag it off                                                                         |
+| drag a supply, or a drive                         | from the rear and from the front, with the server shut. The half rack rolls out for the rear, and its servers go in before that |
+
+The front's two buttons work too: the power button starts the server or switches it off (`server.power`), the other one asks the controller for the find light (`server.light`).
+
+While the server runs, the lid and the rails move, and the drives, the fans, the supplies and the cords are free. The air guide, the riser, the processors, the memory and the cards refuse, with the reason (`STEPS.live`, `liveRefusal` in `drag/device.ts`). When the server starts, the guide and the riser go back by themselves.
+
+The marks of the Status overlay stand on the parts of the server in view. A server that is not in view has one mark at its place in the rack (`ui/alerts/rackAlerts.ts`). A click on it goes to that server.
 
 ## The movements
 

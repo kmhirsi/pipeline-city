@@ -47,6 +47,8 @@ export class ServerLights {
   private readonly power: number;
   private readonly find: number;
   private readonly health: number;
+  /** The bays with no drive: their lights stay out. */
+  bare: ReadonlySet<number> = new Set();
 
   constructor({ root, front, bays, tails }: Hosts) {
     const lamps = new Lamps(root, 2 * COUNTS.caddy + COUNTS.psu + COUNTS.fan + 3),
@@ -73,16 +75,22 @@ export class ServerLights {
     return this.lamps.mesh;
   }
 
-  /** The drive's or the supply's lights hang on its own model now. */
-  host(kind: 'drive' | 'supply', k: number, on: Group): void {
-    for (const i of kind === 'drive' ? (this.drive[k] ?? []) : [this.supply[k] ?? -1]) {
+  /** The lights of a drive, a supply or a fan hang on another model now. */
+  host(kind: 'drive' | 'supply' | 'fan', k: number, on: Object3D): void {
+    const lights = { drive: this.drive[k] ?? [], supply: [this.supply[k] ?? -1], fan: [this.fans[k] ?? -1] }[kind];
+    for (const i of lights) {
       this.lamps.move(i, on);
     }
   }
 
   /** The fans are built: a lamp on each, at the part given. */
   fansAt(lamps: readonly Object3D[]): void {
-    this.fans.push(...lamps.map((on) => this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] })));
+    if (this.fans.length === 0) {
+      this.fans.push(...lamps.map((on) => this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] })));
+    }
+    for (const [k, on] of lamps.entries()) {
+      this.host('fan', k, on);
+    }
   }
 
   follow(): void {
@@ -111,7 +119,7 @@ export class ServerLights {
   private drives(s: ServerState, beat: number): void {
     for (const [k, [power, work]] of this.drive.entries()) {
       const { failed = false, work: load = 0 } = s.drives[k] ?? {},
-        on = s.power === 'on',
+        on = s.power === 'on' && !this.bare.has(k),
         well = s.drives[k]?.worn === true ? 'wait' : 'ok';
       this.lamps.set(power, on ? (failed && 'bad') || well : 'off');
       this.lamps.set(work, calls('work', on && !failed && works(beat, k, load)));

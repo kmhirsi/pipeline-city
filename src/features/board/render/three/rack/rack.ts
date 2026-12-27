@@ -23,9 +23,10 @@ import type * as gearTypes from './gearlist';
 import type * as wiresTypes from './lens/wires';
 import { BESIDE, RACK, RACKS, mm, rackHeight } from './plan';
 import type * as planTypes from './plan';
-import { isShut } from './poses';
+import { isStill } from './poses';
 import type * as posesTypes from './poses';
-import { stand } from './seat';
+import { rearPoseOf } from './rearpose';
+import { holdsNow, stand } from './seat';
 import type * as seatTypes from './seat';
 import { setShade, shadeOf, shaded, shadedLooks } from './shade';
 import type * as shadeTypes from './shade';
@@ -170,7 +171,7 @@ export class Rack {
 
   /** The leads follow the servers; `dt`: the seconds since the last time, for their swing (0: they hang still). */
   private follow(dt = 0): void {
-    this.gear?.pose({ servers: this.servers.map((s) => s.out) }, dt);
+    this.gear?.pose(rearPoseOf(this.servers), dt);
   }
 
   /** The state of the server `k`, from the foot up (`state.ts`); the lights and the displays of the gear say what they all do. */
@@ -223,14 +224,14 @@ export class Rack {
     }
     const { server, mid } = seat.served,
       built = server.pose(to),
-      apart = !isShut(server.at),
+      apart = !isStill(server.at),
       moved = apart !== this.apart.has(server);
     if (apart) {
       this.apart.add(server);
     } else {
       this.apart.delete(server);
     }
-    seat.hold.visible = server.at.lid === 0;
+    holdsNow(this.seats);
     mid.position.z = mm(server.way / 2);
     if (built || moved) {
       this.settle();
@@ -240,6 +241,7 @@ export class Rack {
   /** `dt` seconds of the game go by. */
   frame(dt: number): void {
     this.t += dt;
+    holdsNow(this.seats);
     if (this.servers.map((s) => s.frame(dt)).includes(true)) {
       this.settle();
     }

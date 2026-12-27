@@ -108,8 +108,10 @@ export class Memory {
   /** In board space. */
   readonly root = new Group();
   /** The sticks at rest, by set. */
-  readonly rows: readonly Copies[];
-  private readonly sets: readonly StickSet[];
+  rows: readonly Copies[] = [];
+  private sets: readonly StickSet[] = [];
+  /** One finished stick of each kind, for the copies. */
+  private readonly models = new Map<string | undefined, threeTypes.Object3D>();
   private readonly own: (movingTypes.Part | null)[] = DIMMS.map(() => null);
   private readonly nears: readonly Near[];
   private at: readonly number[] = DIMMS.map(() => 0);
@@ -117,12 +119,7 @@ export class Memory {
   private readonly waits = new Map<number, () => boolean>();
 
   constructor(private readonly o: MemoryFit) {
-    this.sets = setsOf(o.visuals);
-    this.rows = this.sets.map(({ c, ks, visual }) => {
-      const from = DIMMS[0] ?? 0,
-        spots = ks.map((k) => new Matrix4().makeTranslation(mm((DIMMS[k] ?? 0) - from), 0, 0));
-      return new Copies(`server memory of ${c}`, settled(stick(0, visual).root), spots);
-    });
+    this.lay();
     this.nears = DIMMS.map((_, k) => {
       const { x, y, w, h } = dimmRect(k),
         low = new Vector3(x, -y - h, TOP_Z),
@@ -130,7 +127,31 @@ export class Memory {
       return new Near(this.root, new Box3(low, high), NEAR);
     });
     this.root.name = 'server memory';
+  }
+
+  /** The sets of copies, as the sticks are now. */
+  private lay(): void {
+    for (const r of this.rows) {
+      r.dispose();
+    }
+    this.sets = setsOf(this.o.visuals);
+    this.rows = this.sets.map(({ c, ks, visual }) => {
+      const from = DIMMS[0] ?? 0,
+        model = this.models.get(visual) ?? settled(stick(0, visual).root),
+        spots = ks.map((k) => new Matrix4().makeTranslation(mm((DIMMS[k] ?? 0) - from), 0, 0));
+      this.models.set(visual, model);
+      return new Copies(`server memory of ${c}`, model, spots);
+    });
     this.root.add(...this.rows.map((r) => r.root));
+  }
+
+  /** Another stick is in the socket `k` (`visuals` says which): the sets are laid again. */
+  wear(k: number): void {
+    this.own[k]?.root.removeFromParent();
+    this.own[k] = null;
+    this.waits.delete(k);
+    this.lay();
+    this.pose(this.at);
   }
 
   get parts(): readonly movingTypes.Part[] {

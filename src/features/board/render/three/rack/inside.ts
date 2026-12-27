@@ -3,6 +3,7 @@
 // supplies), and all that comes off, each part from its own file. It is built in steps: a server that starts to slide out builds it a little a picture.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { whole } from '@/core/render/three/steps';
 import type { CpuSpec } from '@/features/board/sim/specs';
 import type * as closeupTypes from '../showcase/closeup';
 import { laid } from './boardkit';
@@ -102,6 +103,37 @@ export class Inside {
         d.wear(cpu);
       }
     }
+  }
+
+  /** Another heatsink, fan or stick is in the place `k`, at the pose of its place. */
+  refit(
+    row: 'heatsink' | 'fan' | 'dimm',
+    k: number,
+    { L, visual }: { L: kitTypes.Looks; visual: string | undefined },
+  ): void {
+    const { parts, at } = this,
+      stand = <T extends movingTypes.Part>(list: T[], p: T): void => {
+        const was = list[k];
+        was?.root.parent?.add(p.root);
+        was?.root.removeFromParent();
+        list[k] = p;
+        p.pose(at?.[row][k] ?? 0);
+      };
+    if (row === 'dimm') {
+      parts.memory.wear(k);
+    } else if (row === 'fan') {
+      stand(parts.fan, fanModule(k, L, visual));
+    } else {
+      stand(parts.heatsink, heatsink(k, L, visual));
+      this.uncover();
+    }
+  }
+
+  /** Another board stands in it, with its sockets. */
+  reboard(o: mainboardTypes.WhichBoard, L: kitTypes.Looks): void {
+    const { shell } = this.parts;
+    shell.clear();
+    shell.add(whole(shellSteps(o, L)));
   }
 
   /** What turns by itself. */
