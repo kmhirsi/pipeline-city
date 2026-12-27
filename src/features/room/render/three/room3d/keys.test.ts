@@ -3,6 +3,7 @@ import { describe, expect, it, test } from 'vitest';
 import { CASE, MONITOR, setLayoutTier } from '@/features/board/render/layout/layout';
 import { CASE_FRONT } from '../roomplan';
 import { CARRY_S } from './carry';
+import { landingOf } from './heapkeys';
 import { keyInAir, mailStep, setKeys } from './keys';
 import { endsFrom, largestStep, logKey, nearest, placeOf, play, roomWith, wayIn } from './keys.testkit';
 import { PORT_END } from './portkey';
@@ -123,6 +124,16 @@ describe('a key that leaves the port', () => {
     expect(room.carries.map((c) => c.id)).toStrictEqual([2, 1]);
     expect(nearest(room)).toBeGreaterThan(500);
   });
+});
+
+test('a key in its letter is framed where it comes to lie, until it lies there', () => {
+  const { room, heap } = roomWith([logKey(1)]);
+  setKeys(room, [logKey(1), logKey(2)], null);
+  expect(landingOf(room, 1)).toBeNull();
+  const { x, y, z } = placeOf(room, heap, 2);
+  expect(landingOf(room, 2)).toStrictEqual({ x, y, z });
+  room.flights = [];
+  expect(landingOf(room, 2)).toBeNull();
 });
 
 test.each([

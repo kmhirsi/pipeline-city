@@ -75,6 +75,23 @@ export class PlayerBase {
     }, id);
   }
 
+  /**
+   * The anchor of `id` once it stands still (3 s at most): a player does not press on a thing while the camera still flies to it.
+   * @param {string} id
+   */
+  async settled(id) {
+    let a = await this.anchor(id);
+    for (let i = 0; i < 20; i++) {
+      await this.p.waitForTimeout(150);
+      const b = await this.anchor(id);
+      if (a && b && Math.hypot(a.x - b.x, a.y - b.y) < 1) {
+        return b;
+      }
+      a = b;
+    }
+    return a;
+  }
+
   async stepId() {
     return this.p.evaluate(() => {
       const card = document.querySelector('.tut');
@@ -185,7 +202,7 @@ export class PlayerBase {
    * @param {string} kind
    */
   async dragCable(kind) {
-    const a = await this.anchor(`cable.${kind}`);
+    const a = await this.settled(`cable.${kind}`);
     // (the plug's rectangle first, then its socket's: `__board.anchorsOf`, the dev hook)
     /** @type {unknown} */
     const t = await this.p.evaluate(`globalThis.__board?.anchorsOf(${JSON.stringify(`cable.${kind}`)})[1] ?? null`);

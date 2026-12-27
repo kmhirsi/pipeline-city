@@ -4,7 +4,7 @@ import { Box3 } from 'three';
 import { viewInset } from '@/app/hover';
 import type { FlyOpts } from '@/core/render/camera';
 import { lowerInBand } from '@/core/render/three/camera';
-import { boxesOf } from './anchors';
+import { restBoxesOf } from './anchors';
 import { flyTo } from './flights';
 import { windowFor } from './flyWindow';
 import { inFree, overview } from './view';
@@ -16,7 +16,7 @@ export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
   const box = new Box3();
   // a key shows with its port
   for (const i of id.startsWith('key:') ? [id, 'usb'] : [id]) {
-    for (const b of boxesOf(s, i)) {
+    for (const b of restBoxesOf(s, i)) {
       box.union(b);
     }
   }
