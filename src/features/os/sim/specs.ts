@@ -9,7 +9,9 @@ export interface OsSpec {
   id: string;
   tier: number;
   name: string;
-  /** One-line summary for the shop and tooltips. */
+  /** What it does better than the OS before it, in one line with a measured number (OS.md "What an OS earns"; `worth.test.ts` holds the order). */
+  gain: string;
+  /** What it is, for the shop and tooltips. */
   description: string;
   price: number;
   /** Installed RAM needed (bytes). */
@@ -41,6 +43,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     queueSlots: 4,
     fsTier: 1,
     visual: 'os-resident',
+    gain: 'The machine stays on and takes the next job by itself: no restart for each key.',
     description:
       'Single-task resident: boots once and stays running. Ingests client keys into a job queue and runs one program at a time.',
   },
@@ -56,6 +59,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     fsTier: 2,
     needsMmu: true,
     visual: 'os-coop',
+    gain: 'Earns about 10% more than OS 1 on one core and 60% more on two: the drive loads jobs by itself, and each core runs its own job.',
     description:
       'Virtual memory: every program runs in its own address space, claims memory as it touches it and cannot reach the OS. Needs a CPU with an MMU. Runs one program on each core, two at most: a second core runs a second program.',
   },
@@ -71,6 +75,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     fsTier: 3,
     needsMmu: true,
     visual: 'os-preempt',
+    gain: 'For two logical cores or more: earns about 15 to 40% more than OS 2 there, as short jobs no longer wait behind long ones. On one core it earns a little less.',
     description:
       'Preemptive scheduling: a timer interrupt shares each core between programs, up to four on one core and up to eight on a multicore CPU, each in its own address space. Needs a CPU with an MMU and 256K of RAM.',
   },
@@ -86,6 +91,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     fsTier: 4,
     needsMmu: true,
     visual: 'os-smp',
+    gain: 'Earns about 5 to 20% more than OS 3 on the server and HPC processors: one threaded job uses several cores at once.',
     description:
       'Preemptive scheduling on every logical core, and threaded programs: one program on several cores at once, with the threads kept on the cores they ran on. Needs a CPU with an MMU and 256K of RAM.',
   },

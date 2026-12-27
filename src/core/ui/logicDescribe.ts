@@ -20,7 +20,7 @@ function describeOs(id: string): regions.Description | null {
   const later = os.later === true ? ' Not available yet.' : '';
   return {
     title: os.name,
-    plain: `${os.description}${later}`,
+    plain: `${os.gain} ${os.description}${later}`,
     nerd: `tier ${os.tier} | needs ${os.minRamBytes / 1024}K RAM, ${os.diskBytes / 1024}K disk | ${os.programSlots} program slot(s), ${os.queueSlots} queue slots`,
   };
 }
