@@ -3,6 +3,7 @@
 import { Raycaster, Vector2, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
+import { caseOf } from '@/app/pcId';
 import { CASE } from '../../layout/layout';
 import type { Held } from './held';
 import { machineHeight, seenFrom } from './machineview';
@@ -60,6 +61,9 @@ export function nearest(held: Held, f: (spot: Vector3, box: Box) => number): num
 /** The height a view shows at the PC it is nearest to (`machineHeight`). */
 export const seenHeight = (held: Held, v: OrbitView): number =>
   nearest(held, (spot, box) => machineHeight(seenFrom(v, spot), box));
+
+/** The id that a hover and a click find on the case of the PC beside. */
+export const besideId = ({ other }: Held): string => caseOf(other?.id ?? 0);
 
 const RAY = new Raycaster(),
   AT = new Vector2();

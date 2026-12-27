@@ -5,18 +5,11 @@ import { INERT_REGIONS } from '@/app/hover';
 import { inView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
-import { besideHit } from './beside';
+import { besideHit, besideId } from './beside';
 import { TARGET_Z0 } from './consts';
 import { ndc, roots } from './anchors';
 import type { Scope } from './world';
 import type { At, Object3D } from './types';
-
-/** The hover id of a PC that is not in focus: its number after it. */
-const PC = 'pc:';
-export const pcId = (id: number): string => `${PC}${id}`;
-/** The PC that a hover id stands for, or null. */
-export const pcOf = (id: string | null): number | null =>
-  id?.startsWith(PC) === true ? Number(id.slice(PC.length)) : null;
 
 /** What the player's hand takes hold of: the surface's point (null: nothing of the room is there, the view is out of the window), and whether it is the machine's (`firm`). */
 interface Hold {
@@ -79,7 +72,7 @@ export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {
     return null; // (the PC in view does not stand yet: what shows is not what a command goes to)
   }
   if (overOther(s, { nx, ny })) {
-    return pcId(s.held.other?.id ?? 0);
+    return besideId(s.held);
   }
   const hit =
       s.live.chips.hitAt(s.stage.camera, s.stage.H, { x: nx, y: ny }) ??
@@ -92,3 +85,10 @@ export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {
   }
   return id !== null && id !== undefined && id !== '' && (raw || !INERT_REGIONS.has(id)) ? id : null;
 };
+
+/** How long (ms) after a change of focus a second click still belongs to the one that made it. */
+const SWAPPED_MS = 600;
+
+/** Is this the second click on the other PC? The first one chose it, and the view is on its way there. */
+export const chosePc = ({ held }: Scope, id: string | null): boolean =>
+  id === besideId(held) || performance.now() - held.swapAt < SWAPPED_MS;

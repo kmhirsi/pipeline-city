@@ -1,10 +1,10 @@
 // The frame's outline (board3d.ts): round the hovered, the selected and the tutorial's parts, and the sockets a drag can go in.
 import { hover, selected } from '@/app/hover';
 import { highlight } from '@/app/interaction';
+import { pcOf } from '@/app/pcId';
 import { findById, ownerOf } from '@/core/render/three/pick';
 import { outlinedNow } from '../partmotion';
 import { real, roots } from './anchors';
-import { pcOf } from './pointer';
 import type { World } from './world';
 
 /** The outline: the hovered part, the selected one and the tutorial's targets; none while a part moves (`moving`), as on Build my PC's stage. */

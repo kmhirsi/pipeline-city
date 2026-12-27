@@ -2,14 +2,12 @@
 import type { JSX } from 'preact';
 import { useMemo, useRef } from 'preact/hooks';
 import { focusMachine, machinesView } from '@/app/machinesView';
+import { caseOf } from '@/app/pcId';
 import { Icon } from '@/core/ui/kit/Icons';
 import { machineWord } from '@/core/ui/logicMachine';
 import type { MachineSummary } from '@/worker/protocol';
 import { otherPlace, tagPlace } from './statusPlace';
 import * as follow from './useFollow';
-
-/** The world id of the case of a machine that is not in view. While the room has no such case, the plate stands beside the tag. */
-const caseOf = (id: number): string => `case@${id}`;
 
 function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
   const box = useRef<HTMLButtonElement>(null);
@@ -17,6 +15,7 @@ function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
     () => (size, room) => {
       const at = follow.shownRect(caseOf(m.id)),
         tag = follow.placedBox('st-tag');
+      // (while the room has no such case, the plate stands beside the tag)
       if (at) {
         return tagPlace(at, size, room);
       }

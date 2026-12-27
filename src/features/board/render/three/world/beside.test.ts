@@ -2,10 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { machinesView, NO_MACHINES } from '@/app/machinesView';
+import { caseOf, pcOf } from '@/app/pcId';
+import { machineAccount } from '@/core/ui/testdata.fleet';
 import { setLayoutTier } from '../../layout/layout';
 import { besideFrame, besideHit, nearest } from './beside';
 import { twoPcs } from './pcs.testkit';
-import { pcId, pcOf } from './pointer';
 
 beforeEach(() => {
   setLayoutTier(2, 2);
@@ -35,7 +36,7 @@ describe('the pointer over the PC beside', () => {
   });
 
   it('is named by its number', () => {
-    expect([pcOf(pcId(2)), pcOf('cpu'), pcOf(null)]).toStrictEqual([2, null, null]);
+    expect([pcOf(caseOf(2)), pcOf('cpu'), pcOf(null)]).toStrictEqual([2, null, null]);
   });
 });
 
@@ -44,21 +45,7 @@ describe('a frame of the PC beside', () => {
     const { c, calls } = twoPcs();
     machinesView.value = {
       inView: 1,
-      machines: [
-        {
-          id: 2,
-          kind: 'pc',
-          name: 'PC 2',
-          powered: true,
-          phase: 'running',
-          programsPerMinute: 0,
-          incomePerMinute: 0,
-          load: 0,
-          wallW: 0,
-          clients: [],
-          warnings: [],
-        },
-      ],
+      machines: [machineAccount({ id: 2, powered: true, phase: 'running' })],
     };
     besideFrame(c.held, 0.1);
     expect(calls.two.frame).toHaveBeenCalledWith(expect.objectContaining({ powered: true, phase: 'running' }), {

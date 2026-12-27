@@ -2,9 +2,10 @@
 // anything else opens its card.
 import { selected } from '@/app/hover';
 import { focusMachine } from '@/app/machinesView';
+import { pcOf } from '@/app/pcId';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
-import { idAt, pcOf } from './pointer';
+import { idAt } from './pointer';
 import type { Core, Scope } from './world';
 import type { At } from './types';
 

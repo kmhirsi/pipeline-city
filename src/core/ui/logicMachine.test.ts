@@ -1,7 +1,7 @@
 // The words and the troubles of the machines that are not in view: from their short account only.
 import { describe, expect, it } from 'vitest';
 import type { MachineSummary, MachineWarning } from '@/worker/game/typesFleet';
-import { machineWord, newTroubles, troubleKeys } from './logicMachine';
+import { describeOther, machineWord, newTroubles, troubleKeys } from './logicMachine';
 import { machineAccount } from './testdata.fleet';
 
 const FAULT: MachineWarning = { kind: 'fault', text: 'out of memory' };
@@ -27,6 +27,13 @@ describe('the word of a machine out of view', () => {
   it('tells a machine without power from one that is off', () => {
     const cut = machine({ phase: 'off', warnings: [{ kind: 'power', text: 'the bill is not paid' }] });
     expect(machineWord(cut)).toMatchObject({ word: 'No power', tone: 'bad' });
+  });
+});
+
+describe('the tooltip of a case out of view', () => {
+  it('names the machine and what a click does, and nothing else in the room', () => {
+    expect(describeOther('case@2', [machine()])).toStrictEqual({ title: 'PC 2', plain: 'Running: click to go to it' });
+    expect(describeOther('case', [machine()])).toBeNull();
   });
 });
 

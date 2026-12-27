@@ -1,5 +1,6 @@
 // A machine that is not in view, in plain words. The page has its short account only (`MachineSummary`), not its snapshot: the tag of the machine in
 // view says more (`logicStatus.ts`).
+import { pcOf } from '../../app/pcId';
 import type { MachineSummary, MachineWarning } from '../../worker/game/typesFleet';
 import * as words from './logicPlain';
 
@@ -33,6 +34,15 @@ const PHASE_WORD: Record<MachineSummary['phase'], (m: MachineSummary) => words.P
 };
 
 export const machineWord = (m: MachineSummary): words.Plain => PHASE_WORD[m.phase](m);
+
+/** The tooltip of the case of a machine that is not in view: its name, and its state with what a click does. */
+export function describeOther(
+  id: string,
+  machines: readonly MachineSummary[],
+): { title: string; plain: string } | null {
+  const m = machines.find((x) => x.id === pcOf(id));
+  return m ? { title: m.name, plain: `${machineWord(m).word}: click to go to it` } : null;
+}
 
 /** What went wrong on a machine since the last look, once. */
 export interface Trouble {
