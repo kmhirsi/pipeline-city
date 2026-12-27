@@ -10,8 +10,8 @@ import { nth } from './keys';
 import { addRig } from './rigs';
 import type { MachineParts, Outside, RopeEnd, Seat, V3 } from './types';
 
-/** How the cord hangs from behind the stone to the inlet, high on the rear wall: enough of it for the plug to lie on the bench. */
-const HANG = { slack: 1.12, extra: 500, stiff: 0.6, n: 34 };
+/** How the cord hangs from behind the stone to the inlet, high on the rear wall: one round arc, short of the aloe beside it. */
+const HANG = { natural: true, handle: 0.8, slack: 1.01, stiff: 1, n: 24 };
 
 /** The PC's cord and its plug. `psu`, `visual`: the supply and its look; `inlet`: the face of its inlet. */
 export function benchMains(
@@ -27,7 +27,7 @@ export function benchMains(
     g = tag(new Group().add(benchRise(m, way, { id: 'pcmains', look: cord })), 'cable.pcmains'),
     from: RopeEnd = { at: bench.holes.pcmains, dir: [0, 1, 0] },
     seat: Seat = { at: inlet, axis: [-1, 0, 0] },
-    lead = cord.r * 4;
+    { r: lead } = cord;
   addRig(
     m,
     {

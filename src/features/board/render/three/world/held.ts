@@ -18,6 +18,8 @@ import type * as partplayTypes from './partplay';
 import type * as shellmoveTypes from './shellmove';
 import type * as linesTypes from './lines';
 import type * as pcsTypes from './pcs';
+import { newGlow } from './stillglow';
+import type * as stillglowTypes from './stillglow';
 import type { P3 } from './types';
 
 /** A case in the layout: its outside, and its inside (the board hangs at that one's corner). */
@@ -40,6 +42,8 @@ export interface Held {
   lines: linesTypes.Lines | null;
   /** The machine that has the pair of RGB lights now (`pclamps.ts`): the pair goes with the focus. */
   lamps: Machine3D | null;
+  /** The sheet of light in the case that has not that pair (`stillglow.ts`). */
+  glow: stillglowTypes.Glow;
   /** The tiers and the detail (`roomAt`) of the room's desk PC, and those of the PC in focus, whose layout it is. */
   roomKey: string;
   desk: pcsTypes.At | null;
@@ -108,6 +112,7 @@ export const newHeld = (): Held => ({
   coming: null,
   lines: null,
   lamps: null,
+  glow: newGlow(),
   roomKey: '',
   desk: null,
   at: null,

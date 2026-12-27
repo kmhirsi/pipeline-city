@@ -9,7 +9,7 @@ import type { Held } from './held';
 import { machineHeight, seenFrom } from './machineview';
 import { spotOf } from './pcs';
 import type * as pcsTypes from './pcs';
-import { lampStep } from './pclamps';
+import { rgbStep } from './pclamps';
 import type { Box, OrbitView } from './types';
 import type { Core } from './world';
 
@@ -42,7 +42,7 @@ function told(pc: pcsTypes.StillPc): pcsTypes.StillPc['s'] {
 
 /** One frame of `dt` seconds of the PC beside, and of the pair of RGB lights between the two. */
 export function besideFrame(held: Held, dt: number): void {
-  lampStep(held, dt);
+  rgbStep(held, dt);
   if (held.other) {
     held.other.m.frame(told(held.other), { dt });
   }

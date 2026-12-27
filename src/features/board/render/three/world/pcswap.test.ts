@@ -4,6 +4,7 @@ import { machinesView, NO_MACHINES } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
 import { lampStep } from './pclamps';
+import { glowStep } from './stillglow';
 import { atDesk, spotOf } from './pcs';
 import { twoPcs } from './pcs.testkit';
 import { followFocus } from './pcswap';
@@ -94,6 +95,29 @@ describe('the pair of lights', () => {
     expect([one.rgb.parent, two.rgb.parent, two.lampGain]).toStrictEqual([null, two.root, 0]);
     lampStep(c.held, 1);
     expect(two.lampGain).toBe(1);
+  });
+});
+
+describe('the glow of the PC without the lights', () => {
+  it('hangs in that PC only, and goes down and comes up with the pair', () => {
+    const { c, one, two, s2 } = twoPcs(),
+      { glow } = c.held;
+    c.held.lamps = one;
+    glowStep(c.held);
+    const still = glow.material.opacity;
+    expect([glow.parent, still > 0]).toStrictEqual([two.root, true]);
+    snapshot.value = s2;
+    view(2);
+    followFocus(c);
+    lampStep(c.held, 0.1);
+    glowStep(c.held);
+    expect(glow.parent).toBe(two.root);
+    expect(glow.material.opacity).toBeLessThan(still);
+    lampStep(c.held, 1);
+    lampStep(c.held, 0.1);
+    lampStep(c.held, 1);
+    glowStep(c.held);
+    expect([glow.parent, glow.material.opacity]).toStrictEqual([one.root, still]);
   });
 });
 

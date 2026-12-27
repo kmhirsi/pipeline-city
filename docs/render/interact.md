@@ -76,7 +76,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **The snapshot of the still PC** comes with `readMachine`, which does not change the focus. When the PC's plate changes (`machines`), the page asks again, at most each 1.5 s, and patches the still machine at its own layout (`atTiers`).
 - **The layout is global** and is the layout of the PC in focus. The room is always read at the layout of the PC on the desk (`atDesk`).
 - **The place.** `machine.root` stands at the bench's offset (`onBench`). The live layers and the overlays hang in `stage.place`, which follows the PC in focus; they work in the machine's own space, with the camera `stage.near`.
-- **One pair of lamps** goes with the focus (`pclamps.ts`): a new count of lights would compile every lit shader again. The RGB of the still PC is only emissive.
+- **One pair of lamps** goes with the focus (`pclamps.ts`): a new count of lights would compile every lit shader again. The RGB of the still PC is only emissive; `stillglow.ts` puts its colour on the case's far panel with one additive sheet, not a light.
 - **Ids** such as `dev12` can be the same on both PCs: look for one in one machine only. The whole other PC is `case@<id>` (`src/app/pcId.ts`); a click on it sends `focus`, and the camera flies there when its snapshot has come.
 - **A USB key** can go into the port of the PC that is not in focus (`keygrip.ts`, `otherPort`): `plugKey` names the machine.
 

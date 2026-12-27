@@ -2,6 +2,7 @@
 // again. A change of focus dims it in the old case, then it comes up in the new one; a case without it glows by its strips and rings alone.
 import type { Machine3D } from '../machine3d';
 import type { Held } from './held';
+import { glowStep } from './stillglow';
 
 /** Seconds the pair takes to go down, and to come up. */
 const DIM_S = 0.25;
@@ -33,4 +34,10 @@ export function lampStep(held: Held, dt: number): void {
   }
   m.lampGain = 0;
   lampsTo(held, m);
+}
+
+/** One frame of the cases' RGB light: the pair, and the glow in the case without it (`stillglow.ts`). */
+export function rgbStep(held: Held, dt: number): void {
+  lampStep(held, dt);
+  glowStep(held);
 }

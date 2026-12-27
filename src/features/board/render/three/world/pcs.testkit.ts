@@ -1,6 +1,6 @@
 // What the tests of the two PCs in the room share (`pcswap.test.ts`, `beside.test.ts`): a world of two machines that build nothing.
 import { assert, vi } from 'vitest';
-import { Box3, Group, Mesh, PointLight, Scene, Vector3 } from 'three';
+import { Box3, Color, Group, Mesh, PointLight, Scene, Vector3 } from 'three';
 import { snap } from '@/core/ui/testdata';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { machineKey } from '../machine3d';
@@ -37,6 +37,9 @@ function machine(own: ReturnType<typeof calls>, at = new Vector3()): Machine {
       caseBox: new Box3(new Vector3(0, 0, 0), new Vector3(1000, 1000, 500)),
       caseRoots: [new Mesh()],
       lampGain: 1,
+      accent: new Color(0x8b_5c_ff),
+      caseRgb: true,
+      button: { on: 1 },
       quiet: false,
       setLights: vi.fn<() => void>(),
       setOpen: vi.fn<() => void>(),
