@@ -228,6 +228,16 @@ What one PC does, shown at the PC in the room and case views. It is on by defaul
 - **Position** (`useFollow.ts`, `statusPlace.ts`): a transform per camera change, no render, nothing while the view is still. A box hides when it would cover a tutorial target, and goes under a message in the top lane.
 - **Phones** (390x844): the room view frames the monitor, so the overlay shows in the case view only: the tag as wide as the screen, the list over the case.
 
+## Several machines (`app/machinesView.ts`)
+
+With one machine nothing on the screen speaks of machines. From the second one (`several`):
+
+- **Which one**: the page holds the full snapshot of the machine in view (`inView`) and a `MachineSummary` of each. `focusMachine(id)` asks the sim; the view changes with the snapshot that comes back. A command goes to the machine in view (`forView`), unless it names one.
+- **Switch**: a click on a small plate (`status/OtherPcs.tsx`), the `M` key (`nextMachine`), or the buttons in the head of the Machine drawer (`MachineSwitch.tsx`: the board view and phones have no plates). A plate stands over the world id `case@<id>`; while the room has no such id, beside the tag.
+- **Names**: the Machine read-out carries the name of the machine in view. Power is the sum of all, as the bill is. The shelf, the shop, the drawer and the OS window name the machine they act on. Cash and the pay under it are of the whole business.
+- **Out of view**: a new trouble of another machine is a toast with its name and "Show it" (`logicMachine.ts` `newTroubles`, `toastState.ts`; the same one again after ten minutes of game time at the earliest). Its own sounds are silent (`audio/directorSnapshot.ts`); pay, clients and levels sound for every machine.
+- **Port table** (`features/network/ui/PortTable.tsx`, words in `portTableModel.ts`): five client types, each to one machine, with the state and the pay of the last minute of each machine, and what a machine lacks for a type (`MachineSummary.lacks`, `offline`). It opens from the router's card, the tag over the PC and the foot of the Machine drawer, once there is a router (`portTableReady`). The router reads ports only: no word may promise more.
+
 ## Alert marks (`features/board/ui/alerts`, `status.css`)
 
 A small badge at each part or socket that is at fault: amber when the machine runs badly, red when it does not start or breaks. The game (`GameBadges.tsx`, a part of the Status overlay) and Build my PC (`BuildBadges.tsx`) draw one component, `AlertBadges.tsx`. Each gives it a scene (the Performance overlay's `PerfScene`) and what a click does.

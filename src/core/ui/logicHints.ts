@@ -9,6 +9,8 @@ import { totalStalls } from './logicStats';
 export interface Hint {
   id: string;
   text: string;
+  /** The machine out of view that it speaks of: the toast can show it. */
+  machine?: number;
 }
 
 export const HINTS: Record<string, Hint> = {

@@ -5,7 +5,7 @@
 import { OooExecute } from './oooexecute';
 import type { Lane } from './ooolane';
 import { HIT_LAT, Os } from './ooostate';
-import { F, OP_LB, OP_LW, OP_SW, toInt32 } from './ops';
+import { F, FILL_BYTES, OP_FILL, OP_LB, OP_LW, OP_SW, toInt32 } from './ops';
 import { St } from './pool';
 import { Counter, SchedWhy } from './view';
 
@@ -14,6 +14,9 @@ function loadSize(op: number): number {
 }
 
 function storeSize(op: number): number {
+  if (op === OP_FILL) {
+    return FILL_BYTES;
+  }
   return op === OP_SW ? 4 : 1;
 }
 
@@ -105,7 +108,7 @@ export abstract class OooLoad extends OooExecute {
     if (!covers) {
       return this.mustWait(SchedWhy.Memory); // partial overlap: wait for the commit
     }
-    this.pool.res[s] = forwardedValue(op, this.pool.b[fwd] ?? 0, addr - sa);
+    this.pool.res[s] = forwardedValue(op, this.pool.b[fwd] ?? 0, (addr - sa) & 3); // every word of a filled line is the same
     this.bump(Counter.LoadForwards);
     return HIT_LAT;
   }

@@ -44,6 +44,7 @@ export const KEYS: readonly Row[] = [
   [['B'], 'Zoom to the board'],
   [['R', 'Home'], 'Back to the whole room'],
   [['O'], 'Open or close the side panel'],
+  [['M'], 'Show your next machine'],
   [['P'], 'Power overlay'],
   [['A'], 'Airflow overlay'],
   [['N'], 'Network overlay'],

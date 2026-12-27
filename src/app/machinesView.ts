@@ -38,6 +38,15 @@ export const nameInView = computed(
 /** Shows another machine. The view changes with the snapshot that the sim sends back, so a command never goes to a machine that is not on the screen. */
 export const focusMachine = (machine: number): simLink.Sent => simLink.send({ type: 'focus', machine });
 
+/** Shows the next machine in the order they were bought, and after the last one the first. With one machine it does nothing. */
+export function nextMachine(): void {
+  const { inView: id, machines } = machinesView.peek();
+  const next = machines[(machines.findIndex((m) => m.id === id) + 1) % machines.length];
+  if (next !== undefined && next.id !== id) {
+    focusMachine(next.id);
+  }
+}
+
 /** The message for the machine in view, unless it names one itself. */
 export function forView(m: ToSim): ToSim {
   const id = inView.peek();

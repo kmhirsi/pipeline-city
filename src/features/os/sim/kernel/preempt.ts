@@ -2,7 +2,7 @@
 
 import { preemptCtx } from './preempt.ctx';
 import { kdone3Asm, kfault3Asm } from './preempt.end';
-import { kpf3Asm, kpkillAsm, kpz4Asm } from './preempt.fault';
+import { kpf3Asm, kpkillAsm } from './preempt.fault';
 import { kallocNlAsm, kc1Asm, kfl1Asm } from './preempt.free';
 import { ktimerAsm } from './preempt.pick';
 import { kstRunAsm } from './preempt.run';
@@ -27,7 +27,6 @@ export function preemptive(o: PreemptOpts): string[] {
     ...kstRAsm(ctx),
     ...kstRunAsm(ctx),
     ...kpf3Asm(ctx),
-    ...kpz4Asm(ctx),
     ...kpkillAsm(ctx),
   ];
 }

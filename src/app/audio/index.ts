@@ -1,7 +1,9 @@
+/* oxlint-disable import/max-dependencies -- the one place that joins the director to the page's signals */
 // initAudio(): wired once from main.tsx. Unlock on the first gesture, load after `booted`, and the director follows each snapshot,
 // the clock (`readUi`) and the screen (`readScene`). The director also drives the ambience (ambience.ts).
 import { effect } from '@preact/signals';
 import { booted } from '../boot';
+import { inView } from '../machinesView';
 import { snapshot } from '../store';
 import { debugOn } from '../debugflag';
 import * as audioDirector from './director';
@@ -79,7 +81,7 @@ export function initAudio(
   effect(() => {
     const s = snapshot.value;
     if (s) {
-      director.onSnapshot(s);
+      director.onSnapshot(s, inView.peek()); // (the store sets both in one batch)
     } else {
       director.reset();
     }

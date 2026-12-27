@@ -43,7 +43,7 @@ const inputOf = (s: Snapshot): monitorTypes.MonitorInput => ({
   powered: s.powered,
   monitorLive: s.monitorLive,
   phase: s.phase,
-  postFailed: s.postFailed,
+  postFailed: s.postFailed || s.haltReason === 'crashed', // both leave their own text on the screen
   display: s.display,
 });
 

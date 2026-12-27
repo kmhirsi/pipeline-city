@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { inView, nameInView, several } from '@/app/machinesView';
 import { formatDrive, setDataReserve, setSpoolAlloc, snapshot } from '@/app/store';
 import { PanelHead, PanelTabs } from '@/core/ui/kit/Panel';
 import { closeOs, osOpen } from '@/core/ui/state';
@@ -14,6 +15,10 @@ import type * as osviews from './OsViews';
 
 /** The history of the graphs: kept while the window is closed, sampled only while it is open. */
 const history: ostabs.OsHistory = new Map();
+// (the graphs are of one machine)
+inView.subscribe(() => {
+  history.clear();
+});
 
 const actions: osviews.OsActions = {
   formatDrive: (id) => {
@@ -46,7 +51,7 @@ function OsHeader({ title, tab, setTab }: { title: string; tab: ostabs.OsTab; se
       <PanelHead
         icon="screen"
         title={title}
-        sub="What runs on the machine, and what it uses"
+        sub={`What runs on ${several.value ? nameInView.value : 'the machine'}, and what it uses`}
         closeLabel="Close OS window"
         onClose={closeOs}
       />

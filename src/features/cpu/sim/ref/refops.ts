@@ -88,6 +88,13 @@ export function memOp(
       mem.store8(addr, b);
       return null;
     }
+    case 'fill': {
+      const line = (addr & ~15) >>> 0; // the 16-byte line that holds the address
+      for (let k = 0; k < 16; k += 4) {
+        mem.store32(line + k, b);
+      }
+      return null;
+    }
     case 'amoadd':
     case 'amoswap': {
       return atomic(mem, i.name, { addr: a >>> 0, b });

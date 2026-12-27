@@ -57,7 +57,7 @@ export interface PickerLine {
 }
 
 export interface PickerAction {
-  id: 'power' | 'powerCycle' | 'plug' | 'eject' | 'uninstall' | 'uninstallOs' | 'formatDrive';
+  id: 'power' | 'powerCycle' | 'plug' | 'eject' | 'uninstall' | 'uninstallOs' | 'formatDrive' | 'ports';
   label: string;
   keyId?: number | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */

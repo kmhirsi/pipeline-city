@@ -42,6 +42,7 @@ export {
   setJobClasses,
   setJobKinds,
   setLevel,
+  setPort,
   setRamClock,
   setReputation,
   setSpoolAlloc,

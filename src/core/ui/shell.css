@@ -477,6 +477,68 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-ink);
 }
 
+/* A client paid: the sum drops out of the tab under the cash, stands, and goes; the cash is lit for as long. */
+.hs-cash {
+  position: relative;
+}
+
+.hs-cash .money {
+  transition: color var(--d-slow);
+}
+
+.hs-cash:has(.pay-pop) .money {
+  color: var(--c-ok);
+}
+
+.pay-pop {
+  position: absolute;
+  top: calc(100% + 0.37rem);
+  left: 0.432rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.432rem 0.803rem;
+  font: 600 1.73rem/1 var(--f-cond);
+  color: var(--c-ok);
+  background: var(--k-plate);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: pay-pop var(--d-hold) ease-out;
+}
+
+.pay-pop.late {
+  color: var(--k-gold);
+}
+
+.pay-pop small {
+  font: 500 0.864rem/1 var(--f-sans);
+  color: var(--k-ink);
+}
+
+@keyframes pay-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.9rem) scale(0.8);
+  }
+
+  7% {
+    opacity: 1;
+    transform: translateY(0.12rem) scale(1.08);
+  }
+
+  12%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+
+  94%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+  }
+}
+
 .hs-time .hs-val {
   font-family: var(--f-cond);
 }
@@ -765,6 +827,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
 .toast > .ico {
   color: var(--c-warn);
+}
+
+/* (it shows the machine that the toast speaks of) */
+#hud .toast > .toast-go {
+  padding: 0.45rem 0.6rem;
+  color: var(--k-cyan);
+  font-weight: 600;
 }
 
 /* stylelint-disable-next-line no-descending-specificity -- the earlier selector is the kit's segment (.k-seg): the two never match one element */

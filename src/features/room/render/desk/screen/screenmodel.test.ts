@@ -31,6 +31,9 @@ describe('screenModel, one screen for each state', () => {
     expect(halted).toMatchObject({ kind: 'firmware', title: 'NO BOOT MEDIA', progress: null });
     const failed = model({ phase: 'error', postFailed: true, os: null, display: 'POST FAILED: NO RAM' });
     expect(failed).toMatchObject({ title: 'POST FAILED', tone: 'bad', lines: ['NO RAM'] });
+    const stopped = 'MACHINE HALTED\n\nBAD ADDRESS';
+    const crashed = model({ phase: 'error', haltReason: 'crashed', os: null, display: stopped });
+    expect(crashed).toMatchObject({ title: 'MACHINE HALTED', tone: 'bad', lines: ['BAD ADDRESS'] });
   });
 
   it('shows the OS come up, then its desk', () => {
@@ -38,6 +41,9 @@ describe('screenModel, one screen for each state', () => {
     expect(model()).toMatchObject({ kind: 'os', status: 'RUNNING', head: 'fib' });
   });
 });
+
+/** What an idle machine's screen says with its network link in this state. */
+const idleSub = (state: string): string => desk(snap({ phase: 'idle-os', os: osOf([]), net: { state } })).sub;
 
 describe("the OS's desk", () => {
   it('counts the time of a program from the tick it was first seen, and forgets it when it stops', () => {
@@ -47,6 +53,14 @@ describe("the OS's desk", () => {
     const idle = snap({ baseTick: 230, phase: 'idle-os', os: osOf([]) });
     expect(desk(idle, memo).head).toBe('READY');
     expect(memo.started.size).toBe(0);
+  });
+
+  it('asks for a key when it is idle, and waits for jobs when they come over the network', () => {
+    expect([idleSub('no-device'), idleSub('link-up'), idleSub('saturated')]).toStrictEqual([
+      'INSERT A KEY',
+      'WAITING FOR A JOB',
+      'WAITING FOR A JOB',
+    ]);
   });
 
   it('names all the programs that share the CPU', () => {

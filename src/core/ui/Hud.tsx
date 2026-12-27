@@ -4,6 +4,7 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
+import { inView } from '../../app/machinesView';
 import { leaving, snapshot, starting } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
@@ -14,6 +15,7 @@ import { InventoryBar, InventoryPanel } from '../../features/economy/ui/shop/Inv
 import { LensBranch } from '../../features/economy/ui/shop/LensBranch';
 import { PickerCard } from '../../features/economy/ui/shop/PickerCard';
 import { OsModal } from '../../features/os/ui/OsPanel';
+import { PortTable } from '../../features/network/ui/PortTable';
 import { Tooltip } from './kit/Hover';
 import { Notice, Toasts } from './panels/Toasts';
 import { watchPanelCues } from './panelCues';
@@ -46,6 +48,8 @@ import './shell.css';
 import './status.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the Performance overlay (after status.css: it uses its boxes)
 import './perf.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of what shows with several machines (after shell.css: it uses its windows)
+import './fleet.css';
 
 type Snap = NonNullable<typeof snapshot.value>;
 
@@ -249,7 +253,8 @@ export function Hud(): JSX.Element {
       <LoadConfirm />
       <Controls />
       {leaving.value && <Starting text="Saving…" />}
-      <OsModal />
+      <OsModal key={inView.value} />
+      <PortTable />
       <AlmanacPanel />
       <LogPanel />
       <CrashPanel />

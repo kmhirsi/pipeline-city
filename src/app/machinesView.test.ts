@@ -1,7 +1,8 @@
 // The machine in view on the page: what the sim says, and where a command goes. No DOM: the worker is a stand-in.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snap } from '@/core/ui/testdata';
-import type { FromSim, MachineSummary, ToSim } from '@/worker/protocol';
+import { machineAccount } from '@/core/ui/testdata.fleet';
+import type { FromSim, ToSim } from '@/worker/protocol';
 import { booted } from './boot';
 import { selected } from './hover';
 import * as view from './machinesView';
@@ -22,23 +23,9 @@ class FakeWorker {
   }
 }
 
-const machine = (id: number): MachineSummary => ({
-  id,
-  kind: 'pc',
-  name: `PC ${id}`,
-  powered: true,
-  phase: 'running',
-  programsPerMinute: 0,
-  incomePerMinute: 0,
-  load: 0,
-  wallW: 0,
-  clients: [],
-  warnings: [],
-});
-
 /** The sim sends a snapshot of this machine, one of so many. */
 const shows = (id: number, count: number): void => {
-  const machines = Array.from({ length: count }, (_, i) => machine(i + 1));
+  const machines = Array.from({ length: count }, (_, i) => machineAccount({ id: i + 1 }));
   FakeWorker.last.onmessage?.({ data: { type: 'snapshot', snapshot: snap(), machine: id, machines } });
 };
 
@@ -70,6 +57,21 @@ describe('the machine in view', () => {
     expect(view.nameInView.value).toBe('PC 1');
     shows(2, 2);
     expect(view.nameInView.value).toBe('PC 2');
+  });
+
+  it('goes round with "next machine", and stays with one machine', () => {
+    shows(1, 1);
+    const before = FakeWorker.last.sent.length;
+    view.nextMachine();
+    expect(FakeWorker.last.sent).toHaveLength(before);
+    shows(1, 2);
+    view.nextMachine();
+    shows(2, 2);
+    view.nextMachine();
+    expect(FakeWorker.last.sent.slice(before)).toStrictEqual([
+      { type: 'focus', machine: 2 },
+      { type: 'focus', machine: 1 },
+    ]);
   });
 
   it('gets the commands while it shows; the speed is of the whole room', () => {

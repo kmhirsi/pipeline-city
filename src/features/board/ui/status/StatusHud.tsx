@@ -1,5 +1,6 @@
 // The Status overlay (docs/UI.md "Status overlay"): the tag over the PC, its warnings beside the case, their marks on the parts and the list of the USB keys.
 import type { JSX } from 'preact';
+import { inView } from '@/app/machinesView';
 import { KeyHeap } from '@/features/jobs/ui/KeyHeap';
 import type { Snapshot } from '@/worker/game/game';
 import { gameAlerts } from '../alerts/gameAlerts';
@@ -22,7 +23,9 @@ export function StatusHud({ s }: { s: Snapshot }): JSX.Element {
       <GameBadges alerts={alerts.marks} />
       {view !== null && (
         <div class="st-hud">
+          {/* (the question "Turn off?" and the open warnings are of one machine: the next one starts over) */}
           <PcBoxes
+            key={inView.value}
             s={s}
             alerts={alerts.list}
             anchor={CASE}

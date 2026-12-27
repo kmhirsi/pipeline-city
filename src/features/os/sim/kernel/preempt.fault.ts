@@ -1,25 +1,30 @@
 // The preemptive kernel: the page-fault handler (`kpf`) and the end of a killed program (`kpkill`).
 
 import { MMU_BASE, MMU_REG } from '@/core/sim/memmap';
-import { FRAME_END, PCB, PC_S3, PFSB } from './layout';
+import { CLUSTER_MAX_PRE, FAULT_RUNS, FMAP, FMAP_LAST, FRAME_END, HINT, PCB, PC_S3, PFSB } from './layout';
+import { clearPage } from './shared';
 import { secondary3 } from './smp3';
 import type { PreemptCtx } from './types';
 
-/** `preemptive`: the code from `kpf` on. */
-export const kpf3Asm = (ctx: PreemptCtx): string[] => {
-  const { smp, thr, KD, curp, pf, lockIn } = ctx;
+/** The owner word of a job's page without the slot: owner id = slot + 1, kind 1 (the program's own memory). */
+const PAGE_OWNER = 0x1_01;
+
+/** The registers the handler borrows, in the order of its scratch words. */
+const SAVED = ['ra', 'a0', 't0', 't1', 't2', 't3', 't4'];
+
+/** `preemptive`: the code from `kpf` on: the page that is missing, into t1, or the end of the program. */
+const kpfEntryAsm = (ctx: PreemptCtx): string[] => {
+  const { smp } = ctx;
   return [
-    // ---- kpf: a program touched a page that is not mapped: a frame for its heap, its big heap or its stack (and a level 2 table when that part of its space has none), or the end of the program ----
+    // ---- kpf: a program touched a page that is not mapped: frames for its heap, its big heap or its stack (and a level 2 table when that part of its space has none), or the end of the program ----
     ...(smp
       ? [
           'kpf:', // t0 = this core's block (the stub saved t0 in it); s3 keeps pointing at it
           `  sw s3, ${PC_S3}(t0)`,
           '  mv s3, t0',
-          ...['ra', 'a0', 't1', 't2', 't3', 't4'].map(
-            (r) => `  sw ${r}, ${4 * ['ra', 'a0', 't0', 't1', 't2', 't3', 't4'].indexOf(r)}(s3)`,
-          ),
+          ...SAVED.filter((r) => r !== 't0').map((r) => `  sw ${r}, ${4 * SAVED.indexOf(r)}(s3)`),
         ]
-      : ['kpf:', ...['ra', 'a0', 't0', 't1', 't2', 't3', 't4'].map((r, i) => `  sw ${r}, ${PFSB + 4 * i}(zero)`)]),
+      : ['kpf:', ...SAVED.map((r, i) => `  sw ${r}, ${PFSB + 4 * i}(zero)`)]),
     `  li t0, ${MMU_BASE}`,
     `  lw t1, ${MMU_REG.FAULT_CAUSE}(t0)`,
     '  li t2, 1',
@@ -37,6 +42,13 @@ export const kpf3Asm = (ctx: PreemptCtx): string[] => {
     `  li t2, ${FRAME_END}`,
     '  bge t1, t2, kpkill', // 0x100..0xfff: the big heap (virtual 0x10000 up)
     'kpok:',
+  ];
+};
+
+/** `preemptive`: the page's entry in its level 2 table, into t0; the table is made when that part of the space has none. */
+const kpfTableAsm = (ctx: PreemptCtx): string[] => {
+  const { thr, KD, curp, pf, lockIn } = ctx;
+  return [
     ...(thr ? lockIn('kpl0', ['t0', 't2', 't3']) : []), // OS 4: the threads of a job share its page tables, so one at a time
     `  sw t1, ${pf(32)}`,
     ...curp('t0', 't3'),
@@ -48,71 +60,146 @@ export const kpf3Asm = (ctx: PreemptCtx): string[] => {
     `  lw t4, ${PCB.TABLE}(t0)`,
     '  srli t2, t1, 6',
     '  slli t2, t2, 2',
-  ];
-};
-
-/** `preemptive`: the code from `kpz4` on. */
-export const kpz4Asm = (ctx: PreemptCtx): string[] => {
-  const { thr, pf } = ctx;
-  return [
     '  add t4, t4, t2', // this page's entry in the level 1 table
-    `  sw t4, ${pf(36)}`,
-    '  lw t2, 0(t4)',
-    '  andi t2, t2, 1',
-    '  bne t2, zero, kphave',
+    '  lw t0, 0(t4)',
+    '  bne t0, zero, kphave',
     '  addi a0, t3, 513', // a level 2 table: owner id, kind 2
     thr ? '  call kalloc_nl' : '  call kalloc',
     thr ? '  beq a0, zero, kpku' : '  beq a0, zero, kpkill',
-    '  slli t3, a0, 8',
-    '  addi t4, t3, 256',
-    'kpz4:',
-    '  sw zero, 0(t3)',
-    '  addi t3, t3, 4',
-    '  bne t3, t4, kpz4',
-    `  lw t0, ${pf(36)}`,
-    '  slli t3, a0, 8',
-    '  addi t3, t3, 1',
-    '  sw t3, 0(t0)',
-    'kphave:',
-    `  lw t0, ${pf(36)}`,
-    '  lw t0, 0(t0)',
-    '  srli t0, t0, 8',
-    '  slli t0, t0, 8',
+    '  slli t0, a0, 8',
+    ...clearPage('t0'),
+    '  addi t0, t0, 1',
+    '  sw t0, 0(t4)',
     `  lw t1, ${pf(32)}`,
-    '  andi t1, t1, 63',
-    '  slli t1, t1, 2',
-    '  add t0, t0, t1', // the page's entry in its level 2 table
+    'kphave:',
+    '  addi t0, t0, -1', // the level 2 table (its entry is its address with the valid bit)
+    '  andi t2, t1, 63',
+    '  slli t2, t2, 2',
+    '  add t0, t0, t2', // the page's entry in it
     `  sw t0, ${pf(40)}`,
-    ...(thr ? ['  lw t3, 0(t0)', '  andi t3, t3, 1', '  bne t3, zero, kpout'] : []), // another thread mapped this page while this one waited for the lock
-    `  lw t3, ${pf(28)}`,
-    '  addi a0, t3, 257', // the page itself: owner id, kind 1: the program's own memory
-    thr ? '  call kalloc_nl' : '  call kalloc',
-    thr ? '  beq a0, zero, kpku' : '  beq a0, zero, kpkill',
-    '  slli t3, a0, 8',
-    '  addi t4, t3, 256',
-    'kpz3:',
-    '  sw zero, 0(t3)',
-    '  addi t3, t3, 4',
-    '  bne t3, t4, kpz3',
-    `  lw t0, ${pf(40)}`,
+    ...(thr ? ['  lw t2, 0(t0)', '  bne t2, zero, kpout'] : []), // another thread mapped this page while this one waited for the lock
   ];
 };
+
+/**
+ * `preemptive`: how many pages this fault maps, by the rule of OS 2 (`pageFault` in paging.ts): twice as many as the last fault when the program goes on where that one ended,
+ * else one, up to `CLUSTER_MAX_PRE`, a quarter of the free frames and the end of the table. t1 = the page, t0 = its entry; leaves the end entry in t4 and the owner word in t3.
+ */
+const kpClusterAsm = (ctx: PreemptCtx): string[] => {
+  const { FREE, pf } = ctx;
+  return [
+    `  lw t3, ${pf(28)}`,
+    '  slli t3, t3, 2',
+    `  li t2, ${FAULT_RUNS}`,
+    '  add t3, t3, t2',
+    '  lw t4, 0(t3)', // the job's last fault: the page after its pages << 8, how many it asked for
+    '  li a0, 1',
+    '  srli t2, t4, 8',
+    '  bne t2, t1, kpc1',
+    '  andi t4, t4, 255',
+    '  slli a0, t4, 1',
+    `  li t2, ${CLUSTER_MAX_PRE}`,
+    '  bge t2, a0, kpc1',
+    '  mv a0, t2',
+    'kpc1:',
+    '  mv ra, a0',
+    `  lw t2, ${FREE}(zero)`,
+    '  srli t2, t2, 2',
+    '  bge t2, a0, kpc2',
+    '  mv a0, t2',
+    '  bne a0, zero, kpc2',
+    '  li a0, 1',
+    'kpc2:',
+    '  li t2, 64',
+    '  andi t4, t1, 63',
+    '  sub t2, t2, t4', // the pages left in this table
+    '  bge t2, a0, kpc3',
+    '  mv a0, t2',
+    'kpc3:',
+    '  slli t4, a0, 2',
+    '  add t4, t4, t0',
+    '  add t1, t1, a0',
+    '  slli t1, t1, 8',
+    '  or t1, t1, ra',
+    '  sw t1, 0(t3)',
+    `  lw t3, ${pf(28)}`,
+    `  addi t3, t3, ${PAGE_OWNER}`,
+  ];
+};
+
+/** `preemptive`: takes free frames in the order of the map, writes each into the job's list and its table, and clears it, in one walk under the lock. */
+const kpFramesAsm = (ctx: PreemptCtx): string[] => {
+  const { thr, FL, lockIn } = ctx;
+  return [
+    ...(thr ? [] : lockIn('kpl1', ['t1', 't2', 'a0'])),
+    '  andi t1, t3, 255',
+    '  slli t1, t1, 2',
+    `  lw a0, ${FL}(t1)`, // the job's newest frame
+    `  li t1, ${FMAP}`,
+    `  lw t2, ${HINT}(zero)`,
+    'kpl:',
+    '  lw ra, 0(t2)',
+    '  bne ra, zero, kpx', // not free
+    '  lw ra, 0(t0)',
+    '  bne ra, zero, kpe', // mapped already
+    '  slli ra, a0, 12',
+    '  or ra, ra, t3',
+    '  sw ra, 0(t2)', // the job's, with the frame it took before
+    '  sub ra, t2, t1',
+    '  srli a0, ra, 2',
+    '  slli ra, a0, 8',
+    ...clearPage('ra'),
+    '  addi ra, ra, 3', // the frame, valid and writable
+    '  sw ra, 0(t0)',
+    '  addi t0, t0, 4',
+    '  addi t2, t2, 4',
+    '  bne t0, t4, kpl',
+    '  j kpe',
+    'kpx:',
+    '  addi t2, t2, 4',
+    `  li ra, ${FMAP_LAST}`,
+    '  bne t2, ra, kpl',
+    'kpe:',
+  ];
+};
+
+/** `preemptive`: the job's list, the hint and the count of free frames after the walk, and back to the program (or its end, when there was no frame at all). */
+const kpfReturnAsm = (ctx: PreemptCtx): string[] => {
+  const { smp, thr, FL, FREE, pf, unlockIn } = ctx;
+  return [
+    `  sw t2, ${HINT}(zero)`,
+    '  andi t1, t3, 255',
+    '  slli t1, t1, 2',
+    `  sw a0, ${FL}(t1)`,
+    `  lw t1, ${pf(40)}`,
+    '  sub t1, t0, t1',
+    '  srli t1, t1, 2', // the pages mapped
+    `  lw t2, ${FREE}(zero)`,
+    '  sub t2, t2, t1',
+    `  sw t2, ${FREE}(zero)`,
+    ...(thr ? ['  beq t1, zero, kpku', 'kpout:'] : []),
+    ...unlockIn('t0'),
+    ...(thr ? [] : ['  beq t1, zero, kpkill']), // no frame at all
+    ...(smp
+      ? [...SAVED.map((r, i) => `  lw ${r}, ${4 * i}(s3)`), `  lw s3, ${PC_S3}(s3)`]
+      : SAVED.map((r, i) => `  lw ${r}, ${PFSB + 4 * i}(zero)`)),
+    '  iret',
+  ];
+};
+
+/** `preemptive`: the page-fault handler. */
+export const kpf3Asm = (ctx: PreemptCtx): string[] => [
+  ...kpfEntryAsm(ctx),
+  ...kpfTableAsm(ctx),
+  ...kpClusterAsm(ctx),
+  ...kpFramesAsm(ctx),
+  ...kpfReturnAsm(ctx),
+];
 
 /** `preemptive`: the code from `kpkill` on. */
 export const kpkillAsm = (ctx: PreemptCtx): string[] => {
   const { smp, thr, unlockIn } = ctx;
   return [
-    '  slli t3, a0, 8',
-    '  addi t3, t3, 3', // the frame, valid and writable
-    '  sw t3, 0(t0)',
-    ...(thr ? ['kpout:', ...unlockIn('t0')] : []),
-    ...(smp
-      ? [
-          ...['ra', 'a0', 't0', 't1', 't2', 't3', 't4'].map((r, i) => `  lw ${r}, ${4 * i}(s3)`),
-          `  lw s3, ${PC_S3}(s3)`,
-        ]
-      : ['ra', 'a0', 't0', 't1', 't2', 't3', 't4'].map((r, i) => `  lw ${r}, ${PFSB + 4 * i}(zero)`)),
-    '  iret',
     'kpkill:',
     '  j kfault',
     ...(thr ? ['kpku:', ...unlockIn('t0'), '  j kfault'] : []),

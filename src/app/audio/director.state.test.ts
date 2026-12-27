@@ -298,6 +298,32 @@ describe('the clock and the cues', () => {
   });
 });
 
+/** The cues of a note of machine 2 while this machine is in view. */
+const cuesInView = (machine: number, kind: string, text: string): string[] => {
+  const f = fakeSink();
+  const d = audioDirector.createDirector(f.sink);
+  d.onSnapshot(snap(), machine);
+  d.onSnapshot(snap({}, [{ ...note(1, kind, text), machine: 2 }]), machine);
+  return f.ids();
+};
+
+describe('several machines', () => {
+  it('a machine out of view is silent, and its money still sounds', () => {
+    expect(cuesInView(2, 'power', 'machine powered on')).toStrictEqual(['power_on']);
+    expect(cuesInView(1, 'power', 'machine powered on')).toStrictEqual([]);
+    expect(cuesInView(1, 'fault', 'the machine crashed and rebooted')).toStrictEqual([]);
+    expect(cuesInView(1, 'payout', 'paid $40')).toStrictEqual(['payout']);
+  });
+
+  it('a change of view plays nothing: the other machine was like that before', () => {
+    const f = fakeSink();
+    const d = audioDirector.createDirector(f.sink);
+    d.onSnapshot(snap({ net: { state: 'down' } }), 1);
+    d.onSnapshot(snap({ net: { state: 'link-up' }, phase: 'error' }), 2);
+    expect(f.ids()).toStrictEqual([]);
+  });
+});
+
 describe('the first snapshot, the first UI input and a reset', () => {
   it('the first snapshot plays no state cue, even if the state reads as a change', () => {
     const f = fakeSink();

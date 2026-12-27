@@ -5,7 +5,7 @@ import { MMU_BASE, MMU_SIZE } from '@/core/sim/memmap';
 import type { Lane } from './ooolane';
 import { OooSquash } from './ooosquash';
 import { countUp, Os } from './ooostate';
-import { F, OP_ECALL, OP_SW } from './ops';
+import { F, OP_ECALL } from './ops';
 import { CommitStall, Counter, OooPart, StageCode } from './view';
 
 export abstract class OooCommit extends OooSquash {
@@ -50,13 +50,13 @@ export abstract class OooCommit extends OooSquash {
     const s = L.rob[L.robHead] ?? 0;
     const id = this.slotId[s] ?? 0;
     const op = this.pool.op[s] ?? 0;
+    if (op === 0 && this.pool.fault[s] === 0) {
+      this.execute(s); // an illegal instruction reached commit: it is a fault now
+    }
     if ((this.pool.fault[s] ?? 0) !== 0) {
-      // A page fault, now known to be on the right path: it is the oldest of its thread, everything older has retired.
+      // A fault, now known to be on the right path: it is the oldest of its thread, everything older has retired.
       this.faultAtCommit(L, s, id);
       return false;
-    }
-    if (op === 0) {
-      this.execute(s); // an illegal instruction reached commit: this throws a RangeError
     }
     this.on(L.t);
     L.rob[L.robHead] = -1;
@@ -131,17 +131,11 @@ export abstract class OooCommit extends OooSquash {
 
   private commitStore(s: number): boolean {
     const addr = this.pool.addr[s] ?? 0;
-    const value = this.pool.b[s] ?? 0;
-    if (this.pool.op[s] === OP_SW) {
-      this.bus.store32(addr, value);
-    } else {
-      this.bus.store8(addr, value);
-    }
-    this.logMem(1, addr, value);
+    this.writeStore(this.pool.op[s] ?? 0, addr, this.pool.b[s] ?? 0);
     return (addr - MMU_BASE) >>> 0 < MMU_SIZE;
   }
 
-  /** The oldest instruction of a thread carries a page fault: it and everything younger in that thread are squashed (nothing of it has happened), the OS takes over. */
+  /** The oldest instruction of a thread carries a fault: it and everything younger in that thread are squashed (nothing of it has happened), the OS takes over. */
   private faultAtCommit(L: Lane, s: number, id: number): void {
     this.on(L.t);
     this.takeFault(s);

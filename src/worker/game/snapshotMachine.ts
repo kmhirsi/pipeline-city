@@ -144,7 +144,7 @@ export function statusPart(game: Game, at: { phase: Snapshot['phase']; jobs: gam
 
 function haltReasonOf(game: Game, phase: Snapshot['phase']): Snapshot['haltReason'] {
   if (phase !== 'halted') {
-    return null;
+    return phase === 'error' && game.halt !== null ? 'crashed' : null;
   }
   return game.pch.phase === PchPhase.Halted ? 'job-done' : 'no-boot-media';
 }

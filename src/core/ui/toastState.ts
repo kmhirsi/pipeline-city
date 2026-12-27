@@ -1,8 +1,10 @@
 // Hint toasts. Which hints were shown is kept per viewer. `state.ts` re-exports it.
 
 import { effect, signal } from '@preact/signals';
+import { machinesView } from '../../app/machinesView';
 import { snapshot } from '../../app/store';
 import * as logic from './logic';
+import { newTroubles, troubleKeys } from './logicMachine';
 import { tutorialStepActive } from './tutorialState';
 import { readStore, writeStore } from './viewerStore';
 
@@ -53,6 +55,32 @@ export function resetHints(): void {
   seen.clear();
   writeStore(HINTS_KEY, '[]');
 }
+
+/** A trouble that comes and goes speaks once in this many ticks (ten minutes of game time). */
+const AGAIN_TICKS = 600;
+let troubles: ReadonlySet<string> | null = null;
+const told = new Map<string, number>();
+
+/** The machine out of view that stops, burns or loses its network says so, with its name; the store sets both signals in one batch. */
+effect(() => {
+  const { machines, inView } = machinesView.value,
+    tick = snapshot.peek()?.baseTick ?? 0;
+  if (machines.length === 0) {
+    troubles = null; // (the next game's first account is old news)
+    told.clear();
+    return;
+  }
+  const fresh = troubles === null ? [] : newTroubles(troubles, machines, inView);
+  troubles = troubleKeys(machines);
+  for (const { machine, name, warning } of fresh) {
+    const id = `machine:${machine}:${warning.kind}`;
+    if (tick - (told.get(id) ?? -AGAIN_TICKS) >= AGAIN_TICKS) {
+      told.set(id, tick);
+      // (before the hints that wait: a trouble costs money now)
+      pump(toasts.peek(), [{ id, text: `${name}: ${warning.text}`, machine }, ...queued.peek()]);
+    }
+  }
+});
 
 effect(() => {
   const s = snapshot.value;

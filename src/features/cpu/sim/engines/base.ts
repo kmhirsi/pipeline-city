@@ -1,10 +1,25 @@
 // The execute and memory stages shared by the timed engines: EX semantics, the MEM step with its cache freeze, atomics, and retire.
 // The end of the class chain `EngineRoot` <- `EngineFetch` <- `EngineBase`, which the engines extend (#133).
 
-import { DEVICE_BASE } from '@/core/sim/memmap';
+import { DEVICE_BASE, VmFault } from '@/core/sim/memmap';
 import { Counter, Fate } from './view';
 import { Ev } from './events';
-import { F, F_MEM, OPF, OP_AMOADD, OP_ECALL, OP_IRET, OP_LB, OP_LW, OP_SW, alu, branchTaken, toInt32 } from './ops';
+import {
+  F,
+  F_MEM,
+  OPF,
+  FILL_BYTES,
+  OP_AMOADD,
+  OP_ECALL,
+  OP_FILL,
+  OP_IRET,
+  OP_LB,
+  OP_LW,
+  OP_SW,
+  alu,
+  branchTaken,
+  toInt32,
+} from './ops';
 import { St } from './pool';
 import { EngineFetch } from './fetch';
 
@@ -21,33 +36,22 @@ export abstract class EngineBase extends EngineFetch {
 
   /**
    * EX work for a decoded slot whose operands are in pool.a / pool.b: fills res and addr and returns the actual next pc.
-   * Throws RangeError for illegal instructions (only non-squashed ones ever get here).
+   * An instruction that cannot be done (no such instruction, a refused or a bad address) leaves its reason in pool.fault.
    */
   protected execute(s: number): number {
     const p = this.pool;
     const op = p.op[s] ?? 0;
     const pc = p.pc[s] ?? 0;
     if (op === 0) {
-      throw new RangeError(`illegal instruction 0x${(p.word[s] ?? 0).toString(16)} at pc=0x${pc.toString(16)}`);
+      this.fail(s, VmFault.Illegal, pc);
+      return pc;
     }
     const f = OPF[op] ?? 0;
     const a = p.a[s] ?? 0,
       b = p.b[s] ?? 0,
       imm = p.imm[s] ?? 0;
     if (f & F_MEM) {
-      const va = (a + imm) >>> 0;
-      p.addr[s] = va;
-      if (this.core.mmu.enabled && va < DEVICE_BASE) {
-        const fault = this.translate(va, (f & F.Store) !== 0, false);
-        if (fault) {
-          p.fault[s] = fault;
-          p.vaddr[s] = va;
-          p.addr[s] = 0xff_ff_ff_fc;
-        } // an address no load can use: younger loads wait for this store, which will fault at commit
-        else {
-          p.addr[s] = this.core.mmu.pa;
-        }
-      }
+      this.address(s, (op === OP_FILL ? (a + imm) & -FILL_BYTES : a + imm) >>> 0, f); // a fill's address is its line's
       return (pc + 4) >>> 0;
     }
     if (f & F.Branch) {
@@ -70,6 +74,38 @@ export abstract class EngineBase extends EngineFetch {
       p.res[s] = alu(p, s);
     }
     return (pc + 4) >>> 0;
+  }
+
+  /** The instruction in slot `s` cannot be done: its fault and the address it is about. */
+  private fail(s: number, fault: number, at: number): void {
+    this.pool.fault[s] = fault;
+    this.pool.vaddr[s] = at;
+  }
+
+  /** The physical address of a load, store or atomic at `va` into pool.addr, or its fault. */
+  private address(s: number, va: number, f: number): void {
+    const p = this.pool;
+    let fault: number = VmFault.None,
+      pa = va;
+    if (this.core.mmu.enabled && va < DEVICE_BASE) {
+      fault = this.translate(va, (f & F.Store) !== 0, false);
+      ({ pa } = this.core.mmu);
+    }
+    if (fault === VmFault.None && !this.reachable(p.op[s] ?? 0, pa, f)) {
+      fault = VmFault.Bus;
+    }
+    p.addr[s] = pa;
+    if (fault !== VmFault.None) {
+      this.fail(s, fault, va);
+      p.addr[s] = 0xff_ff_ff_fc; // an address no load can use: younger loads wait for this store, which will fault at commit
+    }
+  }
+
+  /** Whether RAM or a device answers the access at `pa`: an aligned word or a byte. An atomic and a fill take RAM only. */
+  private reachable(op: number, pa: number, f: number): boolean {
+    const ramOnly = (f & F.Amo) !== 0 || op === OP_FILL;
+    const bytes = ramOnly || op === OP_LW || op === OP_SW ? 4 : 1;
+    return pa < this.ramSize ? pa % bytes === 0 : !ramOnly && this.bus.answers(pa, bytes);
   }
 
   /**
@@ -112,10 +148,17 @@ export abstract class EngineBase extends EngineFetch {
     if (st & St.Started) {
       return;
     }
-    const addr = p.addr[s] ?? 0,
-      value = p.b[s] ?? 0;
     p.state[s] = St.Started | st;
-    if (op === OP_SW) {
+    this.writeStore(op, p.addr[s] ?? 0, p.b[s] ?? 0);
+  }
+
+  /** The write of a store: a byte, a word, or for `fill` the four words of the line that starts at `addr`. */
+  protected writeStore(op: number, addr: number, value: number): void {
+    if (op === OP_FILL) {
+      for (let k = 0; k < FILL_BYTES; k += 4) {
+        this.bus.store32(addr + k, value);
+      }
+    } else if (op === OP_SW) {
       this.bus.store32(addr, value);
     } else {
       this.bus.store8(addr, value);
@@ -180,7 +223,6 @@ export abstract class EngineBase extends EngineFetch {
     const p = this.pool,
       st = p.state[s] ?? 0;
     if (!(st & St.Started)) {
-      this.amoCheck(p.addr[s] ?? 0, p.pc[s] ?? 0);
       p.state[s] = St.Started | St.Missing | st;
       p.wait[s] = this.missCost(p.addr[s] ?? 0);
     }
@@ -196,15 +238,6 @@ export abstract class EngineBase extends EngineFetch {
     }
     this.amoApply(s);
     return true;
-  }
-
-  /** An atomic touches only a word-aligned word of RAM; anything else faults like a bad load. */
-  protected amoCheck(addr: number, pc: number): void {
-    if (addr % 4 !== 0 || addr + 4 > this.ramSize) {
-      throw new RangeError(
-        `atomic on 0x${addr.toString(16)}, not a word-aligned RAM address, at pc=0x${pc.toString(16)}`,
-      );
-    }
   }
 
   /** The read-modify-write itself: res = the old word, memory gets old + rs2 (amoadd) or rs2 (amoswap). */
