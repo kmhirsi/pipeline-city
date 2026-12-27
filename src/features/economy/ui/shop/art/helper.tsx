@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 
-/** The helper modules: a card on an mezzanine plug. The cache module carries four long memory chips and a small tag chip, the coprocessor one big square chip. */
+/** The helper modules: a card on a mezzanine plug. The cache module carries four long memory chips and a small tag chip, the coprocessor one big square chip. */
 export function HelperModule({ cache }: { cache: boolean }): JSX.Element {
   return (
     <>

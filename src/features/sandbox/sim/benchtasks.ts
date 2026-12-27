@@ -1,7 +1,7 @@
 // The benchmark's tasks: every program in the job almanac, and the drive test. Pure data, no `Game`: the screens that list the tasks (Build my PC) load this and
 // only this; the runner that plays them on a copy of the machine is `pcbench.ts`.
 //
-// A task is one kind of job (`JOB_DEX`: everyday, memory, network, trust, accelerators, high-performance) at one size. One more is not a job, the drive test: no job
+// A task is one kind of job (`JOB_DEX`: everyday, memory, calculation, network, trust, accelerators, high-performance) at one size. One more is not a job, the drive test: no job
 // reads a drive in place, so the runner drives the OS drive's port directly. Cloud-storage contracts are not programs and are not tasks.
 
 import type { Need } from '../../economy/sim/levels';
@@ -15,7 +15,7 @@ export interface BenchTask {
   /** The almanac's id (`fib`, `mandel`, `hpc-fft`), or `disk`. */
   id: string;
   name: string;
-  /** The almanac's group (`everyday`, `memory`, `network`, `trust`, `accel`, `hpc`) or `system`. */
+  /** The almanac's group (`everyday`, `memory`, `maths`, `network`, `trust`, `accel`, `hpc`) or `system`. */
   group: string;
   /** The generator template, or null for the drive test. */
   template: string | null;
