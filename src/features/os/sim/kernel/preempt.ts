@@ -72,9 +72,12 @@ const preemptCtx = (o: PreemptOpts): PreemptCtx => {
     FL,
     FREE: FL + FREE_FRAMES,
     curp: (rd: string, tmp: string): string[] => curpOf(smp, rd, tmp),
+    curpf: (rd: string): string[] => (smp ? [`  lw ${rd}, ${PC_CURP}(s3)`] : curpOf(smp, rd, rd)),
     pf: (off: number): string => (smp ? `${off}(s3)` : `${PFSB + off}(zero)`),
     lockIn: (tag: string, regs: readonly [string, string, string]): string[] => lockOf(smp, tag, regs),
     unlockIn: (a: string): string[] => (smp ? [`  li ${a}, ${LOCK3}`, `  sw zero, 0(${a})`] : []),
+    lock: smp ? ['  call klk'] : [],
+    unlock: smp ? ['  call kuk'] : [],
     nicKick,
     rowSave,
   };

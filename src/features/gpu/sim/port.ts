@@ -7,7 +7,16 @@
 // after the kernel halts. The instruction semantics and the cycle rule are the reference interpreter's (src/sim/ref/gpuref.ts): this
 // device steps that core, so it matches it by construction and the tests check the cycle counts against known runs.
 
-import { GPU_BASE, GPU_HOP_TICKS, GPU_MEM, GPU_REG, GPU_STRIDE, GpuFaultCode, GpuStatus } from '@/core/sim/memmap';
+import {
+  CardCmd,
+  GPU_BASE,
+  GPU_HOP_TICKS,
+  GPU_MEM,
+  GPU_REG,
+  GPU_STRIDE,
+  GpuFaultCode,
+  GpuStatus,
+} from '@/core/sim/memmap';
 import * as gpuSim from '.';
 import * as gpuref from './isa/ref';
 import * as portview from './portview';
@@ -25,6 +34,8 @@ export class GpuPort implements Device {
   readonly base: number;
   /** Starts stopped; the game sets the rate from the installed card's (throttled) clock. */
   readonly clock: Rate = { mul: 0, div: 1 };
+  /** The address space the OS gave the card to (`GPU_REG.OWNER`). */
+  owner = 0;
 
   private cfg: gpuSim.GpuConfig | null = null;
   private core: gpuSim.GpuEngine | null = null;
@@ -75,6 +86,7 @@ export class GpuPort implements Device {
     this.lastCycles = 0;
     this.trace = [];
     this.active = false;
+    this.owner = 0;
   }
 
   /** The card seen from outside, or null without one. Copies, so the snapshot never aliases the core's arrays. */
@@ -131,6 +143,7 @@ export class GpuPort implements Device {
       [GPU_REG.BANKS, this.cfg?.banks ?? 0],
       [GPU_REG.CYCLES, this.lastCycles],
       [GPU_REG.FAULT, this.fault],
+      [GPU_REG.OWNER, this.owner],
     ]);
     return words.get(reg) ?? 0;
   }
@@ -153,15 +166,21 @@ export class GpuPort implements Device {
       this.kernel = put(this.kernel);
     } else if (reg === GPU_REG.LANES) {
       this.lanes = put(this.lanes);
+    } else if (reg === GPU_REG.OWNER) {
+      this.owner = put(this.owner);
     } else if (reg === GPU_REG.CMD && off === reg) {
-      this.launch(val & 0xff); // fires on the low byte, after the other registers have landed
+      this.command(val & 0xff); // fires on the low byte, after the other registers have landed
     }
   }
 
-  private launch(cmd: number): void {
+  private command(cmd: number): void {
     const { core } = this;
+    if (cmd === CardCmd.Reset) {
+      this.phase = 'idle';
+      return;
+    }
     if (
-      cmd !== 1 ||
+      cmd !== CardCmd.Launch ||
       !core ||
       this.phase !== 'idle' ||
       this.kernel % 4 !== 0 ||

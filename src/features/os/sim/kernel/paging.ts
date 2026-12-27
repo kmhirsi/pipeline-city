@@ -2,6 +2,7 @@
 
 import { KSLOT, MMU_BASE, MMU_REG, PAGED_TABLES, PAGED_TABLES_BYTES, USER_BASE } from '@/core/sim/memmap';
 import { blockFault } from './blocks';
+import { cardFault2 } from './cards';
 import { ARENA1_END, BUMP1, CLUSTER_MAX, FRAME_END, KBUMP } from './layout';
 import { clearLines, clearPage, clearRow } from './shared';
 
@@ -129,6 +130,8 @@ interface PageFaultSpec {
   tbl: number;
   pfs: number;
   run: number;
+  /** The word with the slot of the core's job. */
+  cur: number;
   frames: Frames;
   /** The multicore image, and the core this handler is for. */
   smp: boolean;
@@ -137,7 +140,7 @@ interface PageFaultSpec {
 
 /** `pageFault`: the code from `kpf<tag>` on. */
 const pageFaultEntryAsm = (ctx: PageFaultSpec): string[] => {
-  const { tag, tbl, pfs, frames, run, smp, core } = ctx;
+  const { tag, tbl, pfs, frames, run, cur, smp, core } = ctx;
   return [
     `kpf${tag}:`,
     `  sw t0, ${pfs}(zero)`,
@@ -148,7 +151,9 @@ const pageFaultEntryAsm = (ctx: PageFaultSpec): string[] => {
     `  li t0, ${MMU_BASE}`,
     `  lw t1, ${MMU_REG.FAULT_CAUSE}(t0)`,
     '  li t2, 1',
-    '  bne t1, t2, kpkill', // only a missing page can be fixed
+    `  beq t1, t2, kpg${tag}`,
+    ...cardFault2({ tag, tbl, cur, smp, core, out: `kpx${tag}` }), // only a missing page or a card can be fixed
+    `kpg${tag}:`,
     `  lw t1, ${MMU_REG.FAULT_ADDR}(t0)`,
     '  srli t1, t1, 8', // the page number
     '  li t2, 64',

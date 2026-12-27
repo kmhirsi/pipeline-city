@@ -36,6 +36,8 @@ export class TpmPort extends TpmCore implements Device {
   readonly size = TPM_SIZE;
   /** Starts stopped; the game runs it on a fixed slow clock while a module is installed. */
   readonly clock: Rate = { mul: 0, div: 1 };
+  /** The bytes of `TPM_REG.CLOSE` written so far. */
+  private closing = 0;
 
   read(off: number): number {
     return (this.word(off & ~3) >>> (8 * (off & 3))) & 0xff;
@@ -73,10 +75,17 @@ export class TpmPort extends TpmCore implements Device {
   }
 
   write(off: number, val: number): void {
-    const l = this.locality(),
-      reg = off & ~3,
+    const reg = off & ~3,
       sh = 8 * (off & 3);
     const put = (old: number): number => ((old & ~(0xff << sh)) | ((val & 0xff) << sh)) >>> 0;
+    if (reg === TPM_REG.CLOSE) {
+      this.closing = put(this.closing);
+      if (sh === 24) {
+        this.close(this.closing === 0xff_ff_ff_ff ? -1 : this.closing);
+      }
+      return;
+    }
+    const l = this.locality();
     if (reg === TPM_REG.ARG0) {
       l.arg0 = put(l.arg0);
     } else if (reg === TPM_REG.ARG1) {
@@ -102,7 +111,6 @@ export class TpmPort extends TpmCore implements Device {
     l.done = false;
     l.fault = TpmFault.None;
     l.cmd = cmd;
-    l.core = this.bus?.core ?? 0;
     this.commands++;
     if (this.instant) {
       this.take(l);
@@ -179,10 +187,7 @@ export class TpmPort extends TpmCore implements Device {
         return TPM_SEAL_TICKS;
       }
       case TpmCmd.Protect: {
-        this.enterProtected(
-          { lo: at.arg0, hi: at.arg0 + 4 * at.arg1 },
-          { space: at.space, core: at.core, watch: !this.instant },
-        );
+        this.enterProtected({ lo: at.arg0, hi: at.arg0 + 4 * at.arg1 }, { space: at.space, watch: !this.instant });
         return 1;
       }
       default: {
@@ -195,10 +200,10 @@ export class TpmPort extends TpmCore implements Device {
     }
   }
 
-  /** One word of RAM at `addr`: virtual through the command's page table in a paged space (an unmapped word reads 0), else physical. */
+  /** One word of RAM at `addr`: virtual through the page table of the program that gave the command in a paged space (its core may run another by now; an unmapped word reads 0), else physical. */
   private wordAt(addr: number): number {
     if (this.at.space !== -1 && this.bus?.translate) {
-      const pa = this.bus.translate(this.at.core, addr);
+      const pa = this.bus.translate(this.at.space, addr);
       return pa < 0 ? 0 : this.physWord(pa);
     }
     return this.physWord(addr);
@@ -225,10 +230,33 @@ export class TpmPort extends TpmCore implements Device {
       this.finish();
       this.countDown(0);
       this.note(this.worked);
-      const next = [...this.localities.values()].find((l) => l.cmd !== 0);
-      if (next) {
-        this.take(next);
-      }
+      this.takeNext();
+    }
+  }
+
+  /** The command of another program that waits for the module, if there is one. */
+  private takeNext(): void {
+    const next = [...this.localities.values()].find((l) => l.cmd !== 0);
+    if (next) {
+      this.take(next);
+    }
+  }
+
+  /** The OS has ended the program of address space `space` (`TPM_REG.CLOSE`): the next one there finds the module as new. */
+  private close(space: number): void {
+    const l = this.localities.get(space);
+    if (!l) {
+      return;
+    }
+    this.localities.delete(space);
+    if (this.protectedSpace === space) {
+      this.leaveProtected();
+    }
+    if (this.phase !== 'idle' && this.at === l) {
+      this.phase = 'idle';
+      l.cmd = 0;
+      this.countDown(0);
+      this.takeNext();
     }
   }
 }

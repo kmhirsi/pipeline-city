@@ -11,6 +11,7 @@ import {
   MMU_REG,
   MPU_BASE,
   MPU_REG,
+  OS_HEADER,
   PAGED_HEAP,
   PAGED_SHIFT,
   PCH_BASE,
@@ -22,9 +23,9 @@ import {
 import { clearWords, copy, copyRow, ROW, status } from '../asmtext';
 import { C1BUSY, CUR, JT_TOP, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
 import { blockClean, blockRelease } from './blocks';
+import { cardRelease2, resetCards1 } from './cards';
 import { frames2, mapTables, pageFault } from './paging';
 import { preemptive } from './preempt';
-import { H } from './shared';
 import { secondary } from './smp2';
 import { ktimeoutAsm, watchStart, watchStop } from './watchdog';
 import type { SourceCtx } from './types';
@@ -77,7 +78,7 @@ export const kclrAsm = (ctx: SourceCtx): string[] => {
 
 /** `kernelSource`: the code from `kdone` on. */
 export const kdoneAsm = (ctx: SourceCtx): string[] => {
-  const { paged, smp } = ctx;
+  const { paged, smp, TBL } = ctx;
   return [
     '  jalr ra, t0, 0', // the job ends at the ROM done vector, which lands in kdone
 
@@ -99,7 +100,7 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
       : [`  addi t2, t0, ${PCH_RESULT_WORDS * 4}`, ...copy('kres', ['t0', 't1', 't2', 't3'])]),
     'kend0:', // the job in slot a0 has ended (`kfault` comes here too)
     ...(smp ? ['  call klock'] : []),
-    ...(paged ? blockRelease(0) : []),
+    ...(paged ? [...blockRelease(0), ...cardRelease2({ smp, core: 0, tbl: TBL })] : []),
     '  li t0, 4',
     `  sw t0, ${KSLOT.STATE}(a0)`,
     ...(smp ? ['  call kunlock'] : []),
@@ -117,6 +118,7 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
     `  li s0, ${PCH_BASE}`,
     `  li t0, ${KFAULTS}`,
     ...(smp ? ['  li t1, 1', '  amoadd t2, t1, (t0)'] : ['  lw t1, 0(t0)', '  addi t1, t1, 1', '  sw t1, 0(t0)']), // both cores count faults
+    ...(paged ? [] : resetCards1), // (after the count: `ktimeout` has written the other half of the word just before)
     `  li t0, ${CUR}`,
     '  lw a0, 0(t0)',
     `  addi t1, a0, ${KSLOT.RESULT}`,
@@ -171,7 +173,7 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
     '  bne t0, t4, rscan',
     ...(pre ? ['  bge a3, t4, 8', `  sw a3, ${JT_TOP}(zero)`] : []),
     `  beq t1, zero, ${idle}`, // nothing queued
-    `  lw a1, ${H('PROGRAM_SLOTS')}(s3)`,
+    `  lw a1, ${4 * OS_HEADER.PROGRAM_SLOTS}(s3)`,
     `  bge t3, a1, ${idleLoop}`, // every program slot is busy (never the case in v1: a job runs to completion)
     '  mv a0, t1',
     // the multicore OS 2: core 0 stays the kernel core (it can ingest and flash while a job runs), so a job goes to core 1 when that is free
@@ -224,7 +226,7 @@ export const tierTailAsm = (ctx: SourceCtx): string[] => {
       // 0x10000 up. Anything else (a page the program has no business with, a write to the OS, memory running out) ends the program like a protection fault.
       // A program that goes through its memory in order gets several pages a fault (`pageFault`).
       // The handler runs untranslated and gives the program its registers back, so the faulting instruction simply runs again.
-      ...pageFault({ tag: '', tbl: TBL, pfs: PFS, run: RUN, frames: frames2, smp, core: 0 }),
+      ...pageFault({ tag: '', tbl: TBL, pfs: PFS, run: RUN, cur: CUR, frames: frames2, smp, core: 0 }),
       ...(smp ? secondary() : []),
       ...blockClean(smp),
       'kpkill:',

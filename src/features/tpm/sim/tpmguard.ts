@@ -38,16 +38,13 @@ export abstract class TpmGuard {
     return this.range ? { ...this.range } : null;
   }
 
-  /** Guard `range` for the address space and core that asked; `watch` puts the check on the bus. */
-  protected enterProtected(
-    range: TpmRange,
-    { space, core, watch }: { space: number; core: number; watch: boolean },
-  ): void {
+  /** Guard `range` for the address space that asked; `watch` puts the check on the bus. */
+  protected enterProtected(range: TpmRange, { space, watch }: { space: number; watch: boolean }): void {
     this.range = range;
     this.protectedSpace = space;
     this.frames = null;
     if (space !== -1 && this.bus?.translate) {
-      this.resolve(core);
+      this.resolve();
     }
     if (watch && this.bus) {
       this.bus.guardSpace = space;
@@ -82,9 +79,8 @@ export abstract class TpmGuard {
       return 0;
     }
     // paged: the range is virtual, so test the frame; on a miss look again once, a page may have been mapped since Protect
-    // (the access comes from the guarded space, so the core serving it has the job's table)
     const inside = this.frames
-      ? this.frames.has(addr >>> 8) || this.resolve(must(this.bus, 'bus').core).has(addr >>> 8)
+      ? this.frames.has(addr >>> 8) || this.resolve().has(addr >>> 8)
       : addr >= r.lo && addr < r.hi;
     if (inside) {
       this.guardedAccesses++;
@@ -96,12 +92,12 @@ export abstract class TpmGuard {
     return -1;
   };
 
-  /** Resolve the virtual range page by page through `core`'s table into the physical frames it covers (unmapped pages are skipped), and keep the set. Page granular. */
-  private resolve(core: number): Set<number> {
+  /** Resolve the virtual range page by page through the table of the guarded space into the physical frames it covers (unmapped pages are skipped), and keep the set. Page granular. */
+  private resolve(): Set<number> {
     const r = must(this.range, 'guarded range'),
       frames = new Set<number>();
     for (let va = r.lo & ~255; va < r.hi; va += 256) {
-      const pa = must(this.bus, 'bus').translate?.(core, va) ?? -1;
+      const pa = must(this.bus, 'bus').translate?.(this.protectedSpace, va) ?? -1;
       if (pa >= 0) {
         frames.add(pa >>> 8);
       }

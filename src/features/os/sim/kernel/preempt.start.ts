@@ -2,7 +2,7 @@
 
 import { INTC_BASE, INTC_REG, KSLOT } from '@/core/sim/memmap';
 import { FAULT_RUNS, POOL3, REQUEUED, RUNNING, SETS_AT, SET_LOW, SET_OS, SET_OWNERS, TABLE_SETS } from './layout';
-import { clearPage, clearRow } from './shared';
+import { clearRow } from './shared';
 import type { PreemptCtx } from './types';
 
 /** The free 16K blocks a job must find when others run. */
@@ -12,7 +12,7 @@ const IMAGE = SET_LOW + 4 * 16;
 
 /** `kstart`: a0 = the slot. The size and the owner number of the program, and whether there is room for it. */
 const takeAsm = (ctx: PreemptCtx): string[] => {
-  const { KD, K, lockIn } = ctx;
+  const { KD, K, lock } = ctx;
   return [
     'kstart:',
     `  sw a0, ${K + 4}(zero)`,
@@ -33,7 +33,7 @@ const takeAsm = (ctx: PreemptCtx): string[] => {
     '  sw zero, 0(t2)', // no page fault yet
     `  li t2, ${INTC_BASE}`,
     `  sw zero, ${INTC_REG.CTRL}(t2)`,
-    ...lockIn('kst_k', ['t0', 't1', 't2']), // the frame map is taken in one go (a page fault would take frames too)
+    ...lock, // the frame map is taken in one go (a page fault would take frames too)
     // with other jobs running, a job waits for room: when the memory runs out in the middle of the jobs that run, they have to wait for each other
     `  lw t0, ${RUNNING}(zero)`,
     '  beq t0, zero, kst_m',
@@ -75,7 +75,7 @@ const tablesAsm = (ctx: PreemptCtx): string[] => {
 
 /** `kstart`: a frame for each page of the program; without enough of them the job stays queued. */
 const framesAsm = (ctx: PreemptCtx): string[] => {
-  const { K, unlockIn } = ctx;
+  const { K, unlock } = ctx;
   return [
     'kst_i:',
     `  lw t1, ${K + 20}(zero)`,
@@ -89,10 +89,10 @@ const framesAsm = (ctx: PreemptCtx): string[] => {
     '  addi s2, s2, 4',
     '  j kst_i',
     'kst_no:',
-    ...unlockIn('t0'),
+    ...unlock,
     '  j kst_q',
     'kst_fail:', // not enough memory: give back what was taken, the job stays queued
-    ...unlockIn('t0'),
+    ...unlock,
     'kst_full:',
     `  lw t1, ${K + 12}(zero)`,
     `  lw a1, ${K + 16}(zero)`,
@@ -104,7 +104,7 @@ const framesAsm = (ctx: PreemptCtx): string[] => {
     `  lw t3, ${RUNNING}(zero)`, // it is tried again when a job has ended
     '  j kidle',
     'kst_id:',
-    ...unlockIn('t0'),
+    ...unlock,
     `  li t2, ${INTC_BASE}`,
     '  li t0, 1',
     `  sw t0, ${INTC_REG.CTRL}(t2)`, // the rest may be interrupted
@@ -116,7 +116,7 @@ const loadAsm = (ctx: PreemptCtx): string[] => {
   const { K } = ctx;
   return [
     `  lw t0, ${K + 16}(zero)`,
-    ...clearPage('t0'),
+    '  call kclp',
     `  addi t1, t0, ${SET_LOW + 1}`,
     '  sw t1, 0(t0)',
     `  addi t1, t0, ${SET_OS + 1}`,

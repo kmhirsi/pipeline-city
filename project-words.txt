@@ -284,6 +284,7 @@ ctext
 ctitle
 ctop
 curp
+curpf
 cwid
 cwnd
 datapath
@@ -581,8 +582,12 @@ kbrn
 kbrx
 kbsm
 kbump
+kcard
+kclp
 kclr
 kcnt
+kcrg
+kcrn
 kdata
 kdispatch
 kcab

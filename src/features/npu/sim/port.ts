@@ -9,7 +9,7 @@
 //   Bias          1 + K
 //   Relu          2
 //   Layer         T x T output tiles, each T products at 2 + 3 K and a 2 + K bias / relu / store, T = n / K (what the tile ops above would cost)
-import { GpuStatus, NPU_BASE, NPU_DESC_WORDS, NPU_MEM, NPU_REG, NPU_STRIDE } from '@/core/sim/memmap';
+import { CardCmd, GpuStatus, NPU_BASE, NPU_DESC_WORDS, NPU_MEM, NPU_REG, NPU_STRIDE } from '@/core/sim/memmap';
 import type { Rate } from '@/core/sim/hw/clock';
 import type { Device } from '@/core/sim/hw/device';
 import { NpuCore } from './npucore';
@@ -30,6 +30,8 @@ export class NpuPort implements Device {
   readonly size = NPU_STRIDE;
   readonly base: number;
   readonly clock: Rate = { mul: 0, div: 1 };
+  /** The address space the OS gave the card to (`NPU_REG.OWNER`). */
+  owner = 0;
 
   private cfg: npucore.NpuConfig | null = null;
   private core: NpuCore | null = null;
@@ -76,6 +78,7 @@ export class NpuPort implements Device {
     this.flight.reset();
     this.descAt = 0;
     this.count = 0;
+    this.owner = 0;
     this.active = false;
     this.hostWrites = 0;
     this.hostReads = 0;
@@ -168,6 +171,9 @@ export class NpuPort implements Device {
       case NPU_REG.FAULT: {
         return this.flight.fault;
       }
+      case NPU_REG.OWNER: {
+        return this.owner;
+      }
       default: {
         return 0;
       }
@@ -195,8 +201,10 @@ export class NpuPort implements Device {
       this.descAt = putByte(this.descAt, sh, val);
     } else if (reg === NPU_REG.COUNT) {
       this.count = putByte(this.count, sh, val);
+    } else if (reg === NPU_REG.OWNER) {
+      this.owner = putByte(this.owner, sh, val);
     } else if (reg === NPU_REG.CMD && off === reg) {
-      this.launch(val & 0xff);
+      this.command(val & 0xff);
     }
   }
 
@@ -212,11 +220,15 @@ export class NpuPort implements Device {
     core.mem[o >>> 2] = putByte(core.mem[o >>> 2] ?? 0, 8 * (o & 3), val);
   }
 
-  private launch(cmd: number): void {
+  private command(cmd: number): void {
     const { core } = this;
+    if (cmd === CardCmd.Reset) {
+      this.flight.phase = 'idle';
+      return;
+    }
     const listWords = this.count * NPU_DESC_WORDS;
     if (
-      cmd !== 1 ||
+      cmd !== CardCmd.Launch ||
       !core ||
       this.isBusy ||
       this.count === 0 ||

@@ -49,8 +49,8 @@ export function checkFaults(this: Game): void {
   if (killed < this.mpuSeen) {
     this.mpuSeen = 0;
   }
-  if (killed === this.mpuSeen) {
-    return;
+  if (killed % KFAULT_LATE === this.mpuSeen % KFAULT_LATE) {
+    return; // (for a job past its limit the kernel writes the time-out first and the kill a moment later: it is read with the kill)
   }
   const late = Math.floor(killed / KFAULT_LATE) > Math.floor(this.mpuSeen / KFAULT_LATE);
   this.mpuSeen = killed;

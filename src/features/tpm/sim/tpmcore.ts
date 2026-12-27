@@ -18,7 +18,6 @@ const locality = (space: number): tpmtypes.TpmLocality => ({
   done: false,
   error: false,
   cmd: 0,
-  core: 0,
 });
 
 export class TpmCore extends TpmGuard {

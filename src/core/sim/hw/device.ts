@@ -11,6 +11,8 @@ export interface Device {
   tick: () => void;
   /** Clock settings; omit for a passive device. */
   readonly clock?: Rate;
+  /** A device that one program at a time may use (a card): the address space (its level 1 table) that has it, 0 for none. Omit for a device any program may touch. */
+  readonly owner?: number;
 }
 
 /** Plain byte storage mapped at a range (e.g. status registers). */

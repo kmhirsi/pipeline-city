@@ -9,6 +9,8 @@
 //   table entry:     bit 0 valid, bit 1 write, bit 2 execute, bits 8.. the frame (the physical address of the page or of the next table >> 8)
 //
 // A CPU without an MMU has `tlbEntries` 0: the unit is on the bus but cannot be switched on.
+//
+// A card (GPU, NPU) has an owner, the address space the OS gave it to: while the MMU is on, a load or a store to a card of another one is a fault too (`VmFault.Card`).
 
 import { MMU_BASE, MMU_REG, MMU_SIZE, DEVICE_BASE, PteBit, VmFault } from '@/core/sim/memmap';
 import type { Device } from '@/core/sim/hw/device';
@@ -37,6 +39,7 @@ export class Mmu implements Device {
   vector = 0;
   cause = 0;
   faultAddr = 0;
+  private faultCard = 0;
   /** Faults taken, TLB hits and misses since power-on. */
   faults = 0;
   hits = 0;
@@ -71,6 +74,7 @@ export class Mmu implements Device {
     this.vector = 0;
     this.cause = 0;
     this.faultAddr = 0;
+    this.faultCard = 0;
     this.faults = 0;
     this.hits = 0;
     this.misses = 0;
@@ -173,15 +177,15 @@ export class Mmu implements Device {
     return t;
   }
 
-  /** A translation without side effects (the die and the game read it): the physical address of `va`, or -1. */
-  peek(va: number): number {
+  /** A translation without side effects (the die, the game and the TPM read it): the physical address of `va` in the table on this core, or in another `table`; -1 without one. */
+  peek(va: number, table = this.table): number {
     if (va >= DEVICE_BASE) {
       return va;
     }
     if (va >>> VA_BITS !== 0) {
       return -1;
     }
-    const e1 = this.word((this.table + ((va >>> 14) & 63) * 4) >>> 0);
+    const e1 = this.word((table + ((va >>> 14) & 63) * 4) >>> 0);
     if (!(e1 & PteBit.Valid)) {
       return -1;
     }
@@ -192,10 +196,11 @@ export class Mmu implements Device {
     return e2 & PteBit.Valid ? ((e2 >>> 8) * 256 + (va & 255)) >>> 0 : -1;
   }
 
-  /** A fault is taken: record it for the OS. */
-  recordFault(cause: number, va: number): void {
+  /** A fault is taken: record it for the OS. `card`: the base of the card that refused the program, else 0. */
+  recordFault(cause: number, va: number, card = 0): void {
     this.cause = cause;
     this.faultAddr = va >>> 0;
+    this.faultCard = card;
     this.faults++;
   }
 
@@ -208,6 +213,7 @@ export class Mmu implements Device {
       [MMU_REG.FAULT_CAUSE]: this.cause,
       [MMU_REG.TLB_ENTRIES]: this.tlbEntries,
       [MMU_REG.FAULTS]: this.faults,
+      [MMU_REG.FAULT_CARD]: this.faultCard,
     };
     return values[off] ?? 0;
   }

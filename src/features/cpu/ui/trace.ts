@@ -31,6 +31,7 @@ const FAULT_NAME: Record<number, string> = {
   [VmFault.Range]: 'out of range',
   [VmFault.Illegal]: 'illegal instruction',
   [VmFault.Bus]: 'bad address',
+  [VmFault.Card]: 'asks for a card',
 };
 const ROW = {
   [RowOutcome.Hit]: 'row hit',

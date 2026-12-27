@@ -81,7 +81,7 @@ Boot header (block 0, words): magic `OVS1`, total blocks, queue slots, program s
 
 ## The kernel (`src/features/os/sim/kernel/`)
 
-The code is split by part: `index.ts` (the assembled images, `kernelImageFor`, `bootImage`), `source*.ts` (`kernelSource` and its parts), `preempt*.ts` (OS 3 and up), `paging.ts` (OS 2 tables and page faults), `smp2.ts` and `smp3.ts` (the other cores), `layout.ts` (the kernel's data in RAM), `shared.ts` (asm helpers) and `types.ts`.
+The code is split by part: `index.ts` (the assembled images, `kernelImageFor`, `bootImage`), `source*.ts` (`kernelSource` and its parts), `preempt*.ts` (OS 3 and up), `paging.ts` (OS 2 tables and page faults), `smp2.ts` and `smp3.ts` (the other cores), `layout.ts` (the kernel's data in RAM), `cards.ts` (the driver of the GPU and the NPU), `shared.ts` (asm helpers) and `types.ts`.
 
 Written in toy-ISA asm, assembled at import. The boot of OS 3 and 4 (`kmain`) comes last in the image and is used once: it may lie in the network card's area (`NICA`), which the resident part clears first. Vectors: `KERNEL_BASE+0` boot, `+4` job-done (the ROM epilogue jumps there when `OS_MODE` is set, so jobs still end with the usual jump to `ROM_DONE_VECTOR`). It keeps a **job table in RAM** at `KDATA_BASE` 0xE200: 16 slots (OS 3 and up: 56, at `JT_BASE`) of 64 bytes (`state, key id, length in words, spool block, 8 result words, sequence`). States: free (0), receiving (1, a network job whose segments are still coming in), queued (2), running (3), result (4), sending (5, a network result in the NIC's transmit ring). The key id of a network job has its top bit set (`NET_KEY`). Loop, forever:
 
@@ -197,7 +197,7 @@ A bit flip can turn a job into one that loops for ever. Every OS kills a job tha
 
 **OS 1 and 2** (`kernel/watchdog.ts`) set the interval timer to the limit when a job starts and take interrupts until it ends. The interrupt goes to `ktimeout`, which counts the timeout and falls into `kfault`. The handler never goes back to the job, so it saves nothing: OS 1 can do this too, after it switches the memory protection off. Each core of a dual core has its own timer.
 
-**OS 3 and 4** have the timer for the slices already, so `ktimer1` compares the slices a program has used (`PCB.USED`) with its limit. A job is charged for its own time only, not for the time it waits for a core. On OS 4 each thread is checked, and one timeout ends the job.
+**OS 3 and 4** have the timer for the slices already, so `ktimer1` compares the slices a program has used (`PCB.USED`) with its limit. A job is charged for its own time only, not for the time it waits for a core or a card. On OS 4 each thread is checked, and one timeout ends the job.
 
 **`KFAULTS`** counts all kills in the low 15 bits and the timeouts above them (`KFAULT_LATE` each), so the host can log the right reason.
 
@@ -217,6 +217,26 @@ A bit flip can turn a job into one that loops for ever. Every OS kills a job tha
 | OS 4, `cpu5s` and `cpu5h`, four jobs at once, with the hpc jobs | `db.index`         | over 5x               |
 
 **Tests:** `src/features/os/sim/watchdog.test.ts` (loops and honest jobs on every image), `src/features/economy/sim/jobLimit.test.ts` (the limit is at least three times the run, on the slowest PCs).
+
+## One card, one job
+
+A GPU or an NPU has one memory and one engine, and a program copies its code and its data in through the card window. Two jobs at once on one card overwrite each other: the card then computes the wrong answer and nothing notices. So the kernel is the driver of the cards (`kernel/cards.ts`), as a real OS is.
+
+- **One owner at a time.** A card has an `OWNER` register: the page table of the job that has it. The MMU stops a program that touches the card of another (`VmFault.Card`, `src/features/memory/VM.md`). A program asks for nothing: its first touch of a free card gives it the card.
+- **The next job sleeps** until the card is free. On OS 3 and 4 it waits as one waits for memory, and its core runs other programs. On a dual core with OS 2 the core parks until the IPI of the other one. The time asleep does not count for the watchdog.
+- **The end of a job, killed or not, resets the card** (`CardCmd.Reset`: the kernel on it stops) and gives it back. The end also closes the job's side of the TPM (`TPM_REG.CLOSE`). Only then does the memory of the job go to the next one.
+- **A job has one card.** One that asks for a second is killed, so two jobs never wait for each other. No honest job uses two.
+- **OS 1** has no MMU and runs one job at a time. It has no owners, but it resets all the cards and the TPM when it kills a job.
+- **The TPM is shared, not owned.** Each program has registers of its own there, and the module runs the commands one after the other. It reads the words through the page table of the program that asked, whatever its core runs by then.
+
+**The cost,** 24 seeds of 2,500 ticks. Before, the client paid for wrong answers too, and a kernel that a second job broke often ended early.
+
+| Level | PC                    | Paid before | Of it for wrong answers | Paid now | For wrong answers |
+| ----- | --------------------- | ----------- | ----------------------- | -------- | ----------------- |
+| 13    | OS 3, `cpu2d`, `ram5` | $64,621     | $5,171                  | $58,988  | $0                |
+| 14    | OS 4, `cpu5s`, `ram5` | $81,422     | $4,474                  | $74,081  | $0                |
+
+**Tests:** `src/features/os/sim/cards.test.ts` (four jobs on one card, a job killed while its card works, two cards for one job, the core that sleeps).
 
 ## What an OS earns
 

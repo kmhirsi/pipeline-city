@@ -20,12 +20,17 @@ export interface PreemptCtx extends PreemptOpts {
   FREE: number;
   /** The PCB of the context running on this core, into `rd` (`tmp` is clobbered; they may be the same register). */
   curp: (rd: string, tmp: string) => string[];
+  /** The same in the page-fault handler. */
+  curpf: (rd: string) => string[];
   /** The page-fault handler's scratch word `off`. */
   pf: (off: number) => string;
   /** The big kernel lock taken inline (clobbers the three registers). */
   lockIn: (tag: string, regs: readonly [string, string, string]) => string[];
   /** The big kernel lock given back (clobbers `a`). */
   unlockIn: (a: string) => string[];
+  /** The same by a call, which is shorter (`lock` clobbers ra and t1 to t3, `unlock` ra and t4). */
+  lock: readonly string[];
+  unlock: readonly string[];
   /** Tells the NIC driver when the job that ended is a network job. */
   nicKick: (tag: string) => string[];
   /** Saves the output row of the context in t0 into its PCB. */

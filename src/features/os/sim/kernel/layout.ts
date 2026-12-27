@@ -52,8 +52,10 @@ export const POOL = {
 } as const;
 /** The table: the state word of each 16K block of the 1 MiB a program can reach, by block number. */
 export const BLOCK_TABLE = POOL_AT + 32;
+/** The card (its base address) each core's job has, 0 for none (`cards.ts`). */
+export const CARDS2 = BLOCK_TABLE + 4 * 64;
 /** The end of the data of OS 2. */
-const KDATA_END = BLOCK_TABLE + 4 * 64;
+const KDATA_END = CARDS2 + 8;
 /** Core 1's arena: its page tables at the start, its kernel stack below the image, the image at virtual + `ARENA1_SHIFT`, heap frames from `ARENA1_HEAP` up to `ARENA1_END`. Needs 128K of RAM. */
 export const ARENA1 = 0x1_00_00;
 export const ARENA1_SHIFT = 0x1_00_00;
@@ -99,7 +101,11 @@ export const RUNNING = KDATA_BASE + 16;
 export const KTSB = KDATA_BASE + 64;
 /** OS 3 and up: the owner (job slot + 1) of each set of page tables, 0: free. */
 export const SET_OWNERS = KDATA_BASE + 96;
-/** OS 3 and up: the pool of 16K blocks (`preempt.blocks.ts`): the first and the last + 1 block's word in the table, how many are free, the block the kernel clears next and how far it is, whether a block became small frames, a saved return address, and whether a context waits for memory. */
+/** OS 3 and up: the card (its base address) of the job with each set of page tables, 0 for none (`cards.ts`). */
+export const CARD_OF = KDATA_BASE + 128;
+/** OS 3 and up: 1 while a context may wait for a card. */
+export const CARD_WAITS = KDATA_BASE + 160;
+/** OS 3 and up: the pool of 16K blocks (`preempt.blocks.ts`): the first and the last + 1 block's word in the table, how many are free, the block the kernel clears next and how far it is, whether a block became small frames, a saved return address, and whether a context waits for memory (1: only for a card that is free now). */
 export const POOL3 = {
   FIRST: KDATA_BASE + 32,
   END: KDATA_BASE + 36,
@@ -181,6 +187,8 @@ export const TABLE_SETS = 8;
 export const SET_BYTES = 0x4_00;
 export const SETS_AT = (FAULT_RUNS_END + SET_BYTES - 1) & ~(SET_BYTES - 1);
 export const SETS_END = SETS_AT + TABLE_SETS * SET_BYTES;
+/** The offset of a set's word in a list with one word for each set, when the register holds the address of the set >> 8. */
+export const ofSet = (list: number): number => list - (SETS_AT >> 8);
 /** The level 2 tables in a set. */
 export const SET_LOW = 0x1_00;
 export const SET_OS = 0x2_00;

@@ -30,9 +30,8 @@ export interface TpmLocality {
   fault: number;
   done: boolean;
   error: boolean;
-  /** The command that runs or waits (0: none), and the core that wrote it: its page table resolves the command's virtual addresses. */
+  /** The command that runs or waits (0: none). */
   cmd: number;
-  core: number;
 }
 
 export type TpmPhase = 'idle' | 'in' | 'work' | 'out';
