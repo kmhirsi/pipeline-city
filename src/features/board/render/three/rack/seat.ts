@@ -10,13 +10,14 @@ import type * as kitTypes from './kit';
 import { EARS, RACK, SERVER, UNIT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
 import { Server } from './server';
+import type * as serverTypes from './server';
 
 export interface Seat {
   gear: gearTypes.Gear;
   /** In the rack, at the device's ears: its lowest unit's foot, the posts' face. */
   root: Group;
-  /** A server, its chassis, and its slides' middle halves: they come out half its way. */
-  served: { server: Server; mid: Group; chassis: planTypes.Chassis } | null;
+  /** A server, and its slides' middle halves: they come out half its way. */
+  served: { server: Server; mid: Group } | null;
   /** The unseen box that answers the pointer for it; out of the way while a server is open. */
   hold: threeTypes.Object3D;
 }
@@ -48,23 +49,31 @@ const DEEP: Readonly<Record<Exclude<gearTypes.GearKind, 'server'>, readonly [num
   blank: [-5, 5],
 };
 
+/** The rack a device goes in, its materials, and what a server is built with (its cards; `server.ts`). */
+interface Into {
+  plan: planTypes.RackPlan;
+  L: kitTypes.Looks;
+  fit: serverTypes.ServerFit;
+}
+
 /** A server of the list on its slides, at its units, with its shapes from afar on it (`farShape`). */
-function served(gear: gearTypes.Gear, plan: planTypes.RackPlan, L: kitTypes.Looks): Seat {
+function served(gear: gearTypes.Gear, { plan, L, fit }: Into): Seat {
   const chassis = gear.chassis ?? plan.chassis,
-    server = new Server(L, chassis),
+    server = new Server(L, chassis, fit),
     root = new Group();
   root.add(server.root);
   const mid = slides(root, plan.rail, L);
   setFar(root);
   const hold = holdDevice(root, server.root);
   root.position.set(0, mm(unitY(gear.unit) + 0.8), mm(plan.rail));
-  return { gear, root, hold, served: { server, mid, chassis } };
+  return { gear, root, hold, served: { server, mid } };
 }
 
 /** The place of a device of the list: a server is built here, all else is the gear's (`gear/gear.ts`) and has only the box that answers for it. */
-export function stand(gear: gearTypes.Gear, plan: planTypes.RackPlan, L: kitTypes.Looks): Seat {
+export function stand(gear: gearTypes.Gear, into: Into): Seat {
+  const { plan } = into;
   if (gear.kind === 'server') {
-    return served(gear, plan, L);
+    return served(gear, into);
   }
   const root = new Group(),
     half = EARS.w / 2,

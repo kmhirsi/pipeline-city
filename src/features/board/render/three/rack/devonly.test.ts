@@ -22,7 +22,7 @@ describe('the rack costs nothing until it stands', () => {
     expect(users(/^import (?!type|\{ CHASSIS \} from).*from '\.\.\/rack\//mu)).not.toContain('site.ts');
     expect(users(/three\/rack\//u)).toStrictEqual([]);
     expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['racks.ts']);
-    expect(users(/from '.*\/rackmodels'/u)).toStrictEqual([]);
+    expect(users(/^import (?!type).*from '.*\/rackmodels'/mu)).toStrictEqual([]);
   });
 
   it('the dev files load on demand, after the DEV gate', () => {

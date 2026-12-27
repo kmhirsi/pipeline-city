@@ -30,7 +30,7 @@ export function shareAt(ms: number, sec: number): number {
 
 interface Shown {
   gear: RackGear;
-  servers: readonly { slide: (rail: number, out: number) => void; run: (t: number, on: boolean) => void }[];
+  servers: readonly Server[];
   play: playTypes.GearPlay;
 }
 /** Sets the gear at the time `ms`. */
@@ -42,7 +42,7 @@ function draw({ gear, servers, play }: Shown, ms: number, dt: number): void {
   gear.pose(pose, held === null ? dt : 0);
   gear.run(ms / 1000);
   for (const [j, s] of servers.entries()) {
-    s.slide(gear.plan.rack.rail, pose.servers?.[j] ?? 0);
+    s.pose({ slide: pose.servers?.[j] ?? 0 });
     s.run(ms / 1000, true);
   }
 }
@@ -83,11 +83,11 @@ function player(root: Group, show: Shown): void {
 /** The gear of `plan`, playing; `rack`: in its frame, with its servers. */
 function shown(plan: layoutTypes.GearPlan, rack: boolean): Group {
   const root = new Group(),
-    gear = new RackGear(plan, { arms: rack }),
+    gear = new RackGear(plan),
     L = looks(),
     servers = rack
       ? serversOf(plan).map((g) => {
-          const s = new Server(L, chassisOf(plan, g));
+          const s = new Server(L, chassisOf(plan, g), { rail: plan.rack.rail });
           s.root.position.y = mm(seatOf(g));
           root.add(s.root);
           return s;

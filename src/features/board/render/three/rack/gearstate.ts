@@ -3,13 +3,14 @@
 import { RACK_SWITCH, switchWatts } from '@/features/network/sim/rackswitch';
 import type * as stateTypes from './gear/state';
 import { switchState } from './gear/state';
+import type { ServerState } from './state';
 
-/** A server from the foot up: does it run, how busy it is (0 to 1), and what it takes from the wall (W). */
-export interface ServerNow {
-  on: boolean;
-  load: number;
-  watts: number;
-}
+/** What the gear reads of a server: does it run, how busy its processors are (0 to 1), and what its supplies take (W). */
+const readOf = ({ power, cpus, supplies }: ServerState): { on: boolean; load: number; watts: number } => ({
+  on: power === 'on',
+  load: cpus.reduce((n, c) => n + c.work, 0) / Math.max(1, cpus.length),
+  watts: supplies.reduce((n, s) => n + (s.live ? s.watts : 0), 0),
+});
 
 /** The wall's voltage. */
 const VOLTS = 120;
@@ -18,9 +19,10 @@ const UPLINK = RACK_SWITCH.copper.ports;
 
 const amps = (w: number): number => Math.round((w / VOLTS) * 10) / 10;
 
-/** `free`: the full rack, whose two strips share the servers' load; the half rack's one strip has it all. */
-export function gearState(servers: readonly ServerNow[], free: boolean): stateTypes.GearState {
-  const watts = servers.reduce((n, s) => n + (s.on ? s.watts : 0), 0),
+/** The servers from the foot up. `free`: the full rack, whose two strips share the servers' load; the half rack's one strip has it all. */
+export function gearState(states: readonly ServerState[], free: boolean): stateTypes.GearState {
+  const servers = states.map((s) => readOf(s)),
+    watts = servers.reduce((n, s) => n + s.watts, 0),
     load = servers.reduce((n, s) => n + (s.on ? s.load : 0), 0) / Math.max(1, servers.length),
     busy: Record<number, number> = { [UPLINK]: load };
   // (three ports a server, as far as the switch has them: `WIRED`)

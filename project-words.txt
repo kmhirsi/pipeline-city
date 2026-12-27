@@ -804,6 +804,15 @@ mousewheel
 mpop
 mpush
 msaa
+serverplan
+cardspot
+hotswap
+supplytail
+supplyinside
+fanwall
+serverlights
+armaside
+powerboard
 mset
 mseteq
 msetge
@@ -1614,7 +1623,7 @@ helperplan
 gearlist
 rackmodels
 farshape
-farlights
+farmarks
 backwall
 rackspot
 rackview
@@ -1622,6 +1631,8 @@ rackids
 lamplit
 serverview
 serverflight
+airlanes
+boardcopper
 peukert
 powerparts
 rackbattery
@@ -1636,7 +1647,6 @@ earmount
 feedleads
 patchleads
 rearleads
-armmodel
 farbody
 farplugs
 farshapes

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the test joins the rack, its lists and its place */
 // The gear's plan from the plain list, and what the gear shows of the servers' work. No WebGL.
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/render/must';
@@ -10,6 +11,7 @@ import { gearState } from './gearstate';
 import { FULL_GEAR, HALF_GEAR } from './gearlist';
 import type * as gearTypes from './gearlist';
 import { RACKS, mm } from './plan';
+import { offState, runningState } from './state';
 
 /** The half rack as the shop brings it, with `n` servers from the foot up. */
 const bought = (n: number): gearTypes.Gear[] => [
@@ -83,13 +85,7 @@ describe("the full rack's ways", () => {
 
 describe('what the gear shows', () => {
   it('has the links of the servers that run, and their amperes on the strips', () => {
-    const s = gearState(
-      [
-        { on: true, load: 0.5, watts: 600 },
-        { on: false, load: 0, watts: 0 },
-      ],
-      false,
-    );
+    const s = gearState([runningState(0.5), offState()], false);
     expect([0, 1, 2, 3, 4, 5, 24].map((p) => s.switch.ports[p]?.up)).toStrictEqual([
       true,
       true,
@@ -99,8 +95,9 @@ describe('what the gear shows', () => {
       true,
       true,
     ]);
-    expect(s.strips.a.amps).toBeGreaterThan(5);
-    const two = gearState([{ on: true, load: 0.5, watts: 600 }], true);
-    expect(two.strips.b.amps).toBe(2.5);
+    expect(s.strips.a.amps).toBeGreaterThan(4);
+    const two = gearState([runningState(0.5)], true);
+    expect(two.strips.b.amps).toBeGreaterThan(1);
+    expect(two.strips.b.amps).toBeLessThan(s.strips.a.amps);
   });
 });

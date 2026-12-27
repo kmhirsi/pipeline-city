@@ -9,7 +9,7 @@ import type { Core } from './world';
 export function leadsOut({ held, stage }: Pick<Core, 'held' | 'stage'>): void {
   const { racks } = held,
     { half } = racks;
-  if (!half || !racks.waysOf) {
+  if (!half || !racks.models) {
     racks.plug?.removeFromParent();
     racks.plug = null;
     racks.leadKey = '';
@@ -19,7 +19,7 @@ export function leadsOut({ held, stage }: Pick<Core, 'held' | 'stage'>): void {
     { x, y, z } = half.root.position,
     key = [x, y, z, router].join(' ');
   if (key !== racks.leadKey) {
-    const { ways, plug } = racks.waysOf({ x, y, z }, { router });
+    const { ways, plug } = racks.models.roomWays({ x, y, z }, { router });
     racks.leadKey = key;
     half.lead(ways);
     racks.plug?.removeFromParent();

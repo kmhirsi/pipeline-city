@@ -1,6 +1,6 @@
 // What stands in a rack and where, for the gear and its cables (docs/render/rack.md "The gear"): each device by its lowest unit, and the points of the room that
 // the leads go to. Pure data in mm, in the rack's frame (`plan.ts`: x across from its middle, y up from the floor, z from its rear to its front).
-import { CHASSIS, RACKS, unitY } from '../plan';
+import { CHASSIS, PANEL_AT, RACKS, unitY } from '../plan';
 import type * as planTypes from '../plan';
 import { DUCT, UPRIGHT } from './sizes';
 
@@ -43,7 +43,7 @@ export const HALF_PLAN: GearPlan = {
     { unit: 4, kind: 'server' },
     { unit: 6, kind: 'server' },
     { unit: 8, kind: 'switch' },
-    { unit: 9, kind: 'panel' },
+    { unit: PANEL_AT, kind: 'panel' },
   ],
   // (at `RACK_SPOT`: the free socket of the wall's plate, and the router's first jack on the shelf; the lead goes up the wall beside the one of the network)
   ways: {

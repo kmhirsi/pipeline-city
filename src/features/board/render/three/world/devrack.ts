@@ -1,11 +1,27 @@
-// Dev only: the server racks stood in the room, to judge them there (docs/render/rack.md). `?rack` in the page's address (`=full`, `=both`; else the half one), or
-// `__board.rack({...})`.
+/* oxlint-disable import/max-dependencies -- a dev view that joins the room, the racks and a server's player */
+// Dev only: the server racks stood in the room, to judge them there (docs/render/rack.md). `?rack` in the page's address (`=full`, `=both`; else the half one;
+// `&play=lid`), or `__board.rack({...})`.
 import { Box3, Vector3 } from 'three';
+import type * as threeTypes from 'three';
+import { POWER_VEIL } from '@/core/render/three/powerscale';
+import { builtinTheme } from '@/core/render/theme';
+import { makeVeil } from '../air/ribbons';
+import { ArtSet } from '../artset3d';
 import { FULL_GEAR, HALF_GEAR } from '../rack/gearlist';
 import type * as gearTypes from '../rack/gearlist';
+import { RACKS } from '../rack/plan';
+import { Player, isPlaying } from '../rack/player';
+import { CARDS } from '../rack/plays';
+import { shutPose } from '../rack/poses';
+import type * as posesTypes from '../rack/poses';
+import type { Rack } from '../rack/rack';
+import { runningState } from '../rack/state';
+import type * as stateTypes from '../rack/state';
 import { askRacks } from './racks';
 import type * as racksTypes from './racks';
 import type { World } from './world';
+
+export { sheet } from '../rack/sheet';
 
 /** Which racks stand (`stand`), and on one of them (`rack`) which server is out (from the foot up), how far (0 to 1), its lid off. */
 export interface RackPose {
@@ -17,6 +33,59 @@ export interface RackPose {
   server?: number;
   out?: number;
   lid?: boolean;
+  /** The parts of that server (`rack/poses.ts`), over `out` and `lid`. */
+  pose?: Partial<posesTypes.ServerPose>;
+  /** A movement to play over and over (`rack/plays.ts`), or `service`: the whole work on a processor. */
+  play?: string;
+  /** What that server shows, and how hard it works (0 to 1). */
+  overlay?: stateTypes.ServerState['overlay'];
+  work?: number;
+}
+
+/** What a dev view adds to the racks: a movement that plays, an overlay's veil. The art of the dies stays from the first view on. */
+let player: Player | null = null,
+  veil: threeTypes.Mesh | null = null,
+  art: ArtSet | null = null,
+  last = 0;
+
+/** Each frame: the movement goes on, the dies show their art by the zoom. */
+function tick(w: World): void {
+  const now = performance.now() / 1000;
+  if (player) {
+    player.frame(Math.min(0.1, now - last));
+    w.stage.shadows.reset();
+    w.stage.demand.ask();
+  }
+  last = now;
+  art?.frame(w.stage.camera, w.stage.H);
+  requestAnimationFrame(() => {
+    tick(w);
+  });
+}
+
+/** The cards of the dev views' servers, their dies with the art. */
+function fitsOf(w: World, id: racksTypes.RackId): ReturnType<NonNullable<racksTypes.RackLists['fits']>> {
+  if (!art) {
+    art = new ArtSet();
+    tick(w);
+  }
+  const near = { art, T: builtinTheme() };
+  return Array.from({ length: RACKS[id].units / 2 }, () => ({ cards: CARDS[id], near }));
+}
+
+/** That server's pose, its movement, its state and its overlay (the veil is the view's, not the rack's). */
+function setServer(w: World, { posed, which }: { posed: Rack; which: racksTypes.RackId }, pose: RackPose): void {
+  const { server = 1, out = 0, lid = false, play = '', overlay = 'none', work } = pose;
+  posed.pose(server, { ...shutPose(), slide: out, lid: Number(lid), ...pose.pose });
+  player = isPlaying(play) ? new Player(posed, { name: play, k: server, chassis: RACKS[which].chassis }) : null;
+  if (work !== undefined || overlay !== 'none' || veil) {
+    posed.show(server, { ...runningState(work), overlay });
+  }
+  veil?.removeFromParent();
+  veil = overlay === 'none' ? null : makeVeil(overlay === 'power' ? POWER_VEIL : undefined);
+  if (veil) {
+    w.stage.scene.add(veil);
+  }
 }
 
 /** Stands the racks in the room, or poses them again (`null`: they go). Returns the size of the posed one in the room. */
@@ -25,20 +94,22 @@ export async function standRack(
   pose: RackPose | null = {},
 ): Promise<{ w: number; h: number; d: number } | null> {
   if (pose === null) {
+    player = null;
     await askRacks(w, { half: null, full: null });
     return null;
   }
-  const { stand = 'half', rack = stand === 'both' ? 'full' : stand, server = 1, out = 0, lid = false } = pose;
+  const { stand = 'half', rack = stand === 'both' ? 'full' : stand } = pose;
   await askRacks(w, {
     half: stand === 'full' ? null : (pose.half ?? HALF_GEAR),
     full: stand === 'half' ? null : (pose.full ?? FULL_GEAR),
     cooler: pose.cooler ?? stand !== 'half',
+    fits: (id) => fitsOf(w, id),
   });
   const posed = w.held.racks[rack];
   if (!posed) {
     return null;
   }
-  posed.pull(server, out, lid);
+  setServer(w, { posed, which: rack }, pose);
   w.stage.shadows.reset();
   w.stage.demand.ask();
   const size = new Box3().setFromObject(posed.root).getSize(new Vector3());
@@ -47,14 +118,15 @@ export async function standRack(
 
 /** The page's address asks for a rack (`?rack`): it stands once the room does. */
 export function rackByAddress(w: World): void {
-  const asked = new URLSearchParams(location.search).get('rack');
+  const q = new URLSearchParams(location.search),
+    asked = q.get('rack');
   if (asked === null) {
     return;
   }
   const wait = setInterval(() => {
     if (w.held.room && w.held.machine) {
       clearInterval(wait);
-      void standRack(w, { stand: asked === 'full' || asked === 'both' ? asked : 'half' });
+      void standRack(w, { stand: asked === 'full' || asked === 'both' ? asked : 'half', play: q.get('play') ?? '' });
     }
   }, 500);
 }

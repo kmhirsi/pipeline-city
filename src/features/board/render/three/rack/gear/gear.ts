@@ -1,5 +1,5 @@
 // All the gear of one rack that is not a server (docs/render/rack.md "The gear"): the switch, the patch panel, the battery supply, the power strips, the blanking
-// panels, the cable bar, the cable arms and every lead. The owner of the rack adds `root` to it (one frame), and says how the things stand (`pose`), what they show
+// panels, the cable bar and every lead (a server draws its own cable arm, `../arm.ts`). The owner of the rack adds `root` to it (one frame), and says how the things stand (`pose`), what they show
 // (`show`), the time (`run`) and from where they are seen (`see`). It knows nothing of the game: the state is plain data (`state.ts`).
 import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
@@ -35,15 +35,11 @@ export class RackGear {
   /** The devices off their place: they keep their real model from afar. */
   private apart: ReadonlySet<string> = new Set();
 
-  /** `arms`: this file's plain cable arms stand behind the servers; without them the owner draws its own by `armLinks`. */
-  constructor(
-    readonly plan: layoutTypes.GearPlan,
-    { arms = true }: { arms?: boolean } = {},
-  ) {
-    this.pieces = piecesOf(plan, arms);
+  constructor(readonly plan: layoutTypes.GearPlan) {
+    this.pieces = piecesOf(plan);
     this.overlays = new GearOverlays(this.pieces);
     this.cables = new RackCables(plan);
-    this.body = farGear(plan, arms);
+    this.body = farGear(plan);
     this.root.name = 'rack gear';
     this.root.add(this.pieces.still, ...[...this.pieces.seats.values()].map((s) => s.group), this.cables.root);
     this.box = new Box3().setFromObject(this.root);
@@ -60,9 +56,6 @@ export class RackGear {
     pieces.battery?.pose({ ...p.battery, out: slideOut(p.battery?.out ?? 0) });
     for (const [unit, part] of pieces.blanks) {
       part.to(p.blanks?.[unit] ?? 0);
-    }
-    for (const [j, arm] of pieces.arms.entries()) {
-      arm.to(leads.servers[j] ?? 0);
     }
     this.cables.to(leads, dt);
     this.body.without(this.apart);

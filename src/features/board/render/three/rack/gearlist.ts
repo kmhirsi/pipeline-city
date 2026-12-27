@@ -33,3 +33,5 @@ export const FULL_GEAR: readonly Gear[] = [
   { unit: 32, kind: 'switch' },
   { unit: 34, kind: 'patch' },
 ];
+/** Two servers and nothing else: what the preview and the contact sheet show of a rack. */
+export const PAIR_GEAR: readonly Gear[] = SERVERS_AT.map((unit) => ({ unit, kind: 'server' as const }));

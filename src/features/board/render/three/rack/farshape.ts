@@ -2,18 +2,19 @@
 // block, a screw) as plain boxes. It goes on the geometry as its lower level (`userData.low`, `lowOf`), which the rack's stand-ins draw (`partlod.ts`).
 import { Box3, BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import { lowOf } from '@/core/render/three/merge';
 import { isMesh } from '@/core/render/three/nodes';
 import { must } from '@/core/render/must';
 
-/** A body under this size (units, corner to corner: 2 mm) is not seen from where the stand-ins draw. */
-const SPECK = 45;
+/** A body whose largest side is under this (square units: 10 mm², a few pixels at most) is not seen from where the stand-ins draw. */
+const SPECK = 5300;
 /** A body of more triangles than this draws as a box when it fills one: a plain box has 12. */
 const FINE = 12;
 /** It fills a box when it is a sheet (its least side under `THIN` of its next), or its faces have at least `FULL` of the box's. */
 const THIN = 0.2,
   FULL = 0.55;
-/** A fine body under this size (corner to corner: 20 mm) is a box whatever its shape: a port of the server's rear is a dozen pixels at most from there. */
-const TINY = 460;
+/** A fine body under this size (corner to corner: 52 mm) is a box whatever its shape: a port or a fan of the server's rear is a few dozen pixels at most from there. */
+const TINY = 1200;
 
 /** One body of a geometry: its first corners, three a triangle, and its box. */
 interface Body {
@@ -140,15 +141,43 @@ function kept({ tris }: Body, g: threeTypes.BufferGeometry, out: Out): void {
   }
 }
 
+/** Is the body too small to see? (Its two greater sides make its largest face.) */
+function isSpeck({ box }: Body): boolean {
+  const [, wide = 0, long = 0] = box
+    .getSize(new Vector3())
+    .toArray()
+    .toSorted((p, q) => p - q);
+  return wide * long < SPECK;
+}
+
+/** Is the box `inner` in the box `outer`, and smaller? */
+const within = (inner: Box3, outer: Box3): boolean => outer.containsBox(inner) && !inner.containsBox(outer);
+
+/** One flat triangle from end to end of the whole shape: it draws nothing, and the shape keeps its bounds (`lowOf` asks for them) whatever is gone from it. */
+function hem(g: threeTypes.BufferGeometry, from: number, out: Out): void {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox ?? new Box3();
+  for (const [name, { size, data }] of out) {
+    for (const end of [min, max, max]) {
+      data.push(
+        ...(name === 'position'
+          ? end.toArray()
+          : Array.from({ length: size }, (_, k) => g.getAttribute(name).getComponent(from, k))),
+      );
+    }
+  }
+}
+
 /** The geometry from afar, or null: it would save little. */
 function farShape(full: threeTypes.BufferGeometry): threeTypes.BufferGeometry | null {
   const g = full.index ? full.toNonIndexed() : full,
-    out: Out = new Map(Object.entries(g.attributes).map(([name, x]) => [name, { size: x.itemSize, data: [] }])),
-    size = new Vector3();
-  for (const body of bodiesOf(g)) {
-    if (body.box.getSize(size).length() < SPECK) {
-      continue;
-    }
+    out: Out = new Map(Object.entries(g.attributes).map(([name, x]) => [name, { size: x.itemSize, data: [] }]));
+  const bodies = bodiesOf(g),
+    boxes = bodies.filter((o) => boxy(o)),
+    // (what lies in a body that draws as a box is not seen)
+    seen = bodies.filter((o) => !isSpeck(o) && !boxes.some((x) => x !== o && within(o.box, x.box)));
+  hem(g, bodies[0]?.tris[0] ?? 0, out);
+  for (const body of seen) {
     if (boxy(body)) {
       boxed(body, g, out);
     } else {
@@ -183,6 +212,8 @@ function shapeOnce(g: threeTypes.BufferGeometry): threeTypes.BufferGeometry | nu
   return low;
 }
 
+const corners = (g: threeTypes.BufferGeometry): number => g.index?.count ?? g.getAttribute('position').count;
+
 /** Puts its shape from afar on each solid mesh under `root`; a picture's face keeps its own. */
 export function setFar(root: threeTypes.Object3D): void {
   root.traverse((o) => {
@@ -195,7 +226,8 @@ export function setFar(root: threeTypes.Object3D): void {
       return;
     }
     const low = shapeOnce(o.geometry);
-    if (low) {
+    // (a part of the PC can have a plainer one already)
+    if (low && corners(low) < corners(lowOf(o.geometry) ?? o.geometry)) {
       o.geometry.userData['low'] = low;
     }
   });

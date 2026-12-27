@@ -98,7 +98,7 @@ function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean
 /** The view of what is asked. `rear`: the full rack's, or the device's, from behind. */
 function viewOf(s: Scope, { rack, which, unit }: rackidsTypes.Asked, rear: boolean): OrbitView {
   const device = unit === null ? null : rack.rootAt(unit),
-    box = new Box3().setFromObject(device ?? rack.root),
+    box = device ? new Box3().setFromObject(device) : rack.shut(new Box3()),
     back = rear && which === 'full';
   if (device) {
     const front = which === 'full' ? Math.PI : 0;
