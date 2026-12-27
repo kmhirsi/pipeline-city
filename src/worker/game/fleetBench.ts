@@ -162,6 +162,9 @@ export function benchFleet(rigs: readonly bench.Rig[], seed = 5, stands: readonl
     }
     fit(g, r);
   }
+  if (stands.length > 0) {
+    first.inventory.length = 0; // each of 73 bots would try each part that is left over, at each tick: seconds
+  }
   if (room.length > 0) {
     sharePorts(first);
   }

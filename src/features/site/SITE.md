@@ -8,15 +8,15 @@ One tick (`sim/siteTick.ts`, last in the business tick): what each machine and e
 
 The flat is in Europe, as its plugs and sockets are: 230 V (`MAINS_V` in `sim/circuits.ts`). The numbers follow the plugs, never the other way (owner, 2026-12-27).
 
-| Id     | Name         | Breaker     | Limit   | All day (80 %) | Outlets              | From                |
-| ------ | ------------ | ----------- | ------- | -------------- | -------------------- | ------------------- |
-| `room` | Room circuit | 10 A, 230 V | 2,300 W | 1,840 W        | the desk, both racks | the start           |
-| `rack` | Wall circuit | 10 A, 230 V | 2,300 W | 1,840 W        | the full rack only   | bought, `circuit20` |
+| Id     | Name         | Breaker     | Limit   | All day (80 %) | Outlets            | From                |
+| ------ | ------------ | ----------- | ------- | -------------- | ------------------ | ------------------- |
+| `room` | Room circuit | 10 A, 230 V | 2,300 W | 1,840 W        | every place        | the start           |
+| `rack` | Wall circuit | 10 A, 230 V | 2,300 W | 1,840 W        | the back wall only | bought, `circuit20` |
 
 - Why 10 A: the sockets of the room, their plugs and the C13 leads are all made for 10 A.
 - **3,680 W all day is the end.** There is no third circuit: the flat has one main fuse and one contract for all its rooms. The two circuits can take 20 A (4,600 W) together, and small flats have 3.45 to 5.75 kW for everything. The kitchen needs the rest.
 - The 80 % is the game's line for a load that stays on all day. No European rule says it for a circuit (an American one does): it is the usual care with a plug that carries its full current for hours.
-- **A circuit belongs to a place** (`Place`: `desk`, `half` or `full`). The PCs and the half rack are at the desk, so they can use the room circuit only. The full rack is at the back wall. `SitePower.placeOf` reads it from `site.racks`: it is not stored.
+- **A circuit belongs to a place of the room**: the table of the places (`worker/game/site/places.ts`, `docs/ROOM_PLACES.md`) says which circuits each one has. The desk, the bench, the place under the desk and the west wall have the room circuit only, the bays of the back wall have both. `SitePower.placeOf` gives the `Place` of a machine: its rack, its own place, or `parts`, where nothing has power. `spotOf` gives the row of the table.
 - An **outlet** (`Outlet`) is a circuit, or the battery supply of the rack that the machine stands in. Each supply of a machine has a cord in one (`SitePower.feeds`, set with `setFeed`).
 - **Two strips** stand at the rear of a rack. Strip A feeds the first supply of each server and the switch. It hangs on the battery supply when the rack has one, else on the nearest circuit (the wall circuit in the full rack). Strip B feeds the second supply, and it hangs on the room circuit. So in the full rack each server has a cord in both circuits from the start. In the half rack, A and B are on one circuit until there is a battery supply.
 - A server lives while one of its supplies has power, and the live ones share its watts by their size. When one breaker trips, the other circuit takes all of it at once: it must have room for that, or it trips too.
