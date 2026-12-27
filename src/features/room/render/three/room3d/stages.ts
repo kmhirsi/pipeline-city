@@ -1,5 +1,7 @@
+/* oxlint-disable import/max-dependencies -- the stages call every builder of the room, each in its own module */
 // The room's build in stages (`buildRoom`): the shell with its window and bench, and the desk with the column's things and the light.
 import { deskHolders } from '@/features/board/render/three/deskholds3d';
+import { buildBackWall, setsOf } from '../backwall/backwall';
 import { buildBench } from './bench';
 import { buildColumn } from './column';
 import { deskBase } from './desk';
@@ -32,5 +34,9 @@ export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> 
   buildColumn(b);
   yield;
   buildPlates(b);
+  yield;
+  buildBackWall(b.room.racks, b.room.wallLamp.root);
+  b.room.wallLamp.light.visible = false;
+  b.R.add(...setsOf(b.room.racks));
   lightRig(b, env);
 }

@@ -6,20 +6,27 @@ import { kelvin } from '../palette';
 import { rnd } from './seed';
 import type { MeshStandardMaterial, Texture } from './types';
 
-/** A framed print over the bed: a thin black frame, an ink-wash scene on warm paper (misty ridges, a small vermilion sun, a red seal). */
-export function print(r: { x: number; y: number; w: number; h: number }, z: number): Group {
+/**
+ * A framed print: a thin black frame, an ink-wash scene on warm paper (misty ridges, a small vermilion sun, a red seal). `wide`: the one over the bed;
+ * `tall`: the back wall's, other hills under a high sun.
+ */
+export function print(
+  r: { x: number; y: number; w: number; h: number },
+  z: number,
+  shape: 'wide' | 'tall' = 'wide',
+): Group {
   const g = new Group();
   g.add(softBox(r, z, z + 380, mat(0x13_15_18, { roughness: 0.45 }), 30));
-  const art = inkWash();
+  const art = shape === 'wide' ? inkWash({ w: 512, h: 360, turn: 0 }) : inkWash({ w: 400, h: 530, turn: 2.6 });
   const face = new Mesh(new PlaneGeometry(r.w - 500, r.h - 500), mat(0xff_ff_ff, { map: art, roughness: 0.85 }));
   face.position.set(r.x + r.w / 2, -(r.y + r.h / 2), z + 392);
   g.add(face);
   return g;
 }
 
-/** The print's ink-wash scene on warm paper: misty ridges, a small vermilion sun, a red seal. */
-function inkWash(): Texture | null {
-  return paint({ w: 512, h: 360 }, (c, w, h) => {
+/** The print's ink-wash scene on warm paper: misty ridges, a small vermilion sun, a red seal. `turn` moves the peaks: another place. */
+function inkWash({ turn, ...size }: { w: number; h: number; turn: number }): Texture | null {
+  return paint(size, (c, w, h) => {
     c.fillStyle = '#bdb5a3';
     c.fillRect(0, 0, w, h);
     for (let k = 0; k < 500; k++) {
@@ -28,7 +35,7 @@ function inkWash(): Texture | null {
     }
     c.fillStyle = '#b8432c';
     c.beginPath();
-    c.arc(w * 0.7, h * 0.27, h * 0.065, 0, Math.PI * 2);
+    c.arc(w * (turn > 0 ? 0.36 : 0.7), h * 0.27, Math.min(w, h) * 0.065, 0, Math.PI * 2);
     c.fill();
     // the ridges, far to near: each darker, its peaks sharp, its foot fading into mist
     for (const [tone, base, amp, f, ph] of [
@@ -45,8 +52,8 @@ function inkWash(): Texture | null {
       for (let i = 0; i <= 96; i++) {
         const u = i / 96,
           peak =
-            0.6 * Math.abs(Math.sin(u * Math.PI * f + ph)) +
-            0.3 * Math.abs(Math.sin(u * Math.PI * f * 2.7 + ph * 1.7)) +
+            0.6 * Math.abs(Math.sin(u * Math.PI * f + ph + turn)) +
+            0.3 * Math.abs(Math.sin(u * Math.PI * f * 2.7 + ph * 1.7 + turn)) +
             0.1 * Math.sin(u * 47 + ph);
         c.lineTo(u * w, h * (base - amp * peak));
       }

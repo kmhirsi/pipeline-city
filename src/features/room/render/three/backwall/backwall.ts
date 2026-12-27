@@ -1,0 +1,94 @@
+// The back wall (behind the viewer): its breaker panel and its lamp, which are always there, and the sets of things that come and go with the racks
+// (`RackStates`): the room holds them all from its build, lit by the one bake, and `setRacks` shows the ones of the game's state.
+import { Group } from 'three';
+import { ROUTER_SPOT, SHELF_Y } from '@/features/board/render/layout/layout';
+import { FRONT_Z } from '../roomplan';
+import { breakerPanel } from './breaker';
+import { lowCabinet } from './cabinet';
+import { coolerUnit } from './cooler';
+import { cableLadder } from './ladder';
+import { rackBoard, rackMat } from './rackspot';
+
+/** Turns a thing built on a wall at z 0 to the back wall, which looks the other way. */
+function onBackWall(g: Group): Group {
+  g.rotation.y = Math.PI;
+  g.position.z = FRONT_Z;
+  return g;
+}
+
+/**
+ * The sets that come and go. `drawers`: the desk's drawer unit and the backpack, which stand where the half rack goes; `legs`: the desk's two legs in their
+ * stead. `cabinet`: what stands at the back wall before the full rack; `spot`: the full rack's mat and its cable ladder; `board`: what it brings on the wall.
+ * `cooler`: the air conditioner. `wall`: what always hangs on the back wall (it goes only while the eye looks through that wall).
+ */
+export interface RackStates {
+  drawers: Group;
+  legs: Group;
+  cabinet: Group;
+  spot: Group;
+  board: Group;
+  cooler: Group;
+  wall: Group;
+}
+
+function set(name: string): Group {
+  const g = new Group();
+  g.name = name;
+  return g;
+}
+export function rackStates(): RackStates {
+  return {
+    drawers: set('drawers set'),
+    legs: set('legs set'),
+    cabinet: set('cabinet set'),
+    spot: set('rack set'),
+    board: set('rack wall set'),
+    cooler: set('cooler set'),
+    wall: set('back wall set'),
+  };
+}
+
+/** All the sets. */
+export const setsOf = (s: RackStates): Group[] => [s.drawers, s.legs, s.cabinet, s.spot, s.board, s.cooler, s.wall];
+
+/** Which racks stand in the room, and whether the air conditioner hangs. */
+export interface RacksShown {
+  half: boolean;
+  full: boolean;
+  cooler: boolean;
+  /** The eye stands behind the back wall and looks through it at the full rack's rear: what hangs or stands there is out of its way. */
+  behind?: boolean;
+}
+
+export const NO_RACKS: RacksShown = { half: false, full: false, cooler: false };
+
+/** Shows the sets of this state. Returns whether any changed (the shadows and the probe follow). */
+export function showRacks(s: RackStates, { half, full, cooler, behind = false }: RacksShown): boolean {
+  const want: [Group, boolean][] = [
+      [s.drawers, !half],
+      [s.legs, half],
+      [s.cabinet, !full && !behind],
+      [s.spot, full],
+      [s.board, full && !behind],
+      [s.cooler, cooler && !behind],
+      [s.wall, !behind],
+    ],
+    moved = want.filter(([g, on]) => g.visible !== on);
+  for (const [g, on] of moved) {
+    g.visible = on;
+  }
+  return moved.length > 0;
+}
+
+/** The back wall's things into their sets. `lamp`: the wall's lamp (`RoomParts.wallLamp`). */
+export function buildBackWall(states: RackStates, lamp: Group): void {
+  const wall = onBackWall(new Group());
+  wall.add(breakerPanel(), lamp);
+  states.wall.add(wall);
+  // (the cables leave the router over its shelf's east end)
+  const s = ROUTER_SPOT;
+  states.cabinet.add(onBackWall(lowCabinet()));
+  states.board.add(onBackWall(rackBoard()));
+  states.spot.add(onBackWall(rackMat()), cableLadder([s.x + s.w + 60, 260 - SHELF_Y, 900]));
+  states.cooler.add(onBackWall(coolerUnit()));
+}

@@ -5,7 +5,18 @@ import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
 import { steam } from '../props3d';
 import { daylight } from '../roomplan';
-import { DESK_LM, DOWNLIGHT_LM, LANTERN_LM, PICTURE_LM, SCONCE_LM, STRIP_NITS, lumens, nits, smooth } from './consts';
+import {
+  DESK_LM,
+  DOWNLIGHT_LM,
+  LANTERN_LM,
+  PICTURE_LM,
+  SCONCE_LM,
+  STRIP_NITS,
+  WALL_LM,
+  lumens,
+  nits,
+  smooth,
+} from './consts';
 import { deviceStep } from './devicestep';
 import { mailStep } from './keys';
 import { skyStep, windowLight } from './sky';
@@ -55,6 +66,9 @@ function nightLamps(room: RoomParts, bedside: number): void {
   const pl = room.picture.light;
   pl.intensity = bedside * nits(PICTURE_LM / ((Math.PI * pl.width * pl.height) / (M * M)));
   room.picture.glow.emissiveIntensity = bedside * 1.6;
+  const wl = room.wallLamp.light;
+  wl.intensity = bedside * nits(WALL_LM / ((Math.PI * wl.width * wl.height) / (M * M)));
+  room.wallLamp.glow.emissiveIntensity = bedside * 1.6;
   room.sconce.up.intensity = bedside * lumens(SCONCE_LM, room.sconce.up.angle);
   room.sconce.down.intensity = bedside * lumens(SCONCE_LM, room.sconce.down.angle);
   room.sconce.glow.emissiveIntensity = bedside * 2;

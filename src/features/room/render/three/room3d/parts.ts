@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the room's parts are made where each kind has its module */
 // The room's parts: every mesh, light and setting the room keeps, which its builders fill (`buildRoom`) and its frame sets (`frameRoom`).
 // `Room3D` is this with its public methods.
 import { Group, PointLight, RectAreaLight, SpotLight } from 'three';
@@ -6,6 +7,8 @@ import { downlight, sconce } from '../furniture/lamps';
 import { shelfStrips } from '../furniture/strips';
 import { pictureLight } from '../furniture/walls';
 import { LANTERN, NEON_WASH, kelvin } from '../palette';
+import { rackStates } from '../backwall/backwall';
+import { PICTURE, along } from '../backwall/plan';
 import { chooseLights } from '../roomlights';
 import { DESK_D } from '../roomplan';
 import { KEY_DECAY, PRINT } from './consts';
@@ -120,6 +123,13 @@ export class RoomParts {
   strips = shelfStrips();
   /** The picture light over the print and the sconce by the door (they come on as night falls). */
   picture = pictureLight(PRINT, 0);
+  /**
+   * The lamp high on the back wall, the picture light's fixture: over the picture there, and later over the full rack. Its light is never live: the bake
+   * holds all of it (`lightGroups`, `whole`), as it lights still things alone.
+   */
+  wallLamp = pictureLight({ ...PICTURE, x: along(PICTURE.x, PICTURE.w) }, 0);
+  /** What comes and goes with the server racks (`setRacks`), and which of it shows. */
+  readonly racks = rackStates();
   sconce = sconce();
   /** The downlight in the ceiling, aimed at the desk and the case: an overhead cozy light (`DOWNLIGHT_LM` from dusk, half of it by day). */
   downlight = downlight();

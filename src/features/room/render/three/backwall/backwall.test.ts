@@ -1,0 +1,82 @@
+import { Box3, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { BESIDE, RACK, RACKS, mm, rackHeight } from '@/features/board/render/three/rack/plan';
+import { Rack } from '@/features/board/render/three/rack/rack';
+import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, WEST_X } from '../roomplan';
+import { coolerUnit } from './cooler';
+import { cableLadder } from './ladder';
+import { NO_RACKS, rackStates, setsOf, showRacks } from './backwall';
+import { BREAKERS, CABINET, COOLER, LADDER, MAT, PANEL, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
+
+const east = RACK_PLACE.x + RACK_PLACE.half + RACK_SIDES.east;
+
+describe("the full rack's place", () => {
+  it('has the measures of the rack that stands there', () => {
+    const { full } = RACKS;
+    expect(RACK_PLACE.half).toBeCloseTo(mm(RACK.w / 2), -1);
+    expect(RACK_PLACE.d).toBeCloseTo(mm(full.d), -1);
+    expect(RACK_PLACE.h).toBeCloseTo(mm(rackHeight(full.units)), -1);
+    expect(RACK_REACH).toBeCloseTo(mm(full.chassis.pull), -1);
+    // (the rack looks to the glass: its east side is the room's west)
+    expect(RACK_PLACE.x - RACK_SIDES.duct.x).toBeCloseTo(mm((BESIDE.duct.x[0] + BESIDE.duct.x[1]) / 2), -2);
+    expect(RACK_PLACE.z - RACK_SIDES.duct.z).toBeCloseTo(mm((BESIDE.duct.z[0] + BESIDE.duct.z[1]) / 2), -2);
+    expect(RACK_SIDES.duct.top).toBeCloseTo(mm(BESIDE.duct.y[1]), -2);
+  });
+
+  it('leaves 35 to 45 cm behind it, on a mat it stands on whole, clear of the air conditioner', () => {
+    const behind = (FRONT_Z - RACK_PLACE.z) / 187;
+    expect(behind).toBeGreaterThan(35);
+    expect(behind).toBeLessThan(45);
+    expect(RACK_PLACE.z - RACK_PLACE.d).toBeGreaterThan(MAT.z0);
+    expect(COOLER.x).toBeGreaterThan(east);
+    expect(COOLER.x + COOLER.w).toBeLessThan(EAST_X);
+    expect(BREAKERS.x).toBeGreaterThan(WEST_X);
+  });
+
+  it('covers with its panel and its mat what the low cabinet had its shade on', () => {
+    expect(PANEL.x).toBeLessThan(CABINET.x);
+    expect(PANEL.x + PANEL.w).toBeGreaterThan(CABINET.x + CABINET.w);
+    expect(MAT.z0).toBeLessThan(FRONT_Z - CABINET.z);
+  });
+});
+
+describe('what comes with the racks', () => {
+  it('shows the drawers and the cabinet with no rack, and changes only what changes', () => {
+    const s = rackStates();
+    expect(showRacks(s, NO_RACKS)).toBe(true);
+    expect(setsOf(s).map((g) => g.visible)).toStrictEqual([true, false, true, false, false, false, true]);
+    expect(showRacks(s, NO_RACKS)).toBe(false);
+    expect(showRacks(s, { half: true, full: false, cooler: false })).toBe(true);
+    expect([s.drawers.visible, s.legs.visible, s.cabinet.visible]).toStrictEqual([false, true, true]);
+  });
+
+  it('takes what hangs on the back wall out of the way of an eye behind it, and keeps the ladder and the mat', () => {
+    const s = rackStates();
+    showRacks(s, { half: true, full: true, cooler: true, behind: true });
+    expect([s.board, s.cooler, s.wall, s.cabinet].some((g) => g.visible)).toBe(false);
+    expect(s.spot.visible).toBe(true);
+  });
+
+  it('keeps the cable ladder under the ceiling, over the window view and the rack', () => {
+    const at = new Box3().setFromObject(cableLadder([LADDER.x, 0, 900]));
+    expect(at.max.y).toBeLessThanOrEqual(-CEIL_Y + 1);
+    expect(at.max.z).toBeLessThan(FRONT_Z);
+    expect(-LADDER.y).toBeGreaterThan(RACK_PLACE.h - FLOOR_Y);
+  });
+
+  it('hangs the air conditioner on the wall, over the floor and under the ceiling', () => {
+    const b = new Box3().setFromObject(coolerUnit()),
+      size = b.getSize(new Vector3());
+    expect(b.max.y).toBeLessThan(-CEIL_Y);
+    expect(b.min.y).toBeGreaterThan(0);
+    expect(size.z).toBeLessThan(6000);
+  });
+});
+
+describe('the rack model beside its posts', () => {
+  it('has the duct and the arms of the strips within the room its plan gives them', () => {
+    const b = new Box3().setFromObject(new Rack(RACKS.full, []).root);
+    expect(b.max.x).toBeLessThanOrEqual(RACK_PLACE.half + RACK_SIDES.west + 5);
+    expect(-b.min.x).toBeLessThanOrEqual(RACK_PLACE.half + RACK_SIDES.east + 5);
+  });
+});
