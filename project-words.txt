@@ -1702,3 +1702,4 @@ chipdies
 cpudie
 serverdies
 memlight
+roomshade
