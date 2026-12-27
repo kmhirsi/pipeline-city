@@ -12,7 +12,7 @@ table entry:      bit 0 valid, bit 1 write, bit 2 execute, bits 8.. the frame (p
                   in level 1 only: bit 3 large, the entry maps 16K itself (`PteBit.Large`) and there is no level 2 table
 ```
 
-Addresses from `DEVICE_BASE` (0x4000_0000) up are devices and are never translated. The MMU is a device on the bus at `MMU_BASE` (`MMU_REG`: status, control, table, vector, fault address and cause, TLB entries, fault count). `CONTROL`: bit 0 translation on, bit 1 empty the TLB, bit 2 translation comes on with the next `iret` (the kernel of OS 3 runs on physical addresses and starts a program with it).
+Addresses from `DEVICE_BASE` (0x4000_0000) up are devices and are never translated. A device can have an owner (`Device.owner`, a GPU or an NPU): with translation on, an access by a program with another page table faults with `VmFault.Card`, and `MMU_REG.FAULT_CARD` has the base of the card (`src/features/os/OS.md`, "One card, one job"). The MMU is a device on the bus at `MMU_BASE` (`MMU_REG`: status, control, table, vector, fault address and cause, TLB entries, fault count). `CONTROL`: bit 0 translation on, bit 1 empty the TLB, bit 2 translation comes on with the next `iret` (the kernel of OS 3 runs on physical addresses and starts a program with it).
 
 - **Large pages.** A walk that finds `PteBit.Large` ends after one read, and one TLB entry then covers 16K in place of 256 bytes. So a big job misses the TLB far less.
 

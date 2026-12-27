@@ -218,7 +218,7 @@ const nextDirtyAsm = (ctx: PreemptCtx): string[] => {
 
 /** `clearAhead3`: clears the piece at t0, and goes on until there is work for the kernel. */
 const clearPieceAsm = (ctx: PreemptCtx): string[] => {
-  const { lockIn, unlockIn } = ctx;
+  const { lock, unlock } = ctx;
   return [
     'kcac:',
     '  mv t2, t0',
@@ -232,11 +232,11 @@ const clearPieceAsm = (ctx: PreemptCtx): string[] => {
     `  addi s2, s2, ${BLOCK_TABLE_PRE - 4}`,
     `  li a0, ${INTC_BASE}`,
     `  sw zero, ${INTC_REG.CTRL}(a0)`,
-    ...lockIn('kcal2', ['t0', 't1', 't2']),
+    ...lock,
     '  sw zero, 0(s2)',
     `  sw zero, ${POOL3.AT}(zero)`,
     '  call kmwake',
-    ...unlockIn('t1'),
+    ...unlock,
     '  li t1, 1',
     `  sw t1, ${INTC_REG.CTRL}(a0)`,
     `  lw t3, ${RUNNING}(zero)`,

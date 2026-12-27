@@ -116,7 +116,7 @@ export class Machine {
       const m = this.coreAt(k).mmu;
       return m.enabled ? m.table : -1;
     };
-    this.bus.translate = (k, va) => this.coreAt(k).mmu.peek(va);
+    this.bus.translate = (space, va) => this.mmu.peek(va, space);
     // Registered after devices, so devices tick before the CPU within the same sub-tick.
     this.clock.addDomain('cpu', cfg.cpuRate ?? { mul: 1, div: 1 }, () => {
       this.stepCpu();

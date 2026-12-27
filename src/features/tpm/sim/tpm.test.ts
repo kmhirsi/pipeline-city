@@ -273,6 +273,64 @@ describe('TPM protected mode', () => {
     expect(results).toStrictEqual([111, 222]);
   });
 
+  it('a program the OS ends (CLOSE) leaves nothing: its command stops, the next in line runs, and its space starts as new', () => {
+    const m = new Machine({ ramSize: 16 * 1024, seed: 1 });
+    const tpm = new TpmPort(m.bus, m.ram, m.prng);
+    m.addDevice(tpm);
+    m.clock.setRate('tpm', { mul: 1, div: 1 });
+    tpm.configure(TPM1);
+    const seal = (space: number, value: number): void => {
+      serveIn(m, 0, space);
+      m.bus.store32(R(TPM_REG.ARG0), value);
+      m.bus.store32(R(TPM_REG.ARG1), value);
+      m.bus.store32(R(TPM_REG.CMD), TpmCmd.Seal);
+    };
+    const statusOf = (space: number): number => {
+      serveIn(m, 0, space);
+      return m.bus.load32(R(TPM_REG.STATUS));
+    };
+    seal(0x10_00, 7);
+    seal(0x20_00, 8);
+    serveIn(m, 0, null);
+    m.bus.store32(R(TPM_REG.CLOSE), 0x10_00);
+    expect([0x10_00, 0x20_00].map((s) => statusOf(s))).toStrictEqual([
+      TpmStatus.Present,
+      TpmStatus.Present | TpmStatus.Busy,
+    ]);
+    for (let t = 0; t < 2 * TPM_HOP_TICKS + TPM_SEAL_TICKS; t++) {
+      m.advanceBaseTick();
+    }
+    expect(statusOf(0x20_00)).toBe(TpmStatus.Present | TpmStatus.Done);
+    expect(tpm.view()?.sealed).toStrictEqual([{ handle: 8, value: 8 }]);
+  });
+
+  it('measures the words of the program that asked, also when its core runs another program by then', () => {
+    const m = new Machine({ ramSize: 16 * 1024, seed: 1 });
+    const tpm = new TpmPort(m.bus, m.ram, m.prng);
+    m.addDevice(tpm);
+    m.clock.setRate('tpm', { mul: 1, div: 1 });
+    tpm.configure(TPM1);
+    // two programs with the same virtual page 0x1000, each in a frame of its own
+    for (const [table, frame] of [
+      [0x1_00, 0x20_00],
+      [0x3_00, 0x28_00],
+    ] as const) {
+      m.bus.store32(table, (table + 0x1_00) | 1);
+      m.bus.store32(table + 0x1_00 + 4 * 0x10, frame | 7);
+      m.bus.store32(frame, frame);
+    }
+    serveIn(m, 0, 0x1_00);
+    m.bus.store32(R(TPM_REG.ARG0), 0x10_00);
+    m.bus.store32(R(TPM_REG.ARG1), 1);
+    m.bus.store32(R(TPM_REG.CMD), TpmCmd.Measure);
+    serveIn(m, 0, 0x3_00); // the end of its slice
+    for (let t = 0; t < 2 * TPM_HOP_TICKS + TPM1.measureTicks; t++) {
+      m.advanceBaseTick();
+    }
+    serveIn(m, 0, 0x1_00);
+    expect(m.bus.load32(R(TPM_REG.RESULT))).toBe(wordHash([0x20_00]));
+  });
+
   it("in a paged space the range is virtual: the guard allows the job's frames, not the identity physical addresses; measure reads through the table", () => {
     const m = new Machine({ ramSize: 16 * 1024, seed: 1 });
     const tpm = new TpmPort(m.bus, m.ram, m.prng);

@@ -67,6 +67,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/network/sim/net.test.ts',
   'src/features/network/sim/nic.test.ts',
   'src/features/npu/sim/npu.game.test.ts',
+  'src/features/os/sim/cards.test.ts',
   'src/features/os/sim/watchdog.test.ts',
   'src/features/os/sim/worth.test.ts',
   'src/features/room/render/three/furniture3d.test.ts',

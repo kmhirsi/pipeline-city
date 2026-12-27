@@ -180,7 +180,7 @@ export abstract class EngineFetch extends EngineRoot {
       m = this.core;
     const vaddr = p.vaddr[s] ?? 0,
       pc = p.pc[s] ?? 0;
-    m.mmu.recordFault(fault, vaddr);
+    m.mmu.recordFault(fault, vaddr, this.bus.refusedBy(vaddr, m.mmu.table));
     m.mmu.enterKernel();
     m.intc.enter(FAULT_CAUSE_LINE, pc, 0);
     this.bump(Counter.PageFaults);

@@ -11,7 +11,7 @@ export const GPU_PORTS: readonly string[] = ['pcie0', 'pcie1', 'pcie2', 'pcie3']
 export const GPU_REG = {
   /** ro: GpuStatus bits. */
   STATUS: 0x00,
-  /** wo: 1 = launch the kernel at KERNEL on LANES lanes. Starts when written. */
+  /** wo: a CardCmd. `Launch` runs the kernel at KERNEL on LANES lanes. Starts when written. */
   CMD: 0x04,
   /** rw: byte address of the kernel in card memory. */
   KERNEL: 0x08,
@@ -27,7 +27,11 @@ export const GPU_REG = {
   CYCLES: 0x1c,
   /** ro: why the last launch failed (GpuFault), 0 = fine. */
   FAULT: 0x20,
+  /** rw, for the OS: the address space (its level 1 table) that may use the card, 0 = none. A program of another one that touches the card faults (`VmFault.Card`). At the same place on an NPU. */
+  OWNER: 0x24,
 } as const;
+/** What CMD does, on a GPU and an NPU: run what the registers say, or drop the run in flight (card memory stays as it is). */
+export const CardCmd = { Launch: 1, Reset: 2 } as const;
 /** The card memory window: word k of card memory is at GPU_MEM + 4k. Kernel code and data share it. */
 export const GPU_MEM = 0x10_00;
 /** The part of card memory a display on the card's port shows as its frame: where the kernels write their output (gpukernels.ts `KERNEL_LAYOUT.out`, `maxLen`, and `maxPicture` for the picture kernels, 64 wide), as a byte offset and a word count. */
@@ -59,6 +63,8 @@ export const TPM_REG = {
   RESULT: 0x10,
   /** ro: why the last command or the job failed (TpmFault), 0 = fine. */
   FAULT: 0x14,
+  /** wo, for the OS: the address space (its level 1 table, -1 without paging) that has ended: its registers, its command and its protected mode are gone. */
+  CLOSE: 0x18,
 } as const;
 export const TpmStatus = { Busy: 1, Error: 2, Present: 4, Done: 8, Protected: 16 } as const;
 /** Commands. `Protect` starts protected mode over the byte range [ARG0, ARG0 + 4 * ARG1) of RAM; `Unprotect` ends it. */
@@ -78,7 +84,7 @@ export const NPU_PORTS: readonly string[] = ['npu0', 'npu1', 'npu2', 'npu3'];
 /** Registers (word access, offsets from the port base). Status bits are GpuStatus, fault codes GpuFaultCode. */
 export const NPU_REG = {
   STATUS: 0x00,
-  /** wo: 1 = run COUNT descriptors from DESC. Starts when written. */
+  /** wo: a CardCmd. `Launch` runs COUNT descriptors from DESC. Starts when written. */
   CMD: 0x04,
   /** rw: byte address of the descriptor list in card memory. */
   DESC: 0x08,
@@ -92,6 +98,8 @@ export const NPU_REG = {
   CYCLES: 0x1c,
   /** ro: GpuFaultCode of the last launch. */
   FAULT: 0x20,
+  /** rw, for the OS: as the GPU's. */
+  OWNER: GPU_REG.OWNER,
 } as const;
 /** The card memory window (word k of card memory at NPU_MEM + 4k): descriptors, weights, activations. */
 export const NPU_MEM = 0x10_00;

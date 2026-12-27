@@ -1,7 +1,8 @@
 // The preemptive kernel: the frames of a job given back (`kfinish`, `kfreeown`) and the frame allocator (`kalloc`).
 
 import { INTC_BASE, INTC_REG, KSLOT, PCH_REG, PchPhase } from '@/core/sim/memmap';
-import { FMAP, FMAP_LAST, HINT, MEM_WAIT, PCB, PCBS, POOL3, SETS_AT, SET_OWNERS } from './layout';
+import { FMAP, FMAP_LAST, HINT, MEM_WAIT, PCB, PCBS, POOL3, SET_OWNERS, ofSet } from './layout';
+import { cardRelease3 } from './cards';
 import { clearAhead3, freeBlocks3, splitBlock3 } from './preempt.blocks';
 import { jobEndAsm, kthrdeadAsm } from './preempt.end';
 import { wakeIdle } from './preempt.pick';
@@ -13,10 +14,9 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
   return [
     '  slli t1, t1, 2',
     ...lockIn('kfl0', ['t2', 't3', 't4']),
-    `  li t2, ${SETS_AT}`,
-    '  sub t2, a1, t2',
-    '  srli t2, t2, 8',
-    `  sw zero, ${SET_OWNERS}(t2)`, // its page tables are free
+    '  srli t2, a1, 8',
+    `  sw zero, ${ofSet(SET_OWNERS)}(t2)`, // its page tables are free
+    ...cardRelease3,
     ...freeBlocks3(),
     `  lw t2, ${FL}(t1)`, // the job's newest frame
     `  sw zero, ${FL}(t1)`,
@@ -56,7 +56,6 @@ const kmwakeAsm = ({ smp }: PreemptCtx): string[] => [
   'kmwake:',
   `  lw t2, ${POOL3.WAITS}(zero)`,
   '  beq t2, zero, kfo6',
-  `  sw zero, ${POOL3.WAITS}(zero)`,
   `  li t2, ${PCBS}`,
   `  li t3, ${PCBS + 8 * PCB.BYTES}`,
   'kfo5:',
@@ -67,7 +66,9 @@ const kmwakeAsm = ({ smp }: PreemptCtx): string[] => [
   `  sw zero, ${PCB.CORE}(t2)`,
   `  addi t2, t2, ${PCB.BYTES}`,
   '  bne t2, t3, kfo5',
-  ...(smp ? wakeIdle('all', 'kfo6') : ['kfo6:']),
+  `  lw t4, ${POOL3.WAITS}(zero)`,
+  `  sw zero, ${POOL3.WAITS}(zero)`,
+  ...(smp ? wakeIdle('t4', 'kfo6') : ['kfo6:']),
   '  ret',
 ];
 
@@ -118,7 +119,8 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
           `  addi t1, t1, ${PCB.BYTES}`,
           '  bne t1, t2, kfl1',
           'kfd:',
-          '  call kmwake', // a thread on its way to wait for memory finds out too
+          `  sw sp, ${POOL3.WAITS}(zero)`,
+          '  call kmwake', // a thread on its way to wait for memory or a card finds out too
           '  call kuk',
         ]
       : []),

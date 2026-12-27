@@ -26,7 +26,7 @@ type Bus = ReturnType<typeof buildBuses>[number];
 type MachineBus = Game['machine']['bus'];
 
 /** Logs an access to the card's window (a byte access only at a word boundary: the word access it is part of is what the card sees). */
-function record(log: Access[], name: string, { a, v }: { a: number; v: number }): void {
+function record(log: { push: (a: Access) => void }, name: string, { a, v }: { a: number; v: number }): void {
   const n = npuAccess(a);
   if (n && (name.endsWith('32') || (n.off & 3) === 0)) {
     const store = name.startsWith('store');
@@ -34,8 +34,13 @@ function record(log: Access[], name: string, { a, v }: { a: number; v: number })
   }
 }
 
-/** Records every access the CPU makes through `bus` into `log`, as it makes it. */
-function recordAccesses(bus: MachineBus, log: Access[]): void {
+/** Records every access that a program makes through `bus` into `out`, as it makes it (not those of the kernel, which gives the card to the program and takes it back). */
+function recordAccesses(bus: MachineBus, out: Access[]): void {
+  const log = {
+    push: (a: Access): void => {
+      out.push(...(bus.space() === -1 ? [] : [a]));
+    },
+  };
   const load32 = bus.load32.bind(bus),
     store32 = bus.store32.bind(bus),
     load8 = bus.load8.bind(bus),

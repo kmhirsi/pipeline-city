@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assembleGpu } from './isa/asm';
 import {
+  CardCmd,
   GPU_BASE,
   GPU_FRAME,
   GPU_HOP_TICKS,
@@ -244,6 +245,24 @@ describe('GPU card on the bus', () => {
     r.port.reset();
     expect(r.get(0, 1)).toStrictEqual([0]);
     expect(r.status()).toBe(GpuStatus.Present);
+  });
+
+  it('CardCmd.Reset stops a kernel that never ends, and the next launch runs as on a new card; OWNER keeps an address space', () => {
+    const r = rig();
+    r.put(0, assembleGpu('spin:\njmp spin').program);
+    r.m.bus.store32(R(GPU_REG.CMD), CardCmd.Launch);
+    for (let t = 0; t < 100; t++) {
+      r.m.advanceBaseTick();
+    }
+    expect(r.status() & GpuStatus.Busy).toBe(GpuStatus.Busy);
+    r.m.bus.store32(R(GPU_REG.CMD), CardCmd.Reset);
+    expect(r.status()).toBe(GpuStatus.Present);
+    r.put(0, assembleGpu('halt').program);
+    r.go();
+    expect(r.status()).toBe(GpuStatus.Present | GpuStatus.Done);
+    r.m.bus.store32(R(GPU_REG.OWNER), 0x4_00);
+    expect(r.m.bus.load32(R(GPU_REG.OWNER))).toBe(0x4_00);
+    expect([0, 0x4_00].map((table) => r.m.bus.refusedBy(W(0), table))).toStrictEqual([GPU_BASE, 0]);
   });
 
   it('takeActivity is true for a launch and false once it has finished', () => {

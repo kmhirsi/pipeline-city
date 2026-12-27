@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 import {
+  CardCmd,
   GPU_HOP_TICKS,
   GpuFaultCode,
   GpuStatus,
@@ -307,6 +308,26 @@ describe('NPU on the bus', () => {
     r.m.bus.store32(R(NPU_REG.COUNT), 1);
     r.m.bus.store32(R(NPU_REG.CMD), 1);
     expect(r.m.bus.load32(R(NPU_REG.FAULT))).toBe(GpuFaultCode.BadLaunch);
+  });
+
+  it('CardCmd.Reset stops a run, and the next one works; OWNER keeps an address space', () => {
+    const r = rig(4);
+    const launch = (count: number, cmd: number): void => {
+      r.m.bus.store32(R(NPU_REG.DESC), 0);
+      r.m.bus.store32(R(NPU_REG.COUNT), count);
+      r.m.bus.store32(R(NPU_REG.CMD), cmd);
+    };
+    r.put(0, Array.from({ length: 200 }, () => [NpuOp.Relu, 0, 0, 0]).flat());
+    launch(200, CardCmd.Launch);
+    r.m.advanceBaseTick();
+    expect(r.status() & GpuStatus.Busy).toBe(GpuStatus.Busy);
+    launch(200, CardCmd.Reset);
+    expect(r.status()).toBe(GpuStatus.Present);
+    r.go([D.relu()]);
+    expect(r.status()).toBe(GpuStatus.Present | GpuStatus.Done);
+    r.m.bus.store32(R(NPU_REG.OWNER), 0x4_00);
+    expect(r.m.bus.load32(R(NPU_REG.OWNER))).toBe(0x4_00);
+    expect([0, 0x4_00].map((table) => r.m.bus.refusedBy(R(NPU_MEM), table))).toStrictEqual([NPU_BASE, 0]);
   });
 
   it('card memory is volatile; takeActivity follows a run; no card reads as empty', () => {

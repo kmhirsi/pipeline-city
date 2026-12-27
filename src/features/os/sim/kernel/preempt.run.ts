@@ -162,7 +162,7 @@ export const kstRunAsm = (ctx: PreemptCtx): string[] => {
           `  li a0, ${INTC_BASE}`,
           `  sw zero, ${INTC_REG.CTRL}(a0)`,
           '  call klk',
-          ...wakeIdle(thr ? 'threads' : 'one', 'kst_w'),
+          ...wakeIdle(thr ? 's2' : 'one', 'kst_w'),
           '  call kuk',
           '  li t0, 1',
           `  sw t0, ${INTC_REG.CTRL}(a0)`,

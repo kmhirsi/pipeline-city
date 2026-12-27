@@ -2,101 +2,15 @@
 import { assert, describe, expect, it } from 'vitest';
 import { assemble } from '@/features/cpu/sim/asm';
 import { generate } from '@/features/jobs/sim/gen';
-import {
-  BLOCK_BYTES,
-  IRQ,
-  JOB_ROW,
-  JobState,
-  KSLOT,
-  KSLOT_BYTES,
-  PCH_RESULT_WORDS,
-  ROM_DONE_VECTOR,
-} from '@/core/sim/memmap';
-import { getOsSpec, JT_TOP, jobTableFor, KFAULT_LATE, KFAULTS, SPOOL_BLOCKS_PER_JOB } from '@/features/os/sim';
+import { JOB_ROW, ROM_DONE_VECTOR } from '@/core/sim/memmap';
+import { KFAULT_LATE } from '@/features/os/sim';
 import { ECONOMY } from '@/features/economy/sim/economy';
-import { Game } from '@/worker/game/game';
-import { econ, rig } from '@/worker/game/testkit';
+import { idle, lastLine, machine, submit, until } from '@/worker/game/kernel.testkit';
+import { rig } from '@/worker/game/testkit';
 
 ECONOMY.levelGating = false;
 ECONOMY.caseGating = false;
 
-const until = (g: Game, done: () => boolean, max = 9000): void => {
-  for (let t = 0; t < max && !done(); t++) {
-    g.advanceBaseTick();
-  }
-  expect(done()).toBe(true);
-};
-const idle = (g: Game) => (): boolean => g.currentPhase() === 'idle-os';
-
-/** The Enthusiast board with `cpu` and `os`, on and idle. */
-function machine(os: string, cpu: string): Game {
-  const g = new Game({ seed: 7, preassembled: true, economy: { ...econ([]), levelGating: false, caseGating: false } });
-  g.money = 1_000_000;
-  g.powerButton();
-  const fit = (id: string): void => {
-    const b = g.purchase(id);
-    assert(b.ok, `purchase ${id}`);
-    assert(g.install(b.invId).ok, `install ${id}`);
-  };
-  for (const id of ['board1', 'board2', 'board3', 'psu2', cpu, 'cooler2', 'rad2']) {
-    fit(id);
-  }
-  for (const d of g.board.devices.filter((x) => x.spec.startsWith('ram'))) {
-    g.uninstall(d.id);
-  }
-  for (const id of ['ram4', 'nvme2', os]) {
-    fit(id);
-  }
-  g.powerButton();
-  until(g, idle(g));
-  return g;
-}
-
-interface Job {
-  program: Uint32Array;
-  limit: number;
-}
-
-/** The jobs in the kernel's table, as if they had been ingested, and what it says of them. */
-function submit(g: Game, os: string, jobs: readonly Job[]) {
-  const spec = getOsSpec(os);
-  assert.exists(spec);
-  const { base } = jobTableFor(spec.tier);
-  const drive = g.board.devices.find((d) => d.id === g.os?.deviceId);
-  assert.exists(drive);
-  const spool = Math.ceil(spec.diskBytes / BLOCK_BYTES);
-  const dv = new DataView(g.machine.ram.buffer);
-  for (const [k, { program, limit }] of jobs.entries()) {
-    const lba = spool + k * SPOOL_BLOCKS_PER_JOB,
-      at = base + k * KSLOT_BYTES;
-    g.diskFor(drive).poke(lba, new Uint8Array(program.buffer, program.byteOffset, program.length * 4));
-    const words = { KEY: 100 + k, LEN: program.length, LBA: lba, SEQ: k + 1, LIMIT: limit, STATE: JobState.Queued };
-    dv.setUint32(at + KSLOT.KEY, words.KEY, true);
-    dv.setUint32(at + KSLOT.LEN, words.LEN, true);
-    dv.setUint32(at + KSLOT.LBA, words.LBA, true);
-    dv.setUint32(at + KSLOT.SEQ, words.SEQ, true);
-    dv.setUint32(at + KSLOT.LIMIT, words.LIMIT, true);
-    dv.setUint32(at + KSLOT.STATE, words.STATE, true);
-  }
-  const wake = (): void => {
-    dv.setUint32(JT_TOP, base + jobs.length * KSLOT_BYTES, true); // the preemptive kernels sleep until a device has something for them
-    g.machine.raise(IRQ.USB);
-  };
-  [undefined, undefined, undefined, wake, wake][spec.tier]?.();
-  const result = (k: number): string =>
-    Array.from({ length: PCH_RESULT_WORDS * 4 }, (_, i) => dv.getUint8(base + k * KSLOT_BYTES + KSLOT.RESULT + i))
-      .map((c) => String.fromCodePoint(Math.max(32, c)))
-      .join('')
-      .trim();
-  return {
-    results: () => jobs.map((_, k) => result(k)),
-    allDone: () => jobs.every((_, k) => dv.getUint32(base + k * KSLOT_BYTES + KSLOT.STATE, true) === JobState.Result),
-    killed: () => dv.getUint32(KFAULTS, true),
-  };
-}
-
-/** The last line of the text a generated job must print. */
-const lastLine = (text: string): string => text.trim().split('\n').at(-1)?.trim() ?? '';
 const isTimeout = (l: { kind: string; text: string }): boolean => l.kind === 'fault' && l.text.startsWith('timeout:');
 
 const LOOP = assemble('spin:\n  j spin').program;

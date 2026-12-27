@@ -90,9 +90,14 @@ export abstract class EngineBase extends EngineFetch {
     const p = this.pool;
     let fault: number = VmFault.None,
       pa = va;
-    if (this.core.mmu.enabled && va < DEVICE_BASE) {
-      fault = this.translate(va, (f & F.Store) !== 0, false);
-      ({ pa } = this.core.mmu);
+    const { mmu } = this.core;
+    if (mmu.enabled) {
+      if (va < DEVICE_BASE) {
+        fault = this.translate(va, (f & F.Store) !== 0, false);
+        ({ pa } = mmu);
+      } else if (this.bus.refusedBy(va, mmu.table) !== 0) {
+        fault = VmFault.Card;
+      }
     }
     if (fault === VmFault.None && !this.reachable(p.op[s] ?? 0, pa, f)) {
       fault = VmFault.Bus;

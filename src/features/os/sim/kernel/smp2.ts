@@ -33,6 +33,7 @@ import {
   RUN1,
 } from './layout';
 import { blockRelease } from './blocks';
+import { cardRelease2 } from './cards';
 import { frames1, mapTables, pageFault } from './paging';
 import { watchStart, watchVector } from './watchdog';
 
@@ -59,7 +60,7 @@ const kmap1Asm = (ctx: Smp2Ctx): string[] => {
       run: RUN1,
     }),
     '  ret',
-    ...pageFault({ tag: '1', tbl: ARENA1, pfs: PFS1, run: RUN1, frames: frames1, smp: true, core: 1 }),
+    ...pageFault({ tag: '1', tbl: ARENA1, pfs: PFS1, run: RUN1, cur: CUR1, frames: frames1, smp: true, core: 1 }),
 
     // ---- kdispatch: core 0 hands the job in slot a0 to core 1 ----
     'kdispatch:',
@@ -195,6 +196,7 @@ const kfz1Asm = (): string[] => [
   'kend1:',
   '  call klock',
   ...blockRelease(1),
+  ...cardRelease2({ smp: true, core: 1, tbl: ARENA1 }),
   '  li t0, 4',
   `  sw t0, ${KSLOT.STATE}(a0)`,
   `  sw zero, ${C1BUSY}(zero)`,

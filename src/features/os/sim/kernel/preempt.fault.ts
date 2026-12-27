@@ -20,6 +20,7 @@ import {
   RUNNING,
   SET_HEAP,
 } from './layout';
+import { cardFault3 } from './cards';
 import { takeBlock3 } from './preempt.blocks';
 import { clearPage, roff } from './shared';
 import { secondary3 } from './smp3';
@@ -47,7 +48,7 @@ const kpfEntryAsm = (ctx: PreemptCtx): string[] => {
     `  li t0, ${MMU_BASE}`,
     `  lw t1, ${MMU_REG.FAULT_CAUSE}(t0)`,
     '  li t2, 1',
-    '  bne t1, t2, kpkill',
+    '  bne t1, t2, kcard',
     `  lw t1, ${MMU_REG.FAULT_ADDR}(t0)`,
     '  srli t1, t1, 8',
     '  li t2, 64',
@@ -66,11 +67,11 @@ const kpfEntryAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the page's entry in its level 2 table, into t0; the table is made when that part of the space has none. */
 const kpfTableAsm = (ctx: PreemptCtx): string[] => {
-  const { KD, curp, pf, lockIn } = ctx;
+  const { KD, curpf, pf, lockIn } = ctx;
   return [
     ...lockIn('kpl0', ['t0', 't2', 't3']), // the whole of the handler: the frames are everybody's, and on OS 4 the threads of a job share its page tables
     `  sw t1, ${pf(32)}`,
-    ...curp('t0', 't3'),
+    ...curpf('t0'),
     `  lw t3, ${PCB.SLOT}(t0)`,
     `  li t2, ${KD}`,
     '  sub t3, t3, t2',
@@ -92,7 +93,7 @@ const kpfTableAsm = (ctx: PreemptCtx): string[] => {
     '  beq a0, zero, kpwait',
     '  slli t0, a0, 8',
     'kpt1:',
-    ...clearPage('t0'),
+    '  call kclp',
     '  addi t0, t0, 1',
     '  sw t0, 0(t4)',
     `  lw t1, ${pf(32)}`,
@@ -246,13 +247,17 @@ const requeueAsm = ({ thr, unlockIn }: PreemptCtx): string[] => [
 
 /** `preemptive`: the code from `kpkill` on. */
 export const kpkillAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, curp, pf, unlockIn } = ctx;
+  const { smp, curpf, pf, unlockIn } = ctx;
   return [
+    'kclp:', // clears the page at t0
+    ...clearPage('t0'),
+    '  ret',
+    ...cardFault3(ctx),
     'kpkill:',
     '  j kfault',
-    // no memory left (the lock is held): the program waits until a job ends or a block is clean; the faulting instruction runs again then
+    // no memory left, or its card is another job's (t4 = 0; the lock is held): the program waits until a job ends or a block is clean; the faulting instruction runs again then
     'kpwait:',
-    ...curp('ra', 't0'),
+    ...curpf('ra'),
     `  lw t0, ${POOL3.AT}(zero)`,
     '  bne t0, zero, kpw2', // the kernel is clearing a block
     `  li t0, ${PCBS}`,
@@ -270,8 +275,10 @@ export const kpkillAsm = (ctx: PreemptCtx): string[] => {
     `  li t0, ${MEM_WAIT}`,
     `  sw t0, ${PCB.WAIT}(ra)`,
     ...(smp ? [] : [`  sw t0, ${PCB.CORE}(ra)`]), // (several cores: `kpick` does it when the registers are saved)
+    '  beq t4, zero, kpw5', // for a card: the kernel has nothing to do about it
     `  sw t0, ${POOL3.WAITS}(zero)`,
     `  sw t0, ${KWORK}(zero)`, // the kernel's turn: it may have a block to clear
+    'kpw5:',
     ...unlockIn('t0'),
     // as `ktimer1` wants them: t0 = the PCB, t0 to t2 saved in it, no line in t1, the other registers as the program had them
     '  mv t0, ra',

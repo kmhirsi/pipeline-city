@@ -27,14 +27,15 @@ import { REGS, canRun, roff } from './shared';
 import type { PreemptCtx } from './types';
 
 /**
- * An idle core, if there is one, looks for something to run (clobbers t2 and t3). `all`: every idle core does; `threads`: the job has s2 threads, and one with more than one wakes them all.
+ * An idle core, if there is one, looks for something to run (clobbers t2 and t3). `s2`: the job has s2 threads, and one with more than one wakes them all; `t4`: so does a t4 of `POOL3.WAITS` that is not 1.
  * Each core that wakes takes the big lock for its look, so none is woken for nothing.
  */
-export const wakeIdle = (who: 'one' | 'all' | 'threads', tag: string): string[] => [
+export const wakeIdle = (who: 'one' | 's2' | 't4', tag: string): string[] => [
   `  lw t2, ${IDLE}(zero)`,
   `  beq t2, zero, ${tag}`,
-  ...(who === 'threads' ? ['  addi t3, s2, -1', '  bne t3, zero, 12'] : []),
-  ...(who === 'all' ? [] : ['  sub t3, zero, t2', '  and t2, t2, t3']), // the lowest of them
+  ...(who === 'one' ? [] : [`  addi t3, ${who}, -1`, '  bne t3, zero, 12']),
+  '  sub t3, zero, t2',
+  '  and t2, t2, t3', // the lowest of them
   `  li t3, ${INTC_BASE}`,
   `  sw t2, ${INTC_REG.IPI}(t3)`,
   `${tag}:`,
