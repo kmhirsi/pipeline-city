@@ -28,7 +28,7 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, final
 
 import bpy
 import numpy as np
@@ -432,6 +432,7 @@ def preview(rec: Any, blockers: Any, img: Any, px: npt.NDArray[np.float32], path
         rec.data.materials[i] = mm
 
 
+@final
 class Pass:
     """One state of the room: the receivers it bakes (one object, one image) and the meshes that only block."""
 
