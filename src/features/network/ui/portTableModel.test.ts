@@ -1,7 +1,7 @@
 // The port table in words: which machine gets each type of client, and what it lacks for them.
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { machineAccount } from '@/core/ui/testdata.fleet';
-import { portRows } from './portTableModel';
+import { groupAfter, portRows } from './portTableModel';
 
 const PC1 = machineAccount({ id: 1, clients: ['everyday', 'maths', 'data', 'secure', 'compute'] });
 const PC2 = machineAccount({
@@ -51,5 +51,33 @@ describe('the port table', () => {
       maths: ['Ready', 'Slow: no maths chip'],
       secure: ['Ready', 'No TPM, no ECC memory'],
     });
+  });
+});
+
+describe('a type that several machines share', () => {
+  const fleet = [
+    machineAccount({ id: 1, clients: ['everyday', 'web'] }),
+    machineAccount({ id: 2, clients: ['web', 'data'] }),
+    machineAccount({ id: 3 }),
+  ];
+  const of = (client: string, out: number[] = []) => {
+    const row = portRows(fleet, out).find((r) => r.client === client);
+    assert.exists(row);
+    return row;
+  };
+
+  it('says how many share it, or the one that has it', () => {
+    expect([of('web').to, of('data').to]).toStrictEqual(['Shared by 2', 'PC 2']);
+  });
+
+  it('a click takes a machine in or out, and the last one stays', () => {
+    expect(groupAfter(of('web'), 3)).toStrictEqual([1, 2, 3]);
+    expect(groupAfter(of('web'), 1)).toStrictEqual([2]);
+    expect(groupAfter(of('data'), 2)).toStrictEqual([2]);
+  });
+
+  it('a machine that the load balancer leaves out says so, in its groups alone', () => {
+    expect(of('web', [2]).cells.map((c) => c.fit)).toStrictEqual(['Ready', 'Does not answer', 'Ready']);
+    expect(of('data', [2]).cells.map((c) => c.fit)).toStrictEqual(['Ready', 'Ready', 'Ready']);
   });
 });

@@ -29,11 +29,12 @@ export function socketCores(cs: CoresSnap, { socket, cores }: OneSocket): CoresS
   };
 }
 
-/** Whether the memory sticks of `addr` are the ones of `socket` (always, on a machine with one processor). */
-export function isNear(cs: CoresSnap | undefined, socket: number, addr: number): boolean {
-  const homes = cs?.sockets?.homes;
-  if (!homes || homes.length === 0) {
-    return true;
-  }
-  return homes[(addr >>> HOME_SHIFT) % homes.length] === socket;
+/** The processor whose memory sticks hold `addr`; undefined on a machine with one processor. */
+export function homeOf(cs: CoresSnap | undefined, addr: number): number | undefined {
+  const homes = cs?.sockets?.homes ?? [];
+  return homes[(addr >>> HOME_SHIFT) % homes.length];
 }
+
+/** Whether the memory sticks of `addr` are the ones of `socket` (always, on a machine with one processor). */
+export const isNear = (cs: CoresSnap | undefined, socket: number, addr: number): boolean =>
+  (homeOf(cs, addr) ?? socket) === socket;

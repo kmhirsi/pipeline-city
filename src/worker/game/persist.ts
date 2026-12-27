@@ -3,6 +3,7 @@
 
 import { boardToJson, cablesOf, deviceSpec } from '../../features/board/sim';
 import { saveBusiness } from '../../features/business/sim/businessSave';
+import { savedBalancer } from '../../features/network/sim/balancerSave';
 import type { Game } from './game';
 import type { Key } from './internal';
 import { FIRST_MACHINE } from './machineKinds';
@@ -191,7 +192,12 @@ const savedOther = (g: Game): saveFormat.SavedMachine => ({
 /** The other machines and what the business keeps about them; nothing in a game that has only ever had one PC. */
 function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
   const { machines, room, nextMachineId, marketRng } = biz;
-  if (nextMachineId === FIRST_MACHINE.id + 1 && name === FIRST_MACHINE.name && Object.keys(room.ports).length === 0) {
+  if (
+    nextMachineId === FIRST_MACHINE.id + 1 &&
+    name === FIRST_MACHINE.name &&
+    Object.keys(room.ports).length === 0 &&
+    !room.balancer.owned
+  ) {
     return {};
   }
   return {
@@ -201,6 +207,7 @@ function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
       firstName: name,
       clientRng: marketRng && marketRng.getState(),
       ports: { ...room.ports },
+      ...savedBalancer(room.balancer),
     },
   };
 }

@@ -17,6 +17,7 @@ interface Run {
 
 function start(count: boolean): Run {
   const first = benchFleet(must(ROWS.find((r) => r.name === 'two at 14')?.rigs, 'the row'));
+  first.biz.pacing = false; // the pipelines run, in view and out of view
   if (!count) {
     for (const g of first.biz.machines) {
       Object.defineProperty(g.machine.spin, 'on', { get: () => false, set: vi.fn<(on: boolean) => void>() });

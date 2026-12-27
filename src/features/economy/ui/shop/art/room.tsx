@@ -2,16 +2,18 @@ import type { JSX } from 'preact';
 
 const SLOTS = [30, 54];
 
-/** An outlet on a wall, with the breaker it hangs on. */
+/** The room's own kind of outlet (a six-sided recess, three round holes) on a wall, with the breaker it hangs on. */
 function WallOutlet(): JSX.Element {
   return (
     <>
       <rect x={14} y={12} width={42} height={60} rx={4} class="plate edge" />
       {SLOTS.map((y) => (
         <g key={y}>
-          <rect x={22} y={y - 10} width={26} height={19} rx={8} class="ink2" />
-          <path d={`M27.5 ${y - 5}h5.5M30.3 ${y - 5}v7M40 ${y - 5}v7`} class="blade" />
-          <circle cx={35} cy={y + 5.4} r={1.6} class="ink" />
+          <path d={`M19.5 ${y}l5-8.5h21l5 8.5l-5 8.5h-21z`} class="ink2" />
+          {[27, 43].map((x) => (
+            <circle key={x} cx={x} cy={y - 1.5} r={1.9} class="screw" />
+          ))}
+          <circle cx={35} cy={y + 2.8} r={1.9} class="screw" />
         </g>
       ))}
       <circle cx={35} cy={42} r={1.5} class="screw" />
@@ -20,7 +22,7 @@ function WallOutlet(): JSX.Element {
       <rect x={80} y={26} width={16} height={22} rx={2} class="ink2" />
       <rect x={82} y={28} width={12} height={9} rx={1.5} class="ink" />
       <text x={88} y={60} text-anchor="middle" font-size="10" class="gauge-txt">
-        20 A
+        10 A
       </text>
     </>
   );

@@ -3,6 +3,7 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import type { Theme } from '@/core/render/theme';
+import { whole } from '@/core/render/three/steps';
 import { BOARD_TIERS } from '@/features/board/sim/specs';
 import type * as specsTypes from '@/features/board/sim/specs';
 import { laid } from '../rack/boardkit';
@@ -11,7 +12,7 @@ import { lidEtch } from '../rack/etching';
 import { fanModule } from '../rack/fanwall';
 import { heatsink } from '../rack/heatsink';
 import { looks, settled } from '../rack/kit';
-import { mainboard } from '../rack/mainboard';
+import { mainboardSteps } from '../rack/mainboard';
 import { dimmRect } from '../rack/memory';
 import { CHASSIS } from '../rack/plan';
 import { DIMMS } from '../rack/serverplan';
@@ -39,7 +40,7 @@ export function serverBoardShowcase(tier: number): threeTypes.Object3D | null {
   }
   const g = laid(),
     L = looks();
-  mainboard(g, L, { d: CHASSIS.short.d, visual: board.visual });
+  whole(mainboardSteps(g, L, { d: CHASSIS.short.d, visual: board.visual }));
   for (const k of [0, 1]) {
     socketBody(g, k, L);
     g.add(loadPlate(k).root);
@@ -69,7 +70,7 @@ export function serverShowcase(spec: specsTypes.DeviceSpec, T: Theme): threeType
   }
   if (spec.kind === 'cpu') {
     const g = laid();
-    g.add(packaged(L, lidEtch(spec)).carrier);
+    g.add(packaged(L, lidEtch(spec)));
     // (leant to the viewer: the etching says which model it is)
     return turned(g, { x: 0.75 });
   }

@@ -7,7 +7,7 @@ import { jobSizes } from '.';
 import type { NicPacket, NicSegment } from './nic';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
-import { newDownload } from './netxfer';
+import { newDownload } from './downloads';
 
 export function jobWords(this: Game, key: Key): Uint32Array {
   return generate(key.template, key.seed, {

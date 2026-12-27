@@ -189,6 +189,31 @@ Before and after these three, in ms a tick (the mean of two runs of each, in tur
 
 The results are the same bit for bit. Only the instruction ids of a machine that was out of view differ from a full run.
 
+### A machine out of view runs at a learned pace
+
+The pipeline is the dear part of a machine, and nobody sees the one of a machine that is not in view. There it is replaced, and only it: the RAM, the kernel, the job table, the page tables, the interrupts, the cards, the drives and the network are the same ones, and they go on as before.
+
+- **The paced engine** (`cpu/sim/pace/paced.ts`) takes the place of a core's pipeline. It does one whole instruction at a time, with the semantics of `EngineBase`, and then waits as long as the timing map says. So the result of a job, a violation or a trap comes from the program, never from a guess. The cores take their turns in strides of 8 cycles.
+- **The timing map** (`cpu/sim/pace/map.ts`) belongs to the business, with one table for each kind of hardware: the processor with its caches, the processors in the machine and the memory sticks at each. It holds the cycles per instruction of the kernel and of each kind and size of job, for the number of threads that run on the core and of other cores that run. A clock that throttles needs no entry: it changes the cycles in a tick, not the cycles of an instruction.
+- **The parts of a program** (`regions.ts`): the kernel's loops and the phases of a job have a pace of their own. The table keeps for each 64 bytes of code how much slower it is than the whole program, once it has seen 64 instructions there.
+- **The counters**: the misses, the stalls and the flushes that a paced engine does not see are counted at the rate that the pipelines showed, once a tick.
+- **A loop that waits naps** (`loop.ts`): when a round of a loop leaves the registers and the memory as they were, the thread sleeps a 16th of the time that it has waited, 160 cycles at most. An interrupt wakes it.
+- **Who fills it**: every pipeline that runs, the one in view too. A machine out of view keeps its pipelines until the map knows what it runs: a whole run of that kind of job, or 30,000 instructions of it. So the first run of a new kind of job is a real one. The map is not saved: after a load every machine is off, and it is learned again in the same way.
+
+What goes over, when the view leaves a machine: the pipelines stop to fetch, and what is in flight ends (some tens of cycles that count as usual). Then the registers, the interrupt controller and the page tables are already where they belong, in the `Core`, and the paced engine takes the pc of each thread, whether it has ended, the cycle number and the counters. When the view comes back, the pipeline takes the same four back and starts empty. Its caches hold what they held when it stopped: they keep tags, not data, so an old tag costs time and never a wrong value. Nothing jumps, because there is no second state. The worker changes the engines when the player goes to the machine (`Pacer.show`), so the first picture has the real pipeline, empty; the next tick fills it.
+
+A business with one PC never uses it. The switch is `Business.pacing`. `pace.long.test.ts` looks at the machines at random and checks every result; the tables below compare both ways.
+
+ms a tick, pipelines against paced, in turns of 40 ticks on a shared computer (the median):
+
+| Business              | Idle       | Busy        |
+| --------------------- | ---------- | ----------- |
+| two at 14             | 3.0 -> 2.9 | 4.6 -> 3.7  |
+| two + six at 14       | 7.3 -> 4.9 | 14.0 -> 7.4 |
+| two PCs + six servers | 7.2 -> 5.5 | 13.3 -> 9.4 |
+
+The income of the same business, paced against pipelines, over 1500 busy ticks: 0.98 ± 0.02 with eight PCs (24 seeds), 1.03 ± 0.04 with two PCs and six servers (12 seeds). With the same jobs in the same order a paced machine takes 0.97 to 1.00 of the time.
+
 A computer that is too slow for the speed runs the game slower and stays quick to answer: a call of the worker stops its ticks after 80 ms and drops the time that is left (`advance` in `worker/host.ts`).
 
 ## 11. Task split (for owner approval)

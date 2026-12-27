@@ -8,6 +8,8 @@ export interface RouterSpec {
   name: string;
   mbps: number;
   clients: number;
+  /** The jacks for the home's own cables (the WAN port is one more): each PC, each switch link and each server without a switch takes one (`cabling.ts`). */
+  ports: number;
   price: number;
   visual: string;
   /** The chance the router loses a segment it forwards (docs/NETSTACK.md 3.5): a cheap one has small buffers and a slow forwarding path. */
@@ -27,13 +29,24 @@ export interface IspSpec {
 }
 
 export const ROUTER_SPECS: readonly RouterSpec[] = [
-  { id: 'router1', tier: 1, name: 'Home router', mbps: 100, clients: 2, price: 60, visual: 'router-home', loss: 0.02 },
+  {
+    id: 'router1',
+    tier: 1,
+    name: 'Home router',
+    mbps: 100,
+    clients: 2,
+    ports: 4,
+    price: 60,
+    visual: 'router-home',
+    loss: 0.02,
+  },
   {
     id: 'router2',
     tier: 2,
     name: 'Gigabit router',
     mbps: 1000,
     clients: 4,
+    ports: 4,
     price: 4000,
     visual: 'router-gbe',
     loss: 0.005,
@@ -44,6 +57,7 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
     name: '10G switch-router',
     mbps: 10_000,
     clients: 8,
+    ports: 4,
     price: 7000,
     visual: 'router-10g',
     loss: 0.001,
@@ -54,6 +68,7 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
     name: 'Edge router',
     mbps: 40_000,
     clients: 16,
+    ports: 4,
     price: 18_000,
     visual: 'router-core',
     loss: 0.001,
@@ -155,7 +170,8 @@ export function jobSizes(cls: string, type: string, scale: number): { downMB: nu
   }
 }
 
-export type Binding = 'port' | 'router' | 'isp' | 'disk';
+/** `uplink`: the cable from the rack's switch to the router, for a server behind it. */
+export type Binding = 'port' | 'uplink' | 'router' | 'isp' | 'disk';
 
 export interface Bandwidth {
   downMbps: number;
@@ -164,19 +180,21 @@ export interface Bandwidth {
   binding: Binding | null;
 }
 
-/** Effective bandwidth: down = min(port, router, isp down, disk); up = min(port, router, isp up); clients = min(router, isp). */
+/** Effective bandwidth: down = min(port, uplink, router, isp down, disk); up the same without the disk; clients = min(router, isp). No `uplinkMbps`: no switch on the way. */
 export function bandwidth(opts: {
   portMbps: number;
   router: RouterSpec | null;
   isp: IspSpec | null;
   diskMbps: number;
+  uplinkMbps?: number | undefined;
 }): Bandwidth {
-  const { portMbps, router, isp, diskMbps } = opts;
+  const { portMbps, router, isp, diskMbps, uplinkMbps = Infinity } = opts;
   if (!router || !isp || portMbps <= 0) {
     return { downMbps: 0, upMbps: 0, clients: 0, binding: null };
   }
   const lim: [[Binding, number], ...[Binding, number][]] = [
     ['port', portMbps],
+    ['uplink', uplinkMbps],
     ['router', router.mbps],
     ['isp', isp.downMbps],
     ['disk', diskMbps],
@@ -189,7 +207,7 @@ export function bandwidth(opts: {
   }
   return {
     downMbps: best[1],
-    upMbps: Math.min(portMbps, router.mbps, isp.upMbps),
+    upMbps: Math.min(portMbps, uplinkMbps, router.mbps, isp.upMbps),
     clients: Math.min(router.clients, isp.clients),
     binding: best[0],
   };

@@ -7,7 +7,7 @@ import { must } from '../../sim/must';
 import { packetsFor } from '../die/diemotion';
 import { planOf } from '../die/dieart';
 import { splitPlan } from './coreplan';
-import { isNear, socketCores } from './socketview';
+import { homeOf, isNear, socketCores } from './socketview';
 
 const SERVERS = SERVER_CPU_SPECS.filter((s) => s.kind === 'cpu').map((s) => ({
   id: s.id,
@@ -82,5 +82,7 @@ describe('one processor of two', () => {
     const block = 2 ** HOME_SHIFT;
     expect([0, block - 1, block, 2 * block].map((a) => isNear(TWO, 0, a))).toStrictEqual([true, true, false, true]);
     expect(isNear(undefined, 0, block)).toBe(true);
+    expect([0, block, 3 * block].map((a) => homeOf(TWO, a))).toStrictEqual([0, 1, 1]);
+    expect(homeOf(undefined, block)).toBeUndefined();
   });
 });

@@ -13,6 +13,19 @@ export {
   kernelUp,
 } from './netlink';
 export { setPort } from './portTable';
+export {
+  balancerBlock,
+  installBalancer,
+  removeBalancer,
+  setGroup,
+  setBalancing,
+  balancerRam,
+  balancerTime,
+  sharedJobs,
+} from './balancerGame';
+export { uplinkBlock, buyUplink } from './uplink';
+export { remote } from './controller';
+export { rackNetSnap } from './rackNetSnap';
 export { netTick, activeUploads, activeTransfers, runTransfers } from './netxfer';
 export { jobWords, wireEmpty, wirePull, wireSend, adoptReceived, feedKernel, loseRam, loseTransfers } from './netwire';
 export { transferSnaps, netSnap } from './netsnap';

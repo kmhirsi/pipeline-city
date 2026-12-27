@@ -13,6 +13,7 @@ import { settled } from './kit';
 import type * as kitTypes from './kit';
 import type * as movingTypes from './moving';
 import { SUPPLY, mm } from './plan';
+import type * as posesTypes from './poses';
 import { powerBoard } from './powerboard';
 import { BAY_X } from './serverplan';
 import { ServerLights } from './serverlights';
@@ -33,9 +34,11 @@ export class HotSwap {
   readonly lights: ServerLights;
   readonly supplies: (ReturnType<typeof supply> | null)[] = [null, null];
   private readonly caddies: (movingTypes.Part | null)[] = BAY_X.map(() => null);
-  private readonly faces: Faces;
-  /** What closes the banks and the supplies' bays from inside, until something of theirs is out. */
+  readonly faces: Faces;
+  /** What closes the banks from inside, while nothing lets the eye in behind them. */
   private readonly back: Group;
+  /** What stands behind the drives and before the supplies: it shows with the lid off, or through an empty bay. */
+  private readonly within = new Group();
   private readonly tails: readonly Group[];
   private hasCage = false;
   private hasPower = false;
@@ -64,7 +67,8 @@ export class HotSwap {
         return g;
       });
     front.add(...bays);
-    root.add(this.faces.root, this.back, ...this.tails, front);
+    this.within.visible = false;
+    root.add(this.faces.root, this.back, this.within, ...this.tails, front);
     this.lights = new ServerLights({ root, front, bays, tails: this.tails });
     this.rotors.push(this.lights.mesh);
   }
@@ -79,8 +83,7 @@ export class HotSwap {
       const g = new Group();
       this.hasCage = true;
       cage(g, this.L);
-      this.back.visible = false;
-      this.root.add(settled(g));
+      this.within.add(settled(g));
     }
   }
 
@@ -116,18 +119,33 @@ export class HotSwap {
     }
     if (!this.hasPower) {
       this.hasPower = true;
-      this.root.add(powerBoard(this.L, this.o.d));
+      this.within.add(powerBoard(this.L, this.o.d));
     }
     const s = supply(k, this.L, { d: this.o.d, visual: this.o.parts?.psu?.[k] }),
       tail = this.tails[k];
     this.supplies[k] = s;
     this.root.add(s.root);
     this.rotors.push(s.rotor);
-    if (tail) {
-      tail.visible = false;
-    }
-    this.lights.host('supply', k, s.body);
+    s.root.visible = tail?.visible === false;
     return s;
+  }
+
+  /** With the lid off, or a drive or a supply out, what is behind them shows; else a supply is its rear end. Whether that changed. */
+  open({ lid, caddy: out, psu }: Pick<posesTypes.ServerPose, 'lid' | 'caddy' | 'psu'>): boolean {
+    const open = lid > 0 || [...out, ...psu].some((u) => u > 0),
+      changed = open !== this.within.visible;
+    this.within.visible = open;
+    this.back.visible = !open;
+    for (const k of PAIR) {
+      const s = this.supplies[k],
+        tail = this.tails[k];
+      if (s && tail && s.root.visible !== open) {
+        s.root.visible = open;
+        tail.visible = !open;
+        this.lights.host('supply', k, open ? s.body : tail);
+      }
+    }
+    return changed;
   }
 
   /** From near a supply's cover goes and its inside shows: the camera's zoom at the nearest point of it. */

@@ -5,6 +5,7 @@ import type * as boardSimTypes from '..';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Phase } from '@/worker/game/types';
+import { paceTick } from './pace';
 
 function anyActivity(ports: { takeActivity: () => boolean }[]): boolean {
   let busy = false;
@@ -43,6 +44,7 @@ function tickWhileBooting(g: Game): boolean {
   if (running) {
     g.pch.usbTick();
     g.machine.spin.on = g.biz.inView !== g && g.pch.phase === PchPhase.OsIdle;
+    paceTick(g);
     g.machine.advanceBaseTick();
     g.trackPages();
     g.checkFaults();

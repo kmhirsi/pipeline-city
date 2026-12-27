@@ -246,6 +246,17 @@ describe('DieTraffic on a multicore die', () => {
     expect(new Set(touches.map((x) => x.core))).toStrictEqual(new Set([1, 2]));
   });
 
+  it('names the processor of a reach on a server with two', () => {
+    const t = new DieTraffic(),
+      tiles = [120, 130, 140, 150].map((n) => snapOf(cfg, n));
+    t.setPlan(cpuPlan(planInput(cfg, { cores: 2, l2Lines: 32 })), 2);
+    t.update(snap({ cores: { selected: 0, live: [], tiles } }));
+    const { touches } = play(t, 1000, SECONDS);
+    expect(coresOf(touches)).toStrictEqual([0, 1, 2, 3]);
+    expect(coresOf(touches.filter((x) => x.socket === 0))).toStrictEqual([0, 1]);
+    expect(coresOf(touches.filter((x) => x.socket === 1))).toStrictEqual([2, 3]);
+  });
+
   it('a die with no snapshot of its cores is silent', () => {
     const t = new DieTraffic();
     t.setPlan(cpuPlan(planInput(cfg, { cores: 2, l2Lines: 32 })));

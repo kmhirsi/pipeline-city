@@ -82,7 +82,7 @@ export function machineSummary(this: Game): MachineSummary {
     incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),
     load: this.loadAvg,
     wallW: this.wallW,
-    clients: CLIENT_PORTS.filter((p) => this.biz.serverFor(p.classes[0] ?? '') === this).map((p) => p.id),
+    clients: CLIENT_PORTS.filter((p) => this.biz.serversFor(p.classes[0] ?? '').includes(this)).map((p) => p.id),
     offline: this.linkUsable ? null : (this.link.reason ?? 'not on the network'),
     lacks: this.biz.machines.length > 1 ? portNeeds.lacksOf(this) : {},
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
