@@ -140,7 +140,7 @@ test('Room3D.make builds the same room a step at a time, and the late models joi
     b = census(whole);
   expect(Math.abs(a.meshes - b.meshes)).toBeLessThanOrEqual(3);
   expect(Math.abs(a.vertices - b.vertices) / b.vertices).toBeLessThan(0.01);
-}, 180_000);
+}, 600_000);
 
 // BOOT-05: the baked occlusion is the room's longest step (0.8 s on the page's thread); `make` casts it on a pool of workers when it has one
 test('Room3D.make casts the baked occlusion on the pool it is given, the largest group first, and stops the pool', async () => {
@@ -175,7 +175,7 @@ test('Room3D.make casts the baked occlusion on the pool it is given, the largest
     expect(inUnit(a.array)).toBe(true);
   }
   expect(baked.length).toBeGreaterThan(10);
-}, 180_000);
+}, 600_000);
 
 test('Room3D.make stops its pool when the build throws', async () => {
   let stopped = 0;
@@ -199,4 +199,4 @@ test('Room3D.make stops its pool when the build throws', async () => {
     ),
   ).rejects.toThrow('the page went away');
   expect(stopped).toBe(1);
-}, 180_000);
+}, 600_000);

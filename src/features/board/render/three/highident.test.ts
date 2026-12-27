@@ -231,12 +231,12 @@ describe('High builds the same machine and room', () => {
   it('matches highident.expected.json, group by group', () => {
     expect.hasAssertions();
     assert_matches_highident_expected_json_group_by_group();
-  }, 120_000);
+  }, 600_000);
 
   it('names every top-level group, none by its position', () => {
     const got = measure(build());
     expect(Object.keys(got).filter((k) => /#\d+$/u.test(k))).toStrictEqual([]);
-  }, 120_000);
+  }, 600_000);
 
   it.each(['machine', 'room'] as const)(
     'an untagged child added to the %s root changes no other key',

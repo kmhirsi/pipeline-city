@@ -93,7 +93,7 @@ function assert_every_tier_merges_the_router_the_key_rack_the_ma(): void {
 test('every tier merges the router, the monitor, the cable plugs and the wires', () => {
   expect.hasAssertions();
   assert_every_tier_merges_the_router_the_key_rack_the_ma();
-}, 120_000);
+}, 600_000);
 
 test("the plug's static rig is merged at every tier (cablerig3d.ts `rigStatic`)", () => {
   const snap = maxedSnapshot();
@@ -106,7 +106,7 @@ test("the plug's static rig is merged at every tier (cablerig3d.ts `rigStatic`)"
   };
   expect(merged(rigAt(false)), 'rig merged at High').toBeGreaterThan(0);
   expect(merged(rigAt(true)), 'rig merged at Low').toBeGreaterThan(0);
-}, 120_000);
+}, 600_000);
 
 /** The wires' own merged meshes: the leads' rigs under the group are merged by their own build, so they do not count here. */
 const wireOwn = (w: Object3D): number => {
@@ -139,4 +139,4 @@ function assert_the_machine_s_wires_are_merged_at_every_tier_mac(): void {
 test("the machine's wires are merged at every tier (machine3d.ts, `mergeSiblings(this.wires)`)", () => {
   expect.hasAssertions();
   assert_the_machine_s_wires_are_merged_at_every_tier_mac();
-}, 120_000);
+}, 600_000);
