@@ -38,7 +38,8 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 The light bake has no map for a thing that moves, so a rack's materials work out both themselves (`shade.ts`, `backwall/lamplit.ts`). They are no lights of the scene.
 
 - **Shade**: less of the room's light under the desk, between the posts, along the slides and at the floor. A plain sheet has a faint mill grain.
-- **The rack's lamp** in the ceiling lights the fronts. **The wall's lamp** lights the full rack's rear.
+- **The room's light** comes from the light grid at the rack's own place (`gridLit`; [`light.md`](../../src/features/room/light.md), "The room bakes empty"). Its shade on the floor and the wall is a shade sheet of the room.
+- **The rack's lamp** in the ceiling lights the fronts. **The wall's lamp** lights the rear of each rack that has it to the back wall: `setShade` gives the shader the plane where that light comes in.
 - **The light bars** (`BARS`) stand on the outside of the full rack's front posts and come on at dusk. A server comes out between them.
 - The materials of one rack share among themselves; `userData.rackShade` keeps two racks apart (`sharing.ts`).
 
@@ -263,5 +264,5 @@ With both, the longest picture of the first service on a processor took 64 ms (H
 
 ## Not done
 
-- The floor under the desk keeps the shade of the light bake while the half rack is out.
+- The floor under the desk keeps the half rack's shade sheet while the rack is out.
 - The space beside the deep server's board is bare steel.

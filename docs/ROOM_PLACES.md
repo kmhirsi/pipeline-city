@@ -135,7 +135,13 @@ A bake for each layout is not possible: the places give thousands of layouts, an
 3. **The shade that a thing leaves: a sheet for each place.** One soft dark sheet on the floor and one on the wall, one channel, 64 × 64, for each of four shapes (full rack, half rack, shelf of 3, shelf of 2). All sheets of the room are one draw. The pictures of this design use a plain version of it, and it already sets the things on the floor.
 4. **The lamps**: `lamplit.ts` has the rack's place in its shader. It takes the place as a uniform of each rack instead.
 
-What we lose: the light that a rack throws back on the wall, and exact shadows of the lamps behind it. Compare the present rack at `c` before and after, day and night, before the old bake goes.
+What we lose: the light that a rack throws back on the wall, and exact shadows of the lamps behind it.
+
+**Built (step 2, 2026-12-28)**; [`light.md`](../src/features/room/light.md), "The room bakes empty", has it as it is. It differs from the design in this:
+
+- **The cabinet, the picture, the drawer unit and the backpack keep light maps**, each kind baked alone in the empty room. They have one place each, so nothing asks for the grid, and a grid of 80 cm cannot show the picture's lamp on the picture. The atlas has the room for them.
+- **The grid has six faces a point**, not 4 coefficients: they never give negative light, and the shader reads them in three lookups. The file is 64 KB.
+- **The sheets' pictures come from the shape's boxes** when a shape first stands somewhere: no baked file. A sheet does not know its place by name: `ShadeAt` is a shape, a point and a turn, so steps 3 and 5 add rows to `shadesOf`.
 
 ## The cost
 
@@ -173,7 +179,7 @@ Each step merges by itself, and the game plays as before after each one.
 | Step | What                                                                                                                                                                                                     | Needs   |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | 1    | **The table and the save.** `places.ts`, `canStand`, `machine.place`, racks by id, power by the table. The game still fills only today's places. Old saves load. A row in `bench:fleet` for 76 machines. |         |
-| 2    | **The room without baked guests.** The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                        |         |
+| 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                 |         |
 | 3    | **A PC at any spot, with a turn.** `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                           | 1       |
 | 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                             |         |
 | 5    | **More racks of a kind.** `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                           | 1       |
