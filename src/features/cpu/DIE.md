@@ -51,7 +51,7 @@ A spec with the slot `socket-s` gets `PlanInput.server`. Its core tiles stand in
 - **The ring** (`ring0`, `ring1`, kind `corering`) runs up one side of the cache and down the other. Tile `k` has its stop on side `k % 2`. In a tile's `motion` plan its own side is called `stop`, and a miss goes `dc`, `stop`, `l2`, `fabric`, `mc`. The marks on the ring move while the shared cache is asked.
 - **The memory controller** has a cell for each of its four channels. A hit lights the channel of its address (the pages go to the channels in turn).
 - **The link to the other socket** (`link`) stands in the west, where a PC has USB and the display. The engine logs what crosses (`Ev.Link`): the head of a line runs in, in cyan; the head of an order to drop a line runs out, in red. An access to far memory does not light this die's memory controller.
-- **The second processor:** set `DieView.socket` to 1. The die then shows the hardware cores behind the first processor's (`socketCores`), its own temperature and its own counters. The logical cores keep their numbers. Requests that come in from the other socket are not drawn.
+- **The second processor:** set `DieView.socket` to 1. The die then shows the hardware cores behind the first processor's (`socketCores`), its own temperature and its own counters. The logical cores keep their numbers. On the board of a server the memory controller also lights for a request from the other socket (`chipwire3d.ts`). Its link does not.
 - **Names in a tile** are smaller (`Block.text`), so every block of a small tile has one.
 
 ## Inside the blocks (`blockart.ts`)

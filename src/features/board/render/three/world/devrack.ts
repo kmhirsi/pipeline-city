@@ -24,7 +24,8 @@ export { sheet } from '../rack/sheet';
 
 /** Which racks stand (`stand`), and on one of them (`rack`) which server is out (from the foot up), how far (0 to 1), its lid off. */
 export interface RackPose {
-  stand?: racksTypes.RackId | 'both';
+  /** `game`: the racks of the game that runs stay, one of their servers is posed. */
+  stand?: racksTypes.RackId | 'both' | 'game';
   cooler?: boolean;
   half?: readonly gearTypes.Gear[];
   full?: readonly gearTypes.Gear[];
@@ -72,12 +73,31 @@ function setServer(w: World, { posed, which }: { posed: Rack; which: racksTypes.
   player = isPlaying(play) ? new Player(posed, { name: play, k: server, chassis: RACKS[which].chassis }) : null;
   if (work !== undefined || overlay !== 'none' || veil) {
     posed.show(server, { ...runningState(work), overlay });
+    // (the game's beat leaves it so, `showWork`)
+    w.held.racks.nowKeys.set(`${which} ${server}`, 'dev');
   }
   veil?.removeFromParent();
   veil = overlay === 'none' ? null : makeVeil(overlay === 'power' ? POWER_VEIL : undefined);
   if (veil) {
     w.stage.scene.add(veil);
   }
+}
+
+/** The lists of the racks that stand, and the server at work. */
+function listsOf(w: World, pose: RackPose, rack: racksTypes.RackId): racksTypes.RackLists {
+  const { stand = 'half', feed, server: k = 1 } = pose;
+  return {
+    half: stand === 'full' ? null : (pose.half ?? HALF_GEAR),
+    full: stand === 'half' ? null : (pose.full ?? FULL_GEAR),
+    cooler: pose.cooler ?? stand !== 'half',
+    cards: (id) => CARDS[id],
+    ...(feed && {
+      live: () => {
+        const server = w.held.racks[rack]?.servers[k];
+        return server ? { server, s: feed() } : null;
+      },
+    }),
+  };
 }
 
 /** Stands the racks in the room, or poses them again (`null`: they go). Returns the size of the posed one in the room. */
@@ -90,23 +110,14 @@ export async function standRack(
     await askRacks(w, { half: null, full: null });
     return null;
   }
-  const { stand = 'half', rack = stand === 'both' ? 'full' : stand, feed } = pose;
+  const { stand = 'half', rack = stand === 'half' ? 'half' : 'full' } = pose;
   if (!runs) {
     runs = true;
     tick(w);
   }
-  await askRacks(w, {
-    half: stand === 'full' ? null : (pose.half ?? HALF_GEAR),
-    full: stand === 'half' ? null : (pose.full ?? FULL_GEAR),
-    cooler: pose.cooler ?? stand !== 'half',
-    cards: (id) => CARDS[id],
-    ...(feed && {
-      live: () => {
-        const server = w.held.racks[rack]?.servers[pose.server ?? 1];
-        return server ? { server, s: feed() } : null;
-      },
-    }),
-  });
+  if (stand !== 'game') {
+    await askRacks(w, listsOf(w, pose, rack));
+  }
   const posed = w.held.racks[rack];
   if (!posed) {
     return null;

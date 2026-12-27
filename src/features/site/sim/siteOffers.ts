@@ -15,7 +15,7 @@ const WALL_CIRCUIT: SiteOffer = {
   name: 'Wall circuit',
   price: 20_000,
   description:
-    'An electrician puts an outlet on the back wall, with a 20 A breaker of its own: 1,920 W all day. It does not reach the desk. The building gives no third circuit.',
+    'An electrician puts an outlet on the back wall, with a 10 A breaker of its own: 1,840 W all day. It does not reach the desk. The main fuse of the flat has nothing left for a third one.',
 };
 
 const AIR_CON: SiteOffer = {

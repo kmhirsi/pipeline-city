@@ -9,7 +9,7 @@ export const MINUTE = 60;
 export const STEP_TICKS = 10;
 
 /** The level that opens each screen (the sandbox has all of them). */
-export const UNLOCK = { accounts: 4, marketing: 5, rivals: 6 } as const;
+export const UNLOCK = { accounts: 4, marketing: 5, rivals: 6, servers: 14 } as const;
 
 export const PRICES = {
   cheap: { pay: 0.85, pull: 1.35 },

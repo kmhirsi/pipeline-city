@@ -117,6 +117,8 @@ All machines share one line (`sim/line.ts`). The client slots (`clients`) count 
 
 The router sends clients by port (`sim/ports.ts`): `everyday` 22, `data` 5432, `web` 443, `secure` 8443, `compute` 9000, `maths` 7070. Each type goes to one machine, by default the first (`setPort`, `Business.serverFor`). An offer waits for its machine even if another one is free. The USB keys retire when the first machine gets a link. `lacksOf` (`sim/portNeeds.ts`) lists what a machine lacks for each type, from the needs of the job classes that come at this level; the port table shows it, and the router does not act on it. `slowOf` lists the types that it can do but slowly, for want of the part made for them (Calculation with no maths coprocessor).
 
+The router has four jacks (`RouterSpec.ports`). Servers hang on the switch of their rack, and its uplink is one more limit: `uplink` in the list of limiters. With the load balancer a type goes to a group of machines (`Business.serversFor`, `dispatch.ts`). Both: [`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "The network of the rack" and "Sharing the work".
+
 ### Power, heat and unlock summary
 
 Only the NIC cards draw from the PSU and make heat (table above). The router and the ISP are wall side. Level unlocks: 4 (`router1`, `isp1`, onboard port usable), 6 (`isp2`), 7 (`nic1`, `router2`), 9 (`isp3`), 11 (`nic2`, `router3`), 14 (`isp4`), 17 (`nic3`, `router4`), 18 (`isp5`). Prices sit at about 2 to 5 minutes of income at their level (the estimate is in `PROGRESSION.md`).

@@ -96,6 +96,8 @@ export interface Link {
   router: RouterSpec | null;
   isp: IspSpec | null;
   bw: { downMbps: number; upMbps: number; clients: number; binding: Binding | null };
+  /** The speed of the cable from the rack's switch to the router, for a server behind one. */
+  uplinkMbps?: number;
 }
 
 export interface InvItem {

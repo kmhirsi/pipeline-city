@@ -10,14 +10,17 @@ import { Market } from './Market';
 import { Marketing } from './Marketing';
 import { Say } from './parts';
 
-function App({ b, app }: { b: BusinessSnap; app: LaptopApp }): JSX.Element {
+/** The pages that are about the money; `servers/ServersPage.tsx` is the other one. */
+type MoneyApp = Exclude<LaptopApp, 'servers'>;
+
+function App({ b, app }: { b: BusinessSnap; app: MoneyApp }): JSX.Element {
   if (app === 'accounts' || !b.market) {
     return <Accounts b={b} />;
   }
   return app === 'market' ? <Market m={b.market} /> : <Marketing b={b} m={b.market} />;
 }
 
-export function LaptopScreen({ b, app }: { b: BusinessSnap; app: LaptopApp }): JSX.Element {
+export function LaptopScreen({ b, app }: { b: BusinessSnap; app: MoneyApp }): JSX.Element {
   return (
     <main class="lap-app">
       <Say fact={factFor(app, b)} />

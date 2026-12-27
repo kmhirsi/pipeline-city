@@ -1,5 +1,6 @@
 // The battery supply's fixed face and its rear (docs/render/rack.md "The gear"): the display's frame, the buttons, the outlets, the inlet and its breaker.
 import { Group } from 'three';
+import { MAINS_V } from '@/features/site/sim/circuits';
 import {
   EARS,
   FONT,
@@ -128,7 +129,7 @@ function rearPrint() {
       const say = (s: string, x: number, y: number): void => {
         c.fillText(s, (x - x0) * px, h - y * px);
       };
-      say('BATTERY BACKED OUTLETS   120 V  15 A', 145, 79);
+      say(`BATTERY BACKED OUTLETS   ${MAINS_V} V  10 A`, 145, 79);
       say('INPUT', -BATTERY_INLET.x, 40);
       say('BREAKER', -162, 38);
       say('MGMT', 20, 36);

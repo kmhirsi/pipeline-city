@@ -5,7 +5,7 @@ import { Game } from './game';
 import { netRig } from './testkit';
 
 /** What a server needs to serve: one processor, two supplies, all five fans. */
-const KIT = [
+export const SERVER_PARTS = [
   'cpus1',
   'heats1',
   'psus1',
@@ -31,7 +31,7 @@ export function fit(g: Game, spec: string): void {
 }
 
 /** Fits these parts, plugs every cable and switches it on. */
-export function fitServer(g: Game, parts: readonly string[] = KIT): void {
+export function fitServer(g: Game, parts: readonly string[] = SERVER_PARTS): void {
   for (const spec of parts) {
     fit(g, spec);
   }

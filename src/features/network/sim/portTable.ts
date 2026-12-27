@@ -14,6 +14,8 @@ export function setPort(this: Game, client: portTypes.ClientType): Result<{ mach
     return { ok: false, reason: 'needs a router: its port table sends the clients to a machine' };
   }
   const { room, first } = this.biz;
+  const { [client]: _shared, ...groups } = room.balancer.groups;
+  room.balancer.groups = groups;
   const { [client]: old = first.id, ...others } = room.ports;
   room.ports = this === first ? others : { ...others, [client]: this.id }; // a port that is not in the table leads to the first machine
   if (old !== this.id) {

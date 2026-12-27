@@ -25,6 +25,9 @@ export class Core {
   irqWait = 0;
   /** CPU cycles still to wait for the guard's surcharge. */
   cpuStall = 0;
+  /** The instructions that the pipeline has retired for this core, and where the last one was: the timing map learns from them (pace/watch.ts). */
+  retired = 0;
+  at = 0;
 
   constructor(
     readonly index: number,

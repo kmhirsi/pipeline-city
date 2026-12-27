@@ -1,5 +1,5 @@
 // A thermal-magnetic breaker, as a home has it (SITE.md "The breaker"). A strip of two metals warms with the square of the current and lets go when it is
-// hot; a coil lets go at once in a short circuit. Pure numbers: 1 is the rating.
+// hot; a coil lets go at once in a short circuit (characteristic B). Pure numbers: 1 is the rating.
 
 import type { Breaker } from './types';
 
@@ -11,8 +11,8 @@ const TRIP_HEAT = 1.05;
 export const WARM_HEAT = 0.64;
 /** The wire counts as cool again under this. */
 export const COOL_HEAT = 0.55;
-/** The coil lets go at once at this many times the rating. */
-const MAGNETIC = 8;
+/** The coil lets go at once at this many times the rating: characteristic B does it somewhere from 3 to 5. */
+const MAGNETIC = 5;
 /** A strip that has let go must cool to this before the switch holds. */
 const LATCH_HEAT = 0.9;
 
