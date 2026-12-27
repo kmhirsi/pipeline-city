@@ -12,7 +12,7 @@ import type * as saveFormat from './save';
  */
 export function restoreDisks(this: Game, list: readonly saveFormat.SavedDisk[]): void {
   for (const sd of list) {
-    const dev = this.board.devices.find((d) => d.id === sd.deviceId);
+    const dev = this.osDrive(sd.deviceId);
     if (!dev || deviceSpec(dev).kind !== 'storage') {
       continue;
     }
@@ -38,6 +38,9 @@ export function restoreDisks(this: Game, list: readonly saveFormat.SavedDisk[]):
     if (sd.mount !== 'unformatted') {
       disk.mount = sd.mount;
     }
+  }
+  for (const set of this.driveSets) {
+    set.disk.settle(); // (the media of its drives are back only now)
   }
 }
 

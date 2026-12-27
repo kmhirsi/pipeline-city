@@ -50,17 +50,19 @@ Two chassis, both 2 units, with the same board, processors, memory, supplies, fa
 
 A server is a `Game` with the kind `server`: the same simulator, OS, jobs and network as a PC. What differs is its board tier (`board4`, "Server board", level 14), its chassis and the parts they take.
 
-| Part       | In a server                                                                                                                                                           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Processors | two sockets of the server size (`socket-s`). A server works with one. Many cores at a lower clock, a large shared cache, more memory channels                         |
-| Heatsinks  | passive and low, no fan of their own: the fan wall and the air guide cool them                                                                                        |
-| Memory     | the PC's own ECC sticks (`ram3`, `ram5`), eight slots, four on each processor. No plain sticks: the board refuses them                                                |
-| Supplies   | two hot-swap bays (`psu-bay`). With one good supply the server runs. Both share the load                                                                              |
-| Fans       | a wall of five hot-swap fans of 80 mm (`fan-bay`). The server runs with one dead, and the others turn faster. Fan power goes with the cube of the speed               |
-| Drives     | sixteen hot-swap bays at the front (`drive-bay`), a drive pulled while it runs, a mirror or parity that rebuilds                                                      |
-| Cards      | three slots on a riser, for the PC's network, graphics and neural cards                                                                                               |
-| Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop |
-| No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                  |
+| Part       | In a server                                                                                                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Processors | two sockets of the server size (`socket-s`). A server works with one. Many cores at a lower clock, a large shared cache, more memory channels                                     |
+| Heatsinks  | passive and low, no fan of their own: the fan wall and the air guide cool them                                                                                                    |
+| Memory     | the PC's own ECC sticks (`ram3`, `ram5`), eight slots, four on each processor. No plain sticks: the board refuses them                                                            |
+| Supplies   | two hot-swap bays (`psu-bay`). With one good supply the server runs. Both share the load                                                                                          |
+| Fans       | a wall of five hot-swap fans of 80 mm (`fan-bay`). The server runs with one dead, and the others turn faster. Fan power goes with the cube of the speed                           |
+| Drives     | sixteen hot-swap bays at the front (`drive-bay`), a drive pulled while it runs, a mirror or parity that rebuilds, hot spares ([`STORAGE.md`](../src/features/storage/STORAGE.md)) |
+| Cards      | three slots on a riser, for the PC's network, graphics and neural cards                                                                                                           |
+| Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop             |
+| No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                              |
+
+Fans, supplies, drives and memory wear out, one part at a time, each with a sign long before (`STORAGE.md` "Parts that wear out"). About one part for each server in 2 hours at 1x. The server goes on, and the player changes the part.
 
 ## The ladder of server parts
 
@@ -87,6 +89,7 @@ Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own 
 - The power cord of a supply is the cable `cord:psu-bay0`, `cord:psu-bay1`. A server has no other power cable: the board feeds its parts.
 - The seams, all in `src/features/board/sim`: `game/serverFeed.ts` `fedBays()` says which bays have power (from `site.power`: strip A or B, a circuit or the battery supply), its `inletC()` gives the room's air (`site.climate`) to every machine, and `serverAir.ts` `serverAir()` is the one function that turns fans into cooling. `workingCpus(board)` (`boardPower.ts`) is the list of processors that a machine is made of; the engine runs the first one until the two are joined.
 - Messages: `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. `setFeed {machine, supply, outlet}`, `setBatteryCircuit {rack, circuit}`. The snapshot has `site.racks`, `site.power` (with `batteries` and `strips`) and `site.climate`, the summary of a server has `rack {id, unit}`.
+- The state of a server's parts, for their lights: `devices[].burnt`, `worn` and `sign`, `storage[].bay`, `driveSets`, `spareBays` (`STORAGE.md` "The snapshot"). In the sandbox `failPart {deviceId, stage}` forces each one.
 - The simulator says what is true. The renderer takes it from the snapshot and animates it. No rule lives in the renderer.
 
 ## What the shop sells

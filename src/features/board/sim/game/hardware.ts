@@ -38,21 +38,6 @@ function hashSeed(id: string): number {
   return h >>> 0;
 }
 
-/** Attach each working drive to its port (a burnt or removed drive drops off the bus). A burnt drive loses every dataset on it. */
-export function syncStorage(this: Game): void {
-  for (const d of this.board.devices) {
-    if (d.burnt === true && deviceSpec(d).kind === 'storage') {
-      this.disks.get(d.id)?.fs.loseKind('dataset');
-    }
-  }
-  for (const port of this.ports) {
-    const d = this.board.devices.find(
-      (x) => x.slot === port.name && deviceSpec(x).kind === 'storage' && x.burnt !== true,
-    );
-    port.attach(d ? this.diskFor(d) : null);
-  }
-}
-
 /** Put each working NPU on the bus (port npuK for the card in slot pcieK). */
 export function syncNpus(this: Game): void {
   for (const [k, port] of this.npus.entries()) {
@@ -241,7 +226,7 @@ export function osPort(this: Game): simTypes.StoragePort | null {
   if (os.spec.needsMmu === true && !this.cpuHasMmu()) {
     return null; // the OS cannot boot on this CPU: the machine falls back to the key loader
   }
-  const d = this.board.devices.find((x) => x.id === os.deviceId);
+  const d = this.osDrive(os.deviceId);
   if (!d || d.burnt === true) {
     return null;
   }

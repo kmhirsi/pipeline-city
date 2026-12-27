@@ -202,6 +202,11 @@ export const SLOT_PLAIN: Record<string, string> = {
   helper: 'helper slot beside the processor: drag a cache module or a maths coprocessor here (one or the other)',
   'vrm-sink': 'VRM heatsink slot: bolts onto the voltage regulators (drag a heatsink here)',
   'ram-sink': 'Memory VRM heatsink slot: bolts onto the memory regulator (drag a RAM heatsink here)',
+  'socket-s': 'server processor socket: drag a server processor here',
+  'heatsink-s': "heatsink seat over a server's processor: drag a server heatsink here",
+  'psu-bay': 'supply bay: push a server power supply in, also while the server runs',
+  'fan-bay': 'fan bay: push a server fan in, also while the server runs',
+  'drive-bay': 'drive bay: push a drive in, also while the server runs',
   radiator:
     "radiator side: a liquid cooler's radiator bolts along the front or the top of the case, over all the fans there (drag a radiator here)",
 };

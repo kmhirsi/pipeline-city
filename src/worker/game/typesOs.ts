@@ -49,6 +49,41 @@ export interface StorageSnap {
   mount: { state: MountState; phase: MountPhase; progress: number };
   /** Formatting this drive: why it cannot be done now (null = it can), and how many datasets a format would lose. */
   format: { why: string | null; datasets: number };
+  /** Server only: the drives of a set. The entry is then the set itself, one drive for the OS, with the set's id and the bay of its port. */
+  members?: string[];
+  /** Server only: what this drive is in its bay. */
+  bay?: BaySnap;
+}
+
+/** A drive in a bay of a server. */
+export interface BaySnap {
+  /** `loose` a drive of its own, `member` one of a set, `spare` it waits to take the place of a dead one. */
+  role: 'loose' | 'member' | 'spare';
+  /** The set it is in. */
+  set?: string;
+  /** For its light. `worn`: it still works and dies soon. `rebuilding`: it takes the set's data. `unfit`: it is too small for its set. */
+  state: 'ok' | 'worn' | 'rebuilding' | 'unfit' | 'dead';
+  /** The part of the set's data that is on it, 0 to 1. */
+  built: number;
+  /** Pulling it out: why it must stay (null: it can go), and what would be lost (null: nothing). */
+  pull: { why: string | null; loses: string | null };
+}
+
+/** A drive set of a server's storage controller. Its room, its files and its traffic are in `storage`, under the same id. */
+export interface DriveSetSnap {
+  id: string;
+  kind: 'mirror' | 'parity';
+  name: string;
+  state: 'ok' | 'degraded' | 'rebuilding' | 'failed';
+  /** How far the rebuild is, 0 to 1. */
+  rebuilt: number;
+  /** The bay whose bus port shows it. */
+  port: string;
+  bays: string[];
+  capacityBytes: number;
+  /** How many reads of clients it works on at once (a single drive: 1). */
+  readRate: number;
+  hasOs: boolean;
 }
 
 /** An open contract offer, with where it would go (or why it cannot go anywhere). */

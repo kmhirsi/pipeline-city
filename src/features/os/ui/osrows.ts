@@ -139,8 +139,12 @@ export function ramRow(s: Snapshot): ResRow | null {
   };
 }
 
+/** Not a drive of a set, or one that waits as a spare. */
+const isSeen = (d: Snapshot['storage'][number]): boolean => (d.bay?.role ?? 'loose') === 'loose';
+
+/** One row for each drive that the OS sees: a set of a server, not its drives. */
 export function diskRows(s: Snapshot): ResRow[] {
-  return s.storage.map((d) => {
+  return s.storage.filter(isSeen).map((d) => {
     const used = d.capacityBytes > 0 ? d.usedBytes / d.capacityBytes : 0;
     const depth = Math.max(1, d.queueDepth);
     const q = d.queued / depth;
@@ -169,7 +173,7 @@ export function diskRows(s: Snapshot): ResRow[] {
       level,
       advice,
       text: `${fmtBytes(d.usedBytes)} of ${fmtBytes(d.capacityBytes)}`,
-      detail: `${d.slot} | ${d.busy ? 'busy' : 'idle'} | ${fmtBytes(d.bytesPerSecond)}/s | queue ${d.queued}/${d.queueDepth} | wear ${d.wearPct}%`,
+      detail: `${d.members ? `${d.members.length} drives` : d.slot} | ${d.busy ? 'busy' : 'idle'} | ${fmtBytes(d.bytesPerSecond)}/s | queue ${d.queued}/${d.queueDepth} | wear ${d.wearPct}%`,
     };
   });
 }
