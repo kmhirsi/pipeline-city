@@ -8,6 +8,7 @@ export type { Pt } from '@/core/render/three/gesture';
 export type { Snapshot } from '@/worker/protocol';
 export type { Drag3D } from '../drag3d';
 export type { HandPool } from './handpool';
+export type { CaseBox } from './held';
 export type { Scope } from './world';
 
 /** A client point. */

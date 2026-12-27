@@ -2,6 +2,8 @@
 // pixel, also where the answer is 0. The patches here leave out work only where its answer is 0 or is known already.
 // Import this before reading `ShaderChunk.lights_fragment_begin`.
 import { ShaderChunk } from 'three';
+// oxlint-disable-next-line import/no-unassigned-import -- the import adds `roomShade`, which the loop calls, to three's light chunk
+import './roomshade';
 
 type Chunk = 'lights_fragment_begin' | 'lights_physical_pars_fragment' | 'shadowmap_pars_fragment';
 
@@ -29,6 +31,31 @@ patch(
       if ( directLight.color != vec3( 0.0 ) ) { ${call ?? ''} }
     }`,
 );
+
+// A light with no shadow map takes the shade of the desk's top and the back wall (`roomshade.ts`). A point light with no fall-off as its distance
+// squared (the case's own two, the studio's) stands clear of both and keeps all its light.
+patch(
+  'lights_fragment_begin',
+  /(?<shadow>#if defined\( USE_SHADOWMAP \) && \( UNROLLED_LOOP_INDEX < NUM_(?<kind>POINT|SPOT)_LIGHT_SHADOWS \)(?:(?!#endif)[\s\S])*)#endif/gu,
+  (_all, shadow, kind) => {
+    const light = kind === 'POINT' ? 'pointLight' : 'spotLight',
+      when = kind === 'POINT' ? ' && pointLight.decay > 0.0' : '';
+    return `${shadow ?? ''}#else
+      if ( receiveShadow${when} ) directLight.color *= roomShade( geometryPosition, ${light}.position - geometryPosition );
+      #endif`;
+  },
+);
+
+// The desk's strip while its area light is capped, on what has no light map (the map holds it for the rest).
+ShaderChunk.lights_fragment_begin += /* glsl */ `
+#if defined( RE_Direct ) && ! defined( USE_LIGHTMAP )
+  #ifdef STANDARD
+    reflectedLight.directDiffuse += material.diffuseContribution * deskStrip( geometryPosition, geometryNormal );
+  #else
+    reflectedLight.directDiffuse += material.diffuseColor * deskStrip( geometryPosition, geometryNormal );
+  #endif
+#endif
+`;
 
 // 2. The shadow lookups name their level of detail (a shadow map has one). A plain `texture` works its level out from the pixels beside it, so
 // the D3D compiler may not put it behind an `if`: it read all the maps in every pixel, lit or not.
