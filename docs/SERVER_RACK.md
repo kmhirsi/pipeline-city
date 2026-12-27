@@ -5,12 +5,13 @@ The end of the first version of the game: a room with two PCs and one full rack,
 ## Decided (owner, 2026-12-27)
 
 - The rack model is good enough. Each part of it now gets a real function, a real inside (LOD) and a real animation.
-- The rack stands on the wall behind the viewer, which is empty today. The desk stays as it is: the drawer unit stays.
+- **Two racks, one after the other.** First a **half rack under the desk's east end**: the drawer unit and the backpack go when the player buys it. Later the **full rack** on the wall behind the viewer, which is empty today. The half rack stays when the full one comes.
 - **The last limit of the game is the power that a room of an apartment can give.** It is not a count of machines.
 
-## The place
+## The places
 
-- One open rack, full height: **36 units** (at the hardware's scale it is 2.05 m of the 2.5 m room). Its rear is to the front wall (`FRONT_Z`), with 40 cm of free space behind it, so the player can work at the rear. Its front looks at the window.
+- **Half rack** (`RACK_SPOT`): open, 9 units, 487 mm deep, so it stays under the desk's top. It takes **short servers** (400 mm deep) only. It is on the room's circuit.
+- **Full rack**, open, full height: **36 units** (at the hardware's scale it is 2.05 m of the 2.5 m room). Its rear is to the front wall (`FRONT_Z`), with 40 cm of free space behind it, so the player can work at the rear. Its front looks at the window.
 - The view can turn right round and go behind the rack. The things that a wall needs stand beside it: the breaker panel, the rack's own outlet, a cable ladder under the ceiling from the router's column to the rack, the air conditioner.
 - One scale for hardware (23 units a mm, `rack/plan.ts`), as the PC.
 
@@ -37,6 +38,11 @@ The end of the first version of the game: a room with two PCs and one full rack,
 | Blanking panel | 1     | closes an empty unit: with it open, hot air goes back to the front                                    |
 
 ## The server
+
+Two chassis, both 2 units, with the same board, processors, memory, supplies, fans and drives:
+
+- **Short server** (400 mm): fits both racks. Its card slots take a short card only (a network card), so no graphics or neural card.
+- **Deep server** (610 mm): fits the full rack only (700 mm deep). Its riser takes the PC's long cards behind the processors.
 
 A server is a `Game` with the kind `server`: the same simulator, OS, jobs and network as a PC. What differs is its board tier (`board4`, "Server board", planned at level 15 until now), its chassis and the parts they take.
 
