@@ -26,7 +26,7 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 ## In the game
 
 - `world/site.ts` (`followSite`) turns `site.racks` into lists; `askRacks` (`world/racks.ts`) stands the racks. A device that stays keeps its model.
-- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `site.climate.airCon` hangs the air conditioner.
+- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `world/aircon.ts` hangs the air conditioner by `site.climate` (`src/features/site/SITE.md`, "The air conditioner in 3D").
 - `showWork` gives each server its state from its `MachineSummary`: on or off, the load, the watts. The overlays, the cards in it (`RackLists.fits`) and its faults are not joined yet.
 - A server in view is never drawn as a PC: the view goes to its place in the rack (`world/serverflight.ts`).
 - The simulator does not say that a server is open. `Rack.pose` opens it; only the dev views call it.

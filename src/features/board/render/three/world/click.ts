@@ -5,11 +5,11 @@ import { focusMachine, inView } from '@/app/machinesView';
 import { pcOf } from '@/app/pcId';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
+import { roomPowerOpen } from '@/core/ui/state';
 import { idAt } from './pointer';
 import { serverAt } from './rackids';
-import { flyToRack } from './rackview';
-import type { Scope } from './world';
-import type { At } from './types';
+import { flyToAir, flyToRack } from './rackview';
+import type { At, Scope } from './types';
 
 /** The id a click on `hit` opens: a part of a card, the router's blocks and the board's Ethernet chip stand for their device. */
 function clickedId(hit: string, s: ReturnType<typeof snapshot.peek>): string {
@@ -81,6 +81,13 @@ const click = (c: Scope, hit: string | null): void => {
     if (server !== null && server !== inView.peek()) {
       focusMachine(server);
     }
+    return;
+  }
+  // the air conditioner: the eye goes to it; from there, the window of the room's power and air opens (it would hide the unit at once)
+  const air = flyToAir(c, hit);
+  if (air) {
+    selected.value = null;
+    roomPowerOpen.value = air === 'there';
     return;
   }
   // the shut side panel: a click opens the case

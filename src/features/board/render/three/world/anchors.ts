@@ -27,9 +27,9 @@ export const roots = ({ held }: Core): Object3D[] => {
   if (held.machine) {
     out.push(held.machine.root);
   }
-  for (const rack of [held.racks.half, held.racks.full]) {
-    if (rack) {
-      out.push(rack.root);
+  for (const stands of [held.racks.half, held.racks.full, held.aircon.unit]) {
+    if (stands) {
+      out.push(stands.root);
     }
   }
   return out;

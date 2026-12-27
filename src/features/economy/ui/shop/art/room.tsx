@@ -51,8 +51,8 @@ function Inverter(): JSX.Element {
   return (
     <>
       <rect x={6} y={15} width={108} height={29} rx={9} class="plate accent-edge" />
-      <rect x={11} y={20} width={98} height={12} rx={4} class="ink" />
-      <text x={60} y={30} text-anchor="middle" font-size="10" class="gauge-txt">
+      <rect x={11} y={19} width={98} height={14} rx={4} class="vent" />
+      <text x={92} y={30} text-anchor="middle" font-size="11" class="gauge-txt">
         25°
       </text>
       <circle cx={18} cy={26} r={1.6} class="led-on" />

@@ -15,7 +15,7 @@ import { twoPcs } from './pcs.testkit';
 import { rackAsked, rackBox } from './rackids';
 import * as models from './rackmodels';
 import { rollStep } from './rackroll';
-import { flyToRack, handRoom, nextRackView, roundStep } from './rackview';
+import { flyToAir, flyToRack, handRoom, nextRackView, roundStep } from './rackview';
 import type { OrbitView, Scope } from './types';
 
 quietCanvas();
@@ -118,6 +118,21 @@ describe('the views of a rack', () => {
     rollStep(s, 10);
     expect(half.root.position.z).toBe(RACK_SPOT.z0);
     expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+  });
+});
+
+describe('the air conditioner', () => {
+  it('is flown to once, from an eye in the room; from there a click asks for its window', () => {
+    Object.assign(s.held, { aircon: { unit: {} } });
+    expect(flyToAir(s, 'rack')).toBeNull();
+    expect(flyToAir(s, 'aircon')).toBe('flies');
+    expect(inside(s.cam.goal)).toBe(true);
+    expect(flyToAir(s, 'aircon')).toBe('there');
+  });
+
+  it('is nothing while none hangs', () => {
+    Object.assign(s.held, { aircon: { unit: null } });
+    expect(flyToAir(s, 'aircon')).toBeNull();
   });
 });
 

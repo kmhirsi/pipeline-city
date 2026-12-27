@@ -6,6 +6,7 @@ import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
 import type { FrameStep } from '../chips3d';
+import { airconStep } from './aircon';
 import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
@@ -71,5 +72,6 @@ export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
   // (the player's own move: it goes on while the game is paused)
   rollStep(w, Math.min(0.1, p.dt));
   rackStep(w, w.clock.air / 1000, step);
+  airconStep(w, w.clock.air / 1000);
   return hour;
 };

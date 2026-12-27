@@ -448,6 +448,15 @@ section.rp-none {
   font: 500 1.2rem/1 var(--f-mono);
 }
 
+.rp-ac .k-seg {
+  display: flex;
+  margin-top: 0.8rem;
+}
+
+.rp-ac .k-seg button {
+  flex: 1;
+}
+
 /* What each target costs: a bar for each degree. The one that is set is bright, one that the unit cannot hold is hatched. */
 .rp-costs {
   display: flex;
@@ -461,11 +470,13 @@ section.rp-none {
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: stretch;
   justify-content: flex-end;
   min-width: 0;
   height: 100%;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: rgb(0 0 0 / 24%);
   color: var(--k-ink-3);
   font: 500 0.75rem/1.5 var(--f-mono);
@@ -526,15 +537,6 @@ section.rp-none {
 .rp-facts dd > small {
   color: var(--k-ink-3);
   font-size: 0.85rem;
-}
-
-.rp-ac .k-seg {
-  display: flex;
-  margin-top: 0.8rem;
-}
-
-.rp-ac .k-seg button {
-  flex: 1;
 }
 
 .rp-body .rp-bill {
