@@ -15,6 +15,7 @@ eyepath
 eyewatch
 framemodel
 freelook
+keyplace
 machineview
 frameview
 glasspass
@@ -44,6 +45,11 @@ npushow
 npusnap
 npusymbols
 npusymbolswork
+pcask
+pcbuild
+pclamps
+pcpark
+pcswap
 prepass
 ramlens
 rampages

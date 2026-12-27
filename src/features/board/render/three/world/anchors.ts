@@ -73,9 +73,10 @@ export const boxesOf = (c: Core, id: string): Box3[] => {
   }
   const kind = id.slice(6),
     out = [new Box3().setFromObject(plugOf(o))],
-    rig = c.held.machine?.rig(kind);
-  if (rig?.canSeat === true && snapshot.peek()?.cables.find((x) => x.id === kind)?.connected !== true) {
-    out.push(boxAt(rig.seat.at));
+    socket = seatBox(`seat.${kind}`, c.held.machine),
+    seated = snapshot.peek()?.cables.find((x) => x.id === kind)?.connected === true;
+  if (socket && c.held.machine?.rig(kind)?.canSeat === true && !seated) {
+    out.push(socket);
   }
   return out;
 };

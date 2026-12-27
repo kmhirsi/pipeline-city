@@ -2,12 +2,21 @@
 // within a thumb's reach.
 import type { Vector3 } from 'three';
 import { INERT_REGIONS } from '@/app/hover';
+import { inView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
+import { besideHit } from './beside';
 import { TARGET_Z0 } from './consts';
 import { ndc, roots } from './anchors';
 import type { Scope } from './world';
 import type { At, Object3D } from './types';
+
+/** The hover id of a PC that is not in focus: its number after it. */
+const PC = 'pc:';
+export const pcId = (id: number): string => `${PC}${id}`;
+/** The PC that a hover id stands for, or null. */
+export const pcOf = (id: string | null): number | null =>
+  id?.startsWith(PC) === true ? Number(id.slice(PC.length)) : null;
 
 /** What the player's hand takes hold of: the surface's point (null: nothing of the room is there, the view is out of the window), and whether it is the machine's (`firm`). */
 interface Hold {
@@ -21,7 +30,12 @@ interface Hold {
  * stop at the glass).
  */
 export const surfaceAt = (s: Scope, e: At): Hold => {
-  const h = pickSurface(roots(s), s.stage.camera, { ...ndc(s, e), skip: (o) => idOf(o) === 'case.side' });
+  const at = ndc(s, e),
+    h = pickSurface(roots(s), s.stage.camera, { ...at, skip: (o) => idOf(o) === 'case.side' }),
+    pc = besideHit(s.held, s.stage.camera, { ...at, before: h?.point ?? null });
+  if (pc) {
+    return { p: pc, firm: true };
+  }
   if (!h || h.point.z < TARGET_Z0) {
     return { p: null, firm: false };
   }
@@ -39,6 +53,7 @@ const cableAt = (s: Scope, e: At, top: string | null): string | null =>
       machine: s.held.machine,
       cables: snapshot.peek()?.cables ?? [],
       camera: s.stage.camera,
+      near: s.stage.near,
       canvas: s.stage.canvas,
       key: s.cam.revKey,
     },
@@ -46,11 +61,27 @@ const cableAt = (s: Scope, e: At, top: string | null): string | null =>
     top,
   );
 
+/** Is the PC that is not in focus the nearest thing there? */
+const overOther = ({ held, stage, ...s }: Scope, at: { nx: number; ny: number }): boolean => {
+  // (its box first: most of the time the ray misses it)
+  if (!besideHit(held, stage.camera, { ...at, before: null })) {
+    return false;
+  }
+  const h = pickSurface(roots({ held, stage, ...s }), stage.camera, at);
+  return besideHit(held, stage.camera, { ...at, before: h?.point ?? null }) !== null;
+};
+
 /** The id under a client point; `raw`: the backdrops too (the board, the case), which hover nothing but take a dropped plug; `grab`: a plug near it wins. */
 export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {}): string | null => {
   const { raw = false, grab = false } = how,
-    { nx, ny } = ndc(s, e),
-    hit =
+    { nx, ny } = ndc(s, e);
+  if (inView.peek() !== s.held.focus) {
+    return null; // (the PC in view does not stand yet: what shows is not what a command goes to)
+  }
+  if (overOther(s, { nx, ny })) {
+    return pcId(s.held.other?.id ?? 0);
+  }
+  const hit =
       s.live.chips.hitAt(s.stage.camera, s.stage.H, { x: nx, y: ny }) ??
       idOf(pick(roots(s), s.stage.camera, { nx, ny })),
     id = s.held.machine ? s.held.machine.pickId(hit) : hit;

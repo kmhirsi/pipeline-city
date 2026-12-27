@@ -3,9 +3,11 @@
 import { viewInset } from '@/app/hover';
 import { fitRect, panBy } from '@/core/render/three/camera';
 import { keepInside, keepWhole } from '@/core/render/three/sight';
-import { BOARD_Z, FLOOR_LANTERN, VIEW_TOP, eyeRoom } from '@/features/room/render/three/roomplan';
+import { BOARD_Z, CASE_D, CASE_Z, FLOOR_LANTERN, VIEW_TOP, eyeRoom } from '@/features/room/render/three/roomplan';
 import { CASE, CASE_IN, DIE, ROUTER_SPOT, TRAY } from '../../layout/layout';
 import { FLAT, LOOK_Z, MENU_S, ROOM_ANGLE, TARGET_Z0 } from './consts';
+import { seenAt } from './machineview';
+import { atDesk, spotOf } from './pcs';
 import type { Scope } from './world';
 import type { Box, OrbitView, WholeOpts } from './types';
 
@@ -59,7 +61,8 @@ export const inFree = ({ stage }: Scope, r: Box, fit: Fit): OrbitView => {
  * target to a height where the desk's top stands between the target and the eye: `keepWhole` slides it a little, `keepInside` would shrink the view to a sliver.
  */
 export const overview = (s: Scope): OrbitView => {
-  const v = inFree(s, roomRect(s), { z: LOOK_Z, from: ROOM_ANGLE, margin: 0.9 });
+  const rect = atDesk(s.held, () => roomRect(s)),
+    v = inFree(s, rect, { z: LOOK_Z, from: ROOM_ANGLE, margin: 0.9 });
   return import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true));
 };
 /** Before a game (the title over the live room): the overview, turning slowly a little way each side round its target. */
@@ -67,6 +70,13 @@ export const menuView = (s: Scope, t: number): OrbitView => {
   const o = overview(s);
   return inRoom(s, { ...o, yaw: o.yaw + s.cam.sway * Math.sin(t / MENU_S) });
 };
-export const boardView = (s: Scope): OrbitView => inFree(s, CASE_IN, { z: BOARD_Z, from: FLAT, margin: 0.95 });
+/** A view of the layout's points on the PC in focus, wherever it stands. */
+export const atPc = ({ held }: Scope, v: OrbitView): OrbitView => seenAt(v, spotOf(held));
+/** `inFree` for a rect of the PC in focus. */
+export const inPc = (s: Scope, r: Box, fit: Fit): OrbitView => atPc(s, inFree(s, r, fit));
+/** The whole case of the PC in focus, as the room is seen: a little from above. */
+export const caseView = (s: Scope): OrbitView =>
+  inPc(s, CASE, { z: CASE_Z + CASE_D / 2, from: ROOM_ANGLE, margin: 0.72 });
+export const boardView = (s: Scope): OrbitView => inPc(s, CASE_IN, { z: BOARD_Z, from: FLAT, margin: 0.95 });
 // close enough that the cooler and the lid have faded (`DEVICE_LOD.die.fade`) and the die's names read
-export const cpuView = (s: Scope): OrbitView => inFree(s, DIE, { z: BOARD_Z + 200, from: FLAT, margin: 0.95 });
+export const cpuView = (s: Scope): OrbitView => inPc(s, DIE, { z: BOARD_Z + 200, from: FLAT, margin: 0.95 });

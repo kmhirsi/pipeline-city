@@ -14,6 +14,8 @@ export interface P3 {
 export interface KeyEnd {
   at: P3;
   from: P3;
+  /** A port's: how far its PC stands from the desk's place (`world/places.ts`). None: it stands on the desk. */
+  spot?: P3;
 }
 
 /** The way, and the shares of its length where the first straight stretch ends (`off`) and the last one starts (`on`). */
@@ -76,7 +78,11 @@ export function keyWay(a: KeyEnd, b: KeyEnd): KeyWay {
 export function portWay(a: KeyEnd, b: KeyEnd, out: boolean): KeyWay {
   const p = join(a),
     q = join(b),
-    corner = new Vector3(CORNER_X, b.at.y + 0.35 * (a.at.y - b.at.y) + (out ? LANE : 0), CASE_FRONT + CORNER_OUT),
+    corner = new Vector3(
+      CORNER_X + (b.spot?.x ?? 0),
+      b.at.y + 0.35 * (a.at.y - b.at.y) + (out ? LANE : 0),
+      CASE_FRONT + CORNER_OUT + (b.spot?.z ?? 0),
+    ),
     along = new Vector3(0, 0.3, -1).setLength(1400),
     aside = q.p.clone().add(vec(b.from).setLength(TURN));
   return measured(a, b, [

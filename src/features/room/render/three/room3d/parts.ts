@@ -28,6 +28,7 @@ import type {
   LinkLevels,
   Material,
   Mesh,
+  P3,
   MeshStandardMaterial,
   Monitor,
   Object3D,
@@ -158,6 +159,8 @@ export class RoomParts {
   flights: Flight[] = [];
   /** The keys carried between the heap and the USB port (`carry.ts`), and the game's clock at the last step of the keys in the air (s). */
   carries: Carry[] = [];
+  /** How far the PC whose port the keys go into stands from the desk's place (`toPort`). */
+  port: P3 = { x: 0, y: 0, z: 0 };
   /** The key the player holds with the pointer (`keyhand.ts`). */
   hand: KeyInHand | null = null;
   mailAt: number | null = null;

@@ -18,7 +18,8 @@ import { dropRouter, placeBoard, routerLists } from './router-parts';
  * router again, `Room3D.routerBuild`); none on the Build my PC stage, whose wall has a router of its own.
  */
 export function buildRouter(m: MachineParts, s: Snapshot | null): void {
-  const tier = m.inRoom && m.chips !== null && m.shown === 'machine' ? routerTier(s?.net?.router?.id) : null;
+  const tier =
+    m.inRoom && !m.bench && m.chips !== null && m.shown === 'machine' ? routerTier(s?.net?.router?.id) : null;
   if (tier === (m.routerBits?.tier ?? null)) {
     return;
   }

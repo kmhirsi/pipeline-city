@@ -6,6 +6,7 @@ import { CASE, ROUTER_SPOT } from '../../layout/layout';
 import { roomPlates } from '../roomwall';
 import { ROOM_ANGLE } from './consts';
 import { flyBack, flyTo, flyToRoom } from './flights';
+import { atDesk } from './pcs';
 import { inFree } from './view';
 import type { Scope } from './world';
 
@@ -24,7 +25,7 @@ const netWindow = (): Box => {
 /** The lens came on: fly in to its window when the view is farther out than that. */
 function lensOn(s: Scope) {
   const { cam } = s,
-    to = inFree(s, netWindow(), { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 });
+    to = inFree(s, atDesk(s.held, netWindow), { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 });
   if (cam.goal.height > to.height * 1.1) {
     cam.netBack = { view: cam.goal, overview: cam.atOverview };
     flyTo(s, to);

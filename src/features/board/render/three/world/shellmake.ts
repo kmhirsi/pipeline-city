@@ -6,6 +6,7 @@ import { Room3D } from '@/features/room/render/three/room3d';
 import { Machine3D } from '../machine3d';
 import { cheap } from './build';
 import { freeRoom } from './oldroom';
+import { placeOf } from './places';
 import type { Aside } from './shellaside';
 import { linkShell } from './shelllinks';
 import type { Core } from './world';
@@ -34,10 +35,11 @@ async function makeRoom(c: Core, aside: Aside): Promise<Room3D> {
 }
 
 /** The new machine, with no room round it yet. */
-async function makeMachine({ stage }: Core, aside: Aside): Promise<void> {
+async function makeMachine({ stage, held }: Core, aside: Aside): Promise<void> {
   const { b, s, slices } = aside;
   aside.enter();
-  b.machine = await Machine3D.make(s, roomGeo(), { q: stage.bakes, chips: b.chips, inRoom: true, ...slices });
+  const bench = placeOf(held.focus);
+  b.machine = await Machine3D.make(s, roomGeo(), { q: stage.bakes, chips: b.chips, inRoom: true, bench, ...slices });
   aside.back();
 }
 
@@ -51,7 +53,7 @@ async function makeBoth(c: Core, aside: Aside): Promise<void> {
       b.room = await makeRoom(c, aside);
       aside.back();
     };
-  const parts = [...(b.whole ? [room()] : []), makeMachine(c, aside)];
+  const parts = [...(b.newRoom ? [room()] : []), makeMachine(c, aside)];
   await Promise.allSettled(parts);
   await Promise.all(parts); // (throws the first failure)
 }

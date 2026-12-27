@@ -16,6 +16,8 @@ export interface ShellBuild {
   /** The machine's key: another part fitted meanwhile makes another build. */
   readonly mk: string;
   readonly whole: boolean;
+  /** Does the room come new too: is it the desk PC's case? */
+  readonly newRoom: boolean;
   readonly chips: ChipQueue;
   room: Room3D | null;
   machine: Machine3D | null;
@@ -28,15 +30,16 @@ const BUDGET = 12;
 /** The room's step that reads no layout and waits for its workers (`buildRoom`): the shown machine's layout stands all through it. */
 const SHADING = 'Shading the corners';
 
-/** The build `b` for the snapshot `s`: the new tiers' layout in its slices (`enter`), the shown machine's between them (`back`). */
-export class Aside {
-  private readonly was = { tier: LAYOUT_TIER, caseTier: LAYOUT_CASE };
+/** The build `b` for the snapshot `s`: the new tiers' layout in its slices (`enter`), the shown machine's between them (`back`). `B`: what is built, a swap of the shell or a whole PC (`pcbuild.ts`). */
+export class Aside<B extends { state: ShellBuild['state'] | 'asked' } = ShellBuild> {
+  /** The layout that stands between the slices, in a slice; null between them. */
+  private was: { tier: number; caseTier: number } | null = null;
   private readonly at: ReturnType<typeof roomAt>;
   private shading = false;
 
   constructor(
     private readonly c: Core,
-    readonly b: ShellBuild,
+    readonly b: B,
     readonly s: Snapshot,
   ) {
     this.at = roomAt(s);
@@ -56,6 +59,7 @@ export class Aside {
 
   enter(): void {
     if (!this.off) {
+      this.was ??= { tier: LAYOUT_TIER, caseTier: LAYOUT_CASE };
       setLayoutTier(this.at.tier, this.at.caseTier);
     }
   }
@@ -64,7 +68,10 @@ export class Aside {
     if (this.off) {
       return;
     }
-    setLayoutTier(this.was.tier, this.was.caseTier);
+    if (this.was) {
+      setLayoutTier(this.was.tier, this.was.caseTier);
+      this.was = null;
+    }
     // (the city is one for every room: the new room's window took it as it was built)
     const { room } = this.c.held;
     if (room && room.outside.mesh.parent !== room.window) {

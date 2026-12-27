@@ -6,7 +6,7 @@ import { FLAT } from './consts';
 import { flyToBoard, flyToCpu, flyToGpu, flyToRoom, jump } from './flights';
 import { focusPart } from './focus';
 import { rebuild } from './rebuild';
-import { aspect, inRoom } from './view';
+import { aspect, atPc, inRoom } from './view';
 import type { World } from './world';
 
 /** A close look: a layout point (x, y) at depth z, turned by `yaw`, from `pitch` above, `height` world units tall. */
@@ -53,12 +53,13 @@ export const devViews = (w: World): Record<string, unknown> => ({
   },
   // a close look at a layout point (x, y) at depth z, `height` world units tall, turned by `yaw`, from `pitch` above
   lookAt: ({ x, y, z, yaw, pitch, height }: Look) => {
-    jump(w, clampView({ x, y: -y, z, yaw, pitch, fov: 26, height }));
+    jump(w, clampView(atPc(w, { x, y: -y, z, yaw, pitch, fov: 26, height })));
   },
   toggleDoor: () => w.held.machine?.toggleDoor(),
   // the whole case from the side, turned by `yaw` and seen from `pitch` above
   caseView: (yaw = 0, pitch = 0.09, margin = 0.85) => {
-    jump(w, fitRect(CASE, CASE_Z + CASE_D / 2, { aspect: aspect(w), from: { yaw, pitch, fov: 26 }, margin }));
+    const v = fitRect(CASE, CASE_Z + CASE_D / 2, { aspect: aspect(w), from: { yaw, pitch, fov: 26 }, margin });
+    jump(w, atPc(w, v));
   },
   // the shot tool's `--view x,y,z`: a layout point and a zoom in screen pixels per unit, seen flat
   camera: {

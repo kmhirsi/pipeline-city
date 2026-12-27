@@ -13,16 +13,16 @@ import type { Graphics } from './types';
 
 /** The room's and the machines' lights, and Low's cheaper materials: on for the room and the machines, off (originals back) when the tier leaves Low. */
 const applyLooks = (c: Core, g: Graphics): void => {
-  const { room, machine, next, cheaps } = c.held;
+  const { room, machine, next, other, cheaps } = c.held;
   room?.setShadows(g.shadows);
   room?.setLights(g.lights, g.lightShadows > 0);
   if (room) {
-    for (const m of [machine, next?.m]) {
+    for (const m of [machine, next?.m, other?.m]) {
       m?.setLights(room.liveLights);
     }
   } // (the cap counts the machine's RGB too)
   if (isLow(g)) {
-    for (const r of [room?.root, machine?.root, next?.m.root]) {
+    for (const r of [room?.root, machine?.root, next?.m.root, other?.m.root]) {
       if (r) {
         cheap(c, r);
       }
@@ -55,7 +55,11 @@ const applyGraphics = (c: Core, g: Graphics): void => {
   stage.shadows.reset();
   const level = LIVE_LEVELS[g.live] ?? LIVE_LEVELS[2];
   live.boardLive.level = level;
-  live.chips.live = level;
+  for (const chips of [live.chips, held.other?.chips]) {
+    if (chips) {
+      chips.live = level;
+    }
+  }
   live.fx.density = PARTICLE_LEVELS[g.particles] ?? 1;
   if (g.filtering !== anisotropy()) {
     refilter(stage.scene, g.filtering);

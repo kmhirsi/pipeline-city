@@ -122,7 +122,7 @@ const isLeaving = ({ held }: Core): boolean => held.moves.outKey.startsWith(SHEL
 function leaver({ held }: Core, s: Snapshot, key: string): Machine3D | null {
   const { machine: m, moves, build } = held;
   // (a load and a new game go through no game at all: `inGame` is false for their first snapshot)
-  if (!m || !held.warmed || !held.inGame || held.preview || m.shown !== 'machine' || !swapOf(held.roomKey, key)) {
+  if (!m || !held.warmed || !held.inGame || held.preview || m.shown !== 'machine' || !swapOf(held.at?.key ?? '', key)) {
     return null;
   }
   // (a part fitted while the new machine is built is in the next build)
@@ -143,7 +143,7 @@ function leaves(c: Core, m: Machine3D, b: ShellBuild): void {
  */
 export function shellLeaves(c: Core, s: Snapshot | null, key: string): Shell | 'wait' {
   const { held } = c,
-    m = s && key !== held.roomKey ? leaver(c, s, key) : null;
+    m = s && key !== held.at?.key ? leaver(c, s, key) : null;
   if (!s || !m) {
     dropBuild(c);
     return null;

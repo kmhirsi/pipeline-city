@@ -2,7 +2,7 @@
 // lights the real cables, the board's copper and the parts by what they draw (`power/view.ts`, docs/render/power.md); the airflow lens is the case's air as
 // particles (`air/view.ts`, docs/render/air.md); the network lens lights the path data takes, from the wall plate to the router and down the LAN lead to the machine's
 // port (`features/network/render/lens/view.ts`, docs/render/net.md). One is on at a time (`powerLens`, `airflowLens`, `networkLens`).
-import type { PerspectiveCamera, Scene } from 'three';
+import type { Object3D, PerspectiveCamera } from 'three';
 import type { Snapshot } from '@/worker/protocol';
 import { airflowLens, networkLens, powerLens } from '@/app/hover';
 import { NetView3D } from '@/features/network/render/lens/view';
@@ -26,7 +26,7 @@ export class Lens3D {
   private readonly net: NetView3D;
 
   /** `dom`: the canvas the scene draws on (the words of the lenses are pinned over it). */
-  constructor(scene: Scene, dom: HTMLElement | null = null) {
+  constructor(scene: Object3D, dom: HTMLElement | null = null) {
     this.air = new AirView3D(scene, dom);
     this.power = new PowerView3D(scene, dom);
     this.net = new NetView3D(scene, dom);

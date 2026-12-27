@@ -5,10 +5,13 @@ import { deviceOf } from '../drag3d';
 import { FLAT, LIE, ROOM_ANGLE } from './consts';
 import { objOf, real } from './anchors';
 import { flyTo, flyToBoard, flyToRoom } from './flights';
-import { idAt } from './pointer';
-import { inFree } from './view';
+import { idAt, pcOf } from './pointer';
+import { inFree, inPc } from './view';
 import type { Scope } from './world';
 import type { At } from './types';
+
+/** How long (ms) after a change of focus a second click still belongs to the one that made it. */
+const SWAPPED_MS = 600;
 
 /** The part's rail (its detailed view, `Machine3D.rails`): a stick's is the bank's, the sticks' faces are read together, in a row. */
 const railOf = (s: Scope, id: string) => {
@@ -30,8 +33,8 @@ export const focusPart = (s: Scope, id: string): boolean => {
     const { lie } = r,
       eff = lie ? lie.d * Math.sin(LIE.pitch) : 0;
     const v = lie
-      ? inFree(s, { x: r.rect.x, y: -lie.y - eff / 2, w: r.rect.w, h: eff }, { z: r.z, from: LIE, margin: 0.8 })
-      : inFree(s, r.rect, { z: r.z, from: r.angle ? { ...r.angle, fov: ROOM_ANGLE.fov } : FLAT, margin: 0.8 });
+      ? inPc(s, { x: r.rect.x, y: -lie.y - eff / 2, w: r.rect.w, h: eff }, { z: r.z, from: LIE, margin: 0.8 })
+      : inPc(s, r.rect, { z: r.z, from: r.angle ? { ...r.angle, fov: ROOM_ANGLE.fov } : FLAT, margin: 0.8 });
     flyTo(s, { ...v, height: Math.min(v.height, s.stage.H / r.zoom) });
     return true;
   }
@@ -59,6 +62,9 @@ export const focusPart = (s: Scope, id: string): boolean => {
 export function focusAt(s: Scope, e: At): void {
   const id = idAt(s, e),
     dev = deviceOf(id, snapshot.peek());
+  if (pcOf(id) !== null || performance.now() - s.held.swapAt < SWAPPED_MS) {
+    return; // (the first click of the two chose the other PC: the view is on its way there)
+  }
   if (id !== null && s.held.machine?.rails.some((r) => r.id === id) === true && focusPart(s, id)) {
     return;
   }

@@ -24,6 +24,7 @@ function world() {
       key: '1|3|high',
       mk: '',
       whole: true,
+      newRoom: true,
       chips: new ChipQueue(),
       room: null,
       machine: null,

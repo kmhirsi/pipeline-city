@@ -14,6 +14,9 @@ import type { MachineParts, RoomGeo, Snapshot } from './types';
 
 /** The cords out of the case, one at a time. */
 export function* buildRoomCords(m: MachineParts, s: Snapshot, geo: RoomGeo): Generator<void> {
+  if (m.bench) {
+    return;
+  }
   const o = outsideOf(m, s, geo),
     { dg } = o;
   // the desk's grommet the cords drop through, behind the case's west side: a moulded rim round a hole wide enough for the three of them

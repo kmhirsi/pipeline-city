@@ -1,9 +1,8 @@
 /* oxlint-disable import/max-dependencies -- it runs every chip's die view on the board */
 // The chips alive in 3D (docs/render/three.md): the CPU's die, the graphics cards' and the AI cards' dies run as in 2D.
 // The 2D views themselves run here (`DieView`, `GpuView`, `NpuCardView` in their bare mode: only what moves, the still die is the face's baked
-// art), fed the same snapshots, the same eased clock, and the zoom and view of the camera. Each face shows them on a plane just over its baked art:
-// the part of the face in view, drawn at the screen's density by the offscreen Pixi renderer (`drawLive`) at most 30 times a second, and only
-// while the face shows (the lid has faded, the card has swung down).
+// art), fed the same snapshots, the same eased clock, and the camera's zoom. Each face shows them on a plane just over its baked art: the part in
+// view, at the screen's density, drawn by the offscreen Pixi renderer (`drawLive`) at most 30 times a second, and only while the face shows.
 import type * as threeTypes from 'three';
 import type { Container } from 'pixi.js';
 import type { Snapshot } from '@/worker/protocol';
@@ -24,7 +23,7 @@ import { railLevels } from './cardrails';
 import { railLight } from './tracelight/railsight';
 import type { NicLanes } from './nicflow';
 import { NicTraceView } from './nictrace';
-import { freeFace, makeFace, paintFace, splitFaces } from './chipface3d';
+import { freeFace, hideFaces, makeFace, paintFace, splitFaces } from './chipface3d';
 import type * as faceTypes from './chipface3d';
 import { sightNics, zoomCards } from './chipframe3d';
 import { hitFaces } from './chiphit3d';
@@ -284,6 +283,12 @@ export class Chips3D {
       freeFace(f);
     }
     this.faces = [];
+  }
+
+  /** The dies rest: no live layer shows until the next `frame` (a PC out of focus, `world/pcpark.ts`). */
+  rest(): void {
+    hideFaces(this.faces);
+    this.nicTrace.still();
   }
 
   dispose(): void {
