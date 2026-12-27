@@ -18,6 +18,7 @@ import {
 import {
   installTargets,
   levelMeter,
+  nextGoal,
   plugTarget,
   swapTargets,
   whenAffordable,
@@ -229,6 +230,8 @@ const NETWORK_STEPS: StepDef[] = [
     flag: null,
     text: 'The workshop runs itself now. Clients send jobs over the internet and the results go back by themselves, so USB keys have stopped arriving. If the power drops, waiting jobs are kept safe on the drive. From here on it is up to you: faster plans, routers and network cards make the workshop quicker, and heavier jobs pay better.',
     targets: () => [],
+    meter: levelMeter,
+    goal: nextGoal,
   },
 ];
 

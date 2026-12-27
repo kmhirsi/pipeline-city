@@ -3676,6 +3676,11 @@ button.buy {
   color: var(--mute);
 }
 
+/* The last card's next goal: the one line to take away. */
+.pline.goal {
+  color: var(--k-ink);
+}
+
 /* The level-up card's parts (its frame: shell.css, `.lvl-card`). */
 
 /* The rings are gone (no borders, rule 5). The rule stays so reduced motion keeps its stop (motion.test.ts). */

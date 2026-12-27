@@ -873,6 +873,23 @@ describe('step targets (what the renderer pulses)', () => {
     expect(doneSTEPS.targets(snap())).toStrictEqual([]);
   });
 
+  it('the last card names the next goal: the level, the clients it takes and what it opens', () => {
+    const { goal } = stepWithId('done');
+    assert.exists(goal);
+    const base = snap().level;
+    const at = (level: number, clientBase: number, next: number | null) =>
+      snap({ level: { ...base, level, clientBase, next } });
+    const row = base.upcoming.find((x) => x.level === 5);
+    assert.exists(row);
+    const line = goal(at(4, 12.4, 38));
+    expect(line).toContain(`Next goal: Level 5, ${row.name}. 26 more clients to go.`);
+    const first = row.unlocks.find((u) => !u.planned);
+    assert.exists(first);
+    expect(line).toContain(`It opens ${first.name.replace(/ \(.*$/u, '')}`);
+    expect(goal(at(4, 37.2, 38)), 'one client').toContain('1 more client to go.');
+    expect(goal(at(18, 900, null))).toMatch(/top level/u);
+  });
+
   it('the cable step lights one cable at a time: its plug and socket, not the devices', () => {
     expect(cableStepTargets(['atx', 'cpu', 'cpufan', 'video'])).toStrictEqual(['cable.atx']);
     expect(cableStepTargets(['cpu', 'cpufan', 'video'])).toStrictEqual(['cable.cpu']);

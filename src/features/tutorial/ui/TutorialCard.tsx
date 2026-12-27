@@ -112,10 +112,12 @@ const isWaiting = (t: string) => /^(?:No key yet|Waiting for|Need \S+ more)|stil
 function StepText({ view }: { view: StepView }) {
   const { step, problem } = view;
   const meter = step.meter?.(view.snapshot);
+  const goal = step.goal?.(view.snapshot);
   return (
     <>
       <div class="ptitle">{step.title}</div>
       <Dialogue text={step.text} />
+      {goal !== undefined && <div class="pline goal">{goal}</div>}
       {meter && <Meter pct={meter.pct} label={meter.label} />}
       {problem !== '' && (
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element is inline: the note keeps its box

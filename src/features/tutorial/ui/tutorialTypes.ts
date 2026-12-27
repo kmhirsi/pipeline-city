@@ -89,4 +89,6 @@ export interface StepDef {
   targets: (s: Snapshot, drag?: Dragging | null) => string[];
   /** A waiting step shows a meter (the level bar's progress) instead of leaving the player wondering how long it takes. */
   meter?: (s: Snapshot) => { pct: number; label: string };
+  /** A live line under the text: what to aim for next (the last card). */
+  goal?: (s: Snapshot) => string;
 }

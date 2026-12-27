@@ -57,3 +57,21 @@ export const levelMeter = (s: Snapshot): { pct: number; label: string } => {
   const m = levelBar(s);
   return { pct: m.pct, label: m.label };
 };
+
+/** How many of the next level's unlocks the goal line names. */
+const GOAL_NAMES = 3;
+
+/** What to aim for now: the next level, how many more clients it takes and what it opens. The numbers are those of the HUD's bar (`levelBar`). */
+export const nextGoal = (s: Snapshot): string => {
+  const { level, next, clientBase, upcoming } = s.level;
+  const row = upcoming[level];
+  if (next === null || !row) {
+    return 'You are at the top level: every part is open to you.';
+  }
+  const left = Math.max(1, Math.ceil(next - clientBase - 1e-9));
+  const names = row.unlocks.filter((u) => !u.planned).map((u) => u.name.replace(/ \(.*$/u, ''));
+  const rest = names.length - GOAL_NAMES;
+  const more = rest > 0 ? ` and ${rest} more` : '';
+  const opens = names.length > 0 ? ` It opens ${names.slice(0, GOAL_NAMES).join(', ')}${more}.` : '';
+  return `Next goal: Level ${row.level}, ${row.name}. ${left} more ${left === 1 ? 'client' : 'clients'} to go.${opens}`;
+};
