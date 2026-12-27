@@ -2,6 +2,7 @@
 
 import type { Site } from '@/worker/game/site/site';
 import { AMBIENT_C } from '../../board/sim/specs';
+import { AIR_UNITS, airUnit, isAirModel } from './airUnits';
 
 export interface SiteOffer {
   id: string;
@@ -18,30 +19,30 @@ const WALL_CIRCUIT: SiteOffer = {
     'An electrician puts an outlet on the back wall, with a 10 A breaker of its own: 1,840 W all day. It does not reach the desk. The main fuse of the flat has nothing left for a third one.',
 };
 
-const AIR_CON: SiteOffer = {
-  id: 'aircon1',
-  name: 'Air conditioner',
-  price: 25_000,
-  description:
-    'A split unit for the back wall. It moves up to 3,500 W of heat out of the room, and takes 1 W for each 3.7 W. Those watts come from your circuits.',
-};
-
-export const SITE_OFFERS: readonly SiteOffer[] = [WALL_CIRCUIT, AIR_CON];
+export const SITE_OFFERS: readonly SiteOffer[] = [WALL_CIRCUIT, ...AIR_UNITS];
 
 export const getSiteOffer = (id: string): SiteOffer | undefined => SITE_OFFERS.find((o) => o.id === id);
 
 const owned = (site: Site, { id }: SiteOffer): boolean =>
-  id === WALL_CIRCUIT.id ? site.power.wallCircuit : site.climate.airCon !== null;
+  id === WALL_CIRCUIT.id ? site.power.wallCircuit : site.climate.airCon?.model === id;
 
-/** What the room does not have yet. */
+/** What the room does not have yet. It holds one air conditioner: another model takes its place. */
 export const siteOffersFor = (site: Site): SiteOffer[] => SITE_OFFERS.filter((o) => !owned(site, o));
 
-/** Puts a paid offer in the room. */
+/** What goes back to the shop when this offer comes: the air conditioner that is there, for another one. */
+export function replacedBy(site: Site, id: string): SiteOffer | null {
+  const { airCon } = site.climate;
+  return airCon && isAirModel(id) ? airUnit(airCon.model) : null;
+}
+
+/** Puts a paid offer in the room. Another air conditioner keeps the switch, the target and the circuit of the one before. */
 export function deliverSite(site: Site, id: string): void {
   if (id === WALL_CIRCUIT.id) {
     site.power.wallCircuit = true;
-  } else {
-    const circuit = site.power.wallCircuit ? 'rack' : 'room';
-    site.climate.airCon = { on: true, targetC: AMBIENT_C, circuit, coolingW: 0, drawW: 0 };
+  } else if (isAirModel(id)) {
+    const { power, climate } = site;
+    const circuit = climate.airCon?.circuit ?? (power.wallCircuit ? 'rack' : 'room');
+    const { on, targetC } = climate.airCon ?? { on: true, targetC: AMBIENT_C };
+    climate.airCon = { model: id, on, targetC, circuit, coolingW: 0, drawW: 0 };
   }
 }

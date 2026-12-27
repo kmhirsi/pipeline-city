@@ -26,7 +26,7 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 ## In the game
 
 - `world/site.ts` (`followSite`) turns `site.racks` into lists; `askRacks` (`world/racks.ts`) stands the racks. A device that stays keeps its model.
-- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `site.climate.airCon` hangs the air conditioner.
+- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `world/aircon.ts` hangs the air conditioner by `site.climate` (`src/features/site/SITE.md`, "The air conditioner in 3D").
 - `world/rackwork.ts` (`showWork`) gives each server its state from its `MachineSummary`: on or off, the load, the watts, the air at its two ends, its worn and dead parts (`care`). The server in view takes the temperature and the watts of each part from its own snapshot (`world/serverparts.ts`).
 - `switchOf` (`world/rackpower.ts`) gives the switch its lamps from `rackNet.switches[].ports`. `portsOf` (`gearstate.ts`) says which port each lead of a server ends in. The find light of a controller lights the blue lamps of its server.
 - An id under the pointer on an open server: a block of a die by the PC's own `Chips3D` (`RackLife.hitAt`), then what stands there (`world/pointer.ts`).

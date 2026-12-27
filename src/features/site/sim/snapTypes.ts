@@ -69,6 +69,15 @@ export interface SnapPower {
   strips: Partial<Record<RackId, { a: SnapStrip; b: SnapStrip }>>;
 }
 
+export interface SnapAirCon extends AirCon {
+  name: string;
+  /** The heat it can move at the most, and what it moves for each watt that it takes now (0: it moves none). */
+  maxW: number;
+  gain: number;
+  /** Its circuit gives power. */
+  live: boolean;
+}
+
 export interface SnapClimate {
   airC: number;
   outsideC: number;
@@ -76,5 +85,9 @@ export interface SnapClimate {
   heatW: number;
   heldW: number;
   normalC: number;
-  airCon: (AirCon & { maxW: number }) | null;
+  /** What was left over and warms the room now (W, under zero: it gets cooler), how fast that is, and where the room settles with this heat. */
+  warmingW: number;
+  perMinuteC: number;
+  settlesC: number;
+  airCon: SnapAirCon | null;
 }

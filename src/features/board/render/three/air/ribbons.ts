@@ -61,7 +61,8 @@ void main() {
   float h = pow(clamp((vHeat - uLo) / max(1e-3, uHi - uLo), 0.0, 1.0), ${THERMAL_BEND.toFixed(3)});
   // the room's own air is a faint haze, a hint of which way it goes: the air that took heat is what the eye should find
   float lum = mix(uCold, 1.0, h);
-  float soft = 1.0 - vEdge * vEdge;
+  // (never below zero: a sample at the strip's edge lies a little outside it, and light under zero comes out of the tone curve as a white dot)
+  float soft = max(0.0, 1.0 - vEdge * vEdge);
   gl_FragColor = vec4(thermal(h) * uStrength * (1.0 + 0.5 * vCore), vAlpha * soft * lum);
 }`;
 

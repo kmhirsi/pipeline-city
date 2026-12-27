@@ -4,6 +4,7 @@
 import { Box3, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
+import type { SnapClimate } from '@/features/site/sim/snapTypes';
 import type { Snapshot } from '@/worker/protocol';
 import { makeVeil } from '../air/ribbons';
 import { FULL_GEAR, HALF_GEAR } from '../rack/gearlist';
@@ -45,6 +46,30 @@ export interface RackPose {
   /** That server's snapshot, asked for on each picture: its processors at work. */
   feed?: () => Snapshot | null;
 }
+
+/** The room's air with the split unit at half its work. */
+const COOLED: SnapClimate = {
+  airC: 25,
+  outsideC: 20,
+  heatW: 3200,
+  heldW: 1450,
+  normalC: 25,
+  warmingW: 0,
+  perMinuteC: 0,
+  settlesC: 25,
+  airCon: {
+    model: 'aircon1',
+    name: 'Split air conditioner',
+    on: true,
+    live: true,
+    targetC: 25,
+    circuit: 'room',
+    coolingW: 1750,
+    drawW: 493,
+    maxW: 3500,
+    gain: 3.55,
+  },
+};
 
 /** What a dev view adds to the racks: a movement that plays, an overlay's veil. */
 let player: Player | null = null,
@@ -107,6 +132,7 @@ export async function standRack(
 ): Promise<{ w: number; h: number; d: number } | null> {
   if (pose === null) {
     player = null;
+    w.held.aircon.dev = null;
     await askRacks(w, { half: null, full: null });
     return null;
   }
@@ -116,7 +142,9 @@ export async function standRack(
     tick(w);
   }
   if (stand !== 'game') {
-    await askRacks(w, listsOf(w, pose, rack));
+    const lists = listsOf(w, pose, rack);
+    w.held.aircon.dev = lists.cooler === true ? COOLED : null;
+    await askRacks(w, lists);
   }
   const posed = w.held.racks[rack];
   if (!posed) {

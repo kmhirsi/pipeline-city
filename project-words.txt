@@ -1668,6 +1668,7 @@ switchview
 fullgear
 outageenergy
 roomways
+roomair
 boardplan
 boardparts
 cardonriser
@@ -1733,3 +1734,4 @@ kwidle
 menustills
 menuview
 roomshade
+airclick

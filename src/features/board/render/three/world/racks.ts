@@ -134,13 +134,24 @@ export const blocksOf = ({ racks }: Held, room: NonNullable<Held['room']>): Held
   ...rackBlocks(racks.full !== null),
 ];
 
-/** What the room shows for these racks. */
-const shownOf = ({ half, full, lists, behind }: Racks): backwallTypes.RacksShown => ({
+/** What the room shows for these racks (the plain air conditioner of the light bake never shows: `aircon.ts` hangs the real one in its place). */
+const shownOf = ({ half, full, behind }: Racks): backwallTypes.RacksShown => ({
   half: half !== null,
   full: full !== null,
-  cooler: lists.cooler === true,
+  cooler: false,
   behind,
 });
+
+/** Something came to the room or went: the shadows and the room's own light are drawn again, and new parts link their programs before they draw. */
+export function reshaped({ held, stage }: Pick<Core, 'held' | 'stage'>, room: NonNullable<Held['room']>): void {
+  stage.shadows.reset();
+  for (const l of room.casters) {
+    l.shadow.needsUpdate = true;
+  }
+  held.bounces = Math.max(held.bounces, 1);
+  held.warmed = false;
+  stage.demand.ask();
+}
 
 /** The room shows what goes with the racks that stand, and the eye keeps out of them. */
 function setRoom({ held, stage }: Core): void {
@@ -159,14 +170,7 @@ function setRoom({ held, stage }: Core): void {
   }
   rollPlace({ held, stage });
   held.blocks = blocksOf(held, room);
-  stage.shadows.reset();
-  for (const l of room.casters) {
-    l.shadow.needsUpdate = true;
-  }
-  // (the room's light has a new shape in it, and the new parts link their programs before they draw)
-  held.bounces = Math.max(held.bounces, 1);
-  held.warmed = false;
-  stage.demand.ask();
+  reshaped({ held, stage }, room);
 }
 
 function drop(c: Core, id: RackId): void {
@@ -257,8 +261,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   const { held, stage } = w,
     { racks } = held;
   if (held.room !== racks.room) {
-    const any = racks.half !== null || racks.full !== null || racks.lists.cooler === true;
-    if (any) {
+    if (racks.half !== null || racks.full !== null) {
       setRoom(w);
     } else {
       racks.room = held.room;

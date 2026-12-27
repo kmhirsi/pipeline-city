@@ -66,7 +66,26 @@ So the room is **exactly 25 °C up to 1,450 W** of heat (`HELD_W`). This is hone
 
 The room's temperature is the air that every machine takes in (`Game.inletC()`, `thermal.ambientC`), and the foot of the scale in the airflow view: a room that is 5 degrees warmer makes every part about 5 degrees hotter. From 29 °C each machine has a `room` warning.
 
-**The air conditioner** (`aircon1`): a split unit of 3.5 kW. It moves up to 3,500 W and takes 1 W for each 3.7 W, and 20 W for its fans. Its compressor stands outside, so those watts do not heat the room, but a circuit gives them. The player sets a target of 18 to 30 °C. Under 25 °C the building does not help, so the unit must move all the heat: colder air costs much more.
+**The air conditioner** is a split unit, one of two (`sim/airUnits.ts` has all their numbers and prices). Its compressor stands outside, so those watts do not heat the room, but a circuit gives them. A circuit that goes dark takes the cooling with it.
+
+| Id        | Unit     | Heat it moves, at the most | Heat for each watt, room at 25 °C             | Fans |
+| --------- | -------- | -------------------------- | --------------------------------------------- | ---- |
+| `aircon1` | Split    | 3,500 W                    | 3.7, at each load                             | 20 W |
+| `aircon2` | Inverter | 4,000 W                    | 8.5 up to 40 % of its limit, then down to 4.0 | 15 W |
+
+- Real units: a plain split of 3.5 kW takes 0.98 kW (3.6 W for a watt); the best inverters of that size have a yearly mean of 8.5 and 4.1 at their rated load, and reach 4.0 kW. A compressor that turns slowly has far less pressure to make.
+- A room that is one degree warmer gives 3 % more heat for each watt, up to 35 °C (`gainAt`).
+- **There is no unit with a hose and no pedestal fan** (owner, 2026-12-27). The room's glass does not open, so a hose has no way out. A fan takes no heat out of a closed room.
+
+**The target is the decision** (18 to 30 °C). Under 25 °C the building's vent does not help, so the unit must move nearly all the heat, and each degree costs more. With 3,200 W of heat:
+
+| Target              | 21 °C | 22 °C | 25 °C | 28 °C |
+| ------------------- | ----- | ----- | ----- | ----- |
+| It must move        | 3,130 | 3,060 | 1,750 | 1,540 |
+| `aircon1` takes (W) | 981   | 929   | 493   | 402   |
+| `aircon2` takes (W) | 646   | 599   | 228   | 181   |
+
+So a warmer room gives watts to the servers for nothing, but each part runs hotter by as much, and from 29 °C the machines warn. A better unit gives them for money.
 
 ## The small things
 
@@ -150,12 +169,15 @@ Web first is the fastest in both seeds; Compute first earns the same or more at 
 
 ## The shop
 
-`sim/siteOffers.ts`, kind `room`. One of each; an offer goes away once it is there. **Prices and levels are placeholders.**
+`sim/siteOffers.ts`, kind `room`. One of each; an offer goes away once it is there. The wall has one place for a unit: a new one goes in place of the old one, which the shop takes back at 80 % of its price, and it keeps its target and its circuit. **Prices and levels are placeholders.**
 
-| Id          | Name            | Price   | Level |
-| ----------- | --------------- | ------- | ----- |
-| `circuit20` | Wall circuit    | $20,000 | 16    |
-| `aircon1`   | Air conditioner | $25,000 | 16    |
+| Id          | Name                     | Price    | Level |
+| ----------- | ------------------------ | -------- | ----- |
+| `circuit20` | Wall circuit             | $20,000  | 16    |
+| `aircon1`   | Split air conditioner    | $25,000  | 16    |
+| `aircon2`   | Inverter air conditioner | $140,000 | 17    |
+
+Why $140,000: in a full room the inverter frees 200 to 300 W, which is one server. That is about $640 for each watt, between the better heat sinks (about $600) and the supplies and the board of level 17 (about $1,000).
 
 ## The panel
 
@@ -163,7 +185,20 @@ Web first is the fastest in both seeds; Compute first earns the same or more at 
 
 - A circuit: its breaker with the switch, a bar with a part for each thing, the line of the all-day load, the limit at its end, and the things by watts. A cord that reaches another outlet has a button that moves it.
 - A battery supply: how full its cells are, how long they carry this load, and what hangs on it.
+- The air (`ui/AirCard.tsx`, its words in `ui/airModel.ts`): the temperature, where it goes and how fast; the heat that comes in and where it leaves (`HeatBalance`); the unit with its switch, what it moves for what it takes, and its circuit; the target with a bar for each degree, as long as its watts (`TargetPicker`), and one line on what a degree more or less brings; which machines a hot room slows.
 - `ui/roomAlerts.ts` says what the player must know while the window is shut. A peak of some seconds is no alert.
+
+## The air conditioner in 3D
+
+`render/three/aircon/`, a chunk that loads with the first unit. `world/aircon.ts` (board) hangs it, follows `site.climate` and steps it. All measures are in mm in `plan.ts`. The two units have one inside and two bodies (`FORMS`): white with one flap, and dark glass with two flaps and a wide display.
+
+- **Outside**: `cover.ts` (the body, its display and status light), `louvre.ts` (the flaps open with the load; vanes turn the air to the rack), `pipes.ts` (the trunk to the corner of the room, its own socket with the game's plug). `display.ts`: the target and the share of its limit; at its limit the room's temperature in amber; off, one dim light; no power, nothing. `look.ts` reads the state.
+- **Inside**, when the unit is long on the screen, or in the airflow overlay: the cover and the trunk's lid fade to a breath. `inside.ts`: the filter, the cold coil (cut, so that the fan behind it shows), the trays, the motor, the controller. `drum.ts`: the drum fan. It turns by the load, but far slower than a real one (1,200 turns a minute), which a screen cannot show.
+- **The part outside** (`outside.ts`): no window looks at that wall, so the room never shows it. With the inside open it shows through the wall (`xray.ts`): the fan, the warm coil, the compressor with its small tank, the expansion valve.
+- **The refrigerant** (`loop.ts`, its way in `loopWay`) is the PC's coolant loop (`air/water.ts`), in the colours of the thermal scale. `cycle.ts` gives its temperatures and pressures by the load: R32, as in real units, its pressure right within 1 %. `labels.ts` has the words at the four places.
+- **The room's air** (`streams.ts`, `roomair.ts`, `roomways.ts`), in the airflow overlay only: cold air falls to the fronts of the full rack, its warm air rises behind it and comes back under the ceiling. The ways are drawn, not solved.
+- It takes the light that racks take (`backwall/lamplit.ts`). The plain unit in the light bake (`backwall/cooler.ts`) stays hidden: the bake knows its things by their shape.
+- A click flies to it (`flyToAir`); the next one opens the Room power window, which would hide it at once. `__board.aircon(climate)` shows any state.
 
 ## The snapshot
 

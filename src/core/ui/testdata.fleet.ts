@@ -2,11 +2,23 @@
 import type { SnapSite } from '../../worker/game/typesSite';
 import type { MachineSummary } from '../../worker/protocol';
 
+const roomAir = (): SnapSite['climate'] => ({
+  airC: 25,
+  outsideC: 20,
+  heatW: 0,
+  heldW: 1450,
+  normalC: 25,
+  warmingW: 0,
+  perMinuteC: 0,
+  settlesC: 25,
+  airCon: null,
+});
+
 /** A room with nothing on its one circuit, and the air at its normal temperature. */
 export const roomAccount = (): SnapSite => ({
   racks: [],
   power: { cut: false, circuits: [], batteries: [], strips: {} },
-  climate: { airC: 25, outsideC: 20, heatW: 0, heldW: 1450, normalC: 25, airCon: null },
+  climate: roomAir(),
 });
 
 export const machineAccount = (over: Partial<MachineSummary> = {}): MachineSummary => ({
