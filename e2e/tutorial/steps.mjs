@@ -54,11 +54,12 @@ async function highlightProblems(have) {
       return null;
     }
     // A key is lifted by a press on it: nothing may stand over its middle (the chair hid it once, with a hoodie on its back: the press then pans the view), no card either.
+    // Another key of the pile may: each one is a client's key, and the step is done with any of them.
     const x = a.x + a.w / 2;
     const y = a.y + a.h / 2;
     const under = board.idAt(x, y);
     const el = document.elementFromPoint(x, y);
-    return under !== h || el?.tagName !== 'CANVAS'
+    return !(under?.startsWith('key:') ?? false) || el?.tagName !== 'CANVAS'
       ? `${h} is covered at its middle (${Math.round(x)}, ${Math.round(y)}): a press there meets ${under ?? 'nothing'} under ${String(el?.tagName)}.${String(el?.className)}`
       : null;
   };

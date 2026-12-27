@@ -2,9 +2,10 @@
 // phone 844 x 390. Each run loads a saved game (the autosave, seeded from the dev server) and checks what the player sees:
 //   - no page error; no page scroll sideways; every HUD control inside the window; no two visible HUD controls on each other;
 //   - desktop: the left and right tabs touch the side edges, the centre tab the top edge, the dock is centred at the bottom;
-//   - phone: money, level and Menu are one top band, the Shop and Inventory are in the dock at the bottom;
+//   - phone: money, level and Menu are one top band, the Shop and Parts are in the dock at the bottom;
 //   - phone: a tap on the speed steps to the next speed (1x to 2x, 3x wraps to 0.25x);
-//   - phone: the dock has a Lens branch, and its Power and Airflow lenses open above the dock;
+//   - phone: the dock has an Overlay branch, and its Power and Airflow switches open above the dock;
+//   - phone on its side: all five speeds and the overlay switches show at once, and the level is a row under the top band;
 //   - Space shows "Paused" and resumes; opening the Menu holds the clock and closing it lets the clock run again;
 //   - the board inset (`viewInset`, app/hover.ts) reaches the bottom of the top tabs.
 // A screenshot is saved for each viewport and state (SHOTS_DIR, default e2e/shots, which is gitignored).
@@ -12,6 +13,7 @@
 //   node e2e/hud.e2e.mjs                       headless
 //   SHOW=1 node e2e/hud.e2e.mjs                the browser window is shown
 //   SHOTS_DIR=<dir> node e2e/hud.e2e.mjs       screenshots to another folder
+//   GL_ONLY=1 node e2e/hud.e2e.mjs             print the GL renderer and stop
 //
 // It starts its own dev server (PORT, default 5197) and stops it at the end. Exit code 0 when every check passes, 1 otherwise.
 /// <reference path="./browser.d.ts" />
@@ -20,7 +22,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { check, chrome, isSet, numberOr, stringOr, failureCount, startDevServer, succeeds } from './lib/run.mjs';
 import { measure, checkBounds, checkInset, checkPhoneLayout, checkDesktopLayout } from './hud/layout.mjs';
-import { checkSpeedTaps, checkLens, checkPauseAndMenu } from './hud/controls.mjs';
+import { checkSpeedTaps, checkOverlays, checkPauseAndMenu } from './hud/controls.mjs';
 
 /**
  * @typedef {import('./hud/layout.mjs').Viewport} Viewport
@@ -37,7 +39,7 @@ const VIEWPORTS = [
   { tag: 'desktop-1920x1080', w: 1920, h: 1080, phone: false },
   { tag: 'phone-390x844', w: 390, h: 844, phone: true },
   { tag: 'phone-360x800', w: 360, h: 800, phone: true },
-  { tag: 'phone-844x390', w: 844, h: 390, phone: true },
+  { tag: 'phone-844x390', w: 844, h: 390, phone: true, wide: true },
 ];
 const SAVE_KEY = 'pipeline-city.autosave';
 const SAVE_AT_KEY = 'pipeline-city.autosave.at';
@@ -45,7 +47,41 @@ const SAVE_AT_KEY = 'pipeline-city.autosave.at';
 // ---- dev server: its own, unless one already runs on PORT (then that one is used and left running) ----
 const stopServer = await startDevServer({ port: PORT, reuse: true, stdio: ['ignore', 'pipe', 'pipe'] });
 
-const browser = await chromium.launch({ headless: !isSet(process.env.SHOW), ...chrome() });
+const browser = await chromium.launch({
+  headless: !isSet(process.env.SHOW),
+  ...chrome(),
+  // The real GPU, headless too (as tutorial.e2e.mjs). Software GL takes every core of the PC: the run stops on it.
+  args: ['--enable-gpu', '--use-angle=d3d11', '--enable-gpu-rasterization', '--ignore-gpu-blocklist'],
+});
+
+/**
+ * The name of the GL renderer that draws the page.
+ * @param {Browser} b
+ */
+async function glRenderer(b) {
+  const p = await b.newPage();
+  const name = await p.evaluate(() => {
+    const g = document.createElement('canvas').getContext('webgl2');
+    const e = g?.getExtension('WEBGL_debug_renderer_info');
+    return g && e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : 'unknown';
+  });
+  await p.close();
+  return name;
+}
+
+const renderer = await glRenderer(browser);
+console.log(`GL renderer: ${renderer}`);
+if (/swiftshader|llvmpipe|software|unknown/iu.test(renderer)) {
+  console.log('no real GPU: stopping');
+  await browser.close();
+  stopServer();
+  process.exit(2);
+}
+if (isSet(process.env.GL_ONLY)) {
+  await browser.close();
+  stopServer();
+  process.exit(0);
+}
 
 /**
  * A saved game for the page to continue, as JSON: the same save tools/menu-matrix.mjs seeds.
@@ -128,7 +164,7 @@ async function runViewport(vp, saveJson) {
 
   if (vp.phone) {
     await checkSpeedTaps(p, vp);
-    await checkLens({ p, vp, geo, shot });
+    await checkOverlays({ p, vp, geo, shot });
   }
   await checkPauseAndMenu(p, vp, shot);
 

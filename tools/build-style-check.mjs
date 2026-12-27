@@ -167,6 +167,8 @@ try {
     }
     await p.click('text=Build my PC');
     await p.waitForSelector('.bld-foot', { timeout: 20_000 });
+    // "Loading the workshop…" turns a ring, and a ring is round: the walk is of the page the player works in, after it.
+    await p.waitForSelector('.bld-wait', { state: 'detached', timeout: 60_000 });
     await p.waitForTimeout(3000);
     const tabs = p.locator('.bld-panes [role=tab]:visible');
     const n = await tabs.count().catch(() => 0);

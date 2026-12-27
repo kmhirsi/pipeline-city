@@ -51,7 +51,7 @@ export function LensButton(): JSX.Element {
     <LensSwitch
       icon="bolt"
       label="Power"
-      name="Power lens"
+      name="Power overlay"
       title="Power overlay (P): see where power must be plugged in and where it flows"
       cap="P"
       on={powerLens.value}
@@ -70,7 +70,7 @@ export function AirflowButton(): JSX.Element {
     <LensSwitch
       icon="wind"
       label="Airflow"
-      name="Airflow lens"
+      name="Airflow overlay"
       title="Airflow overlay (A): see how air crosses the case and where it heats up"
       cap="A"
       on={airflowLens.value}
@@ -126,7 +126,7 @@ export function NetLensButton({ s }: { s: Snapshot }): JSX.Element | null {
     <LensSwitch
       icon="net"
       label="Network"
-      name="Network lens"
+      name="Network overlay"
       title="Network overlay (N): see the path data takes, and which link is the slowest"
       cap="N"
       on={on}
