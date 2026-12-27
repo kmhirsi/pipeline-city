@@ -74,16 +74,17 @@ export const kicopyAsm = (ctx: SourceCtx): string[] => {
   const { paged, pre, KD } = ctx;
   return [
     '  bne t0, t4, kiscan',
-    '  beq a2, zero, kiout', // no free slot
+    // a key that cannot come in waits in the port: the kernel goes on at `krun`, or a full table of jobs that wait would never start
+    '  beq a2, zero, krun', // no free slot
     `  lw t1, ${H('QUEUE_SLOTS')}(s3)`,
-    '  bge a1, t1, kiout', // the queue is at its bound
+    '  bge a1, t1, krun', // the queue is at its bound
     `  lw a3, ${PCH_REG.KEY_LEN}(s0)`,
     '  slli t4, a3, 2',
     `  addi t4, t4, ${BLOCK_BYTES - 1}`,
     '  srli t4, t4, 8', // blocks to copy
-    '  beq t4, zero, kiout',
+    '  beq t4, zero, krun',
     `  lw t1, ${H('SPOOL_BLOCKS')}(s3)`,
-    '  blt t1, t4, kiout', // the program does not fit its spool area
+    '  blt t1, t4, krun', // the program does not fit its spool area
     `  li t0, ${ISLOT}`,
     '  sw a2, 0(t0)',
     `  li t0, ${ILEN}`,
