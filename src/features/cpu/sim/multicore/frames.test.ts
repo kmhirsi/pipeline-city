@@ -1,0 +1,197 @@
+// The frames of the preemptive OSes (docs/OS.md "Frames"): a job's frames are a list in the frame map, its end gives back that list and nothing else, and it costs what the job used.
+import { afterAll, assert, describe, expect, it } from 'vitest';
+import { assemble } from '../asm';
+import { generate, TEMPLATES } from '@/features/jobs/sim/gen';
+import { parSum } from '@/features/jobs/sim/gen/threadtest';
+import { BLOCK_BYTES, JOB_ROW, JobState, KERNEL_BASE, KSLOT, KSLOT_BYTES } from '@/core/sim/memmap';
+import {
+  FMAP,
+  FRAME_END,
+  FRAME_OWNER,
+  getOsSpec,
+  JT_BASE,
+  RESERVED_FRAME,
+  SPOOL_BLOCKS_PER_JOB,
+} from '@/features/os/sim';
+import { ECONOMY } from '@/features/economy/sim/economy';
+import { Game } from '@/worker/game/game';
+import * as kit from '@/worker/game/testkit';
+
+ECONOMY.levelGating = false;
+ECONOMY.caseGating = false;
+
+TEMPLATES['test.par2'] = parSum(2);
+afterAll(() => {
+  delete TEMPLATES['test.par2'];
+});
+
+const until = (g: Game, done: () => boolean, max = 20_000): void => {
+  for (let t = 0; t < max && !done(); t++) {
+    g.advanceBaseTick();
+  }
+  expect(done()).toBe(true);
+};
+const idle = (g: Game) => (): boolean => g.currentPhase() === 'idle-os';
+
+/** Buys and fits `ids` in order. */
+function fit(g: Game, ids: string[]): void {
+  for (const id of ids) {
+    const b = g.purchase(id);
+    assert(b.ok, `purchase ${id}`);
+    assert(g.install(b.invId).ok, `install ${id}`);
+  }
+}
+/** Takes the RAM out. */
+function pullRam(g: Game): void {
+  for (const d of g.board.devices.filter((x) => x.spec.startsWith('ram'))) {
+    g.uninstall(d.id);
+  }
+}
+
+/** A machine with 256K of RAM on `os`, powered on and idle. */
+function machine(cpu: string, os: string): Game {
+  const g = new Game({
+    seed: 7,
+    preassembled: true,
+    economy: { ...kit.econ([]), levelGating: false, caseGating: false },
+  });
+  g.money = 1_000_000;
+  g.powerButton();
+  fit(g, ['board1', 'board2', 'board3', 'psu2', cpu, 'cooler2', 'rad2']);
+  pullRam(g);
+  fit(g, ['ram4', 'nvme2', os]);
+  g.powerButton();
+  until(g, idle(g));
+  return g;
+}
+
+/** Runs `programs` as if they had been ingested, until each has its result and the OS is idle. */
+function runAll(g: Game, os: string, programs: Uint32Array[]): void {
+  const boot = g.board.devices.find((d) => d.id === g.os?.deviceId);
+  assert.exists(boot);
+  const disk = g.diskFor(boot);
+  const spool = Math.ceil((getOsSpec(os)?.diskBytes ?? 0) / BLOCK_BYTES);
+  const dv = new DataView(g.machine.ram.buffer);
+  for (const [k, program] of programs.entries()) {
+    const lba = spool + k * SPOOL_BLOCKS_PER_JOB,
+      at = JT_BASE + k * KSLOT_BYTES;
+    disk.poke(lba, new Uint8Array(program.buffer, program.byteOffset, program.length * 4));
+    dv.setUint32(at + KSLOT.KEY, 100 + k, true);
+    dv.setUint32(at + KSLOT.LEN, program.length, true);
+    dv.setUint32(at + KSLOT.LBA, lba, true);
+    dv.setUint32(at + KSLOT.SEQ, k + 1, true);
+    dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
+  }
+  until(g, () =>
+    programs.every((_, k) => dv.getUint32(JT_BASE + k * KSLOT_BYTES + KSLOT.STATE, true) === JobState.Result),
+  );
+  until(g, idle(g));
+}
+
+/** Every write the kernel makes to the frame map from now on: the entry, what it held and what it holds. */
+interface MapWrite {
+  frame: number;
+  was: number;
+  now: number;
+}
+function watchMap(g: Game): MapWrite[] {
+  const { bus } = g.machine,
+    seen: MapWrite[] = [],
+    store = bus.store32.bind(bus);
+  bus.store32 = (addr: number, v: number): void => {
+    if (addr >= FMAP && addr < FMAP + 4 * FRAME_END) {
+      seen.push({ frame: (addr - FMAP) / 4, was: bus.load32(addr), now: v >>> 0 });
+    }
+    store(addr, v);
+  };
+  return seen;
+}
+/** The writes that free an entry with no owner to lose, or one of the OS's own. */
+const wrongFrees = (freed: MapWrite[]): MapWrite[] => freed.filter((w) => w.was === 0 || w.was === RESERVED_FRAME);
+const mapOf = (g: Game): number[] => Array.from({ length: FRAME_END }, (_, f) => g.machine.bus.load32(FMAP + 4 * f));
+const kindsOf = (writes: MapWrite[]): number[] =>
+  [...new Set(writes.filter((w) => w.now !== 0).map((w) => (w.now & FRAME_OWNER) >> 8))].toSorted((a, b) => a - b);
+
+const job = (template: string, seed: number, scale = 1): Uint32Array =>
+  generate(template, seed, { row: JOB_ROW, scale, hosted: true }).program;
+/** Claims a heap page and a stack page, then writes to the OS. */
+const wild = assemble(`li s1, 0x4000
+  sw s1, 0(s1)
+  sw s1, -4(sp)
+  li s0, ${KERNEL_BASE}
+  sw zero, 0(s0)`).program;
+/** Two threads of one job; the second writes to the OS while the first waits for it. */
+const wildThread = assemble(`addi zero, zero, 2
+  sw a0, -4(sp)
+  beq a0, zero, wait
+  li s0, ${KERNEL_BASE}
+  sw zero, 0(s0)
+wait:
+  j wait`).program;
+
+const MIXES = [
+  { on: 'one core', os: 'os3', cpu: 'cpu2', programs: () => [job('db.index', 3), wild, job('cli.scan', 4, 3), wild] },
+  { on: 'two cores', os: 'os3', cpu: 'cpu2d', programs: () => [job('db.index', 5), wild, job('db.index', 6), wild] },
+  {
+    on: 'two cores with threads',
+    os: 'os4',
+    cpu: 'cpu2d',
+    programs: () => [job('test.par2', 7, 2), wildThread, job('db.index', 8), wild],
+  },
+];
+
+describe("a job's frames", { timeout: 60_000 }, () => {
+  it.each(MIXES)(
+    'all come back once, finished or killed, on $on ($os): its image, its data, its tables',
+    ({ os, cpu, programs }) => {
+      const g = machine(cpu, os);
+      const before = mapOf(g),
+        writes = watchMap(g);
+      runAll(g, os, programs());
+      expect(g.snapshot().faults).toBe(2);
+      expect(kindsOf(writes)).toStrictEqual([0, 1, 2]);
+      expect(mapOf(g)).toStrictEqual(before); // the OS's own frames are untouched and no other is taken
+      const taken = writes.filter((w) => w.now !== 0),
+        freed = writes.filter((w) => w.now === 0);
+      expect(freed).toHaveLength(taken.length);
+      expect(taken.filter((w) => w.was !== 0)).toStrictEqual([]); // no frame has two owners
+      expect(wrongFrees(freed)).toStrictEqual([]); // no frame is freed twice
+    },
+  );
+
+  it('come back from a job that is killed because the RAM ran out, and the next job runs', () => {
+    const g = machine('cpu2', 'os3');
+    const before = mapOf(g);
+    runAll(g, 'os3', [job('db.index', 9, 16)]); // a 512K table
+    expect(g.snapshot().faults).toBe(1);
+    expect(mapOf(g)).toStrictEqual(before);
+    runAll(g, 'os3', [job('db.index', 10)]);
+    expect(g.snapshot().faults).toBe(1);
+    expect(mapOf(g)).toStrictEqual(before);
+  });
+});
+
+/** The base ticks a job takes alone on `os` (cpu2, 256K of RAM). */
+function ticksOn(os: string, keys: kit.Keys): number {
+  const g = kit.rig('ssd1', { cpu: 'cpu2', os: false, keys, ram: 'ram4' });
+  fit(g, [os]);
+  g.powerButton();
+  until(g, idle(g));
+  const [key] = g.trayKeyIds();
+  assert.exists(key);
+  assert(g.plugKey(key).ok, 'the key goes in');
+  until(g, () => g.completed === 1 && g.pluggedKey() === null);
+  expect(g.snapshot().faults).toBe(0);
+  return g.lastCompleted?.execTicks ?? 0;
+}
+
+describe('a lone job on OS 3', { timeout: 60_000 }, () => {
+  it.each([
+    { template: 'cli.calc', most: 1.12 },
+    { template: 'cli.log', most: 1.12 },
+    { template: 'db.index', most: 1.3 },
+  ])('$template costs at most $most times OS 2', ({ template, most }) => {
+    const keys = [{ template, scale: 1 }];
+    expect(ticksOn('os3', keys) / ticksOn('os2', keys)).toBeLessThanOrEqual(most);
+  });
+});

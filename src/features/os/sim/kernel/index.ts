@@ -34,6 +34,7 @@ export {
   FMAP,
   FRAME_END,
   FRAME_FIRST,
+  FRAME_OWNER,
   JT_BASE,
   JT_SLOTS,
   jobTableFor,

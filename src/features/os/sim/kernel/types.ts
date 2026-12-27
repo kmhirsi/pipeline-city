@@ -12,6 +12,8 @@ export interface PreemptOpts {
 export interface PreemptCtx extends PreemptOpts {
   /** kstart's scratch words. */
   K: number;
+  /** The list heads of the jobs' frames, by owner. */
+  FL: number;
   /** The PCB of the context running on this core, into `rd` (`tmp` is clobbered; they may be the same register). */
   curp: (rd: string, tmp: string) => string[];
   /** The page-fault handler's scratch word `off`. */

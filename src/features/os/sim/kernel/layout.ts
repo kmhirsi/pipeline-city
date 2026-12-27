@@ -71,7 +71,12 @@ export const KERNEL_NAP = 3;
 export const NIC_EV = NICA + NICK.EV;
 export const PFSB = PCBS + 9 * PCB.BYTES; // OS 3: registers the page-fault handler borrows (seven saved, then the slot, the page, the level 1 entry and the PTE)
 export const KSCR = PFSB + 48; // OS 3: kstart's scratch: ra, slot, image pages, owner, the four table frames
-const KDATA_END_PRE = KSCR + 32;
+/** The job table's slots on the tiers with a frame map (see `JT_BASE`). */
+export const JT_SLOTS = 56;
+/** OS 3: the first frame of each job's list, by owner (job slot + 1), 0 for none: a frame's word in the frame map holds the next one. */
+export const JOB_FRAMES = KSCR + 32;
+const JOB_FRAMES_BYTES = 4 * (JT_SLOTS + 1);
+const KDATA_END_PRE = JOB_FRAMES + JOB_FRAMES_BYTES;
 // The multicore OS 3 (docs/MULTICORE.md section 7, docs/OS.md "Preemption on every core") keeps more: an idle PCB per logical core (where an interrupt on an idle core saves its registers),
 // a block of scratch words per core (the page-fault handler's borrowed registers, the PCB of the context running there), and the big kernel lock. `PCB.CORE` of a context is the
 // number of the core running it plus one, 0 when none does.
@@ -88,13 +93,17 @@ export const KSCR_SMP = PCORE + MAX_LCORES * PCORE_BYTES;
 export const LOCK3 = KSCR_SMP + 64;
 /** OS 4: how many times a core took a context that another core had run last (the affinity pass found none of its own). */
 export const KMIGR = LOCK3 + 4;
-const KDATA_END_PRE_SMP = KMIGR + 4;
+/** `JOB_FRAMES` of the multicore OS 3. */
+export const JOB_FRAMES_SMP = KMIGR + 4;
+const KDATA_END_PRE_SMP = JOB_FRAMES_SMP + JOB_FRAMES_BYTES;
 /**
- * Frame map (OS 3): one word per physical frame, 0 = free, else (kind << 8) | (job slot + 1): kind 0 a program's image, 1 its own memory, 2 its page tables;
- * `RESERVED_FRAME` is the OS's own (the tables, the map itself, frames beyond the installed RAM). It sits above 64K, so OS 3 needs RAM that reaches `OS3_MIN_BYTES`.
+ * Frame map (OS 3): one word per physical frame, 0 = free, else (next << 12) | (kind << 8) | (job slot + 1): kind 0 a program's image, 1 its own memory, 2 its page tables;
+ * next is the frame the job took before this one (0: none), so the frames of a job are a list from `JOB_FRAMES` and its end frees them without a walk of the map. `RESERVED_FRAME` is the OS's own (the tables, the map itself, frames beyond the installed RAM). It sits above 64K, so OS 3 needs RAM that reaches `OS3_MIN_BYTES`.
  */
 export const FMAP = 0x1_00_00;
 export const RESERVED_FRAME = 0xf_00;
+/** Whose a frame is and its kind, without the link to the next frame. */
+export const FRAME_OWNER = 0xf_ff;
 export const FRAME_FIRST = 16;
 export const FRAME_END = MAX_FRAMES;
 /** The kernel's own address space (identity, all of RAM: a level 1 table and up to 64 level 2 tables) follows the frame map. */
@@ -105,7 +114,6 @@ export const KTBL_BYTES = 0x1_00 + 0x1_00 * 64;
  * `JT_SLOTS` x `KSLOT_BYTES` of RAM, 64 bytes a slot, so the queue is limited by the drives' room and by this RAM, not by the OS tier. The queue length (header) says how many are used.
  */
 export const JT_BASE = KTBL + KTBL_BYTES;
-export const JT_SLOTS = 56;
 /** Frames 0xb0 up to here belong to the OS (its tables, the frame map, the kernel table and the job table). */
 export const OS_FRAMES_END = (JT_BASE + JT_SLOTS * KSLOT_BYTES + 255) >> 8;
 /** Where the job table is and how many slots it has, by OS tier. */

@@ -1,7 +1,20 @@
 // The options of the preemptive kernel (OS 3 and up) and the code helpers that depend on them. See preempt.ts.
 
 import { INTC_BASE, INTC_REG, IRQ, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import { CURP, JOB_ROW_ADDR, KSCR, KSCR_SMP, LOCK3, NIC_EV, PCB, PCORE, PC_CURP, PFSB } from './layout';
+import {
+  CURP,
+  JOB_FRAMES,
+  JOB_FRAMES_SMP,
+  JOB_ROW_ADDR,
+  KSCR,
+  KSCR_SMP,
+  LOCK3,
+  NIC_EV,
+  PCB,
+  PCORE,
+  PC_CURP,
+  PFSB,
+} from './layout';
 import { copy } from './shared';
 import type { PreemptCtx, PreemptOpts } from './types';
 
@@ -50,6 +63,7 @@ export const preemptCtx = (o: PreemptOpts): PreemptCtx => {
   return {
     ...o,
     K: smp ? KSCR_SMP : KSCR,
+    FL: smp ? JOB_FRAMES_SMP : JOB_FRAMES,
     curp: (rd: string, tmp: string): string[] => curpOf(smp, rd, tmp),
     pf: (off: number): string => (smp ? `${off}(s3)` : `${PFSB + off}(zero)`),
     lockIn: (tag: string, regs: readonly [string, string, string]): string[] => lockOf(smp, tag, regs),
