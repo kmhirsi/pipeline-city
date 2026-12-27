@@ -14,6 +14,7 @@ The end of the first version of the game: a room with two PCs and one full rack,
 - **Half rack** (`RACK_SPOT`): open, 9 units, 487 mm deep, so it stays under the desk's top. It takes **short servers** (400 mm deep) only. It is on the room's circuit.
 - **Full rack**, open, full height: **36 units** (at the hardware's scale it is 2.05 m of the 2.5 m room). Its rear is to the front wall (`FRONT_Z`), with 40 cm of free space behind it, so the player can work at the rear. Its front looks at the window.
 - The view can turn right round and go behind the rack. The things that a wall needs stand beside it: the breaker panel, the rack's own outlet, a cable ladder under the ceiling from the router's column to the rack, the air conditioner.
+- Next, designed and not built: many places for PCs and racks, which the player fills from Parts ([`ROOM_PLACES.md`](ROOM_PLACES.md)).
 - One scale for hardware (23 units a mm, `rack/plan.ts`), as the PC.
 
 ## The power of the room
