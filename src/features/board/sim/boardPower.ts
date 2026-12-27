@@ -2,11 +2,14 @@
 import type * as boardTypes from './board';
 import { deviceSpec, findDevices, isServer, specOfDevice } from './board';
 import type * as specsTypes from './specs';
-import { CASE_TIERS, cardLeads } from './specs';
+import { BOARD_TIERS, CASE_TIERS, cardLeads } from './specs';
+
+/** What the board takes for itself while it runs, W: only a server's. */
+export const boardOwnW = ({ tier }: Pick<boardTypes.Board, 'tier'>): number => BOARD_TIERS[tier]?.ownW ?? 0;
 
 /** Rated load (W, at base clocks) of everything except the PSU. */
 export function ratedLoadW(board: boardTypes.Board, extra?: specsTypes.DeviceSpec): number {
-  let w = extra && extra.kind !== 'psu' ? extra.loadW : 0;
+  let w = boardOwnW(board) + (extra && extra.kind !== 'psu' ? extra.loadW : 0);
   for (const d of board.devices) {
     const s = deviceSpec(d);
     if (s.kind !== 'psu') {
@@ -75,4 +78,4 @@ export const coolerOver = (
 
 /** The parts of a server that come out and go in while it runs. */
 const HOT_SLOTS: ReadonlySet<string> = new Set(['psu-bay', 'fan-bay']);
-export const hotSwap = (spec: specsTypes.DeviceSpec): boolean => HOT_SLOTS.has(spec.slot);
+export const hotSwap = (spec: specsTypes.DeviceSpec): boolean => spec.kind === 'storage' || HOT_SLOTS.has(spec.slot);

@@ -10,7 +10,6 @@ import { effective } from '@/app/graphics';
 import { viewInset } from '@/app/hover';
 import { FAN_FULL_LEVEL, FanMotor, fanBank, machineLive } from '@/core/render/fanmotor';
 import { must } from '@/core/render/must';
-import { AMBIENT_C } from '../../../sim/specs';
 import type { Machine3D } from '../machine3d';
 import * as airtags from './airtags';
 import { AirSim } from './build';
@@ -106,7 +105,7 @@ export class AirView3D {
   }
   /** The thermal scale now: its foot and its top, C. */
   get scaleNow(): [number, number] {
-    return [AMBIENT_C, this.scale.hi];
+    return [this.scale.lo, this.scale.hi];
   }
   set debug(on: boolean) {
     this.lines.wanted = on;
@@ -186,11 +185,11 @@ export class AirView3D {
       particles: must(this.particles, 'air particles'),
       ribbons: must(this.ribbons, 'air ribbons'),
     };
-    this.solve(air);
+    this.solve(air, snap.site.climate.airC);
     this.read(snap, air);
     // the thermal scale: from the room's temperature to a little over the hottest part, eased
-    this.scale.step(this.temps, dt);
-    machine.thermal(this.temps, AMBIENT_C, this.scale.hi);
+    this.scale.step(this.temps, dt, snap.site.climate.airC);
+    machine.thermal(this.temps, this.scale.lo, this.scale.hi);
     this.glowing = true;
     this.stream(cam, pxH, { snap, dt, air });
     const loop = snap.board?.loop;
@@ -199,7 +198,7 @@ export class AirView3D {
       machine,
       loop
         ? {
-            lo: AMBIENT_C,
+            lo: this.scale.lo,
             hi: this.scale.hi,
             hotC: loop.hotC,
             coldC: loop.coldC,
@@ -233,12 +232,12 @@ export class AirView3D {
   }
 
   /** The flow of each fan, a slice a frame; the case fills the moment it is all solved. */
-  private solve({ sim, particles }: Air): void {
+  private solve({ sim, particles }: Air, roomC: number): void {
     if (!sim.field.ready) {
       sim.run(SOLVE_MS);
     }
     if (sim.field.ready && sim.levels(this.levelFor) && !this.filled && sim.inflow > 0) {
-      particles.fill(AMBIENT_C);
+      particles.fill(roomC);
       this.filled = true;
     }
   }
@@ -252,16 +251,16 @@ export class AirView3D {
     this.parts = planMod.airParts(snap, plan);
     this.temps = planMod.surfaceTemps(snap, this.parts);
     particles.setParts(this.parts);
-    this.words.read(snap, this.scale.hi, this.t);
+    this.words.read(snap, this.scale, this.t);
   }
 
   /** Move the air and draw it. */
   private stream(cam: THREE.PerspectiveCamera, pxH: number, now: { snap: Snapshot; dt: number; air: Air }): void {
     const { sim, particles, ribbons } = now.air;
     if (sim.field.ready) {
-      particles.step({ dt: now.dt, ambientC: AMBIENT_C, mixC: planMod.airReference(now.snap) });
+      particles.step({ dt: now.dt, ambientC: now.snap.site.climate.airC, mixC: planMod.airReference(now.snap) });
     }
-    ribbons.frame(cam, pxH, { lo: AMBIENT_C, hi: this.scale.hi });
+    ribbons.frame(cam, pxH, this.scale);
     if (ribbons.mesh.parent !== this.group) {
       this.group.add(ribbons.mesh);
     }
@@ -271,7 +270,7 @@ export class AirView3D {
   private label(cam: THREE.PerspectiveCamera): void {
     this.group.visible = true;
     this.tags.show(true);
-    this.words.follow(this.scale.hi, this.t);
+    this.words.follow(this.scale, this.t);
     const r = this.dom?.getBoundingClientRect();
     if (r) {
       this.tags.frame(cam, {

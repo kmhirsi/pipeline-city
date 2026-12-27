@@ -58,7 +58,7 @@ function hasContractTotals(a: Record<string, unknown>): boolean {
     isUint32(rng) &&
     ['nextRead', 'served', 'missed', 'earned', 'fees'].every((k) => isNat(a[k])) &&
     Array.isArray(pending) &&
-    pending.every((p) => isObj(p) && isNat(p['due']) && isNat(p['left']))
+    pending.every((p) => isObj(p) && isNat(p['due']) && isAmount(p['left']))
   );
 }
 

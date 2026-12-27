@@ -3608,6 +3608,48 @@ button.buy {
   padding: 0.2rem 0.45rem;
 }
 
+/* The drive bays of a server (features/storage/ui/DriveBays.tsx). */
+.bay-list,
+.bay-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
+  gap: 0.3rem 0.8rem;
+  margin: 0.5rem 0;
+}
+
+.bay-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--veil);
+  font-size: 0.8rem;
+}
+
+.bay-row.off {
+  color: var(--mute);
+}
+
+.bay-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bay-ok {
+  color: var(--ok);
+}
+
+.bay-warn {
+  color: var(--warn);
+}
+
+.bay-bad {
+  color: var(--bad);
+}
+
 .os-drive {
   padding: 0.25rem 0;
 }

@@ -2,33 +2,12 @@
 // blocks is StoragePort in storage.ts. Pure TS, see docs/BOARD.md.
 
 import { BLOCK_BYTES } from '@/core/sim/memmap';
+import type { DiskMediaState, DiskOpts } from './diskTypes';
 import * as diskFs from './fs';
 import { Prng } from '@/core/sim/prng';
 
 /** Blocks per wear group: the wear counters and the bad-block marks are kept per group. */
-const GROUP_BLOCKS = 8;
-
-/** What a save keeps of the physical media: wear per group (sparse `[group, writes]`), bad groups and the mechanical-fault stream's state. */
-export interface DiskMediaState {
-  wear: [number, number][];
-  bad: number[];
-  rng: number;
-}
-
-export interface DiskOpts {
-  /** Writes one 8-block group takes before it turns bad (each group varies by up to 20% around it). Default: never wears out. */
-  enduranceBlocks?: number;
-  /** Requests the drive queue holds before it stops serving reads in time. */
-  queueDepth?: number;
-  /** A seek costs time by LBA distance (a spinning disk) instead of a flat latency. */
-  seekByDistance?: boolean | undefined;
-  /** Chance per write that the group fails mechanically (a spinning disk). */
-  mechBadRate?: number | undefined;
-  /** Seeds the per-group endurance spread and the mechanical failures. */
-  seed?: number;
-  /** A mirrored module: a second set of media that every write goes to (docs/OS.md, RAID mirror). */
-  mirror?: boolean | undefined;
-}
+export const GROUP_BLOCKS = 8;
 
 /** What is physically in the drive: bytes plus the access statistics. */
 export class Disk {
@@ -50,7 +29,7 @@ export class Disk {
 
   /** Requests waiting at the drive (reads the game queued, see `Game.canServe`). */
   queued = 0;
-  readonly queueDepth: number;
+  private readonly ownDepth: number;
   readonly enduranceBlocks: number;
   readonly seekByDistance: boolean;
   readonly seed: number;
@@ -61,7 +40,8 @@ export class Disk {
   badGroups = 0;
   /** The second member of a mirrored module (null on a plain drive); it has no ledger of its own. */
   readonly twin: Disk | null;
-  private partner: Disk | null = null;
+  /** Who holds this drive as one of several members (the module's first half, a drive set): it hears which blocks went bad. */
+  private holder: ((first: number, len: number) => void) | null = null;
   private readonly mechBadRate: number;
   private readonly rng: Prng;
 
@@ -77,7 +57,7 @@ export class Disk {
     this.used = new Uint8Array(this.blocks);
     this.fs = new diskFs.DiskFs(this);
     this.enduranceBlocks = opts.enduranceBlocks ?? 1e9;
-    this.queueDepth = opts.queueDepth ?? 4;
+    this.ownDepth = opts.queueDepth ?? 4;
     this.seekByDistance = Boolean(opts.seekByDistance);
     this.mechBadRate = opts.mechBadRate ?? 0;
     this.seed = opts.seed ?? 1;
@@ -94,11 +74,34 @@ export class Disk {
             seed: (this.seed ^ 0x9e_37_79_b9) >>> 0,
           })
         : null;
-    this.twin?.pairWith(this);
+    this.twin?.heldBy((first, len) => {
+      this.fs.loseBlocks(first, len);
+    });
   }
 
-  private pairWith(partner: Disk): void {
-    this.partner = partner;
+  /** Makes this drive a member of something that keeps the ledger (null: it is on its own again). */
+  heldBy(holder: ((first: number, len: number) => void) | null): void {
+    this.holder = holder;
+  }
+
+  /** A second copy, or parity, stands behind every block: one drive can fail. */
+  get redundant(): boolean {
+    return this.twin !== null;
+  }
+
+  /** Requests the queue holds before reads miss. */
+  get queueDepth(): number {
+    return this.ownDepth;
+  }
+
+  /** Bad groups on all the media in it. */
+  get badTotal(): number {
+    return this.badGroups + (this.twin?.badGroups ?? 0);
+  }
+
+  /** Device ticks to move one block (a drive set reads from several drives, and writes parity). */
+  xferTicks(_lba: number, _write: boolean): number {
+    return this.blockTicks;
   }
 
   get groups(): number {
@@ -222,7 +225,11 @@ export class Disk {
     }
     this.bad[g] = 1;
     this.badGroups++;
-    (this.partner ?? this).fs.loseBlocks(g * GROUP_BLOCKS, GROUP_BLOCKS);
+    if (this.holder) {
+      this.holder(g * GROUP_BLOCKS, GROUP_BLOCKS);
+    } else {
+      this.fs.loseBlocks(g * GROUP_BLOCKS, GROUP_BLOCKS);
+    }
   }
 
   /** Delay in device ticks for a command at `lba` when the head is at `from`: flat, or scaled by the distance on a spinning disk. */

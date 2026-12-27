@@ -5,6 +5,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import { KIND_LABEL } from '@/core/ui/logic';
+import { SITE_OFFERS } from '@/features/site/sim/siteOffers';
 import { RACK_OFFERS, SECOND_PC } from '../../sim/machineOffers';
 import * as picker from './picker';
 import type { SelectedKind, SoldKind } from './pickerTypes';
@@ -15,6 +16,7 @@ export type ShopKind = SelectedKind;
 export const KIND_ICON: Record<ShopKind, picker.IconName> = {
   pc: 'pc',
   rack: 'rack',
+  room: 'home',
   cpu: 'cpu',
   ram: 'memory',
   cooler: 'tower',
@@ -39,6 +41,7 @@ export const KIND_ICON: Record<ShopKind, picker.IconName> = {
 export const SHOP_ORDER: ShopKind[] = [
   'pc',
   'rack',
+  'room',
   'case',
   'board',
   'cpu',
@@ -75,6 +78,7 @@ export const kindLabel = (k: string): string => {
  */
 const RAIL_LABEL: Partial<Record<ShopKind, string>> = {
   rack: 'Rack',
+  room: 'Room',
   board: 'Board',
   psu: 'Power',
   storage: 'Drive',
@@ -92,6 +96,7 @@ export const railLabel = (k: string): string => (isShopKind(k) ? RAIL_LABEL[k] :
 /** A category's opcode tag (SPEC 4.2): the short caps the rail and the spine show before the name. */
 const RAIL_TAG: Partial<Record<ShopKind, string>> = {
   rack: 'RCK',
+  room: 'RM',
   case: 'CS',
   board: 'MB',
   cpu: 'CPU',
@@ -118,7 +123,7 @@ export const kindIcon = (k: string): picker.IconName => (isShopKind(k) ? KIND_IC
 
 /** Has this kind a 3D model in the showcase? (Boards, software and plans are not parts you can turn in your hand; a router is.) */
 export const hasModel = (k: string | null): boolean =>
-  k !== null && k !== '' && !['board', 'os', 'isp', 'pc', 'rack'].includes(k);
+  k !== null && k !== '' && !['board', 'os', 'isp', 'pc', 'rack', 'room'].includes(k);
 
 /** The list price of a catalogue item (a part, a board tier or a case tier, an OS, a router or an internet plan), or null for an id it does not know. */
 export function priceOf(item: string): number | null {
@@ -131,7 +136,7 @@ export function priceOf(item: string): number | null {
     getOsSpec(item)?.price ??
     ROUTER_SPECS.find((r) => r.id === item)?.price ??
     ISP_SPECS.find((p) => p.id === item)?.price ??
-    [SECOND_PC, ...RACK_OFFERS].find((m) => m.id === item)?.price ??
+    [SECOND_PC, ...RACK_OFFERS, ...SITE_OFFERS].find((m) => m.id === item)?.price ??
     null
   );
 }
@@ -219,6 +224,10 @@ function sellsWhole(s: Snapshot, id: string): boolean {
 
 function itemsOf(s: Snapshot, kind: ShopKind): picker.LadderStep[] {
   const all = picker.ladderFor(s, kind);
+  if (kind === 'room') {
+    // (what the room has stays to be seen beside what it can still take)
+    return all.some((x) => sellsWhole(s, x.specId)) ? all : [];
+  }
   return kind === 'pc' || kind === 'rack' ? all.filter((x) => sellsWhole(s, x.specId)) : all;
 }
 

@@ -804,6 +804,15 @@ mousewheel
 mpop
 mpush
 msaa
+serverplan
+cardspot
+hotswap
+supplytail
+supplyinside
+fanwall
+serverlights
+armaside
+powerboard
 mset
 mseteq
 msetge
@@ -1611,6 +1620,8 @@ fpusymbols
 helperpen
 fpusteps
 helperplan
+airlanes
+boardcopper
 peukert
 powerparts
 rackbattery
@@ -1625,7 +1636,6 @@ earmount
 feedleads
 patchleads
 rearleads
-armmodel
 farbody
 farplugs
 farshapes
@@ -1636,3 +1646,4 @@ switchview
 fullgear
 outageenergy
 roomways
+aircon

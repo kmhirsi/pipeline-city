@@ -6,7 +6,7 @@ import { deviceSpec, fansOn, findDevices, fittedRadiator, isServer, mountFan } f
 import { installedPsu } from '../boardPower';
 import type { Board, BootFaultId, Cables, DeviceKind, InstalledDevice } from '../index';
 import { caseMounts } from '../specs';
-import { cordAlerts, serverFault } from './server';
+import { cordAlerts, serverFault, wornOut } from './server';
 import type { Alert } from './types';
 import { alertOf, KIND_NAME, sentence } from './words';
 
@@ -225,6 +225,9 @@ export function burntAlerts(board: Board): Alert[] {
   return board.devices
     .filter((d) => d.burnt === true)
     .map((d) => {
+      if (d.worn !== undefined) {
+        return wornOut(d);
+      }
       const s = deviceSpec(d);
       return alertOf({
         id: 'burnt',

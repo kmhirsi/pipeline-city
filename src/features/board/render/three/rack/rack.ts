@@ -1,5 +1,5 @@
-// The first server rack (docs/render/rack.md): an open frame, two 2U servers on rails and a patch panel. A model only: nothing of the game builds it yet
-// (`world/devrack.ts` stands it in the room, `showcase/rack.ts` in the preview). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`).
+// The first server rack (docs/render/rack.md): an open frame and two 2U servers on rails; all else in it is the gear's (`gear/gear.ts`). A model only: nothing of
+// the game builds it yet (`world/devrack.ts` stands it in the room, `showcase/rack.ts` in the preview). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`).
 import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
@@ -7,10 +7,13 @@ import { PartLod } from '@/core/render/three/partlod';
 import { rackFrame } from './frame';
 import { block, looks, mirrored, settled } from './kit';
 import type * as kitTypes from './kit';
-import { patchPanel } from './patchpanel';
-import { PANEL_AT, RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
+import { RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
+import { isShut } from './poses';
+import type * as posesTypes from './poses';
 import { Server } from './server';
+import type * as serverTypes from './server';
+import type * as stateTypes from './state';
 
 const SEEN = new Box3();
 
@@ -45,23 +48,21 @@ export class Rack {
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
 
-  constructor(private readonly plan: planTypes.RackPlan = RACKS.half) {
+  /** `fits`: what each server is built with, the lowest first (`server.ts`). */
+  constructor(plan: planTypes.RackPlan = RACKS.half, fits: readonly serverTypes.ServerFit[] = []) {
     const L = looks(),
       { rail } = plan,
-      frame = rackFrame(plan, L),
-      panel = patchPanel(L);
+      frame = rackFrame(plan, L);
     this.root.name = 'rack';
-    for (const unit of SERVERS_AT) {
-      const s = new Server(L, plan.chassis);
+    for (const [k, unit] of SERVERS_AT.entries()) {
+      const s = new Server(L, plan.chassis, { ...fits[k], rail });
       s.root.position.y = mm(seat(unit));
-      s.slide(rail, 0);
       const mid = slides(frame, { unit, rail }, L);
       this.mids.push(mid);
       this.servers.push(s);
       this.root.add(s.root, mid);
     }
-    panel.position.set(0, mm(unitY(PANEL_AT) + 0.4), mm(rail));
-    this.root.add(settled(frame), panel);
+    this.root.add(settled(frame));
     this.box = new Box3().setFromObject(this.root);
     this.lod = new PartLod(this.root, () => ({
       anchors: [...this.apart].flatMap((k) => this.anchorsOf(k)),
@@ -71,29 +72,48 @@ export class Rack {
 
   /** What moves or shows by itself of the server `k`. */
   private anchorsOf(k: number): threeTypes.Object3D[] {
-    const s = this.servers[k];
-    return [s?.root, s?.lid, s?.inside, this.mids[k]].filter((o) => o instanceof Group);
+    const mid = this.mids[k];
+    return [...(this.servers[k]?.anchors ?? []), ...(mid ? [mid] : [])];
   }
 
   /** The server `k` comes out on its rails (0 to 1), its lid on or off. */
   pull(k: number, out: number, lidOff = false): void {
+    this.pose(k, { slide: out, lid: lidOff ? 1 : 0 });
+  }
+
+  /** The parts of the server `k` named in `to` move (`poses.ts`). */
+  pose(k: number, to: Partial<posesTypes.ServerPose>): void {
     const s = this.servers[k],
       mid = this.mids[k];
     if (!s || !mid) {
       return;
     }
-    const apart = out > 0 || lidOff,
+    const built = s.pose(to),
+      apart = !isShut(s.at),
       moved = apart !== this.apart.has(k);
     if (apart) {
       this.apart.add(k);
     } else {
       this.apart.delete(k);
     }
-    s.slide(this.plan.rail, out);
-    mid.position.z = mm((this.plan.chassis.pull / 2) * out);
-    if (s.open(lidOff) || moved) {
+    mid.position.z = mm(s.way / 2);
+    if (built || moved) {
       this.root.updateMatrixWorld(true);
       this.lod.build();
+    }
+  }
+
+  /** The state of the server `k` (`state.ts`). */
+  show(k: number, state: stateTypes.ServerState): void {
+    if (this.servers[k]?.show(state) === true) {
+      this.lod.build();
+    }
+  }
+
+  /** `dt` seconds of the game go by. */
+  frame(dt: number): void {
+    for (const s of this.servers) {
+      s.frame(dt);
     }
   }
 
@@ -107,6 +127,9 @@ export class Rack {
   /** Its small parts, or all of it, as stand-ins by the zoom at its nearest point; `H`: the view's height in pixels. */
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
     const box = SEEN.copy(this.box).applyMatrix4(this.root.matrixWorld);
+    for (const s of this.servers) {
+      s.see(cam, H);
+    }
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
   }
 

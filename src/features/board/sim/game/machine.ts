@@ -44,6 +44,10 @@ export function powerButton(this: Game): Result<{ powered: boolean }> {
     return { ok: true, powered: false };
   }
   const cut = this.cutReason();
+  if (cut !== null && this.biz.site.power.waiting.delete(this.id)) {
+    this.note('power', 'stays off when the power is back');
+    return { ok: true, powered: false };
+  }
   if (cut !== null) {
     return { ok: false, reason: `no power: ${cut}` };
   }
@@ -95,7 +99,7 @@ export function fault(this: Game): string | null {
     return 'the PSU burnt out';
   }
   const { os } = this;
-  if (os && this.pch.osMode && this.board.devices.find((d) => d.id === os.deviceId)?.burnt === true) {
+  if (os && this.pch.osMode && this.osDrive(os.deviceId)?.burnt === true) {
     return 'the OS drive burnt out';
   }
   return null;
@@ -121,6 +125,7 @@ export function meterWall(this: Game): void {
 /** Set the CPU and display domain rates from the board, then scale by cpuCyclesPerClock and the firmware boost. */
 export function syncRates(this: Game, useThermal: boolean): void {
   applyRates(this.board, this.machine, useThermal ? this.thermal : undefined);
+  this.syncSetRates(useThermal);
   // The NIC steps on its own fixed clock while the uplink port works (a dead card or no cable: it stands still).
   if (this.machine.clock.hasDomain('nic')) {
     this.machine.clock.setRate('nic', clockToRate(this.portInfo().mbps > 0 ? 1 : 0));

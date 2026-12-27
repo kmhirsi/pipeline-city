@@ -11,6 +11,8 @@ export interface Hint {
   text: string;
   /** The machine out of view that it speaks of: the toast can show it. */
   machine?: number;
+  /** It speaks of the power or the air of the room: the toast can open the Room power window. */
+  room?: true;
 }
 
 export const HINTS: Record<string, Hint> = {

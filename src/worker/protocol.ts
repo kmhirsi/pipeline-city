@@ -5,6 +5,9 @@ import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { GearKind, RackId } from './game/site/racks';
 import type { ClientType } from '../features/network/sim/ports';
+import type { SetKind } from '../features/storage/sim/setDisk';
+import type { CircuitId, Outlet } from '../features/site/sim/types';
+import type { AirConOrder } from '../features/site/sim/siteCommands';
 import type { CrashReport } from './crash';
 
 export type { MachineSummary, Snapshot } from './game/game';
@@ -48,7 +51,8 @@ type Command =
   | { type: 'powerCycle' }
   // Assembly and keys (docs/ASSEMBLY.md). Each replies with a snapshot, plus an error message if it was refused.
   | { type: 'install'; invId: string; slotId?: string | undefined }
-  | { type: 'uninstall'; deviceId: string }
+  /** `confirm` accepts losing the datasets on a drive of a server. */
+  | { type: 'uninstall'; deviceId: string; confirm?: boolean | undefined }
   /** `port` is for the ethernet cable ("lan"): "board" or a network card's device id (default: the board jack). The lan cable can be plugged while the machine is on. */
   | { type: 'connectCable'; cable: string; port?: string | undefined }
   | { type: 'disconnectCable'; cable: string }
@@ -63,6 +67,10 @@ type Command =
   | { type: 'uninstallOs' }
   /** Format a data drive with the OS's filesystem (off only); `confirm` accepts losing datasets. */
   | { type: 'formatDrive'; deviceId: string; confirm?: boolean }
+  /** The storage controller of a server (features/storage/STORAGE.md): make a set of the drives in these bays, take one apart (`confirm` accepts losing datasets), keep a bay for a hot spare. */
+  | { type: 'makeDriveSet'; kind: SetKind; bays: string[]; confirm?: boolean | undefined }
+  | { type: 'dropDriveSet'; id: string; confirm?: boolean | undefined }
+  | { type: 'setSpareBay'; bay: string; on: boolean }
   /** OS menu: the most queue slots wanted (null: as many as the OS allows), and whether a drive may hold spool slots. Both apply at the next power-on. */
   | { type: 'setSpoolSlots'; slots: number | null }
   | { type: 'setSpoolDrive'; deviceId: string; on: boolean }
@@ -77,6 +85,11 @@ type Command =
   | { type: 'stopPromotion'; id: number }
   /** The router's port table: clients of this type go to the machine the message names. */
   | { type: 'setPort'; client: ClientType }
+  /** The room's power (features/site): switch the breaker of a circuit, plug a supply of the message's machine or the battery supply of a rack into another outlet, set the air conditioner. */
+  | { type: 'setBreaker'; circuit: CircuitId; on: boolean }
+  | { type: 'setFeed'; supply: number; outlet: Outlet }
+  | { type: 'setBatteryCircuit'; rack: RackId; circuit: CircuitId }
+  | ({ type: 'setAirCon' } & AirConOrder)
   /** The racks (docs/SERVER_RACK.md): buy gear and put it in one (the first free place without `unit`), move gear (a server only while it is off), sell it. */
   | { type: 'rackAdd'; kind: GearKind; rack: RackId; unit?: number | undefined }
   | { type: 'rackMove'; id: number; rack: RackId; unit?: number | undefined }
@@ -86,6 +99,8 @@ type Command =
   | { type: 'spawnKey'; template: string; scale?: number | undefined }
   | { type: 'clearQueue' }
   | { type: 'repairAll' }
+  /** Sandbox: a part of a server starts to wear out (`warn`: it is halfway), is dead, or is good again. */
+  | { type: 'failPart'; deviceId: string; stage: 'warn' | 'dead' | 'ok' }
   | { type: 'setReputation'; value: number }
   /** Pin the sandbox rules level (patience, payout, demand, job mix), 1 to 18. */
   | { type: 'setLevel'; level: number }

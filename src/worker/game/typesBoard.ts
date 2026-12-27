@@ -10,6 +10,9 @@ export interface DeviceSnap {
   /** Board slot id it sits in (e.g. "dimm1"); the renderer places it by this. */
   slot: string;
   burnt: boolean;
+  /** A part of a server that wears out: how far, 0 to 1 (it is dead at 1), and what the management controller reads on it. Absent on a good part. */
+  worn?: number;
+  sign?: string;
   requestedClock: number | null;
   effectiveClock: number;
   tempC: number;
@@ -102,7 +105,7 @@ export interface StageSnap {
 export interface PurchaseSnap {
   id: string;
   name: string;
-  kind: DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack';
+  kind: DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack' | 'room';
   price: number;
   affordable: boolean;
   /** Set if the board would refuse it right now (e.g. PSU too small, no slot). */

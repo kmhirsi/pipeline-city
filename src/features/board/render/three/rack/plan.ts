@@ -21,12 +21,12 @@ export const unitY = (u: number): number => RACK.foot + (u - 1) * UNIT;
 export const EARS = { w: 482.6, t: 2 } as const;
 /** A 2U server, its frame: x across from its middle, y up from its floor, z from its ears' back (0) to its rear (-`Chassis.d`). `w`: its chassis between the rails. */
 export const SERVER = { w: 434, h: 2 * UNIT - 1.6, sheet: 1.2 } as const;
-/** A server's chassis: how deep it is, and how far it comes out on its rails. All else is one server: the deep one has room for long cards behind its processors. */
+/** A server's chassis: how deep it is, and how far it comes out on its rails: clear of what is over it, so its lid can lift. All else is one server: the deep one has room for long cards behind its processors. */
 export interface Chassis {
   d: number;
   pull: number;
 }
-export const CHASSIS = { short: { d: 400, pull: 390 }, deep: { d: 610, pull: 600 } } as const satisfies Record<
+export const CHASSIS = { short: { d: 400, pull: 420 }, deep: { d: 610, pull: 630 } } as const satisfies Record<
   string,
   Chassis
 >;

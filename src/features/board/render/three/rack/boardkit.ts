@@ -1,15 +1,22 @@
 // What a server's board is built with: rects and boxes given in mm, in board space (`TOP_Z` its top, the layout's y from its rear edge to its front).
+import { Group } from 'three';
 import type * as threeTypes from 'three';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { block } from './kit';
-import { mm } from './plan';
+import { BOARD, DEPTHS, mm } from './plan';
+import { BOARD_TOP } from './serverplan';
 
 /** The board's top, in board space (units). */
 export const TOP_Z = BOARD_Z;
-/** The two CPUs' middles across the board, and a heatsink: across, along the air, its middle from the board's rear edge, its height. */
-export const CPUS = [76, 229] as const,
-  SINK = { w: 78, d: 104, y: 150, h: 60 } as const;
+
+/** A group in board space (x east, y north, z up) laid flat in the server's frame: its north edge to the rear. */
+export function laid(): Group {
+  const g = new Group();
+  g.rotation.x = -Math.PI / 2;
+  g.position.set(mm(BOARD.x), mm(BOARD_TOP) - BOARD_Z, mm(DEPTHS.board - BOARD.d));
+  return g;
+}
 
 /** A part's rect on the board, in units: its middle and its size in mm. */
 export const at = (x: number, y: number, { w, d }: { w: number; d: number }): geometryTypes.RectLike => ({
@@ -21,9 +28,9 @@ export const at = (x: number, y: number, { w, d }: { w: number; d: number }): ge
 
 /** A box on the board, from `z0` to `z1` units over its top. */
 export const boardBox = (
-  r: { x: number; y: number; w: number; h: number },
+  r: geometryTypes.RectLike,
   [z0, z1]: readonly [number, number],
-  m: threeTypes.Material,
+  { m, round = 0 }: { m: threeTypes.Material; round?: number },
 ): threeTypes.Mesh =>
   block(
     {
@@ -32,20 +39,21 @@ export const boardBox = (
       z: [(TOP_Z + z0) / mm(1), (TOP_Z + z1) / mm(1)],
     },
     m,
+    round,
   );
 
-/** A finned block on the board: its base and its fins along the air. */
+/** A finned block on the board, from `foot` mm over it: its base (`base` mm) and its fins along the air, `h` mm over all. */
 export function fins(
   g: threeTypes.Group,
-  o: { x: number; y: number; w: number; d: number; h: number; pitch: number },
+  o: { x: number; y: number; w: number; d: number; h: number; pitch: number; foot?: number; base?: number },
   m: threeTypes.Material,
 ): void {
-  const n = Math.round(o.w / o.pitch),
-    z0 = mm(4);
-  const base = at(o.x, o.y, o);
-  g.add(boardBox(base, [z0, z0 + mm(5)], m));
+  const { foot = 1, base = 3 } = o,
+    n = Math.round(o.w / o.pitch),
+    z0 = mm(foot);
+  g.add(boardBox(at(o.x, o.y, o), [z0, z0 + mm(base)], { m }));
   for (let k = 0; k < n; k++) {
     const x = o.x - o.w / 2 + 0.3 + (k * (o.w - 0.6)) / (n - 1);
-    g.add(boardBox(at(x, o.y, { w: 0.6, d: o.d }), [z0 + mm(5), z0 + mm(o.h)], m));
+    g.add(boardBox(at(x, o.y, { w: 0.6, d: o.d }), [z0 + mm(base), z0 + mm(o.h)], { m }));
   }
 }

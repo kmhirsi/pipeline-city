@@ -17,7 +17,7 @@ import type { RepReason } from '../../features/economy/sim/repCause';
 import type { Progress } from './save';
 import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, PurchaseSnap, SlotSnap } from './typesBoard';
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
-import type { ContractsSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
+import type { ContractsSnap, DriveSetSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap } from './typesNet';
 import type { SnapSite } from './typesSite';
 
@@ -33,9 +33,11 @@ export type {
 } from './typesBoard';
 export type { CompletedInfo, KeySnap, KeyStage, LevelSnap } from './typesJobs';
 export type {
+  BaySnap,
   ContractOfferSnap,
   ContractSnap,
   ContractsSnap,
+  DriveSetSnap,
   HealthItem,
   MountPhase,
   OsJobSnap,
@@ -249,6 +251,10 @@ export interface Snapshot {
   // ---- storage and the OS (docs/OS.md) ----
   /** Installed storage devices with capacity, use and traffic. */
   storage: StorageSnap[];
+  /** A server's drive sets (features/storage/STORAGE.md); absent without one. */
+  driveSets?: DriveSetSnap[];
+  /** The bays of a server whose drive is a hot spare; absent without one. */
+  spareBays?: string[];
   /** The installed OS, its queue and slot counts, or null (boot-per-key flow). */
   os: OsSnap | null;
   /** USB port LED: enumerating, ingesting, flashing, done (collect the key). Stays "none" for a key the ROM ignores. */
@@ -281,9 +287,9 @@ export interface Snapshot {
   /** POST (cold boot) time of the machine as built, in ticks. */
   postTicks: number;
 
-  // ---- the room (docs/SERVER_RACK.md; additive) ----
-  /** The racks and their gear; absent before the first rack. */
-  site?: SnapSite;
+  // ---- the room (docs/SERVER_RACK.md, features/site/SITE.md) ----
+  /** What no machine owns: the racks and their gear, the power and the air. */
+  site: SnapSite;
 
   // ---- network (docs/NETWORK.md; additive) ----
   net: NetSnap;

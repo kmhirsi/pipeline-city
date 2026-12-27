@@ -67,7 +67,8 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
     <>
       {fitted ? (
         <span class="need ok" title={spares > 0 ? `${spares} more in your inventory` : undefined}>
-          <Icon name="check" size={11} /> Fitted{spares > 0 ? ` +${spares}` : ''}
+          <Icon name="check" size={11} /> {step.goesTo === 'wall' ? 'In place' : 'Fitted'}
+          {spares > 0 ? ` +${spares}` : ''}
         </span>
       ) : (
         <span class="need ok">
@@ -79,26 +80,17 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
   );
 }
 
-/** Where a thing goes when it is bought. */
-function placeOf(step: picker.LadderStep): string {
-  if (step.onDesk === true) {
-    return 'on your desk';
-  }
-  return step.inRoom === true ? 'in your room, and its parts into your inventory' : 'into your inventory';
-}
-
-/** The small tag at the top of a rung. */
-function tagOf(step: picker.LadderStep): string {
-  if (step.onDesk === true) {
-    return 'PC 2';
-  }
-  return step.inRoom === true ? 'Rack' : `Tier ${step.tier}`;
-}
+/** Where a thing that has a place of its own goes when it is bought, and the tag that it has in place of a tier. */
+const PLACES = {
+  desk: { goes: 'on your desk', tag: 'PC 2' },
+  rack: { goes: 'in your room, and its parts into your inventory', tag: 'Rack' },
+  wall: { goes: 'on your wall', tag: 'The room' },
+} as const;
 
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   const free = step.free === true;
   const cost = free ? 'free' : fmtMoney(step.price ?? 0);
-  const where = placeOf(step);
+  const where = step.goesTo === undefined ? 'into your inventory' : PLACES[step.goesTo].goes;
   return (
     <button
       type="button"
@@ -106,7 +98,7 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
       onClick={(e) => {
         e.stopPropagation();
         purchase(step.specId);
-        if (step.onDesk === true) {
+        if (step.goesTo === 'desk') {
           closeShop();
         }
       }}
@@ -155,7 +147,7 @@ function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
 function rungTitle(step: picker.LadderStep): string | undefined {
   let title = step.reason;
   if (title === undefined && step.state !== 'crate') {
-    title = step.state === 'installed' ? 'Fitted in the machine' : step.name;
+    title = step.state === 'installed' && step.goesTo === undefined ? 'Fitted in the machine' : step.name;
   }
   return step.warn !== undefined && step.warn !== '' ? `${String(title)}. Warning: ${step.warn}` : title;
 }
@@ -199,7 +191,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">{tagOf(step)}</span>
+      <span class="rtier">{step.goesTo === undefined ? `Tier ${step.tier}` : PLACES[step.goesTo].tag}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">

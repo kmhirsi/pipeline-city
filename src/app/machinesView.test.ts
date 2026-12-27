@@ -26,7 +26,9 @@ class FakeWorker {
 /** The sim sends a snapshot of this machine, one of so many. */
 const shows = (id: number, count: number): void => {
   const machines = Array.from({ length: count }, (_, i) => machineAccount({ id: i + 1 }));
-  FakeWorker.last.onmessage?.({ data: { type: 'snapshot', snapshot: snap(), machine: id, machines } });
+  FakeWorker.last.onmessage?.({
+    data: { type: 'snapshot', snapshot: snap(), machine: id, machines },
+  });
 };
 
 describe('the machine in view', () => {

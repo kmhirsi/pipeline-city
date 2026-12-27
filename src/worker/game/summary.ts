@@ -4,7 +4,9 @@
 import { deviceSpec } from '../../features/board/sim';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
+import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
+import { setWarnings, wearWarning } from './summaryServer';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
 /** The window of the rates: a minute of game time (`programRate.ts` uses the same). */
@@ -29,8 +31,11 @@ export function meterLoad(this: Game, busy: boolean): void {
 function partWarnings(g: Game): MachineWarning[] {
   const out: MachineWarning[] = [];
   for (const d of g.board.devices) {
-    const { name } = deviceSpec(d);
-    if (d.burnt === true) {
+    const { name } = deviceSpec(d),
+      wear = wearWarning(d);
+    if (wear) {
+      out.push(wear);
+    } else if (d.burnt === true) {
       out.push({ kind: 'burnt', text: `${name} burnt out` });
     } else if (g.powered && (g.thermal.state(d.id)?.throttle ?? 1) < 1) {
       out.push({ kind: 'hot', text: `${name} is slowed by heat` });
@@ -39,7 +44,7 @@ function partWarnings(g: Game): MachineWarning[] {
       out.push({ kind: 'drive', text: `${name} is damaged` });
     }
   }
-  return out;
+  return [...out, ...setWarnings(g)];
 }
 
 function warningsOf(g: Game): MachineWarning[] {
@@ -57,7 +62,7 @@ function warningsOf(g: Game): MachineWarning[] {
   if (g.networkLinked && g.lan !== null && !g.linkUsable && g.link.reason !== null) {
     out.push({ kind: 'link', text: g.link.reason });
   }
-  return [...out, ...partWarnings(g)];
+  return [...out, ...siteWarnings(g), ...partWarnings(g)];
 }
 
 function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {
