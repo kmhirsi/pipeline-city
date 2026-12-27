@@ -5,10 +5,9 @@
 import { batch } from '@preact/signals';
 import type { SaveV1 } from '../../worker/protocol';
 import { booted } from '../boot';
-import { powerButton } from '../commands';
 import { newRoomAside } from '../firstSnapshot';
 import { behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../gameSignals';
-import { focusMachine, inView, NO_MACHINES } from '../machinesView';
+import { focusMachine, inView, machinesView, NO_MACHINES } from '../machinesView';
 import { autosave, autosaveOffer, loadAutosaveOffer } from '../savedGames';
 import { link, send } from '../simLink';
 import { holdBehindMenu, onceBooted, playOn, requestSave, startBehindMenu, startSim, stopWorker } from '../simRun';
@@ -43,19 +42,26 @@ function follow(then: (s: NonNullable<typeof snapshot.value>) => boolean): void 
   });
 }
 
-/** Boots the PC as the player would, then holds the clock. A PC that has never run stays as it is: its first start is the player's. */
+/**
+ * Boots the PC on the desk as the player would, then holds the clock. A PC that has never run stays as it is: its first start is the player's. The save
+ * can show a server: the button is the PC's all the same (a message without a machine is for it).
+ */
 function bootPc(save: SaveV1): void {
   if (!save.progress.poweredOn || stillAsked()?.dark === true) {
     return;
   }
-  powerButton();
+  send({ type: 'powerButton' });
+  if (!behindMenu.peek()) {
+    return; // the player is in the game already: its clock is the player's
+  }
   send({ type: 'setSpeed', speed: BOOT_SPEED });
   const from = performance.now();
   follow((s) => {
     if (!behindMenu.peek()) {
       return true;
     }
-    if (!UP.has(s.phase) && performance.now() - from < BOOT_MS) {
+    const { phase } = machinesView.peek().machines.find((m) => m.id === NO_MACHINES.inView) ?? s;
+    if (!UP.has(phase) && performance.now() - from < BOOT_MS) {
       return false;
     }
     send({ type: 'setSpeed', speed: 0 });

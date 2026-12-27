@@ -14,6 +14,8 @@ import {
   milestones,
   openMachine,
   osOpen,
+  portsOpen,
+  roomPowerOpen,
   shopOpen,
 } from './state';
 import { settingsOpener } from './panels/settingsnav';
@@ -22,7 +24,17 @@ export function leaveGame(): void {
   clearHolds(); // first: closing the menu below must not resume a game being left
   settingsOpener.value = null; // Settings is a computed view of its opener
   openMachine(null);
-  for (const open of [osOpen, laptopOpen, shopOpen, controlsOpen, gameMenuOpen, almanacOpen, logOpen]) {
+  for (const open of [
+    osOpen,
+    laptopOpen,
+    portsOpen,
+    roomPowerOpen,
+    shopOpen,
+    controlsOpen,
+    gameMenuOpen,
+    almanacOpen,
+    logOpen,
+  ]) {
     open.value = false;
   }
   // (the room stands on behind the menu: no lens on it)

@@ -3,7 +3,7 @@
 
 import { isServer, workingCpus, workingSupplies } from '..';
 import type { Game } from '@/worker/game/game';
-import { fedSlots } from '../../../site/sim/machines';
+import { cutDark, fedSlots } from '../../../site/sim/machines';
 
 /**
  * The supply bays that have power: the cord is in, and its outlet is live (features/site: a circuit, or the battery supply of the rack). This is the one place
@@ -21,7 +21,10 @@ export function inletC(this: Game): number {
 /** A server that lost its last supply is dark: the same hard power-off as the button. Call it before the parts draw. */
 export function supplyTick(this: Game): void {
   if (this.powered && isServer(this.board) && workingSupplies(this.board, this.fedBays()).length === 0) {
-    this.powerButton();
+    cutDark([this]); // (a dead outlet, as when its battery supply is sold in the dark: it starts again with the power)
+    if (this.powered) {
+      this.powerButton();
+    }
     this.note('fault', 'hard power-off: no supply of the server has power');
   }
 }
