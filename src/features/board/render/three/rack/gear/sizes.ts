@@ -20,7 +20,7 @@ export const UPRIGHT = {
 /** The duct beside the east rear post that the network's cables come down in: its middle at its top. */
 export const DUCT: readonly [x: number, y: number, z: number] = [278, 1674, 39];
 /** The 1 unit strip: its box between the posts, its eight outlets; `z`: its face in the rack, which stands back so that the plugs stay inside the rack's depth. */
-export const FLAT = { w: 438, h: UNIT - 1.2, d: 45, x0: -40, pitch: 31, n: 8, z: 60 } as const;
+export const FLAT = { w: 438, h: UNIT - 1.2, d: 45, x0: -40, pitch: 31, n: 8, z: 86 } as const;
 /** Where the 1 unit strip's own lead leaves its face, in its own frame. */
 export const FLAT_CORD = { x: 205, y: 21 } as const;
 export const FLAT_OUTLET_Y = FLAT.h / 2 - 1.4;

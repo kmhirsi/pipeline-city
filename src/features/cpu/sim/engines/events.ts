@@ -13,6 +13,8 @@ export const Ev = {
   Iret: 9,
   Space: 10,
   Inval: 11,
+  /** The link between two sockets carried something (`Crossing`, memory/sim/socketLink.ts): what, from which socket, the 16K block, the wait. */
+  Link: 12,
 } as const;
 /** Which cache an event is about. */
 export const Which = { D: 0, I: 1, L2: 2 } as const;

@@ -2,6 +2,7 @@
 // the leads go to. Pure data in mm, in the rack's frame (`plan.ts`: x across from its middle, y up from the floor, z from its rear to its front).
 import { CHASSIS, PANEL_AT, RACKS, unitY } from '../plan';
 import type * as planTypes from '../plan';
+import type { Corner } from './bends';
 import { DUCT, UPRIGHT } from './sizes';
 
 export type V3 = readonly [x: number, y: number, z: number];
@@ -23,7 +24,7 @@ export interface WallPoint {
   out: V3;
   /** A wall plug's turn: its up in the socket (straight up when it is left out). */
   up?: V3;
-  via?: readonly V3[];
+  via?: readonly Corner[];
   plugged?: boolean;
 }
 export interface GearPlan {
@@ -53,15 +54,15 @@ export const HALF_PLAN: GearPlan = {
       at: [-400.3, 1043.5, 39],
       out: [0, 0, 1],
       via: [
-        [-299.6, 428, -17],
-        [-299.6, 580, -17],
-        [-299.6, 580, 20.7],
-        [-299.6, 610, 20.7],
-        [-299.6, 610, -17],
-        [-438.3, 610, -17],
-        [-438.3, 944, -17],
-        [-425, 985, 70],
-        [-400.3, 1010, 104],
+        [-299.6, 446, -17],
+        [-299.6, 508, -17],
+        [-299.6, 562, 20.7],
+        [-299.6, 646, 20.7],
+        [-380, 613, -13],
+        [-438.3, 613, -15],
+        [-438.3, 900, -15],
+        [-410, 985, 118],
+        [-400.3, 1043.5, 118],
       ],
     },
   },

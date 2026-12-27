@@ -6,7 +6,8 @@ import type { Key } from '@/worker/game/internal';
 import type { Core } from '../../cpu/sim/core';
 import type { Workload } from '../../cpu/sim/pace/table';
 import { leWord } from '../../memory/sim/leword';
-import { CUR, CUR1, SETS_AT, SET_BYTES, SET_OWNERS, TABLE_SETS, jobTableFor } from './kernel/layout';
+import { CUR, CUR1, SETS_AT, SET_BYTES, jobTableFor } from './kernel/layout';
+import { placesFor } from './kernel/places';
 
 /** The boot ROM's loader, and a program that no job stands behind. */
 const OTHER: Workload = { name: 'other', run: 0, enough: 1000 };
@@ -19,8 +20,9 @@ function slotOf(g: Game, tier: number, c: Core): number {
   if (tier < 3) {
     return leWord(ram, c.index === 0 ? CUR : CUR1);
   }
-  const set = (c.mmu.table - SETS_AT) / SET_BYTES;
-  const owner = Number.isInteger(set) && set >= 0 && set < TABLE_SETS ? leWord(ram, SET_OWNERS + 4 * set) : 0;
+  const set = (c.mmu.table - SETS_AT) / SET_BYTES,
+    { contexts, setOwners } = placesFor(true, g.osWide(tier));
+  const owner = Number.isInteger(set) && set >= 0 && set < contexts ? leWord(ram, setOwners + 4 * set) : 0;
   return owner === 0 ? 0 : jobTableFor(tier).base + (owner - 1) * KSLOT_BYTES;
 }
 

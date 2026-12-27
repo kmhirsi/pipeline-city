@@ -1,30 +1,12 @@
 // The parts that only a server takes (docs/SERVER_RACK.md "The server"). Its memory, drives and cards are the PC's own.
 // BALANCE IS A PLACEHOLDER: every number here is a round, plausible guess to be tuned by playing.
 
+import { SERVER_CPU_SPECS } from './serverCpuSpecs';
 import type { DeviceSpec } from './specTypes';
-import { cpuThermal, inertThermal } from './specThermal';
+import { inertThermal } from './specThermal';
 
 export const SERVER_SPECS: DeviceSpec[] = [
-  // Many cores at a lower clock than a desktop part, and a larger shared cache.
-  {
-    id: 'cpus1',
-    kind: 'cpu',
-    tier: 1,
-    name: 'Tiny-S4 (server, 4 cores, 8 threads)',
-    slot: 'socket-s',
-    memory: { channels: 4, policy: 'adaptive' },
-    mmu: { tlb: 16 },
-    cores: 4,
-    threads: 2,
-    price: 30_000,
-    idleW: 20,
-    loadW: 95,
-    heatFactor: 1,
-    clock: { min: 1, base: 2.5, max: 3 },
-    thermal: cpuThermal,
-    visual: 'cpu-server',
-    engine: { kind: 'inorder', forwarding: true, cacheLines: 16, l2Lines: 128, redirectPenalty: 2 },
-  },
+  ...SERVER_CPU_SPECS,
 
   // No fan of its own: `coolingPerC` is what it does in the air of the fan wall at full speed (`serverAir.ts`).
   {

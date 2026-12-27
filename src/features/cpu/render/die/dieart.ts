@@ -33,6 +33,8 @@ const KIND_COLOR: Record<cpuplan.BlockKind, Key> = {
   timer: 'ld',
   mpu: 'mul',
   fabric: 'ld',
+  corering: 'mul',
+  link: 'st',
   stage: 'mute',
   latch: 'mute',
   pc: 'alu',
@@ -87,6 +89,7 @@ const PAD_SIDE: Partial<Record<cpuplan.BlockKind, Side>> = {
   clock: 'S',
   usb: 'W',
   display: 'W',
+  link: 'W',
 };
 
 /** How the CPU die is drawn. */
@@ -140,5 +143,6 @@ export const planOf = (spec: CpuSpec): cpuplan.CpuPlan =>
     cpuplan.planInput(spec.engine, {
       ...(spec.mmu ? { tlbEntries: spec.mmu.tlb } : {}),
       ...(spec.cores !== undefined && spec.cores > 1 ? { cores: spec.cores } : {}),
+      ...(spec.slot === 'socket-s' ? { server: true } : {}),
     }),
   );

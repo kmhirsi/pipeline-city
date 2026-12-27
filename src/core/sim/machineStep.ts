@@ -52,8 +52,8 @@ export class CoreStepper {
     private readonly hub: { readonly version: number },
   ) {}
 
-  /** One CPU cycle: every core in turn (index order, rotating with a shared L2), so the same save gives the same cycles. */
-  step(cores: readonly Core[], mem: CycleCount | null): void {
+  /** One CPU cycle: every core in turn (index order, rotating with a shared L2), so the same save gives the same cycles. `far`: the memory of the second processor, which runs on the clock of `mem`. */
+  step(cores: readonly Core[], mem: CycleCount | null, far?: CycleCount): void {
     const n = cores.length,
       [only] = cores;
     if (n === 1 && only) {
@@ -71,6 +71,9 @@ export class CoreStepper {
     }
     if (mem) {
       mem.now++;
+      if (far) {
+        far.now = mem.now;
+      }
     }
   }
 

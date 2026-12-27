@@ -5,7 +5,7 @@ import { Regions } from './regions';
 
 /** Who else asks for the memory: the running threads of the same core, and the other cores that run. Each is counted up to these. */
 const MOST_LIVE = 4;
-const MOST_OTHERS = 7;
+const MOST_OTHERS = 15;
 const PLACES = MOST_LIVE * (MOST_OTHERS + 1);
 
 /** Instructions in one place before its own pace counts. */

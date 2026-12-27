@@ -135,7 +135,7 @@ export class Pacer implements laneTypes.Pacing {
   /** The next `STRIDE` cycles of every core; the first in turn changes, as in `CoreStepper`. */
   private stride(): void {
     const { engines } = this,
-      { bus, mem } = this.host.machine,
+      { bus, mem, second } = this.host.machine,
       n = engines.length,
       first = mem ? (mem.now / STRIDE) % n : 0;
     bus.guardOn = true;
@@ -147,6 +147,7 @@ export class Pacer implements laneTypes.Pacing {
       bus.guardOn = false;
     }
     mem?.skip(STRIDE, 0);
+    second?.mem.skip(STRIDE, 0);
   }
 
   /** Whether the machine was switched on, or got another processor, since the last tick. */

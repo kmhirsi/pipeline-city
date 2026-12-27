@@ -8,7 +8,7 @@ type V3 = readonly [x: number, y: number, z: number];
 /** The pivots' x; the links' middle height and how tall they are; the inner and the outer link behind the server's rear; how far the leads lie off a link. */
 export const ARM = { x: -200, y: 59, tall: 42, inner: -41, outer: -61, off: 6, spare: 30, turn: 14 } as const;
 /** The lanes' heights over the server's floor: the two power leads, then the management's and the two network leads. */
-export const LANES = [44, 52, 59.5, 65.5, 71.5] as const;
+export const LANES = [45, 55, 63.8, 68.4, 73] as const;
 
 type Flat = readonly [x: number, z: number];
 /** A link: its two ends, and the side its leads lie on (a unit vector). */

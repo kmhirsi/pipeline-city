@@ -3,6 +3,7 @@ import { Ev } from '../../sim/engines/events';
 import type { CpuPlan } from '../core/cpuplan';
 import { splitPlan } from '../core/coreplan';
 import * as diemotion from './diemotion';
+import { Crossing } from '@/features/memory/sim/socketLink';
 
 // What the CPU reaches for, replayed with nothing drawn (docs/render/live.md "Activity"). The die's own replay (`PlanView`) tells the board what each core
 // fetches, loads and stores and which interrupts it takes, and the board lights the lanes of the stick, the drive or the card that answers. A board that
@@ -38,6 +39,9 @@ export const accessTouch = (e: Pick<diemotion.StoreEvent, 'a' | 'b'>, now: numbe
   e.a === 1
     ? { kind: 'store', addr: e.b >>> 0, cls: 'st', at: now + CYCLE_MS * 0.5 }
     : { kind: 'load', addr: e.b >>> 0, cls: 'ld', at: now + CYCLE_MS * 0.8 };
+
+/** What crossed the link to the other socket (`Ev.Link`) is an order to drop a line; else it is a line that was read. */
+export const isDrop = (e: Pick<diemotion.StoreEvent, 'a'>): boolean => e.a === Crossing.Drop;
 
 /** The replay of a CPU's cycles that only tells where the reaches for RAM and the interrupts are (`onMemory`, `onInterrupt`), and draws nothing. */
 export class DieTraffic {
