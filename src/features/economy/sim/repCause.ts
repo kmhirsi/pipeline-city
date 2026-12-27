@@ -15,6 +15,18 @@ interface CausePart {
 }
 export type RepParts = Partial<Record<RepCause, CausePart>>;
 
+/** What a game says of its clients (`Game` fits it). */
+interface Clients {
+  readonly level: number;
+  readonly sandbox: boolean;
+  readonly cfg: { readonly friendlyLevel: number };
+  readonly targetTurnaround: () => number;
+}
+
+/** The wait as the clients count it: the first ones are friends (`friendlyLevel`), and to them no wait is longer than fine. The sandbox sets its own reputation. */
+export const friendTicks = (g: Clients, ticks: number): number =>
+  g.sandbox || g.level > g.cfg.friendlyLevel ? ticks : Math.min(ticks, g.targetTurnaround());
+
 /** The parts after the average took `ticks` in with `weight` (its own step: `avg += weight * (ticks - avg)`). */
 export function feedParts(parts: RepParts, cause: RepCause, fed: { ticks: number; weight: number }): RepParts {
   const { ticks, weight } = fed;

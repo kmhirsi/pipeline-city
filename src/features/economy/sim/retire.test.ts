@@ -84,7 +84,11 @@ function addNetwork(g: Game): void {
 
 /** A full tray of 10 jobs at the switch, the tray never served; the network serves offers. Left at the link-up tick. */
 const fullTray = (seed: number, retire: boolean, demand = 0.012): Game =>
-  netRig('ssd1', { seed, keys: keys(10), economy: { retireUsbKeys: retire, baseDemandPerTick: demand } });
+  netRig('ssd1', {
+    seed,
+    keys: keys(10),
+    economy: { retireUsbKeys: retire, baseDemandPerTick: demand, friendlyLevel: 0 },
+  });
 
 describe('retired keys: the rule', { timeout: 30_000 }, () => {
   it('the USB keys retire when the link comes up; offers that arrive later are not retired', () => {
@@ -134,14 +138,17 @@ describe('retired keys: the rule', { timeout: 30_000 }, () => {
 
   it('declining a retired key costs nothing; declining a normal one still does', () => {
     // 11 keys: one is dropped at the start, which lifts the average off the target (a decline moves it toward the target).
-    const on = netRig('ssd1', { keys: keys(11), economy: { baseDemandPerTick: 0 } });
+    const on = netRig('ssd1', { keys: keys(11), economy: { baseDemandPerTick: 0, friendlyLevel: 0 } });
     const { id } = must(on.snapshot().tray[0]);
     const avgBefore = on.snapshot().avgTurnaround;
     expect(on.declineKey(id).ok).toBe(true);
     expect(on.snapshot().declined).toBe(1);
     expect(on.snapshot().avgTurnaround).toBe(avgBefore);
 
-    const off = netRig('ssd1', { keys: keys(11), economy: { baseDemandPerTick: 0, retireUsbKeys: false } });
+    const off = netRig('ssd1', {
+      keys: keys(11),
+      economy: { baseDemandPerTick: 0, friendlyLevel: 0, retireUsbKeys: false },
+    });
     const id2 = must(off.snapshot().tray[0]).id;
     const avgOff = off.snapshot().avgTurnaround;
     expect(off.declineKey(id2).ok).toBe(true);

@@ -145,7 +145,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Your reputation',
     flag: null,
     ack: true,
-    text: 'The star next to it is your reputation. Clients love quick answers: serve them fast and it climbs, keep them waiting and it drops. A good reputation brings more clients, and better paid jobs.',
+    text: 'The star next to it is your reputation. Clients love quick answers: serve them fast and it climbs, keep them waiting and it drops. A good reputation brings more clients, and better paid jobs. Your first clients are friends: up to level 4 it stays at 1 or more.',
     targets: () => ['hud:reputation'],
   },
   {
