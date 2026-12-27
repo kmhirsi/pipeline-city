@@ -7,14 +7,14 @@ import { mm } from './plan';
 
 /** The name of the lights' mesh. */
 export const LIGHTS = 'server lights';
-/** The colours a server's lights speak in. */
-const LIGHT = {
+/** The colours the lights of a rack speak in: deep ones, as the camera's exposure in the room makes a pale one white. */
+export const LIGHT = {
   off: 0x0b_0c_0e,
-  ok: 0x58_e0_8a,
-  work: 0x3b_e3_ff,
-  wait: 0xff_b5_47,
-  bad: 0xff_5a_78,
-  find: 0x5a_9c_ff,
+  ok: 0x12_d0_52,
+  work: 0x12_b4_ff,
+  wait: 0xff_8c_00,
+  bad: 0xff_1e_38,
+  find: 0x1e_62_ff,
 } as const;
 type Tone = keyof typeof LIGHT;
 /** How much over white a lit one draws: enough to glow. */
