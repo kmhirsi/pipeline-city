@@ -165,20 +165,22 @@ function linkHeldDown(opts: LinkParts): Link | null {
 }
 
 function linkSaturated(g: Game, up: Link): Link | null {
-  const waiting = g.offersQ
-    .waiting()
-    .some((k) => g.biz.serversFor(k.cls).includes(g) && g.runnable(k, g.capsWith(true)));
   const slotsFull = lineTransfers(g) >= up.bw.clients;
   const { os } = g;
-  if (slotsFull || (waiting && os !== undefined && os !== null && g.reserved() >= os.queueSlots)) {
+  const spoolFull = os !== undefined && os !== null && g.reserved() >= os.queueSlots;
+  // (the offers are asked last: with many servers that is the dear part)
+  const waits = (): boolean =>
+    g.offersQ.waiting().some((k) => g.biz.serversFor(k.cls).includes(g) && g.runnable(k, g.capsWith(true)));
+  if (slotsFull || (spoolFull && waits())) {
     return { ...up, state: 'saturated', reason: slotsFull ? 'every client slot is busy' : 'the spool is full' };
   }
   return null;
 }
 
-export function computeLink(this: Game): Link {
+/** The link of this machine now. `plan`: the cables of the room, for who asks for every machine (`netTick`). */
+export function computeLink(this: Game, plan?: cablingTypes.Cabling): Link {
   // (a PC always finds a jack in the router: its link is its own)
-  const jack = this.kind === 'server' ? cabling(this.biz).jacks.get(this.id) : undefined;
+  const jack = this.kind === 'server' ? (plan ?? cabling(this.biz)).jacks.get(this.id) : undefined;
   const port = this.portInfo();
   const parts: LinkParts = {
     game: this,
