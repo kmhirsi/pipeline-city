@@ -33,9 +33,13 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **Reputation and demand**: `avgTurnaround` is an EMA (`emaAlpha`) of turnaround (arrival to removal, so waiting in the tray and the player's own slowness count), starting at the start target (`targetTurnaround * patienceMul(level)`, reputation 1); a key the client has to take back (tray full, or an unrunnable job at its deadline) feeds `giveUpTurnaround * patienceMul` into it, a declined job feeds `targetTurnaround * patienceMul` (one third). `reputation = clamp(targetTurnaround * patienceMul / max(avgTurnaround, age of the oldest waiting runnable key), repMin, repMax)`; `demandRate = baseDemandPerTick * reputation`. Jobs the machine cannot run are left out of the "oldest waiting" age: the player is punished once, at the expiry.
 
+**The age of a long job** (`economy/sim/waiting.ts`): from level 14 (`longJobLevel`) its own time (`longJobTicks`) does not count in the age, as it does not at the delivery. Before this rule a Compute job that ran exactly on time counted as a client who waits, for 72 % of the time at level 14. Under level 14 nothing changed.
+
 **The first clients are friends** (`friendlyLevel` 4, `friendTicks` in `repCause.ts`): up to level 4 no wait counts as longer than the target, so the reputation does not fall under 1. The tutorial stops the PC many times to fit parts; without this rule it ended at reputation 0.4 and the player waited for clients. From level 5 a slow shop pays for it.
 
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
+
+**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
 
 ### Levels: patience, pay, demand and the job mix (built; design in [`PROGRESSION.md`](PROGRESSION.md))
 
@@ -118,7 +122,7 @@ The factors are against level 3 and multiply. The instructions are the largest: 
   - **The rule before** made all types come twice as often. The income was the same (everyday 2,724, everyday and web 2,885), but PC 1 got twice the clients of the types it kept, they waited, and the reputation fell for the whole business (0.53 and 0.54). No way to share the types out that was tried brought it back (0.49 to 0.54).
 - **First server rack (`rack1`): $175,000, opens at level 14.** The half rack with its first server and the parts to build it; what comes after it is in `docs/SERVER_RACK.md` "What the shop sells". 75 minutes of the reference income of one PC, about 35 to 45 with two. After it `payMul` is flat, so the income stays where the machines put it.
 
-**When OS 2 and OS 4 are repaired:** today they slow a job, so the runs use OS 1. A repaired OS finishes more jobs a minute, and the pay per job stays. Then run `jobTicks.test.ts` again, set the times of the `hpc` kinds (estimates now, 110 to 180 ticks), and check the prices from level 8.
+**When OS 2 and OS 4 are repaired:** today they slow a job, so the runs use OS 1. A repaired OS finishes more jobs a minute, and the pay per job stays. Then run `jobTicks.test.ts` again, and check the prices from level 8.
 
 ## Purchases
 
