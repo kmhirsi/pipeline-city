@@ -22,7 +22,7 @@ const peeking = async (/** @type {Page} */ page) =>
   page.evaluate(() => document.querySelector('.pl-menu.settings')?.classList.contains('peek') ?? false);
 
 const openSettings = async (/** @type {Page} */ page) => {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: /^Settings/u }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await settle(dialog);
   return dialog;
@@ -113,10 +113,7 @@ const leave = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
   await page.getByRole('button', { name: /^Done$/u }).click();
   await page.waitForTimeout(200);
   check(!(await dialog.isVisible()), `${tag}: Done closes the screen`);
-  check(
-    await page.getByRole('button', { name: 'Settings', exact: true }).isVisible(),
-    `${tag}: Back returns to the main menu`,
-  );
+  check(await page.getByRole('button', { name: /^Settings/u }).isVisible(), `${tag}: Back returns to the main menu`);
   await openSettings(page);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);

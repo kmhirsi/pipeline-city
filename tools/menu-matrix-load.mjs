@@ -1,6 +1,6 @@
 // Screen 05 (Load confirm) of `tools/menu-matrix.mjs`: ticket #37, SPEC §5.5. Run at every viewport, with and without an autosave.
 import { check, checkNoPageError } from './menu-matrix-check.mjs';
-import { RED, outDir } from './menu-matrix-config.mjs';
+import { RED_ON_WALL, outDir } from './menu-matrix-config.mjs';
 import { bodyText, colourOf, fits, fixtureText, openMenu, settle } from './menu-matrix-page.mjs';
 
 /** @typedef {import('playwright-core').Page} Page */
@@ -32,7 +32,7 @@ const focusAndColour = async (/** @type {Page} */ page, /** @type {string} */ ta
   const focused = await page.evaluate(() => (document.activeElement?.textContent ?? '').trim());
   check(focused.startsWith('Cancel'), `${tag}: Cancel has focus (${focused})`);
   const colour = await colourOf(page, 'Replace save and load');
-  check(colour === RED, `${tag}: the hero label is red (${String(colour)})`);
+  check(colour === RED_ON_WALL, `${tag}: the hero label is red (${String(colour)})`);
 };
 
 /** The order of the screen, read from the boxes: the facts, then Cancel, then Replace, all inside the window and not overlapping. */
