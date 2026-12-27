@@ -1,6 +1,7 @@
 // The half rack's way out from under the desk (docs/render/rack.md "The half rack rolls out"): straight to the room on its castors, up over the rug's edge. Pure,
 // in the room's units.
 import { DESK_D, RACK_SPOT, RUG } from '@/features/room/render/three/roomplan';
+import type * as bendsTypes from './gear/bends';
 import type * as layoutTypes from './gear/layout';
 import { mm } from './plan';
 
@@ -29,7 +30,7 @@ type Ways = layoutTypes.GearPlan['ways'];
 
 /** Where its leads go to, seen from the rack `z` out: the sockets stay on the wall, so they are that much farther behind it. */
 export function farther({ a, b, data }: Ways, z: number): Ways {
-  const back = ([x, y, w]: layoutTypes.V3): layoutTypes.V3 => [x, y, w - z / mm(1)],
+  const back = ([x, y, w]: bendsTypes.Corner): layoutTypes.V3 => [x, y, w - z / mm(1)],
     point = (p: layoutTypes.WallPoint): layoutTypes.WallPoint => ({ ...p, at: back(p.at) }),
     [first] = data.via ?? [],
     // (the cable to the router has its slack on the floor: it hangs from the rack's post, lies there, and goes up at the wall)

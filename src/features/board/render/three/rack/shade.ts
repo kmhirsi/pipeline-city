@@ -11,10 +11,14 @@ import type * as planTypes from './plan';
 export interface Shade {
   into: { value: threeTypes.Matrix4 };
   size: { value: threeTypes.Vector4 };
+  /** Which rack's it is: its materials share only among themselves (`sharing.ts`). */
+  id: number;
 }
+let shades = 0;
 export const shadeOf = ({ rail }: Pick<planTypes.RackPlan, 'rail'>): Shade => ({
   into: { value: new Matrix4() },
   size: { value: new Vector4(mm(RACK.w / 2 - 14), mm(rail), 0, 1 / mm(100)) },
+  id: ++shades,
 });
 
 /** The rack stands here now. `free`: no desk is over it. */
@@ -58,8 +62,9 @@ const APPLY = /* glsl */ `#include <aomap_fragment>
 }`;
 
 /** Patches a rack's material: the rack lamp's light on it, and its shade. */
-export function shaded<T extends threeTypes.MeshStandardMaterial>(m: T, { into, size }: Shade): T {
+export function shaded<T extends threeTypes.MeshStandardMaterial>(m: T, { into, size, id }: Shade): T {
   lampLit(m);
+  m.userData['rackShade'] = id;
   const prev = m.onBeforeCompile.bind(m),
     key = `${m.customProgramCacheKey()}|rack-shade`;
   m.onBeforeCompile = (sh, r) => {

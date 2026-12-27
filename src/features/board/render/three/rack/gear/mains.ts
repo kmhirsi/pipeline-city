@@ -5,6 +5,7 @@ import type * as threeTypes from 'three';
 import type { V3 } from '@/core/render/three/rope';
 import { SEG, block, box, extrude, face, mm, mouth, place, pvcMat, relief, shapeOf, softBox, taper } from './parts';
 import type * as partsTypes from './parts';
+import { POWER_R } from './rearlanes';
 
 /** Where a connector's middle is on a face that looks along +z (mm). */
 interface At {
@@ -20,7 +21,7 @@ export interface Plug {
 /** The flange round a mouth: across and tall (mm). */
 const FLANGE = { w: 28, h: 20 } as const;
 /** The radius of a power lead (mm). */
-export const LEAD_R = 3.6;
+export const LEAD_R = POWER_R;
 /** How far the C14 plug's cable leaves off the outlet's face, and the angled C13 plug's off the inlet's (mm). */
 const C14_OUT = 44;
 const C13 = { out: 24, side: 34 } as const;
