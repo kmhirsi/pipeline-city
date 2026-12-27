@@ -45,6 +45,7 @@ describe('what comes with the racks', () => {
     const s = rackStates();
     expect(showRacks(s, NO_RACKS)).toBe(true);
     expect(setsOf(s).map((g) => g.visible)).toStrictEqual([true, false, true, false, false, false, true]);
+    expect(s.cut.visible).toBe(false);
     expect(showRacks(s, NO_RACKS)).toBe(false);
     expect(showRacks(s, { half: true, full: false, cooler: false })).toBe(true);
     expect([s.drawers.visible, s.legs.visible, s.cabinet.visible]).toStrictEqual([false, true, true]);
@@ -54,7 +55,7 @@ describe('what comes with the racks', () => {
     const s = rackStates();
     showRacks(s, { half: true, full: true, cooler: true, behind: true });
     expect([s.board, s.cooler, s.wall, s.cabinet].some((g) => g.visible)).toBe(false);
-    expect(s.spot.visible).toBe(true);
+    expect([s.spot.visible, s.cut.visible]).toStrictEqual([true, true]);
   });
 
   it('keeps the cable ladder under the ceiling, over the window view and the rack', () => {
@@ -75,7 +76,12 @@ describe('what comes with the racks', () => {
 
 describe('the rack model beside its posts', () => {
   it('has the duct and the arms of the strips within the room its plan gives them', () => {
-    const b = new Box3().setFromObject(new Rack(RACKS.full, []).root);
+    const rack = new Rack(RACKS.full, []).root;
+    // (the leads go on to the wall)
+    for (const name of ['rack cables', 'rack leads', 'rack plugs from afar']) {
+      rack.getObjectByName(name)?.removeFromParent();
+    }
+    const b = new Box3().setFromObject(rack);
     expect(b.max.x).toBeLessThanOrEqual(RACK_PLACE.half + RACK_SIDES.west + 5);
     expect(-b.min.x).toBeLessThanOrEqual(RACK_PLACE.half + RACK_SIDES.east + 5);
   });

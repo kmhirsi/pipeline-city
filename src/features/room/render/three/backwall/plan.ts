@@ -8,7 +8,7 @@ export const RACK_PLACE = { x: 11_500, z: 62_520, turn: Math.PI, half: 5601, d: 
 /** What hangs beside its rear posts (`BESIDE` in the rack's plan): the cable duct on its west side (its middle, its top over the floor), the strips on its east side. */
 export const RACK_SIDES = { duct: { x: 5110, z: 61_620, top: 38_500 }, west: 1510, east: 2550 } as const;
 /** How far in front of its posts a server comes out on its rails. */
-export const RACK_REACH = 13_800;
+export const RACK_REACH = 14_490;
 
 /** A world x on this wall, for a thing `w` wide: its west side as the wall's own x (the wall looks the other way, so its x runs west). */
 export const along = (x: number, w = 0): number => -x - w;

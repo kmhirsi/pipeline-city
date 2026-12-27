@@ -39,6 +39,6 @@ export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> 
   buildBackWall(racks, wallLamp.root);
   wallLamp.light.visible = false;
   rackLamp.light.visible = false;
-  b.R.add(...setsOf(racks), rackLamp.root);
+  b.R.add(...setsOf(racks), racks.cut, rackLamp.root);
   lightRig(b, env);
 }

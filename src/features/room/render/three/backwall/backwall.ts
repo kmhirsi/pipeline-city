@@ -1,13 +1,21 @@
 // The back wall (behind the viewer): its breaker panel and its lamp, which are always there, and the sets of things that come and go with the racks
 // (`RackStates`): the room holds them all from its build, lit by the one bake, and `setRacks` shows the ones of the game's state.
-import { Group } from 'three';
+import { ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, Path, Shape, Vector2 } from 'three';
 import { ROUTER_SPOT, SHELF_Y } from '@/features/board/render/layout/layout';
-import { FRONT_Z } from '../roomplan';
+import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, SKIRTING, WEST_X } from '../roomplan';
 import { breakerPanel } from './breaker';
 import { lowCabinet } from './cabinet';
 import { coolerUnit } from './cooler';
 import { cableLadder } from './ladder';
 import { rackBoard, rackMat } from './rackspot';
+
+/** A rect's corners. */
+const cornersOf = ({ x0, x1, y0, y1 }: { x0: number; x1: number; y0: number; y1: number }): Vector2[] => [
+  new Vector2(x0, y0),
+  new Vector2(x1, y0),
+  new Vector2(x1, y1),
+  new Vector2(x0, y1),
+];
 
 /** Turns a thing built on a wall at z 0 to the back wall, which looks the other way. */
 function onBackWall(g: Group): Group {
@@ -29,6 +37,8 @@ export interface RackStates {
   board: Group;
   cooler: Group;
   wall: Group;
+  /** What stands round the room's cut edge while the eye looks in through the back wall. No bake has it. */
+  cut: Group;
 }
 
 function set(name: string): Group {
@@ -45,10 +55,11 @@ export function rackStates(): RackStates {
     board: set('rack wall set'),
     cooler: set('cooler set'),
     wall: set('back wall set'),
+    cut: set('cut set'),
   };
 }
 
-/** All the sets. */
+/** All the sets that the light bake has. */
 export const setsOf = (s: RackStates): Group[] => [s.drawers, s.legs, s.cabinet, s.spot, s.board, s.cooler, s.wall];
 
 /** Which racks stand in the room, and whether the air conditioner hangs. */
@@ -72,6 +83,7 @@ export function showRacks(s: RackStates, { half, full, cooler, behind = false }:
       [s.board, full && !behind],
       [s.cooler, cooler && !behind],
       [s.wall, !behind],
+      [s.cut, behind],
     ],
     moved = want.filter(([g, on]) => g.visible !== on);
   for (const [g, on] of moved) {
@@ -80,11 +92,33 @@ export function showRacks(s: RackStates, { half, full, cooler, behind = false }:
   return moved.length > 0;
 }
 
+/**
+ * A dark mount round the open side of the room, as round a picture: past the cut edges of its walls there is only the sky. It hides the
+ * walls' ends and the back of its skirting, too (no light was baked there). */
+function mount(): Mesh {
+  const far = 6 * EAST_X,
+    shape = new Shape(cornersOf({ x0: -far, x1: far, y0: -far, y1: far })),
+    hole = new Path(cornersOf({ x0: WEST_X + 30, x1: EAST_X - 30, y0: SKIRTING.h + 30 - FLOOR_Y, y1: -CEIL_Y - 30 }));
+  shape.holes.push(hole);
+  const m = new Mesh(
+    new ExtrudeGeometry(shape, { depth: 1400, bevelEnabled: false }),
+    new MeshBasicMaterial({ color: 0x07_08_0a, fog: false }),
+  );
+  m.name = 'cut mount';
+  m.position.z = FRONT_Z - 160;
+  m.raycast = () => {
+    // (it is no thing of the room)
+  };
+  return m;
+}
+
 /** The back wall's things into their sets. `lamp`: the wall's lamp (`RoomParts.wallLamp`). */
 export function buildBackWall(states: RackStates, lamp: Group): void {
   const wall = onBackWall(new Group());
   wall.add(breakerPanel(), lamp);
   states.wall.add(wall);
+  states.cut.add(mount());
+  states.cut.visible = false;
   // (the cables leave the router over its shelf's east end)
   const s = ROUTER_SPOT;
   states.cabinet.add(onBackWall(lowCabinet()));
