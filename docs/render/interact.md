@@ -68,6 +68,18 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 
 `viewInset` (`src/app/hover.ts`) is the space the HUD panels take. `InsetReporter` in `src/core/ui/Hud.tsx` writes it.
 
+## Two PCs in the room
+
+`three/world/pcs.ts`, `pcask.ts`, `pcbuild.ts`, `beside.ts`, `pclamps.ts`, `lines.ts`.
+
+- **Each PC has a machine of its own** (`Machine3D`). The PC in focus is `held.machine`: it is live. The other (`held.other`) stands still with its last snapshot. A change of focus swaps the two; it never builds a machine again.
+- **The snapshot of the still PC** comes with `readMachine`, which does not change the focus. When the PC's plate changes (`machines`), the page asks again, at most each 1.5 s, and patches the still machine at its own layout (`atTiers`).
+- **The layout is global** and is the layout of the PC in focus. The room is always read at the layout of the PC on the desk (`atDesk`).
+- **The place.** `machine.root` stands at the bench's offset (`onBench`). The live layers and the overlays hang in `stage.place`, which follows the PC in focus; they work in the machine's own space, with the camera `stage.near`.
+- **One pair of lamps** goes with the focus (`pclamps.ts`): a new count of lights would compile every lit shader again. The RGB of the still PC is only emissive.
+- **Ids** such as `dev12` can be the same on both PCs: look for one in one machine only. The whole other PC is `case@<id>` (`src/app/pcId.ts`); a click on it sends `focus`, and the camera flies there when its snapshot has come.
+- **A USB key** can go into the port of the PC that is not in focus (`keygrip.ts`, `otherPort`): `plugKey` names the machine.
+
 ## Tutorial support
 
 The UI sets `highlight` (`src/app/interaction.ts`). `src/features/tutorial/ui/anchor.ts` re-exports `anchorOf`, `anchorsOf`, `flyTo` and `hasTarget` from `board.ts`, so the UI imports the renderer through one place.

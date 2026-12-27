@@ -25,6 +25,9 @@ export const connectCable = command((cable: string, port?: string) => ({ type: '
 export const disconnectCable = command((cable: string) => ({ type: 'disconnectCable', cable }));
 export const powerButton = command(() => ({ type: 'powerButton' }));
 export const plugKey = command((keyId: number) => ({ type: 'plugKey', keyId }));
+/** Plug a key into the port of the machine `machine`, in view or not. */
+export const plugKeyAt = (keyId: number, machine: number): simLink.Sent =>
+  simLink.send({ type: 'plugKey', keyId, machine });
 export const ejectKey = command(() => ({ type: 'ejectKey' }));
 /** Decline a waiting job (small reputation cost, free in the sandbox); refusals set `lastError`. */
 export const declineKey = command((keyId: number) => ({ type: 'declineKey', keyId }));

@@ -66,6 +66,8 @@ export interface DragEnv {
     letGo: (plugs: boolean) => void;
   };
   onPort: (cx: number, cy: number) => boolean;
+  /** The PC that is not in focus whose port is there: a key dropped on it goes to that one. Null: none. */
+  otherPort: (cx: number, cy: number) => { machine: number; why: string | null } | null;
   boxOf: (id: string) => { x: number; y: number; w: number; h: number } | null;
   toast: (text: string, cx: number, cy: number) => void;
 }

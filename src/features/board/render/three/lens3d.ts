@@ -5,12 +5,16 @@
 import type { Object3D, PerspectiveCamera } from 'three';
 import type { Snapshot } from '@/worker/protocol';
 import { airflowLens, networkLens, powerLens } from '@/app/hover';
+import type { LensRoom } from '@/features/network/render/lens/places';
 import { NetView3D } from '@/features/network/render/lens/view';
 import { AirView3D } from './air/view';
 import type { Machine3D } from './machine3d';
 import { PowerView3D } from './power/view';
 
-/** One frame of the lenses: `dt` in game seconds, `dpr` the canvas pixels per CSS pixel, `machine` the machine the lens runs in (no machine, no lens). */
+/**
+ * One frame of the lenses: `dt` in game seconds, `dpr` the canvas pixels per CSS pixel, `machine` the machine the lens runs in (no machine, no lens), `room` the
+ * room round it (none: the stage's).
+ */
 export interface LensFrame {
   cam: PerspectiveCamera;
   H: number;
@@ -18,6 +22,7 @@ export interface LensFrame {
   dt: number;
   dpr: number;
   machine?: Machine3D | null;
+  room?: LensRoom;
 }
 
 export class Lens3D {
@@ -41,7 +46,7 @@ export class Lens3D {
   }
 
   /** Per frame (after the camera): draw the lens that is on, or hide all. */
-  frame({ cam, H, s, dt, dpr, machine = null }: LensFrame): void {
+  frame({ cam, H, s, dt, dpr, machine = null, room }: LensFrame): void {
     if (airflowLens.peek() && s && machine) {
       this.air.frame(cam, H * dpr, { snap: s, machine, dt });
     } else {
@@ -53,7 +58,7 @@ export class Lens3D {
       this.power.hide();
     }
     if (networkLens.peek() && s && machine) {
-      this.net.frame({ cam, pxH: H * dpr, snap: s, machine, dt });
+      this.net.frame({ cam, pxH: H * dpr, snap: s, machine, dt, room });
     } else {
       this.net.hide();
     }

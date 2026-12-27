@@ -33,7 +33,8 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
     env = lanEnv(o),
     // (a patch lead holds its bends wide: it leaves each boot straight for four of its radius)
     // (from the last clip the end is short: the studio's slack curled it in a loop)
-    hang = { slack: 1.1, extra: w ? 600 : 100, stiff: 0.6, n: 30, lead: look.r * 4 },
+    hang = { slack: 1.1, extra: w ? 600 : 100 },
+    cord = { stiff: 0.6, n: 30, lead: look.r * 4 },
     plug = plugFor(lead, seat);
   addRig(
     m,
@@ -51,11 +52,10 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
       engage: 380,
       port: now.port,
       alts: jacks.filter((j) => j !== now).map((j) => ({ port: j.port, at: j.at, model: plug(j) })),
-      seated: (ex) => [hangPts(from, nth(ex, 0), { ...hang, look, env })],
+      seated: (ex) => [hangPts(from, nth(ex, 0), { ...hang, ...cord, look, env })],
       deck: o.deck,
-      n: hang.n,
-      stiff: hang.stiff,
-      lead: hang.lead,
+      ...cord,
+      tail: o.bench?.tails.lan,
       ...(way.run.length > 0 && { power: { before: way.run } }),
     },
     { g, seated: o.on('lan') },

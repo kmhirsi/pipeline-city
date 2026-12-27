@@ -2,6 +2,7 @@
 import { assert, vi } from 'vitest';
 import { Box3, Group, Mesh, PointLight, Scene, Vector3 } from 'three';
 import { snap } from '@/core/ui/testdata';
+import { roomGeo } from '@/features/room/render/shell/room';
 import { machineKey } from '../machine3d';
 import { atDetail } from './build';
 import { newHeld } from './held';
@@ -23,6 +24,7 @@ const calls = () => ({
   closeDoor: vi.fn<() => void>(),
   frame: vi.fn<(s: unknown, p: unknown) => void>(),
   dispose: vi.fn<() => void>(),
+  syncCables: vi.fn<(s: Snapshot, geo: unknown) => void>(),
 });
 
 /** A machine as the change of focus reads it. */
@@ -36,7 +38,6 @@ function machine(own: ReturnType<typeof calls>, at = new Vector3()): Machine {
       caseRoots: [new Mesh()],
       lampGain: 1,
       quiet: false,
-      syncCables: vi.fn<() => void>(),
       setLights: vi.fn<() => void>(),
       setOpen: vi.fn<() => void>(),
       holdDetail: vi.fn<() => void>(),
@@ -47,12 +48,23 @@ function machine(own: ReturnType<typeof calls>, at = new Vector3()): Machine {
   return m;
 }
 
+const isRoom = (x: unknown): x is NonNullable<Held['room']> => typeof x === 'object' && x !== null && 'geo' in x;
+
+/** A room with nothing in it. */
+export function emptyRoom(): NonNullable<Held['room']> {
+  const room: unknown = { root: new Group(), geo: roomGeo() };
+  assert(isRoom(room));
+  return room;
+}
+
 /** A PC's dies. */
 const chips = () => ({ live: {}, rest: vi.fn<() => void>(), dispose: vi.fn<() => void>() });
 
 /** The world, its two machines with their calls, their snapshots and their dies. */
 interface TwoPcs {
   c: Core;
+  /** PC 2 as the world holds it. */
+  still: NonNullable<Held['other']>;
   one: Machine;
   two: Machine;
   s: Snapshot;
@@ -72,6 +84,7 @@ export function twoPcs(): TwoPcs {
     scene = new Scene(),
     at = atDetail({ tier: 2, caseTier: 2 }),
     dies = { one: chips(), two: chips() },
+    still = { id: 2, m: two, s: s2, key: machineKey(s2), at: atDetail({ tier: 1, caseTier: 1 }), chips: dies.two },
     held = Object.assign(newHeld(), {
       machine: one,
       machKey: machineKey(s),
@@ -81,7 +94,7 @@ export function twoPcs(): TwoPcs {
       warmed: true,
       inGame: true,
       lamps: one,
-      other: { id: 2, m: two, s: s2, key: machineKey(s2), at: atDetail({ tier: 1, caseTier: 1 }), chips: dies.two },
+      other: still,
     });
   one.root.add(one.rgb, one.spill);
   scene.add(one.root, two.root);
@@ -91,5 +104,6 @@ export function twoPcs(): TwoPcs {
     stage: { scene, demand: { ask: vi.fn<() => void>() }, shadows: { reset: vi.fn<() => void>() } },
   };
   assert(isCore(c));
-  return { c, one, two, s, s2, dies, calls: did };
+  assert(held.other !== null);
+  return { c, still: held.other, one, two, s, s2, dies, calls: did };
 }

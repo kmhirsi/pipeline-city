@@ -35,6 +35,7 @@ function told(pc: pcsTypes.StillPc): pcsTypes.StillPc['s'] {
   const now = machinesView.peek().machines.find((m) => m.id === pc.id);
   if (now && (now.powered !== pc.s.powered || now.phase !== pc.s.phase)) {
     pc.s = { ...pc.s, powered: now.powered, phase: now.phase };
+    pc.stale = true;
   }
   return pc.s;
 }

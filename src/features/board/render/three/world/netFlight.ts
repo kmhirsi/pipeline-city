@@ -6,15 +6,14 @@ import { CASE, ROUTER_SPOT } from '../../layout/layout';
 import { roomPlates } from '../roomwall';
 import { ROOM_ANGLE } from './consts';
 import { flyBack, flyTo, flyToRoom } from './flights';
-import { atDesk } from './pcs';
-import { inFree } from './view';
+import { atDesk, spotOf } from './pcs';
+import { inFree, wholeInRoom } from './view';
 import type { Scope } from './world';
 
 /** The network lens's window: the plan's plate, the router and the machine, so that the path reads from end to end (a margin above for the words). */
-const netWindow = (): Box => {
+const netWindow = (c: Box): Box => {
   const { isp: p } = roomPlates(),
     r = ROUTER_SPOT,
-    c = CASE,
     x0 = Math.min(p.x0, r.x, c.x) - 600,
     x1 = Math.max(p.x1, r.x + r.w, c.x + c.w) + 600;
   const y0 = Math.min(r.y, c.y) - 900,
@@ -25,7 +24,11 @@ const netWindow = (): Box => {
 /** The lens came on: fly in to its window when the view is farther out than that. */
 function lensOn(s: Scope) {
   const { cam } = s,
-    to = inFree(s, atDesk(s.held, netWindow), { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 });
+    { x, y } = spotOf(s.held),
+    pc = { ...CASE, x: CASE.x + x, y: CASE.y - y };
+  const window = atDesk(s.held, () => netWindow(pc)),
+    // (the desk's top stands between the middle of the window and the eye)
+    to = wholeInRoom(s, inFree(s, window, { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 }));
   if (cam.goal.height > to.height * 1.1) {
     cam.netBack = { view: cam.goal, overview: cam.atOverview };
     flyTo(s, to);

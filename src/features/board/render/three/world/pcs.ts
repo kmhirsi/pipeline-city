@@ -3,6 +3,7 @@
 // and built at that one's (`atDesk`).
 import { Vector3 } from 'three';
 import type { Program } from '@/core/render/three/compile';
+import type { LensRoom } from '@/features/network/render/lens/places';
 import type { Snapshot } from '@/worker/protocol';
 import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
 import type { Chips3D } from '../chips3d';
@@ -22,6 +23,9 @@ export interface StillPc {
   key: string;
   at: At;
   chips: Chips3D;
+  /** It did something since `s`: the sim is asked for its snapshot again (`pcask.ts`). */
+  stale?: boolean;
+  askedAt?: number;
 }
 
 /** A PC that does not stand yet: `asked`, its snapshot is on its way; then its machine is built beside what stands (`pcbuild.ts`). */
@@ -44,16 +48,25 @@ export const machinesOf = ({ machine, other }: Pick<Held, 'machine' | 'other'>):
 /** Is the PC in focus the one on the desk, whose case the room follows? */
 export const deskFocused = ({ focus }: Pick<Held, 'focus'>): boolean => focus === DESK_PC;
 
-/** Runs `fn` with the layout at the desk PC's tiers: what reads the desk, the monitor or the router's shelf. */
-export function atDesk<T>({ desk }: Pick<Held, 'desk'>, fn: () => T): T {
+/** Runs `fn` with the layout at the tiers `at` (null: as it is). */
+export function atTiers<T>(at: Pick<At, 'tier' | 'caseTier'> | null, fn: () => T): T {
   const was = { tier: LAYOUT_TIER, caseTier: LAYOUT_CASE };
-  if (!desk || (desk.tier === was.tier && desk.caseTier === was.caseTier)) {
+  if (!at || (at.tier === was.tier && at.caseTier === was.caseTier)) {
     return fn();
   }
-  setLayoutTier(desk.tier, desk.caseTier);
+  setLayoutTier(at.tier, at.caseTier);
   try {
     return fn();
   } finally {
     setLayoutTier(was.tier, was.caseTier);
   }
 }
+
+/** Runs `fn` with the layout at the desk PC's tiers: what reads the desk, the monitor or the router's shelf. */
+export const atDesk = <T>({ desk }: Pick<Held, 'desk'>, fn: () => T): T => atTiers(desk, fn);
+
+/** The room as a lens on the PC in focus reads it. */
+export const lensRoom = (held: Held): LensRoom => ({
+  atDesk: (fn) => atDesk(held, fn),
+  lan: deskFocused(held) ? null : (held.lines?.line.lan ?? null),
+});

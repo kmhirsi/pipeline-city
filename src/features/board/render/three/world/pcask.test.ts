@@ -4,9 +4,13 @@ import { machinesView, NO_MACHINES } from '@/app/machinesView';
 import * as simLink from '@/app/simLink';
 import { snap } from '@/core/ui/testdata';
 import type { MachineSummary } from '@/worker/protocol';
+import { LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
+import { quietCanvas } from '../testutil';
 import { followBeside } from './pcask';
 import { startPc } from './pcbuild';
-import { twoPcs } from './pcs.testkit';
+import { emptyRoom, twoPcs } from './pcs.testkit';
+
+quietCanvas();
 
 vi.mock<Record<string, unknown>>(import('./pcbuild'), async (real) => ({
   ...(await real()),
@@ -48,9 +52,11 @@ function alone() {
 }
 
 beforeEach(() => {
+  setLayoutTier(2, 2);
   vi.mocked(startPc).mockClear();
 });
 afterEach(() => {
+  setLayoutTier(0, 0);
   machinesView.value = NO_MACHINES;
   simLink.link.worker = null;
 });
@@ -77,6 +83,32 @@ describe('the PC beside', () => {
     c.held.warmed = false;
     followBeside(c);
     expect([sent, c.held.coming]).toStrictEqual([[], null]);
+  });
+
+  it('is asked for again when it did something, and follows the answer where it stands', () => {
+    const { c, still, s2, calls } = twoPcs(),
+      { sent, answer } = worker();
+    c.held.room = emptyRoom();
+    game(1, 2);
+    still.stale = true;
+    followBeside(c);
+    followBeside(c);
+    expect(sent).toStrictEqual([{ type: 'readMachine', machine: 2 }]);
+    const now = { ...s2, powered: true };
+    answer({ type: 'machine', machine: 2, snapshot: now });
+    expect(calls.two.syncCables).toHaveBeenCalledWith(now, expect.anything());
+    expect([c.held.other?.s, LAYOUT_TIER]).toStrictEqual([now, 2]);
+  });
+
+  it('is built again when the answer has other parts', () => {
+    const { c, still } = twoPcs(),
+      { answer } = worker(),
+      s = snap({ boardTier: 3, caseTier: 3 });
+    game(1, 2);
+    still.stale = true;
+    followBeside(c);
+    answer({ type: 'machine', machine: 2, snapshot: s });
+    expect(startPc).toHaveBeenCalledWith(c, 2, s);
   });
 
   it('stays while the game has it, and goes with it', () => {

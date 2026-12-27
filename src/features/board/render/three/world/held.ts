@@ -16,6 +16,7 @@ import { newMoves } from './partplay';
 import { DESK_PC } from './places';
 import type * as partplayTypes from './partplay';
 import type * as shellmoveTypes from './shellmove';
+import type * as linesTypes from './lines';
 import type * as pcsTypes from './pcs';
 import type { P3 } from './types';
 
@@ -35,6 +36,8 @@ export interface Held {
   /** The other PC, which stands still (`pcs.ts`), and one on its way (`pcbuild.ts`). */
   other: pcsTypes.StillPc | null;
   coming: pcsTypes.ComingPc | null;
+  /** The second PC's lines through the room (`lines.ts`): its trunk, its LAN lead and the monitor's switch box. */
+  lines: linesTypes.Lines | null;
   /** The machine that has the pair of RGB lights now (`pclamps.ts`): the pair goes with the focus. */
   lamps: Machine3D | null;
   /** The tiers and the detail (`roomAt`) of the room's desk PC, and those of the PC in focus, whose layout it is. */
@@ -103,6 +106,7 @@ export const newHeld = (): Held => ({
   snap: null,
   other: null,
   coming: null,
+  lines: null,
   lamps: null,
   roomKey: '',
   desk: null,

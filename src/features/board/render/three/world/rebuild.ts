@@ -60,8 +60,8 @@ export function rebuild(c: Core, roomOnly = false, made: Made | null = null): vo
   }
   held.fresh = false;
   tell(c, s, room);
-  syncCheaps(c, room);
   followBeside(c);
+  syncCheaps(c, room);
   c.stage.demand.ask(); // (a save loaded, a part fitted, a plug in or out)
 }
 

@@ -7,7 +7,7 @@ import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
 import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
-import { spotOf } from './pcs';
+import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
 import type { World } from './world';
 
@@ -33,7 +33,15 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
   }
   live.chips.frame(camera, H, { dt: dt * pace, paused: speed.peek() <= 0, dpr: ratio });
   live.fx.frame(s, dt * worldPace(speed.peek()));
-  live.lens.frame({ cam: near, H, s, dt: dt * worldPace(speed.peek()), dpr: ratio, machine: held.machine });
+  live.lens.frame({
+    cam: near,
+    H,
+    s,
+    dt: dt * worldPace(speed.peek()),
+    dpr: ratio,
+    machine: held.machine,
+    room: lensRoom(held),
+  });
   const on = held.machine !== null;
   live.boardLive.frame({ cam: near, H, s, gdt: dt * pace, paused: speed.peek() <= 0, dpr: ratio, on });
   held.room?.setScreenImage(live.boardLive.screen);

@@ -81,6 +81,8 @@ export interface CableRig {
   power?: RigPower;
   /** What its plug's model follows that nothing else here says (the kinds of the ports at its ends): a cable whose data is the same is not built again (`machine/keep.ts`). */
   fits?: string;
+  /** The most of it that lies out of its fixed end before a hand has moved it (the rest has slipped back); a hand pulls it out in full. */
+  tail?: number | undefined;
   /** Where its plug lies before a hand has moved it, and which way it is turned there (a mains plug, on the floor): its box finds the height. Without it the plug hangs at the end of its cable. */
   laid?: cablegeom3dTypes.Pose;
 }
@@ -174,7 +176,8 @@ export function looseState(
   rest: Rest | undefined,
 ): { rest: Rest; strands: ropeTypes.V3[][] } {
   const opt = { r: rig.look.r, stiff: rig.stiff, n: rig.n, lead: rig.lead, ...rig.env },
-    lengths = lengthsOf(rig, exits);
+    { tail = Infinity } = rig,
+    lengths = lengthsOf(rig, exits).map((l) => (rest ? l : Math.min(l, tail)));
   let r = rest,
     along: ropeTypes.V3[] | undefined;
   if (!r && rig.laid) {

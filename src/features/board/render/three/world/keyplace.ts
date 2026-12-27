@@ -10,9 +10,9 @@ import type { Scope } from './world';
 const OFF = 600,
   OVER = 300;
 
-/** Where a key lines up with the port of the PC in focus. */
-export function lineUp(s: Scope): Vector3 {
-  const { at, from } = portEnd(spotOf(s.held));
+/** Where a key lines up with the port of the PC in focus, or of the `other` one. */
+export function lineUp({ held }: Scope, other = false): Vector3 {
+  const { at, from } = portEnd((other ? held.other?.m.root.position : null) ?? spotOf(held));
   return new Vector3(at.x + from.x, at.y, at.z);
 }
 

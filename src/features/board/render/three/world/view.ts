@@ -56,14 +56,16 @@ export const inFree = ({ stage }: Scope, r: Box, fit: Fit): OrbitView => {
     k = height / H;
   return panBy({ ...v, height }, (-(i.left - i.right) / 2) * k, ((i.top - i.bottom) / 2) * k);
 };
+/** A view of a wide rect with its eye in the room, slid as little as it takes (`keepWhole`). */
+export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView =>
+  import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true));
 /**
  * The overview shows the whole room in the part of the screen the HUD leaves free. A tall card at the bottom (the tutorial's, 360 px at 1920 x 1080) moves its
  * target to a height where the desk's top stands between the target and the eye: `keepWhole` slides it a little, `keepInside` would shrink the view to a sliver.
  */
 export const overview = (s: Scope): OrbitView => {
-  const rect = atDesk(s.held, () => roomRect(s)),
-    v = inFree(s, rect, { z: LOOK_Z, from: ROOM_ANGLE, margin: 0.9 });
-  return import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true));
+  const rect = atDesk(s.held, () => roomRect(s));
+  return wholeInRoom(s, inFree(s, rect, { z: LOOK_Z, from: ROOM_ANGLE, margin: 0.9 }));
 };
 /** Before a game (the title over the live room): the overview, turning slowly a little way each side round its target. */
 export const menuView = (s: Scope, t: number): OrbitView => {
