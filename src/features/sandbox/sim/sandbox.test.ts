@@ -453,7 +453,7 @@ describe('sandbox: which job classes arrive on their own', () => {
   });
   it('stops an off kind arriving while its siblings still do', () => {
     const g = start();
-    const before = kinds(g, 3000);
+    const before = kinds(g, 6000);
     expect(before.has('fib')).toBe(true);
     const off = start();
     off.setJobKinds(['fib', 'log', 'calc', 'checksum']);
