@@ -5,7 +5,8 @@ import { getOsSpec } from '@/features/os/sim';
 import { netStats } from '@/features/network/ui/netui';
 import { deviceStats } from './partStats';
 import { must } from './pickerBase';
-import { catalogOf } from './pickerKinds';
+import { catalogOf, sideOfPart } from './pickerKinds';
+import type * as kindTypes from './pickerKinds';
 import type { CompareRow, PickerKind, Stat } from './pickerTypes';
 
 /** The stat fields that give a bar its length. */
@@ -30,6 +31,27 @@ function caseStats(specId: string): Stat[] {
   ];
 }
 
+/** Two server boards have the same slots: they differ in their lanes, in what they take for themselves and in what their regulator loses. */
+const serverBoardStats = (bt: (typeof BOARD_TIERS)[number]): Stat[] => [
+  {
+    key: 'boardlanes',
+    label: 'Card lanes',
+    icon: 'card',
+    value: bt.pcieWidths.reduce((a, w) => a + w, 0),
+    unit: '',
+    higherIsBetter: true,
+  },
+  { key: 'ownw', label: 'Own power', icon: 'bolt', value: bt.ownW ?? 0, unit: 'W', higherIsBetter: false },
+  {
+    key: 'vrmeff',
+    label: 'Regulator efficiency',
+    icon: 'eff',
+    value: Math.round(bt.vrm.peakEfficiency * 100),
+    unit: '%',
+    higherIsBetter: true,
+  },
+];
+
 function boardStats(specId: string): Stat[] {
   const bt = BOARD_TIERS[Number(specId.slice(5))];
   if (!bt) {
@@ -39,6 +61,7 @@ function boardStats(specId: string): Stat[] {
   return [
     { key: 'dimm', label: 'Memory slots', icon: 'memory', value: bt.slots.dimm ?? 0, unit: '', higherIsBetter: true },
     { key: 'slots', label: 'Slots', icon: 'slot', value: total, unit: '', higherIsBetter: true },
+    ...(bt.server ? serverBoardStats(bt) : []),
   ];
 }
 
@@ -83,10 +106,10 @@ export function statsOf(specId: string): Stat[] {
   return spec ? deviceStats(specId, spec) : [];
 }
 
-/** Bar length for one stat: 1 for the best part of its kind, less for the rest (0..1). */
-export function goodness(kind: PickerKind, stat: Measure): number {
+/** Bar length for one stat: 1 for the best part of its kind that a PC (or a server) takes, less for the rest (0..1). */
+export function goodness(kind: PickerKind, stat: Measure, side: kindTypes.ShopSide = 'pc'): number {
   const { key, value, higherIsBetter } = stat;
-  const stats = catalogOf(kind).flatMap((id) => statsOf(id).filter((x) => x.key === key));
+  const stats = catalogOf(kind, side).flatMap((id) => statsOf(id).filter((x) => x.key === key));
   const vals = stats.map((x) => x.value).filter((v) => v > 0);
   if (vals.length === 0 || value <= 0) {
     return 0;
@@ -127,6 +150,7 @@ function deltaOf(o: Stat, c: Stat | null, unit: string): string | null {
 /** Before/after rows for the option against the current part of the same kind. */
 export function compareRows(kind: PickerKind, current: string | null, option: string): CompareRow[] {
   const cur = current !== null && current !== '' ? statsOf(current) : [];
+  const side = [current ?? '', option].some((id) => sideOfPart(id) === 'server') ? 'server' : 'pc';
   return statsOf(option).map((o) => {
     const c = cur.find((x) => x.key === o.key) ?? null;
     const unit = o.unit ? ` ${o.unit}` : '';
@@ -134,8 +158,8 @@ export function compareRows(kind: PickerKind, current: string | null, option: st
       key: o.key,
       label: o.label,
       icon: o.icon,
-      cur: c ? goodness(kind, { key: o.key, value: c.value, higherIsBetter: o.higherIsBetter }) : null,
-      opt: goodness(kind, o),
+      cur: c ? goodness(kind, { key: o.key, value: c.value, higherIsBetter: o.higherIsBetter }, side) : null,
+      opt: goodness(kind, o, side),
       curText: c ? `${fmtStat(c.value)}${unit}` : null,
       optText: `${fmtStat(o.value)}${unit}`,
       trend: trendOf(o, c),

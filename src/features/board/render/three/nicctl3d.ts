@@ -42,7 +42,8 @@ function bgaSink(lid: Group, sink: geometryTypes.RectLike, { zu, C }: { zu: numb
   const { x: sx, y: sy, w: ss } = sink;
   const sinkM = mat(C.sinkHex, { metalness: C.sinkHex > 0x80_80_80 ? 0.75 : 0.45, roughness: 0.4 }),
     b0 = zu + 2.5 * MM,
-    b1 = b0 + 0.7 * MM;
+    b1 = b0 + 0.7 * MM,
+    z1 = zu + (C.top ?? NIC_TOP);
   lid.add(rectBox({ x: sx, y: sy, w: ss, h: ss }, b0, b1, sinkM));
   const pins = [
       [sx + 3 * MM, sy + 3 * MM],
@@ -55,10 +56,10 @@ function bgaSink(lid: Group, sink: geometryTypes.RectLike, { zu, C }: { zu: numb
     fins.push({
       x: (from + to) / 2,
       y: -y,
-      z: (b1 + zu + NIC_TOP) / 2,
+      z: (b1 + z1) / 2,
       sx: to - from,
       sy: 0.9 * MM,
-      sz: zu + NIC_TOP - b1,
+      sz: z1 - b1,
     });
   }
   const unit = new BoxGeometry(1, 1, 1);

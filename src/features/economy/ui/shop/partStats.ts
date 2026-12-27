@@ -1,9 +1,11 @@
 // Numeric stats of each kind of part, for the picker's before/after bars (`statsOf` in pickerStats.ts).
 
+import { isServerPart } from '@/features/board/sim/catalog';
 import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim/specs';
 import { ECONOMY } from '../../sim/economy';
 import { cpuProfile } from '@/features/cpu/sim/cpuprofile';
 import { helperProfile } from '@/features/helper/sim/profile';
+import { halfLoadEfficiency } from '@/core/ui/logicServerDesc';
 import { nicStats } from '@/features/network/ui/netui';
 import type { GpuConfig } from '@/features/gpu/sim';
 import { must } from './pickerBase';
@@ -61,6 +63,16 @@ const cardMemStat = (memBytes: number | undefined): Stat => ({
   higherIsBetter: true,
 });
 
+/** What sets the processors of a server apart: how many jobs run at once. */
+const coresStat = (spec: SpecOf<'cpu'>): Stat => ({
+  key: 'cores',
+  label: 'Cores',
+  icon: 'cpu',
+  value: spec.cores ?? 1,
+  unit: '',
+  higherIsBetter: true,
+});
+
 /** Measured on the real engine (cpuprofile.ts): speed is the average of the three kinds of work, and each kind is a bar of
  * its own, so the branches of the CPU tree read as what they are good at. */
 function cpuStats(specId: string, spec: SpecOf<'cpu'>): Stat[] {
@@ -74,6 +86,7 @@ function cpuStats(specId: string, spec: SpecOf<'cpu'>): Stat[] {
       unit: '',
       higherIsBetter: true,
     },
+    ...(isServerPart(spec) ? [coresStat(spec)] : []),
     { key: 'compute', label: 'Number crunching', icon: 'clock', value: p.compute, unit: '', higherIsBetter: true },
     { key: 'memory', label: 'Big data', icon: 'memory', value: p.memory, unit: '', higherIsBetter: true },
     { key: 'branchy', label: 'Branchy code', icon: 'clock', value: p.branchy, unit: '', higherIsBetter: true },
@@ -103,6 +116,26 @@ const ramStats = (spec: SpecOf<'ram'>): Stat[] => [
   },
   powerStat(spec),
 ];
+
+/** (only a server's supply loses power on the way from the wall) */
+function psuStats(spec: SpecOf<'psu'>): Stat[] {
+  const half = halfLoadEfficiency(spec);
+  return [
+    { key: 'watts', label: 'Capacity', icon: 'bolt', value: spec.watts, unit: 'W', higherIsBetter: true },
+    ...(half === undefined
+      ? []
+      : [
+          {
+            key: 'efficiency',
+            label: 'Efficiency at half load',
+            icon: 'eff',
+            value: half,
+            unit: '%',
+            higherIsBetter: true,
+          } as const,
+        ]),
+  ];
+}
 
 const fanStats = (spec: SpecOf<'fan'>): Stat[] => [
   { key: 'airflow', label: 'Airflow', icon: 'fan', value: spec.airflow, unit: '', higherIsBetter: true },
@@ -217,7 +250,7 @@ export function deviceStats(specId: string, spec: DeviceSpec): Stat[] {
       return ramStats(spec);
     }
     case 'psu': {
-      return [{ key: 'watts', label: 'Capacity', icon: 'bolt', value: spec.watts, unit: 'W', higherIsBetter: true }];
+      return psuStats(spec);
     }
     case 'cooler':
     case 'vrm-sink':

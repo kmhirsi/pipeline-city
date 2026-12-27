@@ -1,8 +1,10 @@
+/* oxlint-disable import/max-dependencies -- each kind of card brings its own plan */
 // The expansion cards' measures: their thicknesses, how high they stand, how long they are and their bracket's span (card3d.ts builds them).
 import { CARD_LEN, cardRect } from '@/core/render/accelart';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { nicFaceRect } from '@/features/network/render/nic/niclayout';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
+import { isPassiveCard } from '../cardform';
 import { BD, NIC_LEN, nicY } from '../layout/layout';
 import type * as cardtypes from './cardtypes3d';
 import type * as casekit3dTypes from './casekit3d';
@@ -63,8 +65,12 @@ const BUILD: Partial<Record<string, { len: number; cooler: number }>> = {
   'gpu-1': { len: 170, cooler: 20 },
   'gpu-2': { len: 200, cooler: 22 },
   'gpu-3': { len: 290, cooler: 24 },
+  'gpu-server-1': { len: 242, cooler: 22 },
+  'gpu-server-2': { len: 268, cooler: 24 },
   'npu-1': { len: 170, cooler: 19 },
   'npu-2': { len: 200, cooler: 19 },
+  'npu-server-1': { len: 170, cooler: 15 },
+  'npu-server-2': { len: 206, cooler: 20 },
 };
 /** How thick a card's parts stand under its PCB: a GPU's or an AI card's cooler; a NIC's solder side (the tails of its pins in solder, the sink's push pins' tips, 2.2 mm at most). */
 export const coolerT = (kind: cardtypes.CardKind, visual: string): number =>
@@ -85,7 +91,8 @@ export function outlineOf({ kind, visual, slot }: cardtypes.CardSlot): cardtypes
     y0,
     top: r.y,
     south: r.y + r.h,
-    end: y0 + STAND[kind],
+    // (a server's graphics card is no taller than its bracket: it lies in a slot of a 2U server)
+    end: y0 + (isPassiveCard(visual) ? STAND.npu : STAND[kind]),
     r,
   };
   // (a GPU's or an AI card's PCB carries its dies, which stand where the cooler's base is: the face reaches past them)

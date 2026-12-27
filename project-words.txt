@@ -205,6 +205,7 @@ cardclk
 cardcooler
 carddieart
 carddies
+cardform
 cardlight
 cardmem
 cardmodel
@@ -1678,6 +1679,15 @@ rackleads
 rackroll
 rackpower
 aircon
+RDIMM
+MRDIMM
+nvmes
+boardlanes
+ownw
+vrmeff
+passivecard
+nicports
+slotback
 armlead
 netplugs
 panelleads

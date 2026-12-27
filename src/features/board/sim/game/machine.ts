@@ -120,10 +120,10 @@ export function fanPower(this: Game): boardSimTypes.FanPower {
   return fanPowerOf(this.board, this.cables);
 }
 
-/** The machine's draw on the wall this tick (the parts' and the monitor's) added to the energy meter. */
+/** The machine's draw on the wall this tick (the parts' and the monitor's, and what a server's supplies lose) added to the energy meter. */
 export function meterWall(this: Game): void {
   const p = this.thermal.power;
-  this.wallW = this.powered && !p.off ? p.totalW : 0;
+  this.wallW = this.powered && !p.off ? (p.wallW ?? p.totalW) : 0;
   this.wattTicks += this.wallW;
 }
 

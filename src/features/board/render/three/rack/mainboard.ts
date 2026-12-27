@@ -8,6 +8,7 @@ import { maskTop } from '../pcbmask3d';
 import type * as maskTypes from '../pcbmask3d';
 import { crystal } from '../pcbkit3d';
 import { pcbSlab } from '../pcbshape3d';
+import { BLACK, GREEN, LANES, laneSockets } from './board2';
 import { boardCopper } from './boardcopper';
 import { TOP_Z, at, boardBox, fins } from './boardkit';
 import { boardParts } from './boardparts';
@@ -19,20 +20,40 @@ import type * as kitTypes from './kit';
 import { dimmRect } from './memory';
 import { BOARD, mm } from './plan';
 import { CPUS, DIMMS, FAN_X, SINK, SOCKET, behind, riserSlots } from './serverplan';
+import { secondBoard } from './tiers';
 
 const PCB_T = 37;
 /** The mask is painted in parts of this length along the board (mm), at this many pixels a mm: a part is a step of the build. */
 const PART = 114,
   PX = 9;
 
+/** A board: how deep its server is, and which tier it is (`tiers.ts`). */
+export interface WhichBoard {
+  d: number;
+  visual?: string | undefined;
+}
+
+/** The finned blocks over the regulators and the chipset; the second board has taller bright ones, and cable sockets in place of a chipset. */
+function sinks(g: Group, L: kitTypes.Looks, second: boolean): void {
+  for (const x of CPUS) {
+    fins(
+      g,
+      { x, y: VRM.sink, ...(second ? { w: 74, d: 10, h: 17, pitch: 2.4 } : { w: 72, d: 9, h: 13, pitch: 4 }) },
+      second ? L.bright : L.satin,
+    );
+  }
+  if (second) {
+    laneSockets(g, L);
+  } else {
+    fins(g, { ...CHIPSET, h: 14, pitch: 3 }, L.satin);
+  }
+}
+
 /** The finned blocks, the clock's cell, the riser's socket, the plugs of the fans' board. */
-function blocks(g: Group, L: kitTypes.Looks, d: number): void {
+function blocks(g: Group, L: kitTypes.Looks, { d, visual }: WhichBoard): void {
   const y0 = -behind({ d }),
     [slot] = riserSlots({ d });
-  for (const x of CPUS) {
-    fins(g, { x, y: VRM.sink, w: 72, d: 9, h: 13, pitch: 4 }, L.satin);
-  }
-  fins(g, { ...CHIPSET, h: 14, pitch: 3 }, L.satin);
+  sinks(g, L, secondBoard(visual));
   if (y0 < 0) {
     fins(g, { ...SWITCH, h: 10, pitch: 2.6 }, L.satin);
   }
@@ -69,12 +90,14 @@ const words = ([x, y]: boardplanTypes.Spot, s: string, size = 2): NonNullable<ma
 });
 
 /** What the board shows: its mask, its copper, the bare pads, and in print the place and the name of each part. */
-function boardArt(d: number, p: boardplanTypes.BoardPlan): maskTypes.MaskArt {
+function boardArt({ d, visual }: WhichBoard, p: boardplanTypes.BoardPlan): maskTypes.MaskArt {
   const y0 = -behind({ d }),
-    copper = boardCopper(d);
+    copper = boardCopper(d),
+    second = secondBoard(visual),
+    { mask, trace } = second ? BLACK : GREEN;
   return {
-    mask: '#0b2018',
-    trace: '#1c4a38',
+    mask,
+    trace,
     seed: 7,
     copper,
     pads: p.pads.map((q) => at(q.x, q.y, q)),
@@ -89,11 +112,13 @@ function boardArt(d: number, p: boardplanTypes.BoardPlan): maskTypes.MaskArt {
       ),
       ...named('J', [...p.drives, ...p.power, ...p.pins]),
       ...named('M2_', p.sticks),
-      { r: at(CHIPSET.x, CHIPSET.y, { w: 42, d: 42 }), ref: 'PCH' },
+      second
+        ? { r: at(LANES.x, LANES.y, LANES), ref: 'PCIE 1-4' }
+        : { r: at(CHIPSET.x, CHIPSET.y, { w: 42, d: 42 }), ref: 'PCH' },
       ...(y0 < 0 ? [{ r: at(SWITCH.x, SWITCH.y, { w: 36, d: 36 }), ref: 'SW1' }] : []),
     ],
     text: [
-      words([106, y0 + 6], 'AXB-2S  REV 1.3', 3),
+      words([106, y0 + 6], second ? 'AXB-2S5  REV 2.0' : 'AXB-2S  REV 1.3', 3),
       words([106, y0 + 10], 'MADE FOR 2U CHASSIS'),
       words([136, 200], 'P1  P2'),
       words([20, 231], 'FRONT PANEL'),
@@ -102,8 +127,10 @@ function boardArt(d: number, p: boardplanTypes.BoardPlan): maskTypes.MaskArt {
 }
 
 /** The board of a server `d` deep in board space, in steps: the short server's rear edge is on the layout's y 0 and its west edge on x 0. */
-export function* mainboardSteps(g: Group, L: kitTypes.Looks, d: number): Generator<void, void> {
-  const y0 = -behind({ d }),
+export function* mainboardSteps(g: Group, L: kitTypes.Looks, which: WhichBoard): Generator<void, void> {
+  const { d } = which,
+    second = secondBoard(which.visual),
+    y0 = -behind({ d }),
     r = { x: 0, y: mm(y0), w: mm(BOARD.w), h: mm(BOARD.d - y0) },
     corners = [
       [0, r.y],
@@ -111,20 +138,20 @@ export function* mainboardSteps(g: Group, L: kitTypes.Looks, d: number): Generat
       [r.w, r.y + r.h],
       [0, r.y + r.h],
     ] as const,
-    plan = boardPlan({ d }),
+    plan = boardPlan({ d }, second),
     board = new Group(),
-    art = boardArt(d, plan),
+    art = boardArt(which, plan),
     n = Math.round((BOARD.d - y0) / PART);
-  board.add(pcbSlab(corners, { z0: TOP_Z - PCB_T, z1: TOP_Z }, { mask: 0x0f_2a_1f }));
+  board.add(pcbSlab(corners, { z0: TOP_Z - PCB_T, z1: TOP_Z }, { mask: (second ? BLACK : GREEN).slab }));
   for (let k = 0; k < n; k++) {
     yield;
     const part = { ...r, y: r.y + (k * r.h) / n, h: r.h / n };
-    board.add(maskTop(`server-${d}-${k}`, { r: part, whole: r, z: TOP_Z, px: PX }, art));
+    board.add(maskTop(`server-${d}${second ? '-2' : ''}-${k}`, { r: part, whole: r, z: TOP_Z, px: PX }, art));
   }
   yield;
   yield* boardParts(board, plan, L);
   yield;
-  blocks(board, L, d);
+  blocks(board, L, which);
   g.add(board);
   yield;
   yield* settledSteps(board);
