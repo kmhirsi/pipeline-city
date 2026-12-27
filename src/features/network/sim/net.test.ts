@@ -639,6 +639,12 @@ describe('save and determinism', () => {
     expect(s.sandbox).toBe(false);
   });
 
+  it.each(['routerTier', 'ispTier'] as const)('refuses a "%s" that the game does not have', (tier) => {
+    const save = netRig('ssd1').toSave();
+    must(save.net)[tier] = 99;
+    expect(() => Game.fromSave(save)).toThrow(/network block/u);
+  });
+
   it('an old v4 save without a net block loads with defaults', () => {
     const g = rig('ssd1', { keys: [] });
     const full = g.toSave();
