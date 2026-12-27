@@ -8,7 +8,7 @@
 //   - no console error and no page error
 // Not in this check (ticket #67): loop seams (offline: `tools/loop-seams.mjs`); memory across three level-ups (vitest: music.levelKey.test.ts).
 // The decoded stem keys at boot are printed as INFO only.
-// The manifest counts are read from src/app/audio/mixTokens.ts (generated; plain JSON inside a TS const).
+// The manifest counts are read from src/app/audio/mixTokens.ts (generated).
 // The checks are in tools/audio-check-checks.mjs, the page code in tools/audio-check-page.mjs, the server in tools/audio-check-server.mjs.
 // env: PORT (5198), CHROME_PATH (default: the installed Chrome)
 // exit: 0 all checks pass; 1 a check failed; 2 software GL or no renderer; 3 build, server or port problem
@@ -34,18 +34,18 @@ const png = flag('png', '') ?? '';
 // ---- the manifest counts ----
 const tokens = readFileSync(path.resolve(import.meta.dirname, '../src/app/audio/mixTokens.ts'), 'utf8');
 const at = (/** @type {string} */ key) => {
-  const i = tokens.indexOf(`"${key}": {`);
+  const i = tokens.indexOf(` ${key}: {`);
   if (i === -1) {
     throw new Error(`no ${key} in mixTokens.ts`);
   }
   return i;
 };
 const field = (/** @type {string} */ name, /** @type {number} */ from) => {
-  const m = new RegExp(`"${name}": (\\d+)`, 'u').exec(tokens.slice(from));
+  const m = new RegExp(` ${name}: ([\\d_]+)`, 'u').exec(tokens.slice(from));
   if (m === null) {
     throw new Error(`no ${name} after ${String(from)}`);
   }
-  return Number(m[1]);
+  return Number((m[1] ?? '').replaceAll('_', ''));
 };
 const amb = {
   amb_room_city_loop: field('samples', at('amb_room_city_loop')),
