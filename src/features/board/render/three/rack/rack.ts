@@ -16,17 +16,18 @@ import { gearPlanOf } from './gearplan';
 import type * as gearstateTypes from './gearstate';
 import { gearState } from './gearstate';
 import { holdFrame, raysPass } from './hold';
-import { looks, settled } from './kit';
+import { settled } from './kit';
 import type * as kitTypes from './kit';
 import { HALF_GEAR } from './gearlist';
 import type * as gearTypes from './gearlist';
+import type * as wiresTypes from './lens/wires';
 import { BESIDE, RACK, RACKS, mm, rackHeight } from './plan';
 import type * as planTypes from './plan';
 import { isShut } from './poses';
 import type * as posesTypes from './poses';
 import { stand } from './seat';
 import type * as seatTypes from './seat';
-import { setShade, shadeOf, shaded } from './shade';
+import { setShade, shadeOf, shaded, shadedLooks } from './shade';
 import type * as shadeTypes from './shade';
 import type { Server, ServerFit } from './server';
 import { offState, runningState } from './state';
@@ -39,15 +40,6 @@ const FAR = 0.034,
 
 const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
   a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis && a.machine === b.machine;
-
-/** The rack's own materials, with its shade (`shade.ts`). */
-function shadedLooks(shade: shadeTypes.Shade): kitTypes.Looks {
-  const L = looks();
-  for (const m of Object.values(L)) {
-    shaded(m, shade);
-  }
-  return L;
-}
 
 export class Rack {
   readonly root = new Group();
@@ -106,6 +98,12 @@ export class Rack {
   /** The servers, from the foot up. */
   get servers(): Server[] {
     return this.seats.flatMap((s) => s.served?.server ?? []);
+  }
+
+  /** Its leads as they lie now, for an overlay that lights them (`lens/`). */
+  get wiring(): wiresTypes.Wiring | null {
+    const { gear } = this;
+    return gear && { plan: gear.plan, rev: `${gear.root.id}.${gear.cables.rev}`, wires: () => gear.cables.wires() };
   }
 
   /** The devices that stand in it, each by its lowest unit. */

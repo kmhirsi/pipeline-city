@@ -2,11 +2,22 @@
 // overlays from it. Pure data.
 import { COUNTS } from './poses';
 
-/** The overlay over an open server: none, or where the power goes, how hot each part is, how the air goes, what works. */
-type ServerOverlay = 'none' | 'power' | 'heat' | 'air' | 'activity';
+/** The overlay over an open server: none, or where the power goes, how hot each part is, how the air goes, what works, the way of the network's data. */
+type ServerOverlay = 'none' | 'power' | 'heat' | 'air' | 'activity' | 'net';
 
+/** What the game says a part takes (W). Without it the model works it out from the part's work (`drawOf`). */
+interface Drawn {
+  watts?: number;
+  /** There is no part in its place. */
+  empty?: boolean;
+}
+/** A part that failed stands still; one that is worn runs on, and dies soon. */
+interface Wears {
+  failed: boolean;
+  worn?: boolean;
+}
 /** A part that works (0 to 1) at a temperature. */
-interface Working {
+interface Working extends Drawn {
   work: number;
   tempC: number;
 }
@@ -17,12 +28,12 @@ export interface ServerState {
   find: boolean;
   /** Something needs a person: the health light blinks amber. */
   fault: boolean;
-  /** West to east: how fast (0 to 1), and whether it failed (it stands still). */
-  fans: readonly { speed: number; failed: boolean }[];
+  /** West to east: how fast (0 to 1). */
+  fans: readonly ({ speed: number } & Wears & Drawn)[];
   /** By bay. A bay that is empty has a caddy with no drive work. */
-  drives: readonly { work: number; failed: boolean }[];
+  drives: readonly ({ work: number } & Wears & Drawn)[];
   /** The lower one, the upper one. `live`: its cord brings mains. */
-  supplies: readonly { live: boolean; failed: boolean; watts: number }[];
+  supplies: readonly ({ live: boolean; watts: number; empty?: boolean } & Wears)[];
   cpus: readonly Working[];
   /** Each processor's four sticks as one. */
   memory: readonly Working[];
@@ -61,11 +72,11 @@ const takes = ([rest, more]: readonly [number, number], work: number): number =>
 export const drawOf = (s: ServerState): Record<'cpu' | 'memory' | 'card' | 'fan' | 'drive', number[]> => {
   const live = s.power === 'on';
   return {
-    cpu: s.cpus.map((c) => (live ? takes(WATTS.cpu, c.work) : 0)),
-    memory: s.memory.map((c) => (live ? takes(WATTS.memory, c.work) : 0)),
-    card: s.cards.map((c) => (live ? takes(WATTS.card, c.work) : 0)),
-    fan: s.fans.map((f) => (live && !f.failed ? takes(WATTS.fan, f.speed) : 0)),
-    drive: s.drives.map((x) => (live && !x.failed ? takes(WATTS.drive, x.work) : 0)),
+    cpu: s.cpus.map((c) => (live ? (c.watts ?? takes(WATTS.cpu, c.work)) : 0)),
+    memory: s.memory.map((c) => (live ? (c.watts ?? takes(WATTS.memory, c.work)) : 0)),
+    card: s.cards.map((c) => (live ? (c.watts ?? takes(WATTS.card, c.work)) : 0)),
+    fan: s.fans.map((f) => (live && !f.failed ? (f.watts ?? takes(WATTS.fan, f.speed)) : 0)),
+    drive: s.drives.map((x) => (live && !x.failed ? (x.watts ?? takes(WATTS.drive, x.work)) : 0)),
   };
 };
 /** What the supplies lose as heat: they draw this much more than they give. */

@@ -101,6 +101,13 @@ describe('the network of the rack in the snapshot', () => {
     expect(netOf(pc).router).toStrictEqual({ ports: 4, used: 2 });
   });
 
+  it('says whose each port is: a server has one for its data and one for its controller', () => {
+    const { pc, server } = pair(),
+      its = netOf(pc).switches[0]?.ports.filter((p) => p.machine === server.id);
+    expect(its).toHaveLength(2);
+    expect(its?.filter((p) => p.managed === true)).toHaveLength(1);
+  });
+
   it('is not there for one PC', () => {
     expect(netRig('ssd1').snapshot().rackNet).toBeUndefined();
   });

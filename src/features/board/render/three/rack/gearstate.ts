@@ -1,5 +1,5 @@
 // What the gear of a rack shows from what its servers do (docs/render/rack.md "The gear"): the switch's links, the strips' amperes, the battery supply's load.
-// Pure. The battery supply and the strips are the game's own (`RackPower`) where it says them; the switch is on as long as the rack stands.
+// Pure. The switch, the battery supply and the strips are the game's own (`RackPower`) where it says them.
 import { RACK_SWITCH, switchWatts } from '@/features/network/sim/rackswitch';
 import { ampsOf } from '@/features/site/sim/circuits';
 import type * as stateTypes from './gear/state';
@@ -13,11 +13,19 @@ const readOf = ({ power, cpus, supplies }: ServerState): { on: boolean; load: nu
   watts: supplies.reduce((n, s) => n + (s.live ? s.watts : 0), 0),
 });
 
-/** What the game says of a rack's power. */
-export type RackPower = Partial<Pick<stateTypes.GearState, 'battery' | 'strips'>>;
+/** What the game says of a rack's gear. */
+export type RackPower = Partial<stateTypes.GearState>;
 
 /** The network's port of the switch: its first cage. */
-const UPLINK = RACK_SWITCH.copper.ports;
+export const UPLINK = RACK_SWITCH.copper.ports;
+/** How many servers have ports. */
+export const WIRED = UPLINK / 3;
+/** The ports of the server `j` from the foot up, as its leads are laid (`jackOf`): its first network jack's, its second one's, its management's. */
+export const portsOf = (j: number): readonly [lan: number, second: number, managed: number] => [
+  3 * j + 2,
+  3 * j + 1,
+  3 * j,
+];
 
 const amps = (w: number): number => Math.round(ampsOf(w) * 10) / 10;
 
@@ -27,14 +35,14 @@ export function gearState(states: readonly ServerState[], free: boolean, power: 
     watts = servers.reduce((n, s) => n + s.watts, 0),
     load = servers.reduce((n, s) => n + (s.on ? s.load : 0), 0) / Math.max(1, servers.length),
     busy: Record<number, number> = { [UPLINK]: load };
-  // (three ports a server, as far as the switch has them: `WIRED`)
-  for (const [j, s] of servers.slice(0, UPLINK / 3).entries()) {
+  for (const [j, s] of servers.slice(0, WIRED).entries()) {
+    const [lan, second, managed] = portsOf(j);
     if (s.on) {
-      busy[j * 3] = s.load;
-      busy[j * 3 + 1] = s.load / 2;
+      busy[lan] = s.load;
+      busy[second] = s.load / 2;
     }
     // (the management's port is up while the server has power at all)
-    busy[j * 3 + 2] = 0;
+    busy[managed] = 0;
   }
   const own = switchWatts({ copper: Object.keys(busy).length - 1, cages: 1 }, load);
   return {

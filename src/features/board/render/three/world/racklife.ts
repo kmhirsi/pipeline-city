@@ -5,6 +5,7 @@ import { builtinTheme } from '@/core/render/theme';
 import { BakeQueue } from '@/core/render/three/artlod';
 import { ArtSet } from '../artset3d';
 import type * as chips3dTypes from '../chips3d';
+import { RackOverlays } from '../rack/lens/overlays';
 import type * as nearTypes from '../rack/near';
 import type * as serverTypes from '../rack/server';
 import { ServerDies } from '../rack/serverdies';
@@ -23,6 +24,7 @@ export interface LifeStep extends chips3dTypes.FrameStep {
 export class RackLife {
   /** What each server is built with. */
   readonly fit: serverTypes.ServerFit;
+  readonly overlays = new RackOverlays();
   private readonly bakes = new BakeQueue();
   private readonly art = new ArtSet(this.bakes);
   private readonly programs: RackPrograms;
@@ -36,6 +38,11 @@ export class RackLife {
   /** The zoom at the processor in view, for the game's pace (0: none is near). */
   get zoom(): number {
     return this.live?.server.zoom ?? 0;
+  }
+
+  /** The id of the part of a die of the server in view under the screen point; null: none is there. */
+  hitAt(...at: Parameters<chips3dTypes.Chips3D['hitAt']>): string | null {
+    return this.live?.dies.chips.hitAt(...at) ?? null;
   }
 
   /** Per frame, after the racks' own (`Rack.see`). `seen`: null while no server in the picture is the one in view. */
@@ -59,6 +66,7 @@ export class RackLife {
   dispose(): void {
     this.live?.dies.dispose();
     this.live = null;
+    this.overlays.dispose();
     this.art.dispose();
   }
 }

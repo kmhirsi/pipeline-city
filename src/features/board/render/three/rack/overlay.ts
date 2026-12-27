@@ -112,13 +112,16 @@ function glowOf(skin: PartSkin, { kind, k }: Glows, s: stateTypes.ServerState): 
   }
 }
 
+/** The overlays that are lines. */
+const LIT = ['power', 'activity', 'net'] as const;
+
 /** The overlays of one server. Made when the first is asked for over an open server. */
 export class Overlay {
   /** In the server's frame. */
   readonly root = new Group();
   private readonly skins: { skin: PartSkin; part: Glows }[] = [];
-  private readonly lines: Record<'power' | 'activity', Lines>;
-  private readonly light = { power: 0, activity: 0, air: 0 };
+  private readonly lines: Record<(typeof LIT)[number], Lines>;
+  private readonly light = { power: 0, activity: 0, net: 0, air: 0 };
   private readonly air: ServerAir;
   private readonly ribbons: Ribbons;
   private state: stateTypes.ServerState | null = null;
@@ -126,10 +129,16 @@ export class Overlay {
 
   constructor(chassis: planTypes.Chassis, parts: readonly Glows[]) {
     this.root.name = 'server overlay';
-    this.lines = { power: new Lines(powerRuns(chassis)), activity: new Lines(dataRuns(chassis)) };
+    const data = dataRuns(chassis);
+    this.lines = {
+      power: new Lines(powerRuns(chassis)),
+      activity: new Lines(data),
+      // (the network's data: from the jacks and the cards)
+      net: new Lines(data.filter((r) => r.id === 'riser' || r.id.startsWith('jack'))),
+    };
     this.air = new ServerAir(chassis.d);
     this.ribbons = new Ribbons(this.air);
-    this.root.add(this.lines.power.flows.mesh, this.lines.activity.flows.mesh, this.ribbons.mesh);
+    this.root.add(...LIT.map((name) => this.lines[name].flows.mesh), this.ribbons.mesh);
     for (const part of parts) {
       this.add(part);
     }
@@ -155,8 +164,9 @@ export class Overlay {
 
   set(s: stateTypes.ServerState): void {
     this.state = s;
-    this.lines.power.set(s);
-    this.lines.activity.set(s);
+    for (const name of LIT) {
+      this.lines[name].set(s);
+    }
     for (const { skin, part } of this.skins) {
       glowOf(skin, part, s);
     }
@@ -169,7 +179,7 @@ export class Overlay {
       return;
     }
     this.dt += dt;
-    for (const name of ['power', 'activity', 'air'] as const) {
+    for (const name of [...LIT, 'air'] as const) {
       const want = s.overlay === name ? 1 : 0;
       light[name] = Math.max(0, Math.min(1, light[name] + Math.sign(want - light[name]) * (dt / FADE)));
     }
@@ -186,7 +196,7 @@ export class Overlay {
     const { light, dt } = this,
       clock = performance.now() / 1000;
     this.dt = 0;
-    for (const name of ['power', 'activity'] as const) {
+    for (const name of LIT) {
       const { flows } = this.lines[name];
       flows.mesh.visible = light[name] > 0;
       if (flows.mesh.visible) {
@@ -200,8 +210,9 @@ export class Overlay {
   }
 
   dispose(): void {
-    this.lines.power.flows.dispose();
-    this.lines.activity.flows.dispose();
+    for (const name of LIT) {
+      this.lines[name].flows.dispose();
+    }
     this.ribbons.dispose();
   }
 }

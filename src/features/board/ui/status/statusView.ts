@@ -1,10 +1,11 @@
 // When the Status overlay shows.
 import { computed } from '@preact/signals';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
+import { inView, machinesView } from '@/app/machinesView';
 import { statusOverlay } from '@/app/statusOverlay';
 import { leaving } from '@/app/store';
 import { buildOpen, galleryOpen, gameMenuOpen, settingsOpen } from '@/core/ui/state';
-import { viewStep } from '../viewStepNow';
+import { rackStep, viewStep } from '../viewStepNow';
 
 /** One of the exclusive overlays is on: it owns the screen. */
 const lensOn = (): boolean => powerLens.value || airflowLens.value || networkLens.value;
@@ -12,15 +13,21 @@ const lensOn = (): boolean => powerLens.value || airflowLens.value || networkLen
 export const covered = (): boolean =>
   gameMenuOpen.value || settingsOpen.value || galleryOpen.value || buildOpen.value || leaving.value;
 
+/** The world id of the rack that the machine in view stands in; null: it is a PC. */
+export const rackInView = computed<string | null>(() => {
+  const rack = machinesView.value.machines.find((m) => m.id === inView.value)?.rack;
+  return rack ? `rack.${rack.id}` : null;
+});
+
 /** The list of the USB keys goes with the Status switch alone: the Performance overlay brings the tag, not the keys. */
 export const keysShow = (): boolean => statusOverlay.value;
 
 /**
  * The view the overlay shows in, or null while it hides: switched off, under another overlay or a screen, or too close to the board. The Performance
- * overlay has its line on the tag in the room, so there it brings the tag with it.
+ * overlay has its line on the tag in the room, so there it brings the tag with it. A server's near view is the one of its rack.
  */
 export const statusView = computed<'room' | 'case' | null>(() => {
-  const step = viewStep.value,
+  const step = rackInView.value !== null && rackStep.value === 'here' ? 'case' : viewStep.value,
     wanted = statusOverlay.value || (performanceLens.value && step === 'room');
   return wanted && !lensOn() && !covered() && (step === 'room' || step === 'case') ? step : null;
 });

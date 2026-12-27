@@ -7,7 +7,7 @@ import { openMachine } from '@/core/ui/state';
 import type { Alert } from '../../sim/alerts/types';
 import { alertId } from '../../sim/alerts/words';
 import { pickAlert } from '../alerts/pickAlert';
-import { warningsPlace } from './statusPlace';
+import { hangPlace, warningsPlace } from './statusPlace';
 import * as follow from './useFollow';
 
 /** More lines than this are folded into one that opens the Machine panel. */
@@ -62,9 +62,11 @@ export function PcWarnings({ warnings, anchor, near }: PcWarningsProps): JSX.Ele
   const place = useMemo<follow.Place>(
     () => (size, room) => {
       const at = follow.shownRect(anchor),
+        tag = follow.placedBox('st-tag'),
         // (the case view is about the PC: there the warnings may stand over the monitor, as they always show)
         monitor = near ? null : follow.shownRect('monitor'),
-        to = at ? warningsPlace(at, size, { ...room, tag: follow.placedBox('st-tag'), monitor }) : null;
+        hangs = anchor.startsWith('rack.') ? hangPlace(tag, size, room) : null,
+        to = hangs ?? (at ? warningsPlace(at, size, { ...room, tag, monitor }) : null);
       if (to && at) {
         // (the tip opens away from the case, or under its line when the screen ends there or the box is over the case: beside it is the monitor)
         const right = to.x >= at.x + at.w,

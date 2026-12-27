@@ -1670,6 +1670,7 @@ boardplan
 boardparts
 cardonriser
 rackprograms
+racklens
 racklife
 CPLD
 gearplan
@@ -1677,6 +1678,8 @@ gearstate
 rackleads
 rackroll
 rackpower
+rackseen
+rackwork
 aircon
 armlead
 netplugs
@@ -1686,4 +1689,5 @@ testbends
 chipdies
 cpudie
 serverdies
+serverparts
 memlight

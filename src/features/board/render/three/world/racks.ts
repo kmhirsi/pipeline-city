@@ -4,7 +4,6 @@
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { machinesView } from '@/app/machinesView';
-import { snapshot } from '@/app/store';
 import { NO_RACKS } from '@/features/room/render/three/backwall/backwall';
 import type * as backwallTypes from '@/features/room/render/three/backwall/backwall';
 import { RACK_PLACE, rackBlocks } from '@/features/room/render/three/backwall/plan';
@@ -12,18 +11,19 @@ import { FLOOR_Y, FRONT_Z, RACK_SPOT, eyeBlocks } from '@/features/room/render/t
 import type { FrameStep } from '../chips3d';
 import type { Gear } from '../rack/gearlist';
 import type { GearPlan } from '../rack/gear/layout';
+import type { LitRack } from '../rack/lens/overlays';
+import type { RackNow } from '../rack/lens/words';
 import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
-import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as racklifeTypes from './racklife';
 import type * as rackmodelsTypes from './rackmodels';
-import { powerOf, stateOf } from './rackpower';
 import { rollPlace, rollStep } from './rackroll';
 import type * as rackrollTypes from './rackroll';
-import { serverInView } from './serverview';
+import { seenIn } from './rackseen';
+import { lensMode, showWork } from './rackwork';
 import type { OrbitView } from './types';
 import type { Core, World } from './world';
 
@@ -78,6 +78,8 @@ export interface Racks {
   life: racklifeTypes.RackLife | null;
   /** What each server did when it last showed it (`showWork`), and when the racks last moved (s). */
   nowKeys: Map<string, string>;
+  /** What the overlay that is on says of each rack; null: none is on. */
+  now: Record<RackId, RackNow | null>;
   last: number;
   /** The half rack's way out from under the desk. */
   roll: rackrollTypes.Roll;
@@ -100,6 +102,7 @@ export const newRacks = (): Racks => ({
   models: null,
   life: null,
   nowKeys: new Map(),
+  now: { half: null, full: null },
   last: 0,
   roll: { u: 0, to: 0 },
 });
@@ -205,49 +208,32 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   setRoom(c);
 }
 
-/** The servers of a rack's list, from the foot up. */
-const serversOf = ({ lists }: Racks, id: RackId): Gear[] =>
-  (lists[id] ?? []).filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);
-
-/** The server in view and its snapshot; null: a PC is in view, or its rack does not stand yet. */
-function seenIn(racks: Racks): racklifeTypes.Seen | null {
-  if (racks.lists.live) {
-    return racks.lists.live();
-  }
-  const m = serverInView();
-  if (!m?.rack) {
-    return null;
-  }
-  const { id } = m.rack,
-    server = racks[id]?.servers[serversOf(racks, id).findIndex((g) => g.machine === m.id)];
-  return server ? { server, s: snapshot.peek() } : null;
-}
-
-/** The servers and the gear show what the game's machines do. */
-function showWork(racks: Racks, machines: readonly MachineSummary[]): void {
-  const { models } = racks;
-  for (const id of RACK_IDS) {
-    const power = powerOf(id),
-      dead = JSON.stringify([power.strips?.a.tripped, power.strips?.b.tripped]);
-    racks[id]?.feed(power);
-    for (const [k, { machine }] of models ? serversOf(racks, id).entries() : []) {
-      const m = machines.find((x) => x.id === machine),
-        key = `${id} ${k}`,
-        now = m
-          ? `${m.id} ${m.powered} ${Math.round(m.load * 10)} ${Math.round(m.wallW / 5)} ${dead}`
-          : `${machine ?? 'dev'}`;
-      if (models && racks.nowKeys.get(key) !== now) {
-        racks.nowKeys.set(key, now);
-        racks[id]?.show(k, machine === undefined || m ? stateOf(m, power, models) : models.offState());
-      }
-    }
-  }
-}
-
 /** Does the camera see this rack? */
 function inSight(rack: Rack, cam: threeTypes.PerspectiveCamera): boolean {
   SIGHT.setFromProjectionMatrix(INTO.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   return SIGHT.intersectsBox(rack.bounds(BOX));
+}
+
+/** The processors in view at work, and the overlay that is on, for the racks in the picture. */
+function lifeStep(
+  w: World,
+  life: racklifeTypes.RackLife,
+  { step, shown }: { step: FrameStep; shown: LitRack[] },
+): void {
+  const { stage, held, live, cam } = w,
+    view = { cam: stage.camera, H: stage.H },
+    seen = seenIn(held.racks);
+  if (shown.length > 0) {
+    life.frame(view, seen, { ...step, level: live.chips.live });
+  }
+  life.overlays.frame(view, {
+    // (the menu's machine is no part of the game)
+    mode: cam.menu ? null : lensMode(),
+    racks: shown,
+    mine: seen?.server ?? null,
+    dt: step.dt,
+    dom: stage.canvas,
+  });
 }
 
 /** A frame of the racks at the background's clock `t` (seconds): their places in a new room, their lights and fans, their detail by the zoom, and the processors in view at the game's pace (`step`). */
@@ -276,11 +262,11 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
   }
-  let inPicture = false;
+  const shown: LitRack[] = [];
   for (const id of RACK_IDS) {
     const rack = racks[id];
     if (rack && inSight(rack, stage.camera)) {
-      inPicture = true;
+      shown.push({ rack, now: racks.now[id] });
       rack.frame(dt);
       rack.see(stage.camera, stage.H);
       if (beat !== racks.beat) {
@@ -289,7 +275,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
     }
   }
   racks.beat = beat;
-  if (inPicture) {
-    racks.life?.frame({ cam: stage.camera, H: stage.H }, seenIn(racks), { ...step, level: w.live.chips.live });
+  if (racks.life) {
+    lifeStep(w, racks.life, { step, shown });
   }
 }

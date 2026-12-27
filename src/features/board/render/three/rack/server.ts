@@ -77,7 +77,7 @@ export class Server {
 
   constructor(
     private readonly L: kitTypes.Looks,
-    private readonly plan: planTypes.Chassis,
+    readonly plan: planTypes.Chassis,
     private readonly fit: ServerFit = {},
   ) {
     const { shell, brackets } = shellOf(L, plan, fit.cards ?? []);

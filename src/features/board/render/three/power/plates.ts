@@ -8,8 +8,19 @@ const noPick = (): void => {
   // nothing to hit
 };
 
+/** How much light lies over the whole of a plate, and how wide its bright edge is (a part of its half height). */
+export interface PlateLook {
+  fill: number;
+  edge: number;
+}
+const PLATE_LOOK: PlateLook = { fill: 1, edge: 0.1 };
+
 /** The plates' material: with `depthTest` a part in front hides a plate, without it the plate shows through everything. */
-function nodeMaterial(depthTest: boolean, strength: number, uClock: { value: number }): THREE.ShaderMaterial {
+function nodeMaterial(
+  depthTest: boolean,
+  strength: number,
+  { clock, fill, edge }: PlateLook & { clock: { value: number } },
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: NODE_VERT,
     fragmentShader: NODE_FRAG,
@@ -19,7 +30,7 @@ function nodeMaterial(depthTest: boolean, strength: number, uClock: { value: num
     blending: THREE.AdditiveBlending,
     toneMapped: false,
     side: THREE.DoubleSide,
-    uniforms: { uClock, uStrength: { value: strength } },
+    uniforms: { uClock: clock, uStrength: { value: strength }, uFill: { value: fill }, uEdge: { value: edge } },
   });
 }
 
@@ -35,11 +46,12 @@ export class Nodes {
   private readonly mat: THREE.ShaderMaterial;
   /** The same plates through everything, dim: a hub that stands behind a drive cage or a card is still where it is (as the runs behind the tray are drawn dim). */
   private readonly hiddenMat: THREE.ShaderMaterial;
+  private readonly hidden: THREE.Mesh;
   private readonly look: Float32Array;
   private readonly attr: THREE.InstancedBufferAttribute;
   private readonly n: number;
 
-  constructor(shape: PowerShape) {
+  constructor(shape: PowerShape, { fill, edge }: PlateLook = PLATE_LOOK) {
     const n = shape.nodes.length,
       at = new Float32Array(3 * n),
       ex = new Float32Array(3 * n),
@@ -62,14 +74,15 @@ export class Nodes {
     this.attr = new THREE.InstancedBufferAttribute(this.look, 4);
     this.geo.setAttribute('iLook', this.attr);
     this.geo.instanceCount = n;
-    this.mat = nodeMaterial(true, STRENGTH, this.clock);
+    this.mat = nodeMaterial(true, STRENGTH, { clock: this.clock, fill, edge });
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1001;
     this.mesh.raycast = noPick;
     this.mesh.visible = n > 0;
-    this.hiddenMat = nodeMaterial(false, STRENGTH * HIDDEN_PLATE, this.clock);
-    const hidden = new THREE.Mesh(this.geo, this.hiddenMat);
+    this.hiddenMat = nodeMaterial(false, STRENGTH * HIDDEN_PLATE, { clock: this.clock, fill, edge });
+    this.hidden = new THREE.Mesh(this.geo, this.hiddenMat);
+    const { hidden } = this;
     hidden.frustumCulled = false;
     hidden.renderOrder = 1000;
     hidden.raycast = noPick;
@@ -83,6 +96,11 @@ export class Nodes {
       this.look[4 * k + 2] = draw.nodeState[k] ?? 0;
     }
     this.attr.needsUpdate = true;
+  }
+
+  /** Do they shine through what stands in front of them? */
+  through(on: boolean): void {
+    this.hidden.visible = on && this.n > 0;
   }
 
   frame(clock: number): void {
