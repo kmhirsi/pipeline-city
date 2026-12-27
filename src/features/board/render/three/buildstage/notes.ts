@@ -1,5 +1,6 @@
 // The hint line and the step log: what the stage says it does, a refusal, the alerts of the machine.
 import { signal } from '@preact/signals';
+import { playCue } from '@/app/audio/engine';
 import type { Shown } from '@/features/board/sim/buildspecs';
 import { machineAlerts } from '@/features/board/sim/alerts/alerts';
 import { newAlerts } from '@/features/board/sim/alerts/track';
@@ -31,8 +32,9 @@ export abstract class StageNotes extends StagePrograms {
     this.status.value = { ...st, log: [...st.log.slice(-39), line] };
   }
 
-  /** A refusal goes in the log like any step, and is raised for the hint line too (the player does not see the log). */
+  /** A refusal goes in the log like any step, is raised for the hint line too (the player does not see the log), and sounds as the game's refusals do. */
   protected refuse(line: string): void {
+    playCue('ui_error');
     this.note(line);
     this.session?.refuse(line);
     this.holdRefusal();

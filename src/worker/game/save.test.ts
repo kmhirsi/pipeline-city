@@ -240,6 +240,19 @@ describe('save/load v2', () => {
     expect(b.completed).toBeGreaterThan(a.completed);
   });
 
+  it('loads a save from before the pay rule: the money, the level and the parts stay, and a picture that waits is refused without a card', () => {
+    const old = json(new Game({ seed: 4, preassembled: true, startLevel: 10 }).toSave());
+    old.money = 821_062;
+    old.tray = [{ id: 90, template: 'gpu.render', cls: 'gpu', seed: 5, scale: 4, arrival: 0, deadline: 160 }];
+    const g = Game.fromSave(old);
+    const s = g.snapshot();
+    expect(s.money).toBe(821_062);
+    expect(s.level.level).toBe(10);
+    expect(s.devices.map((d) => d.spec)).toStrictEqual(old.board.devices.map((d) => d.spec));
+    expect(s.tray[0]).toMatchObject({ cls: 'gpu', runnable: false });
+    expect(g.trayKeyIds()).toStrictEqual([]);
+  });
+
   it('keeps a bought-but-uninstalled board and the installed one', () => {
     const a = new Game({ seed: 2, preassembled: true, economy: { baseDemandPerTick: 0.2, levelGating: false } });
     a.money = 500;

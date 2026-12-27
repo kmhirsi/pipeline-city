@@ -650,6 +650,15 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   text-transform: uppercase;
 }
 
+/* A phone: the button is a square, and the line under the bar has the word (`.pause-note`). */
+@media (width <= 48em), (height <= 37.5em) and (orientation: landscape) {
+  .pp-state,
+  .pn-more,
+  .pause-note > .k-kbd {
+    display: none;
+  }
+}
+
 /* (while paused, the lit step is the speed the game goes back to: marked, not lit) */
 :where(.speedctl.stopped) .k-seg > button.on {
   background: var(--k-cell);
@@ -710,6 +719,17 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 .k-toast > .ico {
   flex: none;
   color: var(--k-ink-3);
+}
+
+/* The player's own pause: amber as the word in the clock tab, and no dim scene. */
+.pause-note {
+  --cl: rgb(255 194 71 / 60%);
+  --frame: rgb(255 194 71 / 60%);
+}
+
+.pause-note > .ico,
+.pause-note b {
+  color: var(--c-warn);
 }
 
 /* A refused action and a hint decide what the player does next: 1 rem text on the solid plate. */
@@ -1313,7 +1333,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   align-items: stretch;
   justify-content: center;
   padding: calc(var(--k-tab-h) + 2.7rem) 1.5rem calc(var(--k-dock-h) + 1.2rem);
-  background: rgb(3 5 9 / 62%);
+  background: var(--k-dim);
   backdrop-filter: none;
 }
 
@@ -3120,7 +3140,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--k-ink-3);
 }
 
-/* The welcome's Next and the last card's Got it: a square cyan button, not the old round pill. */
+/* The last card's Got it: a square cyan button, not the old round pill. */
 .tut .pactions > .primary {
   min-height: 2.099rem;
   padding: 0 1.111rem;
@@ -3163,6 +3183,370 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   border-radius: 0;
   background: var(--k-plate-solid);
   color: var(--k-ink-2);
+}
+
+/* A new step at the side: the card's frame lights once, so the eye finds it. */
+.tut-new {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-shadow: inset 0 0 0 0.123rem var(--k-cyan);
+  opacity: 0;
+  pointer-events: none;
+  animation: tut-new var(--d-loop-slow) ease-out;
+}
+
+@keyframes tut-new {
+  0%,
+  40% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- A message that holds the clock (kit/Held.tsx; docs/UI.md, "What pauses the game") ---------- */
+
+/* The layer stands over every window and every tab: a held game always shows its reason. Only Settings (z 90) goes above it. */
+.held {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  animation: fade-in var(--d-trace) ease backwards;
+}
+
+#hud > .held {
+  pointer-events: none;
+}
+
+.held[data-at='stats'],
+.held[data-at='level'] {
+  padding-top: calc(var(--tabs-h, 4.2rem) + 1.1rem);
+}
+
+.held[data-at='stats'] {
+  place-items: start;
+}
+
+.held[data-at='level'] {
+  place-items: start center;
+}
+
+/* The dim: flat, no blur. The tutorial cuts a hole for the thing its card speaks of (`drawHole`): it stays lit, and a press goes through. */
+.held-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--k-dim);
+  pointer-events: auto;
+}
+
+.held-dim[data-hole]:not([data-hole='']) {
+  --pad: 0.37rem;
+  --cut: 0rem;
+  --cut-t: 0rem;
+  --l: calc(var(--hole-l) - var(--pad));
+  --t: calc(var(--hole-t) - var(--pad));
+  --r: calc(var(--hole-r) + var(--pad));
+  --b: calc(var(--hole-b) + var(--pad));
+
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--l) calc(var(--t) + var(--cut-t)),
+    calc(var(--l) + var(--cut-t)) var(--t),
+    calc(var(--r) - var(--cut-t)) var(--t),
+    var(--r) calc(var(--t) + var(--cut-t)),
+    var(--r) calc(var(--b) - var(--cut)),
+    calc(var(--r) - var(--cut)) var(--b),
+    calc(var(--l) + var(--cut)) var(--b),
+    var(--l) calc(var(--b) - var(--cut)),
+    var(--l) calc(var(--t) + var(--cut-t))
+  );
+}
+
+/* (a whole tab of the bar: the hole has the tab's own shape, so no bright scene shows round it) */
+.held-dim.plate[data-hole]:not([data-hole='']) {
+  --pad: 0rem;
+  --cut: var(--k-cut);
+}
+
+.held .held-card {
+  --tl: var(--k-cut-lg);
+  --tr: 0px;
+  --br: var(--k-cut-lg);
+  --bl: 0px;
+  --el: 1px;
+  --fill: var(--k-plate-solid);
+
+  position: relative;
+  inset: auto;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  width: 34rem;
+  max-width: 100%;
+  max-height: 100%;
+  clip-path: none;
+  background: none;
+  pointer-events: auto;
+  animation: pop-in var(--d-trace) ease both;
+}
+
+.held:is([data-at='stats'], [data-at='level']) .held-card {
+  width: 29rem;
+}
+
+/* "Game paused until you press Got it": amber, as the word in the clock tab. */
+.held-tag {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.494rem;
+  margin: 0;
+  padding: 0.741rem 1.605rem 0.679rem;
+  border-bottom: 1px solid rgb(255 194 71 / 32%);
+  font: 400 0.926rem/1.2 var(--f-sans);
+  color: var(--c-warn);
+}
+
+.held-word {
+  font-weight: 600;
+}
+
+.held-tag > .ico {
+  flex: none;
+}
+
+.held .tut-in {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.111rem 1.605rem 0.37rem;
+}
+
+.held .ptitle {
+  font-size: 1.852rem;
+}
+
+.held .dlg {
+  padding-right: 0;
+  font-size: 1.049rem;
+  color: var(--k-ink);
+}
+
+.held .dlg:hover:not(:disabled) {
+  background: none;
+}
+
+/* (the whole text is one page: there is nothing to turn to) */
+.held .dlg-arrow {
+  display: none;
+}
+
+.held .held-card > :is(.pactions, .lvl-actions) {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 0.741rem;
+  margin: 0;
+  padding: 0.864rem 1.605rem 1.235rem;
+}
+
+.held button.primary {
+  min-width: 8rem;
+}
+
+/* The level-up: the same frame, centred, with the level in violet as in the level tab. */
+.held .lvl-card {
+  align-items: center;
+  text-align: center;
+  color: var(--k-ink);
+}
+
+.lvl-card > .held-tag {
+  box-sizing: border-box;
+  align-self: stretch;
+  justify-content: center;
+}
+
+.lvl-hero {
+  flex: none;
+  margin-top: 1.481rem;
+}
+
+.lvl-big {
+  display: grid;
+  place-items: center;
+  min-width: 4.938rem;
+  height: 4.938rem;
+  padding: 0 0.6rem;
+  box-sizing: border-box;
+  background: var(--k-violet);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--k-cut)), calc(100% - var(--k-cut)) 100%, 0 100%);
+  font: 600 3.333rem/1 var(--f-cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--k-violet-ink);
+  animation: lvl-big-in var(--d-long) cubic-bezier(0.2, 1.4, 0.3, 1) var(--d-med) both;
+}
+
+.lvl-eyebrow,
+.lvl-unl {
+  font: 600 0.864rem/1.2 var(--f-cond);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lvl-eyebrow {
+  margin-top: 0.988rem;
+  color: var(--k-violet);
+}
+
+.lvl-name-big {
+  margin-top: 0.247rem;
+  font: 600 var(--t-xl) / 1.1 var(--f-cond);
+  overflow-wrap: anywhere;
+  animation: fade-in var(--d-slow) ease var(--d-slow) both;
+}
+
+.lvl-unl {
+  margin-top: 1.235rem;
+  color: var(--k-ink-3);
+  animation: fade-in var(--d-slow) ease var(--d-long) both;
+}
+
+.lvl-card .lvl-unlocks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.741rem 1.235rem;
+  min-height: 0;
+  max-width: 100%;
+  overflow-y: auto;
+  margin-top: 0.617rem;
+  padding: 0 1.605rem;
+}
+
+.lvl-card .lvl-unlocks .ut {
+  width: 7.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.864rem;
+  color: var(--k-ink-2);
+}
+
+.lvl-pop {
+  animation: lvl-pop var(--d-slow) cubic-bezier(0.2, 1.3, 0.3, 1) both;
+}
+
+.held .lvl-card > .lvl-actions {
+  box-sizing: border-box;
+  align-self: stretch;
+  justify-content: space-between;
+  padding-top: 1.481rem;
+}
+
+/* (a small window: the level tab hangs under the bar, with four cut corners) */
+@media (width <= 88em) {
+  .held-dim.plate[data-hole]:not([data-hole='']) {
+    --cut-t: var(--k-cut);
+  }
+}
+
+@media (pointer: coarse) {
+  .held .k-btn {
+    height: 2.963rem;
+  }
+}
+
+/* A phone: the card takes the width, under the bar or over the dock. The dock's row is the target of the welcome. */
+@media (width <= 48em), (aspect-ratio <= 3/4) {
+  .held {
+    padding: 0.741rem;
+  }
+
+  .held[data-at='dock'] {
+    place-items: end center;
+    padding-bottom: calc(var(--k-dock-h) + 1.6rem);
+  }
+
+  .held .held-tag,
+  .held .tut-in,
+  .held .held-card > :is(.pactions, .lvl-actions) {
+    padding-right: 1.111rem;
+    padding-left: 1.111rem;
+  }
+
+  /* The open shelf takes the bottom, where the step's card stands: the card goes up, under the bar. */
+  #hud:has(.inv:not(.away)) .tut:not(.held-card) {
+    --br: var(--k-cut);
+    --tr: 0px;
+
+    top: calc(var(--tabs-h, 3.2rem) + 0.37rem);
+    bottom: auto;
+    background: var(--k-plate-solid);
+  }
+}
+
+/* A phone on its side: less air, and the unlocks keep one row. */
+@media (height <= 37.5em) and (orientation: landscape) {
+  .held {
+    padding: 0.494rem;
+  }
+
+  /* (over the dock, whose Parts button is what the card asks for; the note about the staged bar goes) */
+  .held[data-at='dock'] {
+    place-items: end center;
+    padding-bottom: calc(var(--k-dock-h) + 0.37rem);
+  }
+
+  .held .tut-stage {
+    display: none;
+  }
+
+  .held .ptitle {
+    margin: 0 0 0.37rem;
+    font-size: 1.481rem;
+  }
+
+  .held .held-tag {
+    padding-top: 0.494rem;
+    padding-bottom: 0.432rem;
+  }
+
+  .held .tut-in {
+    padding-top: 0.617rem;
+  }
+
+  .held .held-card > :is(.pactions, .lvl-actions) {
+    padding-top: 0.494rem;
+    padding-bottom: 0.741rem;
+  }
+
+  .lvl-hero {
+    margin-top: 0.617rem;
+  }
+
+  .lvl-big {
+    min-width: 3.2rem;
+    height: 3.2rem;
+    font-size: 2.2rem;
+  }
+
+  .lvl-eyebrow,
+  .lvl-unl {
+    margin-top: 0.494rem;
+  }
 }
 
 /* ---------- What hides, and when ---------- */

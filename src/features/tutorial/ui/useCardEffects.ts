@@ -1,9 +1,10 @@
 // The side effects of the tutorial card: the "done" pill, the stuck tip, the highlight and the inventory, the staged
 // HUD and the pause (see useTutorialCard.ts).
 
+import { effect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { highlight } from '@/app/interaction';
-import { inventoryOpen, pauseForTutorialPopup } from '@/core/ui/state';
+import { ackStep, inventoryOpen, milestones, pauseForTutorialPopup, startTutorial } from '@/core/ui/state';
 import type * as interaction from '@/app/interaction';
 import type { StepDef } from './tutorialTypes';
 
@@ -92,6 +93,41 @@ export function useStagedHud(welcomeNow: boolean): void {
     hud?.classList.add('staged');
     return () => hud?.classList.remove('staged');
   }, [welcomeNow]);
+}
+
+/** Calls `answer` when `isOpen` turns true while `on`. What was open before is no answer. */
+function useOpened(on: boolean, isOpen: () => boolean, answer: () => void): void {
+  useEffect(() => {
+    let was = true;
+    const stop = on
+      ? effect(() => {
+          const open = isOpen();
+          if (open && !was) {
+            answer();
+          }
+          was = open;
+        })
+      : null;
+    return () => {
+      stop?.();
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- `isOpen` and `answer` are fixed by the caller: only a new step watches again
+  }, [on]);
+}
+
+/**
+ * What a card that holds the clock speaks of stays lit, and the player may press it: Parts on the welcome, the level on the level step. That is
+ * an answer to the card, as its button is: else the card would stay up over what they opened, and the clock would stay held.
+ */
+export function useAnswerByPress(stepId: string | null): void {
+  useOpened(stepId === 'welcome', () => inventoryOpen.value, startTutorial);
+  useOpened(
+    stepId === 'level',
+    () => milestones.value !== null,
+    () => {
+      ackStep('level');
+    },
+  );
 }
 
 /** A tutorial popup holds the game, like the level-up. */

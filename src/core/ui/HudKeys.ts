@@ -23,7 +23,7 @@ export function PauseKey(): null {
       if (typing(e)) {
         return false;
       }
-      return !document.querySelector('.modal-back, .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings');
+      return !document.querySelector('.modal-back, .held, .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings');
     };
     const down = (e: KeyboardEvent) => {
       if (!mine(e)) {
@@ -51,7 +51,7 @@ export function PauseKey(): null {
       globalThis.window.removeEventListener('keyup', up);
     };
   }, []);
-  // (no pause pill: the speed rail shows the paused state)
+  // (the player's own pause shows in the lane under the level: Hud.tsx `PausedNote`)
   return null;
 }
 
@@ -93,9 +93,12 @@ export function MenuKeys(): null {
   return null;
 }
 
-/** A screen that covers the game (a dialog, the menu, Settings): the dock's keys wait. A window of the dock (`.k-win-back`) does not count: a digit switches it. */
+/**
+ * A screen that covers the game (a dialog, the menu, Settings, a message that holds the clock): the dock's keys wait. A window of the dock
+ * (`.k-win-back`) does not count: a digit switches it. The tutorial's welcome does not count either: it asks for the Parts key.
+ */
 const COVERED =
-  '.modal-back:not(.k-win-back), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
+  '.modal-back:not(.k-win-back), .held:not([data-at="dock"]), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
 
 /** The digits 1 to 6 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac, Laptop): each button carries its digit in `data-key`. */
 export function DockKeys(): null {

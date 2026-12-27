@@ -45,6 +45,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/cpu/sim/multicore/preempt.test.ts',
   'src/features/cpu/sim/multicore/smp3.test.ts',
   'src/features/cpu/sim/multicore/threads4.test.ts',
+  'src/features/economy/sim/jobTicks.test.ts',
   'src/features/economy/sim/levels.test.ts',
   'src/features/economy/sim/patience.test.ts',
   'src/features/economy/sim/retire.test.ts',

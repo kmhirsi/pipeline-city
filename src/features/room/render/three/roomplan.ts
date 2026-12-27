@@ -100,6 +100,16 @@ export const SCONCE = { z: 43_300, y: FLOOR_Y - 31_800 } as const;
  * through the seat). No further west: its back would hide the lantern on the bench.
  */
 export const CHAIR_AT = { dx: -7150, out: 6400, turn: -1.65 } as const;
+/**
+ * The laptop's place (`laptop/plan.ts` derives all else of it: the camera's view of its screen, its cord): its body's middle `dx` from the
+ * monitor's and `z` out of the wall, turned by `turn` toward the chair before the monitor. The west end of the desk, in the desk lamp's pool:
+ * west enough that its lid ends before the monitor's west edge in the room's view, clear of the keyboard's mat and of the lamp's base.
+ */
+export const LAPTOP_AT = { dx: -8560, z: 7300, turn: 0.5 } as const;
+/** While the laptop is there: how much the felt mat gives it at its west end, and the desk lamp's elbow from its base (west and up): west of the lid, or its arm would seem to grow out of the lid. */
+export const LAPTOP_ROOM = { mat: 400, elbow: { x: -2700, y: -6000 } } as const;
+/** The notebook's place while the laptop has its own: `dx` from the monitor's middle, `z` out of the wall, its turn, and its size (A5). */
+export const NOTEBOOK_ASIDE = { dx: 5600, z: 10_400, turn: 1.53, k: 0.84 } as const;
 /** The rug beside the bed, under its west side (clear of the desk chair's castors), and its thickness. */
 export const RUG = { x0: -8000, x1: 27_000, z0: 15_000, z1: 41_000, h: 300 };
 /** Is the floor point (x, z) on the rug? (A thing standing there stands on its top.) */

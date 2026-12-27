@@ -86,11 +86,11 @@ export function restBox({ left, top, width, height }: Edges, transform: string):
   return { left: left - dx, top: top - dy, width, height };
 }
 
-/** Widens `next` by every card on screen. Returns the shelf space to remember (null when there is no shelf). */
+/** Widens `next` by every card on screen (not by a message over the dim scene: the view must not move for it). Returns the shelf space to remember (null when there is no shelf). */
 function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | null {
   let invKept = kept;
   let invSeen = false;
-  for (const el of document.querySelectorAll('.k-drawer, .inv, .invbar, .tut')) {
+  for (const el of document.querySelectorAll('.k-drawer, .inv, .invbar, .tut:not(.held-card)')) {
     const r = el.getBoundingClientRect();
     if (r.width === 0) {
       continue;

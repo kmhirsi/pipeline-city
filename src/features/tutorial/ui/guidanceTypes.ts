@@ -7,6 +7,8 @@ export interface Target {
   rect: place.Rect;
   world: string | null;
   hud?: boolean;
+  /** The target is a whole tab of the HUD, with its cut corners. */
+  plate?: boolean;
 }
 
 /** The pointer's two ends (target `x,y`, card `sx,sy`) as drawn, and when the player last did something. */

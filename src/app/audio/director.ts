@@ -1,15 +1,16 @@
 // The director: each new snapshot becomes cues. It sets the key from the level and plays one cue per new log note that has one.
 // It also plays the state rules (a change between two snapshots, SPEC §3.2) and, through `onUi`, the clock and holds.
 // It also drives the ambience (ambience.ts): the room loop (`onScene`, `onUnlock`), the hum (each snapshot) and the pause dip (`onUi`).
+// What the hands do to the machine is heard as it shows (`onContact`): the log tells of a part long before it is in its slot.
 // It talks to the sound only through `CueSink` and the ambience calls, so a test drives it with a fake (engine.ts is the real sink).
-// The state is in `directorState.ts`, the snapshot in `directorSnapshot.ts`, the clock and holds in `directorUi.ts`.
+// The state is in `directorState.ts`, the snapshot in `directorSnapshot.ts`, the clock, the holds and the contacts in `directorUi.ts`.
 import type * as tokens from './mixTokens';
 import * as ambienceLoops from './ambience';
 import * as musicTrack from './music';
 import * as musicNotes from './musicNotes';
 import * as directorState from './directorState';
 import * as snapshots from './directorSnapshot';
-import { onUi } from './directorUi';
+import * as uiInputs from './directorUi';
 import type * as stressModel from './stress';
 import type { StudioMachine } from './studio';
 import type { GameEvent, KeyActivity, LinkState, Phase } from '../../worker/game/types';
@@ -67,6 +68,8 @@ export interface Director {
   onSnapshot: (s: DirectorSnap) => void;
   /** The clock, the hold and the crash, each time one of them may have changed. */
   onUi: (u: UiInput) => void;
+  /** Something on the screen touches, lets go or turns now (`contacts.ts`): heard in the game and in Build my PC. */
+  onContact: (c: uiInputs.Contact) => void;
   /**
    * The tab hid (true) or came back (false). The music ignores state while hidden and sets it at once on return (ticket #63).
    * `droppedMusic` (on hide): the engine dropped queued music calls, so the music sends its calls again on return.
@@ -163,7 +166,10 @@ function inputs(st: directorState.DirectorState): Director & RoomInput {
       st.music.onHidden(h, dropped === true);
     },
     onUi(u) {
-      onUi(st, u);
+      uiInputs.onUi(st, u);
+    },
+    onContact(c) {
+      uiInputs.onContact(st, c);
     },
     reset() {
       directorState.resetState(st);

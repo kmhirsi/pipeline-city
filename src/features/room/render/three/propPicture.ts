@@ -39,7 +39,7 @@ export function pictureMaterial(map: threeTypes.Texture | null): MeshBasicMateri
  * sheet. An anti-glare coat: a soft mirror (a lamp shows as a glow, not as its outline) that takes 6% of the light head-on and more at a
  * slant. The lights' own glints are left out: the screen's light stands just in front of it and would shine back as a white spot in its middle.
  */
-function screenGlass(): MeshStandardMaterial {
+export function screenGlass(): MeshStandardMaterial {
   const glassM = new MeshStandardMaterial({
     color: 0x60_60_60,
     roughness: 0.4,

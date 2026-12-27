@@ -72,11 +72,12 @@ function play(os: boolean, seed: number, level: number): Run {
 }
 
 describe('patience by level', () => {
-  it('is 4 at the start, falls with the level, never rises, and ends at 0.5', () => {
+  it('is 4 at the start, falls with the level, never rises, and stays at 0.9 from level 10', () => {
     expect(patienceMul(1)).toBe(4);
     expect(patienceMul(2)).toBe(4);
     expect(patienceMul(3)).toBe(3);
-    expect(patienceMul(18)).toBe(0.5);
+    expect(patienceMul(10)).toBe(0.9);
+    expect(patienceMul(18)).toBe(0.9);
     for (let l = 2; l <= 18; l++) {
       expect(patienceMul(l)).toBeLessThanOrEqual(patienceMul(l - 1));
     }
@@ -89,7 +90,7 @@ describe('patience by level', () => {
       [3, 3],
       [5, 2],
       [9, 1.05],
-      [18, 0.5],
+      [18, 0.9],
     ] as const) {
       const g = new Game({ seed: 1, preassembled: true, startLevel: level, economy: { baseDemandPerTick: 0 } });
       const s = g.snapshot();

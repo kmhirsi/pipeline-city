@@ -5,7 +5,7 @@
 //   - phone: money, level and Menu are one top band, the Shop and Inventory are in the dock at the bottom;
 //   - phone: a tap on the speed steps to the next speed (1x to 2x, 3x wraps to 0.25x);
 //   - phone: the dock has a Lens branch, and its Power and Airflow lenses open above the dock;
-//   - Space shows "Paused" and resumes; opening the Menu shows "Held" and closing it lets the clock run again;
+//   - Space shows "Paused" and resumes; opening the Menu holds the clock and closing it lets the clock run again;
 //   - the board inset (`viewInset`, app/hover.ts) reaches the bottom of the top tabs.
 // A screenshot is saved for each viewport and state (SHOTS_DIR, default e2e/shots, which is gitignored).
 //
@@ -97,11 +97,11 @@ async function openGame(vp, saveJson) {
   await p.locator('.pl-row', { hasText: 'Continue' }).first().click({ timeout: 10_000 });
   await p.waitForSelector('header.hud', { timeout: 60_000 });
   await p.waitForTimeout(900);
-  // The welcome is a card (aside.tut) that holds the game until Next or Skip. Skip hides the tutorial for this run.
-  const card = p.locator('aside.tut');
+  // The welcome is a card (.tut) that holds the game until Next or Skip. Skip hides the tutorial for this run.
+  const card = p.locator('.tut');
   await succeeds(card.waitFor({ state: 'visible', timeout: 20_000 }));
   await succeeds(card.getByRole('button', { name: 'Skip', exact: true }).click({ timeout: 5000 }));
-  await succeeds(p.waitForSelector('aside.tut', { state: 'detached', timeout: 5000 }));
+  await succeeds(p.waitForSelector('.tut', { state: 'detached', timeout: 5000 }));
   await p.waitForTimeout(300);
   return { ctx, p, errors };
 }

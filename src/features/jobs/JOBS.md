@@ -78,19 +78,19 @@ A quote is the machine's own random word (`machine/tpm.ts`), so the attestation 
 
 ### Accelerators (9 kinds)
 
-One job per GPU kernel and one per depth of network. None needs a card: without one the work runs on the CPU, slower, at the same pay (src/features/gpu/ACCEL.md). The chip on a page, `boost`, is the speed-up measured on the sim (an 8-lane card against the CPU path; a 4x4 NPU against the CPU path).
+One job per GPU kernel and one per depth of network. The picture jobs need a graphics card: a machine without one refuses them (src/features/gpu/ACCEL.md). The network jobs need none: without an NPU the work runs on a GPU or the CPU, slower, at the same pay; the chip on their page, `boost`, is the speed-up measured on the sim (a 4x4 NPU against the CPU path).
 
-| job (almanac id)          | template     | level | locked behind | a card helps    | leans on                          |
-| ------------------------- | ------------ | ----- | ------------- | --------------- | --------------------------------- |
-| Brightness (`vadd`)       | `gpu.vadd`   | 10    | nothing       | GPU, about 5x   | lanes, CPU copy speed             |
-| Contrast (`saxpy`)        | `gpu.saxpy`  | 10    | nothing       | GPU, about 2x   | lanes, the multiplier             |
-| Threshold (`thresh`)      | `gpu.thresh` | 11    | nothing       | GPU, about 4x   | lanes taking turns under the mask |
-| Blur (`blur3`)            | `gpu.blur3`  | 11    | nothing       | GPU, about 1.6x | lanes, card memory banks          |
-| Tone curve (`poly`)       | `gpu.poly`   | 12    | nothing       | GPU, about 2x   | lanes, card clock                 |
-| Mandelbrot (`mandel`)     | `gpu.mandel` | 13    | nothing       | GPU, about 15x  | lanes, divergence                 |
-| Spinning balls (`sphere`) | `gpu.sphere` | 14    | nothing       | GPU, about 7x   | lanes, the multiplier             |
+| job (almanac id)          | template     | level | locked behind | a card helps | leans on                          |
+| ------------------------- | ------------ | ----- | ------------- | ------------ | --------------------------------- |
+| Brightness (`vadd`)       | `gpu.vadd`   | 10    | a GPU         | needed       | lanes, CPU copy speed             |
+| Contrast (`saxpy`)        | `gpu.saxpy`  | 10    | a GPU         | needed       | lanes, the multiplier             |
+| Threshold (`thresh`)      | `gpu.thresh` | 11    | a GPU         | needed       | lanes taking turns under the mask |
+| Blur (`blur3`)            | `gpu.blur3`  | 11    | a GPU         | needed       | lanes, card memory banks          |
+| Tone curve (`poly`)       | `gpu.poly`   | 12    | a GPU         | needed       | lanes, card clock                 |
+| Mandelbrot (`mandel`)     | `gpu.mandel` | 13    | a GPU         | needed       | lanes, divergence                 |
+| Spinning balls (`sphere`) | `gpu.sphere` | 14    | a GPU         | needed       | lanes, the multiplier             |
 
-The speed-ups are measured on `gpu1`. "Lanes" in the last column also means the tier's SMs and warps: `gpu2` hides memory waits behind its second warp and `gpu3` splits a launch over two SMs (src/features/gpu/GPU.md section 4); the order gpu3 < gpu2 < gpu1 in cycles is pinned in `src/features/gpu/sim/gpujobtiers.test.ts`.
+"Lanes" in the last column also means the tier's SMs and warps: `gpu2` hides memory waits behind its second warp and `gpu3` splits a launch over two SMs (src/features/gpu/GPU.md section 4); the order gpu3 < gpu2 < gpu1 in cycles is pinned in `src/features/gpu/sim/gpujobtiers.test.ts`.
 | Perceptron (`perceptron`) | `npu.perceptron` | 12 | nothing | NPU, about 4x | NPU grid, else GPU, else CPU |
 | Inference (`npu`) | `npu.infer` | 12 | nothing | NPU, about 8x | NPU grid, else GPU, else CPU |
 | Deep network (`deep`) | `npu.deep` | 14 | nothing | NPU, about 9x | NPU grid, else GPU, else CPU |

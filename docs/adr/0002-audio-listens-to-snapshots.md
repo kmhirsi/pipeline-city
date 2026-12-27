@@ -10,3 +10,4 @@ All audio runs on the main thread and only reads: the `snapshot`, its log notes,
 
 - Rewording a note text can change its cue. The guard test is the safety net.
 - The audio package needs no change to the sim, the protocol or the save.
+- The log is too early for what the hands do: a part is in the sim before it lands on the screen. So the render code also reports what touches what (`src/app/audio/contacts.ts`), at the frame where it shows and in its own words. The rule stays: neither the sim nor the render code names a sound.

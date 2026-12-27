@@ -3,8 +3,17 @@ import type { Game } from '@/worker/game/game';
 import { netName, netState } from '@/features/board/sim/buildnet';
 import type { BuildSession } from '@/features/board/sim/buildsession';
 import { playCue } from '@/app/audio/engine';
+import type { CueId } from '@/app/audio/mixTokens';
 import type { NetKind } from './types';
 import { StageJob } from './job';
+
+/** A router is set down by the wall or picked up; an OS and an internet plan touch nothing: a tone. */
+function cueOf(kind: NetKind, id: string | null): CueId {
+  if (kind === 'router') {
+    return id === null ? 'part_lift' : 'part_set';
+  }
+  return id === null ? 'os_remove' : 'os_install';
+}
 
 export abstract class StageNet extends StageJob {
   /** Put an OS, a router or an internet plan in its place (`id`), or take it out (`id` null): the session's answer, and it records the step. */
@@ -12,7 +21,7 @@ export abstract class StageNet extends StageJob {
     const r = this.buildSession.setNet(kind, id);
     this.changed();
     if (r.ok) {
-      playCue(id === null ? 'uninstall' : 'install');
+      playCue(cueOf(kind, id));
       this.bump();
     }
     return r;

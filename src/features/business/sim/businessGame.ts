@@ -2,7 +2,7 @@
 // the player's commands. Every export is a `Game` method (see game.ts).
 
 import { demandRate } from '../../economy/sim/economy';
-import { levelDemandMul, levelPayMul, MAX_LEVEL } from '../../economy/sim/levels';
+import { levelPayMul, MAX_LEVEL } from '../../economy/sim/levels';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import type { JobEnd, Shop } from './business';
@@ -29,8 +29,7 @@ export function shopNow(this: Game): Shop {
     levelPay: levelPayMul(this.level),
     reputation: this.reputation(),
     mix,
-    flow:
-      demandRate(this.cfg, 1, levelDemandMul(this.level)) * MINUTE * (this.usbFallback() ? this.cfg.usbFallbackMul : 1),
+    flow: demandRate(this.cfg, 1) * MINUTE * (this.usbFallback() ? this.cfg.usbFallbackMul : 1),
     money: this.money,
     power: this.billActive() ? (watts / 3600) * this.cfg.powerRatePerWh : 0,
     net: INTERNET_FEE[this.ispTier] ?? 0,

@@ -127,3 +127,13 @@ export const cableDone = (s: Snapshot, p: Progress, { id, flag }: BuildCable): b
   }
   return p[flag] && (p.poweredOn || loose === undefined || (loose.blocked ?? '') !== '');
 };
+
+/**
+ * The loose cables of the case's own fans, in the order to plug them: each fan into the hub, then the hub into the board. A case with no fan
+ * needs no hub.
+ */
+export const looseCaseFans = (s: Snapshot): string[] => {
+  const fans = s.cables.filter((c) => c.id.startsWith('fan:'));
+  const hub = fans.length > 0 ? s.cables.filter((c) => c.id === 'sysfan') : [];
+  return [...fans, ...hub].filter((c) => !c.connected).map((c) => c.id);
+};

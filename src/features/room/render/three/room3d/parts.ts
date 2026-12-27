@@ -23,6 +23,7 @@ import type {
   KeySnap,
   Lamp,
   Lantern,
+  Laptop,
   LightmapMix,
   LinkLevels,
   Material,
@@ -90,6 +91,8 @@ export class RoomParts {
   keysKey = '';
   lamp!: Lamp;
   monitor!: Monitor;
+  /** The laptop at the desk's west end; null while it is switched off (`laptopOn`). */
+  laptop: Laptop | null = null;
   routerBody!: Group;
   routerTier = 0;
   /** The router's shell, which the zoom fades away to show the board inside it (`setRouterShell`), how much of it is left, and the shell's meshes that cast a shadow while it is whole. */

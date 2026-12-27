@@ -109,15 +109,6 @@ function buy({ g, s }: Turn, specId: string, price: number): void {
   }
 }
 
-/** Buys `specId` with the machine off: a press of the power button first if it is on. */
-function buyOff(t: Turn, specId: string, price: number): void {
-  if (t.g.powered) {
-    t.g.powerButton();
-  } else {
-    buy(t, specId, price);
-  }
-}
-
 /** Connects every one of `cables` that is not connected yet. */
 function connectAll({ g, s }: Turn, cables: string[]): void {
   for (const cable of cables) {
@@ -178,6 +169,12 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
     powerOff(t.g);
     connectAll(t, ['cpufan', 'video']);
   },
+  caseFans: (t) => {
+    connectAll(
+      t,
+      t.s.cables.filter((c) => c.id === 'sysfan' || c.id.startsWith('fan:')).map((c) => c.id),
+    );
+  },
   bootOs: ({ g }) => {
     powerOn(g);
   },
@@ -228,16 +225,14 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
   placeRouter: (t) => {
     installPart(t, ['router']);
   },
-  // a case (like a board) can only be bought with the machine off
   buyCase: (t) => {
-    buyOff(t, 'case1', 70);
+    buy(t, 'case1', 70);
   },
   fitCase: (t) => {
     installPart(t, ['case']);
   },
-  // a board can only be bought with the machine off
   buyBoard: (t) => {
-    buyOff(t, 'board1', 150);
+    buy(t, 'board1', 150);
   },
   fitBoard: (t) => {
     installPart(t, ['board']);

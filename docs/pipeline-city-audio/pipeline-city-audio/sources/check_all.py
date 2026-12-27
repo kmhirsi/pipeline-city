@@ -50,6 +50,7 @@ def check(ogg, master=None, loop=False):
     if "previews" in ogg: quiet[: max(0, k - int(0.6 / 0.002))] = False   # reels: only the final 0.6 s (the fade after the last cue) is a tail
     r["tail_click_db"] = round(float((hfe[quiet] - np.median(hfe[quiet])).max()), 1) if quiet.sum() > 10 else 0.0
     r["tail_click_level_db"] = round(float(hfe[quiet].max()), 1) if quiet.sum() > 10 else -200.0   # audible only if > -80 dB
+    m = None
     if master:
         m = read_wav(master); r["master_samples"] = m.shape[1]; r["decoded_samples"] = n; r["length_diff"] = n - m.shape[1]
         r["ffmpeg_decoder_length_diff"] = decode_ffmpeg(ogg).shape[1] - m.shape[1]

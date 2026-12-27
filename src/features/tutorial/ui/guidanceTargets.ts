@@ -45,9 +45,10 @@ function worldTarget(targets: string[]): Target | null {
 
 function hudTarget(targets: string[]): Target | null {
   for (const t of targets) {
-    const rect = t.startsWith('hud:') ? domRect(document.querySelector(`[data-hud="${t.slice(4)}"]`)) : null;
-    if (rect) {
-      return { rect, world: null, hud: true };
+    const el = t.startsWith('hud:') ? document.querySelector(`[data-hud="${t.slice(4)}"]`) : null;
+    const rect = domRect(el);
+    if (el && rect) {
+      return { rect, world: null, hud: true, plate: el.classList.contains('k-plate') };
     }
   }
   return null;

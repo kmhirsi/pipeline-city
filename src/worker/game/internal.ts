@@ -18,7 +18,7 @@ export interface Key extends Job {
   seed: number;
   scale: number;
   deadline: number;
-  /** Reference instruction count of the program (the payout base). */
+  /** Reference instruction count of the program (the sandbox's bench reads it; the pay does not, see `jobTicks.ts`). */
   work: number;
   /** Short job type for the label: log, calc, checksum, scan, or the class id (db, web, gpu...). */
   type: string;

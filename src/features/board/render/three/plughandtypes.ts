@@ -55,6 +55,8 @@ export interface Live extends Drawn {
   /** Seconds a falling plug and its cable have been still, the seconds of the fall its cable has stepped, and the plug's pose a step before. */
   still: number;
   fell: number;
+  /** The falling plug's highest speed so far (units a second); null once it has come down on what it lies on. */
+  fast?: number | null;
   before?: cablerig3dTypes.Pose;
   /** The strands of the seated cable, which the held ones ease to. */
   home?: ropeTypes.V3[][];

@@ -13,7 +13,7 @@ async function stepTargets(sid) {
   const { highlight, dragging } = await import('/src/app/interaction.ts');
   const step = STEPS.find((x) => x.id === sid);
   // A short step can be over before it is checked (the first job takes a few seconds): then there is nothing to compare.
-  const shown = document.querySelector('aside.tut');
+  const shown = document.querySelector('.tut');
   if (!(shown instanceof HTMLElement) || shown.dataset.step !== sid) {
     return { moved: true, want: [], have: [] };
   }
@@ -81,7 +81,7 @@ async function cardProblems(sid) {
   if (!step) {
     throw new TypeError(`no step ${sid}`);
   }
-  const card = document.querySelector('aside.tut');
+  const card = document.querySelector('.tut');
   if (!card) {
     return ['no tutorial card'];
   }
@@ -177,25 +177,24 @@ export class Player extends PlayerBase {
     await this.stepShot(id);
   }
 
-  /** Read the dialogue to its end (click through its pages), then press the primary button that appears. */
+  /** A card that holds the clock: the scene is dim, it says that the game is paused, and its main button goes on. */
   async finishDialogue() {
-    const t0 = Date.now();
-    while (Date.now() - t0 < 8000 && !(await this.p.$('.dlg-actions.on'))) {
-      await succeeds(this.p.click('.dlg', { timeout: 800 }));
-      await this.p.waitForTimeout(100);
+    const said = await this.p.evaluate(() => document.querySelector('.held .held-tag')?.textContent ?? '');
+    if (!said.includes('Game paused')) {
+      this.problems.push(`the game is held and the card does not say so ("${said}")`);
     }
-    if (!(await succeeds(this.p.click('.dlg-actions.on button.primary', { timeout: 1500 })))) {
-      log('  the dialogue never showed its button');
+    if (!(await succeeds(this.p.click('.held button.primary', { timeout: 1500 })))) {
+      log('  the card never showed its button');
     }
     await this.p.waitForTimeout(400);
   }
 
-  /** The welcome card: read its text (a click finishes the typing), then press its Next button (aside.tut, not a dialogue). */
+  /** The welcome card: read its text (a click finishes the typing), then press its Next button (.tut, not a dialogue). */
   async nextWelcome() {
-    await this.p.waitForSelector('aside.tut[data-step="welcome"] .pactions button.primary', { timeout: 20_000 });
+    await this.p.waitForSelector('.tut[data-step="welcome"] .pactions button.primary', { timeout: 20_000 });
     await this.waitTyped();
     try {
-      await this.p.click('aside.tut[data-step="welcome"] .pactions button.primary', {
+      await this.p.click('.tut[data-step="welcome"] .pactions button.primary', {
         timeout: 3000,
       });
     } catch (error) {

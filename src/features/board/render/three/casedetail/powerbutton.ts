@@ -2,6 +2,7 @@
 // moment. The machine's frame steps it (`machine/frame.ts`), so it works the same in the game and in Build my PC.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { contact } from '@/app/audio/contacts';
 
 /** How long the cap goes in, how long it comes back, and how long a light takes from dark to full (s). */
 const DOWN_S = 0.06,
@@ -51,6 +52,7 @@ export class PowerButton {
   press(): void {
     if (this.t >= DOWN_S + BACK_S) {
       this.t = 0;
+      contact({ what: 'button', at: 'press' });
     }
   }
 

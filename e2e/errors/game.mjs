@@ -108,8 +108,8 @@ export async function crash(s) {
  */
 export async function failedExport(s) {
   // (the tutorial's welcome card stands over the lower rows of the Paused screen, "Files" among them, so the player skips it first)
-  await s.page.click('aside.tut button:has-text("Skip")');
-  await s.page.waitForSelector('aside.tut', { state: 'detached' });
+  await s.page.click('.tut button:has-text("Skip")');
+  await s.page.waitForSelector('.tut', { state: 'detached' });
   await s.page.evaluate(() => {
     globalThis.__createObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
     URL.createObjectURL = () => {

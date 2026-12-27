@@ -3,8 +3,11 @@
 // The game reads it; nothing writes it. Source: docs/pipeline-city-audio (mix-tokens.json).
 // The log rules and the cue table are in ./tokens/ (one file per cue group); MIX joins them in the generator's order.
 
+import { CASE_CUES } from './tokens/cuesCase';
 import { DEVICE_CUES } from './tokens/cuesDevices';
 import { ECONOMY_CUES } from './tokens/cuesEconomy';
+import { PART_CUES } from './tokens/cuesParts';
+import { PLUG_CUES } from './tokens/cuesPlugs';
 import { POWER_CUES } from './tokens/cuesPower';
 import { UI_CUES } from './tokens/cuesUi';
 import { WORK_CUES } from './tokens/cuesWork';
@@ -149,6 +152,7 @@ export const MIX = {
     'ui.action': -32,
     'ui.transition': -30,
     'ui.important': -28,
+    'sfx.soft': -31,
     'sfx.minor': -26,
     'sfx.standard': -23,
     'sfx.key': -20,
@@ -194,7 +198,17 @@ export const MIX = {
     },
     trimDb: 0.3,
   },
-  cues: [...WORK_CUES, ...DEVICE_CUES, ...POWER_CUES, ...ECONOMY_CUES, ...UI_CUES, ...NOTE_CUES],
+  cues: [
+    ...WORK_CUES,
+    ...PART_CUES,
+    ...CASE_CUES,
+    ...PLUG_CUES,
+    ...DEVICE_CUES,
+    ...POWER_CUES,
+    ...ECONOMY_CUES,
+    ...UI_CUES,
+    ...NOTE_CUES,
+  ],
 } as const;
 
 export type CueId = (typeof MIX.cues)[number]['id'];

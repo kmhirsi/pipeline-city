@@ -285,23 +285,22 @@ describe('tutorial step from snapshot flags', () => {
     ).toBe('done');
   });
 
-  it('the case can only be bought with the machine off, like the board: the power button first, then the Shop', () => {
-    const step = STEPS.find((x) => x.id === 'buyCase');
-    assert.exists(step);
-    const purchases = [{ id: 'case1', name: 'Micro tower', kind: 'case' as const, price: 70, affordable: true }];
-    expect(step.targets(snap({ powered: true, purchases }))).toStrictEqual(['power']);
-    expect(step.targets(snap({ powered: false, purchases }))).toStrictEqual(['hud:shop', 'buy:case1']);
-    expect(stepProblem(snap({ powered: true, purchases }), step)).toMatch(/power button/u);
-  });
-
-  it('the board can only be bought with the machine off: the step lights the power button first, then the Shop', () => {
-    const step = STEPS.find((x) => x.id === 'buyBoard');
-    assert.exists(step);
-    const purchases = [{ id: 'board1', name: 'Basic', kind: 'board' as const, price: 150, affordable: true }];
-    expect(step.targets(snap({ powered: true, purchases }))).toStrictEqual(['power']);
-    expect(step.targets(snap({ powered: false, purchases }))).toStrictEqual(['hud:shop', 'buy:board1']);
-    expect(stepProblem(snap({ powered: true, purchases }), step)).toMatch(/power button/u);
-  });
+  it.each([
+    ['buyCase', 'case1', 'case' as const],
+    ['buyBoard', 'board1', 'board' as const],
+  ])(
+    '%s: the Shop sells it with the machine on or off, so the step never asks for the power button',
+    (id, item, kind) => {
+      const step = stepWithId(id);
+      const purchases = [{ id: item, name: item, kind, price: 70, affordable: true }];
+      for (const powered of [true, false]) {
+        const s = snap({ powered, purchases });
+        expect(step.targets(s)).toStrictEqual(['hud:shop', `buy:${item}`]);
+        expect(stepProblem(s, step)).toBeNull();
+      }
+      expect(step.text).not.toMatch(/switched off|power button/u);
+    },
+  );
 
   it('skipped and finished tutorials show nothing', () => {
     expect(currentStep(snap(), { ...welcomed, skipped: true })).toBeNull();
@@ -314,7 +313,7 @@ describe('tutorial step from snapshot flags', () => {
     const step = currentStep(s, INITIAL_TUTORIAL);
     expect(step?.id).toBe('cables');
     assert.exists(step);
-    expect(stepCount(step)).toStrictEqual({ n: 6, total: 6, chapter: 'Build' });
+    expect(stepCount(step)).toStrictEqual({ n: 6, total: 7, chapter: 'Build' });
   });
 
   it('resumes at the drive step from a save that has the bought part fitted and no drive yet', () => {
@@ -584,7 +583,9 @@ describe('the OS steps (live state and phases)', () => {
       expect(stepOf(withOs, welcomed)).toBe('os');
       const ram = { id: 'ram1', name: 'DRAM 32K fast', kind: 'ram' as const, price: 100, affordable: false };
       const poor = afterSpend({ ...base, money: 40, devices: [ramDev('ram0')], purchases: [ram] });
-      expect(stepProblem(poor, stepWithId('buyRam'))).toBe('Need $60 more.');
+      expect(stepProblem(poor, stepWithId('buyRam'))).toBe(
+        'Need $60 more. Keep delivering jobs: the tile glows once you can afford it.',
+      );
     });
   });
 
@@ -757,7 +758,9 @@ describe("stepProblem: why a step is stuck, in the sim's own words", () => {
 
   it('buying a drive says what is missing: money, or a blocked reason', () => {
     const hdd = { id: 'hdd0', name: 'HDD 96K', kind: 'storage' as const, price: 40, affordable: false };
-    expect(stepProblem(afterSpend({ money: 10, purchases: [hdd] }), stepWithId('buyDrive'))).toBe('Need $30 more.');
+    expect(stepProblem(afterSpend({ money: 10, purchases: [hdd] }), stepWithId('buyDrive'))).toBe(
+      'Need $30 more. Keep delivering jobs: the tile glows once you can afford it.',
+    );
     expect(
       stepProblem(
         afterSpend({ money: 10, purchases: [{ ...hdd, blocked: 'the board has no SATA slot' }] }),
@@ -801,6 +804,20 @@ describe("stepProblem: why a step is stuck, in the sim's own words", () => {
       expect(stepProblem(s, stepWithId(id))).toMatch(/^Waiting for the running job/u);
       expect(stepWithId(id).targets(s)).toStrictEqual(['monitor']);
     }
+  });
+
+  it('a card that asks to buy speaks of missing money only while the money is missing', () => {
+    for (const step of STEPS) {
+      expect(step.text, `the text of ${step.id}`).not.toMatch(/short on cash|once you can afford/iu);
+    }
+    const plan = { id: 'isp1', name: 'Basic DSL', kind: 'isp' as const, price: 150 };
+    const at = (money: number) =>
+      stepProblem(
+        afterSpend({ money, purchases: [{ ...plan, affordable: money >= plan.price }] }),
+        stepWithId('buyIsp'),
+      );
+    expect(at(100)).toMatch(/^Need \$50 more\. Keep delivering jobs/u);
+    expect(at(150)).toBeNull();
   });
 
   it('the spend step says how much is missing when nothing can be afforded yet', () => {
@@ -856,6 +873,23 @@ describe('step targets (what the renderer pulses)', () => {
     expect(doneSTEPS.targets(snap())).toStrictEqual([]);
   });
 
+  it('the last card names the next goal: the level, the clients it takes and what it opens', () => {
+    const { goal } = stepWithId('done');
+    assert.exists(goal);
+    const base = snap().level;
+    const at = (level: number, clientBase: number, next: number | null) =>
+      snap({ level: { ...base, level, clientBase, next } });
+    const row = base.upcoming.find((x) => x.level === 5);
+    assert.exists(row);
+    const line = goal(at(4, 12.4, 38));
+    expect(line).toContain(`Next goal: Level 5, ${row.name}. 26 more clients to go.`);
+    const first = row.unlocks.find((u) => !u.planned);
+    assert.exists(first);
+    expect(line).toContain(`It opens ${first.name.replace(/ \(.*$/u, '')}`);
+    expect(goal(at(4, 37.2, 38)), 'one client').toContain('1 more client to go.');
+    expect(goal(at(18, 900, null))).toMatch(/top level/u);
+  });
+
   it('the cable step lights one cable at a time: its plug and socket, not the devices', () => {
     expect(cableStepTargets(['atx', 'cpu', 'cpufan', 'video'])).toStrictEqual(['cable.atx']);
     expect(cableStepTargets(['cpu', 'cpufan', 'video'])).toStrictEqual(['cable.cpu']);
@@ -866,6 +900,21 @@ describe('step targets (what the renderer pulses)', () => {
 
   it('the cables step lights the PC cord with the wall socket it goes into, before the fan and video cables', () => {
     expect(cableStepTargets(['pcmains', 'cpufan', 'video'])).toStrictEqual(['cable.pcmains', 'socket']);
+  });
+
+  it('the case fans come after the cables: each fan, then the hub, and never again once a key was plugged', () => {
+    const FANS: CableSnap['id'][] = ['sysfan', 'fan:front0', 'fan:front1'];
+    const at = (open: string[]) => cableTargets('caseFans', FANS, open);
+    expect(at(['sysfan', 'fan:front0', 'fan:front1'])).toStrictEqual(['cable.fan:front0']);
+    expect(at(['sysfan', 'fan:front1'])).toStrictEqual(['cable.fan:front1']);
+    expect(at(['sysfan'])).toStrictEqual(['cable.sysfan']);
+    const built = oldUpTo(8);
+    const cables = [...cablesOpen(BUILD_CABLES, []), ...cablesOpen(FANS, FANS)];
+    expect(welcomedStep(snap({ progress: built, cables }))).toBe('caseFans');
+    const noFans = [...cablesOpen(BUILD_CABLES, []), ...cablesOpen(['sysfan'], ['sysfan'])];
+    expect(welcomedStep(snap({ progress: built, cables: noFans })), 'a case with no fan needs no hub').toBe('plugKey');
+    const later = snap({ progress: { ...built, poweredOn: true, firstKeyPlugged: true }, cables });
+    expect(welcomedStep(later)).toBe('watch');
   });
 
   it('a supply cable pulled out again holds the cables step until the first power-on, and the card says so', () => {

@@ -14,6 +14,9 @@ function say(n: levelSim.Need): string {
   if (n.kind === 'cores') {
     return `a CPU with ${n.min} logical cores`;
   }
+  if (n.kind === 'gpu') {
+    return 'a graphics card';
+  }
   return levelSim.describeNeed(n).long;
 }
 
@@ -52,8 +55,6 @@ export function benchIssues(game: Game, ids?: readonly string[]): Map<string, st
           : 'Needs a network link';
     } else if (missing.length > 0) {
       why = `Needs ${listOf(missing.map((n) => say(n)))}`;
-    } else if (t.accel === 'gpu' && !gpu) {
-      why = 'Needs a graphics card: without one it runs on the CPU, many times slower';
     } else if (t.accel === 'npu' && !npu && !gpu) {
       why = 'Needs an AI card or a graphics card: without one it runs on the CPU, many times slower';
     }

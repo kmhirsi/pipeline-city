@@ -3,10 +3,10 @@
 import { SEG, paint, post, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { MONITOR, SCREEN } from '@/features/board/render/layout/layout';
-import { deskChair } from '../chair3d';
 import { mess } from '../clutter3d';
-import { KEY_LEAD, Monitor, keyboard, mouse, notebook, teaCup } from '../props3d';
-import { CHAIR_AT, DESK_D, MONITOR_Z } from '../roomplan';
+import { KEY_LEAD, Monitor, keyboard, mouse, teaCup } from '../props3d';
+import { MONITOR_Z } from '../roomplan';
+import { deskPad, matGives, setChair, setLaptop } from './beside';
 import { deskLamp } from './lamp';
 import { rnd } from './seed';
 import type { Build, DeskBase, Texture } from './types';
@@ -45,9 +45,10 @@ function monitorAndMat({ room, R, ys }: Build): Keys {
   const kx = MONITOR.x + MONITOR.w / 2,
     kz = MONITOR_Z + 3600;
   const felt = feltTex();
-  const matEnd = kx + 4800;
+  const matEnd = kx + 4800,
+    matStart = kx - 5200 + matGives();
   const matFelt = softBox(
-    { x: kx - 5200, y: ys - 40, w: matEnd - (kx - 5200), h: 40 },
+    { x: matStart, y: ys - 40, w: matEnd - matStart, h: 40 },
     kz - 2100,
     kz + 2100,
     mat(0xff_ff_ff, { map: felt, roughness: 0.97 }),
@@ -70,7 +71,7 @@ function keyboardAndMouse({ room, R, ys, until }: Build, { kx, kz }: Keys, under
     },
   );
   const kb = keyboard(kx, ys, kz),
-    pad = notebook({ x: kx - 6540, deskY: ys, z: 10_000 }, 0.22);
+    pad = deskPad(kx, ys);
   kb.name = 'keyboard';
   room.mouse.name = 'mouse';
   pad.name = 'notebook';
@@ -90,10 +91,8 @@ export function setDesk(b: Build, { pedX, under }: DeskBase): void {
   const { room, R, ys } = b;
   const keys = monitorAndMat(b);
   const grommet = keyboardAndMouse(b, keys, under);
-  // the chair, pushed back from the desk west of the keyboard, turned away from it toward the bed as left after use
-  const chair = deskChair([keys.kx + CHAIR_AT.dx, DESK_D + CHAIR_AT.out], CHAIR_AT.turn);
-  chair.name = 'desk chair';
-  R.add(chair);
+  setLaptop(b, keys.kx, grommet);
+  setChair(b, keys.kx);
   // the things about: a backpack against the drawer unit, the power strip in the tray and its leads, books on the bench
   const litter = mess(pedX, under, grommet);
   litter.name = 'floor mess';

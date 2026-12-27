@@ -102,7 +102,7 @@ async function openPaused(page) {
     }
   });
   await page
-    .waitForFunction(() => !document.querySelector('.modal-back.dlg-back'), null, { timeout: 15_000 })
+    .waitForFunction(() => !document.querySelector('.held'), null, { timeout: 15_000 })
     .catch(() => {
       /* the checks below report a card that stays */
     });

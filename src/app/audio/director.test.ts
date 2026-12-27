@@ -43,11 +43,11 @@ describe('director: one cue per new log note', () => {
     d.onSnapshot(
       snap([
         note(5, 'install', 'Board installed'),
-        note(5, 'cable', 'USB cable connected'),
+        note(5, 'purchase', 'bought Cache for $40'),
         note(5, 'payout', 'key 3 paid: $120'),
       ]),
     );
-    expect(f.ids()).toStrictEqual(['install', 'cable_connect', 'payout']);
+    expect(f.ids()).toStrictEqual(['install', 'purchase', 'payout']);
     assert.exists(f.plays[0]);
     expect(f.plays[0].delayS).toBeCloseTo(0, 9);
     assert.exists(f.plays[1]);
@@ -102,7 +102,7 @@ describe('director: one cue per new log note', () => {
     const loaded = note(10, 'install', 'Board installed');
     d.onSnapshot(snap([loaded]));
     expect(f.plays).toStrictEqual([]);
-    d.onSnapshot(snap([loaded, note(11, 'cable', 'USB cable connected')]));
-    expect(f.ids()).toStrictEqual(['cable_connect']);
+    d.onSnapshot(snap([loaded, note(11, 'purchase', 'bought Cache for $40')]));
+    expect(f.ids()).toStrictEqual(['purchase']);
   });
 });

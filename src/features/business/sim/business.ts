@@ -40,6 +40,9 @@ export interface JobEnd {
   base: number;
 }
 
+/** What a job is taken to pay at level 1 until the first one is delivered: about 30 ticks of work. */
+const FIRST_PAY = 75;
+
 /** A running mean that starts at its first value. */
 const ema = (old: number, now: number, weight: number): number => (old === 0 ? now : old + weight * (now - old));
 
@@ -83,7 +86,7 @@ export class Business {
   /** What a shop of this size earns a minute when it serves everyone, right now; not much more than it earned, when its PC is too slow for that. */
   private live(shop: Shop): number {
     const { rep, jobPay, rows } = this.s;
-    const all = shop.flow * rep * (jobPay > 0 ? jobPay : 20 * shop.levelPay);
+    const all = shop.flow * rep * (jobPay > 0 ? jobPay : FIRST_PAY * shop.levelPay);
     const earned = rows.length < NORM.minutes ? all : meanIncome(rows) * NORM.over;
     return Math.max(1, Math.min(all, earned));
   }

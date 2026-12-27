@@ -1,5 +1,5 @@
-// Level-up popup in the browser (ticket #77, ADR 0001, SPEC §1 rules 5 to 7 and §4.11): a flat edge tab, no border, radius,
-// shadow, glass, gradient or navy behind the 3D view, and no overlap, clipped control or page scroll at five viewport sizes.
+// Level-up popup in the browser (ticket #77, ADR 0004): a plate in the middle of the screen over a dim scene (a neutral shade, no blur over
+// the 3D view), that says the game is paused, and no overlap, clipped control or page scroll at five viewport sizes.
 // The popup is opened the way the game opens it: the `levelUp` signal of the UI state (the dev server serves the same module).
 // Gated: it runs only with T44_BROWSER=1 (like layout.browser.test.ts), because it starts a dev server and Chrome.
 // Not covered here: the screenshots that were looked at (dev and prod build). That is a visual check, not a test.
@@ -47,18 +47,11 @@ interface Inspect {
   tab: rects.Box;
   viewport: { w: number; h: number };
   scroll: { w: number; h: number };
-  /** Computed styles of the tab and of every element inside it, as the player's browser resolves them. */
-  tabStyles: {
-    borderWidths: string[];
-    radii: string[];
-    boxShadow: string;
-    textShadows: string[];
-    backdrop: string;
-    image: string;
-    fill: number[];
-  };
+  /** The line that says the game is paused. */
+  tag: string;
+  /** The words of the focused element. */
+  focused: string;
   scrim: { fill: number[]; backdrop: string; image: string } | null;
-  token: number[];
   controls: { label: string; box: rects.Box }[];
   clipped: string[];
 }
@@ -88,8 +81,7 @@ function inspect(label: string): Inspect | null {
   if (!tab) {
     return null;
   }
-  const scrimEl = tab.parentElement;
-  const cs = getComputedStyle(tab);
+  const scrimEl = document.querySelector<HTMLElement>('.held-dim');
   const inside = [tab, ...tab.querySelectorAll<HTMLElement>('*')];
   const controls = [...tab.querySelectorAll<HTMLElement>('button')]
     .map((e) => ({ e, r: e.getBoundingClientRect() }))
@@ -120,15 +112,8 @@ function inspect(label: string): Inspect | null {
     tab: { x: tr.left, y: tr.top, r: tr.right, b: tr.bottom },
     viewport: { w: window.innerWidth, h: window.innerHeight },
     scroll: { w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight },
-    tabStyles: {
-      borderWidths: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth],
-      radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
-      boxShadow: cs.boxShadow,
-      textShadows: inside.map((e) => getComputedStyle(e).textShadow),
-      backdrop: `${cs.backdropFilter} ${cs.getPropertyValue('-webkit-backdrop-filter')}`.trim(),
-      image: cs.backgroundImage,
-      fill: fillOf(cs.backgroundColor),
-    },
+    tag: tab.querySelector('.held-tag')?.textContent ?? '',
+    focused: document.activeElement?.textContent ?? '',
     scrim:
       scrim && scrimEl
         ? {
@@ -137,7 +122,6 @@ function inspect(label: string): Inspect | null {
             image: scrim.backgroundImage,
           }
         : null,
-    token: fillOf(getComputedStyle(document.documentElement).getPropertyValue('--c-shade-86').trim()),
     controls,
     clipped,
   };
@@ -159,9 +143,7 @@ async function intoGame(page: Page): Promise<void> {
   if (await skip.count()) {
     await skip.first().click();
   }
-  await page
-    .waitForFunction(() => !document.querySelector('.modal-back.dlg-back'), null, { timeout: STEP_MS })
-    .catch(ignoreFailure);
+  await page.waitForFunction(() => !document.querySelector('.held'), null, { timeout: STEP_MS }).catch(ignoreFailure);
 }
 
 /** Opens the level-up popup the way the game does, waits for it to settle, and reads it. */
@@ -184,55 +166,34 @@ async function openPopup(page: Page): Promise<Inspect> {
   return s;
 }
 
-const same = (a: number[], b: number[]): boolean =>
-  a.length === b.length && a.every((v, i) => Math.abs(v - must(b[i])) <= 2);
-
-/** ADR 0001, SPEC 4.11 and SPEC 1 rules 5 and 6: a flat tab of the edge-tab fill, touching a screen edge. */
-function tabProblems(s: Inspect, who: string): string[] {
+/** ADR 0004: the popup is in the middle of the screen, says that the game is paused, and its main button has the focus. */
+function cardProblems(s: Inspect, who: string): string[] {
   const problems: string[] = [];
-  // ADR 0001 and SPEC 4.11: a flat tab, touching a screen edge
-  const edge = Math.min(s.tab.x, s.tab.y, s.viewport.w - s.tab.r, s.viewport.h - s.tab.b);
-  if (edge > 1) {
-    problems.push(`${who}: the tab touches no screen edge (${Math.round(edge)} px from the nearest)`);
+  const offX = Math.abs((s.tab.x + s.tab.r) / 2 - s.viewport.w / 2);
+  const offY = Math.abs((s.tab.y + s.tab.b) / 2 - s.viewport.h / 2);
+  if (offX > 2 || offY > s.viewport.h * 0.1) {
+    problems.push(`${who}: the card is not in the middle (${Math.round(offX)}, ${Math.round(offY)} px off)`);
   }
-
-  // SPEC 1 rule 5: no border, no radius (the tab is a rectangle, not a pill or a rounded panel)
-  if (s.tabStyles.borderWidths.some((w) => w !== '0px')) {
-    problems.push(`${who}: the tab has a border (${s.tabStyles.borderWidths.join(' ')})`);
+  if (s.tag !== 'Game paused until you press Continue') {
+    problems.push(`${who}: the card does not say that the game is paused ("${s.tag}")`);
   }
-  if (s.tabStyles.radii.some((r) => r !== '0px')) {
-    problems.push(`${who}: the tab is rounded (${s.tabStyles.radii.join(' ')})`);
-  }
-
-  // SPEC 1 rule 6: no shadow, glass, glow or gradient
-  if (s.tabStyles.boxShadow !== 'none') {
-    problems.push(`${who}: the tab has a box shadow`);
-  }
-  if (s.tabStyles.textShadows.some((t) => t !== 'none')) {
-    problems.push(`${who}: text inside the tab has a text shadow`);
-  }
-  if (s.tabStyles.backdrop.replaceAll('none', '').trim() !== '') {
-    problems.push(`${who}: the tab has a backdrop filter (glass)`);
-  }
-  if (s.tabStyles.image !== 'none') {
-    problems.push(`${who}: the tab has a gradient or image behind it`);
-  }
-
-  // ADR 0001 and SPEC 4.11: the tab is the solid edge-tab fill, --c-shade-86, not navy or glass
-  if (!same(s.tabStyles.fill, s.token)) {
-    problems.push(`${who}: the tab fill is ${s.tabStyles.fill.join(',')}, not --c-shade-86 (${s.token.join(',')})`);
+  if (s.focused !== 'Continue') {
+    problems.push(`${who}: the focus is on "${s.focused.slice(0, 40)}", not on Continue`);
   }
   return problems;
 }
 
-/** SPEC 1 rule 7: the scrim behind the popup is neutral (or clear), never navy, and has no glass or gradient. */
+/** The dim layer behind the popup: it dims, it is neutral, and it has no glass (a blur over the 3D view costs frames) or gradient. */
 function scrimProblems(scrim: Inspect['scrim'], who: string): string[] {
   if (!scrim) {
-    return [];
+    return [`${who}: nothing dims the scene`];
   }
   const problems: string[] = [];
   const [r, g, b, a] = scrim.fill;
-  const neutral = a === 0 || Math.max(must(r), must(g), must(b)) - Math.min(must(r), must(g), must(b)) <= 6;
+  if (must(a) < 100) {
+    problems.push(`${who}: the scene is not dim (alpha ${a} of 255)`);
+  }
+  const neutral = Math.max(must(r), must(g), must(b)) - Math.min(must(r), must(g), must(b)) <= 6;
   if (!neutral) {
     problems.push(`${who}: the scrim behind the popup is not neutral (rgba ${r},${g},${b},${a})`);
   }
@@ -249,7 +210,7 @@ function scrimProblems(scrim: Inspect['scrim'], who: string): string[] {
 function layoutProblems(s: Inspect, vp: Viewport, who: string): string[] {
   const problems: string[] = [];
   if (outsideViewport(s.tab, s.viewport)) {
-    problems.push(`${who}: the tab is outside the window`);
+    problems.push(`${who}: the card is outside the window`);
   }
   if (s.controls.length === 0) {
     problems.push(`${who}: no button on the popup`);
@@ -259,7 +220,7 @@ function layoutProblems(s: Inspect, vp: Viewport, who: string): string[] {
       problems.push(`${who}: "${c.label}" is outside the window`);
     }
     if (!containedIn(c.box, s.tab)) {
-      problems.push(`${who}: "${c.label}" is outside the tab`);
+      problems.push(`${who}: "${c.label}" is outside the card`);
     }
   }
   for (const [i, c] of s.controls.entries()) {
@@ -282,7 +243,7 @@ function layoutProblems(s: Inspect, vp: Viewport, who: string): string[] {
 function problemsOf(s: Inspect, vp: Viewport, errors: string[]): string[] {
   const who = `${vp.name} level-up`;
   return [
-    ...tabProblems(s, who),
+    ...cardProblems(s, who),
     ...scrimProblems(s.scrim, who),
     ...layoutProblems(s, vp, who),
     ...errors.map((e) => `${who}: page error ${e}`),
@@ -293,7 +254,7 @@ function problemsOf(s: Inspect, vp: Viewport, errors: string[]): string[] {
 const firstLine = (error: unknown): string =>
   (error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '';
 
-describe.skipIf(!GATE)('level-up popup as an edge tab in the browser (ticket #77)', () => {
+describe.skipIf(!GATE)('level-up popup in the browser (ticket #77, ADR 0004)', () => {
   beforeAll(async () => {
     dev = await startServer();
   }, 120_000);
@@ -311,7 +272,7 @@ describe.skipIf(!GATE)('level-up popup as an edge tab in the browser (ticket #77
   });
 
   it.each(VIEWPORTS)(
-    '$w x $h ($name): a flat edge tab, no overlap, no clipped control, no page scroll',
+    '$w x $h ($name): in the middle over a dim scene, no overlap, no clipped control, no page scroll',
     async (vp) => {
       const errors: string[] = [];
       const problems: string[] = [];

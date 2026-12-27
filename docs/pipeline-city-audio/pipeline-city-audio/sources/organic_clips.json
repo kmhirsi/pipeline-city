@@ -1,0 +1,410 @@
+{
+ "52050": {
+  "title": "computerstartup.",
+  "author": "guitarguy1985",
+  "page": "https://freesound.org/people/guitarguy1985/sounds/52050/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00113-of-01352"
+ },
+ "56243": {
+  "title": "Latch 01.",
+  "author": "Q.K.",
+  "page": "https://freesound.org/people/Q.K./sounds/56243/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00374-of-01352"
+ },
+ "56244": {
+  "title": "Latch 02.",
+  "author": "Q.K.",
+  "page": "https://freesound.org/people/Q.K./sounds/56244/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00581-of-01352"
+ },
+ "56246": {
+  "title": "Latch 04.",
+  "author": "Q.K.",
+  "page": "https://freesound.org/people/Q.K./sounds/56246/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00106-of-01352"
+ },
+ "59810": {
+  "title": "elevator lit.",
+  "author": "Runey",
+  "page": "https://freesound.org/people/Runey/sounds/59810/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00559-of-01352"
+ },
+ "118264": {
+  "title": "Power Supply.",
+  "author": "pwausc1",
+  "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00041-of-00123"
+ },
+ "118610": {
+  "title": "opening and closing latches.",
+  "author": "krb21",
+  "page": "https://freesound.org/people/krb21/sounds/118610/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00411-of-01352"
+ },
+ "123011": {
+  "title": "pickupplasticobject.",
+  "author": "j1987",
+  "page": "https://freesound.org/people/j1987/sounds/123011/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00494-of-01352"
+ },
+ "123625": {
+  "title": "Desktop hits.",
+  "author": "LampEight",
+  "page": "https://freesound.org/people/LampEight/sounds/123625/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00392-of-01352"
+ },
+ "123627": {
+  "title": "Desktop lifts + slam 2.",
+  "author": "LampEight",
+  "page": "https://freesound.org/people/LampEight/sounds/123627/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00276-of-01352"
+ },
+ "155540": {
+  "title": "Handling USB Key.",
+  "author": "BigKahuna360",
+  "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00260-of-01352"
+ },
+ "155544": {
+  "title": "USB Slide Out 2.",
+  "author": "BigKahuna360",
+  "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00208-of-01352"
+ },
+ "155545": {
+  "title": "USB Slide Out.",
+  "author": "BigKahuna360",
+  "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00736-of-01352"
+ },
+ "159342": {
+  "title": "Putting & pulling cartridges from Famicom.",
+  "author": "Huminaatio",
+  "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00735-of-01352"
+ },
+ "184309": {
+  "title": "Vacuum Chord Being Wound in.",
+  "author": "swiftoid",
+  "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00107-of-01352"
+ },
+ "184312": {
+  "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+  "author": "swiftoid",
+  "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00534-of-01352"
+ },
+ "191580": {
+  "title": "electric desk fan start up, run and stop.",
+  "author": "TimBahrij",
+  "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00353-of-01352"
+ },
+ "211994": {
+  "title": "Computer Hum Noise.",
+  "author": "qubodup",
+  "page": "https://freesound.org/people/qubodup/sounds/211994/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00647-of-01352"
+ },
+ "265020": {
+  "title": "Paper handling.",
+  "author": "sethlind",
+  "page": "https://freesound.org/people/sethlind/sounds/265020/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00026-of-01352"
+ },
+ "322320": {
+  "title": "insertcartridge.",
+  "author": "XenosNS",
+  "page": "https://freesound.org/people/XenosNS/sounds/322320/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00655-of-01352"
+ },
+ "353245": {
+  "title": "screwing and unscrewing brass.",
+  "author": "nettimato",
+  "page": "https://freesound.org/people/nettimato/sounds/353245/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00608-of-01352"
+ },
+ "419978": {
+  "title": "Pluging-off power supply from the electircity.",
+  "author": "14FPanskaVesecka_Karolina",
+  "page": "https://freesound.org/people/14FPanskaVesecka_Karolina/sounds/419978/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00060-of-00123"
+ },
+ "426762": {
+  "title": "Small plastic click.",
+  "author": "KieranKeegan",
+  "page": "https://freesound.org/people/KieranKeegan/sounds/426762/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00262-of-01352"
+ },
+ "434001": {
+  "title": "Power plugging.",
+  "author": "Snake16547",
+  "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00223-of-01352"
+ },
+ "434005": {
+  "title": "USB Port plugging.",
+  "author": "Snake16547",
+  "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00045-of-00123"
+ },
+ "459243": {
+  "title": "ButtonPress.",
+  "author": "Keegan_Miner",
+  "page": "https://freesound.org/people/Keegan_Miner/sounds/459243/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00028-of-00123"
+ },
+ "473698": {
+  "title": "City Noise Inside Apartment.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/473698/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00326-of-01352"
+ },
+ "473723": {
+  "title": "Kitchen Ambience During Daytime .",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/473723/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00145-of-01352"
+ },
+ "477511": {
+  "title": "Amplifier Snap Button 1 3.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/477511/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00696-of-01352"
+ },
+ "477512": {
+  "title": "Amplifier Snap Button 1 2.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00324-of-01352"
+ },
+ "477621": {
+  "title": "Power Cord Plug 1 2.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/477621/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00669-of-01352"
+ },
+ "477628": {
+  "title": "Power Cord Plug 1 1.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/477628/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00479-of-01352"
+ },
+ "477641": {
+  "title": "Power Cord Unplug 1 2.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/477641/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00177-of-01352"
+ },
+ "477684": {
+  "title": "Sony Vintage Casette Player Button Snap 1 1.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/477684/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00091-of-00123"
+ },
+ "485111": {
+  "title": "Glass Door Closing 1 1.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00071-of-01352"
+ },
+ "499077": {
+  "title": "USB, plugged in.",
+  "author": "16FPanskaVyskocil_Tom",
+  "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499077/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00160-of-01352"
+ },
+ "499078": {
+  "title": "USB, plugged out.",
+  "author": "16FPanskaVyskocil_Tom",
+  "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499078/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00286-of-01352"
+ },
+ "504146": {
+  "title": "Opening And Closing DVD Case 1 3.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00067-of-01352"
+ },
+ "504159": {
+  "title": "Table Lamp Flip Switch On 1 8.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/504159/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00077-of-00123"
+ },
+ "504658": {
+  "title": "Nintendo DS cartridge removal and insertion.",
+  "author": "rothgarblue",
+  "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00621-of-01352"
+ },
+ "511653": {
+  "title": "asus dvd drive open & close.",
+  "author": "lartti",
+  "page": "https://freesound.org/people/lartti/sounds/511653/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00471-of-01352"
+ },
+ "511657": {
+  "title": "moving tiny metallic box.",
+  "author": "lartti",
+  "page": "https://freesound.org/people/lartti/sounds/511657/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00595-of-01352"
+ },
+ "513807": {
+  "title": "putting pencil sharpenet to pencil box.",
+  "author": "lartti",
+  "page": "https://freesound.org/people/lartti/sounds/513807/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/test-00076-of-00123"
+ },
+ "513809": {
+  "title": "putting stapler to table.",
+  "author": "lartti",
+  "page": "https://freesound.org/people/lartti/sounds/513809/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00442-of-01352"
+ },
+ "513810": {
+  "title": "putting recorder at the top of laptop.",
+  "author": "lartti",
+  "page": "https://freesound.org/people/lartti/sounds/513810/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00123-of-01352"
+ },
+ "551315": {
+  "title": "USB insert.",
+  "author": "Firecat_the_potato_YT",
+  "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00117-of-01352"
+ },
+ "551578": {
+  "title": "Thick Hard Lay Down Wood Table 15.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00485-of-01352"
+ },
+ "552444": {
+  "title": "Small Hard Lay Down Wood Table 06.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/552444/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00500-of-01352"
+ },
+ "563995": {
+  "title": "Xbox 360 Connecting Power Cable.",
+  "author": "Joao_Janz",
+  "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00092-of-01352"
+ },
+ "577508": {
+  "title": "USBSounds.",
+  "author": "superA20102",
+  "page": "https://freesound.org/people/superA20102/sounds/577508/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00483-of-01352"
+ },
+ "615424": {
+  "title": "USB Drives.",
+  "author": "RobSp1derp1g",
+  "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+  "licence": "CC0-1.0",
+  "taken": "2026-12-27",
+  "copy": "huggingface.co/datasets/benjamin-paine/freesound-laion-640k data/train-00642-of-01352"
+ }
+}

@@ -18,27 +18,34 @@ export const pool = new voicePool.VoicePool();
 let loadingOn = false;
 let keyPc = keyFiles.keyPcForLevel(1);
 
+/** The files of a cue that load at boot: the F root of a pitched one, each take of a fixed one, none of the level-up stinger's (its key loads it). */
+function bootFiles(c: keyFiles.Cue): readonly string[] {
+  if (c.transpose === 'nearestRootRate') {
+    return [keyFiles.rootFPath(c)];
+  }
+  return c.transpose === 'perKeyFile' ? [] : c.files;
+}
+
 /**
- * At boot (after `booted`): the UI files, the F root of each pitched cue, the fixed SFX and the music notes (fixed files, so each
- * note is decoded before its first hit). Then the current key.
+ * At boot (after `booted`): the loops, the UI files, then the first file of every other cue, so each cue can be heard soon (its takes play in
+ * order from the first). Then the further takes, and the current key.
  */
 export function startLoading(): void {
   if (loadingOn) {
     return;
   }
   loadingOn = true;
-  for (const id of ambienceLoops.LOOP_IDS) {
-    void load(loopPath(id));
-  }
-  const cues = tokens.MIX.cues.toSorted((a, b) => (a.bus === 'ui' ? 0 : 1) - (b.bus === 'ui' ? 0 : 1));
-  for (const c of cues) {
-    if (c.transpose === 'nearestRootRate') {
-      void load(keyFiles.rootFPath(c));
-    } else if (c.transpose !== 'perKeyFile') {
-      for (const f of c.files) {
-        void load(f);
-      }
-    }
+  const all: readonly keyFiles.Cue[] = tokens.MIX.cues,
+    ui = all.filter((c) => c.bus === 'ui').flatMap((c) => bootFiles(c)),
+    rest = all.filter((c) => c.bus !== 'ui').map((c) => bootFiles(c));
+  const files = [
+    ...ambienceLoops.LOOP_IDS.map((id) => loopPath(id)),
+    ...ui,
+    ...rest.flatMap((f) => f.slice(0, 1)),
+    ...rest.flatMap((f) => f.slice(1)),
+  ];
+  for (const f of files) {
+    void load(f);
   }
   preloadKey(keyPc);
 }
