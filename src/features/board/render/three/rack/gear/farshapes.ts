@@ -110,14 +110,14 @@ const flatBoxes = (y: number): FarBox[] => [
   ...outletsAcross().map((x) => mouth([-x, y + FLAT_OUTLET_Y, FLAT.z], [26, 20], REAR)),
 ];
 
-/** An upright strip, its colour on it: A's in the east (1), B's in the west (-1). */
-function uprightBoxes({ y, len }: { y: number; len: number }, s: 1 | -1): FarBox[] {
-  const x = s * UPRIGHT.x,
+/** An upright strip, its colour on it. */
+function uprightBoxes({ y, len }: { y: number; len: number }, name: 'a' | 'b'): FarBox[] {
+  const x = UPRIGHT.x[name],
     w = UPRIGHT.w / 2,
     face = UPRIGHT.z;
   return [
     { x: [x - w, x + w], y: [y, y + len], z: [face, face + UPRIGHT.d], tone: TONE.front },
-    mouth([x, y + len - 101, face], [30, 3], { look: 'rear', tone: s > 0 ? TONE.a : TONE.b }),
+    mouth([x, y + len - 101, face], [30, 3], { look: 'rear', tone: TONE[name] }),
     ...outletsUp(len).map((v) => mouth([x, y + v, face], [26, 20], REAR)),
   ];
 }
@@ -160,7 +160,7 @@ function farBoxes(plan: layoutTypes.GearPlan, arms: boolean): { key: string; box
     };
   return [
     ...plan.gear.map((g) => ({ key: keyOf(g), boxes: shapes[g.kind](seatOf(g), g) })),
-    { key: 'uprights', boxes: up ? [...uprightBoxes(up, 1), ...uprightBoxes(up, -1)] : [] },
+    { key: 'uprights', boxes: up ? [...uprightBoxes(up, 'a'), ...uprightBoxes(up, 'b')] : [] },
   ];
 }
 

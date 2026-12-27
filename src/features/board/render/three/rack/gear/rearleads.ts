@@ -83,34 +83,22 @@ function outletFor(plan: layoutTypes.GearPlan): (name: 'a' | 'b', y: number) => 
       foot = up?.y ?? 0,
       best = list.toSorted((m, n) => Math.abs(foot + m - y) - Math.abs(foot + n - y))[0] ?? 0;
     free[name] = list.filter((v) => v !== best);
-    return [name === 'a' ? UPRIGHT.x : -UPRIGHT.x, foot + best, UPRIGHT.z];
+    return [UPRIGHT.x[name], foot + best, UPRIGHT.z];
   };
 }
 
 const stripPlug = (at: V3, tone: number): leadTypes.PlugAt => ({ kind: 'c14', tone, at, out: BACK, up: UP });
 
-/** To the upright strips: B straight round the west post, A across under the arm on its lacing bar to the east one. */
+/** To the upright strips: round the west post, the upper supply's over the lower one's to the strip farther out, then down to its outlet. */
 function toUpright(p: Place, k: 0 | 1, at: V3): V3[] {
-  const zF = p.home + ARM.outer - ARM.off,
-    side = Math.sign(at[0]),
-    drop: V3[] = [
-      [side * (UPRIGHT.x - 26), 0, UPRIGHT.z - 50],
-      [at[0], 0, UPRIGHT.z - 62],
-      [at[0], at[1], UPRIGHT.z - 74],
-    ];
-  if (k === 1) {
-    const y = p.y + LANES[1];
-    return [[-207, y, zF], [-207, y, -48], ...drop.map(([x, v, z]): V3 => [x, v || y, z])];
-  }
-  const y = p.y + 3,
-    z = Math.min(zF, -12);
+  const y = p.y + LANES[k],
+    { z } = UPRIGHT;
   return [
-    [-207, p.y + LANES[0], zF],
-    [-207, y, zF],
-    [214, y, zF],
-    [214, y, z],
-    [236, y, z - 4],
-    ...drop.map(([x, v, w]): V3 => [x, v || y, w]),
+    [-207, y, p.home + ARM.outer - ARM.off],
+    [-207, y, -48],
+    [UPRIGHT.x.a + 22, y, z - 54],
+    [at[0], y, z - 62],
+    [at[0], at[1], z - 74],
   ];
 }
 

@@ -38,8 +38,9 @@ export function standing(plan: layoutTypes.GearPlan, L: partsTypes.Looks): Stand
     }
   }
   if (up) {
-    stand(uprightStrip('a', up.len, L), [UPRIGHT.x, up.y, UPRIGHT.z]);
-    stand(uprightStrip('b', up.len, L), [-UPRIGHT.x, up.y, UPRIGHT.z]);
+    for (const name of ['a', 'b'] as const) {
+      stand(uprightStrip(name, up.len, L), [UPRIGHT.x[name], up.y, UPRIGHT.z]);
+    }
   }
   still.add(tidies(plan, L));
   return { still, strips };

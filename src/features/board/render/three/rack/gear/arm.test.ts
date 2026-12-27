@@ -50,6 +50,6 @@ describe('the sums of the leads', () => {
     expect(more[0]).toStrictEqual([0, 0, 0]);
     expect(more.at(-1)).toStrictEqual([100, 10, 0]);
     expect(more).toContainEqual([100, 0, 0]);
-    expect(toCount(more, 4)).toHaveLength(4);
+    expect(toCount(more, 3)).toStrictEqual(way);
   });
 });

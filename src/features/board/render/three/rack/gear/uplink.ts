@@ -42,16 +42,15 @@ function houseCable(plan: layoutTypes.GearPlan, panel: patchTypes.PanelAt): lead
   };
 }
 
-/** The full rack's: a fibre from a cage of the switch along the bar and up beside the east post to the ladder. */
-function fibre(plan: layoutTypes.GearPlan, y: number): leadTypes.Lead {
+/** The full rack's: a fibre from a cage of the switch along the bar, up to the free unit over the panel, back through it and up in the duct beside the rear post. */
+function fibre(plan: layoutTypes.GearPlan, y: number, over: number): leadTypes.Lead {
   const { at, out } = plan.ways.data,
     { rail } = plan.rack,
     p = portAt(UPLINK.cage),
     x = 214,
     z = rail + 34,
     plug: leadTypes.PlugAt = { kind: 'optic', tone: 0, at: [p.x, y + p.y, rail + p.z], out: FRONT, up: UP },
-    top = plan.rack.units * UNIT + 96,
-    ladder: leadTypes.PlugAt = { kind: 'none', tone: 0, at, out, up: EAST };
+    duct: leadTypes.PlugAt = { kind: 'none', tone: 0, at, out, up: EAST };
   return {
     name: 'uplink',
     r: FIBRE_R,
@@ -67,11 +66,12 @@ function fibre(plan: layoutTypes.GearPlan, y: number): leadTypes.Lead {
           [p.x + 8, e[1], e[2] + 16],
           [p.x + 26, y + 1.45 * UNIT, z + 12],
           [x, y + 1.45 * UNIT, z],
-          [x, top, z],
-          [at[0], top + 20, at[2]],
+          [x, over, z],
+          [x, over, at[2]],
+          [at[0], over, at[2]],
           at,
         ],
-        plugs: [now, ladder],
+        plugs: [now, duct],
       };
     },
   };
@@ -83,5 +83,5 @@ export function uplink(plan: layoutTypes.GearPlan, panel: patchTypes.PanelAt): l
   if (!sw) {
     return [];
   }
-  return [plan.ways.b ? fibre(plan, seatOf(sw)) : houseCable(plan, panel)];
+  return [plan.ways.b ? fibre(plan, seatOf(sw), panel.foot + 1.9 * UNIT) : houseCable(plan, panel)];
 }

@@ -22,13 +22,28 @@ export interface LoomMesh {
   per: number;
 }
 
-/** The ways' points brought to `n`: the longest pieces are split; too many, and the last ones are left out evenly. */
-export function toCount(p: readonly (readonly [number, number, number])[], n: number): [number, number, number][] {
+type Point = readonly [x: number, y: number, z: number];
+
+/** How much a way loses without its corner `b` (the triangle's area, doubled). */
+function weight(a: Point, b: Point, c: Point): number {
+  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+}
+/** The way with only its `n` corners that count the most; its ends stay. */
+function fewer(p: readonly Point[], n: number): [number, number, number][] {
+  const left = p.map(([x, y, z]): [number, number, number] => [x, y, z]);
+  while (left.length > Math.max(2, n)) {
+    const lost = left.map((b, i) => weight(left[i - 1] ?? b, b, left[i + 1] ?? b)).slice(1, -1);
+    left.splice(lost.indexOf(Math.min(...lost)) + 1, 1);
+  }
+  return left;
+}
+
+/** The ways' points brought to `n`: the longest pieces are split; too many, and the corners that count the least are left out. */
+export function toCount(p: readonly Point[], n: number): [number, number, number][] {
   if (p.length > n) {
-    return Array.from({ length: n }, (_, i) => {
-      const [x, y, z] = p[Math.round((i * (p.length - 1)) / (n - 1))] ?? [0, 0, 0];
-      return [x, y, z];
-    });
+    return fewer(p, n);
   }
   const len = p.slice(1).map((q, i) => {
       const o = p[i] ?? q;

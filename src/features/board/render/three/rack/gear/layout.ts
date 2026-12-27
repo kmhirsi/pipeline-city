@@ -1,8 +1,8 @@
 // What stands in a rack and where, for the gear and its cables (docs/render/rack.md "The gear"): each device by its lowest unit, and the points of the room that
 // the leads go to. Pure data in mm, in the rack's frame (`plan.ts`: x across from its middle, y up from the floor, z from its rear to its front).
-import { CHASSIS, RACKS, UNIT, rackHeight, unitY } from '../plan';
+import { CHASSIS, RACKS, unitY } from '../plan';
 import type * as planTypes from '../plan';
-import { UPRIGHT } from './sizes';
+import { DUCT, UPRIGHT } from './sizes';
 
 export type V3 = readonly [x: number, y: number, z: number];
 
@@ -21,6 +21,8 @@ export interface GearItem {
 export interface WallPoint {
   at: V3;
   out: V3;
+  /** A wall plug's turn: its up in the socket (straight up when it is left out). */
+  up?: V3;
   via?: readonly V3[];
   plugged?: boolean;
 }
@@ -64,7 +66,7 @@ export const HALF_PLAN: GearPlan = {
     },
   },
 };
-/** The full rack at the wall: the battery at the foot, the servers at hand height, the network over them; its uplink goes up to the cable ladder. */
+/** The full rack at the wall: the battery at the foot, the servers at hand height, the network over them; its uplink goes into the duct from the cable ladder. */
 export const FULL_PLAN: GearPlan = {
   rack: RACKS.full,
   gear: [
@@ -76,10 +78,11 @@ export const FULL_PLAN: GearPlan = {
     { unit: 33, kind: 'bar' },
     { unit: 34, kind: 'panel' },
   ],
+  // (at its place: two sockets of the triple outlet on the wall behind it, 31 cm off, and the duct that the ladder's cables come down in)
   ways: {
-    a: { at: [-420, 300, -400], out: [0, 0, 1] },
-    b: { at: [-500, 300, -400], out: [0, 0, 1] },
-    data: { at: [330, 2150, 300], out: [0, -1, 0] },
+    a: { at: [387, 408.7, -292], out: [0, 0, 1] },
+    b: { at: [372, 382.6, -292], out: [0, 0, 1], up: [-0.866, -0.5, 0] },
+    data: { at: DUCT, out: [0, 1, 0] },
   },
 };
 
@@ -96,6 +99,5 @@ export const seatOf = ({ unit, kind }: GearItem): number => unitY(unit) + (kind 
 export const chassisOf = (plan: GearPlan, g: GearItem): planTypes.Chassis => g.chassis ?? plan.rack.chassis;
 
 /** The upright strips of a rack: their foot over the floor and their length; the half rack has none. */
-export function uprightAt(plan: GearPlan): { y: number; len: number } | null {
-  return plan.ways.b ? { y: UPRIGHT.foot, len: rackHeight(plan.rack.units) - UPRIGHT.foot - 0.4 * UNIT } : null;
-}
+export const uprightAt = (plan: GearPlan): { y: number; len: number } | null =>
+  plan.ways.b ? { y: UPRIGHT.foot, len: UPRIGHT.len } : null;

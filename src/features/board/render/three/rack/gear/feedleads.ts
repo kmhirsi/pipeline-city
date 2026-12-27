@@ -41,6 +41,8 @@ const plug = (kind: leadTypes.PlugKind, at: V3, o: Partial<leadTypes.PlugAt> = {
   ...o,
 });
 
+const wallPlug = ({ at, out, up = UP }: layoutTypes.WallPoint): leadTypes.PlugAt => plug('wall', at, { out, up });
+
 /** Along the floor from `z` to under a wall socket, then up into it. */
 function toWall(wall: leadTypes.PlugAt, z: number): V3[] {
   const e = exitOf(wall),
@@ -50,7 +52,7 @@ function toWall(wall: leadTypes.PlugAt, z: number): V3[] {
 
 /** The battery supply's two leads: the angled plug's down to the floor and along it to the wall; and from an outlet to the strip that it feeds. */
 function batteryLeads(plan: layoutTypes.GearPlan, y: number, rear: number): leadTypes.Lead[] {
-  const wall = plug('wall', plan.ways.a.at, { out: plan.ways.a.out }),
+  const wall = wallPlug(plan.ways.a),
     // (it lies on its side: the lead leaves downward)
     inlet = plug('c13', [BATTERY_INLET.x, y + BATTERY_INLET.y, rear], { up: WEST }),
     along = rear > 200 ? -60 : -12,
@@ -80,29 +82,28 @@ function batteryLeads(plan: layoutTypes.GearPlan, y: number, rear: number): lead
       }),
     );
   } else if (up) {
-    const p = from(7),
+    const p = from(0),
       e = exitOf(p),
-      foot: V3 = [UPRIGHT.x, up.y, UPRIGHT.z + UPRIGHT.d / 2],
+      foot: V3 = [UPRIGHT.x.a, up.y, UPRIGHT.z + UPRIGHT.d / 2],
       inner: V3[] = [
         [e[0], e[1], e[2] - 24],
-        [212, e[1], e[2] - 24],
-        [212, 76, -16],
-        [UPRIGHT.x, 72, -14],
-        [UPRIGHT.x, 80, foot[2]],
+        [-212, e[1], e[2] - 30],
+        [-212, 34, -18],
+        [foot[0], 26, -14],
+        [foot[0], 26, foot[2]],
       ];
     leads.push(feed({ name: 'strip a', plug: p, far: plug('none', foot), moves: 'battery', way: inner }));
   }
   return leads;
 }
 
-/** The switch's own: down the east side to the 1 unit strip, or round the post to the upright one. */
+/** The switch's own: down the east side to the 1 unit strip (its plug stands on its head), or along its rear and round the west post to strip A. */
 function switchLead(plan: layoutTypes.GearPlan, foot: number): leadTypes.Lead[] {
   const flat = oneOf(plan, 'strip'),
     up = uprightAt(plan),
     y = foot + SWITCH_IN.y,
     z = plan.rack.rail - SWITCH_D - 12,
-    // (its lead leaves to the east: the plug stands on its head)
-    near = plug('c13', [SWITCH_IN.x, y, plan.rack.rail - SWITCH_D], { up: DOWN });
+    near = plug('c13', [SWITCH_IN.x, y, plan.rack.rail - SWITCH_D]);
   if (flat) {
     const far = plug('c14', flatOutlet(seatOf(flat), 0), { tone: TONES.a }),
       low = seatOf(flat) + 7;
@@ -114,20 +115,20 @@ function switchLead(plan: layoutTypes.GearPlan, foot: number): leadTypes.Lead[] 
       [far.at[0], low, -12],
       [far.at[0], far.at[1], -12],
     ];
-    return [feed({ name: 'switch power', plug: near, far, moves: 'switch', way })];
+    return [feed({ name: 'switch power', plug: { ...near, up: DOWN }, far, moves: 'switch', way })];
   } else if (up) {
     const free = outletsUp(up.len).map((v) => up.y + v),
       yo = free.toSorted((a, b) => Math.abs(a - y + 60) - Math.abs(b - y + 60))[0] ?? up.y,
-      far = plug('c14', [UPRIGHT.x, yo, UPRIGHT.z], { tone: TONES.a });
+      far = plug('c14', [UPRIGHT.x.a, yo, UPRIGHT.z], { tone: TONES.a });
     const way: V3[] = [
-      [214, y, z],
+      [-207, y, z],
       // (it hangs a little between the switch and the rear post)
-      [214, y - 9, z * 0.72],
-      [214, y - 11, z * 0.38],
-      [214, y - 2, -14],
-      [246, y - 4, -34],
-      [UPRIGHT.x, y - 14, -64],
-      [UPRIGHT.x, yo, -76],
+      [-207, y - 9, z * 0.72],
+      [-207, y - 11, z * 0.38],
+      [-207, y - 2, -48],
+      [UPRIGHT.x.a + 22, y - 4, UPRIGHT.z - 54],
+      [UPRIGHT.x.a, y - 14, UPRIGHT.z - 62],
+      [UPRIGHT.x.a, yo, UPRIGHT.z - 74],
     ];
     return [feed({ name: 'switch power', plug: near, far, moves: 'switch', way })];
   }
@@ -136,9 +137,9 @@ function switchLead(plan: layoutTypes.GearPlan, foot: number): leadTypes.Lead[] 
 
 /** Strip B's own lead: from its foot along the floor to its circuit's socket. */
 function ownLead(b: layoutTypes.WallPoint, y: number): leadTypes.Lead {
-  const wall = plug('wall', b.at, { out: b.out }),
-    foot: V3 = [-UPRIGHT.x, y, UPRIGHT.z + UPRIGHT.d / 2],
-    way: V3[] = [foot, [foot[0], 24, foot[2]], [foot[0] - 12, 5, foot[2] - 40], ...toWall(wall, foot[2] - 40)],
+  const wall = wallPlug(b),
+    foot: V3 = [UPRIGHT.x.b, y, UPRIGHT.z + UPRIGHT.d / 2],
+    way: V3[] = [foot, [foot[0], 24, foot[2]], [foot[0], 5, foot[2] - 40], [foot[0], 5, -82], ...toWall(wall, -82)],
     plugs: [leadTypes.PlugAt, leadTypes.PlugAt] = [plug('none', foot), wall];
   return { name: 'strip b', r: POWER_R + 0.6, tone: TONES.cord, bend: 22, moves: null, shape: () => ({ way, plugs }) };
 }

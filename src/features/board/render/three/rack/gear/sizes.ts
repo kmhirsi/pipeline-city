@@ -1,8 +1,24 @@
 // The power strips' measures and the places of their outlets (mm). Pure data: the strips' models and the leads that end in them read it.
 import { UNIT } from '../plan';
 
-/** The upright strip: its box, its outlets in groups of six, their pitch. `x`: its middle, off the rack's; `z`: its face at the rack's rear; `foot`: over the floor. */
-export const UPRIGHT = { w: 50, d: 45, end: 160, pitch: 31, group: 6, gap: 26, x: 277, z: -2, foot: 110 } as const;
+/**
+ * The upright strips: their box, their outlets in groups of six, their pitch. Both stand beside the west rear post, A next to it (`x`: their middles, off the
+ * rack's); `z`: their faces, which look to the rear; `foot`: over the floor.
+ */
+export const UPRIGHT = {
+  w: 50,
+  d: 45,
+  len: 1600,
+  end: 160,
+  pitch: 31,
+  group: 6,
+  gap: 26,
+  x: { a: -273, b: -329 },
+  z: 6,
+  foot: 58,
+} as const;
+/** The duct beside the east rear post that the network's cables come down in: its middle at its top. */
+export const DUCT: readonly [x: number, y: number, z: number] = [278, 1674, 39];
 /** The 1 unit strip: its box between the posts, its eight outlets; `z`: its face in the rack, which stands back so that the plugs stay inside the rack's depth. */
 export const FLAT = { w: 438, h: UNIT - 1.2, d: 45, x0: -40, pitch: 31, n: 8, z: 60 } as const;
 /** Where the 1 unit strip's own lead leaves its face, in its own frame. */

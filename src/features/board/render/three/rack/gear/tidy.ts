@@ -1,38 +1,23 @@
-// What holds the leads at the rear of a rack in tidy bundles (docs/render/rack.md "The gear"): a lacing bar under each lead that crosses behind a server, hook and
-// loop bands round the riser at the west post and round the columns of the power leads. Everything here stands still.
+// What holds the leads at the rear of a rack in tidy bundles (docs/render/rack.md "The gear"): hook and loop bands round the leads that
+// go free behind a short server, round the riser at the west post and round the columns of the power leads. Everything here stands still.
 import { Group } from 'three';
-import { ARM } from './arm';
+import { ARM, LANES } from './arm';
 import { chassisOf, oneOf, seatOf, serversOf } from './layout';
 import type * as layoutTypes from './layout';
-import { block, mat, mirrored, mm, rod, settled } from './parts';
+import { block, mat, settled } from './parts';
 import type * as partsTypes from './parts';
 import { DATA_R, LACING, PITCH, POWER_R, columnX, rowZ, turnX } from './rearleads';
 
 /** A band's height, and how far it stands off the leads in it (mm). */
 const BAND = { tall: 9, off: 0.9 } as const;
-/** The bands on a lacing bar (mm across), and how far apart they are up the riser. */
-const ON_BAR = [-150, 0, 150] as const,
-  RISE = 118;
+/** How far apart the bands are up the riser. */
+const RISE = 118;
 
 type Ends = readonly [number, number];
 /** A band round the leads that go up between these x and z, its foot at `y`. */
 const band = ({ x, z, y }: { x: Ends; z: Ends; y: number }, m: partsTypes.Looks['dark']): ReturnType<typeof block> =>
   block({ x, z, y: [y, y + BAND.tall] }, m, 2);
 
-/** The bar under the lead that crosses behind a server whose floor is at `y`, on a foot under each slide. */
-function lacingBar(g: Group, { y, z }: { y: number; z: number }, looks: { L: partsTypes.Looks; cloth: Cloth }): void {
-  const { L, cloth } = looks,
-    foot = { x: [222.6, 224] as const, y: [y - 2.2, y + 23] as const, z: [z + 5, z + 17] as const };
-  g.add(
-    block({ x: [-224, 224], y: [y - 2.2, y - 0.7], z: [z - 5, z + 17] }, L.coat, 0.4),
-    block(foot, L.coat),
-    block(mirrored(foot), L.coat),
-  );
-  for (const x of ON_BAR) {
-    const [cy, cz] = [mm(y + 3), mm(z)];
-    g.add(rod({ a: [mm(x - 5), cy, cz], b: [mm(x + 5), cy, cz], r: mm(POWER_R + BAND.off) }, cloth));
-  }
-}
 type Cloth = partsTypes.Looks['dark'];
 
 /** The rail from the west rear post to the panel, under the network leads: its foot on the post's flange, and three bands. */
@@ -84,9 +69,13 @@ export function tidies(plan: layoutTypes.GearPlan, L: partsTypes.Looks): Group {
   }
   sideRail(g, plan, { L, cloth });
   if (plan.ways.b) {
+    // (behind a short server the leads go free from its arm to the post)
     for (const s of servers) {
-      const z = plan.rack.rail - chassisOf(plan, s).d + ARM.outer - ARM.off;
-      lacingBar(g, { y: seatOf(s), z }, { L, cloth });
+      const free = plan.rack.rail - chassisOf(plan, s).d + ARM.outer - ARM.off,
+        y: Ends = [seatOf(s) + LANES[0] - power, seatOf(s) + LANES[4] + data];
+      for (const z of free > 80 ? [free * 0.25, free * 0.75] : []) {
+        g.add(block({ x: [-207 - power, -207 + power], y, z: [z, z + BAND.tall] }, cloth, 2));
+      }
     }
   } else {
     // (the half rack: the two power leads of each server go down side by side)
