@@ -10,6 +10,9 @@ import { decalMat } from '../pcbmask3d';
 import { block, face, mirrored } from './kit';
 import type * as kitTypes from './kit';
 import { HOLE, HOLES, RACK, UNIT, mm, rackHeight, unitY } from './plan';
+import type * as planTypes from './plan';
+
+type Plan = Pick<planTypes.RackPlan, 'units' | 'rail'>;
 
 const HALF = RACK.w / 2,
   /** A beam of the foot's and the head's ring: across, its foot over the floor, its top; the head's is as thick as what is over the last unit. */
@@ -35,8 +38,8 @@ function flange(side: 1 | -1, { units, z0, z1 }: { units: number; z0: number; z1
 }
 
 /** The four posts: a flange with the holes and a web behind it. */
-function posts(g: Group, units: number, L: kitTypes.Looks): void {
-  const { sheet, web, rail } = RACK,
+function posts(g: Group, { units, rail }: Plan, L: kitTypes.Looks): void {
+  const { sheet, web } = RACK,
     y = [BEAM.y0, rackHeight(units)] as const;
   for (const side of [-1, 1] as const) {
     g.add(
@@ -53,10 +56,9 @@ function posts(g: Group, units: number, L: kitTypes.Looks): void {
   }
 }
 
-/** The ring of four beams between the posts, from `y0` to `y1` (mm). */
-function ring(g: Group, [y0, y1]: readonly [number, number], L: kitTypes.Looks): void {
-  const { web, rail } = RACK,
-    y = [y0, y1] as const;
+/** The ring of four beams between the posts, over `y` (mm). */
+function ring(g: Group, { y, rail }: { y: readonly [number, number]; rail: number }, L: kitTypes.Looks): void {
+  const { web } = RACK;
   const side = { x: [HALF - BEAM.w, HALF - RACK.sheet] as const, y, z: [web, rail - web] as const };
   g.add(block(side, L.coat, 1.5), block(mirrored(side), L.coat, 1.5));
   for (const z of [
@@ -68,10 +70,10 @@ function ring(g: Group, [y0, y1]: readonly [number, number], L: kitTypes.Looks):
 }
 
 /** The four levelling feet: a rubber pad, a steel plate and its stem. */
-function feet(g: Group, L: kitTypes.Looks): void {
+function feet(g: Group, rail: number, L: kitTypes.Looks): void {
   const rubber = mat(0x13_15_18, { roughness: 0.9 });
   for (const x of [-HALF + BEAM.w / 2 + 2, HALF - BEAM.w / 2 - 2]) {
-    for (const z of [BEAM.w / 2 + 2, RACK.rail - BEAM.w / 2 - 2]) {
+    for (const z of [BEAM.w / 2 + 2, rail - BEAM.w / 2 - 2]) {
       const at = { x: mm(x), z: mm(z) };
       g.add(
         post({ ...at, y: 0, r: mm(FEET.r), h: mm(FEET.pad), sides: SEG.disc }, rubber),
@@ -82,7 +84,7 @@ function feet(g: Group, L: kitTypes.Looks): void {
 }
 
 /** The units' numbers down the front posts, printed beside the holes. */
-function numbers(g: Group, units: number): void {
+function numbers(g: Group, { units, rail }: Plan): void {
   const W = 40,
     row = 256,
     map = tex(`rack-units-${units}`, W, row * units, (c, w, h) => {
@@ -100,31 +102,31 @@ function numbers(g: Group, units: number): void {
     // (between the flange's inner edge and the holes)
     x0 = HALF - RACK.flange + 0.2,
     m = decalMat(map, { cut: true, rough: 0.6 });
-  g.add(decal(face([x0, x0 + 2.6], y), mm(RACK.rail) + 1, m), decal(face([-x0 - 2.6, -x0], y), mm(RACK.rail) + 1, m));
+  g.add(decal(face([x0, x0 + 2.6], y), mm(rail) + 1, m), decal(face([-x0 - 2.6, -x0], y), mm(rail) + 1, m));
 }
 
 /** The bolts that hold the rings to the posts, and the maker's badge on the foot's front beam. */
-function trim(g: Group, units: number, L: kitTypes.Looks): void {
+function trim(g: Group, { units, rail }: Plan, L: kitTypes.Looks): void {
   const top = rackHeight(units),
     spots = [-1, 1].flatMap((s) =>
-      [(BEAM.y0 + BEAM.y1) / 2, top - RACK.over / 2].map((y) => ({ x: mm(s * HOLE.x), y: mm(y), z: mm(RACK.rail) })),
+      [(BEAM.y0 + BEAM.y1) / 2, top - RACK.over / 2].map((y) => ({ x: mm(s * HOLE.x), y: mm(y), z: mm(rail) })),
     );
   g.add(screws(spots, 'z+', mm(5.5), L.satin));
   const map = badgeTex('rack', 512, 128, 'hako', '#c3c8d0', null, '#1d1e22', { h: 0.62 });
-  g.add(
-    decal(face([-34, 34], [24.5, 41.5]), mm(RACK.rail - RACK.sheet) + 1, decalMat(map, { metal: 0.35, rough: 0.55 })),
-  );
+  g.add(decal(face([-34, 34], [24.5, 41.5]), mm(rail - RACK.sheet) + 1, decalMat(map, { metal: 0.35, rough: 0.55 })));
 }
 
-/** The rack of `units` units, empty. */
-export function rackFrame(units: number, L: kitTypes.Looks): Group {
+/** The rack of this plan, empty. */
+export function rackFrame(plan: Plan, L: kitTypes.Looks): Group {
   const g = new Group();
   g.name = 'rack frame';
-  posts(g, units, L);
-  ring(g, [BEAM.y0, BEAM.y1], L);
-  ring(g, [rackHeight(units) - RACK.over + 2, rackHeight(units)], L);
-  feet(g, L);
-  numbers(g, units);
-  trim(g, units, L);
+  const { units, rail } = plan,
+    top = rackHeight(units);
+  posts(g, plan, L);
+  ring(g, { y: [BEAM.y0, BEAM.y1], rail }, L);
+  ring(g, { y: [top - RACK.over + 2, top], rail }, L);
+  feet(g, rail, L);
+  numbers(g, plan);
+  trim(g, plan, L);
   return g;
 }

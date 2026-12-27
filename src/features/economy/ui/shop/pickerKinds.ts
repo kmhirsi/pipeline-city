@@ -4,6 +4,7 @@ import { PC_BOARDS, PC_CASES, getSpec, specsOfKind } from '@/features/board/sim/
 import { getOsSpec, OS_SPECS } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec, ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
+import { getSiteOffer, SITE_OFFERS } from '@/features/site/sim/siteOffers';
 import { RACK_OFFERS, SECOND_PC } from '../../sim/machineOffers';
 import type { PickerKind, SelectedKind, SoldKind } from './pickerTypes';
 
@@ -51,6 +52,9 @@ function kindOfSpecId(id: string): SelectedKind | null {
   }
   if (RACK_OFFERS.some((o) => o.id === id)) {
     return 'rack';
+  }
+  if (getSiteOffer(id)) {
+    return 'room';
   }
   if (getRouterSpec(id)) {
     return 'router';
@@ -134,8 +138,8 @@ export function catalogOf(kind: PickerKind): string[] {
   if (kind === 'isp') {
     return ISP_SPECS.map((p) => p.id);
   }
-  if (kind === 'rack') {
-    return RACK_OFFERS.map((o) => o.id);
+  if (kind === 'rack' || kind === 'room') {
+    return (kind === 'rack' ? RACK_OFFERS : SITE_OFFERS).map((o) => o.id);
   }
   return kind === 'pc' ? [SECOND_PC.id] : [];
 }

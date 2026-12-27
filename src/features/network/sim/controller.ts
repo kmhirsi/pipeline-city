@@ -18,7 +18,7 @@ const WORN_PCT = 80;
 
 /** Why the laptop cannot reach the controller of this server, or null. */
 export function controllerLost(g: Game, jack: cablingTypes.Jack | undefined): string | null {
-  if (g.biz.room.powerCut || workingSupplies(g.board, g.fedBays()).length === 0) {
+  if (workingSupplies(g.board, g.fedBays()).length === 0) {
     return 'no supply of the server has power';
   }
   return jack === undefined ? 'it has no network cable' : jackFault(jack);
@@ -52,7 +52,7 @@ function tempsOf(g: Game): rackNetTypes.SnapSensors['temps'] {
   });
 }
 
-function fansOf(g: Game, inletC: number): rackNetTypes.SnapSensors['fans'] {
+function fansOf(g: Game): rackNetTypes.SnapSensors['fans'] {
   const fans = findDevices(g.board, 'fan'),
     dead = fans.filter((d) => d.burnt === true).length,
     tempOf = (id: string): number => g.thermal.state(id)?.tempC ?? AMBIENT_C,
@@ -62,7 +62,7 @@ function fansOf(g: Game, inletC: number): rackNetTypes.SnapSensors['fans'] {
     good: fans.length - dead,
     dead,
     bays: CASE_TIERS[g.board.caseTier]?.rack?.bays['fan-bay'] ?? 0,
-    speed: serverAir({ board: g.board, live, tempOf, cpuW, inletC }).speed,
+    speed: serverAir({ board: g.board, live, tempOf, cpuW }).speed,
   };
 }
 
@@ -95,7 +95,7 @@ function drivesOf(g: Game): rackNetTypes.SnapSensors['drives'] {
 /** What the laptop's page shows of a server. `jack`: the far end of the controller's cable. */
 export function controllerSnap(g: Game, jack: cablingTypes.Jack | undefined): rackNetTypes.SnapController {
   const lost = controllerLost(g, jack),
-    inletC = g.inletC() ?? AMBIENT_C;
+    inletC = g.inletC();
   return {
     machine: g.id,
     depth: serverDepth(g.board.caseTier),
@@ -108,7 +108,7 @@ export function controllerSnap(g: Game, jack: cablingTypes.Jack | undefined): ra
             watts: g.wallW,
             inletC,
             temps: tempsOf(g),
-            fans: fansOf(g, inletC),
+            fans: fansOf(g),
             supplies: suppliesOf(g),
             drives: drivesOf(g),
             driveBays: CASE_TIERS[g.board.caseTier]?.rack?.bays['drive-bay'] ?? 0,

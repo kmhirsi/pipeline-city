@@ -186,7 +186,7 @@ function heldKind(s: Snapshot): keyof typeof GEAR | null {
   if (h === null) {
     return null;
   }
-  return 'buy' in h ? h.buy : (s.site?.racks.flatMap((r) => r.gear).find((g) => g.id === h.id)?.kind ?? null);
+  return 'buy' in h ? h.buy : (s.site.racks.flatMap((r) => r.gear).find((g) => g.id === h.id)?.kind ?? null);
 }
 
 export function RackPicture({ s, machines }: Data): JSX.Element {

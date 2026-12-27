@@ -27,5 +27,5 @@ export { uplinkBlock, buyUplink } from './uplink';
 export { remote } from './controller';
 export { rackNetSnap } from './rackNetSnap';
 export { netTick, activeUploads, activeTransfers, runTransfers } from './netxfer';
-export { jobWords, wirePull, wireSend, adoptReceived, feedKernel, loseRam, loseTransfers } from './netwire';
+export { jobWords, wireEmpty, wirePull, wireSend, adoptReceived, feedKernel, loseRam, loseTransfers } from './netwire';
 export { transferSnaps, netSnap } from './netsnap';

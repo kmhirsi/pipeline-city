@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from 'vitest';
-import type { Game } from '@/worker/game/game';
+import { Game } from '@/worker/game/game';
 import { rackRig, untilLinked } from '@/worker/game/rack.testkit';
 import * as model from './serversModel';
 
@@ -65,8 +65,7 @@ describe('where gear can go', () => {
 
 describe('the line of fact', () => {
   it('says what to do without a rack', () => {
-    const [s] = view(rackRig({ servers: 0, noSwitch: true }));
-    delete s.site;
+    const [s] = view([new Game({ seed: 1, preassembled: true, startLevel: 14 })]);
     expect(model.serversFact(s, []).text).toContain('no rack yet');
   });
 

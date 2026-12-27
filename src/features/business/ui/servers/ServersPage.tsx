@@ -24,7 +24,7 @@ export function ServersPage(): JSX.Element | null {
     <main class="lap-app">
       <Say fact={model.serversFact(s, machines)} />
       <Hint app="servers" />
-      {s.site ? (
+      {s.site.racks.length > 0 ? (
         <div class="sv">
           <ServersRoom s={s} machines={machines} />
           <aside class="sv-side">

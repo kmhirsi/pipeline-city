@@ -27,8 +27,11 @@ export class Business {
   /** Sandbox game: free purchases, the sandbox tools work. */
   readonly sandbox: boolean;
   readonly room: Room;
-  /** The racks and what stands in them; the room's power and air join there (docs/SERVER_RACK.md). Saved. */
-  readonly site = new Site((id) => serverDepth(this.machine(id)?.board.caseTier ?? 0));
+  /** The racks and what stands in them, the room's power and its air (docs/SERVER_RACK.md, features/site/SITE.md). Saved. */
+  readonly site = new Site({
+    depthOf: (id) => serverDepth(this.machine(id)?.board.caseTier ?? 0),
+    wallCut: () => this.room.powerCut,
+  });
   /** The machines, in the order they were bought. Each `Game` adds itself. */
   readonly machines: Game[] = [];
   /** The id of the machine the page shows: only this one sends a full snapshot. Not saved. */

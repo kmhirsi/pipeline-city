@@ -44,11 +44,14 @@ export interface MemAccess {
 
 /** Distinct line numbers for byte addresses, ascending. */
 export function coalesce(addrs: readonly number[], lineWords: number): number[] {
-  const seen = new Set<number>();
+  const lines: number[] = [];
   for (const a of addrs) {
-    seen.add(Math.floor(a / 4 / lineWords));
+    const line = Math.floor(a / 4 / lineWords);
+    if (!lines.includes(line)) {
+      lines.push(line);
+    }
   }
-  return [...seen].toSorted((a, b) => a - b);
+  return lines.toSorted((a, b) => a - b);
 }
 
 /** Lines per bank (line % banks). */

@@ -48,7 +48,8 @@ Music decisions (merge of the music lane, 2026-11-21):
 | 5 | `install` | `/removed|came off/` | `uninstall` |
 | 6 | `install` | `/installed|placed next to/` | `install` |
 | 7 | `cable` | (any) | — (§3.4: the plug is heard as it moves) |
-| 8 | `power` | `/reconnected/` | `wall_on` |
+| 8 | `power` | `/reconnected|at its breaker/` | `wall_on` |
+| 8b | `power` | `/is warm|battery supply/` | `ui_notify` |
 | 9 | `power` | `/powered on/` | `power_on` |
 | 10 | `power` | `/powered off/` | `power_off` |
 | 11 | `key` | `/refused|pulled before/` | `key_refused` |
@@ -63,7 +64,7 @@ Music decisions (merge of the music lane, 2026-11-21):
 | 20 | `level` | (any) | `level_up` |
 | 21 | `ecc` | (any) | `ecc` |
 | 22 | `fault` | `/crashed and rebooted/` | `fault_crash` |
-| 23 | `fault` | `/VRM burnt out|cut the wall|power cord was pulled|hard power-off/` | `fault_hard` |
+| 23 | `fault` | `/VRM burnt out|breaker of the|hangs on it is off|cut the wall|power cord was pulled|hard power-off/` | `fault_hard` |
 | 24 | `fault` | (any) | `fault_soft` |
 | 25 | `purchase` | `/^sold/` | `sell` |
 | 26 | `purchase` | (any) | `purchase` |

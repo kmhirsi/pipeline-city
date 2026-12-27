@@ -4,7 +4,7 @@ import { coolerOver, installedSupplies, supplyWatts, workingCpus, workingSupplie
 import { serverAir } from './serverAir';
 import type * as airTypes from './serverAir';
 import type * as boardTypes from './board';
-import { AMBIENT_C, BOARD_TIERS } from './specs';
+import { BOARD_TIERS } from './specs';
 import { CASE_FAN_K, LOOP_BLOCK_K, parseStepOpts } from './thermalCore';
 import type * as thermalCoreTypes from './thermalCore';
 import {
@@ -51,7 +51,7 @@ function gatherThermal(
   board: boardTypes.Board,
   opts: thermalCoreTypes.Loads | thermalCoreTypes.ThermalStepOpts,
 ) {
-  const { loads, powered, fans, fed, inletC } = parseStepOpts(opts);
+  const { loads, powered, fans, fed } = parseStepOpts(opts);
   const supplies = workingSupplies(board, fed);
   const { tripped } = model.power;
   const live = powered && supplies.length > 0 && !tripped && board.burnt !== true;
@@ -62,7 +62,7 @@ function gatherThermal(
   const vrmThrottle = throttleOf(model.vrm, vspec);
   const ramThrottle = throttleOf(model.ramVrm, rspec);
   pruneDevices(model, board);
-  const wind = isServer(board) ? serverAir({ board, live, inletC, ...lastTick(model, board) }) : null;
+  const wind = isServer(board) ? serverAir({ board, live, ...lastTick(model, board) }) : null;
   const own = wind && serverDraw(wind, supplies);
   const powerOf = makePowerOf({ board, live, fans, load, cpuLoad, therm, vrmThrottle, ramThrottle, own });
   const vrmAt = vrmAtOf({ cpus: workingCpus(board), live, vspec, powerOf });
@@ -100,7 +100,7 @@ function gatherThermal(
 /** What a server's management controller reads before it sets the fans: the temperatures and the processors' draw of the last tick. */
 function lastTick(model: thermalStepSupportTypes.ThermalRuntime, board: boardTypes.Board) {
   return {
-    tempOf: (id: string) => model.devices.get(id)?.tempC ?? AMBIENT_C,
+    tempOf: (id: string) => model.devices.get(id)?.tempC ?? model.ambientC,
     cpuW: workingCpus(board).reduce((w, d) => w + (model.devices.get(d.id)?.powerW ?? 0), 0),
   };
 }
@@ -138,8 +138,10 @@ function applyThermalHeat(ctx: ReturnType<typeof gatherThermal>): void {
   const pumping = loop !== undefined && drawn.effLive && fans.cpu;
   const blockK = pumping ? LOOP_BLOCK_K : 0;
   const radK = pumping ? loopK : 0;
-  const airInC = AMBIENT_C + (radSide === 'top' ? air.north.riseC : 0);
-  const rejectW = loop ? Math.max(0, loop.pumpPerC * (model.loopC - AMBIENT_C) + radK * (model.loopC - airInC)) : 0;
+  const airInC = model.ambientC + (radSide === 'top' ? air.north.riseC : 0);
+  const rejectW = loop
+    ? Math.max(0, loop.pumpPerC * (model.loopC - model.ambientC) + radK * (model.loopC - airInC))
+    : 0;
   const { cpus, partsW } = stepDeviceTemps({
     board,
     model,
@@ -178,6 +180,7 @@ function applyVrmPair(ctx: ReturnType<typeof gatherThermal>, cpuAir: number): vo
     throttle: vrmThrottle,
     live: drawn.effLive,
     sinkKind: 'vrm-sink',
+    ambientC: model.ambientC,
     caseRiseC: north.rise,
     sinkFanOn: fans.vrm,
     cpuAir,
@@ -191,6 +194,7 @@ function applyVrmPair(ctx: ReturnType<typeof gatherThermal>, cpuAir: number): vo
     throttle: ramThrottle,
     live: drawn.effLive,
     sinkKind: 'ram-sink',
+    ambientC: model.ambientC,
     caseRiseC: north.rise,
     sinkFanOn: fans.ram,
     cpuAir,

@@ -1,7 +1,7 @@
 // Case air, device temperatures, the liquid loop and both regulators: one thermal tick.
 import { deviceSpec, fanAir, fansOn, findDevices, fittedRadiator, hostSpots } from './board';
 import type * as boardTypes from './board';
-import { AMBIENT_C, DAMAGE_TICKS, fanShare } from './specs';
+import { DAMAGE_TICKS, fanShare } from './specs';
 import type * as specsTypes from './specs';
 import { AIR_ZONES, cageShade, zoneAir, zoneOf } from './airflow';
 import type * as airflowTypes from './airflow';
@@ -118,7 +118,7 @@ export function stepDeviceTemps(input: {
   let partsW = 0;
   for (const d of input.board.devices) {
     const spec = deviceSpec(d);
-    const st = ensure(input.model.devices, d);
+    const st = ensure(input.model, d);
     const p = input.effLive ? input.powerOf(d, input.psuFactor) : { w: 0, clk: 0 };
     partsW += p.w;
     const heat = p.w * spec.heatFactor;
@@ -136,7 +136,8 @@ export function stepDeviceTemps(input: {
       cpus.push({ st, mass: spec.thermal.mass });
     }
     st.tempC +=
-      (heat - k * (st.tempC - (AMBIENT_C + (isCard(spec.kind) && !input.wind ? 0 : around.rise)))) / spec.thermal.mass;
+      (heat - k * (st.tempC - (input.model.ambientC + (isCard(spec.kind) && !input.wind ? 0 : around.rise)))) /
+      spec.thermal.mass;
     st.effClock = p.clk;
     finishDeviceTemp({ st, d, spec, therm: input.therm });
   }
@@ -190,13 +191,13 @@ export function stepCoolant(input: {
     }
     model.loopC -= input.rejectW / LOOP_MASS;
   } else {
-    model.loopC = AMBIENT_C;
+    model.loopC = model.ambientC;
   }
   model.loopFlow = loop ? model.loopFlow + ((input.pumping ? 1 : 0) - model.loopFlow) * LOOP_FLOW_EASE : 0;
   const carried = Math.max(0, blockW),
     rise = model.loopFlow > 0.05 ? Math.min(LOOP_MAX_RISE_C, carried / (LOOP_FLOW_CP * model.loopFlow)) : 0;
-  model.loopHotC = loop ? model.loopC + rise / 2 : AMBIENT_C;
-  model.loopColdC = loop ? model.loopC - rise / 2 : AMBIENT_C;
+  model.loopHotC = loop ? model.loopC + rise / 2 : model.ambientC;
+  model.loopColdC = loop ? model.loopC - rise / 2 : model.ambientC;
   model.loopRejectW = input.rejectW;
   model.loopSide = loop && input.radFit ? input.radSide : null;
 }
@@ -209,6 +210,7 @@ export function stepVrm(input: {
   throttle: number;
   live: boolean;
   sinkKind: 'vrm-sink' | 'ram-sink';
+  ambientC: number;
   caseRiseC: number;
   sinkFanOn: boolean;
   cpuAir: number;
@@ -232,7 +234,8 @@ export function stepVrm(input: {
   const airK = coolerSpec === undefined ? 0 : coolerSpec.vrmAirPerC * Math.min(1, input.cpuAir);
   v.heatW = now.loss;
   v.tempC +=
-    (now.loss - (vspec.passive + sinkK + airK + input.caseAirK) * (v.tempC - AMBIENT_C - input.caseRiseC)) / vspec.mass;
+    (now.loss - (vspec.passive + sinkK + airK + input.caseAirK) * (v.tempC - input.ambientC - input.caseRiseC)) /
+    vspec.mass;
   v.loadRatio = now.ratio;
   v.efficiency = now.eff;
   v.throttle = input.throttle;

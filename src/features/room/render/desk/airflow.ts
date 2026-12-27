@@ -68,7 +68,7 @@ function warmIntake(s: AirIn['s'], lanes: AirLane[], running: boolean): void {
   const loop = s.board?.loop;
   const radLane = loop?.side === 'front' ? lanes.find((l) => l.id === 'rad-front') : undefined;
   if (radLane && loop && running && loop.flow > 0.05) {
-    radLane.intakeHeat = Math.min(0.85, Math.max(0, (loop.coolantC - specs.AMBIENT_C) / 40));
+    radLane.intakeHeat = Math.min(0.85, Math.max(0, (loop.coolantC - s.site.climate.airC) / 40));
   }
 }
 

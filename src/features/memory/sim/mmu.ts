@@ -204,18 +204,36 @@ export class Mmu implements Device {
     this.faults++;
   }
 
-  private reg(off: number): number {
-    const values: Partial<Record<number, number>> = {
-      [MMU_REG.STATUS]: (this.tlbEntries > 0 ? 1 : 0) | (this.enabled ? 2 : 0),
-      [MMU_REG.TABLE]: this.table,
-      [MMU_REG.VECTOR]: this.vector,
-      [MMU_REG.FAULT_ADDR]: this.faultAddr,
-      [MMU_REG.FAULT_CAUSE]: this.cause,
-      [MMU_REG.TLB_ENTRIES]: this.tlbEntries,
-      [MMU_REG.FAULTS]: this.faults,
-      [MMU_REG.FAULT_CARD]: this.faultCard,
-    };
-    return values[off] ?? 0;
+  private reg(reg: number): number {
+    switch (reg) {
+      case MMU_REG.STATUS: {
+        return (this.tlbEntries > 0 ? 1 : 0) | (this.enabled ? 2 : 0);
+      }
+      case MMU_REG.TABLE: {
+        return this.table;
+      }
+      case MMU_REG.VECTOR: {
+        return this.vector;
+      }
+      case MMU_REG.FAULT_ADDR: {
+        return this.faultAddr;
+      }
+      case MMU_REG.FAULT_CAUSE: {
+        return this.cause;
+      }
+      case MMU_REG.TLB_ENTRIES: {
+        return this.tlbEntries;
+      }
+      case MMU_REG.FAULTS: {
+        return this.faults;
+      }
+      case MMU_REG.FAULT_CARD: {
+        return this.faultCard;
+      }
+      default: {
+        return 0;
+      }
+    }
   }
 
   read(off: number): number {

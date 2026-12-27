@@ -1,5 +1,6 @@
 // The shapes of the room (`Business.site`) in the snapshot. types.ts re-exports them.
 
+import type { SnapClimate, SnapPower } from '../../features/site/sim/snapTypes';
 import type { GearKind, RackId } from './site/racks';
 
 export interface SnapGear {
@@ -27,4 +28,7 @@ interface SnapRack {
 export interface SnapSite {
   /** The racks in the room: none, the half one, or both. */
   racks: SnapRack[];
+  /** The circuits, the battery supplies and the power strips. */
+  power: SnapPower;
+  climate: SnapClimate;
 }

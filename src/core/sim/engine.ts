@@ -1,6 +1,7 @@
 import type { MemSystem } from '../../features/memory/sim/memsys';
 import type { Core } from '../../features/cpu/sim/core';
 import type { Machine } from './machine';
+import type { Spinner } from './spin';
 
 /**
  * A CPU engine (unpipelined, 5-stage, ...). It owns its pipeline state; the Machine owns RAM and the devices, and each Core its registers and
@@ -52,6 +53,8 @@ export interface Engine {
   // Full SMT (docs/MULTICORE.md section 5): every thread is in the pipeline at once. `drained`, `pc`, `holdFetch` and `redirect` then speak for the thread chosen with `selectThread`.
   /** All the engine's threads run at the same time (not one at a time): the machine serves each thread's interrupts every cycle. */
   readonly concurrent?: boolean;
+  /** For an engine whose idle loop can be counted (spin.ts). */
+  readonly spinner?: Spinner;
   /** Choose the thread that `drained`, `pc`, `holdFetch` and `redirect` refer to. */
   selectThread?: (t: number) => void;
   /** The thread has ended (its ecall has retired). */

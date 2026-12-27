@@ -4,6 +4,8 @@ import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
 import type { UplinkPart } from '../features/network/sim/uplink';
 import type { GearKind, RackId } from '../worker/game/site/racks';
+import type { CircuitId, Outlet } from '../features/site/sim/types';
+import type { AirConOrder } from '../features/site/sim/siteCommands';
 import type { ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
@@ -84,6 +86,21 @@ export const rackRemove = command((id: number) => ({ type: 'rackRemove', id }));
 export const buyUplink = command((id: number, part: UplinkPart) => ({ type: 'buyUplink', id, part }));
 /** Asks the management controller of this server to do something, in view or not. */
 export const remote = command((act: RemoteAct, machine: number) => ({ type: 'remote', act, machine }));
+/** The room's power (features/site): a breaker, the cord of one supply of a machine or of a battery supply, the air conditioner, and the power button of any machine. */
+export const setBreaker = command((circuit: CircuitId, on: boolean) => ({ type: 'setBreaker', circuit, on }));
+export const setFeed = command((machine: number, supply: number, outlet: Outlet) => ({
+  type: 'setFeed',
+  machine,
+  supply,
+  outlet,
+}));
+export const setBatteryCircuit = command((rack: RackId, circuit: CircuitId) => ({
+  type: 'setBatteryCircuit',
+  rack,
+  circuit,
+}));
+export const setAirCon = command((order: AirConOrder) => ({ type: 'setAirCon', ...order }));
+export const powerButtonAt = command((machine: number) => ({ type: 'powerButton', machine }));
 /** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
 export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
 export const promote = command((client: string, budget: number, length: number) => ({

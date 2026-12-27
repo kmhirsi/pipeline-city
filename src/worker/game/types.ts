@@ -282,9 +282,9 @@ export interface Snapshot {
   /** POST (cold boot) time of the machine as built, in ticks. */
   postTicks: number;
 
-  // ---- the room (docs/SERVER_RACK.md; additive) ----
-  /** The racks and their gear; absent before the first rack. */
-  site?: SnapSite;
+  // ---- the room (docs/SERVER_RACK.md, features/site/SITE.md) ----
+  /** What no machine owns: the racks and their gear, the power and the air. */
+  site: SnapSite;
   /** The network of the racks, the load balancer and the servers' controllers (docs/SERVER_RACK.md); absent with one machine and no rack. */
   rackNet?: SnapRackNet;
 

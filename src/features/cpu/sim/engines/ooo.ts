@@ -27,18 +27,15 @@
 import type { Core } from '../core';
 import { OooFront } from './ooofetch';
 import { countUp, Os } from './ooostate';
-import { Counter } from './view';
-import type * as viewooo from './viewooo';
+import { mix } from './spin';
+import { Counter, UNIT_COUNT } from './view';
+import type { SpinMark } from '@/core/sim/spin';
 
 export type { OooSettings } from './ooosettings';
 
 export class OooEngine extends OooFront {
   /** The thread `drained`, `pc`, `holdFetch` and `redirect` speak for. */
   private cur = 0;
-
-  override get view(): viewooo.OooView {
-    return this.ov;
-  }
 
   /** Nothing in the fetch queue, decode, or the ROB (units and the scheduler only hold ROB entries): of the thread chosen with `selectThread`. */
   get drained(): boolean {
@@ -100,6 +97,35 @@ export class OooEngine extends OooFront {
     this.fqCap = this.fetchQueueSize;
     this.cur = 0;
     this.snapshot();
+  }
+
+  protected override pipelineKey(key: number): number {
+    let h = mix(key, this.rsN);
+    for (let t = 0; t < this.cores.length; t++) {
+      const L = this.lane(t);
+      h = mix(mix(h, L.pc), (L.stopped ? 1 : 0) | (L.hold ? 2 : 0) | (L.halted ? 4 : 0));
+      h = mix(mix(mix(h, L.fw[0] ?? 0), L.fw[1] ?? 0), L.fw[2] ?? 0);
+      h = mix(mix(mix(h, L.fqN), L.dqN), L.robN);
+      for (let k = 0; k < L.robN; k++) {
+        h = this.slotKey(h, this.robSlot(L, k));
+      }
+    }
+    for (let u = 0; u < UNIT_COUNT; u++) {
+      const s = this.unitS[u] ?? -1;
+      h = s < 0 ? mix(h, -1) : mix(this.slotKey(h, s), this.ov.unitLeft[u] ?? 0);
+    }
+    return h;
+  }
+
+  private slotKey(h: number, s: number): number {
+    return mix(mix(mix(h, this.pool.pc[s] ?? 0), this.ost[s] ?? 0), this.pool.state[s] ?? 0);
+  }
+
+  override spinRepeat(m: SpinMark, times: number): number {
+    const t = this.cores.findIndex((c) => !c.intc.parked);
+    countUp(this.ov.threadRetired, t, times * this.moved(m, Counter.Retired));
+    countUp(this.ov.threadIssued, t, times * this.moved(m, Counter.Issued));
+    return super.spinRepeat(m, times);
   }
 
   step(): void {

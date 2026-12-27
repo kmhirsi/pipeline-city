@@ -75,7 +75,7 @@ function gearView(
 }
 
 export const rackViews = (s: Snapshot, machines: readonly MachineSummary[]): RackView[] =>
-  (s.site?.racks ?? []).map(({ id, units, gear }) => ({
+  s.site.racks.map(({ id, units, gear }) => ({
     id,
     units,
     gear: gear.map((g) => gearView(s, machines, { rack: id, g })),
@@ -84,7 +84,7 @@ export const rackViews = (s: Snapshot, machines: readonly MachineSummary[]): Rac
 /** The racks of the room under the rules of the game, to ask them where something fits. */
 function rulesOf(s: Snapshot): Racks {
   const racks = new Racks((id) => s.rackNet?.controllers.find((c) => c.machine === id)?.depth ?? 0);
-  for (const { id, gear } of s.site?.racks ?? []) {
+  for (const { id, gear } of s.site.racks) {
     racks.gear[id] = structuredClone(gear);
   }
   return racks;
@@ -101,7 +101,10 @@ export function placesFor(s: Snapshot, machines: readonly MachineSummary[], held
   if (!what || machines.some((m) => m.id === now?.gear.machine && m.powered)) {
     return [];
   }
-  return RACK_IDS.filter((rack) => racks.has(rack)).flatMap((rack) =>
+  // (a rack has one battery supply at the most: strip A hangs on it)
+  const full = (rack: racksTypes.RackId): boolean =>
+    what.kind === 'battery' && rack !== now?.rack && racks.gear[rack]?.some((g) => g.kind === 'battery') === true;
+  return RACK_IDS.filter((rack) => racks.has(rack) && !full(rack)).flatMap((rack) =>
     Array.from({ length: RACKS[rack].units }, (_, k) => ({ rack, unit: k + 1 })).filter(
       (at) => (at.unit !== now?.gear.unit || at.rack !== now.rack) && racks.spot(what, at).ok,
     ),
@@ -133,7 +136,7 @@ export const mbit = (mbps: number): string => (mbps >= 1000 ? `${mbps / 1000} Gb
 export function serversFact(s: Snapshot, machines: readonly MachineSummary[]): Fact {
   const net = s.rackNet,
     servers = machines.filter((m) => m.kind === 'server');
-  if (!s.site || !net) {
+  if (s.site.racks.length === 0 || !net) {
     return { tone: 'plain', text: 'You have no rack yet. The shop sells one that stands under the desk.' };
   }
   const lost = servers.find((m) => net.controllers.some((c) => c.machine === m.id && c.lost !== null));

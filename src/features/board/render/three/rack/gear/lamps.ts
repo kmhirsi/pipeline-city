@@ -1,0 +1,65 @@
+// The small lights of one piece of the rack's gear (docs/render/rack.md "The gear"): every lens is a flat quad of one mesh, its colour in the vertices, so a switch
+// with sixty lights is one draw, and a light that blinks writes four colours.
+import { BufferAttribute, BufferGeometry, Color, Mesh, MeshBasicMaterial } from 'three';
+import { mm } from './parts';
+
+/** A lens (mm, the device's frame): its middle, its size, and whether it looks to the rear. */
+export interface LampSpot {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  back?: boolean;
+}
+
+/** The colours of the gear's lights. */
+export const LAMP = { green: 0x58_e0_8a, amber: 0xff_b5_47, red: 0xff_5a_78, cyan: 0x3b_e3_ff } as const;
+
+/** A lens that is out: dark glass. */
+const OUT = 0.006;
+const tone = new Color();
+
+export class Lamps {
+  readonly mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
+  private readonly rgb: Float32Array;
+  private readonly held: number[];
+
+  constructor(spots: readonly LampSpot[]) {
+    const n = spots.length,
+      pos = new Float32Array(n * 12),
+      idx: number[] = [],
+      g = new BufferGeometry();
+    this.rgb = new Float32Array(n * 12).fill(OUT);
+    this.held = spots.map(() => 0);
+    for (const [k, s] of spots.entries()) {
+      const side = s.back === true ? -1 : 1;
+      for (const [j, [a, b]] of [[-1, -1] as const, [1, -1] as const, [1, 1] as const, [-1, 1] as const].entries()) {
+        pos.set([mm(s.x + (side * a * s.w) / 2), mm(s.y + (b * s.h) / 2), mm(s.z)], (k * 4 + j) * 3);
+      }
+      idx.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+    }
+    g.setAttribute('position', new BufferAttribute(pos, 3));
+    g.setAttribute('color', new BufferAttribute(this.rgb, 3));
+    g.setIndex(idx);
+    this.mesh = new Mesh(
+      g,
+      new MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }),
+    );
+    this.mesh.name = 'lamps';
+  }
+
+  /** The light `k` shines in `color` by `level` (0: out; over 1 it blooms). */
+  set(k: number, color: number, level: number): void {
+    const key = level > 0 ? color * 1000 + Math.round(level * 100) : 0;
+    if (this.held[k] === undefined || this.held[k] === key) {
+      return;
+    }
+    this.held[k] = key;
+    tone.set(color).multiplyScalar(level);
+    for (let j = 0; j < 4; j++) {
+      this.rgb.set([tone.r + OUT, tone.g + OUT, tone.b + OUT], (k * 4 + j) * 3);
+    }
+    this.mesh.geometry.getAttribute('color').needsUpdate = true;
+  }
+}

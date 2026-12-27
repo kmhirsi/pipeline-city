@@ -1,10 +1,10 @@
 // Power-draw helpers for one thermal tick.
 import { deviceSpec, fanHost, specOfDevice } from './board';
 import type * as boardTypes from './board';
-import { AMBIENT_C } from './specs';
 import type * as specsTypes from './specs';
 import type * as airflowTypes from './airflow';
-import type { Supply } from './boardPower';
+import { boardOwnW } from './boardPower';
+import type * as boardPowerTypes from './boardPower';
 import type { ServerAir } from './serverAir';
 import { currentDemand, efficiency, lossW, loadRatio, ramDemand } from './vrm';
 import { THROTTLE_MIN, TRIP_RATIO, clockPowerW, isCard } from './thermalCore';
@@ -16,6 +16,7 @@ export interface ThermalRuntime {
   vrm: thermalCoreTypes.VrmThermal;
   ramVrm: thermalCoreTypes.VrmThermal;
   power: thermalCoreTypes.PowerReport;
+  ambientC: number;
   caseRiseC: number;
   loopC: number;
   loopRejectW: number;
@@ -55,13 +56,13 @@ function deviceTherm(st: thermalCoreTypes.DeviceThermal, t: specsTypes.DeviceSpe
 }
 
 export function ensure(
-  devices: Map<string, thermalCoreTypes.DeviceThermal>,
+  { devices, ambientC }: Pick<ThermalRuntime, 'devices' | 'ambientC'>,
   d: boardTypes.InstalledDevice,
 ): thermalCoreTypes.DeviceThermal {
   let s = devices.get(d.id);
   if (!s) {
     s = {
-      tempC: AMBIENT_C,
+      tempC: ambientC,
       powerW: 0,
       heatW: 0,
       effClock: 0,
@@ -91,7 +92,7 @@ export function pruneDevices(model: ThermalRuntime, board: boardTypes.Board): vo
 export function lastTickTherm(model: ThermalRuntime, board: boardTypes.Board): Map<string, number> {
   const therm = new Map<string, number>();
   for (const d of board.devices) {
-    therm.set(d.id, deviceTherm(ensure(model.devices, d), deviceSpec(d).thermal));
+    therm.set(d.id, deviceTherm(ensure(model, d), deviceSpec(d).thermal));
   }
   return therm;
 }
@@ -111,7 +112,7 @@ type OwnDraw = (d: boardTypes.InstalledDevice) => number | undefined;
 
 /** A server's air drives its fans, and each supply that works takes a little for itself. */
 export const serverDraw =
-  (air: ServerAir, supplies: readonly Supply[]): OwnDraw =>
+  (air: ServerAir, supplies: readonly boardPowerTypes.Supply[]): OwnDraw =>
   (d) => {
     const spec = deviceSpec(d);
     if (spec.kind === 'fan') {
@@ -249,7 +250,8 @@ export function psuDraw(input: {
   ramAt: (f: number) => VrmNow;
   powerOf: PowerOf;
 }): { psuFactor: number; nowTripped: boolean; effLive: boolean; vrmNow: VrmNow; ramNow: VrmNow; drawn: number } {
-  let total = input.vrmAt(1).loss + input.ramAt(1).loss;
+  const own = input.live ? boardOwnW(input.board) : 0;
+  let total = own + input.vrmAt(1).loss + input.ramAt(1).loss;
   for (const d of input.board.devices) {
     total += input.powerOf(d, 1).w;
   }
@@ -270,7 +272,7 @@ export function psuDraw(input: {
     effLive,
     vrmNow,
     ramNow,
-    drawn: effLive ? vrmNow.loss + ramNow.loss : 0,
+    drawn: effLive ? own + vrmNow.loss + ramNow.loss : 0,
   };
 }
 

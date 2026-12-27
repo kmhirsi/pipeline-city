@@ -1,10 +1,10 @@
 // The in-order engine is a chain of classes, one part of the cycle each:
-//   EngineBase <- inorderstate <- inorderthreads <- inorderback <- inorderissue <- inorderfetch <- inorder
+//   EngineBase <- spin <- inorderstate <- inorderthreads <- inorderback <- inorderissue <- inorderfetch <- inorder
 // This file: the options, the per-thread state and the stage helpers every part works on.
 
-import { EngineBase } from './base';
 import type { EngineSettings } from './contract';
 import { F, OPF } from './ops';
+import { EngineSpin } from './spin';
 import { Counter, Fate, SlotKind, StageCode, ViewState } from './view';
 
 export interface InOrderSettings extends EngineSettings {
@@ -38,7 +38,7 @@ function poolSize(width: number): number {
   return size;
 }
 
-export abstract class InOrderState extends EngineBase {
+export abstract class InOrderState extends EngineSpin {
   /** Live options; may be toggled between steps. */
   readonly options: { forwarding: boolean; sharedPort: boolean };
   readonly width: number;

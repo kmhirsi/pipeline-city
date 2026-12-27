@@ -2,11 +2,14 @@
 import type * as boardTypes from './board';
 import { deviceSpec, findDevices, isServer, specOfDevice } from './board';
 import type * as specsTypes from './specs';
-import { CASE_TIERS, cardLeads } from './specs';
+import { BOARD_TIERS, CASE_TIERS, cardLeads } from './specs';
+
+/** What the board takes for itself while it runs, W: only a server's. */
+export const boardOwnW = ({ tier }: Pick<boardTypes.Board, 'tier'>): number => BOARD_TIERS[tier]?.ownW ?? 0;
 
 /** Rated load (W, at base clocks) of everything except the PSU. */
 export function ratedLoadW(board: boardTypes.Board, extra?: specsTypes.DeviceSpec): number {
-  let w = extra && extra.kind !== 'psu' ? extra.loadW : 0;
+  let w = boardOwnW(board) + (extra && extra.kind !== 'psu' ? extra.loadW : 0);
   for (const d of board.devices) {
     const s = deviceSpec(d);
     if (s.kind !== 'psu') {

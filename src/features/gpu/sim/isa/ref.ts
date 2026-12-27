@@ -7,6 +7,7 @@
 
 import * as isa from './isa';
 import * as ops from './refops';
+import * as code from './decoded';
 import { GpuFault } from './fault';
 import { must } from '../must';
 
@@ -27,11 +28,14 @@ export interface GpuRefConfig {
 
 /** Distinct addresses each bank has to serve for one access, `banks` entries (bank = word % banks). */
 export function bankLoad(addrs: readonly number[], banks: number): number[] {
-  const perBank = Array.from({ length: banks }, () => new Set<number>());
-  for (const a of addrs) {
-    must(perBank[(a >>> 2) % banks], 'memory bank').add(a);
+  const perBank = Array.from({ length: banks }, () => 0);
+  for (const [k, a] of addrs.entries()) {
+    if (addrs.indexOf(a) === k) {
+      const bank = (a >>> 2) % banks;
+      perBank[bank] = must(perBank[bank], 'memory bank') + 1;
+    }
   }
-  return perBank.map((s) => s.size);
+  return perBank;
 }
 
 /** Cycles a memory access takes: the most distinct addresses any one bank has to serve (at least 1). */
@@ -39,14 +43,11 @@ export function bankCycles(addrs: readonly number[], banks: number): number {
   return Math.max(1, ...bankLoad(addrs, banks));
 }
 
-/** What an instruction does, for the card's view: ALU work, a load, a store, a mask change, a branch, or the rest. */
-export type GpuStepKind = 'alu' | 'ld' | 'st' | 'mask' | 'br' | 'sys';
-
 /** The instruction `step()` ran last: where it was, the mask it ran under, what it cost, and the bank loads of a vld / vst. */
 export interface GpuStep {
   pc: number;
   name: string;
-  kind: GpuStepKind;
+  kind: code.GpuStepKind;
   /** The execution mask the instruction ran under (before it changed it). */
   mask: number;
   cost: number;
@@ -76,23 +77,6 @@ export interface GpuStep {
 /** Why an instruction (or a warp) lost cycles: memory bank conflicts, a pending load, a barrier. */
 type GpuStall = 'bank' | 'mem' | 'barrier';
 
-/** Every instruction not listed is ALU work. */
-const STEP_KINDS: Record<string, GpuStepKind> = {
-  vld: 'ld',
-  vst: 'st',
-  mseteq: 'mask',
-  msetne: 'mask',
-  msetlt: 'mask',
-  msetge: 'mask',
-  mpush: 'mask',
-  melse: 'mask',
-  mpop: 'mask',
-  bany: 'br',
-  jmp: 'br',
-  bar: 'sys',
-  halt: 'sys',
-};
-
 function popcount(m: number): number {
   let n = 0;
   for (let x = m >>> 0; x; x &= x - 1) {
@@ -101,13 +85,13 @@ function popcount(m: number): number {
   return n;
 }
 
-/** Copies of the source registers the instruction reads, as they are before it runs. */
-function sources(i: isa.GpuInstr, regs: readonly Int32Array[]): { a?: number[]; b?: number[] } {
-  const fmt = isa.GPU_SPEC_BY_NAME.get(i.name)?.fmt;
-  const both = fmt === 'R' || fmt === 'M' || fmt === 'S';
-  const usesA = both || (fmt === 'I' && i.name !== 'vli');
-  const copy = (r: number): number[] => [...must(regs[r], 'vector register')];
-  return { ...(usesA ? { a: copy(i.rs1) } : {}), ...(both ? { b: copy(i.rs2) } : {}) };
+/** A copy of a register's lanes. */
+function copyOf(regs: readonly Int32Array[], r: number): number[] {
+  const out: number[] = [];
+  for (const x of must(regs[r], 'vector register')) {
+    out.push(x);
+  }
+  return out;
 }
 
 export class GpuRef {
@@ -180,16 +164,20 @@ export class GpuRef {
     }
   }
 
-  private fetch(): { i: isa.GpuInstr; word: number } {
+  private fetch(): number {
     const word = this.pc % 4 === 0 && this.pc >= 0 ? this.mem[this.pc / 4] : undefined;
     if (word === undefined) {
       throw new GpuFault(this.pc, 'instruction fetch outside card memory');
     }
-    const i = isa.gpuDecode(word);
-    if (!i) {
+    return word;
+  }
+
+  private decode(word: number): code.Decoded {
+    const d = code.decoded(word);
+    if (!d) {
       throw new GpuFault(this.pc, `illegal instruction 0x${word.toString(16)}`);
     }
-    return { i, word };
+    return d;
   }
 
   /** Run one instruction. No-op once halted. */
@@ -197,18 +185,26 @@ export class GpuRef {
     if (this.halted) {
       return;
     }
-    const { i, word } = this.fetch();
+    const word = this.fetch();
+    const { i, kind, a, b, dest } = this.decode(word);
     const { mask, pc, cycles: startCycle } = this;
-    const vals = sources(i, this.regs);
+    const vals: { a?: number[]; b?: number[]; d?: number[] } = {};
+    if (a !== null) {
+      vals.a = copyOf(this.regs, a);
+    }
+    if (b !== null) {
+      vals.b = copyOf(this.regs, b);
+    }
     this.lastAddrs = [];
     const done = ops.runOp({ m: this, i, mask, fault: (msg) => new GpuFault(pc, msg) });
     const banks = done.addrs ? bankLoad(done.addrs, this.banks) : null;
-    const cost = Math.max(1, ...(banks ?? []));
+    const cost = banks ? Math.max(1, ...banks) : 1;
     this.lastAddrs = done.addrs ?? [];
     this.conflictCycles += cost - 1;
     this.idleLaneSlots += this.lanes - popcount(mask);
-    const kind = STEP_KINDS[i.name] ?? 'alu';
-    const writes = kind === 'alu' || kind === 'ld';
+    if (dest !== null) {
+      vals.d = copyOf(this.regs, dest);
+    }
     this.lastStep = {
       pc,
       name: i.name,
@@ -216,7 +212,7 @@ export class GpuRef {
       mask,
       cost,
       banks,
-      dest: writes ? i.rd : null,
+      dest,
       word,
       maskAfter: this.mask,
       stackDepth: this.stack.length,
@@ -225,7 +221,7 @@ export class GpuRef {
       warp: 0,
       stall: cost > 1 ? 'bank' : null,
       ...(done.touch ? { mem: done.touch } : {}),
-      vals: { ...vals, ...(writes ? { d: [...must(this.regs[i.rd], 'vector register')] } : {}) },
+      vals,
       lane0: this.laneBase,
     };
     this.cycles += cost;

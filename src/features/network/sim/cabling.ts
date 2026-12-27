@@ -64,8 +64,9 @@ interface Panel {
   next: number;
 }
 
-/** The switch has power. (The room's circuits join here: a dark strip makes it false.) */
-export const switchHasPower = (biz: Business): boolean => !biz.room.powerCut;
+/** The switch of a rack has one cord, in strip A (features/site): dark, it carries nothing. */
+const switchHasPower = ({ site: { power } }: Business, rack: racksTypes.RackId): boolean =>
+  power.gives(rack, power.stripA(rack));
 
 /** The switches that serve, each with its first cable in the router, then the second cables of the joined uplinks. */
 function plugSwitches(biz: Business, router: { mbps: number; free: Free }): Panel[] {
@@ -81,7 +82,7 @@ function plugSwitches(biz: Business, router: { mbps: number; free: Free }): Pane
     const { copper, cages } = RACK_SWITCH,
       fast = gear.fast === true,
       each = Math.min(router.mbps, fast ? cages.mbps : copper.mbps),
-      sw = { id: gear.id, rack, on: switchHasPower(biz), links, mbps: links * each, fast };
+      sw = { id: gear.id, rack, on: switchHasPower(biz, rack), links, mbps: links * each, fast };
     return {
       sw,
       copper: new Free(copper.ports - (fast ? 0 : links)),

@@ -33,8 +33,8 @@ const nodeUrl = urlMod;
 const note = (tick: number, kind: string, text: string): GameEvent => ({ tick, kind, text });
 
 describe('cueForNote: the ordered rules, first match wins', () => {
-  it('the rule table has 33 rules', () => {
-    expect(MIX.logRules).toHaveLength(33);
+  it('the rule table has 34 rules', () => {
+    expect(MIX.logRules).toHaveLength(34);
   });
 
   it.each([
@@ -275,6 +275,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   ['board/sim/game/machine.ts', 'power', 'powered off', 'powered off', 'power_off'],
   ['board/sim/game/machine.ts', 'power', 'powered on', 'powered on', 'power_on'],
+  [
+    'board/sim/game/machine.ts',
+    'power',
+    'stays off when the power is back',
+    'Server 1 stays off when the power is back',
+    null,
+  ],
   // board/game/machineBoot.ts (split from machine.ts)
   ['board/sim/game/machineBoot.ts', 'fault', 'POST failed: {}', 'POST failed: no memory', 'fault_soft'],
   // board/game/machineTick.ts (split from machine.ts)
@@ -563,6 +570,42 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'ui_notify',
   ],
   ['sandbox/sim/sandbox.ts', 'sandbox', 'reputation set to {}', 'reputation set to 0.50', 'ui_notify'],
+  // site
+  [
+    'site/sim/siteCommands.ts',
+    'power',
+    'switched the {} {} at its breaker',
+    'switched the room circuit on at its breaker',
+    'wall_on',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'fault',
+    'the breaker of the {} tripped: {} on {}',
+    'the breaker of the room circuit tripped: 2023 W on 1800 W',
+    'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'fault',
+    'the battery supply of the {} rack {}: what hangs on it is off',
+    'the battery supply of the half rack is empty: what hangs on it is off',
+    'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'power',
+    'the battery supply of the {} rack carries {}: its circuit is dark',
+    'the battery supply of the half rack carries 420 W: its circuit is dark',
+    'ui_notify',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'power',
+    'the wire of the {} is warm: {}, and it is made for {} all day',
+    'the wire of the room circuit is warm: 1693 W, and it is made for 1440 W all day',
+    'ui_notify',
+  ],
 ];
 
 /** Call sites whose first argument is not a kind literal: another signature, not log notes. */

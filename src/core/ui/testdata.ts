@@ -14,6 +14,7 @@ import type {
 import { newProgress } from '../../worker/game/save';
 import { BOARD_TIERS, CASE_TIERS } from '../../features/board/sim/specs';
 import { levelRows } from '../../features/economy/sim/levels';
+import { roomAccount } from './testdata.fleet';
 import { freshCables, freshCounters, freshDesk, freshNet, freshPower } from './testdata.parts';
 
 export const dev = (o: Partial<DeviceSnap> = {}): DeviceSnap => ({
@@ -213,6 +214,7 @@ export function snap(o: Partial<Snapshot> = {}): Snapshot {
     progress: NO_PROGRESS,
     level: freshLevel(),
     net: freshNet(),
+    site: roomAccount(),
     board: boardSnap(),
     ...o,
   };

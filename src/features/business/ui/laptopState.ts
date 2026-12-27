@@ -26,7 +26,7 @@ export const laptopType = signal<ClientType>('everyday');
 
 /** The page of the servers comes with the first rack: on the level that sells it, or with a rack in the room. */
 const serversReady = (s: Snapshot | null): boolean =>
-  s !== null && (s.site !== undefined || s.sandbox || s.level.level >= UNLOCK.servers);
+  s !== null && (s.site.racks.length > 0 || s.sandbox || s.level.level >= UNLOCK.servers);
 
 /** Whether a screen is open to the player now. */
 export function appReady(app: LaptopApp): boolean {

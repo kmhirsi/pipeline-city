@@ -5,13 +5,19 @@ import { RACK_OFFERS } from '../../../features/economy/sim/machineOffers';
 import type * as offers from '../../../features/economy/sim/machineOffers';
 import { SELL_RATE } from '../../../features/economy/sim/economyCatalog';
 import { uplinkWorth } from '../../../features/network/sim/uplink';
+import { roomSnap } from '../../../features/site/sim/siteSnap';
 import type { Game } from '../game';
 import type { PurchaseSnap, Result } from '../types';
 import type { SnapGear, SnapSite } from '../typesSite';
 import { GEAR, RACK_IDS, RACKS } from './racks';
 import type * as racksTypes from './racks';
+import type { Site } from './site';
 
 const refuse = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
+
+/** Strip A of a rack hangs on its battery supply (features/site), so a rack has one at the most. */
+const secondBattery = ({ racks }: Site, kind: racksTypes.GearKind, rack: racksTypes.RackId): boolean =>
+  kind === 'battery' && racks.gear[rack]?.some((g) => g.kind === 'battery') === true;
 
 /** A rack is for sale while it does not stand here, and a server from the day its rack does. */
 const isOffered = (g: Game, { rack, brings }: offers.RackOffer): boolean => {
@@ -60,6 +66,9 @@ export function rackAdd(
   if (kind === 'server') {
     return refuse('a server comes from the shop');
   }
+  if (secondBattery(this.biz.site, kind, place.rack)) {
+    return refuse(`the ${RACKS[place.rack].name} has a battery supply`);
+  }
   const { racks } = this.biz.site,
     { name, price: listed } = GEAR[kind],
     price = this.cost(listed),
@@ -82,7 +91,11 @@ export function rackAdd(
 /** Moves gear to another unit, or to the other rack. A server must be off: its cords and its cable come out with it. */
 export function rackMove(this: Game, id: number, place: racksTypes.GearPlace): Result<{ unit: number }> {
   const { site, machines } = this.biz,
-    server = machines.find((g) => g.id === site.racks.where(id)?.gear.machine);
+    from = site.racks.where(id),
+    server = machines.find((g) => g.id === from?.gear.machine);
+  if (from && from.rack !== place.rack && secondBattery(site, from.gear.kind, place.rack)) {
+    return refuse(`the ${RACKS[place.rack].name} has a battery supply`);
+  }
   if (server?.powered === true) {
     return refuse(`turn ${server.name} off first`);
   }
@@ -107,13 +120,13 @@ export function rackRemove(this: Game, id: number): Result<{ money: number }> {
 
 const snapGear = (g: racksTypes.RackGear): SnapGear => ({ ...g, units: GEAR[g.kind].units });
 
-/** The room for the page; nothing before the first rack. */
-export function siteSnap(this: Game): { site?: SnapSite } {
+/** The room for the page. */
+export function siteSnap(this: Game): { site: SnapSite } {
   const { racks } = this.biz.site;
   const list = RACK_IDS.flatMap((id) => {
     const { units, depth } = RACKS[id],
       gear = racks.gear[id]?.map((g) => snapGear(g));
     return gear ? [{ id, units, depth, gear }] : [];
   });
-  return list.length > 0 ? { site: { racks: list } } : {};
+  return { site: { racks: list, ...roomSnap(this.biz) } };
 }

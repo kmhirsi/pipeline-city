@@ -115,9 +115,7 @@ export class SmEngine implements GpuEngine {
     return must(this.all[this.last], 'warp').ref.pc;
   }
   get halted(): boolean {
-    return (
-      this.started && this.cores.every((c) => c.done) && this.cycles >= Math.max(...this.cores.map((c) => c.drainAt))
-    );
+    return this.started && this.cores.every((c) => c.done && this.cycles >= c.drainAt);
   }
 
   reset(pc = 0, activeLanes = this.lanes): void {

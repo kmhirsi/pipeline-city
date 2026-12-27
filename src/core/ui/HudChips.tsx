@@ -7,7 +7,7 @@ import { lit } from './hudLit';
 import { Icon } from './kit/Icons';
 import { billChip, fmtMoney, fmtNum, isOsActivity, reputationChip, statusChip } from './logic';
 import { PayPop } from './PayPop';
-import { machineTab, toggleBill, toggleStats } from './state';
+import { machineTab, roomPowerOpen, roomTrouble, toggleBill, toggleStats } from './state';
 
 type Snap = NonNullable<typeof snapshot.value>;
 
@@ -68,14 +68,23 @@ const wall = (s: Snap): { label: string; watts: number; title: string } => {
       };
 };
 
-/** What the wall gives now, and the bill that runs up. A click opens the Machine drawer on its Power tab. */
-export function PowerStat({ s }: { s: Snap }): JSX.Element {
-  const c = billChip(s),
-    { label, watts, title } = wall(s);
-  let note = '';
-  if (c && s.bill) {
-    note = c.level === 'idle' ? `$${s.bill.accruedCost} bill` : c.text;
+/** The small word beside the watts: a bill that waits, then what is wrong in the room, then the bill that runs up. */
+function powerNote(s: Snap): { text: string; level: string } | null {
+  const c = billChip(s);
+  if (c && s.bill && c.level !== 'idle') {
+    return { text: c.text, level: c.level };
   }
+  if (roomTrouble.value) {
+    return { text: roomTrouble.value.word, level: roomTrouble.value.tone };
+  }
+  return c && s.bill ? { text: `$${s.bill.accruedCost} bill`, level: c.level } : null;
+}
+
+/** What the wall gives now. A click opens the Machine drawer on its Power tab, or the Room power window when that is where the trouble is. */
+export function PowerStat({ s }: { s: Snap }): JSX.Element {
+  const note = powerNote(s),
+    trouble = roomTrouble.value,
+    { label, watts, title } = wall(s);
   return (
     <button
       type="button"
@@ -83,8 +92,14 @@ export function PowerStat({ s }: { s: Snap }): JSX.Element {
       data-cue="ui_click"
       data-hud="bill"
       aria-pressed={machineTab.value === 'power'}
-      title={title}
-      onClick={toggleBill}
+      title={trouble ? `${trouble.word}. ${trouble.say} Click for the circuits of the room.` : title}
+      onClick={() => {
+        if (trouble) {
+          roomPowerOpen.value = !roomPowerOpen.value;
+        } else {
+          toggleBill();
+        }
+      }}
     >
       <Icon name="bolt" size={17} class="hs-ico" />
       <span class="hs-col">
@@ -92,7 +107,7 @@ export function PowerStat({ s }: { s: Snap }): JSX.Element {
         <span class="hs-val">
           {fmtNum(watts, 0)}
           <small>W</small>
-          {note !== '' && <small class={`hs-note ${c?.level ?? ''}`}>{note}</small>}
+          {note && <small class={`hs-note ${note.level}`}>{note.text}</small>}
         </span>
       </span>
     </button>
