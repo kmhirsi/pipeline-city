@@ -4,7 +4,7 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { FanMotor } from '@/core/render/fanmotor';
-import type * as driveinnerTypes from '../driveinner3d';
+import type * as closeupTypes from '../showcase/closeup';
 import { cableArm } from './arm';
 import type * as cardspotTypes from './cardspot';
 import { shellOf } from './chassis';
@@ -16,24 +16,25 @@ import type * as kitTypes from './kit';
 import { lidOf } from './lid';
 import { SLIDE, moveAt } from './moves';
 import type * as movingTypes from './moving';
+import { Overlay } from './overlay';
+import type * as overlayTypes from './overlay';
 import { mm } from './plan';
 import type * as planTypes from './plan';
 import { COUNTS, shutPose } from './poses';
 import type * as posesTypes from './poses';
-import type * as riserTypes from './riser';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
 
 /** The fans at full speed (radians a second). */
 const SPIN = 38;
 
-/** What a server is built with besides its chassis: its cards by the riser's slot, and how the machine builds a card or a drive that shows its dies. */
+/** What a server is built with besides its chassis: its cards by the riser's slot, and what bakes its dies. */
 export interface ServerFit {
   /** Where its ears stand in the rack's frame (mm). */
   rail?: number;
   cards?: readonly (cardspotTypes.ServerCard | null)[];
-  make?: riserTypes.MakeCard;
-  drives?: driveinnerTypes.DriveHost;
+  /** The art of the dies: with it the cards, the sticks and the drives show their insides from near, as in the PC. */
+  near?: closeupTypes.NearHost;
 }
 
 /** The parts of the inside that come in a row. */
@@ -54,6 +55,7 @@ export class Server {
   private readonly brackets: Group;
   private readonly swap: HotSwap;
   private readonly motors = Array.from({ length: COUNTS.fan }, () => new FanMotor());
+  private overlay: Overlay | null = null;
   private state: stateTypes.ServerState = offState();
   private t = 0;
 
@@ -69,7 +71,7 @@ export class Server {
     this.ears = earScrews(L);
     this.arm = cableArm(L, plan);
     this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, brackets);
-    this.swap = new HotSwap(this.root, L, { d: plan.d, host: fit.drives });
+    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near });
     this.pose({});
     this.show(this.state);
   }
@@ -83,6 +85,7 @@ export class Server {
     const { inside } = this;
     return [
       ...this.swap.rotors,
+      ...(this.overlay ? [this.overlay.root] : []),
       ...(inside?.fan.map((f) => f.rotor) ?? []),
       ...(inside?.riser.cards.flatMap((c) => c?.spins.map((s) => s.rotor) ?? []) ?? []),
     ];
@@ -122,7 +125,7 @@ export class Server {
 
   /** The inside, built now. */
   private open(): insideTypes.Inside {
-    const inside = serverInside({ chassis: this.plan, cards: this.fit.cards ?? [], make: this.fit.make }, this.L);
+    const inside = serverInside({ chassis: this.plan, cards: this.fit.cards ?? [], near: this.fit.near }, this.L);
     this.swap.cage();
     this.swap.supply(0);
     this.swap.supply(1);
@@ -141,7 +144,7 @@ export class Server {
     if (!inside) {
       return false;
     }
-    for (const g of [inside.shell, ...inside.roots]) {
+    for (const g of [inside.shell, ...inside.roots, ...(this.overlay ? [this.overlay.root] : [])]) {
       g.visible = at.lid > 0;
     }
     inside.guide.pose(at.guide);
@@ -157,10 +160,41 @@ export class Server {
     return first;
   }
 
-  /** The server's state: its lights now, its fans from the next `frame` on. */
-  show(state: stateTypes.ServerState): void {
+  /** The server's state: its lights and its overlay now, its fans from the next `frame` on. An overlay draws over a server whose lid is off. Returns whether something was built for it. */
+  show(state: stateTypes.ServerState): boolean {
     this.state = state;
     this.swap.lights.set(state, this.t);
+    const first = state.overlay !== 'none' && this.inside !== null && !this.overlay;
+    if (first && this.inside) {
+      this.overlay = new Overlay(this.plan, this.glows(this.inside));
+      this.root.add(this.overlay.root);
+    }
+    this.overlay?.set(state);
+    // (the guide would hide what an overlay shows)
+    this.inside?.guide.dim(state.overlay === 'none' ? 1 : 0);
+    return first;
+  }
+
+  /** What glows in an overlay. */
+  private glows({ heatsink, cpu, dimm, riser }: insideTypes.Inside): overlayTypes.Glows[] {
+    return [
+      ...heatsink.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 0.6 })),
+      ...cpu.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 1 })),
+      ...dimm.map((p, k): overlayTypes.Glows => ({ kind: 'memory', k, root: p.root, gain: 1 })),
+      ...riser.cards.flatMap((c, k): overlayTypes.Glows[] => (c ? [{ kind: 'card', k, root: c.root, gain: 0.8 }] : [])),
+      ...([0, 1] as const).map((k): overlayTypes.Glows => ({
+        kind: 'supply',
+        k,
+        root: this.swap.supply(k).body,
+        gain: 0.5,
+      })),
+    ];
+  }
+
+  /** What changes with the camera; `H`: the view's height in pixels. */
+  see(cam: threeTypes.PerspectiveCamera, H: number): void {
+    this.swap.see(cam, H);
+    this.overlay?.see(cam, H);
   }
 
   /** The server at the time `t` (seconds), at work or off: for a view without a game. */
@@ -172,6 +206,7 @@ export class Server {
   /** `dt` seconds of the game go by: the fans run up or down, the lights of what works flicker. */
   frame(dt: number): void {
     this.t += dt;
+    this.overlay?.frame(dt);
     this.swap.lights.set(this.state, this.t);
     for (const [k, m] of this.motors.entries()) {
       const f = this.state.fans[k],

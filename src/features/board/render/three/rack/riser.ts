@@ -7,6 +7,9 @@ import { mat } from '@/core/render/three/materials';
 import { pcieSlot } from '../boardmodel3d';
 import { motionFor, motionSeconds, poseAt, solidAt } from '../buildmotion';
 import { card3d } from '../card3d';
+import type * as cardtypes from '../cardtypes3d';
+import { cardNear } from '../showcase/closeup';
+import type * as closeupTypes from '../showcase/closeup';
 import type * as fansTypes from '../fans3d';
 import { workFixings } from '../motion/fixings';
 import { onFirstSlot, railRect, slotSpace } from './cardspot';
@@ -22,11 +25,8 @@ import { BOARD_TOP, riserSlots } from './serverplan';
 /** The riser's board: how far it starts before the rear wall, how long it is, its foot and its head (mm). */
 const PCB = { gap: 12, len: 104, foot: BOARD_TOP + 4.6, top: 81 } as const;
 
-/** What a card shows, as it is built. A card with dies of its own art comes from the machine (`make`). */
-export type MakeCard = (card: cardspotTypes.ServerCard) => { root: threeTypes.Object3D; spins: fansTypes.Spin[] };
-
 /** The PC's card without its die art. */
-const plainCard: MakeCard = (card) =>
+const plainCard = (card: cardspotTypes.ServerCard): Pick<cardtypes.Card3D, 'root' | 'spins'> =>
   card3d({ ...card, slot: 0 }, (parent) => {
     const none = new Group();
     parent.add(none);
@@ -41,8 +41,8 @@ interface RiserCard {
 }
 
 /** The card in the slot's space: it moves there as it does in the PC. */
-function cardIn(space: threeTypes.Group, card: cardspotTypes.ServerCard, make: MakeCard): RiserCard {
-  const { root: model, spins } = onFirstSlot(() => make(card)),
+function cardIn(space: threeTypes.Group, card: cardspotTypes.ServerCard, near?: closeupTypes.NearHost): RiserCard {
+  const { root: model, spins } = onFirstSlot(() => (near ? cardNear(near, { ...card, slot: 0 }) : plainCard(card))),
     root = new Group(),
     m = motionFor(card.kind),
     whole = motionSeconds(m),
@@ -106,12 +106,12 @@ function frame(g: Group, d: number, L: kitTypes.Looks): Group[] {
   });
 }
 
-/** The riser with its cards, in the server's frame. `make`: how a card is built. */
+/** The riser with its cards, in the server's frame. `near`: the cards show their dies from near. */
 export function riser(
-  o: { d: number; cards: readonly (cardspotTypes.ServerCard | null)[]; make?: MakeCard | undefined },
+  o: { d: number; cards: readonly (cardspotTypes.ServerCard | null)[]; near?: closeupTypes.NearHost | undefined },
   L: kitTypes.Looks,
 ): Riser {
-  const { d, make = plainCard } = o,
+  const { d, near } = o,
     root = new Group(),
     body = new Group(),
     grips = frame(body, d, L),
@@ -130,7 +130,7 @@ export function riser(
   const cards = slots.map((_, i) => {
     const card = o.cards[i],
       space = spaces[i];
-    return card && space ? cardIn(space, card, make) : null;
+    return card && space ? cardIn(space, card, near) : null;
   });
   let at = -1;
   return {

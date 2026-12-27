@@ -71,7 +71,7 @@ const label = (): ReturnType<typeof tex> =>
   });
 
 /** The guide, in the server's frame. */
-export function guide(L: kitTypes.Looks): movingTypes.Part {
+export function guide(L: kitTypes.Looks): movingTypes.Clear {
   const root = new Group(),
     body = new Group(),
     plastic = mat(0x22_24_29, { roughness: 0.62 }),

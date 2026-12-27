@@ -10,7 +10,7 @@ import type * as kitTypes from './kit';
 import { SERVER, SUPPLY, mm } from './plan';
 import type * as planTypes from './plan';
 import { SUPPLY_Y, serverPorts } from './ports';
-import { riserSlots } from './serverplan';
+import { riserSlots, ventsOf } from './serverplan';
 import type * as serverplanTypes from './serverplan';
 
 type Ends = readonly [number, number];
@@ -49,34 +49,6 @@ function ports(g: Group, L: kitTypes.Looks, chassis: Pick<planTypes.Chassis, 'd'
   );
 }
 
-/** Where the wall is vented (the rear's own x): over the jacks, and between the cards and the supplies. */
-const ventsOf = (d: number): readonly [Ends, Ends][] =>
-  d < 500
-    ? [
-        [
-          [142, 208],
-          [46, 80],
-        ],
-        [
-          [-128, 14],
-          [10, 80],
-        ],
-      ]
-    : [
-        [
-          [118, 208],
-          [46, 80],
-        ],
-        [
-          [-128, -14],
-          [8, 30],
-        ],
-        [
-          [-128, -14],
-          [68, 82],
-        ],
-      ];
-
 /** The rear in the server's frame. */
 export function serverRear(L: kitTypes.Looks, { d }: Pick<planTypes.Chassis, 'd'>): Group {
   const g = new Group(),
@@ -96,8 +68,8 @@ export function serverRear(L: kitTypes.Looks, { d }: Pick<planTypes.Chassis, 'd'
     wall = shapeOf(corners([-half, half], [0, h]), [...bays, ...cards]);
   g.add(slab(wall, -mm(sheet), 0, L.steel, mm(0.2)));
   ports(g, L, { d });
-  for (const [x, y] of ventsOf(d)) {
-    perforated(g, face(x, y), { z: 1, kind: 'hex', pitch: mm(5), tone: 0x95_9a_a3, metal: 0.6 });
+  for (const [[x0, x1], y] of ventsOf(d)) {
+    perforated(g, face([-x1, -x0], y), { z: 1, kind: 'hex', pitch: mm(5), tone: 0x95_9a_a3, metal: 0.6 });
   }
   return g;
 }

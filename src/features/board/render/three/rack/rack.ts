@@ -14,6 +14,7 @@ import { isShut } from './poses';
 import type * as posesTypes from './poses';
 import { Server } from './server';
 import type * as serverTypes from './server';
+import type * as stateTypes from './state';
 
 const SEEN = new Box3();
 
@@ -105,6 +106,20 @@ export class Rack {
     }
   }
 
+  /** The state of the server `k` (`state.ts`). */
+  show(k: number, state: stateTypes.ServerState): void {
+    if (this.servers[k]?.show(state) === true) {
+      this.lod.build();
+    }
+  }
+
+  /** `dt` seconds of the game go by. */
+  frame(dt: number): void {
+    for (const s of this.servers) {
+      s.frame(dt);
+    }
+  }
+
   /** The rack runs: its lights and its fans at the time `t` (seconds). */
   run(t: number, on = true): void {
     for (const s of this.servers) {
@@ -115,6 +130,9 @@ export class Rack {
   /** Its small parts, or all of it, as stand-ins by the zoom at its nearest point; `H`: the view's height in pixels. */
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
     const box = SEEN.copy(this.box).applyMatrix4(this.root.matrixWorld);
+    for (const s of this.servers) {
+      s.see(cam, H);
+    }
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
   }
 

@@ -2,6 +2,7 @@
 // What a server's lid covers (docs/render/rack.md "Inside a server"): the still parts (the board with its sockets, the wall of the fans, the board before the
 // supplies), and all that comes off, each part from its own file.
 import { Group } from 'three';
+import type * as closeupTypes from '../showcase/closeup';
 import { laid } from './boardkit';
 import type { ServerCard } from './cardspot';
 import { fanModule, fanWall } from './fanwall';
@@ -15,7 +16,6 @@ import type * as movingTypes from './moving';
 import type * as planTypes from './plan';
 import { COUNTS } from './poses';
 import { riser } from './riser';
-import type * as riserTypes from './riser';
 import { loadPlate, processor, socketBody } from './socket';
 
 const each = <T>(n: number, make: (k: number) => T): T[] => Array.from({ length: n }, (_, k) => make(k));
@@ -24,7 +24,7 @@ const each = <T>(n: number, make: (k: number) => T): T[] => Array.from({ length:
 export interface Inside {
   shell: Group;
   roots: Group[];
-  guide: movingTypes.Part;
+  guide: movingTypes.Clear;
   riser: ReturnType<typeof riser>;
   heatsink: movingTypes.Part[];
   plate: movingTypes.Part[];
@@ -34,7 +34,7 @@ export interface Inside {
 }
 
 export function serverInside(
-  o: { chassis: planTypes.Chassis; cards: readonly (ServerCard | null)[]; make?: riserTypes.MakeCard | undefined },
+  o: { chassis: planTypes.Chassis; cards: readonly (ServerCard | null)[]; near?: closeupTypes.NearHost | undefined },
   L: kitTypes.Looks,
 ): Inside {
   const { d } = o.chassis,
@@ -51,10 +51,10 @@ export function serverInside(
     }),
     plate = each(COUNTS.plate, (k) => loadPlate(k)),
     sinks = each(COUNTS.heatsink, (k) => heatsink(k, L)),
-    dimm = each(COUNTS.dimm, (k) => memory(board, k)),
+    dimm = each(COUNTS.dimm, (k) => memory(board, k, o.near)),
     fan = each(COUNTS.fan, (k) => fanModule(k, L)),
     cover = guide(L),
-    cards = riser({ d, cards: o.cards, make: o.make }, L);
+    cards = riser({ d, cards: o.cards, near: o.near }, L);
   shell.add(board);
   onBoard.add(...[...cpu, ...plate, ...sinks, ...dimm].map((p) => p.root));
   loose.add(cover.root, cards.root, ...fan.map((p) => p.root));

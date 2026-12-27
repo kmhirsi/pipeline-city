@@ -2,7 +2,7 @@
 // A server's supply (docs/render/rack.md "Inside a server"): a slim unit that slides in from the rear. Its rear end is `supplytail.ts`, its inside
 // `supplyinside.ts`. In the frame of its tail: it goes into the server along -z.
 import { Group } from 'three';
-import { fadeTree } from '@/core/render/three/artlod';
+import { fadeTree, ownMaterials } from '@/core/render/three/artlod';
 import { decalTop, perforated } from '../casekit3d';
 import { fanPart } from '../fans3d';
 import { decalMat } from '../pcbmask3d';
@@ -42,21 +42,35 @@ interface Supply extends movingTypes.Part {
   cover: (a: number) => void;
 }
 
+/** Its lid, with the label: it fades by itself. */
+function lidPart(L: kitTypes.Looks): Group {
+  const lid = new Group(),
+    { w, h } = SUPPLY,
+    label = decalMat(ratingLabel('psu-basic', WATTS), { rough: 0.55 });
+  lid.add(
+    block({ x: [0, w], y: [h - 1.4, h - 0.6], z: [-SUPPLY.d, -1] }, L.steel),
+    decalTop(-mm(h - 0.6) - 3, mm(8), mm(w - 8), -mm(SUPPLY.d - 60), -mm(SUPPLY.d - 100), label),
+  );
+  lid.name = 'server supply lid';
+  settled(lid);
+  ownMaterials(lid);
+  return lid;
+}
+
 /** The supply `k` of a server `d` deep. */
 export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
   const root = new Group(),
     body = new Group(),
     still = new Group(),
-    lid = new Group(),
+    lid = lidPart(L),
     turning = new Group(),
-    { w, h } = SUPPLY,
     grip = handle(L),
     press = latch(L),
     { root: fan, spin } = fanPart({ size: 40, tier: 0 }, mm(FAN.size), { depth: mm(FAN.d), level: 1 });
   root.name = `server supply ${k}`;
   supplySpot(root, k, d);
   for (const o of [fan, turning]) {
-    o.position.set(mm(FAN.x), mm(h / 2), -mm(2 + FAN.d / 2));
+    o.position.set(mm(FAN.x), mm(SUPPLY.h / 2), -mm(2 + FAN.d / 2));
   }
   turning.userData['spin'] = true;
   turning.add(spin.rotor);
@@ -64,13 +78,7 @@ export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
   rearFace(still, L);
   tub(still, L);
   supplyInside(still, L);
-  const label = decalMat(ratingLabel('psu-basic', WATTS), { rough: 0.55 });
-  lid.add(
-    block({ x: [0, w], y: [h - 1.4, h - 0.6], z: [-SUPPLY.d, -1] }, L.steel),
-    decalTop(-mm(h - 0.6) - 3, mm(8), mm(w - 8), -mm(SUPPLY.d - 60), -mm(SUPPLY.d - 100), label),
-  );
-  lid.name = 'server supply lid';
-  body.add(settled(still), settled(lid), settled(turning), grip, press);
+  body.add(settled(still), lid, settled(turning), grip, press);
   root.add(body);
   const part = partOf(root, SUPPLY_MOVE, {
     anchors: [lid, grip, press],

@@ -14,6 +14,11 @@ export interface Part {
   anchors: readonly threeTypes.Object3D[];
   pose: (u: number) => void;
 }
+/** A part that an overlay can see through. */
+export interface Clear extends Part {
+  /** Draws it `a` solid (0 to 1) at every pose. */
+  dim: (a: number) => void;
+}
 
 /** How solid some objects are drawn (`PartFade`): the copies of their materials live only while they are see-through. */
 export class Solid {
@@ -42,17 +47,24 @@ export function partOf<C extends string>(
   root: threeTypes.Group,
   m: movesTypes.Move<C>,
   o: { anchors?: readonly threeTypes.Object3D[]; fades?: readonly threeTypes.Object3D[]; place: (u: number) => void },
-): Part {
+): Clear {
   const solid = new Solid(o.fades ?? [root]);
-  let at = -1;
+  let at = -1,
+    dimmed = 1;
   return {
     root,
+    dim: (a) => {
+      if (a !== dimmed) {
+        dimmed = a;
+        solid.set(solidAt(m, Math.max(0, at)) * a);
+      }
+    },
     anchors: [root, ...(o.anchors ?? [])],
     pose: (u) => {
       if (u !== at) {
         at = u;
         o.place(u);
-        solid.set(solidAt(m, u));
+        solid.set(solidAt(m, u) * dimmed);
       }
     },
   };

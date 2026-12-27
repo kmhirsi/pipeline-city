@@ -1,9 +1,12 @@
 /* oxlint-disable import/max-dependencies -- the drives, the supplies and their lights, in one place */
 // What comes out of a server that runs, without its lid (docs/render/rack.md "The parts"): the sixteen drives in front and the two supplies at the rear, with
 // their lights. Until one moves, only its face is built: the sixteen faces are one set of copies, a supply is its rear end.
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';
-import type * as driveinnerTypes from '../driveinner3d';
+import { smooth } from '@/core/render/lod/lod';
+import { screenPx } from '@/core/render/three/artlod';
+import { COVER_BAND } from '../chipdie3d';
+import type * as closeupTypes from '../showcase/closeup';
 import { Faces, caddy } from './caddy';
 import { cage } from './cage';
 import { bankBack } from './front';
@@ -18,6 +21,7 @@ import { supply } from './supply';
 import { supplySpot, supplyTail } from './supplytail';
 
 const PAIR = [0, 1] as const;
+const AT = new Vector3();
 
 export class HotSwap {
   /** What turns by itself. */
@@ -32,11 +36,11 @@ export class HotSwap {
   private hasCage = false;
   private hasPower = false;
 
-  /** `root`: the server's frame; `d`: how deep it is; `host`: the drives show their dies from near. */
+  /** `root`: the server's frame; `d`: how deep it is; `near`: the drives show their insides from near. */
   constructor(
     private readonly root: Group,
     private readonly L: kitTypes.Looks,
-    private readonly o: { d: number; host?: driveinnerTypes.DriveHost | undefined },
+    private readonly o: { d: number; near?: closeupTypes.NearHost | undefined },
   ) {
     this.faces = new Faces(L);
     this.back = bankBack(L);
@@ -79,7 +83,7 @@ export class HotSwap {
       let part = this.caddies[k];
       if (!part && u > 0) {
         this.cage();
-        part = caddy(k, this.L, this.o.host);
+        part = caddy(k, this.L, this.o.near);
         this.caddies[k] = part;
         this.root.add(part.root);
         this.faces.show(k, false);
@@ -111,6 +115,16 @@ export class HotSwap {
     }
     this.lights.host('supply', k, s.body);
     return s;
+  }
+
+  /** From near a supply's cover goes and its inside shows, over the band of the PC's drives. */
+  see(cam: threeTypes.PerspectiveCamera, H: number): void {
+    for (const s of this.supplies) {
+      if (s) {
+        const zoom = screenPx(s.body.getWorldPosition(AT).distanceTo(cam.position), cam.fov, H);
+        s.cover(1 - smooth(COVER_BAND[0], COVER_BAND[1], zoom));
+      }
+    }
   }
 
   power(at: readonly number[]): boolean {

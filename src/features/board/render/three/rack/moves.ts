@@ -3,7 +3,7 @@
 // backwards. The curve through the keys is the PC builder's (`motion/curve.ts`): nothing overshoots a key, nothing starts or stops at once. Pure: numbers only.
 import { hermite, slopes } from '../motion/curve';
 
-type Keys = readonly (readonly [sec: number, value: number])[];
+export type Keys = readonly (readonly [sec: number, value: number])[];
 export interface Move<C extends string = string> {
   /** The seconds of the whole way out. */
   sec: number;
@@ -20,8 +20,8 @@ export const ease = (x: number): number => {
 
 const slopesOf = new WeakMap<Keys, number[]>();
 
-/** One channel at `s` seconds along the way out. */
-function channelAt(keys: Keys, s: number): number {
+/** The value of some keys at `s`: a movement's at the seconds along its way, a lane's at a place on it (`airlanes.ts`). */
+export function along(keys: Keys, s: number): number {
   const i = keys.findIndex(([t]) => t >= s),
     [t1, y1] = keys[i] ?? keys.at(-1) ?? [0, 0],
     [t0, y0] = keys[i - 1] ?? [t1, y1],
@@ -47,7 +47,7 @@ export function moveAt<C extends string>({ sec, way }: Move<C>, u: number): Reco
     out = {} as Record<C, number>;
   for (const c in way) {
     if (Object.hasOwn(way, c)) {
-      out[c] = channelAt(way[c], s);
+      out[c] = along(way[c], s);
     }
   }
   return out;

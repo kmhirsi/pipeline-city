@@ -8,7 +8,8 @@ import { isMesh } from '@/core/render/three/nodes';
 import { lowOf } from '@/core/render/three/palettemesh';
 import { decal, perfMat } from '../casekit3d';
 import { sataDriveModel } from '../drive3d';
-import type * as driveinnerTypes from '../driveinner3d';
+import { driveNear } from '../showcase/closeup';
+import type * as closeupTypes from '../showcase/closeup';
 import { BACKPLANE_Z } from './cage';
 import { block, face, settled } from './kit';
 import type * as kitTypes from './kit';
@@ -68,9 +69,10 @@ function caddyLever(L: kitTypes.Looks): { lever: Group; tab: Group } {
 }
 
 /** The sled behind the face: two side rails, a cross bar, the drive on its side with its connector to the rear. */
-function sled(L: kitTypes.Looks, host?: driveinnerTypes.DriveHost): Group {
+function sled(L: kitTypes.Looks, near?: closeupTypes.NearHost): Group {
   const g = new Group(),
-    drive = sataDriveModel(false, { name: 'Enterprise SSD', capacityBytes: 960e9 }, host).root,
+    label = { name: 'Enterprise SSD', capacityBytes: 960e9 },
+    drive = near ? driveNear(near, false, label) : sataDriveModel(false, label).root,
     turned = new Group();
   for (const y of [BAYS.y0 + 0.6, BAYS.y1 - 1.6]) {
     g.add(block({ x: [-HALF + 2, HALF - 2], y: [y, y + 1], z: [BACKPLANE_Z + 8, 0] }, L.bright));
@@ -84,14 +86,14 @@ function sled(L: kitTypes.Looks, host?: driveinnerTypes.DriveHost): Group {
   return g;
 }
 
-/** The caddy of the bay `k`, in the server's frame. `host`: it shows the drive's dies from near, as the PC's does. */
-export function caddy(k: number, L: kitTypes.Looks, host?: driveinnerTypes.DriveHost): movingTypes.Part {
+/** The caddy of the bay `k`, in the server's frame. `near`: the drive shows its inside from near, as the PC's does. */
+export function caddy(k: number, L: kitTypes.Looks, near?: closeupTypes.NearHost): movingTypes.Part {
   const root = new Group(),
     body = settled(caddyFace(L)),
     { lever, tab } = caddyLever(L);
   root.name = `server caddy ${k}`;
   root.position.x = mm(BAY_X[k] ?? 0);
-  root.add(body, lever, host ? sled(L, host) : settled(sled(L)));
+  root.add(body, lever, near ? sled(L, near) : settled(sled(L)));
   return partOf(root, CADDY, {
     anchors: [lever, tab],
     place: (u) => {

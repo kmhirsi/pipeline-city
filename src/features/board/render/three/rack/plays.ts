@@ -1,6 +1,8 @@
 // Dev only: the movements of a server as a person sees them, one by one (docs/render/rack.md "The pose player"): what is open before each, what moves, and from
 // where to look. The sheet (`sheet.ts`), the preview and `__board.rack({ play })` take them from here.
 import type * as posesTypes from './poses';
+import type * as cardspotTypes from './cardspot';
+import type * as planTypes from './plan';
 import { COUNTS, shutPose } from './poses';
 
 /** Where the eye stands: what it looks at (mm, in the server's frame at rest), its turn and its height (degrees), how far off it is (mm). */
@@ -27,6 +29,15 @@ const out = { h: only(COUNTS.heatsink, 0, 1), p: only(COUNTS.plate, 0, 1) };
 /** The first socket out on the rails: the server's own z and its way out. */
 const CPU_AT = [-137, 30, 150] as const;
 
+/** The cards the views show in each rack's server. */
+export const CARDS: Record<keyof typeof planTypes.RACKS, readonly cardspotTypes.ServerCard[]> = {
+  half: [{ kind: 'nic', visual: 'nic-10g' }],
+  full: [
+    { kind: 'gpu', visual: 'gpu-2' },
+    { kind: 'nic', visual: 'nic-40g' },
+    { kind: 'gpu', visual: 'gpu-3' },
+  ],
+};
 export const PLAYS = {
   slide: { from: {}, move: (u) => ({ slide: u }), eye: { at: [0, 40, 120], yaw: 42, pitch: 24, off: 1500 } },
   arm: { from: {}, move: (u) => ({ arm: u }), eye: { at: [0, 40, -470], yaw: 205, pitch: 38, off: 1250 } },
@@ -61,7 +72,7 @@ export const PLAYS = {
   cpu: {
     from: { ...bare, heatsink: out.h, plate: out.p },
     move: (u) => ({ cpu: only(COUNTS.cpu, 0, u) }),
-    eye: { at: [-137, 50, 170], yaw: 36, pitch: 34, off: 480 },
+    eye: { at: [-137, 50, 170], yaw: 30, pitch: 48, off: 620 },
   },
   dimm: {
     from: bare,
@@ -86,7 +97,6 @@ export const PLAYS = {
   },
 } as const satisfies Record<string, Play>;
 export type PlayName = keyof typeof PLAYS;
-export const isPlay = (s: string): s is PlayName => Object.hasOwn(PLAYS, s);
 
 /** The whole pose of a play at `u` in the short or the deep server: what is open before it, and what moves. */
 export const playPose = (name: PlayName, u: number, deep = false): posesTypes.ServerPose => {

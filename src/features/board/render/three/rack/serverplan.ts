@@ -50,3 +50,25 @@ export const riserSlots = ({ d }: Pick<planTypes.Chassis, 'd'>): readonly RiserS
       ];
 /** The longest card a slot takes, from its bracket (mm): to the air guide's rear in the short server. */
 export const cardRoom = ({ d }: Pick<planTypes.Chassis, 'd'>): number => (d < 500 ? 150 : 292);
+
+type Ends = readonly [number, number];
+/** Where the rear wall is vented, as x and y: over the jacks, and between the cards and the supplies. */
+export const ventsOf = (d: number): readonly (readonly [Ends, Ends])[] => {
+  const overJacks = [
+      [-208, d < 500 ? -142 : -118],
+      [46, 80],
+    ] as const,
+    low = [
+      [14, 128],
+      [8, 30],
+    ] as const,
+    high = [
+      [14, 128],
+      [68, 82],
+    ] as const,
+    whole = [
+      [-14, 128],
+      [10, 80],
+    ] as const;
+  return d < 500 ? [overJacks, whole] : [overJacks, low, high];
+};

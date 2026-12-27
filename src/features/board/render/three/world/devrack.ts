@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- a dev view that joins the room, the rack and its player */
 // Dev only: the server rack stood in the room, to judge it there (docs/render/rack.md). `?rack` in the page's address, or `__board.rack({...})`. The game does
 // not build it. Its place (`RACK_SPOT`, under the desk's east end) has the drawer unit and the backpack now: this view cuts them out and stands two legs there.
 import { Box3, BufferAttribute, Group, Vector3 } from 'three';
@@ -5,15 +6,32 @@ import type * as threeTypes from 'three';
 import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { isMesh } from '@/core/render/three/nodes';
+import { POWER_VEIL } from '@/core/render/three/powerscale';
 import { STEEL } from '@/features/room/render/three/palette';
 import { DESK_D, DESK_TOP, FLOOR_Y, PED, RACK_SPOT, packWest } from '@/features/room/render/three/roomplan';
 import { Rack } from '../rack/rack';
 import { RACKS, mm } from '../rack/plan';
+import { Player, isPlaying } from '../rack/player';
+import { CARDS } from '../rack/plays';
+import { shutPose } from '../rack/poses';
+import type * as posesTypes from '../rack/poses';
+import { runningState } from '../rack/state';
+import type * as stateTypes from '../rack/state';
+import { makeVeil } from '../air/ribbons';
 import { cheap, uncheap } from './build';
 import type { World } from './world';
 
 /** How the rack stands: which server is out, how far (0 to 1), its lid off; `at`: another place for its back's middle (world, on the floor) and its turn. */
 export interface RackPose {
+  /** The half rack of the start, or the full one. */
+  rack?: keyof typeof RACKS;
+  /** The parts of the server (`rack/poses.ts`), over `out` and `lid`. */
+  pose?: Partial<posesTypes.ServerPose>;
+  /** A movement to play over and over (`rack/plays.ts`), or `service`: the whole work on a processor. */
+  play?: string;
+  overlay?: stateTypes.ServerState['overlay'];
+  /** How hard the servers work (0 to 1). */
+  work?: number;
   server?: number;
   out?: number;
   lid?: boolean;
@@ -25,6 +43,10 @@ interface Stood {
   legs: Group;
   room: World['held']['room'];
   at: RackPose['at'];
+  kind: keyof typeof RACKS;
+  player: Player | null;
+  veil: threeTypes.Mesh | null;
+  last: number;
 }
 
 let stood: Stood | null = null;
@@ -96,12 +118,12 @@ function place(w: World, { rack, at }: Stood): void {
 }
 
 /** Each frame: the rack follows the room it stands in, runs, and draws by its distance. */
-function tick(w: World): void {
-  if (!stood) {
+function tick(w: World, me: Stood): void {
+  if (stood !== me) {
     return;
   }
   const { stage, held } = w,
-    { rack, legs } = stood;
+    { rack, legs } = me;
   if (held.room !== stood.room) {
     stood.room = held.room;
     legs.clear();
@@ -111,53 +133,85 @@ function tick(w: World): void {
     place(w, stood);
     stage.shadows.reset();
   }
-  rack.run(performance.now() / 1000);
+  const now = performance.now() / 1000,
+    dt = Math.min(0.1, now - stood.last);
+  stood.last = now;
+  if (stood.player) {
+    stood.player.frame(dt);
+    stage.shadows.reset();
+  }
+  rack.frame(dt);
   rack.see(stage.camera, stage.H);
   stage.demand.ask();
   requestAnimationFrame(() => {
-    tick(w);
+    tick(w, me);
   });
+}
+
+/** The rack goes. */
+function takeAway(w: World, s: Stood): void {
+  uncheap(w, s.rack.root);
+  s.rack.root.removeFromParent();
+  s.legs.removeFromParent();
+  s.veil?.removeFromParent();
+  s.rack.dispose();
+  stood = null;
+}
+
+/** A new rack in the room, its servers with the cards that fit. */
+function build(w: World, { rack: kind = 'half', at }: RackPose): Stood {
+  const cards = CARDS[kind],
+    rack = new Rack(RACKS[kind], [{ cards }, { cards }]),
+    legs = new Group(),
+    s: Stood = { rack, legs, room: null, at, kind, player: null, veil: null, last: performance.now() / 1000 };
+  stood = s;
+  w.stage.scene.add(rack.root, legs);
+  tick(w, s);
+  return s;
+}
+
+/** The servers run, and the one that is asked shows its overlay (the veil is the lens's, not the rack's). */
+function showState(w: World, s: Stood, { server = 1, overlay = 'none', work }: RackPose): void {
+  for (const k of s.rack.servers.keys()) {
+    s.rack.show(k, { ...runningState(work), overlay: k === server ? overlay : 'none' });
+  }
+  s.veil?.removeFromParent();
+  s.veil = overlay === 'none' ? null : makeVeil(overlay === 'power' ? POWER_VEIL : undefined);
+  if (s.veil) {
+    w.stage.scene.add(s.veil);
+  }
 }
 
 /** Stands the rack in the room, or poses it again (`null`: it goes; the drawer unit comes back with the next room). Returns its size in the room. */
 export function standRack(w: World, pose: RackPose | null = {}): { w: number; h: number; d: number } | null {
-  if (pose === null || (stood && pose.at !== stood.at)) {
-    if (stood) {
-      uncheap(w, stood.rack.root);
-      stood.rack.root.removeFromParent();
-      stood.legs.removeFromParent();
-      stood.rack.dispose();
-    }
-    stood = null;
+  if (stood && (pose === null || pose.at !== stood.at || (pose.rack ?? 'half') !== stood.kind)) {
+    takeAway(w, stood);
   }
   if (pose === null) {
     return null;
   }
-  if (!stood) {
-    const rack = new Rack(),
-      legs = new Group();
-    stood = { rack, legs, room: null, at: pose.at };
-    w.stage.scene.add(rack.root, legs);
-    tick(w);
-  }
-  const { server = 1, out = 0, lid = false } = pose;
-  stood.rack.pull(server, out, lid);
+  const s = stood ?? build(w, pose),
+    { server = 1, out = 0, lid = false, play = '' } = pose;
+  s.rack.pose(server, { ...shutPose(), slide: out, lid: Number(lid), ...pose.pose });
+  s.player = isPlaying(play) ? new Player(s.rack, { name: play, k: server, chassis: RACKS[s.kind].chassis }) : null;
+  showState(w, s, pose);
   // (Low: the machine's own materials, so the rack brings no program of its own)
-  cheap(w, stood.rack.root);
+  cheap(w, s.rack.root);
   w.stage.shadows.reset();
-  const size = new Box3().setFromObject(stood.rack.root).getSize(new Vector3());
-  return { w: size.x, h: size.y, d: mm(RACKS.half.d) };
+  const size = new Box3().setFromObject(s.rack.root).getSize(new Vector3());
+  return { w: size.x, h: size.y, d: mm(RACKS[s.kind].d) };
 }
 
 /** The page's address asks for the rack (`?rack`): it stands once the room does. */
 export function rackByAddress(w: World): void {
-  if (!new URLSearchParams(location.search).has('rack')) {
+  const asked = new URLSearchParams(location.search);
+  if (!asked.has('rack')) {
     return;
   }
   const wait = setInterval(() => {
     if (w.held.room && w.held.machine) {
       clearInterval(wait);
-      standRack(w);
+      standRack(w, { rack: asked.get('rack') === 'full' ? 'full' : 'half', play: asked.get('play') ?? '' });
     }
   }, 500);
 }
