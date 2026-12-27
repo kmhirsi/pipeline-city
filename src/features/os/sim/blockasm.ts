@@ -41,16 +41,35 @@ export const BLK_READ = [
   '  ret',
 ].join('\n');
 
-/** `blk_write`: write the 256 bytes at a2 to block a1 of the port at a0. */
-export const BLK_WRITE = [
-  'blk_write:',
-  `  addi t0, a0, ${STORAGE_BUF}`,
-  '  mv t1, a2',
-  `  addi t2, t1, ${BLOCK_BYTES}`,
-  ...copy4('blk_wcopy', 't1', 't0'),
+/** `blk_write`: write the 256 bytes at a2 to block a1 of the port at a0. `dma`: the kernel also uses the DMA routines below, so an earlier write may still run and a DMA address may be set. */
+export const blkWrite = (dma: boolean): string =>
+  [
+    'blk_write:',
+    ...(dma ? [...wait('blk_wfirst'), `  sw zero, ${STORAGE_REG.DMA}(a0)`] : []),
+    `  addi t0, a0, ${STORAGE_BUF}`,
+    '  mv t1, a2',
+    `  addi t2, t1, ${BLOCK_BYTES}`,
+    ...copy4('blk_wcopy', 't1', 't0'),
+    `  sw a1, ${STORAGE_REG.LBA}(a0)`,
+    '  li t0, 2',
+    `  sw t0, ${STORAGE_REG.CMD}(a0)`,
+    ...wait('blk_wwait'),
+    '  ret',
+  ].join('\n');
+
+/**
+ * The routines of the paged kernels (OS 2 and up), with the drive's DMA: the drive moves the block to or from RAM (a2) itself, so the CPU copies nothing. A read returns when
+ * its block is in RAM. A write returns at once, as the drive has the block in its own cache: the wait comes before the next command. They keep a0-a2 and clobber t0 and ra.
+ */
+const dmaCommand = (name: string, cmd: number): string[] => [
+  `${name}:`,
+  ...wait(`${name}_free`),
   `  sw a1, ${STORAGE_REG.LBA}(a0)`,
-  '  li t0, 2',
+  `  sw a2, ${STORAGE_REG.DMA}(a0)`,
+  `  li t0, ${cmd}`,
   `  sw t0, ${STORAGE_REG.CMD}(a0)`,
-  ...wait('blk_wwait'),
-  '  ret',
-].join('\n');
+];
+/** `blk_read` by DMA. */
+export const BLK_READ_DMA = [...dmaCommand('blk_read', 1), ...wait('blk_rwait'), '  ret'].join('\n');
+/** `blk_dwrite`: `blk_write` by DMA, from RAM only (a USB key's window is not RAM: `blk_write` copies it). */
+export const BLK_WRITE_DMA = [...dmaCommand('blk_dwrite', 2), '  ret'].join('\n');

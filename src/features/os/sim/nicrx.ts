@@ -138,15 +138,15 @@ export function matchSegment(): string[] {
 }
 
 /** Write the segment's payload to the job's spool block; the last one queues the job. */
-export function writeSegment({ spoolPort, seqAt }: asm.NicDriverEnv): string[] {
+export function writeSegment({ paged, seqAt }: asm.NicDriverEnv): string[] {
   return [
     'nc_write:',
     `  lw a1, ${KSLOT.LBA}(a3)`,
     '  add a1, a1, t0', // the job's spool block of this segment
     `  addi a2, a2, ${word(NIC_RX_HEAD_WORDS)}`, // the payload
     '  mv a0, s1',
-    ...(spoolPort ? ['  call spool_port'] : []),
-    '  call blk_write',
+    ...(paged ? ['  call spool_port'] : []),
+    paged ? '  call blk_dwrite' : '  call blk_write',
     `  addi a2, a2, ${-word(NIC_RX_HEAD_WORDS)}`,
     `  lw t0, ${KSLOT.RESULT}(a3)`,
     '  addi t0, t0, 1',

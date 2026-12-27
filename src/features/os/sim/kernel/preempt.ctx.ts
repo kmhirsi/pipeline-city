@@ -1,5 +1,6 @@
 // The options of the preemptive kernel (OS 3 and up) and the code helpers that depend on them. See preempt.ts.
 
+import { copy } from '../asmtext';
 import { INTC_BASE, INTC_REG, IRQ, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
 import {
   CURP,
@@ -16,7 +17,6 @@ import {
   PC_CURP,
   PFSB,
 } from './layout';
-import { copy } from './shared';
 import type { PreemptCtx, PreemptOpts } from './types';
 
 /** `curp`: on the multicore kernel, the PCB is in the core's block; else it is at a fixed place. */

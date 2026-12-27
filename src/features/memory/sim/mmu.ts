@@ -13,7 +13,8 @@
 import { MMU_BASE, MMU_REG, MMU_SIZE, DEVICE_BASE, PteBit, VmFault } from '@/core/sim/memmap';
 import type { Device } from '@/core/sim/hw/device';
 import { leWord } from './leword';
-import { WalkCache } from './walk';
+import { Tlb } from './tlb';
+import type * as tlb from './tlb';
 
 const VA_BITS = 20;
 
@@ -41,13 +42,7 @@ export class Mmu implements Device {
   hits = 0;
   misses = 0;
 
-  // TLB: virtual page number, the entry's flags, frame, last use.
-  private tVpn: Int32Array = new Int32Array(0);
-  private tFlags: Uint8Array = new Uint8Array(0);
-  private tFrame: Int32Array = new Int32Array(0);
-  private tUsed: Float64Array = new Float64Array(0);
-  private useClock = 0;
-  private readonly level1 = new WalkCache();
+  private tlb = new Tlb(0);
 
   /** Results of the last `lookup`: the physical address, whether the TLB had it, the table reads the walk needed (physical addresses), and the slot the entry sits in. */
   pa = 0;
@@ -59,14 +54,11 @@ export class Mmu implements Device {
   constructor(private readonly ram: Uint8Array) {}
 
   configure(tlbEntries: number): void {
-    if (tlbEntries === this.tlbEntries && this.tVpn.length === tlbEntries) {
+    if (tlbEntries === this.tlbEntries) {
       return;
     }
     this.tlbEntries = tlbEntries;
-    this.tVpn = new Int32Array(tlbEntries).fill(-1);
-    this.tFlags = new Uint8Array(tlbEntries);
-    this.tFrame = new Int32Array(tlbEntries);
-    this.tUsed = new Float64Array(tlbEntries);
+    this.tlb = new Tlb(tlbEntries);
     if (tlbEntries === 0) {
       this.enabled = false;
     }
@@ -86,14 +78,12 @@ export class Mmu implements Device {
   }
 
   flush(): void {
-    this.tVpn.fill(-1);
-    this.useClock = 0;
-    this.level1.clear();
+    this.tlb.flush();
   }
 
   /** The TLB as the die shows it: the virtual page and the frame of every entry (-1: empty). */
   dump(): { vpn: number[]; frame: number[] } {
-    return { vpn: [...this.tVpn], frame: Array.from(this.tFrame, (f, i) => ((this.tVpn[i] ?? -1) < 0 ? -1 : f)) };
+    return this.tlb.dump();
   }
 
   /** Entering the OS (a trap or an interrupt): translation off, remembered. */
@@ -136,7 +126,9 @@ export class Mmu implements Device {
       return VmFault.Range;
     }
     const vpn = va >>> 8;
-    const entry = this.tlbEntry(vpn) ?? this.walk(va);
+    const known = this.tlb.find(vpn);
+    this.slot = this.tlb.slot;
+    const entry = known ?? this.walk(va);
     if (!entry) {
       return VmFault.NotPresent;
     }
@@ -151,27 +143,19 @@ export class Mmu implements Device {
     return 0;
   }
 
-  /** The TLB's entry for page `vpn`, marked used, or null on a miss. */
-  private tlbEntry(vpn: number): { flags: number; frame: number } | null {
-    for (let i = 0; i < this.tlbEntries; i++) {
-      if (this.tVpn[i] === vpn) {
-        this.slot = i;
-        this.tUsed[i] = ++this.useClock;
-        return { flags: this.tFlags[i] ?? 0, frame: this.tFrame[i] ?? 0 };
-      }
-    }
-    return null;
-  }
-
   /** The two-level table walk after a miss: fills the TLB, or null if the page is not present. */
-  private walk(va: number): { flags: number; frame: number } | null {
+  private walk(va: number): tlb.Translation | null {
     this.hit = false;
     const l1 = (this.table + ((va >>> 14) & 63) * 4) >>> 0;
-    const e1 = this.level1.read(l1, this.word(l1));
+    const e1 = this.tlb.level1(l1, this.word(l1));
     this.walkAt[0] = l1;
-    this.walkN = this.level1.fresh ? 1 : 0;
+    this.walkN = this.tlb.fresh ? 1 : 0;
     if (!(e1 & PteBit.Valid)) {
       return null;
+    }
+    const vpn = va >>> 8;
+    if (e1 & PteBit.Large) {
+      return this.keep(vpn, e1, true);
     }
     const l2 = ((e1 >>> 8) * 256 + ((va >>> 8) & 63) * 4) >>> 0;
     this.walkAt[this.walkN++] = l2;
@@ -179,38 +163,14 @@ export class Mmu implements Device {
     if (!(e2 & PteBit.Valid)) {
       return null;
     }
-    const entry = { flags: e2 & 0xff, frame: e2 >>> 8 };
-    this.fill(va >>> 8, entry.flags, entry.frame);
-    return entry;
+    return this.keep(vpn, e2, false);
   }
 
-  /** Fill an empty entry, else the least recently used. */
-  private fill(vpn: number, flags: number, frame: number): void {
-    if (this.tlbEntries === 0) {
-      return;
-    }
-    const v = this.victim();
-    this.tVpn[v] = vpn;
-    this.tFlags[v] = flags;
-    this.tFrame[v] = frame;
-    this.tUsed[v] = ++this.useClock;
-    this.slot = v;
-  }
-
-  private victim(): number {
-    let v = 0,
-      best = Infinity;
-    for (let i = 0; i < this.tlbEntries; i++) {
-      if ((this.tVpn[i] ?? -1) < 0) {
-        return i;
-      }
-      const used = this.tUsed[i] ?? 0;
-      if (used < best) {
-        best = used;
-        v = i;
-      }
-    }
-    return v;
+  /** A walk found table entry `pte` for page `vpn`: it goes into the TLB. */
+  private keep(vpn: number, pte: number, large: boolean): tlb.Translation {
+    const t = this.tlb.fill(vpn, pte, large);
+    this.slot = this.tlb.slot;
+    return t;
   }
 
   /** A translation without side effects (the die and the game read it): the physical address of `va`, or -1. */
@@ -224,6 +184,9 @@ export class Mmu implements Device {
     const e1 = this.word((this.table + ((va >>> 14) & 63) * 4) >>> 0);
     if (!(e1 & PteBit.Valid)) {
       return -1;
+    }
+    if (e1 & PteBit.Large) {
+      return ((e1 >>> 8) * 256 + (va & 0x3f_ff)) >>> 0;
     }
     const e2 = this.word(((e1 >>> 8) * 256 + ((va >>> 8) & 63) * 4) >>> 0);
     return e2 & PteBit.Valid ? ((e2 >>> 8) * 256 + (va & 255)) >>> 0 : -1;

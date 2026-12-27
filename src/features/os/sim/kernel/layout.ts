@@ -24,21 +24,35 @@ export const RUN = TABLE_END + 56;
 /** The most pages one page fault maps on OS 2, and on OS 3 and up, where the programs share the frames. */
 export const CLUSTER_MAX = 32;
 export const CLUSTER_MAX_PRE = 16;
-const KDATA_END = TABLE_END + 64;
+const PAGED_END = TABLE_END + 64;
 // OS 2 on a multicore CPU (docs/MULTICORE.md section 6): core 0 is the kernel core (ingest, flash, queue) and hands a job to core 1 when that is free, else runs it itself.
 // Core 1 has its own arena of RAM (tables, image, heap frames), its own page-fault handler and its own display row; the shared words below are the mailbox,
 // the "core 1 is busy" flag and the big kernel lock, which guards every update of the job table made by either core.
-export const LOCK = KDATA_END; // the big kernel lock (0 free, 1 held: taken with amoswap)
+export const LOCK = PAGED_END; // the big kernel lock (0 free, 1 held: taken with amoswap)
 export const MBOX = LOCK + 4; // the slot core 0 wants core 1 to run (0: nothing)
 export const C1BUSY = LOCK + 8; // 1 from the hand-over until core 1 has stored the job's result
 export const CUR1 = LOCK + 12; // the slot running on core 1
-export const ARENA_END = LOCK + 16; // core 0's frame allocator skips frames up to here (0: no arena, a single-core kernel)
 export const BUMP1 = LOCK + 20; // core 1's next free frame
 export const PFS1 = LOCK + 24; // core 1's page-fault scratch (five words)
 export const SMPON = LOCK + 44; // 1 when the machine has a second core and RAM for its arena
 export const RUN1 = LOCK + 48; // core 1's `RUN` (two words)
-/** The end of the kernel's data for the multicore os2 image. */
-const KDATA_END_SMP = LOCK + 56;
+// OS 2's pool of big blocks (`blocks.ts`): the RAM above 64K in blocks of 16K that a program's big heap is made of. Both images have it here.
+/** Frames in a block: one level 1 entry maps them. */
+export const FRAMES_PER_BLOCK = 64;
+const POOL_AT = LOCK + 56;
+/** The pool's words: the first and the last + 1 block's word in the table, what each core's job holds (its state word, 0: none), which core waits for a block, and the block the idle kernel clears and how far it is. */
+export const POOL = {
+  FIRST: POOL_AT,
+  END: POOL_AT + 4,
+  HELD: POOL_AT + 8,
+  WAIT: POOL_AT + 16,
+  CLEAN: POOL_AT + 24,
+  AT: POOL_AT + 28,
+} as const;
+/** The table: the state word of each 16K block of the 1 MiB a program can reach, by block number. */
+export const BLOCK_TABLE = POOL_AT + 32;
+/** The end of the data of OS 2. */
+const KDATA_END = BLOCK_TABLE + 4 * 64;
 /** Core 1's arena: its page tables at the start, its kernel stack below the image, the image at virtual + `ARENA1_SHIFT`, heap frames from `ARENA1_HEAP` up to `ARENA1_END`. Needs 128K of RAM. */
 export const ARENA1 = 0x1_00_00;
 export const ARENA1_SHIFT = 0x1_00_00;
@@ -157,7 +171,7 @@ export const kdataEndFor = (tier: number, smp = false): number => {
   if (tier <= 1) {
     return RUN; // OS 1 has no page faults to count
   }
-  return smp ? KDATA_END_SMP : KDATA_END;
+  return KDATA_END;
 };
 export const JOB_ROW_ADDR = DISPLAY_BASE + JOB_ROW * ROW;
 export const FMAP_FIRST = FMAP + 4 * FRAME_FIRST,

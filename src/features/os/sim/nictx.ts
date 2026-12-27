@@ -1,4 +1,5 @@
 // The transmit side of the kernel's network driver (`nicdriver.ts`): reclaim the slots the NIC has sent, acknowledge a segment, and send the results of the network jobs that have finished.
+import { copy, copyRow } from './asmtext';
 import {
   JobState,
   KSLOT,
@@ -97,7 +98,7 @@ export function findResult({ kd, jtEnd }: asm.NicDriverEnv): string[] {
 }
 
 /** Write the result of the job in a3 into the transmit slot of the tail t0 and ring the doorbell. Ends the routine when the table has no more. */
-export function sendResult(): string[] {
+export function sendResult({ paged }: asm.NicDriverEnv): string[] {
   return [
     // t0 = the tail. The kernel drops the packet into the slot with plain stores.
     `  andi t1, t0, ${NIC_TX_SLOTS - 1}`,
@@ -113,13 +114,9 @@ export function sendResult(): string[] {
     `  sw a3, ${word(NicTxSlot.ARG)}(t1)`,
     `  addi a0, a3, ${KSLOT.RESULT}`,
     `  addi a1, t1, ${word(NIC_TX_HEAD_WORDS)}`,
-    `  addi t3, a0, ${word(PCH_RESULT_WORDS)}`,
-    'nc_cp:',
-    '  lw t2, 0(a0)',
-    '  sw t2, 0(a1)',
-    '  addi a0, a0, 4',
-    '  addi a1, a1, 4',
-    '  bne a0, t3, nc_cp',
+    ...(paged
+      ? copyRow(['a0', 'a1', 't2'], PCH_RESULT_WORDS)
+      : [`  addi t3, a0, ${word(PCH_RESULT_WORDS)}`, ...copy('nc_cp', ['a0', 'a1', 't3', 't2'])]),
     `  li t2, ${NicTx.Ready}`,
     `  sw t2, ${word(NicTxSlot.STATUS)}(t1)`,
     `  li t2, ${JobState.Sending}`,

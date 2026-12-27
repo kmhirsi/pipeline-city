@@ -13,7 +13,7 @@ import { pipeSnapOf, ramMapOf } from '../../cpu/sim/pipesnap';
 import type * as pipesnapTypes from '../../cpu/sim/pipesnap';
 import { protectedPage, ramRegionsOf } from './ramregions';
 import type * as ramregionsTypes from './ramregions';
-import { walkTable } from './vmmap';
+import { bigBlockPages, walkTable } from './vmmap';
 
 export { health } from './health';
 
@@ -280,9 +280,10 @@ export function trackPages(this: Game): void {
     const { bus } = this.machine,
       next = bus.load32(KBUMP);
     for (let p = PAGED_HEAP >> 8; p < next; p++) {
-      if (p < PAGED_TABLES >> 8 || p >= 256) {
-        this.claimed.add(p); // the bump pointer skips the tables and the OS
-      }
+      this.claimed.add(p);
+    }
+    for (const p of bigBlockPages(bus)) {
+      this.claimed.add(p);
     }
   } else if (job && (this.os?.spec.tier ?? 1) < 2) {
     for (let p = 0; p < dirty.length; p++) {

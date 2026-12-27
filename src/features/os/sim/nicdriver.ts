@@ -97,6 +97,6 @@ export function nicPoll(env: asm.NicDriverEnv): string[] {
     ...nextTurn(),
     ...abortTransfer(),
     ...findResult(env),
-    ...sendResult(),
+    ...sendResult(env),
   ];
 }

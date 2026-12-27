@@ -31,8 +31,10 @@ import { kernelSource } from './source';
 
 export {
   ARENA1,
+  BLOCK_TABLE,
   FAULT_RUNS_END,
   FMAP,
+  FRAMES_PER_BLOCK,
   FRAME_END,
   FRAME_FIRST,
   FRAME_OWNER,
@@ -46,6 +48,7 @@ export {
   KTBL_BYTES,
   PCB,
   PCBS,
+  POOL,
   RESERVED_FRAME,
 } from './layout';
 

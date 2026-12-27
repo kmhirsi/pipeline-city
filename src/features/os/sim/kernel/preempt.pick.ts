@@ -1,8 +1,9 @@
 // The preemptive kernel: the timer handler and the scheduler (`ktimer`, `kpick`).
 
+import { copy } from '../asmtext';
 import { INTC_BASE, INTC_REG, IRQ, KSLOT, MMU_BASE, MMU_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
 import { CURP, JOB_ROW_ADDR, KMIGR, NIC_EV, PCB, PCBS, PCORE, PC_CURP, SCR, SLEEP } from './layout';
-import { REGS, copy, roff } from './shared';
+import { REGS, roff } from './shared';
 import type { PreemptCtx } from './types';
 
 /** `preemptive`: the code from `kpick` on. */

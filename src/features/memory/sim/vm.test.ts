@@ -317,6 +317,21 @@ describe('the MMU device', () => {
     expect(mmu.peek(0x87_34)).toBe(-1);
   });
 
+  it('a large page: one level 1 entry maps 16K, with one read and one TLB entry', () => {
+    const m = mk();
+    put(m, L1 + 4 * 4, pte(0x80, PteBit.Valid | PteBit.Write | PteBit.Large)); // virtual 0x10000..0x13fff -> physical 0x8000
+    m.bus.store32(MMU_BASE + MMU_REG.TABLE, L1);
+    const { mmu } = m;
+    expect(mmu.lookup(0x1_00_10, true, false)).toBe(0);
+    expect([mmu.pa, mmu.walkN]).toStrictEqual([0x80_10, 1]);
+    expect(mmu.lookup(0x1_3f_fc, false, false)).toBe(0);
+    expect([mmu.pa, mmu.hit]).toStrictEqual([0xbf_fc, true]);
+    expect(mmu.lookup(0x1_3f_fc, false, true)).toBe(VmFault.Exec);
+    expect(mmu.lookup(0x1_40_00, false, false)).toBe(VmFault.NotPresent);
+    expect(mmu.peek(0x1_25_04)).toBe(0xa5_04);
+    expect(mmu.dump().vpn.filter((v) => v >= 0)).toStrictEqual([0x1_00]);
+  });
+
   it('the TLB replaces the least recently used entry, and a new table or a flush empties it', () => {
     const m = mk();
     put(m, L1, pte(L2 >> 8, PteBit.Valid));

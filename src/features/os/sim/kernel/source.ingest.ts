@@ -17,7 +17,7 @@ import {
   STORAGE_STRIDE,
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
-import { BLK_READ, BLK_WRITE } from '../blockasm';
+import { BLK_READ, BLK_READ_DMA, BLK_WRITE_DMA, blkWrite } from '../blockasm';
 import { nicPoll } from '../nicdriver';
 import { IKEY, ILBA, ILEN, ISLOT, SEQ } from './layout';
 import { H, jtEnd, setPhase } from './shared';
@@ -28,7 +28,7 @@ import type { SourceCtx } from './types';
 export const kflashAsm = (ctx: SourceCtx): string[] => {
   const { pre, KD } = ctx;
   return [
-    ...(pre ? [] : [...kclrAsm(ctx), ...kdoneAsm(ctx), ...kfzAsm(ctx)]),
+    ...(pre ? [] : [...kclrAsm(ctx), ...kdoneAsm(ctx), ...kfzAsm()]),
 
     // ---- flash the result of slot a0 onto the plugged key ----
     'kflash:',
@@ -165,7 +165,7 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
 
 /** `kernelSource`: the code from `find_slot` on. */
 export const findSlotAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre, KD } = ctx;
+  const { paged, KD } = ctx;
   return [
     // ---- find_slot: a0 = key id -> a0 = the slot holding it, or 0 ----
     'find_slot:',
@@ -185,12 +185,12 @@ export const findSlotAsm = (ctx: SourceCtx): string[] => {
     '  mv a0, t0',
     '  ret',
     '',
-    ...nicPoll({ kd: KD, jtEnd, spoolPort: paged || pre, seqAt: SEQ }),
+    ...nicPoll({ kd: KD, jtEnd, paged, seqAt: SEQ }),
     '',
     ...tierTailAsm(ctx), // OS 1 has no MMU to fault
-    BLK_READ,
+    ...(paged ? [BLK_READ_DMA, BLK_WRITE_DMA] : [BLK_READ]),
     '',
-    BLK_WRITE,
+    blkWrite(paged),
     '',
   ];
 };

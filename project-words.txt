@@ -368,6 +368,7 @@ dseq
 dsub
 dtrack
 dvrm
+dwrite
 eastwall
 ecall
 elbowlight
@@ -569,6 +570,16 @@ jtag
 kaiju
 kalloc
 karis
+kbcl
+kbclean
+kbcn
+kbcx
+kbcz
+kblow
+kbno
+kbrn
+kbrx
+kbsm
 kbump
 kclr
 kcnt
@@ -1500,6 +1511,7 @@ wcopy
 wcuts
 webglcontextlost
 webglcontextrestored
+wfirst
 wordmark
 wordmarks
 worktree

@@ -35,18 +35,6 @@ export const REGS: readonly string[] = [
 /** The offset of register `r` in a PCB. */
 export const roff = (r: string): number => 4 * REGS.indexOf(r);
 
-/** The registers of a word copy loop: it copies from `from` to `to` and ends when `from` reaches `end`; `tmp` is clobbered. */
-type CopyRegs = readonly [from: string, to: string, end: string, tmp: string];
-/** A word copy loop (advances `from` and `to`). */
-export const copy = (label: string, [from, to, end, tmp]: CopyRegs): string[] => [
-  `${label}:`,
-  `  lw ${tmp}, 0(${from})`,
-  `  sw ${tmp}, 0(${to})`,
-  `  addi ${from}, ${from}, 4`,
-  `  addi ${to}, ${to}, 4`,
-  `  bne ${from}, ${end}, ${label}`,
-];
-
 /** The first word of an assembled program. */
 const firstWord = (program: Uint32Array): number => {
   const [word] = program;

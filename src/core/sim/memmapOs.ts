@@ -33,6 +33,8 @@ export const STORAGE_REG = {
   CMD: 0x08,
   /** ro: capacity in blocks. */
   BLOCKS: 0x0c,
+  /** rw: 0 = a command uses the buffer window, else the physical RAM address of the next command's 256 bytes: the drive reads or writes them itself (DMA). */
+  DMA: 0x10,
 } as const;
 /** The one-block data buffer window. */
 export const STORAGE_BUF = 0x1_00;

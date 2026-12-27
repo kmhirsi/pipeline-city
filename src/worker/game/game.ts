@@ -182,6 +182,7 @@ export class Game extends GameState {
     };
     this.machine.addDevice(this.pch);
     for (const p of this.ports) {
+      p.ram = this.machine.ram;
       this.machine.addDevice(p);
     }
     for (const p of this.gpus) {

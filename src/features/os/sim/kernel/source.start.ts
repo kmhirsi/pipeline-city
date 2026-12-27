@@ -17,8 +17,6 @@ import {
 } from '@/core/sim/memmap';
 import {
   ARENA1,
-  ARENA1_END,
-  ARENA_END,
   CURP,
   FMAP,
   FMAP_FIRST,
@@ -41,6 +39,7 @@ import {
   SMP_MIN_FRAMES,
   kdataEndFor,
 } from './layout';
+import { poolInit } from './blocks';
 import { fixedTables } from './paging';
 import type { SourceCtx } from './types';
 
@@ -175,12 +174,11 @@ const pagedMemoryAsm = (ctx: SourceCtx): string[] => {
           '  blt t0, t2, ksm',
           '  li t1, 1',
           `  sw t1, ${SMPON}(zero)`,
-          `  li t1, ${ARENA1_END}`,
-          `  sw t1, ${ARENA_END}(zero)`,
           ...fixedTables('f1', ARENA1, KEND_PAGE), // core 1's page tables
           'ksm:',
         ]
       : []),
+    ...poolInit(smp),
     ...fixedTables('f', TBL, KEND_PAGE), // the page tables' entries that no job changes
     // the MMU sends page faults to kpf
     `  li t2, ${MMU_BASE}`,

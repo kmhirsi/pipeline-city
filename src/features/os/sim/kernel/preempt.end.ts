@@ -1,5 +1,6 @@
 // The preemptive kernel: the end of a job (`kdone`, `kthrdead`) and a killed job (`kfault`).
 
+import { copy } from '../asmtext';
 import {
   INTC_BASE,
   INTC_REG,
@@ -11,7 +12,6 @@ import {
   TIMER_REG,
 } from '@/core/sim/memmap';
 import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KTBL, PCB, PCORE, PC_CURP } from './layout';
-import { copy } from './shared';
 import type { PreemptCtx } from './types';
 
 /** `preemptive`: the code from `kthrdead` on. */
