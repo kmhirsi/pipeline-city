@@ -33,6 +33,8 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **Reputation and demand**: `avgTurnaround` is an EMA (`emaAlpha`) of turnaround (arrival to removal, so waiting in the tray and the player's own slowness count), starting at the start target (`targetTurnaround * patienceMul(level)`, reputation 1); a key the client has to take back (tray full, or an unrunnable job at its deadline) feeds `giveUpTurnaround * patienceMul` into it, a declined job feeds `targetTurnaround * patienceMul` (one third). `reputation = clamp(targetTurnaround * patienceMul / max(avgTurnaround, age of the oldest waiting runnable key), repMin, repMax)`; `demandRate = baseDemandPerTick * reputation`. Jobs the machine cannot run are left out of the "oldest waiting" age: the player is punished once, at the expiry.
 
+**The first clients are friends** (`friendlyLevel` 4, `friendTicks` in `repCause.ts`): up to level 4 no wait counts as longer than the target, so the reputation does not fall under 1. The tutorial stops the PC many times to fit parts; without this rule it ended at reputation 0.4 and the player waited for clients. From level 5 a slow shop pays for it.
+
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
 
 ### Levels: patience, pay, demand and the job mix (built; design in [`PROGRESSION.md`](PROGRESSION.md))
@@ -106,12 +108,14 @@ The factors are against level 3 and multiply. The instructions are the largest: 
 
 (The prices leave out the processor branches.) Nobody gets stuck: the player who buys nothing still earns `cpu2` in 11 minutes at any level. Levels 15 to 18 are calculated from the reference income, not run.
 
-### Where the first version ends: reserved prices
+### The second PC, and a reserved price
 
-These two are not in the shop. Keep room for them:
-
-- **Second PC: $65,000, opens at level 10.** 42 minutes of the reference income, 30 to 33 of a sensible player's. He gets it at about level 12 or 13 if he saves for it.
-- **First server rack: $175,000, opens at level 14.** 75 minutes of the reference income of one PC, about 35 to 45 with two. After it `payMul` is flat, so the income stays where the machines put it.
+- **Second PC (`pc2`, `machineOffers.ts`): $65,000, opens at level 10.** 42 minutes of the reference income, 30 to 33 of a sensible player's. He gets it at about level 12 or 13 if he saves for it.
+  - **What he gets:** a Micro tower with a Basic board (the Starter board has no network jack), two fans, and a kit on the shelf: `cpu2`, `psu1`, `ram2`, `cooler1`, `fan120`. The price can take his last dollar: with the kit he can always build the PC and switch it on. The processor and the memory (about $7,000 of the price) are good ones, so that the gain shows at once: with `cpu1` and `ram1` the new PC was too slow for two types of client. A drive and an OS cost $300 more. The sandbox gives it for free, at any level. The room has a place for two.
+  - **Its clients:** a type of client that the port table sends to PC 2 comes twice as often while PC 2 is on the network (`ownMachine.ts`). The types that PC 1 keeps come as before. With one PC nothing changes. Without more clients a second PC adds little: one good PC serves nearly all of them. The market's weights and factor work on top (`BUSINESS.md`).
+  - **Measured** from one saved game at level 11 (OS 1, mean of 8 seeds, 40 minutes at 1x, the level free to rise to 12 or 13; dollars a minute, and the mean reputation): one good PC 1,688 (0.64). With PC 2 from its kit, a drive and an OS: web 2,184 (0.66), web and data 2,439 (0.64), everyday 2,623 (0.67), everyday and web 2,884 (0.65). So the guide says to send everyday first: 1.55 times the income of one PC. `secondPc.long.test.ts` holds it over 1.3.
+  - **The rule before** made all types come twice as often. The income was the same (everyday 2,724, everyday and web 2,885), but PC 1 got twice the clients of the types it kept, they waited, and the reputation fell for the whole business (0.53 and 0.54). No way to share the types out that was tried brought it back (0.49 to 0.54).
+- **First server rack: $175,000, opens at level 14; not in the shop yet.** 75 minutes of the reference income of one PC, about 35 to 45 with two. After it `payMul` is flat, so the income stays where the machines put it.
 
 **When OS 2 and OS 4 are repaired:** today they slow a job, so the runs use OS 1. A repaired OS finishes more jobs a minute, and the pay per job stays. Then run `jobTicks.test.ts` again, set the times of the `hpc` kinds (estimates now, 110 to 180 ticks), and check the prices from level 8.
 

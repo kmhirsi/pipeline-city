@@ -1,4 +1,5 @@
 // The end of a drag (drag3d.ts): what the drop does, by what was held.
+import { plugKeyAt } from '@/app/commands';
 import { connectCable, ejectKey, install, plugKey, snapshot, uninstall, uninstallOs } from '@/app/store';
 import { filled } from './device';
 import { onInventory } from './move';
@@ -27,7 +28,26 @@ function finishCable(env: DragEnv, c: Cord, { cx, cy, cancelled }: Release): voi
   }
 }
 
-function finishKey(env: DragEnv, c: Key, { cx, cy, cancelled }: Release): void {
+/** A key let go on the port of the PC that is not in focus goes in there. False: it is not there. */
+function finishThere(env: DragEnv, c: Key, { cx, cy, cancelled }: Release): boolean {
+  const there = cancelled || c.plugged || !env.inside(cx, cy) ? null : env.otherPort(cx, cy);
+  if (!there) {
+    return false;
+  }
+  env.keys.letGo(!filled(there.why));
+  if (filled(there.why)) {
+    env.toast(there.why, cx, cy);
+  } else {
+    plugKeyAt(c.key, there.machine);
+  }
+  return true;
+}
+
+function finishKey(env: DragEnv, c: Key, at: Release): void {
+  const { cx, cy, cancelled } = at;
+  if (finishThere(env, c, at)) {
+    return;
+  }
   const onPort = !cancelled && env.inside(cx, cy) && (env.idAt(cx, cy) === 'usb' || env.onPort(cx, cy));
   if (!c.plugged) {
     env.keys.letGo(onPort && !filled(c.why));

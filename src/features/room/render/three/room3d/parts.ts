@@ -2,7 +2,7 @@
 // `Room3D` is this with its public methods.
 import { Group, PointLight, RectAreaLight, SpotLight } from 'three';
 import { roomGeo } from '../../shell/room';
-import { arcLamp, sconce } from '../furniture/lamps';
+import { downlight, sconce } from '../furniture/lamps';
 import { shelfStrips } from '../furniture/strips';
 import { pictureLight } from '../furniture/walls';
 import { LANTERN, NEON_WASH, kelvin } from '../palette';
@@ -28,6 +28,7 @@ import type {
   LinkLevels,
   Material,
   Mesh,
+  P3,
   MeshStandardMaterial,
   Monitor,
   Object3D,
@@ -91,7 +92,7 @@ export class RoomParts {
   keysKey = '';
   lamp!: Lamp;
   monitor!: Monitor;
-  /** The laptop at the desk's west end; null while it is switched off (`laptopOn`). */
+  /** The laptop at the desk's west end; null until the desk is laid (`setDesk`). */
   laptop: Laptop | null = null;
   routerBody!: Group;
   routerTier = 0;
@@ -120,8 +121,8 @@ export class RoomParts {
   /** The picture light over the print and the sconce by the door (they come on as night falls). */
   picture = pictureLight(PRINT, 0);
   sconce = sconce();
-  /** The arc lamp over the desk east of the case: an overhead cozy light (`ARC_LM` from dusk, half of it by day). */
-  arc = arcLamp();
+  /** The downlight in the ceiling, aimed at the desk and the case: an overhead cozy light (`DOWNLIGHT_LM` from dusk, half of it by day). */
+  downlight = downlight();
   /** The bed's LED strips, and the area lights they stand for (the floor round the bed, the wall over the headboard). */
   ledGlow!: MeshStandardMaterial;
   ledUnder!: RectAreaLight;
@@ -158,6 +159,8 @@ export class RoomParts {
   flights: Flight[] = [];
   /** The keys carried between the heap and the USB port (`carry.ts`), and the game's clock at the last step of the keys in the air (s). */
   carries: Carry[] = [];
+  /** How far the PC whose port the keys go into stands from the desk's place (`toPort`). */
+  port: P3 = { x: 0, y: 0, z: 0 };
   /** The key the player holds with the pointer (`keyhand.ts`). */
   hand: KeyInHand | null = null;
   mailAt: number | null = null;

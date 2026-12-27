@@ -1,9 +1,11 @@
-// One machine's boxes in the Status overlay: its tag, and its warnings when they are open.
+// The boxes of the machines in the Status overlay: the tag of the one in view, its warnings when they are open, and the small plates of the others.
 import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
+import { inView, nameInView } from '@/app/machinesView';
 import type { Snapshot } from '@/worker/game/game';
 import type { Alert } from '../../sim/alerts/types';
 import { usePhone } from '../buildhooks';
+import { OtherPcs } from './OtherPcs';
 import { pcStatus } from './pcStatus';
 import { PcTag } from './PcTag';
 import { PcWarnings } from './PcWarnings';
@@ -28,7 +30,7 @@ export function PcBoxes({ s, alerts, anchor, near, note }: PcBoxesProps): JSX.El
   useEffect(() => {
     setAsked(null);
   }, [near]);
-  const pc = pcStatus(s, 'PC 1', alerts),
+  const pc = pcStatus(s, { id: inView.value, name: nameInView.value }, alerts),
     open = (asked ?? (near && !phone)) && pc.warnings.length > 0;
   return (
     <>
@@ -41,6 +43,8 @@ export function PcBoxes({ s, alerts, anchor, near, note }: PcBoxesProps): JSX.El
         }}
         note={note}
       />
+      {/* (after the tag: they may stand beside it) */}
+      <OtherPcs />
       {open && <PcWarnings warnings={pc.warnings} anchor={anchor} near={near} />}
     </>
   );

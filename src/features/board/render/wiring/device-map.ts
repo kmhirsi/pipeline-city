@@ -3,6 +3,8 @@
 import {
   DISPLAY_BASE,
   DISPLAY_SIZE,
+  FPU_BASE,
+  FPU_SIZE,
   GPU_BASE,
   GPU_PORTS,
   GPU_STRIDE,
@@ -35,6 +37,7 @@ export type DeviceHit =
   | { kind: 'card'; slot: string }
   | { kind: 'key' }
   | { kind: 'tpm' }
+  | { kind: 'helper' }
   | { kind: 'display' }
   | { kind: 'chipset' }
   // on the CPU's die (the die view shows them: `PlanView.poke`)
@@ -45,7 +48,7 @@ export type DeviceHit =
 
 /**
  * The device whose window holds `addr`: a drive's registers and block buffer, a graphics or AI card's registers and memory (the NPU in slot k
- * is at the slot's `pcie<k>`), the plugged key's program and result words, the TPM on its header, the text display, the chipset's own
+ * is at the slot's `pcie<k>`), the plugged key's program and result words, the TPM on its header, the coprocessor in the helper slot, the text display, the chipset's own
  * registers, and the units on the CPU's own die (interrupt controller, timer, MPU, MMU: no trace on the board, the die view shows them); null for RAM.
  */
 export function deviceAt(addr: number): DeviceHit | null {
@@ -71,6 +74,9 @@ export function deviceAt(addr: number): DeviceHit | null {
   }
   if (within(TPM_BASE, TPM_SIZE)) {
     return { kind: 'tpm' };
+  }
+  if (within(FPU_BASE, FPU_SIZE)) {
+    return { kind: 'helper' };
   }
   if (within(DISPLAY_BASE, DISPLAY_SIZE)) {
     return { kind: 'display' };

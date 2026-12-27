@@ -34,19 +34,19 @@ Rules:
 
 ## Lights and shadows by tier
 
-- The scene has 22 real lights: the room's 20 and the machine's 2 (`case`, `spill`). Low keeps 4: `key`, `arc`, `case`, `spill` (GFX-04, src/features/room/light.md "The lamp cap"). Medium keeps 6: Low's 4, `sun` and `desk` (the sun's shaft moves with the clock, and the desk's props have no light map). A manual cap of 8 adds `floor` and `bedside`. High and Ultra keep all 22 (`roomlights.ts`).
+- The scene has 22 real lights: the room's 20 and the machine's 2 (`case`, `spill`). Low keeps 4: `key`, `downlight`, `case`, `spill` (GFX-04, src/features/room/light.md "The lamp cap"). Medium keeps 6: Low's 4, `sun` and `desk` (the sun's shaft moves with the clock, and the desk's props have no light map). A manual cap of 8 adds `floor` and `bedside`. High and Ultra keep all 22 (`roomlights.ts`).
 - Why Medium caps at 6 (integrated AMD Radeon, 1440x810, MSAA 2, 22:00, room view, city hidden, Scene pass on the GPU, 2026-12-24): all 22 lights 41 to 50 ms, cap 8: 27.6 (the bedside lantern's cube shadow is 5 of them), cap 6: 18 to 21, cap 4: 17, cap 4 with no shadow maps: 13. The 12 area lights are about half of the fill cost. At cap 6 their light comes from the baked direct maps, with baked shadows.
 - **A light that does not reach a pixel is not shaded** (`arealoop.ts`, every tier): a pixel outside a spot's cone or past a lamp's range skips that light's shading, and a mesh with a light map skips the window's stand-in and its shadow lookup (`lightmapapply.ts`). The picture is the same. Same view with all 22 lights: Scene 44.7 to 35.5 ms; at cap 6: 19.1 to 18.0.
 - **A face turned from a light reads no shadow of it** (`arealoop.ts`, 2026-12-25): a point, spot or sun light behind both the bent normal and the clearcoat's normal adds 0, so its shadow lookup and its shading are skipped. An area light that is out is skipped, and what the area lights share (the lobe's fit, the Fresnel scale) is worked out once a pixel, before their loop. The picture differs by at most 5 of 255, on a few pixels.
 - A capped light is hidden (`visible = false`). Its fixture still glows. Its baked direct map takes its place on the still meshes (`<id>-direct`); with no direct map its bounce is lifted (`CAPPED_BOUNCE` 2.5).
-- Room shadow maps by level (`SHADOW_LEVELS`, `room3d/consts.ts`), in px: key / sun / desk / bedside (cube) / floor (cube) / arc.
+- Room shadow maps by level (`SHADOW_LEVELS`, `room3d/consts.ts`), in px: key / sun / desk / bedside (cube) / floor (cube) / downlight.
 
-| Level   | key  | sun  | desk | bedside | floor | arc  | Used by |
-| ------- | ---- | ---- | ---- | ------- | ----- | ---- | ------- |
-| 0 Off   | none | none | none | none    | none  | none | Low     |
-| 2 Med   | 2048 | 1024 | 1024 | 512     | 512   | 1024 | Medium  |
-| 3 High  | 4096 | 2048 | 1024 | 1024    | 1024  | 2048 | High    |
-| 4 Ultra | 8192 | 4096 | 2048 | 2048    | 2048  | 4096 | Ultra   |
+| Level   | key  | sun  | desk | bedside | floor | downlight | Used by |
+| ------- | ---- | ---- | ---- | ------- | ----- | --------- | ------- |
+| 0 Off   | none | none | none | none    | none  | none      | Low     |
+| 2 Med   | 2048 | 1024 | 1024 | 512     | 512   | 1024      | Medium  |
+| 3 High  | 4096 | 2048 | 1024 | 1024    | 1024  | 2048      | High    |
+| 4 Ultra | 8192 | 4096 | 2048 | 2048    | 2048  | 4096      | Ultra   |
 
 - The city has one shadow caster, the sun. Its map is 0 / 2048 / 4096 / 4096 for Low / Medium / High / Ultra (`SHADOW_LEVELS`, `outside/view.ts:42`). The city has no other tier hook.
 - Lightmaps: 12 room maps, each 994x1152, RGBM, no mips, nearest filter. The machine and the city have no lightmaps. No `LightProbe` or SH grid exists.
@@ -181,7 +181,7 @@ Code inventory (grep, `03fe0bc`): 20 Standard sites, 533 `mat()` calls (on 440 l
 - **Baked maps (ASSET-06, ASSET-07, 2026-11-15).** `public/tex/` holds 20 KTX2 files and a manifest, made by `npm run bake:tex` (`tools/bake/textures.mjs`): a headless page runs the game's own seeded painters and the script encodes them with `ktx2-encoder` (Basis in wasm, a dev dependency; no system tool). The set: `part-brushed`, `part-grain` (256²), `cooler-brushed` (512²), and the city's `stucco`, `paving`, `asphalt`, `grass`, `bark` as a colour map and a normal map each. Colour is ETC1S, normal is UASTC with zstd, all with mips, flipped in y. `baked.ts` `loadBaked(renderer)` loads the set at boot; the first build waits for it. A painter asks `bakedTex(key)` and paints its canvas only when the key is absent (no file, a failed load, no DOM, `?nobaked`), so the painters stay the source. Since ASSET-05 (2026-11-16) the set also holds the room's board (`room-oak`, 512², `smokedOak`: the desk top and the bookcase), its floor (`room-planks`, 1024²), each with its normal map, and its rug (`room-rug`, 1024×768, also its bump map). The walls' plaster ships its relief and its sheen (`room-plaster-n`, UASTC; `room-plaster-r`, linear ETC1S; 512²). It has no colour map since 2026-11-16: the old one moved a texel 2 levels of 255 at most, so the material holds the paint (`WALL`, set as `color`, since `mat()` would move this grey to the parts' grey ladder); the wall's colour in a shot did not change (0.1 of 255). Size: 3.0 MB on disk; on the GPU 34.0 MB as RGBA8 with mips becomes about 8.5 MB (this RTX takes each as BC7, one byte a texel). Not baked, by decision: the 256² `weave` and veneer `oak` maps (each call has its own tint and strokes, and all of them are under 1 MB). The city's colour maps stay raw sRGB in a linear file, because their material decodes them (`DECODE_SRGB`). Not baked, by decision: the perforation sheets (128×222, alpha-tested, 0.15 MB). After a change to a painter, run `npm run bake:tex` again; `baked.test.ts` checks the manifest against the files.
 - Runtime canvases carry the other maps: 64 to 512 px, art tiles up to 2048 px. Anisotropy is the `filtering` option (default 8).
 - Texture counts (`renderer.info.memory.textures`): High 265, Low 219 in the main scenario. Counts are per page, not per view. Textures in MB and VRAM are not measured. No tool reports them.
-- **Lightmap size and budget.** 12 maps at 961 × 1207 (`public/bake/room/manifest.json`), RGBM. 9.9 MB on disk (PNG). Unpacked RGBA8 on the GPU: 12 × 961 × 1207 × 4 bytes = 53.1 MiB. Compressed to 1 byte a texel (BC7 class, not shipped): about 14 MB (13.9 MB), under the Dev Lead's 16 MB lightmap cap. A lamp cap (Low) loads 3 more maps, the capped lamps' direct light (0.3 MB on disk, 13.3 MiB unpacked): 15 maps would be 17.4 MB compressed, over the cap, so pack them tighter before compression ships. The game ships PNG, not compressed (`src/features/room/light.md`, Size and budget).
+- **Lightmap size and budget.** 12 maps at 1033 × 1245 (`public/bake/room/manifest.json`), RGBM. 12.0 MB on disk (PNG). Unpacked RGBA8 on the GPU: 12 × 1033 × 1245 × 4 bytes = 58.9 MiB. Compressed to 1 byte a texel (BC7 class): 15.4 MB, under the Dev Lead's 16 MB lightmap cap. A lamp cap (Low) loads 3 more maps, the capped lamps' direct light (0.5 MB on disk, 14.7 MiB unpacked): 15 maps would be 19.3 MB compressed, over the cap, so pack them tighter before compression ships. The game ships PNG, not compressed (`src/features/room/light.md`, Size and budget).
 
 ## City culling and the Firefox occlusion gate
 

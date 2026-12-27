@@ -39,12 +39,17 @@ export const install = (c: Core, m: Machine3D, free = goes): void => {
     stage.scene.remove(held.machine.root);
     free(held.machine);
   }
+  if (held.lamps && held.lamps !== held.machine) {
+    m.root.remove(m.rgb, m.spill); // (the pair is still on its way from the other PC: `lampStep`)
+  } else {
+    held.lamps = m;
+  }
   held.machine = m;
   if (m.partLod) {
     m.partLod.pace = LOD_PACE;
   }
   // (the zoom takes the router's shell away to show its board: the room owns the shell)
-  m.onRouterShell = (a) => held.room?.setRouterShell(a);
+  m.onRouterShell = m.bench ? null : (a): void => held.room?.setRouterShell(a);
   stage.scene.add(m.root);
   cheap(c, m.root);
   stage.demand.ask();
@@ -57,10 +62,21 @@ export const current = ({ held }: Core): ReturnType<typeof snapshot.peek> => {
     ? { ...live, boardTier: preview.board, caseTier: preview.case, devices: [], cables: [], plugged: null }
     : live;
 };
+/** Tiers with their key now. (The room's parts are built coarser at Low and merged there: a change across the Low line rebuilds it, as the machine's key does.) */
+export const atDetail = ({
+  tier,
+  caseTier,
+}: {
+  tier: number;
+  caseTier: number;
+}): {
+  tier: number;
+  caseTier: number;
+  key: string;
+} => ({ tier, caseTier, key: `${tier}|${caseTier}|${lowDetail() ? 'low' : 'high'}` });
 /** The tiers the room stands at for a snapshot, and its key. */
-export const roomAt = (s: ReturnType<typeof current>): { tier: number; caseTier: number; key: string } => {
+export const roomAt = (s: ReturnType<typeof current>): ReturnType<typeof atDetail> => {
   const tier = s?.boardTier ?? 0,
     caseTier = Math.max(tier, s?.caseTier ?? tier);
-  // (the room's parts are built coarser at Low and merged there: a tier change across the Low line rebuilds it, as the machine's key does)
-  return { tier, caseTier, key: `${tier}|${caseTier}|${lowDetail() ? 'low' : 'high'}` };
+  return atDetail({ tier, caseTier });
 };

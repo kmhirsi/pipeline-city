@@ -89,7 +89,7 @@ function turnFans(m: MachineParts, at: { live: boolean; s: Snapshot | null; dt: 
       turning.set(bank, Math.max(turning.get(bank) ?? 0, f.speed));
     }
   }
-  for (const [bank, v] of turning) {
+  for (const [bank, v] of m.quiet ? [] : turning) {
     fanBank.setLevel(bank, v);
   }
 }

@@ -32,7 +32,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **The game's camera is an eye in a room** (`three/freelook.ts`, `world/moves.ts`, `world/zoom.ts`, `world/walk.ts`; the owner's call, 2026-12-26). Each move of the hand is one of the eye's, and the lens stays as it is, so the city out of the window keeps its size (only a zoom out of a close view opens that view's narrow lens, up to `ROOM_LENS`). **Only the room's walls stop the eye.** It goes through the furniture and the machine, and the near plane (`NEAR_MOST`) cuts them open. Nothing slows the eye by a surface or moves it aside. The flights to a framed view (the overview, a part) still use `keepInside` and `keepWhole`.
 - **Surface under the pointer.** A pan holds the surface it started on (the content follows the pointer at that depth); a zoom goes toward the surface under the pointer (`zoomOn`; the Gallery's `zoomAbout`, which turns all the way round). A zoom never goes against the way asked at a height limit (a plain clamp backed off from a surface in front of the target's plane).
 - **Turn.** In the game, a turn that starts on the machine walks the eye round the point it holds, which stays where it is on the screen (`roundTo`; by a wall the eye comes nearer to it). A turn that starts anywhere else looks round from where the eye stands, all the way round (`lookBy`). Build my PC and the Gallery turn about the surface in the middle of the stage.
-- **The laptop** (off, `LAPTOP.on`). One click flies to its screen (`focusLaptop`). The ways out are those of any focus. There it shows no outline and no tooltip.
+- **The laptop.** One click flies to its screen (`sitAtLaptop`) and opens the business screens there (`features/business`, from level 4). The ways out are those of any focus. There it shows no outline and no tooltip.
 - **Focus.** A double click on a part with a detailed view (the die, a card, the TPM, the memory map, a drive) flies to it, centred in the free window (`focusPart`, `focusDevice`): head on for a part that faces the glass; for a card, which stands on edge with its face looking up, from the front and above as far as the camera tilts (`Rail.lie`); for the memory sticks, whose chips look east, from the east and above (`Rail.angle`, `RAM_FACE_YAW`, `RAM_FACE_PITCH`). It is the player's own flight, and the only one. On empty space it frames the room, the board or the machine again (the Gallery: its first view).
 - **Zoom stays moving.** A zoom toward the machine comes to its face and stops there (the closest view of a die). A zoom toward a thing of the room goes on through it (`zoomFrom`).
 - **Nothing moves the view by itself.** Zooming toward a stick, a card or the die only brings its detail in (the layers read the zoom at the face they sit on); nothing leans, swings or pans the camera, and no card or stick turns to meet it. The player turns the view to read a face. (A lean over the RAM and a swing of the cards flat existed until 2026-11-22; they moved the view and the parts against the player's hand and are gone.)
@@ -67,6 +67,18 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 `anchorOf(id)` returns the first screen rectangle `{ x, y, w, h, visible }` of a world id, in client px. `anchorsOf(id)` returns all of them. Recompute them when `cameraRev` (`src/app/interaction.ts`) changes. `hasTarget(id)` tells whether the id exists now. `atRoom()` tells whether the camera is at the room view or on its way there (the View ladder lights its Room step from it).
 
 `viewInset` (`src/app/hover.ts`) is the space the HUD panels take. `InsetReporter` in `src/core/ui/Hud.tsx` writes it.
+
+## Two PCs in the room
+
+`three/world/pcs.ts`, `pcask.ts`, `pcbuild.ts`, `beside.ts`, `pclamps.ts`, `lines.ts`.
+
+- **Each PC has a machine of its own** (`Machine3D`). The PC in focus is `held.machine`: it is live. The other (`held.other`) stands still with its last snapshot. A change of focus swaps the two; it never builds a machine again.
+- **The snapshot of the still PC** comes with `readMachine`, which does not change the focus. When the PC's plate changes (`machines`), the page asks again, at most each 1.5 s, and patches the still machine at its own layout (`atTiers`).
+- **The layout is global** and is the layout of the PC in focus. The room is always read at the layout of the PC on the desk (`atDesk`).
+- **The place.** `machine.root` stands at the bench's offset (`onBench`). Its side panel opens 88 degrees only (`BENCH_SWING`): the chair's back stands in the way past 93. The live layers and the overlays hang in `stage.place`, which follows the PC in focus; they work in the machine's own space, with the camera `stage.near`.
+- **One pair of lamps** goes with the focus (`pclamps.ts`): a new count of lights would compile every lit shader again. The RGB of the still PC is only emissive; `stillglow.ts` puts its colour on the case's far panel with one additive sheet, not a light.
+- **Ids** such as `dev12` can be the same on both PCs: look for one in one machine only. The whole other PC is `case@<id>` (`src/app/pcId.ts`); a click on it sends `focus`, and the camera flies there when its snapshot has come.
+- **A USB key** can go into the port of the PC that is not in focus (`keygrip.ts`, `otherPort`): `plugKey` names the machine.
 
 ## Tutorial support
 

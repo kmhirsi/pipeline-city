@@ -1,0 +1,37 @@
+// The shop's card for the second PC: what you get, and what a second PC is good for. It has no stat bars: a bare case has nothing to compare.
+import type { JSX } from 'preact';
+import { Icon } from '@/core/ui/kit/Icons';
+import { BOARD_TIERS, CASE_TIERS, caseFor, getSpec } from '@/features/board/sim/specs';
+import { SECOND_PC } from '../../sim/machineOffers';
+import { PartArt } from './PartArt';
+
+const KIT = SECOND_PC.kit.map((id) => getSpec(id)?.name.split(' (')[0] ?? id).join(', ');
+
+const LINES = [
+  `${CASE_TIERS[caseFor(SECOND_PC.board)]?.name} with a ${BOARD_TIERS[SECOND_PC.board]?.name} board and two fans.`,
+  `A starter kit on the shelf: ${KIT}.`,
+  'It comes switched off. You build it, as you built the first one.',
+  'You need a router. It sends each type of client to PC 1 or to PC 2.',
+  'Clients you send to PC 2 come twice as often.',
+];
+
+export function PcOffer(): JSX.Element {
+  return (
+    <div class="statcard" aria-label={SECOND_PC.name}>
+      <header class="sc-head">
+        <PartArt id={SECOND_PC.id} size={96} />
+        <div class="sc-title">
+          <b>{SECOND_PC.name}</b>
+          <span class="mute">A whole PC, for your desk</span>
+        </div>
+      </header>
+      <ul class="sc-lines">
+        {LINES.map((text) => (
+          <li key={text}>
+            <Icon name="check" size={13} /> {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

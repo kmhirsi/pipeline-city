@@ -2,12 +2,13 @@
 // reputation, the client base and the level. Every export is a `Game` method (see game.ts).
 
 import { deviceSpec } from '../../board/sim';
-import { demandRate, payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
+import { payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
 import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
+import { arrivalRate, moreOfOwn } from './ownMachine';
 import * as repCause from './repCause';
 
 export { rebuild } from './clientsRebuild';
@@ -24,8 +25,7 @@ interface EnqueueOpts {
 export function enqueue(this: Game, opts: EnqueueOpts): boolean {
   let { template, scale = 1 } = opts;
   const { cls } = opts;
-  const net = opts.net === true;
-  const pick = opts.pick === true;
+  const { net = false, pick = false } = opts;
   const seed = this.biz.clientRng.nextU32();
   // A class with several kinds of job sends one the player's level has reached, chosen by the seed (no extra draw: the PRNG stream does not depend on it).
   const c = pick && cls !== undefined && cls !== '' ? levelsSim.jobClass(cls) : undefined;
@@ -39,6 +39,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
     this.dropped++;
     // The client takes the key back: that counts against the turnaround average, so it costs reputation.
     this.countTurnaround('full', { ticks: this.cfg.giveUpTurnaround * this.patience() });
+    this.tradeJob({ cls: cls ?? 'cli', arrival: this.baseTick, deadline: this.baseTick }, { end: 'full' });
     this.note('drop', net ? 'offer list full: a client gave up' : 'tray full: a client gave up');
     return false;
   }
@@ -58,10 +59,9 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
 }
 
 export function arrivals(this: Game): void {
-  const rate = this.demand();
   const prng = this.biz.clientRng;
   // Two draws per tick whatever happens, so the PRNG stream does not depend on state.
-  const hit = prng.next() < rate;
+  const hit = prng.next() < this.demand();
   const pick = prng.next();
   // No clients before the first boot: the market opens when the player's PC first comes up.
   if (hit && this.progress.poweredOn) {
@@ -80,15 +80,7 @@ export function arrivals(this: Game): void {
       const m = pickTemplate({ mix: this.cfg.mix, ramBytes: this.installedRamBytes(), r, tick: this.baseTick });
       this.enqueue({ template: m.template, scale: m.scale, net: toNet });
     } else {
-      // The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link).
-      const mix = levelsSim
-        .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
-        .filter(
-          ([c]) =>
-            (c.id !== 'web' || (this.ispTier > 0 && !fallback)) &&
-            !this.sandboxOff.has(c.id) &&
-            !classBlocked(c, this.level, this.sandboxKindsOff),
-        );
+      const mix = this.trade.weigh(this.arrivalMix()); // the market's weights: all 1 in a neutral one
       if (mix.length === 0) {
         return; // the sandbox switched off every class (or every kind of them) of this level
       }
@@ -98,9 +90,22 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** Key arrivals per tick now: the base rate times the reputation. */
+/** The classes that can arrive now and their weights, before the market: more of the types with a machine of their own. The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link). */
+export function arrivalMix(this: Game): [levelsSim.JobClassDef, number][] {
+  const mix = levelsSim
+    .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
+    .filter(
+      ([c]) =>
+        (c.id !== 'web' || (this.ispTier > 0 && !this.usbFallback())) &&
+        !this.sandboxOff.has(c.id) &&
+        !classBlocked(c, this.level, this.sandboxKindsOff),
+    );
+  return moreOfOwn(this, mix);
+}
+
+/** Key arrivals per tick now: the base rate times the reputation, more for the types with a machine of their own, and the market's factor (1 in a neutral market). */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation());
+  return arrivalRate(this, this.reputation()) * this.trade.demand;
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
@@ -197,7 +202,8 @@ export function addClientBase(this: Game, rep: number): void {
 
 /** Feeds the turnaround average behind the reputation, and remembers what for (`reputationReason`). `units` scales the step (a contract counts for more or less than a job). */
 export function countTurnaround(this: Game, cause: repCause.RepCause, fed: { ticks: number; units?: number }): void {
-  const { ticks, units = 1 } = fed;
+  const { units = 1 } = fed,
+    ticks = repCause.friendTicks(this, fed.ticks);
   this.avgTurnaround += this.cfg.emaAlpha * (ticks - this.avgTurnaround) * units;
   this.repParts = repCause.feedParts(this.repParts, cause, { ticks, weight: this.cfg.emaAlpha * units });
 }
@@ -233,7 +239,7 @@ export function serviceTurnaround(this: Game): number {
     }
   }
   const age = oldest && this.progress.poweredOn ? this.baseTick - oldest.arrival : 0;
-  return Math.max(this.avgTurnaround, age);
+  return repCause.friendTicks(this, Math.max(this.avgTurnaround, age));
 }
 
 export function reputation(this: Game): number {
@@ -276,7 +282,7 @@ export function estimate(this: Game, k: Key): number {
     ticks: jobTicks(k) * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
-    levelPay: levelsSim.levelPayMul(this.level),
+    levelPay: levelsSim.levelPayMul(this.level) * this.trade.pay(k.cls ?? ''),
   });
   const sla = this.slaOf(k);
   if (sla === null || !this.progress.poweredOn) {

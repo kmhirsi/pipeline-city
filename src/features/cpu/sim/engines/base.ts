@@ -23,6 +23,9 @@ import {
 import { St } from './pool';
 import { EngineFetch } from './fetch';
 
+/** The bytes a store writes, by its opcode (a byte store is not listed). */
+const STORE_BYTES: Readonly<Record<number, number>> = { [OP_SW]: 4, [OP_FILL]: FILL_BYTES };
+
 /** The class the engines extend: execute, memory step, atomics and retire on top of the shared state and fetch. */
 export abstract class EngineBase extends EngineFetch {
   protected retire(id: number, op: number): void {
@@ -168,7 +171,7 @@ export abstract class EngineBase extends EngineFetch {
     } else {
       this.bus.store8(addr, value);
     }
-    this.logMem(1, addr, value);
+    this.logStore(addr, value, STORE_BYTES[op] ?? 1);
   }
 
   /** A load in MEM: started in its first step, then it holds while its cache miss is paid. */
@@ -255,7 +258,7 @@ export abstract class EngineBase extends EngineFetch {
     this.bus.store32(addr, nw);
     p.res[s] = old;
     this.logMem(0, addr, old);
-    this.logMem(1, addr, nw);
+    this.logStore(addr, nw, 4);
   }
 
   protected load(op: number, addr: number): number {

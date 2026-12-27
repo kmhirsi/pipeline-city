@@ -186,9 +186,7 @@ describe('Back cues', () => {
 
 describe('the OS button in the machine drawer', () => {
   it('plays ui_click, then ui_transition_in', () => {
-    const tag = openingTags(src('src/features/board/ui/MachineDrawer.tsx'), 'button').find((t) =>
-      t.includes('toggleOs'),
-    );
+    const tag = openingTags(src('src/features/board/ui/MachineFoot.tsx'), 'button').find((t) => t.includes('toggleOs'));
     expect(tag).toBeDefined();
     expect(tag).toContain('data-cue="ui_click"');
     expect(tag).toContain('data-cue-next="ui_transition_in"');
@@ -225,7 +223,9 @@ describe('every button and input in the menus and the HUD has a data-cue attribu
     'src/core/ui/panels/settingsParts.tsx',
     'src/core/ui/Hud.tsx',
     'src/core/ui/kit/Panel.tsx',
-    'src/features/board/ui/MachineDrawer.tsx',
+    'src/features/board/ui/MachineFoot.tsx',
+    'src/features/network/ui/PortTable.tsx',
+    'src/features/network/ui/PortsButton.tsx',
     'src/features/board/ui/ViewLadder.tsx',
     // (OsPanel.tsx holds no button of its own: its head and tabs are the kit's Panel.tsx, listed above)
   ])('%s', (file) => {

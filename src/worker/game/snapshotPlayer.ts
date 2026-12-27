@@ -20,6 +20,7 @@ type RecordPart = Pick<
   | 'dex'
   | 'jobLog'
   | 'contracts'
+  | 'business'
   | 'bitFlips'
   | 'dropped'
   | 'lastCompleted'
@@ -43,6 +44,7 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
     }),
     jobLog: game.jobLog.map((e) => ({ ...e })),
     contracts: game.contractsSnap(),
+    business: game.businessSnap(),
     bitFlips: game.bitFlips,
     dropped: game.dropped,
     lastCompleted: game.lastCompleted && { ...game.lastCompleted },

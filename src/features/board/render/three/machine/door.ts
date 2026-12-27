@@ -3,7 +3,7 @@
 import { contact } from '@/app/audio/contacts';
 import { CASE_FRONT as FRONT } from '@/features/room/render/three/roomplan';
 import { CASE } from '../../layout/layout';
-import { DOOR_LINGER, doorPose, doorTouches, lingerStep, stepDoor } from '../casedoor';
+import { BENCH_SWING, DOOR_LINGER, doorPose, doorTouches, lingerStep, stepDoor } from '../casedoor';
 import { DOOR_ZOOM, HIT, NO_HIT } from './consts';
 import type { Door, MachineParts } from './types';
 
@@ -35,7 +35,7 @@ export function swingDoor(m: MachineParts, d: Door, dt: number): void {
   }
   const p = doorPose(d.kind, d.t);
   cm.door.position.set(cm.px - p.slide, 0, FRONT + p.out);
-  cm.door.rotation.y = p.swing;
+  cm.door.rotation.y = p.swing * (m.bench ? BENCH_SWING : 1);
   for (const sc of cm.screws) {
     sc.position.x = CASE.x - 24 - p.screws * 80;
     sc.rotation.x = p.screws * Math.PI * 8;

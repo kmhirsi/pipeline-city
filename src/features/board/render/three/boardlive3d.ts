@@ -89,7 +89,7 @@ export class BoardLive3D {
   /** How often and how finely the layer draws: an entry of `LIVE_LEVELS` (the graphics settings; the game's and Build my PC's stages set it). */
   level: { ms: number; px: number; screen: number; halo: boolean } = LIVE_LEVELS[2];
 
-  constructor(scene: threeTypes.Scene) {
+  constructor(scene: threeTypes.Object3D) {
     this.light = new BoardLight(scene, Z);
     this.mesh.visible = false;
     this.mesh.renderOrder = 5;

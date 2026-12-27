@@ -26,7 +26,8 @@ export function pictureMaterial(map: threeTypes.Texture | null): MeshBasicMateri
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${pars}`).replace(
       '#include <map_fragment>',
       `#include <map_fragment>
-      vec2 panelAt = vPanelUv - 0.5;
+      // (clamped: on the panel's side, thinner than a pixel, the uv is read far outside the face, and a colour below 0 makes a white dot)
+      vec2 panelAt = clamp( vPanelUv, 0.0, 1.0 ) - 0.5;
       float panelFace = abs( dot( normalize( vPanelN ), normalize( vPanelEye ) ) );
       diffuseColor.rgb *= ( 1.0 - ${(EDGE_FALL * 2).toFixed(3)} * dot( panelAt, panelAt ) ) * mix( ${SLANT_LEFT.toFixed(3)}, 1.0, panelFace );`,
     );

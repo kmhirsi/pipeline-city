@@ -120,6 +120,7 @@ function tickLoads(game: Game, busy: boolean): boardSimTypes.Loads {
     nic: Math.max(game.cfg.idleLoad, game.netUtilisation()),
     gpu: anyActivity(game.gpus) ? 1 : 0,
     npu: anyActivity(game.npus) ? 1 : 0,
+    helper: game.helperLoad(),
   };
 }
 
@@ -138,6 +139,7 @@ export function machineTick(this: Game): void {
   const delayed = tickWhileBooting(this);
   const busy = !delayed && BUSY_PHASES.has(this.currentPhase());
   this.meterLoad(busy);
+  this.trade.meterBusy(busy);
   const boardWasOk = this.board.burnt !== true;
   this.thermal.step(this.board, { loads: tickLoads(this, busy), powered: this.powered, fans: this.fanPower() });
   this.meterWall();
@@ -145,6 +147,7 @@ export function machineTick(this: Game): void {
   this.syncGpus();
   this.syncNpus();
   this.syncTpm();
+  this.syncHelper();
   const violated = this.tpm.takeViolation();
   if (boardWasOk && this.board.burnt === true) {
     this.note('fault', 'the VRM burnt out: board dead: replace the board');

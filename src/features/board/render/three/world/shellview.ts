@@ -1,13 +1,15 @@
 // The view over a swap of the board or the case (`shellmove.ts`): the player keeps the view, so the new one comes in where the old one left.
 // Only a case of another size moves it: the view eases to what shows the new case as it showed the old one.
 import { clampView } from '@/core/render/three/camera';
-import { CASE, CASE_IN } from '../../layout/layout';
-import { flyToRoom } from './flights';
+import { CASE, CASE_IN, LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
+import { flyTo, flyToCase, flyToRoom } from './flights';
+import { atMachine, seenAt, seenFrom } from './machineview';
+import { spotOf } from './pcs';
 import type { CaseBox } from './held';
 import { shellPlays } from './shellmove';
 import type { Box, OrbitView } from './types';
 import { inRoom, overview } from './view';
-import type { Scope } from './world';
+import type { Scope, World } from './world';
 
 /** A view shows the case when it takes in this share of its height or more; a closer one shows a place in it. */
 const WHOLE = 0.6;
@@ -38,8 +40,25 @@ export function matchView(v: OrbitView, was: CaseBox, is: CaseBox): OrbitView {
   };
 }
 
+/**
+ * The focus went to the other PC. A view of the room stays; a view of the PC that had the focus moves to the same place of the other one, as near; any
+ * other view flies to the whole case.
+ */
+function swapView(s: Scope): void {
+  const { cam, held } = s,
+    from = held.swapFrom;
+  if (cam.menu || !from || !held.inGame) {
+    return;
+  }
+  if (atMachine(cam.goal, from)) {
+    flyTo(s, seenAt(seenFrom(cam.goal, from), spotOf(held)));
+  } else {
+    flyToCase(s);
+  }
+}
+
 /** The room was built again: the camera flies to it (a load, a new game), but the view stays with the player while a swap of the board or the case plays. */
-export function frameRoom(s: Scope): void {
+function frameRoom(s: Scope): void {
   const { cam, held } = s,
     was = held.oldCase;
   if (!was || !shellPlays(s)) {
@@ -50,9 +69,27 @@ export function frameRoom(s: Scope): void {
     cam.goal = overview(s);
     return;
   }
-  const goal = matchView(cam.goal, was, { outer: CASE, inner: CASE_IN });
-  if (goal !== cam.goal) {
+  const spot = spotOf(held),
+    here = seenFrom(cam.goal, spot),
+    there = matchView(here, was, { outer: CASE, inner: CASE_IN }),
+    goal = seenAt(there, spot);
+  if (there !== here) {
     // (a view the hand has set keeps its angles, wherever the eye stands)
     cam.goal = cam.hand > 0 ? goal : inRoom(s, clampView(goal));
+  }
+}
+
+/** One frame of what the view follows: the PC in focus, and its case. */
+export function followCase(w: World): void {
+  const { clock, held } = w,
+    tierNow = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
+  if (clock.wasFocus !== held.focus) {
+    // (the other PC's tiers are no new case)
+    clock.wasFocus = held.focus;
+    clock.wasTier = tierNow;
+    swapView(w);
+  } else if (tierNow !== clock.wasTier) {
+    clock.wasTier = tierNow;
+    frameRoom(w);
   }
 }

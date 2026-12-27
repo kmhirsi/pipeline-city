@@ -19,6 +19,7 @@ const INVENTORY_ORDER = [
   'gpu',
   'npu',
   'tpm',
+  'helper',
   'router',
   'os',
 ];

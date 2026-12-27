@@ -5,6 +5,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { describeId, KIND_LABEL } from '@/core/ui/logic';
 import { fmtMbit, isJackId } from '@/features/network/ui/netdesc';
 import { jackPort, netStateLines } from '@/features/network/ui/netui';
+import { portTableReady } from '@/features/network/ui/portTableState';
 import { described, emptyCard } from './pickerBase';
 import { ladderFor, nextUpgrade } from './pickerLadder';
 import type { PickerAction, PickerLine, PickerModel } from './pickerTypes';
@@ -49,7 +50,10 @@ export function netCard(id: string, kind: 'router' | 'isp', s: Snapshot): Picker
   // The router is external (own power): it comes out of its spot with the machine on or off.
   const actions: PickerAction[] =
     kind === 'router' && id === 'router' && cur
-      ? [{ id: 'uninstall', label: 'Remove router', deviceId: 'router' }]
+      ? [
+          ...(portTableReady(s) ? ([{ id: 'ports', label: 'Port table', primary: true }] as const) : []),
+          { id: 'uninstall', label: 'Remove router', deviceId: 'router' },
+        ]
       : [];
   return {
     ...emptyCard(id, kind, d),

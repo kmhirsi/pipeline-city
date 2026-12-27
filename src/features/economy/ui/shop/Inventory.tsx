@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { InventorySnap, Snapshot } from '@/worker/game/game';
 import { selected } from '@/app/hover';
 import { dragging, highlight, landing, overInventory } from '@/app/interaction';
+import { nameInView, several } from '@/app/machinesView';
 import * as uiLogic from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { StatCard } from './StatCard';
 import { kindIcon, kindLabel } from './shopdata';
 import { fitTarget, inventoryKind, inventoryOpen, toggleInventory } from '@/core/ui/state';
+import { LaptopButton } from '@/features/business/ui/LaptopButton';
 import { AlmanacButton, InventoryButton, LogButton, MachineButton, ShopButton } from './DockButtons';
 import { Tile } from './InventoryTile';
 
-/** The dock (bottom centre): the five places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
+/** The dock (bottom centre): the places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
 export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
   return (
     <div class="invbar">
@@ -23,6 +25,7 @@ export function InventoryBar({ s }: { s: Snapshot }): JSX.Element {
         <LogButton s={s} />
         <MachineButton />
         <AlmanacButton />
+        <LaptopButton s={s} />
         <i class="dock-cap" aria-hidden="true" />
       </div>
     </div>
@@ -152,7 +155,9 @@ function InventoryHead({ s, fitLabel }: { s: Snapshot; fitLabel: string | null }
         Parts <b>{s.inventory.length}</b>
       </h2>
       {fitLabel === null ? <KindChips s={s} /> : <FitChip label={fitLabel} />}
-      <span class="inv-drag">Drag a part onto the board</span>
+      <span class="inv-drag">
+        {several.value ? `Drag a part onto ${nameInView.value}` : 'Drag a part onto the board'}
+      </span>
       <button
         type="button"
         class="k-close close"

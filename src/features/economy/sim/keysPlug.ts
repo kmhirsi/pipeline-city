@@ -46,6 +46,7 @@ export function plugKey(this: Game, keyId: number): Result<{ key: number }> {
       hosted: true,
       gpu: this.gpuTarget(),
       npu: this.npuTarget(),
+      fpu: this.fpuFitted(),
     }));
   } catch (error) {
     this.tray.giveBack(key);
@@ -145,7 +146,7 @@ export function deliver(this: Game, key: Key, how: string): number {
     ticks: jobTicks(key) * key.payMul,
     turnaround: waited,
     late: sla === null && late,
-    levelPay: levelPayMul(this.level),
+    levelPay: levelPayMul(this.level) * this.trade.pay(key.cls ?? ''),
   });
   const pay =
     sla === null

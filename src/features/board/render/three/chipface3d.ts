@@ -9,7 +9,7 @@ import { seeThrough } from '@/core/render/three/pick';
 import { drawLive } from './bake';
 
 /** Whose die a face shows. */
-export type ChipKind = 'die' | 'gpu' | 'npu' | 'tpm' | 'nic' | 'router';
+export type ChipKind = 'die' | 'gpu' | 'npu' | 'tpm' | 'helper' | 'nic' | 'router';
 
 /** Where a face stands: its layout rect at depth `z`, and its card's slot (a card's face only). */
 export interface FaceAt {
@@ -67,6 +67,13 @@ export function makeFace(parent: threeTypes.Object3D, kind: ChipKind, at: FaceAt
     at: -Infinity,
     ...(slot === undefined || slot === '' ? {} : { slot }),
   };
+}
+
+/** The live faces out of sight: the baked art under them shows. */
+export function hideFaces(faces: readonly Face[]): void {
+  for (const f of faces) {
+    f.mesh.visible = false;
+  }
 }
 
 export function freeFace(f: Face): void {

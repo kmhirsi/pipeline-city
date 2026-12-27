@@ -16,7 +16,7 @@ export const objectOf = (w: World, id: string): Object3D | null =>
 /** The client point of a world point (tests drive the pointer there: a socket that is no object of its own). */
 const project = (w: World, { x, y, z }: { x: number; y: number; z: number }): { x: number; y: number } => {
   const r = w.stage.canvas.getBoundingClientRect(),
-    p = new Vector3(x, y, z).project(w.stage.camera);
+    p = new Vector3(x, y, z).project(w.stage.near);
   return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
 };
 
@@ -64,7 +64,11 @@ export const devLooks = (w: World): Record<string, unknown> => {
     three: true,
     scene: stage.scene,
     renderer: stage.renderer,
-    chips: live.chips,
+    // (each PC has its own: the focus changes them)
+    get chips() {
+      return live.chips;
+    },
+    held,
     quality: () => autoStep.peek(),
     eyeCamera: stage.camera,
     // the frame's parts as they stand (tools/bench3d.mjs times them)

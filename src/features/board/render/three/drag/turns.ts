@@ -21,7 +21,9 @@ const TURNS = new Map<string, Quaternion>([
   // (the shop brings a stick's length along x, and shows a network card's north face)
   ['ram', about(X, 1).multiply(about(Y, -1))],
   ['nic', about(X, 1).multiply(about(Y, -2))],
-  ...['gpu', 'npu', 'cpu', 'tpm', 'cooler', 'vrm-sink', 'ram-sink', 'psu', 'storage'].map((k) => [k, FLAT] as const),
+  ...['gpu', 'npu', 'cpu', 'tpm', 'helper', 'cooler', 'vrm-sink', 'ram-sink', 'psu', 'storage'].map(
+    (k) => [k, FLAT] as const,
+  ),
   ...['fan', 'radiator'].map((k) => [k, new Quaternion()] as const),
 ]);
 export const CARRIED_KINDS: ReadonlySet<string> = new Set(TURNS.keys());

@@ -1,19 +1,8 @@
-// The laptop's plan (pure): the switch that puts it in the room, its sizes in millimetres, its place on the desk, and the view its screen is read
-// from. The machine is our own: a thin 14 inch one with no maker, its sizes those of its class (docs/3D_STYLE.md "The laptop").
+// The laptop's plan (pure): its sizes in millimetres, its place on the desk, and the view its screen is read from. The machine is our own: a thin 14 inch one with no maker, its sizes those of its class (docs/3D_STYLE.md "The laptop").
 import type { OrbitView } from '@/core/render/three/camera';
 import { MM } from '../propUnits';
 import type * as propTypes from '../propUnits';
 import { LAPTOP_AT } from '../roomplan';
-
-/**
- * The laptop is in the room. Off until its business screens exist: with it off nothing of it is built and the desk is as it was. The dev server also
- * shows it with `?laptop` in the address.
- */
-const LAPTOP = { on: false };
-
-/** Is the laptop in the room? */
-export const laptopOn = (search = typeof location === 'undefined' ? '' : location.search): boolean =>
-  LAPTOP.on || (import.meta.env.DEV && new URLSearchParams(search).has('laptop'));
 
 /** The hover id of the laptop. */
 export const LAPTOP_ID = 'laptop';

@@ -1,4 +1,5 @@
-// The snap preview of a part the player drags: a glowing box over the socket it would fit in, in the game's machine view and on Build my PC's stage.
+// The snap preview of a part the player drags: a glowing box over the socket it would fit in, in the game's machine view and on Build my PC's stage
+// (and over the router's empty place on its shelf).
 import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { BASE_EXPOSURE } from '@/core/render/three/init';
@@ -42,15 +43,18 @@ export class DropMarker {
   over(slot: string | null, s: Snapshot | null): void {
     const key = s && slot !== null && slot !== '' ? `${slot}|${s.boardTier}|${s.caseTier}` : '';
     // (asked each frame in the game: the sockets' places are read once a socket)
-    if (key === this.key) {
-      return;
+    if (key !== this.key) {
+      this.key = key;
+      this.show(s && key !== '' ? markerRect(slot ?? '', s) : undefined, BOARD_Z + OVER);
     }
-    this.key = key;
-    const rect = s && key !== '' ? markerRect(slot ?? '', s) : undefined;
+  }
+
+  /** Over `rect`, `z` out of the wall; no rect hides it. */
+  show(rect: Rect | undefined, z: number): void {
     this.wanted = rect !== undefined;
     if (rect) {
       this.box ??= this.make();
-      this.goal.at.set(rect.x + rect.w / 2, -(rect.y + rect.h / 2), BOARD_Z + OVER);
+      this.goal.at.set(rect.x + rect.w / 2, -(rect.y + rect.h / 2), z);
       this.goal.size.set(rect.w, rect.h, 1);
     }
     if (this.box && this.alpha === 0) {

@@ -26,6 +26,8 @@ export interface PlugView {
   machine: Machine | null;
   cables: readonly Pick<CableSnap, 'id' | 'connected'>[];
   camera: threeTypes.Camera;
+  /** The camera as the machine's own points have it, when the machine does not stand at the origin (`Stage.near`). */
+  near?: threeTypes.Camera;
   canvas: { getBoundingClientRect: () => Pick<DOMRect, 'left' | 'top' | 'width' | 'height'> };
   key: string;
 }
@@ -62,7 +64,7 @@ function loosePlug(m: Machine, id: string): Vector3 | null {
 }
 
 /** The plugs as the screen has them: with the side panel shut only the cords outside the case count. */
-function spots(m: Machine, { cables, camera, canvas }: PlugView): PlugSpot[] {
+function spots(m: Machine, { cables, camera, near = camera, canvas }: PlugView): PlugSpot[] {
   const r = canvas.getBoundingClientRect(),
     out: PlugSpot[] = [];
   camera.updateMatrixWorld();
@@ -71,7 +73,7 @@ function spots(m: Machine, { cables, camera, canvas }: PlugView): PlugSpot[] {
     if (!rig || m.isHeldBack(id) || (!isOpen(m) && !OUTSIDE.has(id))) {
       continue;
     }
-    const p = (connected ? new Vector3(...rig.seat.at) : loosePlug(m, id))?.project(camera);
+    const p = connected ? new Vector3(...rig.seat.at).project(near) : loosePlug(m, id)?.project(camera);
     if (p && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1) {
       out.push({
         id,

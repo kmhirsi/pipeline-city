@@ -17,6 +17,8 @@ export interface DoorPose {
 export const DOOR_SECONDS: Record<CaseKind, number> = { oem: 1.3, matte: 1, gamer: 1, show: 1.4 };
 /** How far an open panel stands out: past square, so its far end leans away from the inside. */
 export const SWING = (105 * Math.PI) / 180;
+/** The share of it that the panel of the PC on the bench opens, 88 degrees: from 93 on, the full tower's goes through the back of the desk's chair. */
+export const BENCH_SWING = 88 / 105;
 
 /**
  * Does the shut panel show the inside (a window over the board)? The Mini's steel side shows nothing and the Micro's tinted window only the upper
@@ -27,7 +29,7 @@ export const DOOR_SEES: Record<CaseKind, boolean> = { oem: false, matte: false, 
 /** The panel is clear of the inside, for a part that comes in from the viewer's side, once it has swung this far (of `SWING`). */
 const CLEAR = 0.75;
 /** How far past open a panel may go: 3 degrees of `SWING`. */
-const OVER = 3 / 105;
+export const OVER = 3 / 105;
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 /** The part of `t` between `a` and `b`, 0 to 1. */

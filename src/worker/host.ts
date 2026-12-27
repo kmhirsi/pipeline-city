@@ -5,7 +5,7 @@ import { Game } from './game/game';
 import type { Business } from './game/business';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
 import * as crashReports from './crash';
-import * as fleet from './game/fleet';
+import { nameMachine } from './game/machineKinds';
 import type { FromSim, Speed, ToSim } from './protocol';
 
 export interface HostState {
@@ -129,6 +129,9 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setSpoolDrive: (g, msg) => refusable(g, 'setSpoolDrive', g.setSpoolDrive(msg.deviceId, msg.on)),
   acceptContract: (g, msg) => refusable(g, 'acceptContract', g.acceptContract(msg.offerId, msg.deviceId)),
   ignoreContract: (g, msg) => refusable(g, 'ignoreContract', g.ignoreContract(msg.offerId)),
+  setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
+  promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
+  stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
   powerCycle: (g) => {
     g.powerCycle();
@@ -138,17 +141,16 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
     g.biz.focus = g.id;
     return [viewMessage(g.biz)];
   },
-  buyMachine: (g, msg) => refusable(g, 'buyMachine', fleet.buyMachine(g.biz, msg.kind, msg.name)),
-  nameMachine: (g, msg) => refusable(g, 'nameMachine', fleet.nameMachine(g, msg.name)),
+  readMachine: (g) => [{ type: 'machine', machine: g.id, snapshot: g.snapshot() }],
+  nameMachine: (g, msg) => refusable(g, 'nameMachine', nameMachine(g, msg.name)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],
 };
 
 function startGame(msg: Extract<ToSim, { type: 'init' }>): Game {
   if (msg.save) {
-    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE }, msg.fleet);
+    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE });
   }
   return new Game({
-    fleet: msg.fleet,
     seed: msg.seed ?? 1,
     sandbox: Boolean(msg.sandbox),
     preassembled: Boolean(msg.preassembled),

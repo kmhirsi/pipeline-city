@@ -10,7 +10,7 @@ The shell is "shell A with skin 2" (ADR 0003; the design and its mocks are in `d
 
 - **Skin**: flat dark plates, a 1 px frame, 45 degree cut corners. Cyan = interaction. Plain words and icons, no code-like tags.
 - **Edge tabs**: Stats (top left), Level or sandbox tools (top centre), Clock with pause, speeds and menu (top right).
-- **Dock** (bottom centre): Parts, Shop, Jobs, Machine, Almanac, keys 1 to 5, with badges. **View ladder** (bottom left): Room > Case > Board > Chip. **Overlays** (bottom right): Power, Airflow, Network.
+- **Dock** (bottom centre): Parts, Shop, Jobs, Machine, Almanac, keys 1 to 5, with badges, and from level 4 Laptop, key 6 (`src/features/business/BUSINESS.md`). **View ladder** (bottom left): Room > Case > Board > Chip. **Overlays** (bottom right): Power, Airflow, Network.
 - **Panel slots**: the right **drawer** is Machine (`board/ui/MachineDrawer.tsx`; tabs Overview, Power, Network, Trace; it opens the OS window). The bottom **shelf** is Parts. The **centre window** is Shop, Jobs, Almanac, OS or Levels; only one is open at a time (`shop/windowSlot.ts`). The part card stays a popup. The Shop does not pause the game.
 - **Menus**: the main menu is one column of rows with icons. New game and Settings are one window each. Settings has a list of groups, uniform rows and the footer Hold to peek, Reset, Done.
 - Not built (mock sample content): Shop search, filters, compare, quantity; part card Upgrade, Remove, Sell; main-menu save picture; pause stats strip; Machine alert and report; Settings search, Sound and Controls categories.
@@ -201,11 +201,13 @@ A player who finished the first twelve flags before the OS lesson existed is not
 
 **Hints wait.** Hint toasts do not appear while a tutorial step is active. A sandbox game has no tutorial.
 
+**The second PC** (`secondPc.ts`, `secondPcTasks.ts`; `shownStep.ts` picks what shows). The lessons are about the first PC: they wait while another one is in view. The second PC has its own guide, three side cards that never hold the clock: build it, connect it, send it clients. Each card names the next open task, judged from the parts that PC 2 has now, and lights it. With PC 1 in view one card leads to PC 2. The guide ends for good when clients reach PC 2 or with Skip (`acks` holds `pc2`). A test plays it from the bare case to the network by its own targets.
+
 ## HUD (`Hud.tsx`)
 
 Three edge tabs at the top (see "Shell"). **Stats tab** (top left, `.hud-side`; ADR 0001 and `HudTabs.test.ts`): money with game time, rep (reputation; demand in its tooltip; under 0.9 it turns amber and under 0.6 red, with the reason of the simulation beside it: `too slow: fewer clients`, `reputationChip` in `logicReputation.ts`; the Machine drawer's Clients block says the same where the bar has no room for it), the power bill, the **machine chip** (`statusChip`: Off, POST, Loading, Running, Writing, `Job done: remove key` or `No boot media` for the halted phase, `POST error: <reason>` for a missing part, `Error: <reason>` for run-time faults, the OS texts, and Tripped), then the network and OS chips. **Level tab** (top centre, `.hud-center`): the level pill in a campaign; in a sandbox, the sandbox chip with its tools and the LEVEL / JOBS button. **Clock tab** (top right): the time, pause/play, the **speed control** (hover, focus or tap opens 0.25x, 0.5x, 1x, 2x, 3x. 1x is the designed pace of 4 ticks a second, so the sim's `Speed` 1, 2, 4, 8, 12 read as 0.25x to 3x) and the menu button. The "Zoom slow motion" switch is in Settings > Interface, not in the HUD.
 
-The **dock** (`.dockbar`, bottom centre, `DockButtons.tsx`) has five buttons: Parts (with its count), Shop, Jobs, Machine and Almanac, on keys 1 to 5, with badges. The **view ladder** (bottom left, `ViewLadder.tsx`) is Room > Case > Board > Chip. The **overlays** (bottom right, `LensBranch.tsx`) are Power, Airflow, Network (the `N` key too, shown once `netLensReady`) and Performance (the `E` key, see "Performance overlay"), one on at a time, and Status (the `S` key, see "Status overlay").
+The **dock** (`.dockbar`, bottom centre, `DockButtons.tsx`) has five buttons: Parts (with its count), Shop, Jobs, Machine and Almanac, on keys 1 to 5, with badges, and a sixth from level 4: Laptop (key 6, `business/ui/LaptopButton.tsx`), a centre window with its own apps on keys 1 to 3. The **view ladder** (bottom left, `ViewLadder.tsx`) is Room > Case > Board > Chip. The **overlays** (bottom right, `LensBranch.tsx`) are Power, Airflow, Network (the `N` key too, shown once `netLensReady`) and Performance (the `E` key, see "Performance overlay"), one on at a time, and Status (the `S` key, see "Status overlay").
 
 The **menu** (the pause menu, from the Clock tab or Esc): Resume, Save now, Files (Export game, Import game, New game), Settings, Help (Controls, Replay tutorial, Skip tutorial while active, Show hints again), Main menu. New game opens one window with two mode cards (Campaign, Sandbox), one option and one Start; Enter starts, and it asks again before it discards a running game.
 
@@ -227,6 +229,16 @@ What one PC does, shown at the PC in the room and case views. It is on by defaul
 - **Keys**: a pill beside the heap, and the list (hover, focus, or a tap on the pill) left of the PC, or right of the pill where the left would cover the monitor. A row plugs its key; while the port is taken the pick is held (`heldKey.ts`).
 - **Position** (`useFollow.ts`, `statusPlace.ts`): a transform per camera change, no render, nothing while the view is still. A box hides when it would cover a tutorial target, and goes under a message in the top lane.
 - **Phones** (390x844): the room view frames the monitor, so the overlay shows in the case view only: the tag as wide as the screen, the list over the case.
+
+## Several machines (`app/machinesView.ts`)
+
+With one machine nothing on the screen speaks of machines. From the second one (`several`):
+
+- **Which one**: the page holds the full snapshot of the machine in view (`inView`) and a `MachineSummary` of each. `focusMachine(id)` asks the sim; the view changes with the snapshot that comes back. A command goes to the machine in view (`forView`), unless it names one.
+- **Switch**: a click on a small plate (`status/OtherPcs.tsx`), the `M` key (`nextMachine`), or the buttons in the head of the Machine drawer (`MachineSwitch.tsx`: the board view and phones have no plates). A plate stands over the world id `case@<id>`; while the room has no such id, beside the tag.
+- **Names**: the Machine read-out carries the name of the machine in view. Power is the sum of all, as the bill is. The shelf, the shop, the drawer and the OS window name the machine they act on. Cash and the pay under it are of the whole business.
+- **Out of view**: a new trouble of another machine is a toast with its name and "Show it" (`logicMachine.ts` `newTroubles`, `toastState.ts`; the same one again after ten minutes of game time at the earliest). Its own sounds are silent (`audio/directorSnapshot.ts`); pay, clients and levels sound for every machine.
+- **Port table** (`features/network/ui/PortTable.tsx`, words in `portTableModel.ts`): five client types, each to one machine, with the state and the pay of the last minute of each machine, and what a machine lacks for a type (`MachineSummary.lacks`, `offline`). It opens from the router's card, the tag over the PC and the foot of the Machine drawer, once there is a router (`portTableReady`). The router reads ports only: no word may promise more.
 
 ## Alert marks (`features/board/ui/alerts`, `status.css`)
 
@@ -373,7 +385,7 @@ Pure logic in `levelui.ts` (+ `levelui.test.ts`), views in `Levels.tsx`, `LevelU
 - **Picker card.** Header art and name (the plain sentence is the name's tooltip), live readings as icon chips, warnings in words, the upgrade rungs with before/after bars (the numbers are in each bar's tooltip), actions, collapsed details. No "next tier" sentence, no explanatory notes under the sections (tooltips on the headings).
 - **Tooltip.** The name and the first sentence only, and none while a card is open or something is being dragged.
 - **Hints.** One toast at a time, short, an icon to dismiss. `MAX_TOASTS = 1`.
-- **Level-up** (`LevelUpModal` in `LevelUp.tsx`): a card in the centre over the dim scene that waits for **Continue** (or "All levels"). The new level swells in with rings, then each unlock pops in one after the other. It shows whatever else is on screen, the tutorial included.
+- **Level-up** (`LevelUpModal` in `LevelUp.tsx`): a card in the centre over the dim scene that waits for **Continue** (or "All levels"). The new level swells in with rings, then its news (pay, clients, laptop: `leveluiNews.ts`), then each unlock with its price pops in one after the other. It shows whatever else is on screen, the tutorial included.
 - **Bar.** Money, time, reputation (star icon), the machine chip, speed, theme (the toggle goes with THEME1), menu. The level bar sits alone at the top centre (`.hud-center`); the tray count was dropped as redundant. The inventory button moved to the bottom bar (`.invbar`), next to the shelf it opens. A new game starts at 1x (`DEFAULT_SPEED` 4 in `store.ts`).
 - **Inventory shelf.** Identical spares are one tile with a count (`stackItems`); kind chips filter the shelf; selecting a socket, an installed part, the PSU or the drive bay on the PC opens the shelf with only the parts that fit there (`fitFilterFor`, `fitsFilter`, the `fitTarget` signal) and a **Show all** link.
 - **Glow.** Hover is one thin outline; a selection adds none; the tutorial ring is the single yellow ring above.

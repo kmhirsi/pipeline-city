@@ -6,7 +6,7 @@ import { snapshot } from '@/app/store';
 import { findById } from '@/core/render/three/pick';
 import { landingOf } from '@/features/room/render/three/room3d/heapkeys';
 import type { Anchor } from '../../board';
-import { boxAt, seatBox } from '../seatbox';
+import { boxAt, otherCaseBox, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
 import type { Core } from './world';
 import type { Object3D } from './types';
@@ -58,11 +58,14 @@ const plugOf = (o: Object3D): Object3D => {
   });
   return p ?? o;
 };
+/** The router's empty place on its shelf, while no router stands there (the router that will stand is far taller, by its aerials). */
+const emptyShelf = (id: string, room: Core['held']['room']): Box3 | null =>
+  id === 'router' && room?.routerSpot.visible === true ? new Box3().setFromObject(room.routerSpot) : null;
 /** The world boxes an id stands for: an object's; a cable's plug, then (loose) the socket that takes it; for `seat.<cable>` that socket alone. */
 export const boxesOf = (c: Core, id: string): Box3[] => {
-  const seat = seatBox(id, c.held.machine);
-  if (seat) {
-    return [seat];
+  const whole = otherCaseBox(id, c.held.other) ?? seatBox(id, c.held.machine) ?? emptyShelf(id, c.held.room);
+  if (whole) {
+    return [whole];
   }
   const o = objOf(c, real(c, id));
   if (!o) {
@@ -73,9 +76,10 @@ export const boxesOf = (c: Core, id: string): Box3[] => {
   }
   const kind = id.slice(6),
     out = [new Box3().setFromObject(plugOf(o))],
-    rig = c.held.machine?.rig(kind);
-  if (rig?.canSeat === true && snapshot.peek()?.cables.find((x) => x.id === kind)?.connected !== true) {
-    out.push(boxAt(rig.seat.at));
+    socket = seatBox(`seat.${kind}`, c.held.machine),
+    seated = snapshot.peek()?.cables.find((x) => x.id === kind)?.connected === true;
+  if (socket && c.held.machine?.rig(kind)?.canSeat === true && !seated) {
+    out.push(socket);
   }
   return out;
 };

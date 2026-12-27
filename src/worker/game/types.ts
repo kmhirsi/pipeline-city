@@ -4,8 +4,10 @@
 
 /* oxlint-disable import/max-dependencies -- the snapshot's shapes gather one type from each feature */
 
+import type { BusinessSnap } from '../../features/business/sim/snapTypes';
 import type { GpuView } from '../../features/gpu/sim/port';
 import type { NpuView } from '../../features/npu/sim/port';
+import type { HelperView } from '../../features/helper/sim/view';
 import type { TpmView } from '../../features/tpm/sim/tpm';
 import type { DexSnap } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
@@ -69,8 +71,6 @@ export interface GameOptions {
   looseFit?: boolean;
   /** Start at this player level with the client base at its threshold (tests and bots; campaign only, 1 to 18). */
   startLevel?: number | undefined;
-  /** Dev flag: machines can be bought and named (`fleet.ts`). Not saved. */
-  fleet?: boolean | undefined;
 }
 
 /**
@@ -171,6 +171,8 @@ export interface Snapshot {
   npus?: NpuSnap[];
   /** The secure module's insides (registers, protected mode, sealed values, the last commands), while the machine is on; absent without a module. */
   tpm?: TpmView;
+  /** The insides of the module in the helper slot (the cache module's lines, or the coprocessor's stack and unit), while the machine is on; absent without one. */
+  helper?: HelperView;
   /** What the monitor shows (POST text, the job's output, REMOVE KEY, ...). Empty when off or with no video cable. */
   display: string;
   /** Engine counters since power-on, by name (all zero when no engine). */
@@ -193,6 +195,8 @@ export interface Snapshot {
   jobLog?: JobLogEntry[];
   /** Cloud-storage contracts: the open offers and the running contracts (docs/JOBS.md "Contracts"). */
   contracts?: ContractsSnap;
+  /** The laptop: the accounts and the market (features/business). Null, or absent in older test data, before level 4. */
+  business?: BusinessSnap | null;
   dropped: number;
   lastCompleted: CompletedInfo | null;
   avgTurnaround: number;

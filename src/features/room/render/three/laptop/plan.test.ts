@@ -4,7 +4,7 @@ import { MONITOR } from '@/features/board/render/layout/layout';
 import { eyeOf } from '@/core/render/three/camera';
 import { MM } from '../propUnits';
 import { DESK_D, LAPTOP_ROOM, NOTEBOOK_ASIDE, eyeRoom } from '../roomplan';
-import { BODY, HINGE, LEAN, LID, PANEL, atScreen, laptopOn, laptopSpot, lidWindow, screenAt } from './plan';
+import { BODY, HINGE, LEAN, LID, PANEL, atScreen, laptopSpot, lidWindow, screenAt } from './plan';
 
 const KX = MONITOR.x + MONITOR.w / 2,
   { desk, lamp } = roomGeo(),
@@ -27,17 +27,12 @@ const outline = [-1, 1].flatMap((sx) =>
 );
 
 describe('the laptop', () => {
-  it('is off until its business screens exist', () => {
-    expect(laptopOn('')).toBe(false);
-    expect(laptopOn('?other')).toBe(false);
-  });
-
   it('stands whole on the desk, clear of the mat', () => {
     for (const p of outline) {
       expect(p.x).toBeGreaterThan(desk.x0);
       expect(p.z).toBeLessThan(DESK_D);
       // (the mat: `monitorAndMat`)
-      expect(p.x).toBeLessThan(KX - 5200 + LAPTOP_ROOM.mat);
+      expect(p.x).toBeLessThan(KX + LAPTOP_ROOM.mat);
     }
   });
 

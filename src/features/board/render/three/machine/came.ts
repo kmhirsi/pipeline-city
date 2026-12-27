@@ -14,7 +14,7 @@ import type { Diff, MachineParts, Object3D, Snapshot } from './types';
 /** The boxes the cables go round, of the parts just made. */
 function takeSolids(m: MachineParts, made: readonly listTypes.Added[]): void {
   for (const { b, solids } of made) {
-    for (const [ob, box] of solids ?? solidsOf(b)) {
+    for (const [ob, box] of solids ?? solidsOf(m.root, b)) {
       m.solids.set(ob, box);
     }
   }

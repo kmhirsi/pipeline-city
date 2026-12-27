@@ -12,7 +12,7 @@ import type { MachineParts, RectLike, Snapshot } from './types';
 import { fanPicks } from './fan-picks';
 
 /** A seat a pick box lies over until its part comes: a module's, a cooler's or a sink's. */
-export const SEAT = /^(?:tpm|cooler|vrm-sink|ram-sink)\d+$/u;
+export const SEAT = /^(?:tpm|helper|cooler|vrm-sink|ram-sink)\d+$/u;
 
 /** The board's pick boxes: an empty memory socket, M.2 slot, header or seat is picked by an unseen box over its rect; the USB port by one in front of the cover, where a key is dropped. */
 export function boardPicks(m: MachineParts, s: Snapshot | null, filled: ReadonlySet<string>): void {

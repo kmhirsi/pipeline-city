@@ -21,9 +21,11 @@ export type IconKey =
   | 'eff'
   | 'wave'
   | 'card'
+  | 'pc'
   | 'grid';
 
 const KIND_ICON: Record<string, IconKey> = {
+  pc: 'pc',
   cpu: 'cpu',
   os: 'cpu',
   npu: 'grid',
@@ -44,6 +46,7 @@ const KIND_ICON: Record<string, IconKey> = {
   isp: 'net',
   nic: 'net',
   tpm: 'lock',
+  helper: 'slot',
 };
 
 /** Icon for an unlock-table kind, for items that have no illustration yet (planned devices). */
@@ -80,6 +83,7 @@ export const JOB_CLASS_LABEL: Record<string, { label: string; icon: IconKey; hin
 export const GROUP_ICON: Record<string, IconKey> = {
   everyday: 'clock',
   memory: 'memory',
+  maths: 'wave',
   network: 'net',
   trust: 'lock',
   accel: 'card',

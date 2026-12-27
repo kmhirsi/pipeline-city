@@ -32,9 +32,15 @@ function coreCounts(s: Snapshot): Record<string, number> {
   return Object.fromEntries(pairs);
 }
 
+/** The reads that the cache module answered: they never reached the memory sticks. */
+const moduleHits = (s: Snapshot): number => (s.helper?.kind === 'cache' ? s.helper.stats.hits : 0);
+
 /** Feed the window that the processor and the memory share. */
 export function pushCpu(s: Snapshot, w: CounterWindow): void {
-  w.push({ tick: s.baseTick, counts: { ...s.counters, ...coreCounts(s), clock: s.cycle } }, s.phase);
+  w.push(
+    { tick: s.baseTick, counts: { ...s.counters, ...coreCounts(s), clock: s.cycle, moduleHits: moduleHits(s) } },
+    s.phase,
+  );
 }
 
 /** What each hardware core did in the window. */

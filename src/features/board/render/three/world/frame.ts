@@ -1,7 +1,7 @@
 // The 3D world's frame (board3d.ts), step by step: what holds it back, the view, the live layers and the room, the machine and the outline,
 // the eye, the draw and the light. `requestAnimationFrame` calls it again after every step (`runWorld`).
 import { effective, loopLimit } from '@/app/graphics';
-import { snapshot, speed } from '@/app/store';
+import { speed } from '@/app/store';
 import { drawStep, meterStep } from './frameDraw';
 import { eyeStep, keepStill, stillStep } from './frameEye';
 import { autoAdjust, heldBack, swapNext, warmStep } from './frameGate';
@@ -28,14 +28,14 @@ export function frame(w: World, now: number): void {
   clock.gt += dt * 1000 * speed.value;
   clock.air += dt * 1000 * Math.min(1, speed.value);
   swapNext(w);
-  const s = snapshot.peek();
+  const s = w.held.snap;
   viewStep(w, s, { now, dt });
   const was = w.held.machine,
     { hour, net } = liveStep(w, { s, dt, ratio, g });
   caseStep(w, s, { dt, net });
   if (w.held.machine !== was) {
-    // (a new machine, or a new case with its room, came in this step: it takes the hour, its lamps, its screens and its detail before it draws)
-    liveStep(w, { s, dt: 0, ratio, g });
+    // (a new machine, a new case with its room, or the other PC came in this step: it takes the hour, its lamps, its screens and its detail before it draws)
+    liveStep(w, { s: w.held.snap, dt: 0, ratio, g });
   }
   const eye = eyeStep(w, hour);
   if (warmStep(w, now)) {

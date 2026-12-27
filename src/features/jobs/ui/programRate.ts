@@ -17,11 +17,12 @@ export interface ProgramRate {
   orMore: boolean;
 }
 
-export function programRate(s: Pick<Snapshot, 'jobLog' | 'baseTick'>): ProgramRate {
+/** `machine`: whose programs count (the log is of the whole business; a line without a machine is of the first one). */
+export function programRate(s: Pick<Snapshot, 'jobLog' | 'baseTick'>, machine = 1): ProgramRate {
   const log = s.jobLog ?? [],
     recent = log.filter((e) => e.end > s.baseTick - WINDOW_TICKS);
   return {
-    count: recent.filter((e) => e.outcome === 'done').length,
+    count: recent.filter((e) => e.outcome === 'done' && (e.machine ?? 1) === machine).length,
     orMore: recent.length >= LOG_CAP,
   };
 }

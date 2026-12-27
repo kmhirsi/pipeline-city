@@ -2,6 +2,7 @@
 
 import type { DexEntry, DexGroup } from './types';
 import { EVERYDAY_ENTRIES } from './entries.everyday';
+import { MATHS_ENTRIES } from './entries.maths';
 import { MEMORY_ENTRIES } from './entries.memory';
 import { NETWORK_ENTRIES } from './entries.network';
 import { TRUST_ENTRIES } from './entries.trust';
@@ -21,6 +22,12 @@ export const DEX_GROUPS: readonly DexGroup[] = [
     name: 'Memory-hungry',
     color: '#f0803c',
     ids: ['scan', 'chase', 'stream', 'stencil', 'transpose', 'sieve', 'db', 'hashtab'],
+  },
+  {
+    id: 'maths',
+    name: 'Calculation',
+    color: '#9ad14b',
+    ids: ['loan', 'wave', 'orbit'],
   },
   {
     id: 'network',
@@ -52,6 +59,7 @@ export const DEX_GROUPS: readonly DexGroup[] = [
 export const JOB_DEX: readonly DexEntry[] = [
   ...EVERYDAY_ENTRIES,
   ...MEMORY_ENTRIES,
+  ...MATHS_ENTRIES,
   ...NETWORK_ENTRIES,
   ...TRUST_ENTRIES,
   ...ACCEL_ENTRIES,

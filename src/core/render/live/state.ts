@@ -49,6 +49,7 @@ export class LiveState {
   /** The slots with a part in them and whether a real key is in the USB port, for the CPU's accesses to device windows (`touchDevice`). */
   installed = new Set<string>();
   tpmFitted = false;
+  helperFitted = false;
   keyIn = false;
   /** The video cable's PC end is on the board's HDMI port (not on a card). */
   boardVideo = true;

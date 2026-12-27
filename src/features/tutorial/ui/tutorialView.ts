@@ -1,7 +1,7 @@
 import type { RefObject } from 'preact';
 import type { HeldAt } from '@/core/ui/kit/heldTypes';
 import type { Snapshot } from '@/worker/game/game';
-import type { StepDef } from './tutorialTypes';
+import type { CardStep } from './tutorialTypes';
 
 /** What the tutorial shows now: nothing, the next-lesson offer, or the card of a step. */
 export type TutorialView =
@@ -14,7 +14,7 @@ export type TutorialView =
       dimRef: RefObject<HTMLDivElement | null>;
       /** Where the card stands when it holds the clock; null for a card at the side, which never does. */
       held: HeldAt | null;
-      step: StepDef;
+      step: CardStep;
       snapshot: Snapshot;
       /** The chapter and the step number, or the end of the lesson. */
       label: string;
@@ -23,6 +23,10 @@ export type TutorialView =
       tip: boolean;
       praise: string | null;
       offscreen: boolean;
+      /** The card's button, on a step that has one. */
+      action: { label: string; run: () => void } | null;
+      /** Hides the lesson, or the second PC's guide. */
+      skip: () => void;
       showMe: () => void;
     };
 

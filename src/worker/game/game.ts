@@ -24,6 +24,7 @@
 //   memory     RAM map and regions, page tracking, bit flips, faults, the health panel
 //   network    link state, transfers, the NIC feed into the kernel, the network snapshot
 //   cloud      cloud-storage contracts: offers, accept and ignore, the hold, the reads, the end (model in contracts.ts)
+//   business   the market, campaigns, prices and the accounts: hooks to the `Trade` object that the business holds (features/business)
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
 //   summary    the short account of a machine that is not in view
@@ -31,7 +32,7 @@
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
-import { GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
+import { FpuPort, GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
 import { Prng } from '../../core/sim/prng';
 import { GPU_PORTS, IRQ, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
 import { Nic } from '../../features/network/sim/nic';
@@ -39,6 +40,7 @@ import { Business } from './business';
 import { GameState } from './gameState';
 import * as pchChip from '../../features/board/sim/pch';
 import * as bill from '../../features/economy/sim/bill';
+import * as businessGame from '../../features/business/sim/businessGame';
 import * as clients from '../../features/economy/sim/clients';
 import type * as economyRules from '../../features/economy/sim/economy';
 import * as hardware from '../../features/board/sim/game/hardware';
@@ -47,6 +49,7 @@ import * as cloud from '../../features/economy/sim/cloud';
 import * as keys from '../../features/economy/sim/keys';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
+import type { MachineOffer } from '../../features/economy/sim/machineOffers';
 import { FIRST_MACHINE } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
 import * as memory from '../../features/memory/sim/memory';
@@ -92,7 +95,8 @@ type Features = typeof parts &
   typeof snapshot &
   typeof persist &
   typeof summary &
-  typeof cloud;
+  typeof cloud &
+  typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
 
@@ -124,6 +128,8 @@ export class Game extends GameState {
   plugged: gameInternal.Key | null = null;
   readonly ports: StoragePort[] = STORAGE_PORTS.map((slot, i) => new StoragePort(slot, i));
   tpm!: TpmPort;
+  /** The maths coprocessor's window on the bus (HELPER.md): empty while the helper slot holds a cache module or nothing. */
+  fpu!: FpuPort;
   /** The network interface (docs/NETSTACK.md): the kernel's driver talks to it; the wire (`network.ts`) feeds it and takes what it sends. */
   nic!: Nic;
   readonly npus: NpuPort[] = NPU_PORTS.map((slot, i) => new NpuPort(slot, i));
@@ -147,6 +153,7 @@ export class Game extends GameState {
     'cpu',
     'display',
     'tpm',
+    'helper',
     'nic',
     ...STORAGE_PORTS,
     ...GPU_PORTS,
@@ -180,16 +187,14 @@ export class Game extends GameState {
     this.wirePch();
     for (const p of this.ports) {
       p.ram = this.machine.ram;
-      this.machine.addDevice(p);
     }
-    for (const p of this.gpus) {
-      this.machine.addDevice(p);
-    }
-    for (const p of this.npus) {
+    for (const p of [...this.ports, ...this.gpus, ...this.npus]) {
       this.machine.addDevice(p);
     }
     this.tpm = new TpmPort(this.machine.bus, this.machine.ram, this.machine.prng);
     this.machine.addDevice(this.tpm);
+    this.fpu = new FpuPort(this.machine.bus);
+    this.machine.addDevice(this.fpu);
     this.nic = new Nic(this.machine.ram, (line) => {
       this.machine.raise(line);
     });
@@ -212,6 +217,19 @@ export class Game extends GameState {
     biz.nextMachineId = Math.max(biz.nextMachineId, who.id + 1);
     biz.marketRng ??= new Prng((biz.first.seed ^ MARKET_SEED) >>> 0); // the clients no longer draw from a machine's stream: what they do does not hang on its fans
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
+  }
+
+  /** A PC from the shop, off, in the next free place: its case and board, its kit on the shelf. It is the machine in view from now on. */
+  addPc({ board, kit }: MachineOffer): Game {
+    const { biz } = this;
+    const name = `PC ${biz.machines.filter((g) => g.kind === 'pc').length + 1}`;
+    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name });
+    pc.board.caseTier = boardSim.caseFor(board);
+    pc.board.tier = board;
+    pc.syncRates(false);
+    this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
+    biz.focus = pc.id;
+    return pc;
   }
 
   /** The chipset on the bus: its USB port raises an interrupt line, and its phase sets the clock boost. */
@@ -273,11 +291,11 @@ export class Game extends GameState {
   /**
    * Rebuild a game from a save (validated; throws Error with a clear message). The machine loads powered off; a
    * plugged key stays plugged and its job restarts from boot at the next power-on. `economy` must match the saving
-   * game's; `fleet` is the dev flag of that name. A version 1 save is migrated first (see save.ts).
+   * game's. A version 1 save is migrated first (see save.ts).
    */
-  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>, fleet = false): Game {
+  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>): Game {
     const s = saveFormat.parseSave(input);
-    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true, fleet });
+    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
     g.restoreSave(s);
     for (const m of s.machines ?? []) {
       new Game({ seed: m.seed }, g.biz, m).restoreMachine(m);
@@ -322,4 +340,5 @@ Object.assign(
   persist,
   summary,
   cloud,
+  businessGame,
 );

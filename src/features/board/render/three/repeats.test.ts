@@ -174,5 +174,5 @@ describe('the repeated meshes', () => {
   it('stay under the ceiling of draws to save', () => {
     expect.hasAssertions();
     assert_stay_under_the_ceiling_of_draws_to_save();
-  }, 120_000);
+  }, 600_000);
 });

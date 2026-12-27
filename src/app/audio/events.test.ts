@@ -379,6 +379,8 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['board/sim/game/parts.ts', 'cable', 'Ethernet cable came unplugged', 'Ethernet cable came unplugged', null],
   ['board/sim/game/parts.ts', 'cable', 'Video cable came unplugged', 'Video cable came unplugged', null],
   ['board/sim/game/parts.ts', 'cable', '{} came unplugged', 'USB cable came unplugged', null],
+  // business: the end of a campaign, no sound yet
+  ['business/sim/businessGame.ts', 'business', 'text', 'the campaign for Web is over', null],
   // economy
   ['economy/sim/bill.ts', 'bill', 'power bill: ${} for {} Wh', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
   ['economy/sim/bill.ts', 'bill', 'paid the power bill: ${}', 'paid the power bill: $12', 'bill_paid'],
@@ -446,8 +448,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['economy/sim/keysDecline.ts', 'decline', 'declined job {}{}', 'declined job 5', 'job_declined'],
   ['economy/sim/keysLog.ts', 'job', 'key {} holds its result: {}', 'key 3 holds its result: 42', 'job_fulfilled'],
   ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
-  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
-  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
+  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Second PC for $65000', 'purchase'],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
   // memory, network, os, sandbox
   ['memory/sim/faults.ts', 'ecc', 'ECC corrected a flipped bit at 0x{}', 'ECC corrected a flipped bit at 0x1f', 'ecc'],
@@ -493,6 +494,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'download #07 failed: the machine did not answer, it goes back to the offers',
     'ui_notify',
   ],
+  ['network/sim/portTable.ts', 'net', '{} clients go to {} now', 'web clients go to PC 2 now', 'ui_notify'],
   ['os/sim/os.ts', 'install', '{} installed on {}', 'Paged OS 2.0 installed on Drive', 'os_install'],
   ['os/sim/os.ts', 'install', '{} formatted', 'Disk formatted', 'os_install'],
   ['os/sim/os.ts', 'install', '{} removed', 'Paged OS 2.0 removed', 'os_remove'],
@@ -525,7 +527,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
 
 /** Call sites whose first argument is not a kind literal: another signature, not log notes. */
 // oxlint-enable eslint/no-template-curly-in-string
-const NOT_AUDIO: Record<string, number> = { 'npu/sim/port.ts': 2, 'tpm/sim/tpm.ts': 2 };
+const NOT_AUDIO: Record<string, number> = { 'helper/sim/modcache.ts': 2, 'npu/sim/port.ts': 2, 'tpm/sim/tpm.ts': 2 };
 
 const rowKey = (file: string, kind: string, text: string): string => `${file} | ${kind} | ${text}`;
 

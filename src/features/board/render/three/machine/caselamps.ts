@@ -31,7 +31,7 @@ export function lightLamps(m: MachineParts, s: Snapshot | null, live: boolean): 
   if (m.strip) {
     stripLight(m.strip, m.stripMode, performance.now());
   }
-  const lit = m.caseRgb ? (m.button?.on ?? Number(live)) : 0;
+  const lit = m.caseRgb ? (m.button?.on ?? Number(live)) * m.lampGain : 0;
   m.rgb.color.copy(m.accent);
   m.rgb.intensity = RGB_LIGHT * lit;
   m.spill.color.copy(m.accent);

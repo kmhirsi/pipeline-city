@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { machineAccount } from '@/core/ui/testdata.fleet';
+import { must } from '@/features/cpu/sim/must';
+import { Game } from '@/worker/game/game';
+import { pagesOf } from './dialogue';
+import * as secondPc from './secondPc';
+import { INITIAL_TUTORIAL } from './tutorialTypes';
+
+/** A player at level 10 with a router and a plan, who has just bought the second PC. */
+function bought(): Game {
+  const g = new Game({ seed: 3, preassembled: true, startLevel: 10, economy: { levelGating: false } });
+  g.money = 1e6;
+  for (const id of ['router1', 'isp1', 'pc2']) {
+    g.purchase(id);
+  }
+  g.install(
+    must(
+      g.inventory.find((i) => i.spec === 'router1'),
+      'router on the shelf',
+    ).id,
+  );
+  return must(g.biz.machine(2), 'PC 2');
+}
+
+const cardOf = (pc: Game, st = INITIAL_TUTORIAL, inView = 2) =>
+  secondPc.pcGuide(pc.snapshot(), { inView, machines: pc.biz.machines.map((m) => m.machineSummary()) }, st);
+
+/** Does the one thing the card asks: drags the lit part in, buys the lit part, plugs the lit cable, or presses Power. */
+function follow(pc: Game): { ok: boolean } {
+  const s = pc.snapshot();
+  const targets = cardOf(pc)?.step.targets(s) ?? [];
+  const named = (prefix: string) => targets.find((t) => t.startsWith(prefix))?.slice(prefix.length);
+  const item = s.inventory.find((i) => i.id === named('inv:'));
+  if (item) {
+    return pc.install(
+      item.id,
+      targets.find((t) => item.freeSlots.includes(t)),
+    );
+  }
+  const buy = named('buy:');
+  if (buy !== undefined) {
+    return pc.purchase(buy);
+  }
+  const cable = named('cable.');
+  if (cable !== undefined) {
+    return pc.connectCable(cable);
+  }
+  return targets.includes('power') ? pc.powerButton() : { ok: true };
+}
+
+/** Follows the guide for `ticks`: the cards in the order they came up, and what the game refused. */
+function play(pc: Game, ticks: number): { cards: string[]; refused: { ok: boolean }[] } {
+  const cards = new Set<string>();
+  const refused: { ok: boolean }[] = [];
+  for (let i = 0; i < ticks; i++) {
+    cards.add(cardOf(pc)?.step.id ?? 'none');
+    const r = follow(pc);
+    if (!r.ok) {
+      refused.push(r);
+    }
+    pc.biz.first.advanceBaseTick();
+  }
+  return { cards: [...cards], refused };
+}
+
+describe('the guide of the second PC', () => {
+  it('leads from the bare case to a PC on the network by its own targets', () => {
+    expect(play(bought(), 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'pc2clients'], refused: [] });
+  });
+
+  it('shows the way to the PC while the other one is in view', () => {
+    expect(cardOf(bought(), INITIAL_TUTORIAL, 1)).toMatchObject({ step: { id: 'pc2away' }, act: 'show' });
+  });
+
+  it('asks for the power to go off before a part goes in', () => {
+    const s = { ...bought().snapshot(), powered: true };
+    const machines = [machineAccount(), machineAccount({ id: 2, offline: 'no cable' })];
+    expect(secondPc.pcGuide(s, { inView: 2, machines }, INITIAL_TUTORIAL)?.problem).toMatch(/switch it off/u);
+  });
+
+  it('sends the player to the shop when the shelf has no such part', () => {
+    const s = { ...bought().snapshot(), inventory: [] };
+    const machines = [machineAccount(), machineAccount({ id: 2, offline: 'no cable' })];
+    const step = secondPc.pcGuide(s, { inView: 2, machines }, INITIAL_TUTORIAL)?.step;
+    expect(step?.targets(s)).toStrictEqual(['hud:shop']);
+    expect(step?.goal?.(s)).toMatch(/the Shop sells one/u);
+  });
+
+  it('lights the best part when an old one lies next to it on the shelf', () => {
+    const pc = bought();
+    pc.purchase('cpu0');
+    pc.purchase('cpu2');
+    const best = must(
+      pc.inventory.find((i) => i.spec === 'cpu2'),
+      'the new processor',
+    );
+    expect(cardOf(pc)?.step.targets(pc.snapshot())).toStrictEqual(['inventory', `inv:${best.id}`, 'cpu0']);
+  });
+
+  it('is over once clients reach the PC, and after Skip', () => {
+    const pc = bought();
+    const machines = [machineAccount(), machineAccount({ id: 2, clients: ['web'] })];
+    expect(secondPc.pcServes(machines)).toBe(true);
+    expect(secondPc.pcGuide(pc.snapshot(), { inView: 2, machines }, INITIAL_TUTORIAL)).toBeNull();
+    expect(cardOf(pc, { ...INITIAL_TUTORIAL, acks: [secondPc.PC2_ACK] })).toBeNull();
+  });
+
+  it('is not there with one PC', () => {
+    expect(cardOf(new Game({ seed: 3, preassembled: true }))).toBeNull();
+    expect(secondPc.pcServes([machineAccount({ clients: ['web'] })])).toBe(false);
+  });
+
+  it('keeps every page short enough for the card', () => {
+    const lengths = secondPc.GUIDE_TEXTS.flatMap((t) => pagesOf(t)).map((page) => page.length);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(140);
+  });
+});

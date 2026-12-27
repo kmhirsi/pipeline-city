@@ -8,7 +8,7 @@
 // the column: the router on its shelf and, under the desk, the mains plate and the ISP's port (`plates.ts`). x and y of the desk's things come from
 // the 2D layout (`roomGeo`, `layout.ts`, y flipped), z is the distance out of the back wall. The lamps are real lamps (lumens, kelvin) and the
 // evening turns them on in steps: the floor lantern and the shelves' strips at dusk, the bed's cyan strips, then the bedside lantern, the
-// picture light and the door's sconce; the arc lamp is at half by day and full from dusk (the desk's overhead light, through the case's
+// picture light and the door's sconce; the downlight in the ceiling is at half by day and full from dusk (the desk's overhead light, through the case's
 // glass: the board reads by the room's light, a case needs none of its own); the desk lamp is the player's, the monitor's bias light is on with its screen. The
 // lamps and the sun light directly, with their shadows; their bounce on the still meshes is baked (`npm run bake`, `LightmapMix`). The window
 // (its sky, by day the sunlit city below it, at night the city's glow) is a wide light: the bake holds all of it on the still meshes, and the
@@ -20,7 +20,7 @@ import { takeBake } from './bake';
 import { buildRoom } from './build';
 import { followCity } from './citychange';
 import { frameRoom } from './frame';
-import { setKeys } from './keys';
+import { setKeys, toPort } from './keys';
 import { castersOf, lightGroups, mixLight } from './lights';
 import { RoomParts } from './parts';
 import { setRouterShell } from './fade';
@@ -37,6 +37,7 @@ import type {
   PointLight,
   Program,
   RoomFrame,
+  P3,
   RoomStep,
   Scene,
   Shot,
@@ -262,7 +263,8 @@ export class Room3D extends RoomParts {
   }
 
   /** The queued keys in a heap on the desk (`plugged`: the key in the port). A new key comes by letter; a finished one goes back that way. */
-  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null): void {
+  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: P3 = this.port): void {
+    toPort(this, port);
     setKeys(this, tray, plugged);
   }
 

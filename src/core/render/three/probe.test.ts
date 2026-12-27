@@ -106,7 +106,7 @@ describe('Probe', () => {
     });
     p.request();
     for (let i = 0; i < 6; i++) {
-      p.step(r, scene, root);
+      p.step(r, scene, [root]);
     }
     expect(seen).toStrictEqual([false, false, false, false, false, false]);
     expect(root.visible).toBe(true);
@@ -149,7 +149,7 @@ describe('Probe', () => {
     });
     const p = new Probe(1, 100);
     p.request();
-    p.step(r, scene, root);
+    p.step(r, scene, [root]);
     // the same lights (so three keeps every material's program), dark; of the meshes, only the room's
     expect(must(during[0]).lights).toStrictEqual(before.lights);
     expect(before.lights).toStrictEqual([rgb, deep, lamp]);

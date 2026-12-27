@@ -9,7 +9,7 @@ import { BOARD_Z, CASE_FRONT } from '@/features/room/render/three/roomplan';
 import { BD, CASE as CASE_RECT, DIE, DIMM_H, DIMM_W, DIMM_X, DIMM_Y, GEO, setLayoutTier } from '../layout/layout';
 import type { Machine3D } from './machine3d';
 // oxlint-disable-next-line import/max-dependencies -- one file covers the merge, the stand-ins and the board's Ethernet chip: each reads its own layout, camera or part module
-import { LOD_CEIL } from './buildmode3d';
+import { LOD_CEIL, STAGE_HEIGHT_MAX } from './buildmode3d';
 import { CHIP_H } from './solids3d';
 import { buildMachine, quietCanvas } from './testutil';
 
@@ -740,7 +740,7 @@ describe('Machine3D distance stand-ins (PERF6)', () => {
           margin: 0.55,
         });
         const cam = new three.PerspectiveCamera();
-        applyView(cam, { ...fit, height: LIMITS.heightMax }, aspect);
+        applyView(cam, { ...fit, height: STAGE_HEIGHT_MAX }, aspect);
         cam.updateMatrixWorld();
         now.holdDetail([], (LOD_CEIL * H) / fit.height);
         now.lod(cam, H, 1);

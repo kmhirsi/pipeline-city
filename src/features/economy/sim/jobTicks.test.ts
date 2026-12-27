@@ -10,7 +10,7 @@ import { jobClass } from './levels';
 type Pc = Parameters<typeof rig>[1] & { cards?: string[] };
 const EARLY: { pc: Pc; kinds: string[] } = {
   pc: { cpu: 'cpu1', ram: 'ram2' },
-  kinds: ['sort', 'scan', 'chase', 'stream', 'db'],
+  kinds: ['sort', 'scan', 'chase', 'stream', 'db', 'loan', 'orbit'],
 };
 const LATE: { pc: Pc; kinds: string[] } = {
   pc: { cpu: 'cpu3', ram: 'ram3', cards: ['cooler2', 'rad1', 'psu2', 'tpm1', 'gpu1'] },

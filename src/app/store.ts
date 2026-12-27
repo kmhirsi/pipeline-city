@@ -1,9 +1,11 @@
-import { signal } from '@preact/signals';
+import { batch, signal } from '@preact/signals';
 import type { CrashReport, FromSim, SaveV1, Snapshot, Speed } from '../worker/protocol';
-import { booted } from './boot';
+import { booted, nextPaint } from './boot';
+import { dropFirst, showWhenBuilt, titleBuilt } from './firstSnapshot';
+import { machinesView, NO_MACHINES } from './machinesView';
 import { link, send } from './simLink';
 import { autosave, autosaveOffer, keepAutosaveAsPrevious, loadAutosaveOffer } from './savedGames';
-import { download, readSaveFile } from './saveFiles';
+import { downloadSave, readSaveFile } from './saveFiles';
 import { lastError, SAY } from './say';
 
 export { online, setOnline, watchConnection } from './online';
@@ -33,6 +35,7 @@ export {
   plugKey,
   powerButton,
   powerCycle,
+  promote,
   purchase,
   repairAll,
   sell,
@@ -41,6 +44,7 @@ export {
   setJobClasses,
   setJobKinds,
   setLevel,
+  setPrice,
   setRamClock,
   setReputation,
   setSpoolAlloc,
@@ -50,6 +54,7 @@ export {
   stepCycles,
   stepGpu,
   stepTick,
+  stopPromotion,
   uninstall,
   uninstallOs,
   viewCore,
@@ -66,16 +71,8 @@ export const lastRunSpeed = signal<Speed>(DEFAULT_SPEED);
 export const crash = signal<CrashReport | null>(null);
 /** A game is starting: the worker boots and its first snapshot has not come. The menu shows "Starting…" in place of its buttons, so the click is seen at once. */
 export const starting = signal(false);
-/** The player pressed Main menu: the game saves, then the room goes back to its title, which holds the page for about a second. The HUD says "Saving…" meanwhile. */
+/** The player pressed Main menu: the game saves, then the room goes back to its title. The HUD says "Saving…" meanwhile. */
 export const leaving = signal(false);
-
-/** After the page's next paint: what was just set shows before the work that holds the page. */
-const nextPaint = async (): Promise<void> =>
-  new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      setTimeout(resolve, 0);
-    });
-  });
 
 const AUTOSAVE_EVERY_MS = 10_000;
 /** A sim that does not answer a save request in this long (ms) does not keep the player in the game (`leaveSim`). */
@@ -96,9 +93,11 @@ let saveWaiters: ((s: SaveV1) => void)[] = [];
 function stopWorker() {
   link.worker?.terminate();
   link.worker = null;
+  dropFirst();
   clearInterval(autosaveTimer);
   saveWaiters = [];
   snapshot.value = null;
+  machinesView.value = NO_MACHINES;
   crash.value = null;
   starting.value = false;
   speed.value = DEFAULT_SPEED;
@@ -107,11 +106,18 @@ function stopWorker() {
 /** Ends the wait of a game chosen before the world has loaded (`startSim`). */
 let waitForBoot: (() => void) | null = null;
 
+function showSnapshot(m: Extract<FromSim, { type: 'snapshot' }>): void {
+  batch(() => {
+    machinesView.value = { inView: m.machine, machines: m.machines };
+    snapshot.value = m.snapshot;
+    starting.value = false;
+  });
+}
+
 /** A message of the running sim. */
 function takeSimMessage(m: FromSim) {
   if (m.type === 'snapshot') {
-    snapshot.value = m.snapshot;
-    starting.value = false;
+    showWhenBuilt(m, snapshot.peek() === null, showSnapshot);
   } else if (m.type === 'error') {
     lastError.value = m.message;
     if (!snapshot.peek()) {
@@ -172,10 +178,13 @@ export function startSim(
   if (save) {
     saveHooks.restore(save);
   }
-  stopWorker();
-  lastError.value = null;
-  autosaveOffer.value = null;
-  starting.value = true;
+  // (in one batch: the 3D world hears that a game comes next, and does not build the title's room for it: `gamewait.ts`)
+  batch(() => {
+    stopWorker();
+    lastError.value = null;
+    autosaveOffer.value = null;
+    starting.value = true;
+  });
   link.worker = newSimWorker();
   send({
     type: 'init',
@@ -209,7 +218,7 @@ export function saveNow(done?: () => void): void {
 
 /**
  * Ends the game that runs and brings the main menu back (no page reload: the 3D world stays built). The game as it stands is kept as the autosave
- * first, so Continue brings it back. A sim that does not answer within `LEAVE_WAIT_MS` is left with the autosave it had.
+ * first, so Continue brings it back; the title's room is built before that, while the HUD says "Saving…". A sim that does not answer within `LEAVE_WAIT_MS` is left with the autosave it had.
  */
 export function leaveSim(): void {
   if (!link.worker || !snapshot.peek()) {
@@ -227,7 +236,7 @@ export function leaveSim(): void {
     if (save) {
       autosave(save);
     }
-    // (the room's rebuild for the title holds the page: let "Saving…" paint first)
+    // (a title's room that was not built beforehand holds the page: let "Saving…" paint first)
     // oxlint-disable-next-line promise/prefer-await-to-then, promise/always-return -- fire and forget: nothing waits for the way out
     void nextPaint().then(() => {
       stopWorker();
@@ -235,10 +244,12 @@ export function leaveSim(): void {
       leaving.value = false;
     });
   };
-  requestSave(leave);
-  setTimeout(() => {
-    leave();
-  }, LEAVE_WAIT_MS);
+  const save = () => {
+    requestSave(leave);
+    setTimeout(leave, LEAVE_WAIT_MS);
+  };
+  requestSave(autosave); // (at once too: the page may be closed while the title's room is built)
+  titleBuilt(save);
 }
 
 /** New game: the autosave is kept as the previous save first, then a new game starts (`startSim`). */
@@ -272,15 +283,7 @@ export function exportSave(): void {
     }The game is not running, so it cannot be saved to a file. Your save is unchanged. Start a game, then try again.`;
     return;
   }
-  requestSave((save) => {
-    try {
-      download(`pipeline-city-${save.baseTick}.json`, JSON.stringify(save, null, 1));
-    } catch {
-      lastError.value = `${
-        SAY
-      }The file could not be saved. Your save is unchanged. Try again, or check your download settings in your browser.`;
-    }
-  });
+  requestSave(downloadSave);
 }
 
 /** Read a save file, validate it, and restart the sim from it. Errors go to `lastError`. */

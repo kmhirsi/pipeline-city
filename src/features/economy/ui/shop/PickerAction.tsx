@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { ejectKey, formatDrive, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
+import { openPorts } from '@/features/network/ui/portTableState';
 import type * as picker from './picker';
 
 type ActionId = picker.PickerAction['id'];
@@ -34,6 +35,9 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
       formatDrive(deviceId, true);
     }
   },
+  ports: () => {
+    openPorts();
+  },
 };
 
 /** The actions that wipe a drive take two presses (the first asks, the second does it): what the button asks. */
@@ -43,6 +47,7 @@ const CONFIRM: Partial<Record<ActionId, string>> = {
 };
 
 const HELP: Partial<Record<ActionId, string>> = {
+  ports: 'Which PC gets which clients.',
   formatDrive: 'Writes a fresh filesystem on the drive. Everything on it is lost, datasets too.',
   uninstallOs: 'Takes the OS off its drive and back into your inventory. The drive is wiped.',
   uninstall: 'Takes it out of the machine and into your inventory (a processor takes its cooler along).',

@@ -3,6 +3,7 @@ import { getSpec } from '@/features/board/sim/specs';
 import { CASE } from '../../layout/layout';
 import { mainsInlet, mainsPlug, PLUG_TAIL } from '../psu3d';
 import type { MachineParts, Outside, RopeEnd } from './types';
+import { benchMains } from './benchmains';
 import { pieceOf } from './keep';
 import { roomMains, wallMains } from './mains';
 import { GROMMET } from './overdesk';
@@ -16,6 +17,11 @@ export function* pcMains(m: MachineParts, o: Outside): Generator<void> {
   }
   const visual = (getSpec(psu.spec) as { visual?: string } | undefined)?.visual ?? 'psu-basic',
     inlet = mainsInlet(m.plan, visual);
+  if (o.bench) {
+    benchMains(m, o, { psu: psu.id, visual, inlet });
+    yield;
+    return;
+  }
   if (o.has('pcmains')) {
     m.wires.add(
       pieceOf(m, { id: 'inlet plug', from: [m.plan, visual] }, () => ({ root: mainsPlug(m.plan, visual) })).root,

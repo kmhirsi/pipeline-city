@@ -172,3 +172,11 @@ export function bootDone(): void {
     el.remove();
   }, 2000);
 }
+
+/** After the page's next paint: what was just set (a stage of the boot screen, "Saving…") shows before the work that holds the page. */
+export const nextPaint = async (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });

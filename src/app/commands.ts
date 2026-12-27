@@ -1,12 +1,14 @@
-// The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`). `store.ts` exports them.
+// The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
+import type { ClientType } from '../features/network/sim/ports';
 import type { ToSim } from '../worker/protocol';
+import { forView } from './machinesView';
 import * as simLink from './simLink';
 
-/** A UI command: it sends the message that its arguments make. */
+/** A UI command: it sends the message that its arguments make, to the machine in view. */
 const command =
   <A extends unknown[]>(message: (...args: A) => ToSim) =>
   (...args: A): simLink.Sent =>
-    simLink.send(message(...args));
+    simLink.send(forView(message(...args)));
 
 export const purchase = command((id: string) => ({ type: 'purchase', id }));
 /** Sell a spare part from the inventory back for most of its price. */
@@ -23,6 +25,9 @@ export const connectCable = command((cable: string, port?: string) => ({ type: '
 export const disconnectCable = command((cable: string) => ({ type: 'disconnectCable', cable }));
 export const powerButton = command(() => ({ type: 'powerButton' }));
 export const plugKey = command((keyId: number) => ({ type: 'plugKey', keyId }));
+/** Plug a key into the port of the machine `machine`, in view or not. */
+export const plugKeyAt = (keyId: number, machine: number): simLink.Sent =>
+  simLink.send({ type: 'plugKey', keyId, machine });
 export const ejectKey = command(() => ({ type: 'ejectKey' }));
 /** Decline a waiting job (small reputation cost, free in the sandbox); refusals set `lastError`. */
 export const declineKey = command((keyId: number) => ({ type: 'declineKey', keyId }));
@@ -56,6 +61,17 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
   deviceId,
 }));
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
+/** The router's port table: this type of client goes to this machine. */
+export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
+/** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
+export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
+export const promote = command((client: string, budget: number, length: number) => ({
+  type: 'promote',
+  client,
+  budget,
+  length,
+}));
+export const stopPromotion = command((id: number) => ({ type: 'stopPromotion', id }));
 // Sandbox tools (docs/SANDBOX.md): the sim refuses them outside a sandbox game.
 export const spawnKey = command((template: string, scale?: number) => ({ type: 'spawnKey', template, scale }));
 export const clearQueue = command(() => ({ type: 'clearQueue' }));

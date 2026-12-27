@@ -1,10 +1,11 @@
 /* oxlint-disable import/max-dependencies -- the root of the board drawing: it calls every step */
 // The static motherboard drawing. Its parts: boardScene.ts (what every step works with), boardPlate.ts, boardCopper.ts, boardSlots.ts,
-// boardM2.ts, boardPch.ts, boardIo.ts, boardSocket.ts, boardExtras.ts and boardDeco.ts.
+// boardM2.ts, boardHelper.ts, boardPch.ts, boardIo.ts, boardSocket.ts, boardExtras.ts and boardDeco.ts.
 
 import { Container } from 'pixi.js';
 import type * as theme from '@/core/render/theme';
 import { drawCopper, drawPads } from './boardCopper';
+import { drawHelper } from './boardHelper';
 import { drawDeco } from './boardDeco';
 import { drawExtras } from './boardExtras';
 import { drawIo } from './boardIo';
@@ -50,6 +51,7 @@ export function buildBoard(T: theme.Theme, tier: number, { solid, far = false }:
   const { buses, pads } = drawCopper(sc, far);
   drawSlots(sc);
   drawM2(sc);
+  drawHelper(sc);
   drawChipset(sc);
   drawIo(sc);
   drawSocket(sc);

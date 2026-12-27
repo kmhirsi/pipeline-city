@@ -8,9 +8,9 @@ import { drain } from './keys';
 import { aheadOf } from './keep';
 import { dropPrepared, patch, prepare } from './patch';
 import { readyRoots } from './ready';
-import type { BakeQueue, ChipSink, MakeOpts, Object3D, RoomGeo, Shown, Snapshot, StageWall } from './types';
+import type { BakeQueue, ChipSink, MakeOpts, Object3D, P3, RoomGeo, Shown, Snapshot, StageWall } from './types';
 
-/** What a `Machine3D` is built from besides its snapshot and the room's geometry (the defaults: no dies, in the room, merged, with stand-ins as merged, built now, the whole machine, no wall). */
+/** What a `Machine3D` is built from besides its snapshot and the room's geometry (the defaults: no dies, in the room, merged, with stand-ins as merged, built now, the whole machine, no wall, on the desk). */
 export interface MachineOpts {
   q: BakeQueue;
   chips?: ChipSink | null;
@@ -20,6 +20,7 @@ export interface MachineOpts {
   defer?: boolean;
   shown?: Shown;
   wall?: StageWall | null;
+  bench?: P3 | null;
 }
 /** `make`'s options: the bake queue, the dies and the room as the constructor's, then how it builds. */
 export interface MakeMachineOpts extends MakeOpts {
@@ -35,6 +36,7 @@ export class Machine3D extends MachineCables {
    * without the distance stand-ins (the tests compare the two). `defer`: leave the build to `make`, which runs it a slice at a time.
    * `shown` (Build my PC's empty start): `case` is the case alone, with no board in it, no part and no cable (`buildEmpty`); `nothing` is no case either, an empty root.
    * `wall` (Build my PC): the studio's wall, which the mains cords and the LAN lead go to, in place of the room's hidden socket and router (`buildWallCords`).
+   * `bench` (the room's second PC): how far off the desk's place it stands. The desk's grommet, the monitor's cord and the router are the first PC's.
    */
   constructor(s: Snapshot | null, geo: RoomGeo, o: MachineOpts) {
     const {
@@ -46,8 +48,9 @@ export class Machine3D extends MachineCables {
       defer = false,
       shown = 'machine',
       wall = null,
+      bench = null,
     } = o;
-    super({ q, geo, chips, inRoom, shown, wall });
+    super({ q, geo, chips, inRoom, shown, wall, bench });
     start(this, s, merge);
     if (!defer) {
       drain(assemble(this, s, { geo, merge, lod }));
@@ -72,6 +75,7 @@ export class Machine3D extends MachineCables {
       defer: true,
       shown: o.shown ?? 'machine',
       wall: o.wall ?? null,
+      bench: o.bench ?? null,
     });
     return (await sliced(assemble(m, s, { geo, merge, lod }), o)) ? m : null;
   }

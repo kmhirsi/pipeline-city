@@ -1,10 +1,9 @@
-// What the HUD bar and the Paused screen need from features: the one place that imports it.
+// What the Paused screen needs from features.
 
-import { currentStep } from '../../features/tutorial/ui/tutorial';
 import type { PausedFeatures } from './panels/Paused';
-import { tutorial } from './state';
+import { tutorialStepActive } from './tutorialState';
 
 /** What the Paused screen needs from a feature (it imports none itself). */
 export const PAUSED_FEATURES: PausedFeatures = {
-  tutorialOn: (s) => currentStep(s, tutorial.value) !== null,
+  tutorialOn: tutorialStepActive,
 };

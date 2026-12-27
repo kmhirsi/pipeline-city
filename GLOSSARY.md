@@ -26,14 +26,40 @@ _Avoid_: celebration, level-up (alone)
 One piece of hardware the player installs in a slot of the machine: a CPU, a stick of RAM, a card, a drive, a cooler, a fan.
 _Avoid_: device, component
 
+**Helper slot**:
+The one slot beside the CPU on the first boards. It takes a cache module or a maths coprocessor, never both.
+_Avoid_: coprocessor socket, cache slot
+
+### Business
+
+**Client type**:
+A group of clients that send the same kind of work: Everyday, Data, Web, Secure or Compute. A type covers one or more job classes.
+_Avoid_: segment, customer type
+
+**Campaign**:
+What the player pays a minute to bring more requests of one client type, for a chosen time.
+_Avoid_: ad, promotion (in player text)
+
+**Share**:
+The part of a client type's requests that comes to the player. The rivals have the rest.
+_Avoid_: market share, weight
+
+**Rival**:
+An invented shop that serves the same clients. It answers in public when the player takes many of them.
+_Avoid_: competitor, enemy
+
+**Laptop**:
+The panel with the Marketing, Market and Accounts screens. It is also the object on the desk that opens it.
+_Avoid_: computer (alone), PC
+
 ### Interface
 
 **Dock**:
-The bottom-centre bar with five buttons: Parts, Shop, Jobs, Machine, Almanac (keys 1 to 5).
+The bottom-centre bar with the buttons Parts, Shop, Jobs, Machine, Almanac (keys 1 to 5) and, from level 4, Laptop (key 6).
 _Avoid_: toolbar, inventory bar
 
 **Panel slot**:
-One of three places a panel opens: the right drawer (Machine), the bottom shelf (Parts) or the centre window (Shop, Jobs, Almanac, OS, Levels). One centre window is open at a time.
+One of three places a panel opens: the right drawer (Machine), the bottom shelf (Parts) or the centre window (Shop, Jobs, Almanac, OS, Levels, Laptop). One centre window is open at a time.
 _Avoid_: modal, sidebar
 
 **Parts**:

@@ -1,4 +1,4 @@
-// Every cable of the machine, plugged in and loose, in the room and on the studio's wall (Build my PC), for the ready-made machines: no cord and no plug
+// Every cable of the machine, plugged in and loose, in the room, on the desk and on the bench, and on the studio's wall (Build my PC), for the ready-made machines: no cord and no plug
 // goes into the floor, the desk, a wall, the case or a part (cablereach3d.ts `looseAt`, plugbox.ts, ropesolve.ts), and none hangs far with nothing to hold
 // it. Each rig says what its cable keeps off (`CableRig.env`); a loose plug's corners are read off its model as it lies (cablecheck.ts).
 import { afterAll, describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ afterAll(() => {
 });
 
 describe.each(MACHINES)('the cables of the $name machine', ({ game, known }) => {
-  it.each(['room', 'studio'] as const)(
+  it.each(['room', 'bench', 'studio'] as const)(
     'go into nothing and are held, plugged in or loose, in the %s',
     async (place) => {
       const g = await game();

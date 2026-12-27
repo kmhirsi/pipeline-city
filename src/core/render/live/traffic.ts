@@ -9,6 +9,7 @@ import {
   driveChain,
   resolve,
   slotChain,
+  helperChain,
   tpmChain,
   chipLegOf,
   cardLeads,
@@ -87,6 +88,9 @@ export function postProbes(s: LiveState, snap: Snapshot): Chain[] {
   // the secure module on its header
   if (s.tpmFitted) {
     out.push({ hops: tpmChain(true), force, pong: true });
+  }
+  if (s.helperFitted) {
+    out.push({ hops: helperChain(true), force, pong: true });
   }
   return out;
 }

@@ -6,7 +6,27 @@ import { catalog, sellValue } from './economy';
 import type { Game } from '@/worker/game/game';
 import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
+import { SECOND_PC } from './machineOffers';
+import { MACHINE_PLACES } from '@/worker/game/machineKinds';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
+
+/** Puts a paid offer where it goes. Returns its id on the shelf, or '' for what does not lie there. */
+function deliver(g: Game, offer: PurchaseSnap): string {
+  const isp = getIspSpec(offer.id);
+  if (isp) {
+    // An ISP plan is an account purchase: it applies at once (no inventory item) and a higher plan replaces it.
+    g.ispTier = isp.tier;
+    g.progress.ispBought = true;
+    return '';
+  }
+  if (offer.kind === 'pc') {
+    g.addPc(SECOND_PC);
+    return '';
+  }
+  const invId = `inv${g.nextInvId++}`;
+  g.inventory.push({ id: invId, spec: offer.id });
+  return invId;
+}
 
 /**
  * Buy an item (a device spec id, a board or case tier id, an OS, a router or an internet plan): money is spent now and the part
@@ -27,19 +47,10 @@ export function purchase(this: Game, itemId: string): Result<{ invId: string }> 
       return { ok: false, reason: `needs $${extra.price}, have $${this.money}` };
     }
     this.money -= extra.price;
+    this.tradeBuy(extra.name, extra.price);
     this.progress.firstPurchase = true;
-    const isp = getIspSpec(itemId);
-    if (isp) {
-      // An ISP plan is an account purchase: it applies at once (no inventory item) and a higher plan replaces it.
-      this.ispTier = isp.tier;
-      this.progress.ispBought = true;
-      this.note('purchase', `bought ${extra.name} ${this.priceText(extra.price)}`);
-      return { ok: true, invId: '' };
-    }
-    const invId = `inv${this.nextInvId++}`;
-    this.inventory.push({ id: invId, spec: itemId });
     this.note('purchase', `bought ${extra.name} ${this.priceText(extra.price)}`);
-    return { ok: true, invId };
+    return { ok: true, invId: deliver(this, extra) };
   }
   const cand = catalog().find((s) => s.id === itemId);
   if (!cand) {
@@ -54,6 +65,7 @@ export function purchase(this: Game, itemId: string): Result<{ invId: string }> 
     return { ok: false, reason: `needs $${price}, have $${this.money}` };
   }
   this.money -= price;
+  this.tradeBuy(cand.name, price);
   const invId = `inv${this.nextInvId++}`;
   this.inventory.push({ id: invId, spec: itemId });
   this.progress.firstPurchase = true;
@@ -77,6 +89,7 @@ export function sell(this: Game, invId: string): Result<{ money: number }> {
   const name = this.inventorySnap().find((i) => i.id === invId)?.name ?? it.spec;
   this.inventory = this.inventory.filter((i) => i.id !== invId);
   this.money += value;
+  this.tradeBuy(name, -value);
   this.note('purchase', `sold ${name} for $${value}`);
   return { ok: true, money: value };
 }
@@ -99,9 +112,17 @@ export function priceText(this: Game, price: number): string {
   return this.sandbox ? '(sandbox: free)' : `for $${price}`;
 }
 
-/** Operating systems, routers and internet plans for sale: every tier, as many as you like (a plan applies at once, so the one you are on is not offered again). */
+/**
+ * Operating systems, routers and internet plans for sale: every tier, as many as you like (a plan applies at once, so the one you are on is not offered
+ * again). The second PC stands first, for as long as the room has a place for one.
+ */
 export function extraOffers(this: Game): PurchaseSnap[] {
   const out: PurchaseSnap[] = [];
+  if (this.biz.machines.filter((g) => g.kind === 'pc').length < MACHINE_PLACES.pc) {
+    const price = this.cost(SECOND_PC.price);
+    const { id, name, description } = SECOND_PC;
+    out.push({ id, name, kind: 'pc', price, affordable: this.money >= price, description });
+  }
   for (const os of OS_SPECS) {
     const o: PurchaseSnap = {
       id: os.id,

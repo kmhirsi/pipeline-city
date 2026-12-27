@@ -7,6 +7,7 @@ import { ChipQueue } from '../chipqueue';
 import { machineKey } from '../machine3d';
 import { uncheap } from './build';
 import { freeRoom } from './oldroom';
+import { deskFocused } from './pcs';
 import { Aside } from './shellaside';
 import type * as shellasideTypes from './shellaside';
 import { makeShell } from './shellmake';
@@ -17,10 +18,10 @@ export { movesOf } from './shelllinks';
 export type ShellBuild = shellasideTypes.ShellBuild;
 
 /** Does the room change with the key? It is one for every board of a case. */
-const sameRoom = (a: string, b: string): boolean => a.slice(a.indexOf('|')) === b.slice(b.indexOf('|'));
+export const sameRoom = (a: string, b: string): boolean => a.slice(a.indexOf('|')) === b.slice(b.indexOf('|'));
 
 /** Frees what a build that nobody needs has made. */
-function free(c: Core, { machine, room }: ShellBuild): void {
+export function freeBuild(c: Core, { machine, room }: ShellBuild): void {
   if (machine) {
     uncheap(c, machine.root);
     machine.dispose();
@@ -41,7 +42,7 @@ export function dropBuild(c: Core): void {
   b.state = 'dropped';
   // (one that still builds is freed at its next slice)
   if (was !== 'builds') {
-    free(c, b);
+    freeBuild(c, b);
   }
 }
 
@@ -58,7 +59,7 @@ async function run(c: Core, aside: Aside): Promise<void> {
     }
   }
   if (aside.off) {
-    free(c, b);
+    freeBuild(c, b);
   }
   aside.back();
   c.stage.demand.ask();
@@ -67,7 +68,8 @@ async function run(c: Core, aside: Aside): Promise<void> {
 /** Starts the build for the snapshot `s`, whose room key is `key`; the same build goes on. Another one on its way is dropped: the last change wins. */
 export function buildAside(c: Core, s: Snapshot, key: string): ShellBuild {
   const { held } = c,
-    mk = machineKey(s);
+    mk = machineKey(s),
+    whole = !sameRoom(key, held.at?.key ?? '');
   if (held.build?.key === key && held.build.mk === mk) {
     return held.build;
   }
@@ -75,7 +77,8 @@ export function buildAside(c: Core, s: Snapshot, key: string): ShellBuild {
   const b: ShellBuild = {
     key,
     mk,
-    whole: !sameRoom(key, held.roomKey),
+    whole,
+    newRoom: whole && deskFocused(held),
     chips: new ChipQueue(),
     room: null,
     machine: null,

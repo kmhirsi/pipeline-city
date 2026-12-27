@@ -5,7 +5,7 @@ import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
 import { steam } from '../props3d';
 import { daylight } from '../roomplan';
-import { ARC_LM, DESK_LM, LANTERN_LM, PICTURE_LM, SCONCE_LM, STRIP_NITS, lumens, nits, smooth } from './consts';
+import { DESK_LM, DOWNLIGHT_LM, LANTERN_LM, PICTURE_LM, SCONCE_LM, STRIP_NITS, lumens, nits, smooth } from './consts';
 import { deviceStep } from './devicestep';
 import { mailStep } from './keys';
 import { skyStep, windowLight } from './sky';
@@ -14,10 +14,10 @@ import type { RoomFrame, RoomParts } from './types';
 /** The daylight through the lanterns' paper at noon (`PAPER_DAY`): pale paper, well under the bloom's threshold. */
 const PAPER_DAY_K = 0.24;
 /**
- * The arc lamp by day, as a share of its evening light: its paper stays a warm tan (the north star's is, at noon), and the machine under it
- * keeps a warm light in the board view (with the lamp out it was a cold grey shape against the window).
+ * The downlight by day, as a share of its evening light: the machine and the desk keep a warm light (with the light out the case was a cold grey
+ * shape against the window).
  */
-const ARC_DAY = 0.5;
+const DOWNLIGHT_DAY = 0.5;
 /** The cyan LED strips' share of their old light: the north star's room is warm, with no cyan wash on its floor and walls. */
 const LED_K = 0.08;
 
@@ -41,12 +41,12 @@ function duskLamps(room: RoomParts, dusk: number): void {
     STRIP_STAND_IN.colour.value.copy(strip.color).multiplyScalar(strip.visible ? 0 : strip.intensity);
   }
   room.strips.glow.emissiveIntensity = dusk * 1.6;
-  // (the arc lamp is the desk's overhead cozy light: it comes to full with the evening, as the lanterns do; by day it is `ARC_DAY` of itself,
-  // a warm tan shade and a soft warm light on the desk, well under the window's)
-  const arc = ARC_DAY + (1 - ARC_DAY) * dusk;
-  room.arc.light.intensity = arc * lumens(ARC_LM, room.arc.light.angle);
-  room.arc.glow.emissiveIntensity = arc * 4;
-  room.arc.shade.emissiveIntensity = arc * 1.2;
+  // (the downlight is the desk's overhead cozy light: it comes to full with the evening, as the lanterns do; by day it is `DOWNLIGHT_DAY` of
+  // itself, a soft warm light on the desk, well under the window's)
+  const down = DOWNLIGHT_DAY + (1 - DOWNLIGHT_DAY) * dusk,
+    { light, glow } = room.downlight;
+  light.intensity = down * lumens(DOWNLIGHT_LM, light.angle);
+  glow.emissiveIntensity = down * 1.6;
 }
 
 /** As night falls the bedside lantern (a warm pool round the bed, its bulb glowing through the paper), the picture light and the door's sconce. */
@@ -69,7 +69,7 @@ function nightLamps(room: RoomParts, bedside: number): void {
 const eveningAt = (hour: number): number => (hour < 12 ? 1 - smooth(5, 6.1, hour) : smooth(17.3, 18.5, hour));
 
 /**
- * The evening comes on in three steps (the ceiling light stays off): first the floor lantern, the arc lamp and the shelves' strips; then the
+ * The evening comes on in three steps: first the floor lantern, the downlight and the shelves' strips; then the
  * bed's cyan LED strips (the floor round the bed, the wall over the headboard, the desk's underside), a quiet accent (`LED_K`); last the
  * bedside lantern, the picture light and the door's sconce.
  */

@@ -15,6 +15,7 @@ export const PART_ICON: Record<TipPart, IconName> = {
   gpu: 'card',
   npu: 'bolt',
   tpm: 'lock',
+  fpu: 'slot',
   predictor: 'clock',
   net: 'net',
   none: 'check',

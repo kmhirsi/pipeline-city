@@ -41,10 +41,12 @@ function moveCable({ env, labels, at: { cx, cy } }: Moving, c: Cord & Held): voi
 
 /** (The port is behind the case's side panel: a drop near it on the screen counts.) */
 function moveKey({ env, labels, at: { cx, cy } }: Moving, c: Key & Held, id: string | null): void {
-  c.over = id === 'usb' || id === `key:${c.key}` || (env.inside(cx, cy) && env.onPort(cx, cy)) ? 'usb' : null;
-  const over = filled(c.over);
-  const takes = over && !filled(c.why);
-  labels.set(filled(c.why) && over ? c.why : c.name, takes);
+  const there = env.inside(cx, cy) && !c.plugged ? env.otherPort(cx, cy) : null;
+  c.over = there || id === 'usb' || id === `key:${c.key}` || (env.inside(cx, cy) && env.onPort(cx, cy)) ? 'usb' : null;
+  const over = filled(c.over),
+    why = there ? there.why : c.why;
+  const takes = over && !filled(why);
+  labels.set(filled(why) && over ? why : c.name, takes);
   if (!c.plugged) {
     env.keys.move({ cx, cy }, takes);
   }

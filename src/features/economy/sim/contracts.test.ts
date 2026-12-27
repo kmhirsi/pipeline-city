@@ -338,6 +338,7 @@ describe('unservable reads', () => {
 
   it('too many missed reads breach the contract: a smaller penalty, some reputation, a log line', () => {
     const { g } = cloudRig('ssd1');
+    g.cfg.friendlyLevel = 0;
     const o = offer(g, { duration: 5000, readEvery: 30, maxMisses: 2 });
     g.acceptContract(o.id);
     g.powerButton();
@@ -370,6 +371,7 @@ describe('unservable reads', () => {
 describe('lost data', () => {
   it('bad blocks under the dataset lose the contract: penalty, reputation, log', () => {
     const { g } = cloudRig('ssd1');
+    g.cfg.friendlyLevel = 0;
     const o = offer(g, { duration: 5000, readEvery: 100_000 });
     g.acceptContract(o.id);
     const c = must(g.contracts[0]);

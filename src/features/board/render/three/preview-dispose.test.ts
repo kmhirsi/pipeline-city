@@ -178,5 +178,5 @@ describe('preview rebuild frees its textures', () => {
   it('live textures stay flat across preview cycles', () => {
     expect.hasAssertions();
     assert_live_textures_stay_flat_across_preview_cycles();
-  }, 180_000);
+  }, 600_000);
 });

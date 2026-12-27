@@ -6,7 +6,7 @@ import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
 import { DAY_HIGH, KEY_DAY, LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS, STILL_REST_MS } from './consts';
-import { machineHeight } from './machineview';
+import { seenHeight } from './beside';
 import { moving } from './partplay';
 import { aspect, overview } from './view';
 import type { World } from './world';
@@ -43,7 +43,7 @@ const eyeAt = (w: World, nr: number, day: number): void => {
 /** (How near the eye is, by the height shown at the machine: the same picture reads the same whatever its target.) */
 export const eyeStep = (w: World, hour: number): Eye => {
   const { post } = w.stage;
-  const seenH = machineHeight(w.cam.view),
+  const seenH = seenHeight(w.held, w.cam.view),
     { dark } = w.live.lens;
   // (the local eye is out while the power lens darkens the picture, or it would lift the dark back up)
   post.setDark(dark);

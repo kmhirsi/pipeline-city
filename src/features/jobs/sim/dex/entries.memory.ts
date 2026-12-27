@@ -33,6 +33,11 @@ export const MEMORY_ENTRIES: readonly DexEntry[] = [
         short: 'Bigger D-cache, L2',
         text: 'A bigger D-cache or an L2 keeps the second pass (the sum) from missing again.',
       },
+      {
+        part: 'ram',
+        short: 'A cache module',
+        text: 'A cache module in the helper slot keeps what the first pass wrote: the sum then reads it from the module, without a wait for the RAM.',
+      },
     ],
   },
   {
@@ -59,6 +64,11 @@ export const MEMORY_ENTRIES: readonly DexEntry[] = [
         part: 'bank',
         short: 'More banks',
         text: 'The lookups are scattered: they land in different DRAM rows, so row conflicts are the rule. More banks keep more rows open, and a DDR4 or DDR5 stick has many more banks than SDRAM.',
+      },
+      {
+        part: 'ram',
+        short: 'A cache module',
+        text: 'A cache module in the helper slot holds 32K, the whole small table: most lookups then need no RAM at all. With DDR4 the gain is small.',
       },
       {
         part: 'tlb',
@@ -93,6 +103,11 @@ export const MEMORY_ENTRIES: readonly DexEntry[] = [
         part: 'cache',
         short: 'Cache holds the ring',
         text: 'The walk goes round the ring twice: a D-cache or an L2 big enough for it (and associative enough) turns the second lap into hits; one smaller than the ring misses at every step.',
+      },
+      {
+        part: 'ram',
+        short: 'A cache module',
+        text: 'A cache module in the helper slot holds the whole ring: from the first lap on, each step waits for the module and not for the RAM. Old, slow RAM gains the most.',
       },
       {
         part: 'cpu',
@@ -253,6 +268,11 @@ export const MEMORY_ENTRIES: readonly DexEntry[] = [
         part: 'bank',
         short: 'More banks',
         text: 'The slots land in different DRAM rows: more banks keep more rows open.',
+      },
+      {
+        part: 'ram',
+        short: 'A cache module',
+        text: 'A cache module in the helper slot keeps the slots that were written: the lookups find them there.',
       },
     ],
   },

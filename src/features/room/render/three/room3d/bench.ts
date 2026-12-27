@@ -3,7 +3,7 @@ import { softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { STONE } from '../palette';
 import { aloe } from '../plants3d';
-import { BENCH } from '../roomplan';
+import { ALOE_AT, BENCH } from '../roomplan';
 import type { Build } from './types';
 
 /** The bench along the glass west of the desk: a slab of dark stone at seat height on a plinth set in, in the trim's tone; the aloe on it. */
@@ -22,7 +22,7 @@ export function buildBench({ R, fl, trim }: Build): void {
   );
   plinth.name = 'bench plinth';
   R.add(plinth);
-  const aloeOnBench = aloe(B.x1 - 2600, B.top, (B.z0 + B.z1) / 2);
+  const aloeOnBench = aloe(ALOE_AT.x, B.top, ALOE_AT.z);
   aloeOnBench.name = 'aloe';
   R.add(aloeOnBench);
 }

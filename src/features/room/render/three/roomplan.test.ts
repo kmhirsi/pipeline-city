@@ -1,19 +1,26 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { distanceOf, eyeOf } from '@/core/render/three/camera';
 import { keepInside, reach } from '@/core/render/three/sight';
 import type * as cameraTypes from '@/core/render/three/camera';
-import { CASE, MONITOR, ROUTER_SPOT, WALL_PLATE } from '@/features/board/render/layout/layout';
+import { CASE, MONITOR, ROUTER_SPOT, WALL_PLATE, setLayoutTier } from '@/features/board/render/layout/layout';
+import { SWING } from '@/features/board/render/three/casedoor';
 import { roomGeo } from '../shell/room';
 import { HEAP } from './room3d/heapslots';
 import {
+  ALOE_AT,
   BED,
   BENCH,
+  CASE_D,
   CHAIR_AT,
   DESK_D,
+  DESK_TOP,
   EAST_X,
+  FLOOR_LANTERN,
   FLOOR_Y,
   FRONT_Z,
+  PC2_SPOT,
   PIER,
+  RACK_SPOT,
   WEST_X,
   WINDOW,
   daylight,
@@ -165,6 +172,48 @@ describe('3D room plan', () => {
     expect(HEAP.x0).toBeGreaterThan(MONITOR.x + MONITOR.w);
     expect(HEAP.x1).toBeLessThan(CASE.x + CASE.w);
     expect(HEAP.z1).toBeLessThan(DESK_D - 600);
+  });
+
+  describe('the places kept for a second PC and a rack', () => {
+    afterEach(() => {
+      setLayoutTier(2);
+    });
+
+    it('keeps the bench free for a full tower: on the slab, clear of the aloe and the lantern', () => {
+      const l = FLOOR_LANTERN,
+        a = ALOE_AT;
+      expect(PC2_SPOT.z0).toBeGreaterThan(BENCH.z0);
+      expect(PC2_SPOT.z1).toBeLessThan(BENCH.z1);
+      expect(a.x + a.r).toBeLessThan(PC2_SPOT.x0 - PC2_SPOT.lead);
+      expect(l.x - l.r).toBeGreaterThan(BENCH.x0);
+      expect(Math.hypot(a.x - l.x, a.z - l.z)).toBeGreaterThan(a.r + l.r + 300);
+      expect(a.z + a.r).toBeLessThan(BENCH.z1);
+    });
+
+    it('is as large as the largest case', () => {
+      setLayoutTier(3);
+      expect(PC2_SPOT.x1 - PC2_SPOT.x0).toBeGreaterThanOrEqual(CASE.w);
+      expect(BENCH.top - PC2_SPOT.top).toBeGreaterThanOrEqual(CASE.h);
+      expect(PC2_SPOT.z1 - PC2_SPOT.z0).toBeGreaterThanOrEqual(CASE_D);
+    });
+
+    it('lets its side panel open past the desk', () => {
+      // (hinged at its east front edge; at its widest it is `OVER` past open)
+      const past = SWING * 1.03 - Math.PI / 2,
+        atFront = PC2_SPOT.x1 + (DESK_D - PC2_SPOT.z1) * Math.tan(past);
+      expect(atFront).toBeLessThan(roomGeo().desk.x0 - 100);
+    });
+
+    it('fits the rack under the full tower’s desk, clear of the column and of the desk’s east end', () => {
+      setLayoutTier(3);
+      const { desk, ys } = roomGeo(),
+        x0 = desk.x1 - RACK_SPOT.in;
+      expect(x0).toBeGreaterThan(PIER.x1);
+      // (a leg: 300 round, 1000 in from the end)
+      expect(x0 + RACK_SPOT.w).toBeLessThan(desk.x1 - 1300);
+      expect(FLOOR_Y - RACK_SPOT.h).toBeGreaterThan(ys + DESK_TOP);
+      expect(RACK_SPOT.z1).toBeLessThan(DESK_D);
+    });
   });
 
   it('stands the desk chair clear of the desk: its castors off the legs, its seat and its armrests out from under the top', () => {

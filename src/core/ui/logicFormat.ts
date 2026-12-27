@@ -17,7 +17,8 @@ export function fmtClock(c: number): string {
   return `${Math.round(c * 100) / 100}x`;
 }
 
-export const KIND_LABEL: Record<specs.DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp', string> = {
+export const KIND_LABEL: Record<specs.DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc', string> = {
+  pc: 'PC',
   cpu: 'Processor',
   ram: 'Memory',
   cooler: 'Cooling',
@@ -35,6 +36,7 @@ export const KIND_LABEL: Record<specs.DeviceKind | 'board' | 'case' | 'os' | 'ro
   gpu: 'Graphics card',
   npu: 'AI card',
   tpm: 'Secure module',
+  helper: 'Helper module',
   radiator: 'Radiator',
   fan: 'Fan',
 };

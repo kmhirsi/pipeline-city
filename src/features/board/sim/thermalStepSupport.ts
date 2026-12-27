@@ -34,7 +34,7 @@ export type PowerOf = (d: boardTypes.InstalledDevice, psuFactor: number) => { w:
 export function kindLoad(loads: thermalCoreTypes.Loads) {
   return (d: boardTypes.InstalledDevice): number => {
     const k = deviceSpec(d).kind;
-    return loads[k] ?? (k === 'gpu' || k === 'npu' || k === 'tpm' ? 0 : 1);
+    return loads[k] ?? (k === 'gpu' || k === 'npu' || k === 'tpm' || k === 'helper' ? 0 : 1);
   };
 }
 
@@ -132,7 +132,7 @@ export function makePowerOf(input: {
     if (!input.live || d.burnt === true) {
       return { w: 0, clk: 0 };
     }
-    if (spec.kind === 'nic' || spec.kind === 'tpm') {
+    if (spec.kind === 'nic' || spec.kind === 'tpm' || spec.kind === 'helper') {
       return { w: spec.idleW + (spec.loadW - spec.idleW) * input.load(d), clk: 0 };
     }
     if (!spec.clock) {

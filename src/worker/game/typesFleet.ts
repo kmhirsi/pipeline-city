@@ -1,5 +1,6 @@
 // The shapes of the machines of a business: what one is, and the short account of it that the page gets while another machine is in view.
 
+import type { Need } from '../../features/economy/sim/levels';
 import type { ClientType } from '../../features/network/sim/ports';
 import type { Phase } from './types';
 
@@ -31,5 +32,9 @@ export interface MachineSummary extends MachineInfo {
   wallW: number;
   /** The types of client the router's port table sends here. */
   clients: ClientType[];
+  /** Why clients cannot reach it over the network now, or null. */
+  offline: string | null;
+  /** What it lacks for the work of each type of client, as the player's level sends it; a type it can serve is not listed. Empty while it is the only machine. */
+  lacks: Partial<Record<ClientType, Need[]>>;
   warnings: MachineWarning[];
 }

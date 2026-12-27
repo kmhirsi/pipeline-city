@@ -8,7 +8,7 @@ import { gpuPlan, moveRect } from '@/features/gpu/render/gpulayout';
 import { getSpec } from '@/features/board/sim/specs';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { FLAT } from './consts';
-import { aspect, boardView, cpuView, inRoom, overview } from './view';
+import { aspect, atPc, boardView, caseView, cpuView, inRoom, overview } from './view';
 import type { OrbitView, Scope } from './types';
 
 /** Any flight, cut or input ends the dev-only unclamped view. */
@@ -89,6 +89,10 @@ export const flyToRoom = (s: Scope): void => {
 export const flyToBoard = (s: Scope): void => {
   flyTo(s, boardView(s));
 };
+/** To the whole case of the PC in focus. */
+export const flyToCase = (s: Scope): void => {
+  flyTo(s, caseView(s));
+};
 export const flyToCpu = (s: Scope): void => {
   flyTo(s, cpuView(s));
 };
@@ -105,5 +109,6 @@ export const flyToGpu = (s: Scope): void => {
   // a long card's die is a row of SMs: frame its height, at its first third
   const h = b.h + 160,
     w = Math.min(b.w + 160, h * aspect(s));
-  flyTo(s, fitRect({ x: b.x - 80, y: b.y - 80, w, h }, BOARD_Z + 300, { aspect: aspect(s), from: FLAT, margin: 0.95 }));
+  const v = fitRect({ x: b.x - 80, y: b.y - 80, w, h }, BOARD_Z + 300, { aspect: aspect(s), from: FLAT, margin: 0.95 });
+  flyTo(s, atPc(s, v));
 };

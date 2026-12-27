@@ -4,11 +4,12 @@ import { effective } from '@/app/graphics';
 import { Room3D } from '@/features/room/render/three/room3d';
 import { eyeBlocks } from '@/features/room/render/three/roomplan';
 import { CASE, CASE_IN, setLayoutTier } from '../../layout/layout';
-import { cheap, install } from './build';
+import { atDetail, cheap, install } from './build';
 import type * as buildTypes from './build';
 import { dropRoom } from './oldroom';
 import { landed } from './partplay';
-import type { ShellBuild } from './shellbuild';
+import { atDesk, deskFocused, spotOf } from './pcs';
+import type * as shellmoveTypes from './shellmove';
 import type { Core } from './world';
 
 type At = ReturnType<typeof buildTypes.roomAt>;
@@ -19,9 +20,9 @@ export interface Made {
   key: string;
 }
 
-/** The layout and the room's key follow the tiers `at`. */
+/** The layout follows the tiers `at` of the PC in focus. */
 function toTiers({ held }: Core, at: At): void {
-  held.roomKey = at.key;
+  held.at = at;
   held.oldCase = { outer: CASE, inner: CASE_IN };
   setLayoutTier(at.tier, at.caseTier);
 }
@@ -36,10 +37,13 @@ function stand(c: Core, room: Room3D): void {
   stage.scene.add(room.root);
 }
 
-/** A new room for the tiers (`made` stands in for it when it was built for the same key); the old one's materials go once their programs have linked. */
-export function newRoom(c: Core, at: At, made: Made | null): Room3D {
+/**
+ * A new room for the tiers `at` of the desk's PC (`made` stands in for it when it was built for the same key); the old one's materials go once
+ * their programs have linked. The layout is at these tiers meanwhile (`atDesk`).
+ */
+function newRoom(c: Core, at: At, made: Made | null): Room3D {
   const { held, stage } = c;
-  toTiers(c, at);
+  held.roomKey = at.key;
   dropRoom(c);
   const room = made?.room ?? new Room3D(stage.studio);
   stand(c, room);
@@ -71,13 +75,16 @@ function takeRoom(c: Core, room: Room3D): void {
 }
 
 /** What was built beside the old machine takes its place, all in this frame: its programs have linked. */
-export function takeBuild(c: Core, b: ShellBuild, at: At): void {
+function takeBuild(c: Core, b: shellmoveTypes.ShellBuild, at: At): void {
   const { held, live, stage } = c,
     { machine } = b;
   held.build = null;
   const old: NonNullable<typeof held.replaced> = { room: b.room ? held.room : null, machine: null, steps: 0 };
   held.replaced = old;
   toTiers(c, at);
+  if (deskFocused(held)) {
+    held.roomKey = at.key;
+  }
   if (b.room) {
     takeRoom(c, b.room);
   }
@@ -96,4 +103,27 @@ export function takeBuild(c: Core, b: ShellBuild, at: At): void {
   for (const l of held.room?.casters ?? []) {
     l.shadow.needsUpdate = true;
   }
+}
+
+/** What the snapshot tells the room and the dies, whatever stands. */
+export function tell(c: Core, s: ReturnType<typeof buildTypes.current>, room: Room3D | null): void {
+  c.live.chips.update(s);
+  atDesk(c.held, () => room?.setKeys(s?.tray ?? [], s?.plugged ?? null, spotOf(c.held)));
+}
+
+/** The room for the tiers `at`: the one that stands, the one built beside it (`build`), or one built now. */
+export function roomFor(c: Core, at: At, from: { made: Made | null; build: shellmoveTypes.ShellBuild | null }): Room3D {
+  const { held } = c;
+  if (from.build) {
+    takeBuild(c, from.build, at);
+  }
+  if (at.key !== held.at?.key) {
+    toTiers(c, at);
+  }
+  if (deskFocused(held)) {
+    held.desk = at;
+  }
+  // (the room is the desk PC's, whichever has the focus)
+  const desk = held.desk ? atDetail(held.desk) : at;
+  return desk.key === held.roomKey && held.room ? held.room : atDesk(held, () => newRoom(c, desk, from.made));
 }

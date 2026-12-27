@@ -1,12 +1,12 @@
 // Messages between the main thread and the sim worker. Keep this file
 // free of DOM and Pixi imports: it is shared by both sides.
 
-import type { MachineKind, MachineSummary, Snapshot } from './game/game';
+import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { ClientType } from '../features/network/sim/ports';
 import type { CrashReport } from './crash';
 
-export type { Snapshot } from './game/game';
+export type { MachineSummary, Snapshot } from './game/game';
 export type { CrashReport } from './crash';
 /** The current save shape (older versions are migrated on load). The old name is kept for the main thread. */
 export type SaveV1 = Save;
@@ -20,7 +20,7 @@ export const SPEEDS: Speed[] = [0, 1, 2, 4, 8, 12];
 /** The sandbox also offers 4x and 16x on screen (the host refuses 64 in a campaign game). */
 
 type Command =
-  /** Start (or restart) the sim, from a save if given, else a new game with `seed`. `fleet` is a dev flag: it allows `buyMachine` and `nameMachine`. */
+  /** Start (or restart) the sim, from a save if given, else a new game with `seed`. */
   | {
       type: 'init';
       save?: SaveV1 | null;
@@ -28,7 +28,6 @@ type Command =
       sandbox?: boolean;
       preassembled?: boolean;
       maxed?: boolean;
-      fleet?: boolean;
     }
   | { type: 'setSpeed'; speed: Speed }
   /** While paused: run the machine for this many CPU cycles (1 to 100000) or for one whole base tick. Replies with a snapshot. */
@@ -38,7 +37,7 @@ type Command =
   | { type: 'stepGpu'; slot: string; cycles: number }
   /** Follow a logical core of a multicore CPU: the snapshot's `pipe` (the die's detail, the Trace panel) is its hardware core's. Replies with a snapshot. */
   | { type: 'viewCore'; core: number }
-  /** Buy a part: it goes to the inventory, not into the machine. */
+  /** Buy a part: it goes to the inventory, not into the machine. The second PC (`pc2`) goes on the desk, bare and off, and is in view from then on. */
   | { type: 'purchase'; id: string }
   | { type: 'sell'; invId: string }
   /** Take a part out of the queue of installs waiting for the running job (all of them without `invId`). */
@@ -71,6 +70,10 @@ type Command =
   /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts"); `deviceId` picks the drive, else the slowest that qualifies. Ignoring just removes the offer. */
   | { type: 'acceptContract'; offerId: number; deviceId?: string | undefined }
   | { type: 'ignoreContract'; offerId: number }
+  /** The laptop (features/business): the price for a type of client, a campaign for it (which of the budgets and lengths on offer; one that runs is changed), and its end. */
+  | { type: 'setPrice'; client: string; price: string }
+  | { type: 'promote'; client: string; budget: number; length: number }
+  | { type: 'stopPromotion'; id: number }
   /** The router's port table: clients of this type go to the machine the message names. */
   | { type: 'setPort'; client: ClientType }
   | { type: 'requestSave' }
@@ -87,9 +90,9 @@ type Command =
   | { type: 'setJobKinds'; off: string[] }
   /** Show this machine: from now on it is the one that sends the full snapshot. Replies with a snapshot. */
   | { type: 'focus'; machine: number }
-  /** One more machine, bare and off; its id is the last one in the reply's `machines`. Refused without the dev flag: there is no price for it yet. */
-  | { type: 'buyMachine'; kind: MachineKind; name?: string | undefined }
-  /** Give the machine that the message names a new name. Refused without the dev flag. */
+  /** One machine in full, once, with no change of focus: what a machine out of view is drawn from. Replies with `machine`. */
+  | { type: 'readMachine'; machine: number }
+  /** Give the machine that the message names a new name. */
   | { type: 'nameMachine'; name: string };
 
 /** A message to the sim. `machine` is the id of the machine it is for: the first one without it. The messages about the whole business do not read it. */
@@ -99,6 +102,8 @@ export type FromSim =
   | { type: 'ready' }
   /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too. */
   | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[] }
+  /** The answer to `readMachine`: that machine as it stands now. */
+  | { type: 'machine'; machine: number; snapshot: Snapshot }
   | { type: 'saved'; save: SaveV1 }
   | { type: 'error'; message: string }
   /** The sim threw while running: it is paused, and the report says where and why (docs/ARCHITECTURE.md "Crash report"). */

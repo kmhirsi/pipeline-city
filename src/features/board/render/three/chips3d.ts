@@ -1,9 +1,8 @@
-/* oxlint-disable import/max-dependencies -- it runs every chip's die view on the board */
+/* oxlint-disable import/max-dependencies, eslint/max-lines -- it runs every chip's die view on the board */
 // The chips alive in 3D (docs/render/three.md): the CPU's die, the graphics cards' and the AI cards' dies run as in 2D.
 // The 2D views themselves run here (`DieView`, `GpuView`, `NpuCardView` in their bare mode: only what moves, the still die is the face's baked
-// art), fed the same snapshots, the same eased clock, and the zoom and view of the camera. Each face shows them on a plane just over its baked art:
-// the part of the face in view, drawn at the screen's density by the offscreen Pixi renderer (`drawLive`) at most 30 times a second, and only
-// while the face shows (the lid has faded, the card has swung down).
+// art), fed the same snapshots, the same eased clock, and the camera's zoom. Each face shows them on a plane just over its baked art: the part in
+// view, at the screen's density, drawn by the offscreen Pixi renderer (`drawLive`) at most 30 times a second, and only while the face shows.
 import type * as threeTypes from 'three';
 import type { Container } from 'pixi.js';
 import type { Snapshot } from '@/worker/protocol';
@@ -15,6 +14,7 @@ import { DieView } from '@/features/cpu/render/die/diemulti';
 import { GpuView } from '@/features/gpu/render/gpuview';
 import { NpuCardView } from '@/features/npu/render/npuview';
 import { TpmView } from '@/features/tpm/render/tpmview';
+import { HelperView } from '@/features/helper/render/helperview';
 import { NicView } from '@/features/network/render/nic/nicview';
 import { RouterView } from '@/features/network/render/router/routerview';
 import type { RouterGeo } from '@/features/network/render/router/routerlayout';
@@ -24,7 +24,7 @@ import { railLevels } from './cardrails';
 import { railLight } from './tracelight/railsight';
 import type { NicLanes } from './nicflow';
 import { NicTraceView } from './nictrace';
-import { freeFace, makeFace, paintFace, splitFaces } from './chipface3d';
+import { freeFace, hideFaces, makeFace, paintFace, splitFaces } from './chipface3d';
 import type * as faceTypes from './chipface3d';
 import { sightNics, zoomCards } from './chipframe3d';
 import { hitFaces } from './chiphit3d';
@@ -60,6 +60,7 @@ export class Chips3D {
   private readonly gpu = new GpuView(true);
   private readonly npu = new NpuCardView(true);
   private readonly tpm = new TpmView(true);
+  private readonly helper = new HelperView();
   private readonly nic = new NicView();
   /** The cards' copper, lit: what the dies' views send runs the card's own traces (`traces`). */
   private readonly nicTrace = new NicTraceView();
@@ -74,6 +75,7 @@ export class Chips3D {
     routerGeo: null,
     cards: new Map(),
     tpms: new Map(),
+    helpers: new Map(),
     nics: new Map(),
   };
   private faces: faceTypes.Face[] = [];
@@ -125,8 +127,8 @@ export class Chips3D {
 
   /** The views planned from a snapshot's parts (`planViews`): a view whose parts are the ones it was last planned from stands. */
   private plan(s: Snapshot | null): void {
-    const { T: theme, src, die, gpu, npu, tpm, nic } = this;
-    this.planned = planViews(s, this.planned, { theme, src, die, gpu, npu, tpm, nic });
+    const { T: theme, src, die, gpu, npu, tpm, helper, nic } = this;
+    this.planned = planViews(s, this.planned, { theme, src, die, gpu, npu, tpm, helper, nic });
   }
 
   /** The router SoC's die (machine3d.ts): its floorplan's live layer, or none (no router stands). The old router's face goes; the new one brings its own (`face`). */
@@ -168,6 +170,7 @@ export class Chips3D {
     this.gpu.update(s?.gpus, s?.devices, machineLive(s));
     this.npu.update(s?.npus);
     this.tpm.update(s?.tpm);
+    this.helper.update(machineLive(s) ? s?.helper : null);
     this.nic.update(s);
     this.router.update(s);
     this.nicTrace.power(railLevels(s));
@@ -187,9 +190,10 @@ export class Chips3D {
     const now = performance.now(),
       eye = { cam, H };
     this.frameDie(eye, paused);
-    const lod = zoomCards(eye, { gpu: this.gpu, npu: this.npu, tpm: this.tpm }, this.budget);
+    const lod = zoomCards(eye, { gpu: this.gpu, npu: this.npu, tpm: this.tpm, helper: this.helper }, this.budget);
     sightNics(eye, this.faces, { nic: this.nic, alphas: this.nicAlpha });
     this.tpm.frame(dt, true, { paused, lod });
+    this.helper.frame(dt, { paused, lod });
     this.nic.frame(dt, true, paused);
     this.nicTrace.frame(this.nic.clock, { ...eye, dpr, halo: this.live.halo, rail: railLight(now) });
     this.gpu.frame(dt, true, paused, lod);
@@ -235,6 +239,7 @@ export class Chips3D {
       gpu: this.gpu,
       npu: this.npu,
       tpm: this.tpm,
+      helper: this.helper,
       nic: this.nic,
       router: this.router,
     };
@@ -251,6 +256,7 @@ export class Chips3D {
       gpu: () => 1,
       npu: () => 1,
       tpm: () => 1,
+      helper: () => 1,
     };
     return alphas[f.kind]();
   }
@@ -284,6 +290,12 @@ export class Chips3D {
       freeFace(f);
     }
     this.faces = [];
+  }
+
+  /** The dies rest: no live layer shows until the next `frame` (a PC out of focus, `world/pcpark.ts`). */
+  rest(): void {
+    hideFaces(this.faces);
+    this.nicTrace.still();
   }
 
   dispose(): void {

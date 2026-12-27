@@ -10,13 +10,13 @@ import { reelHost } from './reel';
 import type { Hands, Scope } from './world';
 
 /** The plug hand and the drag, each telling the other (the hand's toasts are the drag's). */
-export function newHands(s: Scope): Pick<Hands, 'hand' | 'helpers' | 'lift' | 'marker'> {
+export function newHands(s: Scope): Pick<Hands, 'hand' | 'helpers' | 'lift' | 'marker' | 'shelfMarker'> {
   const box: { lift?: Drag3D } = {};
-  const { canvas, scene, camera, renderer, demand } = s.stage;
+  const { canvas, scene, place, near, renderer, demand } = s.stage;
   const { host, bind } = reelHost(s, (t, x, y) => box.lift?.toast(t, x, y));
   const newHand = (): PlugHand => {
     const h = new PlugHand(host, canvas);
-    scene.add(h.root);
+    place.add(h.root);
     return h;
   };
   const hand = newHand(),
@@ -29,7 +29,8 @@ export function newHands(s: Scope): Pick<Hands, 'hand' | 'helpers' | 'lift' | 'm
     ...keyGrip(s),
     carried: new Carried({
       scene,
-      camera,
+      place,
+      camera: near,
       renderer,
       snapshot: () => snapshot.peek(),
       ask: () => {
@@ -38,5 +39,5 @@ export function newHands(s: Scope): Pick<Hands, 'hand' | 'helpers' | 'lift' | 'm
     }),
   });
   box.lift = lift;
-  return { hand, helpers, lift, marker: new DropMarker(scene) };
+  return { hand, helpers, lift, marker: new DropMarker(place), shelfMarker: new DropMarker(scene) };
 }

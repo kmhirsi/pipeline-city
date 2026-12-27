@@ -1,4 +1,4 @@
-// The dock's five destinations (Parts, Shop, Jobs, Machine, Almanac: keys 1 to 5). The overlay switches are in `LensSwitches.tsx`.
+// The dock's destinations (Parts, Shop, Jobs, Machine, Almanac: keys 1 to 5; the Laptop, key 6, is in features/business/ui/LaptopButton.tsx). The overlay switches are in `LensSwitches.tsx`.
 import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
 import { highlight } from '@/app/interaction';
@@ -28,7 +28,18 @@ interface DockItem {
 }
 
 /** One destination of the dock: its key, its icon, its word and (some) a count. */
-function DockButton({ n, icon, label, name, title, on, pulse = false, hud, badge = 0, run }: DockItem): JSX.Element {
+export function DockButton({
+  n,
+  icon,
+  label,
+  name,
+  title,
+  on,
+  pulse = false,
+  hud,
+  badge = 0,
+  run,
+}: DockItem): JSX.Element {
   return (
     <button
       type="button"

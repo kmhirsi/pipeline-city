@@ -134,7 +134,7 @@ export function currentStep(s: Snapshot, st: types.TutorialState): types.StepDef
 }
 
 /** Position of a step inside its chapter ("Build 3 of 7"), skipping the welcome and final cards. */
-export function stepCount(step: types.StepDef): { n: number; total: number; chapter: types.Chapter | null } {
+export function stepCount(step: types.CardStep): { n: number; total: number; chapter: types.Chapter | null } {
   if (step.chapter === null) {
     return { n: 0, total: 0, chapter: null };
   }

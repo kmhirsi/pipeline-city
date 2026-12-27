@@ -21,14 +21,14 @@ function count(id: roomlightsTypes.LightId): number {
 const total = (live: Set<roomlightsTypes.LightId>): number => [...live].reduce((n, id) => n + count(id), 0);
 
 describe('chooseLights', () => {
-  it("keeps the window's key, the arc lamp and the case's two RGB lights at a cap of 4 (Low: GFX-04)", () => {
+  it("keeps the window's key, the downlight and the case's two RGB lights at a cap of 4 (Low: GFX-04)", () => {
     const c = chooseLights(4, true, count);
-    expect([...c.live]).toStrictEqual(['key', 'arc', 'case', 'spill']);
+    expect([...c.live]).toStrictEqual(['key', 'downlight', 'case', 'spill']);
     expect(total(c.live)).toBe(4);
   });
   it('adds the sun, the desk lamp and the two lanterns at a cap of 8', () => {
     const c = chooseLights(8, true, count);
-    expect([...c.live]).toStrictEqual(['key', 'arc', 'case', 'spill', 'sun', 'desk', 'floor', 'bedside']);
+    expect([...c.live]).toStrictEqual(['key', 'downlight', 'case', 'spill', 'sun', 'desk', 'floor', 'bedside']);
     expect(total(c.live)).toBe(8);
   });
   it('keeps every light with no cap', () => {
@@ -65,7 +65,7 @@ describe('chooseLights', () => {
     expect([...chooseLights(0, true, count).shadows].toSorted()).toStrictEqual(
       [...WINDOW_LIGHTS, ...LAMP_CASTERS].toSorted(),
     );
-    expect([...chooseLights(4, true, count).shadows]).toStrictEqual(['key', 'arc']);
+    expect([...chooseLights(4, true, count).shadows]).toStrictEqual(['key', 'downlight']);
     // (High and Ultra: each lamp at its level's own map size)
     for (const cap of [4, 8, 0]) {
       expect(chooseLights(cap, true, count).small.size).toBe(0);

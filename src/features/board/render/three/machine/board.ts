@@ -2,7 +2,7 @@
 // with no board, the case's bare tray (`buildEmpty`).
 import { tag } from '@/core/render/three/pick';
 import { GEO, PCIE_RAILS } from '../../layout/layout';
-import { boardModel } from '../boardmodel3d';
+import { boardModelSteps } from '../boardmodel3d';
 import { leadCoil } from '../casetray3d';
 import type { MachineParts, Snapshot } from './types';
 import { addBlank, setBlankTone, trayPicks } from './trays';
@@ -10,10 +10,10 @@ import { boardPicks } from './picks';
 import { boardLights, boardSmall } from './board-look';
 import { contactsUnder } from './fill-cpu';
 
-/** The board of this tier (boardmodel3d.ts: the same model the gallery shows); an empty socket is tagged for picking, its lights follow the power. */
-export function buildBoard(m: MachineParts, s: Snapshot | null): void {
+/** The board of this tier (boardmodel3d.ts: the same model the gallery shows); an empty socket is tagged for picking, its lights follow the power. A `yield` where the page may have its turn. */
+export function* buildBoard(m: MachineParts, s: Snapshot | null): Generator<void> {
   const filled = new Set(s?.devices.map((d) => d.slot));
-  const b = boardModel(m.art, m.T, GEO.tier, { filled, ...(s ? { feat: s.board.features } : {}) });
+  const b = yield* boardModelSteps(m.art, m.T, GEO.tier, { filled, ...(s ? { feat: s.board.features } : {}) });
   m.sockets = b.sockets;
   if (filled.has('cpu0')) {
     contactsUnder(m, 'cpu0', b.contacts);

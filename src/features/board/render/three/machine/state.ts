@@ -24,6 +24,7 @@ import type {
   MeshStandardMaterial,
   Object3D,
   PartLod,
+  P3,
   PartSkin,
   Rail,
   Rest,
@@ -44,6 +45,7 @@ export interface MachineInit {
   inRoom: boolean;
   shown: Shown;
   wall: StageWall | null;
+  bench: P3 | null;
 }
 
 /** The case's side panel's state (`door`). */
@@ -141,7 +143,7 @@ export class MachineParts extends MachineCore {
   small: Object3D | null = null;
   /** The small parts' stand-ins for a distance (PERF6, `partlod.ts`), or null: built without them. */
   partLod: PartLod | null = null;
-  /** The wall socket's plate in the world (y up), the power lens's source plate: the studio's own, or the room's two-gang plate. */
+  /** The wall socket's plate in the machine's space (y up), the power lens's source plate: the studio's own, or the room's two-gang plate. */
   readonly outlet: { x: number; y: number; hx: number; hy: number };
   /** The case's body less half a wall: what its walls shade at Low (`setCaseShade`); the feet and the walls' outer faces stay out of it. */
   readonly shadeBox = new Box3(
@@ -173,6 +175,8 @@ export class MachineParts extends MachineCore {
   readonly shown: Shown;
   /** Build my PC: the studio's wall, which the mains cords and the LAN lead go to. */
   readonly wall: StageWall | null;
+  /** How far the PC on the bench stands from the desk's place, where the layout has it (`world/places.ts`); null on the desk. */
+  readonly bench: P3 | null;
 
   constructor(o: MachineInit) {
     super();
@@ -180,12 +184,17 @@ export class MachineParts extends MachineCore {
     this.inRoom = o.inRoom;
     this.shown = o.shown;
     this.wall = o.wall;
+    this.bench = o.bench;
+    if (o.bench) {
+      this.root.position.copy(o.bench);
+    }
     this.art = new ArtSet(o.q);
-    this.outlet = (o.wall?.plan ?? roomPlates()).plate;
+    const { x, y, hx, hy } = (o.wall?.plan ?? roomPlates()).plate;
+    this.outlet = { x: x - (o.bench?.x ?? 0), y: y - (o.bench?.y ?? 0), hx, hy };
   }
 
   /** The board, its sockets and the parts' drop boxes (`buildBoard`, board.ts): a method, so a test can stand in for this step of the build. */
-  buildBoard(s: Snapshot | null): void {
-    buildBoard(this, s);
+  buildBoard(s: Snapshot | null): Generator<void> {
+    return buildBoard(this, s);
   }
 }

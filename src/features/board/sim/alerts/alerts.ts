@@ -2,6 +2,7 @@
 // snapshot of their machine: the same machine has the same alerts, in the same words, in both. What only one of them knows is an input (`shown`), not a rule.
 //   setup.ts   what is not fitted or not plugged, and what burnt out
 //   supply.ts  what the part tables say (`checkCompat`)
+//   memory.ts  an old stick that slows the others
 //   heat.ts    the heat at full load, and the heat now
 //   run.ts     the supply, the drives, the OS and the link of a machine that runs
 import type { Snapshot } from '@/worker/game/types';
@@ -9,6 +10,7 @@ import type { Shown } from '../buildspecs';
 import { fanPowerOf } from '../fanpower';
 import { boardOf, cablesNow } from './facts';
 import { heatAlerts, heatNow } from './heat';
+import { memoryAlerts } from './memory';
 import { runAlerts, stopAlert } from './run';
 import { bootAlerts, burntAlerts, cableAlerts } from './setup';
 import { supplyAlerts } from './supply';
@@ -30,6 +32,7 @@ function setupAlerts(s: Snapshot): Alert[] {
     ...boot,
     ...burntAlerts(board),
     ...supply,
+    ...memoryAlerts(board),
     ...cableAlerts(board, cables, s.net.router !== null),
     ...(uncooled ? [] : heatAlerts(board, fanPowerOf(board, cables), new Set(supply.map((a) => a.id)))),
   ];

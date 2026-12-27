@@ -82,13 +82,24 @@ function passiveRow([x, y]: [number, number], n: number, across: boolean): Passi
   return across ? { x, y, n, dx: 46, dy: 0, w: 30, h: 18 } : { x, y, n, dx: 0, dy: 46, w: 18, h: 30 };
 }
 
+/**
+ * The module of the helper slot (HELPER.md), 22.8 x 24 mm: under the CPU fan's header, over the first PCIe slot, and west of every cooler and its fans. The
+ * two middle boards have the slot.
+ */
+export const helperRect = (tier: number): Rect | null =>
+  (must(BOARD_TIERS[tier], 'tier').slots.helper ?? 0) > 0 ? R(-1704, 474, 524, 552) : null;
+
 /** The decoupling: two blocks by the socket's south-west corner (outside the printed keep-out and the cooler's plate, clear of the USB lanes and
- * the crystal) and one at the chipset's north-west corner (west of the DMI lanes, clear of its heat sink). */
-export const decoupling = ({ x, y }: Rect): Passives[] => [
-  passiveRow([-830, 200], 6, false),
-  passiveRow([-868, 200], 6, false),
-  passiveRow([-1010, 724], 5, true),
-  passiveRow([-1010, 756], 5, true),
+ * the crystal; with a `helper` slot, clear of its lanes) and one at the chipset's north-west corner (west of the DMI lanes, clear of its heat sink). */
+export const decoupling = ({ x, y }: Rect, helper: boolean): Passives[] => [
+  ...(helper
+    ? [passiveRow([-928, 724], 5, true), passiveRow([-928, 756], 5, true)]
+    : [
+        passiveRow([-830, 200], 6, false),
+        passiveRow([-868, 200], 6, false),
+        passiveRow([-1010, 724], 5, true),
+        passiveRow([-1010, 756], 5, true),
+      ]),
   passiveRow([x - 66, y - 112], 3, true),
   passiveRow([x - 66, y - 80], 3, true),
 ];
