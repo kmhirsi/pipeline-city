@@ -25,7 +25,7 @@ From level 5 to 13, two offers stand in the job log for 7.5 minutes. The player 
 | Order     | The client wants                                        | For                             | Against                                                                                             |
 | --------- | ------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
 | **Batch** | many jobs of one kind in 20 to 30 minutes of the laptop | the bonus, and an idle PC works | other clients wait longer, so the reputation falls; ask them more, or stop a campaign, to make room |
-| **Rush**  | 8 to 12 jobs, each of which must _run_ in a time        | a larger bonus                  | the usual PC is just too slow: it takes the right part for that work. A slow job pays half          |
+| **Rush**  | 6 to 8 jobs, each of which must _run_ in a time         | a larger bonus                  | the usual PC is just too slow: it takes the right part for that work. A slow job pays half          |
 
 - **What the player sees.** A card with the count, the time, the limit and the bonus, and his own last run of that kind with what held it up ("Your last ran 47s: Memory-bound"). That line sends him to the overlays, the clocks and the shop. A running order shows its bar, and warns when it falls behind.
 - **How he meets it.** One toast, once, with a button that opens the job log. A player who took an order also reads of new offers and of how an order ended.

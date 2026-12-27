@@ -100,14 +100,14 @@ Time estimate: for a competent player at 1x (the bots in `patience.test.ts` and 
 | 10    | Tech Quarter  | 355                     | 70        | 170 min                |
 | 11    | Campus        | 425                     | 70        | 190 min                |
 | 12    | Data Annex    | 500                     | 75        | 210 min                |
-| 13    | Colocation    | 575                     | 75        | 225 min                |
-| 14    | Compute Floor | 650                     | 75        | 240 min                |
-| 15    | Enterprise    | 850                     | 200       | 265 min                |
-| 16    | Hyperscale    | 1200                    | 350       | 290 min                |
-| 17    | Metro Grid    | 1700                    | 500       | 300 min                |
-| 18    | Metropolis    | 2300                    | 600       | 315 min                |
+| 13    | Colocation    | 575                     | 75        | 218 min                |
+| 14    | Compute Floor | 650                     | 75        | 225 min                |
+| 15    | Enterprise    | 850                     | 200       | 235 min                |
+| 16    | Hyperscale    | 1200                    | 350       | 250 min                |
+| 17    | Metro Grid    | 2000                    | 800       | 270 min                |
+| 18    | Metropolis    | 3200                    | 1200      | 285 min                |
 
-From level 15 the steps are larger since 2026-12-27 (they were 80 to 90): the servers bring many more clients, and before that the player was at level 18 with two PCs and no rack. The times from level 15 come from played games, one or two seeds for each of five ways to play (`src/features/site/SITE.md`, "The room is full"). A game that was saved at a level keeps it.
+From level 15 the steps are larger since 2026-12-27 (they were 80 to 90): the servers bring many more clients, and before that the player was at level 18 with two PCs and no rack. The times from level 13 come from played games, two seeds for each of three ways to play (`src/features/site/SITE.md`, "The room is full"). A game that was saved at a level keeps it.
 
 18 levels, about 5 hours to the last level at 1x for a competent player (a casual one two to three times that). Level 1 to 2 is only 4 points, so the first celebration comes after the first five or six jobs (the first purchase moment). The names are working titles. Level 18 is the cap; the score keeps counting (the HUD shows the count alone), so the end of the ladder can be extended later without a migration.
 

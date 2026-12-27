@@ -51,11 +51,11 @@ OS 3 and 4 have images of their own for a server (`kernelSource({ wide })`, `Pla
 
 - **Queues.** The jobs that can start and the results to send are in two rings. A third table finds the slot of a network job by its key.
 - **The queue on the drive** is as long as on a PC (12 jobs with OS 3, 16 with OS 4), unless the OS menu asks for another number. It had eight places more than there are programs: the jobs only waited longer there, and paid less. A `ssd1` holds four jobs beside OS 3: enough for `cpus1`, but `cpus3` does a quarter less than with a larger drive.
-- **Threads count as programs.** All the threads of the jobs that run together stay within the program slots. So on `cpus1` a job of 8 threads runs alone, as on a PC. Two of them on 8 logical cores wait at their barriers for threads that have no core: before this rule they did not end in 3,000 ticks, and now each takes about 330.
+- **Threads count as programs.** All the threads of the jobs that run together stay within the program slots. A job of several threads also starts only when the machine has a logical core for each of them (`OS_HEADER.THREAD_SLOTS`). So on `cpus1` a job of 8 threads runs alone, as on a PC, and on `cpus3` two run together. Four on 16 logical cores took more than 1,200 ticks each. Two of them on 8 logical cores wait at their barriers for threads that have no core: before this rule they did not end in 3,000 ticks, and now each takes about 330.
 - **The slice.** At the end of a slice a program goes on if a core is idle or another core holds the big lock. With more than 16 busy cores the switch at each slice held the lock 93% of the time.
 - **The console.** A server has no monitor cable, and its programs still write to the display device (`Game.consoleLive`).
 
-**Limits.** The kernel's work (start a job, send a result) runs in one context at a time, about 560 to 1000 cycles a job. Today's jobs keep about 8 to 10 cores busy with it. The kernel manages 1 MiB of memory: 32 programs that each want much of it wait for each other. The resident kernel of OS 4 has 8 bytes left, so a new feature needs room first.
+**Limits.** The kernel's work (start a job, send a result) runs in one context at a time, about 560 to 1000 cycles a job. Today's jobs keep about 8 to 10 cores busy with it. The kernel manages 1 MiB of memory: 32 programs that each want much of it wait for each other. The resident kernel of OS 4 has no bytes left, so a new feature needs room first.
 
 ## What a server processor earns
 
