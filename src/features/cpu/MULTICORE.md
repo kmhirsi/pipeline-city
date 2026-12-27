@@ -202,7 +202,17 @@ The pipeline is the dear part of a machine, and nobody sees the one of a machine
 
 What goes over, when the view leaves a machine: the pipelines stop to fetch, and what is in flight ends (some tens of cycles that count as usual). Then the registers, the interrupt controller and the page tables are already where they belong, in the `Core`, and the paced engine takes the pc of each thread, whether it has ended, the cycle number and the counters. When the view comes back, the pipeline takes the same four back and starts empty. Its caches hold what they held when it stopped: they keep tags, not data, so an old tag costs time and never a wrong value. Nothing jumps, because there is no second state. The worker changes the engines when the player goes to the machine (`Pacer.show`), so the first picture has the real pipeline, empty; the next tick fills it.
 
-A business with one PC never uses it. The switch is `Business.pacing`; a test compares both ways.
+A business with one PC never uses it. The switch is `Business.pacing`. `pace.long.test.ts` looks at the machines at random and checks every result; the tables below compare both ways.
+
+ms a tick, pipelines against paced, in turns of 40 ticks on a shared computer (the median):
+
+| Business              | Idle       | Busy        |
+| --------------------- | ---------- | ----------- |
+| two at 14             | 3.0 -> 2.9 | 4.6 -> 3.7  |
+| two + six at 14       | 7.3 -> 4.9 | 14.0 -> 7.4 |
+| two PCs + six servers | 7.2 -> 5.5 | 13.3 -> 9.4 |
+
+The income of the same business, paced against pipelines, over 1500 busy ticks: 0.98 ± 0.02 with eight PCs (24 seeds), 1.03 ± 0.04 with two PCs and six servers (12 seeds). With the same jobs in the same order a paced machine takes 0.97 to 1.00 of the time.
 
 A computer that is too slow for the speed runs the game slower and stays quick to answer: a call of the worker stops its ticks after 80 ms and drops the time that is left (`advance` in `worker/host.ts`).
 
