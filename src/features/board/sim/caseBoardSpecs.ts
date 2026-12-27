@@ -47,6 +47,8 @@ export interface BoardTierSpec {
   ramVrm: VrmSpec;
   /** A server's board: it goes into a rack chassis only, and takes server processors and memory with error correction only (docs/SERVER_RACK.md). */
   server?: true;
+  /** What a server's board takes for itself while it runs, W: its management controller, its chipset and the backplane of the drives. */
+  ownW?: number;
   visual: string;
 }
 
@@ -266,6 +268,7 @@ export const BOARD_TIERS: readonly BoardTierSpec[] = [
     price: 24_000,
     visual: 'board-server',
     server: true,
+    ownW: 45,
     pcieWidths: [32, 16, 16],
     slots: { 'socket-s': 2, 'heatsink-s': 2, dimm: 8, pcie: 3, tpm: 1 },
     features: { ethernetMbps: 1000, usbPorts: 0, displayPorts: 0 },

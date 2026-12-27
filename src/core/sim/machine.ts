@@ -11,6 +11,7 @@ import * as hwDevice from './hw/device';
 import { Display } from './hw/display';
 import type { Engine } from './engine';
 import { IntcHub } from './hw/intc';
+import { IdleSpin } from './spin';
 import { Prng } from './prng';
 
 export interface MachineConfig {
@@ -77,8 +78,7 @@ export class Machine {
 
   constructor(cfg: MachineConfig = {}) {
     this.ram = new Uint8Array(cfg.ramSize ?? RAM_DEFAULT_SIZE);
-    this.bus = new Bus(this.ram);
-    this.stepper = new CoreStepper(this.bus);
+    this.bus = new Bus(this.ram, this.clock);
     this.prng = new Prng(cfg.seed ?? 1);
     this.mem = cfg.mem ?? null;
     const n = cfg.cores ?? 1;
@@ -89,6 +89,7 @@ export class Machine {
       this.mem.shared = true;
     }
     this.hub = new IntcHub();
+    this.stepper = new CoreStepper(this.bus, this.hub);
     this.cores = Array.from({ length: n }, (_, k) => new Core(k, this.ram, this.hub));
     const c0 = this.coreAt(0);
     this.regs = c0.regs;
@@ -127,6 +128,8 @@ export class Machine {
 
   private readonly perCore: { pick: (c: Core) => hwDevice.Device; dev: hwDevice.Device }[];
   private readonly stepper: CoreStepper;
+  /** Counts the idle loop of a machine that is not in view. */
+  readonly spin = new IdleSpin(this);
 
   /** The bus device for one per-core unit: the unit itself on a single core, else a banked device that answers for the core being served. */
   private deviceFor(pick: (c: Core) => hwDevice.Device): hwDevice.Device {
@@ -202,6 +205,9 @@ export class Machine {
 
   /** One CPU cycle of every core (see `CoreStepper.step`). */
   stepCpu(): void {
+    if (!this.spin.runs()) {
+      return;
+    }
     this.stepper.step(this.cores, this.mem);
     if (this.second && this.mem) {
       this.second.mem.now = this.mem.now; // the two processors run on one clock
@@ -212,9 +218,7 @@ export class Machine {
   addDevice(d: hwDevice.Device): void {
     this.bus.attach(d);
     if (d.clock) {
-      this.clock.addDomain(d.name, d.clock, () => {
-        d.tick();
-      });
+      this.clock.addDomain(d.name, d.clock, hwDevice.workOf(d));
     }
   }
 
@@ -289,6 +293,7 @@ export class Machine {
   }
 
   advanceBaseTick(): void {
+    this.spin.begin();
     this.clock.advanceBaseTick();
   }
 }

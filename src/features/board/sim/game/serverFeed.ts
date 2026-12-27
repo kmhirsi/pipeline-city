@@ -2,20 +2,20 @@
 // one supply and the room's own air, so the methods say nothing for it.
 
 import { isServer, workingCpus, workingSupplies } from '..';
-import { cordedBays } from '../serverBoot';
 import type { Game } from '@/worker/game/game';
+import { fedSlots } from '../../../site/sim/machines';
 
 /**
- * The supply bays that have power: the cord is in. The room's circuits (`Business.site`, the power strip of each bay) take a bay out of this set when they
- * are dark: this is their one place in a machine.
+ * The supply bays that have power: the cord is in, and its outlet is live (features/site: a circuit, or the battery supply of the rack). This is the one place
+ * of the room's power in a machine.
  */
 export function fedBays(this: Game): ReadonlySet<string> | undefined {
-  return isServer(this.board) ? cordedBays(this.board, this.cables) : undefined;
+  return isServer(this.board) ? fedSlots(this) : undefined;
 }
 
-/** The air at the front of a server, C, or undefined for the room of a PC. The room's climate (`Business.site`) says it here. */
-export function inletC(this: Game): number | undefined {
-  return undefined;
+/** The air that goes into a machine, C: the room's. */
+export function inletC(this: Game): number {
+  return this.biz.site.climate.airC;
 }
 
 /** A server that lost its last supply is dark: the same hard power-off as the button. Call it before the parts draw. */

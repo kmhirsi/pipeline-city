@@ -5,6 +5,8 @@ import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { GearKind, RackId } from './game/site/racks';
 import type { ClientType } from '../features/network/sim/ports';
+import type { CircuitId, Outlet } from '../features/site/sim/types';
+import type { AirConOrder } from '../features/site/sim/siteCommands';
 import type { CrashReport } from './crash';
 
 export type { MachineSummary, Snapshot } from './game/game';
@@ -77,6 +79,11 @@ type Command =
   | { type: 'stopPromotion'; id: number }
   /** The router's port table: clients of this type go to the machine the message names. */
   | { type: 'setPort'; client: ClientType }
+  /** The room's power (features/site): switch the breaker of a circuit, plug a supply of the message's machine or the battery supply of a rack into another outlet, set the air conditioner. */
+  | { type: 'setBreaker'; circuit: CircuitId; on: boolean }
+  | { type: 'setFeed'; supply: number; outlet: Outlet }
+  | { type: 'setBatteryCircuit'; rack: RackId; circuit: CircuitId }
+  | ({ type: 'setAirCon' } & AirConOrder)
   /** The racks (docs/SERVER_RACK.md): buy gear and put it in one (the first free place without `unit`), move gear (a server only while it is off), sell it. */
   | { type: 'rackAdd'; kind: GearKind; rack: RackId; unit?: number | undefined }
   | { type: 'rackMove'; id: number; rack: RackId; unit?: number | undefined }

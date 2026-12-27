@@ -77,7 +77,7 @@ describe('the supplies of a server', () => {
     const g = serverRig();
     const { totalW, budgetW, supplies } = g.thermal.power;
     expect(budgetW).toBe(1000);
-    expect(supplies?.map((s) => [s.slot, s.ok, s.loadW === totalW / 2])).toStrictEqual([
+    expect(supplies?.map((s) => [s.slot, s.ok, Math.abs(s.loadW - totalW / 2) < 1e-6])).toStrictEqual([
       ['psu-bay0', true, true],
       ['psu-bay1', true, true],
     ]);

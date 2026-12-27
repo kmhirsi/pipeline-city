@@ -44,6 +44,10 @@ export function powerButton(this: Game): Result<{ powered: boolean }> {
     return { ok: true, powered: false };
   }
   const cut = this.cutReason();
+  if (cut !== null && this.biz.site.power.waiting.delete(this.id)) {
+    this.note('power', 'stays off when the power is back');
+    return { ok: true, powered: false };
+  }
   if (cut !== null) {
     return { ok: false, reason: `no power: ${cut}` };
   }

@@ -74,6 +74,10 @@ export class Display implements Device {
     this.countdown = 0;
   }
 
+  get resting(): boolean {
+    return this.queue.length === 0;
+  }
+
   tick(): void {
     if (this.queue.length === 0) {
       return;

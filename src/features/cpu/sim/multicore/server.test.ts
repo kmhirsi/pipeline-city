@@ -103,6 +103,23 @@ describe('the kernels of a server', { timeout: 120_000 }, () => {
     expect(run(parts, mix(12)).signature).toBe(run(parts, mix(12)).signature);
   });
 
+  it('idle the same whether the loop is counted or run', () => {
+    const [counted, full] = [true, false].map((on) => {
+      const g = booted({ cpu: 'cpus2', sockets: 2 });
+      g.machine.spin.on = on;
+      for (let t = 0; t < 200; t++) {
+        g.machine.advanceBaseTick();
+      }
+      const { states } = submitAll(g, [COUNTER, COUNTER, COUNTER]);
+      until(g, () => states().every((s) => s === JobState.Result));
+      const { mem, second, spin, ram, cores } = g.machine;
+      const clocks = [mem?.now, mem?.portBusy, second?.mem.now, second?.mem.portBusy];
+      return { seen: [clocks, cores.map((c) => [c.engine?.cycle, c.intc.parkedCycles]), ram], skipped: spin.skipped };
+    });
+    expect(counted?.seen).toStrictEqual(full?.seen);
+    expect(counted?.skipped).toBeGreaterThan(5000);
+  });
+
   it('run with the sticks at one processor only', () => {
     const r = run({ cpu: 'cpus1', sockets: 2, sticks: [2, 0] }, mix(8, 2));
     expect(r.texts).toStrictEqual(r.expected);

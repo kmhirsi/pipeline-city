@@ -134,18 +134,38 @@ export class GpuPort implements Device {
 
   /** The word a register reads as (0 off the map). */
   private register(reg: number): number {
-    const words = new Map<number, number>([
-      [GPU_REG.STATUS, this.status()],
-      [GPU_REG.KERNEL, this.kernel],
-      [GPU_REG.LANES, this.lanes],
-      [GPU_REG.LANES_MAX, this.cfg?.lanes ?? 0],
-      [GPU_REG.MEM_BYTES, this.cfg?.memBytes ?? 0],
-      [GPU_REG.BANKS, this.cfg?.banks ?? 0],
-      [GPU_REG.CYCLES, this.lastCycles],
-      [GPU_REG.FAULT, this.fault],
-      [GPU_REG.OWNER, this.owner],
-    ]);
-    return words.get(reg) ?? 0;
+    switch (reg) {
+      case GPU_REG.STATUS: {
+        return this.status();
+      }
+      case GPU_REG.KERNEL: {
+        return this.kernel;
+      }
+      case GPU_REG.LANES: {
+        return this.lanes;
+      }
+      case GPU_REG.LANES_MAX: {
+        return this.cfg?.lanes ?? 0;
+      }
+      case GPU_REG.MEM_BYTES: {
+        return this.cfg?.memBytes ?? 0;
+      }
+      case GPU_REG.BANKS: {
+        return this.cfg?.banks ?? 0;
+      }
+      case GPU_REG.CYCLES: {
+        return this.lastCycles;
+      }
+      case GPU_REG.FAULT: {
+        return this.fault;
+      }
+      case GPU_REG.OWNER: {
+        return this.owner;
+      }
+      default: {
+        return 0;
+      }
+    }
   }
 
   write(off: number, val: number): void {
@@ -199,6 +219,10 @@ export class GpuPort implements Device {
     this.trace = [];
     this.active = true;
     this.launches++;
+  }
+
+  get resting(): boolean {
+    return this.core === null || this.phase === 'idle';
   }
 
   tick(): void {

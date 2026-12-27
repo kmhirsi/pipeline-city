@@ -49,6 +49,8 @@ export class ThermalModel {
   /** The memory regulator live state. */
   ramVrm: thermalCoreTypes.VrmThermal = freshVrm();
   power: thermalCoreTypes.PowerReport = { totalW: 0, vrmLossW: 0, budgetW: 0, psuFactor: 1, off: true, tripped: false };
+  /** The air of the room (C): what the case takes in. The game sets it before each step (features/site). */
+  ambientC = AMBIENT_C;
   /** How much warmer the case air is than the room because of the cards (last tick), C. */
   caseRiseC = 0;
   /** The coolant of a liquid loop (C): the CPU's heat goes into it, the radiator takes it out (it sits at the room temperature with no loop). */
@@ -75,20 +77,20 @@ export class ThermalModel {
   /** Sandbox tool: every part and the VRM back to ambient with no accumulated damage, and the PSU trip cleared. */
   coolAll(): void {
     for (const st of this.devices.values()) {
-      st.tempC = AMBIENT_C;
+      st.tempC = this.ambientC;
       st.fan = 0;
       st.stress = 0;
       st.unstable = false;
       st.errProb = 0;
       st.throttle = 1;
     }
-    this.vrm = freshVrm();
-    this.ramVrm = freshVrm();
-    this.loopC = AMBIENT_C;
+    this.vrm = freshVrm(this.ambientC);
+    this.ramVrm = freshVrm(this.ambientC);
+    this.loopC = this.ambientC;
     this.loopRejectW = 0;
     this.loopFlow = 0;
-    this.loopHotC = AMBIENT_C;
-    this.loopColdC = AMBIENT_C;
+    this.loopHotC = this.ambientC;
+    this.loopColdC = this.ambientC;
     this.power = { ...this.power, tripped: false };
   }
 

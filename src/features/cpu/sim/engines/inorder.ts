@@ -21,7 +21,10 @@
 
 import { InOrderFront } from './inorderfetch';
 import { OP_ECALL } from './ops';
+import { St } from './pool';
+import { mix } from './spin';
 import { Counter, SlotKind, Stage } from './view';
+import type { SpinMark } from '@/core/sim/spin';
 
 export type { InOrderSettings } from './inorderstate';
 
@@ -50,6 +53,30 @@ export class InOrderEngine extends InOrderFront {
       this.retireEcall();
     }
     this.log();
+  }
+
+  protected override pipelineKey(key: number): number {
+    const { v, pool: p } = this;
+    let h = mix(mix(key, this.want), this.fetchStopped ? 1 : 0);
+    for (let t = 0; t < this.cores.length; t++) {
+      h = mix(h, this.missOn[t] === 0 ? 0 : 1 + (this.missWait[t] ?? 0));
+    }
+    for (let i = 0; i < 5 * this.width; i++) {
+      h = mix(mix(h, v.stageKind[i] ?? 0), v.stageCause[i] ?? 0);
+      if (v.stageKind[i] === SlotKind.Instr) {
+        const s = (v.stageId[i] ?? 0) & this.mask;
+        h = mix(
+          mix(mix(h, p.pc[s] ?? 0), p.state[s] ?? 0),
+          ((p.state[s] ?? 0) & St.Missing) === 0 ? 0 : (p.wait[s] ?? 0),
+        );
+      }
+    }
+    return h;
+  }
+
+  override spinRepeat(m: SpinMark, times: number): number {
+    this.skipTurns(times * (this.cycleNo - m.cycle));
+    return super.spinRepeat(m, times);
   }
 
   /** ecall in WB: everything older has retired (the rest of its bundle retires now) and everything younger was squashed. */

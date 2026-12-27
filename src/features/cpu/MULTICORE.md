@@ -163,10 +163,33 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 
 - **Saves**: config only. The CPU id implies its cores and threads; the OS id its behaviour. In-flight jobs restart from the start. No new save field is expected; if one is needed, bump the version with a migration.
 - **Fast model and calibration**: the CPU id is in the hardware config hash, so the key already changes. Measurements are per job, all threads included.
-- **Worker cost**: n cores is about n times the step cost of one. Only the focused machine runs detailed (ARCHITECTURE "Fidelity tiers"); measure with `src/features/sandbox/sim/speed.ts` before shipping 4 cores.
+- **Worker cost**: see "What a machine costs" below.
 - **Snapshot**: a summary per logical core for every core (running, parked, in the kernel; its context; IPC; stall cause), detailed pipeline state only for the core the die view focuses (`c<k>.` hover ids exist).
 - **Render and UI** (after the sim): live state per tile, thread tints, the shared L2 cell tinted by the core that touched it last, an invalidation as a short flash from tile to tile, parked tiles dimmed; a core selector in the trace panel.
 - **Tests**: single-core and single-thread goldens unchanged (the `MemSystem` split and the thread support must not move a cycle); atomics against the reference on every engine; a multicore CPU under `os1` behaves as its core 0 alone; `hpc` programs equal the reference under several interleavings and every engine; determinism per seed with 2 and 4 cores, with and without threads; coherence counters on a false-sharing program; switch-on-miss hiding a miss; `os2` running two jobs on a Duo; `os3` and `os4` running 8 programs on 4 cores; the VRM table in `vrm.test.ts`.
+
+### What a machine costs
+
+`npm run bench:fleet` (about a minute; `-- <part of a row's name>` for one row) prints the ms of a tick for one PC at level 1, 7 and 14, two at 14, and two with six more, idle and busy. Only the work that changes something is run:
+
+- **A device with nothing to do rests** (`Device.resting`): the clock counts its ticks and does not call it, until the CPU writes to it (`core/sim/hw/clock.ts`). A device that is new says when it rests, or it is called at each tick.
+- **A parked core rests** until an interrupt controller changes (`IntcHub.version`, `core/sim/machineStep.ts`).
+- **The idle loop of a machine out of view is counted** (`core/sim/spin.ts`). The kernel polls some 1300 cycles a tick. The machine runs two rounds of the loop; if they are the same cycle for cycle and only counts moved, it adds the rounds that are left to the counts. A new field in an engine that decides what it does next goes into the engine's `pipelineKey`; `spin.test.ts` and the heavy `idleLoop.test.ts` compare with the full run. A CPU without a second-level cache runs its loop in full: the loop goes to the memory sticks, whose refresh depends on the time.
+
+Before and after these three, in ms a tick (the mean of two runs of each, in turn, on a shared computer; six PCs stand in for six servers):
+
+| Business        | Idle, before | Idle, after | Busy, before | Busy, after | Busy, one core at 64x |
+| --------------- | -----------: | ----------: | -----------: | ----------: | --------------------: |
+| level 1         |         0.23 |        0.26 |         0.18 |        0.11 |              2% -> 1% |
+| level 7         |          1.6 |         0.8 |         0.56 |        0.44 |              8% -> 7% |
+| level 14 cpu5s  |          2.2 |         1.3 |          4.0 |         2.1 |            33% -> 19% |
+| level 14 cpu5h  |          4.3 |         1.8 |          3.5 |         2.8 |            29% -> 25% |
+| two at 14       |          7.4 |         2.0 |          9.6 |         2.7 |            69% -> 24% |
+| two + six at 14 |         22.9 |         4.0 |         22.9 |         8.5 |           154% -> 61% |
+
+The results are the same bit for bit. Only the instruction ids of a machine that was out of view differ from a full run.
+
+A computer that is too slow for the speed runs the game slower and stays quick to answer: a call of the worker stops its ticks after 80 ms and drops the time that is left (`advance` in `worker/host.ts`).
 
 ## 11. Task split (for owner approval)
 

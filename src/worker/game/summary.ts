@@ -4,6 +4,7 @@
 import { deviceSpec } from '../../features/board/sim';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
+import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
@@ -57,7 +58,7 @@ function warningsOf(g: Game): MachineWarning[] {
   if (g.networkLinked && g.lan !== null && !g.linkUsable && g.link.reason !== null) {
     out.push({ kind: 'link', text: g.link.reason });
   }
-  return [...out, ...partWarnings(g)];
+  return [...out, ...siteWarnings(g), ...partWarnings(g)];
 }
 
 function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {

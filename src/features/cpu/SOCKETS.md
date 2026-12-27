@@ -6,9 +6,9 @@ Status: built, for the server of [`docs/SERVER_RACK.md`](../../../docs/SERVER_RA
 
 | Part    | Name    | Cores | Threads | Clock (base, top) | Shared cache | Idle, load  | Price   | Level |
 | ------- | ------- | ----- | ------- | ----------------- | ------------ | ----------- | ------- | ----- |
-| `cpus1` | Tiny-S4 | 4     | 8       | 2.6, 3            | 128 lines    | 12 W, 105 W | $30,000 | 14    |
-| `cpus2` | Tiny-S6 | 6     | 12      | 2.4, 2.8          | 256 lines    | 16 W, 135 W | $33,500 | 15    |
-| `cpus3` | Tiny-S8 | 8     | 16      | 2.2, 2.6          | 256 lines    | 20 W, 165 W | $37,000 | 16    |
+| `cpus1` | Tiny-S4 | 4     | 8       | 2.5, 3            | 128 lines    | 20 W, 95 W  | $30,000 | 14    |
+| `cpus2` | Tiny-S6 | 6     | 12      | 2.4, 2.8          | 256 lines    | 26 W, 130 W | $33,500 | 15    |
+| `cpus3` | Tiny-S8 | 8     | 16      | 2.2, 2.6          | 256 lines    | 32 W, 165 W | $37,000 | 16    |
 
 - The cores are the in-order cores of `cpu5s`: small, and two threads take turns on a miss.
 - Each has four memory channels and takes error-corrected sticks only.

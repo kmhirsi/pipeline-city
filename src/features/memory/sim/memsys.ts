@@ -93,6 +93,13 @@ export class MemSystem {
     this.cores.length = 0;
   }
 
+  /** `cycles` went by in which the cores found all they asked for in the caches; `lookups` of them were in the L2. */
+  skip(cycles: number, lookups: number): void {
+    this.now += cycles;
+    this.portFree += cycles;
+    this.portBusy += lookups;
+  }
+
   /** Drop every L2 line. */
   invalidate(): void {
     this.l2?.invalidate();

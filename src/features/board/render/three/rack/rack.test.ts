@@ -6,8 +6,10 @@ import { must } from '@/core/render/must';
 import { isMesh } from '@/core/render/three/nodes';
 import { RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { quietCanvas } from '../testutil';
-import { EARS, HOLE, HOLES, PULL, RACK_UNITS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
+import { CHASSIS, EARS, HOLE, HOLES, RACKS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
+import { shutPose } from './poses';
 import { Rack } from './rack';
+import { runningState } from './state';
 
 quietCanvas();
 
@@ -23,15 +25,6 @@ const r = new Rack(),
   insideAtFirst = r.servers.map((s) => s.inside),
   lower = must(r.servers[0], 'the lower server'),
   upper = must(r.servers[1], 'the upper server');
-r.pull(1, 1, true);
-r.pull(1, 0);
-afterEach(() => {
-  r.pull(1, 0);
-  r.see(camAt(mm(520)), 1080);
-});
-afterAll(() => {
-  r.dispose();
-});
 
 const boxOf = (o: three.Object3D): Box3 => new Box3().setFromObject(o);
 const vertices = (m: three.Mesh): number => m.geometry.index?.count ?? m.geometry.getAttribute('position').count;
@@ -46,19 +39,34 @@ const drawn = () => {
   return { draws: all.length, vertices: all.reduce((n, m) => n + vertices(m), 0) };
 };
 
+r.see(camAt(60_000), 1080);
+const shutFar = drawn();
+r.pull(1, 1, true);
+r.pull(1, 0);
+r.see(camAt(60_000), 1080);
+const openedFar = drawn();
+afterEach(() => {
+  r.pull(1, 0);
+  r.see(camAt(mm(520)), 1080);
+});
+afterAll(() => {
+  r.dispose();
+});
+
 describe('the rack in its place', () => {
   it('fits RACK_SPOT', () => {
     const size = boxOf(r.root).getSize(new Vector3());
     expect(size.x).toBeLessThanOrEqual(RACK_SPOT.w);
-    expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0);
+    // (behind it, the cable arms in the room to the wall)
+    expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0 + mm(80));
     expect(size.y).toBeLessThanOrEqual(RACK_SPOT.h);
-    expect(size.y).toBeCloseTo(mm(rackHeight(RACK_UNITS)), 0);
+    expect(size.y).toBeCloseTo(mm(rackHeight(RACKS.half.units)), 0);
   });
 
-  it('stands on the floor, its back at its origin', () => {
+  it('stands on the floor, its cable arms no more than 80 mm behind its back', () => {
     const box = boxOf(r.root);
     expect(box.min.y).toBeCloseTo(0, 0);
-    expect(box.min.z).toBeGreaterThanOrEqual(-1);
+    expect(box.min.z).toBeGreaterThanOrEqual(-mm(80));
   });
 
   it('has the 19 inch standard: three holes a unit, 465 mm across, plates of 482.6 mm', () => {
@@ -86,10 +94,10 @@ describe('the rack in its place', () => {
 });
 
 describe('a server on its rails', () => {
-  it('comes out by PULL, its slide half the way, and goes back', () => {
+  it('comes out as far as its chassis says, its slide half the way, and goes back', () => {
     const { z } = upper.root.position;
     r.pull(1, 1);
-    expect(upper.root.position.z - z).toBeCloseTo(mm(PULL), 3);
+    expect(upper.root.position.z - z).toBeCloseTo(mm(CHASSIS.short.pull), 3);
     expect(lower.root.position.z).toBe(z);
     r.pull(1, 0);
     expect(upper.root.position.z).toBe(z);
@@ -99,38 +107,123 @@ describe('a server on its rails', () => {
     expect(insideAtFirst).toStrictEqual([null, null]);
     r.pull(1, 1, true);
     expect(upper.lid.visible).toBe(false);
-    expect(upper.inside?.visible).toBe(true);
+    expect(upper.inside?.shell.visible).toBe(true);
     expect(lower.inside).toBeNull();
     r.pull(1, 0);
     expect(upper.lid.visible).toBe(true);
-    expect(upper.inside?.visible).toBe(false);
+    expect(upper.inside?.shell.visible).toBe(false);
   });
 
   it('keeps its inside under its lid', () => {
     r.pull(1, 0, true);
     const shell = boxOf(upper.root),
-      inside = boxOf(must(upper.inside, 'the inside'));
+      inside = boxOf(must(upper.inside, 'the inside').shell);
     expect(inside.max.y).toBeLessThanOrEqual(upper.root.position.y + mm(SERVER.h - SERVER.sheet));
     expect(shell.containsBox(inside)).toBe(true);
   });
 
   it('turns its fans while it runs', () => {
     r.pull(1, 0, true);
-    const { rotors } = upper;
+    const { rotors: all } = upper,
+      rotors = all.filter((o) => o.userData['spin'] === true);
     r.run(1);
     const at = rotors.map((o) => o.rotation.z);
     r.run(1.02);
-    expect(rotors).toHaveLength(5);
+    // (five in the wall, one in each supply)
+    expect(rotors).toHaveLength(7);
     expect(rotors.map((o) => o.rotation.z)).not.toStrictEqual(at);
   });
 });
 
+/** A named part of the upper server. */
+const named = (name: string): three.Object3D => must(upper.root.getObjectByName(name), name);
+/** The upper server shows an overlay for a second. */
+const show = (overlay: 'none' | 'power' | 'air'): void => {
+  r.show(1, { ...runningState(), overlay });
+  for (let k = 0; k < 10; k++) {
+    r.frame(0.1);
+  }
+  r.see(camAt(mm(900)), 1080);
+};
+/** How many overlays draw. */
+const lit = (): number => named('server overlay').children.filter((o) => o.visible).length;
+
+/** How each mesh of the upper server lies in what it moves with: the nearest of the server's anchors over it. */
+const lies = (): Map<three.Object3D, number[]> => {
+  const anchors = new Set(upper.anchors),
+    turning = new Set(upper.rotors),
+    out = new Map<three.Object3D, number[]>();
+  upper.root.updateMatrixWorld(true);
+  const visit = (o: three.Object3D, over: three.Object3D): void => {
+    const own = anchors.has(o) ? o : over;
+    if (isMesh(o) && o.userData['standIn'] !== true) {
+      out.set(o, relative(o, own));
+    }
+    for (const c of o.children.filter((x) => !turning.has(x))) {
+      visit(c, own);
+    }
+  };
+  visit(upper.root, upper.root);
+  return out;
+};
+/** The place of `o` in the frame of `over`, to a hundredth. */
+function relative(o: three.Object3D, over: three.Object3D): number[] {
+  const m = over.matrixWorld.clone().invert().multiply(o.matrixWorld);
+  return m.elements.map((v) => Math.round(v * 100) / 100 + 0);
+}
+
+describe('the state of a server', () => {
+  it('moves nothing by itself that the stand-ins do not know of', () => {
+    r.pull(1, 1, true);
+    const before = lies(),
+      parts = ['heatsink', 'plate', 'cpu', 'dimm', 'fan', 'caddy', 'psu', 'card'] as const,
+      out = Object.fromEntries(parts.map((p) => [p, upper.at[p].map(() => 0.6)]));
+    r.pose(1, { guide: 0.6, riser: 0.6, ...out });
+    const after = lies(),
+      strays = [...before.keys()].filter((o) => String(after.get(o)) !== String(before.get(o)));
+    expect(before.size).toBeGreaterThan(100);
+    expect(strays.map((o) => o.name)).toStrictEqual([]);
+    r.pose(1, shutPose());
+  });
+
+  it('draws one overlay at a time over an open server, and none when it goes', () => {
+    r.pull(1, 1, true);
+    show('power');
+    expect(lit()).toBe(1);
+    show('air');
+    expect(lit()).toBe(1);
+    show('none');
+    expect(lit()).toBe(0);
+  });
+
+  it('opens a supply only from near', () => {
+    r.pull(1, 1, true);
+    r.see(camAt(mm(3000)), 1080);
+    const supply = named('server supply 1'),
+      lid = must(supply.getObjectByName('server supply lid'), 'its lid'),
+      parts = must(lid.parent, 'its body').children.length;
+    expect(lid.visible).toBe(true);
+    const cam = camAt(0);
+    cam.position.copy(supply.getWorldPosition(new Vector3())).add(new Vector3(mm(37), mm(120), -mm(90)));
+    r.see(cam, 1080);
+    expect(lid.visible).toBe(false);
+    expect(lid.parent?.children).toHaveLength(parts + 1);
+    r.see(camAt(mm(3000)), 1080);
+    expect(lid.visible).toBe(true);
+  });
+});
+
 describe('the rack from afar', () => {
-  it('draws within its budget in the room view: 60 draws, 150,000 vertices', () => {
+  it('draws within its budget in the room view: 35 draws and 105,000 vertices, 60 and 150,000 once a server was open, 66 once it showed an overlay', () => {
     const near = drawn();
     r.see(camAt(60_000), 1080);
     const far = drawn();
-    expect(far.draws).toBeLessThanOrEqual(60);
+    expect(shutFar.draws).toBeLessThanOrEqual(35);
+    expect(shutFar.vertices).toBeLessThanOrEqual(105_000);
+    expect(openedFar.draws).toBeLessThanOrEqual(60);
+    expect(openedFar.vertices).toBeLessThanOrEqual(150_000);
+    // (a part that glowed has its own materials from then on)
+    expect(far.draws).toBeLessThanOrEqual(66);
     expect(far.vertices).toBeLessThanOrEqual(150_000);
     expect(far.draws).toBeLessThan(near.draws);
   });
