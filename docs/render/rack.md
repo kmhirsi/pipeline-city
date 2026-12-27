@@ -165,7 +165,7 @@ The five overlays of the game show on every rack, by the PC's own meshes. How ne
 
 - **The light** (`lens/light.ts`): the power leads and the network leads are the lines of `PowerFlows` and `NetFlows` along their real ways (`wires.ts`). A shut server and each device of the gear has a plate on its face (`plates.ts`), with a thin edge, so that the face still shows. The air goes in at the front and out at the rear (`breath.ts`).
 - **The words** (`lens/words.ts`, pure) are those of the PC's overlays. A dead supply, a dead fan, a cord with no power or a cable that is out is in the colour of a warning.
-- **The Status overlay** has no light: the tag of the server in view hangs over its rack (`ui/status/statusView.ts`), and each other device has a word.
+- **The Status overlay** has no light: the tag of the server in view hangs over its rack (`ui/status/statusView.ts`), and each device has a word at the rack. From across the room the marks stand for the others.
 - When the eye is at the rack of the server in view, the PC's own overlays say no words and shine through nothing (`aside`).
 
 Inside a server whose lid is off:

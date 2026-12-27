@@ -82,7 +82,7 @@ describe('the word of a rack from afar', () => {
       'HALF RACK · 37°C',
       'HALF RACK · 800 Mbit/s',
       'HALF RACK · 75% BUSY',
-      'HALF RACK · 2 OF 2 RUN',
+      undefined,
     ]);
   });
 

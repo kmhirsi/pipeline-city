@@ -17,7 +17,7 @@ import type * as wordsTypes from './words';
 
 const NONE: ReadonlySet<string> = new Set();
 /** The plate of a device: a thin edge and a breath of light, so what it is still shows under it. */
-const LOOK = { fill: 0.04, edge: 0.035 };
+const LOOK = { fill: 0.04, edge: 0.035, idle: 0.1 };
 
 /** Each value above nothing is lit. */
 const lit = (a: readonly number[]): Uint8Array => Uint8Array.from(a, (v) => (v > 0 ? 1 : 0));

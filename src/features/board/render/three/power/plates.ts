@@ -8,18 +8,20 @@ const noPick = (): void => {
   // nothing to hit
 };
 
-/** How much light lies over the whole of a plate, and how wide its bright edge is (a part of its half height). */
+/** How much light lies over the whole of a plate, how wide its bright edge is (a part of its half height). */
 export interface PlateLook {
   fill: number;
   edge: number;
+  /** How bright the outline is while nothing passes. */
+  idle: number;
 }
-const PLATE_LOOK: PlateLook = { fill: 1, edge: 0.1 };
+const PLATE_LOOK: PlateLook = { fill: 1, edge: 0.1, idle: 0.45 };
 
 /** The plates' material: with `depthTest` a part in front hides a plate, without it the plate shows through everything. */
 function nodeMaterial(
   depthTest: boolean,
   strength: number,
-  { clock, fill, edge }: PlateLook & { clock: { value: number } },
+  { clock, fill, edge, idle }: PlateLook & { clock: { value: number } },
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: NODE_VERT,
@@ -30,7 +32,13 @@ function nodeMaterial(
     blending: THREE.AdditiveBlending,
     toneMapped: false,
     side: THREE.DoubleSide,
-    uniforms: { uClock: clock, uStrength: { value: strength }, uFill: { value: fill }, uEdge: { value: edge } },
+    uniforms: {
+      uClock: clock,
+      uStrength: { value: strength },
+      uFill: { value: fill },
+      uEdge: { value: edge },
+      uIdle: { value: idle },
+    },
   });
 }
 
@@ -51,7 +59,7 @@ export class Nodes {
   private readonly attr: THREE.InstancedBufferAttribute;
   private readonly n: number;
 
-  constructor(shape: PowerShape, { fill, edge }: PlateLook = PLATE_LOOK) {
+  constructor(shape: PowerShape, { fill, edge, idle }: PlateLook = PLATE_LOOK) {
     const n = shape.nodes.length,
       at = new Float32Array(3 * n),
       ex = new Float32Array(3 * n),
@@ -74,13 +82,13 @@ export class Nodes {
     this.attr = new THREE.InstancedBufferAttribute(this.look, 4);
     this.geo.setAttribute('iLook', this.attr);
     this.geo.instanceCount = n;
-    this.mat = nodeMaterial(true, STRENGTH, { clock: this.clock, fill, edge });
+    this.mat = nodeMaterial(true, STRENGTH, { clock: this.clock, fill, edge, idle });
     this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1001;
     this.mesh.raycast = noPick;
     this.mesh.visible = n > 0;
-    this.hiddenMat = nodeMaterial(false, STRENGTH * HIDDEN_PLATE, { clock: this.clock, fill, edge });
+    this.hiddenMat = nodeMaterial(false, STRENGTH * HIDDEN_PLATE, { clock: this.clock, fill, edge, idle });
     this.hidden = new THREE.Mesh(this.geo, this.hiddenMat);
     const { hidden } = this;
     hidden.frustumCulled = false;

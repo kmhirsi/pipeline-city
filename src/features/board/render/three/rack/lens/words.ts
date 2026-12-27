@@ -164,9 +164,10 @@ export function totalOf(mode: LensMode, now: RackNow): Word | null {
         word('rack', [name, `${Math.round((100 * on.reduce((n, s) => n + s.load, 0)) / on.length)}% BUSY`], {
           tone: 'net',
         }),
-      status: (): Word => word('rack', [name, `${on.length} OF ${servers.length} RUN`], { tone: 'dim' }),
+      status: null,
     }[mode];
-  if (servers.length === 0 && !now.power.switch) {
+  // (in the Status overlay the marks and the tag of the server in view stand for the rack)
+  if (!value || (servers.length === 0 && !now.power.switch)) {
     return null;
   } else if (alarm.length > 0) {
     return bad('rack', name, alarm.length === 1 ? (alarm[0]?.text ?? '') : `${alarm.length} PROBLEMS`);

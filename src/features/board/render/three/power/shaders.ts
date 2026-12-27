@@ -141,7 +141,7 @@ void main() {
 }`;
 
 export const NODE_FRAG = /* glsl */ `
-uniform float uClock, uStrength, uFill, uEdge;
+uniform float uClock, uStrength, uFill, uEdge, uIdle;
 varying vec2 vLocal, vHalf;
 varying float vRole, vLevel, vState, vRound, vSeed;
 ${powerscale.powerGlsl()}
@@ -165,7 +165,7 @@ void main() {
   } else if (vState < 0.5) {
     // nothing passes: a dim outline
     col = tint(vRole, 0.0);
-    a = edge * 0.45 + fill * 0.06;
+    a = edge * uIdle + fill * 0.06;
   } else {
     float lv = max(vLevel, vRole > 2.5 ? 0.0 : 0.2), breathe = 0.86 + 0.14 * sin(uClock * 2.4 + vSeed * 6.2831853);
     col = tint(vRole, lv) * (0.9 + 0.5 * lv);

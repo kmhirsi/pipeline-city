@@ -94,10 +94,10 @@ function tile(c: Ctx, t: tileTypes.HomeTile, i: number): void {
   TILE_ICONS[t.app](c);
   c.restore();
   c.fillStyle = t.open ? INK : MUTE;
-  c.font = `600 68px ${COND}`;
-  c.fillText(t.name, left, y + 256);
-  c.fillStyle = t.open ? ACCENT : MUTE;
   c.font = `600 62px ${COND}`;
+  c.fillText(t.name, left, y + 256, w - 2 * pad);
+  c.fillStyle = t.open ? ACCENT : MUTE;
+  c.font = `600 58px ${COND}`;
   c.fillText(t.figure, left, y + 348, w - 2 * pad);
   c.fillStyle = MUTE;
   c.font = `500 34px ${SANS}`;
