@@ -1,8 +1,9 @@
 // HUD level bar model (docs/PROGRESSION.md "UI the level system needs"). Pure: no DOM, no signals.
 
-import type { Snapshot } from '@/worker/game/game';
+import type { MachineSummary, Snapshot } from '@/worker/game/game';
 import { fmtNum } from '@/core/ui/logic';
 import * as goals from './leveluiGoal';
+import { projectGoal } from './leveluiProjects';
 
 export interface LevelBarModel {
   level: number;
@@ -23,8 +24,8 @@ export interface LevelBarModel {
 /** Whole client-base points for display (the score is fractional). */
 const pts = (n: number): number => Math.floor(n + 1e-9);
 
-/** What the HUD bar shows. Pure: every number comes from `Snapshot.level`. */
-export function levelBar(s: Snapshot): LevelBarModel {
+/** What the HUD bar shows. Pure: every number comes from `Snapshot.level`. `machines`: the account of each one, for the goal. */
+export function levelBar(s: Snapshot, machines: readonly MachineSummary[] = []): LevelBarModel {
   const l = s.level;
   const atMax = l.next === null;
   if (l.sandbox) {
@@ -55,7 +56,8 @@ export function levelBar(s: Snapshot): LevelBarModel {
     lines.push(`Next level unlocks: ${nextNames.join(', ')}${more}.`);
   }
   lines.push('Click for all the levels.');
-  const goal = goals.pcGoal(s) ?? goals.rackGoal(s) ?? goals.levelGoal(l, pts(l.clientBase));
+  const goal =
+    projectGoal(s, machines) ?? goals.pcGoal(s) ?? goals.rackGoal(s) ?? goals.levelGoal(l, pts(l.clientBase));
   return { level: l.level, name: l.name, sandbox: false, atMax, pct, label, goal, tooltip: lines.join(' ') };
 }
 

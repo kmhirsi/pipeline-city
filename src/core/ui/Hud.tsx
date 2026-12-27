@@ -4,6 +4,7 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
+import { machinesView } from '../../app/machinesView';
 import { leaving, played } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
@@ -122,7 +123,7 @@ function centreTab(s: Snap) {
   }
   return (
     <div class={`hud-side hud-center k-plate ${lit('level')}`} data-hud="level">
-      <LevelBar s={s} />
+      <LevelBar s={s} machines={machinesView.value.machines} />
     </div>
   );
 }

@@ -37,7 +37,7 @@ Web clients read from the OS drive: its limit (`DISK_NET_MBPS`) goes up by the s
 
 All the numbers are in `src/features/board/sim/serverWear.ts`; `game/serverCare.ts` runs them. **The rate is one number: `MEAN_TICKS`** (28,800 ticks with power: 8 hours of game time, 2 hours at 1x).
 
-- Each server has one clock with its own random stream, from its seed. The wait is half of the mean to one and a half of it. So nothing happens in the first hour at 1x.
+- Each server has one clock with its own random stream, from its seed. The wait is half of the mean to one and a half of it. Only the first wait of the first server is shorter (`FIRST_WAIT`, 40 to 55 minutes at 1x): the player sees the first sign at about minute 90 to 110 of levels 12 to 18, before the room is full.
 - One part at a time. The clock stands still while a part wears out, and no drive is chosen while a set has no protection. More drives do not mean more events: the kind comes first (drive 3, fan 2, supply 2, memory 1 of 8).
 - From the first sign to the end it takes `WARN_TICKS` (30 minutes at 1x with power). `InstalledDevice.worn` goes from 0 to 1. The part works until then, and it says so:
 

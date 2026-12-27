@@ -10,8 +10,10 @@ type InstalledDevice = boards.InstalledDevice;
 
 /** THE RATE: on average this many ticks with power pass before one more part of a server starts to wear out (8 hours of game time, 2 hours at 1x). */
 const MEAN_TICKS = 28_800;
-/** The wait is this share of it at least, and as much over 1 at most: never in the first hour at 1x, and never two close together. */
+/** The wait is this share of it at least, and as much over 1 at most: never two close together. */
 const LEAST = 0.5;
+/** The first wait of the first server: 40 to 55 minutes at 1x. Who builds the rack early sees the first sign before the room is full. */
+const FIRST_WAIT = { least: 9600, most: 13_200 };
 /** From the first sign to the end, ticks with power (30 minutes at 1x). */
 export const WARN_TICKS = 7200;
 
@@ -38,9 +40,11 @@ function wait(rng: Prng): number {
   return Math.round(MEAN_TICKS * (LEAST + (2 - 2 * LEAST) * rng.next()));
 }
 
-export function wearClock(seed: number): WearClock {
-  const rng = new Prng(seed);
-  return { left: wait(rng), rng: rng.getState() };
+/** The clock of a new server. `first`: of the first one of the business, whose player has to see one time what wear is. */
+export function wearClock(seed: number, first = false): WearClock {
+  const rng = new Prng(seed),
+    left = first ? Math.round(FIRST_WAIT.least + (FIRST_WAIT.most - FIRST_WAIT.least) * rng.next()) : wait(rng);
+  return { left, rng: rng.getState() };
 }
 
 export const wearsOut = (d: InstalledDevice): boolean => CHANCES[deviceSpec(d).kind] !== undefined;

@@ -1,5 +1,6 @@
 // What the machine offers to jobs, and whether a class's needs are met.
 
+import { specsOfKind } from '../../board/sim/specs';
 import { ispByTier } from '../../network/sim';
 import type { Need } from './levelsClasses';
 
@@ -48,8 +49,15 @@ const SIMPLE_NEED: Record<string, { short: string; long: string }> = {
   ecc: { short: 'ECC', long: 'ECC RAM' },
   gpu: { short: 'GPU', long: 'a GPU' },
   npu: { short: 'NPU', long: 'an NPU' },
-  cores: { short: 'CORES', long: 'a multicore CPU' },
 };
+
+/** A threaded job needs a processor that runs all its threads at once: the phrase names the ones for a PC. */
+export function describeThreads(min: number): { short: string; long: string } {
+  const names = specsOfKind('cpu')
+    .filter((s) => (s.cores ?? 1) * (s.threads ?? 1) >= min)
+    .map((s) => s.name.split(' (')[0]);
+  return { short: `${min} THREADS`, long: `a processor with ${min} threads (${names.join(', ')} or a server's)` };
+}
 
 function describeStorage(n: Extract<Need, { kind: 'storage' }>): { short: string; long: string } {
   if (n.minTier >= 1) {
@@ -96,6 +104,12 @@ export function describeNeed(n: Need): { short: string; long: string } {
   }
   if (n.kind === 'fs') {
     return describeFs(n);
+  }
+  if (n.kind === 'cores') {
+    return describeThreads(n.min);
+  }
+  if (n.kind === 'os' && n.min >= 4) {
+    return { short: 'OS 4', long: 'Multicore OS 4.0' };
   }
   return SIMPLE_NEED[n.kind] ?? { short: n.kind, long: n.kind };
 }

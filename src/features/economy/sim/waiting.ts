@@ -63,8 +63,8 @@ function longestOf(g: Game, keys: readonly Key[], machine: string | null): LongW
 /** The client of this machine who waits the longest. */
 export const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
 
-/** The client of the whole business who waits the longest. */
-export function longWait(g: Game): LongWait | null {
+/** The client who waits the longest for a machine to take his job. */
+function longWaitOutside(g: Game): LongWait | null {
   // Jobs no machine can run are left out: they cost reputation once, when they expire, not also while they wait.
   const canRun = runnableHere(g);
   // Retired USB keys (docs/NETWORK.md "Retired keys") are left out too: the client went online.
@@ -72,7 +72,12 @@ export function longWait(g: Game): LongWait | null {
     ...g.tray.waiting().filter((k) => !k.retired && canRun.key(k)),
     ...g.offersQ.waiting().filter((k) => canRun.offer(k)),
   ];
-  let longest = longestOf(g, free, null);
+  return longestOf(g, free, null);
+}
+
+/** The client of the whole business who waits the longest. */
+export function longWait(g: Game): LongWait | null {
+  let longest = longWaitOutside(g);
   for (const m of g.biz.machines) {
     const wait = longWaitAt(m);
     if (wait !== null && wait.ticks > (longest?.ticks ?? 0)) {
@@ -82,10 +87,20 @@ export function longWait(g: Game): LongWait | null {
   return longest;
 }
 
+/**
+ * The wait that the town sees, if it is worse than the average turnaround. From `longJobLevel` on it is the mean of the machines, each with its longest wait: one
+ * late client among twenty servers costs a twentieth, not all of the reputation. A job that no machine has taken counts for each of them.
+ */
+function seenWait(g: Game): number {
+  const usual = g.avgTurnaround,
+    outside = Math.max(usual, longWaitOutside(g)?.ticks ?? 0),
+    waits = g.biz.machines.map((m) => Math.max(outside, longWaitAt(m)?.ticks ?? 0));
+  return g.level >= g.cfg.longJobLevel ? waits.reduce((sum, w) => sum + w, 0) / waits.length : Math.max(...waits);
+}
+
 /** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
 export function serviceTurnaround(this: Game): number {
-  const longest = this.progress.poweredOn ? (longWait(this)?.ticks ?? 0) : 0;
-  return repCause.friendTicks(this, Math.max(this.avgTurnaround, longest));
+  return repCause.friendTicks(this, this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
 }
 
 /** So many times the wait that is fine, and a machine says that its clients wait too long: this wait alone brings the reputation under 0.6. */

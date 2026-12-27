@@ -35,6 +35,8 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **The age of a long job** (`economy/sim/waiting.ts`): from level 14 (`longJobLevel`) its own time (`longJobTicks`) does not count in the age, as it does not at the delivery. Before this rule a Compute job that ran exactly on time counted as a client who waits, for 72 % of the time at level 14. Under level 14 nothing changed.
 
+**One late client among many machines** (`seenWait` in `waiting.ts`): from level 14 the age is the mean of the machines, each with the longest wait of its own clients (at least the average). A job that no machine has taken counts for all of them. Before this rule one Compute job on one server of ten held the reputation of the whole room at 0.4, and more servers made it worse. Under level 14 the longest wait counts alone, as before the rack.
+
 **The first clients are friends** (`friendlyLevel` 4, `friendTicks` in `repCause.ts`): up to level 4 no wait counts as longer than the target, so the reputation does not fall under 1. The tutorial stops the PC many times to fit parts; without this rule it ended at reputation 0.4 and the player waited for clients. From level 5 a slow shop pays for it.
 
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
@@ -120,7 +122,22 @@ The factors are against level 3 and multiply. The instructions are the largest: 
   - **Measured** from one saved game at level 11 (OS 1, mean of 8 seeds, 40 minutes at 1x, the level free to rise to 12 or 13; dollars a minute, and the mean reputation): one good PC 1,688 (0.64). With PC 2 from its kit, a drive and an OS: web 2,184 (0.66), web and data 2,439 (0.64), everyday 2,623 (0.67), everyday and web 2,884 (0.65). So the guide says to send everyday first: 1.55 times the income of one PC. `secondPc.long.test.ts` holds it over 1.3 (the mean of three seeds: one run is mostly luck).
   - **Since Calculation is a type of its own** (it was a part of Everyday), Everyday is a smaller group. Measured at a fixed level 11 (8 seeds, 67 minutes): Everyday 1.53 times the income of one PC, Everyday and Calculation 1.63 (the old Everyday: 1.65), Everyday and Data 1.42. The guide still says to send Everyday first.
   - **The rule before** made all types come twice as often. The income was the same (everyday 2,724, everyday and web 2,885), but PC 1 got twice the clients of the types it kept, they waited, and the reputation fell for the whole business (0.53 and 0.54). No way to share the types out that was tried brought it back (0.49 to 0.54).
-- **First server rack (`rack1`): $120,000, opens at level 14.** The half rack with its first server and the parts to build it; what comes after it is in `docs/SERVER_RACK.md` "What the shop sells". It was $175,000: the played campaigns then had 50 minutes with two PCs before it came. After it `payMul` is flat, so the income stays where the machines put it.
+- **First server rack (`rack1`): $150,000, opens at level 14.** The half rack with its first server and the parts to build it; what comes after it is in `docs/SERVER_RACK.md` "What the shop sells". It was $175,000: the played campaigns then had 50 minutes with two PCs before it came. After it `payMul` is flat, so the income stays where the machines put it.
+
+### From level 14 to the half rack
+
+A player who saved for the half rack saw 40 minutes of flat income, while small projects would have doubled it. So from level 14 the goal line leads through them (`leveluiProjects.ts`), one after the other, until the half rack can be bought. Income at level 14 with no campaign, 4 seeds, dollars a minute of play:
+
+| Step                                                     | It costs | Income after it |
+| -------------------------------------------------------- | -------- | --------------- |
+| one PC with `cpu4` and OS 2                              |          | $3,200          |
+| eight threads: `cpu5s` and OS 4 (it can do Compute jobs) | $57,000  | $8,800          |
+| a second PC of the middle class                          | $65,000  | $10,600         |
+| the load balancer, which shares the clients between them | $6,000   | $14,900         |
+| eight threads for the other PC too                       | $57,000  | $20,000         |
+| a campaign for Compute on top of it                      |          | $23,100         |
+
+The goal line knows what each PC lacks for a Compute job (`MachineSummary.lacks`), so a player who took another way sees only the steps that are left.
 
 **When OS 2 and OS 4 are repaired:** today they slow a job, so the runs use OS 1. A repaired OS finishes more jobs a minute, and the pay per job stays. Then run `jobTicks.test.ts` again, and check the prices from level 8.
 
