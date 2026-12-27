@@ -1,31 +1,22 @@
 // What the tests of the keys in the room share (`keys.test.ts`): a room with only its heap, a game step by step, and what they read off it.
-import { Group, InstancedMesh, Mesh } from 'three';
+import { Vector3 } from 'three';
 import { key as keySnap } from '@/core/ui/testdata';
 import { DESK_Y } from '@/features/board/render/layout/layout';
-import { keyGeos, keyMats, slotPose } from './heap';
-import { HEAP_MAX, heapSlots } from './heapslots';
+import { makeHeap } from './heap';
+import { deskPlace } from './heapkeys';
+import { HEAP_MAX } from './heapslots';
 import { mailStep, setKeys } from './keys';
 import { RoomParts } from './parts';
-import type { KeyHeap, KeySnap, Vector3 } from './types';
+import type { KeyHeap, KeySnap } from './types';
 
 const DT = 1 / 60;
-/** (built once: every room of the tests has the same heap) */
-const GEOS = keyGeos(),
-  MATS = keyMats(),
-  SLOTS = heapSlots();
 
 export const logKey = (id: number): KeySnap => keySnap({ id, type: 'log' });
 
 /** A room with its heap, the queue on it and a key in the port. */
 export function roomWith(tray: readonly KeySnap[], plugged: KeySnap | null = null): { room: RoomParts; heap: KeyHeap } {
   const room = new RoomParts();
-  const heap: KeyHeap = {
-    g: new Group(),
-    parts: GEOS.map((geo, i) => new InstancedMesh(geo, MATS[i], HEAP_MAX)),
-    hit: new Mesh(),
-    slots: SLOTS,
-    top: -DESK_Y,
-  };
+  const heap = makeHeap(-DESK_Y);
   room.heap = heap;
   setKeys(room, tray, plugged);
   return { room, heap };
@@ -40,8 +31,10 @@ export function play(room: RoomParts, secs: number): Vector3[] {
 }
 
 /** Key `id`'s place on the heap. */
-export const placeOf = (room: RoomParts, heap: KeyHeap, id: number): Vector3 =>
-  slotPose(heap, room.slotOf.get(id) ?? -1).p;
+export function placeOf(room: RoomParts, heap: KeyHeap, id: number): Vector3 {
+  const { x, y, z } = deskPlace(room, heap, id).end.at;
+  return new Vector3(x, y, z);
+}
 
 /** How far the first and the last of `ps` are from `to`. */
 export const endsFrom = (ps: readonly Vector3[], to: Vector3): [number, number] => [

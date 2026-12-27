@@ -1,90 +1,53 @@
-// Where the client keys lie on the desk: a loose heap in front of the PC case, each key on a place and turn of its own. Pure.
-import { Prng } from '@/core/sim/prng';
+// Where the client keys lie on the desk: a loose heap in front of the PC case, each key on a place and turn of its own, some with an end over their
+// neighbour's (`usbkey/heaprest.ts` says how high and how steep). No key covers what another one's label says (`heapslots.test.ts`). Pure.
+import { TIP, solidsOf } from '../usbkey/dims';
+import type { Form, Lying } from '../usbkey/types';
 
 /** The heap's area on the desk top (layout x, room z): in front of the case's west half, clear of the mug, the mouse and the case's foot. */
-export const HEAP = { x0: -4300, x1: -1100, z0: 8500, z1: 10_700 } as const;
-/** The most keys the heap draws: the queue's cap (`queueCap`, 10). The area holds no more keys loose (the heap test checks that each has a place). */
-export const HEAP_MAX = 10;
-/** A key's half length (its plug included) and half width, and the clear gap kept round each key. */
-const HALF_L = 480,
-  HALF_W = 150,
-  GAP = 60;
+export const HEAP = { x0: -4300, x1: -900, z0: 8450, z1: 10_950 } as const;
 
-/** A key's place on the desk: its centre (layout x, room z) and its turn about the vertical (rad; 0 points its plug east). */
+/** A key's place on the desk: its middle (layout x, room z) and its turn about the vertical (rad; 0 points its plug east). */
 export interface Slot {
   x: number;
   z: number;
   a: number;
 }
 
-/** The corners of a key at `s`, grown by `grow` on each side. */
-function corners(s: Slot, grow: number): [number, number][] {
-  const c = Math.cos(s.a),
-    n = Math.sin(s.a),
-    l = HALF_L + grow,
-    w = HALF_W + grow;
-  return [
-    [l, w],
-    [-l, w],
-    [-l, -w],
-    [l, -w],
-  ].map(([u = 0, v = 0]) => [s.x + u * c - v * n, s.z + u * n + v * c]);
-}
+/** The places, the first ones near the heap's middle. They were searched for: a key leans on one other or two, so
+ * the heap stays low, no key lies steep, and no label is under another key. */
+const SLOTS: readonly Slot[] = [
+  { x: -2930, z: 10_092, a: 0.29 },
+  { x: -1751, z: 9976, a: -0.42 },
+  { x: -1613, z: 9396, a: -0.21 },
+  { x: -2583, z: 9214, a: -1.76 },
+  { x: -3481, z: 9330, a: 0.19 },
+  { x: -3024, z: 10_641, a: -0.09 },
+  { x: -1610, z: 8970, a: 0.3 },
+  { x: -3155, z: 8736, a: -0.02 },
+  { x: -1796, z: 10_709, a: 0.01 },
+  { x: -3998, z: 9936, a: -1.78 },
+];
+export const heapSlots = (): readonly Slot[] => SLOTS;
+/** The most keys the heap draws: the queue's cap (`queueCap`, 10). */
+export const HEAP_MAX = SLOTS.length;
 
-/** True when no axis of either key's box parts them: the two boxes, each grown by half the gap, overlap. */
-function hits(p: Slot, q: Slot): boolean {
-  const a = corners(p, GAP / 2),
-    b = corners(q, GAP / 2);
-  for (const ang of [p.a, p.a + Math.PI / 2, q.a, q.a + Math.PI / 2]) {
-    const ax = Math.cos(ang),
-      az = Math.sin(ang);
-    const pa = a.map(([x, z]) => x * ax + z * az),
-      pb = b.map(([x, z]) => x * ax + z * az);
-    if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** True when the whole key at `s` lies inside the heap's area. */
-const within = (s: Slot): boolean =>
-  corners(s, 0).every(([x, z]) => x > HEAP.x0 && x < HEAP.x1 && z > HEAP.z0 && z < HEAP.z1);
+/** A key this near to another one may lean on it, and stand before its label. */
+const BESIDE = 700;
 
 /**
- * The heap's places, always the same (one seed): the first ones near its middle, the next ones further out, none on another. A candidate
- * that hits one already placed, or leaves the area, is thrown away.
+ * The first free place of the heap (`taken`: the places of the other keys): a small queue lies together. It is clear of the place `next`, where the key
+ * lies that a click takes, while there is such a one: that key stays easy to see. -1 when all are taken.
  */
-export function heapSlots(n = HEAP_MAX): Slot[] {
-  const r = new Prng(22),
-    cx = (HEAP.x0 + HEAP.x1) / 2,
-    cz = (HEAP.z0 + HEAP.z1) / 2,
-    out: Slot[] = [];
-  for (let tries = 0; out.length < n && tries < 20_000; tries++) {
-    const spread = Math.min(1, 0.3 + tries / 400),
-      s = {
-        x: cx + (r.next() + r.next() - 1) * spread * (HEAP.x1 - HEAP.x0) * 0.5,
-        z: cz + (r.next() + r.next() - 1) * spread * (HEAP.z1 - HEAP.z0) * 0.5,
-        a: r.next() * Math.PI * 2,
-      };
-    if (within(s) && out.every((o) => !hits(o, s))) {
-      out.push(s);
-    }
-  }
-  return out;
+export function slotFor(taken: ReadonlySet<number>, next?: number): number {
+  const by = SLOTS[next ?? -1],
+    free = SLOTS.flatMap((s, i) =>
+      taken.has(i) ? [] : [{ i, clear: !by || Math.hypot(s.x - by.x, s.z - by.z) > BESIDE }],
+    );
+  return (free.find((f) => f.clear) ?? free[0])?.i ?? -1;
 }
 
-/** True when the keys at `p` and `q` would touch (each with half the gap round it). */
-export const touching = hits;
-
-/** The place of key `id`: a start from its id, then the next free one (`taken`: the places of the other keys). -1 when all are taken. */
-export function slotFor(id: number, taken: ReadonlySet<number>, n = HEAP_MAX): number {
-  const start = (Math.imul(id, 7) >>> 0) % n;
-  for (let k = 0; k < n; k++) {
-    const i = (start + k) % n;
-    if (!taken.has(i)) {
-      return i;
-    }
-  }
-  return -1;
+/** A key of this form in a place: the slot's middle is the middle of its length. */
+export function lieAt({ x, z, a }: Slot, form: Form): Lying {
+  const mid = (Math.min(...solidsOf(form).map((b) => b.x0)) + TIP) / 2;
+  return { x: x - mid * Math.cos(a), z: z - mid * Math.sin(a), a, form };
 }

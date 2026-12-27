@@ -167,7 +167,7 @@ export class RoomParts {
   /** The loose keys on the desk (`heap.ts`), each queued key's slot in it, and the queue and plugged key as last set. */
   heap: KeyHeap | null = null;
   slotOf = new Map<number, number>();
-  held: { tray: readonly KeySnap[]; plugged: { id: number; col: string } | null } = { tray: [], plugged: null };
+  held: { tray: readonly KeySnap[]; plugged: { id: number } | null } = { tray: [], plugged: null };
 
   constructor() {
     const g = roomGeo();

@@ -1,11 +1,10 @@
 // A key carried between the heap and the USB port: out of its place, round the case's corner, into the port, and the same way back when it is
 // pulled out unserved. The room draws the key in the air; the machine draws it once it is in (`keyInAir`).
 import type { Quaternion } from 'three';
-import { disposeTree } from '@/core/render/three/geometry';
-import { keyModel } from './heap';
+import { freeKey, keyMat } from '../usbkey/model';
 import { easeWay, onWay, portWay, shortWay } from './keyway';
 import { PORT_Q } from './portkey';
-import type { Group, KeyEnd, KeyWay, Material, Mesh } from './types';
+import type { Group, KeyEnd, KeyWay, Mesh, MeshStandardMaterial } from './types';
 
 /** The whole way in one direction (s), and how long a key called back on its way takes to turn round. */
 export const CARRY_S = 0.85;
@@ -39,6 +38,8 @@ export interface Carry {
   near: boolean;
   /** It fades where it lies (`lyingFade`): it goes nowhere. */
   lies: boolean;
+  /** Its material, which blends, once it fades; else it shares the heap's. */
+  clear: MeshStandardMaterial | null;
 }
 
 /** The desk's end of a carry: the place there, how the key lies in it, and whether it has none of its own (`fade`). `near`: where the hand let it go, by the port. */
@@ -51,11 +52,6 @@ export interface DeskPlace {
 
 const isMesh = (o: { type: string }): o is Mesh => o.type === 'Mesh';
 
-/** The key's materials (each key has its own). */
-function matsOf(g: Group): Material[] {
-  return g.children.filter(isMesh).flatMap((m) => m.material);
-}
-
 /** Put the key where its time has it. */
 function pose(c: Carry): void {
   const { p, turn } = onWay(c.way, easeWay(c.t / c.secs));
@@ -64,8 +60,8 @@ function pose(c: Carry): void {
   if (c.fade || c.left !== null) {
     const span = c.lies ? LIE_FADE_S : FADE_S,
       shown = Math.min(1, c.fade ? c.t / FADE_S : 1, (c.left ?? span) / span);
-    for (const m of matsOf(c.key)) {
-      m.opacity = shown;
+    if (c.clear) {
+      c.clear.opacity = shown;
     }
     // (a shadow map knows no opacity: a key casts while it is mostly there)
     for (const o of c.key.children) {
@@ -74,11 +70,15 @@ function pose(c: Carry): void {
   }
 }
 
-/** A key that can fade: its materials blend (that is another program, so they link again). */
+/** A key that can fade: it takes a material of its own, which blends (`keyPrograms` keeps that one's program). */
 function blends(c: Carry): void {
-  for (const m of matsOf(c.key)) {
-    m.transparent = true;
-    m.needsUpdate = true;
+  if (c.clear) {
+    return;
+  }
+  c.clear = keyMat();
+  c.clear.transparent = true;
+  for (const m of c.key.children.filter(isMesh)) {
+    m.material = c.clear;
   }
 }
 
@@ -88,22 +88,22 @@ export function fadeCarry(c: Carry): void {
   blends(c);
 }
 
-/** Which key: its id, its cap's colour, and the port it goes into or came out of. */
+/** Which key: its id, its model, and the port it goes into or came out of. */
 export interface Who {
   id: number;
-  col: string;
+  key: Group;
   port: KeyEnd;
 }
 
-/** Key `id` (its cap `col`) sets out: from the desk to the port (`to` 1), or back (-1). */
-export function makeCarry(parent: Group, { id, col, port, to }: Who & { to: 1 | -1 }, at: DeskPlace): Carry {
+/** Key `id` sets out: from the desk to the port (`to` 1), or back (-1). */
+export function makeCarry(parent: Group, { id, key, port, to }: Who & { to: 1 | -1 }, at: DeskPlace): Carry {
   const near = at.near === true,
     way = near ? shortWay(at.end.at, port) : portWay(at.end, port, to < 0),
     long = way.path.getLength(),
     secs = near ? Math.max(NEAR_S, Math.min(CARRY_S, long / NEAR_PACE)) : Math.max(CARRY_S, long / FAR_PACE);
   const c: Carry = {
     id,
-    key: keyModel(col),
+    key,
     way,
     q: at.q.clone(),
     to,
@@ -114,6 +114,7 @@ export function makeCarry(parent: Group, { id, col, port, to }: Who & { to: 1 | 
     secs,
     near,
     lies: false,
+    clear: null,
   };
   if (c.fade) {
     blends(c);
@@ -146,6 +147,5 @@ export function stepCarry(c: Carry, dt: number): boolean {
 
 /** Take a carried key off the room and free it. */
 export function dropCarry(c: Carry): void {
-  c.key.removeFromParent();
-  disposeTree(c.key);
+  freeKey(c.key, c.clear !== null);
 }

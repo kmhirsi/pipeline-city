@@ -125,7 +125,7 @@ export function frame(m: MachineParts, s: Snapshot | null, t: Tick): void {
  * flickers, a part eases to its state's look. A frame drawn on demand (docs/render/load.md) keeps drawing meanwhile.
  */
 export function moving(m: MachineParts): boolean {
-  if (coversSlide(m) || m.fans.some((f) => f.speed > 1e-3)) {
+  if (m.key?.live.busy === true || coversSlide(m) || m.fans.some((f) => f.speed > 1e-3)) {
     return true;
   }
   const d = m.door;

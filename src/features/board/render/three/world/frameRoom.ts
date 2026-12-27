@@ -1,10 +1,9 @@
 // The frame's room (frameLive.ts): its hour, the monitor's screen, the network's lights and the keys, at the layout of the PC on its desk.
 import { speed } from '@/app/store';
 import { worldPace } from '@/core/render/lod/lod';
-import { keyInAir } from '@/features/room/render/three/room3d/keys';
-import { showKey } from '../machine/rigs';
 import { dayStep } from './clock';
 import type { Step } from './frameLive';
+import { keysStep } from './keylive';
 import { atDesk } from './pcs';
 import type { Snapshot } from './types';
 import type { World } from './world';
@@ -50,8 +49,6 @@ export const roomStep = (w: World, { s, dt, g }: Step): Hour => {
   atDesk(w.held, () => {
     roomFrame(w, s, { hour, net, dt });
   });
-  if (w.held.machine && w.held.room) {
-    showKey(w.held.machine, keyInAir(w.held.room));
-  }
+  keysStep(w, s);
   return { hour, net };
 };

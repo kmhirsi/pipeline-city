@@ -1647,3 +1647,8 @@ fullgear
 outageenergy
 roomways
 aircon
+heappose
+heaprest
+heapshade
+keylive
+usbkey
