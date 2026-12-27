@@ -15,6 +15,12 @@ export const WALL_LAMP_LIGHT = { value: new Color(0, 0, 0) };
 const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 },
   IN = 4500;
 
+/** The full rack's two light bars beside its front posts: their light at a unit from them (`shade.ts` has it on the rack), and their glow. The room sets both. */
+export const RACK_BARS = {
+  light: { value: new Color(0, 0, 0) },
+  glow: new MeshStandardMaterial({ color: 0xe8_e4_dc, roughness: 0.5, emissive: 0xff_d9_ae, emissiveIntensity: 0 }),
+};
+
 /** A material with no patch: its program key tells one that has none. */
 const PLAIN = new MeshStandardMaterial();
 
@@ -34,7 +40,10 @@ const SPOT = `#include <lights_fragment_begin>
     RE_Direct(lampLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
     float lampIn = smoothstep(${(RACK_PLACE.z - IN).toFixed(1)}, ${RACK_PLACE.z.toFixed(1)}, (cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition).z);
     if (lampIn > 0.0) {
-      lampTo = (viewMatrix * vec4(${vec3(WALL_LAMP.x, WALL_LAMP.y, WALL_LAMP.z)}, 1.0)).xyz - geometryPosition;
+      // (the wall and the panel under the lamp give its light back, so it comes to each height from nearer than the lamp)
+      vec3 wallAt = ${vec3(WALL_LAMP.x, WALL_LAMP.y, WALL_LAMP.z)};
+      wallAt.y = mix(wallAt.y, (cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition).y, 0.5);
+      lampTo = (viewMatrix * vec4(wallAt, 1.0)).xyz - geometryPosition;
       lampD = max(length(lampTo), 5000.0);
       lampLight.direction = normalize(lampTo);
       lampLight.color = uWallLamp * lampIn / (lampD * lampD);

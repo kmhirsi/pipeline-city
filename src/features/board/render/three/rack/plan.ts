@@ -13,6 +13,8 @@ export const HOLE = { side: 9.5, x: 232.55 } as const;
  * web and its sheet.
  */
 export const RACK = { w: 487, foot: 58, over: 24, flange: 18.5, web: 34, sheet: 2 } as const;
+/** The full rack's light bars, on the outside of its front posts: the middle of the lens across, how far in front of the posts its light seems to come from (mm). */
+export const BARS = { x: 245, lift: 80 } as const;
 export const rackHeight = (units: number): number => RACK.foot + units * UNIT + RACK.over;
 /** The foot of the unit `u` (the lowest is 1). */
 export const unitY = (u: number): number => RACK.foot + (u - 1) * UNIT;
