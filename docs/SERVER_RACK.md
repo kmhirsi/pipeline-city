@@ -128,6 +128,8 @@ Measured at level 14 (two strong PCs, servers with one processor, three seeds, 4
 
 Before, the clients ran out: the processors of the servers were 1 to 12 % busy, and more servers brought nothing. With the rule each server adds its clients, and at six of them one cable of 1 Gbit/s holds transfers back in 10 % of the ticks. The second cable takes that away. The modules are for faster network cards and drives.
 
+Later levels, with the same servers in groups (dollars a minute for no server, 3 and 6): level 16: 534, 1,884, 2,217; level 18: 615, 1,525, 1,847. There the PC that has Compute is too slow for its clients: they wait and the reputation falls to its floor, also with no server. Not measured: deep servers with graphics cards that share Compute.
+
 ## The controller
 
 Each server has a management controller (`network/sim/controller.ts`), a small computer with a network jack of its own. It runs on the standby power of the supplies: it answers while the server is off, and not when both supplies are dark or its cable leads nowhere. The laptop's **Servers** page (`src/features/business/ui/servers/`) shows what it reads (temperatures, fans, supplies, drives and their sets, watts, and the parts that die soon) and has its buttons: on and off, restart, and the light on the front (`rackNet.controllers[].light`).
