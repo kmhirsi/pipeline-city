@@ -7,11 +7,11 @@ import type { JobClassDef } from './levels';
 
 type Mix = [JobClassDef, number][];
 
-/** Each machine that a type of client has beside the first one brings it once more: twice as often with one, seven times with six. The city has no more than
- * this many times the clients of one PC. */
-const MOST = 8;
+/** Each machine that a type of client has beside the first one brings more of it: a second PC once more, a server by its cores (`clientShare.ts`). The city has no
+ * more than this many times the clients of one PC. */
+const MOST = 16;
 
-const times = (g: Game, cls: string): number => Math.min(MOST, 1 + g.biz.ownMachines(cls));
+const times = (g: Game, cls: string): number => Math.min(MOST, 1 + g.biz.ownShares(cls));
 
 /** The mix with more of the types that have a machine of their own (`Game.arrivalMix`). */
 export const moreOfOwn = (g: Game, mix: Mix): Mix => mix.map(([c, w]) => [c, w * times(g, c.id)]);

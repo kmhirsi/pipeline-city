@@ -91,6 +91,8 @@ export interface SnapController {
   lost: string | null;
   /** The blue light on the server's front that shows which one it is. */
   light: boolean;
+  /** How many PCs' worth of clients it brings (`clientShare.ts`). */
+  brings: number;
   /** Null while the laptop cannot reach it. */
   sensors: SnapSensors | null;
 }

@@ -77,6 +77,12 @@ export function ServerCard({ s, g, view }: { s: Snapshot; g: model.GearView; vie
           <div class="lap-sub">cores busy</div>
         </div>
       </div>
+      <p
+        class="lap-sub"
+        title="Each type of client that it takes comes more often: as one PC for each two cores, as four at the most. It needs OS 3 or later."
+      >
+        Brings as many clients as {c.brings === 1 ? 'one PC' : `${c.brings} PCs`}
+      </p>
       {c.sensors && <Failing x={c.sensors} />}
       {c.sensors && <Temps x={c.sensors} />}
       {c.sensors && <Parts x={c.sensors} />}

@@ -8,6 +8,7 @@ import * as serverWear from '../../board/sim/serverWear';
 import { AMBIENT_C, CASE_TIERS, serverDepth } from '../../board/sim/specs';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
+import { clientShare } from '../../economy/sim/clientShare';
 import { cabling, jackFault } from './cabling';
 import type * as cablingTypes from './cabling';
 import type * as rackNetTypes from './rackNetTypes';
@@ -111,6 +112,7 @@ export function controllerSnap(g: Game, jack: cablingTypes.Jack | undefined): ra
     bays: findDevices(g.board, 'storage').map((d) => Number(/\d+$/u.exec(d.slot)?.[0] ?? 0)),
     lost,
     light: g.biz.room.lights.has(g.id),
+    brings: clientShare(g),
     sensors:
       lost === null
         ? {

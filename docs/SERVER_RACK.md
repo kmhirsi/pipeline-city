@@ -112,22 +112,31 @@ The router reads the port of a client and nothing else, so a type of client goes
 - It asks each machine of its groups every 5 seconds. Two missed answers leave a machine out, two good ones take it back. It carries 64 connections at the most.
 - The player makes the groups in the port table: with the program installed the marks are boxes, and two or more in one type share it.
 
-**More machines bring more clients** (`economy/sim/ownMachine.ts`): a type comes once more for each machine that it has beside the first one, up to 8 times. With one or two PCs this is the old rule. A group counts only while its load balancer is on the network.
+**The clients grow with what the fleet can serve** (`economy/sim/ownMachine.ts`, `clientShare.ts`). Every machine beside the first one that takes a type of client brings more of it, counted in PCs:
 
-Measured at level 14 (two strong PCs, servers with one processor, 40 minutes at 1x, no campaigns; dollars a minute). Three seeds, and six for the rows with six servers in groups. One seed is up to 30 % away from the mean, so small differences say nothing. The rows with one server or one type each are from before the fix of the kernel's full queue.
+- a PC: one, whatever is in it (with one or two PCs nothing changed);
+- a server: one for each two cores, four at the most, because its kernel starts and ends the jobs one by one. `cpus1` 2, `cpus2` 3, `cpus3` 4, two `cpus1` 4. With an OS before OS 3 it is one, because its other cores sleep.
 
-| Beside the two PCs                     | Before this rule | With it |
-| -------------------------------------- | ---------------- | ------- |
-| nothing                                | 1,678            | 1,678   |
-| 1 server, one type                     | 1,902            | 1,902   |
-| 3 servers, one type each               | 2,877            | 2,877   |
-| 3 servers in groups                    | 2,418            | 4,181   |
-| 6 servers in groups                    | 2,181            | 5,705   |
-| 6 servers in groups, two uplink cables |                  | 5,851   |
+A type comes 16 times as often as with one PC at the most. The reputation and the market (price, campaigns) work on top of it. So a fleet that is too slow for its clients loses them again: they wait, and the reputation falls. A group counts only while its load balancer is on the network. The Servers page says how many PCs a server counts for.
 
-Before, the clients ran out: the processors of the servers were 1 to 12 % busy, and more servers brought nothing. With the rule each server adds its clients. At six servers one cable of 1 Gbit/s holds transfers back in 8 to 15 % of the ticks. The second cable takes the waiting away, but no gain in income shows above the spread of the seeds. The modules were not better than the cable. They are for faster network cards and drives.
+Measured at level 14 (two strong PCs, short servers with OS 3 in groups, Compute on PC 2 alone, 40 minutes at 1x, no campaigns, three seeds; dollars a minute). One seed is up to 40 % away from the mean, so small differences say nothing. The columns are the rules that were tried: one more for each type with a second machine, one for each machine, and one for each two cores.
 
-Later levels, with the same servers in groups (three seeds; dollars a minute for no server, 3 and 6): level 16: 534, 1,734, 2,397; level 18: 615, 1,186, 1,957. There the PC that has Compute is too slow for its clients: they wait and the reputation falls near its floor, also with no server. Not measured: servers with the larger processors, and deep servers with graphics cards that share Compute.
+| Beside the two PCs                        | By type | By machine | By cores (built) |
+| ----------------------------------------- | ------- | ---------- | ---------------- |
+| nothing                                   | 1,678   | 1,678      | 1,678            |
+| 1 server                                  |         |            | 3,552            |
+| 3 servers                                 | 2,418   | 4,181      | 6,487            |
+| 3 servers with `cpus3`                    |         |            | 9,520            |
+| 3 servers with two `cpus1`                |         |            | 8,967            |
+| 6 servers                                 | 2,181   | 5,705      | 9,337            |
+| 6 servers, second uplink cable or modules |         |            | 9,533            |
+| 6 servers with `cpus3`, 10 Gbit/s modules |         |            | 11,105           |
+
+- **It pays.** The price of the servers over what they add: 1 server ($175,000) 93 minutes, 3 (about $370,000) 77, 6 (about $780,000) 102. By machine it was 148 and 194 for 3 and 6. The second PC takes 42.
+- **Better processors pay**, which they did not when every server brought the same. The step from `cpus1` to `cpus3` costs $7,000 and brings about $1,000 a minute, so its price is too low now.
+- **One for each core is too many.** Tried with three and six deep servers: $9,377 and $13,943, but clients were lost and the reputation fell to 0.5.
+- **The uplink:** one cable of 1 Gbit/s holds transfers back in 23 % of the ticks with six servers. The second cable takes that away, but no gain in income shows above the spread of the seeds. The modules were not better than the cable.
+- **The later levels need servers that share Compute** (deep ones, with a graphics card and an NPU). With Compute on PC 2 alone its clients wait, and the reputation falls near its floor, also with no server. Level 16: $534 with no server, $7,010 with six servers of which three are deep and have OS 4. Level 18: $615 and $4,309, where the deep servers are full and the reputation stays at its floor.
 
 ## The controller
 
@@ -135,7 +144,7 @@ Each server has a management controller (`network/sim/controller.ts`), a small c
 
 The same page has the racks as a picture. Gear is bought and moved there, with two clicks or one pull. A server moves only while it is off. The page also shows the power leads of each server and the battery supply (`setFeed`, `setBatteryCircuit`).
 
-In the snapshot all of this is `Snapshot.rackNet` (`rackNetTypes.ts`): `router`, `switches` (with `ports` for the lights of the model), `balancer`, `controllers`. Messages: `setGroup {client, machines}`, `installBalancer`, `removeBalancer`, `setBalancing {how}`, `buyUplink {id, part}`, `remote {act}`.
+In the snapshot all of this is `Snapshot.rackNet` (`rackNetTypes.ts`): `router`, `switches` (with `ports` for the lights of the model), `balancer`, `controllers` (with `brings`, the PCs that it counts for). Messages: `setGroup {client, machines}`, `installBalancer`, `removeBalancer`, `setBalancing {how}`, `buyUplink {id, part}`, `remote {act}`.
 
 ## What the shop sells
 
