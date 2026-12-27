@@ -80,6 +80,16 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **Ids** such as `dev12` can be the same on both PCs: look for one in one machine only. The whole other PC is `case@<id>` (`src/app/pcId.ts`); a click on it sends `focus`, and the camera flies there when its snapshot has come.
 - **A USB key** can go into the port of the PC that is not in focus (`keygrip.ts`, `otherPort`): `plugKey` names the machine.
 
+## The racks
+
+`world/rackview.ts` has the views, `world/rackids.ts` the ids: `rack` (the full rack, else the half one), `rack.half`, `rack.full`, and `rack.<rack>.u<unit>` for a device by its lowest unit.
+
+- **K** goes from stop to stop: the full rack's front, its rear, the half rack's front, its rear. The stops of a rack that does not stand are not there.
+- The half rack's rear stop rolls it out from under the desk; its front stop rolls it back. It stays out if the player leaves another way.
+- **The full rack's rear** is seen through the back wall. While the eye is there, what hangs on that wall goes, and a dark mount stands round the room's cut edge (`backwall.ts`, `cut`). The hand may walk the eye there too, in a turn that holds the rack (`handRoom`).
+- The PC's open door stays shut while a view faces the rack (`facesRack`), or it would stand in the picture.
+- A server in view: F, G, B and O go to its front. `world/serverflight.ts` flies there when `machinesView.inView` becomes a server.
+
 ## Tutorial support
 
 The UI sets `highlight` (`src/app/interaction.ts`). `src/features/tutorial/ui/anchor.ts` re-exports `anchorOf`, `anchorsOf`, `flyTo` and `hasTarget` from `board.ts`, so the UI imports the renderer through one place.
