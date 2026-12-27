@@ -12,6 +12,11 @@ import type { Game } from '@/worker/game/game';
 import type { Phase } from '@/worker/game/types';
 
 function resetBootDevices(g: Game): void {
+  g.trap = null;
+  g.halt = null;
+  g.machine.hub.onFault = (text) => {
+    g.trap ??= text;
+  };
   g.syncStorage();
   g.syncGpus();
   g.syncNpus();

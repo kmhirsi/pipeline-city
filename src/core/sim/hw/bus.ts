@@ -63,6 +63,11 @@ export class Bus {
     return null;
   }
 
+  /** Whether an access of `n` bytes at `addr` reaches RAM or a device: a word must be aligned. */
+  answers(addr: number, n: number): boolean {
+    return addr % n === 0 && (addr + n <= this.ram.length || this.deviceAt(addr, n) !== null);
+  }
+
   /** The address space of the core being served (see `spaceOf`). */
   space(): number {
     return this.spaceOf ? this.spaceOf(this.core) : -1;

@@ -19,7 +19,7 @@ Real PCs had both: the "cache on a stick" of the 1990s and the x87 chip of the 1
 
 **Power and heat.** 1 W idle; 4 W (cache) and 6 W (coprocessor) at full load, in step with the accesses or the busy cycles since the last look (`takeBusy`, `takeLoad`). Each heats as other parts do.
 
-**Taken out.** With no module a read of the chip gives 0, so a program that starts then uses the routines.
+**No chip, or a bad command.** The registers always answer, so neither is a CPU fault. With an empty slot a read gives 0 and a store goes nowhere: a program that starts then uses the routines. A command that the chip does not know only sets the error bit.
 
 ## The proof
 

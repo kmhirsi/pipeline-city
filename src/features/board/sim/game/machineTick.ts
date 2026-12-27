@@ -2,6 +2,7 @@
 
 import { findDevices } from '..';
 import type * as boardSimTypes from '..';
+import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Phase } from '@/worker/game/types';
 
@@ -48,8 +49,48 @@ function tickWhileBooting(g: Game): boolean {
     g.stampRan();
     g.afterMachine();
     g.autoEject();
+    settleTrap(g);
   }
   return delayed;
+}
+
+/** Instability or a fault nobody could take: the machine reboots and the job restarts from the ROM; no payout for the attempt. */
+function crash(g: Game, why: string): void {
+  g.errors++;
+  if (g.plugged && !g.plugged.done) {
+    g.plugged.attempts++;
+  }
+  g.note('fault', `${why}: the machine crashed and rebooted`);
+  g.coldBoot();
+}
+
+/** Why the CPU stopped in this tick though its program was not over, or null: an instruction nobody could take, or a job that ran an `ecall`. */
+function trapReason(g: Game): string | null {
+  if (g.trap !== null) {
+    return g.trap;
+  }
+  const running = g.pch.osMode || g.pch.phase === PchPhase.Running;
+  return running && g.machine.cores.some((c) => c.engine?.halted === true) ? 'the program stopped the CPU' : null;
+}
+
+/** A stopped CPU: with an OS up the machine reboots; without one it stays halted, says why on the monitor and waits for the power button. */
+function settleTrap(g: Game): void {
+  const why = trapReason(g);
+  g.trap = null;
+  if (why === null) {
+    return;
+  }
+  if (g.pch.osMode) {
+    crash(g, why);
+    return;
+  }
+  g.errors++;
+  if (g.plugged && !g.plugged.done) {
+    g.plugged.attempts++;
+  }
+  g.halt = `the program crashed (${why}): switch the PC off and on to run it again`;
+  g.note('fault', `${why}: the machine halted`);
+  g.machine.display.setText(['MACHINE HALTED', '', why.toUpperCase(), '', 'POWER OFF AND ON TO RESET']);
 }
 
 function crashReason(g: Game, cpu: boardSimTypes.InstalledDevice | undefined, violated: boolean): string | null {
@@ -111,16 +152,11 @@ export function machineTick(this: Game): void {
     this.note('fault', 'the VRM burnt out: board dead: replace the board');
   }
   if (this.powered && busy && this.board.burnt !== true) {
-    // A thermal error or a VRM voltage droop crashes the machine: it reboots and the job restarts from the ROM; no payout for the attempt.
+    // A thermal error or a VRM voltage droop crashes the machine.
     const [cpu] = findDevices(this.board, 'cpu');
     const why = crashReason(this, cpu, violated);
     if (why !== null && why !== '') {
-      this.errors++;
-      if (this.plugged && !this.plugged.done) {
-        this.plugged.attempts++;
-      }
-      this.note('fault', `${why}: the machine crashed and rebooted`);
-      this.coldBoot();
+      crash(this, why);
     }
   }
 }

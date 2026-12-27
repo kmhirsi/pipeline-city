@@ -50,7 +50,7 @@ The big heap (`HEAP_BASE` 0x10000) is where memory-hungry jobs keep their data (
 
 ## ECC and bit flips
 
-`RamSpec.ecc` marks error-correcting sticks (ram3). Memory can suffer a **bit flip** (`EconomyConfig.memoryFlipRate`, the chance per base tick that a bit flips in memory the running job uses; **very low by default (0.00005 a tick: about one flip in five and a half hours of running)**, to be tuned in the balance pass). Plain RAM keeps the flip (the job may crash or answer wrongly; `Snapshot.bitFlips`, logged); ECC RAM corrects it (`Snapshot.eccCorrected`, logged). A **TPM needs ECC**: the module is off the bus unless every working stick is ECC, and `secure` jobs need `{tpm, ecc}` (`Caps.ecc`). Counters are this session's, not saved.
+`RamSpec.ecc` marks error-correcting sticks (ram3). Memory can suffer a **bit flip** (`EconomyConfig.memoryFlipRate`, the chance per base tick that a bit flips in memory the running job uses; **very low by default (0.00005 a tick: about one flip in five and a half hours of running)**, to be tuned in the balance pass). Plain RAM keeps the flip (the job may crash, never end or answer wrongly; `Snapshot.bitFlips`, logged; a crash takes the path of src/features/cpu/CPU.md "Faults", and `flips.fuzz.test.ts` proves that no flip throws out of the sim; a wrong answer is not noticed and is paid); ECC RAM corrects it (`Snapshot.eccCorrected`, logged). A **TPM needs ECC**: the module is off the bus unless every working stick is ECC, and `secure` jobs need `{tpm, ecc}` (`Caps.ecc`). Counters are this session's, not saved.
 
 ## Look
 

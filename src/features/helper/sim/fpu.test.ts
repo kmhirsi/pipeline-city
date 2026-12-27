@@ -73,10 +73,23 @@ describe('the maths coprocessor', () => {
     expect(get(FPU_REG.STATUS) & FpuStatus.Error).toBe(FpuStatus.Error);
   });
 
-  it('is not there without a chip', () => {
-    const { f, get } = chip();
+  it('flags a command it does not know and leaves the numbers', () => {
+    const { f, put, get } = chip();
+    put(FPU_REG.PUSH_INT, 7);
+    put(FPU_REG.CMD, 99);
+    expect(get(FPU_REG.STATUS)).toBe(FpuStatus.Present | FpuStatus.Error | (1 << 8));
+    expect(f.view()).toMatchObject({ stack: [7], op: null });
+  });
+
+  it('is not there without a chip: a store goes nowhere, a load reads 0 and nobody waits', () => {
+    const { m, f, put, get } = chip();
     f.configure(null);
+    put(FPU_REG.PUSH_INT, 3);
+    put(FPU_REG.CMD, FpuOp.Add);
+    expect(get(FPU_REG.POP)).toBe(0);
     expect(get(FPU_REG.STATUS)).toBe(0);
+    expect(m.bus.answers(FPU_BASE, 4)).toBe(true);
+    expect(m.bus.stallCycles).toBe(0);
     expect(f.view()).toBeNull();
     expect(f.base).toBe(FPU_BASE);
   });

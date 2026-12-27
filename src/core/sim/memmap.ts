@@ -182,8 +182,8 @@ export const MMU_REG = {
 } as const;
 /** Table entry bits (the frame is bits 8 and up). */
 export const PteBit = { Valid: 1, Write: 2, Exec: 4 } as const;
-/** Why a translation failed (MMU_REG.FAULT_CAUSE). */
-export const VmFault = { None: 0, NotPresent: 1, Write: 2, Exec: 3, Range: 4 } as const;
+/** Why an instruction faulted (MMU_REG.FAULT_CAUSE): 1 to 4 the MMU refused it, `Illegal` no such instruction, `Bus` an address nothing answers or a misaligned word. */
+export const VmFault = { None: 0, NotPresent: 1, Write: 2, Exec: 3, Range: 4, Illegal: 5, Bus: 6 } as const;
 /** The interrupt-controller cause a page fault shows. */
 export const FAULT_CAUSE_LINE = 30;
 

@@ -118,7 +118,7 @@ Storage drives (`hdd0`, `ssd1`, `nvme2`) are bought into the inventory and insta
 ```ts
 phase: "off" | "posting" | "loading" | "running" | "writing" | "halted" | "error"  // plus the OS phases; "waiting-for-key"/"done-remove-key" are never produced
 phaseReason: string | null          // for "error"
-haltReason: "job-done" | "no-boot-media" | null   // for "halted"
+haltReason: "job-done" | "no-boot-media" | "crashed" | null   // for "halted"; "crashed" for an "error" where the job stopped the CPU
 postFailed: boolean                 // the "error" is a POST error (a missing part)
 keyIgnored: boolean                 // a key sits in the port of a halted no-OS machine: it is never read until a power cycle
 patience: { mul, targetTurnaround, deadlineTicks, sinceFirstBoot }   // the client patience of the player's level now (GAME.md)
