@@ -79,8 +79,8 @@ Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own 
 | Boards         | 14: `board4` DDR4, $24,000. 17: `board5` "Server G2" DDR5, $27,500                            | 11 W less for itself, the DDR5 sticks, more lanes, half the self test                     |
 | Network cards  | 16: `nics1` 10 Gb, $9,000. 17: `nics2` 25 Gb, $14,000. 18: `nics3` 100 Gb, $26,000            | two ports; cooled by the fan wall                                                         |
 | Drives         | 15: `hdds1` disk 384K, $3,500, and `ssds1` SATA 192K, $6,500. 16: `nvmes1` NVMe 256K, $15,000 | room, long life, speed; sets and wear: [`STORAGE.md`](../src/features/storage/STORAGE.md) |
-| Graphics cards | 16: `gpus1`, $42,000. 18: `gpus2` stacked memory, $50,000                                     | the work of the PC's best card for fewer watts                                            |
-| Neural cards   | 16: `npus1`, $20,000. 18: `npus2` stacked memory, $28,000                                     | the same grid at a higher clock and more memory                                           |
+| Graphics cards | 16: `gpus1`, $42,000. 18: `gpus2` stacked memory, $44,000                                     | the work of the PC's best card for fewer watts                                            |
+| Neural cards   | 16: `npus1`, $20,000. 18: `npus2` stacked memory, $21,000                                     | the same grid at a higher clock and more memory                                           |
 | Secure module  | the PC's own                                                                                  |                                                                                           |
 
 Rules of the ladder:
@@ -110,11 +110,11 @@ Work: 4,800 ticks of one class of job with one `cpus1`, the wall's mean watts, a
 
 | Part                                 | Jobs a minute    | W             | W min a job   |
 | ------------------------------------ | ---------------- | ------------- | ------------- |
-| graphics jobs, PC card `gpu2`        | 3.5              | 222           | 63            |
-| PC card `gpu3`                       | 5.7              | 247           | 43            |
-| `gpus1`, `gpus2`                     | 5.8, 9.1         | 239, 237      | 41, 26        |
-| neural jobs, PC cards `npu1`, `npu2` | 21.1, 21.3       | 187, 192      | 8.9, 9.0      |
-| `npus1`, `npus2`                     | 22.3, 22.2       | 186, 190      | 8.3, 8.6      |
+| graphics jobs, PC card `gpu2`        | 4.0              | 220           | 55            |
+| PC card `gpu3`                       | 7.1              | 256           | 36            |
+| `gpus1`, `gpus2`                     | 7.0, 8.4         | 232, 233      | 33, 28        |
+| neural jobs, PC cards `npu1`, `npu2` | 23.6, 23.3       | 183, 192      | 7.8, 8.2      |
+| `npus1`, `npus2`                     | 23.8, 23.1       | 185, 187      | 7.8, 8.1      |
 | web jobs, PC card `nic3` 40 Gb       | 29.8             | 208           | 7.0           |
 | `nics1`, `nics2`, `nics3`            | 29.8, 30.6, 30.6 | 193, 193, 198 | 6.5, 6.3, 6.5 |
 | memory, two `ram3` (PC)              | 13.5             | 213           | 16            |
@@ -129,7 +129,9 @@ What these numbers say:
 - The graphics cards pay in jobs and in watts.
 - **The neural cards and the network cards give no more jobs yet.** One `cpus1` prepares about 20 neural jobs a minute, so it is the limit. The best internet plan is 20 Gb and the switch's ports are 10 Gb, so a 100 Gb card waits for a faster switch. Their gain today is 10 to 15 W against the PC's 40 Gb card.
 - More memory than the jobs need gives no more jobs. One `rams3` replaces two `rams2`: the same bytes in one slot, for 5 W less.
-- **The graphics jobs run slowly on the server's kernel** (OS 3 and 4). The same server with the kernel of a PC does two to four times as many. The server's kernel runs twice as many programs at once and waits more than twice as long for its lock. The cause is not found yet.
+- **The kernel hands a card to the next job at once** (`src/features/os/OS.md` "One card, one job"). Before, the card was free for 30 % of the time while jobs waited for it. Graphics jobs alone, 1,800 ticks, 3 seeds: 32 jobs before and 43 after at the same clock, 57 before and 63 after in the game. With a mix of clients the income is the same.
+- **The kernel of a PC still does two to three times as many graphics jobs on the same server**, for a reason that is not the kernel. While the kernel takes jobs in, `ECONOMY.firmwareBoost` lets the whole processor run 12 times as fast, and so also the programs beside it. The kernel of a PC is in that phase for 24 % of the time, the kernel of a server for 4 %. Without the boost both do the same (58 and 59 jobs in 2,400 ticks).
+- **The second tier of the cards**: `gpus2` does 24 % more jobs than `gpus1` when the server gets only graphics jobs (82 and 66), `npus2` no more than `npus1`. With a mix of clients neither brings more money. So they cost only 5 % more than the first tier: who has no card yet takes them, and nobody needs to change.
 
 ### What a step costs, and when it pays
 

@@ -38,6 +38,11 @@ describe('a step up the ladder of the servers', () => {
     expect(two / priceOf('cpus3')).toBeCloseTo(1, 1);
   });
 
+  it('the second tier of a card brings no more money, so it costs a twentieth more than the first', () => {
+    expect(priceOf('gpus2') / priceOf('gpus1')).toBeCloseTo(1.05, 2);
+    expect(priceOf('npus2') / priceOf('npus1')).toBeCloseTo(1.05, 2);
+  });
+
   it('a server costs more than the parts of its kit are sold for', () => {
     for (const o of RACK_OFFERS.filter((x) => x.kit.length > 0)) {
       const parts = o.kit.reduce((s, id) => s + Math.floor(priceOf(id) * SELL_RATE), 0);
