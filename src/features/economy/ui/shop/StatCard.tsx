@@ -2,6 +2,7 @@ import type { JSX } from 'preact';
 import type { Snapshot } from '@/worker/game/game';
 import { describeId } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
+import { getOsSpec } from '@/features/os/sim/specs';
 import { PartArt } from './PartArt';
 import { Compare } from './PickerCompare';
 import { compareRows, kindOf } from './picker';
@@ -33,6 +34,7 @@ export function StatCard({
   // (the spec alone: with the snapshot a spec id like `cooler0` also matches the fitted device of that id, and names that part instead)
   const d = describeId(specId);
   const tier = tierOfSpec(specId);
+  const os = getOsSpec(specId);
   return (
     <div class="statcard" aria-label={d?.title ?? specId}>
       <header class="sc-head">
@@ -45,6 +47,7 @@ export function StatCard({
           </span>
         </div>
       </header>
+      {os && <p class="os-gain">{os.gain}</p>}
       {onPreview && hasModel(kind) && (
         <button type="button" class="sc-3d" title="Look at it in 3D: turn and zoom" onClick={onPreview}>
           <Icon name="box" size={12} /> 3D view

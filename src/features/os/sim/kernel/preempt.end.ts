@@ -1,18 +1,27 @@
 // The preemptive kernel: the end of a job (`kdone`, `kthrdead`) and a killed job (`kfault`).
 
-import {
-  INTC_BASE,
-  INTC_REG,
-  KSLOT,
-  MMU_BASE,
-  MMU_REG,
-  PCH_RESULT_WORDS,
-  TIMER_BASE,
-  TIMER_REG,
-} from '@/core/sim/memmap';
-import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KTBL, PCB, PCORE, PC_CURP } from './layout';
-import { copy } from './shared';
+import { copyRow } from '../asmtext';
+import { INTC_BASE, INTC_REG, JobState, KSLOT, MMU_BASE, MMU_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
+import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KWORK, PCB, PCORE, PC_CURP, REQUEUED, RUNNING } from './layout';
 import type { PreemptCtx } from './types';
+import { ktimeoutAsm } from './watchdog';
+
+/** One job fewer runs, and the kernel has a result to deliver (`KWORK`: any value but 0). */
+const jobOver: readonly string[] = [
+  `  li t0, ${RUNNING}`,
+  '  li t1, -1',
+  '  amoadd t1, t1, (t0)',
+  `  sw sp, ${KWORK}(zero)`,
+];
+
+/** The slot a0 has its result, or is in the queue again (`REQUEUED`). Its frames are back by now. */
+const slotOver: readonly string[] = [
+  `  lw t0, ${KSLOT.DEAD}(a0)`,
+  `  andi t0, t0, ${REQUEUED}`,
+  '  sub t0, zero, t0',
+  `  addi t0, t0, ${JobState.Result}`,
+  `  sw t0, ${KSLOT.STATE}(a0)`,
+];
 
 /** `preemptive`: the code from `kthrdead` on. */
 export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
@@ -20,6 +29,7 @@ export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
   return [
     // OS 4: the context ends (it is free for another job); the last thread of the job gives the frames back and marks the slot done
     ...curp('t0', 't1'),
+    `  lw a1, ${PCB.TABLE}(t0)`,
     '  call klk',
     `  sw zero, ${PCB.SLOT}(t0)`,
     `  sw zero, ${PCB.CORE}(t0)`,
@@ -33,12 +43,12 @@ export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
     '  srli t1, t1, 6',
     '  addi t1, t1, 1',
     '  call kfreeown',
-    '  li t0, 4',
-    `  sw t0, ${KSLOT.STATE}(a0)`,
+    ...slotOver,
     ...nicKick('knk3'),
+    ...jobOver,
     '  j kpick',
-    'kthrdead:', // a thread of a killed job found out at its interrupt: t1 = the job's slot
-    '  mv a0, t1',
+    'kthrdead:', // a thread of a killed job found out at its interrupt: t1 = its PCB
+    `  lw a0, ${PCB.SLOT}(t1)`,
     '  j kfinish',
   ];
 };
@@ -47,6 +57,8 @@ export const kthrdeadAsm = (ctx: PreemptCtx): string[] => {
 export const jobEndAsm = (ctx: PreemptCtx): string[] => {
   const { smp, KD, curp, nicKick } = ctx;
   return [
+    ...curp('t0', 't1'),
+    `  lw a1, ${PCB.TABLE}(t0)`,
     `  li t1, ${KD}`,
     '  sub t1, a0, t1',
     '  srli t1, t1, 6',
@@ -54,23 +66,11 @@ export const jobEndAsm = (ctx: PreemptCtx): string[] => {
     '  call kfreeown',
     ...curp('t0', 't1'),
     `  sw zero, ${PCB.SLOT}(t0)`, // the context is free for another job
-    ...(smp
-      ? [
-          // the frames are back before the slot can be reused; the job lets go of its core's claim
-          `  sw zero, ${PCB.CORE}(t0)`,
-          '  li t0, 4',
-          `  sw t0, ${KSLOT.STATE}(a0)`,
-          ...nicKick('knk2'),
-          '  j kpick',
-        ]
-      : [
-          ...nicKick('knk1'), // the slot was marked done before kfinish
-          '  call kcnt',
-          '  bne a0, zero, kpick',
-          `  li t2, ${TIMER_BASE}`,
-          `  sw zero, ${TIMER_REG.INTERVAL}(t2)`,
-          '  j kpick',
-        ]),
+    ...(smp ? [`  sw zero, ${PCB.CORE}(t0)`] : []), // the job lets go of its core's claim
+    ...slotOver,
+    ...nicKick(smp ? 'knk2' : 'knk1'),
+    ...jobOver,
+    '  j kpick',
   ];
 };
 
@@ -82,25 +82,18 @@ export const kdone3Asm = (ctx: PreemptCtx): string[] => {
     'kdone:',
     `  li t2, ${INTC_BASE}`,
     `  sw zero, ${INTC_REG.CTRL}(t2)`, // nothing interrupts the end of a job
+    `  li t1, ${MMU_BASE}`,
+    `  sw zero, ${MMU_REG.CONTROL}(t1)`, // physical addresses from here on (the program's address space has only these first lines of the kernel)
+    `  li sp, ${KSTK}`,
     ...(smp
       ? [
           `  lw t0, ${INTC_REG.CORE_ID}(t2)`,
           '  slli t1, t0, 8',
-          `  li sp, ${KSTK}`,
           '  sub sp, sp, t1', // this core's end-of-job stack
           '  slli t0, t0, 6',
           `  lw t0, ${PCORE + PC_CURP}(t0)`,
-          `  li t2, ${MMU_BASE}`,
-          `  li t1, ${KTBL}`,
-          `  sw t1, ${MMU_REG.TABLE}(t2)`, // the kernel's address space: the job table can be written again
         ]
-      : [
-          `  li t2, ${MMU_BASE}`,
-          `  li t0, ${KTBL}`,
-          `  sw t0, ${MMU_REG.TABLE}(t2)`, // the kernel's address space: the job table can be written again
-          `  li sp, ${KSTK}`,
-          `  lw t0, ${CURP}(zero)`,
-        ]),
+      : [`  lw t0, ${CURP}(zero)`]),
     `  lw a0, ${PCB.SLOT}(t0)`,
     ...(thr
       ? [
@@ -113,10 +106,8 @@ export const kdone3Asm = (ctx: PreemptCtx): string[] => {
       : []), // thread 0 writes the job's result, under the lock so that a fault cannot write at the same time
     `  li t0, ${JOB_ROW_ADDR}`,
     `  addi t1, a0, ${KSLOT.RESULT}`,
-    `  addi t2, t0, ${4 * PCH_RESULT_WORDS}`,
-    ...copy('kres3', ['t0', 't1', 't2', 't3']),
+    ...copyRow(['t0', 't1', 't3'], PCH_RESULT_WORDS),
     ...(thr ? ['kdu:', '  call kuk', 'kdn:'] : []),
-    ...(smp ? [] : ['  li t0, 4', `  sw t0, ${KSLOT.STATE}(a0)`]), // multicore: kfinish marks the slot done once the frames are back
   ];
 };
 
@@ -126,7 +117,8 @@ export const kfault3Asm = (ctx: PreemptCtx): string[] => {
   return [
     '  j kfinish',
 
-    // ---- a job touched memory it may not (or the frames ran out): it is killed, its result is the fault text ----
+    // ---- a job ran past its limit, or touched memory it may not (or the frames ran out): it is killed, its result is the fault text ----
+    ...ktimeoutAsm({ paged: true, smp }),
     'kfault:',
     ...(smp
       ? [

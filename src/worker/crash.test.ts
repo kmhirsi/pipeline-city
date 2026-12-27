@@ -54,7 +54,7 @@ describe('a crash report from a running game', () => {
     expect(r.cores.length).toBeGreaterThan(0);
     assert.exists(r.cores[0]);
     expect(r.cores[0].regs).toHaveLength(REG_COUNT);
-    expect(r.windows.map((w) => w.base)).toContain(0xe0_00);
+    expect(r.windows.map((w) => w.base)).toContain(0xe2_00);
     expect(r.text).toContain('core 0:');
     expect(r.faultCore).toBe(g.machine.bus.core);
     expect(r.text).toContain('faulting core');

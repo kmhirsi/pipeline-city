@@ -1,7 +1,8 @@
 // The paged kernels (OS 2): the frame allocators, the tables of a job and the page-fault handler.
 
 import { KSLOT, MMU_BASE, MMU_REG, PAGED_TABLES, PAGED_TABLES_BYTES, USER_BASE } from '@/core/sim/memmap';
-import { ARENA1_END, ARENA_END, BUMP1, CLUSTER_MAX, FRAME_END, KBUMP, NFRAMES } from './layout';
+import { blockFault } from './blocks';
+import { ARENA1_END, BUMP1, CLUSTER_MAX, FRAME_END, KBUMP } from './layout';
 import { clearLines, clearPage, clearRow } from './shared';
 
 /** A frame allocator inline (the page-fault handler has no stack to call from): the next free frame into t2 and how many follow it (itself included) into t3; the program ends (kpkill) when there is none. */
@@ -17,24 +18,16 @@ export interface Frames {
  * OS 2's frame allocator. The pointer skips from the tables' frames (0xb0) to 0x100, the first frame above the OS. On the multicore image it also skips core 1's
  * arena (frames 0x100 up to `ARENA_END`, a word that is 0 when there is no second core).
  */
-export const frames2 = (smp = false): Frames => ({
+export const frames2: Frames = {
   bumpAt: KBUMP,
-  next: (tag) => [
+  next: () => [
     `  lw t2, ${KBUMP}(zero)`,
     `  li t3, ${PAGED_TABLES >> 8}`,
-    `  blt t2, t3, kb1${tag}`,
-    '  li t3, 256',
-    `  bge t2, t3, kb3${tag}`,
-    '  mv t2, t3',
-    `kb3${tag}:`,
-    ...(smp ? [`  lw t3, ${ARENA_END}(zero)`, `  bge t2, t3, kb2${tag}`, '  mv t2, t3', `kb2${tag}:`] : []),
-    `  lw t3, ${NFRAMES}(zero)`,
-    `kb1${tag}:`,
     '  sub t3, t3, t2',
     '  bge zero, t3, kpkill',
   ],
-  left: [`  lw t3, ${NFRAMES}(zero)`, '  sub t3, t3, t2'],
-});
+  left: [],
+};
 
 /** Core 1's frame allocator: the frames of its arena. */
 export const frames1: Frames = {
@@ -64,8 +57,6 @@ export function fixedTables(tag: string, tbl: number, kendPage: number): string[
     `  li t0, ${tbl}`,
     `  li t1, ${tbl + 0x1_00 + 1}`,
     '  sw t1, 0(t0)', // level 1 entry 0: virtual 0x0000..0x3fff
-    `  li t1, ${tbl + 0x2_00 + 1}`,
-    '  sw t1, 4(t0)', // entry 1: 0x4000..0x7fff, the heap
     `  li t1, ${tbl + 0x3_00 + 1}`,
     '  sw t1, 12(t0)', // entry 3: 0xc000..0xffff, the OS and the stack
     `  li t0, ${tbl + 0x1_00}`,
@@ -97,13 +88,18 @@ export function mapTables(ctx: MapSpec): string[] {
     `  lw t2, ${run}(zero)`,
     `  li t0, ${tbl}`,
     `  li t1, ${tbl + 0x1_00}`,
+    '  lw t4, 4(t0)',
+    '  sw zero, 4(t0)', // entry 1: 0x4000..0x7fff, the heap: the first touch gives it a block or its table (`blockFault`)
     `  beq t2, zero, kmn${tag}`, // the last job had no page fault: only its image is there
     ...clearRow('t0', 16, 3),
     '  addi t0, t0, 64',
     ...clearLines(`kma${tag}`, 't0', 't1'), // level 1 from entry 4 on: the big heap
     '  addi t0, t1, 256',
+    '  addi t2, t0, 1',
+    `  bne t4, t2, kmh${tag}`, // it had no small heap pages
     '  addi t2, t0, 256',
     ...clearLines(`kmb${tag}`, 't0', 't2'), // the heap
+    `kmh${tag}:`,
     ...clearRow('t1', 0x2_c0, 4), // the stack
     `kmn${tag}:`,
     ...clearRow('t1', 0x40, 12), // the image
@@ -134,11 +130,14 @@ interface PageFaultSpec {
   pfs: number;
   run: number;
   frames: Frames;
+  /** The multicore image, and the core this handler is for. */
+  smp: boolean;
+  core: 0 | 1;
 }
 
 /** `pageFault`: the code from `kpf<tag>` on. */
 const pageFaultEntryAsm = (ctx: PageFaultSpec): string[] => {
-  const { tag, tbl, pfs, frames } = ctx;
+  const { tag, tbl, pfs, frames, run, smp, core } = ctx;
   return [
     `kpf${tag}:`,
     `  sw t0, ${pfs}(zero)`,
@@ -155,13 +154,15 @@ const pageFaultEntryAsm = (ctx: PageFaultSpec): string[] => {
     '  li t2, 64',
     '  blt t1, t2, kpkill',
     '  li t2, 128',
-    `  blt t1, t2, kpok${tag}`, // 0x40..0x7f: the heap
+    `  blt t1, t2, kpb${tag}`, // 0x40..0x7f: the heap
     '  li t2, 240',
     '  blt t1, t2, kpkill',
     '  li t2, 256',
     `  blt t1, t2, kpok${tag}`, // 0xf0..0xff: the stack
     `  li t2, ${FRAME_END}`,
     '  bge t1, t2, kpkill', // 0x100..0xfff: the big heap
+    `kpb${tag}:`,
+    ...blockFault({ tag, tbl, run, smp, core, out: `kpx${tag}` }),
     `kpok${tag}:`,
     `  li t0, ${tbl}`,
     '  srli t2, t1, 6',
@@ -242,6 +243,7 @@ const pageFaultMapAsm = (ctx: PageFaultSpec): string[] => {
     `kpe${tag}:`,
     '  srli t2, t2, 8',
     `  sw t2, ${frames.bumpAt}(zero)`,
+    `kpx${tag}:`,
     `  lw t0, ${pfs}(zero)`,
     `  lw t1, ${pfs + 4}(zero)`,
     `  lw t2, ${pfs + 8}(zero)`,

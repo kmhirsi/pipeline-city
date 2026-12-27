@@ -85,6 +85,7 @@ function OsCard(props: CardProps) {
         <b>{o.name}</b>
         {on && <em>installed</em>}
       </div>
+      <p class="os-gain">{o.gain}</p>
       <p class="mute sub">{o.description}</p>
       <OsFacts stage={stage} os={o} />
       <p class="os-needs">

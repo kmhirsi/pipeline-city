@@ -2,7 +2,7 @@
 // (memory.ts exports it, see game.ts).
 
 import { JobState } from '@/core/sim/memmap';
-import { FMAP, FRAME_END, FRAME_FIRST, RESERVED_FRAME } from '../../os/sim';
+import { FMAP, FRAME_END, FRAME_FIRST, FREE_BLOCK_FRAME, RESERVED_FRAME } from '../../os/sim';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import type { HealthItem } from '@/worker/game/types';
@@ -20,7 +20,7 @@ function frameUse(game: Game, jobs: KernelJob[]): FrameUse {
   const use = { used: 0, leaked: 0, reserved: 0 };
   for (let f = FRAME_FIRST; f < FRAME_END; f++) {
     const w = bus.load32(FMAP + 4 * f);
-    if (w === 0) {
+    if (w === 0 || w === FREE_BLOCK_FRAME) {
       continue;
     }
     if (w === RESERVED_FRAME) {
@@ -43,7 +43,9 @@ function kernelChecks(game: Game): HealthItem[] {
   const running = jobs.filter((j) => j.state === JobState.Running).length;
   const { used, leaked, reserved } = frameUse(game, jobs);
   game.leakSeen = leaked > 0 ? game.leakSeen + 1 : 0;
-  game.timerSeen = running > 0 && game.machine.timer.interval === 0 ? game.timerSeen + 1 : 0;
+  // the kernel's own context runs without slices and without translation, so only a program on the core counts
+  const inProgram = running > 0 && game.machine.mmu.enabled;
+  game.timerSeen = inProgram && game.machine.timer.interval === 0 ? game.timerSeen + 1 : 0;
   if (game.leakSeen >= 3) {
     out.push({
       level: 'bad',

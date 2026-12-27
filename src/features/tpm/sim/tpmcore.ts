@@ -9,6 +9,18 @@ import type * as tpmtypes from './tpmtypes';
 
 type TpmConfig = tpmtypes.TpmConfig;
 
+const locality = (space: number): tpmtypes.TpmLocality => ({
+  space,
+  arg0: 0,
+  arg1: 0,
+  result: 0,
+  fault: TpmFault.None,
+  done: false,
+  error: false,
+  cmd: 0,
+  core: 0,
+});
+
 export class TpmCore extends TpmGuard {
   protected cfg: TpmConfig | null = null;
   protected phase: tpmtypes.TpmPhase = 'idle';
@@ -18,18 +30,13 @@ export class TpmCore extends TpmGuard {
   protected measured: number[] = [];
   private seq = 0;
   private log: tpmtypes.TpmLogEntry[] = [];
+  /** The program whose command runs or ran last. */
+  protected at: tpmtypes.TpmLocality = locality(-1);
+  /** That command. */
   protected cmd = 0;
-  protected arg0 = 0;
-  protected arg1 = 0;
-  protected result = 0;
-  protected fault: number = TpmFault.None;
-  protected done = false;
-  protected error = false;
+  /** Every program that has used the module since the reset, by address space. */
+  protected readonly localities = new Map<number, tpmtypes.TpmLocality>();
   protected readonly sealed = new Map<number, number>();
-  /** The address space that wrote the command now running: protected mode guards that one only (`Bus.guardSpace`). */
-  protected cmdSpace = -1;
-  /** The core that wrote it: its page table resolves the command's virtual addresses. */
-  protected cmdCore = 0;
   /** Totals since power-on, for the stats and the tests. */
   commands = 0;
   measuredWords = 0;
@@ -50,8 +57,20 @@ export class TpmCore extends TpmGuard {
   }
 
   protected deny(): void {
-    this.error = true;
-    this.fault = TpmFault.Violation;
+    const l = this.locality();
+    l.error = true;
+    l.fault = TpmFault.Violation;
+  }
+
+  /** The registers of the program that makes the access now. */
+  protected locality(): tpmtypes.TpmLocality {
+    const space = this.bus?.space() ?? -1;
+    let l = this.localities.get(space);
+    if (!l) {
+      l = locality(space);
+      this.localities.set(space, l);
+    }
+    return l;
   }
 
   /** Put a module on the header (or take it out with null). */
@@ -84,12 +103,8 @@ export class TpmCore extends TpmGuard {
     this.measured = [];
     this.log = [];
     this.cmd = 0;
-    this.arg0 = 0;
-    this.arg1 = 0;
-    this.result = 0;
-    this.fault = TpmFault.None;
-    this.done = false;
-    this.error = false;
+    this.at = locality(-1);
+    this.localities.clear();
     this.resetGuard();
   }
 
@@ -107,13 +122,13 @@ export class TpmCore extends TpmGuard {
     return {
       phase: this.phase,
       cmd: this.cmd,
-      arg0: this.arg0,
-      arg1: this.arg1,
-      result: this.result,
-      fault: this.fault,
+      arg0: this.at.arg0,
+      arg1: this.at.arg1,
+      result: this.at.result,
+      fault: this.at.fault,
       busy: this.phase !== 'idle',
-      error: this.error,
-      done: this.done,
+      error: this.at.error,
+      done: this.at.done,
       wait: this.wait,
       span: this.span,
       range: this.guardedRange(),
@@ -132,16 +147,8 @@ export class TpmCore extends TpmGuard {
     };
   }
 
-  protected note(ticks: number, cmd = this.cmd): void {
-    this.log.push({
-      seq: ++this.seq,
-      cmd,
-      arg0: this.arg0,
-      arg1: this.arg1,
-      result: this.result,
-      fault: this.fault,
-      ticks,
-    });
+  protected note(ticks: number, cmd = this.cmd, { arg0, arg1, result, fault } = this.at): void {
+    this.log.push({ seq: ++this.seq, cmd, arg0, arg1, result, fault, ticks });
     if (this.log.length > TPM_LOG) {
       this.log.shift();
     }

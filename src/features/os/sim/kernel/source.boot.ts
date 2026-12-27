@@ -11,8 +11,8 @@ import {
   PchPhase,
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
-import { nicInit } from '../nicdriver';
-import { C1BUSY, NIC_EV } from './layout';
+import { nicRings, nicStart } from '../nicdriver';
+import { C1BUSY, KWORK, NIC_EV, RUNNING } from './layout';
 import { bootMemoryAsm } from './source.start';
 import type { SourceCtx } from './types';
 
@@ -37,31 +37,10 @@ const kernelTitle = (ctx: SourceCtx): string => {
   return '# OS v1 kernel (single-task resident)';
 };
 
-/** `kernelSource`: the code from `k_entry` on. */
-export const kEntryAsm = (ctx: SourceCtx): string[] => {
-  const { pre, smp, KD, JT_END, KEND, smp2 } = ctx;
+/** `kernelSource`: the boot: clear the kernel's data, set up the memory and the other cores, then the network card. */
+const bootAsm = (ctx: SourceCtx): string[] => {
+  const { pre, KD, JT_END, KEND } = ctx;
   return [
-    kernelTitle(ctx),
-    'k_entry:',
-    '  j kmain',
-    'k_done_vec:', // KERNEL_DONE = KERNEL_BASE + 4: the ROM epilogue lands here when a job ends
-    '  j kdone',
-    'k_fault_vec:', // KERNEL_FAULT = KERNEL_BASE + 8: the CPU is sent here when a job wrote to protected memory
-    '  j kfault',
-    'k_pf_vec:', // KERNEL_PAGEFAULT = KERNEL_BASE + 12: the MMU sends the CPU here on a page fault
-    smp && pre ? '  j kpf_c0' : '  j kpf',
-    ...(pre ? ['k_timer_vec:', smp ? '  j ktimer_c0' : '  j ktimer'] : []), // KERNEL_TIMER = KERNEL_BASE + 16
-    ...(smp2 ? ['k_spare_vec:', '  j kfault', 'k_sec_vec:', '  j k2entry', 'k_pf1_vec:', '  j kpf1'] : []), // + 16 unused, KERNEL_SECONDARY = + 20, KERNEL_PAGEFAULT1 = + 24
-    ...(smp && pre
-      ? [
-          'k_sec_vec:',
-          '  j k3entry',
-          'k_spare_vec:',
-          '  j kfault',
-          ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_tvec${c}:`, `  j ktimer_c${c}`]).flat(),
-          ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_pvec${c}:`, `  j kpf_c${c}`]).flat(),
-        ]
-      : []), // KERNEL_SECONDARY = + 20, then each core's timer and page-fault entries
     'kmain:',
     '  li sp, 65536',
     `  li s0, ${PCH_BASE}`,
@@ -75,8 +54,54 @@ export const kEntryAsm = (ctx: SourceCtx): string[] => {
       ? [`  li t0, ${KD}`, `  li t1, ${JT_END}`, 'kzjt:', '  sw zero, 0(t0)', '  addi t0, t0, 4', '  bne t0, t1, kzjt']
       : []),
     ...bootMemoryAsm(ctx),
-    ...nicInit(pre), // the NIC gets its rings and is switched on (OS 3 and up: with its interrupts)
+    ...nicRings(pre),
+    ...(pre ? ['  j nc_start'] : nicStart(false)),
+  ];
+};
+
+/**
+ * The boot of the preemptive kernels comes last in the image and is used once. The image may reach into the network card's area there (`NICA`): the first thing the
+ * resident part does (`nc_start`) is to clear that area.
+ */
+export const bootLastAsm = (ctx: SourceCtx): string[] => (ctx.pre ? bootAsm(ctx) : []);
+
+/** Where the timer's interrupt goes on core 0. */
+const timerEntry = ({ pre, smp }: SourceCtx): string => {
+  if (!pre) {
+    return 'ktimeout';
+  }
+  return smp ? 'ktimer_c0' : 'ktimer';
+};
+
+/** `kernelSource`: the code from `k_entry` on. */
+export const kEntryAsm = (ctx: SourceCtx): string[] => {
+  const { pre, smp, smp2 } = ctx;
+  return [
+    kernelTitle(ctx),
+    'k_entry:',
+    '  j kmain',
+    'k_done_vec:', // KERNEL_DONE = KERNEL_BASE + 4: the ROM epilogue lands here when a job ends
+    '  j kdone',
+    'k_fault_vec:', // KERNEL_FAULT = KERNEL_BASE + 8: the CPU is sent here when a job wrote to protected memory
+    '  j kfault',
+    'k_pf_vec:', // KERNEL_PAGEFAULT = KERNEL_BASE + 12: the MMU sends the CPU here on a page fault
+    smp && pre ? '  j kpf_c0' : '  j kpf',
+    'k_timer_vec:', // KERNEL_TIMER = KERNEL_BASE + 16: the timer went off, the end of a slice (OS 3 and up) or of a job's time
+    `  j ${timerEntry(ctx)}`,
+    ...(smp2 ? ['k_sec_vec:', '  j k2entry', 'k_pf1_vec:', '  j kpf1'] : []), // KERNEL_SECONDARY = + 20, KERNEL_PAGEFAULT1 = + 24
+    ...(smp && pre
+      ? [
+          'k_sec_vec:',
+          '  j k3entry',
+          'k_spare_vec:',
+          '  j kfault',
+          ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_tvec${c}:`, `  j ktimer_c${c}`]).flat(),
+          ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_pvec${c}:`, `  j kpf_c${c}`]).flat(),
+        ]
+      : []), // KERNEL_SECONDARY = + 20, then each core's timer and page-fault entries
+    ...(pre ? nicStart(true) : bootAsm(ctx)),
     'kloop:',
+    ...(pre ? [`  sw zero, ${KWORK}(zero)`] : []), // what happens from here on is for the next turn
     `  li s0, ${PCH_BASE}`,
     `  li s3, ${OS_HEADER_BASE}`,
     `  lw s1, ${PCH_REG.BOOT_DEV}(s0)`,
@@ -94,7 +119,7 @@ export const kpollAsm = (ctx: SourceCtx): string[] => {
     `  lw t0, ${PCH_REG.PHASE}(s0)`,
     `  li t1, ${PchPhase.OsIdle}`,
     '  beq t0, t1, kpoll',
-    ...(pre ? ['  call kcnt', `  li t1, ${PchPhase.OsIdle}`, '  bne a0, zero, kpoll'] : []), // programs still running: the phase stays "running"
+    ...(pre ? [`  lw t2, ${RUNNING}(zero)`, '  bne t2, zero, kpoll'] : []), // programs still running: the phase stays "running"
     ...(smp2 ? [`  lw t2, ${C1BUSY}(zero)`, '  bne t2, zero, kpoll'] : []), // core 1 still runs a job
     `  sw t1, ${PCH_REG.PHASE}(s0)`,
     `  li a3, ${DISPLAY_BASE}`,

@@ -3,7 +3,6 @@
 import {
   BLOCK_BYTES,
   DISPLAY_BASE,
-  INTC_BASE,
   INTC_REG,
   JOB_ROW,
   KSLOT,
@@ -20,12 +19,14 @@ import {
   PchPhase,
   USER_BASE,
 } from '@/core/sim/memmap';
-import { ROW, status } from '../asmtext';
-import { C1BUSY, CUR, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
+import { clearWords, copy, copyRow, ROW, status } from '../asmtext';
+import { C1BUSY, CUR, JT_TOP, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
+import { blockClean, blockRelease } from './blocks';
 import { frames2, mapTables, pageFault } from './paging';
 import { preemptive } from './preempt';
-import { H, jtEnd } from './shared';
+import { H } from './shared';
 import { secondary } from './smp2';
+import { ktimeoutAsm, watchStart, watchStop } from './watchdog';
 import type { SourceCtx } from './types';
 
 /** `kernelSource`: the code from `kclr` on. */
@@ -42,11 +43,9 @@ export const kclrAsm = (ctx: SourceCtx): string[] => {
     `  li a3, ${DISPLAY_BASE}`,
     ...status('RUNNING JOB', 'a3'),
     `  li t0, ${DISPLAY_BASE + JOB_ROW * ROW}`, // clear the job's output row
-    `  addi t1, t0, ${ROW}`,
-    'kclr:',
-    '  sw zero, 0(t0)',
-    '  addi t0, t0, 4',
-    '  bne t0, t1, kclr',
+    ...(paged
+      ? clearWords('t0', ROW / 4)
+      : [`  addi t1, t0, ${ROW}`, 'kclr:', '  sw zero, 0(t0)', '  addi t0, t0, 4', '  bne t0, t1, kclr']),
     `  lw s2, ${KSLOT.LEN}(a0)`,
     `  lw a1, ${KSLOT.LBA}(a0)`,
     '  slli s2, s2, 2',
@@ -61,6 +60,7 @@ export const kclrAsm = (ctx: SourceCtx): string[] => {
     `  addi a2, a2, ${BLOCK_BYTES}`,
     '  addi s2, s2, -1',
     '  bne s2, zero, kload',
+    ...watchStart(CUR),
     ...(paged
       ? [
           '  call kmap', // the program's address space: tables built, translation switched on
@@ -83,7 +83,8 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
 
     // ---- a job finished: keep its output line as the result ----
     'kdone:',
-    ...(smp ? [`  li t2, ${INTC_BASE}`, `  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kdone1'] : []), // core 1's jobs end here too
+    ...watchStop,
+    ...(smp ? [`  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kdone1'] : []), // core 1's jobs end here too
     ...(paged
       ? [`  li t2, ${MMU_BASE}`, `  sw zero, ${MMU_REG.CONTROL}(t2)`]
       : [`  li t2, ${MPU_BASE}`, `  sw zero, ${MPU_REG.ENABLE}(t2)`]), // back in the kernel: addresses are physical again, the tables are ours
@@ -93,22 +94,22 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
     '  lw a0, 0(t0)',
     `  li t0, ${DISPLAY_BASE + JOB_ROW * ROW}`,
     `  addi t1, a0, ${KSLOT.RESULT}`,
-    `  addi t2, t0, ${PCH_RESULT_WORDS * 4}`,
-    'kres:',
-    '  lw t3, 0(t0)',
-    '  sw t3, 0(t1)',
-    '  addi t0, t0, 4',
-    '  addi t1, t1, 4',
-    '  bne t0, t2, kres',
+    ...(paged
+      ? copyRow(['t0', 't1', 't3'], PCH_RESULT_WORDS)
+      : [`  addi t2, t0, ${PCH_RESULT_WORDS * 4}`, ...copy('kres', ['t0', 't1', 't2', 't3'])]),
+    'kend0:', // the job in slot a0 has ended (`kfault` comes here too)
     ...(smp ? ['  call klock'] : []),
+    ...(paged ? blockRelease(0) : []),
     '  li t0, 4',
     `  sw t0, ${KSLOT.STATE}(a0)`,
     ...(smp ? ['  call kunlock'] : []),
     '  j kloop',
 
-    // ---- a job wrote to protected memory: the OS ends it, its result is the fault text ----
+    // ---- a job ran past its limit, or wrote to protected memory: the OS ends it, its result is the fault text ----
+    ...ktimeoutAsm(ctx),
     'kfault:',
-    ...(smp ? [`  li t2, ${INTC_BASE}`, `  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kfault1'] : []),
+    ...watchStop,
+    ...(smp ? [`  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kfault1'] : []),
     ...(paged
       ? [`  li t2, ${MMU_BASE}`, `  sw zero, ${MMU_REG.CONTROL}(t2)`]
       : [`  li t2, ${MPU_BASE}`, `  sw zero, ${MPU_REG.ENABLE}(t2)`]),
@@ -123,30 +124,25 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
 };
 
 /** `kernelSource`: the code from `kfz` on. */
-export const kfzAsm = (ctx: SourceCtx): string[] => {
-  const { smp } = ctx;
-  return [
-    `  li t3, 1179075923`, // "SEGF"
-    '  sw t3, 0(t1)',
-    `  li t3, 1414288705`, // "AULT"
-    '  sw t3, 4(t1)',
-    `  addi t2, t1, ${PCH_RESULT_WORDS * 4}`,
-    '  addi t1, t1, 8',
-    'kfz:',
-    '  sw zero, 0(t1)',
-    '  addi t1, t1, 4',
-    '  bne t1, t2, kfz',
-    ...(smp ? ['  call klock'] : []),
-    '  li t0, 4',
-    `  sw t0, ${KSLOT.STATE}(a0)`,
-    ...(smp ? ['  call kunlock'] : []),
-    '  j kloop',
-  ];
-};
+export const kfzAsm = (): string[] => [
+  `  li t3, 1179075923`, // "SEGF"
+  '  sw t3, 0(t1)',
+  `  li t3, 1414288705`, // "AULT"
+  '  sw t3, 4(t1)',
+  `  addi t2, t1, ${PCH_RESULT_WORDS * 4}`,
+  '  addi t1, t1, 8',
+  'kfz:',
+  '  sw zero, 0(t1)',
+  '  addi t1, t1, 4',
+  '  bne t1, t2, kfz',
+  '  j kend0',
+];
 
 /** `kernelSource`: the code from `krun` on. */
 export const krunAsm = (ctx: SourceCtx): string[] => {
-  const { pre, KD, smp2 } = ctx;
+  const { paged, pre, KD, smp2, jt } = ctx;
+  const idleLoop = pre ? 'kidle' : 'kloop';
+  const idle = paged && !pre ? 'kbclean' : idleLoop;
   return [
     // ---- run the oldest queued job, if a program slot is free ----
     'krun:',
@@ -154,9 +150,11 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
     '  li t1, 0', // best slot
     '  li t2, 2147483647', // its sequence number
     '  li t3, 0', // jobs running
-    ...jtEnd('t4', 't0'),
+    ...jt.used('t4', 't0'),
+    ...(pre ? [`  addi a3, t0, ${KSLOT_BYTES}`] : []),
     'rscan:',
     `  lw a1, ${KSLOT.STATE}(t0)`,
+    ...(pre ? ['  beq a1, zero, rnext', `  addi a3, t0, ${KSLOT_BYTES}`] : []), // a3: the end of the slots in use
     '  li a2, 3',
     '  bne a1, a2, rq',
     '  addi t3, t3, 1',
@@ -171,9 +169,10 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
     'rnext:',
     `  addi t0, t0, ${KSLOT_BYTES}`,
     '  bne t0, t4, rscan',
-    `  beq t1, zero, ${pre ? 'kidle' : 'kloop'}`, // nothing queued
+    ...(pre ? ['  bge a3, t4, 8', `  sw a3, ${JT_TOP}(zero)`] : []),
+    `  beq t1, zero, ${idle}`, // nothing queued
     `  lw a1, ${H('PROGRAM_SLOTS')}(s3)`,
-    `  bge t3, a1, ${pre ? 'kidle' : 'kloop'}`, // every program slot is busy (never the case in v1: a job runs to completion)
+    `  bge t3, a1, ${idleLoop}`, // every program slot is busy (never the case in v1: a job runs to completion)
     '  mv a0, t1',
     // the multicore OS 2: core 0 stays the kernel core (it can ingest and flash while a job runs), so a job goes to core 1 when that is free
     ...(smp2
@@ -186,7 +185,7 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
           'klocal:',
         ]
       : []),
-    ...(pre ? ['  call kstart', '  j kloop'] : []),
+    ...(pre ? ['  j kstart'] : []),
   ];
 };
 
@@ -225,8 +224,9 @@ export const tierTailAsm = (ctx: SourceCtx): string[] => {
       // 0x10000 up. Anything else (a page the program has no business with, a write to the OS, memory running out) ends the program like a protection fault.
       // A program that goes through its memory in order gets several pages a fault (`pageFault`).
       // The handler runs untranslated and gives the program its registers back, so the faulting instruction simply runs again.
-      ...pageFault({ tag: '', tbl: TBL, pfs: PFS, run: RUN, frames: frames2(smp) }),
+      ...pageFault({ tag: '', tbl: TBL, pfs: PFS, run: RUN, frames: frames2, smp, core: 0 }),
       ...(smp ? secondary() : []),
+      ...blockClean(smp),
       'kpkill:',
       '  li t0, 1',
       `  sw t0, ${RUN}(zero)`, // the job may have a table without a page: `kmap` must clear it

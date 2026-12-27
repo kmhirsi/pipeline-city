@@ -17,18 +17,18 @@ import {
   STORAGE_STRIDE,
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
-import { BLK_READ, BLK_WRITE } from '../blockasm';
+import { BLK_READ, BLK_READ_DMA, BLK_WRITE_DMA, blkWrite } from '../blockasm';
 import { nicPoll } from '../nicdriver';
 import { IKEY, ILBA, ILEN, ISLOT, SEQ } from './layout';
-import { H, jtEnd, setPhase } from './shared';
+import { H, setPhase } from './shared';
 import { kclrAsm, kdoneAsm, kfzAsm, tierTailAsm } from './source.run';
 import type { SourceCtx } from './types';
 
 /** `kernelSource`: the code from `kflash` on. */
 export const kflashAsm = (ctx: SourceCtx): string[] => {
-  const { pre, KD } = ctx;
+  const { pre, KD, jt } = ctx;
   return [
-    ...(pre ? [] : [...kclrAsm(ctx), ...kdoneAsm(ctx), ...kfzAsm(ctx)]),
+    ...(pre ? [] : [...kclrAsm(ctx), ...kdoneAsm(ctx), ...kfzAsm()]),
 
     // ---- flash the result of slot a0 onto the plugged key ----
     'kflash:',
@@ -53,7 +53,7 @@ export const kflashAsm = (ctx: SourceCtx): string[] => {
     'kingest:',
     '  mv s2, ra',
     `  li t0, ${KD}`,
-    ...jtEnd('t4', 't0'), // only the slots the spool map covers
+    ...jt.room('t4', 't0'), // only the slots the spool map covers
     '  li a1, 0', // slots in use
     '  li a2, 0', // first free slot
     'kiscan:',
@@ -118,7 +118,7 @@ export const kicopyAsm = (ctx: SourceCtx): string[] => {
 
 /** `kernelSource`: the code from `kiout` on. */
 export const kioutAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre } = ctx;
+  const { paged, pre, jt } = ctx;
   return [
     '  andi t0, t0, 1',
     '  beq t0, zero, kiout', // the key was pulled during the copy: nothing is queued
@@ -129,6 +129,8 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
     `  li t1, ${ISLOT}`,
     '  lw a0, 0(t1)',
     `  sw t2, ${KSLOT.KEY}(a0)`,
+    `  lw t2, ${PCH_REG.KEY_LIMIT}(s0)`,
+    `  sw t2, ${KSLOT.LIMIT}(a0)`,
     `  li t1, ${ILEN}`,
     '  lw t2, 0(t1)',
     `  sw t2, ${KSLOT.LEN}(a0)`,
@@ -142,6 +144,7 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
     `  sw t2, ${KSLOT.SEQ}(a0)`,
     '  li t2, 2',
     `  sw t2, ${KSLOT.STATE}(a0)`, // queued
+    ...jt.taken('a0'),
     'kiout:',
     '  jalr zero, s2, 0',
 
@@ -165,12 +168,12 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
 
 /** `kernelSource`: the code from `find_slot` on. */
 export const findSlotAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre, KD } = ctx;
+  const { paged, KD, jt } = ctx;
   return [
     // ---- find_slot: a0 = key id -> a0 = the slot holding it, or 0 ----
     'find_slot:',
     `  li t0, ${KD}`,
-    ...jtEnd('t1', 't0'),
+    ...jt.used('t1', 't0'),
     'fs1:',
     `  lw t2, ${KSLOT.STATE}(t0)`,
     '  beq t2, zero, fs2',
@@ -185,12 +188,12 @@ export const findSlotAsm = (ctx: SourceCtx): string[] => {
     '  mv a0, t0',
     '  ret',
     '',
-    ...nicPoll({ kd: KD, jtEnd, spoolPort: paged || pre, seqAt: SEQ }),
+    ...nicPoll({ kd: KD, jt, paged, seqAt: SEQ }),
     '',
     ...tierTailAsm(ctx), // OS 1 has no MMU to fault
-    BLK_READ,
+    ...(paged ? [BLK_READ_DMA, BLK_WRITE_DMA] : [BLK_READ]),
     '',
-    BLK_WRITE,
+    blkWrite(paged),
     '',
   ];
 };

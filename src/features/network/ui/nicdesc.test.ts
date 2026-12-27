@@ -131,7 +131,7 @@ describe("the words for the network card's parts", () => {
   it('says what the DMA engine and the rings hold now: the slots in use, their size, the words moved, and that the kernel polls', () => {
     const d = must(describeId('pcie1.nic-dma', game('nic2', 10_000)));
     expect(d.nerd).toMatch(
-      /receive ring 1\/4 slots, transmit ring 0\/4 slots \| 280 and 48 bytes a slot \| 15 k words moved since the game started \| 0 interrupts: the kernel polls/u,
+      /receive ring 1\/4 slots, transmit ring 0\/4 slots \| 284 and 48 bytes a slot \| 15 k words moved since the game started \| 0 interrupts: the kernel polls/u,
     );
     expect(d.plain).toMatch(/two rings in RAM/u);
     expect(d.plain).not.toMatch(/scatter|descriptor ring\b/u);
@@ -142,7 +142,7 @@ describe("the words for the network card's parts", () => {
     );
     expect(describeId('pcie1.nic-rxq', game('nic1', 1000, false))?.nerd).toMatch(/^FIFO of 4 segments/u);
     expect(describeId('pcie1.nic-dma', game('nic2', 10_000, false))?.nerd).toMatch(
-      /^rings of 4 receive and 4 transmit slots in RAM \| 280 and 48 bytes a slot \| OS 3 and 4 take the interrupt, OS 1 and 2 poll the rings/u,
+      /^rings of 4 receive and 4 transmit slots in RAM \| 284 and 48 bytes a slot \| OS 3 and 4 take the interrupt, OS 1 and 2 poll the rings/u,
     );
     expect(describeId('pcie1.nic-dma')?.nerd).toMatch(/OS 1 and 2 poll the rings/u);
     expect(d.plain).toMatch(/OS 3 and OS 4 take it.*OS 1 and OS 2.*interrupts off/u);

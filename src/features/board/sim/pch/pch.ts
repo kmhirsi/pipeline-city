@@ -19,6 +19,8 @@ export interface PchKey {
   /** The client's job number (what the kernel files the job under). */
   id: number;
   program: Uint32Array;
+  /** The CPU cycles the job may run (`jobLimit`). Absent: no limit. */
+  limit?: number;
   /** The ROM wrote DONE: the key holds a result. */
   done: boolean;
   /** Result text read back from the result window (valid once done). */
@@ -38,6 +40,8 @@ export class Pch implements Device {
   phase: number = PchPhase.Off;
   /** Called right after the ROM or kernel writes the phase register (the game switches the firmware clock boost on it). */
   onPhase: (() => void) | null = null;
+  /** Raises the USB port's interrupt line: a key is ready, a flash has landed, or the key is gone. An OS that polls leaves the line masked. */
+  onUsb: (() => void) | null = null;
   /** POST progress mark written by the ROM (0..4). */
   progress = 0;
   /** Words of the key program the CPU has read so far (loading progress). */
@@ -95,11 +99,15 @@ export class Pch implements Device {
     this.ready = this.enumTicks <= 0;
     this.flashing = false;
     this.flashLeft = 0;
+    if (this.ready) {
+      this.onUsb?.();
+    }
   }
 
   unplug(): void {
     if (this.key) {
       this.removed = true;
+      this.onUsb?.();
     }
     this.key = null;
     this.wordsRead = 0;
@@ -115,11 +123,13 @@ export class Pch implements Device {
     }
     if (!this.ready && --this.enumLeft <= 0) {
       this.ready = true;
+      this.onUsb?.();
     }
     if (this.flashing && --this.flashLeft <= 0) {
       this.flashing = false;
       this.key.done = true;
       this.key.result = this.flashText;
+      this.onUsb?.();
     }
   }
 
@@ -156,6 +166,9 @@ export class Pch implements Device {
       }
       case PCH_REG.KEY_ID: {
         return this.key?.id ?? 0;
+      }
+      case PCH_REG.KEY_LIMIT: {
+        return this.key?.limit ?? 0;
       }
       case PCH_REG.KEY_LEN: {
         return this.key ? this.key.program.length : 0;

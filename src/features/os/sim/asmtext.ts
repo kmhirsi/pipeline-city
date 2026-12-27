@@ -36,3 +36,22 @@ export function textStores(off: number, text: string, base = 's0'): string[] {
 export function status(text: string, base = 's0'): string[] {
   return textStores(STATUS_ROW * ROW, text.padEnd(12), base);
 }
+
+/** The registers of a word copy loop: it copies from `from` to `to` and ends when `from` reaches `end`; `tmp` is clobbered. */
+type CopyRegs = readonly [from: string, to: string, end: string, tmp: string];
+/** A word copy loop (advances `from` and `to`). */
+export const copy = (label: string, [from, to, end, tmp]: CopyRegs): string[] => [
+  `${label}:`,
+  `  lw ${tmp}, 0(${from})`,
+  `  sw ${tmp}, 0(${to})`,
+  `  addi ${from}, ${from}, 4`,
+  `  addi ${to}, ${to}, 4`,
+  `  bne ${from}, ${end}, ${label}`,
+];
+
+/** Clears `words` words from `at` on without a loop. */
+export const clearWords = (at: string, words: number): string[] =>
+  Array.from({ length: words }, (_, k) => `  sw zero, ${4 * k}(${at})`);
+/** A copy of `words` words from `from` to `to` without a loop. */
+export const copyRow = ([from, to, tmp]: readonly [string, string, string], words: number): string[] =>
+  Array.from({ length: words }, (_, k) => [`  lw ${tmp}, ${4 * k}(${from})`, `  sw ${tmp}, ${4 * k}(${to})`]).flat();

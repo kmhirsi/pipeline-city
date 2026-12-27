@@ -5,6 +5,7 @@ import {
   KDATA_SLOTS,
   KERNEL_BASE,
   KSLOT_BYTES,
+  NICA,
   OS_HEADER_BASE,
   PAGED_TABLES,
   PAGED_TABLES_BYTES,
@@ -12,13 +13,14 @@ import {
 import {
   FAULT_RUNS_END,
   FMAP,
+  FRAME_END,
   JT_BASE,
   JT_SLOTS,
   kdataEndFor,
   kernelImageFor,
-  KTBL,
-  KTBL_BYTES,
-  FRAME_END,
+  SETS_AT,
+  SETS_END,
+  TABLE_SETS,
 } from '../../os/sim/kernel';
 import type * as regionTypes from './ramregions';
 
@@ -39,7 +41,7 @@ function codeRegions(name: string, tier: number): regionTypes.RamRegion[] {
       name,
       note: "The kernel's code: it ingests keys, loads a job from the spool, runs it and flashes the result.",
       lo: KERNEL_BASE,
-      hi: KERNEL_BASE + kernelImageFor(tier).length * 4,
+      hi: Math.min(KERNEL_BASE + kernelImageFor(tier).length * 4, NICA), // the part after it is the boot's: the driver's area takes its place
     },
   ];
 }
@@ -81,20 +83,20 @@ function preemptiveRegions(): regionTypes.RamRegion[] {
       hi: FAULT_RUNS_END,
     },
     {
-      id: 'os-ktable',
-      kind: 'osdata',
-      name: 'Kernel page table',
-      note: "The kernel's own address space: all of RAM, mapped to itself.",
-      lo: KTBL,
-      hi: KTBL + KTBL_BYTES,
-    },
-    {
       id: 'os-fmap',
       kind: 'osdata',
       name: 'Frame map',
       note: "One word per 256-byte frame of RAM: free, or whose it is (a program's image, its memory or its page tables).",
       lo: FMAP,
       hi: FMAP + 4 * FRAME_END,
+    },
+    {
+      id: 'os-tables',
+      kind: 'osdata',
+      name: 'Page tables',
+      note: `${TABLE_SETS} sets of page tables, one for each program that can run: a level 1 table and three level 2 tables.`,
+      lo: SETS_AT,
+      hi: SETS_END,
     },
   ];
 }
@@ -103,7 +105,7 @@ function preemptiveRegions(): regionTypes.RamRegion[] {
 export function osRegions(name: string, tier: number): regionTypes.RamRegion[] {
   return [
     ...codeRegions(name, tier),
-    ...(tier >= 2 ? [PAGE_TABLES] : []),
+    ...(tier === 2 ? [PAGE_TABLES] : []),
     slotRegion(tier),
     ...(tier >= 3 ? preemptiveRegions() : []),
   ];

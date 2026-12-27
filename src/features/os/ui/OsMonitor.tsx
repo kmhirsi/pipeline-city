@@ -5,6 +5,7 @@ import { Meter } from '@/core/ui/kit/Meter';
 import type { Snapshot } from '@/worker/game/game';
 import type { CoreLive } from '../../cpu/sim/pipesnap';
 import { must } from '../../cpu/sim/must';
+import { getOsSpec } from '../sim/specs';
 import { HISTORY } from './ostabs';
 import type * as ostabs from './ostabs';
 import * as osui from './osui';
@@ -139,6 +140,7 @@ export function Monitor({ s, history }: { s: Snapshot; history: ostabs.OsHistory
   const [pick, setPick] = useState<string>('cpu');
   const rows = osui.resourceRows(s);
   const b = osui.bottleneck(rows);
+  const os = getOsSpec(s.os?.spec ?? '');
   const cur = rows.find((r) => r.id === pick) ?? rows[0];
   const of = (r: osui.ResRow): number[] => history.get(r.id) ?? [];
   return (
@@ -158,6 +160,11 @@ export function Monitor({ s, history }: { s: Snapshot; history: ostabs.OsHistory
       </div>
       <div class="os-main">
         <Banner powered={s.powered} b={b} />
+        {os && (
+          <p class="os-gain">
+            <b>{os.name}.</b> {os.gain}
+          </p>
+        )}
         {cur && <Detail r={cur} h={of(cur)} s={s} />}
       </div>
     </div>

@@ -1,5 +1,5 @@
 // NIC types and the smallest chip FIFO depth (docs/NETSTACK.md section 3.1).
-/** A segment of a job's program, as the wire delivers it: which job, which piece of how many, the words, and whether the host replays it from the spool (nothing crossed the wire). */
+/** A segment of a job's program, as the wire delivers it: which job, which piece of how many, the words, whether the host replays it from the spool (nothing crossed the wire), and the CPU cycles the job may run (`jobLimit`). */
 export interface NicSegment {
   key: number;
   seq: number;
@@ -7,6 +7,7 @@ export interface NicSegment {
   total: number;
   words: Uint32Array;
   flags: number;
+  limit: number;
 }
 
 /** A packet the NIC sends: the job it answers, the result words the kernel put in the transmit ring (none: an acknowledgement) and the argument (an acknowledgement: the next segment the kernel wants). */

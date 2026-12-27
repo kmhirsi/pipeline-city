@@ -123,6 +123,8 @@ The class `hpc` sends threaded programs (src/features/cpu/MULTICORE.md section 7
 
 The level 14 server CPU (`cpu5s`) has eight logical cores, so it covers every kind. How much faster more hardware cores make a job shows on the long jobs (fft: about 5x from two cores to eight); a short job is dominated by the kernel's own work under the one big lock (start, page faults, the end of the job), so it can finish later on a bigger CPU than on a small one: that is for the balance pass (src/features/cpu/MULTICORE.md M13).
 
+The matrix product stops at 16 rows (`MATMUL_MAX_K`): a job's program and data must fit its spool area (1,024 words, `spool.test.ts`), or no OS can take it.
+
 ### Why some groups are not ten
 
 - **Everyday** reaches ten because a program needs only the CPU and the display, so each can be a different dependency (a chain, unpredictable branches, a shift loop, loads and stores, the multiplier, bytes written backwards, a bit loop).
