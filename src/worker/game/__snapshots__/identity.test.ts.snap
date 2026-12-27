@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`one machine, the first minutes > a campaign on USB keys 1`] = `
+"
+100 $1015 jobs 4 save 50686602b6632ecf snaps 7ddfffa6c00305ae
+200 $1361 jobs 9 save d3546ef14fba3b55 snaps f45f1ddf677e317d
+300 $1627 jobs 14 save 0ebc63a51ba6a8c3 snaps e71078d028d09d68
+400 $1912 jobs 19 save 701b5188e082855c snaps d5786ada32320da9
+"
+`;
+
+exports[`one machine, the first minutes > a new player through the worker messages 1`] = `"$679 934c2ac76367a35d"`;
