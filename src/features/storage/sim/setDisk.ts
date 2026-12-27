@@ -30,7 +30,7 @@ export interface MemberSpec {
 const REBUILD_SHARE = 0.25;
 
 /** The drives' worth of data that a set of `n` drives holds. */
-export const dataDrives = (kind: SetKind, n: number): number => (kind === 'mirror' ? 1 : n - 1);
+const dataDrives = (kind: SetKind, n: number): number => (kind === 'mirror' ? 1 : n - 1);
 
 export class SetDisk extends Disk {
   readonly members: Member[];

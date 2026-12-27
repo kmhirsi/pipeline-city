@@ -301,6 +301,21 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   // board/game/serverFeed.ts
   [
+    'board/sim/game/serverCare.ts',
+    'fault',
+    'the {} wore out and is dead',
+    'the fan in fan bay 3 wore out and is dead',
+    'fault_soft',
+  ],
+  [
+    'board/sim/game/serverCare.ts',
+    'fault',
+    'the {} starts to wear out: change it when you can',
+    'the fan in fan bay 3 starts to wear out: change it when you can',
+    'fault_soft',
+  ],
+  ['board/sim/game/serverCare.ts', 'sandbox', 'the {}: {}', 'the fan in fan bay 3: dead', 'ui_notify'],
+  [
     'board/sim/game/serverFeed.ts',
     'fault',
     'hard power-off: no supply of the server has power',
@@ -390,6 +405,50 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   // business: the end of a campaign, no sound yet
   ['business/sim/businessGame.ts', 'business', 'text', 'the campaign for Web is over', null],
   // the racks (worker/game/site)
+  // storage: the drive sets of a server
+  ['storage/sim/driveSets.ts', 'install', '{} installed on {} drives', 'Mirror 1 installed on 2 drives', 'install'],
+  [
+    'storage/sim/driveSets.ts',
+    'install',
+    '{} removed: its drives are single again',
+    'Mirror 1 removed: its drives are single again',
+    'uninstall',
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'install',
+    '{}: the spare in {} takes the place of {}',
+    'Mirror 1: the spare in drive bay 6 takes the place of drive bay 2',
+    null,
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'fault',
+    '{} lost a drive: it runs on, but the next one that goes takes the data with it',
+    'Mirror 1 lost a drive: it runs on, but the next one that goes takes the data with it',
+    'fault_soft',
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'fault',
+    '{} lost more drives than it can: its data is gone',
+    'Mirror 1 lost more drives than it can: its data is gone',
+    'fault_soft',
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'install',
+    '{} puts its data on the new drive',
+    'Mirror 1 puts its data on the new drive',
+    null,
+  ],
+  [
+    'storage/sim/volumes.ts',
+    'install',
+    '{} is whole: the new drive is installed',
+    'Mirror 1 is whole: the new drive is installed',
+    'install',
+  ],
   ['worker/game/site/rackGame.ts', 'purchase', 'bought {} {}', 'bought battery supply for $15000', 'purchase'],
   ['worker/game/site/rackGame.ts', 'purchase', 'sold {} for ${}', 'sold battery supply for $12000', 'sell'],
   // economy

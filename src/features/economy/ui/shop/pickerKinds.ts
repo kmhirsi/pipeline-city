@@ -27,6 +27,11 @@ const SLOT_KIND: Record<string, SoldKind> = {
   helper: 'helper',
   radiator: 'radiator',
   fan: 'fan',
+  'socket-s': 'cpu',
+  'heatsink-s': 'cooler',
+  'psu-bay': 'psu',
+  'fan-bay': 'fan',
+  'drive-bay': 'storage',
 };
 
 /** World objects that stand for a part kind (the PSU readout, the drive bay...). */

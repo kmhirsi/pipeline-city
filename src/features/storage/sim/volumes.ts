@@ -61,12 +61,20 @@ function takeSpare(g: Game, set: driveSetTypes.DriveSet): void {
   }
 }
 
-const SAYS: Record<driveSetTypes.DriveSet['disk']['state'], string> = {
-  ok: 'has all its drives again',
-  degraded: 'lost a drive: it runs on, but the next one that goes takes the data with it',
-  rebuilding: 'puts its data on the new drive',
-  failed: 'lost more drives than it can: its data is gone',
-};
+/** Says the new state of a set. */
+function sayState(g: Game, set: driveSetTypes.DriveSet): void {
+  const name = setLabel(set),
+    { state } = set.disk;
+  if (state === 'degraded') {
+    g.note('fault', `${name} lost a drive: it runs on, but the next one that goes takes the data with it`);
+  } else if (state === 'failed') {
+    g.note('fault', `${name} lost more drives than it can: its data is gone`);
+  } else if (state === 'rebuilding') {
+    g.note('install', `${name} puts its data on the new drive`);
+  } else {
+    g.note('install', `${name} is whole: the new drive is installed`);
+  }
+}
 
 /** Compares each set with the drives that are in its bays now: a drive that went, a new one, a spare that steps in. */
 function syncSets(g: Game): void {
@@ -88,9 +96,8 @@ function syncSets(g: Game): void {
     if (!set.disk.failed) {
       takeSpare(g, set);
     }
-    const { state } = set.disk;
-    if (state !== was) {
-      g.note(state === 'degraded' || state === 'failed' ? 'fault' : 'install', `${setLabel(set)} ${SAYS[state]}`);
+    if (set.disk.state !== was) {
+      sayState(g, set);
     }
   }
 }
@@ -132,7 +139,7 @@ export function rebuildTick(this: Game): void {
     const rate = this.baseRates.get(set.port);
     set.disk.rebuild(rate ? (rate.mul * this.cfg.cpuCyclesPerClock) / rate.div : 0);
     if (set.disk.working === set.bays.length) {
-      this.note('install', `${setLabel(set)} ${SAYS.ok}`);
+      sayState(this, set);
     }
   }
 }

@@ -24,7 +24,7 @@ const percent = (x: number): string => `${Math.floor(x * 100)}%`;
 const capital = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
 /** The set that this drive or bay is in. */
-export const setNamed = (s: Snapshot, id: string | undefined): DriveSetSnap | undefined =>
+const setNamed = (s: Snapshot, id: string | undefined): DriveSetSnap | undefined =>
   s.driveSets?.find((x) => x.id === id);
 
 const STATE: Record<BaySnap['state'], { text: string; tone: Tone }> = {
@@ -135,7 +135,9 @@ const MEMBER_LEVEL: Record<BaySnap['state'], Line['level']> = {
 
 function bayLine(s: Snapshot, bay: BaySnap): Line[] {
   if (bay.role === 'spare') {
-    return [{ level: 'info', text: 'Hot spare: it takes the place of the next drive of a set that dies.' }];
+    return bay.state === 'dead'
+      ? []
+      : [{ level: 'info', text: 'Hot spare: it takes the place of the next drive of a set that dies.' }];
   }
   const set = setNamed(s, bay.set);
   if (!set) {

@@ -1,4 +1,4 @@
-// The part of a save that only a server has: its drive sets, its hot spares and the clock of its wear (SAVE.md "Machines"). Plain helpers, not `Game` methods.
+// The part of a save that only a server has: its drive sets, its hot spares and the clock of its wear (SAVE.md "Parts of a server"). Plain helpers, not `Game` methods.
 // The files of a set are in `disks` under the set's id, as those of a drive are under the drive's.
 
 import type { WearClock } from '../../features/board/sim/serverWear';

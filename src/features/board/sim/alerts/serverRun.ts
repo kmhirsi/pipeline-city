@@ -23,7 +23,7 @@ function wearing(d: DeviceSnap): Alert {
 const GONE: ReadonlySet<BaySnap['state'] | undefined> = new Set([undefined, 'dead', 'unfit']);
 
 /** The bays of a set that need a new drive. */
-export function gapsOf(s: Pick<Snapshot, 'storage'>, set: DriveSetSnap): string[] {
+function gapsOf(s: Pick<Snapshot, 'storage'>, set: DriveSetSnap): string[] {
   return set.bays.filter((bay) => GONE.has(s.storage.find((d) => d.slot === bay)?.bay?.state));
 }
 

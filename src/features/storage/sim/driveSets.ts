@@ -155,7 +155,7 @@ export function makeDriveSet(this: Game, { kind, bays, confirm = false }: SetOrd
   fill(this, set, { all, lead });
   this.disks.set(id, set.disk);
   this.driveSets.push(set);
-  this.note('install', `${setLabel(set)} made of ${bays.length} drives`);
+  this.note('install', `${setLabel(set)} installed on ${bays.length} drives`);
   this.drivesChanged();
   return { ok: true, id };
 }
@@ -179,7 +179,7 @@ export function dropDriveSet(this: Game, id: string, confirm = false): Result<{ 
   set.disk.letGo();
   this.driveSets = this.driveSets.filter((s) => s !== set);
   this.disks.delete(id);
-  this.note('install', `${setLabel(set)} taken apart`);
+  this.note('install', `${setLabel(set)} removed: its drives are single again`);
   this.drivesChanged();
   return { ok: true, lost };
 }
