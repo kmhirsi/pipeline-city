@@ -25,6 +25,10 @@ export class Business {
   readonly room: Room;
   /** The machines, in the order they were bought. Each `Game` adds itself. */
   readonly machines: Game[] = [];
+  /** The id of the machine the page shows: only this one sends a full snapshot. Not saved. */
+  focus = 1;
+  /** The machine that runs its part of a tick now (a crash report names it), or null between ticks. */
+  running: Game | null = null;
 
   /** The power bill (bill.ts): energy already on a bill (Wh), the tick the next one is issued, dollars issued and unpaid (and since when), dollars paid so far, the last bill. */
   billedWh = 0;
@@ -97,6 +101,16 @@ export class Business {
   /** The machine the player started with: a one-PC game is this one. */
   get first(): Game {
     return must(this.machines[0], 'a machine');
+  }
+
+  /** The machine with this id (the first one without an id), or undefined. */
+  machine(id = 1): Game | undefined {
+    return this.machines.find((g) => g.id === id);
+  }
+
+  /** The machine the page shows. */
+  get inView(): Game {
+    return this.machine(this.focus) ?? this.first;
   }
 
   /** The random stream of the clients: when they come, what they send. One PC shares the machine's own. */

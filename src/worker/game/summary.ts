@@ -1,0 +1,75 @@
+// Game feature: the short account of a machine (`MachineSummary`), cheap enough to send for every machine with each snapshot. Every export is a `Game`
+// method (see game.ts). What it reads (`recentPay`, `loadAvg`) is a meter of this session: not saved, and it changes nothing in the game.
+
+import { deviceSpec } from '../../features/board/sim';
+import type { Game } from './game';
+import type { MachineSummary, MachineWarning } from './typesFleet';
+
+/** The window of the rates: a minute of game time (`programRate.ts` uses the same). */
+const MINUTE = 60;
+/** The load follows the cores over about this many ticks. */
+const LOAD_TICKS = 20;
+
+/** Money this machine brought in (or cost, below 0) at this tick; `programs` says how many programs it paid for. */
+export function meterPay(this: Game, pay: number, programs = 0): void {
+  this.recentPay.push({ tick: this.baseTick, pay, programs });
+  const [oldest] = this.recentPay;
+  if (oldest !== undefined && oldest.tick <= this.baseTick - 2 * MINUTE) {
+    this.recentPay = this.recentPay.filter((p) => p.tick > this.baseTick - MINUTE);
+  }
+}
+
+export function meterLoad(this: Game, busy: boolean): void {
+  const now = busy ? Math.max(1, this.machine.busyCores()) / this.machine.hardwareCores() : 0;
+  this.loadAvg += (now - this.loadAvg) / LOAD_TICKS;
+}
+
+function partWarnings(g: Game): MachineWarning[] {
+  const out: MachineWarning[] = [];
+  for (const d of g.board.devices) {
+    const { name } = deviceSpec(d);
+    if (d.burnt === true) {
+      out.push({ kind: 'burnt', text: `${name} burnt out` });
+    } else if (g.powered && (g.thermal.state(d.id)?.throttle ?? 1) < 1) {
+      out.push({ kind: 'hot', text: `${name} is slowed by heat` });
+    }
+    if (g.disks.get(d.id)?.mount === 'damaged') {
+      out.push({ kind: 'drive', text: `${name} is damaged` });
+    }
+  }
+  return out;
+}
+
+function warningsOf(g: Game): MachineWarning[] {
+  const out: MachineWarning[] = [];
+  const cut = g.cutReason();
+  if (cut !== null) {
+    out.push({ kind: 'power', text: cut });
+  }
+  const fault = g.fault();
+  if (g.postError) {
+    out.push({ kind: 'post', text: g.postError.reason });
+  } else if (fault !== null) {
+    out.push({ kind: 'fault', text: fault });
+  }
+  if (g.networkLinked && g.lan !== null && !g.linkUsable && g.link.reason !== null) {
+    out.push({ kind: 'link', text: g.link.reason });
+  }
+  return [...out, ...partWarnings(g)];
+}
+
+export function machineSummary(this: Game): MachineSummary {
+  const recent = this.recentPay.filter((p) => p.tick > this.baseTick - MINUTE);
+  return {
+    id: this.id,
+    kind: this.kind,
+    name: this.name,
+    powered: this.powered,
+    phase: this.currentPhase(),
+    programsPerMinute: recent.reduce((n, p) => n + p.programs, 0),
+    incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),
+    load: this.loadAvg,
+    wallW: this.wallW,
+    warnings: warningsOf(this),
+  };
+}

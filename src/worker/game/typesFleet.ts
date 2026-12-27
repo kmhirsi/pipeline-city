@@ -1,0 +1,32 @@
+// The shapes of the machines of a business: what one is, and the short account of it that the page gets while another machine is in view.
+
+import type { Phase } from './types';
+
+/** A desktop PC stands on the desk, a server in the rack. */
+export type MachineKind = 'pc' | 'server';
+
+/** Which machine it is. The ids start at 1 (the PC every game starts with) and are never used again. */
+export interface MachineInfo {
+  id: number;
+  kind: MachineKind;
+  name: string;
+}
+
+export interface MachineWarning {
+  /** `power` no power at the wall, `post` a failed self-test, `fault` stopped, `burnt` a dead part, `hot` a part slowed by heat, `link` clients cannot reach it, `drive` a damaged drive. */
+  kind: 'power' | 'post' | 'fault' | 'burnt' | 'hot' | 'link' | 'drive';
+  text: string;
+}
+
+export interface MachineSummary extends MachineInfo {
+  powered: boolean;
+  phase: Phase;
+  /** Programs delivered in the last 60 ticks (a minute of game time), and the dollars it earned in them. */
+  programsPerMinute: number;
+  incomePerMinute: number;
+  /** How busy its cores were lately, 0 to 1. */
+  load: number;
+  /** What it takes from the wall now (W). */
+  wallW: number;
+  warnings: MachineWarning[];
+}

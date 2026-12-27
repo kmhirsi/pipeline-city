@@ -5,6 +5,7 @@ import { BLOCK_BYTES } from '@/core/sim/memmap';
 import * as contractsSim from './contracts';
 import { holdPay, lossPenalty, readFee } from './economy';
 import type { Game } from '@/worker/game/game';
+import { machineTag } from '@/worker/game/internal';
 import type { ContractOfferSnap, ContractSnap, ContractsSnap } from '@/worker/game/types';
 
 function requireKind(id: string): contractsSim.ContractKind {
@@ -65,6 +66,7 @@ function activeSnap(this: Game, c: contractsSim.Contract): ContractSnap {
     kind: c.kind,
     name: kind.name,
     client: c.client,
+    ...machineTag(this),
     deviceId: c.deviceId,
     drive: c.drive,
     bytes: c.blocks * BLOCK_BYTES,
@@ -89,6 +91,6 @@ export function contractsSnap(this: Game): ContractsSnap {
   const open = this.contractsOpen();
   const drives = this.board.devices.filter((d) => boardSim.deviceSpec(d).kind === 'storage');
   const offers: ContractOfferSnap[] = open ? this.contractOffers.map((o) => offerSnap.call(this, o, drives)) : [];
-  const active: ContractSnap[] = this.contracts.map((c) => activeSnap.call(this, c));
+  const active: ContractSnap[] = this.contracts.map((c) => activeSnap.call(this.biz.machine(c.machine) ?? this, c));
   return { open, offers, active };
 }

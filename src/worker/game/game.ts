@@ -26,6 +26,7 @@
 //   cloud      cloud-storage contracts: offers, accept and ignore, the hold, the reads, the end (model in contracts.ts)
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
+//   summary    the short account of a machine that is not in view
 
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
@@ -62,7 +63,8 @@ import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
-import type { GameOptions } from './types';
+import * as summary from './summary';
+import type { GameOptions, MachineInfo, MachineKind } from './types';
 
 // oxlint-disable-next-line oxc/no-barrel-file -- game.ts is the public face of the game's types
 export type * from './types';
@@ -88,12 +90,21 @@ type Features = typeof parts &
   typeof network &
   typeof snapshot &
   typeof persist &
+  typeof summary &
   typeof cloud;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
 
+/** The PC every game starts with. */
+const FIRST_MACHINE: MachineInfo = { id: 1, kind: 'pc', name: 'PC 1' };
+/** Between the seeds of two machines (the golden ratio of 2^32). */
+const SEED_STEP = 0x9e_37_79_b9;
+
 // The fields below are the state the feature files share, so none is private.
 export class Game extends GameState {
+  readonly id: number;
+  readonly kind: MachineKind;
+  name: string;
   readonly machine: Machine;
   readonly thermal: boardSim.ThermalModel;
   readonly pch: pchChip.Pch;
@@ -147,9 +158,12 @@ export class Game extends GameState {
   viewCore = 0;
   readonly seed: number;
 
-  /** A machine of `biz`, or of a business of its own (a one-PC game). */
-  constructor(opts: GameOptions, biz: Business = new Business(opts)) {
+  /** The first machine of a business of its own (a one-PC game), or with `biz` and `who` one more machine of that business. */
+  constructor(opts: GameOptions, biz: Business = new Business(opts), who: MachineInfo = FIRST_MACHINE) {
     super(biz);
+    this.id = who.id;
+    this.kind = who.kind;
+    this.name = who.name;
     biz.machines.push(this);
     this.seed = opts.seed >>> 0;
     this.looseFit = this.sandbox && Boolean(opts.looseFit);
@@ -186,15 +200,28 @@ export class Game extends GameState {
     };
     this.machine.addDevice(this.nic);
     this.thermal = new boardSim.ThermalModel(this.machine.prng);
-    this.furnish(opts);
+    this.hangFans();
+    if (biz.first === this) {
+      this.furnish(opts);
+    } else {
+      this.syncRates(false);
+    }
   }
 
-  /** What a new game starts with: the fans, the crate, the queue, and a built or maxed machine if asked for. */
-  private furnish(opts: GameOptions): void {
-    // The case comes with two basic fans on its front mounts (their cables still out).
+  /** One more machine for `biz`, as it comes from the shop: a case with its board and two basic fans, nothing plugged. */
+  static join(biz: Business, who: MachineInfo): Game {
+    return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
+  }
+
+  /** The case comes with two basic fans on its front mounts (their cables still out). */
+  private hangFans(): void {
     for (const m of ['front0', 'front1']) {
       this.mustInstall('fan92', { slot: m });
     }
+  }
+
+  /** What a new game starts with: the crate, the queue, and a built or maxed machine if asked for. */
+  private furnish(opts: GameOptions): void {
     // The crate: CPU, PSU, RAM, stock heatsink and its fan. Nothing else is mounted at the start (the monitor is on the desk: `createBoard`).
     for (const spec of ['cpu0', 'psu0', 'ram0', 'cooler0', 'fan92']) {
       this.inventory.push({ id: `inv${this.nextInvId++}`, spec });
@@ -249,8 +276,8 @@ export class Game extends GameState {
   }
 
   note(kind: string, text: string): void {
-    this.log.push({ tick: this.baseTick, kind, text });
-    if (this.log.length > gameInternal.LOG_CAP) {
+    this.log.push({ tick: this.baseTick, kind, text, ...gameInternal.machineTag(this) });
+    if (this.log.length > gameInternal.LOG_CAP * this.biz.machines.length) {
       this.log.shift();
     }
   }
@@ -278,5 +305,6 @@ Object.assign(
   network,
   snapshot,
   persist,
+  summary,
   cloud,
 );

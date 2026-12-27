@@ -15,6 +15,10 @@ export class GameState {
   /** The business this machine works for. */
   readonly biz: Business;
 
+  /** Meters of this session for the machine's summary (summary.ts): what it earned lately, and how busy its cores are (0 to 1). Not saved. */
+  recentPay: { tick: number; pay: number; programs: number }[] = [];
+  loadAvg = 0;
+
   errors = 0;
   /** Memory faults the OS has handled, and how many the MPU had counted at the last check. */
   faults = 0;

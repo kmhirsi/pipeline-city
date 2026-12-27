@@ -129,6 +129,9 @@ export interface KernelJob {
 }
 
 export const lockText = (l: { level: number; name: string }): string => `needs Level ${l.level} (${l.name})`;
+/** The machine a record belongs to, for its `machine` field: absent means the first one, so a one-PC game writes nothing. */
+export const machineTag = (g: { id: number }): { machine?: number } => (g.id === 1 ? {} : { machine: g.id });
+/** Lines of the event log kept for each machine. */
 export const LOG_CAP = 16;
 /** The level the sandbox rules are pinned at until `setLevel`. */
 export const SANDBOX_LEVEL = 8;

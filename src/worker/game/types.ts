@@ -39,6 +39,7 @@ export type {
   OsSnap,
   StorageSnap,
 } from './typesOs';
+export type { MachineInfo, MachineKind, MachineSummary, MachineWarning } from './typesFleet';
 export type { FlowSnap, LinkState, NetSnap, NetStackSnap, TransferSnap } from './typesNet';
 
 export interface GameOptions {
@@ -120,6 +121,8 @@ export interface GameEvent {
   /** e.g. "install", "power", "key", "job", "payout", "drop", "fault". */
   kind: string;
   text: string;
+  /** The machine it happened on; absent means the first one. */
+  machine?: number;
 }
 
 /** One graphics card as the view draws it: its PCIe slot (`pcie0`..) and what `GpuPort.view()` reports. */

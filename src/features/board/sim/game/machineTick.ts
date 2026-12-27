@@ -96,6 +96,7 @@ export function machineTick(this: Game): void {
   }
   const delayed = tickWhileBooting(this);
   const busy = !delayed && BUSY_PHASES.has(this.currentPhase());
+  this.meterLoad(busy);
   const boardWasOk = this.board.burnt !== true;
   this.thermal.step(this.board, { loads: tickLoads(this, busy), powered: this.powered, fans: this.fanPower() });
   this.meterWall();

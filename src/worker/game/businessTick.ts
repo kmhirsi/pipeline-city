@@ -15,10 +15,13 @@ export function tickBusiness(biz: Business): void {
   first.contractTick();
   // The machines, in the order they were bought.
   for (const g of machines) {
+    biz.running = g;
     g.machineTick();
   }
   for (const g of machines) {
+    biz.running = g;
     g.netTick();
     g.syncRates(true);
   }
+  biz.running = null;
 }

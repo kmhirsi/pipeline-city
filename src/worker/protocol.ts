@@ -1,11 +1,11 @@
 // Messages between the main thread and the sim worker. Keep this file
 // free of DOM and Pixi imports: it is shared by both sides.
 
-import type { Snapshot } from './game/game';
+import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { CrashReport } from './crash';
 
-export type { Snapshot } from './game/game';
+export type { MachineSummary, Snapshot } from './game/game';
 export type { CrashReport } from './crash';
 /** The current save shape (older versions are migrated on load). The old name is kept for the main thread. */
 export type SaveV1 = Save;
@@ -18,7 +18,7 @@ export type Speed = 0 | 1 | 2 | 4 | 8 | 12 | 16 | 64;
 export const SPEEDS: Speed[] = [0, 1, 2, 4, 8, 12];
 /** The sandbox also offers 4x and 16x on screen (the host refuses 64 in a campaign game). */
 
-export type ToSim =
+type Command =
   /** Start (or restart) the sim, from a save if given, else a new game with `seed`. */
   | { type: 'init'; save?: SaveV1 | null; seed?: number; sandbox?: boolean; preassembled?: boolean; maxed?: boolean }
   | { type: 'setSpeed'; speed: Speed }
@@ -73,11 +73,17 @@ export type ToSim =
   /** Sandbox: the job classes that stop arriving on their own (empty = all arrive). */
   | { type: 'setJobClasses'; off: string[] }
   /** Sandbox: the kinds of job (job dex ids) that stop arriving on their own (empty = all arrive). */
-  | { type: 'setJobKinds'; off: string[] };
+  | { type: 'setJobKinds'; off: string[] }
+  /** Show this machine: from now on it is the one that sends the full snapshot. Replies with a snapshot. */
+  | { type: 'focus'; machine: number };
+
+/** A message to the sim. `machine` is the id of the machine it is for: the first one without it. The messages about the whole business do not read it. */
+export type ToSim = Command & { machine?: number | undefined };
 
 export type FromSim =
   | { type: 'ready' }
-  | { type: 'snapshot'; snapshot: Snapshot }
+  /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too. */
+  | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[] }
   | { type: 'saved'; save: SaveV1 }
   | { type: 'error'; message: string }
   /** The sim threw while running: it is paused, and the report says where and why (docs/ARCHITECTURE.md "Crash report"). */
