@@ -50,13 +50,13 @@ export abstract class OooCommit extends OooSquash {
     const s = L.rob[L.robHead] ?? 0;
     const id = this.slotId[s] ?? 0;
     const op = this.pool.op[s] ?? 0;
+    if (op === 0 && this.pool.fault[s] === 0) {
+      this.execute(s); // an illegal instruction reached commit: it is a fault now
+    }
     if ((this.pool.fault[s] ?? 0) !== 0) {
-      // A page fault, now known to be on the right path: it is the oldest of its thread, everything older has retired.
+      // A fault, now known to be on the right path: it is the oldest of its thread, everything older has retired.
       this.faultAtCommit(L, s, id);
       return false;
-    }
-    if (op === 0) {
-      this.execute(s); // an illegal instruction reached commit: this throws a RangeError
     }
     this.on(L.t);
     L.rob[L.robHead] = -1;
@@ -135,7 +135,7 @@ export abstract class OooCommit extends OooSquash {
     return (addr - MMU_BASE) >>> 0 < MMU_SIZE;
   }
 
-  /** The oldest instruction of a thread carries a page fault: it and everything younger in that thread are squashed (nothing of it has happened), the OS takes over. */
+  /** The oldest instruction of a thread carries a fault: it and everything younger in that thread are squashed (nothing of it has happened), the OS takes over. */
   private faultAtCommit(L: Lane, s: number, id: number): void {
     this.on(L.t);
     this.takeFault(s);

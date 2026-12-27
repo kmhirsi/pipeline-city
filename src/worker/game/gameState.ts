@@ -23,6 +23,10 @@ export class GameState {
   /** Memory faults the OS has handled, and how many the MPU had counted at the last check. */
   faults = 0;
   mpuSeen = 0;
+  /** An instruction faulted with nobody to take it (`Machine.hub.onFault`): settled at the end of the machine's tick. */
+  trap: string | null = null;
+  /** Why the CPU of a machine without an OS stopped, until the next power-on or null. */
+  halt: string | null = null;
   eccCorrected = 0;
   bitFlips = 0;
   powered = false;

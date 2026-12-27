@@ -118,8 +118,22 @@ export function ejectKey(this: Game): Result<{ payout: number; done: boolean }> 
   return { ok: true, payout: pay, done: true };
 }
 
+/** The result the kernel writes for a job it killed (`kfault`). */
+const KILLED_RESULT = 'SEGFAULT';
+
+/** The client got no answer, the OS killed its job: no pay, no client base, and it counts against the turnaround average as a job taken back does. */
+function deliverFailed(g: Game, key: Key): void {
+  g.avgTurnaround += g.cfg.emaAlpha * (g.cfg.giveUpTurnaround * g.patience() - g.avgTurnaround);
+  g.addLog({ k: key, outcome: 'failed', pay: 0, late: g.baseTick > key.deadline });
+  g.note('fault', `key ${key.id}: the job crashed, the client does not pay`);
+}
+
 /** The client has its result: payout, turnaround average, client base, `lastCompleted`. Returns the payout. */
 export function deliver(this: Game, key: Key, how: string): number {
+  if (key.result === KILLED_RESULT) {
+    deliverFailed(this, key);
+    return 0;
+  }
   const turnaround = this.baseTick - key.arrival;
   const late = this.baseTick > key.deadline;
   const waited = Math.max(1, turnaround - longJobTicks(key));
