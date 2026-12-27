@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { runnerImport } from 'vite';
-import { ktx2Of } from './ktx2.mjs';
+import { gameMap } from './ktx2.mjs';
 import { readManifest } from './manifest.mjs';
 
 const { join } = path;
@@ -40,8 +40,25 @@ const root = fileURLToPath(new URL('../..', import.meta.url)),
   out = flag('out', src);
 /** @type {{ module: typeof import('./rgbm'); dependencies: string[] }} */
 const { module: rgbm } = await runnerImport(join(root, 'tools/bake/rgbm.ts'), { configFile: false, logLevel: 'warn' });
+/** @type {{ module: typeof import('./atlas'); dependencies: string[] }} */
+const { module: atlasLib } = await runnerImport(join(root, 'tools/bake/atlas.ts'), {
+  configFile: false,
+  logLevel: 'warn',
+  resolve: { alias: { '@': join(root, 'src') } },
+});
+/** @type {{ module: typeof import('./halve'); dependencies: string[] }} */
+const {
+  module: { halve },
+} = await runnerImport(join(root, 'tools/bake/halve.ts'), { configFile: false, logLevel: 'warn' });
 mkdirSync(out, { recursive: true });
 const manifest = readManifest(join(src, 'manifest.json'));
+// (the texels the receivers read, as `bake.mjs` finds them: its padding is 4)
+const uvs = readFileSync(join(src, 'meshes.bin')),
+  keep = atlasLib.chartTexels(new Uint16Array(uvs.buffer.slice(uvs.byteOffset, uvs.byteOffset + uvs.byteLength)), {
+    width: manifest.width,
+    height: manifest.height,
+    grow: 2,
+  });
 let png = 0,
   ktx = 0;
 for (const g of manifest.groups) {
@@ -50,7 +67,7 @@ for (const g of manifest.groups) {
   }
   const bytes = readFileSync(join(src, g.file)),
     { width, height, rgba } = rgbm.unpng(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-  const file = await ktx2Of(rgba, { width, height, mode: MODE });
+  const file = await gameMap(g.id, { bytes: rgba, width, height, mode: MODE }, { keep, halve });
   writeFileSync(join(out, `${g.id}.ktx2`), file);
   g.ktx2 = `${g.id}.ktx2`;
   png += bytes.length;
@@ -60,7 +77,7 @@ for (const g of manifest.groups) {
   );
 }
 // and the receivers' UVs gzipped (`BakeManifest.uvs`)
-const gz = gzipSync(readFileSync(join(src, 'meshes.bin')), { level: 9 });
+const gz = gzipSync(uvs, { level: 9 });
 writeFileSync(join(out, 'meshes.packed'), gz);
 manifest.uvs = 'meshes.packed';
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 1));

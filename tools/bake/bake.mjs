@@ -16,7 +16,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import { exportScene } from './export.mjs';
-import { ktx2Of } from './ktx2.mjs';
+import { gameMap } from './ktx2.mjs';
 import { readManifest } from './manifest.mjs';
 import { blender, decode, directGroups, readWork, writeWork } from './work.mjs';
 
@@ -69,6 +69,10 @@ const config = {
 const { module: atlasLib } = await runnerImport(join(root, 'tools/bake/atlas.ts'), config);
 /** @type {{ module: typeof import('./rgbm'); dependencies: string[] }} */
 const { module: rgbm } = await runnerImport(join(root, 'tools/bake/rgbm.ts'), config);
+/** @type {{ module: typeof import('./halve'); dependencies: string[] }} */
+const {
+  module: { halve },
+} = await runnerImport(join(root, 'tools/bake/halve.ts'), config);
 if (!PACK && !existsSync(BLENDER)) {
   console.log(`no Blender at ${BLENDER} (set BLENDER)`);
   process.exit(1);
@@ -199,7 +203,7 @@ for (const g of groups) {
     file = rgbm.png(bytes, size);
   writeFileSync(join(out, `${g.id}.png`), file);
   // (and the same bytes as the game loads them, KTX2: `ktx2.mjs`; `npm run bake:lm` does it for the files already there)
-  const ktx2 = await ktx2Of(bytes, size);
+  const ktx2 = await gameMap(g.id, { bytes, ...size }, { keep, halve });
   writeFileSync(join(out, `${g.id}.ktx2`), ktx2);
   const entry = {
     id: g.id,

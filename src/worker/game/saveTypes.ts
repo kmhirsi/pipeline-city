@@ -223,6 +223,8 @@ interface SavedFleet {
   nextId: number;
   /** The name of machine 1. */
   firstName: string;
+  /** The id of the machine in view; missing: machine 1. */
+  focus?: number;
   /** The state of the clients' own random stream; null while they share machine 1's (it has always been the only machine). */
   clientRng: number | null;
   /** The router's port table: the machine of each type of client; a type that is not here goes to machine 1. */
