@@ -95,6 +95,8 @@ export interface Held {
   blocks: Room[];
   /** Dev only (`__board.previewCase`): show this board and case tier, empty, whatever the game holds. */
   preview: { board: number; case: number } | null;
+  /** While the page loads: the saved game with an empty case. Its room and its case are the first that stand (`firstBuild.ts`). */
+  bare: Snapshot | null;
   /** Low's cheaper materials (`cheapMaterials`), by the root they were applied to: undone when the root goes or the tier leaves Low. */
   cheaps: Map<Object3D, Cheap>;
   // the room's own light, the window's and the lamps' as they bounce off its walls (probe.ts): captured again when that light changes, and
@@ -148,6 +150,7 @@ export const newHeld = (): Held => ({
   warmed: false,
   blocks: [],
   preview: null,
+  bare: null,
   cheaps: new Map<Object3D, Cheap>(),
   roomEnv: null,
   probeKey: '',

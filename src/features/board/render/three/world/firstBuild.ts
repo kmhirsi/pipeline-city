@@ -7,14 +7,18 @@ import { Room3D, prepareCity } from '@/features/room/render/three/room3d';
 import { setLayoutTier } from '../../layout/layout';
 import { current, roomAt } from './build';
 import { turn } from './consts';
-import { rebuild } from './rebuild';
+import { bareComes, bareStands, rebuild } from './rebuild';
 import type { Core } from './world';
 
 /**
  * The city in the window first: its programs link on the driver's threads while the room is built. The city builds a step at a time, a paint
  * between (nothing links yet); once its programs start, no paint is waited for (it would wait for them), only a turn for the page.
  */
-export async function buildFirst(c: Core, baked: ReturnType<typeof loadBaked>, saved: Promise<void>): Promise<void> {
+export async function buildFirst(
+  c: Core,
+  baked: ReturnType<typeof loadBaked>,
+  saved: Promise<Parameters<typeof bareComes>[1]>,
+): Promise<void> {
   bootStage('Building the world', 0.14);
   await nextPaint();
   // (the buildings need no texture: they build in slices while the baked ones load, and the first step that paints with them waits for them)
@@ -27,7 +31,7 @@ export async function buildFirst(c: Core, baked: ReturnType<typeof loadBaked>, s
   });
   setLowDetail(isLow(effective.peek())); // (before the first machine: Low builds coarser heat pipes and labels)
   bootStage('Furnishing the room', 0.3);
-  await saved; // (the room is the saved game's, `app/menu/titleGame.ts`)
+  bareComes(c, await saved); // (the room is the saved game's, `app/menu/titleGame.ts`)
   await turn();
   // (the room builds a slice at a time, a turn between, no paint: the city's programs link meanwhile and a paint would wait for them)
   const first = roomAt(current(c));
@@ -44,4 +48,5 @@ export async function buildFirst(c: Core, baked: ReturnType<typeof loadBaked>, s
   bootStage('Assembling the machine', 0.34);
   await turn();
   rebuild(c);
+  bareStands(c);
 }

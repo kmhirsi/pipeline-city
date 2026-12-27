@@ -1,5 +1,7 @@
 // The 3D world's tuning (board3d.ts): the views' angles and depths, the eye's adaptation, the boot screen's limits, and the
 // pointer's reach.
+import { standIn } from '@/app/firstSnapshot';
+import { starting } from '@/app/gameSignals';
 import { LIMITS } from '@/core/render/three/camera';
 import { OUTSIDE_CABLES } from '@/features/board/sim/cableList';
 
@@ -62,6 +64,13 @@ export const ALIAS: Record<string, string[]> = {
   'atx-plus0': ['psu'],
   bay: Array.from({ length: 8 }, (_, i) => `sata${i}`),
 };
+
+/** The page has a turn after this many ms of a build. */
+const BUILD_MS = 12;
+/** The same while the menu that has just come lives on: a frame waits for no more than this. */
+const MENU_BUILD_MS = 4;
+/** What a slice of a build may take now (ms). (Continue waits for the saved PC: the build has more of the page's time then.) */
+export const buildBudget = (): number => (standIn.peek() && !starting.peek() ? MENU_BUILD_MS : BUILD_MS);
 
 /** After the page's pending tasks (a click, a key): no wait for a paint, which would wait for the driver while programs link. */
 export const turn = async (): Promise<void> =>

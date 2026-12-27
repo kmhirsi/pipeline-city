@@ -1,6 +1,7 @@
 // The room's lamps behind the menu (`lamps.ts`): out behind a screen of the menu and while the room is changed, on in the game.
 import { afterEach, expect, test } from 'vitest';
 import { snap } from '@/core/ui/testdata';
+import { standIn } from '../firstSnapshot';
 import { behindMenu, snapshot, starting } from '../store';
 import { lampsMove, lampsStep, menuUnder } from './lamps';
 
@@ -15,6 +16,7 @@ const later = (): number => {
 
 afterEach(() => {
   menuUnder.value = false;
+  standIn.value = false;
   behindMenu.value = false;
   starting.value = false;
   snapshot.value = null;
@@ -36,6 +38,15 @@ test('are out while the room waits for the game that was chosen', () => {
   expect(later()).toBe(0);
   snapshot.value = snap({});
   starting.value = false;
+  expect(later()).toBe(1);
+});
+
+test('stay on while the saved PC is built after the page has loaded, also when Continue waits for it', () => {
+  behindMenu.value = true;
+  expect(later()).toBe(0);
+  standIn.value = true;
+  expect(later()).toBe(1);
+  starting.value = true;
   expect(later()).toBe(1);
 });
 

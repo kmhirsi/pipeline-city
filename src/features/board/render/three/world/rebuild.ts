@@ -2,9 +2,10 @@
 // The room and the machine built again from the snapshot (board3d.ts `rebuild`): a new room when its tiers change; when the machine's key does,
 // the machine follows (`follow.ts`: a patch or a new machine, with the parts' motions), else only the cables that moved hang again. A new board or
 // case is built beside the old one, plays its way out before the change and its way in after it (`shellmove.ts`, `shellbuild.ts`).
+import { standIn } from '@/app/firstSnapshot';
 import { fitting } from '@/app/interaction';
 import { machineKey } from '../machine3d';
-import { current, roomAt } from './build';
+import { current, emptied, roomAt } from './build';
 import { followMachine, keepMachine, partsMove, stepParts } from './follow';
 import { firstPicture, gameReady, gameWaits } from './gamewait';
 import { freeReplaced, madeFor } from './oldroom';
@@ -71,6 +72,17 @@ export function rebuild(c: Core, roomOnly = false, made: Made | null = null): vo
   syncCheaps(c, room);
   c.stage.demand.ask(); // (a save loaded, a part fitted, a plug in or out)
 }
+
+/** The page loads: the room and the case of the saved game `s` are built first (null: no save, the title's own), and its PC once the menu stands (`gameload.ts`). */
+export const bareComes = ({ held }: Core, s: ReturnType<typeof current>): void => {
+  held.bare = s && emptied(s);
+};
+/** They stand, and the game that they are of has not shown yet. */
+export const bareStands = ({ held }: Core): void => {
+  standIn.value = held.bare !== null;
+  held.bare = null;
+  held.inGame = false;
+};
 
 /**
  * One frame of the parts that go in and come out (`partplay.ts`): once the ones on their way out are out, or a new board or case is ready, the

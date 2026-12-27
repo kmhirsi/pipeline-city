@@ -3,10 +3,10 @@
 // 3D code: the room behind the menu is the player's own, its PC boots, and then its clock stands still. Continue lets the clock go and the camera fly in:
 // nothing loads. The way back is the same in reverse: the game is saved, its clock holds, and the menu comes over the room as it stands.
 import { batch } from '@preact/signals';
-import type { SaveV1 } from '../../worker/protocol';
+import type { SaveV1, Snapshot } from '../../worker/protocol';
 import { booted } from '../boot';
 import { powerButton } from '../commands';
-import { newRoomAside } from '../firstSnapshot';
+import { newRoomAside, titleFirst } from '../firstSnapshot';
 import { behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../gameSignals';
 import { focusMachine, inView, NO_MACHINES } from '../machinesView';
 import { autosave, autosaveOffer, loadAutosaveOffer } from '../savedGames';
@@ -30,6 +30,9 @@ const UP: ReadonlySet<string> = new Set(['posting', 'mounting', 'booting-os', 'i
 /** Continue was pressed before the saved game stood. */
 let wanted = false;
 
+/** The New game screen is open. */
+let choosing = false;
+
 /** Calls `then` with the snapshots, until it says that it is done. */
 function follow(then: (s: NonNullable<typeof snapshot.value>) => boolean): void {
   let done = false;
@@ -49,6 +52,9 @@ function bootPc(save: SaveV1): void {
     return;
   }
   powerButton();
+  if (!behindMenu.peek()) {
+    return; // (the player is in the game already: the PC boots before their eyes)
+  }
   send({ type: 'setSpeed', speed: BOOT_SPEED });
   const from = performance.now();
   follow((s) => {
@@ -73,30 +79,49 @@ function goOn(): void {
   playOn();
 }
 
-/** Starts the saved game behind the menu, when there is one. Resolves once its first snapshot is there (or does not come). */
-export async function startTitle(): Promise<void> {
+/** The saved game shows: its PC boots. */
+function stands(save: SaveV1): void {
+  if (wanted) {
+    goOn();
+  } else if (choosing) {
+    newRoomAside(true); // (the New game screen opened while the PC was built)
+  }
+  bootPc(save);
+}
+
+/** Starts the saved game behind the menu, when there is one. */
+export function startTitle(): void {
   wanted = false;
   const save = autosaveOffer.peek();
   if (!save) {
     return;
   }
   startBehindMenu(save);
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, WAIT_MS);
-    const { worker } = link;
-    follow(() => {
-      resolve();
-      if (worker === link.worker && behindMenu.peek()) {
-        queueMicrotask(() => {
-          if (wanted) {
-            goOn();
-          }
-          bootPc(save);
-        });
-      }
-      return true;
-    });
+  const { worker } = link;
+  follow(() => {
+    if (worker === link.worker && behindMenu.peek()) {
+      queueMicrotask(() => {
+        stands(save);
+      });
+    }
+    return true;
   });
+}
+
+/**
+ * The same as the page loads. It resolves with the game's first snapshot, for the room and the empty case that the page builds first (null: no save, or it
+ * does not come). The game shows later, when its PC is built too (`firstSnapshot.ts`).
+ */
+export async function loadTitle(): Promise<Snapshot | null> {
+  startTitle();
+  return behindMenu.peek()
+    ? new Promise((resolve) => {
+        setTimeout(() => {
+          resolve(null);
+        }, WAIT_MS);
+        titleFirst(resolve);
+      })
+    : null;
 }
 
 /** Continue. */
@@ -112,9 +137,6 @@ export function continueGame(save: SaveV1): void {
     }
   });
 }
-
-/** The New game screen is open. */
-let choosing = false;
 
 /** The New game screen opens or closes: the room of a new game is made ready beside the saved game's, so Start has little left to build. */
 export function newGameScreen(open: boolean): void {
@@ -134,7 +156,7 @@ function startOver(): void {
     stopWorker();
     loadAutosaveOffer();
     leaving.value = false;
-    void startTitle();
+    startTitle();
   });
 }
 

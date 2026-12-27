@@ -55,13 +55,13 @@ export const install = (c: Core, m: Machine3D, free = goes): void => {
   cheap(c, m.root);
   stage.demand.ask();
 };
+/** The game `s` with an empty case. */
+export const emptied = (s: Snapshot): Snapshot => ({ ...s, devices: [], cables: [], plugged: null });
 /** What the board shows: the snapshot of the PC in focus, or the dev preview's board and case in its place. */
 export const current = ({ held }: Core): Snapshot | null => {
-  const live = shownPc(held).s,
+  const live = shownPc(held).s ?? held.bare,
     { preview } = held;
-  return preview && live
-    ? { ...live, boardTier: preview.board, caseTier: preview.case, devices: [], cables: [], plugged: null }
-    : live;
+  return preview && live ? { ...emptied(live), boardTier: preview.board, caseTier: preview.case } : live;
 };
 /** Tiers with their key now. (The room's parts are built coarser at Low and merged there: a change across the Low line rebuilds it, as the machine's key does.) */
 export const atDetail = ({
