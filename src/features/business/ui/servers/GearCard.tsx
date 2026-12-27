@@ -7,6 +7,7 @@ import { GEAR } from '@/worker/game/site/racks';
 import type { Snapshot } from '@/worker/protocol';
 import * as fmt from '../format';
 import { Glyph } from '../parts';
+import { BatteryFacts } from './Leads';
 import * as model from './serversModel';
 import { letGo } from './serversState';
 
@@ -63,6 +64,7 @@ export function GearCard({ g, s }: { g: model.GearView; s: Snapshot }): JSX.Elem
     <>
       <CardHead g={g} />
       <p>{DOES[g.kind]}</p>
+      {g.kind === 'battery' && <BatteryFacts s={s} rack={g.rack} />}
       <Sell g={g} s={s} />
     </>
   );

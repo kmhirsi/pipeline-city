@@ -61,6 +61,13 @@ function switchGear(sw: rackNet.SnapSwitch | undefined): Partial<GearView> {
   return sw.full ? { word: 'Uplink full', tone: 'warn', sw } : { word: 'Running', tone: 'ok', sw };
 }
 
+const BATTERY_WORD = {
+  line: { word: 'Ready', tone: 'ok' },
+  charging: { word: 'Charging', tone: 'busy' },
+  battery: { word: 'Carries the load', tone: 'warn' },
+  off: { word: 'Empty', tone: 'bad' },
+} as const;
+
 function gearView(
   s: Snapshot,
   machines: readonly MachineSummary[],
@@ -70,6 +77,10 @@ function gearView(
   const plain: GearView = { ...g, rack, name: cap(GEAR[g.kind].name), word: '', tone: 'idle' };
   if (g.kind === 'server') {
     return { ...plain, ...serverGear(s, machines, g.machine) };
+  }
+  if (g.kind === 'battery') {
+    const b = s.site.power.batteries.find((x) => x.rack === rack);
+    return b ? { ...plain, ...BATTERY_WORD[b.mode] } : plain;
   }
   return g.kind === 'switch' ? { ...plain, ...switchGear(s.rackNet?.switches.find((x) => x.id === g.id)) } : plain;
 }

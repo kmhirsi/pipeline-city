@@ -19,7 +19,7 @@ export function ServersSide({ s, machines }: { s: Snapshot; machines: readonly M
           .find((x) => x.id === h.id)
       : undefined;
   if (g?.server) {
-    return <ServerCard g={g} view={g.server} />;
+    return <ServerCard s={s} g={g} view={g.server} />;
   }
   if (g?.sw) {
     return <SwitchCard g={g} sw={g.sw} s={s} />;

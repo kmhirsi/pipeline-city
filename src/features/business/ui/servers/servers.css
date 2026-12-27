@@ -516,6 +516,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+#hud .sv-facts select {
+  height: 1.75rem;
+  margin: -0.2rem 0;
+  padding: 0 0.35rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: #0a0e17;
+  font: 600 1rem/1 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.sv-facts + .lap-sub {
+  margin-top: 0.3rem;
+}
+
 .sv-side h3 + ul {
   margin-top: 0.4rem;
 }

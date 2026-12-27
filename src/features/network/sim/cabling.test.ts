@@ -5,7 +5,7 @@ import { must } from '@/core/sim/must';
 import type { Game } from '@/worker/game/game';
 import { rackRig, untilLinked } from '@/worker/game/rack.testkit';
 import { ECONOMY } from '../../economy/sim/economy';
-import { cabling, uplinkPorts } from './cabling';
+import { cabling, jackFault, uplinkPorts } from './cabling';
 
 beforeAll(() => {
   ECONOMY.levelGating = false;
@@ -47,6 +47,17 @@ describe('the cables of the rack', () => {
     last.biz.site.racks.add({ kind: 'switch' }, { rack: 'half' });
     expect(last.computeLink().state).not.toBe('no-cable');
     expect(last.netSnap([]).uplinkMbps).toBe(100); // the home router's jacks are no faster
+  });
+});
+
+describe('the power of the switch', () => {
+  it('a dark strip takes the network of the rack down', () => {
+    const fleet = rackRig({ servers: 1, bare: true }),
+      { biz } = must(fleet[0], 'PC 1');
+    biz.site.power.breakers.room.closed = false;
+    const { switches, jacks } = cabling(biz);
+    expect(switches).toMatchObject([{ on: false }]);
+    expect(jackFault(jacks.get(2))).toBe('the switch in the half rack has no power');
   });
 });
 
