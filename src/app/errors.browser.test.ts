@@ -5,7 +5,7 @@
 //   2. crash: the sim reports a crash in a running game; the crash screen says what happened, that it is paused, and offers copy,
 //      download and close; Close returns to the game.
 //   3. boot failure: no WebGL; the dark room stays, says why in plain words, and shows Try again.
-//   4. Starting: after Start the menu is replaced by "Starting..." (a status line); when the world cannot start, the notice says to reload
+//   4. Starting: after Start the menu is replaced by "Starting..." (a status line); when the world cannot start, the notice says to try again
 //      and the menu is back (no dead end).
 //   5. a corrupt file: a notice with a next step, and the main menu stays (it never opens the Load confirm screen).
 //   6. a failed export: a notice that says the save is unchanged and what to try.

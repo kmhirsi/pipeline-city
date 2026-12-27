@@ -197,6 +197,16 @@ A maxed save by Continue (2026-12-27, 1920x1080, an optimized build, three runs 
 
 After the card: the first frame (170 to 230 ms), the first draw's uploads (150 to 230 ms) and the largest drawings of the board, one job each (`BakeQueue`, up to 0.3 s). At Low the first draw takes 0.9 s, as before.
 
+The menu in the player's room (2026-12-27, the dev server, 1600x900, two runs each on a busy PC, so read the difference and not the size). "Load" is to the live room, "start" from the click to the game:
+
+|                                        | Before: load, start          | After: load, start           |
+| -------------------------------------- | ---------------------------- | ---------------------------- |
+| No save, New game                      | 13.6 to 15.4 s, 1.7 to 4.0 s | 13.5 to 14.6 s, 1.5 to 2.4 s |
+| A maxed save, Continue                 | 12.4 to 17.1 s, 8.0 to 9.4 s | 17.4 to 19.5 s, 0.07 s       |
+| A maxed save, New game (1.5 s to pick) | 13.9 to 17.5 s, 1.6 to 2.3 s | 16.5 to 19.9 s, 5.2 s        |
+
+The saved PC is built in the load now, and not after Continue: the load of a full PC is about 3 s longer, and the way into its game 5 s shorter in all. The menu answers 1.2 to 1.8 s after the page's start in both.
+
 Measure the 3D renderer, the game's only view. `npm run shot -- --prod` shoots the same build.
 
 ### Boot, 2026-11-18 (the menu review)
