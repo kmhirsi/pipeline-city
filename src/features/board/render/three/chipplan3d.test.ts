@@ -13,11 +13,12 @@ const cpu = dev({ id: 'dev1', spec: 'cpu0', kind: 'cpu', slot: 'cpu0' }),
 /** The views as a plan sets them, and the sources of the parts to point at. */
 const views = () => ({
   theme: builtinTheme(),
-  src: { cpuSpec: null, routerGeo: null, cards: new Map(), tpms: new Map(), nics: new Map() },
+  src: { cpuSpec: null, routerGeo: null, cards: new Map(), tpms: new Map(), helpers: new Map(), nics: new Map() },
   die: { setPlan: vi.fn<To['die']['setPlan']>(), clear: vi.fn<To['die']['clear']>() },
   gpu: { setScene: vi.fn<To['gpu']['setScene']>() },
   npu: { setScene: vi.fn<To['npu']['setScene']>() },
   tpm: { setScene: vi.fn<To['tpm']['setScene']>() },
+  helper: { setScene: vi.fn<To['helper']['setScene']>() },
   nic: { setScene: vi.fn<To['nic']['setScene']>() },
 });
 

@@ -19,6 +19,8 @@ import {
   dimmPinX,
   dramStageCtl,
   headerPin,
+  helperConn,
+  helperPads,
   ioPads,
   legsOf,
   m2Pads,
@@ -222,6 +224,7 @@ describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
     expect(g.pcie).toHaveLength(or(spec.slots.pcie, 0));
     expect(g.sata).toHaveLength(or(spec.slots.sata, 0));
     expect(g.m2).toHaveLength(or(spec.slots.m2, 0));
+    expect(Number(g.helper !== null)).toBe(or(spec.slots.helper, 0));
     expect(g.vrmPhases).toHaveLength(spec.vrm.phases);
     expect(g.dPhases).toHaveLength(spec.ramVrm.phases);
     expect(g.memLand).toHaveLength(g.dimm.length);
@@ -267,6 +270,9 @@ describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
     }
     for (const h of g.hdrs) {
       parts.push([`hdr_${h.name}`, { x: h.x, y: h.y, w: h.cols * 52 + 24, h: h.rows * 52 + 24 }]);
+    }
+    if (g.helper) {
+      parts.push(['helper', g.helper]);
     }
     if (g.phy) {
       parts.push(['phy', g.phy]);
@@ -871,6 +877,9 @@ describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
     for (const [i, r] of g.sata.entries()) {
       solid.push([`sata${i}`, r]);
     }
+    if (g.helper) {
+      solid.push(['helper', helperConn(g.helper)]);
+    }
     solid.push(['bios', g.bios]);
     for (const [i, p] of g.passives.entries()) {
       solid.push([`passives${i}`, passiveRect(p)]);
@@ -904,6 +913,10 @@ describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
       for (const l of nv.lanes) {
         hit(end(l), pads, 'nvme lane ends on a contact');
       }
+    }
+    const { helper } = g;
+    for (const l of helper ? must(by('help')).lanes : []) {
+      hit(end(l), helperPads(must(helper)), 'help lane ends on a contact');
     }
     const legsN = legsOf(g.chip, 'n');
     for (const l of must(by('dmi')).lanes) {
@@ -1006,7 +1019,14 @@ describe.each(TIER_GEO.map((g) => g.tier))('board tier %i geometry', (tier) => {
         for (const l of must(b.taps).flatMap((t) => t.lanes)) {
           pins.push({ what: 'mem lane on a pin', p: must(l.pts[0]) });
         }
-      } else if (b.id === 'nvme' || b.id === 'dmi' || b.id === 'video' || b.id === 'dp' || b.id === 'svid') {
+      } else if (
+        b.id === 'nvme' ||
+        b.id === 'help' ||
+        b.id === 'dmi' ||
+        b.id === 'video' ||
+        b.id === 'dp' ||
+        b.id === 'svid'
+      ) {
         for (const l of b.lanes) {
           pins.push({ what: `${b.id} lane on a pin`, p: b.id === 'svid' ? must(l.pts.at(-1)) : must(l.pts[0]) });
         }

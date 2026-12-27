@@ -1,6 +1,8 @@
 // Which traces carry what. Pure geometry and tables: the role of every bus of the board, and the chains of hops a message takes (a SATA read goes
 // port -> chipset -> CPU), each hop naming the lanes it runs on. `live.ts` decides when a message happens; this decides where it goes.
 
+import type { HelperView } from '@/features/helper/sim/view';
+import { ModEvent } from '@/features/helper/sim/modcache';
 import type { UncoreUnit } from '@/features/cpu/render/die/uncore';
 import { GEO } from '../layout/layout';
 import * as deviceMap from './device-map';
@@ -58,6 +60,7 @@ export type BusRole = 'data' | 'control' | 'power' | 'dark';
 export const BUS_ROLE: Record<BusKind, BusRole> = {
   mem: 'data',
   nvme: 'data',
+  help: 'data',
   dmi: 'data',
   pcie: 'data',
   sata: 'data',
@@ -241,6 +244,22 @@ export const VIDEO_CHAIN: Hop[] = [{ bus: 'video', dir: 1 }];
 export const chipsetChain = (write: boolean): Hop[] => [{ bus: 'dmi', dir: write ? 1 : -1 }];
 /** A secure module is fitted. Its slot is numbered like every other (`tpm0`, from `${type}${k}` in sim/board/board.ts), so it is found by kind, never by the name `tpm`. */
 export const hasTpm = (devices: readonly { kind: string }[]): boolean => devices.some((d) => d.kind === 'tpm');
+
+/** The CPU's own lanes to the helper slot's module: an operand or an address out, a result or a line back. */
+export const helperChain = (write: boolean): Hop[] => [{ bus: 'help', dir: write ? 1 : -1 }];
+export const hasHelper = (devices: readonly { kind: string }[]): boolean => devices.some((d) => d.kind === 'helper');
+
+/** What the cache module did with `addr` the last time it was asked (its log): it had the line, it had to wait for the sticks, or it was not asked. */
+export function cacheAnswer(h: HelperView | null | undefined, addr: number): 'hit' | 'miss' | null {
+  if (h?.kind !== 'cache') {
+    return null;
+  }
+  const a = h.recent.findLast((x) => x.addr >>> 4 === addr >>> 4);
+  if (!a) {
+    return null;
+  }
+  return a.kind === ModEvent.Hit ? 'hit' : 'miss';
+}
 
 /** The TPM stands on a pin header off the I/O controller's trunk, which is on the chipset's LPC lanes: DMI, LPC, the header trunk. */
 export const tpmChain = (write: boolean): Hop[] =>

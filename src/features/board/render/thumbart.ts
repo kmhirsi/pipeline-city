@@ -15,6 +15,7 @@ import { exteriorArt, exteriorFrame } from '../../room/render/shell/exterior';
 import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier, BD, RAM_SINK, VRM_SINK } from './layout/layout';
 import { nicArt, routerArt, wallArt } from '../../network/render/net';
 import { cardArt, tpmHeader } from '@/core/render/accelart';
+import { helperArt } from '../../helper/render/moduleArt';
 import { tpmArt } from '../../tpm/render/moduleArt';
 import type { Theme } from '@/core/render/theme';
 import { must } from '@/core/render/must';
@@ -80,7 +81,7 @@ function render(
 
 type Spec = NonNullable<ReturnType<typeof specs.getSpec>>;
 
-type BoardPartKind = 'vrm-sink' | 'ram-sink' | 'nic' | 'gpu' | 'npu' | 'tpm' | 'storage';
+type BoardPartKind = 'vrm-sink' | 'ram-sink' | 'nic' | 'gpu' | 'npu' | 'tpm' | 'helper' | 'storage';
 
 /** The art of a part that has one picture of its own, or of a part that sits on the board. */
 function partArt(T: Theme, spec: Spec): pixi.Container[] {
@@ -114,6 +115,7 @@ function partArt(T: Theme, spec: Spec): pixi.Container[] {
     case 'gpu':
     case 'npu':
     case 'tpm':
+    case 'helper':
     case 'storage': {
       return boardPartArt(T, spec);
     }
@@ -144,6 +146,9 @@ function boardPartArt(T: Theme, spec: Extract<Spec, { kind: BoardPartKind }>): p
     case 'tpm': {
       const h = tpmHeader(3);
       return h ? [tpmArt(T, spec.visual, h)] : [];
+    }
+    case 'helper': {
+      return [helperArt(T, spec.visual)];
     }
     case 'storage': {
       const kind = driveKindOf(spec.visual),

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the parts of every kind of chip, one layout module each */
 // The parts a live face's hits can find (chips3d.ts): the die's blocks (a network card's, or the motherboard's Ethernet chip's: the blocks of its
 // controller's plan, in the die's frame), a card's cells, the router's blocks.
 import type { CpuSpec } from '@/features/board/sim/specs';
@@ -10,6 +11,8 @@ import { nicGeo, nicParts } from '@/features/network/render/nic/niclayout';
 import { routerParts } from '@/features/network/render/router/routerlayout';
 import type * as routerTypes from '@/features/network/render/router/routerlayout';
 import { tpmGeo, tpmParts } from '@/features/tpm/render/tpmlayout';
+import { helperGeo, helperKind } from '@/features/helper/render/helpergeo';
+import { helperParts } from '@/features/helper/render/helperparts';
 import type { Face } from './chipface3d';
 
 /** What the machine holds that the faces' parts come from. */
@@ -18,6 +21,7 @@ export interface PartSources {
   routerGeo: routerTypes.RouterGeo | null;
   cards: Map<string, { visual: string; origin: { x: number; y: number } }>;
   tpms: Map<string, { visual: string; hdr: Rect }>;
+  helpers: Map<string, { visual: string; rect: Rect }>;
   nics: Map<string, { visual: string; index: number }>;
 }
 
@@ -49,6 +53,15 @@ function tpmHits(src: PartSources, f: Face): HitPart[] {
   return tpmParts(tpmGeo(m.visual, m.hdr)).map((p) =>
     part(`${f.slot}.${p.id}`, p.rect, p.inner ? DEVICE_LOD.tpm.hover : DEVICE_LOD.tpm.lid),
   );
+}
+
+function helperHits(src: PartSources, f: Face): HitPart[] {
+  const m = inSlot(src.helpers, f);
+  return m
+    ? helperParts(helperGeo(helperKind(m.visual), m.rect)).map((p) =>
+        part(`${f.slot}.${p.id}`, p.rect, DEVICE_LOD.helper.hover),
+      )
+    : [];
 }
 
 function nicHits(src: PartSources, f: Face): HitPart[] {
@@ -91,6 +104,7 @@ function npuHits(src: PartSources, f: Face): HitPart[] {
 const HITS: Record<Face['kind'], (src: PartSources, f: Face) => HitPart[]> = {
   die: dieHits,
   tpm: tpmHits,
+  helper: helperHits,
   nic: nicHits,
   router: routerHits,
   gpu: gpuHits,

@@ -287,3 +287,14 @@ export function inductor(g: threeTypes.Group, r: geometryTypes.RectLike, { z, h,
   const face = markTex([value], mark);
   g.add(decal(top, z + h + 0.4, decalMat(face, { rough: 0.62 })));
 }
+
+/** A ceramic package's gold-plated lid, brazed over its cavity, its marking etched in it. */
+export function goldLid(
+  g: threeTypes.Group,
+  r: geometryTypes.RectLike,
+  { z, h, lines }: { z: number; h: number; lines: readonly string[] },
+): void {
+  g.add(softBox(r, z, z + h, mat(0xd4_af_5f, { metalness: 0.9, roughness: 0.32 }), 3));
+  const face = markTex(lines, { wMm: r.w / MM, hMm: r.h / MM, mould: '#d4af5f', ink: '#6b5524', dot: false });
+  g.add(decal(r, z + h + 0.3, decalMat(face, { metal: 0.85, rough: 0.34 })));
+}

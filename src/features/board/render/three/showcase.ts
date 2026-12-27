@@ -9,7 +9,7 @@ import { getSpec } from '@/features/board/sim/specs';
 import { routerTier } from './router3d';
 import { boardShowcase, routerShowcase } from './showcase/board';
 import { caseShowcase } from './showcase/case';
-import { cardShowcase, cpuShowcase, ramShowcase, tpmShowcase } from './showcase/chips';
+import { cardShowcase, cpuShowcase, helperShowcase, ramShowcase, tpmShowcase } from './showcase/chips';
 import { coolerShowcase, fanShowcase, radiatorShowcase, sinkShowcase } from './showcase/cooling';
 import { driveShowcase } from './showcase/drives';
 import { psuShowcase } from './showcase/shelf';
@@ -48,6 +48,9 @@ function partShowcase(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTyp
     }
     case 'tpm': {
       return tpmShowcase(spec.visual, T);
+    }
+    case 'helper': {
+      return helperShowcase(spec.visual, T);
     }
     case 'vrm-sink':
     case 'ram-sink': {

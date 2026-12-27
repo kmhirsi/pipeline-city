@@ -14,6 +14,7 @@ import {
   DIMM_W,
   DIMM_X,
   DIMM_Y,
+  GEO,
   LAYOUT_TIER,
   MONITOR,
   PCIE_RAILS,
@@ -50,6 +51,7 @@ const SOCKETS: Readonly<Record<string, (i: number) => layoutTypes.Rect | null | 
   'vrm-sink': () => VRM_SINK,
   'ram-sink': () => RAM_SINK,
   tpm: () => tpmRect(LAYOUT_TIER),
+  helper: () => GEO.helper,
 };
 /** The drive sockets, which come after the radiator bays. */
 const DRIVE_SOCKETS: Readonly<Record<string, (i: number) => layoutTypes.Rect | null | undefined>> = {

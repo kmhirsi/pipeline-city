@@ -108,7 +108,7 @@ function feedOf(i: ShapeIn, d: Snapshot['devices'][number], r: Rect): readonly r
   if (d.kind === 'storage' && /^m2\d+$/u.test(d.slot)) {
     return driveFeed(i, d.slot, r);
   }
-  return d.kind === 'tpm' ? strip(r) : null;
+  return d.kind === 'tpm' || d.kind === 'helper' ? strip(r) : null;
 }
 
 /** A branch to each part on the board (a SATA drive has none: its lead brings it all). */

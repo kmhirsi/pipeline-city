@@ -92,7 +92,7 @@ export function connector(
  * A gull-wing leg (a TSSOP's), standing on a PCB top at depth 0: out of the body's side at half its height, bent down to its foot on the pad. Its
  * profile runs out along +y (world: north), its 0.22 mm width along x.
  */
-function gullWing(): threeTypes.BufferGeometry {
+export function gullWing(): threeTypes.BufferGeometry {
   const s = new Shape(),
     t = 3.5;
   s.moveTo(-3, 13 + t / 2);
