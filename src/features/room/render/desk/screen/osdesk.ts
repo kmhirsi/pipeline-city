@@ -89,6 +89,9 @@ const waitRows = (q: OsJobSnap[]): WaitRow[] =>
 
 type Heading = Pick<OsDesk, 'status' | 'head' | 'sub'>;
 
+/** The network link is up: jobs come by themselves, so the screen asks for no key. */
+const online = (s: Snapshot): boolean => s.net.state === 'link-up' || s.net.state === 'saturated';
+
 /** The state: a key being read or written, else the programs that run, else ready. */
 function heading(s: Snapshot, running: RunRow[]): Heading {
   const key = s.plugged?.label ?? '';
@@ -100,7 +103,7 @@ function heading(s: Snapshot, running: RunRow[]): Heading {
   }
   const [first] = running;
   if (!first) {
-    return { status: 'READY', head: 'READY', sub: 'INSERT A KEY' };
+    return { status: 'READY', head: 'READY', sub: online(s) ? 'WAITING FOR A JOB' : 'INSERT A KEY' };
   }
   return running.length === 1
     ? { status: 'RUNNING', head: first.label, sub: `RUNNING ${first.time}` }

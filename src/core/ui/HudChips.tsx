@@ -5,6 +5,7 @@ import type { snapshot } from '../../app/store';
 import { lit } from './hudLit';
 import { Icon } from './kit/Icons';
 import { billChip, fmtMoney, fmtNum, isOsActivity, reputationChip, statusChip } from './logic';
+import { PayPop } from './PayPop';
 import { machineTab, toggleBill, toggleStats } from './state';
 
 type Snap = NonNullable<typeof snapshot.value>;
@@ -23,6 +24,7 @@ export function Cash({ s }: { s: Snap }): JSX.Element {
           {s.sandbox ? '∞' : fmtMoney(s.money)}
         </span>
       </span>
+      {!s.sandbox && <PayPop s={s} />}
     </div>
   );
 }
