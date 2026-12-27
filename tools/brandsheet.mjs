@@ -27,6 +27,9 @@ const ALL = [
   'relay',
   'hako',
   'hikari',
+  'suzume',
+  'kame',
+  'hanabi',
   'pipeline',
 ];
 const want = ids.length > 0 ? ids : ALL;

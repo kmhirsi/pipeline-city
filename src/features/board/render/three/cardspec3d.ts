@@ -65,6 +65,7 @@ const BUILD: Partial<Record<string, { len: number; cooler: number }>> = {
   'gpu-1': { len: 170, cooler: 20 },
   'gpu-2': { len: 200, cooler: 22 },
   'gpu-3': { len: 290, cooler: 24 },
+  'gpu-wing': { len: 178, cooler: 14 },
   'gpu-server-1': { len: 242, cooler: 22 },
   'gpu-server-2': { len: 268, cooler: 24 },
   'npu-1': { len: 170, cooler: 19 },

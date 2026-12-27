@@ -1,0 +1,469 @@
+/* The shop's lists: the makers of a category, what is not shown, and two parts side by side (docs/UI.md). */
+/* stylelint-disable no-descending-specificity -- each block of rules stands on its own part of the shop */
+.ch-mark {
+  display: block;
+  flex: none;
+}
+
+.ch-list {
+  overflow: hidden;
+  gap: 0.8rem;
+}
+
+.ch-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ch-makers > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem;
+  font-family: var(--f-sans);
+}
+
+.ch-makers em {
+  font: 500 0.741rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.ch-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 1px var(--k-line-2);
+  font: 500 0.802rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ch-switch.on {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+  color: var(--k-cyan);
+}
+
+.ch-scroll {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1.1rem 1.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ch-group > header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.ch-group > header p {
+  margin: 0;
+  font: 400 0.84rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ch-group .rungs {
+  grid-template-columns: repeat(auto-fill, minmax(8.1rem, 1fr));
+  gap: 0.5rem;
+}
+
+.ch-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-shade-86);
+}
+
+.ch-tile.marked {
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+}
+
+.ch-tile .rung {
+  background: none;
+}
+
+.ch-tile .rtier {
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.72rem;
+}
+
+.ch-tile .rname {
+  font-size: 0.8rem;
+}
+
+.ch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 1.15rem;
+}
+
+.ch-tags b {
+  padding: 0.12rem 0.4rem;
+  background: var(--k-cyan-bg);
+  font: 600 0.66rem/1.3 var(--f-sans);
+  color: var(--k-cyan);
+}
+
+.ch-no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font: 600 0.68rem/1.3 var(--f-sans);
+  color: var(--warn);
+}
+
+.ch-cmp {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.3rem;
+  margin: auto 0 0.45rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 0.72rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.ch-cmp[aria-pressed='true'],
+.ch-cmp:hover {
+  color: var(--k-cyan);
+}
+
+.ch-tray {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line-2);
+}
+
+.ch-tray em {
+  font: 400 0.8rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.ch-tray .k-btn {
+  margin-left: auto;
+}
+
+.ch-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font: 600 0.86rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.ch-slot.empty {
+  font-weight: 400;
+  color: var(--k-ink-3);
+}
+
+.ch-compare {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 0.9rem 1.8rem;
+  min-width: 0;
+  padding-left: 1rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* the two heads share the top row, one from each side */
+.ch-heads {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.ch-head {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.ch-head:last-child {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.ch-head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.ch-head:last-child > div {
+  align-items: flex-end;
+}
+
+.ch-head h3 {
+  margin: 0.3rem 0 0;
+  font: 600 1.7rem/1 var(--f-cond);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--k-ink);
+}
+
+.ch-head p {
+  margin: 0 0 0.3rem;
+  font: 400 0.84rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ch-compare h4 {
+  margin: 0 0 0.5rem;
+  font: 600 0.8rem/1 var(--f-sans);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--k-ink-3);
+}
+
+.ch-verdict p {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.55rem;
+  font: 400 0.86rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ch-verdict p b {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.ch-verdict p.ok svg {
+  color: var(--ok);
+}
+
+.ch-verdict p.bad :is(svg, b) {
+  color: var(--warn);
+}
+
+.ch-verdict h4 + .take {
+  font-size: 0.96rem;
+  line-height: 1.45;
+  color: var(--k-ink);
+}
+
+.ch-verdict p + h4 {
+  margin-top: 1.5rem;
+}
+
+.ch-row {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr) 10.5rem minmax(0, 1fr) 5.4rem;
+  gap: 0.7rem;
+  align-items: center;
+  min-height: 2.35rem;
+}
+
+.ch-row > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: 400 0.82rem/1.1 var(--f-sans);
+  white-space: nowrap;
+  color: var(--k-ink-2);
+}
+
+.ch-row > b {
+  font: 500 0.86rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.ch-row > b:first-child {
+  text-align: right;
+}
+
+.ch-row > b.best {
+  color: var(--k-ink);
+}
+
+.ch-row > i {
+  display: flex;
+  height: 0.6rem;
+  background: rgb(255 255 255 / 4%);
+}
+
+.ch-row > i.left {
+  justify-content: flex-end;
+}
+
+.ch-row > i s {
+  display: block;
+  background: var(--k-line-3);
+}
+
+.ch-row > i.best s {
+  background: var(--k-cyan);
+}
+
+.ch-rows .ch-row + h4 {
+  margin-top: 1.1rem;
+}
+
+.ch-jobs {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+}
+
+.ch-jobs > span {
+  align-self: center;
+  flex: none;
+  padding-right: 0.8rem;
+  font: 600 0.8rem/1.2 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.ch-jobs > div {
+  display: grid;
+  flex-basis: 5rem;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 0.4rem;
+  padding: 0.55rem 0.6rem;
+  background: var(--k-cell);
+}
+
+.ch-jobs b {
+  font: 600 0.78rem/1 var(--f-sans);
+  white-space: nowrap;
+  color: var(--k-ink);
+}
+
+.ch-jobs em {
+  font: 500 0.74rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.ch-jobs small {
+  grid-column: 1 / -1;
+  font: 400 0.74rem/1.1 var(--f-sans);
+  white-space: nowrap;
+  color: var(--k-ink-2);
+}
+
+.ch-back {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* the makers with a part or two stand side by side over the long lists */
+.ch-group {
+  flex: 1 1 100%;
+}
+
+.ch-group.short {
+  flex: 1 1 40%;
+}
+
+.ch-group.short .rungs {
+  grid-template-columns: repeat(auto-fill, minmax(8.1rem, 8.6rem));
+}
+
+.sc-head > .ch-mark {
+  margin-left: auto;
+}
+
+.ch-hidden {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font: 400 0.82rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ch-hidden .ch-switch {
+  flex: none;
+}
+
+.ch-more {
+  margin-left: auto;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 0.76rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.ch-more:hover {
+  color: var(--k-cyan);
+}
+
+.ch-buy {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+}
+
+.ch-head small {
+  max-width: 22rem;
+  font: 400 0.76rem/1.3 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+/* the card of a new maker (`MakerArrives.tsx`) */
+.held .ch-new {
+  gap: 0.8rem;
+}
+
+.ch-new > .lvl-eyebrow {
+  margin-top: 1.2rem;
+}
+
+.ch-new > p {
+  margin: 0;
+  padding: 0 1.6rem;
+  font: 400 0.93rem/1.4 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.ch-new > p.line {
+  font-size: 1.1rem;
+  color: var(--k-ink);
+}
+
+.ch-new > p b {
+  font-weight: 600;
+  color: var(--k-ink);
+}

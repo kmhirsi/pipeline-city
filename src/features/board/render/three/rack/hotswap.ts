@@ -20,7 +20,7 @@ import { BAY_X } from './serverplan';
 import { ServerLights } from './serverlights';
 import { supply } from './supply';
 import { supplySpot, supplyTail } from './supplytail';
-import { isFastDrive } from './tiers';
+import { caddyTone } from './tiers';
 import type * as tiersTypes from './tiers';
 
 const PAIR = [0, 1] as const;
@@ -73,7 +73,7 @@ export class HotSwap {
     this.lights = new ServerLights({ root, front, bays, tails: this.tails });
     this.rotors.push(this.lights.mesh);
     for (const k of BAY_X.keys()) {
-      this.faces.kind(k, isFastDrive(o.parts.drive[k] ?? undefined));
+      this.faces.kind(k, caddyTone(o.parts.drive[k] ?? undefined));
     }
   }
 
@@ -91,7 +91,7 @@ export class HotSwap {
       caddies[k]?.root.removeFromParent();
       caddies[k] = null;
       lights.host('drive', k, this.bays[k] ?? root);
-      this.faces.kind(k, isFastDrive(this.o.parts.drive[k] ?? undefined));
+      this.faces.kind(k, caddyTone(this.o.parts.drive[k] ?? undefined));
       return;
     }
     const i = k === 0 ? 0 : 1,

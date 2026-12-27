@@ -21,6 +21,9 @@ import { kitsune } from './kitsune';
 import { relay } from './relay';
 import { hako } from './hako';
 import { hikari } from './hikari';
+import { suzume } from './suzume';
+import { kame } from './kame';
+import { hanabi } from './hanabi';
 import { pipeline } from './pipeline';
 
 export type { BrandId } from './kit';
@@ -37,6 +40,10 @@ export const BRANDS: Record<kitTypes.BrandId, kitTypes.Brand> = {
   relay,
   hako,
   hikari,
+  // (makers over several kinds of part, each with one character: docs/BRAND_CHOICE.md)
+  suzume,
+  kame,
+  hanabi,
   pipeline,
 };
 const isBrandId = (id: string): id is kitTypes.BrandId => Object.hasOwn(BRANDS, id);

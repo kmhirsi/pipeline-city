@@ -16,6 +16,9 @@ export type BrandId =
   | 'relay'
   | 'hako'
   | 'hikari'
+  | 'suzume'
+  | 'kame'
+  | 'hanabi'
   | 'pipeline';
 
 /**

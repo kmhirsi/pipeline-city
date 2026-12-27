@@ -10,7 +10,6 @@ import { PanelHead } from '@/core/ui/kit/Panel';
 import { PcOffer } from './PcOffer';
 import { RackOfferCard } from './RackOffer';
 import { RoomOffer } from './RoomOffer';
-import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
 import { StatCard } from './StatCard';
 import { ShopSides } from './ShopSide';
@@ -18,6 +17,11 @@ import { kindOf, sideOf } from './picker';
 import type * as pickerTypes from './picker';
 import { closeShop, shopFocus, shopOpen } from '@/core/ui/state';
 import * as shopData from './shopdata';
+import { AllLists } from './choice/AllLists';
+import type { ChoiceProps } from './choice/ChoiceList';
+import { ChoiceZone } from './choice/ChoiceZone';
+import { idsOf, shownLists } from './choice/shopLists';
+import { comparing, newCategory } from './choice/state';
 
 export { Gallery } from './Gallery';
 export { BuildMode } from '@/features/board/ui/BuildMode';
@@ -40,7 +44,9 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const focus = shopFocus.value;
   useShopFocus({ open, focus, s, all, setKind, setPicked, setView3d, setSide });
   const sections = kind ? all.filter((x) => x.kind === kind) : all;
-  const flat = sections.flatMap((x) => x.items.map((i) => i.specId));
+  const here = shownSide === sideOf(s);
+  const lists = shownLists({ s, sections, picked, here, single: kind !== null });
+  const flat = idsOf(lists);
   const shown = picked !== null && flat.includes(picked) ? picked : (flat[0] ?? null);
   // (a thing with no 3D view has none to close: Esc closes the shop at once)
   const inView = view3d && shown !== null && shopData.hasModel(kindOf(shown, s));
@@ -50,6 +56,7 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   }
   const pickKind = (k: shopData.ShopKind | null) => {
     setKind(k);
+    newCategory();
     setPicked(null);
   };
   const sides = shopData.sellsServers(s) ? (
@@ -70,7 +77,38 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
       view3d={view3d}
       setView3d={setView3d}
       pickKind={pickKind}
-      list={<ShopList sections={sections} shown={shown} setPicked={setPicked} sides={sides} />}
+      list={
+        <ShopLists zone={{ s, here, shown, setPicked, sides }} lists={lists} one={kind !== null} pickKind={pickKind} />
+      }
+    />
+  );
+}
+
+/** The middle of the shop: one category with its filters and its comparison, or all of them one under the other. */
+function ShopLists({
+  zone,
+  lists,
+  one,
+  pickKind,
+}: {
+  zone: Omit<ChoiceProps, 'items' | 'view'>;
+  lists: ReturnType<typeof shownLists>;
+  one: boolean;
+  pickKind: (k: shopData.ShopKind | null) => void;
+}): JSX.Element {
+  const { s, here, shown, setPicked, sides } = zone,
+    single = one ? lists[0] : undefined;
+  return single === undefined ? (
+    <AllLists lists={lists} shown={shown} setPicked={setPicked} pickKind={pickKind} sides={sides} />
+  ) : (
+    <ChoiceZone
+      s={s}
+      items={single.section.items}
+      view={single.view}
+      here={here}
+      shown={shown}
+      setPicked={setPicked}
+      sides={sides}
     />
   );
 }
@@ -181,36 +219,6 @@ function ShopRail({
   );
 }
 
-function ShopList({
-  sections,
-  shown,
-  setPicked,
-  sides,
-}: {
-  sections: ReturnType<typeof shopData.shopFor>;
-  shown: string | null;
-  setPicked: (id: string) => void;
-  sides: JSX.Element | null;
-}) {
-  return (
-    <div class="shop-list">
-      {sides}
-      {sections.map((sec) => (
-        <section key={sec.kind} class="shop-sec" aria-label={sec.label}>
-          <h3>
-            <Icon name={sec.icon} size={13} /> {sec.label}
-          </h3>
-          <div class="rungs">
-            {sec.items.map((r) => (
-              <Rung key={r.specId} step={r} picked={r.specId === shown} onPick={setPicked} />
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 function ShopDetail({
   s,
   shown,
@@ -224,6 +232,9 @@ function ShopDetail({
   view3d: boolean;
   setView3d: (v: boolean) => void;
 }) {
+  if (comparing.value) {
+    return null;
+  }
   return (
     <aside class="shop-detail">
       {shown !== null && shown !== '' && view3d && shopData.hasModel(shownKind) && (

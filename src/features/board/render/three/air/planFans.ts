@@ -1,7 +1,9 @@
+/* oxlint-disable import/max-dependencies -- the fans of the case, the cooler, the cards and the supply come together here */
 // The fans of the air's static plan (`plan.ts`): the case's on its walls, the parts' own inside it, and the supply's.
 import type { Snapshot } from '@/worker/protocol';
 import { fanHost } from '../../../sim/board';
 import * as specs from '../../../sim/specs';
+import { isTower } from '../../layout/towers';
 import { fanMounts } from '@/features/room/render/desk/props/case';
 import { gpuFanCount } from '@/features/gpu/render/gpulayout';
 import { FAN_MAX, FAN_ZC, REAR_ZC } from '@/features/room/render/three/roomplan';
@@ -100,7 +102,7 @@ function coolerFans(s: Snapshot, d: Device): PlanFan[] {
   const visual = visualOf(d.spec),
     fans = fansOf(s, d.slot),
     [first] = fans;
-  if (visual === 'cooler-tower') {
+  if (isTower(visual)) {
     return towerFans(fans);
   }
   if (visual !== 'cooler-stock' || !first) {

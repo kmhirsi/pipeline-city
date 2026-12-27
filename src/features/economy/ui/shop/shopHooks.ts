@@ -6,6 +6,7 @@ import { closeShop, shopFocus } from '@/core/ui/state';
 import { kindOf, sideOfPart } from './picker';
 import type * as pickerTypes from './picker';
 import type * as shopData from './shopdata';
+import { comparing, newCategory, newVisit } from './choice/state';
 
 export function useShopFocus(opts: {
   open: boolean;
@@ -22,6 +23,7 @@ export function useShopFocus(opts: {
     // (each visit begins with the parts of the machine in view)
     if (!open) {
       setSide(null);
+      newVisit();
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the setter keeps its meaning
   }, [open]);
@@ -33,6 +35,7 @@ export function useShopFocus(opts: {
     if (!all.some((x) => x.items.some((i) => i.specId === focus))) {
       setSide(sideOfPart(focus));
     }
+    newCategory();
     setKind(all.find((x) => x.kind === k)?.kind ?? null);
     setPicked(focus);
     setView3d(true);
@@ -57,7 +60,9 @@ export function useShopKeys(opts: {
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (view3d) {
+        if (comparing.value) {
+          comparing.value = false;
+        } else if (view3d) {
           setView3d(false);
         } else {
           closeShop();

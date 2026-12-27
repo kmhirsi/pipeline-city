@@ -47,16 +47,19 @@ interface SsdParts {
   g: Group;
   die: chipdie3dTypes.DieHost;
   pt: number;
+  /** More flash chips than its size needs, as in a drive that is made to last. */
+  spare: boolean;
 }
 
 const dramPlan = (): ReturnType<typeof ramDiePlan> => ramDiePlan({ banks: 8, bankGroups: 2 });
 
 /** The controller and its clock, the DRAM cache and the four NAND packages, each over its die. */
-function ssdChips({ host, g, die, pt }: SsdParts): void {
+function ssdChips({ host, g, die, pt, spare }: SsdParts): void {
   const ctrl = rect(7, 9, [13, 13]),
     xtal = rect(8.6, 4.2, [2, 1.6]),
     dram = rect(25.5, 9, [8, 10.35]);
-  const nand = [rect(12, 34, [18, 12]), rect(35, 34, [18, 12]), rect(12, 56, [18, 12]), rect(35, 56, [18, 12])];
+  const columns = spare ? [3, 23.5, 44] : [12, 35],
+    nand = [34, 56].flatMap((y) => columns.map((x) => rect(x, y, [18, 12])));
   const ctrlBake = host.art.baker(() => ctrlDieArt(host.T, 'ssd-sata')),
     nandBake = host.art.baker(() => nandDieArt(host.T, 1, 'ssd-sata'));
   const dramBake = host.art.baker(() => ramDieArt(host.T, dramPlan()));
@@ -106,7 +109,7 @@ function ssdSlab(pt: number): ReturnType<typeof pcbSlab> {
  * The 2.5 in. SSD's board, its bottom at drive height `at.y`, its connector end at drive depth `at.z` and its west edge at drive `at.x`: a black board with the controller (a lidded
  * package and its clock), the DRAM cache and four NAND packages in two rows, the regulator and its decoupling. Each package is a cap over its die (`dieInPackage`); each asks for its zoom at its own place.
  */
-export function ssdBoard(host: DriveHost, at: { x: number; y: number; z: number }): Group {
+export function ssdBoard(host: DriveHost, at: { x: number; y: number; z: number }, spare = false): Group {
   const { x, y, z } = at,
     root = new Group(),
     g = new Group(),
@@ -123,7 +126,7 @@ export function ssdBoard(host: DriveHost, at: { x: number; y: number; z: number 
       host.reveal([x + r.x + r.w / 2, y + d, z + r.y + r.h / 2], apply);
     },
   };
-  const parts: SsdParts = { host, g, die, pt };
+  const parts: SsdParts = { host, g, die, pt, spare };
   ssdChips(parts);
   ssdPower(parts);
   return root;

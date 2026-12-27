@@ -16,7 +16,7 @@ import {
   PC_BOARDS,
   PC_CASES,
   specList,
-  specsOfKind,
+  standardOfKind,
   upgradeBoard,
   upgradeCase,
 } from '..';
@@ -33,7 +33,7 @@ import type { Result } from '@/worker/game/types';
  * The most powerful machine the game supports, built from the starter one with the sandbox's free purchases: the biggest case and board, the best CPU, cooler,
  * PSU and heatsinks, every DIMM slot filled with the best RAM, every M.2 slot with the fastest drive, the fastest network card, the best OS that is implemented, the
  * best router and ISP plan, and the ethernet cable on the card. Left powered off, with the other cables connected. "Best" is the top of each part's ladder
- * (`specsOfKind`, the tier tables), so a new tier is picked up without touching this.
+ * (`standardOfKind`, the tier tables), so a new tier is picked up without touching this.
  */
 const mustOk = <T>(what: string, r: Result<T>): T => {
   if (!r.ok) {
@@ -48,7 +48,7 @@ const buyAndInstall = (game: Game, spec: string, slot?: string) => {
 };
 
 const topSpec = (kind: boardSimTypes.DeviceKind): string => {
-  const l = specsOfKind(kind);
+  const l = standardOfKind(kind);
   return requireDefined(l.at(-1), `no ${kind} in the catalog`).id;
 };
 
@@ -76,7 +76,7 @@ export function buildMaxRig(this: Game): void {
   for (let i = 0; i < (slots.dimm ?? 0); i++) {
     buyAndInstall(this, topSpec('ram'), `dimm${i}`);
   }
-  const bootDriveSpec = specsOfKind('storage').findLast((s) => s.mirror !== true);
+  const bootDriveSpec = standardOfKind('storage').findLast((s) => s.mirror !== true);
   const bootDrive = requireDefined(bootDriveSpec, 'no boot drive in the catalog').id;
   for (let i = 0; i < (slots.m2 ?? 0); i++) {
     buyAndInstall(this, bootDrive, `m2${i}`);

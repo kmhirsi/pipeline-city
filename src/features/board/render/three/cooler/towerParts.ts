@@ -1,14 +1,17 @@
-// The tower cooler's fin stack and fans (cooler3d.ts): forty-eight aluminium fins under a dark cover, and a 120 mm fan on each end held by its
+// The tower cooler's fin stack and fans (cooler3d.ts): the fins under a cover, by the look (`towerLooks.ts`), and a 120 mm fan on each end held by its
 // wire clips, both blowing west.
-import { Shape, Vector2 } from 'three';
+import { Mesh, PlaneGeometry, Shape, Vector2 } from 'three';
 import { FAN_SCREW, SEG, extrude, instanced, rectBox, rounded, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { tag } from '@/core/render/three/pick';
-import { brushed as streaks, tiled } from '../casekit3d';
+import { badgeTex, brushed as streaks, tiled } from '../casekit3d';
 import { fanPart } from '../fans3d';
 import { ACCENT } from './look';
 import { FIN0, FIN1, STACK, TOWER_FAN, TOWER_ZC, coolerFanBox, spotOf } from './plan';
+import type { TowerLook } from './towerLooks';
 import type { FanFit, Group, MeshStandardMaterial, Spin } from './types';
+
+type Stack = TowerLook['stacks'][number];
 
 /** A notch for a fan's wire clip in a fin's edge at `cx`, from the edge at `yy` in to `yy + d`. */
 const notch = (cx: number, yy: number, d: number): [number, number][] => [
@@ -19,8 +22,8 @@ const notch = (cx: number, yy: number, d: number): [number, number][] => [
 ];
 
 /** A tower fin seen from the glass: the stack's outline, its east edge waved where the air comes in, a notch near each corner for the fans' wire clips. */
-function finShape(): Shape {
-  const { x, y, w, h } = STACK,
+function finShape({ x, w }: Stack): Shape {
+  const { y, h } = STACK,
     e = x + w,
     s = y + h,
     pts: [number, number][] = [[x, y], ...notch(x + 60, y, 30), ...notch(e - 60, y, 30), [e, y]];
@@ -69,34 +72,61 @@ function wireClips(g: Group, at: { face: number; notch: number }, m: MeshStandar
   }
 }
 
-/** The fins: forty-eight plates in the board's plane, the air passing between them east to west; the cover on the top fin. */
-export function towerFins(g: Group, fin: MeshStandardMaterial): void {
-  const { x, y, w, h } = STACK;
-  const n = 48,
-    pitch = (FIN1 - FIN0 - 12) / (n - 1);
-  const fins = extrude(finShape(), { depth: 12, bevelEnabled: false });
-  g.add(
-    instanced(
-      fins,
-      fin,
-      Array.from({ length: n }, (_, k) => ({ x: 0, y: 0, z: FIN0 + k * pitch })),
-    ),
-  );
-  // the cover on the top fin: dark, a brushed plate let into it, an accent line down each long edge
+/** A cover on the top fin of one stack; the standard one is dark, with a brushed plate let into it and a light line down each long edge. */
+function cover(g: Group, { x, w }: Stack, look: TowerLook): void {
+  const { y, h } = STACK;
   g.add(
     softBox(
       { x: x - 10, y: y - 10, w: w + 20, h: h + 20 },
       FIN1,
       FIN1 + 60,
-      mat(0x1d_1e_22, { metalness: 0.4, roughness: 0.42 }),
+      mat(look.cover, { metalness: 0.4, roughness: 0.42 }),
       24,
     ),
   );
+  if (look.plate) {
+    return;
+  }
   const plate = mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.3, map: tiled(streaks(), 1, 4) });
   g.add(rectBox({ x: x + 90, y: y + 120, w: w - 180, h: h - 240 }, FIN1 + 60, FIN1 + 64, plate));
   const accent = mat(ACCENT.tower, { roughness: 0.4, metalness: 0.3 });
   for (const ax of [x + 34, x + w - 58]) {
     g.add(rectBox({ x: ax, y: y + 60, w: 24, h: h - 120 }, FIN1 + 60, FIN1 + 66, accent));
+  }
+}
+
+/** The gold plate that joins the two towers, with the maker's name cut into it. */
+function goldPlate(g: Group): void {
+  const r = { x: STACK.x + 40, y: -430, w: STACK.w - 80, h: 860 },
+    z = FIN1 + 84,
+    grain = tiled(streaks(), 1, 1);
+  g.add(softBox(r, FIN1 + 58, z, mat(0xd4_af_5f, { metalness: 0.85, roughness: 0.32, map: grain }), 10));
+  const print = badgeTex('tower-kame', 1024, 512, 'kame', '#2a2210', null, null, { h: 0.5 });
+  if (print) {
+    const m = mat(0xff_ff_ff, { map: print, transparent: true, depthWrite: false, roughness: 0.6 });
+    const name = new Mesh(new PlaneGeometry(r.w * 0.9, r.w * 0.45), m);
+    name.position.set(r.x + r.w / 2, -(r.y + r.h / 2), z + 1);
+    g.add(name);
+  }
+}
+
+/** The fins: plates in the board's plane, the air passing between them east to west, in one stack or in two with a gap; the cover on the top fin. */
+export function towerFins(g: Group, fin: MeshStandardMaterial, look: TowerLook): void {
+  const { fins: n, thick } = look,
+    pitch = (FIN1 - FIN0 - thick) / (n - 1);
+  for (const stack of look.stacks) {
+    const plate = extrude(finShape(stack), { depth: thick, bevelEnabled: false });
+    g.add(
+      instanced(
+        plate,
+        fin,
+        Array.from({ length: n }, (_, k) => ({ x: 0, y: 0, z: FIN0 + k * pitch })),
+      ),
+    );
+    cover(g, stack, look);
+  }
+  if (look.plate) {
+    goldPlate(g);
   }
 }
 

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the catalog joins the list of each kind of part */
 // The device catalog: every part spec in one list, and the lookups over it.
 
 import { CARD_SPECS, DISPLAY_SPECS } from './cardSpecs';
@@ -6,6 +7,7 @@ import { CPU_BRANCH_SPECS } from './cpuBranchSpecs';
 import { CPU_SPECS } from './cpuSpecs';
 import { FAN_SPECS } from './fanSpecs';
 import { HELPER_SPECS } from './helperSpecs';
+import { MAKER_SPECS } from './makerSpecs';
 import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
 import { SERVER_SPECS } from './serverSpecs';
 import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
@@ -24,6 +26,7 @@ export const specList: DeviceSpec[] = [
   ...HELPER_SPECS,
   ...DISPLAY_SPECS,
   ...SERVER_SPECS,
+  ...MAKER_SPECS,
 ];
 
 const forServer: ReadonlySet<DeviceSpec> = new Set(SERVER_SPECS);
@@ -51,6 +54,10 @@ const basicFans: ReadonlyMap<FanSize, FanSpec> = new Map(
     .toReversed()
     .map((s) => [s.size, s]),
 );
+
+/** The ladder of one kind with the standard line alone: what a machine that the game builds by itself takes. */
+export const standardOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>
+  specsOfKind(kind).filter((s) => s.maker === undefined);
 
 /** The basic fan of a size (the one a migrated save and the starting machine get). */
 export const basicFan = (size: FanSize): FanSpec => {

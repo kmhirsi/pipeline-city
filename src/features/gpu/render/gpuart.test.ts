@@ -1,7 +1,7 @@
 import { assert, describe, expect, it, vi } from 'vitest';
 import { Graphics } from 'pixi.js';
 import type * as inkApi from '@/core/render/ink';
-import { specsOfKind } from '../../board/sim/specs';
+import { specsOfKind, standardOfKind } from '../../board/sim/specs';
 import type { Theme } from '@/core/render/theme';
 import {
   gpuAccent,
@@ -90,7 +90,7 @@ describe('gpu die art', () => {
   });
 
   it('each tier has its own rim colour and title, and every legend colour is a theme colour', () => {
-    const plans = specsOfKind('gpu').map((sp) => gpuPlan(gpuPlanInput(must(sp.gpu))));
+    const plans = standardOfKind('gpu').map((sp) => gpuPlan(gpuPlanInput(must(sp.gpu))));
     expect(new Set(plans.map((p) => gpuAccent(T, p))).size).toBe(plans.length);
     expect(new Set(plans.map((p) => gpuTitle(p))).size).toBe(plans.length);
     for (const e of GPU_LEGEND) {

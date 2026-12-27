@@ -8,7 +8,7 @@ import { OUTSIDE, OUTSIDE_CABLES } from './cableList';
 import { requireDefined } from './requireDefined';
 import { heatAlerts } from './alerts/heat';
 import { fullDrawW, vrmRatioOf } from './compat';
-import { PC_BOARDS, PC_CASES, getSpec, specsOfKind } from './specs';
+import { PC_BOARDS, PC_CASES, getSpec, standardOfKind } from './specs';
 import type * as specsTypes from './specs';
 import { VRM_OVERLOAD } from './vrm';
 import { BUILD_PRESETS } from './buildspecs';
@@ -97,7 +97,7 @@ export async function fullGame(): Promise<Game> {
 
 function presetLadder(kind: specsTypes.DeviceKind): specsTypes.DeviceSpec[] {
   // (a RAID module holds data only: no OS boots from it, so the benchmark's jobs could not run)
-  return specsOfKind(kind)
+  return standardOfKind(kind)
     .filter((s) => s.kind !== 'storage' || s.mirror !== true)
     .toSorted((a, b) => a.tier - b.tier || a.price - b.price);
 }
@@ -157,7 +157,7 @@ function fitRadiator(g: Game, p: buildspecsTypes.BuildPreset): void {
 
 function fitFans(g: Game, p: buildspecsTypes.BuildPreset): void {
   // fans come in sizes (a heatsink takes 40 mm, a case mount its own): from the chosen tier down, each spec goes in every spot that takes it
-  const fans = specsOfKind('fan').toSorted((a, b) => a.tier - b.tier || a.price - b.price);
+  const fans = standardOfKind('fan').toSorted((a, b) => a.tier - b.tier || a.price - b.price);
   for (const f of fans.slice(0, 1 + Math.round(p.level * (fans.length - 1))).toReversed()) {
     for (let i = 0; i < 40; i++) {
       const [free] = freeSlots(g.board, f.slot, f);
@@ -174,7 +174,7 @@ function fitSupply(g: Game, p: buildspecsTypes.BuildPreset): void {
   if (old) {
     g.uninstall(old.id); // (the sockets of a bigger supply are not the sockets of a small one)
   }
-  const all = specsOfKind('psu'),
+  const all = standardOfKind('psu'),
     need = fullDrawW(g.board) * 1.2,
     leads = pcieLeadsNeeded(g.board),
     asked = all.find((s) => s.id === presetPick(p, 'psu'));

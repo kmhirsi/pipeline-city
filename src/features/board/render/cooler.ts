@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- one drawing: the three looks of the cooler, each with its own art */
 /* oxlint-disable unicorn/no-array-fill-with-reference-type -- Graphics.fill takes a fill style, it is not Array.fill */
 import { Container, Graphics } from 'pixi.js';
 import type { CoolerSpec, FanSpec } from '../sim/specs';
@@ -6,6 +7,7 @@ import * as caseProps from '../../room/render/desk/props/case';
 import * as devices from './devices';
 import { metals, screw } from './coolerHardware';
 import * as sinks from './coolerSinks';
+import { isTower } from './layout/towers';
 import { radiatorArt } from './radiatorArt';
 import * as frames from './radiatorFrame';
 import type { Theme } from '@/core/render/theme';
@@ -45,7 +47,7 @@ function coolerKind(visual: string): CoolerKind {
   if (visual === 'cooler-liquid') {
     return 'liquid';
   }
-  return visual === 'cooler-tower' ? 'tower' : 'stock';
+  return isTower(visual) ? 'tower' : 'stock';
 }
 
 const ACCENT = { tower: 'alu', liquid: 'mul', stock: 'mute' } as const;

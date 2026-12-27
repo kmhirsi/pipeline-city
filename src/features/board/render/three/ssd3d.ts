@@ -89,7 +89,11 @@ export function ssdModel(
   holesIn(g);
   const { data, power } = ports(g);
   if (host) {
-    const inside = ssdBoard(host, { x: m((SSD_MM.w - 65) / 2), y: SEAM + 2, z: POCKET.d + m(1.6) });
+    const inside = ssdBoard(
+      host,
+      { x: m((SSD_MM.w - 65) / 2), y: SEAM + 2, z: POCKET.d + m(1.6) },
+      look.maker === 'kame',
+    );
     const at = [0.25, 0.5, 0.75].map((f): driveshapes3dTypes.DriveModel['data'] => [W / 2, T / 2, L * f]);
     coverAway(g, { lid, inside }, { host, at });
   }

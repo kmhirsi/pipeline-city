@@ -23,7 +23,7 @@ import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
 import { SandboxBar } from '../../features/sandbox/ui/SandboxBar';
 import { Laptop } from '../../features/business/ui/Laptop';
-import { HeldNews } from '../../features/economy/ui/progress/LevelUp';
+import { HeldNews } from '../../features/economy/ui/progress/HeldNews';
 import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
 import { TutorialLayer } from '../../features/tutorial/ui/TutorialLayer';

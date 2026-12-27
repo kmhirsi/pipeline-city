@@ -2,6 +2,7 @@
 import { deviceSpec, fanHost, fittedRadiator } from '@/features/board/sim/board';
 import type * as boardTypes from '@/features/board/sim/board';
 import { isPump } from '@/features/board/sim/removal';
+import { isTower } from '../../layout/towers';
 
 type Board = boardTypes.Board;
 
@@ -9,8 +10,7 @@ type Board = boardTypes.Board;
 export const assemblyOf = (slot: string): string => (slot === 'rad-front' ? 'assembly-front' : 'assembly');
 
 /** Does a tower cooler stand over the VRM heat sink? */
-const towered = (board?: Board): boolean =>
-  board?.devices.some((d) => deviceSpec(d).visual === 'cooler-tower') === true;
+const towered = (board?: Board): boolean => board?.devices.some((d) => isTower(deviceSpec(d).visual)) === true;
 
 /** A fan's motion: a heatsink's slides out of its housing, one on a radiator's mount along the radiator, one on a case mount comes off its own wall first (the mount's id starts with its side). */
 function fanMotionOf(slot: string, board?: Board): string {
