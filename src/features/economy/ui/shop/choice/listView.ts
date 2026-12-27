@@ -6,8 +6,6 @@ import { makerOf } from './makers';
 import { shortList } from './shortList';
 import type * as shortListTypes from './shortList';
 
-/** A maker with this many parts or fewer shares a row with the next short one, over the long lists. */
-const SHORT = 2;
 /** One maker with this many parts or fewer shows them all when the player asks for it alone. */
 const FEW = 5;
 /** Up to this level the campaign's list is only a list: the guide leads the player through the first parts. */
@@ -17,7 +15,6 @@ export interface MakerGroup {
   /** Null: the parts of a kind with no maker. */
   id: BrandId | null;
   tiles: LadderStep[];
-  short: boolean;
 }
 
 export interface ListView {
@@ -59,12 +56,10 @@ export function listView(ask: ListAsk): ListView {
     groups = (split ? ids : [])
       .filter((id) => ask.maker === null || ask.maker === id)
       .map((id) => ({ id, tiles: of(id, seen) }))
-      .filter((g) => g.tiles.length > 0)
-      .map(({ id, tiles }, _, all) => ({ id, tiles, short: all.length > 1 && tiles.length <= SHORT }));
+      .filter((g) => g.tiles.length > 0);
   return {
-    groups: split
-      ? groups.toSorted((a, b) => Number(b.short) - Number(a.short))
-      : [{ id: null, tiles: seen, short: false }],
+    // (the makers with few parts go before the long lines)
+    groups: split ? groups.toSorted((a, b) => a.tiles.length - b.tiles.length) : [{ id: null, tiles: seen }],
     makers: (split ? selling : []).flatMap((id) => (id === null ? [] : [{ id, n: of(id, items).length }])),
     misfits: tools ? asked.filter((x) => x.lock === undefined && !works(x)).length : 0,
     hidden: short.hidden,

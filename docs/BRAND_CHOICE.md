@@ -125,7 +125,7 @@ The code is in `economy/ui/shop/choice/`. It is the same for a PC and for a serv
 
 | The player asks             | The shop                                                                                  |
 | --------------------------- | ----------------------------------------------------------------------------------------- |
-| Who makes it?               | the maker's mark over its parts with one line of character, and on the part's card        |
+| Who makes it?               | the maker's mark and one line of character in the place before its parts, all in one grid |
 | Show me one maker           | one button for each maker, in a category where two or more sell                           |
 | This one or that one?       | Compare on two tiles: both back to back, the better number lit, a Buy button on each side |
 | Does it work in my machine? | "Works in my PC"; in the comparison the regulator, the supply and the leads, in numbers   |
