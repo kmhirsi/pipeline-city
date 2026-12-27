@@ -1,13 +1,13 @@
 // The skin of all the leads of a rack in one mesh (docs/render/rack.md "The gear"). The PC's `Sleeve` samples a strand evenly, so a lead of 3 m with bends of 10 mm
-// would need hundreds of rings; here the rings stand where the way bends (`rounded`). Its frame along the lead is the sleeve's own (`sleeveframe.ts`). Each strand has
+// would need hundreds of rings; here the rings stand where the way bends (`bent`). Its frame along the lead is the sleeve's own (`sleeveframe.ts`). Each strand has
 // its radius and its colour, so power leads, patch leads and a fibre are one draw.
 import { BufferAttribute, BufferGeometry, Color, Mesh } from 'three';
 import type * as threeTypes from 'three';
-import { rounded } from '@/core/render/three/geometry';
 import { num } from '@/core/render/three/cloth/num';
 import { cross, leastAxis, square, tangent } from '@/core/render/three/sleeveframe';
 import type * as frameTypes from '@/core/render/three/sleeveframe';
-import type * as layoutTypes from './layout';
+import { bent } from './bends';
+import type * as bendsTypes from './bends';
 import { mm, pvcMat } from './parts';
 
 export interface StrandLook {
@@ -15,11 +15,11 @@ export interface StrandLook {
   tone: number;
   bend: number;
 }
-/** How fine: the rings of a strand, the sides round it, the points in a bend. */
+/** How fine: the rings of a strand, the sides round it, the most that a piece of a bend turns (rad). */
 export interface LoomMesh {
   rings: number;
   sides: number;
-  per: number;
+  step: number;
 }
 
 type Point = readonly [x: number, y: number, z: number];
@@ -115,20 +115,16 @@ export class Loom {
     this.mesh.receiveShadow = true;
   }
 
-  /** Skins the strand `s` along its way (mm). */
-  lay(s: number, way: readonly layoutTypes.V3[]): void {
+  /** Skins the strand `s` along its way (its corners, mm). */
+  lay(s: number, way: readonly bendsTypes.Corner[]): void {
     const look = this.looks[s];
     if (!look) {
       return;
     }
-    const { rings, sides, per } = this.size,
+    const { rings, sides, step } = this.size,
       { even } = this,
       points = toCount(
-        rounded(
-          way.map(([x, y, z]) => [mm(x), mm(y), mm(z)]),
-          mm(look.bend),
-          per,
-        ),
+        bent(way, look.bend, step).map(([x, y, z]) => [mm(x), mm(y), mm(z)]),
         rings,
       ),
       t: frameTypes.Vec = [0, 0, 0],
