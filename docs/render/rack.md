@@ -1,11 +1,11 @@
 # The server rack (the model)
 
-Code: `src/features/board/render/three/rack/`. The game does not build it yet: only two dev files import it (`rack/devonly.test.ts`).
+Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.site.racks`; its models are a chunk of their own that loads with the first rack ("In the game").
 
 ## What it is
 
-- **The rack** (`frame.ts`): an open frame of four posts with square holes at the 19 inch standard, a beam ring at the foot and at the head, levelling feet. `RACKS` in `plan.ts` has the two: the half rack (9 units, 487 mm deep) and the full rack (700 mm deep).
-- **Two servers** of 2 units, at the units 4 and 6 (`server.ts`). One class. The depth is a number: `CHASSIS.short` (400 mm, one short card) or `CHASSIS.deep` (610 mm, a riser for three cards).
+- **The rack** (`frame.ts`): an open frame of four posts with square holes at the 19 inch standard, a beam ring at the foot and at the head. `RACKS` in `plan.ts` has the two: the half rack (9 units, 487 mm deep, on castors) and the full rack (36 units, 700 mm deep, on levelling feet, two light bars).
+- **Servers** of 2 units (`server.ts`), each at the unit that the list says (`gearlist.ts`). One class; `seat.ts` puts one on its rails. The depth is a number: `CHASSIS.short` (400 mm, one short card) or `CHASSIS.deep` (610 mm, a riser for three cards).
 - **One patch panel** of 1 unit, 24 jacks, at the unit 9 (`patchpanel.ts`).
 - The maker's mark is the invented brand `hako`.
 
@@ -14,8 +14,35 @@ Code: `src/features/board/render/three/rack/`. The game does not build it yet: o
 - One scale for all hardware: 23 units a mm (`MM`), as the PC. A stick or a fan is the same model in both. All measures are in mm in `plan.ts`.
 - The server's frame: x across from its middle, y up from its floor, z 0 at the back of its ears, its rear at `-d`. `serverplan.ts` has the places of the parts, `ports.ts` the mouths of the jacks and the inlets.
 - The room's scale is 18.7 units a mm, so `RACK_SPOT` holds a rack of **9 units** at the hardware's.
-- `RACK_SPOT` is under the desk's **east** end. The drawer unit and the backpack must go, and two legs must hold the desk there.
-- Behind the half rack there are about 75 mm to the wall. The folded cable arm stays in 80 mm. A supply needs more (about 330 mm for all its way), so the rack must roll out for that work.
+- `RACK_SPOT` is under the desk's **east** end. The drawer unit and the backpack go, and two legs hold the desk there. `RACK_PLACE` (`backwall/plan.ts`) is the full rack's place, 40 cm off the back wall ([room.md](../../src/features/room/room.md) "The back wall").
+- Behind the half rack there are about 75 mm to the wall. The folded cable arm stays in 80 mm. A supply needs more (about 330 mm for all its way), so the rack rolls out for that work (below).
+
+## The half rack rolls out
+
+- `roll.ts` (pure): `rollAt(u)` gives its place for 0 (under the desk) to 1 (out). At 1 its rear is clear of the desk's front edge, with 55 cm behind it. The front castors climb the rug's edge, so it tilts a little on its way.
+- `held.racks.roll.to` is the one switch: set it to 0 or 1 and `world/rackroll.ts` moves the rack in `ROLL_S` seconds. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
+- The sockets stay on the wall. `farther` gives their places as the rolled rack sees them, and `RackGear.reach` lays only the leads that go there.
+
+## In the game
+
+- `world/site.ts` (`followSite`) turns `site.racks` into lists; `askRacks` (`world/racks.ts`) stands the racks. A device that stays keeps its model.
+- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `site.climate.airCon` hangs the air conditioner.
+- `showWork` gives each server its state from its `MachineSummary`: on or off, the load, the watts. The overlays, the cards in it (`RackLists.fits`) and its faults are not joined yet.
+- A server in view is never drawn as a PC: the view goes to its place in the rack (`world/serverflight.ts`).
+- The simulator does not say that a server is open. `Rack.pose` opens it; only the dev views call it.
+
+## Its shade and its light
+
+The light bake has no map for a thing that moves, so a rack's materials work out both themselves (`shade.ts`, `backwall/lamplit.ts`). They are no lights of the scene.
+
+- **Shade**: less of the room's light under the desk, between the posts, along the slides and at the floor. A plain sheet has a faint mill grain.
+- **The rack's lamp** in the ceiling lights the fronts. **The wall's lamp** lights the full rack's rear.
+- **The light bars** (`BARS`) stand on the outside of the full rack's front posts and come on at dusk. A server comes out between them.
+- The materials of one rack share among themselves; `userData.rackShade` keeps two racks apart (`sharing.ts`).
+
+## From afar
+
+`farshape.ts` gives each part a plain shape for the room view: no walls in the holes, no part smaller than `TINY`, no face smaller than `SPECK`, no body inside a box. `farmarks.ts` takes the marks and the unit numbers out there and draws a server's lamps as squares.
 
 ## Inside a server
 
@@ -115,7 +142,7 @@ An overlay shows the inside, so the owner takes the lid off in the same step (`p
 
 ## Cost
 
-Draws and vertices, without the shadow pass. The rack brings no light.
+Draws and vertices, without the shadow pass. The racks bring no light to the scene.
 
 | View                                    | Draws | Vertices |
 | --------------------------------------- | ----- | -------- |
@@ -126,7 +153,7 @@ Draws and vertices, without the shadow pass. The rack brings no light.
 | one open short server, near, one card   | 358   | 425,667  |
 | one open deep server, near, three cards | 649   | 734,643  |
 
-- The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 once a server was open (`rack.test.ts`).
+- The budget is the room view: 60 draws and 150,000 vertices for **both racks together**, and the same for the half rack once a server was open (`rack.test.ts`).
 - The first lid builds the inside: about 0.45 s, once a server. An overlay takes under 0.5 ms a frame.
 
 ## The pose player (dev only)
@@ -134,10 +161,11 @@ Draws and vertices, without the shadow pass. The rack brings no light.
 - `?rack` in the page's address stands the half rack at `RACK_SPOT` (`world/devrack.ts`), `?rack=full` the full one. `&play=lid` plays a movement over and over. `service` plays all the work on a processor. The names are in `plays.ts`.
 - `__board.rack({ rack: 'full', server: 1, pose: { slide: 1, lid: 1 }, overlay: 'air', work: 0.8 })`. `at: { x, z, turn }` stands it at another place. `null` takes it away.
 - `await __board.rackSheet({ play: 'heatsink' })` gives a picture: eight moments side by side (`sheet.ts`).
+- `stand: 'half' | 'full' | 'both'` says which racks stand, `roll: 1` rolls the half rack out, `half` and `full` take lists of devices, `out` and `lid` move the server, `cooler: true` hangs the air conditioner.
 - `?preview=rack` (or `open`, `server`, `inside`, `rear`) shows it in the Gallery and in the shop's 3D view, with `&rack=full`, `&play=`, `&overlay=` and `&work=` (`showcase/rack.ts`).
 
 ## Not done
 
-- The game's rack does not hold the gear yet: only the dev views build it. `Rack` has no patch panel of its own: it is the gear's.
-- No light bake: the rack takes the probe's light, and the floor keeps the old drawers' shade. A bake needs the drawer unit and the backpack out of the room, the two legs in, and the rack as a caster.
+- No key or button opens a server.
+- The floor under the desk keeps the shade of the light bake while the half rack is out.
 - The space beside the deep server's board is bare steel.
