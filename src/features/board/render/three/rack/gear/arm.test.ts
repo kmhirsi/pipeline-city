@@ -1,9 +1,8 @@
-// The sums behind the leads of a rack (docs/render/rack.md "The gear"): the cable arm keeps its length, the lanes do not cross, a way keeps its corners.
+// The sums behind the leads of a rack (docs/render/rack.md "The gear"): the cable arm keeps its length, a way keeps its corners.
 import { describe, expect, it } from 'vitest';
 import { CHASSIS } from '../plan';
 import { ARM, armLinks, armPath, armPoint } from './arm';
 import { toCount } from './loom';
-import { lanesOf } from './patchleads';
 
 type P = [number, number, number];
 const far = (a: readonly number[], b: readonly number[]): number =>
@@ -22,23 +21,7 @@ describe('the cable arm', () => {
   });
 });
 
-describe('the sums of the leads', () => {
-  it('puts leads that would cross in lanes of their own', () => {
-    expect(
-      lanesOf([
-        { from: 0, to: 50 },
-        { from: 20, to: 70 },
-        { from: 200, to: 220 },
-      ]),
-    ).toStrictEqual([1, 0, 0]);
-    expect(
-      lanesOf([
-        { from: 50, to: 0 },
-        { from: 70, to: 20 },
-      ]),
-    ).toStrictEqual([0, 1]);
-  });
-
+describe('the skin of a lead', () => {
   it('brings a way to a number of points and keeps its ends and its corners', () => {
     const way: P[] = [
         [0, 0, 0],

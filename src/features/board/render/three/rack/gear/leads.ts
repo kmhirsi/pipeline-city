@@ -12,8 +12,9 @@ import { uplink } from './uplink';
 export function leadsOf(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
   const panel = oneOf(plan, 'panel'),
     n = serversOf(plan).length * 3,
-    // (the switch's ports are west of its middle: a few leads take the jacks over them, many start at the first jack)
-    first = n > 12 ? 0 : 3,
+    // (the switch's ports are west of its middle: a few leads take the jacks over them; many go through the rings of the cable bar, and start with the jacks that
+    // share a gap between two rings with their ports)
+    first = n > 12 ? 2 : 3,
     at = panel ? { foot: seatOf(panel), jackX, jackY: PANEL_JACK_Y, first } : null;
   return [
     ...powerLeads(plan),
