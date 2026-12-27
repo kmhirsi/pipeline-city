@@ -58,9 +58,12 @@ const plugOf = (o: Object3D): Object3D => {
   });
   return p ?? o;
 };
+/** The router's empty place on its shelf, while no router stands there (the router that will stand is far taller, by its aerials). */
+const emptyShelf = (id: string, room: Core['held']['room']): Box3 | null =>
+  id === 'router' && room?.routerSpot.visible === true ? new Box3().setFromObject(room.routerSpot) : null;
 /** The world boxes an id stands for: an object's; a cable's plug, then (loose) the socket that takes it; for `seat.<cable>` that socket alone. */
 export const boxesOf = (c: Core, id: string): Box3[] => {
-  const whole = otherCaseBox(id, c.held.other) ?? seatBox(id, c.held.machine);
+  const whole = otherCaseBox(id, c.held.other) ?? seatBox(id, c.held.machine) ?? emptyShelf(id, c.held.room);
   if (whole) {
     return [whole];
   }
