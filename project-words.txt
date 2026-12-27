@@ -1688,6 +1688,11 @@ vrmeff
 passivecard
 nicports
 slotback
+heappose
+heaprest
+heapshade
+keylive
+usbkey
 armlead
 netplugs
 panelleads

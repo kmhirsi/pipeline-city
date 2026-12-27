@@ -1,144 +1,233 @@
-// The client keys on the desk: a loose heap in front of the PC case, one key a waiting job (`heapslots.ts` places them). Three instanced
-// meshes draw them all: the white shells, the caps in their workload's colour, the plugs. A click anywhere on the heap takes the next key.
-import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import { rectBox, softBox } from '@/core/render/three/geometry';
-import { noStandIn } from '@/core/render/three/lightmapmix';
-import { mat } from '@/core/render/three/materials';
-import { tag, unseen } from '@/core/render/three/pick';
-import { PAPER } from '../palette';
-import { HEAP, HEAP_MAX, heapSlots } from './heapslots';
-import { KEY_W } from './consts';
-import type { Build, BufferGeometry, RoomParts, Slot } from './types';
+// The client keys on the desk: a loose heap in front of the PC case, one key a waiting job (`heapkeys.ts` says which lie there and how). One mesh draws
+// them all, each key a run of its corners, and a second one the soft shadows under them. A click anywhere on the heap takes the next key.
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Vector3,
+} from 'three';
+import { rectBox, shadowBlob } from '@/core/render/three/geometry';
+import { seeThrough, tag, unseen } from '@/core/render/three/pick';
+import { keyGeos, keyMat } from '../usbkey/model';
+import { HEAP, heapSlots } from './heapslots';
+import { shadeOf } from './heapshade';
+import type { Lay, Pose } from './heappose';
+import type { Build, KeyLook, TypedArray, RoomParts, Slot } from './types';
 
-/** A key's thickness: it lies flat on the desk, its centre this high over the top. */
-const KEY_T = 120;
-
-/** The heap: its group (the pick's id is on it), its three instanced meshes, its unseen pick box, its places, the desk top's height. */
+/** The heap: its group (the pick's id is on it), its two meshes, its unseen pick box, its places, the desk top's height. */
 export interface KeyHeap {
   g: Group;
-  parts: InstancedMesh[];
+  keys: Mesh<BufferGeometry, MeshStandardMaterial>;
+  shade: Mesh<BufferGeometry, MeshBasicMaterial>;
   hit: Mesh;
-  slots: Slot[];
+  slots: readonly Slot[];
   top: number;
+  lying: Lay[];
+  /** The keys are drawn with all their detail; else from afar. */
+  near: boolean;
+  /** Where the last keys that landed stood as they did: they settle from there. */
+  landed: Map<number, Pose>;
+  /** How each key looks (`KeyLook`), of those the room knows. */
+  looks: Map<number, KeyLook>;
 }
 
-/** A mesh's geometry moved to where the mesh is and laid flat (the key's length along x, its plug east, its width along z). */
-function flat(o: Mesh): BufferGeometry {
-  const g = o.geometry.clone();
-  g.translate(o.position.x, o.position.y, o.position.z);
-  g.rotateX(-Math.PI / 2);
-  o.geometry.dispose();
-  return g;
-}
+/** How high the pick box stands over the desk: the heap lies up to three keys deep. */
+const HIT_H = 520;
 
-/** The key's three pieces, centred on the key, in the key's own frame: the shell, the cap at the back, the metal plug at the front. */
-export function keyGeos(): BufferGeometry[] {
-  const w = KEY_W,
-    h = KEY_T / 2,
-    none = mat(0xff_ff_ff);
-  const out = [
-    flat(softBox({ x: -480, y: -w / 2, w: 740, h: w }, -h, h, none, 40)),
-    flat(softBox({ x: -492, y: -w / 2 - 6, w: 130, h: w + 12 }, -h - 6, h + 6, none, 40)),
-    // (a USB-A plug, 12 x 4.5 mm)
-    flat(rectBox({ x: 250, y: -138, w: 230, h: 276 }, -51, 51, none)),
-  ];
-  none.dispose();
-  return out;
-}
-
-/**
- * The pieces' materials: the shell (the room's paper white: a new colour would add one to the room's palette), the cap (white: each key's
- * instance colour paints it), the plug's steel. None takes the window's stand-in light: the desk under the heap is baked in shade.
- */
-export const keyMats = (): MeshStandardMaterial[] =>
-  [
-    mat(PAPER, { roughness: 0.35 }),
-    mat(0xff_ff_ff, { roughness: 0.55 }),
-    mat(0xb9_ba_bf, { metalness: 0.8, roughness: 0.3 }),
-  ].map((m) => noStandIn(m));
-
-/** The pieces of every key model, built with the first one: a key that is thrown away frees their buffers, and the next one loads them again. */
-let pieces: BufferGeometry[] | null = null;
-
-/** One key as a model of its own (in the air, in the port): the heap's three pieces as plain meshes, its cap in `col`. */
-export function keyModel(col: string): Group {
-  const g = new Group(),
-    mats = keyMats();
-  mats[1]?.color.set(col);
-  pieces ??= keyGeos();
-  for (const [i, geo] of pieces.entries()) {
-    const o = new Mesh(geo, mats[i]);
-    o.castShadow = true;
-    o.receiveShadow = true;
-    g.add(o);
-  }
-  return g;
+/** The heap's parts, with no key on it. */
+export function makeHeap(top: number): KeyHeap {
+  const keys = new Mesh(joined([]), keyMat()),
+    shade = new Mesh(
+      shadeOf(new BufferGeometry(), [], top),
+      new MeshBasicMaterial({ map: shadowBlob(), color: 0, transparent: true, depthWrite: false, vertexColors: true }),
+    );
+  keys.name = 'heap keys';
+  keys.castShadow = true;
+  keys.receiveShadow = true;
+  // (its corners move as the keys settle: the shadows follow)
+  shade.name = 'heap shade';
+  shade.renderOrder = -1;
+  return {
+    g: new Group().add(keys),
+    keys,
+    shade: seeThrough(shade),
+    hit: new Mesh(),
+    slots: heapSlots(),
+    top,
+    lying: [],
+    near: false,
+    landed: new Map(),
+    looks: new Map(),
+  };
 }
 
 /** The heap on the desk, empty, and its pick box over its area (`room.keys` holds both). */
 export function buildHeap(b: Build): void {
   const { room, R, ys } = b,
-    mats = keyMats(),
-    g = tag(new Group(), 'tray'),
-    parts = keyGeos().map((geo, i) => new InstancedMesh(geo, mats[i], HEAP_MAX));
-  for (const p of parts) {
-    p.count = 0;
-    p.castShadow = true;
-    p.frustumCulled = false; // (its bounds are the first key's: the heap draws as a whole)
-    g.add(p);
-  }
-  // (the caps have their instance colours from the start: with the first key they would become another program)
-  parts[1]?.setColorAt(0, new Color());
-  const clear = new MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-    hit = tag(rectBox({ x: HEAP.x0, y: ys - 260, w: HEAP.x1 - HEAP.x0, h: 260 }, HEAP.z0, HEAP.z1, clear), 'tray');
-  g.name = 'key heap';
+    h = makeHeap(-ys),
+    clear = new MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+    box = { x: HEAP.x0, y: ys - HIT_H, w: HEAP.x1 - HEAP.x0, h: HIT_H };
+  h.hit = unseen(tag(rectBox(box, HEAP.z0, HEAP.z1, clear), 'tray'));
+  h.g = tag(h.g, 'tray');
+  h.g.name = 'key heap';
+  h.g.visible = false;
+  h.shade.visible = false;
   // (the box comes after the heap: the outline and the anchors find the heap's group first)
-  room.keys.add(g, unseen(hit));
-  room.heap = { g, parts, hit, slots: heapSlots(), top: -ys };
+  room.keys.add(h.g, h.hit, h.shade);
+  room.heap = h;
   room.keys.name = 'keys';
   R.add(room.keys);
 }
 
-/** Key `slot`'s place and turn on the desk (3D). */
-export function slotPose(h: KeyHeap, slot: number): { p: Vector3; q: Quaternion } {
-  const s = h.slots[slot] ?? { x: HEAP.x0, z: HEAP.z0, a: 0 };
-  return {
-    p: new Vector3(s.x, h.top + KEY_T / 2 + 6, s.z),
-    q: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -s.a),
-  };
+/** The corners' attributes, and how many numbers each has. */
+const SIZES = { position: 3, normal: 3, uv: 2, _pc: 3, _prm: 2 } as const;
+type Name = keyof typeof SIZES;
+const NAMES = ['position', 'normal', 'uv', '_pc', '_prm'] as const satisfies readonly Name[];
+
+const numbers = (g: BufferGeometry, name: Name): ArrayLike<number> => g.getAttribute(name).array;
+function attrOf(g: BufferGeometry, name: Name): BufferAttribute {
+  const a = g.getAttribute(name);
+  if (!(a instanceof BufferAttribute)) {
+    throw new TypeError(`the heap's ${name} is not its own`);
+  }
+  return a;
+}
+const cornersOf = (g: BufferGeometry): number => g.getAttribute('position').count;
+
+/** Every key's corners in one mesh, still in their own frames (`stand` puts them in their places). */
+function joined(parts: readonly BufferGeometry[]): BufferGeometry {
+  const out = new BufferGeometry(),
+    all = parts.reduce((n, g) => n + cornersOf(g), 0),
+    index = new Uint32Array(parts.reduce((n, g) => n + (g.index?.count ?? 0), 0));
+  for (const name of NAMES) {
+    const to = new Float32Array(all * SIZES[name]);
+    let at = 0;
+    for (const g of parts) {
+      to.set(numbers(g, name), at);
+      at += cornersOf(g) * SIZES[name];
+    }
+    out.setAttribute(name, new BufferAttribute(to, SIZES[name]));
+  }
+  let [i, first] = [0, 0];
+  for (const g of parts) {
+    for (const v of g.index?.array ?? []) {
+      index[i++] = first + v;
+    }
+    first += cornersOf(g);
+  }
+  return out.setIndex(new BufferAttribute(index, 1));
+}
+
+const turn = new Matrix4(),
+  ONE = new Vector3(1, 1, 1);
+
+/** Write the triples of `from`, turned by `turn` (and moved: `by` 1), into `to` from its number `at` on. */
+function turned(from: ArrayLike<number>, { to, at }: { to: TypedArray; at: number }, by: 0 | 1): void {
+  const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = turn.elements;
+  for (let n = 0; n < from.length; n += 3) {
+    const [u, v, w] = [from[n] ?? 0, from[n + 1] ?? 0, from[n + 2] ?? 0];
+    to[at + n] = a * u + d * v + g * w + by * x;
+    to[at + n + 1] = b * u + e * v + h * w + by * y;
+    to[at + n + 2] = c * u + f * v + i * w + by * z;
+  }
+}
+
+/** Put the keys that `moves` names in their places: their corners, and which way those look. */
+function stand(h: KeyHeap, moves: (k: Lay) => boolean): void {
+  const g = h.keys.geometry,
+    [pos, nor] = [attrOf(g, 'position'), attrOf(g, 'normal')];
+  let first = 0;
+  for (const k of h.lying) {
+    const src = keyGeos(k.look, h.near).all,
+      many = cornersOf(src) * 3;
+    if (moves(k)) {
+      turn.compose(k.at.p, k.at.q, ONE);
+      turned(numbers(src, 'position'), { to: pos.array, at: first }, 1);
+      turned(numbers(src, 'normal'), { to: nor.array, at: first }, 0);
+      // (only these keys' corners go to the card again)
+      pos.addUpdateRange(first, many);
+      nor.addUpdateRange(first, many);
+    }
+    first += many;
+  }
+  pos.needsUpdate = true;
+  nor.needsUpdate = true;
+  shadeOf(h.shade.geometry, h.lying, h.top);
+}
+
+/** The box and the ball round the heap, for the view's cull, the outline and the anchors. */
+function bound(h: KeyHeap): void {
+  h.keys.geometry.computeBoundingBox();
+  h.keys.geometry.computeBoundingSphere();
+}
+
+/** The heap's mesh again, for the keys that lie there now. */
+function rebuildHeap(h: KeyHeap): void {
+  h.keys.geometry.dispose();
+  h.keys.geometry = joined(h.lying.map((k) => keyGeos(k.look, h.near).all));
+  h.shade.geometry.dispose();
+  h.shade.geometry = new BufferGeometry();
+  stand(h, () => true);
+  bound(h);
 }
 
 /**
- * Draw the keys that lie on the heap (`lying`: each one's place and cap colour) and name the heap for the pick: `id` (the next key's, or
- * 'tray' when none can be taken). The pick box stays: a click on the empty heap opens the queue's card.
+ * Draw the keys that lie on the heap and name the heap for the pick: `id` (the next key's, or 'tray' when none can be taken). The pick box stays: a
+ * click on the empty heap opens the queue's card.
  */
-export function drawHeap(room: RoomParts, lying: readonly { slot: number; col: string }[], id: string): void {
-  const h = room.heap;
-  if (!h) {
-    return;
-  }
-  const m = new Matrix4(),
-    one = new Vector3(1, 1, 1),
-    col = new Color();
-  for (const [i, k] of lying.slice(0, HEAP_MAX).entries()) {
-    const { p, q } = slotPose(h, k.slot);
-    m.compose(p, q, one);
-    for (const part of h.parts) {
-      part.setMatrixAt(i, m);
-    }
-    h.parts[1]?.setColorAt(i, col.set(k.col));
-  }
-  for (const part of h.parts) {
-    part.count = Math.min(lying.length, HEAP_MAX);
-    part.instanceMatrix.needsUpdate = true;
-    if (part.instanceColor) {
-      part.instanceColor.needsUpdate = true;
-    }
-    // (three measures instances once and keeps it: the empty heap's bounds would stay, and no pointer or flight would find a key)
-    part.computeBoundingBox();
-    part.computeBoundingSphere();
+export function drawHeap(h: KeyHeap, lying: Lay[], id: string): void {
+  const same = lying.length === h.lying.length && lying.every((k, i) => k.id === h.lying[i]?.id);
+  h.lying = lying;
+  if (!same) {
+    rebuildHeap(h);
   }
   tag(h.g, id);
   tag(h.hit, id);
   h.g.visible = lying.length > 0;
+  h.shade.visible = h.g.visible;
+}
+
+/** How fast a key settles (a second), and how near its rest it is there. */
+const SETTLE = 16,
+  THERE = 0.6;
+const off = ({ at, rest }: Lay): boolean => at.p.distanceTo(rest.p) > THERE || at.q.angleTo(rest.q) > 0.002;
+
+/** The keys whose hold went from under them settle: a step of `dt` seconds. */
+export function settleHeap(h: KeyHeap, dt: number): void {
+  const falls = h.lying.filter((k) => off(k));
+  h.keys.userData['live'] = falls.length > 0;
+  if (falls.length === 0) {
+    return;
+  }
+  const s = 1 - Math.exp(-SETTLE * dt);
+  for (const { at, rest } of falls) {
+    at.p.lerp(rest.p, s);
+    at.q.slerp(rest.q, s);
+    if (at.p.distanceTo(rest.p) <= THERE) {
+      at.p.copy(rest.p);
+      at.q.copy(rest.q);
+    }
+  }
+  stand(h, (k) => falls.includes(k));
+  if (!falls.some((k) => off(k))) {
+    bound(h);
+  }
+}
+
+/** The screen pixels a key's length takes for its detail to show, and to go again (the gap keeps it from flickering between the two). */
+const NEAR_PX = 74,
+  FAR_PX = 58,
+  LONG = 1300;
+
+/** The heap's detail for a camera: `px` is the screen pixels a unit takes there. */
+export function heapDetail({ heap: h }: Pick<RoomParts, 'heap'>, px: number): void {
+  const near = LONG * px > (h?.near === true ? FAR_PX : NEAR_PX);
+  if (h && near !== h.near) {
+    h.near = near;
+    rebuildHeap(h);
+  }
 }
