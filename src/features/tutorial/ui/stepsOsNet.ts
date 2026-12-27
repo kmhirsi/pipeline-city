@@ -168,9 +168,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'A bigger case',
     flag: null,
     done: (s) => ownsBiggerCase(s) || ownsJackBoard(s),
-    text: 'Your starter board has no network port, like a laptop with no socket for the cable. The Basic board has one, but it is bigger than your little Mini tower, and a board has to fit its case. First a roomier case. A case can only be changed while the machine is switched off, so press the power button first, then open the Shop and buy the Micro tower.',
-    // The machine is still running from the OS lesson: the power button first, then the Shop.
-    targets: (s) => (s.powered ? ['power'] : whenAffordable('case1', () => ['hud:shop', 'buy:case1'])(s)),
+    text: 'Your starter board has no network port, like a laptop with no socket for the cable. The Basic board has one, but it is bigger than your little Mini tower, and a board has to fit its case. First a roomier case. Open the Shop and buy the Micro tower.',
+    targets: whenAffordable('case1', () => ['hud:shop', 'buy:case1']),
   },
   {
     id: 'fitCase',
@@ -178,7 +177,7 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Fit the new case',
     flag: null,
     done: (s) => s.caseTier >= 1 || ownsJackBoard(s),
-    text: 'Drag the new case onto your old one. Your board and all your parts move into it by themselves.',
+    text: 'Drag the new case onto your old one. Your board and all your parts move into it by themselves. The machine switches off for a moment, then starts again.',
     targets: whileSwapQueued((s) => swapTargets(invOf(s, 'case'))),
   },
   {
@@ -187,9 +186,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'A board with a network port',
     flag: null,
     done: (s) => ownsJackBoard(s),
-    text: 'Now the board itself. The Basic board has a network port, and all your parts carry over to it. A board can only be bought while the machine is switched off, so keep it off, then open the Shop and buy it.',
-    // The machine may still be running (an old save): the power button first, then the Shop.
-    targets: (s) => (s.powered ? ['power'] : whenAffordable('board1', () => ['hud:shop', 'buy:board1'])(s)),
+    text: 'Now the board itself. The Basic board has a network port, and all your parts carry over to it. Open the Shop and buy it.',
+    targets: whenAffordable('board1', () => ['hud:shop', 'buy:board1']),
   },
   {
     id: 'fitBoard',

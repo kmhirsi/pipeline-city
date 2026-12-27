@@ -61,7 +61,7 @@ Stock heatsink (starter), tower heatsink, liquid loop: cooler slot and watts. Fa
 | 2    | Mainstream | 4 DIMM, 4 SATA, 2 M.2, 3 USB, 3 PCIe, ATX+ | 100 Mbit, 2 display ports | 4 x 15 A | $300                          |
 | 3    | Enthusiast | 8 DIMM, 6 SATA, 3 M.2, 4 USB, 4 PCIe, ATX+ | 1 Gbit, 2 display ports   | 6 x 20 A | $700                          |
 
-You buy the **next tier** (`board1`, `board2`, `board3`), only while the machine is off; installed parts carry over. The requirement that matters: a CPU needs a VRM that can feed it (cpu2 wants Mainstream, a smaller board crashes and eventually burns). Planned: a second CPU socket and a server board. See [`VRM.md`](VRM.md).
+You buy the **next tier** (`board1`, `board2`, `board3`), with the machine on or off; installed parts carry over. A fit with the machine on switches it off for the swap. The requirement that matters: a CPU needs a VRM that can feed it (cpu2 wants Mainstream, a smaller board crashes and eventually burns). Planned: a second CPU socket and a server board. See [`VRM.md`](VRM.md).
 
 ## VRM heatsink (built: 3)
 

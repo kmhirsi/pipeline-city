@@ -285,23 +285,22 @@ describe('tutorial step from snapshot flags', () => {
     ).toBe('done');
   });
 
-  it('the case can only be bought with the machine off, like the board: the power button first, then the Shop', () => {
-    const step = STEPS.find((x) => x.id === 'buyCase');
-    assert.exists(step);
-    const purchases = [{ id: 'case1', name: 'Micro tower', kind: 'case' as const, price: 70, affordable: true }];
-    expect(step.targets(snap({ powered: true, purchases }))).toStrictEqual(['power']);
-    expect(step.targets(snap({ powered: false, purchases }))).toStrictEqual(['hud:shop', 'buy:case1']);
-    expect(stepProblem(snap({ powered: true, purchases }), step)).toMatch(/power button/u);
-  });
-
-  it('the board can only be bought with the machine off: the step lights the power button first, then the Shop', () => {
-    const step = STEPS.find((x) => x.id === 'buyBoard');
-    assert.exists(step);
-    const purchases = [{ id: 'board1', name: 'Basic', kind: 'board' as const, price: 150, affordable: true }];
-    expect(step.targets(snap({ powered: true, purchases }))).toStrictEqual(['power']);
-    expect(step.targets(snap({ powered: false, purchases }))).toStrictEqual(['hud:shop', 'buy:board1']);
-    expect(stepProblem(snap({ powered: true, purchases }), step)).toMatch(/power button/u);
-  });
+  it.each([
+    ['buyCase', 'case1', 'case' as const],
+    ['buyBoard', 'board1', 'board' as const],
+  ])(
+    '%s: the Shop sells it with the machine on or off, so the step never asks for the power button',
+    (id, item, kind) => {
+      const step = stepWithId(id);
+      const purchases = [{ id: item, name: item, kind, price: 70, affordable: true }];
+      for (const powered of [true, false]) {
+        const s = snap({ powered, purchases });
+        expect(step.targets(s)).toStrictEqual(['hud:shop', `buy:${item}`]);
+        expect(stepProblem(s, step)).toBeNull();
+      }
+      expect(step.text).not.toMatch(/switched off|power button/u);
+    },
+  );
 
   it('skipped and finished tutorials show nothing', () => {
     expect(currentStep(snap(), { ...welcomed, skipped: true })).toBeNull();

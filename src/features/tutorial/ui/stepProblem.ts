@@ -157,14 +157,6 @@ const buyProblem =
     return p.affordable ? null : short(p.price - s.money);
   };
 
-/** Parts that can only be bought while the machine is switched off. */
-const buyWhileOff =
-  (id: string, part: string): Problem =>
-  (s) =>
-    s.powered && !s.purchases.find((x) => x.id === id)?.locked
-      ? `The machine is on: press the power button to switch it off, then buy the ${part}.`
-      : buyProblem(id)(s);
-
 /** A drive or an OS waiting to be written: it must be in the inventory. */
 const placeProblem = (kind: string, missing: string): Problem =>
   swapProblem((s) => (invOf(s, kind).length > 0 ? itemReason(s, kind) : missing));
@@ -210,8 +202,8 @@ const PROBLEMS: Partial<Record<StepId, Problem>> = {
   buyOs: buyProblem('os1'),
   buyIsp: buyProblem('isp1'),
   buyRouter: buyProblem('router1'),
-  buyCase: buyWhileOff('case1', 'case'),
-  buyBoard: buyWhileOff('board1', 'board'),
+  buyCase: buyProblem('case1'),
+  buyBoard: buyProblem('board1'),
   drive: placeProblem('storage', 'No drive in Parts. Buy one first.'),
   os: placeProblem('os', 'No operating system in Parts. Buy one first.'),
   bootOs: bootOsProblem,

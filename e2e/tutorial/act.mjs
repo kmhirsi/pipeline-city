@@ -89,16 +89,6 @@ async function powerOn(pl, s) {
   await (s.powered ? idle(pl) : pl.clickAnchor('power'));
 }
 
-/** @type {Act} buyCase, buyBoard: a case, like a board, can only be bought with the machine off */
-async function buyOff(pl, s) {
-  if (s.powered) {
-    await pl.clickAnchor('power');
-    await pl.p.waitForTimeout(1500);
-  } else {
-    await pl.buyInShop();
-  }
-}
-
 /** @type {Act} placeRouter */
 async function placeRouter(pl, s) {
   const it = inv(s, 'router');
@@ -148,14 +138,13 @@ on(['fan'], fitFan);
 on(['cables'], async (pl, s) => plugFirst(pl, s, ['atx', 'cpu', 'pcmains', 'cpufan', 'video']));
 on(['plugKey', 'cycle', 'osIngest'], plugKey);
 on(['money', 'reputation', 'level'], dialogue);
-on(['spend', 'buyIsp', 'buyRouter', 'buyDrive', 'buyOs', 'buyRam'], shop);
+on(['spend', 'buyIsp', 'buyRouter', 'buyDrive', 'buyOs', 'buyRam', 'buyCase', 'buyBoard'], shop);
 on(['fit'], fitAny);
 for (const [k, kind] of Object.entries(FIT_KIND)) {
   on([k], async (pl, s) => fitOrWait(pl, s, kind));
 }
 on(['bootOs', 'linkUp'], powerOn);
 on(['placeRouter'], placeRouter);
-on(['buyCase', 'buyBoard'], buyOff);
 on(['plugLan'], async (pl) => pl.dragCable('lan'));
 on(['reachLevel4'], reachLevel4);
 on(['reachLevel3'], reachLevel3);
