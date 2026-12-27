@@ -7,7 +7,7 @@ import * as audioDirector from './director';
 import { keyName, keyPcForLevel } from './keys';
 
 type Quant = 'bar' | 'beat' | 'now';
-type LoopId = 'amb_room_city_loop' | 'amb_machine_hum_loop';
+type LoopId = 'amb_room_city_loop' | 'amb_machine_hum_loop' | 'amb_rack_hum_loop' | 'amb_aircon_loop';
 
 type Call =
   | { kind: 'start'; id: string; fadeInMs: number; quantise: Quant }
@@ -56,10 +56,10 @@ function fakeBackend() {
     stopLoop(id: LoopId) {
       calls.push({ kind: 'loop', id, op: 'stop' });
     },
-    setHum() {
+    setLoop() {
       /* no-op */
     },
-    duckHum() {
+    dipLoop() {
       /* no-op */
     },
   };

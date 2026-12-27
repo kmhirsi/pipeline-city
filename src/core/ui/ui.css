@@ -2251,60 +2251,7 @@ button.buy {
   }
 }
 
-/* The title over the live board before a game (Hud.tsx `Title`, docs/render/load.md): where the boot screen had it, in its vmin sizes
-   (index.html), so it stays put as that screen fades. It fades out as the game starts, and the HUD comes in. */
-.title {
-  position: fixed;
-  top: 14vh;
-  left: 0;
-  right: 0;
-  z-index: 85;
-  text-align: center;
-  pointer-events: none;
-  font: 750 6vmin/1.15 var(--ui);
-  letter-spacing: 0.04em;
-  color: #e2eaff;
-  text-shadow: none; /* (ADR 0001: the menu family has no shadow) */
-  transition: opacity var(--d-long) ease;
-}
-
-.title.gone {
-  opacity: 0;
-}
-
-/* A studio screen (Gallery, Build my PC) opens over the menu: the title must not show through it as it fades. */
-.title.quick {
-  transition-duration: var(--d-fast);
-}
-
-.title:not(.gone) ~ .modal-back {
-  background: radial-gradient(ellipse 80% 70% at 50% 58%, rgb(4 8 24 / 12%), rgb(4 8 24 / 60%));
-}
-
-/* The main menu (panels/MainMenu.tsx): a column under the title, over the live room. */
-
-/* A game is starting: the ring and the word stand where the menu's buttons were (Hud.tsx `Starting`). The ring turns by transform, so it turns while the page is busy. */
-.starting {
-  position: fixed;
-  top: 35vh;
-  left: 50%;
-  translate: -50% 0;
-  z-index: 58;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.8rem 1.5rem;
-  box-sizing: border-box;
-  font-size: 1.05rem;
-  letter-spacing: 0.03em;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--menu-solid) 96%, transparent);
-  backdrop-filter: blur(0.5rem);
-  border-radius: 0.6rem;
-  box-shadow: 0 0.2rem 1rem rgb(2 6 18 / 35%);
-  animation: fade-in var(--d-med) ease both;
-}
-
+/* The ring of a stage that is made ready (BuildMode.tsx). It turns by transform, so it turns while the page is busy. */
 .starting-ring {
   width: 1.3rem;
   height: 1.3rem;
@@ -2313,19 +2260,6 @@ button.buy {
   border: 0.18rem solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-top-color: var(--accent);
   animation: starting-turn var(--d-long) linear infinite;
-}
-
-.starting-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.starting-hint {
-  font-size: 1rem;
-  letter-spacing: 0;
-  color: var(--mute);
-  max-width: min(20rem, 70vw);
 }
 
 @keyframes starting-turn {
@@ -9545,11 +9479,7 @@ button.buy {
 }
 
 /* Dialogs: a scrim and a soft blur sit on .modal-back themselves (the glass inside a fading layer cannot blur). The cards are
-   nearly opaque. Before a game the menu behind goes away while a dialog is up, so the two never overlap. */
-.mainmenu[inert] {
-  opacity: 0;
-  pointer-events: none;
-}
+   nearly opaque. */
 
 .mm-card,
 .ng,
@@ -9937,7 +9867,7 @@ button.decline.armed {
   padding: 0.4rem 1rem;
 }
 
-/* The main menu (screens 01 to 03, panels/MainMenu.tsx, SPEC §5.1 to §5.3): a full-screen scrim, the display title at the top and a spine of
+/* The pause menu, the load question and the frame of New game and Settings (the main menu is menu.css): a full-screen scrim, the display title at the top and a spine of
    tagged rows anchored to the bottom. Desktop: the column at x 96 px (5.93 rem); phone: x 1.6 rem. Shared parts: kit/Pipeline.tsx. */
 .pl-menu {
   position: fixed;
@@ -9948,14 +9878,6 @@ button.decline.armed {
   font-family: var(--f-sans), sans-serif;
   background: linear-gradient(90deg, rgb(4 6 15 / 88%) 0, rgb(4 6 15 / 88%) 35.8rem, rgb(4 6 15 / 0%) 50.6rem);
   animation: fade-in var(--d-long) ease var(--d-fast) both;
-}
-
-.pl-menu.loading::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgb(4 6 15 / 55%);
-  pointer-events: none;
 }
 
 .pl-menu[inert] {
@@ -10544,9 +10466,6 @@ button.decline.armed {
   margin-top: 1.07rem;
 }
 
-.pl-menu.mainmenu[inert] {
-  visibility: hidden;
-} /* New game or Load confirm is open on top of the menu */
 .pl-back {
   position: absolute;
   left: 5.93rem;
@@ -10611,10 +10530,6 @@ button.decline.armed {
 @media (width <= 48em), (aspect-ratio <= 3/4), (height <= 37.5em) and (orientation: landscape) {
   .pl-menu {
     background: linear-gradient(to top, rgb(4 6 15 / 88%) 0%, rgb(4 6 15 / 88%) 46%, rgb(4 6 15 / 0%) 63%);
-  }
-
-  .pl-menu.loading::before {
-    background: rgb(4 6 15 / 55%);
   }
 
   .pl-stack {
@@ -11630,9 +11545,6 @@ button.decline.armed {
 
 /* ADR 0001 / SPEC rules 5 and 6 for the menu family (#72): Paused, Settings, Controls and New game in game have no border, glass, shadow, glow or
    gradient, and no radius above a 4 px chip. A chosen state shows by its tint or its underline. (The HUD and the dock have their own skin: shell.css.) */
-#hud > .title {
-  pointer-events: none;
-}
 
 /* stylelint-disable-next-line selector-not-notation -- the chained :not() keeps the specificity; :not(a, b) would lower it */
 .part-picker :is(.rung, .bcard, .pline, .pk-body, button:not(.primary):not(.on)) {

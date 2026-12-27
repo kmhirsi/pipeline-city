@@ -6,6 +6,7 @@ import { serverRig, submitAll, until } from '@/features/cpu/sim/multicore/server
 import { must } from '@/features/cpu/sim/must';
 import { generate } from '@/features/jobs/sim/gen';
 import type { Game } from '@/worker/game/game';
+import { lastLine } from '@/worker/game/kernel.testkit';
 import { PCB, PCBS } from './layout';
 import { placesFor } from './places';
 
@@ -18,7 +19,7 @@ const booted = (os: string): Game => {
 
 const cardJob = (g: Game, template: string, seed: number): { program: Uint32Array; want: string } => {
   const { program, meta } = generate(template, seed, { row: JOB_ROW, scale: 2, hosted: true, gpu: g.gpuTarget() });
-  return { program, want: meta.expectedText.trim().split('\n').at(-1)?.trim() ?? '' };
+  return { program, want: lastLine(meta.expectedText) };
 };
 
 const cardAt = (g: Game): number => must(g.gpuTarget(), 'a graphics card').base;
@@ -78,5 +79,24 @@ count:
     until(g, () => g.currentPhase() === 'idle-os');
     expect(taken(g, os)).toBe(0);
     expect(owner(g)).toBe(0);
+  });
+});
+
+describe('threads and the card of a server', { timeout: 60_000 }, () => {
+  it('two jobs of eight threads and the jobs of the card all end on eight logical cores', () => {
+    const g = booted('os4');
+    const threads = [31, 32].map((seed) => {
+      const { program, meta } = generate('hpc.fft', seed, { row: JOB_ROW, scale: 2, hosted: true });
+      return { program, want: lastLine(meta.expectedText) };
+    });
+    const jobs = [...threads, cardJob(g, 'gpu.vadd', 11), cardJob(g, 'gpu.saxpy', 12), cardJob(g, 'gpu.vadd', 13)];
+    const { states, text } = submitAll(
+      g,
+      jobs.map((j) => j.program),
+    );
+    until(g, () => states().every((s) => s === JobState.Result), 20_000);
+    expect(jobs.map((_, k) => text(k))).toStrictEqual(jobs.map((j) => j.want));
+    until(g, () => g.currentPhase() === 'idle-os');
+    expect(taken(g, 'os4')).toBe(0);
   });
 });

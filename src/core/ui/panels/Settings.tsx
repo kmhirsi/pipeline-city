@@ -6,7 +6,7 @@
 // The settings live in `app/graphics.ts`, the words in `graphicsui.ts`, the rows in `settingsRows.ts`, the keys in `settingsKeys.ts`.
 // Styles: shell.css (Settings). `st-peek`, `st-now` and `pl-back` are the hooks of the tools.
 /* oxlint-disable import/max-dependencies -- the screen joins the settings stores, the cues and its own row, key and rail modules */
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import * as appGraphics from '@/app/graphics';
 import { must } from '@/core/sim/must';
 import type { VNode } from 'preact';
@@ -21,6 +21,7 @@ import { rail, rowList, slideTo } from './settingsParts';
 import * as settingsRows from './settingsRows';
 import { change } from './settingsChange';
 import * as settingsnav from './settingsnav';
+import { peeking } from './underScreen';
 
 const HINTS: Parameters<typeof KeyHints>[0]['items'] = [
   [['↑', '↓'], 'Option'],
@@ -85,17 +86,29 @@ function useTabRow() {
   return { tab, row, setRow, selectTab };
 }
 
+/** Hold to peek. (Over the main menu the room's lamps are down behind this screen: a look at the room has them on.) */
+function usePeek() {
+  const [peek, setPeek] = useState(false);
+  usePeekRelease(peek, setPeek);
+  useEffect(() => {
+    peeking.value = peek;
+    return () => {
+      peeking.value = false;
+    };
+  }, [peek]);
+  return [peek, setPeek] as const;
+}
+
 export function Settings(): VNode {
   const { root, focusTab, focusRow } = useScreenFocus();
   const { tab, row, setRow, selectTab } = useTabRow();
-  const [peek, setPeek] = useState(false);
+  const [peek, setPeek] = usePeek();
   const { id } = must(settingsnav.SETTINGS_TABS[tab], `settings tab ${tab}`);
   const rows = settingsRows.rowsOf(id, appGraphics.graphics.value);
   // Opens on Quality with the rail focused.
   useOpening(root, () => {
     focusTab(0);
   });
-  usePeekRelease(peek, setPeek);
 
   const changeRow = (i: number, dir: 1 | -1): void => {
     change(must(rows[i], `settings row ${i}`), dir, slideTo);

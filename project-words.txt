@@ -1704,3 +1704,7 @@ serverdies
 memlight
 kwake
 kwidle
+menustills
+menuview
+rackears
+roomshade

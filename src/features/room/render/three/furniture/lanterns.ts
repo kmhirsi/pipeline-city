@@ -65,6 +65,7 @@ function bedsideLantern(g: Group, black: Material): Omit<Lantern, 'root'> {
     const ring = place(new Mesh(new TorusGeometry(r, 26, SEG.tube, SEG.lathe), black));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(lx, y, lz);
+    ring.castShadow = false; // (from a bulb inside it, a wire's shadow is a wide loop on the wall the menu stands on)
     g.add(ring);
   }
   for (let k = 0; k < 3; k++) {

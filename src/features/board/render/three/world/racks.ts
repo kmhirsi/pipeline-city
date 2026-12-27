@@ -16,6 +16,7 @@ import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
 import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
+import { listen } from './rackears';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as racklifeTypes from './racklife';
@@ -274,6 +275,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   racks.last = t;
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
+    listen(stage.camera.position, racks);
   }
   let inPicture = false;
   for (const id of RACK_IDS) {

@@ -9,6 +9,8 @@ type Call =
   | { kind: 'hum'; gainDb: number; rate: number; smoothMs: number }
   | { kind: 'dip'; gainDb: number; fadeMs: number };
 
+const HUM = 'amb_machine_hum_loop';
+const ROOM = 'amb_room_city_loop';
 function fakeSink() {
   const calls: Call[] = [];
   const sink: ambienceLoops.AmbienceSink = {
@@ -18,17 +20,17 @@ function fakeSink() {
     stopLoop: (id, fadeOutMs) => {
       calls.push({ kind: 'stop', id, fadeOutMs });
     },
-    setHum: (gainDb, rate, smoothMs) => {
+    setLoop: (id, { gainDb, rate }, smoothMs) => {
+      expect(id).toBe(HUM);
       calls.push({ kind: 'hum', gainDb, rate, smoothMs });
     },
-    duckHum: (gainDb, fadeMs) => {
+    dipLoop: (id, gainDb, fadeMs) => {
+      expect(id).toBe(HUM);
       calls.push({ kind: 'dip', gainDb, fadeMs });
     },
   };
   return { sink, calls };
 }
-const HUM = 'amb_machine_hum_loop';
-const ROOM = 'amb_room_city_loop';
 const lastHum = (calls: Call[]) => {
   const popResult = calls.findLast((c): c is Extract<Call, { kind: 'hum' }> => c.kind === 'hum');
   assert.exists(popResult);

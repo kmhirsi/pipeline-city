@@ -4,7 +4,7 @@ import { signal } from '@preact/signals';
 import { parseSave } from '../worker/game/save';
 import type { SaveV1 } from '../worker/protocol';
 
-/** An autosave found on startup; the HUD offers it before the sim starts. */
+/** The autosave as it stands: found on startup, and new with each save. The main menu offers it. */
 export const autosaveOffer = signal<SaveV1 | null>(null);
 /** When the autosave was written (ms since 1970), if it is known: the menu says how long ago ("Level 3 · 5 min ago"). */
 export const autosaveAt = signal<number | null>(null);
@@ -18,8 +18,9 @@ const AUTOSAVE_AT_KEY = 'pipeline-city.autosave.at';
 const PREVIOUS_KEY = 'pipeline-city.previous';
 const PREVIOUS_AT_KEY = 'pipeline-city.previous.at';
 
-/** Per-viewer convenience only: the real save is the exported file. */
+/** Per-viewer convenience only: the real save is the exported file. The offer follows it: it is what the menu goes on with. */
 export function autosave(save: SaveV1): void {
+  autosaveOffer.value = save;
   try {
     localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(save));
     const at = Date.now();

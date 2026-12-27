@@ -7,6 +7,12 @@
 // Both are one byte a texel on the GPU (BC7 or ASTC; ETC2 on a GPU with neither), a quarter of the PNG's.
 import { encodeToKTX2 } from 'ktx2-encoder';
 
+/**
+ * The groups whose KTX2 has half the size: the bounce of the four dimmest lamp groups, soft light with no edge in it. With all 13 at full size
+ * the maps take 19.9 MB on the GPU at Low and Medium, over the cap of 16 (src/features/room/light.md, "Size and budget"). The PNG stays whole.
+ */
+const HALVED = new Set(['led', 'screen', 'sconce', 'picture']);
+
 /** The options of each mode (`ktx2-encoder`'s names). */
 const MODES = new Map([
   ['uastc', { isUASTC: true, uastcLDRQualityLevel: 2, needSupercompression: true }],
@@ -14,11 +20,25 @@ const MODES = new Map([
 ]);
 
 /**
+ * A group's KTX2 file from its map's bytes, as the game loads it: at half size if the group is one of `HALVED`. `keep`: the texels the
+ * receivers read (`chartTexels`).
+ * @param {string} id
+ * @param {{ bytes: Uint8Array; width: number; height: number; mode?: string }} map
+ * @param {{ keep: Uint8Array; halve: typeof import('./halve').halve }} how
+ */
+export async function gameMap(id, { bytes, mode, ...size }, { keep, halve }) {
+  // (an atlas with an odd side has no half: its maps stay whole, and the test of the files says if they are too large)
+  const even = size.width % 2 === 0 && size.height % 2 === 0,
+    map = even && HALVED.has(id) ? halve(bytes, size, keep) : { bytes, ...size };
+  return ktx2Of(map.bytes, { width: map.width, height: map.height, mode });
+}
+
+/**
  * The KTX2 file of `rgba` (width x height, 8 bits a channel, not premultiplied), in `mode` (`etc1s`, the default, or `uastc`).
  * @param {Uint8Array} rgba
  * @param {{ width: number; height: number; mode?: string }} size
  */
-export async function ktx2Of(rgba, { width, height, mode = 'etc1s' }) {
+async function ktx2Of(rgba, { width, height, mode = 'etc1s' }) {
   // (the encoder asks for the decoded image: it is the bytes as they are)
   const image = Promise.resolve({ width, height, data: rgba });
   const say = console.log;

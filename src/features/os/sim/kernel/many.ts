@@ -1,7 +1,7 @@
 // What only a server's kernel has (places.ts, `ManyWords`). One core at a time does the kernel's work, and with many programs its walks through the tables are what the others wait for. So it keeps
 // a queue of the jobs that can start, the slot of each transfer, and whether a result waits. A PC's kernel walks its short tables, and its image has none of this.
 
-import { JobState, KSLOT, KSLOT_BYTES, OS_HEADER } from '@/core/sim/memmap';
+import { JobState, KSLOT, KSLOT_BYTES, OS_HEADER, OS_HEADER_BASE } from '@/core/sim/memmap';
 import { PCB, PCBS, RUNNING } from './layout';
 import type * as places from './places';
 import { RING } from './places';
@@ -112,13 +112,16 @@ export const nextResultMany = ({ done }: places.ManyWords): string[] => [
   `  lw t2, ${KSLOT.KEY}(a3)`,
 ];
 
-/** OS 4 at the start of a job: `s2` contexts of the `all` are its own, or `kst_full` when there are not so many (clobbers t0 and t1). With none in use, the look of the scheduler is short again. */
-export const takeContextsAsm = (many: places.ManyWords, all: number): string[] => [
+/**
+ * OS 4 at the start of a job: `s2` contexts are its own, or `kst_full` when fewer are free (clobbers t0 and t1). There are as many as the program slots of this machine, so with eight logical cores
+ * a job of eight threads runs alone, as on a PC: two of them would wait at their barriers for threads that have no core, and never end. With none in use, the look of the scheduler is short again.
+ */
+export const takeContextsAsm = (many: places.ManyWords): string[] => [
   `  lw t1, ${many.used}(zero)`,
   `  li t0, ${PCBS}`,
   '  bne t1, zero, 8',
   `  sw t0, ${many.top}(zero)`,
-  `  li t0, ${all}`,
+  `  lw t0, ${OS_HEADER_BASE + 4 * OS_HEADER.PROGRAM_SLOTS}(zero)`,
   '  sub t0, t0, t1',
   '  blt t0, s2, kst_full',
   `  li t1, ${many.used}`,

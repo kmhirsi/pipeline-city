@@ -4,6 +4,7 @@
 import * as boardSim from '../../features/board/sim';
 import { Counter } from '../../features/cpu/sim/engines';
 import { catalog } from '../../features/economy/sim/economy';
+import * as waiting from '../../features/economy/sim/waiting';
 import { dexState, JOB_DEX } from '../../features/jobs/sim/jobdex';
 import type { Game } from './game';
 import type * as gameInternal from './internal';
@@ -27,6 +28,7 @@ type RecordPart = Pick<
   | 'avgTurnaround'
   | 'reputation'
   | 'reputationReason'
+  | 'reputationWait'
   | 'demandRate'
 >;
 
@@ -50,9 +52,16 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
     lastCompleted: game.lastCompleted && { ...game.lastCompleted },
     avgTurnaround: game.avgTurnaround,
     reputation,
-    reputationReason: game.reputationReason(),
+    ...whyLow(game),
     demandRate: game.demand(),
   };
+}
+
+/** What lowers the reputation. With more than one machine it also says which client waits and where, so that the player knows what to change. */
+function whyLow(game: Game): waiting.LowRep {
+  const reputationReason = game.reputationReason(),
+    wait = reputationReason === 'waiting' && game.biz.machines.length > 1 ? waiting.longWait(game) : null;
+  return { reputationReason, ...(wait ? { reputationWait: { client: wait.client, machine: wait.machine } } : {}) };
 }
 
 function mmuOf(game: Game): NonNullable<Snapshot['mmu']> {

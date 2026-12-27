@@ -347,6 +347,22 @@ describe('unlock gating', () => {
     expect(l.snapshot().os?.spec).toBe('os1');
     expect(l.powerButton().ok).toBe(true);
   });
+
+  it('a saved level stays when its threshold went up since: the bar is empty and the shop is open', () => {
+    const save = roundTrip(new Game({ seed: 2, preassembled: true }).toSave());
+    save.clientBase = 1000;
+    save.level = 18;
+    save.levelTicks = { '18': 0 };
+    const g = Game.fromSave(roundTrip(save));
+    expect(levelFor(1000)).toBeLessThan(18);
+    expect(g.level).toBe(18);
+    expect(g.levelLock('isp5')).toBeNull();
+    // Between two levels too: the next one is as far as its new threshold says.
+    save.level = 16;
+    save.levelTicks = { '16': 0 };
+    const { level } = Game.fromSave(roundTrip(save)).snapshot();
+    expect(level).toMatchObject({ level: 16, next: must(LEVELS[16]).threshold, progress: 0 });
+  });
 });
 
 const firstPayout = (level: number): number => {

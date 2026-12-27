@@ -6,7 +6,7 @@ import type { Eye } from './frameEye';
 import type { World } from './world';
 
 /**
- * The game draws every frame. The title's room draws when its picture changes: the sway moves it `STILL_PX` or more at the room's depths,
+ * The game draws every frame. The menu's room draws when its picture changes: the eye moves it `STILL_PX` or more at the room's depths,
  * the city's beat comes (its cars, the cup's steam, the hour's light), the machine moves, the probe works, the eye is on its way, or something
  * asked (a new size, setting, theme, picture, part, tile or shadow). True: the frame drew.
  */
@@ -18,13 +18,7 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
   if (held.room?.ambientDue === true) {
     demand.ask();
   }
-  // the title's sway never stops: a frame that moves the picture by `STILL_PX` is one frame, not a motion with an end pose to show, so it
-  // asks and draws no trailing frame (the picture a tick later would be the same within the limit). Without the sway, a settling view keeps its last frame.
-  const moved = cam.menu && shift.shift(camera, canvas.width, canvas.height, D / 2, D * 1.5) >= STILL_PX,
-    swaying = cam.menu && cam.sway > 0;
-  if (moved && swaying) {
-    demand.ask();
-  }
+  const moved = cam.menu && shift.shift(camera, canvas.width, canvas.height, D / 2, D * 1.5) >= STILL_PX;
   const busy =
     !cam.menu ||
     !clock.revealed ||
@@ -32,7 +26,7 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
     stage.probe.busy ||
     held.bounces > 0 ||
     (p.near > 0 && held.eye.moving) ||
-    (moved && !swaying);
+    moved;
   const draw = demand.want(p.now, busy);
   if (draw) {
     stage.post.fit(p.g.scale, { renderer: stage.renderer, w: stage.W, h: stage.H });

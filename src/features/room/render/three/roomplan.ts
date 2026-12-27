@@ -31,9 +31,6 @@ export function setCaseDepth(tier: number, fanLen: number): void {
 }
 export const MONITOR_Z = 3200;
 
-/** The 3D room's clock starts in the early afternoon. */
-export const START_HOUR_3D = 14.2;
-
 // ---- the bedroom round the desk: real sizes at the monitor's scale (about 18,700 units a metre; the 2D floor is far closer than a real one) ----
 /** The floor (a desk 750 mm high) and the ceiling (2.5 m over the floor), 2D y down. */
 export const FLOOR_Y = 20_000,

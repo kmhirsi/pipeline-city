@@ -47,3 +47,9 @@ export function serverBits(spec: specs.DeviceSpec): string[] {
   }
   return bits;
 }
+
+/** One plain line for each chassis, by its case tier. */
+export const CHASSIS_PLAIN: Readonly<Partial<Record<number, string>>> = {
+  4: 'A short server, two units high. It fits both racks. It takes a network card, but no graphics card.',
+  5: 'A deep server, two units high, for the full rack. Its three card slots take graphics cards.',
+};

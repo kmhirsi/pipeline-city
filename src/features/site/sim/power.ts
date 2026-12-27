@@ -24,6 +24,9 @@ export class SitePower {
   readonly waiting = new Set<number>();
   /** The circuits whose wire is warm now. */
   readonly warm = new Set<site.CircuitId>();
+  /** What both circuits gave over the last minutes (W), and the tick at which that filled the room, or null (`full.ts`). */
+  meanW = 0;
+  fullAt: number | null = null;
 
   /** `wallCut`: the power company has cut the wall. */
   constructor(

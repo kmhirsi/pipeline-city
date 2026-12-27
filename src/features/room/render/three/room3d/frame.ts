@@ -43,7 +43,7 @@ interface Evening {
 }
 
 /** At dusk the floor lantern and the shelves' strips; capped strips light the books as a line light of their own (`stripLit`). */
-function duskLamps(room: RoomParts, dusk: number): void {
+function duskLamps(room: RoomParts, dusk: number, on: number): void {
   room.floorLight.intensity = dusk * lumens(LANTERN_LM);
   room.floorLamp.shade.emissiveIntensity = dusk * 1.1;
   room.floorLamp.glow.emissiveIntensity = dusk * 4;
@@ -57,7 +57,7 @@ function duskLamps(room: RoomParts, dusk: number): void {
   room.strips.glow.emissiveIntensity = dusk * 1.6;
   // (the downlight is the desk's overhead cozy light: it comes to full with the evening, as the lanterns do; by day it is `DOWNLIGHT_DAY` of
   // itself, a soft warm light on the desk, well under the window's)
-  const down = DOWNLIGHT_DAY + (1 - DOWNLIGHT_DAY) * dusk,
+  const down = DOWNLIGHT_DAY * on + (1 - DOWNLIGHT_DAY) * dusk,
     { light, glow } = room.downlight;
   light.intensity = down * lumens(DOWNLIGHT_LM, light.angle);
   glow.emissiveIntensity = down * 1.6;
@@ -101,13 +101,13 @@ const eveningAt = (hour: number): number => (hour < 12 ? 1 - smooth(5, 6.1, hour
  * bed's cyan LED strips (the floor round the bed, the wall over the headboard, the desk's underside), a quiet accent (`LED_K`); last the
  * bedside lantern, the picture light and the door's sconce.
  */
-function eveningLamps(room: RoomParts, hour: number): Evening {
+function eveningLamps(room: RoomParts, hour: number, on: number): Evening {
   const evening = eveningAt(hour),
     ramp = (a: number, b: number): number => Math.min(1, Math.max(0, (evening - a) / (b - a)));
-  const dusk = ramp(0, 0.45),
-    led = ramp(0.3, 0.8),
-    bedside = ramp(0.45, 1);
-  duskLamps(room, dusk);
+  const dusk = ramp(0, 0.45) * on,
+    led = ramp(0.3, 0.8) * on,
+    bedside = ramp(0.45, 1) * on;
+  duskLamps(room, dusk, on);
   nightLamps(room, bedside);
   room.ledGlow.emissiveIntensity = led * 3 * LED_K;
   room.ledUnder.intensity = led * 6 * LED_K;
@@ -126,10 +126,14 @@ export function frameRoom(room: RoomParts, f: RoomFrame, dt: number): void {
   skyStep(room, hour);
   windowLight(room, hour);
   PAPER_DAY.value = PAPER_DAY_K * day;
-  // (the desk lamp is always on, as bright by day as by night: the camera does not adapt)
-  room.lampLight.intensity = lumens(DESK_LM, room.lampLight.angle);
-  const { dusk, led, bedside } = eveningLamps(room, f.hour);
-  room.lightKey = `${room.sunKey >> 1}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${room.choice.live.size}`;
+  const on = f.lamps ?? 1;
+  // (the desk lamp is as bright by day as by night: the camera does not adapt)
+  room.lampLight.intensity = lumens(DESK_LM, room.lampLight.angle) * on;
+  for (const { mat, full } of room.lamp.glow) {
+    mat.emissiveIntensity = full * on;
+  }
+  const { dusk, led, bedside } = eveningLamps(room, f.hour, on);
+  room.lightKey = `${room.sunKey >> 1}|${Math.round(bedside * 4)}|${Math.round(led * 4)}|${Math.round(dusk * 4)}|${on < 1 ? on : ''}|${room.choice.live.size}`;
   deviceStep(room, f, dt);
   steam(room.cup, air);
 }

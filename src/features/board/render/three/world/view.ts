@@ -1,11 +1,11 @@
 // The views (board3d.ts): the eye kept in the room and out of the furniture, a rect fitted in the part of the screen the HUD leaves free,
-// and the overview, the title's sway, the board's and the die's views.
+// and the overview, the board's and the die's views.
 import { viewInset } from '@/app/hover';
 import { fitRect, panBy } from '@/core/render/three/camera';
 import { keepInside, keepWhole } from '@/core/render/three/sight';
 import { BOARD_Z, CASE_D, CASE_Z, FLOOR_LANTERN, VIEW_TOP, eyeRoom } from '@/features/room/render/three/roomplan';
 import { CASE, CASE_IN, DIE, ROUTER_SPOT, TRAY } from '../../layout/layout';
-import { FLAT, LOOK_Z, MENU_S, ROOM_ANGLE, TARGET_Z0 } from './consts';
+import { FLAT, LOOK_Z, ROOM_ANGLE, TARGET_Z0 } from './consts';
 import { seenAt } from './machineview';
 import { atDesk, spotOf } from './pcs';
 import type { Scope } from './world';
@@ -66,11 +66,6 @@ export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView =>
 export const overview = (s: Scope): OrbitView => {
   const rect = atDesk(s.held, () => roomRect(s));
   return wholeInRoom(s, inFree(s, rect, { z: LOOK_Z, from: ROOM_ANGLE, margin: 0.9 }));
-};
-/** Before a game (the title over the live room): the overview, turning slowly a little way each side round its target. */
-export const menuView = (s: Scope, t: number): OrbitView => {
-  const o = overview(s);
-  return inRoom(s, { ...o, yaw: o.yaw + s.cam.sway * Math.sin(t / MENU_S) });
 };
 /** A view of the layout's points on the PC in focus, wherever it stands. */
 export const atPc = ({ held }: Scope, v: OrbitView): OrbitView => seenAt(v, spotOf(held));

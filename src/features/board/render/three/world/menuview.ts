@@ -1,0 +1,103 @@
+// The room behind the main menu (docs/render/load.md "The menu is the room"): its view (`app/menu/shot.ts`), the case that shows its inside, the day that
+// stands at the picture's hour, and the one move of the eye from the menu into the game and back.
+import { MENU_HOUR, menuShot } from '@/app/menu/shot';
+import { distanceOf, eyeOf } from '@/core/render/three/camera';
+import { DOOR_SEES } from '../casedoor';
+import { atDesk } from './pcs';
+import type { MachineParts } from '../machine/types';
+import type { OrbitView, Scope } from './types';
+
+/** The menu's view on the window as it is. */
+export const menuView = ({ stage, held }: Scope): OrbitView =>
+  menuShot(
+    stage.W / stage.H,
+    atDesk(held, () => held.room?.geo.ys ?? 0),
+  );
+
+/** How long the move takes (s). */
+const MOVE_S = 2.6;
+/** The longest step a frame of the move takes (s): a slow frame of a room that still settles must not eat it. */
+const LONGEST_S = 0.034;
+
+/** The move that runs: where it began, and how far it is (0 to 1). */
+let from: OrbitView | null = null,
+  t = 0;
+
+/** The eye moves from where it stands to the goal in one go, slow at both ends. (The game's own flights start at full speed: right for a click on a part, not for an entrance.) */
+export function sweep(v: OrbitView): void {
+  from = v;
+  t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
+}
+
+const slowEnds = (k: number): number => k * k * k * (k * (k * 6 - 15) + 10);
+
+/** The view one frame on. Null: no move runs, or the player's hand has ended it. */
+export function sweepStep({ cam }: Scope, dt: number): OrbitView | null {
+  if (!from || cam.hand > 0) {
+    from = null;
+    return null;
+  }
+  t = Math.min(1, t + Math.min(dt, LONGEST_S) / MOVE_S);
+  const { goal } = cam;
+  if (t >= 1) {
+    from = null;
+    return goal;
+  }
+  const k = slowEnds(t),
+    mix = (a: number, b: number): number => a + (b - a) * k,
+    a = eyeOf(from),
+    b = eyeOf(goal),
+    fov = mix(from.fov, goal.fov),
+    yaw = mix(from.yaw, goal.yaw),
+    pitch = mix(from.pitch, goal.pitch),
+    dist = mix(distanceOf(from), distanceOf(goal)),
+    c = Math.cos(pitch);
+  return {
+    x: mix(a.x, b.x) - dist * Math.sin(yaw) * c,
+    y: mix(a.y, b.y) - dist * Math.sin(pitch),
+    z: mix(a.z, b.z) - dist * Math.cos(yaw) * c,
+    yaw,
+    pitch,
+    fov,
+    height: 2 * dist * Math.tan((fov * Math.PI) / 360),
+  };
+}
+
+/** The machine whose panel the menu holds open. */
+let opened: MachineParts | null = null;
+
+/** The menu shows (`on`) over the room, or the game goes on: a case with a steel side stands open for the picture, and the zoom decides again after. */
+export function menuDoor({ held, clock }: Pick<Scope, 'held'> & { clock: { revealed: boolean } }, on: boolean): void {
+  const { machine } = held,
+    door = machine?.door;
+  if (!machine || !door || DOOR_SEES[door.kind]) {
+    return;
+  }
+  if (!on) {
+    if (opened === machine) {
+      door.manual = null;
+    }
+    opened = null;
+    return;
+  }
+  if (opened !== machine) {
+    // (a machine that comes while the menu shows is open from its first frame)
+    if (opened || !clock.revealed) {
+      door.t = 1;
+    }
+    opened = machine;
+  }
+  door.manual = true;
+}
+
+/** How fast the day runs to the menu's hour: its gap to 1/e in this many seconds, and at least this many hours a second. */
+const RUN_S = 0.6,
+  RUN_LEAST = 0.5;
+
+/** The hours the day goes on in `dt` s while the menu shows, from `hour`: the short way to the picture's own, and it stands there. */
+export function menuHours(hour: number, dt: number): number {
+  const gap = ((((MENU_HOUR - hour + 12) % 24) + 24) % 24) - 12,
+    far = Math.abs(gap),
+    step = far * (1 - Math.exp(-dt / RUN_S)) + RUN_LEAST * dt;
+  return Math.sign(gap) * Math.min(far, step);
+}

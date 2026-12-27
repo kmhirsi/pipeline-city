@@ -55,13 +55,14 @@ export const JOB_TICKS: Readonly<Record<string, number>> = {
   npu: 52,
   perceptron: 25,
   deep: 61,
-  'hpc-reduce': 110,
-  'hpc-matmul': 110,
-  'hpc-nbody': 150,
-  'hpc-montecarlo': 150,
-  'hpc-sort': 180,
-  'hpc-bfs': 180,
-  'hpc-fft': 180,
+  // The threaded kinds, on `cpu5s` with OS 4 and nothing beside them.
+  'hpc-reduce': 65,
+  'hpc-matmul': 100,
+  'hpc-nbody': 140,
+  'hpc-montecarlo': 110,
+  'hpc-sort': 250,
+  'hpc-bfs': 260,
+  'hpc-fft': 160,
 };
 
 interface JobShape {

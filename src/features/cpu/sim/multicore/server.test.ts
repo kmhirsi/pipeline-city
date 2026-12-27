@@ -85,6 +85,12 @@ describe('the kernels of a server', { timeout: 120_000 }, () => {
     expect(r.faults).toBe(0);
   });
 
+  it('three jobs of 8 threads on 8 logical cores run one after the other, and all of them end', () => {
+    const jobs = ['hpc.bfs', 'hpc.fft', 'hpc.bfs'].map((template, k): Job => [template, 5 + k, 1]);
+    const r = run({ cpu: 'cpus1', sockets: 1, os: 'os4' }, jobs);
+    expect(r.texts).toStrictEqual(r.expected);
+  });
+
   it.each(['os3', 'os4'])('keep 32 logical cores at work at once, each with its own line of text (%s)', (os) => {
     const g = booted({ cpu: 'cpus3', sockets: 2, os });
     const jobs = Array.from({ length: 34 }, () => COUNTER),

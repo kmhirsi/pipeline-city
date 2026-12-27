@@ -2,21 +2,24 @@
 // the director owns one and the engine is its sink (`engine.ts`), so a test drives it with a fake. Numbers come from MIX.
 import { MIX } from './mixTokens';
 
-export type LoopId = 'amb_room_city_loop' | 'amb_machine_hum_loop';
-export const LOOP_IDS: readonly LoopId[] = ['amb_room_city_loop', 'amb_machine_hum_loop'];
+export type LoopId = 'amb_room_city_loop' | 'amb_machine_hum_loop' | 'amb_rack_hum_loop' | 'amb_aircon_loop';
+/** The loops of every game: they load with the page. */
+export const BOOT_LOOPS: readonly LoopId[] = ['amb_room_city_loop', 'amb_machine_hum_loop'];
+/** Those of the racks load when they first play (`rackAmbience.ts`). */
+export const LOOP_IDS: readonly LoopId[] = [...BOOT_LOOPS, 'amb_rack_hum_loop', 'amb_aircon_loop'];
 
-const ROOM: LoopId = 'amb_room_city_loop';
-const HUM: LoopId = 'amb_machine_hum_loop';
+const ROOM = 'amb_room_city_loop';
+const HUM = 'amb_machine_hum_loop';
 
 export interface AmbienceSink {
   /** Fade a loop in over `fadeInMs`. A loop not yet decoded starts when it loads. */
   startLoop: (id: LoopId, fadeInMs: number) => void;
   /** Fade a loop out over `fadeOutMs`, then stop it. */
   stopLoop: (id: LoopId, fadeOutMs: number) => void;
-  /** The hum's level (dB) and playback rate, each ramped over `smoothMs`. */
-  setHum: (gainDb: number, rate: number, smoothMs: number) => void;
-  /** Dip the hum by `gainDb` (0 or less) over `fadeMs`. 0 lifts the dip. */
-  duckHum: (gainDb: number, fadeMs: number) => void;
+  /** A loop's level (dB) and playback rate, each ramped over `smoothMs`. */
+  setLoop: (id: LoopId, tone: { gainDb: number; rate: number }, smoothMs: number) => void;
+  /** Dip a loop by `gainDb` (0 or less) over `fadeMs`. 0 lifts the dip. */
+  dipLoop: (id: LoopId, gainDb: number, fadeMs: number) => void;
 }
 
 /** The part of a device snapshot the hum needs. */
@@ -125,7 +128,7 @@ function createHumFollower(sink: AmbienceSink) {
     const rate = humRate(fan);
     if (lastHum?.gainDb !== gainDb || lastHum.rate !== rate) {
       lastHum = { gainDb, rate };
-      sink.setHum(gainDb, rate, hum().smoothMs);
+      sink.setLoop(HUM, lastHum, hum().smoothMs);
     }
   };
 }
@@ -160,7 +163,7 @@ export function createAmbience(sink: AmbienceSink): Ambience {
         return;
       }
       stopped = now;
-      sink.duckHum(now ? MIX.pause.ambienceGainDb.amb_machine_hum_loop : 0, MIX.pause.fadeMs);
+      sink.dipLoop(HUM, now ? MIX.pause.ambienceGainDb[HUM] : 0, MIX.pause.fadeMs);
     },
   };
 }

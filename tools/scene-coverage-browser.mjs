@@ -81,8 +81,8 @@ export async function launch(useFirefox) {
  */
 async function openMenu(page, url) {
   await page.goto(url);
-  await page.waitForSelector('.pl-row', { timeout: 60_000 });
-  await page.waitForFunction(() => document.querySelectorAll('.pl-row:disabled').length === 0, null, {
+  await page.waitForSelector('.mm-btn', { timeout: 60_000 });
+  await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
     timeout: 90_000,
   });
   await page.waitForTimeout(900);
@@ -108,7 +108,7 @@ async function settled(page) {
 export const SCENES = {
   async hud(page, { url, prod }) {
     await openMenu(page, url);
-    await page.click('.pl-row:has-text("New game")');
+    await page.click('.mm-btn:has-text("New game")');
     await page.click('.ng-card[data-mode="sandbox"]');
     // (by its class: the Campaign card is a button too, and its "starter crate" matches a text search for Start)
     await page.click('.pl-menu.newgame .pl-row.hero');
@@ -128,13 +128,13 @@ export const SCENES = {
   },
   async build(page, { url }) {
     await openMenu(page, url);
-    await page.click('.pl-row:has-text("Build my PC")');
+    await page.click('.mm-btn:has-text("Build my PC")');
     await page.waitForSelector('.bld-foot', { timeout: 60_000 });
     await settled(page);
   },
   async gallery(page, { url }) {
     await openMenu(page, url);
-    await page.click('.pl-row:has-text("Gallery")');
+    await page.click('.mm-btn:has-text("Gallery")');
     await page.waitForSelector('.gallery .bld-tile', { timeout: 60_000 });
     await settled(page);
   },

@@ -55,10 +55,10 @@ const keyOf = (id: number, w: MachineWarning): string => `${id}:${w.kind}`;
 
 const NOT_UP: ReadonlySet<MachineSummary['phase']> = new Set(['off', 'posting', 'mounting', 'booting-os']);
 
-/** Heat comes and goes each second, and a machine that is off or starts has no link yet: the plate counts these, no notice.
+/** Heat and long waits come and go each second, and a machine that is off or starts has no link yet: the plate counts these, no notice.
     What the room does to every machine at once has one notice of its own (`site/ui/roomAlerts.ts`). */
 const quiet = (m: MachineSummary, w: MachineWarning): boolean =>
-  ['hot', 'circuit', 'room'].includes(w.kind) || (w.kind === 'link' && NOT_UP.has(m.phase));
+  ['hot', 'circuit', 'room', 'wait'].includes(w.kind) || (w.kind === 'link' && NOT_UP.has(m.phase));
 
 /** The troubles of every machine now, by machine and kind. The quiet ones are left out: such a one speaks once it is a real trouble. */
 export const troubleKeys = (machines: readonly MachineSummary[]): Set<string> =>

@@ -58,6 +58,8 @@ describe('a plug', () => {
     ['cpufan', 'plug_small'],
     ['fan:front0', 'plug_small'],
     ['panel:USB_3', 'plug_small'],
+    ['cord:psu-bay1', 'plug_mains'],
+    ['lead:2 to 7', 'plug_lan'],
   ])('%s sounds like %s, in and out', (cable, family) => {
     expect(plug(cable, 'in')).toBe(`${family}_in`);
     expect(plug(cable, 'out')).toBe(`${family}_out`);
@@ -81,9 +83,32 @@ describe('the side panel', () => {
   });
 });
 
+/** Every sound of a server and of the rack. */
+const RACK = [
+  ...['slide', 'arm', 'lid', 'guide', 'riser', 'heatsink', 'plate', 'cpu', 'fan', 'caddy', 'psu'].flatMap((step) =>
+    (['free', 'off', 'seat', 'fix', 'stop', 'back', 'run'] as const).map((at) => idOf({ what: 'server', step, at })),
+  ),
+  idOf({ what: 'rack', at: 'roll' }),
+  idOf({ what: 'rack', at: 'stand' }),
+];
+
+describe('a server in its rack', () => {
+  it('has each of its own sounds, and the PC ones for the same latches and screws', () => {
+    const own = MIX.cues
+      .map((c): string => c.id)
+      .filter((id) => /^(?:rail|server|lid|shroud|caddy|supply|fan|rack)_/u.test(id));
+    expect(own.filter((id) => !RACK.includes(id))).toStrictEqual([]);
+    expect(idOf({ what: 'server', step: 'slide', at: 'stop' })).toBe('rail_latch');
+    expect(idOf({ what: 'server', step: 'nonsense', at: 'off' })).toBeNull();
+  });
+});
+
 describe('the recorded cues', () => {
   const heard = [
     ...new Set([
+      ...RACK,
+      'breaker_trip',
+      'breaker_set',
       ...soundedParts().flatMap((kind) =>
         (['free', 'off', 'seat', 'fix', 'shut'] as const).map((at) => idOf({ what: 'part', kind, at })),
       ),
