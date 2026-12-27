@@ -60,6 +60,24 @@ A server is a `Game` with the kind `server`: the same simulator, OS, jobs and ne
 | Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop |
 | No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                  |
 
+## The ladder of server parts
+
+Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own grade, and each kind has its tiers. The tiers open from level 14 to 18.
+
+| Kind           | Tiers                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Processors     | 4, 6 and 8 cores, two threads each; one or two in a server                                                                               |
+| Memory         | registered ECC sticks with a buffer chip, three tiers; more bytes a stick than a PC's. No mix with the PC's own ECC sticks in one server |
+| Heatsinks      | aluminium, heat pipes, vapour chamber; all passive                                                                                       |
+| Fans           | standard, high speed, two rotors that turn against each other                                                                            |
+| Supplies       | 500 W, 1 kW, 1 kW with a better efficiency                                                                                               |
+| Boards         | two: the first with DDR4, the second with DDR5, more lanes and a faster management controller                                            |
+| Network cards  | two ports a card, 10, 25 and 100 Gb                                                                                                      |
+| Drives         | a hard disk for servers, a SATA one, an NVMe one, all in the front bays; the controller makes the sets                                   |
+| Graphics cards | passive, cooled by the fan wall, in the deep server; two tiers                                                                           |
+| Neural cards   | passive, in the deep server; two tiers                                                                                                   |
+| Secure module  | the PC's own                                                                                                                             |
+
 ## Names that the workers share
 
 - Slot types: `socket-s` (server processor), `heatsink-s`, `psu-bay`, `fan-bay`, `drive-bay`. The memory stays `dimm`, a card stays `pcie`.
