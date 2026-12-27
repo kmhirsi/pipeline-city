@@ -26,14 +26,18 @@ const SHOT = 'src/app/menu/shot.ts',
 export const hashOf = (data) => createHash('sha1').update(data).digest('hex').slice(0, 12);
 
 /**
+ * A source file without its comments, its spaces and its `export` words: a new comment does not make a new picture.
+ * @param {string} text
+ */
+const bare = (text) => text.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*|\bexport\b|\s+/gu, '');
+
+/**
  * The hash of what the stills are taken from.
  * @param {string} root the repo's folder
  */
 export function sourceHash(root) {
-  const files = readdirSync(path.join(root, BAKE)).toSorted();
-  const parts = [
-    hashOf(readFileSync(path.join(root, SHOT), 'utf8').replaceAll('\r\n', '\n')),
-    ...files.map((f) => `${f}:${hashOf(readFileSync(path.join(root, BAKE, f)))}`),
-  ];
+  const files = readdirSync(path.join(root, BAKE)).toSorted(),
+    shot = readFileSync(path.join(root, SHOT), 'utf8');
+  const parts = [hashOf(bare(shot)), ...files.map((f) => `${f}:${hashOf(readFileSync(path.join(root, BAKE, f)))}`)];
   return hashOf(parts.join('\n'));
 }
