@@ -14,8 +14,9 @@ import type * as netTypes from '../power/net';
 import { ServerAir } from './airlanes';
 import { mm } from './plan';
 import type * as planTypes from './plan';
-import { dataRuns, drawOf, levelIn, powerRuns } from './runs';
+import { dataRuns, levelIn, powerRuns } from './runs';
 import type * as runsTypes from './runs';
+import { drawOf } from './state';
 import type * as stateTypes from './state';
 
 /** The hot end of the thermal scale (°C): the air's, and the parts'. */
@@ -104,8 +105,8 @@ function glowOf(skin: PartSkin, { kind, k }: Glows, s: stateTypes.ServerState): 
         supply: supply?.watts,
       }[kind];
     skin.electric(levelIn(watts ?? 0), supply?.failed === true, supply ? 'hub' : 'use');
-  } else if (s.overlay === 'activity') {
-    skin.electric(live ? (one?.work ?? 0) * 0.8 : 0, false, 'hub');
+  } else if (s.overlay === 'activity' && !supply) {
+    skin.electric(live ? (one?.work ?? 0) * 0.55 : 0, false, 'hub');
   } else {
     skin.thermal(null);
   }

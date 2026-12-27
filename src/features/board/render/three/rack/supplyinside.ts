@@ -1,6 +1,5 @@
 // What is in a server's supply (docs/render/rack.md "Inside a server"), in the supply's own frame (`supply.ts`), along the way of the power: the mains filter
-// behind the inlet, the bridge under its fins, the bulk capacitors, the switches on their heat sinks, the transformer, the output's capacitors, the card edge
-// that goes into the server. New: the PC's supply has a painted inside only.
+// behind the inlet, the bulk capacitors, the switches on their heat sinks, the transformer, the output's capacitors, the card edge that goes into the server. New: the PC's supply has a painted inside only.
 import { Mesh, TorusGeometry } from 'three';
 import type * as threeTypes from 'three';
 import { SEG, place } from '@/core/render/three/geometry';
@@ -60,10 +59,19 @@ function transformer(g: threeTypes.Group, x: number, z: number): void {
   );
 }
 
-/** The parts on the supply's board. */
+/** The card edge that goes into the server: the board runs on out of the front end, its lands in gold on both faces. */
+export function cardEdge(g: threeTypes.Group, L: kitTypes.Looks): void {
+  const { w, d } = SUPPLY,
+    gold = mat(0xd4_af_5f, { metalness: 1, roughness: 0.25 });
+  g.add(block({ x: [10, w - 10], y: [TOP - 1.6, TOP], z: [-d - 9, -d + 3] }, L.pcb));
+  for (let x = 12; x < w - 13; x += 4.2) {
+    g.add(block({ x: [x, x + 3], y: [TOP - 1.7, TOP + 0.1], z: [-d - 8.4, -d - 1] }, gold));
+  }
+}
+
+/** The parts on the supply's board. They are built when its lid first goes, so they are fine ones. */
 export function supplyInside(g: threeTypes.Group, L: kitTypes.Looks): void {
   const { w, d } = SUPPLY,
-    gold = mat(0xd4_af_5f, { metalness: 1, roughness: 0.25 }),
     // (the supply's own controller stands on a small board of its own)
     small = mat(0x1c_4a_34, { roughness: 0.6 });
   g.add(block({ x: [2, w - 2], y: [TOP - 1.6, TOP], z: [-d + 3, -30] }, L.pcb));
@@ -71,22 +79,17 @@ export function supplyInside(g: threeTypes.Group, L: kitTypes.Looks): void {
   g.add(block({ x: [42, 47], y: [TOP, TOP + 14], z: [-52, -33] }, mat(0xc9_a2_27, { roughness: 0.5 }), 0.6));
   g.add(block({ x: [30, 38], y: [TOP, TOP + 12], z: [-50, -36] }, mat(0x2a_5f_a8, { roughness: 0.5 }), 1));
   for (const z of [-70, -96]) {
-    g.add(...capacitor({ x: 57, y: TOP, z, r: 12, h: 29 }, L));
+    g.add(...capacitor({ x: 57, y: TOP, z, r: 12, h: 29, sides: SEG.drum }, L));
   }
   sink(g, { x: 34, z: [-102, -58], dir: -1 }, L);
   transformer(g, 53, -128);
   sink(g, { x: 26, z: [-150, -110], dir: -1 }, L);
   choke(g, { x: 13, z: -122, r: 8 });
   for (let k = 0; k < 5; k++) {
-    g.add(...capacitor({ x: 12 + k * 12, y: TOP, z: -160, r: 4.6, h: 20 }, L));
+    g.add(...capacitor({ x: 12 + k * 12, y: TOP, z: -160, r: 4.6, h: 20, sides: SEG.disc }, L));
   }
   g.add(block({ x: [6, 7.4], y: [TOP, TOP + 22], z: [-104, -62] }, small));
   for (const z of [-94, -82, -72]) {
     g.add(block({ x: [7.4, 8.8], y: [TOP + 8, TOP + 15], z: [z - 3.4, z + 3.4] }, L.plastic));
-  }
-  // the card edge: the board runs on out of the front end, its lands in gold on both faces
-  g.add(block({ x: [10, w - 10], y: [TOP - 1.6, TOP], z: [-d - 9, -d + 3] }, L.pcb));
-  for (let x = 12; x < w - 13; x += 4.2) {
-    g.add(block({ x: [x, x + 3], y: [TOP - 1.7, TOP + 0.1], z: [-d - 8.4, -d - 1] }, gold));
   }
 }

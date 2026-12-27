@@ -7,8 +7,10 @@ import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { isMesh } from '@/core/render/three/nodes';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
+import { builtinTheme } from '@/core/render/theme';
 import { STEEL } from '@/features/room/render/three/palette';
 import { DESK_D, DESK_TOP, FLOOR_Y, PED, RACK_SPOT, packWest } from '@/features/room/render/three/roomplan';
+import { ArtSet } from '../artset3d';
 import { Rack } from '../rack/rack';
 import { RACKS, mm } from '../rack/plan';
 import { Player, isPlaying } from '../rack/player';
@@ -20,6 +22,8 @@ import type * as stateTypes from '../rack/state';
 import { makeVeil } from '../air/ribbons';
 import { cheap, uncheap } from './build';
 import type { World } from './world';
+
+export { sheet } from '../rack/sheet';
 
 /** How the rack stands: which server is out, how far (0 to 1), its lid off; `at`: another place for its back's middle (world, on the floor) and its turn. */
 export interface RackPose {
@@ -38,8 +42,20 @@ export interface RackPose {
   at?: { x: number; z: number; turn: number };
 }
 
+/** Its size, and the middle of its back on the floor (world). */
+interface Standing {
+  w: number;
+  h: number;
+  d: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
 interface Stood {
   rack: Rack;
+  /** The art of the dies in its servers: its own set, which goes with it. */
+  art: ArtSet;
   legs: Group;
   room: World['held']['room'];
   at: RackPose['at'];
@@ -142,6 +158,7 @@ function tick(w: World, me: Stood): void {
   }
   rack.frame(dt);
   rack.see(stage.camera, stage.H);
+  me.art.frame(stage.camera, stage.H);
   stage.demand.ask();
   requestAnimationFrame(() => {
     tick(w, me);
@@ -155,15 +172,21 @@ function takeAway(w: World, s: Stood): void {
   s.legs.removeFromParent();
   s.veil?.removeFromParent();
   s.rack.dispose();
+  s.art.dispose();
   stood = null;
 }
 
 /** A new rack in the room, its servers with the cards that fit. */
 function build(w: World, { rack: kind = 'half', at }: RackPose): Stood {
   const cards = CARDS[kind],
-    rack = new Rack(RACKS[kind], [{ cards }, { cards }]),
+    art = new ArtSet(),
+    near = { art, T: builtinTheme() },
+    rack = new Rack(RACKS[kind], [
+      { cards, near },
+      { cards, near },
+    ]),
     legs = new Group(),
-    s: Stood = { rack, legs, room: null, at, kind, player: null, veil: null, last: performance.now() / 1000 };
+    s: Stood = { rack, art, legs, room: null, at, kind, player: null, veil: null, last: performance.now() / 1000 };
   stood = s;
   w.stage.scene.add(rack.root, legs);
   tick(w, s);
@@ -182,8 +205,8 @@ function showState(w: World, s: Stood, { server = 1, overlay = 'none', work }: R
   }
 }
 
-/** Stands the rack in the room, or poses it again (`null`: it goes; the drawer unit comes back with the next room). Returns its size in the room. */
-export function standRack(w: World, pose: RackPose | null = {}): { w: number; h: number; d: number } | null {
+/** Stands the rack in the room, or poses it again (`null`: it goes; the drawer unit comes back with the next room). Returns its size in the room, and where its back stands. */
+export function standRack(w: World, pose: RackPose | null = {}): Standing | null {
   if (stood && (pose === null || pose.at !== stood.at || (pose.rack ?? 'half') !== stood.kind)) {
     takeAway(w, stood);
   }
@@ -199,7 +222,8 @@ export function standRack(w: World, pose: RackPose | null = {}): { w: number; h:
   cheap(w, s.rack.root);
   w.stage.shadows.reset();
   const size = new Box3().setFromObject(s.rack.root).getSize(new Vector3());
-  return { w: size.x, h: size.y, d: mm(RACKS[s.kind].d) };
+  const { x, y, z } = s.rack.root.position;
+  return { w: size.x, h: size.y, d: mm(RACKS[s.kind].d), x, y, z };
 }
 
 /** The page's address asks for the rack (`?rack`): it stands once the room does. */

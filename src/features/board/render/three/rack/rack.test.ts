@@ -8,6 +8,7 @@ import { RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { quietCanvas } from '../testutil';
 import { CHASSIS, EARS, HOLE, HOLES, RACKS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
 import { Rack } from './rack';
+import { runningState } from './state';
 
 quietCanvas();
 
@@ -41,6 +42,8 @@ r.see(camAt(60_000), 1080);
 const shutFar = drawn();
 r.pull(1, 1, true);
 r.pull(1, 0);
+r.see(camAt(60_000), 1080);
+const openedFar = drawn();
 afterEach(() => {
   r.pull(1, 0);
   r.see(camAt(mm(520)), 1080);
@@ -131,14 +134,58 @@ describe('a server on its rails', () => {
   });
 });
 
+/** A named part of the upper server. */
+const named = (name: string): three.Object3D => must(upper.root.getObjectByName(name), name);
+/** The upper server shows an overlay for a second. */
+const show = (overlay: 'none' | 'power' | 'air'): void => {
+  r.show(1, { ...runningState(), overlay });
+  for (let k = 0; k < 10; k++) {
+    r.frame(0.1);
+  }
+  r.see(camAt(mm(900)), 1080);
+};
+/** How many overlays draw. */
+const lit = (): number => named('server overlay').children.filter((o) => o.visible).length;
+
+describe('the state of a server', () => {
+  it('draws one overlay at a time over an open server, and none when it goes', () => {
+    r.pull(1, 1, true);
+    show('power');
+    expect(lit()).toBe(1);
+    show('air');
+    expect(lit()).toBe(1);
+    show('none');
+    expect(lit()).toBe(0);
+  });
+
+  it('opens a supply only from near', () => {
+    r.pull(1, 1, true);
+    r.see(camAt(mm(3000)), 1080);
+    const supply = named('server supply 1'),
+      lid = must(supply.getObjectByName('server supply lid'), 'its lid'),
+      parts = must(lid.parent, 'its body').children.length;
+    expect(lid.visible).toBe(true);
+    const cam = camAt(0);
+    cam.position.copy(supply.getWorldPosition(new Vector3())).add(new Vector3(mm(37), mm(120), -mm(90)));
+    r.see(cam, 1080);
+    expect(lid.visible).toBe(false);
+    expect(lid.parent?.children).toHaveLength(parts + 1);
+    r.see(camAt(mm(3000)), 1080);
+    expect(lid.visible).toBe(true);
+  });
+});
+
 describe('the rack from afar', () => {
-  it('draws within its budget in the room view: 35 draws and 105,000 vertices, 60 and 150,000 once a server was open', () => {
+  it('draws within its budget in the room view: 35 draws and 105,000 vertices, 60 and 150,000 once a server was open, 66 once it showed an overlay', () => {
     const near = drawn();
     r.see(camAt(60_000), 1080);
     const far = drawn();
     expect(shutFar.draws).toBeLessThanOrEqual(35);
     expect(shutFar.vertices).toBeLessThanOrEqual(105_000);
-    expect(far.draws).toBeLessThanOrEqual(60);
+    expect(openedFar.draws).toBeLessThanOrEqual(60);
+    expect(openedFar.vertices).toBeLessThanOrEqual(150_000);
+    // (a part that glowed has its own materials from then on)
+    expect(far.draws).toBeLessThanOrEqual(66);
     expect(far.vertices).toBeLessThanOrEqual(150_000);
     expect(far.draws).toBeLessThan(near.draws);
   });

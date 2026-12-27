@@ -1,11 +1,10 @@
 /* oxlint-disable import/max-dependencies -- the drives, the supplies and their lights, in one place */
 // What comes out of a server that runs, without its lid (docs/render/rack.md "The parts"): the sixteen drives in front and the two supplies at the rear, with
 // their lights. Until one moves, only its face is built: the sixteen faces are one set of copies, a supply is its rear end.
-import { Group, Vector3 } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { smooth } from '@/core/render/lod/lod';
 import { screenPx } from '@/core/render/three/artlod';
-import { COVER_BAND } from '../chipdie3d';
 import type * as closeupTypes from '../showcase/closeup';
 import { Faces, caddy } from './caddy';
 import { cage } from './cage';
@@ -13,7 +12,7 @@ import { bankBack } from './front';
 import { settled } from './kit';
 import type * as kitTypes from './kit';
 import type * as movingTypes from './moving';
-import { mm } from './plan';
+import { SUPPLY, mm } from './plan';
 import { powerBoard } from './powerboard';
 import { BAY_X } from './serverplan';
 import { ServerLights } from './serverlights';
@@ -22,6 +21,9 @@ import { supplySpot, supplyTail } from './supplytail';
 
 const PAIR = [0, 1] as const;
 const AT = new Vector3();
+/** A supply in its own frame, and the zoom its cover goes over: sooner than a drive's, as the whole width of it fits in the view then. */
+const BODY = new Box3(new Vector3(0, 0, -mm(SUPPLY.d)), new Vector3(mm(SUPPLY.w), mm(SUPPLY.h), 0)),
+  SUPPLY_BAND = [0.32, 0.46] as const;
 
 export class HotSwap {
   /** What turns by itself. */
@@ -117,12 +119,13 @@ export class HotSwap {
     return s;
   }
 
-  /** From near a supply's cover goes and its inside shows, over the band of the PC's drives. */
+  /** From near a supply's cover goes and its inside shows: the camera's zoom at the nearest point of it. */
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
     for (const s of this.supplies) {
       if (s) {
-        const zoom = screenPx(s.body.getWorldPosition(AT).distanceTo(cam.position), cam.fov, H);
-        s.cover(1 - smooth(COVER_BAND[0], COVER_BAND[1], zoom));
+        s.body.worldToLocal(AT.copy(cam.position));
+        const zoom = screenPx(BODY.distanceToPoint(AT), cam.fov, H);
+        s.cover(1 - smooth(SUPPLY_BAND[0], SUPPLY_BAND[1], zoom));
       }
     }
   }

@@ -178,15 +178,15 @@ export class Server {
   /** What glows in an overlay. */
   private glows({ heatsink, cpu, dimm, riser }: insideTypes.Inside): overlayTypes.Glows[] {
     return [
-      ...heatsink.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 0.6 })),
+      ...heatsink.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 0.42 })),
       ...cpu.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 1 })),
-      ...dimm.map((p, k): overlayTypes.Glows => ({ kind: 'memory', k, root: p.root, gain: 1 })),
+      ...dimm.map((p, k): overlayTypes.Glows => ({ kind: 'memory', k, root: p.root, gain: 0.8 })),
       ...riser.cards.flatMap((c, k): overlayTypes.Glows[] => (c ? [{ kind: 'card', k, root: c.root, gain: 0.8 }] : [])),
       ...([0, 1] as const).map((k): overlayTypes.Glows => ({
         kind: 'supply',
         k,
         root: this.swap.supply(k).body,
-        gain: 0.5,
+        gain: 0.32,
       })),
     ];
   }

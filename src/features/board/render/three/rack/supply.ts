@@ -13,7 +13,7 @@ import { SUPPLY_MOVE, moveAt } from './moves';
 import { partOf } from './moving';
 import type * as movingTypes from './moving';
 import { SUPPLY, mm } from './plan';
-import { supplyInside } from './supplyinside';
+import { cardEdge, supplyInside } from './supplyinside';
 import { FAN, HANDLE, handle, latch, rearFace, supplySpot } from './supplytail';
 
 const WATTS = 800;
@@ -38,7 +38,7 @@ interface Supply extends movingTypes.Part {
   rotor: Group;
   /** What its status light hangs on. */
   body: Group;
-  /** How much of its lid is drawn (0 to 1): the inside shows as it goes. */
+  /** How much of its lid is drawn (0 to 1): the inside is built when it first goes, and shows then. */
   cover: (a: number) => void;
 }
 
@@ -66,7 +66,7 @@ export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
     turning = new Group(),
     grip = handle(L),
     press = latch(L),
-    { root: fan, spin } = fanPart({ size: 40, tier: 0 }, mm(FAN.size), { depth: mm(FAN.d), level: 1 });
+    { root: fan, spin } = fanPart({ size: 40, tier: 0 }, mm(FAN.size), { depth: mm(FAN.d), level: 0 });
   root.name = `server supply ${k}`;
   supplySpot(root, k, d);
   for (const o of [fan, turning]) {
@@ -77,7 +77,7 @@ export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
   still.add(fan);
   rearFace(still, L);
   tub(still, L);
-  supplyInside(still, L);
+  cardEdge(still, L);
   body.add(settled(still), lid, settled(turning), grip, press);
   root.add(body);
   const part = partOf(root, SUPPLY_MOVE, {
@@ -90,11 +90,20 @@ export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
       body.position.z = mm(p.way);
     },
   });
+  let inside: Group | null = null;
   return {
     ...part,
     rotor: turning,
     body,
     cover: (a) => {
+      if (a < 1 && !inside) {
+        inside = new Group();
+        supplyInside(inside, L);
+        body.add(settled(inside));
+      }
+      if (inside) {
+        inside.visible = a < 1;
+      }
       fadeTree(lid, a);
     },
   };

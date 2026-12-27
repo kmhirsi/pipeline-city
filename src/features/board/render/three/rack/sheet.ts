@@ -5,7 +5,8 @@ import { makeVeil } from '../air/ribbons';
 import { RACKS, mm } from './plan';
 import { CARDS, PLAYS, playPose } from './plays';
 import type * as playsTypes from './plays';
-import type { ServerPose } from './poses';
+import { shutPose } from './poses';
+import type * as posesTypes from './poses';
 import { Rack } from './rack';
 import type { ServerFit } from './server';
 import { runningState } from './state';
@@ -13,7 +14,7 @@ import type * as stateTypes from './state';
 
 /** One picture of a sheet. */
 interface Shot {
-  pose?: Partial<ServerPose>;
+  pose?: Partial<posesTypes.ServerPose>;
   eye?: Partial<playsTypes.Eye>;
   name?: string;
 }
@@ -64,7 +65,7 @@ function shotsOf({ shots, play, from = 0, to = 1, n = 8, rack = 'half' }: SheetO
 
 /** The upper server in a pose, a second later: an overlay and a glow ease in. */
 function settle(rack: Rack, o: SheetOptions, pose: Shot['pose']): void {
-  rack.pose(1, pose ?? {});
+  rack.pose(1, { ...shutPose(), ...pose });
   rack.show(1, { ...runningState(o.work), overlay: o.overlay ?? 'none', ...o.state });
   for (let f = 0; f < 20; f++) {
     rack.frame(0.05);

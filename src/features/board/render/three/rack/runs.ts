@@ -6,6 +6,7 @@ import { BAYS, BOARD, DEPTHS, SUPPLY, mm } from './plan';
 import type * as planTypes from './plan';
 import { SUPPLY_Y, serverPorts } from './ports';
 import { BOARD_TOP, CPUS, DIMMS, FAN_X, SINK, SOCKET, boardX, riserSlots, supplyFront } from './serverplan';
+import { drawOf } from './state';
 import type * as stateTypes from './state';
 
 type V3 = readonly [x: number, y: number, z: number];
@@ -19,27 +20,13 @@ export interface Run {
   thin: boolean;
 }
 
-/** What the parts take (W): at rest, and more at full work. */
-const WATTS = { cpu: [38, 165], memory: [12, 24], card: [14, 70], fan: [2, 14], drive: [2.4, 5] } as const;
-const takes = ([rest, more]: readonly [number, number], work: number): number => rest + more * work;
 /** What a server draws with all of it at full work (W): the top of the scale. */
-const FULL = 640;
+const FULL = 820;
 
 const on = (s: stateTypes.ServerState): boolean => s.power === 'on';
 const sum = (a: readonly number[]): number => a.reduce((n, x) => n + x, 0);
 const mean = (a: readonly number[]): number => sum(a) / Math.max(1, a.length);
 
-/** The draw of each part of a server in a state (W). A part that failed takes none. */
-export const drawOf = (s: stateTypes.ServerState): Record<'cpu' | 'memory' | 'card' | 'fan' | 'drive', number[]> => {
-  const live = on(s);
-  return {
-    cpu: s.cpus.map((c) => (live ? takes(WATTS.cpu, c.work) : 0)),
-    memory: s.memory.map((c) => (live ? takes(WATTS.memory, c.work) : 0)),
-    card: s.cards.map((c) => (live ? takes(WATTS.card, c.work) : 0)),
-    fan: s.fans.map((f) => (live && !f.failed ? takes(WATTS.fan, f.speed) : 0)),
-    drive: s.drives.map((x) => (live && !x.failed ? takes(WATTS.drive, x.work) : 0)),
-  };
-};
 /** A draw's place on the scale: a root, as on the PC's (`levelOf`), so a few watts still show. */
 export const levelIn = (w: number): number => (w > 0.05 ? Math.min(1, Math.sqrt(w / FULL) * 1.15) : 0);
 

@@ -78,7 +78,7 @@ export const STEPS: Readonly<Record<Step, Rule>> = {
 export const SINK_UNDO = [4, 3, 2, 1] as const;
 
 /** The steps right before `step` in this chassis. */
-export function needsOf(step: Step, { d }: Pick<Chassis, 'd'>): readonly Step[] {
+function needsOf(step: Step, { d }: Pick<Chassis, 'd'>): readonly Step[] {
   const short = d < 500;
   if (short && step === 'psu') {
     return [];
@@ -104,7 +104,7 @@ export const isShut = (pose: ServerPose): boolean =>
   Object.values(pose).every((v: number | number[]) => (typeof v === 'number' ? v === 0 : v.every((x) => x === 0)));
 
 /** How far a part is open: `k` picks one of several (a heatsink's own plate, a plate's own processor). */
-export function openOf(pose: ServerPose, step: Step, k = 0): number {
+function openOf(pose: ServerPose, step: Step, k = 0): number {
   const at = pose[step];
   return typeof at === 'number' ? at : (at[k] ?? 0);
 }

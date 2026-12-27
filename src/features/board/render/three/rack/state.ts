@@ -53,19 +53,42 @@ export const offState = (): ServerState => ({
   overlay: 'none',
 });
 
+/** What the parts take (W): at rest, and more at full work. */
+const WATTS = { cpu: [38, 165], memory: [12, 24], card: [14, 70], fan: [2, 14], drive: [2.4, 5] } as const;
+const takes = ([rest, more]: readonly [number, number], work: number): number => rest + more * work;
+
+/** The draw of each part of a server in a state (W). A part that failed takes none. */
+export const drawOf = (s: ServerState): Record<'cpu' | 'memory' | 'card' | 'fan' | 'drive', number[]> => {
+  const live = s.power === 'on';
+  return {
+    cpu: s.cpus.map((c) => (live ? takes(WATTS.cpu, c.work) : 0)),
+    memory: s.memory.map((c) => (live ? takes(WATTS.memory, c.work) : 0)),
+    card: s.cards.map((c) => (live ? takes(WATTS.card, c.work) : 0)),
+    fan: s.fans.map((f) => (live && !f.failed ? takes(WATTS.fan, f.speed) : 0)),
+    drive: s.drives.map((x) => (live && !x.failed ? takes(WATTS.drive, x.work) : 0)),
+  };
+};
+/** What the supplies lose as heat: they draw this much more than they give. */
+const LOSS = 1.08;
+
 /** A server at the load `work` (0 to 1): what the previews show, and a start for the game's own. */
 export function runningState(work = 0.6): ServerState {
-  const w = Math.max(0, Math.min(1, work)),
-    watts = 140 + 460 * w;
-  return {
+  const w = Math.max(0, Math.min(1, work));
+  const s: ServerState = {
     ...offState(),
     power: 'on',
     fans: many(COUNTS.fan, () => ({ speed: 0.3 + 0.6 * w, failed: false })),
     drives: many(COUNTS.caddy, (k) => ({ work: w * (0.35 + ((k * 7) % 5) * 0.16), failed: false })),
-    supplies: many(COUNTS.psu, () => ({ live: true, failed: false, watts: watts / COUNTS.psu })),
     cpus: many(COUNTS.cpu, (k) => ({ work: w, tempC: 38 + 40 * w + 3 * k })),
     memory: many(COUNTS.cpu, () => ({ work: 0.8 * w, tempC: 36 + 20 * w })),
     cards: many(COUNTS.card, () => ({ work: 0.7 * w, tempC: 40 + 24 * w })),
     outletC: ROOM_C + 5 + 16 * w,
+  };
+  const watts = Object.values(drawOf(s))
+    .flat()
+    .reduce((n, x) => n + x, 0);
+  return {
+    ...s,
+    supplies: many(COUNTS.psu, () => ({ live: true, failed: false, watts: (watts * LOSS) / COUNTS.psu })),
   };
 }

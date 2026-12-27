@@ -85,11 +85,14 @@ export function settled<T extends threeTypes.Object3D>(part: T): T {
 }
 
 /** An electrolytic capacitor standing on a board, in the server's frame (mm): its sleeve, its bare top. */
-export function capacitor(o: { x: number; y: number; z: number; r: number; h: number }, L: Looks): threeTypes.Mesh[] {
-  const { x, y, z, r, h } = o,
+export function capacitor(
+  o: { x: number; y: number; z: number; r: number; h: number; sides?: number },
+  L: Looks,
+): threeTypes.Mesh[] {
+  const { x, y, z, r, h, sides = SEG.part } = o,
     sleeve = mat(0x16_29_4d, { roughness: 0.5 });
   return [
-    post({ x: mm(x), y: -mm(y), z: mm(z), r: mm(r), h: mm(h), sides: SEG.part }, sleeve),
-    post({ x: mm(x), y: -mm(y + h), z: mm(z), r: mm(r * 0.86), h: mm(0.3), sides: SEG.part }, L.bright),
+    post({ x: mm(x), y: -mm(y), z: mm(z), r: mm(r), h: mm(h), sides }, sleeve),
+    post({ x: mm(x), y: -mm(y + h), z: mm(z), r: mm(r * 0.86), h: mm(0.3), sides }, L.bright),
   ];
 }
