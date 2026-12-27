@@ -8,7 +8,8 @@ import type * as compileTypes from '@/core/render/three/compile';
 import { disposeTree } from '@/core/render/three/geometry';
 import { seeThrough } from '@/core/render/three/pick';
 import type { Snapshot } from '@/worker/protocol';
-import { buildShowcaseModel } from '../showcase';
+import { getSpec, isServerPart } from '@/features/board/sim/specs';
+import { buildShowcaseModel, loadServerParts } from '../showcase';
 import { dropDrop, dropWaits, offerDrop } from './join';
 import { CARRIED_KINDS, LEAN, seatTurn, startPoint } from './turns';
 import type { Point } from './types';
@@ -79,6 +80,11 @@ const isFrame = (f: unknown): f is Copy['frames'][number] => typeof f === 'funct
 function copyOf(item: CarryItem, at: Point): Copy | null {
   const shown = CARRIED_KINDS.has(item.kind) ? buildShowcaseModel(item.spec) : null;
   if (!shown) {
+    // (a part of a server: its model is there for the next time)
+    const spec = getSpec(item.spec);
+    if (spec && isServerPart(spec)) {
+      void loadServerParts();
+    }
     return null;
   }
   const mid = new Box3().setFromObject(shown),

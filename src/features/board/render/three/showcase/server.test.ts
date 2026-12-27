@@ -1,13 +1,14 @@
 // A server's parts alone, for the shop's tiles (showcase/server.ts): each kind that the PC's builders cannot make has a model of a real size. No WebGL.
 import { describe, expect, it } from 'vitest';
-import { Box3, Group, Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import type * as three from 'three';
 import { must } from '@/core/render/must';
 import { builtinTheme } from '@/core/render/theme';
 import { SERVER_SPECS } from '@/features/board/sim/specs';
 import { mm } from '../rack/plan';
 import { quietCanvas } from '../testutil';
-import { closed, serverBoardShowcase, serverShowcase } from './server';
+import { buildShowcaseModel, loadServerParts } from '../showcase';
+import { serverBoardShowcase, serverShowcase } from './server';
 
 quietCanvas();
 
@@ -27,6 +28,8 @@ const build = (id: string): three.Object3D | null =>
 
 describe('the parts of a server alone', () => {
   it.each([
+    // (it leans to the viewer)
+    ['cpus3', 55, 90],
     ['heats3', 90, 160],
     ['fan80c', 75, 120],
     ['psus3', 200, 400],
@@ -48,12 +51,11 @@ describe('the parts of a server alone', () => {
     expect(long).toBeGreaterThan(250);
   });
 
-  it('keeps the cover on a part that a tile shows closed', () => {
-    const g = new Group(),
-      part = new Group();
-    part.userData['open'] = (): void => undefined;
-    g.add(part);
-    closed(g);
-    expect('open' in part.userData).toBe(false);
+  it('comes to the showcase on demand: null before its chunk is there', async () => {
+    expect(buildShowcaseModel('psus1')).toBeNull();
+    expect(buildShowcaseModel('board5')).toBeNull();
+    await loadServerParts();
+    expect(buildShowcaseModel('psus1')).not.toBeNull();
+    expect(buildShowcaseModel('board5')).not.toBeNull();
   });
 });

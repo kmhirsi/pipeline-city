@@ -13,11 +13,34 @@ import { caseShowcase } from './showcase/case';
 import { cardShowcase, cpuShowcase, helperShowcase, ramShowcase, tpmShowcase } from './showcase/chips';
 import { coolerShowcase, fanShowcase, radiatorShowcase, sinkShowcase } from './showcase/cooling';
 import { driveShowcase } from './showcase/drives';
-import { closed, serverBoardShowcase, serverShowcase } from './showcase/server';
+import type * as serverTypes from './showcase/server';
 import { psuShowcase } from './showcase/shelf';
 
 const CASE_ID = /^case(?<tier>\d)$/u,
   BOARD_ID = /^board(?<tier>\d)$/u;
+
+/** A server's own builders, a chunk of their own (docs/render/rack.md): null until `loadServerParts`. */
+let server: typeof serverTypes | null = null;
+
+/** Loads the builders of a server's own parts and boards: `buildShowcaseModel` gives null for them before. */
+export async function loadServerParts(): Promise<void> {
+  server ??= await import('./showcase/server');
+}
+
+/** A part whose tile shows it as it is bought, its cover on: what sets the tiers of a server's sticks and cards apart is their plates, ducts and fins. */
+function closed(o: Object3D | null): Object3D | null {
+  o?.traverse((n) => {
+    delete n.userData['open'];
+  });
+  return o;
+}
+
+/** The model of a server's part: its own builder's, or the PC's builder by its `visual` for a stick and a card. */
+function serverPart(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTypes.Theme): Object3D | null {
+  return spec.kind === 'ram' || spec.kind === 'gpu' || spec.kind === 'npu' || spec.kind === 'nic'
+    ? closed(partShowcase(spec, T))
+    : (server?.serverShowcase(spec, T) ?? null);
+}
 
 /** The model of a device by its kind. */
 function partShowcase(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTypes.Theme): Object3D | null {
@@ -75,7 +98,7 @@ export function buildShowcaseModel(specId: string, T: themeTypes.Theme = builtin
   }
   const b = BOARD_ID.exec(specId);
   if (b) {
-    return boardShowcase(Number(b[1]), T) ?? serverBoardShowcase(Number(b[1]));
+    return boardShowcase(Number(b[1]), T) ?? server?.serverBoardShowcase(Number(b[1])) ?? null;
   }
   // (the router of a tier: the model the studio's wall and the room's shelf show, its first LAN and its WAN lit)
   const rt = routerTier(specId);
@@ -87,5 +110,5 @@ export function buildShowcaseModel(specId: string, T: themeTypes.Theme = builtin
   if (!spec) {
     return null;
   }
-  return isServerPart(spec) ? (serverShowcase(spec, T) ?? closed(partShowcase(spec, T))) : partShowcase(spec, T);
+  return isServerPart(spec) ? serverPart(spec, T) : partShowcase(spec, T);
 }

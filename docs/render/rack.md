@@ -51,7 +51,8 @@ The copper is not routed: each bus is laid where it goes. The PC cards' router t
 
 - The cards without a fan are `../passivecard3d.ts` (`cardform.ts` says which cards). The second board's parts are `board2.ts`. The sticks are rungs of the PC's ladder (`ramspec3d.ts`), the cages are in [`net.md`](net.md).
 - A shut server has no cards inside. `slotback.ts` stands the ports of a network card in its bracket, and a dark sheet behind it.
-- `showcase/server.ts` builds each part alone, for the shop's tile and the Gallery. A server's sticks and cards show there with their cover on, because the cover is what differs.
+- `showcase/server.ts` builds each part alone, for the shop's tile and the Gallery. A server's sticks and cards show there with their cover on, because the cover is what differs. It is a chunk of its own: `loadServerParts()` (`showcase.ts`) loads it, and `buildShowcaseModel` gives null for these parts before.
+- The three processors have one package, as the models of one family do. The etching on the lid names the model and its cores.
 
 ## The poses
 

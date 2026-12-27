@@ -10,9 +10,9 @@ interface ServerItem {
   tier: number;
 }
 
-/** The server's parts of a kind. A processor joins when it has a model of its own. */
+/** The server's parts of a kind. */
 export const serverItems = (kind: string): ServerItem[] =>
-  SERVER_SPECS.filter((s) => s.kind === kind && s.kind !== 'cpu').map((s) => ({
+  SERVER_SPECS.filter((s) => s.kind === kind).map((s) => ({
     id: s.id,
     name: s.name,
     note: 'for a server',

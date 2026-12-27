@@ -1,5 +1,6 @@
 // Numeric stats of each kind of part, for the picker's before/after bars (`statsOf` in pickerStats.ts).
 
+import { isServerPart } from '@/features/board/sim/catalog';
 import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim/specs';
 import { ECONOMY } from '../../sim/economy';
 import { cpuProfile } from '@/features/cpu/sim/cpuprofile';
@@ -62,6 +63,16 @@ const cardMemStat = (memBytes: number | undefined): Stat => ({
   higherIsBetter: true,
 });
 
+/** What sets the processors of a server apart: how many jobs run at once. */
+const coresStat = (spec: SpecOf<'cpu'>): Stat => ({
+  key: 'cores',
+  label: 'Cores',
+  icon: 'cpu',
+  value: spec.cores ?? 1,
+  unit: '',
+  higherIsBetter: true,
+});
+
 /** Measured on the real engine (cpuprofile.ts): speed is the average of the three kinds of work, and each kind is a bar of
  * its own, so the branches of the CPU tree read as what they are good at. */
 function cpuStats(specId: string, spec: SpecOf<'cpu'>): Stat[] {
@@ -75,6 +86,7 @@ function cpuStats(specId: string, spec: SpecOf<'cpu'>): Stat[] {
       unit: '',
       higherIsBetter: true,
     },
+    ...(isServerPart(spec) ? [coresStat(spec)] : []),
     { key: 'compute', label: 'Number crunching', icon: 'clock', value: p.compute, unit: '', higherIsBetter: true },
     { key: 'memory', label: 'Big data', icon: 'memory', value: p.memory, unit: '', higherIsBetter: true },
     { key: 'branchy', label: 'Branchy code', icon: 'clock', value: p.branchy, unit: '', higherIsBetter: true },

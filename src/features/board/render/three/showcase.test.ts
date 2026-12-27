@@ -4,7 +4,9 @@ import { builtinTheme } from '@/core/render/theme';
 import { idOf } from '@/core/render/three/pick';
 import { DEVICE_SPECS } from '@/features/board/sim/specs';
 import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../layout/layout';
-import { buildShowcaseModel } from './showcase';
+import { buildShowcaseModel, loadServerParts } from './showcase';
+
+await loadServerParts();
 
 /** Returns `value`, or fails the test with a clear message when it is missing. */
 function must<T>(value: T): NonNullable<T> {

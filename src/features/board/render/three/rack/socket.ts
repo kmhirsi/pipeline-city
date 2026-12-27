@@ -13,6 +13,7 @@ import { TOP_Z, at, boardBox } from './boardkit';
 import { pasteMat } from './heatsink';
 import { corners, settled } from './kit';
 import type * as kitTypes from './kit';
+import { FACE } from './etching';
 import { PLATE, PROCESSOR, moveAt } from './moves';
 import { Captive, partOf } from './moving';
 import type * as movingTypes from './moving';
@@ -127,7 +128,7 @@ export function loadPlate(k: number): movingTypes.Part {
 }
 
 /** The heat spreader: a flange glued to the substrate, a plateau on it with the maker's etching, the paste. In a group of its own: it fades off the die. */
-function spreader(): Group {
+function spreader(etch: threeTypes.Material | null): Group {
   const lid = new Group(),
     nickel = mat(0xb9_ba_bf, { metalness: 0.78, roughness: 0.36, map: tiled(brushed(), 1, 1) }),
     body = new Group(),
@@ -137,32 +138,36 @@ function spreader(): Group {
     rectBox({ x: -mm(27), y: -mm(34), w: mm(54), h: mm(68) }, mm(0.9), mm(1.9), nickel),
     slab(plateau, mm(1.9), top, nickel, mm(0.4)),
   );
+  lid.name = 'server cpu lid';
+  lid.add(settled(body));
+  if (etch !== null) {
+    const { w, h } = FACE,
+      face = { x: -mm(w / 2), y: -mm(h / 2), w: mm(w), h: mm(h) };
+    lid.add(decal(face, top + 0.6, etch));
+    return lid;
+  }
   const mark = badgeTex('server-cpu', 512, 256, 'axiom', '#3a3e46', null, null, { h: 0.36 }),
     r = { x: -mm(14), y: mm(18.6), w: mm(28), h: mm(10) };
-  lid.add(settled(body), decal(r, top + 0.6, decalMat(mark, { rough: 0.5, metal: 0.4, cut: true })));
+  lid.add(decal(r, top + 0.6, decalMat(mark, { rough: 0.5, metal: 0.4, cut: true })));
   lid.add(decal({ x: -mm(20), y: -mm(28), w: mm(40), h: mm(46) }, top + 1.2, pasteMat()));
-  lid.name = 'server cpu lid';
   return lid;
 }
 
 /** A processor's parts the live die needs (docs/render/rack.md "The die"). */
-interface Processor extends movingTypes.Part {
+interface Package {
   lid: Group;
   /** Where the die goes: the middle of the substrate's top, z off the board, `userData.size` its room in units. */
   die: Object3D;
 }
+interface Processor extends movingTypes.Part, Package {}
 
-/** The processor of the socket `k`: the frame of rails, the carrier with the package in it. */
-export function processor(k: number, L: kitTypes.Looks): Processor {
-  const root = hinged(k, `server cpu ${k}`),
-    rails = new Group(),
-    carrier = new Group(),
+/** The package in its carrier, its middle on the origin. `etch` (`lidEtch`): a new one, with this etching on its lid and no paste. */
+export function packaged(L: kitTypes.Looks, etch: threeTypes.Material | null = null): Package & { carrier: Group } {
+  const carrier = new Group(),
     body = new Group(),
-    lid = spreader(),
-    die = new Object3D(),
-    midY = -mm(SINK.y - HINGE_Y);
-  rails.add(framed({ w: 67, d: SOCKET.d - 6, rim: [3, 7, 3.2], z: [-0.4, 0.5] }, L.satin));
-  // the package, its middle on the carrier's origin: the substrate with its lands, the small parts round the lid
+    lid = spreader(etch),
+    die = new Object3D();
+  // the substrate with its lands, the small parts round the lid
   const half = { x: PACKAGE.w / 2, y: PACKAGE.d / 2 };
   body.add(rectBox({ x: -mm(half.x), y: -mm(half.y), w: mm(PACKAGE.w), h: mm(PACKAGE.d) }, -mm(0.5), mm(0.9), L.pcb));
   const lands = decal(
@@ -185,11 +190,21 @@ export function processor(k: number, L: kitTypes.Looks): Processor {
     frame = framed({ w: wide, d: long, rim: [3, 3, 3.6], z: [0.1, 1.5] }, slide);
   frame.position.y = mm(long / 2);
   body.add(frame, rectBox({ x: -mm(13), y: mm(long / 2 - 0.4), w: mm(26), h: mm(8) }, mm(0.3), mm(1.3), slide));
-  die.name = `server cpu die ${k}`;
   die.position.z = mm(0.9);
   die.userData['size'] = { w: mm(44), h: mm(56) };
-  carrier.position.y = midY;
   carrier.add(settled(body), lid, die);
+  return { carrier, lid, die };
+}
+
+/** The processor of the socket `k`: the frame of rails, the carrier with the package in it. */
+export function processor(k: number, L: kitTypes.Looks): Processor {
+  const root = hinged(k, `server cpu ${k}`),
+    rails = new Group(),
+    { carrier, lid, die } = packaged(L),
+    midY = -mm(SINK.y - HINGE_Y);
+  rails.add(framed({ w: 67, d: SOCKET.d - 6, rim: [3, 7, 3.2], z: [-0.4, 0.5] }, L.satin));
+  die.name = `server cpu die ${k}`;
+  carrier.position.y = midY;
   root.add(settled(rails), carrier);
   const part = partOf(root, PROCESSOR, {
     anchors: [carrier, lid],

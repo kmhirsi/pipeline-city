@@ -7,6 +7,7 @@ import { BOARD_TIERS } from '@/features/board/sim/specs';
 import type * as specsTypes from '@/features/board/sim/specs';
 import { laid } from '../rack/boardkit';
 import { caddy } from '../rack/caddy';
+import { lidEtch } from '../rack/etching';
 import { fanModule } from '../rack/fanwall';
 import { heatsink } from '../rack/heatsink';
 import { looks, settled } from '../rack/kit';
@@ -14,7 +15,7 @@ import { mainboard } from '../rack/mainboard';
 import { dimmRect } from '../rack/memory';
 import { CHASSIS } from '../rack/plan';
 import { DIMMS } from '../rack/serverplan';
-import { loadPlate, socketBody } from '../rack/socket';
+import { loadPlate, packaged, socketBody } from '../rack/socket';
 import { supply } from '../rack/supply';
 import { dimmSlot } from '../ram3d';
 import { centred, withArt } from './stand';
@@ -66,16 +67,14 @@ export function serverShowcase(spec: specsTypes.DeviceSpec, T: Theme): threeType
     // (its rear end to the viewer: the fan, the inlet, the handle)
     return turned(supply(0, L, { d: 0, visual }).root, { y: Math.PI });
   }
+  if (spec.kind === 'cpu') {
+    const g = laid();
+    g.add(packaged(L, lidEtch(spec)).carrier);
+    // (leant to the viewer: the etching says which model it is)
+    return turned(g, { x: 0.75 });
+  }
   // (a stick and a card: the PC's own builders make them by their `visual`)
   return kind === 'storage'
     ? centred(withArt((art) => new Group().add(caddy(0, L, { near: { art, T }, visual }).root)))
     : null;
-}
-
-/** A part whose tile shows it as it is bought, its cover on: what sets the tiers of a server's sticks and cards apart is their plates, ducts and fins. */
-export function closed(o: threeTypes.Object3D | null): threeTypes.Object3D | null {
-  o?.traverse((n) => {
-    delete n.userData['open'];
-  });
-  return o;
 }

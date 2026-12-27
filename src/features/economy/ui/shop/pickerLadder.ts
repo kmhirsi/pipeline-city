@@ -6,7 +6,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import { isNextLevelLock, lockOf, lockTooltip, moreOffer } from '../progress/levelui';
 import { headOf } from './ladderHead';
 import { filled } from './pickerBase';
-import { boardId, caseId, catalogOf, sideOf } from './pickerKinds';
+import { boardId, caseId, catalogOf, sideOf, sideOfPart } from './pickerKinds';
 import type * as kindTypes from './pickerKinds';
 import { warnRungs } from './ladderWarnings';
 import type { LadderStep, PickerKind, RungHead } from './pickerTypes';
@@ -82,6 +82,17 @@ function levelRung(s: Snapshot, rung: RungHead, offer: { p: PurchaseSnap | undef
   };
 }
 
+/** Where a spare goes. One that the sim will not fit right now says why (memory minimum, free capacity, no slot). */
+function spareReason(s: Snapshot, id: string, inv: InventorySnap): string {
+  if (inv.installable) {
+    return 'In your inventory: drag it onto its socket';
+  }
+  // (at a PC no server part fits: that is no fault, and you can buy more of them)
+  return sideOf(s) === 'pc' && sideOfPart(id) === 'server'
+    ? 'In your inventory: open a server to fit it'
+    : (inv.reason ?? 'Nothing to fit it to right now');
+}
+
 /** One rung: installed, a spare in the inventory, level-locked, later, or for sale. */
 function rungFor(c: LadderCtx, id: string): LadderStep {
   const { s } = c;
@@ -98,11 +109,7 @@ function rungFor(c: LadderCtx, id: string): LadderStep {
   }
   const [inv] = copies;
   if (inv) {
-    // A spare that the sim will not fit right now says why (memory minimum, free capacity, no slot); otherwise it can go in.
-    const reason = inv.installable
-      ? 'In your inventory: drag it onto its socket'
-      : (inv.reason ?? 'Nothing to fit it to right now');
-    return { ...rung, state: 'crate', invId: inv.id, reason, spares, more };
+    return { ...rung, state: 'crate', invId: inv.id, reason: spareReason(s, id, inv), spares, more };
   }
   if (lock) {
     return levelRung(s, rung, { p, lock });

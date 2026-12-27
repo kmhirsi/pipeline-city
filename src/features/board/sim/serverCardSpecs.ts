@@ -33,7 +33,7 @@ export const SERVER_CARD_SPECS: DeviceSpec[] = [
   nic({
     id: 'nics1',
     tier: 4,
-    name: '10 Gbit/s card, two ports',
+    name: 'Dual 10GbE card (server, two ports)',
     pcieWidth: 4,
     price: 9000,
     idleW: 5,
@@ -43,7 +43,7 @@ export const SERVER_CARD_SPECS: DeviceSpec[] = [
   nic({
     id: 'nics2',
     tier: 5,
-    name: '25 Gbit/s card, two ports',
+    name: 'Dual 25GbE card (server, two ports)',
     pcieWidth: 8,
     price: 14_000,
     idleW: 7,
@@ -53,7 +53,7 @@ export const SERVER_CARD_SPECS: DeviceSpec[] = [
   nic({
     id: 'nics3',
     tier: 6,
-    name: '100 Gbit/s card, two ports',
+    name: 'Dual 100GbE card (server, two ports)',
     pcieWidth: 16,
     price: 26_000,
     idleW: 12,
