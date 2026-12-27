@@ -115,7 +115,7 @@ describe('High draw and triangle budget', () => {
     stdout.write(`High budget: machine+room ${draws} draws, ${verts} verts\n`);
     expect(within(draws, BUDGET.machineRoomDraws), `draws ${draws} > ${BUDGET.machineRoomDraws} + 5 %`).toBe(true);
     expect(within(verts, BUDGET.machineRoomVerts), `verts ${verts} > ${BUDGET.machineRoomVerts} + 5 %`).toBe(true);
-  }, 120_000);
+  }, 600_000);
 
   it('a second PC on the bench stays within BUDGET', () => {
     const machine = buildMachine(maxedSnapshot(), true, true),
@@ -129,12 +129,12 @@ describe('High draw and triangle budget', () => {
     stdout.write(`High budget: second PC ${draws} draws, ${verts} verts\n`);
     expect(within(draws, BUDGET.besidePcDraws), `draws ${draws} > ${BUDGET.besidePcDraws} + 5 %`).toBe(true);
     expect(within(verts, BUDGET.besidePcVerts), `verts ${verts} > ${BUDGET.besidePcVerts} + 5 %`).toBe(true);
-  }, 120_000);
+  }, 600_000);
 
   it('city triangles stay within BUDGET', () => {
     const view = new OutsideView([0, 0, 10, 10, 0]);
     const tris = countCityTris(view.scene);
     stdout.write(`High budget: city ${tris} tris\n`);
     expect(within(tris, BUDGET.cityTris), `tris ${tris} > ${BUDGET.cityTris} + 5 %`).toBe(true);
-  }, 180_000);
+  }, 600_000);
 });

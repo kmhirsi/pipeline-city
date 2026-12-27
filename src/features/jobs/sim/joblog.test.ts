@@ -2,18 +2,7 @@ import { assert, describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
 import { ECONOMY } from '../../economy/sim/economy';
 import { COUNTER_NAMES } from '../../cpu/sim/engines/view';
-import {
-  aggregate,
-  byKind,
-  JOB_LOG_CAP,
-  livePhases,
-  liveVerdict,
-  phasesOf,
-  stallShares,
-  summarise,
-  verdictOf,
-  windowOf,
-} from './joblog';
+import { aggregate, byKind, JOB_LOG_CAP, phasesOf, stallShares, summarise, verdictOf, windowOf } from './joblog';
 import type * as joblogTypes from './joblog';
 import { Operator } from '../../economy/sim/operator';
 import { netRig, rig } from '@/worker/game/testkit';
@@ -171,13 +160,6 @@ describe('job log pieces', () => {
     const only = aggregate([g]);
     expect(only.win).toBeUndefined();
     expect(only.verdict.kind).toBe('card');
-    const run = { arrivalTick: 0, deadlineTick: 100, startedAt: 0, live: win({ stallCache: 900 }) };
-    const liveVerdictResult = liveVerdict(run, 50);
-    assert.exists(liveVerdictResult);
-    expect(liveVerdictResult.kind).toBe('memory');
-    const liveVerdictResult2 = liveVerdict({ ...run, gpu: true }, 50);
-    assert.exists(liveVerdictResult2);
-    expect(liveVerdictResult2.kind).toBe('card');
   });
 
   it('sums up a list', () => {
@@ -240,49 +222,6 @@ describe('the job log in a game', () => {
 });
 
 describe('jobs on the machine now', () => {
-  const live = { arrivalTick: 100, deadlineTick: 400 };
-
-  it("cuts a job's time so far into waiting, running and collecting", () => {
-    expect(livePhases(live, 130)).toStrictEqual({ wait: 30, queue: 0, run: 0, collect: 0, total: 30 });
-    expect(livePhases({ ...live, startedAt: 120 }, 150)).toStrictEqual({
-      wait: 20,
-      queue: 0,
-      run: 30,
-      collect: 0,
-      total: 50,
-    });
-    expect(livePhases({ ...live, startedAt: 120, finishedAt: 140 }, 150)).toStrictEqual({
-      wait: 20,
-      queue: 0,
-      run: 20,
-      collect: 10,
-      total: 50,
-    });
-    expect(livePhases({ ...live, startedAt: 0 }, 150).wait).toBe(0); // a start before the arrival reads as no wait
-    expect(livePhases({ ...live, startedAt: 120, ranAt: 135 }, 150)).toStrictEqual({
-      wait: 20,
-      queue: 15,
-      run: 15,
-      collect: 0,
-      total: 50,
-    });
-    expect(livePhases({ ...live, startedAt: 120, ranAt: 135, finishedAt: 140 }, 150)).toStrictEqual({
-      wait: 20,
-      queue: 15,
-      run: 5,
-      collect: 10,
-      total: 50,
-    });
-  });
-
-  it('reads a running job from its cycles so far, and says nothing before there are enough', () => {
-    const k = { ...live, startedAt: 100 };
-    expect(liveVerdict(k, 160)).toBeNull();
-    expect(liveVerdict({ ...k, live: win({ cycles: 50 }) }, 160)).toBeNull();
-    expect(liveVerdict({ ...k, live: win({ stallCache: 500 }) }, 160)).toMatchObject({ kind: 'memory' });
-    expect(liveVerdict({ ...k, live: win() }, 160)?.kind).toBe('compute');
-  });
-
   it("a plugged job's snapshot says when it was taken, and a running one carries the cycles counted so far", () => {
     const g = rig('ssd1', { keys: [{ template: 'cli.scan' }] });
     const [tray] = g.snapshot().tray;
@@ -330,12 +269,6 @@ describe('a job on the machine when the game was saved and loaded', () => {
     const fresh = entry({ win: win({ stallCache: 500 }) });
     expect(verdictOf(fresh).text).not.toContain('reload');
     expect(verdictOf(entry({ reloaded: true, win: undefined })).hint).toContain('reloaded');
-    const liveVerdictResult3 = liveVerdict(
-      { arrivalTick: 0, deadlineTick: 100, startedAt: 0, reloaded: true, live: win({ stallCache: 500 }) },
-      50,
-    );
-    assert.exists(liveVerdictResult3);
-    expect(liveVerdictResult3.text).toContain('since the reload');
   });
 
   it('the plugged key keeps when it was taken; its run is counted since the reload and the log says so', () => {

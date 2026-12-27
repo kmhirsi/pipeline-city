@@ -106,7 +106,7 @@ function mount(): Mesh {
   shape.holes.push(hole);
   const m = new Mesh(
     new ExtrudeGeometry(shape, { depth: 1400, bevelEnabled: false }),
-    new MeshBasicMaterial({ color: 0x07_08_0a, fog: false }),
+    new MeshBasicMaterial({ color: 0x05_06_08, fog: false }),
   );
   m.name = 'cut mount';
   m.position.z = FRONT_Z - 160;

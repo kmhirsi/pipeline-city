@@ -580,6 +580,13 @@
     "instances": 0,
     "sum": "2f85742f"
   },
+  "room/back wall set": {
+    "meshes": 10,
+    "draws": 10,
+    "verts": 5672,
+    "instances": 0,
+    "sum": "3352dcf5"
+  },
   "room/bed": {
     "meshes": 4,
     "draws": 4,
@@ -608,6 +615,13 @@
     "instances": 358,
     "sum": "1d6a54d1"
   },
+  "room/cabinet set": {
+    "meshes": 12,
+    "draws": 12,
+    "verts": 15125,
+    "instances": 0,
+    "sum": "60b8fa2a"
+  },
   "room/cable holders": {
     "meshes": 1,
     "draws": 1,
@@ -621,6 +635,13 @@
     "verts": 24,
     "instances": 0,
     "sum": "93e6e4a9"
+  },
+  "room/cut set": {
+    "meshes": 1,
+    "draws": 0,
+    "verts": 96,
+    "instances": 0,
+    "sum": "21da05c8"
   },
   "room/desk chair": {
     "meshes": 1,
@@ -678,6 +699,13 @@
     "instances": 0,
     "sum": "add20d8f"
   },
+  "room/drawers set": {
+    "meshes": 8,
+    "draws": 8,
+    "verts": 20744,
+    "instances": 0,
+    "sum": "c13785e4"
+  },
   "room/east wall": {
     "meshes": 9,
     "draws": 9,
@@ -693,11 +721,11 @@
     "sum": "26b65655"
   },
   "room/floor mess": {
-    "meshes": 9,
-    "draws": 9,
-    "verts": 5860,
+    "meshes": 4,
+    "draws": 4,
+    "verts": 3008,
     "instances": 16,
-    "sum": "28f61f42"
+    "sum": "512cd238"
   },
   "room/floor plant": {
     "meshes": 2,
@@ -734,12 +762,19 @@
     "instances": 0,
     "sum": "26c1a407"
   },
-  "room/merged": {
-    "meshes": 60,
-    "draws": 60,
-    "verts": 301800,
+  "room/legs set": {
+    "meshes": 3,
+    "draws": 0,
+    "verts": 2672,
     "instances": 0,
-    "sum": "22d77b87"
+    "sum": "4dd67a51"
+  },
+  "room/merged": {
+    "meshes": 58,
+    "draws": 58,
+    "verts": 283878,
+    "instances": 0,
+    "sum": "9f72c0e9"
   },
   "room/monitor": {
     "meshes": 12,
@@ -790,6 +825,27 @@
     "instances": 0,
     "sum": "3750cccd"
   },
+  "room/rack downlight": {
+    "meshes": 2,
+    "draws": 2,
+    "verts": 248,
+    "instances": 0,
+    "sum": "9106e3da"
+  },
+  "room/rack set": {
+    "meshes": 6,
+    "draws": 0,
+    "verts": 7360,
+    "instances": 0,
+    "sum": "096a7b2a"
+  },
+  "room/rack wall set": {
+    "meshes": 7,
+    "draws": 0,
+    "verts": 14276,
+    "instances": 0,
+    "sum": "f48aaa3a"
+  },
   "room/router": {
     "meshes": 21,
     "draws": 20,
@@ -826,11 +882,11 @@
     "sum": "808fec5e"
   },
   "room/tray": {
-    "meshes": 4,
-    "draws": 3,
-    "verts": 1848,
+    "meshes": 2,
+    "draws": 0,
+    "verts": 24,
     "instances": 0,
-    "sum": "2748f9a9"
+    "sum": "f8998889"
   },
   "room/wall": {
     "meshes": 11,

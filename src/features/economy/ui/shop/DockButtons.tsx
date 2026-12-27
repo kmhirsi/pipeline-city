@@ -5,7 +5,7 @@ import { highlight } from '@/app/interaction';
 import { Icon } from '@/core/ui/kit/Icons';
 import { INVENTORY_ID } from '@/features/tutorial/ui/tutorial';
 import { almanacOpen, toggleAlmanac } from '@/features/jobs/ui/almanacState';
-import { inFlight } from '@/core/ui/panels/logData';
+import { jobsHere } from '@/features/jobs/ui/window/jobsHere';
 import { logOpen, toggleLog } from '@/core/ui/panels/logState';
 import { inventoryOpen, machineTab, shopOpen, toggleInventory, toggleMachine, toggleShop } from '@/core/ui/state';
 // (the centre window slot: the effect of this module keeps one window open)
@@ -119,7 +119,7 @@ export function LogButton({ s }: { s: Snapshot }): JSX.Element {
       title="Jobs: the jobs under way, the ones that ended and where their time went"
       on={logOpen.value}
       hud="joblog"
-      badge={inFlight(s).length}
+      badge={jobsHere(s)}
       run={toggleLog}
     />
   );

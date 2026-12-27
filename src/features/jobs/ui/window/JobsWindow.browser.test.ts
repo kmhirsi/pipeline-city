@@ -1,4 +1,4 @@
-// The Log panel in the browser (ticket #75; ADR 0001; SPEC §1 rules 5 to 7, §4.11). Five sizes, as layout.browser.test.ts does:
+// The Jobs window (the Log) in the browser (ticket #75; ADR 0001; SPEC §1 rules 5 to 7, §4.11). Five sizes, as layout.browser.test.ts does:
 // 1920 x 1080, 390 x 844, 360 x 800, 412 x 915 and 844 x 390. On each size the Log is opened from the HUD dock (Job log).
 //   - no two controls overlap, no control is clipped or outside the window, the page does not scroll, no page error;
 //   - the panel is a flat edge tab: it touches a screen edge, has no border, no radius, no shadow, no blur, no gradient, no text shadow.

@@ -26,7 +26,7 @@ export const conditionOf = (d: Owned): number | null =>
   lifeOf(d.spec) === undefined ? null : (d.condition ?? SOLD_AT);
 
 /** Ticks with power that a second-hand part still works, or null for a part that was bought new. */
-export function ticksLeft(d: Owned): number | null {
+function ticksLeft(d: Owned): number | null {
   const life = lifeOf(d.spec);
   return life === undefined ? null : Math.round(((d.condition ?? SOLD_AT) / SOLD_AT) * life);
 }

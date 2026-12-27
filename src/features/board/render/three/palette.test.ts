@@ -1,11 +1,11 @@
 // The count of distinct base colours in the machine and the room (docs/3D_STYLE.md "Asset standard" §1, ASR9). Colours that the eye
 // cannot tell apart must be one colour: uniformity first. The ceiling is today's count; a new colour needs a reason.
 /* oxlint-disable import/max-dependencies -- the test names every module that owns a base colour */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Mesh, Material, Object3D } from 'three';
 
 import { builtinTheme } from '@/core/render/theme';
-import { CERAMIC, FAMILY, LAMINATE, NYLON } from '@/core/render/three/materials';
+import { CERAMIC, FAMILY, LAMINATE, NYLON, TOUCH } from '@/core/render/three/materials';
 import { SKINS, hexNum } from '@/features/board/render/skins';
 import { JACK, USB_TONGUE } from '@/features/board/render/three/casedetail3d';
 import { strapTone } from '@/features/board/render/three/casetray3d';
@@ -16,6 +16,7 @@ import {
   DUVET,
   KEY_ACCENT,
   LANTERN,
+  MAIN_SWITCH,
   MANILA,
   NEON,
   NEON_WASH,
@@ -127,8 +128,8 @@ export function baseColours(root: Object3D): Map<number, number> {
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
-/** The ceilings of distinct base colours: the machine, the room. */
-const CEILING = { machine: 23, room: 20 };
+/** The ceilings of distinct base colours: the machine, the room (three came with the back wall: the breakers' nylon, their red switch, the patch cables). */
+const CEILING = { machine: 23, room: 23 };
 
 /** OPEN: literals that no decision names yet (not decided yet). Do not add to this list without a decision. */
 const OPEN: number[] = [];
@@ -151,9 +152,14 @@ export function nearPairs(colours: number[], near: number): [number, number, num
   return out.toSorted((a, b) => a[2] - b[2]);
 }
 
+/** The base colours of the whole machine and of the room, built one time for all the tests. */
+let machine: Map<number, number>, room: Map<number, number>;
+beforeAll(() => {
+  machine = baseColours(buildMachine(maxedSnapshot(), false).root);
+  room = baseColours(new Room3D().root);
+}, 600_000);
+
 function assert_stay_under_the_ceiling(): void {
-  const machine = baseColours(buildMachine(maxedSnapshot(), false).root),
-    room = baseColours(new Room3D().root);
   for (const [name, set] of [
     ['machine', machine],
     ['room', room],
@@ -215,6 +221,7 @@ function assert_every_base_colour_at_run_time_has_a_name(): void {
     NYLON,
     CERAMIC,
     LAMINATE,
+    TOUCH,
     ...Object.values(JACK),
     ...USB_TONGUE,
     h(LAN_LEAD),
@@ -251,13 +258,11 @@ function assert_every_base_colour_at_run_time_has_a_name(): void {
       NEON,
       NEON_WASH,
       LANTERN,
+      MAIN_SWITCH,
     ].map((c) => h(c)),
     ...LEAF_TINTS,
   ]);
-  const seen = [
-    ...baseColours(buildMachine(maxedSnapshot(), false).root).keys(),
-    ...baseColours(new Room3D().root).keys(),
-  ];
+  const seen = [...machine.keys(), ...room.keys()];
   const unnamed = [...new Set(seen.filter((c) => !named.has(c)))].toSorted((a, b) => a - b);
   expect(unnamed.map((c) => hex(c))).toStrictEqual([]);
 }
@@ -266,7 +271,7 @@ describe('the base colours', () => {
   it('stay under the ceiling', () => {
     expect.hasAssertions();
     assert_stay_under_the_ceiling();
-  }, 120_000);
+  });
 
   it('every mat() literal is a family colour', () => {
     expect.hasAssertions();
@@ -276,5 +281,5 @@ describe('the base colours', () => {
   it('every base colour at run time has a name', () => {
     expect.hasAssertions();
     assert_every_base_colour_at_run_time_has_a_name();
-  }, 120_000);
+  });
 });

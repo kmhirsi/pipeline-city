@@ -368,6 +368,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'Cache could not be fitted: no slot',
     'fault_soft',
   ],
+  [
+    'board/sim/game/usedCare.ts',
+    'fault',
+    'the {} is worn out: it runs at half speed',
+    'the Tiny-5F2 is worn out: it runs at half speed',
+    'fault_soft',
+  ],
   ['board/sim/game/partsSwap.ts', 'fault', 'r.reason', 'no room for that part', 'fault_soft'],
   // board/game/partsPlace.ts (split from parts.ts)
   [
