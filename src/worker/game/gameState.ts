@@ -1,6 +1,7 @@
 // The part of `Game`'s state that starts the same on every machine: its counters and its side of the network. `game.ts` holds the rest and the
 // constructor; the feature files share all of it, so none is private. What the machines share is in `business.ts`; its fields (`shared.ts`) read as the machine's own.
 
+import type { WearClock } from '../../features/board/sim/serverWear';
 import type { DriveSet } from '../../features/storage/sim/driveSet';
 import type { RttEstimate } from '../../features/network/sim/transport';
 import type { Business } from './business';
@@ -83,6 +84,8 @@ export class GameState {
   /** The drive sets of a server's storage controller, and the bays whose drive waits as a hot spare (features/storage/STORAGE.md). */
   driveSets: DriveSet[] = [];
   spareBays: string[] = [];
+  /** When the next part of a server starts to wear out (serverWear.ts); null until it runs, and always on a PC. */
+  wear: WearClock | null = null;
 
   constructor(biz: Business) {
     this.biz = biz;

@@ -3,8 +3,9 @@
 
 import { clockToRate, deviceSpec, isServer } from '@/features/board/sim';
 import type * as boardSimTypes from '@/features/board/sim';
+import { placeName } from '@/features/board/sim/serverWear';
 import type { Game } from '@/worker/game/game';
-import { bayLabel, driveSpec, setLabel, volumeOf } from './driveSet';
+import { driveSpec, setLabel, volumeOf } from './driveSet';
 import type * as driveSetTypes from './driveSet';
 
 type Dev = boardSimTypes.InstalledDevice;
@@ -55,7 +56,7 @@ function takeSpare(g: Game, set: driveSetTypes.DriveSet): void {
       g.spareBays[n] = dead;
       set.bays[k] = spare;
       set.disk.place(k, g.diskFor(dev));
-      g.note('install', `${setLabel(set)}: the spare in ${bayLabel(spare)} takes the place of ${bayLabel(dead)}`);
+      g.note('install', `${setLabel(set)}: the spare in ${placeName(spare)} takes the place of ${placeName(dead)}`);
     }
   }
 }

@@ -164,7 +164,8 @@ export function machineTick(this: Game): void {
   if (this.powered && this.board.burnt !== true) {
     // A thermal error or a VRM voltage droop crashes the machine.
     const cpus = workingCpus(this.board).map((d) => d.id);
-    const why = this.lostProcessor(cpusWere) ?? (busy ? crashReason(this, cpus, violated) : null);
+    const lost = this.careTick() ?? this.lostProcessor(cpusWere),
+      why = lost ?? (busy ? crashReason(this, cpus, violated) : null);
     if (why !== null && why !== '') {
       crash(this, why);
     }

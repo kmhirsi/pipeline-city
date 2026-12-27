@@ -3,9 +3,10 @@
 
 import { deviceSpec, isServer } from '@/features/board/sim';
 import type * as boardSimTypes from '@/features/board/sim';
+import { placeName } from '@/features/board/sim/serverWear';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
-import { bayLabel, driveSpec, SET_IDS, setLabel } from './driveSet';
+import { driveSpec, SET_IDS, setLabel } from './driveSet';
 import type * as driveSetTypes from './driveSet';
 import { SetDisk } from './setDisk';
 import type * as setDiskTypes from './setDisk';
@@ -54,10 +55,10 @@ function setBlock(g: Game, kind: setDiskTypes.SetKind, bays: readonly string[]):
   for (const [k, bay] of bays.entries()) {
     const d = drives[k];
     if (!d || d.burnt === true || bays.indexOf(bay) !== k) {
-      return `${bayLabel(bay)} has no drive that works`;
+      return `${placeName(bay)} has no drive that works`;
     }
     if (g.setOfBay(bay) || g.spareBays.includes(bay)) {
-      return `the drive in ${bayLabel(bay)} is a spare or in a set already`;
+      return `the drive in ${placeName(bay)} is a spare or in a set already`;
     }
     if (d.spec !== first?.spec || driveSpec(d.spec).mirror === true) {
       return 'the drives of a set must be of one model, and no RAID modules';
@@ -190,14 +191,14 @@ export function setSpareBay(this: Game, bay: string, on: boolean): Result<{ on: 
     return { ok: false, reason: `no drive bay "${bay}"` };
   }
   if (on && this.setOfBay(bay)) {
-    return { ok: false, reason: `the drive in ${bayLabel(bay)} is in a set` };
+    return { ok: false, reason: `the drive in ${placeName(bay)} is in a set` };
   }
   if (on && dev && (this.os?.deviceId === dev.id || heldOn(this, dev.id) > 0)) {
-    return { ok: false, reason: `the drive in ${bayLabel(bay)} holds data: a spare must be empty` };
+    return { ok: false, reason: `the drive in ${placeName(bay)} holds data: a spare must be empty` };
   }
   const user = this.driveSets.find((s) => s.port === bay);
   if (!on && user) {
-    return { ok: false, reason: `${bayLabel(bay)} is a spare bay while ${setLabel(user)} exists` };
+    return { ok: false, reason: `${placeName(bay)} is a spare bay while ${setLabel(user)} exists` };
   }
   this.spareBays = [...this.spareBays.filter((b) => b !== bay), ...(on ? [bay] : [])];
   if (on && dev) {

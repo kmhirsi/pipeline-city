@@ -48,6 +48,3 @@ export const volumeOf = (set: DriveSet): InstalledDevice => ({
 
 /** How many reads of clients a drive works on at once: one, or as many as the set's drives take. */
 export const readRateOf = (disk: Disk): number => (disk instanceof SetDisk ? disk.readRate : 1);
-
-/** "drive bay 3" for `drive-bay2`. */
-export const bayLabel = (bay: string): string => `drive bay ${Number(bay.slice('drive-bay'.length)) + 1}`;

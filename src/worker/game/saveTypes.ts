@@ -8,6 +8,7 @@ import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
+import type { SavedServer } from './persistServer';
 import type { PortTable } from '../../features/network/sim/ports';
 import type { Progress } from './saveProgress';
 import type { SavedSite } from './site/siteSave';
@@ -213,6 +214,8 @@ export interface SavedMachine extends Pick<SaveV6, MachineFields>, MachineInfo {
   spool: SavedKey[];
   /** Its own meter (Wh, all time): the bill takes the sum of all. */
   wh: number;
+  /** A server's drive sets, hot spares and the clock of its wear. Optional and additive, no version bump: absent means none, and a fresh clock. */
+  server?: SavedServer;
 }
 
 interface SavedFleet {
