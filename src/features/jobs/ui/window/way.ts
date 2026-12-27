@@ -30,6 +30,7 @@ export interface Way {
   run: Running[];
   /** Jobs whose result goes back to the client. */
   out: number;
+  /** Of the machines that are on. */
   freePlaces: number;
   /** An OS keeps a line of jobs. Without one the PC takes one key at a time. */
   hasLine: boolean;
@@ -104,7 +105,7 @@ export function wayOf(scope: Scope): Way {
     line: line.map((w) => w.type),
     run: work.filter((w) => w.at === 'run').map((w) => running(scope, w)),
     out: work.filter((w) => w.at === 'out').length,
-    freePlaces: machines.reduce((n, m) => n + m.freePlaces, 0),
+    freePlaces: machines.reduce((n, m) => n + (m.powered ? m.freePlaces : 0), 0),
     hasLine: scope.s.os !== null || scope.machines.length > 1,
     each,
     perMinute: machines.reduce((n, m) => n + m.incomePerMinute, 0),

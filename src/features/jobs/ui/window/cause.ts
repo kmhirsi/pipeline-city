@@ -97,15 +97,18 @@ function speedUp(a: Ask, head: string, say?: string): Cause {
 }
 
 const tooMany = (a: Ask): string => {
-  const n = seen(a).reduce((sum, m) => sum + m.atOnce, 0);
-  return n > 1 ? `${n} jobs at once are not enough.` : 'Jobs come faster than the CPU can run them.';
+  const n = seen(a).reduce((sum, m) => sum + (m.powered ? m.atOnce : 0), 0);
+  if (n < 2) {
+    return 'Jobs come faster than the CPU can run them.';
+  }
+  return a.w.freePlaces === 0 || a.w.run.length >= n ? `${n} jobs at once are not enough.` : FASTER.text;
 };
 
-/** Jobs that no machine can run: when they are half of the ones at the door, they are the news. */
+/** Jobs that no machine can run: when they are half of the ones at the door, or when the line has room for the others, they are the news. */
 function cannotRun(a: Ask): Cause | null {
   const all = [...a.s.net.offers, ...a.s.tray],
     stuck = all.filter((k) => !k.runnable);
-  if (stuck.length === 0 || stuck.length * 2 < all.length) {
+  if (stuck.length === 0 || (stuck.length * 2 < all.length && a.w.freePlaces === 0)) {
     return null;
   }
   const need = stuck[0]?.missing[0] ?? '',
@@ -193,18 +196,23 @@ function network({ s, w, only, machines }: Ask, head: string): Cause | null {
 const why = (m: MachineSummary): string | undefined =>
   m.warnings.find((x) => x.kind === 'power' || x.kind === 'post' || x.kind === 'fault')?.text;
 
-/** The machines that are shown do nothing: they are off or they stopped. */
+const runs = (m: MachineSummary): boolean => m.powered && why(m) === undefined;
+
+/** Every machine that is shown does nothing, or one of them does nothing and holds jobs: it is off or it stopped. */
 function stopped(a: Ask): Cause | null {
-  const list = seen(a);
-  if (list.length === 0 || list.some((m) => m.powered && why(m) === undefined)) {
+  const all = seen(a),
+    holds = all.filter((m) => !runs(m) && m.work.length > 0).toSorted((x, y) => y.work.length - x.work.length),
+    list = all.some((m) => runs(m)) ? holds.slice(0, 1) : all;
+  if (list.length === 0) {
     return null;
   }
   const [m] = list,
     name = list.length === 1 && m ? m.name : 'Every machine',
+    waits = all.length > 1 && list.length === 1 ? 'Its jobs wait until it is on.' : 'No job runs until it is on.',
     reason = list.map((x) => why(x)).find((x) => x !== undefined);
   return {
     head: `${name} is ${list.some((x) => x.powered) ? 'stopped' : 'off'}.`,
-    text: reason === undefined ? 'No job runs until it is on.' : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
+    text: reason === undefined ? waits : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
     label: 'Go to the machine',
     goal: { to: 'room' },
     machine: a.machines.length > 1 && m ? m.id : null,

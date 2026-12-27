@@ -36,6 +36,20 @@ describe('what holds the jobs up', () => {
     expect(cause(snap(), [off])).toBeNull();
   });
 
+  it('a machine that is off with jobs in its line is named, also when another one runs', () => {
+    const off = machineAccount({ id: 2, powered: false, work: [waits], freePlaces: 4 });
+    expect(cause(online({}), [machineAccount(), off])).toMatchObject({ head: 'PC 2 is off.', machine: 2 });
+    expect(cause(online({}), [machineAccount(), { ...off, work: [] }])?.head).not.toBe('PC 2 is off.');
+  });
+
+  it('says that the machines run too few jobs only while they are all taken', () => {
+    const s = online({ jobLog: [job({ start: 100, ran: 101 })] }),
+      free = machineAccount({ atOnce: 8, freePlaces: 4 }),
+      full = machineAccount({ id: 2, atOnce: 8 });
+    expect(cause(s, [free, full])?.text).toBe('A faster CPU makes each job shorter.');
+    expect(cause(s, [{ ...free, freePlaces: 0 }, full])?.text).toBe('16 jobs at once are not enough.');
+  });
+
   it('keys on the desk and an empty port: the player puts one in', () => {
     const s = snap({ tray: [key(), key({ id: 2 })] });
     expect(cause(s)).toMatchObject({
