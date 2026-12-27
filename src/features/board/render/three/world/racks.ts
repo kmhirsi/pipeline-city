@@ -134,11 +134,10 @@ export const blocksOf = ({ racks }: Held, room: NonNullable<Held['room']>): Held
   ...rackBlocks(racks.full !== null),
 ];
 
-/** What the room shows for these racks (the plain air conditioner of the light bake never shows: `aircon.ts` hangs the real one in its place). */
+/** What the room shows for these racks. */
 const shownOf = ({ half, full, behind }: Racks): backwallTypes.RacksShown => ({
   half: half !== null,
   full: full !== null,
-  cooler: false,
   behind,
 });
 

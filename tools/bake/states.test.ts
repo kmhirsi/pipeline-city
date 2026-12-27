@@ -24,7 +24,7 @@ test('gives each thing of the server racks its state, whichever shows now, and t
     states = (): (string | undefined)[] => exportRoom(room, []).meshes.map((m) => m.state);
   showRacks(sets, NO_RACKS);
   const was = states();
-  expect(was).toStrictEqual([undefined, 'none', 'racks', 'none', 'racks', 'racks', 'racks', undefined]);
-  showRacks(sets, { half: true, full: true, cooler: true });
+  expect(was).toStrictEqual([undefined, 'none', 'racks', 'none', 'racks', 'racks', undefined]);
+  showRacks(sets, { half: true, full: true });
   expect(states()).toStrictEqual(was);
 });

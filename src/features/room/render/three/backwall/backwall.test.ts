@@ -1,12 +1,12 @@
-import { Box3, Vector3 } from 'three';
+import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BESIDE, RACK, RACKS, mm, rackHeight } from '@/features/board/render/three/rack/plan';
 import { Rack } from '@/features/board/render/three/rack/rack';
-import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, WEST_X } from '../roomplan';
-import { coolerUnit } from './cooler';
+import { CEIL_Y, DESK_D, DOOR, EAST_X, FLOOR_Y, FRONT_Z, WEST_X } from '../roomplan';
 import { cableLadder } from './ladder';
 import { NO_RACKS, rackStates, setsOf, showRacks } from './backwall';
-import { BREAKERS, CABINET, COOLER, LADDER, MAT, PANEL, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
+import { conduit } from './conduit';
+import { BREAKERS, CABINET, COOLER, LADDER, MAT, OUTLET, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
 
 const east = RACK_PLACE.x + RACK_PLACE.half + RACK_SIDES.east;
 
@@ -33,9 +33,23 @@ describe("the full rack's place", () => {
     expect(BREAKERS.x).toBeGreaterThan(WEST_X);
   });
 
-  it('covers with its panel and its mat what the low cabinet had its shade on', () => {
-    expect(PANEL.x).toBeLessThan(CABINET.x);
-    expect(PANEL.x + PANEL.w).toBeGreaterThan(CABINET.x + CABINET.w);
+  it('leaves the door its whole swing, and a server the way out on its rails before the desk', () => {
+    expect(RACK_PLACE.x - RACK_PLACE.half - RACK_SIDES.west - WEST_X).toBeGreaterThan(2 * (DOOR.z1 - DOOR.z0));
+    // (a person stands there: 90 cm)
+    expect((RACK_PLACE.z - RACK_PLACE.d - RACK_REACH - DESK_D) / 187).toBeGreaterThan(90);
+  });
+
+  it('has its outlet whole on the plain wall, between the breaker panel and the rack', () => {
+    const plate = new Box3().setFromObject(conduit());
+    // (the wall looks the other way: its x runs west)
+    expect(-plate.min.x).toBeLessThan(RACK_PLACE.x - RACK_PLACE.half);
+    expect(OUTLET.x).toBeGreaterThan(BREAKERS.x + BREAKERS.w);
+    expect(plate.min.z).toBeGreaterThanOrEqual(0);
+  });
+
+  it('covers with its mat the floor that the low cabinet had its shade on', () => {
+    expect(MAT.x).toBeLessThan(CABINET.x);
+    expect(MAT.x + MAT.w).toBeGreaterThan(CABINET.x + CABINET.w);
     expect(MAT.z0).toBeLessThan(FRONT_Z - CABINET.z);
   });
 });
@@ -44,17 +58,17 @@ describe('what comes with the racks', () => {
   it('shows the drawers and the cabinet with no rack, and changes only what changes', () => {
     const s = rackStates();
     expect(showRacks(s, NO_RACKS)).toBe(true);
-    expect(setsOf(s).map((g) => g.visible)).toStrictEqual([true, false, true, false, false, false, true]);
+    expect(setsOf(s).map((g) => g.visible)).toStrictEqual([true, false, true, false, false, true]);
     expect(s.cut.visible).toBe(false);
     expect(showRacks(s, NO_RACKS)).toBe(false);
-    expect(showRacks(s, { half: true, full: false, cooler: false })).toBe(true);
+    expect(showRacks(s, { half: true, full: false })).toBe(true);
     expect([s.drawers.visible, s.legs.visible, s.cabinet.visible]).toStrictEqual([false, true, true]);
   });
 
   it('takes what hangs on the back wall out of the way of an eye behind it, and keeps the ladder and the mat', () => {
     const s = rackStates();
-    showRacks(s, { half: true, full: true, cooler: true, behind: true });
-    expect([s.board, s.cooler, s.wall, s.cabinet].some((g) => g.visible)).toBe(false);
+    showRacks(s, { half: true, full: true, behind: true });
+    expect([s.board, s.wall, s.cabinet].some((g) => g.visible)).toBe(false);
     expect([s.spot.visible, s.cut.visible]).toStrictEqual([true, true]);
   });
 
@@ -63,14 +77,6 @@ describe('what comes with the racks', () => {
     expect(at.max.y).toBeLessThanOrEqual(-CEIL_Y + 1);
     expect(at.max.z).toBeLessThan(FRONT_Z);
     expect(-LADDER.y).toBeGreaterThan(RACK_PLACE.h - FLOOR_Y);
-  });
-
-  it('hangs the air conditioner on the wall, over the floor and under the ceiling', () => {
-    const b = new Box3().setFromObject(coolerUnit()),
-      size = b.getSize(new Vector3());
-    expect(b.max.y).toBeLessThan(-CEIL_Y);
-    expect(b.min.y).toBeGreaterThan(0);
-    expect(size.z).toBeLessThan(6000);
   });
 });
 

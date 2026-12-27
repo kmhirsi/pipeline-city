@@ -40,7 +40,7 @@ const SPOT = `#include <lights_fragment_begin>
     RE_Direct(lampLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
     float lampIn = smoothstep(${(RACK_PLACE.z - IN).toFixed(1)}, ${RACK_PLACE.z.toFixed(1)}, (cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition).z);
     if (lampIn > 0.0) {
-      // (the wall and the panel under the lamp give its light back, so it comes to each height from nearer than the lamp)
+      // (the wall under the lamp gives its light back, so it comes to each height from nearer than the lamp)
       vec3 wallAt = ${vec3(WALL_LAMP.x, WALL_LAMP.y, WALL_LAMP.z)};
       wallAt.y = mix(wallAt.y, (cameraPosition + transpose(mat3(viewMatrix)) * geometryPosition).y, 0.5);
       lampTo = (viewMatrix * vec4(wallAt, 1.0)).xyz - geometryPosition;

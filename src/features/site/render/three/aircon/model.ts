@@ -44,9 +44,9 @@ function noShadow(o: threeTypes.Object3D, receives: boolean): void {
   });
 }
 
-/** The socket and the cord, which have the size of the machines' own parts: it undoes the unit's scale. */
+/** The socket and the cord, which have the size of the machines' own parts: it undoes the unit's scale. The plate is clear of the unit, on plain wall. */
 function socket(form: (typeof FORMS)[AirModel]): Group {
-  const g = outlet([(form.w / 2 + 95) * SCALE, 78 * SCALE], [(form.w / 2 - 34) * SCALE, 8 * SCALE, 32 * SCALE]);
+  const g = outlet([(form.w / 2 + 150) * SCALE, 78 * SCALE], [(form.w / 2 - 34) * SCALE, 8 * SCALE, 32 * SCALE]);
   g.scale.setScalar(1 / SCALE);
   return g;
 }
