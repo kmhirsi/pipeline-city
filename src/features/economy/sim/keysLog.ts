@@ -100,6 +100,9 @@ export function onCard(this: Game, k: Key): boolean {
 export function addLog(this: Game, opts: { k: Key; outcome: jobLogSim.JobOutcome; pay: number; late: boolean }): void {
   const { k, outcome, pay, late } = opts;
   const done = outcome === 'done';
+  if (done || outcome === 'expired' || outcome === 'declined') {
+    this.businessJob(k, { end: outcome, pay, late });
+  }
   this.jobLog.push({
     id: k.id,
     type: k.type,

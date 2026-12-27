@@ -53,6 +53,7 @@ function accrueHold(this: Game, c: contractsSim.Contract): void {
   }
   c.owed -= whole;
   c.earned += whole;
+  this.business.earn('data', whole);
   if (!this.sandbox) {
     this.money += whole;
   }
@@ -136,6 +137,7 @@ export function missRead(this: Game, c: contractsSim.Contract, hot: boolean): vo
   const fee = readFee(this.cfg, hot, c.levelPay);
   c.missed++;
   c.fees += fee;
+  this.business.earn('data', -fee);
   if (!this.sandbox) {
     this.money = Math.max(0, this.money - fee);
   }
@@ -146,6 +148,7 @@ type SettleOutcome = Extract<jobLogSim.JobOutcome, 'lost' | 'breached' | 'comple
 function applyCompleted(this: Game, c: contractsSim.Contract): number {
   const bonus = Math.round(c.earned * this.cfg.contracts.completeBonus);
   c.earned += bonus;
+  this.business.earn('data', bonus);
   if (!this.sandbox) {
     this.money += bonus;
   }
@@ -167,6 +170,7 @@ function applyFailed(this: Game, c: contractsSim.Contract, outcome: SettleOutcom
     breach: outcome === 'breached',
   });
   c.fees += penalty;
+  this.business.earn('data', -penalty);
   if (!this.sandbox) {
     this.money = Math.max(0, this.money - penalty);
   }

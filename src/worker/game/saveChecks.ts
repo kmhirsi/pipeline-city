@@ -1,5 +1,6 @@
 // Validation of a migrated save (untrusted input): one check per block. The order decides which error a bad save reports.
 
+import { checkBusiness } from '../../features/business/sim/businessSave';
 import { checkContracts } from './saveCheckContracts';
 import { checkDisks } from './saveCheckDisks';
 import { checkCounters, checkLastCompleted, checkLevels, checkSandbox, checkVideo } from './saveCheckGame';
@@ -25,4 +26,5 @@ export function checkSave(s: Readonly<Record<string, unknown>>): asserts s is Re
   checkDisks(s['disks'], board);
   checkContracts(s['contracts']);
   checkLastCompleted(s['lastCompleted']);
+  checkBusiness(s['business']);
 }

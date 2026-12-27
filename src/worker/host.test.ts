@@ -138,4 +138,20 @@ describe('host message handling', () => {
     expect(game.snapshot().os).toBeNull();
     expect(types(handleMessage(h, { type: 'uninstallOs' }))).toStrictEqual(['error', 'snapshot']); // none left
   });
+
+  it('the laptop messages set a price, run a campaign and stop it, or say why not', () => {
+    const h = newHost();
+    handleMessage(h, { type: 'init', seed: 1, sandbox: true });
+    const priced = snap(handleMessage(h, { type: 'setPrice', client: 'everyday', price: 'premium' })).business?.market;
+    expect(priced?.types.find((t) => t.id === 'everyday')?.price).toBe('premium');
+    const run = handleMessage(h, { type: 'promote', client: 'everyday', budget: 1, length: 0 });
+    const id = snap(run).business?.market?.campaigns[0]?.id;
+    assert.exists(id);
+    expect(snap(handleMessage(h, { type: 'stopPromotion', id })).business?.market?.campaigns[0]?.over).toBe(true);
+    expect(types(handleMessage(h, { type: 'stopPromotion', id }))).toStrictEqual(['error', 'snapshot']);
+    expect(types(handleMessage(h, { type: 'setPrice', client: 'nobody', price: 'cheap' }))).toStrictEqual([
+      'error',
+      'snapshot',
+    ]);
+  });
 });

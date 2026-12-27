@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { must } from '@/core/sim/must';
+import { Game } from '@/worker/game/game';
+import { BOUNDS, INTERNET_FEE, MINUTE, PRICES } from './config';
+import { NEUTRAL } from './market';
+
+const ticks = (g: Game, n: number): Game => {
+  for (let i = 0; i < n; i++) {
+    g.advanceBaseTick();
+  }
+  return g;
+};
+const at = (startLevel: number, startMoney = 5000, seed = 4): Game =>
+  new Game({ seed, preassembled: true, startLevel, economy: { startMoney } });
+
+/** A whole short game at level 6 with one campaign, as its save. */
+function play(): string {
+  const g = ticks(at(6), 300);
+  g.promote({ type: 'everyday', budget: 2, length: 0 });
+  return JSON.stringify(ticks(g, 900).toSave());
+}
+
+/** Where the arrivals' stream stands after some minutes, with or without a campaign. */
+function draws(campaign: boolean): number {
+  const g = new Game({ seed: 4, startLevel: 5, economy: { startMoney: 5000, baseDemandPerTick: 0 } });
+  g.progress.poweredOn = true;
+  ticks(g, 60);
+  if (campaign) {
+    g.promote({ type: 'web', budget: 3, length: 2 });
+  }
+  return ticks(g, 600).machine.prng.getState();
+}
+
+/** What an internet plan costs a minute. */
+const fee = (tier: number): number => must(INTERNET_FEE[tier], 'fee');
+
+describe('the business in a game', () => {
+  it('below level 4 it does nothing: no accounts, no draw, the arrivals as they were', () => {
+    const g = at(3);
+    const rng = g.business.rng.getState();
+    ticks(g, 4 * MINUTE);
+    expect(g.level).toBeLessThan(4);
+    expect(g.business.s.opened).toBeNull();
+    expect(g.snapshot().business).toBeNull();
+    expect(g.business.rng.getState()).toBe(rng);
+    expect(g.business.factors).toBe(NEUTRAL);
+  });
+
+  it('the accounts open at 4, the market at 5, the rivals at 6', () => {
+    const [four, five, six] = [4, 5, 6].map((l) => ticks(at(l), 20).snapshot().business);
+    expect(four?.accounts).toBeDefined();
+    expect(four?.market).toBeNull();
+    expect(five?.market?.rivals).toBe(false);
+    expect(five?.market?.types[0]?.rivals).toStrictEqual([]);
+    expect(six?.market?.rivals).toBe(true);
+  });
+
+  it('the sandbox has every screen open from the start, and its money stands still', () => {
+    const g = new Game({ seed: 1, sandbox: true, preassembled: true });
+    expect(g.snapshot().business?.market?.rivals).toBe(true);
+    const { money } = g;
+    expect(g.promote({ type: 'web', budget: 1, length: 1 }).ok).toBe(true);
+    ticks(g, 3 * MINUTE);
+    expect(g.money).toBe(money);
+    expect(g.business.s.campaigns[0]?.spent).toBeGreaterThan(0);
+  });
+
+  it('the same game twice is the same, business and all', () => {
+    expect(play()).toBe(play());
+  });
+
+  it('what the business does never moves the stream of the arrivals', () => {
+    expect(draws(true)).toBe(draws(false));
+  });
+
+  it('a price changes what a job of that type pays, and only that type', () => {
+    const g = ticks(at(5), 60);
+    expect(g.setPrice('data', 'premium').ok).toBe(true);
+    expect(g.business.pay('db')).toBe(PRICES.premium.pay);
+    expect(g.business.pay('cli')).toBe(1);
+    expect(g.setPrice('data', 'free').ok).toBe(false);
+    expect(g.setPrice('nobody', 'cheap').ok).toBe(false);
+  });
+
+  it('a type or a screen that is not open yet is refused with its level', () => {
+    expect(ticks(at(4), 20).setPrice('web', 'cheap')).toMatchObject({ reason: 'marketing opens at level 5' });
+    expect(ticks(at(5), 20).promote({ type: 'secure', budget: 0, length: 0 })).toMatchObject({
+      reason: 'these clients come from level 9',
+    });
+  });
+
+  it('a campaign takes its budget from the money and brings more requests of its type', () => {
+    const g = ticks(at(5), 60);
+    const { money } = g;
+    const before = g.business.weight('cli');
+    g.promote({ type: 'everyday', budget: 3, length: 1 });
+    ticks(g, 10 * MINUTE);
+    expect(g.snapshot().business?.market?.campaigns[0]?.spent).toBeGreaterThan(0);
+    expect(g.business.weight('cli')).toBeGreaterThan(before * 1.3);
+    expect(g.business.demand).toBeLessThanOrEqual(BOUNDS.demand[1]);
+    expect(money).toBeGreaterThan(0);
+  });
+
+  it('with no money the campaigns stop and the money never goes under zero', () => {
+    const g = new Game({
+      seed: 4,
+      preassembled: true,
+      startLevel: 5,
+      economy: { startMoney: 20, baseDemandPerTick: 0, startQueue: [] },
+    });
+    ticks(g, 60);
+    expect(g.promote({ type: 'everyday', budget: 0, length: 2 }).ok).toBe(true);
+    ticks(g, 60 * MINUTE);
+    expect(g.money).toBeGreaterThanOrEqual(0);
+    expect(g.business.s.campaigns.every((c) => c.over)).toBe(true);
+  });
+
+  it('the internet plan costs its fee a minute from level 4', () => {
+    const g = new Game({
+      seed: 4,
+      preassembled: true,
+      startLevel: 4,
+      economy: { startMoney: 500, baseDemandPerTick: 0, startQueue: [] },
+    });
+    g.ispTier = 2;
+    ticks(g, 10 * MINUTE + 5);
+    expect(500 - g.money).toBeGreaterThanOrEqual(fee(2) * 10 - 1);
+    expect(500 - g.money).toBeLessThanOrEqual(fee(2) * 10 + 1);
+    expect(g.snapshot().business?.accounts.costs.internet).toBeCloseTo(fee(2), 6);
+  });
+
+  it('a job that expires costs reputation with its type of client', () => {
+    const g = ticks(at(5), 60);
+    const { rep } = g.business.s.types.data;
+    g.enqueue({ template: 'db.index', cls: 'db' });
+    ticks(g, 12 * MINUTE);
+    expect(g.business.s.types.data.rep).toBeLessThan(rep);
+  });
+});

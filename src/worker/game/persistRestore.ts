@@ -245,6 +245,7 @@ export function restoreSave(this: Game, s: saveFormat.Save): void {
   restoreHistory(this, s);
   restoreLevel(this, s);
   restoreBill(this, s);
+  this.businessRestore(s.business);
   restoreNet(this, s);
   restoreVideo(this, s);
   this.log = [];

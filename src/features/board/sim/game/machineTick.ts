@@ -125,4 +125,5 @@ export function advanceBaseTick(this: Game): void {
   }
   this.netTick();
   this.syncRates(true);
+  this.businessTick(busy);
 }

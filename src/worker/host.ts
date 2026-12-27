@@ -103,6 +103,9 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setSpoolDrive: (g, msg) => refusable(g, 'setSpoolDrive', g.setSpoolDrive(msg.deviceId, msg.on)),
   acceptContract: (g, msg) => refusable(g, 'acceptContract', g.acceptContract(msg.offerId, msg.deviceId)),
   ignoreContract: (g, msg) => refusable(g, 'ignoreContract', g.ignoreContract(msg.offerId)),
+  setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
+  promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
+  stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
   powerCycle: (g) => {
     g.powerCycle();
     return [{ type: 'snapshot', snapshot: g.snapshot() }];

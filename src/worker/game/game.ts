@@ -24,6 +24,7 @@
 //   memory     RAM map and regions, page tracking, bit flips, faults, the health panel
 //   network    link state, transfers, the NIC feed into the kernel, the network snapshot
 //   cloud      cloud-storage contracts: offers, accept and ignore, the hold, the reads, the end (model in contracts.ts)
+//   business   the market, campaigns, prices and the accounts: hooks to the `Business` object (features/business)
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
 
@@ -39,6 +40,8 @@ import { Nic } from '../../features/network/sim/nic';
 import { GameState } from './gameState';
 import * as pchChip from '../../features/board/sim/pch';
 import * as bill from '../../features/economy/sim/bill';
+import { Business } from '../../features/business/sim/business';
+import * as businessGame from '../../features/business/sim/businessGame';
 import * as clients from '../../features/economy/sim/clients';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as hardware from '../../features/board/sim/game/hardware';
@@ -92,7 +95,8 @@ type Features = typeof parts &
   typeof network &
   typeof snapshot &
   typeof persist &
-  typeof cloud;
+  typeof cloud &
+  typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
 
@@ -164,6 +168,8 @@ export class Game extends GameState {
   viewCore = 0;
   readonly offersQ: NetworkSource<gameInternal.Key>;
   readonly seed: number;
+  /** The business side: the market, the campaigns and the accounts, in one object with its own random stream (features/business/BUSINESS.md). */
+  readonly business = new Business(() => this.seed);
 
   constructor(opts: GameOptions) {
     super();
@@ -311,4 +317,5 @@ Object.assign(
   snapshot,
   persist,
   cloud,
+  businessGame,
 );

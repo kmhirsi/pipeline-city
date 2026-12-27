@@ -128,7 +128,7 @@ export function deliver(this: Game, key: Key, how: string): number {
     work: key.work * key.payMul,
     turnaround,
     late: sla === null && late,
-    levelPay: levelPayMul(this.level),
+    levelPay: levelPayMul(this.level) * this.business.pay(key.cls ?? ''),
   });
   const pay =
     sla === null

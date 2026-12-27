@@ -1,6 +1,7 @@
 // The shapes of a save, current and old. save.ts re-exports the ones other files use.
 
 import type * as boardSim from '../../features/board/sim';
+import type { SavedBusiness } from '../../features/business/sim/types';
 import type * as contractBook from '../../features/economy/sim/contracts';
 import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
@@ -189,6 +190,8 @@ export interface SaveV6 {
   };
   /** The energy meter and the power bill (docs/GAME.md "The power bill"). Optional and additive, no version bump: absent means a fresh meter and no bill yet. */
   bill?: SavedBill;
+  /** The business side: the market, the campaigns, the accounts and the stream that draws the news (features/business/BUSINESS.md "The save"). Optional and additive, no version bump: absent means a market that opens fresh. */
+  business?: SavedBusiness;
 }
 
 export type Save = SaveV6;

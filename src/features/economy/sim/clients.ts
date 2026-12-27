@@ -38,6 +38,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
     this.dropped++;
     // The client takes the key back: that counts against the turnaround average, so it costs reputation.
     this.countTurnaround('full', { ticks: this.cfg.giveUpTurnaround * this.patience() });
+    this.businessJob({ cls: cls ?? 'cli', arrival: this.baseTick, deadline: this.baseTick }, { end: 'full' });
     this.note('drop', net ? 'offer list full: a client gave up' : 'tray full: a client gave up');
     return false;
   }
@@ -78,15 +79,11 @@ export function arrivals(this: Game): void {
       const m = pickTemplate({ mix: this.cfg.mix, ramBytes: this.installedRamBytes(), r, tick: this.baseTick });
       this.enqueue({ template: m.template, scale: m.scale, net: toNet });
     } else {
-      // The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link).
-      const mix = levelsSim
-        .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
-        .filter(
-          ([c]) =>
-            (c.id !== 'web' || (this.ispTier > 0 && !fallback)) &&
-            !this.sandboxOff.has(c.id) &&
-            !classBlocked(c, this.level, this.sandboxKindsOff),
-        );
+      // The market (features/business) gives each type of client its weight: 1 in a neutral market.
+      const mix = this.arrivalMix().map(([c, w]): [levelsSim.JobClassDef, number] => [
+        c,
+        w * this.business.weight(c.id),
+      ]);
       if (mix.length === 0) {
         return; // the sandbox switched off every class (or every kind of them) of this level
       }
@@ -96,9 +93,22 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** Key arrivals per tick now: the base rate times the level's demand multiplier times the reputation. */
+/** The classes that can arrive now and their weights, before the market. The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link). */
+export function arrivalMix(this: Game): [levelsSim.JobClassDef, number][] {
+  const fallback = this.usbFallback();
+  return levelsSim
+    .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
+    .filter(
+      ([c]) =>
+        (c.id !== 'web' || (this.ispTier > 0 && !fallback)) &&
+        !this.sandboxOff.has(c.id) &&
+        !classBlocked(c, this.level, this.sandboxKindsOff),
+    );
+}
+
+/** Key arrivals per tick now: the base rate times the level's demand multiplier, the reputation and the market's factor (1 in a neutral market). */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation(), levelsSim.levelDemandMul(this.level));
+  return demandRate(this.cfg, this.reputation(), levelsSim.levelDemandMul(this.level)) * this.business.demand;
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
@@ -252,7 +262,7 @@ export function estimate(this: Game, k: Key): number {
     work: k.work * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
-    levelPay: levelsSim.levelPayMul(this.level),
+    levelPay: levelsSim.levelPayMul(this.level) * this.business.pay(k.cls ?? ''),
   });
   const sla = this.slaOf(k);
   if (sla === null || !this.progress.poweredOn) {

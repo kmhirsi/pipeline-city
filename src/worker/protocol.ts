@@ -62,6 +62,10 @@ export type ToSim =
   /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts"); `deviceId` picks the drive, else the slowest that qualifies. Ignoring just removes the offer. */
   | { type: 'acceptContract'; offerId: number; deviceId?: string | undefined }
   | { type: 'ignoreContract'; offerId: number }
+  /** The laptop (features/business): the price for a type of client, a campaign for it (which of the budgets and lengths on offer; one that runs is changed), and its end. */
+  | { type: 'setPrice'; client: string; price: string }
+  | { type: 'promote'; client: string; budget: number; length: number }
+  | { type: 'stopPromotion'; id: number }
   | { type: 'requestSave' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }
