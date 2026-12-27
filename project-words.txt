@@ -450,6 +450,8 @@ fujin
 funct
 fxaa
 gamelink
+gameload
+gamewait
 gapw
 gbase
 gchip

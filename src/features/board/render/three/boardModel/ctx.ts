@@ -36,7 +36,8 @@ export interface BoardCtx {
 
 export type BoardInput = Pick<BoardCtx, 'art' | 'T' | 'tier' | 'filled'>;
 
-export function boardCtx({ art, T, tier, filled }: BoardInput): BoardCtx {
+/** A `yield` between the two drawings. */
+export function* boardCtxSteps({ art, T, tier, filled }: BoardInput): Generator<void, BoardCtx> {
   const g = new Group(),
     small = new Group(),
     sk = skinOf(tier),
@@ -48,14 +49,15 @@ export function boardCtx({ art, T, tier, filled }: BoardInput): BoardCtx {
     chip = mat(0x13_15_18, { roughness: 0.5 });
   // the drawing, and its far picture for the coarsest level (each lane a wider band: a thin trace would be lost); the drawers report the solids
   const draw = art.baker(
-      () =>
-        buildBoard(T, tier, {
-          solid: (x) => {
-            solids.push(x);
-          },
-        }).root,
-    ),
-    far = art.baker(() => buildBoard(T, tier, { far: true }).root);
-  const up = art.raise(draw);
+    () =>
+      buildBoard(T, tier, {
+        solid: (x) => {
+          solids.push(x);
+        },
+      }).root,
+  );
+  yield;
+  const far = art.baker(() => buildBoard(T, tier, { far: true }).root),
+    up = art.raise(draw);
   return { art, T, tier, g, small, sk, solids, sockets, lights, filled, slot, socket, chip, draw, far, up };
 }

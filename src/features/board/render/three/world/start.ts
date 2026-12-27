@@ -1,11 +1,10 @@
 // The 3D world's start (board3d.ts): the renderer on the page, the light maps loading, the debug overlay behind its flag, the stage and the live layers.
-import { bootStage } from '@/app/boot';
+import { bootStage, nextPaint } from '@/app/boot';
 import { whenDebug } from '@/app/debugflag';
 import { readTheme } from '@/core/render/theme';
 import { loadBaked } from '@/core/render/three/baked';
 import { createRenderContext } from '@/core/render/three/init';
 import { cityLayers, cityMesh, preloadRoomBake } from '@/features/room/render/three/room3d';
-import { nextPaint } from './consts';
 import { newHeld } from './held';
 import { openCore } from './live';
 import { createStage } from './stage';

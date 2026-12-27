@@ -8,11 +8,12 @@
 import type { Group } from 'three';
 import type * as threeTypes from 'three';
 import type { Theme } from '@/core/render/theme';
+import { whole } from '@/core/render/three/steps';
 import { BOARD_TIERS } from '../../sim/specs';
 import { GEO } from '../layout/layout';
 import type * as artset3dTypes from './artset3d';
 import type * as boardhw3dTypes from './boardhw3d';
-import { boardCtx } from './boardModel/ctx';
+import { boardCtxSteps } from './boardModel/ctx';
 import { addFittings, addIo } from './boardModel/fittings';
 import { addPcb } from './boardModel/pcb';
 import { addRegulators } from './boardModel/regulators';
@@ -42,21 +43,35 @@ export interface Board3D {
   phy: phychip3dTypes.PhyChip | null;
 }
 
+/** What the board's model reads besides its art, its theme and its tier. */
+interface BoardOpts {
+  filled?: ReadonlySet<string>;
+  feat?: boardhw3dTypes.IoFeatures;
+}
+
 /**
  * The board of this tier, as a running board shows it (its lights lit), its art from `art`. `filled`: the slots with a part in (a memory socket's
  * latches close, the CPU socket's pins hide under the package). `feat`: the rear I/O's ports (the tier's by default).
  */
 // oxlint-disable-next-line eslint/max-params -- a positional signature that boardmodel3d.test.ts and machine/board.ts call
-export function boardModel(
+export function boardModel(art: artset3dTypes.ArtSet, T: Theme, tier = GEO.tier, o: BoardOpts = {}): Board3D {
+  return whole(boardModelSteps(art, T, tier, o));
+}
+
+/** `boardModel` a step at a time: its two drawings (0.1 s each), then its parts. */
+// oxlint-disable-next-line eslint/max-params -- `boardModel`'s own signature
+export function* boardModelSteps(
   art: artset3dTypes.ArtSet,
   T: Theme,
-  tier = GEO.tier,
-  o: { filled?: ReadonlySet<string>; feat?: boardhw3dTypes.IoFeatures } = {},
-): Board3D {
-  const c = boardCtx({ art, T, tier, filled: o.filled ?? new Set<string>() });
+  tier: number,
+  o: BoardOpts,
+): Generator<void, Board3D> {
+  const c = yield* boardCtxSteps({ art, T, tier, filled: o.filled ?? new Set<string>() });
+  yield;
   addPcb(c);
   const feat = o.feat ?? BOARD_TIERS[tier]?.features ?? { ethernetMbps: 0, usbPorts: 1, displayPorts: 1 },
     shield = addIo(c, feat);
+  yield;
   addSockets(c);
   addFittings(c);
   addRegulators(c);

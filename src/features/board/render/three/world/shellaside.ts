@@ -32,7 +32,10 @@ const BUDGET = 12;
 const SHADING = 'Shading the corners';
 
 /** The build `b` for the snapshot `s`: the new tiers' layout in its slices (`enter`), the shown machine's between them (`back`). `B`: what is built, a swap of the shell or a whole PC (`pcbuild.ts`). */
-export class Aside<B extends { state: ShellBuild['state'] | ComingPc['state'] } = ShellBuild> {
+export class Aside<
+  B extends { state: ShellBuild['state'] | ComingPc['state'] } = ShellBuild,
+  S extends Snapshot | null = Snapshot | null,
+> {
   /** The layout that stands between the slices, in a slice; null between them. */
   private was: { tier: number; caseTier: number } | null = null;
   private readonly at: ReturnType<typeof roomAt>;
@@ -41,7 +44,7 @@ export class Aside<B extends { state: ShellBuild['state'] | ComingPc['state'] } 
   constructor(
     private readonly c: Core,
     readonly b: B,
-    readonly s: Snapshot,
+    readonly s: S,
   ) {
     this.at = roomAt(s);
   }

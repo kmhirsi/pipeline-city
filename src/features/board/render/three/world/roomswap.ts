@@ -111,11 +111,11 @@ export function tell(c: Core, s: ReturnType<typeof buildTypes.current>, room: Ro
   atDesk(c.held, () => room?.setKeys(s?.tray ?? [], s?.plugged ?? null, spotOf(c.held)));
 }
 
-/** The room for the tiers `at`: the one that stands, the one built beside it (`shell`), or one built now. */
-export function roomFor(c: Core, at: At, from: { made: Made | null; shell: shellmoveTypes.Shell }): Room3D {
+/** The room for the tiers `at`: the one that stands, the one built beside it (`build`), or one built now. */
+export function roomFor(c: Core, at: At, from: { made: Made | null; build: shellmoveTypes.ShellBuild | null }): Room3D {
   const { held } = c;
-  if (from.shell?.build) {
-    takeBuild(c, from.shell.build, at);
+  if (from.build) {
+    takeBuild(c, from.build, at);
   }
   if (at.key !== held.at?.key) {
     toTiers(c, at);

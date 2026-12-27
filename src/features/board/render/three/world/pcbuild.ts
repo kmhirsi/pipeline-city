@@ -43,7 +43,7 @@ export function dropComing(c: Core): void {
 }
 
 /** The PC `id` for the snapshot `s`, its machine built in slices. Its pair of lights stays out: the PC in focus has the room's (`pclamps.ts`). */
-async function makePc(c: Core, aside: Aside<ComingPc>): Promise<void> {
+async function makePc(c: Core, aside: Aside<ComingPc, pcsTypes.StillPc['s']>): Promise<void> {
   const { b, s, slices } = aside,
     { stage, held } = c,
     chips = new Chips3D();
@@ -76,7 +76,7 @@ async function makePc(c: Core, aside: Aside<ComingPc>): Promise<void> {
   }
 }
 
-async function run(c: Core, aside: Aside<ComingPc>): Promise<void> {
+async function run(c: Core, aside: Aside<ComingPc, pcsTypes.StillPc['s']>): Promise<void> {
   const { b } = aside;
   try {
     await makePc(c, aside);
