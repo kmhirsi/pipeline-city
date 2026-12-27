@@ -1,0 +1,57 @@
+# The middle of the game: decisions
+
+Minutes 25 to 65 at 1x are levels 5 to 9. The player has a good PC and waits for money. This file says which decisions he has there, and which we add. The numbers of the income, the prices and the wear are not here (`src/features/economy/GAME.md`).
+
+## The decisions before
+
+| Decision                        | Strength | Why                                                                                     |
+| ------------------------------- | -------- | --------------------------------------------------------------------------------------- |
+| Which part to buy next          | strong   | but one or two buys each 10 minutes; between them he waits                              |
+| CPU branch, helper slot         | strong   | chosen once, then settled                                                               |
+| Prices and campaigns, by client | strong   | worth 31 to 55 % to a specialist, but set once and left                                 |
+| Network plan, router, card      | strong   | one answer: buy it                                                                      |
+| News, other workshops           | weak     | it tells, but few things answer it                                                      |
+| Overclock                       | weak     | 13 to 20 % faster on work that the CPU limits, but nothing asked for speed; only a risk |
+| Overlays: heat, power, speed    | weak     | they show causes, and there is no reason to look while all is well                      |
+| Decline a job                   | weak     | a reflex                                                                                |
+| Storage contracts               | none yet | on offer from level 4, but they need the OS of level 8                                  |
+
+So nothing asks for a **kind** of work, or for **speed**. The parts differ in exactly that, and the player has no reason to use it.
+
+## Built: client orders
+
+From level 5 to 13, two offers stand in the job log for 7.5 minutes. The player takes one, or none. The jobs come beside those of the other clients and pay as usual. The order adds a bonus and a better name with that type of client.
+
+| Order     | The client wants                                        | For                             | Against                                                                                             |
+| --------- | ------------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Batch** | many jobs of one kind in 20 to 30 minutes of the laptop | the bonus, and an idle PC works | other clients wait longer, so the reputation falls; ask them more, or stop a campaign, to make room |
+| **Rush**  | 8 to 12 jobs, each of which must _run_ in a time        | a larger bonus                  | the usual PC is just too slow: it takes the right part for that work. A slow job pays half          |
+
+- **What the player sees.** A card with the count, the time, the limit and the bonus, and his own last run of that kind with what held it up ("Your last ran 47s: Memory-bound"). That line sends him to the overlays, the clocks and the shop. A running order shows its bar, and warns when it falls behind.
+- **How he meets it.** One toast, once, with a button that opens the job log. A player who took an order also reads of new offers and of how an order ended.
+- **Real behaviour it uses.** Work that memory limits does not run faster with a higher clock. A coprocessor halves the maths. Two programs at a time finish more jobs, but each one runs longer: throughput against latency.
+- **No punishment.** An offer that is ignored, missed or stopped costs nothing. Without orders the game is the same, tick for tick.
+- **Code.** `src/features/economy/sim/orders/` (all numbers in `config.ts`), cards in `src/features/economy/ui/progress/OrderCards.tsx`. The save: `src/worker/SAVE.md`, "Client orders".
+
+## What it is worth
+
+Measured on the usual PC of each level (`src/features/business/sim/testkit.ts`), 90 minutes of the laptop, seeds 1 and 2. Dollars a minute; "asks more" is a premium for all other clients while the order runs. The batch bonus was 0.4 in this run; it is 0.3 now, so the gains are a little smaller.
+
+| Level | No order | Every batch | Every batch, asks more |
+| ----- | -------- | ----------- | ---------------------- |
+| 5     | 134      | 168, 4 of 6 | 191, 6 of 6            |
+| 6     | 392      | 426, 1 of 5 | 548, 6 of 6            |
+| 8     | 455      | 719, 5 of 6 | 815, 6 of 6            |
+| 9     | 538      | 688, 5 of 6 | 802, 6 of 6            |
+
+- A batch on a full PC (level 6) is missed by a few jobs, unless the player makes room for it. On a PC with time left (level 8) it fills that time.
+- A rush that the PC is too slow for costs money (level 6: 327 against 392), because the slow jobs take the time of others. The first limits could not be reached for work that memory limits, so each kind has its own limit now (`RUSH_LIMITS`): the usual PC is just too slow, and one part is fast enough.
+- The helper slot is the choice of a rush. The coprocessor halves loan plans and orbits (level 6: 28 to 15 ticks). The cache module takes a tenth off the index and the pointer chase (33 to 31, 53 to 49). The slot holds one of them.
+- The board of level 9 has no helper slot. There a faster CPU or an overclock with good cooling must do it. **Not measured.**
+
+## Ideas for the owner (not built)
+
+1. **The repair bench.** A client brings a PC that does not work well: too hot, too little power, the wrong memory. The player finds the cause with the overlays and changes one part. _Choice_: take the time to look, or guess and pay for a part that was good. _Hardware_: the faults that the game already simulates. _Cost_: large, because it needs a new screen; a mock comes first.
+2. **Day and night power.** A tariff with cheap nights. _Choice_: keep the flat price, or take the tariff and move heavy work and the overclock to the night. _Player sees_: the price of now beside the watts. _Cost_: small in the sim, but the bill is small in the middle of the game, so it is worth more with the servers.
+3. **The uptime promise.** A client pays well for a service that stays up for an hour. _Choice_: the money, or the freedom to power off and build. A second PC gives both. _Cost_: medium; the web class has the parts of it.
+4. **The bench record.** The almanac keeps the best run of each kind; a client of that kind pays more to the workshop that holds a good one. _Choice_: tune the PC for one record, or keep it cool and quiet. _Cost_: small.

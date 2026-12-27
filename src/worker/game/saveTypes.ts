@@ -4,6 +4,7 @@
 import type * as boardSim from '../../features/board/sim';
 import type { SavedBusiness } from '../../features/business/sim/types';
 import type * as contractBook from '../../features/economy/sim/contracts';
+import type { OrderBook } from '../../features/economy/sim/orders/book';
 import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
@@ -186,6 +187,8 @@ export interface SaveV6 {
   disks?: SavedDisk[];
   /** Cloud-storage contracts: the open offers, the running contracts and the stream that rolls offers (docs/JOBS.md "Contracts"). Optional and additive, no version bump. */
   contracts?: SavedContracts;
+  /** Client orders: the one that runs and the last that ended (docs/MID_GAME.md). Optional and additive, no version bump: absent means none was ever taken. */
+  orders?: OrderBook;
   /** The OS menu settings: most queue slots wanted and the drives that hold no spool (docs/OS.md "OS menu"). Optional and additive, no version bump: absent means automatic. */
   osConfig?: {
     spoolSlots?: number;

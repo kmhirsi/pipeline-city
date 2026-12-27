@@ -55,7 +55,7 @@ export function tradeTick(this: Game): void {
 export function tradeJob(
   this: Game,
   k: Pick<Key, 'cls' | 'arrival' | 'deadline'> & Partial<Pick<Key, 'retired'>>,
-  how: { end: JobEnd['end']; pay?: number; late?: boolean },
+  how: { end: JobEnd['end']; pay?: number; late?: boolean; price?: number },
 ): void {
   if (k.retired === true && how.end !== 'done') {
     return; // its client went online: nobody is let down
@@ -64,7 +64,7 @@ export function tradeJob(
   const pay = how.pay ?? 0;
   const limit = Math.max(1, k.deadline - k.arrival);
   const used = (this.baseTick - k.arrival) / limit;
-  this.trade.jobEnded({ cls, end: how.end, used, late: how.late ?? false, pay, base: pay / this.trade.pay(cls) });
+  this.trade.jobEnded({ cls, end: how.end, used, late: how.late ?? false, pay, base: pay / (how.price ?? 1) });
 }
 
 /** A part was bought, or sold (a negative price). */

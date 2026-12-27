@@ -1,12 +1,13 @@
 // The Contracts section of the job log (docs/JOBS.md "Contracts"): cloud-storage offers to accept or ignore, the contracts running, and the last
-// ones that ended. Offers are opt-in: nothing is sent to the tray or the network queue, and an ignored offer costs nothing.
+// ones that ended, with the client orders beside them (OrderCards.tsx). Offers are opt-in: nothing is sent to the tray or the network queue, and an ignored offer costs nothing.
 import { signal } from '@preact/signals';
 import type { JSX } from 'preact';
 import { acceptContract, ignoreContract } from '@/app/store';
-import type { ContractOfferSnap, ContractSnap, ContractsSnap } from '@/worker/game/types';
+import type { ContractOfferSnap, ContractSnap, Snapshot } from '@/worker/game/types';
 import type { JobLogEntry } from '@/features/jobs/sim/joblog';
 import { Icon } from '@/core/ui/kit/Icons';
 import * as contractUi from './contractui';
+import { EndedOrders, OrderCards } from './OrderCards';
 
 /** The drive picked on each offer card, when the player chose one (offer id -> device id). */
 const chosen = signal<Record<number, string>>({});
@@ -135,28 +136,26 @@ function FinishedList({ finished }: { finished: JobLogEntry[] }) {
   );
 }
 
-export function ContractsSection({
-  contracts,
-  finished,
-}: {
-  contracts: ContractsSnap;
-  finished: JobLogEntry[];
-}): JSX.Element | null {
-  if (!contracts.open && contracts.active.length === 0 && finished.length === 0) {
+export function ContractsSection({ s, finished }: { s: Snapshot; finished: JobLogEntry[] }): JSX.Element | null {
+  const { contracts, orders } = s;
+  if (!contracts || (!contracts.open && contracts.active.length === 0 && finished.length === 0 && !orders)) {
     return null;
   }
+  const running = contracts.active.length + (orders?.active ? 1 : 0);
+  const onOffer = contracts.offers.length + (orders?.offers.length ?? 0);
   return (
     <section class="jl-contracts" aria-label="Contracts">
       <h4>
-        <Icon name="disk" size={12} /> Contracts <span class="chip">{contracts.active.length} running</span>
-        <span class="chip">{contracts.offers.length} on offer</span>
+        <Icon name="disk" size={12} /> Contracts <span class="chip">{running} running</span>
+        <span class="chip">{onOffer} on offer</span>
       </h4>
-      {contracts.offers.length === 0 && contracts.active.length === 0 && (
+      {onOffer === 0 && running === 0 && (
         <p class="mute jl-more">
           No offers right now. Clients with data to store ask from time to time; ignoring them costs nothing.
         </p>
       )}
       <div class="jc-grid">
+        {orders && <OrderCards orders={orders} s={s} />}
         {contracts.offers.map((o) => (
           <OfferCard key={o.id} o={o} />
         ))}
@@ -164,6 +163,7 @@ export function ContractsSection({
           <ActiveCard key={c.id} c={c} />
         ))}
       </div>
+      {orders && orders.ended.length > 0 && <EndedOrders ended={orders.ended} />}
       {finished.length > 0 && <FinishedList finished={finished} />}
     </section>
   );

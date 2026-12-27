@@ -14,6 +14,7 @@ export function tickBusiness(biz: Business): void {
   first.arrivals();
   first.expireKeys();
   first.contractTick();
+  first.orderTick();
   // The machines, in the order they were bought.
   for (const g of machines) {
     biz.running = g;

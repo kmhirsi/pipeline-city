@@ -999,6 +999,7 @@ osrows
 ossnap
 osspool
 ostabs
+orderui
 ostra
 osui
 osviews

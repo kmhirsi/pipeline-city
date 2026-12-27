@@ -307,6 +307,7 @@ Shown once each as a small dismissible toast, remembered in `localStorage['pipel
 | `spoolFull`   | the OS spool is full while the link is `link-up` or `saturated`                                                                                                                    |
 | `linkDown`    | `net.state === 'down'` after the link was up once (`usbFallback.state` is not `off`), not the boot-time "the OS is starting"                                                       |
 | `saturated`   | `net.state === 'saturated'`: every client or spool slot is busy                                                                                                                    |
+| `order`       | client orders are on offer and the player never took one (good news: a tick, no warning sound, and a button that opens the job log)                                                |
 
 ## Network UI (`netui.ts`, `netdesc.ts`; src/features/network/NETWORK.md)
 

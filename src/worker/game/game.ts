@@ -27,6 +27,7 @@
 //   memory     RAM map and regions, page tracking, bit flips, faults, the health panel
 //   network    link state, transfers, the NIC feed into the kernel, the network snapshot
 //   cloud      cloud-storage contracts: offers, accept and ignore, the hold, the reads, the end (model in contracts.ts)
+//   orders     client orders: a batch or a rush of jobs with a bonus, one at a time
 //   business   the market, campaigns, prices and the accounts: hooks to the `Trade` object that the business holds (features/business)
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
@@ -50,6 +51,7 @@ import type * as economyRules from '../../features/economy/sim/economy';
 import * as hardware from '../../features/board/sim/game/hardware';
 import * as gameInternal from './internal';
 import * as cloud from '../../features/economy/sim/cloud';
+import * as orders from '../../features/economy/sim/orders/orders';
 import * as keys from '../../features/economy/sim/keys';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
@@ -114,6 +116,7 @@ type Features = typeof parts &
   typeof summary &
   typeof rackGame &
   typeof cloud &
+  typeof orders &
   typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
@@ -372,5 +375,6 @@ Object.assign(
   summary,
   rackGame,
   cloud,
+  orders,
   businessGame,
 );

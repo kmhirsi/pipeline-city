@@ -248,7 +248,7 @@ export function estimate(this: Game, k: Key): number {
     ticks: jobTicks(k) * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
-    levelPay: levelsSim.levelPayMul(this.level) * this.trade.pay(k.cls ?? ''),
+    levelPay: levelsSim.levelPayMul(this.level) * this.priceOf(k),
   });
   const sla = this.slaOf(k);
   if (sla === null || !this.progress.poweredOn) {

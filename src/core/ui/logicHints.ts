@@ -13,6 +13,10 @@ export interface Hint {
   machine?: number;
   /** It speaks of the power or the air of the room: the toast can open the Room power window. */
   room?: true;
+  /** It speaks of the job log: the toast can open it. */
+  jobs?: true;
+  /** Good news: it comes with a tick and without the warning sound. */
+  good?: true;
 }
 
 export const HINTS: Record<string, Hint> = {
@@ -54,6 +58,12 @@ export const HINTS: Record<string, Hint> = {
     id: 'saturated',
     text: 'The link is saturated. More bandwidth will not help: a faster CPU, bigger OS or bigger router will.',
   },
+  order: {
+    id: 'order',
+    text: 'Two clients have an order with a bonus. Take one or let them go: they are in the job log.',
+    jobs: true,
+    good: true,
+  },
 };
 
 /** Hint ids triggered by this snapshot (ignores whether they were already shown). */
@@ -76,7 +86,9 @@ export function triggeredHints(s: Snapshot): string[] {
   }
   // (what the alerts of the machine say too: one test for both)
   const faults = (['trip', 'brownout', 'looseFan', 'keyIgnored', 'osFull'] as const).filter((id) => RUN_FAULTS[id](s));
-  return [...out, ...faults, ...netHints(s)];
+  // (only for a player who never took one: the others read of new offers in a toast of their own)
+  const order = s.orders && !s.orders.known && s.orders.offers.length > 0 ? ['order'] : [];
+  return [...out, ...faults, ...netHints(s), ...order];
 }
 
 /** The network hints (docs/NETWORK.md): what the link does to the keys, the port, the spool and the line itself. */
