@@ -3,11 +3,12 @@ import { Vector3 } from 'three';
 import { key as keySnap } from '@/core/ui/testdata';
 import { DESK_Y } from '@/features/board/render/layout/layout';
 import { makeHeap } from './heap';
+import { lookOf } from '../usbkey/kinds';
 import { deskPlace } from './heapkeys';
 import { HEAP_MAX } from './heapslots';
 import { mailStep, setKeys } from './keys';
 import { RoomParts } from './parts';
-import type { KeyHeap, KeySnap } from './types';
+import type { Form, KeyHeap, KeySnap, Matrix4 } from './types';
 
 const DT = 1 / 60;
 
@@ -66,4 +67,22 @@ export function wayIn(id: number): Vector3[] {
     logKey(id),
   );
   return play(room, 1);
+}
+
+/** One key of each form (`formOf`), with its form. */
+export const oneOfEach = (): [KeySnap, Form][] =>
+  [...[5, 6, 7, 8, 9].map((id) => logKey(id)), keySnap({ id: 10, type: 'secure' })].map((k) => [k, lookOf(k).form]);
+
+/** Where key `k` stands on each frame near the port: on its way in, or out of it to its letter (`out`). */
+export function poses(k: KeySnap, out: boolean): Matrix4[] {
+  const { room } = out ? roomWith([], k) : roomWith([k]),
+    all: Matrix4[] = [];
+  setKeys(room, [], out ? null : k);
+  for (let i = 0; i < 60; i++) {
+    const key = (out ? room.flights : room.carries)[0]?.key;
+    key?.updateMatrix();
+    all.push(...(key ? [key.matrix.clone()] : []));
+    mailStep(room, 0, DT);
+  }
+  return all;
 }

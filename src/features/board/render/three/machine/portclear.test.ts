@@ -4,16 +4,13 @@ import { expect, test } from 'vitest';
 import { BakeQueue } from '@/core/render/three/artlod';
 import { must } from '@/core/render/must';
 import { roomGeo } from '@/features/room/render/shell/room';
-import { wayIn } from '@/features/room/render/three/room3d/keys.testkit';
-import { along, gap, outWay } from '@/features/room/render/three/room3d/keyway.testkit';
+import { oneOfEach, poses } from '@/features/room/render/three/room3d/keys.testkit';
+import { nearestTo } from '@/features/room/render/three/room3d/keyway.testkit';
 import { Game } from '@/worker/game/game';
 import { Machine3D } from '../machine3d';
 import { quietCanvas } from '../testutil';
 
 quietCanvas();
-
-/** Half the width of the widest key (the swivel key's cover, swung round). */
-const HALF_W = 250;
 
 /** The points of the monitor's cable, seated, and its radius. */
 function cable(): { points: Vector3[]; r: number } {
@@ -21,11 +18,17 @@ function cable(): { points: Vector3[]; r: number } {
     machine = new Machine3D(game.snapshot(), roomGeo(), { q: new BakeQueue(), chips: null, inRoom: false }),
     rig = must(machine.rig('video'), 'video'),
     points = rig.seated(rig.model().strands).flat();
-  return { points: points.map((p) => new Vector3(...p)), r: rig.look.r };
+  const at = points.map((p) => new Vector3(...p)),
+    between = at.slice(1).flatMap((p, i) => [0.2, 0.4, 0.6, 0.8].map((t) => p.clone().lerp(must(at[i], 'a point'), t)));
+  return { points: [...at, ...between], r: rig.look.r };
 }
 
-test('a key goes past the cable of the monitor', () => {
+test('a key of each form goes past the cable of the monitor, into the port and out of it', () => {
   const { points, r } = cable(),
-    way = [...[1, 5, 10].flatMap((id) => wayIn(id)), ...along(outWay(), 100)];
-  expect(Math.min(...way.map((p) => gap(p, points)))).toBeGreaterThan(r + HALF_W);
+    keys = oneOfEach(),
+    gaps = keys.flatMap(([k, form]) =>
+      [...poses(k, false), ...poses(k, true)].map((at) => nearestTo(points, at, form)),
+    );
+  expect(new Set(keys.map(([, form]) => form)).size).toBe(6);
+  expect(Math.min(...gaps)).toBeGreaterThan(r);
 }, 60_000);

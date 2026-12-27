@@ -10,7 +10,7 @@ export const FACE = 204,
   TIP = FACE + 12 * MM,
   PLUG = { y: 6 * MM, z: 2.25 * MM };
 /** The furthest a key's back end may be: the letter that brings it is 1400 high, and the monitor's cable hangs behind the port. */
-export const TAIL_MIN = -870;
+export const TAIL_MIN = -892;
 
 /** The forms a workshop gets from its clients: `vault`, with its keypad and ring light, holds the Secure jobs only. */
 export const FORMS = ['slim', 'swivel', 'slider', 'rubber', 'wood', 'vault'] as const;
@@ -75,7 +75,7 @@ export const SPECS: Record<Form, FormSpec> = {
   // a plastic body that a folded steel cover turns round on its rivet
   swivel: {
     body: across(190, -403, 80),
-    extra: [{ x0: -868, x1: -38, y0: -172, y1: 250, z: 101 }],
+    extra: [{ x0: -892, x1: -38, y0: -172, y1: 250, z: 101 }],
     sticker: { x: -560, y: 48, z: 97, w: 400, turn: COVER.turn - Math.PI },
     lamp: { x: 120, y: 0, z: 80, r: 13, ring: false },
     board: { y: 140, x0: -330 },

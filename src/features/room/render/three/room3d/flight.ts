@@ -7,7 +7,7 @@ import { tag } from '@/core/render/three/pick';
 import { freeKey } from '../usbkey/model';
 import { envelope, turnFlap } from './envelope';
 import { HEAP } from './heapslots';
-import { keyWay, onWay, portWay } from './keyway';
+import { keyWay, standOn, portWay } from './keyway';
 import { ENV_W, FLAP0, FLAP1, KEY1, MAIL_S, keyShare, letterEnd, letterPose } from './mailpath';
 import type { Envelope, Group, KeyEnd, KeyWay, P3 } from './types';
 
@@ -109,9 +109,7 @@ export function stepFlight(f: Flight, dt: number): boolean {
   poseLetter(f, v);
   f.key.visible = s !== null;
   if (s !== null) {
-    const { p, turn } = onWay(f.way, s);
-    f.key.position.copy(p);
-    f.key.quaternion.copy(UPRIGHT).slerp(f.q, turn);
+    standOn(f.key, [f.way, s], [UPRIGHT, f.q]);
   }
   return f.t >= all;
 }

@@ -2,7 +2,7 @@
 // pulled out unserved. The room draws the key in the air; the machine draws it once it is in (`keyInAir`).
 import type { Quaternion } from 'three';
 import { freeKey, keyMat } from '../usbkey/model';
-import { easeWay, onWay, portWay, shortWay } from './keyway';
+import { easeWay, portWay, shortWay, standOn } from './keyway';
 import { PORT_Q } from './portkey';
 import type { Group, KeyEnd, KeyWay, Mesh, MeshStandardMaterial } from './types';
 
@@ -54,9 +54,7 @@ const isMesh = (o: { type: string }): o is Mesh => o.type === 'Mesh';
 
 /** Put the key where its time has it. */
 function pose(c: Carry): void {
-  const { p, turn } = onWay(c.way, easeWay(c.t / c.secs));
-  c.key.position.copy(p);
-  c.key.quaternion.copy(c.q).slerp(PORT_Q, turn);
+  standOn(c.key, [c.way, easeWay(c.t / c.secs)], [c.q, PORT_Q]);
   if (c.fade || c.left !== null) {
     const span = c.lies ? LIE_FADE_S : FADE_S,
       shown = Math.min(1, c.fade ? c.t / FADE_S : 1, (c.left ?? span) / span);

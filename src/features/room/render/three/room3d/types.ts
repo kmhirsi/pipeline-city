@@ -27,7 +27,7 @@ export type { Slot } from './heapslots';
 export type { KeyEnd, KeyWay, P3 } from './keyway';
 export type { Carry, DeskPlace } from './carry';
 export type { Envelope } from './envelope';
-export type { BufferGeometry, TypedArray } from 'three';
+export type { BufferGeometry, Matrix4, TypedArray } from 'three';
 export type { Ao, Build } from './start';
 export type { AoPool } from '@/core/render/three/aopool';
 export type { Rect } from '@/features/board/render/layout/layout';
