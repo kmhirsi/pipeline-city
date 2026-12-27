@@ -4,6 +4,7 @@
 import { AMBIENT_C } from '../../board/sim/specs';
 import { isAmount, isNat, isObj } from '@/worker/game/saveGuards';
 import type { Site } from '@/worker/game/site/site';
+import { FIRST_MODEL, isAirModel } from './airUnits';
 import { newBattery } from './battery';
 import { CIRCUITS, isCircuit, isOutlet } from './circuits';
 import { TARGET_MAX_C, TARGET_MIN_C } from './climate';
@@ -26,7 +27,8 @@ interface SavedClimate {
   airC: number;
   /** What the air conditioner has taken so far (Wh). */
   wh?: number;
-  airCon?: Pick<AirCon, 'on' | 'targetC' | 'circuit'>;
+  /** With no `model` it is the split unit (`FIRST_MODEL`), as in a save from before there were more. */
+  airCon?: Pick<AirCon, 'on' | 'targetC' | 'circuit'> & Partial<Pick<AirCon, 'model'>>;
 }
 
 export interface SavedRoom {
@@ -59,11 +61,12 @@ function savedPower({ power, racks }: Site): Pick<SavedRoom, 'power'> {
 }
 
 function savedClimate({ climate: { airC, airCon, wattTicks } }: Site): Pick<SavedRoom, 'climate'> {
-  if (airC === AMBIENT_C && !airCon) {
-    return {};
+  if (!airCon) {
+    return airC === AMBIENT_C ? {} : { climate: { airC } };
   }
-  const { on = false, targetC = AMBIENT_C, circuit = 'room' } = airCon ?? {};
-  return { climate: { airC, ...(airCon ? { wh: wattTicks / 3600, airCon: { on, targetC, circuit } } : {}) } };
+  const { on, targetC, circuit, model } = airCon;
+  const named = model === FIRST_MODEL ? {} : { model };
+  return { climate: { airC, wh: wattTicks / 3600, airCon: { on, targetC, circuit, ...named } } };
 }
 
 /** Nothing for a room as every game starts with it. */
@@ -86,7 +89,8 @@ export function restoreRoom(site: Site, { power, climate }: SavedRoom): void {
   if (climate) {
     site.climate.airC = climate.airC;
     site.climate.wattTicks = (climate.wh ?? 0) * 3600;
-    site.climate.airCon = climate.airCon ? { ...climate.airCon, coolingW: 0, drawW: 0 } : null;
+    const { airCon } = climate;
+    site.climate.airCon = airCon ? { model: FIRST_MODEL, ...airCon, coolingW: 0, drawW: 0 } : null;
   }
 }
 
@@ -120,7 +124,8 @@ const isAirCon = (x: unknown): boolean =>
   isAmount(x['targetC']) &&
   x['targetC'] >= TARGET_MIN_C &&
   x['targetC'] <= TARGET_MAX_C &&
-  isCircuit(x['circuit']);
+  isCircuit(x['circuit']) &&
+  optional(x['model'], isAirModel);
 
 const isClimate = (x: unknown): boolean =>
   isObj(x) && isAmount(x['airC']) && x['airC'] <= 100 && optional(x['wh'], isAmount) && optional(x['airCon'], isAirCon);

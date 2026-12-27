@@ -46,6 +46,33 @@ function AirConditioner(): JSX.Element {
   );
 }
 
+/** The inverter unit: slimmer, a dark band with its big display, two flaps, and air that goes further. */
+function Inverter(): JSX.Element {
+  return (
+    <>
+      <rect x={6} y={15} width={108} height={29} rx={9} class="plate accent-edge" />
+      <rect x={11} y={20} width={98} height={12} rx={4} class="ink" />
+      <text x={60} y={30} text-anchor="middle" font-size="10" class="gauge-txt">
+        25°
+      </text>
+      <circle cx={18} cy={26} r={1.6} class="led-on" />
+      <rect x={11} y={36} width={98} height={3} rx={1.5} class="ink2" />
+      <rect x={15} y={41} width={90} height={3} rx={1.5} class="ink2" />
+      {[20, 40, 60, 80, 100].map((x) => (
+        <path key={x} d={`M${x} 50c5 5-5 10 0 15s-1 7-2 10`} class="blade" />
+      ))}
+    </>
+  );
+}
+
+const ART: Record<string, () => JSX.Element> = {
+  circuit20: WallOutlet,
+  aircon1: AirConditioner,
+  aircon2: Inverter,
+};
+
 /** What the shop sells for the room itself. */
-export const RoomArt = ({ id }: { id: string }): JSX.Element =>
-  id === 'aircon1' ? <AirConditioner /> : <WallOutlet />;
+export function RoomArt({ id }: { id: string }): JSX.Element {
+  const Art = ART[id] ?? WallOutlet;
+  return <Art />;
+}

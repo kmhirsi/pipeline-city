@@ -347,6 +347,41 @@ section.rp-none {
   font: 500 0.95rem/1 var(--f-mono);
 }
 
+.rp-heat .rp-heat-in {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rp-heat .rp-ways {
+  height: 0.8rem;
+}
+
+/* Where the heat goes: the building, the air conditioner (its colour on the circuits too), and what stays. */
+.rp-heat [data-way='building'] {
+  --part: #7584ad;
+}
+
+.rp-heat [data-way='air'] {
+  --part: #a68bff;
+}
+
+.rp-heat [data-way='left'] {
+  --part: #ff8a4c;
+}
+
+.rp-heat .rp-loads {
+  margin-top: 0;
+}
+
+.rp-body .rp-slowed {
+  margin-bottom: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 0.2rem solid var(--c-warn);
+  background: rgb(0 0 0 / 24%);
+  color: var(--k-ink);
+}
+
 .rp-thin {
   height: 0.4rem;
   background: rgb(0 0 0 / 38%);
@@ -411,6 +446,64 @@ section.rp-none {
   border: 1px solid var(--k-line-2);
   background: rgb(0 0 0 / 30%);
   font: 500 1.2rem/1 var(--f-mono);
+}
+
+/* What each target costs: a bar for each degree. The one that is set is bright, one that the unit cannot hold is hatched. */
+.rp-costs {
+  display: flex;
+  gap: 0.15rem;
+  height: 5.2rem;
+}
+
+#hud .rp-costs button {
+  --part: #a68bff;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgb(0 0 0 / 24%);
+  color: var(--k-ink-3);
+  font: 500 0.75rem/1.5 var(--f-mono);
+  text-align: center;
+}
+
+#hud .rp-costs button[data-kind='hot'] {
+  --part: var(--c-warn);
+}
+
+.rp-costs i {
+  display: block;
+  min-height: 0.125rem;
+  margin-top: auto;
+  background: var(--part);
+  opacity: 0.42;
+  transition: height var(--d-trace) var(--ease);
+}
+
+.rp-costs [data-kind='over'] i {
+  background: repeating-linear-gradient(-45deg, var(--c-bad) 0 0.15rem, transparent 0.15rem 0.35rem);
+}
+
+#hud .rp-costs button:hover {
+  background: rgb(150 175 230 / 14%);
+}
+
+#hud .rp-costs button[aria-pressed='true'] {
+  color: var(--k-ink);
+}
+
+.rp-costs button[aria-pressed='true'] i {
+  opacity: 1;
+}
+
+.rp-body .rp-trade {
+  min-height: 2.8em;
+  margin: 0.5rem 0 0.7rem;
 }
 
 .rp-facts {

@@ -1,14 +1,20 @@
 // The shop's card for what the room itself takes: the second circuit and the air conditioner. It has no stat bars: there is one of each.
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
+import { airUnit } from '@/features/site/sim/airUnits';
 import { CIRCUITS, continuousW, ratedW } from '@/features/site/sim/circuits';
-import { AIR_MAX_W, HELD_W, TARGET_MAX_C, TARGET_MIN_C } from '@/features/site/sim/climate';
+import { HELD_W, TARGET_MAX_C, TARGET_MIN_C } from '@/features/site/sim/climate';
 import { getSiteOffer } from '@/features/site/sim/siteOffers';
 import { PartArt } from './PartArt';
 
 const watts = (w: number): string => `${w.toLocaleString('en-US')} W`;
 
 const [ROOM, WALL] = CIRCUITS.map((c) => ({ amps: c.amps, all: watts(continuousW(c)), most: watts(ratedW(c)) }));
+
+const HEAT = `All the power you use becomes heat. The building takes ${watts(HELD_W)} of it out. Over that, the room gets warmer.`;
+const SHARED = 'It hangs on one of your circuits, so its watts are not there for a machine.';
+const SET = `You set what it holds, from ${TARGET_MIN_C} to ${TARGET_MAX_C} °C. Colder air makes every part cooler, and costs more power.`;
+const TRADE = 'There is place for one. The shop takes the old one back for 80 % of its price.';
 
 const FACTS: Record<string, { sub: string; lines: string[] }> = {
   circuit20: {
@@ -21,12 +27,24 @@ const FACTS: Record<string, { sub: string; lines: string[] }> = {
     ],
   },
   aircon1: {
-    sub: 'A split unit for the back wall',
+    sub: 'It hangs on the back wall, its compressor outside',
     lines: [
-      `All the power you use becomes heat. The building takes ${watts(HELD_W)} of it out. Over that, the room gets warmer.`,
-      `This moves up to ${watts(AIR_MAX_W)} of heat, and takes 1 W for each 3.7 W that it moves.`,
-      'It hangs on one of your circuits, so its watts are not there for a machine.',
-      `You set what it holds, from ${TARGET_MIN_C} to ${TARGET_MAX_C} °C. Colder air makes every part cooler, and costs more power.`,
+      HEAT,
+      `This moves up to ${watts(airUnit('aircon1').maxW)} of heat, and takes 1 W for each 3.7 W that it moves.`,
+      SHARED,
+      SET,
+      TRADE,
+    ],
+  },
+  aircon2: {
+    sub: 'It hangs on the back wall, its compressor changes its speed',
+    lines: [
+      'At a low load it moves 8.5 W of heat for each watt: the compressor turns slowly for hours, not on and off.',
+      `At its limit of ${watts(airUnit('aircon2').maxW)} it moves 4 W for each watt.`,
+      'In a full room it takes about 200 W less than the split unit. That is the power of one more server.',
+      'The colder you hold the room, the more it saves. If 28 °C is cool enough for your machines, the split unit does.',
+      SET,
+      TRADE,
     ],
   },
 };

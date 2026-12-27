@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AIR_MAX_W, Climate, HELD_W, stepClimate } from './climate';
+import { AIR_MODELS, airUnit } from './airUnits';
+import { Climate, HELD_W, perMinuteC, settlesC, stepClimate } from './climate';
+import type { AirCon } from './types';
 
 function run(c: Climate, heatW: number, ticks: number): Climate {
   for (let t = 0; t < ticks; t++) {
@@ -8,9 +10,9 @@ function run(c: Climate, heatW: number, ticks: number): Climate {
   return c;
 }
 
-const withAir = (targetC: number): Climate => {
+const withAir = (targetC: number, model: AirCon['model'] = 'aircon1'): Climate => {
   const c = new Climate();
-  c.airCon = { on: true, targetC, circuit: 'room', coolingW: 0, drawW: 0 };
+  c.airCon = { model, on: true, targetC, circuit: 'room', coolingW: 0, drawW: 0 };
   return c;
 };
 
@@ -50,8 +52,29 @@ describe('the air of the room', () => {
   });
 
   it('loses to more heat than the unit can move', () => {
-    const c = run(withAir(20), 8000, 20_000);
-    expect(c.airCon?.coolingW).toBe(AIR_MAX_W);
-    expect(c.airC).toBeGreaterThan(30);
+    for (const model of AIR_MODELS) {
+      const c = run(withAir(20, model), 8000, 20_000);
+      expect(c.airCon?.coolingW).toBe(airUnit(model).maxW);
+      expect(c.airC).toBeGreaterThan(30);
+    }
+  });
+
+  it('says where the room settles, and how fast it goes there', () => {
+    const cases: [Climate, number][] = [
+      [new Climate(), 1000],
+      [new Climate(), 3000],
+      [withAir(25), 3000],
+      [withAir(21), 1500],
+      [withAir(18), 3600],
+      [withAir(18, 'aircon2'), 4300],
+      [withAir(28), 6500],
+    ];
+    for (const [c, heat] of cases) {
+      run(c, heat, 1);
+      const said = settlesC(c, c.airCon !== null);
+      run(c, heat, 60_000);
+      expect(c.airC).toBeCloseTo(said, 0);
+      expect(perMinuteC(c)).toBeCloseTo(0, 2);
+    }
   });
 });

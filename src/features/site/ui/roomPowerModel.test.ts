@@ -92,7 +92,6 @@ describe('what the player hears of', () => {
   it('tells of a hot room', () => {
     const hot = site(circuit(), 31);
     expect(model.alertsOf(hot)[0]?.text).toContain('31 °C');
-    expect(model.airState(hot.climate).word).toBe('Hot room');
   });
 });
 
