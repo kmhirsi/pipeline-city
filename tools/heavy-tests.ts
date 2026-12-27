@@ -23,6 +23,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/board/render/three/machine3d.leds.test.ts',
   'src/features/board/render/three/machine3d.lever.test.ts',
   'src/features/board/render/three/machine3d.make.test.ts',
+  'src/features/board/render/three/machine3d.moved.test.ts',
   'src/features/board/render/three/machine3d.patch.test.ts',
   'src/features/board/render/three/machine3d.power.test.ts',
   'src/features/board/render/three/power/view.test.ts',
