@@ -210,6 +210,7 @@ export class Game extends GameState {
       this.machine.raise(line);
     });
     this.nic.pull = () => this.wirePull();
+    this.nic.wireEmpty = () => this.wireEmpty();
     this.nic.onTransmit = (p) => {
       this.wireSend(p);
     };

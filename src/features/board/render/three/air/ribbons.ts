@@ -100,6 +100,9 @@ function ribbonMaterial(pass: number): THREE.ShaderMaterial {
   });
 }
 
+/** What the strips read of the particles: their trails (`P`), their temperatures, how solid each is, how many live. A server's air (`rack/airlanes.ts`) gives the same. */
+export type Trails = Pick<particles.AirParticles, 'P' | 'T' | 'A' | 'K' | 'cap' | 'count'>;
+
 /** The particles of one `AirParticles` as meshes: the air, hidden behind the parts it flows round (and drawn over the supply's unit, where its fan draws it through). */
 export class Ribbons {
   readonly mesh = new THREE.Group();
@@ -109,7 +112,7 @@ export class Ribbons {
   private readonly info: Float32Array;
   private readonly infoAttr: THREE.InstancedBufferAttribute;
 
-  constructor(private readonly p: particles.AirParticles) {
+  constructor(private readonly p: Trails) {
     // the strip: TRAIL points, two corners each (the side), triangles between them
     const corner: number[] = [],
       index: number[] = [];

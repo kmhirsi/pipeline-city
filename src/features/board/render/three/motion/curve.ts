@@ -17,7 +17,7 @@ const CHANNELS = 6,
 const item = (a: readonly number[], i: number): number => a[i] ?? 0;
 
 /** The slope of one channel `y` at each key time `t`. */
-function slopes(t: readonly number[], y: readonly number[]): number[] {
+export function slopes(t: readonly number[], y: readonly number[]): number[] {
   const s = Array.from({ length: t.length }, () => 0);
   for (let i = 1; i < t.length - 1; i++) {
     const h0 = item(t, i) - item(t, i - 1),

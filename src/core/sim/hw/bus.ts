@@ -1,4 +1,5 @@
 import { must } from '../must';
+import type { ClockScheduler } from './clock';
 import type { Device } from './device';
 import type { Mpu } from '@/features/memory/sim/mpu';
 
@@ -29,6 +30,8 @@ export class Bus {
   readonly dirty: Uint8Array;
   /** Memory protection: a store the unit denies is dropped and trips it. Null = none. */
   mpu: Mpu | null = null;
+  /** Writes to devices, but for the interrupt controller: its registers are the core's own state. */
+  deviceWrites = 0;
   /** The logical core the access in progress comes from; the machine sets it before each core's step, so per-core devices answer per core. */
   core = 0;
 
@@ -38,7 +41,11 @@ export class Bus {
     this.mpu = mpu;
   }
 
-  constructor(private readonly ram: Uint8Array) {
+  /** `clocks`: where the devices' clock domains are, which a write to a device wakes. */
+  constructor(
+    private readonly ram: Uint8Array,
+    private readonly clocks: Pick<ClockScheduler, 'wake'> | null = null,
+  ) {
     this.ramView = new DataView(ram.buffer, ram.byteOffset, ram.byteLength);
     this.dirty = new Uint8Array((ram.length + 255) >> 8);
   }
@@ -92,6 +99,16 @@ export class Bus {
     return true;
   }
 
+  /** Before a write reaches a device: it may give the device work, so its clock domain must not rest. */
+  private rouse(d: Device): void {
+    if (d.clock) {
+      this.clocks?.wake(d.name);
+    }
+    if (d.name !== 'intc') {
+      this.deviceWrites++;
+    }
+  }
+
   load8(addr: number): number {
     if (addr < this.ram.length) {
       return this.guardOn && this.guard && !this.allowed(addr, false) ? 0 : (this.ram[addr] ?? 0);
@@ -117,6 +134,7 @@ export class Bus {
     if (!d) {
       unmapped('store8 to', addr);
     }
+    this.rouse(d);
     d.write(addr - d.base, v & 0xff);
   }
 
@@ -155,6 +173,7 @@ export class Bus {
     if (!d) {
       unmapped('store32 to', addr);
     }
+    this.rouse(d);
     const o = addr - d.base;
     for (let k = 0; k < 4; k++) {
       d.write(o + k, (v >>> (8 * k)) & 0xff);

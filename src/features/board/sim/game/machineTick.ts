@@ -42,6 +42,7 @@ function tickWhileBooting(g: Game): boolean {
   }
   if (running) {
     g.pch.usbTick();
+    g.machine.spin.on = g.biz.inView !== g && g.pch.phase === PchPhase.OsIdle;
     g.machine.advanceBaseTick();
     g.trackPages();
     g.checkFaults();
@@ -143,12 +144,12 @@ export function machineTick(this: Game): void {
   const boardWasOk = this.board.burnt !== true;
   const cpusWere = workingCpus(this.board).map((d) => d.id);
   this.supplyTick();
+  this.thermal.ambientC = this.inletC();
   this.thermal.step(this.board, {
     loads: tickLoads(this, busy),
     powered: this.powered,
     fans: this.fanPower(),
     fed: this.fedBays(),
-    inletC: this.inletC(),
   });
   this.meterWall();
   this.syncStorage(); // a drive that burnt out drops off the bus

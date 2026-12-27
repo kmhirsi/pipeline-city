@@ -1,4 +1,4 @@
-import { KERNEL_FAULT } from './memmap';
+import { KERNEL_FAULT, SMT_LOAD_SHARE } from './memmap';
 import type { Bus } from './hw/bus';
 import type { Engine } from './engine';
 
@@ -13,6 +13,16 @@ export interface CycleCount {
 export function isPrimary(c: Core): boolean {
   const t = c.engine?.threads;
   return !t || t[0] === c;
+}
+
+/** What the hardware core of primary `c` adds to `Machine.busyCores`: 0 when it halted or every thread of it is parked. */
+export function coreLoad(c: Core): number {
+  const e = c.engine;
+  if (!e || e.halted) {
+    return 0;
+  }
+  const live = (e.threads ?? [c]).filter((t) => !t.intc.parked).length;
+  return live > 0 ? 1 + SMT_LOAD_SHARE * (live - 1) : 0;
 }
 
 /**
@@ -52,33 +62,79 @@ function trap(e: Engine, c: Core, draining: boolean): void {
   }
 }
 
+/** A core that did nothing in its last cycle but count it as parked, and will do the same in the next ones until the interrupt controllers change. */
+interface Rest {
+  core: Core;
+  engine: Engine;
+  /** `IntcHub.version` when it was seen to rest. */
+  version: number;
+  /** The threads that count the cycle. */
+  counting: readonly Core[];
+  /** The core the bus is left serving. */
+  served: Core;
+}
+
 /** One CPU cycle of a machine's cores: interrupts, parked cores, threads and protection faults. */
 export class CoreStepper {
-  constructor(private readonly bus: Bus) {}
+  /** The rest of each core (by its index), or null for one that has to be stepped. */
+  private readonly rests: (Rest | null)[] = [];
+  /** The threads that only counted as parked in the cycle of the core that was just stepped, or null when it did more. */
+  private idled: readonly Core[] | null = null;
+
+  constructor(
+    private readonly bus: Bus,
+    private readonly hub: { readonly version: number },
+  ) {}
 
   /** One CPU cycle: every core in turn (index order, rotating with a shared L2), so the same save gives the same cycles. */
   step(cores: readonly Core[], mem: CycleCount | null): void {
     const n = cores.length,
       [only] = cores;
     if (n === 1 && only) {
-      this.bus.serve(0, only.mpu); // a swapped-in CPU must not inherit the old core index
-      this.stepCore(only);
+      this.stepOrRest(only, 0); // (a swapped-in CPU must not inherit the old core index)
       return;
     }
     // With a shared L2 the cores that miss in the same cycle are served one per cycle in rotation, starting at cycle % cores: the step order rotates so no core is starved.
     const first = mem ? mem.now % n : 0;
     for (let i = 0; i < n; i++) {
-      const k = (first + i) % n,
+      const k = first + i < n ? first + i : first + i - n,
         c = cores[k];
-      if (!c || !isPrimary(c)) {
-        continue; // a thread is stepped with its core
+      if (c) {
+        this.stepOrRest(c, k);
       }
-      this.bus.serve(k, c.mpu);
-      this.stepCore(c);
     }
     if (mem) {
       mem.now++;
     }
+  }
+
+  /** The cycle of core `k`: only counted while the core rests. */
+  private stepOrRest(c: Core, k: number): void {
+    const rest = this.rests[k];
+    if (rest?.version === this.hub.version && rest.core === c && rest.engine === c.engine) {
+      for (const t of rest.counting) {
+        t.intc.parkedCycles++;
+      }
+      this.bus.serve(rest.served.index, rest.served.mpu);
+      return;
+    }
+    if (!isPrimary(c)) {
+      return; // a thread is stepped with its core
+    }
+    this.bus.serve(k, c.mpu);
+    this.idled = null;
+    this.stepCore(c);
+    this.rests[k] = this.idled === null ? null : this.restOf(c, this.idled);
+  }
+
+  /** The core only counted `idled` as parked: it rests from now on, unless a timer runs. */
+  private restOf(c: Core, idled: readonly Core[]): Rest | null {
+    const { engine } = c;
+    if (!engine || (engine.threads ?? [c]).some((t) => t.timer.interval !== 0)) {
+      return null;
+    }
+    const served = engine.concurrent === true ? (idled.at(-1) ?? c) : c;
+    return { core: c, engine, version: this.hub.version, counting: idled, served };
   }
 
   /**
@@ -129,6 +185,7 @@ export class CoreStepper {
   private idleParked(p: Core, e: Engine, c: Core): void {
     c.intc.parkedCycles++;
     if (!e.threads) {
+      this.idled = [c];
       return;
     }
     e.yieldThread?.();
@@ -175,6 +232,8 @@ export class CoreStepper {
     }
     if (busy) {
       this.runEngine(e, p);
+    } else {
+      this.idled = ts.filter((_, t) => e.threadHalted?.(t) !== true);
     }
   }
 
@@ -232,6 +291,7 @@ export class CoreStepper {
       for (const t of ts) {
         t.intc.parkedCycles++;
       }
+      this.idled = ts;
     }
     return null;
   }

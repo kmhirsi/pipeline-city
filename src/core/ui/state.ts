@@ -30,6 +30,8 @@ export {
   laptopOpen,
   osOpen,
   portsOpen,
+  roomPowerOpen,
+  roomTrouble,
   settingsFrom,
   settingsOpen,
   shopFocus,
@@ -56,7 +58,7 @@ export {
   takeOsLesson,
   tutorial,
 } from './tutorialState';
-export { dismissToast, resetHints, toasts } from './toastState';
+export { dismissToast, resetHints, tellTrouble, toasts } from './toastState';
 export {
   clearHolds,
   closeControls,

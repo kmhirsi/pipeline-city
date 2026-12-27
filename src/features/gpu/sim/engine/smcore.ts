@@ -1,7 +1,8 @@
 // One streaming multiprocessor of the SM engines (warp.ts has the machine's description): its warps, their scheduler,
 // scoreboard and memory unit.
 
-import * as isa from '../isa/isa';
+import * as code from '../isa/decoded';
+import type * as isa from '../isa/isa';
 import * as gpuref from '../isa/ref';
 import type { GpuSmView, GpuWarpView } from './engine';
 import type * as gpuMem from './memsys';
@@ -25,29 +26,8 @@ interface Warp {
   blocked: 'mem' | 'branch' | 'unit' | null;
 }
 
-interface RegUse {
-  reads: number[];
-  writes: number | null;
-}
-
-const noRegs = (): RegUse => ({ reads: [], writes: null });
-const twoReads = (i: isa.GpuInstr): RegUse => ({ reads: [i.rs1, i.rs2], writes: null });
-
-/** Registers an instruction reads and writes (by format). */
-const REG_USE: Record<isa.GpuOpSpec['fmt'], (i: isa.GpuInstr) => RegUse> = {
-  R: (i) => ({ reads: [i.rs1, i.rs2], writes: i.rd }),
-  I: (i) => ({ reads: i.name === 'vli' ? [] : [i.rs1], writes: i.rd }),
-  D: (i) => ({ reads: [], writes: i.rd }),
-  S: twoReads,
-  M: twoReads,
-  O: noRegs,
-  N: noRegs,
-};
-
-function regUse(i: isa.GpuInstr): RegUse {
-  const f = isa.GPU_SPEC_BY_NAME.get(i.name)?.fmt;
-  return f === undefined ? noRegs() : REG_USE[f](i);
-}
+/** Whether the data of register `r` (null: none) is still on its way in `cycle`. */
+const waits = (wp: Warp, r: number | null, cycle: number): boolean => r !== null && (wp.pending[r] ?? 0) > cycle;
 
 const popcount = (m: number): number => {
   let n = 0;
@@ -165,10 +145,10 @@ export class SmCore {
     };
   }
 
-  private peek(wp: Warp): isa.GpuInstr | null {
+  private peek(wp: Warp): code.Decoded | null {
     const { pc } = wp.ref;
     const word = pc % 4 === 0 && pc >= 0 ? this.mem[pc / 4] : undefined;
-    return word === undefined ? null : isa.gpuDecode(word);
+    return word === undefined ? null : code.decoded(word);
   }
 
   /** Whether the warp can issue its next instruction this cycle; records why not. */
@@ -181,47 +161,46 @@ export class SmCore {
       wp.blocked = 'branch';
       return false;
     }
-    const i = this.peek(wp);
-    if (!i) {
+    const d = this.peek(wp);
+    if (!d) {
       return true; // an illegal fetch faults when it issues
     }
-    const { reads, writes } = regUse(i);
-    if ((writes === null ? reads : [...reads, writes]).some((r) => (wp.pending[r] ?? 0) > cycle)) {
+    if (waits(wp, d.a, cycle) || waits(wp, d.b, cycle) || waits(wp, d.dest, cycle)) {
       wp.blocked = 'mem';
       return false;
     }
-    if ((i.name === 'vld' || i.name === 'vst') && this.memFree > cycle) {
+    if ((d.kind === 'ld' || d.kind === 'st') && this.memFree > cycle) {
       wp.blocked = 'unit';
       return false;
     }
     return true;
   }
 
-  /** The scheduler: the next ready warp after the one that issued last. */
-  private pick(cycle: number): { k: number; wp: Warp } | null {
+  /** The scheduler: the next ready warp after the one that issued last (-1: none). */
+  private pick(cycle: number): number {
     for (let n = 1; n <= this.nWarps; n++) {
       const k = (this.last + n + this.nWarps) % this.nWarps;
       const wp = this.warps[k];
       if (wp && this.ready(wp, cycle)) {
-        return { k, wp };
+        return k;
       }
     }
-    return null;
+    return -1;
   }
 
   /** Run card cycle `cycle` on this SM. Returns the instruction issued, or null. */
   step(cycle: number): gpuref.GpuStep | null {
-    const picked = this.pick(cycle);
-    if (!picked) {
+    const k = this.pick(cycle);
+    const wp = this.warps[k];
+    if (!wp) {
       if (!this.done) {
         this.stallCycles++;
       }
       return null;
     }
-    const { k, wp } = picked,
-      { ref } = wp;
+    const { ref } = wp;
     const before = ref.pc;
-    const i = this.peek(wp);
+    const i = this.peek(wp)?.i;
     ref.step();
     const s = ref.lastStep;
     if (!s) {
@@ -233,26 +212,24 @@ export class SmCore {
     this.idleLaneSlots += this.warpLanes - popcount(s.mask);
     this.drainAt = Math.max(this.drainAt, cycle + 1 + WARP_DRAIN);
 
-    let timing: Pick<gpuref.GpuStep, 'cost' | 'banks' | 'stall'> = { cost: 1, banks: null, stall: null };
+    // The reference unit's own timing gives way to the SM's: the step is a new object each time, so it is finished here.
+    s.startCycle = cycle;
+    s.sm = this.index;
+    s.warp = k;
     if (i && (s.name === 'vld' || s.name === 'vst')) {
-      timing = this.access(wp, i, cycle);
+      Object.assign(s, this.access(wp, i, cycle));
     } else {
+      s.cost = 1;
+      s.banks = null;
+      s.stall = null;
       schedule(wp, { name: s.name, taken: ref.pc !== before + 4, cycle });
     }
     this.release(cycle);
-    return {
-      ...s,
-      ...timing,
-      startCycle: cycle,
-      sm: this.index,
-      warp: k,
-      stackDepth: ref.stack.length,
-      maskAfter: ref.mask,
-    };
+    return s;
   }
 
   /** A load or store: the memory unit is busy for its rounds, a load's register waits for the data. */
-  private access(wp: Warp, i: isa.GpuInstr, cycle: number): Pick<gpuref.GpuStep, 'cost' | 'banks' | 'stall'> {
+  private access(wp: Warp, i: Readonly<isa.GpuInstr>, cycle: number): Pick<gpuref.GpuStep, 'cost' | 'banks' | 'stall'> {
     const acc =
       i.name === 'vld' ? this.memsys.load(this.index, wp.ref.lastAddrs, cycle) : this.memsys.store(wp.ref.lastAddrs);
     this.memFree = cycle + acc.rounds;
@@ -265,13 +242,14 @@ export class SmCore {
 
   /** Let the warps go once every warp that is not done waits at the barrier. */
   private release(cycle: number): void {
-    const live = this.warps.filter((x) => x.state !== 'done');
-    if (live.length === 0 || !live.every((x) => x.state === 'barrier')) {
+    if (this.done || this.warps.some((x) => x.state === 'ready')) {
       return;
     }
-    for (const x of live) {
-      x.state = 'ready';
-      x.nextIssue = cycle + 1;
+    for (const x of this.warps) {
+      if (x.state === 'barrier') {
+        x.state = 'ready';
+        x.nextIssue = cycle + 1;
+      }
     }
   }
 }

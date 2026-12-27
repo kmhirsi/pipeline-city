@@ -3,15 +3,14 @@ import { useEffect } from 'preact/hooks';
 import { selected } from '@/app/hover';
 import { dragging } from '@/app/interaction';
 import type { PanelTab } from '@/core/ui/kit/Panel';
-import { PowerLoad, Stats } from '@/core/ui/panels/Stats';
-import { VrmFold } from '@/core/ui/panels/StatsVrm';
+import { Stats } from '@/core/ui/panels/Stats';
 import { openMachine } from '@/core/ui/state';
 import { TracePanel } from '@/features/cpu/ui/TracePanel';
-import { BillDetails } from '@/features/economy/ui/progress/PowerBill';
 import { NetPanel } from '@/features/network/ui/NetPanel';
+import { PowerPage } from './PowerPage';
 
 type MachineTab = NonNullable<Parameters<typeof openMachine>[0]>;
-type Snap = Parameters<typeof BillDetails>[0]['s'];
+type Snap = Parameters<typeof PowerPage>[0]['s'];
 
 const OVERVIEW: PanelTab<MachineTab> = {
   id: 'overview',
@@ -23,7 +22,7 @@ const POWER: PanelTab<MachineTab> = {
   id: 'power',
   label: 'Power',
   icon: 'bolt',
-  title: 'The power supply and the bill',
+  title: 'The circuits of the room, the bill and the power supply',
 };
 const NETWORK: PanelTab<MachineTab> = {
   id: 'network',
@@ -70,13 +69,7 @@ export function useEscapeCloses(open: boolean): void {
 /** The page of one tab. */
 export function body(tab: MachineTab, s: Snap): ReturnType<typeof NetPanel> {
   if (tab === 'power') {
-    return (
-      <div class="stats">
-        <BillDetails s={s} />
-        <PowerLoad power={s.power} />
-        <VrmFold s={s} />
-      </div>
-    );
+    return <PowerPage s={s} />;
   }
   if (tab === 'network') {
     return <NetPanel />;

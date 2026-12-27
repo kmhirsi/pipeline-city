@@ -17,31 +17,32 @@ export function fmtClock(c: number): string {
   return `${Math.round(c * 100) / 100}x`;
 }
 
-export const KIND_LABEL: Record<specs.DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack', string> =
-  {
-    pc: 'PC',
-    rack: 'Rack and servers',
-    cpu: 'Processor',
-    ram: 'Memory',
-    cooler: 'Cooling',
-    psu: 'Power supply',
-    display: 'Monitor',
-    storage: 'Drive',
-    board: 'Motherboard',
-    case: 'Case',
-    os: 'Operating system',
-    'vrm-sink': 'VRM cooling',
-    'ram-sink': 'Memory VRM cooling',
-    nic: 'Network card',
-    router: 'Router',
-    isp: 'Internet plan',
-    gpu: 'Graphics card',
-    npu: 'AI card',
-    tpm: 'Secure module',
-    helper: 'Helper module',
-    radiator: 'Radiator',
-    fan: 'Fan',
-  };
+type WorldKind = 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack' | 'room';
+export const KIND_LABEL: Record<specs.DeviceKind | WorldKind, string> = {
+  pc: 'PC',
+  rack: 'Rack and servers',
+  room: 'The room',
+  cpu: 'Processor',
+  ram: 'Memory',
+  cooler: 'Cooling',
+  psu: 'Power supply',
+  display: 'Monitor',
+  storage: 'Drive',
+  board: 'Motherboard',
+  case: 'Case',
+  os: 'Operating system',
+  'vrm-sink': 'VRM cooling',
+  'ram-sink': 'Memory VRM cooling',
+  nic: 'Network card',
+  router: 'Router',
+  isp: 'Internet plan',
+  gpu: 'Graphics card',
+  npu: 'AI card',
+  tpm: 'Secure module',
+  helper: 'Helper module',
+  radiator: 'Radiator',
+  fan: 'Fan',
+};
 
 export type Level = 'ok' | 'warn' | 'bad';
 

@@ -6,7 +6,7 @@ import { deviceSpec, findDevices, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import type { AirZoneId, ZoneAir } from './airflow';
 import { fanShare } from './serverWear';
-import { AMBIENT_C, CASE_TIERS } from './specs';
+import { CASE_TIERS } from './specs';
 import type * as specsTypes from './specs';
 
 /** The fans never stand still while the server runs: this share of full speed at least. */
@@ -34,8 +34,6 @@ export interface ServerAirInput {
   tempOf: (id: string) => number;
   /** What the processors draw, W: the memory beside them and the cards behind them breathe this heat. */
   cpuW: number;
-  /** The air at the front of the rack, C (absent: the room of a PC). */
-  inletC?: number | undefined;
 }
 
 export interface ServerAir {
@@ -65,9 +63,8 @@ export function serverAir(input: ServerAirInput): ServerAir {
   const good = findDevices(board, 'fan').filter((d) => d.burnt !== true);
   const speed = live && good.length > 0 ? Math.min(1, speedAsked(input) + DEAD_FAN_SPEED * (bays - good.length)) : 0;
   const flow = Math.min(1, (speed * good.reduce((a, d) => a + specOfDevice(d, 'fan').airflow * fanShare(d), 0)) / bays);
-  const inletRise = (input.inletC ?? AMBIENT_C) - AMBIENT_C;
   const stream = live ? Math.min(MAX_RISE_C, cpuW / Math.max(0.1, STREAM_W_PER_C * flow)) : 0;
-  const area = (share: number): ZoneAir => ({ fans: STREAM_FANS * flow, flow, riseC: inletRise + stream * share });
+  const area = (share: number): ZoneAir => ({ fans: STREAM_FANS * flow, flow, riseC: stream * share });
   return {
     speed,
     flow,

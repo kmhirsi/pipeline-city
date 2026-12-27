@@ -12,6 +12,8 @@ export class IntcHub {
   readonly banks: Intc[] = [];
   /** The core that takes each device line, as written to the ROUTE registers (a bad core number means core 0). */
   readonly routes = new Uint32Array(INTC_ROUTES);
+  /** Moves on with every change of a bank from outside its core's own step: a parked core is looked at again only when it has (`CoreStepper`). */
+  version = 0;
   /** Told when an instruction faults and no OS protection is on to take it (no OS, or the kernel itself): the core stops there. Null: the engine throws. */
   onFault: ((text: string) => void) | null = null;
 
@@ -70,6 +72,7 @@ export class Intc implements Device {
 
   /** Power-on reset: nothing pending, nothing enabled, no vector, interrupts off, not parked. Routes are the hub's and are reset with core 0. */
   reset(): void {
+    this.hub.version++;
     this.pending = 0;
     this.mask = 0;
     this.vector = 0;
@@ -94,6 +97,7 @@ export class Intc implements Device {
 
   /** A device asks for service. Stays pending until the handler acknowledges it. */
   raise(line: number): void {
+    this.hub.version++;
     this.pending = (this.pending | (1 << line)) >>> 0;
   }
 
@@ -176,6 +180,7 @@ export class Intc implements Device {
 
   /** Byte write (the bus composes a word store from four, low byte first). */
   write(addr: number, val: number): void {
+    this.hub.version++;
     const reg = addr & ~3;
     const shift = 8 * (addr & 3);
     const byte = (val & 0xff) << shift;

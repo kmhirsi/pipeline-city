@@ -50,8 +50,8 @@ export interface VrmThermal {
   errProb: number;
 }
 
-export const freshVrm = (): VrmThermal => ({
-  tempC: AMBIENT_C,
+export const freshVrm = (tempC = AMBIENT_C): VrmThermal => ({
+  tempC,
   heatW: 0,
   loadRatio: 0,
   efficiency: 1,
@@ -142,15 +142,13 @@ export interface ThermalStepOpts {
   fans?: FanPower;
   /** The supply bays whose cord has power (a server); default all of them. */
   fed?: ReadonlySet<string> | undefined;
-  /** The air at the front of a server, C; default the room of a PC. */
-  inletC?: number | undefined;
 }
 
 function isStepOpts(opts: Loads | ThermalStepOpts): opts is ThermalStepOpts {
   return 'loads' in opts || 'powered' in opts || 'fans' in opts;
 }
 
-interface StepInput extends Pick<ThermalStepOpts, 'fed' | 'inletC'> {
+interface StepInput extends Pick<ThermalStepOpts, 'fed'> {
   loads: Loads;
   powered: boolean;
   fans: FanPower;
