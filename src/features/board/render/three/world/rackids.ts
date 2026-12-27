@@ -58,6 +58,10 @@ export function rackBox(c: Core, id: string): Box3 | null {
   return device ? new Box3().setFromObject(device) : asked.rack.bounds(new Box3());
 }
 
+/** Does the eye look away from the desk, to the wall where the full rack stands? */
+export const facesRack = ({ held, stage }: Core): boolean =>
+  held.racks.full !== null && stage.camera.matrixWorld.elements[10] < -0.2;
+
 const BOX = new Box3(),
   EYE = new Vector3(),
   TO = new Vector3();

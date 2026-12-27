@@ -6,6 +6,7 @@ import type { ServerFit } from '../rack/server';
 
 // (the leads' ways in the room, `rackleads.ts`: they need the plugs' models)
 export { roomWays } from '../rack/gear/roomways';
+export { ROLL_S, farther, rollAt } from '../rack/roll';
 export { offState, runningState } from '../rack/state';
 
 export const makeRack = (id: keyof typeof RACKS, gear: readonly Gear[], fits?: readonly ServerFit[]): Rack =>

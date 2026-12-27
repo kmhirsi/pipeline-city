@@ -9,6 +9,7 @@ import type * as backwallTypes from '@/features/room/render/three/backwall/backw
 import { RACK_PLACE, rackBlocks } from '@/features/room/render/three/backwall/plan';
 import { FLOOR_Y, FRONT_Z, RACK_SPOT, eyeBlocks } from '@/features/room/render/three/roomplan';
 import type { Gear } from '../rack/gearlist';
+import type { GearPlan } from '../rack/gear/layout';
 import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
 import type { ServerState } from '../rack/state';
@@ -17,6 +18,8 @@ import type { Held } from './held';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as rackmodelsTypes from './rackmodels';
+import { rollPlace, rollStep } from './rackroll';
+import type * as rackrollTypes from './rackroll';
 import type { OrbitView } from './types';
 import type { Core, World } from './world';
 
@@ -32,12 +35,14 @@ export type RackId = 'half' | 'full';
 type RackModels = typeof rackmodelsTypes;
 export const RACK_IDS: readonly RackId[] = ['half', 'full'];
 
-/** A walk round the rack that runs: from and to, how far along it is (0 to 1), and the goal it set last (another one: the player took the view). */
+/** A walk round a rack that runs: from and to, how far along it is (0 to 1), and the goal it set last (another one: the player took the view). */
 export interface Round {
   from: OrbitView;
   to: OrbitView;
   t: number;
   goal: OrbitView;
+  /** How much steeper it looks down half-way (rad). */
+  over: number;
 }
 
 /** The racks as they stand (`Held.racks`). `room`: the room they were last set in: a new one (another case) puts them in their places again. */
@@ -59,11 +64,16 @@ export interface Racks {
   /** The half rack's plug in the router's jack, and what it was made for (`rackleads.ts`). */
   plug: threeTypes.Object3D | null;
   leadKey: string;
+  /** The ways of its leads from its place under the desk, and how far it was out when they were last laid. */
+  ways: GearPlan['ways'] | null;
+  rolled: number;
   /** The models' chunk, once a rack asked for it. */
   models: RackModels | null;
   /** What each server did when it last showed it (`showWork`), and when the racks last moved (s). */
   nowKeys: Map<string, string>;
   last: number;
+  /** The half rack's way out from under the desk. */
+  roll: rackrollTypes.Roll;
 }
 export const newRacks = (): Racks => ({
   lists: { half: null, full: null },
@@ -78,9 +88,12 @@ export const newRacks = (): Racks => ({
   seen: undefined,
   plug: null,
   leadKey: '',
+  ways: null,
+  rolled: 0,
   models: null,
   nowKeys: new Map(),
   last: 0,
+  roll: { u: 0, to: 0 },
 });
 
 /** How often the lights of a rack in sight ask for a frame (seconds): their own beat (`server.ts`). */
@@ -127,7 +140,7 @@ function setRoom({ held, stage }: Core): void {
     root?.rotation.set(0, turn, 0);
     root?.updateMatrixWorld(true);
   }
-  leadsOut({ held, stage });
+  rollPlace({ held, stage });
   held.blocks = blocksOf(held, room);
   stage.shadows.reset();
   for (const l of room.casters) {
@@ -163,6 +176,7 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
       stands = racks[id];
     if (gear === null) {
       drop(c, id);
+      racks.roll = id === 'half' ? { u: 0, to: 0 } : racks.roll;
     } else if (stands) {
       stands.set(gear);
     } else if (models) {
@@ -237,6 +251,7 @@ export function rackStep(w: World, t: number): void {
   const beat = Math.floor(t / BEAT),
     dt = Math.min(0.1, Math.max(0, t - racks.last));
   racks.last = t;
+  rollStep(w, dt);
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
   }

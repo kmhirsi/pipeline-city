@@ -10,6 +10,7 @@ import { RACK_PLACE, RACK_REACH } from '@/features/room/render/three/backwall/pl
 import { FRONT_Z, eyeRoom } from '@/features/room/render/three/roomplan';
 import { flyBack } from './flights';
 import { rackAsked } from './rackids';
+import { rollLeft } from './rackroll';
 import type * as rackidsTypes from './rackids';
 import type { OrbitView, Scope } from './types';
 
@@ -19,12 +20,16 @@ interface Look {
   pitch: number;
   fov: number;
   margin: number;
+  /** The eye comes no nearer to the glass than this (z): the PC on the desk stays behind it. */
+  from?: number;
 }
 /** The full rack's front from beside the desk, its rear from behind the wall, a little to the side of the strips; the half rack from the chair's side. */
 const LOOKS = {
-  full: { yaw: Math.PI + 0.42, pitch: 0.04, fov: 34, margin: 0.88 },
+  full: { yaw: Math.PI + 0.22, pitch: 0.05, fov: 34, margin: 0.88, from: 9000 },
   rear: { yaw: 2 * Math.PI + 0.3, pitch: 0.04, fov: 34, margin: 0.88 },
   half: { yaw: -0.3, pitch: 0.16, fov: 30, margin: 0.74 },
+  // (the eye kneels under the desk, between the wall and the rack that rolled out)
+  halfRear: { yaw: -Math.PI - 0.12, pitch: 0.06, fov: 40, margin: 0.92 },
 } as const satisfies Record<string, Look>;
 /** A device by its front, seen from a little over it. */
 const DEVICE = { pitch: 0.07, fov: 26, margin: 0.86 } as const;
@@ -87,7 +92,7 @@ function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean
   let v = holding(s, box, look);
   for (let fov = look.fov + 2; fov <= WIDEST; fov += 2) {
     const e = eyeOf(v);
-    if (e.x >= room.x0 && e.x <= room.x1 && e.z >= room.z0 && e.z <= z1) {
+    if (e.x >= room.x0 && e.x <= room.x1 && e.z >= (look.from ?? room.z0) && e.z <= z1) {
       break;
     }
     v = holding(s, box, { ...look, fov });
@@ -95,31 +100,37 @@ function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean
   return v;
 }
 
-/** The view of what is asked. `rear`: the full rack's, or the device's, from behind. */
+/** The view of what is asked. `rear`: from behind; the half rack is where its roll takes it. */
 function viewOf(s: Scope, { rack, which, unit }: rackidsTypes.Asked, rear: boolean): OrbitView {
   const device = unit === null ? null : rack.rootAt(unit),
     box = device ? new Box3().setFromObject(device) : rack.shut(new Box3()),
-    back = rear && which === 'full';
-  if (device) {
-    const front = which === 'full' ? Math.PI : 0;
-    return fitted(s, box, { look: { ...DEVICE, yaw: back ? 2 * Math.PI : front }, open: back });
+    [front, back] = which === 'full' ? [Math.PI, 2 * Math.PI] : [0, -Math.PI],
+    whole = which === 'full' ? LOOKS.rear : LOOKS.halfRear;
+  if (which === 'half') {
+    box.translate(new Vector3(0, 0, rollLeft(s)));
   }
-  return fitted(s, box, { look: back ? LOOKS.rear : LOOKS[which], open: back });
+  const look = device ? { ...DEVICE, yaw: rear ? back : front } : LOOKS[which];
+  return fitted(s, box, { look: rear && !device ? whole : look, open: rear && which === 'full' });
 }
 
-/** Flies to the rack or the device an id names; false: it names none that stands. */
+/** Flies to the rack or the device an id names; false: it names none that stands. `rear`: to its rear, for which the half rack rolls out; for its front it rolls back. */
 export function flyToRack(s: Scope, id: string | null, rear = false): boolean {
   const asked = rackAsked(s, id);
   if (!asked) {
     return false;
   }
+  if (asked.which === 'half') {
+    s.held.racks.roll.to = Number(rear);
+    s.stage.demand.ask();
+  }
   flyBack(s, viewOf(s, asked, rear));
   return true;
 }
 
-/** The walk round the full rack from its front to its rear takes this long (s). */
-const ROUND_S = 1.5;
-/** One frame of the walk round the rack: the eye keeps its distance to it, so it goes beside the rack and not through it. */
+/** The walk round a rack from its front to its rear takes this long (s); round the half one the eye goes up over the bed (rad). */
+const ROUND_S = 1.5,
+  OVER = 0.55;
+/** One frame of the walk round a rack: the eye keeps its distance to it, so it goes beside the rack and not through it. */
 export function roundStep({ cam, held: { racks } }: Scope, dt: number): void {
   const { round } = racks;
   if (!round || cam.goal !== round.goal) {
@@ -135,7 +146,7 @@ export function roundStep({ cam, held: { racks } }: Scope, dt: number): void {
     y: mix(from.y, to.y),
     z: mix(from.z, to.z),
     yaw: mix(from.yaw, to.yaw),
-    pitch: mix(from.pitch, to.pitch),
+    pitch: mix(from.pitch, to.pitch) + round.over * Math.sin(Math.PI * k),
     fov: mix(from.fov, to.fov),
     height: mix(from.height, to.height),
   };
@@ -143,7 +154,7 @@ export function roundStep({ cam, held: { racks } }: Scope, dt: number): void {
   racks.round = t < 1 ? { ...round, t, goal: cam.goal } : null;
 }
 
-/** The stops of the rack's key, in turn: the full rack's front and its rear, the half rack's front. */
+/** The stops of the rack's key, in turn: the full rack's front and its rear, then the half rack's. */
 interface Stop {
   id: string;
   rear: boolean;
@@ -152,8 +163,9 @@ interface Stop {
 /** The rack's key (K): to the next stop, when the view still stands at the last one; else to the first. Nothing without a rack. */
 export function nextRackView(s: Scope): void {
   const { racks } = s.held,
-    full = racks.full ? [false, true].map((rear) => ({ id: 'rack.full', rear })) : [],
-    stops: Stop[] = racks.half ? [...full, { id: 'rack.half', rear: false }] : full,
+    stops: Stop[] = (['full', 'half'] as const).flatMap((id) =>
+      racks[id] ? [false, true].map((rear) => ({ id: `rack.${id}`, rear })) : [],
+    ),
     at = racks.stop && s.cam.goal === racks.stop.goal ? racks.stop.k + 1 : 0,
     k = stops.length > 0 ? at % stops.length : 0,
     stop = stops[k],
@@ -164,7 +176,7 @@ export function nextRackView(s: Scope): void {
   if (stop.rear) {
     const to = s.cam.goal;
     s.cam.goal = from;
-    racks.round = { from, to, t: 0, goal: from };
+    racks.round = { from, to, t: 0, goal: from, over: stop.id === 'rack.half' ? OVER : 0 };
   }
   racks.stop = { k, goal: s.cam.goal };
 }

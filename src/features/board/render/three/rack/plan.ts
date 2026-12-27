@@ -41,9 +41,11 @@ export interface RackPlan {
   rail: number;
   chassis: Chassis;
   free?: true;
+  /** It stands on castors in place of levelling feet: the half rack rolls out from under the desk (`roll.ts`). */
+  castors?: true;
 }
 export const RACKS = {
-  half: { units: 9, d: 487, rail: 453, chassis: CHASSIS.short },
+  half: { units: 9, d: 487, rail: 453, chassis: CHASSIS.short, castors: true },
   full: { units: 36, d: 700, rail: 666, chassis: CHASSIS.deep, free: true },
 } as const satisfies Record<string, RackPlan>;
 /**

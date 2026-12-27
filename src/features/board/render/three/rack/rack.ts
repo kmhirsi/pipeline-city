@@ -6,7 +6,7 @@ import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
 import { LOD_BAND, PartLod } from '@/core/render/three/partlod';
-import { lampLit, lampLitUnder } from '@/features/room/render/three/backwall/lamplit';
+import { lampLitUnder } from '@/features/room/render/three/backwall/lamplit';
 import { FarMarks } from './farmarks';
 import { rackFrame } from './frame';
 import { RackGear } from './gear/gear';
@@ -25,6 +25,8 @@ import { isShut } from './poses';
 import type * as posesTypes from './poses';
 import { stand } from './seat';
 import type * as seatTypes from './seat';
+import { setShade, shadeOf, shaded } from './shade';
+import type * as shadeTypes from './shade';
 import type { Server, ServerFit } from './server';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
@@ -37,11 +39,11 @@ const FAR = 0.034,
 const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
   a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis && a.machine === b.machine;
 
-/** The rack's own materials: they take the rack lamp's light, which is no light of the scene. */
-function lampedLooks(): kitTypes.Looks {
+/** The rack's own materials, with its shade (`shade.ts`). */
+function shadedLooks(shade: shadeTypes.Shade): kitTypes.Looks {
   const L = looks();
   for (const m of Object.values(L)) {
-    lampLit(m);
+    shaded(m, shade);
   }
   return L;
 }
@@ -64,7 +66,8 @@ export class Rack {
   private readonly apart = new Set<Server>();
   private readonly lod: PartLod;
   private readonly marks: FarMarks;
-  private readonly L = lampedLooks();
+  private readonly shade: shadeTypes.Shade;
+  private readonly L: kitTypes.Looks;
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
   private far = false;
@@ -78,6 +81,8 @@ export class Rack {
     const { units, d, free } = plan,
       // (what hangs beside the posts, too)
       half = mm(free ? 25 - BESIDE.strips.b : RACK.w / 2);
+    this.shade = shadeOf(plan);
+    this.L = shadedLooks(this.shade);
     this.root.name = 'rack';
     this.root.add(this.body);
     this.ways = (free ? FULL_PLAN : HALF_PLAN).ways;
@@ -140,7 +145,7 @@ export class Rack {
   lead(ways: layoutTypes.GearPlan['ways']): void {
     if (JSON.stringify(ways) !== JSON.stringify(this.ways)) {
       this.ways = ways;
-      this.equip();
+      this.gear?.reach(ways);
     }
   }
 
@@ -156,9 +161,7 @@ export class Rack {
       ),
     );
     raysPass(gear.root);
-    if (this.plan.free) {
-      lampLitUnder(gear.root);
-    }
+    lampLitUnder(gear.root, (m) => shaded(m, this.shade));
     this.gear = gear;
     this.told = false;
     this.root.add(gear.root);
@@ -251,6 +254,7 @@ export class Rack {
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
     const box = this.bounds(SEEN),
       was = this.far;
+    setShade(this.shade, this.root, this.plan.free === true);
     this.gear?.see(cam, H);
     for (const s of this.servers) {
       s.see(cam, H);

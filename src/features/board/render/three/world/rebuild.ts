@@ -12,6 +12,7 @@ import { followBeside, pcAway } from './pcask';
 import { followFocus, pcAsks } from './pcswap';
 import { roomFor, tell } from './roomswap';
 import type * as roomswapTypes from './roomswap';
+import { facesRack } from './rackids';
 import { shellArrives, shellAsks, shellLeaves, shellPlays, shellShut } from './shellmove';
 import type { Core } from './world';
 
@@ -80,8 +81,8 @@ export function movesStep(c: Core, dt: number): boolean {
   if (stepParts(c, dt) || shellAsks(c) || pcAsks(c)) {
     rebuild(c);
   }
-  // (a case lifts with its side panel shut)
-  c.held.machine?.holdShut(shellShut(c));
+  // (a case lifts with its side panel shut; open, the panel would stand before the full rack)
+  c.held.machine?.holdShut(shellShut(c) || facesRack(c));
   // (the PC's tag says that a new board or case is made ready and moves in)
   fitting.value = c.held.build !== null || shellPlays(c);
   return partsMove(c);

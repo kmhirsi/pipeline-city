@@ -15,11 +15,14 @@ const NEAR = { rings: 72, sides: 8, per: 5 },
 /** How fast a swing dies (a second), how far a lead swings for a way of 1 a second (mm), and when it is at rest. */
 const SWING = { w: 7, reach: 9, rest: 0.05 } as const;
 
+/** The leads that can end at a socket of the room. */
+const ROOM: ReadonlySet<string> = new Set(['strip a', 'strip b', 'battery in', 'uplink']);
+
 export class RackCables {
   /** The leads and their plugs, near (`root`) and from afar (`far`). */
   readonly root = new Group();
   readonly far = new Group();
-  readonly leads: readonly leadTypes.Lead[];
+  readonly leads: leadTypes.Lead[];
   private readonly near: Loom;
   private readonly thin: Loom;
   private readonly blocks: FarPlugs;
@@ -81,6 +84,15 @@ export class RackCables {
       y + (i > 0 && i < free - 1 ? s.x * Math.sin((Math.PI * i) / (free - 1)) : 0),
       z,
     ]);
+  }
+
+  /** The leads to the room's sockets are laid again, by a plan that has them elsewhere. */
+  reach(plan: layoutTypes.GearPlan): void {
+    const there = new Map(leadsOf(plan).map((l) => [l.name, l]));
+    for (const [i, l] of this.leads.entries()) {
+      this.leads[i] = ROOM.has(l.name) ? (there.get(l.name) ?? l) : l;
+    }
+    this.lay((l) => ROOM.has(l.name));
   }
 
   /** The devices stand like this now; `dt`: the seconds since the last call, for the swing. */

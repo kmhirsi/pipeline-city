@@ -6,13 +6,15 @@ import { must } from '@/core/render/must';
 import { eyeOf } from '@/core/render/three/camera';
 import { axesOf } from '@/core/render/three/freelook';
 import { RACK_PLACE } from '@/features/room/render/three/backwall/plan';
-import { FLOOR_Y, FRONT_Z, eyeRoom } from '@/features/room/render/three/roomplan';
+import { DESK_D, FLOOR_Y, FRONT_Z, RACK_SPOT, eyeRoom } from '@/features/room/render/three/roomplan';
 import { RACKS } from '../rack/plan';
 import { Rack } from '../rack/rack';
 import { quietCanvas } from '../testutil';
 import { LOOK_Z } from './consts';
 import { twoPcs } from './pcs.testkit';
 import { rackAsked, rackBox } from './rackids';
+import * as models from './rackmodels';
+import { rollStep } from './rackroll';
 import { flyToRack, handRoom, nextRackView, roundStep } from './rackview';
 import type { OrbitView, Scope } from './types';
 
@@ -22,7 +24,7 @@ const full = new Rack(RACKS.full, [{ unit: 12, kind: 'blank' }]),
   half = new Rack(RACKS.half, [{ unit: 3, kind: 'blank' }]);
 full.root.position.set(RACK_PLACE.x, -FLOOR_Y, RACK_PLACE.z);
 full.root.rotation.y = RACK_PLACE.turn;
-half.root.position.set(9000, -FLOOR_Y, 3000);
+half.root.position.set(6000, -FLOOR_Y, RACK_SPOT.z0);
 for (const { root } of [full, half]) {
   root.updateMatrixWorld(true);
 }
@@ -42,7 +44,9 @@ function scope(): Scope {
 let s: Scope;
 beforeEach(() => {
   s = scope();
-  Object.assign(s.held.racks, { full, half, stop: null, round: null });
+  Object.assign(s.held.racks, { full, half, stop: null, round: null, roll: { u: 0, to: 0 }, models });
+  half.root.position.setZ(RACK_SPOT.z0);
+  half.root.updateMatrixWorld(true);
 });
 afterAll(() => {
   full.dispose();
@@ -102,10 +106,23 @@ describe('the views of a rack', () => {
     expect(holds(s.cam.goal, 'rack.full')).toBe(true);
     expect(eyeOf(s.cam.goal).z).toBeGreaterThan(FRONT_Z);
   });
+
+  it('show the half rack’s rear from under the desk, where it rolls out to, and its front where it rolls back to', () => {
+    flyToRack(s, 'rack.half', true);
+    expect(s.held.racks.roll.to).toBe(1);
+    rollStep(s, 10);
+    expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+    expect(inside(s.cam.goal)).toBe(true);
+    expect(eyeOf(s.cam.goal).z).toBeLessThan(DESK_D);
+    flyToRack(s, 'rack.half');
+    rollStep(s, 10);
+    expect(half.root.position.z).toBe(RACK_SPOT.z0);
+    expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+  });
 });
 
 describe('the rack’s key', () => {
-  it('goes to the full rack’s front, walks round to its rear, then to the half rack, and round again', () => {
+  it('goes to the full rack’s front, walks round to its rear, then the same with the half rack, and round again', () => {
     nextRackView(s);
     const front = s.cam.goal;
     nextRackView(s);
@@ -116,6 +133,8 @@ describe('the rack’s key', () => {
     expect(eyeOf(s.cam.goal).z).toBeGreaterThan(FRONT_Z);
     nextRackView(s);
     expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+    nextRackView(s);
+    expect(s.held.racks.roll.to).toBe(1);
     nextRackView(s);
     expect(s.cam.goal).toStrictEqual(front);
   });

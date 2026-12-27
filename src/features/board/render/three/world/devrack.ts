@@ -33,6 +33,8 @@ export interface RackPose {
   server?: number;
   out?: number;
   lid?: boolean;
+  /** The half rack rolls out from under the desk (1), or back in (0). */
+  roll?: number;
   /** The parts of that server (`rack/poses.ts`), over `out` and `lid`. */
   pose?: Partial<posesTypes.ServerPose>;
   /** A movement to play over and over (`rack/plays.ts`), or `service`: the whole work on a processor. */
@@ -110,6 +112,7 @@ export async function standRack(
     return null;
   }
   setServer(w, { posed, which: rack }, pose);
+  w.held.racks.roll.to = pose.roll ?? 0;
   w.stage.shadows.reset();
   w.stage.demand.ask();
   const size = new Box3().setFromObject(posed.root).getSize(new Vector3());
