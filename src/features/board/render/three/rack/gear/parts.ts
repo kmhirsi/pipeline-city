@@ -1,6 +1,6 @@
 // What the rack's gear is built of: the parts that the PC, its cards, its cables and the router have already (docs/render/rack.md "The gear"). A file of the gear
 // takes them from here; what this folder models itself is only what the game did not have.
-export { softBox, SEG, drum, place, extrude, rod } from '@/core/render/three/geometry';
+export { softBox, SEG, drum, place, post, extrude, rod } from '@/core/render/three/geometry';
 export { mat } from '@/core/render/three/materials';
 export { housingMat, insulatorMat, pvcMat } from '@/core/render/three/cordmats';
 export { decal, perforated, perforatedFlatRun, screws, shapeOf, tex, thumbscrews } from '../../casekit3d';

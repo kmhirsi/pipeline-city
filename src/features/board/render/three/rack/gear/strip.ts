@@ -5,28 +5,15 @@ import { LAMP, Lamps } from './lamps';
 import type * as lampsTypes from './lamps';
 import { outlet } from './mains';
 import { LitPanel, word } from './panel';
-import { FONT, UNIT, block, boxes, decal, decalMat, face, mat, mm, screws, settled, tex } from './parts';
+import { FONT, SEG, block, decal, decalMat, drum, face, mat, mm, screws, settled, tex } from './parts';
 import type * as partsTypes from './parts';
+import { FLAT, FLAT_CORD, FLAT_OUTLET_Y, UPRIGHT, outletsAcross, outletsUp } from './sizes';
 import type { StripState } from './state';
 
 export type StripName = 'a' | 'b';
 /** The colour of a strip and of the plugs in it: blue is A, red is B. */
 export const STRIP_TONE = { a: 0x2f_63_c8, b: 0xc2_3a_3a } as const;
-/** The upright strip: its box, its outlets in groups of six, their pitch (mm). */
-export const UPRIGHT = { w: 50, d: 45, end: 160, pitch: 31, group: 6, gap: 26 } as const;
-/** The 1 unit strip: its box between the posts, its eight outlets from the west. */
-export const FLAT = { w: 438, h: UNIT - 1.2, d: 45, x0: -40, pitch: 31, n: 8 } as const;
 const LIT = 1.4;
-
-/** The outlets' middles along an upright strip `len` long (mm from its foot): as many whole groups as fit. */
-export function outletsUp(len: number): number[] {
-  const { end, pitch, group, gap } = UPRIGHT,
-    span = group * pitch + gap,
-    n = Math.max(1, Math.floor((len - end + gap - 20) / span));
-  return Array.from({ length: n * group }, (_, k) => 40 + k * pitch + Math.floor(k / group) * gap);
-}
-/** The outlets' middles across the 1 unit strip (mm). */
-export const outletsAcross = (): number[] => Array.from({ length: FLAT.n }, (_, k) => FLAT.x0 + k * FLAT.pitch);
 
 /** Its fixed words: its letter, the outlets' numbers. `u` turns a place along the strip into the print's. */
 function numbers(g: Group, spots: readonly { x: number; y: number }[], key: string): void {
@@ -145,33 +132,32 @@ export function uprightStrip(name: StripName, len: number, L: partsTypes.Looks):
   });
 }
 
-/** The 1 unit strip on its two brackets, its outlets to the east of its middle where the servers' leads come down. */
+/** The 1 unit strip on its two brackets, which bring it back from the rear posts: its plugs stay inside the rack's depth. */
 export function flatStrip(L: partsTypes.Looks): PowerStrip {
-  const s = new PowerStrip(L, {
+  const outlets = outletsAcross().map((x) => ({ x, y: FLAT_OUTLET_Y })),
+    y = FLAT.h / 2,
+    s = new PowerStrip(L, {
       name: 'a',
       w: FLAT.w,
       h: FLAT.h,
-      outlets: outletsAcross().map((x) => ({ x, y: FLAT.h / 2 - 1.4 })),
-      display: { x: -160, y: FLAT.h / 2 },
-      breaker: { x: -110, y: FLAT.h / 2 },
+      outlets,
+      display: { x: -160, y },
+      breaker: { x: -110, y },
       key: 'flat',
     }),
-    ears = [-1, 1].map((k) => ({
-      x: mm(k * 229),
-      y: mm(FLAT.h / 2),
-      z: mm(-1),
-      sx: mm(23),
-      sy: mm(FLAT.h),
-      sz: mm(2),
-    }));
-  s.root.add(
-    boxes(L.front, ears),
-    screws(
-      [-1, 1].map((k) => ({ x: mm(k * 232.5), y: mm(FLAT.h / 2), z: 0 })),
-      'z+',
-      mm(4),
-      L.bright,
-    ),
-  );
+    g = new Group();
+  for (const k of [-1, 1]) {
+    const x = [k * 219 - 1, k * 219 + 1] as const,
+      tab = k > 0 ? ([218, 241] as const) : ([-241, -218] as const);
+    g.add(
+      block({ x, y: [0, FLAT.h], z: [-20, FLAT.z - 0.4] }, L.front),
+      block({ x: tab, y: [0, FLAT.h], z: [FLAT.z - 2, FLAT.z - 0.4] }, L.front),
+    );
+  }
+  const spots = [-1, 1].map((k) => ({ x: mm(k * 232.5), y: mm(y), z: mm(FLAT.z - 0.4) }));
+  // (the gland that its own lead leaves by)
+  const gland = { x: mm(FLAT_CORD.x), y: -mm(FLAT_CORD.y), z0: 0, z1: mm(9), r: mm(7), sides: SEG.disc };
+  g.add(screws(spots, 'z+', mm(4), L.bright), drum(gland, L.plastic));
+  s.root.add(settled(g));
   return s;
 }
