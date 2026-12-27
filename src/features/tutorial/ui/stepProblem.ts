@@ -1,7 +1,7 @@
 // A live "why is this not working" line for a tutorial step (see tutorial.ts). It uses the sim's own reasons, so the card
 // explains refusals instead of leaving the player guessing.
 
-import type { StepDef, StepId } from './tutorialTypes';
+import type { CardStep } from './tutorialTypes';
 import { CABLES, coolerFanSpots, cpuUpgrades, invOf } from './tutorialQueries';
 import { fmtMoney } from '@/core/ui/logic';
 import type { Snapshot } from '@/worker/game/game';
@@ -178,7 +178,7 @@ const osIngestProblem: Problem = (s) => {
   return s.tray.length > 0 || s.plugged ? null : NO_KEY;
 };
 
-const PROBLEMS: Partial<Record<StepId, Problem>> = {
+const PROBLEMS: Partial<Record<CardStep['id'], Problem>> = {
   cpu: installProblem('cpu'),
   ram: installProblem('ram'),
   psu: installProblem('psu'),
@@ -212,4 +212,4 @@ const PROBLEMS: Partial<Record<StepId, Problem>> = {
 };
 
 /** The line for the current step, or null when nothing is wrong. */
-export const stepProblem = (s: Snapshot, step: StepDef): string | null => PROBLEMS[step.id]?.(s) ?? null;
+export const stepProblem = (s: Snapshot, step: CardStep): string | null => PROBLEMS[step.id]?.(s) ?? null;

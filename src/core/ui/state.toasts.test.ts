@@ -84,6 +84,14 @@ describe('game toasts and the menu family', () => {
     expect(st.toasts.value).toStrictEqual([]);
   });
 
+  it('names the machine of a hint when there are two: the hint stays up when the view goes to the other', async () => {
+    const view = await import('@/app/machinesView');
+    const first = new Game({ seed: 7 }).machineSummary();
+    view.machinesView.value = { inView: 1, machines: [first, { ...first, id: 2, name: 'PC 2' }] };
+    store.snapshot.value = hintSnap();
+    expect(st.toasts.value.map((t) => t.text)).toStrictEqual([expect.stringMatching(/^PC 1: Keys are piling up/u)]);
+  });
+
   it('holds a hint while Paused is open', async () => {
     st.gameMenuOpen.value = true;
     store.snapshot.value = hintSnap();
