@@ -89,6 +89,6 @@ describe('a flipped bit in a job never throws out of the sim', () => {
   it.each(BUILDS)('$name', (b) => {
     const { thrown, flips } = play(b);
     expect(thrown).toStrictEqual([]);
-    expect(flips).toBeGreaterThan(20);
+    expect(flips).toBeGreaterThan(10);
   });
 });

@@ -43,6 +43,7 @@ const BAD: Bad[] = [
     says: 'used a bad address at 0x7ffffff0',
   },
   { name: 'an atomic on a device', src: 'li a0, 0x40000000\n amoadd a1, a1, (a0)', says: 'bad address at 0x40000000' },
+  { name: 'a fill on a device', src: 'li a0, 0x40000000\n fill zero, 0(a0)', says: 'bad address at 0x40000000' },
   {
     name: 'a jump outside RAM',
     src: 'li a0, 0x7ffffff0\n jalr zero, a0, 0',
