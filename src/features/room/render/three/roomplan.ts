@@ -120,11 +120,12 @@ export const onRug = (x: number, z: number): boolean => x > RUG.x0 && x < RUG.x1
 /** The fig in its pot on the floor by the west wall (its leaves reach about 5000 round it). */
 export const FIG_AT = { x: WEST_X + 5800, z: 31_500 } as const;
 /**
- * The arc floor lamp east of the desk, the desk's overhead cozy light (`light.md`): its base on the rug (x, z), clear of the bed; its dome's
- * mouth over the desk's front edge (x, 2D y down, z), east of the case's middle but west of its hinge (the open side panel would shade it),
- * far enough out from the case that its top shades only the board's top edge.
+ * The downlight in the ceiling, the desk's overhead cozy light (`light.md`): its middle (x, z), its radius (17 cm across), and the point its
+ * beam is aimed at (x, 2D y down, z), on the rug toward the desk. It is west of the case's hinge (the open side panel would shade the board) and
+ * far out from the glass: straight over the desk the case's top would shade more than half of what is in the case, here it shades the top third.
+ * The upper edge of the beam just clears the case, so the wall over the desk stays dark.
  */
-export const ARC_LAMP = { x: 14_000, z: 26_000, head: { x: 5500, y: -8000, z: 21_000 } } as const;
+export const DOWNLIGHT = { x: 4000, z: 34_000, r: 1600, aim: { x: 5000, y: FLOOR_Y, z: 26_000 } } as const;
 /** The low bench along the glass west of the desk (a stone top at seat height, 40 cm): its ends (x), its back and front (z), its top (2D y down). */
 export const BENCH = { x0: WINDOW.x + 1200, x1: -24_600, z0: 400, z1: 6300, top: FLOOR_Y - 7480 };
 /** The largest case (the full tower): its width, its height and its depth, as `layout.ts` and `CASE_DEPTHS` have them. */

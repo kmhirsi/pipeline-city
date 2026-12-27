@@ -37,9 +37,9 @@ const { stdout } = await vi.importActual<NodeProcess>('node:process');
 /** The budget: the High counts at the time of the last decision. Keep each row a number; a rise needs a reason in the commit. */
 export const BUDGET = {
   /** Machine and room: the draw calls a camera on layer 0 makes. */
-  machineRoomDraws: 772, // (was 808 before the lamp, the monitor's body and the router's lights merged at every tier)
+  machineRoomDraws: 761, // (was 808 before the lamp, the monitor's body and the router's lights merged at every tier)
   /** Machine and room: the vertices of the meshes drawn. */
-  machineRoomVerts: 1_311_947, // (was 1,241,506 before the laptop on the desk)
+  machineRoomVerts: 1_304_309, // (was 1,241,506 before the laptop on the desk)
   /** City: the triangles drawn (instances counted). */
   cityTris: 4_590_818, // (was 2,865,126 before the buildings drew their depth first, which halves the picture's GPU time)
 } as const;

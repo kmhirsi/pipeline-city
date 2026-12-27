@@ -573,13 +573,6 @@
     "instances": 0,
     "sum": "2f85742f"
   },
-  "room/arc lamp": {
-    "meshes": 4,
-    "draws": 4,
-    "verts": 674,
-    "instances": 0,
-    "sum": "8a37c40f"
-  },
   "room/bed": {
     "meshes": 4,
     "draws": 4,
@@ -621,13 +614,6 @@
     "verts": 24,
     "instances": 0,
     "sum": "93e6e4a9"
-  },
-  "room/ceiling light": {
-    "meshes": 3,
-    "draws": 3,
-    "verts": 1164,
-    "instances": 0,
-    "sum": "5a22203b"
   },
   "room/desk chair": {
     "meshes": 1,
@@ -677,6 +663,13 @@
     "verts": 4648,
     "instances": 0,
     "sum": "df5d4c24"
+  },
+  "room/downlight": {
+    "meshes": 2,
+    "draws": 2,
+    "verts": 248,
+    "instances": 0,
+    "sum": "add20d8f"
   },
   "room/east wall": {
     "meshes": 9,
@@ -735,11 +728,11 @@
     "sum": "26c1a407"
   },
   "room/merged": {
-    "meshes": 61,
-    "draws": 61,
-    "verts": 307848,
+    "meshes": 60,
+    "draws": 60,
+    "verts": 301800,
     "instances": 0,
-    "sum": "b7cf3a97"
+    "sum": "22d77b87"
   },
   "room/monitor": {
     "meshes": 12,
