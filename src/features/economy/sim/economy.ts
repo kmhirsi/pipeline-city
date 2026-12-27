@@ -19,7 +19,6 @@ export {
   lossPenalty,
   postTicks,
   reputation,
-  demandRate,
   payMulFor,
   payout,
   slaFactor,

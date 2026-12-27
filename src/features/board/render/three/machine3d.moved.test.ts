@@ -1,9 +1,10 @@
 // A machine that stands away from the room's origin (the second PC) is patched as one that stands at it: the boxes the cables go round, the air's
 // bodies and the cables come out the same in the machine's own space, for every kind of part.
-import { assert, beforeAll, describe, expect, it } from 'vitest';
+import { assert, beforeAll, describe, expect, it, test } from 'vitest';
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 
+import { machine } from '@/features/helper/sim/helper.rig';
 import { Game } from '@/worker/game/game';
 import { BakeQueue } from '@/core/render/three/artlod';
 import { roomGeo } from '@/features/room/render/shell/room';
@@ -43,7 +44,13 @@ function fullGame(): Game {
   }
   return full;
 }
-const g = fullGame();
+
+/** The helper slot is on the smaller boards only. */
+function helperGame(): Game {
+  const small = machine('cache1');
+  assert(small.powerButton().ok, 'power off');
+  return small;
+}
 
 const round = (v: readonly number[]): number[] => v.map((x) => Math.round(x * 100) / 100 + 0);
 const boxOf = (b: threeTypes.Box3): number[] => round([...b.min.toArray(), ...b.max.toArray()]);
@@ -60,7 +67,7 @@ function standing(m: Machine3D): unknown {
 }
 
 /** A machine whose root's parent stands at `at`. */
-function machineAt(at: readonly [number, number, number]): Machine3D {
+function machineAt(g: Game, at: readonly [number, number, number]): Machine3D {
   const m = new Machine3D(g.snapshot(), roomGeo(), { q: new BakeQueue(), chips: null, inRoom: true }),
     place = new Group();
   place.position.set(...at);
@@ -69,15 +76,19 @@ function machineAt(at: readonly [number, number, number]): Machine3D {
   return m;
 }
 
-let here: Machine3D, away: Machine3D;
-beforeAll(() => {
-  setLayoutTier(3, 3);
-  here = machineAt([0, 0, 0]);
-  away = machineAt([-39_200, -5660, -1200]);
-}, 120_000);
+interface Pair {
+  g: Game;
+  here: Machine3D;
+  away: Machine3D;
+}
+function pairOf(g: Game): Pair {
+  const { board, caseTier } = g.snapshot();
+  setLayoutTier(board.tier, caseTier);
+  return { g, here: machineAt(g, [0, 0, 0]), away: machineAt(g, [-39_200, -5660, -1200]) };
+}
 
 /** Both machines follow the game: patched at once (`plain`), and as the frames make it, the parts built ahead. */
-function follow(ahead: boolean): void {
+function follow({ g, here, away }: Pair, ahead: boolean): void {
   const s = g.snapshot(),
     geo = roomGeo();
   for (const m of [here, away]) {
@@ -88,15 +99,32 @@ function follow(ahead: boolean): void {
   expect(standing(away)).toStrictEqual(standing(here));
 }
 
+/** The part in `slot` goes out and in again. */
+function refit(pair: Pair, slot: string): void {
+  const { g } = pair,
+    dev = g.snapshot().devices.find((d) => d.slot === slot);
+  assert.exists(dev);
+  const out = g.uninstall(dev.id);
+  assert(out.ok, `${dev.spec} comes out`);
+  follow(pair, false);
+  assert.exists(out.invId);
+  assert(g.install(out.invId, slot).ok, `${dev.spec} goes in`);
+  follow(pair, true);
+}
+
 describe('a machine that stands away from the origin', () => {
+  let full: Pair;
+  beforeAll(() => {
+    full = pairOf(fullGame());
+  }, 120_000);
+
   it.each(SLOTS)('is patched as one at the origin: the part in %s', (slot) => {
-    const dev = g.snapshot().devices.find((d) => d.slot === slot);
-    assert.exists(dev);
-    const out = g.uninstall(dev.id);
-    assert(out.ok, `${dev.spec} comes out`);
-    follow(false);
-    assert.exists(out.invId);
-    assert(g.install(out.invId, slot).ok, `${dev.spec} goes in`);
-    follow(true);
+    expect.hasAssertions();
+    refit(full, slot);
   });
+});
+
+test('a small board away from the origin is patched as one at it: the helper module', { timeout: 60_000 }, () => {
+  expect.hasAssertions();
+  refit(pairOf(helperGame()), 'helper0');
 });
