@@ -2,9 +2,8 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { RackBattery } from './battery';
-import { CableArm } from './armmodel';
 import { LoosePart } from './hands';
-import { chassisOf, keyOf, seatOf } from './layout';
+import { keyOf, seatOf } from './layout';
 import type * as layoutTypes from './layout';
 import { looks, mm } from './parts';
 import { blankPanel } from './plates';
@@ -24,11 +23,10 @@ export interface Pieces extends standingTypes.Standing {
   switch: RackSwitch | null;
   battery: RackBattery | null;
   blanks: Map<number, LoosePart>;
-  arms: CableArm[];
 }
 
-/** Every piece of the gear of this plan at its place; `arms`: the plain cable arms too. */
-export function piecesOf(plan: layoutTypes.GearPlan, arms: boolean): Pieces {
+/** Every piece of the gear of this plan at its place. */
+export function piecesOf(plan: layoutTypes.GearPlan): Pieces {
   const L = looks(),
     { rail } = plan.rack,
     out: Pieces = {
@@ -37,7 +35,6 @@ export function piecesOf(plan: layoutTypes.GearPlan, arms: boolean): Pieces {
       switch: null,
       battery: null,
       blanks: new Map(),
-      arms: [],
     };
   const put = (g: layoutTypes.GearItem, model: threeTypes.Object3D, lit: threeTypes.Object3D[] = []): Group => {
     const group = new Group();
@@ -59,11 +56,6 @@ export function piecesOf(plan: layoutTypes.GearPlan, arms: boolean): Pieces {
       const part = new LoosePart(blankPanel(L), { move: 'blank', away: true });
       out.blanks.set(g.unit, part);
       put(g, part.part);
-    } else if (g.kind === 'server' && arms) {
-      const chassis = chassisOf(plan, g),
-        arm = new CableArm(chassis, L);
-      out.arms.push(arm);
-      put(g, arm.root).position.z = mm(rail - chassis.d);
     }
   }
   return out;

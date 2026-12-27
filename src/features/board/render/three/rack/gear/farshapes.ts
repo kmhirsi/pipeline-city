@@ -2,12 +2,11 @@
 // the models: a jack is a dark face where the model has its mouth.
 import { EARS, HOLE, UNIT } from '../plan';
 import { PANEL_JACK_Y, jackX } from '../patchpanel';
-import { ARM, armLinks } from './arm';
 import { BATTERY_INLET, BATTERY_OUTLETS } from './batteryshell';
 import { BAY } from './batterytray';
 import { FarBody } from './farbody';
 import type * as bodyTypes from './farbody';
-import { chassisOf, keyOf, seatOf, uprightAt } from './layout';
+import { keyOf, seatOf, uprightAt } from './layout';
 import type * as layoutTypes from './layout';
 import { RINGS } from './plates';
 import { FLAT, FLAT_OUTLET_Y, UPRIGHT, outletsAcross, outletsUp } from './sizes';
@@ -122,31 +121,11 @@ function uprightBoxes({ y, len }: { y: number; len: number }, name: 'a' | 'b'): 
   ];
 }
 
-/** A server's arm, folded. */
-function armBoxes(plan: layoutTypes.GearPlan, g: layoutTypes.GearItem): FarBox[] {
-  const chassis = chassisOf(plan, g),
-    { length } = armLinks(0, chassis),
-    y = seatOf(g) + ARM.y,
-    home = plan.rack.rail - chassis.d;
-  const links = [ARM.inner, ARM.outer].map((z): FarBox => ({
-    x: [ARM.x, ARM.x + length],
-    y: [y - ARM.tall / 2, y + ARM.tall / 2],
-    z: [home + z - 2, home + z + 2],
-    tone: TONE.satin,
-    only: ['front', 'rear', 'top'],
-  }));
-  // (the clips stand off the outer link, round the leads)
-  const clips = [0.2, 0.5, 0.8].map((k) =>
-    mouth([ARM.x + length * k, y, home + ARM.outer - 11.4], [14, ARM.tall + 4], REAR),
-  );
-  return [...links, ...clips];
-}
-
-/** Every device of the gear as boxes; a server's are its arm. */
-function farBoxes(plan: layoutTypes.GearPlan, arms: boolean): { key: string; boxes: FarBox[] }[] {
+/** Every device of the gear as boxes. */
+function farBoxes(plan: layoutTypes.GearPlan): { key: string; boxes: FarBox[] }[] {
   const { rail } = plan.rack,
     up = uprightAt(plan),
-    shapes: Record<layoutTypes.GearKind, (y: number, g: layoutTypes.GearItem) => FarBox[]> = {
+    shapes: Record<layoutTypes.GearKind, (y: number) => FarBox[]> = {
       switch: (y) => switchBoxes(y, rail),
       panel: (y) => panelBoxes(y, rail),
       battery: (y) => batteryBoxes(y, rail),
@@ -156,13 +135,13 @@ function farBoxes(plan: layoutTypes.GearPlan, arms: boolean): { key: string; box
         { x: [-HALF, HALF], y: [y, y + UNIT - 0.8], z: [rail, rail + 3.6], tone: TONE.front },
         ...bothEnds(221, [y + 22, rail + 4], { size: [18, 11], tone: TONE.touch }),
       ],
-      server: (_, g) => (arms ? armBoxes(plan, g) : []),
+      server: () => [],
     };
   return [
-    ...plan.gear.map((g) => ({ key: keyOf(g), boxes: shapes[g.kind](seatOf(g), g) })),
+    ...plan.gear.map((g) => ({ key: keyOf(g), boxes: shapes[g.kind](seatOf(g)) })),
     { key: 'uprights', boxes: up ? [...uprightBoxes(up, 'a'), ...uprightBoxes(up, 'b')] : [] },
   ];
 }
 
 /** The gear of this plan from afar, one mesh. */
-export const farGear = (plan: layoutTypes.GearPlan, arms: boolean): FarBody => new FarBody(farBoxes(plan, arms));
+export const farGear = (plan: layoutTypes.GearPlan): FarBody => new FarBody(farBoxes(plan));

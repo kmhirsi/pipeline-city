@@ -1,0 +1,171 @@
+/* oxlint-disable import/max-dependencies -- built from the PC coolers' fins, pipes, screws and decals */
+// A processor's passive heatsink (docs/render/rack.md "Inside a server"), in board space: a copper foot, the base with its fins, the PC coolers' heat pipes bent
+// out of its ends (`cooler/kit.ts`), four captive screws with their numbers. It lifts off by itself: the screws across the corners, a twist off the paste, up.
+import { Group } from 'three';
+import type * as threeTypes from 'three';
+import { SEG, drum } from '@/core/render/three/geometry';
+import { mat } from '@/core/render/three/materials';
+import { decal, screws, tex } from '../casekit3d';
+import { pipe } from '../cooler/kit';
+import { alu, copper } from '../cooler/look';
+import { decalMat } from '../pcbmask3d';
+import { TOP_Z, at, boardBox, fins } from './boardkit';
+import { settled } from './kit';
+import type * as kitTypes from './kit';
+import { HEATSINK, moveAt } from './moves';
+import { Captive, partOf } from './moving';
+import type * as movingTypes from './moving';
+import { mm } from './plan';
+import { SINK_UNDO } from './poses';
+import { CPUS, PACKAGE, SINK } from './serverplan';
+
+/** The base over the board (mm): the foot stands on the processor's lid. */
+const FOOT = 2.6,
+  BASE = PACKAGE.top + FOOT,
+  PLATE = 3;
+/** The twist that breaks the paste (rad). */
+const TWIST = 0.05;
+/** The screws by their number: they are drawn tight across the corners. */
+const SCREW_AT = [
+  [-1, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+] as const;
+const screwXY = (k: number, i: number): [number, number] => {
+  const [sx, sy] = SCREW_AT[i] ?? [0, 0];
+  return [(CPUS[k] ?? 0) + sx * (SINK.w / 2 - 9), SINK.y + sy * (SINK.d / 2 + 7)];
+};
+
+/** The grey smear of thermal paste, as a processor's lid and a heatsink's foot wear it once they have met. */
+export const pasteMat = (): threeTypes.MeshStandardMaterial => {
+  const map = tex('server-paste', 256, 320, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = '#8d9096';
+    c.beginPath();
+    for (let i = 0; i <= 90; i++) {
+      const a = (i / 90) * Math.PI * 2,
+        r = 0.4 + 0.022 * Math.sin(a * 5 + 1) + 0.014 * Math.sin(a * 11) + 0.05 * Math.abs(Math.sin(2 * a)) ** 3;
+      c.lineTo(w * (0.5 + r * Math.cos(a)), h * (0.5 + r * Math.sin(a)));
+    }
+    c.fill();
+    // (the ridges the plates leave as they part)
+    c.strokeStyle = 'rgba(232,234,238,0.22)';
+    for (let i = 0; i < 26; i++) {
+      const y = h * (0.16 + i * 0.027);
+      c.lineWidth = 1 + (i % 3);
+      c.beginPath();
+      c.moveTo(w * (0.18 + 0.05 * Math.sin(i * 2.1)), y);
+      c.bezierCurveTo(
+        w * 0.4,
+        y + 9 * Math.sin(i),
+        w * 0.6,
+        y - 9 * Math.cos(i * 1.7),
+        w * (0.82 + 0.04 * Math.sin(i)),
+        y,
+      );
+      c.stroke();
+    }
+  });
+  return decalMat(map, { rough: 0.75, metal: 0.05, cut: true });
+};
+
+/** The number by a screw. */
+const markMat = (n: number): threeTypes.Material =>
+  decalMat(
+    tex(`server-sink-${n}`, 64, 64, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = '#15171b';
+      c.font = '700 54px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(String(n), w / 2, h * 0.54);
+    }),
+    { cut: true },
+  );
+
+/** The pipes: each comes out of an end of the base and goes back into the fins above it. */
+function pipes(g: Group, cx: number): void {
+  const m = copper(),
+    low = TOP_Z + mm(BASE + 4.5),
+    high = TOP_Z + mm(SINK.h - 13);
+  for (const [dx, s] of [
+    [-22, 1],
+    [-7, -1],
+    [8, 1],
+    [23, -1],
+  ] as const) {
+    const x = mm(cx + dx),
+      y = (d: number): number => -mm(SINK.y + s * (SINK.d / 2 + d));
+    const pts = [
+      [x, y(-30), low],
+      [x, y(0), low],
+      [x, y(4.4), low + mm(5)],
+      [x, y(5.4), (low + high) / 2],
+      [x, y(4.4), high - mm(5)],
+      [x, y(0), high],
+      [x, y(-30), high],
+    ] as const;
+    g.add(pipe(pts, mm(3), m));
+  }
+}
+
+/** Its four captive screws, each on a spring in the foot plate, its number beside it. */
+function screwsOf(body: Group, k: number, L: kitTypes.Looks): Captive {
+  const cx = CPUS[k] ?? 0,
+    [z0, z1] = [TOP_Z + mm(BASE + 1.4), TOP_Z + mm(BASE + 6)],
+    spots = SCREW_AT.map((_, i) => {
+      const [x, y] = screwXY(k, i),
+        by = at(x + (x > cx ? -9 : 9), y, { w: 6, d: 6 });
+      body.add(
+        drum({ x: mm(x), y: mm(y), z0, z1, r: mm(2.9), sides: SEG.part }, L.bright),
+        decal(by, z0 + 1, markMat(i + 1)),
+      );
+      return { x: mm(x), y: -mm(y), z: z1 };
+    }),
+    metal = mat(0xb9_ba_bf, { metalness: 0.85, roughness: 0.3 });
+  return new Captive(spots, screws(spots, 'z+', mm(3.9), metal));
+}
+
+/** The heatsink of the processor `k`. */
+export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Part {
+  const cx = CPUS[k] ?? 0,
+    root = new Group(),
+    body = new Group(),
+    metal = alu(0xa3_a8_b1, 0.38);
+  body.add(
+    boardBox(at(cx, SINK.y, { w: 50, d: 64 }), [mm(PACKAGE.top), mm(BASE)], { m: copper() }),
+    boardBox(at(cx, SINK.y, { w: SINK.w - 4, d: SINK.d + 27 }), [mm(BASE), mm(BASE + 1.4)], { m: L.satin }),
+  );
+  fins(
+    body,
+    { x: cx, y: SINK.y, w: SINK.w, d: SINK.d, h: SINK.h - BASE, pitch: 2.35, foot: BASE + 0.4, base: PLATE },
+    metal,
+  );
+  pipes(body, cx);
+  const paste = decal(at(cx, SINK.y - 5, { w: 40, d: 46 }), TOP_Z + mm(PACKAGE.top) - 1, pasteMat());
+  paste.rotation.x = Math.PI;
+  body.add(paste);
+  const captive = screwsOf(body, k, L);
+  // (it turns about its own middle)
+  const pivot = new Group();
+  pivot.position.set(mm(cx), -mm(SINK.y), 0);
+  settled(body);
+  body.position.set(-mm(cx), mm(SINK.y), 0);
+  captive.root.position.copy(body.position);
+  pivot.add(body, captive.root);
+  root.add(pivot);
+  root.name = `server heatsink ${k}`;
+  return partOf(root, HEATSINK, {
+    // (what moves is the pivot: the stand-ins go with it)
+    anchors: [pivot],
+    place: (u) => {
+      const p = moveAt(HEATSINK, u);
+      for (const [i, n] of SINK_UNDO.entries()) {
+        captive.set(n - 1, [p.s0, p.s1, p.s2, p.s3][i] ?? 0);
+      }
+      pivot.rotation.z = TWIST * p.twist;
+      pivot.position.z = mm(p.rise);
+    },
+  });
+}

@@ -1,34 +1,19 @@
 // A drive in the showcase (showcase.ts): an M.2 stick in board space, stood up; a SATA drive lies flat as it lies on its tray, its label up.
-import { Group, Object3D } from 'three';
+import { Group } from 'three';
+import type * as threeTypes from 'three';
 import type { Theme } from '@/core/render/theme';
 import type * as specsTypes from '@/features/board/sim/specs';
 import { driveBody, driveKindOf } from '@/features/storage/render/drives';
-import { sataDriveModel } from '../drive3d';
 import { nvmeLook, nvmeStick } from '../nvme3d';
+import { driveNear } from './closeup';
 import { centred, marker, upright, withArt, withLayout } from './stand';
 
-export function driveShowcase(spec: specsTypes.StorageSpec, T: Theme): Object3D {
+export function driveShowcase(spec: specsTypes.StorageSpec, T: Theme): threeTypes.Object3D {
   const kind = driveKindOf(spec.visual);
   if (kind !== 'ssd-nvme') {
-    // (its cover fades as the camera comes in: the inside shows, `driveinner3d.ts`; a marker at each place of the drive's own frame carries the zoom)
-    return centred(
-      withArt((art) => {
-        const root = new Group(),
-          label = { name: spec.name, capacityBytes: spec.capacityBytes };
-        const drive = sataDriveModel(kind === 'hdd', label, {
-          art,
-          T,
-          reveal: (p, apply) => {
-            const o = new Object3D();
-            o.position.set(p[0], p[1], p[2]);
-            root.add(o);
-            art.reveal(o, apply);
-          },
-        });
-        root.add(drive.root);
-        return root;
-      }),
-    );
+    // (its cover fades as the camera comes in: the inside shows)
+    const label = { name: spec.name, capacityBytes: spec.capacityBytes };
+    return centred(withArt((art) => driveNear({ art, T }, kind === 'hdd', label)));
   }
   return upright(
     withLayout(() =>
