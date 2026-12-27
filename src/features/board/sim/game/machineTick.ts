@@ -1,7 +1,4 @@
-// Game feature: one base tick of the running machine. Every export is a `Game` method (see game.ts).
-
-// Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
-// that steps it all. Every export is a `Game` method (see game.ts).
+// Game feature: one base tick of the running machine; the order of the parts of a tick is in `worker/game/businessTick.ts`. Every export is a `Game` method (see game.ts).
 
 import { findDevices } from '..';
 import type * as boardSimTypes from '..';
@@ -85,13 +82,13 @@ function tickLoads(game: Game, busy: boolean): boardSimTypes.Loads {
   };
 }
 
+/** One base tick of the whole business: its clients and bill, then every machine (`businessTick.ts`). */
 export function advanceBaseTick(this: Game): void {
-  this.baseTick++;
-  this.billTick();
-  this.applyPendingSwap();
-  this.arrivals();
-  this.expireKeys();
-  this.contractTick();
+  this.biz.advanceBaseTick();
+}
+
+/** One base tick of this machine alone: it runs its programs, warms up, draws power and may crash. The network and the clock rates follow it. */
+export function machineTick(this: Game): void {
   // A failed POST: the cold-boot wait runs first (the monitor is black), then the error text appears. The phase is
   // "error" from the press on, so the UI chip does not wait.
   if (this.powered && this.postError && this.bootDelay > 0 && --this.bootDelay === 0) {
@@ -99,6 +96,7 @@ export function advanceBaseTick(this: Game): void {
   }
   const delayed = tickWhileBooting(this);
   const busy = !delayed && BUSY_PHASES.has(this.currentPhase());
+  this.meterLoad(busy);
   const boardWasOk = this.board.burnt !== true;
   this.thermal.step(this.board, { loads: tickLoads(this, busy), powered: this.powered, fans: this.fanPower() });
   this.meterWall();
@@ -123,6 +121,4 @@ export function advanceBaseTick(this: Game): void {
       this.coldBoot();
     }
   }
-  this.netTick();
-  this.syncRates(true);
 }

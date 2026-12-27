@@ -141,6 +141,7 @@ export function deliver(this: Game, key: Key, how: string): number {
   if (!this.sandbox) {
     this.money += pay; // the sandbox balance is a constant
   }
+  this.meterPay(pay, 1);
   this.completed++;
   this.countTurnaround('slow', { ticks: waited });
   this.addClientBase(this.reputation());

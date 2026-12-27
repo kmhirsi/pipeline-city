@@ -61,6 +61,8 @@ export interface JobLogEntry {
   attempts: number;
   /** OS tier installed when it ended (0 none). */
   os: number;
+  /** The machine that did it; absent means the first one. */
+  machine?: number;
   /** The job's work ran on a graphics card (the host only spun on its status), so the window's CPU stalls are not the job's. Absent on older saves. */
   gpu?: true;
   /** The game was loaded while this job was on the machine: `win` counts only since the reload (the counters restart), and there is none if the result was already in. */

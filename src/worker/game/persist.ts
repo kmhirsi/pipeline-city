@@ -4,10 +4,11 @@
 import { boardToJson, cablesOf, deviceSpec } from '../../features/board/sim';
 import type { Game } from './game';
 import type { Key } from './internal';
+import { FIRST_MACHINE } from './machineKinds';
 import * as saveFormat from './save';
 
 export { restoreContracts, restoreDisks } from './persistDisks';
-export { restoreSave } from './persistRestore';
+export { restoreMachine, restoreSave } from './persistRestore';
 
 type Save = saveFormat.Save;
 
@@ -68,11 +69,16 @@ const savedCounters = (g: Game): Pick<Save, CounterFields> => ({
 
 type MachineFields = 'cables' | 'tray' | 'plugged' | 'tripped' | 'progress' | 'os' | 'firstBootTick';
 
+/** Every cable of this case said outright (a missing fan cable reads as plugged: the saves from before them). */
+const savedCables = (g: Game): Save['cables'] => ({
+  ...g.cables,
+  ...Object.fromEntries(cablesOf(g.board).map((c) => [c.id, Boolean(g.cables[c.id])])),
+});
+
+const savedOs = ({ os }: Game): Save['os'] => os && { spec: os.spec.id, deviceId: os.deviceId };
+
 const savedMachine = (g: Game): Pick<Save, MachineFields> => ({
-  cables: {
-    ...g.cables,
-    ...Object.fromEntries(cablesOf(g.board).map((c) => [c.id, Boolean(g.cables[c.id])])),
-  }, // every cable of this case said outright (a missing fan cable reads as plugged: the saves from before them)
+  cables: savedCables(g),
   tray: g.tray
     .waiting()
     .toSorted((a, b) => a.id - b.id)
@@ -80,7 +86,7 @@ const savedMachine = (g: Game): Pick<Save, MachineFields> => ({
   plugged: g.plugged && savedPlugged(g.plugged),
   tripped: g.thermal.power.tripped,
   progress: { ...g.progress },
-  os: g.os && { spec: g.os.spec.id, deviceId: g.os.deviceId },
+  os: savedOs(g),
   firstBootTick: g.firstBootTick,
 });
 
@@ -150,20 +156,66 @@ const savedBill = (g: Game): Pick<Save, 'bill'> =>
         },
       };
 
-/** Config-only save (no pipeline, registers or RAM). See docs/SAVE.md. */
-export function toSave(this: Game): Save {
-  const disks = this.savedDisks();
+/** The drives that hold something, and the video cable's port if it is not the board's. */
+function savedDrives(g: Game): Pick<Save, 'disks'> {
+  const disks = g.savedDisks();
+  return disks.length > 0 ? { disks } : {};
+}
+const savedVideo = ({ video }: Game): Pick<Save, 'video'> => (video === 'board' ? {} : { video });
+
+/** A machine after the first one. */
+const savedOther = (g: Game): saveFormat.SavedMachine => ({
+  id: g.id,
+  kind: g.kind,
+  name: g.name,
+  seed: g.seed,
+  prngState: g.machine.prng.getState(),
+  errors: g.errors,
+  board: boardToJson(g.board),
+  cables: savedCables(g),
+  plugged: g.plugged && savedPlugged(g.plugged),
+  tripped: g.thermal.power.tripped,
+  os: savedOs(g),
+  lan: g.lan,
+  spool: g.spool.map((k) => savedKey(k)),
+  wh: g.wattTicks / 3600,
+  ...savedDrives(g),
+  ...savedVideo(g),
+  ...savedOsConfig(g),
+});
+
+/** The other machines and what the business keeps about them; nothing in a game that has only ever had one PC. */
+function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
+  const { machines, room, nextMachineId, marketRng } = biz;
+  if (nextMachineId === FIRST_MACHINE.id + 1 && name === FIRST_MACHINE.name && Object.keys(room.ports).length === 0) {
+    return {};
+  }
   return {
-    ...savedCounters(this),
-    ...savedMachine(this),
-    ...savedSandbox(this),
-    ...savedClients(this),
-    net: this.savedNet(savedKey),
-    ...(disks.length > 0 ? { disks } : {}),
-    ...savedContracts(this),
-    ...(this.video === 'board' ? {} : { video: this.video }),
-    ...savedOsConfig(this),
-    ...savedBill(this),
+    machines: machines.slice(1).map((g) => savedOther(g)),
+    fleet: {
+      nextId: nextMachineId,
+      firstName: name,
+      clientRng: marketRng && marketRng.getState(),
+      ports: { ...room.ports },
+    },
+  };
+}
+
+/** Config-only save (no pipeline, registers or RAM) of the whole business, whichever machine is asked. See docs/SAVE.md. */
+export function toSave(this: Game): Save {
+  const { first } = this.biz;
+  return {
+    ...savedCounters(first),
+    ...savedMachine(first),
+    ...savedSandbox(first),
+    ...savedClients(first),
+    net: first.savedNet(savedKey),
+    ...savedDrives(first),
+    ...savedContracts(first),
+    ...savedVideo(first),
+    ...savedOsConfig(first),
+    ...savedBill(first),
+    ...savedFleet(first),
   };
 }
 
@@ -204,11 +256,10 @@ export function savedDisks(this: Game): saveFormat.SavedDisk[] {
   return out;
 }
 
-/** The network block of the save: plan, router, cable, offers (downloads in flight restart as offers) and the spool. */
+/** The network block of the save: plan, router, cable, offers (downloads in flight to any machine restart as offers) and the spool. */
 export function savedNet(this: Game, sk: (k: Key) => saveFormat.SavedKey): saveFormat.SavedNet {
-  const offers = [...this.offersQ.waiting(), ...this.downloads.map((t) => t.key), ...this.rx].toSorted(
-    (a, b) => a.id - b.id,
-  );
+  const coming = this.biz.machines.flatMap((g) => [...g.downloads.map((t) => t.key), ...g.rx]);
+  const offers = [...this.offersQ.waiting(), ...coming].toSorted((a, b) => a.id - b.id);
   return {
     ispTier: this.ispTier,
     routerTier: this.routerTier,

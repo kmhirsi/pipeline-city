@@ -1,8 +1,9 @@
 // Messages between the main thread and the sim worker. Keep this file
 // free of DOM and Pixi imports: it is shared by both sides.
 
-import type { Snapshot } from './game/game';
+import type { MachineKind, MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
+import type { ClientType } from '../features/network/sim/ports';
 import type { CrashReport } from './crash';
 
 export type { Snapshot } from './game/game';
@@ -18,9 +19,17 @@ export type Speed = 0 | 1 | 2 | 4 | 8 | 12 | 16 | 64;
 export const SPEEDS: Speed[] = [0, 1, 2, 4, 8, 12];
 /** The sandbox also offers 4x and 16x on screen (the host refuses 64 in a campaign game). */
 
-export type ToSim =
-  /** Start (or restart) the sim, from a save if given, else a new game with `seed`. */
-  | { type: 'init'; save?: SaveV1 | null; seed?: number; sandbox?: boolean; preassembled?: boolean; maxed?: boolean }
+type Command =
+  /** Start (or restart) the sim, from a save if given, else a new game with `seed`. `fleet` is a dev flag: it allows `buyMachine` and `nameMachine`. */
+  | {
+      type: 'init';
+      save?: SaveV1 | null;
+      seed?: number;
+      sandbox?: boolean;
+      preassembled?: boolean;
+      maxed?: boolean;
+      fleet?: boolean;
+    }
   | { type: 'setSpeed'; speed: Speed }
   /** While paused: run the machine for this many CPU cycles (1 to 100000) or for one whole base tick. Replies with a snapshot. */
   | { type: 'step'; cycles: number }
@@ -62,6 +71,8 @@ export type ToSim =
   /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts"); `deviceId` picks the drive, else the slowest that qualifies. Ignoring just removes the offer. */
   | { type: 'acceptContract'; offerId: number; deviceId?: string | undefined }
   | { type: 'ignoreContract'; offerId: number }
+  /** The router's port table: clients of this type go to the machine the message names. */
+  | { type: 'setPort'; client: ClientType }
   | { type: 'requestSave' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }
@@ -73,11 +84,21 @@ export type ToSim =
   /** Sandbox: the job classes that stop arriving on their own (empty = all arrive). */
   | { type: 'setJobClasses'; off: string[] }
   /** Sandbox: the kinds of job (job dex ids) that stop arriving on their own (empty = all arrive). */
-  | { type: 'setJobKinds'; off: string[] };
+  | { type: 'setJobKinds'; off: string[] }
+  /** Show this machine: from now on it is the one that sends the full snapshot. Replies with a snapshot. */
+  | { type: 'focus'; machine: number }
+  /** One more machine, bare and off; its id is the last one in the reply's `machines`. Refused without the dev flag: there is no price for it yet. */
+  | { type: 'buyMachine'; kind: MachineKind; name?: string | undefined }
+  /** Give the machine that the message names a new name. Refused without the dev flag. */
+  | { type: 'nameMachine'; name: string };
+
+/** A message to the sim. `machine` is the id of the machine it is for: the first one without it. The messages about the whole business do not read it. */
+export type ToSim = Command & { machine?: number | undefined };
 
 export type FromSim =
   | { type: 'ready' }
-  | { type: 'snapshot'; snapshot: Snapshot }
+  /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too. */
+  | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[] }
   | { type: 'saved'; save: SaveV1 }
   | { type: 'error'; message: string }
   /** The sim threw while running: it is paused, and the report says where and why (docs/ARCHITECTURE.md "Crash report"). */

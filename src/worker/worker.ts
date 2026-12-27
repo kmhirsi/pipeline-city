@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { advance, handleMessage, newHost, recordCrash, takeCrash } from './host';
+import { advance, handleMessage, newHost, recordCrash, takeCrash, viewMessage } from './host';
 import type { FromSim, ToSim } from './protocol';
 
 const post = (m: FromSim) => {
@@ -24,8 +24,8 @@ setInterval(() => {
   try {
     const n = advance(host, now - last);
     last = now;
-    if (n > 0 && host.game) {
-      post({ type: 'snapshot', snapshot: host.game.snapshot() });
+    if (n > 0 && host.business) {
+      post(viewMessage(host.business));
     }
   } catch (error) {
     last = now;

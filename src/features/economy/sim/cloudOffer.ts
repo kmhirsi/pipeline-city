@@ -5,6 +5,7 @@ import { Prng } from '@/core/sim/prng';
 import * as contractsSim from './contracts';
 import { holdPay } from './economy';
 import type { Game } from '@/worker/game/game';
+import { machineTag } from '@/worker/game/internal';
 import { jobClass } from './levels';
 import type { Result } from '@/worker/game/types';
 
@@ -149,6 +150,7 @@ function beginContract(
   const c: contractsSim.Contract = {
     ...terms,
     id: game.nextContractId++,
+    ...machineTag(game),
     deviceId: dev.id,
     drive: boardSim.deviceSpec(dev).name,
     fileId,
