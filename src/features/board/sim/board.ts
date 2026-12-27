@@ -1,9 +1,12 @@
 // Board model: pure data plus validation. A Board is plain JSON-serialisable data.
 import { builtInMonitor } from './deskmonitor';
+import { deviceSpec, findDevices, partsOf } from './parts';
 import { requireDefined } from './requireDefined';
 import { slotAccepts, slotFits } from './slotFit';
 import { BOARD_TIERS, CASE_TIERS, caseMounts, caseTakes, getSpec } from './specs';
 import type * as specsTypes from './specs';
+
+export { deviceSpec, findDevices, partsOf } from './parts';
 
 export interface InstalledDevice {
   /** Instance id, unique within the board (e.g. "dev3"). */
@@ -201,11 +204,13 @@ export const fanHost = (slotId: string): string | null => {
 
 /** The fans on a heatsink's spots (by the heatsink's slot). */
 export const fansOn = (board: Board, hostSlot: string): InstalledDevice[] =>
-  board.devices.filter((d) => fanHost(d.slot) === hostSlot && getSpec(d.spec)?.kind === 'fan');
+  findDevices(board, 'fan').filter((d) => fanHost(d.slot) === hostSlot);
 
 /** The fan on a case mount, if one is fitted. */
-export const mountFan = (board: Board, mount: string): InstalledDevice | undefined =>
-  board.devices.find((d) => d.slot === mount && getSpec(d.spec)?.kind === 'fan');
+export function mountFan(board: Board, mount: string): InstalledDevice | undefined {
+  const part = partsOf(board).at(mount);
+  return part?.spec.kind === 'fan' ? part.dev : undefined;
+}
 
 /** The summed airflow of these fans (burnt ones turn no more). */
 export const fanAir = (fans: readonly InstalledDevice[]): number =>
@@ -225,13 +230,9 @@ export function strayFans(board: Board): InstalledDevice[] {
 
 /** The radiator, the side it is on and the mounts it spans, if one is fitted. */
 export function fittedRadiator(board: Board): { dev: InstalledDevice; side: RadiatorSide; mounts: string[] } | null {
-  for (const d of board.devices) {
-    const side = radiatorSide(d.slot);
-    if (side !== null) {
-      return { dev: d, side, mounts: sideMounts(board.caseTier, side) };
-    }
-  }
-  return null;
+  const [dev] = findDevices(board, 'radiator'),
+    side = dev ? radiatorSide(dev.slot) : null;
+  return dev && side !== null ? { dev, side, mounts: sideMounts(board.caseTier, side) } : null;
 }
 
 /** A save from when a radiator took one mount (`rad-top1`, `rad-rear`) keeps it, now on that mount's side (the rear becomes the top, or the front). */
@@ -245,14 +246,6 @@ export function legacyRadiatorSlots(board: Board): void {
       m.groups?.['side'] === 'front' || sideMounts(board.caseTier, 'top').length === 0 ? 'front' : 'top',
     );
   }
-}
-
-export function deviceSpec(d: InstalledDevice): specsTypes.DeviceSpec {
-  const s = getSpec(d.spec);
-  if (!s) {
-    throw new Error(`unknown device spec ${d.spec}`);
-  }
-  return s;
 }
 
 const isOfKind = <K extends specsTypes.DeviceKind>(
@@ -270,10 +263,6 @@ export function specOfDevice<K extends specsTypes.DeviceKind>(
     throw new Error(`device spec ${d.spec} is not of kind ${kinds.join(' or ')}`);
   }
   return s;
-}
-
-export function findDevices(board: Board, kind: specsTypes.DeviceSpec['kind']): InstalledDevice[] {
-  return board.devices.filter((d) => deviceSpec(d).kind === kind);
 }
 
 /**

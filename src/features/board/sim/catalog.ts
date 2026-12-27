@@ -45,9 +45,16 @@ export const allOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: 
 export const specsOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>
   allOfKind(kind).filter((s) => !isServerPart(s));
 
+const basicFans: ReadonlyMap<FanSize, FanSpec> = new Map(
+  allOfKind('fan')
+    .filter((s) => s.tier === 0)
+    .toReversed()
+    .map((s) => [s.size, s]),
+);
+
 /** The basic fan of a size (the one a migrated save and the starting machine get). */
 export const basicFan = (size: FanSize): FanSpec => {
-  const fan = specList.find((s): s is FanSpec => s.kind === 'fan' && s.size === size && s.tier === 0);
+  const fan = basicFans.get(size);
   if (fan === undefined) {
     throw new Error(`No tier 0 fan of size ${size} in the catalog`);
   }

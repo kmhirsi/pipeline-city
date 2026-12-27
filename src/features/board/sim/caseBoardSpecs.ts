@@ -164,18 +164,14 @@ export const CASE_TIERS: readonly CaseTierSpec[] = [
 /** The cases for a desk, tier by tier. */
 export const PC_CASES: readonly CaseTierSpec[] = CASE_TIERS.filter((c) => c.rack === undefined);
 
+const MOUNTS: readonly (readonly string[])[] = CASE_TIERS.map(({ fans: f }) => [
+  ...Array.from({ length: f.front }, (_, k) => `front${k}`),
+  ...Array.from({ length: f.top }, (_, k) => `top${k}`),
+  ...(f.rear ? ['rear'] : []),
+]);
+
 /** The fan mounts of a case tier, ids `front0..`, `top0..` and `rear`: each takes a fan of the case's size, with a cable to the fan hub. */
-export function caseMounts(tier: number): string[] {
-  const f = CASE_TIERS[tier]?.fans;
-  if (!f) {
-    return [];
-  }
-  return [
-    ...Array.from({ length: f.front }, (_, k) => `front${k}`),
-    ...Array.from({ length: f.top }, (_, k) => `top${k}`),
-    ...(f.rear ? ['rear'] : []),
-  ];
-}
+export const caseMounts = (tier: number): readonly string[] => MOUNTS[tier] ?? [];
 
 /** The smallest case tier that holds a board tier. */
 export const caseFor = (boardTier: number): number => CASE_TIERS.findIndex((c) => c.maxBoard >= boardTier);

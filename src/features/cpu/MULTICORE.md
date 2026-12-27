@@ -175,6 +175,8 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 - **A device with nothing to do rests** (`Device.resting`): the clock counts its ticks and does not call it, until the CPU writes to it (`core/sim/hw/clock.ts`). A device that is new says when it rests, or it is called at each tick.
 - **A parked core rests** until an interrupt controller changes (`IntcHub.version`, `core/sim/machineStep.ts`).
 - **The idle loop of a machine out of view is counted** (`core/sim/spin.ts`). The kernel polls some 1300 cycles a tick. The machine runs two rounds of the loop; if they are the same cycle for cycle and only counts moved, it adds the rounds that are left to the counts. A new field in an engine that decides what it does next goes into the engine's `pipelineKey`; `spin.test.ts` and the heavy `idleLoop.test.ts` compare with the full run. A CPU without a second-level cache runs its loop in full: the loop goes to the memory sticks, whose refresh depends on the time.
+- **The parts of a board are sorted once** (`partsOf`, `features/board/sim/parts.ts`), by kind and by slot. The list compares itself with the board at each question, so no change has to tell it. Read the state of a part (`burnt`, `worn`, `clock`) from the part: the list does not keep it.
+- **A card's instruction makes few objects** (`features/gpu/sim/isa/refops.ts`): a cycle of a graphics card costs a third of what it did.
 
 Before and after these three, in ms a tick (the mean of two runs of each, in turn, on a shared computer; six PCs stand in for six servers):
 

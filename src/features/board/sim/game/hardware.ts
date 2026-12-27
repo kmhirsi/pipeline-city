@@ -3,6 +3,7 @@
 
 import { cardPowered, deviceSpec, findDevices, specOfDevice } from '..';
 import type * as boardSimTypes from '..';
+import { partsOf } from '../parts';
 import { cpuShape, reachableRamBytes } from '../sockets';
 import type { HelperView } from '@/features/helper/sim/view';
 import type { GpuTarget, NpuTarget } from '@/features/jobs/sim/gen';
@@ -42,28 +43,28 @@ function hashSeed(id: string): number {
 /** Put each working NPU on the bus (port npuK for the card in slot pcieK). */
 export function syncNpus(this: Game): void {
   for (const [k, port] of this.npus.entries()) {
-    const d = this.board.devices.find((x) => x.slot === `pcie${k}` && deviceSpec(x).kind === 'npu' && x.burnt !== true);
-    const npu = d ? specOfDevice(d, 'npu').npu : undefined;
+    const part = partsOf(this.board).at(`pcie${k}`),
+      npu = part?.spec.kind === 'npu' && part.dev.burnt !== true ? part.spec.npu : undefined;
     port.configure(npu ? { grid: npu.grid, memBytes: npu.memBytes } : null);
   }
 }
 
 /** Every working memory stick has error correction (and there is at least one). */
 export function eccInstalled(this: Game): boolean {
-  const sticks = this.board.devices.filter((d) => d.burnt !== true && deviceSpec(d).kind === 'ram');
+  const sticks = findDevices(this.board, 'ram').filter((d) => d.burnt !== true);
   return sticks.length > 0 && sticks.every((d) => specOfDevice(d, 'ram').ecc === true);
 }
 
 /** The TPM on the header (a burnt or removed module drops off the bus). */
 export function syncTpm(this: Game): void {
-  const d = this.board.devices.find((x) => x.burnt !== true && deviceSpec(x).kind === 'tpm');
+  const d = findDevices(this.board, 'tpm').find((x) => x.burnt !== true);
   // the module encrypts memory: it only works when every stick can correct errors
   this.tpm.configure(d && this.eccInstalled() ? (specOfDevice(d, 'tpm').tpm ?? null) : null);
 }
 
 /** The working module in the helper slot (HELPER.md), or undefined. */
 function helperSpec(g: Game): boardSimTypes.HelperSpec | undefined {
-  const d = g.board.devices.find((x) => x.burnt !== true && deviceSpec(x).kind === 'helper');
+  const d = findDevices(g.board, 'helper').find((x) => x.burnt !== true);
   return d && specOfDevice(d, 'helper');
 }
 
@@ -122,9 +123,8 @@ export function npuTarget(this: Game): NpuTarget | undefined {
 /** Put each working GPU on the bus in its PCIe slot (a burnt or removed card drops off). */
 export function syncGpus(this: Game): void {
   for (const port of this.gpus) {
-    const d = this.board.devices.find((x) => x.slot === port.name && deviceSpec(x).kind === 'gpu' && x.burnt !== true);
-    const cfg = d ? specOfDevice(d, 'gpu').gpu : undefined;
-    port.configure(cfg ?? null);
+    const part = partsOf(this.board).at(port.name);
+    port.configure(part?.spec.kind === 'gpu' && part.dev.burnt !== true ? (part.spec.gpu ?? null) : null);
   }
 }
 
