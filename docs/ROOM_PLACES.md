@@ -185,8 +185,8 @@ Each step merges by itself, and the game plays as before after each one.
 - **Last**: 7. The player sees the new places only then.
 - Step 2 needs the graphics card for about 80 minutes, once.
 
-## For the owner to decide
+## Decided by the owner (2026-12-27)
 
-1. The shelf is free and comes with the first PC of a bay. The other way: the shop sells it.
+1. The shelf is free: it comes with the first PC of a bay and goes with the last one.
 2. The fig, the picture and the cabinet go when their place is taken, and come back when it is free.
-3. The full rack no longer needs the half rack first: any order, once the level allows it.
+3. The full rack does not need the half rack first: any order, once the level allows it.
