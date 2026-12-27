@@ -1,0 +1,69 @@
+// The buttons of the server rack's guide (rackGuide.ts), and its end once a server has clients.
+
+import { connectCable } from '@/app/commands';
+import { focusMachine } from '@/app/machinesView';
+import { ackStep, openShopAt, roomPowerOpen, tutorial } from '@/core/ui/state';
+import { openLaptop } from '@/features/business/ui/laptopState';
+import { openPorts } from '@/features/network/ui/portTableState';
+import type { MachineSummary } from '@/worker/protocol';
+import * as guides from './rackGuide';
+import type { StepView } from './tutorialView';
+
+const DO: Record<guides.RackAct, { label: string; run: (machine: number | null) => void }> = {
+  shop: {
+    label: 'Show it in the Shop',
+    run: () => {
+      openShopAt('rack1');
+    },
+  },
+  server: {
+    label: 'Go to the server',
+    run: (machine) => {
+      if (machine !== null) {
+        focusMachine(machine);
+      }
+    },
+  },
+  plug: {
+    label: 'Plug it in',
+    run: () => {
+      connectCable('lan');
+    },
+  },
+  ports: { label: 'Open the port table', run: openPorts },
+  servers: {
+    label: 'Open the Servers page',
+    run: () => {
+      openLaptop('servers');
+    },
+  },
+  room: {
+    label: 'Open Room power',
+    run: () => {
+      roomPowerOpen.value = true;
+    },
+  },
+};
+
+export function rackFace(g: guides.RackGuide): Pick<StepView, 'label' | 'problem' | 'action' | 'skip'> {
+  const { label, problem, act, once, topic, machine } = g;
+  const putAway = (): void => {
+    ackStep(topic);
+  };
+  const run = (): void => {
+    if (act !== null) {
+      DO[act].run(machine);
+    }
+    if (once) {
+      putAway();
+    }
+  };
+  return { label, problem, action: act === null ? null : { label: DO[act].label, run }, skip: putAway };
+}
+
+/** Once a server has clients the player knows how to build one: a server that stops later does not bring the lesson back. */
+export function endRackBuild(machines: readonly MachineSummary[]): void {
+  if (guides.serverServes(machines) && !tutorial.peek().acks.includes('rackBuild')) {
+    ackStep('rackBuild');
+  }
+}
