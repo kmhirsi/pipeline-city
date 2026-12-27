@@ -151,6 +151,7 @@ boardx
 bootcheck
 boxenv
 boxless
+boxshade
 brandsheet
 brask
 brightline
@@ -721,6 +722,7 @@ levelui
 lframe
 lgrad
 lightblocks
+lightgrid
 lightmap
 lightmapapply
 lightmapbake

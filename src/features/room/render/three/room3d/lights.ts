@@ -103,6 +103,7 @@ export function mixLight(room: RoomParts, renderer: WebGLRenderer): void {
     levels.set(`sun-${h}`, room.sun.color.clone().multiplyScalar(room.sunK * w));
   }
   lm.mix(renderer, levels, direct);
+  room.grid?.mix(levels);
 }
 
 /**

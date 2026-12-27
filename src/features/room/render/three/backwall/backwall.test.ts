@@ -6,7 +6,7 @@ import { CEIL_Y, DESK_D, DOOR, EAST_X, FLOOR_Y, FRONT_Z, WEST_X } from '../roomp
 import { cableLadder } from './ladder';
 import { NO_RACKS, rackStates, setsOf, showRacks } from './backwall';
 import { conduit } from './conduit';
-import { BREAKERS, CABINET, COOLER, LADDER, MAT, OUTLET, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
+import { BREAKERS, COOLER, LADDER, MAT, OUTLET, RACK_PLACE, RACK_REACH, RACK_SIDES } from './plan';
 
 const east = RACK_PLACE.x + RACK_PLACE.half + RACK_SIDES.east;
 
@@ -47,10 +47,9 @@ describe("the full rack's place", () => {
     expect(plate.min.z).toBeGreaterThanOrEqual(0);
   });
 
-  it('covers with its mat the floor that the low cabinet had its shade on', () => {
-    expect(MAT.x).toBeLessThan(CABINET.x);
-    expect(MAT.x + MAT.w).toBeGreaterThan(CABINET.x + CABINET.w);
-    expect(MAT.z0).toBeLessThan(FRONT_Z - CABINET.z);
+  it('leaves the first place along the wall free of the breaker panel (docs/ROOM_PLACES.md)', () => {
+    // (a shelf's place is 14,600 wide, its middle at -19,500)
+    expect(BREAKERS.x + BREAKERS.w).toBeLessThan(-19_500 - 7300);
   });
 });
 
@@ -58,7 +57,8 @@ describe('what comes with the racks', () => {
   it('shows the drawers and the cabinet with no rack, and changes only what changes', () => {
     const s = rackStates();
     expect(showRacks(s, NO_RACKS)).toBe(true);
-    expect(setsOf(s).map((g) => g.visible)).toStrictEqual([true, false, true, false, false, true]);
+    const seen = setsOf(s).filter((g) => g.visible);
+    expect(seen).toStrictEqual([s.drawers, s.cabinet, s.wall, s.fig]);
     expect(s.cut.visible).toBe(false);
     expect(showRacks(s, NO_RACKS)).toBe(false);
     expect(showRacks(s, { half: true, full: false })).toBe(true);

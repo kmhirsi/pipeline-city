@@ -1,12 +1,15 @@
 // The back wall (behind the viewer): its breaker panel and its lamp, which are always there, and the sets of things that come and go with the racks
-// (`RackStates`): the room holds them all from its build, lit by the one bake, and `setRacks` shows the ones of the game's state.
+// (`RackStates`): the room holds them all from its build, and `setRacks` shows the ones of the game's state. The bake lights those that have one place (`setsOf`
+// less `guestSets`); a guest can stand elsewhere one day, so the room's light grid lights it.
 import { ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, Path, Shape, Vector2 } from 'three';
+import { gridLit } from '@/core/render/three/lightgrid';
 import { ROUTER_SPOT, SHELF_Y } from '@/features/board/render/layout/layout';
 import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, SKIRTING, WEST_X } from '../roomplan';
 import { breakerPanel } from './breaker';
 import { lowCabinet } from './cabinet';
 import { conduit } from './conduit';
 import { cableLadder } from './ladder';
+import { lampLit, lampLitUnder } from './lamplit';
 import { rackMat } from './rackspot';
 
 /** A rect's corners. */
@@ -26,8 +29,8 @@ function onBackWall(g: Group): Group {
 
 /**
  * The sets that come and go. `drawers`: the desk's drawer unit and the backpack, which stand where the half rack goes; `legs`: the desk's two legs in their
- * stead. `cabinet`: what stands at the back wall before the full rack; `spot`: the full rack's mat and its cable ladder; `board`: what it brings on the wall,
- * and the wall itself as it is without the cabinet and the picture (`rackWall`). `wall`: what always hangs on the back wall (it goes only while the eye looks through that wall).
+ * stead. `cabinet`: what stands at the back wall before the full rack; `spot`: the full rack's mat and its cable ladder; `board`: what it brings on the wall;
+ * `fig`: the plant on the floor. `wall`: what always hangs on the back wall (it goes only while the eye looks through that wall).
  */
 export interface RackStates {
   drawers: Group;
@@ -35,6 +38,7 @@ export interface RackStates {
   cabinet: Group;
   spot: Group;
   board: Group;
+  fig: Group;
   wall: Group;
   /** What stands round the room's cut edge while the eye looks in through the back wall. No bake has it. */
   cut: Group;
@@ -52,13 +56,16 @@ export function rackStates(): RackStates {
     cabinet: set('cabinet set'),
     spot: set('rack set'),
     board: set('rack wall set'),
+    fig: set('fig set'),
     wall: set('back wall set'),
     cut: set('cut set'),
   };
 }
 
-/** All the sets that the light bake has. */
-export const setsOf = (s: RackStates): Group[] => [s.drawers, s.legs, s.cabinet, s.spot, s.board, s.wall];
+/** The sets that the light bake has no map for, and no shade of: the light grid and the shade sheets stand in for it. */
+export const guestSets = (s: RackStates): Group[] => [s.spot, s.board, s.fig];
+/** All the sets that the room holds. */
+export const setsOf = (s: RackStates): Group[] => [s.drawers, s.legs, s.cabinet, s.wall, ...guestSets(s)];
 
 /** Which racks stand in the room. */
 export interface RacksShown {
@@ -78,6 +85,7 @@ export function showRacks(s: RackStates, { half, full, behind = false }: RacksSh
       [s.cabinet, !full && !behind],
       [s.spot, full],
       [s.board, full && !behind],
+      [s.fig, true],
       [s.wall, !behind],
       [s.cut, behind],
     ],
@@ -120,4 +128,7 @@ export function buildBackWall(states: RackStates, lamp: Group): void {
   states.cabinet.add(onBackWall(lowCabinet()));
   states.board.add(onBackWall(conduit()));
   states.spot.add(onBackWall(rackMat()), cableLadder([s.x + s.w + 60, 260 - SHELF_Y, 900]));
+  for (const g of [states.board, states.spot]) {
+    lampLitUnder(g, (m) => gridLit(lampLit(m)));
+  }
 }

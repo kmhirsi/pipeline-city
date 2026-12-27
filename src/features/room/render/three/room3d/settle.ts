@@ -1,6 +1,7 @@
 // The build's end: the still scenery in few draws, the room's shared materials, and the baked bounce.
 import { mergeStatic } from '@/core/render/three/merge';
 import { NO_RACKS, setsOf, showRacks } from '../backwall/backwall';
+import { shadesOf } from '../shade/shapes';
 import { settleBake, shareRoom } from './bake';
 import { keyPrograms } from './keyprograms';
 import type { RoomParts } from './types';
@@ -27,6 +28,8 @@ function mergeSets(room: RoomParts): void {
     s.visible = true;
   }
   showRacks(room.racks, NO_RACKS);
+  room.sheets.set(shadesOf(NO_RACKS, room.geo.desk.x1));
+  room.root.add(room.sheets.mesh);
 }
 
 /** The room built: the still scenery in few draws (`mergeStatic`), its materials shared, its last things (`settleRoom`). */

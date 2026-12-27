@@ -102,12 +102,14 @@ export function setCityDetail(room: RoomParts, d: CityDetail): void {
   room.outside.setShadows(room.shadowLevel);
 }
 
-/** Free what is not under the root: the baked bounce's target. The city stays for the next room: call it before the root is freed. */
+/** Free what is not under the root: the baked bounce's target, the light grid, the shade sheets' picture. The city stays for the next room: call it before the root is freed. */
 export function disposeRoom(room: RoomParts): void {
   room.gone = true;
   // the city first: it is not under the root, and the root's textures go next
   room.outside.mesh.removeFromParent();
   room.lightmap?.dispose();
+  room.grid?.dispose();
+  room.sheets.dispose();
   // each caster's shadow map and its depth texture: this room drew them
   room.root.traverse((o) => {
     const s = 'shadow' in o && o.shadow instanceof LightShadow ? o.shadow : undefined;
