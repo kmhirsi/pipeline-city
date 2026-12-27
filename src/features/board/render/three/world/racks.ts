@@ -1,7 +1,9 @@
+/* oxlint-disable import/max-dependencies -- the racks in the room: the models, the room, the game's machines and the view */
 // The server racks in the room (docs/render/rack.md): the half rack under the desk and the full rack at the back wall, each from a plain list of its devices.
 // Their models load when the game first has a rack (`rackmodels.ts` is a chunk of its own): a game without one pays nothing. `site.rack` calls `askRacks`.
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import { machinesView } from '@/app/machinesView';
 import { NO_RACKS } from '@/features/room/render/three/backwall/backwall';
 import type * as backwallTypes from '@/features/room/render/three/backwall/backwall';
 import { RACK_PLACE, rackBlocks } from '@/features/room/render/three/backwall/plan';
@@ -43,6 +45,9 @@ export interface Racks {
   /** The rack's key (`rackview.ts`): the stop it last flew to and the view there; its walk round the full rack. */
   stop: { k: number; goal: OrbitView } | null;
   round: Round | null;
+  /** The game's racks as they were last asked for (`site.ts`), and the server that was in view on the last frame (`followServer`; undefined: none yet). */
+  siteKey: string;
+  seen: number | null | undefined;
 }
 export const newRacks = (): Racks => ({
   lists: { half: null, full: null },
@@ -53,6 +58,8 @@ export const newRacks = (): Racks => ({
   behind: false,
   stop: null,
   round: null,
+  siteKey: '',
+  seen: undefined,
 });
 
 /** How often the lights of a rack in sight ask for a frame (seconds): their own beat (`server.ts`). */
@@ -171,11 +178,13 @@ export function rackStep(w: World, t: number): void {
     racks.behind = behind;
     held.room?.setRacks(shownOf(racks));
   }
-  const beat = Math.floor(t / BEAT);
+  const beat = Math.floor(t / BEAT),
+    on = new Set(machinesView.peek().machines.flatMap((m) => (m.powered ? m.id : [])));
   for (const id of RACK_IDS) {
     const rack = racks[id];
     if (rack && inSight(rack, stage.camera)) {
-      rack.run(t);
+      // (a server of the dev views is no machine of the game: it runs)
+      rack.run(t, ({ machine }) => machine === undefined || on.has(machine));
       rack.see(stage.camera, stage.H);
       if (beat !== racks.beat) {
         stage.demand.ask();

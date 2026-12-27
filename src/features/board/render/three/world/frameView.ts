@@ -9,6 +9,7 @@ import { ease } from './frameEase';
 import { holdStep, remeasure } from './frameFit';
 import { refocus } from './moves';
 import { roundStep } from './rackview';
+import { followServer } from './serverflight';
 import { aspect, menuView } from './view';
 import { walkStep } from './walk';
 import type { Scope, World } from './world';
@@ -36,6 +37,7 @@ export function viewStep(w: World, snap: Snapshot | null, p: { now: number; dt: 
   menuStep(w, snap, p.now);
   holdStep(w);
   walkStep(w, p.dt);
+  followServer(w);
   roundStep(w, p.dt);
   ease(w, p.dt);
   refocus(w);

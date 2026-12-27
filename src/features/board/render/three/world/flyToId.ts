@@ -9,6 +9,7 @@ import { restBoxesOf } from './anchors';
 import { flyTo } from './flights';
 import { windowFor } from './flyWindow';
 import { flyToRack } from './rackview';
+import { flyToServer } from './serverflight';
 import { inFree, overview } from './view';
 import type { Scope } from './world';
 import type { OrbitView } from './types';
@@ -34,6 +35,11 @@ export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
     for (const b of restBoxesOf(s, i)) {
       box.union(b);
     }
+  }
+  // (a server is one thing in the room: its parts are where it stands)
+  if (box.isEmpty() && flyToServer(s)) {
+    arrive(s, o);
+    return true;
   }
   if (box.isEmpty()) {
     o.onDone?.(false);

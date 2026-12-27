@@ -4,6 +4,8 @@ import { worldHooks } from '@/app/firstSnapshot';
 import { snapshot, starting } from '@/app/store';
 import { prepareGame } from './gameload';
 import { rebuild } from './rebuild';
+import { asideRev } from './serverview';
+import { followSite } from './site';
 import type { Core } from './world';
 
 /**
@@ -35,8 +37,10 @@ export function followPage(c: Core): void {
   worldHooks.prepare = async (s, inView): Promise<void> => prepareGame(c, s, inView);
   effect(() => {
     void snapshot.value;
+    void asideRev.value;
     void starting.value; // (a game that comes keeps the world as it is; one that does not start brings the title back)
     rebuild(c);
+    followSite(c);
   });
   new ResizeObserver(() => {
     stage.W = stage.host.clientWidth;

@@ -26,7 +26,7 @@ const FAR = 0.034,
   CEIL = FAR * (1 + LOD_BAND);
 
 const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
-  a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis;
+  a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis && a.machine === b.machine;
 
 /** The rack's own materials: they take the rack lamp's light, which is no light of the scene. */
 function lampedLooks(): kitTypes.Looks {
@@ -146,10 +146,10 @@ export class Rack {
     }
   }
 
-  /** The rack runs: its lights and its fans at the time `t` (seconds). */
-  run(t: number, on = true): void {
+  /** A frame of its lights and its fans at the time `t` (seconds). `runs`: is this device on? */
+  run(t: number, runs: (g: gearTypes.Gear) => boolean = () => true): void {
     for (const s of this.seats) {
-      s.device.run?.(t, on);
+      s.device.run?.(t, runs(s.gear));
     }
     this.lights.shine();
   }

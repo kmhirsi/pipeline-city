@@ -1620,3 +1620,5 @@ rackspot
 rackview
 rackids
 lamplit
+serverview
+serverflight

@@ -2,21 +2,23 @@
 import { CHASSIS, PANEL_AT, SERVERS_AT } from './plan';
 import type * as planTypes from './plan';
 
-export type GearKind = 'server' | 'panel' | 'switch' | 'battery' | 'blank';
+export type GearKind = 'server' | 'patch' | 'switch' | 'battery' | 'blank';
 /** A device: its lowest unit (1 is the rack's foot). `chassis`: a server's, else the one its rack is made for (the full rack takes both). */
 export interface Gear {
   unit: number;
   kind: GearKind;
   chassis?: planTypes.Chassis;
+  /** The game's machine that this server is. */
+  machine?: number;
 }
 
 /** How many units each takes. */
-export const GEAR_UNITS: Readonly<Record<GearKind, number>> = { server: 2, panel: 1, switch: 1, battery: 2, blank: 1 };
+export const GEAR_UNITS: Readonly<Record<GearKind, number>> = { server: 2, patch: 1, switch: 1, battery: 2, blank: 1 };
 
 /** The first rack as the dev views show it: two servers and a patch panel over them. */
 export const HALF_GEAR: readonly Gear[] = [
   ...SERVERS_AT.map((unit) => ({ unit, kind: 'server' as const })),
-  { unit: PANEL_AT, kind: 'panel' },
+  { unit: PANEL_AT, kind: 'patch' },
 ];
 /** The full rack as the dev views show it: the battery at the foot, six servers at hand height, the network over them, blank plates that hold the air back. */
 export const FULL_GEAR: readonly Gear[] = [
@@ -26,5 +28,5 @@ export const FULL_GEAR: readonly Gear[] = [
   ...[12, 14, 16, 18].map((unit) => ({ unit, kind: 'server' as const })),
   { unit: 11, kind: 'blank' },
   { unit: 32, kind: 'switch' },
-  { unit: 34, kind: 'panel' },
+  { unit: 34, kind: 'patch' },
 ];

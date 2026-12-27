@@ -1,11 +1,12 @@
 // A click in the 3D world (board3d.ts): the same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key;
 // anything else opens its card.
 import { selected } from '@/app/hover';
-import { focusMachine } from '@/app/machinesView';
+import { focusMachine, inView } from '@/app/machinesView';
 import { pcOf } from '@/app/pcId';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
 import { idAt } from './pointer';
+import { serverAt } from './rackids';
 import { flyToRack } from './rackview';
 import type { Scope } from './world';
 import type { At } from './types';
@@ -73,9 +74,13 @@ const click = (c: Scope, hit: string | null): void => {
     focusMachine(pc);
     return;
   }
-  // a server rack, or a device in it: the eye goes to it
+  // a server rack, or a device in it: the eye goes to it, and to a server the focus too
   if (flyToRack(c, hit)) {
     selected.value = null;
+    const server = serverAt(c, hit);
+    if (server !== null && server !== inView.peek()) {
+      focusMachine(server);
+    }
     return;
   }
   // the shut side panel: a click opens the case

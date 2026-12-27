@@ -41,6 +41,13 @@ export function rackAsked({ held: { racks } }: Core, id: string | null): Asked |
   return rack && { rack, which, unit: unit === undefined ? null : Number(unit) };
 }
 
+/** The machine that an id's device is; null: no server, or one of the dev views. */
+export function serverAt(c: Core, id: string): number | null {
+  const asked = rackAsked(c, id),
+    list = asked && c.held.racks.lists[asked.which];
+  return list?.find((g) => g.unit === asked?.unit)?.machine ?? null;
+}
+
 /** The room an id's rack takes, or its device's; null: the id names none that stands. */
 export function rackBox(c: Core, id: string): Box3 | null {
   const asked = rackAsked(c, id),

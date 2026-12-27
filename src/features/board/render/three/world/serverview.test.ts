@@ -1,0 +1,163 @@
+/* oxlint-disable import/max-dependencies -- the game's state, a world of two PCs and what follows a server in view */
+// A server in view: the PC that was in focus stays the one the world holds, a server is never built as a PC, and the racks come from the game's list.
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { machinesView, NO_MACHINES } from '@/app/machinesView';
+import { snapshot } from '@/app/store';
+import { snap } from '@/core/ui/testdata';
+import { GEAR } from '@/worker/game/site/racks';
+import type { SnapSite } from '@/worker/game/typesSite';
+import type { MachineSummary } from '@/worker/protocol';
+import { GEAR_UNITS } from '../rack/gearlist';
+import { CHASSIS } from '../rack/plan';
+import { quietCanvas } from '../testutil';
+import { twoPcs } from './pcs.testkit';
+import * as racks from './racks';
+import { flyToRack } from './rackview';
+import { followServer } from './serverflight';
+import { namedMachine, serverInView, shownPc } from './serverview';
+import { followSite, listsOf } from './site';
+import type { Scope } from './types';
+
+quietCanvas();
+
+vi.mock<Record<string, unknown>>(import('./racks'), async (real) => ({
+  ...(await real()),
+  askRacks: vi.fn<() => void>(),
+}));
+vi.mock<Record<string, unknown>>(import('./rackview'), async (real) => ({
+  ...(await real()),
+  flyToRack: vi.fn<() => boolean>(() => true),
+}));
+
+const isSummary = (x: unknown): x is MachineSummary => typeof x === 'object' && x !== null && 'id' in x;
+const isScope = (x: unknown): x is Scope => typeof x === 'object' && x !== null && 'cam' in x;
+
+const SITE: SnapSite = {
+  racks: [
+    {
+      id: 'half',
+      units: 9,
+      depth: 400,
+      gear: [
+        { id: 1, kind: 'patch', unit: 9, units: 1 },
+        { id: 3, kind: 'server', unit: 1, units: 2, machine: 3, depth: 400 },
+      ],
+    },
+  ],
+};
+
+/** PC 1, PC 2 and server 3 in the half rack; `id` is in view. */
+function show(id: number): void {
+  const all: unknown[] = [
+    { id: 1, kind: 'pc' },
+    { id: 2, kind: 'pc' },
+    { id: 3, kind: 'server', rack: { id: 'half', unit: 1 } },
+  ];
+  machinesView.value = { inView: id, machines: all.filter((m) => isSummary(m)) };
+}
+
+/** The world of two PCs with a camera in the room. */
+function scope(): Scope {
+  const { c } = twoPcs(),
+    s: unknown = { ...c, cam: { menu: null } };
+  assert(isScope(s));
+  return s;
+}
+
+beforeEach(() => {
+  vi.mocked(racks.askRacks).mockClear();
+  vi.mocked(flyToRack).mockClear().mockReturnValue(true);
+});
+afterEach(() => {
+  machinesView.value = NO_MACHINES;
+  snapshot.value = null;
+});
+
+describe('a server in view', () => {
+  it('leaves the PC in focus in its place, with its own parts and the business of now', () => {
+    const { c, s } = twoPcs(),
+      server = { ...snap({ caseTier: 0 }), baseTick: 777 };
+    show(1);
+    snapshot.value = s;
+    expect(shownPc(c.held)).toStrictEqual({ id: 1, s });
+    show(3);
+    snapshot.value = server;
+    const now = shownPc(c.held);
+    expect([now.id, now.s?.caseTier, now.s?.baseTick]).toStrictEqual([1, 2, 777]);
+  });
+
+  it('takes the newest answer about that PC', () => {
+    const { c, s } = twoPcs();
+    show(3);
+    snapshot.value = snap({});
+    c.held.aside = { ...s, powered: !s.powered };
+    expect(shownPc(c.held).s?.powered).toBe(!s.powered);
+  });
+
+  it('gives no part of a PC to an id: a PC in view does', () => {
+    const { c, one } = twoPcs();
+    show(1);
+    expect([serverInView(), namedMachine(c.held)]).toStrictEqual([null, one]);
+    show(3);
+    expect([serverInView()?.id, namedMachine(c.held)]).toStrictEqual([3, null]);
+  });
+});
+
+describe('the flight to a server', () => {
+  it('does not start with the game, only when the focus goes to one', () => {
+    const s = scope();
+    show(3);
+    followServer(s);
+    expect(flyToRack).not.toHaveBeenCalled();
+    const t = scope();
+    show(1);
+    followServer(t);
+    show(3);
+    followServer(t);
+    followServer(t);
+    expect(vi.mocked(flyToRack).mock.calls).toStrictEqual([[t, 'rack.half.u1']]);
+  });
+
+  it('waits for the rack to stand', () => {
+    const s = scope();
+    show(1);
+    followServer(s);
+    show(3);
+    vi.mocked(flyToRack).mockReturnValueOnce(false);
+    followServer(s);
+    followServer(s);
+    expect(flyToRack).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("the game's racks", () => {
+  it('stand as the list says: each device at its unit, a server with its own chassis', () => {
+    expect(listsOf(snap({}).site)).toStrictEqual({ half: null, full: null });
+    expect(listsOf(SITE)).toStrictEqual({
+      half: [
+        { unit: 9, kind: 'patch' },
+        { unit: 1, kind: 'server', machine: 3, chassis: CHASSIS.short },
+      ],
+      full: null,
+    });
+  });
+
+  it('are asked for once, and again when something changes in them', () => {
+    const { c } = twoPcs();
+    snapshot.value = snap({});
+    followSite(c);
+    expect(racks.askRacks).not.toHaveBeenCalled();
+    snapshot.value = { ...snap({}), site: SITE };
+    followSite(c);
+    snapshot.value = { ...snap({}), site: structuredClone(SITE) };
+    followSite(c);
+    expect(racks.askRacks).toHaveBeenCalledOnce();
+    snapshot.value = snap({});
+    followSite(c);
+    expect(racks.askRacks).toHaveBeenLastCalledWith(c, { half: null, full: null });
+  });
+
+  it('take the units that the game counts', () => {
+    expect(GEAR_UNITS).toStrictEqual(Object.fromEntries(Object.entries(GEAR).map(([k, g]) => [k, g.units])));
+  });
+});

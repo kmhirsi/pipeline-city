@@ -1,13 +1,16 @@
+/* oxlint-disable import/max-dependencies -- what lies under the pointer is any thing of the world, each kind in its own module */
 // What lies under the pointer (board3d.ts): the surface a zoom and a pan go at, the id a hover or a click finds, and a loose or seated plug
 // within a thumb's reach.
 import type { Vector3 } from 'three';
 import { INERT_REGIONS } from '@/app/hover';
 import { inView } from '@/app/machinesView';
+import { caseOf, pcOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
 import { besideHit, besideId } from './beside';
 import { TARGET_Z0 } from './consts';
 import { ndc, roots } from './anchors';
+import { serverInView } from './serverview';
 import type { Scope } from './world';
 import type { At, Object3D } from './types';
 
@@ -67,26 +70,49 @@ const overOther = ({ held, stage, ...s }: Scope, at: { nx: number; ny: number })
   return besideHit(held, stage.camera, { ...at, before: h?.point ?? null }) !== null;
 };
 
+/** Is `o` in the tree of `root`? */
+function isUnder(o: Object3D, root: Object3D | undefined): boolean {
+  let at: Object3D | null = o;
+  while (at && at !== root) {
+    at = at.parent;
+  }
+  return at !== null;
+}
+
+/** The id the ray meets: a block of a die, or a thing's; and whether it is of the PC in focus. */
+function hitAt(
+  { live, stage, held, ...s }: Scope,
+  at: { nx: number; ny: number },
+): { hit: string | null; pc: boolean } {
+  const die = live.chips.hitAt(stage.camera, stage.H, { x: at.nx, y: at.ny }),
+    top = die === null ? pick(roots({ live, stage, held, ...s }), stage.camera, at) : null;
+  return { hit: die ?? idOf(top), pc: die !== null || (top !== null && isUnder(top, held.machine?.root)) };
+}
+
+const named = (id: string | null | undefined): id is string => id !== null && id !== undefined && id !== '';
+
 /** The id under a client point; `raw`: the backdrops too (the board, the case), which hover nothing but take a dropped plug; `grab`: a plug near it wins. */
 export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {}): string | null => {
   const { raw = false, grab = false } = how,
     { nx, ny } = ndc(s, e);
-  if (inView.peek() !== s.held.focus) {
+  const server = serverInView();
+  if (!server && inView.peek() !== s.held.focus) {
     return null; // (the PC in view does not stand yet: what shows is not what a command goes to)
   }
   if (overOther(s, { nx, ny })) {
     return besideId(s.held);
   }
-  const hit =
-      s.live.chips.hitAt(s.stage.camera, s.stage.H, { x: nx, y: ny }) ??
-      idOf(pick(roots(s), s.stage.camera, { nx, ny })),
-    id = s.held.machine ? s.held.machine.pickId(hit) : hit;
+  const { hit, pc } = hitAt(s, { nx, ny });
+  if (server && pc) {
+    return raw ? null : caseOf(s.held.focus); // (its parts are not those of the server in view)
+  }
+  const id = s.held.machine ? s.held.machine.pickId(hit) : hit;
   // (not for a drop's raw id)
-  const cable = grab && !raw ? cableAt(s, e, id ?? null) : null;
+  const cable = grab && !raw && !server ? cableAt(s, e, id ?? null) : null;
   if (cable !== null) {
     return `cable.${cable}`;
   }
-  return id !== null && id !== undefined && id !== '' && (raw || !INERT_REGIONS.has(id)) ? id : null;
+  return named(id) && (raw || !INERT_REGIONS.has(id)) ? id : null;
 };
 
 /** How long (ms) after a change of focus a second click still belongs to the one that made it. */
@@ -94,4 +120,4 @@ const SWAPPED_MS = 600;
 
 /** Is this the second click on the other PC? The first one chose it, and the view is on its way there. */
 export const chosePc = ({ held }: Scope, id: string | null): boolean =>
-  id === besideId(held) || performance.now() - held.swapAt < SWAPPED_MS;
+  pcOf(id) !== null || performance.now() - held.swapAt < SWAPPED_MS;

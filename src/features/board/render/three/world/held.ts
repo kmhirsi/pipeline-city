@@ -37,6 +37,9 @@ export interface Held {
   /** The id of the PC in focus, and the last snapshot of it that the machine followed. */
   focus: number;
   snap: Snapshot | null;
+  /** While a server is in view: that PC's snapshot as the sim last told it, and when it was asked (`serverview.ts`). */
+  aside: Snapshot | null;
+  asideAt: number;
   /** The other PC, which stands still (`pcs.ts`), and one on its way (`pcbuild.ts`). */
   other: pcsTypes.StillPc | null;
   coming: pcsTypes.ComingPc | null;
@@ -114,6 +117,8 @@ export const newHeld = (): Held => ({
   machine: null,
   focus: DESK_PC,
   snap: null,
+  aside: null,
+  asideAt: -Infinity,
   other: null,
   coming: null,
   lines: null,

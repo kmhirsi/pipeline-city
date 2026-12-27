@@ -37,7 +37,7 @@ function plainBox(kind: gearTypes.GearKind, L: kitTypes.Looks): Group {
 type Maker = (L: kitTypes.Looks) => Device;
 /** The makers of all but the servers (`Rack` builds those: they come out on their rails). */
 const MAKERS: Readonly<Record<Exclude<gearTypes.GearKind, 'server'>, Maker>> = {
-  panel: (L) => ({ root: patchPanel(L) }),
+  patch: (L) => ({ root: patchPanel(L) }),
   blank: (L) => ({ root: plate(1, L) }),
   switch: (L) => ({ root: plainBox('switch', L) }),
   battery: (L) => ({ root: plainBox('battery', L) }),
