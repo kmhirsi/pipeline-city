@@ -270,6 +270,9 @@ export function main(only = '', ms = 2500): void {
       const first = benchFleet(r.rigs, 5, r.racks);
       const crowd = load === 'busy' ? new Crowd(first) : null;
       warm(first, crowd);
+      for (let i = 0; i < 50; i++) {
+        viewMessage(first.biz); // a big business has few messages in the time of a row: the first ones would only show the compiler
+      }
       const c = measure(first, crowd, ms);
       const share = (speed: number): string => `${((speed * c.tick + 10 * c.snap) / 10).toFixed(1)}%`;
       return {

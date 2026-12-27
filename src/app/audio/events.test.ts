@@ -321,6 +321,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'the fan in fan bay 3 starts to wear out: change it when you can',
     'fault_soft',
   ],
+  [
+    'board/sim/game/usedCare.ts',
+    'fault',
+    'the {} is worn out: it runs at half speed',
+    'the tsugi card is worn out: it runs at half speed',
+    'fault_soft',
+  ],
   ['board/sim/game/serverCare.ts', 'sandbox', 'the {}: {}', 'the fan in fan bay 3: dead', 'ui_notify'],
   [
     'board/sim/game/serverFeed.ts',
