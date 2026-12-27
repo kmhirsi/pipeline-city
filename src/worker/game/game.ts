@@ -47,6 +47,7 @@ import * as cloud from '../../features/economy/sim/cloud';
 import * as keys from '../../features/economy/sim/keys';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
+import { FIRST_MACHINE } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
 import * as memory from '../../features/memory/sim/memory';
 import * as network from '../../features/network/sim/network';
@@ -95,10 +96,10 @@ type Features = typeof parts &
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
 
-/** The PC every game starts with. */
-const FIRST_MACHINE: MachineInfo = { id: 1, kind: 'pc', name: 'PC 1' };
 /** Between the seeds of two machines (the golden ratio of 2^32). */
 const SEED_STEP = 0x9e_37_79_b9;
+/** Makes the seed of the clients' own stream from the first machine's. */
+const MARKET_SEED = 0x3c_6e_f3_72;
 
 // The fields below are the state the feature files share, so none is private.
 export class Game extends GameState {
@@ -210,6 +211,8 @@ export class Game extends GameState {
 
   /** One more machine for `biz`, as it comes from the shop: a case with its board and two basic fans, nothing plugged. */
   static join(biz: Business, who: MachineInfo): Game {
+    biz.nextMachineId = Math.max(biz.nextMachineId, who.id + 1);
+    biz.marketRng ??= new Prng((biz.first.seed ^ MARKET_SEED) >>> 0); // the clients no longer draw from a machine's stream: what they do does not hang on its fans
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
   }
 
@@ -267,6 +270,9 @@ export class Game extends GameState {
     const s = saveFormat.parseSave(input);
     const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
     g.restoreSave(s);
+    for (const m of s.machines ?? []) {
+      new Game({ seed: m.seed }, g.biz, m).restoreMachine(m);
+    }
     return g;
   }
 

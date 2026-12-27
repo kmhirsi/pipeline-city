@@ -28,6 +28,10 @@ export class Business {
   readonly machines: Game[] = [];
   /** The id of the machine the page shows: only this one sends a full snapshot. Not saved. */
   focus = 1;
+  /** The id of the next machine: an id is never used again. */
+  nextMachineId = 2;
+  /** The clients' own random stream, from the second machine on. */
+  marketRng: Prng | null = null;
   /** The machine that runs its part of a tick now (a crash report names it), or null between ticks. */
   running: Game | null = null;
 
@@ -121,7 +125,7 @@ export class Business {
 
   /** The random stream of the clients: when they come, what they send. One PC shares the machine's own. */
   get clientRng(): Prng {
-    return this.first.machine.prng;
+    return this.marketRng ?? this.first.machine.prng;
   }
 
   advanceBaseTick(): void {

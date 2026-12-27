@@ -7,14 +7,14 @@ import type { Result } from '@/worker/game/types';
 
 /** Sends the clients of this type to this machine. What another machine has already begun to download stays there. */
 export function setPort(this: Game, client: portTypes.ClientType): Result<{ machine: number }> {
-  const entry = CLIENT_PORTS.find((p) => p.id === client);
-  if (!entry) {
+  if (!CLIENT_PORTS.some((p) => p.id === client)) {
     return { ok: false, reason: `unknown type of client "${client}"` };
   }
   if (!this.routerTier) {
     return { ok: false, reason: 'needs a router: its port table sends the clients to a machine' };
   }
-  this.biz.room.ports = { ...this.biz.room.ports, [client]: this.id };
-  this.note('net', `port ${entry.port} (${client}) goes to ${this.name}`);
+  const { room, first } = this.biz;
+  const { [client]: _old, ...others } = room.ports;
+  room.ports = this === first ? others : { ...others, [client]: this.id }; // a port that is not in the table leads to the first machine
   return { ok: true, machine: this.id };
 }

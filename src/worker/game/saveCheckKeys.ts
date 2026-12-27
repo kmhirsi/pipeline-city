@@ -25,12 +25,13 @@ function checkKey(r: unknown, where: string): asserts r is Record<string, unknow
   }
 }
 
-export function checkTray(tray: unknown): void {
-  if (!Array.isArray(tray)) {
-    throw new TypeError('save: "tray" must be an array');
+/** A list of keys (the tray, a machine's spool). */
+export function checkKeys(keys: unknown, where: string): void {
+  if (!Array.isArray(keys)) {
+    throw new TypeError(`save: "${where}" must be an array`);
   }
-  for (const [i, r] of tray.entries()) {
-    checkKey(r, `tray[${i}]`);
+  for (const [i, r] of keys.entries()) {
+    checkKey(r, `${where}[${i}]`);
   }
 }
 

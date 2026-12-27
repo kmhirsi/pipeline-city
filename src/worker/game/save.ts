@@ -11,7 +11,7 @@ import { withoutMonitors } from './saveMonitor';
 import type { Save, SavedKey, SaveV1, SaveV2, SaveV3, SaveV4, SaveV5 } from './saveTypes';
 
 export { PROGRESS_KEYS, newProgress, type Progress } from './saveProgress';
-export type { Save, SavedDisk, SavedKey, SavedNet, SavedPlugged } from './saveTypes';
+export type { Save, SavedDisk, SavedFleet, SavedKey, SavedMachine, SavedNet, SavedPlugged } from './saveTypes';
 
 export const SAVE_VERSION = 6;
 
