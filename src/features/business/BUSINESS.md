@@ -13,29 +13,35 @@ The sandbox has every screen from the start. Its money stands still.
 ## Files
 
 - `sim/config.ts`: every number. `sim/types.ts`: the state and the small types. `sim/snapTypes.ts`: what the laptop shows.
-- `sim/business.ts`: the `Business` object. It holds the state and never reads the game. `sim/businessGame.ts`: the `Game` methods that feed it.
+- `sim/trade.ts`: the `Trade` object. It holds the state and never reads the game. The shared `Business` of the machines (`worker/game/business.ts`) owns it. `sim/businessGame.ts`: the `Game` methods that feed it.
 - `sim/market.ts` (share, weights, reputation), `news.ts` (demand and rivals), `campaigns.ts`, `ledger.ts` (the accounts), `ability.ts` (what the PC can run), `forecast.ts` (what a campaign should bring), `businessSnap.ts`, `businessSave.ts`.
-- `ui/`: `laptopState.ts` (`openLaptop(app?)`, `closeLaptop`, `toggleLaptop`), `Laptop.tsx` (the frame), one file for each screen, `facts.ts` (every sentence with a state in it), `format.ts` (numbers).
+- `ui/`: `laptopState.ts` (`openLaptop(app?)`, `closeLaptop`, `toggleLaptop`), `Laptop.tsx` (the frame), one file for each screen, `facts.ts` (every sentence with a state in it), `tiles.ts` (the figures on the home screen of the 3D laptop), `format.ts` (numbers).
+- The types of client and their job classes come from the router's port table (`network/sim/ports.ts`): there is one list.
+
+The laptop opens from the dock (key 6) and from a click on the 3D laptop, which flies to it first (`board/render/three/world/laptop.ts`, `sitAtLaptop`).
 
 ## Hooks in the game
 
 The business touches the rest of the game only here:
 
-| Where                                              | What                                                                                         |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `Game.business`                                    | the one field that holds it all                                                              |
-| `machineTick.ts` `advanceBaseTick`                 | `businessTick(busy)`, the last call of a base tick                                           |
-| `clients.ts` `arrivals`                            | each class weight times `business.weight(cls)`                                               |
-| `clients.ts` `demand`                              | the arrival rate times `business.demand`                                                     |
-| `clients.ts` `estimate`, `keysPlug.ts` `deliver`   | the level's pay factor times `business.pay(cls)`                                             |
-| `keysLog.ts` `addLog`, `clients.ts` `enqueue`      | `businessJob(key, how)` when a request ends (done, expired, declined, or the queue was full) |
-| `cloudTick.ts`                                     | `business.earn('data', dollars)` for cloud contracts                                         |
-| `shop.ts`                                          | `businessBuy(name, price)` for a part bought or sold                                         |
-| `persist.ts`, `persistRestore.ts`, `saveChecks.ts` | the optional `business` field of a save                                                      |
-| `snapshotPlayer.ts`                                | `Snapshot.business`                                                                          |
-| `host.ts`                                          | the messages `setPrice`, `promote`, `stopPromotion`                                          |
+| Where                                              | What                                                                                      |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Business.trade` (`shared.ts`: `game.trade`)       | the one field that holds it all                                                           |
+| `businessTick.ts` `tickBusiness`                   | `tradeTick()`, the last call of a base tick                                               |
+| `machineTick.ts` `machineTick`                     | `trade.meterBusy(busy)`: whether this machine works                                       |
+| `clients.ts` `arrivals`                            | `trade.weigh(mix)`: each class times its weight                                           |
+| `clients.ts` `demand`                              | the arrival rate times `trade.demand`                                                     |
+| `clients.ts` `estimate`, `keysPlug.ts` `deliver`   | the level's pay factor times `trade.pay(cls)`                                             |
+| `keysLog.ts` `addLog`, `clients.ts` `enqueue`      | `tradeJob(key, how)` when a request ends (done, expired, declined, or the queue was full) |
+| `cloudTick.ts`                                     | `trade.earn('data', dollars)` for cloud contracts                                         |
+| `shop.ts`                                          | `tradeBuy(name, price)` for a part bought or sold                                         |
+| `persist.ts`, `persistRestore.ts`, `saveChecks.ts` | the optional `business` field of a save                                                   |
+| `snapshotPlayer.ts`                                | `Snapshot.business`                                                                       |
+| `host.ts`                                          | the messages `setPrice`, `promote`, `stopPromotion`                                       |
 
-The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1.
+The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1, and one below level 4 pays no fee: it plays as it did before the market.
+
+Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to.
 
 ## The market
 
@@ -50,12 +56,12 @@ For each type:
 
 The market moves every 10 base ticks. Bounds that the balance can rely on (`BOUNDS`):
 
-| Factor            | Range        |
-| ----------------- | ------------ |
-| All arrivals      | 0.6 to 1.6   |
-| One type's weight | 0.15 to 3    |
-| Pay of a job      | 0.85 to 1.25 |
-| The town's demand | 0.6 to 1.6   |
+| Factor            | Range       |
+| ----------------- | ----------- |
+| All arrivals      | 0.6 to 1.6  |
+| One type's weight | 0.15 to 3   |
+| Pay of a job      | 0.85 to 1.3 |
+| The town's demand | 0.6 to 1.6  |
 
 With normal prices, no campaign and an even reputation, only the town's demand moves the arrivals. It leans back to 1.
 
@@ -65,13 +71,13 @@ With normal prices, no campaign and an even reputation, only the town's demand m
 
 ### Price
 
-Cheap pays 15 % less and pulls 35 % more. Premium pays 25 % more and pulls 40 % less. The pay changes with the next delivery. The clients learn of a price over about 6 minutes.
+Cheap pays 15 % less and pulls 35 % more. Premium pays 30 % more and pulls 40 % less. The pay changes with the next delivery. The clients learn of a price over about 6 minutes.
 
 ### Campaigns
 
-A campaign has a type, a budget a minute and a length (20, 40 or 80 minutes). The boost is `2.5 x (1 - e^(-budget share / 0.025))`: each extra dollar does less. It builds up over about 4 minutes and fades over about 8 after the end. Two run at once at most, and then each does 80 %. A new order for a type that has a campaign changes that campaign.
+A campaign has a type, a budget a minute and a length (20, 40 or 80 minutes). The boost is `2.5 x (1 - e^(-budget share / 0.02))`: each extra dollar does less. It builds up over about 4 minutes and fades over about 8 after the end. Two run at once at most, and then each does 80 %. A new order for a type that has a campaign changes that campaign.
 
-The four budgets are 2, 4, 8 and 16 % of the **norm**: what the shop would earn if it served all its requests, but at most 1.5 times what it did earn in the last hour. The norm moves in steps of 25 %, so the prices hold still on the screen. With no money left the campaigns stop.
+The four budgets are 1.5, 3, 6 and 12 % of the **norm**: what the shop would earn if it served all its requests, but at most 1.5 times what it did earn in the last hour. The norm moves in steps of 25 %, so the prices hold still on the screen. With no money left the campaigns stop.
 
 The player can promote work that the PC cannot do. The screen warns in words and in colour. The requests come, expire, and cost reputation in that type.
 
