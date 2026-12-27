@@ -90,6 +90,10 @@ _Avoid_: audio config, mix settings
 One named sound the game plays for one purpose (`payout`, `ui_click`). A cue has one or more files.
 _Avoid_: sound effect, clip, sfx
 
+**Contact**:
+A moment on the screen when something touches, lets go or turns (a plug is home, a part leaves its seat). The render code reports it; audio gives it a cue.
+_Avoid_: hit, sound event
+
 **Pitched cue**:
 A cue whose pitch follows the level key. Its files exist in a few render roots.
 _Avoid_: tonal cue

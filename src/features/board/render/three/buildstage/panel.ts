@@ -4,8 +4,6 @@ import type { HandSnap, Snapshot } from './types';
 import type { Machine3D } from '../machine3d';
 import { PANEL_IDS, isPanelId } from '../casetray3d';
 import { takeBack } from '../plugreel';
-import { playCue } from '@/app/audio/engine';
-import type { CueId } from '@/app/audio/mixTokens';
 import type { PlugHand } from '../plughand3d';
 import { CABLE_QUICK, inTurn, sleep, sure } from './tuning';
 import { StageRebuild } from './rebuild';
@@ -52,10 +50,9 @@ export abstract class StagePanel extends StageRebuild {
   protected handMoved(id: string, plugged: boolean): void {
     this.playing?.over.set(id, plugged);
     this.panelRev++;
-    playCue(plugged ? 'cable_connect' : 'cable_disconnect');
   }
 
-  /** The hand pushed a front-panel lead into its header or pulled it out: the stage says so and plays the cable cue, as for the game's cables (the machine's built lead follows the hand: `PlugHand`). */
+  /** The hand pushed a front-panel lead into its header or pulled it out: the stage says so (the hand itself is heard, as for the game's cables; the machine's built lead follows the hand: `PlugHand`). */
   protected plugPanelLead(id: string, plugged: boolean): void {
     if (plugged) {
       this.panelOut.delete(id);
@@ -63,19 +60,17 @@ export abstract class StagePanel extends StageRebuild {
       this.panelOut.add(id);
     }
     this.panelRev++;
-    playCue(plugged ? 'cable_connect' : 'cable_disconnect');
   }
 
   /**
    * The game's answer to a plug in or out. A refusal is said on the hint line. A cable moved by the player (no job runs) brings the machine in line with the game:
    * the wall's lights (the LAN lead), the chip, the alerts. A job does that at its end.
    */
-  protected cableChanged(r: CableOutcome, what: string, cue: CueId): void {
+  protected cableChanged(r: CableOutcome, what: string): void {
     if (!r.ok) {
       this.refuse(`Cannot ${what}: ${r.reason ?? 'refused'}`);
       return;
     }
-    playCue(cue);
     if (!this.status.peek().busy) {
       this.rebuild();
     }

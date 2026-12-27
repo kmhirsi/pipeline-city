@@ -15,7 +15,8 @@
    "rmsDb": -29.8,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_fulfilled__F.wav"
+   "master": "sources/masters/sfx/job_fulfilled__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_fulfilled__Gs.ogg",
@@ -31,7 +32,8 @@
    "rmsDb": -30.23,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_fulfilled__Gs.wav"
+   "master": "sources/masters/sfx/job_fulfilled__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_fulfilled__B.ogg",
@@ -47,7 +49,8 @@
    "rmsDb": -29.23,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_fulfilled__B.wav"
+   "master": "sources/masters/sfx/job_fulfilled__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_fulfilled__D.ogg",
@@ -63,7 +66,8 @@
    "rmsDb": -29.38,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_fulfilled__D.wav"
+   "master": "sources/masters/sfx/job_fulfilled__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout__F.ogg",
@@ -79,7 +83,8 @@
    "rmsDb": -29.24,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout__F.wav"
+   "master": "sources/masters/sfx/payout__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout__Gs.ogg",
@@ -95,7 +100,8 @@
    "rmsDb": -29.76,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout__Gs.wav"
+   "master": "sources/masters/sfx/payout__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout__B.ogg",
@@ -111,7 +117,8 @@
    "rmsDb": -28.82,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout__B.wav"
+   "master": "sources/masters/sfx/payout__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout__D.ogg",
@@ -127,7 +134,8 @@
    "rmsDb": -28.99,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout__D.wav"
+   "master": "sources/masters/sfx/payout__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout_late__F.ogg",
@@ -143,7 +151,8 @@
    "rmsDb": -31.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout_late__F.wav"
+   "master": "sources/masters/sfx/payout_late__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout_late__Gs.ogg",
@@ -159,7 +168,8 @@
    "rmsDb": -32.28,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout_late__Gs.wav"
+   "master": "sources/masters/sfx/payout_late__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout_late__B.ogg",
@@ -175,7 +185,8 @@
    "rmsDb": -31.34,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout_late__B.wav"
+   "master": "sources/masters/sfx/payout_late__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/payout_late__D.ogg",
@@ -191,12 +202,13 @@
    "rmsDb": -31.42,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/payout_late__D.wav"
+   "master": "sources/masters/sfx/payout_late__D.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/install__F.ogg",
-   "repoPath": "public/audio/sfx/install__F.ogg",
-   "cue": "install",
+   "file": "assets/sfx/os_install__F.ogg",
+   "repoPath": "public/audio/sfx/os_install__F.ogg",
+   "cue": "os_install",
    "root": "F",
    "variant": null,
    "loop": false,
@@ -207,12 +219,13 @@
    "rmsDb": -28.15,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/install__F.wav"
+   "master": "sources/masters/sfx/os_install__F.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/install__Gs.ogg",
-   "repoPath": "public/audio/sfx/install__Gs.ogg",
-   "cue": "install",
+   "file": "assets/sfx/os_install__Gs.ogg",
+   "repoPath": "public/audio/sfx/os_install__Gs.ogg",
+   "cue": "os_install",
    "root": "Gs",
    "variant": null,
    "loop": false,
@@ -223,12 +236,13 @@
    "rmsDb": -28.21,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/install__Gs.wav"
+   "master": "sources/masters/sfx/os_install__Gs.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/install__B.ogg",
-   "repoPath": "public/audio/sfx/install__B.ogg",
-   "cue": "install",
+   "file": "assets/sfx/os_install__B.ogg",
+   "repoPath": "public/audio/sfx/os_install__B.ogg",
+   "cue": "os_install",
    "root": "B",
    "variant": null,
    "loop": false,
@@ -239,12 +253,13 @@
    "rmsDb": -28.1,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/install__B.wav"
+   "master": "sources/masters/sfx/os_install__B.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/install__D.ogg",
-   "repoPath": "public/audio/sfx/install__D.ogg",
-   "cue": "install",
+   "file": "assets/sfx/os_install__D.ogg",
+   "repoPath": "public/audio/sfx/os_install__D.ogg",
+   "cue": "os_install",
    "root": "D",
    "variant": null,
    "loop": false,
@@ -255,12 +270,13 @@
    "rmsDb": -27.93,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/install__D.wav"
+   "master": "sources/masters/sfx/os_install__D.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/uninstall__F.ogg",
-   "repoPath": "public/audio/sfx/uninstall__F.ogg",
-   "cue": "uninstall",
+   "file": "assets/sfx/os_remove__F.ogg",
+   "repoPath": "public/audio/sfx/os_remove__F.ogg",
+   "cue": "os_remove",
    "root": "F",
    "variant": null,
    "loop": false,
@@ -271,12 +287,13 @@
    "rmsDb": -28.27,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/uninstall__F.wav"
+   "master": "sources/masters/sfx/os_remove__F.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/uninstall__Gs.ogg",
-   "repoPath": "public/audio/sfx/uninstall__Gs.ogg",
-   "cue": "uninstall",
+   "file": "assets/sfx/os_remove__Gs.ogg",
+   "repoPath": "public/audio/sfx/os_remove__Gs.ogg",
+   "cue": "os_remove",
    "root": "Gs",
    "variant": null,
    "loop": false,
@@ -287,12 +304,13 @@
    "rmsDb": -28.51,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/uninstall__Gs.wav"
+   "master": "sources/masters/sfx/os_remove__Gs.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/uninstall__B.ogg",
-   "repoPath": "public/audio/sfx/uninstall__B.ogg",
-   "cue": "uninstall",
+   "file": "assets/sfx/os_remove__B.ogg",
+   "repoPath": "public/audio/sfx/os_remove__B.ogg",
+   "cue": "os_remove",
    "root": "B",
    "variant": null,
    "loop": false,
@@ -303,12 +321,13 @@
    "rmsDb": -28.23,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/uninstall__B.wav"
+   "master": "sources/masters/sfx/os_remove__B.wav",
+   "source": null
   },
   {
-   "file": "assets/sfx/uninstall__D.ogg",
-   "repoPath": "public/audio/sfx/uninstall__D.ogg",
-   "cue": "uninstall",
+   "file": "assets/sfx/os_remove__D.ogg",
+   "repoPath": "public/audio/sfx/os_remove__D.ogg",
+   "cue": "os_remove",
    "root": "D",
    "variant": null,
    "loop": false,
@@ -319,7 +338,8 @@
    "rmsDb": -28.05,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/uninstall__D.wav"
+   "master": "sources/masters/sfx/os_remove__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_queued__F.ogg",
@@ -335,7 +355,8 @@
    "rmsDb": -27.86,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_queued__F.wav"
+   "master": "sources/masters/sfx/swap_queued__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_queued__Gs.ogg",
@@ -351,7 +372,8 @@
    "rmsDb": -27.94,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_queued__Gs.wav"
+   "master": "sources/masters/sfx/swap_queued__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_queued__B.ogg",
@@ -367,7 +389,8 @@
    "rmsDb": -27.79,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_queued__B.wav"
+   "master": "sources/masters/sfx/swap_queued__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_queued__D.ogg",
@@ -383,7 +406,8 @@
    "rmsDb": -27.75,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_queued__D.wav"
+   "master": "sources/masters/sfx/swap_queued__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_done__F.ogg",
@@ -399,7 +423,8 @@
    "rmsDb": -29.33,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_done__F.wav"
+   "master": "sources/masters/sfx/swap_done__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_done__Gs.ogg",
@@ -415,7 +440,8 @@
    "rmsDb": -29.96,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_done__Gs.wav"
+   "master": "sources/masters/sfx/swap_done__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_done__B.ogg",
@@ -431,7 +457,8 @@
    "rmsDb": -29.27,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_done__B.wav"
+   "master": "sources/masters/sfx/swap_done__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_done__D.ogg",
@@ -447,7 +474,8 @@
    "rmsDb": -29.35,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_done__D.wav"
+   "master": "sources/masters/sfx/swap_done__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_cancelled__F.ogg",
@@ -463,7 +491,8 @@
    "rmsDb": -30.23,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_cancelled__F.wav"
+   "master": "sources/masters/sfx/swap_cancelled__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_cancelled__Gs.ogg",
@@ -479,7 +508,8 @@
    "rmsDb": -30.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_cancelled__Gs.wav"
+   "master": "sources/masters/sfx/swap_cancelled__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_cancelled__B.ogg",
@@ -495,7 +525,8 @@
    "rmsDb": -30.65,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_cancelled__B.wav"
+   "master": "sources/masters/sfx/swap_cancelled__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/swap_cancelled__D.ogg",
@@ -511,279 +542,8 @@
    "rmsDb": -30.41,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/swap_cancelled__D.wav"
-  },
-  {
-   "file": "assets/sfx/cable_connect__F.ogg",
-   "repoPath": "public/audio/sfx/cable_connect__F.ogg",
-   "cue": "cable_connect",
-   "root": "F",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.75,
-   "samples": 35989,
-   "maxMomentaryLufs": -22.95,
-   "truePeakDbtp": -10.9,
-   "rmsDb": -28.44,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_connect__F.wav"
-  },
-  {
-   "file": "assets/sfx/cable_connect__Gs.ogg",
-   "repoPath": "public/audio/sfx/cable_connect__Gs.ogg",
-   "cue": "cable_connect",
-   "root": "Gs",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.765,
-   "samples": 36715,
-   "maxMomentaryLufs": -22.96,
-   "truePeakDbtp": -10.9,
-   "rmsDb": -28.77,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_connect__Gs.wav"
-  },
-  {
-   "file": "assets/sfx/cable_connect__B.ogg",
-   "repoPath": "public/audio/sfx/cable_connect__B.ogg",
-   "cue": "cable_connect",
-   "root": "B",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.77,
-   "samples": 36938,
-   "maxMomentaryLufs": -22.96,
-   "truePeakDbtp": -10.6,
-   "rmsDb": -28.37,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_connect__B.wav"
-  },
-  {
-   "file": "assets/sfx/cable_connect__D.ogg",
-   "repoPath": "public/audio/sfx/cable_connect__D.ogg",
-   "cue": "cable_connect",
-   "root": "D",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.726,
-   "samples": 34867,
-   "maxMomentaryLufs": -22.97,
-   "truePeakDbtp": -11.0,
-   "rmsDb": -28.2,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_connect__D.wav"
-  },
-  {
-   "file": "assets/sfx/cable_disconnect__F.ogg",
-   "repoPath": "public/audio/sfx/cable_disconnect__F.ogg",
-   "cue": "cable_disconnect",
-   "root": "F",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.66,
-   "samples": 31693,
-   "maxMomentaryLufs": -22.99,
-   "truePeakDbtp": -11.8,
-   "rmsDb": -28.01,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_disconnect__F.wav"
-  },
-  {
-   "file": "assets/sfx/cable_disconnect__Gs.ogg",
-   "repoPath": "public/audio/sfx/cable_disconnect__Gs.ogg",
-   "cue": "cable_disconnect",
-   "root": "Gs",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.719,
-   "samples": 34504,
-   "maxMomentaryLufs": -22.96,
-   "truePeakDbtp": -11.2,
-   "rmsDb": -28.56,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_disconnect__Gs.wav"
-  },
-  {
-   "file": "assets/sfx/cable_disconnect__B.ogg",
-   "repoPath": "public/audio/sfx/cable_disconnect__B.ogg",
-   "cue": "cable_disconnect",
-   "root": "B",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.715,
-   "samples": 34300,
-   "maxMomentaryLufs": -22.97,
-   "truePeakDbtp": -10.7,
-   "rmsDb": -28.13,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_disconnect__B.wav"
-  },
-  {
-   "file": "assets/sfx/cable_disconnect__D.ogg",
-   "repoPath": "public/audio/sfx/cable_disconnect__D.ogg",
-   "cue": "cable_disconnect",
-   "root": "D",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.719,
-   "samples": 34490,
-   "maxMomentaryLufs": -22.96,
-   "truePeakDbtp": -11.8,
-   "rmsDb": -28.24,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_disconnect__D.wav"
-  },
-  {
-   "file": "assets/sfx/cable_unplugged__F.ogg",
-   "repoPath": "public/audio/sfx/cable_unplugged__F.ogg",
-   "cue": "cable_unplugged",
-   "root": "F",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.771,
-   "samples": 36985,
-   "maxMomentaryLufs": -22.95,
-   "truePeakDbtp": -12.3,
-   "rmsDb": -28.09,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_unplugged__F.wav"
-  },
-  {
-   "file": "assets/sfx/cable_unplugged__Gs.ogg",
-   "repoPath": "public/audio/sfx/cable_unplugged__Gs.ogg",
-   "cue": "cable_unplugged",
-   "root": "Gs",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.756,
-   "samples": 36301,
-   "maxMomentaryLufs": -22.95,
-   "truePeakDbtp": -11.8,
-   "rmsDb": -28.07,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_unplugged__Gs.wav"
-  },
-  {
-   "file": "assets/sfx/cable_unplugged__B.ogg",
-   "repoPath": "public/audio/sfx/cable_unplugged__B.ogg",
-   "cue": "cable_unplugged",
-   "root": "B",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.782,
-   "samples": 37524,
-   "maxMomentaryLufs": -22.98,
-   "truePeakDbtp": -12.1,
-   "rmsDb": -27.85,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_unplugged__B.wav"
-  },
-  {
-   "file": "assets/sfx/cable_unplugged__D.ogg",
-   "repoPath": "public/audio/sfx/cable_unplugged__D.ogg",
-   "cue": "cable_unplugged",
-   "root": "D",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.741,
-   "samples": 35575,
-   "maxMomentaryLufs": -22.96,
-   "truePeakDbtp": -12.2,
-   "rmsDb": -27.75,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/cable_unplugged__D.wav"
-  },
-  {
-   "file": "assets/sfx/key_plug__F.ogg",
-   "repoPath": "public/audio/sfx/key_plug__F.ogg",
-   "cue": "key_plug",
-   "root": "F",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.574,
-   "samples": 27531,
-   "maxMomentaryLufs": -25.96,
-   "truePeakDbtp": -15.0,
-   "rmsDb": -30.89,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/key_plug__F.wav"
-  },
-  {
-   "file": "assets/sfx/key_plug__Gs.ogg",
-   "repoPath": "public/audio/sfx/key_plug__Gs.ogg",
-   "cue": "key_plug",
-   "root": "Gs",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.614,
-   "samples": 29466,
-   "maxMomentaryLufs": -26.01,
-   "truePeakDbtp": -15.0,
-   "rmsDb": -31.77,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/key_plug__Gs.wav"
-  },
-  {
-   "file": "assets/sfx/key_plug__B.ogg",
-   "repoPath": "public/audio/sfx/key_plug__B.ogg",
-   "cue": "key_plug",
-   "root": "B",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.544,
-   "samples": 26098,
-   "maxMomentaryLufs": -25.96,
-   "truePeakDbtp": -14.0,
-   "rmsDb": -30.09,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/key_plug__B.wav"
-  },
-  {
-   "file": "assets/sfx/key_plug__D.ogg",
-   "repoPath": "public/audio/sfx/key_plug__D.ogg",
-   "cue": "key_plug",
-   "root": "D",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.584,
-   "samples": 28055,
-   "maxMomentaryLufs": -25.95,
-   "truePeakDbtp": -14.3,
-   "rmsDb": -30.62,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/key_plug__D.wav"
-  },
-  {
-   "file": "assets/sfx/key_eject.ogg",
-   "repoPath": "public/audio/sfx/key_eject.ogg",
-   "cue": "key_eject",
-   "root": null,
-   "variant": null,
-   "loop": false,
-   "seconds": 0.414,
-   "samples": 19887,
-   "maxMomentaryLufs": -26.09,
-   "truePeakDbtp": -6.1,
-   "rmsDb": -32.09,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/key_eject.wav"
+   "master": "sources/masters/sfx/swap_cancelled__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/key_refused__F.ogg",
@@ -799,7 +559,8 @@
    "rmsDb": -30.24,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/key_refused__F.wav"
+   "master": "sources/masters/sfx/key_refused__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/key_refused__Gs.ogg",
@@ -815,7 +576,8 @@
    "rmsDb": -30.16,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/key_refused__Gs.wav"
+   "master": "sources/masters/sfx/key_refused__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/key_refused__B.ogg",
@@ -831,7 +593,8 @@
    "rmsDb": -29.63,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/key_refused__B.wav"
+   "master": "sources/masters/sfx/key_refused__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/key_refused__D.ogg",
@@ -847,7 +610,8 @@
    "rmsDb": -29.96,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/key_refused__D.wav"
+   "master": "sources/masters/sfx/key_refused__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/new_clients__F.ogg",
@@ -863,7 +627,8 @@
    "rmsDb": -32.19,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/new_clients__F.wav"
+   "master": "sources/masters/sfx/new_clients__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/new_clients__Gs.ogg",
@@ -879,7 +644,8 @@
    "rmsDb": -32.81,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/new_clients__Gs.wav"
+   "master": "sources/masters/sfx/new_clients__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/new_clients__B.ogg",
@@ -895,7 +661,8 @@
    "rmsDb": -31.23,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/new_clients__B.wav"
+   "master": "sources/masters/sfx/new_clients__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/new_clients__D.ogg",
@@ -911,7 +678,8 @@
    "rmsDb": -31.68,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/new_clients__D.wav"
+   "master": "sources/masters/sfx/new_clients__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_link_up__F.ogg",
@@ -927,7 +695,8 @@
    "rmsDb": -30.22,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_link_up__F.wav"
+   "master": "sources/masters/sfx/net_link_up__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_link_up__Gs.ogg",
@@ -943,7 +712,8 @@
    "rmsDb": -30.79,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_link_up__Gs.wav"
+   "master": "sources/masters/sfx/net_link_up__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_link_up__B.ogg",
@@ -959,7 +729,8 @@
    "rmsDb": -29.47,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_link_up__B.wav"
+   "master": "sources/masters/sfx/net_link_up__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_link_up__D.ogg",
@@ -975,7 +746,8 @@
    "rmsDb": -29.7,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_link_up__D.wav"
+   "master": "sources/masters/sfx/net_link_up__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_saturated__F.ogg",
@@ -991,7 +763,8 @@
    "rmsDb": -30.17,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_saturated__F.wav"
+   "master": "sources/masters/sfx/net_saturated__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_saturated__Gs.ogg",
@@ -1007,7 +780,8 @@
    "rmsDb": -30.25,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_saturated__Gs.wav"
+   "master": "sources/masters/sfx/net_saturated__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_saturated__B.ogg",
@@ -1023,7 +797,8 @@
    "rmsDb": -28.99,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_saturated__B.wav"
+   "master": "sources/masters/sfx/net_saturated__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_saturated__D.ogg",
@@ -1039,7 +814,8 @@
    "rmsDb": -29.42,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_saturated__D.wav"
+   "master": "sources/masters/sfx/net_saturated__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_down__F.ogg",
@@ -1055,7 +831,8 @@
    "rmsDb": -28.84,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_down__F.wav"
+   "master": "sources/masters/sfx/net_down__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_down__Gs.ogg",
@@ -1071,7 +848,8 @@
    "rmsDb": -29.37,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_down__Gs.wav"
+   "master": "sources/masters/sfx/net_down__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_down__B.ogg",
@@ -1087,7 +865,8 @@
    "rmsDb": -28.13,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_down__B.wav"
+   "master": "sources/masters/sfx/net_down__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/net_down__D.ogg",
@@ -1103,7 +882,8 @@
    "rmsDb": -28.34,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/net_down__D.wav"
+   "master": "sources/masters/sfx/net_down__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/ecc__F.ogg",
@@ -1119,7 +899,8 @@
    "rmsDb": -33.45,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/ecc__F.wav"
+   "master": "sources/masters/sfx/ecc__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/ecc__Gs.ogg",
@@ -1135,7 +916,8 @@
    "rmsDb": -33.43,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/ecc__Gs.wav"
+   "master": "sources/masters/sfx/ecc__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/ecc__B.ogg",
@@ -1151,7 +933,8 @@
    "rmsDb": -32.62,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/ecc__B.wav"
+   "master": "sources/masters/sfx/ecc__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/ecc__D.ogg",
@@ -1167,135 +950,8 @@
    "rmsDb": -33.22,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/ecc__D.wav"
-  },
-  {
-   "file": "assets/sfx/power_on__F.ogg",
-   "repoPath": "public/audio/sfx/power_on__F.ogg",
-   "cue": "power_on",
-   "root": "F",
-   "variant": null,
-   "loop": false,
-   "seconds": 1.269,
-   "samples": 60895,
-   "maxMomentaryLufs": -19.95,
-   "truePeakDbtp": -11.2,
-   "rmsDb": -25.83,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_on__F.wav"
-  },
-  {
-   "file": "assets/sfx/power_on__Gs.ogg",
-   "repoPath": "public/audio/sfx/power_on__Gs.ogg",
-   "cue": "power_on",
-   "root": "Gs",
-   "variant": null,
-   "loop": false,
-   "seconds": 1.287,
-   "samples": 61791,
-   "maxMomentaryLufs": -19.94,
-   "truePeakDbtp": -11.1,
-   "rmsDb": -26.27,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_on__Gs.wav"
-  },
-  {
-   "file": "assets/sfx/power_on__B.ogg",
-   "repoPath": "public/audio/sfx/power_on__B.ogg",
-   "cue": "power_on",
-   "root": "B",
-   "variant": null,
-   "loop": false,
-   "seconds": 1.269,
-   "samples": 60891,
-   "maxMomentaryLufs": -19.95,
-   "truePeakDbtp": -11.2,
-   "rmsDb": -25.6,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_on__B.wav"
-  },
-  {
-   "file": "assets/sfx/power_on__D.ogg",
-   "repoPath": "public/audio/sfx/power_on__D.ogg",
-   "cue": "power_on",
-   "root": "D",
-   "variant": null,
-   "loop": false,
-   "seconds": 1.289,
-   "samples": 61878,
-   "maxMomentaryLufs": -19.94,
-   "truePeakDbtp": -11.4,
-   "rmsDb": -26.07,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_on__D.wav"
-  },
-  {
-   "file": "assets/sfx/power_off__F.ogg",
-   "repoPath": "public/audio/sfx/power_off__F.ogg",
-   "cue": "power_off",
-   "root": "F",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.85,
-   "samples": 40797,
-   "maxMomentaryLufs": -22.93,
-   "truePeakDbtp": -14.9,
-   "rmsDb": -28.39,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_off__F.wav"
-  },
-  {
-   "file": "assets/sfx/power_off__Gs.ogg",
-   "repoPath": "public/audio/sfx/power_off__Gs.ogg",
-   "cue": "power_off",
-   "root": "Gs",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.866,
-   "samples": 41557,
-   "maxMomentaryLufs": -22.93,
-   "truePeakDbtp": -15.3,
-   "rmsDb": -28.54,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_off__Gs.wav"
-  },
-  {
-   "file": "assets/sfx/power_off__B.ogg",
-   "repoPath": "public/audio/sfx/power_off__B.ogg",
-   "cue": "power_off",
-   "root": "B",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.853,
-   "samples": 40941,
-   "maxMomentaryLufs": -22.93,
-   "truePeakDbtp": -15.1,
-   "rmsDb": -28.3,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_off__B.wav"
-  },
-  {
-   "file": "assets/sfx/power_off__D.ogg",
-   "repoPath": "public/audio/sfx/power_off__D.ogg",
-   "cue": "power_off",
-   "root": "D",
-   "variant": null,
-   "loop": false,
-   "seconds": 0.832,
-   "samples": 39957,
-   "maxMomentaryLufs": -22.92,
-   "truePeakDbtp": -15.0,
-   "rmsDb": -28.25,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/sfx/power_off__D.wav"
+   "master": "sources/masters/sfx/ecc__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/post_boot__F.ogg",
@@ -1311,7 +967,8 @@
    "rmsDb": -29.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/post_boot__F.wav"
+   "master": "sources/masters/sfx/post_boot__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/post_boot__Gs.ogg",
@@ -1327,7 +984,8 @@
    "rmsDb": -29.93,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/post_boot__Gs.wav"
+   "master": "sources/masters/sfx/post_boot__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/post_boot__B.ogg",
@@ -1343,7 +1001,8 @@
    "rmsDb": -29.34,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/post_boot__B.wav"
+   "master": "sources/masters/sfx/post_boot__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/post_boot__D.ogg",
@@ -1359,7 +1018,8 @@
    "rmsDb": -29.59,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/post_boot__D.wav"
+   "master": "sources/masters/sfx/post_boot__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/boot_ready__F.ogg",
@@ -1375,7 +1035,8 @@
    "rmsDb": -31.67,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/boot_ready__F.wav"
+   "master": "sources/masters/sfx/boot_ready__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/boot_ready__Gs.ogg",
@@ -1391,7 +1052,8 @@
    "rmsDb": -32.0,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/boot_ready__Gs.wav"
+   "master": "sources/masters/sfx/boot_ready__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/boot_ready__B.ogg",
@@ -1407,7 +1069,8 @@
    "rmsDb": -31.2,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/boot_ready__B.wav"
+   "master": "sources/masters/sfx/boot_ready__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/boot_ready__D.ogg",
@@ -1423,7 +1086,8 @@
    "rmsDb": -31.5,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/boot_ready__D.wav"
+   "master": "sources/masters/sfx/boot_ready__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_crash__F.ogg",
@@ -1439,7 +1103,8 @@
    "rmsDb": -25.04,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_crash__F.wav"
+   "master": "sources/masters/sfx/fault_crash__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_crash__Gs.ogg",
@@ -1455,7 +1120,8 @@
    "rmsDb": -25.18,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_crash__Gs.wav"
+   "master": "sources/masters/sfx/fault_crash__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_crash__B.ogg",
@@ -1471,7 +1137,8 @@
    "rmsDb": -25.1,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_crash__B.wav"
+   "master": "sources/masters/sfx/fault_crash__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_crash__D.ogg",
@@ -1487,7 +1154,8 @@
    "rmsDb": -25.18,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_crash__D.wav"
+   "master": "sources/masters/sfx/fault_crash__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_hard__F.ogg",
@@ -1503,7 +1171,8 @@
    "rmsDb": -25.07,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_hard__F.wav"
+   "master": "sources/masters/sfx/fault_hard__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_hard__Gs.ogg",
@@ -1519,7 +1188,8 @@
    "rmsDb": -26.04,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_hard__Gs.wav"
+   "master": "sources/masters/sfx/fault_hard__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_hard__B.ogg",
@@ -1535,7 +1205,8 @@
    "rmsDb": -24.89,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_hard__B.wav"
+   "master": "sources/masters/sfx/fault_hard__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_hard__D.ogg",
@@ -1551,7 +1222,8 @@
    "rmsDb": -24.88,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_hard__D.wav"
+   "master": "sources/masters/sfx/fault_hard__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_soft__F.ogg",
@@ -1567,7 +1239,8 @@
    "rmsDb": -29.25,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_soft__F.wav"
+   "master": "sources/masters/sfx/fault_soft__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_soft__Gs.ogg",
@@ -1583,7 +1256,8 @@
    "rmsDb": -29.1,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_soft__Gs.wav"
+   "master": "sources/masters/sfx/fault_soft__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_soft__B.ogg",
@@ -1599,7 +1273,8 @@
    "rmsDb": -28.87,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_soft__B.wav"
+   "master": "sources/masters/sfx/fault_soft__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/fault_soft__D.ogg",
@@ -1615,7 +1290,8 @@
    "rmsDb": -28.82,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/fault_soft__D.wav"
+   "master": "sources/masters/sfx/fault_soft__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/client_drop__F.ogg",
@@ -1631,7 +1307,8 @@
    "rmsDb": -30.21,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/client_drop__F.wav"
+   "master": "sources/masters/sfx/client_drop__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/client_drop__Gs.ogg",
@@ -1647,7 +1324,8 @@
    "rmsDb": -30.57,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/client_drop__Gs.wav"
+   "master": "sources/masters/sfx/client_drop__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/client_drop__B.ogg",
@@ -1663,7 +1341,8 @@
    "rmsDb": -29.87,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/client_drop__B.wav"
+   "master": "sources/masters/sfx/client_drop__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/client_drop__D.ogg",
@@ -1679,7 +1358,8 @@
    "rmsDb": -29.71,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/client_drop__D.wav"
+   "master": "sources/masters/sfx/client_drop__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_expired__F.ogg",
@@ -1695,7 +1375,8 @@
    "rmsDb": -28.4,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_expired__F.wav"
+   "master": "sources/masters/sfx/job_expired__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_expired__Gs.ogg",
@@ -1711,7 +1392,8 @@
    "rmsDb": -28.4,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_expired__Gs.wav"
+   "master": "sources/masters/sfx/job_expired__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_expired__B.ogg",
@@ -1727,7 +1409,8 @@
    "rmsDb": -28.2,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_expired__B.wav"
+   "master": "sources/masters/sfx/job_expired__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_expired__D.ogg",
@@ -1743,7 +1426,8 @@
    "rmsDb": -28.3,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_expired__D.wav"
+   "master": "sources/masters/sfx/job_expired__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_declined__F.ogg",
@@ -1759,7 +1443,8 @@
    "rmsDb": -29.29,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_declined__F.wav"
+   "master": "sources/masters/sfx/job_declined__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_declined__Gs.ogg",
@@ -1775,7 +1460,8 @@
    "rmsDb": -30.02,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_declined__Gs.wav"
+   "master": "sources/masters/sfx/job_declined__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_declined__B.ogg",
@@ -1791,7 +1477,8 @@
    "rmsDb": -29.57,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_declined__B.wav"
+   "master": "sources/masters/sfx/job_declined__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/job_declined__D.ogg",
@@ -1807,7 +1494,8 @@
    "rmsDb": -29.71,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/job_declined__D.wav"
+   "master": "sources/masters/sfx/job_declined__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/purchase__F.ogg",
@@ -1823,7 +1511,8 @@
    "rmsDb": -28.89,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/purchase__F.wav"
+   "master": "sources/masters/sfx/purchase__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/purchase__Gs.ogg",
@@ -1839,7 +1528,8 @@
    "rmsDb": -29.55,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/purchase__Gs.wav"
+   "master": "sources/masters/sfx/purchase__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/purchase__B.ogg",
@@ -1855,7 +1545,8 @@
    "rmsDb": -28.37,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/purchase__B.wav"
+   "master": "sources/masters/sfx/purchase__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/purchase__D.ogg",
@@ -1871,7 +1562,8 @@
    "rmsDb": -28.58,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/purchase__D.wav"
+   "master": "sources/masters/sfx/purchase__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/sell__F.ogg",
@@ -1887,7 +1579,8 @@
    "rmsDb": -28.41,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/sell__F.wav"
+   "master": "sources/masters/sfx/sell__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/sell__Gs.ogg",
@@ -1903,7 +1596,8 @@
    "rmsDb": -28.99,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/sell__Gs.wav"
+   "master": "sources/masters/sfx/sell__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/sell__B.ogg",
@@ -1919,7 +1613,8 @@
    "rmsDb": -28.21,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/sell__B.wav"
+   "master": "sources/masters/sfx/sell__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/sell__D.ogg",
@@ -1935,7 +1630,8 @@
    "rmsDb": -28.28,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/sell__D.wav"
+   "master": "sources/masters/sfx/sell__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_issued__F.ogg",
@@ -1951,7 +1647,8 @@
    "rmsDb": -31.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_issued__F.wav"
+   "master": "sources/masters/sfx/bill_issued__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_issued__Gs.ogg",
@@ -1967,7 +1664,8 @@
    "rmsDb": -31.86,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_issued__Gs.wav"
+   "master": "sources/masters/sfx/bill_issued__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_issued__B.ogg",
@@ -1983,7 +1681,8 @@
    "rmsDb": -31.35,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_issued__B.wav"
+   "master": "sources/masters/sfx/bill_issued__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_issued__D.ogg",
@@ -1999,7 +1698,8 @@
    "rmsDb": -31.71,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_issued__D.wav"
+   "master": "sources/masters/sfx/bill_issued__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_paid__F.ogg",
@@ -2015,7 +1715,8 @@
    "rmsDb": -31.81,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_paid__F.wav"
+   "master": "sources/masters/sfx/bill_paid__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_paid__Gs.ogg",
@@ -2031,7 +1732,8 @@
    "rmsDb": -31.91,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_paid__Gs.wav"
+   "master": "sources/masters/sfx/bill_paid__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_paid__B.ogg",
@@ -2047,7 +1749,8 @@
    "rmsDb": -31.66,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_paid__B.wav"
+   "master": "sources/masters/sfx/bill_paid__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/bill_paid__D.ogg",
@@ -2063,7 +1766,8 @@
    "rmsDb": -31.94,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/bill_paid__D.wav"
+   "master": "sources/masters/sfx/bill_paid__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_accepted__F.ogg",
@@ -2079,7 +1783,8 @@
    "rmsDb": -33.2,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_accepted__F.wav"
+   "master": "sources/masters/sfx/contract_accepted__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_accepted__Gs.ogg",
@@ -2095,7 +1800,8 @@
    "rmsDb": -34.1,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_accepted__Gs.wav"
+   "master": "sources/masters/sfx/contract_accepted__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_accepted__B.ogg",
@@ -2111,7 +1817,8 @@
    "rmsDb": -32.96,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_accepted__B.wav"
+   "master": "sources/masters/sfx/contract_accepted__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_accepted__D.ogg",
@@ -2127,7 +1834,8 @@
    "rmsDb": -33.25,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_accepted__D.wav"
+   "master": "sources/masters/sfx/contract_accepted__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_ended__F.ogg",
@@ -2143,7 +1851,8 @@
    "rmsDb": -33.62,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_ended__F.wav"
+   "master": "sources/masters/sfx/contract_ended__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_ended__Gs.ogg",
@@ -2159,7 +1868,8 @@
    "rmsDb": -34.06,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_ended__Gs.wav"
+   "master": "sources/masters/sfx/contract_ended__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_ended__B.ogg",
@@ -2175,7 +1885,8 @@
    "rmsDb": -33.03,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_ended__B.wav"
+   "master": "sources/masters/sfx/contract_ended__B.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/contract_ended__D.ogg",
@@ -2191,7 +1902,8 @@
    "rmsDb": -33.34,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/contract_ended__D.wav"
+   "master": "sources/masters/sfx/contract_ended__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/pause.ogg",
@@ -2207,7 +1919,8 @@
    "rmsDb": -27.41,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/pause.wav"
+   "master": "sources/masters/sfx/pause.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/resume.ogg",
@@ -2223,7 +1936,8 @@
    "rmsDb": -27.86,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/resume.wav"
+   "master": "sources/masters/sfx/resume.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/speed_up.ogg",
@@ -2239,7 +1953,8 @@
    "rmsDb": -32.54,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/speed_up.wav"
+   "master": "sources/masters/sfx/speed_up.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/speed_down.ogg",
@@ -2255,7 +1970,8 @@
    "rmsDb": -32.57,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/speed_down.wav"
+   "master": "sources/masters/sfx/speed_down.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__C.ogg",
@@ -2271,7 +1987,8 @@
    "rmsDb": -26.18,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__C.wav"
+   "master": "sources/masters/sfx/level_up__C.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__Cs.ogg",
@@ -2287,7 +2004,8 @@
    "rmsDb": -24.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__Cs.wav"
+   "master": "sources/masters/sfx/level_up__Cs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__D.ogg",
@@ -2303,7 +2021,8 @@
    "rmsDb": -25.64,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__D.wav"
+   "master": "sources/masters/sfx/level_up__D.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__Ds.ogg",
@@ -2319,7 +2038,8 @@
    "rmsDb": -25.75,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__Ds.wav"
+   "master": "sources/masters/sfx/level_up__Ds.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__E.ogg",
@@ -2335,7 +2055,8 @@
    "rmsDb": -26.08,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__E.wav"
+   "master": "sources/masters/sfx/level_up__E.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__F.ogg",
@@ -2351,7 +2072,8 @@
    "rmsDb": -25.5,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__F.wav"
+   "master": "sources/masters/sfx/level_up__F.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__Fs.ogg",
@@ -2367,7 +2089,8 @@
    "rmsDb": -26.38,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__Fs.wav"
+   "master": "sources/masters/sfx/level_up__Fs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__G.ogg",
@@ -2383,7 +2106,8 @@
    "rmsDb": -25.2,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__G.wav"
+   "master": "sources/masters/sfx/level_up__G.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__Gs.ogg",
@@ -2399,7 +2123,8 @@
    "rmsDb": -25.38,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__Gs.wav"
+   "master": "sources/masters/sfx/level_up__Gs.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__A.ogg",
@@ -2415,7 +2140,8 @@
    "rmsDb": -25.87,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__A.wav"
+   "master": "sources/masters/sfx/level_up__A.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__As.ogg",
@@ -2431,7 +2157,8 @@
    "rmsDb": -26.1,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__As.wav"
+   "master": "sources/masters/sfx/level_up__As.wav",
+   "source": null
   },
   {
    "file": "assets/sfx/level_up__B.ogg",
@@ -2447,7 +2174,8 @@
    "rmsDb": -26.62,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/sfx/level_up__B.wav"
+   "master": "sources/masters/sfx/level_up__B.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_hover_1.ogg",
@@ -2463,7 +2191,8 @@
    "rmsDb": -35.44,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_hover_1.wav"
+   "master": "sources/masters/ui/ui_hover_1.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_hover_2.ogg",
@@ -2479,7 +2208,8 @@
    "rmsDb": -34.99,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_hover_2.wav"
+   "master": "sources/masters/ui/ui_hover_2.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_hover_3.ogg",
@@ -2495,7 +2225,8 @@
    "rmsDb": -34.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_hover_3.wav"
+   "master": "sources/masters/ui/ui_hover_3.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_focus_move_1.ogg",
@@ -2511,7 +2242,8 @@
    "rmsDb": -37.12,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_focus_move_1.wav"
+   "master": "sources/masters/ui/ui_focus_move_1.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_focus_move_2.ogg",
@@ -2527,7 +2259,8 @@
    "rmsDb": -36.96,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_focus_move_2.wav"
+   "master": "sources/masters/ui/ui_focus_move_2.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_click_1.ogg",
@@ -2543,7 +2276,8 @@
    "rmsDb": -28.03,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_click_1.wav"
+   "master": "sources/masters/ui/ui_click_1.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_click_2.ogg",
@@ -2559,7 +2293,8 @@
    "rmsDb": -28.03,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_click_2.wav"
+   "master": "sources/masters/ui/ui_click_2.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_back.ogg",
@@ -2575,7 +2310,8 @@
    "rmsDb": -29.62,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_back.wav"
+   "master": "sources/masters/ui/ui_back.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_toggle_on.ogg",
@@ -2591,7 +2327,8 @@
    "rmsDb": -30.77,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_toggle_on.wav"
+   "master": "sources/masters/ui/ui_toggle_on.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_toggle_off.ogg",
@@ -2607,7 +2344,8 @@
    "rmsDb": -30.48,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_toggle_off.wav"
+   "master": "sources/masters/ui/ui_toggle_off.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_value_change.ogg",
@@ -2623,7 +2361,8 @@
    "rmsDb": -30.67,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_value_change.wav"
+   "master": "sources/masters/ui/ui_value_change.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_tab_switch.ogg",
@@ -2639,7 +2378,8 @@
    "rmsDb": -31.45,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_tab_switch.wav"
+   "master": "sources/masters/ui/ui_tab_switch.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_slider_tick_1.ogg",
@@ -2655,7 +2395,8 @@
    "rmsDb": -34.1,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_slider_tick_1.wav"
+   "master": "sources/masters/ui/ui_slider_tick_1.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_slider_tick_2.ogg",
@@ -2671,7 +2412,8 @@
    "rmsDb": -34.3,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_slider_tick_2.wav"
+   "master": "sources/masters/ui/ui_slider_tick_2.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_confirm.ogg",
@@ -2687,7 +2429,8 @@
    "rmsDb": -30.47,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_confirm.wav"
+   "master": "sources/masters/ui/ui_confirm.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_error.ogg",
@@ -2703,7 +2446,8 @@
    "rmsDb": -26.57,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_error.wav"
+   "master": "sources/masters/ui/ui_error.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_warn.ogg",
@@ -2719,7 +2463,8 @@
    "rmsDb": -24.21,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_warn.wav"
+   "master": "sources/masters/ui/ui_warn.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_notify.ogg",
@@ -2735,7 +2480,8 @@
    "rmsDb": -30.78,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_notify.wav"
+   "master": "sources/masters/ui/ui_notify.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_transition_in.ogg",
@@ -2751,7 +2497,8 @@
    "rmsDb": -35.23,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_transition_in.wav"
+   "master": "sources/masters/ui/ui_transition_in.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_transition_out.ogg",
@@ -2767,7 +2514,8 @@
    "rmsDb": -34.28,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_transition_out.wav"
+   "master": "sources/masters/ui/ui_transition_out.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_panel_open.ogg",
@@ -2783,7 +2531,8 @@
    "rmsDb": -32.66,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_panel_open.wav"
+   "master": "sources/masters/ui/ui_panel_open.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_panel_close.ogg",
@@ -2799,23 +2548,8 @@
    "rmsDb": -32.83,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_panel_close.wav"
-  },
-  {
-   "file": "assets/ui/ui_pickup.ogg",
-   "repoPath": "public/audio/ui/ui_pickup.ogg",
-   "cue": "ui_pickup",
-   "root": null,
-   "variant": null,
-   "loop": false,
-   "seconds": 0.06,
-   "samples": 2869,
-   "maxMomentaryLufs": -32.11,
-   "truePeakDbtp": -10.5,
-   "rmsDb": -27.43,
-   "integratedLufs": null,
-   "checkIssues": [],
-   "master": "sources/masters/ui/ui_pickup.wav"
+   "master": "sources/masters/ui/ui_panel_close.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_type_tick_1.ogg",
@@ -2831,7 +2565,8 @@
    "rmsDb": -37.08,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_type_tick_1.wav"
+   "master": "sources/masters/ui/ui_type_tick_1.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_type_tick_2.ogg",
@@ -2847,7 +2582,8 @@
    "rmsDb": -35.52,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_type_tick_2.wav"
+   "master": "sources/masters/ui/ui_type_tick_2.wav",
+   "source": null
   },
   {
    "file": "assets/ui/ui_type_tick_3.ogg",
@@ -2863,7 +2599,8 @@
    "rmsDb": -36.5,
    "integratedLufs": null,
    "checkIssues": [],
-   "master": "sources/masters/ui/ui_type_tick_3.wav"
+   "master": "sources/masters/ui/ui_type_tick_3.wav",
+   "source": null
   },
   {
    "file": "assets/ambience/amb_room_city_loop.ogg",
@@ -2874,12 +2611,47 @@
    "loop": true,
    "seconds": 24.0,
    "samples": 1152000,
-   "maxMomentaryLufs": -37.14,
-   "truePeakDbtp": -21.9,
-   "rmsDb": -34.36,
-   "integratedLufs": -40.3,
+   "maxMomentaryLufs": -38.88,
+   "truePeakDbtp": -27.9,
+   "rmsDb": -42.12,
+   "integratedLufs": -40.1,
    "checkIssues": [],
-   "master": "sources/masters/ambience/amb_room_city_loop.wav"
+   "master": null,
+   "source": [
+    {
+     "clip": 473723,
+     "title": "Kitchen Ambience During Daytime .",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/473723/",
+     "seconds": [
+      0.6000000000000001,
+      25.8
+     ]
+    },
+    {
+     "clip": 473723,
+     "title": "Kitchen Ambience During Daytime .",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/473723/",
+     "seconds": [
+      2.2,
+      27.4
+     ]
+    },
+    {
+     "clip": 473698,
+     "title": "City Noise Inside Apartment.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/473698/",
+     "seconds": [
+      1.0000000000000002,
+      26.2
+     ]
+    }
+   ]
   },
   {
    "file": "assets/ambience/amb_machine_hum_loop.ogg",
@@ -2890,12 +2662,4618 @@
    "loop": true,
    "seconds": 12.0,
    "samples": 576000,
-   "maxMomentaryLufs": -37.71,
-   "truePeakDbtp": -26.4,
-   "rmsDb": -40.03,
-   "integratedLufs": -38.2,
+   "maxMomentaryLufs": -37.0,
+   "truePeakDbtp": -27.1,
+   "rmsDb": -40.14,
+   "integratedLufs": -38.1,
    "checkIssues": [],
-   "master": "sources/masters/ambience/amb_machine_hum_loop.wav"
+   "master": null,
+   "source": [
+    {
+     "clip": 211994,
+     "title": "Computer Hum Noise.",
+     "author": "qubodup",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/qubodup/sounds/211994/",
+     "seconds": [
+      2.0,
+      15.0
+     ]
+    },
+    {
+     "clip": 211994,
+     "title": "Computer Hum Noise.",
+     "author": "qubodup",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/qubodup/sounds/211994/",
+     "seconds": [
+      31.0,
+      44.0
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/install__1.ogg",
+   "repoPath": "public/audio/sfx/install__1.ogg",
+   "cue": "install",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.207,
+   "samples": 9940,
+   "maxMomentaryLufs": -30.9,
+   "truePeakDbtp": -9.1,
+   "rmsDb": -34.2,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      0.195,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/install__2.ogg",
+   "repoPath": "public/audio/sfx/install__2.ogg",
+   "cue": "install",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.24,
+   "samples": 11534,
+   "maxMomentaryLufs": -31.19,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -35.22,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      0.545,
+      0.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/install__3.ogg",
+   "repoPath": "public/audio/sfx/install__3.ogg",
+   "cue": "install",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.176,
+   "samples": 8425,
+   "maxMomentaryLufs": -31.16,
+   "truePeakDbtp": -15.7,
+   "rmsDb": -33.64,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      1.86,
+      2.03
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/install__4.ogg",
+   "repoPath": "public/audio/sfx/install__4.ogg",
+   "cue": "install",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.254,
+   "samples": 12214,
+   "maxMomentaryLufs": -31.26,
+   "truePeakDbtp": -12.9,
+   "rmsDb": -33.6,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      4.09,
+      4.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/uninstall__1.ogg",
+   "repoPath": "public/audio/sfx/uninstall__1.ogg",
+   "cue": "uninstall",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.216,
+   "samples": 10358,
+   "maxMomentaryLufs": -31.1,
+   "truePeakDbtp": -7.4,
+   "rmsDb": -34.62,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      2.195,
+      2.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/uninstall__2.ogg",
+   "repoPath": "public/audio/sfx/uninstall__2.ogg",
+   "cue": "uninstall",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.284,
+   "samples": 13614,
+   "maxMomentaryLufs": -31.1,
+   "truePeakDbtp": -8.8,
+   "rmsDb": -35.45,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      1.07,
+      1.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/uninstall__3.ogg",
+   "repoPath": "public/audio/sfx/uninstall__3.ogg",
+   "cue": "uninstall",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.216,
+   "samples": 10364,
+   "maxMomentaryLufs": -31.48,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -33.57,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      6.8,
+      7.02
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_open__1.ogg",
+   "repoPath": "public/audio/sfx/latch_open__1.ogg",
+   "cue": "latch_open",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.195,
+   "samples": 9358,
+   "maxMomentaryLufs": -29.94,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -31.61,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      0.198,
+      0.44
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_open__2.ogg",
+   "repoPath": "public/audio/sfx/latch_open__2.ogg",
+   "cue": "latch_open",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.122,
+   "samples": 5864,
+   "maxMomentaryLufs": -30.48,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -31.37,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 577508,
+     "title": "USBSounds.",
+     "author": "superA20102",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/superA20102/sounds/577508/",
+     "seconds": [
+      5.755,
+      5.9
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_open__3.ogg",
+   "repoPath": "public/audio/sfx/latch_open__3.ogg",
+   "cue": "latch_open",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.128,
+   "samples": 6141,
+   "maxMomentaryLufs": -30.38,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -31.37,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 577508,
+     "title": "USBSounds.",
+     "author": "superA20102",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/superA20102/sounds/577508/",
+     "seconds": [
+      11.655,
+      11.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_open__4.ogg",
+   "repoPath": "public/audio/sfx/latch_open__4.ogg",
+   "cue": "latch_open",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.065,
+   "samples": 3116,
+   "maxMomentaryLufs": -29.16,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -27.0,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 56243,
+     "title": "Latch 01.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56243/",
+     "seconds": [
+      0.0,
+      0.065
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_shut__1.ogg",
+   "repoPath": "public/audio/sfx/latch_shut__1.ogg",
+   "cue": "latch_shut",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.174,
+   "samples": 8373,
+   "maxMomentaryLufs": -31.58,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -33.41,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      2.6,
+      2.85
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_shut__2.ogg",
+   "repoPath": "public/audio/sfx/latch_shut__2.ogg",
+   "cue": "latch_shut",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.194,
+   "samples": 9315,
+   "maxMomentaryLufs": -33.62,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -35.79,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      2.93,
+      3.2
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_shut__3.ogg",
+   "repoPath": "public/audio/sfx/latch_shut__3.ogg",
+   "cue": "latch_shut",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.134,
+   "samples": 6436,
+   "maxMomentaryLufs": -29.13,
+   "truePeakDbtp": -5.8,
+   "rmsDb": -29.35,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      10.535,
+      10.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/latch_shut__4.ogg",
+   "repoPath": "public/audio/sfx/latch_shut__4.ogg",
+   "cue": "latch_shut",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.167,
+   "samples": 8024,
+   "maxMomentaryLufs": -30.03,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -32.15,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 577508,
+     "title": "USBSounds.",
+     "author": "superA20102",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/superA20102/sounds/577508/",
+     "seconds": [
+      12.74,
+      12.92
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/slot_in__1.ogg",
+   "repoPath": "public/audio/sfx/slot_in__1.ogg",
+   "cue": "slot_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.281,
+   "samples": 13468,
+   "maxMomentaryLufs": -27.68,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -31.44,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504658,
+     "title": "Nintendo DS cartridge removal and insertion.",
+     "author": "rothgarblue",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+     "seconds": [
+      6.055,
+      6.22
+     ]
+    },
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      11.32,
+      11.6
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/slot_in__2.ogg",
+   "repoPath": "public/audio/sfx/slot_in__2.ogg",
+   "cue": "slot_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.33,
+   "samples": 15828,
+   "maxMomentaryLufs": -26.22,
+   "truePeakDbtp": -6.9,
+   "rmsDb": -29.2,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504658,
+     "title": "Nintendo DS cartridge removal and insertion.",
+     "author": "rothgarblue",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+     "seconds": [
+      6.735,
+      6.9
+     ]
+    },
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      14.285,
+      14.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/slot_in__3.ogg",
+   "repoPath": "public/audio/sfx/slot_in__3.ogg",
+   "cue": "slot_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.211,
+   "samples": 10134,
+   "maxMomentaryLufs": -26.08,
+   "truePeakDbtp": -7.4,
+   "rmsDb": -27.45,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504658,
+     "title": "Nintendo DS cartridge removal and insertion.",
+     "author": "rothgarblue",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+     "seconds": [
+      7.04,
+      7.24
+     ]
+    },
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      16.44,
+      16.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/slot_out__1.ogg",
+   "repoPath": "public/audio/sfx/slot_out__1.ogg",
+   "cue": "slot_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.225,
+   "samples": 10797,
+   "maxMomentaryLufs": -28.89,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -32.22,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504658,
+     "title": "Nintendo DS cartridge removal and insertion.",
+     "author": "rothgarblue",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+     "seconds": [
+      0.555,
+      0.72
+     ]
+    },
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      7.87,
+      8.12
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/slot_out__2.ogg",
+   "repoPath": "public/audio/sfx/slot_out__2.ogg",
+   "cue": "slot_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.243,
+   "samples": 11651,
+   "maxMomentaryLufs": -26.15,
+   "truePeakDbtp": -6.9,
+   "rmsDb": -29.13,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504658,
+     "title": "Nintendo DS cartridge removal and insertion.",
+     "author": "rothgarblue",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+     "seconds": [
+      1.45,
+      1.62
+     ]
+    },
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      5.23,
+      5.48
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/slot_out__3.ogg",
+   "repoPath": "public/audio/sfx/slot_out__3.ogg",
+   "cue": "slot_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.233,
+   "samples": 11161,
+   "maxMomentaryLufs": -26.11,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -27.69,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 504658,
+     "title": "Nintendo DS cartridge removal and insertion.",
+     "author": "rothgarblue",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+     "seconds": [
+      0.315,
+      0.44
+     ]
+    },
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      9.49,
+      9.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/card_in__1.ogg",
+   "repoPath": "public/audio/sfx/card_in__1.ogg",
+   "cue": "card_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.438,
+   "samples": 21031,
+   "maxMomentaryLufs": -23.18,
+   "truePeakDbtp": -9.8,
+   "rmsDb": -29.22,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 322320,
+     "title": "insertcartridge.",
+     "author": "XenosNS",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/XenosNS/sounds/322320/",
+     "seconds": [
+      2.55,
+      3.0
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/card_in__2.ogg",
+   "repoPath": "public/audio/sfx/card_in__2.ogg",
+   "cue": "card_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.415,
+   "samples": 19940,
+   "maxMomentaryLufs": -24.88,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -29.65,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      11.32,
+      11.72
+     ]
+    },
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      2.93,
+      3.18
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/card_in__3.ogg",
+   "repoPath": "public/audio/sfx/card_in__3.ogg",
+   "cue": "card_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.279,
+   "samples": 13403,
+   "maxMomentaryLufs": -23.14,
+   "truePeakDbtp": -8.2,
+   "rmsDb": -26.89,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 322320,
+     "title": "insertcartridge.",
+     "author": "XenosNS",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/XenosNS/sounds/322320/",
+     "seconds": [
+      0.36,
+      0.56
+     ]
+    },
+    {
+     "clip": 56244,
+     "title": "Latch 02.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56244/",
+     "seconds": [
+      0.205,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/cpu_set__1.ogg",
+   "repoPath": "public/audio/sfx/cpu_set__1.ogg",
+   "cue": "cpu_set",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.125,
+   "samples": 5992,
+   "maxMomentaryLufs": -32.41,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -32.79,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      11.065,
+      11.2
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/cpu_set__2.ogg",
+   "repoPath": "public/audio/sfx/cpu_set__2.ogg",
+   "cue": "cpu_set",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.134,
+   "samples": 6434,
+   "maxMomentaryLufs": -26.7,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -25.62,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      16.73,
+      16.87
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/cpu_set__3.ogg",
+   "repoPath": "public/audio/sfx/cpu_set__3.ogg",
+   "cue": "cpu_set",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.115,
+   "samples": 5525,
+   "maxMomentaryLufs": -29.57,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -27.8,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      1.42,
+      1.54
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lever_open__1.ogg",
+   "repoPath": "public/audio/sfx/lever_open__1.ogg",
+   "cue": "lever_open",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.118,
+   "samples": 5665,
+   "maxMomentaryLufs": -30.53,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -30.62,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      10.075,
+      10.2
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lever_open__2.ogg",
+   "repoPath": "public/audio/sfx/lever_open__2.ogg",
+   "cue": "lever_open",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.122,
+   "samples": 5869,
+   "maxMomentaryLufs": -25.99,
+   "truePeakDbtp": -6.9,
+   "rmsDb": -25.7,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      13.485,
+      13.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lever_open__3.ogg",
+   "repoPath": "public/audio/sfx/lever_open__3.ogg",
+   "cue": "lever_open",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.254,
+   "samples": 12170,
+   "maxMomentaryLufs": -26.12,
+   "truePeakDbtp": -6.5,
+   "rmsDb": -28.21,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 56246,
+     "title": "Latch 04.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56246/",
+     "seconds": [
+      0.0,
+      0.27
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lever_shut__1.ogg",
+   "repoPath": "public/audio/sfx/lever_shut__1.ogg",
+   "cue": "lever_shut",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.196,
+   "samples": 9411,
+   "maxMomentaryLufs": -26.07,
+   "truePeakDbtp": -9.9,
+   "rmsDb": -27.53,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      11.395,
+      11.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lever_shut__2.ogg",
+   "repoPath": "public/audio/sfx/lever_shut__2.ogg",
+   "cue": "lever_shut",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.405,
+   "samples": 19453,
+   "maxMomentaryLufs": -26.11,
+   "truePeakDbtp": -9.3,
+   "rmsDb": -30.36,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      14.41,
+      14.85
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lever_shut__3.ogg",
+   "repoPath": "public/audio/sfx/lever_shut__3.ogg",
+   "cue": "lever_shut",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.263,
+   "samples": 12629,
+   "maxMomentaryLufs": -29.72,
+   "truePeakDbtp": -6.8,
+   "rmsDb": -33.23,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 56244,
+     "title": "Latch 02.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56244/",
+     "seconds": [
+      0.205,
+      0.5
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_set__1.ogg",
+   "repoPath": "public/audio/sfx/part_set__1.ogg",
+   "cue": "part_set",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.292,
+   "samples": 14021,
+   "maxMomentaryLufs": -26.09,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -27.86,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      2.445,
+      2.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_set__2.ogg",
+   "repoPath": "public/audio/sfx/part_set__2.ogg",
+   "cue": "part_set",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.244,
+   "samples": 11709,
+   "maxMomentaryLufs": -27.0,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -28.21,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      4.645,
+      4.95
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_set__3.ogg",
+   "repoPath": "public/audio/sfx/part_set__3.ogg",
+   "cue": "part_set",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.281,
+   "samples": 13464,
+   "maxMomentaryLufs": -26.14,
+   "truePeakDbtp": -8.0,
+   "rmsDb": -27.32,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 552444,
+     "title": "Small Hard Lay Down Wood Table 06.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/552444/",
+     "seconds": [
+      0.312,
+      0.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_set__4.ogg",
+   "repoPath": "public/audio/sfx/part_set__4.ogg",
+   "cue": "part_set",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.198,
+   "samples": 9487,
+   "maxMomentaryLufs": -26.18,
+   "truePeakDbtp": -6.8,
+   "rmsDb": -27.34,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 513809,
+     "title": "putting stapler to table.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/513809/",
+     "seconds": [
+      0.645,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_lift__1.ogg",
+   "repoPath": "public/audio/sfx/part_lift__1.ogg",
+   "cue": "part_lift",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.258,
+   "samples": 12392,
+   "maxMomentaryLufs": -31.12,
+   "truePeakDbtp": -11.7,
+   "rmsDb": -32.54,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      0.085,
+      0.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_lift__2.ogg",
+   "repoPath": "public/audio/sfx/part_lift__2.ogg",
+   "cue": "part_lift",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.16,
+   "samples": 7695,
+   "maxMomentaryLufs": -32.11,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -33.55,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      1.31,
+      1.48
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/part_lift__3.ogg",
+   "repoPath": "public/audio/sfx/part_lift__3.ogg",
+   "cue": "part_lift",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.243,
+   "samples": 11678,
+   "maxMomentaryLufs": -31.21,
+   "truePeakDbtp": -11.1,
+   "rmsDb": -33.11,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      3.455,
+      3.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/screw_in__1.ogg",
+   "repoPath": "public/audio/sfx/screw_in__1.ogg",
+   "cue": "screw_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.506,
+   "samples": 24297,
+   "maxMomentaryLufs": -26.06,
+   "truePeakDbtp": -6.6,
+   "rmsDb": -33.34,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 353245,
+     "title": "screwing and unscrewing brass.",
+     "author": "nettimato",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/nettimato/sounds/353245/",
+     "seconds": [
+      2.87,
+      3.38
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/screw_in__2.ogg",
+   "repoPath": "public/audio/sfx/screw_in__2.ogg",
+   "cue": "screw_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.51,
+   "samples": 24476,
+   "maxMomentaryLufs": -26.21,
+   "truePeakDbtp": -8.3,
+   "rmsDb": -33.14,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 353245,
+     "title": "screwing and unscrewing brass.",
+     "author": "nettimato",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/nettimato/sounds/353245/",
+     "seconds": [
+      8.545,
+      9.08
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/screw_in__3.ogg",
+   "repoPath": "public/audio/sfx/screw_in__3.ogg",
+   "cue": "screw_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.531,
+   "samples": 25470,
+   "maxMomentaryLufs": -26.09,
+   "truePeakDbtp": -9.2,
+   "rmsDb": -33.14,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 353245,
+     "title": "screwing and unscrewing brass.",
+     "author": "nettimato",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/nettimato/sounds/353245/",
+     "seconds": [
+      4.035,
+      4.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/screw_out__1.ogg",
+   "repoPath": "public/audio/sfx/screw_out__1.ogg",
+   "cue": "screw_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.504,
+   "samples": 24190,
+   "maxMomentaryLufs": -27.84,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -35.0,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 353245,
+     "title": "screwing and unscrewing brass.",
+     "author": "nettimato",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/nettimato/sounds/353245/",
+     "seconds": [
+      7.86,
+      8.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/screw_out__2.ogg",
+   "repoPath": "public/audio/sfx/screw_out__2.ogg",
+   "cue": "screw_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.449,
+   "samples": 21536,
+   "maxMomentaryLufs": -28.41,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -35.15,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 353245,
+     "title": "screwing and unscrewing brass.",
+     "author": "nettimato",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/nettimato/sounds/353245/",
+     "seconds": [
+      11.5,
+      11.96
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/screw_out__3.ogg",
+   "repoPath": "public/audio/sfx/screw_out__3.ogg",
+   "cue": "screw_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.463,
+   "samples": 22234,
+   "maxMomentaryLufs": -26.93,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -33.77,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 353245,
+     "title": "screwing and unscrewing brass.",
+     "author": "nettimato",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/nettimato/sounds/353245/",
+     "seconds": [
+      12.18,
+      12.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/metal_set__1.ogg",
+   "repoPath": "public/audio/sfx/metal_set__1.ogg",
+   "cue": "metal_set",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.27,
+   "samples": 12981,
+   "maxMomentaryLufs": -24.7,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -25.47,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      0.82,
+      1.02
+     ]
+    },
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      16.425,
+      16.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/metal_set__2.ogg",
+   "repoPath": "public/audio/sfx/metal_set__2.ogg",
+   "cue": "metal_set",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.218,
+   "samples": 10456,
+   "maxMomentaryLufs": -24.08,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -23.89,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      3.59,
+      3.78
+     ]
+    },
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      24.92,
+      25.14
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/metal_set__3.ogg",
+   "repoPath": "public/audio/sfx/metal_set__3.ogg",
+   "cue": "metal_set",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.293,
+   "samples": 14044,
+   "maxMomentaryLufs": -25.37,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -26.72,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      0.66,
+      0.81
+     ]
+    },
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      18.19,
+      18.52
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/metal_lift__1.ogg",
+   "repoPath": "public/audio/sfx/metal_lift__1.ogg",
+   "cue": "metal_lift",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.496,
+   "samples": 23828,
+   "maxMomentaryLufs": -31.23,
+   "truePeakDbtp": -15.5,
+   "rmsDb": -36.08,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      8.7,
+      9.24
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/metal_lift__2.ogg",
+   "repoPath": "public/audio/sfx/metal_lift__2.ogg",
+   "cue": "metal_lift",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.371,
+   "samples": 17829,
+   "maxMomentaryLufs": -31.19,
+   "truePeakDbtp": -14.2,
+   "rmsDb": -34.77,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      10.68,
+      11.06
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/metal_lift__3.ogg",
+   "repoPath": "public/audio/sfx/metal_lift__3.ogg",
+   "cue": "metal_lift",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.47,
+   "samples": 22540,
+   "maxMomentaryLufs": -31.2,
+   "truePeakDbtp": -18.1,
+   "rmsDb": -35.62,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      12.88,
+      13.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/board_set__1.ogg",
+   "repoPath": "public/audio/sfx/board_set__1.ogg",
+   "cue": "board_set",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.254,
+   "samples": 12181,
+   "maxMomentaryLufs": -24.49,
+   "truePeakDbtp": -6.4,
+   "rmsDb": -26.22,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      16.44,
+      16.68
+     ]
+    },
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      14.35,
+      14.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/board_set__2.ogg",
+   "repoPath": "public/audio/sfx/board_set__2.ogg",
+   "cue": "board_set",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.291,
+   "samples": 13986,
+   "maxMomentaryLufs": -23.9,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -25.81,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      2.445,
+      2.75
+     ]
+    },
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      21.405,
+      21.68
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/board_set__3.ogg",
+   "repoPath": "public/audio/sfx/board_set__3.ogg",
+   "cue": "board_set",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.282,
+   "samples": 13525,
+   "maxMomentaryLufs": -24.7,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -27.59,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      11.32,
+      11.6
+     ]
+    },
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      1.36,
+      1.6
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/case_set__1.ogg",
+   "repoPath": "public/audio/sfx/case_set__1.ogg",
+   "cue": "case_set",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.383,
+   "samples": 18401,
+   "maxMomentaryLufs": -23.05,
+   "truePeakDbtp": -9.6,
+   "rmsDb": -24.97,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      10.43,
+      10.8
+     ]
+    },
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.43,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/case_set__2.ogg",
+   "repoPath": "public/audio/sfx/case_set__2.ogg",
+   "cue": "case_set",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.417,
+   "samples": 19998,
+   "maxMomentaryLufs": -23.05,
+   "truePeakDbtp": -11.5,
+   "rmsDb": -24.82,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      15.205,
+      15.5
+     ]
+    },
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.43,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/case_set__3.ogg",
+   "repoPath": "public/audio/sfx/case_set__3.ogg",
+   "cue": "case_set",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.365,
+   "samples": 17527,
+   "maxMomentaryLufs": -23.09,
+   "truePeakDbtp": -7.2,
+   "rmsDb": -25.21,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      19.1,
+      19.48
+     ]
+    },
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.17,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/drive_in__1.ogg",
+   "repoPath": "public/audio/sfx/drive_in__1.ogg",
+   "cue": "drive_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.198,
+   "samples": 9486,
+   "maxMomentaryLufs": -29.19,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -29.46,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      21.52,
+      21.78
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/drive_in__2.ogg",
+   "repoPath": "public/audio/sfx/drive_in__2.ogg",
+   "cue": "drive_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.404,
+   "samples": 19376,
+   "maxMomentaryLufs": -30.65,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -34.98,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      23.66,
+      24.1
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/drive_in__3.ogg",
+   "repoPath": "public/audio/sfx/drive_in__3.ogg",
+   "cue": "drive_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.475,
+   "samples": 22786,
+   "maxMomentaryLufs": -26.05,
+   "truePeakDbtp": -7.4,
+   "rmsDb": -30.68,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      14.045,
+      14.56
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/drive_out__1.ogg",
+   "repoPath": "public/audio/sfx/drive_out__1.ogg",
+   "cue": "drive_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.232,
+   "samples": 11132,
+   "maxMomentaryLufs": -30.88,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -34.07,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      8.775,
+      9.02
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/drive_out__2.ogg",
+   "repoPath": "public/audio/sfx/drive_out__2.ogg",
+   "cue": "drive_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.212,
+   "samples": 10200,
+   "maxMomentaryLufs": -30.56,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -32.57,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      16.875,
+      17.12
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/drive_out__3.ogg",
+   "repoPath": "public/audio/sfx/drive_out__3.ogg",
+   "cue": "drive_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.289,
+   "samples": 13878,
+   "maxMomentaryLufs": -28.01,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -32.36,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      24.495,
+      24.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/panel_open__1.ogg",
+   "repoPath": "public/audio/sfx/panel_open__1.ogg",
+   "cue": "panel_open",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.409,
+   "samples": 19651,
+   "maxMomentaryLufs": -23.15,
+   "truePeakDbtp": -7.1,
+   "rmsDb": -28.29,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.005,
+      0.46
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/panel_open__2.ogg",
+   "repoPath": "public/audio/sfx/panel_open__2.ogg",
+   "cue": "panel_open",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.482,
+   "samples": 23145,
+   "maxMomentaryLufs": -23.13,
+   "truePeakDbtp": -9.2,
+   "rmsDb": -27.45,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      5.16,
+      5.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/panel_open__3.ogg",
+   "repoPath": "public/audio/sfx/panel_open__3.ogg",
+   "cue": "panel_open",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.365,
+   "samples": 17536,
+   "maxMomentaryLufs": -23.29,
+   "truePeakDbtp": -7.3,
+   "rmsDb": -26.85,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      7.145,
+      7.52
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/panel_shut__1.ogg",
+   "repoPath": "public/audio/sfx/panel_shut__1.ogg",
+   "cue": "panel_shut",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.367,
+   "samples": 17638,
+   "maxMomentaryLufs": -23.17,
+   "truePeakDbtp": -8.9,
+   "rmsDb": -25.95,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      3.885,
+      4.3
+     ]
+    },
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.17,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/panel_shut__2.ogg",
+   "repoPath": "public/audio/sfx/panel_shut__2.ogg",
+   "cue": "panel_shut",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.392,
+   "samples": 18816,
+   "maxMomentaryLufs": -23.3,
+   "truePeakDbtp": -10.1,
+   "rmsDb": -27.2,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      6.27,
+      6.7
+     ]
+    },
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.0,
+      0.16
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/panel_shut__3.ogg",
+   "repoPath": "public/audio/sfx/panel_shut__3.ogg",
+   "cue": "panel_shut",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.403,
+   "samples": 19328,
+   "maxMomentaryLufs": -23.24,
+   "truePeakDbtp": -9.8,
+   "rmsDb": -26.87,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      23.36,
+      23.8
+     ]
+    },
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.17,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/glass_open__1.ogg",
+   "repoPath": "public/audio/sfx/glass_open__1.ogg",
+   "cue": "glass_open",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.13,
+   "samples": 6257,
+   "maxMomentaryLufs": -26.55,
+   "truePeakDbtp": -5.7,
+   "rmsDb": -26.56,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 485111,
+     "title": "Glass Door Closing 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+     "seconds": [
+      0.022,
+      0.165
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/glass_open__2.ogg",
+   "repoPath": "public/audio/sfx/glass_open__2.ogg",
+   "cue": "glass_open",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.148,
+   "samples": 7095,
+   "maxMomentaryLufs": -26.23,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -26.57,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 485111,
+     "title": "Glass Door Closing 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+     "seconds": [
+      0.022,
+      0.165
+     ]
+    },
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      0.198,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/glass_open__3.ogg",
+   "repoPath": "public/audio/sfx/glass_open__3.ogg",
+   "cue": "glass_open",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.123,
+   "samples": 5887,
+   "maxMomentaryLufs": -26.72,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -26.56,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 485111,
+     "title": "Glass Door Closing 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+     "seconds": [
+      0.022,
+      0.165
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/glass_shut__1.ogg",
+   "repoPath": "public/audio/sfx/glass_shut__1.ogg",
+   "cue": "glass_shut",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.357,
+   "samples": 17131,
+   "maxMomentaryLufs": -29.59,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -35.09,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 485111,
+     "title": "Glass Door Closing 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+     "seconds": [
+      0.165,
+      0.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/glass_shut__2.ogg",
+   "repoPath": "public/audio/sfx/glass_shut__2.ogg",
+   "cue": "glass_shut",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.379,
+   "samples": 18168,
+   "maxMomentaryLufs": -29.92,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -35.6,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 485111,
+     "title": "Glass Door Closing 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+     "seconds": [
+      0.165,
+      0.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/glass_shut__3.ogg",
+   "repoPath": "public/audio/sfx/glass_shut__3.ogg",
+   "cue": "glass_shut",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.337,
+   "samples": 16195,
+   "maxMomentaryLufs": -29.34,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -34.58,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 485111,
+     "title": "Glass Door Closing 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+     "seconds": [
+      0.165,
+      0.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/button_press__1.ogg",
+   "repoPath": "public/audio/sfx/button_press__1.ogg",
+   "cue": "button_press",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.282,
+   "samples": 13535,
+   "maxMomentaryLufs": -26.64,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -29.87,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 459243,
+     "title": "ButtonPress.",
+     "author": "Keegan_Miner",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Keegan_Miner/sounds/459243/",
+     "seconds": [
+      0.155,
+      0.47
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/button_press__2.ogg",
+   "repoPath": "public/audio/sfx/button_press__2.ogg",
+   "cue": "button_press",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.274,
+   "samples": 13164,
+   "maxMomentaryLufs": -29.83,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -33.53,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477511,
+     "title": "Amplifier Snap Button 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477511/",
+     "seconds": [
+      0.0,
+      0.32
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/button_press__3.ogg",
+   "repoPath": "public/audio/sfx/button_press__3.ogg",
+   "cue": "button_press",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.247,
+   "samples": 11856,
+   "maxMomentaryLufs": -26.49,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -29.41,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477512,
+     "title": "Amplifier Snap Button 1 2.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+     "seconds": [
+      0.0,
+      0.32
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/button_press__4.ogg",
+   "repoPath": "public/audio/sfx/button_press__4.ogg",
+   "cue": "button_press",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.238,
+   "samples": 11447,
+   "maxMomentaryLufs": -26.95,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -30.42,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477684,
+     "title": "Sony Vintage Casette Player Button Snap 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477684/",
+     "seconds": [
+      0.0,
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_power_in__1.ogg",
+   "repoPath": "public/audio/sfx/plug_power_in__1.ogg",
+   "cue": "plug_power_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.256,
+   "samples": 12268,
+   "maxMomentaryLufs": -26.22,
+   "truePeakDbtp": -8.3,
+   "rmsDb": -29.44,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      11.45,
+      11.74
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_power_in__2.ogg",
+   "repoPath": "public/audio/sfx/plug_power_in__2.ogg",
+   "cue": "plug_power_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.262,
+   "samples": 12569,
+   "maxMomentaryLufs": -26.87,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -30.59,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      15.075,
+      15.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_power_in__3.ogg",
+   "repoPath": "public/audio/sfx/plug_power_in__3.ogg",
+   "cue": "plug_power_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.329,
+   "samples": 15806,
+   "maxMomentaryLufs": -26.09,
+   "truePeakDbtp": -10.7,
+   "rmsDb": -31.14,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      19.71,
+      20.06
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_power_out__1.ogg",
+   "repoPath": "public/audio/sfx/plug_power_out__1.ogg",
+   "cue": "plug_power_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.187,
+   "samples": 8958,
+   "maxMomentaryLufs": -26.16,
+   "truePeakDbtp": -6.8,
+   "rmsDb": -28.36,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      7.22,
+      7.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_power_out__2.ogg",
+   "repoPath": "public/audio/sfx/plug_power_out__2.ogg",
+   "cue": "plug_power_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.234,
+   "samples": 11213,
+   "maxMomentaryLufs": -26.24,
+   "truePeakDbtp": -11.9,
+   "rmsDb": -28.8,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      22.515,
+      22.76
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_power_out__3.ogg",
+   "repoPath": "public/audio/sfx/plug_power_out__3.ogg",
+   "cue": "plug_power_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.235,
+   "samples": 11295,
+   "maxMomentaryLufs": -26.14,
+   "truePeakDbtp": -9.3,
+   "rmsDb": -29.71,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      3.78,
+      4.02
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_in__1.ogg",
+   "repoPath": "public/audio/sfx/plug_small_in__1.ogg",
+   "cue": "plug_small_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.146,
+   "samples": 7016,
+   "maxMomentaryLufs": -28.08,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -28.6,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      0.585,
+      0.75
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_in__2.ogg",
+   "repoPath": "public/audio/sfx/plug_small_in__2.ogg",
+   "cue": "plug_small_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.137,
+   "samples": 6587,
+   "maxMomentaryLufs": -29.11,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -29.26,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      1.385,
+      1.54
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_in__3.ogg",
+   "repoPath": "public/audio/sfx/plug_small_in__3.ogg",
+   "cue": "plug_small_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.08,
+   "samples": 3823,
+   "maxMomentaryLufs": -26.59,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -24.16,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 499077,
+     "title": "USB, plugged in.",
+     "author": "16FPanskaVyskocil_Tom",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499077/",
+     "seconds": [
+      0.475,
+      0.565
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_in__4.ogg",
+   "repoPath": "public/audio/sfx/plug_small_in__4.ogg",
+   "cue": "plug_small_in",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.127,
+   "samples": 6080,
+   "maxMomentaryLufs": -26.82,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -28.1,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155545,
+     "title": "USB Slide Out.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+     "seconds": [
+      0.105,
+      0.24
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_out__1.ogg",
+   "repoPath": "public/audio/sfx/plug_small_out__1.ogg",
+   "cue": "plug_small_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.136,
+   "samples": 6544,
+   "maxMomentaryLufs": -31.26,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -32.75,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155544,
+     "title": "USB Slide Out 2.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+     "seconds": [
+      0.155,
+      0.32
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_out__2.ogg",
+   "repoPath": "public/audio/sfx/plug_small_out__2.ogg",
+   "cue": "plug_small_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.102,
+   "samples": 4880,
+   "maxMomentaryLufs": -32.01,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -31.68,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      1.2,
+      1.31
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_small_out__3.ogg",
+   "repoPath": "public/audio/sfx/plug_small_out__3.ogg",
+   "cue": "plug_small_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.115,
+   "samples": 5517,
+   "maxMomentaryLufs": -30.58,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -31.04,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      6.78,
+      6.9
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_lan_in__1.ogg",
+   "repoPath": "public/audio/sfx/plug_lan_in__1.ogg",
+   "cue": "plug_lan_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.165,
+   "samples": 7919,
+   "maxMomentaryLufs": -27.43,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -28.73,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      0.312,
+      0.42
+     ]
+    },
+    {
+     "clip": 118264,
+     "title": "Power Supply.",
+     "author": "pwausc1",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+     "seconds": [
+      4.968,
+      5.09
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_lan_in__2.ogg",
+   "repoPath": "public/audio/sfx/plug_lan_in__2.ogg",
+   "cue": "plug_lan_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.176,
+   "samples": 8426,
+   "maxMomentaryLufs": -27.4,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -29.85,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155544,
+     "title": "USB Slide Out 2.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+     "seconds": [
+      0.045,
+      0.12
+     ]
+    },
+    {
+     "clip": 118264,
+     "title": "Power Supply.",
+     "author": "pwausc1",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+     "seconds": [
+      20.99,
+      21.12
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_lan_in__3.ogg",
+   "repoPath": "public/audio/sfx/plug_lan_in__3.ogg",
+   "cue": "plug_lan_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.186,
+   "samples": 8910,
+   "maxMomentaryLufs": -27.46,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -29.91,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      1.2,
+      1.3
+     ]
+    },
+    {
+     "clip": 118264,
+     "title": "Power Supply.",
+     "author": "pwausc1",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+     "seconds": [
+      29.13,
+      29.28
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_lan_out__1.ogg",
+   "repoPath": "public/audio/sfx/plug_lan_out__1.ogg",
+   "cue": "plug_lan_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.059,
+   "samples": 2850,
+   "maxMomentaryLufs": -29.25,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -27.27,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 426762,
+     "title": "Small plastic click.",
+     "author": "KieranKeegan",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/KieranKeegan/sounds/426762/",
+     "seconds": [
+      0.0,
+      0.057
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_lan_out__2.ogg",
+   "repoPath": "public/audio/sfx/plug_lan_out__2.ogg",
+   "cue": "plug_lan_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.129,
+   "samples": 6168,
+   "maxMomentaryLufs": -27.62,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -28.68,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118264,
+     "title": "Power Supply.",
+     "author": "pwausc1",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+     "seconds": [
+      7.015,
+      7.15
+     ]
+    },
+    {
+     "clip": 426762,
+     "title": "Small plastic click.",
+     "author": "KieranKeegan",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/KieranKeegan/sounds/426762/",
+     "seconds": [
+      0.0,
+      0.057
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_lan_out__3.ogg",
+   "repoPath": "public/audio/sfx/plug_lan_out__3.ogg",
+   "cue": "plug_lan_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.154,
+   "samples": 7376,
+   "maxMomentaryLufs": -27.44,
+   "truePeakDbtp": -6.6,
+   "rmsDb": -29.27,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118264,
+     "title": "Power Supply.",
+     "author": "pwausc1",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+     "seconds": [
+      24.548,
+      24.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_video_in__1.ogg",
+   "repoPath": "public/audio/sfx/plug_video_in__1.ogg",
+   "cue": "plug_video_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.198,
+   "samples": 9514,
+   "maxMomentaryLufs": -27.18,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -28.62,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      5.463,
+      5.68
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_video_in__2.ogg",
+   "repoPath": "public/audio/sfx/plug_video_in__2.ogg",
+   "cue": "plug_video_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.265,
+   "samples": 12728,
+   "maxMomentaryLufs": -26.49,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -28.25,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      9.57,
+      9.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_video_in__3.ogg",
+   "repoPath": "public/audio/sfx/plug_video_in__3.ogg",
+   "cue": "plug_video_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.178,
+   "samples": 8555,
+   "maxMomentaryLufs": -28.16,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -28.13,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      17.67,
+      17.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_video_out__1.ogg",
+   "repoPath": "public/audio/sfx/plug_video_out__1.ogg",
+   "cue": "plug_video_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.169,
+   "samples": 8088,
+   "maxMomentaryLufs": -27.22,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -26.95,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      18.25,
+      18.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_video_out__2.ogg",
+   "repoPath": "public/audio/sfx/plug_video_out__2.ogg",
+   "cue": "plug_video_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.275,
+   "samples": 13206,
+   "maxMomentaryLufs": -26.05,
+   "truePeakDbtp": -7.4,
+   "rmsDb": -27.27,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      1.97,
+      2.26
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_video_out__3.ogg",
+   "repoPath": "public/audio/sfx/plug_video_out__3.ogg",
+   "cue": "plug_video_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.184,
+   "samples": 8831,
+   "maxMomentaryLufs": -30.67,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -31.9,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      6.67,
+      6.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_in__1.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_in__1.ogg",
+   "cue": "plug_mains_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.188,
+   "samples": 9007,
+   "maxMomentaryLufs": -31.4,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -33.89,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477621,
+     "title": "Power Cord Plug 1 2.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477621/",
+     "seconds": [
+      0.272,
+      0.52
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_in__2.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_in__2.ogg",
+   "cue": "plug_mains_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.211,
+   "samples": 10115,
+   "maxMomentaryLufs": -30.94,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -34.38,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477628,
+     "title": "Power Cord Plug 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477628/",
+     "seconds": [
+      0.15,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_in__3.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_in__3.ogg",
+   "cue": "plug_mains_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.16,
+   "samples": 7682,
+   "maxMomentaryLufs": -26.76,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -28.67,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434001,
+     "title": "Power plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+     "seconds": [
+      21.95,
+      22.12
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_in__4.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_in__4.ogg",
+   "cue": "plug_mains_in",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.153,
+   "samples": 7322,
+   "maxMomentaryLufs": -28.35,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -29.99,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434001,
+     "title": "Power plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+     "seconds": [
+      16.74,
+      16.9
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_out__1.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_out__1.ogg",
+   "cue": "plug_mains_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.346,
+   "samples": 16589,
+   "maxMomentaryLufs": -30.45,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -35.28,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477641,
+     "title": "Power Cord Unplug 1 2.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477641/",
+     "seconds": [
+      0.022,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_out__2.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_out__2.ogg",
+   "cue": "plug_mains_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.222,
+   "samples": 10638,
+   "maxMomentaryLufs": -26.09,
+   "truePeakDbtp": -10.1,
+   "rmsDb": -28.83,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 419978,
+     "title": "Pluging-off power supply from the electircity.",
+     "author": "14FPanskaVesecka_Karolina",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/14FPanskaVesecka_Karolina/sounds/419978/",
+     "seconds": [
+      0.175,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_mains_out__3.ogg",
+   "repoPath": "public/audio/sfx/plug_mains_out__3.ogg",
+   "cue": "plug_mains_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.274,
+   "samples": 13166,
+   "maxMomentaryLufs": -26.89,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -31.06,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434001,
+     "title": "Power plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+     "seconds": [
+      7.7,
+      7.99
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_drop__1.ogg",
+   "repoPath": "public/audio/sfx/plug_drop__1.ogg",
+   "cue": "plug_drop",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.216,
+   "samples": 10358,
+   "maxMomentaryLufs": -31.11,
+   "truePeakDbtp": -13.1,
+   "rmsDb": -32.18,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      14.2,
+      14.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_drop__2.ogg",
+   "repoPath": "public/audio/sfx/plug_drop__2.ogg",
+   "cue": "plug_drop",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.2,
+   "samples": 9594,
+   "maxMomentaryLufs": -31.07,
+   "truePeakDbtp": -13.5,
+   "rmsDb": -31.17,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      7.165,
+      7.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_drop__3.ogg",
+   "repoPath": "public/audio/sfx/plug_drop__3.ogg",
+   "cue": "plug_drop",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.186,
+   "samples": 8951,
+   "maxMomentaryLufs": -31.73,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -33.59,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      1.31,
+      1.48
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/plug_drop__4.ogg",
+   "repoPath": "public/audio/sfx/plug_drop__4.ogg",
+   "cue": "plug_drop",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.149,
+   "samples": 7175,
+   "maxMomentaryLufs": -30.98,
+   "truePeakDbtp": -7.0,
+   "rmsDb": -28.62,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 513810,
+     "title": "putting recorder at the top of laptop.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/513810/",
+     "seconds": [
+      0.405,
+      0.58
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/cable_run__1.ogg",
+   "repoPath": "public/audio/sfx/cable_run__1.ogg",
+   "cue": "cable_run",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.759,
+   "samples": 36451,
+   "maxMomentaryLufs": -31.17,
+   "truePeakDbtp": -13.3,
+   "rmsDb": -37.03,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184312,
+     "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+     "seconds": [
+      0.15,
+      0.95
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/cable_run__2.ogg",
+   "repoPath": "public/audio/sfx/cable_run__2.ogg",
+   "cue": "cable_run",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.8,
+   "samples": 38398,
+   "maxMomentaryLufs": -31.32,
+   "truePeakDbtp": -21.3,
+   "rmsDb": -37.53,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.6,
+      1.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/cable_run__3.ogg",
+   "repoPath": "public/audio/sfx/cable_run__3.ogg",
+   "cue": "cable_run",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.763,
+   "samples": 36637,
+   "maxMomentaryLufs": -31.22,
+   "truePeakDbtp": -18.4,
+   "rmsDb": -35.86,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      1.35,
+      2.12
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_plug__1.ogg",
+   "repoPath": "public/audio/sfx/key_plug__1.ogg",
+   "cue": "key_plug",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.334,
+   "samples": 16055,
+   "maxMomentaryLufs": -26.02,
+   "truePeakDbtp": -7.1,
+   "rmsDb": -29.25,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 499077,
+     "title": "USB, plugged in.",
+     "author": "16FPanskaVyskocil_Tom",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499077/",
+     "seconds": [
+      0.475,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_plug__2.ogg",
+   "repoPath": "public/audio/sfx/key_plug__2.ogg",
+   "cue": "key_plug",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.299,
+   "samples": 14371,
+   "maxMomentaryLufs": -26.62,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -30.37,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      0.465,
+      0.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_plug__3.ogg",
+   "repoPath": "public/audio/sfx/key_plug__3.ogg",
+   "cue": "key_plug",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.16,
+   "samples": 7684,
+   "maxMomentaryLufs": -28.99,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -30.45,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      17.06,
+      17.24
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_plug__4.ogg",
+   "repoPath": "public/audio/sfx/key_plug__4.ogg",
+   "cue": "key_plug",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.249,
+   "samples": 11952,
+   "maxMomentaryLufs": -29.62,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -30.82,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      15.77,
+      16.02
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_eject__1.ogg",
+   "repoPath": "public/audio/sfx/key_eject__1.ogg",
+   "cue": "key_eject",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.198,
+   "samples": 9498,
+   "maxMomentaryLufs": -26.06,
+   "truePeakDbtp": -6.8,
+   "rmsDb": -27.33,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 499078,
+     "title": "USB, plugged out.",
+     "author": "16FPanskaVyskocil_Tom",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499078/",
+     "seconds": [
+      0.225,
+      0.46
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_eject__2.ogg",
+   "repoPath": "public/audio/sfx/key_eject__2.ogg",
+   "cue": "key_eject",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.152,
+   "samples": 7286,
+   "maxMomentaryLufs": -32.35,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -33.26,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 434005,
+     "title": "USB Port plugging.",
+     "author": "Snake16547",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+     "seconds": [
+      16.455,
+      16.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_eject__3.ogg",
+   "repoPath": "public/audio/sfx/key_eject__3.ogg",
+   "cue": "key_eject",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.153,
+   "samples": 7347,
+   "maxMomentaryLufs": -26.79,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -28.86,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155545,
+     "title": "USB Slide Out.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+     "seconds": [
+      0.105,
+      0.26
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_take__1.ogg",
+   "repoPath": "public/audio/sfx/key_take__1.ogg",
+   "cue": "key_take",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.191,
+   "samples": 9179,
+   "maxMomentaryLufs": -31.11,
+   "truePeakDbtp": -7.9,
+   "rmsDb": -34.18,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 615424,
+     "title": "USB Drives.",
+     "author": "RobSp1derp1g",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+     "seconds": [
+      0.695,
+      0.9
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_take__2.ogg",
+   "repoPath": "public/audio/sfx/key_take__2.ogg",
+   "cue": "key_take",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.13,
+   "samples": 6250,
+   "maxMomentaryLufs": -31.01,
+   "truePeakDbtp": -8.7,
+   "rmsDb": -32.31,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 615424,
+     "title": "USB Drives.",
+     "author": "RobSp1derp1g",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+     "seconds": [
+      2.31,
+      2.45
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_take__3.ogg",
+   "repoPath": "public/audio/sfx/key_take__3.ogg",
+   "cue": "key_take",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.19,
+   "samples": 9098,
+   "maxMomentaryLufs": -31.09,
+   "truePeakDbtp": -7.5,
+   "rmsDb": -34.02,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 615424,
+     "title": "USB Drives.",
+     "author": "RobSp1derp1g",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+     "seconds": [
+      2.825,
+      3.02
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_lie__1.ogg",
+   "repoPath": "public/audio/sfx/key_lie__1.ogg",
+   "cue": "key_lie",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.184,
+   "samples": 8817,
+   "maxMomentaryLufs": -31.04,
+   "truePeakDbtp": -12.5,
+   "rmsDb": -33.87,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 615424,
+     "title": "USB Drives.",
+     "author": "RobSp1derp1g",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+     "seconds": [
+      1.3,
+      1.5
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_lie__2.ogg",
+   "repoPath": "public/audio/sfx/key_lie__2.ogg",
+   "cue": "key_lie",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.135,
+   "samples": 6496,
+   "maxMomentaryLufs": -31.1,
+   "truePeakDbtp": -7.9,
+   "rmsDb": -32.58,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 615424,
+     "title": "USB Drives.",
+     "author": "RobSp1derp1g",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+     "seconds": [
+      1.545,
+      1.68
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_lie__3.ogg",
+   "repoPath": "public/audio/sfx/key_lie__3.ogg",
+   "cue": "key_lie",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.191,
+   "samples": 9148,
+   "maxMomentaryLufs": -31.27,
+   "truePeakDbtp": -6.7,
+   "rmsDb": -33.55,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 513807,
+     "title": "putting pencil sharpenet to pencil box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/513807/",
+     "seconds": [
+      0.022,
+      0.24
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/key_lie__4.ogg",
+   "repoPath": "public/audio/sfx/key_lie__4.ogg",
+   "cue": "key_lie",
+   "root": null,
+   "variant": 4,
+   "loop": false,
+   "seconds": 0.167,
+   "samples": 8008,
+   "maxMomentaryLufs": -31.1,
+   "truePeakDbtp": -9.7,
+   "rmsDb": -33.59,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 615424,
+     "title": "USB Drives.",
+     "author": "RobSp1derp1g",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+     "seconds": [
+      2.075,
+      2.24
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/letter_open__1.ogg",
+   "repoPath": "public/audio/sfx/letter_open__1.ogg",
+   "cue": "letter_open",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.391,
+   "samples": 18763,
+   "maxMomentaryLufs": -31.09,
+   "truePeakDbtp": -12.0,
+   "rmsDb": -35.47,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      5.27,
+      5.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/letter_open__2.ogg",
+   "repoPath": "public/audio/sfx/letter_open__2.ogg",
+   "cue": "letter_open",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.324,
+   "samples": 15556,
+   "maxMomentaryLufs": -31.37,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -36.58,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      16.11,
+      16.44
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/letter_open__3.ogg",
+   "repoPath": "public/audio/sfx/letter_open__3.ogg",
+   "cue": "letter_open",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.282,
+   "samples": 13526,
+   "maxMomentaryLufs": -31.12,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -35.16,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      12.11,
+      12.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/letter_shut__1.ogg",
+   "repoPath": "public/audio/sfx/letter_shut__1.ogg",
+   "cue": "letter_shut",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.25,
+   "samples": 11986,
+   "maxMomentaryLufs": -31.09,
+   "truePeakDbtp": -7.2,
+   "rmsDb": -34.54,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      0.41,
+      0.66
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/letter_shut__2.ogg",
+   "repoPath": "public/audio/sfx/letter_shut__2.ogg",
+   "cue": "letter_shut",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.214,
+   "samples": 10260,
+   "maxMomentaryLufs": -31.19,
+   "truePeakDbtp": -6.5,
+   "rmsDb": -32.84,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      7.17,
+      7.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/letter_shut__3.ogg",
+   "repoPath": "public/audio/sfx/letter_shut__3.ogg",
+   "cue": "letter_shut",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.357,
+   "samples": 17155,
+   "maxMomentaryLufs": -31.23,
+   "truePeakDbtp": -11.0,
+   "rmsDb": -36.75,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 265020,
+     "title": "Paper handling.",
+     "author": "sethlind",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/sethlind/sounds/265020/",
+     "seconds": [
+      16.735,
+      17.1
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/power_on__1.ogg",
+   "repoPath": "public/audio/sfx/power_on__1.ogg",
+   "cue": "power_on",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 2.625,
+   "samples": 126000,
+   "maxMomentaryLufs": -23.36,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -34.3,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 52050,
+     "title": "computerstartup.",
+     "author": "guitarguy1985",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/guitarguy1985/sounds/52050/",
+     "seconds": [
+      0.54,
+      3.3
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/power_on__2.ogg",
+   "repoPath": "public/audio/sfx/power_on__2.ogg",
+   "cue": "power_on",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 2.054,
+   "samples": 98578,
+   "maxMomentaryLufs": -23.17,
+   "truePeakDbtp": -8.0,
+   "rmsDb": -33.58,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 52050,
+     "title": "computerstartup.",
+     "author": "guitarguy1985",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/guitarguy1985/sounds/52050/",
+     "seconds": [
+      0.54,
+      0.86
+     ]
+    },
+    {
+     "clip": 191580,
+     "title": "electric desk fan start up, run and stop.",
+     "author": "TimBahrij",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+     "seconds": [
+      1.95,
+      5.0
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/power_off__1.ogg",
+   "repoPath": "public/audio/sfx/power_off__1.ogg",
+   "cue": "power_off",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 1.121,
+   "samples": 53815,
+   "maxMomentaryLufs": -26.21,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -35.64,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 191580,
+     "title": "electric desk fan start up, run and stop.",
+     "author": "TimBahrij",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+     "seconds": [
+      16.17,
+      18.6
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/power_off__2.ogg",
+   "repoPath": "public/audio/sfx/power_off__2.ogg",
+   "cue": "power_off",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 1.457,
+   "samples": 69941,
+   "maxMomentaryLufs": -26.27,
+   "truePeakDbtp": -8.0,
+   "rmsDb": -35.03,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477512,
+     "title": "Amplifier Snap Button 1 2.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+     "seconds": [
+      0.0,
+      0.3
+     ]
+    },
+    {
+     "clip": 191580,
+     "title": "electric desk fan start up, run and stop.",
+     "author": "TimBahrij",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+     "seconds": [
+      16.42,
+      18.6
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/wall_on__1.ogg",
+   "repoPath": "public/audio/sfx/wall_on__1.ogg",
+   "cue": "wall_on",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.371,
+   "samples": 17804,
+   "maxMomentaryLufs": -23.54,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -26.52,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477512,
+     "title": "Amplifier Snap Button 1 2.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+     "seconds": [
+      0.0,
+      0.36
+     ]
+    },
+    {
+     "clip": 504159,
+     "title": "Table Lamp Flip Switch On 1 8.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504159/",
+     "seconds": [
+      0.036,
+      0.2
+     ]
+    },
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.17,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/ui/ui_pickup__1.ogg",
+   "repoPath": "public/audio/ui/ui_pickup__1.ogg",
+   "cue": "ui_pickup",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.104,
+   "samples": 5000,
+   "maxMomentaryLufs": -32.03,
+   "truePeakDbtp": -6.9,
+   "rmsDb": -32.44,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      0.555,
+      0.68
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/ui/ui_pickup__2.ogg",
+   "repoPath": "public/audio/ui/ui_pickup__2.ogg",
+   "cue": "ui_pickup",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.121,
+   "samples": 5791,
+   "maxMomentaryLufs": -31.91,
+   "truePeakDbtp": -9.9,
+   "rmsDb": -32.86,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      0.205,
+      0.33
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/ui/ui_pickup__3.ogg",
+   "repoPath": "public/audio/ui/ui_pickup__3.ogg",
+   "cue": "ui_pickup",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.143,
+   "samples": 6865,
+   "maxMomentaryLufs": -32.08,
+   "truePeakDbtp": -8.1,
+   "rmsDb": -33.87,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155540,
+     "title": "Handling USB Key.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+     "seconds": [
+      2.205,
+      2.34
+     ]
+    }
+   ]
   },
   {
    "file": "assets/music/stems/music_bass_A.ogg",

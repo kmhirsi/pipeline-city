@@ -23,7 +23,7 @@ export abstract class StageWatch extends StagePanel {
         } else if (this.playing) {
           this.handMoved(id, true);
         } else {
-          this.cableChanged(this.command(this.buildSession.connectCable(id, port)), 'plug it in', 'cable_connect');
+          this.cableChanged(this.command(this.buildSession.connectCable(id, port)), 'plug it in');
         }
       },
       disconnect: (id) => {
@@ -32,7 +32,7 @@ export abstract class StageWatch extends StagePanel {
         } else if (this.playing) {
           this.handMoved(id, false);
         } else {
-          this.cableChanged(this.command(this.buildSession.disconnectCable(id)), 'pull it out', 'cable_disconnect');
+          this.cableChanged(this.command(this.buildSession.disconnectCable(id)), 'pull it out');
         }
       },
     };

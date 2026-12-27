@@ -6,6 +6,7 @@ TARGETS = {
     "ui.action": -32.0,     # click, back, toggle, value, tab, panel, pickup, notify
     "ui.transition": -30.0, # screen transitions
     "ui.important": -28.0,  # confirm, error, warn
+    "sfx.soft": -31.0,      # recorded handling: a part picked up, a plug that drops, a cable that runs
     "sfx.minor": -26.0,     # ecc, key plug/eject, decline, bill, contract, speed
     "sfx.standard": -23.0,  # install, swap, cable, net, purchase, drop, expire, pause/resume
     "sfx.key": -20.0,       # job fulfilled, payout, power on, POST, crash, hard fault

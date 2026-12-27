@@ -47,7 +47,7 @@ for n, rs in sources.items():
     print(f"{n}: {len(rs)} references, {len(rs & disk)} exist")
 uncovered = sorted(disk - sources["SPEC.md"])
 if uncovered: fail.append(f"SPEC.md map does not cover {len(uncovered)} assets, e.g. {uncovered[:8]}")
-tokfiles = {f.replace("audio/", "", 1) for c in tok["cues"] for f in c["files"]} | {f"ambience/{k}.ogg" for k in tok["ambience"]}
+tokfiles = {f.replace("audio/", "", 1) for c in tok["cues"] if c["bus"] != "music" for f in c["files"]} | {f"ambience/{k}.ogg" for k in tok["ambience"]}
 nonmusic = {d for d in disk if not d.startswith("music/")}
 if tokfiles != nonmusic: fail.append(f"tokens vs disk (sfx/ui/ambience): only tokens {sorted(tokfiles - nonmusic)[:5]}, only disk {sorted(nonmusic - tokfiles)[:5]}")
 man = {f["file"].replace("assets/", "", 1) for f in json.load(open(os.path.join(PKG, "assets", "manifest.json")))["files"]}

@@ -21,23 +21,25 @@ The game serves `public/audio/` at `audio/` (the `basePath` in the tokens). Load
 
 ## Code
 
-| File            | Role                                                                                                                                                                                                                                   |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`      | `initAudio()`, wired from `main.tsx`: unlock, load after `booted`, follow each snapshot; `?debug` adds the cue board                                                                                                                   |
-| `engine.ts`     | The real sink: AudioContext (opened on the first gesture), buses, ducking, one-file-at-a-time loader, `playCue`                                                                                                                        |
-| `voices.ts`     | Pure voice policy: rate limit, burst collapse, per-cue, per-bus and global caps, stealing                                                                                                                                              |
-| `keys.ts`       | Level to key, file and rate per cue (pure)                                                                                                                                                                                             |
-| `events.ts`     | Log note to cue (`logRules`), and the new-notes tracker (no sound on a first snapshot)                                                                                                                                                 |
-| `director.ts`   | Snapshot to key change and cues. Driven through a `CueSink`, so tests use a fake                                                                                                                                                       |
-| `cueBoard.ts`   | `?debug` board: one button per cue, and the stress readout (each term)                                                                                                                                                                 |
-| `stress.ts`     | Stress amount (pure): worst throttle, VRM temperature and load ratio, power ratio; the largest term. Feeds the music stress layer and the cue board                                                                                    |
-| `uiCues.ts`     | UI sound mapping (pure): `data-cue` value and event to cue id; the click's transition step                                                                                                                                             |
-| `uiListener.ts` | The one document-level UI listener (hover, keyboard focus, click, checkbox change, arrows, Esc). Installed by `initAudio`                                                                                                              |
-| `volume.ts`     | The player's mix rules (pure): slider gain, snap, `busGains` (bus dB times slider gain), per-device read and write                                                                                                                     |
-| `mix.ts`        | The live mix: signal `audioMix`, `setSlider`, `setMuted` (wraps `volume.ts` with localStorage)                                                                                                                                         |
-| `ambience.ts`   | Ambience controller (pure): room loop on/off, hum on while powered, hum level and rate from fan speed, pause dip. Driven by the director through an `AmbienceSink` (`startLoop`, `stopLoop`, `setHum`, `duckHum`), so tests use a fake |
-| `music.ts`      | Music controller (pure): the menu loop, the game stems (bed, pluck, bass, shimmer, stress) by phase, key, data feed and speed, crossfades. Driven by the director through a `MusicSink`, so tests use a fake                           |
-| `musicNotes.ts` | Music notes (pure): the event to note map (`noteSpecFor`), the scale math (`noteMidi`), the note id, and the 8-voice cap (`createNoteVoices`). Driven by the director through a `MusicNoteSink`                                        |
+| File             | Role                                                                                                                                                                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`       | `initAudio()`, wired from `main.tsx`: unlock, load after `booted`, follow each snapshot; `?debug` adds the cue board                                                                                                                   |
+| `engine.ts`      | The real sink: AudioContext (opened on the first gesture), buses, ducking, one-file-at-a-time loader, `playCue`                                                                                                                        |
+| `voices.ts`      | Pure voice policy: rate limit, burst collapse, per-cue, per-bus and global caps, stealing                                                                                                                                              |
+| `keys.ts`        | Level to key, file and rate per cue (pure)                                                                                                                                                                                             |
+| `contacts.ts`    | What touches what on the screen, reported by the render code in its own words (no cue id). One listener: the director                                                                                                                  |
+| `contactCues.ts` | A contact to its cue (pure): per kind of part, per kind of plug, per kind of case                                                                                                                                                      |
+| `events.ts`      | Log note to cue (`logRules`), and the new-notes tracker (no sound on a first snapshot)                                                                                                                                                 |
+| `director.ts`    | Snapshot to key change and cues. Driven through a `CueSink`, so tests use a fake                                                                                                                                                       |
+| `cueBoard.ts`    | `?debug` board: one button per cue, and the stress readout (each term)                                                                                                                                                                 |
+| `stress.ts`      | Stress amount (pure): worst throttle, VRM temperature and load ratio, power ratio; the largest term. Feeds the music stress layer and the cue board                                                                                    |
+| `uiCues.ts`      | UI sound mapping (pure): `data-cue` value and event to cue id; the click's transition step                                                                                                                                             |
+| `uiListener.ts`  | The one document-level UI listener (hover, keyboard focus, click, checkbox change, arrows, Esc). Installed by `initAudio`                                                                                                              |
+| `volume.ts`      | The player's mix rules (pure): slider gain, snap, `busGains` (bus dB times slider gain), per-device read and write                                                                                                                     |
+| `mix.ts`         | The live mix: signal `audioMix`, `setSlider`, `setMuted` (wraps `volume.ts` with localStorage)                                                                                                                                         |
+| `ambience.ts`    | Ambience controller (pure): room loop on/off, hum on while powered, hum level and rate from fan speed, pause dip. Driven by the director through an `AmbienceSink` (`startLoop`, `stopLoop`, `setHum`, `duckHum`), so tests use a fake |
+| `music.ts`       | Music controller (pure): the menu loop, the game stems (bed, pluck, bass, shimmer, stress) by phase, key, data feed and speed, crossfades. Driven by the director through a `MusicSink`, so tests use a fake                           |
+| `musicNotes.ts`  | Music notes (pure): the event to note map (`noteSpecFor`), the scale math (`noteMidi`), the note id, and the 8-voice cap (`createNoteVoices`). Driven by the director through a `MusicNoteSink`                                        |
 
 ### Settings mix
 
@@ -47,14 +49,23 @@ The game serves `public/audio/` at `audio/` (the `basePath` in the tokens). Load
 - Stored per device in localStorage (`MIX.sliders.storageKey`), wrapped in try/catch. Not in the save.
 - Each slider plays `ui_value_change` on its arrow keys and on release (its click), at the new level.
 
-Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue whose file is not decoded is skipped, and its file loads for next time.
+Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue whose file is not decoded is skipped, and its file loads for next time. Boot order: the loops, the UI, the first file of every other cue, then the further takes.
 
 ### Log note cues (ticket #53)
 
-- `logRules` (32 rules, first match wins) live in `docs/pipeline-city-audio/pipeline-city-audio/sources/build_manifest.py`. The `level` rule has no cue: level-up waits for its own ticket.
+- `logRules` (first match wins) live in `docs/pipeline-city-audio/pipeline-city-audio/sources/build_manifest.py`. The `level` rule has no cue: level-up waits for its own ticket.
 - `director.ts`: when `pendingSwaps` shrinks in a snapshot, the first `install` cue of that snapshot plays `swap_done` instead. The other `install` cues of that snapshot play nothing.
+- `install` and `uninstall` are the hand that takes the part: soft, at the start. The seat, the screws and the plugs come later, as contacts (see "Contacts"). A cable note and `key N plugged in` play nothing: their contacts do. An OS and a formatted drive touch nothing, so they keep a tone (`os_install`, `os_remove`).
 - Notes of one snapshot play in log order, 40 ms apart. The tracker resets on load, new game, leaving a game and a tick that moves back (ADR-0002).
 - Every `note(kind, text)` call site in `src/features` and `src/worker` maps to a cue through these rules. Call sites with another signature are not audio: `npu/sim/port.ts` (`note(core, step, ...)`), `tpm/sim/tpm.ts` (`note(ticks, cmd)`), `cpu/sim/engines/root.ts` (`note({ kind, a, b, c })`), and the UI helpers `board/ui/builddrag.ts` and `board/render/three/buildmode3d.ts`. The note `download #NN failed` (`network/sim/network.ts`) has the generic `ui_notify` cue.
+
+### Contacts: the sounds of building
+
+- The log says that a part is in when the sim put it in. On the screen it lands 0.7 to 2 s later. So the render code reports each touch at the frame where it shows: `contact({ what, ... })`. `contactCues.ts` gives its cue and `director.onContact` plays it, in the scenes `game` and `build` only.
+- Who reports: `partmotion.ts` (`touchesIn` in `buildmotion.ts`: latches or screws undone, off, seat, screws or lever, latches home), `plugframe.ts` and `plugreel.ts` (plug home, out, fallen, cable run), `machine/door.ts` (`doorTouches`), `casedetail/powerbutton.ts`, `room3d/{keyhand,keys,flight}.ts` (keys and letters).
+- The game and Build my PC run the same code, so a part sounds the same in both. The stage plays no cue for a plug.
+- A new kind of part needs a row in `PARTS` (`contactCues.test.ts` fails without it). A new contact names what happens, never a sound.
+- These cues are recordings (CC0): three takes or more, played in turn. `docs/pipeline-city-audio/pipeline-city-audio/LICENSES.md` names each source. To cut one again: `sources/organic_cuts.py`, then `gen_organic.py <folder of clips> <cue>`, `build_manifest.py`, Prettier, `check_refs.py`.
 
 ### State rules and the clock (ticket #54)
 
@@ -176,7 +187,7 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 - Both studios use the menu loop (`music_menu_F`) and no room loop. The room loop plays only on menu and game (`director.onScene`).
 - The studios play in F (level 1) whatever save is loaded. Entering a studio sets the key and the music follows with a crossfade. Leaving it gives back the game's key (kept from the last snapshot).
 - The hum follows the studio machine while Build my PC shows it: `studio.ts` (`studioMachine` signal) is written by `BuildStage.syncRun` each tick and cleared on dispose. `director.onStudio` passes it to `ambience.onStudio`, which overrides the game's machine. Gallery passes an off machine, so no hum there.
-- Build my PC cues (`buildmode3d.ts`, `BuildBars.tsx`, `builddrag.ts`): power on/off on a power change; `install` and `uninstall` on each fit or removal step (`stepCue` in `record`) and on a new case or board; `cable_connect` and `cable_disconnect` on a cable change; `speed_up`/`speed_down` on a run speed change between two speeds (the run-speed buttons are `data-cue="silent"`); `ui_confirm` when a benchmark starts and `job_fulfilled` when it finishes (not when stopped); `ui_pickup` when a drag starts (past the slop).
+- Build my PC cues (`buildmode3d.ts`, `BuildBars.tsx`, `builddrag.ts`): power on/off on a power change; `install` and `uninstall` on each fit or removal step and on a new case or board, then the contacts of the parts and plugs as they move (see "Contacts"); `os_install`/`os_remove` for an OS or an internet plan, `part_set`/`part_lift` for a router; `speed_up`/`speed_down` on a run speed change between two speeds (the run-speed buttons are `data-cue="silent"`); `ui_confirm` when a benchmark starts and `job_fulfilled` when it finishes (not when stopped); `ui_pickup` when a drag starts (past the slop); `ui_error` on a refusal, as in the game.
 - The tags of both studios (`PartShelf` rail, `data-cue="ui_tab_switch"`) play the tab cue. The Build flyout's open cue is the panel watcher's (`panelCues.ts`).
 - Gallery: `ui_tab_switch` on a category change (keys and the rail's own tags), `ui_value_change` on a part change (keys, the foot's steppers, a tile). The turntable's drag and zoom stay silent.
 - The Gallery button keeps `data-cue-next="ui_transition_in"`. The Build my PC button does not (its open cue is the flyout's; `uiPanels.test.ts` checks it).
@@ -185,7 +196,7 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 ### Browser check (ticket #67)
 
 - `node tools/audio-check.mjs [--no-build] [--png out.png]` runs the compiled game (`vite build`, then `vite preview` on `PORT`, default 5198) in headless Chrome on the real GPU.
-- It checks: each ambience decode equals its manifest `samples`; each stem decode is at least loop + 2 x `loopPadSamples`; no AudioContext or source start before a click; the context runs after it; a burst of install and cable cue calls (cue board, `?debug`) keeps the voices at 24 or fewer and the master peak under 1.0; no console or page error.
+- It checks: each ambience decode equals its manifest `samples`; each stem decode is at least loop + 2 x `loopPadSamples`; no AudioContext or source start before a click; the context runs after it; a burst of install and plug cue calls (cue board, `?debug`) keeps the voices at 24 or fewer and the master peak under 1.0; no console or page error.
 - The voice count is `window.__audioProbe.voices` (engine.ts). It is filled only when the page sets `window.__audioProbe` first, so a normal game sets nothing.
 - The menu stem is the only stem decoded at the menu. Game stems need a game start, which the check does not do.
 - Offline, not in the browser check: `node tools/loop-seams.mjs` decodes each ambience loop and music stem in Chrome and checks the seam step against the typical step (factor 4). It checks the asset, not the playback. Memory across level-ups is a vitest test (`music.levelKey.test.ts`: at most two level keys decoded after three level-ups). Nothing here shows that no click is heard.

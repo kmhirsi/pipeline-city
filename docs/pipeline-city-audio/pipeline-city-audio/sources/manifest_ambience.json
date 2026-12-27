@@ -1,7 +1,7 @@
 [
  {
   "file": "assets/ambience/amb_room_city_loop.ogg",
-  "master": "sources/masters/ambience/amb_room_city_loop.wav",
+  "master": null,
   "repo_path": "public/audio/ambience/amb_room_city_loop.ogg",
   "seconds": 24.0,
   "id": "amb_room_city_loop",
@@ -12,12 +12,47 @@
   "loop": true,
   "integrated_target": -40.0,
   "integrated": -40.0,
-  "tp": -21.9,
-  "trigger": "always in the room scene (main menu, game); not in Build/Gallery studio"
+  "tp": -27.9,
+  "trigger": "always in the room scene (main menu, game); not in Build/Gallery studio",
+  "source": [
+   {
+    "clip": 473723,
+    "title": "Kitchen Ambience During Daytime .",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/473723/",
+    "seconds": [
+     0.6000000000000001,
+     25.8
+    ]
+   },
+   {
+    "clip": 473723,
+    "title": "Kitchen Ambience During Daytime .",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/473723/",
+    "seconds": [
+     2.2,
+     27.4
+    ]
+   },
+   {
+    "clip": 473698,
+    "title": "City Noise Inside Apartment.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/473698/",
+    "seconds": [
+     1.0000000000000002,
+     26.2
+    ]
+   }
+  ]
  },
  {
   "file": "assets/ambience/amb_machine_hum_loop.ogg",
-  "master": "sources/masters/ambience/amb_machine_hum_loop.wav",
+  "master": null,
   "repo_path": "public/audio/ambience/amb_machine_hum_loop.ogg",
   "seconds": 12.0,
   "id": "amb_machine_hum_loop",
@@ -28,7 +63,31 @@
   "loop": true,
   "integrated_target": -38.0,
   "integrated": -38.0,
-  "tp": -26.44,
-  "trigger": "while snapshot.powered; gain and playbackRate follow mean DeviceSnap.fan / cooling load"
+  "tp": -27.13,
+  "trigger": "while snapshot.powered; gain and playbackRate follow mean DeviceSnap.fan / cooling load",
+  "source": [
+   {
+    "clip": 211994,
+    "title": "Computer Hum Noise.",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/qubodup/sounds/211994/",
+    "seconds": [
+     2.0,
+     15.0
+    ]
+   },
+   {
+    "clip": 211994,
+    "title": "Computer Hum Noise.",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/qubodup/sounds/211994/",
+    "seconds": [
+     31.0,
+     44.0
+    ]
+   }
+  ]
  }
 ]
