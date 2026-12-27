@@ -1,15 +1,13 @@
 // The room's few things about in 3D, kept tidy: a backpack set down against the desk's drawer unit (`backpack3d.ts`), the power strip in the
-// cable tray under the desk (its leads up through the grommet, its own lead down to a wall socket: `striplead3d.ts`), two books on the bench by
-// the glass.
+// cable tray under the desk (its leads up through the grommet, its own lead down to a wall socket: `striplead3d.ts`).
 // Plain scenery at real sizes (layout x and y, y down from the ceiling side; z out of the back wall), nothing answers a click.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { pvcMat } from '@/core/render/three/cordmats';
-import { SEG, rectBox, softBox, tube } from '@/core/render/three/geometry';
+import { SEG, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { backpack } from './backpack3d';
-import { PAPER } from './palette';
-import { BENCH, FLOOR_LANTERN, TRAY } from './roomplan';
+import { TRAY } from './roomplan';
 import { stripLead } from './striplead3d';
 
 /** Room units per millimetre. */
@@ -17,44 +15,6 @@ const MM = 18.7;
 
 /** A point in room units or millimetres. */
 type V3 = readonly [number, number, number];
-
-/** A book: its width, thickness and depth, its cover's and pages' materials, its turn about its middle. */
-interface Book {
-  size: V3;
-  cover: threeTypes.Material;
-  pages: threeTypes.Material;
-  turn: number;
-}
-
-/** A book lying flat, its bottom at the layout height of `at`: a cloth cover and the page block showing on three sides. */
-function flatBook([x, y, z]: V3, { size: [w, h, d], cover, pages, turn }: Book): Group {
-  const g = new Group();
-  g.add(
-    softBox({ x: -w / 2, y: -h, w, h: h * 0.16 }, -d / 2, d / 2, cover, 20),
-    softBox({ x: -w / 2, y: -h * 0.16, w, h: h * 0.16 }, -d / 2, d / 2, cover, 20),
-  );
-  g.add(rectBox({ x: -w / 2 + 60, y: -h * 0.86, w: w - 100, h: h * 0.72 }, -d / 2 + 60, d / 2 - 60, pages));
-  g.add(softBox({ x: -w / 2, y: -h, w: 180, h }, -d / 2, d / 2, cover, 40));
-  g.rotation.y = turn;
-  g.position.set(x, -y, z);
-  return g;
-}
-
-/** A pile of books from the layout height of `at` up, each its own size and colour, set a little askew. */
-function pile(
-  [x, y, z]: V3,
-  books: readonly (readonly [w: number, h: number, d: number, colour: number, turn: number])[],
-): Group {
-  const g = new Group(),
-    pages = mat(PAPER, { roughness: 0.9 });
-  let top = y;
-  for (const [w, h, d, colour, turn] of books) {
-    const cover = mat(colour, { roughness: 0.75 });
-    g.add(flatBook([x, top, z], { size: [w * MM, h * MM, d * MM], cover, pages, turn }));
-    top -= h * MM;
-  }
-  return g;
-}
 
 /** Where the power strip lies in the tray: its west end, its bottom (layout y), its back, front-to-back middle and sizes. */
 interface Strip {
@@ -119,17 +79,6 @@ export function mess(ped: number, under: number, grommet: { x: number; z: number
   };
   strip(g, at);
   socket(g, at);
-
-  // ---- books: two on the bench by the glass, between the lantern and the aloe, their short ends to the room ----
-  g.add(
-    pile(
-      [FLOOR_LANTERN.x + FLOOR_LANTERN.r + 1900, BENCH.top, (BENCH.z0 + BENCH.z1) / 2],
-      [
-        [200, 24, 135, 0x26_30_3d, Math.PI / 2 - 0.1],
-        [190, 16, 130, PAPER, Math.PI / 2 + 0.08],
-      ],
-    ),
-  );
 
   return g;
 }

@@ -20,7 +20,7 @@ export interface Box {
 }
 
 // (`heightMin`: the die is drawn at 0.7 of its own frame, so the closest view shows 90 of that frame's units)
-export const LIMITS = { yaw: 1.1, pitchMin: -0.08, pitchMax: 0.75, heightMin: 63, heightMax: 34_000 };
+export const LIMITS = { yaw: 1.1, pitchMin: -0.08, pitchMax: 0.75, heightMin: 63, heightMax: 44_000 };
 /** Share of the gap to the goal that remains after one second. */
 const EASE_LEFT = 0.002;
 

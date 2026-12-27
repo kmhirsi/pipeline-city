@@ -38,8 +38,11 @@ export const START_HOUR_3D = 14.2;
 /** The floor (a desk 750 mm high) and the ceiling (2.5 m over the floor), 2D y down. */
 export const FLOOR_Y = 20_000,
   CEIL_Y = -26_800;
-/** The side walls and the wall behind the viewer (the room is 4.8 m wide and 3.7 m deep). */
-export const WEST_X = -40_000,
+/**
+ * The side walls and the wall behind the viewer (the room is 5.4 m wide and 3.7 m deep). The west wall stands 60 cm further out than the first
+ * room's: all of that is glass, and the bench along it has a free place for a second PC (`PC2_SPOT`).
+ */
+export const WEST_X = -51_220,
   EAST_X = 50_000,
   FRONT_Z = 70_000;
 /**
@@ -106,9 +109,9 @@ export const CHAIR_AT = { dx: -7150, out: 6400, turn: -1.65 } as const;
  * west enough that its lid ends before the monitor's west edge in the room's view, clear of the keyboard's mat and of the lamp's base.
  */
 export const LAPTOP_AT = { dx: -8560, z: 7300, turn: 0.5 } as const;
-/** While the laptop is there: how much the felt mat gives it at its west end, and the desk lamp's elbow from its base (west and up): west of the lid, or its arm would seem to grow out of the lid. */
-export const LAPTOP_ROOM = { mat: 400, elbow: { x: -2700, y: -6000 } } as const;
-/** The notebook's place while the laptop has its own: `dx` from the monitor's middle, `z` out of the wall, its turn, and its size (A5). */
+/** The room the laptop needs: the felt mat's west end `mat` from the monitor's middle, and the desk lamp's elbow from its base (west and up): west of the lid, or its arm would seem to grow out of the lid. */
+export const LAPTOP_ROOM = { mat: -4800, elbow: { x: -2700, y: -6000 } } as const;
+/** The notebook's place in front of the mouse: `dx` from the monitor's middle, `z` out of the wall, its turn, and its size (A5). */
 export const NOTEBOOK_ASIDE = { dx: 5600, z: 10_400, turn: 1.53, k: 0.84 } as const;
 /** The rug beside the bed, under its west side (clear of the desk chair's castors), and its thickness. */
 export const RUG = { x0: -8000, x1: 27_000, z0: 15_000, z1: 41_000, h: 300 };
@@ -123,18 +126,41 @@ export const FIG_AT = { x: WEST_X + 5800, z: 31_500 } as const;
  */
 export const ARC_LAMP = { x: 14_000, z: 26_000, head: { x: 5500, y: -8000, z: 21_000 } } as const;
 /** The low bench along the glass west of the desk (a stone top at seat height, 40 cm): its ends (x), its back and front (z), its top (2D y down). */
-export const BENCH = { x0: WINDOW.x + 1200, x1: -24_600, z0: 400, z1: 5600, top: FLOOR_Y - 7480 };
+export const BENCH = { x0: WINDOW.x + 1200, x1: -24_600, z0: 400, z1: 6300, top: FLOOR_Y - 7480 };
+/** The largest case (the full tower): its width, its height and its depth, as `layout.ts` and `CASE_DEPTHS` have them. */
+const TOWER = { w: 12_690, h: 12_100, d: 4900 };
+/**
+ * The second PC's place on the bench, kept free (nothing is drawn): a full tower as the first one stands, its glass to the room, its ports to the
+ * west. Its side panel opens past square (`SWING` in `casedoor.ts`) and stays off the desk. `lead`: the way its plugs and cords take west of it,
+ * behind the aloe.
+ */
+export const PC2_SPOT = {
+  x0: BENCH.x1 - 1800 - TOWER.w,
+  x1: BENCH.x1 - 1800,
+  z0: BENCH.z0 + 600,
+  z1: BENCH.z0 + 600 + TOWER.d,
+  top: BENCH.top - TOWER.h,
+  lead: 1100,
+} as const;
 /**
  * The paper column lantern on the bench's west end, by the bookcase (the code and the bake keep its first name, the floor lantern): its
  * middle, its paper's radius and height, its legs' height, and the top it stands on (`on`, 2D y down). It is low: its top is at the desk
  * top's height, so it stands under the city in the room's view (as a tall lantern on the floor it stood in front of the glass and hid the
  * city). It stands west of the desk chair's back in that view. It lights the bench, the bookcase's end and the desk's west end.
  */
-export const FLOOR_LANTERN = { x: BENCH.x0 + 2500, z: 3000, r: 2100, h: 6400, legs: 900, on: BENCH.top } as const;
+export const FLOOR_LANTERN = { x: BENCH.x0 + 2300, z: 2600, r: 2100, h: 6400, legs: 900, on: BENCH.top } as const;
+/** The aloe on the bench, between the lantern and the second PC's cords: its pot's middle, and the pot's radius. */
+export const ALOE_AT = { x: PC2_SPOT.x0 - PC2_SPOT.lead - 1500, z: 4500, r: 1062 } as const;
 /** The cable tray hung under the desk top's back edge, behind the monitor: its ends (x), its back and front (z), its top `drop` under the top, `h` deep. */
 export const TRAY = { x0: -16_000, x1: -5800, z0: 400, z1: 2600, drop: 400, h: 1500 };
 /** The drawer unit under the desk's east end: its west side `in` from the desk's east end, `w` wide. */
 export const PED = { in: 7800, w: 7500 };
+/**
+ * The first rack's place under the desk's east end, where the drawer unit and the backpack are now (nothing is drawn): twelve units, 60 x 60 x 60 cm,
+ * its front to the room. Its west side is `in` from the desk's east end: with the full tower's desk it is clear of the column with the wall plates,
+ * and a pair of legs in the drawer unit's stead still fits east of it. A smaller case has a shorter desk, and there it covers the plates.
+ */
+export const RACK_SPOT = { in: 12_640, w: 11_220, z0: 500, z1: 11_720, h: 11_300 } as const;
 /** The floating shelf on the east wall past the bed's foot: its ends (z), its top (2D y) and its depth. */
 export const SHELF = { z0: 40_000, z1: 55_000, y: -3000, d: 4000 };
 /** The world box (y up) the camera's eye keeps to: the room less a margin that keeps the near plane off the walls. */
@@ -190,8 +216,13 @@ export function eyeBlocks(geo: { desk: { x0: number; x1: number }; ys: number })
     box([geo.desk.x0, geo.desk.x1], [geo.ys, under], [0, DESK_D]),
     box([ped, ped + PED.w], [under, fl], [300, DESK_D - 280]),
     box([packWest(geo), ped], [fl - 9200, fl], [5000, 11_000]),
+    box([b.x0 - 400, b.x1 + 400], [b.top, fl], [b.z0 - 100, b.z1 + 400]),
     // (the aloe stands up to 6,000 over the bench's top, the lantern to its legs and its paper)
-    box([b.x0 - 400, b.x1 + 400], [b.top - FLOOR_LANTERN.legs - FLOOR_LANTERN.h - 300, fl], [b.z0 - 100, b.z1 + 400]),
+    box(
+      [b.x0 - 400, ALOE_AT.x + 3000],
+      [b.top - FLOOR_LANTERN.legs - FLOOR_LANTERN.h - 300, b.top],
+      [b.z0 - 100, ALOE_AT.z + 3000],
+    ),
   ];
 }
 

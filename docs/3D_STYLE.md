@@ -82,13 +82,13 @@ These match the code as it is built today. Detail should go where it reads: the 
 
 ### The laptop
 
-A thin 14 inch laptop at the desk's west end (`src/features/room/render/three/laptop/`). It is **off**: `LAPTOP.on` in `laptop/plan.ts` is the one switch. The dev server also shows it with `?laptop` in the address. Off, nothing of it is built.
+A thin 14 inch laptop at the desk's west end (`src/features/room/render/three/laptop/`). It is always in the room.
 
 - **Source (checked 2026-12-27).** Our own model, in code: no file, no licence, no brand. The CC0 models did not fit: Poly Haven's only laptop ([Classic Laptop](https://polyhaven.com/a/classic_laptop)) is a beige 1990s machine with a trackball and a floppy slot; the two on OpenGameArt are a 564 triangle block and an old low resolution one; ambientCG has none.
 - **Size.** 312 x 218 mm, 16 mm shut, a 14.0 inch 16:10 picture. The lid stands open at 110 degrees.
 - **Cost.** 5 meshes: the body (one merge), the legends, the picture, the glass, the shade. About 9,500 triangles, 4,400 at Low. No asset file.
 - **Screen.** One canvas (`LaptopScreen`), 768 x 480 in the room and 2304 x 1440 (Low: 1536 x 960) while the camera is there. It is drawn only when its page changes.
-- **Place.** `LAPTOP_AT` in `roomplan.ts`; the camera's view, the cord and the wake test follow it. `LAPTOP_ROOM` and `NOTEBOOK_ASIDE` say what gives way: the mat's west end, the lamp's elbow, the notebook. Before it is switched on for good, bake the desk's light again: the bake holds the old notebook and mat.
+- **Place.** `LAPTOP_AT` in `roomplan.ts`; the camera's view, the cord and the wake test follow it. `LAPTOP_ROOM` and `NOTEBOOK_ASIDE` say what gives way to it: the mat's west end, the lamp's elbow, the notebook. If you move one of them, bake the desk's light again.
 
 ### Per-tier detail and LoD
 
