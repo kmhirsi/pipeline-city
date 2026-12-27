@@ -7,6 +7,7 @@ The end of the first version of the game: a room with two PCs and one full rack,
 - The rack model is good enough. Each part of it now gets a real function, a real inside (LOD) and a real animation.
 - **Two racks, one after the other.** First a **half rack under the desk's east end**: the drawer unit and the backpack go when the player buys it. Later the **full rack** on the wall behind the viewer, which is empty today. The half rack stays when the full one comes.
 - **The last limit of the game is the power that a room of an apartment can give.** It is not a count of machines.
+- **The plugs and the sockets are European and stay as they are.** So the mains is 230 V, and each number of the power follows from that.
 
 ## The places
 
@@ -19,12 +20,12 @@ The end of the first version of the game: a room with two PCs and one full rack,
 
 | Limit                           | Breaker     | Trips over | Continuous (80 %) |
 | ------------------------------- | ----------- | ---------- | ----------------- |
-| The room's circuit (from day 1) | 15 A, 120 V | 1,800 W    | 1,440 W           |
-| The wall circuit (bought)       | 20 A, 120 V | 2,400 W    | 1,920 W           |
+| The room's circuit (from day 1) | 10 A, 230 V | 2,300 W    | 1,840 W           |
+| The wall circuit (bought)       | 10 A, 230 V | 2,300 W    | 1,840 W           |
 
 Built: [`SITE.md`](../src/features/site/SITE.md). A circuit belongs to a place: the wall circuit has its outlet at the back wall, so the half rack under the desk cannot use it.
 
-- **3,360 W continuous is the end.** No third circuit exists: the building gives no more. The shop says so.
+- **3,680 W continuous is the end.** No third circuit exists: one main fuse and one contract feed the whole flat, and the kitchen needs its part. The shop says so.
 - A breaker is thermal: it holds 100 % for ever, it trips in about 3 minutes at 130 %, in under one at 200 %. All that is on its circuit goes dark. The player switches it on again at the panel, after he takes load away.
 - All that the machines draw becomes heat in the room. The air conditioner takes heat out, and it takes its power from the same circuits. So each watt of cooling is a watt that no server gets.
 

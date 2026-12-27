@@ -612,7 +612,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'site/sim/siteTick.ts',
     'fault',
     'the breaker of the {} tripped: {} on {}',
-    'the breaker of the room circuit tripped: 2023 W on 1800 W',
+    'the breaker of the room circuit tripped: 2614 W on 2300 W',
     'fault_hard',
   ],
   [
@@ -633,7 +633,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'site/sim/siteTick.ts',
     'power',
     'the wire of the {} is warm: {}, and it is made for {} all day',
-    'the wire of the room circuit is warm: 1693 W, and it is made for 1440 W all day',
+    'the wire of the room circuit is warm: 2073 W, and it is made for 1840 W all day',
     'ui_notify',
   ],
 ];

@@ -13,9 +13,9 @@ function tripAfter(load: number, heat = 0): number {
 }
 
 describe('a thermal-magnetic breaker', () => {
-  it('holds its rating for ever, and lets go within an hour at 135 %', () => {
+  it('holds its rating for ever, and lets go within an hour at 145 %', () => {
     expect(tripAfter(1)).toBe(Infinity);
-    expect(tripAfter(1.35)).toBeLessThan(3600);
+    expect(tripAfter(1.45)).toBeLessThan(3600);
   });
 
   it('takes minutes at 130 %, seconds at 200 %, and no time in a short circuit', () => {
@@ -23,7 +23,7 @@ describe('a thermal-magnetic breaker', () => {
     expect(tripAfter(1.3)).toBeLessThan(300);
     expect(tripAfter(2)).toBeGreaterThan(10);
     expect(tripAfter(2)).toBeLessThan(60);
-    expect(tripAfter(10)).toBe(1);
+    expect(tripAfter(5)).toBe(1);
   });
 
   it('is faster when its wire is warm already', () => {
