@@ -28,11 +28,14 @@ export interface Board {
   burnt?: boolean;
 }
 
-/** `width`: a `pcie` slot's lanes. `size`: a `fan` spot's fan size, mm. `ecc`: a server's memory socket, for sticks with error correction. `short`: a card slot with no room for a long card. */
+/** `server`: a card or memory slot of a server, that takes its own parts too. `width`: a `pcie` slot's lanes.`size`: a `fan` spot's fan size, mm. `ecc`: a server's memory socket, for sticks with error correction, of the generation `gen` and like the `beside` ones in its other sockets: with a buffer chip or without. `short`: a card slot with no room for a long card. */
 export interface SlotInfo {
   id: string;
   type: specsTypes.SlotType;
+  server?: true;
   ecc?: true;
+  gen?: string | undefined;
+  beside?: 'registered' | 'plain' | undefined;
   short?: true;
   width?: number | undefined;
   size?: number | undefined;
@@ -111,6 +114,16 @@ export function upgradeCase(board: Board, tier: number): Result<object> {
   return { ok: true };
 }
 
+/** The kind of stick in the other memory sockets of a server: the one in the socket itself makes way for the next. */
+function sticksBeside(board: Board, slotId: string): SlotInfo['beside'] {
+  const other = board.devices.find((d) => d.slot !== slotId && d.slot.startsWith('dimm'));
+  const spec = other && getSpec(other.spec);
+  if (spec?.kind !== 'ram') {
+    return undefined;
+  }
+  return spec.registered === true ? 'registered' : 'plain';
+}
+
 /** Slot instances of a board tier, ids like "dimm0", "dimm1". */
 export function boardSlots(board: Board): SlotInfo[] {
   const t = BOARD_TIERS[board.tier];
@@ -123,9 +136,12 @@ export function boardSlots(board: Board): SlotInfo[] {
       out.push({
         id: `${type}${k}`,
         type,
+        ...(t.server && (type === 'pcie' || type === 'dimm') ? { server: true } : {}),
         ...(type === 'pcie' ? { width: t.pcieWidths[k] } : {}),
         ...(type === 'pcie' && CASE_TIERS[board.caseTier]?.rack?.longCards === false ? { short: true } : {}),
-        ...(type === 'dimm' && t.server ? { ecc: true } : {}),
+        ...(type === 'dimm' && t.server
+          ? { ecc: true, gen: t.memory, beside: sticksBeside(board, `${type}${k}`) }
+          : {}),
       });
     }
   }

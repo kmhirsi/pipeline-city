@@ -73,6 +73,8 @@ export interface PowerReport {
   tripped: boolean;
   /** A server's supplies, by bay. */
   supplies?: SupplyReport[];
+  /** What a server takes from the wall: `totalW` and what its supplies lose on the way. Absent for a PC: its supply loses nothing in this model. */
+  wallW?: number;
 }
 
 /** One supply of a server: they share the load, each by its size, and one is enough while the load is within its size. */
@@ -82,6 +84,8 @@ export interface SupplyReport {
   /** It works, and its cord has power. */
   ok: boolean;
   loadW: number;
+  /** What it loses as heat, W: it takes `loadW` and this from its cord. */
+  lossW: number;
 }
 
 /** Degrees C the case air warms for every watt a GPU or NPU card draws (docs/ACCEL.md "Case heat"): a 180 W card warms the other parts by 9. */

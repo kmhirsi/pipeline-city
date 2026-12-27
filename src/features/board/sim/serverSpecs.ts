@@ -1,6 +1,10 @@
-// The parts that only a server takes (docs/SERVER_RACK.md "The server"). Its memory, drives and cards are the PC's own.
+// The parts that only a server takes (docs/SERVER_RACK.md "The server" and "The ladder of server parts"). It takes some of the PC's memory, drives and cards too.
 // BALANCE IS A PLACEHOLDER: every number here is a round, plausible guess to be tuned by playing.
 
+import { SERVER_CARD_SPECS } from './serverCardSpecs';
+import { SERVER_COOL_SPECS } from './serverCoolSpecs';
+import { SERVER_DRIVE_SPECS } from './serverDriveSpecs';
+import { SERVER_RAM_SPECS } from './serverMemSpecs';
 import type { DeviceSpec } from './specTypes';
 import { cpuThermal, inertThermal } from './specThermal';
 
@@ -43,7 +47,8 @@ export const SERVER_SPECS: DeviceSpec[] = [
     vrmAirPerC: 0,
   },
 
-  // Hot-swap supplies: `idleW` is what a supply takes for itself while it has power. The graphics leads come from the chassis's power board.
+  // Hot-swap supplies: `idleW` is what a supply takes for itself while it has power, `loss` what it loses of what it gives (about 9, 7 and 4 % at half load). The
+  // graphics leads come from the chassis's power board.
   {
     id: 'psus1',
     kind: 'psu',
@@ -59,6 +64,7 @@ export const SERVER_SPECS: DeviceSpec[] = [
     watts: 500,
     pcieLeads: 0,
     fan: true,
+    loss: { line: 0.04, heat: 0.06 },
   },
   {
     id: 'psus2',
@@ -75,6 +81,24 @@ export const SERVER_SPECS: DeviceSpec[] = [
     watts: 1000,
     pcieLeads: 0,
     fan: true,
+    loss: { line: 0.025, heat: 0.04 },
+  },
+  {
+    id: 'psus3',
+    kind: 'psu',
+    tier: 3,
+    name: 'High-efficiency hot-swap supply 1 kW',
+    slot: 'psu-bay',
+    price: 17_000,
+    idleW: 6,
+    loadW: 6,
+    heatFactor: 1,
+    thermal: inertThermal,
+    visual: 'psu-server-3',
+    watts: 1000,
+    pcieLeads: 0,
+    fan: true,
+    loss: { line: 0.015, heat: 0.025 },
   },
 
   // `loadW` is its power at full speed: it goes with the cube of the speed.
@@ -93,4 +117,8 @@ export const SERVER_SPECS: DeviceSpec[] = [
     size: 80,
     airflow: 1,
   },
+  ...SERVER_COOL_SPECS,
+  ...SERVER_RAM_SPECS,
+  ...SERVER_DRIVE_SPECS,
+  ...SERVER_CARD_SPECS,
 ];

@@ -20,7 +20,7 @@ function cpuBrief(spec: SpecOf<'cpu'>): string {
 function ramBrief(spec: SpecOf<'ram'>): string {
   const groups = spec.bankGroups > 1 ? ` in ${spec.bankGroups} groups` : '';
   const subs = (spec.subChannels ?? 0) > 1 ? `, ${spec.subChannels ?? 0} sub-channels` : '';
-  const ecc = spec.ecc === true ? ', ECC' : '';
+  const ecc = `${spec.ecc === true ? ', ECC' : ''}${spec.registered === true ? ', registered' : ''}`;
   return `${spec.gen} ${spec.sizeBytes / 1024}K, ${spec.banks} banks${groups}${subs}, latency ${spec.latency}${ecc}`;
 }
 
@@ -68,10 +68,10 @@ export function specBrief(spec: DeviceSpec): string {
       return 'the monitor of the desk';
     }
     case 'storage': {
-      return `${spec.capacityBytes / 1024}K, ${spec.slot === 'm2' ? 'M.2' : 'SATA'}`;
+      return `${spec.capacityBytes / 1024}K, ${spec.bus ?? (spec.slot === 'm2' ? 'M.2' : 'SATA')}`;
     }
     case 'nic': {
-      return `${spec.mbps} Mbit network card`;
+      return `${spec.mbps} Mbit network card${spec.ports === undefined ? '' : `, ${spec.ports} ports`}`;
     }
     case 'gpu': {
       return gpuBrief(spec);

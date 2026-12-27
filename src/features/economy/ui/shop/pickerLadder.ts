@@ -6,7 +6,8 @@ import { fmtMoney } from '@/core/ui/logic';
 import { isNextLevelLock, lockOf, lockTooltip, moreOffer } from '../progress/levelui';
 import { headOf } from './ladderHead';
 import { filled } from './pickerBase';
-import { boardId, caseId, catalogOf } from './pickerKinds';
+import { boardId, caseId, catalogOf, sideOf } from './pickerKinds';
+import type * as kindTypes from './pickerKinds';
 import { warnRungs } from './ladderWarnings';
 import type { LadderStep, PickerKind, RungHead } from './pickerTypes';
 
@@ -115,15 +116,16 @@ function rungFor(c: LadderCtx, id: string): LadderStep {
 /**
  * The ladder for a kind: installed and inventory rungs, then each tier the shop sells (ready, poor, blocked, level). Every tier is
  * for sale whatever you own, and a tile you own carries a `more` offer (buy another: a spare, a downgrade, a second machine).
+ * `side`: the parts of a PC or those of a server; absent, of the machine in view.
  */
-export function ladderFor(s: Snapshot, kind: PickerKind): LadderStep[] {
+export function ladderFor(s: Snapshot, kind: PickerKind, side: kindTypes.ShopSide = sideOf(s)): LadderStep[] {
   const c: LadderCtx = {
     s,
     kind,
     installed: installedOf(s, kind),
     crate: kind === 'isp' ? [] : s.inventory.filter((i) => i.kind === kind),
   };
-  const out = catalogOf(kind).map((id) => rungFor(c, id));
+  const out = catalogOf(kind, side).map((id) => rungFor(c, id));
   warnRungs(s, kind, out);
   return out;
 }

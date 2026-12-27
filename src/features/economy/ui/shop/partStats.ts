@@ -4,6 +4,7 @@ import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim/spec
 import { ECONOMY } from '../../sim/economy';
 import { cpuProfile } from '@/features/cpu/sim/cpuprofile';
 import { helperProfile } from '@/features/helper/sim/profile';
+import { halfLoadEfficiency } from '@/core/ui/logicServerDesc';
 import { nicStats } from '@/features/network/ui/netui';
 import type { GpuConfig } from '@/features/gpu/sim';
 import { must } from './pickerBase';
@@ -103,6 +104,26 @@ const ramStats = (spec: SpecOf<'ram'>): Stat[] => [
   },
   powerStat(spec),
 ];
+
+/** (only a server's supply loses power on the way from the wall) */
+function psuStats(spec: SpecOf<'psu'>): Stat[] {
+  const half = halfLoadEfficiency(spec);
+  return [
+    { key: 'watts', label: 'Capacity', icon: 'bolt', value: spec.watts, unit: 'W', higherIsBetter: true },
+    ...(half === undefined
+      ? []
+      : [
+          {
+            key: 'efficiency',
+            label: 'Efficiency at half load',
+            icon: 'eff',
+            value: half,
+            unit: '%',
+            higherIsBetter: true,
+          } as const,
+        ]),
+  ];
+}
 
 const fanStats = (spec: SpecOf<'fan'>): Stat[] => [
   { key: 'airflow', label: 'Airflow', icon: 'fan', value: spec.airflow, unit: '', higherIsBetter: true },
@@ -217,7 +238,7 @@ export function deviceStats(specId: string, spec: DeviceSpec): Stat[] {
       return ramStats(spec);
     }
     case 'psu': {
-      return [{ key: 'watts', label: 'Capacity', icon: 'bolt', value: spec.watts, unit: 'W', higherIsBetter: true }];
+      return psuStats(spec);
     }
     case 'cooler':
     case 'vrm-sink':

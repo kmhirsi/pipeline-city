@@ -1647,3 +1647,9 @@ fullgear
 outageenergy
 roomways
 aircon
+RDIMM
+MRDIMM
+nvmes
+boardlanes
+ownw
+vrmeff

@@ -8,8 +8,8 @@ import type { AirZoneId, ZoneAir } from './airflow';
 import { CASE_TIERS } from './specs';
 import type * as specsTypes from './specs';
 
-/** The fans never stand still while the server runs: this share of full speed at least. */
-const MIN_SPEED = 0.3;
+/** The fans never stand still while the server runs: this share of the basic fan's air at least. */
+const MIN_AIR = 0.3;
 /** A part this far under its throttle limit asks for more air; `SPAN_C` warmer it gets all of it. */
 const START_BELOW_C = 25;
 const SPAN_C = 20;
@@ -46,30 +46,38 @@ export interface ServerAir {
   fanW: (fan: specsTypes.FanSpec) => number;
   /** What a heatsink takes from its processor, W/C. */
   sinkK: (sink: specsTypes.CoolerSpec) => number;
+  /** What a part's own fins take from it, W/C, when they do `perC` in the air of five basic fans at full speed. */
+  finK: (perC: number) => number;
 }
 
-/** The speed that the hottest part asks for: each part against its own limit. */
-function speedAsked({ board, tempOf }: ServerAirInput): number {
+/** The air that the hottest part asks for, in the air of the basic fan at full speed: each part against its own limit. */
+function airAsked({ board, tempOf }: ServerAirInput): number {
   const asks = board.devices
     .filter((d) => d.burnt !== true)
     .map((d) => (tempOf(d.id) - (deviceSpec(d).thermal.throttleC - START_BELOW_C)) / SPAN_C);
-  return MIN_SPEED + (1 - MIN_SPEED) * Math.max(0, ...asks);
+  return MIN_AIR + (1 - MIN_AIR) * Math.max(0, ...asks);
 }
 
 export function serverAir(input: ServerAirInput): ServerAir {
   const { board, live, cpuW } = input;
   const bays = CASE_TIERS[board.caseTier]?.rack?.bays['fan-bay'] ?? 1;
   const good = findDevices(board, 'fan').filter((d) => d.burnt !== true);
-  const speed = live && good.length > 0 ? Math.min(1, speedAsked(input) + DEAD_FAN_SPEED * (bays - good.length)) : 0;
-  const flow = Math.min(1, (speed * good.reduce((a, d) => a + specOfDevice(d, 'fan').airflow, 0)) / bays);
-  const stream = live ? Math.min(MAX_RISE_C, cpuW / Math.max(0.1, STREAM_W_PER_C * flow)) : 0;
-  const area = (share: number): ZoneAir => ({ fans: STREAM_FANS * flow, flow, riseC: stream * share });
+  const airflow = good.reduce((a, d) => a + specOfDevice(d, 'fan').airflow, 0);
+  const asked = airAsked(input) + DEAD_FAN_SPEED * (bays - good.length);
+  // (a better fan moves the same air at a lower speed, and has more to give)
+  const speed = live && airflow > 0 ? Math.min(1, (asked * good.length) / airflow) : 0;
+  const push = (speed * airflow) / bays;
+  const flow = Math.min(1, push);
+  const stream = live ? Math.min(MAX_RISE_C, cpuW / Math.max(0.1, STREAM_W_PER_C * push)) : 0;
+  const area = (share: number): ZoneAir => ({ fans: STREAM_FANS * push, flow, riseC: stream * share });
+  const finK = (perC: number): number => (live ? perC * (STILL_SHARE + (1 - STILL_SHARE) * push ** FLOW_POWER) : 0);
   return {
     speed,
     flow,
     // (the memory stands beside the processors: half of the stream has passed over them)
     air: { bay: area(0), north: area(0.5), cards: area(1) },
     fanW: (fan) => (live ? fan.idleW + (fan.loadW - fan.idleW) * speed ** 3 : 0),
-    sinkK: (sink) => (live ? sink.coolingPerC * (STILL_SHARE + (1 - STILL_SHARE) * flow ** FLOW_POWER) : 0),
+    sinkK: (sink) => finK(sink.coolingPerC),
+    finK,
   };
 }
