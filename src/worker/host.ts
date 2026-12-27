@@ -5,7 +5,7 @@ import { Game } from './game/game';
 import type { Business } from './game/business';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
 import * as crashReports from './crash';
-import * as fleet from './game/fleet';
+import { nameMachine } from './game/machineKinds';
 import type { FromSim, Speed, ToSim } from './protocol';
 
 export interface HostState {
@@ -138,17 +138,15 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
     g.biz.focus = g.id;
     return [viewMessage(g.biz)];
   },
-  buyMachine: (g, msg) => refusable(g, 'buyMachine', fleet.buyMachine(g.biz, msg.kind, msg.name)),
-  nameMachine: (g, msg) => refusable(g, 'nameMachine', fleet.nameMachine(g, msg.name)),
+  nameMachine: (g, msg) => refusable(g, 'nameMachine', nameMachine(g, msg.name)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],
 };
 
 function startGame(msg: Extract<ToSim, { type: 'init' }>): Game {
   if (msg.save) {
-    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE }, msg.fleet);
+    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE });
   }
   return new Game({
-    fleet: msg.fleet,
     seed: msg.seed ?? 1,
     sandbox: Boolean(msg.sandbox),
     preassembled: Boolean(msg.preassembled),
