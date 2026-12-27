@@ -1,16 +1,18 @@
 // The parts of the step card around its dialogue: the head, the meter and the buttons.
 
-import { finishTutorial, skipTutorial } from '@/core/ui/state';
 import type { VNode } from 'preact';
+import type { StepView } from './tutorialView';
 
 export function CardHead({
   label,
   offscreen,
   showMe,
+  skip,
 }: {
   label: string;
   offscreen: boolean;
   showMe: () => void;
+  skip: () => void;
 }): VNode {
   return (
     <div class="thead">
@@ -31,8 +33,8 @@ export function CardHead({
           type="button"
           class="link"
           data-cue="ui_back"
-          onClick={skipTutorial}
-          title="Hide the tutorial. Replay it from the menu."
+          onClick={skip}
+          title="Hide this guide. The menu replays the tutorial."
         >
           Skip
         </button>
@@ -60,15 +62,15 @@ export function Meter({ pct, label }: { pct: number; label: string }): VNode {
   );
 }
 
-/** The last card has a button; the other steps at the side wait for the player's actions. */
-export function CardActions({ id }: { id: string }): VNode | null {
-  if (id !== 'done') {
+/** A step with a button of its own (the last card, the second PC's guide); the others at the side wait for the player's actions. */
+export function CardActions({ action }: Pick<StepView, 'action'>): VNode | null {
+  if (action === null) {
     return null;
   }
   return (
     <div class="pactions">
-      <button type="button" class="primary" data-cue="ui_confirm" onClick={finishTutorial}>
-        Got it
+      <button type="button" class="primary" data-cue="ui_confirm" onClick={action.run}>
+        {action.label}
       </button>
     </div>
   );

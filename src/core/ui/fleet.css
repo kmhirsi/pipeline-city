@@ -189,6 +189,11 @@
 
 /* A phone: the type of client goes over its cells, and the five rows fit over the view ladder. */
 @media (width <= 48em) {
+  #hud .k-win-back:has(.ports) {
+    padding-top: calc(var(--tabs-h, 7.7rem) + 0.6rem);
+    padding-bottom: calc(var(--k-dock-h) + 2.3rem);
+  }
+
   #hud .k-win.ports {
     align-self: start;
   }

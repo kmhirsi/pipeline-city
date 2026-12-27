@@ -1,0 +1,107 @@
+// The guide for the second PC: one card at the side, from the day it is bought until clients go to it. It never holds the clock (ADR 0004): it waits for the
+// player's actions. Three cards: build it, connect it, send it clients; while another PC is in view, one that leads there. Pure.
+
+import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import { PC_TASKS } from './secondPcTasks';
+import type { PcStepId, StepDef, TutorialState } from './tutorialTypes';
+
+/** The answer in `TutorialState.acks` that ends the guide: PC 2 has clients, or the player pressed Skip. */
+export const PC2_ACK = 'pc2';
+const SECOND = 2;
+
+export interface PcGuide {
+  step: StepDef<PcStepId>;
+  /** The small line over the title. */
+  label: string;
+  problem: string;
+  /** What the card's button does, or null when the player acts on the machine itself. */
+  act: 'show' | 'ports' | null;
+}
+
+interface Card {
+  title: string;
+  text: string;
+  n: number;
+  act: PcGuide['act'];
+}
+
+const CARDS: Record<PcStepId, Card> = {
+  pc2away: {
+    title: 'Your second PC',
+    text: 'It has a case, a board and two fans, and no clients yet. Go to it to build it, connect it and send it work.',
+    n: 0,
+    act: 'show',
+  },
+  pc2build: {
+    title: 'Build it',
+    text: 'You know how this goes. A starter set waits on the shelf: open Parts and drag each part to its place.',
+    n: 1,
+    act: null,
+  },
+  pc2connect: {
+    title: 'Connect it',
+    text: 'It needs its own drive, OS and network cable. The router and the internet plan serve both PCs.',
+    n: 2,
+    act: null,
+  },
+  pc2clients: {
+    title: 'Send it clients',
+    text: 'All clients still go to your first PC. The router reads the port of each one: choose which types go to the new PC. Web is a good start, they hate to wait.',
+    n: 3,
+    act: 'ports',
+  },
+};
+
+const stepOf = (id: PcStepId, targets: string[], goal: string | null): StepDef<PcStepId> => ({
+  id,
+  chapter: null,
+  title: CARDS[id].title,
+  text: CARDS[id].text,
+  flag: null,
+  targets: () => targets,
+  ...(goal === null ? {} : { goal: () => goal }),
+});
+
+const guide = (pc: MachineSummary, step: StepDef<PcStepId>, problem = ''): PcGuide => {
+  const { n, act } = CARDS[step.id];
+  return { step, label: n === 0 ? pc.name : `${pc.name}, step ${n} of 3`, problem, act };
+};
+
+/** What to do on PC 2 while it is in view. */
+function atThePc(s: Snapshot, pc: MachineSummary): PcGuide {
+  if (pc.offline === null) {
+    return guide(pc, stepOf('pc2clients', [], null));
+  }
+  const task = PC_TASKS.find((t) => !t.done(s));
+  if (task === undefined) {
+    return guide(pc, stepOf('pc2connect', [], null), `Waiting for the link: ${pc.offline}`);
+  }
+  const off =
+    task.off === true && s.powered ? `${pc.name} is on. Press Power to switch it off, then fit the parts.` : '';
+  return guide(pc, stepOf(task.card, task.targets(s), task.goal(s)), off);
+}
+
+const secondOf = (machines: readonly MachineSummary[]): MachineSummary | undefined =>
+  machines.find((m) => m.id === SECOND);
+
+/** Clients go to PC 2 and can reach it: the guide has done its work. */
+export function pcServes(machines: readonly MachineSummary[]): boolean {
+  const pc = secondOf(machines);
+  return pc !== undefined && pc.offline === null && pc.clients.length > 0;
+}
+
+/** The card to show now, or null: no second PC, or the guide is over. */
+export function pcGuide(
+  s: Snapshot,
+  { inView, machines }: { inView: number; machines: readonly MachineSummary[] },
+  st: TutorialState,
+): PcGuide | null {
+  const pc = secondOf(machines);
+  if (pc === undefined || s.sandbox || st.acks.includes(PC2_ACK) || pcServes(machines)) {
+    return null;
+  }
+  return inView === SECOND ? atThePc(s, pc) : guide(pc, stepOf('pc2away', [], null));
+}
+
+/** For the test that keeps the pages short. */
+export const GUIDE_TEXTS: readonly string[] = Object.values(CARDS).map((c) => c.text);

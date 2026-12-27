@@ -3,6 +3,7 @@
 
 import { signal } from '@preact/signals';
 import { saveHooks } from '../../app/store';
+import { shownStep } from '../../features/tutorial/ui/shownStep';
 import * as tutorialUi from '../../features/tutorial/ui/tutorial';
 import type { Snapshot } from '../../worker/protocol';
 import { readStore, writeStore } from './viewerStore';
@@ -20,7 +21,7 @@ export const tutorial = signal<tutorialUi.TutorialState>(loadTutorial());
 
 /** Whether a tutorial step is up for this game (an effect that calls this follows the tutorial's state). */
 export function tutorialStepActive(s: Snapshot): boolean {
-  return Boolean(tutorialUi.currentStep(s, tutorial.value));
+  return Boolean(shownStep(s, tutorial.value));
 }
 
 function setTutorial(next: tutorialUi.TutorialState): void {
