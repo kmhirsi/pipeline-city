@@ -714,11 +714,11 @@
     "sum": "ed60b0fc"
   },
   "room/keys": {
-    "meshes": 11,
+    "meshes": 8,
     "draws": 0,
-    "verts": 4788,
+    "verts": 4324,
     "instances": 0,
-    "sum": "e4271f1f"
+    "sum": "40ec287d"
   },
   "room/lamp": {
     "meshes": 2,
