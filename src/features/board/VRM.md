@@ -71,8 +71,8 @@ Four tiers, `BOARD_TIERS[tier]`, purchase ids `board1` ... `board3` (the number 
 | ---- | ---------- | ------------------------------------------- | --- | ---- | ---- | ---- | --- | --- | -------- | -------- | -------- | -------- | ---------------------------------- |
 | 0    | Starter    | start board, free (a replacement costs $40) | 1   | 1    | 0    | 1    | 0   | 1   | 1 (HDMI) | 1        | atx      | none     | 2 x 12 A = 24 A, 0.80, 0.60        |
 | 1    | Basic      | $150                                        | 1   | 2    | 1    | 2    | 0   | 2   | 1        | 1        | atx      | 100 Mbit | 3 x 12 A = 36 A, 0.84, 0.45        |
-| 2    | Mainstream | $300                                        | 1   | 4    | 2    | 2    | 1   | 3   | 1        | 1        | atx-plus | 100 Mbit | 4 x 15 A = 60 A, 0.88, 0.25        |
-| 3    | Enthusiast | $700                                        | 1   | 8    | 4    | 2    | 1   | 4   | 1        | 1        | atx-plus | 1 Gbit   | 6 x 20 A = 120 A, 0.92, 0.10       |
+| 2    | Mainstream | $4000                                       | 1   | 4    | 2    | 2    | 1   | 3   | 1        | 1        | atx-plus | 100 Mbit | 4 x 15 A = 60 A, 0.88, 0.25        |
+| 3    | Enthusiast | $9000                                       | 1   | 8    | 4    | 2    | 1   | 4   | 1        | 1        | atx-plus | 1 Gbit   | 6 x 20 A = 120 A, 0.92, 0.10       |
 
 Notes: all tiers can take one VRM heatsink (the Starter board included: the part is cheap and teaches the idea). Storage ports per tier: SATA 2 / 3 / 4 / 8 and M.2 0 / 0 / 2 / 3, PCIe 1 / 2 / 3 / 4 (`STORAGE_PORTS` in `memmap.ts` has a bus window for each: `sata0 .. sata7`, `m20 .. m22`, the first three at their old addresses). A drive you own is offered again while a slot is free. `features` is `{ethernetMbps, usbPorts, displayPorts}`; `displayPorts` is 1, 1, 2, 2 as a visual/feature count (the sim supports one monitor so far; there is still one `display` slot). Ethernet is a feature field only: the network phase will read it, there is no network device or behaviour yet. VRM per tier (all tiers): `passive` 0.15 / 0.20 / 0.30 / 0.40 W per degree C, `mass` 20 / 30 / 45 / 60 J per degree C, `throttleC` 90, `unstableC` 105, `damageC` 120.
 
@@ -84,7 +84,7 @@ Buying: every `board<N>` is for sale at any time (any tier, any number, the mach
 | ------ | ---------------------------------------------------------------------- | ----------- | ----------------------------------------------------- | ----- |
 | vsink0 | Passive fins                                                           | 0.25        | 0 / 0                                                 | $30   |
 | vsink1 | Big fins                                                               | 0.5         | 0 / 0                                                 | $70   |
-| vsink2 | Fan fins (a spot for a 40 mm fan; half the rating with no fan turning) | 1.0         | 0 / 0 (the `fan40` draws 0.1 / 0.5, follows CPU load) | $140  |
+| vsink2 | Fan fins (a spot for a 40 mm fan; half the rating with no fan turning) | 1.0         | 0 / 0 (the `fan40` draws 0.1 / 0.5, follows CPU load) | $800  |
 
 Coupling to the CPU cooler (it now mounts on the installed CPU, so with no CPU or cooler the VRM gets no airflow; `CoolerSpec.vrmAirPerC`, in proportion to the air of the heatsink's turning fans, up to one basic fan): stock heatsink 0.05, tower heatsink 0.25, **liquid loop 0**. A liquid-cooled CPU therefore leaves the VRM with only its own passive path and the sink, which is why a good CPU cooler can make the VRM the new bottleneck.
 
@@ -115,7 +115,7 @@ Every board tier also has a **memory VRM** (`BoardTierSpec.ramVrm`, same `VrmSpe
 
 - **Demand**: the sticks' total power over the memory voltage (`ramVoltage(r)`: 1.2 V at base clock, +0.3 V per unit of clock ratio, floor 0.9 V; `ramDemand`). Efficiency, loss, heat and errors use the same maths as the CPU rail.
 - **Effects**: a hot memory VRM trims every stick's clock (same 0.8 floor); overload or heat makes `ramVrmErrorRoll()` crash the machine ("memory VRM voltage droop" in the log); sustained overload or heat burns the board (`Board.burnt`, the same dead-board rule). Its conversion loss is drawn from the PSU.
-- **Cooling**: a memory VRM heatsink in slot `ram-sink0` (device kind `ram-sink`; `rsink0` fins $25 / `rsink1` big fins $60 / `rsink2` fan fins $120, a `fan40` clips on it; same cooling as the CPU ones). The CPU cooler's `vrmAirPerC` blows over this rail too. A CPU-side heatsink does not cool it.
+- **Cooling**: a memory VRM heatsink in slot `ram-sink0` (device kind `ram-sink`; `rsink0` fins $25 / `rsink1` big fins $200 / `rsink2` fan fins $800, a `fan40` clips on it; same cooling as the CPU ones). The CPU cooler's `vrmAirPerC` blows over this rail too. A CPU-side heatsink does not cool it.
 - **Overclocking memory**: each stick has a clock slider (`Game.setRamClock(deviceId, clock)`, message `setRamClock`), inside its spec range. Higher clock means more power (r^3) and a higher memory-regulator load; it also lowers the RAM latency seen by the CPU (apply.ts).
 - **Ladder** (phases x A, peak efficiency, ripple): Starter 2 x 6, 0.78, 0.60; Basic 2 x 8, 0.82, 0.45; Mainstream 3 x 10, 0.86, 0.25; Enthusiast 4 x 15, 0.90, 0.10. Stock memory on its own tier's board stays under 70% of rating.
 - **Snapshot**: `board.ramVrm` (a `VrmSnap`) and `board.ramSink`. The UI shows it on the memory stick card (Memory VRM block, clock dial with throttle/unstable zones including where the regulator runs out) and on the DRAM VRM region card; board cards show its total amps.

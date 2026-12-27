@@ -132,7 +132,7 @@ const sandbox = (o: { preassembled?: boolean; level?: number; seed?: number } = 
 };
 
 describe('the level table', () => {
-  it('has 18 rows with increasing thresholds from 0, mixes of 100, falling patience, rising pay and demand', () => {
+  it('has 18 rows with increasing thresholds from 0, mixes of 100, falling patience, pay that rises up to level 14', () => {
     expect(LEVELS).toHaveLength(18);
     expect(MAX_LEVEL).toBe(18);
     expect(must(LEVELS[0]).threshold).toBe(0);
@@ -142,14 +142,12 @@ describe('the level table', () => {
         Object.values(l.mix).reduce((a, b) => a + b, 0),
         `level ${l.level} mix`,
       ).toBe(100);
-      expect(l.payMul).toBeCloseTo(Math.round(1.11 ** i * 100) / 100, 2);
-      expect(l.demandMul).toBeCloseTo(1 + 0.12 * i, 2);
+      expect(l.payMul).toBeCloseTo(Math.round(1.11 ** Math.min(i, 13) * 100) / 100, 2);
     }
     for (const [p, l] of neighbours(LEVELS)) {
       expect(l.threshold).toBeGreaterThan(p.threshold);
       expect(l.patienceMul).toBeLessThanOrEqual(p.patienceMul);
       expect(l.payMul).toBeGreaterThanOrEqual(p.payMul);
-      expect(l.demandMul).toBeGreaterThanOrEqual(p.demandMul);
     }
     // Every class in a row exists, and no class appears before its first level.
     for (const l of LEVELS) {
@@ -174,8 +172,8 @@ describe('the level table', () => {
     }
     expect(unlockLevelOf('cpu0')).toBe(1);
     expect(unlockLevelOf('os1')).toBe(3);
-    expect(unlockLevelOf('board2')).toBe(5);
-    expect(unlockLevelOf('cpu2')).toBe(6);
+    expect(unlockLevelOf('board2')).toBe(6);
+    expect(unlockLevelOf('cpu2')).toBe(5);
   });
 });
 
@@ -285,7 +283,7 @@ describe('unlock gating', () => {
     expect(refusal(g.purchase('os1'))).toMatch(/^needs Level 3/u);
     expect(refusal(g.purchase('hdd0'))).toMatch(/Level 2/u);
     // psu2 is hardware-blocked on this board too, but the level is named first.
-    expect(refusal(g.purchase('psu2'))).toMatch(/Level 5/u);
+    expect(refusal(g.purchase('psu2'))).toMatch(/Level 6/u);
     const poor = buyer(1);
     expect(poor.purchase('os1').ok).toBe(false);
     expect(refusal(poor.purchase('os1'))).toMatch(/Level 3/u);
@@ -312,7 +310,7 @@ describe('unlock gating', () => {
     const p = new Map(g.snapshot().purchases.map((x) => [x.id, x]));
     expect(must(p.get('board1')).locked).toStrictEqual({ level: 2, name: 'Hobby Shop' });
     expect(must(p.get('os1')).locked).toStrictEqual({ level: 3, name: 'Local Gigs' });
-    expect(must(p.get('cpu2')).locked).toStrictEqual({ level: 6, name: 'Neighbourhood' });
+    expect(must(p.get('cpu2')).locked).toStrictEqual({ level: 5, name: 'Storefront' });
     expect(p.get('os2')).toMatchObject({ locked: { level: 8 } });
     expect(must(p.get('os2')).later).toBeUndefined(); // the paged OS exists now
     expect(p.get('os3')).toMatchObject({ locked: { level: 13 } });
@@ -361,25 +359,25 @@ const firstPayout = (level: number): number => {
 describe('patience, payout and demand by level', () => {
   it("payout is the base formula times the level's pay multiplier", () => {
     const cfg = ECONOMY;
-    expect(payout({ cfg, work: 30, turnaround: 60, late: false, levelPay: 1 })).toBe(56);
-    expect(payout({ cfg, work: 30, turnaround: 60, late: false, levelPay: 1.52 })).toBe(Math.round(56 * 1.52));
+    expect(payout({ cfg, ticks: 30, turnaround: 60, late: false, levelPay: 1 })).toBe(75);
+    expect(payout({ cfg, ticks: 30, turnaround: 60, late: false, levelPay: 1.52 })).toBe(Math.round(75 * 1.52));
     const p1 = firstPayout(1);
     const p5 = firstPayout(5);
     expect(p5 / p1).toBeGreaterThan(1.35);
     expect(p5 / p1).toBeLessThan(1.7);
   });
 
-  it('demand follows baseDemandPerTick x demandMul x reputation; the deadline and target follow the patience', () => {
+  it('demand follows baseDemandPerTick x reputation; the deadline and target follow the patience', () => {
     for (const level of [1, 4, 9, 18]) {
       const g = new Game({ seed: 1, preassembled: true, startLevel: level });
       const s = g.snapshot();
-      expect(s.demandRate).toBeCloseTo(ECONOMY.baseDemandPerTick * must(LEVELS[level - 1]).demandMul * s.reputation, 9);
+      expect(s.demandRate).toBeCloseTo(ECONOMY.baseDemandPerTick * s.reputation, 9);
       expect(s.patience.mul).toBe(patienceMul(level));
       expect(s.level).toMatchObject({ level, patienceMul: patienceMul(level), payMul: must(LEVELS[level - 1]).payMul });
     }
-    // At level 18 the key deadline is 90 ticks and the reputation target 30 s.
+    // At level 18 the key deadline is 162 ticks and the reputation target 54 s.
     const g = new Game({ seed: 1, preassembled: true, startLevel: 18 });
-    expect(g.snapshot().patience).toMatchObject({ mul: 0.5, targetTurnaround: 30, deadlineTicks: 90 });
+    expect(g.snapshot().patience).toMatchObject({ mul: 0.9, targetTurnaround: 54, deadlineTicks: 162 });
   });
 });
 
@@ -407,9 +405,9 @@ describe('the arrival mix', () => {
     // Heavy classes scale with reputation, clamped to 0.5 .. 1.5.
     const heavy = (rep: number) =>
       must(jobMix({ level: 10, reputation: rep, levelTicks: {}, tick: 0 }).find(([c]) => c.id === 'gpu'))[1];
-    expect(heavy(0.1)).toBe(10);
-    expect(heavy(1)).toBe(20);
-    expect(heavy(3)).toBe(30);
+    expect(heavy(0.1)).toBe(6);
+    expect(heavy(1)).toBe(12);
+    expect(heavy(3)).toBe(18);
     const cli = (rep: number) =>
       must(jobMix({ level: 10, reputation: rep, levelTicks: {}, tick: 0 }).find(([c]) => c.id === 'cli'))[1];
     expect(cli(0.1)).toBe(cli(3)); // light classes do not move
@@ -455,7 +453,7 @@ describe('jobs the machine cannot run', () => {
     expect(avg0).toBeCloseTo(50, 6);
     const r0 = g.snapshot().reputation;
     expect(r0).toBeCloseTo(1.08, 6);
-    expect(g.spawnKey('secure')).toMatchObject({ ok: true }); // the TPM job is the one class still waiting for its device (gpu jobs run on the CPU without a card)
+    expect(g.spawnKey('secure')).toMatchObject({ ok: true }); // a job that needs a module the machine does not have
     const k = must(g.snapshot().tray.find((x) => x.cls === 'secure'));
     expect(k).toMatchObject({
       runnable: false,
@@ -523,7 +521,7 @@ describe('jobs the machine cannot run', () => {
     expect(g.plugKey(id).ok).toBe(true);
   });
 
-  it('needsMet reads the machine; unknown devices (network, TPM, multicore) are never there yet; the GPU and NPU classes need nothing', () => {
+  it('needsMet reads the machine; unknown devices (network, TPM, multicore) are never there yet; the GPU class needs a card and the NPU class nothing', () => {
     expect(needsMet([{ kind: 'os', min: 1 }], NO_CAPS)).toStrictEqual({ ok: false, missing: ['an OS'] });
     expect(
       needsMet(
@@ -564,9 +562,10 @@ describe('jobs the machine cannot run', () => {
     expect(npu).toMatchObject({ template: 'npu.infer', needs: [] });
     expect(npu.placeholder).toBeUndefined();
     const gpu = must(JOB_CLASSES.find((x) => x.id === 'gpu'));
-    expect(gpu).toMatchObject({ template: 'gpu.render', needs: [] });
+    expect(gpu).toMatchObject({ template: 'gpu.render', needs: [{ kind: 'gpu', minTier: 1 }] });
     expect(gpu.placeholder).toBeUndefined();
-    expect(needsMet(gpu.needs, NO_CAPS).ok).toBe(true);
+    expect(needsMet(gpu.needs, NO_CAPS).missing).toStrictEqual(['a GPU']);
+    expect(needsMet(gpu.needs, { ...NO_CAPS, gpuTier: 1 }).ok).toBe(true);
   });
 });
 

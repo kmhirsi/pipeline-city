@@ -24,7 +24,7 @@ Code: `src/features/network/sim/` (`specs.ts`: routers, ISP plans, job sizes, di
 **Link states** (`snapshot.net.state`): `no-device`, `no-cable`, `no-os` (reason: no OS, RAM under 64K, no spool slot), `down` (machine off, tripped, crashed, OS still starting, burnt board or card), `link-up`, `saturated` (all client slots busy or the spool full). `net.reason` is the readable text. `progress.linkUp` and the sticky `networkLinked` (saved) are set the first tick the link is usable. `net.usbFallback` is `off | retired | waiting | fallback` with `deadTicks`, `startsIn`, `keyRateMul`.
 
 **Bandwidth.** As designed: `down = min(port, router, isp down, disk)`, `up = min(port, router, isp up)`, `clients = min(router, plan)`, `binding` in `port | router | isp | disk`. Disk sink: `hdd0` 80, `ssd1` 400, `nvme2` 2000 (`DISK_NET_MBPS`). A game MB per tick is `Mbit / 8` at 1x; transfers split their direction's bandwidth equally. A 24 MB job at 50 Mbit takes 4 ticks.
-**Job sizes** (down / up MB): log and calc 24 / 2, checksum 30 / 2, scan 75 x scale / 2.5 x scale (300 / 10 at scale 4), db 400 / 80, web 4 / 25, secure 100 / 10, gpu 2000 / 600, npu 1200 / 40, hpc 3000 / 200.
+**Job sizes** (down / up MB): log and calc 24 / 2, checksum 30 / 2, scan 75 x scale / 2.5 x scale (300 / 10 at scale 4), db 400 / 80, web 4 / 25, secure 100 / 10, gpu 500 x scale / 150 x scale (500 / 150 at scale 1), npu 1200 / 40, hpc 3000 / 200.
 
 **The feed (how it works; rebuilt in NETSTACK stage 2, see `NETSTACK.md` section 3.6).** The virtual USB key is gone. A `Nic` device on the bus (`network/sim/nic.ts`, `NIC_BASE`) takes the program of a downloaded job from the wire as **segments** (one spool block of words each, released as the downloaded bytes cover them), DMAs each into a **receive ring in RAM** and the **kernel's own driver** (`os/sim/nicdriver.ts`, `OS.md` "The NIC driver") writes it to the job's spool block with `blk_write`, then queues the job like a key's. The result goes the other way: the kernel drops it into a **transmit ring in RAM** by its own stores and rings a doorbell; the NIC reads it by DMA and the game turns it into an upload. The kernel needs no USB port for any of this, so a key in the port no longer holds the feed. The program runs on the OS as ever, one at a time. Tick order: arrivals, expiry, machine (the NIC runs in its own clock domain), `netTick` (link, adopting what the kernel has whole, transfers, the replay of spooled jobs), thermal.
 **Flow.** Arrival becomes an offer (cap `queueCap`, overflow penalty as for the tray); admission starts a download when a client slot and a spool slot are free (the reservation counts spooled jobs, the key in the port, finished downloads and downloads); download, then rx (RAM), then ingest (the job is now **spooled**), run, result read out, upload, **delivery** (payout, reputation and client base only now; the spool slot frees now). `Key.pluggedAt` is the download start, `doneAt` the result time.
@@ -68,7 +68,7 @@ Speeds are in Mbit/s. Sizes of jobs are in "game MB" (fiction units, see "Job si
 
 The card's load watts follow its traffic (utilisation of the link), so a busy 40G card is a real power and heat source and counts against the PSU rated load at install time like any part (`heatFactor` 1). Above its throttle temperature the card runs at half speed, above unstable it corrupts frames (each segment that crosses it is lost with the card's error odds, `errProb`: 1% plus 2% per degree, at most 50%, and the sender sends it again after its timeout), above damage it burns (like any device; replace it). Each chip has its own **input FIFO**, the packets that wait for a free ring slot: the onboard jack 2 segments, `nic1` 4, `nic2` 8, `nic3` 16 (`NIC_FIFO` in `network/sim/specs.ts`). A segment that finds it full is dropped, so a deeper FIFO rides out a longer spell of a busy kernel (`NETSTACK.md` 3.2). Fast cards want airflow, so cooler and case-fan choices matter again. A card needs a free `pcie` slot (Basic has 1, Mainstream 2, Enthusiast 4), so the network competes for slots with the future GPU, NPU and TPM: a deliberate choice.
 
-- On Basic and Mainstream the onboard jack is 100 Mbit, so `nic1` (level 7) is the cheap step from 100 to 1000 without the $700 Enthusiast board (level 9). Enthusiast already has 1 Gbit, and a card is for 10G and 40G.
+- On Basic and Mainstream the onboard jack is 100 Mbit, so `nic1` (level 7) is the cheap step from 100 to 1000 without the $9,000 Enthusiast board (level 9). Enthusiast already has 1 Gbit, and a card is for 10G and 40G.
 
 ### The cable (a drag)
 
@@ -78,12 +78,12 @@ An **ethernet cable** is a new cable `lan` in `Snapshot.cables` next to `atx`, `
 
 A separate external box placed beside the monitor, powered from the wall (no PSU budget, no heat, cannot burn). It is bought, not installed: `purchase("router1")` places it (replacing a lower one; the old one disappears). It is always on, so the link drops when the PC is off only because the PC is off.
 
-| Id        | Name              | Port speed | Simultaneous clients | Price | Unlock   |
-| --------- | ----------------- | ---------- | -------------------- | ----- | -------- |
-| `router1` | Home router       | 100        | 2                    | $60   | level 4  |
-| `router2` | Gigabit router    | 1000       | 4                    | $200  | level 7  |
-| `router3` | 10G switch-router | 10000      | 8                    | $700  | level 11 |
-| `router4` | Edge router       | 40000      | 16                   | $2500 | level 17 |
+| Id        | Name              | Port speed | Simultaneous clients | Price  | Unlock   |
+| --------- | ----------------- | ---------- | -------------------- | ------ | -------- |
+| `router1` | Home router       | 100        | 2                    | $60    | level 4  |
+| `router2` | Gigabit router    | 1000       | 4                    | $4000  | level 7  |
+| `router3` | 10G switch-router | 10000      | 8                    | $7000  | level 11 |
+| `router4` | Edge router       | 40000      | 16                   | $18000 | level 17 |
 
 Each router loses a share of the segments that cross it (`RouterSpec.loss`, placeholders): `router1` 2%, `router2` 0.5%, `router3` and `router4` 0.1%.
 
@@ -94,10 +94,10 @@ Bought once, not an installed part and not a bill (owner): `purchase("isp1")` se
 | Id     | Name           | Download / upload (Mbit/s) | Clients at once | Price  | Unlock   |
 | ------ | -------------- | -------------------------- | --------------- | ------ | -------- |
 | `isp1` | Basic DSL      | 50 / 10                    | 2               | $150   | level 4  |
-| `isp2` | Cable          | 200 / 50                   | 4               | $500   | level 6  |
-| `isp3` | Fibre          | 1000 / 300                 | 8               | $1500  | level 9  |
-| `isp4` | Business fibre | 5000 / 1500                | 16              | $5000  | level 14 |
-| `isp5` | Backbone       | 20000 / 10000              | 32              | $15000 | level 18 |
+| `isp2` | Cable          | 200 / 50                   | 4               | $4500  | level 6  |
+| `isp3` | Fibre          | 1000 / 300                 | 8               | $9000  | level 9  |
+| `isp4` | Business fibre | 5000 / 1500                | 16              | $20000 | level 14 |
+| `isp5` | Backbone       | 20000 / 10000              | 32              | $27000 | level 18 |
 
 The plan's line loses segments too (`IspSpec.loss`, placeholders): `isp1` 2%, `isp2` 0.5%, `isp3` to `isp5` 0.1%. The chance a segment is lost is the combination of the plan, the router, a card that has gone unstable from heat and the extra `ECONOMY.wireLoss` (0 by default): `1 - (1 - a)(1 - b)(1 - c)(1 - d)` (`NETSTACK.md` 3.5). `ECONOMY.lossTable = false` leaves only `wireLoss` (the tests that pin a transfer to the tick use it).
 
@@ -187,7 +187,7 @@ Each template (and class, `PROGRESSION.md`) has a download size (program plus da
 | `db` (planned)        | 400     | 80    | 64 s            | 64 s          | 3.2 s             |
 | `web` (planned)       | 4       | 25    | 0.6 s           | 20 s          | 0.03 s            |
 | `secure` (planned)    | 100     | 10    | 16 s            | 8 s           | 0.8 s             |
-| `gpu` (planned)       | 2000    | 600   | 320 s           | 480 s         | 16 s              |
+| `gpu`                 | 500     | 150   | 80 s            | 120 s         | 4 s               |
 | `npu` (planned)       | 1200    | 40    | 192 s           | 32 s          | 9.6 s             |
 | `hpc` (planned)       | 3000    | 200   | 480 s           | 160 s         | 24 s              |
 

@@ -32,7 +32,7 @@ function rowsWith(level: number, o: Partial<Row>): Row[] {
 describe('the next goal', () => {
   it('says how many clients are left and the two unlocks a player waits for', () => {
     const o = { level: 4, clientBase: 9.4, floor: 9, next: 40 };
-    expect(goal(o)).toStrictEqual({ need: '31 clients to Level 5', gain: 'Mainstream board, DDR4 128K memory' });
+    expect(goal(o)).toStrictEqual({ need: '31 clients to Level 5', gain: 'Tiny-5F CPU, DDR4 128K memory' });
     expect(bar(o).label).toBe('9 / 40'); // the two numbers agree: 9 and 31 are 40
   });
 

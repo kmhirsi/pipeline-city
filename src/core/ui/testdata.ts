@@ -188,7 +188,6 @@ const freshLevel = () => ({
   progress: 0,
   patienceMul: 4,
   payMul: 1,
-  demandMul: 1,
   leveledUpAt: null,
   recentlyUnlocked: [],
   classesOff: [],
