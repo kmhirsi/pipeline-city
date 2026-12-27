@@ -8,6 +8,8 @@ import type * as eventsTypes from '../../cpu/sim/engines/events';
 import { Dram } from './dram';
 import type * as dramTypes from './dram';
 import { Counter } from '../../cpu/sim/engines/view';
+import { ModCache } from '../../helper/sim/modcache';
+import type * as modcacheTypes from '../../helper/sim/modcache';
 
 export interface MemSettings {
   /** Bytes per line (the L1 line size). */
@@ -19,6 +21,8 @@ export interface MemSettings {
   /** Cycles an L1 miss that hits the L2 costs. */
   l2Penalty: number;
   dram?: dramTypes.DramSettings | undefined;
+  /** The cache module in the board's helper slot (HELPER.md), in front of the memory sticks; none: every miss goes to RAM. */
+  module?: modcacheTypes.ModCacheSettings | undefined;
 }
 
 /** What the memory system needs of a core to apply the coherence rule: its L1 caches, and where to count and log what happens to them. */
@@ -45,6 +49,7 @@ export class MemSystem {
   readonly l2: DataCache | null;
   readonly l2Penalty: number;
   readonly dram: Dram | null;
+  readonly module: ModCache | null;
   readonly missPenalty: number;
   /**
    * Shared by several cores (set by the Machine): the L2 takes one lookup per cycle, queued, and a store drops the line from the other cores' L1 caches.
@@ -71,6 +76,7 @@ export class MemSystem {
       : null;
     this.l2Penalty = s.l2Penalty;
     this.dram = s.dram ? new Dram(s.dram) : null;
+    this.module = s.module ? new ModCache(s.module) : null;
     if (!Number.isInteger(this.l2Penalty) || this.l2Penalty < 0) {
       throw new RangeError('l2Penalty must be an integer >= 0');
     }
@@ -80,6 +86,7 @@ export class MemSystem {
   reset(): void {
     this.l2?.invalidate();
     this.dram?.reset();
+    this.module?.invalidate();
     this.now = 0;
     this.portBusy = 0;
     this.portFree = 0;
@@ -176,8 +183,32 @@ export class MemSystem {
     }
   }
 
-  /** What reaching RAM costs: the flat penalty, or the DRAM's answer (a row hit, an activate, a conflict), which is logged for the die. */
-  private ramCost(addr: number, cycle: number, { counters, events, logCycle }: Required<Asker>): number {
+  /** A store of `bytes` bytes lands in RAM: the cache module listens on the bus and keeps the word. */
+  wrote(addr: number, bytes: number): void {
+    this.module?.write(addr, bytes);
+  }
+
+  /**
+   * What a miss of the CPU's own caches costs. With a cache module that holds the word it is the module's time; the rest of a line it holds in part comes
+   * from RAM behind the word (nobody waits, but the bank is busy). Else it is RAM's time and the module keeps the line.
+   */
+  private ramCost(addr: number, cycle: number, asker: Required<Asker>): number {
+    const m = this.module;
+    if (!m) {
+      return this.dramCost(addr, cycle, asker);
+    }
+    const { hit, whole } = m.load(addr);
+    if (!hit) {
+      return this.dramCost(addr, cycle, asker);
+    }
+    if (!whole) {
+      this.dramCost(addr, cycle, asker);
+    }
+    return m.penalty;
+  }
+
+  /** What reaching the sticks costs: the flat penalty, or the DRAM's answer (a row hit, an activate, a conflict), which is logged for the die. */
+  private dramCost(addr: number, cycle: number, { counters, events, logCycle }: Required<Asker>): number {
     const d = this.dram;
     if (!d) {
       return this.missPenalty;

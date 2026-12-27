@@ -4,6 +4,7 @@ import { GpuCard, NicCard, NpuCard, TpmModule } from './cards';
 import { Cpu, Ram } from './chips';
 import { Cooler } from './cooler';
 import { Fan, VrmSink } from './cooling';
+import { HelperModule } from './helper';
 import { Drive } from './storage';
 import { Psu } from './system';
 
@@ -40,6 +41,9 @@ export function specArt(spec: boardSim.DeviceSpec): JSX.Element | null {
     }
     case 'tpm': {
       return <TpmModule tier={spec.tier} />;
+    }
+    case 'helper': {
+      return <HelperModule cache={spec.cache !== undefined} />;
     }
     case 'storage': {
       return <Drive visual={spec.visual} />;

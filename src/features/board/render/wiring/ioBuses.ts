@@ -1,6 +1,17 @@
 import { ioPort } from '../layout/boardlayout';
 import { PKG } from '../layout/layout';
-import { LEG_PITCH, SATA_LANES, ioPads, legRun, m2Pads, pkgPads, sataPads } from '../layout/pins';
+import {
+  HELPER_LANES,
+  HELPER_PITCH,
+  LEG_PITCH,
+  SATA_LANES,
+  helperPads,
+  ioPads,
+  legRun,
+  m2Pads,
+  pkgPads,
+  sataPads,
+} from '../layout/pins';
 import { NVME_LANES } from './bus';
 import { bundleOn, mean, mk } from './bundle';
 import { mkLane, nth } from './lane';
@@ -48,6 +59,25 @@ export function nvmeBus(g: TierGeo, { qy }: Edges): Bus[] {
     }
   }
   return lanes.length > 0 ? [{ id: 'nvme', w: 10, lanes }] : [];
+}
+
+/** The helper slot's lanes: out of the CPU's west edge under the USB pins, one 45 degree run down to the module's connector. */
+export function helperBus(g: TierGeo): Bus[] {
+  if (!g.helper) {
+    return [];
+  }
+  const from = pkgPads(PKG, 'w', { at: 400, n: HELPER_LANES }),
+    to = helperPads(g.helper);
+  const [xa, xb] = [mean(from, 0), mean(to, 0)],
+    [ya, yb] = [mean(from, 1), mean(to, 1)],
+    flat = (xa - xb - (yb - ya)) / 2;
+  const route: Pt[] = [
+    [xa, ya],
+    [xa - flat, ya],
+    [xb + flat, yb],
+    [xb, yb],
+  ];
+  return [mk('help', route, { n: HELPER_LANES, spacing: HELPER_PITCH, w: 8, c: 0, ends: { from, to } })];
 }
 
 /** DMI: CPU south edge down, east of the PCIe slots' ends and west of the NVMe columns, then (under the lowest M.2) one 45 degree step east onto the chipset's north legs. */

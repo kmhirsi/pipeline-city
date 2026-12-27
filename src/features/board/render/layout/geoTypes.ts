@@ -94,6 +94,8 @@ export interface TierGeo {
   /** M.2 connectors, top to bottom (slots m20, m21, ...). */
   m2: Rect[];
   sata: Rect[];
+  /** The module of the helper slot, south-west of the CPU (HELPER.md): a cache module or a maths coprocessor lies over this rect. The two middle boards have it. */
+  helper: Rect | null;
   hex: Rect | null;
   qr: Rect | null;
   /** y of the row of pin headers along the bottom. */

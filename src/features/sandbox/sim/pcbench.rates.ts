@@ -25,6 +25,10 @@ export const REFERENCE_RATE: Record<string, number> = {
   sieve: 27.6903,
   db: 1.88924,
   hashtab: 4.15318,
+  // calculation
+  loan: 20.5571,
+  wave: 27.2391,
+  orbit: 54.2991,
   // network
   page: 5.65385,
   api: 2.51389,

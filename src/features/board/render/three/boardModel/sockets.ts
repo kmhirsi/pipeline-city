@@ -6,6 +6,7 @@ import { m2Socket } from '../../layout/pins';
 import { hexNum } from '../../skins';
 import { m2Standoff } from '../parts3d';
 import { dimmSlot } from '../ram3d';
+import { helperSocket } from '../helper3d';
 import { grow } from './common';
 import type { BoardCtx } from './ctx';
 import { pcieSlot } from './slot';
@@ -26,5 +27,10 @@ export function addSockets({ g, sk, sockets, filled, slot, socket, chip, up }: B
   for (const [i, m] of M2_SLOTS.entries()) {
     sockets.set(`m2${i}`, up({ parent: g, r: m2Socket(m), z0: BOARD_Z, z1: BOARD_Z + 70, side: chip, bevel: 6 }));
     g.add(m2Standoff(m));
+  }
+  if (GEO.helper) {
+    const s = helperSocket(GEO.helper);
+    g.add(s);
+    sockets.set('helper0', s);
   }
 }

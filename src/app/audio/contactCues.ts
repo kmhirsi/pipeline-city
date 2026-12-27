@@ -36,6 +36,7 @@ const PARTS: Record<string, PartSounds> = {
   storage: screwed('slot_out', 'slot_in'),
   tray: { free: 'latch_open', off: 'drive_out', seat: 'drive_in', shut: 'plug_small_in' },
   tpm: { off: 'plug_small_out', seat: 'plug_small_in' },
+  helper: { off: 'slot_out', seat: 'slot_in' },
   'vrm-sink': PINNED,
   'vrm-sink-under': PINNED,
   'ram-sink': PINNED,

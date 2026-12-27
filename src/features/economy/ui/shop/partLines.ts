@@ -205,6 +205,17 @@ function tpmLines({ kind, emptySocket }: PartCtx): PickerLine[] {
     : [];
 }
 
+function helperLines({ kind, emptySocket }: PartCtx): PickerLine[] {
+  return kind === 'helper' && emptySocket
+    ? [
+        {
+          level: 'info',
+          text: 'One slot, two parts: a cache module for memory jobs, or a maths coprocessor for calculation jobs. You can swap them at any time with the machine off.',
+        },
+      ]
+    : [];
+}
+
 /** A liquid cooler (fitted, or the one in the inventory) gives the VRM no airflow. */
 function coolerLines({ s, kind, dev, invItem }: PartCtx): PickerLine[] {
   const coolerId = kind === 'cooler' ? (dev?.spec ?? invItem?.spec) : undefined;
@@ -225,6 +236,7 @@ const PART_LINES = [
   nicCardLines,
   leadLines,
   tpmLines,
+  helperLines,
   coolerLines,
 ];
 

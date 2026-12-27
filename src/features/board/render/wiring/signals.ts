@@ -1,6 +1,6 @@
 import { clkBus, fanBuses, hubBuses, rtcBus, topBuses } from './chipBuses';
 import { cpuPwmBus, dramPwmBus, hdrBus, lpcBus, spiBus, svidBus, videoBuses } from './ctlBuses';
-import { dmiBus, nvmeBus, sataBus, usbBus } from './ioBuses';
+import { dmiBus, helperBus, nvmeBus, sataBus, usbBus } from './ioBuses';
 import { memBus } from './memBus';
 import { pcieBus } from './pcieBus';
 import type { Bus, Edges, TierGeo } from './types';
@@ -11,6 +11,7 @@ export function signalBuses(g: TierGeo, e: Edges): Bus[] {
     // memory: a lane per stick in every row, fanned out from the CPU's east edge along the sticks (`memBus`)
     memBus(g, e.qx),
     ...nvmeBus(g, e),
+    ...helperBus(g),
     dmiBus(g, e),
     // PCIe: every slot's pairs (`pcieBus`)
     ...(g.pcie[0] ? [pcieBus(g)] : []),

@@ -17,13 +17,16 @@ export const AO_REACH = 25 * MM;
 /** Faces that meet at less than this (rad) shade as one round face; a chamfer keeps its edges. */
 const CREASE = 0.5;
 
-/** The violet of its two accent keys: darker than the desk keyboard's, for the desk lamp shines straight on them. */
-const ACCENT = 0x54_46_9c;
+/** The violet of its two accent keys: darker and bluer than the desk keyboard's, for the warm desk lamp shines straight on them and turns a violet pink. */
+const ACCENT = 0x38_38_9c;
 
-/** The laptop's stuffs: bead-blasted aluminium, its smoother trackpad, black plastics, glass, a port's shell. */
+/**
+ * The laptop's stuffs: bead-blasted aluminium, its smoother trackpad, black plastics, glass, a port's shell. (The aluminium is grey, with
+ * little metal in it: the desk lamp, which has no shadow at Low, would burn the deck out to white.)
+ */
 const stuffs = () => ({
-  shell: mat(0x95_9a_a3, { roughness: 0.42, metalness: 0.55 }),
-  pad: mat(0x95_9a_a3, { roughness: 0.3, metalness: 0.4 }),
+  shell: mat(0x78_7d_86, { roughness: 0.42, metalness: 0.15 }),
+  pad: mat(0x78_7d_86, { roughness: 0.32, metalness: 0.15 }),
   key: mat(0x1d_1e_22, { roughness: 0.6 }),
   accent: mat(ACCENT, { roughness: 0.6 }),
   black: mat(0x13_15_18, { roughness: 0.55 }),

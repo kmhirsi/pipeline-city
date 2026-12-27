@@ -65,7 +65,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 2,
     payMul: 1.52,
     mix: { cli: 40, scan: 25, db: 20, web: 15 },
-    unlocks: ['cpu2', 'ram2', 'rsink1'],
+    unlocks: ['cpu2', 'ram2', 'rsink1', 'cache1', 'fpu1'],
   },
   {
     level: 6,

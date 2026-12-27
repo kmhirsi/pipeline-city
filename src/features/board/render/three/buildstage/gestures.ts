@@ -6,6 +6,7 @@ import { deviceFor } from '../buildpick';
 import type { Pt } from '../buildshot';
 import { giveUp } from '../presslift';
 import { clampTo } from './grip';
+import { STAGE_HEIGHT_MAX } from './tuning';
 import type { Grab, Grip, PadHost, PadKind } from './types';
 import { StageCableHand } from './cablehand';
 
@@ -184,12 +185,13 @@ export abstract class StageGestures extends StageCableHand {
   }
 
   /** A zoom toward the surface under the pointer (or the point a pinch took hold of). */
-  protected padZoom(g: Grip, k: number, at: Pt): void {
+  protected padZoom(g: Grip, by: number, at: Pt): void {
     if (this.flying) {
       this.flying = false;
       this.goal = this.view;
     }
-    const r = g.el.getBoundingClientRect(),
+    const k = by > 1 ? Math.min(by, Math.max(1, STAGE_HEIGHT_MAX / this.goal.height)) : by,
+      r = g.el.getBoundingClientRect(),
       p = g.pinchAt === undefined ? this.surfaceAt(at.x, at.y) : g.pinchAt;
     const nx = ((at.x - r.left) / r.width) * 2 - 1,
       ny = -(((at.y - r.top) / r.height) * 2 - 1);

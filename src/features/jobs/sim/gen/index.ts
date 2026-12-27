@@ -61,6 +61,7 @@ function resolveParams(params: GenParams, rng: Prng): ResolvedParams {
     jobId,
     ...(params.gpu ? { gpu: params.gpu } : {}),
     ...(params.npu ? { npu: params.npu } : {}),
+    ...(params.fpu === true ? { fpu: true } : {}),
   };
 }
 

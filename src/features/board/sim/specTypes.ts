@@ -3,6 +3,7 @@
 
 import type { EngineConfig } from '../../cpu/sim/engines';
 import type { GpuConfig } from '../../gpu/sim/engine/engine';
+import type { FpuConfig } from '../../helper/sim/fputypes';
 
 /** Typed slots / ports on a board. A device only fits a free slot of its own type. */
 export type SlotType =
@@ -19,6 +20,7 @@ export type SlotType =
   | 'vrm-sink'
   | 'ram-sink'
   | 'tpm'
+  | 'helper'
   | 'radiator'
   | 'fan';
 
@@ -35,6 +37,7 @@ export type DeviceKind =
   | 'gpu'
   | 'npu'
   | 'tpm'
+  | 'helper'
   | 'radiator'
   | 'fan';
 
@@ -246,6 +249,15 @@ export interface TpmSpec extends SpecBase {
   tpm?: { measureTicks: number; attestTicks: number; surcharge: number };
 }
 
+/** A module for the helper slot beside the CPU (HELPER.md): the board has one such slot, so it is a cache OR a coprocessor. */
+export interface HelperSpec extends SpecBase {
+  kind: 'helper';
+  /** A cache module: lines of 16 bytes, lines per set, and the time a word it holds takes (in ticks of a CPU at clock 1). */
+  cache?: { lines: number; ways: number; latency: number };
+  /** A maths coprocessor: the CPU cycles each operation takes. */
+  fpu?: FpuConfig;
+}
+
 export type DeviceSpec =
   | CpuSpec
   | RamSpec
@@ -257,5 +269,6 @@ export type DeviceSpec =
   | NicSpec
   | CardSpec
   | TpmSpec
+  | HelperSpec
   | RadiatorSpec
   | FanSpec;

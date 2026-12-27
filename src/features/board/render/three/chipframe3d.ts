@@ -3,6 +3,7 @@ import type { LodRect, TierBudget } from '@/core/render/lod/lod';
 import type { GpuView } from '@/features/gpu/render/gpuview';
 import type { NpuCardView } from '@/features/npu/render/npuview';
 import type { TpmView } from '@/features/tpm/render/tpmview';
+import type { HelperView } from '@/features/helper/render/helperview';
 import type { NicView } from '@/features/network/render/nic/nicview';
 import { HINGE_Z } from './card3d';
 import type { Face } from './chipface3d';
@@ -14,12 +15,13 @@ export interface CardViews {
   gpu: GpuView;
   npu: NpuCardView;
   tpm: TpmView;
+  helper: HelperView;
 }
 
 /** The cards, read where they lie once they have swung down: their zoom, the view, and the cards that show their counters. */
 export function zoomCards(
   { cam, H }: viewTypes.Eye,
-  { gpu, npu, tpm }: CardViews,
+  { gpu, npu, tpm, helper }: CardViews,
   budget: TierBudget,
 ): { view: LodRect; top: ReturnType<TierBudget['assign']> } {
   const v = viewOn(cam, H, { z: HINGE_Z }),
@@ -28,6 +30,7 @@ export function zoomCards(
   gpu.setZoom(v.zoom);
   npu.setZoom(v.zoom);
   tpm.setZoom(v.zoom);
+  helper.setZoom(v.zoom);
   return { view, top };
 }
 

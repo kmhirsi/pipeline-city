@@ -21,6 +21,7 @@ export const KIND_NAME: Partial<Record<DeviceKind, string>> = {
   storage: 'Drive',
   nic: 'Network card',
   tpm: 'Security chip',
+  helper: 'Helper module',
 };
 
 export const degrees = (c: number): string => `${Math.round(c)} °C`;
