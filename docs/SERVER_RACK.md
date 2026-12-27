@@ -114,21 +114,20 @@ The router reads the port of a client and nothing else, so a type of client goes
 
 **More machines bring more clients** (`economy/sim/ownMachine.ts`): a type comes once more for each machine that it has beside the first one, up to 8 times. With one or two PCs this is the old rule. A group counts only while its load balancer is on the network.
 
-Measured at level 14 (two strong PCs, servers with one processor, three seeds, 40 minutes at 1x, no campaigns; dollars a minute):
+Measured at level 14 (two strong PCs, servers with one processor, 40 minutes at 1x, no campaigns; dollars a minute). Three seeds, and six for the rows with six servers in groups. One seed is up to 30 % away from the mean, so small differences say nothing. The rows with one server or one type each are from before the fix of the kernel's full queue.
 
 | Beside the two PCs                     | Before this rule | With it |
 | -------------------------------------- | ---------------- | ------- |
 | nothing                                | 1,678            | 1,678   |
 | 1 server, one type                     | 1,902            | 1,902   |
 | 3 servers, one type each               | 2,877            | 2,877   |
-| 3 servers in groups                    | 2,418            | 4,172   |
-| 6 servers in groups                    | 2,181            | 5,282   |
-| 6 servers in groups, two uplink cables |                  | 5,876   |
-| 6 servers in groups, 10 Gbit/s modules |                  | 5,876   |
+| 3 servers in groups                    | 2,418            | 4,181   |
+| 6 servers in groups                    | 2,181            | 5,705   |
+| 6 servers in groups, two uplink cables |                  | 5,851   |
 
-Before, the clients ran out: the processors of the servers were 1 to 12 % busy, and more servers brought nothing. With the rule each server adds its clients, and at six of them one cable of 1 Gbit/s holds transfers back in 10 % of the ticks. The second cable takes that away. The modules are for faster network cards and drives.
+Before, the clients ran out: the processors of the servers were 1 to 12 % busy, and more servers brought nothing. With the rule each server adds its clients. At six servers one cable of 1 Gbit/s holds transfers back in 8 to 15 % of the ticks. The second cable takes the waiting away, but no gain in income shows above the spread of the seeds. The modules were not better than the cable. They are for faster network cards and drives.
 
-Later levels, with the same servers in groups (dollars a minute for no server, 3 and 6): level 16: 534, 1,884, 2,217; level 18: 615, 1,525, 1,847. There the PC that has Compute is too slow for its clients: they wait and the reputation falls to its floor, also with no server. Not measured: deep servers with graphics cards that share Compute.
+Later levels, with the same servers in groups (three seeds; dollars a minute for no server, 3 and 6): level 16: 534, 1,734, 2,397; level 18: 615, 1,186, 1,957. There the PC that has Compute is too slow for its clients: they wait and the reputation falls near its floor, also with no server. Not measured: servers with the larger processors, and deep servers with graphics cards that share Compute.
 
 ## The controller
 
