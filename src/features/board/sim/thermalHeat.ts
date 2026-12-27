@@ -24,10 +24,9 @@ import { ensure } from './thermalStepSupport';
 import type * as thermalStepSupportTypes from './thermalStepSupport';
 
 function bayDrives(board: boardTypes.Board): airflowTypes.BayDrive[] {
-  return board.devices.flatMap((d): airflowTypes.BayDrive[] => {
-    const m = /^sata(?<bay>\d+)$/u.exec(d.slot),
-      s = deviceSpec(d);
-    return m && s.kind === 'storage' ? [{ bay: Number(m.groups?.['bay']), hdd: s.visual !== 'ssd-sata' }] : [];
+  return findDevices(board, 'storage').flatMap((d): airflowTypes.BayDrive[] => {
+    const m = /^sata(?<bay>\d+)$/u.exec(d.slot);
+    return m ? [{ bay: Number(m.groups?.['bay']), hdd: deviceSpec(d).visual !== 'ssd-sata' }] : [];
   });
 }
 

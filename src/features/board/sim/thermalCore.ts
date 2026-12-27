@@ -106,7 +106,7 @@ export interface FanPower {
   ram: boolean;
   caseFans: number;
   /** The ids of the case fans that turn (`front0`, `top1`, `rear`: their own cable and the hub's). With it the case's air is worked out per area (airflow.ts); without it every area gets `caseFans`. */
-  mounts?: string[];
+  mounts?: readonly string[];
   /** The airflow of the fan on each turning mount (absent: a basic fan of the case's size). */
   mountFlow?: Record<string, number>;
   /** What the fitted radiator adds to a liquid loop, W/C (0 with none). The Game works it out: full with its fan plugged, `UNFANNED_SHARE` of it without. */

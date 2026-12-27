@@ -1,6 +1,7 @@
 // Power-draw helpers for one thermal tick.
 import { deviceSpec, fanHost, specOfDevice } from './board';
 import type * as boardTypes from './board';
+import { partsOf } from './parts';
 import type * as specsTypes from './specs';
 import type * as airflowTypes from './airflow';
 import { boardOwnW } from './boardPower';
@@ -76,7 +77,11 @@ export function ensure(
   return s;
 }
 
-export function pruneDevices(model: ThermalRuntime, board: boardTypes.Board): void {
+/** Forgets the parts that are gone. `parts` is how many there are: each has its state by now, so with no more states than that none is stale. */
+export function pruneDevices(model: ThermalRuntime, board: boardTypes.Board, parts: number): void {
+  if (model.devices.size === parts) {
+    return;
+  }
   const stale: string[] = [];
   for (const id of model.devices.keys()) {
     if (!board.devices.some((d) => d.id === id)) {
@@ -135,8 +140,8 @@ function fanTurns(
     if (host === null) {
       return fans.mounts ? fans.mounts.includes(d.slot) : true;
     }
-    const h = board.devices.find((x) => x.slot === host);
-    return h !== undefined && hostOn[deviceSpec(h).kind] === true;
+    const h = partsOf(board).at(host);
+    return h !== undefined && hostOn[h.spec.kind] === true;
   };
 }
 

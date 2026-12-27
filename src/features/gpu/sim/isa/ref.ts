@@ -26,10 +26,29 @@ export interface GpuRefConfig {
   laneBase?: number;
 }
 
+/** A count for each bank, all zero. */
+export function noLoad(banks: number): number[] {
+  const out: number[] = [];
+  for (let b = 0; b < banks; b++) {
+    out.push(0);
+  }
+  return out;
+}
+
+/** The rounds that the banks take: the busiest one's count, at least 1. */
+export function busiest(perBank: readonly number[]): number {
+  let most = 1;
+  for (const n of perBank) {
+    most = Math.max(most, n);
+  }
+  return most;
+}
+
 /** Distinct addresses each bank has to serve for one access, `banks` entries (bank = word % banks). */
 export function bankLoad(addrs: readonly number[], banks: number): number[] {
-  const perBank = Array.from({ length: banks }, () => 0);
-  for (const [k, a] of addrs.entries()) {
+  const perBank = noLoad(banks);
+  for (let k = 0; k < addrs.length; k++) {
+    const a = addrs[k] ?? 0;
     if (addrs.indexOf(a) === k) {
       const bank = (a >>> 2) % banks;
       perBank[bank] = must(perBank[bank], 'memory bank') + 1;
@@ -40,7 +59,7 @@ export function bankLoad(addrs: readonly number[], banks: number): number[] {
 
 /** Cycles a memory access takes: the most distinct addresses any one bank has to serve (at least 1). */
 export function bankCycles(addrs: readonly number[], banks: number): number {
-  return Math.max(1, ...bankLoad(addrs, banks));
+  return busiest(bankLoad(addrs, banks));
 }
 
 /** The instruction `step()` ran last: where it was, the mask it ran under, what it cost, and the bank loads of a vld / vst. */
@@ -77,7 +96,7 @@ export interface GpuStep {
 /** Why an instruction (or a warp) lost cycles: memory bank conflicts, a pending load, a barrier. */
 type GpuStall = 'bank' | 'mem' | 'barrier';
 
-function popcount(m: number): number {
+export function popcount(m: number): number {
   let n = 0;
   for (let x = m >>> 0; x; x &= x - 1) {
     n++;
@@ -88,11 +107,14 @@ function popcount(m: number): number {
 /** A copy of a register's lanes. */
 function copyOf(regs: readonly Int32Array[], r: number): number[] {
   const out: number[] = [];
-  for (const x of must(regs[r], 'vector register')) {
-    out.push(x);
+  for (const lane of must(regs[r], 'vector register')) {
+    out.push(lane);
   }
   return out;
 }
+
+/** The addresses of an instruction that is no vld or vst. */
+const NO_ADDRS: readonly number[] = [];
 
 export class GpuRef {
   readonly lanes: number;
@@ -115,7 +137,7 @@ export class GpuRef {
   /** The instruction the last `step()` ran (null before the first). */
   lastStep: GpuStep | null = null;
   /** Byte addresses the active lanes of the last vld / vst touched (empty for other instructions). */
-  lastAddrs: number[] = [];
+  lastAddrs = NO_ADDRS;
   /** What `lane` gives lane 0. */
   readonly laneBase: number;
   /** The mask with every lane set. */
@@ -151,7 +173,7 @@ export class GpuRef {
     this.conflictCycles = 0;
     this.idleLaneSlots = 0;
     this.lastStep = null;
-    this.lastAddrs = [];
+    this.lastAddrs = NO_ADDRS;
   }
 
   /** Copy words into card memory at a byte address. */
@@ -185,48 +207,62 @@ export class GpuRef {
     if (this.halted) {
       return;
     }
-    const word = this.fetch();
-    const { i, kind, a, b, dest } = this.decode(word);
-    const { mask, pc, cycles: startCycle } = this;
-    const vals: { a?: number[]; b?: number[]; d?: number[] } = {};
+    const s = this.issue();
+    if (s.kind === 'ld' || s.kind === 'st') {
+      s.banks = bankLoad(this.lastAddrs, this.banks);
+      s.cost = busiest(s.banks);
+      s.stall = s.cost > 1 ? 'bank' : null;
+      this.conflictCycles += s.cost - 1;
+    }
+    this.cycles += s.cost;
+  }
+
+  /**
+   * Run the next instruction (`d`, when the caller has decoded it) and leave out what a vld / vst costs: an SM has a clock and a memory path of its own, and
+   * writes them into the step. The step is a new object each time.
+   */
+  issue(d = this.decode(this.fetch())): GpuStep {
+    const { mask, pc, regs } = this,
+      { i, kind, a, b, dest, word } = d;
+    const vals: NonNullable<GpuStep['vals']> = {};
     if (a !== null) {
-      vals.a = copyOf(this.regs, a);
+      vals.a = copyOf(regs, a);
     }
     if (b !== null) {
-      vals.b = copyOf(this.regs, b);
+      vals.b = copyOf(regs, b);
     }
-    this.lastAddrs = [];
-    const done = ops.runOp({ m: this, i, mask, fault: (msg) => new GpuFault(pc, msg) });
-    const banks = done.addrs ? bankLoad(done.addrs, this.banks) : null;
-    const cost = banks ? Math.max(1, ...banks) : 1;
-    this.lastAddrs = done.addrs ?? [];
-    this.conflictCycles += cost - 1;
+    this.lastAddrs = NO_ADDRS;
+    const next = d.run(this, i);
     this.idleLaneSlots += this.lanes - popcount(mask);
     if (dest !== null) {
-      vals.d = copyOf(this.regs, dest);
+      vals.d = copyOf(regs, dest);
     }
-    this.lastStep = {
+    const s: GpuStep = {
       pc,
       name: i.name,
       kind,
       mask,
-      cost,
-      banks,
+      cost: 1,
+      banks: null,
       dest,
       word,
       maskAfter: this.mask,
       stackDepth: this.stack.length,
-      startCycle,
+      startCycle: this.cycles,
       sm: 0,
       warp: 0,
-      stall: cost > 1 ? 'bank' : null,
-      ...(done.touch ? { mem: done.touch } : {}),
-      vals,
-      lane0: this.laneBase,
+      stall: null,
     };
-    this.cycles += cost;
+    const mem = ops.touched(this);
+    if (mem) {
+      s.mem = mem;
+    }
+    s.vals = vals;
+    s.lane0 = this.laneBase;
+    this.lastStep = s;
     this.instructions++;
-    this.pc = done.next ?? pc + 4;
+    this.pc = next;
+    return s;
   }
 
   /** Run until `halt`. Throws if it takes more than `maxInstructions` (a kernel stuck in a loop). */

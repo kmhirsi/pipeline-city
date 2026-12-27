@@ -7,6 +7,7 @@
 //              a line that hits in L1 returns after `l1Hit`, else asks the L2 (one request per cycle for the whole card), else card memory
 
 import { DataCache } from '@/features/cpu/sim/engines/cache';
+import { busiest, noLoad } from '../isa/ref';
 import { must } from '../must';
 
 export interface GpuMemConfig {
@@ -47,16 +48,20 @@ export function coalesce(addrs: readonly number[], lineWords: number): number[] 
   const lines: number[] = [];
   for (const a of addrs) {
     const line = Math.floor(a / 4 / lineWords);
-    if (!lines.includes(line)) {
-      lines.push(line);
+    let at = lines.length;
+    while (at > 0 && (lines[at - 1] ?? 0) > line) {
+      at--;
+    }
+    if (at === 0 || lines[at - 1] !== line) {
+      lines.splice(at, 0, line);
     }
   }
-  return lines.toSorted((a, b) => a - b);
+  return lines;
 }
 
 /** Lines per bank (line % banks). */
 export function arbitrate(lines: readonly number[], banks: number): number[] {
-  const per = Array.from({ length: banks }, () => 0);
+  const per = noLoad(banks);
   for (const l of lines) {
     per[l % banks] = must(per[l % banks], 'memory bank') + 1;
   }
@@ -105,9 +110,9 @@ export class GpuMemSystem {
     const { banks, lineWords, globalLatency } = this.cfg;
     const lines = coalesce(addrs, lineWords);
     const perBank = arbitrate(lines, banks);
-    const rounds = Math.max(1, ...perBank);
+    const rounds = busiest(perBank);
     const l1 = this.l1[sm] ?? null;
-    const served = Array.from({ length: banks }, () => 0); // lines of each bank served so far: the j-th one leaves in round j
+    const served = noLoad(banks); // lines of each bank served so far: the j-th one leaves in round j
     let latency = 0,
       l1Hits = 0,
       l2Hits = 0,
@@ -155,6 +160,6 @@ export class GpuMemSystem {
     this.stores++;
     const lines = coalesce(addrs, this.cfg.lineWords);
     const perBank = arbitrate(lines, this.cfg.banks);
-    return { lines, perBank, rounds: Math.max(1, ...perBank), latency: 0, l1Hits: 0, l2Hits: 0, misses: 0 };
+    return { lines, perBank, rounds: busiest(perBank), latency: 0, l1Hits: 0, l2Hits: 0, misses: 0 };
   }
 }

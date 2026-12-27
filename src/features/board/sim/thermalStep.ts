@@ -62,7 +62,7 @@ function gatherThermal(
   const therm = lastTickTherm(model, board);
   const vrmThrottle = throttleOf(model.vrm, vspec);
   const ramThrottle = throttleOf(model.ramVrm, rspec);
-  pruneDevices(model, board);
+  pruneDevices(model, board, therm.size);
   const wind = isServer(board) ? serverAir({ board, live, ...lastTick(model, board) }) : null;
   const own = wind && serverDraw(wind);
   const powerOf = makePowerOf({ board, live, fans, load, cpuLoad, therm, vrmThrottle, ramThrottle, own });

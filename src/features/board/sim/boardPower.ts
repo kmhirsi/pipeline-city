@@ -1,6 +1,7 @@
 // The board's power: what its parts draw, what its supplies give, and which processors work. Pure, like board.ts.
 import type * as boardTypes from './board';
 import { deviceSpec, findDevices, isServer, specOfDevice } from './board';
+import { partsOf } from './parts';
 import type * as specsTypes from './specs';
 import { BOARD_TIERS, CASE_TIERS, cardLeads } from './specs';
 
@@ -36,8 +37,8 @@ export interface Supply {
 
 /** Every supply that is fitted, burnt ones too, in the order of their bays. */
 export const installedSupplies = (board: boardTypes.Board): Supply[] =>
-  findDevices(board, 'psu')
-    .toSorted((a, b) => a.slot.localeCompare(b.slot))
+  partsOf(board)
+    .inSlotOrder('psu')
     .map((dev) => ({ dev, spec: specOfDevice(dev, 'psu') }));
 
 /** The supply of a PC; of a server, the first one. */
@@ -58,9 +59,9 @@ export const pcieLeadsHave = (board: boardTypes.Board): number =>
 
 /** The processors that work, in the order of their sockets. A PC has one socket; a server runs with one of its two. The machine is built from this list (`apply.ts`). */
 export const workingCpus = (board: boardTypes.Board): boardTypes.InstalledDevice[] =>
-  findDevices(board, 'cpu')
-    .filter((d) => d.burnt !== true)
-    .toSorted((a, b) => a.slot.localeCompare(b.slot));
+  partsOf(board)
+    .inSlotOrder('cpu')
+    .filter((d) => d.burnt !== true);
 
 /** Is this the cooler of this processor? A PC has one cooler, a server's socket has a heatsink of its own. */
 export const cooledBy = (

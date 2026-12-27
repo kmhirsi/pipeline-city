@@ -5,7 +5,7 @@ import type * as enginesTypes from '../../cpu/sim/engines';
 import { DRIVE_BAYS, GPU_PORTS, KERNEL_SECONDARY, NPU_PORTS, STORAGE_PORTS } from '@/core/sim/memmap';
 import type { Machine, MachineConfig } from '@/core/sim/machine';
 import type { Rate } from '@/core/sim/hw/clock';
-import { findDevices, isServer, specOfDevice } from './board';
+import { findDevices, isServer, partsOf, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import { dramConfig } from './dramConfig';
 import { requireDefined } from './requireDefined';
@@ -24,12 +24,22 @@ export function clockToRate(clock: number): Rate {
 
 function working(
   board: boardTypes.Board,
-  kind: 'cpu' | 'ram' | 'display' | 'storage' | 'gpu' | 'npu' | 'tpm' | 'helper',
+  kind: 'cpu' | 'ram' | 'display' | 'tpm' | 'helper',
 ): boardTypes.InstalledDevice[] {
   if (kind === 'cpu') {
     return socketCpus(board);
   }
   return findDevices(board, kind).filter((d) => d.burnt !== true);
+}
+
+/** The working part of a kind in one slot. */
+function workingAt(
+  board: boardTypes.Board,
+  slot: string,
+  kind: 'storage' | 'gpu' | 'npu',
+): boardTypes.InstalledDevice | undefined {
+  const part = partsOf(board).at(slot);
+  return part?.spec.kind === kind && part.dev.burnt !== true ? part.dev : undefined;
 }
 
 /** Effective clock: the thermal model's value if given, else the requested clock. */
@@ -64,7 +74,7 @@ function driveRates(board: boardTypes.Board, machine: Machine, thermal?: Thermal
     if (!machine.clock.hasDomain(slot)) {
       continue;
     }
-    const d = working(board, 'storage').find((x) => x.slot === slot);
+    const d = workingAt(board, slot, 'storage');
     machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) : 0));
   }
 }
@@ -97,7 +107,7 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
     if (!machine.clock.hasDomain(port)) {
       continue;
     }
-    const d = working(board, 'npu').find((x) => x.slot === `pcie${k}`);
+    const d = workingAt(board, `pcie${k}`, 'npu');
     machine.clock.setRate(port, clockToRate(d ? clockOf(d, thermal) * CARD_CYCLES : 0));
   }
   // The TPM runs on one fixed slow clock while a module is installed (no overclock).
@@ -115,7 +125,7 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
     if (!machine.clock.hasDomain(slot)) {
       continue;
     }
-    const d = working(board, 'gpu').find((x) => x.slot === slot);
+    const d = workingAt(board, slot, 'gpu');
     machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) * CARD_CYCLES : 0));
   }
 }
