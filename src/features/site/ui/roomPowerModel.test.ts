@@ -138,7 +138,7 @@ describe('a battery supply', () => {
     const quiet = withBattery(battery());
     expect([model.trouble(quiet), model.alertsOf(quiet)]).toStrictEqual([null, []]);
     const carries = withBattery(battery({ mode: 'battery' }));
-    expect(model.trouble(carries)?.word).toBe('40m 00s left');
+    expect(model.trouble(carries)?.word).toBe('Battery 40m 00s');
     expect(model.alertsOf(carries)[0]?.text).toContain('carries 400 W');
     const low = withBattery(battery({ mode: 'battery', leftIn: 60 }));
     expect(model.alertsOf(low)[0]?.text).toContain('nearly empty');

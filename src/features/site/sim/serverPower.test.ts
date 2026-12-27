@@ -151,6 +151,15 @@ describe('the battery supply of a rack', () => {
   });
 });
 
+describe('a server at rest', () => {
+  it('takes 100 W and more: its board, its fans and its supplies never rest', () => {
+    const g = rack('half');
+    ticks(g, 300);
+    expect(g.wallW).toBeGreaterThan(100);
+    expect(g.wallW).toBeLessThan(150);
+  });
+});
+
 describe('the air of the room', () => {
   it('is what a server takes in at its front', () => {
     const g = rack('half');

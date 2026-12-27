@@ -7,6 +7,16 @@ import { LoadList } from './LoadList';
 import { fmtWatts } from './roomWords';
 import { Watts } from './Watts';
 
+/** From here on the exact time says nothing. */
+const LONG_TICKS = 3 * 3600;
+
+function lasts(ticks: number | null): string {
+  if (ticks === null) {
+    return 'nothing to carry';
+  }
+  return ticks > LONG_TICKS ? 'carries this load for hours' : `carries this load ${fmtTicks(ticks)}`;
+}
+
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
 
 export function BatteryCard({ b }: { b: SnapBattery }): JSX.Element {
@@ -29,7 +39,7 @@ export function BatteryCard({ b }: { b: SnapBattery }): JSX.Element {
           <i style={{ width: percent(b.charge) }} />
         </i>
         <span>{percent(b.charge)} full</span>
-        <span>{b.leftIn === null ? 'nothing to carry' : `carries this load ${fmtTicks(b.leftIn)}`}</span>
+        <span>{lasts(b.leftIn)}</span>
         <span>{fmtWatts(b.maxW)} at the most</span>
         {b.health < 0.995 && <span>cells hold {percent(b.health)} of new</span>}
       </div>

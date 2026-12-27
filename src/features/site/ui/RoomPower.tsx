@@ -35,18 +35,26 @@ function listenEscape(): () => void {
 }
 
 function Page({ site }: { site: Site }): JSX.Element {
+  const { circuits, batteries, cut } = site.power;
   return (
     <div class="k-win-body rp-body">
       <div class="rp-col">
-        {site.power.circuits.map((c) => (
-          <CircuitCard key={c.id} c={c} cut={site.power.cut} />
-        ))}
-        {site.power.batteries.map((b) => (
+        {circuits
+          .filter((c) => c.owned)
+          .map((c) => (
+            <CircuitCard key={c.id} c={c} cut={cut} />
+          ))}
+        {batteries.map((b) => (
           <BatteryCard key={b.rack} b={b} />
         ))}
       </div>
       <div class="rp-col">
-        <AirCard climate={site.climate} wall={site.power.circuits.some((c) => c.id === 'rack' && c.owned)} />
+        <AirCard climate={site.climate} wall={circuits.some((c) => c.id === 'rack' && c.owned)} />
+        {circuits
+          .filter((c) => !c.owned)
+          .map((c) => (
+            <CircuitCard key={c.id} c={c} cut={cut} />
+          ))}
         <BillLine />
       </div>
     </div>

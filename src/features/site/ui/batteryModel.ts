@@ -42,12 +42,15 @@ export function batteryState(b: SnapBattery): words.State {
   return lineState(b);
 }
 
+/** The word in the top bar, which does not say what it is about. */
+const shortWord = (b: SnapBattery): string =>
+  b.mode === 'off' ? 'Battery dark' : `Battery ${fmtTicks(b.leftIn ?? 0)}`;
+
 /** The worst of the battery supplies, for the top bar: only what cannot wait. */
-export const batteryTrouble = (batteries: readonly SnapBattery[]): words.State | null =>
-  batteries
-    .filter((b) => b.loads.length > 0)
-    .map((b) => batteryState(b))
-    .find((s) => s.tone === 'bad') ?? null;
+export function batteryTrouble(batteries: readonly SnapBattery[]): words.State | null {
+  const dark = batteries.find((b) => b.loads.length > 0 && batteryState(b).tone === 'bad');
+  return dark ? { ...batteryState(dark), word: shortWord(dark) } : null;
+}
 
 export function batteryAlerts(b: SnapBattery): words.Alert[] {
   if (b.loads.length === 0) {

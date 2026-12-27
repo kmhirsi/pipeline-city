@@ -242,7 +242,7 @@ With one machine nothing on the screen speaks of machines. From the second one (
 
 ## Room power (`features/site/ui`, `src/features/site/SITE.md`)
 
-A centre window for the whole room: a card for each circuit, the air and its conditioner, the bill in one line. The Machine drawer's Power tab has it in short (`RoomBrief.tsx`). While something is wrong the Power read-out of the top bar says it in a word (`roomTrouble`) and opens the window; else it opens the drawer. A notice of the room is a toast with `room: true` ("Show it" opens the window), and one stands for all machines.
+A centre window for the whole room: a card for each circuit and each battery supply, the air and its conditioner, the bill in one line. The Machine drawer's Power tab has it in short (`RoomBrief.tsx`). While something is wrong the Power read-out of the top bar says it in a word (`roomTrouble`) and opens the window; else it opens the drawer. A notice of the room is a toast with `room: true` ("Show it" opens the window), and one stands for all machines.
 
 ## Alert marks (`features/board/ui/alerts`, `status.css`)
 

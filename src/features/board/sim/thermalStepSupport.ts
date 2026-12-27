@@ -3,7 +3,8 @@ import { deviceSpec, fanHost, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import type * as specsTypes from './specs';
 import type * as airflowTypes from './airflow';
-import type { Supply } from './boardPower';
+import { boardOwnW } from './boardPower';
+import type * as boardPowerTypes from './boardPower';
 import type { ServerAir } from './serverAir';
 import { currentDemand, efficiency, lossW, loadRatio, ramDemand } from './vrm';
 import { THROTTLE_MIN, TRIP_RATIO, clockPowerW, isCard } from './thermalCore';
@@ -111,7 +112,7 @@ type OwnDraw = (d: boardTypes.InstalledDevice) => number | undefined;
 
 /** A server's air drives its fans, and each supply that works takes a little for itself. */
 export const serverDraw =
-  (air: ServerAir, supplies: readonly Supply[]): OwnDraw =>
+  (air: ServerAir, supplies: readonly boardPowerTypes.Supply[]): OwnDraw =>
   (d) => {
     const spec = deviceSpec(d);
     if (spec.kind === 'fan') {
@@ -249,7 +250,8 @@ export function psuDraw(input: {
   ramAt: (f: number) => VrmNow;
   powerOf: PowerOf;
 }): { psuFactor: number; nowTripped: boolean; effLive: boolean; vrmNow: VrmNow; ramNow: VrmNow; drawn: number } {
-  let total = input.vrmAt(1).loss + input.ramAt(1).loss;
+  const own = input.live ? boardOwnW(input.board) : 0;
+  let total = own + input.vrmAt(1).loss + input.ramAt(1).loss;
   for (const d of input.board.devices) {
     total += input.powerOf(d, 1).w;
   }
@@ -270,7 +272,7 @@ export function psuDraw(input: {
     effLive,
     vrmNow,
     ramNow,
-    drawn: effLive ? vrmNow.loss + ramNow.loss : 0,
+    drawn: effLive ? own + vrmNow.loss + ramNow.loss : 0,
   };
 }
 
