@@ -55,14 +55,14 @@ async function hang(c: Core, model: AirModel | null): Promise<void> {
 }
 
 /** The words of its inside, over the picture. */
-function label({ stage, held: { aircon: a } }: World, t: number): void {
+function label({ stage, held: { aircon: a } }: World): void {
   const tags = a.unit?.tags() ?? [];
   if (tags.length === 0) {
     a.tags?.show(false);
     return;
   }
   a.tags ??= new AirTags3D();
-  a.tags.set(tags, t);
+  a.tags.set(tags);
   a.tags.show(true);
   const { left, top, width, height } = stage.canvas.getBoundingClientRect();
   a.tags.frame(stage.camera, { left, top, width, height, minTop: viewInset.peek().top });
@@ -112,7 +112,7 @@ export function airconStep(w: World, t: number): void {
   unit.set(lookOf(climate));
   const moves = unit.frame(dt);
   unit.see({ cam: stage.camera, H: stage.H, overlay: airflowLens.peek(), full: held.racks.full !== null });
-  label(w, t);
+  label(w);
   if (moves) {
     stage.demand.ask();
   }

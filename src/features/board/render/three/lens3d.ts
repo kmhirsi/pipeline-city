@@ -34,7 +34,7 @@ export class Lens3D {
 
   /** `dom`: the canvas the scene draws on (the words of the lenses are pinned over it). */
   constructor(scene: Object3D, dom: HTMLElement | null = null) {
-    this.air = new AirView3D(scene, dom);
+    this.air = new AirView3D(scene);
     this.power = new PowerView3D(scene, dom);
     this.net = new NetView3D(scene, dom);
   }
@@ -50,7 +50,7 @@ export class Lens3D {
   /** Per frame (after the camera): draw the lens that is on, or hide all. */
   frame({ cam, H, s, dt, dpr, machine = null, room, aside }: LensFrame): void {
     if (airflowLens.peek() && s && machine) {
-      this.air.frame(cam, H * dpr, { snap: s, machine, dt, aside });
+      this.air.frame(cam, H * dpr, { snap: s, machine, dt });
     } else {
       this.air.hide();
     }

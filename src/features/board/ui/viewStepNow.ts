@@ -3,7 +3,7 @@ import { computed } from '@preact/signals';
 import { viewInset } from '@/app/hover';
 import { cameraRev } from '@/app/interaction';
 import { anchorOf, atRoom, hasTarget } from '../render/board';
-import { atRack, shareInside, stepAt } from './viewStep';
+import { atRack, coverOf, shareInside, stepAt } from './viewStep';
 
 type Step = ReturnType<typeof stepAt>;
 
@@ -33,12 +33,12 @@ export const viewStep = computed<Step | null>(() => {
   return stepNow();
 });
 
-/** The share of the free area that the part of a rack in sight fills. */
-function rackShare(id: string): number {
+/** The share of the free area that the part of an object in sight fills: by its longer side (`shareInside`), or its whole face (`coverOf`). */
+function inSight(id: string, by: typeof shareInside): number {
   const b = anchorOf(id),
     { left, right, top, bottom } = viewInset.value;
   return b?.visible === true
-    ? shareInside(b, {
+    ? by(b, {
         x: left,
         y: top,
         w: globalThis.innerWidth - left - right,
@@ -46,6 +46,10 @@ function rackShare(id: string): number {
       })
     : 0;
 }
+
+/** (on a phone the case and the rack under the desk are as wide as the picture: the one that shows more of itself wins) */
+const rackShare = (id: string): number =>
+  inSight(id, coverOf) > inSight('case', coverOf) ? inSight(id, shareInside) : 0;
 
 const RACKS = ['rack.half', 'rack.full'];
 

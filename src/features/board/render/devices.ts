@@ -268,14 +268,6 @@ export const sinkFanRect = (kind: 'vrm-sink' | 'ram-sink'): layout.Rect =>
 // (the cooler and the AIO's radiator are in cooler.ts; the sinks and the boxed PSU are in sinkArt.ts and psuBoxArt.ts)
 
 // ---------------------------------------------------------------- PSU (below the board)
-/** The PSU fan seen edge-on: a slab in the unit's bottom face (it draws air up from under the case). */
-export const psuFanRect = (): layout.Rect => ({
-  x: layout.PSU_UNIT.x + 300,
-  y: layout.PSU_UNIT.y + layout.PSU_UNIT.h - 190,
-  w: 2 * layout.PSU_FAN.r,
-  h: 110,
-});
-
 // ---------------------------------------------------------------- cables (PSU to board, board to monitor)
 export const ACCENT = (T: Theme, k: routes.Cable['kind']): string => {
   if (k === 'atx') {

@@ -8,7 +8,7 @@ import type * as types from './types';
 type HeatPart = types.HeatPart;
 
 /** A part this near to its limit (°C) is worth a word. */
-export const NEAR_C = 10;
+const NEAR_C = 10;
 /** The kinds with a limit, in the order of the tags. */
 const KINDS: readonly (specs.DeviceKind & types.HeatKind)[] = [
   'cpu',
