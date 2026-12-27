@@ -18,9 +18,9 @@ export function tickBusiness(biz: Business): void {
     biz.running = g;
     g.machineTick();
   }
+  first.netTick();
   for (const g of machines) {
     biz.running = g;
-    g.netTick();
     g.syncRates(true);
   }
   biz.running = null;

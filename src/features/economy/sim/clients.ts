@@ -130,10 +130,16 @@ export function runnable(this: Game, k: Key, have = this.caps()): boolean {
   return levelsSim.needsMet(k.needs, have).ok;
 }
 
-/** Whether a machine of the business can run each waiting job: what every one of them can offer is read once, for a whole list of keys. */
-function runnableHere(g: Game): (k: Key) => boolean {
-  const have = g.biz.machines.map((m) => m.caps());
-  return (k) => have.some((offer) => g.runnable(k, offer));
+/**
+ * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the one its port leads to. What every machine can do
+ * is read once, for a whole list of keys.
+ */
+function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Key) => boolean } {
+  const can = new Map(g.biz.machines.map((m) => [m, m.caps()]));
+  return {
+    key: (k) => [...can.values()].some((have) => g.runnable(k, have)),
+    offer: (k) => g.runnable(k, can.get(g.biz.serverFor(k.cls))),
+  };
 }
 
 /** The client takes back a job no machine can run once its deadline passes: a give-up in the turnaround average. */
@@ -146,10 +152,11 @@ export function expireKeys(this: Game): void {
   for (const k of this.tray.waiting().filter((x) => x.retired && this.baseTick >= x.deadline)) {
     this.tray.take(k.id);
   }
-  for (const k of [...this.tray.waiting(), ...this.offersQ.waiting()]) {
-    if (this.baseTick < k.deadline || canRun(k)) {
-      continue;
-    }
+  const stuck = [
+    ...this.tray.waiting().filter((k) => this.baseTick >= k.deadline && !canRun.key(k)),
+    ...this.offersQ.waiting().filter((k) => this.baseTick >= k.deadline && !canRun.offer(k)),
+  ];
+  for (const k of stuck) {
     this.tray.take(k.id);
     this.offersQ.take(k.id);
     this.expired++;
@@ -202,8 +209,8 @@ export function serviceTurnaround(this: Game): number {
   const canRun = runnableHere(this);
   // Retired USB keys (docs/NETWORK.md "Retired keys") are left out too: the client went online.
   const waiting = [
-    ...this.tray.waiting().filter((k) => !k.retired && canRun(k)),
-    ...this.offersQ.waiting().filter((k) => canRun(k)),
+    ...this.tray.waiting().filter((k) => !k.retired && canRun.key(k)),
+    ...this.offersQ.waiting().filter((k) => canRun.offer(k)),
     ...this.biz.machines.flatMap((m) => [
       ...m.downloads.map((t) => t.key),
       ...m.rx,

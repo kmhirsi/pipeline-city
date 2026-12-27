@@ -128,6 +128,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setSpoolDrive: (g, msg) => refusable(g, 'setSpoolDrive', g.setSpoolDrive(msg.deviceId, msg.on)),
   acceptContract: (g, msg) => refusable(g, 'acceptContract', g.acceptContract(msg.offerId, msg.deviceId)),
   ignoreContract: (g, msg) => refusable(g, 'ignoreContract', g.ignoreContract(msg.offerId)),
+  setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
   powerCycle: (g) => {
     g.powerCycle();
     return [viewMessage(g.biz)];

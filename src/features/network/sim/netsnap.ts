@@ -1,6 +1,7 @@
 // Game feature: the network snapshot (docs/NETWORK.md).
 // Methods mixed into `Game` (see game.ts). Re-exported from network.ts.
 
+import { lineShare } from './line';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob, Transfer } from '@/worker/game/internal';
 import type { Flow } from './transport';
@@ -11,8 +12,8 @@ export function transferSnaps(this: Game): TransferSnap[] {
   const add = (t: Transfer, dir: 'down' | 'up'): void => {
     const rate =
       (dir === 'down'
-        ? this.link.bw.downMbps / Math.max(1, this.downloads.filter((x) => x.flow?.sending ?? true).length)
-        : this.link.bw.upMbps / Math.max(1, this.activeUploads().length)) / 8;
+        ? lineShare(this, 'down') / Math.max(1, this.downloads.filter((x) => x.flow?.sending ?? true).length)
+        : lineShare(this, 'up') / Math.max(1, this.activeUploads().length)) / 8;
     out.push({
       jobId: t.key.id,
       label: `#${String(t.key.jobNo).padStart(2, '0')} ${t.key.type}`,

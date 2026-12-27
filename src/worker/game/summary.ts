@@ -2,6 +2,7 @@
 // method (see game.ts). What it reads (`recentPay`, `loadAvg`) is a meter of this session: not saved, and it changes nothing in the game.
 
 import { deviceSpec } from '../../features/board/sim';
+import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import type { Game } from './game';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
@@ -70,6 +71,7 @@ export function machineSummary(this: Game): MachineSummary {
     incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),
     load: this.loadAvg,
     wallW: this.wallW,
+    clients: CLIENT_PORTS.filter((p) => this.biz.serverFor(p.classes[0] ?? '') === this).map((p) => p.id),
     warnings: warningsOf(this),
   };
 }

@@ -3,6 +3,7 @@
 
 import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
+import type { ClientType } from '../features/network/sim/ports';
 import type { CrashReport } from './crash';
 
 export type { MachineSummary, Snapshot } from './game/game';
@@ -62,6 +63,8 @@ type Command =
   /** Accept a cloud-storage contract offer (docs/JOBS.md "Contracts"); `deviceId` picks the drive, else the slowest that qualifies. Ignoring just removes the offer. */
   | { type: 'acceptContract'; offerId: number; deviceId?: string | undefined }
   | { type: 'ignoreContract'; offerId: number }
+  /** The router's port table: clients of this type go to the machine the message names. */
+  | { type: 'setPort'; client: ClientType }
   | { type: 'requestSave' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }

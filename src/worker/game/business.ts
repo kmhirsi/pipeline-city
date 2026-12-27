@@ -8,6 +8,7 @@ import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
 import type { RepParts } from '../../features/economy/sim/repCause';
+import { clientTypeOf } from '../../features/network/sim/ports';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { must } from '../../core/sim/must';
 import type { Prng } from '../../core/sim/prng';
@@ -106,6 +107,11 @@ export class Business {
   /** The machine with this id (the first one without an id), or undefined. */
   machine(id = 1): Game | undefined {
     return this.machines.find((g) => g.id === id);
+  }
+
+  /** The machine that gets the network jobs of this class: the router's port table decides, and a port nobody set goes to the first machine. */
+  serverFor(cls: string): Game {
+    return this.machine(this.room.ports[clientTypeOf(cls)]) ?? this.first;
   }
 
   /** The machine the page shows. */

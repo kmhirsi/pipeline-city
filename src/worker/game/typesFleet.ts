@@ -1,5 +1,6 @@
 // The shapes of the machines of a business: what one is, and the short account of it that the page gets while another machine is in view.
 
+import type { ClientType } from '../../features/network/sim/ports';
 import type { Phase } from './types';
 
 /** A desktop PC stands on the desk, a server in the rack. */
@@ -28,5 +29,7 @@ export interface MachineSummary extends MachineInfo {
   load: number;
   /** What it takes from the wall now (W). */
   wallW: number;
+  /** The types of client the router's port table sends here. */
+  clients: ClientType[];
   warnings: MachineWarning[];
 }

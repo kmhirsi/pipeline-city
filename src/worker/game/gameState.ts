@@ -39,8 +39,6 @@ export class GameState {
   lan: string | null = null;
   /** Where the video cable's PC end is plugged: "board" (the rear HDMI port) or the slot of a GPU card ("pcie1"). */
   video = 'board';
-  /** The link was usable at the end of the last tick (a transition into it retires the USB keys). Not saved. */
-  linkWasUsable = false;
   downloads: gameInternal.Transfer[] = [];
   /** Finished downloads in the NIC rx window (RAM) waiting to be written to the spool. */
   rx: gameInternal.Key[] = [];
