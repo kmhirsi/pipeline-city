@@ -11,9 +11,25 @@ export const JACK = { w: 16 * MM, h: 13.5 * MM, d: 22 * MM };
  * block on it 2.4 mm more: `h` is the whole of it. The cage's pins stand where an RJ45 jack's would, centred under it (`pinShift`), and the copper is the same four-lane bus.
  */
 export const CAGE = { w: 18.95 * MM, h: 12.4 * MM, d: 22 * MM };
-/** A card's port: its box on the PCB (across the bracket, off the PCB's top face, deep): the RJ45 jack's, or the 40G card's QSFP+ cage. */
-export const jackOf = (visual: string): { w: number; h: number; d: number } => (visual === 'nic-40g' ? CAGE : JACK);
-/** How far a port's pin frame stands in from the port's edge (layout units): the RJ45 jack's pins are 16 mm across, a wider cage centres them. */
+/** An SFP+ cage of a server's card: a single lane, so it is narrower than an RJ45 jack; as deep and as high as the QSFP+ cage. */
+const SFP_CAGE = { w: 15 * MM, h: CAGE.h, d: CAGE.d };
+/** What a card's ports take: a QSFP+ module of four lanes, or an SFP+ module of one. A card that is not here has RJ45 jacks. */
+const FORMS: Record<string, 'qsfp' | 'sfp'> = {
+  'nic-40g': 'qsfp',
+  'nic-server-10g': 'sfp',
+  'nic-server-25g': 'sfp',
+  'nic-server-100g': 'qsfp',
+};
+export const cageForm = (visual: string): 'qsfp' | 'sfp' | undefined => FORMS[visual];
+/** A card's port: its box on the PCB (across the bracket, off the PCB's top face, deep): the RJ45 jack's, or its cage's. */
+export const jackOf = (visual: string): { w: number; h: number; d: number } => {
+  const form = cageForm(visual);
+  if (form === undefined) {
+    return JACK;
+  }
+  return form === 'sfp' ? SFP_CAGE : CAGE;
+};
+/** How far a port's pin frame stands in from the port's edge (layout units): the RJ45 jack's pins are 16 mm across, a cage of another width centres them. */
 export const pinShift = (visual: string): number => (jackOf(visual).w - JACK.w) / 2;
 /** The jacks' front: past the bracket's face, through the case's rear wall, the mouths just in from its outer face (where the LAN plug goes in). */
 export const JACK_X = NIC_BRACKET_X - 150;
@@ -22,11 +38,18 @@ export const JACK_X = NIC_BRACKET_X - 150;
  * the card in the slot north of it (a GPU's shroud, an AI card's blower), so no cooler stands over them (`fit.test.ts`).
  */
 export const COOLER_FROM = JACK_X + JACK.d + 14 - BD_X;
-/** A card's jacks (two cages on the 40G card), as their slot-side edges, lying. */
+/** A card's jacks (a card with cages has two), as their slot-side edges, lying. */
 export const jacksOf = (visual: string, y0: number): number[] =>
-  (visual === 'nic-40g' ? [0, 1] : [0]).map((k) => y0 + 120 + k * (jackOf(visual).w + 30));
+  (cageForm(visual) ? [0, 1] : [0]).map((k) => y0 + 120 + k * (jackOf(visual).w + 30));
 /** A NIC's link width: x1, x4 or x8 (a GPU's and an AI card's are x16). */
-export const NIC_LANES: Record<string, number> = { 'nic-gbe': 1, 'nic-10g': 4, 'nic-40g': 8 };
+export const NIC_LANES: Record<string, number> = {
+  'nic-gbe': 1,
+  'nic-10g': 4,
+  'nic-40g': 8,
+  'nic-server-10g': 4,
+  'nic-server-25g': 8,
+  'nic-server-100g': 8,
+};
 
 /**
  * Sizes in layout units (23 a mm): a signal's width (0.17 mm), a power stub's and a regulator's switching run, the clearance between nets

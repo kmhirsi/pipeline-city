@@ -3,7 +3,8 @@
 import { useEffect } from 'preact/hooks';
 import type { Snapshot } from '@/worker/game/game';
 import { closeShop, shopFocus } from '@/core/ui/state';
-import { kindOf } from './picker';
+import { kindOf, sideOfPart } from './picker';
+import type * as pickerTypes from './picker';
 import type * as shopData from './shopdata';
 
 export function useShopFocus(opts: {
@@ -14,13 +15,24 @@ export function useShopFocus(opts: {
   setKind: (k: shopData.ShopKind | null) => void;
   setPicked: (id: string | null) => void;
   setView3d: (v: boolean) => void;
+  setSide: (side: pickerTypes.ShopSide | null) => void;
 }): void {
-  const { open, focus, s, all, setKind, setPicked, setView3d } = opts;
+  const { open, focus, s, all, setKind, setPicked, setView3d, setSide } = opts;
+  useEffect(() => {
+    // (each visit begins with the parts of the machine in view)
+    if (!open) {
+      setSide(null);
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the setter keeps its meaning
+  }, [open]);
   useEffect(() => {
     if (!open || focus === null || focus === '') {
       return;
     }
     const k = kindOf(focus, s);
+    if (!all.some((x) => x.items.some((i) => i.specId === focus))) {
+      setSide(sideOfPart(focus));
+    }
     setKind(all.find((x) => x.kind === k)?.kind ?? null);
     setPicked(focus);
     setView3d(true);

@@ -1,8 +1,9 @@
+/* oxlint-disable import/max-dependencies -- the PC's fan in a carrier, with its wall */
 // The wall of five fans in a server (docs/render/rack.md "Inside a server"). A module is the PC's own fan (`fans3d.ts`) in a carrier with a handle and a plug,
 // so that a hand changes it while the server runs. New: the carrier, its handle, the wall it stands in.
-import { Group } from 'three';
+import { Group, Mesh, TorusGeometry } from 'three';
 import type * as threeTypes from 'three';
-import { SEG, rounded, tube } from '@/core/render/three/geometry';
+import { SEG, place, rounded, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { fanPart } from '../fans3d';
 import { mould } from './copies';
@@ -13,12 +14,14 @@ import { partOf } from './moving';
 import type * as movingTypes from './moving';
 import { DEPTHS, FANS, SERVER, mm } from './plan';
 import { FAN_X, MODULE } from './serverplan';
+import { fanForm } from './tiers';
 
 /** A fan module, and what turns in it. */
 interface FanModule extends movingTypes.Part {
   /** Where its lamp is, on its top: the lamp looks up. */
   lamp: threeTypes.Object3D;
-  rotor: Group;
+  /** One, or two: the second stands behind the first and turns the other way. */
+  rotors: readonly threeTypes.Object3D[];
 }
 
 /** The plug of a module, off its middle (mm): at its rear lower corner. */
@@ -72,17 +75,69 @@ function handle(L: kitTypes.Looks): Group {
   g.add(settled(new Group().add(bar)));
   return g;
 }
-/** What the five modules share, round the foot of a module's middle: the fan in its carrier, what turns in it, the handle's bar. */
-const moduleParts = mould((L: kitTypes.Looks) => {
+/** One of the PC's fans, `depth` mm deep, its middle `z` mm off the module's: its still parts go to `body`, what turns in it is given back. `back`: its blades lean the other way. */
+function rotorOf(body: Group, o: { tier: 0 | 1; depth: number; z: number; back: boolean }): threeTypes.Object3D {
+  const turning = new Group(),
+    { root: fan, spin } = fanPart({ size: 40, tier: o.tier }, mm(FANS.size), { depth: mm(o.depth), level: 1 });
+  for (const g of [fan, turning]) {
+    g.position.set(0, mm(MODULE.y), mm(o.z));
+  }
+  turning.add(spin.rotor);
+  if (o.back) {
+    spin.rotor.scale.x *= -1;
+  }
+  body.add(fan);
+  return settled(turning);
+}
+
+/** The wire guard over the face the air goes in at: rings on a cross. */
+function guard(g: Group, L: kitTypes.Looks): void {
+  const z = MODULE.d / 2 + 0.5,
+    r = FANS.size / 2 - 2;
+  for (const at of [0.3, 0.53, 0.76, 0.99]) {
+    const shape = new TorusGeometry(mm(r * at), mm(0.55), 4, SEG.drum),
+      ring = place(new Mesh(shape, L.bright));
+    ring.position.set(0, mm(MODULE.y), mm(z));
+    g.add(ring);
+  }
+  g.add(
+    block({ x: [-r, r], y: [MODULE.y - 0.6, MODULE.y + 0.6], z: [z - 0.5, z + 0.4] }, L.bright),
+    block({ x: [-0.6, 0.6], y: [MODULE.y - r, MODULE.y + r], z: [z - 0.5, z + 0.4] }, L.bright),
+  );
+}
+
+/** The fans in a module: one, or two of half its depth that turn against each other, with a bright collar over the seam between their frames. */
+function fansOf(body: Group, L: kitTypes.Looks, form: ReturnType<typeof fanForm>): threeTypes.Object3D[] {
+  const { tier, twin } = form,
+    { d } = MODULE;
+  if (form.guard) {
+    guard(body, L);
+  }
+  if (!twin) {
+    return [rotorOf(body, { tier, depth: d, z: 0, back: false })];
+  }
+  const half = d / 2 - 1.6,
+    s = FANS.size / 2 + 0.8,
+    z = [-2.2, 2.2] as const;
+  for (const e of [-s, s - 1.6]) {
+    body.add(
+      block({ x: [-s, s], y: [MODULE.y + e, MODULE.y + e + 1.6], z }, L.bright),
+      block({ x: [e, e + 1.6], y: [MODULE.y - s, MODULE.y + s], z }, L.bright),
+    );
+  }
+  return [
+    rotorOf(body, { tier, depth: half, z: d / 4 + 0.3, back: false }),
+    rotorOf(body, { tier, depth: half, z: -d / 4 - 0.3, back: true }),
+  ];
+}
+
+/** What the modules of one tier share, round the foot of a module's middle: the fan in its carrier, what turns in it, the handle's bar. */
+const moduleParts = mould((L, visual) => {
   const body = new Group(),
-    rotor = new Group(),
+    turning = fansOf(body, L, fanForm(visual)),
     shell = mat(0x22_24_29, { roughness: 0.6 }),
-    { root: fan, spin } = fanPart({ size: 40, tier: 1 }, mm(FANS.size), { depth: mm(MODULE.d), level: 1 }),
     s = FANS.size / 2,
     d = MODULE.d / 2;
-  fan.position.y = mm(MODULE.y);
-  rotor.add(spin.rotor);
-  body.add(fan);
   // the carrier: two rails down its sides, the ears of the handle, the plug at the foot
   for (const x of [-s - 0.9, s - 0.3]) {
     body.add(block({ x: [x, x + 1.2], y: [MODULE.y - s, MODULE.y + s - 4], z: [-6, 6] }, shell));
@@ -100,23 +155,25 @@ const moduleParts = mould((L: kitTypes.Looks) => {
     // the lamp's dark frame
     block({ x: [LAMP.x - 3, LAMP.x + 3], y: [LAMP.y - 0.8, LAMP.y], z: [LAMP.z - 3, LAMP.z + 3] }, L.plastic, 0.3),
   );
-  return { body: settled(body), rotor: settled(rotor), bar: handle(L) };
+  return { body: settled(body), turning, bar: handle(L) };
 });
 
-/** The fan module `k`, in the server's frame. */
-export function fanModule(k: number, L: kitTypes.Looks): FanModule {
+/** The fan module `k`, in the server's frame; `visual`: which tier (`tiers.ts`). */
+export function fanModule(k: number, L: kitTypes.Looks, visual?: string): FanModule {
   const root = new Group(),
     lamp = new Group(),
-    shared = moduleParts(L),
-    [body, rotor, bar] = [shared.body.clone(), shared.rotor.clone(), shared.bar.clone()];
+    shared = moduleParts(L, visual),
+    [body, bar] = [shared.body.clone(), shared.bar.clone()],
+    rotors = shared.turning.map((r) => r.clone());
   root.name = `server fan ${k}`;
   root.position.set(mm(FAN_X[k] ?? 0), 0, mm(DEPTHS.fans));
-  rotor.position.y = mm(MODULE.y);
-  // (now that it is one mesh: a merge leaves what spins as it is)
-  rotor.userData['spin'] = true;
+  for (const r of rotors) {
+    // (now that it is one mesh: a merge leaves what spins as it is)
+    r.userData['spin'] = true;
+  }
   lamp.position.set(mm(LAMP.x), mm(LAMP.y), mm(LAMP.z));
   lamp.rotation.x = -Math.PI / 2;
-  root.add(body, rotor, bar, lamp);
+  root.add(body, ...rotors, bar, lamp);
   const part = partOf(root, FAN, {
     anchors: [bar],
     place: (u) => {
@@ -125,5 +182,5 @@ export function fanModule(k: number, L: kitTypes.Looks): FanModule {
       root.position.y = mm(p.rise);
     },
   });
-  return { ...part, rotor, lamp };
+  return { ...part, rotors, lamp };
 }

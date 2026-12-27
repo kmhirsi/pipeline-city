@@ -13,6 +13,7 @@ import { decalMat } from '../pcbmask3d';
 import { TOP_Z, at, boardBox } from './boardkit';
 import { pasteMat } from './heatsink';
 import { mould } from './copies';
+import { FACE } from './etching';
 import { corners, settled } from './kit';
 import type * as kitTypes from './kit';
 import { PLATE, PROCESSOR, moveAt } from './moves';
@@ -130,8 +131,8 @@ export function loadPlate(k: number): movingTypes.Part {
   });
 }
 
-/** The heat spreader: a flange glued to the substrate, a plateau on it with the maker's etching, the paste. In a group of its own: it fades off the die. */
-function spreader(): Group {
+/** The heat spreader: a flange glued to the substrate, a plateau on it with the maker's etching, the paste. In a group of its own: it fades off the die. `etch`: a new one's, with no paste. */
+function spreader(etch: threeTypes.Material | null = null): Group {
   const lid = new Group(),
     nickel = mat(0xb9_ba_bf, { metalness: 0.78, roughness: 0.36, map: tiled(brushed(), 1, 1) }),
     body = new Group(),
@@ -141,11 +142,18 @@ function spreader(): Group {
     rectBox({ x: -mm(27), y: -mm(34), w: mm(54), h: mm(68) }, mm(0.9), mm(1.9), nickel),
     slab(plateau, mm(1.9), top, nickel, mm(0.4)),
   );
+  lid.name = 'server cpu lid';
+  lid.add(settled(body));
+  if (etch !== null) {
+    const { w, h } = FACE,
+      face = { x: -mm(w / 2), y: -mm(h / 2), w: mm(w), h: mm(h) };
+    lid.add(decal(face, top + 0.6, etch));
+    return lid;
+  }
   const mark = badgeTex('server-cpu', 512, 256, 'axiom', '#3a3e46', null, null, { h: 0.36 }),
     r = { x: -mm(14), y: mm(18.6), w: mm(28), h: mm(10) };
-  lid.add(settled(body), decal(r, top + 0.6, decalMat(mark, { rough: 0.5, metal: 0.4, cut: true })));
+  lid.add(decal(r, top + 0.6, decalMat(mark, { rough: 0.5, metal: 0.4, cut: true })));
   lid.add(decal({ x: -mm(20), y: -mm(28), w: mm(40), h: mm(46) }, top + 1.2, pasteMat()));
-  lid.name = 'server cpu lid';
   return lid;
 }
 
@@ -196,6 +204,11 @@ const packageParts = mould((L: kitTypes.Looks) => {
   body.add(frame, rectBox({ x: -mm(13), y: mm(long / 2 - 0.4), w: mm(26), h: mm(8) }, mm(0.3), mm(1.3), slide));
   return { rails: settled(rails), body: settled(body), lid: spreader() };
 });
+
+/** A new processor in its carrier, its middle on the origin, with this etching on its lid (`lidEtch`): as the shop shows it. */
+export function packaged(L: kitTypes.Looks, etch: threeTypes.Material): Group {
+  return new Group().add(packageParts(L).body.clone(), spreader(etch));
+}
 
 /** The processor of the socket `k`: the frame of rails, the carrier with the package in it. */
 export function processor(k: number, L: kitTypes.Looks): Processor {

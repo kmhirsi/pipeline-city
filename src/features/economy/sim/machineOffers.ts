@@ -65,7 +65,7 @@ export const RACK_OFFERS: readonly RackOffer[] = [
   {
     id: 'server1',
     name: 'Short server',
-    price: 80_000,
+    price: 110_000,
     rack: 'half',
     brings: { chassis: SHORT_CHASSIS },
     kit: SERVER_KIT,
@@ -85,7 +85,7 @@ export const RACK_OFFERS: readonly RackOffer[] = [
   {
     id: 'server2',
     name: 'Deep server',
-    price: 95_000,
+    price: 155_000,
     rack: 'full',
     brings: { chassis: DEEP_CHASSIS },
     kit: SERVER_KIT,

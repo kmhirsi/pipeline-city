@@ -1,6 +1,6 @@
 // A network card's sizes and its per-model data (nic3d.ts).
 import { MM } from './pcbkit3d';
-import { CAGE, JACK } from './niccopper';
+import { cageForm, JACK, jackOf } from './niccopper';
 import type * as niccopperTypes from './niccopper';
 import { QSFP } from './qsfp3d';
 
@@ -9,20 +9,24 @@ export const MOUTH = { w: 11.68 * MM, base: 2.3 * MM, main: 6.6 * MM, slotW: 6.2
 
 /**
  * The middle of a port's opening, lying: across it (y) and off the PCB (z, `Z` the PCB's top face the port stands on), for the port whose edge is at `y`. The RJ45 jack's mouth stands 2.3 mm
- * up; the 40G card's QSFP+ cage (`visual` `nic-40g`) has its mouth in the middle of its 10 mm.
+ * up; a cage (`visual` `nic-40g`, a server's cards) has its mouth in the middle of its 10 mm.
  */
 export const mouthAt = (y: number, Z: number, visual = ''): { y: number; z: number } =>
-  visual === 'nic-40g'
-    ? { y: y + CAGE.w / 2, z: Z + (QSFP.cage.h * MM) / 2 }
+  cageForm(visual)
+    ? { y: y + jackOf(visual).w / 2, z: Z + (QSFP.cage.h * MM) / 2 }
     : { y: y + JACK.w / 2, z: Z + MOUTH.base + MOUTH.main / 2 };
 
-/** A controller: its package's side (mm), its sink (0: none, as on a real gigabit card), the sink's and the push pins' finish, its marking. */
+/**
+ * A controller: its package's side (mm), its sink (0: none, as on a real gigabit card), the sink's and the push pins' finish, its marking. `top`: how far a server card's
+ * sink stands off the PCB (units), as it lies in the fan wall's air with room over it; `NIC_TOP` on a PC's card.
+ */
 export interface Ctrl {
   chip: number;
   sink: number;
   sinkHex: number;
   pinHex: number;
   mark: string[];
+  top?: number;
 }
 
 const GBE: Ctrl = { chip: 9, sink: 0, sinkHex: 0, pinHex: 0, mark: ['RL-N210', 'GBE Q9A2', '2241'] };
@@ -36,6 +40,39 @@ const CTRL = new Map<string, Ctrl>([
     'nic-40g',
     { chip: 25, sink: 45, sinkHex: 0x24_27_2d, pinHex: 0x1a_1c_20, mark: ['RL-N740', '40GBASE-R', 'B0 2251'] },
   ],
+  [
+    'nic-server-10g',
+    {
+      chip: 25,
+      sink: 40,
+      sinkHex: 0xb9_c0_c8,
+      pinHex: 0x1a_1c_20,
+      mark: ['RL-S510', '10GBASE-R', 'A0 2309'],
+      top: 6 * MM,
+    },
+  ],
+  [
+    'nic-server-25g',
+    {
+      chip: 25,
+      sink: 45,
+      sinkHex: 0x24_27_2d,
+      pinHex: 0x1a_1c_20,
+      mark: ['RL-S525', '25GBASE-R', 'A0 2322'],
+      top: 9 * MM,
+    },
+  ],
+  [
+    'nic-server-100g',
+    {
+      chip: 25,
+      sink: 45,
+      sinkHex: 0xc0_79_3a,
+      pinHex: 0x1a_1c_20,
+      mark: ['RL-S600', '100GBASE-R', 'A0 2340'],
+      top: 13 * MM,
+    },
+  ],
 ]);
 /** Each card's controller (an unknown card: the gigabit one). */
 export const ctrlOf = (visual: string): Ctrl => CTRL.get(visual) ?? GBE;
@@ -44,9 +81,24 @@ const SPEED = new Map([
   ['nic-gbe', '1G'],
   ['nic-10g', '10G'],
   ['nic-40g', '40G'],
+  ['nic-server-10g', '10G'],
+  ['nic-server-25g', '25G'],
+  ['nic-server-100g', '100G'],
 ]);
 /** Each card's speed, on its silkscreen. */
 export const speedOf = (visual: string): string => SPEED.get(visual) ?? '1G';
+
+const PORT_NAME = new Map([
+  ['nic-40g', 'QSFP+'],
+  ['nic-server-10g', 'SFP+'],
+  ['nic-server-25g', 'SFP28'],
+  ['nic-server-100g', 'QSFP28'],
+]);
+/** What the silkscreen says behind the port `k`: the cage's standard, or a jack's lights. */
+export const portMark = (visual: string, k: number): string => {
+  const name = PORT_NAME.get(visual);
+  return name === undefined ? `LAN${k + 1}  LNK ACT` : `${name} ${k + 1}`;
+};
 
 /** How far the tallest part on the top face stands off the PCB (the sink's top: a lid's 2.4 mm, a plate on it, the fins on that): the card in the next slot north has its cooler this close (`card3d.ts` `cardReach`). */
 export const NIC_TOP = 4.3 * MM;

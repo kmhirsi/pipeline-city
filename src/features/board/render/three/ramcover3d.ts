@@ -69,7 +69,7 @@ function plates(group: threeTypes.Group, p: Plates, s: ramboard3dTypes.StickPlan
   return ([-1, 1] as const).map((side) => {
     const map = plateFace({ ...face, flip: side < 0 }),
       capM = mat(0xff_ff_ff, { map, metalness: rung.metal, roughness: rung.rough });
-    const outline = spec.plateShape(p.top0, p, chamfer),
+    const outline = spec.plateShape(p.top0, { u0: p.u0, u1: p.u1, from: rung.from }, chamfer),
       at = { t, x: side < 0 ? s.cx - x0 - t : s.cx + x0, y: s.ys };
     const geo = spec.standing(outline, at, 1.5);
     group.add(place(new Mesh(geo, capM)));

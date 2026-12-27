@@ -7,7 +7,7 @@ import { RACK_OFFERS } from '../../sim/machineOffers';
 import type * as offers from '../../sim/machineOffers';
 import { OfferCard } from './PcOffer';
 
-/** The kit in words: "2 x Hot-swap supply 500 W". */
+/** The kit in words: "2 x Server PSU 500 W". */
 function kitText(kit: readonly string[]): string {
   return [...new Set(kit)]
     .map((id) => {

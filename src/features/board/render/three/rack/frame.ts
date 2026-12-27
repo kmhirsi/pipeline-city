@@ -9,13 +9,14 @@ import { badgeTex, screws, shapeOf, slab, tex } from '../casekit3d';
 import { decal } from '../casekit/slabs';
 import { xy } from '../driveshapes3d';
 import { decalMat } from '../pcbmask3d';
+import { RACK_BARS } from '@/features/room/render/three/backwall/lamplit';
 import { castor } from '@/features/room/render/three/chair3d';
 import { MM as CHAIR_MM } from '@/features/room/render/three/chairkit';
 import { beside } from './beside';
 import { block, face, mirrored } from './kit';
 import type * as kitTypes from './kit';
 import { WHEELS } from './roll';
-import { HOLE, HOLES, RACK, UNIT, mm, rackHeight, unitY } from './plan';
+import { BARS, HOLE, HOLES, RACK, UNIT, mm, rackHeight, unitY } from './plan';
 import type * as planTypes from './plan';
 
 type Plan = Pick<planTypes.RackPlan, 'units' | 'rail' | 'free' | 'castors'>;
@@ -123,9 +124,23 @@ function castors(g: Group): void {
   }
 }
 
-/** The units' numbers down the front posts, printed beside the holes. */
-function numbers(g: Group, { units, rail }: Plan): void {
-  const W = 40,
+/** The two light bars on the outside of the front posts: a slim channel, open to the front and to the middle, and its lens. A server comes out between them. */
+function bars(g: Group, { units, rail }: Plan, L: kitTypes.Looks): void {
+  const y = [BEAM.y1, rackHeight(units) - RACK.over] as const,
+    { x } = BARS;
+  for (const [at, m] of [
+    [{ x: [HALF, HALF + 11], z: [rail - 22, rail + 3] }, L.coat],
+    [{ x: [HALF + 8.6, HALF + 11], z: [rail + 3, rail + 12] }, L.coat],
+    [{ x: [x - 1.5, x + 7], z: [rail + 3, rail + 11] }, RACK_BARS.glow],
+  ] as const) {
+    g.add(block({ ...at, y }, m, 0.8), block(mirrored({ ...at, y }), m, 0.8));
+  }
+}
+
+/** The units' numbers down the front posts, printed beside the holes: the frame's own mark, which does not draw from afar (`farmarks.ts`). */
+export function unitNumbers({ units, rail }: Plan): Group {
+  const g = new Group(),
+    W = 40,
     row = 256,
     map = tex(`rack-units-${units}`, W, row * units, (c, w, h) => {
       c.clearRect(0, 0, w, h);
@@ -143,6 +158,7 @@ function numbers(g: Group, { units, rail }: Plan): void {
     x0 = HALF - RACK.flange + 0.2,
     m = decalMat(map, { cut: true, rough: 0.6 });
   g.add(decal(face([x0, x0 + 2.6], y), mm(rail) + 1, m), decal(face([-x0 - 2.6, -x0], y), mm(rail) + 1, m));
+  return g;
 }
 
 /** The bolts that hold the rings to the posts, and the maker's badge on the foot's front beam. */
@@ -159,7 +175,7 @@ function trim(g: Group, plan: Plan, L: kitTypes.Looks): void {
   g.add(decal(badge, mm(rail - RACK.sheet) + 1, decalMat(map, { metal: 0.35, rough: 0.55 })));
 }
 
-/** The rack of this plan, empty. */
+/** The rack of this plan, empty, without its units' numbers. */
 export function rackFrame(plan: Plan, L: kitTypes.Looks): Group {
   const g = new Group();
   g.name = 'rack frame';
@@ -173,10 +189,10 @@ export function rackFrame(plan: Plan, L: kitTypes.Looks): Group {
   } else {
     feet(g, rail, L);
   }
-  numbers(g, plan);
   trim(g, plan, L);
   if (plan.free) {
     g.add(beside(L));
+    bars(g, plan, L);
   }
   return g;
 }

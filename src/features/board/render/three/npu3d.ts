@@ -20,6 +20,8 @@ const FIRST: NpuLook = { shroud: 0x1b_1d_22, plateau: 0x3a_3f_48, bezel: 0x73_7a
 const LOOK: Record<string, NpuLook> = {
   'npu-1': FIRST,
   'npu-2': { shroud: 0x2a_2e_36, plateau: 0x4a_50_5a, bezel: 0xb4_bc_c6, back: 0x35_3b_45 },
+  'npu-server-1': { shroud: 0x2a_2d_32, plateau: 0x3a_40_49, bezel: 0x73_7a_85, back: 0x2a_2d_32 },
+  'npu-server-2': { shroud: 0x8d_93_9c, plateau: 0xa3_a8_b1, bezel: 0xb4_bc_c6, back: 0x4e_53_60 },
 };
 export const npuLook = (visual: string): NpuLook => LOOK[visual] ?? FIRST;
 

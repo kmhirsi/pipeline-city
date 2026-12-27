@@ -6,7 +6,7 @@
 // bus, and goes the other way for a frame to send; the heat sensor sits by the DMA engine and throttles the link.
 
 import * as cpufloor from '../../../cpu/render/core/cpufloor';
-import { NIC_FIFO } from '../../sim/specs';
+import { fifoSegsOf, NIC_FIFO } from '../../sim/specs';
 import * as netplan from '../plan/netplan';
 
 export type NicBlockKind = 'ctl' | 'phy' | 'mac' | 'stats' | 'rxq' | 'txq' | 'dma' | 'pcie' | 'temp';
@@ -23,9 +23,9 @@ export interface NicPlanInput {
   /** The card's edge connector (x1, x4, x8) and the ports on its bracket. */
   lanes: 1 | 4 | 8;
   ports: 1 | 2;
-  /** What the ports are: RJ45 jacks on twisted pairs, or QSFP+ cages on four lanes of twinax (the 40G card's). */
-  port: 'rj45' | 'qsfp';
-  /** The rows the PHY draws: the wire pairs the line standard uses (100BASE-TX runs on two, one to send and one to receive, the other copper ones on four), or the four lanes of a QSFP+ port. */
+  /** What the ports are: RJ45 jacks on twisted pairs, QSFP cages on four lanes of twinax (the 40G card's), or SFP cages on one lane (a server's 10 and 25G cards). */
+  port: 'rj45' | 'qsfp' | 'sfp';
+  /** The rows the PHY draws: the wire pairs the line standard uses (100BASE-TX runs on two, one to send and one to receive, the other copper ones on four), the four lanes of a QSFP port, or the way out and the way in of an SFP port's lane. */
   pairs: 2 | 4;
   /** The segments the chip's input FIFO holds (the sim's `NIC_FIFO`: the board's jack 2, a card 4, 8 or 16). The receive queue draws a cell for each; the rings have the kernel's slots, the same on every chip (`NIC_RX_SLOTS`, `NIC_TX_SLOTS`). */
   fifo: number;
@@ -48,7 +48,12 @@ const GBE_LINK: NicPlanInput = {
   heat: true,
   host: 'the host link',
 };
-/** The three cards: the chip each carries, its standard, its edge, its jacks, its queues. The 3D card is built the same (`NIC_LANES` in niccopper.ts, `jacksOf` in nic3d.ts, `CTRL` there for the chip). */
+/** A server's card: two cages, and the heat sensor that every card has. */
+const serverLink = (
+  visual: string,
+  own: Pick<NicPlanInput, 'chip' | 'std' | 'lanes' | 'pairs' | 'port' | 'fifo'>,
+): NicPlanInput => ({ visual, ...own, ports: 2, heat: true, host: 'the host link' });
+/** The cards: the chip each carries, its standard, its edge, its jacks, its queues. The 3D card is built the same (`NIC_LANES` in niccopper.ts, `jacksOf` in nic3d.ts, `CTRL` there for the chip). */
 export const NIC_LINK: Record<string, NicPlanInput> = {
   'nic-gbe': GBE_LINK,
   'nic-10g': {
@@ -76,6 +81,30 @@ export const NIC_LINK: Record<string, NicPlanInput> = {
     heat: true,
     host: 'the host link',
   },
+  'nic-server-10g': serverLink('nic-server-10g', {
+    chip: 'RL-S510',
+    std: '10GBASE-CR',
+    lanes: 4,
+    pairs: 2,
+    port: 'sfp',
+    fifo: fifoSegsOf('nics1'),
+  }),
+  'nic-server-25g': serverLink('nic-server-25g', {
+    chip: 'RL-S525',
+    std: '25GBASE-CR',
+    lanes: 8,
+    pairs: 2,
+    port: 'sfp',
+    fifo: fifoSegsOf('nics2'),
+  }),
+  'nic-server-100g': serverLink('nic-server-100g', {
+    chip: 'RL-S600',
+    std: '100GBASE-CR4',
+    lanes: 8,
+    pairs: 4,
+    port: 'qsfp',
+    fifo: fifoSegsOf('nics3'),
+  }),
 };
 
 /**

@@ -4,7 +4,6 @@ import type * as boardTypes from './board';
 import type * as specsTypes from './specs';
 import type * as airflowTypes from './airflow';
 import { boardOwnW } from './boardPower';
-import type * as boardPowerTypes from './boardPower';
 import type { ServerAir } from './serverAir';
 import { currentDemand, efficiency, lossW, loadRatio, ramDemand } from './vrm';
 import { THROTTLE_MIN, TRIP_RATIO, clockPowerW, isCard } from './thermalCore';
@@ -110,15 +109,12 @@ function clockTrim(kind: specsTypes.DeviceKind, vrmThrottle: number, ramThrottle
 /** What a part draws by a rule of its own, W; undefined: by the rule of its kind. */
 type OwnDraw = (d: boardTypes.InstalledDevice) => number | undefined;
 
-/** A server's air drives its fans, and each supply that works takes a little for itself. */
+/** A server's air drives its fans. What its supplies lose is no load on them: the wall gives it (`serverSupply.ts`). */
 export const serverDraw =
-  (air: ServerAir, supplies: readonly boardPowerTypes.Supply[]): OwnDraw =>
+  (air: ServerAir): OwnDraw =>
   (d) => {
     const spec = deviceSpec(d);
-    if (spec.kind === 'fan') {
-      return air.fanW(spec);
-    }
-    return spec.kind === 'psu' ? (supplies.find((s) => s.dev === d)?.spec.idleW ?? 0) : undefined;
+    return spec.kind === 'fan' ? air.fanW(spec) : undefined;
   };
 
 /** What a pump or a fan draws: it follows the CPU load. */

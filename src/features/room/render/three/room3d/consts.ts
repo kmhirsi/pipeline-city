@@ -5,9 +5,6 @@ import { M } from '../outside/plan';
 import { BED } from '../roomplan';
 import type { LightId } from './types';
 
-/** A client key's width: a real USB-A plug (12 mm) needs a body a little wider. */
-export const KEY_W = 300;
-
 /**
  * The shadow map sizes at each level of the graphics settings (the window's sky light, the sun, the lamp, the bedside lantern, the floor
  * lantern: a lantern's is a cube of six faces this size; the downlight, whose shadows are the board's parts); 0 has no shadows, 3 is the tuned look.

@@ -120,8 +120,8 @@ const OUTSIDE: readonly Step[] = ['slide', 'arm', 'lid', 'caddy', 'psu'],
   INSIDE: readonly Step[] = ['guide', 'riser', 'card', 'dimm', 'heatsink', 'plate', 'cpu', 'fan'],
   ALL = [...OUTSIDE, ...INSIDE];
 
-/** A server at `at` takes what `to` names, and what it passes on the way is heard. */
-export function takePose(at: ServerPose, to: Partial<ServerPose>): void {
+/** A server at `at` takes what `to` names (returned), and what it passes on the way is heard. */
+export function takePose(at: ServerPose, to: Partial<ServerPose>): ServerPose {
   Object.assign(at, to);
   const last = LAST.get(at) ?? new Map<Step, number[]>();
   LAST.set(at, last);
@@ -135,4 +135,5 @@ export function takePose(at: ServerPose, to: Partial<ServerPose>): void {
       }
     }
   }
+  return at;
 }

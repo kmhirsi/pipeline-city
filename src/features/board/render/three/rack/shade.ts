@@ -2,9 +2,9 @@
 // know their place in it. Less of the room's light comes under the desk, between the posts, along the slides and down at the floor; a plain sheet has a faint mill grain.
 import { Matrix4, Vector4 } from 'three';
 import type * as threeTypes from 'three';
-import { lampLit } from '@/features/room/render/three/backwall/lamplit';
+import { RACK_BARS, lampLit } from '@/features/room/render/three/backwall/lamplit';
 import { DESK_D } from '@/features/room/render/three/roomplan';
-import { RACK, mm } from './plan';
+import { BARS, RACK, mm } from './plan';
 import type * as planTypes from './plan';
 
 /** What the shade of one rack reads: the way from the room to its frame, and its measures (units): half its width at a server's side, its posts' face, how far the desk's front edge is before its rear, one over a hand's width. */
@@ -28,8 +28,11 @@ export function setShade({ into, size }: Shade, root: threeTypes.Object3D, free:
 }
 
 const HEAD = /* glsl */ `#include <common>
+#define BAR_X ${mm(BARS.x).toFixed(1)}
+#define BAR_Z ${mm(BARS.lift).toFixed(1)}
 uniform mat4 uRackInto;
 uniform vec4 uRackSize;
+uniform vec3 uRackBars;
 float rackHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float rackNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
@@ -59,6 +62,19 @@ const APPLY = /* glsl */ `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= rackK;
   reflectedLight.indirectSpecular *= rackK * rackK;
   reflectedLight.directDiffuse *= mix( 1.0, rackK, 0.35 );
+  // the light bars beside the front posts: each a line as tall as the rack, so its light falls off by the distance alone; the posts keep it off what is behind them
+  float barsIn = smoothstep( uRackSize.y - 400.0, uRackSize.y, rackAt.z ) * step( 0.001, uRackBars.r );
+  if ( uRackSize.z < 0.0 && barsIn > 0.0 ) {
+    for ( int i = 0; i < 2; i ++ ) {
+      vec3 barTo = vec3( ( i == 0 ? - BAR_X : BAR_X ) - rackAt.x, 0.0, max( uRackSize.y + BAR_Z - rackAt.z, 300.0 ) );
+      float barD = length( barTo );
+      IncidentLight bar;
+      bar.direction = normalize( mat3( viewMatrix ) * ( transpose( mat3( uRackInto ) ) * barTo ) );
+      bar.color = uRackBars * barsIn / max( barD, 1200.0 );
+      bar.visible = true;
+      RE_Direct( bar, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+    }
+  }
 }`;
 
 /** Patches a rack's material: the rack lamp's light on it, and its shade. */
@@ -71,6 +87,7 @@ export function shaded<T extends threeTypes.MeshStandardMaterial>(m: T, { into, 
     prev(sh, r);
     sh.uniforms['uRackInto'] = into;
     sh.uniforms['uRackSize'] = size;
+    sh.uniforms['uRackBars'] = RACK_BARS.light;
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', HEAD)
       .replace('#include <aomap_fragment>', APPLY);

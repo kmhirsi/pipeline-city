@@ -70,7 +70,7 @@ Before levels the patience followed a schedule of base ticks since the first boo
 - **Pay.** `payPerTick` ($2.50) x the job's ticks (`JOB_TICKS`, `jobTicks.ts`) x the class (1 to 1.5) x the speed (0.8 to 1.25) x the level (`payMul`). A late job pays half. The player's own machine is not in the formula, so a slow PC never earns more for a job. `jobTicks.test.ts` runs the jobs on the expected PCs and holds the table to them.
 - **One factor grows:** the level's `payMul`, 1.11 a level. It stops at level 14, so the income settles there.
 - **Reference income** = 600 x `payMul` dollars a minute: what the expected PC earns when it is never idle. A sensible player earns 0.9 to 1.5 times that.
-- **Prices** are minutes of the reference income at the level that opens the part, from level 5 (levels 1 to 4 did not change, so the start keeps its pace). A processor or a card costs 4 to 16 minutes, another part 1.5 to 12, cooling, fans and cases 3 at most. A level lasts 8 to 13 minutes, so it pays for one big part or two small ones. `balance.test.ts` holds these bands.
+- **Prices** are minutes of the reference income at the level that opens the part, from level 5 (levels 1 to 4 did not change, so the start keeps its pace). A processor or a card costs 4 to 16 minutes, another part 1.5 to 12, cooling, fans and cases 3 at most. A level lasts 8 to 13 minutes, so it pays for one big part or two small ones. `balance.test.ts` holds these bands. The parts of a server have a rule of their own (`docs/SERVER_RACK.md` "What a step costs, and when it pays").
 
 ### Why the income ran away (the old rule, measured)
 

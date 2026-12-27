@@ -26,7 +26,7 @@ describe('a key carried to the port', () => {
     setKeys(room, left, logKey(id));
     expect(room.carries[0]?.key.position.distanceTo(from)).toBeCloseTo(0, 6);
     expect(keyInAir(room)).toBe(id);
-    expect(heap.parts[0]?.count).toBe(2);
+    expect(heap.lying).toHaveLength(2);
     expect(endsFrom(play(room, CARRY_S + 0.1), PORT)[1]).toBeLessThan(5);
     expect(keyInAir(room)).toBeNull();
     expect(room.keys.children).toHaveLength(0);
@@ -117,11 +117,11 @@ describe('a key that leaves the port', () => {
     const { room, heap } = roomWith([], logKey(1));
     setKeys(room, [logKey(1)], null);
     expect(room.flights).toHaveLength(0);
-    expect(heap.parts[0]?.count).toBe(0);
+    expect(heap.lying).toHaveLength(0);
     const ps = play(room, CARRY_S + 0.1);
     expect(endsFrom(ps, PORT)[0]).toBeLessThan(20);
     expect(endsFrom(ps, placeOf(room, heap, 1))[1]).toBeLessThan(5);
-    expect(heap.parts[0]?.count).toBe(1);
+    expect(heap.lying).toHaveLength(1);
   });
 
   it('turns round in the air when it is called back, and again', () => {
@@ -134,7 +134,7 @@ describe('a key that leaves the port', () => {
     const all = [...a, ...b, ...play(room, CARRY_S + 0.3)];
     expect(largestStep(all)).toBeLessThan(600);
     expect(endsFrom(all, PORT)[1]).toBeLessThan(5);
-    expect(heap.parts[0]?.count).toBe(0);
+    expect(heap.lying).toHaveLength(0);
     expect(room.carries).toHaveLength(0);
   });
 

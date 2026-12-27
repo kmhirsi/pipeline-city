@@ -7,12 +7,14 @@ import { isMesh } from '@/core/render/three/nodes';
 import { lowOf } from '@/core/render/three/palettemesh';
 import type { Looks } from './kit';
 
-/** What `make` builds, built once for one rack (its looks). Each use takes a `clone` of it, which shares its shapes and its materials. */
-export function mould<T>(make: (L: Looks) => T): (L: Looks) => T {
-  const made = new WeakMap<Looks, { of: T }>();
-  return (L) => {
-    const first = made.get(L) ?? { of: make(L) };
-    made.set(L, first);
+/** What `make` builds, built once for one rack (its looks) and one tier of the part (`tiers.ts`). Each use takes a `clone` of it, which shares its shapes and its materials. */
+export function mould<T>(make: (L: Looks, visual?: string) => T): (L: Looks, visual?: string) => T {
+  const made = new WeakMap<Looks, Map<string | undefined, { of: T }>>();
+  return (L, visual) => {
+    const tiers = made.get(L) ?? new Map<string | undefined, { of: T }>(),
+      first = tiers.get(visual) ?? { of: make(L, visual) };
+    made.set(L, tiers);
+    tiers.set(visual, first);
     return first.of;
   };
 }

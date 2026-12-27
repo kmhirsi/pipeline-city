@@ -16,6 +16,9 @@ const CTRL: Record<string, Controller> = {
   'nic-gbe': GBE,
   'nic-10g': { chip: 25, sink: 40, x: 33.17, y: 16.5 },
   'nic-40g': { chip: 25, sink: 45, x: 42.5, y: 16.5 },
+  'nic-server-10g': { chip: 25, sink: 40, x: 40, y: 16.5 },
+  'nic-server-25g': { chip: 25, sink: 45, x: 42.5, y: 16.5 },
+  'nic-server-100g': { chip: 25, sink: 45, x: 42.5, y: 16.5 },
 };
 
 /** The controller (a QFN, or a BGA under its sink), then the flash's and the regulator's centres and the cans' column east of it. */

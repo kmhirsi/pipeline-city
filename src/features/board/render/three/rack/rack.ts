@@ -2,13 +2,13 @@
 // A server rack (docs/render/rack.md): an open frame of any height and depth (`plan.ts`) with the devices of a plain list in it (`gearlist.ts`): servers on
 // rails, and all else with every cable as the gear (`gear/gear.ts`). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`), its fine shapes as
 // plain ones (`farshape.ts`) and its small marks not at all (`farmarks.ts`); the gear has its own picture from afar.
-import { Box3, Group } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
 import { LOD_BAND, PartLod } from '@/core/render/three/partlod';
 import { lampLitUnder } from '@/features/room/render/three/backwall/lamplit';
 import { FarMarks } from './farmarks';
-import { rackFrame } from './frame';
+import { rackFrame, unitNumbers } from './frame';
 import { RackGear } from './gear/gear';
 import { FULL_PLAN, HALF_PLAN } from './gear/layout';
 import type * as layoutTypes from './gear/layout';
@@ -81,6 +81,7 @@ export class Rack {
     private readonly fits: readonly ServerFit[] = [],
   ) {
     const { units, d, free } = plan,
+      top = rackHeight(units),
       // (what hangs beside the posts, too)
       half = mm(free ? 25 - BESIDE.strips.b : RACK.w / 2);
     this.shade = shadeOf(plan);
@@ -90,11 +91,10 @@ export class Rack {
     this.ways = (free ? FULL_PLAN : HALF_PLAN).ways;
     const frame = settled(rackFrame(plan, this.L));
     holdFrame(frame, plan);
-    this.body.add(frame);
-    this.box = new Box3();
-    this.box.min.set(-half, 0, 0);
-    this.box.max.set(half, mm(rackHeight(units)), mm(d));
-    this.marks = new FarMarks(this.body);
+    const numbers = settled(unitNumbers(plan));
+    this.body.add(frame, numbers);
+    this.box = new Box3(new Vector3(-half, 0, 0), new Vector3(half, mm(top), mm(d)));
+    this.marks = new FarMarks(this.body, numbers.children);
     this.lod = new PartLod(this.body, () => ({
       anchors: [...this.apart].flatMap((s) => this.anchorsOf(s)),
       skip: [...this.servers.flatMap((s) => s.rotors), ...this.marks.marks],
