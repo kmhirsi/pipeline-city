@@ -8,7 +8,7 @@ import { isMesh } from '@/core/render/three/nodes';
 import { STEEL } from '@/features/room/render/three/palette';
 import { DESK_D, DESK_TOP, FLOOR_Y, PED, RACK_SPOT, packWest } from '@/features/room/render/three/roomplan';
 import { Rack } from '../rack/rack';
-import { RACK, mm } from '../rack/plan';
+import { RACKS, mm } from '../rack/plan';
 import { cheap, uncheap } from './build';
 import type { World } from './world';
 
@@ -146,7 +146,7 @@ export function standRack(w: World, pose: RackPose | null = {}): { w: number; h:
   cheap(w, stood.rack.root);
   w.stage.shadows.reset();
   const size = new Box3().setFromObject(stood.rack.root).getSize(new Vector3());
-  return { w: size.x, h: size.y, d: mm(RACK.d) };
+  return { w: size.x, h: size.y, d: mm(RACKS.half.d) };
 }
 
 /** The page's address asks for the rack (`?rack`): it stands once the room does. */
