@@ -4,6 +4,7 @@ import { HeldLayer, HeldTag } from '@/core/ui/kit/Held';
 import { useHeldFocus } from '@/core/ui/kit/heldFocus';
 import { Icon } from '@/core/ui/kit/Icons';
 import { dismissLevelUp, levelUp, openMilestones } from '@/core/ui/state';
+import { RoomFullModal } from '@/features/site/ui/RoomFull';
 import * as levelUi from './levelui';
 import { UnlockChip } from './UnlockChip';
 
@@ -87,7 +88,7 @@ function LevelUpCard({ up }: { up: levelUi.Celebration }) {
 }
 
 /** The level-up holds the clock over everything until the player goes on, whatever else is on the screen. */
-export function LevelUpModal(): JSX.Element | null {
+function LevelUpModal(): JSX.Element | null {
   const up = levelUp.value;
   return up ? (
     <HeldLayer at="centre">
@@ -95,3 +96,11 @@ export function LevelUpModal(): JSX.Element | null {
     </HeldLayer>
   ) : null;
 }
+
+/** The news that hold the clock: a new level, and the last goal of the game. */
+export const HeldNews = (): JSX.Element => (
+  <>
+    <LevelUpModal />
+    <RoomFullModal />
+  </>
+);

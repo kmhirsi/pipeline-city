@@ -14,4 +14,3 @@ export * from '../../features/storage/sim/fs';
 export * from '../../features/gpu/sim/port';
 export * from '../../features/tpm/sim/tpm';
 export * from '../../features/npu/sim/port';
-export * from '../../features/helper/sim/fpu';

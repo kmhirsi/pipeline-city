@@ -210,7 +210,8 @@ describe('a server from the shop to its clients', () => {
       back = Game.fromSave(save),
       again = serverOf(back);
     expect(again.board).toStrictEqual(server.board);
-    expect(again.machineSummary().rack).toStrictEqual({ id: 'half', unit: 1 });
+    expect(again.machineSummary().rack).toMatchObject({ id: 'half', unit: 1, loose: [] });
+    expect(again.machineSummary().rack).toStrictEqual(server.machineSummary().rack);
 
     for (const m of back.biz.machines) {
       m.powerButton();

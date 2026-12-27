@@ -1,9 +1,9 @@
 // The reputation read-out: its colour and, when it is low, the reason the simulation gives (`Snapshot.reputationReason`).
 
-import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
-import { BALANCER } from '../../features/network/sim/balancer';
-import type { Snapshot } from '../../worker/game/game';
-import { fmtNum, fmtTicks } from './logicFormat';
+import { CLIENT_TYPES } from '../../business/sim/clientTypes';
+import { BALANCER } from '../../network/sim/balancer';
+import type { Snapshot } from '@/worker/game/game';
+import { fmtNum, fmtTicks } from '@/core/ui/logicFormat';
 
 export interface ReputationChip {
   value: string;

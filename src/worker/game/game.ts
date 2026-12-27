@@ -37,7 +37,8 @@
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
-import { FpuPort, GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
+import { FpuPort } from '../../features/helper/sim/fpu';
+import { GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
 import { Prng } from '../../core/sim/prng';
 import { DRIVE_BAYS, GPU_PORTS, IRQ, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
 import { Nic } from '../../features/network/sim/nic';

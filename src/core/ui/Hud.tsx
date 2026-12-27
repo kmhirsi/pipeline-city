@@ -23,8 +23,7 @@ import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
 import { SandboxBar } from '../../features/sandbox/ui/SandboxBar';
 import { Laptop } from '../../features/business/ui/Laptop';
-import { LevelUpModal } from '../../features/economy/ui/progress/LevelUp';
-import { RoomFullModal } from '../../features/site/ui/RoomFull';
+import { HeldNews } from '../../features/economy/ui/progress/LevelUp';
 import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
 import { TutorialLayer } from '../../features/tutorial/ui/TutorialLayer';
@@ -235,8 +234,7 @@ export function Hud(): JSX.Element {
       <LogPanel />
       <CrashPanel />
       <Tooltip />
-      <LevelUpModal />
-      <RoomFullModal />
+      <HeldNews />
       {bottomEdge(s)}
     </>
   );

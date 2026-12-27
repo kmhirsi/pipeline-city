@@ -65,8 +65,7 @@ export function switchDraw({ switch: sw }: gearstateTypes.RackPower): number {
   );
 }
 /** What the servers and the switch of a rack take together (W). */
-export const rackWatts = ({ servers, power }: RackNow): number =>
-  servers.reduce((n, s) => n + s.watts, 0) + switchDraw(power);
+const rackWatts = ({ servers, power }: RackNow): number => servers.reduce((n, s) => n + s.watts, 0) + switchDraw(power);
 
 const isOn = ({ state }: ServerNow): boolean => state.power === 'on';
 

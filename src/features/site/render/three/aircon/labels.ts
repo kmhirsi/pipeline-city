@@ -18,7 +18,7 @@ const deg = (t: number): string => `${Math.round(t)} °C`;
 const bar = (b: number): string => `${Math.round(b)} bar`;
 
 /** `runs`: the compressor turns. */
-export function labelsOf(c: Cycle, runs: boolean): Label[] {
+function labelsOf(c: Cycle, runs: boolean): Label[] {
   const { compressor: p, coil, valve } = OUTSIDE,
     [, hot = 0] = c.temps,
     [z, y] = TUBES[5] ?? [150, 200],

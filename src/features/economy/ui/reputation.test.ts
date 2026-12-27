@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { REP_CAUSES } from '../../features/economy/sim/repCause';
-import { reputationChip } from './logic';
-import { snap } from './testdata';
+import { REP_CAUSES } from '../sim/repCause';
+import { reputationChip } from './reputation';
+import { snap } from '@/core/ui/testdata';
 
 /** The tooltip while a Compute client of PC 2 waits too long. */
 const titleAt = (level: number): string =>

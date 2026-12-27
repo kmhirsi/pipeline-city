@@ -498,6 +498,8 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'contract_accepted',
   ],
   ['economy/sim/cloudTick.ts', 'contract', '{}: {} {}', 'Acme: Backup ended', 'contract_ended'],
+  ['economy/sim/orders/orders.ts', 'contract', '{}: order accepted', 'Acme: order accepted', 'contract_accepted'],
+  ['economy/sim/orders/orders.ts', 'contract', '{}: {}', 'Acme: order met: $90 bonus', 'contract_ended'],
   ['economy/sim/keysPlug.ts', 'key', 'key {} refused: needs {}', 'key 3 refused: needs CPU', 'key_refused'],
   [
     'economy/sim/keysPlug.ts',
@@ -527,6 +529,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
   ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Second PC for $65000', 'purchase'],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
+  [
+    'economy/sim/shop.ts',
+    'purchase',
+    'the shop took the old {} back for ${}',
+    'the shop took the old air conditioner back for $20000',
+    'sell',
+  ],
   // memory, network, os, sandbox
   ['memory/sim/faults.ts', 'ecc', 'ECC corrected a flipped bit at 0x{}', 'ECC corrected a flipped bit at 0x1f', 'ecc'],
   [
@@ -650,6 +659,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'the battery supply of the {} rack {}: what hangs on it is off',
     'the battery supply of the half rack is empty: what hangs on it is off',
     'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'power',
+    'the room is full: {}, and the flat has no more to give',
+    'the room is full: 3,000 W, and the flat has no more to give',
+    'ui_notify',
   ],
   [
     'site/sim/siteTick.ts',

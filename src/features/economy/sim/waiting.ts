@@ -6,7 +6,7 @@ import { clientTypeOf } from '../../network/sim/ports';
 import type * as ports from '../../network/sim/ports';
 import { longJobTicks } from './jobTicks';
 import type { Caps } from './levels';
-import * as repCause from './repCause';
+import type * as repCause from './repCause';
 
 /** The client that waits the longest: what kind he is, the machine that has his job (null while no machine has it), and for how long he counts it. */
 interface LongWait {
@@ -67,7 +67,7 @@ function longestOf(g: Game, keys: readonly Key[], machine: string | null): LongW
 }
 
 /** The client of this machine who waits the longest. */
-export const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
+const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
 
 /** The client of the whole business who waits the longest. */
 export function longWait(g: Game): LongWait | null {
@@ -86,12 +86,6 @@ export function longWait(g: Game): LongWait | null {
     }
   }
   return longest;
-}
-
-/** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
-export function serviceTurnaround(this: Game): number {
-  const longest = this.progress.poweredOn ? (longWait(this)?.ticks ?? 0) : 0;
-  return repCause.friendTicks(this, Math.max(this.avgTurnaround, longest));
 }
 
 /** So many times the wait that is fine, and a machine says that its clients wait too long: this wait alone brings the reputation under 0.6. */

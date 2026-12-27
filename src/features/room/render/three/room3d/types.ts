@@ -1,6 +1,5 @@
 // The types this folder's modules take from other modules, in one place: a module that takes values from a module takes its types here.
 export type {
-  Color,
   Group,
   Light,
   Material,
