@@ -139,7 +139,7 @@ export async function checkSpam(q, url, check) {
   // the cue board loads every cue file: let the decodes settle so the cues are ready to play
   await settleDecodes(q);
   await q.evaluate(resetTap);
-  const spam = await q.evaluate(spamCues, ['install', 'cable_connect', 'cable_disconnect']);
+  const spam = await q.evaluate(spamCues, ['install', 'plug_power_in', 'plug_power_out']);
   check(
     '64x spam: voices never above 24',
     !spam.missing && spam.starts > 0 && spam.max <= 24,

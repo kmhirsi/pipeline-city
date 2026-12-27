@@ -41,7 +41,7 @@ def _(o):
     place(x, cue_pluck(hz(deg(FL(o), 2)), 0.5, 0.26), 0.09)
     return echo_tail(cut(x, 0.6), gain_db=-15)
 
-@C("install", "build", "sfx.standard", True, "note kind 'install' '... installed in <slot>' / board / case / OS installed / placed next to the monitor")
+@C("os_install", "build", "sfx.standard", True, "note kind 'install' of an OS ('Paged OS 2.0 installed on ...') or a drive ('... formatted'); an internet plan in Build my PC")
 def _(o):
     x = mono(0.7)
     place(x, click(2600, 0.5, 0.02, 1.0, 0.003), 0); place(x, thump(140, 0.5, 0.1, 0.025), 0)
@@ -49,7 +49,7 @@ def _(o):
     place(x, cue_pluck(hz(deg(B(o), 4)), 0.35, 0.16), 0.07)
     return x
 
-@C("uninstall", "build", "sfx.standard", True, "note kind 'install' '... removed' / 'came off'; ToSim uninstall, sell of an installed part")
+@C("os_remove", "build", "sfx.standard", True, "note kind 'install' of an OS taken off ('Paged OS 2.0 removed')")
 def _(o):
     x = mono(0.6)
     place(x, click(1800, 0.45, 0.02, 1.0, 0.003), 0)
@@ -306,11 +306,15 @@ def level_up(key_pc):
     place(x, glint(hz(root + 36), 0.25, 0.15), 0.32)
     return echo_tail(x, gain_db=-14)
 
+# Recordings took their place (gen_organic.py). They are still rendered, not written: the noise of the cues after them comes out of one random stream.
+RETIRED = {"cable_connect", "cable_disconnect", "cable_unplugged", "key_plug", "key_eject", "power_on", "power_off"}
+
 if __name__ == "__main__":
     rows = []
     for id, (family, lvl, pitched, fn, trig) in cues.items():
         for rname, off in (ROOTS.items() if pitched else [("fixed", 0)]):
             x = fn(off); x = small_room(x, 0.10)
+            if id in RETIRED: continue
             name = f"{id}__{rname}" if pitched else id
             rows.append(save("sfx", name, x, TARGETS[lvl], dict(id=id, family=family, level=lvl, pitched=pitched,
                              root=(rname if pitched else None), trigger=trig)))

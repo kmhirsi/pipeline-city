@@ -103,6 +103,33 @@ export function stepDoor(d: DoorSwing, want: 0 | 1, { dt, kind }: { dt: number; 
   return { ...way, u, t: u < 1 ? along(way, kind, u) : want };
 }
 
+/** How far open each panel is as it meets the body, or comes off it: the steel ones hang on hooks or latches past that, the glass ones touch at the end. */
+const MEETS: Record<CaseKind, number> = { oem: 0.33, matte: 0.03, gamer: 0.015, show: 0.015 };
+/** How far open the Mini's panel still is when its thumbscrews start to go in (`doorPose`'s `screws`). */
+const SCREWS_FROM = 0.16;
+
+/** What a panel does at a moment of its way: it is let go of, it comes off the body, it meets the body again, its screws go in. */
+export type DoorTouch = 'free' | 'off' | 'home' | 'fix';
+
+/** What the panel did between two of its poses (`was`, `now`: how far open). */
+export function doorTouches(kind: CaseKind, was: number, now: number): DoorTouch[] {
+  const meets = MEETS[kind],
+    out: DoorTouch[] = [];
+  if (was === 0 && now > 0) {
+    out.push('free');
+  }
+  if (was < meets && now >= meets) {
+    out.push('off');
+  }
+  if (was > meets && now <= meets) {
+    out.push('home');
+  }
+  if (kind === 'oem' && was > SCREWS_FROM && now <= SCREWS_FROM) {
+    out.push('fix');
+  }
+  return out;
+}
+
 export function doorPose(kind: CaseKind, t: number): DoorPose {
   const u = clamp(t),
     glass = SWING * Math.max(0, Math.min(1 + OVER, t));

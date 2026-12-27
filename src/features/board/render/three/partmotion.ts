@@ -3,6 +3,7 @@
 // out the same way in both.
 import { Box3, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import { contact } from '@/app/audio/contacts';
 import { findById } from '@/core/render/three/pick';
 import { PSU_BODY, PSU_COVER } from './basement3d';
 import * as motions from './buildmotion';
@@ -259,6 +260,7 @@ export function startHoses(
  * (`endMotion`). Gives the pose (its words say what happens now) and whether the motion has ended: the caller then drops it and calls its `done`.
  */
 export function stepMotion(a: PartAnim, dt: number): { pose: Pose; ended: boolean } {
+  const from = a.t;
   a.t += dt;
   const m = motions.motionFor(a.kind),
     p = motions.poseAt(m, a.t, a.dir),
@@ -268,6 +270,11 @@ export function stepMotion(a: PartAnim, dt: number): { pose: Pose; ended: boolea
   a.drive?.(p, ropeSteps(dt));
   show(a, m);
   workLatches(a);
+  if (!a.held) {
+    for (const at of motions.touchesIn(m, a.dir, { from, to: a.t })) {
+      contact({ what: 'part', kind: a.kind, at });
+    }
+  }
   if (a.held ? a.held() : a.t < motions.waySeconds(m, a.dir)) {
     return { pose: p, ended: false };
   }

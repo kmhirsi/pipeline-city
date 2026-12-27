@@ -1,4 +1,5 @@
 // A cable run out of its hole or taken back into it by the hand (plughand3d.ts; cablerig3d.ts "the reel").
+import { contact } from '@/app/audio/contacts';
 import { lengthOf } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
 import { pivotOf, reelAt, setPose, withPlug } from './cablerig3d';
@@ -118,6 +119,7 @@ export function beginReel(h: handTypes.HandState, { kind, mode, speed, done }: J
   h.reel = reel;
   hideHeld(h, true);
   drawReel(reel, mode === 'out' ? 1 : 0);
+  contact({ what: 'plug', cable: kind, at: 'run' });
   return true;
 }
 
@@ -158,6 +160,7 @@ export function endReel(h: handTypes.HandState, ok: boolean): void {
 function awaitSeat(h: handTypes.HandState, r: handTypes.Reel, dt: number): void {
   if (!r.pushed) {
     r.pushed = true;
+    contact({ what: 'plug', cable: r.rig.id, at: 'in' });
     sendPlug(h.host, r.rig.id, r.rig.port);
   }
   r.waited += dt;

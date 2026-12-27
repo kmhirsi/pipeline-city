@@ -94,11 +94,15 @@ def _(v):
 def _(v):
     x = mono(0.02); place(x, click([7000, 7600, 6600][v], 0.6, 0.008, 1.8, 0.0012), 0); return lp(x, 11000)
 
+# A recording took its place (gen_organic.py). It is still rendered, not written: the noise of the cues after it comes out of one random stream.
+RETIRED = {"ui_pickup"}
+
 if __name__ == "__main__":
     rows = []
     for id, (lvl, fn, use, nv) in ui.items():
         for v in range(nv):
             name = id if nv == 1 else f"{id}_{v + 1}"
+            if id in RETIRED: fn(v); continue
             rows.append(save("ui", name, fn(v), TARGETS[lvl], dict(id=id, family="ui", level=lvl, pitched=False, root=None,
                              variant=(v + 1 if nv > 1 else None), trigger=use)))
     json.dump(rows, open(os.path.join(HERE, "manifest_ui.json"), "w"), indent=1)

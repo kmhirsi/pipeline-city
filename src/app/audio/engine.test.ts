@@ -394,6 +394,22 @@ describe('voices, rate limits and ducking', () => {
   });
 });
 
+/** Where the `n`th take of each recorded cue (three takes or more) stands in the order of the fetches; -1: not fetched. */
+const fetchOrder = (n: number): number[] =>
+  MIX.cues.flatMap((c) =>
+    c.bus === 'sfx' && c.transpose === 'fixed' && c.files.length > 2 ? [fetched.indexOf(rel(c.files[n] ?? ''))] : [],
+  );
+
+describe('the boot loading', () => {
+  it('fetches the first take of every recorded cue before the second take of any', async () => {
+    const eng = await import('./engine');
+    eng.startLoading();
+    await flush();
+    expect(Math.min(...fetchOrder(0), ...fetchOrder(1))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...fetchOrder(0))).toBeLessThan(Math.min(...fetchOrder(1)));
+  });
+});
+
 // Ticket #55: the level-up stinger in the engine. A level change loads the new key's stinger at once; a stinger not
 // decoded yet is skipped; the stinger plays at rate 1 and ducks music by the milestone depth.
 describe('level-up stinger: engine', () => {

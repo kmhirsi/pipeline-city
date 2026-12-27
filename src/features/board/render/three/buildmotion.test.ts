@@ -11,6 +11,7 @@ import {
   PUMP_TWIST,
   SETTLE_SECONDS,
   tippedAt,
+  touchesIn,
   waySeconds,
 } from './buildmotion';
 
@@ -254,5 +255,37 @@ describe('a card tips out of its slot', () => {
   it('a radiator and its fans leave together, along the way the panel opens (never into each other)', () => {
     expect.hasAssertions();
     assert_a_radiator_and_its_fans_leave_together_along_the();
+  });
+});
+
+describe('the touches of a motion', () => {
+  const ram = motionFor('ram'),
+    total = motionSeconds(ram),
+    hold = must(ram.keys[0]).sec;
+
+  it('come as its latches open, as it leaves its seat, as it lands and as its latches are shut', () => {
+    expect(touchesIn(ram, 'out', { from: 0, to: 0.01 })).toStrictEqual(['free']);
+    expect(touchesIn(ram, 'out', { from: 0.01, to: hold - 0.01 })).toStrictEqual([]);
+    expect(touchesIn(ram, 'out', { from: hold - 0.01, to: total })).toStrictEqual(['off']);
+    expect(touchesIn(ram, 'in', { from: 0, to: total - hold - 0.01 })).toStrictEqual([]);
+    expect(touchesIn(ram, 'in', { from: total - hold - 0.01, to: total - hold })).toStrictEqual(['seat']);
+    expect(touchesIn(ram, 'in', { from: total - hold, to: total })).toStrictEqual(['fix', 'shut']);
+  });
+
+  it('come once each, however long the frames are', () => {
+    for (const dt of [1 / 144, 1 / 60, 1 / 9, 5]) {
+      const all: string[] = [];
+      for (let t = 0; t < total + dt; t += dt) {
+        all.push(...touchesIn(ram, 'in', { from: t, to: t + dt }));
+      }
+      expect(all, `dt ${dt}`).toStrictEqual(['seat', 'fix', 'shut']);
+    }
+  });
+
+  it('of a part with nothing to undo are the lift and the landing', () => {
+    const plain = motionFor('case'),
+      end = motionSeconds(plain);
+    expect(touchesIn(plain, 'out', { from: 0, to: end })).toStrictEqual(['off']);
+    expect(touchesIn(plain, 'in', { from: 0, to: end })).toStrictEqual(['seat']);
   });
 });

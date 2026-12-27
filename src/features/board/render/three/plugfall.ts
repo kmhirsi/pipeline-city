@@ -1,6 +1,7 @@
-// The fall of a plug let go (plughand3d.ts): it hangs at the tip of its cable's spine (`fall` in plughandcore.ts), which is taken in to a loose
+// The fall of a plug let go, and what is heard of a plug (plughand3d.ts): it hangs at the tip of its cable's spine (`fall` in plughandcore.ts), which is taken in to a loose
 // cable's length, until it lies still. The spine, the plug and the strands go on together by whole rope steps, so the fall is the same at every frame rate.
 import { Quaternion } from 'three';
+import { contact } from '@/app/audio/contacts';
 import { must } from '@/core/render/must';
 import { dist } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
@@ -93,4 +94,26 @@ export function fallStep(l: handTypes.Live, auto: handTypes.Auto | null): boolea
   }
   draw(l);
   return l.still >= STILL_S || fallClock(l.t * (auto?.speed ?? 1), auto !== null).over;
+}
+
+/** Tells what the held plug touches now (`contacts.ts`). */
+export const plugTouch = (l: handTypes.Live, at: 'in' | 'out' | 'lie'): void => {
+  contact({ what: 'plug', cable: l.rig.id, at });
+};
+
+/** A falling plug has come down when it goes this much slower than it fell. */
+const LANDED = 0.35;
+
+/** The plug's fall, told once: it comes down (`was`: where it was `dt` seconds ago; `over`: the fall ends). */
+export function comesDown(l: handTypes.Live, was: ropeTypes.V3, { dt, over }: { dt: number; over: boolean }): void {
+  if (l.fast === null || dt <= 0) {
+    return;
+  }
+  const v = dist(was, l.pose.at) / dt,
+    fast = Math.max(l.fast ?? 0, v);
+  const down = over || (fast > 0 && l.t > dt * 2 && v < fast * LANDED);
+  l.fast = down ? null : fast;
+  if (down) {
+    plugTouch(l, 'lie');
+  }
 }

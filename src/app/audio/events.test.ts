@@ -1,4 +1,4 @@
-// Ticket #53: every log note plays its cue (events.ts). Covers: the 32 ordered rules (first match wins); the
+// Ticket #53: every log note plays its cue (events.ts). Covers: the ordered rules (first match wins); the
 // new-notes tracker (first snapshot, reset, tick going back); and a guard that scans the sim's log-note call
 // sites. A new or reworded note fails the guard until its row is added here with its cue (ADR-0002).
 // The guard reads source text only (like src/architecture.test.ts).
@@ -32,9 +32,9 @@ const nodeUrl = urlMod;
 
 const note = (tick: number, kind: string, text: string): GameEvent => ({ tick, kind, text });
 
-describe('cueForNote: the 32 ordered rules, first match wins', () => {
-  it('the rule table has 32 rules', () => {
-    expect(MIX.logRules).toHaveLength(32);
+describe('cueForNote: the ordered rules, first match wins', () => {
+  it('the rule table has 33 rules', () => {
+    expect(MIX.logRules).toHaveLength(33);
   });
 
   it.each([
@@ -45,16 +45,18 @@ describe('cueForNote: the 32 ordered rules, first match wins', () => {
     ['install', 'Cache removed', 'uninstall'],
     ['install', 'Board installed', 'install'],
     ['install', 'Webcam placed next to the monitor', 'install'],
-    ['install', 'Disk formatted', 'install'],
-    ['cable', 'Ethernet cable came unplugged', 'cable_unplugged'],
-    ['cable', 'Ethernet cable disconnected', 'cable_disconnect'],
-    ['cable', 'USB cable connected', 'cable_connect'],
+    ['install', 'Paged OS 2.0 installed on Drive', 'os_install'],
+    ['install', 'Paged OS 2.0 removed', 'os_remove'],
+    ['install', 'Disk formatted', 'os_install'],
+    ['cable', 'Ethernet cable came unplugged', null],
+    ['cable', 'Ethernet cable disconnected', null],
+    ['cable', 'USB cable connected', null],
     ['power', 'powered on', 'power_on'],
-    ['power', 'the power company reconnected the wall (press power to start)', 'power_on'],
+    ['power', 'the power company reconnected the wall (press power to start)', 'wall_on'],
     ['power', 'powered off', 'power_off'],
     ['key', 'key 3 refused: needs CPU', 'key_refused'],
     ['key', 'key 3 pulled before the job finished', 'key_refused'],
-    ['key', 'key 3 plugged in', 'key_plug'],
+    ['key', 'key 3 plugged in', null],
     ['key', 'your first client told two friends: new keys are on the desk', 'new_clients'],
     ['job', 'key 3 holds its result: 42', 'job_fulfilled'],
     ['payout', 'key 3 paid: $120 (late)', 'payout_late'],
@@ -342,22 +344,16 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['board/sim/game/partsPlace.ts', 'install', '{} removed with the {}', 'Cache removed with the CPU', 'uninstall'],
   ['board/sim/game/partsPlace.ts', 'install', '{} removed', 'Cache removed', 'uninstall'],
   // board/game/partsCables.ts (split from parts.ts)
-  ['board/sim/game/partsCables.ts', 'cable', '{} connected', 'USB cable connected', 'cable_connect'],
+  ['board/sim/game/partsCables.ts', 'cable', '{} connected', 'USB cable connected', null],
   [
     'board/sim/game/partsCables.ts',
     'cable',
     'Ethernet cable connected to {}',
     'Ethernet cable connected to the board jack',
-    'cable_connect',
+    null,
   ],
-  [
-    'board/sim/game/partsCables.ts',
-    'cable',
-    'Ethernet cable disconnected',
-    'Ethernet cable disconnected',
-    'cable_disconnect',
-  ],
-  ['board/sim/game/partsCables.ts', 'cable', '{} disconnected', 'USB cable disconnected', 'cable_disconnect'],
+  ['board/sim/game/partsCables.ts', 'cable', 'Ethernet cable disconnected', 'Ethernet cable disconnected', null],
+  ['board/sim/game/partsCables.ts', 'cable', '{} disconnected', 'USB cable disconnected', null],
   [
     'board/sim/game/partsCables.ts',
     'fault',
@@ -373,15 +369,9 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'Cache came off: its spot is gone',
     'uninstall',
   ],
-  [
-    'board/sim/game/parts.ts',
-    'cable',
-    'Ethernet cable came unplugged',
-    'Ethernet cable came unplugged',
-    'cable_unplugged',
-  ],
-  ['board/sim/game/parts.ts', 'cable', 'Video cable came unplugged', 'Video cable came unplugged', 'cable_unplugged'],
-  ['board/sim/game/parts.ts', 'cable', '{} came unplugged', 'USB cable came unplugged', 'cable_unplugged'],
+  ['board/sim/game/parts.ts', 'cable', 'Ethernet cable came unplugged', 'Ethernet cable came unplugged', null],
+  ['board/sim/game/parts.ts', 'cable', 'Video cable came unplugged', 'Video cable came unplugged', null],
+  ['board/sim/game/parts.ts', 'cable', '{} came unplugged', 'USB cable came unplugged', null],
   // economy
   ['economy/sim/bill.ts', 'bill', 'power bill: ${} for {} Wh', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
   ['economy/sim/bill.ts', 'bill', 'paid the power bill: ${}', 'paid the power bill: $12', 'bill_paid'],
@@ -390,7 +380,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'power',
     'the power company reconnected the wall (press power to start)',
     'the power company reconnected the wall (press power to start)',
-    'power_on',
+    'wall_on',
   ],
   [
     'economy/sim/bill.ts',
@@ -423,7 +413,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   ['economy/sim/cloudTick.ts', 'contract', '{}: {} {}', 'Acme: Backup ended', 'contract_ended'],
   ['economy/sim/keysPlug.ts', 'key', 'key {} refused: needs {}', 'key 3 refused: needs CPU', 'key_refused'],
-  ['economy/sim/keysPlug.ts', 'key', 'key {} plugged in', 'key 3 plugged in', 'key_plug'],
+  ['economy/sim/keysPlug.ts', 'key', 'key {} plugged in', 'key 3 plugged in', null],
   [
     'economy/sim/keysPlug.ts',
     'key',
@@ -482,9 +472,9 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'download #07 failed: the machine did not answer, it goes back to the offers',
     'ui_notify',
   ],
-  ['os/sim/os.ts', 'install', '{} installed on {}', 'Linux installed on Processor', 'install'],
-  ['os/sim/os.ts', 'install', '{} formatted', 'Disk formatted', 'install'],
-  ['os/sim/os.ts', 'install', '{} removed', 'Linux removed', 'uninstall'],
+  ['os/sim/os.ts', 'install', '{} installed on {}', 'Paged OS 2.0 installed on Drive', 'os_install'],
+  ['os/sim/os.ts', 'install', '{} formatted', 'Disk formatted', 'os_install'],
+  ['os/sim/os.ts', 'install', '{} removed', 'Paged OS 2.0 removed', 'os_remove'],
   ['sandbox/sim/sandbox.ts', 'sandbox', 'spawned key {} ({} x{})', 'spawned key 7 (sort x2)', 'ui_notify'],
   ['sandbox/sim/sandbox.ts', 'sandbox', 'rules level set to {} ({})', 'rules level set to 3 (Level 3)', 'ui_notify'],
   [

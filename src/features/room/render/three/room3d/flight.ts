@@ -1,13 +1,14 @@
 // A key's letter in 3D (`mailpath.ts` has the timeline): the envelope and its flap, the key it carries, and where they are at a time of the
 // flight. A new key flies from the letter onto the heap; a finished one flies backwards, from the port into the letter.
 import { Quaternion, Vector3 } from 'three';
+import { contact } from '@/app/audio/contacts';
 import { disposeTree } from '@/core/render/three/geometry';
 import { tag } from '@/core/render/three/pick';
 import { envelope, turnFlap } from './envelope';
 import { keyModel } from './heap';
 import { HEAP } from './heapslots';
 import { keyWay, onWay, portWay } from './keyway';
-import { ENV_W, KEY1, MAIL_S, keyShare, letterEnd, letterPose } from './mailpath';
+import { ENV_W, FLAP0, FLAP1, KEY1, MAIL_S, keyShare, letterEnd, letterPose } from './mailpath';
 import type { Envelope, Group, KeyEnd, KeyWay, P3 } from './types';
 
 /**
@@ -86,10 +87,24 @@ export function takeOut(f: Flight): void {
   }
 }
 
+/** What is heard of a letter: its flap as it turns (up for a new key, down on a finished one), and the new key as it comes to lie. `was`: the share of its time before this step. */
+function heard(f: Flight, was: number): void {
+  const now = f.t / MAIL_S,
+    [at, then]: ['open' | 'shut', number] = f.out ? ['shut', KEY1 - FLAP1] : ['open', FLAP0];
+  if (was < then && now >= then) {
+    contact({ what: 'letter', at });
+  }
+  if (!f.out && !f.taken && was < KEY1 && now >= KEY1) {
+    contact({ what: 'key', at: 'lie' });
+  }
+}
+
 /** Step the letter and its key on by `dt` seconds; true once it is over (the key on the heap, or gone with its letter). */
 export function stepFlight(f: Flight, dt: number): boolean {
   const all = f.out ? KEY1 * MAIL_S : MAIL_S;
+  const was = f.t / MAIL_S;
   f.t = Math.min(all, f.t + dt);
+  heard(f, was);
   const v = f.out ? KEY1 - f.t / MAIL_S : f.t / MAIL_S,
     s = f.taken ? null : keyShare(v);
   poseLetter(f, v);

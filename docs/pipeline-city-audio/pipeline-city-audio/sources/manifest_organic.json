@@ -1,0 +1,4731 @@
+[
+ {
+  "file": "assets/sfx/install__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/install__1.ogg",
+  "seconds": 0.207,
+  "id": "install",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "note kind 'install' '... installed in <slot>' / board / case / placed next to the monitor: a hand takes the part; it lands later (contacts)",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     0.195,
+     0.42
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -9.06,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/install__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/install__2.ogg",
+  "seconds": 0.24,
+  "id": "install",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "note kind 'install' '... installed in <slot>' / board / case / placed next to the monitor: a hand takes the part; it lands later (contacts)",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     0.545,
+     0.8
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.25,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/install__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/install__3.ogg",
+  "seconds": 0.176,
+  "id": "install",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "note kind 'install' '... installed in <slot>' / board / case / placed next to the monitor: a hand takes the part; it lands later (contacts)",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     1.86,
+     2.03
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -15.45,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/install__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/install__4.ogg",
+  "seconds": 0.254,
+  "id": "install",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "note kind 'install' '... installed in <slot>' / board / case / placed next to the monitor: a hand takes the part; it lands later (contacts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     4.09,
+     4.36
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -12.45,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/uninstall__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/uninstall__1.ogg",
+  "seconds": 0.216,
+  "id": "uninstall",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "note kind 'install' '... removed' / 'came off': a hand takes hold of the part",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     2.195,
+     2.42
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -7.5,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/uninstall__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/uninstall__2.ogg",
+  "seconds": 0.284,
+  "id": "uninstall",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "note kind 'install' '... removed' / 'came off': a hand takes hold of the part",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     1.07,
+     1.36
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -8.81,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/uninstall__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/uninstall__3.ogg",
+  "seconds": 0.216,
+  "id": "uninstall",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "note kind 'install' '... removed' / 'came off': a hand takes hold of the part",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     6.8,
+     7.02
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.51,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_open__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_open__1.ogg",
+  "seconds": 0.195,
+  "id": "latch_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): RAM latches, a push latch or a push pin come undone; the Mid Tower's side panel is let go of",
+  "source": [
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     0.198,
+     0.44
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.89,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_open__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_open__2.ogg",
+  "seconds": 0.122,
+  "id": "latch_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): RAM latches, a push latch or a push pin come undone; the Mid Tower's side panel is let go of",
+  "source": [
+   {
+    "clip": 577508,
+    "title": "USBSounds.",
+    "author": "superA20102",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/superA20102/sounds/577508/",
+    "seconds": [
+     5.755,
+     5.9
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.31,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_open__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_open__3.ogg",
+  "seconds": 0.128,
+  "id": "latch_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): RAM latches, a push latch or a push pin come undone; the Mid Tower's side panel is let go of",
+  "source": [
+   {
+    "clip": 577508,
+    "title": "USBSounds.",
+    "author": "superA20102",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/superA20102/sounds/577508/",
+    "seconds": [
+     11.655,
+     11.8
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.3,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_open__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_open__4.ogg",
+  "seconds": 0.065,
+  "id": "latch_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a part's motion (contacts.ts): RAM latches, a push latch or a push pin come undone; the Mid Tower's side panel is let go of",
+  "source": [
+   {
+    "clip": 56243,
+    "title": "Latch 01.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56243/",
+    "seconds": [
+     0.0,
+     0.065
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.1,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_shut__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_shut__1.ogg",
+  "seconds": 0.174,
+  "id": "latch_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): RAM latches or push pins are home",
+  "source": [
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     2.6,
+     2.85
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -31.46,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_shut__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_shut__2.ogg",
+  "seconds": 0.194,
+  "id": "latch_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): RAM latches or push pins are home",
+  "source": [
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     2.93,
+     3.2
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -33.42,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_shut__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_shut__3.ogg",
+  "seconds": 0.134,
+  "id": "latch_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): RAM latches or push pins are home",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     10.535,
+     10.72
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.12,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/latch_shut__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/latch_shut__4.ogg",
+  "seconds": 0.167,
+  "id": "latch_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a part's motion (contacts.ts): RAM latches or push pins are home",
+  "source": [
+   {
+    "clip": 577508,
+    "title": "USBSounds.",
+    "author": "superA20102",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/superA20102/sounds/577508/",
+    "seconds": [
+     12.74,
+     12.92
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.96,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/slot_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/slot_in__1.ogg",
+  "seconds": 0.281,
+  "id": "slot_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2 or a drive reaches the end of its slot",
+  "source": [
+   {
+    "clip": 504658,
+    "title": "Nintendo DS cartridge removal and insertion.",
+    "author": "rothgarblue",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+    "seconds": [
+     6.055,
+     6.22
+    ]
+   },
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     11.32,
+     11.6
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.54,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/slot_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/slot_in__2.ogg",
+  "seconds": 0.33,
+  "id": "slot_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2 or a drive reaches the end of its slot",
+  "source": [
+   {
+    "clip": 504658,
+    "title": "Nintendo DS cartridge removal and insertion.",
+    "author": "rothgarblue",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+    "seconds": [
+     6.735,
+     6.9
+    ]
+   },
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     14.285,
+     14.62
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.68,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/slot_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/slot_in__3.ogg",
+  "seconds": 0.211,
+  "id": "slot_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2 or a drive reaches the end of its slot",
+  "source": [
+   {
+    "clip": 504658,
+    "title": "Nintendo DS cartridge removal and insertion.",
+    "author": "rothgarblue",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+    "seconds": [
+     7.04,
+     7.24
+    ]
+   },
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     16.44,
+     16.66
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.32,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/slot_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/slot_out__1.ogg",
+  "seconds": 0.225,
+  "id": "slot_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2, a drive or a card leaves its slot",
+  "source": [
+   {
+    "clip": 504658,
+    "title": "Nintendo DS cartridge removal and insertion.",
+    "author": "rothgarblue",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+    "seconds": [
+     0.555,
+     0.72
+    ]
+   },
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     7.87,
+     8.12
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -28.79,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/slot_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/slot_out__2.ogg",
+  "seconds": 0.243,
+  "id": "slot_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2, a drive or a card leaves its slot",
+  "source": [
+   {
+    "clip": 504658,
+    "title": "Nintendo DS cartridge removal and insertion.",
+    "author": "rothgarblue",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+    "seconds": [
+     1.45,
+     1.62
+    ]
+   },
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     5.23,
+     5.48
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.85,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/slot_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/slot_out__3.ogg",
+  "seconds": 0.233,
+  "id": "slot_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2, a drive or a card leaves its slot",
+  "source": [
+   {
+    "clip": 504658,
+    "title": "Nintendo DS cartridge removal and insertion.",
+    "author": "rothgarblue",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/rothgarblue/sounds/504658/",
+    "seconds": [
+     0.315,
+     0.44
+    ]
+   },
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     9.49,
+     9.72
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.12,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/card_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/card_in__1.ogg",
+  "seconds": 0.438,
+  "id": "card_in",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a graphics, neural or network card goes home in its PCIe slot and the slot's latch snaps",
+  "source": [
+   {
+    "clip": 322320,
+    "title": "insertcartridge.",
+    "author": "XenosNS",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/XenosNS/sounds/322320/",
+    "seconds": [
+     2.55,
+     3.0
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.79,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/card_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/card_in__2.ogg",
+  "seconds": 0.415,
+  "id": "card_in",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a graphics, neural or network card goes home in its PCIe slot and the slot's latch snaps",
+  "source": [
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     11.32,
+     11.72
+    ]
+   },
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     2.93,
+     3.18
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -24.73,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/card_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/card_in__3.ogg",
+  "seconds": 0.279,
+  "id": "card_in",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a graphics, neural or network card goes home in its PCIe slot and the slot's latch snaps",
+  "source": [
+   {
+    "clip": 322320,
+    "title": "insertcartridge.",
+    "author": "XenosNS",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/XenosNS/sounds/322320/",
+    "seconds": [
+     0.36,
+     0.56
+    ]
+   },
+   {
+    "clip": 56244,
+    "title": "Latch 02.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56244/",
+    "seconds": [
+     0.205,
+     0.42
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -8.24,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/cpu_set__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/cpu_set__1.ogg",
+  "seconds": 0.125,
+  "id": "cpu_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a processor is set down in its socket",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     11.065,
+     11.2
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -32.29,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/cpu_set__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/cpu_set__2.ogg",
+  "seconds": 0.134,
+  "id": "cpu_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a processor is set down in its socket",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     16.73,
+     16.87
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.66,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/cpu_set__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/cpu_set__3.ogg",
+  "seconds": 0.115,
+  "id": "cpu_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a processor is set down in its socket",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     1.42,
+     1.54
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.51,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/lever_open__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lever_open__1.ogg",
+  "seconds": 0.118,
+  "id": "lever_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): the processor socket's lever is lifted off its hook",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     10.075,
+     10.2
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.5,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/lever_open__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lever_open__2.ogg",
+  "seconds": 0.122,
+  "id": "lever_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): the processor socket's lever is lifted off its hook",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     13.485,
+     13.62
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.08,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lever_open__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lever_open__3.ogg",
+  "seconds": 0.254,
+  "id": "lever_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): the processor socket's lever is lifted off its hook",
+  "source": [
+   {
+    "clip": 56246,
+    "title": "Latch 04.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56246/",
+    "seconds": [
+     0.0,
+     0.27
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.31,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lever_shut__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lever_shut__1.ogg",
+  "seconds": 0.196,
+  "id": "lever_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): the processor socket's lever goes down under its hook",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     11.395,
+     11.62
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.74,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lever_shut__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lever_shut__2.ogg",
+  "seconds": 0.405,
+  "id": "lever_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): the processor socket's lever goes down under its hook",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     14.41,
+     14.85
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.2,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lever_shut__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lever_shut__3.ogg",
+  "seconds": 0.263,
+  "id": "lever_shut",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): the processor socket's lever goes down under its hook",
+  "source": [
+   {
+    "clip": 56244,
+    "title": "Latch 02.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56244/",
+    "seconds": [
+     0.205,
+     0.5
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.4,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/part_set__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_set__1.ogg",
+  "seconds": 0.292,
+  "id": "part_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a fan, a small heatsink or the monitor is set down; a router in Build my PC",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     2.445,
+     2.8
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.06,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/part_set__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_set__2.ogg",
+  "seconds": 0.244,
+  "id": "part_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a fan, a small heatsink or the monitor is set down; a router in Build my PC",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     4.645,
+     4.95
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.97,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/part_set__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_set__3.ogg",
+  "seconds": 0.281,
+  "id": "part_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a fan, a small heatsink or the monitor is set down; a router in Build my PC",
+  "source": [
+   {
+    "clip": 552444,
+    "title": "Small Hard Lay Down Wood Table 06.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/552444/",
+    "seconds": [
+     0.312,
+     0.62
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.98,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/part_set__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_set__4.ogg",
+  "seconds": 0.198,
+  "id": "part_set",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a part's motion (contacts.ts): a fan, a small heatsink or the monitor is set down; a router in Build my PC",
+  "source": [
+   {
+    "clip": 513809,
+    "title": "putting stapler to table.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/513809/",
+    "seconds": [
+     0.645,
+     0.86
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.75,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/part_lift__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_lift__1.ogg",
+  "seconds": 0.258,
+  "id": "part_lift",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a fan, a processor, a board or a small heatsink is lifted off; a router in Build my PC",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     0.085,
+     0.36
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -11.73,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/part_lift__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_lift__2.ogg",
+  "seconds": 0.16,
+  "id": "part_lift",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a fan, a processor, a board or a small heatsink is lifted off; a router in Build my PC",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     1.31,
+     1.48
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.94,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/part_lift__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/part_lift__3.ogg",
+  "seconds": 0.243,
+  "id": "part_lift",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a fan, a processor, a board or a small heatsink is lifted off; a router in Build my PC",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     3.455,
+     3.72
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -10.92,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/screw_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/screw_in__1.ogg",
+  "seconds": 0.506,
+  "id": "screw_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): screws or thumbscrews go in (also the Mini's side panel)",
+  "source": [
+   {
+    "clip": 353245,
+    "title": "screwing and unscrewing brass.",
+    "author": "nettimato",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/nettimato/sounds/353245/",
+    "seconds": [
+     2.87,
+     3.38
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.43,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/screw_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/screw_in__2.ogg",
+  "seconds": 0.51,
+  "id": "screw_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): screws or thumbscrews go in (also the Mini's side panel)",
+  "source": [
+   {
+    "clip": 353245,
+    "title": "screwing and unscrewing brass.",
+    "author": "nettimato",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/nettimato/sounds/353245/",
+    "seconds": [
+     8.545,
+     9.08
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -8.45,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/screw_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/screw_in__3.ogg",
+  "seconds": 0.531,
+  "id": "screw_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): screws or thumbscrews go in (also the Mini's side panel)",
+  "source": [
+   {
+    "clip": 353245,
+    "title": "screwing and unscrewing brass.",
+    "author": "nettimato",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/nettimato/sounds/353245/",
+    "seconds": [
+     4.035,
+     4.62
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.17,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/screw_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/screw_out__1.ogg",
+  "seconds": 0.504,
+  "id": "screw_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): screws or thumbscrews come undone (also the Mini's side panel)",
+  "source": [
+   {
+    "clip": 353245,
+    "title": "screwing and unscrewing brass.",
+    "author": "nettimato",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/nettimato/sounds/353245/",
+    "seconds": [
+     7.86,
+     8.42
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.65,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/screw_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/screw_out__2.ogg",
+  "seconds": 0.449,
+  "id": "screw_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): screws or thumbscrews come undone (also the Mini's side panel)",
+  "source": [
+   {
+    "clip": 353245,
+    "title": "screwing and unscrewing brass.",
+    "author": "nettimato",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/nettimato/sounds/353245/",
+    "seconds": [
+     11.5,
+     11.96
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -28.32,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/screw_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/screw_out__3.ogg",
+  "seconds": 0.463,
+  "id": "screw_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): screws or thumbscrews come undone (also the Mini's side panel)",
+  "source": [
+   {
+    "clip": 353245,
+    "title": "screwing and unscrewing brass.",
+    "author": "nettimato",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/nettimato/sounds/353245/",
+    "seconds": [
+     12.18,
+     12.66
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.83,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/metal_set__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/metal_set__1.ogg",
+  "seconds": 0.27,
+  "id": "metal_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator or a power supply is set down",
+  "source": [
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     0.82,
+     1.02
+    ]
+   },
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     16.425,
+     16.72
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -24.68,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/metal_set__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/metal_set__2.ogg",
+  "seconds": 0.218,
+  "id": "metal_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator or a power supply is set down",
+  "source": [
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     3.59,
+     3.78
+    ]
+   },
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     24.92,
+     25.14
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -24.01,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/metal_set__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/metal_set__3.ogg",
+  "seconds": 0.293,
+  "id": "metal_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator or a power supply is set down",
+  "source": [
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     0.66,
+     0.81
+    ]
+   },
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     18.19,
+     18.52
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -25.24,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/metal_lift__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/metal_lift__1.ogg",
+  "seconds": 0.496,
+  "id": "metal_lift",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator, a power supply or a case is lifted off",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     8.7,
+     9.24
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -14.98,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/metal_lift__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/metal_lift__2.ogg",
+  "seconds": 0.371,
+  "id": "metal_lift",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator, a power supply or a case is lifted off",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     10.68,
+     11.06
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -14.07,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/metal_lift__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/metal_lift__3.ogg",
+  "seconds": 0.47,
+  "id": "metal_lift",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator, a power supply or a case is lifted off",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     12.88,
+     13.36
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -17.72,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/board_set__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/board_set__1.ogg",
+  "seconds": 0.254,
+  "id": "board_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): the motherboard is set down on its standoffs",
+  "source": [
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     16.44,
+     16.68
+    ]
+   },
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     14.35,
+     14.62
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -24.25,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/board_set__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/board_set__2.ogg",
+  "seconds": 0.291,
+  "id": "board_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): the motherboard is set down on its standoffs",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     2.445,
+     2.75
+    ]
+   },
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     21.405,
+     21.68
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.76,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/board_set__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/board_set__3.ogg",
+  "seconds": 0.282,
+  "id": "board_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): the motherboard is set down on its standoffs",
+  "source": [
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     11.32,
+     11.6
+    ]
+   },
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     1.36,
+     1.6
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -24.47,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/case_set__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/case_set__1.ogg",
+  "seconds": 0.383,
+  "id": "case_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a whole computer case is set down",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     10.43,
+     10.8
+    ]
+   },
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.43,
+     0.86
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.39,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/case_set__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/case_set__2.ogg",
+  "seconds": 0.417,
+  "id": "case_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a whole computer case is set down",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     15.205,
+     15.5
+    ]
+   },
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.43,
+     0.86
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -11.39,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/case_set__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/case_set__3.ogg",
+  "seconds": 0.365,
+  "id": "case_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a whole computer case is set down",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     19.1,
+     19.48
+    ]
+   },
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.17,
+     0.42
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -7.13,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/drive_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/drive_in__1.ogg",
+  "seconds": 0.198,
+  "id": "drive_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a drive's tray is pushed home in its bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     21.52,
+     21.78
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.12,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/drive_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/drive_in__2.ogg",
+  "seconds": 0.404,
+  "id": "drive_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a drive's tray is pushed home in its bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     23.66,
+     24.1
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.52,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/drive_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/drive_in__3.ogg",
+  "seconds": 0.475,
+  "id": "drive_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a drive's tray is pushed home in its bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     14.045,
+     14.56
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.33,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/drive_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/drive_out__1.ogg",
+  "seconds": 0.232,
+  "id": "drive_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a part's motion (contacts.ts): a drive's tray is pulled out of its bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     8.775,
+     9.02
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.75,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/drive_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/drive_out__2.ogg",
+  "seconds": 0.212,
+  "id": "drive_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a part's motion (contacts.ts): a drive's tray is pulled out of its bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     16.875,
+     17.12
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.45,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/drive_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/drive_out__3.ogg",
+  "seconds": 0.289,
+  "id": "drive_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a part's motion (contacts.ts): a drive's tray is pulled out of its bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     24.495,
+     24.8
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.8,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/panel_open__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/panel_open__1.ogg",
+  "seconds": 0.409,
+  "id": "panel_open",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the steel side panel comes off the case (contacts.ts), or a power supply's shroud cover",
+  "source": [
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.005,
+     0.46
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -6.98,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/panel_open__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/panel_open__2.ogg",
+  "seconds": 0.482,
+  "id": "panel_open",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the steel side panel comes off the case (contacts.ts), or a power supply's shroud cover",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     5.16,
+     5.66
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.43,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/panel_open__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/panel_open__3.ogg",
+  "seconds": 0.365,
+  "id": "panel_open",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the steel side panel comes off the case (contacts.ts), or a power supply's shroud cover",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     7.145,
+     7.52
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -7.29,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/panel_shut__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/panel_shut__1.ogg",
+  "seconds": 0.367,
+  "id": "panel_shut",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the steel side panel meets the case, or a power supply's shroud cover goes home",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     3.885,
+     4.3
+    ]
+   },
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.17,
+     0.4
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.02,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/panel_shut__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/panel_shut__2.ogg",
+  "seconds": 0.392,
+  "id": "panel_shut",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the steel side panel meets the case, or a power supply's shroud cover goes home",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     6.27,
+     6.7
+    ]
+   },
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.0,
+     0.16
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.99,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/panel_shut__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/panel_shut__3.ogg",
+  "seconds": 0.403,
+  "id": "panel_shut",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the steel side panel meets the case, or a power supply's shroud cover goes home",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     23.36,
+     23.8
+    ]
+   },
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.17,
+     0.4
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.61,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/glass_open__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/glass_open__1.ogg",
+  "seconds": 0.13,
+  "id": "glass_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the glass side panel is let go of (contacts.ts)",
+  "source": [
+   {
+    "clip": 485111,
+    "title": "Glass Door Closing 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+    "seconds": [
+     0.022,
+     0.165
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.42,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/glass_open__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/glass_open__2.ogg",
+  "seconds": 0.148,
+  "id": "glass_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the glass side panel is let go of (contacts.ts)",
+  "source": [
+   {
+    "clip": 485111,
+    "title": "Glass Door Closing 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+    "seconds": [
+     0.022,
+     0.165
+    ]
+   },
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     0.198,
+     0.4
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.15,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/glass_open__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/glass_open__3.ogg",
+  "seconds": 0.123,
+  "id": "glass_open",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the glass side panel is let go of (contacts.ts)",
+  "source": [
+   {
+    "clip": 485111,
+    "title": "Glass Door Closing 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+    "seconds": [
+     0.022,
+     0.165
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.56,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/glass_shut__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/glass_shut__1.ogg",
+  "seconds": 0.357,
+  "id": "glass_shut",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the glass side panel meets the case (contacts.ts)",
+  "source": [
+   {
+    "clip": 485111,
+    "title": "Glass Door Closing 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+    "seconds": [
+     0.165,
+     0.66
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -29.52,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/glass_shut__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/glass_shut__2.ogg",
+  "seconds": 0.379,
+  "id": "glass_shut",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the glass side panel meets the case (contacts.ts)",
+  "source": [
+   {
+    "clip": 485111,
+    "title": "Glass Door Closing 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+    "seconds": [
+     0.165,
+     0.66
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -29.81,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/glass_shut__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/glass_shut__3.ogg",
+  "seconds": 0.337,
+  "id": "glass_shut",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the glass side panel meets the case (contacts.ts)",
+  "source": [
+   {
+    "clip": 485111,
+    "title": "Glass Door Closing 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/485111/",
+    "seconds": [
+     0.165,
+     0.66
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -29.29,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/button_press__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/button_press__1.ogg",
+  "seconds": 0.282,
+  "id": "button_press",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the case's power button goes in (contacts.ts), also when the machine cannot start; the monitor's clip",
+  "source": [
+   {
+    "clip": 459243,
+    "title": "ButtonPress.",
+    "author": "Keegan_Miner",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Keegan_Miner/sounds/459243/",
+    "seconds": [
+     0.155,
+     0.47
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.75,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/button_press__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/button_press__2.ogg",
+  "seconds": 0.274,
+  "id": "button_press",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the case's power button goes in (contacts.ts), also when the machine cannot start; the monitor's clip",
+  "source": [
+   {
+    "clip": 477511,
+    "title": "Amplifier Snap Button 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477511/",
+    "seconds": [
+     0.0,
+     0.32
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.54,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/button_press__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/button_press__3.ogg",
+  "seconds": 0.247,
+  "id": "button_press",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the case's power button goes in (contacts.ts), also when the machine cannot start; the monitor's clip",
+  "source": [
+   {
+    "clip": 477512,
+    "title": "Amplifier Snap Button 1 2.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+    "seconds": [
+     0.0,
+     0.32
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.17,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/button_press__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/button_press__4.ogg",
+  "seconds": 0.238,
+  "id": "button_press",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "the case's power button goes in (contacts.ts), also when the machine cannot start; the monitor's clip",
+  "source": [
+   {
+    "clip": 477684,
+    "title": "Sony Vintage Casette Player Button Snap 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477684/",
+    "seconds": [
+     0.0,
+     0.3
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.6,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_power_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_power_in__1.ogg",
+  "seconds": 0.256,
+  "id": "plug_power_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a 24-pin, CPU or PCIe plug is home (contacts.ts)",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     11.45,
+     11.74
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -8.14,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_power_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_power_in__2.ogg",
+  "seconds": 0.262,
+  "id": "plug_power_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a 24-pin, CPU or PCIe plug is home (contacts.ts)",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     15.075,
+     15.36
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.58,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_power_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_power_in__3.ogg",
+  "seconds": 0.329,
+  "id": "plug_power_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a 24-pin, CPU or PCIe plug is home (contacts.ts)",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     19.71,
+     20.06
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -10.81,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_power_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_power_out__1.ogg",
+  "seconds": 0.187,
+  "id": "plug_power_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a 24-pin, CPU or PCIe plug is pulled free",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     7.22,
+     7.42
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.55,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_power_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_power_out__2.ogg",
+  "seconds": 0.234,
+  "id": "plug_power_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a 24-pin, CPU or PCIe plug is pulled free",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     22.515,
+     22.76
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -11.86,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_power_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_power_out__3.ogg",
+  "seconds": 0.235,
+  "id": "plug_power_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a 24-pin, CPU or PCIe plug is pulled free",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     3.78,
+     4.02
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.02,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_small_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_in__1.ogg",
+  "seconds": 0.146,
+  "id": "plug_small_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a fan or a front-panel plug is on its header; a hard drive's plug; the security chip",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     0.585,
+     0.75
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.86,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_small_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_in__2.ogg",
+  "seconds": 0.137,
+  "id": "plug_small_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a fan or a front-panel plug is on its header; a hard drive's plug; the security chip",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     1.385,
+     1.54
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -28.99,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_small_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_in__3.ogg",
+  "seconds": 0.08,
+  "id": "plug_small_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a fan or a front-panel plug is on its header; a hard drive's plug; the security chip",
+  "source": [
+   {
+    "clip": 499077,
+    "title": "USB, plugged in.",
+    "author": "16FPanskaVyskocil_Tom",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499077/",
+    "seconds": [
+     0.475,
+     0.565
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.48,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_small_in__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_in__4.ogg",
+  "seconds": 0.127,
+  "id": "plug_small_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a fan or a front-panel plug is on its header; a hard drive's plug; the security chip",
+  "source": [
+   {
+    "clip": 155545,
+    "title": "USB Slide Out.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+    "seconds": [
+     0.105,
+     0.24
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.8,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_small_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_out__1.ogg",
+  "seconds": 0.136,
+  "id": "plug_small_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a fan or a front-panel plug is pulled off its header; the security chip",
+  "source": [
+   {
+    "clip": 155544,
+    "title": "USB Slide Out 2.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+    "seconds": [
+     0.155,
+     0.32
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -31.23,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_small_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_out__2.ogg",
+  "seconds": 0.102,
+  "id": "plug_small_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a fan or a front-panel plug is pulled off its header; the security chip",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     1.2,
+     1.31
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -31.67,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_small_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_small_out__3.ogg",
+  "seconds": 0.115,
+  "id": "plug_small_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a fan or a front-panel plug is pulled off its header; the security chip",
+  "source": [
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     6.78,
+     6.9
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.49,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_lan_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_lan_in__1.ogg",
+  "seconds": 0.165,
+  "id": "plug_lan_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the network plug clicks into its jack",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     0.312,
+     0.42
+    ]
+   },
+   {
+    "clip": 118264,
+    "title": "Power Supply.",
+    "author": "pwausc1",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+    "seconds": [
+     4.968,
+     5.09
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.36,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_lan_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_lan_in__2.ogg",
+  "seconds": 0.176,
+  "id": "plug_lan_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the network plug clicks into its jack",
+  "source": [
+   {
+    "clip": 155544,
+    "title": "USB Slide Out 2.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+    "seconds": [
+     0.045,
+     0.12
+    ]
+   },
+   {
+    "clip": 118264,
+    "title": "Power Supply.",
+    "author": "pwausc1",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+    "seconds": [
+     20.99,
+     21.12
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.25,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_lan_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_lan_in__3.ogg",
+  "seconds": 0.186,
+  "id": "plug_lan_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the network plug clicks into its jack",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     1.2,
+     1.3
+    ]
+   },
+   {
+    "clip": 118264,
+    "title": "Power Supply.",
+    "author": "pwausc1",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+    "seconds": [
+     29.13,
+     29.28
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.41,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_lan_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_lan_out__1.ogg",
+  "seconds": 0.059,
+  "id": "plug_lan_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the network plug is pulled out of its jack",
+  "source": [
+   {
+    "clip": 426762,
+    "title": "Small plastic click.",
+    "author": "KieranKeegan",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/KieranKeegan/sounds/426762/",
+    "seconds": [
+     0.0,
+     0.057
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.04,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_lan_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_lan_out__2.ogg",
+  "seconds": 0.129,
+  "id": "plug_lan_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the network plug is pulled out of its jack",
+  "source": [
+   {
+    "clip": 118264,
+    "title": "Power Supply.",
+    "author": "pwausc1",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+    "seconds": [
+     7.015,
+     7.15
+    ]
+   },
+   {
+    "clip": 426762,
+    "title": "Small plastic click.",
+    "author": "KieranKeegan",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/KieranKeegan/sounds/426762/",
+    "seconds": [
+     0.0,
+     0.057
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.52,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_lan_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_lan_out__3.ogg",
+  "seconds": 0.154,
+  "id": "plug_lan_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the network plug is pulled out of its jack",
+  "source": [
+   {
+    "clip": 118264,
+    "title": "Power Supply.",
+    "author": "pwausc1",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/pwausc1/sounds/118264/",
+    "seconds": [
+     24.548,
+     24.72
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.16,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_video_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_video_in__1.ogg",
+  "seconds": 0.198,
+  "id": "plug_video_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the video plug is home",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     5.463,
+     5.68
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.08,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_video_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_video_in__2.ogg",
+  "seconds": 0.265,
+  "id": "plug_video_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the video plug is home",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     9.57,
+     9.86
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.47,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_video_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_video_in__3.ogg",
+  "seconds": 0.178,
+  "id": "plug_video_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the video plug is home",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     17.67,
+     17.86
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -28.07,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_video_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_video_out__1.ogg",
+  "seconds": 0.169,
+  "id": "plug_video_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the video plug is pulled out",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     18.25,
+     18.42
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.16,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_video_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_video_out__2.ogg",
+  "seconds": 0.275,
+  "id": "plug_video_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the video plug is pulled out",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     1.97,
+     2.26
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.3,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_video_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_video_out__3.ogg",
+  "seconds": 0.184,
+  "id": "plug_video_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the video plug is pulled out",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     6.67,
+     6.86
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.53,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_mains_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_in__1.ogg",
+  "seconds": 0.188,
+  "id": "plug_mains_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the power cord is home; the ends of a loop's hoses are over their fittings",
+  "source": [
+   {
+    "clip": 477621,
+    "title": "Power Cord Plug 1 2.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477621/",
+    "seconds": [
+     0.272,
+     0.52
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -31.3,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_mains_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_in__2.ogg",
+  "seconds": 0.211,
+  "id": "plug_mains_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the power cord is home; the ends of a loop's hoses are over their fittings",
+  "source": [
+   {
+    "clip": 477628,
+    "title": "Power Cord Plug 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477628/",
+    "seconds": [
+     0.15,
+     0.42
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.9,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_mains_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_in__3.ogg",
+  "seconds": 0.16,
+  "id": "plug_mains_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the power cord is home; the ends of a loop's hoses are over their fittings",
+  "source": [
+   {
+    "clip": 434001,
+    "title": "Power plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+    "seconds": [
+     21.95,
+     22.12
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.62,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_mains_in__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_in__4.ogg",
+  "seconds": 0.153,
+  "id": "plug_mains_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "the power cord is home; the ends of a loop's hoses are over their fittings",
+  "source": [
+   {
+    "clip": 434001,
+    "title": "Power plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+    "seconds": [
+     16.74,
+     16.9
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -28.18,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_mains_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_out__1.ogg",
+  "seconds": 0.346,
+  "id": "plug_mains_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the power cord is pulled out; the ends of a loop's hoses come off their fittings",
+  "source": [
+   {
+    "clip": 477641,
+    "title": "Power Cord Unplug 1 2.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477641/",
+    "seconds": [
+     0.022,
+     0.42
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -30.25,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_mains_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_out__2.ogg",
+  "seconds": 0.222,
+  "id": "plug_mains_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the power cord is pulled out; the ends of a loop's hoses come off their fittings",
+  "source": [
+   {
+    "clip": 419978,
+    "title": "Pluging-off power supply from the electircity.",
+    "author": "14FPanskaVesecka_Karolina",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/14FPanskaVesecka_Karolina/sounds/419978/",
+    "seconds": [
+     0.175,
+     0.42
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.9,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_mains_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_mains_out__3.ogg",
+  "seconds": 0.274,
+  "id": "plug_mains_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the power cord is pulled out; the ends of a loop's hoses come off their fittings",
+  "source": [
+   {
+    "clip": 434001,
+    "title": "Power plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434001/",
+    "seconds": [
+     7.7,
+     7.99
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.78,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_drop__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_drop__1.ogg",
+  "seconds": 0.216,
+  "id": "plug_drop",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a plug that was let go comes to lie (contacts.ts)",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     14.2,
+     14.42
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -13.12,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_drop__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_drop__2.ogg",
+  "seconds": 0.2,
+  "id": "plug_drop",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a plug that was let go comes to lie (contacts.ts)",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     7.165,
+     7.36
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -13.32,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/plug_drop__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_drop__3.ogg",
+  "seconds": 0.186,
+  "id": "plug_drop",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a plug that was let go comes to lie (contacts.ts)",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     1.31,
+     1.48
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.62,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/plug_drop__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/plug_drop__4.ogg",
+  "seconds": 0.149,
+  "id": "plug_drop",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a plug that was let go comes to lie (contacts.ts)",
+  "source": [
+   {
+    "clip": 513810,
+    "title": "putting recorder at the top of laptop.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/513810/",
+    "seconds": [
+     0.405,
+     0.58
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -6.98,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/cable_run__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/cable_run__1.ogg",
+  "seconds": 0.759,
+  "id": "cable_run",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a cable runs out of its hole or back into it (contacts.ts)",
+  "source": [
+   {
+    "clip": 184312,
+    "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+    "seconds": [
+     0.15,
+     0.95
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -13.25,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/cable_run__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/cable_run__2.ogg",
+  "seconds": 0.8,
+  "id": "cable_run",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a cable runs out of its hole or back into it (contacts.ts)",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.6,
+     1.4
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -20.95,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/cable_run__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/cable_run__3.ogg",
+  "seconds": 0.763,
+  "id": "cable_run",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a cable runs out of its hole or back into it (contacts.ts)",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     1.35,
+     2.12
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -18.39,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_plug__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_plug__1.ogg",
+  "seconds": 0.334,
+  "id": "key_plug",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a client's key is home in the USB port (contacts.ts)",
+  "source": [
+   {
+    "clip": 499077,
+    "title": "USB, plugged in.",
+    "author": "16FPanskaVyskocil_Tom",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499077/",
+    "seconds": [
+     0.475,
+     0.86
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.38,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_plug__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_plug__2.ogg",
+  "seconds": 0.299,
+  "id": "key_plug",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a client's key is home in the USB port (contacts.ts)",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     0.465,
+     0.8
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.41,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/key_plug__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_plug__3.ogg",
+  "seconds": 0.16,
+  "id": "key_plug",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a client's key is home in the USB port (contacts.ts)",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     17.06,
+     17.24
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -28.79,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/key_plug__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_plug__4.ogg",
+  "seconds": 0.249,
+  "id": "key_plug",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a client's key is home in the USB port (contacts.ts)",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     15.77,
+     16.02
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.66,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/key_eject__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_eject__1.ogg",
+  "seconds": 0.198,
+  "id": "key_eject",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a key leaves the port: KeyStage 'done' / keyActivity 'done' -> 'none', or the player pulls it (state rule)",
+  "source": [
+   {
+    "clip": 499078,
+    "title": "USB, plugged out.",
+    "author": "16FPanskaVyskocil_Tom",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/16FPanskaVyskocil_Tom/sounds/499078/",
+    "seconds": [
+     0.225,
+     0.46
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.54,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_eject__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_eject__2.ogg",
+  "seconds": 0.152,
+  "id": "key_eject",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a key leaves the port: KeyStage 'done' / keyActivity 'done' -> 'none', or the player pulls it (state rule)",
+  "source": [
+   {
+    "clip": 434005,
+    "title": "USB Port plugging.",
+    "author": "Snake16547",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Snake16547/sounds/434005/",
+    "seconds": [
+     16.455,
+     16.62
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -32.18,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/key_eject__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_eject__3.ogg",
+  "seconds": 0.153,
+  "id": "key_eject",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a key leaves the port: KeyStage 'done' / keyActivity 'done' -> 'none', or the player pulls it (state rule)",
+  "source": [
+   {
+    "clip": 155545,
+    "title": "USB Slide Out.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+    "seconds": [
+     0.105,
+     0.26
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.77,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/key_take__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_take__1.ogg",
+  "seconds": 0.191,
+  "id": "key_take",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a hand takes a key off the heap (contacts.ts)",
+  "source": [
+   {
+    "clip": 615424,
+    "title": "USB Drives.",
+    "author": "RobSp1derp1g",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+    "seconds": [
+     0.695,
+     0.9
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -7.57,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_take__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_take__2.ogg",
+  "seconds": 0.13,
+  "id": "key_take",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a hand takes a key off the heap (contacts.ts)",
+  "source": [
+   {
+    "clip": 615424,
+    "title": "USB Drives.",
+    "author": "RobSp1derp1g",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+    "seconds": [
+     2.31,
+     2.45
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -8.6,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_take__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_take__3.ogg",
+  "seconds": 0.19,
+  "id": "key_take",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a hand takes a key off the heap (contacts.ts)",
+  "source": [
+   {
+    "clip": 615424,
+    "title": "USB Drives.",
+    "author": "RobSp1derp1g",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+    "seconds": [
+     2.825,
+     3.02
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -7.35,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_lie__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_lie__1.ogg",
+  "seconds": 0.184,
+  "id": "key_lie",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a key lies on the desk again, or for the first time (contacts.ts)",
+  "source": [
+   {
+    "clip": 615424,
+    "title": "USB Drives.",
+    "author": "RobSp1derp1g",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+    "seconds": [
+     1.3,
+     1.5
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -12.28,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_lie__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_lie__2.ogg",
+  "seconds": 0.135,
+  "id": "key_lie",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a key lies on the desk again, or for the first time (contacts.ts)",
+  "source": [
+   {
+    "clip": 615424,
+    "title": "USB Drives.",
+    "author": "RobSp1derp1g",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+    "seconds": [
+     1.545,
+     1.68
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -7.79,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_lie__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_lie__3.ogg",
+  "seconds": 0.191,
+  "id": "key_lie",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a key lies on the desk again, or for the first time (contacts.ts)",
+  "source": [
+   {
+    "clip": 513807,
+    "title": "putting pencil sharpenet to pencil box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/513807/",
+    "seconds": [
+     0.022,
+     0.24
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -6.49,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/key_lie__4.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/key_lie__4.ogg",
+  "seconds": 0.167,
+  "id": "key_lie",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 4,
+  "trigger": "a key lies on the desk again, or for the first time (contacts.ts)",
+  "source": [
+   {
+    "clip": 615424,
+    "title": "USB Drives.",
+    "author": "RobSp1derp1g",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/RobSp1derp1g/sounds/615424/",
+    "seconds": [
+     2.075,
+     2.24
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -9.68,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/letter_open__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/letter_open__1.ogg",
+  "seconds": 0.391,
+  "id": "letter_open",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the flap of a client's letter opens (contacts.ts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     5.27,
+     5.66
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -11.79,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/letter_open__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/letter_open__2.ogg",
+  "seconds": 0.324,
+  "id": "letter_open",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the flap of a client's letter opens (contacts.ts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     16.11,
+     16.44
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.21,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/letter_open__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/letter_open__3.ogg",
+  "seconds": 0.282,
+  "id": "letter_open",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the flap of a client's letter opens (contacts.ts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     12.11,
+     12.42
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -6.02,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/letter_shut__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/letter_shut__1.ogg",
+  "seconds": 0.25,
+  "id": "letter_shut",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the flap of a finished key's letter closes (contacts.ts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     0.41,
+     0.66
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -7.18,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/letter_shut__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/letter_shut__2.ogg",
+  "seconds": 0.214,
+  "id": "letter_shut",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the flap of a finished key's letter closes (contacts.ts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     7.17,
+     7.4
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -6.38,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/letter_shut__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/letter_shut__3.ogg",
+  "seconds": 0.357,
+  "id": "letter_shut",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the flap of a finished key's letter closes (contacts.ts)",
+  "source": [
+   {
+    "clip": 265020,
+    "title": "Paper handling.",
+    "author": "sethlind",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/sethlind/sounds/265020/",
+    "seconds": [
+     16.735,
+     17.1
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -10.84,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/power_on__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/power_on__1.ogg",
+  "seconds": 2.625,
+  "id": "power_on",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "note kind 'power' 'powered on' (ToSim powerButton): the switch, then the fans run up into the hum",
+  "source": [
+   {
+    "clip": 52050,
+    "title": "computerstartup.",
+    "author": "guitarguy1985",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/guitarguy1985/sounds/52050/",
+    "seconds": [
+     0.54,
+     3.3
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.17,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/power_on__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/power_on__2.ogg",
+  "seconds": 2.054,
+  "id": "power_on",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "note kind 'power' 'powered on' (ToSim powerButton): the switch, then the fans run up into the hum",
+  "source": [
+   {
+    "clip": 52050,
+    "title": "computerstartup.",
+    "author": "guitarguy1985",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/guitarguy1985/sounds/52050/",
+    "seconds": [
+     0.54,
+     0.86
+    ]
+   },
+   {
+    "clip": 191580,
+    "title": "electric desk fan start up, run and stop.",
+    "author": "TimBahrij",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+    "seconds": [
+     1.95,
+     5.0
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -7.88,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/power_off__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/power_off__1.ogg",
+  "seconds": 1.121,
+  "id": "power_off",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "note kind 'power' 'powered off': the switch, then the fans run down",
+  "source": [
+   {
+    "clip": 191580,
+    "title": "electric desk fan start up, run and stop.",
+    "author": "TimBahrij",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+    "seconds": [
+     16.17,
+     18.6
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.39,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/power_off__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/power_off__2.ogg",
+  "seconds": 1.457,
+  "id": "power_off",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "note kind 'power' 'powered off': the switch, then the fans run down",
+  "source": [
+   {
+    "clip": 477512,
+    "title": "Amplifier Snap Button 1 2.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+    "seconds": [
+     0.0,
+     0.3
+    ]
+   },
+   {
+    "clip": 191580,
+    "title": "electric desk fan start up, run and stop.",
+    "author": "TimBahrij",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+    "seconds": [
+     16.42,
+     18.6
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.75,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/wall_on__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/wall_on__1.ogg",
+  "seconds": 0.371,
+  "id": "wall_on",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "note kind 'power' 'the power company reconnected the wall': a heavy switch",
+  "source": [
+   {
+    "clip": 477512,
+    "title": "Amplifier Snap Button 1 2.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+    "seconds": [
+     0.0,
+     0.36
+    ]
+   },
+   {
+    "clip": 504159,
+    "title": "Table Lamp Flip Switch On 1 8.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504159/",
+    "seconds": [
+     0.036,
+     0.2
+    ]
+   },
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.17,
+     0.42
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.47,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/ui/ui_pickup__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/ui/ui_pickup__1.ogg",
+  "seconds": 0.104,
+  "id": "ui_pickup",
+  "family": "recorded",
+  "level": "ui.action",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "drag a part from the shelf or the board starts (Controls: 'Drag a part')",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     0.555,
+     0.68
+    ]
+   }
+  ],
+  "target": -32.0,
+  "max_m": -32.0,
+  "tp": -6.78,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/ui/ui_pickup__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/ui/ui_pickup__2.ogg",
+  "seconds": 0.121,
+  "id": "ui_pickup",
+  "family": "recorded",
+  "level": "ui.action",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "drag a part from the shelf or the board starts (Controls: 'Drag a part')",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     0.205,
+     0.33
+    ]
+   }
+  ],
+  "target": -32.0,
+  "max_m": -32.0,
+  "tp": -10.05,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/ui/ui_pickup__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/ui/ui_pickup__3.ogg",
+  "seconds": 0.143,
+  "id": "ui_pickup",
+  "family": "recorded",
+  "level": "ui.action",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "drag a part from the shelf or the board starts (Controls: 'Drag a part')",
+  "source": [
+   {
+    "clip": 155540,
+    "title": "Handling USB Key.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155540/",
+    "seconds": [
+     2.205,
+     2.34
+    ]
+   }
+  ],
+  "target": -32.0,
+  "max_m": -32.0,
+  "tp": -7.98,
+  "tp_capped": false
+ }
+]

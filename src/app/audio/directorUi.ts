@@ -1,7 +1,11 @@
-// What the UI's clock, holds and crash play (SPEC §3.2). `director.ts` owns the director.
+// What the UI's clock, holds and crash play (SPEC §3.2), and what the hands do on the screen (SPEC §3.4). `director.ts` owns the director.
 import * as musicTrack from './music';
 import * as directorState from './directorState';
+import { cueForContact } from './contactCues';
+import type { Contact } from './contacts';
 import type { UiInput } from './director';
+
+export type { Contact } from './contacts';
 
 type State = directorState.DirectorState;
 
@@ -53,5 +57,13 @@ export function onUi(st: State, u: UiInput): void {
   st.prevUi = u;
   if (before) {
     changeCues(st, before, u);
+  }
+}
+
+/** A contact's cue. The menu's machine and the gallery's parts move too: they stay silent. */
+export function onContact(st: State, c: Contact): void {
+  const cue = st.scene === 'game' || st.scene === 'build' ? cueForContact(c) : null;
+  if (cue) {
+    st.sink.playCue(cue.id, { delayS: cue.delayS });
   }
 }

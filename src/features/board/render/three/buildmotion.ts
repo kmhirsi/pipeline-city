@@ -158,3 +158,43 @@ export function dipAt(m: Motion, t: number): V3 {
     k = (-(m.dip ?? DIP) * Math.sin(Math.PI * u) ** 2) / (Math.hypot(...way) || 1);
   return [way[0] * k, way[1] * k, way[2] * k];
 }
+
+/** What a part does at a moment of its motion: its latches or screws start to come undone, it leaves its seat, it lands, they are worked, they are home. */
+export type Touch = 'free' | 'off' | 'seat' | 'fix' | 'shut';
+
+/** How long (s) after the part lands its screws or its lever are taken up. */
+const FIX_AFTER = 0.05;
+
+/** How long (s) a part stands at its seat before it first moves on its way out: the holds, and a rest that is no hold (a case set down). */
+function restSeconds(m: Motion): number {
+  const first = m.keys.findIndex((x) => x.hold !== true && (Math.hypot(...x.at) > 0 || (x.slide ?? 0) > 0));
+  return m.keys.slice(0, Math.max(0, first)).reduce((s, x) => s + x.sec, 0);
+}
+
+/** The touches of a motion with their times (s), in order. */
+function touchTimes(m: Motion, dir: 'out' | 'in'): [Touch, number][] {
+  const rest = restSeconds(m),
+    fixed = m.keys[0]?.hold === true,
+    lands = motionSeconds(m) - rest;
+  if (dir === 'out') {
+    return fixed
+      ? [
+          ['free', 0],
+          ['off', rest],
+        ]
+      : [['off', rest]];
+  }
+  return fixed
+    ? [
+        ['seat', lands],
+        ['fix', lands + FIX_AFTER],
+        ['shut', motionSeconds(m)],
+      ]
+    : [['seat', lands]];
+}
+
+/** The touches that come after `from` and up to `to` seconds into a motion (one at its very start comes with its first step). */
+export const touchesIn = (m: Motion, dir: 'out' | 'in', { from, to }: { from: number; to: number }): Touch[] =>
+  touchTimes(m, dir)
+    .filter(([, t]) => t <= to && (t > from || (t === 0 && from === 0)))
+    .map(([name]) => name);

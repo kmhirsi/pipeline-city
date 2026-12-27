@@ -139,12 +139,9 @@ describe('music notes: the mix tokens', () => {
     }
   });
 
-  it('the matching game cue of each mapped kind ducks the music bus', () => {
+  it('the matching game cue of each mapped kind ducks the music bus, but for the hands (recorded, no duck)', () => {
     expect(MIX.ducking.targets).toContain('music');
     const kinds: [string, string][] = [
-      ['install', 'CPU installed in socket'],
-      ['cable', 'Ethernet cable connected to NIC'],
-      ['key', 'key 1 plugged in'],
       ['job', 'key 1 holds its result'],
       ['payout', 'key 3 paid: $120'],
       ['drop', 'a client gave up'],

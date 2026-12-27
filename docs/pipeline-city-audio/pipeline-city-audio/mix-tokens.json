@@ -164,6 +164,7 @@
   "ui.action": -32.0,
   "ui.transition": -30.0,
   "ui.important": -28.0,
+  "sfx.soft": -31.0,
   "sfx.minor": -26.0,
   "sfx.standard": -23.0,
   "sfx.key": -20.0,
@@ -186,32 +187,37 @@
   },
   {
    "kind": "install",
+   "match": "^[A-Z]\\w+ OS [\\d.]+ removed$",
+   "cue": "os_remove"
+  },
+  {
+   "kind": "install",
+   "match": "^[A-Z]\\w+ OS [\\d.]+ installed|formatted$",
+   "cue": "os_install"
+  },
+  {
+   "kind": "install",
    "match": "removed|came off",
    "cue": "uninstall"
   },
   {
    "kind": "install",
-   "match": "installed|placed next to|formatted",
+   "match": "installed|placed next to",
    "cue": "install"
   },
   {
    "kind": "cable",
-   "match": "came unplugged",
-   "cue": "cable_unplugged"
-  },
-  {
-   "kind": "cable",
-   "match": "disconnected",
-   "cue": "cable_disconnect"
-  },
-  {
-   "kind": "cable",
-   "match": "connected",
-   "cue": "cable_connect"
+   "match": "",
+   "cue": null
   },
   {
    "kind": "power",
-   "match": "powered on|reconnected",
+   "match": "reconnected",
+   "cue": "wall_on"
+  },
+  {
+   "kind": "power",
+   "match": "powered on",
    "cue": "power_on"
   },
   {
@@ -227,7 +233,7 @@
   {
    "kind": "key",
    "match": "plugged in",
-   "cue": "key_plug"
+   "cue": null
   },
   {
    "kind": "key",
@@ -428,39 +434,39 @@
    "collapseMs": 150
   },
   {
-   "id": "install",
+   "id": "os_install",
    "bus": "sfx",
    "duckClass": "standard",
    "priority": 2,
    "pitched": true,
    "transpose": "nearestRootRate",
    "files": [
-    "audio/sfx/install__B.ogg",
-    "audio/sfx/install__D.ogg",
-    "audio/sfx/install__F.ogg",
-    "audio/sfx/install__Gs.ogg"
+    "audio/sfx/os_install__B.ogg",
+    "audio/sfx/os_install__D.ogg",
+    "audio/sfx/os_install__F.ogg",
+    "audio/sfx/os_install__Gs.ogg"
    ],
    "fileLevel": "sfx.standard",
-   "trigger": "note kind 'install' '... installed in <slot>' / board / case / OS installed / placed next to the monitor",
+   "trigger": "note kind 'install' of an OS ('Paged OS 2.0 installed on ...') or a drive ('... formatted'); an internet plan in Build my PC",
    "minIntervalMs": 60,
    "maxVoices": 3,
    "collapseMs": 80
   },
   {
-   "id": "uninstall",
+   "id": "os_remove",
    "bus": "sfx",
    "duckClass": "standard",
    "priority": 2,
    "pitched": true,
    "transpose": "nearestRootRate",
    "files": [
-    "audio/sfx/uninstall__B.ogg",
-    "audio/sfx/uninstall__D.ogg",
-    "audio/sfx/uninstall__F.ogg",
-    "audio/sfx/uninstall__Gs.ogg"
+    "audio/sfx/os_remove__B.ogg",
+    "audio/sfx/os_remove__D.ogg",
+    "audio/sfx/os_remove__F.ogg",
+    "audio/sfx/os_remove__Gs.ogg"
    ],
    "fileLevel": "sfx.standard",
-   "trigger": "note kind 'install' '... removed' / 'came off'; ToSim uninstall, sell of an installed part",
+   "trigger": "note kind 'install' of an OS taken off ('Paged OS 2.0 removed')",
    "minIntervalMs": 60,
    "maxVoices": 3,
    "collapseMs": 80
@@ -523,96 +529,788 @@
    "collapseMs": 150
   },
   {
-   "id": "cable_connect",
-   "bus": "sfx",
-   "duckClass": "standard",
-   "priority": 2,
-   "pitched": true,
-   "transpose": "nearestRootRate",
-   "files": [
-    "audio/sfx/cable_connect__B.ogg",
-    "audio/sfx/cable_connect__D.ogg",
-    "audio/sfx/cable_connect__F.ogg",
-    "audio/sfx/cable_connect__Gs.ogg"
-   ],
-   "fileLevel": "sfx.standard",
-   "trigger": "note kind 'cable' '... connected' / 'Ethernet cable connected to ...'",
-   "minIntervalMs": 80,
-   "maxVoices": 2,
-   "collapseMs": 100
-  },
-  {
-   "id": "cable_disconnect",
-   "bus": "sfx",
-   "duckClass": "standard",
-   "priority": 2,
-   "pitched": true,
-   "transpose": "nearestRootRate",
-   "files": [
-    "audio/sfx/cable_disconnect__B.ogg",
-    "audio/sfx/cable_disconnect__D.ogg",
-    "audio/sfx/cable_disconnect__F.ogg",
-    "audio/sfx/cable_disconnect__Gs.ogg"
-   ],
-   "fileLevel": "sfx.standard",
-   "trigger": "note kind 'cable' '... disconnected' (player pulled it)",
-   "minIntervalMs": 80,
-   "maxVoices": 2,
-   "collapseMs": 100
-  },
-  {
-   "id": "cable_unplugged",
-   "bus": "sfx",
-   "duckClass": "standard",
-   "priority": 2,
-   "pitched": true,
-   "transpose": "nearestRootRate",
-   "files": [
-    "audio/sfx/cable_unplugged__B.ogg",
-    "audio/sfx/cable_unplugged__D.ogg",
-    "audio/sfx/cable_unplugged__F.ogg",
-    "audio/sfx/cable_unplugged__Gs.ogg"
-   ],
-   "fileLevel": "sfx.standard",
-   "trigger": "note kind 'cable' '... came unplugged' (side effect; collapse repeats in one tick)",
-   "minIntervalMs": 150,
-   "maxVoices": 1,
-   "collapseMs": 250
-  },
-  {
-   "id": "key_plug",
-   "bus": "sfx",
-   "duckClass": "standard",
-   "priority": 2,
-   "pitched": true,
-   "transpose": "nearestRootRate",
-   "files": [
-    "audio/sfx/key_plug__B.ogg",
-    "audio/sfx/key_plug__D.ogg",
-    "audio/sfx/key_plug__F.ogg",
-    "audio/sfx/key_plug__Gs.ogg"
-   ],
-   "fileLevel": "sfx.minor",
-   "trigger": "note kind 'key' 'key N plugged in'",
-   "minIntervalMs": 80,
-   "maxVoices": 2,
-   "collapseMs": 80
-  },
-  {
-   "id": "key_eject",
+   "id": "install",
    "bus": "sfx",
    "duckClass": null,
    "priority": 1,
    "pitched": false,
    "transpose": "fixed",
    "files": [
-    "audio/sfx/key_eject.ogg"
+    "audio/sfx/install__1.ogg",
+    "audio/sfx/install__2.ogg",
+    "audio/sfx/install__3.ogg",
+    "audio/sfx/install__4.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "note kind 'install' '... installed in <slot>' / board / case / placed next to the monitor: a hand takes the part; it lands later (contacts)",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "uninstall",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/uninstall__1.ogg",
+    "audio/sfx/uninstall__2.ogg",
+    "audio/sfx/uninstall__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "note kind 'install' '... removed' / 'came off': a hand takes hold of the part",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "latch_open",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/latch_open__1.ogg",
+    "audio/sfx/latch_open__2.ogg",
+    "audio/sfx/latch_open__3.ogg",
+    "audio/sfx/latch_open__4.ogg"
    ],
    "fileLevel": "sfx.minor",
-   "trigger": "a key leaves the port: KeyStage 'done' / keyActivity 'done' -> 'none', ToSim ejectKey; note 'key N pulled before the job finished' uses key_refused",
+   "trigger": "a part's motion (contacts.ts): RAM latches, a push latch or a push pin come undone; the Mid Tower's side panel is let go of",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "latch_shut",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/latch_shut__1.ogg",
+    "audio/sfx/latch_shut__2.ogg",
+    "audio/sfx/latch_shut__3.ogg",
+    "audio/sfx/latch_shut__4.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): RAM latches or push pins are home",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "slot_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/slot_in__1.ogg",
+    "audio/sfx/slot_in__2.ogg",
+    "audio/sfx/slot_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2 or a drive reaches the end of its slot",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "slot_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/slot_out__1.ogg",
+    "audio/sfx/slot_out__2.ogg",
+    "audio/sfx/slot_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): a RAM stick, an M.2, a drive or a card leaves its slot",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "card_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/card_in__1.ogg",
+    "audio/sfx/card_in__2.ogg",
+    "audio/sfx/card_in__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a part's motion (contacts.ts): a graphics, neural or network card goes home in its PCIe slot and the slot's latch snaps",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "cpu_set",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/cpu_set__1.ogg",
+    "audio/sfx/cpu_set__2.ogg",
+    "audio/sfx/cpu_set__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): a processor is set down in its socket",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "lever_open",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/lever_open__1.ogg",
+    "audio/sfx/lever_open__2.ogg",
+    "audio/sfx/lever_open__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): the processor socket's lever is lifted off its hook",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "lever_shut",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/lever_shut__1.ogg",
+    "audio/sfx/lever_shut__2.ogg",
+    "audio/sfx/lever_shut__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): the processor socket's lever goes down under its hook",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "part_set",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/part_set__1.ogg",
+    "audio/sfx/part_set__2.ogg",
+    "audio/sfx/part_set__3.ogg",
+    "audio/sfx/part_set__4.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): a fan, a small heatsink or the monitor is set down; a router in Build my PC",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "part_lift",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/part_lift__1.ogg",
+    "audio/sfx/part_lift__2.ogg",
+    "audio/sfx/part_lift__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a part's motion (contacts.ts): a fan, a processor, a board or a small heatsink is lifted off; a router in Build my PC",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "screw_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/screw_in__1.ogg",
+    "audio/sfx/screw_in__2.ogg",
+    "audio/sfx/screw_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): screws or thumbscrews go in (also the Mini's side panel)",
+   "minIntervalMs": 90,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "screw_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/screw_out__1.ogg",
+    "audio/sfx/screw_out__2.ogg",
+    "audio/sfx/screw_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): screws or thumbscrews come undone (also the Mini's side panel)",
+   "minIntervalMs": 90,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "metal_set",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/metal_set__1.ogg",
+    "audio/sfx/metal_set__2.ogg",
+    "audio/sfx/metal_set__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator or a power supply is set down",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "metal_lift",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/metal_lift__1.ogg",
+    "audio/sfx/metal_lift__2.ogg",
+    "audio/sfx/metal_lift__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a part's motion (contacts.ts): a cooler, a pump, a radiator, a power supply or a case is lifted off",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "board_set",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/board_set__1.ogg",
+    "audio/sfx/board_set__2.ogg",
+    "audio/sfx/board_set__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a part's motion (contacts.ts): the motherboard is set down on its standoffs",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "case_set",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/case_set__1.ogg",
+    "audio/sfx/case_set__2.ogg",
+    "audio/sfx/case_set__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a part's motion (contacts.ts): a whole computer case is set down",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "drive_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/drive_in__1.ogg",
+    "audio/sfx/drive_in__2.ogg",
+    "audio/sfx/drive_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): a drive's tray is pushed home in its bay",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "drive_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/drive_out__1.ogg",
+    "audio/sfx/drive_out__2.ogg",
+    "audio/sfx/drive_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a part's motion (contacts.ts): a drive's tray is pulled out of its bay",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "panel_open",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/panel_open__1.ogg",
+    "audio/sfx/panel_open__2.ogg",
+    "audio/sfx/panel_open__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "the steel side panel comes off the case (contacts.ts), or a power supply's shroud cover",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "panel_shut",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/panel_shut__1.ogg",
+    "audio/sfx/panel_shut__2.ogg",
+    "audio/sfx/panel_shut__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "the steel side panel meets the case, or a power supply's shroud cover goes home",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "glass_open",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/glass_open__1.ogg",
+    "audio/sfx/glass_open__2.ogg",
+    "audio/sfx/glass_open__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the glass side panel is let go of (contacts.ts)",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "glass_shut",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/glass_shut__1.ogg",
+    "audio/sfx/glass_shut__2.ogg",
+    "audio/sfx/glass_shut__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "the glass side panel meets the case (contacts.ts)",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "button_press",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 2,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/button_press__1.ogg",
+    "audio/sfx/button_press__2.ogg",
+    "audio/sfx/button_press__3.ogg",
+    "audio/sfx/button_press__4.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the case's power button goes in (contacts.ts), also when the machine cannot start; the monitor's clip",
+   "minIntervalMs": 100,
+   "maxVoices": 1,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_power_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_power_in__1.ogg",
+    "audio/sfx/plug_power_in__2.ogg",
+    "audio/sfx/plug_power_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a 24-pin, CPU or PCIe plug is home (contacts.ts)",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_power_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_power_out__1.ogg",
+    "audio/sfx/plug_power_out__2.ogg",
+    "audio/sfx/plug_power_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a 24-pin, CPU or PCIe plug is pulled free",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_small_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_small_in__1.ogg",
+    "audio/sfx/plug_small_in__2.ogg",
+    "audio/sfx/plug_small_in__3.ogg",
+    "audio/sfx/plug_small_in__4.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a fan or a front-panel plug is on its header; a hard drive's plug; the security chip",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_small_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_small_out__1.ogg",
+    "audio/sfx/plug_small_out__2.ogg",
+    "audio/sfx/plug_small_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a fan or a front-panel plug is pulled off its header; the security chip",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_lan_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_lan_in__1.ogg",
+    "audio/sfx/plug_lan_in__2.ogg",
+    "audio/sfx/plug_lan_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the network plug clicks into its jack",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_lan_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_lan_out__1.ogg",
+    "audio/sfx/plug_lan_out__2.ogg",
+    "audio/sfx/plug_lan_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the network plug is pulled out of its jack",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_video_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_video_in__1.ogg",
+    "audio/sfx/plug_video_in__2.ogg",
+    "audio/sfx/plug_video_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the video plug is home",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_video_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_video_out__1.ogg",
+    "audio/sfx/plug_video_out__2.ogg",
+    "audio/sfx/plug_video_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the video plug is pulled out",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_mains_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_mains_in__1.ogg",
+    "audio/sfx/plug_mains_in__2.ogg",
+    "audio/sfx/plug_mains_in__3.ogg",
+    "audio/sfx/plug_mains_in__4.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the power cord is home; the ends of a loop's hoses are over their fittings",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_mains_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_mains_out__1.ogg",
+    "audio/sfx/plug_mains_out__2.ogg",
+    "audio/sfx/plug_mains_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the power cord is pulled out; the ends of a loop's hoses come off their fittings",
+   "minIntervalMs": 45,
+   "maxVoices": 3,
+   "collapseMs": 0
+  },
+  {
+   "id": "plug_drop",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 0,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/plug_drop__1.ogg",
+    "audio/sfx/plug_drop__2.ogg",
+    "audio/sfx/plug_drop__3.ogg",
+    "audio/sfx/plug_drop__4.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a plug that was let go comes to lie (contacts.ts)",
    "minIntervalMs": 80,
    "maxVoices": 2,
-   "collapseMs": 80
+   "collapseMs": 0
+  },
+  {
+   "id": "cable_run",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 0,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/cable_run__1.ogg",
+    "audio/sfx/cable_run__2.ogg",
+    "audio/sfx/cable_run__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a cable runs out of its hole or back into it (contacts.ts)",
+   "minIntervalMs": 120,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "key_plug",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 2,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/key_plug__1.ogg",
+    "audio/sfx/key_plug__2.ogg",
+    "audio/sfx/key_plug__3.ogg",
+    "audio/sfx/key_plug__4.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a client's key is home in the USB port (contacts.ts)",
+   "minIntervalMs": 80,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "key_eject",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 2,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/key_eject__1.ogg",
+    "audio/sfx/key_eject__2.ogg",
+    "audio/sfx/key_eject__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a key leaves the port: KeyStage 'done' / keyActivity 'done' -> 'none', or the player pulls it (state rule)",
+   "minIntervalMs": 80,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "key_take",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/key_take__1.ogg",
+    "audio/sfx/key_take__2.ogg",
+    "audio/sfx/key_take__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a hand takes a key off the heap (contacts.ts)",
+   "minIntervalMs": 80,
+   "maxVoices": 1,
+   "collapseMs": 0
+  },
+  {
+   "id": "key_lie",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/key_lie__1.ogg",
+    "audio/sfx/key_lie__2.ogg",
+    "audio/sfx/key_lie__3.ogg",
+    "audio/sfx/key_lie__4.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a key lies on the desk again, or for the first time (contacts.ts)",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "letter_open",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/letter_open__1.ogg",
+    "audio/sfx/letter_open__2.ogg",
+    "audio/sfx/letter_open__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "the flap of a client's letter opens (contacts.ts)",
+   "minIntervalMs": 120,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "letter_shut",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/letter_shut__1.ogg",
+    "audio/sfx/letter_shut__2.ogg",
+    "audio/sfx/letter_shut__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "the flap of a finished key's letter closes (contacts.ts)",
+   "minIntervalMs": 120,
+   "maxVoices": 2,
+   "collapseMs": 0
   },
   {
    "id": "key_refused",
@@ -733,16 +1431,14 @@
    "bus": "sfx",
    "duckClass": "key",
    "priority": 3,
-   "pitched": true,
-   "transpose": "nearestRootRate",
+   "pitched": false,
+   "transpose": "fixed",
    "files": [
-    "audio/sfx/power_on__B.ogg",
-    "audio/sfx/power_on__D.ogg",
-    "audio/sfx/power_on__F.ogg",
-    "audio/sfx/power_on__Gs.ogg"
+    "audio/sfx/power_on__1.ogg",
+    "audio/sfx/power_on__2.ogg"
    ],
-   "fileLevel": "sfx.key",
-   "trigger": "note kind 'power' 'powered on' (ToSim powerButton), also 'the power company reconnected the wall'",
+   "fileLevel": "sfx.standard",
+   "trigger": "note kind 'power' 'powered on' (ToSim powerButton): the switch, then the fans run up into the hum",
    "minIntervalMs": 300,
    "maxVoices": 1,
    "collapseMs": 200
@@ -752,16 +1448,30 @@
    "bus": "sfx",
    "duckClass": "standard",
    "priority": 3,
-   "pitched": true,
-   "transpose": "nearestRootRate",
+   "pitched": false,
+   "transpose": "fixed",
    "files": [
-    "audio/sfx/power_off__B.ogg",
-    "audio/sfx/power_off__D.ogg",
-    "audio/sfx/power_off__F.ogg",
-    "audio/sfx/power_off__Gs.ogg"
+    "audio/sfx/power_off__1.ogg",
+    "audio/sfx/power_off__2.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "note kind 'power' 'powered off': the switch, then the fans run down",
+   "minIntervalMs": 300,
+   "maxVoices": 1,
+   "collapseMs": 200
+  },
+  {
+   "id": "wall_on",
+   "bus": "sfx",
+   "duckClass": "standard",
+   "priority": 3,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/wall_on__1.ogg"
    ],
    "fileLevel": "sfx.standard",
-   "trigger": "note kind 'power' 'powered off'",
+   "trigger": "note kind 'power' 'the power company reconnected the wall': a heavy switch",
    "minIntervalMs": 300,
    "maxVoices": 1,
    "collapseMs": 200
@@ -1408,10 +2118,12 @@
    "pitched": false,
    "transpose": "fixed",
    "files": [
-    "audio/ui/ui_pickup.ogg"
+    "audio/ui/ui_pickup__1.ogg",
+    "audio/ui/ui_pickup__2.ogg",
+    "audio/ui/ui_pickup__3.ogg"
    ],
    "fileLevel": "ui.action",
-   "trigger": "drag a part from the shelf/flyout starts (Controls: 'Drag a part')",
+   "trigger": "drag a part from the shelf or the board starts (Controls: 'Drag a part')",
    "minIntervalMs": 80,
    "maxVoices": 1,
    "collapseMs": 0
