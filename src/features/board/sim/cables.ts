@@ -1,17 +1,9 @@
 // Cables: which board connectors are plugged, and what the machine needs to boot. Plain data; the Game owns the state.
 // The catalogue, and which part each cable belongs to, are in `cableList.ts`.
 
-import {
-  deviceSpec,
-  fansOn,
-  findDevices,
-  hostSpots,
-  installedPsu,
-  mountFan,
-  pcieLeadsNeeded,
-  specOfDevice,
-} from './board';
+import { deviceSpec, fansOn, findDevices, hostSpots, mountFan, specOfDevice } from './board';
 import type * as boardTypes from './board';
+import { installedPsu, pcieLeadsNeeded } from './boardPower';
 import { cardLeads } from './specs';
 import type * as specsTypes from './specs';
 import { cablesOf, isFanCable, mountName, PCIE_LEADS, pcieLeadNo, spec } from './cableList';

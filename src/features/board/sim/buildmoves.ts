@@ -1,7 +1,8 @@
 // The two moves of the Build session on a part: take it out, or fit one. Each asks the game why it refuses before anything moves, then runs the whole job
 // (`buildscript.ts`, `buildfit.ts`). No history here: that is the session's (`buildsession.ts`).
 import type { Game } from '@/worker/game/game';
-import { boardSlots, freeSlots, slotAccepts, slotFits } from './board';
+import { boardSlots, freeSlots } from './board';
+import { slotAccepts, slotFits } from './slotFit';
 import { uninstall } from './boardEdit';
 import { FitJob } from './buildfit';
 import { RemovalJob, assemble, stateOf } from './buildscript';

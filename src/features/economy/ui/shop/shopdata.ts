@@ -1,6 +1,6 @@
 // The shop and the inventory's category icons, pure logic: every kind of item the game sells, in the order a build meets them.
 
-import { BOARD_TIERS, CASE_TIERS, getSpec, specsOfKind } from '@/features/board/sim/specs';
+import { BOARD_TIERS, CASE_TIERS, PC_BOARDS, PC_CASES, getSpec, specsOfKind } from '@/features/board/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
@@ -171,12 +171,12 @@ export function galleryGroups(): GalleryGroup[] {
     {
       key: 'case',
       kind: 'case',
-      items: CASE_TIERS.map((c) => ({ id: `case${c.tier}`, name: c.name, note: `${c.form} case`, tier: c.tier })),
+      items: PC_CASES.map((c) => ({ id: `case${c.tier}`, name: c.name, note: `${c.form} case`, tier: c.tier })),
     },
     {
       key: 'board',
       kind: 'board',
-      items: BOARD_TIERS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
+      items: PC_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
     },
   ];
   for (const k of GALLERY_KINDS) {

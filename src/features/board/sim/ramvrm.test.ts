@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Prng } from '@/core/sim';
 import { Game } from '@/worker/game/game';
 import { ECONOMY } from '../../economy/sim/economy';
-import { BOARD_TIERS, createBoard, findDevices, install, setClock, ThermalModel } from './index';
+import { PC_BOARDS, createBoard, findDevices, install, setClock, ThermalModel } from './index';
 import type * as simTypes from './index';
 import { ramDemand, ramVoltage } from './vrm';
 
@@ -77,10 +77,10 @@ function buy(g: Game, id: string): string {
 
 describe('the memory VRM', () => {
   it('every tier has one, growing with the tier, and a heatsink slot for it', () => {
-    const amps = BOARD_TIERS.map((t) => t.ramVrm.phases * t.ramVrm.ampsPerPhase);
+    const amps = PC_BOARDS.map((t) => t.ramVrm.phases * t.ramVrm.ampsPerPhase);
     expect(amps).toStrictEqual(amps.toSorted((a, b) => a - b));
     expect(new Set(amps).size).toBe(4);
-    for (const t of BOARD_TIERS) {
+    for (const t of PC_BOARDS) {
       expect(t.slots['ram-sink']).toBe(1);
     }
   });

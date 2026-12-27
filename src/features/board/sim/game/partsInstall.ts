@@ -13,6 +13,8 @@ import {
   deviceSpec,
   fanSlots,
   getSpec,
+  PC_BOARDS,
+  PC_CASES,
   specList,
   specsOfKind,
   upgradeBoard,
@@ -51,9 +53,9 @@ const topSpec = (kind: boardSimTypes.DeviceKind): string => {
 };
 
 export function buildMaxRig(this: Game): void {
-  const boardTier = BOARD_TIERS.length - 1;
-  const { slots } = requireDefined(BOARD_TIERS[boardTier], 'no top board tier');
-  buyAndInstall(this, `case${CASE_TIERS.length - 1}`);
+  const boardTier = PC_BOARDS.length - 1;
+  const { slots } = requireDefined(PC_BOARDS[boardTier], 'no top board tier');
+  buyAndInstall(this, `case${PC_CASES.length - 1}`);
   buyAndInstall(this, `board${boardTier}`);
   for (const kind of ['psu', 'cpu', 'cooler', 'vrm-sink', 'ram-sink'] as const) {
     buyAndInstall(this, topSpec(kind));

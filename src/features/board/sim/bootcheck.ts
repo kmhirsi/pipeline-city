@@ -1,5 +1,6 @@
 // What stops the machine from starting: the power button's check and the self-test (POST) read the first fault, the alerts (`alerts/`) read them all.
-import { findDevices, installedPsu, pcieLeadsNeeded, specOfDevice } from './board';
+import { findDevices, specOfDevice } from './board';
+import { installedPsu, pcieLeadsNeeded } from './boardPower';
 import type * as boardTypes from './board';
 import { PCIE_LEADS } from './cableList';
 import type * as cableListTypes from './cableList';

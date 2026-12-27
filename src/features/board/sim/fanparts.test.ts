@@ -22,7 +22,7 @@ import {
 } from '.';
 import type * as simTypes from '.';
 import { buildGraph, devNode, removalPlan } from './removal';
-import { caseMounts, CASE_TIERS, getSpec } from './specs';
+import { caseMounts, PC_CASES, getSpec } from './specs';
 import { FANS_ON } from './thermal';
 import type * as thermalTypes from './thermal';
 
@@ -70,12 +70,12 @@ const free = (b: simTypes.Board, spec: string): string[] => freeSlots(b, 'fan', 
 
 describe('a fan fits only a spot of its size', () => {
   it("a case's mounts take the case's size, on every tier", () => {
-    for (let t = 0; t < CASE_TIERS.length; t++) {
+    for (let t = 0; t < PC_CASES.length; t++) {
       const b = createBoard(0);
       b.caseTier = t;
       expect(fanSlots(b).map((s) => s.id)).toStrictEqual(caseMounts(t));
       for (const s of fanSlots(b)) {
-        expect(s.size).toBe(must(CASE_TIERS[t]).fanSize);
+        expect(s.size).toBe(must(PC_CASES[t]).fanSize);
       }
     }
   });

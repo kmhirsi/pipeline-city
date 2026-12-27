@@ -2,7 +2,8 @@
 import { cardLeadIds, cableBlocked } from '../cables';
 import { cablesOf, isFanCable, mountName } from '../cableList';
 import { bootFaults, leadsOut } from '../bootcheck';
-import { deviceSpec, fansOn, findDevices, fittedRadiator, installedPsu, mountFan } from '../board';
+import { deviceSpec, fansOn, findDevices, fittedRadiator, mountFan } from '../board';
+import { installedPsu } from '../boardPower';
 import type { Board, BootFaultId, Cables, DeviceKind, InstalledDevice } from '../index';
 import { caseMounts } from '../specs';
 import type { Alert } from './types';

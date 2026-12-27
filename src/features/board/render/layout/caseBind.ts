@@ -4,7 +4,7 @@
 import * as boardlayout from './boardlayout';
 import * as base from './base';
 import { caseForm } from './psuBind';
-import { CASE_TIERS } from '../../sim/specs';
+import { PC_CASES } from '../../sim/specs';
 import { setCaseDepth } from '@/features/room/render/three/roomplan';
 
 type Rect = base.Rect;
@@ -35,9 +35,9 @@ export let REAR_FAN: Rect = { x: boardlayout.IO_X + base.WALL_T, y: -1260, w: 44
 /** Whether the case carries the rear fan: the sim gives the Mini no rear mount, so it has a punched exhaust grille over the same round opening. */
 export let REAR_FAN_FITTED = true;
 export let TOP_FANS: Rect[] = [];
-/** The fan mounts the cases have on the top and the front (mini, micro, mid, full tower), from the sim's `CASE_TIERS`. */
-const TOP_FAN_COUNT = CASE_TIERS.map((c) => c.fans.top);
-export const FRONT_FAN_COUNT: number[] = CASE_TIERS.map((c) => c.fans.front);
+/** The fan mounts the cases have on the top and the front (mini, micro, mid, full tower), from the sim's `PC_CASES`. */
+const TOP_FAN_COUNT = PC_CASES.map((c) => c.fans.top);
+export const FRONT_FAN_COUNT: number[] = PC_CASES.map((c) => c.fans.front);
 /** A fan's frame side from its size in mm (23 units a mm: a 92 mm fan is 2120). */
 export const fanLen = (mm: number): number => Math.round((mm * 23) / 20) * 20;
 /**
@@ -73,8 +73,8 @@ export interface CaseEdges {
   bottom: number;
 }
 
-function mountsOf(tier: number): (typeof CASE_TIERS)[number] {
-  const mounts = CASE_TIERS[tier];
+function mountsOf(tier: number): (typeof PC_CASES)[number] {
+  const mounts = PC_CASES[tier];
   if (!mounts) {
     throw new Error(`no case of tier ${tier}`);
   }

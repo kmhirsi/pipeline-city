@@ -1,5 +1,5 @@
 // What Build my PC's stage offers and asks outside the stage itself: the bin, a part's motion, a kept snapshot, a kept part shown again.
-import { BOARD_TIERS, CASE_TIERS, specsOfKind } from '@/features/board/sim/specs';
+import { PC_BOARDS, PC_CASES, specsOfKind } from '@/features/board/sim/specs';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim';
 import { OS_SPECS } from '@/features/os/sim';
 import type { Snapshot } from '@/worker/protocol';
@@ -30,8 +30,8 @@ export class SnapCache {
 
 /** The bin: every case, board and part kind that has a 3D model in the machine. */
 export function binParts(): BinPart[] {
-  const out: BinPart[] = CASE_TIERS.map((c) => ({ id: `case${c.tier}`, name: c.name, kind: 'case', tier: c.tier }));
-  for (const b of BOARD_TIERS) {
+  const out: BinPart[] = PC_CASES.map((c) => ({ id: `case${c.tier}`, name: c.name, kind: 'case', tier: c.tier }));
+  for (const b of PC_BOARDS) {
     out.push({ id: `board${b.tier}`, name: `${b.name} board`, kind: 'board', tier: b.tier });
   }
   for (const k of [
