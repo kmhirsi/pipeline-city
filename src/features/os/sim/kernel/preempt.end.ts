@@ -52,10 +52,11 @@ export const jobEndAsm = (ctx: PreemptCtx): string[] => {
     '  srli t1, t1, 6',
     '  addi t1, t1, 1',
     '  call kfreeown',
+    ...curp('t0', 't1'),
+    `  sw zero, ${PCB.SLOT}(t0)`, // the context is free for another job
     ...(smp
       ? [
           // the frames are back before the slot can be reused; the job lets go of its core's claim
-          ...curp('t0', 't1'),
           `  sw zero, ${PCB.CORE}(t0)`,
           '  li t0, 4',
           `  sw t0, ${KSLOT.STATE}(a0)`,

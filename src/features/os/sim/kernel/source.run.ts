@@ -21,8 +21,8 @@ import {
   USER_BASE,
 } from '@/core/sim/memmap';
 import { ROW, status } from '../asmtext';
-import { C1BUSY, CUR, KBUMP, KFAULTS, PFS, SMPON } from './layout';
-import { bump2, mapTables, pageFault } from './paging';
+import { C1BUSY, CUR, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
+import { frames2, mapTables, pageFault } from './paging';
 import { preemptive } from './preempt';
 import { H, jtEnd } from './shared';
 import { secondary } from './smp2';
@@ -210,7 +210,7 @@ export const tierTailAsm = (ctx: SourceCtx): string[] => {
         cur: CUR,
         bumpAt: KBUMP,
         bumpFrom: PAGED_HEAP >> 8,
-        kendPage: KEND_PAGE,
+        run: RUN,
       }),
       `  li t2, ${MMU_BASE}`,
       `  li t1, ${TBL}`,
@@ -223,10 +223,14 @@ export const tierTailAsm = (ctx: SourceCtx): string[] => {
       // The heap, the big heap (virtual 0x10000 up) and the stack are claimed on demand: a frame from the bump pointer, zeroed, mapped read and write, and a level 2
       // table first where that part of the space has none. The bump pointer runs over the frames between the program and the tables, then over everything from
       // 0x10000 up. Anything else (a page the program has no business with, a write to the OS, memory running out) ends the program like a protection fault.
+      // A program that goes through its memory in order gets several pages a fault (`pageFault`).
       // The handler runs untranslated and gives the program its registers back, so the faulting instruction simply runs again.
-      ...pageFault({ tag: '', tbl: TBL, pfs: PFS, bump: (t) => bump2(t, smp) }),
-      ...(smp ? secondary(KEND_PAGE) : []),
+      ...pageFault({ tag: '', tbl: TBL, pfs: PFS, run: RUN, frames: frames2(smp) }),
+      ...(smp ? secondary() : []),
       'kpkill:',
+      '  li t0, 1',
+      `  sw t0, ${RUN}(zero)`, // the job may have a table without a page: `kmap` must clear it
+      ...(smp ? [`  sw t0, ${RUN1}(zero)`] : []),
       '  j kfault',
     ];
   }

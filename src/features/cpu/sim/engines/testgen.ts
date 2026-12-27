@@ -58,7 +58,11 @@ class Gen {
   /** One non-control-flow instruction. */
   alu(): void {
     const rd = this.dst();
-    const k = this.r.nextInt(this.atomics ? 17 : 14);
+    const k = this.r.nextInt(this.atomics ? 18 : 14);
+    if (k === 17) {
+      this.emit(`fill ${this.src()}, ${this.r.nextInt(DATA_SIZE)}(s3)`); // any address: it writes the line that holds it
+      return;
+    }
     if (k >= 14) {
       this.amo(rd);
       return;

@@ -6,7 +6,7 @@ import type * as enginesTypes from '../../cpu/sim/engines';
 import { must } from '../../cpu/sim/must';
 import type { Engine } from '@/core/sim/engine';
 import { JobState, KSLOT_BYTES, PAGED_HEAP, PAGED_TABLES } from '@/core/sim/memmap';
-import { jobTableFor, FMAP, FRAME_END, KBUMP, KFAULTS, PCB, PCBS } from '../../os/sim';
+import { jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, KFAULTS, PCB, PCBS } from '../../os/sim';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import { pipeSnapOf, ramMapOf } from '../../cpu/sim/pipesnap';
@@ -53,9 +53,9 @@ export function vmSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.VmSnap | nu
     if (j.state !== JobState.Running) {
       continue;
     }
-    // OS 4: a threaded job has one context per thread, not one per slot: the contexts that belong to the slot (their PCB.SLOT is its record address) share the table
-    let ctx = j.slot;
-    if (tier >= 4) {
+    // OS 3 and up: a job has any free context (OS 4: one per thread, and they share the table): the ones whose PCB.SLOT is the address of its record
+    let ctx = 0;
+    if (tier >= 3) {
       for (let c = 0; c < 8; c++) {
         if (bus.load32(PCBS + c * PCB.BYTES + PCB.SLOT) === jobTableFor(tier).base + j.slot * KSLOT_BYTES) {
           ctx = c;
@@ -80,7 +80,7 @@ export function ramRegions(this: Game, jobs: KernelJob[]): ramregionsTypes.RamRe
   if (os && os.spec.tier >= 3) {
     // the preemptive OS keeps a map of RAM frames: whose every page is comes from there, for every running program
     const { bus } = this.machine;
-    const frames = Array.from({ length: FRAME_END }, (_, f) => bus.load32(FMAP + 4 * f));
+    const frames = Array.from({ length: FRAME_END }, (_, f) => bus.load32(FMAP + 4 * f) & FRAME_OWNER);
     const procs: NonNullable<ramregionsTypes.RamContext['procs']> = [];
     for (const j of jobs) {
       const key = this.plugged?.id === j.key ? this.plugged : this.spool.find((k) => k.id === j.key);

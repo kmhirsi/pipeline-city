@@ -38,8 +38,10 @@ const until = (g: Game, done: () => boolean, max = 9000): void => {
 };
 
 /** A machine for the preemptive OS: an MMU CPU, 64K of RAM, a drive, the OS installed and powered off. */
-function pre(opts: { cpu?: string; keys?: { template: string; scale?: number }[] } = {}): Game {
-  const g = rig('ssd1', { cpu: opts.cpu ?? 'cpu2', os: false, keys: opts.keys });
+function pre(
+  opts: { cpu?: string; disk?: 'ssd1' | 'nvme2'; keys?: { template: string; scale?: number }[] } = {},
+): Game {
+  const g = rig(opts.disk ?? 'ssd1', { cpu: opts.cpu ?? 'cpu2', os: false, keys: opts.keys });
   for (const d of g.board.devices.filter((x) => x.spec.startsWith('ram'))) {
     g.uninstall(d.id);
   }
@@ -200,6 +202,24 @@ describe('the preemptive OS', { timeout: 60_000 }, () => {
     until(g, () => g.currentPhase() === 'idle-os');
     expect(framesInUse(dv)).toBe(0);
     expect(g.machine.timer.interval).toBe(0);
+  });
+
+  it('runs a full queue: the job table has more slots than there are contexts, so a slot is not a context', () => {
+    const g = pre({ disk: 'nvme2' });
+    g.powerButton();
+    until(g, () => g.currentPhase() === 'idle-os');
+    const gens = Array.from({ length: 12 }, (_, k) =>
+      generate('cli.calc', 60 + k, { row: JOB_ROW, scale: 1 + (k % 4), hosted: true }),
+    );
+    const { dv, states } = submit(
+      g,
+      gens.map((x) => x.program),
+    );
+    until(g, () => states().every((x) => x === JobState.Result), 60_000);
+    expect(gens.map((_, k) => resultText(dv, k))).toStrictEqual(gens.map((x) => lastLine(x.meta.expectedText)));
+    expect(g.snapshot().faults).toBe(0);
+    until(g, () => g.currentPhase() === 'idle-os');
+    expect(framesInUse(dv)).toBe(0);
   });
 
   it('a program that touches the OS is killed while the others carry on and finish', () => {
