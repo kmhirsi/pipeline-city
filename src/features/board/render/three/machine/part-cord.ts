@@ -41,7 +41,7 @@ export function partCord(m: MachineParts, k: Cord): CableRig {
     const short = p.id === 'cpufan' && GEO.helper !== null;
     return cord(
       k,
-      { fixed: anchor, env: fenv, o: short ? { slack: 1.03, extra: 24, n: 20 } : { slack: 1.3, extra: 160, n: 20 } },
+      { fixed: anchor, env: fenv, o: short ? { slack: 1.01, extra: 4, n: 20 } : { slack: 1.3, extra: 160, n: 20 } },
       header(k),
     );
   }
