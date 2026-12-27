@@ -21,7 +21,7 @@ export interface JobClassDef {
   /** Generator template the job's program comes from ("cli" picks log/calc/checksum by seed). */
   template: string;
   scale: number;
-  /** Payout multiplier for this class (heavier work pays more per instruction). */
+  /** Payout multiplier for this class: up to half more for work that needs its own part. The time of a job already pays for its weight (`jobTicks.ts`). */
   payMul: number;
   needs: Need[];
   /** The level that introduces the class: its share ramps in from there. */
@@ -43,13 +43,13 @@ export interface JobClassDef {
 
 export const JOB_CLASSES: readonly JobClassDef[] = [
   { id: 'cli', template: 'cli', scale: 1, payMul: 1, needs: [], firstLevel: 1, rampTicks: 0, heavy: false },
-  { id: 'scan', template: 'cli.scan', scale: 4, payMul: 2, needs: [], firstLevel: 5, rampTicks: 300, heavy: false },
+  { id: 'scan', template: 'cli.scan', scale: 4, payMul: 1, needs: [], firstLevel: 5, rampTicks: 300, heavy: false },
   // The in-memory index: a 32K table at virtual 0x10000, so it needs RAM that reaches past it (96K), an OS and a SATA SSD or better.
   {
     id: 'db',
     template: 'db.index',
     scale: 1,
-    payMul: 2,
+    payMul: 1.1,
     needs: [
       { kind: 'os', min: 1 },
       { kind: 'storage', minTier: 1 },
@@ -65,7 +65,7 @@ export const JOB_CLASSES: readonly JobClassDef[] = [
     id: 'web',
     template: 'web.page',
     scale: 2,
-    payMul: 2,
+    payMul: 1.1,
     needs: [{ kind: 'net' }],
     firstLevel: 4,
     rampTicks: 600,
@@ -76,22 +76,31 @@ export const JOB_CLASSES: readonly JobClassDef[] = [
     id: 'secure',
     template: 'secure.sign',
     scale: 4,
-    payMul: 3,
+    payMul: 1.3,
     needs: [{ kind: 'tpm' }, { kind: 'ecc' }],
     firstLevel: 9,
     rampTicks: 600,
     heavy: true,
   },
-  // The GPU batch job (template gpu.render) needs no card: with one the program offloads its kernel, without one it runs the same work on the CPU, slower and at the same pay (docs/ACCEL.md).
-  { id: 'gpu', template: 'gpu.render', scale: 4, payMul: 3, needs: [], firstLevel: 10, rampTicks: 600, heavy: true },
+  // The GPU picture job (template gpu.render) needs a card, as a signature needs a TPM: the CPU can draw it, but holds the PC for many minutes (docs/ACCEL.md).
+  {
+    id: 'gpu',
+    template: 'gpu.render',
+    scale: 1,
+    payMul: 1.5,
+    needs: [{ kind: 'gpu', minTier: 1 }],
+    firstLevel: 10,
+    rampTicks: 600,
+    heavy: true,
+  },
   // The inference job needs no card: NPU, then GPU, then CPU, slower down the chain at the same pay (docs/ACCEL.md).
-  { id: 'npu', template: 'npu.infer', scale: 4, payMul: 4, needs: [], firstLevel: 12, rampTicks: 600, heavy: true },
+  { id: 'npu', template: 'npu.infer', scale: 4, payMul: 1.2, needs: [], firstLevel: 12, rampTicks: 600, heavy: true },
   // The high-performance compute jobs (src/sim/gen/tasks.hpc.ts): threaded programs, so they need the multicore OS 4 and as many logical cores as the kind has threads (2, 4 or 8; the kinds say which).
   {
     id: 'hpc',
     template: 'hpc.reduce',
     scale: 8,
-    payMul: 5,
+    payMul: 1.3,
     needs: [
       { kind: 'cores', min: 2 },
       { kind: 'os', min: 4 },

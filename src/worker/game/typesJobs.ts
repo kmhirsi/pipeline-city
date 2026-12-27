@@ -100,7 +100,6 @@ export interface LevelSnap {
   progress: number;
   patienceMul: number;
   payMul: number;
-  demandMul: number;
   /** Base tick of the latest level-up (for the celebration), null if none since the game started or loaded. */
   leveledUpAt: number | null;
   /** What the latest level-up unlocked (empty until one happens). */

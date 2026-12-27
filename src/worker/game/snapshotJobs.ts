@@ -20,7 +20,6 @@ export function levelSnap(this: Game): LevelSnap {
     progress: levelProgress(this.sandbox, !nextDef, (this.clientBase - def.threshold) / span),
     patienceMul: def.patienceMul,
     payMul: def.payMul,
-    demandMul: def.demandMul,
     leveledUpAt: this.leveledUpAt,
     recentlyUnlocked: this.recentUnlocks.map((i) => ({ ...i })),
     upcoming: gameInternal.LEVEL_ROWS,

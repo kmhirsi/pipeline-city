@@ -66,9 +66,9 @@ export function reputation(cfg: EconomyConfig, avgTurnaround: number, target = c
   return Math.min(cfg.repMax, Math.max(cfg.repMin, target / Math.max(1, avgTurnaround)));
 }
 
-/** Arrivals per tick: the base rate times the level's demand multiplier times the reputation. */
-export function demandRate(cfg: EconomyConfig, rep: number, demandMul = 1): number {
-  return cfg.baseDemandPerTick * demandMul * rep;
+/** Arrivals per tick: the base rate times the reputation. */
+export function demandRate(cfg: EconomyConfig, rep: number): number {
+  return cfg.baseDemandPerTick * rep;
 }
 
 /** Payout multiplier of a job kind in a test-override mix (1 if it is not in it). */
@@ -78,16 +78,17 @@ export function payMulFor(cfg: EconomyConfig, template: string, scale: number): 
 
 interface PayoutOpts {
   cfg: EconomyConfig;
-  work: number;
+  /** The time the job is paid for (`jobTicks`, times its class's multiplier): never the time it took on the player's PC. */
+  ticks: number;
   turnaround: number;
   late: boolean;
   levelPay?: number;
 }
 
-/** Payout after speed and lateness, times the level's pay multiplier (`levelPay`, 1 = level 1). */
-export function payout({ cfg, work, turnaround, late, levelPay = 1 }: PayoutOpts): number {
+/** A job's pay: its time at the level's rate (`levelPay`, 1 = level 1), a little more when it is delivered fast, half when it is late. */
+export function payout({ cfg, ticks, turnaround, late, levelPay = 1 }: PayoutOpts): number {
   const speed = Math.min(cfg.speedMax, Math.max(cfg.speedMin, cfg.targetTurnaround / Math.max(1, turnaround)));
-  return Math.round((cfg.payBase + cfg.payPerInstr * work) * speed * (late ? cfg.lateFactor : 1) * levelPay);
+  return Math.round(cfg.payPerTick * ticks * speed * (late ? cfg.lateFactor : 1) * levelPay);
 }
 
 interface SlaFactorOpts {

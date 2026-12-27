@@ -5,6 +5,7 @@ import { JOB_ROW } from '@/core/sim/memmap';
 import { payout, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
+import { jobTicks, longJobTicks } from './jobTicks';
 import { levelPayMul, needsMet } from './levels';
 import type { Result } from '@/worker/game/types';
 
@@ -121,12 +122,13 @@ export function ejectKey(this: Game): Result<{ payout: number; done: boolean }> 
 export function deliver(this: Game, key: Key, how: string): number {
   const turnaround = this.baseTick - key.arrival;
   const late = this.baseTick > key.deadline;
+  const waited = Math.max(1, turnaround - longJobTicks(key));
   // A job with a latency SLA (web) pays by the SLA curve, which already ends at the late factor, instead of the late factor itself.
   const sla = this.slaOf(key);
   const base = payout({
     cfg: this.cfg,
-    work: key.work * key.payMul,
-    turnaround,
+    ticks: jobTicks(key) * key.payMul,
+    turnaround: waited,
     late: sla === null && late,
     levelPay: levelPayMul(this.level),
   });
@@ -140,7 +142,7 @@ export function deliver(this: Game, key: Key, how: string): number {
     this.money += pay; // the sandbox balance is a constant
   }
   this.completed++;
-  this.avgTurnaround += this.cfg.emaAlpha * (turnaround - this.avgTurnaround);
+  this.avgTurnaround += this.cfg.emaAlpha * (waited - this.avgTurnaround);
   this.addClientBase(this.reputation());
   this.lastCompleted = {
     id: key.id,

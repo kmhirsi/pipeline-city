@@ -6,6 +6,7 @@ import { demandRate, payout, pickTemplate, reputation as reputationOf, slaFactor
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
+import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
 
 export { rebuild } from './clientsRebuild';
@@ -49,6 +50,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
     deadline: this.baseTick + this.deadlineTicks(),
     ...(cls !== undefined && cls !== '' ? { cls } : {}),
   });
+  key.deadline += longJobTicks(key);
   src.offer(key);
   this.dexSeen(key);
   return true;
@@ -95,9 +97,9 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** Key arrivals per tick now: the base rate times the level's demand multiplier times the reputation. */
+/** Key arrivals per tick now: the base rate times the reputation. */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation(), levelsSim.levelDemandMul(this.level));
+  return demandRate(this.cfg, this.reputation());
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
@@ -107,21 +109,28 @@ export function caps(this: Game): levelsSim.Caps {
 
 /** Caps with the network need decided by the caller (`netOk`): admission asks about the link as it is right now. */
 export function capsWith(this: Game, netOk: boolean): levelsSim.Caps {
-  const storage = this.board.devices.filter((d) => d.burnt !== true && deviceSpec(d).kind === 'storage');
-  const tpms = this.board.devices.filter((d) => d.burnt !== true && deviceSpec(d).kind === 'tpm');
-  const tpm = tpms.length > 0;
+  /** The best working part of a kind, by its tier, or `none` without one. */
+  const best = (kind: 'storage' | 'tpm' | 'gpu', none: number): number =>
+    Math.max(
+      none,
+      ...this.board.devices
+        .filter((d) => d.burnt !== true && deviceSpec(d).kind === kind)
+        .map((d) => deviceSpec(d).tier),
+    );
+  const tpmTier = best('tpm', 0);
   return {
     ...levelsSim.NO_CAPS,
     net: netOk,
     netTier: netOk ? this.ispTier : 0,
-    tpm,
-    tpmTier: tpm ? Math.max(...tpms.map((d) => deviceSpec(d).tier)) : 0,
+    tpm: tpmTier > 0,
+    tpmTier,
+    gpuTier: best('gpu', 0),
     ecc: this.eccInstalled(),
     cores: this.cpuLogicalCores(),
     osTier: this.os?.spec.tier ?? 0,
     ramBytes: this.installedRamBytes(),
     ...this.fsCaps(),
-    storageTier: storage.length > 0 ? Math.max(...storage.map((d) => deviceSpec(d).tier)) : -1,
+    storageTier: best('storage', -1),
   };
 }
 
@@ -231,7 +240,7 @@ export function slaOf(this: Game, k: Key): number | null {
 export function estimate(this: Game, k: Key): number {
   const full = payout({
     cfg: this.cfg,
-    work: k.work * k.payMul,
+    ticks: jobTicks(k) * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
     levelPay: levelsSim.levelPayMul(this.level),

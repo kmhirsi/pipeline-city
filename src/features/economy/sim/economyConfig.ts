@@ -54,9 +54,9 @@ export interface EconomyConfig {
    * turnarounds, and a falling reputation that shrinks demand.
    */
   queueCap: number;
-  /** Dollars per instruction of work (reference instruction count of the program). */
-  payPerInstr: number;
-  /** Payout multiplier = clamp(targetTurnaround / turnaround, speedMin, speedMax). */
+  /** Dollars per tick of a job's time (`jobTicks.ts`: the ticks it holds the PC its level expects), at level 1. */
+  payPerTick: number;
+  /** Payout multiplier = clamp(targetTurnaround / turnaround, speedMin, speedMax): tens of percent, never a multiple. */
   speedMin: number;
   speedMax: number;
   /** Soft deadline: ticks after arrival. Finishing later multiplies the payout by lateFactor (still paid). */
@@ -83,8 +83,6 @@ export interface EconomyConfig {
    * reputation. Should be well past `targetTurnaround`.
    */
   giveUpTurnaround: number;
-  /** Flat dollars per job, on top of `payPerInstr * work`: covers the boot and the manual plug/unplug. */
-  payBase: number;
   /**
    * USB latency under an OS (base ticks): a plugged key needs this long to enumerate before the kernel may read it,
    * and a result needs `usbFlashTicks` to land on the key. Without an OS both are 0. The network source removes them.
@@ -157,15 +155,15 @@ export interface EconomyConfig {
 
 export const ECONOMY: EconomyConfig = {
   cpuCyclesPerClock: 36,
-  baseDemandPerTick: 0.02,
+  baseDemandPerTick: 0.03,
   targetTurnaround: 60,
   emaAlpha: 0.3,
   repMin: 0.4,
   repMax: 4,
   queueCap: 10,
-  payPerInstr: 1.2,
-  speedMin: 0.5,
-  speedMax: 2,
+  payPerTick: 2.5,
+  speedMin: 0.8,
+  speedMax: 1.25,
   deadlineTicks: 180,
   lateFactor: 0.5,
   startQueue: [{ template: 'cli.log' }],
@@ -173,7 +171,6 @@ export const ECONOMY: EconomyConfig = {
   memoryFlipRate: 0.00005,
   startMoney: 0,
   giveUpTurnaround: 180,
-  payBase: 20,
   usbEnumTicks: 3,
   usbFlashTicks: 2,
   coldBoot: {
