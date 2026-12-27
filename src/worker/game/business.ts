@@ -118,10 +118,10 @@ export class Business {
     return this.machine(this.room.ports[clientTypeOf(cls)]) ?? this.first;
   }
 
-  /** How many machines take clients: the first one, and each other one that is on the network with a type of client sent to it. */
-  get serving(): number {
-    const led = new Set(Object.values(this.room.ports));
-    return 1 + this.machines.filter((g) => g !== this.first && led.has(g.id) && g.linkUsable).length;
+  /** Jobs of this class go to a machine beside the first one, and it is on the network: there is room for more of these clients. */
+  hasOwnMachine(cls: string): boolean {
+    const g = this.serverFor(cls);
+    return g !== this.first && g.linkUsable;
   }
 
   /** The machine the page shows. */

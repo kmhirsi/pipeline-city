@@ -12,7 +12,7 @@ const LINES = [
   `A starter kit on the shelf: ${KIT}.`,
   'It comes switched off. You build it, as you built the first one.',
   'You need a router. It sends each type of client to PC 1 or to PC 2.',
-  'With both PCs on the network, twice as many clients come.',
+  'Clients you send to PC 2 come twice as often.',
 ];
 
 export function PcOffer(): JSX.Element {

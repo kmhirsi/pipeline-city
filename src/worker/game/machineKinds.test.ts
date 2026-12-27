@@ -97,18 +97,37 @@ describe('the second PC in the shop', () => {
   });
 });
 
+/** Two PCs on the network, at a level where everyday, data, web and secure clients come. */
+const twoPcs = (): [Game, Game] => {
+  const [a, b] = fleetRig(['pc'], { economy: { baseDemandPerTick: 0.03 } });
+  assert.exists(a);
+  assert.exists(b);
+  a.biz.lvl = 9;
+  return [a, b];
+};
+
 describe('the clients of two PCs', () => {
-  it('come twice as often once the router sends some to the second one, while it is on the network', () => {
-    const [a, b] = fleetRig(['pc']);
-    assert.exists(a);
-    assert.exists(b);
+  it('come twice as often when the second one takes their type; the types of the first one come as before', () => {
+    const [a, b] = twoPcs();
     const one = a.demand();
     b.setPort('web');
+    const web = a.demand() - one;
+    expect(web).toBeGreaterThan(0);
+    expect(web).toBeLessThan(one / 2);
+    for (const type of ['data', 'everyday', 'secure'] as const) {
+      b.setPort(type);
+    }
     expect(a.demand()).toBeCloseTo(2 * one);
+  });
+
+  it('come as with one PC while the second one is off the network', () => {
+    const [a, b] = twoPcs();
+    const one = a.demand();
+    b.setPort('web');
     b.powerButton();
     a.advanceBaseTick();
     expect(b.linkUsable).toBe(false);
-    expect(a.biz.serving).toBe(1);
+    expect(a.demand()).toBeCloseTo(one);
   });
 });
 

@@ -8,6 +8,7 @@ import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
 import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
+import { moreOfOwn, ownMachineDemand } from './ownMachine';
 import * as repCause from './repCause';
 
 export { rebuild } from './clientsRebuild';
@@ -80,15 +81,7 @@ export function arrivals(this: Game): void {
       const m = pickTemplate({ mix: this.cfg.mix, ramBytes: this.installedRamBytes(), r, tick: this.baseTick });
       this.enqueue({ template: m.template, scale: m.scale, net: toNet });
     } else {
-      // The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link).
-      const mix = levelsSim
-        .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
-        .filter(
-          ([c]) =>
-            (c.id !== 'web' || (this.ispTier > 0 && !fallback)) &&
-            !this.sandboxOff.has(c.id) &&
-            !classBlocked(c, this.level, this.sandboxKindsOff),
-        );
+      const mix = moreOfOwn(this, this.arrivalMix());
       if (mix.length === 0) {
         return; // the sandbox switched off every class (or every kind of them) of this level
       }
@@ -98,9 +91,22 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** Key arrivals per tick now: the base rate times the reputation, for each machine that takes clients. */
+/** The classes that can arrive now and their weights. The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link). */
+export function arrivalMix(this: Game): [levelsSim.JobClassDef, number][] {
+  const fallback = this.usbFallback();
+  return levelsSim
+    .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
+    .filter(
+      ([c]) =>
+        (c.id !== 'web' || (this.ispTier > 0 && !fallback)) &&
+        !this.sandboxOff.has(c.id) &&
+        !classBlocked(c, this.level, this.sandboxKindsOff),
+    );
+}
+
+/** Key arrivals per tick now: the base rate times the reputation, and more for the types of client with a machine of their own. */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation()) * this.biz.serving;
+  return demandRate(this.cfg, this.reputation()) * ownMachineDemand(this);
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
