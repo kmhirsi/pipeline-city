@@ -144,7 +144,7 @@ What the numbers say:
 - A Data shop loses at level 5: the first CPU does this work slowly.
 - A premium for everybody is worth from -21 to +1 %.
 
-With two PCs at level 11 (the parts of `secondPc.long.test.ts`, 240 minutes, four seeds), against the same two PCs whose player ignores the market ($684 a minute): Calculation 1.48 (the coprocessor in PC 2, which takes Everyday and Calculation), Data 1.35 and Web 1.28 (the network card in PC 1). A Calculation campaign alone 1.28. A premium for everybody 0.58.
+With two PCs at level 11 (the parts of `secondPc.long.test.ts`, 240 minutes, four seeds), against the same two PCs whose player ignores the market ($675 a minute): Calculation 1.48 (the coprocessor in PC 2, which takes Everyday and Calculation), Data 1.38 and Web 1.30 (the network card in PC 1). A Calculation campaign alone 1.33. A premium for everybody 0.59.
 
 A player whose PC cannot do a type of work, and who promotes it with a double budget, keeps 0.38 to 0.60 of the profit: the requests expire, and the campaign sends the other clients away.
 

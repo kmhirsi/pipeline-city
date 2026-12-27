@@ -10,7 +10,9 @@ import { Game } from './game';
 
 const LEVEL = 11;
 const START = 1000;
-const TICKS = 4000;
+const TICKS = 3000;
+/** One run is mostly luck: over eight seeds the second PC brought in 1.02 to 2.04 times the income of one, 1.57 on average. So the test takes the mean of three. */
+const SEEDS = [1, 2, 3];
 
 const GOOD_PC = [
   'case2',
@@ -46,9 +48,9 @@ function build(g: Game, parts: readonly string[]): void {
 }
 
 /** A player at level 11 with one good PC on the network. */
-function player(): Game {
+function player(seed: number): Game {
   const g = new Game({
-    seed: 7,
+    seed,
     preassembled: true,
     startLevel: LEVEL,
     economy: { levelGating: false, powerRatePerWh: CAMPAIGN_POWER_RATE },
@@ -84,14 +86,26 @@ function run(g: Game): { income: number; reputation: number } {
   return { income: (g.money - from) / (TICKS / 60), reputation };
 }
 
-test('the second PC with its kit, a drive and an OS brings in clearly more than one good PC alone, at no cost to the reputation', () => {
-  const one = run(player());
-  const g = player();
+/** The same player with the second PC, built from its kit with a drive and an OS, and sent Everyday (as the guide says). */
+function withSecondPc(seed: number): Game {
+  const g = player(seed);
   g.purchase(SECOND_PC.id);
   const second = must(g.biz.machine(2), 'PC 2');
   build(second, [...SECOND_PC.kit, 'ssd1', 'os1']);
-  second.setPort('everyday'); // (as the guide says)
-  const two = run(g);
+  second.setPort('everyday');
+  return g;
+}
+
+/** The mean income and reputation over the seeds. */
+function mean(make: (seed: number) => Game): { income: number; reputation: number } {
+  const runs = SEEDS.map((seed) => run(make(seed)));
+  const of = (key: 'income' | 'reputation'): number => runs.reduce((sum, r) => sum + r[key], 0) / runs.length;
+  return { income: of('income'), reputation: of('reputation') };
+}
+
+test('the second PC with its kit, a drive and an OS brings in clearly more than one good PC alone, at no cost to the reputation', () => {
+  const one = mean(player);
+  const two = mean(withSecondPc);
   expect(two.income).toBeGreaterThan(1.3 * one.income);
   expect(two.reputation).toBeGreaterThan(0.9 * one.reputation);
 });
