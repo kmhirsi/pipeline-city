@@ -152,8 +152,10 @@ export function applyBoost(this: Game): void {
   } else if (firmware) {
     boost = this.cfg.firmwareBoost;
   }
+  const spare = 1 - this.balancerTime(); // (the load balancer runs beside the jobs, on the same cores)
   for (const [name, r] of this.baseRates) {
-    this.machine.clock.setRate(name, { mul: r.mul * this.cfg.cpuCyclesPerClock * boost, div: r.div });
+    const mul = r.mul * this.cfg.cpuCyclesPerClock * boost;
+    this.machine.clock.setRate(name, { mul: name === 'cpu' && spare < 1 ? Math.round(mul * spare) : mul, div: r.div });
   }
 }
 

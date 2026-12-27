@@ -187,7 +187,7 @@ export function businessSnap(this: Game): BusinessSnap | null {
         ? marketSnap(
             trade,
             shop,
-            abilities(this.arrivalMix(), this.level, (cls) => capsLinked(this.biz.serverFor(cls))),
+            abilities(this.arrivalMix(), this.level, (cls) => this.biz.serversFor(cls).map((g) => capsLinked(g))),
           )
         : null,
   };

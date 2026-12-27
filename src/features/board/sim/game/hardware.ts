@@ -256,8 +256,10 @@ export function installedMemory(this: Game): Uint8Array {
   return n >= this.machine.ram.length ? this.machine.ram : this.machine.ram.subarray(0, n);
 }
 
+/** The memory of the sticks, less what the load balancer holds if it runs here. */
 export function installedRamBytes(this: Game): number {
-  return findDevices(this.board, 'ram')
+  const sticks = findDevices(this.board, 'ram')
     .filter((d) => d.burnt !== true)
     .reduce((n, d) => n + specOfDevice(d, 'ram').sizeBytes, 0);
+  return Math.max(0, sticks - this.balancerRam());
 }

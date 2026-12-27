@@ -4,7 +4,10 @@
 import * as boardSim from '../../board/sim';
 import { JobState } from '@/core/sim/memmap';
 import { bandwidth, DISK_NET_MBPS, ispByTier, NET, routerByTier } from '.';
+import { cabling, jackFault } from './cabling';
+import type * as cablingTypes from './cabling';
 import { lineShare, lineTransfers } from './line';
+import { cableHop } from './traffic';
 import type { Game } from '@/worker/game/game';
 import type { Key, Link } from '@/worker/game/internal';
 import type { LinkState } from '@/worker/game/types';
@@ -49,9 +52,10 @@ function makeLink(opts: {
   isp: Link['isp'];
   state: LinkState;
   reason: string | null;
+  uplinkMbps?: number | undefined;
   bwOn?: boolean;
 }): Link {
-  const { game: g, port, router, isp, state, reason, bwOn = false } = opts;
+  const { game: g, port, router, isp, state, reason, uplinkMbps, bwOn = false } = opts;
   const { os } = g;
   const osDev = os === undefined || os === null ? undefined : g.board.devices.find((d) => d.id === os.deviceId);
   const disk = osDev ? (DISK_NET_MBPS[osDev.spec] ?? 80) : 0;
@@ -62,8 +66,9 @@ function makeLink(opts: {
     router,
     isp,
     bw: bwOn
-      ? bandwidth({ portMbps: port.mbps, router, isp, diskMbps: disk })
+      ? bandwidth({ portMbps: port.mbps, router, isp, diskMbps: disk, uplinkMbps })
       : { downMbps: 0, upMbps: 0, clients: 0, binding: null },
+    ...(uplinkMbps === undefined ? {} : { uplinkMbps }),
   };
 }
 
@@ -72,6 +77,8 @@ interface LinkParts {
   port: ReturnType<Game['portInfo']>;
   router: NonNullable<ReturnType<typeof routerByTier>> | null;
   isp: NonNullable<ReturnType<typeof ispByTier>> | null;
+  /** The far end of a server's cable. */
+  jack?: cablingTypes.Jack | undefined;
 }
 
 function makePartLink(opts: LinkParts & { state: LinkState; reason: string | null; bwOn?: boolean }): Link {
@@ -82,6 +89,7 @@ function makePartLink(opts: LinkParts & { state: LinkState; reason: string | nul
     isp: opts.isp,
     state: opts.state,
     reason: opts.reason,
+    uplinkMbps: opts.jack?.at === 'switch' ? opts.jack.sw.mbps : undefined,
     bwOn: opts.bwOn ?? false,
   });
 }
@@ -101,6 +109,9 @@ function linkPartsMissing(opts: LinkParts): Link | null {
       state: 'no-cable',
       reason: 'plug the ethernet cable from the board jack into the router',
     });
+  }
+  if (opts.jack?.at === 'none') {
+    return makePartLink({ ...opts, state: 'no-cable', reason: opts.jack.reason });
   }
   if (!g.os) {
     return makePartLink({ ...opts, state: 'no-os', reason: 'needs an OS: the network runs inside it' });
@@ -132,6 +143,10 @@ function linkHeldDown(opts: LinkParts): Link | null {
   if (!g.powered) {
     return makePartLink({ ...opts, state: 'down', reason: 'the machine is off', bwOn: true });
   }
+  const dark = jackFault(opts.jack);
+  if (dark !== null) {
+    return makePartLink({ ...opts, state: 'down', reason: dark, bwOn: true });
+  }
   const fault = g.fault();
   if ((fault !== null && fault !== '') || g.postError) {
     return makePartLink({
@@ -149,7 +164,9 @@ function linkHeldDown(opts: LinkParts): Link | null {
 }
 
 function linkSaturated(g: Game, up: Link): Link | null {
-  const waiting = g.offersQ.waiting().some((k) => g.biz.serverFor(k.cls) === g && g.runnable(k, g.capsWith(true)));
+  const waiting = g.offersQ
+    .waiting()
+    .some((k) => g.biz.serversFor(k.cls).includes(g) && g.runnable(k, g.capsWith(true)));
   const slotsFull = lineTransfers(g) >= up.bw.clients;
   const { os } = g;
   if (slotsFull || (waiting && os !== undefined && os !== null && g.reserved() >= os.queueSlots)) {
@@ -159,9 +176,13 @@ function linkSaturated(g: Game, up: Link): Link | null {
 }
 
 export function computeLink(this: Game): Link {
+  // (a PC always finds a jack in the router: its link is its own)
+  const jack = this.kind === 'server' ? cabling(this.biz).jacks.get(this.id) : undefined;
+  const port = this.portInfo();
   const parts: LinkParts = {
     game: this,
-    port: this.portInfo(),
+    port: jack && jack.at !== 'none' ? { ...port, mbps: Math.min(port.mbps, jack.mbps) } : port,
+    jack,
     router: routerByTier(this.routerTier) ?? null,
     isp: ispByTier(this.ispTier) ?? null,
   };
@@ -199,6 +220,11 @@ export function netUtilisation(this: Game): number {
   const port = this.link.port.mbps;
   if (port <= 0) {
     return 0;
+  }
+  const { traffic } = this.biz.room;
+  if (traffic) {
+    const used = (way: 'down' | 'up'): number => traffic.hops.get(cableHop(this.id, way))?.used ?? 0;
+    return Math.min(1, Math.max(used('down'), used('up')) / port);
   }
   const down = this.downloads.length > 0 ? lineShare(this, 'down') : 0;
   const up = this.activeUploads().length > 0 ? lineShare(this, 'up') : 0;

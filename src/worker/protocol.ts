@@ -4,7 +4,10 @@
 import type { MachineSummary, Snapshot } from './game/game';
 import type { Save } from './game/save';
 import type { GearKind, RackId } from './game/site/racks';
+import type { Balancing } from '../features/network/sim/balancer';
+import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
+import type { UplinkPart } from '../features/network/sim/uplink';
 import type { CrashReport } from './crash';
 
 export type { MachineSummary, Snapshot } from './game/game';
@@ -77,10 +80,19 @@ type Command =
   | { type: 'stopPromotion'; id: number }
   /** The router's port table: clients of this type go to the machine the message names. */
   | { type: 'setPort'; client: ClientType }
+  /** The same for one machine or more: more of them share the clients through the load balancer. Then the program itself: put it on the machine that the message names, take it off, and how it shares. */
+  | { type: 'setGroup'; client: ClientType; machines: number[] }
+  | { type: 'installBalancer' }
+  | { type: 'removeBalancer' }
+  | { type: 'setBalancing'; how: Balancing }
   /** The racks (docs/SERVER_RACK.md): buy gear and put it in one (the first free place without `unit`), move gear (a server only while it is off), sell it. */
   | { type: 'rackAdd'; kind: GearKind; rack: RackId; unit?: number | undefined }
   | { type: 'rackMove'; id: number; rack: RackId; unit?: number | undefined }
   | { type: 'rackRemove'; id: number }
+  /** A faster uplink for the switch with this gear id. */
+  | { type: 'buyUplink'; id: number; part: UplinkPart }
+  /** The laptop asks the management controller of the server that the message names: also while the server is off. */
+  | { type: 'remote'; act: RemoteAct }
   | { type: 'requestSave' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }

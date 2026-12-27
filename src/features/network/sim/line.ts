@@ -2,8 +2,10 @@
 // Plain helpers for the network's `Game` methods. With one machine every answer is that machine's own link, to the last bit.
 
 import type { Game } from '@/worker/game/game';
+import type { Transfer } from '@/worker/game/internal';
+import type * as trafficTypes from './traffic';
 
-type Way = 'down' | 'up';
+type Way = trafficTypes.Way;
 
 /** What the machine's own link could carry (its port, its drive), and never more than the line. */
 const ownMbps = (g: Game, way: Way): number => (way === 'down' ? g.link.bw.downMbps : g.link.bw.upMbps);
@@ -26,6 +28,11 @@ export const lineTransfers = (g: Game): number => g.biz.machines.reduce((n, m) =
  * take goes to the others. The parts of all machines together are never more than the line.
  */
 export function lineShare(g: Game, way: Way): number {
+  const { traffic } = g.biz.room;
+  if (traffic) {
+    const mine = way === 'down' ? g.downloads : g.activeUploads();
+    return mine.reduce((sum, t) => sum + traffic.of(t), 0);
+  }
   const claims = g.biz.machines
     .filter((m) => m === g || (m.linkUsable && moving(m, way) > 0))
     .map((m) => ({ m, own: ownMbps(m, way), n: Math.max(1, moving(m, way)) }))
@@ -41,6 +48,17 @@ export function lineShare(g: Game, way: Way): number {
     transfers -= c.n;
   }
   return 0;
+}
+
+/** What one transfer of `g` gets in this tick, Mbit/s: the same part for each that moves, or what the cables on its way leave it (`traffic.ts`). */
+export function transferShare(g: Game, way: Way): (t: Transfer) => number {
+  const { traffic } = g.biz.room;
+  if (traffic) {
+    return (t) => traffic.of(t);
+  }
+  const n = moving(g, way);
+  const each = n > 0 ? lineShare(g, way) / n : 0;
+  return () => each;
 }
 
 /** The machines with a usable link, in the order they take free slots: another one goes first each tick, so none is always served last. */

@@ -37,9 +37,15 @@ function gearOf(x: unknown, where: string): racksTypes.RackGear {
   if (!isObj(x) || !isNat(x['id']) || !isKind(x['kind']) || !isNat(x['unit'])) {
     throw new Error(`save: ${where} must be {id, kind, unit}`);
   }
-  const { id, kind, unit, machine } = x;
+  const { id, kind, unit, machine, links, fast } = x;
   if ((kind === 'server') !== isNat(machine)) {
     throw new Error(`save: ${where} must name its machine, and only a server has one`);
+  }
+  if ((links !== undefined && links !== 2) || (fast !== undefined && fast !== true)) {
+    throw new Error(`save: ${where} has a bad uplink`);
+  }
+  if (kind !== 'switch' && (links ?? fast) !== undefined) {
+    throw new Error(`save: ${where} has an uplink, and only a switch has one`);
   }
   return { id, kind, unit, ...(isNat(machine) ? { machine } : {}) };
 }

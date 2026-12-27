@@ -4,6 +4,7 @@
 import { RACK_OFFERS } from '../../../features/economy/sim/machineOffers';
 import type * as offers from '../../../features/economy/sim/machineOffers';
 import { SELL_RATE } from '../../../features/economy/sim/economyCatalog';
+import { uplinkWorth } from '../../../features/network/sim/uplink';
 import type { Game } from '../game';
 import type { PurchaseSnap, Result } from '../types';
 import type { SnapGear, SnapSite } from '../typesSite';
@@ -90,12 +91,14 @@ export function rackMove(this: Game, id: number, place: racksTypes.GearPlace): R
 
 /** Takes gear out of its rack and sells it for `SELL_RATE` of its price. */
 export function rackRemove(this: Game, id: number): Result<{ money: number }> {
-  const out = this.biz.site.racks.remove(id);
+  const { racks } = this.biz.site,
+    extras = uplinkWorth(racks.where(id)?.gear),
+    out = racks.remove(id);
   if (!out.ok) {
     return out;
   }
   const { name, price } = GEAR[out.kind],
-    money = Math.floor(this.cost(price) * SELL_RATE);
+    money = Math.floor(this.cost(price + extras) * SELL_RATE);
   this.money += money;
   this.tradeBuy(name, -money);
   this.note('purchase', `sold ${name} for $${money}`);

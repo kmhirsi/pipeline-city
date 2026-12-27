@@ -1,6 +1,6 @@
 // What part of each type's requests the PC can run, and what the rest needs.
 
-import { needsMet } from '../../economy/sim/levels';
+import { needsMet, NO_CAPS } from '../../economy/sim/levels';
 import type { JobClassDef } from '../../economy/sim/levelsClasses';
 import type { Caps } from '../../economy/sim/levelsNeed';
 import { classBlocked, JOB_DEX, taskLevel, taskNeeds } from '../../jobs/sim/jobdex';
@@ -20,18 +20,19 @@ function kindsOf(c: JobClassDef, level: number): { share: number; needs: JobClas
 /** What a machine can offer while its link is up (one that is off counts as linked: it says nothing of the work it can do). */
 export const capsLinked = (g: Game): Caps => g.capsWith(g.linkUsable || (g.networkLinked && !g.powered));
 
-/** `capsFor`: what the machine that gets this class of job can offer (the router's port table sends each type to one machine). */
+/** `capsFor`: what each machine that gets this class of job can offer (one by the router's port table, or the group of the load balancer). */
 export function abilities(
   mix: readonly (readonly [JobClassDef, number])[],
   level: number,
-  capsFor: (cls: string) => Caps,
+  capsFor: (cls: string) => readonly Caps[],
 ): Record<ClientType, Ability> {
   const sum = eachType(() => ({ all: 0, can: 0, missing: new Set<string>() }));
   for (const [c, weight] of mix) {
     const at = sum[typeOfClass(c.id)];
     const caps = capsFor(c.id);
     for (const { share, needs } of kindsOf(c, level)) {
-      const met = needsMet(needs, caps);
+      const all = caps.map((have) => needsMet(needs, have));
+      const met = all.find((m) => m.ok) ?? all[0] ?? needsMet(needs, NO_CAPS);
       at.all += weight * share;
       at.can += met.ok ? weight * share : 0;
       for (const m of met.missing) {

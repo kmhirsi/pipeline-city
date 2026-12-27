@@ -1,5 +1,6 @@
 // The checks of a business with several machines: the machines after the first one, and what the business keeps about them.
 
+import { checkBalancer } from '../../features/network/sim/balancerSave';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import { MACHINE_NAME_MAX, MACHINE_PLACES } from './machineKinds';
 import { checkDisks } from './saveCheckDisks';
@@ -62,6 +63,7 @@ function checkFleetBlock(fleet: unknown, ids: ReadonlySet<number>): void {
   if (!isPortTable(fleet['ports'], ids)) {
     throw new Error('save: "fleet.ports" must map types of client to machines');
   }
+  checkBalancer(fleet['balancer'], ids);
 }
 
 /** Checks `machines` and `fleet`, and gives back the ids of all machines (the first one is 1). */

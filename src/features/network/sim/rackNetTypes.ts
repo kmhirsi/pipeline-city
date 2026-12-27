@@ -1,0 +1,98 @@
+// The shapes of the network of the rack in the snapshot (`Snapshot.rackNet`): the switches, the load balancer, and what each server's management controller tells.
+
+import type { RackId } from '@/worker/game/site/racks';
+import type { Balancing } from './balancer';
+import type { ClientType } from './ports';
+import type { UplinkPart } from './uplink';
+
+export interface SnapPort {
+  up: boolean;
+  /** 0 to 1 of its speed. */
+  busy: number;
+}
+
+/** A part that the player can buy, and why it is of no use now. */
+interface SnapOffer {
+  price: number;
+  block: string | null;
+}
+
+export interface SnapSwitch {
+  /** Its gear id. */
+  id: number;
+  rack: RackId;
+  on: boolean;
+  /** The cables of its uplink, their speed together (Mbit/s each way), and whether they are in the 10 Gbit/s cages. */
+  links: number;
+  mbps: number;
+  fast: boolean;
+  /** How full the uplink was lately each way, 0 to 1, and whether clients wait for it. */
+  down: number;
+  up: number;
+  full: boolean;
+  /** Transfers that the uplink holds back now, and the megabytes they still have to send. */
+  held: number;
+  queueMB: number;
+  /** The copper ports first, then the cages. */
+  ports: SnapPort[];
+  offers: Record<UplinkPart, SnapOffer>;
+}
+
+export interface SnapBalancer {
+  owned: boolean;
+  price: number;
+  /** The machine it runs on, or null, and whether clients reach it there. */
+  machine: number | null;
+  live: boolean;
+  how: Balancing;
+  groups: Partial<Record<ClientType, number[]>>;
+  /** The machines it leaves out: they do not answer. */
+  out: number[];
+  /** Open connections, the most it can have, and the part of its machine's processor that they take (0 to 1). */
+  open: number;
+  most: number;
+  share: number;
+  /** Why it cannot run on a machine, by the machine's id; one that can is not listed. */
+  blocks: Record<number, string>;
+}
+
+interface SnapTemp {
+  id: string;
+  name: string;
+  kind: 'cpu' | 'ram' | 'card' | 'drive';
+  tempC: number;
+  /** It slows itself down from here on. */
+  limitC: number;
+}
+
+/** What the controller reads in its server. */
+export interface SnapSensors {
+  watts: number;
+  inletC: number;
+  temps: SnapTemp[];
+  /** The fans that turn or could, the bays, and their speed (0 to 1). */
+  fans: { good: number; dead: number; bays: number; speed: number };
+  /** `cord`: it has power at its cord. */
+  supplies: { slot: string; name: string; watts: number; loadW: number; ok: boolean; cord: boolean }[];
+  drives: { slot: string; name: string; wearPct: number; state: 'good' | 'worn' | 'damaged' | 'dead' }[];
+  driveBays: number;
+}
+
+export interface SnapController {
+  machine: number;
+  /** Why the laptop cannot reach the controller, or null. */
+  lost: string | null;
+  /** The blue light on the server's front that shows which one it is. */
+  light: boolean;
+  /** Null while the laptop cannot reach it. */
+  sensors: SnapSensors | null;
+}
+
+export interface SnapRackNet {
+  /** The router's jacks, and the ones in use. */
+  router: { ports: number; used: number };
+  switches: SnapSwitch[];
+  /** Null before the level that sells it. */
+  balancer: SnapBalancer | null;
+  controllers: SnapController[];
+}

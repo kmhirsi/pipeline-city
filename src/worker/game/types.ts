@@ -20,6 +20,7 @@ import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
 import type { ContractsSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap } from './typesNet';
 import type { SnapSite } from './typesSite';
+import type { SnapRackNet } from '../../features/network/sim/rackNetTypes';
 
 export type {
   BoardSnap,
@@ -284,6 +285,8 @@ export interface Snapshot {
   // ---- the room (docs/SERVER_RACK.md; additive) ----
   /** The racks and their gear; absent before the first rack. */
   site?: SnapSite;
+  /** The network of the racks, the load balancer and the servers' controllers (docs/SERVER_RACK.md); absent with one machine and no rack. */
+  rackNet?: SnapRackNet;
 
   // ---- network (docs/NETWORK.md; additive) ----
   net: NetSnap;

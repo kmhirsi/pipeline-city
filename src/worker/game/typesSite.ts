@@ -10,6 +10,9 @@ export interface SnapGear {
   units: number;
   /** A server: its machine. */
   machine?: number;
+  /** A switch: its uplink has two cables, and it runs in the 10 Gbit/s cages. */
+  links?: 2;
+  fast?: true;
 }
 
 interface SnapRack {

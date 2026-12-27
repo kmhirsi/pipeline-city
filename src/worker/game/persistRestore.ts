@@ -3,6 +3,7 @@
 // The parts of one machine (its board, cables, drives, plugged key...) are in persistMachine.ts.
 
 import { SANDBOX_MONEY } from '../../features/economy/sim/economy';
+import { restoreBalancer } from '../../features/network/sim/balancerSave';
 import type { Game } from './game';
 import * as dexTable from '../../features/jobs/sim/jobdex';
 import * as jobHistory from '../../features/jobs/sim/joblog';
@@ -133,6 +134,7 @@ function restoreFleet(g: Game, s: saveFormat.Save): void {
   biz.nextMachineId = s.fleet.nextId;
   biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
   biz.room.ports = { ...s.fleet.ports };
+  restoreBalancer(biz.room.balancer, s.fleet.balancer);
 }
 
 /**

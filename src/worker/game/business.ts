@@ -127,10 +127,15 @@ export class Business {
     return this.machine(this.room.ports[clientTypeOf(cls)]) ?? this.first;
   }
 
+  /** The machines that do the jobs of this class: the one of the port table, or the group that the load balancer shares them out to. */
+  serversFor(cls: string): readonly Game[] {
+    const { [clientTypeOf(cls)]: ids } = this.room.balancer.groups;
+    return ids ? this.machines.filter((g) => ids.includes(g.id)) : [this.serverFor(cls)];
+  }
+
   /** Jobs of this class go to a machine beside the first one, and it is on the network: there is room for more of these clients. */
   hasOwnMachine(cls: string): boolean {
-    const g = this.serverFor(cls);
-    return g !== this.first && g.linkUsable;
+    return this.serversFor(cls).some((g) => g !== this.first && g.linkUsable);
   }
 
   /** The machine the page shows. */

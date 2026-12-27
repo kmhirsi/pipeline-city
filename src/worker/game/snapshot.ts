@@ -37,6 +37,7 @@ export function snapshot(this: Game): Snapshot {
     ...shelfPart(this, jobs),
     ...statusPart(this, { phase, jobs }),
     ...this.siteSnap(),
+    ...this.rackNetSnap(),
   };
 }
 

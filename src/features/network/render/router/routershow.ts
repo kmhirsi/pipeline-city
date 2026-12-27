@@ -65,6 +65,7 @@ const LIMITERS: Record<specs.Binding, string> = {
   isp: 'the plan',
   disk: 'the drive',
   port: "the PC's port",
+  uplink: "the uplink of the rack's switch",
 };
 
 /** What limits the speed now, in words: the router's own, the plan's, the drive's or the port's. */

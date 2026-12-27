@@ -76,6 +76,8 @@ export interface NetSnap {
   router: { id: string; name: string; mbps: number; clients: number; visual: string } | null;
   isp: { id: string; name: string; downMbps: number; upMbps: number; clients: number } | null;
   bandwidth: { downMbps: number; upMbps: number; clients: number; binding: Binding | null };
+  /** The speed of the cable from the rack's switch to the router, for a server behind one. */
+  uplinkMbps?: number;
   transfers: TransferSnap[];
   /** Results read out of the kernel that wait for a client slot to be sent (the router's and plan's `clients` cap both directions). */
   uploadsWaiting: number;
