@@ -5,8 +5,8 @@ import { mat } from '@/core/render/three/materials';
 import { MONITOR, SCREEN } from '@/features/board/render/layout/layout';
 import { mess } from '../clutter3d';
 import { KEY_LEAD, Monitor, keyboard, mouse, teaCup } from '../props3d';
-import { MONITOR_Z } from '../roomplan';
-import { deskPad, matGives, setChair, setLaptop } from './beside';
+import { LAPTOP_ROOM, MONITOR_Z } from '../roomplan';
+import { deskPad, setChair, setLaptop } from './beside';
 import { deskLamp } from './lamp';
 import { rnd } from './seed';
 import type { Build, DeskBase, Texture } from './types';
@@ -46,7 +46,7 @@ function monitorAndMat({ room, R, ys }: Build): Keys {
     kz = MONITOR_Z + 3600;
   const felt = feltTex();
   const matEnd = kx + 4800,
-    matStart = kx - 5200 + matGives();
+    matStart = kx + LAPTOP_ROOM.mat;
   const matFelt = softBox(
     { x: matStart, y: ys - 40, w: matEnd - matStart, h: 40 },
     kz - 2100,
@@ -93,7 +93,7 @@ export function setDesk(b: Build, { pedX, under }: DeskBase): void {
   const grommet = keyboardAndMouse(b, keys, under);
   setLaptop(b, keys.kx, grommet);
   setChair(b, keys.kx);
-  // the things about: a backpack against the drawer unit, the power strip in the tray and its leads, books on the bench
+  // the things about: a backpack against the drawer unit, the power strip in the tray and its leads
   const litter = mess(pedX, under, grommet);
   litter.name = 'floor mess';
   R.add(litter);
