@@ -29,8 +29,9 @@ One picture stands from the page's first paint into the game: the player's own r
 1. **First paint.** `#boot` in `index.html` shows a sharp still of that very camera with the lamps out, the game's name and a trace. The same room with its lamps on lies over it in five pieces (`.boot-room .lit`): the desk lamp, the PC and its screen, the lantern, the picture on the wall, then all. Each comes on when the load passes its share (`--at` against `--boot`, which `bootStage` sets). Only opacity moves, so the compositor keeps it going while the build holds the page.
 2. **The menu.** It mounts with the HUD, long before the room (`bootMenu` adds `#boot.menu`), with the same name and trace in the same places (`menu.css`, `--mm-`). The trace fills with the load. A row that needs the 3D world waits; a game chosen now starts at the end of the load (`onceBooted` in `simRun.ts`).
 3. **The live room.** `bootDone` fades `#boot` over the live frame, which is the same picture. The day stands at `MENU_HOUR` and the wind at `MENU_AIR` until then, so nothing jumps.
-4. **The saved game stands behind the menu** (`src/app/menu/titleGame.ts`). Its worker starts with the page, while the 3D code loads. Its PC boots to its mark, then its clock holds (`behindMenu`). A PC that has never run stays off. `played` is the snapshot of the game that is played: null while the menu shows.
-5. **Continue** lets the clock go, and the eye moves from the menu's view to the overview in one go (`sweep` in `world/menuview.ts`, 2.6 s). Nothing loads. **Main menu** is the same in reverse: the game is saved, its clock holds, the eye goes back. A game that has crashed, or that does not answer in 1.5 s, is stopped, and the last save takes its place.
+4. **The saved game stands behind the menu** (`src/app/menu/titleGame.ts`). Its worker starts with the page, while the 3D code loads (`loadTitle`). The first room and the first case are the saved game's, but the case is **empty and dark** (`bareComes` in `world/rebuild.ts`): so the menu comes as soon as with no save. The PC itself is built after that beside the empty case (`standIn`, `prepareGame`), 4 ms of each turn of the page (`buildBudget`), while the room lives on. It takes its place, and then its lights come on: it boots to its mark, and its clock holds (`behindMenu`). A PC that has never run stays off. `played` is the snapshot of the game that is played: null while the menu shows.
+5. **Continue** lets the clock go, and the eye moves from the menu's view into the game in one go (`sweep` in `world/menuview.ts`, 2.6 s). Pressed before the PC stands, it waits in the same picture, and the build gets 12 ms of each turn. The HUD fades in when the eye is near (`arriving`), and what opens over the game (a level-up, the end card, the tutorial's cards) waits until it is there. The hand on the view, or another flight, ends the move. **Main menu** is the same in reverse: the game is saved, its clock holds, the eye goes back. A game that has crashed, or that does not answer in 1.5 s, is stopped, and the last save takes its place.
+   A game that was saved with another machine in view opens at that one, also in one move. The sim starts with the first PC in view, whose room the menu shows (`atFirst` in `app/machinesView.ts`); `opensAt` keeps the other one, and the focus goes to it as the player comes in. The eye stays in the menu's picture until that machine stands (`opensLater` in `world/serverflight.ts`, 3 s at most). One that comes later than that does not take the view from a player who has moved it.
 6. **New game, Load file, Previous save** need another room or machine. The lamps go down, the room changes in the dark, and they come up on the new one as the eye moves in (`src/app/menu/lamps.ts`). No card says "wait". While the New game screen is open its room is already built beside the saved game's (`newRoomAside`, `prepareGame` with null); it goes when the player goes back.
 7. **The menu's screens** stand on the wall with the lamps down (`menuUnder`), so their words read.
 
@@ -47,7 +48,7 @@ Gallery and Build my PC cover the whole screen with their own context: the room'
 - `public/menu/{new,case0..case3}-{wide,tall}-{dark,lit}.webp`: the live room behind the menu, for a new game and for the case of each tier. The first script of the page picks one by the save. A visit loads two of them, 85 to 290 KB together.
 - **`npm run menustills` takes them again** (`tools/menu-stills.mjs`, the dev server, headless Chrome on the real GPU; about 5 minutes). Run it when the room changes. `tools/menu-stills.test.ts` fails, and so does `npm run build`, when the light bake (`public/bake/room`) or the camera (`app/menu/shot.ts`) is not the one the stills were taken with. The test does not see a change of a model or a colour that needs no bake: take them again by hand then.
 - A still has the height of the window and lies on its middle, as the camera's picture does. The wide one covers windows to 2.4:1, the tall one from 0.8:1 down.
-- **The player's own.** Once in each stay in the menu, when the picture has stood for a while, `stillStep` (`world/frameEye.ts`) keeps the live frame in `localStorage` (`pc.bootStill`, a WebP to 1920 px, with `pc.bootStill.of`: the build, the case and the window's shape). The next visit lights the room to it in place of the shipped one, so the player's own machine is there. The frame only takes a snapshot of the canvas (`createImageBitmap`, a copy on the graphics card); a worker (`still.worker.ts`) reads it back and encodes it. (`toDataURL` and `toBlob` on the page both held the frame for 40 to 650 ms, until the card had answered.)
+- **The case is empty and its PC is off** in them, as in the first live frame. So a still never shows another PC than the player's own. (Until the last round of 2026-12-27 the game kept a still of the player's own room in `localStorage`. It showed a PC that the first live frame does not have yet.)
 
 ## Draw on demand
 
@@ -106,6 +107,7 @@ A program first drawn before it has linked holds the frame and the page. On ANGL
 Until 2026-12-27 the first snapshot of a maxed save built its room and its machine in one frame: the page was held for 8 to 13 s behind the card. Now:
 
 - The first snapshot of a game waits (`src/app/firstSnapshot.ts`): the store shows it once `worldHooks.prepare` has ended. The newest one that waits shows then; the menu's room stands with its lamps down until it does. With no 3D world (the tests, a lost board) it shows at once.
+- As the page loads, the saved game's snapshot is heard at once (`titleFirst`), for its room, and shows when the PC is built too.
 - `prepareGame` (`world/gameload.ts`) builds the room and the machine beside what stands, with the build of a new case (`shellmake.ts`, `Aside`): 12 ms slices, the occlusion on the workers, the programs linked and used once. The first snapshot then takes both in one frame (`gameReady` in `world/gamewait.ts`). Its key is checked: a change of detail meanwhile makes the world be built in one go, as before. So does a build that failed.
 - The picture stands still while `held.game` builds, once the lamps are down (`gameTick` in `world/frameGate.ts`): a frame of the menu is time that the build does not get. The slow frames do not lower the graphics (`buildsAside`).
 - The programs start at most 16 at a time (`paced` in `world/shelllinks.ts`). The driver's threads come before the page's: with all the room's programs on every core, the page stood still for 0.3 to 0.45 s. The game shows about 0.5 s later for it.
@@ -113,7 +115,7 @@ Until 2026-12-27 the first snapshot of a maxed save built its room and its machi
 - The New game screen builds the new room beside what stands. The game that starts takes that room (`sameBefore` in `world/gameload.ts`), so only its machine is left to build.
 - One step is one task, so each stays short: the board's two drawings (`boardModelSteps`), the router and its cables take a turn each. The first frame of a new picture starts its programs and bakes no drawing (`frameLive.ts`).
 
-Not covered: a first snapshot of the second PC (no save opens there) is built in one go. The numbers: "Measured".
+A second PC is built with them (`makeBoth`), and a game saved there starts at the desk's PC. The numbers: "Measured".
 
 ## The city stays
 
@@ -205,7 +207,21 @@ The menu in the player's room (2026-12-27, the dev server, 1600x900, two runs ea
 | A maxed save, Continue                 | 12.4 to 17.1 s, 8.0 to 9.4 s | 17.4 to 19.5 s, 0.07 s       |
 | A maxed save, New game (1.5 s to pick) | 13.9 to 17.5 s, 1.6 to 2.3 s | 16.5 to 19.9 s, 5.2 s        |
 
-The saved PC is built in the load now, and not after Continue: the load of a full PC is about 3 s longer, and the way into its game 5 s shorter in all. The menu answers 1.2 to 1.8 s after the page's start in both.
+The saved PC was built in that load, so a full PC came about 3 s later. Now the room and the usable menu come first (2026-12-27, the dev server, one run each, all cores busy with other work):
+
+| Stage (start, s)                   | No save | A maxed save |
+| ---------------------------------- | ------- | ------------ |
+| The menu answers, over the still   | 2.0     | 2.5          |
+| Building the world (the city)      | 4.0     | 5.2          |
+| Furnishing the room                | 7.3     | 8.8          |
+| Shading the corners (on workers)   | 9.2     | 9.9          |
+| Assembling the machine (bare case) | 13.9    | 15.1         |
+| Preparing the shaders              | 14.3    | 16.2         |
+| Lighting the room (first draws)    | 19.9    | 20.0         |
+| The live room                      | 22.8    | 22.3         |
+| The saved PC stands, lights on     | -       | about 27     |
+
+The corners take 0.3 s on a quiet PC: here the workers had no free core. The compiled game is not measured with this order yet (`npm run bench:boot`).
 
 Measure the 3D renderer, the game's only view. `npm run shot -- --prod` shoots the same build.
 

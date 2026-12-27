@@ -1,6 +1,6 @@
 // Screen 04 (New game) of `tools/menu-matrix.mjs`: ticket #37, SPEC §5.4. Run at every viewport, with and without an autosave.
 import { check, checkNoPageError } from './menu-matrix-check.mjs';
-import { RED, outDir } from './menu-matrix-config.mjs';
+import { RED_ON_WALL, outDir } from './menu-matrix-config.mjs';
 import { bodyText, fits, openMenu, settle } from './menu-matrix-page.mjs';
 
 /** @typedef {import('playwright-core').Page} Page */
@@ -26,7 +26,7 @@ const heroOf = async (/** @type {Page} */ page, /** @type {string} */ tag, /** @
   check(bad === (withSave ? 1 : 0), `${tag}: the Start button is ${withSave ? 'red (bad)' : 'not red'}`);
   const border = await hero.evaluate((e) => getComputedStyle(e).borderTopColor);
   check(
-    withSave ? border === RED : border !== RED,
+    withSave ? border === RED_ON_WALL : border !== RED_ON_WALL,
     `${tag}: the hero border is ${withSave ? 'red' : 'not red'} (${border})`,
   );
   return hero;

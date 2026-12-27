@@ -1,7 +1,7 @@
 /* oxlint-disable import/max-dependencies -- the game's state, a world of two PCs and what follows a server in view */
 // A server in view: the PC that was in focus stays the one the world holds, a server is never built as a PC, and the racks come from the game's list.
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { machinesView, NO_MACHINES } from '@/app/machinesView';
+import { machinesView, NO_MACHINES, opensAt } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { snap } from '@/core/ui/testdata';
 import { roomAccount } from '@/core/ui/testdata.fleet';
@@ -12,9 +12,10 @@ import { GEAR_UNITS } from '../rack/gearlist';
 import { CHASSIS } from '../rack/plan';
 import { quietCanvas } from '../testutil';
 import { twoPcs } from './pcs.testkit';
+import { newClock } from './clock';
 import * as racks from './racks';
 import { flyToRack } from './rackview';
-import { followServer } from './serverflight';
+import { followServer, opensLater, openThere } from './serverflight';
 import { namedMachine, serverInView, shownPc } from './serverview';
 import { followSite, listsOf } from './site';
 import type { Scope } from './types';
@@ -72,6 +73,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   machinesView.value = NO_MACHINES;
+  opensAt.value = null;
   snapshot.value = null;
 });
 
@@ -137,6 +139,66 @@ describe('the flight to a server', () => {
     followServer(s);
     followServer(s);
     expect(flyToRack).toHaveBeenCalledTimes(2);
+  });
+});
+
+/** The half rack stands. */
+const stands = (s: Scope): void => {
+  Object.assign(s.held.racks, { half: {} });
+};
+
+describe('a game that opens at a server', () => {
+  it('stays in the menu until the server is in view and its rack stands, then flies there once', () => {
+    const s = scope();
+    opensAt.value = 3;
+    show(1);
+    expect(opensLater(s)).toBe(true);
+    show(3);
+    expect(opensLater(s)).toBe(true);
+    stands(s);
+    expect(opensLater(s)).toBe(false);
+    openThere(Object.assign(s, { clock: newClock() }));
+    followServer(s);
+    followServer(s);
+    expect(vi.mocked(flyToRack).mock.calls).toStrictEqual([[s, 'rack.half.u1']]);
+    expect(opensAt.value).toBeNull();
+  });
+
+  it('waits no longer than some seconds', () => {
+    const s = scope(),
+      now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    opensAt.value = 3;
+    show(1);
+    expect(opensLater(s)).toBe(true);
+    now.mockReturnValue(9000);
+    expect(opensLater(s)).toBe(false);
+    now.mockRestore();
+  });
+
+  it.each([
+    ['flies there late while the view stands as the game opened', true, 1],
+    ['leaves the view to the player who has moved it', false, 0],
+  ])('%s', (_, atOverview, flights) => {
+    const s = scope();
+    opensAt.value = 3;
+    show(1);
+    followServer(s);
+    Object.assign(s.cam, { atOverview });
+    show(3);
+    followServer(s);
+    followServer(s);
+    expect(flyToRack).toHaveBeenCalledTimes(flights);
+    expect(opensAt.value).toBeNull();
+    // (the player goes to it again from the other PC: the view follows, as always)
+    show(2);
+    followServer(s);
+    show(3);
+    followServer(s);
+    expect(flyToRack).toHaveBeenCalledTimes(flights + 1);
+  });
+
+  it('opens at once when it is the first PC', () => {
+    expect(opensLater(scope())).toBe(false);
   });
 });
 

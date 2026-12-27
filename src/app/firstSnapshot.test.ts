@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snap } from '@/core/ui/testdata';
-import { dropFirst, newRoomAside, showWhenBuilt, worldHooks } from './firstSnapshot';
+import { booted } from './boot';
+import { dropFirst, firstWaits, newRoomAside, showWhenBuilt, standIn, titleFirst, worldHooks } from './firstSnapshot';
 
 type First = Parameters<typeof showWhenBuilt>[0];
 
@@ -30,11 +31,13 @@ function world() {
 describe('the first snapshot of a game', () => {
   const show = vi.fn<(m: First) => void>();
   beforeEach(() => {
+    booted.value = true;
     show.mockClear();
   });
   afterEach(() => {
     dropFirst();
     worldHooks.prepare = null;
+    booted.value = false;
   });
 
   it('shows at once with no 3D world', () => {
@@ -69,6 +72,34 @@ describe('the first snapshot of a game', () => {
     dropFirst();
     await w.built();
     expect(show).not.toHaveBeenCalled();
+  });
+
+  it('of the game behind the menu is heard at once, and shows when the page has loaded and its world is built', async () => {
+    booted.value = false;
+    const w = world(),
+      m = message(4),
+      heard = vi.fn<Parameters<typeof titleFirst>[0]>();
+    titleFirst(heard);
+    showWhenBuilt(m, true, show);
+    standIn.value = true;
+    expect(heard).toHaveBeenCalledExactlyOnceWith(m.snapshot);
+    expect(w.prepare).not.toHaveBeenCalled();
+    booted.value = true;
+    await vi.waitFor(() => {
+      expect(w.prepare).toHaveBeenCalledOnce();
+    });
+    expect(firstWaits()).toBe(true);
+    await w.built();
+    expect(show).toHaveBeenCalledExactlyOnceWith(m);
+    expect(standIn.value).toBe(false);
+    expect(firstWaits()).toBe(false);
+  });
+
+  it('keeps the room of a new game waiting', () => {
+    const w = world();
+    showWhenBuilt(message(5), true, show);
+    newRoomAside(true);
+    expect(w.prepare).toHaveBeenCalledOnce();
   });
 
   it('the room of a new game is made ready while the player chooses, and goes when the player goes back', () => {

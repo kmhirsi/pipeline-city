@@ -598,10 +598,29 @@
   }
 }
 
-/* (the lantern stands under it) */
+/* (the lantern stands under them) */
 @media (orientation: landscape) and (height > 30rem) {
-  #hud:has(> .mainmenu:not(.gone)) .sw-win {
-    bottom: 13.5vh;
+  #hud:has(> .mainmenu:not(.gone)) {
+    .settings .sw-win,
+    .newgame .ng-win {
+      bottom: 13.5vh;
+    }
+
+    .newgame .ng-body {
+      margin-top: 2.2vh;
+    }
+
+    .ng-card {
+      padding-bottom: 1.8vh;
+    }
+
+    .ng-opt {
+      padding-block: 1.1vh;
+    }
+
+    .newgame .ng-foot {
+      padding-top: 0.8vh;
+    }
   }
 }
 
@@ -638,13 +657,16 @@
   }
 }
 
-/* A phone: only the chosen way to play lists its facts */
+/* A phone, or a low window: only the chosen way to play lists its facts */
+@media (width <= 48em), (height <= 50em) {
+  #hud:has(> .mainmenu:not(.gone)) .ng-card:not(.on) .ng-facts {
+    display: none;
+  }
+}
+
+/* A phone */
 @media (width <= 48em), (height <= 30rem) {
   #hud:has(> .mainmenu:not(.gone)) {
-    .ng-card:not(.on) .ng-facts {
-      display: none;
-    }
-
     .newgame .ng-replaces {
       white-space: normal;
     }

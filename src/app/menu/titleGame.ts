@@ -3,14 +3,23 @@
 // 3D code: the room behind the menu is the player's own, its PC boots, and then its clock stands still. Continue lets the clock go and the camera fly in:
 // nothing loads. The way back is the same in reverse: the game is saved, its clock holds, and the menu comes over the room as it stands.
 import { batch } from '@preact/signals';
-import type { SaveV1 } from '../../worker/protocol';
+import type { SaveV1, Snapshot } from '../../worker/protocol';
 import { booted } from '../boot';
-import { newRoomAside } from '../firstSnapshot';
+import { newRoomAside, titleFirst } from '../firstSnapshot';
 import { behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../gameSignals';
-import { focusMachine, inView, machinesView, NO_MACHINES } from '../machinesView';
+import { focusMachine, inView, machinesView, NO_MACHINES, opensAt } from '../machinesView';
 import { autosave, autosaveOffer, loadAutosaveOffer } from '../savedGames';
 import { link, send } from '../simLink';
-import { holdBehindMenu, onceBooted, playOn, requestSave, startBehindMenu, startSim, stopWorker } from '../simRun';
+import {
+  comeIn,
+  holdBehindMenu,
+  onceBooted,
+  playOn,
+  requestSave,
+  startBehindMenu,
+  startSim,
+  stopWorker,
+} from '../simRun';
 import { stillAsked } from './stillTool';
 
 /** The sim's speed while the PC boots behind the menu, and how long that may take (ms). */
@@ -28,6 +37,9 @@ const UP: ReadonlySet<string> = new Set(['posting', 'mounting', 'booting-os', 'i
 
 /** Continue was pressed before the saved game stood. */
 let wanted = false;
+
+/** The New game screen is open. */
+let choosing = false;
 
 /** Calls `then` with the snapshots, until it says that it is done. */
 function follow(then: (s: NonNullable<typeof snapshot.value>) => boolean): void {
@@ -73,36 +85,56 @@ function bootPc(save: SaveV1): void {
 function goOn(): void {
   wanted = false;
   batch(() => {
+    comeIn();
     behindMenu.value = false;
     starting.value = false;
   });
   playOn();
 }
 
-/** Starts the saved game behind the menu, when there is one. Resolves once its first snapshot is there (or does not come). */
-export async function startTitle(): Promise<void> {
+/** The saved game shows: its PC boots. */
+function stands(save: SaveV1): void {
+  if (wanted) {
+    goOn();
+  } else if (choosing) {
+    newRoomAside(true); // (the New game screen opened while the PC was built)
+  }
+  bootPc(save);
+}
+
+/** Starts the saved game behind the menu, when there is one. */
+export function startTitle(): void {
   wanted = false;
   const save = autosaveOffer.peek();
   if (!save) {
     return;
   }
   startBehindMenu(save);
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, WAIT_MS);
-    const { worker } = link;
-    follow(() => {
-      resolve();
-      if (worker === link.worker && behindMenu.peek()) {
-        queueMicrotask(() => {
-          if (wanted) {
-            goOn();
-          }
-          bootPc(save);
-        });
-      }
-      return true;
-    });
+  const { worker } = link;
+  follow(() => {
+    if (worker === link.worker && behindMenu.peek()) {
+      queueMicrotask(() => {
+        stands(save);
+      });
+    }
+    return true;
   });
+}
+
+/**
+ * The same as the page loads. It resolves with the game's first snapshot, for the room and the empty case that the page builds first (null: no save, or it
+ * does not come). The game shows later, when its PC is built too (`firstSnapshot.ts`).
+ */
+export async function loadTitle(): Promise<Snapshot | null> {
+  startTitle();
+  return behindMenu.peek()
+    ? new Promise((resolve) => {
+        setTimeout(() => {
+          resolve(null);
+        }, WAIT_MS);
+        titleFirst(resolve);
+      })
+    : null;
 }
 
 /** Continue. */
@@ -118,9 +150,6 @@ export function continueGame(save: SaveV1): void {
     }
   });
 }
-
-/** The New game screen is open. */
-let choosing = false;
 
 /** The New game screen opens or closes: the room of a new game is made ready beside the saved game's, so Start has little left to build. */
 export function newGameScreen(open: boolean): void {
@@ -140,7 +169,7 @@ function startOver(): void {
     stopWorker();
     loadAutosaveOffer();
     leaving.value = false;
-    void startTitle();
+    startTitle();
   });
 }
 
@@ -163,10 +192,6 @@ export function leaveSim(): void {
     return;
   }
   leaving.value = true;
-  // (the menu's picture is the desk's)
-  if (inView.peek() !== NO_MACHINES.inView) {
-    focusMachine(NO_MACHINES.inView);
-  }
   const from = performance.now();
   let left = false;
   const late = setTimeout(() => {
@@ -182,4 +207,11 @@ export function leaveSim(): void {
     // (the HUD has faded first: the camera moves then)
     setTimeout(toMenu, Math.max(0, HUD_FADE_MS - (performance.now() - from)));
   });
+  // (the menu's picture is the desk's. The save, asked for first, keeps the machine in view, and Continue goes back to it)
+  const was = inView.peek(),
+    desk = NO_MACHINES.inView;
+  opensAt.value = was === desk ? null : was;
+  if (was !== desk) {
+    focusMachine(desk);
+  }
 }

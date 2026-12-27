@@ -4,6 +4,7 @@
 import { autoStep, graphics, nextStep, watchFps } from '@/app/graphics';
 import { played } from '@/app/store';
 import { bootStage } from '@/app/boot';
+import { standIn } from '@/app/firstSnapshot';
 import { lampsMove } from '@/app/menu/lamps';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
@@ -87,9 +88,12 @@ const linkingTick = (w: World, now: number): boolean => {
   return false;
 };
 
-/** A game's room and machine are built beside what stands: once the lamps are down the picture stands still, and the build has the page's time. */
+/**
+ * A game's room and machine are built beside what stands: once the lamps are down the picture stands still, and the build has the page's time. (The menu that
+ * has just come lives on while the saved PC is built.)
+ */
 const gameTick = ({ held, clock }: World, now: number): boolean => {
-  const still = held.game?.state === 'builds' && !lampsMove();
+  const still = held.game?.state === 'builds' && !lampsMove() && !standIn.peek();
   if (still) {
     clock.last = now;
   }

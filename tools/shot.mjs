@@ -167,9 +167,9 @@ try {
     // (by its class: the Campaign card is a button too, and its "starter crate" matches a text search for Start)
     await p.click('.pl-menu.newgame .pl-row.hero');
     if (PROD) {
-      await p.waitForSelector('canvas', { timeout: 20_000 });
+      await p.waitForSelector('canvas', { timeout: 90_000 });
     } else {
-      await p.waitForFunction(hasBoard, null, { timeout: 20_000 });
+      await p.waitForFunction(hasBoard, null, { timeout: 90_000 });
       // the view's first frame of the game frames the room again (`flyToRoom`): a flight asked before it would be lost
       await p.waitForFunction(roomTakesPointer, null, { timeout: 60_000 });
     }

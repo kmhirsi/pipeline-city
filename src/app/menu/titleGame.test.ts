@@ -5,9 +5,10 @@ import { Game } from '@/worker/game/game';
 import type { SaveV1 } from '@/worker/protocol';
 import { booted } from '../boot';
 import { worldHooks } from '../firstSnapshot';
-import { autosaveOffer, behindMenu, crash, leaving, played, snapshot, speed, starting } from '../store';
+import { machinesView, opensAt } from '../machinesView';
+import { autosaveOffer, behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../store';
 import { stopWorker } from '../simRun';
-import { continueGame, leaveSim, newGameScreen, startTitle } from './titleGame';
+import { continueGame, leaveSim, loadTitle, newGameScreen, startTitle } from './titleGame';
 
 interface Sent {
   type: string;
@@ -75,17 +76,17 @@ afterEach(() => {
 
 /** The saved game stands behind the menu, its PC up to its mark. */
 async function title(): Promise<void> {
-  const up = startTitle();
+  startTitle();
   shows();
-  await up;
+  await vi.advanceTimersByTimeAsync(0);
   shows('posting');
 }
 
 describe('the saved game behind the menu', () => {
   it('starts, boots its PC and then holds its clock; no game is played', async () => {
-    const up = startTitle();
+    startTitle();
     shows();
-    await up;
+    await vi.advanceTimersByTimeAsync(0);
     expect(worker().sent).toContainEqual({ type: 'powerButton' });
     expect(worker().speed()).toBeGreaterThan(0);
     shows('posting');
@@ -101,9 +102,9 @@ describe('the saved game behind the menu', () => {
         worker().onmessage?.({
           data: { type: 'snapshot', machine: 2, machines: [{ ...pc, phase }, server], snapshot: game.snapshot() },
         });
-    const up = startTitle();
+    startTitle();
     sees('off');
-    await up;
+    await vi.advanceTimersByTimeAsync(0);
     expect(worker().sent).toContainEqual({ type: 'powerButton' });
     sees('off');
     expect(worker().speed()).toBeGreaterThan(0);
@@ -119,14 +120,61 @@ describe('the saved game behind the menu', () => {
 
   it('needs a save', async () => {
     autosaveOffer.value = null;
-    await startTitle();
+    await expect(loadTitle()).resolves.toBeNull();
     expect(FakeWorker.made).toHaveLength(0);
   });
 
   it('does not hold the first room for ever: the wait ends when the sim says nothing', async () => {
-    const up = startTitle();
+    const up = loadTitle();
     await vi.advanceTimersByTimeAsync(5000);
-    await expect(up).resolves.toBeUndefined();
+    await expect(up).resolves.toBeNull();
+  });
+});
+
+/** The page loads: the first room hears of the game, which does not show yet. */
+async function loads(): Promise<void> {
+  booted.value = false;
+  const up = loadTitle();
+  shows();
+  await expect(up).resolves.toMatchObject({ phase: 'off' });
+  expect(snapshot.value).toBeNull();
+}
+
+describe('the saved game as the page loads', () => {
+  it('shows after the room, and its PC boots then', async () => {
+    await loads();
+    expect(worker().sent.map((m) => m.type)).not.toContain('powerButton');
+    booted.value = true;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(snapshot.value).not.toBeNull();
+    expect(worker().sent).toContainEqual({ type: 'powerButton' });
+  });
+
+  it('Continue waits for it, then plays it at the speed of a game with its PC on', async () => {
+    await loads();
+    continueGame(save());
+    expect(starting.value).toBe(true);
+    booted.value = true;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(played.value).not.toBeNull();
+    expect(starting.value).toBe(false);
+    expect(worker().sent).toContainEqual({ type: 'powerButton' });
+    expect(worker().speed()).toBe(DEFAULT_SPEED);
+    expect(FakeWorker.made).toHaveLength(1);
+  });
+
+  it('comes before the room of a new game, which is made ready after it while the player still chooses', async () => {
+    await loads();
+    const prepare = vi.fn<NonNullable<typeof worldHooks.prepare>>(async () => {
+      /* nothing to build */
+    });
+    worldHooks.prepare = prepare;
+    newGameScreen(true);
+    expect(prepare).not.toHaveBeenCalled();
+    booted.value = true;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(prepare.mock.calls.map(([s]) => s === null)).toStrictEqual([false, true]);
+    newGameScreen(false);
   });
 });
 
@@ -140,11 +188,10 @@ describe('Continue', () => {
   });
 
   it('before the game stands waits for it', async () => {
-    const up = startTitle();
+    startTitle();
     continueGame(save());
     expect(starting.value).toBe(true);
     shows();
-    await up;
     await vi.advanceTimersByTimeAsync(0);
     expect(played.value).not.toBeNull();
     expect(starting.value).toBe(false);
@@ -157,6 +204,34 @@ describe('Continue', () => {
     crash.value = crashReport(null, new Error('stopped'));
     continueGame(save());
     expect(FakeWorker.made).toHaveLength(2);
+  });
+});
+
+const atServer = (): SaveV1 => ({
+  ...save(),
+  fleet: { nextId: 4, firstName: 'PC 1', clientRng: null, ports: {}, focus: 3 },
+});
+/** What the sim was told of the machine in view. */
+const focused = (): unknown[] => worker().sent.filter((m) => m.type === 'focus');
+
+describe('a game that was saved with another machine in view', () => {
+  it('stands behind the menu with its first PC, and opens at that machine', async () => {
+    autosaveOffer.value = atServer();
+    await title();
+    expect(worker().sent[0]).toMatchObject({ type: 'init', save: { fleet: { focus: 1 } } });
+    expect(focused()).toStrictEqual([]);
+    continueGame(atServer());
+    expect(focused()).toStrictEqual([{ type: 'focus', machine: 3 }]);
+  });
+
+  it('is left with that machine in the save, and Continue goes back to it', async () => {
+    await title();
+    continueGame(save());
+    machinesView.value = { inView: 3, machines: [] };
+    leaveSim();
+    const kinds = worker().sent.map((m) => m.type);
+    expect(kinds.lastIndexOf('requestSave')).toBeLessThan(kinds.lastIndexOf('focus'));
+    expect(opensAt.value).toBe(3);
   });
 });
 

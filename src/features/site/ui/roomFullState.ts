@@ -1,7 +1,7 @@
 // The card at the end of the game's first version (`RoomFull.tsx`): it opens once, when the room is full (`sim/full.ts`), and holds the clock until the player goes on.
 
 import { effect, signal } from '@preact/signals';
-import { snapshot } from '@/app/store';
+import { behindMenu, snapshot } from '@/app/store';
 import { levelUp, setHold } from '@/core/ui/state';
 import type { Snapshot } from '@/worker/game/game';
 
@@ -29,6 +29,10 @@ effect(() => {
   if (!s) {
     roomFull.value = false;
     shown = null;
+    return;
+  }
+  if (behindMenu.value) {
+    roomFull.value = false; // (the menu shows: the game's clock is held already)
     return;
   }
   const at = s.site.power.full?.at ?? null;

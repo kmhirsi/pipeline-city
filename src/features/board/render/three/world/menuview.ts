@@ -19,24 +19,41 @@ const MOVE_S = 2.6;
 /** The longest step a frame of the move takes (s): a slow frame of a room that still settles must not eat it. */
 const LONGEST_S = 0.034;
 
-/** The move that runs: where it began, and how far it is (0 to 1). */
+/** The move that runs: where it began, how far it is (0 to 1), and the goal it goes to. */
 let from: OrbitView | null = null,
-  t = 0;
+  t = 0,
+  to: OrbitView | null = null;
+
+/** The move is so far along when the game's HUD fades in. */
+const NEAR = 0.42;
+/** Where is the eye on its move: does it still run, and is it near? */
+export function sweepAt(): 'far' | 'near' | null {
+  if (!from) {
+    return null;
+  }
+  return t < NEAR ? 'far' : 'near';
+}
 
 /** The eye moves from where it stands to the goal in one go, slow at both ends. (The game's own flights start at full speed: right for a click on a part, not for an entrance.) */
 export function sweep(v: OrbitView): void {
   from = v;
+  to = null;
   t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0;
 }
 
 const slowEnds = (k: number): number => k * k * k * (k * (k * 6 - 15) + 10);
 
-/** The view one frame on. Null: no move runs, or the player's hand has ended it. */
+/** Has the view another way to go now: the player's hand has it, or another flight has started? (The overview fits itself to the HUD that comes in: the same way.) */
+const taken = ({ goal, flying, atOverview, menu }: Scope['cam']): boolean =>
+  !menu && (!flying || (!atOverview && to !== null && goal !== to));
+
+/** The view one frame on. Null: no move runs, or something else has the view (`taken`). */
 export function sweepStep({ cam }: Scope, dt: number): OrbitView | null {
-  if (!from || cam.hand > 0) {
+  if (!from || taken(cam)) {
     from = null;
     return null;
   }
+  to = cam.goal;
   t = Math.min(1, t + Math.min(dt, LONGEST_S) / MOVE_S);
   const { goal } = cam;
   if (t >= 1) {

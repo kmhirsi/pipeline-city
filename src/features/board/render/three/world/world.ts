@@ -120,11 +120,9 @@ export interface Clock extends Watches {
   wasTier: string;
   /** The PC that had the focus on the last frame. */
   wasFocus: number;
-  /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked; whether this stay in the menu still owes its still; when its picture last moved. */
+  /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked. */
   revealed: boolean;
   linkedAt: number;
-  stillDue: boolean;
-  movedAt: number;
   onShown: () => void;
   shown: Promise<void>;
   /** The stage covered the room on the last tick (the first tick back draws); the outline's parts as last drawn. */
