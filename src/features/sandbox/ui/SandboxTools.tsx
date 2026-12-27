@@ -32,6 +32,7 @@ const CLASS_LABEL: Record<string, string> = {
 const CLASS_NEEDS: Record<string, string> = {
   web: 'Needs an ISP plan',
   secure: 'Needs a TPM and ECC memory',
+  gpu: 'Needs a graphics card',
   hpc: 'Needs OS 4 and 2 or more cores',
 };
 
