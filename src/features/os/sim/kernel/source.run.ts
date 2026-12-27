@@ -21,11 +21,11 @@ import {
   USER_BASE,
 } from '@/core/sim/memmap';
 import { clearWords, copy, copyRow, ROW, status } from '../asmtext';
-import { C1BUSY, CUR, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
+import { C1BUSY, CUR, JT_TOP, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
 import { blockClean, blockRelease } from './blocks';
 import { frames2, mapTables, pageFault } from './paging';
 import { preemptive } from './preempt';
-import { H, jtEnd } from './shared';
+import { H } from './shared';
 import { secondary } from './smp2';
 import type { SourceCtx } from './types';
 
@@ -136,7 +136,7 @@ export const kfzAsm = (): string[] => [
 
 /** `kernelSource`: the code from `krun` on. */
 export const krunAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre, KD, smp2 } = ctx;
+  const { paged, pre, KD, smp2, jt } = ctx;
   const idleLoop = pre ? 'kidle' : 'kloop';
   const idle = paged && !pre ? 'kbclean' : idleLoop;
   return [
@@ -146,9 +146,11 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
     '  li t1, 0', // best slot
     '  li t2, 2147483647', // its sequence number
     '  li t3, 0', // jobs running
-    ...jtEnd('t4', 't0'),
+    ...jt.used('t4', 't0'),
+    ...(pre ? [`  addi a3, t0, ${KSLOT_BYTES}`] : []),
     'rscan:',
     `  lw a1, ${KSLOT.STATE}(t0)`,
+    ...(pre ? ['  beq a1, zero, rnext', `  addi a3, t0, ${KSLOT_BYTES}`] : []), // a3: the end of the slots in use
     '  li a2, 3',
     '  bne a1, a2, rq',
     '  addi t3, t3, 1',
@@ -163,6 +165,7 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
     'rnext:',
     `  addi t0, t0, ${KSLOT_BYTES}`,
     '  bne t0, t4, rscan',
+    ...(pre ? ['  bge a3, t4, 8', `  sw a3, ${JT_TOP}(zero)`] : []),
     `  beq t1, zero, ${idle}`, // nothing queued
     `  lw a1, ${H('PROGRAM_SLOTS')}(s3)`,
     `  bge t3, a1, ${idleLoop}`, // every program slot is busy (never the case in v1: a job runs to completion)
@@ -178,7 +181,7 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
           'klocal:',
         ]
       : []),
-    ...(pre ? ['  call kstart', '  j kloop'] : []),
+    ...(pre ? ['  j kstart'] : []),
   ];
 };
 

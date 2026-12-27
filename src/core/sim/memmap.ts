@@ -167,7 +167,7 @@ export const DEVICE_BASE = 0x40_00_00_00;
 export const MMU_REG = {
   /** ro: bit 0 this CPU has an MMU, bit 1 translation is on. */
   STATUS: 0x00,
-  /** wo: bit 0 translation on, bit 1 flush the TLB. */
+  /** wo: bit 0 translation on, bit 1 flush the TLB, bit 2 (with bit 0 clear) translation comes on with the next `iret`. */
   CONTROL: 0x04,
   /** rw: physical address of the level 1 table (writing it flushes the TLB). */
   TABLE: 0x08,
@@ -256,7 +256,7 @@ export const NIC_ACK_NEXT_MASK = 0xff;
  * The RAM the kernel keeps for the NIC, above the kernel image of every tier and below the job table: its own words, the receive ring and the transmit ring. It lies inside the range
  * the OS protects from the jobs (the OS header to the end of its data), so a job cannot touch it.
  */
-export const NICA = 0xda_00;
+export const NICA = 0xdc_80;
 export const NIC_RX_AT = NICA + 0x40;
 export const NIC_TX_AT = NIC_RX_AT + NIC_RX_SLOTS * NIC_RX_SLOT_BYTES;
 export const NIC_AREA_END = NIC_TX_AT + NIC_TX_SLOTS * NIC_TX_SLOT_BYTES;

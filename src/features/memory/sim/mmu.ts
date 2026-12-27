@@ -230,12 +230,10 @@ export class Mmu implements Device {
     this.bytes.delete(reg);
     switch (reg) {
       case MMU_REG.CONTROL: {
-        // bit 0: translation on (ignored without an MMU); bit 1: flush the TLB
+        // bit 0: translation on (ignored without an MMU); bit 1: flush the TLB; bit 2: on at the next `iret`
         if (this.tlbEntries > 0) {
           this.enabled = (next & 1) !== 0;
-          if (this.saved) {
-            this.saved = this.enabled;
-          }
+          this.saved = (next & 4) !== 0 || (this.saved && this.enabled);
         }
         if (next & 2) {
           this.flush();

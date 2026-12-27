@@ -11,12 +11,14 @@ import {
   OS_HEADER,
 } from '@/core/sim/memmap';
 
+import type { JobTable } from './kernel/shared';
+
 /** What the driver needs from the kernel it is built into. */
 export interface NicDriverEnv {
   /** The job table's address. */
   kd: number;
-  /** The lines that put the end of the usable job table into `end` (clobbers only `end`), given the table's start in `base`. */
-  jtEnd: (end: string, base: string) => string[];
+  /** How the job table is walked. */
+  jt: JobTable;
   /** A paged kernel (OS 2 and up): it spools to the drive the block's top byte names (`spool_port`) and the drive reads the segments from RAM itself. OS 1 has its own drive only, and copies. */
   paged: boolean;
   /** The address of the job sequence counter (the queue order). */

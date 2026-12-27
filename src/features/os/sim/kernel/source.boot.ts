@@ -11,8 +11,8 @@ import {
   PchPhase,
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
-import { nicInit } from '../nicdriver';
-import { C1BUSY, NIC_EV } from './layout';
+import { nicRings, nicStart } from '../nicdriver';
+import { C1BUSY, KWORK, NIC_EV, RUNNING } from './layout';
 import { bootMemoryAsm } from './source.start';
 import type { SourceCtx } from './types';
 
@@ -37,9 +37,37 @@ const kernelTitle = (ctx: SourceCtx): string => {
   return '# OS v1 kernel (single-task resident)';
 };
 
+/** `kernelSource`: the boot: clear the kernel's data, set up the memory and the other cores, then the network card. */
+const bootAsm = (ctx: SourceCtx): string[] => {
+  const { pre, KD, JT_END, KEND } = ctx;
+  return [
+    'kmain:',
+    '  li sp, 65536',
+    `  li s0, ${PCH_BASE}`,
+    `  li t0, ${KDATA_BASE}`,
+    `  li t1, ${KEND}`,
+    'kzero:',
+    '  sw zero, 0(t0)',
+    '  addi t0, t0, 4',
+    '  bne t0, t1, kzero',
+    ...(pre
+      ? [`  li t0, ${KD}`, `  li t1, ${JT_END}`, 'kzjt:', '  sw zero, 0(t0)', '  addi t0, t0, 4', '  bne t0, t1, kzjt']
+      : []),
+    ...bootMemoryAsm(ctx),
+    ...nicRings(pre),
+    ...(pre ? ['  j nc_start'] : nicStart(false)),
+  ];
+};
+
+/**
+ * The boot of the preemptive kernels comes last in the image and is used once. The image may reach into the network card's area there (`NICA`): the first thing the
+ * resident part does (`nc_start`) is to clear that area.
+ */
+export const bootLastAsm = (ctx: SourceCtx): string[] => (ctx.pre ? bootAsm(ctx) : []);
+
 /** `kernelSource`: the code from `k_entry` on. */
 export const kEntryAsm = (ctx: SourceCtx): string[] => {
-  const { pre, smp, KD, JT_END, KEND, smp2 } = ctx;
+  const { pre, smp, smp2 } = ctx;
   return [
     kernelTitle(ctx),
     'k_entry:',
@@ -62,21 +90,9 @@ export const kEntryAsm = (ctx: SourceCtx): string[] => {
           ...Array.from({ length: KERNEL_VEC_CORES }, (_, c) => [`k_pvec${c}:`, `  j kpf_c${c}`]).flat(),
         ]
       : []), // KERNEL_SECONDARY = + 20, then each core's timer and page-fault entries
-    'kmain:',
-    '  li sp, 65536',
-    `  li s0, ${PCH_BASE}`,
-    `  li t0, ${KDATA_BASE}`,
-    `  li t1, ${KEND}`,
-    'kzero:',
-    '  sw zero, 0(t0)',
-    '  addi t0, t0, 4',
-    '  bne t0, t1, kzero',
-    ...(pre
-      ? [`  li t0, ${KD}`, `  li t1, ${JT_END}`, 'kzjt:', '  sw zero, 0(t0)', '  addi t0, t0, 4', '  bne t0, t1, kzjt']
-      : []),
-    ...bootMemoryAsm(ctx),
-    ...nicInit(pre), // the NIC gets its rings and is switched on (OS 3 and up: with its interrupts)
+    ...(pre ? nicStart(true) : bootAsm(ctx)),
     'kloop:',
+    ...(pre ? [`  sw zero, ${KWORK}(zero)`] : []), // what happens from here on is for the next turn
     `  li s0, ${PCH_BASE}`,
     `  li s3, ${OS_HEADER_BASE}`,
     `  lw s1, ${PCH_REG.BOOT_DEV}(s0)`,
@@ -94,7 +110,7 @@ export const kpollAsm = (ctx: SourceCtx): string[] => {
     `  lw t0, ${PCH_REG.PHASE}(s0)`,
     `  li t1, ${PchPhase.OsIdle}`,
     '  beq t0, t1, kpoll',
-    ...(pre ? ['  call kcnt', `  li t1, ${PchPhase.OsIdle}`, '  bne a0, zero, kpoll'] : []), // programs still running: the phase stays "running"
+    ...(pre ? [`  lw t2, ${RUNNING}(zero)`, '  bne t2, zero, kpoll'] : []), // programs still running: the phase stays "running"
     ...(smp2 ? [`  lw t2, ${C1BUSY}(zero)`, '  bne t2, zero, kpoll'] : []), // core 1 still runs a job
     `  sw t1, ${PCH_REG.PHASE}(s0)`,
     `  li a3, ${DISPLAY_BASE}`,

@@ -1,6 +1,16 @@
 import { assert, describe, expect, it } from 'vitest';
-import { BLOCK_BYTES, JOB_ROW, JobState, KSLOT, KSLOT_BYTES, TPM_BASE, TPM_REG, TpmStatus } from '@/core/sim/memmap';
-import { JT_BASE } from '@/features/os/sim';
+import {
+  BLOCK_BYTES,
+  IRQ,
+  JOB_ROW,
+  JobState,
+  KSLOT,
+  KSLOT_BYTES,
+  TPM_BASE,
+  TPM_REG,
+  TpmStatus,
+} from '@/core/sim/memmap';
+import { JT_BASE, JT_TOP } from '@/features/os/sim';
 import { getOsSpec, SPOOL_BLOCKS_PER_JOB } from '../../os/sim';
 import { Game } from '@/worker/game/game';
 import { Operator } from '../../economy/sim/operator';
@@ -165,6 +175,8 @@ describe('protected mode under the paged OS', { timeout: 600_000 }, () => {
       dv.setUint32(at + KSLOT.SEQ, k + 1, true);
       dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
     }
+    dv.setUint32(JT_TOP, JT_BASE + jobs.length * KSLOT_BYTES, true);
+    g.machine.raise(IRQ.USB); // the kernel sleeps until a device has something for it
     const states = (): number[] => jobs.map((_, k) => dv.getUint32(JT_BASE + k * KSLOT_BYTES + KSLOT.STATE, true));
     let shifted = false;
     runHost(tick, () => states().every((s) => s === JobState.Result), {

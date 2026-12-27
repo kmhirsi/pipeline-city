@@ -81,7 +81,7 @@ export const OS_HEADER = {
 export const OS_SPOOL_MAP = 8;
 export const SPOOL_PORT_SHIFT = 24;
 /** Kernel job table in RAM: KDATA_SLOTS slots of KSLOT_BYTES; see docs/OS.md. */
-export const KDATA_BASE = 0xe0_00;
+export const KDATA_BASE = 0xe2_00;
 export const KDATA_SLOTS = 16;
 export const KSLOT_BYTES = 64;
 /** Slot word offsets (bytes). */

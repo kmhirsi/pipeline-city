@@ -21,6 +21,7 @@ import {
   KERNEL_PVEC,
   KERNEL_SECONDARY,
   KERNEL_TVEC,
+  NICA,
   OS_HEADER,
   OS_HEADER_BASE,
   OS_MAGIC,
@@ -34,22 +35,26 @@ export {
   BLOCK_TABLE,
   FAULT_RUNS_END,
   FMAP,
+  FREE_BLOCK_FRAME,
   FRAMES_PER_BLOCK,
   FRAME_END,
   FRAME_FIRST,
   FRAME_OWNER,
   JT_BASE,
   JT_SLOTS,
+  JT_TOP,
   jobTableFor,
   KBUMP,
   kdataEndFor,
   KFAULTS,
-  KTBL,
-  KTBL_BYTES,
   PCB,
   PCBS,
   POOL,
+  POOL3,
   RESERVED_FRAME,
+  SETS_AT,
+  SETS_END,
+  TABLE_SETS,
 } from './layout';
 
 const assembled = assemble(kernelSource({ paged: false, pre: false, smp: false, thr: false }));
@@ -116,20 +121,20 @@ must(
   'kernel: the multicore OS 3 vectors are at KERNEL_SECONDARY, KERNEL_TVEC and KERNEL_PVEC',
 );
 must(KERNEL_BASE === OS_HEADER_BASE + BLOCK_BYTES, 'kernel must follow the header block');
-must(
-  KERNEL_BASE +
-    Math.max(
-      KERNEL_IMAGE.length,
-      KERNEL_IMAGE_PAGED.length,
-      KERNEL_IMAGE_PRE.length,
-      KERNEL_IMAGE_SMP.length,
-      KERNEL_IMAGE_PRE_SMP.length,
-      KERNEL_IMAGE_THR.length,
-    ) *
-      4 <=
-    KDATA_BASE,
-  'kernel overlaps its data',
-);
+for (const [name, a] of [
+  ['OS 1', assembled],
+  ['OS 2', assembledPaged],
+  ['OS 2 multicore', assembledSmp],
+  ['OS 3', assembledPre],
+  ['OS 3 multicore', assembledPreSmp],
+  ['OS 4', assembledThr],
+] as const) {
+  // the preemptive kernels end with their boot, which is used once: only that part may reach into the network card's area (`bootLastAsm`)
+  const boot = a.symbols.get('kmain') ?? 0;
+  const resident = KERNEL_BASE + (boot > a.program.length * 2 ? boot : a.program.length * 4);
+  must(resident <= NICA, `kernel: ${name} overlaps the network card's area by ${resident - NICA} bytes`);
+  must(KERNEL_BASE + a.program.length * 4 <= KDATA_BASE, `kernel: ${name} overlaps its data`);
+}
 
 for (const [tier, smp] of [
   [1, false],

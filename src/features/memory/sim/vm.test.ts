@@ -357,6 +357,18 @@ describe('the MMU device', () => {
     expect(mmu.dump().vpn.every((v) => v < 0)).toBe(true);
   });
 
+  it('bit 2 of the control register arms translation for the next iret: the OS starts a program from code that runs without it', () => {
+    const m = mk();
+    m.bus.store32(MMU_BASE + MMU_REG.CONTROL, 4);
+    expect(m.mmu.enabled).toBe(false);
+    m.mmu.leaveKernel();
+    expect(m.mmu.enabled).toBe(true);
+    m.mmu.enterKernel();
+    m.bus.store32(MMU_BASE + MMU_REG.CONTROL, 0); // the OS goes on without the program: nothing comes back on
+    m.mmu.leaveKernel();
+    expect(m.mmu.enabled).toBe(false);
+  });
+
   it('a trap switches translation off for the OS, and iret switches it back on', () => {
     const m = mk();
     m.mmu.enabled = true;

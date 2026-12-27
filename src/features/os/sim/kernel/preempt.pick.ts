@@ -1,199 +1,214 @@
-// The preemptive kernel: the timer handler and the scheduler (`ktimer`, `kpick`).
+// The preemptive kernel: the scheduler (`kpick`). The interrupt handler, which ends here, is in `preempt.irq.ts`.
+//
+// The kernel is one more context. It runs only when there is something for it to do (`KWORK`: a job ended, the network or the USB port raised its line) and then goes before the programs.
+// A core with nothing to run parks with its timer off, and is woken by an interrupt from another core when a context can run. So with a core for each program nobody pays for the scheduler.
 
-import { copy } from '../asmtext';
-import { INTC_BASE, INTC_REG, IRQ, KSLOT, MMU_BASE, MMU_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import { CURP, JOB_ROW_ADDR, KMIGR, NIC_EV, PCB, PCBS, PCORE, PC_CURP, SCR, SLEEP } from './layout';
-import { REGS, roff } from './shared';
+import { copyRow } from '../asmtext';
+import { INTC_BASE, INTC_REG, MMU_BASE, MMU_REG, PCH_RESULT_WORDS, TIMER_BASE, TIMER_REG } from '@/core/sim/memmap';
+import {
+  CURP,
+  IDLE,
+  IDLEP,
+  JOB_ROW_ADDR,
+  KERNEL_PCB,
+  KMIGR,
+  KWORK,
+  LAST_RAN,
+  PCB,
+  PCBS,
+  PCORE,
+  PC_CURP,
+  PC_NEXT,
+  RUNNING,
+  sliceFor,
+} from './layout';
+import { ktimerLongAsm, ktimerTopAsm } from './preempt.irq';
+import { REGS, canRun, roff } from './shared';
 import type { PreemptCtx } from './types';
 
-/** `preemptive`: the code from `kpick` on. */
-const kpickSmpAsm = (ctx: PreemptCtx): string[] => {
-  const { thr } = ctx;
-  return [
-    // Several cores: the scan runs under the big lock. A context belongs to one core at a time (PCB.CORE, the core number + 1), so a core only takes one that is
-    // free; the one that just ran is looked at last. Nothing to run (the kernel is asleep or on another core): the core idles until its timer or an IPI.
-    'kpick:',
-    `  li t1, ${INTC_BASE}`,
-    `  lw s0, ${INTC_REG.CORE_ID}(t1)`,
-    '  slli s1, s0, 6', // s1 + PCORE = this core's block
-    '  call klk',
-    `  lw t0, ${PCORE + PC_CURP}(s1)`,
-    `  li t1, ${PCBS}`,
-    '  sub t0, t0, t1',
-    '  srli t0, t0, 7',
-    '  li t1, 9',
-    '  blt t0, t1, kpr',
-    '  li t0, 8', // an idle core scans from context 0
-    '  j kps',
-    'kpr:', // the context that ran gives up its claim (a finished job has already)
-    '  slli t2, t0, 7',
-    `  li t3, ${PCBS}`,
-    '  add t2, t2, t3',
-    `  lw t3, ${PCB.CORE}(t2)`,
-    '  addi t4, s0, 1',
-    '  bne t3, t4, kps',
-    `  sw zero, ${PCB.CORE}(t2)`,
-    'kps:',
-    `  li s2, ${thr ? 18 : 9}`, // OS 4: two rounds, the first only takes a context this core ran last (or none has run)
-    'kpn:',
-    '  addi t0, t0, 1',
-    '  li t1, 9',
-    '  bne t0, t1, kpa',
-    '  li t0, 0',
-    'kpa:',
-    '  addi s2, s2, -1',
-    '  blt s2, zero, kpnone',
-    '  slli t2, t0, 7',
-    `  li t1, ${PCBS}`,
-    '  add t2, t2, t1', // t2 = its PCB
-    `  lw t3, ${PCB.CORE}(t2)`,
-    '  bne t3, zero, kpn', // another core has it
-    '  li t1, 8',
-    '  bne t0, t1, kpj',
-  ];
-};
+/**
+ * An idle core, if there is one, looks for something to run (clobbers t2 and t3). `all`: every idle core does; `threads`: the job has s2 threads, and one with more than one wakes them all.
+ * Each core that wakes takes the big lock for its look, so none is woken for nothing.
+ */
+export const wakeIdle = (who: 'one' | 'all' | 'threads', tag: string): string[] => [
+  `  lw t2, ${IDLE}(zero)`,
+  `  beq t2, zero, ${tag}`,
+  ...(who === 'threads' ? ['  addi t3, s2, -1', '  bne t3, zero, 12'] : []),
+  ...(who === 'all' ? [] : ['  sub t3, zero, t2', '  and t2, t2, t3']), // the lowest of them
+  `  li t3, ${INTC_BASE}`,
+  `  sw t2, ${INTC_REG.IPI}(t3)`,
+  `${tag}:`,
+];
 
-/** `preemptive`: the code from `kpj` on. */
-const kpjAsm = (ctx: PreemptCtx): string[] => {
-  const { thr } = ctx;
-  return [
-    `  lw t3, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processors
-    '  beq t3, zero, kpgo',
-    ...(thr ? ['  li t4, 9', '  bge s2, t4, kpn'] : []), // the sleep counts rounds of the scan, not passes
-    '  addi t3, t3, -1',
-    `  sw t3, ${SLEEP}(zero)`,
-    '  j kpn',
-    'kpj:',
-    `  lw t3, ${PCB.SLOT}(t2)`, // a context belongs to a job, or is free
-    '  beq t3, zero, kpn',
-    `  lw t3, ${KSLOT.STATE}(t3)`,
-    '  li t4, 3',
-    '  bne t3, t4, kpn',
-    ...(thr
-      ? [
-          '  li t4, 9',
-          '  blt s2, t4, kpgo', // second round: any
-          `  lw t3, ${PCB.LAST}(t2)`,
-          '  beq t3, zero, kpgo',
-          '  addi t4, s0, 1',
-          '  bne t3, t4, kpn', // another core ran it last: it waits for its turn in the second round
-        ]
-      : []),
-    'kpgo:',
-    '  addi t3, s0, 1',
-    `  sw t3, ${PCB.CORE}(t2)`, // claimed
-    `  sw t2, ${PCORE + PC_CURP}(s1)`,
-  ];
-};
+/** `kpick` on several cores: the lock, this core's block (s1 + PCORE), the claim of the context that ran given up. */
+const kpickEnterAsm = (): string[] => [
+  // The scan runs under the big lock. A context belongs to one core at a time (PCB.CORE, the core number + 1), so a core only takes one that is free.
+  'kpick:',
+  `  li t1, ${INTC_BASE}`,
+  `  lw s0, ${INTC_REG.CORE_ID}(t1)`,
+  '  slli s1, s0, 6',
+  '  call klk',
+  `  lw t0, ${PCORE + PC_CURP}(s1)`,
+  `  li t3, ${IDLEP}`,
+  '  beq t0, t3, kpi',
+  `  lw t3, ${PCB.CORE}(t0)`,
+  '  addi t3, t3, -1',
+  '  bne t3, s0, kps', // a finished job has given it up already
+  `  lw t3, ${PCB.WAIT}(t0)`,
+  `  sw t3, ${PCB.CORE}(t0)`, // free, or waiting for memory
+  '  j kps',
+  'kpi:', // the core was idle
+  '  li t4, 1',
+  '  sll t4, t4, s0',
+  '  sub t3, zero, t4',
+  `  li t4, ${IDLE}`,
+  '  amoadd t3, t3, (t4)',
+  'kps:',
+];
 
-/** `preemptive`: the code from `kpg1` on. */
-const kpg1Asm = (ctx: PreemptCtx): string[] => {
-  const { thr } = ctx;
-  return [
-    ...(thr
-      ? [
-          '  li t4, 8',
-          '  beq t0, t4, kpg2', // the kernel's context has no affinity
-          `  lw t4, ${PCB.LAST}(t2)`,
-          '  beq t4, zero, kpg1',
-          '  beq t4, t3, kpg1',
-          `  li t4, ${KMIGR}`, // a migration: another core ran it last
-          '  lw a0, 0(t4)',
-          '  addi a0, a0, 1',
-          '  sw a0, 0(t4)',
-          'kpg1:',
-          `  sw t3, ${PCB.LAST}(t2)`,
-          'kpg2:',
-        ]
-      : []),
-    '  call kuk',
-    '  mv t1, t2', // t1 = its PCB
-    `  li t3, ${INTC_BASE}`,
-    '  li t4, 8',
-    '  bne t0, t4, kpq',
-    `  sw zero, ${INTC_REG.ROW_BASE}(t3)`, // the kernel writes the status line at the top of the display
-    '  j kpd',
-    'kpq:',
-    `  sw s0, ${INTC_REG.ROW_BASE}(t3)`, // a program's output row is its core's
-    `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
-    `  addi t3, t1, ${PCB.ROW}`,
-    `  addi t4, t3, ${4 * PCH_RESULT_WORDS}`,
-    ...copy('ksl', ['t3', 't2', 't4', 'a0']),
-    'kpd:',
-  ];
-};
+/**
+ * Looks at the programs' contexts and leaves in a2 the one with the lowest key (0: none can run): the slices it has used, and on several cores the ones this core ran last first. One context per job
+ * (not on OS 4): the scan ends when it has seen as many jobs as run.
+ */
+const scanAsm = (smp: boolean, thr: boolean): string[] => [
+  '  li a2, 0', // the best PCB
+  '  li a3, 2147483647', // its key
+  `  li t2, ${PCBS}`,
+  `  li t1, ${KERNEL_PCB}`,
+  ...(thr ? [] : [`  lw a1, ${RUNNING}(zero)`]),
+  'kpn:', // t2 = the PCB to look at next
+  '  beq t2, t1, kpe0',
+  '  mv t0, t2',
+  `  addi t2, t2, ${PCB.BYTES}`,
+  `  lw t3, ${PCB.SLOT}(t0)`,
+  '  beq t3, zero, kpn',
+  ...(thr ? [] : ['  addi a1, a1, -1']),
+  `  lw t3, ${PCB.CORE}(t0)`,
+  '  bne t3, zero, kpn3',
+  `  lw t4, ${PCB.USED}(t0)`,
+  '  slli t4, t4, 1',
+  ...(smp
+    ? [
+        `  lw t3, ${PCB.LAST}(t0)`,
+        '  beq t3, zero, kpn2',
+        '  addi t3, t3, -1',
+        '  beq t3, s0, kpn2',
+        '  addi t4, t4, 1', // another core has its data in its cache
+        'kpn2:',
+      ]
+    : []),
+  '  bge t4, a3, kpn3',
+  '  mv a2, t0',
+  '  mv a3, t4',
+  'kpn3:',
+  thr ? '  j kpn' : '  bne a1, zero, kpn',
+  'kpe0:',
+];
 
-/** `preemptive`: the code from `kpick` on. */
+/** `kpick` on several cores: the kernel first when it has work, then the program that has run the least. The context a2 is this core's from here on. */
+const kpickScanAsm = ({ thr }: PreemptCtx): string[] => [
+  `  li a2, ${KERNEL_PCB}`,
+  `  lw t3, ${KWORK}(zero)`,
+  '  beq t3, zero, kpp',
+  `  lw t3, ${PCB.CORE}(a2)`,
+  '  beq t3, zero, kpgo',
+  'kpp:',
+  // a program that was only interrupted goes on
+  `  lw a2, ${PCORE + PC_NEXT}(s1)`,
+  '  beq a2, zero, kpp1',
+  ...canRun(['a2', 't3'], 'kpp1'),
+  '  j kpp2',
+  'kpp1:',
+  ...scanAsm(true, thr),
+  '  beq a2, zero, kpnone',
+  'kpp2:',
+  `  sw a2, ${PCORE + PC_NEXT}(s1)`,
+  '  addi t3, s0, 1',
+  ...(thr
+    ? [
+        `  lw t4, ${PCB.LAST}(a2)`,
+        '  beq t4, zero, kpg1',
+        '  beq t4, t3, kpg1',
+        `  li t4, ${KMIGR}`, // a migration: another core ran it last
+        '  lw a0, 0(t4)',
+        '  addi a0, a0, 1',
+        '  sw a0, 0(t4)',
+        'kpg1:',
+      ]
+    : []),
+  `  sw t3, ${PCB.LAST}(a2)`,
+  'kpgo:',
+  '  addi t3, s0, 1',
+  `  sw t3, ${PCB.CORE}(a2)`, // claimed
+  `  sw a2, ${PCORE + PC_CURP}(s1)`,
+  '  call kuk',
+  '  mv t1, a2', // t1 = its PCB
+  `  li t3, ${INTC_BASE}`,
+  `  li t4, ${KERNEL_PCB}`,
+  '  beq t1, t4, kpk',
+  `  sw s0, ${INTC_REG.ROW_BASE}(t3)`, // a program's output row is its core's
+];
+
+/** `kpick` on one core: the kernel when it has work, else the program that has run the least, else the kernel. */
 const kpickOneAsm = (): string[] => [
   'kpick:',
-  `  lw t1, ${CURP}(zero)`,
-  `  li t0, ${PCBS + 8 * PCB.BYTES}`, // the kernel's
-  '  bne t1, t0, kpn',
-  'kpw:',
-  `  li t1, ${PCBS - PCB.BYTES}`,
-  'kpn:',
-  `  addi t1, t1, ${PCB.BYTES}`,
-  '  beq t1, t0, kpk',
-  `  lw t2, ${PCB.SLOT}(t1)`, // a context belongs to a job, or is free
-  '  beq t2, zero, kpn',
-  `  lw t3, ${KSLOT.STATE}(t2)`,
-  '  li t4, 3',
-  '  beq t3, t4, kpgo',
-  '  j kpn',
-  'kpk:',
-  `  lw t2, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processor
-  '  beq t2, zero, kpd',
-  '  addi t2, t2, -1',
-  `  sw t2, ${SLEEP}(zero)`,
-  '  j kpw',
-  'kpgo:', // t1 = its PCB
-  `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
-  `  addi t3, t1, ${PCB.ROW}`,
-  `  addi t4, t3, ${4 * PCH_RESULT_WORDS}`,
-  ...copy('ksl', ['t3', 't2', 't4', 'a0']),
-  'kpd:',
+  `  lw t3, ${KWORK}(zero)`,
+  '  bne t3, zero, kpk0',
+  'kpp0:',
+  // a program that was only interrupted goes on
+  `  lw a2, ${LAST_RAN}(zero)`,
+  '  beq a2, zero, kpp1',
+  ...canRun(['a2', 't3'], 'kpp1'),
+  '  j kpp2',
+  'kpp1:',
+  ...scanAsm(false, false),
+  'kpp2:',
+  '  mv t1, a2',
+  `  sw t1, ${LAST_RAN}(zero)`,
+  '  bne t1, zero, kpgo',
+  'kpk0:', // the kernel
+  `  li t1, ${KERNEL_PCB}`,
   `  sw t1, ${CURP}(zero)`,
+  '  j kpk',
+  'kpgo:', // t1 = its PCB
 ];
 
 /** `preemptive`: the code from `ktimer` on. */
 export const ktimerAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, thr, ackBits, rowSave } = ctx;
+  const { smp, thr } = ctx;
   return [
-    // ---- the timer: save the running context, then pick the next ----
-    'ktimer:',
-    ...(smp ? [] : [`  sw t0, ${SCR}(zero)`, `  lw t0, ${CURP}(zero)`]), // multicore: the core's own stub has saved t0 and t1 and loaded t0 with the PCB
-    ...REGS.filter((r) => r !== 't0' && (!smp || r !== 't1')).map((r) => `  sw ${r}, ${roff(r)}(t0)`),
-    ...(smp ? [] : [`  lw t1, ${SCR}(zero)`, `  sw t1, ${roff('t0')}(t0)`]),
-    `  li t1, ${INTC_BASE}`,
-    `  lw t2, ${INTC_REG.EPC}(t1)`,
-    `  sw t2, ${PCB.PC}(t0)`,
-    `  li t2, ${ackBits}`,
-    `  sw t2, ${INTC_REG.ACK}(t1)`,
-    // the NIC's line (core 0 takes it): acknowledge it only when it is seen pending here (one that rises after is taken again), note that the NIC wants service and wake the kernel's context,
-    // which runs the driver (the bottom half). The nonzero value of the masked bit is the flag.
-    `  lw t2, ${INTC_REG.PENDING}(t1)`,
-    `  andi t2, t2, ${1 << IRQ.NIC}`,
-    '  beq t2, zero, ktnic',
-    `  sw t2, ${INTC_REG.ACK}(t1)`,
-    `  sw t2, ${NIC_EV}(zero)`,
-    `  sw zero, ${SLEEP}(zero)`,
-    'ktnic:',
-    `  lw t1, ${PCB.SLOT}(t0)`,
-    '  beq t1, zero, kpick', // the kernel (and an idle core) has no output row
-    ...(thr ? [`  lw t2, ${KSLOT.DEAD}(t1)`, '  bne t2, zero, kthrdead'] : []), // a thread of a job that was killed ends here
-    ...rowSave,
-    // falls into kpick
-
-    // ---- kpick: run the next context after the current one that can run (single core: the kernel always can) ----
-    ...(smp ? [...kpickSmpAsm(ctx), ...kpjAsm(ctx), ...kpg1Asm(ctx)] : kpickOneAsm()),
+    ...ktimerTopAsm(ctx),
+    ...ktimerLongAsm(ctx),
+    ...(smp ? [...kpickEnterAsm(), ...kpickScanAsm(ctx)] : kpickOneAsm()),
+    `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
+    `  addi t3, t1, ${PCB.ROW}`,
+    ...copyRow(['t3', 't2', 'a0'], PCH_RESULT_WORDS),
+    `  li t3, ${sliceFor(thr)}`,
+    ...(smp ? [] : [`  sw t1, ${CURP}(zero)`]),
+    `  li t2, ${TIMER_BASE}`,
+    `  sw t3, ${TIMER_REG.INTERVAL}(t2)`, // a whole slice
     `  li t2, ${MMU_BASE}`,
     `  lw t3, ${PCB.TABLE}(t1)`,
     `  sw t3, ${MMU_REG.TABLE}(t2)`, // its address space (the TLB is emptied)
+    '  li t3, 4',
+    `  sw t3, ${MMU_REG.CONTROL}(t2)`, // translation comes on with the `iret`
+    'kpres:', // t1 = the PCB of this core's context
     `  li t2, ${INTC_BASE}`,
     `  lw t3, ${PCB.PC}(t1)`,
     `  sw t3, ${INTC_REG.EPC}(t2)`,
     ...REGS.filter((r) => r !== 't1').map((r) => `  lw ${r}, ${roff(r)}(t1)`),
     `  lw t1, ${roff('t1')}(t1)`,
+    '  iret',
+    // the kernel's context has no registers to load: it begins at the top of its loop, and has no slices
+    'kpk:',
+    ...(smp ? [`  sw zero, ${INTC_REG.ROW_BASE}(t3)`] : [`  li t3, ${INTC_BASE}`]), // it writes the status line at the top of the display
+    `  li t2, ${TIMER_BASE}`,
+    `  sw zero, ${TIMER_REG.INTERVAL}(t2)`,
+    `  li t2, ${MMU_BASE}`,
+    `  sw zero, ${MMU_REG.CONTROL}(t2)`, // it runs with physical addresses
+    '  li sp, 65536',
+    '  la t0, kloop',
+    `  sw t0, ${INTC_REG.EPC}(t3)`,
     '  iret',
   ];
 };

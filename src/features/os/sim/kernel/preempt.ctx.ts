@@ -1,7 +1,7 @@
 // The options of the preemptive kernel (OS 3 and up) and the code helpers that depend on them. See preempt.ts.
 
-import { copy } from '../asmtext';
-import { INTC_BASE, INTC_REG, IRQ, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
+import { copyRow } from '../asmtext';
+import { INTC_BASE, INTC_REG, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
 import {
   CURP,
   FREE_FRAMES,
@@ -53,8 +53,7 @@ const nicKick = (tag: string): string[] => [
 const rowSave: readonly string[] = [
   `  li t1, ${JOB_ROW_ADDR}`,
   `  addi t2, t0, ${PCB.ROW}`,
-  `  addi t3, t1, ${4 * PCH_RESULT_WORDS}`,
-  ...copy('ksr', ['t1', 't2', 't3', 't4']),
+  ...copyRow(['t1', 't2', 't4'], PCH_RESULT_WORDS),
 ];
 
 /** The options of `preemptive` and the code helpers that depend on them. */
@@ -71,7 +70,6 @@ export const preemptCtx = (o: PreemptOpts): PreemptCtx => {
     pf: (off: number): string => (smp ? `${off}(s3)` : `${PFSB + off}(zero)`),
     lockIn: (tag: string, regs: readonly [string, string, string]): string[] => lockOf(smp, tag, regs),
     unlockIn: (a: string): string[] => (smp ? [`  li ${a}, ${LOCK3}`, `  sw zero, 0(${a})`] : []),
-    ackBits: (1 << IRQ.TIMER) | (smp ? 1 << IRQ.IPI : 0),
     nicKick,
     rowSave,
   };

@@ -33,7 +33,7 @@ import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
 import { GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
 import { Prng } from '../../core/sim/prng';
-import { GPU_PORTS, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
+import { GPU_PORTS, IRQ, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
 import { Nic } from '../../features/network/sim/nic';
 import { Business } from './business';
 import { GameState } from './gameState';
@@ -177,10 +177,7 @@ export class Game extends GameState {
       ramSize: gameInternal.MACHINE_RAM_BYTES,
     });
     this.pch = new pchChip.Pch(this.machine.display);
-    this.pch.onPhase = () => {
-      this.applyBoost();
-    };
-    this.machine.addDevice(this.pch);
+    this.wirePch();
     for (const p of this.ports) {
       p.ram = this.machine.ram;
       this.machine.addDevice(p);
@@ -215,6 +212,17 @@ export class Game extends GameState {
     biz.nextMachineId = Math.max(biz.nextMachineId, who.id + 1);
     biz.marketRng ??= new Prng((biz.first.seed ^ MARKET_SEED) >>> 0); // the clients no longer draw from a machine's stream: what they do does not hang on its fans
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
+  }
+
+  /** The chipset on the bus: its USB port raises an interrupt line, and its phase sets the clock boost. */
+  private wirePch(): void {
+    this.pch.onUsb = () => {
+      this.machine.raise(IRQ.USB);
+    };
+    this.pch.onPhase = () => {
+      this.applyBoost();
+    };
+    this.machine.addDevice(this.pch);
   }
 
   /** The case comes with two basic fans on its front mounts (their cables still out). */

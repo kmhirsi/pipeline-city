@@ -18,7 +18,7 @@ import { hdr, nk, rxSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** The link: when it has just gone down, the receives in progress are lost and the ring is stale. */
-export function linkCheck({ kd, jtEnd }: asm.NicDriverEnv): string[] {
+export function linkCheck({ kd, jt }: asm.NicDriverEnv): string[] {
   return [
     `  lw t0, ${NIC_REG.STATUS}(t4)`,
     `  andi t0, t0, ${NicStatus.Link}`,
@@ -27,7 +27,7 @@ export function linkCheck({ kd, jtEnd }: asm.NicDriverEnv): string[] {
     '  bne t0, zero, nc_up',
     '  beq t1, zero, nc_out', // it was down already
     `  li t0, ${kd}`,
-    ...jtEnd('t1', 't0'),
+    ...jt.used('t1', 't0'),
     'nc_ab:',
     `  lw t2, ${KSLOT.STATE}(t0)`,
     `  li t3, ${JobState.Receiving}`,
@@ -64,12 +64,12 @@ export function nextSegment(): string[] {
 }
 
 /** The first segment of a job: it needs a free slot, room in the queue and in its spool area. */
-export function findFreeSlot({ kd, jtEnd }: asm.NicDriverEnv): string[] {
+export function findFreeSlot({ kd, jt }: asm.NicDriverEnv): string[] {
   return [
     `  lw t0, ${word(NicRx.SEQ)}(a2)`,
     '  bne t0, zero, nc_drop', // the first segments were lost: the later ones cannot be taken, the sender goes back to the first
     `  li t0, ${kd}`,
-    ...jtEnd('t1', 't0'),
+    ...jt.room('t1', 't0'),
     '  li a1, 0', // slots in use
     '  li a0, 0', // the first free one
     'nc_as:',
@@ -93,7 +93,7 @@ export function findFreeSlot({ kd, jtEnd }: asm.NicDriverEnv): string[] {
 }
 
 /** Open the free slot a0 for the job: its spool block, key and length, state Receiving. */
-export function openSlot({ kd }: asm.NicDriverEnv): string[] {
+export function openSlot({ kd, jt }: asm.NicDriverEnv): string[] {
   return [
     '  mv a3, a0',
     `  li t0, ${kd}`,
@@ -112,6 +112,7 @@ export function openSlot({ kd }: asm.NicDriverEnv): string[] {
     `  sw zero, ${KSLOT.RESULT}(a3)`, // the segment it wants next: 0
     `  li t0, ${JobState.Receiving}`,
     `  sw t0, ${KSLOT.STATE}(a3)`,
+    ...jt.taken('a3'),
     `  lw t0, ${nk('JOBS')}(zero)`,
     '  addi t0, t0, 1',
     `  sw t0, ${nk('JOBS')}(zero)`,

@@ -75,7 +75,7 @@ export function acknowledge(): string[] {
 }
 
 /** Find the next finished network job (only while the table holds a network job). Falls through into the packet of `sendResult`. */
-export function findResult({ kd, jtEnd }: asm.NicDriverEnv): string[] {
+export function findResult({ kd, jt }: asm.NicDriverEnv): string[] {
   return [
     'nc_sp0:',
     `  lw t1, ${nk('JOBS')}(zero)`,
@@ -87,7 +87,7 @@ export function findResult({ kd, jtEnd }: asm.NicDriverEnv): string[] {
     `  li t3, ${NIC_TX_SLOTS}`,
     '  bge t2, t3, nc_out', // the ring is full: the next pass
     `  li a3, ${kd}`,
-    ...jtEnd('a2', 'a3'),
+    ...jt.used('a2', 'a3'),
     'nc_q:',
     `  lw t2, ${KSLOT.STATE}(a3)`,
     `  li t3, ${JobState.Result}`,

@@ -8,24 +8,36 @@ import {
   MAX_THREADS_PER_JOB,
   PCH_REG,
   PchPhase,
-  TIMER_BASE,
-  TIMER_REG,
   USER_BASE,
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
-import { PCB, PCBS, sliceFor } from './layout';
-import { ADDI_OP, roff } from './shared';
+import { KWORK, PCB, PCBS, RUNNING, SET_LOW } from './layout';
+import { wakeIdle } from './preempt.pick';
+import { ADDI_OP, clearRow, roff } from './shared';
 import type { PreemptCtx } from './types';
+
+/** The job counts as running from here on; its context comes next. t0 = its slot (clobbers t1 to t3 and a3). */
+const goAsm = ({ K }: PreemptCtx): string[] => [
+  `  li t2, ${PchPhase.OsRun}`,
+  `  sw t2, ${PCH_REG.PHASE}(s0)`,
+  `  li a3, ${DISPLAY_BASE}`,
+  ...status('RUNNING JOB', 'a3'),
+  `  lw t0, ${K + 4}(zero)`, // the status text used t0
+  `  li t1, ${RUNNING}`,
+  '  li t2, 1',
+  '  amoadd t2, t2, (t1)',
+  `  sw zero, ${KSLOT.DEAD}(t0)`,
+  '  li t2, 3',
+  `  sw t2, ${KSLOT.STATE}(t0)`,
+];
 
 /** `preemptive`: the code from `kst_t1` on. */
 const kstT1Asm = (ctx: PreemptCtx): string[] => {
   const { K } = ctx;
   return [
     // T from the program's first word (the nop addi zero, zero, T), one context per thread: free ones, all sharing the address space
-    `  lw t1, ${K + 20}(zero)`,
-    '  slli t1, t1, 8',
-    '  addi t1, t1, 64',
-    '  lw t1, 0(t1)',
+    `  lw t1, ${K + 16}(zero)`,
+    `  lw t1, ${SET_LOW + 4 * 16}(t1)`, // its first page
     '  srli t1, t1, 8',
     '  slli t1, t1, 8',
     '  lw t1, 0(t1)',
@@ -52,11 +64,11 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
     'kst_cn:',
     `  addi t1, t1, ${PCB.BYTES}`,
     '  bne t1, t4, kst_cf',
-    '  blt t0, s2, kst_fail', // not enough free contexts: the job waits
+    '  blt t0, s2, kst_full', // not enough free contexts: the job waits
     `  lw t0, ${K + 4}(zero)`,
     `  sw s2, ${KSLOT.THREADS}(t0)`,
     `  sw s2, ${KSLOT.LIVE}(t0)`,
-    `  sw zero, ${KSLOT.DEAD}(t0)`,
+    ...goAsm(ctx),
     `  li t1, ${PCBS}`,
     `  sw t1, ${K + 36}(zero)`,
     '  li s2, 0',
@@ -80,12 +92,7 @@ const kstCf2Asm = (ctx: PreemptCtx): string[] => {
     'kst_cok:',
     `  addi t2, t1, ${PCB.BYTES}`,
     `  sw t2, ${K + 36}(zero)`,
-    '  mv t2, t1',
-    `  addi t3, t1, ${PCB.BYTES}`,
-    'kst_pz:',
-    '  sw zero, 0(t2)',
-    '  addi t2, t2, 4',
-    '  bne t2, t3, kst_pz',
+    ...clearRow('t1', 0, PCB.BYTES / 16),
     '  li t2, 65536',
     '  beq s2, zero, kst_s0',
     '  slli t2, s2, 12',
@@ -100,14 +107,7 @@ const kstCf2Asm = (ctx: PreemptCtx): string[] => {
     `  li t2, ${USER_BASE}`,
     `  sw t2, ${PCB.PC}(t1)`,
     `  lw t2, ${K + 16}(zero)`,
-    '  slli t2, t2, 8',
     `  sw t2, ${PCB.TABLE}(t1)`,
-    `  lw t2, ${K + 20}(zero)`,
-    `  sw t2, ${PCB.L2_IMAGE}(t1)`,
-    `  lw t2, ${K + 24}(zero)`,
-    `  sw t2, ${PCB.L2_HEAP}(t1)`,
-    `  lw t2, ${K + 28}(zero)`,
-    `  sw t2, ${PCB.L2_STACK}(t1)`,
   ];
 };
 
@@ -130,69 +130,58 @@ const kstPAsm = (ctx: PreemptCtx): string[] => {
     `  li t1, ${PCBS}`,
     `  li t4, ${PCBS + 8 * PCB.BYTES}`,
     'kst_cf:',
-    '  beq t1, t4, kst_fail', // no free context: the job waits
+    '  beq t1, t4, kst_full', // no free context: the job waits
     `  lw t2, ${PCB.SLOT}(t1)`,
     `  lw t3, ${PCB.CORE}(t1)`,
     '  or t2, t2, t3',
     `  addi t1, t1, ${PCB.BYTES}`,
     '  bne t2, zero, kst_cf',
     `  addi t1, t1, ${-PCB.BYTES}`,
-    `  lw t0, ${K + 4}(zero)`,
-    '  mv t2, t1',
-    `  addi t3, t1, ${PCB.BYTES}`,
-    'kst_p:',
-    '  sw zero, 0(t2)',
-    '  addi t2, t2, 4',
-    '  bne t2, t3, kst_p',
+    `  sw t1, ${K}(zero)`,
+    ...clearRow('t1', 0, PCB.BYTES / 16),
     '  li t2, 65536',
     `  sw t2, ${roff('sp')}(t1)`,
     `  li t2, ${USER_BASE}`,
     `  sw t2, ${PCB.PC}(t1)`,
     `  lw t2, ${K + 16}(zero)`,
-    '  slli t2, t2, 8',
     `  sw t2, ${PCB.TABLE}(t1)`,
-    `  lw t2, ${K + 20}(zero)`,
-    `  sw t2, ${PCB.L2_IMAGE}(t1)`,
-    `  lw t2, ${K + 24}(zero)`,
-    `  sw t2, ${PCB.L2_HEAP}(t1)`,
-    `  lw t2, ${K + 28}(zero)`,
-    `  sw t2, ${PCB.L2_STACK}(t1)`,
-    `  sw t0, ${PCB.SLOT}(t1)`,
+    ...goAsm(ctx),
+    `  lw t1, ${K}(zero)`,
+    `  sw t0, ${PCB.SLOT}(t1)`, // last: now the scheduler may take it
   ];
 };
 
 /** `preemptive`: a part of its code. */
 export const kstRunAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, thr, K } = ctx;
+  const { smp, thr } = ctx;
   return [
     // its context(s)
     ...(thr ? [...kstT1Asm(ctx), ...kstCf2Asm(ctx), ...kstT1ThrAsm(ctx)] : kstPAsm(ctx)),
-    `  li t2, ${PchPhase.OsRun}`,
-    `  sw t2, ${PCH_REG.PHASE}(s0)`,
-    `  li a3, ${DISPLAY_BASE}`,
-    ...status('RUNNING JOB', 'a3'),
-    `  lw t0, ${K + 4}(zero)`, // the status text used t0
-    '  li t2, 3',
-    `  sw t2, ${KSLOT.STATE}(t0)`, // it can run now
-    `  li t2, ${TIMER_BASE}`,
-    `  li t3, ${sliceFor(smp, thr)}`,
-    `  sw t3, ${TIMER_REG.INTERVAL}(t2)`,
     ...(smp
       ? [
-          // wake the other cores: the job is theirs to run too
-          `  li t2, ${INTC_BASE}`,
-          `  lw t3, ${INTC_REG.CORES}(t2)`,
-          '  li t4, 1',
-          '  sll t4, t4, t3',
-          '  addi t4, t4, -1',
-          `  lw t3, ${INTC_REG.CORE_ID}(t2)`,
+          // a core with nothing to do takes the job. Under the lock: a core that is just going idle has either seen the job or is in `IDLE` by now
+          `  li a0, ${INTC_BASE}`,
+          `  sw zero, ${INTC_REG.CTRL}(a0)`,
+          '  call klk',
+          ...wakeIdle(thr ? 'threads' : 'one', 'kst_w'),
+          '  call kuk',
           '  li t0, 1',
-          '  sll t0, t0, t3',
-          '  sub t4, t4, t0', // every core but this one
-          `  sw t4, ${INTC_REG.IPI}(t2)`,
+          `  sw t0, ${INTC_REG.CTRL}(a0)`,
         ]
       : []),
-    `  lw ra, ${K}(zero)`,
-    '  ret',
+    ...(smp
+      ? [
+          // the rest of the kernel's turn has been done: look for another queued job, unless something came up
+          `  lw t0, ${KWORK}(zero)`,
+          '  bne t0, zero, kloop',
+          '  j krun',
+        ]
+      : [
+          // the job runs now: another one cannot go faster by being ready early. The kernel looks for it when this one ends or its slice is over
+          `  sw sp, ${KWORK}(zero)`,
+          `  li t0, ${INTC_BASE}`,
+          `  sw zero, ${INTC_REG.CTRL}(t0)`,
+          '  j kpp0',
+        ]),
   ];
 };

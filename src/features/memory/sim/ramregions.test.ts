@@ -222,7 +222,7 @@ describe('what lives where in RAM', () => {
     expect(find('app', 9)).toMatchObject([{ lo: 23 * 256, hi: 25 * 256 }]);
     expect(find('work', 7)).toMatchObject([{ lo: 40 * 256, hi: 41 * 256 }]);
     expect(r.find((x) => x.id.startsWith('ptab-0'))).toMatchObject({ kind: 'osdata', lo: 16 * 256, hi: 20 * 256 });
-    expect(r.some((x) => x.id === 'os-ktable')).toBe(true);
+    expect(r.some((x) => x.id === 'os-tables')).toBe(true);
     expect(r.find((x) => x.id === 'os-fmap')).toMatchObject({ kind: 'osdata', lo: 0x1_00_00, hi: 0x1_40_00 });
   });
 });

@@ -10,20 +10,21 @@ import {
   KERNEL_SYMBOLS,
 } from './kernel';
 
-const IMAGES: Record<string, Uint32Array> = {
-  os1: KERNEL_IMAGE,
-  os2: KERNEL_IMAGE_PAGED,
-  os2smp: KERNEL_IMAGE_SMP,
-  os3: KERNEL_IMAGE_PRE,
-  os3smp: KERNEL_IMAGE_PRE_SMP,
-  os4: KERNEL_IMAGE_THR,
-};
+/** Each image, and where it must end. */
+const IMAGES: readonly { name: string; img: Uint32Array; limit: number }[] = [
+  { name: 'os1', img: KERNEL_IMAGE, limit: NICA },
+  { name: 'os2', img: KERNEL_IMAGE_PAGED, limit: NICA },
+  { name: 'os2smp', img: KERNEL_IMAGE_SMP, limit: NICA },
+  { name: 'os3', img: KERNEL_IMAGE_PRE, limit: KDATA_BASE },
+  { name: 'os3smp', img: KERNEL_IMAGE_PRE_SMP, limit: KDATA_BASE },
+  { name: 'os4', img: KERNEL_IMAGE_THR, limit: KDATA_BASE },
+];
 
 describe("the kernel's network driver", () => {
-  it('every kernel image ends below the area the driver keeps for the NIC', () => {
-    for (const [name, img] of Object.entries(IMAGES)) {
+  it('no kernel image reaches the data of the kernel, and only the boot of OS 3 and 4 reaches the area the driver keeps for the NIC', () => {
+    for (const { name, img, limit } of IMAGES) {
       const end = KERNEL_BASE + img.length * 4;
-      expect(end, `for ${name}`).toBeLessThanOrEqual(NICA);
+      expect(end, `for ${name}`).toBeLessThanOrEqual(limit);
     }
     expect(NIC_AREA_END).toBeLessThanOrEqual(KDATA_BASE);
   });

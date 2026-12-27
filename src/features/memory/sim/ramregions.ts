@@ -3,7 +3,7 @@
 
 import { disassemble, OS_HEADER_BASE, PAGED_SHIFT, USER_BASE } from '../../cpu/sim/isa';
 import { must } from '../../cpu/sim/must';
-import { FRAME_FIRST, kdataEndFor, RESERVED_FRAME } from '../../os/sim/kernel';
+import { FRAME_FIRST, FREE_BLOCK_FRAME, kdataEndFor, RESERVED_FRAME } from '../../os/sim/kernel';
 import { leWord } from './leword';
 import { osRegions } from './ramregions.os';
 
@@ -117,7 +117,7 @@ function frameRegions(ram: Uint8Array, frames: number[], procs: RamContext['proc
   const out: RamRegion[] = [];
   for (let f = FRAME_FIRST, e = frames.length; f < e;) {
     const w: number = frames[f] ?? 0;
-    if (w === 0 || w === RESERVED_FRAME) {
+    if (w === 0 || w === RESERVED_FRAME || w === FREE_BLOCK_FRAME) {
       f++;
       continue;
     }

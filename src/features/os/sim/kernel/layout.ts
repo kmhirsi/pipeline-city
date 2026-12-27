@@ -1,4 +1,4 @@
-// Where the kernel keeps its data in RAM: the scratch words, the multicore words, the PCBs, the frame map, the kernel's own tables and the job table, by OS tier.
+// Where the kernel keeps its data in RAM: the scratch words, the multicore words, the PCBs, the frame map and the job table, by OS tier.
 
 import { DISPLAY_BASE, JOB_ROW, KDATA_BASE, KDATA_SLOTS, KSLOT_BYTES, NICA, NICK } from '@/core/sim/memmap';
 import { ROW } from '../asmtext';
@@ -65,28 +65,60 @@ export const KSTK1 = ARENA1 + 0x10_00;
 /** The frames a paged OS manages: the virtual space is 20 bits, so RAM above 1 MiB is not used. */
 const MAX_FRAMES = 4096;
 // The preemptive kernel (OS 3) keeps more: a process control block per slot (plus one for the kernel itself), the map of RAM frames, and scratch words.
-/** A process control block: the 15 registers (ra, sp, a0..a3, t0..t4, s0..s3), the pc, its page table (physical), the frames of its three second-level tables, its job slot and a copy of its output row. */
+/** A process control block: the 15 registers (ra, sp, a0..a3, t0..t4, s0..s3), the pc, its page table (physical), `MEM_WAIT` while it waits for memory, a copy of its output row, and in one cache line what the scheduler looks at: its job slot, its core, the slices it has used up and the core that ran it last. */
 export const PCB = {
   PC: 60,
   TABLE: 64,
-  L2_IMAGE: 68,
-  L2_HEAP: 72,
-  L2_STACK: 76,
-  SLOT: 80,
-  ROW: 84,
-  TIDX: 116,
-  CORE: 120,
+  WAIT: 68,
+  TIDX: 72,
+  ROW: 80,
+  SLOT: 112,
+  CORE: 116,
+  USED: 120,
   LAST: 124,
   BYTES: 128,
 } as const;
 /** PCBs: one per job slot (indexed like the slot), the kernel's is the ninth. */
-export const PCBS = TABLE_END + 72;
+export const PCBS = TABLE_END + 80;
+/** The kernel's own context comes after the eight of the programs. */
+export const KERNEL_PCB = PCBS + 8 * PCB.BYTES;
 export const CURP = TABLE_END + 56; // OS 3: the PCB of the context that is running
-export const SCR = TABLE_END + 60; // OS 3: the timer handler's scratch
-export const SLEEP = TABLE_END + 64;
-export const HINT = TABLE_END + 68; // OS 3: where the frame allocator looks next (nothing below it is free: frames are only freed by kfreeown, which resets it) // OS 3: rounds the idle kernel is skipped for
-/** Rounds of the scheduler an idle kernel sits out while programs run. */
-export const KERNEL_NAP = 3;
+/** OS 3: where the frame allocator looks next (nothing below it is free: frames are only freed by `kfreeown`, which resets it). */
+export const HINT = TABLE_END + 68;
+// OS 3 and up have their job table elsewhere (`JT_BASE`), so the 1K of the 16-slot table is theirs for the scheduler's words.
+/** There is something for the kernel's context to do (a job ended, a device raised its line). It clears the word at the top of its loop, and is not run while it is 0. */
+export const KWORK = KDATA_BASE + 20;
+/** The cores that are parked without a context, one bit each. */
+export const IDLE = KDATA_BASE + 4;
+/** One core: the program that ran last, 0 when its slice is over. */
+export const LAST_RAN = KDATA_BASE + 8;
+/** The jobs that are running. */
+export const RUNNING = KDATA_BASE + 16;
+/** One core: what the interrupt handler borrows (t0, t1, t2 and the pending lines). */
+export const KTSB = KDATA_BASE + 64;
+/** OS 3 and up: the owner (job slot + 1) of each set of page tables, 0: free. */
+export const SET_OWNERS = KDATA_BASE + 96;
+/** OS 3 and up: the pool of 16K blocks (`preempt.blocks.ts`): the first and the last + 1 block's word in the table, how many are free, the block the kernel clears next and how far it is, whether a block became small frames, a saved return address, and whether a context waits for memory. */
+export const POOL3 = {
+  FIRST: KDATA_BASE + 32,
+  END: KDATA_BASE + 36,
+  FREE: KDATA_BASE + 40,
+  CLEAN: KDATA_BASE + 44,
+  AT: KDATA_BASE + 48,
+  SPLIT: KDATA_BASE + 52,
+  RA: KDATA_BASE + 56,
+  WAITS: KDATA_BASE + 60,
+} as const;
+/** The word of each 16K block of RAM, by block number. */
+export const BLOCK_TABLE_PRE = KDATA_BASE + 0x1_00;
+/** The block each job took last (its word in the table, 0: none), by job slot. */
+export const JOB_BLOCKS = KDATA_BASE + 0x2_00;
+/** `PCB.WAIT` of a context that waits for memory, and its `PCB.CORE` when its core has let it go: no core may take it. */
+export const MEM_WAIT = 64;
+/** `KSLOT.DEAD` of a job that gave its memory back and went to the queue again, because every program waited for memory (1: the job was killed). */
+export const REQUEUED = 2;
+/** The end of the job slots in use: the slots after it are free, so the kernel's scans stop there (at least one slot). `krun` brings it down again. */
+export const JT_TOP = KDATA_BASE + 12;
 /** OS 3 and up: the NIC driver's event flag (`NICK.EV`). The interrupt handler and the end of a network job set it; the kernel's loop clears it and runs the driver. */
 export const NIC_EV = NICA + NICK.EV;
 export const PFSB = PCBS + 9 * PCB.BYTES; // OS 3: registers the page-fault handler borrows (seven saved, then the slot, the page, the level 1 entry and the PTE)
@@ -99,18 +131,20 @@ const JOB_FRAMES_BYTES = 4 * (JT_SLOTS + 1);
 /** After the list heads: the number of free frames. */
 export const FREE_FRAMES = JOB_FRAMES_BYTES;
 const KDATA_END_PRE = JOB_FRAMES + FREE_FRAMES + 4;
-// The multicore OS 3 (docs/MULTICORE.md section 7, docs/OS.md "Preemption on every core") keeps more: an idle PCB per logical core (where an interrupt on an idle core saves its registers),
+// The multicore OS 3 (docs/MULTICORE.md section 7, docs/OS.md "Preemption on every core") keeps more: a PCB where an interrupt on an idle core saves its registers (nobody reads them again),
 // a block of scratch words per core (the page-fault handler's borrowed registers, the PCB of the context running there), and the big kernel lock. `PCB.CORE` of a context is the
 // number of the core running it plus one, 0 when none does.
 /** Logical cores the multicore OS 3 manages. */
 export const MAX_LCORES = 8;
 export const IDLEP = PCBS + 9 * PCB.BYTES;
-export const PCORE = IDLEP + MAX_LCORES * PCB.BYTES;
+export const PCORE = IDLEP + PCB.BYTES;
 export const PCORE_BYTES = 64;
-/** In a core's block: the borrowed registers (ra, a0, t0..t4: 28 bytes), then the page-fault handler's slot, page, level 1 entry and PTE entry words, its saved s3, the PCB of the running context and the timer stub's scratch. */
+/** In a core's block: the borrowed registers (ra, a0, t0..t4: 28 bytes), then the page-fault handler's slot, page, level 1 entry and PTE entry words, its saved s3, the PCB of the running context, the timer stub's scratch and the program that ran last (0 when its slice is over). */
 export const PC_S3 = 44,
   PC_CURP = 48,
-  PC_SCR = 52;
+  PC_SCR = 52,
+  PC_NEXT = 56,
+  PC_SCR2 = 60;
 export const KSCR_SMP = PCORE + MAX_LCORES * PCORE_BYTES;
 export const LOCK3 = KSCR_SMP + 64;
 /** OS 4: how many times a core took a context that another core had run last (the affinity pass found none of its own). */
@@ -124,43 +158,49 @@ const KDATA_END_PRE_SMP = JOB_FRAMES_SMP + FREE_FRAMES + 4;
  */
 export const FMAP = 0x1_00_00;
 export const RESERVED_FRAME = 0xf_00;
+/** A frame of a free 16K block (not one of the small frames `kalloc` hands out). */
+export const FREE_BLOCK_FRAME = 0xe_00;
 /** Whose a frame is and its kind, without the link to the next frame. */
 export const FRAME_OWNER = 0xf_ff;
 export const FRAME_FIRST = 16;
 export const FRAME_END = MAX_FRAMES;
-/** The kernel's own address space (identity, all of RAM: a level 1 table and up to 64 level 2 tables) follows the frame map. */
-export const KTBL = FMAP + 4 * MAX_FRAMES;
-export const KTBL_BYTES = 0x1_00 + 0x1_00 * 64;
 /**
- * The job table of the OS tiers with a frame map (OS 3 and up) sits above the kernel's address space, with room for the most slots the boot header's spool map holds:
+ * The job table of the OS tiers with a frame map (OS 3 and up) sits above the frame map, with room for the most slots the boot header's spool map holds:
  * `JT_SLOTS` x `KSLOT_BYTES` of RAM, 64 bytes a slot, so the queue is limited by the drives' room and by this RAM, not by the OS tier. The queue length (header) says how many are used.
  */
-export const JT_BASE = KTBL + KTBL_BYTES;
+export const JT_BASE = FMAP + 4 * MAX_FRAMES;
 /** After the job table: each job's last page fault, by slot (the page after the ones it mapped << 8, how many it asked for). There is no room for it below the stack pages. */
 export const FAULT_RUNS = JT_BASE + JT_SLOTS * KSLOT_BYTES;
 export const FAULT_RUNS_END = FAULT_RUNS + 4 * JT_SLOTS;
-/** Frames 0xb0 up to here belong to the OS (its tables, the frame map, the kernel table, the job table and the last page faults). */
-export const OS_FRAMES_END = (FAULT_RUNS_END + 255) >> 8;
+/**
+ * The sets of page tables, one for each program that can run. Four pages: the level 1 table, the level 2 tables of the ROM and the program, of the OS and the stack, and of the heap. The boot fills in
+ * what is the same for every program (the ROM, the end of a job), so a job's start only writes its own pages.
+ */
+export const TABLE_SETS = 8;
+export const SET_BYTES = 0x4_00;
+export const SETS_AT = (FAULT_RUNS_END + SET_BYTES - 1) & ~(SET_BYTES - 1);
+export const SETS_END = SETS_AT + TABLE_SETS * SET_BYTES;
+/** The level 2 tables in a set. */
+export const SET_LOW = 0x1_00;
+export const SET_OS = 0x2_00;
+export const SET_HEAP = 0x3_00;
+/** The first page of the 16K with the OS and the stack. */
+export const OS_PAGES = 0xc0;
+/** Frames 0xb0 up to here belong to the OS (its tables, the frame map, the job table, the last page faults and the page tables). */
+export const OS_FRAMES_END = SETS_END >> 8;
+/** The first frame of the blocks: the first whole 16K above the OS's own tables. */
+export const POOL_FIRST_FRAME = (OS_FRAMES_END + FRAMES_PER_BLOCK - 1) & ~(FRAMES_PER_BLOCK - 1);
 /** Where the job table is and how many slots it has, by OS tier. */
 export const jobTableFor = (tier: number): { base: number; slots: number } =>
   tier >= 3 ? { base: JT_BASE, slots: JT_SLOTS } : { base: KDATA_BASE, slots: KDATA_SLOTS };
-/** The RAM OS 3 needs so that its tables fit and programs have room. */
-
 /** Interrupt-free stack of the code that ends a job. */
 export const KSTK = 0xfc_00;
-/** CPU cycles one program runs before the scheduler looks again, on one core. */
-const SLICE_CYCLES = 2500;
-/** The slice of the multicore OS 3: every core asks for the one big lock each slice, and with four cores 2500 cycles leaves the lock no time to be free. */
-const SLICE_CYCLES_SMP = 5000;
-/** The threaded kernel's slice: with up to eight cores even 5000 cycles keeps the lock busy most of the time. */
+/** CPU cycles one program runs before the scheduler looks again. */
+const SLICE_CYCLES = 5000;
+/** The threaded kernel's slice: every core asks for the one big lock each slice, and with eight of them even 5000 cycles keeps it busy most of the time. */
 const SLICE_CYCLES_THR = 20_000;
 /** The timer slice of a preemptive kernel. */
-export const sliceFor = (smp: boolean, thr: boolean): number => {
-  if (thr) {
-    return SLICE_CYCLES_THR;
-  }
-  return smp ? SLICE_CYCLES_SMP : SLICE_CYCLES;
-};
+export const sliceFor = (thr: boolean): number => (thr ? SLICE_CYCLES_THR : SLICE_CYCLES);
 /** A program's stack pages start here: the kernel's data must end before them, as the page tables map its pages for the OS. */
 export const KDATA_LIMIT = 0xf0_00;
 /** Where the end of the kernel's data is, by OS tier. */

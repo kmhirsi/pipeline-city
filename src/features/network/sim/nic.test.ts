@@ -411,7 +411,7 @@ describe('the NIC with the kernel', { timeout: 60_000 }, () => {
     const seen = firstNetJob(g, 400);
     expect(seen).not.toBeNull();
     expect(NET_KEY & must(seen).key).toBe(0);
-    const raw = g.machine.bus.load32(must(g.kernelJobs().find((x) => x.net)).slot * 64 + 0xe0_00 + 4) >>> 0;
+    const raw = g.machine.bus.load32(must(g.kernelJobs().find((x) => x.net)).slot * 64 + KDATA_BASE + 4) >>> 0;
     expect((raw & NET_KEY) >>> 0).toBe(NET_KEY);
   });
 });
@@ -575,54 +575,40 @@ describe('every kernel tier drives the NIC', { timeout: 300_000 }, () => {
 
 // ---- the tiers that run the driver, when things go wrong: the same cut cable, power loss and lossy wire. OS 2 runs it by polling; OS 3 and up run it by the flag the handler sets
 
-/** Offers a job to a machine on `tier` and runs it until the job is being received, then cuts the cable. */
-function cutWhileReceiving({ os, cpu, big }: Tier): Game {
-  const g = tierMachine({ os, cpu, enthusiast: big });
-  offer(g, 'web.dns', 4);
-  advanceWhile(g, () => !netJobIn(g, JobState.Receiving), { max: 60 });
-  expect(netJobIn(g, JobState.Receiving)).toBe(true);
-  expect(g.disconnectCable('lan').ok).toBe(true);
-  return g;
-}
-
 describe('the tiers that run the NIC driver, when things go wrong', { timeout: 300_000 }, () => {
   const tiers = TIERS.filter((t) => t.os !== 'os1');
 
-  it.each(tiers.filter((t) => t.os === 'os2'))(
-    '$name: a cut cable drops the link: the driver notices it, and the job comes in whole and is sent on the next link',
-    (tier) => {
-      const g = cutWhileReceiving(tier);
-      // polling: the pass of the loop sees the link go down (LINK word clears); the receive had finished (all segments in), so no receive is left half done
-      advanceWhile(g, () => kword(g, 'LINK') !== 0, { max: 200 });
-      expect(kword(g, 'LINK')).toBe(0);
-      expect(kword(g, 'GOT')).toBe(3);
-      expect(netJobIn(g, JobState.Receiving)).toBe(false);
-      expect(g.nic.view().irqs).toBe(0); // polling: the NIC's line is never enabled
-      expect(g.connectCable('lan').ok).toBe(true);
-      deliver(g);
-    },
-  );
-
-  it.each(tiers.filter((t) => t.name === 'OS 3, one core'))(
-    '$name: a cable cut just after the last segment came in: the driver takes the whole job, and its result is sent on the next link',
-    (tier) => {
-      const g = cutWhileReceiving(tier);
-      advanceWhile(g, () => netJobIn(g, JobState.Receiving), { max: 60 });
-      expect(kword(g, 'GOT')).toBe(3);
-      expect(g.kernelJobs().filter((j) => j.net)).toHaveLength(1);
-      expect(g.connectCable('lan').ok).toBe(true);
-      deliver(g);
-    },
-  );
-
-  it.each(tiers.filter((t) => ['OS 3, two cores', 'OS 4, threads'].includes(t.name)))(
+  it.each(tiers)(
     '$name: a cut cable drops the link in the middle of a job: the driver gives the job up, and it comes in whole on the next link',
-    (tier) => {
-      const g = cutWhileReceiving(tier);
-      advanceWhile(g, () => anyNetJob(g), { max: 60 });
-      expect(g.kernelJobs().some((j) => j.net)).toBe(false);
+    ({ os, cpu, big }) => {
+      const g = tierMachine({ os, cpu, enthusiast: big });
+      offer(g, 'npu.deep', 4); // a long program: its segments take more than one tick to come in
+      advanceWhile(g, () => !netJobIn(g, JobState.Receiving), { max: 60 });
+      expect(netJobIn(g, JobState.Receiving)).toBe(true);
+      expect(g.disconnectCable('lan').ok).toBe(true);
+      advanceWhile(g, () => kword(g, 'LINK') !== 0, { max: 200 });
+      advanceWhile(g, () => anyNetJob(g), { max: 200 });
+      expect(kword(g, 'LINK')).toBe(0);
+      expect(anyNetJob(g)).toBe(false);
       expect(kword(g, 'JOBS')).toBe(0);
       expect(g.snapshot().net.offers).toHaveLength(1);
+      expect(g.connectCable('lan').ok).toBe(true);
+      deliver(g);
+    },
+  );
+
+  it.each(tiers)(
+    '$name: a cable cut just after the last segment came in: the driver keeps the whole job, and its result is sent on the next link',
+    ({ os, cpu, big }) => {
+      const g = tierMachine({ os, cpu, enthusiast: big });
+      offer(g, 'web.dns', 4);
+      advanceWhile(g, () => kword(g, 'GOT') < 3, { max: 60 });
+      expect(g.disconnectCable('lan').ok).toBe(true);
+      const before = delivered(g);
+      advanceWhile(g, () => kword(g, 'LINK') !== 0, { max: 200 });
+      expect(kword(g, 'LINK')).toBe(0);
+      expect(g.kernelJobs().filter((j) => j.net)).toHaveLength(1);
+      expect(delivered(g)).toBe(before);
       expect(g.connectCable('lan').ok).toBe(true);
       deliver(g);
     },

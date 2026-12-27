@@ -1,5 +1,7 @@
 // The types of the kernel's build contexts: the options of the preemptive part and of the whole source, and what follows from them.
 
+import type { JobTable } from './shared';
+
 /** What `preemptive` builds: the page above the kernel's data, the multicore and threaded variants, and where the job table is. */
 export interface PreemptOpts {
   kendPage: number;
@@ -24,8 +26,6 @@ export interface PreemptCtx extends PreemptOpts {
   lockIn: (tag: string, regs: readonly [string, string, string]) => string[];
   /** The big kernel lock given back (clobbers `a`). */
   unlockIn: (a: string) => string[];
-  /** The interrupt lines the timer handler acknowledges. */
-  ackBits: number;
   /** Tells the NIC driver when the job that ended is a network job. */
   nicKick: (tag: string) => string[];
   /** Saves the output row of the context in t0 into its PCB. */
@@ -42,6 +42,7 @@ export interface SourceOpts {
 
 /** The options of `kernelSource` and the places that follow from them (`sourceCtx`). */
 export interface SourceCtx extends SourceOpts {
+  jt: JobTable;
   /** Where the job table is and where it ends. */
   KD: number;
   JT_END: number;

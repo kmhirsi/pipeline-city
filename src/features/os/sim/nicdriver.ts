@@ -44,20 +44,13 @@ import {
 import { acknowledge, findResult, reclaimSlots, sendResult } from './nictx';
 
 /**
- * The lines for `kmain`: clear the driver's area, give the NIC its rings and turn it on. The NIC keeps its indexes across a restart of the kernel, so the kernel's side of each ring starts
- * where the NIC's side is. `irq`: the tier takes the NIC's interrupt: the NIC is switched off first (a line left over from the kernel that ran before is not taken into a half cleared area), it is
- * then switched on with its interrupts, and the flag is set so that the first pass of the loop looks at the rings and the link.
+ * The lines for `kmain`: give the NIC its rings. The NIC keeps its indexes across a restart of the kernel, so the kernel's side of each ring starts where the NIC's side is. `irq`: the tier takes
+ * the NIC's interrupt: the NIC is switched off first (a line left over from the kernel that ran before is not taken into a half cleared area).
  */
-export function nicInit(irq = false): string[] {
+export function nicRings(irq = false): string[] {
   return [
-    ...(irq ? [`  li t4, ${NIC_BASE}`, `  sw zero, ${NIC_REG.CTRL}(t4)`] : []),
-    `  li t0, ${NICA}`,
-    `  li t1, ${NIC_AREA_END}`,
-    'nc_zero:',
-    '  sw zero, 0(t0)',
-    '  addi t0, t0, 4',
-    '  bne t0, t1, nc_zero',
     `  li t4, ${NIC_BASE}`,
+    ...(irq ? [`  sw zero, ${NIC_REG.CTRL}(t4)`] : []),
     `  li t0, ${NIC_RX_AT}`,
     `  sw t0, ${NIC_REG.RX_BASE}(t4)`,
     `  li t0, ${NIC_RX_SLOTS}`,
@@ -70,6 +63,20 @@ export function nicInit(irq = false): string[] {
     `  sw t0, ${NIC_REG.RX_TAIL}(t4)`,
     `  lw t0, ${NIC_REG.TX_HEAD}(t4)`,
     `  sw t0, ${NIC_REG.TX_TAIL}(t4)`,
+  ];
+}
+
+/** After `nicRings` (t4 = the NIC): clear the driver's area and switch the NIC on; with `irq` with its interrupts, and the flag is set so that the first pass of the loop looks at the rings and the link. */
+export function nicStart(irq = false): string[] {
+  return [
+    'nc_start:',
+    `  li t0, ${NICA}`,
+    `  li t1, ${NIC_AREA_END}`,
+    'nc_zero:',
+    '  sw zero, 0(t0)',
+    '  addi t0, t0, 4',
+    '  bne t0, t1, nc_zero',
+    `  lw t0, ${NIC_REG.TX_HEAD}(t4)`,
     `  sw t0, ${nk('TXC')}(zero)`,
     ...(irq ? ['  li t0, 1', `  sw t0, ${nk('EV')}(zero)`] : []),
     `  li t0, ${irq ? NicCtrl.Enable | NicCtrl.RxIrq | NicCtrl.TxIrq | NicCtrl.LinkIrq : NicCtrl.Enable}`,
