@@ -1,6 +1,6 @@
 # Pipeline City audio: implementation spec
 
-Status: v1, 2026-11-21. SFX, UI, ambience and music (Afterglow): complete first pass, synthesized (the hands and the ambience: CC0 recordings since 2026-12-27) and measured, **not yet heard by a person** (KNOWN-ISSUES §3).
+Status: v1, 2026-11-21. SFX, UI, ambience and music (Afterglow): complete first pass, synthesized (the hands and the ambience: CC0 recordings since 2026-12-27) and measured, the recorded cues approved by the owner, **the synthesis not yet judged by ear** (KNOWN-ISSUES §3).
 Repo: read-only clone at `da577448`. All code names are real names from that tree. Style source: `reference/audio-style.md` (v2, direction B approved).
 
 ## 0. How to read this spec
