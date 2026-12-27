@@ -5,7 +5,7 @@ import type { DeviceSnap, Snapshot, VrmSnap } from '@/worker/game/types';
 import { deviceSpec } from '../board';
 import type { Board, DeviceKind, FanPower, InstalledDevice, Loads } from '../index';
 import { requireDefined } from '../requireDefined';
-import { BOARD_TIERS } from '../specs';
+import { AMBIENT_C, BOARD_TIERS } from '../specs';
 import { ThermalModel } from '../thermal';
 import type { Alert } from './types';
 import { alertOf, degrees, KIND_NAME, percent, sentence } from './words';
@@ -23,10 +23,16 @@ const COOL_BOARD = 'Fit a heatsink with a fan on the regulator, or lower the clo
 
 const fixOf = (kind: DeviceKind): string => (kind === 'cpu' ? COOL_CPU : COOL_PART);
 
-function runHeat(board: Board, fans: FanPower): { copy: Board; th: ThermalModel; peak: Map<string, number> } {
+/** The machine flat out until its heat has settled, on a copy of the board. `airC`: the air that it takes in. */
+export function runHeat(
+  board: Board,
+  fans: FanPower,
+  airC = AMBIENT_C,
+): { copy: Board; th: ThermalModel; peak: Map<string, number> } {
   const copy = structuredClone(board),
     th = new ThermalModel(new Prng(1)),
     peak = new Map<string, number>();
+  th.ambientC = airC;
   for (let i = 0; i < SETTLE_TICKS; i++) {
     th.step(copy, { loads: BUSY, powered: true, fans });
     for (const d of copy.devices) {

@@ -49,6 +49,8 @@ export const NYLON = 0xd6_d1_c2,
   CERAMIC = 0x9a_7a_52;
 /** The edge of a PCB's laminate: glass-epoxy seen side-on (docs/3D_STYLE.md §1). */
 export const LAMINATE = 0x45_44_3a;
+/** What a hand takes on a rack's devices, and the network's patch cables: the dark cyan. */
+export const TOUCH = 0x1f_66_78;
 /** A colour nearer than this to a family colour (sum of the channel differences) is that family colour: the eye sees no difference. */
 const FAMILY_SNAP = 30;
 // the first 7 family colours are the grey ladder; a grey is a colour of at most this chroma, no warmer than neutral, no lighter than this

@@ -40,6 +40,7 @@ export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> 
   racks.board.add(...rackWall(b));
   wallLamp.light.visible = false;
   rackLamp.light.visible = false;
+  rackLamp.root.name = 'rack downlight';
   b.R.add(...setsOf(racks), racks.cut, rackLamp.root);
   lightRig(b, env);
 }

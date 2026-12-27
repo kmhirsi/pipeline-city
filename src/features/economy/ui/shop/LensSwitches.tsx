@@ -64,14 +64,14 @@ export function LensButton(): JSX.Element {
   );
 }
 
-/** The airflow overlay: shows how air crosses the case and where it heats up. */
+/** The airflow overlay: how hot each part is, what holds its heat back, and the air in the case. */
 export function AirflowButton(): JSX.Element {
   return (
     <LensSwitch
       icon="wind"
       label="Airflow"
       name="Airflow lens"
-      title="Airflow overlay (A): see how air crosses the case and where it heats up"
+      title="Airflow overlay (A): how hot each part is, what holds its heat back, and the air in the case"
       cap="A"
       on={airflowLens.value}
       hud="airflow"

@@ -1,7 +1,6 @@
 /* oxlint-disable unicorn/prefer-dom-node-append -- the tests' fake DOM has appendChild only */
-// What an air tag writes into its pill (airtags.ts): words with a chip and an arrow, a legend, or a scale.
+// What an air tag writes into its pill (airtags.ts): words with a chip, a legend, or a scale.
 import * as powerscale from '@/core/render/three/powerscale';
-import type * as tagTrend from './tagTrend';
 import type { AirTag } from './tagTypes';
 
 const ROLES: readonly powerscale.Role[] = ['source', 'hub', 'use'];
@@ -11,14 +10,8 @@ const NET_LEGEND: readonly (readonly [string, string])[] = [
   ['out', 'going out'],
 ];
 
-/** A tag and the arrow of its trend. */
-export interface Item {
-  tag: AirTag;
-  arrow: tagTrend.Arrow;
-}
-
 /** What a pill shows, as one string. */
-export function keyOf({ tag, arrow }: Item): string {
+export function keyOf(tag: AirTag): string {
   if (tag.legend !== undefined && tag.legend !== false) {
     return `legend|${tag.legend}`;
   }
@@ -26,7 +19,7 @@ export function keyOf({ tag, arrow }: Item): string {
   if (sc) {
     return `scale|${tag.unit === 'W' ? 'W' : 'C'}|${Math.round(sc[0])}|${Math.round(sc[1])}`;
   }
-  return `${tag.tone}|${tag.role ?? ''}|${arrow}|${tag.text}`;
+  return `${tag.tone}|${tag.role ?? ''}|${tag.text}`;
 }
 
 /** The legend: a chip of each role's colour (or each way data goes) and its word. Returns the size guess in characters. */
@@ -65,11 +58,10 @@ function writeScale(el: HTMLDivElement, sc: readonly [number, number], watts: bo
   return 18;
 }
 
-/** A tag's words, with the chip of its role before them and its arrow after. Returns the size guess in characters. */
-function writeWords(el: HTMLDivElement, { tag, arrow }: Item): number {
-  const { role, text: words } = tag,
-    roleClass = role === undefined ? '' : ` airtag-r-${role}`;
-  el.className = `airtag airtag-${tag.tone}${roleClass}`;
+/** A tag's words, with the chip of its role before them. Returns the size guess in characters. */
+function writeWords(el: HTMLDivElement, { role, text: words, tone }: AirTag): number {
+  const roleClass = role === undefined ? '' : ` airtag-r-${role}`;
+  el.className = `airtag airtag-${tone}${roleClass}`;
   el.textContent = '';
   if (role === undefined) {
     el.textContent = words;
@@ -82,22 +74,14 @@ function writeWords(el: HTMLDivElement, { tag, arrow }: Item): number {
     el.appendChild(chip);
     el.appendChild(text);
   }
-  const label = words.length + (role === undefined ? 0 : 2);
-  if (arrow === '') {
-    return label;
-  }
-  const s = document.createElement('span');
-  s.className = `airtag-arrow airtag-${arrow}`;
-  s.textContent = arrow === 'up' ? '▲' : '▼';
-  el.appendChild(s);
-  return label + 2;
+  return words.length + (role === undefined ? 0 : 2);
 }
 
 /** Write what a tag shows into its pill. Returns the size guess in characters. */
-export function fillPill(el: HTMLDivElement, item: Item): number {
-  const { legend, scale, unit } = item.tag;
+export function fillPill(el: HTMLDivElement, tag: AirTag): number {
+  const { legend, scale, unit } = tag;
   if (legend !== undefined && legend !== false) {
     return writeLegend(el, legend);
   }
-  return scale ? writeScale(el, scale, unit === 'W') : writeWords(el, item);
+  return scale ? writeScale(el, scale, unit === 'W') : writeWords(el, tag);
 }

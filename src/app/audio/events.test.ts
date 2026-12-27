@@ -321,13 +321,6 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'the fan in fan bay 3 starts to wear out: change it when you can',
     'fault_soft',
   ],
-  [
-    'board/sim/game/usedCare.ts',
-    'fault',
-    'the {} is worn out: it runs at half speed',
-    'the tsugi card is worn out: it runs at half speed',
-    'fault_soft',
-  ],
   ['board/sim/game/serverCare.ts', 'sandbox', 'the {}: {}', 'the fan in fan bay 3: dead', 'ui_notify'],
   [
     'board/sim/game/serverFeed.ts',
@@ -373,6 +366,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'fault',
     '{} could not be fitted: {}',
     'Cache could not be fitted: no slot',
+    'fault_soft',
+  ],
+  [
+    'board/sim/game/usedCare.ts',
+    'fault',
+    'the {} is worn out: it runs at half speed',
+    'the Tiny-5F2 is worn out: it runs at half speed',
     'fault_soft',
   ],
   ['board/sim/game/partsSwap.ts', 'fault', 'r.reason', 'no room for that part', 'fault_soft'],

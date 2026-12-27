@@ -1,16 +1,16 @@
 // The airflow lens in 3D (docs/render/air.md): the case's air as particles in the machine's own space, seen as a thermal camera sees it. It makes the air of a
 // machine from its parts' boxes (plan.ts), solves the flow of every fan once (build.ts, a slice per frame), and then only moves particles: they ride the flow,
 // slide round the parts, take heat from the hot ones by the sim's coefficients and leave where air leaves (and go on outside as a jet). The coolant is a liquid of
-// its own, run along the hoses and the radiator's lanes (water.ts). The parts glow by their temperature on the thermal scale (`Machine3D.thermal`), the room goes cold and dark under a veil, and a bar tells the scale.
-// The words (`airflowModel`) are pinned to 3D points as light DOM pills.
+// its own, run along the hoses and the radiator's lanes (water.ts). The parts glow by their temperature on the thermal scale (`Machine3D.thermal`), the room goes cold and dark under a veil.
+// It has no words: the page's boxes and tags (`ui/heat`) say them, with the two ends of the scale (`heatEnds`).
 /* oxlint-disable import/max-dependencies -- the lens's view wires every part of the airflow picture */
 import * as THREE from 'three';
 import type { Snapshot } from '@/worker/protocol';
 import { effective } from '@/app/graphics';
+import { heatEnds } from '@/app/hover';
 import { FAN_FULL_LEVEL, FanMotor, fanBank, machineLive } from '@/core/render/fanmotor';
 import { must } from '@/core/render/must';
 import type { Machine3D } from '../machine3d';
-import * as airtags from './airtags';
 import { AirSim } from './build';
 import { AirDebug } from './viewDebug';
 import { AirParticles } from './particles';
@@ -18,7 +18,6 @@ import * as planMod from './plan';
 import { makeVeil, Ribbons } from './ribbons';
 import { ThermalScale } from './viewScale';
 import { AirWater } from './viewWater';
-import { AirWords } from './viewWords';
 
 /** The share of the air particles by the graphics setting (Off, Low, High): the lens always shows some. */
 const DENSITY = [0.4, 0.7, 1];
@@ -32,9 +31,8 @@ const blow = (l: number): number => (l > 0.02 ? 0.3 + 0.7 * Math.min(1.3, l) : 0
 /** The same by the fans' bank id (`fanBank`: the 3D machine publishes the speed its fans turn at). */
 const levelOf = (bank: string): number => blow(fanBank.level(bank));
 
-/** What a frame of the lens shows; `dt`: game seconds; `aside`: the eye is at a server of a rack, and the machine's words are not in the picture. */
+/** What a frame of the lens shows; `dt`: game seconds. */
 export interface AirFrame {
-  aside?: boolean | undefined;
   snap: Snapshot | null;
   machine: Machine3D | null;
   dt: number;
@@ -51,8 +49,6 @@ interface Air {
 export class AirView3D {
   private readonly group = new THREE.Group();
   private readonly veil = makeVeil();
-  private readonly tags: airtags.AirTags3D;
-  private readonly words: AirWords;
   private readonly water = new AirWater(this.group);
   /** The thermal scale (its foot is the room's temperature). */
   private readonly scale = new ThermalScale();
@@ -66,7 +62,6 @@ export class AirView3D {
   private machine: Machine3D | null = null;
   private filled = false;
   private readonly lines = new AirDebug(this.group);
-  private t = 0;
   /** Whether the parts glow now. */
   private glowing = false;
   /** The power supply's fan: it has no fan in the 3D machine, so it turns here by the rule of the 2D board (1 + 8 x the load, only while it runs). */
@@ -76,15 +71,10 @@ export class AirView3D {
   /** Milliseconds a frame of the lens takes on the main thread, smoothed (the solve of a new machine included). */
   cost = 0;
 
-  constructor(
-    scene: THREE.Object3D,
-    private readonly dom: HTMLElement | null = null,
-  ) {
+  constructor(scene: THREE.Object3D) {
     this.group.add(this.veil);
     this.group.visible = false;
     scene.add(this.group);
-    this.tags = new airtags.AirTags3D();
-    this.words = new AirWords(this.tags);
     if (import.meta.env.DEV && typeof window !== 'undefined') {
       Object.assign(globalThis, { __air: this });
     }
@@ -122,7 +112,7 @@ export class AirView3D {
 
   hide(): void {
     this.group.visible = false;
-    this.tags.show(false);
+    heatEnds.value = null;
     // (the parts take their own look back)
     if (this.glowing) {
       this.machine?.thermal(null);
@@ -174,7 +164,6 @@ export class AirView3D {
       return;
     }
     const t0 = performance.now();
-    this.t += dt;
     this.adopt(snap, machine);
     const running = machineLive(snap);
     this.turnPsuFan(snap, dt, running);
@@ -207,7 +196,8 @@ export class AirView3D {
           }
         : null,
     );
-    this.label(cam, now.aside !== true);
+    this.group.visible = true;
+    this.tell();
     this.cost += (performance.now() - t0 - this.cost) * 0.05;
   }
 
@@ -242,7 +232,7 @@ export class AirView3D {
     }
   }
 
-  /** The parts, their temperatures and the words of a new snapshot. */
+  /** The parts and their temperatures of a new snapshot. */
   private read(snap: Snapshot, { plan, particles }: Air): void {
     if (snap === this.seen) {
       return;
@@ -251,7 +241,6 @@ export class AirView3D {
     this.parts = planMod.airParts(snap, plan);
     this.temps = planMod.surfaceTemps(snap, this.parts);
     particles.setParts(this.parts);
-    this.words.read(snap, this.scale, this.t);
   }
 
   /** Move the air and draw it. */
@@ -266,11 +255,14 @@ export class AirView3D {
     }
   }
 
-  /** Show the lens and put its words on the picture. */
-  private label(cam: THREE.PerspectiveCamera, words: boolean): void {
-    this.group.visible = true;
-    this.words.follow(this.scale, this.t);
-    this.tags.over(cam, this.dom, words);
+  /** The page gets the ends of the scale when one shows another whole degree. */
+  private tell(): void {
+    const lo = Math.round(this.scale.lo),
+      hi = Math.round(this.scale.hi),
+      was = heatEnds.peek();
+    if (was?.[0] !== lo || was[1] !== hi) {
+      heatEnds.value = [lo, hi];
+    }
   }
 
   dispose(): void {
@@ -282,6 +274,5 @@ export class AirView3D {
       material.dispose();
     }
     this.veil.geometry.dispose();
-    this.tags.dispose();
   }
 }

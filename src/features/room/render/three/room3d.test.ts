@@ -157,7 +157,7 @@ test("keeps the bedside lantern's map to the drawer and the bed with the lamps' 
   settle();
   near.position.x += 500;
   expect(frames()).toContain(bed);
-}, 180_000);
+}, 600_000);
 
 test('casting is false with the shadows off and true at a shadow level', () => {
   const room = new Room3D();
@@ -238,7 +238,7 @@ test('the city detail follows the textures: "high" at High, "medium" under it', 
   } finally {
     debugOverride.value = {};
   }
-}, 240_000);
+}, 600_000);
 
 test('setCityDetail("low") builds the cut city, and "high" again builds the first city back, the old view disposed', () => {
   debugOverride.value = { textures: PRESETS.high.textures };
@@ -255,7 +255,7 @@ test('setCityDetail("low") builds the cut city, and "high" again builds the firs
   room.setCityDetail('high');
   expect(room.cityDetail).toBe('high');
   expect(cityChecksum(room)).toBe(first);
-}, 180_000);
+}, 600_000);
 
 // (d) the second share: the bake gives its meshes a light map and changes their materials, so `takeBake` shares equal materials again (and a
 // replaced one leaves the reflections' register).

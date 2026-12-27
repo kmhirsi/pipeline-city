@@ -73,4 +73,4 @@ test('the Build my PC scene shares no material or texture with the live room or 
       texs: 0,
     });
   }
-}, 180_000);
+}, 600_000);

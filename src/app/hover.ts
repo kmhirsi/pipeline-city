@@ -23,6 +23,8 @@ export const viewInset = signal<Inset>({ top: 0, right: 0, bottom: 0, left: 0 })
 export const powerLens = signal(false);
 // The airflow lens (room.md "The airflow lens"): the A key and the fan button write it. It shares the screen with the power lens, so the two exclude each other.
 export const airflowLens = signal(false);
+/** The two ends of the airflow lens's colours, in whole °C: the renderer writes them, the boxes show them. Null: the lens is off. */
+export const heatEnds = signal<readonly [number, number] | null>(null);
 // The network lens (docs/render/net.md "The network lens"): the N key and the network button write it. It darkens the room as the others do, so only one lens is on.
 export const networkLens = signal(false);
 // The performance lens (docs/UI.md "Performance overlay"): the E key and its button write it, the UI draws it over the picture. It does not darken the room.

@@ -75,7 +75,7 @@ function gatherThermal(
   const airW =
     cardDrawW({ board, effLive: drawn.effLive, psuFactor: drawn.psuFactor, powerOf }) +
     (radSide === 'front' ? model.loopRejectW : 0);
-  const { air, caseRiseC, airOf } = caseAir({ board, fans, airW, effLive: drawn.effLive, wind });
+  const { air, caseRiseC, airOf } = caseAir({ board, fans, airW, effLive: drawn.effLive, wind, was: model.air });
   Object.assign(model, { air, caseRiseC });
   return {
     model,

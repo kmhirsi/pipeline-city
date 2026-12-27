@@ -153,7 +153,7 @@ export class PowerView3D {
       this.seen = snap;
       const draw = net.powerDraw(shape, snap, { l: powerLedger(snap), box: (id) => machine.partBox(id) });
       this.drawn = draw;
-      this.tags.set(this.words(), this.clock);
+      this.tags.set(this.words());
       machine.powerGlow(draw.parts, draw.warn, draw.roles);
       this.glowing = true;
     }
@@ -169,7 +169,7 @@ export class PowerView3D {
     const detail = shareSeen(cam, this.corners) > (this.detail ? SMALL : BIG);
     if (detail !== this.detail) {
       this.detail = detail;
-      this.tags.set(this.words(), this.clock);
+      this.tags.set(this.words());
     }
   }
 

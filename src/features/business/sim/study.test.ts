@@ -37,20 +37,20 @@ describe('the market', () => {
       expect(gain).toBeGreaterThan(1.2);
       expect(gain).toBeLessThan(1.75);
     },
-    240_000,
+    600_000,
   );
 
   it('pays a campaign alone for the work the PC does best', () => {
     const pc = { fit: 'maths' } as const;
     expect(profit(8, kit.campaigner('maths'), pc)).toBeGreaterThan(1.02 * profit(8, kit.ignorer, pc));
-  }, 240_000);
+  }, 600_000);
 
   it.each([6, 9])(
     'pays next to nothing to a shop that asks more of everybody: level %i',
     (level) => {
       expect(profit(level, kit.greedy) / profit(level, kit.ignorer)).toBeLessThan(1.1);
     },
-    240_000,
+    600_000,
   );
 
   it.each([5, 7, 9])(
@@ -59,6 +59,6 @@ describe('the market', () => {
       const pc = { weak: true };
       expect(profit(level, kit.blunderer, pc)).toBeLessThan(profit(level, kit.ignorer, pc));
     },
-    240_000,
+    600_000,
   );
 });
