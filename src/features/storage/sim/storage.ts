@@ -11,7 +11,7 @@ import { leWord } from '../../memory/sim/leword';
 import type { Disk } from './disk';
 
 export { Disk } from './disk';
-export type { DiskMediaState } from './disk';
+export type { DiskMediaState } from './diskTypes';
 
 /** One command the port ran, for the art to replay (docs/render/live.md, the drive views): what, where, and what it cost. */
 export interface StorageCmd {
@@ -186,14 +186,15 @@ export class StoragePort implements Device {
       this.latch.set(this.ram && dma > 0 ? this.ram.subarray(dma, dma + BLOCK_BYTES) : this.buf); // (the drive's own cache takes the block first)
     }
     const seq = lba === this.lastLba + 1,
-      seek = seq ? 0 : m.seekTicks(this.head, lba);
-    this.busy = seek + m.blockTicks;
+      seek = seq ? 0 : m.seekTicks(this.head, lba),
+      xfer = m.xferTicks(lba, cmd === 2);
+    this.busy = seek + xfer;
     this.log.push({
       seq: ++this.seq,
       op: cmd === 2 ? 'w' : 'r',
       lba,
       seek,
-      xfer: m.blockTicks,
+      xfer,
       queued: this.queueLoad() - 1,
     });
     if (this.log.length > CMD_LOG) {

@@ -152,6 +152,7 @@ export function machineTick(this: Game): void {
   });
   this.meterWall();
   this.syncStorage(); // a drive that burnt out drops off the bus
+  this.rebuildTick();
   this.syncGpus();
   this.syncNpus();
   this.syncTpm();

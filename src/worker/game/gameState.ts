@@ -1,6 +1,7 @@
 // The part of `Game`'s state that starts the same on every machine: its counters and its side of the network. `game.ts` holds the rest and the
 // constructor; the feature files share all of it, so none is private. What the machines share is in `business.ts`; its fields (`shared.ts`) read as the machine's own.
 
+import type { DriveSet } from '../../features/storage/sim/driveSet';
 import type { RttEstimate } from '../../features/network/sim/transport';
 import type { Business } from './business';
 import { shareBusiness } from './shared';
@@ -78,6 +79,10 @@ export class GameState {
   netCount = { delivered: 0, downloaded: 0, uploaded: 0, lost: 0 };
   /** The frames the uplink port has received and sent since the game started (fractions kept; counted from the bytes the transfers move, `network.ts` `countFrames`). Not saved. */
   netFrames = { rx: 0, tx: 0 };
+
+  /** The drive sets of a server's storage controller, and the bays whose drive waits as a hot spare (features/storage/STORAGE.md). */
+  driveSets: DriveSet[] = [];
+  spareBays: string[] = [];
 
   constructor(biz: Business) {
     this.biz = biz;

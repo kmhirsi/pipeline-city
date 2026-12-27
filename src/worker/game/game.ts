@@ -14,6 +14,7 @@
 //
 //   parts      install and uninstall, cables, the inventory, clocks, the sandbox's maximum rig
 //   serverFeed what a server takes from its rack and room: the power at its supplies, the air at its front
+//   volumes    the drives as the OS sees them: a server's drive sets and spares (driveSets makes them)
 //   shop       buying, selling, prices and the level gate
 //   sandbox    the sandbox tools
 //   machine    power, cold boot, phases, clock rates, the base tick
@@ -63,6 +64,8 @@ import * as partsInstall from '../../features/board/sim/game/partsInstall';
 import * as partsInventory from '../../features/board/sim/game/partsInventory';
 import * as partsPlace from '../../features/board/sim/game/partsPlace';
 import * as partsSwap from '../../features/board/sim/game/partsSwap';
+import * as driveSets from '../../features/storage/sim/driveSets';
+import * as volumes from '../../features/storage/sim/volumes';
 import * as serverFeed from '../../features/board/sim/game/serverFeed';
 import * as persist from './persist';
 import { TRACE_CYCLES } from '../../features/cpu/sim/pipesnap';
@@ -91,6 +94,8 @@ type Features = typeof parts &
   typeof machineBoot &
   typeof machineTick &
   typeof serverFeed &
+  typeof volumes &
+  typeof driveSets &
   typeof bill &
   typeof keys &
   typeof clients &
@@ -342,6 +347,8 @@ Object.assign(
   machineBoot,
   machineTick,
   serverFeed,
+  volumes,
+  driveSets,
   bill,
   keys,
   clients,

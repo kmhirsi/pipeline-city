@@ -18,8 +18,8 @@ export function fsCaps(this: Game): { fsTier: number; dataFreeBytes: number } {
   }
   let free = 0;
   let any = false;
-  for (const d of this.board.devices) {
-    if (boardSim.deviceSpec(d).kind !== 'storage' || !this.driveCanHold(d.id, 'dataset')) {
+  for (const d of this.osDrives()) {
+    if (!this.driveCanHold(d.id, 'dataset')) {
       continue;
     }
     any = true;
@@ -120,7 +120,7 @@ function driveConfig(
   return {
     deviceId: d.id,
     slot: d.slot,
-    name: s.name,
+    name: game.driveName(d),
     tier: s.tier,
     home,
     on: !game.osCfg.spoolOff.includes(d.id),
@@ -144,10 +144,7 @@ export function osSnap(this: Game, jobs: KernelJob[]): OsSnap | null {
   if (!os) {
     return null;
   }
-  const dev = must(
-    this.board.devices.find((d) => d.id === os.deviceId),
-    'OS drive',
-  );
+  const dev = must(this.osDrive(os.deviceId), 'OS drive');
   const spool = this.spoolSnap();
   return {
     spec: os.spec.id,
@@ -166,9 +163,7 @@ export function osSnap(this: Game, jobs: KernelJob[]): OsSnap | null {
       spoolWanted: this.osCfg.spoolSlots,
       spoolMax: osSim.tableSlots(os.spec),
       spoolAuto: os.spec.queueSlots,
-      drives: this.board.devices
-        .filter((d) => boardSim.deviceSpec(d).kind === 'storage')
-        .map((d) => driveConfig(this, os, d)),
+      drives: this.osDrives().map((d) => driveConfig(this, os, d)),
     },
   };
 }
@@ -178,7 +173,7 @@ export function spoolSnap(this: Game): OsSnap['spool'] {
   const { os } = this;
   const slots = os?.queueSlots ?? 0;
   const used = Math.min(slots, this.reserved());
-  const dev = os && this.board.devices.find((d) => d.id === os.deviceId);
+  const dev = os && this.osDrive(os.deviceId);
   const free = dev ? this.diskFor(dev).capacityBytes - this.diskFor(dev).usedBytes : 0;
   return { slotBytes, slots, used, freeBytes: free, full: slots > 0 && used >= slots };
 }
