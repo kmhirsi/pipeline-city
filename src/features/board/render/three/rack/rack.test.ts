@@ -6,7 +6,7 @@ import { must } from '@/core/render/must';
 import { isMesh } from '@/core/render/three/nodes';
 import { RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { quietCanvas } from '../testutil';
-import { EARS, HOLE, HOLES, PULL, RACK_UNITS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
+import { CHASSIS, EARS, HOLE, HOLES, RACKS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
 import { Rack } from './rack';
 
 quietCanvas();
@@ -52,7 +52,7 @@ describe('the rack in its place', () => {
     expect(size.x).toBeLessThanOrEqual(RACK_SPOT.w);
     expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0);
     expect(size.y).toBeLessThanOrEqual(RACK_SPOT.h);
-    expect(size.y).toBeCloseTo(mm(rackHeight(RACK_UNITS)), 0);
+    expect(size.y).toBeCloseTo(mm(rackHeight(RACKS.half.units)), 0);
   });
 
   it('stands on the floor, its back at its origin', () => {
@@ -86,10 +86,10 @@ describe('the rack in its place', () => {
 });
 
 describe('a server on its rails', () => {
-  it('comes out by PULL, its slide half the way, and goes back', () => {
+  it('comes out as far as its chassis says, its slide half the way, and goes back', () => {
     const { z } = upper.root.position;
     r.pull(1, 1);
-    expect(upper.root.position.z - z).toBeCloseTo(mm(PULL), 3);
+    expect(upper.root.position.z - z).toBeCloseTo(mm(CHASSIS.short.pull), 3);
     expect(lower.root.position.z).toBe(z);
     r.pull(1, 0);
     expect(upper.root.position.z).toBe(z);

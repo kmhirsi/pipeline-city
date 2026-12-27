@@ -8,7 +8,8 @@ import type * as frontTypes from './front';
 import { serverInside } from './inside';
 import { block, mirrored, settled } from './kit';
 import type * as kitTypes from './kit';
-import { PULL, SERVER, mm } from './plan';
+import { SERVER, mm } from './plan';
+import type * as planTypes from './plan';
 import { serverRear } from './rear';
 
 /** How bright a lit status light is, and how long the drives' lights hold a state (seconds). */
@@ -18,8 +19,8 @@ const LIT = 1.4,
 const SPIN = 34;
 
 /** The floor, the two sides and the inner rail on each. */
-function chassis(g: Group, L: kitTypes.Looks): void {
-  const { w, h, d, sheet } = SERVER,
+function chassis(g: Group, L: kitTypes.Looks, d: number): void {
+  const { w, h, sheet } = SERVER,
     half = w / 2;
   g.add(block({ x: [-half, half], y: [0, sheet], z: [-d, 0] }, L.steel));
   const wall = { x: [half - sheet, half] as const, y: [0, h - sheet] as const, z: [-d, 0] as const },
@@ -28,9 +29,9 @@ function chassis(g: Group, L: kitTypes.Looks): void {
 }
 
 /** The lid: its sheet, two vented fields, the latch it lifts by, the maker's mark pressed in it, its screws. */
-function lidOf(L: kitTypes.Looks): Group {
+function lidOf(L: kitTypes.Looks, d: number): Group {
   const g = new Group(),
-    { w, h, d, sheet } = SERVER,
+    { w, h, sheet } = SERVER,
     half = w / 2,
     top = mm(h);
   g.name = 'server lid';
@@ -58,7 +59,7 @@ function lidOf(L: kitTypes.Looks): Group {
       debossMat('server-lid', 'hako', 512, 128, '#2a2d32', '#b9bac0'),
     ),
   );
-  const spots = [-1, 1].flatMap((s) => [-30, -370].map((z) => ({ x: mm(s * (half - 8)), y: top, z: mm(z) })));
+  const spots = [-1, 1].flatMap((s) => [-30, 30 - d].map((z) => ({ x: mm(s * (half - 8)), y: top, z: mm(z) })));
   g.add(screws(spots, 'y+', mm(3), L.satin));
   return g;
 }
@@ -75,12 +76,16 @@ export class Server {
   rotors: Group[] = [];
   private readonly lights: frontTypes.ServerLights = serverLights();
 
-  constructor(private readonly L: kitTypes.Looks) {
+  constructor(
+    private readonly L: kitTypes.Looks,
+    private readonly plan: planTypes.Chassis,
+  ) {
+    const { d } = plan;
     this.root.name = 'server';
     const shell = new Group();
-    chassis(shell, L);
-    shell.add(serverFront(L, this.lights), serverRear(L, this.lights.power));
-    this.lid = settled(lidOf(L));
+    chassis(shell, L, d);
+    shell.add(serverFront(L, this.lights), serverRear(L, d, this.lights.power));
+    this.lid = settled(lidOf(L, d));
     this.root.add(settled(shell), this.lid);
     this.run(0, false);
   }
@@ -90,7 +95,7 @@ export class Server {
     this.lid.visible = !off;
     const first = off && !this.inside;
     if (first) {
-      const { root, rotors } = serverInside(this.L);
+      const { root, rotors } = serverInside(this.L, this.plan.d);
       this.inside = settled(root);
       this.rotors = rotors.map((r) => settled(r));
       this.root.add(this.inside);
@@ -103,7 +108,7 @@ export class Server {
 
   /** On its rails, `out` from 0 (in the rack) to 1 (all the way out). `at`: its ears' place in the rack (mm). */
   slide(at: number, out: number): void {
-    this.root.position.z = mm(at + PULL * out);
+    this.root.position.z = mm(at + this.plan.pull * out);
   }
 
   /** The server at the time `t` (seconds): its lights, and its fans. */
