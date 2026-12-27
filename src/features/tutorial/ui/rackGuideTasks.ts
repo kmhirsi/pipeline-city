@@ -72,7 +72,7 @@ export const RACK_TASKS: readonly RackTask[] = [
     targets: (s) =>
       looseCords(s)
         .slice(0, 1)
-        .map((id) => id.replace('cord:psu-bay', 'server.cord')),
+        .map((id) => `cable.${id}`),
   },
   fit('rackDrive', { kind: 'storage', all: 1, least: 1, name: 'the drive' }),
   {
@@ -94,7 +94,7 @@ export const RACK_TASKS: readonly RackTask[] = [
   {
     card: 'rackOn',
     done: (s) => s.powered,
-    goal: () => 'Next: press Power.',
+    goal: () => 'Next: the power button.',
     targets: () => ['power'],
   },
 ];

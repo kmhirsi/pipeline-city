@@ -1,8 +1,8 @@
 // The buttons of the server rack's guide (rackGuide.ts), and its end once a server has clients.
 
-import { connectCable } from '@/app/commands';
+import { connectCable, powerButtonAt } from '@/app/commands';
 import { focusMachine } from '@/app/machinesView';
-import { ackStep, openShopAt, roomPowerOpen, tutorial } from '@/core/ui/state';
+import { ackStep, closeShop, openShopAt, roomPowerOpen, tutorial } from '@/core/ui/state';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
 import type { MachineSummary } from '@/worker/protocol';
@@ -20,6 +20,7 @@ const DO: Record<guides.RackAct, { label: string; run: (machine: number | null) 
     label: 'Go to the server',
     run: (machine) => {
       if (machine !== null) {
+        closeShop();
         focusMachine(machine);
       }
     },
@@ -28,6 +29,14 @@ const DO: Record<guides.RackAct, { label: string; run: (machine: number | null) 
     label: 'Plug it in',
     run: () => {
       connectCable('lan');
+    },
+  },
+  power: {
+    label: 'Press Power',
+    run: (machine) => {
+      if (machine !== null) {
+        powerButtonAt(machine);
+      }
     },
   },
   ports: { label: 'Open the port table', run: openPorts },

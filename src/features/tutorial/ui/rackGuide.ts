@@ -8,7 +8,7 @@ import { changeOf } from './rackSwap';
 import type { RackStepId, StepDef, TutorialState } from './tutorialTypes';
 
 /** What the button of a card does (rackFace.ts). */
-export type RackAct = 'shop' | 'server' | 'plug' | 'ports' | 'servers' | 'room';
+export type RackAct = 'shop' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
 
 interface Card {
   /** The answer in `TutorialState.acks` that puts it away. The cards of the first server share one. */
@@ -80,7 +80,8 @@ const CARDS: Record<RackStepId, Card> = {
   rackOn: {
     topic: 'rackBuild',
     title: 'Switch it on',
-    text: 'Press Power. Later you can do it from the laptop too: its Servers page shows each server, its heat and its parts.',
+    text: 'The button below starts it. The laptop can do it too: its Servers page shows each server, its heat and its parts.',
+    act: 'power',
     n: 6,
   },
   rackWait: {
@@ -224,9 +225,10 @@ function trouble(s: Snapshot, { machines }: Room): RackGuide[] {
 function build(s: Snapshot, server: MachineSummary): RackGuide {
   const task = RACK_TASKS.find((t) => !t.done(s));
   if (task) {
-    const problem =
-      task.off === true && s.powered ? `${server.name} is on. Press Power to switch it off, then fit the parts.` : '';
-    return card(task.card, { machine: server, goal: task.goal(s), targets: task.targets(s), problem });
+    const next = card(task.card, { machine: server, goal: task.goal(s), targets: task.targets(s) });
+    return task.off === true && s.powered
+      ? { ...next, act: 'power', problem: `${server.name} is on. Press Power to switch it off, then fit the parts.` }
+      : next;
   }
   return server.offline === null
     ? card('rackClients', { machine: server })
