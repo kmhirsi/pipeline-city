@@ -104,13 +104,28 @@ export function milestoneRows(s: Snapshot): MilestoneRow[] {
   });
 }
 
-/** Whether `PartArt` can draw this unlock-table id (a real part, a board tier or an OS). */
-export function hasArt(id: string, kind: string, planned: boolean): boolean {
-  if (planned) {
-    return false;
-  }
-  return (
-    /^board\d+$/u.test(id) ||
-    ['cpu', 'ram', 'cooler', 'fan', 'psu', 'vrm-sink', 'ram-sink', 'storage', 'os', 'helper'].includes(kind)
-  );
-}
+/** The kinds that have a picture (`shop/PartArt.tsx`). */
+const ART_KINDS: ReadonlySet<string> = new Set([
+  'cpu',
+  'ram',
+  'cooler',
+  'radiator',
+  'fan',
+  'psu',
+  'vrm-sink',
+  'ram-sink',
+  'storage',
+  'os',
+  'helper',
+  'board',
+  'case',
+  'router',
+  'isp',
+  'nic',
+  'gpu',
+  'npu',
+  'tpm',
+]);
+
+/** Whether `PartArt` can draw this item of the unlock table. */
+export const hasArt = (kind: string, planned: boolean): boolean => !planned && ART_KINDS.has(kind);

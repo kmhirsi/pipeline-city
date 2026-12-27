@@ -92,13 +92,13 @@ describe('milestone list', () => {
     const l10 = must(rows[9]);
     const supply = must(l10.unlocks.find((u) => u.id === 'psu3'));
     expect(supply.planned).toBe(false);
-    expect(hasArt(supply.id, supply.kind, supply.planned)).toBe(true);
+    expect(hasArt(supply.kind, supply.planned)).toBe(true);
     const planned = must(must(rows[14]).unlocks.find((u) => u.id === 'board4')); // still only a name in the table
     expect(planned.planned).toBe(true);
-    expect(hasArt(planned.id, planned.kind, planned.planned)).toBe(false);
+    expect(hasArt(planned.kind, planned.planned)).toBe(false);
     const cpu = must(must(rows[0]).unlocks.find((u) => u.id === 'cpu1'));
-    expect(hasArt(cpu.id, cpu.kind, cpu.planned)).toBe(true);
-    expect(hasArt('board1', 'board', false)).toBe(true);
+    expect(hasArt(cpu.kind, cpu.planned)).toBe(true);
+    expect(hasArt('router', false)).toBe(true);
   });
 
   it('names the job classes that arrive at a level and compares with the level before', () => {
