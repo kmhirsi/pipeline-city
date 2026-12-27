@@ -97,7 +97,7 @@ function cover(g: Group, { x, w }: Stack, look: TowerLook): void {
 
 /** The gold plate that joins the two towers, with the maker's name cut into it. */
 function goldPlate(g: Group): void {
-  const r = { x: STACK.x + 40, y: -430, w: STACK.w - 80, h: 860 },
+  const r = { x: STACK.x + 40, y: STACK.y + STACK.h / 2 - 110, w: STACK.w - 80, h: 860 },
     z = FIN1 + 84,
     grain = tiled(streaks(), 1, 1);
   g.add(softBox(r, FIN1 + 58, z, mat(0xd4_af_5f, { metalness: 0.85, roughness: 0.32, map: grain }), 10));

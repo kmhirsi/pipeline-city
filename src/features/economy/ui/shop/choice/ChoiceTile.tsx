@@ -58,7 +58,7 @@ export function ChoiceTile(props: {
     id = step.specId,
     head = factOf(id);
   return (
-    <div class={`ch-tile ${state.marked.value.includes(id) ? 'marked' : ''}`}>
+    <div class={`ch-tile ${picked ? 'picked' : ''} ${state.marked.value.includes(id) ? 'marked' : ''}`}>
       <Rung step={step} picked={picked} onPick={setPicked} head={head} />
       {best && <Tags id={id} best={best} />}
       {bad !== undefined && (

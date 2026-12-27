@@ -7,7 +7,7 @@ import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import type { FanFit, Spin } from '../fans3d';
 import { mount, pipe, screws } from './kit';
 import { L, alu, copper, steel } from './look';
-import { FIN1 } from './plan';
+import { FIN1, STACK } from './plan';
 import { towerLook } from './towerLooks';
 import type * as towerLooksTypes from './towerLooks';
 import { towerFans, towerFins } from './towerParts';
@@ -50,24 +50,27 @@ function towerMount(g: Group, m: MeshStandardMaterial) {
 
 /**
  * Four heat pipes, each a U along the base and up through every fin at both ends, staggered so the air meets each in turn; their tips stand
- * through the cover.
+ * through the cover. They lean north with the stack.
  */
 function heatPipes(g: Group, cu: Material, look: towerLooksTypes.TowerLook) {
-  const tip = FIN1 + 100;
+  const tip = FIN1 + 100,
+    off = -(STACK.y + STACK.h / 2) - 320;
   for (const [px, s] of look.pipes) {
-    const path = rounded(
-      [
-        [px, s, tip],
-        [px, s, L + 170],
-        [px, -s, L + 170],
-        [px, -s, tip],
-      ],
-      220,
-      SEG.cornerSoft,
-    );
+    const ends = [off + s, off - s] as const,
+      path = rounded(
+        [
+          [px, ends[0], tip],
+          [px, ends[0], L + 170],
+          [px, ends[1], L + 170],
+          [px, ends[1], tip],
+        ],
+        220,
+        SEG.cornerSoft,
+      );
     g.add(pipe(path, 69, cu));
-    for (const py of [s, -s]) {
-      g.add(drum({ x: px, y: py, z0: FIN1 + 40, z1: tip, r: 72, sides: SEG.disc }, cu));
+    for (const py of ends) {
+      // (a drum stands at a layout y, which goes down; the path is in world units)
+      g.add(drum({ x: px, y: -py, z0: FIN1 + 40, z1: tip, r: 72, sides: SEG.disc }, cu));
     }
   }
 }

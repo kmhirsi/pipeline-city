@@ -31,21 +31,18 @@ export interface ChoiceProps {
   setPicked: (id: string) => void;
 }
 
-/** A maker's parts under its mark and the line that says what it stands for; without a maker, the parts alone. */
+/** A maker's parts after a place of the same size with its mark and the line that says what it stands for; without a maker, the parts alone. */
 function Group({ group, children }: { group: MakerGroup; children: JSX.Element[] }): JSX.Element {
-  const { id, short } = group;
+  const { id } = group;
   return (
-    <section
-      class={`shop-sec ch-group ${short ? 'short' : ''}`}
-      aria-label={id === null ? 'Parts' : brands.BRANDS[id].word}
-    >
+    <section class="ch-group" aria-label={id === null ? 'Parts' : brands.BRANDS[id].word}>
       {id !== null && (
         <header>
-          <MakerMark id={id} h={22} word />
+          <MakerMark id={id} h={18} word />
           <p>{makerLine(id)}</p>
         </header>
       )}
-      <div class="rungs">{children}</div>
+      {children}
     </section>
   );
 }
@@ -65,21 +62,23 @@ export function ChoiceList({ s, items, view, here, shown, setPicked, sides }: Ch
       {sides}
       <ChoiceFilters view={view} here={here} />
       <div class="ch-scroll">
-        {view.groups.map((g) => (
-          <Group key={g.id ?? ''} group={g}>
-            {g.tiles.map((x) => (
-              <ChoiceTile
-                key={x.specId}
-                step={x}
-                picked={x.specId === shown}
-                setPicked={setPicked}
-                best={best}
-                bad={here && x.state !== 'installed' ? fitLines(s, x.specId).find((l) => !l.ok) : undefined}
-                compare={compare}
-              />
-            ))}
-          </Group>
-        ))}
+        <div class="ch-grid">
+          {view.groups.map((g) => (
+            <Group key={g.id ?? ''} group={g}>
+              {g.tiles.map((x) => (
+                <ChoiceTile
+                  key={x.specId}
+                  step={x}
+                  picked={x.specId === shown}
+                  setPicked={setPicked}
+                  best={best}
+                  bad={here && x.state !== 'installed' ? fitLines(s, x.specId).find((l) => !l.ok) : undefined}
+                  compare={compare}
+                />
+              ))}
+            </Group>
+          ))}
+        </div>
       </div>
       <HiddenLine hidden={view.hidden} count={view.count} />
       <CompareTray items={items} />

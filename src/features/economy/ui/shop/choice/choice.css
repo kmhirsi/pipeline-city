@@ -51,34 +51,38 @@
 }
 
 .ch-scroll {
-  display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 1.1rem 1.6rem;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 
+/* one grid for all the makers: each place in it has the same size, and a maker's name takes one before its parts */
+.ch-grid {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  gap: 0.6rem;
+}
+
+.ch-group {
+  display: contents;
+}
+
 .ch-group > header {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.6rem;
-  padding-bottom: 0.45rem;
-  border-bottom: 1px solid var(--k-line);
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0 0.7rem;
+  border-left: 2px solid var(--k-line-2);
 }
 
 .ch-group > header p {
   margin: 0;
-  font: 400 0.84rem/1.2 var(--f-sans);
+  font: 400 0.8rem/1.35 var(--f-sans);
   color: var(--k-ink-2);
-}
-
-.ch-group .rungs {
-  grid-template-columns: repeat(auto-fill, minmax(8.1rem, 1fr));
-  gap: 0.5rem;
 }
 
 .ch-tile {
@@ -88,11 +92,16 @@
   background: var(--c-shade-86);
 }
 
+.ch-tile.picked {
+  background: color-mix(in srgb, var(--c-shade-86) 88%, var(--c-ink));
+}
+
 .ch-tile.marked {
   box-shadow: inset 0 0 0 1px var(--k-cyan-line);
 }
 
-.ch-tile .rung {
+.ch-tile .rung,
+.shop .ch-tile .rung.picked {
   background: none;
 }
 
@@ -381,19 +390,6 @@
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-}
-
-/* the makers with a part or two stand side by side over the long lists */
-.ch-group {
-  flex: 1 1 100%;
-}
-
-.ch-group.short {
-  flex: 1 1 40%;
-}
-
-.ch-group.short .rungs {
-  grid-template-columns: repeat(auto-fill, minmax(8.1rem, 8.6rem));
 }
 
 .sc-head > .ch-mark {

@@ -13,10 +13,10 @@ import type { FanFit } from './types';
 export const SHROUD = { w: 2180, z0: L + 480, z1: L + 540 },
   STOCK_FAN = fanLen(92);
 /**
- * The tower's fin stack seen from the glass (offset north of the socket, clear of the first card's backplate), the depths of its first fin and of
- * its top, its fans' width and centre depth (their top flush with the cover).
+ * The tower's fin stack seen from the glass (offset north of the socket: 3 mm clear of the spring screws on the first card's backplate, which stands off its packages),
+ * the depths of its first fin and of its top, its fans' width and centre depth (their top flush with the cover).
  */
-export const STACK = { x: -600, y: -1710, w: 1200, h: 2780 },
+export const STACK = { x: -600, y: -1950, w: 1200, h: 2780 },
   FIN0 = BOARD_Z + 880,
   FIN1 = BOARD_Z + 3480,
   TOWER_FAN = fanLen(120),

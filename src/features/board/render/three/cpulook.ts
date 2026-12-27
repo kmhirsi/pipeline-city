@@ -26,7 +26,9 @@ export function lidLook(spec: CpuSpec): LidLook {
     return { top: grey, flange: grey, form: 'studded' };
   }
   if (spec.visual === 'cpu-flare') {
-    return { top: metal(0xc8_74_3c, 0.28), flange: metal(0x1b_1c_20, 0.45), form: 'tall' };
+    // (polished copper: the brushed lines on this colour read as wood)
+    const copper = mat(0xd0_6e_48, { metalness: 0.92, roughness: 0.24 });
+    return { top: copper, flange: metal(0x1b_1c_20, 0.45), form: 'tall' };
   }
   const nickel = metal(0xb9_ba_bf, 0.36);
   return { top: nickel, flange: nickel, form: spec.tier <= 1 ? 'flat' : 'stepped' };
