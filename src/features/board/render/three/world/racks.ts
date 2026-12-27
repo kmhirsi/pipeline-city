@@ -9,9 +9,12 @@ import type * as backwallTypes from '@/features/room/render/three/backwall/backw
 import { RACK_PLACE, rackBlocks } from '@/features/room/render/three/backwall/plan';
 import { FLOOR_Y, FRONT_Z, RACK_SPOT, eyeBlocks } from '@/features/room/render/three/roomplan';
 import type { Gear } from '../rack/gearlist';
+import type { roomWays } from '../rack/gear/roomways';
 import type { Rack } from '../rack/rack';
+import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
 import { nameRack } from './rackids';
+import { leadsOut } from './rackleads';
 import type { OrbitView } from './types';
 import type { Core, World } from './world';
 
@@ -48,6 +51,12 @@ export interface Racks {
   /** The game's racks as they were last asked for (`site.ts`), and the server that was in view on the last frame (`followServer`; undefined: none yet). */
   siteKey: string;
   seen: number | null | undefined;
+  /** The half rack's plug in the router's jack, and what it was made for (`rackleads.ts`). */
+  plug: threeTypes.Object3D | null;
+  leadKey: string;
+  waysOf: typeof roomWays | null;
+  /** What the servers did when the gear last showed it. */
+  nowKey: string;
 }
 export const newRacks = (): Racks => ({
   lists: { half: null, full: null },
@@ -60,6 +69,10 @@ export const newRacks = (): Racks => ({
   round: null,
   siteKey: '',
   seen: undefined,
+  plug: null,
+  leadKey: '',
+  waysOf: null,
+  nowKey: '',
 });
 
 /** How often the lights of a rack in sight ask for a frame (seconds): their own beat (`server.ts`). */
@@ -106,6 +119,7 @@ function setRoom({ held, stage }: Core): void {
     root?.rotation.set(0, turn, 0);
     root?.updateMatrixWorld(true);
   }
+  leadsOut({ held, stage });
   held.blocks = blocksOf(held, room);
   stage.shadows.reset();
   for (const l of room.casters) {
@@ -135,6 +149,7 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   if (racks.lists !== lists) {
     return; // (asked again meanwhile)
   }
+  racks.waysOf ??= models?.roomWays ?? null;
   for (const id of RACK_IDS) {
     const gear = lists[id],
       stands = racks[id];
@@ -151,7 +166,30 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   for (const id of RACK_IDS) {
     nameRack(id, racks[id]);
   }
+  racks.nowKey = '';
   setRoom(c);
+}
+
+/** The gear shows what the game's servers do; the dev views' servers are all at work. */
+function showWork(racks: Racks, machines: readonly MachineSummary[]): void {
+  const now = RACK_IDS.map((id) =>
+      (racks.lists[id] ?? [])
+        .filter((g) => g.kind === 'server')
+        .toSorted((a, b) => a.unit - b.unit)
+        .map(({ machine }) => {
+          const m = machines.find((x) => x.id === machine);
+          return m
+            ? { on: m.powered, load: Math.round(m.load * 10) / 10, watts: Math.round(m.wallW) }
+            : { on: machine === undefined, load: 0.6, watts: 350 };
+        }),
+    ),
+    key = JSON.stringify(now);
+  if (key !== racks.nowKey) {
+    racks.nowKey = key;
+    for (const [i, id] of RACK_IDS.entries()) {
+      racks[id]?.show(now[i] ?? []);
+    }
+  }
 }
 
 /** Does the camera see this rack? */
@@ -178,8 +216,13 @@ export function rackStep(w: World, t: number): void {
     racks.behind = behind;
     held.room?.setRacks(shownOf(racks));
   }
+  leadsOut(w);
   const beat = Math.floor(t / BEAT),
-    on = new Set(machinesView.peek().machines.flatMap((m) => (m.powered ? m.id : [])));
+    { machines } = machinesView.peek(),
+    on = new Set(machines.flatMap((m) => (m.powered ? m.id : [])));
+  if (beat !== racks.beat) {
+    showWork(racks, machines);
+  }
   for (const id of RACK_IDS) {
     const rack = racks[id];
     if (rack && inSight(rack, stage.camera)) {

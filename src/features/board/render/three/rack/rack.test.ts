@@ -23,6 +23,7 @@ const camAt = (z: number): PerspectiveCamera => {
 const r = new Rack(),
   full = new Rack(RACKS.full, FULL_GEAR),
   insideAtFirst = r.servers.map((s) => s.inside),
+  body = must(r.root.children[0], 'the frame and the servers'),
   lower = must(r.servers[0], 'the lower server'),
   upper = must(r.servers[1], 'the upper server');
 r.pull(1, 1, true);
@@ -50,8 +51,8 @@ const drawn = (rack = r) => {
 };
 
 describe('the rack in its place', () => {
-  it('fits RACK_SPOT', () => {
-    const size = boxOf(r.root).getSize(new Vector3());
+  it('fits RACK_SPOT, all but the leads that go to the wall', () => {
+    const size = boxOf(body).getSize(new Vector3());
     expect(size.x).toBeLessThanOrEqual(RACK_SPOT.w);
     expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0);
     expect(size.y).toBeLessThanOrEqual(RACK_SPOT.h);
@@ -59,7 +60,7 @@ describe('the rack in its place', () => {
   });
 
   it('stands on the floor, its back at its origin', () => {
-    const box = boxOf(r.root);
+    const box = boxOf(body);
     expect(box.min.y).toBeCloseTo(0, 0);
     expect(box.min.z).toBeGreaterThanOrEqual(-1);
   });
@@ -132,9 +133,9 @@ describe('a server on its rails', () => {
 
 describe('the full rack', () => {
   it('is 36 units of the same frame, deeper', () => {
-    const size = boxOf(full.root).getSize(new Vector3());
-    // (the strips and the cable duct hang beside its rear posts)
-    expect(size.x).toBeGreaterThan(boxOf(r.root).getSize(new Vector3()).x + mm(90));
+    const size = boxOf(must(full.root.children[0], 'the body')).getSize(new Vector3());
+    // (the cable duct hangs beside its rear post, and the brackets of the strips)
+    expect(size.x).toBeGreaterThan(boxOf(body).getSize(new Vector3()).x + mm(60));
     expect(size.y).toBeCloseTo(mm(rackHeight(36)), 0);
     expect(size.z).toBeCloseTo(mm(RACKS.full.d), -3);
   });

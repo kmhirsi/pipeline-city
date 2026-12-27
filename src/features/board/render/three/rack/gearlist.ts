@@ -15,9 +15,12 @@ export interface Gear {
 /** How many units each takes. */
 export const GEAR_UNITS: Readonly<Record<GearKind, number>> = { server: 2, patch: 1, switch: 1, battery: 2, blank: 1 };
 
-/** The first rack as the dev views show it: two servers and a patch panel over them. */
+/** The half rack as the dev views show it: the battery at the foot, two servers, the network over them. */
 export const HALF_GEAR: readonly Gear[] = [
+  { unit: 1, kind: 'battery' },
+  { unit: 3, kind: 'blank' },
   ...SERVERS_AT.map((unit) => ({ unit, kind: 'server' as const })),
+  { unit: PANEL_AT - 1, kind: 'switch' },
   { unit: PANEL_AT, kind: 'patch' },
 ];
 /** The full rack as the dev views show it: the battery at the foot, six servers at hand height, the network over them, blank plates that hold the air back. */

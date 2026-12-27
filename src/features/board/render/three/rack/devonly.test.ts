@@ -11,7 +11,15 @@ const users = (pattern: RegExp): string[] =>
 
 describe('the rack costs nothing until it stands', () => {
   it('only the chunk the game loads on demand, its plain lists and the two dev files import from the model', () => {
-    expect(users(/^import (?!type).*from '\.\.\/rack\//mu)).toStrictEqual(['devrack.ts', 'rack.ts', 'rackmodels.ts']);
+    expect(users(/^import (?!type).*from '\.\.\/rack\//mu)).toStrictEqual([
+      'devrack.ts',
+      'rack.ts',
+      'rackmodels.ts',
+      'site.ts',
+    ]);
+    // (the game's list needs a chassis' measures: `plan.ts` is numbers)
+    expect(users(/^import \{ CHASSIS \} from '\.\.\/rack\/plan'/mu)).toStrictEqual(['site.ts']);
+    expect(users(/^import (?!type|\{ CHASSIS \} from).*from '\.\.\/rack\//mu)).not.toContain('site.ts');
     expect(users(/three\/rack\//u)).toStrictEqual([]);
     expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['racks.ts']);
     expect(users(/from '.*\/rackmodels'/u)).toStrictEqual([]);

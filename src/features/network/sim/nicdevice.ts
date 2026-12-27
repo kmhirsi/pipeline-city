@@ -3,21 +3,18 @@ import {
   IRQ,
   NIC_BASE,
   NIC_REG,
-  NIC_RX_HEAD_WORDS,
   NIC_RX_SLOT_BYTES,
-  NIC_SEG_WORDS,
   NIC_SIZE,
   NIC_TX_HEAD_WORDS,
   NIC_TX_SLOT_BYTES,
   NicCtrl,
-  NicRx,
   NicStatus,
   NicTx,
   NicTxSlot,
-  PCH_RESULT_WORDS,
 } from '@/core/sim/memmap';
 import type { Rate } from '@/core/sim/hw/clock';
 import type { Device } from '@/core/sim/hw/device';
+import { putSegment, takePacket } from './rings';
 import { NIC_FIFO_SEGS } from './nictypes';
 import type * as nicTypes from './nictypes';
 
@@ -46,6 +43,8 @@ export class Nic implements Device {
   onTransmit: ((p: nicTypes.NicPacket) => void) | null = null;
   /** Where the segments come from: the wire. Each NIC step the input FIFO asks for one while it has room (null: the wire has none for the NIC now). */
   pull: (() => nicTypes.NicSegment | null) | null = null;
+  /** Whether the wire has nothing for the NIC in this tick of the game: `pull` would give null. Without it the NIC asks at each step. */
+  wireEmpty: (() => boolean) | null = null;
   /** The depth of the input FIFO, in segments: a property of the chip the cable is in (the game sets it from the port, `NIC_FIFO`). */
   fifoSegs = NIC_FIFO_SEGS;
 
@@ -68,6 +67,23 @@ export class Nic implements Device {
   /** Word registers are written a byte at a time; a register takes effect when its top byte lands. */
   private readonly partial = new Map<number, number>();
   private readonly view32: DataView;
+  /** What each register reads as. Made once: an idle kernel reads them all the time. */
+  private readonly words: Record<number, () => number> = {
+    [NIC_REG.STATUS]: () => this.status(),
+    [NIC_REG.CTRL]: () => this.ctrl,
+    [NIC_REG.RX_BASE]: () => this.rxBase,
+    [NIC_REG.RX_SLOTS]: () => this.rxSlots,
+    [NIC_REG.RX_HEAD]: () => this.rxHead,
+    [NIC_REG.RX_TAIL]: () => this.rxTail,
+    [NIC_REG.TX_BASE]: () => this.txBase,
+    [NIC_REG.TX_SLOTS]: () => this.txSlots,
+    [NIC_REG.TX_HEAD]: () => this.txHead,
+    [NIC_REG.TX_TAIL]: () => this.txTail,
+    [NIC_REG.STAT_RX]: () => this.statRx,
+    [NIC_REG.STAT_DROP]: () => this.statDrop,
+    [NIC_REG.STAT_TX]: () => this.statTx,
+    [NIC_REG.STAT_IRQ]: () => this.statIrq,
+  };
 
   /** `ram`: the machine's memory, which the DMA engine reads and writes. `raise`: a line to the interrupt controller (`Machine.raise`). */
   constructor(
@@ -146,6 +162,15 @@ export class Nic implements Device {
     return (this.txTail - this.txHead) >>> 0;
   }
 
+  get resting(): boolean {
+    if (!this.enabled) {
+      return true;
+    }
+    const wire = this.linkUp && this.pull !== null && this.wireEmpty?.() !== true;
+    const sends = this.linkUp && this.txSlots > 0 && this.txPending > 0;
+    return !wire && !sends && this.fifo.length === 0;
+  }
+
   tick(): void {
     if (!this.enabled) {
       return;
@@ -181,21 +206,7 @@ export class Nic implements Device {
   /** DMA a segment into the next slot of the receive ring and tell the kernel. */
   private receive(seg: nicTypes.NicSegment): void {
     const at = this.rxBase + (this.rxHead % this.rxSlots) * NIC_RX_SLOT_BYTES;
-    const w = (i: number, v: number): void => {
-      this.view32.setUint32(at + 4 * i, v >>> 0, true);
-    };
-    const n = Math.min(seg.words.length, NIC_SEG_WORDS);
-    w(NicRx.KEY, seg.key);
-    w(NicRx.SEQ, seg.seq);
-    w(NicRx.COUNT, seg.count);
-    w(NicRx.NWORDS, n);
-    w(NicRx.TOTAL, seg.total);
-    w(NicRx.FLAGS, seg.flags);
-    w(NicRx.LIMIT, seg.limit);
-    for (let i = 0; i < NIC_SEG_WORDS; i++) {
-      w(NIC_RX_HEAD_WORDS + i, i < n ? (seg.words[i] ?? 0) : 0);
-    }
-    this.dmaWords += NIC_RX_HEAD_WORDS + NIC_SEG_WORDS;
+    this.dmaWords += putSegment(this.view32, at, seg);
     this.rxHead = (this.rxHead + 1) >>> 0;
     this.statRx++;
     if (this.ctrl & NicCtrl.RxIrq) {
@@ -206,17 +217,12 @@ export class Nic implements Device {
   /** DMA the next ready packet out of the transmit ring, hand it to the wire and write the slot's status back. */
   private transmit(): void {
     const at = this.txBase + (this.txHead % this.txSlots) * NIC_TX_SLOT_BYTES;
-    const r = (i: number): number => this.view32.getUint32(at + 4 * i, true);
-    if (r(NicTxSlot.STATUS) !== NicTx.Ready) {
+    const packet = takePacket(this.view32, at);
+    if (packet === null) {
       return; // the doorbell rang before the slot was whole: the kernel's bug, the NIC waits
     }
-    const n = Math.min(r(NicTxSlot.NWORDS), PCH_RESULT_WORDS);
-    const words = new Uint32Array(n);
-    for (let i = 0; i < n; i++) {
-      words[i] = r(NIC_TX_HEAD_WORDS + i);
-    }
-    this.dmaWords += NIC_TX_HEAD_WORDS + n;
-    this.onTransmit?.({ key: r(NicTxSlot.KEY), words, arg: r(NicTxSlot.ARG) });
+    this.dmaWords += NIC_TX_HEAD_WORDS + packet.words.length;
+    this.onTransmit?.(packet);
     this.view32.setUint32(at + 4 * NicTxSlot.STATUS, NicTx.Done, true);
     this.txHead = (this.txHead + 1) >>> 0;
     this.statTx++;
@@ -240,34 +246,14 @@ export class Nic implements Device {
     );
   }
 
-  private word(reg: number): number {
-    const words: Record<number, () => number> = {
-      [NIC_REG.STATUS]: () => this.status(),
-      [NIC_REG.CTRL]: () => this.ctrl,
-      [NIC_REG.RX_BASE]: () => this.rxBase,
-      [NIC_REG.RX_SLOTS]: () => this.rxSlots,
-      [NIC_REG.RX_HEAD]: () => this.rxHead,
-      [NIC_REG.RX_TAIL]: () => this.rxTail,
-      [NIC_REG.TX_BASE]: () => this.txBase,
-      [NIC_REG.TX_SLOTS]: () => this.txSlots,
-      [NIC_REG.TX_HEAD]: () => this.txHead,
-      [NIC_REG.TX_TAIL]: () => this.txTail,
-      [NIC_REG.STAT_RX]: () => this.statRx,
-      [NIC_REG.STAT_DROP]: () => this.statDrop,
-      [NIC_REG.STAT_TX]: () => this.statTx,
-      [NIC_REG.STAT_IRQ]: () => this.statIrq,
-    };
-    return words[reg]?.() ?? 0;
-  }
-
   read(addr: number): number {
-    return (this.word(addr & ~3) >>> (8 * (addr & 3))) & 0xff;
+    return ((this.words[addr & ~3]?.() ?? 0) >>> (8 * (addr & 3))) & 0xff;
   }
 
   write(addr: number, val: number): void {
     const reg = addr & ~3,
       k = addr & 3;
-    const cur = this.partial.get(reg) ?? (reg === NIC_REG.STATUS ? 0 : this.word(reg));
+    const cur = this.partial.get(reg) ?? (reg === NIC_REG.STATUS ? 0 : (this.words[reg]?.() ?? 0));
     const next = ((cur & ~(0xff << (8 * k))) | ((val & 0xff) << (8 * k))) >>> 0;
     if (k !== 3) {
       this.partial.set(reg, next);

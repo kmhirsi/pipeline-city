@@ -1,14 +1,13 @@
 // A device in its units of a rack (docs/render/rack.md): its place on the posts, and for a server the slides that carry it out.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
-import { deviceOf } from './devices';
-import type * as deviceTypes from './devices';
 import { setFar } from './farshape';
+import { GEAR_UNITS } from './gearlist';
 import type * as gearTypes from './gearlist';
-import { holdDevice } from './hold';
+import { holdBox, holdDevice } from './hold';
 import { block, mirrored, settled } from './kit';
 import type * as kitTypes from './kit';
-import { RACK, SERVER, mm, unitY } from './plan';
+import { EARS, RACK, SERVER, UNIT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
 import { Server } from './server';
 
@@ -16,11 +15,8 @@ export interface Seat {
   gear: gearTypes.Gear;
   /** In the rack, at the device's ears: its lowest unit's foot, the posts' face. */
   root: Group;
-  device: deviceTypes.Device;
-  chassis: planTypes.Chassis;
-  /** A server, and its slides' middle halves: they come out half its way. */
-  server?: Server;
-  mid?: Group;
+  /** A server, its chassis, and its slides' middle halves: they come out half its way. */
+  served: { server: Server; mid: Group; chassis: planTypes.Chassis } | null;
   /** The unseen box that answers the pointer for it; out of the way while a server is open. */
   hold: threeTypes.Object3D;
 }
@@ -44,37 +40,36 @@ function slides(g: Group, rail: number, L: kitTypes.Looks): Group {
   return mid;
 }
 
-/** A server on its slides. */
-function served(
-  gear: gearTypes.Gear,
-  plan: planTypes.RackPlan,
-  L: kitTypes.Looks,
-): Omit<Seat, 'root' | 'gear' | 'hold'> {
+/** What a device without rails takes of its units: how far it reaches behind the posts' face and out of it (mm). */
+const DEEP: Readonly<Record<Exclude<gearTypes.GearKind, 'server'>, readonly [number, number]>> = {
+  patch: [-60, 14],
+  switch: [-240, 14],
+  battery: [-376, 14],
+  blank: [-5, 5],
+};
+
+/** A server of the list on its slides, at its units, with its shapes from afar on it (`farShape`). */
+function served(gear: gearTypes.Gear, plan: planTypes.RackPlan, L: kitTypes.Looks): Seat {
   const chassis = gear.chassis ?? plan.chassis,
     server = new Server(L, chassis),
     root = new Group();
   root.add(server.root);
   const mid = slides(root, plan.rail, L);
-  return {
-    device: {
-      root,
-      run: (t, on) => {
-        server.run(t, on);
-      },
-    },
-    chassis,
-    server,
-    mid,
-  };
+  setFar(root);
+  const hold = holdDevice(root, server.root);
+  root.position.set(0, mm(unitY(gear.unit) + 0.8), mm(plan.rail));
+  return { gear, root, hold, served: { server, mid, chassis } };
 }
 
-/** The device of the list, at its units. Its shapes from afar are on it (`farShape`). */
+/** The place of a device of the list: a server is built here, all else is the gear's (`gear/gear.ts`) and has only the box that answers for it. */
 export function stand(gear: gearTypes.Gear, plan: planTypes.RackPlan, L: kitTypes.Looks): Seat {
-  const made =
-      gear.kind === 'server' ? served(gear, plan, L) : { device: deviceOf(gear.kind, L), chassis: plan.chassis },
-    { root } = made.device;
-  setFar(root);
-  const hold = holdDevice(root, made.server?.root ?? root);
-  root.position.set(0, mm(unitY(gear.unit) + (gear.kind === 'server' ? 0.8 : 0.4)), mm(plan.rail));
-  return { ...made, gear, root, hold };
+  if (gear.kind === 'server') {
+    return served(gear, plan, L);
+  }
+  const root = new Group(),
+    half = EARS.w / 2,
+    hold = holdBox({ x: [-half, half], y: [0, GEAR_UNITS[gear.kind] * UNIT - 0.8], z: DEEP[gear.kind] });
+  root.add(hold);
+  root.position.set(0, mm(unitY(gear.unit) + 0.4), mm(plan.rail));
+  return { gear, root, hold, served: null };
 }

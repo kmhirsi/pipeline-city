@@ -6,6 +6,7 @@ import { mat } from '@/core/render/three/materials';
 import { isMesh } from '@/core/render/three/nodes';
 import { seeThrough, unseen } from '@/core/render/three/pick';
 import { block } from './kit';
+import type * as kitTypes from './kit';
 import { MM } from '../pcbkit3d';
 import { RACK, rackHeight } from './plan';
 import type * as planTypes from './plan';
@@ -14,8 +15,15 @@ const clear = (): threeTypes.Material => mat(0x00_00_00, { transparent: true, op
 
 const inMm = (a: number, b: number) => [a / MM, b / MM] as const;
 
+/** An unseen box (mm) that answers the pointer. */
+export function holdBox(box: kitTypes.Block): threeTypes.Object3D {
+  const hold = unseen(block(box, clear()));
+  hold.name = 'hold';
+  return hold;
+}
+
 /** No ray meets the meshes under `root` any more. */
-function raysPass(root: threeTypes.Object3D): void {
+export function raysPass(root: threeTypes.Object3D): void {
   root.traverse((o) => {
     if (isMesh(o)) {
       seeThrough(o);
@@ -29,8 +37,7 @@ export function holdDevice(root: threeTypes.Object3D, into: threeTypes.Object3D)
   const { min, max } = new Box3().setFromObject(into),
     box = { x: inMm(min.x, max.x), y: inMm(min.y, max.y), z: inMm(min.z, max.z) };
   raysPass(root);
-  const hold = unseen(block(box, clear()));
-  hold.name = 'hold';
+  const hold = holdBox(box);
   into.add(hold);
   return hold;
 }
@@ -45,9 +52,7 @@ export function holdFrame(
     y = [0, rackHeight(units)] as const;
   for (const x of [[-half, -half + RACK.flange] as const, [half - RACK.flange, half] as const]) {
     for (const z of [[0, RACK.web] as const, [rail - RACK.web, rail] as const]) {
-      const post = unseen(block({ x, y, z }, clear()));
-      post.name = 'hold';
-      frame.add(post);
+      frame.add(holdBox({ x, y, z }));
     }
   }
 }

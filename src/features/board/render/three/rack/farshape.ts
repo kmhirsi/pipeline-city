@@ -12,6 +12,8 @@ const FINE = 12;
 /** It fills a box when it is a sheet (its least side under `THIN` of its next), or its faces have at least `FULL` of the box's. */
 const THIN = 0.2,
   FULL = 0.55;
+/** A fine body under this size (corner to corner: 20 mm) is a box whatever its shape: a port of the server's rear is a dozen pixels at most from there. */
+const TINY = 460;
 
 /** One body of a geometry: its first corners, three a triangle, and its box. */
 interface Body {
@@ -75,7 +77,7 @@ function boxy({ box, area, tris }: Body): boolean {
   const size = box.getSize(new Vector3()),
     [least = 0, next = 0] = size.toArray().toSorted((p, q) => p - q),
     faces = 2 * (size.x * size.y + size.y * size.z + size.z * size.x);
-  return tris.length > FINE && (least < THIN * next || area > FULL * faces);
+  return tris.length > FINE && (size.length() < TINY || least < THIN * next || area > FULL * faces);
 }
 
 /** The corners of a box's 12 triangles: for each face its way out, and its four corners by the box's ends (0 the least, 1 the greatest). */

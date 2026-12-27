@@ -1,6 +1,7 @@
 // Dev only: the server rack in the preview (`?preview=rack|open|server|inside|rear` in the page's address: the Gallery and the shop's 3D view show it for every
 // part). The game has no rack yet, so no list names it (docs/render/rack.md).
 import type { Object3D } from 'three';
+import { GEAR_VIEWS } from '../rack/gear/preview';
 import { Rack } from '../rack/rack';
 import { centred } from './stand';
 
@@ -28,6 +29,7 @@ function oneServer(lidOff: boolean): Object3D {
 }
 
 const VIEWS: Partial<Record<string, () => Object3D>> = {
+  ...GEAR_VIEWS,
   rack: () => wholeRack(false),
   open: () => wholeRack(true),
   server: () => oneServer(false),

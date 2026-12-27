@@ -35,6 +35,8 @@ The end of the first version of the game: a room with two PCs and one full rack,
 | Server         | 2     | one machine (`MachineKind` `server`)                                                                  |
 | Battery supply | 2     | rides through a trip or a cut bill for some minutes                                                   |
 | Power strips   | 0     | two, upright at the rear (A and B): one on each circuit, so each server can take one supply from each |
+| Power strip    | 1     | the half rack's one strip, at the rear on the battery supply                                          |
+| Cable bar      | 1     | rings that hold the patch leads between the panel and the switch                                      |
 | Blanking panel | 1     | closes an empty unit: with it open, hot air goes back to the front                                    |
 
 ## The server
