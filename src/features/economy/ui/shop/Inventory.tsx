@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { InventorySnap, Snapshot } from '@/worker/game/game';
 import { selected } from '@/app/hover';
 import { dragging, highlight, landing, overInventory } from '@/app/interaction';
+import { nameInView, several } from '@/app/machinesView';
 import * as uiLogic from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { StatCard } from './StatCard';
@@ -152,7 +153,9 @@ function InventoryHead({ s, fitLabel }: { s: Snapshot; fitLabel: string | null }
         Parts <b>{s.inventory.length}</b>
       </h2>
       {fitLabel === null ? <KindChips s={s} /> : <FitChip label={fitLabel} />}
-      <span class="inv-drag">Drag a part onto the board</span>
+      <span class="inv-drag">
+        {several.value ? `Drag a part onto ${nameInView.value}` : 'Drag a part onto the board'}
+      </span>
       <button
         type="button"
         class="k-close close"

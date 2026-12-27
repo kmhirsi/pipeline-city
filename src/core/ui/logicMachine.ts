@@ -1,0 +1,68 @@
+// A machine that is not in view, in plain words. The page has its short account only (`MachineSummary`), not its snapshot: the tag of the machine in
+// view says more (`logicStatus.ts`).
+import type { MachineSummary, MachineWarning } from '../../worker/game/typesFleet';
+import * as words from './logicPlain';
+
+const { plain } = words;
+
+const STOPPED: ReadonlySet<MachineWarning['kind']> = new Set(['post', 'fault']);
+
+const why = (m: MachineSummary): string | null => m.warnings.find((w) => STOPPED.has(w.kind))?.text ?? null;
+
+const noPower = (m: MachineSummary): boolean => m.warnings.some((w) => w.kind === 'power');
+
+const running = (): words.Plain => plain('Running', 'ok', null);
+
+/** The word of each phase; `Plain.ring` stays empty where the short account does not say how far it has come. */
+const PHASE_WORD: Record<MachineSummary['phase'], (m: MachineSummary) => words.Plain> = {
+  off: (m) => (noPower(m) ? plain('No power', 'bad', 0) : plain('Off', 'idle', 0)),
+  posting: () => plain('Starting', 'busy', null),
+  mounting: () => plain('Checking the drives', 'busy', null),
+  'booting-os': () => plain('Starting the OS', 'busy', null),
+  'waiting-for-key': () => plain('Waiting for a key', 'warn'),
+  'idle-os': () => plain('Waiting for a job', 'warn'),
+  'done-remove-key': () => plain('Remove the key', 'warn'),
+  halted: () => plain('Stopped', 'warn'),
+  error: (m) => plain(words.asWord(why(m)), 'bad'),
+  loading: running,
+  running,
+  writing: running,
+  ingesting: running,
+  'running-os': running,
+  flashing: running,
+};
+
+export const machineWord = (m: MachineSummary): words.Plain => PHASE_WORD[m.phase](m);
+
+/** What went wrong on a machine since the last look, once. */
+export interface Trouble {
+  machine: number;
+  name: string;
+  warning: MachineWarning;
+}
+
+const keyOf = (id: number, w: MachineWarning): string => `${id}:${w.kind}`;
+
+const NOT_UP: ReadonlySet<MachineSummary['phase']> = new Set(['off', 'posting', 'mounting', 'booting-os']);
+
+/** Heat comes and goes each second, and a machine that is off or starts has no link yet: the plate counts these, no notice. */
+const quiet = (m: MachineSummary, w: MachineWarning): boolean =>
+  w.kind === 'hot' || (w.kind === 'link' && NOT_UP.has(m.phase));
+
+/** The troubles of every machine now, by machine and kind. The quiet ones are left out: such a one speaks once it is a real trouble. */
+export const troubleKeys = (machines: readonly MachineSummary[]): Set<string> =>
+  new Set(machines.flatMap((m) => m.warnings.filter((w) => !quiet(m, w)).map((w) => keyOf(m.id, w))));
+
+/** The troubles that are new since `before`, on the machines that are not in view: the one in view shows its own. */
+export const newTroubles = (
+  before: ReadonlySet<string>,
+  machines: readonly MachineSummary[],
+  inView: number,
+): Trouble[] =>
+  machines
+    .filter((m) => m.id !== inView)
+    .flatMap((m) =>
+      m.warnings
+        .filter((w) => !quiet(m, w) && !before.has(keyOf(m.id, w)))
+        .map((warning) => ({ machine: m.id, name: m.name, warning })),
+    );

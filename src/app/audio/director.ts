@@ -65,7 +65,8 @@ export interface DirectorSnap {
 }
 
 export interface Director {
-  onSnapshot: (s: DirectorSnap) => void;
+  /** `machine`: the id of the machine in view (absent: the first one). */
+  onSnapshot: (s: DirectorSnap, machine?: number) => void;
   /** The clock, the hold and the crash, each time one of them may have changed. */
   onUi: (u: UiInput) => void;
   /** Something on the screen touches, lets go or turns now (`contacts.ts`): heard in the game and in Build my PC. */
@@ -149,8 +150,8 @@ const notePlayer =
 function inputs(st: directorState.DirectorState): Director & RoomInput {
   const playNotes = notePlayer(st);
   return {
-    onSnapshot(s) {
-      snapshots.onSnapshot(st, s, playNotes);
+    onSnapshot(s, machine = 1) {
+      snapshots.onSnapshot(st, s, { machine, playNotes });
     },
     onScene(next) {
       directorState.enterScene(st, next);

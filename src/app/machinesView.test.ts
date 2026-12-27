@@ -72,6 +72,21 @@ describe('the machine in view', () => {
     expect(view.nameInView.value).toBe('PC 2');
   });
 
+  it('goes round with "next machine", and stays with one machine', () => {
+    shows(1, 1);
+    const before = FakeWorker.last.sent.length;
+    view.nextMachine();
+    expect(FakeWorker.last.sent).toHaveLength(before);
+    shows(1, 2);
+    view.nextMachine();
+    shows(2, 2);
+    view.nextMachine();
+    expect(FakeWorker.last.sent.slice(before)).toStrictEqual([
+      { type: 'focus', machine: 2 },
+      { type: 'focus', machine: 1 },
+    ]);
+  });
+
   it('gets the commands while it shows; the speed is of the whole room', () => {
     shows(2, 2);
     powerButton();

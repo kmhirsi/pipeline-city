@@ -767,6 +767,13 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--c-warn);
 }
 
+/* (it shows the machine that the toast speaks of) */
+#hud .toast > .toast-go {
+  padding: 0.45rem 0.6rem;
+  color: var(--k-cyan);
+  font-weight: 600;
+}
+
 /* stylelint-disable-next-line no-descending-specificity -- the earlier selector is the kit's segment (.k-seg): the two never match one element */
 :is(.notice, .toast) > button {
   flex: none;

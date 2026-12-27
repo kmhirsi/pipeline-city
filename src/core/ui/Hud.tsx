@@ -4,6 +4,7 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
+import { inView } from '../../app/machinesView';
 import { leaving, snapshot, starting } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
@@ -249,7 +250,7 @@ export function Hud(): JSX.Element {
       <LoadConfirm />
       <Controls />
       {leaving.value && <Starting text="Saving…" />}
-      <OsModal />
+      <OsModal key={inView.value} />
       <AlmanacPanel />
       <LogPanel />
       <CrashPanel />

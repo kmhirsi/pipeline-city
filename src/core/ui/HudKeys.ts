@@ -1,8 +1,9 @@
-// The HUD's keys: Space (pause), Esc (menu), ? (controls) and 1 to 5 (the dock). The components show nothing.
+// The HUD's keys: Space (pause), Esc (menu), ? (controls), 1 to 5 (the dock) and M (the next machine). The components show nothing.
 
 import { useEffect } from 'preact/hooks';
 import { selected } from '../../app/hover';
 import { dragging } from '../../app/interaction';
+import { nextMachine } from '../../app/machinesView';
 import { togglePause } from '../../app/store';
 import { closeControls, controlsOpen, gameMenuOpen, holdActive } from './state';
 
@@ -100,14 +101,23 @@ export function MenuKeys(): null {
 const COVERED =
   '.modal-back:not(.k-win-back), .held:not([data-at="dock"]), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
 
-/** The digits 1 to 5 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac): each button carries its digit in `data-key`. */
+/**
+ * The digits 1 to 5 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac): each button carries its digit in `data-key`. M shows the next
+ * machine; it waits while the player holds a part.
+ */
 export function DockKeys(): null {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || typing(e)) {
         return;
       }
-      if (!/^[1-5]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
+      if (!/^[1-5Mm]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
+        return;
+      }
+      if (e.key.toLowerCase() === 'm') {
+        if (!dragging.peek()) {
+          nextMachine();
+        }
         return;
       }
       const button = document.querySelector<HTMLElement>(`.dockbar [data-key="${e.key}"]`);
