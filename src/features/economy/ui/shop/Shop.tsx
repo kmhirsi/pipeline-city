@@ -38,7 +38,9 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const sections = kind ? all.filter((x) => x.kind === kind) : all;
   const flat = sections.flatMap((x) => x.items.map((i) => i.specId));
   const shown = picked !== null && flat.includes(picked) ? picked : (flat[0] ?? null);
-  useShopKeys({ open, view3d, shown, flat, setView3d, setPicked });
+  // (a thing with no 3D view has none to close: Esc closes the shop at once)
+  const inView = view3d && shown !== null && shopData.hasModel(kindOf(shown, s));
+  useShopKeys({ open, view3d: inView, shown, flat, setView3d, setPicked });
   if (!open) {
     return null;
   }

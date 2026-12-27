@@ -1451,8 +1451,9 @@ button.buy {
   }
 }
 
-/* While the picker popup is open it is the thing to read: the tutorial box and pointer step aside. */
-#hud:has(.picker) .tut:not(.held-card) {
+/* A card and an open panel never lie on each other: while the picker popup or a centre window (the shop, the jobs, the laptop) is open it is the thing
+   to read. The tutorial box and pointer step aside and come back when it shuts; the button to press in the window keeps its pulse. */
+#hud:has(.picker, .k-win-back) .tut:not(.held-card) {
   opacity: 0;
   pointer-events: none;
 }
@@ -1651,7 +1652,7 @@ button.buy {
   pointer-events: none !important;
   overflow: visible;
 } /* (a paused game shows its menu alone: the card would ghost through the scrim) */
-#hud:has(.picker) > .pointer {
+#hud:has(.picker, .k-win-back) > .pointer {
   opacity: 0 !important;
 }
 
