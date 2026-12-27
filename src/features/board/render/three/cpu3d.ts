@@ -7,6 +7,7 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry } from 'three';
 import type * as threeTypes from 'three';
 import { drawLockup } from '@/core/render/brands';
+import type * as brandsTypes from '@/core/render/brands';
 import { dieShow } from '@/core/render/lod/lod';
 import type { Theme } from '@/core/render/theme';
 import { fadeTree } from '@/core/render/three/artlod';
@@ -19,9 +20,10 @@ import { DIE, PKG } from '../layout/layout';
 import { cpuArt, cpuCaps } from '../devices';
 import { LV_PART } from './artset3d';
 import type * as artset3dTypes from './artset3d';
-import { brushed, outlinePts, shapeOf, slab, tex, tiled } from './casekit3d';
+import { outlinePts, shapeOf, slab, tex } from './casekit3d';
+import { lidInk, lidLook } from './cpulook';
+import type * as cpulookTypes from './cpulook';
 import { LIVE_Z, dieArt, silicon } from './die3d';
-import { BRAND_PARTS } from '@/features/board/sim/brandSpecs';
 
 /** The package's depths off the board: the substrate's top, the die's top, the lid's flange and its top (the cooler's plate rests there, cooler3d.ts). */
 export const CPU_Z = {
@@ -74,8 +76,8 @@ function matrixOn(at: { i: number; j: number; n: number }, r: number): boolean {
   return i === n - 1 ? j % 2 === 1 : (r >>> 16) % 2 === 0;
 }
 
-/** Who etches its name on the lid (MOCK, docs/BRAND_CHOICE.md: a made-up part wears its own maker). */
-const makerOf = (id: string) => BRAND_PARTS.find((p) => p.spec.id === id)?.maker ?? 'axiom';
+/** Who etches its name on the lid. */
+const makerOf = (spec: CpuSpec): brandsTypes.BrandId => spec.maker ?? 'axiom';
 
 /**
  * The lid's laser etching for a `w` x `h` face: the maker, the model, its cores and threads, a lot line and a matrix code, and the pin 1 mark at
@@ -86,13 +88,13 @@ function etching(spec: CpuSpec, w: number, h: number): threeTypes.Texture | null
     H = Math.round((W * h) / w);
   return tex(`cpu-etch-${spec.id}-${W}x${H}`, W, H, (c) => {
     c.clearRect(0, 0, W, H);
-    const ink = 'rgba(38,42,50,0.78)',
+    const ink = lidInk(spec),
       m = W * 0.07,
       [name = ''] = spec.name.split(' ('),
       model = name.toUpperCase(),
       cores = spec.cores ?? 1,
       n = hash(spec.id);
-    drawLockup(c, makerOf(spec.id), { x: m, y: m + W * 0.05, h: W * 0.1, ink, acc: null });
+    drawLockup(c, makerOf(spec), { x: m, y: m + W * 0.05, h: W * 0.1, ink, acc: null });
     c.fillStyle = ink;
     c.textBaseline = 'alphabetic';
     c.font = `600 ${Math.round(W * 0.062)}px sans-serif`;
@@ -157,20 +159,41 @@ function capacitors(g: Group): void {
   );
 }
 
-/** The lid: satin nickel, a black bead of sealant where it meets the substrate; plain and flat, or a flange under a plateau. */
-function spreader(lid: Group, spec: CpuSpec): MeshStandardMaterial {
-  const nickel = mat(0xb9_ba_bf, { metalness: 0.78, roughness: 0.36, map: tiled(brushed(), 1, 1) }),
-    rim = grow(DIE, 26);
+/** The four small blocks beside the plateau of a chip with four small cores, two at its north edge and two at its south. */
+function studs(lid: Group, rim: geometryTypes.RectLike, m: MeshStandardMaterial): void {
+  const w = rim.w * 0.36,
+    h = 92;
+  for (const x of [rim.x + 46, rim.x + rim.w - 46 - w]) {
+    for (const y of [rim.y + 26, rim.y + rim.h - 26 - h]) {
+      lid.add(softBox({ x, y, w, h }, CPU_Z.flange - 2, CPU_Z.top, m, 14));
+    }
+  }
+}
+
+/** The face of the lid that carries the etching: its rectangle by the lid's form. */
+function plateau(form: cpulookTypes.LidLook['form'], rim: geometryTypes.RectLike): geometryTypes.RectLike {
+  if (form === 'studded') {
+    return { ...grow(DIE, -24), y: rim.y + 150, h: rim.h - 300 };
+  }
+  return { flat: grow(rim, -20), stepped: grow(DIE, -24), tall: grow(DIE, -58) }[form];
+}
+
+/** The lid (`cpulook.ts`), a black bead of sealant where it meets the substrate. Returns its metals (`PartSkin`). */
+function spreader(lid: Group, spec: CpuSpec): MeshStandardMaterial[] {
+  const look = lidLook(spec),
+    rim = grow(DIE, 26),
+    top = plateau(look.form, rim);
   const bead = shapeOf(outlinePts(grow(rim, 3), 32));
   lid.add(slab(bead, CPU_Z.sub, CPU_Z.sub + 5, mat(0x05_06_08, { roughness: 0.7 })));
-  const plain = spec.tier <= 1,
-    top = plain ? grow(rim, -20) : grow(DIE, -24);
-  if (plain) {
-    lid.add(softBox(rim, CPU_Z.sub + 2, CPU_Z.top, nickel, 22));
+  if (look.form === 'flat') {
+    lid.add(softBox(rim, CPU_Z.sub + 2, CPU_Z.top, look.top, 22));
   } else {
     const flange = shapeOf(outlinePts(rim, 30));
-    lid.add(slab(flange, CPU_Z.sub + 2, CPU_Z.flange, nickel, 5));
-    lid.add(softBox(top, CPU_Z.flange - 2, CPU_Z.top, nickel, 18));
+    lid.add(slab(flange, CPU_Z.sub + 2, CPU_Z.flange, look.flange, 5));
+    lid.add(softBox(top, CPU_Z.flange - 2, CPU_Z.top, look.top, 18));
+  }
+  if (look.form === 'studded') {
+    studs(lid, rim, look.top);
   }
   const etch = etching(spec, top.w - 60, top.h - 60);
   if (etch) {
@@ -189,7 +212,7 @@ function spreader(lid: Group, spec: CpuSpec): MeshStandardMaterial {
     e.position.set(top.x + top.w / 2, -(top.y + top.h / 2), CPU_Z.top + 0.5);
     lid.add(e);
   }
-  return nickel;
+  return [...new Set([look.top, look.flange])];
 }
 
 /** The processor `spec`, its faces from `art`. */
@@ -204,7 +227,7 @@ export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cp
   art.surface(g, packageArt.bake, PKG, CPU_Z.sub, LV_PART);
   capacitors(g);
   const face = silicon(g, { art, bake: dieArt(art, T, spec).bake }, [CPU_Z.sub, CPU_Z.die]).root;
-  const nickel = spreader(lid, spec);
+  const metals = spreader(lid, spec);
   g.add(lid);
   const centre = new Object3D();
   centre.position.set(DIE.x + DIE.w / 2, -(DIE.y + DIE.h / 2), CPU_Z.top);
@@ -212,7 +235,7 @@ export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cp
   return {
     root: g,
     lid,
-    skin: [nickel],
+    skin: metals,
     centre,
     die: { root: face, z: LIVE_Z },
     lod: (zoom) => {

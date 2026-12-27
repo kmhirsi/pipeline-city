@@ -8,7 +8,12 @@ export const STAT_HELP: Record<string, string> = {
   memory: 'Memory the OS needs fitted before it will run. Lower is easier to meet.',
   disk: 'Drive space the OS takes up when installed. Lower leaves more room for jobs.',
   speed:
-    'How much work the processor gets done each second (clock speed times how clever its design is). Higher finishes jobs sooner.',
+    'How quickly the processor finishes one job (clock speed times how clever its design is). Higher brings each job back sooner.',
+  allcores:
+    'The work of all its cores together, when enough jobs wait to keep them busy. Higher finishes a long line of jobs sooner.',
+  cores: 'Each core works on a job of its own. More cores means more jobs at the same time, not a quicker job.',
+  threads:
+    'How many parts of one large calculation it can take at the same time. A second thread on a core works only while the first one waits, so it adds little to other jobs.',
   power: 'Electricity it draws while working. Lower is better: it costs less and leaves room on the power supply.',
   size: 'How much it can hold. More lets bigger jobs fit.',
   airflow:

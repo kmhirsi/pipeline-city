@@ -69,6 +69,7 @@ const LOOK: Record<string, GpuLook> = {
     rim: true,
     lips: true,
   },
+  'gpu-wing': { ...ENTRY, shroud: 0x8a_8d_92, back: 0x3a_3d_44, backMetal: true },
   // (a server's cards: no bezels, no fans; `passivecard3d.ts` takes the shroud and the pipes)
   'gpu-server-1': { ...ENTRY, shroud: 0x2a_2d_32, back: 0x2a_2f_37, backMetal: true },
   'gpu-server-2': { ...ENTRY, shroud: 0xa3_a8_b1, back: 0x4e_53_60, backMetal: true, pipe: 0xc3_ca_d2 },

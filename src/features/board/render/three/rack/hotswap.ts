@@ -19,7 +19,7 @@ import { BAY_X } from './serverplan';
 import { ServerLights } from './serverlights';
 import { supply } from './supply';
 import { supplySpot, supplyTail } from './supplytail';
-import { isFastDrive } from './tiers';
+import { caddyTone } from './tiers';
 import type * as tiersTypes from './tiers';
 
 const PAIR = [0, 1] as const;
@@ -53,7 +53,7 @@ export class HotSwap {
       parts?: tiersTypes.ServerParts | undefined;
     },
   ) {
-    this.faces = new Faces(L, o.parts?.drive?.map(isFastDrive));
+    this.faces = new Faces(L, o.parts?.drive?.map(caddyTone));
     this.back = bankBack(L);
     this.tails = PAIR.map((k) => {
       const tail = settled(supplyTail(L, o.parts?.psu?.[k]));

@@ -2,6 +2,7 @@ import * as airsource from '@/core/render/airsource';
 import { getSpec } from '@/features/board/sim/specs';
 import { coolerFanAt, STOCK_VANES_R, towerFanRect } from '@/features/board/render/cooler';
 import { COOLER, REAR_FAN } from '@/features/board/render/layout/layout';
+import { isTower } from '@/features/board/render/layout/towers';
 
 /**
  * The processor: a heat zone, and the cooler's fan (live.ts's `cooler`) when a cooler is fitted. The stock cooler's is round, seen face on: it blows down
@@ -24,7 +25,7 @@ export const cpuAir: airsource.AirSource = {
         ) {
           return [];
         }
-        if (visual === 'cooler-tower') {
+        if (isTower(visual)) {
           const slab = towerFanRect(),
             y = slab.y + slab.h / 2,
             exit = REAR_FAN.x - 700,

@@ -6,7 +6,7 @@ import { getOsSpec } from '@/features/os/sim/specs';
 import { PartArt } from './PartArt';
 import { Compare } from './PickerCompare';
 import { compareRows, kindOf } from './picker';
-import { MakerOfPart } from './brandmock/MakerMark';
+import { MakerOfPart } from './choice/MakerMark';
 import { currentSpecFor, hasModel, kindIcon, kindLabel, tierOfSpec } from './shopdata';
 
 const shortName = (name: string): string => {

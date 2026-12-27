@@ -48,7 +48,16 @@ export const wearsOut = (d: InstalledDevice): boolean => CHANCES[deviceSpec(d).k
 /** It starts to fail, or it failed from wear. */
 export const isWorn = (d: Pick<InstalledDevice, 'worn'>): boolean => d.worn !== undefined;
 
-/** The wait is over: which of these parts is the next one (none: undefined), and the clock from here on. The kind comes first, so more drives do not mean more events. */
+/** Does a part that lasts longer (`life`) let this event pass? One of 4 in place of 4 of 4 hits a part that lasts 4 times as long. (Any other part draws no number.) */
+const passes = (d: InstalledDevice | undefined, rng: Prng): boolean => {
+  const life = d === undefined ? 1 : (deviceSpec(d).life ?? 1);
+  return life > 1 && rng.next() * life >= 1;
+};
+
+/**
+ * The wait is over: which of these parts is the next one, and the clock from here on. None: there is no such part, or the event passed by one that lasts longer. The kind
+ * comes first, so more drives do not mean more events.
+ */
 export function nextWorn(
   clock: WearClock,
   parts: readonly InstalledDevice[],
@@ -60,7 +69,8 @@ export function nextWorn(
   let at = rng.next() * all;
   const kind = kinds.find((k) => (at -= CHANCES[k] ?? 0) < 0),
     same = parts.filter((d) => deviceSpec(d).kind === kind),
-    part = same[Math.floor(rng.next() * same.length)];
+    hit = same[Math.floor(rng.next() * same.length)],
+    part = passes(hit, rng) ? undefined : hit;
   return { part, clock: { left: wait(rng), rng: rng.getState() } };
 }
 

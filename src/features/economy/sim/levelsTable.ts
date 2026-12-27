@@ -75,7 +75,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 1.7,
     payMul: 1.69,
     mix: { cli: 27, maths: 10, scan: 23, db: 22, web: 18 },
-    unlocks: ['cooler2', 'rad1', 'isp2', 'case2', 'board2', 'psu2'],
+    unlocks: ['cooler2', 'rad1', 'cooler2k', 'isp2', 'case2', 'board2', 'psu2'],
   },
   {
     level: 7,
@@ -120,7 +120,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 2.84,
     mix: { cli: 14, maths: 6, scan: 14, db: 16, web: 22, secure: 14, gpu: 14 },
-    unlocks: ['cpu4', 'rad3', 'router3', 'nic2', 'cpu3f', 'cpu3m', 'ram4', 'cpu3t'],
+    unlocks: ['cpu4', 'rad3', 'router3', 'nic2', 'cpu3f', 'cpu3m', 'ram4', 'cpu3t', 'cpu4h'],
   },
   {
     level: 12,
@@ -138,7 +138,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.5,
     mix: { cli: 11, maths: 5, scan: 11, db: 14, web: 21, secure: 12, gpu: 13, npu: 13 },
-    unlocks: ['tpm2', 'os3', 'cpu4f', 'cpu4m', 'ram5'],
+    unlocks: ['tpm2', 'os3', 'cpu4f', 'cpu4m', 'cpu3z', 'ram5'],
   },
   {
     level: 14,
@@ -170,7 +170,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 8, maths: 4, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
-    unlocks: ['psu4', 'cpu4w', 'cpus2', 'psus2', 'heats2', 'fan80h', 'rams1', 'hdds1', 'ssds1'],
+    unlocks: ['psu4', 'cpu4w', 'cpus2', 'psus2', 'heats2', 'fan80h', 'rams1', 'hdds1', 'ssds1', 'ssds2k', 'gpu2z'],
   },
   {
     level: 16,

@@ -2,6 +2,7 @@
 // A server's drive in its caddy (docs/render/rack.md "Inside a server"). The drive is the PC's 2.5 inch drive on its side (`drive3d.ts`). New: the sled, its vented
 // face, the lever whose cam draws the plugs apart. The sixteen faces of a server that nobody touches are copies of one face (`faces`): two draws or so in all.
 import { Group, Matrix4 } from 'three';
+import type * as threeTypes from 'three';
 import { mat } from '@/core/render/three/materials';
 import { decal, perfMat } from '../casekit3d';
 import { sataDriveModel } from '../drive3d';
@@ -16,7 +17,8 @@ import { partOf } from './moving';
 import type * as movingTypes from './moving';
 import { BAYS, EARS, mm } from './plan';
 import { BAY_X } from './serverplan';
-import { driveForm, isFastDrive } from './tiers';
+import { caddyTone, driveForm, isFastDrive } from './tiers';
+import type * as tiersTypes from './tiers';
 
 /** The face's front, the lever's, its tab's (mm before the ears' back). */
 const Z = { plate: EARS.t, face: 4.6, lever: 8.2, tab: 9.6 } as const;
@@ -42,12 +44,18 @@ function caddyFace(L: kitTypes.Looks): Group {
   return g;
 }
 
-/** The lever on its pin (the group's origin), up along the face: its bar with a rib, the tab that lets it go (orange on a `fast` drive's), the cam behind its foot. */
-function caddyLever(L: kitTypes.Looks, fast: boolean): { lever: Group; tab: Group } {
+/** The paint of a lever's tab. */
+const TAB: Record<Exclude<tiersTypes.CaddyTone, 'plain'>, () => threeTypes.MeshStandardMaterial> = {
+  fast: () => mat(0xb4_4f_14, { roughness: 0.5 }),
+  gold: () => mat(0xd4_af_5f, { metalness: 0.7, roughness: 0.35 }),
+};
+
+/** The lever on its pin (the group's origin), up along the face: its bar with a rib, the tab that lets it go, in its `tone`, the cam behind its foot. */
+function caddyLever(L: kitTypes.Looks, tone: tiersTypes.CaddyTone): { lever: Group; tab: Group } {
   const lever = new Group(),
     bar = new Group(),
     tab = new Group(),
-    touch = fast ? mat(0xb4_4f_14, { roughness: 0.5 }) : L.touch,
+    touch = tone === 'plain' ? L.touch : TAB[tone](),
     w = HALF - 1.9;
   bar.add(
     block({ x: [-w, w], y: [-LEVER.foot + 1, LEVER.head - 9.4], z: [0.4, Z.lever - Z.face] }, L.satin, 0.9),
@@ -103,6 +111,10 @@ function sled(L: kitTypes.Looks, { near, visual }: CaddyIn): Group {
   turned.rotation.z = -Math.PI / 2;
   turned.position.set(-mm(3.5), mm(BAYS.y0 + 72.4), mm(BACKPLANE_Z + 3.6));
   turned.add(drive);
+  if (caddyTone(visual) === 'gold') {
+    const [z0, z1] = [BACKPLANE_Z + 14, -4];
+    g.add(block({ x: [HALF - 1.9, HALF - 1.5], y: [BAYS.y1 - 1.5, BAYS.y1 - 0.7], z: [z0, z1] }, TAB.gold()));
+  }
   if (isFastDrive(visual)) {
     tray(g, L);
   }
@@ -114,7 +126,7 @@ function sled(L: kitTypes.Looks, { near, visual }: CaddyIn): Group {
 export function caddy(k: number, L: kitTypes.Looks, drive: CaddyIn = {}): movingTypes.Part {
   const root = new Group(),
     body = settled(caddyFace(L)),
-    { lever, tab } = caddyLever(L, isFastDrive(drive.visual));
+    { lever, tab } = caddyLever(L, caddyTone(drive.visual));
   root.name = `server caddy ${k}`;
   root.position.x = mm(BAY_X[k] ?? 0);
   root.add(body, lever, drive.near ? sled(L, drive) : settled(sled(L, drive)));
@@ -129,15 +141,15 @@ export function caddy(k: number, L: kitTypes.Looks, drive: CaddyIn = {}): moving
   });
 }
 
-/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives (`fast`, by bay) are a second set. A drive that moves takes its own out. */
+/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies with a tab of another paint (`tones`, by bay) are a set of their own. A drive that moves takes its own out. */
 export class Faces {
   readonly root = new Group();
   private readonly sets: { bays: number[]; copies: Copies }[] = [];
 
-  constructor(L: kitTypes.Looks, fast: readonly boolean[] = []) {
+  constructor(L: kitTypes.Looks, tones: readonly tiersTypes.CaddyTone[] = []) {
     this.root.name = 'server caddy faces';
-    for (const kind of [false, true]) {
-      const bays = [...BAY_X.keys()].filter((k) => (fast[k] ?? false) === kind);
+    for (const kind of ['plain', 'fast', 'gold'] as const) {
+      const bays = [...BAY_X.keys()].filter((k) => (tones[k] ?? 'plain') === kind);
       if (bays.length > 0) {
         const one = caddyFace(L);
         one.add(caddyLever(L, kind).lever);

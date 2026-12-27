@@ -1,6 +1,7 @@
 // How each tier of a server's parts looks (docs/render/rack.md "The tiers"): the part's `visual` key gives its form, by parameters of the models beside this file.
 // A place with no key keeps the model as it was first built. Pure data.
 import { allOfKind } from '@/features/board/sim/specs';
+import type { DriveLook } from '../driveshapes3d';
 
 /** The parts in a server by their `visual` keys, each list by the part's place. */
 export interface ServerParts {
@@ -75,10 +76,22 @@ export const secondBoard = (visual = ''): boolean => visual === 'board-server-2'
 /** Is it a drive with the processor's own lanes: its caddy has an orange tab, and it stands in a thick metal tray with ribs, as it runs hot. */
 export const isFastDrive = (visual = ''): boolean => visual === 'nvme-server';
 
+/** What the tab of a caddy's lever is painted with: the orange of a fast drive, the gold of one that is made to last, else the server's own. */
+export type CaddyTone = 'fast' | 'gold' | 'plain';
+export const caddyTone = (visual = ''): CaddyTone => {
+  if (isFastDrive(visual)) {
+    return 'fast';
+  }
+  return visual === 'ssd-shell' ? 'gold' : 'plain';
+};
+
 /** The drive in a caddy: with platters or not, and what its label says. */
-export const driveForm = (visual = ''): { hdd: boolean; label: { name: string; capacityBytes: number } } => {
+export const driveForm = (visual = ''): { hdd: boolean; label: DriveLook } => {
   const s = allOfKind('storage').find((d) => d.visual === visual);
   return s
-    ? { hdd: visual === 'hdd-server', label: { name: s.name, capacityBytes: s.capacityBytes } }
+    ? {
+        hdd: visual === 'hdd-server',
+        label: { name: s.name, capacityBytes: s.capacityBytes, ...(s.maker && { maker: s.maker }) },
+      }
     : { hdd: false, label: { name: 'Enterprise SSD', capacityBytes: 960e9 } };
 };

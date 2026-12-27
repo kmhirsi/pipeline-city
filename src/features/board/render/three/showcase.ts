@@ -49,7 +49,9 @@ function partShowcase(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTyp
       return ramShowcase(spec, T);
     }
     case 'gpu':
-    case 'npu':
+    case 'npu': {
+      return closed(cardShowcase(spec, T)); // (bare, its board has nothing on the side that the tile shows)
+    }
     case 'nic': {
       return cardShowcase(spec, T);
     }

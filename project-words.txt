@@ -1707,7 +1707,10 @@ kwidle
 menustills
 menuview
 rackears
-brandmock
+allcores
+cpulook
+nopump
+wingcooler
 hanabi
 suzume
 roomshade

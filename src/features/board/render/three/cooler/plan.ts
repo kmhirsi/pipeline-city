@@ -4,6 +4,7 @@ import type { RectLike } from '@/core/render/three/geometry';
 import type { RopeEnd } from '@/core/render/three/rope';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { fanLen } from '../../layout/layout';
+import { isTower } from '../../layout/towers';
 import { fanDepth } from '../fans3d';
 import { L } from './look';
 import type { FanFit } from './types';
@@ -23,7 +24,7 @@ export const STACK = { x: -600, y: -1710, w: 1200, h: 2780 },
 
 /** The room a fan takes on a heatsink's spot (`spot`: its number on the host), or null: the cooler has no such spot. */
 export function coolerFanBox(visual: string, spot: number): { r: RectLike; z0: number; z1: number } | null {
-  if (visual === 'cooler-tower') {
+  if (isTower(visual)) {
     const D = fanDepth(120),
       h = TOWER_FAN;
     return {
@@ -44,7 +45,7 @@ export function coolerFanBox(visual: string, spot: number): { r: RectLike; z0: n
 
 /** Where the CPU fan cable leaves the cooler (`spots`: the fans fitted on it): the stock fan's west side, the west tower fan's bottom edge (the east one's alone), the pump housing's west side. */
 export function coolerFanLead(visual: string, spots: readonly number[] = []): RopeEnd {
-  if (visual === 'cooler-tower') {
+  if (isTower(visual)) {
     const b = coolerFanBox(visual, spots.includes(1) || spots.length === 0 ? 1 : 0);
     if (!b) {
       throw new Error('the tower cooler has a box for every fan spot');
@@ -85,7 +86,7 @@ export function coolerFoot(visual: string): { r: RectLike; round: number } {
   if (visual === 'cooler-liquid') {
     return { r: { x: -820, y: -820, w: 1640, h: 1640 }, round: 320 };
   }
-  if (visual === 'cooler-tower') {
+  if (isTower(visual)) {
     return { r: { x: -1020, y: -960, w: 2040, h: 1920 }, round: 14 };
   }
   const { w } = SHROUD;

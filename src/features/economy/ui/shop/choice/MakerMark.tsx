@@ -1,10 +1,8 @@
-// MOCK (docs/BRAND_CHOICE.md): a maker's lockup or its mark alone, drawn from its brand module.
+// A maker's lockup or its mark alone, drawn from its brand module.
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import * as brands from '@/core/render/brands';
-import { BRAND_MOCK } from '@/features/board/sim/specs';
 import { rem } from '@/core/ui/kit/units';
-
 import { makerOf } from './makers';
 
 /** The picture's scale: sharp at twice the pixels. */
@@ -28,7 +26,7 @@ export function MakerMark({ id, h, word = false }: { id: brands.BrandId; h: numb
   return (
     <canvas
       ref={ref}
-      class="bm-mark"
+      class="ch-mark"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a canvas is the picture
       role="img"
       aria-label={brands.BRANDS[id].word}
@@ -39,6 +37,6 @@ export function MakerMark({ id, h, word = false }: { id: brands.BrandId; h: numb
 
 /** The maker of the part `id`, on its stat card. */
 export function MakerOfPart({ id }: { id: string }): JSX.Element | null {
-  const maker = BRAND_MOCK ? makerOf(id) : null;
-  return maker === null ? null : <MakerMark id={maker} h={20} word />;
+  const maker = makerOf(id);
+  return maker === null ? null : <MakerMark id={maker} h={18} word />;
 }

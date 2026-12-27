@@ -6,6 +6,8 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { dismissLevelUp, levelUp, openMilestones } from '@/core/ui/state';
 import * as levelUi from './levelui';
 import { UnlockChip } from './UnlockChip';
+import { MakerArrives } from '../shop/choice/MakerArrives';
+import { introduce } from '../shop/choice/newcomers';
 
 /** With more new parts than this the card is wider, so that they stand in fewer rows. */
 const MANY = 6;
@@ -40,13 +42,22 @@ function News({ level }: { level: number }) {
   );
 }
 
+/** The next card, if a maker comes with the level: it waits until this one goes. */
+function goOn(up: levelUi.Celebration): void {
+  dismissLevelUp();
+  introduce(up.unlocked.map((u) => u.id));
+}
+
 /**
  * The level-up card: the new level swells in, then what it unlocks pops in one item after the other. Continue has the focus, so Enter, Space
  * and Esc go on.
  */
 function LevelUpCard({ up }: { up: levelUi.Celebration }) {
   const box = useRef<HTMLDivElement>(null);
-  useHeldFocus(box, dismissLevelUp);
+  const next = () => {
+    goOn(up);
+  };
+  useHeldFocus(box, next);
   return (
     <div
       ref={box}
@@ -73,12 +84,12 @@ function LevelUpCard({ up }: { up: levelUi.Celebration }) {
           class="k-btn"
           onClick={() => {
             openMilestones(up.level);
-            dismissLevelUp();
+            next();
           }}
         >
           All levels
         </button>
-        <button type="button" class="k-btn primary" onClick={dismissLevelUp}>
+        <button type="button" class="k-btn primary" onClick={next}>
           Continue
         </button>
       </div>
@@ -93,5 +104,7 @@ export function LevelUpModal(): JSX.Element | null {
     <HeldLayer at="centre">
       <LevelUpCard key={up.level} up={up} />
     </HeldLayer>
-  ) : null;
+  ) : (
+    <MakerArrives />
+  );
 }

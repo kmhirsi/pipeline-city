@@ -18,7 +18,6 @@ export {
   pcieLabel,
 } from './caseBoardSpecs';
 export {
-  BRAND_MOCK,
   DEVICE_SPECS,
   allOfKind,
   basicFan,
@@ -27,6 +26,7 @@ export {
   isServerPart,
   specList,
   specsOfKind,
+  standardOfKind,
 } from './catalog';
 export { SERVER_SPECS, supplyLoss } from './serverSpecs';
 export type {
@@ -42,6 +42,7 @@ export type {
   NicSpec,
   PsuSpec,
   RamSpec,
+  RivalMaker,
   SlotType,
   StorageSpec,
   TpmSpec,

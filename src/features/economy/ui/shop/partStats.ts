@@ -1,14 +1,12 @@
 // Numeric stats of each kind of part, for the picker's before/after bars (`statsOf` in pickerStats.ts).
 
-import { isServerPart } from '@/features/board/sim/catalog';
 import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim/specs';
 import { ECONOMY } from '../../sim/economy';
-import { cpuProfile } from '@/features/cpu/sim/cpuprofile';
 import { helperProfile } from '@/features/helper/sim/profile';
 import { halfLoadEfficiency } from '@/core/ui/logicServerDesc';
 import { nicStats } from '@/features/network/ui/netui';
 import type { GpuConfig } from '@/features/gpu/sim';
-import { must } from './pickerBase';
+import { cpuStats } from './cpuStats';
 import type { Stat } from './pickerTypes';
 
 /** The storage block size (bytes), as in the sim's storage device. */
@@ -62,45 +60,6 @@ const cardMemStat = (memBytes: number | undefined): Stat => ({
   unit: 'K',
   higherIsBetter: true,
 });
-
-/** What sets the processors of a server apart: how many jobs run at once. */
-const coresStat = (spec: SpecOf<'cpu'>): Stat => ({
-  key: 'cores',
-  label: 'Cores',
-  icon: 'cpu',
-  value: spec.cores ?? 1,
-  unit: '',
-  higherIsBetter: true,
-});
-
-/** Measured on the real engine (cpuprofile.ts): speed is the average of the three kinds of work, and each kind is a bar of
- * its own, so the branches of the CPU tree read as what they are good at. */
-function cpuStats(specId: string, spec: SpecOf<'cpu'>): Stat[] {
-  const p = must(cpuProfile(specId), `cpu profile of ${specId}`);
-  return [
-    {
-      key: 'speed',
-      label: 'Speed',
-      icon: 'clock',
-      value: Math.round(((p.compute + p.memory + p.branchy) / 3) * 100) / 100,
-      unit: '',
-      higherIsBetter: true,
-    },
-    ...(isServerPart(spec) ? [coresStat(spec)] : []),
-    { key: 'compute', label: 'Number crunching', icon: 'clock', value: p.compute, unit: '', higherIsBetter: true },
-    { key: 'memory', label: 'Big data', icon: 'memory', value: p.memory, unit: '', higherIsBetter: true },
-    { key: 'branchy', label: 'Branchy code', icon: 'clock', value: p.branchy, unit: '', higherIsBetter: true },
-    {
-      key: 'tlb',
-      label: 'Virtual memory (TLB)',
-      icon: 'memory',
-      value: spec.mmu?.tlb ?? 0,
-      unit: '',
-      higherIsBetter: true,
-    },
-    powerStat(spec),
-  ];
-}
 
 const ramStats = (spec: SpecOf<'ram'>): Stat[] => [
   { key: 'size', label: 'Memory', icon: 'memory', value: spec.sizeBytes / 1024, unit: 'K', higherIsBetter: true },

@@ -1,20 +1,17 @@
+/* oxlint-disable import/max-dependencies -- the catalog joins the list of each kind of part */
 // The device catalog: every part spec in one list, and the lookups over it.
-/* oxlint-disable import/max-dependencies -- the catalog joins every list of parts, and those of the mock */
 
-import { BRAND_PARTS } from './brandSpecs';
 import { CARD_SPECS, DISPLAY_SPECS } from './cardSpecs';
 import { COOLING_SPECS } from './coolingSpecs';
 import { CPU_BRANCH_SPECS } from './cpuBranchSpecs';
 import { CPU_SPECS } from './cpuSpecs';
 import { FAN_SPECS } from './fanSpecs';
 import { HELPER_SPECS } from './helperSpecs';
+import { MAKER_SPECS } from './makerSpecs';
 import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
 import { SERVER_SPECS } from './serverSpecs';
 import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
 import { NIC_SPECS, STORAGE_SPECS } from './storageNicSpecs';
-
-/** The made-up parts of docs/BRAND_CHOICE.md, on the dev server alone and only when it is asked for them. */
-export const BRAND_MOCK = import.meta.env.DEV && import.meta.env['VITE_BRAND_MOCK'] === '1';
 
 export const specList: DeviceSpec[] = [
   ...CPU_SPECS,
@@ -29,13 +26,10 @@ export const specList: DeviceSpec[] = [
   ...HELPER_SPECS,
   ...DISPLAY_SPECS,
   ...SERVER_SPECS,
-  ...(BRAND_MOCK ? BRAND_PARTS.map((p) => p.spec) : []),
+  ...MAKER_SPECS,
 ];
 
-const forServer: ReadonlySet<DeviceSpec> = new Set([
-  ...SERVER_SPECS,
-  ...BRAND_PARTS.map((p) => p.spec).filter((s) => /-s$|-bay$/u.test(s.slot)),
-]);
+const forServer: ReadonlySet<DeviceSpec> = new Set(SERVER_SPECS);
 
 /** A part that only a server takes (its socket and its bays have a form of their own). */
 export const isServerPart = (spec: DeviceSpec): boolean => forServer.has(spec);
@@ -53,6 +47,10 @@ export const allOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: 
 /** The PC parts of one kind ordered by tier (the per-device upgrade ladder); a server's own parts are in `SERVER_SPECS`. */
 export const specsOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>
   allOfKind(kind).filter((s) => !isServerPart(s));
+
+/** The ladder of one kind with the standard line alone: what a machine that the game builds by itself takes. */
+export const standardOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>
+  specsOfKind(kind).filter((s) => s.maker === undefined);
 
 /** The basic fan of a size (the one a migrated save and the starting machine get). */
 export const basicFan = (size: FanSize): FanSpec => {
