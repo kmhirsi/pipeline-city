@@ -36,7 +36,7 @@ export function installRouter(
 ): Result<{ deviceId: string | null; slot: string }> {
   const { item, r, slotId } = opts;
   if (slotId !== undefined && slotId !== 'router') {
-    return { ok: false, reason: `${r.name} goes into the router spot next to the monitor, not "${slotId}"` };
+    return { ok: false, reason: `${r.name} goes on the shelf above the monitor, not "${slotId}"` };
   }
   if (this.routerTier === r.tier) {
     return {
@@ -51,7 +51,7 @@ export function installRouter(
   this.removeItem(item.id);
   this.routerTier = r.tier;
   this.progress.routerInstalled = true;
-  this.note('install', `${r.name} placed next to the monitor`);
+  this.note('install', `${r.name} installed on the shelf above the monitor`);
   return { ok: true, deviceId: null, slot: 'router' };
 }
 

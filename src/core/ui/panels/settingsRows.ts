@@ -67,7 +67,7 @@ const DETAIL: ChoiceInfo[] = [
   { key: 'textures', label: 'Textures', help: 'How sharp the board, the dies and their names are up close.' },
   { key: 'filtering', label: 'Filtering', help: 'Keeps textures sharp at a slant.' },
   { key: 'live', label: 'Live chips', help: 'How often and how sharply the running dies and the lit traces draw.' },
-  { key: 'particles', label: 'Particles', help: 'Smoke off a burnt part, and the airflow lens.' },
+  { key: 'particles', label: 'Particles', help: 'Smoke off a burnt part, and the air in the Airflow overlay.' },
 ];
 
 /** What auto-adjust can take away, by the option's name in the panel. */

@@ -14,7 +14,7 @@ export function LaptopButton({ s }: { s: Snapshot }): JSX.Element | null {
       icon="laptop"
       label="Laptop"
       name="Laptop"
-      title="Laptop: your accounts, your marketing and the market"
+      title="Laptop: your accounts, your marketing, the market and your servers"
       on={laptopOpen.value}
       hud="laptop"
       run={toggleLaptop}

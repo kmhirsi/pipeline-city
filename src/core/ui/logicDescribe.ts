@@ -112,7 +112,7 @@ function describeInventory(id: string, s: Snapshot): regions.Description | null 
   const it = s.inventory.find((x) => x.id === id.slice(4));
   const d = it ? describeId(it.spec) : null;
   const where = DROP_AT[it?.kind ?? ''] ?? 'drag it into a socket';
-  return d && { ...d, plain: `${d.plain} In your inventory: ${where}.` };
+  return d && { ...d, plain: `${d.plain} In Parts: ${where}.` };
 }
 
 function describeKey(id: string, s: Snapshot): regions.Description | undefined {

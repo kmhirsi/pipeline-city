@@ -163,7 +163,7 @@ export function extraOffers(this: Game): PurchaseSnap[] {
       kind: 'router',
       price: this.cost(r.price),
       affordable: this.money >= this.cost(r.price),
-      description: `External router: ${r.mbps} Mbit/s, ${r.clients} clients at once. Own power; goes next to the monitor.`,
+      description: `External router: ${r.mbps} Mbit/s, ${r.clients} clients at once. Own power; goes on the shelf above the monitor.`,
     });
   }
   for (const p of ISP_SPECS) {
@@ -176,7 +176,7 @@ export function extraOffers(this: Game): PurchaseSnap[] {
       kind: 'isp',
       price: this.cost(p.price),
       affordable: this.money >= this.cost(p.price),
-      description: `ISP plan: ${p.downMbps} down / ${p.upMbps} up Mbit/s, ${p.clients} clients at once. One-off purchase.`,
+      description: `ISP plan: ${p.downMbps} down / ${p.upMbps} up Mbit/s, ${p.clients} clients at once. You pay the price once, then a fee each minute.`,
     });
   }
   return [...out, ...roomOffers(this)];

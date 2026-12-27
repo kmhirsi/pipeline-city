@@ -85,11 +85,11 @@ function levelRung(s: Snapshot, rung: RungHead, offer: { p: PurchaseSnap | undef
 /** Where a spare goes. One that the sim will not fit right now says why (memory minimum, free capacity, no slot). */
 function spareReason(s: Snapshot, id: string, inv: InventorySnap): string {
   if (inv.installable) {
-    return 'In your inventory: drag it onto its socket';
+    return 'In Parts: drag it onto its socket';
   }
   // (at a PC no server part fits: that is no fault, and you can buy more of them)
   return sideOf(s) === 'pc' && sideOfPart(id) === 'server'
-    ? 'In your inventory: open a server to fit it'
+    ? 'In Parts: open a server to fit it'
     : (inv.reason ?? 'Nothing to fit it to right now');
 }
 

@@ -2,151 +2,22 @@
 // build the first server), the others explain a thing on the day it first matters (a breaker, a full uplink, a part to change). Skip or the card's button puts a
 // topic away for good. Nothing shows before the rack is for sale. Pure.
 
+import { HOT_ROOM_C } from '@/features/site/sim/climate';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import * as cards from './rackCards';
 import { RACK_TASKS } from './rackGuideTasks';
 import { changeOf } from './rackSwap';
 import type { RackStepId, StepDef, TutorialState } from './tutorialTypes';
 
-/** What the button of a card does (rackFace.ts). */
-export type RackAct = 'shop' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
-
-interface Card {
-  /** The answer in `TutorialState.acks` that puts it away. The cards of the first server share one. */
-  topic:
-    | 'rackBuy'
-    | 'rackBuild'
-    | 'rackLan'
-    | 'rackTrip'
-    | 'rackWarm'
-    | 'rackSwap'
-    | 'rackSwitch'
-    | 'rackShare'
-    | 'rackCircuits';
-  title: string;
-  text: string;
-  act?: RackAct;
-  /** Its button puts it away too: there is nothing more to say. */
-  once?: true;
-  /** Its place among the steps of the first server. */
-  n?: number;
-}
-
 const STEPS = 7;
-const CARDS: Record<RackStepId, Card> = {
-  rackBuy: {
-    topic: 'rackBuy',
-    title: 'A rack for servers',
-    text: 'The desk has no place for more PCs. A rack holds many machines, one over the other, and each one works for your clients. The first one goes under the desk.',
-    act: 'shop',
-    once: true,
-  },
-  rackGo: {
-    topic: 'rackBuild',
-    title: 'Your first server',
-    text: 'It is in the rack, and it is empty. Its parts wait on the shelf. Go to it and build it, as you built your PC.',
-    act: 'server',
-  },
-  rackOpen: {
-    topic: 'rackBuild',
-    title: 'Open the server',
-    text: 'Take a part from the shelf. The server slides out on its rails and its lid comes off. Then drop the part in its place.',
-    n: 1,
-  },
-  rackFans: {
-    topic: 'rackBuild',
-    title: 'A wall of fans',
-    text: 'The heatsink has no fan of its own. Five fans in a row blow through the whole server. When one dies, the others turn faster.',
-    n: 2,
-  },
-  rackRear: {
-    topic: 'rackBuild',
-    title: 'Two power supplies',
-    text: 'They go in at the rear, so the half rack rolls out. One is enough to run. With two, one can die and the server stays on.',
-    n: 3,
-  },
-  rackDrive: {
-    topic: 'rackBuild',
-    title: 'The drives',
-    text: 'They go in at the front, sixteen at the most. Put one in, then its OS.',
-    n: 4,
-  },
-  rackLan: {
-    topic: 'rackLan',
-    title: 'Connect it',
-    text: 'The network cable of a server goes to the switch in its rack. The switch joins all the servers to your router.',
-    act: 'plug',
-    n: 5,
-  },
-  rackOn: {
-    topic: 'rackBuild',
-    title: 'Switch it on',
-    text: 'The button below starts it. The laptop can do it too: its Servers page shows each server, its heat and its parts.',
-    act: 'power',
-    n: 6,
-  },
-  rackWait: {
-    topic: 'rackBuild',
-    title: 'It starts',
-    text: 'The OS loads, then the server joins the network. The line below says what it waits for.',
-    n: 6,
-  },
-  rackClients: {
-    topic: 'rackBuild',
-    title: 'Send it clients',
-    text: 'No clients come to it by themselves. The port table says which machine gets which clients.',
-    act: 'ports',
-    n: 7,
-  },
-  rackTrip: {
-    topic: 'rackTrip',
-    title: 'A breaker is off',
-    text: 'A breaker goes off when its circuit carries too much. All that was on it is dark. First take load away, then switch it on again.',
-    act: 'room',
-  },
-  rackWarm: {
-    topic: 'rackWarm',
-    title: 'Too much on one circuit',
-    text: 'All that is on a circuit shares one wire, and this one gets warm. With more load its breaker goes off. Switch a machine off, or move a cord.',
-    act: 'room',
-    once: true,
-  },
-  rackSwap: {
-    topic: 'rackSwap',
-    title: 'Hot swap',
-    text: 'You can change a drive, a fan or a power supply while the server runs. Pull the old one, push in the new one.',
-    act: 'server',
-    once: true,
-  },
-  rackSwitch: {
-    topic: 'rackSwitch',
-    title: 'One cable for all',
-    text: 'One cable, the uplink, joins the switch to your router. All your servers share it. When it is full, clients wait. The Servers page shows how full it is.',
-    act: 'servers',
-    once: true,
-  },
-  rackShare: {
-    topic: 'rackShare',
-    title: 'Share the clients',
-    text: 'A load balancer sends one type of client to several machines. When one stops, the others go on. It is at the top of the port table.',
-    act: 'ports',
-    once: true,
-  },
-  rackCircuits: {
-    topic: 'rackCircuits',
-    title: 'Two cords, two circuits',
-    text: 'Each server has two power cords. Put them on two circuits: when one breaker goes off, the other cord keeps the server on.',
-    act: 'servers',
-    once: true,
-  },
-};
 
 export interface RackGuide {
   step: StepDef<RackStepId>;
   /** The small line over the title. */
   label: string;
   problem: string;
-  topic: Card['topic'];
-  act: RackAct | null;
+  topic: cards.RackCard['topic'];
+  act: cards.RackAct | null;
   once: boolean;
   /** The server that the card is about. */
   machine: number | null;
@@ -163,7 +34,7 @@ interface More {
 }
 
 function card(id: RackStepId, { machine, goal, targets = [], problem = '', urgent = false }: More = {}): RackGuide {
-  const { topic, title, text, act = null, once = false, n } = CARDS[id];
+  const { topic, title, text, act = null, once = false, n } = cards.RACK_CARDS[id];
   const about = machine?.name ?? 'Server rack';
   return {
     step: {
@@ -246,6 +117,25 @@ function firstServer(s: Snapshot, room: Room): RackGuide[] {
   return loose === true ? [card('rackLan', { machine: here })] : [];
 }
 
+/** The room is hot: where the heat comes from, and what takes it out. */
+function hotRoom({ purchases, site: { climate } }: Snapshot): RackGuide[] {
+  if (climate.airC < HOT_ROOM_C) {
+    return [];
+  }
+  const now = `The room is ${Math.round(climate.airC)} °C.`,
+    lock = purchases.find((p) => p.id.startsWith('aircon'))?.locked,
+    way = `The Shop sells an air conditioner${lock ? ` from level ${lock.level}` : ''}.`;
+  return [card('rackAir', { goal: climate.airCon ? now : `${now} ${way}` })];
+}
+
+/** At the top level, with the full rack in the room: what is left to do, and how (`site/sim/full.ts`). */
+function lastGoal({ level, site }: Snapshot): RackGuide[] {
+  const { full } = site.power;
+  return level.next === null && full?.at === null && site.racks.some((r) => r.id === 'full')
+    ? [card('rackFill', { goal: `Now ${watts(full.meanW)} of ${watts(full.goalW)}.` })]
+    : [];
+}
+
 /** What is worth to know once there are more servers. */
 function lessons(s: Snapshot, room: Room): RackGuide[] {
   const servers = serversOf(room),
@@ -254,11 +144,13 @@ function lessons(s: Snapshot, room: Room): RackGuide[] {
     share = s.rackNet?.balancer?.owned === false && servers.filter((m) => m.offline === null).length > 1,
     second = circuits.some((c) => c.id === 'rack' && c.owned);
   return [
+    ...hotRoom(s),
     ...(full || servers.length > 1 ? [card('rackSwitch')] : []),
     ...(share ? [card('rackShare')] : []),
     ...(servers.some((m) => m.rack?.id === 'full')
       ? [card('rackCircuits', { goal: second ? undefined : 'The Shop sells the second one: Wall circuit.' })]
       : []),
+    ...lastGoal(s),
   ];
 }
 
@@ -271,9 +163,6 @@ export function rackGuide(s: Snapshot, room: Room, st: TutorialState): RackGuide
     return null;
   }
   const buy = offered(s) ? [card('rackBuy')] : [],
-    cards = s.site.racks.length > 0 ? [...trouble(s, room), ...firstServer(s, room), ...lessons(s, room)] : buy;
-  return cards.find((c) => !st.acks.includes(c.topic)) ?? null;
+    all = s.site.racks.length > 0 ? [...trouble(s, room), ...firstServer(s, room), ...lessons(s, room)] : buy;
+  return all.find((c) => !st.acks.includes(c.topic)) ?? null;
 }
-
-/** For the test that keeps the pages short. */
-export const RACK_TEXTS: readonly string[] = Object.values(CARDS).map((c) => c.text);

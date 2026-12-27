@@ -16,6 +16,7 @@ describe('what a new level changes besides its parts', () => {
     ]);
     expect(texts(5)).toContain('New clients: Calculation, Scans and Database');
     expect(texts(6)).toContain('Other workshops now want your clients');
+    expect(texts(14)).toContain('The Servers page opens on your laptop');
   });
 
   it('warns once, at level 5, that the clients are no longer friends', () => {

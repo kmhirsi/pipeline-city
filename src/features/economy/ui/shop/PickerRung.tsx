@@ -46,9 +46,7 @@ function MoreButton({ specId, more }: { specId: string; more: levelUi.MoreOffer 
       type="button"
       class="primary buy more"
       aria-label={free ? 'Take another' : `Buy another for ${cost}`}
-      title={
-        free ? 'Take another. It goes into your inventory.' : `Buy another for ${cost}. It goes into your inventory.`
-      }
+      title={free ? 'Take another. It goes into Parts.' : `Buy another for ${cost}. It goes into Parts.`}
       onClick={(e) => {
         e.stopPropagation();
         purchase(specId);
@@ -66,7 +64,7 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
   return (
     <>
       {fitted ? (
-        <span class="need ok" title={spares > 0 ? `${spares} more in your inventory` : undefined}>
+        <span class="need ok" title={spares > 0 ? `${spares} more in Parts` : undefined}>
           <Icon name="check" size={11} /> {step.goesTo === 'wall' ? 'In place' : 'Fitted'}
           {spares > 0 ? ` +${spares}` : ''}
         </span>
@@ -83,14 +81,14 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
 /** Where a thing that has a place of its own goes when it is bought, and the tag that it has in place of a tier. */
 const PLACES = {
   desk: { goes: 'on your desk', tag: 'PC 2' },
-  rack: { goes: 'in your room, and its parts into your inventory', tag: 'Rack' },
+  rack: { goes: 'in your room, and its parts into Parts', tag: 'Rack' },
   wall: { goes: 'on your wall', tag: 'The room' },
 } as const;
 
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   const free = step.free === true;
   const cost = free ? 'free' : fmtMoney(step.price ?? 0);
-  const where = step.goesTo === undefined ? 'into your inventory' : PLACES[step.goesTo].goes;
+  const where = step.goesTo === undefined ? 'into Parts' : PLACES[step.goesTo].goes;
   return (
     <button
       type="button"
@@ -113,7 +111,7 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
 function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
   const { state, reason } = step;
   // A spare the sim will not fit right now (e.g. the OS needs more memory fitted first): the reason is in the rung.
-  if (state === 'crate' && reason?.startsWith('In your inventory') !== true) {
+  if (state === 'crate' && reason?.startsWith('In Parts') !== true) {
     return (
       <span class="need warn" title={reason}>
         <Icon name="lock" size={11} /> Not yet

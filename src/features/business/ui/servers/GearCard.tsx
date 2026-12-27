@@ -54,7 +54,7 @@ export function Sell({ g, s, extras = 0 }: { g: model.GearView; s: Snapshot; ext
 const DOES: Readonly<Record<keyof typeof GEAR, string>> = {
   server: '',
   switch: 'A spare. The first switch of a rack has all the cables.',
-  patch: 'The cables of the servers end here, in good order. It has no part in the traffic.',
+  patch: 'The cables from the room end here, in good order. It has no part in the traffic.',
   battery: 'It holds the servers up for some minutes when the wall has no power.',
   blank: 'A plate over an empty unit. The warm air from behind does not come back to the front.',
 };

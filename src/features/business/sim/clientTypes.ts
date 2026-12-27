@@ -22,7 +22,7 @@ export const CLIENT_TYPES: Readonly<Record<ClientType, ClientTypeDef>> = {
   maths: { name: 'Calculation', wants: 'a maths coprocessor and a fast CPU' },
   data: { name: 'Data', wants: 'more memory, a fast drive and a fast network port' },
   web: { name: 'Web', wants: 'a fast internet plan and network port' },
-  secure: { name: 'Secure', wants: 'a security module and ECC memory' },
+  secure: { name: 'Secure', wants: 'a secure module and ECC memory' },
   compute: { name: 'Compute', wants: 'a graphics card and many cores' },
 };
 

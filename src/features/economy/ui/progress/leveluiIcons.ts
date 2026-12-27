@@ -68,22 +68,22 @@ export const JOB_CLASS_LABEL: Record<string, { label: string; icon: IconKey; hin
   scan: { label: 'Scans', icon: 'memory', hint: 'Memory-heavy scans: more work, better pay.' },
   db: { label: 'Database', icon: 'disk', hint: 'Needs an operating system and a SATA SSD or better.' },
   web: { label: 'Web', icon: 'net', hint: 'Needs a network link.' },
-  secure: { label: 'Secure', icon: 'lock', hint: 'Needs a secure module (TPM).' },
+  secure: { label: 'Secure', icon: 'lock', hint: 'Needs a secure module (TPM) and ECC memory.' },
   gpu: {
     label: 'GPU',
     icon: 'screen',
-    hint: 'Array jobs: a graphics card makes them faster (they run without one, slowly).',
+    hint: 'Pictures to draw. Needs a graphics card.',
   },
   npu: {
     label: 'AI',
     icon: 'cpu',
-    hint: 'Network jobs: a neural accelerator makes them faster (they run without one, slowly).',
+    hint: 'Neural network work. An AI card or a graphics card does it fast; a processor alone is slow.',
   },
   hpc: { label: 'Heavy compute', icon: 'fan', hint: 'Needs OS 4 and a multicore processor.' },
   cloud: {
     label: 'Cloud storage',
     icon: 'disk',
-    hint: "Opt-in contracts in the job log: hold a client's data on a formatted drive (Paged OS 2.0 or better).",
+    hint: "Contracts you accept in the Jobs panel: hold a client's data on a formatted drive (Paged OS 2.0 or better).",
   },
 };
 
