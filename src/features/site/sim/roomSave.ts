@@ -20,6 +20,8 @@ interface SavedPower {
   waiting?: number[];
   /** The battery supplies, by the id of the gear. */
   batteries?: Record<string, Pick<Battery, 'charge' | 'health' | 'circuit'>>;
+  /** The tick at which the room was full for the first time (`full.ts`). */
+  full?: number;
 }
 
 interface SavedClimate {
@@ -41,6 +43,7 @@ function savedPower({ power, racks }: Site): Pick<SavedRoom, 'power'> {
   const batteries = [...power.batteries].filter(([id]) => racks.where(id));
   const out: SavedPower = {
     ...(power.wallCircuit ? { wall: true } : {}),
+    ...(power.fullAt === null ? {} : { full: power.fullAt }),
     ...(off.length > 0 ? { off } : {}),
     ...(power.waiting.size > 0 ? { waiting: [...power.waiting] } : {}),
     ...(power.feeds.size > 0 ? { feeds: Object.fromEntries([...power.feeds].map(([id, f]) => [id, { ...f }])) } : {}),
@@ -71,6 +74,7 @@ export const savedRoom = (site: Site): SavedRoom => ({ ...savedPower(site), ...s
 
 export function restoreRoom(site: Site, { power, climate }: SavedRoom): void {
   site.power.wallCircuit = power?.wall === true;
+  site.power.fullAt = power?.full ?? null;
   for (const id of power?.off ?? []) {
     site.power.breakers[id].closed = false;
   }
@@ -109,6 +113,7 @@ const listOf =
 const isPower = (x: unknown): boolean =>
   isObj(x) &&
   optional(x['wall'], (wall) => typeof wall === 'boolean') &&
+  optional(x['full'], isNat) &&
   optional(x['off'], listOf(isCircuit)) &&
   optional(x['waiting'], listOf(isNat)) &&
   optional(x['feeds'], (feeds) => byId(feeds, (f) => byId(f, isOutlet))) &&
@@ -127,7 +132,7 @@ const isClimate = (x: unknown): boolean =>
 
 export function checkRoom(site: Raw): void {
   if (!optional(site['power'], isPower)) {
-    throw new Error('save: "site.power" must be {wall, off, waiting, feeds, batteries}');
+    throw new Error('save: "site.power" must be {wall, off, waiting, feeds, batteries, full}');
   }
   if (!optional(site['climate'], isClimate)) {
     throw new Error('save: "site.climate" must be {airC, wh, airCon}');

@@ -1,9 +1,11 @@
+/* oxlint-disable import/max-dependencies -- a frame is the steps of the modules it names */
 // The 3D world's frame (board3d.ts), step by step: what holds it back, the view, the live layers and the room, the machine and the outline,
 // the eye, the draw and the light. `requestAnimationFrame` calls it again after every step (`runWorld`).
 import { effective, loopLimit } from '@/app/graphics';
+import { stillAsked } from '@/app/menu/stillTool';
 import { speed } from '@/app/store';
 import { drawStep, meterStep } from './frameDraw';
-import { eyeStep, keepStill, stillStep } from './frameEye';
+import { eyeStep, stillStep } from './frameEye';
 import { autoAdjust, heldBack, swapNext, warmStep } from './frameGate';
 import { caseStep } from './frameCase';
 import { liveStep } from './frameLive';
@@ -23,13 +25,15 @@ export function frame(w: World, now: number): void {
   const { clock, stage } = w;
   const rawDt = Math.max(0, (now - clock.last) / 1000),
     dt = Math.min(0.1, rawDt),
-    ratio = stage.renderer.getPixelRatio();
+    ratio = stage.renderer.getPixelRatio(),
+    // (the first live frame is the moment of the still over it: nothing moves before that has gone)
+    goes = clock.revealed && !stillAsked() ? dt * 1000 : 0;
   clock.last = now;
-  clock.gt += dt * 1000 * speed.value;
-  clock.air += dt * 1000 * Math.min(1, speed.value);
+  clock.gt += goes * speed.value;
+  clock.air += goes * Math.min(1, speed.value);
   swapNext(w);
   const s = w.held.snap;
-  viewStep(w, s, { now, dt });
+  viewStep(w, dt);
   const was = w.held.machine,
     { hour, net } = liveStep(w, { s, dt, ratio, g });
   caseStep(w, s, { dt, net });
@@ -41,11 +45,8 @@ export function frame(w: World, now: number): void {
   if (warmStep(w, now)) {
     return;
   }
-  const still = stillStep(w, { now, on: s !== null, msaa: g.msaa, eye });
   const draw = drawStep(w, { now, g, near: eye.near, gain: eye.gain });
-  if (still && draw) {
-    keepStill(w);
-  }
+  stillStep(w, now, draw);
   meterStep(w, { draw, eye, dt });
   probeStep(w, { now, draw, s, g });
   tierStep(w, { now, draw, g, fps, rawDt, t0 });

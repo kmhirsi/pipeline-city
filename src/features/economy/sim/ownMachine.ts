@@ -8,8 +8,8 @@ import type { JobClassDef } from './levels';
 type Mix = [JobClassDef, number][];
 
 /** Each machine that a type of client has beside the first one brings more of it: a second PC once more, a server by its cores (`clientShare.ts`). The city has no
- * more than this many times the clients of one PC. */
-const MOST = 16;
+ * more than this many times the clients of one PC. That is about ten large servers: the power of the room must end the game, not the clients (SITE.md). */
+const MOST = 40;
 
 const times = (g: Game, cls: string): number => Math.min(MOST, 1 + g.biz.ownShares(cls));
 

@@ -116,13 +116,10 @@ async function judgeBootScreen(s, what) {
 export async function bootFailure(open, tag, vp) {
   const s = await open(`boot failure ${tag}`, vp, { init: NO_WEBGL, until: '#boot.fail' });
   const what = `boot failure, no WebGL (${tag})`;
-  // (the still fades in over 1.2 s: the contrast is read when it is all there)
-  await s.page.waitForFunction(() => {
-    const i = document.querySelector('.boot-still');
-    return !i || (i.classList.contains('on') && getComputedStyle(i).opacity === '1');
-  });
+  // (the contrast is read over the still, when all of it is there)
+  await s.page.waitForLoadState('load');
   check(
-    (await s.page.locator('.boot-still.on').count()) === 1,
+    (await s.page.locator('#boot .boot-room').count()) === 1,
     `${what}: the picture is behind the text, so the contrast is read over it`,
   );
   await judgeBootScreen(s, what);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
 import { econ } from '@/worker/game/testkit';
+import { dexEntry } from '../../jobs/sim/jobdex';
 import * as repCause from './repCause';
 
 const { feedParts, mainCause } = repCause;
@@ -118,6 +119,31 @@ describe('the reason of a low reputation', () => {
     expect(old.reputationReason).toBeNull();
     const bad = { ...older, repParts: { slow: { share: 'x', ticks: 1 } } };
     expect(() => Game.fromSave(bad)).toThrow(/repParts/u);
+  });
+});
+
+/** When a graph search (260 ticks of work) that nobody starts takes the reputation under 1. */
+function lowAfter(startLevel: number): number {
+  const g = new Game({ seed: 4, preassembled: true, startLevel, economy: econ() });
+  for (const k of g.tray.waiting()) {
+    g.tray.take(k.id);
+  }
+  // (every machine can run it here: this is about the clients' patience)
+  g.runnable = () => true;
+  g.enqueue({ template: 'hpc.bfs', scale: dexEntry('hpc-bfs')?.scale, cls: 'hpc' });
+  const from = g.baseTick;
+  while (g.reputation() >= 1 && g.baseTick - from < 1000) {
+    g.advanceBaseTick();
+  }
+  return g.baseTick - from;
+}
+
+describe('a long job', () => {
+  it('is not late while it runs in its own time, from level 14 on', () => {
+    const own = 230;
+    expect(lowAfter(13)).toBeLessThan(60);
+    expect(lowAfter(14)).toBeGreaterThan(own);
+    expect(lowAfter(14)).toBeLessThan(own + 60);
   });
 });
 

@@ -165,7 +165,8 @@ export const LEVELS: readonly LevelDef[] = [
   {
     level: 15,
     name: 'Enterprise',
-    threshold: 730,
+    // From here on the steps grow with the servers, so that what a level opens comes when the money for it does.
+    threshold: 850,
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 8, maths: 4, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
@@ -174,10 +175,10 @@ export const LEVELS: readonly LevelDef[] = [
   {
     level: 16,
     name: 'Hyperscale',
-    threshold: 820,
+    threshold: 1200,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 7, maths: 3, scan: 7, db: 11, web: 19, secure: 11, gpu: 14, npu: 14, hpc: 14 },
+    mix: { cli: 7, maths: 3, scan: 7, db: 13, web: 21, secure: 11, gpu: 14, npu: 14, hpc: 10 },
     unlocks: [
       'gpu3',
       'npu2',
@@ -196,19 +197,19 @@ export const LEVELS: readonly LevelDef[] = [
   {
     level: 17,
     name: 'Metro Grid',
-    threshold: 910,
+    threshold: 1700,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 6, maths: 3, scan: 6, db: 10, web: 18, secure: 11, gpu: 14, npu: 15, hpc: 17 },
+    mix: { cli: 6, maths: 3, scan: 6, db: 14, web: 21, secure: 11, gpu: 14, npu: 15, hpc: 10 },
     unlocks: ['nic3', 'router4', 'board5', 'rams2', 'fan80c', 'psus3', 'nics2'],
   },
   {
     level: 18,
     name: 'Metropolis',
-    threshold: 1000,
+    threshold: 2300,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 6, maths: 2, scan: 5, db: 9, web: 17, secure: 11, gpu: 14, npu: 16, hpc: 20 },
+    mix: { cli: 6, maths: 2, scan: 5, db: 13, web: 21, secure: 11, gpu: 15, npu: 17, hpc: 10 },
     unlocks: ['isp5', 'rams3', 'heats3', 'gpus2', 'npus2', 'nics3'],
   },
 ];

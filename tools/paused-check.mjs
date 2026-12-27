@@ -124,9 +124,9 @@ async function pausedScreen(vp) {
   });
   try {
     await page.goto(url);
-    await page.waitForSelector('.pl-row', { timeout: 30_000 });
+    await page.waitForSelector('.mm-btn', { timeout: 30_000 });
     await page
-      .waitForFunction(() => document.querySelectorAll('.pl-row:disabled').length === 0, null, { timeout: 90_000 })
+      .waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, { timeout: 90_000 })
       .catch(() => {
         /* the checks below report a menu that stays disabled */
       });

@@ -1721,3 +1721,6 @@ serverdrag
 serverfit
 rackears
 tierwear
+menustills
+menuview
+roomshade

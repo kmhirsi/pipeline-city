@@ -2,7 +2,7 @@
 import type { VNode } from 'preact';
 import { batch } from '@preact/signals';
 import { useRef, useState, useEffect } from 'preact/hooks';
-import { autosaveOffer, snapshot, startNewGame } from '@/app/store';
+import { autosaveOffer, played, startNewGame } from '@/app/store';
 import { gameMenuOpen, resetTutorial } from '../state';
 import { cycleValue, moveFocus } from '../menuNav';
 import { PanelHead } from '../kit/Panel';
@@ -54,7 +54,7 @@ const focusValue = (root: Root, g: number, i: number) =>
 function close() {
   batch(() => {
     newGameOpen.value = false;
-    if (snapshot.value !== null) {
+    if (played.value !== null) {
       gameMenuOpen.value = true;
     }
   });
@@ -161,7 +161,7 @@ export function NewGameScreen(): VNode | null {
   const open = newGameOpen.value;
   const screen = useChoices(open);
   const save = autosaveOffer.value;
-  const running = snapshot.value !== null;
+  const running = played.value !== null;
 
   if (!open) {
     return null;

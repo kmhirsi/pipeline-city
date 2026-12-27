@@ -29,57 +29,45 @@ export function bootStage(label: string, at: number): void {
   if (t && t.textContent !== label) {
     t.textContent = label;
   }
-  logStage(el, label);
 }
 
-const LOG_LINES = 4;
-const done: string[] = [];
+// The still of the player's own room, and what it is a picture of: the page's first script reads both (index.html).
+const STILL_KEY = 'pc.bootStill',
+  STILL_OF_KEY = 'pc.bootStill.of';
 
-/** The stages so far, as a short boot log under the bar: the older ones done, the newest lit. */
-function logStage(el: HTMLElement, label: string): void {
-  const log = el.querySelector('.boot-log');
-  if (!log || done.at(-1) === label) {
-    return;
-  }
-  done.push(label);
-  log.replaceChildren(
-    ...done.slice(-LOG_LINES).map((l, i, all) => {
-      const row = document.createElement(i === all.length - 1 ? 'em' : 'span');
-      row.textContent = `${i === all.length - 1 ? '[ .. ]' : '[ ok ]'} ${l.toLowerCase()}`;
-      row.style.display = 'block';
-      return row;
-    }),
-  );
-}
+/** What a still taken now is a picture of: the build (its light, its models), the case on the desk, and the window's shape. */
+export const stillOf = (caseTier: number): string =>
+  `${import.meta.env['VITE_BUILD']}|${caseTier}|${(innerWidth / innerHeight).toFixed(2)}`;
 
-const STILL_KEY = 'pc.bootStill';
-
-/** What the worker answers: the still as a JPEG, or none. */
+/** What the worker answers: the still as a WebP, or none. */
 export type StillAnswer = Blob | null;
 
 /** The worker that makes the stills (`still.worker.ts`), once one is asked for. */
 let stills: Worker | null = null;
+/** What the still in the works is a picture of. */
+let taken = '';
 
 function stillWorker(): Worker {
   if (!stills) {
     stills = new Worker(new URL('still.worker.ts', import.meta.url), { type: 'module' });
     stills.addEventListener('message', (e: MessageEvent<StillAnswer>) => {
-      keep(e.data);
+      keep(e.data, taken);
     });
   }
   return stills;
 }
 
 /**
- * Keeps a small still of the canvas for the next boot screen. Call right after a draw, in the same task: the buffer is not kept. Only the
+ * Keeps a still of the canvas, the menu's picture, for the first frame of the next visit; `of`: what it is a picture of (`stillOf`). Call right after a draw, in the same task: the buffer is not kept. Only the
  * snapshot is taken here (a copy on the graphics card); a worker reads it back and encodes it, so no frame waits for the card's answer.
  */
-export async function saveStill(src: HTMLCanvasElement): Promise<void> {
+export async function saveStill(src: HTMLCanvasElement, of: string): Promise<void> {
   try {
     if (!src.width || !src.height) {
       return;
     }
     const shot = await createImageBitmap(src);
+    taken = of;
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- `Worker.postMessage` has no target origin; the rule means `window.postMessage`
     stillWorker().postMessage(shot, [shot]);
   } catch {
@@ -88,15 +76,17 @@ export async function saveStill(src: HTMLCanvasElement): Promise<void> {
 }
 
 /** The still's bytes, stored as the picture address the boot screen reads. */
-function keep(blob: StillAnswer): void {
-  if (blob?.type !== 'image/jpeg') {
+function keep(blob: StillAnswer, of: string): void {
+  if (blob?.type !== 'image/webp') {
     return;
   }
   const r = new FileReader();
   r.addEventListener('load', () => {
     try {
       if (typeof r.result === 'string') {
+        localStorage.removeItem(STILL_OF_KEY); // (no old name on a new picture, if the storage is full)
         localStorage.setItem(STILL_KEY, r.result);
+        localStorage.setItem(STILL_OF_KEY, of);
       }
     } catch {
       /* no storage: the next boot has no still */

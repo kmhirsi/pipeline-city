@@ -26,9 +26,10 @@ export interface MachineWarning {
   /**
    * `power` no power at the wall, `post` a failed self-test, `fault` stopped, `burnt` a dead part, `hot` a part slowed by heat, `link` clients cannot reach it,
    * `drive` a damaged drive, `wear` a part of a server that dies soon, `raid` a drive set with no protection or no data,
-   * `circuit` the wire it hangs on is warm, `room` the air it takes in is hot.
+   * `circuit` the wire it hangs on is warm, `room` the air it takes in is hot,
+   * `wait` one of its clients waits too long.
    */
-  kind: 'power' | 'post' | 'fault' | 'burnt' | 'hot' | 'link' | 'drive' | 'wear' | 'raid' | 'circuit' | 'room';
+  kind: 'power' | 'post' | 'fault' | 'burnt' | 'hot' | 'link' | 'drive' | 'wear' | 'raid' | 'circuit' | 'room' | 'wait';
   text: string;
 }
 

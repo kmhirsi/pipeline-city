@@ -22,9 +22,7 @@ export interface Core {
 export interface Cam {
   /** Dev only: while the shot tool holds its eye (`unclamped`), the view is as given; the prod build has no such branch. */
   unclamped: boolean;
-  /** How far the title's view turns each side (0: the player asked for reduced motion). */
-  sway: number;
-  /** The title shows (no game yet): the view turns over the room (`menuView`); the game's start flies it to the overview. */
+  /** The main menu shows (`menuView`); the start of a game moves the eye to the overview (`sweep`). */
   menu: boolean;
   view: OrbitView;
   goal: OrbitView;
@@ -116,14 +114,16 @@ export interface Clock extends Watches {
   air: number;
   day: number;
   last: number;
+  /** How much of their light the lamps gave on the last frame (`app/menu/lamps.ts`). */
+  lamps: number;
   /** The layout's tier and case as last framed: a new case is a new room. */
   wasTier: string;
   /** The PC that had the focus on the last frame. */
   wasFocus: number;
-  /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked; when the last still was saved; when a part, a plug or the eye last moved. */
+  /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked; whether this stay in the menu still owes its still; when its picture last moved. */
   revealed: boolean;
   linkedAt: number;
-  stillAt: number;
+  stillDue: boolean;
   movedAt: number;
   onShown: () => void;
   shown: Promise<void>;

@@ -117,7 +117,36 @@ So the player chooses, and each choice costs (worked out from the means in play,
 - **With a cord in each circuit** and no room for a trip, at about 9 deep servers: the room circuit is full first.
 - **With all cords at the wall circuit**, at 6 or 7, because the air conditioner is there too: then one trip takes all of them.
 
-**The half rack stage is loose.** Two strong PCs and one server take 1,313 W of the 1,840 W at their full load. A tighter number is open for the owner: the room circuit can also feed 400 W of the rest of the flat (the fridge, the freezer, the hall), as one circuit for more than one room does in small old flats.
+**The power against the income** (level 18, two strong PCs and 3 short servers, servers with one `cpus3` and OS 4, a graphics and a neural card in the deep ones, everything shared by the load balancer, air conditioner; two seeds):
+
+| Deep servers beside them | Income, $ in 60 ticks | Room / wall circuit, mean (peak) |
+| ------------------------ | --------------------- | -------------------------------- |
+| 3                        | 14,050                | 1,231 (1,525) / 373 (733) W      |
+| 6                        | 19,707                | 1,551 (1,953) / 860 (1,158) W    |
+| 9                        | 24,981                | 1,846 (2,312) / 1,335 (1,901) W  |
+| 12                       | 22,257                | 2,089 (2,579) / 1,738 (2,293) W  |
+
+At nine the room circuit reaches its line for all day, and more servers earn less. So the power is the limit, and the clients are not: there is work for about ten large servers (`MOST` in `ownMachine.ts`).
+
+**The half rack stage is loose, and it stays so.** Two strong PCs and one server take 1,313 W of the 1,840 W at their full load. The idea was that the room circuit also feeds 400 W of the rest of the flat (the fridge, the freezer, the hall). It is not built: a fridge, a freezer and a light take about 100 W together as a mean, so 400 W is not honest, and with 400 W three short servers still take only 1,330 W of the 1,840 W. In this stage the player fights for money and clients, and the power comes with the full rack.
+
+## The room is full
+
+The last goal of the first version (`sim/full.ts`): a mean of **3,000 W** from both circuits together (`FULL_W`), over about 10 minutes of the laptop's clock. The wires can carry 3,680 W all day, but no player gets there: the two cords of a server share its load, so the room circuit is full first, and the peaks need their part.
+
+- The goal line in the top bar says it: "Save for the half rack" from level 14, "Save for the full rack" at the top level, then "Fill the room with servers: 1,860 W of 3,000 W" (`rackGoal` in `leveluiGoal.ts`).
+- When it is reached, the log says so once and a card opens (`ui/RoomFull.tsx`): the watts, the machines, the jobs done and the income. The game goes on after it.
+- More than one way to play gets there (played by a bot from level 12 with $13,500, minutes at 1x, 170 minutes, seed 1 / seed 2):
+
+| Way to play                               | Level 18  | Room full     | $ a minute at 130 | $ a minute at 170 | Machines |
+| ----------------------------------------- | --------- | ------------- | ----------------- | ----------------- | -------- |
+| Web first, large processors, no cards     | 94 / 78   | 138 / 112     | 121k / 159k       | 127k / 121k       | 20 / 19  |
+| Compute first, with cards                 | 128 / 106 | 166 / 152     | 34k / 52k         | 126k / 145k       | 14 / 14  |
+| All types, one large processor and cards  | 102 / 82  | not yet / 147 | 41k / 66k         | 86k / 113k        | 14 / 16  |
+| Many small servers                        | 102 / 82  | 169 / 152     | 41k / 60k         | 65k / 74k         | 20 / 21  |
+| All types, two large processors and cards | 115 / -   | no / -        | 14k / -           | 34k / -           | 6 / -    |
+
+Web first is the fastest in both seeds; Compute first earns the same or more at the end, with fewer servers. A second large processor in the same server is a bad buy: it brings no more clients (`clientShare`), and another server does.
 
 ## The shop
 
@@ -138,8 +167,8 @@ So the player chooses, and each choice costs (worked out from the means in play,
 
 ## The snapshot
 
-`Snapshot.site` (`SnapSite`, `src/worker/game/typesSite.ts`): `racks`, `power` (`cut`, `circuits`, `batteries`, and `strips`: for each rack the amperes of A and B, and whether one is dark) and `climate`. The shapes of the last two are in `sim/snapTypes.ts`, `sim/siteSnap.ts` makes them. It is one for the business, so each machine's snapshot has the same. The page has it as `siteView` (`src/app/siteView.ts`).
+`Snapshot.site` (`SnapSite`, `src/worker/game/typesSite.ts`): `racks`, `power` (`cut`, `circuits`, `batteries`, `strips`: for each rack the amperes of A and B, and whether one is dark, and `full`: the mean, the goal and the tick that reached it, only with a rack) and `climate`. The shapes of the last two are in `sim/snapTypes.ts`, `sim/siteSnap.ts` makes them. It is one for the business, so each machine's snapshot has the same. The page has it as `siteView` (`src/app/siteView.ts`).
 
 ## The save
 
-The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. Each only when it differs from a new room. A wire is cold after a load.
+The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that filled the room; the mean starts again after a load). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. Each only when it differs from a new room. A wire is cold after a load.

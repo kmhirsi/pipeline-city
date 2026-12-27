@@ -1,10 +1,12 @@
 // The 3D world's clock (board3d.ts): the frame's watches, the game's time of day, and the marks the frame keeps (the boot screen gone, the
-// last link, the last still).
+// last link, the menu's still).
 import { effect } from '@preact/signals';
 import { debugOverride, FrameGate, FrameMeter, graphics, isLow, SlowWatch, TierWatch } from '@/app/graphics';
+import { MENU_AIR, MENU_HOUR } from '@/app/menu/shot';
+import { played } from '@/app/store';
 import { DAY_S, hourAt, roomDebug, START_HOUR } from '@/features/room/render/shell/room';
-import { START_HOUR_3D } from '@/features/room/render/three/roomplan';
 import { LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
+import { menuHours } from './menuview';
 import { DESK_PC } from './places';
 import type { Graphics } from './types';
 import type { Clock, Watches } from './world';
@@ -21,9 +23,11 @@ export const resetWatches = (w: Watches, now: number): void => {
  */
 const dayPace = (g: Graphics): number => (isLow(g) ? 0 : 1);
 
-/** The day `dt` seconds on, and the hour it is then. */
+const HOUR_MS = (DAY_S * 1000) / 24;
+
+/** The day `dt` seconds on, and the hour it is then. Behind the menu it goes to the picture's hour, and stands. */
 export function dayStep(clock: Pick<Clock, 'day'>, g: Graphics, dt: number): number {
-  clock.day += dayPace(g) * dt * 1000;
+  clock.day += played.peek() ? dayPace(g) * dt * 1000 : menuHours(hourAt(clock.day), dt) * HOUR_MS;
   return roomDebug.hour ?? hourAt(clock.day);
 }
 
@@ -41,7 +45,7 @@ export function newClock(): Clock {
     void debugOverride.value;
     resetWatches(watches, performance.now());
   });
-  const gt = (((START_HOUR_3D - START_HOUR + 24) % 24) / 24) * DAY_S * 1000,
+  const gt = ((MENU_HOUR - START_HOUR + 24) % 24) * HOUR_MS,
     last = performance.now(),
     wasTier = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
   const box: { done?: () => void } = {};
@@ -51,14 +55,15 @@ export function newClock(): Clock {
   return {
     ...watches,
     gt,
-    air: gt,
+    air: MENU_AIR * 1000,
     day: gt,
     last,
     wasTier,
     wasFocus: DESK_PC,
+    lamps: 1,
     revealed: false,
     linkedAt: 0,
-    stillAt: 0,
+    stillDue: true,
     movedAt: 0,
     onShown: () => box.done?.(),
     shown,

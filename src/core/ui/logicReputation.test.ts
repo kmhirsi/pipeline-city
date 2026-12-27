@@ -3,6 +3,17 @@ import { REP_CAUSES } from '../../features/economy/sim/repCause';
 import { reputationChip } from './logic';
 import { snap } from './testdata';
 
+/** The tooltip while a Compute client of PC 2 waits too long. */
+const titleAt = (level: number): string =>
+  reputationChip(
+    snap({
+      reputation: 0.5,
+      reputationReason: 'waiting',
+      reputationWait: { client: 'compute', machine: 'PC 2' },
+      level: { ...snap().level, level },
+    }),
+  ).title;
+
 describe('the reputation read-out', () => {
   it('is plain while clients are content', () => {
     const c = reputationChip(snap({ reputation: 1.2 }));
@@ -23,6 +34,11 @@ describe('the reputation read-out', () => {
       level: 'bad',
       why: 'queue full',
     });
+  });
+
+  it('with more than one machine it says who waits, where, and what helps', () => {
+    expect(titleAt(14)).toContain('a Compute client of PC 2. You can share this type between more machines');
+    expect(titleAt(11)).toContain('You can send this type to the faster machine');
   });
 
   it('never guesses: with no reason it only says that it is low', () => {

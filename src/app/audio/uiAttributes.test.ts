@@ -246,12 +246,11 @@ describe('every button and input in the menus and the HUD has a data-cue attribu
 
 describe('Settings and Graphics: open, value and back cues', () => {
   it('the main menu Settings button plays ui_click, then ui_transition_in', () => {
-    const tag = openingTags(src('src/core/ui/panels/mainMenuParts.tsx'), 'button').find((t) =>
-      t.includes("openSettings('menu')"),
-    );
-    expect(tag).toBeDefined();
-    expect(tag).toContain('data-cue="ui_click"');
-    expect(tag).toContain('data-cue-next="ui_transition_in"');
+    // (the rows share one button: a row that opens a screen names the transition, one that starts a game confirms)
+    const [tag] = openingTags(src('src/core/ui/panels/mainMenuParts.tsx'), 'button');
+    expect(tag).toContain("data-cue={r.starts === true ? 'ui_confirm' : 'ui_click'}");
+    expect(tag).toContain("data-cue-next={r.opens === true ? 'ui_transition_in' : undefined}");
+    expect(src('src/core/ui/panels/menuRows.ts')).toMatch(/opens: true,\s*run: \(\) => \{\s*openSettings\('menu'\)/u);
   });
 
   it('the Settings Back button carries data-cue="ui_back"', () => {

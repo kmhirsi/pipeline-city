@@ -5,10 +5,12 @@ import { Game } from '@/worker/game/game';
 import { friendlyError } from '@/core/ui/logic';
 import { booted } from './boot';
 import {
+  behindMenu,
   exportSave,
   lastError,
   leaveSim,
   online,
+  played,
   readSaveFile,
   setOnline,
   snapshot,
@@ -56,6 +58,7 @@ beforeEach(() => {
   starting.value = false;
   lastError.value = null;
   snapshot.value = null;
+  behindMenu.value = false;
   setOnline(true);
 });
 
@@ -70,6 +73,7 @@ function runGame(): FakeWorker {
   const w = FakeWorker.made.at(-1);
   assert.exists(w);
   snapshot.value = new Game({ seed: 7 }).snapshot();
+  starting.value = false;
   return w;
 }
 
@@ -167,9 +171,9 @@ describe('offline', () => {
   });
 });
 
-// The menu is shown when no game runs: no snapshot, no worker, not "starting".
+// The menu is shown when no game is played: none runs, or the last one stands behind the menu with its clock held.
 const menuIsShown = () => {
-  expect(snapshot.value).toBeNull();
+  expect(played.value).toBeNull();
   expect(starting.value).toBe(false);
 };
 
@@ -181,7 +185,7 @@ describe('return to the menu after each error', () => {
     w.onmessage?.({ data: { type: 'saved', save: new Game({ seed: 7 }).toSave() } });
     await vi.runAllTimersAsync();
     menuIsShown();
-    expect(w.terminated).toBe(true);
+    expect(w.terminated).toBe(false);
   });
 
   it('after a bad save file with no game running', async () => {
@@ -200,7 +204,7 @@ describe('return to the menu after each error', () => {
     w.onmessage?.({ data: { type: 'saved', save: new Game({ seed: 7 }).toSave() } });
     await vi.runAllTimersAsync();
     menuIsShown();
-    expect(w.terminated).toBe(true);
+    expect(w.terminated).toBe(false);
   });
 
   it('after a game that could not start', () => {
@@ -220,8 +224,8 @@ describe('return to the menu after each error', () => {
     leaveSim();
     w.onmessage?.({ data: { type: 'saved', save: new Game({ seed: 7 }).toSave() } });
     await vi.runAllTimersAsync();
-    expect(snapshot.value).toBeNull();
-    expect(starting.value).toBe(false);
+    menuIsShown();
+    expect(w.terminated).toBe(false);
   });
 
   it('a sim that does not answer cannot trap the player in the game', async () => {

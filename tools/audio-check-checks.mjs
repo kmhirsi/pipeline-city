@@ -132,7 +132,7 @@ export function checkDecodes(decodes, { amb, loop, menuLoop, pad }, check) {
  */
 export async function checkSpam(q, url, check) {
   await q.goto(`${url}?debug`);
-  await q.waitForSelector('.pl-menu.mainmenu .pl-spine', { timeout: 150_000 });
+  await q.waitForSelector('.mainmenu .mm-rows', { timeout: 150_000 });
   await q.waitForSelector('#cue-board button', { timeout: 60_000 });
   await q.mouse.click(4, 4);
   await q.waitForFunction(contextRunning, null, { timeout: 20_000 });

@@ -4,7 +4,7 @@
 import { effect } from '@preact/signals';
 import { booted } from '../boot';
 import { inView, machinesView } from '../machinesView';
-import { snapshot } from '../store';
+import { played } from '../store';
 import { debugOn } from '../debugflag';
 import * as audioDirector from './director';
 import { applyMix, engineSink, setHidden, startLoading, unlockOnGesture } from './engine';
@@ -89,7 +89,7 @@ export function initAudio(
   });
   loadAfterBoot(search ?? (typeof location === 'undefined' ? '' : location.search));
   effect(() => {
-    const s = snapshot.value;
+    const s = played.value; // (the game behind the main menu is silent)
     if (s) {
       const id = inView.peek(); // (the store sets both in one batch)
       director.onRacks(rackLoad(s, machinesView.peek().machines, id));

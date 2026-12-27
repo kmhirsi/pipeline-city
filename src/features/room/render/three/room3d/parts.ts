@@ -57,6 +57,8 @@ export interface RoomFrame {
   /** The game's clock (s), and the background's (the city, the cup's steam), which a fast game does not speed up. Missing: the game's. */
   t: number;
   air?: number;
+  /** How much of their light the lamps give (`app/menu/lamps.ts`). Missing: all. */
+  lamps?: number;
   /** The game's tick (null: no game): a load or a new game shows as a step back or a long step on, and nothing in the room moves for it (`arrive.ts`). */
   tick?: number | null;
   /** The lights of the router's jacks, from the link's frames (`network/render/jackleds.ts`): the first LAN jack, which the PC's lead goes into, and the WAN jack. All out when missing. */

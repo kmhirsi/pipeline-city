@@ -14,13 +14,16 @@ export function flyToServer(s: Scope): boolean {
   return at !== undefined && (flyToSight(s, 'front') || flyToRack(s, `rack.${at.id}.u${at.unit}`));
 }
 
-/** The view follows the focus to a server, and back to the PC that had it before. A game that shows a server first starts in the room, as every game. */
+/**
+ * The view follows the focus to a server, and back to the PC that had it before. A game starts in the room; one that was saved with a server in
+ * view goes on to it once its rack stands.
+ */
 export function followServer(s: Scope): void {
   const { cam, held } = s,
     { racks } = held,
     server = serverInView()?.id ?? null;
   if (cam.menu || racks.seen === undefined) {
-    racks.seen = server;
+    racks.seen = null;
   } else if (server !== racks.seen && (server === null || flyToServer(s))) {
     racks.seen = server;
     if (server === null && inView.peek() === held.focus && !atMachine(cam.goal, spotOf(held))) {

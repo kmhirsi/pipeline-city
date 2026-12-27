@@ -353,16 +353,15 @@ describe('mountDebug (stub DOM, 120 Hz rAFs)', () => {
     expect(panel.style.cssText).toContain(`max-width:${PANEL_MAX_WIDTH};`);
     expect(panel.style.cssText).toContain('box-sizing:border-box;');
 
-    // px at a 16px root: the panel's right edge at its widest, and the New game button's left edge (the .mainmenu is centred;
-    // .mm-btn is clamp(13rem, 24vw, 17rem) wide). Both use the same 1920px window.
+    // px at a 16px root: the panel's right edge at its widest, and the menu's left edge (`--mm-x`, menu.css), in the same 1920 x 1080 window
     const rem = 16,
       vw = 1920 / 100;
     const left = 0.25 * rem;
     const cap = 50 * vw - 9.5 * rem;
     // the box model: the cap is a border-box width (checked above), so it includes the padding
     const panelRight = left + cap;
-    const btnWidth = Math.min(Math.max(13 * rem, 24 * vw), 17 * rem);
-    const newGameLeft = 1920 / 2 - btnWidth / 2;
+    const vh = 1080 / 100;
+    const newGameLeft = Math.min(50 * vw + 22 * vh, 100 * vw - 42 * vh);
     expect(panelRight).toBeLessThan(newGameLeft);
     // and a few pixels of clearance, not a touch
     expect(newGameLeft - panelRight).toBeGreaterThanOrEqual(8);

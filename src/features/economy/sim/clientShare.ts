@@ -3,6 +3,7 @@
 
 import type { Game } from '@/worker/game/game';
 import { cpuShape } from '../../board/sim/sockets';
+import { clientTypeOf } from '../../network/sim/ports';
 import { isWide } from '../../os/sim/specs';
 
 /** Cores of a server that bring as many clients as one PC. */
@@ -15,3 +16,6 @@ export function clientShare(g: Game): number {
   const { cores, server } = cpuShape(g.board);
   return isWide(g.os?.spec.tier ?? 0, server) ? Math.min(MOST, Math.max(1, cores / CORES)) : 1;
 }
+
+/** The same for the clients of one class of job. A Compute job takes all the cores or the card, so a server does one at a time, as a PC does: it counts as one. */
+export const shareOf = (g: Game, cls: string): number => (clientTypeOf(cls) === 'compute' ? 1 : clientShare(g));

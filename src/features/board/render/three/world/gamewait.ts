@@ -1,5 +1,5 @@
 // The world between two games (rebuild.ts): what stands while a game is on its way, and what was built for it (`gameload.ts`) once it is there.
-import { starting } from '@/app/store';
+import { behindMenu, starting } from '@/app/store';
 import type { Snapshot } from '@/worker/protocol';
 import { dropGame } from './gameload';
 import { followBeside } from './pcask';
@@ -15,7 +15,7 @@ type ShellBuild = shellbuildTypes.ShellBuild;
  * over all the same: its PC beside goes, and so does what was built for it. True: nothing is built now.
  */
 export function gameWaits(c: Core, s: Snapshot | null): boolean {
-  if (s || !starting.peek() || !c.held.machine) {
+  if (s || !(starting.peek() || behindMenu.peek()) || !c.held.machine) {
     return false;
   }
   followFocus(c);

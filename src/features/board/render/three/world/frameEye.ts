@@ -1,14 +1,14 @@
 // The frame's eye (board3d.ts): it adapts, as a camera's exposure does (`src/features/room/light.md`), set in the room's views and metered
-// from the board view in; and the still of the room the next boot screen shows.
-import { saveStill } from '@/app/boot';
-import { applyView, distanceOf, heightAt, settled } from '@/core/render/three/camera';
+// from the board view in; and the still of the menu's room for the next visit's first frame.
+import { saveStill, stillOf } from '@/app/boot';
+import { behindMenu } from '@/app/store';
+import { settled } from '@/core/render/three/camera';
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
-import { DAY_HIGH, KEY_DAY, LOOK_Z, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_MS, STILL_REST_MS } from './consts';
+import { DAY_HIGH, KEY_DAY, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_REST_MS } from './consts';
 import { seenHeight } from './beside';
 import { moving } from './partplay';
-import { aspect, overview } from './view';
 import type { World } from './world';
 
 /**
@@ -55,59 +55,33 @@ export const eyeStep = (w: World, hour: number): Eye => {
   return { seenH, dark, near, day, gain: gainOf(w, near, day) };
 };
 
-/** The frame's own draw is the still (`stillStep` said so): copied right after it, in the same task. */
-export const keepStill = (w: World): void => {
-  void saveStill(w.stage.canvas);
-};
-
-/** The eye rests: where it goes, held by no turn; no part and no plug is carried, and none plays its way in or out. A still taken now holds no motion back. */
-const resting = ({ cam, grip, hands, held }: World): boolean => {
-  const { kind } = hands.hand;
-  return (
-    !cam.flying &&
-    !grip.busy &&
-    !grip.walked &&
-    settled(cam.view, cam.goal) &&
-    !moving(held.moves) &&
-    !hands.lift.busy &&
-    (kind === null || kind === '')
-  );
-};
+/** The menu's picture stands: the eye is there, the lamps are full, and no part and no case panel moves. */
+const stands = ({ cam, held, clock }: World): boolean =>
+  cam.menu &&
+  behindMenu.peek() &&
+  clock.revealed &&
+  clock.lamps === 1 &&
+  settled(cam.view, cam.goal) &&
+  !moving(held.moves);
 
 /**
- * A still of the room for the next boot screen: always from the overview's fixed angle, whatever the player looks at. Taken only once the eye
- * has rested for `STILL_REST_MS` (`resting`): its draw holds the frame for some tens of ms, a hitch in a flight, a turn, a drag or between the
- * steps of a job, unseen in a picture that stands. At the overview the frame's own draw is the still: true, and `frame` copies it after the draw. From another view it is a draw of
- * its own, before the frame's (which paints over it), in the same task: the buffer is not kept, so it is copied right after the draw.
- * (not while the power lens darkens the picture: the title would show the dark)
+ * The still of the player's own room for the first frame of the next visit (`app/boot.ts`): the menu's picture itself, once in each stay in the menu, when it
+ * has stood for `STILL_REST_MS`. Copied right after the frame's draw, in the same task: the buffer is not kept.
  */
-export const stillStep = (w: World, p: { now: number; on: boolean; msaa: number; eye: Eye }): boolean => {
-  const { stage, clock, cam } = w,
-    { now, eye } = p,
-    { camera, renderer, scene, post } = stage;
-  if (!resting(w)) {
+export const stillStep = (w: World, now: number, draw: boolean): void => {
+  const { clock, stage } = w;
+  if (!stands(w)) {
     clock.movedAt = now;
+    clock.stillDue ||= !w.cam.menu || !clock.revealed;
+    return;
   }
-  const due = now - clock.stillAt > STILL_MS && now - clock.movedAt > STILL_REST_MS;
-  if (!(clock.revealed && p.on && !eye.dark && due)) {
-    return false;
+  if (!clock.stillDue || now - clock.movedAt < STILL_REST_MS) {
+    return;
   }
-  clock.stillAt = now;
-  if (cam.atOverview) {
-    return true;
+  if (!draw) {
+    stage.demand.ask();
+    return;
   }
-  const ov = overview(w),
-    h = heightAt(ov, LOOK_Z),
-    nr = 1 - roomness(h);
-  applyView(camera, ov, aspect(w));
-  post.setReach(h);
-  eyeAt(w, nr, eye.day);
-  const focus = { at: distanceOf(ov), shows: ov.height };
-  w.held.room?.drawOutside(renderer, scene, { camera, samples: p.msaa, focus, gain: gainOf(w, nr, eye.day) });
-  post.render();
-  void saveStill(stage.canvas);
-  applyView(camera, cam.view, aspect(w));
-  post.setReach(eye.seenH);
-  eyeAt(w, eye.near, eye.day);
-  return false;
+  clock.stillDue = false;
+  void saveStill(stage.canvas, stillOf(w.held.desk?.caseTier ?? 0));
 };

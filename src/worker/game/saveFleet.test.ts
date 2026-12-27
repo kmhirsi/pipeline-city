@@ -88,6 +88,17 @@ describe('the save of several machines', () => {
     expect(back.clientRng).not.toBe(back.first.machine.prng);
   });
 
+  it('keeps the machine in view; an older save, or one of a machine that is sold, shows the first', () => {
+    const { first } = pair();
+    first.biz.focus = 2;
+    const save = file(first);
+    expect(Game.fromSave(save).biz.inView.id).toBe(2);
+    delete fleet(save).focus;
+    expect(Game.fromSave(save).biz.inView.id).toBe(1);
+    first.biz.focus = 9;
+    expect(fleet(file(first))).not.toHaveProperty('focus');
+  });
+
   it('goes on the same way from each load of it', () => {
     const save = file(pair().first);
     const runs = [0, 1].map(() => {
@@ -113,6 +124,7 @@ describe('the save of several machines', () => {
     ['"fleet" must be', (s) => Object.assign(fleet(s), { nextId: 2 })],
     ['"fleet" must be', (s) => delete s.fleet],
     ['"fleet.ports" must', (s) => Object.assign(fleet(s).ports, { web: 7 })],
+    ['"fleet.focus" must', (s) => Object.assign(fleet(s), { focus: 7 })],
     ['"os" must name', (s) => Object.assign(must(server(s).os, 'an OS'), { deviceId: 'dev99' })],
   ])('refuses a bad file: %s', (message, change) => {
     const save = broken(change);
