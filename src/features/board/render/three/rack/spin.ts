@@ -7,6 +7,8 @@ import type * as stateTypes from './state';
 
 /** The fans at full speed (radians a second). */
 const SPIN = 38;
+/** The second rotor of a module, which turns against the first: a little slower. */
+const COUNTER = 0.86;
 
 export class Spins {
   private readonly motors = Array.from({ length: COUNTS.fan }, () => new FanMotor());
@@ -20,9 +22,12 @@ export class Spins {
     for (const [k, m] of this.motors.entries()) {
       const f = s.fans[k],
         speed = m.step(dt, s.power === 'on' && f?.failed === false ? f.speed * SPIN : 0),
-        rotor = inside?.parts.fan[k]?.rotor;
-      if (rotor) {
-        rotor.rotation.z -= speed * dt;
+        [front, back] = inside?.parts.fan[k]?.rotors ?? [];
+      if (front) {
+        front.rotation.z -= speed * dt;
+      }
+      if (back) {
+        back.rotation.z += speed * COUNTER * dt;
       }
     }
     for (const [k, supply] of supplies.entries()) {

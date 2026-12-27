@@ -1,6 +1,7 @@
 // Board and case tiers: the motherboards with their slots and VRMs, and the PC cases with their fan mounts.
 // BALANCE IS A PLACEHOLDER: every number here is a round, plausible guess to be tuned by playing.
 
+import { SERVER_BOARD_SPECS } from './serverBoardSpecs';
 import type { FanSize, SlotType } from './specTypes';
 
 /** A slot's width as a player reads it: no real slot is wider than x16, so the sim's 32 is a x16 connector at twice the rate. */
@@ -49,6 +50,10 @@ export interface BoardTierSpec {
   server?: true;
   /** What a server's board takes for itself while it runs, W: its management controller, its chipset and the backplane of the drives. */
   ownW?: number;
+  /** The one memory generation that a server's board takes: its sockets have the key of that stick. A PC's board takes any in this game. */
+  memory?: 'DDR4' | 'DDR5';
+  /** The share of the usual time that its self test takes: a faster management controller tests more parts at once. Absent: all of it. */
+  postShare?: number;
   visual: string;
 }
 
@@ -136,7 +141,7 @@ export const CASE_TIERS: readonly CaseTierSpec[] = [
     tier: 4,
     name: 'Short 2U chassis',
     price: 6000,
-    maxBoard: 4,
+    maxBoard: 5,
     form: 'EEB',
     visual: 'case-2u-short',
     fans: { front: 0, top: 0, rear: false },
@@ -147,7 +152,7 @@ export const CASE_TIERS: readonly CaseTierSpec[] = [
     tier: 5,
     name: 'Deep 2U chassis',
     price: 8000,
-    maxBoard: 4,
+    maxBoard: 5,
     form: 'EEB',
     visual: 'case-2u-deep',
     fans: { front: 0, top: 0, rear: false },
@@ -261,23 +266,10 @@ export const BOARD_TIERS: readonly BoardTierSpec[] = [
     vrm: { phases: 6, ampsPerPhase: 20, peakEfficiency: 0.92, ripple: 0.1, mass: 60, passive: 0.4, ...vrmTemps },
     ramVrm: { phases: 4, ampsPerPhase: 15, peakEfficiency: 0.9, ripple: 0.1, mass: 45, passive: 0.4, ...vrmTemps },
   },
-  // Its regulator feeds both sockets. The supplies, the fans and the drives are the chassis's (`rack.bays`).
-  {
-    tier: 4,
-    name: 'Server board',
-    price: 24_000,
-    visual: 'board-server',
-    server: true,
-    ownW: 45,
-    pcieWidths: [32, 16, 16],
-    slots: { 'socket-s': 2, 'heatsink-s': 2, dimm: 8, pcie: 3, tpm: 1 },
-    features: { ethernetMbps: 1000, usbPorts: 0, displayPorts: 0 },
-    vrm: { phases: 16, ampsPerPhase: 25, peakEfficiency: 0.94, ripple: 0.05, mass: 120, passive: 0.8, ...vrmTemps },
-    ramVrm: { phases: 6, ampsPerPhase: 15, peakEfficiency: 0.92, ripple: 0.05, mass: 60, passive: 0.6, ...vrmTemps },
-  },
+  ...SERVER_BOARD_SPECS,
 ];
 
-/** The tier of the server board, and of the two chassis that take it. */
+/** The tier of a new server's board, and of the two chassis that take one. */
 export const SERVER_BOARD = 4;
 export const SHORT_CHASSIS = 4;
 export const DEEP_CHASSIS = 5;

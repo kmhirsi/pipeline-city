@@ -5,7 +5,7 @@ import type * as musicTrack from './music';
 import * as musicNotes from './musicNotes';
 import * as stressModel from './stress';
 import * as directorState from './directorState';
-import { hardFault, seenState, stateCues } from './stateRules';
+import { breakerCues, hardFault, seenState, stateCues } from './stateRules';
 import type { DirectorSnap } from './director';
 import type { GameEvent } from '../../worker/game/types';
 
@@ -41,7 +41,7 @@ function feedSound(st: State, s: DirectorSnap, fresh: readonly GameEvent[]): voi
   st.gameKeyPc = keyPcForLevel(s.level.level);
   const key = directorState.shownKey(st, st.gameKeyPc);
   directorState.setKey(st, key);
-  st.ambience.onSnapshot({ powered: s.powered === true, devices: s.devices ?? [] });
+  st.ambience.onSnapshot({ powered: s.powered === true && !st.server, devices: s.devices ?? [] });
   // The phase first: a key change on the same snapshot then starts the layers of the new phase.
   st.music.onPhase(s.phase);
   // A level-up note walks the key one fifth per beat; a load, a new game or a sandbox level is one crossfade.
@@ -110,6 +110,10 @@ function playStateRules(st: State, s: DirectorSnap, played: Played): void {
   if (!before || loaded) {
     return;
   }
+  // (a breaker is a thing in the room: it snaps at once, with the fault's tone after it)
+  for (const id of breakerCues(before, now)) {
+    st.sink.playCue(id);
+  }
   let i = played.count;
   for (const id of stateCues(before, now, played.families)) {
     st.sink.playCue(id, { delayS: i++ * NOTE_GAP_S });
@@ -152,4 +156,7 @@ export function onSnapshot(
   const noted = fresh.some((e) => e.kind === 'level');
   levelStinger(st, s.level.level, noted);
   playStateRules(st, s, played);
+  if (st.racks.beepDue(s.site?.power.batteries ?? [], st.clock())) {
+    st.sink.playCue('battery_beep');
+  }
 }

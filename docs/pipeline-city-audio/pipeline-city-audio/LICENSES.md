@@ -4,9 +4,9 @@ Three kinds of audio are in this package. All of it may be used, changed and shi
 
 | Part | Files | Scripts | Origin |
 |---|---:|---|---|
-| The hands: parts, latches, screws, plugs, the side panel, keys, letters, power, fans (`sfx/<cue>__<number>.ogg`, `ui/ui_pickup__<number>.ogg`) | 147 | `sources/gen_organic.py`, `organic_cuts.py` | recordings, CC0-1.0 (list below) |
-| Ambience: the room, the machine's fans | 2 | `sources/gen_organic.py` | recordings, CC0-1.0 (list below) |
-| SFX: jobs, money, network, faults, OS, speed | 128 | `sources/sfxlib.py`, `sources/gen_sfx.py` | original synthesis, 2026-11-21 |
+| The hands: parts, latches, screws, plugs, the side panel, keys, letters, power, fans (`sfx/<cue>__<number>.ogg`, `ui/ui_pickup__<number>.ogg`) | 201 | `sources/gen_organic.py`, `organic_cuts.py` | recordings, CC0-1.0 (list below) |
+| Ambience: the room, the machine's fans, the servers' fans, the air conditioner | 4 | `sources/gen_organic.py` | recordings, CC0-1.0 (list below) |
+| SFX: jobs, money, network, faults, OS, speed, the battery supply's beep | 132 | `sources/sfxlib.py`, `sources/gen_sfx.py` | original synthesis, 2026-11-21 |
 | UI | 25 | `sources/gen_ui.py` | original synthesis, 2026-11-21 |
 | Music | 172 | `sources/music/*.py` | original synthesis, 2026-11-21; `sources/music/LICENSES.md` |
 
@@ -71,3 +71,27 @@ The synthesis (numpy/scipy oscillators, noise, filters and envelopes) was made f
 | [563995](https://freesound.org/people/Joao_Janz/sounds/563995/) | Xbox 360 Connecting Power Cable | Joao_Janz | `plug_power_in__1`, `plug_power_in__2`, `plug_power_in__3`, `plug_power_out__1`, `plug_power_out__2`, `plug_power_out__3` |
 | [577508](https://freesound.org/people/superA20102/sounds/577508/) | USBSounds | superA20102 | `latch_open__2`, `latch_open__3`, `latch_shut__4` |
 | [615424](https://freesound.org/people/RobSp1derp1g/sounds/615424/) | USB Drives | RobSp1derp1g | `key_take__1`, `key_take__2`, `key_take__3`, `key_lie__1`, `key_lie__2`, `key_lie__4` |
+
+## The server rack
+
+The sounds of the rack are new cuts and layers of the clips above. No new clip was taken, so the owner's check covers them all.
+
+| Cue | Clips |
+|---|---|
+| `rail_out`, `rail_in`, `rack_roll` | 123627, 184309, 184312 |
+| `rail_latch` | 56246, 118610 |
+| `server_home` | 56246, 118610, 123625 |
+| `lid_off` | 123627 |
+| `lid_on` | 59810, 123625 |
+| `shroud_off`, `shroud_on` | 123011, 504146 |
+| `caddy_out` | 56246, 118610, 511653 |
+| `caddy_in` | 118610, 511653, 511657 |
+| `supply_out` | 123627, 563995 |
+| `supply_in` | 123625, 563995 |
+| `fan_out` | 123011, 155544, 159342, 551315 |
+| `fan_in` | 123011, 155545, 551315, 552444 |
+| `rack_stop` | 511657, 551578 |
+| `breaker_trip` | 118610, 577508 |
+| `breaker_set` | 118610, 477511, 477512, 477684 |
+| `amb_rack_hum_loop` | 211994 |
+| `amb_aircon_loop` | 191580 |

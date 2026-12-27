@@ -75,7 +75,7 @@ export function npuCover(T: Theme, geo: npuLayout.NpuGeo): Container {
   const root = new Container(),
     g = new Graphics(),
     r = geo.lid,
-    two = geo.visual === 'npu-2',
+    two = geo.visual !== 'npu-1',
     K = geo.grid;
   root.addChild(g);
   box(g, r.x, r.y, r.w, r.h, 10, { fill: '#0d1220', stroke: two ? T.alu : T.line, lw: two ? 6 : 4 });

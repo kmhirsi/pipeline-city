@@ -1,6 +1,17 @@
+/* oxlint-disable import/max-dependencies -- the shop sells parts, machines, systems, lines and routers */
 // The shop and the inventory's category icons, pure logic: every kind of item the game sells, in the order a build meets them.
 
-import { BOARD_TIERS, CASE_TIERS, PC_BOARDS, PC_CASES, getSpec, specsOfKind } from '@/features/board/sim/specs';
+import {
+  BOARD_TIERS,
+  CASE_TIERS,
+  PC_BOARDS,
+  PC_CASES,
+  SERVER_BOARD,
+  getSpec,
+  specsOfKind,
+} from '@/features/board/sim/specs';
+import { serverBoardItems, serverItems } from './serverItems';
+import { unlockLevelOf } from '../../sim/levelsTable';
 import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
@@ -156,25 +167,20 @@ export function pips(tier: number, top: number, n = 5): number {
   return Math.max(1, Math.min(n, Math.round((tier / top) * n)));
 }
 
-export interface GalleryItem {
-  id: string;
-  name: string;
-  note: string;
-  tier: number;
-}
+export type GalleryItem = ReturnType<typeof serverItems>[number];
 export interface GalleryGroup {
   key: string;
   kind: picker.PickerKind;
   items: GalleryItem[];
 }
 
-/** The device kinds the studio screens list, in the shop's order (so the Gallery, Build my PC and the shop agree on where a category sits). */
+/** The device kinds the studio screens list, in the shop's order. */
 const GALLERY_KINDS = SHOP_ORDER.filter((k): k is SoldKind => hasModel(k) && k !== 'case' && k !== 'router');
 
 /** Every category of the studio screens, cases and boards first, the router last (the one network prop with a model): the Gallery's rail and Build my PC's shelf take their order from it. */
 export const STUDIO_KINDS: readonly string[] = ['case', 'board', ...GALLERY_KINDS, 'router'];
 
-/** Every part the showcase can build, by category (cases first, as the shop lists them): the gallery's list, and the shop's stills (`tools/stills.mjs`). */
+/** Every part the showcase can build, by category (cases first; a server's own parts after the PC's): the gallery's list, and the shop's stills (`tools/stills.mjs`). */
 export function galleryGroups(): GalleryGroup[] {
   const out: GalleryGroup[] = [
     {
@@ -185,14 +191,20 @@ export function galleryGroups(): GalleryGroup[] {
     {
       key: 'board',
       kind: 'board',
-      items: PC_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
+      items: [
+        ...PC_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
+        ...serverBoardItems(),
+      ],
     },
   ];
   for (const k of GALLERY_KINDS) {
     out.push({
       key: k,
       kind: k,
-      items: specsOfKind(k).map((s) => ({ id: s.id, name: s.name, note: `tier ${s.tier}`, tier: s.tier })),
+      items: [
+        ...specsOfKind(k).map((s) => ({ id: s.id, name: s.name, note: `tier ${s.tier}`, tier: s.tier })),
+        ...serverItems(k),
+      ],
     });
   }
   out.push({
@@ -222,8 +234,15 @@ function sellsWhole(s: Snapshot, id: string): boolean {
   return offer !== undefined && (offer.locked === undefined || offer.locked.level <= s.level.level + 1);
 }
 
-function itemsOf(s: Snapshot, kind: ShopKind): picker.LadderStep[] {
-  const all = picker.ladderFor(s, kind);
+/** Has the shop a side for servers yet: the player can have one, or the next level brings it. */
+export const sellsServers = (s: Snapshot): boolean =>
+  s.sandbox || s.level.level + 1 >= unlockLevelOf(picker.boardId(SERVER_BOARD));
+
+function itemsOf(s: Snapshot, kind: ShopKind, side: picker.ShopSide): picker.LadderStep[] {
+  if (kind === 'pc' && side === 'server') {
+    return [];
+  }
+  const all = picker.ladderFor(s, kind, side);
   if (kind === 'room') {
     // (what the room has stays to be seen beside what it can still take)
     return all.some((x) => sellsWhole(s, x.specId)) ? all : [];
@@ -231,13 +250,13 @@ function itemsOf(s: Snapshot, kind: ShopKind): picker.LadderStep[] {
   return kind === 'pc' || kind === 'rack' ? all.filter((x) => sellsWhole(s, x.specId)) : all;
 }
 
-/** Every item the game sells, by category, with its state for this player (buy, poor, blocked, level lock, later, owned, outgrown). */
-export function shopFor(s: Snapshot): ShopSection[] {
+/** Every item the game sells for a PC or for a server (absent: for the machine in view), by category, with its state for this player (buy, poor, blocked, level lock, later, owned, outgrown). */
+export function shopFor(s: Snapshot, side: picker.ShopSide = picker.sideOf(s)): ShopSection[] {
   return SHOP_ORDER.map((kind) => ({
     kind,
     label: kindLabel(kind),
     icon: KIND_ICON[kind],
-    items: itemsOf(s, kind),
+    items: itemsOf(s, kind, side),
   })).filter((x) => x.items.length > 0);
 }
 

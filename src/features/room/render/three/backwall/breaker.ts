@@ -3,6 +3,7 @@ import { Group, Mesh, PlaneGeometry } from 'three';
 import type * as threeTypes from 'three';
 import { SEG, drum, paint, rectBox, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { PRINTED } from '../furniture/walls';
 import { BREAKERS, along } from './plan';
 
 /** The breakers in the window: how many, one's width. */
@@ -58,7 +59,7 @@ export function breakerPanel(): Group {
     rectBox(slot, d - 150, d - 145, dark),
   );
   breakers(g, [slot.x + 120, slot.y + 180, d - 145]);
-  const text = new Mesh(new PlaneGeometry(2100, 1575), mat(0xff_ff_ff, { map: label(), roughness: 0.8 }));
+  const text = new Mesh(new PlaneGeometry(2100, 1575), mat(0xff_ff_ff, { map: label(), ...PRINTED, roughness: 0.8 }));
   text.position.set(slot.x + 1050, -(slot.y + slot.h + 1500), d + 6);
   g.add(text);
   // the lock on the door's free side

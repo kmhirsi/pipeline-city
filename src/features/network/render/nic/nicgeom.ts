@@ -20,9 +20,9 @@ export const PHY_STAGES = ['AFE', 'DSP', 'PCS'] as const;
 
 // ---------------------------------------------------------------- the geometry the drawing and the live layer share
 
-/** The names of a PHY's rows: a copper port's pairs, or a QSFP+ port's lanes. */
-export const phyNames = (input: Pick<NicPlanInput, 'port'>): readonly string[] =>
-  input.port === 'qsfp' ? LANES : PAIRS;
+const PORT_ROWS: Record<NicPlanInput['port'], readonly string[]> = { rj45: PAIRS, qsfp: LANES, sfp: ['TX', 'RX'] };
+/** The names of a PHY's rows: a copper port's pairs, a QSFP port's lanes, or the two ways of an SFP port's lane. */
+export const phyNames = (input: Pick<NicPlanInput, 'port'>): readonly string[] => PORT_ROWS[input.port];
 
 /** The PHY: a row for each pair the standard uses (`pairs`: four, or two for 100BASE-TX; a QSFP+ port's four are lanes, `names`) with its three stages, the speed gauge and the line under it. */
 export function phyGeom(

@@ -75,6 +75,25 @@ export type StepId =
 /** The cards of the second PC's guide (secondPc.ts). */
 export type PcStepId = 'pc2away' | 'pc2build' | 'pc2connect' | 'pc2clients';
 
+/** The cards of the server rack's guide (rackGuide.ts). */
+export type RackStepId =
+  | 'rackBuy'
+  | 'rackGo'
+  | 'rackOpen'
+  | 'rackFans'
+  | 'rackRear'
+  | 'rackDrive'
+  | 'rackLan'
+  | 'rackOn'
+  | 'rackWait'
+  | 'rackClients'
+  | 'rackTrip'
+  | 'rackWarm'
+  | 'rackSwap'
+  | 'rackSwitch'
+  | 'rackShare'
+  | 'rackCircuits';
+
 export type Chapter = 'Build' | 'First jobs' | 'The OS' | 'The network';
 
 export interface StepDef<Id extends string = StepId> {
@@ -97,5 +116,5 @@ export interface StepDef<Id extends string = StepId> {
   goal?: (s: Snapshot) => string;
 }
 
-/** A step of the lessons or a card of the second PC's guide: what the card at the side can show. */
-export type CardStep = StepDef<StepId | PcStepId>;
+/** A step of the lessons or a card of a guide (the second PC, the server rack): what the card at the side can show. */
+export type CardStep = StepDef<StepId | PcStepId | RackStepId>;

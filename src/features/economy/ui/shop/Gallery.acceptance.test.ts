@@ -105,7 +105,7 @@ vi.mock(import('@/core/render/three/viewer'), () => ({
 }));
 vi.mock(import('@/features/board/render/three/showcase'), async () => {
   const { Object3D } = await import('three');
-  return { buildShowcaseModel: () => new Object3D() };
+  return { buildShowcaseModel: () => new Object3D(), loadServerParts: vi.fn<() => Promise<void>>() };
 });
 
 /** An effect runs on its first render, without deps every render, and when one of its deps changed. */

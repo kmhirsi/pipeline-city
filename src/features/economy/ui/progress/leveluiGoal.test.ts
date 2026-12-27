@@ -74,7 +74,7 @@ describe('the next goal', () => {
 
   it('never promises an item that is only planned', () => {
     const o = { level: 14, clientBase: 800, next: 900 };
-    expect(goal(o).gain).toBe('Tiny-OoO-W CPU, PSU 1 kW');
+    expect(goal(o).gain).toBe('Tiny-OoO-W CPU, DDR4 RDIMM 256K memory');
     const unlocks = [{ id: 'board4', name: 'Server board', kind: 'board', planned: true }];
     expect(goal({ ...o, upcoming: rowsWith(15, { unlocks }) }).gain).not.toContain('Server');
   });

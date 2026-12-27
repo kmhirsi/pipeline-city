@@ -6,10 +6,10 @@ import { mat } from '@/core/render/three/materials';
 import { outlinePts, wallPt, wallX } from './casekit3d';
 import type * as casekit3dTypes from './casekit3d';
 import { prismX } from './gpukit3d';
-import { CAGE, JACK, JACK_X, jackOf, jacksOf } from './niccopper';
+import { CAGE, cageForm, JACK, JACK_X, jackOf, jacksOf } from './niccopper';
 import { MOUTH } from './nicspec3d';
 import { MM } from './pcbkit3d';
-import { QSFP, qsfpFace, qsfpLamps, qsfpLook } from './qsfp3d';
+import { QSFP, qsfpFace, qsfpLamps, qsfpLook, SFP } from './qsfp3d';
 import type * as qsfp3dTypes from './qsfp3d';
 import { jackLamp, springGold, unshadowed } from './rj45jack3d';
 import type * as rj45jack3dTypes from './rj45jack3d';
@@ -162,20 +162,26 @@ function jack(g: threeTypes.Group, M: JackMats, at: PortAt): void {
 }
 
 /**
- * One QSFP+ cage on the PCB, its front at `JACK_X`: the cage (qsfp3d.ts `qsfpFace`: the face plate with its mouth, the walls, the connector at the back), the light pipe's block on it with the
+ * One cage on the PCB, its front at `JACK_X`: the cage (qsfp3d.ts `qsfpFace`: the face plate with its mouth, the walls, the connector at the back), the light pipe's block on it with the
  * port's two lights (`lamps`), and the ground springs.
  */
 function cage(
   g: threeTypes.Group,
   at: PortAt,
-  look: { Q: qsfp3dTypes.QsfpLook; steel: threeTypes.Material; lamps: rj45jack3dTypes.JackLamps },
+  look: {
+    form: 'qsfp' | 'sfp';
+    Q: qsfp3dTypes.QsfpLook;
+    steel: threeTypes.Material;
+    lamps: rj45jack3dTypes.JackLamps;
+  },
 ): void {
   const { y, Z, inX } = at,
-    { w } = CAGE,
-    h = QSFP.cage.h * MM,
+    size = look.form === 'sfp' ? SFP : QSFP,
+    w = size.cage.w * MM,
+    h = size.cage.h * MM,
     span: casekit3dTypes.Span = { y0: y, y1: y + w, z0: Z, z1: Z + h };
-  qsfpFace(g, { x: JACK_X, span }, { deep: CAGE.d, look: look.Q });
-  qsfpLamps(g, { x: JACK_X, span }, { up: 'z', lamps: look.lamps, look: look.Q, block: true });
+  qsfpFace(g, { x: JACK_X, span }, { deep: CAGE.d, look: look.Q, size });
+  qsfpLamps(g, { x: JACK_X, span }, { up: 'z', lamps: look.lamps, look: look.Q, block: true, size });
   sideSprings(g, look.steel, { y, inX, w, zs: [Z + h * 0.3, Z + h * 0.72] });
 }
 
@@ -199,12 +205,13 @@ export function nicPorts(
   const dark = mat(0x13_15_18, { roughness: 0.3 }),
     spare: JackMats = { ...M, green: dark, amber: dark };
   const lamps: rj45jack3dTypes.JackLamps = { link: M.green, act: M.amber };
-  if (visual === 'nic-40g') {
-    // (the 40G card's ports are QSFP+ cages: the plug is the end of a 40GBASE-CR4 lead, not an RJ45)
+  const form = cageForm(visual);
+  if (form) {
+    // (a cage takes a module: the plug is the end of a direct attach lead, not an RJ45)
     const Q = qsfpLook(steel),
       off: rj45jack3dTypes.JackLamps = { link: dark, act: dark };
     for (const [k, y] of ys.entries()) {
-      cage(g, { y, Z, inX }, { Q, steel, lamps: k === 0 ? lamps : off });
+      cage(g, { y, Z, inX }, { form, Q, steel, lamps: k === 0 ? lamps : off });
     }
   } else {
     for (const [k, y] of ys.entries()) {

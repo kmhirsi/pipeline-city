@@ -2,10 +2,10 @@
 // into the port (`carry.ts`) or back to its place.
 import type { Vector3 } from 'three';
 import { contact } from '@/app/audio/contacts';
-import { disposeTree } from '@/core/render/three/geometry';
 import { seeThrough } from '@/core/render/three/pick';
+import { freeKey } from '../usbkey/model';
 import { takeOut } from './flight';
-import { deskPlace, keyOf, redraw } from './heapkeys';
+import { deskPlace, keyOf, leaves, redraw } from './heapkeys';
 import { homeWay } from './keyway';
 import { PORT_Q } from './portkey';
 import type { Carry, CurvePath, DeskPlace, Group, Quaternion, RoomParts } from './types';
@@ -38,7 +38,7 @@ export function takeKey(room: RoomParts, id: number): boolean {
   }
   const letter = room.flights.find((f) => f.id === id && !f.out && !f.taken),
     { end, q } = deskPlace(room, room.heap, id),
-    key = seeThrough(keyOf(k));
+    key = seeThrough(keyOf(room.heap, k.id));
   key.traverse(seeThrough);
   key.position.set(end.at.x, end.at.y, end.at.z);
   key.quaternion.copy(q);
@@ -47,6 +47,7 @@ export function takeKey(room: RoomParts, id: number): boolean {
     key.quaternion.copy(letter.key.quaternion);
     takeOut(letter);
   }
+  leaves(room, id);
   room.keys.add(key);
   contact({ what: 'key', at: 'take' });
   room.hand = { id, key, lies: q, goal: key.position.clone(), lined: false, waits: null, home: null };
@@ -100,8 +101,8 @@ function dropHand(room: RoomParts): void {
   const h = room.hand;
   room.hand = null;
   if (h) {
-    h.key.removeFromParent();
-    disposeTree(h.key);
+    room.heap?.landed.set(h.id, { p: h.key.position.clone(), q: h.key.quaternion.clone() });
+    freeKey(h.key, false);
   }
 }
 

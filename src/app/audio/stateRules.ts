@@ -16,6 +16,8 @@ export interface SeenState {
   keyActivity?: KeyActivity | undefined;
   /** POST ran and the machine has not reached `running` or `idle-os` yet: the next `running` is this boot's `boot_ready`. */
   posted: boolean;
+  /** The room's breakers by their circuit: is it on? */
+  breakers: ReadonlyMap<string, boolean>;
 }
 
 /** The state of one snapshot. `before`: the state of the one before (null: none). */
@@ -30,8 +32,15 @@ export function seenState(s: DirectorSnap, before: SeenState | null): SeenState 
     plugged: s.plugged !== null && s.plugged !== undefined,
     keyActivity: s.keyActivity,
     posted: s.phase === 'posting' || (before?.posted === true && s.phase !== 'running' && s.phase !== 'idle-os'),
+    breakers: new Map(s.site?.power.circuits.filter((c) => c.owned).map((c) => [c.id, c.closed])),
   };
 }
+
+/** A breaker that let go, or that the player switched off, and one that is switched on again. A new circuit is no change. */
+export const breakerCues = (before: SeenState, now: SeenState): CueId[] =>
+  [...now.breakers]
+    .filter(([id, on]) => before.breakers.has(id) && before.breakers.get(id) !== on)
+    .map(([, on]) => (on ? 'breaker_set' : 'breaker_trip'));
 
 const LINK_DOWN: ReadonlySet<LinkState> = new Set<LinkState>(['down', 'no-cable', 'no-os', 'no-device']);
 

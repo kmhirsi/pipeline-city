@@ -4,6 +4,7 @@ import type { Object3D } from 'three';
 import type { Viewer } from '@/core/render/three/viewer';
 import { openSettings, settingsOpen } from '@/core/ui/state';
 import { Icon } from '@/core/ui/kit/Icons';
+import type * as showcaseTypes from '@/features/board/render/three/showcase';
 
 type Build = (specId: string) => Object3D | null;
 interface Studio {
@@ -45,6 +46,13 @@ async function previewOf(build: Build): Promise<Build> {
  * `frame` names: the viewer's insets are that box's edges measured from the stage).
  */
 
+/** The part builders, a server's too. */
+async function builders(): Promise<typeof showcaseTypes> {
+  const sc = await import('@/features/board/render/three/showcase');
+  await sc.loadServerParts();
+  return sc;
+}
+
 function startShowcase(opts: {
   host: { current: HTMLDivElement | null };
   studio: Studio | undefined;
@@ -57,10 +65,7 @@ function startShowcase(opts: {
   const { host, studio, viewer, build, setState } = opts;
   const load = async () => {
     try {
-      const [v, sc] = await Promise.all([
-        import('@/core/render/three/viewer'),
-        import('@/features/board/render/three/showcase'),
-      ]);
+      const [v, sc] = await Promise.all([import('@/core/render/three/viewer'), builders()]);
       const model = previews() ? await previewOf(sc.buildShowcaseModel) : sc.buildShowcaseModel;
       if (dead || !host.current) {
         return;

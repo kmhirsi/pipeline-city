@@ -89,5 +89,96 @@
     ]
    }
   ]
+ },
+ {
+  "file": "assets/ambience/amb_rack_hum_loop.ogg",
+  "master": null,
+  "repo_path": "public/audio/ambience/amb_rack_hum_loop.ogg",
+  "seconds": 16.0,
+  "id": "amb_rack_hum_loop",
+  "family": "ambience",
+  "level": "ambience",
+  "pitched": false,
+  "root": null,
+  "loop": true,
+  "integrated_target": -36.0,
+  "trigger": "while a server of a rack runs; its level follows how many run, how fast their fans turn and how near the eye is",
+  "integrated": -36.0,
+  "tp": -25.6,
+  "source": [
+   {
+    "clip": 211994,
+    "title": "Computer Hum Noise.",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/qubodup/sounds/211994/",
+    "seconds": [
+     1.99,
+     25.44
+    ]
+   },
+   {
+    "clip": 211994,
+    "title": "Computer Hum Noise.",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/qubodup/sounds/211994/",
+    "seconds": [
+     28.99,
+     52.44
+    ]
+   },
+   {
+    "clip": 211994,
+    "title": "Computer Hum Noise.",
+    "author": "qubodup",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/qubodup/sounds/211994/",
+    "seconds": [
+     11.3,
+     42.8
+    ]
+   }
+  ]
+ },
+ {
+  "file": "assets/ambience/amb_aircon_loop.ogg",
+  "master": null,
+  "repo_path": "public/audio/ambience/amb_aircon_loop.ogg",
+  "seconds": 9.0,
+  "id": "amb_aircon_loop",
+  "family": "ambience",
+  "level": "ambience",
+  "pitched": false,
+  "root": null,
+  "loop": true,
+  "integrated_target": -41.0,
+  "trigger": "while the air conditioner moves heat; its level follows how much",
+  "integrated": -41.0,
+  "tp": -30.82,
+  "source": [
+   {
+    "clip": 191580,
+    "title": "electric desk fan start up, run and stop.",
+    "author": "TimBahrij",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+    "seconds": [
+     4.9,
+     14.9
+    ]
+   },
+   {
+    "clip": 191580,
+    "title": "electric desk fan start up, run and stop.",
+    "author": "TimBahrij",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+    "seconds": [
+     5.9,
+     15.9
+    ]
+   }
+  ]
  }
 ]

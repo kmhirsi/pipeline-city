@@ -4,16 +4,18 @@
  * Runs in the page (serialised, so self-contained): puts `globalThis.__still` on it. Returns the ids of the stills.
  */
 export async function installStill() {
-  const [{ stillIds, artStillIds }, { buildShowcaseModel }, { renderStill }, baker, { drawThumb }, { builtinTheme }] =
-    await Promise.all([
+  const [{ stillIds, artStillIds }, parts, { renderStill }, baker, { drawThumb }, { builtinTheme }] = await Promise.all(
+    [
       import('/src/features/economy/ui/shop/shopdata.ts'),
       import('/src/features/board/render/three/showcase.ts'),
       import('/src/core/render/three/still.ts'),
       import('/src/features/board/render/three/bake.ts'),
       import('/src/features/board/render/thumbart.ts'),
       import('/src/core/render/theme.ts'),
-    ]);
+    ],
+  );
   const art = new Set(artStillIds());
+  await parts.loadServerParts();
   await document.fonts.ready;
   // the parts' 2D art (the labels, the die, the PCB) is drawn by the bake's Pixi renderer
   baker.startBaker();
@@ -24,7 +26,7 @@ export async function installStill() {
   }
   globalThis.__still = async ({ id, w, h, quality }) => {
     if (!art.has(id)) {
-      const model = buildShowcaseModel(id);
+      const model = parts.buildShowcaseModel(id);
       if (model === null) {
         return null;
       }

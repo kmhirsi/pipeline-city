@@ -28,7 +28,7 @@ import { JACK_X, jackOf, MM } from './niccuspec';
 import type { CopperFrame, CopperTab, NicCopper } from './niccutypes';
 
 export { chamfer, clean } from './niccugeom';
-export { CAGE, COOLER_FROM, CU, JACK, JACK_X, jackOf, jacksOf, NIC_LANES, PLANES } from './niccuspec';
+export { CAGE, cageForm, COOLER_FROM, CU, JACK, JACK_X, jackOf, jacksOf, NIC_LANES, PLANES } from './niccuspec';
 export type { Face, Layer, NicCopper, Pt, Trace } from './niccutypes';
 
 /**

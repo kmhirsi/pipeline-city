@@ -14,7 +14,8 @@ export interface Foot {
   u1: number;
   v0: number;
   v1: number;
-  kind: 'dram' | 'reg' | 'pmic' | 'spd';
+  /** `db`: a data buffer of a multiplexed stick, on the runs from the fingers to its data chip. */
+  kind: 'dram' | 'reg' | 'pmic' | 'spd' | 'db';
 }
 
 export interface FaceIn {
@@ -59,9 +60,9 @@ const V_START = 98,
 const PAD_UNDER = 7;
 
 /** How many fingers a small part takes, by kind (the rest of the gap's fingers feed the register chip, or end in vias). */
-const TAKES: Record<Foot['kind'], number> = { spd: 3, pmic: 6, reg: 40, dram: 40 };
+const TAKES: Record<Foot['kind'], number> = { spd: 3, pmic: 6, reg: 40, dram: 40, db: 0 };
 /** The order in which the parts take their fingers. */
-const FIRST: Record<Foot['kind'], number> = { spd: 0, pmic: 1, reg: 2, dram: 3 };
+const FIRST: Record<Foot['kind'], number> = { spd: 0, pmic: 1, reg: 2, dram: 3, db: 4 };
 
 const mid = (f: Foot): number => (f.u0 + f.u1) / 2;
 

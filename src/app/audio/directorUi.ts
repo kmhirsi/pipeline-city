@@ -50,6 +50,7 @@ function changeCues(st: State, before: UiInput, u: UiInput): void {
 
 export function onUi(st: State, u: UiInput): void {
   st.ambience.onSpeed(u.speed);
+  st.racks.onSpeed(u.speed);
   st.music.onSpeed(u.speed);
   st.music.onStopped(u.speed === 0);
   st.eventCap = musicTrack.EVENT_NOTES_PER_BEAT * musicTrack.speedMix(u.speed).density;

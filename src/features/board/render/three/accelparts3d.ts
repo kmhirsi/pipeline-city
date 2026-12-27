@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the parts, the copper and the mask of one PCB */
 // The insides of a graphics card and an AI card in 3D (docs/render/net.md "Inside the NIC and the router", the same peek): on the PCB's top face two lidded packages, the main die (the SMs or the
 // matrix unit, the host link) and the card memory's die beside it, each a real chip (`nicChip`): a substrate, a block of silicon that wears its floorplan, a nickel lid that fades as the camera comes in over the
 // shared band (`dieShow`). Round them the power stage's inductors and the decoupling capacitors. The plans are the 2D game's (`gpuplans.ts`, `npuplans.ts`), the two dies drawn at one scale and a gap between them.
@@ -6,6 +7,7 @@ import type { RectLike } from '@/core/render/three/geometry';
 import { DIE_FILL } from './chipdie3d';
 import { mirror, nicChip } from './nicchip3d';
 import type * as nicchip3dTypes from './nicchip3d';
+import { hasStackedMemory, isPassiveCard } from '../cardform';
 import { accelCopper, accelLanes, POUR_CLEAR } from './accelcopper';
 import type * as accelcopperTypes from './accelcopper';
 import type { NicLanes } from './nicflow';
@@ -18,7 +20,17 @@ import { CU } from './niccopper';
 export type AccelPart = 'core' | 'mem';
 
 /** The main die's width in mm by card (a real GPU's is 14 to 21 mm, a small AI accelerator's about the same), and the memory die's (a GDDR chip's). */
-const MAIN_MM: Record<string, number> = { 'gpu-1': 13, 'gpu-2': 16, 'gpu-3': 21, 'npu-1': 14, 'npu-2': 20 };
+const MAIN_MM: Record<string, number> = {
+  'gpu-1': 13,
+  'gpu-2': 16,
+  'gpu-3': 21,
+  'gpu-server-1': 22,
+  'gpu-server-2': 26,
+  'npu-1': 14,
+  'npu-2': 20,
+  'npu-server-1': 18,
+  'npu-server-2': 22,
+};
 const MEM_MM = 10;
 const FALLBACK_MM = 16;
 
@@ -27,8 +39,12 @@ const MARK: Record<string, readonly string[]> = {
   'gpu-1': ['OCULA', 'OG108', 'SIMD'],
   'gpu-2': ['OCULA', 'OG116', 'WARP'],
   'gpu-3': ['OCULA', 'OG132', 'MULTI'],
+  'gpu-server-1': ['OCULA', 'OS232', 'MULTI'],
+  'gpu-server-2': ['OCULA', 'OS432', 'MULTI'],
   'npu-1': ['SYNAPTA', 'SN4x4', 'MAC'],
   'npu-2': ['SYNAPTA', 'SN8x8', 'MAC'],
+  'npu-server-1': ['SYNAPTA', 'SS8x8', 'MAC'],
+  'npu-server-2': ['SYNAPTA', 'SS8x8H', 'MAC'],
 };
 
 interface AccelDie {
@@ -78,9 +94,11 @@ export function accelParts(g: Group, s: AccelSpec, Z: number): AccelOut {
     memSide = MEM_MM * MM;
   const stage = { top, s, Z };
   const core = placeDie(stage, 'core', { side: mainSide, cx: s.at.x, marks: MARK[s.visual] ?? ['CARD'] });
-  const gap = 7 * MM,
+  // (stacked memory stands on the die's own package: right beside it)
+  const stacked = hasStackedMemory(s.visual),
+    gap = (stacked ? 2.4 : 7) * MM,
     memX = Math.min(s.at.x + mainSide / DIE_FILL / 2 + gap + memSide / DIE_FILL / 2, s.x1 - 8 * MM - memSide / 2);
-  const mem = placeDie(stage, 'mem', { side: memSide, cx: memX, marks: ['GDDR', 'MEM'] });
+  const mem = placeDie(stage, 'mem', { side: memSide, cx: memX, marks: [stacked ? 'HBM' : 'GDDR', 'MEM'] });
   dies.push(core, mem);
   // the power stage: a block of inductors west of the main die, in two rows, and the decoupling rows along the dies' north and south edges
   const coils = powerStage(stage, core.rect);
@@ -96,8 +114,8 @@ export function accelParts(g: Group, s: AccelSpec, Z: number): AccelOut {
     core: core.rect,
     mem: mem.rect,
     inductors: coils,
-    // (a graphics card has the display sockets on its bracket, an AI card has none)
-    out: s.visual.startsWith('gpu') ? s.x0 + 14 * MM : undefined,
+    // (a graphics card has the display sockets on its bracket, an AI card and a server's card have none)
+    out: s.visual.startsWith('gpu') && !isPassiveCard(s.visual) ? s.x0 + 14 * MM : undefined,
   });
   top.add(boardMask(stage, { copper, dies, coils, caps }));
   return {

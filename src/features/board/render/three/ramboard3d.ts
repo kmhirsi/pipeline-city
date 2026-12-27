@@ -6,7 +6,7 @@ import { BRAND_FONT, drawLockup } from '@/core/render/brands';
 import { instanced, paint, place, shareTex } from '@/core/render/three/geometry';
 import { CERAMIC, mat } from '@/core/render/three/materials';
 import { must } from '@/core/render/must';
-import { ramChips } from '../devices';
+import { isDdr5, ramChips } from '../devices';
 import { maskMat } from './pcbmask3d';
 import { ramFace } from './ramface3d';
 import type * as ramface3dTypes from './ramface3d';
@@ -40,7 +40,8 @@ const SIDES = [-1, 1] as const;
 
 /**
  * The parts on a stick: the data chips on both faces where the 2D chips are along it (`ramChips`); in the gap between the two groups an ECC
- * stick has its parity chip, a DDR5 its PMIC, every stick its SPD (off to a side, clear of the runs to the others).
+ * stick has its parity chip, a DDR5 its PMIC, every stick its SPD (off to a side, clear of the runs to the others). A multiplexed stick has a data
+ * buffer under each data chip besides.
  */
 export function stickChips(visual: string, ecc: boolean): StickChip[] {
   const Zc0 = Z0 + CHIP_Z0,
@@ -52,7 +53,10 @@ export function stickChips(visual: string, ecc: boolean): StickChip[] {
   if (ecc) {
     chips.push({ y: gy - 70, h: 140, z0: Zc0, z1: Zc1, kind: 'reg' });
   }
-  if (visual === 'dimm-ddr5' || visual === 'dimm-ddr5ecc') {
+  if (visual === 'dimm-mrdimm') {
+    chips.push(...d.map((c): StickChip => ({ y: c.y + 62, h: c.h - 124, z0: Zc0 - 84, z1: Zc0 - 40, kind: 'db' })));
+  }
+  if (isDdr5(visual)) {
     chips.push({ y: gy + (ecc ? 72 : -23), h: 46, z0: Zc0 - 120, z1: Zc0 - 70, kind: 'pmic' });
   }
   chips.push({ y: gy + (ecc ? -97 : 59), h: 22, z0: Zc0 - 170, z1: Zc0 - 140, kind: 'spd' });
@@ -182,4 +186,23 @@ export function capacitors(root: threeTypes.Group, s: StickPlan): void {
     }
   }
   root.add(instanced(new BoxGeometry(1, 1, 1), mat(CERAMIC, { roughness: 0.55 }), caps));
+}
+
+/** The coils of a DDR5 server stick's power chip, in a row by it on both faces: the stick takes 12 V and makes its own low voltages. */
+export function coils(root: threeTypes.Group, s: StickPlan): void {
+  const pmic = s.chips.find((c) => c.kind === 'pmic');
+  if (!pmic || !s.visual.endsWith('dimm5')) {
+    return;
+  }
+  const items = SIDES.flatMap((k) =>
+    [-190, -126, -62].map((dy) => ({
+      x: s.cx + k * (PCB_T / 2 + 20),
+      y: chipMid(s, pmic) - dy,
+      z: (pmic.z0 + pmic.z1) / 2 - 4,
+      sx: 40,
+      sy: 50,
+      sz: 58,
+    })),
+  );
+  root.add(instanced(new BoxGeometry(1, 1, 1), mat(0x5a_5e_66, { roughness: 0.5, metalness: 0.4 }), items));
 }

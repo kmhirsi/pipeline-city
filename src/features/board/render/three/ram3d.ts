@@ -18,7 +18,7 @@ import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { DIMM_H } from '../layout/layout';
 import { ramNotch } from '../devices';
 import type * as fans3dTypes from './fans3d';
-import { capacitors, packages, pcb, stickChips } from './ramboard3d';
+import { capacitors, coils, packages, pcb, stickChips } from './ramboard3d';
 import type * as ramboard3dTypes from './ramboard3d';
 import { spreaderOf } from './ramcover3d';
 import { sticker } from './ramlabel3d';
@@ -102,6 +102,7 @@ export function ramStick(visual: string, r: geometryTypes.RectLike, options: Sti
   packages(root, plan);
   const dies = stickDies(root, plan, options.dies);
   capacitors(root, plan);
+  coils(root, plan);
   let cover: ReturnType<typeof spreaderOf> = { skin: [edge], spins: [] };
   if (!bare) {
     cover = spreaderOf(spreader, plan);

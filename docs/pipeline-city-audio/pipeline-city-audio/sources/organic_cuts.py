@@ -115,7 +115,82 @@ CUES = {
  "ui_pickup": dict(level="ui.action", dir="ui", trigger="drag a part from the shelf or the board starts (Controls: 'Drag a part')", takes=[
   [(155540, 0.555, 0.68)], [(155540, 0.205, 0.33)], [(155540, 2.205, 2.34)]]),
 }
+RACK = "a movement of a server in its rack (rack/touches.ts): "
+CUES |= {
+ "rail_out": dict(level="sfx.minor", trigger=RACK + "it runs out on its rails", takes=[
+  [(184309, 0.42, 1.42, dict(rate=0.72, lp=5200, fi=160, fo=520)), (123627, 1.70, 3.05, dict(gain=-9, hp=90, lp=2600, fi=220, fo=520))],
+  [(184309, 1.00, 2.14, dict(rate=0.80, lp=5200, fi=160, fo=520)), (123627, 8.60, 9.40, dict(gain=-10, hp=90, lp=2400, rate=0.62, fi=220, fo=520))],
+  [(184312, 0.20, 1.15, dict(rate=0.66, lp=5000, fi=160, fo=520)), (184309, 0.55, 1.50, dict(gain=-5, rate=0.68, lp=4200, fi=200, fo=520))]]),
+ "rail_in": dict(level="sfx.minor", trigger=RACK + "it runs back in on its rails", takes=[
+  [(184309, 0.80, 1.86, dict(rate=0.78, lp=4600, fi=220, fo=260)), (123627, 14.45, 15.10, dict(gain=-11, hp=90, lp=2400, rate=0.55, fi=220, fo=260))],
+  [(184309, 0.50, 1.50, dict(rate=0.74, lp=4600, fi=220, fo=260)), (123627, 2.30, 3.15, dict(gain=-10, hp=90, lp=2400, rate=0.64, fi=220, fo=260))],
+  [(184309, 1.15, 2.18, dict(rate=0.76, lp=4600, fi=220, fo=260)), (184312, 0.45, 1.30, dict(gain=-6, rate=0.64, lp=3600, fi=200, fo=260))]]),
+ "rail_latch": dict(level="sfx.minor", trigger=RACK + "its rails lock at the end of their way, or are let go of there", takes=[
+  [(118610, 3.72, 3.95, dict(hp=110, lp=9000, rate=0.86))], [(118610, 6.37, 6.60, dict(hp=110, lp=9000, rate=0.82))],
+  [(56246, 0.0, 0.27, dict(hp=110, lp=9000, rate=0.84))]]),
+ "server_home": dict(level="sfx.standard", trigger=RACK + "its ears meet the posts and its latches snap", takes=[
+  [(123625, 3.885, 4.25, dict(lp=5000)), (118610, 6.37, 6.58, dict(at=0.075, gain=-5, hp=120))],
+  [(123625, 18.19, 18.52, dict(lp=5000)), (56246, 0.0, 0.27, dict(at=0.06, gain=-5, hp=120))],
+  [(123625, 24.92, 25.20, dict(lp=5000)), (118610, 3.74, 3.94, dict(at=0.075, gain=-5, hp=120))]]),
+ "lid_off": dict(level="sfx.minor", trigger=RACK + "its lid comes up off its hooks", takes=[
+  [(123627, 3.19, 3.74, dict(lp=8000, fo=300))], [(123627, 9.42, 9.98, dict(lp=8000, fo=300))], [(123627, 16.00, 16.56, dict(lp=8000, fo=300))]]),
+ "lid_on": dict(level="sfx.standard", trigger=RACK + "its lid lies down on its hooks", takes=[
+  [(123625, 6.27, 6.72, dict(rate=0.92, lp=9000)), (59810, 0.0, 0.16, dict(gain=-7, rate=0.9))],
+  [(123625, 23.36, 23.80, dict(rate=0.90, lp=9000)), (59810, 0.17, 0.40, dict(gain=-7, rate=0.92))],
+  [(123625, 1.36, 1.68, dict(rate=0.88, lp=9000)), (59810, 0.0, 0.16, dict(gain=-7, rate=0.82))]]),
+ "shroud_off": dict(level="sfx.soft", trigger=RACK + "the plastic air guide comes up", takes=[
+  [(123011, 0.085, 0.42, dict(rate=0.80, hp=110))], [(123011, 3.455, 3.76, dict(rate=0.80, hp=110))],
+  [(123011, 1.31, 1.50, dict(rate=0.72, hp=110)), (504146, 0.198, 0.40, dict(gain=-8, rate=0.8, at=0.05))]]),
+ "shroud_on": dict(level="sfx.minor", trigger=RACK + "the plastic air guide goes down over the heatsinks", takes=[
+  [(123011, 2.445, 2.82, dict(rate=0.80, hp=110))], [(123011, 4.645, 4.98, dict(rate=0.78, hp=110))],
+  [(123011, 2.445, 2.70, dict(rate=0.72, hp=110)), (504146, 2.60, 2.80, dict(gain=-7, rate=0.8, at=0.07))]]),
+ "caddy_out": dict(level="sfx.minor", trigger=RACK + "the lever of a drive's caddy draws it off its plug, and it slides out of the bay", takes=[
+  [(118610, 13.485, 13.60, dict(hp=150, gain=-3)), (511653, 7.60, 8.05, dict(at=0.05, hp=150))],
+  [(118610, 10.075, 10.19, dict(hp=150, gain=-3)), (511653, 24.49, 24.86, dict(at=0.05, hp=150))],
+  [(56246, 0.0, 0.10, dict(hp=150, gain=-3)), (511653, 25.05, 25.52, dict(at=0.05, hp=150))]]),
+ "caddy_in": dict(level="sfx.minor", trigger=RACK + "a drive's caddy reaches its plug at the back of the bay", takes=[
+  [(511653, 23.66, 24.02, dict(hp=110)), (118610, 11.395, 11.52, dict(gain=-6, hp=150, at=0.02))],
+  [(511653, 21.52, 21.78, dict(hp=110)), (511657, 3.59, 3.74, dict(gain=-5, hp=150))],
+  [(511653, 14.045, 14.50, dict(hp=110)), (511657, 5.35, 5.48, dict(gain=-4, hp=150, at=0.02))]]),
+ "supply_out": dict(level="sfx.minor", trigger=RACK + "a hot-swap supply leaves its plug and slides out", takes=[
+  [(563995, 7.22, 7.40, dict(gain=-2)), (123627, 5.16, 5.68, dict(at=0.05, gain=-2, lp=6000, fo=260))],
+  [(563995, 22.515, 22.72, dict(gain=-2)), (123627, 7.145, 7.56, dict(at=0.05, gain=-2, lp=6000, fo=240))],
+  [(563995, 3.78, 3.98, dict(gain=-2)), (123627, 17.05, 17.44, dict(at=0.05, gain=-2, lp=6000, fo=240))]]),
+ "supply_in": dict(level="sfx.standard", trigger=RACK + "a hot-swap supply is home on its plug, its latch over it", takes=[
+  [(123625, 14.35, 14.66, dict(lp=6000)), (563995, 11.45, 11.70, dict(gain=-5, at=0.02))],
+  [(123625, 16.425, 16.74, dict(lp=6000)), (563995, 15.075, 15.34, dict(gain=-5, at=0.02))],
+  [(123625, 21.405, 21.72, dict(lp=6000)), (563995, 19.71, 20.00, dict(gain=-5, at=0.02))]]),
+ "fan_out": dict(level="sfx.minor", trigger=RACK + "a hot-swap fan is pulled up off its plug", takes=[
+  [(551315, 1.20, 1.31, dict(hp=120)), (123011, 0.085, 0.36, dict(at=0.04, gain=-3))],
+  [(155544, 0.155, 0.32, dict(hp=120, lp=9000, gain=-5)), (123011, 1.31, 1.48, dict(at=0.05, rate=0.9, lp=9000))],
+  [(159342, 6.78, 6.90, dict(lp=12000)), (123011, 3.455, 3.72, dict(at=0.04, gain=-3))]]),
+ "fan_in": dict(level="sfx.minor", trigger=RACK + "a hot-swap fan goes down into the fan wall and onto its plug", takes=[
+  [(123011, 2.445, 2.72, dict(rate=0.94)), (551315, 0.585, 0.72, dict(at=0.05, gain=-3))],
+  [(123011, 4.645, 4.90, dict(rate=0.92)), (551315, 1.385, 1.52, dict(at=0.05, gain=-3))],
+  [(552444, 0.312, 0.58, dict(hp=110)), (155545, 0.105, 0.24, dict(at=0.05, gain=-3))]]),
+ "rack_roll": dict(level="sfx.minor", trigger="the half rack rolls on its castors, out from under the desk or back (rackroll.ts)", takes=[
+  [(184309, 0.45, 1.65, dict(rate=0.56, lp=2600, hp=50, fi=300, fo=700)), (123627, 1.70, 3.55, dict(gain=-5, rate=0.9, hp=50, lp=1700, fi=300, fo=700))],
+  [(184309, 0.95, 2.15, dict(rate=0.57, lp=2600, hp=50, fi=300, fo=700)), (123627, 8.45, 10.35, dict(gain=-5, rate=0.92, hp=50, lp=1700, fi=300, fo=700))],
+  [(184312, 0.20, 1.35, dict(rate=0.55, lp=2600, hp=50, fi=300, fo=700)), (184309, 0.60, 1.80, dict(gain=-3, rate=0.58, hp=50, lp=1900, fi=300, fo=700))]]),
+ "rack_stop": dict(level="sfx.minor", trigger="the half rack comes to stand (rackroll.ts)", takes=[
+  [(551578, 0.43, 0.80, dict(hp=50, lp=2500)), (511657, 2.10, 2.22, dict(gain=-10, at=0.04))],
+  [(551578, 0.17, 0.42, dict(hp=50, lp=2500, rate=0.9)), (511657, 5.35, 5.48, dict(gain=-11, at=0.05))],
+  [(551578, 0.43, 0.80, dict(hp=50, lp=2500, rate=0.88)), (511657, 3.59, 3.72, dict(gain=-11, at=0.05))]]),
+ "breaker_trip": dict(level="sfx.standard", trigger="a breaker of the room lets go, or the player switches it off (state rule: site.power.circuits closed -> open)", takes=[
+  [(577508, 4.95, 5.09, dict(rate=0.72, lp=9000)), (118610, 10.535, 10.72, dict(gain=-3, rate=0.8, hp=90, at=0.012))],
+  [(577508, 10.315, 10.46, dict(rate=0.72, lp=9000)), (118610, 13.485, 13.62, dict(gain=-3, rate=0.76, hp=90, at=0.012))],
+  [(577508, 11.655, 11.80, dict(rate=0.70, lp=9000)), (118610, 3.78, 3.96, dict(gain=-3, rate=0.8, hp=90, at=0.012))]]),
+ "breaker_set": dict(level="sfx.standard", trigger="a breaker of the room is switched on: its lever goes up (state rule: site.power.circuits open -> closed)", takes=[
+  [(477512, 0.0, 0.36, dict(rate=0.80)), (118610, 14.60, 14.80, dict(gain=-4, rate=0.82, hp=90, at=0.03))],
+  [(477511, 0.0, 0.34, dict(rate=0.80)), (118610, 11.395, 11.58, dict(gain=-4, rate=0.80, hp=90, at=0.03))],
+  [(477684, 0.0, 0.32, dict(rate=0.80)), (118610, 6.40, 6.60, dict(gain=-4, rate=0.84, hp=90, at=0.03))]]),
+}
 LOOPS = {
  "amb_machine_hum_loop": dict(seconds=12, fade=1.0, layers=[(211994, 3.0, 0, -0.6, dict(hp=45)), (211994, 32.0, 0, 0.6, dict(hp=45))]),
  "amb_room_city_loop": dict(seconds=24, fade=1.2, layers=[(473723, 1.8, 0, -0.5, dict(hp=45)), (473723, 3.4, 0, 0.5, dict(hp=45)), (473698, 2.2, -5, 0.0, dict(hp=45))]),
+ # the fans of the servers: the computer's air, faster (smaller fans turn faster), and once more as the high air of the fan wall
+ "amb_rack_hum_loop": dict(tame=8, trigger="while a server of a rack runs; its level follows how many run, how fast their fans turn and how near the eye is", seconds=16, fade=1.5, layers=[(211994, 4.0, 0, -0.7, dict(hp=80, lp=4200, rate=1.34)), (211994, 31.0, 0, 0.7, dict(hp=80, lp=4200, rate=1.34)),
+  (211994, 14.0, -7, 0.0, dict(hp=500, lp=5200, rate=1.80))]),
+ # the indoor unit: the steady run of a desk fan, its edge taken off
+ "amb_aircon_loop": dict(tame=6, trigger="while the air conditioner moves heat; its level follows how much", seconds=9, fade=1.0, layers=[(191580, 5.9, 0, -0.6, dict(hp=130, lp=1700)), (191580, 6.9, 0, 0.6, dict(hp=130, lp=1700))]),
 }

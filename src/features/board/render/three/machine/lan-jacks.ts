@@ -25,6 +25,9 @@ const nicAt = (d: { spec: string; slot: string }): V3 => {
   return [p.x - 2, -p.y, p.z];
 };
 
+/** An RJ45 jack or a cage. (Only a server's cards have the narrower SFP cages, and no server stands on a desk's LAN lead.) */
+const kindOf = (spec: string): PortKind => (nicInput(visualOf(spec)).port === 'rj45' ? 'rj45' : 'qsfp');
+
 /** Its ports: the board's jack, and each network card's (the 2D game's `eth0`, `eth1`...). A port is an RJ45 jack, or a QSFP+ cage (the 40G card's). */
 export function jacksOf(o: Outside): Jack[] {
   const { s } = o;
@@ -34,6 +37,6 @@ export function jacksOf(o: Outside): Jack[] {
       : []),
     ...s.devices
       .filter((d) => d.kind === 'nic' && !d.burnt)
-      .map((d) => ({ port: d.id, kind: nicInput(visualOf(d.spec)).port, at: nicAt(d) })),
+      .map((d) => ({ port: d.id, kind: kindOf(d.spec), at: nicAt(d) })),
   ];
 }

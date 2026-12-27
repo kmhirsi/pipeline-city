@@ -16,12 +16,13 @@ import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
 import type { MachineSummary } from '@/worker/protocol';
 import type { Held } from './held';
+import { listen } from './rackears';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as racklifeTypes from './racklife';
 import type * as rackmodelsTypes from './rackmodels';
 import { powerOf, stateOf } from './rackpower';
-import { rollPlace, rollStep } from './rackroll';
+import { rollPlace } from './rackroll';
 import type * as rackrollTypes from './rackroll';
 import { serverInView } from './serverview';
 import type { OrbitView } from './types';
@@ -272,9 +273,9 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   const beat = Math.floor(t / BEAT),
     dt = Math.min(0.1, Math.max(0, t - racks.last));
   racks.last = t;
-  rollStep(w, dt);
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
+    listen(stage.camera.position, racks);
   }
   let inPicture = false;
   for (const id of RACK_IDS) {
