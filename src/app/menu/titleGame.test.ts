@@ -6,7 +6,7 @@ import type { SaveV1 } from '@/worker/protocol';
 import { booted } from '../boot';
 import { worldHooks } from '../firstSnapshot';
 import { machinesView, opensAt } from '../machinesView';
-import { autosaveOffer, behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, starting } from '../store';
+import { autosaveOffer, behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../store';
 import { stopWorker } from '../simRun';
 import { continueGame, leaveSim, loadTitle, newGameScreen, startTitle } from './titleGame';
 
@@ -95,6 +95,23 @@ describe('the saved game behind the menu', () => {
     expect(played.value).toBeNull();
   });
 
+  it('boots the PC of a save that shows a server, not the server', async () => {
+    const pc = { ...game.machineSummary(), phase: 'off' as const },
+      server = { ...pc, id: 2 },
+      sees = (phase: 'off' | 'posting'): void =>
+        worker().onmessage?.({
+          data: { type: 'snapshot', machine: 2, machines: [{ ...pc, phase }, server], snapshot: game.snapshot() },
+        });
+    startTitle();
+    sees('off');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(worker().sent).toContainEqual({ type: 'powerButton' });
+    sees('off');
+    expect(worker().speed()).toBeGreaterThan(0);
+    sees('posting');
+    expect(worker().speed()).toBe(0);
+  });
+
   it('leaves a PC that has never run as it is', async () => {
     autosaveOffer.value = game.toSave();
     await title();
@@ -178,6 +195,8 @@ describe('Continue', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(played.value).not.toBeNull();
     expect(starting.value).toBe(false);
+    expect(worker().sent).toContainEqual({ type: 'powerButton' });
+    expect(worker().speed()).toBe(speed.value); // (not the speed of the boot behind the menu)
   });
 
   it('starts the save anew when the game behind the menu has crashed', async () => {

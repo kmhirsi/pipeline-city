@@ -2,12 +2,14 @@
 // dock's button both call `openLaptop`.
 
 import { batch, signal } from '@preact/signals';
+import { machinesView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { laptopOpen } from '@/core/ui/state';
 import { readStore, writeStore } from '@/core/ui/viewerStore';
 import { UNLOCK } from '../sim/config';
 import type { ClientType } from '../sim/types';
 import type { Snapshot } from '@/worker/protocol';
+import type { Fleet } from './tiles';
 
 export const APPS = ['marketing', 'market', 'accounts', 'servers'] as const;
 export type LaptopApp = (typeof APPS)[number];
@@ -35,6 +37,12 @@ export function appReady(app: LaptopApp): boolean {
     return Boolean(business) && serversReady(snapshot.value);
   }
   return app === 'accounts' ? Boolean(business) : Boolean(business?.market);
+}
+
+/** The servers for the tile on the desk's laptop; null: their page is not open yet. */
+export function fleetNow(): Fleet | null {
+  const servers = machinesView.value.machines.filter((m) => m.kind === 'server');
+  return appReady('servers') ? { all: servers.length, on: servers.filter((m) => m.powered).length } : null;
 }
 
 /** Opens the laptop, on a screen if one is named. Returns false while the player's level has none of its screens yet. */

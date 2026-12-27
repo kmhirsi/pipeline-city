@@ -57,6 +57,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **Which plug a point takes** (`three/plugnear.ts`, `PlugFinder`): the nearest one, a loose plug within 22 px, a seated one within 12 px. With the side panel shut only the cords outside the case count (`OUTSIDE` in `sim/cableList.ts`). The front panel's leads are never taken.
 - **The drop differs**: Build my PC takes the first free socket when none is under the pointer; the game needs a socket that fits under it (`drag/targets.ts`).
 - **Dragging state**: `dragging` in `src/app/interaction.ts`.
+- **At a server** the same drag, drop, outline and press rules hold. Only the places differ: `world/serverdrag.ts` and `world/serverhands.ts` ([rack.md](rack.md) "The hands").
 
 ## Flights
 
@@ -88,6 +89,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - The half rack's rear stop rolls it out from under the desk; its front stop rolls it back. It stays out if the player leaves another way.
 - **The full rack's rear** is seen through the back wall. While the eye is there, what hangs on that wall goes, and a dark mount stands round the room's cut edge (`backwall.ts`, `cut`). The hand may walk the eye there too, in a turn that holds the rack (`handRoom`).
 - The PC's open door stays shut while a view faces the rack (`facesRack`), or it would stand in the picture.
+- **The air conditioner** (`aircon`): a click flies to it (`flyToAir`), the next one opens the Room power window.
 - A server in view: F, G, B and O go to its front. `world/serverflight.ts` flies there when `machinesView.inView` becomes a server.
 
 ## Tutorial support

@@ -6,10 +6,11 @@ import { ackStep, closeShop, openShopAt, roomPowerOpen, tutorial } from '@/core/
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
 import type { MachineSummary } from '@/worker/protocol';
+import type { RackAct } from './rackCards';
 import * as guides from './rackGuide';
 import type { StepView } from './tutorialView';
 
-const DO: Record<guides.RackAct, { label: string; run: (machine: number | null) => void }> = {
+const DO: Record<RackAct, { label: string; run: (machine: number | null) => void }> = {
   shop: {
     label: 'Show it in the Shop',
     run: () => {

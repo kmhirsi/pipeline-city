@@ -110,7 +110,7 @@ Both screens are one design: a full-screen 3D stage under neutral edge tabs (ADR
 
 `PickerCard.tsx` holds the shell and the clock dials, `pickerPlace.ts` the placement, `PickerBody.tsx` and the other `Picker*.tsx` files the content.
 
-Opens only when `selected` is set. Escape, the x, or a click on empty space (the renderer writes `selected = null`) closes it. It is a **popup next to the object**: `anchorOf(id)` gives the object's live screen rect, recomputed on `cameraRev` (and on size and inset changes); `placePopup` prefers the right, then left, below, above, flips and clamps inside the free area (the screen minus `viewInset`), so it never leaves the viewport or covers the object, and a small accent tail points at the object. It follows the object as the camera pans and zooms (short transition) and **glides** (position and height) when the selection changes, because the popup shell persists and only its content is keyed. For an id without a world rect (hidden at far zoom, off screen) it docks at the bottom right of the free area, next to the shelf; for `inv:<id>` it anchors to the tile in the shelf. While it is open the tutorial card and pointer fade out. Width 22rem; the content scrolls when taller than the free area. For a part it shows, top to bottom:
+Opens only when `selected` is set. Escape, the x, or a click on empty space (the renderer writes `selected = null`) closes it. It is a **popup next to the object**: `anchorOf(id)` gives the object's live screen rect, recomputed on `cameraRev` (and on size and inset changes); `placePopup` prefers the right, then left, below, above, flips and clamps inside the free area (the screen minus `viewInset`), so it never leaves the viewport or covers the object, and a small accent tail points at the object. It follows the object as the camera pans and zooms (short transition) and **glides** (position and height) when the selection changes, because the popup shell persists and only its content is keyed. For an id without a world rect (hidden at far zoom, off screen) it docks at the bottom right of the free area, next to the shelf; for `inv:<id>` it anchors to the tile in the shelf. While it is open, or a centre window (the shop, the jobs, the laptop) is, the tutorial card and pointer fade out. Width 22rem; the content scrolls when taller than the free area. For a part it shows, top to bottom:
 
 - **Header**: the part's illustration (`.phead .part`, 6.667rem wide; `PartArt` gets size 104 units), its name and one plain line.
 - **Live readings** (installed parts): temperature, power and effective clock as small icon chips; `slow` or `unstable` as a warning chip. For the PSU, a load bar against its budget.
@@ -203,7 +203,7 @@ A player who finished the first twelve flags before the OS lesson existed is not
 
 **The second PC** (`secondPc.ts`, `secondPcTasks.ts`; `shownStep.ts` picks what shows). The lessons are about the first PC: they wait while another one is in view. The second PC has its own guide, three side cards that never hold the clock: build it, connect it, send it clients. Each card names the next open task, judged from the parts that PC 2 has now, and lights it. With PC 1 in view one card leads to PC 2. The guide ends for good when clients reach PC 2 or with Skip (`acks` holds `pc2`). A test plays it from the bare case to the network by its own targets.
 
-**The server rack** (`rackGuide.ts`, `rackGuideTasks.ts`, `rackSwap.ts`; the buttons in `rackFace.ts`). The same side cards, one idea each, on the day the thing first matters. Each has a topic; Skip puts the topic away for good (`acks`), and so does the button of a card that only explains.
+**The server rack** (`rackGuide.ts`, `rackGuideTasks.ts`, `rackSwap.ts`; the words in `rackCards.ts`, the buttons in `rackFace.ts`). The same side cards, one idea each, on the day the thing first matters. Each has a topic; Skip puts the topic away for good (`acks`), and so does the button of a card that only explains.
 
 | When                                                      | Cards                                                                                                      | Topic                              |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------- |
@@ -213,6 +213,8 @@ A player who finished the first twelve flags before the OS lesson existed is not
 | a drive, fan or supply is dead or dies soon               | hot swap                                                                                                   | `rackSwap`                         |
 | two servers, or a full uplink; two servers on the network | the switch's one cable; the load balancer                                                                  | `rackSwitch`, `rackShare`          |
 | a server in the full rack                                 | two cords, two circuits                                                                                    | `rackCircuits`                     |
+| the room is at 29 °C or more                              | the watts become heat, and what takes the heat out                                                         | `rackAir`                          |
+| the top level with the full rack, until the room is full  | the last goal: how to use all the power of the flat                                                        | `rackFill`                         |
 
 With a server in view the rack's guide comes before the second PC's. A game with no rack for sale shows none of it.
 
@@ -234,7 +236,7 @@ The **menu** (the pause menu, from the Clock tab or Esc): Resume, Save now, File
 
 ## Status overlay (`features/board/ui/status`, `features/jobs/ui/KeyHeap.tsx`, `status.css`)
 
-What one PC does, shown at the PC in the room and case views. It is on by default and kept per viewer (`app/statusOverlay.ts`); the `S` key and the Status switch toggle it. It hides under the other three overlays, under a screen and closer than the case view (`statusView.ts`).
+What one machine does, shown at the PC, or at the rack of a server, in the room and case views. It is on by default and kept per viewer (`app/statusOverlay.ts`); the `S` key and the Status switch toggle it. It hides under the other three overlays, under a screen and closer than the case view (`statusView.ts`).
 
 - **Tag** (`PcTag.tsx`): takes one machine's `PcStatus` and the world id to stand over, so a second machine needs no new tag. The power button asks "Turn off?" and turns the PC off at the second press. The ring is the boot's progress; a running job has no honest progress in the snapshot, so its arc turns.
 - **State words**: `plainStatus` reads the same table as `statusChip` (`logicStatus.ts`, `logicPlain.ts`). A new phase needs both words in one place. "Fitting…" comes first: the 3D world sets `fitting` (`app/interaction.ts`) while a new board or case is built and moves in.
@@ -244,6 +246,7 @@ What one PC does, shown at the PC in the room and case views. It is on by defaul
 - **Keys**: a pill beside the heap, and the list (hover, focus, or a tap on the pill) left of the PC, or right of the pill where the left would cover the monitor. A row plugs its key; while the port is taken the pick is held (`heldKey.ts`).
 - **Position** (`useFollow.ts`, `statusPlace.ts`): a transform per camera change, no render, nothing while the view is still. A box hides when it would cover a tutorial target, and goes under a message in the top lane.
 - **Phones** (390x844): the room view frames the monitor, so the overlay shows in the case view only: the tag as wide as the screen, the list over the case.
+- **At a rack**: with a server in view the tag stands over its rack (`rackInView`), and its warnings open under it by a click. The other servers have their word beside the rack ([`render/rack.md`](render/rack.md) "The overlays").
 
 ## Several machines (`app/machinesView.ts`)
 
@@ -265,6 +268,7 @@ A small badge at each part or socket that is at fault: amber when the machine ru
 
 - **What**: `machineAlerts(snapshot, shown)` gives the alerts, with the words, the level, the fix, the part and the place (`at`: a world id, or `seat.<cable>` for the socket of a cable, `render/three/seatbox.ts`). Add a rule there, never in a screen.
 - **Where** (`badgePlace.ts`): in the top right corner of a large part, over a small one. A part out of the free area has no mark. Marks that are near join to one with a count, in the colour of the worst.
+- **Servers in a rack** (`rackAlerts.ts`, `RackBadges.tsx`): a server that is not in view has one mark, on the server itself, with all of its warnings. It shows in the room and at a rack, not over an open server. A click goes to that server.
 - **Levels**: the room view has the count on the tag only. From the case view to the chip each part in view has its mark, so close to one part there are only its own and its neighbours'.
 - **Words**: the pointer or the keyboard on a mark shows the sentence and the fix; a tap does the same on a touch screen. A click opens the card of the part, of the empty socket or of the loose plug. In Build my PC it picks the part, or opens the shelf at the missing kind.
 - **When not**: under the Power, Airflow and Network overlays, while the hand carries a part or a plug, and over a message or a tutorial target. While the tutorial builds the PC (`gameAlerts.ts`), a part or a cable that is not in yet has no mark, and the list names the next one only.
@@ -303,6 +307,7 @@ Shown once each as a small dismissible toast, remembered in `localStorage['pipel
 | `spoolFull`   | the OS spool is full while the link is `link-up` or `saturated`                                                                                                                    |
 | `linkDown`    | `net.state === 'down'` after the link was up once (`usbFallback.state` is not `off`), not the boot-time "the OS is starting"                                                       |
 | `saturated`   | `net.state === 'saturated'`: every client or spool slot is busy                                                                                                                    |
+| `order`       | client orders are on offer and the player never took one (good news: a tick, no warning sound, and a button that opens the job log)                                                |
 
 ## Network UI (`netui.ts`, `netdesc.ts`; src/features/network/NETWORK.md)
 

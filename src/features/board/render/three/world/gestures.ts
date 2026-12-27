@@ -33,7 +33,11 @@ export const gestures = (s: Scope, lift: Drag3D): PadHost => ({
   },
   tap: (_at, e) => {
     if (!sitAtLaptop(s, e)) {
-      clickAt(s, e);
+      clickAt(s, e, {
+        toast: (text, x, y) => {
+          lift.toast(text, x, y);
+        },
+      });
     }
   },
   focus: (_at, e) => {

@@ -373,8 +373,8 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   [
     'board/sim/game/partsPlace.ts',
     'install',
-    '{} placed next to the monitor',
-    'Webcam placed next to the monitor',
+    '{} installed on the shelf above the monitor',
+    'Home router installed on the shelf above the monitor',
     'install',
   ],
   ['board/sim/game/partsPlace.ts', 'install', '{} removed', 'Cache removed', 'uninstall'],

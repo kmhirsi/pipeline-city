@@ -10,7 +10,7 @@ import type { Anchor } from '../../board';
 import { boxAt, otherCaseBox, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
 import { rackBox } from './rackids';
-import { namedMachine } from './serverview';
+import { namedMachine, serverInView } from './serverview';
 import type { Core } from './world';
 import type { Object3D } from './types';
 
@@ -27,9 +27,9 @@ export const roots = ({ held }: Core): Object3D[] => {
   if (held.machine) {
     out.push(held.machine.root);
   }
-  for (const rack of [held.racks.half, held.racks.full]) {
-    if (rack) {
-      out.push(rack.root);
+  for (const stands of [held.racks.half, held.racks.full, held.aircon.unit]) {
+    if (stands) {
+      out.push(stands.root);
     }
   }
   return out;
@@ -46,6 +46,9 @@ export const objOf = (c: Core, id: string): Object3D | null => {
 };
 /** The scene id an id stands for: an alias, or the device that fills a slot (the 2D scene answers to both). */
 export const real = (c: Core, id: string): string => {
+  if (id.startsWith('seat.') && serverInView()) {
+    return `cable.${id.slice(5)}`; // (a server's plug hangs beside its jack)
+  }
   const a = ALIAS[id]?.find((x) => objOf(c, x));
   if (a !== undefined) {
     return a;
@@ -154,7 +157,16 @@ export const screenBox = (c: Core, b: Box3): Anchor | null => {
     visible: x0 < f.x + f.w && x1 > f.x && y0 < f.y + f.h && y1 > f.y && Math.max(x1 - x0, y1 - y0) >= MIN_TARGET_PX,
   };
 };
-export const anchorsOf = (c: Core, id: string): Anchor[] =>
-  boxesOf(c, id)
-    .map((b) => screenBox(c, b))
-    .filter((a): a is Anchor => Boolean(a));
+/** Is it at the side of the server in view that the eye does not see? */
+const atOtherSide = ({ held, stage }: Core, id: string): boolean =>
+  held.racks.hands?.isAway(
+    snapshot.peek()?.devices.find((d) => d.id === id)?.slot ?? id.replace(/^seat\./u, 'cable.'),
+    stage.camera.position,
+  ) === true;
+export const anchorsOf = (c: Core, id: string): Anchor[] => {
+  const away = atOtherSide(c, id);
+  return boxesOf(c, id).flatMap((b) => {
+    const a = screenBox(c, b);
+    return a ? [{ ...a, visible: a.visible && !away }] : [];
+  });
+};

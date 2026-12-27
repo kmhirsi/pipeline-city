@@ -17,6 +17,7 @@ const LAPTOP: Readonly<Record<number, string>> = {
   [UNLOCK.accounts]: 'Your laptop now keeps the accounts',
   [UNLOCK.marketing]: 'Marketing and the market open on your laptop',
   [UNLOCK.rivals]: 'Other workshops now want your clients',
+  [UNLOCK.servers]: 'The Servers page opens on your laptop',
 };
 
 /** "Scans, Database and Web". */

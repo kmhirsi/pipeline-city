@@ -4,6 +4,8 @@ import { Matrix4, Vector4 } from 'three';
 import type * as threeTypes from 'three';
 import { RACK_BARS, lampLit } from '@/features/room/render/three/backwall/lamplit';
 import { DESK_D } from '@/features/room/render/three/roomplan';
+import { looks } from './kit';
+import type * as kitTypes from './kit';
 import { BARS, RACK, mm } from './plan';
 import type * as planTypes from './plan';
 
@@ -94,4 +96,13 @@ export function shaded<T extends threeTypes.MeshStandardMaterial>(m: T, { into, 
   };
   m.customProgramCacheKey = () => key;
   return m;
+}
+
+/** The rack's own materials, with its shade. */
+export function shadedLooks(shade: Shade): kitTypes.Looks {
+  const L = looks();
+  for (const m of Object.values(L)) {
+    shaded(m, shade);
+  }
+  return L;
 }

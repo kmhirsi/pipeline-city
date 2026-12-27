@@ -8,6 +8,8 @@ import type * as layoutTypes from './layout';
 export interface GearPose {
   /** Each server's way out on its rails, the lowest first: its arm and its leads follow. */
   servers?: readonly number[];
+  /** Each server's cable arm, and its power cords (`LeadPose`). */
+  cords?: leadTypes.LeadPose['cords'];
   /** The switch: its way out of the rack, its lid. Its leads are unplugged in the first third of the way out. */
   switch?: { out?: number; open?: number };
   /** The battery supply, in the same way; its cover and its trays come off while it runs. */
@@ -30,6 +32,7 @@ export const leadPose = (plan: layoutTypes.GearPlan, p: GearPose): leadTypes.Lea
   servers: serversOf(plan).map((_, j) => p.servers?.[j] ?? 0),
   switch: plugsOut(p.switch?.out ?? 0),
   battery: plugsOut(p.battery?.out ?? 0),
+  ...(p.cords ? { cords: p.cords } : {}),
 });
 
 /** How far each kind of device is off its place, or open. */

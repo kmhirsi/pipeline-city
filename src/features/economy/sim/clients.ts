@@ -1,7 +1,7 @@
 // Game feature: the clients. Where keys come from (arrivals, the mix), what the machine can offer them, how long they wait,
 // reputation, the client base and the level. Every export is a `Game` method (see game.ts).
 
-import { deviceSpec } from '../../board/sim';
+import { deviceSpec, findDevices } from '../../board/sim';
 import { payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
@@ -121,8 +121,8 @@ export function capsWith(this: Game, netOk: boolean): levelsSim.Caps {
   const best = (kind: 'storage' | 'tpm' | 'gpu', none: number): number =>
     Math.max(
       none,
-      ...this.board.devices
-        .filter((d) => d.burnt !== true && deviceSpec(d).kind === kind)
+      ...findDevices(this.board, kind)
+        .filter((d) => d.burnt !== true)
         .map((d) => deviceSpec(d).tier),
     );
   const tpmTier = best('tpm', 0);
@@ -248,7 +248,7 @@ export function estimate(this: Game, k: Key): number {
     ticks: jobTicks(k) * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
-    levelPay: levelsSim.levelPayMul(this.level) * this.trade.pay(k.cls ?? ''),
+    levelPay: levelsSim.levelPayMul(this.level) * this.priceOf(k),
   });
   const sla = this.slaOf(k);
   if (sla === null || !this.progress.poweredOn) {

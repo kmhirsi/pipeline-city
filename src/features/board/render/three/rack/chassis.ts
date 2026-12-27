@@ -1,15 +1,12 @@
-// A server's shell (docs/render/rack.md): its floor, its sides with the inner rails, its front, its rear, the brackets of its cards. Shut, a server is this, its
-// lid and the ends of what comes off it.
+// A server's shell (docs/render/rack.md): its floor, its sides with the inner rails, its front, its rear. Shut, a server is this, its lid and the ends of what
+// comes off it.
 import { Group } from 'three';
-import { slotTail } from './cardspot';
-import type * as cardspotTypes from './cardspot';
 import { serverFront } from './front';
 import { block, mirrored, settled } from './kit';
 import type * as kitTypes from './kit';
 import { SERVER } from './plan';
 import type * as planTypes from './plan';
 import { serverRear } from './rear';
-import { riserSlots } from './serverplan';
 
 /** The floor, the two sides and the inner rail on each. */
 function chassisOf(L: kitTypes.Looks, d: number): Group {
@@ -26,18 +23,9 @@ function chassisOf(L: kitTypes.Looks, d: number): Group {
   return g;
 }
 
-/** The shell of a server, and the brackets of its cards: they are apart until the cards themselves are built. */
-export function shellOf(
-  L: kitTypes.Looks,
-  plan: planTypes.Chassis,
-  cards: readonly (cardspotTypes.ServerCard | null)[],
-): { shell: Group; brackets: Group } {
-  const shell = chassisOf(L, plan.d),
-    brackets = new Group();
+/** The shell of a server; what its rear wall shows at the card slots is apart (`tails.ts`). */
+export function shellOf(L: kitTypes.Looks, plan: planTypes.Chassis): Group {
+  const shell = chassisOf(L, plan.d);
   shell.add(serverFront(L), serverRear(L, plan));
-  for (const [i, s] of riserSlots(plan).entries()) {
-    const card = cards[i] ?? null;
-    (card ? brackets : shell).add(slotTail(s, plan.d, card));
-  }
-  return { shell: settled(shell), brackets: settled(brackets) };
+  return settled(shell);
 }

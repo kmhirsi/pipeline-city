@@ -265,6 +265,17 @@ describe('picker contents per id', () => {
     expect(m.lines[0]).toMatchObject({ level: 'warn', text: 'the power supply is not installed' });
   });
 
+  it('power cord of a server: in, it says how to pull it out', () => {
+    const cord: Snapshot['cables'][number] = {
+        id: 'cord:psu-bay1',
+        name: 'Power cord 2',
+        connected: true,
+      },
+      m = picker('cable.cord:psu-bay1', snap({ cables: [cord] }));
+    expect(m.title).toBe('Power cord 2');
+    expect(m.lines[0]?.text).toMatch(/pull it out/u);
+  });
+
   it('region ids give an info card', () => {
     for (const id of ['vrm', 'vrm2', 'atx', 'cpw']) {
       const m = pickerFor(id, snap());

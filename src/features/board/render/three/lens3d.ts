@@ -23,6 +23,8 @@ export interface LensFrame {
   dpr: number;
   machine?: Machine3D | null;
   room?: LensRoom;
+  /** The eye is at a server of a rack: the words are the rack's (`rack/lens/overlays.ts`). */
+  aside?: boolean;
 }
 
 export class Lens3D {
@@ -46,19 +48,19 @@ export class Lens3D {
   }
 
   /** Per frame (after the camera): draw the lens that is on, or hide all. */
-  frame({ cam, H, s, dt, dpr, machine = null, room }: LensFrame): void {
+  frame({ cam, H, s, dt, dpr, machine = null, room, aside }: LensFrame): void {
     if (airflowLens.peek() && s && machine) {
-      this.air.frame(cam, H * dpr, { snap: s, machine, dt });
+      this.air.frame(cam, H * dpr, { snap: s, machine, dt, aside });
     } else {
       this.air.hide();
     }
     if (powerLens.peek() && s && machine) {
-      this.power.frame(cam, H * dpr, { snap: s, machine, dt });
+      this.power.frame(cam, H * dpr, { snap: s, machine, dt, aside });
     } else {
       this.power.hide();
     }
     if (networkLens.peek() && s && machine) {
-      this.net.frame({ cam, pxH: H * dpr, snap: s, machine, dt, room });
+      this.net.frame({ cam, pxH: H * dpr, snap: s, machine, dt, room, aside });
     } else {
       this.net.hide();
     }

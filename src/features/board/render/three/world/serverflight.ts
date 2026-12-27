@@ -4,11 +4,11 @@ import { flyToCase } from './flights';
 import { atMachine } from './machineview';
 import { spotOf } from './pcs';
 import { rackAsked } from './rackids';
-import { serversOf } from './racks';
+import { serversOf } from './rackseen';
 import { flyToRack } from './rackview';
+import { flyToSight } from './serversights';
 import { openedLate, serverInView } from './serverview';
-import type { Scope } from './types';
-import type { World } from './world';
+import type { Scope, World } from './types';
 
 /** The id of the server in view by its place in its rack; null: a PC is in view. */
 function placeInRack(): string | null {
@@ -19,7 +19,7 @@ function placeInRack(): string | null {
 /** Flies to the server in view, by the front it has in its rack; false: a PC is in view, or that rack does not stand yet. */
 export function flyToServer(s: Scope): boolean {
   const id = placeInRack();
-  return id !== null && flyToRack(s, id);
+  return id !== null && (flyToSight(s, 'front') || flyToRack(s, id));
 }
 
 /** The eye waits at most this long (ms) in the menu's picture for the machine that the game opens at. */
@@ -74,7 +74,7 @@ export function buildAhead({ cam, held: { racks } }: Scope, dt: number): void {
   }
 }
 
-/** The view follows the focus to a server, and back to the PC that had it before. A game that was saved with a server in view opens at it (`openAtServer`). */
+/** The view follows the focus to a server, and back to the PC that had it before. A game that was saved with a server in view opens at it (`openThere`). */
 export function followServer(s: Scope): void {
   const { cam, held } = s,
     { racks } = held,

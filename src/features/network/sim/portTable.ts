@@ -1,4 +1,4 @@
-// Game feature: the router's port table (`ports.ts`), set by hand. Every export is a `Game` method (see game.ts). Re-exported from network.ts.
+// Game feature: the router's port table (`ports.ts`), set by hand. `setPort` is a `Game` method (see game.ts), re-exported from network.ts.
 
 import type * as portTypes from './ports';
 import { CLIENT_PORTS } from './ports';
@@ -13,13 +13,18 @@ export function setPort(this: Game, client: portTypes.ClientType): Result<{ mach
   if (!this.routerTier) {
     return { ok: false, reason: 'needs a router: its port table sends the clients to a machine' };
   }
-  const { room, first } = this.biz;
+  sendTo(this, client);
+  return { ok: true, machine: this.id };
+}
+
+/** Writes the row of the table, and ends the group that shared this type. A plain helper: the program that shares can go while the router is out. */
+export function sendTo(g: Game, client: portTypes.ClientType): void {
+  const { room, first } = g.biz;
   const { [client]: _shared, ...groups } = room.balancer.groups;
   room.balancer.groups = groups;
   const { [client]: old = first.id, ...others } = room.ports;
-  room.ports = this === first ? others : { ...others, [client]: this.id }; // a port that is not in the table leads to the first machine
-  if (old !== this.id) {
-    this.note('net', `${client} clients go to ${this.name} now`);
+  room.ports = g === first ? others : { ...others, [client]: g.id }; // a port that is not in the table leads to the first machine
+  if (old !== g.id) {
+    g.note('net', `${client} clients go to ${g.name} now`);
   }
-  return { ok: true, machine: this.id };
 }

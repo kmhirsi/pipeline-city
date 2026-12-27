@@ -213,6 +213,15 @@ describe('the business in a game', () => {
     expect(g.snapshot().business?.accounts.costs.internet).toBeCloseTo(fee(2), 6);
   });
 
+  it('the accounts count the energy that the bill counts, the air conditioner too', () => {
+    const g = ticks(at(4), 60);
+    g.shopNow();
+    const wh = g.unbilledWh();
+    g.biz.site.climate.wattTicks += 5 * 3600;
+    expect(g.unbilledWh() - wh).toBeCloseTo(5, 6);
+    expect(g.shopNow().power).toBeCloseTo(5 * g.cfg.powerRatePerWh, 6);
+  });
+
   it('a job that expires costs reputation with its type of client', () => {
     const g = ticks(at(5), 60);
     const { rep } = g.trade.s.types.data;

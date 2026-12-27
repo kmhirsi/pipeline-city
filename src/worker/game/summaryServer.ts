@@ -1,10 +1,12 @@
-// What a server says about its own parts in the short account of a machine (`MachineSummary`): the ones that wear out, the dead ones and its drive sets. Plain helpers.
+// What a server says about its own parts in the short account of a machine (`MachineSummary`): the ones that wear out, the dead ones, its drive sets and its air. Plain
+// helpers.
 
 import { deviceSpec } from '../../features/board/sim';
 import * as serverWear from '../../features/board/sim/serverWear';
+import { fansOf } from '../../features/network/sim/controller';
 import { setLabel } from '../../features/storage/sim/driveSet';
 import type { Game } from './game';
-import type { MachineWarning } from './typesFleet';
+import type { MachineSummary, MachineWarning } from './typesFleet';
 
 type Part = Game['board']['devices'][number];
 
@@ -28,4 +30,36 @@ export function setWarnings(g: Game): MachineWarning[] {
     }
     return set.disk.state === 'degraded' ? [{ kind: 'raid', text: `${name} runs on with no protection` }] : [];
   });
+}
+
+/** Dead, about to die, or neither (null): what the lamp of a part says. */
+function careOf(g: Game, d: Part): 'dead' | 'worn' | null {
+  if (d.burnt === true) {
+    return 'dead';
+  }
+  return serverWear.isWorn(d) || g.disks.get(d.id)?.mount === 'damaged' ? 'worn' : null;
+}
+
+/** What the lamps and the overlays of a server show, also while another machine is in view. Nothing for a PC. */
+export function serverCare(g: Game): Pick<MachineSummary, 'care'> {
+  if (g.kind !== 'server') {
+    return {};
+  }
+  const inC = g.inletC(),
+    { thermal } = g,
+    cpus = g.board.devices.flatMap((d) => (deviceSpec(d).kind === 'cpu' ? [thermal.state(d.id)?.tempC ?? inC] : []));
+  return {
+    care: {
+      bad: g.board.devices
+        .flatMap((d) => {
+          const care = careOf(g, d);
+          return care ? [`${d.slot}=${care}`] : [];
+        })
+        .join(' '),
+      fan: Math.round(100 * fansOf(g).speed) / 100,
+      inC: Math.round(inC),
+      outC: Math.round(inC + (g.powered ? thermal.air.cards.riseC : 0)),
+      hotC: Math.round(Math.max(inC, ...cpus)),
+    },
+  };
 }

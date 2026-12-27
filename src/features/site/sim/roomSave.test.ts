@@ -34,8 +34,19 @@ describe('the room in a save', () => {
     restoreSite(back, saved);
     expect(savedSite(back)).toStrictEqual({ site: saved });
     expect(back.power.breakers.room).toStrictEqual({ closed: false, heat: 0 });
-    expect(back.climate.airCon).toMatchObject({ on: true, targetC: 25, circuit: 'rack' });
+    expect(back.climate.airCon).toMatchObject({ model: 'aircon1', on: true, targetC: 25, circuit: 'rack' });
     expect(back.power.battery('half')).toMatchObject({ charge: 0.25, health: 0.9, circuit: 'room' });
+  });
+
+  it('names the air conditioner only when it is not the split unit, as the old saves had it', () => {
+    const site = full();
+    expect(savedSite(site).site?.climate?.airCon).toStrictEqual({ on: true, targetC: 25, circuit: 'rack' });
+    deliverSite(site, 'aircon2');
+    const { site: saved } = savedSite(site);
+    checkSite({ site: saved });
+    const back = room();
+    restoreSite(back, saved);
+    expect(back.climate.airCon?.model).toBe('aircon2');
   });
 
   it('refuses what no game writes', () => {
@@ -48,6 +59,7 @@ describe('the room in a save', () => {
       { power: { batteries: { 1: { charge: 1, health: 1, circuit: 'battery' } } } },
       { climate: { airC: 500 } },
       { climate: { airC: 25, airCon: { on: true, targetC: 2, circuit: 'room' } } },
+      { climate: { airC: 25, airCon: { on: true, targetC: 20, circuit: 'room', model: 'aircon9' } } },
     ];
     for (const site of bad) {
       expect(() => {

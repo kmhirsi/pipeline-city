@@ -8,7 +8,7 @@ import { MM, PWR } from './niccuspec';
 import type { Face, Line, Pen, Pt } from './niccutypes';
 
 /** The edge pins the copper wires (the rest, the 12 V, JTAG and SMBus pins and the reserved ones, are left bare). */
-const WIRED = /^(?<net>GND|\+3V3|PERST#|WAKE#|REFCLK[+-]|PE[RT]\d[+-]|PRSNT[12]#)$/u;
+const WIRED = /^(?<net>GND|\+3V3|PERST#|WAKE#|REFCLK[+-]|PE[RT]\d+[+-]|PRSNT[12]#)$/u;
 /** A finger's ends and where its stub starts. */
 const FY0 = (FINGER.from - TAB) / MM;
 const FY1 = FY0 + FINGER.len / MM;
@@ -104,11 +104,38 @@ function supply(pen: Pen, g: Finger): void {
   }
 }
 
+/** The lanes 8 to 15 of an x16 edge: from a finger (or its capacitor on the back) a via to the inner layers, which carry them to the controller unseen. */
+const UPPER = /^PE[RT](?:[89]|1\d)[+-]$/u;
+function dive(pen: Pen, g: Finger): void {
+  const from: Line[] = [];
+  if (g.side === 'A') {
+    transmit(pen, g, from);
+  } else {
+    from.push({ net: g.net, x: g.x, y: FS });
+  }
+  // (a receive pair's vias stand past the ground stubs of the other face, one at each side of the presence loop)
+  const [plus, minus] = g.side === 'A' ? [4.9, 5.7] : [1.75, 2.9],
+    to = g.net.endsWith('+') ? plus : minus;
+  for (const { net, x, y } of from) {
+    pen.run(
+      net,
+      [
+        [x, y],
+        [x, to],
+      ],
+      { layer: faceOf(g.side) },
+    );
+    pen.via(net, x, to);
+  }
+}
+
 function stub(pen: Pen, g: Finger, to: { fingers: Finger[]; bus: NorthBus }): void {
   if (g.net === 'GND' || g.net === '+3V3') {
     supply(pen, g);
   } else if (g.net === 'PRSNT#') {
     presence(pen, g, to.fingers);
+  } else if (UPPER.test(g.net)) {
+    dive(pen, g);
   } else if (/^PER\d/u.test(g.net)) {
     transmit(pen, g, to.bus.bot);
   } else if (!g.net.startsWith('NC')) {

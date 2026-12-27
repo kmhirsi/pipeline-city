@@ -60,7 +60,7 @@ export const CONTRACT_KINDS: readonly ContractKind[] = [
 export const contractKind = (id: string): ContractKind | undefined => CONTRACT_KINDS.find((k) => k.id === id);
 
 /** Names of the clients that leave datasets. */
-const CLIENT_NAMES: readonly string[] = [
+export const CLIENT_NAMES: readonly string[] = [
   'Acme Archives',
   'Brightline Media',
   'Corvid Labs',

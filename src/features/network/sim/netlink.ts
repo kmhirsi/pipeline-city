@@ -101,7 +101,7 @@ function linkPartsMissing(opts: LinkParts): Link | null {
     return makePartLink({
       ...opts,
       state: 'no-device',
-      reason: isp ? 'no router: install one next to the monitor' : 'no ISP plan: buy one',
+      reason: isp ? 'no router: put one on the shelf above the monitor' : 'no ISP plan: buy one',
     });
   }
   if (!hasLan(g.lan)) {

@@ -1,6 +1,8 @@
 // The end of a drag (drag3d.ts): what the drop does, by what was held.
 import { plugKeyAt } from '@/app/commands';
 import { connectCable, ejectKey, install, plugKey, snapshot, uninstall, uninstallOs } from '@/app/store';
+import { bayOf } from '@/features/board/sim/cableList';
+import { placeName } from '@/features/board/sim/serverWear';
 import { filled } from './device';
 import { onInventory } from './move';
 import { slotOf, target, within } from './targets';
@@ -21,10 +23,10 @@ function finishCable(env: DragEnv, c: Cord, { cx, cy, cancelled }: Release): voi
     return;
   }
   const id = !cancelled && env.inside(cx, cy) ? env.idAt(cx, cy, true) : null;
-  if (filled(id) && env.inMachine(id)) {
+  if (filled(id) && env.inMachine(id, c.cable)) {
     connectCable(c.cable);
-  } else if (!cancelled && filled(id) && snapshot.peek()?.cables.find((x) => x.id === c.cable)?.connected === false) {
-    env.toast('Drop the plug on the machine.', cx, cy);
+  } else if (filled(id) && !c.pulled) {
+    env.toast(bayOf(c.cable) === null ? 'Drop the plug on the machine.' : 'Drop the plug on its power supply.', cx, cy);
   }
 }
 
@@ -75,6 +77,10 @@ function misfit(c: Part, id: string | null): string | null {
   }
   if (filled(slot) && /^[a-z]+\d+$/u.test(slot)) {
     return `${c.name} does not fit the ${slot.replace(/\d+$/u, '')} socket.`;
+  }
+  // (a server's places have a dash in their ids)
+  if (filled(slot) && /^[a-z]+-[a-z]+\d+$/u.test(slot)) {
+    return `${c.name} does not fit ${placeName(slot)}.`;
   }
   return null;
 }

@@ -9,7 +9,7 @@
 import type { Snapshot } from '@/worker/game/types';
 import type { Shown } from '../buildspecs';
 import { fanPowerOf } from '../fanpower';
-import { boardOf, cablesNow } from './facts';
+import { atServer, boardOf, cablesNow } from './facts';
 import { heatAlerts, heatNow } from './heat';
 import { memoryAlerts } from './memory';
 import { runAlerts, stopAlert } from './run';
@@ -20,6 +20,7 @@ import type { Alert } from './types';
 export type { Alert } from './types';
 
 const NONE: readonly Alert[] = [];
+const PC = /\bPC\b/gu;
 
 /** What the setup of the machine says, whatever it does now. */
 function setupAlerts(s: Snapshot): Alert[] {
@@ -97,6 +98,14 @@ function joined(setup: readonly Alert[], run: readonly Alert[]): Alert[] {
   return [...setup, ...run].filter((a) => !drop.has(a));
 }
 
+/** The rules for both kinds of machine say "the PC": a server is one of its own kind. */
+const serverWords = (a: Alert): Alert => ({
+  ...a,
+  title: a.title.replaceAll(PC, 'server'),
+  text: a.text.replaceAll(PC, 'server'),
+  fix: a.fix.replaceAll(PC, 'server'),
+});
+
 const badFirst = (list: readonly Alert[]): Alert[] => [
   ...list.filter((a) => a.level === 'bad'),
   ...list.filter((a) => a.level === 'warn'),
@@ -113,7 +122,8 @@ export function machineAlerts(s: Snapshot, shown: Shown = 'machine'): readonly A
     run = [...heatNow(s), ...runAlerts(s)],
     all = joined(setup, run);
   const stop = all.some((a) => a.level === 'bad') ? null : stopAlert(s);
-  return badFirst(stop ? [stop, ...all] : all);
+  const list = badFirst(stop ? [stop, ...all] : all);
+  return atServer(s) ? list.map((a) => serverWords(a)) : list;
 }
 
 /**

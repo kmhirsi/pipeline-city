@@ -1,6 +1,7 @@
 // The air of the room, and the air conditioner (SITE.md "The air"). All that the wall gives becomes heat in the room.
 
 import { AMBIENT_C } from '../../board/sim/specs';
+import { airUnit, drawOf } from './airUnits';
 import type { AirCon } from './types';
 
 /** The street, day and night: the simulator has no hour of the day. */
@@ -17,11 +18,7 @@ const ROOM_J_PER_C = 400_000;
 /** The heat that the vent and the walls take together before the room gets warmer than `AMBIENT_C` (W). */
 export const HELD_W = BUILDING_W + WALLS_W_PER_C * (AMBIENT_C - OUTSIDE_C);
 
-/** A split unit of 3.5 kW: the heat it moves at the most (W), what it moves for each watt, and its fans (W). Its compressor stands outside. */
-export const AIR_MAX_W = 3500;
-const AIR_GAIN = 3.7;
-const AIR_FANS_W = 20;
-/** It closes the gap to its target over this many ticks. */
+/** The air conditioner closes the gap to its target over this many ticks. */
 const AIR_EASE = 120;
 
 export const TARGET_MIN_C = 18;
@@ -35,6 +32,8 @@ export class Climate {
   airC = AMBIENT_C;
   /** The heat that came in at the last tick (W). */
   heatW = 0;
+  /** What was left over and warmed the room at the last tick (W): under zero, the room got cooler. */
+  warmingW = 0;
   /** The air conditioner, once it is bought. */
   airCon: AirCon | null = null;
   /** What the air conditioner has taken so far (W x ticks): the power bill reads it. */
@@ -49,11 +48,36 @@ function cooling({ airC, airCon }: Climate, gainW: number): number {
     return 0;
   }
   const vent = airC >= AMBIENT_C && airCon.targetC >= AMBIENT_C ? BUILDING_W : 0;
-  return clamp(gainW - vent + (ROOM_J_PER_C * (airC - airCon.targetC)) / AIR_EASE, 0, AIR_MAX_W);
+  return clamp(gainW - vent + (ROOM_J_PER_C * (airC - airCon.targetC)) / AIR_EASE, 0, airUnit(airCon.model).maxW);
 }
+
+/** Where the room settles if the heat stays as it is: `air` says that the air conditioner is on and has power. */
+export function settlesC({ heatW, airCon }: Climate, air: boolean): number {
+  const alone = AMBIENT_C + Math.max(0, heatW - HELD_W) / WALLS_W_PER_C;
+  if (!air || !airCon) {
+    return alone;
+  }
+  // The coldest that it can reach at its limit. Under `AMBIENT_C` the building's vent does not help it.
+  const cold = OUTSIDE_C + (heatW - airUnit(airCon.model).maxW) / WALLS_W_PER_C;
+  const best =
+    cold < AMBIENT_C && airCon.targetC < AMBIENT_C ? cold : Math.max(AMBIENT_C, cold - BUILDING_W / WALLS_W_PER_C);
+  return Math.min(alone, Math.max(airCon.targetC, best));
+}
+
+/** What a unit takes to hold `targetC` for as long as this heat comes in (W), and if it can. */
+export function costOf(model: AirCon['model'], targetC: number, heatW: number): { drawW: number; holds: boolean } {
+  const unit = airUnit(model);
+  const free = WALLS_W_PER_C * (targetC - OUTSIDE_C) + (targetC >= AMBIENT_C ? BUILDING_W : 0);
+  const work = { movedW: clamp(heatW - free, 0, unit.maxW), roomC: targetC };
+  return { drawW: drawOf(unit, work), holds: heatW - free <= unit.maxW };
+}
+
+/** How fast the room warms now (degrees a minute). */
+export const perMinuteC = ({ warmingW }: Climate): number => (warmingW * 60) / ROOM_J_PER_C;
 
 /** One tick: `heatW` comes in, and `air` says that the air conditioner is on and has power. */
 export function stepClimate(c: Climate, heatW: number, air: boolean): void {
+  const was = c.airC;
   const gainW = heatW - WALLS_W_PER_C * (c.airC - OUTSIDE_C);
   const movedW = air ? cooling(c, gainW) : 0;
   const alone = c.airC + (gainW - movedW) / ROOM_J_PER_C;
@@ -68,9 +92,10 @@ export function stepClimate(c: Climate, heatW: number, air: boolean): void {
     c.airC = wantW < -RADIATOR_W ? alone + RADIATOR_W / ROOM_J_PER_C : AMBIENT_C;
   }
   c.heatW = heatW;
+  c.warmingW = (c.airC - was) * ROOM_J_PER_C;
   if (c.airCon) {
     c.airCon.coolingW = movedW;
-    c.airCon.drawW = air ? AIR_FANS_W + movedW / AIR_GAIN : 0;
+    c.airCon.drawW = air ? drawOf(airUnit(c.airCon.model), { movedW, roomC: was }) : 0;
     c.wattTicks += c.airCon.drawW;
   }
 }

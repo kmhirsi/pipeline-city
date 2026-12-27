@@ -8,6 +8,7 @@ import { keyListOpen } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
 import type { Snapshot } from '@/worker/protocol';
 import { describeId } from '../logic';
+import { describeAir } from '../logicAir';
 import { describeOther } from '../logicMachine';
 import { describeRack } from '../logicRack';
 
@@ -36,7 +37,8 @@ export function TooltipBubble({
 }): VNode | null {
   const ref = useRef<HTMLDivElement>(null);
   const { machines } = machinesView.value;
-  const d = describeOther(id, machines) ?? describeRack(id, s?.site, machines) ?? describeId(id, s);
+  const d =
+    describeOther(id, machines) ?? describeRack(id, s?.site, machines) ?? describeAir(id, s?.site) ?? describeId(id, s);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) {

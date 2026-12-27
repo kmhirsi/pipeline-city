@@ -116,7 +116,7 @@ function barOf(r: PerfReading): [bar: number, caption: string] {
 }
 
 const STATE_CAPTION: Record<Exclude<PerfState, 'active'>, string> = {
-  off: 'The PC is off',
+  off: 'The machine is off',
   dead: 'This part is burnt out',
   measuring: 'Measuring',
   idle: 'It has nothing to do now',

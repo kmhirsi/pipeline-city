@@ -105,8 +105,9 @@ export function addLog(
   const { k, outcome, pay, late } = opts;
   const done = outcome === 'done';
   if (outcome === 'done' || outcome === 'expired' || outcome === 'declined' || outcome === 'failed') {
-    this.tradeJob(k, { end: outcome, pay, late });
+    this.tradeJob(k, { end: outcome, pay, late, price: this.priceOf(k) });
   }
+  this.orderJob(k, outcome);
   this.jobLog.push({
     id: k.id,
     type: k.type,

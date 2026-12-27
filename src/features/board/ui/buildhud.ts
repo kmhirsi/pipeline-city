@@ -138,7 +138,7 @@ export function linkLine(n: Pick<NetSnap, 'state' | 'reason' | 'bandwidth' | 'ro
   tone: 'ok' | 'warn';
   text: string;
 } {
-  // (the game's words say "buy one" and "install one next to the monitor": here the shelf has them)
+  // (the game's words say "buy one" and "put one on the shelf above the monitor": here the shelf of parts has them)
   if (!n.router || !n.isp) {
     return { tone: 'warn', text: noHardware(Boolean(n.router), Boolean(n.isp)) };
   }

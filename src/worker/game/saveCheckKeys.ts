@@ -2,6 +2,7 @@
 
 import { jobClass } from '../../features/economy/sim/levels';
 import { TEMPLATES } from '../../features/jobs/sim/gen';
+import { ISP_SPECS, ROUTER_SPECS } from '../../features/network/sim/specs';
 import { isNat, isObj } from './saveGuards';
 
 function checkKey(r: unknown, where: string): asserts r is Record<string, unknown> {
@@ -52,12 +53,16 @@ export function checkPlugged(plugged: unknown): void {
   }
 }
 
+/** 0 (none), or the tier of one that the game has: the room's power and heat count by it. */
+const isTierOf = (specs: readonly { tier: number }[], tier: unknown): boolean =>
+  tier === 0 || specs.some((s) => s.tier === tier);
+
 /** A network block with the right fields (its keys are checked after). */
 function isNetBlock(n: unknown): n is { offers: unknown[]; spool: unknown[] } {
   return (
     isObj(n) &&
-    isNat(n['ispTier']) &&
-    isNat(n['routerTier']) &&
+    isTierOf(ISP_SPECS, n['ispTier']) &&
+    isTierOf(ROUTER_SPECS, n['routerTier']) &&
     isNat(n['deadTicks']) &&
     typeof n['networkLinked'] === 'boolean' &&
     (n['lan'] === null || typeof n['lan'] === 'string') &&

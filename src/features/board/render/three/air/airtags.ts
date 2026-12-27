@@ -1,6 +1,7 @@
 // Air tags: short words pinned to 3D points, drawn as light DOM pills over the canvas.
 // DOM text stays sharp at any zoom and costs no extra draw calls.
 import * as THREE from 'three';
+import { viewInset } from '@/app/hover';
 import { must } from '@/core/render/must';
 import * as tagPill from './tagPill';
 import * as tagPlace from './tagPlace';
@@ -93,7 +94,16 @@ export class AirTags3D {
     layout(this.project(cam, view), view);
   }
 
-  /** False hides every pill now. Set and frame then do nothing visible. */
+  /** Per frame: the pills over the canvas `dom`, under the HUD's bar (a word under it cannot be read); `on` false: none shows. */
+  over(cam: THREE.PerspectiveCamera, dom: HTMLElement | null, on = true): void {
+    this.show(on);
+    if (on && dom) {
+      const { left, top, width, height } = dom.getBoundingClientRect();
+      this.frame(cam, { left, top, width, height, minTop: viewInset.peek().top });
+    }
+  }
+
+  /** False hides every pill now.Set and frame then do nothing visible. */
   show(on: boolean): void {
     this.shown = on;
     if (!on) {

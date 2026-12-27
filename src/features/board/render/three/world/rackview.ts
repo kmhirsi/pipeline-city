@@ -6,7 +6,7 @@ import { eyeOf, panBy } from '@/core/render/three/camera';
 import type * as cameraTypes from '@/core/render/three/camera';
 import { axesOf } from '@/core/render/three/freelook';
 import type * as freelookTypes from '@/core/render/three/freelook';
-import { RACK_PLACE, RACK_REACH } from '@/features/room/render/three/backwall/plan';
+import { COOLER, RACK_PLACE, RACK_REACH } from '@/features/room/render/three/backwall/plan';
 import { FRONT_Z, eyeRoom } from '@/features/room/render/three/roomplan';
 import { flyBack } from './flights';
 import { rackAsked } from './rackids';
@@ -30,6 +30,8 @@ const LOOKS = {
   half: { yaw: -0.3, pitch: 0.16, fov: 30, margin: 0.74 },
   // (the eye kneels under the desk, between the wall and the rack that rolled out)
   halfRear: { yaw: -Math.PI - 0.12, pitch: 0.06, fov: 40, margin: 0.92 },
+  // (the air conditioner, high on the wall)
+  air: { yaw: Math.PI + 0.3, pitch: -0.12, fov: 34, margin: 0.72, from: 9000 },
 } as const satisfies Record<string, Look>;
 /** A device by its front, seen from a little over it. */
 const DEVICE = { pitch: 0.07, fov: 26, margin: 0.86 } as const;
@@ -86,7 +88,7 @@ function holding({ stage: { W, H } }: Scope, box: Box3, { yaw, pitch, fov, margi
 }
 
 /** The same with its eye in the room: where a wall would stop it, a wider lens brings it in. `open`: the back wall gives way. */
-function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean }): OrbitView {
+export function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean }): OrbitView {
   const room = eyeRoom(),
     z1 = open ? FRONT_Z + BEHIND : room.z1;
   let v = holding(s, box, look);
@@ -120,11 +122,31 @@ export function flyToRack(s: Scope, id: string | null, rear = false): boolean {
     return false;
   }
   if (asked.which === 'half') {
-    s.held.racks.roll.to = Number(rear);
+    Object.assign(s.held.racks.roll, { to: Number(rear), rear });
     s.stage.demand.ask();
   }
   flyBack(s, viewOf(s, asked, rear));
   return true;
+}
+
+/** The air conditioner with its cord (world). */
+const AIRCON_BOX = new Box3(
+  new Vector3(COOLER.x - 700, -(COOLER.y + COOLER.h) - 900, FRONT_Z - COOLER.d - 1200),
+  new Vector3(COOLER.x + COOLER.w + 700, 300 - COOLER.y, FRONT_Z),
+);
+/** Flies to the air conditioner, from under it a little to its side. `there`: the eye is as near already, and stays; null: the id is not its, or none hangs. */
+export function flyToAir(s: Scope, id: string | null): 'flies' | 'there' | null {
+  if (id !== 'aircon' || !s.held.aircon.unit) {
+    return null;
+  }
+  const view = fitted(s, AIRCON_BOX, { look: LOOKS.air, open: false }),
+    mid = AIRCON_BOX.getCenter(new Vector3()),
+    away = (v: OrbitView): number => mid.distanceTo(eyeOf(v));
+  if (away(s.cam.goal) < away(view) * 1.2) {
+    return 'there';
+  }
+  flyBack(s, view);
+  return 'flies';
 }
 
 /** The walk round a rack from its front to its rear takes this long (s); round the half one the eye goes up over the bed (rad). */

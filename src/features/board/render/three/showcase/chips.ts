@@ -21,12 +21,16 @@ export function ramShowcase(spec: specsTypes.RamSpec, T: Theme): threeTypes.Obje
 
 export function cardShowcase(spec: specsTypes.CardSpec | specsTypes.NicSpec, T: Theme): threeTypes.Object3D {
   // (standing, as in the case, and it stays so: its cooler fades and its face shows as the camera comes in)
-  const stood = upright(
-    withLayout(() => withArt((art) => cardNear({ art, T }, { kind: spec.kind, visual: spec.visual, slot: 0 }).root)),
-  );
-  // (a graphics or an AI card shows its backplate, over its parts; a NIC's parts stand on its north face, away from the viewer: half a turn shows them first)
+  const card = withLayout(() =>
+      withArt((art) => cardNear({ art, T }, { kind: spec.kind, visual: spec.visual, slot: 0 }).root),
+    ),
+    stood = upright(card);
+  // (a graphics or an AI card shows its cooler; a NIC's parts stand on its north face, away from the viewer: half a turn shows them first)
   if (spec.kind === 'nic') {
     stood.rotation.y = Math.PI;
+  } else {
+    // (its tile shows it closed: open, only the bare board was left)
+    delete card.userData['open'];
   }
   return stood;
 }

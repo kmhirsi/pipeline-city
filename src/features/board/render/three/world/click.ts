@@ -5,11 +5,11 @@ import { focusMachine, inView } from '@/app/machinesView';
 import { pcOf } from '@/app/pcId';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
+import { clickAir } from './airclick';
 import { idAt } from './pointer';
 import { serverAt } from './rackids';
-import { flyToRack } from './rackview';
-import type { Scope } from './world';
-import type { At } from './types';
+import { clickServer, flyToGear } from './serverhands';
+import type { At, Drag3D, Scope } from './types';
 
 /** The id a click on `hit` opens: a part of a card, the router's blocks and the board's Ethernet chip stand for their device. */
 function clickedId(hit: string, s: ReturnType<typeof snapshot.peek>): string {
@@ -62,9 +62,13 @@ function quickAction(id: string, s: ReturnType<typeof snapshot.peek>): boolean {
 }
 
 /** The same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key; anything else opens its card. */
-const click = (c: Scope, hit: string | null): void => {
+const click = (c: Scope, hit: string | null, say: (why: string) => void): void => {
   if (hit === null || hit === '') {
     selected.value = null;
+    return;
+  }
+  // what opens on the server in view
+  if (clickServer(c, hit, say)) {
     return;
   }
   // the other PC: the focus goes to it
@@ -75,12 +79,15 @@ const click = (c: Scope, hit: string | null): void => {
     return;
   }
   // a server rack, or a device in it: the eye goes to it, and to a server the focus too
-  if (flyToRack(c, hit)) {
+  if (flyToGear(c, hit)) {
     selected.value = null;
     const server = serverAt(c, hit);
     if (server !== null && server !== inView.peek()) {
       focusMachine(server);
     }
+    return;
+  }
+  if (clickAir(c, hit)) {
     return;
   }
   // the shut side panel: a click opens the case
@@ -100,7 +107,9 @@ const click = (c: Scope, hit: string | null): void => {
   selected.value = id;
 };
 
-/** A tap or a click at the client point `e`: on what the hover names there, a plug near it too (a click picks what a drag then takes out). */
-export const clickAt = (s: Scope, e: At): void => {
-  click(s, idAt(s, e, { grab: true }));
+/** A tap or a click at the client point `e`: on what the hover names there, a plug near it too (a click picks what a drag then takes out). `toast` says why nothing comes of it. */
+export const clickAt = (s: Scope, e: At, { toast }: Pick<Drag3D, 'toast'>): void => {
+  click(s, idAt(s, e, { grab: true }), (why) => {
+    toast(why, e.clientX, e.clientY);
+  });
 };

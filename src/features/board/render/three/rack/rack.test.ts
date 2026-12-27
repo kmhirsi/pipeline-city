@@ -22,9 +22,13 @@ const camAt = (z: number): PerspectiveCamera => {
   return cam;
 };
 
+/** One short server and no gear: what is built in it alone is built once. */
+const SMALL_GEAR = [{ unit: 1, kind: 'server', chassis: CHASSIS.short }] as const;
+
 // (a rack and an open server take seconds to build here: the tests share one, put back in order after each)
 const r = new Rack(),
   full = new Rack(RACKS.full, FULL_GEAR),
+  small = new Rack(RACKS.half, SMALL_GEAR),
   insideAtFirst = r.servers.map((s) => s.inside),
   body = must(r.root.children[0], 'the frame and the servers'),
   lower = must(r.servers[0], 'the lower server'),
@@ -60,6 +64,7 @@ afterEach(() => {
 afterAll(() => {
   r.dispose();
   full.dispose();
+  small.dispose();
 });
 
 describe('the rack in its place', () => {
@@ -165,13 +170,13 @@ describe('the full rack', () => {
   });
 
   it('keeps the devices it had when its list changes', () => {
-    const [first] = full.servers;
-    full.set([...FULL_GEAR, { unit: 20, kind: 'server' }]);
-    expect(full.servers).toHaveLength(7);
-    expect(full.servers[0]).toBe(first);
-    full.set(FULL_GEAR);
-    expect(full.servers).toHaveLength(6);
-    expect(full.rootAt(20)).toBeNull();
+    const [first] = small.servers;
+    small.set([...SMALL_GEAR, { unit: 3, kind: 'server', chassis: CHASSIS.short }]);
+    expect(small.servers).toHaveLength(2);
+    expect(small.servers[0]).toBe(first);
+    small.set(SMALL_GEAR);
+    expect(small.servers).toHaveLength(1);
+    expect(small.rootAt(3)).toBeNull();
   });
 });
 
@@ -321,14 +326,12 @@ describe('the cost of an open server', () => {
   });
 
   it('builds the inside a little a picture once the camera has the server in reach', () => {
-    const rack = new Rack(),
-      [first] = rack.servers;
-    rack.see(camAt(60_000), 1080);
-    rack.frame(0.016);
-    rack.see(camAt(mm(900)), 1080);
-    expect(picturesOf(rack)).toBeGreaterThan(5);
+    const [first] = small.servers;
+    small.see(camAt(60_000), 1080);
+    small.frame(0.016);
+    small.see(camAt(mm(900)), 1080);
+    expect(picturesOf(small)).toBeGreaterThan(5);
     expect(first?.inside?.shown).toBe(false);
-    rack.dispose();
   });
 });
 

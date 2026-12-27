@@ -15,7 +15,7 @@ type InvItem = Snapshot['inventory'][number];
 /** What a router in the inventory says about where it goes. */
 const placeLine = (inv: InvItem): PickerLine =>
   inv.installable
-    ? { level: 'info', text: 'Drag it onto the router spot next to the monitor. The machine can stay on.' }
+    ? { level: 'info', text: 'Drag it onto the shelf above the monitor. The machine can stay on.' }
     : {
         level: 'warn',
         text: `${(inv.reason ?? 'Nothing to place it on right now').replace(/^./u, (c) => c.toUpperCase())}.`,
@@ -126,7 +126,7 @@ function cableCard(id: string, s: Snapshot): PickerModel {
           {
             level: c.connected ? 'ok' : 'warn',
             text: c.connected
-              ? 'Connected. Power off to unplug it.'
+              ? `Connected. ${cid.startsWith('cord:') ? 'Drag its plug to pull it out: the other supply must carry the server.' : 'Power off to unplug it.'}`
               : (c.blocked ?? 'Not plugged in. Drag its end to the socket.'),
           },
         ]

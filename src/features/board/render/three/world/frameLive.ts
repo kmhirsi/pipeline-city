@@ -5,12 +5,13 @@ import { speed, zoomSlowOn, zoomSlowdown } from '@/app/store';
 import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
+import { fleetNow } from '@/features/business/ui/laptopState';
 import type { FrameStep } from '../chips3d';
+import { airconStep } from './aircon';
 import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
-import { rollStep } from './rackroll';
-import { rackStep } from './racks';
+import { rackMoves, rackStep } from './racks';
 import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
 import type { World } from './world';
@@ -47,12 +48,13 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): FrameStep => {
     dpr: ratio,
     machine: held.machine,
     room: lensRoom(held),
+    aside: held.racks.life?.overlays.aside === true,
   });
   const on = held.machine !== null;
   live.boardLive.frame({ cam: near, H, s, gdt: dt * pace, paused: speed.peek() <= 0, dpr: ratio, on });
   held.room?.setScreenImage(live.boardLive.screen);
   // (the laptop wakes as a flight to it starts, and sleeps once the eye has left)
-  if (held.room?.laptop?.look([cam.goal, cam.view], s?.business) === true) {
+  if (held.room?.laptop?.look([cam.goal, cam.view], { business: s?.business, servers: fleetNow }) === true) {
     stage.demand.ask();
   }
   w.hands.cues.frame(cam.menu ? null : s);
@@ -68,8 +70,8 @@ export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
   placeStep(w);
   const step = layersStep(w, p),
     hour = roomStep(w, p);
-  // (the player's own move: it goes on while the game is paused)
-  rollStep(w, Math.min(0.1, p.dt));
+  rackMoves(w, Math.min(0.1, p.dt));
   rackStep(w, w.clock.air / 1000, step);
+  airconStep(w, w.clock.air / 1000);
   return hour;
 };

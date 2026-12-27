@@ -1,4 +1,4 @@
-# The server rack (the model)
+# The server rack
 
 Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.site.racks`; its models are a chunk of their own that loads with the first rack ("In the game").
 
@@ -20,16 +20,18 @@ Code: `src/features/board/render/three/rack/`. The game draws it from `Snapshot.
 ## The half rack rolls out
 
 - `roll.ts` (pure): `rollAt(u)` gives its place for 0 (under the desk) to 1 (out). At 1 its rear is clear of the desk's front edge, with 55 cm behind it. The front castors climb the rug's edge, so it tilts a little on its way.
-- `held.racks.roll.to` is the one switch: set it to 0 or 1 and `world/rackroll.ts` moves the rack in `ROLL_S` seconds, while the game is paused too. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
+- `held.racks.roll.to` is the one switch: at 0 or 1 `world/rackroll.ts` moves the rack in `ROLL_S` seconds, while the game is paused too. The hands set it (`rollTo` in `world/rackhands.ts`): the rack rolls out for its rear (`roll.rear`) or for a supply, once all its servers are in. `roll.test.ts` keeps the way clear of the chair, the desk's legs and the bed, with a server out too.
 - The sockets stay on the wall. `farther` gives their places as the rolled rack sees them, and `RackGear.reach` lays only the leads that go there.
 
 ## In the game
 
 - `world/site.ts` (`followSite`) turns `site.racks` into lists; `askRacks` (`world/racks.ts`) stands the racks. A device that stays keeps its model.
-- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `site.climate.airCon` hangs the air conditioner.
-- `showWork` gives each server its state from its `MachineSummary`: on or off, the load, the watts. The overlays, the cards in it (`RackLists.fits`) and its faults are not joined yet.
+- `world/rackpower.ts` reads `site.power`: the battery supply, the strips and each server's two supplies show what is live. `world/aircon.ts` hangs the air conditioner by `site.climate` (`src/features/site/SITE.md`, "The air conditioner in 3D").
+- `world/rackwork.ts` (`showWork`) gives each server its state from its `MachineSummary`: on or off, the load, the watts, the air at its two ends, its worn and dead parts (`care`). The server in view takes the temperature and the watts of each part from its own snapshot (`world/serverparts.ts`).
+- `switchOf` (`world/rackpower.ts`) gives the switch its lamps from `rackNet.switches[].ports`. `portsOf` (`gearstate.ts`) says which port each lead of a server ends in. The find light of a controller lights the blue lamps of its server.
+- An id under the pointer on an open server: a block of a die by the PC's own `Chips3D` (`RackLife.hitAt`), then what stands there (`world/pointer.ts`).
 - A server in view is never drawn as a PC: the view goes to its place in the rack (`world/serverflight.ts`).
-- The simulator does not say that a server is open. `Rack.pose` opens it; only the dev views call it.
+- The simulator does not say that a server is open. `Rack.pose` opens it; the player's hands call it ("The hands").
 
 ## Its shade and its light
 
@@ -69,7 +71,9 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 
 ## The tiers
 
-`tiers.ts` gives each part of the ladder its form by the part's `visual` key. `ServerFit.parts` (`ServerParts`) says which part stands in each place. A place with no key keeps the first model.
+`tiers.ts` gives each part of the ladder its form by the part's `visual` key. `ServerFit.parts` (`ServerParts`) says which part stands in each place. A place with no key keeps the first model, a place with `null` is empty.
+
+In the game the hands give each part its look: `Server.wearPart(row, k, visual)` and `Server.wearBoard(visual)`, from `MachineSummary.rack.parts`. `tierwear.ts` puts the new model in the place of the old one, while no picture shows that place.
 
 | Part            | The first                          | The second                      | The third                                                       |
 | --------------- | ---------------------------------- | ------------------------------- | --------------------------------------------------------------- |
@@ -101,6 +105,37 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 - The two chassis differ in two steps. In the short one the riser comes out before the air guide, and a supply comes out past the cable arm. In the deep one the arm must go aside first.
 - The heatsink's screws come out 4, 3, 2, 1, as their printed numbers say (`SINK_UNDO`).
 
+## The hands
+
+In the game the player opens a server and changes its parts. Nothing else sets a pose there.
+
+- **`ServerHands`** (`hands.ts`, pure) brings a server from what the player sees (`shown`) to what the game has (`fit`), one movement at a time. It takes the order from `STEPS`, so nothing goes through another part. A movement that is called back turns round where it is, with its speed. A supply waits until the rack lets a person reach its rear (`Place.rear`).
+- **`HeldServer`** joins the hands to one model. It reads `MachineSummary.rack.parts` and `loose`. `wear(row, i, what)` puts another part on the model, with its own look, while nobody sees that place.
+- **`ServerGrips`** (`grips.ts`) has an unseen box round each place. A box answers the pointer only when a hand can reach that place at this pose. Its id is the slot, or the device in it. What opens has the id `server.slide`, `server.lid`, `server.guide`, `server.riser` or `server.arm`. A plug has the PC's id: `cable.cord:psu-bay0`, and `cable.lan` for the network cable, whose two plugs go together.
+- **`carrySeat`** (`carry.ts`) says how a part of the shelf hangs in the hand, and where its way in starts.
+- **`sightBox`** (`sights.ts`) gives the room of each view: `front`, `open`, `cpu`, `cards`, `rear`.
+- **`world/rackhands.ts`** (`RackHands`) is the one door for the world. `world/serverhands.ts` has the clicks and the keys, `world/serverdrag.ts` what a drag asks.
+
+What the player does:
+
+| Hand                                              | Result                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| click the ears, the lid, the air guide, the riser | it opens, and all that is in its way before it; a second click shuts it                                                         |
+| click the body of the server from its front       | the same: it slides out and the lid comes off                                                                                   |
+| O                                                 | opens the server up to its lid, or shuts all of it                                                                              |
+| Esc                                               | takes the last step back; with all shut, the view goes back                                                                     |
+| drag a part from the shelf                        | the server opens for it and the view goes there; let go on the place, or anywhere on the server for the first free one          |
+| click a part, then drag it                        | it comes out and goes to the shelf. A drag on a part that is not picked moves the view (`world/press.ts`)                       |
+| click a loose plug, or drag it to its place       | it goes in: a power cord on its supply, the network cable anywhere on the server. To pull one out: click it, then drag it off   |
+| drag a supply, or a drive                         | from the rear and from the front, with the server shut. The half rack rolls out for the rear, and its servers go in before that |
+
+A supply is taken by its fan or its handle: the plug beside them is the cord's. The front and the rear leave room over the server (`BELOW` in `sights.ts`), so the guide card does not lie on the bays.
+The front's two buttons work too: the power button starts the server or switches it off (`server.power`), the other one asks the controller for the find light (`server.light`).
+
+While the server runs, the lid and the rails move, and the drives, the fans, the supplies and the cords are free. The air guide, the riser, the processors, the memory and the cards refuse, with the reason (`STEPS.live`, `liveRefusal` in `drag/device.ts`). When the server starts, the guide and the riser go back by themselves.
+
+The marks of the Status overlay stand on the parts of the server in view. A server that is not in view has one mark at its place in the rack (`ui/alerts/rackAlerts.ts`). A click on it goes to that server.
+
 ## The movements
 
 `moves.ts` has the keys of each movement in seconds and mm: the screws one by one, the twist that breaks the paste, the latch before the pull. `moveAt(MOVE, u)` reads them at 0 to 1. The sticks and the cards take the PC's own motion (`buildmotion.ts`). A server comes out 420 mm (short) or 630 mm (deep), clear of what is over it, so that its lid can lift.
@@ -109,7 +144,7 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## The touches
 
-`touches.ts` has the marks of each movement: the second at which a screw lets go, a part leaves its seat, a rail stops. `Server.pose` gives each new pose to `takePose`, which reports the marks that it passes (`contacts.ts`). So whoever moves a server through `Rack.pose` is heard at the touch, and calls no sound. A pose that jumps 0.6 or more of a way at once was set, not moved: it is silent. A new step needs a row in `HEARD`, and its cue in `rackCues.ts`.
+`touches.ts` has the marks of each movement: the second at which a screw lets go, a part leaves its seat, a rail stops. `Server.pose` gives each new pose to `takePose`, which reports the marks that it passes (`contacts.ts`). So whoever moves a server through `Rack.pose` is heard at the touch, and calls no sound. The plugs at the rear are heard in the same way (`takeLeads`). A pose that jumps 0.6 or more of a way at once was set, not moved: it is silent. A new step needs a row in `HEARD`, and its cue in `rackCues.ts`.
 
 ## The cable arm
 
@@ -122,11 +157,26 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## The lights
 
-`serverlights.ts` draws all of a server's lamps in one draw. A drive has two (state, work), a supply one, the front has power, health and find. A drive or a supply that failed goes red. With `fault` the health light blinks amber. Under the lid each fan has a green lamp on its top. A fan that failed stands still, and its lamp blinks red.
+`serverlights.ts` draws all of a server's lamps in one draw. A drive has two (state, work), a supply one, the front has power, health and find. A worn drive, supply or fan has an amber lamp, a dead one a red lamp. With `fault` the health light blinks amber. Under the lid each fan has a green lamp on its top. A fan that failed stands still, and its lamp blinks red.
 
 ## The overlays
 
-- `state.overlay`: `power`, `heat`, `air`, `activity`. They draw over a server whose lid is off. The air guide goes while one shows.
+The five overlays of the game show on every rack, by the PC's own meshes. How near the eye is says how much there is to read (`rack/lens/overlays.ts`, one for all the racks):
+
+| The eye                  | The words                                | The light                                  |
+| ------------------------ | ---------------------------------------- | ------------------------------------------ |
+| across the room          | one over the rack: its total             | the leads and the plates                   |
+| at the rack              | one beside each device                   | the same                                   |
+| at a server that is open | one at each part, by what the part takes | what is on its board too (`state.overlay`) |
+
+- **The light** (`lens/light.ts`): the power leads and the network leads are the lines of `PowerFlows` and `NetFlows` along their real ways (`wires.ts`). A shut server and each device of the gear has a plate on its face (`plates.ts`), with a thin edge, so that the face still shows. The air goes in at the front and out at the rear (`breath.ts`).
+- **The words** (`lens/words.ts`, pure) are those of the PC's overlays. A dead supply, a dead fan, a cord with no power or a cable that is out is in the colour of a warning.
+- **The Status overlay** has no light: the tag of the server in view hangs over its rack (`ui/status/statusView.ts`), and each device has a word at the rack. From across the room the marks stand for the others.
+- When the eye is at the rack of the server in view, the PC's own overlays say no words and shine through nothing (`aside`).
+
+Inside a server whose lid is off:
+
+- `state.overlay`: `power`, `heat`, `air`, `net`, `activity`. The air guide goes while one shows.
 - `runs.ts` (pure) has the ways of the power and of the data over the board, `airlanes.ts` (pure) the lanes of the air. `overlay.ts` draws them with the PC's own flows, ribbons and glow.
 - The dark veil belongs to who shows the overlay, as on the PC. The server does not draw it.
 - A fan that failed has no air behind it.
@@ -213,6 +263,5 @@ With both, the longest picture of the first service on a processor took 64 ms (H
 
 ## Not done
 
-- No key or button opens a server.
 - The floor under the desk keeps the shade of the light bake while the half rack is out.
 - The space beside the deep server's board is bare steel.

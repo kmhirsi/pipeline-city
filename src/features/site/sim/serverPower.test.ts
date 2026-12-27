@@ -117,6 +117,18 @@ describe('the battery supply of a rack', () => {
     expect(onRoom?.loads.find((l) => l.kind === 'battery')?.watts).toBeGreaterThan(150);
   });
 
+  it('sold while it carries its server: the server is off, and starts by itself when the circuit is back', () => {
+    const g = rack('half', ['battery']);
+    setBreaker(g.biz, 'room', false);
+    ticks(g, 1);
+    expect(g.powered).toBe(true);
+    expect(g.rackRemove(must(g.biz.site.racks.gear.half?.[0], 'the battery').id).ok).toBe(true);
+    ticks(g, 2);
+    expect(g.powered).toBe(false);
+    setBreaker(g.biz, 'room', true);
+    expect(g.powered).toBe(true);
+  });
+
   it('lets go at once of a load that is too much for its cells', () => {
     const g = rack('half', ['battery']);
     const { power } = g.biz.site;

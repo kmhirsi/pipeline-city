@@ -21,6 +21,7 @@ type RecordPart = Pick<
   | 'dex'
   | 'jobLog'
   | 'contracts'
+  | 'orders'
   | 'business'
   | 'bitFlips'
   | 'dropped'
@@ -33,6 +34,7 @@ type RecordPart = Pick<
 >;
 
 export function recordPart(game: Game, reputation: Snapshot['reputation']): RecordPart {
+  const orders = game.ordersSnap();
   return {
     completed: game.completed,
     errors: game.errors,
@@ -46,6 +48,7 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
     }),
     jobLog: game.jobLog.map((e) => ({ ...e })),
     contracts: game.contractsSnap(),
+    ...(orders ? { orders } : {}),
     business: game.businessSnap(),
     bitFlips: game.bitFlips,
     dropped: game.dropped,
@@ -169,5 +172,5 @@ function blockedOf(game: Game, id: Parameters<typeof boardSim.cableBlocked>[1]):
   if (id !== 'lan') {
     return boardSim.cableBlocked(game.board, id);
   }
-  return game.routerTier === 0 ? 'needs a router next to the monitor' : null;
+  return game.routerTier === 0 ? 'needs a router on the shelf above the monitor' : null;
 }

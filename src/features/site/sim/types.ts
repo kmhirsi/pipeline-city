@@ -1,6 +1,7 @@
 // The shapes of the room's power and air (SITE.md).
 
 import type { RackId } from '@/worker/game/site/racks';
+import type { AirModel } from './airUnits';
 
 /** `room`: the outlets the room has always had. `rack`: one outlet on the back wall, on a breaker of its own, once it is bought. */
 export type CircuitId = 'room' | 'rack';
@@ -62,6 +63,7 @@ export interface Consumer extends Plugged {
 }
 
 export interface AirCon {
+  model: AirModel;
   on: boolean;
   targetC: number;
   circuit: CircuitId;

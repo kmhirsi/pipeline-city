@@ -1,6 +1,6 @@
 // The load balancer as the player has it (balancerGame.ts): bought, put on a machine, its groups and the save. `sharing.long.test.ts` plays with it.
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { must } from '@/core/sim/must';
 import { Game } from '@/worker/game/game';
 import { rackRig, sharedRig } from '@/worker/game/rack.testkit';
@@ -59,6 +59,21 @@ describe('the load balancer on its machine', () => {
     host.removeBalancer();
     expect(first.biz.room.balancer.groups).toStrictEqual({});
     expect(first.biz.serverFor('web').id).toBe(2);
+  });
+
+  it('goes with its groups while the router is out: nobody shares the clients any more', () => {
+    const { first, host } = sharedRig();
+    expect(first.uninstall('router').ok).toBe(true);
+    expect(host.removeBalancer()).toStrictEqual({ ok: true });
+    expect(first.biz.room.balancer.groups).toStrictEqual({});
+    expect(first.biz.room.ports).toStrictEqual({ web: 2 });
+  });
+
+  it('takes its memory from the kernel once', () => {
+    const { host } = sharedRig(),
+      powerOn = vi.spyOn(host.pch, 'powerOn');
+    host.powerCycle();
+    expect(powerOn.mock.calls[0]?.[0]).toBe(host.installedRamBytes() / 1024);
   });
 });
 
