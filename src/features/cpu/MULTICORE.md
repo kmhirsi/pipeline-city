@@ -174,6 +174,17 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 - **A parked core rests** until an interrupt controller changes (`IntcHub.version`, `core/sim/machineStep.ts`).
 - **The idle loop of a machine out of view is counted** (`core/sim/spin.ts`). The kernel polls some 1300 cycles a tick. The machine runs two rounds of the loop; if they are the same cycle for cycle and only counts moved, it adds the rounds that are left to the counts. A new field in an engine that decides what it does next goes into the engine's `pipelineKey`; `spin.test.ts` and the heavy `idleLoop.test.ts` compare with the full run. A CPU without a second-level cache runs its loop in full: the loop goes to the memory sticks, whose refresh depends on the time.
 
+Before and after these three, in ms a tick (the mean of two runs of each, in turn, on a shared computer; six PCs stand in for six servers):
+
+| Business        | Idle, before | Idle, after | Busy, before | Busy, after | Busy, one core at 64x |
+| --------------- | -----------: | ----------: | -----------: | ----------: | --------------------: |
+| level 1         |         0.23 |        0.26 |         0.18 |        0.11 |              2% -> 1% |
+| level 7         |          1.6 |         0.8 |         0.56 |        0.44 |              8% -> 7% |
+| level 14 cpu5s  |          2.2 |         1.3 |          4.0 |         2.1 |            33% -> 19% |
+| level 14 cpu5h  |          4.3 |         1.8 |          3.5 |         2.8 |            29% -> 25% |
+| two at 14       |          7.4 |         2.0 |          9.6 |         2.7 |            69% -> 24% |
+| two + six at 14 |         22.9 |         4.0 |         22.9 |         8.5 |           154% -> 61% |
+
 The results are the same bit for bit. Only the instruction ids of a machine that was out of view differ from a full run.
 
 A computer that is too slow for the speed runs the game slower and stays quick to answer: a call of the worker stops its ticks after 80 ms and drops the time that is left (`advance` in `worker/host.ts`).
