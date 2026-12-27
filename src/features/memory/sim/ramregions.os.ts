@@ -9,7 +9,17 @@ import {
   PAGED_TABLES,
   PAGED_TABLES_BYTES,
 } from '../../cpu/sim/isa';
-import { FMAP, JT_BASE, JT_SLOTS, kdataEndFor, kernelImageFor, KTBL, KTBL_BYTES, FRAME_END } from '../../os/sim/kernel';
+import {
+  FAULT_RUNS_END,
+  FMAP,
+  JT_BASE,
+  JT_SLOTS,
+  kdataEndFor,
+  kernelImageFor,
+  KTBL,
+  KTBL_BYTES,
+  FRAME_END,
+} from '../../os/sim/kernel';
 import type * as regionTypes from './ramregions';
 
 /** The boot header and the kernel's code. */
@@ -66,9 +76,9 @@ function preemptiveRegions(): regionTypes.RamRegion[] {
       id: 'os-jtable',
       kind: 'osdata',
       name: 'Job table',
-      note: `${JT_SLOTS} job slots of ${KSLOT_BYTES} bytes (the queue uses as many as the spool map holds): state, key, length, spool block and the result text.`,
+      note: `${JT_SLOTS} job slots of ${KSLOT_BYTES} bytes (the queue uses as many as the spool map holds): state, key, length, spool block and the result text; then each job's last page fault.`,
       lo: JT_BASE,
-      hi: JT_BASE + JT_SLOTS * KSLOT_BYTES,
+      hi: FAULT_RUNS_END,
     },
     {
       id: 'os-ktable',

@@ -39,6 +39,9 @@ describe('screenModel, one screen for each state', () => {
   });
 });
 
+/** What an idle machine's screen says with its network link in this state. */
+const idleSub = (state: string): string => desk(snap({ phase: 'idle-os', os: osOf([]), net: { state } })).sub;
+
 describe("the OS's desk", () => {
   it('counts the time of a program from the tick it was first seen, and forgets it when it stops', () => {
     const memo = newMemo();
@@ -47,6 +50,14 @@ describe("the OS's desk", () => {
     const idle = snap({ baseTick: 230, phase: 'idle-os', os: osOf([]) });
     expect(desk(idle, memo).head).toBe('READY');
     expect(memo.started.size).toBe(0);
+  });
+
+  it('asks for a key when it is idle, and waits for jobs when they come over the network', () => {
+    expect([idleSub('no-device'), idleSub('link-up'), idleSub('saturated')]).toStrictEqual([
+      'INSERT A KEY',
+      'WAITING FOR A JOB',
+      'WAITING FOR A JOB',
+    ]);
   });
 
   it('names all the programs that share the CPU', () => {

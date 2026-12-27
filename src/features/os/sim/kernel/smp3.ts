@@ -11,19 +11,7 @@ import {
   TIMER_BASE,
   TIMER_REG,
 } from '@/core/sim/memmap';
-import {
-  IDLEP,
-  KSTK,
-  KTBL,
-  LOCK3,
-  MAX_LCORES,
-  PCORE,
-  PCORE_BYTES,
-  PC_CURP,
-  PC_SCR,
-  SLICE_CYCLES,
-  SLICE_CYCLES_THR,
-} from './layout';
+import { IDLEP, KSTK, KTBL, LOCK3, MAX_LCORES, PCORE, PCORE_BYTES, PC_CURP, PC_SCR, sliceFor } from './layout';
 import { roff } from './shared';
 
 /** The per-core entry stubs and the interrupt bits of the other cores. */
@@ -109,7 +97,7 @@ const kidlecAsm = (ctx: Smp3Ctx): string[] => {
     `  addi t0, t0, ${IDLEP}`,
     `  sw t0, ${PCORE + PC_CURP}(t2)`,
     `  li t2, ${TIMER_BASE}`,
-    `  li t0, ${thr ? SLICE_CYCLES_THR : SLICE_CYCLES}`,
+    `  li t0, ${sliceFor(true, thr)}`,
     `  sw t0, ${TIMER_REG.INTERVAL}(t2)`,
     `  li t0, ${KTBL}`,
     `  sw t0, ${MMU_REG.TABLE}(t3)`,

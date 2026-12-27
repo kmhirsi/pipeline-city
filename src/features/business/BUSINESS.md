@@ -111,13 +111,15 @@ Profit a minute, the mean of three seeds over 400 minutes. In brackets: the lowe
 
 | Level | Ignores the market | Specialist | Gain             | Weak PC | Promotes what it cannot do | Loss             |
 | ----- | ------------------ | ---------- | ---------------- | ------- | -------------------------- | ---------------- |
-| 5     | $861               | $1107      | 1.29 (1.21-1.32) | $678    | $593                       | 0.87 (0.79-0.93) |
-| 6     | $3755              | $4468      | 1.19 (1.16-1.20) | $2233   | $1990                      | 0.89 (0.83-0.93) |
-| 7     | $5058              | $6110      | 1.21 (1.15-1.25) | $3369   | $2948                      | 0.88 (0.78-0.98) |
-| 8     | $7171              | $8729      | 1.22 (1.18-1.30) | $5018   | $4476                      | 0.89 (0.89-0.90) |
-| 9     | $10272             | $13443     | 1.31 (1.26-1.39) | $11931  | $10617                     | 0.89 (0.86-0.91) |
-| 10    | $48210             | $60424     | 1.25 (1.22-1.31) | $49860  | $42266                     | 0.85 (0.82-0.87) |
+| 5     | $146               | $179       | 1.23 (1.21-1.24) | $157    | $133                       | 0.85 (0.84-0.86) |
+| 6     | $400               | $500       | 1.25 (1.20-1.33) | $249    | $222                       | 0.89 (0.82-0.93) |
+| 7     | $429               | $546       | 1.27 (1.26-1.29) | $282    | $242                       | 0.86 (0.84-0.88) |
+| 8     | $455               | $609       | 1.34 (1.31-1.36) | $334    | $285                       | 0.85 (0.80-0.90) |
+| 9     | $549               | $705       | 1.28 (1.27-1.29) | $555    | $488                       | 0.88 (0.87-0.90) |
+| 10    | $533               | $677       | 1.27 (1.21-1.30) | $525    | $466                       | 0.89 (0.84-0.95) |
 
-The test plays 250 minutes on two seeds, with wider bounds.
+The test is a short form of this: 150 minutes, two seeds, fewer levels, wider bounds.
 
-What makes the difference: a premium price alone earns 13 to 29 % more at levels 5 to 9, since the shop works less and faster. A campaign on the best type adds 5 to 13 % to that. A campaign at a normal price can lose money on a busy PC: the requests wait longer, and the reputation of the shop falls.
+What makes the difference: a premium price alone earns 17 to 25 % more, since the shop works less and faster and its reputation holds. A modest campaign on the best type adds the rest, 3 to 10 %. A campaign at a normal price can lose money on a busy PC: the requests wait longer, and the reputation of the shop falls.
+
+**A neutral shop earns what it did without the market.** With normal prices and no campaign the profit is 0.99 to 1.01 of the same shop with the market switched off, and the jobs 1.00 to 1.01 (levels 5, 6, 7 and 9, three seeds).

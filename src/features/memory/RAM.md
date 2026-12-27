@@ -46,7 +46,7 @@ The machine's memory array is 1 MiB (`MACHINE_RAM_BYTES`, the paged OSes' 20-bit
 | OS 2 | the kernel reads the size, and its frame allocator hands out the frames between the program and the tables, then everything from 0x10000 up; a program's **big heap** is virtual 0x10000 up, claimed by page faults, with a second-level table allocated on the first touch of each 16K of it |
 | OS 3 | needs 256K: a frame map (a word per 256-byte frame, up to 4096) at 0x10000 and the kernel's identity table at 0x14000 sit above 64K; the same big heap per program; frames come from a next-fit allocator, and a program's tables are freed with its frames                                   |
 
-The big heap (`HEAP_BASE` 0x10000) is where memory-hungry jobs keep their data (the in-memory index, `db.index`, src/features/jobs/JOBS.md). Under a paged OS claiming it costs a page fault per page, which is real time.
+The big heap (`HEAP_BASE` 0x10000) is where memory-hungry jobs keep their data (the in-memory index, `db.index`, src/features/jobs/JOBS.md). Under a paged OS claiming it costs page faults and a clear of every page, which is real time; a job that goes through it in order gets several pages a fault (src/features/memory/VM.md).
 
 ## ECC and bit flips
 

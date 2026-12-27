@@ -219,4 +219,21 @@ spin:
     }
     expect([...ran].toSorted((a, b) => a - b)).toStrictEqual([0, 1]);
   });
+
+  it('a dual-core CPU runs a full queue: a job in a slot past the eighth takes a free context', () => {
+    const g = machine('cpu2d');
+    g.powerButton();
+    until(g, () => g.currentPhase() === 'idle-os');
+    const gens = Array.from({ length: 12 }, (_, k) =>
+      generate('cli.calc', 70 + k, { row: JOB_ROW, scale: 1 + (k % 4), hosted: true }),
+    );
+    const { dv, states } = submit(
+      g,
+      gens.map((x) => x.program),
+    );
+    until(g, () => states().every((x) => x === JobState.Result), 60_000);
+    const want = gens.map((x) => must(x.meta.expectedText.split('\n').findLast((l) => l.trim() !== '')).trim());
+    expect(gens.map((_, k) => resultText(dv, k))).toStrictEqual(want);
+    expect(g.snapshot().faults).toBe(0);
+  });
 });

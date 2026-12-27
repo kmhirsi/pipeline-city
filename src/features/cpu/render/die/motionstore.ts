@@ -187,7 +187,7 @@ export function regsRead(text: string): number[] {
     .split(/[\s,()]+/u)
     .map((x) => NAMES.indexOf(x))
     .filter((r) => r >= 0);
-  const noDest = op === 'sw' || op === 'sb' || op.startsWith('b') || op === 'ecall' || op === 'iret';
+  const noDest = op === 'sw' || op === 'sb' || op === 'fill' || op.startsWith('b') || op === 'ecall' || op === 'iret';
   const out = noDest ? idx : idx.slice(1);
   return [...new Set(out)].filter((r) => r !== 0);
 }

@@ -11,7 +11,7 @@ export function opClassOf(mnemonic: string): OpClass {
   if (mnemonic === 'lw' || mnemonic === 'lb' || mnemonic === 'lbu') {
     return 'ld';
   }
-  if (mnemonic === 'sw' || mnemonic === 'sb') {
+  if (mnemonic === 'sw' || mnemonic === 'sb' || mnemonic === 'fill') {
     return 'st';
   }
   if (mnemonic === 'jal' || mnemonic === 'jalr' || mnemonic.startsWith('b')) {

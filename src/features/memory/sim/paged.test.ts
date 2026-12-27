@@ -123,7 +123,7 @@ describe('the paged OS', () => {
     expect(g.errors).toBe(0);
   });
 
-  it('the program claims its heap by touching it: the kernel maps a frame for each new page, and gives them back at the end', () => {
+  it('the program claims its heap by touching it: the kernel maps frames for the new pages, and gives them back at the end', () => {
     const g = paged({ keys: [{ template: 'cli.scan', scale: 3 }] });
     g.powerButton();
     until(g, () => g.currentPhase() === 'idle-os');
@@ -139,7 +139,8 @@ describe('the paged OS', () => {
     expect(g.snapshot().mmu).toMatchObject({ tlb: 4 });
     const mmu2 = g.snapshot().mmu;
     assert.exists(mmu2);
-    expect(mmu2.faults).toBeGreaterThanOrEqual(5);
+    expect(mmu2.faults).toBeGreaterThanOrEqual(2);
+    expect(mmu2.faults).toBeLessThan(claimed); // memory touched in order comes several pages a fault
     const mmu3 = g.snapshot().mmu;
     assert.exists(mmu3);
     expect(mmu3.misses).toBeGreaterThan(0);
