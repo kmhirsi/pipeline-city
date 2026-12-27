@@ -22,20 +22,20 @@ def loan(owed, yearly, pay, months):
     cpp: `// cli.wave: a sine wave, each point from the two before it
 extern volatile uint8_t display[16][64];     // memory-mapped text display
 void wave(float c, float last, float now, int dots, int row, int col) {
-    const char ink[] = "_.-=*^";              // low to high
+    const char ink[] = "_,.-=*^";             // low to high
     for (int d = 0; d < dots; d++) {
         float next = c * now - last;          // mul, sub
         last = now;
         now = next;
-        display[row][col + d] = ink[(int)(now + 3)];     // add
+        display[row][col + d] = ink[(int)now + 3];   // the whole part
     }
 }`,
     python: `# cli.wave: a sine wave, each point from the two before it
 def wave(display, c, last, now, dots, row, col):
-    ink = "_.-=*^"                        # low to high
+    ink = "_,.-=*^"                       # low to high
     for d in range(dots):
         last, now = now, c * now - last   # mul, sub
-        display[row][col + d] = ink[int(now + 3)]  # add`,
+        display[row][col + d] = ink[int(now) + 3]  # the whole part`,
   },
   orbit: {
     cpp: `// cli.orbit: a planet around a star, in small steps

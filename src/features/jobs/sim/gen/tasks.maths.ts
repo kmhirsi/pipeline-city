@@ -21,7 +21,7 @@ function loop(b: Builder, count: number, body: () => void): void {
 /** Loan plan: every month the bank adds the interest and takes the payment. Prints what is still owed at the end. */
 const loan: buildTypes.TemplateFn = (rng, p) => {
   const b = new Builder();
-  const months = 8 * p.scale + rng.nextInt(5);
+  const months = 3 * p.scale + rng.nextInt(3);
   const owed = 700 + rng.nextInt(300);
   const yearly = 3 + rng.nextInt(60) / 10;
   const pay = Math.round((owed / (months + 12)) * 10) / 10;
@@ -54,12 +54,13 @@ const loan: buildTypes.TemplateFn = (rng, p) => {
 };
 
 /** The heights of the curve, low to high, one character each. */
-const INK = '_.-=*^';
-const DOTS = 12;
-/** The wave runs in steps of ink: `HIGH` up and down around the middle. */
-const HIGH = 2.7;
+const INK = '_,.-=*^';
+const DOTS = 6;
+/** The wave runs in steps of ink: `HIGH` up and down around the middle one. */
+const HIGH = 3.4;
+const MIDDLE = 3;
 
-/** The next point of the wave, and its height as a place in `INK`. */
+/** The next point of the wave, and its height as whole steps of ink from the middle. */
 const NEXT: readonly floatrefTypes.FloatStep[] = [
   { ld: 'c' },
   { ld: 'now' },
@@ -70,7 +71,7 @@ const NEXT: readonly floatrefTypes.FloatStep[] = [
   { st: 'last' },
   { st: 'now' },
 ];
-const HEIGHT: readonly floatrefTypes.FloatStep[] = [{ ld: 'now' }, { k: INK.length / 2 }, 'add', { toInt: 'a0' }];
+const HEIGHT: readonly floatrefTypes.FloatStep[] = [{ ld: 'now' }, { toInt: 'a0' }];
 
 /** What the wave's program has to draw. */
 function drawn(setup: readonly floatrefTypes.FloatStep[], skip: number): string {
@@ -82,7 +83,7 @@ function drawn(setup: readonly floatrefTypes.FloatStep[], skip: number): string 
       ref.steps(...NEXT);
     }
     ref.steps(...HEIGHT);
-    text += INK[ref.ints.get('a0')!];
+    text += INK[ref.ints.get('a0')! + MIDDLE];
   }
   return text;
 }
@@ -91,7 +92,7 @@ function drawn(setup: readonly floatrefTypes.FloatStep[], skip: number): string 
 const wave: buildTypes.TemplateFn = (rng, p) => {
   const b = new Builder();
   const skip = p.scale; // points worked out for each one drawn
-  const step = (0.35 + rng.nextInt(30) / 100) / skip;
+  const step = (0.6 + rng.nextInt(30) / 100) / skip;
   const phase = rng.nextInt(60) / 10;
   const head = `#${pad2(p.jobId)} wave `;
   b.emit(`li s0, ${rowAddr(p.row)}`);
@@ -115,11 +116,15 @@ const wave: buildTypes.TemplateFn = (rng, p) => {
   );
   code.steps(...setup);
   loop(b, DOTS, () => {
-    for (let i = 0; i < skip; i++) {
-      code.steps(...NEXT);
-    }
-    code.steps(...HEIGHT);
-    b.emit(`la t0, ${ink}`, 'slli a0, a0, 2', 'add t0, t0, a0', 'lw t1, 0(t0)', 'sb t1, 0(s0)', 'addi s0, s0, 1');
+    code.steps(...Array.from({ length: skip }, () => NEXT).flat(), ...HEIGHT);
+    b.emit(
+      `la t0, ${ink}`,
+      'slli a0, a0, 2',
+      'add t0, t0, a0',
+      `lw t1, ${4 * MIDDLE}(t0)`,
+      'sb t1, 0(s0)',
+      'addi s0, s0, 1',
+    );
   });
   return b.finish('cli.wave request', blankRows(p.row) + head + drawn(setup, skip));
 };

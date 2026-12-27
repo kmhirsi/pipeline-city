@@ -15,7 +15,7 @@ Real PCs had both: the "cache on a stick" of the 1990s and the x87 chip of the 1
 
 **The coprocessor** (`sim/fpu.ts`). A device on the bus at `FPU_BASE` (`core/sim/memmapHelper.ts`): a stack of eight 32-bit numbers and one unit. A program pushes two numbers, writes a command and pops the answer. An add takes 6 CPU cycles, a multiply 8, a division 24. The CPU goes on while the unit works; if it touches the chip too early, the bus holds it (`Bus.stallCycles`). Each address space has its own stack, so two programs that take turns do not mix their numbers. Too many or too few numbers set the error bit.
 
-**The programs** (`jobs/sim/gen/softfloat.ts`, `floatcode.ts`, `tasks.maths.ts`). The CPU knows whole numbers only. Each calculation job looks at the chip's status register first: with a chip it uses it, without one it calls routines that do the same sum with whole numbers (40 to 300 instructions). Both ways give the same bits: the tests compare them. The pay is the time the job takes without a chip (`JOB_TICKS`), so the chip gives more jobs a minute, not more pay for each.
+**The programs** (`jobs/sim/gen/softfloat.ts`, `floatcode.ts`, `tasks.maths.ts`). The CPU knows whole numbers only. Each calculation job looks at the chip's status register first: with a chip it uses it, without one it calls routines that do the same sum with whole numbers (45 to 180 instructions). Both ways give the same bits: the tests compare them. The pay is the time the job takes without a chip (`JOB_TICKS`), so the chip gives more jobs a minute, not more pay for each. The jobs are small, because a CPU without a pipeline does the routines about 3 times slower than the PC the pay is for: a longer job would cost that player money. Orbit is longer: it arrives at level 6.
 
 **Power and heat.** 1 W idle; 4 W (cache) and 6 W (coprocessor) at full load, in step with the accesses or the busy cycles since the last look (`takeBusy`, `takeLoad`). Each heats as other parts do.
 
@@ -30,23 +30,23 @@ A PC that is never idle, with one group of jobs only (4,000 ticks, 3 seeds, 2026
 | machine             | jobs that arrive   | empty slot | cache module | maths coprocessor |
 | ------------------- | ------------------ | ---------- | ------------ | ----------------- |
 | level 5, cpu1, DDR3 | scan, index, chase | 47         | 55 (+17%)    | 47 (0%)           |
-|                     | loan, curve, orbit | 33         | 36 (+7%)     | 101 (+204%)       |
+|                     | loan, curve, orbit | 50         | 52 (+5%)     | 110 (+121%)       |
 |                     | everyday           | 172        | 194 (+13%)   | 172 (0%)          |
 | level 6, cpu2, DDR3 | scan, index, chase | 79         | 117 (+49%)   | 79 (0%)           |
-|                     | loan, curve, orbit | 67         | 69 (+3%)     | 174 (+160%)       |
+|                     | loan, curve, orbit | 95         | 97 (+1%)     | 187 (+96%)        |
 |                     | everyday           | 278        | 320 (+15%)   | 278 (0%)          |
 | level 7, cpu2, DDR4 | scan, index, chase | 109        | 118 (+9%)    | 109 (0%)          |
-|                     | loan, curve, orbit | 70         | 68 (-3%)     | 187 (+169%)       |
+|                     | loan, curve, orbit | 101        | 103 (+2%)    | 205 (+104%)       |
 
-The whole game with its own mix of clients (6,000 ticks, 8 seeds, no flipped bits), in money:
+The whole game with its own mix of clients (6,000 ticks, 20 seeds at level 5 and 12 at level 6, no flipped bits), in money:
 
 | machine             | empty slot | cache module  | maths coprocessor |
 | ------------------- | ---------- | ------------- | ----------------- |
-| level 5, cpu1, DDR3 | $14.4k     | $15.8k (+10%) | $16.2k (+12%)     |
-| level 6, cpu2, DDR3 | $33.8k     | $41.9k (+24%) | $36.1k (+7%)      |
-| level 6, cpu2, DDR4 | $41.0k     | $41.7k (+2%)  | $44.0k (+7%)      |
+| level 5, cpu1, DDR3 | $14.4k     | $15.9k (+11%) | $15.1k (+5%)      |
+| level 6, cpu2, DDR3 | $33.4k     | $41.0k (+23%) | $34.4k (+3%)      |
+| level 6, cpu2, DDR4 | $39.4k     | $40.7k (+3%)  | $42.4k (+8%)      |
 
-The two are level at first. The cache leads with a faster CPU on old RAM: there it does about what a set of DDR4 does, for the same price. A player who buys DDR4 needs the cache no more, and takes the coprocessor.
+The cache leads on old RAM, most of all with a faster CPU: there it does about what a set of DDR4 does, for the same price. A player who buys DDR4 needs the cache no more, and takes the coprocessor.
 
 ## The parts
 

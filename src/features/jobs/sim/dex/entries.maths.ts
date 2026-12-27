@@ -7,7 +7,7 @@ type Tip = DexEntry['tips'][number];
 const CHIP: Tip = {
   part: 'fpu',
   short: 'Maths coprocessor',
-  text: 'The CPU only knows whole numbers: it spends 40 to 300 instructions on every sum with a fraction. A maths coprocessor in the helper slot does the same sum in 6 to 24 cycles.',
+  text: 'The CPU only knows whole numbers: it spends 45 to 180 instructions on every sum with a fraction. A maths coprocessor in the helper slot does the same sum in 6 to 24 cycles.',
 };
 const CLOCK: Tip = {
   part: 'clock',
@@ -29,7 +29,7 @@ export const MATHS_ENTRIES: readonly DexEntry[] = [
     template: 'cli.loan',
     level: 5,
     weight: 1,
-    boost: '5x faster with a maths coprocessor',
+    boost: '3x faster with a maths coprocessor',
     blurb: 'Follow a loan month by month: add the interest, take the payment.',
     stresses: ['numbers with a fraction', 'CPU clock'],
     footprint: 'a few numbers at 0x4000',
@@ -42,7 +42,7 @@ export const MATHS_ENTRIES: readonly DexEntry[] = [
     template: 'cli.wave',
     level: 5,
     weight: 1,
-    boost: '5x faster with a maths coprocessor',
+    boost: '3x faster with a maths coprocessor',
     blurb: 'Draw a wave on the monitor: work out the height of each point from the two before it.',
     stresses: ['numbers with a fraction', 'CPU clock'],
     footprint: 'a few numbers at 0x4000',
@@ -55,7 +55,7 @@ export const MATHS_ENTRIES: readonly DexEntry[] = [
     template: 'cli.orbit',
     level: 6,
     weight: 1,
-    boost: '6x faster with a maths coprocessor',
+    boost: '5x faster with a maths coprocessor',
     blurb: 'Move a planet around its star in small steps, with the pull worked out at each one.',
     stresses: ['numbers with a fraction', 'divisions', 'CPU clock'],
     footprint: 'a few numbers at 0x4000',

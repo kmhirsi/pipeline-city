@@ -18,6 +18,8 @@ const exponent = (to: string, r: string): string[] => [`srli ${to}, ${r}, 23`, `
 
 const ONE = 0x80_00_00;
 const SIGN = 0x80_00_00_00;
+/** Where the top bit of a mantissa times 8 sits. */
+const TOP = 8 * ONE;
 
 /** a0 = a0 * a1. The 48-bit product of two 24-bit mantissas is made of four 12-bit multiplies. */
 // oxlint-disable-next-line eslint/max-lines-per-function -- one assembly routine, read top to bottom
@@ -32,13 +34,14 @@ export const softMul = (ns: string): kernelsTypes.Kernel =>
     `li t4, ${SIGN}`,
     'xor a2, a0, a1',
     'and a2, a2, t4',
-    `li t4, ${ONE}`,
-    ...mantissa('a0', 't4'),
-    ...mantissa('a1', 't4'),
-    'srli t0, a0, 12',
-    'andi t1, a0, 4095',
-    'srli t2, a1, 12',
+    'andi t1, a0, 4095', // the low 12 bits of each mantissa, then the high 12 with the top bit put back
+    'slli a0, a0, 8',
+    'or a0, a0, t4',
+    'srli t0, a0, 20',
     'andi t3, a1, 4095',
+    'slli a1, a1, 8',
+    'or a1, a1, t4',
+    'srli t2, a1, 20',
     'mul a0, t0, t2', // high x high
     'mul t0, t0, t3',
     'mul t2, t1, t2',
@@ -52,7 +55,8 @@ export const softMul = (ns: string): kernelsTypes.Kernel =>
     'srli t2, t1, 24',
     'add a0, a0, t2', // a0: the high 24 bits, t1: the low 24
     'slli t1, t1, 8',
-    `bltu a0, t4, ${ns}_shift`,
+    `li t2, ${ONE}`,
+    `bltu a0, t2, ${ns}_shift`,
     'addi a3, a3, 1',
     `j ${ns}_round`,
     `${ns}_shift:`,
@@ -61,9 +65,8 @@ export const softMul = (ns: string): kernelsTypes.Kernel =>
     'or a0, a0, t2',
     'slli t1, t1, 1',
     `${ns}_round:`, // t1 is the part cut off, as a share of 2^32
-    `li t2, ${SIGN}`,
-    `bltu t1, t2, ${ns}_pack`,
-    `bne t1, t2, ${ns}_up`,
+    `bltu t1, t4, ${ns}_pack`,
+    `bne t1, t4, ${ns}_up`,
     'andi t3, a0, 1',
     `beq t3, zero, ${ns}_pack`,
     `${ns}_up:`,
@@ -97,24 +100,17 @@ export const softAdd = (ns: string): kernelsTypes.Kernel =>
     `${ns}_done:`,
     'ret',
     `${ns}_both:`,
-    `bgeu t0, t1, ${ns}_order`,
-    'mv t2, a0',
-    'mv a0, a1',
-    'mv a1, t2',
-    `${ns}_order:`, // |a0| >= |a1|
-    ...exponent('a3', 'a0'),
-    ...exponent('t1', 'a1'),
+    `bltu t0, t1, ${ns}_swap`,
+    'srli a3, t0, 24',
+    'srli t1, t1, 24',
+    `${ns}_order:`, // |a0| >= |a1|, their exponents in a3 and t1
     'sub t1, a3, t1',
     'li t2, 26',
     `bge t1, t2, ${ns}_done`,
     'xor t3, a0, a1',
     `li t4, ${SIGN}`,
     'and a2, a0, t4',
-    `li t4, ${ONE}`,
-    ...mantissa('a0', 't4'),
-    ...mantissa('a1', 't4'),
-    'slli a0, a0, 3',
-    'slli a1, a1, 3',
+    ...['a0', 'a1'].flatMap((r) => [`slli ${r}, ${r}, 8`, `or ${r}, ${r}, t4`, `srli ${r}, ${r}, 5`]), // the mantissa times 8
     `beq t1, zero, ${ns}_lined`,
     'srl t2, a1, t1',
     'sll t0, t2, t1',
@@ -122,10 +118,9 @@ export const softAdd = (ns: string): kernelsTypes.Kernel =>
     'sltu t0, zero, t0',
     'or a1, t2, t0',
     `${ns}_lined:`,
-    'slli t4, t4, 3', // 2^26: where the top bit belongs
     `blt t3, zero, ${ns}_apart`,
     'add a0, a0, a1',
-    'slli t0, t4, 1',
+    `li t0, ${2 * TOP}`,
     `bltu a0, t0, ${ns}_round`,
     'andi t0, a0, 1',
     'srli a0, a0, 1',
@@ -135,11 +130,12 @@ export const softAdd = (ns: string): kernelsTypes.Kernel =>
     `${ns}_apart:`,
     'sub a0, a0, a1',
     `beq a0, zero, ${ns}_done`,
-    `${ns}_norm:`,
+    `li t4, ${TOP}`,
     `bgeu a0, t4, ${ns}_round`,
+    `${ns}_norm:`,
     'slli a0, a0, 1',
     'addi a3, a3, -1',
-    `j ${ns}_norm`,
+    `bltu a0, t4, ${ns}_norm`,
     `${ns}_round:`,
     'andi t0, a0, 7',
     'srli a0, a0, 3',
@@ -160,6 +156,13 @@ export const softAdd = (ns: string): kernelsTypes.Kernel =>
     `${ns}_zero:`,
     'li a0, 0',
     'ret',
+    `${ns}_swap:`,
+    'mv t2, a0',
+    'mv a0, a1',
+    'mv a1, t2',
+    'srli a3, t1, 24',
+    'srli t1, t0, 24',
+    `j ${ns}_order`,
   ]);
 
 /** a0 = a0 / a1, a bit of the answer per turn: 25 compare-and-subtract steps. a1 is not zero. */
@@ -180,8 +183,8 @@ export const softDiv = (ns: string): kernelsTypes.Kernel =>
     'slli a0, a0, 1',
     'addi a3, a3, -1',
     `${ns}_start:`,
-    'li t0, 0',
-    'li t1, 25',
+    'li t0, 1', // the 1 runs ahead of the bits: 25 turns are done when it is at bit 25
+    `li t1, ${4 * ONE}`,
     `${ns}_bit:`,
     'slli t0, t0, 1',
     `bltu a0, a1, ${ns}_no`,
@@ -189,13 +192,12 @@ export const softDiv = (ns: string): kernelsTypes.Kernel =>
     'addi t0, t0, 1',
     `${ns}_no:`,
     'slli a0, a0, 1',
-    'addi t1, t1, -1',
-    `bne t1, zero, ${ns}_bit`,
+    `bltu t0, t1, ${ns}_bit`,
     'andi t2, t0, 1', // the last bit rounds: a tie cannot happen in a division
     'srli a0, t0, 1',
     'add a0, a0, t2',
     `bge zero, a3, ${ns}_zero`,
-    'addi a3, a3, -1',
+    'addi a3, a3, -3', // the 1 that ran ahead counts for two
     'slli a3, a3, 23',
     'add a0, a0, a3',
     'or a0, a0, a2',
