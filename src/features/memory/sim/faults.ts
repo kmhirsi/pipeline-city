@@ -2,7 +2,7 @@
 
 import { must } from '../../cpu/sim/must';
 import { VmFault } from '@/core/sim/memmap';
-import { KFAULTS } from '../../os/sim';
+import { KFAULTS, KFAULT_LATE } from '../../os/sim';
 import type { Game } from '@/worker/game/game';
 
 /** A cosmic ray: at the economy's rate a bit flips in memory the running job uses. ECC memory corrects it; plain memory keeps it. */
@@ -45,16 +45,21 @@ export function checkFaults(this: Game): void {
     this.mpuSeen = 0;
     return;
   }
-  const killed = this.machine.bus.load32(KFAULTS); // the kernel counts the jobs it kills
+  const killed = this.machine.bus.load32(KFAULTS); // the kernel counts the jobs it kills, and apart those that ran past their limit
   if (killed < this.mpuSeen) {
     this.mpuSeen = 0;
   }
   if (killed === this.mpuSeen) {
     return;
   }
+  const late = Math.floor(killed / KFAULT_LATE) > Math.floor(this.mpuSeen / KFAULT_LATE);
   this.mpuSeen = killed;
   this.faults++;
   const job = this.claimKey >= 0 ? `job on key ${this.claimKey}` : 'a job';
+  if (late) {
+    this.note('fault', `timeout: ${job} ran far past its expected time and was killed by the OS`);
+    return;
+  }
   const paged = (this.os?.spec.tier ?? 1) >= 2,
     { cause, faultAddr } = paged ? this.machine.mmu : this.machine.mpu;
   this.note(

@@ -15,8 +15,9 @@ export const ISLOT = TABLE_END + 20; // its slot
 /** OS 2: the next free frame for a program's memory. */
 export const KBUMP = TABLE_END + 24;
 export const PFS = TABLE_END + 28; // OS 2: the registers the page-fault handler borrows (five words)
-/** Jobs the kernel has killed for touching memory they may not (the game reads it as the fault statistic). */
+/** Jobs the kernel has killed (the game reads it as the fault statistic): all of them in the low 15 bits, and above those how many of them had run past their time limit (`KFAULT_LATE` each). */
 export const KFAULTS = TABLE_END + 48;
+export const KFAULT_LATE = 1 << 15;
 /** OS 2 and 3: the number of 256-byte frames the machine has (up to MAX_FRAMES), read from the PCH at boot. */
 export const NFRAMES = TABLE_END + 52;
 /** OS 2: the page after those the last page fault mapped (0: no fault yet), then how many it asked for. */

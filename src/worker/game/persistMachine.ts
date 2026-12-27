@@ -2,6 +2,7 @@
 // save, the others each in an entry of `machines`. Plain helpers, not `Game` methods: persistRestore.ts runs them in order.
 
 import * as boardSim from '../../features/board/sim';
+import { jobLimit } from '../../features/economy/sim/jobLimit';
 import { generate } from '../../features/jobs/sim/gen';
 import { JOB_ROW } from '../../core/sim/memmap';
 import { getOsSpec } from '../../features/os/sim';
@@ -100,6 +101,7 @@ export function restorePlugged(g: Game, p: saveFormat.SavedPlugged, legacyRetire
       gpu: g.gpuTarget(),
       npu: g.npuTarget(),
     }).program,
+    limit: jobLimit(key, g.board),
     done: key.done,
     result: key.result,
   };

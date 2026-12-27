@@ -4,6 +4,7 @@ import { copyRow } from '../asmtext';
 import { INTC_BASE, INTC_REG, JobState, KSLOT, MMU_BASE, MMU_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
 import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KWORK, PCB, PCORE, PC_CURP, REQUEUED, RUNNING } from './layout';
 import type { PreemptCtx } from './types';
+import { ktimeoutAsm } from './watchdog';
 
 /** One job fewer runs, and the kernel has a result to deliver (`KWORK`: any value but 0). */
 const jobOver: readonly string[] = [
@@ -116,7 +117,8 @@ export const kfault3Asm = (ctx: PreemptCtx): string[] => {
   return [
     '  j kfinish',
 
-    // ---- a job touched memory it may not (or the frames ran out): it is killed, its result is the fault text ----
+    // ---- a job ran past its limit, or touched memory it may not (or the frames ran out): it is killed, its result is the fault text ----
+    ...ktimeoutAsm({ paged: true, smp }),
     'kfault:',
     ...(smp
       ? [

@@ -47,6 +47,7 @@ export {
   KBUMP,
   kdataEndFor,
   KFAULTS,
+  KFAULT_LATE,
   PCB,
   PCBS,
   POOL,

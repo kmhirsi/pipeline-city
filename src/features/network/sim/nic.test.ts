@@ -79,6 +79,7 @@ const seg = (seq: number, count: number, n = 3): nicTypes.NicSegment => ({
   total: 100,
   words: Uint32Array.from({ length: n }, (_, i) => 1000 * seq + i + 1),
   flags: 0,
+  limit: 5000,
 });
 
 /** A `pull` that hands over `waiting` one at a time, then nothing. */
@@ -121,9 +122,8 @@ describe('the NIC device', () => {
     expect(r.rd(NIC_REG.STAT_RX)).toBe(1);
     expect(r.lines).toStrictEqual([IRQ.NIC]);
     const w = (i: number): number => r.dv.getUint32(RING_RX + 4 * i, true);
-    expect([w(NicRx.KEY), w(NicRx.SEQ), w(NicRx.COUNT), w(NicRx.NWORDS), w(NicRx.TOTAL), w(NicRx.FLAGS)]).toStrictEqual(
-      [41, 2, 5, 4, 100, 0],
-    );
+    const head = [NicRx.KEY, NicRx.SEQ, NicRx.COUNT, NicRx.NWORDS, NicRx.TOTAL, NicRx.FLAGS, NicRx.LIMIT];
+    expect(head.map((i) => w(i))).toStrictEqual([41, 2, 5, 4, 100, 0, 5000]);
     expect([w(NIC_RX_HEAD_WORDS), w(NIC_RX_HEAD_WORDS + 3), w(NIC_RX_HEAD_WORDS + 4)]).toStrictEqual([2001, 2004, 0]); // the payload, then zero padding
     expect(r.rd(NIC_REG.STATUS) & NicStatus.RxPending).toBe(NicStatus.RxPending);
     r.wr(NIC_REG.RX_TAIL, 1); // the kernel has read it
@@ -771,6 +771,7 @@ describe('the NIC and the kernel when things go wrong', { timeout: 120_000 }, ()
       total: words.length,
       words: words.subarray(seq * 64, (seq + 1) * 64),
       flags: 0,
+      limit: 0,
     });
     // what a sender's timeouts leave behind: a copy of segment 0 in the ring between segments 1 and 2
     for (const s of [0, 1, 0, 2]) {
@@ -885,6 +886,7 @@ describe('the stamp, the round trip, the loss table and the input FIFO', { timeo
       total: words.length,
       words: words.subarray(seq * 64, (seq + 1) * 64),
       flags: (stamp << NIC_STAMP_SHIFT) >>> 0,
+      limit: 0,
     });
     const acks: { next: number; stamp: number }[] = [];
     const wireSend = g.wireSend.bind(g);

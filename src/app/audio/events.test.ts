@@ -466,6 +466,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'fault_soft',
   ],
   [
+    'memory/sim/faults.ts',
+    'fault',
+    'timeout: {} ran far past its expected time and was killed by the OS',
+    'timeout: a job ran far past its expected time and was killed by the OS',
+    'fault_soft',
+  ],
+  [
     'network/sim/netlink.ts',
     'net',
     'the USB keys left behind are retired: they no longer hold reputation',

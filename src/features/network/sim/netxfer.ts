@@ -8,6 +8,7 @@ import type { NicSegment } from './nic';
 import { Flow, RttEstimate } from './transport';
 import type { Game } from '@/worker/game/game';
 import type { Key, Transfer } from '@/worker/game/internal';
+import { jobLimit } from '../../economy/sim/jobLimit';
 import { needsMet } from '../../economy/sim/levels';
 
 /** The links of all machines, as the room has them: the USB keys retire when the first one comes up, and the line is dead while none is. */
@@ -165,7 +166,7 @@ function abandonDownload(g: Game, t: Transfer): void {
   g.netCount.lost++;
   g.wireQ.push({
     at: g.baseTick + 1,
-    seg: { key: t.key.id, seq: 0, count: 0, total: 0, words: new Uint32Array(0), flags: NIC_FLAG_ABORT },
+    seg: { key: t.key.id, seq: 0, count: 0, total: 0, words: new Uint32Array(0), flags: NIC_FLAG_ABORT, limit: 0 },
   });
   g.note(
     'net',
@@ -228,7 +229,8 @@ export function newDownload(g: Game, key: Key, replay: boolean): Transfer {
   // the downloads of a link learn the round trip together; a replay never leaves the machine, so what it measures says nothing about the link
   const rtt = replay ? NET.rttTicks : (g.netRtt ??= new RttEstimate(NET.rttTicks));
   const flow = new Flow({ id: key.id, seed: g.seed, segs, segMB, rtt, cwnd, loss: replay ? 0 : g.wireLoss() });
-  return { key, totalMB: flow.workMB, doneMB: 0, words, segs, flow, ...(replay ? { replay: true } : {}) };
+  const limit = jobLimit(key, g.board);
+  return { key, totalMB: flow.workMB, doneMB: 0, words, segs, limit, flow, ...(replay ? { replay: true } : {}) };
 }
 
 /** One tick of a download's flow: its share of the line, the segments it puts on the wire (the wire may lose them) and what the jack's counters and the progress bar follow. */
@@ -262,6 +264,7 @@ function runFlow(g: Game, t: Transfer, share: number): void {
       total: words.length,
       words: words.subarray(s.seq * NIC_SEG_WORDS, (s.seq + 1) * NIC_SEG_WORDS),
       flags: ((t.replay === true ? NIC_FLAG_REPLAY : 0) | stamp) >>> 0,
+      limit: t.limit ?? 0,
     };
     g.wireQ.push({ at: g.baseTick + 1, seg }); // the NIC's step in the next tick takes it
   }

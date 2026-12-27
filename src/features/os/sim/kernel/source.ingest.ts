@@ -129,6 +129,8 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
     `  li t1, ${ISLOT}`,
     '  lw a0, 0(t1)',
     `  sw t2, ${KSLOT.KEY}(a0)`,
+    `  lw t2, ${PCH_REG.KEY_LIMIT}(s0)`,
+    `  sw t2, ${KSLOT.LIMIT}(a0)`,
     `  li t1, ${ILEN}`,
     '  lw t2, 0(t1)',
     `  sw t2, ${KSLOT.LEN}(a0)`,

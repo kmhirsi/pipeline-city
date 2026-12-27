@@ -180,7 +180,7 @@ A CPU with more than one logical core (`cpuLogicalCores()` = cores x threads, up
 
 `os4` is the multicore `os3` (above) plus programs that run on several cores at once (src/features/cpu/MULTICORE.md section 7). `kernelSource({ paged, pre, smp, thr })` with `thr` builds `KERNEL_IMAGE_THR`; `kernelImageFor(4)` returns it on any CPU. Program slots are `max(8, ...)`: 8 jobs at once, at most 8 contexts in all (`MAX_THREADS_PER_JOB`).
 
-- **The header.** A program that wants T > 1 threads starts with the nop `addi zero, zero, T` (`Built.threads`, `GenMeta.threads`, src/features/jobs/GEN.md). `kstart` reads T from the first image word (the nop's immediate), stores it in `KSLOT.THREADS` and `KSLOT.LIVE`, and takes T free contexts (fewer free: the job waits in the queue). Every context's `PCB.SLOT` is the job's slot record, so the contexts of one job share the set of page tables (`PCB.TABLE`). The contexts are made first and thread 0's `PCB.SLOT` last, so the scheduler never runs half a job.
+- **The header.** A program that wants T > 1 threads starts with the nop `addi zero, zero, T` (`Built.threads`, `GenMeta.threads`, src/features/jobs/GEN.md). `kstart` reads T from the first image word (the nop's immediate), stores it in `KSLOT.LIVE`, and takes T free contexts (fewer free: the job waits in the queue). Every context's `PCB.SLOT` is the job's slot record, so the contexts of one job share the set of page tables (`PCB.TABLE`). The contexts are made first and thread 0's `PCB.SLOT` last, so the scheduler never runs half a job.
 - **Thread k** starts at the program's entry with `a0 = k`, `a1 = T` and its stack top at `threadStackTop(k)` (thread 0: 0x10000, thread k: `0x80000 + k * 0x1000`, a mapped page demand-faulted like any other); `PCB.TIDX` is k. Threads share the address space, so they meet with `amoadd` and flags; the sync words sit at `THREAD_SYNC` (0x7f00) in the heap.
 - **Ending.** A thread that ends (the hosted `jump ROM_DONE_VECTOR`, `kdone`) ends only its own context: `KSLOT.LIVE` is decremented under the lock, and the thread that brings it to 0 frees the frames, copies the display row of thread 0 into the result, and sets the slot to Result. The result text is thread 0's row (the other threads' rows are not copied).
 - **Faults.** A fault in any thread (`kfault`) sets `KSLOT.DEAD`, counts one fault, writes SEGFAULT as the result, and ends every context of the job that is not running on another core; a running thread of a dead job ends itself at its next timer interrupt (`kthrdead`). The job is done when `LIVE` reaches 0, so contexts, frames and the claim are given back.
@@ -188,6 +188,35 @@ A CPU with more than one logical core (`cpuLogicalCores()` = cores x threads, up
 - **The timer slice is longer on OS 4** (20000 cycles, against 5000 on OS 3): eight programs that all take the lock each slice keep it busy (level 14, `cpu5s`: 5000 cycles earn 14 percent less). `kfreeown` holds the lock only to move the allocator's hint down: the list of an ended job is nobody else's, so other cores do not wait for it. The hpc kinds (src/features/jobs/JOBS.md) run on this kernel.
 - **The page-fault handler runs under the big lock** (two threads of one job may fault on the same page): it rechecks the PTE after taking the lock and goes on if the other thread mapped it (`kalloc_nl`, the allocator without its own lock).
 - **Tests:** `src/features/cpu/sim/multicore/threads4.test.ts` (two threads on a dual core, threaded and plain jobs together, more threads than cores, determinism, a fault kills the job), `src/features/cpu/sim/multicore/threadjob.test.ts` (bare cores on every engine), `src/features/cpu/sim/ref/threads.test.ts` (interleavings).
+
+## The watchdog
+
+A bit flip can turn a job into one that loops for ever. Every OS kills a job that runs far past its expected time, by the same path as a job that broke a rule: the result is `SEGFAULT`, the client does not pay, and the log says "timeout: ... ran far past its expected time and was killed by the OS". A PC without an OS has no watchdog.
+
+**The limit** comes with the job, in CPU cycles (`jobLimit`, `src/features/economy/sim/jobLimit.ts`), as a volunteer-computing server sends one: the instructions of the client's own run, times what the slowest parts of this PC need for one, and more for a job that waits for a card or a TPM. The NIC's segment header (`NicRx.LIMIT`) or the key port (`PCH_REG.KEY_LIMIT`) brings it, and the kernel keeps it in `KSLOT.LIMIT`. 0 is no limit.
+
+**OS 1 and 2** (`kernel/watchdog.ts`) set the interval timer to the limit when a job starts and take interrupts until it ends. The interrupt goes to `ktimeout`, which counts the timeout and falls into `kfault`. The handler never goes back to the job, so it saves nothing: OS 1 can do this too, after it switches the memory protection off. Each core of a dual core has its own timer.
+
+**OS 3 and 4** have the timer for the slices already, so `ktimer1` compares the slices a program has used (`PCB.USED`) with its limit. A job is charged for its own time only, not for the time it waits for a core. On OS 4 each thread is checked, and one timeout ends the job.
+
+**`KFAULTS`** counts all kills in the low 15 bits and the timeouts above them (`KFAULT_LATE` each), so the host can log the right reason.
+
+**No honest job comes near its limit.** Every kind of job ran alone and with others, at scales 1 to 16, with the watchdog off; the table has the job that came nearest on each PC. With the watchdog on, 65 shifts of 4,000 ticks at levels 4 to 14 had no timeout, and the income stayed within the luck of a seed.
+
+| PC                                                              | Nearest            | Limit against its run |
+| --------------------------------------------------------------- | ------------------ | --------------------- |
+| OS 1, `cpu0` at its highest clock, `ram0`                       | `npu.deep` by CPU  | 3.9x                  |
+| OS 1, `cpu0` at its highest clock, `ram1`                       | `npu.infer` by CPU | 3.7x                  |
+| OS 1, `cpu0`, `ram3`                                            | `web.upload`       | 3.4x                  |
+| OS 1, `cpu1` at its highest clock, `ram0`                       | `npu.deep` by CPU  | 4.5x                  |
+| OS 1, `cpu2`, `ram3`, a graphics card                           | `gpu.render`       | 3.4x                  |
+| OS 2, `cpu2`, `ram0`                                            | `gpu.render`       | 3.7x                  |
+| OS 2, `cpu2d`, four jobs at once                                | `gpu.render`       | 4x                    |
+| OS 3, `cpu3t` (two threads a core), six databases at once       | `db.index`         | 5.4x                  |
+| OS 4, `cpu3t` (two threads a core), eight databases at once     | `db.index`         | 3.3x                  |
+| OS 4, `cpu5s` and `cpu5h`, four jobs at once, with the hpc jobs | `db.index`         | over 5x               |
+
+**Tests:** `src/features/os/sim/watchdog.test.ts` (loops and honest jobs on every image), `src/features/economy/sim/jobLimit.test.ts` (the limit is at least three times the run, on the slowest PCs).
 
 ## What an OS earns
 

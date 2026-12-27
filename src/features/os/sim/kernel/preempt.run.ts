@@ -66,7 +66,6 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
     '  bne t1, t4, kst_cf',
     '  blt t0, s2, kst_full', // not enough free contexts: the job waits
     `  lw t0, ${K + 4}(zero)`,
-    `  sw s2, ${KSLOT.THREADS}(t0)`,
     `  sw s2, ${KSLOT.LIVE}(t0)`,
     ...goAsm(ctx),
     `  li t1, ${PCBS}`,

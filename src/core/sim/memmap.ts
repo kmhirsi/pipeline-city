@@ -97,6 +97,8 @@ export const PCH_REG = {
   OS_MODE: 0x28,
   /** ro: id of the plugged key (the client's job number). */
   KEY_ID: 0x2c,
+  /** ro: the CPU cycles the plugged key's job may run, 0: no limit. */
+  KEY_LIMIT: 0x30,
 } as const;
 /** Read-only window onto the plugged key's program (word reads). */
 export const PCH_KEY_WINDOW = 0x10_00;
@@ -225,9 +227,9 @@ export const NicStatus = { Link: 1, RxPending: 2, TxBusy: 4, Dropped: 8, Enabled
 export const NicCtrl = { Enable: 1, RxIrq: 2, TxIrq: 4, LinkIrq: 8 } as const;
 /** A received segment carries up to one spool block of the job's program: 64 words. */
 export const NIC_SEG_WORDS = 64;
-/** A receive slot: the header (the job's key, the segment number, the segments in the job, the words this segment holds, the words in the program, flags) then the payload, zero padded. */
-export const NIC_RX_HEAD_WORDS = 6;
-export const NicRx = { KEY: 0, SEQ: 1, COUNT: 2, NWORDS: 3, TOTAL: 4, FLAGS: 5 } as const;
+/** A receive slot: the header (the job's key, the segment number, the segments in the job, the words this segment holds, the words in the program, flags, the CPU cycles the job may run) then the payload, zero padded. */
+export const NIC_RX_HEAD_WORDS = 7;
+export const NicRx = { KEY: 0, SEQ: 1, COUNT: 2, NWORDS: 3, TOTAL: 4, FLAGS: 5, LIMIT: 6 } as const;
 export const NIC_RX_SLOT_BYTES = 4 * (NIC_RX_HEAD_WORDS + NIC_SEG_WORDS);
 export const NIC_RX_SLOTS = 4;
 /**

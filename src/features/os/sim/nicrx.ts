@@ -109,6 +109,8 @@ export function openSlot({ kd, jt }: asm.NicDriverEnv): string[] {
     `  sw t0, ${KSLOT.KEY}(a3)`,
     `  lw t0, ${word(NicRx.TOTAL)}(a2)`,
     `  sw t0, ${KSLOT.LEN}(a3)`,
+    `  lw t0, ${word(NicRx.LIMIT)}(a2)`,
+    `  sw t0, ${KSLOT.LIMIT}(a3)`,
     `  sw zero, ${KSLOT.RESULT}(a3)`, // the segment it wants next: 0
     `  li t0, ${JobState.Receiving}`,
     `  sw t0, ${KSLOT.STATE}(a3)`,

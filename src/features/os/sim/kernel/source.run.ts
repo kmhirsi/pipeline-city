@@ -3,7 +3,6 @@
 import {
   BLOCK_BYTES,
   DISPLAY_BASE,
-  INTC_BASE,
   INTC_REG,
   JOB_ROW,
   KSLOT,
@@ -27,6 +26,7 @@ import { frames2, mapTables, pageFault } from './paging';
 import { preemptive } from './preempt';
 import { H } from './shared';
 import { secondary } from './smp2';
+import { ktimeoutAsm, watchStart, watchStop } from './watchdog';
 import type { SourceCtx } from './types';
 
 /** `kernelSource`: the code from `kclr` on. */
@@ -60,6 +60,7 @@ export const kclrAsm = (ctx: SourceCtx): string[] => {
     `  addi a2, a2, ${BLOCK_BYTES}`,
     '  addi s2, s2, -1',
     '  bne s2, zero, kload',
+    ...watchStart(CUR),
     ...(paged
       ? [
           '  call kmap', // the program's address space: tables built, translation switched on
@@ -82,7 +83,8 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
 
     // ---- a job finished: keep its output line as the result ----
     'kdone:',
-    ...(smp ? [`  li t2, ${INTC_BASE}`, `  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kdone1'] : []), // core 1's jobs end here too
+    ...watchStop,
+    ...(smp ? [`  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kdone1'] : []), // core 1's jobs end here too
     ...(paged
       ? [`  li t2, ${MMU_BASE}`, `  sw zero, ${MMU_REG.CONTROL}(t2)`]
       : [`  li t2, ${MPU_BASE}`, `  sw zero, ${MPU_REG.ENABLE}(t2)`]), // back in the kernel: addresses are physical again, the tables are ours
@@ -103,9 +105,11 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
     ...(smp ? ['  call kunlock'] : []),
     '  j kloop',
 
-    // ---- a job wrote to protected memory: the OS ends it, its result is the fault text ----
+    // ---- a job ran past its limit, or wrote to protected memory: the OS ends it, its result is the fault text ----
+    ...ktimeoutAsm(ctx),
     'kfault:',
-    ...(smp ? [`  li t2, ${INTC_BASE}`, `  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kfault1'] : []),
+    ...watchStop,
+    ...(smp ? [`  lw t2, ${INTC_REG.CORE_ID}(t2)`, '  bne t2, zero, kfault1'] : []),
     ...(paged
       ? [`  li t2, ${MMU_BASE}`, `  sw zero, ${MMU_REG.CONTROL}(t2)`]
       : [`  li t2, ${MPU_BASE}`, `  sw zero, ${MPU_REG.ENABLE}(t2)`]),

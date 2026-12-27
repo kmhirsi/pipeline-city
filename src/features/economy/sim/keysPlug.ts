@@ -5,6 +5,7 @@ import { JOB_ROW } from '@/core/sim/memmap';
 import { payout, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
+import { jobLimit } from './jobLimit';
 import { jobTicks, longJobTicks } from './jobTicks';
 import { levelPayMul, needsMet } from './levels';
 import type { Result } from '@/worker/game/types';
@@ -60,7 +61,7 @@ export function plugKey(this: Game, keyId: number): Result<{ key: number }> {
     key.ranAt = this.baseTick;
   }
   this.plugged = key;
-  this.pchKey = { id: key.id, program, done: key.done, result: key.result };
+  this.pchKey = { id: key.id, program, limit: jobLimit(key, this.board), done: key.done, result: key.result };
   this.pch.plug(this.pchKey);
   this.progress.firstKeyPlugged = true;
   this.note('key', `key ${key.id} plugged in`);

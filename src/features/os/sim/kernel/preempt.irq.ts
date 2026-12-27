@@ -126,6 +126,9 @@ const waitsAsm = (smp: boolean, thr: boolean): string[] => {
     : [`  lw t4, ${RUNNING}(zero)`, '  addi t4, t4, -1', '  beq t4, zero, kpres'];
 };
 
+/** A slice in the watchdog's count is 2 to this many cycles, a little less than it is (`sliceFor`): a job gets its limit in full, and only for its own time. */
+const SLICE_BITS = { pre: 12, thr: 14 };
+
 /** The long part of the interrupt handler: the program goes on, unless there is work for the kernel, or its slice is over and another one waits. */
 export const ktimerLongAsm = ({ smp, thr, rowSave }: PreemptCtx): string[] => [
   'ktimer1:', // t0 = the PCB (t0, t1 and t2 are saved in it), t1 = the lines
@@ -139,13 +142,13 @@ export const ktimerLongAsm = ({ smp, thr, rowSave }: PreemptCtx): string[] => [
   `  lw t2, ${PCB.USED}(t0)`,
   '  addi t2, t2, 1',
   `  sw t2, ${PCB.USED}(t0)`,
-  ...(thr
-    ? [
-        `  lw t4, ${PCB.SLOT}(t0)`,
-        `  lw t4, ${KSLOT.DEAD}(t4)`,
-        '  bne t4, zero, kthrdead', // a thread of a job that was killed ends here
-      ]
-    : []),
+  `  lw t4, ${PCB.SLOT}(t0)`,
+  ...(thr ? [`  lw t3, ${KSLOT.DEAD}(t4)`, '  bne t3, zero, kthrdead'] : []), // a thread of a job that was killed ends here
+  // the watchdog: the job's slices against its limit (less one, so that 0 is no limit)
+  `  slli t2, t2, ${SLICE_BITS[thr ? 'thr' : 'pre']}`,
+  `  lw t3, ${KSLOT.LIMIT}(t4)`,
+  '  addi t3, t3, -1',
+  '  bltu t3, t2, ktimeout',
   `  lw t4, ${KWORK}(zero)`,
   ...(smp
     ? ['  beq t4, zero, ktq0', `  lw t4, ${KERNEL_PCB + PCB.CORE}(zero)`, '  beq t4, zero, ktov', 'ktq0:']

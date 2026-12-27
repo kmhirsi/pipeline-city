@@ -53,6 +53,7 @@ import { poolInit3 } from './preempt.blocks';
 import { poolInit } from './blocks';
 import { fixedTables } from './paging';
 import { clearLines } from './shared';
+import { watchVector } from './watchdog';
 import type { SourceCtx } from './types';
 
 /** At boot: the sets of page tables, with the entries that are the same for every program. */
@@ -203,6 +204,7 @@ const pagedMemoryAsm = (ctx: SourceCtx): string[] => {
     `  li t2, ${MMU_BASE}`,
     `  li t0, ${KERNEL_PAGEFAULT}`,
     `  sw t0, ${MMU_REG.VECTOR}(t2)`,
+    ...watchVector,
   ];
 };
 
@@ -225,5 +227,6 @@ export const bootMemoryAsm = (ctx: SourceCtx): string[] => {
     `  sw t0, ${MPU_REG.R1_LO}(t2)`,
     `  li t0, ${kdataEndFor(1)}`,
     `  sw t0, ${MPU_REG.R1_HI}(t2)`,
+    ...watchVector,
   ];
 };

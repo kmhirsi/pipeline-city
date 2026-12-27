@@ -34,6 +34,7 @@ import {
 } from './layout';
 import { blockRelease } from './blocks';
 import { frames1, mapTables, pageFault } from './paging';
+import { watchStart, watchVector } from './watchdog';
 
 /** Where core 1 of the multicore OS 2 builds and keeps things. */
 const smp2Ctx = () => {
@@ -121,12 +122,13 @@ const klockAsm = (): string[] => [
   `  li t2, ${MMU_BASE}`,
   `  li t0, ${KERNEL_PAGEFAULT1}`,
   `  sw t0, ${MMU_REG.VECTOR}(t2)`,
-  `  li t2, ${INTC_BASE}`,
+  ...watchVector,
   '  li t0, 1',
   `  sw t0, ${INTC_REG.ROW_BASE}(t2)`,
   'k2idle:',
   `  li t2, ${INTC_BASE}`,
   `  li t0, ${1 << IRQ.IPI}`,
+  `  sw t0, ${INTC_REG.MASK}(t2)`, // the timer watches a job and does not wake the core
   `  sw t0, ${INTC_REG.ACK}(t2)`,
 ];
 
@@ -141,6 +143,7 @@ const k2runAsm = (ctx: Smp2Ctx): string[] => {
     '  j k2idle',
     'k2run:',
     `  sw zero, ${MBOX}(zero)`,
+    ...watchStart(CUR1),
     `  li t2, ${MMU_BASE}`,
     `  li t0, ${ARENA1}`,
     `  sw t0, ${MMU_REG.TABLE}(t2)`,

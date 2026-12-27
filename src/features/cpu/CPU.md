@@ -131,7 +131,7 @@ On entry **every register belongs to the interrupted program**, and there is no 
 3. **Acknowledges** the line (`sw` to `ACK`).
 4. Restores the registers, then `iret`.
 
-Not supported, on purpose: **nesting** (interrupts stay off in the handler; a handler that turns them on must save `EPC` itself) and **priorities beyond the line number**. There is no privilege level, no `wfi` (a waiting kernel spins), and no timer device (line 0 is reserved for it).
+Not supported, on purpose: **nesting** (interrupts stay off in the handler; a handler that turns them on must save `EPC` itself) and **priorities beyond the line number**. There is no privilege level and no `wfi` (a waiting kernel spins, or parks its core).
 
 ### Faults
 
@@ -141,11 +141,11 @@ An illegal instruction, a misaligned word, an address nothing answers and an ato
 2. The protection unit is on (OS 1): the unit trips, and the CPU goes to `KERNEL_FAULT`. The OS kills the job.
 3. Neither (no OS, or the kernel itself): `Machine.hub.onFault`, and the engine halts. The game reboots a machine with an OS up ("the machine crashed and rebooted"). Without an OS the machine stays halted: phase `error`, `haltReason` "crashed", the cause on the monitor, until the player switches it off and on. A job that runs an `ecall` ends the same way. A bare `Machine` (a test) sets no `onFault`, so the engine throws `RangeError`.
 
-A killed job's result is `SEGFAULT`: the client does not pay (src/features/jobs/JOBS.md "The log", `failed`). A job that never ends has no watchdog: the player switches the machine off and on.
+A killed job's result is `SEGFAULT`: the client does not pay (src/features/jobs/JOBS.md "The log", `failed`). With an OS, a job that never ends is killed the same way by the watchdog (src/features/os/OS.md "The watchdog"). Without one nothing stops it: the player switches the machine off and on.
 
 ### Using it from a device
 
-A device calls `machine.intc.raise(IRQ.X)` from its own `tick()`. Give the device a clock domain (as the storage ports do) so it raises mid-base-tick, at CPU-cycle granularity; a raise from game code (`Game.netTick`, once per base tick, after the machine ran) works but arrives at base-tick granularity. The kernel installs its handler by writing `VECTOR`, `MASK` and `CTRL` during boot. OS 3 and up do this for the timer and for the NIC's line (`IRQ.NIC`, routed to core 0): one entry, `ktimer`, saves the context, acknowledges what it sees pending and picks the next context; for the NIC it also sets a flag the kernel's loop reads (src/features/os/OS.md "The NIC driver"). OS 1 and 2 run with interrupts off, and OS 1 could not take one safely: the memory protection (`MPU`) has no privilege level and drops the stores of a handler that interrupts a job.
+A device calls `machine.intc.raise(IRQ.X)` from its own `tick()`. Give the device a clock domain (as the storage ports do) so it raises mid-base-tick, at CPU-cycle granularity; a raise from game code (`Game.netTick`, once per base tick, after the machine ran) works but arrives at base-tick granularity. The kernel installs its handler by writing `VECTOR`, `MASK` and `CTRL` during boot. OS 3 and up do this for the timer and for the NIC's line (`IRQ.NIC`, routed to core 0): one entry, `ktimer`, saves the context, acknowledges what it sees pending and picks the next context; for the NIC it also sets a flag the kernel's loop reads (src/features/os/OS.md "The NIC driver"). OS 1 and 2 take only the timer's line, and only while a job runs: the watchdog, whose handler ends the job and never goes back to it. OS 1 could not take one that goes back: the memory protection (`MPU`) has no privilege level and drops the stores of a handler that interrupts a job, so it could not save a register.
 
 ### Open decisions
 

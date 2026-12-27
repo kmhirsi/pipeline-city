@@ -65,6 +65,14 @@ const bootAsm = (ctx: SourceCtx): string[] => {
  */
 export const bootLastAsm = (ctx: SourceCtx): string[] => (ctx.pre ? bootAsm(ctx) : []);
 
+/** Where the timer's interrupt goes on core 0. */
+const timerEntry = ({ pre, smp }: SourceCtx): string => {
+  if (!pre) {
+    return 'ktimeout';
+  }
+  return smp ? 'ktimer_c0' : 'ktimer';
+};
+
 /** `kernelSource`: the code from `k_entry` on. */
 export const kEntryAsm = (ctx: SourceCtx): string[] => {
   const { pre, smp, smp2 } = ctx;
@@ -78,8 +86,9 @@ export const kEntryAsm = (ctx: SourceCtx): string[] => {
     '  j kfault',
     'k_pf_vec:', // KERNEL_PAGEFAULT = KERNEL_BASE + 12: the MMU sends the CPU here on a page fault
     smp && pre ? '  j kpf_c0' : '  j kpf',
-    ...(pre ? ['k_timer_vec:', smp ? '  j ktimer_c0' : '  j ktimer'] : []), // KERNEL_TIMER = KERNEL_BASE + 16
-    ...(smp2 ? ['k_spare_vec:', '  j kfault', 'k_sec_vec:', '  j k2entry', 'k_pf1_vec:', '  j kpf1'] : []), // + 16 unused, KERNEL_SECONDARY = + 20, KERNEL_PAGEFAULT1 = + 24
+    'k_timer_vec:', // KERNEL_TIMER = KERNEL_BASE + 16: the timer went off, the end of a slice (OS 3 and up) or of a job's time
+    `  j ${timerEntry(ctx)}`,
+    ...(smp2 ? ['k_sec_vec:', '  j k2entry', 'k_pf1_vec:', '  j kpf1'] : []), // KERNEL_SECONDARY = + 20, KERNEL_PAGEFAULT1 = + 24
     ...(smp && pre
       ? [
           'k_sec_vec:',

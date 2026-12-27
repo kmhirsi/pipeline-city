@@ -19,6 +19,8 @@ export interface PchKey {
   /** The client's job number (what the kernel files the job under). */
   id: number;
   program: Uint32Array;
+  /** The CPU cycles the job may run (`jobLimit`). Absent: no limit. */
+  limit?: number;
   /** The ROM wrote DONE: the key holds a result. */
   done: boolean;
   /** Result text read back from the result window (valid once done). */
@@ -164,6 +166,9 @@ export class Pch implements Device {
       }
       case PCH_REG.KEY_ID: {
         return this.key?.id ?? 0;
+      }
+      case PCH_REG.KEY_LIMIT: {
+        return this.key?.limit ?? 0;
       }
       case PCH_REG.KEY_LEN: {
         return this.key ? this.key.program.length : 0;

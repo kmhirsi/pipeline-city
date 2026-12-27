@@ -49,7 +49,7 @@ export const KERNEL_DONE = KERNEL_BASE + 4;
 export const KERNEL_FAULT = KERNEL_BASE + 8;
 /** + 12 is where the MMU sends the CPU on a page fault (OS 2 and up: the kernel maps a page for the program, or kills it). */
 export const KERNEL_PAGEFAULT = KERNEL_BASE + 12;
-/** + 16 is the timer interrupt (OS 3: the scheduler). */
+/** + 16 is the timer interrupt (OS 1 and 2: the watchdog; OS 3 and up: the scheduler). */
 export const KERNEL_TIMER = KERNEL_BASE + 16;
 /** + 20 is where a parked second core starts when the first IPI wakes it (the multicore OS 2, docs/MULTICORE.md); + 24 is its page-fault handler. */
 export const KERNEL_SECONDARY = KERNEL_BASE + 20;
@@ -92,14 +92,15 @@ export const KSLOT = {
   LBA: 12,
   RESULT: 16,
   SEQ: 48,
-  THREADS: 52,
+  /** The CPU cycles the job may run before the watchdog kills it, 0: no limit. */
+  LIMIT: 52,
   LIVE: 56,
   DEAD: 60,
 } as const;
 /**
  * Threaded jobs (OS 4, docs/MULTICORE.md section 7, docs/OS.md): a program that wants T > 1 threads starts with the nop `addi zero, zero, T`, which every engine runs
  * as any other nop. The kernel makes T contexts that share the address space; thread k starts at the program's entry with `a0 = k`, `a1 = T` and its stack top at `threadStackTop(k)`.
- * `KSLOT.THREADS` is T, `LIVE` the contexts of the job not yet ended, `DEAD` is set when a thread fault killed the job.
+ * `KSLOT.LIVE` is the contexts of the job not yet ended (T at its start), `DEAD` is set when a thread fault killed the job.
  */
 export const MAX_THREADS_PER_JOB = 8;
 export const threadStackTop = (k: number): number => (k === 0 ? 0x1_00_00 : 0x8_00_00 + k * 0x10_00);
