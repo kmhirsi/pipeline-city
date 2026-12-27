@@ -37,6 +37,7 @@ export { lastError } from './say';
 export { toggleZoomSlow, zoomSlowdown, zoomSlowOn } from './zoomSlow';
 export {
   acceptContract,
+  acceptOrder,
   cancelSwap,
   clearQueue,
   connectCable,
@@ -69,6 +70,7 @@ export {
   stepCycles,
   stepGpu,
   stepTick,
+  stopOrder,
   stopPromotion,
   uninstall,
   uninstallOs,

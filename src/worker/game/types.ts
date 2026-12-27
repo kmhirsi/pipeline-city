@@ -2,7 +2,6 @@
 // game.ts re-exports all of it. The pieces sit in the sibling files by area (typesBoard, typesJobs, typesOs, typesNet).
 
 /* oxlint-disable import/max-dependencies -- the snapshot's shapes gather one type from each feature */
-
 import type { BusinessSnap } from '../../features/business/sim/snapTypes';
 import type { GpuView } from '../../features/gpu/sim/port';
 import type { NpuView } from '../../features/npu/sim/port';
@@ -12,6 +11,7 @@ import type { DexSnap } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type { CoresSnap, PipeSnap, RamMap } from '../../features/cpu/sim/pipesnap';
 import type { EconomyConfig } from '../../features/economy/sim/economy';
+import type { OrdersSnap } from '../../features/economy/sim/orders/snapTypes';
 import type { LowRep } from '../../features/economy/sim/waiting';
 import type { Progress } from './save';
 import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, PurchaseSnap, SlotSnap } from './typesBoard';
@@ -198,6 +198,8 @@ export interface Snapshot extends LowRep {
   jobLog?: JobLogEntry[];
   /** Cloud-storage contracts: the open offers and the running contracts (docs/JOBS.md "Contracts"). */
   contracts?: ContractsSnap;
+  /** Client orders (docs/MID_GAME.md): absent while there is none to show. */
+  orders?: OrdersSnap;
   /** The laptop: the accounts and the market (features/business). Null, or absent in older test data, before level 4. */
   business?: BusinessSnap | null;
   dropped: number;

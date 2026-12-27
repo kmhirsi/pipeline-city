@@ -3,6 +3,7 @@
 
 import { boardToJson, cablesOf, deviceSpec } from '../../features/board/sim';
 import { saveBusiness } from '../../features/business/sim/businessSave';
+import { saveOrders } from '../../features/economy/sim/orders/ordersSave';
 import { savedBalancer } from '../../features/network/sim/balancerSave';
 import type { Game } from './game';
 import type { Key } from './internal';
@@ -11,6 +12,7 @@ import { savedServer } from './persistServer';
 import * as saveFormat from './save';
 import { savedSite } from './site/siteSave';
 
+export { restoreOrders } from '../../features/economy/sim/orders/ordersSave';
 export { restoreContracts, restoreDisks } from './persistDisks';
 export { restoreMachine, restoreSave } from './persistRestore';
 
@@ -225,6 +227,7 @@ export function toSave(this: Game): Save {
     net: first.savedNet(savedKey),
     ...savedDrives(first),
     ...savedContracts(first),
+    ...saveOrders(first.orders),
     ...savedVideo(first),
     ...savedOsConfig(first),
     ...savedBill(first),

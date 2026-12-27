@@ -8,6 +8,7 @@ import { Trade } from '../../features/business/sim/trade';
 import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
+import { newOrderBook } from '../../features/economy/sim/orders/book';
 import type { RepParts } from '../../features/economy/sim/repCause';
 import { shareOf } from '../../features/economy/sim/clientShare';
 import { clientTypeOf } from '../../features/network/sim/ports';
@@ -93,6 +94,8 @@ export class Business {
   contracts: contractRules.Contract[] = [];
   nextContractId = 1;
   contractRng: ReturnType<typeof contractRules.newContractRng>;
+  /** Client orders (docs/MID_GAME.md): the one that runs and the last that ended. Saved once the player has taken one. */
+  orders = newOrderBook();
 
   /** The market, the campaigns and the accounts, with their own random stream (features/business/BUSINESS.md). Saved. */
   readonly trade: Trade;

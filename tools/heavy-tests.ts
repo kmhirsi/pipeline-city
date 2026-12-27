@@ -52,6 +52,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/economy/sim/jobLimit.test.ts',
   'src/features/economy/sim/jobTicks.test.ts',
   'src/features/economy/sim/levels.test.ts',
+  'src/features/economy/sim/orders/study.test.ts',
   'src/features/economy/sim/patience.test.ts',
   'src/features/economy/sim/retire.test.ts',
   'src/features/economy/sim/tradeoff.test.ts',

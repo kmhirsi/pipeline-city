@@ -150,7 +150,7 @@ export function deliver(this: Game, key: Key, how: string): number {
     ticks: jobTicks(key) * key.payMul,
     turnaround: waited,
     late: sla === null && late,
-    levelPay: levelPayMul(this.level) * this.trade.pay(key.cls ?? ''),
+    levelPay: levelPayMul(this.level) * this.priceOf(key),
   });
   const pay =
     sla === null

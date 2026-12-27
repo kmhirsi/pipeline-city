@@ -154,7 +154,7 @@ export function LogPanel(): VNode | null {
       >
         <LogHead count={all.length} live={live.length} />
         <div class="k-win-body jl-win">
-          {snap?.contracts && <ContractsSection contracts={snap.contracts} finished={finishedContracts} />}
+          {snap && <ContractsSection s={snap} finished={finishedContracts} />}
           {snap && live.length > 0 && <Now list={live} s={snap} />}
           {all.length === 0 ? <p class="mute jl-empty">No job has ended yet.</p> : <LogBody all={all} />}
         </div>
