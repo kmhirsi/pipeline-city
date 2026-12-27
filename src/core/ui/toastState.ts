@@ -1,7 +1,7 @@
 // Hint toasts. Which hints were shown is kept per viewer. `state.ts` re-exports it.
 
 import { effect, signal } from '@preact/signals';
-import { machinesView } from '../../app/machinesView';
+import { machinesView, nameInView, several } from '../../app/machinesView';
 import { snapshot } from '../../app/store';
 import * as logic from './logic';
 import { newTroubles, troubleKeys } from './logicMachine';
@@ -92,6 +92,7 @@ effect(() => {
     return;
   }
   for (const h of logic.newHints(s, seen)) {
-    showHint(h);
+    // (it stays up when the view goes to another machine, so it says which one it speaks of)
+    showHint(several.peek() ? { ...h, text: `${nameInView.peek()}: ${h.text}` } : h);
   }
 });
