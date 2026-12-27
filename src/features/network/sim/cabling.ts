@@ -5,7 +5,8 @@
 import { deviceSpec } from '../../board/sim';
 import type { Business } from '@/worker/game/business';
 import type { Game } from '@/worker/game/game';
-import { RACK_IDS, RACKS } from '@/worker/game/site/racks';
+import { inParts } from '../../site/sim/machines';
+import { rackName } from '@/worker/game/site/racks';
 import type * as racksTypes from '@/worker/game/site/racks';
 import { RACK_SWITCH } from './rackswitch';
 import { routerByTier } from './specs';
@@ -71,9 +72,9 @@ const switchHasPower = ({ site: { power } }: Business, rack: racksTypes.RackId):
 /** The switches that serve, each with its first cable in the router, then the second cables of the joined uplinks. */
 function plugSwitches(biz: Business, router: { mbps: number; free: Free }): Panel[] {
   const { racks } = biz.site;
-  const found = RACK_IDS.flatMap((rack) => {
-    const gear = racks.gear[rack]?.toSorted((a, b) => b.unit - a.unit).find((g) => g.kind === 'switch');
-    return gear ? [{ rack, gear, links: router.free.take() ? 1 : 0 }] : [];
+  const found = racks.list.flatMap(({ id: rack, place, gear: list }) => {
+    const gear = list.toSorted((a, b) => b.unit - a.unit).find((g) => g.kind === 'switch');
+    return gear && place !== null ? [{ rack, gear, links: router.free.take() ? 1 : 0 }] : [];
   });
   for (const f of found) {
     f.links += f.gear.links === 2 && f.links === 1 && router.free.take() ? 1 : 0;
@@ -127,11 +128,13 @@ export function cabling(biz: Business): Cabling {
   const jacks = new Map<number, Jack>();
   const direct = (): Jack =>
     router.free.take() ? { at: 'router', mbps: router.mbps } : { at: 'none', reason: NO_JACK };
-  for (const g of biz.machines.filter((m) => m.kind === 'pc')) {
+  const here = biz.machines.filter((m) => !inParts(m));
+  const stored: Jack = { at: 'none', reason: 'it is in Parts' };
+  for (const g of here.filter((m) => m.kind === 'pc')) {
     jacks.set(g.id, direct());
   }
   const panels = plugSwitches(biz, router);
-  const servers = biz.machines.filter((m) => m.kind === 'server');
+  const servers = here.filter((m) => m.kind === 'server');
   for (const g of servers) {
     const panel = panelFor(biz, panels, g);
     jacks.set(g.id, panel ? switchJack(panel, cardMbps(g)) : direct());
@@ -143,6 +146,10 @@ export function cabling(biz: Business): Cabling {
     managed.set(g.id, panel ? switchJack(panel, 0) : direct());
   }
   const ports = spec?.ports ?? 0;
+  for (const g of biz.machines.filter((m) => !here.includes(m))) {
+    jacks.set(g.id, stored);
+    managed.set(g.id, stored);
+  }
   return { switches: panels.map((p) => p.sw), jacks, managed, router: { ports, used: ports - router.free.rest } };
 }
 
@@ -151,5 +158,5 @@ export function jackFault(jack: Jack | undefined): string | null {
   if (jack?.at === 'none') {
     return jack.reason;
   }
-  return jack?.at === 'switch' && !jack.sw.on ? `the switch in the ${RACKS[jack.sw.rack].name} has no power` : null;
+  return jack?.at === 'switch' && !jack.sw.on ? `the switch in the ${rackName(jack.sw.rack)} has no power` : null;
 }

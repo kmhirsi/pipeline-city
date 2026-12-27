@@ -27,6 +27,7 @@ import { getOsSpec } from '@/features/os/sim';
 import type * as osSimTypes from '@/features/os/sim';
 import { boardTierOf, caseTierOf, caseTooSmall, sellValue } from '@/features/economy/sim/economy';
 import type { Game } from '@/worker/game/game';
+import { caseBlock } from '@/worker/game/site/placeGame';
 import type { InvItem } from '@/worker/game/internal';
 import type { InventorySnap } from '@/worker/game/types';
 
@@ -115,7 +116,11 @@ function snapOs(opts: { game: Game; it: InvItem; os: osSimTypes.OsSpec; off: boo
 
 function snapCase(opts: { game: Game; it: InvItem; caseTier: number; off: boolean }): InvItemSnap {
   const { game, it, caseTier, off } = opts;
-  const r = upgradeCase(boardFromJson(boardToJson(game.board)), caseTier);
+  const block = caseBlock(game, caseTier);
+  const r =
+    block === null
+      ? upgradeCase(boardFromJson(boardToJson(game.board)), caseTier)
+      : { ok: false as const, reason: block };
   const ok = r.ok && off;
   return {
     id: it.id,

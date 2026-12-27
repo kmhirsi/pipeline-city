@@ -1,25 +1,32 @@
 // What the room does to a machine, in its warnings (`MachineSummary`).
 
 import type { Game } from '@/worker/game/game';
+import { isRackId } from '@/worker/game/site/racks';
 import type { MachineWarning } from '@/worker/game/typesFleet';
 import { ticksLeft } from './battery';
 import { CIRCUITS } from './circuits';
 import { HOT_ROOM_C } from './climate';
-import { consumerOf } from './machines';
+import { consumerOf, inParts } from './machines';
 import { sumW } from './power';
 
 /** The machine lives on the battery supply of its rack alone: how long still. */
 function onBattery(g: Game): MachineWarning[] {
   const { power } = g.biz.site;
   const m = consumerOf(g);
-  const battery = m.place === 'desk' ? null : power.battery(m.place);
+  const battery = power.battery(m.place);
   const live = power.liveBays(m);
-  if (!battery || m.place === 'desk' || battery.storeW >= 0 || live.some((bay) => power.feedOf(m, bay) !== 'battery')) {
+  if (!battery || !isRackId(m.place) || battery.storeW >= 0 || live.some((bay) => power.feedOf(m, bay) !== 'battery')) {
     return [];
   }
-  const left = ticksLeft(battery, sumW(power.loads[m.place])) ?? 0;
+  const left = ticksLeft(battery, sumW(power.loads[m.place] ?? [])) ?? 0;
   const minutes = Math.max(1, Math.round(left / 60));
   return [{ kind: 'circuit', text: `runs on the battery supply: about ${minutes} min left` }];
+}
+
+/** Its outlets are dead. In Parts that is no fault. */
+export function cutWarnings(g: Game): MachineWarning[] {
+  const cut = inParts(g) ? null : g.cutReason();
+  return cut === null ? [] : [{ kind: 'power', text: cut }];
 }
 
 export function siteWarnings(g: Game): MachineWarning[] {

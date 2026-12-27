@@ -2,7 +2,7 @@
 
 import type { JSX } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { GEAR, RACKS } from '@/worker/game/site/racks';
+import { GEAR, rackName } from '@/worker/game/site/racks';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { Front } from './rackArt';
 import { UNIT, WIDE } from './rackSize';
@@ -58,7 +58,7 @@ function Unit({ rack, unit, grip }: { rack: View['id']; unit: number; grip: Grip
       height={UNIT}
       role={starts ? 'button' : undefined}
       tabIndex={starts ? 0 : undefined}
-      aria-label={starts ? `Put it in unit ${unit} of the ${RACKS[rack].name}` : undefined}
+      aria-label={starts ? `Put it in unit ${unit} of the ${rackName(rack)}` : undefined}
       onKeyDown={onEnter(run)}
       onFocus={() => {
         aim.value = to;
@@ -192,7 +192,7 @@ function heldKind(s: Snapshot): keyof typeof GEAR | null {
 export function RackPicture({ s, machines }: Data): JSX.Element {
   const views = model.rackViews(s, machines),
     places = model.placesFor(s, machines, held.value),
-    tall = views.some((v) => v.id === 'full'),
+    tall = views.some((v) => v.kind === 'full'),
     text = TEXT[tall ? 'full' : 'half'],
     step = NUMBERS + 2 * POST + WIDE + text.names,
     top = Math.max(...views.map((v) => v.units)) * UNIT + 2 * PLATE;

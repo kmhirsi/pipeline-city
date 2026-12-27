@@ -1,6 +1,7 @@
 // The shapes of the room's power and air (SITE.md).
 
-import type { RackId } from '@/worker/game/site/racks';
+import type { PlaceId } from '@/worker/game/site/places';
+import type { RackId, RackKind } from '@/worker/game/site/racks';
 import type { AirModel } from './airUnits';
 
 /** `room`: the outlets the room has always had. `rack`: one outlet on the back wall, on a breaker of its own, once it is bought. */
@@ -9,8 +10,8 @@ export type CircuitId = 'room' | 'rack';
 /** Where a cord can go: into an outlet of a circuit, or into the battery supply of the rack that the thing stands in. */
 export type Outlet = CircuitId | 'battery';
 
-/** Where a thing stands: at the desk (the PCs), in the half rack under it, or in the full rack at the back wall. */
-export type Place = 'desk' | RackId;
+/** Where a thing gets its power: a server in its rack, a PC at its place in the room, and a PC in Parts nowhere. */
+export type Place = RackId | PlaceId | 'parts';
 
 export interface Breaker {
   closed: boolean;
@@ -46,7 +47,7 @@ export interface Load {
 }
 
 /** What each circuit gives, and what hangs on the battery supply of each rack. */
-export type Loads = Record<CircuitId | RackId, Load[]>;
+export type Loads = Record<CircuitId | RackKind, Load[]> & Record<`rack${number}`, Load[]>;
 
 /** Where the cords of a machine come from. */
 export interface Plugged {

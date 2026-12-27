@@ -7,7 +7,7 @@ import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import * as portNeeds from '../../features/network/sim/portNeeds';
 import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
 import { tooLongAt } from '../../features/economy/sim/waiting';
-import { siteWarnings } from '../../features/site/sim/siteWarnings';
+import { cutWarnings, siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
 import { serverCare, setWarnings, wearWarning } from './summaryServer';
 import type { MachineSummary, MachineWarning } from './typesFleet';
@@ -59,11 +59,7 @@ function waitWarnings(g: Game): MachineWarning[] {
 }
 
 function warningsOf(g: Game): MachineWarning[] {
-  const out: MachineWarning[] = [];
-  const cut = g.cutReason();
-  if (cut !== null) {
-    out.push({ kind: 'power', text: cut });
-  }
+  const out = cutWarnings(g);
   const fault = g.fault();
   if (g.postError) {
     out.push({ kind: 'post', text: g.postError.reason });
@@ -105,6 +101,7 @@ export function machineSummary(this: Game): MachineSummary {
     lacks: this.biz.machines.length > 1 ? portNeeds.lacksOf(this) : {},
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
     warnings: warningsOf(this),
+    ...(this.kind === 'pc' ? { place: this.place } : {}),
     ...rackPlace(this),
     ...serverCare(this),
   };

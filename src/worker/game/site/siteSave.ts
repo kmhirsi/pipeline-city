@@ -8,6 +8,8 @@ import { checkRacks, restoreRacks, savedRacks } from './rackSave';
 import type * as rackSaveTypes from './rackSave';
 import type { Site } from './site';
 
+export { checkPlaces } from './placeSave';
+
 export interface SavedSite extends roomSaveTypes.SavedRoom {
   racks?: rackSaveTypes.SavedRacks;
 }

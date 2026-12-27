@@ -2,73 +2,19 @@
 // game's worker is built and runs it. Each row is a business of so many machines, warmed up until its OSes are up, then timed for some seconds:
 //   idle  no client comes: the machines wait
 //   busy  the tray and the offers never run dry: every machine has work, of every class that its level knows
-// A machine beyond the room's places needs no place here: `Game.join` does not ask for one.
+// A server needs no rack here: with none it hangs on the room circuit. The row with racks is the fullest room (docs/ROOM_PLACES.md): every place is taken, and
+// `boundless` gives what no flat has, so that all of it runs.
 
 import { must } from '../../core/sim/must';
-import { fanSlots, specList } from '../../features/board/sim';
+import { AMBIENT_C, fanSlots, specList } from '../../features/board/sim';
 import { jobClass } from '../../features/economy/sim/levels';
 import { Operator } from '../../features/economy/sim/operator';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
+import { ROUTER_SPECS } from '../../features/network/sim/specs';
+import { CIRCUITS } from '../../features/site/sim/circuits';
 import { viewMessage } from '../host';
 import { Game } from './game';
-
-/** The parts of a machine (`spec` or `spec@slot`), and what of the room is bought with the first one. */
-interface Rig {
-  level: number;
-  /** The tier of a PC's board, 0: the starter. A server has a chassis (its case tier) in its place. */
-  board: number;
-  chassis?: number;
-  parts: readonly string[];
-  room: readonly string[];
-}
-
-const STARTER: Rig = { level: 1, board: 0, parts: [], room: [] };
-const MIDDLE: Rig = {
-  level: 7,
-  board: 2,
-  parts: ['psu2', 'cpu2', 'cooler1', 'ram2', 'nvme2', 'os1', 'nic1'],
-  room: ['router2', 'isp2'],
-};
-const top = (cpu: string): Rig => ({
-  level: 14,
-  board: 3,
-  parts: ['psu3', cpu, 'cooler2', 'rad2', 'ram5', 'ram5', 'nvme2', 'os4', 'tpm2', 'gpu2', 'npu1', 'nic2'],
-  room: ['router3', 'isp4'],
-});
-const TOP_THREADS = top('cpu5s');
-const TOP_WIDE = top('cpu5h');
-
-/** A server with so many processors of 8 cores and 16 threads: hot-swap parts, no cards. */
-const server = (cpus: number): Rig => ({
-  level: 14,
-  board: 0,
-  chassis: 5,
-  parts: [
-    ...Array.from({ length: cpus }, (_, s) => [`cpus3@socket-s${s}`, `heats1@heatsink-s${s}`]).flat(),
-    ...Array.from({ length: cpus }, (_, s) => [`rams1@dimm${4 * s}`, `rams1@dimm${4 * s + 1}`]).flat(),
-    'psus2',
-    'psus2',
-    'fan80s',
-    'fan80s',
-    'fan80s',
-    'fan80s',
-    'fan80s',
-    'nvme2',
-    'os4',
-  ],
-  room: [],
-});
-
-export const ROWS: readonly { name: string; rigs: readonly Rig[] }[] = [
-  { name: 'level 1', rigs: [STARTER] },
-  { name: 'level 7', rigs: [MIDDLE] },
-  { name: 'level 14 cpu5s', rigs: [TOP_THREADS] },
-  { name: 'level 14 cpu5h', rigs: [TOP_WIDE] },
-  { name: 'two at 14', rigs: [TOP_THREADS, TOP_WIDE] },
-  { name: 'two + six at 14', rigs: Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? TOP_THREADS : TOP_WIDE)) },
-  { name: 'a server beside a PC', rigs: [TOP_THREADS, server(2)] },
-  { name: 'two PCs + six servers', rigs: [TOP_THREADS, TOP_WIDE, ...[1, 2, 1, 2, 1, 2].map((n) => server(n))] },
-];
+import * as bench from './fleetBenchRows';
 
 /** The work a busy tray holds, one of each in turn. */
 const WORK: Readonly<Record<number, readonly string[]>> = {
@@ -102,7 +48,7 @@ function put(g: Game, id: string, slot?: string): void {
 }
 
 /** Fits a machine that is off with the parts of a rig and switches it on. */
-function fit(g: Game, rig: Rig): void {
+function fit(g: Game, rig: bench.Rig): void {
   if (g.powered) {
     g.powerButton();
   }
@@ -138,6 +84,48 @@ function fit(g: Game, rig: Rig): void {
   }
 }
 
+/** Racks with a switch each, and power, air and jacks for all that stands in the room. The numbers of the flat stay changed: this row is the last one. */
+function boundless({ biz }: Game, stands: readonly bench.Stand[]): void {
+  if (stands.length === 0) {
+    return;
+  }
+  const { racks, power } = biz.site;
+  for (const [kind, place] of stands) {
+    racks.add({ kind: 'switch' }, { rack: racks.place(kind, place).id });
+  }
+  power.wallCircuit = true;
+  for (const c of CIRCUITS) {
+    c.amps = 1000;
+  }
+  for (const r of ROUTER_SPECS) {
+    r.ports = 32;
+  }
+}
+
+/** One tick. In a room with racks the air stays cool, as no air conditioner of the shop could hold it. */
+function tick({ biz }: Game): void {
+  biz.advanceBaseTick();
+  if (biz.site.racks.stands.size > 0) {
+    biz.site.climate.airC = AMBIENT_C;
+  }
+}
+
+/** The servers share each type of client that they can serve. */
+function shareGroups(first: Game): void {
+  const servers = first.biz.machines.filter((g) => g.kind === 'server'),
+    [host] = servers;
+  if (host?.installBalancer().ok !== true) {
+    throw new Error('the load balancer needs its machine');
+  }
+  const types = CLIENT_PORTS.map((p) => p.id).filter((id) => id !== 'compute' && id !== 'secure');
+  for (const [k, type] of types.entries()) {
+    first.setGroup(
+      type,
+      servers.filter((_, i) => i % types.length === k).map((g) => g.id),
+    );
+  }
+}
+
 /** Each type of client goes to a machine of its own while there are enough. With servers, a PC takes only what needs its cards or its secure module. */
 function sharePorts(first: Game): void {
   const { machines } = first.biz,
@@ -155,17 +143,24 @@ const who = (id: number, chassis?: number): Parameters<typeof Game.join>[1] =>
   chassis === undefined ? { id, kind: 'pc', name: `PC ${id}` } : { id, kind: 'server', name: `Server ${id}`, chassis };
 
 /** A business with these machines, all on. */
-export function benchFleet(rigs: readonly Rig[], seed = 5): Game {
+export function benchFleet(rigs: readonly bench.Rig[], seed = 5, stands: readonly bench.Stand[] = []): Game {
   const [rig] = rigs;
   const { level, room } = must(rig, 'a rig');
-  const economy = { levelGating: false, caseGating: false, baseDemandPerTick: 0, startQueue: [], memoryFlipRate: 0 };
+  const quiet = { levelGating: false, caseGating: false, baseDemandPerTick: 0, startQueue: [], memoryFlipRate: 0 };
+  const economy = stands.length > 0 ? { ...quiet, queueCap: 2 * rigs.length } : quiet;
   const first = new Game({ seed, preassembled: true, startLevel: level, economy });
   first.money = 1e9;
   for (const id of room) {
     put(first, id);
   }
+  const { racks } = first.biz.site;
+  boundless(first, stands);
   for (const [i, r] of rigs.entries()) {
-    fit(i === 0 ? first : Game.join(first.biz, who(i + 1, r.chassis)), r);
+    const g = i === 0 ? first : Game.join(first.biz, who(i + 1, r.chassis));
+    if (g.kind === 'server') {
+      racks.list.some((rack) => racks.add({ kind: 'server', machine: g.id }, { rack: rack.id }).ok);
+    }
+    fit(g, r);
   }
   if (room.length > 0) {
     sharePorts(first);
@@ -214,15 +209,18 @@ export function warm(first: Game, crowd: Crowd | null): void {
   const { machines } = first.biz;
   let t = 0;
   for (; t < 6000 && !machines.every((g) => up(g)); t++) {
-    first.advanceBaseTick();
+    tick(first);
   }
   const down = machines.find((g) => !up(g));
   if (down) {
     throw new Error(`${down.name} did not come up: ${down.currentPhase()}, ${down.link.reason ?? 'link up'}`);
   }
+  if (first.biz.site.racks.stands.size > 0) {
+    shareGroups(first);
+  }
   for (t = 0; t < 300; t++) {
     crowd?.step();
-    first.advanceBaseTick();
+    tick(first);
   }
 }
 
@@ -244,7 +242,7 @@ function measure(first: Game, crowd: Crowd | null, ms: number): Cost {
   while (spent.tick < ms) {
     crowd?.step();
     const a = performance.now();
-    biz.advanceBaseTick();
+    tick(first);
     const b = performance.now();
     spent.tick += b - a;
     sum.worst = Math.max(sum.worst, b - a);
@@ -267,9 +265,9 @@ function measure(first: Game, crowd: Crowd | null, ms: number): Cost {
 
 /** Prints one row for each business and load: ms a tick, the share of one core at 16x and 64x (with ten messages a second). `only`: a part of the names to run. */
 export function main(only = '', ms = 2500): void {
-  const rows = ROWS.filter((r) => r.name.includes(only)).flatMap((r) =>
+  const rows = bench.ROWS.filter((r) => r.name.includes(only)).flatMap((r) =>
     ['idle', 'busy'].map((load) => {
-      const first = benchFleet(r.rigs);
+      const first = benchFleet(r.rigs, 5, r.racks);
       const crowd = load === 'busy' ? new Crowd(first) : null;
       warm(first, crowd);
       const c = measure(first, crowd, ms);
