@@ -5,11 +5,11 @@ import { roomGeo } from '@/features/room/render/shell/room';
 import { Chips3D } from '../chips3d';
 import { Machine3D, machineKey } from '../machine3d';
 import { cheap, roomAt, uncheap } from './build';
+import { linesFollow } from './lines';
 import type * as pcsTypes from './pcs';
 import { placeOf } from './places';
 import { Aside } from './shellaside';
 import { linkBeside } from './shelllinks';
-import type { Snapshot } from './types';
 import type { Core } from './world';
 
 type ComingPc = pcsTypes.ComingPc;
@@ -18,6 +18,9 @@ type StillPc = pcsTypes.StillPc;
 /** Frees a PC that no longer stands. */
 export function freePc(c: Core, { m, chips }: StillPc): void {
   uncheap(c, m.root);
+  if (c.held.glow.parent === m.root) {
+    c.held.glow.removeFromParent(); // (it goes on in the next one)
+  }
   c.stage.scene.remove(m.root);
   chips.dispose();
   m.dispose();
@@ -34,7 +37,7 @@ export function dropComing(c: Core): void {
   const was = b.state;
   b.state = 'dropped';
   // (one that still builds is freed at its next slice)
-  if (b.pc && was !== 'builds') {
+  if (b.pc && was === 'built') {
     freePc(c, b.pc);
   }
 }
@@ -63,7 +66,12 @@ async function makePc(c: Core, aside: Aside<ComingPc>): Promise<void> {
     m.setLights(held.room.liveLights);
   }
   cheap(c, m.root);
-  if (await linkBeside(stage, aside, m)) {
+  await aside.turn();
+  b.state = 'links';
+  aside.back();
+  linesFollow(held);
+  const lines = held.lines?.line.root;
+  if (await linkBeside(stage, aside, { roots: lines ? [m.root, lines] : [m.root], fades: m.fades })) {
     b.state = 'built';
   }
 }
@@ -87,7 +95,7 @@ async function run(c: Core, aside: Aside<ComingPc>): Promise<void> {
 }
 
 /** The PC `id` is built from the snapshot `s`; the build on its way goes on. */
-export function startPc(c: Core, id: number, s: Snapshot): void {
+export function startPc(c: Core, id: number, s: StillPc['s']): void {
   const { held } = c;
   if (held.coming?.id !== id) {
     dropComing(c);

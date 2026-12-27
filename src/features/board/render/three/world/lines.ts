@@ -26,10 +26,11 @@ function stillFor(had: Lines | null, room: Held['room'], key: string | null): Li
   return null;
 }
 
-/** The lines follow the two PCs: they come with the second one, and the switch box shows which has the monitor. */
+/** The lines follow the two PCs: they come with the second one, and the switch box shows which has the monitor. While that PC links its programs they are there, unseen, to link theirs. */
 export function linesFollow(held: Held): void {
   const { room } = held,
-    two = held.other !== null || !deskFocused(held),
+    stand = held.other !== null || !deskFocused(held),
+    two = stand || ['links', 'built'].includes(held.coming?.state ?? ''),
     router = routerTier(held.snap?.net?.router?.id);
   const key = two ? `${held.roomKey}|${router}` : null;
   held.lines = stillFor(held.lines, room, key);
@@ -42,5 +43,6 @@ export function linesFollow(held: Held): void {
     (room.envs as RoomEnv | undefined)?.adopt(line.root);
     held.lines = { line, room, key };
   }
+  held.lines.line.root.visible = stand;
   held.lines.line.show(deskFocused(held) ? 0 : 1);
 }

@@ -12,6 +12,13 @@ import type * as pcsTypes from './pcs';
 import { DESK_PC } from './places';
 import type { Core } from './world';
 
+/** The machine's stand-ins from afar are made a little a frame: all in one frame held it for 140 ms. */
+function atPace({ partLod }: pcsTypes.StillPc['m']): void {
+  if (partLod) {
+    partLod.pace = LOD_PACE;
+  }
+}
+
 /** The PC `pc` is in focus from now on; the snapshot comes next (`rebuild`). */
 function wake(c: Core, pc: pcsTypes.StillPc): void {
   const { held, live, stage } = c,
@@ -23,9 +30,7 @@ function wake(c: Core, pc: pcsTypes.StillPc): void {
   held.machKey = pc.key;
   held.at = at;
   m.quiet = false;
-  if (m.partLod) {
-    m.partLod.pace = LOD_PACE;
-  }
+  atPace(m);
   live.chips = pc.chips;
   live.fx.clear();
   setLayoutTier(at.tier, at.caseTier);
@@ -45,6 +50,7 @@ function standBeside(c: Core): void {
   }
   held.coming = null;
   held.other = b.pc;
+  atPace(b.pc.m);
   stage.scene.add(b.pc.m.root);
   cheap(c, b.pc.m.root);
   stage.shadows.reset();

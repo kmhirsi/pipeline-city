@@ -107,13 +107,22 @@ function* linkSteps(stage: Stage, s: Swap, out: Program[]): Generator<void> {
   out.push(...startShadowPrograms(stage.renderer, then.scene, { cam: stage.camera }));
 }
 
+/** What comes to stand beside the PC in focus: the other PC with its lines through the room, and what fades of it. */
+interface Beside {
+  roots: readonly Object3D[];
+  fades: readonly Object3D[];
+}
+
 /** The programs of a PC that comes to stand beside the one in focus (`pcbuild.ts`), into `out`: it has no lights of its own, so most are linked. */
-function* besideSteps(stage: Stage, m: Machine3D, out: Program[]): Generator<void> {
+function* besideSteps(stage: Stage, { roots, fades }: Beside, out: Program[]): Generator<void> {
   const into = { stage, scene: stage.scene, out },
     seen = new Set<string>();
-  yield* compiled(into, looks(m.fades, seen), true);
-  yield* compiled(into, looks([m.root], seen), false);
-  out.push(...startShadowPrograms(stage.renderer, stage.scene, { cam: stage.camera, root: m.root }));
+  yield* compiled(into, looks(fades, seen), true);
+  yield* compiled(into, looks(roots, seen), false);
+  for (const root of roots) {
+    yield;
+    out.push(...startShadowPrograms(stage.renderer, stage.scene, { cam: stage.camera, root }));
+  }
 }
 
 /** Each program's first use, a few at a time: at the first draw each would wait for the uploads of the whole scene (`prime`). */
@@ -148,6 +157,6 @@ async function link<B extends Linked>(aside: Aside<B>, steps: Generator<void>): 
 export const linkShell = async (stage: Stage, aside: Aside, s: Swap): Promise<boolean> =>
   link(aside, linkSteps(stage, s, aside.b.programs));
 
-/** The programs of the machine `m` of another PC. */
-export const linkBeside = async (stage: Stage, aside: Aside<ComingPc>, m: Machine3D): Promise<boolean> =>
-  link(aside, besideSteps(stage, m, aside.b.programs));
+/** The programs of another PC, `what` comes with it. */
+export const linkBeside = async (stage: Stage, aside: Aside<ComingPc>, what: Beside): Promise<boolean> =>
+  link(aside, besideSteps(stage, what, aside.b.programs));

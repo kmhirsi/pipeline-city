@@ -41,6 +41,19 @@ describe('the lines of the second PC', () => {
     expect([held.lines, room.root.children]).toStrictEqual([null, []]);
   });
 
+  it('are there unseen while that PC links, for their programs to link with its own', () => {
+    const { held } = two(),
+      { other } = held;
+    held.other = null;
+    held.coming = { id: 2, state: 'links', pc: other, programs: [] };
+    linesFollow(held);
+    expect(held.lines?.line.root.visible).toBe(false);
+    held.coming = null;
+    held.other = other;
+    linesFollow(held);
+    expect(held.lines?.line.root.visible).toBe(true);
+  });
+
   it('stand while the focus is on the second PC, which then has the monitor', () => {
     const { held } = two(),
       root = held.lines?.line.root,

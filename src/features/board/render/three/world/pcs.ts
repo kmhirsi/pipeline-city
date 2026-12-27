@@ -28,10 +28,10 @@ export interface StillPc {
   askedAt?: number;
 }
 
-/** A PC that does not stand yet: `asked`, its snapshot is on its way; then its machine is built beside what stands (`pcbuild.ts`). */
+/** A PC that does not stand yet: `asked`, its snapshot is on its way; then its machine is built beside what stands, and links its programs (`pcbuild.ts`). */
 export interface ComingPc {
   id: number;
-  state: 'asked' | 'builds' | 'built' | 'failed' | 'dropped';
+  state: 'asked' | 'builds' | 'links' | 'built' | 'failed' | 'dropped';
   pc: StillPc | null;
   programs: Program[];
 }
