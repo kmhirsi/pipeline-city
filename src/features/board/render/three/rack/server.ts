@@ -57,6 +57,7 @@ export class Server {
   private readonly motors = Array.from({ length: COUNTS.fan }, () => new FanMotor());
   private overlay: Overlay | null = null;
   private state: stateTypes.ServerState = offState();
+  private rail: number;
   private t = 0;
 
   constructor(
@@ -66,6 +67,7 @@ export class Server {
   ) {
     const { shell, brackets } = shellOf(L, plan, fit.cards ?? []);
     this.root.name = 'server';
+    this.rail = fit.rail ?? 0;
     this.brackets = brackets;
     this.lidPart = lidOf(L, plan.d);
     this.ears = earScrews(L);
@@ -74,6 +76,11 @@ export class Server {
     this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near });
     this.pose({});
     this.show(this.state);
+  }
+
+  /** How far out of the rack it is, of its whole way (0 to 1): the gear's leads follow it. */
+  get out(): number {
+    return this.way / this.plan.pull;
   }
 
   get lid(): Group {
@@ -113,7 +120,7 @@ export class Server {
     const { at } = this,
       { ears, way } = moveAt(SLIDE, at.slide);
     this.way = this.plan.pull * way;
-    this.root.position.z = mm((this.fit.rail ?? 0) + this.way);
+    this.root.position.z = mm(this.rail + this.way);
     this.ears.set(0, ears);
     this.ears.set(1, ears);
     this.arm.pose(this.way, at.arm);
@@ -123,8 +130,19 @@ export class Server {
     return built;
   }
 
+  /** Its ears at `at` (mm) in the frame it hangs in, `out` of the rack (0 to 1). */
+  slide(at: number, out: number): void {
+    this.rail = at;
+    this.pose({ slide: out });
+  }
+
+  /** Its lid off, or on. Returns whether something was built for it. */
+  open(lidOff: boolean): boolean {
+    return this.pose({ lid: Number(lidOff) });
+  }
+
   /** The inside, built now. */
-  private open(): insideTypes.Inside {
+  private build(): insideTypes.Inside {
     const inside = serverInside({ chassis: this.plan, cards: this.fit.cards ?? [], near: this.fit.near }, this.L);
     this.swap.cage();
     this.swap.supply(0);
@@ -138,7 +156,7 @@ export class Server {
     const { at } = this,
       first = at.lid > 0 && !this.inside;
     if (first) {
-      this.inside = this.open();
+      this.inside = this.build();
     }
     const { inside } = this;
     if (!inside) {

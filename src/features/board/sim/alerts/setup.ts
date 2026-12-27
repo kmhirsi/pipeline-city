@@ -2,9 +2,11 @@
 import { cardLeadIds, cableBlocked } from '../cables';
 import { cablesOf, isFanCable, mountName } from '../cableList';
 import { bootFaults, leadsOut } from '../bootcheck';
-import { deviceSpec, fansOn, findDevices, fittedRadiator, installedPsu, mountFan } from '../board';
+import { deviceSpec, fansOn, findDevices, fittedRadiator, isServer, mountFan } from '../board';
+import { installedPsu } from '../boardPower';
 import type { Board, BootFaultId, Cables, DeviceKind, InstalledDevice } from '../index';
 import { caseMounts } from '../specs';
+import { cordAlerts, serverFault } from './server';
 import type { Alert } from './types';
 import { alertOf, KIND_NAME, sentence } from './words';
 
@@ -114,7 +116,8 @@ export function bootAlerts(board: Board, cables: Cables): Alert[] {
       return leadAlerts(board, cables);
     }
     const words = f.id === 'cpu-power-out' && !hasPsu ? undefined : FAULTS[f.id];
-    return words ? [alertOf({ id: f.id, level: 'bad', ...words(board) })] : [];
+    const said = isServer(board) ? serverFault(board, f.id) : words?.(board);
+    return said ? [alertOf({ id: f.id, level: 'bad', ...said })] : [];
   });
 }
 
@@ -186,8 +189,9 @@ function fanAlert(board: Board, cable: CableSpec): Alert {
 
 /** What runs badly because a cable is out: the fans, the screen and the network. `router`: there is a router to plug into. */
 export function cableAlerts(board: Board, cables: Cables, router: boolean): Alert[] {
-  const out = fansOut(board, cables).map((c) => fanAlert(board, c));
-  if (cables['video'] !== true && idOf(board, 'cpu') !== null) {
+  const server = isServer(board),
+    out = server ? cordAlerts(board, cables) : fansOut(board, cables).map((c) => fanAlert(board, c));
+  if (!server && cables['video'] !== true && idOf(board, 'cpu') !== null) {
     out.push(
       alertOf({
         id: 'video-out',
@@ -206,8 +210,8 @@ export function cableAlerts(board: Board, cables: Cables, router: boolean): Aler
         id: 'lan-out',
         level: 'warn',
         title: 'Network cable not plugged in',
-        text: 'The router waits for the PC, so no jobs come over the network.',
-        fix: 'Plug the network cable into the back of the PC.',
+        text: `The router waits for the ${server ? 'server' : 'PC'}, so no jobs come over the network.`,
+        fix: `Plug the network cable into the back of the ${server ? 'server' : 'PC'}.`,
         at: 'seat.lan',
         unfinished: true,
       }),

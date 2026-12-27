@@ -48,6 +48,12 @@ export function wirePull(this: Game): NicSegment | null {
   return head.seg;
 }
 
+/** Whether no segment has reached the end of the wire in this tick (`Nic.wireEmpty`). */
+export function wireEmpty(this: Game): boolean {
+  const [head] = this.wireQ;
+  return !head || head.at > this.baseTick;
+}
+
 /**
  * The wire's side of the NIC's transmit path (`Nic.onTransmit`, from the NIC's clock): a packet the kernel wrote into the transmit ring and the NIC read by DMA. A result packet of a network job
  * goes out as an upload that waits for a client slot (`runTransfers`). An acknowledgement carries no words: it goes back to the sender of that download (`deliverAcks` hands it over the next time

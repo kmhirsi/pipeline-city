@@ -36,6 +36,7 @@ export function snapshot(this: Game): Snapshot {
     ...powerPart(this, { phase, live, chk }),
     ...shelfPart(this, jobs),
     ...statusPart(this, { phase, jobs }),
+    ...this.siteSnap(),
   };
 }
 

@@ -1,11 +1,11 @@
 // The out-of-order engine is a chain of classes, one part of the cycle each:
-//   EngineBase <- ooostate <- ooosnapshot <- ooosquash <- ooocommit <- oooexecute <- oooload <- oooissue <- ooodispatch <- ooofetch <- ooo
+//   EngineBase <- spin <- ooostate <- ooosnapshot <- ooosquash <- ooocommit <- oooexecute <- oooload <- oooissue <- ooodispatch <- ooofetch <- ooo
 // This file: the slot structures every part works on.
 
-import { EngineBase } from './base';
 import { Lane } from './ooolane';
 import * as ooosettings from './ooosettings';
 import { F, OPF } from './ops';
+import { EngineSpin } from './spin';
 import { UNIT_COUNT } from './view';
 import * as viewooo from './viewooo';
 
@@ -44,7 +44,7 @@ function viewFor(settings: ooosettings.OooSettings, cfg: ooosettings.OooSizes, s
   });
 }
 
-export abstract class OooState extends EngineBase {
+export abstract class OooState extends EngineSpin {
   readonly width: number;
   readonly commitWidth: number;
   readonly robSize: number;

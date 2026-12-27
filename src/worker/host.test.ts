@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import { advance, handleMessage, newHost } from './host';
 import { Game } from './game/game';
 import type { FromSim, Snapshot } from './protocol';
@@ -52,8 +52,18 @@ describe('host message handling', () => {
   it('caps catch-up per frame and drops the backlog', () => {
     const h = newHost();
     handleMessage(h, { type: 'init', seed: 1 });
-    expect(advance(h, 60_000, 10)).toBe(10);
-    expect(advance(h, 0, 10)).toBe(0);
+    expect(advance(h, 60_000, { maxTicks: 10 })).toBe(10);
+    expect(advance(h, 0)).toBe(0);
+  });
+
+  it('stops when the caller is late, after one tick at least, and drops what is owed', () => {
+    const h = newHost();
+    handleMessage(h, { type: 'init', seed: 1 });
+    const late = vi.fn<() => boolean>().mockReturnValue(true).mockReturnValueOnce(false).mockReturnValueOnce(false);
+    expect(advance(h, 20_000, { late })).toBe(3);
+    expect(advance(h, 20_000, { late })).toBe(1);
+    expect(advance(h, 900)).toBe(0);
+    expect(advance(h, 100)).toBe(1);
   });
 
   it('purchase, clock, save and reload work through messages', () => {

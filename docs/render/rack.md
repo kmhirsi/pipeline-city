@@ -82,6 +82,35 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 Each processor has an empty group `server cpu die 0` (or `1`) on its substrate, with its room in units in `userData.size`. The live die goes there. Its lid is the group `server cpu lid`, a material set that can fade.
 
+## The gear
+
+Code: `rack/gear/`. `RackGear` (`gear.ts`) is all of a rack that is not a server: the switch, the patch panel, the battery supply, the power strips, the blanking panels, the cable bar, and every lead. It knows nothing of the game.
+
+- **The plan** (`layout.ts`): `GearPlan` lists the devices by unit, and says where the leads go (`ways`: circuit A, circuit B, the network). `HALF_PLAN` and `FULL_PLAN` are the two racks. The half rack in the room takes its ways from `roomWays` (`roomways.ts`): the free mains socket and the router's third jack.
+- **Use**: add `root` to the rack. Then `pose(p, dt)` (0 to 1 for out, open, cover, trays, blanks, each server), `show(state)` (`state.ts`), `run(t)`, `see(camera, H)`, `overlay(name)`, `dispose()`.
+- **The numbers** for the simulator: `network/sim/rackswitch.ts` (ports, speeds, watts) and `board/sim/rackbattery.ts` (watts, watt-hours, efficiency, minutes at a load).
+- **The strips**: the half rack has one of 1 unit at its rear (unit 3), which the battery supply feeds. The full rack has two upright ones beside the west rear post: A on the battery supply, B on a circuit of its own.
+- **The leads** are data first (`leadsOf`): a way of corners in mm for a pose, and two plugs. No lead goes through another (`leads.test.ts`). All leads of a rack are one mesh (`loom.ts`); each kind of plug is one instanced mesh.
+- **The cable arm**: `arm.ts` has the sums (`armLinks`, `armPath`, `armPoint`). The leads follow it when a server comes out. The arm itself is the server's (`../arm.ts`).
+- **A device that comes out** loses its leads in the first third of the way (`gearpose.ts`).
+
+From afar (`see`, the same limit as the rack's) the gear is a body with painted faces, thin leads and a box for each plug: 6 draws a rack. The two racks together may take 12 draws and 25,000 vertices (`gear.test.ts`). A device that is out keeps its real model.
+
+## The overlays of the gear
+
+- **Switch** (`switchview.ts`): frames come in at a port, wait in the port's queue on the chip, cross it one at a time to a port, and leave (`frames.ts`, `switchroute.ts`). A busy port sends more frames.
+- **Battery supply** (`powerview.ts`): the power overlay's own lines (`power/flows.ts`). From the wall over the relay to the outlets, with a part to the charger; on battery from the trays over the inverter.
+
+An overlay shows the inside, so the owner takes the lid off in the same step (`pose`).
+
+## The gear in the dev views
+
+`?preview=gear` (the half rack), `fullgear`, `switch`, `battery`, `strip`, each with `&play=` (`plays.ts`); `&u=` (0 to 1) holds the movement there.
+
+- Movements: `server`, `switch`, `lid`, `battery`, `cover`, `trays`, `blank`.
+- States: `off`, `outage`, `charging`, `worn`, `fan`, `tripped`.
+- Overlays: `frames` (with `switch`), `energy` and `outageenergy` (with `battery`).
+
 ## Cost
 
 Draws and vertices, without the shadow pass. The rack brings no light.
@@ -107,5 +136,6 @@ Draws and vertices, without the shadow pass. The rack brings no light.
 
 ## Not done
 
+- The game's rack does not hold the gear yet: only the dev views build it. `Rack` has no patch panel of its own: it is the gear's.
 - No light bake: the rack takes the probe's light, and the floor keeps the old drawers' shade. A bake needs the drawer unit and the backpack out of the room, the two legs in, and the rack as a caster.
 - The space beside the deep server's board is bare steel.

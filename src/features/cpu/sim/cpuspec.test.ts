@@ -3,7 +3,7 @@ import { InOrderEngine, OooEngine } from './engines';
 import { getSpec } from '../../board/sim/specs';
 import { createBoard } from '../../board/sim/board';
 import { install } from '../../board/sim/boardEdit';
-import { isPlannedItem, unlockLevelOf } from '../../economy/sim/levels';
+import { itemInfo, unlockLevelOf } from '../../economy/sim/levels';
 import { engineConfigFor } from '../../board/sim/apply';
 import { ECONOMY } from '../../economy/sim/economy';
 import { rig } from '@/worker/game/testkit';
@@ -83,7 +83,7 @@ describe('accelerator specs (docs/ACCEL.md tables)', () => {
     expect(getSpec('npu1')).toMatchObject({ kind: 'npu', slot: 'pcie', idleW: 2, loadW: 15 });
     expect(getSpec('psu3')).toMatchObject({ kind: 'psu', slot: 'atx-plus', watts: 500, pcieLeads: 2 });
     for (const id of ['tpm1', 'gpu1', 'npu1', 'psu3']) {
-      expect(isPlannedItem(id)).toBe(false);
+      expect(itemInfo(id).planned).toBe(false);
     }
   });
 
@@ -91,7 +91,7 @@ describe('accelerator specs (docs/ACCEL.md tables)', () => {
     expect(['tpm1', 'gpu1', 'psu3', 'npu1'].map((id) => unlockLevelOf(id))).toStrictEqual([9, 10, 10, 12]);
     expect(['tpm2', 'gpu2', 'psu4', 'gpu3', 'npu2'].map((id) => unlockLevelOf(id))).toStrictEqual([13, 14, 15, 16, 16]);
     for (const id of ['tpm2', 'gpu2', 'psu4', 'gpu3', 'npu2']) {
-      expect(isPlannedItem(id)).toBe(false);
+      expect(itemInfo(id).planned).toBe(false);
     }
   });
 

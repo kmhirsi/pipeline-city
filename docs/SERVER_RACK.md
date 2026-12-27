@@ -5,12 +5,13 @@ The end of the first version of the game: a room with two PCs and one full rack,
 ## Decided (owner, 2026-12-27)
 
 - The rack model is good enough. Each part of it now gets a real function, a real inside (LOD) and a real animation.
-- The rack stands on the wall behind the viewer, which is empty today. The desk stays as it is: the drawer unit stays.
+- **Two racks, one after the other.** First a **half rack under the desk's east end**: the drawer unit and the backpack go when the player buys it. Later the **full rack** on the wall behind the viewer, which is empty today. The half rack stays when the full one comes.
 - **The last limit of the game is the power that a room of an apartment can give.** It is not a count of machines.
 
-## The place
+## The places
 
-- One open rack, full height: **36 units** (at the hardware's scale it is 2.05 m of the 2.5 m room). Its rear is to the front wall (`FRONT_Z`), with 40 cm of free space behind it, so the player can work at the rear. Its front looks at the window.
+- **Half rack** (`RACK_SPOT`): open, 9 units, 487 mm deep, so it stays under the desk's top. It takes **short servers** (400 mm deep) only. It is on the room's circuit.
+- **Full rack**, open, full height: **36 units** (at the hardware's scale it is 2.05 m of the 2.5 m room). Its rear is to the front wall (`FRONT_Z`), with 40 cm of free space behind it, so the player can work at the rear. Its front looks at the window.
 - The view can turn right round and go behind the rack. The things that a wall needs stand beside it: the breaker panel, the rack's own outlet, a cable ladder under the ceiling from the router's column to the rack, the air conditioner.
 - One scale for hardware (23 units a mm, `rack/plan.ts`), as the PC.
 
@@ -34,15 +35,22 @@ The end of the first version of the game: a room with two PCs and one full rack,
 | Server         | 2     | one machine (`MachineKind` `server`)                                                                  |
 | Battery supply | 2     | rides through a trip or a cut bill for some minutes                                                   |
 | Power strips   | 0     | two, upright at the rear (A and B): one on each circuit, so each server can take one supply from each |
+| Power strip    | 1     | the half rack's one strip, at the rear on the battery supply                                          |
+| Cable bar      | 1     | rings that hold the patch leads between the panel and the switch                                      |
 | Blanking panel | 1     | closes an empty unit: with it open, hot air goes back to the front                                    |
 
 ## The server
 
-A server is a `Game` with the kind `server`: the same simulator, OS, jobs and network as a PC. What differs is its board tier (`board4`, "Server board", planned at level 15 until now), its chassis and the parts they take.
+Two chassis, both 2 units, with the same board, processors, memory, supplies, fans and drives:
+
+- **Short server** (400 mm): fits both racks. Its card slots take a short card only (a network card), so no graphics or neural card.
+- **Deep server** (610 mm): fits the full rack only (700 mm deep). Its riser takes the PC's long cards behind the processors.
+
+A server is a `Game` with the kind `server`: the same simulator, OS, jobs and network as a PC. What differs is its board tier (`board4`, "Server board", level 14), its chassis and the parts they take.
 
 | Part       | In a server                                                                                                                                                           |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Processors | two sockets of the server size (`socket: 'server'`). A server works with one. Many cores at a lower clock, a large shared cache, more memory channels                 |
+| Processors | two sockets of the server size (`socket-s`). A server works with one. Many cores at a lower clock, a large shared cache, more memory channels                         |
 | Heatsinks  | passive and low, no fan of their own: the fan wall and the air guide cool them                                                                                        |
 | Memory     | the PC's own ECC sticks (`ram3`, `ram5`), eight slots, four on each processor. No plain sticks: the board refuses them                                                |
 | Supplies   | two hot-swap bays (`psu-bay`). With one good supply the server runs. Both share the load                                                                              |
@@ -55,8 +63,27 @@ A server is a `Game` with the kind `server`: the same simulator, OS, jobs and ne
 ## Names that the workers share
 
 - Slot types: `socket-s` (server processor), `heatsink-s`, `psu-bay`, `fan-bay`, `drive-bay`. The memory stays `dimm`, a card stays `pcie`.
-- `Business.site`: the state of the room that no machine owns. `site.power` (circuits, breakers, what is on each), `site.climate` (the air's temperature, the air conditioner), `site.rack` (which gear is in which unit). Each has its own file, its own optional block in the save and its own part in the snapshot (`SnapSite`). A save without the block loads as a room without a rack.
+- `Business.site`: the state of the room that no machine owns. `site.power` (circuits, breakers, what is on each), `site.climate` (the air's temperature, the air conditioner), `site.racks` (up to two racks, `half` and `full`, each with its gear by unit: `worker/game/site/racks.ts`). Each has its own file, its own optional block in the save and its own part in the snapshot (`SnapSite`). A save without the block loads as a room without a rack.
+- The power cord of a supply is the cable `cord:psu-bay0`, `cord:psu-bay1`. A server has no other power cable: the board feeds its parts.
+- The seams, all in `src/features/board/sim`: `game/serverFeed.ts` `fedBays()` says which bays have power (`site.power` takes out the bays of a dark strip), its `inletC()` gives the air at the server's front (`site.climate`), and `serverAir.ts` `serverAir()` is the one function that turns fans into cooling. `workingCpus(board)` (`boardPower.ts`) is the list of processors that a machine is made of; the engine runs the first one until the two are joined.
+- Messages: `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. The snapshot has `site.racks`, the summary of a server has `rack {id, unit}`.
 - The simulator says what is true. The renderer takes it from the snapshot and animates it. No rule lives in the renderer.
+
+## What the shop sells
+
+All prices are placeholders, to be set by a play-through. Data: `RACK_OFFERS` in `machineOffers.ts`, the gear in `GEAR` (`racks.ts`).
+
+| Offer     | Price    | Level | What comes                                                                                                                                                       |
+| --------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rack1`   | $175,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
+| `server1` | $80,000  | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
+| `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch, after the half rack                                                                                               |
+| `server2` | $95,000  | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
+
+- A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.
+- Gear: patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.
+- Parts: `cpus1` $30,000, `heats1` $3,500, `psus1` 500 W $5,000, `psus2` 1 kW $11,000 (level 15), `fan80s` $300. The server board alone, for a burnt one, is $24,000.
+- Measured with `cpus1`: one processor takes 35 W idle and 200 W at full load (62 C), two take 49 W and 330 W (63 C). With four fans of five the processors stay under their limit (67 C); with two fans they run at 90 % (77 C).
 
 ## Rules for each part
 
@@ -71,7 +98,7 @@ A server is a `Game` with the kind `server`: the same simulator, OS, jobs and ne
 
 **First wave** (they do not need each other):
 
-1. The server as a machine: types, catalog, `site.rack`, buying, saves, snapshot. (sim)
+1. The server as a machine: types, catalog, `site.racks`, buying, saves, snapshot. (sim)
 2. The room's power and air: circuits, breakers, heat, the air conditioner. (sim and its panel)
 3. The server processors: two sockets, many cores, the OS on them. (sim)
 4. The cost of many machines: eight at work must not slow the game. (sim)

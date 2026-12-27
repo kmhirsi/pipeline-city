@@ -11,8 +11,12 @@ import { builtinTheme } from '@/core/render/theme';
 import { STEEL } from '@/features/room/render/three/palette';
 import { DESK_D, DESK_TOP, FLOOR_Y, PED, RACK_SPOT, packWest } from '@/features/room/render/three/roomplan';
 import { ArtSet } from '../artset3d';
+import { RackGear } from '../rack/gear/gear';
+import { FULL_PLAN, HALF_PLAN } from '../rack/gear/layout';
+import type * as layoutTypes from '../rack/gear/layout';
+import { AT_WORK } from '../rack/gear/plays';
 import { Rack } from '../rack/rack';
-import { RACKS, mm } from '../rack/plan';
+import { RACKS, SERVERS_AT, mm } from '../rack/plan';
 import { Player, isPlaying } from '../rack/player';
 import { CARDS } from '../rack/plays';
 import { shutPose } from '../rack/poses';
@@ -54,6 +58,8 @@ interface Standing {
 
 interface Stood {
   rack: Rack;
+  /** All in it that is not a server; it hangs on the rack's root. */
+  gear: RackGear;
   /** The art of the dies in its servers: its own set, which goes with it. */
   art: ArtSet;
   legs: Group;
@@ -66,6 +72,19 @@ interface Stood {
 }
 
 let stood: Stood | null = null;
+
+/** The gear round the two servers of `Rack`: the full rack's own servers stand higher, so its foot changes. */
+const GEAR: Readonly<Record<keyof typeof RACKS, layoutTypes.GearPlan>> = {
+  half: HALF_PLAN,
+  full: {
+    ...FULL_PLAN,
+    gear: [
+      ...FULL_PLAN.gear.filter(({ kind, unit }) => kind !== 'server' && (kind !== 'blank' || unit < 4 || unit > 7)),
+      ...SERVERS_AT.map((unit) => ({ unit, kind: 'server' as const })),
+      ...[8, 9, 10].map((unit) => ({ unit, kind: 'blank' as const })),
+    ],
+  },
+};
 
 /** Takes the triangles of `m` that lie wholly in the box `b` out of it. */
 function cutOut(m: threeTypes.Mesh, b: Box3): void {
@@ -139,7 +158,7 @@ function tick(w: World, me: Stood): void {
     return;
   }
   const { stage, held } = w,
-    { rack, legs } = me;
+    { rack, gear, legs } = me;
   if (held.room !== stood.room) {
     stood.room = held.room;
     legs.clear();
@@ -158,6 +177,9 @@ function tick(w: World, me: Stood): void {
   }
   rack.frame(dt);
   rack.see(stage.camera, stage.H);
+  gear.pose({ servers: rack.servers.map((s) => s.out) }, dt);
+  gear.run(now);
+  gear.see(stage.camera, stage.H);
   me.art.frame(stage.camera, stage.H);
   stage.demand.ask();
   requestAnimationFrame(() => {
@@ -172,6 +194,7 @@ function takeAway(w: World, s: Stood): void {
   s.legs.removeFromParent();
   s.veil?.removeFromParent();
   s.rack.dispose();
+  s.gear.dispose();
   s.art.dispose();
   stood = null;
 }
@@ -185,9 +208,13 @@ function build(w: World, { rack: kind = 'half', at }: RackPose): Stood {
       { cards, near },
       { cards, near },
     ]),
+    gear = new RackGear(GEAR[kind]),
     legs = new Group(),
-    s: Stood = { rack, art, legs, room: null, at, kind, player: null, veil: null, last: performance.now() / 1000 };
+    now = performance.now() / 1000,
+    s: Stood = { rack, gear, art, legs, room: null, at, kind, player: null, veil: null, last: now };
   stood = s;
+  gear.show(AT_WORK);
+  rack.root.add(gear.root);
   w.stage.scene.add(rack.root, legs);
   tick(w, s);
   return s;

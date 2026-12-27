@@ -214,6 +214,10 @@ export class TpmPort extends TpmCore implements Device {
     return (byte(0) | (byte(1) << 8) | (byte(2) << 16) | (byte(3) << 24)) >>> 0;
   }
 
+  get resting(): boolean {
+    return this.phase === 'idle';
+  }
+
   tick(): void {
     if (this.phase === 'idle' || --this.wait > 0) {
       return;

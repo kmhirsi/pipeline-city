@@ -16,6 +16,7 @@
     "test:skills": "node --test .claude/skills/update-gh-board/*.test.mjs",
     "test:browser": "vitest run --project browser",
     "bench:speed": "node tools/bench-speed.mjs",
+    "bench:fleet": "node tools/bench-fleet.mjs",
     "bench:3d": "node tools/bench3d.mjs",
     "bench:swap": "node tools/benchswap.mjs",
     "clip:check": "node tools/clipcheck.mjs",

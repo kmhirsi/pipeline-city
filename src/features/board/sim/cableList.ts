@@ -4,7 +4,7 @@
 // cable (`video`) runs from the desk's monitor, which is always there. The monitor's own cord is always in the wall: it is scenery, not a cable here.
 
 import type * as boardTypes from './board';
-import { caseMounts } from './specs';
+import { CASE_TIERS, caseMounts } from './specs';
 import type * as specsTypes from './specs';
 
 /** The cables every machine has. A case fan's cable has the id `fan:<mount>` (`caseMounts`): those depend on the case. `pcie` to `pcie4` are the PSU's PCIe power leads, one cable each. */
@@ -15,7 +15,8 @@ export type PcieLeadId = 'pcie' | 'pcie2' | 'pcie3' | 'pcie4';
 export const PCIE_LEADS: readonly PcieLeadId[] = ['pcie', 'pcie2', 'pcie3', 'pcie4'];
 /** Which lead (1-based) a cable id is, or 0 if it is no PCIe lead. */
 export const pcieLeadNo = (id: string): number => (PCIE_LEADS as readonly string[]).indexOf(id) + 1;
-export type CableId = StaticCableId | `fan:${string}`;
+/** (`cord:<bay>` is the power cord of a server's supply.) */
+export type CableId = StaticCableId | `fan:${string}` | `cord:${string}`;
 
 export interface CableSpec {
   id: CableId;
@@ -116,8 +117,32 @@ function mountCable(m: string): CableSpec {
   };
 }
 
+const CORD = 'cord:';
+/** The power cord of a supply bay. */
+export const cordOf = (bay: string): CableId => `cord:${bay}`;
+/** The supply bay that a cord feeds, or null for any other cable. */
+export const bayOf = (id: string): string | null => (id.startsWith(CORD) ? id.slice(CORD.length) : null);
+
+const cord = (bay: string): CableSpec => ({
+  id: cordOf(bay),
+  name: `Power cord ${Number(bay.replaceAll(/\D/gu, '')) + 1}`,
+  from: 'psu',
+  plain:
+    'From the supply in this bay to the power. Can be plugged or pulled at any time: the server runs on the other supply.',
+});
+
+/** A server has no loose cables inside (the board joins its parts): the cords of its supplies, the network cable, and the card leads if its chassis has a power board for them. */
+function serverCables(bays: number, leads: number): CableSpec[] {
+  const has = (c: { id: string }): boolean => c.id === 'lan' || (pcieLeadNo(c.id) > 0 && pcieLeadNo(c.id) <= leads);
+  return [...Array.from({ length: bays }, (_, k) => cord(`psu-bay${k}`)), ...CABLES.filter((c) => has(c))];
+}
+
 /** Every cable this board's machine can have: the fixed ones and one per fan mount of its case. */
 export function cablesOf(board: boardTypes.Board): CableSpec[] {
+  const rack = CASE_TIERS[board.caseTier]?.rack;
+  if (rack) {
+    return serverCables(rack.bays['psu-bay'] ?? 0, rack.pcieLeads);
+  }
   return [...CABLES, ...caseMounts(board.caseTier).map((m) => mountCable(m))];
 }
 
@@ -149,10 +174,17 @@ export const OUTSIDE: ReadonlySet<string> = new Set(OUTSIDE_CABLES);
  * (pulling it cuts the power). No for the PSU's cables (24-pin, 8-pin CPU, PCIe leads): pulling a live power rail would crash or fry the parts.
  */
 export const hotPluggable = (id: string): boolean =>
-  id === 'lan' || id === 'video' || id === 'pcmains' || isFanCable(id);
+  id === 'lan' || id === 'video' || id === 'pcmains' || isFanCable(id) || bayOf(id) !== null;
 
 /** The cable called `id`: a fixed one, or a fan mount's (of `board`'s case when given, any mount otherwise). */
 export function spec(id: string, board?: boardTypes.Board): CableSpec | undefined {
+  const bay = bayOf(id);
+  if (bay !== null && !board) {
+    return cord(bay);
+  }
+  if (board && CASE_TIERS[board.caseTier]?.rack) {
+    return cablesOf(board).find((c) => c.id === id);
+  }
   const s = CABLES.find((c) => c.id === id);
   if (s || !id.startsWith('fan:')) {
     return s;

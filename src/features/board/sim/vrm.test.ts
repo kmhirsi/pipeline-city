@@ -4,7 +4,7 @@ import { Game } from '@/worker/game/game';
 import { Operator, play } from '../../economy/sim/operator';
 import { parseSave } from '@/worker/game/save';
 import {
-  BOARD_TIERS,
+  PC_BOARDS,
   boardSlots,
   createBoard,
   findDevices,
@@ -127,7 +127,7 @@ const count = (tier: number, type: string) => boardSlots(createBoard(tier)).filt
 
 describe('board tier ladder', () => {
   it('has four tiers with growing slot counts; slots a tier lacks are absent', () => {
-    expect(BOARD_TIERS.map((t) => t.name)).toStrictEqual(['Starter', 'Basic', 'Mainstream', 'Enthusiast']);
+    expect(PC_BOARDS.map((t) => t.name)).toStrictEqual(['Starter', 'Basic', 'Mainstream', 'Enthusiast']);
 
     // Starter: 1 CPU socket, ONE DIMM, 2 SATA, 1 USB, 1 display, one PCIe (a network card), no M.2, ATX power.
     expect(
@@ -140,11 +140,11 @@ describe('board tier ladder', () => {
     expect([0, 1, 2, 3].map((t) => count(t, 'sata'))).toStrictEqual([2, 3, 4, 8]);
     expect([0, 1, 2, 3].map((t) => count(t, 'm2'))).toStrictEqual([0, 0, 2, 3]);
     expect([0, 1, 2, 3].map((t) => count(t, 'usb'))).toStrictEqual([1, 2, 3, 4]);
-    expect([0, 1, 2, 3].map((t) => must(BOARD_TIERS[t]).features.ethernetMbps)).toStrictEqual([0, 100, 100, 1000]);
-    for (const t of BOARD_TIERS) {
+    expect([0, 1, 2, 3].map((t) => must(PC_BOARDS[t]).features.ethernetMbps)).toStrictEqual([0, 100, 100, 1000]);
+    for (const t of PC_BOARDS) {
       expect(t.features.usbPorts).toBe(count(t.tier, 'usb'));
     }
-    const vrmAmps = BOARD_TIERS.map((t) => t.vrm.phases * t.vrm.ampsPerPhase);
+    const vrmAmps = PC_BOARDS.map((t) => t.vrm.phases * t.vrm.ampsPerPhase);
     expect(vrmAmps.toSorted((a, b) => a - b)).toStrictEqual(vrmAmps); // VRM strength grows with the tier
   });
 
@@ -167,7 +167,7 @@ describe('VRM under normal use', () => {
         const r = run(rig(tier, cpu), 600);
         const label = `${cpu} on tier ${tier}`;
         expect(r.maxRatio, `for ${label}`).toBeLessThan(1);
-        expect(r.maxT, `for ${label}`).toBeLessThan(must(BOARD_TIERS[tier]).vrm.throttleC);
+        expect(r.maxT, `for ${label}`).toBeLessThan(must(PC_BOARDS[tier]).vrm.throttleC);
         expect(r.unstableAt, `for ${label}`).toBe(-1);
         expect(r.burnAt, `for ${label}`).toBe(-1);
       }
@@ -241,7 +241,7 @@ describe('VRM trouble', () => {
     const a = run(rig(0, 'cpu1', { cooler: 'cooler2', clock: 2.1 }), 400);
     expect(a.unstableAt).toBe(-1);
     expect(a.maxT).toBeGreaterThan(55); // heated well beyond stock
-    expect(a.maxT).toBeLessThan(must(BOARD_TIERS[0]).vrm.throttleC);
+    expect(a.maxT).toBeLessThan(must(PC_BOARDS[0]).vrm.throttleC);
     const b = run(rig(0, 'cpu1', { cooler: 'cooler2', clock: 2.3 }), 400);
     expect(b.throttleAt).toBeGreaterThan(0);
     expect(b.unstableAt).toBe(0);

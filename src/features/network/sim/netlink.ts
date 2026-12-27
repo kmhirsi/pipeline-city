@@ -211,7 +211,7 @@ export function reserved(this: Game): number {
 }
 
 export function usbFallback(this: Game): boolean {
-  return this.networkLinked && this.deadTicks >= this.cfg.usbFallbackTicks;
+  return !boardSim.isServer(this.board) && this.networkLinked && this.deadTicks >= this.cfg.usbFallbackTicks;
 }
 
 /** A job whose result is ready (the key holds it, or the kernel has it in its result state or in the NIC's transmit ring). */

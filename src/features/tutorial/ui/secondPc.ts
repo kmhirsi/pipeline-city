@@ -7,7 +7,7 @@ import type { PcStepId, StepDef, TutorialState } from './tutorialTypes';
 
 /** The answer in `TutorialState.acks` that ends the guide: PC 2 has clients, or the player pressed Skip. */
 export const PC2_ACK = 'pc2';
-const SECOND = 2;
+const FIRST = 1;
 
 export interface PcGuide {
   step: StepDef<PcStepId>;
@@ -81,8 +81,9 @@ function atThePc(s: Snapshot, pc: MachineSummary): PcGuide {
   return guide(pc, stepOf(task.card, task.targets(s), task.goal(s)), off);
 }
 
-const secondOf = (machines: readonly MachineSummary[]): MachineSummary | undefined =>
-  machines.find((m) => m.id === SECOND);
+/** (A server is a machine too, and it can come first: its id says nothing.) */
+export const secondOf = (machines: readonly MachineSummary[]): MachineSummary | undefined =>
+  machines.find((m) => m.kind === 'pc' && m.id !== FIRST);
 
 /** Clients go to PC 2 and can reach it: the guide has done its work. */
 export function pcServes(machines: readonly MachineSummary[]): boolean {
@@ -100,7 +101,7 @@ export function pcGuide(
   if (pc === undefined || s.sandbox || st.acks.includes(PC2_ACK) || pcServes(machines)) {
     return null;
   }
-  return inView === SECOND ? atThePc(s, pc) : guide(pc, stepOf('pc2away', [], null));
+  return inView === pc.id ? atThePc(s, pc) : guide(pc, stepOf('pc2away', [], null));
 }
 
 /** For the test that keeps the pages short. */

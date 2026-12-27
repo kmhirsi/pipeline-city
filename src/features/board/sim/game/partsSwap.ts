@@ -3,6 +3,7 @@
 // Game feature: building the machine. Install and uninstall parts, the queued swap, cables, the inventory and its
 // snapshot, clocks, and the sandbox's maximum rig. Every export is a `Game` method (see game.ts).
 
+import { getSpec, hotSwap, isServer } from '..';
 import { getRouterSpec } from '@/features/network/sim';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
@@ -20,7 +21,7 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
   if (this.biz.machines.some((g) => g !== this && g.pendingSwaps.some((p) => p.invId === invId))) {
     return { ok: false, reason: 'this part is waiting to be fitted in another machine' };
   }
-  if (getRouterSpec(item.spec) || !this.powered) {
+  if (getRouterSpec(item.spec) || !this.powered || this.fitsLive(item.spec)) {
     const r = this.install(invId, slotId);
     return r.ok ? { ok: true, pending: false } : r;
   }
@@ -49,6 +50,12 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
     return { ok: true, pending: true };
   }
   return this.swapNow({ invId, slotId, name: snap.name });
+}
+
+/** Does this part go in and come out while the machine runs: the supplies and the fans of a server? */
+export function fitsLive(this: Game, specId: string): boolean {
+  const spec = getSpec(specId);
+  return spec !== undefined && isServer(this.board) && hotSwap(spec);
 }
 
 /** Take one queued install out of the queue (all of them without an id). The part stays in the inventory. */

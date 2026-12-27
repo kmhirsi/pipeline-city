@@ -3,6 +3,7 @@
 // The game has no rack yet, so no list names it (docs/render/rack.md).
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { GEAR_VIEWS } from '../rack/gear/preview';
 import { RACKS } from '../rack/plan';
 import { Player, isPlaying } from '../rack/player';
 import { CARDS } from '../rack/plays';
@@ -70,5 +71,10 @@ function live(T: themeTypes.Theme): threeTypes.Object3D {
 
 /** The builder the preview takes: the rack's when the page asks for it (`?preview=`), else `build`. */
 export function previewed(build: Build): Build {
-  return VIEWS[asked().view] ? () => centred(live(builtinTheme())) : build;
+  const { view } = asked(),
+    gear = GEAR_VIEWS[view];
+  if (gear) {
+    return () => centred(gear());
+  }
+  return VIEWS[view] ? () => centred(live(builtinTheme())) : build;
 }

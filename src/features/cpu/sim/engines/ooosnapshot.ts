@@ -2,6 +2,7 @@
 // See ooostate.ts for the class chain.
 
 import { Os, OooState } from './ooostate';
+import type { OooView } from './viewooo';
 import { Occ, RobState, SchedWhy, StageCode, UNIT_COUNT } from './view';
 
 /** The view's ROB state of an instruction in lifecycle state `st`. */
@@ -13,8 +14,25 @@ function robStateOf(st: number | undefined): number {
 }
 
 export abstract class OooSnapshot extends OooState {
-  /** Fill the view arrays (ids, pcs, states, counts) from the slot structures. Thread t's part of each array starts at t times its share (see `OooView.lanes`). */
+  /** The slot structures have moved on since the view arrays were filled. */
+  private stale = false;
+
+  /** A cycle is over. The view arrays are filled when somebody asks for the view (`view`), not in every cycle: nobody looks at most of them. */
   protected snapshot(): void {
+    this.stale = true;
+  }
+
+  /** The view of the last cycle. Its arrays are live, but the ones of this file hold only until the next step: ask again after it. */
+  override get view(): OooView {
+    if (this.stale) {
+      this.stale = false;
+      this.fillView();
+    }
+    return this.ov;
+  }
+
+  /** Fill the view arrays (ids, pcs, states, counts) from the slot structures. Thread t's part of each array starts at t times its share (see `OooView.lanes`). */
+  private fillView(): void {
     this.snapFront();
     this.snapRob();
     this.snapSched();

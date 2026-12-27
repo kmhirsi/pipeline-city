@@ -16,6 +16,7 @@ type Unlock = Snapshot['level']['upcoming'][number]['unlocks'][number];
 /** The kinds of item, the ones a player waits for first. A kind that is not here comes last. */
 const KIND_ORDER = [
   'pc',
+  'rack',
   'cpu',
   'gpu',
   'npu',

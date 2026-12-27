@@ -1,5 +1,5 @@
-// The first server rack (docs/render/rack.md): an open frame, two 2U servers on rails and a patch panel. A model only: nothing of the game builds it yet
-// (`world/devrack.ts` stands it in the room, `showcase/rack.ts` in the preview). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`).
+// The first server rack (docs/render/rack.md): an open frame and two 2U servers on rails; all else in it is the gear's (`gear/gear.ts`). A model only: nothing of
+// the game builds it yet (`world/devrack.ts` stands it in the room, `showcase/rack.ts` in the preview). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`).
 import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
@@ -7,8 +7,7 @@ import { PartLod } from '@/core/render/three/partlod';
 import { rackFrame } from './frame';
 import { block, looks, mirrored, settled } from './kit';
 import type * as kitTypes from './kit';
-import { patchPanel } from './patchpanel';
-import { PANEL_AT, RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
+import { RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
 import { isShut } from './poses';
 import type * as posesTypes from './poses';
@@ -53,8 +52,7 @@ export class Rack {
   constructor(plan: planTypes.RackPlan = RACKS.half, fits: readonly serverTypes.ServerFit[] = []) {
     const L = looks(),
       { rail } = plan,
-      frame = rackFrame(plan, L),
-      panel = patchPanel(L);
+      frame = rackFrame(plan, L);
     this.root.name = 'rack';
     for (const [k, unit] of SERVERS_AT.entries()) {
       const s = new Server(L, plan.chassis, { ...fits[k], rail });
@@ -64,8 +62,7 @@ export class Rack {
       this.servers.push(s);
       this.root.add(s.root, mid);
     }
-    panel.position.set(0, mm(unitY(PANEL_AT) + 0.4), mm(rail));
-    this.root.add(settled(frame), panel);
+    this.root.add(settled(frame));
     this.box = new Box3().setFromObject(this.root);
     this.lod = new PartLod(this.root, () => ({
       anchors: [...this.apart].flatMap((k) => this.anchorsOf(k)),

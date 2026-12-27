@@ -165,7 +165,7 @@ function boardPartArt(T: Theme, spec: Extract<Spec, { kind: BoardPartKind }>): p
 }
 
 function boardThumb(r: pixi.Renderer, tier: number, T: Theme): pixi.ICanvas | null {
-  if (!specs.BOARD_TIERS[tier]) {
+  if (!specs.PC_BOARDS[tier]) {
     return null;
   }
   setLayoutTier(tier, tier);
@@ -175,11 +175,11 @@ function boardThumb(r: pixi.Renderer, tier: number, T: Theme): pixi.ICanvas | nu
 }
 
 function caseThumb(r: pixi.Renderer, tier: number, T: Theme): pixi.ICanvas | null {
-  if (!specs.CASE_TIERS[tier]) {
+  if (!specs.PC_CASES[tier]) {
     return null;
   }
   setLayoutTier(tier, tier);
-  const art = exteriorArt(T, { nSata: 2, drives: [], features: must(specs.BOARD_TIERS[tier], 'board tier').features });
+  const art = exteriorArt(T, { nSata: 2, drives: [], features: must(specs.PC_BOARDS[tier], 'board tier').features });
   const f = exteriorFrame();
   return render(r, art, frameOf({ x: f.x, y: f.y, width: f.w, height: f.h }));
 }

@@ -244,6 +244,14 @@ export class FpuPort implements Device {
     }
   }
 
+  get resting(): boolean {
+    return this.left <= 0;
+  }
+
+  skipped(ticks: number): void {
+    this.ticks += ticks;
+  }
+
   tick(): void {
     this.ticks++;
     if (this.left > 0) {

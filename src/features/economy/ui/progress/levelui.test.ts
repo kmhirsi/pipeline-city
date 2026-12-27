@@ -93,9 +93,9 @@ describe('milestone list', () => {
     const supply = must(l10.unlocks.find((u) => u.id === 'psu3'));
     expect(supply.planned).toBe(false);
     expect(hasArt(supply.kind, supply.planned)).toBe(true);
-    const planned = must(must(rows[14]).unlocks.find((u) => u.id === 'board4')); // still only a name in the table
-    expect(planned.planned).toBe(true);
-    expect(hasArt(planned.kind, planned.planned)).toBe(false);
+    const server = must(must(rows[13]).unlocks.find((u) => u.id === 'board4'));
+    expect(server.planned).toBe(false);
+    expect(hasArt('board', true)).toBe(false); // (a part that is only planned)
     const cpu = must(must(rows[0]).unlocks.find((u) => u.id === 'cpu1'));
     expect(hasArt(cpu.kind, cpu.planned)).toBe(true);
     expect(hasArt('router', false)).toBe(true);

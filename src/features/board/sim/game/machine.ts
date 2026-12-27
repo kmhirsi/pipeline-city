@@ -4,7 +4,7 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices } from '..';
+import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies } from '..';
 import type * as boardSimTypes from '..';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
@@ -47,6 +47,9 @@ export function powerButton(this: Game): Result<{ powered: boolean }> {
   if (cut !== null) {
     return { ok: false, reason: `no power: ${cut}` };
   }
+  if (this.fedBays()?.size === 0 && installedSupplies(this.board).length > 0) {
+    return { ok: false, reason: 'no power: no supply has power at its cord' };
+  }
   const chk = bootCheck(this.board, this.cables);
   if (chk.noPower !== null) {
     return { ok: false, reason: `no power: ${chk.noPower}` };
@@ -65,6 +68,11 @@ export function powerCycle(this: Game): void {
   }
 }
 
+function allBurnt(g: Game, kind: 'cpu' | 'psu'): boolean {
+  const fitted = findDevices(g.board, kind);
+  return fitted.length > 0 && fitted.every((d) => d.burnt === true);
+}
+
 /** Why a powered machine is stopped (PSU trip, burnt CPU), or null. */
 export function fault(this: Game): string | null {
   if (!this.powered) {
@@ -79,12 +87,11 @@ export function fault(this: Game): string | null {
   if (this.thermal.power.tripped) {
     return 'the PSU overloaded and tripped (power cycle to reset)';
   }
-  const [cpu] = findDevices(this.board, 'cpu');
-  if (cpu?.burnt === true) {
+  // (a server runs on with one good processor of its two, and one good supply)
+  if (allBurnt(this, 'cpu')) {
     return 'the CPU burnt out';
   }
-  const [psu] = findDevices(this.board, 'psu');
-  if (psu?.burnt === true) {
+  if (allBurnt(this, 'psu')) {
     return 'the PSU burnt out';
   }
   const { os } = this;
