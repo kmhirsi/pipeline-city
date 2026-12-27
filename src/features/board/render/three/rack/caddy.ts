@@ -1,16 +1,13 @@
 /* oxlint-disable import/max-dependencies -- the PC's drive in a caddy that moves */
 // A server's drive in its caddy (docs/render/rack.md "Inside a server"). The drive is the PC's 2.5 inch drive on its side (`drive3d.ts`). New: the sled, its vented
-// face, the lever whose cam draws the plugs apart. The sixteen faces of a server that nobody touches are copies of one face (`Faces`): two draws or so in all.
-import { Group, InstancedMesh, Matrix4 } from 'three';
-import type * as threeTypes from 'three';
-import { withLow } from '@/core/render/three/geometry';
-import { isMesh } from '@/core/render/three/nodes';
-import { lowOf } from '@/core/render/three/palettemesh';
+// face, the lever whose cam draws the plugs apart. The sixteen faces of a server that nobody touches are copies of one face (`faces`): two draws or so in all.
+import { Group, Matrix4 } from 'three';
 import { decal, perfMat } from '../casekit3d';
 import { sataDriveModel } from '../drive3d';
 import { driveNear } from '../showcase/closeup';
 import type * as closeupTypes from '../showcase/closeup';
 import { BACKPLANE_Z } from './cage';
+import { Copies } from './copies';
 import { block, face, settled } from './kit';
 import type * as kitTypes from './kit';
 import { CADDY, moveAt } from './moves';
@@ -105,41 +102,13 @@ export function caddy(k: number, L: kitTypes.Looks, near?: closeupTypes.NearHost
   });
 }
 
-/** The faces of the sixteen caddies in one set of draws: each a copy of one face with its lever. `hide` takes one out for its own caddy. */
-export class Faces {
-  readonly root = new Group();
-  private readonly sets: threeTypes.InstancedMesh[] = [];
-  private readonly at = new Matrix4();
-
-  constructor(L: kitTypes.Looks) {
-    const one = caddyFace(L);
-    one.add(caddyLever(L).lever);
-    settled(one);
-    one.updateMatrixWorld(true);
-    one.traverse((o) => {
-      if (isMesh(o)) {
-        const low = lowOf(o.geometry),
-          turned = (g: threeTypes.BufferGeometry): threeTypes.BufferGeometry => g.clone().applyMatrix4(o.matrixWorld),
-          shape = low ? withLow(turned(o.geometry), () => turned(low)) : turned(o.geometry),
-          set = new InstancedMesh(shape, o.material, BAY_X.length);
-        set.castShadow = o.castShadow;
-        set.receiveShadow = true;
-        this.sets.push(set);
-        this.root.add(set);
-      }
-    });
-    this.root.name = 'server caddy faces';
-    for (const k of BAY_X.keys()) {
-      this.show(k, true);
-    }
-  }
-
-  show(k: number, on: boolean): void {
-    const s = on ? 1 : 0;
-    this.at.makeScale(s, s, s).setPosition(mm(BAY_X[k] ?? 0), 0, 0);
-    for (const m of this.sets) {
-      m.setMatrixAt(k, this.at);
-      m.instanceMatrix.needsUpdate = true;
-    }
-  }
+/** The faces of the sixteen caddies, each a copy of one face with its lever. A drive that moves takes its own out. */
+export function faces(L: kitTypes.Looks): Copies {
+  const one = caddyFace(L);
+  one.add(caddyLever(L).lever);
+  return new Copies(
+    'server caddy faces',
+    settled(one),
+    BAY_X.map((x) => new Matrix4().makeTranslation(mm(x), 0, 0)),
+  );
 }

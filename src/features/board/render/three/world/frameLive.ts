@@ -5,6 +5,7 @@ import { speed, zoomSlowOn, zoomSlowdown } from '@/app/store';
 import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
 import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
+import type { FrameStep } from '../chips3d';
 import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
@@ -22,18 +23,20 @@ export interface Step {
 }
 
 /** The dies' replay: at the game's pace, slower as the camera comes in so a block can be followed (as board.ts); the HUD says so. */
-const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
+const layersStep = (w: World, { s, dt, ratio, g }: Step): FrameStep => {
   const { stage, held, live, cam } = w,
     { camera, near, H } = stage;
   besideLod(w, ratio * (TEXTURE_LEVELS[g.textures] ?? 1));
   const scale = worldPace(speed.peek()),
-    slow = zoomSlowOn.peek() && atMachine(cam.view, spotOf(held)),
-    pace = slow ? zoomSlow(H / cam.view.height, CYCLES_PER_SEC, scale) : scale,
+    // (the zoom at the PC, or at a processor of the server in view)
+    zoom = atMachine(cam.view, spotOf(held)) ? H / cam.view.height : (held.racks.life?.zoom ?? 0),
+    pace = zoomSlowOn.peek() && zoom > 0 ? zoomSlow(zoom, CYCLES_PER_SEC, scale) : scale,
+    step = { dt: dt * pace, paused: speed.peek() <= 0, dpr: ratio },
     note = scale > 0 ? Math.round((pace / scale) * 100) / 100 : 1;
   if (zoomSlowdown.peek() !== note) {
     zoomSlowdown.value = note;
   }
-  live.chips.frame(camera, H, { dt: dt * pace, paused: speed.peek() <= 0, dpr: ratio });
+  live.chips.frame(camera, H, step);
   live.fx.frame(s, dt * worldPace(speed.peek()));
   live.lens.frame({
     cam: near,
@@ -56,13 +59,14 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
   if (held.warmed) {
     stage.bakes.run(6);
   }
+  return step;
 };
 
 /** The live layers and the room; the room's hour and the jacks' lights, for the eye and the machine. */
 export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
   placeStep(w);
-  layersStep(w, p);
-  const hour = roomStep(w, p);
-  rackStep(w, w.clock.air / 1000);
+  const step = layersStep(w, p),
+    hour = roomStep(w, p);
+  rackStep(w, w.clock.air / 1000, step);
   return hour;
 };

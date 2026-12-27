@@ -12,7 +12,7 @@ import type * as mergeableTypes from './mergeable';
 
 export { mergeSiblings, mergeSiblingsSteps, mergeWithin } from './mergesiblings';
 export { palettePatch } from './palettematerial';
-export { mergePalette } from './palettemerge';
+export { mergePalette, mergePaletteSteps } from './palettemerge';
 export { lowOf, partsOf } from './palettemesh';
 export { standInKey } from './standinjoin';
 export { standIns } from './standins';

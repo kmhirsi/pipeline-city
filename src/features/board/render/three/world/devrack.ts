@@ -4,9 +4,8 @@
 import { Box3, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
-import { builtinTheme } from '@/core/render/theme';
+import type { Snapshot } from '@/worker/protocol';
 import { makeVeil } from '../air/ribbons';
-import { ArtSet } from '../artset3d';
 import { FULL_GEAR, HALF_GEAR } from '../rack/gearlist';
 import type * as gearTypes from '../rack/gearlist';
 import { RACKS } from '../rack/plan';
@@ -42,15 +41,17 @@ export interface RackPose {
   /** What that server shows, and how hard it works (0 to 1). */
   overlay?: stateTypes.ServerState['overlay'];
   work?: number;
+  /** That server's snapshot, asked for on each picture: its processors at work. */
+  feed?: () => Snapshot | null;
 }
 
-/** What a dev view adds to the racks: a movement that plays, an overlay's veil. The art of the dies stays from the first view on. */
+/** What a dev view adds to the racks: a movement that plays, an overlay's veil. */
 let player: Player | null = null,
   veil: threeTypes.Mesh | null = null,
-  art: ArtSet | null = null,
+  runs = false,
   last = 0;
 
-/** Each frame: the movement goes on, the dies show their art by the zoom. */
+/** Each frame: the movement goes on. */
 function tick(w: World): void {
   const now = performance.now() / 1000;
   if (player) {
@@ -59,20 +60,9 @@ function tick(w: World): void {
     w.stage.demand.ask();
   }
   last = now;
-  art?.frame(w.stage.camera, w.stage.H);
   requestAnimationFrame(() => {
     tick(w);
   });
-}
-
-/** The cards of the dev views' servers, their dies with the art. */
-function fitsOf(w: World, id: racksTypes.RackId): ReturnType<NonNullable<racksTypes.RackLists['fits']>> {
-  if (!art) {
-    art = new ArtSet();
-    tick(w);
-  }
-  const near = { art, T: builtinTheme() };
-  return Array.from({ length: RACKS[id].units / 2 }, () => ({ cards: CARDS[id], near }));
 }
 
 /** That server's pose, its movement, its state and its overlay (the veil is the view's, not the rack's). */
@@ -100,12 +90,22 @@ export async function standRack(
     await askRacks(w, { half: null, full: null });
     return null;
   }
-  const { stand = 'half', rack = stand === 'both' ? 'full' : stand } = pose;
+  const { stand = 'half', rack = stand === 'both' ? 'full' : stand, feed } = pose;
+  if (!runs) {
+    runs = true;
+    tick(w);
+  }
   await askRacks(w, {
     half: stand === 'full' ? null : (pose.half ?? HALF_GEAR),
     full: stand === 'half' ? null : (pose.full ?? FULL_GEAR),
     cooler: pose.cooler ?? stand !== 'half',
-    fits: (id) => fitsOf(w, id),
+    cards: (id) => CARDS[id],
+    ...(feed && {
+      live: () => {
+        const server = w.held.racks[rack]?.servers[pose.server ?? 1];
+        return server ? { server, s: feed() } : null;
+      },
+    }),
   });
   const posed = w.held.racks[rack];
   if (!posed) {

@@ -14,6 +14,7 @@ describe('the rack costs nothing until it stands', () => {
     expect(users(/^import (?!type).*from '\.\.\/rack\//mu)).toStrictEqual([
       'devrack.ts',
       'rack.ts',
+      'racklife.ts',
       'rackmodels.ts',
       'site.ts',
     ]);

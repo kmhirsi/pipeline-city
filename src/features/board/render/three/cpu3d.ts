@@ -6,23 +6,21 @@
 // as the 2D lid does. The first two tiers wear a plain flat lid, the later ones a stepped one: a flange glued to the substrate, a plateau on it.
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry } from 'three';
 import type * as threeTypes from 'three';
-import { Container, Graphics } from 'pixi.js';
 import { drawLockup } from '@/core/render/brands';
-import { box } from '@/core/render/ink';
 import { dieShow } from '@/core/render/lod/lod';
 import type { Theme } from '@/core/render/theme';
-import { FINISH, fadeTree } from '@/core/render/three/artlod';
+import { fadeTree } from '@/core/render/three/artlod';
 import { instanced, softBox } from '@/core/render/three/geometry';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { CERAMIC, mat } from '@/core/render/three/materials';
-import { dieFar, dieNear, planOf } from '@/features/cpu/render/die/dieart';
 import type { CpuSpec } from '@/features/board/sim/specs';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
-import { CPU_S, DIE, DIE_PLAN, PKG } from '../layout/layout';
+import { DIE, PKG } from '../layout/layout';
 import { cpuArt, cpuCaps } from '../devices';
-import { LV_DIE, LV_PART } from './artset3d';
+import { LV_PART } from './artset3d';
 import type * as artset3dTypes from './artset3d';
 import { brushed, outlinePts, shapeOf, slab, tex, tiled } from './casekit3d';
+import { LIVE_Z, dieArt, silicon } from './die3d';
 
 /** The package's depths off the board: the substrate's top, the die's top, the lid's flange and its top (the cooler's plate rests there, cooler3d.ts). */
 export const CPU_Z = {
@@ -155,29 +153,6 @@ function capacitors(g: Group): void {
   );
 }
 
-/**
- * The die: a block of silicon; its top, in the die's own frame drawn at `CPU_S`, wears the die view's floorplan with every name. Returns that
- * face's root.
- */
-function silicon(g: Group, art: artset3dTypes.ArtSet, look: { T: Theme; spec: CpuSpec }): Object3D {
-  const { T } = look,
-    plan = planOf(look.spec);
-  g.add(softBox(DIE, CPU_Z.sub, CPU_Z.die, mat(0x1d_1e_22, { metalness: 0.35, roughness: 0.3 }), 2));
-  const dieArt = art.baker(() => {
-    const c = new Container(),
-      gg = new Graphics();
-    box(gg, DIE_PLAN.x, DIE_PLAN.y, DIE_PLAN.w, DIE_PLAN.h, 14, { fill: T.die });
-    dieFar(gg, T, plan);
-    c.addChild(gg, dieNear(T, plan).root);
-    return c;
-  });
-  const frame = new Group();
-  frame.position.z = CPU_Z.die;
-  frame.scale.setScalar(CPU_S);
-  g.add(frame);
-  return art.surface(frame, dieArt.bake, DIE_PLAN, 1 / CPU_S, LV_DIE, FINISH.die).root;
-}
-
 /** The lid: satin nickel, a black bead of sealant where it meets the substrate; plain and flat, or a flange under a plateau. */
 function spreader(lid: Group, spec: CpuSpec): MeshStandardMaterial {
   const nickel = mat(0xb9_ba_bf, { metalness: 0.78, roughness: 0.36, map: tiled(brushed(), 1, 1) }),
@@ -224,7 +199,7 @@ export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cp
   const packageArt = art.baker(() => cpuArt(T, spec).root);
   art.surface(g, packageArt.bake, PKG, CPU_Z.sub, LV_PART);
   capacitors(g);
-  const face = silicon(g, art, { T, spec });
+  const face = silicon(g, { art, bake: dieArt(art, T, spec).bake }, [CPU_Z.sub, CPU_Z.die]).root;
   const nickel = spreader(lid, spec);
   g.add(lid);
   const centre = new Object3D();
@@ -235,7 +210,7 @@ export function cpuModel(art: artset3dTypes.ArtSet, T: Theme, spec: CpuSpec): Cp
     lid,
     skin: [nickel],
     centre,
-    die: { root: face, z: 3 / CPU_S },
+    die: { root: face, z: LIVE_Z },
     lod: (zoom) => {
       const a = dieShow(zoom, DIE.w);
       fadeTree(lid, 1 - a);

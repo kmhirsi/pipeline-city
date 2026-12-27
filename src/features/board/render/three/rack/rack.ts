@@ -206,6 +206,9 @@ export class Rack {
     this.lod.drop();
     this.marks.build();
     this.lod.build();
+    for (const s of this.servers) {
+      s.renewed();
+    }
   }
 
   /** The server `k` comes out on its rails (0 to 1), its lid on or off, its leads after it. */
@@ -239,8 +242,8 @@ export class Rack {
   /** `dt` seconds of the game go by. */
   frame(dt: number): void {
     this.t += dt;
-    for (const s of this.servers) {
-      s.frame(dt);
+    if (this.servers.map((s) => s.frame(dt)).includes(true)) {
+      this.settle();
     }
     if (!this.told) {
       this.told = true;
@@ -266,6 +269,10 @@ export class Rack {
     this.gear?.see(cam, H);
     for (const s of this.servers) {
       s.see(cam, H);
+    }
+    // (only the stand-ins of what came or went since the last picture)
+    for (const anchor of new Set(this.servers.flatMap((s) => s.renewed()))) {
+      this.lod.renew(anchor);
     }
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
     this.far = this.lod.farNow.at(-1) === true;

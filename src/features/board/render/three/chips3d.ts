@@ -10,7 +10,6 @@ import { machineLive } from '@/core/render/fanmotor';
 import { TierBudget } from '@/core/render/lod/lod';
 import { builtinTheme } from '@/core/render/theme';
 import { shown } from '@/core/render/three/artlod';
-import { DieView } from '@/features/cpu/render/die/diemulti';
 import { GpuView } from '@/features/gpu/render/gpuview';
 import { NpuCardView } from '@/features/npu/render/npuview';
 import { TpmView } from '@/features/tpm/render/tpmview';
@@ -18,12 +17,12 @@ import { HelperView } from '@/features/helper/render/helperview';
 import { NicView } from '@/features/network/render/nic/nicview';
 import { RouterView } from '@/features/network/render/router/routerview';
 import type { RouterGeo } from '@/features/network/render/router/routerlayout';
-import { DIE_PLAN } from '../layout/layout';
 import { copiesOf } from './accelbus';
 import { railLevels } from './cardrails';
 import { railLight } from './tracelight/railsight';
 import type { NicLanes } from './nicflow';
 import { NicTraceView } from './nictrace';
+import { ChipDies } from './chipdies3d';
 import { freeFace, hideFaces, makeFace, paintFace, splitFaces } from './chipface3d';
 import type * as faceTypes from './chipface3d';
 import { sightNics, zoomCards } from './chipframe3d';
@@ -31,7 +30,7 @@ import { hitFaces } from './chiphit3d';
 import type { PartSources } from './chipparts3d';
 import { planViews } from './chipplan3d';
 import type * as planTypes from './chipplan3d';
-import { dieSight, viewSight } from './chipsight3d';
+import { viewSight } from './chipsight3d';
 import { LIVE_LEVELS, frameOf, liveCrop, livePx, viewOn } from './chipview3d';
 import type * as viewTypes from './chipview3d';
 import { wireViews } from './chipwire3d';
@@ -56,7 +55,7 @@ export interface FrameStep {
 export class Chips3D {
   /** The art is the dark theme's, as the machine's. */
   private readonly T = builtinTheme();
-  private readonly die = new DieView(true);
+  private readonly dies = new ChipDies(() => this.src.cpus);
   private readonly gpu = new GpuView(true);
   private readonly npu = new NpuCardView(true);
   private readonly tpm = new TpmView(true);
@@ -67,11 +66,11 @@ export class Chips3D {
   /** The router's plan over its front in the room (`setRouter`), and how much of it shows: the zoom's fade, as the die's. */
   private readonly router = new RouterView();
   private routerAlpha = 0;
-  /** How much of each network card's die shows (its slot): the lid's fade, as the CPU's (`dieAlpha`). */
+  /** How much of each network card's die shows (its slot): the lid's fade, as the CPU's (`ChipDies`). */
   private readonly nicAlpha = new Map<string, number>();
   /** What the faces' parts to point at come from. */
   private readonly src: PartSources = {
-    cpuSpec: null,
+    cpus: new Map(),
     routerGeo: null,
     cards: new Map(),
     tpms: new Map(),
@@ -84,15 +83,14 @@ export class Chips3D {
   private snap: Snapshot | null | undefined = undefined;
   /** At most two cards show their counters, the ones nearest the centre (as in 2D). */
   private readonly budget = new TierBudget(2);
-  private dieAlpha = 0;
   /** How often and how finely the faces draw: an entry of `LIVE_LEVELS` (the graphics settings, board3d.ts). */
   live: { ms: number; px: number; halo: boolean } = LIVE_LEVELS[2];
   /** The chips' clock: game ms, eased by the zoom (board3d.ts). */
   private t = 0;
 
   constructor() {
-    const { die, gpu, npu, nic, nicTrace } = this;
-    wireViews({ die, gpu, npu, nic, nicTrace }, () => this.t);
+    const { dies, gpu, npu, nic, nicTrace } = this;
+    wireViews({ dies: dies.views, gpu, npu, nic, nicTrace }, () => this.t);
   }
 
   /** A new machine (machine3d.ts): the CPU's floorplan and the cards from its parts; the old faces go, the parts bring their new ones (`face`). */
@@ -127,8 +125,8 @@ export class Chips3D {
 
   /** The views planned from a snapshot's parts (`planViews`): a view whose parts are the ones it was last planned from stands. */
   private plan(s: Snapshot | null): void {
-    const { T: theme, src, die, gpu, npu, tpm, helper, nic } = this;
-    this.planned = planViews(s, this.planned, { theme, src, die, gpu, npu, tpm, helper, nic });
+    const { T: theme, src, dies, gpu, npu, tpm, helper, nic } = this;
+    this.planned = planViews(s, this.planned, { theme, src, dies: dies.views, gpu, npu, tpm, helper, nic });
   }
 
   /** The router SoC's die (machine3d.ts): its floorplan's live layer, or none (no router stands). The old router's face goes; the new one brings its own (`face`). */
@@ -166,7 +164,7 @@ export class Chips3D {
       return;
     }
     this.snap = s;
-    this.die.update(s, false, this.t);
+    this.dies.update(s, this.t);
     this.gpu.update(s?.gpus, s?.devices, machineLive(s));
     this.npu.update(s?.npus);
     this.tpm.update(s?.tpm);
@@ -189,7 +187,7 @@ export class Chips3D {
     cam.updateMatrixWorld();
     const now = performance.now(),
       eye = { cam, H };
-    this.frameDie(eye, paused);
+    this.dies.frame(eye, this.faces, { t: this.t, paused });
     const lod = zoomCards(eye, { gpu: this.gpu, npu: this.npu, tpm: this.tpm, helper: this.helper }, this.budget);
     sightNics(eye, this.faces, { nic: this.nic, alphas: this.nicAlpha });
     this.tpm.frame(dt, true, { paused, lod });
@@ -203,18 +201,6 @@ export class Chips3D {
     for (const f of this.faces) {
       this.draw(f, eye, { dpr, now });
     }
-  }
-
-  /** The die: its zoom, and its tiles' and wash's by the view, as board.ts gives them, read in the die's own frame (its face's parent is drawn at `CPU_S` of it). */
-  private frameDie(eye: viewTypes.Eye, paused: boolean): void {
-    const f = this.faces.find((x) => x.kind === 'die');
-    if (!this.src.cpuSpec || !f) {
-      return;
-    }
-    const { zoom, seen, view, alpha } = dieSight(eye, f, DIE_PLAN);
-    this.dieAlpha = alpha;
-    this.die.setZoom(zoom, seen, view);
-    this.die.frame(this.t, paused, alpha > 0.01 && shown(f.parent));
   }
 
   /** The router SoC's die: read in its own frame as the NIC's is (it stands up with its board, and its lid, which hides it, fades over the die view's band). */
@@ -233,9 +219,11 @@ export class Chips3D {
     return hitFaces({ cam, H }, { faces: this.faces, src: this.src }, at);
   }
 
-  private viewOf(kind: faceTypes.ChipKind): Container {
-    const views: Record<faceTypes.ChipKind, { root: Container }> = {
-      die: this.die,
+  private viewOf(f: faceTypes.Face): Container {
+    if (f.kind === 'die') {
+      return this.dies.rootOf(f);
+    }
+    const views: Record<Exclude<faceTypes.ChipKind, 'die'>, { root: Container }> = {
       gpu: this.gpu,
       npu: this.npu,
       tpm: this.tpm,
@@ -243,14 +231,14 @@ export class Chips3D {
       nic: this.nic,
       router: this.router,
     };
-    return views[kind].root;
+    return views[f.kind].root;
   }
 
   /** How much of a face shows. */
   private alphaOf(f: faceTypes.Face): number {
     const slot = f.slot ?? '';
     const alphas: Record<faceTypes.ChipKind, () => number> = {
-      die: () => this.dieAlpha,
+      die: () => this.dies.alphaOf(f),
       router: () => this.routerAlpha,
       nic: () => this.nicAlpha.get(slot) ?? 0,
       gpu: () => 1,
@@ -278,7 +266,7 @@ export class Chips3D {
       return;
     }
     const px = livePx(crop, v.zoom * dpr, { max: this.live.px });
-    if (paintFace(f, this.viewOf(f.kind), { crop, px, opacity })) {
+    if (paintFace(f, this.viewOf(f), { crop, px, opacity })) {
       f.at = now;
     } else {
       f.mesh.visible = false;
@@ -300,7 +288,7 @@ export class Chips3D {
 
   dispose(): void {
     this.drop();
-    this.die.clear();
+    this.dies.clear();
     this.nicTrace.clear();
     this.router.setScene(this.T, null);
   }

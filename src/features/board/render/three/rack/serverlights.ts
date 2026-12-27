@@ -1,6 +1,6 @@
 // The lights of a server and what they say (docs/render/rack.md "The lights"): on each drive one for its power and one for its work, one on each supply, the ring
-// of the power button, the light that finds the server, its health.
-import type { Group } from 'three';
+// of the power button, the light that finds the server, its health; under the lid one on each fan.
+import type { Group, Object3D } from 'three';
 import { CADDY_LAMP } from './caddy';
 import { BUTTONS, HEALTH } from './front';
 import { Lamps } from './lamps';
@@ -35,12 +35,13 @@ export class ServerLights {
   private readonly lamps: Lamps;
   private readonly drive: [power: number, work: number][];
   private readonly supply: number[];
+  private readonly fans: number[] = [];
   private readonly power: number;
   private readonly find: number;
   private readonly health: number;
 
   constructor({ root, front, bays, tails }: Hosts) {
-    const lamps = new Lamps(root, 2 * COUNTS.caddy + COUNTS.psu + 3),
+    const lamps = new Lamps(root, 2 * COUNTS.caddy + COUNTS.psu + COUNTS.fan + 3),
       { x, y, w, h, z } = CADDY_LAMP,
       ring = ({ x: bx, y: by, r }: (typeof BUTTONS)['power' | 'find']): number =>
         lamps.add({ on: front, at: [bx, by, EARS.t + 0.5], size: [2 * r + 2.4, 2 * r + 2.4] });
@@ -71,6 +72,11 @@ export class ServerLights {
     }
   }
 
+  /** The fans are built: a lamp on each, at the part given. */
+  fansAt(lamps: readonly Object3D[]): void {
+    this.fans.push(...lamps.map((on) => this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] })));
+  }
+
   follow(): void {
     this.lamps.follow();
   }
@@ -85,6 +91,10 @@ export class ServerLights {
       const { live: fed = false, failed = false } = s.supplies[k] ?? {},
         well = fed ? 'ok' : 'off';
       this.lamps.set(i, failed ? calls('bad', call) : well, on || failed ? 1 : 0.5);
+    }
+    for (const [k, i] of this.fans.entries()) {
+      const failed = s.fans[k]?.failed === true;
+      this.lamps.set(i, failed ? calls('bad', live && call) : calls('ok', on), failed ? 1 : 0.45);
     }
     this.lamps.set(this.power, RING[s.power], on ? 0.8 : 0.5);
     this.lamps.set(this.find, calls('find', call && s.find && live));

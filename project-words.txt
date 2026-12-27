@@ -1666,6 +1666,12 @@ switchview
 fullgear
 outageenergy
 roomways
+boardplan
+boardparts
+cardonriser
+rackprograms
+racklife
+CPLD
 gearplan
 gearstate
 rackleads
@@ -1677,3 +1683,7 @@ netplugs
 panelleads
 rearlanes
 testbends
+chipdies
+cpudie
+serverdies
+memlight

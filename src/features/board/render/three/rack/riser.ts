@@ -5,71 +5,25 @@ import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { mat } from '@/core/render/three/materials';
 import { pcieSlot } from '../boardmodel3d';
-import { motionFor, motionSeconds, poseAt, solidAt } from '../buildmotion';
-import { card3d } from '../card3d';
-import type * as cardtypes from '../cardtypes3d';
-import { cardNear } from '../showcase/closeup';
 import type * as closeupTypes from '../showcase/closeup';
-import type * as fansTypes from '../fans3d';
-import { workFixings } from '../motion/fixings';
+import { cardSteps } from './cardonriser';
+import type * as cardonriserTypes from './cardonriser';
 import { onFirstSlot, railRect, slotSpace } from './cardspot';
 import type * as cardspotTypes from './cardspot';
 import { block, settled } from './kit';
 import type * as kitTypes from './kit';
 import { RISER, moveAt } from './moves';
-import { Solid } from './moving';
 import type * as movingTypes from './moving';
+import type * as nearTypes from './near';
 import { mm } from './plan';
 import { BOARD_TOP, riserSlots } from './serverplan';
 
 /** The riser's board: how far it starts before the rear wall, how long it is, its foot and its head (mm). */
 const PCB = { gap: 12, len: 104, foot: BOARD_TOP + 4.6, top: 81 } as const;
 
-/** The PC's card without its die art. */
-const plainCard = (card: cardspotTypes.ServerCard): Pick<cardtypes.Card3D, 'root' | 'spins'> =>
-  card3d({ ...card, slot: 0 }, (parent) => {
-    const none = new Group();
-    parent.add(none);
-    return none;
-  });
-
-/** A card on the riser. */
-interface RiserCard {
-  root: threeTypes.Group;
-  spins: fansTypes.Spin[];
-  pose: (u: number) => void;
-}
-
-/** The card in the slot's space: it moves there as it does in the PC. */
-function cardIn(space: threeTypes.Group, card: cardspotTypes.ServerCard, near?: closeupTypes.NearHost): RiserCard {
-  const { root: model, spins } = onFirstSlot(() => (near ? cardNear(near, { ...card, slot: 0 }) : plainCard(card))),
-    root = new Group(),
-    m = motionFor(card.kind),
-    whole = motionSeconds(m),
-    solid = new Solid([root]);
-  root.name = `server card ${card.visual}`;
-  root.add(model);
-  space.add(root);
-  let at = -1;
-  return {
-    root,
-    spins,
-    pose: (u) => {
-      if (u === at) {
-        return;
-      }
-      at = u;
-      const s = u * whole;
-      workFixings([root], m, s);
-      root.position.set(...poseAt(m, s).offset);
-      solid.set(solidAt(m, s));
-    },
-  };
-}
-
 /** The riser of a server `d` deep, with its cards by slot. */
 export interface Riser extends movingTypes.Part {
-  cards: (RiserCard | null)[];
+  cards: (cardonriserTypes.CardOnRiser | null)[];
 }
 
 /** The board, its slots' bodies, the edge that stands in the mainboard's socket, the steel frame with its two grips. */
@@ -106,32 +60,51 @@ function frame(g: Group, d: number, L: kitTypes.Looks): Group[] {
   });
 }
 
-/** The riser with its cards, in the server's frame. `near`: the cards show their dies from near. */
-export function riser(
-  o: { d: number; cards: readonly (cardspotTypes.ServerCard | null)[]; near?: closeupTypes.NearHost | undefined },
+/** The space of each slot, in which its card stands; the slots' own bodies go on `body`. */
+const spacesOf = (d: number, body: Group, L: kitTypes.Looks): threeTypes.Object3D[] =>
+  onFirstSlot(() =>
+    riserSlots({ d }).map((s) => {
+      const still = slotSpace(s, d);
+      still.add(pcieSlot(railRect(), L.plastic));
+      body.add(still);
+      return slotSpace(s, d);
+    }),
+  );
+
+/** The riser with its cards, in the server's frame, a card a step. `near`: the cards show their dies from near; `made`: hears of a card that is built for it. */
+export function* riserSteps(
+  o: {
+    d: number;
+    cards: readonly (cardspotTypes.ServerCard | null)[];
+    near?: closeupTypes.NearHost | undefined;
+    prepare?: nearTypes.Prepare | undefined;
+    made: (root: threeTypes.Object3D, slot: number) => void;
+  },
   L: kitTypes.Looks,
-): Riser {
+): Generator<void, Riser> {
   const { d, near } = o,
     root = new Group(),
     body = new Group(),
     grips = frame(body, d, L),
-    slots = riserSlots({ d });
+    spaces = spacesOf(d, body, L);
   root.name = 'server riser';
-  const spaces = onFirstSlot(() =>
-    slots.map((s) => {
-      const space = slotSpace(s, d),
-        still = slotSpace(s, d);
-      still.add(pcieSlot(railRect(), L.plastic));
-      body.add(still);
-      return space;
-    }),
-  );
   root.add(settled(body), ...grips, ...spaces);
-  const cards = slots.map((_, i) => {
-    const card = o.cards[i],
-      space = spaces[i];
-    return card && space ? cardIn(space, card, near) : null;
-  });
+  const cards: (cardonriserTypes.CardOnRiser | null)[] = [];
+  for (const [i, space] of spaces.entries()) {
+    const card = o.cards[i];
+    yield;
+    cards.push(
+      card
+        ? yield* cardSteps(space, card, {
+            host: near,
+            prepare: o.prepare,
+            made: (live) => {
+              o.made(live, i);
+            },
+          })
+        : null,
+    );
+  }
   let at = -1;
   return {
     root,

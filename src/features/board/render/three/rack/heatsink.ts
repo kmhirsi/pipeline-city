@@ -4,12 +4,14 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { SEG, drum } from '@/core/render/three/geometry';
+import type * as geometryTypes from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { decal, screws, tex } from '../casekit3d';
 import { pipe } from '../cooler/kit';
 import { alu, copper } from '../cooler/look';
 import { decalMat } from '../pcbmask3d';
 import { TOP_Z, at, boardBox, fins } from './boardkit';
+import { mould } from './copies';
 import { settled } from './kit';
 import type * as kitTypes from './kit';
 import { HEATSINK, moveAt } from './moves';
@@ -32,10 +34,11 @@ const SCREW_AT = [
   [1, -1],
   [-1, 1],
 ] as const;
-const screwXY = (k: number, i: number): [number, number] => {
+const screwXY = (i: number): [number, number] => {
   const [sx, sy] = SCREW_AT[i] ?? [0, 0];
-  return [(CPUS[k] ?? 0) + sx * (SINK.w / 2 - 9), SINK.y + sy * (SINK.d / 2 + 7)];
+  return [CPUS[0] + sx * (SINK.w / 2 - 9), SINK.y + sy * (SINK.d / 2 + 7)];
 };
+const SCREW_Z = [TOP_Z + mm(BASE + 1.4), TOP_Z + mm(BASE + 6)] as const;
 
 /** The grey smear of thermal paste, as a processor's lid and a heatsink's foot wear it once they have met. */
 export const pasteMat = (): threeTypes.MeshStandardMaterial => {
@@ -70,19 +73,31 @@ export const pasteMat = (): threeTypes.MeshStandardMaterial => {
   return decalMat(map, { rough: 0.75, metal: 0.05, cut: true });
 };
 
-/** The number by a screw. */
-const markMat = (n: number): threeTypes.Material =>
+/** The numbers by the screws, side by side in one picture. */
+const marksMat = (): threeTypes.Material =>
   decalMat(
-    tex(`server-sink-${n}`, 64, 64, (c, w, h) => {
+    tex('server-sink-marks', 64 * SCREW_AT.length, 64, (c, w, h) => {
       c.clearRect(0, 0, w, h);
       c.fillStyle = '#15171b';
       c.font = '700 54px sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText(String(n), w / 2, h * 0.54);
+      for (const i of SCREW_AT.keys()) {
+        c.fillText(String(i + 1), 64 * (i + 0.5), h * 0.54);
+      }
     }),
     { cut: true },
   );
+
+/** The number of the screw `i` on a face `by`. */
+function mark(by: geometryTypes.RectLike, i: number, { z, m }: { z: number; m: threeTypes.Material }): threeTypes.Mesh {
+  const d = decal(by, z, m),
+    uv = d.geometry.getAttribute('uv');
+  for (let k = 0; k < uv.count; k++) {
+    uv.setX(k, (uv.getX(k) + i) / SCREW_AT.length);
+  }
+  return d;
+}
 
 /** The pipes: each comes out of an end of the base and goes back into the fins above it. */
 function pipes(g: Group, cx: number): void {
@@ -110,27 +125,19 @@ function pipes(g: Group, cx: number): void {
   }
 }
 
-/** Its four captive screws, each on a spring in the foot plate, its number beside it. */
-function screwsOf(body: Group, k: number, L: kitTypes.Looks): Captive {
-  const cx = CPUS[k] ?? 0,
-    [z0, z1] = [TOP_Z + mm(BASE + 1.4), TOP_Z + mm(BASE + 6)],
-    spots = SCREW_AT.map((_, i) => {
-      const [x, y] = screwXY(k, i),
-        by = at(x + (x > cx ? -9 : 9), y, { w: 6, d: 6 });
-      body.add(
-        drum({ x: mm(x), y: mm(y), z0, z1, r: mm(2.9), sides: SEG.part }, L.bright),
-        decal(by, z0 + 1, markMat(i + 1)),
-      );
-      return { x: mm(x), y: -mm(y), z: z1 };
+/** Its four captive screws. */
+function screwsOf(): Captive {
+  const spots = SCREW_AT.map((_, i) => {
+      const [x, y] = screwXY(i);
+      return { x: mm(x), y: -mm(y), z: SCREW_Z[1] };
     }),
     metal = mat(0xb9_ba_bf, { metalness: 0.85, roughness: 0.3 });
   return new Captive(spots, screws(spots, 'z+', mm(3.9), metal));
 }
 
-/** The heatsink of the processor `k`. */
-export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Part {
-  const cx = CPUS[k] ?? 0,
-    root = new Group(),
+/** All of a heatsink but its screws, over the first processor: the paste under it apart, as only a heatsink that is off shows it. */
+const bodyParts = mould((L: kitTypes.Looks) => {
+  const [cx] = CPUS,
     body = new Group(),
     metal = alu(0xa3_a8_b1, 0.38);
   body.add(
@@ -143,17 +150,35 @@ export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Part {
     metal,
   );
   pipes(body, cx);
+  // (each screw on a spring in the foot plate, its number beside it)
+  const numbers = marksMat(),
+    [z0, z1] = SCREW_Z;
+  for (const i of SCREW_AT.keys()) {
+    const [x, y] = screwXY(i),
+      by = at(x + (x > cx ? -9 : 9), y, { w: 6, d: 6 });
+    body.add(
+      drum({ x: mm(x), y: mm(y), z0, z1, r: mm(2.9), sides: SEG.part }, L.bright),
+      mark(by, i, { z: z0 + 1, m: numbers }),
+    );
+  }
   const paste = decal(at(cx, SINK.y - 5, { w: 40, d: 46 }), TOP_Z + mm(PACKAGE.top) - 1, pasteMat());
   paste.rotation.x = Math.PI;
-  body.add(paste);
-  const captive = screwsOf(body, k, L);
+  return { body: settled(body), paste };
+});
+
+/** The heatsink of the processor `k`. */
+export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Clear {
+  const shared = bodyParts(L),
+    [body, paste] = [shared.body.clone(), shared.paste.clone()],
+    root = new Group(),
+    hold = new Group(),
+    pivot = new Group(),
+    captive = screwsOf();
   // (it turns about its own middle)
-  const pivot = new Group();
-  pivot.position.set(mm(cx), -mm(SINK.y), 0);
-  settled(body);
-  body.position.set(-mm(cx), mm(SINK.y), 0);
-  captive.root.position.copy(body.position);
-  pivot.add(body, captive.root);
+  pivot.position.set(mm(CPUS[k] ?? 0), -mm(SINK.y), 0);
+  hold.position.set(-mm(CPUS[0]), mm(SINK.y), 0);
+  hold.add(body, paste, captive.root);
+  pivot.add(hold);
   root.add(pivot);
   root.name = `server heatsink ${k}`;
   return partOf(root, HEATSINK, {
@@ -166,6 +191,7 @@ export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Part {
       }
       pivot.rotation.z = TWIST * p.twist;
       pivot.position.z = mm(p.rise);
+      paste.visible = p.rise > 0;
     },
   });
 }
