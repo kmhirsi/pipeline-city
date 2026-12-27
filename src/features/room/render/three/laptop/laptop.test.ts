@@ -24,6 +24,9 @@ const stubCanvas = (): object => {
   return c;
 };
 
+/** No game yet: every tile says when its page opens. */
+const NO_SHOP = { business: null, servers: () => null };
+
 const SPOT: planTypes.LaptopSpot = laptopSpot(-12_146, 6860),
   GROMMET = { x: -14_796, z: 700 };
 
@@ -77,10 +80,10 @@ describe('Laptop', () => {
       { x, y, z, h, yaw, pitch } = lidWindow(SPOT);
     const near = { x, y, z, yaw, pitch, fov: 26, height: h },
       room = { x: -13_610, y: 147, z: 5047, yaw: 0, pitch: 0.09, fov: 30.9, height: 34_000 };
-    expect(l.look([room, room], null)).toBe(false);
-    expect(l.look([near, room], null)).toBe(true);
-    expect(l.look([near, near], null)).toBe(false);
-    expect(l.look([room, room], null)).toBe(true);
+    expect(l.look([room, room], NO_SHOP)).toBe(false);
+    expect(l.look([near, room], NO_SHOP)).toBe(true);
+    expect(l.look([near, near], NO_SHOP)).toBe(false);
+    expect(l.look([room, room], NO_SHOP)).toBe(true);
   });
 });
 
@@ -101,7 +104,9 @@ describe('LaptopScreen', () => {
     expect(s.show('home')).toBe(false);
     const freed = vi.fn<() => void>();
     s.map?.addEventListener('dispose', freed);
-    expect(s.show('home', new Game({ seed: 1, startLevel: 5 }).snapshot().business)).toBe(true);
+    expect(s.show('home', { ...NO_SHOP, business: new Game({ seed: 1, startLevel: 5 }).snapshot().business })).toBe(
+      true,
+    );
     expect(freed).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-// The laptop's picture (`laptop.ts`): a quiet wallpaper while nobody sits at it, the home screen with its three tiles and their figures
+// The laptop's picture (`laptop.ts`): a quiet wallpaper while nobody sits at it, the home screen with its four tiles and their figures
 // once the camera is there. A
 // canvas drawn when the picture changes, never by the frame.
 import { drawMark } from '@/core/render/brands';
@@ -14,7 +14,11 @@ import { TILE_ICONS } from './icons';
 /** What the screen shows. */
 export type LaptopPage = 'idle' | 'home';
 /** The shop the home screen tells of; nothing before level 4. */
-export type Shop = BusinessSnap | null | undefined;
+export interface Shop {
+  business: BusinessSnap | null | undefined;
+  /** Read only while the home screen shows. */
+  servers: () => tileTypes.Fleet | null;
+}
 
 /** The picture's size in its own units: 16:10. */
 const PAGE = { w: 1536, h: 960 } as const;
@@ -68,12 +72,12 @@ function plate(c: Ctx, [x, y, w, h]: readonly [number, number, number, number], 
   c.closePath();
 }
 
-const TILE_AT = { x: 96, y: 330, w: 424, h: 452, gap: 36 } as const;
+const TILE_AT = { x: 96, y: 330, w: 315, h: 452, gap: 28, pad: 30 } as const;
 
 function tile(c: Ctx, t: tileTypes.HomeTile, i: number): void {
-  const { y, w, h, gap } = TILE_AT,
+  const { y, w, h, gap, pad } = TILE_AT,
     x = TILE_AT.x + i * (w + gap),
-    left = x + 40;
+    left = x + pad;
   plate(c, [x, y, w, h], 34);
   c.fillStyle = TILE;
   c.fill();
@@ -94,10 +98,10 @@ function tile(c: Ctx, t: tileTypes.HomeTile, i: number): void {
   c.fillText(t.name, left, y + 256);
   c.fillStyle = t.open ? ACCENT : MUTE;
   c.font = `600 62px ${COND}`;
-  c.fillText(t.figure, left, y + 348, w - 80);
+  c.fillText(t.figure, left, y + 348, w - 2 * pad);
   c.fillStyle = MUTE;
   c.font = `500 34px ${SANS}`;
-  c.fillText(t.line, left, y + 400, w - 80);
+  c.fillText(t.line, left, y + 400, w - 2 * pad);
 }
 
 function home(c: Ctx, tiles: readonly tileTypes.HomeTile[]): void {
@@ -137,7 +141,7 @@ export class LaptopScreen {
 
   /** Shows `page` (the home screen with the shop's figures): the canvas is drawn, and sent to the GPU, only when that changes it. True: it changed. */
   show(page: LaptopPage, shop?: Shop): boolean {
-    const tiles = page === 'home' ? homeTiles(shop) : [];
+    const tiles = page === 'home' ? homeTiles(shop?.business, shop?.servers() ?? null) : [];
     const says = tiles.map((t) => `${t.figure} ${t.line}`).join('|');
     if ((page === this.page && says === this.says) || !this.c || !this.map) {
       return false;
