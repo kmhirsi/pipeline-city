@@ -10,7 +10,6 @@ import {
   HINT,
   KSTK,
   KWORK,
-  MEM_WAIT,
   PCB,
   PCBS,
   PC_S3,
@@ -20,7 +19,7 @@ import {
   RUNNING,
   SET_HEAP,
 } from './layout';
-import { cardFault3 } from './cards';
+import { cardFault3, waitsForAsm } from './cards';
 import { takeBlock3 } from './preempt.blocks';
 import { clearPage, roff } from './shared';
 import { secondary3 } from './smp3';
@@ -273,7 +272,7 @@ export const kpkillAsm = (ctx: PreemptCtx): string[] => {
     `  lw t3, ${PCB.WAIT}(t2)`,
     '  bne t3, zero, kpw1',
     'kpw2:',
-    `  li t0, ${MEM_WAIT}`,
+    ...waitsForAsm(ctx),
     `  sw t0, ${PCB.WAIT}(ra)`,
     ...(smp ? [] : [`  sw t0, ${PCB.CORE}(ra)`]), // (several cores: `kpick` does it when the registers are saved)
     '  beq t4, zero, kpw5', // for a card: the kernel has nothing to do about it

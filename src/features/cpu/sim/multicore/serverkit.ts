@@ -20,6 +20,8 @@ export interface ServerParts {
   sockets: number;
   /** Memory sticks (256K each with error correction) at each processor. */
   sticks?: readonly number[];
+  /** More parts: cards. */
+  more?: readonly string[];
   os?: string;
   seed?: number;
 }
@@ -38,7 +40,7 @@ function fit(g: Game, spec: string, slot?: string): void {
 }
 
 /** A server alone in its business, with all its cables and powered off. */
-export function serverRig({ cpu, sockets, sticks = [2, 2], os = 'os4', seed = 7 }: ServerParts): Game {
+export function serverRig({ cpu, sockets, sticks = [2, 2], os = 'os4', seed = 7, more = [] }: ServerParts): Game {
   const g = new Game({ seed, economy: { ...econ([]), levelGating: false } }, undefined, {
     id: 1,
     kind: 'server',
@@ -52,7 +54,7 @@ export function serverRig({ cpu, sockets, sticks = [2, 2], os = 'os4', seed = 7 
       fit(g, 'rams1', `dimm${4 * s + k}`);
     }
   }
-  for (const spec of ['psus2', 'psus2', ...Array.from({ length: 5 }, () => 'fan80s'), 'nvme2', os]) {
+  for (const spec of ['psus2', 'psus2', ...Array.from({ length: 5 }, () => 'fan80s'), 'nvme2', os, ...more]) {
     fit(g, spec);
   }
   for (const c of g.missingCables()) {
