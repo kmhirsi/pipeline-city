@@ -1,7 +1,8 @@
 // The way of a key in the air (`carry.ts`, `mailpath.ts`): straight off one end, one round curve, straight onto the other end, and round the
 // case's corner between the desk and the USB port. It is measured by length, so one ease over it moves the key with no stop on the way. Pure.
-import { CubicBezierCurve3, CurvePath, LineCurve3, Vector3 } from 'three';
+import { CubicBezierCurve3, CurvePath, LineCurve3, Quaternion, Vector3 } from 'three';
 import { CASE_FRONT } from '../roomplan';
+import type { Group } from './types';
 
 /** A point in the room (3D: y up). */
 export interface P3 {
@@ -23,6 +24,8 @@ export interface KeyWay {
   path: CurvePath<Vector3>;
   off: number;
   on: number;
+  /** It ends in a port: the key's tail trails behind its connector as it turns in there (`follow`). */
+  port?: boolean;
 }
 
 /** How far the curve holds the direction of the straight stretch it leaves. */
@@ -85,10 +88,11 @@ export function portWay(a: KeyEnd, b: KeyEnd, out: boolean): KeyWay {
     ),
     along = new Vector3(0, 0.3, -1).setLength(1400),
     aside = q.p.clone().add(vec(b.from).setLength(TURN));
-  return measured(a, b, [
+  const way = measured(a, b, [
     new CubicBezierCurve3(p.p, p.hold, corner.clone().sub(along), corner),
     new CubicBezierCurve3(corner, corner.clone().addScaledVector(along, 1.4), aside, q.p),
   ]);
+  return { ...way, port: true };
 }
 
 /**
@@ -135,4 +139,32 @@ function measured(a: KeyEnd, b: KeyEnd, curves: readonly CubicBezierCurve3[]): K
 export function onWay(w: KeyWay, s: number): { p: Vector3; turn: number } {
   const t = clamp01((s - w.off) / (w.on - w.off));
   return { p: w.path.getPoint(clamp01(s)) ?? new Vector3(), turn: t * t * (3 - 2 * t) };
+}
+
+/** The shares of the curves over which a key starts to follow its way into the port, and the most it swings round (rad). */
+const FOLLOWS = [0.5, 0.8] as const,
+  SWING = 1.3;
+const UP = new Vector3(0, 1, 0),
+  swing = new Quaternion();
+
+/** How far a key on its way into a port is swung round to look along the way: its tail stays in front of the monitor's cable, and comes in last. */
+function follow(w: KeyWay, s: number): number {
+  const t = clamp01((s - w.off) / (w.on - w.off)),
+    u = clamp01((t - FOLLOWS[0]) / (FOLLOWS[1] - FOLLOWS[0])),
+    go = w.path.getTangent(clamp01(s));
+  return w.port === true ? u * u * (3 - 2 * u) * Math.max(-SWING, Math.min(SWING, Math.atan2(-go.z, go.x))) : 0;
+}
+
+/** Stand a key at the share `s` of its way, turned from the pose `from` toward `to`. */
+export function standOn(
+  key: Group,
+  [w, s]: readonly [KeyWay, number],
+  [from, to]: readonly [Quaternion, Quaternion],
+): void {
+  const { p, turn } = onWay(w, s);
+  key.position.copy(p);
+  key.quaternion
+    .copy(from)
+    .slerp(to, turn)
+    .premultiply(swing.setFromAxisAngle(UP, follow(w, s)));
 }

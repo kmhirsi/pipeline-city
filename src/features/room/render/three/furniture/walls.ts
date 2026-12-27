@@ -6,6 +6,9 @@ import { kelvin } from '../palette';
 import { rnd } from './seed';
 import type { MeshStandardMaterial, Texture } from './types';
 
+/** Paper on a board: it wins over the board from any distance (an eye at a chip keeps little depth precision for the far wall). */
+export const PRINTED = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } as const;
+
 /**
  * A framed print: a thin black frame, an ink-wash scene on warm paper (misty ridges, a small vermilion sun, a red seal). `wide`: the one over the bed;
  * `tall`: the back wall's, other hills under a high sun.
@@ -18,7 +21,10 @@ export function print(
   const g = new Group();
   g.add(softBox(r, z, z + 380, mat(0x13_15_18, { roughness: 0.45 }), 30));
   const art = shape === 'wide' ? inkWash({ w: 512, h: 360, turn: 0 }) : inkWash({ w: 400, h: 530, turn: 2.6 });
-  const face = new Mesh(new PlaneGeometry(r.w - 500, r.h - 500), mat(0xff_ff_ff, { map: art, roughness: 0.85 }));
+  const face = new Mesh(
+    new PlaneGeometry(r.w - 500, r.h - 500),
+    mat(0xff_ff_ff, { map: art, ...PRINTED, roughness: 0.85 }),
+  );
   face.position.set(r.x + r.w / 2, -(r.y + r.h / 2), z + 392);
   g.add(face);
   return g;

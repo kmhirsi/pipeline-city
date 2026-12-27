@@ -35,7 +35,7 @@ describe('a key in the hand', () => {
       from = placeOf(room, heap, 1);
     expect(takeKey(room, 1)).toBe(true);
     expect(room.hand?.key.position.distanceTo(from)).toBeCloseTo(0, 6);
-    expect(heap.parts[0]?.count).toBe(1);
+    expect(heap.lying).toHaveLength(1);
     moveKey(room, OUT, false);
     expect(endsFrom(hold(room, 0.5), OUT)[1]).toBeLessThan(5);
   });
@@ -53,7 +53,7 @@ describe('a key in the hand', () => {
     expect(largestStep(ps)).toBeLessThan(900);
     expect(room.hand).toBeNull();
     expect(room.keys.children).toHaveLength(0);
-    expect(heap.parts[0]?.count).toBe(2);
+    expect(heap.lying).toHaveLength(2);
     expect(endsFrom(ps, placeOf(room, heap, 1))[1]).toBeLessThan(100);
   });
 
@@ -76,7 +76,7 @@ describe('a key in the hand', () => {
     expect(room.hand?.home).toBeNull();
     hold(room, 0.6);
     expect(room.hand).toBeNull();
-    expect(heap.parts[0]?.count).toBe(2);
+    expect(heap.lying).toHaveLength(2);
   });
 
   it('goes all the way back to the heap when it is called back on its way in', () => {
@@ -88,7 +88,7 @@ describe('a key in the hand', () => {
     const ps = hold(room, 1);
     expect(endsFrom(ps, BY_PORT)[0]).toBeLessThan(200);
     expect(endsFrom(ps, placeOf(room, heap, 1))[1]).toBeLessThan(100);
-    expect([room.carries.length, room.keys.children.length, heap.parts[0]?.count]).toStrictEqual([0, 0, 2]);
+    expect([room.carries.length, room.keys.children.length, heap.lying.length]).toStrictEqual([0, 0, 2]);
   });
 
   it('keeps out of the case on its way home from beside the port', () => {

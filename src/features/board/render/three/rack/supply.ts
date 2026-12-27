@@ -4,7 +4,7 @@
 import { Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { fadeTree, ownMaterials } from '@/core/render/three/artlod';
-import { decalTop, perforated } from '../casekit3d';
+import { decalTop, perfMat, perforated } from '../casekit3d';
 import { fanPart } from '../fans3d';
 import { decalMat } from '../pcbmask3d';
 import { ratingLabel } from '../psulabel3d';
@@ -17,8 +17,8 @@ import type * as movingTypes from './moving';
 import { SUPPLY, mm } from './plan';
 import { cardEdge, supplyInside } from './supplyinside';
 import { FAN, HANDLE, handle, latch, rearFace, supplySpot } from './supplytail';
+import { supplyForm } from './tiers';
 
-const WATTS = 800;
 /** The fan's middle. */
 const FAN_AT = new Vector3(mm(FAN.x), mm(SUPPLY.h / 2), -mm(2 + FAN.d / 2));
 
@@ -46,31 +46,44 @@ interface Supply extends movingTypes.Part {
   cover: (a: number) => void;
 }
 
-/** Its lid, with the label. */
-function lidPart(L: kitTypes.Looks): Group {
+/** Its lid, with the label of a supply of `watts`, and with vents near the fan when it has them. */
+function lidPart(L: kitTypes.Looks, { watts, vented }: ReturnType<typeof supplyForm>): Group {
   const lid = new Group(),
     { w, h } = SUPPLY,
-    label = decalMat(ratingLabel('psu-basic', WATTS), { rough: 0.55 });
+    label = decalMat(ratingLabel('psu-basic', watts), { rough: 0.55 });
   lid.add(
     block({ x: [0, w], y: [h - 1.4, h - 0.6], z: [-SUPPLY.d, -1] }, L.steel),
     decalTop(-mm(h - 0.6) - 3, mm(8), mm(w - 8), -mm(SUPPLY.d - 60), -mm(SUPPLY.d - 100), label),
   );
+  if (vented) {
+    const y = -mm(h - 0.6) - 3,
+      [z0, z1] = [-mm(76), -mm(34)],
+      holes = perfMat('hex', mm(w - 16), mm(42), mm(4.4), 0x95_9a_a3, { metal: 0.6 });
+    lid.add(decalTop(y, mm(8), mm(w - 8), z0, z1, L.dark), decalTop(y - 4, mm(8), mm(w - 8), z0, z1, holes));
+  }
   lid.name = 'server supply lid';
   return settled(lid);
 }
 
-/** What the two supplies share: the lid, the still parts, what turns in the fan. */
-const supplyParts = mould((L: kitTypes.Looks) => {
+/** What the supplies of one tier share: the lid, the still parts, what turns in the fan. */
+const supplyParts = mould((L, visual) => {
   const still = new Group(),
     rotor = new Group(),
+    form = supplyForm(visual),
     { root: fan, spin } = fanPart({ size: 40, tier: 0 }, mm(FAN.size), { depth: mm(FAN.d), level: 0 });
   fan.position.copy(FAN_AT);
   rotor.add(spin.rotor);
   still.add(fan);
-  rearFace(still, L);
+  rearFace(still, L, form.fine);
   tub(still, L);
   cardEdge(still, L);
-  return { still: settled(still), rotor: settled(rotor), lid: lidPart(L), grip: handle(L), press: latch(L) };
+  return {
+    still: settled(still),
+    rotor: settled(rotor),
+    lid: lidPart(L, form),
+    grip: handle(L),
+    press: latch(L, form.fine),
+  };
 });
 const insideOf = mould((L: kitTypes.Looks) => {
   const inside = new Group();
@@ -78,11 +91,11 @@ const insideOf = mould((L: kitTypes.Looks) => {
   return settled(inside);
 });
 
-/** The supply `k` of a server `d` deep. */
-export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
+/** The supply `k` of a server `d` deep; `visual`: which tier (`tiers.ts`). */
+export function supply(k: 0 | 1, L: kitTypes.Looks, { d, visual }: { d: number; visual?: string | undefined }): Supply {
   const root = new Group(),
     body = new Group(),
-    shared = supplyParts(L),
+    shared = supplyParts(L, visual),
     [still, lid, rotor] = [shared.still.clone(), shared.lid.clone(), shared.rotor.clone()],
     [grip, press] = [shared.grip.clone(), shared.press.clone()];
   root.name = `server supply ${k}`;

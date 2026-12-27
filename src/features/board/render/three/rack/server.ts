@@ -28,6 +28,7 @@ import type * as posesTypes from './poses';
 import { Spins } from './spin';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
+import type * as tiersTypes from './tiers';
 
 /** The zoom (screen pixels per unit) from which a server builds its inside: it can be taken hold of. */
 const REACH = 0.035;
@@ -41,6 +42,8 @@ export interface ServerFit {
   cards?: readonly (cardspotTypes.ServerCard | null)[];
   /** The processors by socket, null for an empty one (`Server.wear` changes them). */
   cpus?: readonly (CpuSpec | null)[];
+  /** Which tier of each other part is in each place (`tiers.ts`). */
+  parts?: tiersTypes.ServerParts | undefined;
   /** The art of the dies: with it the cards, the sticks and the drives show their insides from near, as in the PC. */
   near?: closeupTypes.NearHost;
   /** Links the programs of what is built, before it draws (`near.ts`). */
@@ -90,7 +93,7 @@ export class Server {
     this.ears = earScrews(L);
     this.arm = cableArm(L, plan);
     this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, brackets, this.live);
-    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near });
+    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near, parts: fit.parts });
     this.pose({});
     this.show(this.state);
     this.reach = new Near(this.root, boxIn(this.root, shell), REACH);
@@ -145,10 +148,7 @@ export class Server {
     return changed;
   }
 
-  /**
-   * Moves the parts named in `to` (`poses.ts`: 0 in place, 1 open or out) and leaves the rest. Any order: the caller keeps to `poses.ts`' own. Returns whether
-   * something was built for it.
-   */
+  /** Moves the parts named in `to` (`poses.ts` has the order: 0 in place, 1 open or out), leaves the rest. Returns whether something was built for it. */
   pose(to: Partial<posesTypes.ServerPose>): boolean {
     Object.assign(this.at, to);
     const { at } = this,
@@ -221,6 +221,7 @@ export class Server {
       {
         chassis: this.plan,
         cards: this.fit.cards ?? [],
+        parts: this.fit.parts ?? {},
         near: this.fit.near,
         prepare: this.fit.prepare,
         made: ({ kind, k, root, anchors }) => {

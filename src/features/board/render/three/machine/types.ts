@@ -1,4 +1,5 @@
 // The types the machine's modules share (machine3d.ts), in one place: each module imports its types from here and its values from where they live.
+export type { PortKey } from '@/features/room/render/three/usbkey/live';
 export type { Theme } from '@/core/render/theme';
 export type { ArtSurface, BakeQueue } from '@/core/render/three/artlod';
 export type { CasePass } from '@/core/render/three/caseshade';

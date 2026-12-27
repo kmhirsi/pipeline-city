@@ -1,8 +1,9 @@
 // One tick of the thermal model. Called from ThermalModel.step.
 import { deviceSpec, findDevices, fittedRadiator, isServer, specOfDevice } from './board';
-import { coolerOver, installedSupplies, supplyWatts, workingCpus, workingSupplies } from './boardPower';
+import { coolerOver, supplyWatts, workingCpus, workingSupplies } from './boardPower';
 import { serverAir } from './serverAir';
 import type * as airTypes from './serverAir';
+import { serverWall } from './serverSupply';
 import type * as boardTypes from './board';
 import { BOARD_TIERS } from './specs';
 import { CASE_FAN_K, LOOP_BLOCK_K, parseStepOpts } from './thermalCore';
@@ -63,7 +64,7 @@ function gatherThermal(
   const ramThrottle = throttleOf(model.ramVrm, rspec);
   pruneDevices(model, board);
   const wind = isServer(board) ? serverAir({ board, live, ...lastTick(model, board) }) : null;
-  const own = wind && serverDraw(wind, supplies);
+  const own = wind && serverDraw(wind);
   const powerOf = makePowerOf({ board, live, fans, load, cpuLoad, therm, vrmThrottle, ramThrottle, own });
   const vrmAt = vrmAtOf({ cpus: workingCpus(board), live, vspec, powerOf });
   const ramAt = ramAtOf({ ramDevs: workingSticks(board), live, rspec, powerOf });
@@ -103,19 +104,6 @@ function lastTick(model: thermalStepSupportTypes.ThermalRuntime, board: boardTyp
     tempOf: (id: string) => model.devices.get(id)?.tempC ?? model.ambientC,
     cpuW: workingCpus(board).reduce((w, d) => w + (model.devices.get(d.id)?.powerW ?? 0), 0),
   };
-}
-
-/** What each supply of a server gives: they share the load, each by its size. */
-function supplyReports(
-  board: boardTypes.Board,
-  working: ReturnType<typeof workingSupplies>,
-  totalW: number,
-): thermalCoreTypes.SupplyReport[] {
-  const all = supplyWatts(working);
-  return installedSupplies(board).map(({ dev, spec }) => {
-    const ok = working.some((s) => s.dev === dev);
-    return { slot: dev.slot, watts: spec.watts, ok, loadW: ok ? (totalW * spec.watts) / all : 0 };
-  });
 }
 
 /** The cooling of each processor: a PC has one cooler, a server's sockets each have their own heatsink in the same air. */
@@ -165,7 +153,7 @@ function applyThermalHeat(ctx: ReturnType<typeof gatherThermal>): void {
     psuFactor: drawn.psuFactor,
     off: !drawn.effLive,
     tripped: drawn.nowTripped,
-    ...(wind ? { supplies: supplyReports(board, supplies, totalW) } : {}),
+    ...(wind ? serverWall({ board, working: supplies, totalW, devices: model.devices }) : {}),
   };
 }
 

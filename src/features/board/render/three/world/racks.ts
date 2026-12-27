@@ -20,7 +20,7 @@ import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as racklifeTypes from './racklife';
 import type * as rackmodelsTypes from './rackmodels';
-import { rollPlace, rollStep } from './rackroll';
+import { rollPlace } from './rackroll';
 import type * as rackrollTypes from './rackroll';
 import { seenIn } from './rackseen';
 import { lensMode, showWork } from './rackwork';
@@ -258,7 +258,6 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   const beat = Math.floor(t / BEAT),
     dt = Math.min(0.1, Math.max(0, t - racks.last));
   racks.last = t;
-  rollStep(w, dt);
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
   }

@@ -1,17 +1,20 @@
+/* oxlint-disable import/max-dependencies -- the rear of a supply uses the kits of the fan, the plug and the case */
 // The rear end of a server's supply (docs/render/rack.md "Inside a server"): its face with the PC's fan (`fans3d.ts`) under a wire guard, the mouth of the PC's
 // inlet (`psuform3d.ts`), a handle that folds, a latch, its light. All that a server which nobody opened shows of a supply. Its own frame: x across from its east
 // side, y up from its foot, z out of its face (0).
 import { Group, Mesh, TorusGeometry, Vector2 } from 'three';
 import type * as threeTypes from 'three';
 import { SEG, place, rounded, tube, withLow } from '@/core/render/three/geometry';
-import { shapeOf, slab } from '../casekit3d';
+import { mat } from '@/core/render/three/materials';
+import { perforated, shapeOf, slab } from '../casekit3d';
 import { circle } from '../cooler/kit';
 import { fanPart } from '../fans3d';
 import { mouth } from '../psuform3d';
-import { block, corners, settled } from './kit';
+import { block, corners, face, settled } from './kit';
 import type * as kitTypes from './kit';
 import { SUPPLY, mm } from './plan';
 import { INLET_AT, SUPPLY_Y } from './ports';
+import { supplyForm } from './tiers';
 
 /** Its fan: its frame, its middle from the east side, how deep it is. */
 export const FAN = { size: 36, x: 21, d: 26 } as const;
@@ -39,13 +42,23 @@ function inlet(g: Group, L: kitTypes.Looks): void {
   }
 }
 
-/** The rear face: its plate, the wire guard over the fan's hole, the inlet, the ears of the handle. */
-export function rearFace(g: Group, L: kitTypes.Looks): void {
-  const { w, h } = SUPPLY,
-    hole = circle({ x: mm(FAN.x), y: mm(h / 2) }, mm(17.2), 32),
-    behindInlet = corners([INLET.x - 13, INLET.x + 13], [INLET.y - 9, INLET.y + 9]),
-    outer = shapeOf(corners([0, w], [0.6, h - 0.6]), [hole, behindInlet]);
-  g.add(slab(outer, -mm(1), 0, L.steel, mm(0.3)));
+/** The honeycomb over the fan of the finest supply: a punched sheet, more open than the rings, in a dark frame. */
+function honeycomb(g: Group): void {
+  const { x } = FAN,
+    y = SUPPLY.h / 2;
+  perforated(g, face([x - 17.4, x + 17.4], [y - 17.4, y + 17.4]), {
+    z: mm(0.6),
+    kind: 'hex',
+    pitch: mm(3.6),
+    tone: 0x3a_3d_44,
+    metal: 0.6,
+  });
+}
+
+/** The wire guard over the fan's hole: three rings on a cross. */
+function rings(g: Group, L: kitTypes.Looks): void {
+  const { h } = SUPPLY,
+    { x } = FAN;
   for (const r of [5.5, 11, 16.2]) {
     const ring = withLow(
         new TorusGeometry(mm(r), mm(0.5), 4, SEG.drum),
@@ -55,11 +68,24 @@ export function rearFace(g: Group, L: kitTypes.Looks): void {
     wire.position.set(mm(FAN.x), mm(h / 2), mm(0.5));
     g.add(wire);
   }
-  const { x } = FAN;
   g.add(
     block({ x: [x - 18, x + 18], y: [h / 2 - 0.5, h / 2 + 0.5], z: [0, 0.9] }, L.bright),
     block({ x: [x - 0.5, x + 0.5], y: [h / 2 - 18, h / 2 + 18], z: [0, 0.9] }, L.bright),
   );
+}
+
+/** The rear face: its plate, the guard over the fan's hole (`fine`: the honeycomb), the inlet, the ears of the handle. */
+export function rearFace(g: Group, L: kitTypes.Looks, fine = false): void {
+  const { w, h } = SUPPLY,
+    hole = circle({ x: mm(FAN.x), y: mm(h / 2) }, mm(17.2), 32),
+    behindInlet = corners([INLET.x - 13, INLET.x + 13], [INLET.y - 9, INLET.y + 9]),
+    outer = shapeOf(corners([0, w], [0.6, h - 0.6]), [hole, behindInlet]);
+  g.add(slab(outer, -mm(1), 0, fine ? L.satin : L.steel, mm(0.3)));
+  if (fine) {
+    honeycomb(g);
+  } else {
+    rings(g, L);
+  }
   inlet(g, L);
   for (const ex of [1.2, 38.6]) {
     g.add(block({ x: [ex, ex + 2], y: [HANDLE.y - 2.4, HANDLE.y + 2.4], z: [0, 4.6] }, L.satin));
@@ -84,14 +110,15 @@ export function handle(L: kitTypes.Looks): Group {
   return settled(g);
 }
 
-/** The latch: a coloured lever by the inlet, pressed toward the handle; its tooth holds the supply in its bay. */
-export function latch(L: kitTypes.Looks): Group {
+/** The latch: a coloured lever by the inlet, pressed toward the handle; its tooth holds the supply in its bay. `fine`: it is bronze, so that nobody mixes the two kinds. */
+export function latch(L: kitTypes.Looks, fine = false): Group {
   const g = new Group(),
-    x = SUPPLY.w - 7.4;
+    x = SUPPLY.w - 7.4,
+    m = fine ? mat(0xb0_6a_2c, { metalness: 0.4, roughness: 0.45 }) : L.touch;
   g.add(
-    block({ x: [x, x + 5.6], y: [3, 21], z: [0.2, 2.4] }, L.touch, 0.7),
-    block({ x: [x, x + 5.6], y: [16, 21], z: [2, 9.6] }, L.touch, 0.8),
-    block({ x: [x + 5.4, x + 7.2], y: [6, 11], z: [-7, -3] }, L.touch),
+    block({ x: [x, x + 5.6], y: [3, 21], z: [0.2, 2.4] }, m, 0.7),
+    block({ x: [x, x + 5.6], y: [16, 21], z: [2, 9.6] }, m, 0.8),
+    block({ x: [x + 5.4, x + 7.2], y: [6, 11], z: [-7, -3] }, m),
   );
   return settled(g);
 }
@@ -104,10 +131,11 @@ const fanAt = (): threeTypes.Group => {
 };
 
 /** The rear face of a supply, its handle and its latch: what a server that nobody opened shows of it. */
-export function supplyTail(L: kitTypes.Looks): Group {
-  const g = new Group();
-  rearFace(g, L);
-  g.add(fanAt(), handle(L), latch(L));
+export function supplyTail(L: kitTypes.Looks, visual?: string): Group {
+  const g = new Group(),
+    { fine } = supplyForm(visual);
+  rearFace(g, L, fine);
+  g.add(fanAt(), handle(L), latch(L, fine));
   return g;
 }
 /** The place of the supply `k` (0 the lower one) in a server `d` deep: its frame faces the server's rear. */

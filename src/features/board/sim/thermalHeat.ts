@@ -129,6 +129,7 @@ export function stepDeviceTemps(input: {
       spec.thermal.passive +
       around.k +
       (spec.kind === 'cpu' ? input.coolerK(d) : 0) +
+      (input.wind?.finK(spec.thermal.windPerC ?? 0) ?? 0) +
       st.fan * (spec.thermal.fanPerC ?? 0) * cardAir;
     st.powerW = p.w;
     st.heatW = heat;

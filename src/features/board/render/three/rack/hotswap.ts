@@ -6,9 +6,8 @@ import type * as threeTypes from 'three';
 import { smooth } from '@/core/render/lod/lod';
 import { screenPx } from '@/core/render/three/artlod';
 import type * as closeupTypes from '../showcase/closeup';
-import { caddy, faces } from './caddy';
+import { Faces, caddy } from './caddy';
 import { cage } from './cage';
-import type { Copies } from './copies';
 import { bankBack } from './front';
 import { settled } from './kit';
 import type * as kitTypes from './kit';
@@ -20,6 +19,8 @@ import { BAY_X } from './serverplan';
 import { ServerLights } from './serverlights';
 import { supply } from './supply';
 import { supplySpot, supplyTail } from './supplytail';
+import { isFastDrive } from './tiers';
+import type * as tiersTypes from './tiers';
 
 const PAIR = [0, 1] as const;
 const AT = new Vector3();
@@ -33,7 +34,7 @@ export class HotSwap {
   readonly lights: ServerLights;
   readonly supplies: (ReturnType<typeof supply> | null)[] = [null, null];
   private readonly caddies: (movingTypes.Part | null)[] = BAY_X.map(() => null);
-  readonly faces: Copies;
+  readonly faces: Faces;
   /** What closes the banks from inside, while nothing lets the eye in behind them. */
   private readonly back: Group;
   /** What stands behind the drives and before the supplies: it shows with the lid off, or through an empty bay. */
@@ -42,16 +43,20 @@ export class HotSwap {
   private hasCage = false;
   private hasPower = false;
 
-  /** `root`: the server's frame; `d`: how deep it is; `near`: the drives show their insides from near. */
+  /** `root`: the server's frame; `d`: how deep it is; `near`: the drives show their insides from near; `parts`: which tiers it has. */
   constructor(
     private readonly root: Group,
     private readonly L: kitTypes.Looks,
-    private readonly o: { d: number; near?: closeupTypes.NearHost | undefined },
+    private readonly o: {
+      d: number;
+      near?: closeupTypes.NearHost | undefined;
+      parts?: tiersTypes.ServerParts | undefined;
+    },
   ) {
-    this.faces = faces(L);
+    this.faces = new Faces(L, o.parts?.drive?.map(isFastDrive));
     this.back = bankBack(L);
     this.tails = PAIR.map((k) => {
-      const tail = settled(supplyTail(L));
+      const tail = settled(supplyTail(L, o.parts?.psu?.[k]));
       supplySpot(tail, k, o.d);
       return tail;
     });
@@ -89,7 +94,7 @@ export class HotSwap {
       let part = this.caddies[k];
       if (!part && u > 0) {
         this.cage();
-        part = caddy(k, this.L, this.o.near);
+        part = caddy(k, this.L, { near: this.o.near, visual: this.o.parts?.drive?.[k] });
         part.root.visible = false;
         this.caddies[k] = part;
         this.root.add(part.root);
@@ -116,7 +121,7 @@ export class HotSwap {
       this.hasPower = true;
       this.within.add(powerBoard(this.L, this.o.d));
     }
-    const s = supply(k, this.L, this.o.d),
+    const s = supply(k, this.L, { d: this.o.d, visual: this.o.parts?.psu?.[k] }),
       tail = this.tails[k];
     this.supplies[k] = s;
     this.root.add(s.root);

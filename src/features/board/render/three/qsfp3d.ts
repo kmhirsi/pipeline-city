@@ -12,13 +12,32 @@ import type * as casekit3dTypes from './casekit3d';
 import { springGold, unshadowed } from './rj45jack3d';
 import type * as rj45jack3dTypes from './rj45jack3d';
 
-/** A QSFP+ module and its cage (mm): the module's size, the cage's mouth, the cage outside (its sheet is 0.2 mm at the sides, 0.6 over and under), the face plate, the light block over a card's cage. */
+/** A module and its cage (mm): the module's size, the cage's mouth, the cage outside, the face plate, the light block over a card's cage (its lights stand `off` its middle), the contacts in each row of the connector. */
+interface CageSize {
+  module: { w: number; h: number };
+  mouth: { w: number; h: number };
+  cage: { w: number; h: number };
+  plate: number;
+  lamp: { h: number; d: number; off: number };
+  pins: number;
+}
+/** A QSFP+ module and its cage: its sheet is 0.2 mm at the sides, 0.6 over and under. */
 export const QSFP = {
   module: { w: 18.35, h: 8.5 },
   mouth: { w: 18.55, h: 8.75 },
   cage: { w: 18.95, h: 10 },
   plate: 0.9,
-  lamp: { h: 2.4, d: 8.6 },
+  lamp: { h: 2.4, d: 8.6, off: 5.3 },
+  pins: 19,
+} as const;
+/** An SFP+ module and its cage (SFF-8432): one lane each way, 20 contacts. */
+export const SFP = {
+  module: { w: 13.4, h: 8.5 },
+  mouth: { w: 14, h: 8.75 },
+  cage: { w: 15, h: 10 },
+  plate: 0.9,
+  lamp: { h: 2.4, d: 8.6, off: 4 },
+  pins: 10,
 } as const;
 
 /** The paint of a cage: its steel, the dark of its inside, the connector's plastic and its gold. */
@@ -45,11 +64,11 @@ export interface QsfpAt {
 }
 
 /** The cage's measure on a span: units a mm, whether its width lies along y, its middle (layout y, depth z). */
-function measure(s: casekit3dTypes.Span) {
+function measure(s: casekit3dTypes.Span, size: CageSize) {
   const dy = s.y1 - s.y0,
     dz = s.z1 - s.z0,
     wideY = dy >= dz;
-  return { k: Math.max(dy, dz) / QSFP.cage.w, wideY, cy: (s.y0 + s.y1) / 2, cz: (s.z0 + s.z1) / 2 };
+  return { k: Math.max(dy, dz) / size.cage.w, wideY, cy: (s.y0 + s.y1) / 2, cz: (s.z0 + s.z1) / 2 };
 }
 
 /** The half sizes along y and z of a `w` x `h` rectangle (across the cage, over it) on that span. */
@@ -77,17 +96,18 @@ function qsfpCavity(
 
 /**
  * A cage's face: the steel plate over the span `s` (its face at x), the mouth sunk through it with the dark inside behind (the cage's four walls round it, a sleeve lining them), `deep`
- * to the back, where the connector stands: its plastic housing with the two rows of gold contacts. `fine` false: no connector (its housing and 38 contacts are two draws a port).
+ * to the back, where the connector stands: its plastic housing with the two rows of gold contacts. `fine` false: no connector (its housing and 38 contacts are two draws a port). `size`: an
+ * SFP+ cage in its place.
  */
 export function qsfpFace(
   g: threeTypes.Group,
   at: QsfpAt,
-  { deep, look: M, fine = true }: { deep: number; look: QsfpLook; fine?: boolean },
+  { deep, look: M, fine = true, size = QSFP }: { deep: number; look: QsfpLook; fine?: boolean; size?: CageSize },
 ): void {
   const { x, span: s } = at;
-  const { k, wideY, cy, cz } = measure(s),
-    t = QSFP.plate * k,
-    m = half(wideY, QSFP.mouth.w * k, QSFP.mouth.h * k);
+  const { k, wideY, cy, cz } = measure(s, size),
+    t = size.plate * k,
+    m = half(wideY, size.mouth.w * k, size.mouth.h * k);
   const mouth: casekit3dTypes.Span = { y0: cy - m.hy, y1: cy + m.hy, z0: cz - m.hz, z1: cz + m.hz, r: 0.5 * k };
   g.add(wallX(x, x + t, s, [mouth], M.shell));
   // (the cage behind the plate: its walls round the mouth, and a dark sleeve in them, so the eye looks into a dark box: a cut that meets the outline breaks the faces, so the sleeve is a hair in)
@@ -96,20 +116,21 @@ export function qsfpFace(
   if (!fine) {
     return;
   }
-  // the connector: a plastic housing at the back with a slot between the two rows of contacts, 19 at a 0.8 mm pitch in each
-  const hw = half(wideY, 17.2 * k, 4.6 * k),
+  // the connector: a plastic housing at the back with a slot between the two rows of contacts, 19 (an SFP+ one: 10) at a 0.8 mm pitch in each
+  const row = size.pins * 0.8,
+    hw = half(wideY, (row + 2) * k, 4.6 * k),
     hd = 3.2 * k,
     hx = x + deep - 0.6 * k - hd;
   g.add(unshadowed(rectBox({ x: hx, y: cy - hw.hy, w: hd, h: 2 * hw.hy }, cz - hw.hz, cz + hw.hz, M.housing)));
-  const slot = half(wideY, 15.6 * k, 0.8 * k),
+  const slot = half(wideY, (row + 0.4) * k, 0.8 * k),
     cx = hx - 0.05 * k,
     rows = [-1.5 * k, 1.5 * k];
   g.add(
     unshadowed(rectBox({ x: cx, y: cy - slot.hy, w: 0.1 * k, h: 2 * slot.hy }, cz - slot.hz, cz + slot.hz, M.dark)),
   );
   const pins = rows.flatMap((o) =>
-    Array.from({ length: 19 }, (_, i) => {
-      const a = (i - 9) * 0.8 * k;
+    Array.from({ length: size.pins }, (_, i) => {
+      const a = (i - (size.pins - 1) / 2) * 0.8 * k;
       return wideY
         ? { x: cx - 0.05 * k, y: -(cy + a), z: cz + o, sx: 0.1 * k, sy: 0.4 * k, sz: 0.9 * k }
         : { x: cx - 0.05 * k, y: -(cy + o), z: cz + a, sx: 0.1 * k, sy: 0.9 * k, sz: 0.4 * k };
@@ -127,12 +148,12 @@ export function qsfpFace(
 export function qsfpLamps(
   g: threeTypes.Group,
   at: QsfpAt,
-  o: { up: Up; lamps: rj45jack3dTypes.JackLamps; look: QsfpLook; block: boolean },
+  o: { up: Up; lamps: rj45jack3dTypes.JackLamps; look: QsfpLook; block: boolean; size?: CageSize },
 ): void {
   const { x, span: s } = at,
-    { up, lamps, look: M, block } = o;
-  const { k, wideY, cy, cz } = measure(s),
-    h = QSFP.lamp.h * k,
+    { up, lamps, look: M, block, size = QSFP } = o;
+  const { k, wideY, cy, cz } = measure(s, size),
+    h = size.lamp.h * k,
     gap = block ? 0 : 0.9 * k;
   // (the strip over the cage: its middle along the way up, its depth)
   const above: casekit3dTypes.Span =
@@ -140,11 +161,11 @@ export function qsfpLamps(
       ? { y0: s.y0, y1: s.y1, z0: s.z1 + gap, z1: s.z1 + gap + h }
       : { y0: s.y0 - gap - h, y1: s.y0 - gap, z0: s.z0, z1: s.z1 };
   if (block) {
-    g.add(rectBox({ x, y: above.y0, w: QSFP.lamp.d * k, h: above.y1 - above.y0 }, above.z0, above.z1, M.housing));
+    g.add(rectBox({ x, y: above.y0, w: size.lamp.d * k, h: above.y1 - above.y0 }, above.z0, above.z1, M.housing));
   }
   const ay = (above.y0 + above.y1) / 2,
     az = (above.z0 + above.z1) / 2,
-    off = 5.3 * k;
+    off = size.lamp.off * k;
   for (const [side, lm] of [
     [-1, lamps.link],
     [1, lamps.act],

@@ -4,10 +4,10 @@ import { Quaternion, Vector3 } from 'three';
 import { contact } from '@/app/audio/contacts';
 import { disposeTree } from '@/core/render/three/geometry';
 import { tag } from '@/core/render/three/pick';
+import { freeKey } from '../usbkey/model';
 import { envelope, turnFlap } from './envelope';
-import { keyModel } from './heap';
 import { HEAP } from './heapslots';
-import { keyWay, onWay, portWay } from './keyway';
+import { keyWay, standOn, portWay } from './keyway';
 import { ENV_W, FLAP0, FLAP1, KEY1, MAIL_S, keyShare, letterEnd, letterPose } from './mailpath';
 import type { Envelope, Group, KeyEnd, KeyWay, P3 } from './types';
 
@@ -39,14 +39,13 @@ export const stageAt = (top: number, out: boolean): P3 => ({
   z: HEAP.z0 + 900,
 });
 
-/** A new letter for key `id` (its cap `col`), to `end` where it lies as `q`; `out`: it flies backwards, from `end` (the port) into the letter. */
+/** A new letter for key `id` (its model `key`), to `end` where it lies as `q`; `out`: it flies backwards, from `end` (the port) into the letter. */
 export function makeFlight(
   parent: Group,
-  { id, col, end, q }: { id: number; col: string; end: KeyEnd; q: Quaternion },
+  { id, key, end, q }: { id: number; key: Group; end: KeyEnd; q: Quaternion },
   { stage, out }: { stage: P3; out: boolean },
 ): Flight {
   const letter = envelope(),
-    key = keyModel(col),
     inside = letterEnd(stage),
     way = out ? portWay(inside, end, true) : keyWay(inside, end);
   letter.env.visible = false;
@@ -110,17 +109,14 @@ export function stepFlight(f: Flight, dt: number): boolean {
   poseLetter(f, v);
   f.key.visible = s !== null;
   if (s !== null) {
-    const { p, turn } = onWay(f.way, s);
-    f.key.position.copy(p);
-    f.key.quaternion.copy(UPRIGHT).slerp(f.q, turn);
+    standOn(f.key, [f.way, s], [UPRIGHT, f.q]);
   }
   return f.t >= all;
 }
 
 /** Take a letter away: off the room and its meshes freed. */
 export function dropFlight(f: Flight): void {
-  for (const o of [f.letter.env, f.key]) {
-    o.removeFromParent();
-    disposeTree(o);
-  }
+  f.letter.env.removeFromParent();
+  disposeTree(f.letter.env);
+  freeKey(f.key, false);
 }

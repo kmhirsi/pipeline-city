@@ -10,6 +10,7 @@ import type { FrameStep } from '../chips3d';
 import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
+import { rollStep } from './rackroll';
 import { rackStep } from './racks';
 import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
@@ -69,6 +70,8 @@ export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
   placeStep(w);
   const step = layersStep(w, p),
     hour = roomStep(w, p);
+  // (the player's own move: it goes on while the game is paused)
+  rollStep(w, Math.min(0.1, p.dt));
   rackStep(w, w.clock.air / 1000, step);
   return hour;
 };

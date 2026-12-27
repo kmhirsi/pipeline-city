@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
 import { econ, rig } from '@/worker/game/testkit';
 import { getSpec } from '../../board/sim';
+import { isServerPart } from '../../board/sim/specs';
 import { JOB_DEX, taskLevel } from '../../jobs/sim/jobdex';
 import { ECONOMY, offerPrice, payout } from './economy';
 import { JOB_TICKS, jobTicks } from './jobTicks';
@@ -29,11 +30,28 @@ const kinds = JOB_DEX.filter((e) => e.contract !== true && e.planned !== true);
 const BIG = new Set(['cpu', 'gpu', 'npu']);
 const COMFORT = new Set(['fan', 'radiator', 'vrm-sink', 'ram-sink', 'case']);
 const PAID_FROM = 5;
+/** A server's part has a price of its own: what it brings in the rack (serverPrices.test.ts). */
+const forServer = (id: string): boolean => {
+  const spec = getSpec(id);
+  return spec !== undefined && isServerPart(spec);
+};
 /** The parts that follow the price rule, by what they are. */
-const items = LEVELS.filter((l) => l.level >= PAID_FROM).flatMap((l) => l.unlocks.filter((id) => priceOf(id) > 0));
+const items = LEVELS.filter((l) => l.level >= PAID_FROM).flatMap((l) =>
+  l.unlocks.filter((id) => priceOf(id) > 0 && !forServer(id)),
+);
 const PRICE_BANDS = [
-  { what: 'a processor or a card', ids: items.filter((id) => BIG.has(kindOf(id))), min: 4, max: 16 },
-  { what: 'cooling, a fan or a case', ids: items.filter((id) => COMFORT.has(kindOf(id))), min: 0, max: 3 },
+  {
+    what: 'a processor or a card',
+    ids: items.filter((id) => BIG.has(kindOf(id))),
+    min: 4,
+    max: 16,
+  },
+  {
+    what: 'cooling, a fan or a case',
+    ids: items.filter((id) => COMFORT.has(kindOf(id))),
+    min: 0,
+    max: 3,
+  },
   {
     what: 'any other part',
     ids: items.filter((id) => !BIG.has(kindOf(id)) && !COMFORT.has(kindOf(id))),
