@@ -1,12 +1,12 @@
 // The boot's first build (board3d.ts, docs/render/load.md): the city in the window first, then the room a slice at a time, then the machine.
-import { bootStage } from '@/app/boot';
+import { bootStage, nextPaint } from '@/app/boot';
 import { effective, isLow } from '@/app/graphics';
 import type { loadBaked } from '@/core/render/three/baked';
 import { setLowDetail } from '@/core/render/three/detail';
 import { Room3D, prepareCity } from '@/features/room/render/three/room3d';
 import { setLayoutTier } from '../../layout/layout';
 import { current, roomAt } from './build';
-import { nextPaint, turn } from './consts';
+import { turn } from './consts';
 import { rebuild } from './rebuild';
 import type { Core } from './world';
 

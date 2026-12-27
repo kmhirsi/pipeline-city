@@ -91,6 +91,8 @@ export interface Hands {
   helpers: HandPool;
   lift: Drag3D;
   marker: DropMarker;
+  /** The same light over the router's empty place on its shelf. */
+  shelfMarker: DropMarker;
   cues: Cues3D;
   pointers: ReturnType<typeof attachPad>;
 }

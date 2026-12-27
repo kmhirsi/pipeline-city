@@ -18,10 +18,10 @@ export { movesOf } from './shelllinks';
 export type ShellBuild = shellasideTypes.ShellBuild;
 
 /** Does the room change with the key? It is one for every board of a case. */
-const sameRoom = (a: string, b: string): boolean => a.slice(a.indexOf('|')) === b.slice(b.indexOf('|'));
+export const sameRoom = (a: string, b: string): boolean => a.slice(a.indexOf('|')) === b.slice(b.indexOf('|'));
 
 /** Frees what a build that nobody needs has made. */
-function free(c: Core, { machine, room }: ShellBuild): void {
+export function freeBuild(c: Core, { machine, room }: ShellBuild): void {
   if (machine) {
     uncheap(c, machine.root);
     machine.dispose();
@@ -42,7 +42,7 @@ export function dropBuild(c: Core): void {
   b.state = 'dropped';
   // (one that still builds is freed at its next slice)
   if (was !== 'builds') {
-    free(c, b);
+    freeBuild(c, b);
   }
 }
 
@@ -59,7 +59,7 @@ async function run(c: Core, aside: Aside): Promise<void> {
     }
   }
   if (aside.off) {
-    free(c, b);
+    freeBuild(c, b);
   }
   aside.back();
   c.stage.demand.ask();

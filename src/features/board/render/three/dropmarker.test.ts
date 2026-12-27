@@ -30,6 +30,16 @@ describe('the drop marker', () => {
     expect([box.position.x, box.scale.x, box.scale.y]).toStrictEqual([r.x + r.w / 2, r.w, r.h]);
   });
 
+  it("stands over a place that is no socket: the router's on its shelf", () => {
+    const scene = new Scene(),
+      m = new DropMarker(scene);
+    m.show({ x: 10, y: 20, w: 100, h: 40 }, 850);
+    const box = must(scene.children[0], 'the box');
+    expect(box.position.toArray()).toStrictEqual([60, -40, 850]);
+    m.show(undefined, 850);
+    expect(m.visible).toBe(false);
+  });
+
   it('covers the place of a power supply, not the length of the basement', () => {
     const { x, y, w, h } = must(markerRect('atx0', snap()), 'the supply'),
       { psu } = basementPlan();

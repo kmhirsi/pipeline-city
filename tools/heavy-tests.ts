@@ -77,6 +77,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/room/render/three/outside/towers.test.ts',
   'src/features/room/render/three/outside/trees.test.ts',
   'src/features/room/render/three/outside/view.test.ts',
+  'src/features/room/render/three/room3d.ao.test.ts',
   'src/features/room/render/three/room3d.make.test.ts',
   'src/features/room/render/three/room3d.test.ts',
   'src/features/sandbox/sim/pcbench.test.ts',

@@ -157,7 +157,7 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Place the router',
     flag: 'routerInstalled',
-    text: 'Put the router in its spot next to the monitor. You can do this while the machine is running. Drag it from Parts to the lit spot.',
+    text: 'The router goes on the small shelf above the monitor. You can do this while the machine is running. Drag it from Parts to the lit spot.',
     targets: (s) => [
       ...invOf(s, 'router').map((i) => `inv:${i.id}`),
       ...invOf(s, 'router').flatMap((i) => i.freeSlots),

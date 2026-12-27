@@ -26,14 +26,16 @@ export function* assemble(m: MachineParts, s: Snapshot | null, o: BuildOpts): Ge
   if (m.shown === 'case') {
     buildEmpty(m);
   } else if (m.shown === 'machine') {
-    m.buildBoard(s);
+    yield* m.buildBoard(s);
   }
   relist(m);
   yield;
   if (s && m.shown === 'machine') {
     yield* buildParts(m, s, o.geo);
   }
+  yield;
   buildRouter(m, s);
+  yield;
   placeLamps(m);
   if (o.merge) {
     yield* share(m);

@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- it asks each system what is to be built */
 // The room and the machine built again from the snapshot (board3d.ts `rebuild`): a new room when its tiers change; when the machine's key does,
 // the machine follows (`follow.ts`: a patch or a new machine, with the parts' motions), else only the cables that moved hang again. A new board or
 // case is built beside the old one, plays its way out before the change and its way in after it (`shellmove.ts`, `shellbuild.ts`).
@@ -5,6 +6,7 @@ import { fitting } from '@/app/interaction';
 import { machineKey } from '../machine3d';
 import { current, roomAt } from './build';
 import { followMachine, keepMachine, partsMove, stepParts } from './follow';
+import { firstPicture, gameReady, gameWaits } from './gamewait';
 import { freeReplaced, madeFor } from './oldroom';
 import { followBeside } from './pcask';
 import { followFocus, pcAsks } from './pcswap';
@@ -32,20 +34,24 @@ function syncCheaps({ held }: Core, room: ReturnType<typeof roomFor>): void {
  */
 export function rebuild(c: Core, roomOnly = false, made: Made | null = null): void {
   const { held } = c;
-  if (!followFocus(c)) {
+  if (gameWaits(c, current(c)) || !followFocus(c)) {
     return; // (the PC in focus does not stand yet: the room lives on as it is)
   }
   const s = current(c),
     at = roomAt(s),
     kept = madeFor(made, at.key);
   // (a new board or case: the old one leaves once the new one is built beside it, and the new one then comes in)
-  const shell = shellLeaves(c, s, at.key);
+  const game = gameReady(c, s, at.key),
+    shell = game ? null : shellLeaves(c, s, at.key);
   held.inGame = s !== null;
   if (shell === 'wait') {
     tell(c, s, held.room); // (the old machine lives on meanwhile)
     return;
   }
-  const room = roomFor(c, at, { made: kept, shell });
+  const room = roomFor(c, at, { made: kept, build: game ?? shell?.build ?? null });
+  if (game) {
+    firstPicture(c, game);
+  }
   if (roomOnly) {
     return;
   }

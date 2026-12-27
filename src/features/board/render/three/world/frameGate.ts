@@ -11,6 +11,7 @@ import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
 import { install } from './build';
 import { resetWatches } from './clock';
+import { buildsAside } from './pcs';
 import { landed } from './partplay';
 import { kitSteps } from './part-kit';
 import type { World } from './world';
@@ -85,17 +86,25 @@ const linkingTick = (w: World, now: number): boolean => {
   return false;
 };
 
-/** True: the frame stops here (the gate, a covering stage, programs still linking). */
+/** A game's room and machine are built behind the page's card: the picture stands still, and the build has the page's time. */
+const gameTick = ({ held, clock }: World, now: number): boolean => {
+  if (held.game !== null) {
+    clock.last = now;
+  }
+  return held.game !== null;
+};
+
+/** True: the frame stops here (the gate, a covering stage, a game that is built, programs still linking). */
 export const heldBack = (w: World, now: number, fps: number): boolean =>
-  !w.clock.gate.ready(now, fps) || coveredTick(w, now) || linkingTick(w, now);
+  !w.clock.gate.ready(now, fps) || coveredTick(w, now) || gameTick(w, now) || linkingTick(w, now);
 
 /** A weak GPU: when the frames stay slow, auto-adjust takes the next step down and stays there (`lowered`). */
 export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number }): void => {
   const { g, fps } = at;
   if (
     graphics.peek().auto &&
-    // (a new board or case, or a new city, builds between the frames: slow ones then say nothing of the GPU)
-    w.held.build === null &&
+    // (a slow frame says nothing of the GPU while something is built between the frames)
+    !buildsAside(w.held) &&
     !cityChanging() &&
     document.visibilityState === 'visible' &&
     w.clock.watch.tick((now - w.clock.last) / 1000, now, watchFps(g, fps))

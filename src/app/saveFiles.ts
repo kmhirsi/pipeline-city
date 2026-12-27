@@ -5,7 +5,7 @@ import type { CrashReport, SaveV1 } from '../worker/protocol';
 import { lastError, SAY } from './say';
 
 /** Give the player a JSON file with this text. */
-export function download(name: string, text: string): void {
+function download(name: string, text: string): void {
   const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -17,6 +17,17 @@ export function download(name: string, text: string): void {
   setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 1000);
+}
+
+/** Download the game as pipeline-city-<tick>.json. */
+export function downloadSave(save: SaveV1): void {
+  try {
+    download(`pipeline-city-${save.baseTick}.json`, JSON.stringify(save, null, 1));
+  } catch {
+    lastError.value = `${
+      SAY
+    }The file could not be saved. Your save is unchanged. Try again, or check your download settings in your browser.`;
+  }
 }
 
 /** Download the crash report (with the game as it was, so it can be loaded and replayed) as pipeline-city-crash-<tick>.json. */

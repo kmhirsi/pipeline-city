@@ -68,13 +68,6 @@ export const ALIAS: Record<string, string[]> = {
   bay: Array.from({ length: 8 }, (_, i) => `sata${i}`),
 };
 
-/** After the page's next paint: the boot screen shows its stage before the work that holds the page. */
-export const nextPaint = async (): Promise<void> =>
-  new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      setTimeout(resolve, 0);
-    });
-  });
 /** After the page's pending tasks (a click, a key): no wait for a paint, which would wait for the driver while programs link. */
 export const turn = async (): Promise<void> =>
   new Promise((resolve) => {
