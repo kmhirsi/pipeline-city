@@ -584,7 +584,9 @@ describe('the OS steps (live state and phases)', () => {
       expect(stepOf(withOs, welcomed)).toBe('os');
       const ram = { id: 'ram1', name: 'DRAM 32K fast', kind: 'ram' as const, price: 100, affordable: false };
       const poor = afterSpend({ ...base, money: 40, devices: [ramDev('ram0')], purchases: [ram] });
-      expect(stepProblem(poor, stepWithId('buyRam'))).toBe('Need $60 more.');
+      expect(stepProblem(poor, stepWithId('buyRam'))).toBe(
+        'Need $60 more. Keep delivering jobs: the tile glows once you can afford it.',
+      );
     });
   });
 
@@ -757,7 +759,9 @@ describe("stepProblem: why a step is stuck, in the sim's own words", () => {
 
   it('buying a drive says what is missing: money, or a blocked reason', () => {
     const hdd = { id: 'hdd0', name: 'HDD 96K', kind: 'storage' as const, price: 40, affordable: false };
-    expect(stepProblem(afterSpend({ money: 10, purchases: [hdd] }), stepWithId('buyDrive'))).toBe('Need $30 more.');
+    expect(stepProblem(afterSpend({ money: 10, purchases: [hdd] }), stepWithId('buyDrive'))).toBe(
+      'Need $30 more. Keep delivering jobs: the tile glows once you can afford it.',
+    );
     expect(
       stepProblem(
         afterSpend({ money: 10, purchases: [{ ...hdd, blocked: 'the board has no SATA slot' }] }),
@@ -801,6 +805,20 @@ describe("stepProblem: why a step is stuck, in the sim's own words", () => {
       expect(stepProblem(s, stepWithId(id))).toMatch(/^Waiting for the running job/u);
       expect(stepWithId(id).targets(s)).toStrictEqual(['monitor']);
     }
+  });
+
+  it('a card that asks to buy speaks of missing money only while the money is missing', () => {
+    for (const step of STEPS) {
+      expect(step.text, `the text of ${step.id}`).not.toMatch(/short on cash|once you can afford/iu);
+    }
+    const plan = { id: 'isp1', name: 'Basic DSL', kind: 'isp' as const, price: 150 };
+    const at = (money: number) =>
+      stepProblem(
+        afterSpend({ money, purchases: [{ ...plan, affordable: money >= plan.price }] }),
+        stepWithId('buyIsp'),
+      );
+    expect(at(100)).toMatch(/^Need \$50 more\. Keep delivering jobs/u);
+    expect(at(150)).toBeNull();
   });
 
   it('the spend step says how much is missing when nothing can be afforded yet', () => {

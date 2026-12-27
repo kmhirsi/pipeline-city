@@ -12,6 +12,10 @@ const NO_KEY = 'No key yet. A client key will arrive by letter soon.';
 
 type Problem = (s: Snapshot) => string | null;
 
+/** The player cannot pay yet: how much is missing, and what to do meanwhile. */
+const short = (missing: number): string =>
+  `Need ${fmtMoney(missing)} more. Keep delivering jobs: the tile glows once you can afford it.`;
+
 /** The first reason an inventory item of this kind cannot be fitted, or null. */
 const itemReason = (s: Snapshot, kind: string): string | null => {
   const items = invOf(s, kind);
@@ -116,7 +120,7 @@ const spendProblem: Problem = (s) => {
     return null;
   }
   const cheapest = Math.min(...cpus.map((p) => p.price));
-  return `Need ${fmtMoney(cheapest - s.money)} more. Finish another job to earn it.`;
+  return short(cheapest - s.money);
 };
 
 /** A part swap queued behind a running job comes first; otherwise `then` says what is wrong. */
@@ -150,7 +154,7 @@ const buyProblem =
     if (p.blocked !== undefined && p.blocked !== '') {
       return p.blocked;
     }
-    return p.affordable ? null : `Need ${fmtMoney(p.price - s.money)} more.`;
+    return p.affordable ? null : short(p.price - s.money);
   };
 
 /** Parts that can only be bought while the machine is switched off. */

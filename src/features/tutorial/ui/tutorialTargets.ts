@@ -17,7 +17,7 @@ export const whileSwapQueued =
   (s) =>
     s.pendingSwaps.length > 0 ? ['monitor'] : targets(s);
 
-/** Nothing is lit while the player cannot pay for the thing the step asks them to buy: the grey line says how much is missing. */
+/** Nothing is lit while the player cannot pay for the thing the step asks them to buy: the grey line (`stepProblem.ts`) says how much is missing. */
 export const whenAffordable =
   (id: string | ((s: Snapshot) => string | null), targets: Targets): Targets =>
   (s) => {
@@ -25,8 +25,6 @@ export const whenAffordable =
     const p = sid === null ? undefined : s.purchases.find((x) => x.id === sid);
     return p && !p.affordable ? [] : targets(s);
   };
-
-export const BROKE = ' Short on cash? Keep delivering jobs: the tile glows once you can afford it.';
 
 /**
  * Plugging a key: light the heap's next key (`nextKey`: the one a click on the heap takes) until the player takes hold of it (a click plugs

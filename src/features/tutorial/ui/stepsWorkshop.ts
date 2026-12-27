@@ -12,7 +12,6 @@ import {
   invOf,
 } from './tutorialQueries';
 import {
-  BROKE,
   INVENTORY_ID,
   installTargets,
   plugTarget,
@@ -156,9 +155,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Spend your first money',
     flag: 'firstPurchase',
-    text: `You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in Parts.${
-      BROKE
-    }`,
+    text: 'You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in Parts.',
     // The Shop, not the processor on the board: the cooler sits on top of it and takes the click.
     targets: whenAffordable(cheapestCpu, (s) => {
       const buy = cheapestCpu(s);

@@ -16,7 +16,6 @@ import {
   ramShort,
 } from './tutorialQueries';
 import {
-  BROKE,
   installTargets,
   levelMeter,
   plugTarget,
@@ -43,9 +42,7 @@ const OS_STEPS: StepDef[] = [
     title: 'Buy a drive',
     flag: null,
     done: (s) => ownsStorage(s),
-    text: `A computer needs somewhere to keep its software, like a bookshelf for its brain. That is a drive. An HDD is slow and cheap, an SSD is faster. Click the drive bay and buy the HDD.${
-      BROKE
-    }`,
+    text: 'A computer needs somewhere to keep its software, like a bookshelf for its brain. That is a drive. An HDD is slow and cheap, an SSD is faster. Click the drive bay and buy the HDD.',
     targets: whenAffordable('hdd0', () => ['bay', 'buy:hdd0']),
   },
   {
@@ -62,7 +59,7 @@ const OS_STEPS: StepDef[] = [
     title: 'More memory first',
     flag: null,
     done: (s) => !ramShort(s) || hasBigRam(s) || ownsOs(s),
-    text: `The operating system does not run from the drive alone: while it works it lives in memory, like a manager who needs a big desk. Your starter stick is too small: the OS wants ${OS_RAM_BYTES / 1024}K. Click the memory stick on the board and buy the bigger one.${BROKE}`,
+    text: `The operating system does not run from the drive alone: while it works it lives in memory, like a manager who needs a big desk. Your starter stick is too small: the OS wants ${OS_RAM_BYTES / 1024}K. Click the memory stick on the board and buy the bigger one.`,
     targets: whenAffordable('ram1', (s) => [
       ...s.devices
         .filter((d) => d.kind === 'ram')
@@ -86,9 +83,7 @@ const OS_STEPS: StepDef[] = [
     title: 'Buy an operating system',
     flag: null,
     done: (s) => ownsOs(s),
-    text: `An operating system (OS) is the machine's manager. It keeps the computer awake and busy, so it does not need a fresh start for every job. Click the drive bay again and buy the OS.${
-      BROKE
-    }`,
+    text: "An operating system (OS) is the machine's manager. It keeps the computer awake and busy, so it does not need a fresh start for every job. Click the drive bay again and buy the OS.",
     targets: whenAffordable('os1', () => ['bay', 'buy:os1']),
   },
   {
@@ -144,9 +139,7 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Buy an internet plan',
     flag: 'ispBought',
-    text: `Going online takes three things: an internet plan, a router, and a network port on your board. First the plan. It decides how fast jobs travel and how many clients can send you work at once. Open the Shop and buy the Basic DSL plan.${
-      BROKE
-    }`,
+    text: 'Going online takes three things: an internet plan, a router, and a network port on your board. First the plan. It decides how fast jobs travel and how many clients can send you work at once. Open the Shop and buy the Basic DSL plan.',
     targets: whenAffordable('isp1', () => ['hud:shop', 'buy:isp1']),
   },
   {
@@ -155,9 +148,7 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Buy a router',
     flag: null,
     done: (s, p) => p.routerInstalled || ownsRouter(s),
-    text: `Now the router: the little box that connects your workshop to the internet. It has its own power, so it stays on even when your computer is off. Open the Shop and buy one.${
-      BROKE
-    }`,
+    text: 'Now the router: the little box that connects your workshop to the internet. It has its own power, so it stays on even when your computer is off. Open the Shop and buy one.',
     targets: whenAffordable('router1', () => ['hud:shop', 'buy:router1']),
   },
   {
@@ -177,9 +168,7 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'A bigger case',
     flag: null,
     done: (s) => ownsBiggerCase(s) || ownsJackBoard(s),
-    text: `Your starter board has no network port, like a laptop with no socket for the cable. The Basic board has one, but it is bigger than your little Mini tower, and a board has to fit its case. First a roomier case. A case can only be changed while the machine is switched off, so press the power button first, then open the Shop and buy the Micro tower.${
-      BROKE
-    }`,
+    text: 'Your starter board has no network port, like a laptop with no socket for the cable. The Basic board has one, but it is bigger than your little Mini tower, and a board has to fit its case. First a roomier case. A case can only be changed while the machine is switched off, so press the power button first, then open the Shop and buy the Micro tower.',
     // The machine is still running from the OS lesson: the power button first, then the Shop.
     targets: (s) => (s.powered ? ['power'] : whenAffordable('case1', () => ['hud:shop', 'buy:case1'])(s)),
   },
@@ -198,9 +187,7 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'A board with a network port',
     flag: null,
     done: (s) => ownsJackBoard(s),
-    text: `Now the board itself. The Basic board has a network port, and all your parts carry over to it. A board can only be bought while the machine is switched off, so keep it off, then open the Shop and buy it.${
-      BROKE
-    }`,
+    text: 'Now the board itself. The Basic board has a network port, and all your parts carry over to it. A board can only be bought while the machine is switched off, so keep it off, then open the Shop and buy it.',
     // The machine may still be running (an old save): the power button first, then the Shop.
     targets: (s) => (s.powered ? ['power'] : whenAffordable('board1', () => ['hud:shop', 'buy:board1'])(s)),
   },
