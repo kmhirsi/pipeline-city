@@ -163,7 +163,7 @@ export interface SaveV6 {
   tutorial?: unknown;
   /**
    * Client base score and the derived level (docs/PROGRESSION.md). Optional and additive, no version bump: a save without
-   * `clientBase` gets `completed * 1.1` on load (the level is derived from the score, `level` is informational).
+   * `clientBase` gets `completed * 1.1` on load. The level comes from the score, but it is never under the saved `level`.
    */
   clientBase?: number;
   level?: number;
