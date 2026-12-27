@@ -90,6 +90,8 @@ export interface SupplyReport {
 
 /** Degrees C the case air warms for every watt a GPU or NPU card draws (docs/ACCEL.md "Case heat"): a 180 W card warms the other parts by 9. */
 export const CASE_HEAT_C_PER_W = 0.05;
+/** How fast the air of a case follows its heat: the share of the gap per tick (one tick = 1 s, so 63 % of a change in about 12 s). */
+export const AIR_EASE = 0.08;
 /** The share of its fans' cooling a card keeps in a case with no air moving in its area (they only stir the trapped air). */
 export const CARD_FAN_AIR_MIN = 0.4;
 export const isCard = (kind: specsTypes.DeviceKind): boolean => kind === 'gpu' || kind === 'npu';
