@@ -10,6 +10,7 @@ export abstract class InOrderFront extends InOrderIssue {
   protected fetchStage(): void {
     if (this.cores.length > 1) {
       this.useThread(this.fetchThread);
+      this.serveThread(this.fetchThread); // MEM may have served another thread in this cycle
     }
     if (!this.mayFetch()) {
       return;
