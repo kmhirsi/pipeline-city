@@ -66,8 +66,8 @@ function fanWall(g: Group, L: kitTypes.Looks): Group[] {
 }
 
 /** The power board before the supplies: their two sockets, its capacitors, and the copper bars to the mainboard. */
-function powerBoard(g: Group, L: kitTypes.Looks): void {
-  const z1 = -SERVER.d + SUPPLY.d + 1,
+function powerBoard(g: Group, L: kitTypes.Looks, d: number): void {
+  const z1 = -d + SUPPLY.d + 1,
     x0 = 100,
     x1 = SUPPLY.x + SUPPLY.w,
     copper = mat(0xc0_79_3a, { metalness: 0.85, roughness: 0.34 }),
@@ -102,16 +102,16 @@ function powerBoard(g: Group, L: kitTypes.Looks): void {
 }
 
 /** The inside in the server's frame, and the rotors it turns. */
-export function serverInside(L: kitTypes.Looks): { root: Group; rotors: Group[] } {
+export function serverInside(L: kitTypes.Looks, d: number): { root: Group; rotors: Group[] } {
   const g = new Group(),
     flat = new Group();
   g.name = 'server inside';
   cage(g, L);
   const rotors = fanWall(g, L);
-  powerBoard(g, L);
+  powerBoard(g, L, d);
   // board space (x east, y north, z up) laid flat: its north edge to the rear
   flat.rotation.x = -Math.PI / 2;
-  flat.position.set(mm(BOARD.x), mm(BOARD_TOP) - BOARD_Z, mm(DEPTHS.back));
+  flat.position.set(mm(BOARD.x), mm(BOARD_TOP) - BOARD_Z, mm(DEPTHS.board - BOARD.d));
   flat.add(mainboard(L));
   g.add(flat);
   return { root: g, rotors };
