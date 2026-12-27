@@ -54,7 +54,7 @@ const kpickSmpAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the code from `kpj` on. */
 const kpjAsm = (ctx: PreemptCtx): string[] => {
-  const { thr, KD } = ctx;
+  const { thr } = ctx;
   return [
     `  lw t3, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processors
     '  beq t3, zero, kpgo',
@@ -63,13 +63,13 @@ const kpjAsm = (ctx: PreemptCtx): string[] => {
     `  sw t3, ${SLEEP}(zero)`,
     '  j kpn',
     'kpj:',
+    `  lw t3, ${PCB.SLOT}(t2)`, // a context belongs to a job, or is free
+    '  beq t3, zero, kpn',
+    `  lw t3, ${KSLOT.STATE}(t3)`,
+    '  li t4, 3',
+    '  bne t3, t4, kpn',
     ...(thr
       ? [
-          `  lw t3, ${PCB.SLOT}(t2)`, // a context belongs to a job, or is free
-          '  beq t3, zero, kpn',
-          `  lw t3, ${KSLOT.STATE}(t3)`,
-          '  li t4, 3',
-          '  bne t3, t4, kpn',
           '  li t4, 9',
           '  blt s2, t4, kpgo', // second round: any
           `  lw t3, ${PCB.LAST}(t2)`,
@@ -77,14 +77,7 @@ const kpjAsm = (ctx: PreemptCtx): string[] => {
           '  addi t4, s0, 1',
           '  bne t3, t4, kpn', // another core ran it last: it waits for its turn in the second round
         ]
-      : [
-          '  slli t3, t0, 6',
-          `  li t1, ${KD}`,
-          '  add t3, t3, t1',
-          `  lw t3, ${KSLOT.STATE}(t3)`,
-          '  li t4, 3',
-          '  bne t3, t4, kpn',
-        ]),
+      : []),
     'kpgo:',
     '  addi t3, s0, 1',
     `  sw t3, ${PCB.CORE}(t2)`, // claimed
@@ -130,48 +123,45 @@ const kpg1Asm = (ctx: PreemptCtx): string[] => {
 };
 
 /** `preemptive`: the code from `kpick` on. */
-const kpickOneAsm = (ctx: PreemptCtx): string[] => {
-  const { KD } = ctx;
-  return [
-    'kpick:',
-    `  lw t0, ${CURP}(zero)`,
-    `  li t1, ${PCBS}`,
-    '  sub t0, t0, t1',
-    '  srli t0, t0, 7',
-    'kpn:',
-    '  addi t0, t0, 1',
-    '  li t1, 9',
-    '  bne t0, t1, kpa',
-    '  li t0, 0',
-    'kpa:',
-    '  li t1, 8',
-    '  bne t0, t1, kpj',
-    `  lw t2, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processor
-    '  beq t2, zero, kpgo',
-    '  addi t2, t2, -1',
-    `  sw t2, ${SLEEP}(zero)`,
-    '  j kpn',
-    'kpj:',
-    '  slli t2, t0, 6',
-    `  li t1, ${KD}`,
-    '  add t2, t2, t1',
-    `  lw t3, ${KSLOT.STATE}(t2)`,
-    '  li t4, 3',
-    '  bne t3, t4, kpn',
-    'kpgo:',
-    '  slli t1, t0, 7',
-    `  li t2, ${PCBS}`,
-    '  add t1, t1, t2', // t1 = its PCB
-    '  li t2, 8',
-    '  beq t0, t2, kpd',
-    `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
-    `  addi t3, t1, ${PCB.ROW}`,
-    `  addi t4, t3, ${4 * PCH_RESULT_WORDS}`,
-    ...copy('ksl', ['t3', 't2', 't4', 'a0']),
-    'kpd:',
-    `  sw t1, ${CURP}(zero)`,
-  ];
-};
+const kpickOneAsm = (): string[] => [
+  'kpick:',
+  `  lw t0, ${CURP}(zero)`,
+  `  li t1, ${PCBS}`,
+  '  sub t0, t0, t1',
+  '  srli t0, t0, 7',
+  'kpn:',
+  '  addi t0, t0, 1',
+  '  li t1, 9',
+  '  bne t0, t1, kpa',
+  '  li t0, 0',
+  'kpa:',
+  '  li t1, 8',
+  '  bne t0, t1, kpj',
+  `  lw t2, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processor
+  '  beq t2, zero, kpgo',
+  '  addi t2, t2, -1',
+  `  sw t2, ${SLEEP}(zero)`,
+  '  j kpn',
+  'kpj:',
+  '  slli t1, t0, 7',
+  `  lw t2, ${PCBS + PCB.SLOT}(t1)`, // a context belongs to a job, or is free
+  '  beq t2, zero, kpn',
+  `  lw t3, ${KSLOT.STATE}(t2)`,
+  '  li t4, 3',
+  '  bne t3, t4, kpn',
+  'kpgo:',
+  '  slli t1, t0, 7',
+  `  li t2, ${PCBS}`,
+  '  add t1, t1, t2', // t1 = its PCB
+  '  li t2, 8',
+  '  beq t0, t2, kpd',
+  `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
+  `  addi t3, t1, ${PCB.ROW}`,
+  `  addi t4, t3, ${4 * PCH_RESULT_WORDS}`,
+  ...copy('ksl', ['t3', 't2', 't4', 'a0']),
+  'kpd:',
+  `  sw t1, ${CURP}(zero)`,
+];
 
 /** `preemptive`: the code from `ktimer` on. */
 export const ktimerAsm = (ctx: PreemptCtx): string[] => {
@@ -203,7 +193,7 @@ export const ktimerAsm = (ctx: PreemptCtx): string[] => {
     // falls into kpick
 
     // ---- kpick: run the next context after the current one that can run (single core: the kernel always can) ----
-    ...(smp ? [...kpickSmpAsm(ctx), ...kpjAsm(ctx), ...kpg1Asm(ctx)] : kpickOneAsm(ctx)),
+    ...(smp ? [...kpickSmpAsm(ctx), ...kpjAsm(ctx), ...kpg1Asm(ctx)] : kpickOneAsm()),
     `  li t2, ${MMU_BASE}`,
     `  lw t3, ${PCB.TABLE}(t1)`,
     `  sw t3, ${MMU_REG.TABLE}(t2)`, // its address space (the TLB is emptied)

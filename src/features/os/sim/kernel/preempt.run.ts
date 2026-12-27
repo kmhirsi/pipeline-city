@@ -123,16 +123,21 @@ const kstT1ThrAsm = (ctx: PreemptCtx): string[] => {
   ];
 };
 
-/** `preemptive`: the code from `kst_p` on. */
+/** `preemptive`: the code from `kst_cf` on. A context is not the job's slot: the job table has more slots than there are contexts, so the job takes the first free one. */
 const kstPAsm = (ctx: PreemptCtx): string[] => {
-  const { KD, K } = ctx;
+  const { K } = ctx;
   return [
+    `  li t1, ${PCBS}`,
+    `  li t4, ${PCBS + 8 * PCB.BYTES}`,
+    'kst_cf:',
+    '  beq t1, t4, kst_fail', // no free context: the job waits
+    `  lw t2, ${PCB.SLOT}(t1)`,
+    `  lw t3, ${PCB.CORE}(t1)`,
+    '  or t2, t2, t3',
+    `  addi t1, t1, ${PCB.BYTES}`,
+    '  bne t2, zero, kst_cf',
+    `  addi t1, t1, ${-PCB.BYTES}`,
     `  lw t0, ${K + 4}(zero)`,
-    `  li t1, ${KD}`,
-    '  sub t1, t0, t1',
-    '  slli t1, t1, 1',
-    `  li t2, ${PCBS}`,
-    '  add t1, t1, t2',
     '  mv t2, t1',
     `  addi t3, t1, ${PCB.BYTES}`,
     'kst_p:',

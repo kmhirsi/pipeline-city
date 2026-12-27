@@ -53,9 +53,9 @@ export function vmSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.VmSnap | nu
     if (j.state !== JobState.Running) {
       continue;
     }
-    // OS 4: a threaded job has one context per thread, not one per slot: the contexts that belong to the slot (their PCB.SLOT is its record address) share the table
-    let ctx = j.slot;
-    if (tier >= 4) {
+    // OS 3 and up: a job has any free context (OS 4: one per thread, and they share the table): the ones whose PCB.SLOT is the address of its record
+    let ctx = 0;
+    if (tier >= 3) {
       for (let c = 0; c < 8; c++) {
         if (bus.load32(PCBS + c * PCB.BYTES + PCB.SLOT) === jobTableFor(tier).base + j.slot * KSLOT_BYTES) {
           ctx = c;
