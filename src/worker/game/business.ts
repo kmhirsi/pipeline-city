@@ -10,6 +10,8 @@ import * as levelTable from '../../features/economy/sim/levels';
 import type { RepParts } from '../../features/economy/sim/repCause';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { must } from '../../core/sim/must';
+import type { Prng } from '../../core/sim/prng';
+import { tickBusiness } from './businessTick';
 import type { Game } from './game';
 import * as gameInternal from './internal';
 import { Room } from './room';
@@ -90,6 +92,20 @@ export class Business {
     this.levelTicks = this.sandbox || start > 1 ? {} : { 1: 0 };
     this.avgTurnaround = this.cfg.targetTurnaround * levelTable.patienceMul(this.level); // the clients start out content: reputation 1
     this.money = this.sandbox ? economyRules.SANDBOX_MONEY : this.cfg.startMoney;
+  }
+
+  /** The machine the player started with: a one-PC game is this one. */
+  get first(): Game {
+    return must(this.machines[0], 'a machine');
+  }
+
+  /** The random stream of the clients: when they come, what they send. One PC shares the machine's own. */
+  get clientRng(): Prng {
+    return this.first.machine.prng;
+  }
+
+  advanceBaseTick(): void {
+    tickBusiness(this);
   }
 
   /** The player level (campaign) or the pinned rules level (sandbox). */

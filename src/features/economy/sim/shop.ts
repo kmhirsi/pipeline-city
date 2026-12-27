@@ -70,7 +70,7 @@ export function sell(this: Game, invId: string): Result<{ money: number }> {
   if (!it) {
     return { ok: false, reason: `no inventory item "${invId}"` };
   }
-  if (this.pendingSwaps.some((p) => p.invId === invId)) {
+  if (this.biz.machines.some((g) => g.pendingSwaps.some((p) => p.invId === invId))) {
     return { ok: false, reason: 'this part is waiting to be fitted: wait for the swap' };
   }
   const value = sellValue(it.spec);

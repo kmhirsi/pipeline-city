@@ -17,6 +17,9 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
   if (!item) {
     return { ok: false, reason: `no inventory item "${invId}"` };
   }
+  if (this.biz.machines.some((g) => g !== this && g.pendingSwaps.some((p) => p.invId === invId))) {
+    return { ok: false, reason: 'this part is waiting to be fitted in another machine' };
+  }
   if (getRouterSpec(item.spec) || !this.powered) {
     const r = this.install(invId, slotId);
     return r.ok ? { ok: true, pending: false } : r;
