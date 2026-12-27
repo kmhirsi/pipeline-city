@@ -10,6 +10,7 @@ import {
   cpuFanFitted,
   fitsGeneralStep,
   invOf,
+  looseCaseFans,
 } from './tutorialQueries';
 import {
   INVENTORY_ID,
@@ -97,6 +98,20 @@ export const WORKSHOP_STEPS: StepDef[] = [
       }
       return c.id === 'pcmains' ? ['cable.pcmains', 'socket'] : [`cable.${c.id}`];
     },
+  },
+  {
+    id: 'caseFans',
+    chapter: 'Build',
+    title: 'Plug in the case fans',
+    flag: null,
+    // (a game that is past its first key is not sent back for a fan that is loose later: the alerts name it)
+    done: (s, p) => p.firstKeyPlugged || looseCaseFans(s).length === 0,
+    text: 'The case has fans of its own. They pull cool air in, so that all the parts stay cool. Each fan plugs into the fan hub, and the hub plugs into the board. Drag each lit cable plug to its socket.',
+    // One cable at a time, as in the cables step.
+    targets: (s) =>
+      looseCaseFans(s)
+        .slice(0, 1)
+        .map((id) => `cable.${id}`),
   },
   {
     id: 'plugKey',

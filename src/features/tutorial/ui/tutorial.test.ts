@@ -313,7 +313,7 @@ describe('tutorial step from snapshot flags', () => {
     const step = currentStep(s, INITIAL_TUTORIAL);
     expect(step?.id).toBe('cables');
     assert.exists(step);
-    expect(stepCount(step)).toStrictEqual({ n: 6, total: 6, chapter: 'Build' });
+    expect(stepCount(step)).toStrictEqual({ n: 6, total: 7, chapter: 'Build' });
   });
 
   it('resumes at the drive step from a save that has the bought part fitted and no drive yet', () => {
@@ -900,6 +900,21 @@ describe('step targets (what the renderer pulses)', () => {
 
   it('the cables step lights the PC cord with the wall socket it goes into, before the fan and video cables', () => {
     expect(cableStepTargets(['pcmains', 'cpufan', 'video'])).toStrictEqual(['cable.pcmains', 'socket']);
+  });
+
+  it('the case fans come after the cables: each fan, then the hub, and never again once a key was plugged', () => {
+    const FANS: CableSnap['id'][] = ['sysfan', 'fan:front0', 'fan:front1'];
+    const at = (open: string[]) => cableTargets('caseFans', FANS, open);
+    expect(at(['sysfan', 'fan:front0', 'fan:front1'])).toStrictEqual(['cable.fan:front0']);
+    expect(at(['sysfan', 'fan:front1'])).toStrictEqual(['cable.fan:front1']);
+    expect(at(['sysfan'])).toStrictEqual(['cable.sysfan']);
+    const built = oldUpTo(8);
+    const cables = [...cablesOpen(BUILD_CABLES, []), ...cablesOpen(FANS, FANS)];
+    expect(welcomedStep(snap({ progress: built, cables }))).toBe('caseFans');
+    const noFans = [...cablesOpen(BUILD_CABLES, []), ...cablesOpen(['sysfan'], ['sysfan'])];
+    expect(welcomedStep(snap({ progress: built, cables: noFans })), 'a case with no fan needs no hub').toBe('plugKey');
+    const later = snap({ progress: { ...built, poweredOn: true, firstKeyPlugged: true }, cables });
+    expect(welcomedStep(later)).toBe('watch');
   });
 
   it('a supply cable pulled out again holds the cables step until the first power-on, and the card says so', () => {

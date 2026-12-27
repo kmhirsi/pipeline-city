@@ -66,7 +66,7 @@ async function plugFirst(pl, s, kinds) {
 async function plugKey(pl, s) {
   const k = s.tray.find((x) => x.runnable) ?? s.tray.at(0);
   if (!s.plugged && k) {
-    const a = await pl.anchor(`key:${k.id}`);
+    const a = await pl.settled(`key:${k.id}`);
     const u = await pl.anchor('usb');
     if (a && u) {
       await pl.dragTo(center(a), center(u));
@@ -136,6 +136,10 @@ on(['cpu', 'cooler', 'ram', 'psu'], fitPart);
 on(['fan'], fitFan);
 // the supply's own cables (atx, cpu, pcmains) go in with it: they are here only in case one is loose
 on(['cables'], async (pl, s) => plugFirst(pl, s, ['atx', 'cpu', 'pcmains', 'cpufan', 'video']));
+// each case fan into the hub, then the hub into the board: the order the card lights them in
+on(['caseFans'], async (pl, s) =>
+  plugFirst(pl, s, [...s.cables.map((c) => c.id).filter((id) => id.startsWith('fan:')), 'sysfan']),
+);
 on(['plugKey', 'cycle', 'osIngest'], plugKey);
 on(['money', 'reputation', 'level'], dialogue);
 on(['spend', 'buyIsp', 'buyRouter', 'buyDrive', 'buyOs', 'buyRam', 'buyCase', 'buyBoard'], shop);

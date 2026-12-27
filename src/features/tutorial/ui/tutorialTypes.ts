@@ -40,6 +40,7 @@ export type StepId =
   | 'ram'
   | 'psu'
   | 'cables'
+  | 'caseFans'
   | 'plugKey'
   | 'watch'
   | 'money'

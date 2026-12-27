@@ -169,6 +169,12 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
     powerOff(t.g);
     connectAll(t, ['cpufan', 'video']);
   },
+  caseFans: (t) => {
+    connectAll(
+      t,
+      t.s.cables.filter((c) => c.id === 'sysfan' || c.id.startsWith('fan:')).map((c) => c.id),
+    );
+  },
   bootOs: ({ g }) => {
     powerOn(g);
   },
