@@ -1,0 +1,44 @@
+// The clients that a group of machines brings (ownMachine.ts). The second PC: `machineKinds.test.ts`.
+
+import { beforeAll, describe, expect, it } from 'vitest';
+import { sharedRig } from '@/worker/game/rack.testkit';
+import { ECONOMY } from './economy';
+
+beforeAll(() => {
+  ECONOMY.levelGating = false;
+  ECONOMY.caseGating = false;
+  ECONOMY.lossTable = false;
+});
+
+describe('the clients of a group', () => {
+  const { fleet, first, host } = sharedRig({ servers: 3, economy: { baseDemandPerTick: 0.03 } });
+  const webShare = (): number => {
+    first.biz.lvl = 9;
+    return first
+      .arrivalMix()
+      .filter(([c]) => c.id === 'web')
+      .reduce((sum, [, weight]) => sum + weight, 0);
+  };
+  const demandOf = (machines: number[]): [number, number] => {
+    first.setGroup('web', machines);
+    return [webShare(), first.demand()];
+  };
+
+  it('each server brings its type once more', () => {
+    const [w1, d1] = demandOf([1]),
+      [w2, d2] = demandOf([2]),
+      [w3, d3] = demandOf([2, 3]),
+      [w4, d4] = demandOf([1, 2, 3, 4]);
+    expect([w2 / w1, w3 / w1, w4 / w1]).toStrictEqual([2, 3, 4]);
+    expect(d3 - d2).toBeCloseTo(d2 - d1);
+    expect(d4 - d3).toBeCloseTo(d2 - d1);
+  });
+
+  it('a group brings none while its load balancer is off the network', () => {
+    const [w1] = demandOf([1]);
+    demandOf([1, 3, 4]);
+    host.powerButton();
+    fleet[0]?.advanceBaseTick();
+    expect(webShare()).toBe(w1);
+  });
+});

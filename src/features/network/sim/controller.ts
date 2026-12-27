@@ -17,7 +17,7 @@ export type RemoteAct = 'on' | 'off' | 'restart' | 'light';
 const WORN_PCT = 80;
 
 /** Why the laptop cannot reach the controller of this server, or null. */
-export function controllerLost(g: Game, jack: cablingTypes.Jack | undefined): string | null {
+function controllerLost(g: Game, jack: cablingTypes.Jack | undefined): string | null {
   if (workingSupplies(g.board, g.fedBays()).length === 0) {
     return 'no supply of the server has power';
   }

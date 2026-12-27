@@ -89,6 +89,50 @@ Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own 
 - Messages: `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. `setFeed {machine, supply, outlet}`, `setBatteryCircuit {rack, circuit}`. The snapshot has `site.racks`, `site.power` (with `batteries` and `strips`) and `site.climate`, the summary of a server has `rack {id, unit}`.
 - The simulator says what is true. The renderer takes it from the snapshot and animates it. No rule lives in the renderer.
 
+## The network of the rack
+
+Code: `src/features/network/sim/cabling.ts` (who hangs where), `uplink.ts` (the upgrades), `traffic.ts` and `uplinkMeter.ts` (how full it is). The switch's numbers are in `rackswitch.ts`.
+
+- A PC has a jack of the router. A server hangs on the switch of its rack with two cables: one for its clients, one for its controller. The switch hangs on the router by its **uplink**. All the traffic of the servers goes through it.
+- **No switch in any rack**: each server needs a jack of the router, and one more for its controller. Each router has four jacks. Who comes too late has no cable, and the link says why. The clients' cables come first, then the controllers'. A rack without a switch uses the switch of the other rack.
+- **The uplink** is one copper cable of 1 Gbit/s. A **second cable** ($250) joins with the first one and takes one more jack of the router. **10 Gbit/s modules** ($4,000) move it to the fast cages. No uplink is faster than the router's port. A switch sells with its upgrades.
+- A full uplink holds the transfers back, so clients wait. The Servers page, the link's name on the Network overlay and the line of the port say so.
+- The switch has one cord, in strip A. Dark, it takes the network of its rack down.
+
+## Sharing the work
+
+The router reads the port of a client and nothing else, so a type of client goes to one machine. The **load balancer** (`balancer.ts`) is a program that shares a type between several machines.
+
+- $6,000, once, from level 14. It runs on one machine that the player picks, beside the jobs: OS 3 or later, 96K of memory free beside the OS, and processor time for each open connection and each megabyte. A move or a removal starts the machine again.
+- Every client of a shared type goes through its machine, in and out. Is that machine off the network, then no client of a shared type comes in.
+- **Fewest open**: the machine with the fewest open connections gets the next client. **In turn**: one after the other, a busy one too.
+- It asks each machine of its groups every 5 seconds. Two missed answers leave a machine out, two good ones take it back. It carries 64 connections at the most.
+- The player makes the groups in the port table: with the program installed the marks are boxes, and two or more in one type share it.
+
+**More machines bring more clients** (`economy/sim/ownMachine.ts`): a type comes once more for each machine that it has beside the first one, up to 8 times. With one or two PCs this is the old rule. A group counts only while its load balancer is on the network.
+
+Measured at level 14 (two strong PCs, servers with one processor, three seeds, 40 minutes at 1x, no campaigns; dollars a minute):
+
+| Beside the two PCs                     | Before this rule | With it |
+| -------------------------------------- | ---------------- | ------- |
+| nothing                                | 1,678            | 1,678   |
+| 1 server, one type                     | 1,902            | 1,902   |
+| 3 servers, one type each               | 2,877            | 2,877   |
+| 3 servers in groups                    | 2,418            | 4,172   |
+| 6 servers in groups                    | 2,181            | 5,282   |
+| 6 servers in groups, two uplink cables |                  | 5,876   |
+| 6 servers in groups, 10 Gbit/s modules |                  | 5,876   |
+
+Before, the clients ran out: the processors of the servers were 1 to 12 % busy, and more servers brought nothing. With the rule each server adds its clients, and at six of them one cable of 1 Gbit/s holds transfers back in 10 % of the ticks. The second cable takes that away. The modules are for faster network cards and drives.
+
+## The controller
+
+Each server has a management controller (`network/sim/controller.ts`), a small computer with a network jack of its own. It runs on the standby power of the supplies: it answers while the server is off, and not when both supplies are dark or its cable leads nowhere. The laptop's **Servers** page (`src/features/business/ui/servers/`) shows what it reads (temperatures, fans, supplies, drives, watts) and has its buttons: on and off, restart, and the light on the front (`rackNet.controllers[].light`).
+
+The same page has the racks as a picture. Gear is bought and moved there, with two clicks or one pull. A server moves only while it is off. The page also shows the power leads of each server and the battery supply (`setFeed`, `setBatteryCircuit`).
+
+In the snapshot all of this is `Snapshot.rackNet` (`rackNetTypes.ts`): `router`, `switches` (with `ports` for the lights of the model), `balancer`, `controllers`. Messages: `setGroup {client, machines}`, `installBalancer`, `removeBalancer`, `setBalancing {how}`, `buyUplink {id, part}`, `remote {act}`.
+
 ## What the shop sells
 
 All prices are placeholders, to be set by a play-through. Data: `RACK_OFFERS` in `machineOffers.ts`, the gear in `GEAR` (`racks.ts`).
@@ -101,7 +145,7 @@ All prices are placeholders, to be set by a play-through. Data: `RACK_OFFERS` in
 | `server2` | $95,000  | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
 
 - A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.
-- Gear: patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.
+- Gear (bought on the laptop's Servers page): patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.
 - Parts: `cpus1` $30,000, `heats1` $3,500, `psus1` 500 W $5,000, `psus2` 1 kW $11,000 (level 15), `fan80s` $300. The server board alone, for a burnt one, is $24,000.
 - Measured with `cpus1`: one processor takes 116 W idle and 217 W at full load (58 C), two take 151 W and 335 W (59 C). 45 W of that is the board's own (`ownW`), and it never rests. With four fans of five the processors stay under their limit (67 C); with two fans they run at 90 % (77 C).
 

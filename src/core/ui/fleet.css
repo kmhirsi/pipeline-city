@@ -416,6 +416,30 @@
     display: none;
   }
 
+  .pt-lb {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pt-host {
+    justify-content: flex-start;
+  }
+
+  /* (the table goes to the side, and the names stay) */
+  .pt-grid {
+    min-width: 42rem;
+  }
+
+  .pt-line {
+    grid-template-columns: 8.5rem repeat(6, minmax(0, 1fr));
+  }
+
+  .pt-line > :first-child {
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    background: #0b0f18;
+  }
+
   .pt-word {
     grid-column: 1 / -1;
   }

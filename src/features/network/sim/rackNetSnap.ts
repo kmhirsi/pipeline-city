@@ -11,7 +11,6 @@ import type * as rackNetTypes from './rackNetTypes';
 import { RACK_SWITCH } from './rackswitch';
 import { cableHop, uplinkHop } from './traffic';
 import { UPLINK_PARTS } from './uplink';
-import type * as uplinkTypes from './uplink';
 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 
@@ -45,7 +44,7 @@ function switchSnap(g: Game, plan: cablingTypes.Cabling, sw: cablingTypes.RackSw
     { down, up, full } = room.uplinks.of(sw.id),
     hops = (['down', 'up'] as const).map((way) => room.traffic?.hops.get(uplinkHop(sw.id, way))),
     gear = site.racks.where(sw.id)?.gear,
-    offer = (part: uplinkTypes.UplinkPart) => ({
+    offer = (part: keyof typeof UPLINK_PARTS) => ({
       price: g.cost(UPLINK_PARTS[part].price),
       block: gear ? g.uplinkBlock(gear, part) : null,
     });

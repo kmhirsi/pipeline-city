@@ -136,9 +136,13 @@ export class Business {
     return ids ? this.machines.filter((g) => ids.includes(g.id)) : [this.serverFor(cls)];
   }
 
-  /** Jobs of this class go to a machine beside the first one, and it is on the network: there is room for more of these clients. */
-  hasOwnMachine(cls: string): boolean {
-    return this.serversFor(cls).some((g) => g !== this.first && g.linkUsable);
+  /** How many machines beside the first one take jobs of this class, and are on the network: there is room for more of these clients. A group counts while its load balancer runs. */
+  ownMachines(cls: string): number {
+    const { groups, machine } = this.room.balancer;
+    if (groups[clientTypeOf(cls)] && this.machine(machine ?? 0)?.linkUsable !== true) {
+      return 0;
+    }
+    return this.serversFor(cls).filter((g) => g !== this.first && g.linkUsable).length;
   }
 
   /** The machine the page shows. */
