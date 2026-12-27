@@ -1,6 +1,5 @@
 // The desk's architect lamp and its light (`setDesk`).
 import { mergeWithin } from '@/core/render/three/merge';
-import { laptopOn } from '../laptop/plan';
 import { lamp } from '../props3d';
 import { LAPTOP_ROOM } from '../roomplan';
 import type { Build } from './types';
@@ -12,7 +11,7 @@ import type { Build } from './types';
 export function deskLamp({ room, R, g, ys, deskTop }: Build): void {
   const lx = g.lamp.x;
   const { head, mouth } = g.lamp,
-    bend = laptopOn() ? LAPTOP_ROOM.elbow : { x: -1300, y: -4350 };
+    bend = LAPTOP_ROOM.elbow;
   room.lamp = lamp({ base: { x: lx, y: ys }, elbow: { x: lx + bend.x, y: ys + bend.y }, head, mouth, z: 2600 });
   mergeWithin(room.lamp.root, { twin: room.envTwin, pbr: true });
   R.add(room.lamp.root);

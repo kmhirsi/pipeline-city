@@ -190,7 +190,8 @@ function sortByHash(meshes: readonly threeTypes.Mesh[], lookup: Lookup): { known
  * A mesh that moved or grew since the bake (the desk and what stands on it, with the board's and the case's tier) has another hash, but its
  * triangles are the same ones in the same order. So a baked mesh not found goes to the first mesh left with its count of corners (both lists
  * are in the tree's order): it keeps its own baked light, a little off, in place of the probe's. Takes those meshes out of `unbaked` and adds
- * their entries' hashes to `found`.
+ * their entries' hashes to `found`. Each keeps its own hash, not the entry's: the next bake's export reads it (`tools/bake/scene.ts`), and with
+ * the old one the game would not find the mesh in the new bake.
  */
 function matchByCorners(entries: readonly BakeMesh[], unbaked: Unbaked[], found: Set<string>): Receiver[] {
   const moved: Receiver[] = [];
@@ -199,8 +200,8 @@ function matchByCorners(entries: readonly BakeMesh[], unbaked: Unbaked[], found:
     if (i === -1) {
       continue;
     }
-    for (const { m, mat } of unbaked.splice(i, 1)) {
-      moved.push({ m, mat, hash: e.hash, e });
+    for (const { m, mat, hash } of unbaked.splice(i, 1)) {
+      moved.push({ m, mat, hash, e });
       found.add(e.hash);
     }
   }

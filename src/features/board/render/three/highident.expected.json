@@ -571,7 +571,7 @@
     "draws": 1,
     "verts": 124,
     "instances": 0,
-    "sum": "119a8fad"
+    "sum": "2f85742f"
   },
   "room/arc lamp": {
     "meshes": 4,
@@ -592,21 +592,21 @@
     "draws": 1,
     "verts": 900,
     "instances": 0,
-    "sum": "8bf959fd"
+    "sum": "681d6add"
   },
   "room/bench slab": {
     "meshes": 1,
     "draws": 1,
     "verts": 900,
     "instances": 0,
-    "sum": "6340e3b3"
+    "sum": "a750cee6"
   },
   "room/bookcase": {
     "meshes": 11,
     "draws": 11,
     "verts": 2552,
     "instances": 358,
-    "sum": "66cbd105"
+    "sum": "1d6a54d1"
   },
   "room/cable holders": {
     "meshes": 1,
@@ -620,7 +620,7 @@
     "draws": 1,
     "verts": 24,
     "instances": 0,
-    "sum": "dc01653c"
+    "sum": "93e6e4a9"
   },
   "room/ceiling light": {
     "meshes": 3,
@@ -662,7 +662,7 @@
     "draws": 1,
     "verts": 900,
     "instances": 0,
-    "sum": "372dbf22"
+    "sum": "c627c2e4"
   },
   "room/desk top": {
     "meshes": 1,
@@ -676,7 +676,7 @@
     "draws": 7,
     "verts": 4648,
     "instances": 0,
-    "sum": "88e3bc78"
+    "sum": "df5d4c24"
   },
   "room/east wall": {
     "meshes": 9,
@@ -690,7 +690,7 @@
     "draws": 3,
     "verts": 1208,
     "instances": 0,
-    "sum": "669ee03d"
+    "sum": "26b65655"
   },
   "room/floor mess": {
     "meshes": 9,
@@ -704,7 +704,7 @@
     "draws": 2,
     "verts": 176,
     "instances": 0,
-    "sum": "3465235a"
+    "sum": "33956afa"
   },
   "room/keyboard": {
     "meshes": 5,
@@ -727,12 +727,19 @@
     "instances": 0,
     "sum": "25f2f891"
   },
-  "room/merged": {
-    "meshes": 64,
-    "draws": 64,
-    "verts": 313320,
+  "room/laptop": {
+    "meshes": 4,
+    "draws": 4,
+    "verts": 28604,
     "instances": 0,
-    "sum": "4caad83d"
+    "sum": "26c1a407"
+  },
+  "room/merged": {
+    "meshes": 61,
+    "draws": 61,
+    "verts": 307848,
+    "instances": 0,
+    "sum": "b7cf3a97"
   },
   "room/monitor": {
     "meshes": 12,
@@ -760,14 +767,14 @@
     "draws": 3,
     "verts": 124,
     "instances": 0,
-    "sum": "ee52e14b"
+    "sum": "d72afec7"
   },
   "room/oak floor": {
     "meshes": 1,
     "draws": 1,
     "verts": 4,
     "instances": 0,
-    "sum": "12fd1a9d"
+    "sum": "0edf1a23"
   },
   "room/picture": {
     "meshes": 1,
@@ -837,6 +844,6 @@
     "draws": 2,
     "verts": 8,
     "instances": 0,
-    "sum": "189ef2b9"
+    "sum": "0f44ec65"
   }
 }
