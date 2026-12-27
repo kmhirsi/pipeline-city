@@ -4,7 +4,7 @@
 
 import { deviceSpec, findDevices, installedSupplies, workingCpus, workingSupplies } from '../../board/sim';
 import { serverAir } from '../../board/sim/serverAir';
-import { AMBIENT_C, CASE_TIERS } from '../../board/sim/specs';
+import { AMBIENT_C, CASE_TIERS, serverDepth } from '../../board/sim/specs';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
 import { cabling, jackFault } from './cabling';
@@ -98,6 +98,8 @@ export function controllerSnap(g: Game, jack: cablingTypes.Jack | undefined): ra
     inletC = g.inletC() ?? AMBIENT_C;
   return {
     machine: g.id,
+    depth: serverDepth(g.board.caseTier),
+    bays: findDevices(g.board, 'storage').map((d) => Number(/\d+$/u.exec(d.slot)?.[0] ?? 0)),
     lost,
     light: g.biz.room.lights.has(g.id),
     sensors:

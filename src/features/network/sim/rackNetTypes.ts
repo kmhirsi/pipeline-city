@@ -80,6 +80,9 @@ export interface SnapSensors {
 
 export interface SnapController {
   machine: number;
+  /** The depth of its chassis, mm, and the drive bays that have a drive in them, from 0. */
+  depth: number;
+  bays: number[];
   /** Why the laptop cannot reach the controller, or null. */
   lost: string | null;
   /** The blue light on the server's front that shows which one it is. */

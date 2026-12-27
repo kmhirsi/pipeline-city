@@ -6,7 +6,7 @@ import { APP_NAMES } from './facts';
 import * as fmt from './format';
 
 export interface HomeTile {
-  app: keyof typeof APP_NAMES;
+  app: Exclude<keyof typeof APP_NAMES, 'servers'>;
   name: string;
   figure: string;
   line: string;

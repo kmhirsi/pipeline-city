@@ -36,4 +36,8 @@ describe('the numbers on the laptop', () => {
     expect(fmt.width(-1)).toStrictEqual({ width: '0.0%' });
     expect(fmt.change(0.3)).toBe('+30%');
   });
+
+  it('data is in megabytes, then in gigabytes', () => {
+    expect([0.2, 640, 2400].map((n) => fmt.megabytes(n))).toStrictEqual(['1 MB', '640 MB', '2.4 GB']);
+  });
 });

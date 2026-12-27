@@ -38,6 +38,9 @@ export const percent = (part: number): string => `${Math.round(part * 100)}%`;
 
 export const minutes = (n: number): string => `${Math.max(1, Math.round(n)).toLocaleString('en-US')} min`;
 
+export const megabytes = (mb: number): string =>
+  mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.max(1, Math.round(mb))} MB`;
+
 /** A width in a bar, from a part of the whole. */
 export const width = (part: number): { width: string } => ({
   width: `${(Math.min(1, Math.max(0, part)) * 100).toFixed(1)}%`,

@@ -1,5 +1,9 @@
 // The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
+import type { Balancing } from '../features/network/sim/balancer';
+import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
+import type { UplinkPart } from '../features/network/sim/uplink';
+import type { GearKind, RackId } from '../worker/game/site/racks';
 import type { ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
@@ -63,6 +67,23 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
 /** The router's port table: this type of client goes to this machine. */
 export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
+/** The same for several machines: they share the clients through the load balancer. */
+export const setGroup = command((client: ClientType, machines: number[]) => ({ type: 'setGroup', client, machines }));
+export const installBalancer = command((machine: number) => ({ type: 'installBalancer', machine }));
+export const removeBalancer = command(() => ({ type: 'removeBalancer' }));
+export const setBalancing = command((how: Balancing) => ({ type: 'setBalancing', how }));
+/** The racks: buy gear and put it in a unit, move gear, sell it, and a faster uplink for a switch. */
+export const rackAdd = command((kind: GearKind, rack: RackId, unit?: number) => ({
+  type: 'rackAdd',
+  kind,
+  rack,
+  unit,
+}));
+export const rackMove = command((id: number, rack: RackId, unit: number) => ({ type: 'rackMove', id, rack, unit }));
+export const rackRemove = command((id: number) => ({ type: 'rackRemove', id }));
+export const buyUplink = command((id: number, part: UplinkPart) => ({ type: 'buyUplink', id, part }));
+/** Asks the management controller of this server to do something, in view or not. */
+export const remote = command((act: RemoteAct, machine: number) => ({ type: 'remote', act, machine }));
 /** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
 export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
 export const promote = command((client: string, budget: number, length: number) => ({
