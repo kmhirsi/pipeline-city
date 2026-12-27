@@ -115,7 +115,7 @@ Until 2026-12-27 the first snapshot of a maxed save built its room and its machi
 - The New game screen builds the new room beside what stands. The game that starts takes that room (`sameBefore` in `world/gameload.ts`), so only its machine is left to build.
 - One step is one task, so each stays short: the board's two drawings (`boardModelSteps`), the router and its cables take a turn each. The first frame of a new picture starts its programs and bakes no drawing (`frameLive.ts`).
 
-Not covered: a first snapshot of the second PC (no save opens there) is built in one go. The numbers: "Measured".
+A second PC is built with them (`makeBoth`), and a game saved there starts at the desk's PC. The numbers: "Measured".
 
 ## The city stays
 
@@ -207,7 +207,21 @@ The menu in the player's room (2026-12-27, the dev server, 1600x900, two runs ea
 | A maxed save, Continue                 | 12.4 to 17.1 s, 8.0 to 9.4 s | 17.4 to 19.5 s, 0.07 s       |
 | A maxed save, New game (1.5 s to pick) | 13.9 to 17.5 s, 1.6 to 2.3 s | 16.5 to 19.9 s, 5.2 s        |
 
-The saved PC is built in the load now, and not after Continue: the load of a full PC is about 3 s longer, and the way into its game 5 s shorter in all. The menu answers 1.2 to 1.8 s after the page's start in both.
+The saved PC was built in that load, so a full PC came about 3 s later. Now the room and the usable menu come first (2026-12-27, the dev server, one run each, all cores busy with other work):
+
+| Stage (start, s)                   | No save | A maxed save |
+| ---------------------------------- | ------- | ------------ |
+| The menu answers, over the still   | 2.0     | 2.5          |
+| Building the world (the city)      | 4.0     | 5.2          |
+| Furnishing the room                | 7.3     | 8.8          |
+| Shading the corners (on workers)   | 9.2     | 9.9          |
+| Assembling the machine (bare case) | 13.9    | 15.1         |
+| Preparing the shaders              | 14.3    | 16.2         |
+| Lighting the room (first draws)    | 19.9    | 20.0         |
+| The live room                      | 22.8    | 22.3         |
+| The saved PC stands, lights on     | -       | about 27     |
+
+The corners take 0.3 s on a quiet PC: here the workers had no free core. The compiled game is not measured with this order yet (`npm run bench:boot`).
 
 Measure the 3D renderer, the game's only view. `npm run shot -- --prod` shoots the same build.
 
