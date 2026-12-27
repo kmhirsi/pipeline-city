@@ -29,6 +29,10 @@ export const STAT_HELP: Record<string, string> = {
   cardmem: 'The memory on the card itself. The work and its data are copied in first, so bigger jobs need more.',
   cells:
     'How many multiply-and-add cells the matrix unit has. More cells means each layer of a network finishes in fewer steps.',
+  memjobs:
+    'How much faster a job that jumps around in memory runs with this module, measured on a pipelined CPU with DDR3. 1x means no help. With faster memory the gain is smaller.',
+  mathjobs:
+    'How much faster a job full of sums with fractions runs with this module, measured on a pipelined CPU. 1x means no help.',
   measure: 'How long the module takes to check each word of memory. Lower is better: a secure job starts sooner.',
   attest: 'How long the module takes to sign a statement about what is running. Lower is better.',
   surcharge:

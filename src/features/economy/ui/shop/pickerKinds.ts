@@ -23,6 +23,7 @@ const SLOT_KIND: Record<string, SoldKind> = {
   'ram-sink': 'ram-sink',
   pcie: 'nic',
   tpm: 'tpm',
+  helper: 'helper',
   radiator: 'radiator',
   fan: 'fan',
 };
@@ -100,6 +101,7 @@ const SPEC_KINDS = new Set<PickerKind>([
   'gpu',
   'npu',
   'tpm',
+  'helper',
   'radiator',
 ]);
 

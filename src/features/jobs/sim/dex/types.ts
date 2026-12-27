@@ -15,6 +15,7 @@ export type TipPart =
   | 'gpu'
   | 'npu'
   | 'tpm'
+  | 'fpu'
   | 'predictor'
   | 'net'
   | 'none';

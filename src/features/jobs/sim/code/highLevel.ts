@@ -3,6 +3,7 @@
 import { ACCEL_HIGH_LEVEL } from './highLevel.accel';
 import { EVERYDAY_HIGH_LEVEL } from './highLevel.everyday';
 import { HPC_HIGH_LEVEL } from './highLevel.hpc';
+import { MATHS_HIGH_LEVEL } from './highLevel.maths';
 import { MEMORY_HIGH_LEVEL } from './highLevel.memory';
 import { NETWORK_HIGH_LEVEL } from './highLevel.network';
 import { TRUST_HIGH_LEVEL } from './highLevel.trust';
@@ -12,6 +13,7 @@ import type { HighLevel } from './types';
 export const HIGH_LEVEL: Record<string, HighLevel> = {
   ...EVERYDAY_HIGH_LEVEL,
   ...MEMORY_HIGH_LEVEL,
+  ...MATHS_HIGH_LEVEL,
   ...NETWORK_HIGH_LEVEL,
   ...TRUST_HIGH_LEVEL,
   ...ACCEL_HIGH_LEVEL,

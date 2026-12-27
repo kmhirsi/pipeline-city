@@ -1,6 +1,7 @@
 // The tooltip and picker descriptions of a device spec (logic.ts).
 
 import { BANDWIDTH_NERD, specs } from './logicDeps';
+import { HELPER_PLAIN, helperBits, helperPlain } from '@/features/helper/ui/helperdesc';
 import type * as regions from './regions';
 
 /** A card's PCIe power in a spec line: slot power only, or its lead count. */
@@ -25,6 +26,7 @@ const PLAIN_KIND: Record<specs.DeviceKind, string> = {
   gpu: 'A graphics card: many small lanes that run the same instructions on different data. Jobs that suit it (batches, filters, fractals) run much faster on it, but the processor has to copy the work over and back, and it draws a lot of power.',
   npu: 'An AI card that multiplies matrices in hardware. Inference jobs run far faster on it than on the processor or even a graphics card.',
   tpm: 'A secure module on the board header that measures and signs what the machine runs. Secure jobs need one; while one runs, memory is a little slower.',
+  helper: HELPER_PLAIN,
   nic: 'A network card for an expansion slot. Plug the ethernet cable into its jack to reach the router: its speed replaces the speed of the board jack. Fast cards run hot.',
 };
 
@@ -89,7 +91,7 @@ export function describeSpec(spec: specs.DeviceSpec): regions.Description {
   ];
   return {
     title: spec.name,
-    plain: PLAIN_KIND[spec.kind],
+    plain: spec.kind === 'helper' ? helperPlain(spec) : PLAIN_KIND[spec.kind],
     nerd: bits.join(' | ') + (spec.kind === 'nic' ? ` | ${BANDWIDTH_NERD}` : ''),
   };
 }
@@ -166,6 +168,9 @@ function cardBits(spec: specs.DeviceSpec): string[] {
       `+${spec.tpm.surcharge} cycles per memory access while protected`,
     );
   }
+  if (spec.kind === 'helper') {
+    bits.push(...helperBits(spec));
+  }
   return bits;
 }
 
@@ -194,6 +199,7 @@ export const SLOT_PLAIN: Record<string, string> = {
   sata: 'drive bay (SATA): drag a drive here',
   m2: 'M.2 slot (fast NVMe drives): drag a drive here',
   usb: 'USB port',
+  helper: 'helper slot beside the processor: drag a cache module or a maths coprocessor here (one or the other)',
   'vrm-sink': 'VRM heatsink slot: bolts onto the voltage regulators (drag a heatsink here)',
   'ram-sink': 'Memory VRM heatsink slot: bolts onto the memory regulator (drag a RAM heatsink here)',
   radiator:

@@ -1,8 +1,10 @@
+/* oxlint-disable import/max-dependencies -- the switchboard: one words file per kind of part */
 // The tooltip description of any hover id: devices, OS, chassis, slots, inventory, keys and regions (logic.ts).
 
 import type { Snapshot } from '../../worker/game/game';
 import { getOsSpec } from '../../features/os/sim';
 import { describeGpuId } from '../../features/gpu/ui/gpudesc';
+import { describeHelperId } from '../../features/helper/ui/helperdesc';
 import { describeTpmId } from '../../features/tpm/ui/tpmdesc';
 import { describeNpuId } from '../../features/npu/ui/npudesc';
 import { INERT_REGIONS, describeNet, specs } from './logicDeps';
@@ -35,7 +37,8 @@ export function describeId(id: string, s?: Snapshot | null): regions.Description
     describeNet(id, s) ??
     describeNpuId(id, s) ??
     describeGpuId(id, s) ??
-    describeTpmId(id, s);
+    describeTpmId(id, s) ??
+    describeHelperId(id, s);
   if (card) {
     return card;
   }

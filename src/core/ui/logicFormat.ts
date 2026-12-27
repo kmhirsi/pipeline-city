@@ -35,6 +35,7 @@ export const KIND_LABEL: Record<specs.DeviceKind | 'board' | 'case' | 'os' | 'ro
   gpu: 'Graphics card',
   npu: 'AI card',
   tpm: 'Secure module',
+  helper: 'Helper module',
   radiator: 'Radiator',
   fan: 'Fan',
 };
