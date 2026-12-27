@@ -110,6 +110,12 @@ describe('the guide of the second PC', () => {
     expect(secondPc.pcServes([machineAccount({ clients: ['web'] })])).toBe(false);
   });
 
+  it('is not there for a server, which can come before the second PC', () => {
+    const machines = [machineAccount(), machineAccount({ id: 2, kind: 'server' })];
+    const s = new Game({ seed: 3, preassembled: true }).snapshot();
+    expect(secondPc.pcGuide(s, { inView: 1, machines }, INITIAL_TUTORIAL)).toBeNull();
+  });
+
   it('keeps every page short enough for the card', () => {
     const lengths = secondPc.GUIDE_TEXTS.flatMap((t) => pagesOf(t)).map((page) => page.length);
     expect(Math.max(...lengths)).toBeLessThanOrEqual(140);
