@@ -1,7 +1,7 @@
 // The machines of the business as the page sees them: the one in view (its full snapshot is `snapshot`, `store.ts`) and the short account of every one.
 // The store writes it with each snapshot, in one batch, so the two always speak of the same machine.
 import { computed, signal } from '@preact/signals';
-import type { MachineSummary, ToSim } from '../worker/protocol';
+import type { MachineSummary, SaveV1, ToSim } from '../worker/protocol';
 import { selected } from './hover';
 import * as simLink from './simLink';
 
@@ -37,6 +37,27 @@ export const nameInView = computed(
 
 /** Shows another machine. The view changes with the snapshot that the sim sends back, so a command never goes to a machine that is not on the screen. */
 export const focusMachine = (machine: number): simLink.Sent => simLink.send({ type: 'focus', machine });
+
+/**
+ * The machine a saved game opens at, when it is not the first PC. The game starts with the first PC in view, whose room the menu shows; the focus goes to this one
+ * as the player comes in, so that the eye goes from the menu straight to it (`world/frameView.ts`, which sets it back to null then).
+ */
+export const opensAt = signal<number | null>(null);
+
+/** The save as the sim starts it: the first PC in view. The machine that was in view waits in `opensAt`. */
+export function atFirst(save: SaveV1 | null): SaveV1 | null {
+  const focus = save?.fleet?.focus ?? FIRST;
+  opensAt.value = focus === FIRST ? null : focus;
+  return save?.fleet && focus !== FIRST ? { ...save, fleet: { ...save.fleet, focus: FIRST } } : save;
+}
+
+/** The player comes into the game: the focus goes to the machine it opens at. */
+export function openView(): void {
+  const id = opensAt.peek();
+  if (id !== null) {
+    focusMachine(id);
+  }
+}
 
 /** Shows the next machine in the order they were bought, and after the last one the first. With one machine it does nothing. */
 export function nextMachine(): void {

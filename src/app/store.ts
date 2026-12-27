@@ -10,6 +10,7 @@ import { requestSave, startSim } from './simRun';
 import type * as simRunTypes from './simRun';
 
 export {
+  arriving,
   behindMenu,
   crash,
   DEFAULT_SPEED,

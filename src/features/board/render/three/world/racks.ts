@@ -207,7 +207,7 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
 }
 
 /** The servers of a rack's list, from the foot up. */
-const serversOf = ({ lists }: Racks, id: RackId): Gear[] =>
+export const serversOf = ({ lists }: Racks, id: RackId): Gear[] =>
   (lists[id] ?? []).filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);
 
 /** The server in view and its snapshot; null: a PC is in view, or its rack does not stand yet. */

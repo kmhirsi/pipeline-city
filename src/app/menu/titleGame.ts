@@ -8,10 +8,19 @@ import { booted } from '../boot';
 import { powerButton } from '../commands';
 import { newRoomAside, titleFirst } from '../firstSnapshot';
 import { behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../gameSignals';
-import { focusMachine, inView, NO_MACHINES } from '../machinesView';
+import { focusMachine, inView, NO_MACHINES, opensAt } from '../machinesView';
 import { autosave, autosaveOffer, loadAutosaveOffer } from '../savedGames';
 import { link, send } from '../simLink';
-import { holdBehindMenu, onceBooted, playOn, requestSave, startBehindMenu, startSim, stopWorker } from '../simRun';
+import {
+  comeIn,
+  holdBehindMenu,
+  onceBooted,
+  playOn,
+  requestSave,
+  startBehindMenu,
+  startSim,
+  stopWorker,
+} from '../simRun';
 import { stillAsked } from './stillTool';
 
 /** The sim's speed while the PC boots behind the menu, and how long that may take (ms). */
@@ -73,6 +82,7 @@ function bootPc(save: SaveV1): void {
 function goOn(): void {
   wanted = false;
   batch(() => {
+    comeIn();
     behindMenu.value = false;
     starting.value = false;
   });
@@ -179,10 +189,6 @@ export function leaveSim(): void {
     return;
   }
   leaving.value = true;
-  // (the menu's picture is the desk's)
-  if (inView.peek() !== NO_MACHINES.inView) {
-    focusMachine(NO_MACHINES.inView);
-  }
   const from = performance.now();
   let left = false;
   const late = setTimeout(() => {
@@ -198,4 +204,11 @@ export function leaveSim(): void {
     // (the HUD has faded first: the camera moves then)
     setTimeout(toMenu, Math.max(0, HUD_FADE_MS - (performance.now() - from)));
   });
+  // (the menu's picture is the desk's. The save, asked for first, keeps the machine in view, and Continue goes back to it)
+  const was = inView.peek(),
+    desk = NO_MACHINES.inView;
+  opensAt.value = was === desk ? null : was;
+  if (was !== desk) {
+    focusMachine(desk);
+  }
 }

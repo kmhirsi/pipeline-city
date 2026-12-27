@@ -56,8 +56,6 @@ export const NIGHT_KEY = 0.03,
 export const REVEAL_MS = 4000;
 /** An anchor smaller than this on screen (px) is not comfortably visible: a plug that small is hard to grab. */
 export const MIN_TARGET_PX = 10;
-/** How long the menu's picture has stood before its still is taken (ms). */
-export const STILL_REST_MS = 1500;
 /** Ids the tutorial and the shop use that stand for another object here (the supply stands for its sockets; the bay for its first free mouth). */
 export const ALIAS: Record<string, string[]> = {
   atx0: ['psu'],

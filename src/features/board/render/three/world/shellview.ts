@@ -5,7 +5,7 @@ import { CASE, CASE_IN, LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
 import { flyTo, flyToCase, flyToRoom } from './flights';
 import { atMachine, seenAt, seenFrom } from './machineview';
 import { spotOf } from './pcs';
-import { serverInView } from './serverview';
+import { openedLate, serverInView } from './serverview';
 import { shellPlays } from './shellmove';
 import type { Box, CaseBox, OrbitView } from './types';
 import { inRoom, overview } from './view';
@@ -47,7 +47,7 @@ export function matchView(v: OrbitView, was: CaseBox, is: CaseBox): OrbitView {
 function swapView(s: Scope): void {
   const { cam, held } = s,
     from = held.swapFrom;
-  if (cam.menu || !from || !held.inGame) {
+  if (cam.menu || !from || !held.inGame || openedLate(s, held.focus)) {
     return;
   }
   if (atMachine(cam.goal, from)) {
@@ -61,6 +61,9 @@ function swapView(s: Scope): void {
 function frameRoom(s: Scope): void {
   const { cam, held } = s,
     was = held.oldCase;
+  if (cam.menu) {
+    return;
+  }
   if (!was || !shellPlays(s)) {
     // (a loaded game with a server in view: the eye is at its rack by now, and the desk's PC comes in behind it)
     if (cam.atOverview || !serverInView()) {

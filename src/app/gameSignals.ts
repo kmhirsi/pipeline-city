@@ -13,6 +13,11 @@ export const lastRunSpeed = signal<Speed>(DEFAULT_SPEED);
 export const crash = signal<CrashReport | null>(null);
 /** A game that the player chose is starting: its first snapshot has not come, or the world still loads. The menu gives way at once, so the click is seen. */
 export const starting = signal(false);
+/**
+ * The eye is on its way from the menu into the game (`world/frameView.ts` says where it is). The HUD fades in when it is `near`. What opens over the game waits
+ * until it is there (null): a level-up, the end card, the tutorial's cards.
+ */
+export const arriving = signal<'far' | 'near' | null>(null);
 /** The player pressed Main menu: the game saves, then the menu comes over its room. */
 export const leaving = signal(false);
 /** "Save now" was pressed and is not written yet. */

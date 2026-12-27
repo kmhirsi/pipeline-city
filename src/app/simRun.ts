@@ -2,9 +2,9 @@
 import { batch } from '@preact/signals';
 import type { FromSim, SaveV1 } from '../worker/protocol';
 import { booted } from './boot';
-import { dropFirst, showWhenBuilt } from './firstSnapshot';
-import { behindMenu, crash, DEFAULT_SPEED, snapshot, speed, starting } from './gameSignals';
-import { machinesView, NO_MACHINES } from './machinesView';
+import { dropFirst, showWhenBuilt, worldHooks } from './firstSnapshot';
+import { arriving, behindMenu, crash, DEFAULT_SPEED, snapshot, speed, starting } from './gameSignals';
+import { atFirst, machinesView, NO_MACHINES, openView } from './machinesView';
 import { lastError, SAY } from './say';
 import { autosave } from './savedGames';
 import { link, send } from './simLink';
@@ -34,13 +34,23 @@ export function stopWorker(): void {
     machinesView.value = NO_MACHINES;
     crash.value = null;
     starting.value = false;
+    arriving.value = null;
     behindMenu.value = false;
     speed.value = DEFAULT_SPEED;
   });
 }
 
+/** The player comes into the game, from the menu or by a save: the eye goes to where the game opens. */
+export function comeIn(): void {
+  arriving.value = worldHooks.prepare ? 'far' : null;
+  openView();
+}
+
 function showSnapshot(m: Extract<FromSim, { type: 'snapshot' }>): void {
   batch(() => {
+    if (!snapshot.peek() && !behindMenu.peek()) {
+      comeIn();
+    }
     machinesView.value = { inView: m.machine, machines: m.machines };
     snapshot.value = m.snapshot;
     // (the saved game behind the menu is not the one the player waits for)
@@ -109,7 +119,7 @@ function restart(save: SaveV1 | null, opts: NewGameOpts): void {
   link.worker = newSimWorker();
   send({
     type: 'init',
-    save,
+    save: atFirst(save),
     seed: (Math.random() * 0x1_00_00_00_00) >>> 0,
     sandbox: Boolean(opts.sandbox),
     preassembled: Boolean(opts.preassembled),

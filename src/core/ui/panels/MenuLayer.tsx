@@ -1,10 +1,10 @@
 import type { VNode } from 'preact';
 import { useLayoutEffect, useState } from 'preact/hooks';
-import { useSignalEffect } from '@preact/signals';
+import { effect, useSignalEffect } from '@preact/signals';
 import { booted } from '@/app/boot';
 import { menuUnder } from '@/app/menu/lamps';
 import { newGameScreen } from '@/app/menu/titleGame';
-import { played } from '@/app/store';
+import { arriving, played } from '@/app/store';
 import { MainMenu } from './MainMenu';
 import { newGameOpen } from './newGameState';
 import { peeking, underScreen } from './underScreen';
@@ -14,17 +14,27 @@ import { peeking, underScreen } from './underScreen';
 
 /** How long the layer stays after the game shows (ms): its fade (menu.css). */
 const STAYS_MS = 700;
-/** The game's HUD comes in when the camera is on its way (ms). */
-const HUD_IN = { delay: 1100, duration: 1000, easing: 'ease', fill: 'backwards' } as const;
+/** The game's HUD comes in when the camera is near (ms). */
+const HUD_IN = { duration: 1000, easing: 'ease', fill: 'backwards' } as const;
 
-/** Fades the HUD in beside the menu. (Not by a CSS animation: it would take the place of the HUD's own, and those would play again after it.) */
-function hudIn(): void {
+/** Fades the HUD in beside the menu, once the eye is near. (Not by a CSS animation: it would take the place of the HUD's own, and those would play again after it.) */
+function hudIn(): (() => void) | null {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
+    return null;
   }
-  for (const el of document.querySelectorAll('#hud > :not(.mainmenu)')) {
-    el.animate([{ opacity: 0 }, {}], HUD_IN);
-  }
+  const fades = [...document.querySelectorAll('#hud > :not(.mainmenu)')].map((el) =>
+    el.animate([{ opacity: 0 }, {}], HUD_IN),
+  );
+  return effect(() => {
+    const far = arriving.value === 'far';
+    for (const f of fades) {
+      if (far) {
+        f.pause();
+      } else if (f.playState === 'paused') {
+        f.play();
+      }
+    }
+  });
 }
 
 /** The menu shows, or has just gone; `back`: it came back from a game, so the camera brings it. */
@@ -32,10 +42,11 @@ function useStays(menu: boolean): { stays: boolean; back: boolean } {
   const [stays, setStays] = useState(menu),
     [back, setBack] = useState(false);
   useLayoutEffect(() => {
+    let fades: ReturnType<typeof hudIn> = null;
     if (menu) {
       setStays(true);
     } else {
-      hudIn();
+      fades = hudIn();
     }
     const t = setTimeout(() => {
       setStays(menu);
@@ -43,6 +54,7 @@ function useStays(menu: boolean): { stays: boolean; back: boolean } {
     }, STAYS_MS);
     return () => {
       clearTimeout(t);
+      fades?.();
     };
   }, [menu]);
   return { stays: menu || stays, back };

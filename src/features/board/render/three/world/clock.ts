@@ -63,8 +63,6 @@ export function newClock(): Clock {
     lamps: 1,
     revealed: false,
     linkedAt: 0,
-    stillDue: true,
-    movedAt: 0,
     onShown: () => box.done?.(),
     shown,
     wasCovered: false,

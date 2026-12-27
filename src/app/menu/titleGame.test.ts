@@ -5,6 +5,7 @@ import { Game } from '@/worker/game/game';
 import type { SaveV1 } from '@/worker/protocol';
 import { booted } from '../boot';
 import { worldHooks } from '../firstSnapshot';
+import { machinesView, opensAt } from '../machinesView';
 import { autosaveOffer, behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, starting } from '../store';
 import { stopWorker } from '../simRun';
 import { continueGame, leaveSim, loadTitle, newGameScreen, startTitle } from './titleGame';
@@ -184,6 +185,34 @@ describe('Continue', () => {
     crash.value = crashReport(null, new Error('stopped'));
     continueGame(save());
     expect(FakeWorker.made).toHaveLength(2);
+  });
+});
+
+const atServer = (): SaveV1 => ({
+  ...save(),
+  fleet: { nextId: 4, firstName: 'PC 1', clientRng: null, ports: {}, focus: 3 },
+});
+/** What the sim was told of the machine in view. */
+const focused = (): unknown[] => worker().sent.filter((m) => m.type === 'focus');
+
+describe('a game that was saved with another machine in view', () => {
+  it('stands behind the menu with its first PC, and opens at that machine', async () => {
+    autosaveOffer.value = atServer();
+    await title();
+    expect(worker().sent[0]).toMatchObject({ type: 'init', save: { fleet: { focus: 1 } } });
+    expect(focused()).toStrictEqual([]);
+    continueGame(atServer());
+    expect(focused()).toStrictEqual([{ type: 'focus', machine: 3 }]);
+  });
+
+  it('is left with that machine in the save, and Continue goes back to it', async () => {
+    await title();
+    continueGame(save());
+    machinesView.value = { inView: 3, machines: [] };
+    leaveSim();
+    const kinds = worker().sent.map((m) => m.type);
+    expect(kinds.lastIndexOf('requestSave')).toBeLessThan(kinds.lastIndexOf('focus'));
+    expect(opensAt.value).toBe(3);
   });
 });
 
