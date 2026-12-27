@@ -56,7 +56,7 @@ function partShowcase(spec: NonNullable<ReturnType<typeof getSpec>>, T: themeTyp
       return cardShowcase(spec, T);
     }
     case 'cpu': {
-      return cpuShowcase(spec, T);
+      return spec.maker === undefined ? cpuShowcase(spec, T) : closed(cpuShowcase(spec, T)); // (a rival maker's lid is its face)
     }
     case 'cooler': {
       return coolerShowcase(spec.visual);

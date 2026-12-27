@@ -63,7 +63,7 @@ export function ChoiceList({ s, items, view, here, shown, setPicked, sides }: Ch
   return (
     <div class="shop-list ch-list">
       {sides}
-      <ChoiceFilters view={view} />
+      <ChoiceFilters view={view} here={here} />
       <div class="ch-scroll">
         {view.groups.map((g) => (
           <Group key={g.id ?? ''} group={g}>

@@ -22,11 +22,14 @@ The code is the source of truth. Each brand is one module in `src/core/render/br
 | relay         | network cards and routers | two chevrons, the second lit           | warm `#ffc27d`    | [relay](relay.md)       |
 | HAKO          | cases                     | a box from its corner, its top lit     | white `#e2eaff`   | [hako](hako.md)         |
 | hikari        | monitors                  | a sun in scan lines, its rim lit       | cyan `#3be3ff`    | [hikari](hikari.md)     |
+| suzume        | small and many: cores     | three sparrows, the first one lit      | white `#e2eaff`   | [suzume](suzume.md)     |
+| KAME          | made to last: towers      | a tortoise shell, its middle gold      | gold `#d4af5f`    | [kame](kame.md)         |
+| HANABI        | fast and hot: cores       | a firework with a copper heart         | copper `#c0793a`  | [hanabi](hanabi.md)     |
 | PIPELINE CITY | the game itself           | a P routed as a trace, a lit via       | violet `#a68bff`  | [pipeline](pipeline.md) |
 
 `MAKER` in `index.ts` maps a part's kind to its brand. Two brands share a neon only where their marks never meet on the board: AXIOM and hikari (the monitor sits outside the case), synapta and PIPELINE CITY (the game's own mark is on screens and signs). The test `brands.test.ts` checks that no two makers on the board share a neon.
 
-The modules `suzume`, `kame` and `hanabi` are proposals: makers over several kinds of part, that no part of the game uses yet ([BRAND_CHOICE](../BRAND_CHOICE.md)).
+`suzume`, `kame` and `hanabi` are makers over several kinds of part. Each has one character, and a part names its maker itself (`maker` in its spec): `MAKER` is only the maker of a part that names none. They light a metal in place of a neon, because all 11 neons of the palette have a maker, and so they never look like a maker of one kind ([BRAND_CHOICE](../BRAND_CHOICE.md)).
 
 ## Rules
 

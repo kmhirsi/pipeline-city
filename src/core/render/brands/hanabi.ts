@@ -1,4 +1,4 @@
-// HANABI, the fastest processors and cards, hot and hungry (docs/BRAND_CHOICE.md: a proposal).
+// HANABI, the fastest processors and cards, hot and hungry (docs/BRAND_CHOICE.md).
 import { TAU, at, circle, fill, poly } from './kit';
 import type * as kitTypes from './kit';
 

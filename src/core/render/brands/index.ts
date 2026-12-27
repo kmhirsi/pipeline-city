@@ -40,7 +40,7 @@ export const BRANDS: Record<kitTypes.BrandId, kitTypes.Brand> = {
   relay,
   hako,
   hikari,
-  // (proposed, on no part of the game yet: docs/BRAND_CHOICE.md)
+  // (makers over several kinds of part, each with one character: docs/BRAND_CHOICE.md)
   suzume,
   kame,
   hanabi,

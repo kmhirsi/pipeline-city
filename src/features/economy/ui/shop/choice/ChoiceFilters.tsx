@@ -76,8 +76,8 @@ export function HiddenLine({ hidden, count }: Pick<ListView, 'hidden' | 'count'>
   );
 }
 
-export function ChoiceFilters({ view }: { view: ListView }): JSX.Element | null {
-  const asks = view.misfits > 0 || state.onlyFits.value;
+export function ChoiceFilters({ view, here }: { view: ListView; here: boolean }): JSX.Element | null {
+  const asks = here && (view.misfits > 0 || state.onlyFits.value);
   if (view.makers.length === 0 && !asks) {
     return null;
   }

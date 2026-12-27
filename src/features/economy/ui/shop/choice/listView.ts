@@ -49,6 +49,7 @@ export function listView(ask: ListAsk): ListView {
     // (the few parts of one maker are all of interest; the long line of the standard one stays short)
     whole = ask.showAll || (ask.maker !== null && mine.length <= FEW),
     list = whole ? [...items] : short.shown,
+    asked = list.filter((x) => ask.maker === null || makerOf(x.specId) === ask.maker),
     works = (x: LadderStep): boolean => !here || x.state === 'installed' || fits(s, x.specId),
     seen = list.filter((x) => !ask.onlyFits || works(x)),
     ids = [...new Set(items.map((x) => makerOf(x.specId)))],
@@ -64,7 +65,7 @@ export function listView(ask: ListAsk): ListView {
       ? groups.toSorted((a, b) => Number(b.short) - Number(a.short))
       : [{ id: null, tiles: seen, short: false }],
     makers: (split ? ids : []).flatMap((id) => (id === null ? [] : [{ id, n: of(id, items).length }])),
-    misfits: tools ? list.filter((x) => x.lock === undefined && !works(x)).length : 0,
+    misfits: tools ? asked.filter((x) => x.lock === undefined && !works(x)).length : 0,
     hidden: short.hidden,
     count: short.count,
     tools,

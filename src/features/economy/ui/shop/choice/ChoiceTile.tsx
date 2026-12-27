@@ -63,7 +63,7 @@ export function ChoiceTile(props: {
       {best && <Tags id={id} best={best} />}
       {bad !== undefined && (
         <span class="ch-no" title={`${bad.label}: ${bad.text}`}>
-          <Icon name="warn" size={10} /> {bad.label}
+          <Icon name="warn" size={10} /> {bad.short ?? bad.label}
         </span>
       )}
       {compare && <CompareButton id={id} />}

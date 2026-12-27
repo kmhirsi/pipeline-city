@@ -1,6 +1,7 @@
 // Numeric stats of each kind of part, for the picker's before/after bars (`statsOf` in pickerStats.ts).
 
 import type { CardSpec, DeviceKind, DeviceSpec } from '@/features/board/sim/specs';
+import { isServerPart } from '@/features/board/sim/catalog';
 import { ECONOMY } from '../../sim/economy';
 import { helperProfile } from '@/features/helper/sim/profile';
 import { halfLoadEfficiency } from '@/core/ui/logicServerDesc';
@@ -102,6 +103,12 @@ const fanStats = (spec: SpecOf<'fan'>): Stat[] => [
   powerStat(spec),
 ];
 
+/** The parts of a server wear out: how long this one lasts beside the usual one. */
+const lifeStats = (spec: DeviceSpec): Stat[] =>
+  isServerPart(spec)
+    ? [{ key: 'life', label: 'Working life', icon: 'clock', value: spec.life ?? 1, unit: 'x', higherIsBetter: true }]
+    : [];
+
 const storageStats = (spec: SpecOf<'storage'>): Stat[] => [
   {
     key: 'size',
@@ -127,6 +134,7 @@ const storageStats = (spec: SpecOf<'storage'>): Stat[] => [
     unit: 'B/s',
     higherIsBetter: true,
   },
+  ...lifeStats(spec),
   powerStat(spec),
 ];
 

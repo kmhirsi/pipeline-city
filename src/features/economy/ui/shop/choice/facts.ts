@@ -86,5 +86,8 @@ export function factOf(specId: string): string | undefined {
   if (spec?.kind === 'cooler') {
     return spec.loop === undefined ? `${spec.coolingPerC} W for each °C` : 'Pump, needs a radiator';
   }
+  if (spec?.kind === 'storage' && spec.life !== undefined) {
+    return `Lasts ${spec.life} times as long`;
+  }
   return spec?.kind === 'gpu' ? `${spec.gpu?.lanes ?? 0} lanes · ${spec.loadW} W` : undefined;
 }

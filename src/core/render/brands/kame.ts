@@ -1,4 +1,4 @@
-// KAME, parts that last: drives, towers, fans and supplies (docs/BRAND_CHOICE.md: a proposal).
+// KAME, parts that last: drives, towers, fans and supplies (docs/BRAND_CHOICE.md).
 import { TAU, at, circle, fill, knock, poly } from './kit';
 import type * as kitTypes from './kit';
 

@@ -13,6 +13,8 @@ export interface FitLine {
   works?: true;
   label: string;
   text: string;
+  /** The words for a tile, where the label alone does not say what is wrong. */
+  short?: string;
 }
 
 type Machine = Pick<Snapshot, 'devices' | 'slots' | 'boardTier' | 'caseTier' | 'os'>;
@@ -53,7 +55,15 @@ function coresLine(s: Machine, spec: Spec): FitLine[] {
     used = coresUsed(cores, s.os?.tier ?? 0);
   return used === cores
     ? []
-    : [{ ok: false, works: true, label: 'Cores at work', text: `${used} of ${cores} with your OS` }];
+    : [
+        {
+          ok: false,
+          works: true,
+          label: 'Cores at work',
+          text: `${used} of ${cores} with your OS`,
+          short: `Uses ${used} of ${cores} cores`,
+        },
+      ];
 }
 
 function supplyLine(s: Machine, parts: Spec[]): FitLine[] {

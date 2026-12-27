@@ -1,4 +1,4 @@
-// SUZUME, frugal processors and cards with many small cores (docs/BRAND_CHOICE.md: a proposal).
+// SUZUME, frugal processors and cards with many small cores (docs/BRAND_CHOICE.md).
 import { fill } from './kit';
 import type * as kitTypes from './kit';
 

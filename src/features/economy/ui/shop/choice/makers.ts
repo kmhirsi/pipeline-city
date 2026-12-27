@@ -7,6 +7,7 @@ type Words = Partial<Record<brands.BrandId, string>>;
 const LINE: Words = {
   axiom: 'The standard line. One for each kind of work.',
   ocula: 'The standard cards. More lanes at each step.',
+  kura: 'The standard drives. The most speed and space.',
   fujin: 'The standard line. The most cooling, with a pump to watch.',
   suzume: 'Small and many. Few watts, but each job takes longer.',
   kame: 'Made to last. Simple, and no more than you need.',
@@ -16,6 +17,7 @@ const LINE: Words = {
 const TAKE: Words = {
   axiom: 'you want one part that does each kind of work well.',
   ocula: 'you want the most lanes, and you have the power for them.',
+  kura: 'you want the quickest drive, or the lowest price.',
   fujin: 'your processor is hot, and the case has a place for the radiator.',
   suzume: 'jobs wait in line, or your power, regulator or cooling is near its limit.',
   kame: 'you do not want to think about it again.',
