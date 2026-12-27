@@ -14,7 +14,7 @@ export interface HelperBlock {
   rect: Rect;
 }
 
-export type HelperLinkKind = 'data' | 'control';
+type HelperLinkKind = 'data' | 'control';
 
 export interface HelperLink {
   id: string;
@@ -119,7 +119,7 @@ export const FPU_PLAN: HelperPlan = planOf(
 // ---- the data chips: 512 lines each, drawn one cell a line ----
 export const DATA_DIE = { w: 1000, h: 500 } as const;
 /** Strips (columns of cells) across a data chip, and the cells of a strip: across and down. */
-export const STRIPS = 8,
+const STRIPS = 8,
   STRIP_COLS = 4;
 
 /** The cell of place `k` (0..) of a chip that holds `n` places, and the row driver, the sense strip and the line register of the chip. */

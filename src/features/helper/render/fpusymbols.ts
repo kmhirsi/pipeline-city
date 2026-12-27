@@ -21,7 +21,7 @@ const SIGN = { add: '+', sub: '-', mul: 'x', div: '/' } as const;
 const NAME = { add: 'ADD', sub: 'SUBTRACT', mul: 'MULTIPLY', div: 'DIVIDE' } as const;
 
 /** A number as the die writes it. */
-export function shown(x: number): string {
+function shown(x: number): string {
   if (Number.isInteger(x) && Math.abs(x) < 1e6) {
     return String(x);
   }

@@ -17,7 +17,7 @@ type Block = planTypes.HelperBlock;
 type Kind = planTypes.HelperBlockKind;
 
 /** A block's symbol: how it is drawn, and what it shows in the state `S`. */
-export interface LiveSymbol<S> {
+interface LiveSymbol<S> {
   color: penTypes.Key;
   draw: (pen: penTypes.Pen) => void;
   live: (a: Rect, s: S) => penTypes.Live;

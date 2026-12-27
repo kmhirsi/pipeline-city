@@ -38,7 +38,7 @@ import { pcbSlab } from './pcbshape3d';
 type Box = Rect;
 
 /** The depths: the board's connector and the plug's shoulder on it, the module's underside and top, the posts' tips. */
-export const HELPER_Z = {
+const HELPER_Z = {
   plug: BOARD_Z + 8,
   mate: BOARD_Z + 60,
   pcb: BOARD_Z + 115,
@@ -53,7 +53,7 @@ const OFF = 2,
   LID = 9;
 
 /** The face the case's view draws the module's dies on: the whole module, just over its chips' tops. */
-export interface HelperFace {
+interface HelperFace {
   r: Box;
   z: number;
 }

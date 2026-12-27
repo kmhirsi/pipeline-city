@@ -15,7 +15,7 @@ const MM = 23;
 export const helperKind = (visual: string): HelperKind => (visual === 'helper-fpu' ? 'fpu' : 'cache');
 
 /** A chip on a module: its body, its feet's tips (`side`: the edge the leg leaves), and the die on its top. */
-export interface HelperChip {
+interface HelperChip {
   body: Rect;
   feet: { at: Pt; side: 'n' | 's' | 'e' | 'w' }[];
   die: Rect;
@@ -195,7 +195,7 @@ const CACHE_NETS: readonly HelperNet[] = [
 const CHIP = R(108, 116, 322, 322);
 const FPU_LEGS = { n: 15, pitch: 19 } as const;
 /** The side of the lid and of the die under it. */
-export const FPU_LID = 236,
+const FPU_LID = 236,
   FPU_DIE = 184;
 
 const centred = (b: Rect, side: number): Rect => R(b.x + (b.w - side) / 2, b.y + (b.h - side) / 2, side, side);
