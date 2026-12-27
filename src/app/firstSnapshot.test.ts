@@ -4,7 +4,12 @@ import { dropFirst, showWhenBuilt, titleBuilt, worldHooks } from './firstSnapsho
 
 type First = Parameters<typeof showWhenBuilt>[0];
 
-const message = (money: number): First => ({ type: 'snapshot', machine: 1, machines: [], snapshot: snap({ money }) });
+const message = (money: number): First => ({
+  type: 'snapshot',
+  machine: 1,
+  machines: [],
+  snapshot: snap({ money }),
+});
 
 /** A 3D world that builds until `built` is called. */
 function world() {

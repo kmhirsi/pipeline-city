@@ -102,7 +102,7 @@ export interface StageSnap {
 export interface PurchaseSnap {
   id: string;
   name: string;
-  kind: DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack';
+  kind: DeviceKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack' | 'room';
   price: number;
   affordable: boolean;
   /** Set if the board would refuse it right now (e.g. PSU too small, no slot). */

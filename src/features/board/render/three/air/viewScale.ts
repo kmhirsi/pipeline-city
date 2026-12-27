@@ -8,7 +8,9 @@ const SPAN_MIN = 30,
 const SCALE_TAU = 1.5;
 
 export class ThermalScale {
-  /** The scale's top, C (its foot is the room's). */
+  /** The scale's foot, C: the room's temperature. */
+  lo = AMBIENT_C;
+  /** Its top. */
   hi = AMBIENT_C + SPAN_MIN;
   /** Whether the top was set at all: the first step goes straight to it. */
   private set = false;
@@ -18,15 +20,16 @@ export class ThermalScale {
     this.set = false;
   }
 
-  /** Move the top toward the hottest of `temps` over `dt` game seconds. */
-  step(temps: ReadonlyMap<string, number>, dt: number): void {
-    let top = AMBIENT_C;
+  /** Put the foot at the room's temperature, and move the top toward the hottest of `temps` over `dt` game seconds. */
+  step(temps: ReadonlyMap<string, number>, dt: number, roomC: number): void {
+    this.lo = roomC;
+    let top = roomC;
     for (const v of temps.values()) {
       if (v > top) {
         top = v;
       }
     }
-    const goal = Math.min(AMBIENT_C + SPAN_MAX, Math.max(AMBIENT_C + SPAN_MIN, top));
+    const goal = Math.min(roomC + SPAN_MAX, Math.max(roomC + SPAN_MIN, top));
     this.hi = this.set ? this.hi + (goal - this.hi) * (1 - Math.exp(-Math.min(dt, 0.2) / SCALE_TAU)) : goal;
     this.set = true;
   }

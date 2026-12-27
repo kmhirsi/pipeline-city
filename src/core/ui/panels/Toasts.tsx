@@ -3,7 +3,7 @@ import { focusMachine } from '@/app/machinesView';
 import { lastError } from '@/app/store';
 import { friendlyError } from '../logic';
 import { Icon } from '../kit/Icons';
-import { dismissToast } from '../state';
+import { dismissToast, roomPowerOpen } from '../state';
 import { playCue } from '@/app/audio/engine';
 import { visibleToasts } from './toastsShown';
 import type { JSX, VNode } from 'preact';
@@ -43,21 +43,39 @@ export function Notice(): VNode | null {
   );
 }
 
-/** The toast speaks of a machine out of view: this shows it. */
-function ShowMachine({ toast, machine }: { toast: string; machine: number }) {
+/** The toast speaks of a machine out of view, or of the power of the room: this shows it. */
+function ShowIt({ toast, show }: { toast: string; show: () => void }) {
   return (
     <button
       type="button"
       class="toast-go"
       data-cue="ui_click"
       onClick={() => {
-        focusMachine(machine);
+        show();
         dismissToast(toast);
       }}
     >
       Show it
     </button>
   );
+}
+
+function wayTo({ machine, room }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
+  if (room === true) {
+    return () => {
+      roomPowerOpen.value = true;
+    };
+  }
+  return machine === undefined
+    ? null
+    : () => {
+        focusMachine(machine);
+      };
+}
+
+function Go({ toast }: { toast: Parameters<typeof wayTo>[0] }): JSX.Element | null {
+  const show = wayTo(toast);
+  return show && <ShowIt toast={toast.id} show={show} />;
 }
 
 /** Hint toasts: one at a time. No new hints are raised while a tutorial card is up (see state.ts). */
@@ -73,7 +91,7 @@ export function Toasts(): JSX.Element | null {
         <div class="card toast" key={t.id} role="status" data-cue="ui_warn">
           <Icon name="warn" size={13} />
           <span>{t.text}</span>
-          {t.machine !== undefined && <ShowMachine toast={t.id} machine={t.machine} />}
+          <Go toast={t} />
           <button
             type="button"
             class="icon"

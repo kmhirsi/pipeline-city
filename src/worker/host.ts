@@ -4,6 +4,7 @@
 import { Game } from './game/game';
 import type { Business } from './game/business';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
+import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
 import type { FromSim, Speed, ToSim } from './protocol';
@@ -136,6 +137,12 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
   rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
+  setBreaker: (g, msg) => refusable(g, 'setBreaker', roomCommands.setBreaker(g.biz, msg.circuit, msg.on)),
+  setFeed: (g, msg) =>
+    refusable(g, 'setFeed', roomCommands.setFeed(g.biz, { machine: g.id, supply: msg.supply, outlet: msg.outlet })),
+  setBatteryCircuit: (g, msg) =>
+    refusable(g, 'setBatteryCircuit', roomCommands.setBatteryCircuit(g.biz, msg.rack, msg.circuit)),
+  setAirCon: (g, msg) => refusable(g, 'setAirCon', roomCommands.setAirCon(g.biz, msg)),
   powerCycle: (g) => {
     g.powerCycle();
     return [viewMessage(g.biz)];

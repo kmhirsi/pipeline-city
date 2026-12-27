@@ -27,6 +27,7 @@ export type IconKey =
 
 const KIND_ICON: Record<string, IconKey> = {
   pc: 'pc',
+  room: 'bolt',
   rack: 'rack',
   cpu: 'cpu',
   os: 'cpu',

@@ -20,10 +20,12 @@ The end of the first version of the game: a room with two PCs and one full rack,
 | Limit                           | Breaker     | Trips over | Continuous (80 %) |
 | ------------------------------- | ----------- | ---------- | ----------------- |
 | The room's circuit (from day 1) | 15 A, 120 V | 1,800 W    | 1,440 W           |
-| The rack's circuit (bought)     | 20 A, 120 V | 2,400 W    | 1,920 W           |
+| The wall circuit (bought)       | 20 A, 120 V | 2,400 W    | 1,920 W           |
+
+Built: [`SITE.md`](../src/features/site/SITE.md). A circuit belongs to a place: the wall circuit has its outlet at the back wall, so the half rack under the desk cannot use it.
 
 - **3,360 W continuous is the end.** No third circuit exists: the building gives no more. The shop says so.
-- A breaker is thermal: it holds 100 % for ever, it trips in some minutes at 130 %, in seconds at 200 %. All that is on its circuit goes dark. The player switches it on again at the panel, after he takes load away.
+- A breaker is thermal: it holds 100 % for ever, it trips in about 3 minutes at 130 %, in under one at 200 %. All that is on its circuit goes dark. The player switches it on again at the panel, after he takes load away.
 - All that the machines draw becomes heat in the room. The air conditioner takes heat out, and it takes its power from the same circuits. So each watt of cooling is a watt that no server gets.
 
 ## The rack's units
@@ -33,7 +35,7 @@ The end of the first version of the game: a room with two PCs and one full rack,
 | Patch panel    | 1     | ends the cables that come from the ladder                                                             |
 | Switch         | 1     | joins the servers to the router; its uplink and its ports have a speed                                |
 | Server         | 2     | one machine (`MachineKind` `server`)                                                                  |
-| Battery supply | 2     | rides through a trip or a cut bill for some minutes                                                   |
+| Battery supply | 2     | rides through a trip or a cut bill for some minutes; one a rack at the most                           |
 | Power strips   | 0     | two, upright at the rear (A and B): one on each circuit, so each server can take one supply from each |
 | Power strip    | 1     | the half rack's one strip, at the rear on the battery supply                                          |
 | Cable bar      | 1     | rings that hold the patch leads between the panel and the switch                                      |
@@ -83,8 +85,8 @@ Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own 
 - Slot types: `socket-s` (server processor), `heatsink-s`, `psu-bay`, `fan-bay`, `drive-bay`. The memory stays `dimm`, a card stays `pcie`.
 - `Business.site`: the state of the room that no machine owns. `site.power` (circuits, breakers, what is on each), `site.climate` (the air's temperature, the air conditioner), `site.racks` (up to two racks, `half` and `full`, each with its gear by unit: `worker/game/site/racks.ts`). Each has its own file, its own optional block in the save and its own part in the snapshot (`SnapSite`). A save without the block loads as a room without a rack.
 - The power cord of a supply is the cable `cord:psu-bay0`, `cord:psu-bay1`. A server has no other power cable: the board feeds its parts.
-- The seams, all in `src/features/board/sim`: `game/serverFeed.ts` `fedBays()` says which bays have power (`site.power` takes out the bays of a dark strip), its `inletC()` gives the air at the server's front (`site.climate`), and `serverAir.ts` `serverAir()` is the one function that turns fans into cooling. `workingCpus(board)` (`boardPower.ts`) is the list of processors that a machine is made of; the engine runs the first one until the two are joined.
-- Messages: `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. The snapshot has `site.racks`, the summary of a server has `rack {id, unit}`.
+- The seams, all in `src/features/board/sim`: `game/serverFeed.ts` `fedBays()` says which bays have power (from `site.power`: strip A or B, a circuit or the battery supply), its `inletC()` gives the room's air (`site.climate`) to every machine, and `serverAir.ts` `serverAir()` is the one function that turns fans into cooling. `workingCpus(board)` (`boardPower.ts`) is the list of processors that a machine is made of; the engine runs the first one until the two are joined.
+- Messages: `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. `setFeed {machine, supply, outlet}`, `setBatteryCircuit {rack, circuit}`. The snapshot has `site.racks`, `site.power` (with `batteries` and `strips`) and `site.climate`, the summary of a server has `rack {id, unit}`.
 - The simulator says what is true. The renderer takes it from the snapshot and animates it. No rule lives in the renderer.
 
 ## What the shop sells
@@ -101,7 +103,7 @@ All prices are placeholders, to be set by a play-through. Data: `RACK_OFFERS` in
 - A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.
 - Gear: patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.
 - Parts: `cpus1` $30,000, `heats1` $3,500, `psus1` 500 W $5,000, `psus2` 1 kW $11,000 (level 15), `fan80s` $300. The server board alone, for a burnt one, is $24,000.
-- Measured with `cpus1`: one processor takes 35 W idle and 200 W at full load (62 C), two take 49 W and 330 W (63 C). With four fans of five the processors stay under their limit (67 C); with two fans they run at 90 % (77 C).
+- Measured with `cpus1`: one processor takes 116 W idle and 217 W at full load (58 C), two take 151 W and 335 W (59 C). 45 W of that is the board's own (`ownW`), and it never rests. With four fans of five the processors stay under their limit (67 C); with two fans they run at 90 % (77 C).
 
 ## Rules for each part
 

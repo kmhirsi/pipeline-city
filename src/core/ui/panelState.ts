@@ -33,6 +33,10 @@ export const closeOs = (): void => {
 export const laptopOpen = signal(false);
 /** The router's port table (`features/network/ui/PortTable.tsx`). */
 export const portsOpen = signal(false);
+/** The room's power and air (`features/site/ui/RoomPower.tsx`): the breaker panel opens it too. */
+export const roomPowerOpen = signal(false);
+/** What is wrong with the room's power now, in a word and a line, or null (`features/site/ui/roomAlerts.ts` writes it). */
+export const roomTrouble = signal<{ tone: 'ok' | 'warn' | 'bad'; word: string; say: string } | null>(null);
 /** The in-game menu (the "…" button in the bar). Esc opens it when nothing else is open (`Hud.tsx`). */
 export const gameMenuOpen = signal(false);
 /** The controls reference: every key and mouse move of the game (`panels/Controls.tsx`; the menu's Help, and the ? key). */

@@ -1646,3 +1646,4 @@ switchview
 fullgear
 outageenergy
 roomways
+aircon
