@@ -42,8 +42,6 @@ export interface DexEntry {
   level?: number;
   /** What it needs from the machine, instead of the class's (default: the class's). The hardware lock. */
   needs?: Need[];
-  /** Pay relative to the class's multiplier (default 1). */
-  payMul?: number;
   /** Relative share among the jobs of its class that have arrived at the player's level (default 1). */
   weight?: number;
   /** What an optional part does for it, as the chip reads (the job runs without it, slower): the card of an accelerator job, with the speed-up measured on the sim's cards. */

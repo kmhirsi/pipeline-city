@@ -44,6 +44,14 @@ const ALL_WORDS = 0b1111;
 
 const isPow2 = (n: number): boolean => Number.isInteger(n) && n > 0 && (n & (n - 1)) === 0;
 
+/** The words of its line that a store of `bytes` bytes at `addr` makes whole (a bit per word). */
+function wordsOf(addr: number, bytes: number): number {
+  if (bytes >= 1 << LINE_SHIFT) {
+    return ALL_WORDS;
+  }
+  return bytes < 4 ? 0 : 1 << ((addr >>> 2) & 3);
+}
+
 export class ModCache {
   readonly lines: number;
   readonly ways: number;
@@ -165,7 +173,7 @@ export class ModCache {
     return { hit, whole: have === ALL_WORDS };
   }
 
-  /** The CPU writes `bytes` bytes at `addr` to RAM and the module listens: a whole word is kept, a byte only changes a word that is already held. */
+  /** The CPU writes `bytes` bytes at `addr` to RAM and the module listens: a whole word or line is kept, a byte only changes a word that is already held. */
   write(addr: number, bytes: number): void {
     const line = addr >>> LINE_SHIFT;
     const at = this.placeOf(line);
@@ -174,7 +182,7 @@ export class ModCache {
     }
     const i = at < 0 ? this.victim(line) : at;
     const held = this.heldAt(line);
-    const evicted = this.put(line, i, bytes < 4 ? 0 : 1 << ((addr >>> 2) & 3));
+    const evicted = this.put(line, i, wordsOf(addr, bytes));
     this.stats.writes++;
     this.note(ModEvent.Write, addr, { i, evicted, held });
   }

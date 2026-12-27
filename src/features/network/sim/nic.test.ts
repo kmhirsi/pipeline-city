@@ -603,8 +603,20 @@ describe('the tiers that run the NIC driver, when things go wrong', { timeout: 3
     },
   );
 
-  it.each(tiers.filter((t) => t.os !== 'os2'))(
-    '$name: a cut cable drops the link: the driver notices it, and the job comes in whole and is sent on the next link',
+  it.each(tiers.filter((t) => t.name === 'OS 3, one core'))(
+    '$name: a cable cut just after the last segment came in: the driver takes the whole job, and its result is sent on the next link',
+    (tier) => {
+      const g = cutWhileReceiving(tier);
+      advanceWhile(g, () => netJobIn(g, JobState.Receiving), { max: 60 });
+      expect(kword(g, 'GOT')).toBe(3);
+      expect(g.kernelJobs().filter((j) => j.net)).toHaveLength(1);
+      expect(g.connectCable('lan').ok).toBe(true);
+      deliver(g);
+    },
+  );
+
+  it.each(tiers.filter((t) => ['OS 3, two cores', 'OS 4, threads'].includes(t.name)))(
+    '$name: a cut cable drops the link in the middle of a job: the driver gives the job up, and it comes in whole on the next link',
     (tier) => {
       const g = cutWhileReceiving(tier);
       advanceWhile(g, () => anyNetJob(g), { max: 60 });

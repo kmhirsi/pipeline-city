@@ -6,6 +6,7 @@ import { demandRate, payout, pickTemplate, reputation as reputationOf, slaFactor
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
+import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
 import * as repCause from './repCause';
 
@@ -25,7 +26,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
   const { cls } = opts;
   const net = opts.net === true;
   const pick = opts.pick === true;
-  const seed = this.machine.prng.nextU32();
+  const seed = this.biz.clientRng.nextU32();
   // A class with several kinds of job sends one the player's level has reached, chosen by the seed (no extra draw: the PRNG stream does not depend on it).
   const c = pick && cls !== undefined && cls !== '' ? levelsSim.jobClass(cls) : undefined;
   const task = c && pickTask(c, this.level, { seed, off: this.sandbox ? this.sandboxKindsOff : undefined });
@@ -50,6 +51,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
     deadline: this.baseTick + this.deadlineTicks(),
     ...(cls !== undefined && cls !== '' ? { cls } : {}),
   });
+  key.deadline += longJobTicks(key);
   src.offer(key);
   this.dexSeen(key);
   return true;
@@ -57,7 +59,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
 
 export function arrivals(this: Game): void {
   const rate = this.demand();
-  const { prng } = this.machine;
+  const prng = this.biz.clientRng;
   // Two draws per tick whatever happens, so the PRNG stream does not depend on state.
   const hit = prng.next() < rate;
   const pick = prng.next();
@@ -96,9 +98,9 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** Key arrivals per tick now: the base rate times the level's demand multiplier times the reputation. */
+/** Key arrivals per tick now: the base rate times the reputation. */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation(), levelsSim.levelDemandMul(this.level));
+  return demandRate(this.cfg, this.reputation());
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
@@ -108,21 +110,28 @@ export function caps(this: Game): levelsSim.Caps {
 
 /** Caps with the network need decided by the caller (`netOk`): admission asks about the link as it is right now. */
 export function capsWith(this: Game, netOk: boolean): levelsSim.Caps {
-  const storage = this.board.devices.filter((d) => d.burnt !== true && deviceSpec(d).kind === 'storage');
-  const tpms = this.board.devices.filter((d) => d.burnt !== true && deviceSpec(d).kind === 'tpm');
-  const tpm = tpms.length > 0;
+  /** The best working part of a kind, by its tier, or `none` without one. */
+  const best = (kind: 'storage' | 'tpm' | 'gpu', none: number): number =>
+    Math.max(
+      none,
+      ...this.board.devices
+        .filter((d) => d.burnt !== true && deviceSpec(d).kind === kind)
+        .map((d) => deviceSpec(d).tier),
+    );
+  const tpmTier = best('tpm', 0);
   return {
     ...levelsSim.NO_CAPS,
     net: netOk,
     netTier: netOk ? this.ispTier : 0,
-    tpm,
-    tpmTier: tpm ? Math.max(...tpms.map((d) => deviceSpec(d).tier)) : 0,
+    tpm: tpmTier > 0,
+    tpmTier,
+    gpuTier: best('gpu', 0),
     ecc: this.eccInstalled(),
     cores: this.cpuLogicalCores(),
     osTier: this.os?.spec.tier ?? 0,
     ramBytes: this.installedRamBytes(),
     ...this.fsCaps(),
-    storageTier: storage.length > 0 ? Math.max(...storage.map((d) => deviceSpec(d).tier)) : -1,
+    storageTier: best('storage', -1),
   };
 }
 
@@ -130,20 +139,33 @@ export function runnable(this: Game, k: Key, have = this.caps()): boolean {
   return levelsSim.needsMet(k.needs, have).ok;
 }
 
-/** The client takes back a job the machine cannot run once its deadline passes: a give-up in the turnaround average. */
+/**
+ * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the one its port leads to. What every machine can do
+ * is read once, for a whole list of keys.
+ */
+function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Key) => boolean } {
+  const can = new Map(g.biz.machines.map((m) => [m, m.caps()]));
+  return {
+    key: (k) => [...can.values()].some((have) => g.runnable(k, have)),
+    offer: (k) => g.runnable(k, can.get(g.biz.serverFor(k.cls))),
+  };
+}
+
+/** The client takes back a job no machine can run once its deadline passes: a give-up in the turnaround average. */
 export function expireKeys(this: Game): void {
   if (!this.progress.poweredOn) {
     return;
   }
-  const have = this.caps();
+  const canRun = runnableHere(this);
   // Retired keys (docs/NETWORK.md "Retired keys") leave silently at their deadline, runnable or not: no penalty, no count.
   for (const k of this.tray.waiting().filter((x) => x.retired && this.baseTick >= x.deadline)) {
     this.tray.take(k.id);
   }
-  for (const k of [...this.tray.waiting(), ...this.offersQ.waiting()]) {
-    if (this.baseTick < k.deadline || this.runnable(k, have)) {
-      continue;
-    }
+  const stuck = [
+    ...this.tray.waiting().filter((k) => this.baseTick >= k.deadline && !canRun.key(k)),
+    ...this.offersQ.waiting().filter((k) => this.baseTick >= k.deadline && !canRun.offer(k)),
+  ];
+  for (const k of stuck) {
     this.tray.take(k.id);
     this.offersQ.take(k.id);
     this.expired++;
@@ -192,15 +214,17 @@ export function reputationReason(this: Game): repCause.RepReason | null {
 
 /** Turnaround that drives reputation: the average, or the oldest waiting key's age if that is worse. */
 export function serviceTurnaround(this: Game): number {
-  // Jobs the machine cannot run are left out: they cost reputation once, when they expire, not also while they wait.
-  const have = this.caps();
+  // Jobs no machine can run are left out: they cost reputation once, when they expire, not also while they wait.
+  const canRun = runnableHere(this);
   // Retired USB keys (docs/NETWORK.md "Retired keys") are left out too: the client went online.
   const waiting = [
-    ...this.tray.waiting().filter((k) => !k.retired && this.runnable(k, have)),
-    ...this.offersQ.waiting().filter((k) => this.runnable(k, have)),
-    ...this.downloads.map((t) => t.key),
-    ...this.rx,
-    ...this.spool.filter((k) => !this.uploads.some((t) => t.key.id === k.id)),
+    ...this.tray.waiting().filter((k) => !k.retired && canRun.key(k)),
+    ...this.offersQ.waiting().filter((k) => canRun.offer(k)),
+    ...this.biz.machines.flatMap((m) => [
+      ...m.downloads.map((t) => t.key),
+      ...m.rx,
+      ...m.spool.filter((k) => !m.uploads.some((t) => t.key.id === k.id)),
+    ]),
   ];
   let oldest: Key | undefined;
   for (const k of waiting) {
@@ -249,7 +273,7 @@ export function slaOf(this: Game, k: Key): number | null {
 export function estimate(this: Game, k: Key): number {
   const full = payout({
     cfg: this.cfg,
-    work: k.work * k.payMul,
+    ticks: jobTicks(k) * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
     levelPay: levelsSim.levelPayMul(this.level),

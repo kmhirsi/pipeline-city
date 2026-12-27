@@ -5,6 +5,7 @@ import { assembleGpu } from '@/features/gpu/sim/isa/asm';
 import { Prng } from '@/core/sim/prng';
 import { GPU_MEM, GPU_REG } from '@/core/sim/memmap';
 import {
+  CHECK_STEP,
   copyWords,
   roundUp16,
   cpuKernel,
@@ -114,14 +115,14 @@ export function gpuJob(
   const expected = outputChecksum(gpuKernelExpected(name, { ...kp, ...frames.at(-1)! }));
   const o = openLine(b, p, { label: `${name} `, digits: 2 });
   const sumAt = p.gpu && fitsCard(p.gpu, len) ? runOnCard(b, p.gpu, work) : runOnCpu(b, work);
-  const sum = b.add(K.arraySum(b.ns('array_sum'), 4), 4 * len);
-  b.emit(`li a0, ${sumAt}`, `li a1, ${len}`, `call ${sum}`);
+  const sum = b.add(K.arraySum(b.ns('array_sum'), 4 * CHECK_STEP), 4 * len);
+  b.emit(`li a0, ${sumAt}`, `li a1, ${len / CHECK_STEP}`, `call ${sum}`);
   return closeLine(o, header, expected);
 }
 
 /**
  * GPU picture job (docs/ACCEL.md "Job classes"): one of the kernels vadd (brightness), saxpy (contrast), blur3, mandel over a 64 x 40 picture, a few frames of
- * it, printing the sum of the last picture. With a card the CPU copies the kernel into card memory, then per frame writes the frame's two parameter words,
+ * it, printing a sum of the last picture (one pixel in `CHECK_STEP`). With a card the CPU copies the kernel into card memory, then per frame writes the frame's two parameter words,
  * launches and polls; without one it runs the same work in a loop on the CPU. Both print the same line (the seed alone picks the answer, never the hardware).
  */
 export const gpuRender: buildTypes.TemplateFn = (rng, p) =>

@@ -1,7 +1,7 @@
 // One frame of the hand (plughand3d.ts): the held plug's phase, then its strands after it.
 import { must } from '@/core/render/must';
 import { exitAt, setPose } from './cablerig3d';
-import { fallStep, fallTime } from './plugfall';
+import { comesDown, fallStep, fallTime, plugTouch } from './plugfall';
 import {
   CONFIRM_S,
   STEP_RATE,
@@ -51,6 +51,7 @@ const pull: Run = (h, l, step) => {
   }
   // the loose cable the sim's answer builds (hidden while held) takes the strands as they are, so nothing hangs again
   h.host.machine()?.rest.set(l.rig.id, restOf(l));
+  plugTouch(l, 'out');
   sendUnplug(h.host, l.rig.id);
   enter(l, 'held');
   hold(h, l, step);
@@ -61,6 +62,7 @@ const reseat: Run = (_, l) => {
   const u = Math.min(1, l.t / RESEAT_S);
   slide(l, { out: reseatOffset(l.from, u) });
   if (u >= 1) {
+    plugTouch(l, 'in');
     blendTo(l, homeStrands(l));
   }
   return true;
@@ -74,6 +76,10 @@ const held: Run = (h, l, step) => {
 const insert: Run = (h, l, step) => {
   const dur = insertTime(l.rig.engage);
   slide(l, { out: insertOffset(l.t, dur, l.rig.engage), left: Math.max(0, 1 - l.t / dur), dt: step.dt });
+  // (home: the click's nudge starts here, and the sim hears of it when that is over)
+  if (l.t >= dur && l.t - step.dt < dur) {
+    plugTouch(l, 'in');
+  }
   if (l.t >= dur + CLICK_S) {
     sendPlug(h.host, l.rig.id, l.port);
     enter(l, 'wait');
@@ -87,6 +93,7 @@ const wait: Run = (h, l) => {
     h.host.machine()?.rest.delete(l.rig.id);
     blendTo(l, homeStrands(l));
   } else if (l.t > CONFIRM_S) {
+    plugTouch(l, 'out');
     enter(l, 'eject');
   }
   return true;
@@ -101,8 +108,11 @@ const eject: Run = (_, l) => {
   return true;
 };
 
-const falling: Run = (h, l) => {
-  if (!fallStep(l, h.auto)) {
+const falling: Run = (h, l, { dt }) => {
+  const was = l.pose.at,
+    over = fallStep(l, h.auto);
+  comesDown(l, was, { dt, over });
+  if (!over) {
     return false;
   }
   // the built cable lies just as the held one does, loose: hand over at once (a cable left as it was built stood seated for a frame)

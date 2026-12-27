@@ -15,15 +15,11 @@ function payMulOf(opts: {
   scale: number;
   own: boolean;
   clsPayMul: number | undefined;
-  taskPayMul: number | undefined;
 }): number {
   if (opts.mix) {
     return payMulFor(opts.cfg, opts.template, opts.scale);
   }
-  if (opts.own && opts.clsPayMul !== undefined) {
-    return opts.clsPayMul * (opts.taskPayMul ?? 1);
-  }
-  return 1;
+  return opts.own ? (opts.clsPayMul ?? 1) : 1;
 }
 
 function isOwnJob(opts: {
@@ -57,7 +53,6 @@ function rebuiltParts(this: Game, r: SavedKey) {
     scale: r.scale,
     own: isOwnJob({ cls, task, template: r.template, scale: r.scale }),
     clsPayMul: cls?.payMul,
-    taskPayMul: task?.payMul,
   });
   const parsed = /^# (?:\S*\.)?(?<kind>\w+) request/u.exec(program.asm)?.[1] ?? 'cli';
   return { program, clsId, cls, task, payMul, parsed };
@@ -65,7 +60,7 @@ function rebuiltParts(this: Game, r: SavedKey) {
 
 export function rebuild(this: Game, r: SavedKey): Key {
   const { program, clsId, cls, task, payMul, parsed } = rebuiltParts.call(this, r);
-  // `work` (a reference run of the whole program, up to 3M steps, 25-100 ms for a gpu job) is worked out on first read. A key nobody prices or pays never costs it.
+  // `work` (a reference run of the whole program, up to 3M steps, 25-100 ms for a gpu job) is worked out on first read: only the sandbox's bench asks for it.
   let work: number | undefined;
   return {
     id: r.id,

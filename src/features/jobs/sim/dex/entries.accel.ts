@@ -9,8 +9,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.vadd',
     level: 10,
-    scale: 4,
-    boost: 'GPU: about 5x faster',
     blurb:
       'Brighten or darken a 64 x 40 picture by adding a number to every pixel, over several frames (the display plays them as they are drawn): the same simple step on every lane.',
     stresses: ['a GPU (lanes)', 'CPU copy speed'],
@@ -23,13 +21,13 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       },
       {
         part: 'gpu',
-        short: 'No card, slow path',
-        text: 'Without a card the CPU does the 2,560 pixels of every frame one after another, for the same pay: a card is how you stop losing time on these.',
+        short: 'Card is a must',
+        text: 'The CPU would do the 2,560 pixels of every frame one after another, so a machine without a card refuses it.',
       },
       {
         part: 'gpu',
         short: 'Card memory',
-        text: 'The picture is 10 KB: every card holds it, but a card with less than that would fall back to the CPU.',
+        text: 'The picture is 10 KB: every card holds it, so the size of its memory changes nothing here.',
       },
     ],
   },
@@ -39,8 +37,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.saxpy',
     level: 10,
-    scale: 4,
-    boost: 'GPU: about 5x faster',
     blurb:
       'Stretch the picture away from mid-grey: subtract the middle, multiply by a gain, add it back and clamp, with the gain growing from frame to frame.',
     stresses: ['a GPU (lanes)', 'the multiplier'],
@@ -53,8 +49,8 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       },
       {
         part: 'gpu',
-        short: 'No card, slow path',
-        text: 'Without a card the same work runs on the CPU, slower, for the same pay.',
+        short: 'Card is a must',
+        text: 'The same work on the CPU takes many times longer, so a machine without a card refuses it.',
       },
       {
         part: 'clock',
@@ -69,8 +65,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.thresh',
     level: 11,
-    scale: 4,
-    boost: 'GPU: about 4x faster',
     blurb:
       'A computer-vision step: turn each pixel white if it is brighter than a level and black if not, and raise the level frame by frame so the mask shrinks to the brightest shapes. An if and an else on every pixel.',
     stresses: ['a GPU (lanes)', 'branches'],
@@ -83,8 +77,8 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       },
       {
         part: 'gpu',
-        short: 'No card, slow path',
-        text: 'Without a card the CPU tests the pixels one after another, for the same pay.',
+        short: 'Card is a must',
+        text: 'The CPU would test the pixels one after another, so a machine without a card refuses it.',
       },
       {
         part: 'clock',
@@ -99,8 +93,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.blur3',
     level: 11,
-    scale: 4,
-    boost: 'GPU: about 8x faster',
     blurb:
       'Soften the picture: every pixel becomes the average of the pixels a few steps either side of it, and the blur widens frame by frame. Three shaded reads and a multiply for each one.',
     stresses: ['a GPU (lanes)', 'card memory banks'],
@@ -113,8 +105,8 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       },
       {
         part: 'gpu',
-        short: 'Heavy on the CPU',
-        text: 'Each pixel takes three evaluations of the scene, so without a card this is the slowest of the picture jobs on the CPU.',
+        short: 'Heavy on the card',
+        text: 'Each pixel takes three evaluations of the scene, so this is one of the longest picture jobs: a better card shows here first.',
       },
       {
         part: 'bank',
@@ -129,8 +121,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.poly',
     level: 12,
-    scale: 4,
-    boost: 'GPU: about 5x faster',
     blurb:
       'Bend the brightness of the picture along a curve: blend each pixel with its own square, darkening the midtones more and more over the frames.',
     stresses: ['a GPU (lanes)', 'the multiplier'],
@@ -143,8 +133,8 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       },
       {
         part: 'gpu',
-        short: 'No card, slow path',
-        text: 'Without a card the same work runs on the CPU, slower, for the same pay.',
+        short: 'Card is a must',
+        text: 'The same work on the CPU takes many times longer, so a machine without a card refuses it.',
       },
       {
         part: 'clock',
@@ -159,8 +149,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.mandel',
     level: 13,
-    scale: 4,
-    boost: 'GPU: about 15x faster',
     blurb:
       "Colour each point of the plane by how long it takes to escape, and let the iteration budget grow frame by frame so the set's edge fills in: some points leave at once and some never do, so lanes finish at very different times.",
     stresses: ['a GPU (lanes)', 'divergence'],
@@ -169,7 +157,7 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       {
         part: 'gpu',
         short: 'Card is a must',
-        text: 'Without a card this runs the whole loop on the CPU, many times slower: the clients will take it back long before it is done.',
+        text: 'The whole loop on the CPU would take many times longer than any client waits, so a machine without a card refuses it.',
       },
       {
         part: 'gpu',
@@ -189,8 +177,6 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
     cls: 'gpu',
     template: 'gpu.sphere',
     level: 14,
-    scale: 4,
-    boost: 'GPU: about 7x faster',
     blurb:
       'Shade two rows of four checkered balls, one point at a time, and spin them over several frames (the display plays them as they are drawn): where each point sits on a ball decides how bright it is and which square it lands on. Every job has the balls turned a different way.',
     stresses: ['a GPU (lanes)', 'the multiplier'],
@@ -204,7 +190,7 @@ export const ACCEL_ENTRIES: readonly DexEntry[] = [
       {
         part: 'gpu',
         short: 'Card is a must',
-        text: 'Without a card the CPU shades the points one after another, many times slower, for the same pay.',
+        text: 'The CPU would shade the points one after another, many times slower, so a machine without a card refuses it.',
       },
       {
         part: 'clock',

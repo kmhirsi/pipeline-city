@@ -17,7 +17,7 @@ export const whileSwapQueued =
   (s) =>
     s.pendingSwaps.length > 0 ? ['monitor'] : targets(s);
 
-/** Nothing is lit while the player cannot pay for the thing the step asks them to buy: the grey line says how much is missing. */
+/** Nothing is lit while the player cannot pay for the thing the step asks them to buy: the grey line (`stepProblem.ts`) says how much is missing. */
 export const whenAffordable =
   (id: string | ((s: Snapshot) => string | null), targets: Targets): Targets =>
   (s) => {
@@ -25,8 +25,6 @@ export const whenAffordable =
     const p = sid === null ? undefined : s.purchases.find((x) => x.id === sid);
     return p && !p.affordable ? [] : targets(s);
   };
-
-export const BROKE = ' Short on cash? Keep delivering jobs: the tile glows once you can afford it.';
 
 /**
  * Plugging a key: light the heap's next key (`nextKey`: the one a click on the heap takes) until the player takes hold of it (a click plugs
@@ -58,4 +56,22 @@ export const swapTargets = (items: Snapshot['inventory']): string[] =>
 export const levelMeter = (s: Snapshot): { pct: number; label: string } => {
   const m = levelBar(s);
   return { pct: m.pct, label: m.label };
+};
+
+/** How many of the next level's unlocks the goal line names. */
+const GOAL_NAMES = 3;
+
+/** What to aim for now: the next level, how many more clients it takes and what it opens. The numbers are those of the HUD's bar (`levelBar`). */
+export const nextGoal = (s: Snapshot): string => {
+  const { level, next, clientBase, upcoming } = s.level;
+  const row = upcoming[level];
+  if (next === null || !row) {
+    return 'You are at the top level: every part is open to you.';
+  }
+  const left = Math.max(1, Math.ceil(next - clientBase - 1e-9));
+  const names = row.unlocks.filter((u) => !u.planned).map((u) => u.name.replace(/ \(.*$/u, ''));
+  const rest = names.length - GOAL_NAMES;
+  const more = rest > 0 ? ` and ${rest} more` : '';
+  const opens = names.length > 0 ? ` It opens ${names.slice(0, GOAL_NAMES).join(', ')}${more}.` : '';
+  return `Next goal: Level ${row.level}, ${row.name}. ${left} more ${left === 1 ? 'client' : 'clients'} to go.${opens}`;
 };

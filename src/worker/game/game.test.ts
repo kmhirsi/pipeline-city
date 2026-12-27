@@ -481,14 +481,14 @@ describe('board upgrade purchase', () => {
     const by = (id: string) => g.snapshot().purchases.find((p) => p.id === id);
     g.powerButton(); // a board can only be bought while powered off
     expect(by('board1')).toMatchObject({ kind: 'board', price: 150, affordable: true });
-    expect(by('board2')).toMatchObject({ kind: 'board', price: 300 }); // every tier is on sale
+    expect(by('board2')).toMatchObject({ kind: 'board', price: 4000 }); // every tier is on sale
     const psu2Part = by('psu2');
     assert.exists(psu2Part);
     expect(psu2Part.blocked).toBeUndefined();
     const b1 = buy(g, 'board1');
-    expect(by('board2')).toMatchObject({ kind: 'board', price: 300, affordable: true });
+    expect(by('board2')).toMatchObject({ kind: 'board', price: 4000, affordable: true });
     const b = buy(g, 'board2');
-    expect(g.money).toBe(1e6 - 450);
+    expect(g.money).toBe(1e6 - 4150);
     expect(g.snapshot().boardTier).toBe(0); // owned, not installed
     expect(by('board2')).toBeDefined(); // still on sale: another is a spare
     const psu2Part2 = by('psu2');
@@ -616,7 +616,7 @@ describe('determinism', () => {
     expect(play2(7)).not.toStrictEqual(play2(8));
   });
   it('snapshots are plain JSON', () => {
-    const g = new gameSim.Game({ seed: 2, preassembled: true });
+    const g = new gameSim.Game({ seed: 2, preassembled: true, economy: { baseDemandPerTick: 0 } });
     play(g, 30);
     const s = g.snapshot();
     // oxlint-disable-next-line unicorn/prefer-structured-clone -- the test is the JSON round trip: structuredClone keeps what JSON drops

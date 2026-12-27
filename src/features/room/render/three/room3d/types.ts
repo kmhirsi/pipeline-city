@@ -42,6 +42,7 @@ export type { OutsideView } from '../outside/view';
 export type { Shot } from '../outside/viewtypes';
 export type { IspWall } from '@/features/board/render/three/studiowall/isp';
 export type { Cup, Lamp, Monitor, Screen } from '../props3d';
+export type { Laptop } from '../laptop/laptop';
 export type { OakMaps } from '../furniture/oak';
 export type { Program } from '@/core/render/three/compile';
 export type { DeskBase } from './desk';

@@ -334,17 +334,16 @@ describe('the front-panel leads', () => {
     expect(fake.held.flat()).toStrictEqual(expect.arrayContaining(LEADS));
   });
 
-  it('play the cable connect cue when the hand pushes a front-panel lead in, and the disconnect cue when it pulls one out', () => {
+  it('go out and in with the hand, and the stage plays no cue of its own (the hand is heard: plugframe.ts)', () => {
     const { s, fake } = stage(),
       t = hid(s);
     vi.mocked(playCue).mockClear();
     // (the hand's own callbacks, as a plug in or out calls them: a lead out of its header, then back into it)
     must(fake.host).disconnect('panel:USB_3');
     expect(t.panelOut.has('panel:USB_3')).toBe(true);
-    expect(vi.mocked(playCue).mock.calls).toStrictEqual([['cable_disconnect']]);
     must(fake.host).connect('panel:USB_3', 'USB');
     expect(t.panelOut.has('panel:USB_3')).toBe(false);
-    expect(vi.mocked(playCue).mock.calls).toStrictEqual([['cable_disconnect'], ['cable_connect']]);
+    expect(vi.mocked(playCue)).not.toHaveBeenCalled();
   });
 
   it('are in their headers again after a job whatever the hand did (a refused or a cancelled run shows nothing out)', async () => {

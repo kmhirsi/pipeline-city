@@ -4,6 +4,7 @@ import { hover } from '@/app/hover';
 import { attachPad } from '@/core/render/three/paddom';
 import type { Drag3D } from '../drag3d';
 import { gestures } from './gestures';
+import { overLaptopScreen } from './laptop';
 import { idAt } from './pointer';
 import { fitted } from './press';
 import type { Scope } from './world';
@@ -17,7 +18,8 @@ export function openPointers(s: Scope, lift: Drag3D): ReturnType<typeof attachPa
       return;
     }
     const id = idAt(s, e, { raw: false, grab: true });
-    const on = id !== null && id !== '';
+    // (at the laptop's screen its outline and its name would only lie over the picture)
+    const on = id !== null && id !== '' && !overLaptopScreen(s, id);
     hover.value = on ? { id, x: e.clientX, y: e.clientY } : null;
     let cursor = '';
     if (on) {

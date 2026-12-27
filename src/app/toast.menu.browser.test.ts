@@ -82,7 +82,7 @@ async function intoGame(page: Page): Promise<void> {
   await page.waitForTimeout(1500);
   await clickIfThere(page.locator('button', { hasText: /^Skip$/u }));
   await page
-    .waitForFunction(() => !document.querySelector('.modal-back.dlg-back'), null, { timeout: harness.STEP_MS })
+    .waitForFunction(() => !document.querySelector('.held'), null, { timeout: harness.STEP_MS })
     .catch(() => {
       /* no-op */
     });

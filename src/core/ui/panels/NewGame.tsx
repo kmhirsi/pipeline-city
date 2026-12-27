@@ -1,5 +1,6 @@
 /* oxlint-disable import/max-dependencies -- the screen uses the kit, the menu keys and the save facts, each in its own module */
 import type { VNode } from 'preact';
+import { batch } from '@preact/signals';
 import { useRef, useState, useEffect } from 'preact/hooks';
 import { autosaveOffer, snapshot, startNewGame } from '@/app/store';
 import { gameMenuOpen, resetTutorial } from '../state';
@@ -49,12 +50,14 @@ interface Root {
 const focusValue = (root: Root, g: number, i: number) =>
   root.current?.querySelector<HTMLElement>(`[data-group="${g}"][data-i="${i}"]`)?.focus();
 
-// Back and Esc return to the opener: in game, that is the Game menu (Hud.tsx), which shows again.
+// Back and Esc return to the opener: in game, that is the Game menu (Hud.tsx), which shows again (batch: the clock stays held).
 function close() {
-  newGameOpen.value = false;
-  if (snapshot.value !== null) {
-    gameMenuOpen.value = true;
-  }
+  batch(() => {
+    newGameOpen.value = false;
+    if (snapshot.value !== null) {
+      gameMenuOpen.value = true;
+    }
+  });
 }
 
 function start({ mode, tutorialOn, assembled }: Choices) {

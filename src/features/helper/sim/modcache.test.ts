@@ -23,6 +23,12 @@ describe('the cache module', () => {
     expect(d.load(0x1_00).hit).toBe(false);
   });
 
+  it('keeps the whole line when the CPU fills 16 bytes at once', () => {
+    const c = cache();
+    c.write(0x1_00, 16);
+    expect(c.load(0x1_0c)).toStrictEqual({ hit: true, whole: true });
+  });
+
   it('a byte written to a line it does not hold changes nothing', () => {
     const c = cache();
     c.write(0x1_04, 1);

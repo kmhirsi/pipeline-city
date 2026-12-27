@@ -13,6 +13,8 @@ import type * as specsTypes from './specs';
 import type { ThermalModel } from './thermal';
 
 const CLOCK_SCALE = 100;
+/** Cycles a graphics card or an NPU runs per clock unit and base tick (a CPU runs 36, `cpuCyclesPerClock`): with fewer, one picture holds the PC for minutes. */
+const CARD_CYCLES = 12;
 
 /** Clock in ticks per base tick -> integer Rate (resolution 0.01). */
 export function clockToRate(clock: number): Rate {
@@ -85,7 +87,7 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
       continue;
     }
     const d = working(board, 'npu').find((x) => x.slot === `pcie${k}`);
-    machine.clock.setRate(port, clockToRate(d ? clockOf(d, thermal) : 0));
+    machine.clock.setRate(port, clockToRate(d ? clockOf(d, thermal) * CARD_CYCLES : 0));
   }
   // The TPM runs on one fixed slow clock while a module is installed (no overclock).
   if (machine.clock.hasDomain('tpm')) {
@@ -103,7 +105,7 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
       continue;
     }
     const d = working(board, 'gpu').find((x) => x.slot === slot);
-    machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) : 0));
+    machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) * CARD_CYCLES : 0));
   }
 }
 

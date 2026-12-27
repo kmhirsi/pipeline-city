@@ -5,7 +5,7 @@ import { MMU_BASE, MMU_SIZE } from '@/core/sim/memmap';
 import type { Lane } from './ooolane';
 import { OooSquash } from './ooosquash';
 import { countUp, Os } from './ooostate';
-import { F, OP_ECALL, OP_SW } from './ops';
+import { F, OP_ECALL } from './ops';
 import { CommitStall, Counter, OooPart, StageCode } from './view';
 
 export abstract class OooCommit extends OooSquash {
@@ -131,13 +131,7 @@ export abstract class OooCommit extends OooSquash {
 
   private commitStore(s: number): boolean {
     const addr = this.pool.addr[s] ?? 0;
-    const value = this.pool.b[s] ?? 0;
-    if (this.pool.op[s] === OP_SW) {
-      this.bus.store32(addr, value);
-    } else {
-      this.bus.store8(addr, value);
-    }
-    this.logStore(addr, value, this.pool.op[s] === OP_SW ? 4 : 1);
+    this.writeStore(this.pool.op[s] ?? 0, addr, this.pool.b[s] ?? 0);
     return (addr - MMU_BASE) >>> 0 < MMU_SIZE;
   }
 

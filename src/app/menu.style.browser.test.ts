@@ -83,7 +83,7 @@ async function intoGame(page: Page): Promise<void> {
     await skip.first().click();
   }
   await page
-    .waitForFunction(() => !document.querySelector('.modal-back.dlg-back'), null, {
+    .waitForFunction(() => !document.querySelector('.held'), null, {
       timeout: harness.STEP_MS,
     })
     .catch(() => {

@@ -74,7 +74,7 @@ describe('selling spares', () => {
   it('works through the host message', () => {
     const g = rich();
     const invId = bought(g.purchase('ram1'));
-    const out = handleMessage({ ...newHost(), game: g }, { type: 'sell', invId });
+    const out = handleMessage(Object.assign(newHost(), { game: g }), { type: 'sell', invId });
     expect(out.some((m) => m.type === 'error')).toBe(false);
     expect(g.snapshot().inventory.some((i) => i.id === invId)).toBe(false);
   });

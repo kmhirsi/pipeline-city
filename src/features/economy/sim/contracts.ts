@@ -107,6 +107,8 @@ interface PendingRead {
 /** An accepted contract: its data is in the ledger file `fileId` on drive `deviceId`. */
 export interface Contract extends ContractTerms {
   id: number;
+  /** The machine the drive is in (a device id is unique only on its board); absent means the first one. */
+  machine?: number;
   deviceId: string;
   /** The drive's name, kept for the log. */
   drive: string;

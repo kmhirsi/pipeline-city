@@ -104,10 +104,10 @@ def sfx_reel():
     r.loop("amb_room_city_loop", 0, D); r.loop("amb_machine_hum_loop", 5.9, D)
     r.pad(0, 22.0, 41, -2, "F Lydian, level 1"); r.pad(22.0, D, 36, -2, "C Lydian, level 2")
     S = [(0.30, "ui_click_1", None, "click dock 'Inventory 1'"), (0.55, "ui_panel_open", None, "inventory panel opens"),
-         (1.40, "ui_pickup", None, "drag a CPU from the shelf"), (2.00, "install", F, "note 'install': CPU installed in cpu0"),
-         (3.00, "install", F, "note 'install': RAM installed in dimm1"), (3.90, "cable_connect", F, "note 'cable': 24-pin cable connected"),
-         (4.90, "cable_connect", F, "note 'cable': Ethernet cable connected to the board jack"), (5.80, "power_on", F, "note 'power': powered on"),
-         (7.00, "post_boot", F, "Phase 'posting'"), (8.30, "boot_ready", F, "Phase 'idle-os'"), (9.20, "key_plug", F, "note 'key': key 3 plugged in"),
+         (1.40, "ui_pickup__1", None, "drag a CPU from the shelf"), (2.00, "cpu_set__2", None, "contact: the CPU is in its socket"),
+         (3.00, "slot_in__2", None, "contact: a RAM stick is home in dimm1"), (3.90, "plug_power_in__1", None, "contact: the 24-pin plug is home"),
+         (4.90, "plug_lan_in__1", None, "contact: the network plug is in its jack"), (5.80, "power_on__2", None, "note 'power': powered on"),
+         (7.00, "post_boot", F, "Phase 'posting'"), (8.30, "boot_ready", F, "Phase 'idle-os'"), (9.20, "key_plug__1", None, "contact: key 3 is in the port"),
          (10.0, "net_link_up", F, "net.state -> 'link-up'"), (11.3, "job_fulfilled", F, "note 'job': key 3 holds its result"),
          (12.2, "payout", F, "note 'payout': key 3 returned: $40"), (13.6, "purchase", F, "note 'purchase': bought fan"),
          (14.4, "swap_queued", F, "note 'install': ... will be swapped in as soon as the job is done"),
@@ -115,7 +115,7 @@ def sfx_reel():
          (18.3, "client_drop", F, "note 'drop': tray full: a client gave up"), (19.2, "fault_crash", F, "note 'fault': thermal error: the machine crashed and rebooted"),
          (20.6, "post_boot", F, "Phase 'posting' (reboot)"), (22.0, "level_up", None, "note 'level': Level 2 (key F -> C Lydian on the bar)"),
          (24.2, "payout", Cc, "note 'payout' in the new key"), (25.4, "pause", None, "speed -> 0 (Space)"), (27.0, "resume", None, "speed 0 -> 4 (resume 1x)"),
-         (27.8, "speed_up", None, "speed 4 -> 8 (2x)"), (28.5, "cable_connect", Cc, "note 'cable': video cable connected (new key)")]
+         (27.8, "speed_up", None, "speed 4 -> 8 (2x)"), (28.5, "plug_video_in__1", None, "contact: the video plug is home")]
     for t, id, k, code in S:
         if id == "level_up":
             x = load("assets/sfx/level_up__C.ogg"); r.put("sfx", t, x, "assets/sfx/level_up__C.ogg", code, TOK["ducking"]["cueDuckDb"]["milestone"])

@@ -6,6 +6,7 @@ export const EXPECTED = [
   'ram',
   'psu',
   'cables',
+  'caseFans',
   'plugKey',
   'watch',
   'money',
@@ -37,5 +38,5 @@ export const EXPECTED = [
   'firstNetJob',
   'done',
 ];
-// A player may already be past these when they come up (the level is reached while the OS lesson runs).
-export const OPTIONAL = new Set(['reachLevel4']);
+// A player may already be past these when they come up: the level is reached while the OS lesson runs, and a machine that is on brings the link up at once.
+export const OPTIONAL = new Set(['reachLevel4', 'linkUp']);

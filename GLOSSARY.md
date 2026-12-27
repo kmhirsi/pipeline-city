@@ -51,11 +51,11 @@ _Avoid_: lens (in player text)
 ### Clock
 
 **Pause**:
-The player stopped the clock, with the HUD or Space. Only the player lifts it; the rail shows "Paused".
+The player stopped the clock, with the HUD or Space. Only the player lifts it; the rail and a note under the bar show "Paused".
 _Avoid_: stop, freeze
 
 **Hold**:
-A level-up popup, a tutorial popup or the in-game menu stops the clock. The player cannot lift it from the HUD. Closing the last holder resumes the clock, unless the player had paused first; the rail shows "Held".
+A level-up popup, a tutorial popup or the in-game menu stops the clock. The player cannot lift it from the HUD. Closing the last holder resumes the clock, unless the player had paused first. The player reads "Paused" for a hold too, and the message says what lets the game go on.
 _Avoid_: popup pause, menu pause
 
 ### Studio
@@ -89,6 +89,10 @@ _Avoid_: audio config, mix settings
 **Cue**:
 One named sound the game plays for one purpose (`payout`, `ui_click`). A cue has one or more files.
 _Avoid_: sound effect, clip, sfx
+
+**Contact**:
+A moment on the screen when something touches, lets go or turns (a plug is home, a part leaves its seat). The render code reports it; audio gives it a cue.
+_Avoid_: hit, sound event
 
 **Pitched cue**:
 A cue whose pitch follows the level key. Its files exist in a few render roots.

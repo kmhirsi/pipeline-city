@@ -94,6 +94,8 @@ export interface ContractSnap {
   left: number;
   /** `ok`: reads can be served now. `unservable`: the OS is down, the drive is not mounted or its queue is full. `lost`: the data is gone. */
   health: 'ok' | 'unservable' | 'lost';
+  /** The machine whose drive holds it; absent means the first one. */
+  machine?: number;
   /** Ticks until the next read request, and the reads waiting for the drive. */
   nextRead: number;
   pending: number;

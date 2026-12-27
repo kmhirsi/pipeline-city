@@ -1,5 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect } from 'preact/hooks';
+import { trapTab } from '@/core/ui/kit/heldFocus';
 import { closeMilestones } from '@/core/ui/state';
 
 /** Show the target level near the top, with the level before it peeking in. */
@@ -7,22 +8,6 @@ function scrollToLevel(list: HTMLElement | null, target: number): void {
   const row = list?.querySelector<HTMLElement>(`[data-level="${target}"]`);
   if (list && row) {
     list.scrollTop = Math.max(0, row.offsetTop - list.offsetTop - row.offsetHeight * 0.6);
-  }
-}
-
-/** Tab stays inside `box`: from its last item to its first, and back with Shift. */
-function trapTab(e: KeyboardEvent, box: HTMLElement): void {
-  const items = [...box.querySelectorAll<HTMLElement>('button:not(:disabled), [tabindex="0"]')];
-  const [first] = items;
-  const last = items.at(-1);
-  if (!first || !last) {
-    return;
-  }
-  const active = document.activeElement;
-  const edge = e.shiftKey ? first : last;
-  if (active === edge || !box.contains(active)) {
-    e.preventDefault();
-    (e.shiftKey ? last : first).focus();
   }
 }
 

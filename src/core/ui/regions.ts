@@ -143,6 +143,11 @@ export const REGIONS: Record<string, Description> = {
     plain: 'Brings electricity from the wall to the power supply. Without it the machine has no power at all.',
     nerd: 'Mains into the PSU inlet. Pulling it on a running machine cuts the power: a hard power-off.',
   },
+  laptop: {
+    title: 'Laptop',
+    plain: 'Your business on one screen. Click it to sit down at it.',
+    nerd: 'A 14 inch notebook: marketing, the market and the accounts (coming soon).',
+  },
   socket: {
     title: 'Wall socket',
     plain: 'The wall socket. The PC and the monitor each plug into one of its holes.',

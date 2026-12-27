@@ -7,6 +7,7 @@ import { debugOn } from '../debugflag';
 import * as audioDirector from './director';
 import { applyMix, engineSink, setHidden, startLoading, unlockOnGesture } from './engine';
 import { audioMix } from './mix';
+import { hearContacts } from './contacts';
 import { studioMachine } from './studio';
 import { installUiCues } from './uiListener';
 
@@ -58,6 +59,9 @@ export function initAudio(
     director.onUnlock();
   });
   installUiCues();
+  hearContacts((c) => {
+    director.onContact(c);
+  });
   // The hidden tab fades the sound and suspends the context (engine.ts `setHidden`). Only visibility drives it.
   // The music follows too (ticket #63): it ignores state while hidden and sets it at once on return.
   const hide = (h: boolean) => {

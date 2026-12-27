@@ -88,19 +88,19 @@ A quote is the machine's own random word (`machine/tpm.ts`), so the attestation 
 
 ### Accelerators (9 kinds)
 
-One job per GPU kernel and one per depth of network. None needs a card: without one the work runs on the CPU, slower, at the same pay (src/features/gpu/ACCEL.md). The chip on a page, `boost`, is the speed-up measured on the sim (an 8-lane card against the CPU path; a 4x4 NPU against the CPU path).
+One job per GPU kernel and one per depth of network. The picture jobs need a graphics card: a machine without one refuses them (src/features/gpu/ACCEL.md). The network jobs need none: without an NPU the work runs on a GPU or the CPU, slower, at the same pay; the chip on their page, `boost`, is the speed-up measured on the sim (a 4x4 NPU against the CPU path).
 
-| job (almanac id)          | template     | level | locked behind | a card helps    | leans on                          |
-| ------------------------- | ------------ | ----- | ------------- | --------------- | --------------------------------- |
-| Brightness (`vadd`)       | `gpu.vadd`   | 10    | nothing       | GPU, about 5x   | lanes, CPU copy speed             |
-| Contrast (`saxpy`)        | `gpu.saxpy`  | 10    | nothing       | GPU, about 2x   | lanes, the multiplier             |
-| Threshold (`thresh`)      | `gpu.thresh` | 11    | nothing       | GPU, about 4x   | lanes taking turns under the mask |
-| Blur (`blur3`)            | `gpu.blur3`  | 11    | nothing       | GPU, about 1.6x | lanes, card memory banks          |
-| Tone curve (`poly`)       | `gpu.poly`   | 12    | nothing       | GPU, about 2x   | lanes, card clock                 |
-| Mandelbrot (`mandel`)     | `gpu.mandel` | 13    | nothing       | GPU, about 15x  | lanes, divergence                 |
-| Spinning balls (`sphere`) | `gpu.sphere` | 14    | nothing       | GPU, about 7x   | lanes, the multiplier             |
+| job (almanac id)          | template     | level | locked behind | a card helps | leans on                          |
+| ------------------------- | ------------ | ----- | ------------- | ------------ | --------------------------------- |
+| Brightness (`vadd`)       | `gpu.vadd`   | 10    | a GPU         | needed       | lanes, CPU copy speed             |
+| Contrast (`saxpy`)        | `gpu.saxpy`  | 10    | a GPU         | needed       | lanes, the multiplier             |
+| Threshold (`thresh`)      | `gpu.thresh` | 11    | a GPU         | needed       | lanes taking turns under the mask |
+| Blur (`blur3`)            | `gpu.blur3`  | 11    | a GPU         | needed       | lanes, card memory banks          |
+| Tone curve (`poly`)       | `gpu.poly`   | 12    | a GPU         | needed       | lanes, card clock                 |
+| Mandelbrot (`mandel`)     | `gpu.mandel` | 13    | a GPU         | needed       | lanes, divergence                 |
+| Spinning balls (`sphere`) | `gpu.sphere` | 14    | a GPU         | needed       | lanes, the multiplier             |
 
-The speed-ups are measured on `gpu1`. "Lanes" in the last column also means the tier's SMs and warps: `gpu2` hides memory waits behind its second warp and `gpu3` splits a launch over two SMs (src/features/gpu/GPU.md section 4); the order gpu3 < gpu2 < gpu1 in cycles is pinned in `src/features/gpu/sim/gpujobtiers.test.ts`.
+"Lanes" in the last column also means the tier's SMs and warps: `gpu2` hides memory waits behind its second warp and `gpu3` splits a launch over two SMs (src/features/gpu/GPU.md section 4); the order gpu3 < gpu2 < gpu1 in cycles is pinned in `src/features/gpu/sim/gpujobtiers.test.ts`.
 | Perceptron (`perceptron`) | `npu.perceptron` | 12 | nothing | NPU, about 4x | NPU grid, else GPU, else CPU |
 | Inference (`npu`) | `npu.infer` | 12 | nothing | NPU, about 8x | NPU grid, else GPU, else CPU |
 | Deep network (`deep`) | `npu.deep` | 14 | nothing | NPU, about 9x | NPU grid, else GPU, else CPU |
@@ -133,7 +133,7 @@ The level 14 server CPU (`cpu5s`) has eight logical cores, so it covers every ki
 
 ### Notes on the index job
 
-Until the in-memory index, no job used more than 8K: RAM above that bought nothing. `db.index` is the first job whose working set is the point: it builds a table of 256-byte records (one per page) at `HEAP_BASE` 0x10000 (`indexBytes(scale)`: 32K at scale 1, doubling at 2, 4, 8 and 16 up to 512K), then makes lookups that scatter over all of it (`indexFill`, `indexProbe` in `src/features/jobs/sim/gen/kernels.ts`). Memory is needed at the same virtual addresses on every OS: physical memory on OS 1, demand-paged frames on OS 2 and 3 (src/features/memory/RAM.md "How much RAM the OS uses"). Measured on a cpu2 (base clock): the class's 32K job (scale 1) takes 33 ticks on OS 1, 633 on OS 2 and 1189 on OS 3; the 64K job (scale 3) takes 52 ticks on OS 1 and 1223 on OS 2. The difference is the page faults of a paged OS: one per page claimed, each a trap, a frame allocation, a zeroed page and a table update. This is a balance question (payout and patience were set when this job was a cheap placeholder) and is left for the balance pass.
+Until the in-memory index, no job used more than 8K: RAM above that bought nothing. `db.index` is the first job whose working set is the point: it builds a table of 256-byte records (one per page) at `HEAP_BASE` 0x10000 (`indexBytes(scale)`: 32K at scale 1, doubling at 2, 4, 8 and 16 up to 512K), then makes lookups that scatter over all of it (`indexFill`, `indexProbe` in `src/features/jobs/sim/gen/kernels.ts`). Memory is needed at the same virtual addresses on every OS: physical memory on OS 1, demand-paged frames on OS 2 and 3 (src/features/memory/RAM.md "How much RAM the OS uses"). Measured on a cpu2 (base clock): the class's 32K job (scale 1) takes 28 ticks on OS 1, 81 on OS 2 and 145 on OS 3; the 64K job (scale 3) takes 47, 146 and 287. The difference is what an address space costs: every page is cleared before the job gets it (about 40% of the extra time on OS 2), the TLB of a cpu2 holds four pages, and each fault is a trap and a table update (the job walks its table in order, so it gets up to 32 pages a fault, src/features/memory/VM.md). This is a balance question (payout and patience were set when this job was a cheap placeholder) and is left for the balance pass.
 
 ## The almanac
 

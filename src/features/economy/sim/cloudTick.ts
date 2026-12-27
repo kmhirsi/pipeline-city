@@ -4,6 +4,7 @@ import { Prng } from '@/core/sim/prng';
 import * as contractsSim from './contracts';
 import { lossPenalty, readFee } from './economy';
 import type { Game } from '@/worker/game/game';
+import { machineTag } from '@/worker/game/internal';
 import * as jobLogSim from '../../jobs/sim/joblog';
 import { levelPayMul } from './levels';
 
@@ -55,6 +56,7 @@ function accrueHold(this: Game, c: contractsSim.Contract): void {
   c.earned += whole;
   if (!this.sandbox) {
     this.money += whole;
+    this.meterPay(whole);
   }
 }
 
@@ -124,10 +126,11 @@ function tickOneContract(this: Game, c: contractsSim.Contract, busy: Set<string>
 /** One base tick of contracts: offers appear and expire, held data pays, reads are requested and served, contracts end. */
 export function contractTick(this: Game): void {
   expireAndRollOffers.call(this);
-  const busy = new Set<string>(); // a drive serves one read per tick
-  const live = this.contracts.map((c) => c);
-  for (const c of live) {
-    tickOneContract.call(this, c, busy);
+  for (const g of this.biz.machines) {
+    const busy = new Set<string>(); // a drive serves one read per tick
+    for (const c of this.contracts.filter((x) => (x.machine ?? 1) === g.id)) {
+      tickOneContract.call(g, c, busy);
+    }
   }
 }
 
@@ -138,6 +141,7 @@ export function missRead(this: Game, c: contractsSim.Contract, hot: boolean): vo
   c.fees += fee;
   if (!this.sandbox) {
     this.money = Math.max(0, this.money - fee);
+    this.meterPay(-fee);
   }
 }
 
@@ -148,6 +152,7 @@ function applyCompleted(this: Game, c: contractsSim.Contract): number {
   c.earned += bonus;
   if (!this.sandbox) {
     this.money += bonus;
+    this.meterPay(bonus);
   }
   this.addClientBase(this.reputation());
   const rec = this.dex[c.kind];
@@ -169,6 +174,7 @@ function applyFailed(this: Game, c: contractsSim.Contract, outcome: SettleOutcom
   c.fees += penalty;
   if (!this.sandbox) {
     this.money = Math.max(0, this.money - penalty);
+    this.meterPay(-penalty);
   }
   const units = outcome === 'lost' ? cfg.lossRepUnits : cfg.breachRepUnits;
   this.countTurnaround('contract', { ticks: this.cfg.giveUpTurnaround * this.patience(), units });
@@ -191,6 +197,7 @@ function writeContractLog(this: Game, opts: { c: contractsSim.Contract; outcome:
     late: false,
     attempts: 1,
     os: this.os?.spec.tier ?? 0,
+    ...machineTag(this),
     contract: {
       client: c.client,
       drive: c.drive,

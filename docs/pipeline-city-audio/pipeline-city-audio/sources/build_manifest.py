@@ -14,14 +14,24 @@ RL = lambda mi, mv, co=0: dict(minIntervalMs=mi, maxVoices=mv, collapseMs=co)
 CUES = {
  # gameplay, pitched (4 roots) unless noted
  "job_fulfilled": ("sfx", "key", 3, RL(120, 2, 120)), "payout": ("sfx", "key", 3, RL(120, 2, 150)), "payout_late": ("sfx", "standard", 2, RL(120, 2, 150)),
- "install": ("sfx", "standard", 2, RL(60, 3, 80)), "uninstall": ("sfx", "standard", 2, RL(60, 3, 80)),
+ "os_install": ("sfx", "standard", 2, RL(60, 3, 80)), "os_remove": ("sfx", "standard", 2, RL(60, 3, 80)),
  "swap_queued": ("sfx", "standard", 2, RL(100, 2, 100)), "swap_done": ("sfx", "standard", 3, RL(200, 1, 300)), "swap_cancelled": ("sfx", "standard", 1, RL(150, 1, 150)),
- "cable_connect": ("sfx", "standard", 2, RL(80, 2, 100)), "cable_disconnect": ("sfx", "standard", 2, RL(80, 2, 100)), "cable_unplugged": ("sfx", "standard", 2, RL(150, 1, 250)),
- "key_plug": ("sfx", "standard", 2, RL(80, 2, 80)), "key_eject": ("sfx", None, 1, RL(80, 2, 80)), "key_refused": ("sfx", "standard", 2, RL(300, 1, 200)),
+ # the hands on the machine: recordings, several takes each (gen_organic.py). They play at the contact the player sees (contacts.ts), except
+ # install / uninstall: the note (or the stage's job) that starts the motion. No duck: they sit in the room, under the game's tones.
+ **{id: ("sfx", None, 1, RL(60, 2)) for id in (
+  "install", "uninstall", "latch_open", "latch_shut", "slot_in", "slot_out", "card_in", "cpu_set", "lever_open", "lever_shut", "part_set", "part_lift")},
+ "screw_in": ("sfx", None, 1, RL(90, 2)), "screw_out": ("sfx", None, 1, RL(90, 2)),
+ **{id: ("sfx", None, 1, RL(60, 2)) for id in (
+  "metal_set", "metal_lift", "board_set", "case_set", "drive_in", "drive_out", "panel_open", "panel_shut", "glass_open", "glass_shut")},
+ "button_press": ("sfx", None, 2, RL(100, 1)),
+ **{f"plug_{k}_{d}": ("sfx", None, 1, RL(45, 3)) for k in ("power", "small", "lan", "video", "mains") for d in ("in", "out")},
+ "plug_drop": ("sfx", None, 0, RL(80, 2)), "cable_run": ("sfx", None, 0, RL(120, 2)),
+ "key_plug": ("sfx", None, 2, RL(80, 2)), "key_eject": ("sfx", None, 2, RL(80, 2)), "key_take": ("sfx", None, 1, RL(80, 1)), "key_lie": ("sfx", None, 1, RL(60, 2)),
+ "letter_open": ("sfx", None, 1, RL(120, 2)), "letter_shut": ("sfx", None, 1, RL(120, 2)), "key_refused": ("sfx", "standard", 2, RL(300, 1, 200)),
  "new_clients": ("sfx", "key", 2, RL(1000, 1, 0)),
  "net_link_up": ("sfx", "standard", 2, RL(1000, 1, 300)), "net_saturated": ("sfx", "standard", 1, RL(3000, 1, 300)), "net_down": ("sfx", "standard", 2, RL(1000, 1, 300)),
  "ecc": ("sfx", None, 0, RL(2000, 1, 0)),
- "power_on": ("sfx", "key", 3, RL(300, 1, 200)), "power_off": ("sfx", "standard", 3, RL(300, 1, 200)),
+ "power_on": ("sfx", "key", 3, RL(300, 1, 200)), "power_off": ("sfx", "standard", 3, RL(300, 1, 200)), "wall_on": ("sfx", "standard", 3, RL(300, 1, 200)),
  "post_boot": ("sfx", "standard", 2, RL(500, 1, 300)), "boot_ready": ("sfx", None, 1, RL(500, 1, 300)),
  "fault_crash": ("sfx", "failure", 4, RL(500, 1, 300)), "fault_hard": ("sfx", "failure", 4, RL(800, 1, 400)), "fault_soft": ("sfx", "standard", 3, RL(400, 1, 300)),
  "client_drop": ("sfx", "standard", 2, RL(600, 1, 300)), "job_expired": ("sfx", "standard", 2, RL(600, 1, 300)), "job_declined": ("sfx", None, 1, RL(150, 1, 100)),
@@ -44,10 +54,11 @@ CUES = {
 # GameEvent (snapshot.log) -> cue. First match wins. `match` is a JS RegExp source, tested on GameEvent.text.
 LOG_RULES = [
  ("install", "will be swapped in", "swap_queued"), ("install", "queued installs? cancelled|queued swap was dropped", "swap_cancelled"),
- ("install", "removed|came off", "uninstall"), ("install", "installed|placed next to|formatted", "install"),
- ("cable", "came unplugged", "cable_unplugged"), ("cable", "disconnected", "cable_disconnect"), ("cable", "connected", "cable_connect"),
- ("power", "powered on|reconnected", "power_on"), ("power", "powered off", "power_off"),
- ("key", "refused|pulled before", "key_refused"), ("key", "plugged in", "key_plug"), ("key", "told two friends", "new_clients"),
+ ("install", "^[A-Z]\\w+ OS [\\d.]+ removed$", "os_remove"), ("install", "^[A-Z]\\w+ OS [\\d.]+ installed|formatted$", "os_install"),
+ ("install", "removed|came off", "uninstall"), ("install", "installed|placed next to", "install"),
+ # a plug and a key are heard as they seat, which is not when the sim says so (contacts.ts): their notes play nothing
+ ("cable", "", None), ("power", "reconnected", "wall_on"), ("power", "powered on", "power_on"), ("power", "powered off", "power_off"),
+ ("key", "refused|pulled before", "key_refused"), ("key", "plugged in", None), ("key", "told two friends", "new_clients"),
  ("job", "", "job_fulfilled"), ("payout", "\\(late\\)$", "payout_late"), ("payout", "", "payout"),
  ("drop", "", "client_drop"), ("expire", "", "job_expired"), ("decline", "", "job_declined"), ("level", "", None), ("ecc", "", "ecc"),
  ("fault", "crashed and rebooted", "fault_crash"),
@@ -94,7 +105,7 @@ TOKENS = {
 
 def main():
     rows = []
-    for f in ("manifest_sfx.json", "manifest_ui.json", "manifest_ambience.json"): rows += json.load(open(os.path.join(HERE, f)))
+    for f in ("manifest_sfx.json", "manifest_ui.json", "manifest_ambience.json", "manifest_organic.json"): rows += json.load(open(os.path.join(HERE, f)))
     checks = {c["file"]: c for c in json.load(open(os.path.join(PKG, "reference", "checks", "checks.json")))}
     files = []
     for r in rows:
@@ -102,7 +113,7 @@ def main():
         files.append(dict(file=r["file"], repoPath=r["repo_path"], cue=r["id"], root=r.get("root"), variant=r.get("variant"),
                           loop=bool(r.get("loop")), seconds=c.get("seconds", r["seconds"]), samples=c.get("decoded_samples"),
                           maxMomentaryLufs=c.get("max_momentary"), truePeakDbtp=c.get("tp_ffmpeg"), rmsDb=c.get("rms_db"),
-                          integratedLufs=c.get("integrated") if r.get("loop") else None, checkIssues=c.get("issues"), master=r["master"]))
+                          integratedLufs=c.get("integrated") if r.get("loop") else None, checkIssues=c.get("issues"), master=r["master"], source=r.get("source")))
     # music lane files (assets/music, copied from the music lane; measured in sources/music/checks.json)
     ms = json.load(open(os.path.join(REPO, "public", "audio", "music", "music-spec.json")))
     mc = {c["file"]: c for c in json.load(open(os.path.join(HERE, "music", "checks.json")))["files"]}
@@ -143,8 +154,11 @@ def main():
 # next group's first id; MIX joins the groups in this order, so MIX.cues keeps the order above. The music note groups are joined
 # first in tokens/notes.ts (NOTE_CUES), so mixTokens.ts stays under the import limit (oxlint max-dependencies). Run Prettier on the output.
 CUE_FILES = [  # (file, const, first cue id, doc)
- ("cuesWork", "WORK_CUES", "job_fulfilled", "gameplay cues: jobs, payouts, installs, swaps, cables."),
- ("cuesDevices", "DEVICE_CUES", "key_plug", "gameplay cues: keys, network, ECC."),
+ ("cuesWork", "WORK_CUES", "job_fulfilled", "gameplay cues: jobs, payouts, the OS, swaps."),
+ ("cuesParts", "PART_CUES", "install", "recorded cues: parts, latches, screws."),
+ ("cuesCase", "CASE_CUES", "metal_set", "recorded cues: metal, drives, the case and its panel."),
+ ("cuesPlugs", "PLUG_CUES", "plug_power_in", "recorded cues: plugs and cables."),
+ ("cuesDevices", "DEVICE_CUES", "key_plug", "gameplay cues: keys and letters (recorded), network, ECC."),
  ("cuesPower", "POWER_CUES", "power_on", "gameplay cues: power, boot, faults, lost and refused jobs."),
  ("cuesEconomy", "ECONOMY_CUES", "purchase", "gameplay cues: shop, bills, contracts, level-up, pause and speed."),
  ("cuesUi", "UI_CUES", "ui_hover", "UI cues."),
@@ -185,6 +199,5 @@ def write_ts(tokens):
         fh.write("".join(f"import {{ {c} }} from './tokens/{n}';\n" for n, c in imports) + "\n")
         fh.write("export const MIX = " + top + " as const;\n\n")
         fh.write("export type CueId = (typeof MIX.cues)[number]['id'];\nexport type BusId = keyof typeof MIX.buses;\n")
-        fh.write("export type KeyName = (typeof MIX.transpose.keyNames)[number];\n")
 
 if __name__ == "__main__": main()

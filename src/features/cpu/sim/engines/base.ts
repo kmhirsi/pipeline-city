@@ -4,9 +4,27 @@
 import { DEVICE_BASE } from '@/core/sim/memmap';
 import { Counter, Fate } from './view';
 import { Ev } from './events';
-import { F, F_MEM, OPF, OP_AMOADD, OP_ECALL, OP_IRET, OP_LB, OP_LW, OP_SW, alu, branchTaken, toInt32 } from './ops';
+import {
+  F,
+  F_MEM,
+  OPF,
+  FILL_BYTES,
+  OP_AMOADD,
+  OP_ECALL,
+  OP_FILL,
+  OP_IRET,
+  OP_LB,
+  OP_LW,
+  OP_SW,
+  alu,
+  branchTaken,
+  toInt32,
+} from './ops';
 import { St } from './pool';
 import { EngineFetch } from './fetch';
+
+/** The bytes a store writes, by its opcode (a byte store is not listed). */
+const STORE_BYTES: Readonly<Record<number, number>> = { [OP_SW]: 4, [OP_FILL]: FILL_BYTES };
 
 /** The class the engines extend: execute, memory step, atomics and retire on top of the shared state and fetch. */
 export abstract class EngineBase extends EngineFetch {
@@ -35,7 +53,7 @@ export abstract class EngineBase extends EngineFetch {
       b = p.b[s] ?? 0,
       imm = p.imm[s] ?? 0;
     if (f & F_MEM) {
-      const va = (a + imm) >>> 0;
+      const va = (op === OP_FILL ? (a + imm) & -FILL_BYTES : a + imm) >>> 0; // a fill's address is its line's
       p.addr[s] = va;
       if (this.core.mmu.enabled && va < DEVICE_BASE) {
         const fault = this.translate(va, (f & F.Store) !== 0, false);
@@ -112,15 +130,22 @@ export abstract class EngineBase extends EngineFetch {
     if (st & St.Started) {
       return;
     }
-    const addr = p.addr[s] ?? 0,
-      value = p.b[s] ?? 0;
     p.state[s] = St.Started | st;
-    if (op === OP_SW) {
+    this.writeStore(op, p.addr[s] ?? 0, p.b[s] ?? 0);
+  }
+
+  /** The write of a store: a byte, a word, or for `fill` the four words of the line that starts at `addr`. */
+  protected writeStore(op: number, addr: number, value: number): void {
+    if (op === OP_FILL) {
+      for (let k = 0; k < FILL_BYTES; k += 4) {
+        this.bus.store32(addr + k, value);
+      }
+    } else if (op === OP_SW) {
       this.bus.store32(addr, value);
     } else {
       this.bus.store8(addr, value);
     }
-    this.logStore(addr, value, op === OP_SW ? 4 : 1);
+    this.logStore(addr, value, STORE_BYTES[op] ?? 1);
   }
 
   /** A load in MEM: started in its first step, then it holds while its cache miss is paid. */

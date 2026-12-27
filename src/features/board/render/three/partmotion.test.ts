@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type * as threeTypes from 'three';
+import * as contacts from '@/app/audio/contacts';
 import { must } from '@/core/render/must';
 import { tag } from '@/core/render/three/pick';
 import { PSU_COVER } from './basement3d';
@@ -57,6 +58,41 @@ const hoses = () => ({
   pose: vi.fn<(slide: number, offset: readonly number[], steps: number) => void>(),
   live: vi.fn<() => void>(),
   stand: vi.fn<(shown: boolean) => void>(),
+});
+
+/** What is reported while `act` runs. */
+function heard(act: () => void): contacts.Contact[] {
+  const out: contacts.Contact[] = [];
+  contacts.hearContacts((c) => {
+    out.push(c);
+  });
+  act();
+  contacts.hearContacts(null);
+  return out;
+}
+
+describe('what is heard of a part', () => {
+  it('is each touch of its motion, once', () => {
+    const { root, part } = bench(),
+      a = startMotion(root, [part], { kind: 'ram', dir: 'in', slot: 'dimm0' });
+    const all = heard(() => {
+      while (!stepMotion(a, 1 / 60).ended) {
+        // (frame by frame to its end)
+      }
+    });
+    expect(all).toStrictEqual(['seat', 'fix', 'shut'].map((at) => ({ what: 'part', kind: 'ram', at })));
+  });
+
+  it('is nothing while the plug hand moves a cable for it (the hand is heard itself)', () => {
+    const { root, part } = bench(),
+      a = startMotion(root, [part], { kind: 'ram', dir: 'out', slot: 'dimm0' });
+    a.held = (): boolean => true;
+    expect(
+      heard(() => {
+        stepMotion(a, 10);
+      }),
+    ).toStrictEqual([]);
+  });
 });
 
 describe('a part on its way in', () => {
@@ -208,20 +244,20 @@ describe('what works with a part as it goes', () => {
 
   it('the contacts under a CPU show as it comes off, and are out of sight again under one at its seat', () => {
     const { root, part } = bench(),
-      contacts = new Group();
-    contacts.userData['under'] = 'cpu0';
-    contacts.visible = false;
-    root.add(contacts);
+      pads = new Group();
+    pads.userData['under'] = 'cpu0';
+    pads.visible = false;
+    root.add(pads);
     const a = startMotion(root, [part], { kind: 'cpu', dir: 'out', slot: 'cpu0' });
-    expect(contacts.visible).toBe(true);
+    expect(pads.visible).toBe(true);
     stepMotion(a, 60);
-    expect(contacts.visible).toBe(true);
+    expect(pads.visible).toBe(true);
     endMotion(a, true);
-    expect(contacts.visible).toBe(false);
+    expect(pads.visible).toBe(false);
     readySocket(root, 'cpu', 'cpu0');
-    expect(contacts.visible).toBe(true);
+    expect(pads.visible).toBe(true);
     stepMotion(startMotion(root, [part], { kind: 'cpu', dir: 'in', slot: 'cpu0' }), 60);
-    expect(contacts.visible).toBe(false);
+    expect(pads.visible).toBe(false);
   });
 
   it("a heat sink's fan leaves by the end of its housing that is free; the VRM sink comes out from under a tower first", () => {

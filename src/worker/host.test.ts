@@ -1,5 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 import { advance, handleMessage, newHost } from './host';
+import { Game } from './game/game';
 import type { FromSim, Snapshot } from './protocol';
 import { ECONOMY } from '../features/economy/sim/economy';
 
@@ -137,5 +138,67 @@ describe('host message handling', () => {
     expect(handleMessage(h, { type: 'requestSave' })).not.toHaveLength(0);
     expect(game.snapshot().os).toBeNull();
     expect(types(handleMessage(h, { type: 'uninstallOs' }))).toStrictEqual(['error', 'snapshot']); // none left
+  });
+});
+
+const two = () => {
+  const h = newHost();
+  handleMessage(h, { type: 'init', seed: 1, preassembled: true });
+  assert.exists(h.business);
+  const second = Game.join(h.business, { id: 2, kind: 'server', name: 'Rack 1' });
+  return { h, second, first: h.business.first };
+};
+const view = (r: FromSim[]) => {
+  const message = r.find((m) => m.type === 'snapshot');
+  assert(message?.type === 'snapshot', 'a snapshot reply');
+  return message;
+};
+
+/** Runs until the first job is paid (200 ticks at most). */
+const untilPaid = (h: ReturnType<typeof newHost>): void => {
+  for (let i = 0; i < 200 && h.game?.completed === 0; i++) {
+    advance(h, 1000);
+  }
+};
+
+describe('host with two machines', () => {
+  it('sends one full snapshot, of the machine in view, and a short account of each', () => {
+    const { h } = two();
+    const start = view(handleMessage(h, { type: 'viewCore', core: 0 }));
+    expect(start.machine).toBe(1);
+    expect(start.snapshot.powered).toBe(true);
+    expect(start.machines).toMatchObject([
+      { id: 1, kind: 'pc', name: 'PC 1', powered: true },
+      { id: 2, kind: 'server', name: 'Rack 1', powered: false, phase: 'off', programsPerMinute: 0, warnings: [] },
+    ]);
+    const other = view(handleMessage(h, { type: 'focus', machine: 2 }));
+    expect(other.machine).toBe(2);
+    expect(other.snapshot.powered).toBe(false);
+  });
+
+  it('a command goes to the machine it names, else to the first', () => {
+    const { h, second, first } = two();
+    first.inventory.push({ id: 'inv90', spec: 'cpu0' });
+    expect(types(handleMessage(h, { type: 'install', invId: 'inv90', machine: 2 }))).toStrictEqual(['snapshot']);
+    expect(second.board.devices.some((d) => d.spec === 'cpu0')).toBe(true);
+    expect(first.inventory.some((i) => i.id === 'inv90')).toBe(false); // one shelf for all
+    handleMessage(h, { type: 'powerButton' });
+    expect(first.powered).toBe(false);
+    expect(handleMessage(h, { type: 'powerButton', machine: 9 })).toStrictEqual([
+      { type: 'error', message: 'powerButton: no machine 9' },
+    ]);
+  });
+
+  it('counts the programs and the income of each machine', () => {
+    const { h, second, first } = two();
+    const [key] = first.trayKeyIds();
+    assert.exists(key);
+    first.powerButton();
+    expect(first.plugAndBoot(key).ok).toBe(true);
+    untilPaid(h);
+    expect(first.machineSummary().programsPerMinute).toBe(1);
+    expect(first.machineSummary().incomePerMinute).toBe(first.lastCompleted?.payout);
+    expect(first.machineSummary().load).toBeGreaterThan(0);
+    expect(second.machineSummary().programsPerMinute).toBe(0);
   });
 });

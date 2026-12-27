@@ -23,9 +23,9 @@ const pauseText = (v: number, held: boolean): { label: string; title: string } =
   if (v !== 0) {
     return { label: 'Pause', title: 'Pause (Space)' };
   }
-  // A hold (popup, menu) cannot be lifted here: the rail says "Held" and no resume hint.
+  // A hold (a message, the menu) cannot be lifted here: the button gives no resume hint.
   return held
-    ? { label: 'Held', title: 'Held: a popup or the menu holds the clock' }
+    ? { label: 'Paused', title: 'Paused: close the message or the menu to go on' }
     : { label: 'Resume', title: 'Resume (Space)' };
 };
 
@@ -41,6 +41,7 @@ function pauseButton(v: number, held: boolean) {
       aria-label={label}
       title={title}
       aria-pressed={v === 0}
+      aria-disabled={held}
       onClick={() => {
         if (!held) {
           togglePause();
@@ -48,7 +49,7 @@ function pauseButton(v: number, held: boolean) {
       }}
     >
       <Icon name={v === 0 && !held ? 'play' : 'pause'} size={16} />
-      {v === 0 && <span class="pp-state">{held ? 'Held' : 'Paused'}</span>}
+      {v === 0 && <span class="pp-state">Paused</span>}
     </button>
   );
 }

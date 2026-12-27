@@ -14,32 +14,37 @@ export const LOG_RULES = [
   },
   {
     kind: 'install',
+    match: String.raw`^[A-Z]\w+ OS [\d.]+ removed$`,
+    cue: 'os_remove',
+  },
+  {
+    kind: 'install',
+    match: String.raw`^[A-Z]\w+ OS [\d.]+ installed|formatted$`,
+    cue: 'os_install',
+  },
+  {
+    kind: 'install',
     match: 'removed|came off',
     cue: 'uninstall',
   },
   {
     kind: 'install',
-    match: 'installed|placed next to|formatted',
+    match: 'installed|placed next to',
     cue: 'install',
   },
   {
     kind: 'cable',
-    match: 'came unplugged',
-    cue: 'cable_unplugged',
-  },
-  {
-    kind: 'cable',
-    match: 'disconnected',
-    cue: 'cable_disconnect',
-  },
-  {
-    kind: 'cable',
-    match: 'connected',
-    cue: 'cable_connect',
+    match: '',
+    cue: null,
   },
   {
     kind: 'power',
-    match: 'powered on|reconnected',
+    match: 'reconnected',
+    cue: 'wall_on',
+  },
+  {
+    kind: 'power',
+    match: 'powered on',
     cue: 'power_on',
   },
   {
@@ -55,7 +60,7 @@ export const LOG_RULES = [
   {
     kind: 'key',
     match: 'plugged in',
-    cue: 'key_plug',
+    cue: null,
   },
   {
     kind: 'key',

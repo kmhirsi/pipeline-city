@@ -29,7 +29,6 @@ export function levelDef(level: number): levelsTable.LevelDef {
 }
 export const patienceMul = (level: number): number => levelDef(level).patienceMul;
 export const levelPayMul = (level: number): number => levelDef(level).payMul;
-export const levelDemandMul = (level: number): number => levelDef(level).demandMul;
 
 /**
  * Arrival weights per class at `level`. A class ramps from 0 to its table share over `rampTicks` after its first level

@@ -15,7 +15,6 @@ export {
   levelDef,
   patienceMul,
   levelPayMul,
-  levelDemandMul,
   jobMix,
   pickClass,
   levelRows,

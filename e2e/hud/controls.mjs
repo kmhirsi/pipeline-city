@@ -98,7 +98,7 @@ export async function checkLens({ p, vp, geo, shot }) {
 }
 
 /**
- * Space shows "Paused" and resumes; opening the Menu shows "Held" and closing it lets the clock run again.
+ * Space shows "Paused" and resumes; opening the Menu holds the clock ("Paused" on its rail) and closing it lets the clock run again.
  * @param {Page} p
  * @param {Viewport} vp
  * @param {Shot} shot
@@ -116,9 +116,15 @@ export async function checkPauseAndMenu(p, vp, shot) {
 
   await p.getByRole('button', { name: 'Menu', exact: true }).click();
   await p.waitForTimeout(300);
-  check(await hudHas(p, 'Held'), `${vp.tag}: opening the Menu shows Held`);
+  check(
+    (await speedNow(p)) === 0 && (await hudHas(p, 'Paused')),
+    `${vp.tag}: opening the Menu holds the clock and says Paused`,
+  );
   await shot('menu');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(300);
-  check(!(await hudHas(p, 'Held')), `${vp.tag}: closing the Menu lets the clock run again`);
+  check(
+    (await speedNow(p)) > 0 && !(await hudHas(p, 'Paused')),
+    `${vp.tag}: closing the Menu lets the clock run again`,
+  );
 }

@@ -18,7 +18,7 @@ export interface Key extends Job {
   seed: number;
   scale: number;
   deadline: number;
-  /** Reference instruction count of the program (the payout base). */
+  /** Reference instruction count of the program (the sandbox's bench reads it; the pay does not, see `jobTicks.ts`). */
   work: number;
   /** Short job type for the label: log, calc, checksum, scan, or the class id (db, web, gpu...). */
   type: string;
@@ -129,6 +129,9 @@ export interface KernelJob {
 }
 
 export const lockText = (l: { level: number; name: string }): string => `needs Level ${l.level} (${l.name})`;
+/** The machine a record belongs to, for its `machine` field: absent means the first one, so a one-PC game writes nothing. */
+export const machineTag = (g: { id: number }): { machine?: number } => (g.id === 1 ? {} : { machine: g.id });
+/** Lines of the event log kept for each machine. */
 export const LOG_CAP = 16;
 /** The level the sandbox rules are pinned at until `setLevel`. */
 export const SANDBOX_LEVEL = 8;

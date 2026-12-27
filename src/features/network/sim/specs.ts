@@ -34,7 +34,7 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
     name: 'Gigabit router',
     mbps: 1000,
     clients: 4,
-    price: 200,
+    price: 4000,
     visual: 'router-gbe',
     loss: 0.005,
   },
@@ -44,7 +44,7 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
     name: '10G switch-router',
     mbps: 10_000,
     clients: 8,
-    price: 700,
+    price: 7000,
     visual: 'router-10g',
     loss: 0.001,
   },
@@ -54,7 +54,7 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
     name: 'Edge router',
     mbps: 40_000,
     clients: 16,
-    price: 2500,
+    price: 18_000,
     visual: 'router-core',
     loss: 0.001,
   },
@@ -62,10 +62,19 @@ export const ROUTER_SPECS: readonly RouterSpec[] = [
 
 export const ISP_SPECS: readonly IspSpec[] = [
   { id: 'isp1', tier: 1, name: 'Basic DSL', downMbps: 50, upMbps: 10, clients: 2, price: 150, loss: 0.02 },
-  { id: 'isp2', tier: 2, name: 'Cable', downMbps: 200, upMbps: 50, clients: 4, price: 500, loss: 0.005 },
-  { id: 'isp3', tier: 3, name: 'Fibre', downMbps: 1000, upMbps: 300, clients: 8, price: 1500, loss: 0.001 },
-  { id: 'isp4', tier: 4, name: 'Business fibre', downMbps: 5000, upMbps: 1500, clients: 16, price: 5000, loss: 0.001 },
-  { id: 'isp5', tier: 5, name: 'Backbone', downMbps: 20_000, upMbps: 10_000, clients: 32, price: 15_000, loss: 0.001 },
+  { id: 'isp2', tier: 2, name: 'Cable', downMbps: 200, upMbps: 50, clients: 4, price: 4500, loss: 0.005 },
+  { id: 'isp3', tier: 3, name: 'Fibre', downMbps: 1000, upMbps: 300, clients: 8, price: 9000, loss: 0.001 },
+  {
+    id: 'isp4',
+    tier: 4,
+    name: 'Business fibre',
+    downMbps: 5000,
+    upMbps: 1500,
+    clients: 16,
+    price: 20_000,
+    loss: 0.001,
+  },
+  { id: 'isp5', tier: 5, name: 'Backbone', downMbps: 20_000, upMbps: 10_000, clients: 32, price: 27_000, loss: 0.001 },
 ];
 
 /**
@@ -121,7 +130,7 @@ export function jobSizes(cls: string, type: string, scale: number): { downMB: nu
       return { downMB: 100, upMB: 10 };
     }
     case 'gpu': {
-      return { downMB: 2000, upMB: 600 };
+      return { downMB: 500 * scale, upMB: 150 * scale };
     }
     case 'npu': {
       return { downMB: 1200, upMB: 40 };

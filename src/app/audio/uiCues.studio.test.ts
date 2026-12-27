@@ -60,8 +60,10 @@ describe('studio: the cue ids the issue names exist in the cue table', () => {
   it.each([
     'install',
     'uninstall',
-    'cable_connect',
-    'cable_disconnect',
+    'part_set',
+    'part_lift',
+    'os_install',
+    'os_remove',
     'power_on',
     'power_off',
     'speed_up',

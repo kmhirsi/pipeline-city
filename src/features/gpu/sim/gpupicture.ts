@@ -161,12 +161,15 @@ export function gpuKernelExpected(name: GpuKernelName, p: GpuKernelParams): numb
   return Array.from({ length: p.len }, (_, i) => PIXELS[name](i, frame));
 }
 
+/** The checksum reads one pixel in this many: reading a whole picture back over the bus held the PC longer than the card took to draw it. */
+export const CHECK_STEP = 16;
+
 /** A checksum of a frame: what the CPU fallback and the card must both reach. */
 export function outputChecksum(xs: readonly number[]): number {
   let s = 0;
-  for (const x of xs) {
+  for (let i = 0; i < xs.length; i += CHECK_STEP) {
     // oxlint-disable-next-line unicorn/prefer-math-trunc -- `| 0` wraps the sum to int32; Math.trunc does not
-    s = (s + x) | 0;
+    s = (s + (xs[i] ?? 0)) | 0;
   }
   return s & 63;
 }

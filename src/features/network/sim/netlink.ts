@@ -4,6 +4,7 @@
 import * as boardSim from '../../board/sim';
 import { JobState } from '@/core/sim/memmap';
 import { bandwidth, DISK_NET_MBPS, ispByTier, NET, routerByTier } from '.';
+import { lineShare, lineTransfers } from './line';
 import type { Game } from '@/worker/game/game';
 import type { Key, Link } from '@/worker/game/internal';
 import type { LinkState } from '@/worker/game/types';
@@ -148,8 +149,8 @@ function linkHeldDown(opts: LinkParts): Link | null {
 }
 
 function linkSaturated(g: Game, up: Link): Link | null {
-  const waiting = g.offersQ.waiting().some((k) => g.runnable(k, g.capsWith(true)));
-  const slotsFull = g.activeTransfers() >= up.bw.clients;
+  const waiting = g.offersQ.waiting().some((k) => g.biz.serverFor(k.cls) === g && g.runnable(k, g.capsWith(true)));
+  const slotsFull = lineTransfers(g) >= up.bw.clients;
   const { os } = g;
   if (slotsFull || (waiting && os !== undefined && os !== null && g.reserved() >= os.queueSlots)) {
     return { ...up, state: 'saturated', reason: slotsFull ? 'every client slot is busy' : 'the spool is full' };
@@ -199,8 +200,8 @@ export function netUtilisation(this: Game): number {
   if (port <= 0) {
     return 0;
   }
-  const down = this.downloads.length > 0 ? this.link.bw.downMbps : 0;
-  const up = this.activeUploads().length > 0 ? this.link.bw.upMbps : 0;
+  const down = this.downloads.length > 0 ? lineShare(this, 'down') : 0;
+  const up = this.activeUploads().length > 0 ? lineShare(this, 'up') : 0;
   return Math.min(1, Math.max(down, up) / port);
 }
 
@@ -230,8 +231,9 @@ export function retireUsbKeys(this: Game): void {
   if (!this.cfg.retireUsbKeys) {
     return;
   }
-  for (const k of [...this.tray.waiting(), ...(this.plugged ? [this.plugged] : [])]) {
-    if (!this.resultWaiting(k)) {
+  const { machines } = this.biz;
+  for (const k of [...this.tray.waiting(), ...machines.flatMap((g) => g.plugged ?? [])]) {
+    if (!machines.some((g) => g.resultWaiting(k))) {
       k.retired = true;
     }
   }
