@@ -8,8 +8,7 @@ import { FIRST_MACHINE } from './machineKinds';
 import * as saveFormat from './save';
 
 export { restoreContracts, restoreDisks } from './persistDisks';
-export { restoreMachine } from './persistMachine';
-export { restoreSave } from './persistRestore';
+export { restoreMachine, restoreSave } from './persistRestore';
 
 type Save = saveFormat.Save;
 

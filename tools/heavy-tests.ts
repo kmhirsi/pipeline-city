@@ -72,6 +72,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/sandbox/sim/pcbench.test.ts',
   'src/features/sandbox/sim/sandbox.test.ts',
   'src/features/tpm/sim/tpm.game.test.ts',
+  'src/worker/game/fleet.long.test.ts',
   'src/worker/game/game.test.ts',
   'src/worker/game/identity.long.test.ts',
   'tools/bake/scene.test.ts',

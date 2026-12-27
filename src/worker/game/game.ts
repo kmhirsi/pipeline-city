@@ -264,11 +264,11 @@ export class Game extends GameState {
   /**
    * Rebuild a game from a save (validated; throws Error with a clear message). The machine loads powered off; a
    * plugged key stays plugged and its job restarts from boot at the next power-on. `economy` must match the saving
-   * game's. A version 1 save is migrated first (see save.ts).
+   * game's; `fleet` is the dev flag of that name. A version 1 save is migrated first (see save.ts).
    */
-  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>): Game {
+  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>, fleet = false): Game {
     const s = saveFormat.parseSave(input);
-    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
+    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true, fleet });
     g.restoreSave(s);
     for (const m of s.machines ?? []) {
       new Game({ seed: m.seed }, g.biz, m).restoreMachine(m);

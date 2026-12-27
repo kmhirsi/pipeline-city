@@ -21,7 +21,7 @@ export function diskFor(this: Game, d: boardSimTypes.InstalledDevice): Disk {
       seekByDistance: s.seekByDistance,
       mechBadRate: s.mechBadRate,
       mirror: s.mirror,
-      seed: hashSeed(d.id),
+      seed: hashSeed(this.id === 1 ? d.id : `${this.id}/${d.id}`), // device ids repeat from board to board: two machines must not lose the same blocks
     });
     this.disks.set(d.id, disk);
   }

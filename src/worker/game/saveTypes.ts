@@ -208,7 +208,7 @@ export interface SavedMachine extends Pick<SaveV6, MachineFields>, MachineInfo {
   wh: number;
 }
 
-export interface SavedFleet {
+interface SavedFleet {
   /** The id of the next machine bought. */
   nextId: number;
   /** The name of machine 1. */

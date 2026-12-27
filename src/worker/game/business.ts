@@ -23,6 +23,8 @@ export class Business {
   readonly cfg: economyRules.EconomyConfig;
   /** Sandbox game: free purchases, the sandbox tools work. */
   readonly sandbox: boolean;
+  /** Dev flag: machines can be bought (`fleet.ts`). Not saved. */
+  readonly fleet: boolean;
   readonly room: Room;
   /** The machines, in the order they were bought. Each `Game` adds itself. */
   readonly machines: Game[] = [];
@@ -89,7 +91,8 @@ export class Business {
   /** The job almanac's record per kind of job (docs/JOBS.md). */
   dex: Record<string, DexRecord> = {};
 
-  constructor(opts: Pick<GameOptions, 'seed' | 'economy' | 'sandbox' | 'startLevel'>) {
+  constructor(opts: Pick<GameOptions, 'seed' | 'economy' | 'sandbox' | 'startLevel' | 'fleet'>) {
+    this.fleet = Boolean(opts.fleet);
     this.contractRng = contractRules.newContractRng(opts.seed >>> 0);
     this.cfg = { ...economyRules.ECONOMY, ...opts.economy };
     this.sandbox = Boolean(opts.sandbox);

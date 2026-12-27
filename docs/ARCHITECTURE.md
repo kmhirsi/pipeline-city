@@ -65,7 +65,7 @@ Design intent. Only tier 1 is built; there is no fast model in `src/` yet.
 1. **Detailed**: cycle-accurate sim, for machines the player is looking at.
 2. **Fast model** (not built): for off-screen machines and offline catch-up. Predicts runtime from per-program stats (CPI, miss rates, I/O wait) measured by actually running the program in tier 1 once, cached per hardware config. It is calibrated from the real sim, not hand-tuned, so the two tiers cannot drift apart.
 
-Scale is unbounded (one chip, then rack, datacenter, beyond), so tiers must be designed in, not bolted on. Only the focused machine runs tier 1.
+Scale is unbounded (one chip, then rack, datacenter, beyond), so tiers must be designed in, not bolted on. The goal is that only the focused machine runs tier 1; today every machine does.
 
 ## Game model
 
@@ -129,8 +129,11 @@ GPU model: 8 to 32 lanes with a banked memory of its own, as three engines (a lo
 
 ## Snapshots and threading
 
-- One sim worker. Machines share nothing except a message bus, so sharding to a worker pool later is a scheduling change.
-- The renderer tells the worker which machine is focused. That machine streams detailed state, and others send a few summary numbers per tick, so cost stays bounded as the fleet grows.
+- One sim worker holds one `Business` (`src/worker/game/business.ts`): the money, the clients, the shelf, the bill and the room (router, internet plan, port table). Each machine is a `Game` under it. A `Game` reads the shared fields as its own (`shared.ts`: `game.money` is `game.biz.money`).
+- A tick (`businessTick.ts`) does the business part once, then each machine, then the network of all machines on their shared line (`NETWORK.md` "Several machines"). The order decides who draws which random number: do not change it.
+- All machines run tier 1 today, four at most. A command names its machine (`machine`, default the first).
+- The page tells the worker which machine is in view (`focus`). That one sends the full `Snapshot`; every machine sends a `MachineSummary`.
+- Buying a machine (`fleet.ts`) needs the dev flag `init {fleet: true}`: there is no price and no UI for it yet.
 - No SharedArrayBuffer for now (needs cross-origin isolation headers, awkward on static hosting).
 
 ## Crash report

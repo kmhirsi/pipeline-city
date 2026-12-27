@@ -1,5 +1,5 @@
 // Game feature: loading a save. The parts of a save that belong to one machine, put back into a fresh one (docs/SAVE.md). Machine 1 has them at the top of the
-// save (persistRestore.ts), the others each in an entry of `machines` (`restoreMachine`, a `Game` method that persist.ts re-exports).
+// save, the others each in an entry of `machines`. Plain helpers, not `Game` methods: persistRestore.ts runs them in order.
 
 import * as boardSim from '../../features/board/sim';
 import { generate } from '../../features/jobs/sim/gen';
@@ -136,23 +136,4 @@ export function settle(g: Game, tripped: boolean): void {
   g.syncTpm();
   g.syncRates(false);
   g.link = g.computeLink();
-}
-
-/** Puts an entry of the save's `machines` into this fresh machine. The business (the router too) is already back. */
-export function restoreMachine(this: Game, m: saveFormat.SavedMachine): void {
-  restoreBoard(this, m);
-  this.machine.prng.setState(m.prngState);
-  this.errors = m.errors;
-  restoreCables(this, m);
-  this.wattTicks = m.wh * 3600;
-  restoreLan(this, m.lan);
-  restoreVideo(this, m);
-  restoreOs(this, m);
-  regenerate(() => {
-    restoreSpool(this, m.spool);
-    if (m.plugged) {
-      restorePlugged(this, m.plugged);
-    }
-  });
-  settle(this, m.tripped);
 }

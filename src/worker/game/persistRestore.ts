@@ -158,3 +158,22 @@ export function restoreSave(this: Game, s: saveFormat.Save): void {
   });
   machineParts.settle(this, s.tripped);
 }
+
+/** Puts an entry of the save's `machines` into this fresh machine. The business (the router too) is already back. */
+export function restoreMachine(this: Game, m: saveFormat.SavedMachine): void {
+  machineParts.restoreBoard(this, m);
+  this.machine.prng.setState(m.prngState);
+  this.errors = m.errors;
+  machineParts.restoreCables(this, m);
+  this.wattTicks = m.wh * 3600;
+  machineParts.restoreLan(this, m.lan);
+  machineParts.restoreVideo(this, m);
+  machineParts.restoreOs(this, m);
+  machineParts.regenerate(() => {
+    machineParts.restoreSpool(this, m.spool);
+    if (m.plugged) {
+      machineParts.restorePlugged(this, m.plugged);
+    }
+  });
+  machineParts.settle(this, m.tripped);
+}
