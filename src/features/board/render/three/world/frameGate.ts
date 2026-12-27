@@ -2,8 +2,9 @@
 // What holds a frame of the 3D world back (board3d.ts): the frame rate's gate, a stage that covers the room, a new picture whose programs still
 // link; and the auto-adjust's watch over slow frames.
 import { autoStep, graphics, nextStep, watchFps } from '@/app/graphics';
-import { snapshot } from '@/app/store';
+import { played } from '@/app/store';
 import { bootStage } from '@/app/boot';
+import { lampsMove } from '@/app/menu/lamps';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
@@ -34,7 +35,7 @@ const drawn = (w: World, now: number): void => {
  * programs still link meanwhile (`warmed`, `linking`): a graphics change made there is ready on return.
  */
 const covered = ({ clock, held }: World): boolean =>
-  clock.revealed && held.warmed && !held.linking && !snapshot.peek() && (galleryOpen.peek() || buildOpen.peek());
+  clock.revealed && held.warmed && !held.linking && !played.peek() && (galleryOpen.peek() || buildOpen.peek());
 
 /** A stage covers the room: the frame stops here. (The frame rate the graphics settings show stays live: the page's, which the stage's draw sets.) */
 const coveredTick = (w: World, now: number): boolean => {
@@ -86,12 +87,13 @@ const linkingTick = (w: World, now: number): boolean => {
   return false;
 };
 
-/** A game's room and machine are built behind the page's card: the picture stands still, and the build has the page's time. */
+/** A game's room and machine are built beside what stands: once the lamps are down the picture stands still, and the build has the page's time. */
 const gameTick = ({ held, clock }: World, now: number): boolean => {
-  if (held.game !== null) {
+  const still = held.game?.state === 'builds' && !lampsMove();
+  if (still) {
     clock.last = now;
   }
-  return held.game !== null;
+  return still;
 };
 
 /** True: the frame stops here (the gate, a covering stage, a game that is built, programs still linking). */

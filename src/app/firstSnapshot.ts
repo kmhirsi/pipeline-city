@@ -1,14 +1,16 @@
-// The first snapshot of a game waits until the 3D world stands for it: the "Starting…" card (or "Saving…") stays, and the page has its turns, while the
+// The first snapshot of a game waits until the 3D world stands for it: the menu's room stays, with its lamps down, and the page has its turns, while the
 // room and the machine are built a slice at a time (`features/board/render/three/world/gameload.ts`). With no 3D world nothing waits.
 import type { FromSim, Snapshot } from '../worker/protocol';
 import { NO_MACHINES } from './machinesView';
 
 type First = Extract<FromSim, { type: 'snapshot' }>;
 
-/** Set by the 3D world: builds what the snapshot `s` of the PC `inView` needs (null: the title), beside what stands. It resolves in any case. */
+/** Set by the 3D world: builds what the snapshot `s` of the PC `inView` needs (null: the room of a new game), beside what stands. It resolves in any case. */
 export const worldHooks: {
   prepare: ((s: Snapshot | null, inView: number) => Promise<void>) | null;
-} = { prepare: null };
+  /** What was built beside goes: nobody takes it. */
+  drop: (() => void) | null;
+} = { prepare: null, drop: null };
 
 /** The newest snapshot of a game whose world is still built. */
 let waiting: { last: First } | null = null;
@@ -38,12 +40,11 @@ export function showWhenBuilt(m: First, first: boolean, show: (m: First) => void
   }
 }
 
-/** The player leaves the game: `then` runs once the title's world stands ready. */
-export function titleBuilt(then: () => void): void {
-  if (worldHooks.prepare) {
-    // oxlint-disable-next-line promise/prefer-await-to-then -- fire and forget: nothing waits for the way out
-    void worldHooks.prepare(null, NO_MACHINES.inView).then(then);
+/** The player chooses a new game (`on`): its room is built beside what stands, for the game to take. Off: the player goes back, and it goes. */
+export function newRoomAside(on: boolean): void {
+  if (on) {
+    void worldHooks.prepare?.(null, NO_MACHINES.inView);
   } else {
-    then();
+    worldHooks.drop?.();
   }
 }

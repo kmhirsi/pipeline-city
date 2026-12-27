@@ -1,4 +1,4 @@
-// The 3D world's tuning (board3d.ts): the views' angles and depths, the eye's adaptation, the title's sway, the boot screen's limits, and the
+// The 3D world's tuning (board3d.ts): the views' angles and depths, the eye's adaptation, the boot screen's limits, and the
 // pointer's reach.
 import { LIMITS } from '@/core/render/three/camera';
 import { OUTSIDE_CABLES } from '@/features/board/sim/cableList';
@@ -50,17 +50,12 @@ export const NIGHT_KEY = 0.03,
   NIGHT_HIGH = 0.8,
   DAY_HIGH = 0.85,
   KEY_DAY = 0.6;
-/** Before a game (the title over the live room): the overview turns this far (rad) each side of its own, slowly, round its target, once in `MENU_S` × 2π s. */
-export const MENU_SWAY = 0.07,
-  MENU_S = 9;
 /** The boot screen goes at the latest this long (ms) after the programs have linked, if the room's light has not settled by then. */
 export const REVEAL_MS = 4000;
 /** An anchor smaller than this on screen (px) is not comfortably visible: a plug that small is hard to grab. */
 export const MIN_TARGET_PX = 10;
-/** How often a still of the room is saved for the next boot screen (ms). */
-export const STILL_MS = 30_000;
-/** How long nothing has moved (the eye, a part, a plug) before a still is taken (ms). */
-export const STILL_REST_MS = 6000;
+/** How long the menu's picture has stood before its still is taken (ms). */
+export const STILL_REST_MS = 1500;
 /** Ids the tutorial and the shop use that stand for another object here (the supply stands for its sockets; the bay for its first free mouth). */
 export const ALIAS: Record<string, string[]> = {
   atx0: ['psu'],

@@ -4,7 +4,7 @@
 // `state.ts` re-exports it.
 
 import { batch, computed, effect, signal } from '@preact/signals';
-import { lastRunSpeed, setSpeed, snapshot, speed } from '../../app/store';
+import { lastRunSpeed, played, setSpeed, speed } from '../../app/store';
 import type { Speed } from '../../worker/protocol';
 import { controlsOpen, gameMenuOpen, settingsFrom, settingsOpen } from './panelState';
 import { newGameOpen } from './panels/newGameState';
@@ -105,7 +105,7 @@ effect(() => {
   }
 });
 /** New game asked for in a running game: it covers the game, so it belongs to the menu family. Before a game there is no clock to hold. */
-const newGameInGame = computed(() => newGameOpen.value && snapshot.value !== null);
+const newGameInGame = computed(() => newGameOpen.value && played.value !== null);
 /** The menu family is open: a message that holds the clock waits behind it, and shows when it closes. */
 export const menuFamily = computed(
   () =>

@@ -4,7 +4,7 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
-import { leaving, snapshot, starting } from '../../app/store';
+import { leaving, played } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
 import { StatusHud } from '../../features/board/ui/status/StatusHud';
@@ -17,7 +17,7 @@ import { Tooltip } from './kit/Hover';
 import { Notice, Toasts } from './panels/Toasts';
 import { watchPanelCues } from './panelCues';
 import { NewGameScreen } from './panels/NewGame';
-import { MainMenu } from './panels/MainMenu';
+import { MenuLayer } from './panels/MenuLayer';
 import * as pausedPanel from './panels/Paused';
 import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
@@ -48,53 +48,28 @@ import './perf.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of what shows with several machines (after shell.css: it uses its windows)
 import './fleet.css';
 
-type Snap = NonNullable<typeof snapshot.value>;
+type Snap = NonNullable<typeof played.value>;
 
-/**
- * The game's name over the live board before a game, where the boot screen had it (index.html): it stays as that screen fades. It fades out
- * as the game starts, and stays in the page for that (the HUD keeps the same element).
- */
-function Title({ on, quick = false }: { on: boolean; quick?: boolean }) {
-  // `quick`: a studio screen covers the room, and the name must not show through it as it fades
+/** The player leaves for the main menu: the HUD fades (menu.css), and a save that takes its time says so. */
+function Leaving() {
   return (
-    <div class={`title ${on ? '' : 'gone'} ${quick ? 'quick' : ''}`} aria-hidden={!on}>
-      Pipeline City
-    </div>
-  );
-}
-
-/** What "Starting…" says to do next: wait a few seconds, and reload when nothing comes (a worker that fails shows its own notice, `store.ts`). */
-const STARTING_HINT = 'This takes a few seconds. If nothing happens, reload the page.';
-
-/** A game is starting (the worker boots): this stands where the menu was, so the click is seen at once. The ring turns on the compositor, so it turns while the page works. */
-function Starting({ text = 'Starting…', hint }: { text?: string; hint?: string }) {
-  return (
-    <div
-      class="starting"
+    <p
+      class="leaving"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the element stays
       role="status"
       aria-live="polite"
     >
-      <i class="starting-ring" aria-hidden="true" />
-      <span class="starting-text">
-        {text}
-        {hint !== undefined && hint !== '' && <small class="starting-hint">{hint}</small>}
-      </span>
-    </div>
+      Saving…
+    </p>
   );
 }
 
 // The parts below are plain functions, not components: the element tree stays flat, so what the two screens of `Hud` share keeps its state.
 
-/** Before the first snapshot: the main menu (or the "Starting…" note) and what shows over it. */
-function bootScreen(ready: boolean) {
+/** What opens over the main menu. The two stages need the 3D world (`ready`). */
+function menuScreens(ready: boolean) {
   return (
     <>
-      {starting.value ? (
-        <Starting text={ready ? 'Starting…' : 'Getting the room ready…'} hint={STARTING_HINT} />
-      ) : (
-        <MainMenu ready={ready} />
-      )}
       <NewGameScreen />
       {ready && (
         <>
@@ -102,6 +77,7 @@ function bootScreen(ready: boolean) {
           <BuildMode />
         </>
       )}
+      <SettingsScreen />
       <LoadConfirm />
       <div class="stack over-menu">
         <Notice />
@@ -220,17 +196,19 @@ function bottomEdge(s: Snap) {
 }
 
 export function Hud(): JSX.Element {
-  const s = snapshot.value;
+  const s = played.value;
   useEffect(() => watchPanelCues(), []);
-  // (the menu shows over the boot screen while the world loads, app/boot.ts: what needs the 3D world waits for `booted`, and a game chosen
-  // meanwhile starts when the screen goes, `startSim`)
-  // (a game that is starting stands in place of the menu; the notice shows a refused file here as in a game)
   if (!s) {
-    return bootScreen(booted.value);
+    return (
+      <>
+        <MenuLayer />
+        {menuScreens(booted.value)}
+      </>
+    );
   }
   return (
     <>
-      <Title on={false} />
+      <MenuLayer />
       <InsetReporter />
       <PauseKey />
       <MenuKeys />
@@ -248,7 +226,7 @@ export function Hud(): JSX.Element {
       <SettingsScreen />
       <LoadConfirm />
       <Controls />
-      {leaving.value && <Starting text="Saving…" />}
+      {leaving.value && <Leaving />}
       <Laptop s={s} />
       <AlmanacPanel />
       <LogPanel />

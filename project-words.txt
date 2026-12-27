@@ -1687,3 +1687,4 @@ chipdies
 cpudie
 serverdies
 memlight
+menuview

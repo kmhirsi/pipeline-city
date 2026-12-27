@@ -1,0 +1,266 @@
+/* The main menu (docs/UI.md "The main menu"): the name of the game and a list of rows on a trace, laid on the plain wall of the room's own picture. The camera
+   (`app/menu/shot.ts`) sees the same height at every window, so the places on the wall are in vh, from the middle of the window. Linked by index.html, not
+   imported: the page's first frame, before any script, uses the same places (`#boot`). Colours and faces: tokens.css. */
+
+:root {
+  /* the column on the wall: its left edge (the trace), its width, its top, and the size of the name */
+  --mm-x: min(50vw + 22vh, 100vw - 42vh);
+  --mm-w: calc(100vw - var(--mm-x) - 4vh);
+  --mm-top: 8.4vh;
+  --mm-name: min(11.5vh, var(--mm-w) * 0.27);
+  /* from the trace to the words of a row */
+  --mm-in: 4.4vh;
+  --mm-row: max(3vh, 1.2rem);
+  --mm-hero: max(4.4vh, 1.6rem);
+  --mm-small: max(1.6vh, 0.85rem);
+  --mm-gap: 1.25vh;
+  --mm-node: max(1.45vh, 0.6rem);
+  --mm-trace: rgb(226 234 255 / 22%);
+}
+
+.mainmenu {
+  position: absolute;
+  left: var(--mm-x);
+  top: var(--mm-top);
+  width: var(--mm-w);
+  color: var(--c-ink);
+  transition: opacity 0.6s ease;
+}
+
+.mm-title {
+  margin: 0;
+  width: min-content;
+  font: 600 var(--mm-name) / 0.86 var(--f-cond);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--c-ink);
+}
+
+.mm-stage {
+  margin: 2.2vh 0 0;
+  min-height: 1.3em;
+  font: 500 max(1.6vh, 1rem) / 1.3 var(--f-mono);
+  color: var(--c-ink);
+}
+
+/* ---------- The rows on their trace ---------- */
+
+.mm-rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 3.6vh;
+}
+
+/* from the name down to the last node: it fills as the world loads */
+.mm-line {
+  position: absolute;
+  left: calc(var(--mm-node) / 2);
+  top: -2vh;
+  bottom: calc(var(--mm-gap) + var(--mm-row) / 2);
+  width: max(0.2vh, 1px);
+  margin-left: calc(max(0.2vh, 1px) / -2);
+  background: var(--mm-trace);
+}
+
+.mm-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--c-ink);
+  transform: scaleY(var(--share));
+  transform-origin: top;
+  transition: transform 1.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+#hud .mainmenu .mm-btn {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: var(--mm-gap) 0 var(--mm-gap) var(--mm-in);
+  min-width: min(34vh, 100%);
+  max-width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  transform: none;
+  color: var(--c-ink);
+  text-align: left;
+  font: 600 var(--mm-row) / 1 var(--f-cond);
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: opacity var(--d-med) ease;
+}
+
+#hud .mainmenu .mm-btn.hero {
+  padding-bottom: 2vh;
+  font-size: var(--mm-hero);
+}
+
+.mm-label {
+  white-space: nowrap;
+}
+
+.mm-meta {
+  margin-left: 1.6vh;
+  font: 500 var(--mm-small) / 1.3 var(--f-mono);
+  color: var(--c-ink);
+  opacity: 0;
+  transition: opacity var(--d-med) ease;
+}
+
+.hero .mm-meta {
+  display: block;
+  margin: 1vh 0 0;
+  opacity: 0.8;
+}
+
+.at .mm-meta,
+.mm-btn:disabled .mm-meta {
+  opacity: 0.8;
+}
+
+/* what needs the 3D world waits, and says so */
+#hud .mainmenu .mm-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.mm-node {
+  position: absolute;
+  left: 0;
+  top: calc(var(--mm-gap) + (var(--mm-row) - var(--mm-node)) / 2);
+  width: var(--mm-node);
+  height: var(--mm-node);
+  background: #16120f;
+  box-shadow: inset 0 0 0 max(0.2vh, 1px) rgb(226 234 255 / 65%);
+}
+
+.hero .mm-node {
+  top: calc(var(--mm-gap) + (var(--mm-hero) - var(--mm-node)) / 2);
+}
+
+.at .mm-node {
+  background: var(--c-accent);
+  box-shadow: 0 0 1.6vh rgb(59 227 255 / 60%);
+}
+
+.mm-build {
+  position: fixed;
+  right: 2vh;
+  bottom: 1.6vh;
+  margin: 0;
+  font: 500 var(--mm-small) / 1 var(--f-mono);
+  color: var(--c-mute);
+}
+
+/* ---------- It gives way ---------- */
+
+/* a screen stands over it, in its place on the wall */
+.mainmenu.under {
+  opacity: 0;
+  transition-duration: 0.25s;
+}
+
+/* a game shows: the menu fades over it, and the HUD comes in as the camera arrives (MenuLayer.tsx) */
+.mainmenu.gone {
+  opacity: 0;
+}
+
+/* back from a game: the camera brings the wall first */
+.mainmenu.back {
+  animation: mm-late 0.7s ease 1.7s backwards;
+}
+
+/* a game was chosen: the rows go at once. The name stays while the world still loads; over a room that changes, only a line stands, if it takes its time */
+.mainmenu.starts .mm-rows > .mm-btn {
+  opacity: 0;
+}
+
+.mainmenu.starts:not(.loading) :is(.mm-title, .mm-rows) {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.mainmenu.starts:not(.loading) .mm-stage {
+  animation: mm-late 0.6s ease 0.8s backwards;
+}
+
+@keyframes mm-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the way back: the HUD fades first (titleGame.ts, `HUD_FADE_MS`), and a save that takes its time says so */
+#hud:has(> .leaving) > :not(.leaving) {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.leaving {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12vh;
+  margin: 0;
+  text-align: center;
+  font: 500 max(1.6vh, 1rem) / 1.3 var(--f-mono);
+  color: var(--c-ink);
+  animation: mm-late 0.4s ease 0.6s backwards;
+}
+
+/* ---------- A phone upright: the wall over the desk ---------- */
+
+@media (orientation: portrait) {
+  :root {
+    --mm-x: 7vw;
+    --mm-w: 86vw;
+    --mm-top: 6vh;
+    --mm-name: min(20vw, 11vh);
+    --mm-in: 2.1rem;
+    --mm-gap: 1.1vh;
+  }
+
+  .mm-build {
+    right: 7vw;
+  }
+}
+
+/* ---------- A phone on its side: every row still has its place ---------- */
+
+@media (orientation: landscape) and (height <= 30rem) {
+  :root {
+    --mm-top: 5vh;
+    --mm-name: min(13vh, var(--mm-w) * 0.2);
+    --mm-gap: 0.9vh;
+    --mm-in: 1.6rem;
+  }
+
+  .mm-title {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .mm-stage {
+    margin-top: 1vh;
+    font-size: 1rem;
+  }
+
+  .mm-rows {
+    margin-top: 1.5vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mainmenu,
+  .mainmenu.back,
+  .mm-line::after {
+    transition: none;
+    animation: none;
+  }
+}

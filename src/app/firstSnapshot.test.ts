@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snap } from '@/core/ui/testdata';
-import { dropFirst, showWhenBuilt, titleBuilt, worldHooks } from './firstSnapshot';
+import { dropFirst, newRoomAside, showWhenBuilt, worldHooks } from './firstSnapshot';
 
 type First = Parameters<typeof showWhenBuilt>[0];
 
@@ -71,13 +71,15 @@ describe('the first snapshot of a game', () => {
     expect(show).not.toHaveBeenCalled();
   });
 
-  it('the title is built before the player leaves a game', async () => {
+  it('the room of a new game is made ready while the player chooses, and goes when the player goes back', () => {
     const w = world(),
-      leave = vi.fn<() => void>();
-    titleBuilt(leave);
+      drop = vi.fn<() => void>();
+    worldHooks.drop = drop;
+    newRoomAside(true);
     expect(w.prepare).toHaveBeenCalledExactlyOnceWith(null, 1);
-    expect(leave).not.toHaveBeenCalled();
-    await w.built();
-    expect(leave).toHaveBeenCalledOnce();
+    expect(drop).not.toHaveBeenCalled();
+    newRoomAside(false);
+    expect(drop).toHaveBeenCalledOnce();
+    worldHooks.drop = null;
   });
 });
