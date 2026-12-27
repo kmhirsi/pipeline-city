@@ -23,15 +23,6 @@ const r = new Rack(),
   insideAtFirst = r.servers.map((s) => s.inside),
   lower = must(r.servers[0], 'the lower server'),
   upper = must(r.servers[1], 'the upper server');
-r.pull(1, 1, true);
-r.pull(1, 0);
-afterEach(() => {
-  r.pull(1, 0);
-  r.see(camAt(mm(520)), 1080);
-});
-afterAll(() => {
-  r.dispose();
-});
 
 const boxOf = (o: three.Object3D): Box3 => new Box3().setFromObject(o);
 const vertices = (m: three.Mesh): number => m.geometry.index?.count ?? m.geometry.getAttribute('position').count;
@@ -46,19 +37,32 @@ const drawn = () => {
   return { draws: all.length, vertices: all.reduce((n, m) => n + vertices(m), 0) };
 };
 
+r.see(camAt(60_000), 1080);
+const shutFar = drawn();
+r.pull(1, 1, true);
+r.pull(1, 0);
+afterEach(() => {
+  r.pull(1, 0);
+  r.see(camAt(mm(520)), 1080);
+});
+afterAll(() => {
+  r.dispose();
+});
+
 describe('the rack in its place', () => {
   it('fits RACK_SPOT', () => {
     const size = boxOf(r.root).getSize(new Vector3());
     expect(size.x).toBeLessThanOrEqual(RACK_SPOT.w);
-    expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0);
+    // (behind it, the cable arms in the room to the wall)
+    expect(size.z).toBeLessThanOrEqual(RACK_SPOT.z1 - RACK_SPOT.z0 + mm(80));
     expect(size.y).toBeLessThanOrEqual(RACK_SPOT.h);
     expect(size.y).toBeCloseTo(mm(rackHeight(RACKS.half.units)), 0);
   });
 
-  it('stands on the floor, its back at its origin', () => {
+  it('stands on the floor, its cable arms no more than 80 mm behind its back', () => {
     const box = boxOf(r.root);
     expect(box.min.y).toBeCloseTo(0, 0);
-    expect(box.min.z).toBeGreaterThanOrEqual(-1);
+    expect(box.min.z).toBeGreaterThanOrEqual(-mm(80));
   });
 
   it('has the 19 inch standard: three holes a unit, 465 mm across, plates of 482.6 mm', () => {
@@ -99,37 +103,41 @@ describe('a server on its rails', () => {
     expect(insideAtFirst).toStrictEqual([null, null]);
     r.pull(1, 1, true);
     expect(upper.lid.visible).toBe(false);
-    expect(upper.inside?.visible).toBe(true);
+    expect(upper.inside?.shell.visible).toBe(true);
     expect(lower.inside).toBeNull();
     r.pull(1, 0);
     expect(upper.lid.visible).toBe(true);
-    expect(upper.inside?.visible).toBe(false);
+    expect(upper.inside?.shell.visible).toBe(false);
   });
 
   it('keeps its inside under its lid', () => {
     r.pull(1, 0, true);
     const shell = boxOf(upper.root),
-      inside = boxOf(must(upper.inside, 'the inside'));
+      inside = boxOf(must(upper.inside, 'the inside').shell);
     expect(inside.max.y).toBeLessThanOrEqual(upper.root.position.y + mm(SERVER.h - SERVER.sheet));
     expect(shell.containsBox(inside)).toBe(true);
   });
 
   it('turns its fans while it runs', () => {
     r.pull(1, 0, true);
-    const { rotors } = upper;
+    const { rotors: all } = upper,
+      rotors = all.filter((o) => o.userData['spin'] === true);
     r.run(1);
     const at = rotors.map((o) => o.rotation.z);
     r.run(1.02);
-    expect(rotors).toHaveLength(5);
+    // (five in the wall, one in each supply)
+    expect(rotors).toHaveLength(7);
     expect(rotors.map((o) => o.rotation.z)).not.toStrictEqual(at);
   });
 });
 
 describe('the rack from afar', () => {
-  it('draws within its budget in the room view: 60 draws, 150,000 vertices', () => {
+  it('draws within its budget in the room view: 35 draws and 105,000 vertices, 60 and 150,000 once a server was open', () => {
     const near = drawn();
     r.see(camAt(60_000), 1080);
     const far = drawn();
+    expect(shutFar.draws).toBeLessThanOrEqual(35);
+    expect(shutFar.vertices).toBeLessThanOrEqual(105_000);
     expect(far.draws).toBeLessThanOrEqual(60);
     expect(far.vertices).toBeLessThanOrEqual(150_000);
     expect(far.draws).toBeLessThan(near.draws);

@@ -804,6 +804,15 @@ mousewheel
 mpop
 mpush
 msaa
+serverplan
+cardspot
+hotswap
+supplytail
+supplyinside
+fanwall
+serverlights
+armaside
+powerboard
 mset
 mseteq
 msetge

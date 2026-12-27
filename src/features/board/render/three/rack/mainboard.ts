@@ -1,86 +1,108 @@
-// A server's board, in board space (`boardkit.ts`): its mask, its two CPUs, their regulators, the chipset and the small parts, with the PC's own packages.
-import { Group } from 'three';
+// A server's board, in board space (`boardkit.ts`): its mask, the regulators, the chipset, the controller that runs the server, the small parts, with the PC's own
+// packages. The sockets, the memory and all that comes off are put on it by `inside.ts`.
+import type { Group } from 'three';
 import { drum } from '@/core/render/three/geometry';
 import { maskTop } from '../pcbmask3d';
-import { inductor, passiveRow, passives, pkg } from '../pcbkit3d';
+import { crystal, inductor, passiveRow, passives, pkg } from '../pcbkit3d';
 import { pcbSlab } from '../pcbshape3d';
-import { CPUS, SINK, TOP_Z, at, boardBox, fins } from './boardkit';
-import { cpu } from './cpu';
+import { TOP_Z, at, boardBox, fins } from './boardkit';
 import type { Looks } from './kit';
-import { BOARD, FANS, mm } from './plan';
+import { dimmRect } from './memory';
+import { BOARD, mm } from './plan';
+import { CPUS, DIMMS, FAN_X, SINK, SOCKET, behind, riserSlots } from './serverplan';
 
 const PCB_T = 37;
+/** The row of regulators before the processors, their fins (mm from the short board's rear edge). */
+const VRM = { y: 219, sink: 230 } as const;
 
-/** The regulators behind each CPU: a row of inductors under a low finned block. */
+/** The regulators of a processor, on the cold side of it: a row of inductors, the switches under a low finned block. */
 function regulators(g: Group, x: number, L: Looks): void {
   for (let k = 0; k < 6; k++) {
-    inductor(g, at(x - 32 + k * 12.8, 84, { w: 9, d: 9 }), { z: TOP_Z, h: mm(6), value: 'R15' });
+    inductor(g, at(x - 29 + k * 11.6, VRM.y, { w: 9, d: 9 }), { z: TOP_Z, h: mm(6), value: 'R15' });
   }
-  fins(g, { x, y: 70, w: 72, d: 13, h: 17, pitch: 4 }, L.satin);
+  fins(g, { x, y: VRM.sink, w: 72, d: 9, h: 13, pitch: 4 }, L.satin);
 }
 
-/** The rear of the board: the chipset under its block, the controller that runs the server, a slot for each bracket, the clock's cell, small parts. */
-function chips(g: Group, L: Looks): void {
-  fins(g, { x: 150, y: 38, w: 42, d: 42, h: 14, pitch: 3 }, L.satin);
-  pkg(g, at(96, 44, { w: 21, d: 21 }), { z: TOP_Z, h: mm(1.8), lines: ['BMC', '2600'] });
-  pkg(g, at(64, 40, { w: 12, d: 10 }), { z: TOP_Z, h: mm(1.2), lines: ['10G PHY'] });
-  for (const x of [246, 270]) {
+/** The controller that runs the server when the server itself is off, with its own memory, its flash and its clock; the network chip; near their jacks. `y0`: the board's rear edge. */
+function control(g: Group, y0: number): void {
+  pkg(g, at(66, y0 + 44, { w: 21, d: 21 }), { z: TOP_Z, h: mm(1.8), lines: ['BMC', '2600'] });
+  pkg(g, at(88, y0 + 38, { w: 8, d: 12 }), { z: TOP_Z, h: mm(1.1), lines: ['DDR4', '512M'] });
+  pkg(g, at(88, y0 + 54, { w: 8, d: 6 }), { z: TOP_Z, h: mm(1.4), lines: ['FLASH'] });
+  pkg(g, at(24, y0 + 40, { w: 13, d: 13 }), { z: TOP_Z, h: mm(1.2), lines: ['10G PHY'] });
+  crystal(g, at(42, y0 + 36, { w: 5, d: 3.2 }), { z: TOP_Z, h: mm(1), value: '25.000' });
+}
+
+/** A row of small parts. */
+const near = (x: number, y: number, n: number): ReturnType<typeof passiveRow> =>
+  passiveRow({ x: mm(x), y: mm(y), n, step: mm(2.4), pkg: '0603', turn: true });
+
+/** The chipset under its block, the clock's cell, the riser's socket, the fans' plugs, small parts. */
+function chips(g: Group, L: Looks, d: number): void {
+  const [slot] = riserSlots({ d });
+  fins(g, { x: 264, y: 40, w: 40, d: 40, h: 14, pitch: 3 }, L.satin);
+  const cell = at(292, 78, { w: 20, d: 20 });
+  g.add(drum({ x: cell.x + cell.w / 2, y: cell.y + cell.h / 2, z0: TOP_Z, z1: TOP_Z + mm(4), r: mm(10) }, L.bright));
+  if (slot) {
+    // (it runs along the air, under the riser's edge)
+    const x = slot.x + 1 - BOARD.x,
+      y = -behind({ d }) + 60;
     g.add(
-      boardBox(at(x, 60, { w: 7.4, d: 84 }), [0, mm(11)], L.plastic),
-      boardBox(at(x, 60, { w: 2, d: 80 }), [mm(11), mm(11.1)], L.dark),
+      boardBox(at(x, y, { w: 7.4, d: 96 }), [0, mm(4.4)], { m: L.plastic }),
+      boardBox(at(x, y, { w: 2.2, d: 92 }), [mm(4.4), mm(4.5)], { m: L.dark }),
     );
   }
-  const cell = at(196, 40, { w: 20, d: 20 });
-  g.add(drum({ x: cell.x + cell.w / 2, y: cell.y + cell.h / 2, z0: TOP_Z, z1: TOP_Z + mm(4), r: mm(10) }, L.bright));
   passives(
     g,
     [
-      ...passiveRow({ x: mm(84), y: mm(58), n: 12, step: mm(2.2), pkg: '0603', turn: true }),
-      ...passiveRow({ x: mm(126), y: mm(64), n: 20, step: mm(2.4), pkg: '0603', turn: true }),
-      ...passiveRow({ x: mm(20), y: mm(214), n: 40, step: mm(2.6), pkg: '0805', turn: true }),
-      ...passiveRow({ x: mm(176), y: mm(214), n: 40, step: mm(2.6), pkg: '0805', turn: true }),
+      ...near(20, 78, 20),
+      ...near(236, 70, 20),
+      ...near(236, 12, 24),
+      ...CPUS.flatMap((x) => passiveRow({ x: mm(x - 30), y: mm(90), n: 24, step: mm(2.6), pkg: '0805', turn: true })),
+      ...CPUS.flatMap((x) => passiveRow({ x: mm(x - 30), y: mm(211), n: 24, step: mm(2.6), pkg: '0805', turn: true })),
     ],
     TOP_Z,
   );
-  // the fans' headers along the front edge
-  for (let k = 0; k < FANS.n; k++) {
-    g.add(boardBox(at(30 + k * 61, 234, { w: 13, d: 6 }), [0, mm(8)], L.header));
+  // the plugs of the fan wall's board along the front edge
+  for (const x of FAN_X.slice(0, 4)) {
+    const bx = x - BOARD.x;
+    if (bx < BOARD.w - 8) {
+      g.add(boardBox(at(bx, 240, { w: 14, d: 5 }), [0, mm(7)], { m: L.header }));
+    }
   }
 }
 
-/** The board in board space, its rear edge on the layout's y 0 and its west edge on x 0. */
-export function mainboard(L: Looks): Group {
-  const g = new Group(),
-    r = { x: 0, y: 0, w: mm(BOARD.w), h: mm(BOARD.d) },
+/** The board of a server `d` deep in board space, the short server's rear edge on the layout's y 0 and its west edge on x 0. */
+export function mainboard(g: Group, L: Looks, d: number): void {
+  const y0 = -behind({ d }),
+    r = { x: 0, y: mm(y0), w: mm(BOARD.w), h: mm(BOARD.d - y0) },
     corners = [
-      [0, 0],
-      [r.w, 0],
-      [r.w, r.h],
-      [0, r.h],
+      [0, r.y],
+      [r.w, r.y],
+      [r.w, r.y + r.h],
+      [0, r.y + r.h],
     ] as const;
   g.add(pcbSlab(corners, { z0: TOP_Z - PCB_T, z1: TOP_Z }, { mask: 0x17_3d_29 }));
   g.add(
     maskTop(
-      'server',
+      `server-${d}`,
       { r, z: TOP_Z, px: 8 },
       {
         mask: '#143524',
         trace: '#1d4a33',
         seed: 7,
         parts: [
-          ...CPUS.map((x, k) => ({ r: at(x, SINK.y, { w: SINK.w, d: SINK.d }), ref: `CPU${k + 1}` })),
-          { r: at(150, 38, { w: 44, d: 44 }), ref: 'U1' },
-          { r: at(96, 44, { w: 21, d: 21 }), ref: 'U2' },
-          { r: at(64, 40, { w: 12, d: 10 }), ref: 'U3' },
-          ...[246, 270].map((x, k) => ({ r: at(x, 60, { w: 7.4, d: 84 }), ref: `SLOT${k + 1}` })),
+          ...CPUS.map((x, k) => ({ r: at(x, SINK.y, { w: SOCKET.w + 6, d: SOCKET.d + 6 }), ref: `CPU${k + 1}` })),
+          ...DIMMS.map((_, k) => ({ r: dimmRect(k), ref: `DIMM${k + 1}` })),
+          { r: at(264, 40, { w: 42, d: 42 }), ref: 'U1' },
+          { r: at(66, y0 + 44, { w: 21, d: 21 }), ref: 'U2' },
+          { r: at(24, y0 + 40, { w: 13, d: 13 }), ref: 'U3' },
         ],
       },
     ),
   );
   for (const x of CPUS) {
-    cpu(g, x, L);
     regulators(g, x, L);
   }
-  chips(g, L);
-  return g;
+  chips(g, L, d);
+  control(g, y0);
 }

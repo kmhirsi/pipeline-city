@@ -10,7 +10,10 @@ import type * as kitTypes from './kit';
 import { patchPanel } from './patchpanel';
 import { PANEL_AT, RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
+import { isShut } from './poses';
+import type * as posesTypes from './poses';
 import { Server } from './server';
+import type * as serverTypes from './server';
 
 const SEEN = new Box3();
 
@@ -45,16 +48,16 @@ export class Rack {
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
 
-  constructor(private readonly plan: planTypes.RackPlan = RACKS.half) {
+  /** `fits`: what each server is built with, the lowest first (`server.ts`). */
+  constructor(plan: planTypes.RackPlan = RACKS.half, fits: readonly serverTypes.ServerFit[] = []) {
     const L = looks(),
       { rail } = plan,
       frame = rackFrame(plan, L),
       panel = patchPanel(L);
     this.root.name = 'rack';
-    for (const unit of SERVERS_AT) {
-      const s = new Server(L, plan.chassis);
+    for (const [k, unit] of SERVERS_AT.entries()) {
+      const s = new Server(L, plan.chassis, { ...fits[k], rail });
       s.root.position.y = mm(seat(unit));
-      s.slide(rail, 0);
       const mid = slides(frame, { unit, rail }, L);
       this.mids.push(mid);
       this.servers.push(s);
@@ -71,27 +74,32 @@ export class Rack {
 
   /** What moves or shows by itself of the server `k`. */
   private anchorsOf(k: number): threeTypes.Object3D[] {
-    const s = this.servers[k];
-    return [s?.root, s?.lid, s?.inside, this.mids[k]].filter((o) => o instanceof Group);
+    const mid = this.mids[k];
+    return [...(this.servers[k]?.anchors ?? []), ...(mid ? [mid] : [])];
   }
 
   /** The server `k` comes out on its rails (0 to 1), its lid on or off. */
   pull(k: number, out: number, lidOff = false): void {
+    this.pose(k, { slide: out, lid: lidOff ? 1 : 0 });
+  }
+
+  /** The parts of the server `k` named in `to` move (`poses.ts`). */
+  pose(k: number, to: Partial<posesTypes.ServerPose>): void {
     const s = this.servers[k],
       mid = this.mids[k];
     if (!s || !mid) {
       return;
     }
-    const apart = out > 0 || lidOff,
+    const built = s.pose(to),
+      apart = !isShut(s.at),
       moved = apart !== this.apart.has(k);
     if (apart) {
       this.apart.add(k);
     } else {
       this.apart.delete(k);
     }
-    s.slide(this.plan.rail, out);
-    mid.position.z = mm((this.plan.chassis.pull / 2) * out);
-    if (s.open(lidOff) || moved) {
+    mid.position.z = mm(s.way / 2);
+    if (built || moved) {
       this.root.updateMatrixWorld(true);
       this.lod.build();
     }
