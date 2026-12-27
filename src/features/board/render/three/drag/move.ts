@@ -35,7 +35,7 @@ function moveCable({ env, labels, at: { cx, cy } }: Moving, c: Cord & Held): voi
     labels.set(l?.text ?? c.name, Boolean(l?.ok));
     return;
   }
-  c.over = filled(raw) && env.inMachine(raw) ? raw : null;
+  c.over = filled(raw) && env.inMachine(raw, c.cable) ? raw : null;
   labels.set(c.name, filled(c.over));
 }
 

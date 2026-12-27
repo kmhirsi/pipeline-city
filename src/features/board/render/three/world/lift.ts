@@ -7,6 +7,7 @@ import { PlugHand } from '../plughand3d';
 import { HandPool } from './handpool';
 import { keyGrip } from './keygrip';
 import { reelHost } from './reel';
+import { serverSeat } from './serverdrag';
 import type { Hands, Scope } from './world';
 
 /** The plug hand and the drag, each telling the other (the hand's toasts are the drag's). */
@@ -33,6 +34,7 @@ export function newHands(s: Scope): Pick<Hands, 'hand' | 'helpers' | 'lift' | 'm
       camera: near,
       renderer,
       snapshot: () => snapshot.peek(),
+      seat: serverSeat(s, place),
       ask: () => {
         demand.ask();
       },

@@ -86,7 +86,7 @@ function holding({ stage: { W, H } }: Scope, box: Box3, { yaw, pitch, fov, margi
 }
 
 /** The same with its eye in the room: where a wall would stop it, a wider lens brings it in. `open`: the back wall gives way. */
-function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean }): OrbitView {
+export function fitted(s: Scope, box: Box3, { look, open }: { look: Look; open: boolean }): OrbitView {
   const room = eyeRoom(),
     z1 = open ? FRONT_Z + BEHIND : room.z1;
   let v = holding(s, box, look);
@@ -120,7 +120,7 @@ export function flyToRack(s: Scope, id: string | null, rear = false): boolean {
     return false;
   }
   if (asked.which === 'half') {
-    s.held.racks.roll.to = Number(rear);
+    Object.assign(s.held.racks.roll, { to: Number(rear), rear });
     s.stage.demand.ask();
   }
   flyBack(s, viewOf(s, asked, rear));

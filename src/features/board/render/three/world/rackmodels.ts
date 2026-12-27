@@ -2,8 +2,9 @@
 import type { Gear } from '../rack/gearlist';
 import { RACKS } from '../rack/plan';
 import { Rack } from '../rack/rack';
-import type { ServerFit } from '../rack/server';
+import type { ServerFit } from '../rack/serverfit';
 
+export { RackHands } from './rackhands';
 export { RackLife } from './racklife';
 // (the leads' ways in the room, `rackleads.ts`: they need the plugs' models)
 export { roomWays } from '../rack/gear/roomways';

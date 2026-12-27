@@ -4,7 +4,7 @@ import { selected } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import type { Grab } from '@/core/render/three/pad';
 import type { Pt } from '@/core/render/three/gesture';
-import { deviceOf } from '../drag3d';
+import { deviceOf, liveRefusal } from '../drag/device';
 import { fillsScreen, giveUp } from '../presslift';
 import { anchorsOf } from './anchors';
 import { cancelFlight } from './flights';
@@ -64,12 +64,15 @@ export function pressAt(s: Scope, lift: Drag3D, p: { at: Pt; e: PointerEvent }):
       lift: (ev) => taken(s, liftGrab(lift, id, ev), ev),
     };
   }
-  const dev = deviceOf(id, snapshot.peek());
-  if (!dev) {
+  const now = snapshot.peek(),
+    dev = deviceOf(id, now);
+  if (!dev || !now) {
     return null;
   }
+  // (a server lets go of its drives, fans and supplies while it runs)
+  const loose = !now.powered || liveRefusal(dev, now) === null;
   return {
-    eager: mouse && snapshot.peek()?.powered !== true && !fillsScreen(anchorsOf(s, dev.id)[0], s.stage),
+    eager: mouse && loose && !fillsScreen(anchorsOf(s, dev.id)[0], s.stage),
     lift: (ev) => taken(s, lift.beginDevice(dev, ev), ev),
   };
 }

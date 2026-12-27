@@ -99,9 +99,12 @@ export function stepsBefore(step: Step, chassis: Pick<Chassis, 'd'>): Step[] {
   return out;
 }
 
-/** Is all of the server in its place? */
-export const isShut = (pose: ServerPose): boolean =>
-  Object.values(pose).every((v: number | number[]) => (typeof v === 'number' ? v === 0 : v.every((x) => x === 0)));
+/** Does nothing of it stand off its place: each part in it, or not there at all? An empty place counts as at rest. */
+export const isStill = ({ slide, arm, lid, guide, riser, caddy, plate, ...parts }: ServerPose): boolean =>
+  [slide, arm, lid, guide, riser, ...caddy, ...plate].every((u) => u === 0) &&
+  Object.values(parts)
+    .flat()
+    .every((u) => u === 0 || u === 1);
 
 /** How far a part is open: `k` picks one of several (a heatsink's own plate, a plate's own processor). */
 function openOf(pose: ServerPose, step: Step, k = 0): number {

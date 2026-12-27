@@ -4,21 +4,24 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import type { CpuSpec } from '@/features/board/sim/specs';
-import type * as closeupTypes from '../showcase/closeup';
 import { cableArm } from './arm';
 import { laid } from './boardkit';
 import type * as cardspotTypes from './cardspot';
 import { shellOf } from './chassis';
 import { earScrews } from './front';
+import type { Leads } from './handparts';
 import { HotSwap } from './hotswap';
-import { insideSteps } from './inside';
 import type * as insideTypes from './inside';
+import { insideWork } from './insidework';
 import type * as kitTypes from './kit';
+import { BUILD_MS, runFor } from './budget';
+import { CardWear } from './cardwear';
+import { serverGlows } from './serverglows';
+import { Tails } from './tails';
 import { lidOf } from './lid';
 import { SLIDE, moveAt } from './moves';
 import type * as movingTypes from './moving';
 import { Near, boxIn } from './near';
-import type * as nearTypes from './near';
 import { Overlay } from './overlay';
 import type * as overlayTypes from './overlay';
 import { mm } from './plan';
@@ -26,30 +29,16 @@ import type * as planTypes from './plan';
 import { shutPose } from './poses';
 import type * as posesTypes from './poses';
 import { Spins } from './spin';
-import { offState, runningState } from './state';
+import { offState } from './state';
 import type * as stateTypes from './state';
 import { takePose } from './touches';
+import type * as serverfitTypes from './serverfit';
+import { ownParts } from './tiers';
 import type * as tiersTypes from './tiers';
+import { isHot, refit } from './tierwear';
 
 /** The zoom (screen pixels per unit) from which a server builds its inside: it can be taken hold of. */
 const REACH = 0.035;
-/** How long a picture may spend on the inside of a server (ms): a step more than this ends it. */
-const BUILD_MS = 4;
-
-/** What a server is built with besides its chassis: its cards by the riser's slot, and what bakes its dies. */
-export interface ServerFit {
-  /** Where its ears stand in the rack's frame (mm). */
-  rail?: number;
-  cards?: readonly (cardspotTypes.ServerCard | null)[];
-  /** The processors by socket, null for an empty one (`Server.wear` changes them). */
-  cpus?: readonly (CpuSpec | null)[];
-  /** Which tier of each other part is in each place (`tiers.ts`). */
-  parts?: tiersTypes.ServerParts | undefined;
-  /** The art of the dies: with it the cards, the sticks and the drives show their insides from near, as in the PC. */
-  near?: closeupTypes.NearHost;
-  /** Links the programs of what is built, before it draws (`near.ts`). */
-  prepare?: nearTypes.Prepare;
-}
 
 export class Server {
   /** In the rack's frame: it slides along z. */
@@ -62,16 +51,26 @@ export class Server {
   readonly at: posesTypes.ServerPose = shutPose();
   /** How far out of the rack it is (mm). */
   way = 0;
+  /** The hand is on this server: its parts answer the pointer (`grips.ts`), not the one box round it. */
+  gripped = false;
+  /** Its power cords, the lower supply's first, and its network cable: 0 in, 1 out. The rack's leads follow. */
+  cords: Leads = [0, 0, 0];
+  private dressed = false;
   private readonly lidPart: movingTypes.Part;
   private readonly ears: ReturnType<typeof earScrews>;
   private readonly arm: ReturnType<typeof cableArm>;
-  private readonly brackets: Group;
+  private readonly tails: Tails;
   private readonly swap: HotSwap;
   private cpus: readonly (CpuSpec | null)[];
+  private readonly cards: (cardspotTypes.ServerCard | null)[];
+  private readonly dressing = new CardWear();
+  /** How its parts look (`tiers.ts`), as the hands put them in. */
+  private readonly parts: tiersTypes.OwnParts;
+  /** A part of another look came or went since the last `frame`. */
+  private fresh = false;
   private readonly spins = new Spins();
   private overlay: Overlay | null = null;
   private state: stateTypes.ServerState = offState();
-  private rail: number;
   private t = 0;
   private readonly reach: Near;
   private reached = false;
@@ -81,20 +80,21 @@ export class Server {
 
   constructor(
     private readonly L: kitTypes.Looks,
-    private readonly plan: planTypes.Chassis,
-    private readonly fit: ServerFit = {},
+    readonly plan: planTypes.Chassis,
+    private readonly fit: serverfitTypes.ServerFit = {},
   ) {
-    const { shell, brackets } = shellOf(L, plan, fit.cards ?? []);
+    const shell = shellOf(L, plan);
     this.root.name = 'server';
-    this.rail = fit.rail ?? 0;
     this.cpus = fit.cpus ?? [];
+    this.parts = ownParts(fit.parts);
+    this.cards = [...(fit.cards ?? [])];
     this.live.name = 'server live';
-    this.brackets = brackets;
+    this.tails = new Tails(plan, this.cards);
     this.lidPart = lidOf(L, plan.d);
     this.ears = earScrews(L);
     this.arm = cableArm(L, plan);
-    this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, brackets, this.live);
-    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near, parts: fit.parts });
+    this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, this.tails.root, this.live);
+    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near, parts: this.parts });
     this.pose({});
     this.show(this.state);
     this.reach = new Near(this.root, boxIn(this.root, shell), REACH);
@@ -110,10 +110,59 @@ export class Server {
     return Math.max(0, ...(this.inside?.dies.map((d) => d.zoom) ?? []));
   }
 
-  /** The processors in its sockets (null: an empty one). */
-  wear(cpus: readonly (CpuSpec | null)[]): void {
-    this.cpus = cpus;
-    this.inside?.wear(cpus);
+  /** The processors in its sockets (null: an empty one). Once the hands put them in (`byHand`), nobody else does. */
+  wear(cpus: readonly (CpuSpec | null)[], byHand = false): void {
+    if (byHand || !this.dressed) {
+      this.dressed ||= byHand;
+      this.cpus = [...cpus];
+      this.inside?.wear(this.cpus);
+    }
+  }
+
+  /** The card in the slot `i`, or none: it is built a little a picture. Returns whether it is there. */
+  wearCard(i: number, card: cardspotTypes.ServerCard | null): boolean {
+    const { inside } = this,
+      // (while the inside is on its way it takes the cards as they were)
+      done = !inside && this.steps ? null : this.dressing.go(inside?.parts.riser, i, card);
+    if (done) {
+      done.value?.pose(this.at.card[i] ?? 0);
+      this.cards[i] = card;
+      this.tails.set(this.cards);
+      this.came(done.value ? [{ kind: 'card', k: i, root: done.value.root, gain: 0.8 }] : []);
+    }
+    return done !== null;
+  }
+
+  /** The part of the place `k` looks like this now (its `visual`), or none is there: nobody sees it. False: not yet, the inside is on its way with the parts as they were. */
+  wearPart(row: tiersTypes.TierRow, k: number, visual: string | null): boolean {
+    if (this.steps && !isHot(row)) {
+      return false;
+    }
+    const { inside, parts, swap, L } = this,
+      made = refit({ inside, parts, swap, L }, { row, k }, visual);
+    if (made) {
+      this.came(made.glows, made.roots);
+    }
+    return true;
+  }
+
+  /** New models stand in it, and an overlay lights some of them. */
+  private came(glows: readonly overlayTypes.Glows[], roots = glows.map((g) => g.root)): void {
+    this.fit.prepare?.(roots);
+    for (const g of glows) {
+      this.overlay?.add(g);
+    }
+    this.fresh = true;
+  }
+
+  /** It has this board: the inside is built again for another one. */
+  wearBoard(visual: string | undefined): void {
+    if (this.parts.board !== visual) {
+      this.parts.board = visual;
+      this.root.remove(...(this.inside?.roots ?? []), ...(this.overlay ? [this.overlay.root] : []));
+      [this.inside, this.steps, this.overlay] = [null, null, null];
+      this.fresh = true;
+    }
   }
 
   get lid(): Group {
@@ -122,12 +171,7 @@ export class Server {
 
   /** What turns or changes by itself: it stays out of the stand-ins. */
   get rotors(): readonly threeTypes.Object3D[] {
-    return [
-      this.live,
-      ...this.swap.rotors,
-      ...(this.overlay ? [this.overlay.root] : []),
-      ...(this.inside?.rotors ?? []),
-    ];
+    return [this.live, ...this.swap.rotors, ...[this.overlay?.root ?? [], this.inside?.rotors ?? []].flat()];
   }
 
   /** What moves by itself, for the stand-ins. */
@@ -136,6 +180,7 @@ export class Server {
       this.root,
       this.arm.root,
       ...this.arm.anchors,
+      this.tails.root,
       this.swap.faces.root,
       ...[this.lidPart, ...this.swap.parts].flatMap((p) => p?.anchors ?? []),
       ...(this.inside?.anchors ?? []),
@@ -154,7 +199,7 @@ export class Server {
     const at = takePose(this.at, to),
       { ears, way } = moveAt(SLIDE, at.slide);
     this.way = this.plan.pull * way;
-    this.root.position.z = mm(this.rail + this.way);
+    this.root.position.z = mm((this.fit.rail ?? 0) + this.way);
     this.ears.set(0, ears);
     this.ears.set(1, ears);
     this.arm.pose(this.way, at.arm);
@@ -168,8 +213,9 @@ export class Server {
       bare = this.inside?.shown === false && at.lid > 0;
     if (this.inside) {
       this.changed.push(...this.inside.pose(at));
-      // (the cards have brackets of their own)
-      this.brackets.visible = !this.inside.shown;
+      if (this.tails.under(this.inside.shown)) {
+        this.changed.push(this.tails.root);
+      }
     }
     if (this.overlay) {
       this.overlay.root.visible = at.lid > 0;
@@ -181,33 +227,17 @@ export class Server {
     return built || bare;
   }
 
-  /** Its ears at `at` (mm) in the frame it hangs in, `out` of the rack (0 to 1). */
-  slide(at: number, out: number): void {
-    this.rail = at;
-    this.pose({ slide: out });
-  }
-
-  /** Its lid off, or on. Returns whether something was built for it. */
-  open(lidOff: boolean): boolean {
-    return this.pose({ lid: Number(lidOff) });
-  }
-
   /** Builds the inside for `ms` more milliseconds. Returns whether it is done now, and was not before. */
   private build(ms: number): boolean {
     if (this.inside) {
       return false;
     }
     this.steps ??= this.buildSteps();
-    const run = this.steps,
-      until = performance.now() + ms;
-    let step = run.next();
-    while (step.done !== true && performance.now() < until) {
-      step = run.next();
-    }
-    if (step.done !== true) {
+    const done = runFor(this.steps, ms);
+    if (!done) {
       return false;
     }
-    this.inside = step.value;
+    this.inside = done.value;
     this.steps = null;
     this.root.add(...this.inside.roots);
     this.inside.wear(this.cpus);
@@ -216,28 +246,15 @@ export class Server {
     return true;
   }
 
-  private *buildSteps(): Generator<void, insideTypes.Inside> {
-    const inside = yield* insideSteps(
-      {
-        chassis: this.plan,
-        cards: this.fit.cards ?? [],
-        parts: this.fit.parts ?? {},
-        near: this.fit.near,
-        prepare: this.fit.prepare,
-        made: ({ kind, k, root, anchors }) => {
-          this.changed.push(...anchors);
-          this.overlay?.add({ kind, k, root, gain: 0.8 });
-        },
-      },
-      this.L,
-    );
-    yield;
-    this.swap.cage();
-    for (const k of [0, 1] as const) {
-      yield;
-      this.swap.supply(k);
-    }
-    return inside;
+  private buildSteps(): Generator<void, insideTypes.Inside> {
+    const { cards, parts, plan } = this,
+      { near, prepare } = this.fit,
+      // (the steps read the cards later: one that comes meanwhile is there then)
+      made: Parameters<typeof insideWork>[0]['made'] = ({ kind, k, root, anchors }) => {
+        this.changed.push(...anchors);
+        this.overlay?.add({ kind, k, root, gain: 0.8 });
+      };
+    return insideWork({ chassis: plan, cards, parts, near, prepare, made }, this.L, this.swap);
   }
 
   /** The server's state: its lights and its overlay now, its fans from the next `frame` on. An overlay draws over a server whose lid is off. Returns whether something was built for it. */
@@ -246,29 +263,13 @@ export class Server {
     this.swap.lights.set(state, this.t);
     const first = state.overlay !== 'none' && this.inside !== null && !this.overlay;
     if (first && this.inside) {
-      this.overlay = new Overlay(this.plan, this.glows(this.inside));
+      this.overlay = new Overlay(this.plan, serverGlows(this.inside, this.swap));
       this.root.add(this.overlay.root);
     }
     this.overlay?.set(state);
     // (the guide would hide what an overlay shows)
     this.inside?.veil(state.overlay === 'none' ? 1 : 0);
     return first;
-  }
-
-  /** What glows in an overlay. */
-  private glows({ parts: { heatsink, cpu, memory, riser } }: insideTypes.Inside): overlayTypes.Glows[] {
-    return [
-      ...heatsink.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.root, gain: 0.42 })),
-      ...cpu.map((p, k): overlayTypes.Glows => ({ kind: 'cpu', k, root: p.shell, gain: 1 })),
-      ...memory.glows().map(({ k, root }): overlayTypes.Glows => ({ kind: 'memory', k, root, gain: 0.8 })),
-      ...riser.cards.flatMap((c, k): overlayTypes.Glows[] => (c ? [{ kind: 'card', k, root: c.root, gain: 0.8 }] : [])),
-      ...([0, 1] as const).map((k): overlayTypes.Glows => ({
-        kind: 'supply',
-        k,
-        root: this.swap.supply(k).body,
-        gain: 0.32,
-      })),
-    ];
   }
 
   /** What changes with the camera; `H`: the view's height in pixels. */
@@ -279,22 +280,18 @@ export class Server {
     this.overlay?.see(cam, H);
   }
 
-  /** At the time `t` (seconds), at work or off: a view without a game. */
-  run(t: number, on: boolean): void {
-    this.show(on ? runningState() : offState());
-    this.frame(Math.max(0, t - this.t));
-  }
-
-  /** `dt` seconds of the game go by: the fans run up or down, the lights of what works flicker. Returns whether the inside was finished in it. */
+  /** `dt` seconds of the game go by: the fans run up or down, the lights of what works flicker. Returns whether something new stands in it: the stand-ins are old. */
   frame(dt: number): boolean {
     this.t += dt;
     this.overlay?.frame(dt);
     this.swap.lights.set(this.state, this.t);
     this.spins.step(dt, this.state, { inside: this.inside, supplies: this.swap.supplies });
-    if ((this.reached || this.at.slide > 0) && this.build(BUILD_MS)) {
+    const { fresh } = this,
+      built = (this.reached || this.at.slide > 0) && this.build(BUILD_MS);
+    this.fresh = false;
+    if (built) {
       this.inside?.pose(this.at);
-      return true;
     }
-    return false;
+    return built || fresh;
   }
 }

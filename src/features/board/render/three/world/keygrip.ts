@@ -7,6 +7,7 @@ import type { DragEnv, Point } from '../drag/types';
 import { anchorsOf, ndc, screenBox } from './anchors';
 import { heldAt, lineUp } from './keyplace';
 import { idAt } from './pointer';
+import { bodyNamed, takesCord } from './serverdrag';
 import type { Scope } from './world';
 
 /** A drop near the USB port is a drop on it (a key is small and the port smaller). */
@@ -28,11 +29,12 @@ function otherPort(s: Scope, cx: number, cy: number): ReturnType<DragEnv['otherP
 
 /** What the drag asks of the scene: what is under a point, whether the machine has it, its box on the screen, the port, and the key in the hand. */
 export const keyGrip = (s: Scope): Pick<DragEnv, 'idAt' | 'inMachine' | 'onPort' | 'otherPort' | 'boxOf' | 'keys'> => ({
-  idAt: (cx, cy, raw) => idAt(s, { clientX: cx, clientY: cy }, { raw: raw === true }),
-  inMachine: (id) => {
-    const { machine } = s.held;
-    // (a die's block is `cpu.fetch`: not an object of its own)
-    return machine !== null && (findById(machine.root, id) !== null || (id.includes('.') && !id.startsWith('cable.')));
+  idAt: (cx, cy, raw) => bodyNamed(s, idAt(s, { clientX: cx, clientY: cy }, { raw: raw === true })),
+  inMachine: (id, cable) => {
+    const { machine } = s.held,
+      // (a die's block is `cpu.fetch`: not an object of its own)
+      block = id.includes('.') && !id.startsWith('cable.');
+    return takesCord(id, cable) ?? (machine !== null && (findById(machine.root, id) !== null || block));
   },
   onPort: (cx, cy) => onPort(s, cx, cy),
   otherPort: (cx, cy) => otherPort(s, cx, cy),

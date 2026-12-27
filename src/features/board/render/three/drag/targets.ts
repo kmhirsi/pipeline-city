@@ -60,6 +60,12 @@ const firstOf = (c: Part, prefix: string): string | null =>
  * (and the other way: a processor dropped on the cooler that stands over its socket takes the processor's).
  */
 function pairedSeat(c: Part, slot: string | null): string | null {
+  // (the same on a server, each processor with its own heatsink)
+  const { a, k = '' } = /^(?<a>socket|heatsink)-s(?<k>\d+)$/u.exec(slot ?? '')?.groups ?? {};
+  if (a !== undefined) {
+    const other = `${a === 'socket' ? 'heatsink' : 'socket'}-s${k}`;
+    return c.free.has(other) || c.swap.has(other) ? other : null;
+  }
   if (filled(slot) && /^cpu\d+$/u.test(slot)) {
     return firstOf(c, 'cooler');
   }
@@ -78,6 +84,10 @@ function offBoardSeat(c: Part, id: string): string | null {
 }
 
 function wholeSeat(c: Part, id: string): string | null {
+  // (let go anywhere else on the server in view, it goes in the first place that is free)
+  if (id.startsWith('server.')) {
+    return [...c.free][0] ?? null;
+  }
   if (id === 'case' || id === 'io' || id === 'board') {
     return ['case', 'board'].find((w) => c.free.has(w)) ?? null;
   }

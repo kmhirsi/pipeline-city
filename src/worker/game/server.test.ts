@@ -125,6 +125,36 @@ describe('the supplies of a server', () => {
     expect(g.thermal.power.budgetW).toBe(1500);
     expect(g.uninstall(device(g, 'socket-s0').id).ok).toBe(false);
   });
+
+  it('while it runs the shelf offers its supplies, fans and drives, and says why the rest must wait', () => {
+    const g = serverRig(),
+      specs = ['psus1', 'fan80s', 'ssd1', 'ram3', 'cpus1'];
+    g.inventory.push(...specs.map((spec) => ({ id: `shelf-${spec}`, spec })));
+    const { inventory } = g.snapshot(),
+      of = specs.map((spec) => inventory.find((i) => i.id === `shelf-${spec}`));
+    expect(of.map((i) => i?.installable)).toStrictEqual([true, true, true, false, false]);
+    expect(of[3]?.reason).toMatch(/switch the server off first/u);
+    g.powerButton();
+    expect(g.snapshot().inventory.find((i) => i.id === 'shelf-ram3')?.installable).toBe(true);
+  });
+});
+
+describe('what the model of a server reads', () => {
+  it('names its board and each part by its slot, and the leads that are out', () => {
+    const g = serverRig();
+    expect(g.machineSummary().rack).toBeUndefined();
+    g.biz.site.racks.place('half');
+    g.biz.site.racks.add({ kind: 'server', machine: g.id }, { rack: 'half' });
+    g.uninstall(device(g, 'fan-bay4').id);
+    g.disconnectCable('cord:psu-bay1');
+    const { rack } = g.machineSummary();
+    expect(rack?.parts?.split(' ')).toContain('socket-s0=cpus1');
+    expect(rack?.parts).not.toContain('fan-bay4');
+    expect(rack?.parts).toMatch(/^board=4 /u);
+    expect(rack?.loose).toStrictEqual(['psu-bay1']);
+    g.disconnectCable('lan');
+    expect(g.machineSummary().rack?.loose).toStrictEqual(['psu-bay1', 'lan']);
+  });
 });
 
 describe('the air of a server', () => {

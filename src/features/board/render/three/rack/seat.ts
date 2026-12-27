@@ -10,7 +10,7 @@ import type * as kitTypes from './kit';
 import { EARS, RACK, SERVER, UNIT, mm, unitY } from './plan';
 import type * as planTypes from './plan';
 import { Server } from './server';
-import type * as serverTypes from './server';
+import type * as serverfitTypes from './serverfit';
 
 export interface Seat {
   gear: gearTypes.Gear;
@@ -20,6 +20,14 @@ export interface Seat {
   served: { server: Server; mid: Group } | null;
   /** The unseen box that answers the pointer for it; out of the way while a server is open. */
   hold: threeTypes.Object3D;
+}
+
+/** The one box of a server answers the pointer while it is shut and no hand is on it (`Server.gripped`). */
+export function holdsNow(seats: readonly Seat[]): void {
+  for (const seat of seats) {
+    const server = seat.served?.server;
+    seat.hold.visible = !server || (server.at.lid === 0 && !server.gripped);
+  }
 }
 
 /** A slide between the rack and a server on each side: the rack's half, in `g`, and the middle half, given back. */
@@ -53,7 +61,7 @@ const DEEP: Readonly<Record<Exclude<gearTypes.GearKind, 'server'>, readonly [num
 interface Into {
   plan: planTypes.RackPlan;
   L: kitTypes.Looks;
-  fit: serverTypes.ServerFit;
+  fit: serverfitTypes.ServerFit;
 }
 
 /** A server of the list on its slides, at its units, with its shapes from afar on it (`farShape`). */

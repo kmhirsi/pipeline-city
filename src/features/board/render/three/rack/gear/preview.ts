@@ -5,6 +5,7 @@ import type * as threeTypes from 'three';
 import { sceneChanged } from '@/core/render/three/ondemand';
 import { rackFrame } from '../frame';
 import { Server } from '../server';
+import { runningState } from '../state';
 import { RackGear } from './gear';
 import { FULL_PLAN, HALF_PLAN, chassisOf, seatOf, serversOf } from './layout';
 import type * as layoutTypes from './layout';
@@ -43,7 +44,8 @@ function draw({ gear, servers, play }: Shown, ms: number, dt: number): void {
   gear.run(ms / 1000);
   for (const [j, s] of servers.entries()) {
     s.pose({ slide: pose.servers?.[j] ?? 0 });
-    s.run(ms / 1000, true);
+    s.show(runningState());
+    s.frame(dt);
   }
 }
 

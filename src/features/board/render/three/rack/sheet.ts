@@ -9,7 +9,7 @@ import type * as playsTypes from './plays';
 import { shutPose } from './poses';
 import type * as posesTypes from './poses';
 import { Rack } from './rack';
-import type { ServerFit } from './server';
+import type { ServerFit } from './serverfit';
 import { runningState } from './state';
 import type * as stateTypes from './state';
 

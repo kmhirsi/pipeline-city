@@ -39,6 +39,8 @@ export class ServerLights {
   private readonly power: number;
   private readonly find: number;
   private readonly health: number;
+  /** The bays with no drive: their lights stay out. */
+  bare: ReadonlySet<number> = new Set();
 
   constructor({ root, front, bays, tails }: Hosts) {
     const lamps = new Lamps(root, 2 * COUNTS.caddy + COUNTS.psu + COUNTS.fan + 3),
@@ -72,9 +74,16 @@ export class ServerLights {
     }
   }
 
-  /** The fans are built: a lamp on each, at the part given. */
+  /** The fans are built, or built again: a lamp on each, at the part given. */
   fansAt(lamps: readonly Object3D[]): void {
-    this.fans.push(...lamps.map((on) => this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] })));
+    for (const [k, on] of lamps.entries()) {
+      const was = this.fans[k];
+      if (was === undefined) {
+        this.fans[k] = this.lamps.add({ on, at: [0, 0, 0], size: [3.6, 3.6] });
+      } else {
+        this.lamps.move(was, on);
+      }
+    }
   }
 
   follow(): void {
@@ -104,7 +113,7 @@ export class ServerLights {
   private drives(s: ServerState, beat: number): void {
     for (const [k, [power, work]] of this.drive.entries()) {
       const { failed = false, work: load = 0 } = s.drives[k] ?? {},
-        on = s.power === 'on',
+        on = s.power === 'on' && !this.bare.has(k),
         well = failed ? 'bad' : 'ok';
       this.lamps.set(power, on ? well : 'off');
       this.lamps.set(work, calls('work', on && !failed && works(beat, k, load)));
