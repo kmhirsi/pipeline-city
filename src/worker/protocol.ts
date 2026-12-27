@@ -6,7 +6,7 @@ import type { Save } from './game/save';
 import type { ClientType } from '../features/network/sim/ports';
 import type { CrashReport } from './crash';
 
-export type { Snapshot } from './game/game';
+export type { MachineSummary, Snapshot } from './game/game';
 export type { CrashReport } from './crash';
 /** The current save shape (older versions are migrated on load). The old name is kept for the main thread. */
 export type SaveV1 = Save;

@@ -1,6 +1,7 @@
 // Recent activity (for the stats sparkline). `state.ts` re-exports it.
 
 import { effect, signal } from '@preact/signals';
+import { inView } from '../../app/machinesView';
 import { snapshot } from '../../app/store';
 import * as logic from './logic';
 
@@ -11,10 +12,17 @@ export interface Sample {
 }
 export const history = signal<Sample[]>([]);
 let lastSample: Sample | null = null;
+/** The machine the samples are of. */
+let sampled = inView.peek();
 const HISTORY_LEN = 60;
 
 effect(() => {
   const s = snapshot.value;
+  if (sampled !== inView.value) {
+    sampled = inView.value;
+    lastSample = null;
+    history.value = [];
+  }
   if (!s) {
     lastSample = null;
     return;

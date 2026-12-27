@@ -1,5 +1,6 @@
 // The key the player picked in the heap's list while another key is in the port. It is plugged when the port is free, and dropped if it goes away.
 import { effect, signal } from '@preact/signals';
+import { inView } from '@/app/machinesView';
 import { plugKey, snapshot } from '@/app/store';
 
 /** The picked key's id; null: no pick waits. */
@@ -14,6 +15,11 @@ export function pickKey(id: number): void {
     plugKey(id);
   }
 }
+
+// (the pick was for the port of the machine that was in view)
+inView.subscribe(() => {
+  heldKey.value = null;
+});
 
 effect(() => {
   const s = snapshot.value,

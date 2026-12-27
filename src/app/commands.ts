@@ -1,12 +1,13 @@
-// The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`). `store.ts` exports them.
+// The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
 import type { ToSim } from '../worker/protocol';
+import { forView } from './machinesView';
 import * as simLink from './simLink';
 
-/** A UI command: it sends the message that its arguments make. */
+/** A UI command: it sends the message that its arguments make, to the machine in view. */
 const command =
   <A extends unknown[]>(message: (...args: A) => ToSim) =>
   (...args: A): simLink.Sent =>
-    simLink.send(message(...args));
+    simLink.send(forView(message(...args)));
 
 export const purchase = command((id: string) => ({ type: 'purchase', id }));
 /** Sell a spare part from the inventory back for most of its price. */
