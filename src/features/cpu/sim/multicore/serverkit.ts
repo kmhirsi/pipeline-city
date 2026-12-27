@@ -1,7 +1,16 @@
 // Test helpers: a machine with server processors, and jobs put straight into the job table of its OS.
 import { BLOCK_BYTES, IRQ, JobState, KSLOT, KSLOT_BYTES, PCH_RESULT_WORDS } from '@/core/sim/memmap';
 import { basicFan, fanSlots, getSpec } from '@/features/board/sim';
-import { FMAP, FRAME_END, FRAME_FIRST, FREE_BLOCK_FRAME, JT_BASE, JT_TOP, RESERVED_FRAME } from '@/features/os/sim';
+import {
+  FMAP,
+  FRAME_END,
+  FRAME_FIRST,
+  FREE_BLOCK_FRAME,
+  JT_BASE,
+  JT_TOP,
+  placesFor,
+  RESERVED_FRAME,
+} from '@/features/os/sim';
 import { Game } from '@/worker/game/game';
 import { econ } from '@/worker/game/testkit';
 import { must } from '../must';
@@ -98,6 +107,13 @@ export function submitAll(
     dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
   }
   dv.setUint32(JT_TOP, JT_BASE + programs.length * KSLOT_BYTES, true);
+  const { many } = placesFor(true, g.osWide(spec.tier));
+  if (many !== null) {
+    for (const k of programs.keys()) {
+      dv.setUint32(many.queue.at + 4 * k, JT_BASE + k * KSLOT_BYTES, true);
+    }
+    dv.setUint32(many.queue.tail, programs.length, true);
+  }
   g.machine.raise(IRQ.USB);
   return {
     states: () => programs.map((_, k) => dv.getUint32(JT_BASE + k * KSLOT_BYTES + KSLOT.STATE, true)),

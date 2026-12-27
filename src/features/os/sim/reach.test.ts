@@ -27,6 +27,15 @@ describe('programs at once', () => {
     expect(programSlotsOn(os('os3'), 4, 8)).toBe(8);
   });
 
+  it('two for each logical core of a server, up to 32, and eight where it has no more cores than a PC', () => {
+    for (const id of ['os3', 'os4']) {
+      expect([8, 12, 16, 32].map((logical) => programSlotsOn(os(id), logical / 2, logical))).toStrictEqual([
+        8, 24, 32, 32,
+      ]);
+    }
+    expect(programSlotsOn(os('os2'), 16, 32)).toBe(2);
+  });
+
   it('the multicore OS runs eight, and never fewer than the preemptive one on the same CPU', () => {
     expect(programSlotsOn(os('os4'), 1, 1)).toBe(8);
     for (const [hw, logical] of [

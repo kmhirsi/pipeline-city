@@ -112,6 +112,7 @@ const waitsAsm = ({ smp, thr, at }: PreemptCtx): string[] => {
   }
   return smp
     ? [
+        ...(at.many === null ? [] : [`  lw t2, ${IDLE}(zero)`, '  bne t2, zero, kpres']), // (with a core idle nobody waits, and a server's table is long)
         `  li t3, ${at.kernelPcb}`,
         `  li t2, ${PCBS}`,
         'ktq:',

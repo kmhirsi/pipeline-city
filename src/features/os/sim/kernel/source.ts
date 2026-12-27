@@ -17,8 +17,7 @@ import { nicRings, nicStart } from '../nicdriver';
 import { C1BUSY, KWORK, NIC_EV, RUNNING, jobTableFor, kdataEndFor } from './layout';
 import { DATA_END_MANY, placesFor } from './places';
 import { jobTableWalk } from './shared';
-import { findSlotAsm, kflashAsm, kicopyAsm, kioutAsm } from './source.ingest';
-import { krunAsm } from './source.run';
+import { findSlotAsm, kflashAsm, kicopyAsm, kioutAsm, krunAsm } from './source.ingest';
 import { bootMemoryAsm } from './source.start';
 import type { SourceCtx, SourceOpts } from './types';
 

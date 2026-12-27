@@ -12,6 +12,7 @@ import {
 } from '@/core/sim/memmap';
 import { status } from '../asmtext';
 import { KWORK, PCB, PCBS, RUNNING, SET_LOW } from './layout';
+import { takeContextsAsm, wakeSome } from './many';
 import { wakeIdle } from './preempt.pick';
 import { ADDI_OP, clearRow, roff } from './shared';
 import type { PreemptCtx } from './types';
@@ -31,9 +32,29 @@ const goAsm = ({ K }: PreemptCtx): string[] => [
   `  sw t2, ${KSLOT.STATE}(t0)`,
 ];
 
+/** Goes to `kst_full` when there are fewer free contexts than the job has threads (s2). A server keeps their number. */
+const freeContextsAsm = ({ at }: PreemptCtx): string[] =>
+  at.many === null
+    ? [
+        '  li t0, 0',
+        `  li t1, ${PCBS}`,
+        `  li t4, ${at.kernelPcb}`,
+        'kst_cf:',
+        `  lw t2, ${PCB.SLOT}(t1)`,
+        '  bne t2, zero, kst_cn',
+        `  lw t2, ${PCB.CORE}(t1)`,
+        '  bne t2, zero, kst_cn',
+        '  addi t0, t0, 1',
+        'kst_cn:',
+        `  addi t1, t1, ${PCB.BYTES}`,
+        '  bne t1, t4, kst_cf',
+        '  blt t0, s2, kst_full', // not enough free contexts: the job waits
+      ]
+    : takeContextsAsm(at.many, at.contexts);
+
 /** `preemptive`: the code from `kst_t1` on. */
 const kstT1Asm = (ctx: PreemptCtx): string[] => {
-  const { K, at } = ctx;
+  const { K } = ctx;
   return [
     // T from the program's first word (the nop addi zero, zero, T), one context per thread: free ones, all sharing the address space
     `  lw t1, ${K + 16}(zero)`,
@@ -52,19 +73,7 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
     '  mv s2, t2',
     'kst_t1:',
     `  sw s2, ${K + 32}(zero)`,
-    '  li t0, 0',
-    `  li t1, ${PCBS}`,
-    `  li t4, ${at.kernelPcb}`,
-    'kst_cf:',
-    `  lw t2, ${PCB.SLOT}(t1)`,
-    '  bne t2, zero, kst_cn',
-    `  lw t2, ${PCB.CORE}(t1)`,
-    '  bne t2, zero, kst_cn',
-    '  addi t0, t0, 1',
-    'kst_cn:',
-    `  addi t1, t1, ${PCB.BYTES}`,
-    '  bne t1, t4, kst_cf',
-    '  blt t0, s2, kst_full', // not enough free contexts: the job waits
+    ...freeContextsAsm(ctx),
     `  lw t0, ${K + 4}(zero)`,
     `  sw s2, ${KSLOT.LIVE}(t0)`,
     ...goAsm(ctx),
@@ -77,7 +86,7 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the code from `kst_cf2` on. */
 const kstCf2Asm = (ctx: PreemptCtx): string[] => {
-  const { K } = ctx;
+  const { K, at } = ctx;
   return [
     `  lw t1, ${K + 36}(zero)`,
     'kst_cf2:',
@@ -91,6 +100,7 @@ const kstCf2Asm = (ctx: PreemptCtx): string[] => {
     'kst_cok:',
     `  addi t2, t1, ${PCB.BYTES}`,
     `  sw t2, ${K + 36}(zero)`,
+    ...(at.many === null ? [] : [`  lw t3, ${at.many.top}(zero)`, '  bge t3, t2, 8', `  sw t2, ${at.many.top}(zero)`]),
     ...clearRow('t1', 0, PCB.BYTES / 16),
     '  li t2, 65536',
     '  beq s2, zero, kst_s0',
@@ -152,7 +162,8 @@ const kstPAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: a part of its code. */
 export const kstRunAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, thr } = ctx;
+  const { smp, thr, at } = ctx;
+  const wakeForThreads = at.many === null ? wakeIdle('s2', 'kst_w') : wakeSome('kst_w');
   return [
     // its context(s)
     ...(thr ? [...kstT1Asm(ctx), ...kstCf2Asm(ctx), ...kstT1ThrAsm(ctx)] : kstPAsm(ctx)),
@@ -162,7 +173,7 @@ export const kstRunAsm = (ctx: PreemptCtx): string[] => {
           `  li a0, ${INTC_BASE}`,
           `  sw zero, ${INTC_REG.CTRL}(a0)`,
           '  call klk',
-          ...wakeIdle(thr ? 's2' : 'one', 'kst_w'),
+          ...(thr ? wakeForThreads : wakeIdle('one', 'kst_w')),
           '  call kuk',
           '  li t0, 1',
           `  sw t0, ${INTC_REG.CTRL}(a0)`,

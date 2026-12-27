@@ -33,8 +33,6 @@ export interface PreemptCtx extends PreemptOpts {
   /** The same by a call, which is shorter (`lock` clobbers ra and t1 to t3, `unlock` ra and t4). */
   lock: readonly string[];
   unlock: readonly string[];
-  /** Tells the NIC driver when the job that ended is a network job. */
-  nicKick: (tag: string) => string[];
   /** Saves the output row of the context in t0 into its PCB. */
   rowSave: readonly string[];
 }

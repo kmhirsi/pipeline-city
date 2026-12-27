@@ -3,6 +3,7 @@
 
 import { KERNEL_PAGEFAULT, KERNEL_PVEC, KERNEL_TIMER, KERNEL_TVEC } from '@/core/sim/memmap';
 import { PCORE_BYTES, PC_SCR } from './layout';
+import { clearManyAsm } from './many';
 import { STUB_BYTES } from './places';
 import type * as places from './places';
 import { wordOf } from './shared';
@@ -52,12 +53,13 @@ const jump = (rd: string, label: string): string[] => [
   `  add ${rd}, ${rd}, t2`,
 ];
 
-/** At the boot of a server: the cores' blocks cleared and the stubs written (clobbers t0 to t4, a0 to a3, s2). */
+/** At the boot of a server: its queues and the cores' blocks cleared and the stubs written (clobbers t0 to t4, a0 to a3, s2). */
 export const writeStubsAsm = (at: places.Places): string[] => {
   if (at.stubs === 0) {
     return [];
   }
   return [
+    ...clearManyAsm(at.many),
     `  li t0, ${at.coreBlocks}`,
     `  li t1, ${at.coreBlocks + at.cores * PCORE_BYTES}`,
     'kws0:',

@@ -1,8 +1,8 @@
 // The preemptive part of the kernel (OS 3 and up): its options, the code helpers that depend on them, and its blocks (the preempt.*.ts files) in the order they are emitted.
 
 import { copyRow } from '../asmtext';
-import { INTC_BASE, INTC_REG, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import { CURP, FREE_FRAMES, JOB_ROW_ADDR, NIC_EV, PCB, PC_CURP, PFSB } from './layout';
+import { INTC_BASE, INTC_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
+import { CURP, FREE_FRAMES, JOB_ROW_ADDR, PCB, PC_CURP, PFSB } from './layout';
 import { kdone3Asm, kfault3Asm } from './preempt.end';
 import { kpf3Asm, kpkillAsm } from './preempt.fault';
 import { kidleAsm, kallocAsm, kfl1Asm } from './preempt.free';
@@ -34,14 +34,6 @@ const lockOf = ({ smp, at }: PreemptOpts, tag: string, [a, b, c]: readonly [stri
         `  bne ${c}, zero, ${tag}`,
       ]
     : []; // read first: a spinner on the shared L2 port would starve the holder
-/** A job's slot (a0) has been marked done: when it is a network job, its result is for the NIC (clobbers t0). The flag is set after the state, so that the driver finds the result. */
-const nicKick = (tag: string): string[] => [
-  `  lw t0, ${KSLOT.KEY}(a0)`,
-  `  bge t0, zero, ${tag}`,
-  '  li t0, 1',
-  `  sw t0, ${NIC_EV}(zero)`,
-  `${tag}:`,
-];
 const rowSave: readonly string[] = [
   `  li t1, ${JOB_ROW_ADDR}`,
   `  addi t2, t0, ${PCB.ROW}`,
@@ -63,7 +55,6 @@ const preemptCtx = (o: PreemptOpts): PreemptCtx => {
     unlockIn: (a: string): string[] => (smp ? [`  li ${a}, ${at.lock}`, `  sw zero, 0(${a})`] : []),
     lock: smp ? ['  call klk'] : [],
     unlock: smp ? ['  call kuk'] : [],
-    nicKick,
     rowSave,
   };
 };

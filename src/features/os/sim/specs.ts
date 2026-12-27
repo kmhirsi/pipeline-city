@@ -101,8 +101,8 @@ export function getOsSpec(id: string): OsSpec | undefined {
   return OS_SPECS.find((o) => o.id === id);
 }
 
-/** The OS tier boots its server kernel: more logical cores than a PC has. OS 1 and OS 2 have none, they leave the other cores asleep. */
-export const isWide = (tier: number, logical: number): boolean => tier >= 3 && logical > MAX_LCORES;
+/** The OS tier boots its server kernel (kernel/places.ts) on a machine with server processors. OS 1 and OS 2 have none, they leave the other cores asleep. */
+export const isWide = (tier: number, server: boolean): boolean => tier >= 3 && server;
 
 /**
  * How many programs `os` runs at once on a CPU with `cores` hardware cores and `logical` logical ones (docs/MULTICORE.md section 6): the resident OS one (core 0 only),
@@ -110,7 +110,7 @@ export const isWide = (tier: number, logical: number): boolean => tier >= 3 && l
  */
 export function programSlotsOn(os: OsSpec, cores: number, logical: number): number {
   if (os.tier >= 3) {
-    const { contexts } = placesFor(true, isWide(os.tier, logical));
+    const { contexts } = placesFor(true, logical > MAX_LCORES); // (a server with eight logical cores runs no more programs than a PC)
     return Math.max(os.programSlots, Math.min(contexts, 2 * logical));
   }
   return os.tier === 2 ? Math.min(2, cores) : os.programSlots;

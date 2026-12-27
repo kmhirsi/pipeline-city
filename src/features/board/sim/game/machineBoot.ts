@@ -5,7 +5,7 @@
 
 import { applyEngine, bootCheck, deviceSpec, findDevices } from '..';
 import { BLOCK_BYTES, PchPhase } from '@/core/sim/memmap';
-import { bootBlocksFor, isWide } from '@/features/os/sim';
+import { bootBlocksFor } from '@/features/os/sim';
 import { ROM_IMAGE } from '../pch';
 import { postTicks } from '@/features/economy/sim/economy';
 import type { Game } from '@/worker/game/game';
@@ -180,7 +180,7 @@ function loadingProgress(g: Game): number {
 function osBootProgress(g: Game): number {
   const read = (g.osPort()?.media?.bytesRead ?? 0) - g.bootRead0;
   const tier = g.os?.spec.tier ?? 1;
-  const blocks = bootBlocksFor(tier, g.osSmp(tier), isWide(tier, g.cpuLogicalCores())) * BLOCK_BYTES;
+  const blocks = bootBlocksFor(tier, g.osSmp(tier), g.osWide(tier)) * BLOCK_BYTES;
   return 0.4 + 0.6 * Math.min(1, read / blocks);
 }
 

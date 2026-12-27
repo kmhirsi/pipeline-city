@@ -21,11 +21,13 @@ const DIMMS_EACH = 4;
 const socketOfDimm = (slot: string): number => Math.floor(Number(slot.slice('dimm'.length)) / DIMMS_EACH);
 const socketOfCpu = (slot: string): number => Number(slot.slice('socket-s'.length));
 
+const inServer = (cpu: boardTypes.InstalledDevice): boolean => cpu.slot.startsWith('socket-s');
+
 /** The working memory sticks that a working processor reaches, by processor in the order of `socketCpus`. A PC's one processor reaches them all; on a server the sticks of a socket with no processor are not used. */
 export function sticksBySocket(board: boardTypes.Board): boardTypes.InstalledDevice[][] {
   const sticks = findDevices(board, 'ram').filter((d) => d.burnt !== true),
     cpus = socketCpus(board);
-  if (cpus[0]?.slot.startsWith('socket-s') !== true) {
+  if (!cpus.some((d) => inServer(d))) {
     return [sticks];
   }
   return cpus.map((c) => sticks.filter((d) => socketOfDimm(d.slot) === socketOfCpu(c.slot)));
@@ -46,6 +48,8 @@ export interface CpuShape {
   /** Hardware cores and logical cores of them all. */
   cores: number;
   logical: number;
+  /** They are server processors, in a server's sockets. */
+  server: boolean;
 }
 
 /** The cores of the machine: one of each when there is no processor. */
@@ -53,11 +57,11 @@ export function cpuShape(board: boardTypes.Board): CpuShape {
   const cpus = socketCpus(board),
     [first] = cpus;
   if (!first) {
-    return { sockets: 1, perSocket: 1, threads: 1, cores: 1, logical: 1 };
+    return { sockets: 1, perSocket: 1, threads: 1, cores: 1, logical: 1, server: false };
   }
   const spec = specOfDevice(first, 'cpu'),
     perSocket = spec.cores ?? 1,
     threads = spec.threads ?? 1,
     cores = perSocket * cpus.length;
-  return { sockets: cpus.length, perSocket, threads, cores, logical: cores * threads };
+  return { sockets: cpus.length, perSocket, threads, cores, logical: cores * threads, server: inServer(first) };
 }

@@ -6,7 +6,7 @@ import type * as enginesTypes from '../../cpu/sim/engines';
 import { must } from '../../cpu/sim/must';
 import type { Engine } from '@/core/sim/engine';
 import { JobState, KSLOT_BYTES, PAGED_HEAP, PAGED_TABLES } from '@/core/sim/memmap';
-import { isWide, jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, PCB, PCBS, placesFor } from '../../os/sim';
+import { jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, PCB, PCBS, placesFor } from '../../os/sim';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import { pipeSnapOf, ramMapOf } from '../../cpu/sim/pipesnap';
@@ -23,7 +23,7 @@ const isPipeline = (e: Engine | null | undefined): e is enginesTypes.PipelineEng
   e !== null && e !== undefined && 'view' in e && e.view !== undefined;
 
 /** The programs the kernel of this machine has contexts for. */
-const contextsOf = (g: Game): number => placesFor(true, isWide(g.os?.spec.tier ?? 0, g.cpuLogicalCores())).contexts;
+const contextsOf = (g: Game): number => placesFor(true, g.osWide(g.os?.spec.tier ?? 0)).contexts;
 
 export function ramSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.RamMap {
   const m = ramMapOf(this.installedMemory(), this.ramRegions(jobs));
@@ -93,7 +93,7 @@ export function ramRegions(this: Game, jobs: KernelJob[]): ramregionsTypes.RamRe
       }
     }
     return ramRegionsOf(this.installedMemory(), {
-      os: { name: os.spec.name, tier: os.spec.tier, wide: isWide(os.spec.tier, this.cpuLogicalCores()) },
+      os: { name: os.spec.name, tier: os.spec.tier, wide: this.osWide(os.spec.tier) },
       job: null,
       frames,
       procs,

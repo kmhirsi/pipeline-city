@@ -59,10 +59,10 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   '  li a2, 0', // the best PCB
   '  li a3, 2147483647', // its key
   `  li t2, ${PCBS}`,
-  `  li t1, ${at.kernelPcb}`,
+  at.many === null || !thr ? `  li t1, ${at.kernelPcb}` : `  lw t1, ${at.many.top}(zero)`, // (a server has many contexts: only those in use)
   ...(thr ? [] : [`  lw a1, ${RUNNING}(zero)`]),
   'kpn:', // t2 = the PCB to look at next
-  '  beq t2, t1, kpe0',
+  at.many === null ? '  beq t2, t1, kpe0' : '  bge t2, t1, kpe0',
   '  mv t0, t2',
   `  addi t2, t2, ${PCB.BYTES}`,
   `  lw t3, ${PCB.SLOT}(t0)`,

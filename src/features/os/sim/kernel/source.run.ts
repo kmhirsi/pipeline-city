@@ -1,4 +1,4 @@
-// The kernel's source: run a queued job (`krun`), start it (`kclr`), its end (`kdone`, `kfault`), and the tail of each tier (`kmap`, `kpf`, the preemptive part).
+// The kernel's source: start a job (`kclr`), its end (`kdone`, `kfault`), and the tail of each tier (`kmap`, `kpf`, the preemptive part).
 
 import {
   BLOCK_BYTES,
@@ -6,12 +6,10 @@ import {
   INTC_REG,
   JOB_ROW,
   KSLOT,
-  KSLOT_BYTES,
   MMU_BASE,
   MMU_REG,
   MPU_BASE,
   MPU_REG,
-  OS_HEADER,
   PAGED_HEAP,
   PAGED_SHIFT,
   PCH_BASE,
@@ -21,7 +19,7 @@ import {
   USER_BASE,
 } from '@/core/sim/memmap';
 import { clearWords, copy, copyRow, ROW, status } from '../asmtext';
-import { C1BUSY, CUR, JT_TOP, KBUMP, KFAULTS, PFS, RUN, RUN1, SMPON } from './layout';
+import { CUR, KBUMP, KFAULTS, PFS, RUN, RUN1 } from './layout';
 import { blockClean, blockRelease } from './blocks';
 import { cardRelease2, resetCards1 } from './cards';
 import { frames2, mapTables, pageFault } from './paging';
@@ -139,57 +137,6 @@ export const kfzAsm = (): string[] => [
   '  bne t1, t2, kfz',
   '  j kend0',
 ];
-
-/** `kernelSource`: the code from `krun` on. */
-export const krunAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre, KD, smp2, jt } = ctx;
-  const idleLoop = pre ? 'kidle' : 'kloop';
-  const idle = paged && !pre ? 'kbclean' : idleLoop;
-  return [
-    // ---- run the oldest queued job, if a program slot is free ----
-    'krun:',
-    `  li t0, ${KD}`,
-    '  li t1, 0', // best slot
-    '  li t2, 2147483647', // its sequence number
-    '  li t3, 0', // jobs running
-    ...jt.used('t4', 't0'),
-    ...(pre ? [`  addi a3, t0, ${KSLOT_BYTES}`] : []),
-    'rscan:',
-    `  lw a1, ${KSLOT.STATE}(t0)`,
-    ...(pre ? ['  beq a1, zero, rnext', `  addi a3, t0, ${KSLOT_BYTES}`] : []), // a3: the end of the slots in use
-    '  li a2, 3',
-    '  bne a1, a2, rq',
-    '  addi t3, t3, 1',
-    '  j rnext',
-    'rq:',
-    '  li a2, 2',
-    '  bne a1, a2, rnext',
-    `  lw a1, ${KSLOT.SEQ}(t0)`,
-    '  bge a1, t2, rnext',
-    '  mv t2, a1',
-    '  mv t1, t0',
-    'rnext:',
-    `  addi t0, t0, ${KSLOT_BYTES}`,
-    '  bne t0, t4, rscan',
-    ...(pre ? ['  bge a3, t4, 8', `  sw a3, ${JT_TOP}(zero)`] : []),
-    `  beq t1, zero, ${idle}`, // nothing queued
-    `  lw a1, ${4 * OS_HEADER.PROGRAM_SLOTS}(s3)`,
-    `  bge t3, a1, ${idleLoop}`, // every program slot is busy (never the case in v1: a job runs to completion)
-    '  mv a0, t1',
-    // the multicore OS 2: core 0 stays the kernel core (it can ingest and flash while a job runs), so a job goes to core 1 when that is free
-    ...(smp2
-      ? [
-          `  lw t0, ${SMPON}(zero)`,
-          '  beq t0, zero, klocal',
-          `  lw t0, ${C1BUSY}(zero)`,
-          '  bne t0, zero, klocal',
-          '  j kdispatch',
-          'klocal:',
-        ]
-      : []),
-    ...(pre ? ['  j kstart'] : []),
-  ];
-};
 
 /** `kernelSource`: the code from `kmap` on. */
 export const tierTailAsm = (ctx: SourceCtx): string[] => {

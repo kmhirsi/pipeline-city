@@ -1,6 +1,5 @@
 // The preemptive kernel's pool of big blocks: the RAM above its own tables in blocks of 16K, which one level 1 entry maps as one large page. `blocks.ts` is the same idea for OS 2.
-// A program gets a block when it first touches a 16K part of its heap or big heap; the end of the job gives its blocks back, and the kernel clears them when it has a processor to spare.
-// The frames of a block are in the frame map too, so the small frames can take one over when theirs run out.
+// A program gets a block at its first touch of a 16K part of its heap; the end of the job gives them back, and the kernel clears them when it has time. The small frames can take one over.
 
 import { INTC_BASE, INTC_REG, PteBit } from '@/core/sim/memmap';
 import {
@@ -17,13 +16,13 @@ import {
   POOL3,
   RUNNING,
 } from './layout';
+import { freeTheLockAsm } from './many';
 import type { Places } from './places';
 import { clearLines } from './shared';
 import type { PreemptCtx } from './types';
 
 /** A block's word: free and clean, free with an old program's data in it, given to the small frames, being cleared; or a job has it: the word of the block the job took before it, `Last` for none. */
 const PreBlock = { Clean: 0, Dirty: 1, Last: 2, Small: 3, Cleaning: 4 } as const;
-
 const BLOCK_SIZE = 256 * FRAMES_PER_BLOCK;
 /** Bytes the kernel clears at once with the lock held. */
 const CLEAN_STEP = 1024;
@@ -65,11 +64,8 @@ export const poolInit3 = (at: Places): string[] => [
   '  blt t3, s3, kbi1',
 ];
 
-/**
- * In the page-fault handler, with the lock: a 16K part of the program's space has no table (t4 = its level 1 entry, t1 = the page, t3 = the job's slot). It gets a block, a clean one if there is
- * one; the heap below 64K takes a clean one only. Ends at `kpret`, or falls through with t1, t3 and t4 kept when there is none.
- */
-export const takeBlock3 = (): string[] => [
+/** `takeBlock3`: the block, to t0, a clean one (ra = 0) if there is one; `kbno` when there is none. */
+const findBlockAsm = (ctx: PreemptCtx): string[] => [
   '  li ra, 0', // a dirty block
   `  lw t2, ${POOL3.FIRST}(zero)`,
   `  lw t0, ${POOL3.END}(zero)`,
@@ -81,15 +77,25 @@ export const takeBlock3 = (): string[] => [
   `  addi a0, a0, ${-PreBlock.Dirty}`,
   '  bne a0, zero, kbs',
   '  mv ra, t0',
+  ...(ctx.at.many === null ? [] : [`  lw a0, ${ctx.at.many.clean}(zero)`, '  beq a0, zero, kbd']), // the last look found none clean, and none was cleared since
   '  j kbs',
   'kbc:', // a clean block
   '  li ra, 0',
   '  j kbt',
   'kbd:',
+  ...(ctx.at.many === null ? [] : [`  sw zero, ${ctx.at.many.clean}(zero)`]),
   '  beq ra, zero, kbno',
   '  addi a0, t1, -128',
   '  blt a0, zero, kbno', // the heap: clearing 16K for it would cost more than a few small pages
   '  mv t0, ra',
+];
+
+/**
+ * In the page-fault handler, with the lock: a 16K part of the program's space has no table (t4 = its level 1 entry, t1 = the page, t3 = the job's slot). It gets a block, a clean one if there is
+ * one; the heap below 64K takes a clean one only. Ends at `kpret`, or falls through with t1, t3 and t4 kept when there is none.
+ */
+export const takeBlock3 = (ctx: PreemptCtx): string[] => [
+  ...findBlockAsm(ctx),
   'kbt:', // block t0 (ra: 0 when it is clean) goes first in the job's list
   '  slli a0, t3, 2',
   `  lw t2, ${JOB_BLOCKS}(a0)`,
@@ -109,9 +115,11 @@ export const takeBlock3 = (): string[] => [
   '  mv t2, a0',
   `  addi t3, t2, ${PteBit.Valid | PteBit.Write | PteBit.Large}`,
   '  beq ra, zero, kbm',
+  ...freeTheLockAsm(ctx),
   `  li t0, ${BLOCK_SIZE}`,
   '  add t0, t0, t2',
   ...clearLines('kbz', 't2', 't0'),
+  ...(ctx.at.many === null ? [] : ['  bne ra, zero, kbm', '  sw t3, 0(t4)', '  j kprx']),
   'kbm:',
   '  sw t3, 0(t4)',
   '  j kpret',
@@ -179,7 +187,7 @@ export const splitBlock3 = ({ FREE }: PreemptCtx): string[] => [
 
 /** `clearAhead3`: the block to go on with: t0 = where in it. With none to clear, `kcax`. */
 const nextDirtyAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, lockIn, unlockIn } = ctx;
+  const { smp, at, lock, lockIn, unlockIn } = ctx;
   return [
     'kcai:', // before each piece: a core that was idle may have been woken since, and another program may wait for this one
     ...(smp ? [`  lw t2, ${IDLE}(zero)`, '  bne t2, zero, kca'] : []),
@@ -191,7 +199,7 @@ const nextDirtyAsm = (ctx: PreemptCtx): string[] => {
     '  bne t0, zero, kcac', // go on with the block it was at
     `  li a0, ${INTC_BASE}`,
     `  sw zero, ${INTC_REG.CTRL}(a0)`,
-    ...lockIn('kcal', ['t0', 't1', 't2']),
+    ...(at.many === null ? lockIn('kcal', ['t0', 't1', 't2']) : [...lock, `  lw t3, ${RUNNING}(zero)`]),
     `  lw s2, ${POOL3.CLEAN}(zero)`, // the first block that may be dirty
     `  lw t4, ${POOL3.END}(zero)`,
     'kcaf:',
@@ -234,6 +242,7 @@ const clearPieceAsm = (ctx: PreemptCtx): string[] => {
     `  sw zero, ${INTC_REG.CTRL}(a0)`,
     ...lock,
     '  sw zero, 0(s2)',
+    ...(ctx.at.many === null ? [] : [`  sw s2, ${ctx.at.many.clean}(zero)`]),
     `  sw zero, ${POOL3.AT}(zero)`,
     '  call kmwake',
     ...unlock,

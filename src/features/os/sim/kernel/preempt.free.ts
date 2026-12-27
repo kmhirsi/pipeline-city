@@ -3,6 +3,7 @@
 import { INTC_BASE, INTC_REG, KSLOT, PCH_REG, PchPhase } from '@/core/sim/memmap';
 import { FMAP, FMAP_LAST, HINT, MEM_WAIT, PCB, PCBS, POOL3, ofSet } from './layout';
 import { cardRelease3 } from './cards';
+import { contextFreed } from './many';
 import { clearAhead3, freeBlocks3, splitBlock3 } from './preempt.blocks';
 import { jobEndAsm, kthrdeadAsm } from './preempt.end';
 import { wakeIdle } from './preempt.pick';
@@ -18,6 +19,7 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
     `  sw zero, ${ofSet(at.setOwners)}(t2)`, // its page tables are free
     ...cardRelease3(at),
     ...freeBlocks3(),
+    ...(at.many === null ? [] : unlockIn('t2')), // on a server the walk goes without the lock: a frame is anybody's from the moment its word is 0, and the count and the hint come after
     `  lw t2, ${FL}(t1)`, // the job's newest frame
     `  sw zero, ${FL}(t1)`,
     `  li t1, ${FMAP}`,
@@ -36,6 +38,7 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
     '  srli t2, t3, 12', // the one it took before
     '  bne t2, zero, kfo1',
     'kfo3:',
+    ...(at.many === null ? [] : lockIn('kfl2', ['t1', 't2', 't3'])),
     `  lw t2, ${HINT}(zero)`, // nothing below the hint is free
     '  bge t4, t2, kfo4',
     `  sw t4, ${HINT}(zero)`,
@@ -112,6 +115,7 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
           '  bne t4, zero, kfn',
           `  sw zero, ${PCB.CORE}(t1)`,
           `  sw zero, ${PCB.SLOT}(t1)`,
+          ...contextFreed(at.many, 't0', 't3'),
           `  lw t4, ${KSLOT.LIVE}(a0)`,
           '  addi t4, t4, -1',
           `  sw t4, ${KSLOT.LIVE}(a0)`,

@@ -83,7 +83,7 @@ const kpfTableAsm = (ctx: PreemptCtx): string[] => {
     '  add t4, t4, t2', // this page's entry in the level 1 table
     '  lw t0, 0(t4)',
     '  bne t0, zero, kphave',
-    ...takeBlock3(),
+    ...takeBlock3(ctx),
     // a level 2 table: the heap's is in the job's set, one of the big heap takes a frame
     `  addi t0, t4, ${SET_HEAP - 4}`,
     '  addi t2, t1, -128',
@@ -212,6 +212,7 @@ const kpfReturnAsm = (ctx: PreemptCtx): string[] => {
     `  sw t2, ${FREE}(zero)`,
     'kpret:',
     ...unlockIn('t0'),
+    'kprx:', // the lock is free
     ...(smp
       ? [...SAVED.map((r, i) => `  lw ${r}, ${4 * i}(s3)`), `  lw s3, ${PC_S3}(s3)`]
       : SAVED.map((r, i) => `  lw ${r}, ${PFSB + 4 * i}(zero)`)),

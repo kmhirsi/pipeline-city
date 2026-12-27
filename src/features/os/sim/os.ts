@@ -2,6 +2,7 @@
 // `Game` method (see game.ts); the spool, the kernel's jobs, the mounts and the snapshots have their own files.
 
 import * as boardSim from '../../board/sim';
+import { cpuShape } from '../../board/sim/sockets';
 import { BLOCK_BYTES } from '@/core/sim/memmap';
 import { must } from '../../cpu/sim/must';
 import * as osSim from '.';
@@ -196,6 +197,11 @@ export function osSmp(this: Game, tier: number): boolean {
   return osSim.smpOn(tier, this.cpuCores(), this.cpuLogicalCores());
 }
 
+/** The OS tier boots its server kernel on this machine. */
+export function osWide(this: Game, tier: number): boolean {
+  return osSim.isWide(tier, cpuShape(this.board).server);
+}
+
 /** The boot area of `os` as this machine needs it (the paged OS has a multicore kernel for a CPU with two cores or more). */
 export function osBootImage(this: Game, os: osSim.OsSpec, spoolMap: number[]): Uint8Array {
   return osSim.bootImage({
@@ -206,7 +212,7 @@ export function osBootImage(this: Game, os: osSim.OsSpec, spoolMap: number[]): U
     spoolMap,
     tier: os.tier,
     smp: this.osSmp(os.tier),
-    wide: osSim.isWide(os.tier, this.cpuLogicalCores()),
+    wide: this.osWide(os.tier),
   });
 }
 
