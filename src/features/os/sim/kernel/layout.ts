@@ -19,7 +19,12 @@ export const PFS = TABLE_END + 28; // OS 2: the registers the page-fault handler
 export const KFAULTS = TABLE_END + 48;
 /** OS 2 and 3: the number of 256-byte frames the machine has (up to MAX_FRAMES), read from the PCH at boot. */
 export const NFRAMES = TABLE_END + 52;
-const KDATA_END = TABLE_END + 56;
+/** OS 2: the page after those the last page fault mapped (0: no fault yet), then how many it asked for. */
+export const RUN = TABLE_END + 56;
+/** The most pages one page fault maps on OS 2, and on OS 3 and up, where the programs share the frames. */
+export const CLUSTER_MAX = 32;
+export const CLUSTER_MAX_PRE = 16;
+const KDATA_END = TABLE_END + 64;
 // OS 2 on a multicore CPU (docs/MULTICORE.md section 6): core 0 is the kernel core (ingest, flash, queue) and hands a job to core 1 when that is free, else runs it itself.
 // Core 1 has its own arena of RAM (tables, image, heap frames), its own page-fault handler and its own display row; the shared words below are the mailbox,
 // the "core 1 is busy" flag and the big kernel lock, which guards every update of the job table made by either core.
@@ -31,8 +36,9 @@ export const ARENA_END = LOCK + 16; // core 0's frame allocator skips frames up 
 export const BUMP1 = LOCK + 20; // core 1's next free frame
 export const PFS1 = LOCK + 24; // core 1's page-fault scratch (five words)
 export const SMPON = LOCK + 44; // 1 when the machine has a second core and RAM for its arena
+export const RUN1 = LOCK + 48; // core 1's `RUN` (two words)
 /** The end of the kernel's data for the multicore os2 image. */
-const KDATA_END_SMP = LOCK + 48;
+const KDATA_END_SMP = LOCK + 56;
 /** Core 1's arena: its page tables at the start, its kernel stack below the image, the image at virtual + `ARENA1_SHIFT`, heap frames from `ARENA1_HEAP` up to `ARENA1_END`. Needs 128K of RAM. */
 export const ARENA1 = 0x1_00_00;
 export const ARENA1_SHIFT = 0x1_00_00;
@@ -76,7 +82,9 @@ export const JT_SLOTS = 56;
 /** OS 3: the first frame of each job's list, by owner (job slot + 1), 0 for none: a frame's word in the frame map holds the next one. */
 export const JOB_FRAMES = KSCR + 32;
 const JOB_FRAMES_BYTES = 4 * (JT_SLOTS + 1);
-const KDATA_END_PRE = JOB_FRAMES + JOB_FRAMES_BYTES;
+/** After the list heads: the number of free frames. */
+export const FREE_FRAMES = JOB_FRAMES_BYTES;
+const KDATA_END_PRE = JOB_FRAMES + FREE_FRAMES + 4;
 // The multicore OS 3 (docs/MULTICORE.md section 7, docs/OS.md "Preemption on every core") keeps more: an idle PCB per logical core (where an interrupt on an idle core saves its registers),
 // a block of scratch words per core (the page-fault handler's borrowed registers, the PCB of the context running there), and the big kernel lock. `PCB.CORE` of a context is the
 // number of the core running it plus one, 0 when none does.
@@ -95,7 +103,7 @@ export const LOCK3 = KSCR_SMP + 64;
 export const KMIGR = LOCK3 + 4;
 /** `JOB_FRAMES` of the multicore OS 3. */
 export const JOB_FRAMES_SMP = KMIGR + 4;
-const KDATA_END_PRE_SMP = JOB_FRAMES_SMP + JOB_FRAMES_BYTES;
+const KDATA_END_PRE_SMP = JOB_FRAMES_SMP + FREE_FRAMES + 4;
 /**
  * Frame map (OS 3): one word per physical frame, 0 = free, else (next << 12) | (kind << 8) | (job slot + 1): kind 0 a program's image, 1 its own memory, 2 its page tables;
  * next is the frame the job took before this one (0: none), so the frames of a job are a list from `JOB_FRAMES` and its end frees them without a walk of the map. `RESERVED_FRAME` is the OS's own (the tables, the map itself, frames beyond the installed RAM). It sits above 64K, so OS 3 needs RAM that reaches `OS3_MIN_BYTES`.
@@ -114,8 +122,11 @@ export const KTBL_BYTES = 0x1_00 + 0x1_00 * 64;
  * `JT_SLOTS` x `KSLOT_BYTES` of RAM, 64 bytes a slot, so the queue is limited by the drives' room and by this RAM, not by the OS tier. The queue length (header) says how many are used.
  */
 export const JT_BASE = KTBL + KTBL_BYTES;
-/** Frames 0xb0 up to here belong to the OS (its tables, the frame map, the kernel table and the job table). */
-export const OS_FRAMES_END = (JT_BASE + JT_SLOTS * KSLOT_BYTES + 255) >> 8;
+/** After the job table: each job's last page fault, by slot (the page after the ones it mapped << 8, how many it asked for). There is no room for it below the stack pages. */
+export const FAULT_RUNS = JT_BASE + JT_SLOTS * KSLOT_BYTES;
+export const FAULT_RUNS_END = FAULT_RUNS + 4 * JT_SLOTS;
+/** Frames 0xb0 up to here belong to the OS (its tables, the frame map, the kernel table, the job table and the last page faults). */
+export const OS_FRAMES_END = (FAULT_RUNS_END + 255) >> 8;
 /** Where the job table is and how many slots it has, by OS tier. */
 export const jobTableFor = (tier: number): { base: number; slots: number } =>
   tier >= 3 ? { base: JT_BASE, slots: JT_SLOTS } : { base: KDATA_BASE, slots: KDATA_SLOTS };
@@ -127,12 +138,17 @@ export const KSTK = 0xfc_00;
 export const SLICE_CYCLES = 5000;
 /** The threaded kernel's slice: with up to eight cores asking for the one big lock every slice, 5000 cycles keeps the lock busy most of the time. */
 export const SLICE_CYCLES_THR = 20_000;
+/** A program's stack pages start here: the kernel's data must end before them, as the page tables map its pages for the OS. */
+export const KDATA_LIMIT = 0xf0_00;
 /** Where the end of the kernel's data is, by OS tier. */
 export const kdataEndFor = (tier: number, smp = false): number => {
   if (tier >= 3) {
     return smp ? KDATA_END_PRE_SMP : KDATA_END_PRE;
   }
-  return smp && tier === 2 ? KDATA_END_SMP : KDATA_END;
+  if (tier <= 1) {
+    return RUN; // OS 1 has no page faults to count
+  }
+  return smp ? KDATA_END_SMP : KDATA_END;
 };
 export const JOB_ROW_ADDR = DISPLAY_BASE + JOB_ROW * ROW;
 export const FMAP_FIRST = FMAP + 4 * FRAME_FIRST,

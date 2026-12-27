@@ -3,6 +3,7 @@
 import { INTC_BASE, INTC_REG, IRQ, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
 import {
   CURP,
+  FREE_FRAMES,
   JOB_FRAMES,
   JOB_FRAMES_SMP,
   JOB_ROW_ADDR,
@@ -60,10 +61,12 @@ const rowSave: readonly string[] = [
 /** `pf` is in the core's block (s3 points at it) or at its fixed place. */
 export const preemptCtx = (o: PreemptOpts): PreemptCtx => {
   const { smp } = o;
+  const FL = smp ? JOB_FRAMES_SMP : JOB_FRAMES;
   return {
     ...o,
     K: smp ? KSCR_SMP : KSCR,
-    FL: smp ? JOB_FRAMES_SMP : JOB_FRAMES,
+    FL,
+    FREE: FL + FREE_FRAMES,
     curp: (rd: string, tmp: string): string[] => curpOf(smp, rd, tmp),
     pf: (off: number): string => (smp ? `${off}(s3)` : `${PFSB + off}(zero)`),
     lockIn: (tag: string, regs: readonly [string, string, string]): string[] => lockOf(smp, tag, regs),

@@ -1,18 +1,20 @@
-// The frames of the preemptive OSes (docs/OS.md "Frames"): a job's frames are a list in the frame map, its end gives back that list and nothing else, and it costs what the job used.
+// The frames of the paged OSes (docs/OS.md "Frames"): a job's frames are a list in the frame map, its end gives back that list and nothing else, every page a job gets is clear,
+// and what an address space costs a lone job.
 import { afterAll, assert, describe, expect, it } from 'vitest';
 import { assemble } from '../asm';
 import { generate, TEMPLATES } from '@/features/jobs/sim/gen';
 import { parSum } from '@/features/jobs/sim/gen/threadtest';
-import { BLOCK_BYTES, JOB_ROW, JobState, KERNEL_BASE, KSLOT, KSLOT_BYTES } from '@/core/sim/memmap';
+import { BLOCK_BYTES, JOB_ROW, JobState, KERNEL_BASE, KSLOT, KSLOT_BYTES, ROM_DONE_VECTOR } from '@/core/sim/memmap';
 import {
   FMAP,
   FRAME_END,
   FRAME_OWNER,
   getOsSpec,
-  JT_BASE,
+  jobTableFor,
   RESERVED_FRAME,
   SPOOL_BLOCKS_PER_JOB,
 } from '@/features/os/sim';
+import { FRAME_FIRST, FREE_FRAMES, JOB_FRAMES, JOB_FRAMES_SMP } from '@/features/os/sim/kernel/layout';
 import { ECONOMY } from '@/features/economy/sim/economy';
 import { Game } from '@/worker/game/game';
 import * as kit from '@/worker/game/testkit';
@@ -70,11 +72,14 @@ function runAll(g: Game, os: string, programs: Uint32Array[]): void {
   const boot = g.board.devices.find((d) => d.id === g.os?.deviceId);
   assert.exists(boot);
   const disk = g.diskFor(boot);
-  const spool = Math.ceil((getOsSpec(os)?.diskBytes ?? 0) / BLOCK_BYTES);
+  const spec = getOsSpec(os);
+  assert.exists(spec);
+  const spool = Math.ceil(spec.diskBytes / BLOCK_BYTES),
+    { base } = jobTableFor(spec.tier);
   const dv = new DataView(g.machine.ram.buffer);
   for (const [k, program] of programs.entries()) {
     const lba = spool + k * SPOOL_BLOCKS_PER_JOB,
-      at = JT_BASE + k * KSLOT_BYTES;
+      at = base + k * KSLOT_BYTES;
     disk.poke(lba, new Uint8Array(program.buffer, program.byteOffset, program.length * 4));
     dv.setUint32(at + KSLOT.KEY, 100 + k, true);
     dv.setUint32(at + KSLOT.LEN, program.length, true);
@@ -83,7 +88,7 @@ function runAll(g: Game, os: string, programs: Uint32Array[]): void {
     dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
   }
   until(g, () =>
-    programs.every((_, k) => dv.getUint32(JT_BASE + k * KSLOT_BYTES + KSLOT.STATE, true) === JobState.Result),
+    programs.every((_, k) => dv.getUint32(base + k * KSLOT_BYTES + KSLOT.STATE, true) === JobState.Result),
   );
   until(g, idle(g));
 }
@@ -109,6 +114,10 @@ function watchMap(g: Game): MapWrite[] {
 /** The writes that free an entry with no owner to lose, or one of the OS's own. */
 const wrongFrees = (freed: MapWrite[]): MapWrite[] => freed.filter((w) => w.was === 0 || w.was === RESERVED_FRAME);
 const mapOf = (g: Game): number[] => Array.from({ length: FRAME_END }, (_, f) => g.machine.bus.load32(FMAP + 4 * f));
+const freeIn = (map: number[]): number => map.slice(FRAME_FIRST).filter((w) => w === 0).length;
+/** The kernel's own count of the free frames. */
+const freeCount = (g: Game): number =>
+  g.machine.bus.load32((g.machine.cores.length > 1 ? JOB_FRAMES_SMP : JOB_FRAMES) + FREE_FRAMES);
 const kindsOf = (writes: MapWrite[]): number[] =>
   [...new Set(writes.filter((w) => w.now !== 0).map((w) => (w.now & FRAME_OWNER) >> 8))].toSorted((a, b) => a - b);
 
@@ -151,6 +160,7 @@ describe("a job's frames", { timeout: 60_000 }, () => {
       expect(g.snapshot().faults).toBe(2);
       expect(kindsOf(writes)).toStrictEqual([0, 1, 2]);
       expect(mapOf(g)).toStrictEqual(before); // the OS's own frames are untouched and no other is taken
+      expect(freeCount(g)).toBe(freeIn(before));
       const taken = writes.filter((w) => w.now !== 0),
         freed = writes.filter((w) => w.now === 0);
       expect(freed).toHaveLength(taken.length);
@@ -165,9 +175,53 @@ describe("a job's frames", { timeout: 60_000 }, () => {
     runAll(g, 'os3', [job('db.index', 9, 16)]); // a 512K table
     expect(g.snapshot().faults).toBe(1);
     expect(mapOf(g)).toStrictEqual(before);
+    expect(freeCount(g)).toBe(freeIn(before));
     runAll(g, 'os3', [job('db.index', 10)]);
     expect(g.snapshot().faults).toBe(1);
     expect(mapOf(g)).toStrictEqual(before);
+  });
+});
+
+/** A pass over 12 pages of the heap and 70 of the big heap (more than one level 2 table), then the end of the program. */
+const pass = (setup: string, each: string): string =>
+  [
+    setup,
+    ...[
+      [0x40_00, 12],
+      [0x1_30_00, 70],
+    ].flatMap(([from = 0, pages = 0], k) => [
+      `  li t1, ${from}`,
+      `  li t2, ${from + 256 * pages}`,
+      `again${k}:`,
+      each,
+      '  addi t1, t1, 4',
+      `  bne t1, t2, again${k}`,
+    ]),
+    `  li t0, ${ROM_DONE_VECTOR}`,
+    '  jalr zero, t0, 0',
+  ].join('\n');
+/** Writes every word. */
+const dirty = assemble(pass('  li t3, 0x5a5a5a5a', '  sw t3, 0(t1)')).program;
+/** Reads every word, and writes to the OS (it is killed) when one is not zero. */
+const checksClear = assemble(`${pass('', '  lw t3, 0(t1)\n  bne t3, zero, seen')}
+seen:
+  li s0, ${KERNEL_BASE}
+  sw zero, 0(s0)`).program;
+
+describe('the memory a job gets', { timeout: 60_000 }, () => {
+  it.each([
+    { os: 'os2', cpu: 'cpu2' },
+    { os: 'os2', cpu: 'cpu2d' },
+    { os: 'os3', cpu: 'cpu2' },
+    { os: 'os3', cpu: 'cpu2d' },
+    { os: 'os4', cpu: 'cpu2d' },
+  ])('is clear on $os with $cpu, whatever the jobs before left in it', ({ os, cpu }) => {
+    const g = machine(cpu, os);
+    runAll(g, os, [dirty, dirty]);
+    runAll(g, os, [checksClear, checksClear, dirty, checksClear]);
+    expect(g.snapshot().faults).toBe(0);
+    runAll(g, os, [assemble(`  lw t3, 0x4000(zero)\n  sw zero, ${KERNEL_BASE}(zero)`).program]); // the check itself: such a write is a fault
+    expect(g.snapshot().faults).toBe(1);
   });
 });
 
@@ -185,13 +239,18 @@ function ticksOn(os: string, keys: kit.Keys): number {
   return g.lastCompleted?.execTicks ?? 0;
 }
 
-describe('a lone job on OS 3', { timeout: 60_000 }, () => {
+describe('what the address space of a lone job costs', { timeout: 60_000 }, () => {
   it.each([
-    { template: 'cli.calc', most: 1.12 },
-    { template: 'cli.log', most: 1.12 },
-    { template: 'db.index', most: 1.3 },
-  ])('$template costs at most $most times OS 2', ({ template, most }) => {
-    const keys = [{ template, scale: 1 }];
-    expect(ticksOn('os3', keys) / ticksOn('os2', keys)).toBeLessThanOrEqual(most);
-  });
+    { template: 'cli.calc', paged: 1.15, preemptive: 1.7 },
+    { template: 'cli.log', paged: 1.15, preemptive: 1.7 },
+    { template: 'db.index', paged: 2.9, preemptive: 4.5 },
+  ])(
+    '$template: at most $paged times OS 1 on OS 2, and $preemptive times on OS 3',
+    ({ template, paged, preemptive }) => {
+      const keys = [{ template, scale: 1 }];
+      const flat = ticksOn('os1', keys);
+      expect(ticksOn('os2', keys) / flat).toBeLessThanOrEqual(paged);
+      expect(ticksOn('os3', keys) / flat).toBeLessThanOrEqual(preemptive);
+    },
+  );
 });

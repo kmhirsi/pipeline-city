@@ -8,19 +8,21 @@ import type { PreemptCtx } from './types';
 
 /** `kfreeown`: the code from `kfo1` on. The list is the job's own and nobody takes from it, so only the hint needs the lock. */
 const kfo1Asm = (ctx: PreemptCtx): string[] => {
-  const { FL, lockIn, unlockIn } = ctx;
+  const { FL, FREE, lockIn, unlockIn } = ctx;
   return [
     '  slli t1, t1, 2',
     `  lw t2, ${FL}(t1)`, // the job's newest frame
     `  sw zero, ${FL}(t1)`,
     `  li t1, ${FMAP}`,
     `  li t4, ${FMAP_LAST}`, // the lowest freed entry
+    '  li s2, 0', // how many
     '  beq t2, zero, kfo3',
     'kfo1:',
     '  slli t2, t2, 2',
     '  add t2, t2, t1',
     '  lw t3, 0(t2)',
     '  sw zero, 0(t2)',
+    '  addi s2, s2, 1',
     '  bge t2, t4, kfo2',
     '  mv t4, t2',
     'kfo2:',
@@ -32,6 +34,9 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
     '  bge t4, t2, kfo4',
     `  sw t4, ${HINT}(zero)`,
     'kfo4:',
+    `  lw t2, ${FREE}(zero)`,
+    '  add t2, t2, s2',
+    `  sw t2, ${FREE}(zero)`,
     ...unlockIn('t2'),
     '  ret',
   ];
@@ -39,8 +44,11 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
 
 /** `kalloc`: the free entry at t0 becomes the frame of the owner word in a0, first in its job's list; a0 = the frame (clobbers t0-t2). */
 const claimAsm = (ctx: PreemptCtx): string[] => {
-  const { FL } = ctx;
+  const { FL, FREE } = ctx;
   return [
+    `  lw t2, ${FREE}(zero)`,
+    '  addi t2, t2, -1',
+    `  sw t2, ${FREE}(zero)`,
     '  addi t2, t0, 4',
     `  sw t2, ${HINT}(zero)`,
     '  andi t1, a0, 255',
@@ -89,7 +97,7 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
     `  sw zero, ${SLEEP}(zero)`,
     ...(thr ? kthrdeadAsm(ctx) : jobEndAsm(ctx)),
 
-    // kfreeown: free every frame of the job with owner id t1, by its list (clobbers t1-t4)
+    // kfreeown: free every frame of the job with owner id t1, by its list (clobbers t1-t4 and s2)
     'kfreeown:',
     ...kfo1Asm(ctx),
 
@@ -158,10 +166,9 @@ export const kallocNlAsm = (ctx: PreemptCtx): string[] => {
         ]
       : []),
 
-    // kidle: the kernel has nothing to do: while programs run, give the processor to them at once instead of spinning
+    // kidle: the kernel has nothing to do (t3 = the jobs running, counted by krun): while programs run, give the processor to them at once instead of spinning
     'kidle:',
-    '  call kcnt',
-    '  beq a0, zero, kloop',
+    '  beq t3, zero, kloop',
     `  li t0, ${KERNEL_NAP}`,
     `  sw t0, ${SLEEP}(zero)`,
     `  li t2, ${TIMER_BASE}`,

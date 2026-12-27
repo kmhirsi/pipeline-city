@@ -16,13 +16,18 @@ import {
   USER_BASE,
 } from '@/core/sim/memmap';
 import {
+  ARENA1,
   ARENA1_END,
   ARENA_END,
   CURP,
   FMAP,
   FMAP_FIRST,
   FRAME_END,
+  FRAME_FIRST,
+  FREE_FRAMES,
   HINT,
+  JOB_FRAMES,
+  JOB_FRAMES_SMP,
   KTBL,
   KTBL_BYTES,
   NFRAMES,
@@ -36,10 +41,11 @@ import {
   SMP_MIN_FRAMES,
   kdataEndFor,
 } from './layout';
+import { fixedTables } from './paging';
 import type { SourceCtx } from './types';
 
 /** `kernelSource`: the code from `knf` on. */
-const knf3Asm = (): string[] => [
+const knf3Asm = (smp: boolean): string[] => [
   // how many frames the machine has (the PCH knows the installed RAM), at most the 20-bit virtual space
   `  lw t0, ${PCH_REG.RAM_KB}(s0)`,
   '  slli t0, t0, 2',
@@ -50,6 +56,8 @@ const knf3Asm = (): string[] => [
   `  sw t0, ${NFRAMES}(zero)`,
   `  li t1, ${FMAP_FIRST}`,
   `  sw t1, ${HINT}(zero)`,
+  `  addi t2, t0, ${(PAGED_TABLES >> 8) - FRAME_FIRST - OS_FRAMES_END}`, // the free frames: below the OS's and above them
+  `  sw t2, ${(smp ? JOB_FRAMES_SMP : JOB_FRAMES) + FREE_FRAMES}(zero)`,
   // the frame map: zero, then reserve the OS's frames and everything beyond the RAM
   `  li t0, ${FMAP}`,
   `  li t1, ${FMAP + 4 * FRAME_END}`,
@@ -141,42 +149,54 @@ const wakeCoresAsm = (ctx: SourceCtx): string[] => {
     : [];
 };
 
+/** `kernelSource`: the boot of OS 2: how many frames there are, core 1's arena, the page tables and the page-fault handler. */
+const pagedMemoryAsm = (ctx: SourceCtx): string[] => {
+  const { smp, TBL, KEND_PAGE } = ctx;
+  return [
+    `  lw t0, ${PCH_REG.RAM_KB}(s0)`,
+    '  slli t0, t0, 2',
+    `  li t1, ${FRAME_END}`,
+    '  blt t0, t1, knf',
+    '  mv t0, t1',
+    'knf:',
+    '  li t1, 256',
+    '  blt t1, t0, knt', // no RAM above the OS: the last frame for a program is below the tables
+    `  li t0, ${TBL >> 8}`,
+    'knt:',
+    `  sw t0, ${NFRAMES}(zero)`,
+    ...(smp
+      ? [
+          // a second core and the RAM for its arena: jobs go to core 1 when it is free
+          `  li t2, ${INTC_BASE}`,
+          `  lw t1, ${INTC_REG.CORES}(t2)`,
+          '  li t2, 2',
+          '  blt t1, t2, ksm',
+          `  li t2, ${SMP_MIN_FRAMES}`,
+          '  blt t0, t2, ksm',
+          '  li t1, 1',
+          `  sw t1, ${SMPON}(zero)`,
+          `  li t1, ${ARENA1_END}`,
+          `  sw t1, ${ARENA_END}(zero)`,
+          ...fixedTables('f1', ARENA1, KEND_PAGE), // core 1's page tables
+          'ksm:',
+        ]
+      : []),
+    ...fixedTables('f', TBL, KEND_PAGE), // the page tables' entries that no job changes
+    // the MMU sends page faults to kpf
+    `  li t2, ${MMU_BASE}`,
+    `  li t0, ${KERNEL_PAGEFAULT}`,
+    `  sw t0, ${MMU_REG.VECTOR}(t2)`,
+  ];
+};
+
 /** `kernelSource`: the code from `knf` on. */
 export const bootMemoryAsm = (ctx: SourceCtx): string[] => {
   const { paged, pre, smp } = ctx;
   if (pre) {
-    return [...knf3Asm(), ...kt3Asm(ctx), ...wakeCoresAsm(ctx)];
+    return [...knf3Asm(smp), ...kt3Asm(ctx), ...wakeCoresAsm(ctx)];
   }
   if (paged) {
-    return [
-      `  lw t0, ${PCH_REG.RAM_KB}(s0)`,
-      '  slli t0, t0, 2',
-      `  li t1, ${FRAME_END}`,
-      '  blt t0, t1, knf',
-      '  mv t0, t1',
-      'knf:',
-      `  sw t0, ${NFRAMES}(zero)`,
-      ...(smp
-        ? [
-            // a second core and the RAM for its arena: jobs go to core 1 when it is free
-            `  li t2, ${INTC_BASE}`,
-            `  lw t1, ${INTC_REG.CORES}(t2)`,
-            '  li t2, 2',
-            '  blt t1, t2, ksm',
-            `  li t2, ${SMP_MIN_FRAMES}`,
-            '  blt t0, t2, ksm',
-            '  li t1, 1',
-            `  sw t1, ${SMPON}(zero)`,
-            `  li t1, ${ARENA1_END}`,
-            `  sw t1, ${ARENA_END}(zero)`,
-            'ksm:',
-          ]
-        : []),
-      // the MMU sends page faults to kpf
-      `  li t2, ${MMU_BASE}`,
-      `  li t0, ${KERNEL_PAGEFAULT}`,
-      `  sw t0, ${MMU_REG.VECTOR}(t2)`,
-    ];
+    return pagedMemoryAsm(ctx);
   }
   return [
     // memory protection: the boot ROM, and the OS's own header, kernel and job table, are not the jobs' to write

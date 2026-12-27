@@ -54,13 +54,13 @@ export const REFERENCE_RATE: Record<string, number> = {
   npu: 24.1381,
   deep: 26.8726,
   // high-performance
-  'hpc-reduce': 4.2525,
-  'hpc-matmul': 15.7363,
-  'hpc-nbody': 16.7271,
-  'hpc-montecarlo': 16.3443,
-  'hpc-sort': 19.1457,
-  'hpc-bfs': 10.672,
-  'hpc-fft': 9.72032,
+  'hpc-reduce': 64.303,
+  'hpc-matmul': 94.5851,
+  'hpc-nbody': 125.11,
+  'hpc-montecarlo': 45.8425,
+  'hpc-sort': 86.5061,
+  'hpc-bfs': 32.4277,
+  'hpc-fft': 41.4138,
   // the drive test (bytes per second)
   disk: 20_605.2,
 };

@@ -6,10 +6,11 @@ import type { SourceCtx, SourceOpts } from './types';
 
 /** The options of `kernelSource` and the places that follow from them. */
 export const sourceCtx = (o: SourceOpts): SourceCtx => {
-  const { pre, smp } = o;
+  const { paged, pre, smp } = o;
   /** Where the job table is and where it ends: the tiers with a frame map (OS 3 and up) keep it above the frame map (`JT_BASE`), the others at `KDATA_BASE`. */
-  const jt = jobTableFor(pre ? 3 : 1);
-  const KEND = kdataEndFor(pre ? 3 : 2, smp);
+  const tier = 1 + Number(paged) + Number(pre); // the preemptive kernels are paged too
+  const jt = jobTableFor(tier);
+  const KEND = kdataEndFor(tier, smp);
   return {
     ...o,
     KD: jt.base,

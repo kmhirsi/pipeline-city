@@ -125,36 +125,27 @@ const kpg1Asm = (ctx: PreemptCtx): string[] => {
 /** `preemptive`: the code from `kpick` on. */
 const kpickOneAsm = (): string[] => [
   'kpick:',
-  `  lw t0, ${CURP}(zero)`,
-  `  li t1, ${PCBS}`,
-  '  sub t0, t0, t1',
-  '  srli t0, t0, 7',
+  `  lw t1, ${CURP}(zero)`,
+  `  li t0, ${PCBS + 8 * PCB.BYTES}`, // the kernel's
+  '  bne t1, t0, kpn',
+  'kpw:',
+  `  li t1, ${PCBS - PCB.BYTES}`,
   'kpn:',
-  '  addi t0, t0, 1',
-  '  li t1, 9',
-  '  bne t0, t1, kpa',
-  '  li t0, 0',
-  'kpa:',
-  '  li t1, 8',
-  '  bne t0, t1, kpj',
-  `  lw t2, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processor
-  '  beq t2, zero, kpgo',
-  '  addi t2, t2, -1',
-  `  sw t2, ${SLEEP}(zero)`,
-  '  j kpn',
-  'kpj:',
-  '  slli t1, t0, 7',
-  `  lw t2, ${PCBS + PCB.SLOT}(t1)`, // a context belongs to a job, or is free
+  `  addi t1, t1, ${PCB.BYTES}`,
+  '  beq t1, t0, kpk',
+  `  lw t2, ${PCB.SLOT}(t1)`, // a context belongs to a job, or is free
   '  beq t2, zero, kpn',
   `  lw t3, ${KSLOT.STATE}(t2)`,
   '  li t4, 3',
-  '  bne t3, t4, kpn',
-  'kpgo:',
-  '  slli t1, t0, 7',
-  `  li t2, ${PCBS}`,
-  '  add t1, t1, t2', // t1 = its PCB
-  '  li t2, 8',
-  '  beq t0, t2, kpd',
+  '  beq t3, t4, kpgo',
+  '  j kpn',
+  'kpk:',
+  `  lw t2, ${SLEEP}(zero)`, // the kernel found nothing to do: it is skipped for a few rounds, so the programs get the processor
+  '  beq t2, zero, kpd',
+  '  addi t2, t2, -1',
+  `  sw t2, ${SLEEP}(zero)`,
+  '  j kpw',
+  'kpgo:', // t1 = its PCB
   `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
   `  addi t3, t1, ${PCB.ROW}`,
   `  addi t4, t3, ${4 * PCH_RESULT_WORDS}`,
