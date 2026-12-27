@@ -8,8 +8,8 @@ import { isWide } from '../../os/sim/specs';
 
 /** Cores of a server that bring as many clients as one PC. */
 const CORES = 2;
-/** The most that one server brings: its kernel starts and ends the jobs one by one, so more cores do not serve more clients (features/cpu/SOCKETS.md "Limits"). */
-const MOST = 4;
+/** The most that one server brings. Two of the largest processors do 1.5 times the work of one, not twice: the kernel starts and ends the jobs one by one (features/cpu/SOCKETS.md "Limits"). */
+const MOST = 6;
 
 /** A PC is one, whatever is in it. A server is one until its OS uses all its cores. */
 export function clientShare(g: Game): number {

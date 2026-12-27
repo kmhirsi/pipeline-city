@@ -113,6 +113,9 @@ describe('the kernels of a server', { timeout: 120_000 }, () => {
     const [counted, full] = [true, false].map((on) => {
       const g = booted({ cpu: 'cpus2', sockets: 2 });
       g.machine.spin.on = on;
+      // (as many cycles a tick as an idle PC: at a server's own rate a tick has too few rounds of the loop to count)
+      g.cfg.serverRate = { base: g.cfg.firmwareBoost, core: 0 };
+      g.applyBoost();
       for (let t = 0; t < 200; t++) {
         g.machine.advanceBaseTick();
       }

@@ -113,6 +113,12 @@ export interface EconomyConfig {
    * this a first boot takes most of a minute. 1 turns it off (tests that measure raw cycles use that).
    */
   firmwareBoost: number;
+  /**
+   * How many times faster a server's parts run while its OS is up: `base`, and `core` more for each core (docs/SERVER_RACK.md "A server's steady rate"). It takes the place of
+   * `firmwareBoost` there and does not depend on what the kernel does: a kernel that lets the programs wait less must not make them slower. The part for each core stands
+   * for the kernel's work, which a real server shares between its cores and this one does on one.
+   */
+  serverRate: { base: number; core: number };
   /** The same for loading the OS kernel from the drive (the player waits for this one on every cold start). */
   osBootBoost: number;
   /**
@@ -194,6 +200,7 @@ export const ECONOMY: EconomyConfig = {
     init: { cpu: 0.5, display: 0.5, hdd0: 1, ssd1: 0.5, nvme2: 0.25, raid2: 0.25 },
   },
   firmwareBoost: 12,
+  serverRate: { base: 2, core: 0.25 },
   osBootBoost: 48,
   autoEjectTicks: 3,
   levelGating: true,

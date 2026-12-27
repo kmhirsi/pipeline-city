@@ -197,7 +197,7 @@ export const LEVELS: readonly LevelDef[] = [
   {
     level: 17,
     name: 'Metro Grid',
-    threshold: 1700,
+    threshold: 2000,
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 6, maths: 3, scan: 6, db: 14, web: 21, secure: 11, gpu: 14, npu: 15, hpc: 10 },
@@ -206,7 +206,7 @@ export const LEVELS: readonly LevelDef[] = [
   {
     level: 18,
     name: 'Metropolis',
-    threshold: 2300,
+    threshold: 3200,
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 6, maths: 2, scan: 5, db: 13, web: 21, secure: 11, gpu: 15, npu: 17, hpc: 10 },

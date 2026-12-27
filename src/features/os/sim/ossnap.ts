@@ -168,7 +168,7 @@ export function osSnap(this: Game, jobs: KernelJob[]): OsSnap | null {
     config: {
       spoolWanted: this.osCfg.spoolSlots,
       spoolMax: osSim.tableSlots(os.spec),
-      spoolAuto: osSim.autoQueueSlots(os.spec, this.osProgramSlots(os.spec)),
+      spoolAuto: os.spec.queueSlots,
       drives: this.osDrives().map((d) => driveConfig(this, os, d)),
     },
   };

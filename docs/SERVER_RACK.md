@@ -63,7 +63,7 @@ A server is a `Game` with the kind `server`: the same simulator, OS, jobs and ne
 | Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop             |
 | No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                              |
 
-Fans, supplies, drives and memory wear out, one part at a time, each with a sign long before (`STORAGE.md` "Parts that wear out"). About one part for each server in 2 hours at 1x. The server goes on, and the player changes the part.
+Fans, supplies, drives and memory wear out, one part at a time, each with a sign 30 minutes before (`STORAGE.md` "Parts that wear out"). About one part for each server in 2 hours at 1x, and the first server shows its first sign after 40 to 55 minutes. The server goes on, and the player changes the part.
 
 ## The ladder of server parts
 
@@ -71,7 +71,7 @@ Owner, 2026-12-27: a server has all the kinds of part that a PC has, in its own 
 
 | Kind           | Level: part, price                                                                            | What the tier gives                                                                       |
 | -------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Processors     | 14: `cpus1`, $60,000. 15: `cpus2`, $84,000. 16: `cpus3`, $120,000                             | 4, 6 and 8 cores, two threads each: [`SOCKETS.md`](../src/features/cpu/SOCKETS.md)        |
+| Processors     | 14: `cpus1`, $72,000. 15: `cpus2`, $108,000. 16: `cpus3`, $144,000                            | 4, 6 and 8 cores, two threads each: [`SOCKETS.md`](../src/features/cpu/SOCKETS.md)        |
 | Memory         | 15: `rams1` DDR4 256K, $17,000. 17: `rams2` DDR5 512K, $24,000. 18: `rams3` DDR5 1M, $50,000  | more bytes a stick, so fewer sticks and fewer watts                                       |
 | Heatsinks      | 14: `heats1`, $3,500. 15: `heats2` heat pipes, $9,000. 18: `heats3` vapour chamber, $14,000   | a cooler processor, so slower fans                                                        |
 | Fans           | 14: `fan80s`, $300. 15: `fan80h` high speed, $700. 17: `fan80c` two rotors, $1,300            | more air, so a lower speed for the same work                                              |
@@ -129,27 +129,51 @@ What these numbers say:
 - The graphics cards pay in jobs and in watts.
 - **The neural cards and the network cards give no more jobs yet.** One `cpus1` prepares about 20 neural jobs a minute, so it is the limit. The best internet plan is 20 Gb and the switch's ports are 10 Gb, so a 100 Gb card waits for a faster switch. Their gain today is 10 to 15 W against the PC's 40 Gb card.
 - More memory than the jobs need gives no more jobs. One `rams3` replaces two `rams2`: the same bytes in one slot, for 5 W less.
-- **The kernel hands a card to the next job at once** (`src/features/os/OS.md` "One card, one job"). Before, the card was free for 30 % of the time while jobs waited for it. Graphics jobs alone, 1,800 ticks, 3 seeds, without the boost of the next point: 32 jobs before and 43 after, and 41 with the kernel of a PC. In the game, with the boost, it is 62 before and after: the kernel waits less, so the boost is on for less time. With a mix of clients the income is the same.
-- **In the game the kernel of a PC still does 2.6 times as many graphics jobs on the same server** (164), for a reason that is not the kernel. While the kernel takes jobs in, `ECONOMY.firmwareBoost` lets the whole processor run 12 times as fast, and so also the programs beside it. The kernel of a PC is in that phase for 24 % of the time, the kernel of a server for 4 %.
+- **The kernel hands a card to the next job at once** (`src/features/os/OS.md` "One card, one job"). Before, the card was free for 30 % of the time while jobs waited for it. Graphics jobs alone, 1,800 ticks, 3 seeds, without the boost of the next point: 32 jobs before and 43 after, and 41 with the kernel of a PC.
+- **A server has a steady rate**, so it gains from a better kernel: "A server's steady rate" below. The numbers of jobs in the tables above are from before that rule. Only their watts are still right.
 - **The second tier of the cards**: `gpus2` does 24 % more jobs than `gpus1` when the server gets only graphics jobs (82 and 66), `npus2` no more than `npus1`. With a mix of clients neither brings more money: at level 18 a deep server brings $4,900 a minute with the first tier of both and $4,400 with the second, with a spread of $400 (the first tier alone, at level 16: $1,200 for `gpus1`, $850 for `npus1`). So they cost only 5 % more than the first tier: who has no card yet takes them, and nobody needs to change.
+
+### A server's steady rate
+
+While the kernel of a PC takes jobs in, `ECONOMY.firmwareBoost` lets the whole machine run 12 times as fast, and so also the programs beside it. A server's kernel is made to wait less, so it got less of that boost: the best PC did more work than every server, and a Tiny-S8 did no more than a Tiny-S6. So a server whose OS is up runs at one steady rate, whatever its kernel does (`applyBoost`, `ECONOMY.serverRate`): **2, and 0.25 more for each core**. A PC keeps its boost.
+
+The part for each core stands for the kernel's work. A real server shares it between its cores, and here one core does it, so without this part more cores brought nothing for short jobs. The three processors also have the same clock now (2.5): real processors of one family run as fast as each other while few cores work.
+
+Jobs in a minute of play with a full queue, level 16, the best cards, OS 4 (300 + 900 ticks; the PC three seeds, the servers one):
+
+| Clients         | best PC | `cpus1` | `cpus2` | `cpus3` | two `cpus3` |
+| --------------- | ------: | ------: | ------: | ------: | ----------: |
+| web, databases  |      16 |      28 |      41 |      48 |          72 |
+| graphics        |      12 |      16 |      16 |      18 |          28 |
+| neural          |      34 |      18 |      20 |      24 |          34 |
+| calculation     |       6 |       6 |       8 |      12 |          34 |
+| the level's mix |      18 |      21 |      30 |      41 |          63 |
+
+- **Dearer hardware does more**, in each row and in the mix. Before, the mix was 18 for the PC and 13, 14, 18 and 14 for the servers.
+- **Neural jobs alone** are still quicker on a PC: they are short, and the kernel prepares each one on one core. Two large processors reach it.
+- **The queue is as long as the OS says** (12 jobs with OS 3, 16 with OS 4), on a large server too. It was 32 to 40 there. The same number of jobs came out, but each one waited two to three times as long, so it paid half. The OS menu can still make it longer.
 
 ### What a step costs, and when it pays
 
-The rule: a step pays back in 20 to 60 minutes of play (240 ticks a minute at 1x) at the level that it is taken at, and the old part is sold for 80 %. `serverPrices.test.ts` holds it.
+The rule: a step pays back in 15 to 60 minutes of play (240 ticks a minute at 1x), and the old part is sold for 80 %. `serverPrices.test.ts` holds it.
 
-What brings money, measured: two strong PCs and three short servers with OS 3, 40 x 60 ticks, 6 to 8 seeds with today's rules and again with the pay rules that were in work then. The gains are the mean of the two. The spread of the seeds is about a quarter of each gain.
+What brings money, measured with the steady rate: two strong PCs that share all their clients with three short servers with OS 3, level 16, 1,800 ticks, two seeds. The spread of the seeds is about a tenth of the income. With more servers each one brings less: in the played games a deep server with `cpus3` brings about $7,000 a minute at the end, and pays in 50 minutes.
 
-| Step                                                   | Level | It costs | It brings a minute | It pays in |
-| ------------------------------------------------------ | ----- | -------- | ------------------ | ---------- |
-| a short server with `cpus1`, two `ram3`, a drive, OS 3 | 14    | $144,150 | $7,000             | 21 min     |
-| the same                                               | 16    | $144,150 | $3,450             | 42 min     |
-| `cpus2` for `cpus1`                                    | 15    | $36,000  | $1,460             | 25 min     |
-| `cpus3` for `cpus1`                                    | 16    | $72,000  | $2,190             | 33 min     |
-| `cpus3` for `cpus2`                                    | 16    | $52,800  | $1,410             | 37 min     |
-| a second `cpus1` and its heatsink                      | 16    | $63,500  | $2,650             | 24 min     |
-| a deep server with both cards, not a short one         | 16    | $107,000 | $5,200             | 21 min     |
+| Step                                                   | It costs | It brings a minute | It pays in |
+| ------------------------------------------------------ | -------- | ------------------ | ---------- |
+| a short server with `cpus1`, two `ram3`, a drive, OS 3 | $184,150 | $11,060            | 17 min     |
+| `cpus2` for `cpus1`                                    | $50,400  | $3,190             | 16 min     |
+| `cpus3` for `cpus1`                                    | $86,400  | $4,820             | 18 min     |
+| `cpus3` for `cpus2`                                    | $57,600  | $1,630             | 35 min     |
+| a second `cpus1` and its heatsink                      | $75,500  | $4,290             | 18 min     |
+| a second `cpus3` and its heatsink                      | $147,500 | $3,670             | 40 min     |
 
-- **One big processor or two small ones** cost the same and bring the same. The big one takes fewer watts (165 W against 190 W at full load) and leaves the second socket free, but a second big one brings no more clients. The small ones can be bought one at a time.
+The first server of all brings more ($12,400 a minute at level 14), and it comes with the half rack at the price of a server.
+
+- **One big processor or two small ones** cost the same and bring the same. The big one takes fewer watts (165 W against 190 W at full load) and leaves the second socket free for a second big one. The small ones can be bought one at a time.
+- **A second `cpus3` pays now.** It does half as much work again, and it counts for six PCs in place of four. Another server brings more for its price, until the units or the watts run out.
+- **Cards in a server are for a shop that sells Compute.** With the level's mix and no campaign, three deep servers with both cards earn as much as three short ones without cards. With a campaign and a high price for Compute they earn more ([`SITE.md`](../src/features/site/SITE.md) "The room is full").
+- **Give Compute to the servers alone once two of them have cards.** A strong PC needs 300 ticks for a job of 8 threads. In a group with it, those clients wait at the PC: at level 18 with eight deep servers $54,600 a minute and a reputation of 0.5 with the PCs in the Compute group, and $79,900 and 1.1 without them.
 - **A watt has a price only when the room is full.** The bill for power is under $1 a minute. When the circuits and the air can take no more, 200 W less make room for one more server, so a watt is worth about $25 a minute. Before that, `circuit20` and `aircon1` sell watts for less.
 
 | Step that saves watts                          | It costs | It saves   | It pays in, in a full room |
@@ -199,12 +223,12 @@ The router reads the port of a client and nothing else, so a type of client goes
 **The clients grow with what the fleet can serve** (`economy/sim/ownMachine.ts`, `clientShare.ts`). Every machine beside the first one that takes a type of client brings more of it, counted in PCs:
 
 - a PC: one, whatever is in it (with one or two PCs nothing changed);
-- a server: one for each two cores, four at the most, because its kernel starts and ends the jobs one by one. `cpus1` 2, `cpus2` 3, `cpus3` 4, two `cpus1` 4. With an OS before OS 3 it is one, because its other cores sleep.
+- a server: one for each two cores, six at the most: about the work that it can do. `cpus1` 2, `cpus2` 3, `cpus3` 4, two `cpus1` 4, two `cpus3` 6. With an OS before OS 3 it is one, because its other cores sleep.
 - **Compute: one, for a server too.** Such a job takes all the cores or the card, so a server does one at a time, as a PC does. When a server counted as four, its clients waited whatever the player bought.
 
 A type comes 40 times as often as with one PC at the most: the power of the room ends the game, not the clients ([`SITE.md`](../src/features/site/SITE.md) "Measured"). The reputation and the market (price, campaigns) work on top of it. So a fleet that is too slow for its clients loses them again: they wait, and the reputation falls. A group counts only while its load balancer is on the network. The Servers page says how many PCs a server counts for.
 
-Measured at level 14 (two strong PCs, short servers with OS 3 in groups, Compute on PC 2 alone, 40 minutes at 1x, no campaigns, three seeds; dollars a minute). One seed is up to 40 % away from the mean, so small differences say nothing. The columns are the rules that were tried: one more for each type with a second machine, one for each machine, and one for each two cores.
+Measured at level 14, before the steady rate and with the prices of that time (two strong PCs, short servers with OS 3 in groups, Compute on PC 2 alone, 40 minutes at 1x, no campaigns, three seeds; dollars a minute). One seed is up to 40 % away from the mean, so small differences say nothing. The columns are the rules that were tried: one more for each type with a second machine, one for each machine, and one for each two cores.
 
 | Beside the two PCs                        | By type | By machine | By cores (built) |
 | ----------------------------------------- | ------- | ---------- | ---------------- |
@@ -244,10 +268,10 @@ The prices follow "What a step costs, and when it pays"; a play-through can stil
 
 | Offer     | Price    | Level | What comes                                                                                                                                                       |
 | --------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rack1`   | $120,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
-| `server1` | $110,000 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
+| `rack1`   | $150,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
+| `server1` | $150,000 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
 | `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch, after the half rack                                                                                               |
-| `server2` | $155,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
+| `server2` | $200,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
 
 - A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.
 - Gear (bought on the laptop's Servers page): patch panel $400, switch $6,000, battery supply $15,000, blanking panel $40. It sells for 80 %. A server is not sold: it moves, and only while it is off.

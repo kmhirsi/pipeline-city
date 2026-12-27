@@ -29,10 +29,10 @@ describe('the clients that a machine brings, in PCs', () => {
     expect(clientShare(netRig('ssd1'))).toBe(1);
   });
 
-  it('a server is one for each two cores, and four at the most', () => {
+  it('a server is one for each two cores, and six at the most', () => {
     expect(
       [['cpus1'], ['cpus2'], ['cpus3'], ['cpus1', 'cpus1'], ['cpus3', 'cpus3']].map((c) => shareWith(c)),
-    ).toStrictEqual([2, 3, 4, 4, 4]);
+    ).toStrictEqual([2, 3, 4, 4, 6]);
   });
 
   it('for Compute a server is one, because one of these jobs takes all its cores or its card', () => {

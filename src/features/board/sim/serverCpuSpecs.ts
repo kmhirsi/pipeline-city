@@ -38,16 +38,19 @@ const model = (m: Model): DeviceSpec => ({
   engine: { kind: 'inorder', forwarding: true, cacheLines: 16, l2Lines: m.l2Lines, redirectPenalty: 2 },
 });
 
-/** From four cores to eight: each step has more cores, a larger cache, more power and a lower clock. */
+/** The same for all three. Short jobs keep few cores busy, and then a real large processor runs as fast as a small one: with a lower clock the dearest part was the slowest. */
+const CLOCK = { min: 1, base: 2.5, max: 3 };
+
+/** From four cores to eight: each step has more cores, a larger cache and more power. */
 export const SERVER_CPU_SPECS: DeviceSpec[] = [
   model({
     id: 'cpus1',
     tier: 1,
     name: 'Tiny-S4 (server, 4 cores, 8 threads)',
     cores: 4,
-    price: 60_000,
+    price: 72_000,
     watts: [20, 95],
-    clock: { min: 1, base: 2.5, max: 3 },
+    clock: CLOCK,
     l2Lines: 128,
   }),
   model({
@@ -55,9 +58,9 @@ export const SERVER_CPU_SPECS: DeviceSpec[] = [
     tier: 2,
     name: 'Tiny-S6 (server, 6 cores, 12 threads)',
     cores: 6,
-    price: 84_000,
+    price: 108_000,
     watts: [26, 130],
-    clock: { min: 1, base: 2.4, max: 2.8 },
+    clock: CLOCK,
     l2Lines: 256,
   }),
   model({
@@ -65,9 +68,9 @@ export const SERVER_CPU_SPECS: DeviceSpec[] = [
     tier: 3,
     name: 'Tiny-S8 (server, 8 cores, 16 threads)',
     cores: 8,
-    price: 120_000,
+    price: 144_000,
     watts: [32, 165],
-    clock: { min: 1, base: 2.2, max: 2.6 },
+    clock: CLOCK,
     l2Lines: 256,
   }),
 ];
