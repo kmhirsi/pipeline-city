@@ -41,7 +41,7 @@ The business touches the rest of the game only here:
 
 The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1, and one below level 4 pays no fee: it plays as it did before the market.
 
-Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to.
+Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to. A type with a second machine of its own comes twice as often (`economy/sim/ownMachine.ts`): that is in `arrivalMix` and in the flow, under the market, so a campaign or a price works on top of it.
 
 ## The market
 

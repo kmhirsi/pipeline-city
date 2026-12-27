@@ -3,6 +3,7 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useMemo, useRef } from 'preact/hooks';
 import { Icon } from '@/core/ui/kit/Icons';
+import { PortsTagButton } from '@/features/network/ui/PortsButton';
 import type { PcStatus } from './pcStatus';
 import { PowerRing } from './PowerRing';
 import { tagPlace } from './statusPlace';
@@ -23,7 +24,7 @@ interface PcTagProps {
 }
 
 /** The folded warnings: how many, red when one is bad. */
-function WarningCount({ pc, open, onWarnings }: Omit<PcTagProps, 'anchor' | 'note'>) {
+function WarningCount({ pc, open, onWarnings }: Pick<PcTagProps, 'pc' | 'open' | 'onWarnings'>) {
   const n = pc.warnings.length,
     bad = pc.warnings.some((w) => w.level === 'bad');
   return n > 0 ? (
@@ -70,6 +71,7 @@ export function PcTag({ pc, anchor, open, onWarnings, note = null }: PcTagProps)
         </span>
       </div>
       <WarningCount pc={pc} open={open} onWarnings={onWarnings} />
+      <PortsTagButton />
       {note !== null && <p class="st-note">{note}</p>}
     </section>
   );

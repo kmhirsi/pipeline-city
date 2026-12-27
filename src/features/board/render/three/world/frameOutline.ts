@@ -1,6 +1,7 @@
 // The frame's outline (board3d.ts): round the hovered, the selected and the tutorial's parts, and the sockets a drag can go in.
 import { hover, selected } from '@/app/hover';
 import { highlight } from '@/app/interaction';
+import { pcOf } from '@/app/pcId';
 import { findById, ownerOf } from '@/core/render/three/pick';
 import { outlinedNow } from '../partmotion';
 import { real, roots } from './anchors';
@@ -18,6 +19,9 @@ export const outlineStep = (w: World, moving: boolean): void => {
   );
   const picked: NonNullable<ReturnType<typeof ownerOf>>[] = [];
   for (const id of ids) {
+    if (pcOf(id) === w.held.other?.id) {
+      picked.push(...w.held.other.m.caseRoots);
+    }
     for (const r of roots(w)) {
       const o = findById(r, real(w, id));
       if (o) {

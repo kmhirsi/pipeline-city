@@ -5,6 +5,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import { KIND_LABEL } from '@/core/ui/logic';
+import { SECOND_PC } from '../../sim/machineOffers';
 import * as picker from './picker';
 import type { SelectedKind, SoldKind } from './pickerTypes';
 
@@ -12,6 +13,7 @@ export type ShopKind = SelectedKind;
 
 /** One picture per category, so the inventory and the shop read without words. */
 export const KIND_ICON: Record<ShopKind, picker.IconName> = {
+  pc: 'pc',
   cpu: 'cpu',
   ram: 'memory',
   cooler: 'tower',
@@ -34,6 +36,7 @@ export const KIND_ICON: Record<ShopKind, picker.IconName> = {
 };
 
 export const SHOP_ORDER: ShopKind[] = [
+  'pc',
   'case',
   'board',
   'cpu',
@@ -110,7 +113,8 @@ export const railTag = (k: string): string => (isShopKind(k) ? RAIL_TAG[k] : und
 export const kindIcon = (k: string): picker.IconName => (isShopKind(k) ? KIND_ICON[k] : 'box');
 
 /** Has this kind a 3D model in the showcase? (Boards, software and plans are not parts you can turn in your hand; a router is.) */
-export const hasModel = (k: string | null): boolean => k !== null && k !== '' && !['board', 'os', 'isp'].includes(k);
+export const hasModel = (k: string | null): boolean =>
+  k !== null && k !== '' && !['board', 'os', 'isp', 'pc'].includes(k);
 
 /** The list price of a catalogue item (a part, a board tier or a case tier, an OS, a router or an internet plan), or null for an id it does not know. */
 export function priceOf(item: string): number | null {
@@ -123,6 +127,7 @@ export function priceOf(item: string): number | null {
     getOsSpec(item)?.price ??
     ROUTER_SPECS.find((r) => r.id === item)?.price ??
     ISP_SPECS.find((p) => p.id === item)?.price ??
+    [SECOND_PC].find((m) => m.id === item)?.price ??
     null
   );
 }
@@ -202,14 +207,22 @@ export interface ShopSection {
   items: picker.LadderStep[];
 }
 
+/** The second PC stands in the shop from the level before the one that opens it, until it is on the desk. */
+function sellsPc(s: Snapshot): boolean {
+  const offer = s.purchases.find((p) => p.kind === 'pc');
+  return offer !== undefined && (offer.locked === undefined || offer.locked.level <= s.level.level + 1);
+}
+
 /** Every item the game sells, by category, with its state for this player (buy, poor, blocked, level lock, later, owned, outgrown). */
 export function shopFor(s: Snapshot): ShopSection[] {
-  return SHOP_ORDER.map((kind) => ({
-    kind,
-    label: kindLabel(kind),
-    icon: KIND_ICON[kind],
-    items: picker.ladderFor(s, kind),
-  })).filter((x) => x.items.length > 0);
+  return SHOP_ORDER.filter((kind) => kind !== 'pc' || sellsPc(s))
+    .map((kind) => ({
+      kind,
+      label: kindLabel(kind),
+      icon: KIND_ICON[kind],
+      items: picker.ladderFor(s, kind),
+    }))
+    .filter((x) => x.items.length > 0);
 }
 
 /** The spec of the part of this kind that is fitted now (the one a new part would replace), or null. */

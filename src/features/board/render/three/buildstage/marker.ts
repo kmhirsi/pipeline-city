@@ -38,6 +38,7 @@ export abstract class StageMarker extends StageMonitor {
     const { scene, camera, renderer } = this.ctx,
       copy = new Carried({
         scene,
+        place: scene,
         camera,
         renderer,
         snapshot: () => this.snapshot,

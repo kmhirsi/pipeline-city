@@ -1,7 +1,7 @@
 // The parts of the next patch that are built before it (`ahead.ts`): each stands here, merged, until `addPart` takes it.
-import { Box3 } from 'three';
 import { bury } from './bury';
 import { keyOf } from './keys';
+import { ownBox } from './own-box';
 import type { DeviceSnap, MachineParts, Object3D, PartBuild, RopeSolid } from './types';
 
 /** A part built ahead: its build, its roots merged, and the boxes the cables go round, taken before the merge. */
@@ -42,12 +42,11 @@ export function dropReady(m: MachineParts): void {
   all.delete(m);
 }
 
-/** The boxes the cables go round, of a part just built. */
-export function solidsOf(b: PartBuild): Map<Object3D, RopeSolid> {
+/** The boxes the cables go round, of a part just built, in the space of `root`: the machine's root, or what holds the part meanwhile. */
+export function solidsOf(root: Object3D, b: PartBuild): Map<Object3D, RopeSolid> {
   const out = new Map<Object3D, RopeSolid>();
   for (const ob of b.obstacles) {
-    ob.updateWorldMatrix(true, true);
-    const { min, max } = new Box3().setFromObject(ob);
+    const { min, max } = ownBox(root, ob);
     if (min.x <= max.x) {
       out.set(ob, { min: [min.x, min.y, min.z], max: [max.x, max.y, max.z] });
     }

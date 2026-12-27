@@ -41,6 +41,24 @@ describe('the next goal', () => {
     expect(goal({ level: 1, clientBase: 3, next: 3 }).need).toBe('1 client to Level 2');
   });
 
+  it('names the second PC at the level before it opens, then says what is left to save until it is bought', () => {
+    expect(goal({ level: 9, clientBase: 300, floor: 285, next: 355 }).gain).toMatch(/^Second PC, /u);
+    const level = { ...snap().level, level: 10, next: 425 };
+    const offer: Snapshot['purchases'][number] = {
+      id: 'pc2',
+      name: 'Second PC',
+      kind: 'pc',
+      price: 65_000,
+      affordable: false,
+    };
+    const goalWith = (purchases: Snapshot['purchases'], money: number) =>
+      levelBar(snap({ level, purchases, money })).goal;
+    expect(goalWith([offer], 12_300)).toStrictEqual({ need: 'Save for a second PC', gain: '$12,300 of $65,000' });
+    expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy a second PC');
+    expect(goalWith([], 70_000)?.need).toMatch(/clients to Level 11$/u);
+    expect(goalWith([{ ...offer, locked: { level: 10, name: 'Tech Quarter' } }], 9)?.need).toMatch(/Level 11$/u);
+  });
+
   it('at the last level it says so', () => {
     const top = goal({ level: 18, next: null, clientBase: 1402 });
     expect(top).toStrictEqual({ need: 'Top level', gain: 'every part is open' });

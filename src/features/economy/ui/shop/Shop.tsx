@@ -3,9 +3,11 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { useShopFocus, useShopKeys } from './shopHooks';
 import type { Snapshot } from '@/worker/game/game';
+import { nameInView, several } from '@/app/machinesView';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
+import { PcOffer } from './PcOffer';
 import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
 import { StatCard } from './StatCard';
@@ -124,7 +126,7 @@ function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.sho
 /** The line under the Shop's title: how many parts it sells, and what the player can spend. */
 function shopSub(all: ReturnType<typeof shopData.shopFor>, sandbox: boolean, money: number): string {
   const n = all.reduce((sum, sec) => sum + sec.items.length, 0);
-  return `${n} parts · ${sandbox ? 'every part is free' : `you have ${fmtMoney(money)}`}`;
+  return `${n} parts${several.value ? `, for ${nameInView.value}` : ''} · ${sandbox ? 'every part is free' : `you have ${fmtMoney(money)}`}`;
 }
 
 function ShopRail({
@@ -215,7 +217,8 @@ function ShopDetail({
           }}
         />
       )}
-      {shown !== null && shown !== '' && (
+      {shownKind === 'pc' && <PcOffer />}
+      {shown !== null && shown !== '' && shownKind !== 'pc' && (
         <StatCard
           s={s}
           specId={shown}

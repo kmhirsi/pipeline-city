@@ -20,7 +20,7 @@ import { takeBake } from './bake';
 import { buildRoom } from './build';
 import { followCity } from './citychange';
 import { frameRoom } from './frame';
-import { setKeys } from './keys';
+import { setKeys, toPort } from './keys';
 import { castersOf, lightGroups, mixLight } from './lights';
 import { RoomParts } from './parts';
 import { setRouterShell } from './fade';
@@ -37,6 +37,7 @@ import type {
   PointLight,
   Program,
   RoomFrame,
+  P3,
   RoomStep,
   Scene,
   Shot,
@@ -262,7 +263,8 @@ export class Room3D extends RoomParts {
   }
 
   /** The queued keys in a heap on the desk (`plugged`: the key in the port). A new key comes by letter; a finished one goes back that way. */
-  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null): void {
+  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: P3 = this.port): void {
+    toPort(this, port);
     setKeys(this, tray, plugged);
   }
 

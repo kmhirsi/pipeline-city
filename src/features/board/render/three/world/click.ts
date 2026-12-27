@@ -1,6 +1,8 @@
 // A click in the 3D world (board3d.ts): the same quick actions as the 2D renderer's click (`Interact.click`): the power button, a key;
 // anything else opens its card.
 import { selected } from '@/app/hover';
+import { focusMachine } from '@/app/machinesView';
+import { pcOf } from '@/app/pcId';
 import { ejectKey, plugKey, powerButton, snapshot } from '@/app/store';
 import { deviceOfPart } from '@/core/render/parts';
 import { idAt } from './pointer';
@@ -61,6 +63,13 @@ function quickAction(id: string, s: ReturnType<typeof snapshot.peek>): boolean {
 const click = (c: Core, hit: string | null): void => {
   if (hit === null || hit === '') {
     selected.value = null;
+    return;
+  }
+  // the other PC: the focus goes to it
+  const pc = pcOf(hit);
+  if (pc !== null) {
+    selected.value = null;
+    focusMachine(pc);
     return;
   }
   // the shut side panel: a click opens the case

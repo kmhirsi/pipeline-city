@@ -29,6 +29,7 @@ export {
   openShopAt,
   laptopOpen,
   osOpen,
+  portsOpen,
   settingsFrom,
   settingsOpen,
   shopFocus,

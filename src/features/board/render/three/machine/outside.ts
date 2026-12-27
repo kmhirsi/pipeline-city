@@ -2,9 +2,11 @@
 // seats, the desk's grommet the mains cords drop through, and the studio's wall when the stage has one.
 import { DESK_TOP, MONITOR_Z } from '@/features/room/render/three/roomplan';
 import { monitorSeats } from '@/features/room/render/three/monitor3d';
-import { MONITOR } from '../../layout/layout';
+import { DESK_Y, MONITOR } from '../../layout/layout';
 import { routerSolid, routerTier } from '../studiowall3d';
 import { skirtSolid } from '../studiowall/plan';
+import { benchEnv, benchSide } from './bench';
+import type * as benchTypes from './bench';
 import { standing } from './keys';
 import { deskHole, GROMMET, overDesk } from './overdesk';
 import type * as overdeskTypes from './overdesk';
@@ -25,6 +27,8 @@ export interface Outside extends overdeskTypes.OverDesk {
   /** The desk's grommet the cords drop through, behind the case's west side: its middle, and where the video cable (`vz`) and the mains cords (`mz`) are in it. */
   dg: { x: number; z: number; vz: number; mz: number };
   w: StageWall | null;
+  /** The bench's back edge, for the PC that stands there: where each cord comes up behind it, and its way to there. */
+  bench: benchTypes.BenchSide | null;
   /** The studio's wall: its floor and its face are the cords' planes, the router, the case and the monitor's foot their solids. */
   stage: Env | null;
 }
@@ -57,7 +61,14 @@ export function outsideOf(m: MachineParts, s: Snapshot, geo: RoomGeo): Outside {
     video: Look = { r: 58, base: '#1d1f24', accent: '#959aa3' };
   const { x, z } = deskHole(),
     dg = { x, z, vz: z + GROMMET.video, mz: z + GROMMET.mains.dz };
-  const ends = { deskTop: -geo.ys, under: -(geo.ys + DESK_TOP), seats: monitorSeats(MONITOR, MONITOR_Z) };
-  const o = { s, geo, has, on, ...overDesk(geo.ys), ...ends, cord, video, dg, w: m.wall };
+  // (the room's desk is the first PC's; the layout is this one's, whose foot is on the bench)
+  const ys = m.bench ? DESK_Y : geo.ys,
+    ends = { deskTop: -ys, under: -(ys + DESK_TOP), seats: monitorSeats(MONITOR, MONITOR_Z) };
+  const over = overDesk(ys),
+    bench = m.bench ? benchSide(m.bench) : null;
+  const o = { s, geo, has, on, ...over, ...ends, cord, video, dg, w: m.wall, bench };
+  if (m.bench) {
+    o.room = benchEnv(m.bench, o.caseBox);
+  }
   return { ...o, stage: stageOf(o) };
 }

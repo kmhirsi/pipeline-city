@@ -5,7 +5,7 @@ import { CASE, MONITOR, setLayoutTier } from '@/features/board/render/layout/lay
 import { CASE_FRONT } from '../roomplan';
 import { CARRY_S } from './carry';
 import { landingOf } from './heapkeys';
-import { keyInAir, mailStep, setKeys } from './keys';
+import { keyInAir, mailStep, setKeys, toPort } from './keys';
 import { endsFrom, largestStep, logKey, nearest, placeOf, play, roomWith, wayIn } from './keys.testkit';
 import { PORT_END } from './portkey';
 
@@ -208,4 +208,30 @@ test.each([0, 1, 2, 3])('the ways into the port keep clear of the case and the m
   const near = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((id) => wayIn(id)).filter((p) => touches(p));
   setLayoutTier(3, 3);
   expect(near).toStrictEqual([]);
+});
+
+describe('the port of another PC', () => {
+  const PC2 = { x: -36_000, y: -6000, z: -1200 },
+    PORT2 = PORT.clone().add(new Vector3(PC2.x, PC2.y, PC2.z));
+
+  it('takes no key along: the last PC keeps the one in its port, and nothing moves', () => {
+    const { room } = roomWith([logKey(2)], logKey(1));
+    toPort(room, PC2);
+    setKeys(room, [logKey(2)], logKey(3));
+    expect([room.carries, room.flights]).toStrictEqual([[], []]);
+    toPort(room, { x: 0, y: 0, z: 0 });
+    setKeys(room, [logKey(2)], logKey(1));
+    expect([room.carries, room.flights]).toStrictEqual([[], []]);
+  });
+
+  it('is where the next key goes, round that case’s corner, with no jump', () => {
+    const { room } = roomWith([logKey(1)]);
+    toPort(room, PC2);
+    setKeys(room, [logKey(1)], null);
+    setKeys(room, [], logKey(1));
+    const ps = play(room, 3);
+    expect(endsFrom(ps, PORT2)[1]).toBeLessThan(5);
+    expect(keyInAir(room)).toBeNull();
+    expect(largestStep(ps)).toBeLessThan(1600);
+  });
 });

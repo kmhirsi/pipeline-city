@@ -1,14 +1,11 @@
 // For the tests of the cables: how deep a cord or a plug stands in what its rig keeps off (`CableRig.env`), and how far a cord goes with nothing to hold it.
-import { BakeQueue } from '@/core/render/three/artlod';
 import type { Plane, Solid, V3 } from '@/core/render/three/rope';
-import { roomGeo } from '@/features/room/render/shell/room';
 import type { Snapshot } from '@/worker/game/types';
-import { setLayoutTier } from '../layout/layout';
-import { stageWall } from './buildstage/tuning';
 import { asTheyAre, spineEnv } from './cablereach3d';
 import { rigBuild } from './cablerig3d';
 import type * as rigTypes from './cablerig3d';
-import { Machine3D } from './machine3d';
+import { stood } from './cableplace.testkit';
+import type * as placeTypes from './cableplace.testkit';
 import { cornersOf } from './plugbox';
 
 type CableRig = rigTypes.CableRig;
@@ -89,16 +86,6 @@ function hangs(rig: CableRig, seated: boolean): number {
   return most;
 }
 
-/** Where the machine stands: in the game's room, or on the studio's wall (Build my PC). */
-type Place = 'room' | 'studio';
-
-/** The machine of `s` in its place. */
-function stood(s: Snapshot, place: Place): Machine3D {
-  setLayoutTier(s.boardTier, Math.max(s.boardTier, s.caseTier));
-  const inRoom = place === 'room';
-  return new Machine3D(s, roomGeo(), { q: new BakeQueue(), chips: null, inRoom, wall: inRoom ? null : stageWall() });
-}
-
 /** What is wrong with a cord over the room: it hangs too far, or (on the studio's wall) its rig leaves out something that the first of them meets there. */
 function outsideFaults(rig: CableRig, seated: boolean, first: CableRig | null): string[] {
   const far = Math.round(hangs(rig, seated)),
@@ -110,7 +97,7 @@ function outsideFaults(rig: CableRig, seated: boolean, first: CableRig | null): 
 }
 
 /** All that is wrong with the cables of the machine of `s`, plugged in and loose, but for the seated ones named in `known`. */
-export function cableFaults(s: Snapshot, place: Place, known: readonly string[]): string[] {
+export function cableFaults(s: Snapshot, place: placeTypes.Place, known: readonly string[]): string[] {
   const m = stood(s, place),
     rigs = [...m.rigs.values()],
     first = place === 'studio' ? (rigs.find((r) => OUTSIDE.has(r.id)) ?? null) : null,

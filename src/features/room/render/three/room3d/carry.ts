@@ -4,13 +4,15 @@ import type { Quaternion } from 'three';
 import { disposeTree } from '@/core/render/three/geometry';
 import { keyModel } from './heap';
 import { easeWay, onWay, portWay, shortWay } from './keyway';
-import { PORT_END, PORT_Q } from './portkey';
+import { PORT_Q } from './portkey';
 import type { Group, KeyEnd, KeyWay, Material, Mesh } from './types';
 
 /** The whole way in one direction (s), and how long a key called back on its way takes to turn round. */
 export const CARRY_S = 0.85;
 const TURN_S = 0.15,
   FADE_S = 0.2;
+/** The pace of a key on its way to a PC away from the desk (units a second): `CARRY_S` would throw it across the room. */
+const FAR_PACE = 32_000;
 /** How long a key that expires on the heap takes to fade (s), the least time of a way, and how fast a key goes a short one (units a second). */
 const LIE_FADE_S = 0.4,
   NEAR_S = 0.25,
@@ -86,15 +88,19 @@ export function fadeCarry(c: Carry): void {
   blends(c);
 }
 
+/** Which key: its id, its cap's colour, and the port it goes into or came out of. */
+export interface Who {
+  id: number;
+  col: string;
+  port: KeyEnd;
+}
+
 /** Key `id` (its cap `col`) sets out: from the desk to the port (`to` 1), or back (-1). */
-export function makeCarry(
-  parent: Group,
-  { id, col, to }: { id: number; col: string; to: 1 | -1 },
-  at: DeskPlace,
-): Carry {
+export function makeCarry(parent: Group, { id, col, port, to }: Who & { to: 1 | -1 }, at: DeskPlace): Carry {
   const near = at.near === true,
-    way = near ? shortWay(at.end.at, PORT_END) : portWay(at.end, PORT_END, to < 0),
-    secs = near ? Math.max(NEAR_S, Math.min(CARRY_S, way.path.getLength() / NEAR_PACE)) : CARRY_S;
+    way = near ? shortWay(at.end.at, port) : portWay(at.end, port, to < 0),
+    long = way.path.getLength(),
+    secs = near ? Math.max(NEAR_S, Math.min(CARRY_S, long / NEAR_PACE)) : Math.max(CARRY_S, long / FAR_PACE);
   const c: Carry = {
     id,
     key: keyModel(col),
@@ -118,8 +124,8 @@ export function makeCarry(
 }
 
 /** A key that expires where it lies: it fades there. */
-export function lyingFade(parent: Group, { id, col }: { id: number; col: string }, at: DeskPlace): Carry {
-  const c = makeCarry(parent, { id, col, to: 1 }, at);
+export function lyingFade(parent: Group, who: Who, at: DeskPlace): Carry {
+  const c = makeCarry(parent, { ...who, to: 1 }, at);
   c.lies = true;
   c.left = LIE_FADE_S;
   blends(c);

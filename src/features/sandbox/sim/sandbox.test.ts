@@ -266,6 +266,14 @@ describe('sandbox tools', () => {
     expect(s.board.vrm.tempC).toBe(25);
     expect(s.phase).not.toBe('error');
   });
+  it('repairAll repairs the machines that are not in view too', () => {
+    const g = sb({ preassembled: true });
+    const second = Game.join(g.biz, { id: 2, kind: 'pc', name: 'PC 2' });
+    second.board.burnt = true;
+    second.thermal.power = { ...second.thermal.power, tripped: true };
+    expect(g.repairAll()).toMatchObject({ ok: true, repaired: 1, tripCleared: true });
+    expect(second.snapshot()).toMatchObject({ board: { burnt: false }, power: { tripped: false } });
+  });
 });
 
 describe('sandbox save', () => {

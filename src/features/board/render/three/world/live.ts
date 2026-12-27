@@ -11,7 +11,7 @@ import type { Stage } from './stage';
 import type { Core } from './world';
 
 export interface Live {
-  /** The dies alive: the 2D die views, kept across rebuilds (chips3d.ts). */
+  /** The dies of the PC in focus alive: the 2D die views, kept across rebuilds (chips3d.ts). Each PC has its own (`pcswap.ts`). */
   chips: Chips3D;
   lens: Lens3D;
   boardLive: BoardLive3D;
@@ -22,11 +22,11 @@ export interface Live {
 
 /** The live layers on the stage; a model that joins late links its own programs (`warmLateModels`). */
 function createLive(stage: Stage, held: Held): Live {
-  const { scene, renderer, camera } = stage;
+  const { scene, place, renderer, camera } = stage;
   const chips = new Chips3D();
-  const lens = new Lens3D(scene, renderer.domElement);
-  const boardLive = new BoardLive3D(scene);
-  const fx = new Particles3D(scene);
+  const lens = new Lens3D(place, renderer.domElement);
+  const boardLive = new BoardLive3D(place);
+  const fx = new Particles3D(place);
   const leds = new LinkLeds();
   // a model that joins after those programs have started (a slow network: the mouse, a part's) links its own while it is hidden (`joinModel`)
   warmLateModels(scene, (model) =>

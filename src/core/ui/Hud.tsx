@@ -9,11 +9,10 @@ import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
 import { StatusHud } from '../../features/board/ui/status/StatusHud';
 import { ViewLadder } from '../../features/board/ui/ViewLadder';
-import { MachineDrawer } from '../../features/board/ui/MachineDrawer';
+import { PcWindows } from '../../features/board/ui/PcWindows';
 import { InventoryBar, InventoryPanel } from '../../features/economy/ui/shop/Inventory';
 import { LensBranch } from '../../features/economy/ui/shop/LensBranch';
 import { PickerCard } from '../../features/economy/ui/shop/PickerCard';
-import { OsModal } from '../../features/os/ui/OsPanel';
 import { Tooltip } from './kit/Hover';
 import { Notice, Toasts } from './panels/Toasts';
 import { watchPanelCues } from './panelCues';
@@ -46,6 +45,8 @@ import './shell.css';
 import './status.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the Performance overlay (after status.css: it uses its boxes)
 import './perf.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of what shows with several machines (after shell.css: it uses its windows)
+import './fleet.css';
 
 type Snap = NonNullable<typeof snapshot.value>;
 
@@ -243,12 +244,11 @@ export function Hud(): JSX.Element {
       <NewGameScreen />
       <MilestoneScreen s={s} />
       <Shop s={s} />
-      <MachineDrawer />
+      <PcWindows />
       <SettingsScreen />
       <LoadConfirm />
       <Controls />
       {leaving.value && <Starting text="Saving…" />}
-      <OsModal />
       <Laptop s={s} />
       <AlmanacPanel />
       <LogPanel />

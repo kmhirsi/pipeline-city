@@ -59,7 +59,7 @@ export class Particles3D {
   /** The share of the particles that are born (the graphics settings); 0 draws none. */
   density = 1;
 
-  constructor(scene: threeTypes.Scene) {
+  constructor(scene: threeTypes.Object3D) {
     this.geo.setAttribute('position', new BufferAttribute(this.pos, 3));
     this.geo.setAttribute('color', new BufferAttribute(this.col, 3));
     this.pts = new Points(this.geo, this.mat);
@@ -136,6 +136,14 @@ export class Particles3D {
     this.pts.visible = alive > 0;
     must(this.geo.attributes['position'], 'positions').needsUpdate = true;
     must(this.geo.attributes['color'], 'colors').needsUpdate = true;
+  }
+
+  /** No smoke in the air (another machine is in focus). */
+  clear(): void {
+    this.age.fill(Infinity);
+    this.pos.fill(1e7);
+    this.alive = 0;
+    this.pts.visible = false;
   }
 
   /** `n` puffs' worth of emission this frame (the fraction carries to the next), spread over the rect. */

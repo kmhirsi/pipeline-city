@@ -17,12 +17,15 @@ import type * as threeTypes from 'three';
 
 /** The GLSL `caseShade` in TypeScript: the share of a light toward `dir` at the world point `at`. */
 function shade(at: Vector3, dir: Vector3): number {
-  const inv = CASE_SHADE.inv.value,
-    p = at.clone().applyMatrix4(inv),
-    d = dir.clone().transformDirection(inv);
-  if (Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) >= 1) {
+  const inv = CASE_SHADE.inv.value.find((m) => {
+    const q = at.clone().applyMatrix4(m);
+    return Math.max(Math.abs(q.x), Math.abs(q.y), Math.abs(q.z)) < 1;
+  });
+  if (!inv) {
     return 1;
   }
+  const p = at.clone().applyMatrix4(inv),
+    d = dir.clone().transformDirection(inv);
   const ax = (['x', 'y', 'z'] as const).map((k) => ({
     t: (toward(d[k]) - p[k]) / (Math.abs(d[k]) < 1e-6 ? toward(d[k]) * 1e-6 : d[k]),
     pass: (d[k] >= 0 ? CASE_SHADE.plus : CASE_SHADE.minus).value[k],
@@ -51,18 +54,19 @@ const isRenderer = (x: unknown): x is threeTypes.WebGLRenderer => typeof x === '
 describe('the case shades its inside from the spot lights (Low, no shadow map)', () => {
   const pass: caseshadeTypes.CasePass = { plus: [0, 0.2, 0.75], minus: [0, 0, 0] },
     box = new Box3(new Vector3(0, 0, 0), new Vector3(4, 6, 2));
-  setCaseShade(box, new Matrix4().makeTranslation(10, 0, 0), pass);
+  setCaseShade({ box, world: new Matrix4().makeTranslation(10, 0, 0), nth: 0 }, pass);
+  const desk = CASE_SHADE.inv.value[0] ?? new Matrix4();
 
   it("maps the box in the root's frame to the cube -1..1", () => {
     expect(
       new Vector3(10, 0, 0)
-        .applyMatrix4(CASE_SHADE.inv.value)
+        .applyMatrix4(desk)
         .toArray()
         .map((v) => Number(v.toFixed(6))),
     ).toStrictEqual([-1, -1, -1]);
     expect(
       new Vector3(14, 6, 2)
-        .applyMatrix4(CASE_SHADE.inv.value)
+        .applyMatrix4(desk)
         .toArray()
         .map((v) => Number(v.toFixed(6))),
     ).toStrictEqual([1, 1, 1]);
@@ -82,6 +86,14 @@ describe('the case shades its inside from the spot lights (Low, no shadow map)',
   it('leaves what is outside the case as it is', () => {
     expect(shade(new Vector3(0, 3, 1), new Vector3(0, 0, -1))).toBe(1);
     expect(shade(new Vector3(12, 7, 1), new Vector3(-1, 0, 0))).toBe(1);
+  });
+
+  it('shades the inside of a second case by its own walls, once there is one', () => {
+    const mid = new Vector3(-88, 3, 1);
+    expect(shade(mid, new Vector3(0, 0, -1))).toBe(1);
+    setCaseShade({ box, world: new Matrix4().makeTranslation(-90, 0, 0), nth: 1 }, pass);
+    expect([shade(mid, new Vector3(0, 0, -1)), shade(mid, new Vector3(0, 0, 1))]).toStrictEqual([0, 0.75]);
+    expect(shade(new Vector3(12, 3, 1), new Vector3(0, 0, 1))).toBe(0.75);
   });
 
   it('patches the spot light loop of a Lambert and of a standard material, once', () => {

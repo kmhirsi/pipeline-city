@@ -56,7 +56,7 @@ export class BoardLight {
   private last = 0;
 
   constructor(
-    private readonly scene: threeTypes.Scene,
+    private readonly scene: threeTypes.Object3D,
     private readonly z: number,
   ) {}
 

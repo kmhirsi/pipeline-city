@@ -16,6 +16,8 @@ import type { Point } from './types';
 /** What it draws in and reads. */
 export interface CarryHost {
   scene: threeTypes.Scene;
+  /** What it hangs in, the machine's place, which `camera` is seen from. */
+  place: threeTypes.Object3D;
   camera: threeTypes.PerspectiveCamera;
   renderer: threeTypes.WebGLRenderer;
   snapshot: () => Snapshot | null;
@@ -44,7 +46,7 @@ interface Copy {
   state: State;
   at: Point;
   slot: string | null;
-  /** The part's middle in the world, and its distance ahead of the camera (null: not placed yet). */
+  /** The part's middle in the machine's place, and its distance ahead of the camera (null: not placed yet). */
   world: threeTypes.Vector3;
   ahead: number | null;
   /** How big it is drawn (0 to 1), and how much bigger than life far from the PC. */
@@ -164,7 +166,7 @@ export class Carried {
       c.slot = slot;
       this.place(c, 0);
       c.state = 'dropped';
-      offerDrop(slot, c.world);
+      offerDrop(slot, this.host.place.localToWorld(c.world.clone()));
     }
     this.host.ask();
   }
@@ -212,14 +214,14 @@ export class Carried {
   }
 
   private draw(c: Copy, dt: number): void {
-    const { scene, camera, renderer } = this.host;
+    const { place, camera, renderer } = this.host;
     if (c.programs) {
       if (!linked(c.programs)) {
         c.grown = 0.01;
         return;
       }
       c.programs = null;
-      scene.add(c.root);
+      place.add(c.root);
     }
     if (c.state === 'held') {
       this.place(c, dt);

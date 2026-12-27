@@ -1,18 +1,30 @@
 // The machine's level of detail (machine3d.ts), per frame after the camera moved: each reveal gets the zoom seen at its point, the small parts
 // their stand-ins by the zoom at the case's nearest point, then each surface asks for the texture tiles it needs.
-import { Box3, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { seenZoom } from '@/core/render/lod/lod';
 import { frustumOf, screenPx } from '@/core/render/three/artlod';
 import { setCaseShade } from '@/core/render/three/caseshade';
 import { lowDetail } from '@/core/render/three/detail';
-import { CASE_IN } from '../../layout/layout';
 import { CASE_PASS } from './consts';
-import type { MachineParts, PerspectiveCamera, RectLike, Reveal } from './types';
+import type { MachineParts, RectLike, Reveal } from './types';
 
 const LOD_AT = new Vector3(),
   LOD_DIR = new Vector3(),
   NEAREST = new Vector3(),
-  LOD_BOX = new Box3();
+  LOD_BOX = new Box3(),
+  NEAR = new PerspectiveCamera();
+
+/** The camera as the machine's own space has it: the points of the reveals are the layout's, and a PC may stand off the layout's place. */
+function nearOf(m: MachineParts, cam: PerspectiveCamera): PerspectiveCamera {
+  const { x, y, z } = m.root.position;
+  if (x === 0 && y === 0 && z === 0) {
+    return cam;
+  }
+  NEAR.copy(cam, false);
+  NEAR.position.sub(m.root.position);
+  NEAR.updateMatrixWorld(true);
+  return NEAR;
+}
 
 /** The point of the box `b` nearest the view's centre line: the line's point nearest the box's middle, held inside the box. */
 function nearestIn(b: Box3, eye: Vector3, dir: Vector3): Vector3 {
@@ -51,14 +63,15 @@ function focusOf(r: Reveal, p: Vector3): number {
  * Level of detail, per frame after the camera moved: each reveal gets the zoom seen at its point (screen pixels per unit there, less toward the
  * edge of the view: `seenZoom`, so the bands are the 2D ones), then each surface asks for the texture tiles it needs.
  */
-export function levelOfDetail(m: MachineParts, cam: PerspectiveCamera, view: { H: number; dpr: number }): void {
+export function levelOfDetail(m: MachineParts, world: PerspectiveCamera, view: { H: number; dpr: number }): void {
   const now = performance.now(),
-    { H, dpr } = view;
-  frustumOf(cam, m.frustum);
+    { H, dpr } = view,
+    cam = nearOf(m, world);
+  frustumOf(world, m.frustum);
   cam.getWorldDirection(LOD_DIR);
   // the board view's zoom on this screen (`boardView` in board3d.ts: the inside of the case, fitted at 0.95)
   if (m.door) {
-    m.door.board = (H * 0.95) / Math.max(CASE_IN.h, CASE_IN.w / cam.aspect);
+    m.door.board = (H * 0.95) / Math.max(m.inside.h, m.inside.w / cam.aspect);
   }
   for (const r of m.reveals) {
     const at = pointOf(r, cam);
@@ -74,10 +87,10 @@ export function levelOfDetail(m: MachineParts, cam: PerspectiveCamera, view: { H
   // the small parts as stand-ins from afar (after the reveals: a stand-in follows what they show and hide), by the zoom at the case's nearest point
   // Low: the case's shadow on the spot lights (`caseshade.ts`); the glass side lets the light in, the top filter a part of it
   if (lowDetail()) {
-    setCaseShade(m.shadeBox, m.root.matrixWorld, CASE_PASS);
+    setCaseShade({ box: m.shadeBox, world: m.root.matrixWorld, nth: m.bench ? 1 : 0 }, CASE_PASS);
   }
   m.partLod?.update(
-    screenPx(LOD_BOX.copy(m.caseBox).applyMatrix4(m.root.matrixWorld).distanceToPoint(cam.position), cam.fov, H),
+    screenPx(LOD_BOX.copy(m.caseBox).applyMatrix4(m.root.matrixWorld).distanceToPoint(world.position), cam.fov, H),
   );
-  m.art.update(cam, m.frustum, H, dpr, now);
+  m.art.update(world, m.frustum, H, dpr, now);
 }

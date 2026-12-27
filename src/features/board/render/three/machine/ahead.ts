@@ -21,7 +21,7 @@ function* partSteps(
   next: MachineParts,
   { d, ctx }: { d: DeviceSnap; ctx: PartContext },
 ): Generator<void> {
-  const { build, solids, holder } = yield* mergedPart(d, ctx, m.root.matrixWorld);
+  const { build, solids, holder } = yield* mergedPart(d, ctx);
   holder.remove(...build.roots);
   stash(m, d, { build, solids });
   next.parts.set(keyOf(d), build);

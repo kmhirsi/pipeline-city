@@ -201,6 +201,8 @@ A player who finished the first twelve flags before the OS lesson existed is not
 
 **Hints wait.** Hint toasts do not appear while a tutorial step is active. A sandbox game has no tutorial.
 
+**The second PC** (`secondPc.ts`, `secondPcTasks.ts`; `shownStep.ts` picks what shows). The lessons are about the first PC: they wait while another one is in view. The second PC has its own guide, three side cards that never hold the clock: build it, connect it, send it clients. Each card names the next open task, judged from the parts that PC 2 has now, and lights it. With PC 1 in view one card leads to PC 2. The guide ends for good when clients reach PC 2 or with Skip (`acks` holds `pc2`). A test plays it from the bare case to the network by its own targets.
+
 ## HUD (`Hud.tsx`)
 
 Three edge tabs at the top (see "Shell"). **Stats tab** (top left, `.hud-side`; ADR 0001 and `HudTabs.test.ts`): money with game time, rep (reputation; demand in its tooltip; under 0.9 it turns amber and under 0.6 red, with the reason of the simulation beside it: `too slow: fewer clients`, `reputationChip` in `logicReputation.ts`; the Machine drawer's Clients block says the same where the bar has no room for it), the power bill, the **machine chip** (`statusChip`: Off, POST, Loading, Running, Writing, `Job done: remove key` or `No boot media` for the halted phase, `POST error: <reason>` for a missing part, `Error: <reason>` for run-time faults, the OS texts, and Tripped), then the network and OS chips. **Level tab** (top centre, `.hud-center`): the level pill in a campaign; in a sandbox, the sandbox chip with its tools and the LEVEL / JOBS button. **Clock tab** (top right): the time, pause/play, the **speed control** (hover, focus or tap opens 0.25x, 0.5x, 1x, 2x, 3x. 1x is the designed pace of 4 ticks a second, so the sim's `Speed` 1, 2, 4, 8, 12 read as 0.25x to 3x) and the menu button. The "Zoom slow motion" switch is in Settings > Interface, not in the HUD.
@@ -227,6 +229,16 @@ What one PC does, shown at the PC in the room and case views. It is on by defaul
 - **Keys**: a pill beside the heap, and the list (hover, focus, or a tap on the pill) left of the PC, or right of the pill where the left would cover the monitor. A row plugs its key; while the port is taken the pick is held (`heldKey.ts`).
 - **Position** (`useFollow.ts`, `statusPlace.ts`): a transform per camera change, no render, nothing while the view is still. A box hides when it would cover a tutorial target, and goes under a message in the top lane.
 - **Phones** (390x844): the room view frames the monitor, so the overlay shows in the case view only: the tag as wide as the screen, the list over the case.
+
+## Several machines (`app/machinesView.ts`)
+
+With one machine nothing on the screen speaks of machines. From the second one (`several`):
+
+- **Which one**: the page holds the full snapshot of the machine in view (`inView`) and a `MachineSummary` of each. `focusMachine(id)` asks the sim; the view changes with the snapshot that comes back. A command goes to the machine in view (`forView`), unless it names one.
+- **Switch**: a click on a small plate (`status/OtherPcs.tsx`), the `M` key (`nextMachine`), or the buttons in the head of the Machine drawer (`MachineSwitch.tsx`: the board view and phones have no plates). A plate stands over the world id `case@<id>`; while the room has no such id, beside the tag.
+- **Names**: the Machine read-out carries the name of the machine in view. Power is the sum of all, as the bill is. The shelf, the shop, the drawer and the OS window name the machine they act on. Cash and the pay under it are of the whole business.
+- **Out of view**: a new trouble of another machine is a toast with its name and "Show it" (`logicMachine.ts` `newTroubles`, `toastState.ts`; the same one again after ten minutes of game time at the earliest). Its own sounds are silent (`audio/directorSnapshot.ts`); pay, clients and levels sound for every machine.
+- **Port table** (`features/network/ui/PortTable.tsx`, words in `portTableModel.ts`): five client types, each to one machine, with the state and the pay of the last minute of each machine, and what a machine lacks for a type (`MachineSummary.lacks`, `offline`). It opens from the router's card, the tag over the PC and the foot of the Machine drawer, once there is a router (`portTableReady`). The router reads ports only: no word may promise more.
 
 ## Alert marks (`features/board/ui/alerts`, `status.css`)
 

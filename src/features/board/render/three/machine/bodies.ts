@@ -7,6 +7,7 @@ import { BD, CASE_IN } from '../../layout/layout';
 import { cageBox } from '../drivecage3d';
 import { TRAY_Z } from '../wires3d';
 import { builds } from './list';
+import { ownBox } from './own-box';
 import type { AirBody, Env, MachineParts, Object3D, RopeSolid, V3 } from './types';
 
 /** The box over the layout rect `r` (y flipped) from depth `z0` to `z1`. */
@@ -18,7 +19,7 @@ export const slab = (r: { x: number; y: number; w: number; h: number }, z0: numb
 /** A part's box in the machine's space (its device id), or null: the power lens hangs its words over it. */
 export function partBox(m: MachineParts, id: string): { min: V3; max: V3 } | null {
   const o = findById(m.root, id);
-  const b = o ? new Box3().setFromObject(o) : null;
+  const b = o ? ownBox(m.root, o) : null;
   return b && !b.isEmpty() ? { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] } : null;
 }
 
@@ -28,14 +29,13 @@ export function boardRoots(m: MachineParts): Object3D[] {
   return m.root.children.filter((o) => !skip.has(o));
 }
 
-/** The box of the case without its side panel: the parts, the cables and the mains cord stay in or near it (a picture of the machine frames this: `BuildStage.capture`). */
+/** The box of the case without its side panel, in the machine's space: the parts, the cables and the mains cord stay in or near it (a picture of the machine frames this: `BuildStage.capture`). */
 export function bodyBox(m: MachineParts): Box3 {
   const hinge = m.door?.cm.door.parent,
     box = new Box3();
-  m.root.updateMatrixWorld(true);
   for (const o of m.caseRoots) {
     if (o !== hinge && o.visible) {
-      box.union(new Box3().setFromObject(o));
+      box.union(ownBox(m.root, o));
     }
   }
   return box;

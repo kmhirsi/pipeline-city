@@ -72,10 +72,13 @@ export type StepId =
   | 'firstNetJob'
   | 'done';
 
+/** The cards of the second PC's guide (secondPc.ts). */
+export type PcStepId = 'pc2away' | 'pc2build' | 'pc2connect' | 'pc2clients';
+
 export type Chapter = 'Build' | 'First jobs' | 'The OS' | 'The network';
 
-export interface StepDef {
-  id: StepId;
+export interface StepDef<Id extends string = StepId> {
+  id: Id;
   chapter: Chapter | null;
   title: string;
   /** What the step is about, in plain words, ending with what to do. Typed out by the dialogue box in pages. */
@@ -93,3 +96,6 @@ export interface StepDef {
   /** A live line under the text: what to aim for next (the last card). */
   goal?: (s: Snapshot) => string;
 }
+
+/** A step of the lessons or a card of the second PC's guide: what the card at the side can show. */
+export type CardStep = StepDef<StepId | PcStepId>;

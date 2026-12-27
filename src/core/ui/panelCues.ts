@@ -7,7 +7,7 @@ import { playCue } from '@/app/audio/engine';
 import { almanacOpen } from '@/features/jobs/ui/almanacState';
 import { logOpen } from './panels/logState';
 import { visibleToasts } from './panels/toastsShown';
-import { buildOpen, inventoryOpen, laptopOpen, osOpen, shopOpen } from './state';
+import { buildOpen, inventoryOpen, laptopOpen, osOpen, portsOpen, shopOpen } from './state';
 
 const PANELS: readonly signals.Signal<boolean>[] = [
   inventoryOpen,
@@ -15,6 +15,7 @@ const PANELS: readonly signals.Signal<boolean>[] = [
   almanacOpen,
   logOpen,
   osOpen,
+  portsOpen,
   laptopOpen,
   buildOpen,
 ];

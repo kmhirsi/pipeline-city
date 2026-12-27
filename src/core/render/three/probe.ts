@@ -215,10 +215,10 @@ export class Probe {
   }
 
   /**
-   * Draws the capture's next face; true when that ended a capture (the texture is new). `hide` (the machine's root) is left out of the face's
+   * Draws the capture's next face; true when that ended a capture (the texture is new). `hide` (the machines' roots) is left out of the face's
    * draw only (`leaveOut`): it is put back in the same call, so the frame never sees it hidden and the case does not reflect itself.
    */
-  step(renderer: Drawer, scene: threeTypes.Object3D, hide: threeTypes.Object3D | null = null): boolean {
+  step(renderer: Drawer, scene: threeTypes.Object3D, hide: readonly threeTypes.Object3D[] = []): boolean {
     if (this.face < 0) {
       return false;
     }
@@ -229,11 +229,13 @@ export class Probe {
     const was = renderer.getRenderTarget(),
       wasFace = renderer.getActiveCubeFace(),
       wasLevel = renderer.getActiveMipmapLevel();
-    const back = hide ? leaveOut(hide) : null;
+    const back = hide.map((root) => leaveOut(root));
     renderer.setRenderTarget(this.target, this.face);
     renderer.render(scene, faceCam(this.cam, this.face));
     renderer.setRenderTarget(was, wasFace, wasLevel);
-    back?.();
+    for (const put of back) {
+      put();
+    }
     if (++this.face < 6) {
       return false;
     }

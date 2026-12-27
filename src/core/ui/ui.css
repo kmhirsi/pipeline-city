@@ -3840,6 +3840,28 @@ button.buy {
   gap: 0.25rem;
 }
 
+.sc-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.sc-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.sc-lines svg {
+  margin-top: 0.2rem;
+  color: var(--c-ok);
+}
+
 .sc-vs {
   font-size: 0.65rem;
 }

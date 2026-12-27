@@ -69,6 +69,29 @@ describe('game toasts and the menu family', () => {
     await expect(shown()).resolves.toStrictEqual(['queue']);
   });
 
+  it('names a machine out of view that stops, before the hints that wait, and once', async () => {
+    const view = await import('@/app/machinesView');
+    const g = new Game({ seed: 7 });
+    const [first] = [g.machineSummary()];
+    const other = { ...first, id: 2, name: 'PC 2' };
+    const stops = { ...other, warnings: [{ kind: 'fault' as const, text: 'out of memory' }] };
+    view.machinesView.value = { inView: 1, machines: [first, other] };
+    view.machinesView.value = { inView: 1, machines: [first, stops] };
+    expect(st.toasts.value).toStrictEqual([{ id: 'machine:2:fault', text: 'PC 2: out of memory', machine: 2 }]);
+    st.dismissToast('machine:2:fault');
+    view.machinesView.value = { inView: 1, machines: [first, other] };
+    view.machinesView.value = { inView: 1, machines: [first, stops] };
+    expect(st.toasts.value).toStrictEqual([]);
+  });
+
+  it('names the machine of a hint when there are two: the hint stays up when the view goes to the other', async () => {
+    const view = await import('@/app/machinesView');
+    const first = new Game({ seed: 7 }).machineSummary();
+    view.machinesView.value = { inView: 1, machines: [first, { ...first, id: 2, name: 'PC 2' }] };
+    store.snapshot.value = hintSnap();
+    expect(st.toasts.value.map((t) => t.text)).toStrictEqual([expect.stringMatching(/^PC 1: Keys are piling up/u)]);
+  });
+
   it('holds a hint while Paused is open', async () => {
     st.gameMenuOpen.value = true;
     store.snapshot.value = hintSnap();

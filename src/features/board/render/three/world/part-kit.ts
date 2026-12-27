@@ -28,7 +28,7 @@ function* looksOf(m: Machine3D, d: ReturnType<typeof kitFor>[number], rad: Machi
   if (had) {
     return had;
   }
-  const { holder } = yield* mergedPart(d, { ...partContext(m), rad }, m.root.matrixWorld),
+  const { holder } = yield* mergedPart(d, { ...partContext(m), rad }),
     looks = specimens(holder);
   made.set(key, looks);
   return looks;

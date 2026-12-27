@@ -13,9 +13,12 @@ export interface CasePass {
   minus: readonly [number, number, number];
 }
 
-/** The uniforms every shaded material shares: the world to the case's box as the cube -1..1, and the faces' shares. */
+/** A box that no point is in: the second case until there is one. */
+const nowhere = (): Matrix4 => new Matrix4().makeScale(0, 0, 0).setPosition(2, 2, 2);
+
+/** The uniforms every shaded material shares: the world to each case's box as the cube -1..1 (the PC on the desk and the one on the bench), and the faces' shares. */
 export const CASE_SHADE = {
-  inv: { value: new Matrix4() },
+  inv: { value: [nowhere(), nowhere()] },
   plus: { value: new Vector3(1, 1, 1) },
   minus: { value: new Vector3(1, 1, 1) },
 };
@@ -23,12 +26,19 @@ export const CASE_SHADE = {
 const UNIT = new Matrix4(),
   C = new Vector3(),
   H = new Vector3();
-/** Sets the case: its box in the frame of `world` (the machine's root), and what each face lets in. */
-export function setCaseShade(box: threeTypes.Box3, world: Matrix4, pass: CasePass): void {
+/** A case's walls: its box in the frame of `world` (the machine's root), and which of the two cases it is. */
+export interface CaseBody {
+  box: threeTypes.Box3;
+  world: Matrix4;
+  nth: 0 | 1;
+}
+
+/** Sets a case, and what each face lets in. */
+export function setCaseShade({ box, world, nth }: CaseBody, pass: CasePass): void {
   box.getCenter(C);
   box.getSize(H).multiplyScalar(0.5);
-  CASE_SHADE.inv.value
-    .copy(world)
+  CASE_SHADE.inv.value[nth]
+    ?.copy(world)
     .multiply(UNIT.makeScale(H.x, H.y, H.z).setPosition(C))
     .invert();
   CASE_SHADE.plus.value.fromArray(pass.plus);
@@ -36,15 +46,21 @@ export function setCaseShade(box: threeTypes.Box3, world: Matrix4, pass: CasePas
 }
 
 const CASE_PARS = `
-uniform mat4 uCaseInv;
+uniform mat4 uCaseInv[ 2 ];
 uniform vec3 uCasePlus;
 uniform vec3 uCaseMinus;
 // the share of a light from the direction dirView (view space, toward the light) that reaches the fragment at posView through the case
 float caseShade( vec3 posView, vec3 dirView ) {
-  vec3 p = ( uCaseInv * vec4( cameraPosition + ( vec4( posView, 0.0 ) * viewMatrix ).xyz, 1.0 ) ).xyz;
-  vec3 a = abs( p );
-  if ( max( a.x, max( a.y, a.z ) ) >= 1.0 ) return 1.0;
-  vec3 d = mat3( uCaseInv ) * ( vec4( dirView, 0.0 ) * viewMatrix ).xyz;
+  vec4 at = vec4( cameraPosition + ( vec4( posView, 0.0 ) * viewMatrix ).xyz, 1.0 );
+  mat4 inv = uCaseInv[ 0 ];
+  vec3 p = ( inv * at ).xyz, a = abs( p );
+  if ( max( a.x, max( a.y, a.z ) ) >= 1.0 ) {
+    inv = uCaseInv[ 1 ];
+    p = ( inv * at ).xyz;
+    a = abs( p );
+    if ( max( a.x, max( a.y, a.z ) ) >= 1.0 ) return 1.0;
+  }
+  vec3 d = mat3( inv ) * ( vec4( dirView, 0.0 ) * viewMatrix ).xyz;
   vec3 s = mix( vec3( -1.0 ), vec3( 1.0 ), step( 0.0, d ) );
   vec3 t = ( s - p ) / ( s * max( abs( d ), vec3( 1e-6 ) ) );
   vec3 pass = mix( uCaseMinus, uCasePlus, step( 0.0, d ) );

@@ -96,7 +96,7 @@ describe('the line at the top of a screen', () => {
       '0.30 Data requests a minute expire: your PC cannot run them.',
     );
     expect(marketingFact(losing, accounts()).text).toBe('The Data campaign has cost $200 and brought $50.');
-    expect(marketingFact(earning, accounts()).text).toBe('Your PC worked 70% of the last minutes.');
+    expect(marketingFact(earning, accounts()).text).toBe('70% of the PC time was in use in the last minutes.');
   });
 
   it('the market says what the town sends', () => {

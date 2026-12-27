@@ -4,6 +4,7 @@ import { BOARD_TIERS, CASE_TIERS, getSpec } from '../../board/sim';
 import { getIspSpec, getRouterSpec } from '../../network/sim';
 import { getOsSpec } from '../../os/sim';
 import type { JobClassId } from './levelsClasses';
+import { SECOND_PC } from './machineOffers';
 
 export interface LevelDef {
   level: number;
@@ -109,7 +110,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 2.56,
     mix: { cli: 22, scan: 17, db: 17, web: 20, secure: 12, gpu: 12 },
-    unlocks: ['gpu1', 'psu3'],
+    unlocks: ['pc2', 'gpu1', 'psu3'],
   },
   {
     level: 11,
@@ -219,6 +220,9 @@ export function itemInfo(id: string): ItemInfo {
   const planned = PLANNED_ITEMS[id];
   if (planned) {
     return { id, ...planned, planned: true };
+  }
+  if (id === SECOND_PC.id) {
+    return { id, name: SECOND_PC.name, kind: 'pc', planned: false };
   }
   const board = /^board(?<tier>[0-9]+)$/u.exec(id);
   if (board) {

@@ -2,12 +2,13 @@
 // reputation, the client base and the level. Every export is a `Game` method (see game.ts).
 
 import { deviceSpec } from '../../board/sim';
-import { demandRate, payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
+import { payout, pickTemplate, reputation as reputationOf, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { classBlocked, pickTask } from '../../jobs/sim/jobdex';
 import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
+import { arrivalRate, moreOfOwn } from './ownMachine';
 import * as repCause from './repCause';
 
 export { rebuild } from './clientsRebuild';
@@ -24,8 +25,7 @@ interface EnqueueOpts {
 export function enqueue(this: Game, opts: EnqueueOpts): boolean {
   let { template, scale = 1 } = opts;
   const { cls } = opts;
-  const net = opts.net === true;
-  const pick = opts.pick === true;
+  const { net = false, pick = false } = opts;
   const seed = this.biz.clientRng.nextU32();
   // A class with several kinds of job sends one the player's level has reached, chosen by the seed (no extra draw: the PRNG stream does not depend on it).
   const c = pick && cls !== undefined && cls !== '' ? levelsSim.jobClass(cls) : undefined;
@@ -90,22 +90,22 @@ export function arrivals(this: Game): void {
   }
 }
 
-/** The classes that can arrive now and their weights, before the market. The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link). */
+/** The classes that can arrive now and their weights, before the market: more of the types with a machine of their own. The web class needs a plan and has no share while no client is on the wire (no plan, or a long dead link). */
 export function arrivalMix(this: Game): [levelsSim.JobClassDef, number][] {
-  const fallback = this.usbFallback();
-  return levelsSim
+  const mix = levelsSim
     .jobMix({ level: this.level, reputation: this.reputation(), levelTicks: this.levelTicks, tick: this.baseTick })
     .filter(
       ([c]) =>
-        (c.id !== 'web' || (this.ispTier > 0 && !fallback)) &&
+        (c.id !== 'web' || (this.ispTier > 0 && !this.usbFallback())) &&
         !this.sandboxOff.has(c.id) &&
         !classBlocked(c, this.level, this.sandboxKindsOff),
     );
+  return moreOfOwn(this, mix);
 }
 
-/** Key arrivals per tick now: the base rate times the reputation and the market's factor (1 in a neutral market). */
+/** Key arrivals per tick now: the base rate times the reputation, more for the types with a machine of their own, and the market's factor (1 in a neutral market). */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation()) * this.trade.demand;
+  return arrivalRate(this, this.reputation()) * this.trade.demand;
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */

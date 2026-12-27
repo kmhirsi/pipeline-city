@@ -49,6 +49,7 @@ import * as cloud from '../../features/economy/sim/cloud';
 import * as keys from '../../features/economy/sim/keys';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
+import type { MachineOffer } from '../../features/economy/sim/machineOffers';
 import { FIRST_MACHINE } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
 import * as memory from '../../features/memory/sim/memory';
@@ -218,6 +219,19 @@ export class Game extends GameState {
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
   }
 
+  /** A PC from the shop, off, in the next free place: its case and board, its kit on the shelf. It is the machine in view from now on. */
+  addPc({ board, kit }: MachineOffer): Game {
+    const { biz } = this;
+    const name = `PC ${biz.machines.filter((g) => g.kind === 'pc').length + 1}`;
+    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name });
+    pc.board.caseTier = boardSim.caseFor(board);
+    pc.board.tier = board;
+    pc.syncRates(false);
+    this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
+    biz.focus = pc.id;
+    return pc;
+  }
+
   /** The case comes with two basic fans on its front mounts (their cables still out). */
   private hangFans(): void {
     for (const m of ['front0', 'front1']) {
@@ -266,11 +280,11 @@ export class Game extends GameState {
   /**
    * Rebuild a game from a save (validated; throws Error with a clear message). The machine loads powered off; a
    * plugged key stays plugged and its job restarts from boot at the next power-on. `economy` must match the saving
-   * game's; `fleet` is the dev flag of that name. A version 1 save is migrated first (see save.ts).
+   * game's. A version 1 save is migrated first (see save.ts).
    */
-  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>, fleet = false): Game {
+  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>): Game {
     const s = saveFormat.parseSave(input);
-    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true, fleet });
+    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
     g.restoreSave(s);
     for (const m of s.machines ?? []) {
       new Game({ seed: m.seed }, g.biz, m).restoreMachine(m);

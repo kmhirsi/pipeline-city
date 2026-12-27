@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
+import { SECOND_PC } from '@/features/economy/sim/machineOffers';
 import { Game } from '@/worker/game/game';
 import { BOUNDS, INTERNET_FEE, MINUTE, PRICES } from './config';
 import { NEUTRAL } from './market';
@@ -13,6 +14,34 @@ const ticks = (g: Game, n: number): Game => {
 };
 const at = (startLevel: number, startMoney = 5000, seed = 4): Game =>
   new Game({ seed, preassembled: true, startLevel, economy: { startMoney } });
+
+/** Buys the second PC and builds it from its kit, a drive and an OS. */
+function secondPc(g: Game): Game {
+  g.purchase(SECOND_PC.id);
+  const pc = must(g.biz.machine(2), 'PC 2');
+  for (const id of ['ssd1', 'os1']) {
+    pc.purchase(id);
+  }
+  for (const spec of [...SECOND_PC.kit, 'ssd1', 'os1']) {
+    pc.install(
+      must(
+        pc.inventory.find((i) => i.spec === spec),
+        spec,
+      ).id,
+    );
+  }
+  for (const cable of [...pc.missingCables(), 'lan']) {
+    pc.connectCable(cable);
+  }
+  pc.powerButton();
+  return pc;
+}
+
+const sum = (xs: number[]): number => xs.reduce((n, x) => n + x, 0);
+
+/** What the clients paid for the jobs of one PC, by the job log. */
+const paidBy = (g: Game, id: number): number =>
+  sum(g.jobLog.filter((e) => (e.machine ?? 1) === id).map((e) => e.payout ?? 0));
 
 /** A whole short game at level 6 with one campaign, as its save. */
 function play(): string {
@@ -66,6 +95,25 @@ describe('the business in a game', () => {
     g.biz.room.ports = { data: second.id };
     g.trade.view = null;
     expect(g.businessSnap()?.market?.types[1]?.can).toBe(0);
+  });
+
+  it('the accounts count both PCs: the work, the power and the price of the second one', () => {
+    const g = shop(5, { seed: 1, economy: { baseDemandPerTick: 0.06 } });
+    ticks(g, 20);
+    const second = secondPc(g);
+    second.setPort('everyday');
+    ticks(g, 2 * MINUTE);
+    const { rows, minute, purchases } = g.trade.s;
+    const booked = [...rows, minute];
+    expect(paidBy(g, 1)).toBeGreaterThan(0);
+    expect(paidBy(g, 2)).toBeGreaterThan(0);
+    expect(sum(booked.flatMap((r) => r.income))).toBeCloseTo(paidBy(g, 1) + paidBy(g, 2));
+    expect(second.wattTicks).toBeGreaterThan(0);
+    const metered = (g.wattTicks + second.wattTicks) / 3600;
+    expect(sum(booked.map((r) => r.power)) / (metered * g.cfg.powerRatePerWh)).toBeCloseTo(1, 1);
+    expect(must(purchases[0], 'the purchase')).toMatchObject({
+      names: expect.arrayContaining(['Second PC']) as unknown,
+    });
   });
 
   it('a job that crashes is lost: no income, less reputation in its type, and the accounts count it', () => {

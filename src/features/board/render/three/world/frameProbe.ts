@@ -4,10 +4,10 @@ import { awayHeld, isLow, stepTier, tierRecord, watchFps } from '@/app/graphics'
 import type { Snapshot } from '@/worker/protocol';
 import { probePlan } from '@/core/render/three/cheapmaterials';
 import { PROBE_K } from '@/features/room/render/three/room3d';
-import { LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
 import { resetWatches } from './clock';
 import { PROBE_MS, REVEAL_MS } from './consts';
-import { frameRoom } from './shellview';
+import { machinesOf } from './pcs';
+import { followCase } from './shellview';
 import type { World } from './world';
 import type { Graphics } from './types';
 
@@ -35,7 +35,13 @@ export const probeStep = (w: World, p: { now: number; draw: boolean; s: Snapshot
     held.probeAt = p.now;
   }
   // one light for all: the machine and the dies' art take the room's probe as the room's own materials do (`RoomEnv`), at every zoom
-  if (probe.step(stage.renderer, scene, held.machine?.root ?? null)) {
+  if (
+    probe.step(
+      stage.renderer,
+      scene,
+      machinesOf(held).map((m) => m.root),
+    )
+  ) {
     const env = stage.pmrem.fromCubemap(probe.texture, held.roomEnv);
     held.roomEnv = env;
     scene.environment = env.texture;
@@ -78,11 +84,7 @@ export const tierStep = (
 /** A new case is a new room: frame it again, but a swap the player sees keeps the view (`shellview.ts`). The boot screen goes once the room's light has settled (the probe's bounces), or at the latest `REVEAL_MS` after the link. */
 export const revealStep = (w: World, now: number): void => {
   const { clock, held } = w;
-  const tierNow = `${LAYOUT_TIER}|${LAYOUT_CASE}`;
-  if (tierNow !== clock.wasTier) {
-    clock.wasTier = tierNow;
-    frameRoom(w);
-  }
+  followCase(w);
   if (
     !clock.revealed &&
     ((held.probed && held.bounces === 0 && !w.stage.probe.busy) || now - clock.linkedAt > REVEAL_MS)

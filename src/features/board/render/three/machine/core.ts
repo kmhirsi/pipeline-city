@@ -2,6 +2,7 @@
 // bank and the router's detailed view, the cards and the bays. `MachineParts` (state.ts) is this with the rest.
 import { Color, Frustum, Group, PointLight } from 'three';
 import { builtinTheme } from '@/core/render/theme';
+import { CASE_IN } from '../../layout/layout';
 import { basementPlan } from '../basement3d';
 import { baseCagePlan, cagePlan } from '../drivecage3d';
 import { emptyLists } from '../parts';
@@ -55,6 +56,10 @@ export class MachineCore {
    * this RGB alone, at every zoom (`src/features/room/light.md`).
    */
   spill = new PointLight(0x8b_5c_ff, 0, 18_000, 0);
+  /** The share of their light that the two give now: with two PCs the pair goes from one to the other (`world/pclamps.ts`). */
+  lampGain = 1;
+  /** Stands out of focus beside another machine: its fans leave the airflow lens's speeds alone (`fanBank`). */
+  quiet = false;
   leds: { on: MeshStandardMaterial; err: MeshStandardMaterial; disk: MeshStandardMaterial } | null = null;
   /** The case's power button: its press and how lit its lights are (`casedetail/powerbutton.ts`). */
   button: CaseModel['button'] | null = null;
@@ -86,6 +91,8 @@ export class MachineCore {
   readonly blanks = new Map<string, Object3D>();
   /** The board's sockets by id (tagged while empty: a pick or a drop finds the socket). */
   sockets = new Map<string, Object3D>();
+  /** The case's inside as it was built (the layout moves on to another PC's). */
+  readonly inside: RectLike = CASE_IN;
   pickBox: PickBox = noPick;
   /** The CPU socket's gold contacts, out of sight under a fitted CPU (`fill-cpu.ts`); null for a socket built bare (they are the board's own then). */
   bare: Object3D | null = null;

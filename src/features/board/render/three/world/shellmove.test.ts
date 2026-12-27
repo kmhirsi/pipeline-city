@@ -3,6 +3,7 @@ import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Scene } from 'three';
 import type * as threeTypes from 'three';
 import { dev, snap } from '@/core/ui/testdata';
+import { atDetail } from './build';
 import { newHeld } from './held';
 import { callOff, moving, stepMoves } from './partplay';
 import { shellArrives, shellAsks, shellLeaves, shellShut } from './shellmove';
@@ -58,7 +59,13 @@ function machine() {
 function world() {
   const m = machine(),
     scene = new Scene(),
-    held = Object.assign(newHeld(), { machine: m, roomKey: '2|2|high', warmed: true, inGame: true });
+    held = Object.assign(newHeld(), {
+      machine: m,
+      roomKey: '2|2|high',
+      at: atDetail({ tier: 2, caseTier: 2 }),
+      warmed: true,
+      inGame: true,
+    });
   scene.add(m.root);
   const c: unknown = { held, stage: { scene, renderer: {}, camera: {}, demand: { ask: vi.fn<() => void>() } } };
   assert(isCore(c));
@@ -102,7 +109,7 @@ describe('a new board', () => {
     assert(isShell(arrive));
     expect([arrive.build === c.held.build, arrive.whole]).toStrictEqual([true, false]);
     const next = machine();
-    Object.assign(c.held, { machine: next, roomKey: '1|2|high' });
+    Object.assign(c.held, { machine: next, roomKey: '1|2|high', at: atDetail({ tier: 1, caseTier: 2 }) });
     c.held.moves.outKey = '';
     shellArrives(c, arrive);
     expect(next.board.position.z).toBeGreaterThan(1000);

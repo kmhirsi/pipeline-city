@@ -116,6 +116,8 @@ export interface Clock extends Watches {
   last: number;
   /** The layout's tier and case as last framed: a new case is a new room. */
   wasTier: string;
+  /** The PC that had the focus on the last frame. */
+  wasFocus: number;
   /** The boot screen has gone (`onShown` ends the mount's wait); when the last programs linked; when the last still was saved; when a part, a plug or the eye last moved. */
   revealed: boolean;
   linkedAt: number;

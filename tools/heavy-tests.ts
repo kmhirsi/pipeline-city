@@ -16,6 +16,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/board/render/three/lowmerge.test.ts',
   'src/features/board/render/three/machine/mains.test.ts',
   'src/features/board/render/three/machine/portclear.test.ts',
+  'src/features/board/render/three/machine/bench.test.ts',
   'src/features/board/render/three/machine3d.clip.test.ts',
   'src/features/board/render/three/machine3d.hoses.test.ts',
   'src/features/board/render/three/machine3d.keep.test.ts',
@@ -23,6 +24,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/board/render/three/machine3d.leds.test.ts',
   'src/features/board/render/three/machine3d.lever.test.ts',
   'src/features/board/render/three/machine3d.make.test.ts',
+  'src/features/board/render/three/machine3d.moved.test.ts',
   'src/features/board/render/three/machine3d.patch.test.ts',
   'src/features/board/render/three/machine3d.power.test.ts',
   'src/features/board/render/three/power/view.test.ts',
@@ -80,5 +82,6 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/worker/game/fleet.long.test.ts',
   'src/worker/game/game.test.ts',
   'src/worker/game/identity.long.test.ts',
+  'src/worker/game/secondPc.long.test.ts',
   'tools/bake/scene.test.ts',
 ];

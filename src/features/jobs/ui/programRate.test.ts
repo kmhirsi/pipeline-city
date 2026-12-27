@@ -38,6 +38,12 @@ describe('programs per minute', () => {
     expect(programRate({ jobLog, baseTick: 10 }).count).toBe(1);
   });
 
+  it('counts the programs of one machine: a line without one is of the first', () => {
+    const jobLog = [ended(5), { ...ended(6), machine: 2 }, { ...ended(7), machine: 2 }];
+    expect(programRate({ jobLog, baseTick: 10 }).count).toBe(1);
+    expect(programRate({ jobLog, baseTick: 10 }, 2).count).toBe(2);
+  });
+
   it('is 0 with no log, and says "or more" when the log is too short for the minute', () => {
     expect(rateText(programRate({ baseTick: 10 }))).toBe('0');
     const jobLog = Array.from({ length: joblog.JOB_LOG_CAP }, () => ended(9));

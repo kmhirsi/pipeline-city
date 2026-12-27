@@ -106,6 +106,7 @@ export function milestoneRows(s: Snapshot): MilestoneRow[] {
 
 /** The kinds that have a picture (`shop/PartArt.tsx`). */
 const ART_KINDS: ReadonlySet<string> = new Set([
+  'pc',
   'cpu',
   'ram',
   'cooler',
