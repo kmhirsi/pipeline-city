@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
 import { Prng } from '@/core/sim/prng';
 import { generate, runReference } from '../../features/jobs/sim/gen';
-import { benchFleet, Crowd, ROWS, warm } from './fleetBench';
+import { benchFleet, Crowd, warm } from './fleetBench';
+import { ROWS } from './fleetBenchRows';
 import type { Game } from './game';
 
 const TICKS = 900;

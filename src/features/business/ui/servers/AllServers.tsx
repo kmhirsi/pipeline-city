@@ -3,7 +3,7 @@
 import type { JSX } from 'preact';
 import type * as rackNet from '@/features/network/sim/rackNetTypes';
 import { openPorts } from '@/features/network/ui/portTableState';
-import { RACKS } from '@/worker/game/site/racks';
+import { rackName } from '@/worker/game/site/racks';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import * as fmt from '../format';
 import { closeLaptop } from '../laptopState';
@@ -41,7 +41,7 @@ function Uplink({ sw }: { sw: rackNet.SnapSwitch }): JSX.Element {
   const most = Math.max(sw.down, sw.up);
   return (
     <li>
-      <span>Uplink, {RACKS[sw.rack].name}</span>
+      <span>Uplink, {rackName(sw.rack)}</span>
       <Bar part={most} />
       <b class={sw.full ? 'warn' : ''}>{sw.full ? 'Full' : fmt.percent(most)}</b>
     </li>

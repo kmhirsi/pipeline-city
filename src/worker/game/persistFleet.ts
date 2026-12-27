@@ -3,6 +3,7 @@
 import { Prng } from '../../core/sim/prng';
 import { restoreBalancer } from '../../features/network/sim/balancerSave';
 import type { Game } from './game';
+import { FIRST_PLACE } from './machineKinds';
 import type { Save } from './save';
 
 /** What the business keeps about its machines (a one-PC save has none of it). */
@@ -12,6 +13,7 @@ export function restoreFleet(g: Game, s: Save): void {
   }
   const { biz } = g;
   g.name = s.fleet.firstName;
+  g.place = s.fleet.firstPlace === undefined ? FIRST_PLACE : s.fleet.firstPlace;
   biz.nextMachineId = s.fleet.nextId;
   biz.focus = s.fleet.focus ?? biz.focus;
   biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);

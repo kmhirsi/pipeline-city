@@ -2,7 +2,7 @@
 
 import { machineWord } from '@/core/ui/logicMachine';
 import type * as rackNet from '@/features/network/sim/rackNetTypes';
-import { GEAR, RACK_IDS, RACKS, Racks } from '@/worker/game/site/racks';
+import { GEAR, rackName, RACKS, Racks } from '@/worker/game/site/racks';
 import type * as racksTypes from '@/worker/game/site/racks';
 import type { SnapSite } from '@/worker/game/typesSite';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
@@ -35,6 +35,7 @@ export interface GearView extends SnapGear {
 
 interface RackView {
   id: racksTypes.RackId;
+  kind: racksTypes.RackKind;
   units: number;
   gear: GearView[];
 }
@@ -86,8 +87,9 @@ function gearView(
 }
 
 export const rackViews = (s: Snapshot, machines: readonly MachineSummary[]): RackView[] =>
-  s.site.racks.map(({ id, units, gear }) => ({
+  s.site.racks.map(({ id, kind, units, gear }) => ({
     id,
+    kind,
     units,
     gear: gear.map((g) => gearView(s, machines, { rack: id, g })),
   }));
@@ -95,8 +97,8 @@ export const rackViews = (s: Snapshot, machines: readonly MachineSummary[]): Rac
 /** The racks of the room under the rules of the game, to ask them where something fits. */
 function rulesOf(s: Snapshot): Racks {
   const racks = new Racks((id) => s.rackNet?.controllers.find((c) => c.machine === id)?.depth ?? 0);
-  for (const { id, gear } of s.site.racks) {
-    racks.gear[id] = structuredClone(gear);
+  for (const { id, kind, place, gear } of s.site.racks) {
+    racks.stands.set(id, { id, kind, place, gear: structuredClone(gear) });
   }
   return racks;
 }
@@ -114,9 +116,10 @@ export function placesFor(s: Snapshot, machines: readonly MachineSummary[], held
   }
   // (a rack has one battery supply at the most: strip A hangs on it)
   const full = (rack: racksTypes.RackId): boolean =>
-    what.kind === 'battery' && rack !== now?.rack && racks.gear[rack]?.some((g) => g.kind === 'battery') === true;
-  return RACK_IDS.filter((rack) => racks.has(rack) && !full(rack)).flatMap((rack) =>
-    Array.from({ length: RACKS[rack].units }, (_, k) => ({ rack, unit: k + 1 })).filter(
+    what.kind === 'battery' && rack !== now?.rack && racks.gearOf(rack).some((g) => g.kind === 'battery');
+  const open = racks.list.filter((r) => !full(r.id));
+  return open.flatMap(({ id: rack, kind }) =>
+    Array.from({ length: RACKS[kind].units }, (_, k) => ({ rack, unit: k + 1 })).filter(
       (at) => (at.unit !== now?.gear.unit || at.rack !== now.rack) && racks.spot(what, at).ok,
     ),
   );
@@ -130,7 +133,7 @@ export function placeAt(places: readonly Place[], { rack, unit }: Place, units: 
 
 /** "unit 3" or "units 3 and 4", in the half rack or the full one. */
 export function placeText({ rack, unit, units }: { rack: racksTypes.RackId; unit: number; units: number }): string {
-  return `${cap(RACKS[rack].name)}, ${units === 1 ? `unit ${unit}` : `units ${unit} and ${unit + 1}`}`;
+  return `${cap(rackName(rack))}, ${units === 1 ? `unit ${unit}` : `units ${unit} and ${unit + 1}`}`;
 }
 
 /** The hottest part of a kind, or null. */
@@ -163,7 +166,7 @@ export function serversFact(s: Snapshot, machines: readonly MachineSummary[]): F
   if (full) {
     return {
       tone: 'warn',
-      text: `The uplink of the switch in the ${RACKS[full.rack].name} is full: clients wait for it.`,
+      text: `The uplink of the switch in the ${rackName(full.rack)} is full: clients wait for it.`,
     };
   }
   const watts = servers.reduce((n, m) => n + m.wallW, 0),

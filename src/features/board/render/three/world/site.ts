@@ -23,7 +23,7 @@ const gearOf = ({ unit, kind, machine, depth }: SnapGear): Gear => ({
 /** The game's racks as the world's lists, and its air conditioner. */
 export function listsOf(site: SnapSite | undefined): racksTypes.RackLists {
   const of = (id: racksTypes.RackId): Gear[] | null =>
-    site?.racks.find((r) => r.id === id)?.gear.map((g) => gearOf(g)) ?? null;
+    site?.racks.find((r) => r.id === id && r.place !== null)?.gear.map((g) => gearOf(g)) ?? null;
   return { half: of('half'), full: of('full'), cooler: (site?.climate.airCon ?? null) !== null };
 }
 

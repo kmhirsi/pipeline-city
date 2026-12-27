@@ -30,15 +30,22 @@ export function fedSlots(g: Game): ReadonlySet<string> {
 /** The machine has power at one supply at least. */
 export const hasPower = (g: Game): boolean => g.biz.site.power.liveBays(consumerOf(g)).length > 0;
 
+/** The machine waits in Parts, by itself or with its rack. */
+export const inParts = ({ id, kind, place, biz: { site } }: Game): boolean =>
+  kind === 'pc' ? place === null : site.power.spotOf(site.power.placeOf(id)) === null;
+
 /** Why the outlets of this machine are dead, or null. */
 export function darkReason(g: Game): string | null {
   const { power } = g.biz.site;
   const m = consumerOf(g);
+  if (inParts(g)) {
+    return `${g.name} is in Parts: put it in the room first`;
+  }
   if (!power.dark(m)) {
     return null;
   }
   const dead = new Set(m.supplies.map((s) => power.feedOf(m, s.bay)));
-  if (dead.has('battery') && m.place !== 'desk') {
+  if (dead.has('battery')) {
     dead.delete('battery');
     dead.add(power.batteryCircuit(m.place));
   }

@@ -3,6 +3,7 @@
 import type { MachineHeat } from '../../features/board/sim/heat/types';
 import type { Need } from '../../features/economy/sim/levels';
 import type { ClientType } from '../../features/network/sim/ports';
+import type { PlaceId } from './site/places';
 import type { RackId } from './site/racks';
 import type { Phase } from './types';
 
@@ -21,6 +22,8 @@ export interface MachineInfo {
 /** The machine to make: with a `chassis` (its case tier) a server, with no board of a PC in between. */
 export interface NewMachine extends MachineInfo {
   chassis?: number | undefined;
+  /** Where a PC stands (null: in Parts); without it, the first free place of the room. */
+  place?: PlaceId | null | undefined;
 }
 
 export interface MachineWarning {
@@ -79,6 +82,8 @@ export interface MachineSummary extends MachineInfo {
   /** The types it can serve, but slowly: it does not have the part that is made for their work. Empty while it is the only machine. */
   slow: ClientType[];
   warnings: MachineWarning[];
+  /** A PC's alone: where it stands (`site/places.ts`), or null while it waits in Parts. */
+  place?: PlaceId | null;
   /** A server's alone. */
   care?: ServerCare;
   /** Its hottest part and what helps (docs/render/air.md "The boxes and the tags"); absent while it is off. */

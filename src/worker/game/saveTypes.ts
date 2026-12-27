@@ -12,6 +12,7 @@ import type { DiskMediaState } from '../../features/storage/sim/storage';
 import type { SavedBalancer } from '../../features/network/sim/balancerSave';
 import type { SavedServer } from './persistServer';
 import type { Progress } from './saveProgress';
+import type { PlaceId } from './site/places';
 import type { SavedSite } from './site/siteSave';
 import type { MachineInfo, PortTable } from './typesFleet';
 
@@ -219,6 +220,8 @@ export interface SavedMachine extends Pick<SaveV6, MachineFields>, MachineInfo {
   spool: SavedKey[];
   /** Its own meter (Wh, all time): the bill takes the sum of all. */
   wh: number;
+  /** A PC: where it stands (`site/places.ts`), null in Parts. Optional and additive, no version bump: absent means the bench. */
+  place?: PlaceId | null;
   /** A server's drive sets, hot spares and the clock of its wear. Optional and additive, no version bump: absent means none, and a fresh clock. */
   server?: SavedServer;
 }
@@ -228,6 +231,8 @@ interface SavedFleet {
   nextId: number;
   /** The name of machine 1. */
   firstName: string;
+  /** Where machine 1 stands, null in Parts; missing: at the desk. */
+  firstPlace?: PlaceId | null;
   /** The id of the machine in view; missing: machine 1. */
   focus?: number;
   /** The state of the clients' own random stream; null while they share machine 1's (it has always been the only machine). */

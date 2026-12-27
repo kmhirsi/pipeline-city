@@ -20,7 +20,7 @@ function outletsOf(biz: Business, load: Load): Outlet[] {
     const place = power.placeOf(load.machine);
     return OUTLETS.filter((id) => power.offers(place, id));
   }
-  if (load.kind === 'battery' && load.rack) {
+  if (load.kind === 'battery' && load.rack !== undefined) {
     return circuitsAt(biz, load.rack);
   }
   return load.kind === 'air' ? CIRCUITS.map((c) => c.id).filter((id) => power.has(id)) : [];
@@ -36,7 +36,8 @@ export function batterySnap(biz: Business, rack: RackId): snap.SnapBattery[] {
     return [];
   }
   const circuit = power.batteryCircuit(rack);
-  const watts = sumW(power.loads[rack]);
+  const loads = power.loads[rack] ?? [];
+  const watts = sumW(loads);
   const { charge, health, storeW } = battery;
   const dark = power.gives(rack, 'battery') ? 'battery' : 'off';
   const line = storeW > 0 ? 'charging' : 'line';
@@ -52,7 +53,7 @@ export function batterySnap(biz: Business, rack: RackId): snap.SnapBattery[] {
       watts,
       maxW: RACK_BATTERY.watts,
       leftIn: ticksLeft(battery, watts),
-      loads: withOutlets(biz, power.loads[rack]),
+      loads: withOutlets(biz, loads),
     },
   ];
 }

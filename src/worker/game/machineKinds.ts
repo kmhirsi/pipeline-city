@@ -1,12 +1,14 @@
-// The machines the room has a place for, the one every game starts with, and what a machine can be called.
+// The one machine that every game starts with, and what a machine can be called.
 
-import type { MachineInfo, MachineKind, Result } from './types';
+import type { PlaceId } from './site/places';
+import type { MachineInfo, Result } from './types';
 
 /** The PC every game starts with. */
 export const FIRST_MACHINE: Readonly<MachineInfo> = { id: 1, kind: 'pc', name: 'PC 1' };
 
-/** The most machines of each kind: two PCs on the desks, and the servers that both racks hold with nothing else in them (4 and 18). */
-export const MACHINE_PLACES: Readonly<Record<MachineKind, number>> = { pc: 2, server: 22 };
+/** Where a PC stands when the save does not say it: machine 1, and the other one. */
+export const FIRST_PLACE: PlaceId = 'desk';
+export const SECOND_PLACE: PlaceId = 'bench';
 
 /** The longest name a machine can have. */
 export const MACHINE_NAME_MAX = 24;
