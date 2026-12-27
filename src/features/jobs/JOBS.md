@@ -45,6 +45,16 @@ Each walks memory in a different pattern, so a different part of the memory syst
 | In-memory index (`db`)    | `db.index`      | 5     | an OS + a SATA SSD or better + 96K of RAM | RAM size, page faults (paged OS), TLB size, DRAM banks and row conflicts |
 | Hash table (`hashtab`)    | `mem.hashtab`   | 8     | an OS + 65K of RAM                        | RAM past 64K, page faults (paged OS), TLB, DRAM banks                    |
 
+### Calculation (3 kinds)
+
+Sums on numbers with a fraction. The CPU does them with whole-number routines; with a maths coprocessor in the helper slot (`src/features/helper/HELPER.md`) the program hands them to it. They are of the class `cli` and need nothing.
+
+| job (almanac id)    | template    | level | locked behind | leans on                                |
+| ------------------- | ----------- | ----- | ------------- | --------------------------------------- |
+| Loan plan (`loan`)  | `cli.loan`  | 5     | nothing       | a maths chip (division), CPU clock      |
+| Curve plot (`wave`) | `cli.wave`  | 5     | nothing       | a maths chip (multiply, add), CPU clock |
+| Orbit (`orbit`)     | `cli.orbit` | 6     | nothing       | a maths chip, CPU clock                 |
+
 ### Network (8 kinds)
 
 The wire part of each is `WEB_SIZES` (what arrives, what goes back); the program is the work the request is about. The stand-in that ran the calculation program is gone.

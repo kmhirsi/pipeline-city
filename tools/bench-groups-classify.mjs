@@ -54,6 +54,7 @@ export function installTaggedClass() {
     ['npu', 'NPU'],
     ['nic', 'NIC'],
     ['tpm', 'TPM'],
+    ['helper', 'helper module'],
     ['psu', 'PSU'],
     ['radiator', 'radiator'],
     ['fan', 'fans'],
