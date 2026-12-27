@@ -1,18 +1,21 @@
+/* oxlint-disable import/max-dependencies -- one model: the frame out of the board's kits */
 // The rack: an open frame of four posts with square holes, on levelling feet (docs/render/rack.md).
-import { Group } from 'three';
+import { Group, ShapeGeometry } from 'three';
 import type * as threeTypes from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { badgeTex, screws, shapeOf, slab, tex } from '../casekit3d';
 import { decal } from '../casekit/slabs';
 import { xy } from '../driveshapes3d';
 import { decalMat } from '../pcbmask3d';
+import { beside } from './beside';
 import { block, face, mirrored } from './kit';
 import type * as kitTypes from './kit';
 import { HOLE, HOLES, RACK, UNIT, mm, rackHeight, unitY } from './plan';
 import type * as planTypes from './plan';
 
-type Plan = Pick<planTypes.RackPlan, 'units' | 'rail'>;
+type Plan = Pick<planTypes.RackPlan, 'units' | 'rail' | 'free'>;
 
 const HALF = RACK.w / 2,
   /** A beam of the foot's and the head's ring: across, its foot over the floor, its top; the head's is as thick as what is over the last unit. */
@@ -33,8 +36,20 @@ function flange(side: 1 | -1, { units, z0, z1 }: { units: number; z0: number; z1
       return xy({ x0: cx - half, x1: cx + half, y0: y - half, y1: y + half }, 0);
     }),
   ).flat();
-  const outline = xy({ x0, x1, y0: mm(BEAM.y0), y1: mm(rackHeight(units)) }, 0);
-  return slab(shapeOf(outline, holes), mm(z0), mm(z1), m);
+  const outline = xy({ x0, x1, y0: mm(BEAM.y0), y1: mm(rackHeight(units)) }, 0),
+    shape = shapeOf(outline, holes),
+    o = slab(shape, mm(z0), mm(z1), m);
+  o.geometry.userData['low'] = faces(shape, mm(z1 - z0));
+  return o;
+}
+
+/** A flange from afar: its two faces with their holes, no walls in the holes (a full rack has 432 of them), `deep` units apart. */
+function faces(shape: threeTypes.Shape, deep: number): threeTypes.BufferGeometry {
+  const front = new ShapeGeometry(shape).translate(0, 0, deep),
+    back = new ShapeGeometry(shape).scale(1, 1, -1);
+  // (a mirror turns the triangles round)
+  back.index?.array.reverse();
+  return mergeGeometries([front, back]);
 }
 
 /** The four posts: a flange with the holes and a web behind it. */
@@ -128,5 +143,8 @@ export function rackFrame(plan: Plan, L: kitTypes.Looks): Group {
   feet(g, rail, L);
   numbers(g, plan);
   trim(g, plan, L);
+  if (plan.free) {
+    g.add(beside(L));
+  }
   return g;
 }

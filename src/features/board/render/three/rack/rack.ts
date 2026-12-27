@@ -1,116 +1,169 @@
-// The first server rack (docs/render/rack.md): an open frame, two 2U servers on rails and a patch panel. A model only: nothing of the game builds it yet
-// (`world/devrack.ts` stands it in the room, `showcase/rack.ts` in the preview). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`).
+/* oxlint-disable import/max-dependencies -- one model: the rack out of its parts modules */
+// A server rack (docs/render/rack.md): an open frame of any height and depth (`plan.ts`) with the devices of a plain list in it (`gearlist.ts`): servers on
+// rails, a patch panel, a switch, a battery supply, blank plates. From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`), its fine shapes
+// as plain ones (`farshape.ts`) and its lights as one mesh (`farlights.ts`).
 import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
-import { PartLod } from '@/core/render/three/partlod';
+import { LOD_BAND, PartLod } from '@/core/render/three/partlod';
+import { FarLights } from './farlights';
 import { rackFrame } from './frame';
-import { block, looks, mirrored, settled } from './kit';
-import type * as kitTypes from './kit';
-import { patchPanel } from './patchpanel';
-import { PANEL_AT, RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
+import { holdFrame } from './hold';
+import { looks, settled } from './kit';
+import { HALF_GEAR } from './gearlist';
+import type * as gearTypes from './gearlist';
+import { BESIDE, CHASSIS, RACK, RACKS, mm, rackHeight } from './plan';
 import type * as planTypes from './plan';
-import { Server } from './server';
+import { stand } from './seat';
+import type * as seatTypes from './seat';
+import type { Server } from './server';
 
 const SEEN = new Box3();
+/** Under this zoom (screen pixels a world unit) a rack is far: a server's front is some 330 pixels wide. The stand-ins' ceiling is their dead band over it. */
+const FAR = 0.034,
+  CEIL = FAR * (1 + LOD_BAND);
 
-/** A server's place in the rack: its floor over its lowest unit's foot. */
-const seat = (unit: number): number => unitY(unit) + 0.8;
-
-/** A slide between the rack and a server on each side: the rack's half, in `frame`, and the middle half, given back: it comes out half the server's way. */
-function slides(frame: Group, { unit, rail }: { unit: number; rail: number }, L: kitTypes.Looks): Group {
-  const y = seat(unit) + SERVER.h / 2,
-    half = SERVER.w / 2,
-    outer = {
-      x: [half + 5.4, RACK.w / 2 - RACK.sheet] as const,
-      y: [y - 21, y + 21] as const,
-      z: [RACK.sheet, rail - 3] as const,
-    },
-    middle = { x: [half + 2.6, half + 5.4] as const, y: [y - 18, y + 18] as const, z: [6, rail - 10] as const },
-    mid = new Group();
-  frame.add(block(outer, L.satin), block(mirrored(outer), L.satin));
-  mid.add(block(middle, L.bright), block(mirrored(middle), L.bright));
-  mid.name = 'server slide';
-  return settled(mid);
-}
+const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
+  a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis;
 
 export class Rack {
   readonly root = new Group();
-  readonly servers: Server[] = [];
-  /** The slides' middle halves. */
-  private readonly mids: Group[] = [];
+  /** What stands in it, by its lowest unit, from the foot up. */
+  private seats: seatTypes.Seat[] = [];
   /** The servers off their place, or open: each has its own stand-ins. The others share the rack's, so a shut rack is a few draws from afar. */
-  private readonly apart = new Set<number>();
+  private readonly apart = new Set<Server>();
   private readonly lod: PartLod;
+  private readonly lights: FarLights;
+  private readonly L = looks();
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
+  private far = false;
 
-  constructor(private readonly plan: planTypes.RackPlan = RACKS.half) {
-    const L = looks(),
-      { rail } = plan,
-      frame = rackFrame(plan, L),
-      panel = patchPanel(L);
+  constructor(
+    readonly plan: planTypes.RackPlan = RACKS.half,
+    gear: readonly gearTypes.Gear[] = HALF_GEAR,
+  ) {
+    const { units, d, free } = plan,
+      // (what hangs beside the posts, too)
+      half = mm(free ? 25 - BESIDE.strips.b : RACK.w / 2);
     this.root.name = 'rack';
-    for (const unit of SERVERS_AT) {
-      const s = new Server(L, plan.chassis);
-      s.root.position.y = mm(seat(unit));
-      s.slide(rail, 0);
-      const mid = slides(frame, { unit, rail }, L);
-      this.mids.push(mid);
-      this.servers.push(s);
-      this.root.add(s.root, mid);
-    }
-    panel.position.set(0, mm(unitY(PANEL_AT) + 0.4), mm(rail));
-    this.root.add(settled(frame), panel);
-    this.box = new Box3().setFromObject(this.root);
+    const frame = settled(rackFrame(plan, this.L));
+    holdFrame(frame, plan);
+    this.root.add(frame);
+    this.box = new Box3();
+    this.box.min.set(-half, 0, 0);
+    this.box.max.set(half, mm(rackHeight(units)), mm(d));
+    this.lights = new FarLights(this.root);
     this.lod = new PartLod(this.root, () => ({
-      anchors: [...this.apart].flatMap((k) => this.anchorsOf(k)),
-      skip: this.servers.flatMap((s) => s.rotors),
+      anchors: [...this.apart].flatMap((s) => this.anchorsOf(s)),
+      skip: [...this.servers.flatMap((s) => s.rotors), ...this.lights.hidden, this.lights.mesh],
     }));
+    this.lod.hold([], CEIL);
+    this.set(gear);
   }
 
-  /** What moves or shows by itself of the server `k`. */
-  private anchorsOf(k: number): threeTypes.Object3D[] {
-    const s = this.servers[k];
-    return [s?.root, s?.lid, s?.inside, this.mids[k]].filter((o) => o instanceof Group);
+  /** The servers, from the foot up. */
+  get servers(): Server[] {
+    return this.seats.flatMap((s) => s.server ?? []);
   }
 
-  /** The server `k` comes out on its rails (0 to 1), its lid on or off. */
+  /** The devices that stand in it, each by its lowest unit. */
+  get devices(): [number, Group][] {
+    return this.seats.map((s) => [s.gear.unit, s.root]);
+  }
+
+  /** The device whose lowest unit is `unit`: its root, to frame it. */
+  rootAt(unit: number): Group | null {
+    return this.seats.find((s) => s.gear.unit === unit)?.root ?? null;
+  }
+
+  /** The rack holds these devices now: the ones that were in it already stay as they are. */
+  set(gear: readonly gearTypes.Gear[]): void {
+    const kept = (s: seatTypes.Seat): boolean => gear.some((g) => same(g, s.gear)),
+      stay = this.seats.filter(kept),
+      gone = this.seats.filter((s) => !kept(s));
+    this.lod.drop();
+    for (const s of gone) {
+      s.root.removeFromParent();
+      if (s.server) {
+        this.apart.delete(s.server);
+      }
+    }
+    const fresh = gear.filter((g) => !stay.some((s) => same(g, s.gear))).map((g) => stand(g, this.plan, this.L));
+    for (const s of fresh) {
+      this.root.add(s.root);
+    }
+    this.seats = [...stay, ...fresh].toSorted((a, b) => a.gear.unit - b.gear.unit);
+    this.settle();
+  }
+
+  /** What moves or shows by itself of a server. */
+  private anchorsOf(server: Server): threeTypes.Object3D[] {
+    const mid = this.seats.find((s) => s.server === server)?.mid;
+    return [server.root, server.lid, server.inside, mid].filter((o) => o instanceof Group);
+  }
+
+  /** The stand-ins and the far lights again, as the rack stands. */
+  private settle(): void {
+    this.root.updateMatrixWorld(true);
+    this.lod.drop();
+    this.lights.build();
+    this.lod.build();
+  }
+
+  /** The server `k` (from the foot up) comes out on its rails (0 to 1), its lid on or off. */
   pull(k: number, out: number, lidOff = false): void {
-    const s = this.servers[k],
-      mid = this.mids[k];
-    if (!s || !mid) {
+    const seat = this.seats.filter((s) => s.server)[k];
+    if (!seat?.server || !seat.mid) {
       return;
     }
-    const apart = out > 0 || lidOff,
-      moved = apart !== this.apart.has(k);
+    const { server, mid, chassis } = seat,
+      apart = out > 0 || lidOff,
+      moved = apart !== this.apart.has(server);
     if (apart) {
-      this.apart.add(k);
+      this.apart.add(server);
     } else {
-      this.apart.delete(k);
+      this.apart.delete(server);
     }
-    s.slide(this.plan.rail, out);
-    mid.position.z = mm((this.plan.chassis.pull / 2) * out);
-    if (s.open(lidOff) || moved) {
-      this.root.updateMatrixWorld(true);
-      this.lod.build();
+    seat.hold.visible = !lidOff;
+    server.slide(0, out);
+    mid.position.z = mm((chassis.pull / 2) * out);
+    if (server.open(lidOff) || moved) {
+      this.settle();
+    } else if (this.far) {
+      this.lights.build();
     }
   }
 
   /** The rack runs: its lights and its fans at the time `t` (seconds). */
   run(t: number, on = true): void {
-    for (const s of this.servers) {
-      s.run(t, on);
+    for (const s of this.seats) {
+      s.device.run?.(t, on);
     }
+    this.lights.shine();
   }
 
   /** Its small parts, or all of it, as stand-ins by the zoom at its nearest point; `H`: the view's height in pixels. */
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
-    const box = SEEN.copy(this.box).applyMatrix4(this.root.matrixWorld);
+    const box = this.bounds(SEEN),
+      was = this.far;
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
+    this.far = this.lod.farNow.at(-1) === true;
+    if (this.far !== was) {
+      this.lights.show(this.far);
+      this.lights.shine();
+    }
+  }
+
+  /** The room it takes in the world, with what is out on its rails, put in `out`. */
+  bounds(out: Box3): Box3 {
+    out.copy(this.box);
+    out.max.z += this.apart.size > 0 ? mm(CHASSIS.deep.pull) : 0;
+    return out.applyMatrix4(this.root.matrixWorld);
   }
 
   dispose(): void {
+    this.lights.dispose();
     this.lod.dispose();
   }
 }

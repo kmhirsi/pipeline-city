@@ -1610,3 +1610,11 @@ fpusymbols
 helperpen
 fpusteps
 helperplan
+gearlist
+rackmodels
+farshape
+farlights
+backwall
+rackspot
+rackview
+rackids

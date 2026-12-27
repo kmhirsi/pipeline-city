@@ -32,18 +32,28 @@ export const CHASSIS = { short: { d: 400, pull: 390 }, deep: { d: 610, pull: 600
 >;
 /**
  * A rack's plan: its units and its depth over all. `rail`: the front flange's face, which the devices' ears stand on (their handles come out of it to the
- * rack's depth). `chassis`: the server that fits it. The half rack stands under the desk (`RACK_SPOT`), the full one at the wall.
+ * rack's depth). `chassis`: the server that fits it. `free`: it stands free, so the strips and the cable duct hang beside its rear posts (`BESIDE`). The half
+ * rack stands under the desk (`RACK_SPOT`), the full one at the wall.
  */
 export interface RackPlan {
   units: number;
   d: number;
   rail: number;
   chassis: Chassis;
+  free?: true;
 }
 export const RACKS = {
   half: { units: 9, d: 487, rail: 453, chassis: CHASSIS.short },
-  full: { units: 36, d: 700, rail: 666, chassis: CHASSIS.deep },
+  full: { units: 36, d: 700, rail: 666, chassis: CHASSIS.deep, free: true },
 } as const satisfies Record<string, RackPlan>;
+/**
+ * What hangs beside the rear posts of a rack that stands free, seen from its front: the two upright power strips on the west side (A next to the post; their
+ * middles across, their foot, their length, the plane of their outlets, which look to the rear), and the cable duct on the east side (its ends).
+ */
+export const BESIDE = {
+  strips: { a: -273, b: -329, y: 58, len: 1600, z: 6 },
+  duct: { x: [247, 309], y: [58, 1674], z: [4, 74] },
+} as const;
 /** The server's bays: two banks of eight, a bay's pitch and its height; the banks' west sides. */
 export const BAYS = { n: 8, pitch: 16.4, y0: 6, y1: 81, x: [-209, -72] } as const;
 /** From the front to the back in a server: the drive cage's back, the fans' middle, the board's front edge. */
