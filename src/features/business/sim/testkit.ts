@@ -34,7 +34,7 @@ const L10: Rig = { ...L9, parts: ['psu3', 'cpu3', 'cooler2', 'nvme2', 'os1', 'tp
 const RIGS: Readonly<Record<number, Rig>> = { 5: L5, 6: L6, 7: L7, 8: L8, 9: L9, 10: L10 };
 
 /** The same PC with one thing missing, so that it cannot run one type of work: too little memory for Data, or no security module. */
-export const weakType = (level: number): 'data' | 'secure' => (level < 9 ? 'data' : 'secure');
+const weakType = (level: number): 'data' | 'secure' => (level < 9 ? 'data' : 'secure');
 const weaken = (r: Rig, level: number): Rig =>
   weakType(level) === 'data' ? { ...r, ram: 'ram1' } : { ...r, parts: r.parts.filter((p) => p !== 'tpm1') };
 
