@@ -1,6 +1,8 @@
 // What the 3D world follows (board3d.ts): the snapshot (the world is built again from it), the page's size, and a lost GL context come back.
 import { effect } from '@preact/signals';
-import { snapshot } from '@/app/store';
+import { worldHooks } from '@/app/firstSnapshot';
+import { snapshot, starting } from '@/app/store';
+import { prepareGame } from './gameload';
 import { rebuild } from './rebuild';
 import type { Core } from './world';
 
@@ -30,8 +32,10 @@ function restored(c: Core): void {
 /** Snapshot, size and context: each asks for a new picture. */
 export function followPage(c: Core): void {
   const { stage } = c;
+  worldHooks.prepare = async (s, inView): Promise<void> => prepareGame(c, s, inView);
   effect(() => {
     void snapshot.value;
+    void starting.value; // (a game that comes keeps the world as it is; one that does not start brings the title back)
     rebuild(c);
   });
   new ResizeObserver(() => {

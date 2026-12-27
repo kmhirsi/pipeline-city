@@ -6,7 +6,7 @@ import { probePlan } from '@/core/render/three/cheapmaterials';
 import { PROBE_K } from '@/features/room/render/three/room3d';
 import { resetWatches } from './clock';
 import { PROBE_MS, REVEAL_MS } from './consts';
-import { machinesOf } from './pcs';
+import { buildsAside, machinesOf } from './pcs';
 import { followCase } from './shellview';
 import type { World } from './world';
 import type { Graphics } from './types';
@@ -71,8 +71,8 @@ export const tierStep = (
     stage.demand.ask();
   }
   clock.meter.tick(now, stage.canvas.width, stage.canvas.height);
-  // (a new board or case builds between the frames: slow ones then say nothing of the device)
-  const counts = draw && w.held.build === null && document.visibilityState === 'visible';
+  // (a slow frame says nothing of the device while something is built between the frames)
+  const counts = draw && !buildsAside(w.held) && document.visibilityState === 'visible';
   if (counts && tierRecord.peek().mode === 'auto' && !awayHeld(p.fps, g.fps)) {
     const dir = clock.tierWatch.tick({ real: p.rawDt, workMs: performance.now() - p.t0, now }, watchFps(g, g.fps));
     if (dir !== null) {

@@ -45,6 +45,10 @@ export const spotOf = ({ machine }: Pick<Held, 'machine'>): Vector3 => machine?.
 export const machinesOf = ({ machine, other }: Pick<Held, 'machine' | 'other'>): Machine3D[] =>
   [machine, other?.m].filter((m) => m !== null && m !== undefined);
 
+/** Is a new board or case, a game or the other PC built between the frames now? */
+export const buildsAside = ({ build, game, coming }: Pick<Held, 'build' | 'game' | 'coming'>): boolean =>
+  build !== null || game !== null || (coming !== null && coming.state !== 'failed');
+
 /** Is the PC in focus the one on the desk, whose case the room follows? */
 export const deskFocused = ({ focus }: Pick<Held, 'focus'>): boolean => focus === DESK_PC;
 

@@ -50,7 +50,10 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
     stage.demand.ask();
   }
   w.hands.cues.frame(cam.menu ? null : s);
-  stage.bakes.run(6);
+  // (the first frame of a new picture has its programs to start: the drawings wait for the next, `frameGate.ts`)
+  if (held.warmed) {
+    stage.bakes.run(6);
+  }
 };
 
 /** The live layers and the room; the room's hour and the jacks' lights, for the eye and the machine. */

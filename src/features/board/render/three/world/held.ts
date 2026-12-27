@@ -66,6 +66,8 @@ export interface Held {
   shell: shellmoveTypes.ShellMove | null;
   /** A new board or case, built beside the machine that stands (`shellbuild.ts`): the move starts when it is ready. */
   build: shellmoveTypes.ShellBuild | null;
+  /** The room and the machine of a game about to show, built beside what stands (`gameload.ts`). */
+  game: shellmoveTypes.ShellBuild | null;
   /** The machine a swap replaced, the room too with a new case, and the steps since: they go once the new ones have drawn (`oldroom.ts`). */
   replaced: { room: Room3D | null; machine: Machine3D | null; steps: number } | null;
   /** The case the last room had, before this one (`shellview.ts`: the view matches a new case to it). */
@@ -126,6 +128,7 @@ export const newHeld = (): Held => ({
   starting: null,
   shell: null,
   build: null,
+  game: null,
   replaced: null,
   oldCase: null,
   inGame: false,

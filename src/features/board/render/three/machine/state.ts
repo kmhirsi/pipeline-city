@@ -194,7 +194,7 @@ export class MachineParts extends MachineCore {
   }
 
   /** The board, its sockets and the parts' drop boxes (`buildBoard`, board.ts): a method, so a test can stand in for this step of the build. */
-  buildBoard(s: Snapshot | null): void {
-    buildBoard(this, s);
+  buildBoard(s: Snapshot | null): Generator<void> {
+    return buildBoard(this, s);
   }
 }

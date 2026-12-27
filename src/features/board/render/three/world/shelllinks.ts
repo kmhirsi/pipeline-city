@@ -83,7 +83,8 @@ function standing(stage: Stage, roots: readonly Object3D[]): Scene {
 /** The two machines of a swap and the rooms they stand in (the same room for a new board). */
 export interface Swap {
   whole: boolean;
-  shown: Machine3D;
+  /** The machine that plays its way out, or null: a game that starts shows at once (`gameload.ts`). */
+  shown: Machine3D | null;
   next: Machine3D;
   room: Room3D;
   /** Is `room` a new one? */
@@ -95,9 +96,12 @@ function* linkSteps(stage: Stage, s: Swap, out: Program[]): Generator<void> {
   const { whole, shown, next, room, fresh } = s,
     now = { stage, scene: stage.scene, out },
     then = { stage, scene: standing(stage, [room.root, next.root]), out };
-  yield* compiled(now, looks([...movesOf(shown, whole), shown.wires], new Set()), true);
-  const seen = new Set<string>();
-  yield* compiled(then, looks([...movesOf(next, whole), next.wires, ...next.fades], seen), true);
+  if (shown) {
+    yield* compiled(now, looks([...movesOf(shown, whole), shown.wires], new Set()), true);
+  }
+  const seen = new Set<string>(),
+    moves = shown ? [...movesOf(next, whole), next.wires] : [];
+  yield* compiled(then, looks([...moves, ...next.fades], seen), true);
   yield* compiled(then, looks([next.root], seen), false);
   if (fresh) {
     yield* compiled(then, looks([room.root], seen), false);
@@ -136,10 +140,37 @@ function* used(programs: readonly Program[]): Generator<void> {
 /** What is built aside, with the programs it draws by. */
 type Linked = ComingPc | ShellBuild;
 
+/** How many programs a game that starts leaves to the driver at once, and how often it looks (ms). */
+const AT_ONCE = 16;
+const LOOK_MS = 8;
+
+/**
+ * Slices that start no more programs while the driver links `AT_ONCE`. Its threads come before the page's: with a whole room's programs on every core,
+ * the page stood still for 0.4 s. The game shows about 0.5 s later for it. After `LINK_MAX_MS` nothing waits (a driver that does not answer).
+ */
+function paced<B extends Linked>({ b, slices }: Aside<B>): Aside['slices'] {
+  const { slice: turn, stop } = slices,
+    end = performance.now() + LINK_MAX_MS;
+  const links = async (): Promise<void> => {
+    await turn();
+    if (!stop() && performance.now() < end && b.programs.filter((p) => !programDone(p)).length >= AT_ONCE) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, LOOK_MS);
+      });
+      await links();
+    }
+  };
+  return { ...slices, slice: links, budget: 0 };
+}
+
 /** The programs that `steps` starts link, on the driver's threads, and have their first use. False: the build is off (`dropBuild`). */
-async function link<B extends Linked>(aside: Aside<B>, steps: Generator<void>): Promise<boolean> {
+async function link<B extends Linked>(
+  aside: Aside<B>,
+  steps: Generator<void>,
+  slices = aside.slices,
+): Promise<boolean> {
   const { programs } = aside.b;
-  if (!(await sliced(steps, aside.slices))) {
+  if (!(await sliced(steps, slices))) {
     return false;
   }
   aside.back();
@@ -155,7 +186,7 @@ async function link<B extends Linked>(aside: Aside<B>, steps: Generator<void>): 
 
 /** The programs of the swap `s`. */
 export const linkShell = async (stage: Stage, aside: Aside, s: Swap): Promise<boolean> =>
-  link(aside, linkSteps(stage, s, aside.b.programs));
+  link(aside, linkSteps(stage, s, aside.b.programs), s.shown ? aside.slices : paced(aside));
 
 /** The programs of another PC, `what` comes with it. */
 export const linkBeside = async (stage: Stage, aside: Aside<ComingPc>, what: Beside): Promise<boolean> =>
