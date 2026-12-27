@@ -1,7 +1,7 @@
 // The fetch side of the timed engines: whether a fetch is ready (instruction cache, L2 and redirect timing), and the virtual-memory path
 // (translation, TLB walks, page faults). The middle of the class chain `EngineRoot` <- `EngineFetch` <- `EngineBase` (#133).
 
-import { FAULT_CAUSE_LINE } from '@/core/sim/memmap';
+import { FAULT_CAUSE_LINE, KERNEL_FAULT, VmFault } from '@/core/sim/memmap';
 import { Counter } from './view';
 import type { DataCache } from './cache';
 import { Ev, Which } from './events';
@@ -139,12 +139,46 @@ export abstract class EngineFetch extends EngineRoot {
     return f;
   }
 
-  /** The instruction in slot `s` carries a page fault and is on the right path: hand it to the OS. Registers, memory and the pc of everything older are final; this one has done nothing. */
+  /**
+   * The instruction in slot `s` faulted and is on the right path: hand it to whoever protects the job. Registers, memory and the pc of everything older are
+   * final; this one has done nothing. With translation on the CPU goes to the OS's page-fault handler, with the protection unit on to its fault
+   * handler (both end the job); with neither the machine stops.
+   */
   protected takeFault(s: number): void {
+    const p = this.pool;
+    const fault = p.fault[s] ?? 0;
+    if (this.core.mmu.enabled) {
+      this.pageFault(s, fault);
+    } else if (this.core.mpu.enabled) {
+      this.core.mpu.trip(p.vaddr[s] ?? 0, fault); // the machine drains the pipeline and sends the CPU to the handler
+      this.fetchPc = KERNEL_FAULT;
+    } else {
+      this.stopOnFault(s, fault);
+    }
+    p.fault[s] = 0;
+  }
+
+  /** Nobody to take the fault: the machine is told and the engine halts on the instruction. A bare machine (a test) throws. */
+  private stopOnFault(s: number, fault: number): void {
+    const p = this.pool,
+      at = `pc=0x${(p.pc[s] ?? 0).toString(16)}`;
+    const text =
+      fault === VmFault.Illegal
+        ? `illegal instruction 0x${(p.word[s] ?? 0).toString(16)} at ${at}`
+        : `bad address 0x${(p.vaddr[s] ?? 0).toString(16)} at ${at}`;
+    const { onFault } = this.machine.hub;
+    if (onFault === null) {
+      throw new RangeError(text);
+    }
+    onFault(text);
+    this.isHalted = true;
+    this.fetchPc = p.pc[s] ?? 0;
+  }
+
+  private pageFault(s: number, fault: number): void {
     const p = this.pool,
       m = this.core;
-    const fault = p.fault[s] ?? 0,
-      vaddr = p.vaddr[s] ?? 0,
+    const vaddr = p.vaddr[s] ?? 0,
       pc = p.pc[s] ?? 0;
     m.mmu.recordFault(fault, vaddr);
     m.mmu.enterKernel();
@@ -153,7 +187,6 @@ export abstract class EngineFetch extends EngineRoot {
     this.events.record({ cycle: this.cycleNo, kind: Ev.Tlb, a: 2, b: 0, c: vaddr >>> 8, d: fault });
     this.events.record({ cycle: this.cycleNo, kind: Ev.Irq, a: FAULT_CAUSE_LINE, b: pc, c: m.mmu.vector, d: 0 });
     this.fetchPc = m.mmu.vector >>> 0;
-    p.fault[s] = 0;
   }
 
   private iFill(ic: DataCache, pc: number): void {

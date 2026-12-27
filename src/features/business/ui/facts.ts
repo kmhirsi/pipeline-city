@@ -87,6 +87,9 @@ export function accountsFact(a: AccountsSnap): Fact {
   if (a.profit === null) {
     return NOT_YET;
   }
+  if (a.failed >= 0.05) {
+    return { tone: 'bad', text: `${fmt.rate(a.failed)} jobs a minute crash on your PC. They pay nothing.` };
+  }
   const income = sum(a.income);
   if (a.profit < 0) {
     return { tone: 'warn', text: `You lose ${fmt.dollars(-a.profit)} a minute.` };

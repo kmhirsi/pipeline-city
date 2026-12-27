@@ -18,6 +18,7 @@ const type = (over: Partial<TypeSnap> = {}): TypeSnap => ({
   can: 1,
   missing: [],
   lost: 0,
+  failed: 0,
   atPrice: [1.3, 1, 0.8],
   adds: [0.2, 0.4, 0.6, 0.8],
   rivals: [],
@@ -51,6 +52,7 @@ const accounts = (over: Partial<AccountsSnap> = {}): AccountsSnap => ({
   costs: { power: 1, internet: 5, marketing: 4 },
   parts: 0,
   busy: 0.7,
+  failed: 0,
   purchases: [],
   ...over,
 });
@@ -105,6 +107,10 @@ describe('the line at the top of a screen', () => {
     expect(accountsFact(accounts()).text).toContain('Running costs take 10% of your income.');
     expect(accountsFact(accounts({ profit: -20 }))).toStrictEqual({ tone: 'warn', text: 'You lose $20 a minute.' });
     expect(accountsFact(accounts({ profit: null })).tone).toBe('plain');
+    expect(accountsFact(accounts({ failed: 0.3 }))).toStrictEqual({
+      tone: 'bad',
+      text: '0.30 jobs a minute crash on your PC. They pay nothing.',
+    });
   });
 
   it('without a market every screen falls back to the accounts', () => {

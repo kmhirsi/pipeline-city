@@ -89,6 +89,8 @@ export interface Row {
   busy: number;
   done: number[];
   lost: number[];
+  /** The ones the PC took and the OS killed: they pay nothing. */
+  failed: number[];
 }
 
 /** Parts bought together, and what they changed. */

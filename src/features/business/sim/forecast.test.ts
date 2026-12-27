@@ -19,6 +19,7 @@ const type = (over: Partial<TypeSnap> = {}): TypeSnap => ({
   can: 1,
   missing: [],
   lost: 0,
+  failed: 0,
   atPrice: [1.3, 1, 0.8],
   adds: [0.2, 0.4, 0.6, 0.8],
   rivals: [],

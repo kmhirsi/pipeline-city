@@ -197,7 +197,12 @@ export class Trade {
       this.learn(type, job.base);
       this.earn(type, job.pay);
     } else {
-      s.minute.lost[at] = (s.minute.lost[at] ?? 0) + 1;
+      const { lost, failed } = s.minute;
+      const list = job.end === 'failed' ? failed : lost;
+      list[at] = (list[at] ?? 0) + 1;
+    }
+    if (job.end === 'failed') {
+      s.busyRun = 0; // (its time on the PC is no part of the next job's)
     }
     if (s.marketOpened !== null) {
       const goal = job.end === 'done' ? market.deliveredGoal(job.used, job.late) : REP.goal[job.end];

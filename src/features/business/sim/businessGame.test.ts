@@ -68,6 +68,20 @@ describe('the business in a game', () => {
     expect(g.businessSnap()?.market?.types[1]?.can).toBe(0);
   });
 
+  it('a job that crashes is lost: no income, less reputation in its type, and the accounts count it', () => {
+    const g = ticks(at(5), MINUTE);
+    const { rep, jobPay } = g.trade.s.types.data;
+    g.tradeJob({ cls: 'db', arrival: 0, deadline: 100 }, { end: 'failed' });
+    const { minute, types } = g.trade.s;
+    expect(minute.failed[1]).toBe(1);
+    expect([minute.lost[1], minute.income[1]]).toStrictEqual([0, 0]);
+    expect(types.data.rep).toBeLessThan(rep);
+    expect(types.data.jobPay).toBe(jobPay);
+    ticks(g, MINUTE);
+    expect(g.snapshot().business?.accounts.failed).toBeGreaterThan(0);
+    expect(g.snapshot().business?.market?.types[1]?.failed).toBeGreaterThan(0);
+  });
+
   it('the sandbox has every screen open from the start, and its money stands still', () => {
     const g = new Game({ seed: 1, sandbox: true, preassembled: true });
     expect(g.snapshot().business?.market?.rivals).toBe(true);

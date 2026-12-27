@@ -93,7 +93,7 @@ const five = (raw: unknown): number[] =>
 
 const readRow = (raw: unknown): Row => {
   const row = read(newRow(), raw);
-  return { ...row, income: five(row.income), done: five(row.done), lost: five(row.lost) };
+  return { ...row, income: five(row.income), done: five(row.done), lost: five(row.lost), failed: five(row.failed) };
 };
 
 const FRESH_PURCHASE: Purchase = {

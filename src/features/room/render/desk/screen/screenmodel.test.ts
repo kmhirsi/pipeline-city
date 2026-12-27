@@ -31,6 +31,9 @@ describe('screenModel, one screen for each state', () => {
     expect(halted).toMatchObject({ kind: 'firmware', title: 'NO BOOT MEDIA', progress: null });
     const failed = model({ phase: 'error', postFailed: true, os: null, display: 'POST FAILED: NO RAM' });
     expect(failed).toMatchObject({ title: 'POST FAILED', tone: 'bad', lines: ['NO RAM'] });
+    const stopped = 'MACHINE HALTED\n\nBAD ADDRESS';
+    const crashed = model({ phase: 'error', haltReason: 'crashed', os: null, display: stopped });
+    expect(crashed).toMatchObject({ title: 'MACHINE HALTED', tone: 'bad', lines: ['BAD ADDRESS'] });
   });
 
   it('shows the OS come up, then its desk', () => {

@@ -42,8 +42,8 @@ export const REP = {
   min: 5,
   max: 100,
   /** Weight of one job in it, and what each end of a job moves it towards. */
-  step: { done: 0.06, expired: 0.09, declined: 0.04, full: 0.06 },
-  goal: { fast: 95, justInTime: 60, late: 20, expired: 0, declined: 25, full: 10 },
+  step: { done: 0.06, expired: 0.09, failed: 0.09, declined: 0.04, full: 0.06 },
+  goal: { fast: 95, justInTime: 60, late: 20, expired: 0, failed: 0, declined: 25, full: 10 },
   /** Minutes in which clients forget: it drifts back to the start. */
   forget: 150,
 } as const;

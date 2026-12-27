@@ -14,6 +14,7 @@ export const newRow = (): Row => ({
   busy: 0,
   done: [0, 0, 0, 0, 0],
   lost: [0, 0, 0, 0, 0],
+  failed: [0, 0, 0, 0, 0],
 });
 
 const newType = (): TypeState => ({

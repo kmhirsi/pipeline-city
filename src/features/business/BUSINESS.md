@@ -24,20 +24,20 @@ The laptop opens from the dock (key 6) and from a click on the 3D laptop, which 
 
 The business touches the rest of the game only here:
 
-| Where                                              | What                                                                                      |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `Business.trade` (`shared.ts`: `game.trade`)       | the one field that holds it all                                                           |
-| `businessTick.ts` `tickBusiness`                   | `tradeTick()`, the last call of a base tick                                               |
-| `machineTick.ts` `machineTick`                     | `trade.meterBusy(busy)`: whether this machine works                                       |
-| `clients.ts` `arrivals`                            | `trade.weigh(mix)`: each class times its weight                                           |
-| `clients.ts` `demand`                              | the arrival rate times `trade.demand`                                                     |
-| `clients.ts` `estimate`, `keysPlug.ts` `deliver`   | the level's pay factor times `trade.pay(cls)`                                             |
-| `keysLog.ts` `addLog`, `clients.ts` `enqueue`      | `tradeJob(key, how)` when a request ends (done, expired, declined, or the queue was full) |
-| `cloudTick.ts`                                     | `trade.earn('data', dollars)` for cloud contracts                                         |
-| `shop.ts`                                          | `tradeBuy(name, price)` for a part bought or sold                                         |
-| `persist.ts`, `persistRestore.ts`, `saveChecks.ts` | the optional `business` field of a save                                                   |
-| `snapshotPlayer.ts`                                | `Snapshot.business`                                                                       |
-| `host.ts`                                          | the messages `setPrice`, `promote`, `stopPromotion`                                       |
+| Where                                              | What                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `Business.trade` (`shared.ts`: `game.trade`)       | the one field that holds it all                                                                   |
+| `businessTick.ts` `tickBusiness`                   | `tradeTick()`, the last call of a base tick                                                       |
+| `machineTick.ts` `machineTick`                     | `trade.meterBusy(busy)`: whether this machine works                                               |
+| `clients.ts` `arrivals`                            | `trade.weigh(mix)`: each class times its weight                                                   |
+| `clients.ts` `demand`                              | the arrival rate times `trade.demand`                                                             |
+| `clients.ts` `estimate`, `keysPlug.ts` `deliver`   | the level's pay factor times `trade.pay(cls)`                                                     |
+| `keysLog.ts` `addLog`, `clients.ts` `enqueue`      | `tradeJob(key, how)` when a request ends (done, failed, expired, declined, or the queue was full) |
+| `cloudTick.ts`                                     | `trade.earn('data', dollars)` for cloud contracts                                                 |
+| `shop.ts`                                          | `tradeBuy(name, price)` for a part bought or sold                                                 |
+| `persist.ts`, `persistRestore.ts`, `saveChecks.ts` | the optional `business` field of a save                                                           |
+| `snapshotPlayer.ts`                                | `Snapshot.business`                                                                               |
+| `host.ts`                                          | the messages `setPrice`, `promote`, `stopPromotion`                                               |
 
 The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1, and one below level 4 pays no fee: it plays as it did before the market.
 
@@ -67,7 +67,7 @@ With normal prices, no campaign and an even reputation, only the town's demand m
 
 ### Reputation in a type
 
-0 to 100, and 50 at the start. A job that ends moves it: fast work up, late work down, work that expires, is declined or meets a full queue down more. It drifts back to 50 over about 150 minutes. The market uses it **against the mean of all types**, so an even reputation, good or bad, changes nothing. The reputation of the whole shop has its own effect on demand (`GAME.md`), as before.
+0 to 100, and 50 at the start. A job that ends moves it: fast work up, late work down, work that expires, crashes, is declined or meets a full queue down more. It drifts back to 50 over about 150 minutes. The market uses it **against the mean of all types**, so an even reputation, good or bad, changes nothing. The reputation of the whole shop has its own effect on demand (`GAME.md`), as before.
 
 ### Price
 
@@ -92,6 +92,8 @@ Four rivals share the other clients: Tin Roof (Everyday, low price), Quickstep N
 ## The accounts
 
 One row a minute, for the last 60 minutes. **Profit** = income by type, less power, internet and marketing. Parts are not in it: they are bought once. "Now" is the mean of the last 10 minutes. The power cost is what the meter counted. The bill still takes the money at its own times (`GAME.md`).
+
+A job that the OS kills (`failed`) pays nothing. The Accounts screen says how many crash a minute, and the Market screen says it for each type.
 
 The internet plan costs $2, $5, $12, $30 or $80 a minute by its tier, from level 4.
 

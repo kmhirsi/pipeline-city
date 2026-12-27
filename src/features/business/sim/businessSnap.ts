@@ -84,6 +84,7 @@ function typeSnap(b: Trade, at: { shop: Shop; ability: Record<ClientType, Abilit
     can: ability[type].can,
     missing: ability[type].missing,
     lost: mean(s.rows, (r) => r.lost[TYPE_IDS.indexOf(type)] ?? 0),
+    failed: mean(s.rows, (r) => r.failed[TYPE_IDS.indexOf(type)] ?? 0),
     atPrice: PRICE_LEVELS.map(
       (p) => baseRequests(b, shop, type) * weightAt(b, shop, { type, boost: t.boost, price: PRICES[p].pull }),
     ),
@@ -156,6 +157,7 @@ function accountsSnap(b: Trade, shop: Shop): AccountsSnap {
     },
     parts: total(rows.map((r) => r.parts)) + b.s.minute.parts,
     busy: mean(rows, (r) => r.busy),
+    failed: mean(rows, (r) => total(r.failed)),
     purchases: purchaseSnaps(b, shop),
   };
 }

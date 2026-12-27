@@ -23,6 +23,8 @@ export interface TypeSnap {
   missing: string[];
   /** Requests a minute that ended without a delivery, over the last minutes. */
   lost: number;
+  /** Jobs of this type a minute that crash on the PC: no pay. */
+  failed: number;
   /** The player's requests at each price (in the order of `PRICE_LEVELS`), once the clients know it. */
   atPrice: number[];
   /** The requests a campaign adds at its full effect, for each budget on offer. */
@@ -77,6 +79,8 @@ export interface AccountsSnap {
   parts: number;
   /** How much of its time the PC works (0 to 1). */
   busy: number;
+  /** Jobs a minute that crash on the PC, of all types: they pay nothing. */
+  failed: number;
   purchases: PurchaseSnap[];
 }
 

@@ -136,7 +136,8 @@ function ability(t: TypeSnap): string {
     t.jobMinutes === null
       ? 'No job of this type is done yet.'
       : `A job takes ${fmt.rate(t.jobMinutes)} min of your PC.`;
-  return t.can < 1 ? `${time} ${fmt.percent(1 - t.can)} of the work needs ${needs(t)}.` : time;
+  const crash = t.failed >= 0.05 ? ` ${fmt.rate(t.failed)} a minute crash: they pay nothing and cost reputation.` : '';
+  return `${time}${t.can < 1 ? ` ${fmt.percent(1 - t.can)} of the work needs ${needs(t)}.` : ''}${crash}`;
 }
 
 function Who({ t, rivals }: { t: TypeSnap; rivals: boolean }): JSX.Element {

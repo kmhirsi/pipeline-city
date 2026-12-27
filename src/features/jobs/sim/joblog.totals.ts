@@ -160,7 +160,7 @@ export function aggregate(list: readonly JobLogEntry[]): Agg {
   };
 }
 
-/** The same, per kind of job, with the kinds that took the most total time first; `lost` counts jobs of the kind that were taken back or declined. */
+/** The same, per kind of job, with the kinds that took the most total time first; `lost` counts jobs of the kind that crashed, were taken back or were declined. */
 export interface KindAgg extends Agg {
   type: string;
   spent: number;
