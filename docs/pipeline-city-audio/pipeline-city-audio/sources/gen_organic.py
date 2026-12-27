@@ -6,7 +6,7 @@ Writes public/audio/{sfx,ui,ambience}/*.ogg, manifest_organic.json and this pack
 Run: python gen_organic.py <folder with <id>/clip.flac> [cue ...]"""
 import glob, json, os, sys, tempfile
 import numpy as np
-from scipy import signal
+from scipy import ndimage, signal
 from check_all import check
 from levels import AMBIENCE, TARGETS
 from organic_cuts import CUES, LOOPS
@@ -58,17 +58,26 @@ def take(folder, layers):
     n = int(0.0015 * SR); y[:n] *= np.sin(np.linspace(0, np.pi / 2, n)) ** 2
     return y
 
+def tame(x, over_db):
+    """A loop's steady tones go down to `over_db` over the noise round them (a whistle tires the ear within minutes). In one transform of the whole loop, so it stays periodic."""
+    X = np.fft.rfft(x); hz = SR / x.size; near, wide = int(2 / hz) | 1, int(160 / hz) | 1
+    p = np.maximum(ndimage.uniform_filter1d(np.abs(X) ** 2, near), 1e-20); step = max(1, near // 2)
+    base = np.interp(np.arange(p.size), np.arange(0, p.size, step), ndimage.median_filter(p[::step], wide // step | 1))
+    return np.fft.irfft(X * np.sqrt(np.minimum(1, base * 10 ** (over_db / 10) / p)), x.size)
+
 def loop(folder, spec, seconds):
     """An exactly periodic loop out of a steady recording: its end is cross-faded (equal power) into what comes before its start."""
     n = int(seconds * SR); f = int(spec["fade"] * SR); tot = np.zeros((2, n))
     for cid, a, gain, pan, opt in spec["layers"]:
-        x = clip(folder, cid); i = int(a * SR); x = x[i - f:i + n].copy(); assert x.size == n + f, (cid, "too short")
+        r = opt.get("rate", 1.0); x = clip(folder, cid); i = int((a - spec["fade"] * r) * SR); x = x[i:i + int((n + f) * r) + 2]
+        assert i >= 0 and x.size == int((n + f) * r) + 2, (cid, "too short")
+        x = np.interp(np.arange(n + f) * r, np.arange(x.size), x) if r != 1.0 else x[:n + f].copy()   # rate: played faster (>1), as in `layer`
         x = signal.sosfiltfilt(signal.butter(2, opt.get("hp", 30), "high", fs=SR, output="sos"), x)
         if opt.get("lp"): x = signal.sosfiltfilt(signal.butter(2, opt["lp"], "low", fs=SR, output="sos"), x)
         u = np.linspace(0, np.pi / 2, f); y = x[f:].copy(); y[-f:] = y[-f:] * np.cos(u) + x[:f] * np.sin(u)
         y = y / np.sqrt(np.mean(y ** 2)) * 10 ** (gain / 20)
         tot += np.stack([y * np.cos((pan + 1) * np.pi / 4), y * np.sin((pan + 1) * np.pi / 4)])
-    return tot
+    return np.stack([tame(y, spec["tame"]) for y in tot]) if "tame" in spec else tot
 
 def loudness(x): return -0.691 + 10 * np.log10(np.mean(kweight(np.concatenate([x, x], axis=1))[:, x.shape[1]:] ** 2, axis=1).sum())
 
@@ -105,8 +114,11 @@ def main():
         if only and name not in only: continue
         y = loop(folder, spec, spec["seconds"]); y *= 10 ** ((AMBIENCE[name] - loudness(y)) / 20); assert true_peak_db(y) < -1.2
         k = put("ambience", name, y); checks = [c for c in checks if c["file"] != k["file"]] + [k]; print(name, k)
-        af = os.path.join(HERE, "manifest_ambience.json"); amb = json.load(open(af, encoding="utf8")); row = next(r for r in amb if r["id"] == name)
-        row.update(master=None, seconds=k["seconds"], integrated=round(float(loudness(y)), 2), tp=k["tp_ours"], source=source([(c, a - spec["fade"], a + spec["seconds"]) for c, a, *_ in spec["layers"]]))
+        af = os.path.join(HERE, "manifest_ambience.json"); amb = json.load(open(af, encoding="utf8")); row = next((r for r in amb if r["id"] == name), None)
+        if row is None:
+            row = dict(file=k["file"], master=None, repo_path=f"public/audio/ambience/{name}.ogg", seconds=0, id=name, family="ambience", level="ambience", pitched=False, root=None, loop=True, integrated_target=AMBIENCE[name]); amb.append(row)
+        row["trigger"] = spec.get("trigger", row.get("trigger"))
+        row.update(master=None, seconds=k["seconds"], integrated=round(float(loudness(y)), 2), tp=k["tp_ours"], source=source([(c, round(a - spec["fade"] * o.get("rate", 1), 3), round(a + spec["seconds"] * o.get("rate", 1), 3)) for c, a, _, _, o in spec["layers"]]))
         json.dump(amb, open(af, "w", encoding="utf8", newline="\n"), indent=1, ensure_ascii=False)
     order = {c: i for i, c in enumerate(CUES)}; rows.sort(key=lambda r: (order.get(r["id"], 999), r["variant"])); checks.sort(key=lambda c: c["file"])
     json.dump(rows, open(mf, "w", encoding="utf8", newline="\n"), indent=1, ensure_ascii=False); json.dump(checks, open(cf, "w", encoding="utf8", newline="\n"), indent=1)

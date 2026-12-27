@@ -77,7 +77,9 @@
   },
   "ambienceGainDb": {
    "amb_room_city_loop": 0.0,
-   "amb_machine_hum_loop": -4.0
+   "amb_machine_hum_loop": -4.0,
+   "amb_rack_hum_loop": -4.0,
+   "amb_aircon_loop": -3.0
   },
   "uiDuringPause": "normal",
   "sfxDuringPause": "normal"
@@ -125,7 +127,54 @@
     "smoothMs": 800
    },
    "samples": 576000
+  },
+  "amb_rack_hum_loop": {
+   "bus": "ambience",
+   "fadeInMs": 2500,
+   "fadeOutMs": 1800,
+   "when": "a server of a rack runs (not in the Build / Gallery studios)",
+   "servers": {
+    "_doc": "One server gives gainDbAt0..1 by its fan speed x (0..1; restFan when its controller does not say), and each doubling of their number doublingDb more. nearM: at this distance (m) nothing is lost; each doubling of it loses farDb, down to farthestDb. Two racks add as power. Never over maxDb.",
+    "gainDbAt0": -11.0,
+    "gainDbAt1": -4.0,
+    "restFan": 0.35,
+    "doublingDb": 1.5,
+    "nearM": 1.0,
+    "farDb": -3.5,
+    "farthestDb": -8.0,
+    "maxDb": 0.0,
+    "rateAt0": 0.93,
+    "rateAt1": 1.15,
+    "smoothMs": 1200
+   },
+   "samples": 768000
+  },
+  "amb_aircon_loop": {
+   "bus": "ambience",
+   "fadeInMs": 3000,
+   "fadeOutMs": 2500,
+   "when": "the air conditioner has power (not in the studios)",
+   "cooling": {
+    "_doc": "x = the heat it moves over the most it can (0..1); the distance as in amb_rack_hum_loop",
+    "gainDbAt0": -6.0,
+    "gainDbAt1": 0.0,
+    "nearM": 1.5,
+    "farDb": -3.0,
+    "farthestDb": -5.0,
+    "rateAt0": 0.96,
+    "rateAt1": 1.04,
+    "smoothMs": 2000
+   },
+   "samples": 432000
   }
+ },
+ "batteryBeep": {
+  "_doc": "The battery supply of a rack on its cells: seconds of real time between its beeps (none while the clock stands). `firstCount` beeps firstS apart, then one each restS; under lowCharge (0..1) one each lowS.",
+  "firstS": 12,
+  "firstCount": 4,
+  "restS": 60,
+  "lowS": 8,
+  "lowCharge": 0.15
  },
  "levelUp": {
   "_doc": "Level-up stinger (level_up__<new key>). quantise: beat = plays on the music clock's next beat (owner choice, ticket #55; SPEC bar line superseded); no music clock: at once. Reached levels in one tick: one stinger.",
@@ -171,7 +220,9 @@
   "sfx.stinger": -18.0,
   "ambienceIntegrated": {
    "amb_room_city_loop": -40.0,
-   "amb_machine_hum_loop": -38.0
+   "amb_machine_hum_loop": -38.0,
+   "amb_rack_hum_loop": -36.0,
+   "amb_aircon_loop": -41.0
   }
  },
  "logRules": [
@@ -212,7 +263,12 @@
   },
   {
    "kind": "power",
-   "match": "reconnected|at its breaker",
+   "match": "at its breaker",
+   "cue": null
+  },
+  {
+   "kind": "power",
+   "match": "reconnected",
    "cue": "wall_on"
   },
   {
@@ -1205,6 +1261,349 @@
    "trigger": "a cable runs out of its hole or back into it (contacts.ts)",
    "minIntervalMs": 120,
    "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "rail_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/rail_out__1.ogg",
+    "audio/sfx/rail_out__2.ogg",
+    "audio/sfx/rail_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): it runs out on its rails",
+   "minIntervalMs": 250,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "rail_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/rail_in__1.ogg",
+    "audio/sfx/rail_in__2.ogg",
+    "audio/sfx/rail_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): it runs back in on its rails",
+   "minIntervalMs": 250,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "rail_latch",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/rail_latch__1.ogg",
+    "audio/sfx/rail_latch__2.ogg",
+    "audio/sfx/rail_latch__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): its rails lock at the end of their way, or are let go of there",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "server_home",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/server_home__1.ogg",
+    "audio/sfx/server_home__2.ogg",
+    "audio/sfx/server_home__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): its ears meet the posts and its latches snap",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "lid_off",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/lid_off__1.ogg",
+    "audio/sfx/lid_off__2.ogg",
+    "audio/sfx/lid_off__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): its lid comes up off its hooks",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "lid_on",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/lid_on__1.ogg",
+    "audio/sfx/lid_on__2.ogg",
+    "audio/sfx/lid_on__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): its lid lies down on its hooks",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "shroud_off",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/shroud_off__1.ogg",
+    "audio/sfx/shroud_off__2.ogg",
+    "audio/sfx/shroud_off__3.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide comes up",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "shroud_on",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/shroud_on__1.ogg",
+    "audio/sfx/shroud_on__2.ogg",
+    "audio/sfx/shroud_on__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide goes down over the heatsinks",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "caddy_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/caddy_out__1.ogg",
+    "audio/sfx/caddy_out__2.ogg",
+    "audio/sfx/caddy_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): the lever of a drive's caddy draws it off its plug, and it slides out of the bay",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "caddy_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/caddy_in__1.ogg",
+    "audio/sfx/caddy_in__2.ogg",
+    "audio/sfx/caddy_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): a drive's caddy reaches its plug at the back of the bay",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "supply_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/supply_out__1.ogg",
+    "audio/sfx/supply_out__2.ogg",
+    "audio/sfx/supply_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply leaves its plug and slides out",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "supply_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/supply_in__1.ogg",
+    "audio/sfx/supply_in__2.ogg",
+    "audio/sfx/supply_in__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply is home on its plug, its latch over it",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "fan_out",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/fan_out__1.ogg",
+    "audio/sfx/fan_out__2.ogg",
+    "audio/sfx/fan_out__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan is pulled up off its plug",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "fan_in",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/fan_in__1.ogg",
+    "audio/sfx/fan_in__2.ogg",
+    "audio/sfx/fan_in__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan goes down into the fan wall and onto its plug",
+   "minIntervalMs": 60,
+   "maxVoices": 2,
+   "collapseMs": 0
+  },
+  {
+   "id": "rack_roll",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/rack_roll__1.ogg",
+    "audio/sfx/rack_roll__2.ogg",
+    "audio/sfx/rack_roll__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the half rack rolls on its castors, out from under the desk or back (rackroll.ts)",
+   "minIntervalMs": 400,
+   "maxVoices": 1,
+   "collapseMs": 0
+  },
+  {
+   "id": "rack_stop",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 1,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/rack_stop__1.ogg",
+    "audio/sfx/rack_stop__2.ogg",
+    "audio/sfx/rack_stop__3.ogg"
+   ],
+   "fileLevel": "sfx.minor",
+   "trigger": "the half rack comes to stand (rackroll.ts)",
+   "minIntervalMs": 200,
+   "maxVoices": 1,
+   "collapseMs": 0
+  },
+  {
+   "id": "breaker_trip",
+   "bus": "sfx",
+   "duckClass": "standard",
+   "priority": 4,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/breaker_trip__1.ogg",
+    "audio/sfx/breaker_trip__2.ogg",
+    "audio/sfx/breaker_trip__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a breaker of the room lets go, or the player switches it off (state rule: site.power.circuits closed -> open)",
+   "minIntervalMs": 300,
+   "maxVoices": 1,
+   "collapseMs": 0
+  },
+  {
+   "id": "breaker_set",
+   "bus": "sfx",
+   "duckClass": "standard",
+   "priority": 3,
+   "pitched": false,
+   "transpose": "fixed",
+   "files": [
+    "audio/sfx/breaker_set__1.ogg",
+    "audio/sfx/breaker_set__2.ogg",
+    "audio/sfx/breaker_set__3.ogg"
+   ],
+   "fileLevel": "sfx.standard",
+   "trigger": "a breaker of the room is switched on: its lever goes up (state rule: site.power.circuits open -> closed)",
+   "minIntervalMs": 300,
+   "maxVoices": 1,
+   "collapseMs": 0
+  },
+  {
+   "id": "battery_beep",
+   "bus": "sfx",
+   "duckClass": null,
+   "priority": 2,
+   "pitched": true,
+   "transpose": "nearestRootRate",
+   "files": [
+    "audio/sfx/battery_beep__B.ogg",
+    "audio/sfx/battery_beep__D.ogg",
+    "audio/sfx/battery_beep__F.ogg",
+    "audio/sfx/battery_beep__Gs.ogg"
+   ],
+   "fileLevel": "sfx.soft",
+   "trigger": "a battery supply of a rack carries its load on its cells (ambience of the racks: seldom, and more often when they are nearly empty)",
+   "minIntervalMs": 1500,
+   "maxVoices": 1,
    "collapseMs": 0
   },
   {

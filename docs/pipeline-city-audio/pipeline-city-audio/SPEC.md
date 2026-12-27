@@ -48,7 +48,8 @@ Music decisions (merge of the music lane, 2026-11-21):
 | 5 | `install` | `/removed|came off/` | `uninstall` |
 | 6 | `install` | `/installed|placed next to/` | `install` |
 | 7 | `cable` | (any) | — (§3.4: the plug is heard as it moves) |
-| 8 | `power` | `/reconnected|at its breaker/` | `wall_on` |
+| 8 | `power` | `/at its breaker/` | — (§3.2: the breaker is heard as it moves) |
+| 8a | `power` | `/reconnected/` | `wall_on` |
 | 8b | `power` | `/is warm|battery supply/` | `ui_notify` |
 | 9 | `power` | `/powered on/` | `power_on` |
 | 10 | `power` | `/powered off/` | `power_off` |
@@ -91,6 +92,7 @@ Text sources (grep `this.note(` in the repo): `parts.ts` (install, cable, fault)
 | Error | `phase` → `"error"` with no `fault` note in the same snapshot | `fault_hard` |
 | PSU trip | `power.tripped` false → true with no `fault` note in the same snapshot | `fault_hard` |
 | Key out | `plugged` non-null → null (or `keyActivity` `"done"` → `"none"`) with no `key` note | `key_eject` |
+| Breaker | `site.power.circuits[i].closed` true → false / false → true, for a circuit that is owned in both | `breaker_trip` (with the fault tone of the note, when it tripped) / `breaker_set` |
 | Pause | `speed` signal → 0 (`togglePause`, HUD, Paused menu, `popupPause`, `crash`) | `pause` |
 | Resume | `speed` 0 → non-zero | `resume` |
 | Speed | non-zero → higher / lower non-zero (`SPEEDS`, Build `RUN_SPEEDS`) | `speed_up` / `speed_down` |
@@ -149,6 +151,25 @@ Files are under `assets/` (repo: `public/audio/`). Pitched cues ship 4 files (`_
 | `plug_mains_out` | the power cord is pulled out; the ends of a loop's hoses come off their fittings | `sfx/plug_mains_out__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.22–0.35 | -6.1 | — | 45/3/0 |
 | `plug_drop` | a plug that was let go comes to lie (contacts.ts) | `sfx/plug_drop__{1..4}.ogg` | fixed | sfx | sfx.soft (-31.0) | 0.15–0.22 | -6.2 | — | 80/2/0 |
 | `cable_run` | a cable runs out of its hole or back into it (contacts.ts) | `sfx/cable_run__{1..3}.ogg` | fixed | sfx | sfx.soft (-31.0) | 0.76–0.80 | -13.3 | — | 120/2/0 |
+| `rail_out` | a server runs out on its rails (rack/touches.ts) | `sfx/rail_out__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 1.34–1.39 | -13.1 | — | 250/2/0 |
+| `rail_in` | a server runs back in on its rails | `sfx/rail_in__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 1.32–1.33 | -14.4 | — | 250/2/0 |
+| `rail_latch` | the rails lock at the end of their way, or are let go of there | `sfx/rail_latch__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.25–0.30 | -7.6 | — | 60/2/0 |
+| `server_home` | the ears of a server meet the posts and its latches snap | `sfx/server_home__{1..3}.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.28–0.34 | -9.5 | — | 60/2/0 |
+| `lid_off` | the lid of a server comes up off its hooks | `sfx/lid_off__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.51–0.54 | -8.9 | — | 60/2/0 |
+| `lid_on` | the lid of a server lies down on its hooks | `sfx/lid_on__{1..3}.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.34–0.45 | -7.7 | — | 60/2/0 |
+| `shroud_off` | the plastic air guide of a server comes up | `sfx/shroud_off__{1..3}.ogg` | fixed | sfx | sfx.soft (-31.0) | 0.25–0.38 | -6.9 | — | 60/2/0 |
+| `shroud_on` | the plastic air guide goes down over the heatsinks | `sfx/shroud_on__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.31–0.37 | -6.0 | — | 60/2/0 |
+| `caddy_out` | the lever of a drive's caddy draws it off its plug, and it slides out | `sfx/caddy_out__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.41–0.51 | -6.0 | — | 60/2/0 |
+| `caddy_in` | a drive's caddy reaches its plug at the back of the bay | `sfx/caddy_in__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.20–0.44 | -6.1 | — | 60/2/0 |
+| `supply_out` | a hot-swap supply leaves its plug and slides out | `sfx/supply_out__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.40–0.53 | -11.2 | — | 60/2/0 |
+| `supply_in` | a hot-swap supply is home on its plug | `sfx/supply_in__{1..3}.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.29–0.30 | -7.6 | — | 60/2/0 |
+| `fan_out` | a hot-swap fan is pulled up off its plug | `sfx/fan_out__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.20–0.30 | -5.9 | — | 60/2/0 |
+| `fan_in` | a hot-swap fan goes down onto its plug | `sfx/fan_in__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.24–0.26 | -6.0 | — | 60/2/0 |
+| `rack_roll` | the half rack rolls on its castors (rackroll.ts) | `sfx/rack_roll__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 2.00–2.05 | -13.3 | — | 400/1/0 |
+| `rack_stop` | the half rack comes to stand (rackroll.ts) | `sfx/rack_stop__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.27–0.39 | -11.4 | — | 200/1/0 |
+| `breaker_trip` | a breaker of the room opens (state rule) | `sfx/breaker_trip__{1..3}.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.18–0.22 | -6.0 | standard | 300/1/0 |
+| `breaker_set` | a breaker of the room is switched on (state rule) | `sfx/breaker_set__{1..3}.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.30–0.34 | -6.6 | standard | 300/1/0 |
+| `battery_beep` | a battery supply of a rack carries its load on its cells (§5) | `sfx/battery_beep__{F,Gs,B,D}.ogg` | nearestRootRate | sfx | sfx.soft (-31.0) | 0.70–0.73 | -23.9 | — | 1500/1/0 |
 | `key_plug` | a client's key is home in the USB port (contacts.ts) | `sfx/key_plug__{1..4}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.16–0.33 | -6.0 | — | 80/2/0 |
 | `key_eject` | a key leaves the port: KeyStage 'done' / keyActivity 'done' -> 'none', or the player pulls it (state rule) | `sfx/key_eject__{1..3}.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.15–0.20 | -6.2 | — | 80/2/0 |
 | `key_take` | a hand takes a key off the heap (contacts.ts) | `sfx/key_take__{1..3}.ogg` | fixed | sfx | sfx.soft (-31.0) | 0.13–0.19 | -7.5 | — | 80/1/0 |
@@ -220,6 +241,8 @@ The log says that a part is installed at once; on the screen it lands about a se
 | key `take`, `lie`, `in` | a hand takes a key; it lies on the desk; it is home in the port | `key_take`, `key_lie`, `key_plug` |
 | letter `open`, `shut` | the flap of a client's letter turns | `letter_open`, `letter_shut` |
 | button `press` | the case's power button goes in (also when the machine cannot start) | `button_press` |
+| server `<step>.<mark>` | a movement of a server passes a mark: a latch, a lever or a screw; it leaves its seat; it lands (`rack/touches.ts` holds the marks) | the cues `rail_*`, `server_home`, `lid_*`, `shroud_*`, `caddy_*`, `supply_*`, `fan_*`, and those of a PC for its latches, screws, memory, cards and processors |
+| rack `roll`, `stand` | the half rack starts to roll; it comes to stand | `rack_roll`, `rack_stop` |
 
 ## 4. UI sounds by screen (the AD menu handoff, `/workspace/menu-review/handoff/pipeline-city-menu-ui`)
 ### 4.1 Components (AD SPEC §4, §8, §10)
@@ -269,8 +292,12 @@ Combination rule: when one action fires two cues (a click that opens a screen), 
 |---|---|---|---|---|---|
 | Room and city | `ambience/amb_room_city_loop.ogg` | 24.000 s (1 152 000 samples) | −40 LUFS integrated | room scene visible: main menu, game (not the Build / Gallery studios) | fade in 2 s, out 1.5 s; unchanged by pause |
 | Machine hum | `ambience/amb_machine_hum_loop.ogg` | 12.000 s (576 000 samples) | −38 LUFS integrated | `snapshot.powered` (and the Build studio machine when powered) | fade in 1.2 s, out 0.9 s; follows fan speed: gain −6 → 0 dB and playbackRate 0.92 → 1.12 for mean `DeviceSnap.fan` 0 → 1 (smoothed 800 ms); −4 dB while paused |
+| Servers' fans | `ambience/amb_rack_hum_loop.ogg` | 16.000 s (768 000 samples) | −36 LUFS integrated | a server of a rack runs (not in the studios) | fade in 2.5 s, out 1.8 s; one server −11 → −4 dB and rate 0.93 → 1.15 by its fan speed, +1.5 dB for each doubling of their number, −3.5 dB for each doubling of the distance over 1 m (−8 dB at most), never over 0 dB; −4 dB while paused |
+| Air conditioner | `ambience/amb_aircon_loop.ogg` | 9.000 s (432 000 samples) | −41 LUFS integrated | the air conditioner has power (not in the studios) | fade in 3 s, out 2.5 s; −6 → 0 dB by the heat it moves; −3 dB for each doubling of the distance over 1.5 m (−5 dB at most); −3 dB while paused |
 
-Both are CC0 recordings (LICENSES.md), exactly periodic (the end is cross-faded into what came before the start); loop them with `loop = true`, `loopStart = 0`, `loopEnd = samples / 48000` (IMPLEMENTATION §6). The hum is the air of a desktop computer; it is not transposed.
+A battery supply that carries its load on its cells beeps (`battery_beep`): four times 12 s apart, then once a minute; every 8 s under 15 % of its charge. Real seconds, and none while the clock stands. The numbers: `mix-tokens.json` → `ambience`, `batteryBeep`.
+
+All loops are CC0 recordings (LICENSES.md), exactly periodic (the end is cross-faded into what came before the start); loop them with `loop = true`, `loopStart = 0`, `loopEnd = samples / 48000` (IMPLEMENTATION §6). The hum is the air of a desktop computer; it is not transposed.
 
 ## 6. Music (Afterglow)
 Full rules: `assets/music/music-spec.json` (the engine reads it at runtime as `audio/music/music-spec.json`) and `sources/music/music-spec.md` (the explanation). Code: IMPLEMENTATION §7.
@@ -337,7 +364,7 @@ The music adds quiet in-key notes to the same events (music-spec §7): install p
 | sfx.standard | −23 | a card, a cooler, a board, a case or a steel panel that lands, power on, swap, OS, net, purchase, sell, drop, expire, POST, soft fault, pause, resume, late payout |
 | sfx.key | −20 | job fulfilled, payout, crash, hard fault, new clients |
 | sfx.stinger | −18 | level-up |
-| ambience | −40 / −38 integrated | room / hum |
+| ambience | −40 / −38 / −36 / −41 integrated | room / hum / servers' fans / air conditioner |
 
 ### 7.2 Buses (defaults; sliders multiply)
 `master` 0 dB → `music` −8 dB, `sfx` 0 dB, `ui` −3 dB, `ambience` 0 dB. Resulting relative levels: UI 6–20 dB under gameplay key cues; standard gameplay cues ~+1 dB and key cues ~+4 dB over the music (all layers measured −16.1 to −15.9 LUFS at 0 dB → ~−24 LUFS on the −8 dB bus; pause −18.3, menu −17.2 before the bus); ambience 14–16 dB under the music. Music worst-case true peak at 0 dB is −1.0 dBTP, so the −8 dB bus leaves ~7 dB headroom.

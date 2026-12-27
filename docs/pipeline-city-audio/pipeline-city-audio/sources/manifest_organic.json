@@ -4727,5 +4727,2109 @@
   "max_m": -32.0,
   "tp": -7.98,
   "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_out__1.ogg",
+  "seconds": 1.338,
+  "id": "rail_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): it runs out on its rails",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.42,
+     1.42
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     1.7,
+     3.05
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -15.85,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_out__2.ogg",
+  "seconds": 1.389,
+  "id": "rail_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): it runs out on its rails",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     1.0,
+     2.14
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     8.6,
+     9.4
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -16.98,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_out__3.ogg",
+  "seconds": 1.351,
+  "id": "rail_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): it runs out on its rails",
+  "source": [
+   {
+    "clip": 184312,
+    "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+    "seconds": [
+     0.2,
+     1.15
+    ]
+   },
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.55,
+     1.5
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -13.09,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_in__1.ogg",
+  "seconds": 1.334,
+  "id": "rail_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): it runs back in on its rails",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.8,
+     1.86
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     14.45,
+     15.1
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -16.39,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_in__2.ogg",
+  "seconds": 1.323,
+  "id": "rail_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): it runs back in on its rails",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.5,
+     1.5
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     2.3,
+     3.15
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -16.3,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_in__3.ogg",
+  "seconds": 1.334,
+  "id": "rail_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): it runs back in on its rails",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     1.15,
+     2.18
+    ]
+   },
+   {
+    "clip": 184312,
+    "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+    "seconds": [
+     0.45,
+     1.3
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -13.96,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_latch__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_latch__1.ogg",
+  "seconds": 0.25,
+  "id": "rail_latch",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its rails lock at the end of their way, or are let go of there",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     3.72,
+     3.95
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -11.33,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_latch__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_latch__2.ogg",
+  "seconds": 0.263,
+  "id": "rail_latch",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its rails lock at the end of their way, or are let go of there",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     6.37,
+     6.6
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -8.72,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rail_latch__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rail_latch__3.ogg",
+  "seconds": 0.299,
+  "id": "rail_latch",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its rails lock at the end of their way, or are let go of there",
+  "source": [
+   {
+    "clip": 56246,
+    "title": "Latch 04.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56246/",
+    "seconds": [
+     0.0,
+     0.27
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.49,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/server_home__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/server_home__1.ogg",
+  "seconds": 0.336,
+  "id": "server_home",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its ears meet the posts and its latches snap",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     3.885,
+     4.25
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     6.37,
+     6.58
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.36,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/server_home__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/server_home__2.ogg",
+  "seconds": 0.316,
+  "id": "server_home",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its ears meet the posts and its latches snap",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     18.19,
+     18.52
+    ]
+   },
+   {
+    "clip": 56246,
+    "title": "Latch 04.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56246/",
+    "seconds": [
+     0.0,
+     0.27
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.59,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/server_home__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/server_home__3.ogg",
+  "seconds": 0.28,
+  "id": "server_home",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its ears meet the posts and its latches snap",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     24.92,
+     25.2
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     3.74,
+     3.94
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -10.91,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lid_off__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lid_off__1.ogg",
+  "seconds": 0.533,
+  "id": "lid_off",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its lid comes up off its hooks",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     3.19,
+     3.74
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -8.94,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lid_off__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lid_off__2.ogg",
+  "seconds": 0.544,
+  "id": "lid_off",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its lid comes up off its hooks",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     9.42,
+     9.98
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.65,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lid_off__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lid_off__3.ogg",
+  "seconds": 0.512,
+  "id": "lid_off",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its lid comes up off its hooks",
+  "source": [
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     16.0,
+     16.56
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -10.53,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lid_on__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lid_on__1.ogg",
+  "seconds": 0.436,
+  "id": "lid_on",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its lid lies down on its hooks",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     6.27,
+     6.72
+    ]
+   },
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.0,
+     0.16
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -10.67,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lid_on__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lid_on__2.ogg",
+  "seconds": 0.446,
+  "id": "lid_on",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its lid lies down on its hooks",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     23.36,
+     23.8
+    ]
+   },
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.17,
+     0.4
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -9.71,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/lid_on__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/lid_on__3.ogg",
+  "seconds": 0.339,
+  "id": "lid_on",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): its lid lies down on its hooks",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     1.36,
+     1.68
+    ]
+   },
+   {
+    "clip": 59810,
+    "title": "elevator lit.",
+    "author": "Runey",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Runey/sounds/59810/",
+    "seconds": [
+     0.0,
+     0.16
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -7.42,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/shroud_off__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/shroud_off__1.ogg",
+  "seconds": 0.38,
+  "id": "shroud_off",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide comes up",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     0.085,
+     0.42
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -12.44,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/shroud_off__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/shroud_off__2.ogg",
+  "seconds": 0.317,
+  "id": "shroud_off",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide comes up",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     3.455,
+     3.76
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -11.62,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/shroud_off__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/shroud_off__3.ogg",
+  "seconds": 0.25,
+  "id": "shroud_off",
+  "family": "recorded",
+  "level": "sfx.soft",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide comes up",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     1.31,
+     1.5
+    ]
+   },
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     0.198,
+     0.4
+    ]
+   }
+  ],
+  "target": -31.0,
+  "max_m": -31.0,
+  "tp": -6.73,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/shroud_on__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/shroud_on__1.ogg",
+  "seconds": 0.366,
+  "id": "shroud_on",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide goes down over the heatsinks",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     2.445,
+     2.82
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.44,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/shroud_on__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/shroud_on__2.ogg",
+  "seconds": 0.32,
+  "id": "shroud_on",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide goes down over the heatsinks",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     4.645,
+     4.98
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.16,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/shroud_on__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/shroud_on__3.ogg",
+  "seconds": 0.313,
+  "id": "shroud_on",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the plastic air guide goes down over the heatsinks",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     2.445,
+     2.7
+    ]
+   },
+   {
+    "clip": 504146,
+    "title": "Opening And Closing DVD Case 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+    "seconds": [
+     2.6,
+     2.8
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.03,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/caddy_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/caddy_out__1.ogg",
+  "seconds": 0.481,
+  "id": "caddy_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the lever of a drive's caddy draws it off its plug, and it slides out of the bay",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     13.485,
+     13.6
+    ]
+   },
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     7.6,
+     8.05
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -10.11,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/caddy_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/caddy_out__2.ogg",
+  "seconds": 0.406,
+  "id": "caddy_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the lever of a drive's caddy draws it off its plug, and it slides out of the bay",
+  "source": [
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     10.075,
+     10.19
+    ]
+   },
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     24.49,
+     24.86
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -27.09,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/caddy_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/caddy_out__3.ogg",
+  "seconds": 0.512,
+  "id": "caddy_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): the lever of a drive's caddy draws it off its plug, and it slides out of the bay",
+  "source": [
+   {
+    "clip": 56246,
+    "title": "Latch 04.",
+    "author": "Q.K.",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Q.K./sounds/56246/",
+    "seconds": [
+     0.0,
+     0.1
+    ]
+   },
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     25.05,
+     25.52
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.93,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/caddy_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/caddy_in__1.ogg",
+  "seconds": 0.348,
+  "id": "caddy_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a drive's caddy reaches its plug at the back of the bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     23.66,
+     24.02
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     11.395,
+     11.52
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.28,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/caddy_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/caddy_in__2.ogg",
+  "seconds": 0.202,
+  "id": "caddy_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a drive's caddy reaches its plug at the back of the bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     21.52,
+     21.78
+    ]
+   },
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     3.59,
+     3.74
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.38,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/caddy_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/caddy_in__3.ogg",
+  "seconds": 0.437,
+  "id": "caddy_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a drive's caddy reaches its plug at the back of the bay",
+  "source": [
+   {
+    "clip": 511653,
+    "title": "asus dvd drive open & close.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511653/",
+    "seconds": [
+     14.045,
+     14.5
+    ]
+   },
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     5.35,
+     5.48
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -7.61,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/supply_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/supply_out__1.ogg",
+  "seconds": 0.525,
+  "id": "supply_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply leaves its plug and slides out",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     7.22,
+     7.4
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     5.16,
+     5.68
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -13.22,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/supply_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/supply_out__2.ogg",
+  "seconds": 0.423,
+  "id": "supply_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply leaves its plug and slides out",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     22.515,
+     22.72
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     7.145,
+     7.56
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -12.9,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/supply_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/supply_out__3.ogg",
+  "seconds": 0.395,
+  "id": "supply_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply leaves its plug and slides out",
+  "source": [
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     3.78,
+     3.98
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     17.05,
+     17.44
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -11.05,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/supply_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/supply_in__1.ogg",
+  "seconds": 0.292,
+  "id": "supply_in",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply is home on its plug, its latch over it",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     14.35,
+     14.66
+    ]
+   },
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     11.45,
+     11.7
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -8.76,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/supply_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/supply_in__2.ogg",
+  "seconds": 0.288,
+  "id": "supply_in",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply is home on its plug, its latch over it",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     16.425,
+     16.74
+    ]
+   },
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     15.075,
+     15.34
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -7.57,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/supply_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/supply_in__3.ogg",
+  "seconds": 0.299,
+  "id": "supply_in",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap supply is home on its plug, its latch over it",
+  "source": [
+   {
+    "clip": 123625,
+    "title": "Desktop hits.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123625/",
+    "seconds": [
+     21.405,
+     21.72
+    ]
+   },
+   {
+    "clip": 563995,
+    "title": "Xbox 360 Connecting Power Cable.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+    "seconds": [
+     19.71,
+     20.0
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -10.35,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/fan_out__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/fan_out__1.ogg",
+  "seconds": 0.297,
+  "id": "fan_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan is pulled up off its plug",
+  "source": [
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     1.2,
+     1.31
+    ]
+   },
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     0.085,
+     0.36
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.67,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/fan_out__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/fan_out__2.ogg",
+  "seconds": 0.2,
+  "id": "fan_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan is pulled up off its plug",
+  "source": [
+   {
+    "clip": 155544,
+    "title": "USB Slide Out 2.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+    "seconds": [
+     0.155,
+     0.32
+    ]
+   },
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     1.31,
+     1.48
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -29.77,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/fan_out__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/fan_out__3.ogg",
+  "seconds": 0.278,
+  "id": "fan_out",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan is pulled up off its plug",
+  "source": [
+   {
+    "clip": 159342,
+    "title": "Putting & pulling cartridges from Famicom.",
+    "author": "Huminaatio",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+    "seconds": [
+     6.78,
+     6.9
+    ]
+   },
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     3.455,
+     3.72
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.9,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/fan_in__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/fan_in__1.ogg",
+  "seconds": 0.255,
+  "id": "fan_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan goes down into the fan wall and onto its plug",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     2.445,
+     2.72
+    ]
+   },
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     0.585,
+     0.72
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.13,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/fan_in__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/fan_in__2.ogg",
+  "seconds": 0.24,
+  "id": "fan_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan goes down into the fan wall and onto its plug",
+  "source": [
+   {
+    "clip": 123011,
+    "title": "pickupplasticobject.",
+    "author": "j1987",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/j1987/sounds/123011/",
+    "seconds": [
+     4.645,
+     4.9
+    ]
+   },
+   {
+    "clip": 551315,
+    "title": "USB insert.",
+    "author": "Firecat_the_potato_YT",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+    "seconds": [
+     1.385,
+     1.52
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -6.68,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/fan_in__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/fan_in__3.ogg",
+  "seconds": 0.249,
+  "id": "fan_in",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a movement of a server in its rack (rack/touches.ts): a hot-swap fan goes down into the fan wall and onto its plug",
+  "source": [
+   {
+    "clip": 552444,
+    "title": "Small Hard Lay Down Wood Table 06.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/552444/",
+    "seconds": [
+     0.312,
+     0.58
+    ]
+   },
+   {
+    "clip": 155545,
+    "title": "USB Slide Out.",
+    "author": "BigKahuna360",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+    "seconds": [
+     0.105,
+     0.24
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -9.13,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rack_roll__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rack_roll__1.ogg",
+  "seconds": 2.026,
+  "id": "rack_roll",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the half rack rolls on its castors, out from under the desk or back (rackroll.ts)",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.45,
+     1.65
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     1.7,
+     3.55
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -13.33,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rack_roll__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rack_roll__2.ogg",
+  "seconds": 2.052,
+  "id": "rack_roll",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the half rack rolls on its castors, out from under the desk or back (rackroll.ts)",
+  "source": [
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.95,
+     2.15
+    ]
+   },
+   {
+    "clip": 123627,
+    "title": "Desktop lifts + slam 2.",
+    "author": "LampEight",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/LampEight/sounds/123627/",
+    "seconds": [
+     8.45,
+     10.35
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -15.65,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rack_roll__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rack_roll__3.ogg",
+  "seconds": 1.998,
+  "id": "rack_roll",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the half rack rolls on its castors, out from under the desk or back (rackroll.ts)",
+  "source": [
+   {
+    "clip": 184312,
+    "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+    "seconds": [
+     0.2,
+     1.35
+    ]
+   },
+   {
+    "clip": 184309,
+    "title": "Vacuum Chord Being Wound in.",
+    "author": "swiftoid",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+    "seconds": [
+     0.6,
+     1.8
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -15.38,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rack_stop__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rack_stop__1.ogg",
+  "seconds": 0.343,
+  "id": "rack_stop",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "the half rack comes to stand (rackroll.ts)",
+  "source": [
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.43,
+     0.8
+    ]
+   },
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     2.1,
+     2.22
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -16.09,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rack_stop__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rack_stop__2.ogg",
+  "seconds": 0.271,
+  "id": "rack_stop",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "the half rack comes to stand (rackroll.ts)",
+  "source": [
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.17,
+     0.42
+    ]
+   },
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     5.35,
+     5.48
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -11.23,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/rack_stop__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/rack_stop__3.ogg",
+  "seconds": 0.388,
+  "id": "rack_stop",
+  "family": "recorded",
+  "level": "sfx.minor",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "the half rack comes to stand (rackroll.ts)",
+  "source": [
+   {
+    "clip": 551578,
+    "title": "Thick Hard Lay Down Wood Table 15.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+    "seconds": [
+     0.43,
+     0.8
+    ]
+   },
+   {
+    "clip": 511657,
+    "title": "moving tiny metallic box.",
+    "author": "lartti",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/lartti/sounds/511657/",
+    "seconds": [
+     3.59,
+     3.72
+    ]
+   }
+  ],
+  "target": -26.0,
+  "max_m": -26.0,
+  "tp": -16.51,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/breaker_trip__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/breaker_trip__1.ogg",
+  "seconds": 0.178,
+  "id": "breaker_trip",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a breaker of the room lets go, or the player switches it off (state rule: site.power.circuits closed -> open)",
+  "source": [
+   {
+    "clip": 577508,
+    "title": "USBSounds.",
+    "author": "superA20102",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/superA20102/sounds/577508/",
+    "seconds": [
+     4.95,
+     5.09
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     10.535,
+     10.72
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -27.31,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/breaker_trip__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/breaker_trip__2.ogg",
+  "seconds": 0.179,
+  "id": "breaker_trip",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a breaker of the room lets go, or the player switches it off (state rule: site.power.circuits closed -> open)",
+  "source": [
+   {
+    "clip": 577508,
+    "title": "USBSounds.",
+    "author": "superA20102",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/superA20102/sounds/577508/",
+    "seconds": [
+     10.315,
+     10.46
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     13.485,
+     13.62
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -26.77,
+  "tp": -6.0,
+  "tp_capped": true
+ },
+ {
+  "file": "assets/sfx/breaker_trip__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/breaker_trip__3.ogg",
+  "seconds": 0.224,
+  "id": "breaker_trip",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a breaker of the room lets go, or the player switches it off (state rule: site.power.circuits closed -> open)",
+  "source": [
+   {
+    "clip": 577508,
+    "title": "USBSounds.",
+    "author": "superA20102",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/superA20102/sounds/577508/",
+    "seconds": [
+     11.655,
+     11.8
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     3.78,
+     3.96
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -6.91,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/breaker_set__1.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/breaker_set__1.ogg",
+  "seconds": 0.335,
+  "id": "breaker_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 1,
+  "trigger": "a breaker of the room is switched on: its lever goes up (state rule: site.power.circuits open -> closed)",
+  "source": [
+   {
+    "clip": 477512,
+    "title": "Amplifier Snap Button 1 2.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+    "seconds": [
+     0.0,
+     0.36
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     14.6,
+     14.8
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -7.27,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/breaker_set__2.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/breaker_set__2.ogg",
+  "seconds": 0.345,
+  "id": "breaker_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 2,
+  "trigger": "a breaker of the room is switched on: its lever goes up (state rule: site.power.circuits open -> closed)",
+  "source": [
+   {
+    "clip": 477511,
+    "title": "Amplifier Snap Button 1 3.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477511/",
+    "seconds": [
+     0.0,
+     0.34
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     11.395,
+     11.58
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.0,
+  "tp": -6.31,
+  "tp_capped": false
+ },
+ {
+  "file": "assets/sfx/breaker_set__3.ogg",
+  "master": null,
+  "repo_path": "public/audio/sfx/breaker_set__3.ogg",
+  "seconds": 0.3,
+  "id": "breaker_set",
+  "family": "recorded",
+  "level": "sfx.standard",
+  "pitched": false,
+  "root": null,
+  "variant": 3,
+  "trigger": "a breaker of the room is switched on: its lever goes up (state rule: site.power.circuits open -> closed)",
+  "source": [
+   {
+    "clip": 477684,
+    "title": "Sony Vintage Casette Player Button Snap 1 1.",
+    "author": "Joao_Janz",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/Joao_Janz/sounds/477684/",
+    "seconds": [
+     0.0,
+     0.32
+    ]
+   },
+   {
+    "clip": 118610,
+    "title": "opening and closing latches.",
+    "author": "krb21",
+    "licence": "CC0-1.0",
+    "page": "https://freesound.org/people/krb21/sounds/118610/",
+    "seconds": [
+     6.4,
+     6.6
+    ]
+   }
+  ],
+  "target": -23.0,
+  "max_m": -23.36,
+  "tp": -6.0,
+  "tp_capped": true
  }
 ]
