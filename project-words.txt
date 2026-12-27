@@ -272,6 +272,7 @@ completability
 consolas
 constexpr
 contractui
+copymaterial
 cordmats
 coreplan
 corering
@@ -1671,6 +1672,7 @@ boardplan
 boardparts
 cardonriser
 rackprograms
+racklens
 racklife
 CPLD
 gearplan
@@ -1678,6 +1680,8 @@ gearstate
 rackleads
 rackroll
 rackpower
+rackseen
+rackwork
 aircon
 RDIMM
 MRDIMM
@@ -1701,6 +1705,7 @@ testbends
 chipdies
 cpudie
 serverdies
+serverparts
 memlight
 kwake
 kwidle
@@ -1720,6 +1725,11 @@ heldserver
 rackseen
 serversights
 serverdrag
-rackears
 serverfit
+rackears
 tierwear
+kwake
+kwidle
+menustills
+menuview
+roomshade

@@ -60,11 +60,11 @@ interface PowerRing {
 
 /**
  * A node that is a place, not a line: a flat plate of light lying where the thing is (the regulators and the fan hub on the board, the wall socket). Its colour is its
- * role (a hub is cyan, a source white), its brightness what passes through it.
+ * role (a hub is cyan, a source white), its brightness what passes through it. `heat`: its colour is a temperature (a server's front and rear, `rack/lens/`).
  */
 export interface PowerNode {
   id: string;
-  role: powerscale.Role;
+  role: powerscale.Role | 'heat';
   /** Its centre and its half-extents along its own x and y (world vectors): the plate lies in the plane they span. */
   at: V3;
   ex: V3;

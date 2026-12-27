@@ -1,5 +1,6 @@
 // The fade of a group (`artlod.ts`): a lid or a shroud fades away to show what is under it.
 import type * as threeTypes from 'three';
+import { copyMaterial } from './copymaterial';
 
 /** An object that is drawn with materials: a mesh, a line, a sprite. */
 type Drawn = threeTypes.Object3D & { material: threeTypes.Material | threeTypes.Material[] };
@@ -62,7 +63,7 @@ export function fadeTree(o: threeTypes.Object3D, a: number): void {
 export function ownMaterials(o: threeTypes.Object3D): void {
   o.traverse((x) => {
     if (isDrawn(x)) {
-      x.material = Array.isArray(x.material) ? x.material.map((c) => c.clone()) : x.material.clone();
+      x.material = Array.isArray(x.material) ? x.material.map(copyMaterial) : copyMaterial(x.material);
     }
   });
 }

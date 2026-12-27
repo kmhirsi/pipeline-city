@@ -8,6 +8,8 @@ export { RackHands } from './rackhands';
 export { RackLife } from './racklife';
 // (the leads' ways in the room, `rackleads.ts`: they need the plugs' models)
 export { roomWays } from '../rack/gear/roomways';
+export { switchState } from '../rack/gear/state';
+export { UPLINK, WIRED, portsOf } from '../rack/gearstate';
 export { ROLL_S, farther, rollAt } from '../rack/roll';
 export { offState, runningState } from '../rack/state';
 

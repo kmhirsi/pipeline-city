@@ -144,6 +144,7 @@ const CASES = [
   ['nic-gbe', 0],
   ['nic-10g', 0],
   ['nic-40g', 0],
+  ['nic-server-100g', 0],
   ['nic-gbe', 3],
   ['nic-10g', 3],
   ['nic-40g', 3],
@@ -214,6 +215,8 @@ const near = (a: Item, b: Item, d: number) =>
   a.box.y - d <= b.box.y + b.box.h &&
   b.box.y - d <= a.box.y + a.box.h;
 const bare = (net: string) => /^(?:NC|FID|NPTH) /u.test(net);
+/** A lane of an x16 edge that goes on inside the board, where nothing is drawn. */
+const dives = (net: string) => /^(?:PET|TX)(?:[89]|1\d)[+-]$/u.test(net);
 
 /** The pieces of copper: what touches on a shared layer, each plane's vias and holes through item, and the faces' ground pour. */
 function pieces(items: Item[]): (i: number) => number {
@@ -278,7 +281,8 @@ function assert_wires_the_edge_as_the_CEM_pinout_has_it_at_the_s(): void {
           .map((item) => item.net),
       );
     const lines = ['PERST#', 'WAKE#', 'REFCLK+', 'REFCLK-', 'XO', 'XI', 'SPI_CS#', 'SPI_DO', 'SPI_CLK', 'SPI_DI'];
-    for (let k = 0; k < cu.lanes; k++) {
+    // (the lanes 8 to 15 of an x16 edge go on inside the board)
+    for (let k = 0; k < Math.min(8, cu.lanes); k++) {
       lines.push(`PET${k}+`, `PET${k}-`, `TX${k}+`, `TX${k}-`);
     }
     for (const [j, _] of niccopper.jacksOf(visual, 0).entries()) {
@@ -300,7 +304,7 @@ function assert_wires_the_edge_as_the_CEM_pinout_has_it_at_the_s(): void {
     }
     // every net but the bare ones joins at least two terminals
     for (const net of new Set(items.map((item) => item.net))) {
-      if (bare(net) || (niccopper.PLANES as readonly string[]).includes(net)) {
+      if (bare(net) || dives(net) || (niccopper.PLANES as readonly string[]).includes(net)) {
         continue;
       }
       const t = items.filter((item) => item.net === net && item.term === true);

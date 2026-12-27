@@ -41,14 +41,14 @@ export const COOLER_FROM = JACK_X + JACK.d + 14 - BD_X;
 /** A card's jacks (a card with cages has two), as their slot-side edges, lying. */
 export const jacksOf = (visual: string, y0: number): number[] =>
   (cageForm(visual) ? [0, 1] : [0]).map((k) => y0 + 120 + k * (jackOf(visual).w + 30));
-/** A NIC's link width: x1, x4 or x8 (a GPU's and an AI card's are x16). */
+/** A NIC's link width: x1, x4, x8 or x16 (a GPU's and an AI card's are x16). */
 export const NIC_LANES: Record<string, number> = {
   'nic-gbe': 1,
   'nic-10g': 4,
   'nic-40g': 8,
   'nic-server-10g': 4,
   'nic-server-25g': 8,
-  'nic-server-100g': 8,
+  'nic-server-100g': 16,
 };
 
 /**

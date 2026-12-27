@@ -47,7 +47,7 @@ export class Rack {
   /** The frame and the servers: what the stand-ins are made of. */
   private readonly body = new Group();
   /** All that is no server, with every lead, and where the leads leave to. */
-  private gear: RackGear | null = null;
+  gear: RackGear | null = null;
   private ways: layoutTypes.GearPlan['ways'];
   /** What each server does now; `told`: the gear shows it. */
   private readonly states = new Map<Server, stateTypes.ServerState>();

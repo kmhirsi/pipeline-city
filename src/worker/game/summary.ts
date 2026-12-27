@@ -9,7 +9,7 @@ import { CLIENT_TYPES } from '../../features/business/sim/clientTypes';
 import { tooLongAt } from '../../features/economy/sim/waiting';
 import { siteWarnings } from '../../features/site/sim/siteWarnings';
 import type { Game } from './game';
-import { setWarnings, wearWarning } from './summaryServer';
+import { serverCare, setWarnings, wearWarning } from './summaryServer';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
 /** The window of the rates: a minute of game time (`programRate.ts` uses the same). */
@@ -106,5 +106,6 @@ export function machineSummary(this: Game): MachineSummary {
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
     warnings: warningsOf(this),
     ...rackPlace(this),
+    ...serverCare(this),
   };
 }

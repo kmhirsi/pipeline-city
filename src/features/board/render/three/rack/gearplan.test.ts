@@ -90,9 +90,9 @@ describe('what the gear shows', () => {
       true,
       true,
       true,
-      false,
-      false,
       true,
+      false,
+      false,
       true,
     ]);
     expect(s.strips.a.amps).toBeGreaterThan(2);

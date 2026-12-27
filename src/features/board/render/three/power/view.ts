@@ -6,7 +6,6 @@
 /* oxlint-disable import/max-dependencies -- the lens's view wires every part of the power picture */
 import * as THREE from 'three';
 import type { Snapshot } from '@/worker/protocol';
-import { viewInset } from '@/app/hover';
 import { must } from '@/core/render/must';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
 import { BOARD_Z, CASE_Z } from '@/features/room/render/three/roomplan';
@@ -20,6 +19,7 @@ import { slotRects } from '../slots3d';
 import { PowerFlows } from './flows';
 import { powerLedger } from './ledger';
 import * as net from './net';
+import { BIG, SMALL, cornersOf, shareSeen } from './share';
 
 /**
  * What everything multiplies by under the lens: a near black with a little blue, so that only the power parts (their glow is lifted by the same veil,
@@ -27,27 +27,13 @@ import * as net from './net';
  */
 const VEIL = POWER_VEIL;
 
-/**
- * The words of detail (each part's draw) show while the case takes more than `BIG` of the view's height, and go while it takes less than `SMALL`: in the room's view the
- * machine is small and a dozen pills would cover it. The two differ so that a view that rests between them does not flicker.
- */
-const BIG = 0.52,
-  SMALL = 0.45;
-
 /** The eight corners of the case's box (the machine without its cords): the lens measures how big the machine is on the screen by them. */
 function caseCorners(machine: Machine3D): THREE.Vector3[] {
   const box = new THREE.Box3();
   for (const o of machine.caseRoots) {
     box.expandByObject(o);
   }
-  if (box.isEmpty()) {
-    return [];
-  }
-  const a = box.min,
-    b = box.max;
-  return [0, 1, 2, 3, 4, 5, 6, 7].map(
-    (i) => new THREE.Vector3(i & 1 ? b.x : a.x, i & 2 ? b.y : a.y, i & 4 ? b.z : a.z),
-  );
+  return cornersOf(box);
 }
 
 export class PowerView3D {
@@ -66,7 +52,6 @@ export class PowerView3D {
   private clock = 0;
   private corners: THREE.Vector3[] = [];
   private detail = true;
-  private readonly p = new THREE.Vector3();
   /** Milliseconds a frame of the lens takes on the main thread, smoothed (a new machine's shape included). */
   cost = 0;
 
@@ -134,30 +119,6 @@ export class PowerView3D {
     this.corners = caseCorners(machine);
   }
 
-  /** The share (0 to 1) of the view's height the case takes: its box's corners, projected, as much of it as is across the view. 1 when the eye is in or behind it. */
-  private share(cam: THREE.PerspectiveCamera): number {
-    cam.updateMatrixWorld();
-    cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-    let lo = Infinity,
-      hi = -Infinity,
-      left = Infinity,
-      right = -Infinity;
-    for (const c of this.corners) {
-      this.p.copy(c).applyMatrix4(cam.matrixWorldInverse);
-      if (this.p.z > -cam.near) {
-        return 1;
-      }
-      const p = this.p.applyMatrix4(cam.projectionMatrix);
-      lo = Math.min(lo, p.y);
-      hi = Math.max(hi, p.y);
-      left = Math.min(left, p.x);
-      right = Math.max(right, p.x);
-    }
-    // (a case mostly out of the view, as in the wall's close view, takes what is in it: its words would pile up over the panels)
-    const seen = right > left ? Math.max(0, Math.min(right, 1) - Math.max(left, -1)) / (right - left) : 1;
-    return Math.max(0, ((hi - lo) / 2) * seen);
-  }
-
   /** The words now: all of them while the machine is big on the screen, the main ones while it is small. */
   private words(): net.PowerDraw['tags'] {
     return this.drawn ? this.drawn.tags.filter((t) => this.detail || t.minor !== true) : [];
@@ -205,36 +166,23 @@ export class PowerView3D {
     if (this.corners.length === 0) {
       return;
     }
-    const detail = this.share(cam) > (this.detail ? SMALL : BIG);
+    const detail = shareSeen(cam, this.corners) > (this.detail ? SMALL : BIG);
     if (detail !== this.detail) {
       this.detail = detail;
       this.tags.set(this.words(), this.clock);
     }
   }
 
-  /** Show the lens and pin its words over the view. */
-  private reveal(cam: THREE.PerspectiveCamera): void {
-    this.group.visible = true;
-    this.tags.show(true);
-    const r = this.dom?.getBoundingClientRect();
-    if (r) {
-      this.tags.frame(cam, {
-        left: r.left,
-        top: r.top,
-        width: r.width,
-        height: r.height,
-        minTop: viewInset.peek().top,
-      });
-    }
-  }
-
-  /** Per frame, after the camera. `dt`: game seconds (0 holds the pulses); `pxH`: the view's height in pixels. */
+  /**
+   * Per frame, after the camera. `dt`: game seconds (0 holds the pulses); `pxH`: the view's height in pixels. `aside`: the eye is at a server of a rack: the machine
+   * has no words in the picture, and nothing of it shines through what stands in front.
+   */
   frame(
     cam: THREE.PerspectiveCamera,
     pxH: number,
-    now: { snap: Snapshot | null; machine: Machine3D | null; dt: number },
+    now: { snap: Snapshot | null; machine: Machine3D | null; dt: number; aside?: boolean | undefined },
   ): void {
-    const { snap, machine, dt } = now;
+    const { snap, machine, dt, aside = false } = now;
     if (!snap || !machine) {
       this.hide();
       return;
@@ -243,9 +191,11 @@ export class PowerView3D {
     this.clock = t0 / 1000;
     this.follow(snap, machine);
     this.apply(snap, machine);
+    this.flows?.through(!aside);
     this.flows?.frame(cam, pxH, { dt, clock: this.clock });
     this.sizeWords(cam);
-    this.reveal(cam);
+    this.group.visible = true;
+    this.tags.over(cam, this.dom, !aside);
     this.cost += (performance.now() - t0 - this.cost) * 0.05;
   }
 

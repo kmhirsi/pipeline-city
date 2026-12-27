@@ -234,7 +234,7 @@ The **menu** (the pause menu, from the Clock tab or Esc): Resume, Save now, File
 
 ## Status overlay (`features/board/ui/status`, `features/jobs/ui/KeyHeap.tsx`, `status.css`)
 
-What one PC does, shown at the PC in the room and case views. It is on by default and kept per viewer (`app/statusOverlay.ts`); the `S` key and the Status switch toggle it. It hides under the other three overlays, under a screen and closer than the case view (`statusView.ts`).
+What one machine does, shown at the PC, or at the rack of a server, in the room and case views. It is on by default and kept per viewer (`app/statusOverlay.ts`); the `S` key and the Status switch toggle it. It hides under the other three overlays, under a screen and closer than the case view (`statusView.ts`).
 
 - **Tag** (`PcTag.tsx`): takes one machine's `PcStatus` and the world id to stand over, so a second machine needs no new tag. The power button asks "Turn off?" and turns the PC off at the second press. The ring is the boot's progress; a running job has no honest progress in the snapshot, so its arc turns.
 - **State words**: `plainStatus` reads the same table as `statusChip` (`logicStatus.ts`, `logicPlain.ts`). A new phase needs both words in one place. "Fitting…" comes first: the 3D world sets `fitting` (`app/interaction.ts`) while a new board or case is built and moves in.
@@ -244,6 +244,7 @@ What one PC does, shown at the PC in the room and case views. It is on by defaul
 - **Keys**: a pill beside the heap, and the list (hover, focus, or a tap on the pill) left of the PC, or right of the pill where the left would cover the monitor. A row plugs its key; while the port is taken the pick is held (`heldKey.ts`).
 - **Position** (`useFollow.ts`, `statusPlace.ts`): a transform per camera change, no render, nothing while the view is still. A box hides when it would cover a tutorial target, and goes under a message in the top lane.
 - **Phones** (390x844): the room view frames the monitor, so the overlay shows in the case view only: the tag as wide as the screen, the list over the case.
+- **At a rack**: with a server in view the tag stands over its rack (`rackInView`), and its warnings open under it by a click. The other servers have their word beside the rack ([`render/rack.md`](render/rack.md) "The overlays").
 
 ## Several machines (`app/machinesView.ts`)
 

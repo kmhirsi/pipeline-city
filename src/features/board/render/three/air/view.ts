@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import type { Snapshot } from '@/worker/protocol';
 import { effective } from '@/app/graphics';
-import { viewInset } from '@/app/hover';
 import { FAN_FULL_LEVEL, FanMotor, fanBank, machineLive } from '@/core/render/fanmotor';
 import { must } from '@/core/render/must';
 import type { Machine3D } from '../machine3d';
@@ -33,8 +32,9 @@ const blow = (l: number): number => (l > 0.02 ? 0.3 + 0.7 * Math.min(1.3, l) : 0
 /** The same by the fans' bank id (`fanBank`: the 3D machine publishes the speed its fans turn at). */
 const levelOf = (bank: string): number => blow(fanBank.level(bank));
 
-/** What a frame of the lens shows; `dt`: game seconds. */
+/** What a frame of the lens shows; `dt`: game seconds; `aside`: the eye is at a server of a rack, and the machine's words are not in the picture. */
 export interface AirFrame {
+  aside?: boolean | undefined;
   snap: Snapshot | null;
   machine: Machine3D | null;
   dt: number;
@@ -207,7 +207,7 @@ export class AirView3D {
           }
         : null,
     );
-    this.label(cam);
+    this.label(cam, now.aside !== true);
     this.cost += (performance.now() - t0 - this.cost) * 0.05;
   }
 
@@ -267,20 +267,10 @@ export class AirView3D {
   }
 
   /** Show the lens and put its words on the picture. */
-  private label(cam: THREE.PerspectiveCamera): void {
+  private label(cam: THREE.PerspectiveCamera, words: boolean): void {
     this.group.visible = true;
-    this.tags.show(true);
     this.words.follow(this.scale, this.t);
-    const r = this.dom?.getBoundingClientRect();
-    if (r) {
-      this.tags.frame(cam, {
-        left: r.left,
-        top: r.top,
-        width: r.width,
-        height: r.height,
-        minTop: viewInset.peek().top,
-      }); // (a label under the HUD bar cannot be read)
-    }
+    this.tags.over(cam, this.dom, words);
   }
 
   dispose(): void {

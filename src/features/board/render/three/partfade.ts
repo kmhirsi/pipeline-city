@@ -7,6 +7,7 @@
 // frame), so a fade holds no frame.
 import { Color } from 'three';
 import type * as threeTypes from 'three';
+import { copyMaterial } from '@/core/render/three/copymaterial';
 import { Ghosts, PART_ORDER } from './motion/ghost';
 
 type Material = threeTypes.Material;
@@ -53,15 +54,7 @@ interface Copy {
 }
 
 function copyOf(was: Material): Copy {
-  const m = was.clone();
-  // oxlint-disable-next-line typescript/unbound-method -- the copy calls the hook as its own method; a bound one would change the program key, which reads the hook's source
-  m.onBeforeCompile = was.onBeforeCompile;
-  // oxlint-disable-next-line typescript/unbound-method -- the same
-  m.customProgramCacheKey = was.customProgramCacheKey;
-  // (three's copy drops the defines: a sheet of art read its picture as linear without them, and shone)
-  if (was.defines) {
-    m.defines = { ...was.defines };
-  }
+  const m = copyMaterial(was);
   // (the zoom may have taken a lid half away: `fadeTree` keeps the true look in `userData.base`)
   const kept: unknown = was.userData['base'],
     own: Base = isBase(kept)

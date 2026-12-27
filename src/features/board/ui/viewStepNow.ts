@@ -18,11 +18,12 @@ function shareOf(id: string): number {
 
 /**
  * The step the camera is at now: the world's room flag, then how large the board is on screen (`viewStep.ts`). Null before the 3D world answers,
- * and while the board is out of sight (the player looks at another part of the room).
+ * and while the player looks at another part of the room, away from the room's own view, with the board out of sight.
  */
 function stepNow(): Step | null {
-  const share = shareOf('board');
-  return share > 0 ? stepAt(share, atRoom()) : null;
+  const room = atRoom(),
+    share = shareOf('board');
+  return room || share > 0 ? stepAt(share, room) : null;
 }
 
 /** (a computed: the camera moves every frame of a flight, and what reads it draws again only when the step changes) */

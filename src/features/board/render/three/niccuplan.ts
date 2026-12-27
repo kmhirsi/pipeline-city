@@ -71,7 +71,7 @@ function chipPlan(visual: string): ChipPlan {
 
 export function nicPlan(visual: string, f: CopperFrame, tab: CopperTab): NicPlan {
   const want = NIC_LANES[visual] ?? 1,
-    lanes = [8, 4, 1].find((n) => n <= want && tabLen(n) <= tab.w + 1e-6) ?? 1;
+    lanes = [16, 8, 4, 1].find((n) => n <= want && tabLen(n) <= tab.w + 1e-6) ?? 1;
   const edges = jacksOf(visual, 0).map((y) => y / MM),
     jys = edges.map((y) => y + pinShift(visual) / MM),
     cyX = jys.length > 1 ? 47 : 25;

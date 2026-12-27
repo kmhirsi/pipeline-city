@@ -8,9 +8,9 @@ import { GameBadges } from '../alerts/GameBadges';
 import { useGameFeed } from '../perf/gameFeed';
 import { GamePerf } from '../perf/GamePerf';
 import { PcBoxes } from './PcBoxes';
-import { keysShow, statusView } from './statusView';
+import { keysShow, rackInView, statusView } from './statusView';
 
-/** The world id of the machine's case. */
+/** The world id of the PC's case in focus. */
 const CASE = 'case';
 
 /** The boxes over the world: the Status overlay's with its marks, a line from the Performance overlay in the room, and that overlay's own. */
@@ -23,12 +23,13 @@ export function StatusHud({ s }: { s: Snapshot }): JSX.Element {
       <GameBadges alerts={alerts.marks} />
       {view !== null && (
         <div class="st-hud">
+          {/* (over the rack a server is in: over its own front the tag would hide the server above it) */}
           {/* (the question "Turn off?" and the open warnings are of one machine: the next one starts over) */}
           <PcBoxes
             key={inView.value}
             s={s}
             alerts={alerts.list}
-            anchor={CASE}
+            anchor={rackInView.value ?? CASE}
             near={view === 'case'}
             note={view === 'room' && slowed !== null ? <span class="pf-slowed">{slowed}</span> : null}
           />

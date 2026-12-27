@@ -2,9 +2,11 @@ import { signal } from '@preact/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hover';
 import { serverSight } from '@/app/interaction';
+import { machinesView } from '@/app/machinesView';
 import { statusOverlay } from '@/app/statusOverlay';
+import { machineAccount } from '@/core/ui/testdata.fleet';
 import { gameMenuOpen } from '@/core/ui/state';
-import { badgesShow, keysShow, rackMarks, statusView } from './statusView';
+import { badgesShow, keysShow, rackInView, rackMarks, statusView } from './statusView';
 
 const step = vi.hoisted(() => ({
   now: null as { value: string | null } | null,
@@ -17,7 +19,7 @@ vi.mock(import('../viewStepNow'), () => {
   step.rack = rackStep;
   return { viewStep, rackStep };
 });
-const atRack = (to: 'here' | null): void => {
+const atRack = (to: 'here' | 'away' | null): void => {
   if (step.rack) {
     step.rack.value = to;
   }
@@ -107,5 +109,30 @@ describe('when the Status overlay shows', () => {
     expect([statusView.value, keysShow()]).toStrictEqual(['room', false]);
     goTo('case');
     expect(statusView.value).toBeNull();
+  });
+});
+
+describe('the Status overlay with a server in view', () => {
+  const { value: none } = machinesView;
+  afterEach(() => {
+    machinesView.value = none;
+    atRack('away');
+    goTo('room');
+  });
+
+  it('stands at its rack, and in the near view there', () => {
+    const server = machineAccount({ id: 2, kind: 'server', rack: { id: 'half', unit: 1 } });
+    machinesView.value = { ...none, inView: 2, machines: [machineAccount(), server] };
+    expect([rackInView.value, statusView.value]).toStrictEqual(['rack.half', 'room']);
+    goTo(null);
+    atRack('here');
+    expect(statusView.value).toBe('case');
+  });
+
+  it('hides at a rack while a PC is in view', () => {
+    machinesView.value = { ...none, inView: 1, machines: [machineAccount()] };
+    goTo(null);
+    atRack('here');
+    expect([rackInView.value, statusView.value]).toStrictEqual([null, null]);
   });
 });

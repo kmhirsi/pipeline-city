@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the flight joins the desk's PC, the racks and the room */
 // The network lens's flight (board3d.ts): it brings the camera in to the path from the plan's plate to the machine, and back when it ends.
 import { networkLens } from '@/app/hover';
 import type { Box } from '@/core/render/three/camera';
@@ -7,6 +8,8 @@ import { roomPlates } from '../roomwall';
 import { ROOM_ANGLE } from './consts';
 import { flyBack, flyTo, flyToRoom } from './flights';
 import { atDesk, spotOf } from './pcs';
+import { flyToRack } from './rackview';
+import { serverInView } from './serverview';
 import { inFree, wholeInRoom } from './view';
 import type { Scope } from './world';
 
@@ -21,6 +24,20 @@ const netWindow = (c: Box): Box => {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 };
 
+/** The view from which the lens took the camera: it goes back there when the lens ends. */
+function leave({ cam }: Scope): void {
+  cam.netBack = { view: cam.goal, overview: cam.atOverview };
+}
+
+/** With a server in view the path is its rack's: from the room the camera goes there, and else it stays where it is. */
+function toRack(s: Scope, id: string): void {
+  if (s.cam.atOverview) {
+    leave(s);
+    flyToRack(s, `rack.${id}`);
+    s.cam.netGoal = s.cam.goal;
+  }
+}
+
 /** The lens came on: fly in to its window when the view is farther out than that. */
 function lensOn(s: Scope) {
   const { cam } = s,
@@ -30,7 +47,7 @@ function lensOn(s: Scope) {
     // (the desk's top stands between the middle of the window and the eye)
     to = wholeInRoom(s, inFree(s, window, { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 }));
   if (cam.goal.height > to.height * 1.1) {
-    cam.netBack = { view: cam.goal, overview: cam.atOverview };
+    leave(s);
     flyTo(s, to);
     cam.netGoal = cam.goal;
   }
@@ -61,7 +78,10 @@ export function watchNetLens(s: Scope): void {
     if (s.cam.menu || !s.held.machine) {
       return;
     }
-    if (on) {
+    const rack = serverInView()?.rack;
+    if (on && rack) {
+      toRack(s, rack.id);
+    } else if (on) {
       lensOn(s);
     } else if (s.cam.netGoal) {
       lensOff(s);

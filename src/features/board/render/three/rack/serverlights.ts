@@ -23,6 +23,14 @@ const RING = { off: 'off', standby: 'wait', on: 'ok' } as const;
 /** A light that is on or off. */
 const calls = <T extends string>(colour: T, on: boolean): T | 'off' => (on ? colour : 'off');
 
+/** The light of a part that can wear out: green, amber while it dies, red and blinking when it is dead. `on`: it has power. */
+function careLight(p: { failed?: boolean; worn?: boolean }, on: boolean, call: boolean): 'ok' | 'wait' | 'bad' | 'off' {
+  if (p.failed === true) {
+    return calls('bad', call);
+  }
+  return calls(p.worn === true ? 'wait' : 'ok', on);
+}
+
 /** What the lights hang on: the front that stands still, and for each drive and supply the group its light moves with. */
 interface Hosts {
   root: Group;
@@ -97,13 +105,12 @@ export class ServerLights {
       call = Math.floor(t / CALL) % 2 === 0;
     this.drives(s, Math.floor(t / BEAT));
     for (const [k, i] of this.supply.entries()) {
-      const { live: fed = false, failed = false } = s.supplies[k] ?? {},
-        well = fed ? 'ok' : 'off';
-      this.lamps.set(i, failed ? calls('bad', call) : well, on || failed ? 1 : 0.5);
+      const p = s.supplies[k] ?? { live: false, failed: false };
+      this.lamps.set(i, careLight(p, p.live, call), on || p.failed ? 1 : 0.5);
     }
     for (const [k, i] of this.fans.entries()) {
-      const failed = s.fans[k]?.failed === true;
-      this.lamps.set(i, failed ? calls('bad', live && call) : calls('ok', on), failed ? 1 : 0.45);
+      const p: { failed: boolean; worn?: boolean } = s.fans[k] ?? { failed: false };
+      this.lamps.set(i, careLight(p, on, live && call), p.failed || p.worn === true ? 1 : 0.45);
     }
     this.lamps.set(this.power, RING[s.power], on ? 0.8 : 0.5);
     this.lamps.set(this.find, calls('find', call && s.find && live));
@@ -114,8 +121,8 @@ export class ServerLights {
     for (const [k, [power, work]] of this.drive.entries()) {
       const { failed = false, work: load = 0 } = s.drives[k] ?? {},
         on = s.power === 'on' && !this.bare.has(k),
-        well = failed ? 'bad' : 'ok';
-      this.lamps.set(power, on ? well : 'off');
+        well = s.drives[k]?.worn === true ? 'wait' : 'ok';
+      this.lamps.set(power, on ? (failed && 'bad') || well : 'off');
       this.lamps.set(work, calls('work', on && !failed && works(beat, k, load)));
     }
   }

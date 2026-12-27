@@ -1,4 +1,4 @@
-// The icons of the laptop's three tiles (`screen.ts`): line drawings 120 units square, in the pen's own stroke and fill.
+// The icons of the laptop's four tiles (`screen.ts`): line drawings 120 units square, in the pen's own stroke and fill.
 type Ctx = CanvasRenderingContext2D;
 
 function line(c: Ctx, pts: readonly (readonly [number, number])[], shut = false): void {
@@ -73,4 +73,18 @@ function accounts(c: Ctx): void {
   }
 }
 
-export const TILE_ICONS = { marketing, market, accounts } as const;
+/** Two servers in their rack. */
+function servers(c: Ctx): void {
+  for (const y of [14, 66]) {
+    c.strokeRect(6, y, 108, 40);
+    line(c, [
+      [56, y + 20],
+      [94, y + 20],
+    ]);
+    c.beginPath();
+    c.arc(28, y + 20, 5, 0, 7);
+    c.fill();
+  }
+}
+
+export const TILE_ICONS = { marketing, market, accounts, servers } as const;
