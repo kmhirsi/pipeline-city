@@ -20,7 +20,7 @@ function WallOutlet(): JSX.Element {
       <rect x={80} y={26} width={16} height={22} rx={2} class="ink2" />
       <rect x={82} y={28} width={12} height={9} rx={1.5} class="ink" />
       <text x={88} y={60} text-anchor="middle" font-size="10" class="gauge-txt">
-        20 A
+        10 A
       </text>
     </>
   );

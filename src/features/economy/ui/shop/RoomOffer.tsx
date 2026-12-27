@@ -17,7 +17,7 @@ const FACTS: Record<string, { sub: string; lines: string[] }> = {
       `Its own ${WALL?.amps} A breaker: ${WALL?.all} all day, ${WALL?.most} at the most.`,
       `The outlets at the desk stay on the ${ROOM?.amps} A room circuit: ${ROOM?.all} all day.`,
       'It feeds what stands at the back wall. A server there can take one cord from each circuit.',
-      'The building gives no third circuit. This is all the power the room can have.',
+      'One main fuse feeds the whole flat, and the kitchen needs its part. There is nothing left for a third circuit.',
     ],
   },
   aircon1: {

@@ -16,7 +16,7 @@ export interface GearPlay {
 export const AT_WORK: stateTypes.GearState = {
   switch: switchState({ 0: 0.3, 1: 0.8, 2: 0.1, 3: 0.5, 4: 0.9, 5: 0.1, 24: 0.6 }),
   battery: { mode: 'line', charge: 1, watts: 700, worn: false },
-  strips: { a: { amps: 5.8, tripped: false }, b: { amps: 5.2, tripped: false } },
+  strips: { a: { amps: 3, tripped: false }, b: { amps: 2.7, tripped: false } },
 };
 /** The gear with no power at all. */
 const DEAD: stateTypes.GearState = {

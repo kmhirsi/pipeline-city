@@ -95,9 +95,9 @@ describe('what the gear shows', () => {
       true,
       true,
     ]);
-    expect(s.strips.a.amps).toBeGreaterThan(4);
+    expect(s.strips.a.amps).toBeGreaterThan(2);
     const two = gearState([runningState(0.5)], true);
-    expect(two.strips.b.amps).toBeGreaterThan(1);
+    expect(two.strips.b.amps).toBeGreaterThan(0.5);
     expect(two.strips.b.amps).toBeLessThan(s.strips.a.amps);
   });
 });
