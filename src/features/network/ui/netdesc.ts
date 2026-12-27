@@ -49,7 +49,8 @@ export function jackPort(
   return { port: d.id, mbps: spec?.kind === 'nic' ? spec.mbps : 0, label: `${d.name} jack`, burnt: d.burnt };
 }
 
-const PLAN_NOTE = 'You buy a plan once, there is no bill. A better plan replaces it (no refund).';
+const PLAN_NOTE =
+  'You pay its price once, then a fee each minute: a faster plan costs more a minute. A better plan replaces it (no refund).';
 
 /** The router's two sides as words: the LAN address and the MAC of each side (the WAN only with a plan on the line). Empty with no router. */
 function routerAddrs(a: netaddr.NetAddrs | null): string {
@@ -102,14 +103,14 @@ function describeNetRouter(ctx: NetDescCtx): Description {
     return {
       title: 'Router spot',
       plain:
-        'An empty spot next to the monitor. Drag a router from Parts here: it works with the computer on and needs no power from your supply.',
+        'An empty spot on the shelf above the monitor. Drag a router from Parts here: it works with the computer on and needs no power from your supply.',
       nerd: `Routers: 100 Mbit / 2 clients up to 40 Gbit / 16 clients. ${BANDWIDTH_NERD}`,
     };
   }
   return {
     title: r.name,
     plain:
-      'Your router. It stands next to the monitor with its own power, so it stays on when the computer is off. It caps how fast the network port can run and how many clients can send you work at once. It gives your machine its address (DHCP) and swaps your private address for its public one on the way out (NAT).',
+      'Your router. It stands on the shelf above the monitor with its own power, so it stays on when the computer is off. It caps how fast the network port can run and how many clients can send you work at once. It gives your machine its address (DHCP) and swaps your private address for its public one on the way out (NAT).',
     nerd: `${r.mbps} Mbit/s port speed, ${r.clients} clients at once, wall powered.${routerAddrs(ctx.a)} ${BANDWIDTH_NERD}`,
   };
 }
@@ -154,7 +155,7 @@ function describeNetBoardJack(ctx: NetDescCtx): Description {
       mbps > 0
         ? "The motherboard's own network jack. Plug the ethernet cable into it to reach the router; no extra card is needed. Every jack has its own MAC address, the name the router knows it by."
         : 'This board has no network jack. Buy a bigger board, or a network card for an expansion slot.',
-    nerd: `${mbps > 0 ? `${mbps} Mbit/s` : 'no jack on this tier'}${mbps > 0 ? jackAddrs(netaddr.ifaceOf(ctx.a, 'board')) : ''}; the Basic and Mainstream boards have 100, the Enthusiast board 1000. ${BANDWIDTH_NERD}`,
+    nerd: `${mbps > 0 ? `${mbps} Mbit/s` : 'no jack on this tier'}${mbps > 0 ? jackAddrs(netaddr.ifaceOf(ctx.a, 'board')) : ''}; the Basic and Mainstream boards have 100, the Enthusiast and the server boards 1000. ${BANDWIDTH_NERD}`,
   };
 }
 
@@ -184,7 +185,7 @@ function describeNetCatalog(id: string): Description | null {
     return {
       title: router.name,
       plain:
-        'A router for the spot next to the monitor. It has its own power, goes in with the computer on, and decides how fast and how many clients you can serve.',
+        'A router for the shelf above the monitor. It has its own power, goes in with the computer on, and decides how fast and how many clients you can serve.',
       nerd: `tier ${router.tier} | ${router.mbps} Mbit/s port speed, ${router.clients} clients at once | wall powered, no heat | ${BANDWIDTH_NERD}`,
     };
   }

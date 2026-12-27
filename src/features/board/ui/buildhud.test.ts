@@ -133,7 +133,7 @@ describe('rate and linkLine', () => {
 
   it('says what is missing, in amber, in the words of the shelf: the router, the plan, the cable, the OS', () => {
     expect(
-      linkLine(net({ state: 'no-device', router: null, reason: 'no router: install one next to the monitor' })),
+      linkLine(net({ state: 'no-device', router: null, reason: 'no router: put one on the shelf above the monitor' })),
     ).toStrictEqual({ tone: 'warn', text: 'No router: pick one from the shelf' });
     expect(linkLine(net({ state: 'no-device', isp: null }))).toStrictEqual({
       tone: 'warn',

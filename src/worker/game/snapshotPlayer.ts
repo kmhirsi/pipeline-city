@@ -169,5 +169,5 @@ function blockedOf(game: Game, id: Parameters<typeof boardSim.cableBlocked>[1]):
   if (id !== 'lan') {
     return boardSim.cableBlocked(game.board, id);
   }
-  return game.routerTier === 0 ? 'needs a router next to the monitor' : null;
+  return game.routerTier === 0 ? 'needs a router on the shelf above the monitor' : null;
 }

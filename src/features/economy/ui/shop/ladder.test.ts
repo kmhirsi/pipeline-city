@@ -176,7 +176,7 @@ describe('a spare part of a server, seen from a PC', () => {
       purchases: [{ id: 'rams1', name: 'rams1', kind: 'ram', price: 100, affordable: true }],
     });
     const rung = ladderFor(s, 'ram', 'server').find((r) => r.specId === 'rams1');
-    expect(rung?.reason).toMatch(/^In your inventory: open a server/u);
+    expect(rung?.reason).toMatch(/^In Parts: open a server/u);
     expect(rung?.more).toBeDefined();
   });
 });

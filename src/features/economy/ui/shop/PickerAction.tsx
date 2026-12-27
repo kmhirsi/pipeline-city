@@ -61,8 +61,8 @@ const CONFIRM: Partial<Record<ActionId, string>> = {
 const HELP: Partial<Record<ActionId, string>> = {
   ports: 'Which PC gets which clients.',
   formatDrive: 'Writes a fresh filesystem on the drive. Everything on it is lost, datasets too.',
-  uninstallOs: 'Takes the OS off its drive and back into your inventory. The drive is wiped.',
-  uninstall: 'Takes it out of the machine and into your inventory (a processor takes its cooler along).',
+  uninstallOs: 'Takes the OS off its drive and back into Parts. The drive is wiped.',
+  uninstall: 'Takes it out of the machine and into Parts (a processor takes its cooler along).',
   wearPart: 'Sandbox: it starts to fail, halfway to its end.',
   killPart: 'Sandbox: it is dead at once.',
   mendPart: 'Sandbox: it is as good as new.',

@@ -203,7 +203,7 @@ A player who finished the first twelve flags before the OS lesson existed is not
 
 **The second PC** (`secondPc.ts`, `secondPcTasks.ts`; `shownStep.ts` picks what shows). The lessons are about the first PC: they wait while another one is in view. The second PC has its own guide, three side cards that never hold the clock: build it, connect it, send it clients. Each card names the next open task, judged from the parts that PC 2 has now, and lights it. With PC 1 in view one card leads to PC 2. The guide ends for good when clients reach PC 2 or with Skip (`acks` holds `pc2`). A test plays it from the bare case to the network by its own targets.
 
-**The server rack** (`rackGuide.ts`, `rackGuideTasks.ts`, `rackSwap.ts`; the buttons in `rackFace.ts`). The same side cards, one idea each, on the day the thing first matters. Each has a topic; Skip puts the topic away for good (`acks`), and so does the button of a card that only explains.
+**The server rack** (`rackGuide.ts`, `rackGuideTasks.ts`, `rackSwap.ts`; the words in `rackCards.ts`, the buttons in `rackFace.ts`). The same side cards, one idea each, on the day the thing first matters. Each has a topic; Skip puts the topic away for good (`acks`), and so does the button of a card that only explains.
 
 | When                                                      | Cards                                                                                                      | Topic                              |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------- |
@@ -213,6 +213,8 @@ A player who finished the first twelve flags before the OS lesson existed is not
 | a drive, fan or supply is dead or dies soon               | hot swap                                                                                                   | `rackSwap`                         |
 | two servers, or a full uplink; two servers on the network | the switch's one cable; the load balancer                                                                  | `rackSwitch`, `rackShare`          |
 | a server in the full rack                                 | two cords, two circuits                                                                                    | `rackCircuits`                     |
+| the room is at 29 °C or more                              | the watts become heat, and what takes the heat out                                                         | `rackAir`                          |
+| the top level with the full rack, until the room is full  | the last goal: how to use all the power of the flat                                                        | `rackFill`                         |
 
 With a server in view the rack's guide comes before the second PC's. A game with no rack for sale shows none of it.
 

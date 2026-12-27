@@ -92,7 +92,9 @@ export type RackStepId =
   | 'rackSwap'
   | 'rackSwitch'
   | 'rackShare'
-  | 'rackCircuits';
+  | 'rackCircuits'
+  | 'rackAir'
+  | 'rackFill';
 
 export type Chapter = 'Build' | 'First jobs' | 'The OS' | 'The network';
 

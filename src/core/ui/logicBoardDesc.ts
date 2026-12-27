@@ -61,7 +61,7 @@ export const BOARD_PLAIN: Record<number, string> = {
   0: 'The starter board: one memory slot, one expansion slot, two drive bays, one USB port, one monitor port and no ethernet. Enough to boot and learn; a network card goes in the expansion slot.',
   1: 'A step up: two memory slots, two expansion slots, three drive bays and 100 Mbit ethernet, with a stronger voltage regulator.',
   2: 'Mainstream: four memory slots, three expansion slots, four drive bays, two M.2 slots for fast drives, the big ATX+ power connector and a stronger voltage regulator.',
-  3: 'Enthusiast: eight memory slots, four expansion slots, six drive bays, three M.2 slots, four USB ports, gigabit ethernet and the strongest voltage regulator on offer.',
+  3: 'Enthusiast: eight memory slots, four expansion slots, eight drive bays, three M.2 slots, four USB ports, gigabit ethernet and the strongest voltage regulator on offer.',
   4: 'The first server board: two processor sockets, eight DDR4 memory slots, three expansion slots and a control chip of its own that takes power day and night.',
   5: 'The second server board: DDR5 memory slots, more lanes to each card, a regulator that loses less, and it takes a quarter less power for itself. It also tests itself in half the time at the start.',
 };
@@ -70,8 +70,8 @@ export const BOARD_PLAIN: Record<number, string> = {
 export const CASE_PLAIN: Record<number, string> = {
   0: 'The starter case: small, just roomy enough for the Starter board.',
   1: 'A bit more room: it holds the Starter and Basic boards.',
-  2: 'A roomy mid tower: it holds boards up to full ATX, with room for a big power supply and two drives.',
-  3: 'A full tower: it holds any board, including the huge Enthusiast board with its eight memory slots.',
+  2: 'A roomy mid tower: it holds boards up to full ATX, with room for bigger fans, a big power supply and four drives.',
+  3: 'A full tower: it holds any desktop board, including the huge Enthusiast board with its eight memory slots.',
 };
 
 /** The fitted (or, without a snapshot, the first) board tier and its live VRM, if the sim reports one. */
@@ -166,7 +166,7 @@ function describeBoardFeature(id: string, s?: Snapshot | null): regions.Descript
       return {
         title: 'Ethernet port',
         plain:
-          'The onboard network port. The speed is what a network card or router could use later; nothing uses it yet.',
+          "The board's own network port. The cable from the router plugs in here, so the machine needs no network card.",
         nerd: tier.features.ethernetMbps ? `${tier.features.ethernetMbps} Mbit/s` : 'none on this board',
       };
     }
@@ -174,14 +174,14 @@ function describeBoardFeature(id: string, s?: Snapshot | null): regions.Descript
       return {
         title: 'USB ports',
         plain:
-          'Extra USB ports on the board. Client keys go into the USB port; more ports are a feature count for now, and the machine still reads one key at a time.',
+          'The USB ports on the board. A client key goes into one of them. The machine reads one key at a time, however many ports it has.',
         nerd: `${tier.features.usbPorts} USB port${tier.features.usbPorts === 1 ? '' : 's'} on this board`,
       };
     }
     case 'feature.display': {
       return {
         title: 'Monitor ports',
-        plain: 'Ports for a monitor. The sim drives one monitor for now; a second port is a feature count.',
+        plain: 'Ports for a monitor. The machine shows its picture on one monitor.',
         nerd: `${tier.features.displayPorts} display port${tier.features.displayPorts === 1 ? '' : 's'} on this board`,
       };
     }

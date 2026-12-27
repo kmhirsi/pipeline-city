@@ -6,6 +6,7 @@ import type { Game } from '@/worker/game/game';
 import { netRig } from '@/worker/game/testkit';
 import type { Snapshot } from '@/worker/protocol';
 import { pagesOf } from './dialogue';
+import { RACK_CARDS } from './rackCards';
 import * as guides from './rackGuide';
 import { INITIAL_TUTORIAL } from './tutorialTypes';
 
@@ -175,6 +176,29 @@ describe('the cards that come on their day', () => {
   it('a server in the full rack: its two cords go on two circuits', () => {
     expect(cardIn({ rack: 'full' }, ['rackSwitch', 'rackShare'])?.step.id).toBe('rackCircuits');
   });
+
+  it('a hot room: how hot, and from which level the shop has what cools it', () => {
+    const { s, room } = served({}),
+      hot: Snapshot = { ...s, site: { ...s.site, climate: { ...s.site.climate, airC: 31.2 } } },
+      up = guides.rackGuide(hot, room, INITIAL_TUTORIAL);
+    expect(up).toMatchObject({ step: { id: 'rackAir' }, act: 'room', once: true });
+    expect(up?.step.goal?.(hot)).toBe('The room is 31 °C. The Shop sells an air conditioner from level 16.');
+  });
+
+  it('the last goal comes at the top level with the full rack, and goes once the room is full', () => {
+    const { s, room } = served({}),
+      racks: Snapshot['site']['racks'] = [...s.site.racks, { id: 'full', units: 36, depth: 610, gear: [] }],
+      top = (at: number | null): Snapshot => ({
+        ...s,
+        level: { ...s.level, next: null },
+        site: { ...s.site, racks, power: { ...s.site.power, full: { meanW: 1200, goalW: 3000, at } } },
+      }),
+      st = { ...INITIAL_TUTORIAL, acks: ['rackSwitch', 'rackShare'] },
+      up = guides.rackGuide(top(null), room, st);
+    expect(up?.step.id).toBe('rackFill');
+    expect(up?.step.goal?.(s)).toBe('Now 1,200 W of 3,000 W.');
+    expect(guides.rackGuide(top(9), room, st)).toBeNull();
+  });
 });
 
 describe('the guide', () => {
@@ -190,8 +214,9 @@ describe('the guide', () => {
   });
 
   it('keeps every page short enough for the card, and says overlay, never lens', () => {
-    const lengths = guides.RACK_TEXTS.flatMap((t) => pagesOf(t)).map((page) => page.length);
+    const texts = Object.values(RACK_CARDS).map((c) => c.text),
+      lengths = texts.flatMap((t) => pagesOf(t)).map((page) => page.length);
     expect(Math.max(...lengths)).toBeLessThanOrEqual(140);
-    expect(guides.RACK_TEXTS.join(' ')).not.toMatch(/\blens/iu);
+    expect(texts.join(' ')).not.toMatch(/\blens/iu);
   });
 });
