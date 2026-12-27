@@ -36,10 +36,13 @@ const hpcReduce: buildTypes.TemplateFn = (rng, p) => {
 
 // ---------- matmul: C = A x B, the rows of C split between the threads ----------
 
-/** An 8 x K by K x 8 product (K = 8 x scale), the rows of A split between the threads; the answer is the sum of C. */
+/** The longest K: the two matrices must fit the job's spool area (1,024 words with the program), and the work the time the job is paid for (`JOB_TICKS`). */
+const MATMUL_MAX_K = 16;
+
+/** An 8 x K by K x 8 product (K = 8 x scale, up to 16), the rows of A split between the threads; the answer is the sum of C. */
 const hpcMatmul: buildTypes.TemplateFn = (rng, p) => {
   const b = new Builder();
-  const Kd = 8 * p.scale;
+  const Kd = Math.min(8 * p.scale, MATMUL_MAX_K);
   const A = Array.from({ length: ref.ROWS * Kd }, () => rng.nextInt(16)),
     B = Array.from({ length: Kd * ref.COLS }, () => rng.nextInt(16));
   const total = ref.matmulSum(A, B, Kd);

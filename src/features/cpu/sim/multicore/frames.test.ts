@@ -4,17 +4,37 @@ import { afterAll, assert, describe, expect, it } from 'vitest';
 import { assemble } from '../asm';
 import { generate, TEMPLATES } from '@/features/jobs/sim/gen';
 import { parSum } from '@/features/jobs/sim/gen/threadtest';
-import { BLOCK_BYTES, JOB_ROW, JobState, KERNEL_BASE, KSLOT, KSLOT_BYTES, ROM_DONE_VECTOR } from '@/core/sim/memmap';
+import {
+  IRQ,
+  BLOCK_BYTES,
+  JOB_ROW,
+  JobState,
+  KERNEL_BASE,
+  KSLOT,
+  KSLOT_BYTES,
+  ROM_DONE_VECTOR,
+} from '@/core/sim/memmap';
 import {
   FMAP,
   FRAME_END,
   FRAME_OWNER,
   getOsSpec,
   jobTableFor,
+  FREE_BLOCK_FRAME,
+  POOL3,
   RESERVED_FRAME,
   SPOOL_BLOCKS_PER_JOB,
+  JT_TOP,
 } from '@/features/os/sim';
-import { FRAME_FIRST, FREE_FRAMES, JOB_FRAMES, JOB_FRAMES_SMP } from '@/features/os/sim/kernel/layout';
+import {
+  FRAME_FIRST,
+  FREE_FRAMES,
+  JOB_BLOCKS,
+  JOB_FRAMES,
+  JOB_FRAMES_SMP,
+  SET_OWNERS,
+  TABLE_SETS,
+} from '@/features/os/sim/kernel/layout';
 import { ECONOMY } from '@/features/economy/sim/economy';
 import { Game } from '@/worker/game/game';
 import * as kit from '@/worker/game/testkit';
@@ -92,12 +112,24 @@ function queueJobs(g: Game, os: string, { programs, first = 0 }: { programs: Uin
     dv.setUint32(at + KSLOT.SEQ, k + 1, true);
     dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
   }
+  if (spec.tier >= 3) {
+    dv.setUint32(JT_TOP, base + (first + programs.length) * KSLOT_BYTES, true);
+    g.machine.raise(IRQ.USB); // the kernel sleeps until a device has something for it
+  }
 }
-/** Runs `programs` until each has its result and the OS is idle. */
+/** The idle kernel of OS 3 and 4 has cleared the blocks the jobs gave back, and made blocks again of those that became small frames. */
+const isTidy = ({ machine: { bus } }: Game): boolean =>
+  bus.load32(POOL3.SPLIT) === 0 && bus.load32(POOL3.AT) === 0 && bus.load32(POOL3.CLEAN) === bus.load32(POOL3.END);
+/** The OS has no job, and its memory is tidy. */
+const isResting = (g: Game) => (): boolean => idle(g)() && isTidy(g);
+/** Runs `programs` until each has its result, the OS is idle and its memory is tidy. */
 function runAll(g: Game, os: string, programs: Uint32Array[]): void {
   queueJobs(g, os, { programs });
   until(g, () => programs.every((_, k) => stateOf(g, os, k) === JobState.Result));
   until(g, idle(g));
+  if (os !== 'os2') {
+    until(g, () => isTidy(g));
+  }
 }
 
 /** Every write the kernel makes to the frame map from now on: the entry, what it held and what it holds. */
@@ -118,15 +150,23 @@ function watchMap(g: Game): MapWrite[] {
   };
   return seen;
 }
-/** The writes that free an entry with no owner to lose, or one of the OS's own. */
-const wrongFrees = (freed: MapWrite[]): MapWrite[] => freed.filter((w) => w.was === 0 || w.was === RESERVED_FRAME);
+/** Free: alone, or in a free 16K block. */
+const isFree = (w: number): boolean => w === 0 || w === FREE_BLOCK_FRAME;
+/** The writes that give back a frame a job had. */
+const freesOf = (writes: MapWrite[]): MapWrite[] => writes.filter((w) => isFree(w.now) && !isFree(w.was));
+/** The writes that free an entry that is free already, or one of the OS's own (a free block that becomes small frames, or the other way round, is neither). */
+const wrongFrees = (writes: MapWrite[]): MapWrite[] =>
+  writes.filter((w) => isFree(w.now) && (w.was === w.now || w.was === RESERVED_FRAME));
 const mapOf = (g: Game): number[] => Array.from({ length: FRAME_END }, (_, f) => g.machine.bus.load32(FMAP + 4 * f));
 const freeIn = (map: number[]): number => map.slice(FRAME_FIRST).filter((w) => w === 0).length;
 /** The kernel's own count of the free frames. */
 const freeCount = (g: Game): number =>
   g.machine.bus.load32((g.machine.cores.length > 1 ? JOB_FRAMES_SMP : JOB_FRAMES) + FREE_FRAMES);
+/** Whose each set of page tables is. */
+const tableOwners = (g: Game): number[] =>
+  Array.from({ length: TABLE_SETS }, (_, k) => g.machine.bus.load32(SET_OWNERS + 4 * k));
 const kindsOf = (writes: MapWrite[]): number[] =>
-  [...new Set(writes.filter((w) => w.now !== 0).map((w) => (w.now & FRAME_OWNER) >> 8))].toSorted((a, b) => a - b);
+  [...new Set(writes.filter((w) => !isFree(w.now)).map((w) => (w.now & FRAME_OWNER) >> 8))].toSorted((a, b) => a - b);
 
 const job = (template: string, seed: number, scale = 1): Uint32Array =>
   generate(template, seed, { row: JOB_ROW, scale, hosted: true }).program;
@@ -145,6 +185,32 @@ const wildThread = assemble(`addi zero, zero, 2
 wait:
   j wait`).program;
 
+/** Two threads of one job over 24 pages of the big heap: the first writes them, the second waits for the last word, checks every word, and writes to the OS when one is wrong. */
+const bigShare = assemble(`addi zero, zero, 2
+  li t1, 0x13000
+  li t2, 0x14800
+  li t3, 0x5a5a5a5a
+  beq a0, zero, write
+wait:
+  lw t0, -4(t2)
+  bne t0, t3, wait
+read:
+  lw t0, 0(t1)
+  bne t0, t3, wrong
+  addi t1, t1, 4
+  bne t1, t2, read
+  j done
+write:
+  sw t3, 0(t1)
+  addi t1, t1, 4
+  bne t1, t2, write
+done:
+  li t0, ${ROM_DONE_VECTOR}
+  jalr zero, t0, 0
+wrong:
+  li s0, ${KERNEL_BASE}
+  sw zero, 0(s0)`).program;
+
 const MIXES = [
   { on: 'one core', os: 'os3', cpu: 'cpu2', programs: () => [job('db.index', 3), wild, job('cli.scan', 4, 3), wild] },
   { on: 'two cores', os: 'os3', cpu: 'cpu2d', programs: () => [job('db.index', 5), wild, job('db.index', 6), wild] },
@@ -158,21 +224,22 @@ const MIXES = [
 
 describe("a job's frames", { timeout: 60_000 }, () => {
   it.each(MIXES)(
-    'all come back once, finished or killed, on $on ($os): its image, its data, its tables',
+    'all come back once, finished or killed, on $on ($os): its image and its data, and its page tables',
     ({ os, cpu, programs }) => {
       const g = machine(cpu, os);
       const before = mapOf(g),
         writes = watchMap(g);
       runAll(g, os, programs());
       expect(g.snapshot().faults).toBe(2);
-      expect(kindsOf(writes)).toStrictEqual([0, 1, 2]);
+      expect(kindsOf(writes)).toStrictEqual([0, 1]);
       expect(mapOf(g)).toStrictEqual(before); // the OS's own frames are untouched and no other is taken
       expect(freeCount(g)).toBe(freeIn(before));
-      const taken = writes.filter((w) => w.now !== 0),
-        freed = writes.filter((w) => w.now === 0);
+      const taken = writes.filter((w) => !isFree(w.now)),
+        freed = freesOf(writes);
       expect(freed).toHaveLength(taken.length);
-      expect(taken.filter((w) => w.was !== 0)).toStrictEqual([]); // no frame has two owners
-      expect(wrongFrees(freed)).toStrictEqual([]); // no frame is freed twice
+      expect(taken.filter((w) => !isFree(w.was))).toStrictEqual([]); // no frame has two owners
+      expect(wrongFrees(writes)).toStrictEqual([]); // no frame is freed twice
+      expect(tableOwners(g)).toStrictEqual(Array.from({ length: TABLE_SETS }, () => 0));
     },
   );
 
@@ -229,6 +296,52 @@ describe('the memory a job gets', { timeout: 60_000 }, () => {
     expect(g.snapshot().faults).toBe(0);
     runAll(g, os, [assemble(`  lw t3, 0x4000(zero)\n  sw zero, ${KERNEL_BASE}(zero)`).program]); // the check itself: such a write is a fault
     expect(g.snapshot().faults).toBe(1);
+  });
+});
+
+/** Runs `programs` together; the most contexts that waited for memory at once, and the most 16K entries in the tables. */
+function watchMemory(g: Game, os: string, programs: Uint32Array[]): { waited: number; large: number } {
+  const { bus } = g.machine;
+  let waited = 0,
+    large = 0;
+  queueJobs(g, os, { programs });
+  until(
+    g,
+    () => {
+      waited = Math.max(waited, bus.load32(POOL3.WAITS));
+      large = Math.max(large, programs.filter((_, k) => bus.load32(JOB_BLOCKS + 4 * k) !== 0).length);
+      return programs.every((_, k) => stateOf(g, os, k) === JobState.Result);
+    },
+    60_000,
+  );
+  return { waited, large };
+}
+
+const PREEMPTIVE = [
+  { on: 'one core', os: 'os3', cpu: 'cpu2' },
+  { on: 'two cores', os: 'os3', cpu: 'cpu2d' },
+  { on: 'two cores with threads', os: 'os4', cpu: 'cpu2d' },
+];
+describe('big jobs on the preemptive OSes', { timeout: 60_000 }, () => {
+  it.each(PREEMPTIVE)(
+    '$os on $on: a job that finds no free block waits for the end of another job, and none is killed',
+    ({ os, cpu }) => {
+      const g = machine(cpu, os);
+      const before = mapOf(g);
+      const { waited, large } = watchMemory(g, os, [job('db.index', 21, 4), job('db.index', 22, 4)]); // 128K tables: one fits, two do not
+      expect(waited).not.toBe(0);
+      expect(large).toBe(2); // each had 16K blocks
+      expect(g.snapshot().faults).toBe(0);
+      until(g, isResting(g));
+      expect(mapOf(g)).toStrictEqual(before);
+    },
+  );
+
+  it('OS 4: the threads of a job share its 16K blocks', () => {
+    const g = machine('cpu2d', 'os4');
+    const { large } = watchMemory(g, 'os4', [bigShare]);
+    expect(large).toBe(1);
+    expect(g.snapshot().faults).toBe(0);
   });
 });
 

@@ -4,6 +4,8 @@ import { assemble } from '../asm';
 import { generate } from '@/features/jobs/sim/gen';
 import {
   BLOCK_BYTES,
+  DISPLAY_BASE,
+  DISPLAY_COLS,
   JOB_ROW,
   JobState,
   KDATA_BASE,
@@ -135,6 +137,23 @@ function deterministicRun(): string {
   return [g.baseTick, ...g.machine.cores.map((c) => must(c.engine).cycle)].join(',');
 }
 
+/** Writes 1 to a word of each page it asks for, after it adds up what it found there: any old data shows in the output row. */
+const look = (base: number, pages: number): Uint32Array =>
+  assemble(`li t0, ${base}
+li t1, ${base + 256 * pages}
+li t2, 65
+li t3, 1
+page:
+  lw t4, 128(t0)
+  add t2, t2, t4
+  sw t3, 128(t0)
+  addi t0, t0, 256
+  bne t0, t1, page
+  li t0, ${DISPLAY_BASE + JOB_ROW * DISPLAY_COLS}
+  sb t2, 0(t0)
+  li t0, ${ROM_DONE_VECTOR}
+  jalr zero, t0, 0`).program;
+
 describe('the paged OS on a dual core', { timeout: 60_000 }, () => {
   it('runs two jobs at once, one on each core, and both end with their own result', () => {
     const g = machine();
@@ -177,6 +196,33 @@ describe('the paged OS on a dual core', { timeout: 60_000 }, () => {
     const duo = both('cpu2d', 'ram2'),
       single = both('cpu2', 'ram2');
     expect(duo).toBeLessThan(single * 0.8);
+  });
+
+  it.each([
+    { ram: 'ram2', why: '128K: one has all the big blocks, the other waits for them' },
+    { ram: 'ram3', why: 'room for both' },
+  ])('two jobs with a 32K table, one on each core, both end with their result ($why)', ({ ram }) => {
+    const g = machine({ ram });
+    g.powerButton();
+    until(g, () => g.currentPhase() === 'idle-os');
+    const gens = [81, 82, 83, 84].map((seed) => generate('db.index', seed, { row: JOB_ROW, scale: 1, hosted: true }));
+    const { dv, states } = submit(
+      g,
+      gens.map((x) => x.program),
+    );
+    until(g, () => states().every((x) => x === JobState.Result), 60_000);
+    expect(gens.map((_, k) => resultText(dv, k))).toStrictEqual(gens.map((x) => lastLine(x.meta.expectedText)));
+    expect(dv.getUint32(KFAULTS, true)).toBe(0);
+  });
+
+  it('a program finds its memory empty, whatever the last one left there', () => {
+    const g = machine();
+    g.powerButton();
+    until(g, () => g.currentPhase() === 'idle-os');
+    const jobs = [look(0x1_00_00, 64), look(0x40_00, 64), look(0x1_00_00, 64), look(0x40_00, 64), look(0x40_00, 64)];
+    const { dv, states } = submit(g, jobs);
+    until(g, () => states().every((x) => x === JobState.Result), 60_000);
+    expect(jobs.map((_, k) => resultText(dv, k))).toStrictEqual(jobs.map(() => 'A'));
   });
 
   it('a job that touches the OS is killed on either core, and the other job carries on', () => {

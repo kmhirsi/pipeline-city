@@ -60,7 +60,7 @@ function rebuiltParts(this: Game, r: SavedKey) {
 
 export function rebuild(this: Game, r: SavedKey): Key {
   const { program, clsId, cls, task, payMul, parsed } = rebuiltParts.call(this, r);
-  // `work` (a reference run of the whole program, up to 3M steps, 25-100 ms for a gpu job) is worked out on first read: only the sandbox's bench asks for it.
+  // `work` (a reference run of the whole program, up to 3M steps, 25-100 ms for a gpu job) is worked out on first read: the sandbox's bench asks for it, and `jobLimit` when the job goes to the machine (never for a gpu job).
   let work: number | undefined;
   return {
     id: r.id,

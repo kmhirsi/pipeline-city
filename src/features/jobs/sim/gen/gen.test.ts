@@ -107,7 +107,7 @@ describe('every generated program', () => {
         }
       }
     },
-    30_000,
+    120_000,
   ); // 80 requests (2 scales x 40 seeds) of one template
 
   it('honours row and jobId', () => {

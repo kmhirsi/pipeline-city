@@ -97,6 +97,8 @@ export const PCH_REG = {
   OS_MODE: 0x28,
   /** ro: id of the plugged key (the client's job number). */
   KEY_ID: 0x2c,
+  /** ro: the CPU cycles the plugged key's job may run, 0: no limit. */
+  KEY_LIMIT: 0x30,
 } as const;
 /** Read-only window onto the plugged key's program (word reads). */
 export const PCH_KEY_WINDOW = 0x10_00;
@@ -167,7 +169,7 @@ export const DEVICE_BASE = 0x40_00_00_00;
 export const MMU_REG = {
   /** ro: bit 0 this CPU has an MMU, bit 1 translation is on. */
   STATUS: 0x00,
-  /** wo: bit 0 translation on, bit 1 flush the TLB. */
+  /** wo: bit 0 translation on, bit 1 flush the TLB, bit 2 (with bit 0 clear) translation comes on with the next `iret`. */
   CONTROL: 0x04,
   /** rw: physical address of the level 1 table (writing it flushes the TLB). */
   TABLE: 0x08,
@@ -180,8 +182,8 @@ export const MMU_REG = {
   TLB_ENTRIES: 0x18,
   FAULTS: 0x1c,
 } as const;
-/** Table entry bits (the frame is bits 8 and up). */
-export const PteBit = { Valid: 1, Write: 2, Exec: 4 } as const;
+/** Table entry bits (the frame is bits 8 and up). `Large`, in a level 1 entry: the entry maps its whole 16K itself (a frame that starts on 16K), there is no level 2 table. */
+export const PteBit = { Valid: 1, Write: 2, Exec: 4, Large: 8 } as const;
 /** Why an instruction faulted (MMU_REG.FAULT_CAUSE): 1 to 4 the MMU refused it, `Illegal` no such instruction, `Bus` an address nothing answers or a misaligned word. */
 export const VmFault = { None: 0, NotPresent: 1, Write: 2, Exec: 3, Range: 4, Illegal: 5, Bus: 6 } as const;
 /** The interrupt-controller cause a page fault shows. */
@@ -226,9 +228,9 @@ export const NicStatus = { Link: 1, RxPending: 2, TxBusy: 4, Dropped: 8, Enabled
 export const NicCtrl = { Enable: 1, RxIrq: 2, TxIrq: 4, LinkIrq: 8 } as const;
 /** A received segment carries up to one spool block of the job's program: 64 words. */
 export const NIC_SEG_WORDS = 64;
-/** A receive slot: the header (the job's key, the segment number, the segments in the job, the words this segment holds, the words in the program, flags) then the payload, zero padded. */
-export const NIC_RX_HEAD_WORDS = 6;
-export const NicRx = { KEY: 0, SEQ: 1, COUNT: 2, NWORDS: 3, TOTAL: 4, FLAGS: 5 } as const;
+/** A receive slot: the header (the job's key, the segment number, the segments in the job, the words this segment holds, the words in the program, flags, the CPU cycles the job may run) then the payload, zero padded. */
+export const NIC_RX_HEAD_WORDS = 7;
+export const NicRx = { KEY: 0, SEQ: 1, COUNT: 2, NWORDS: 3, TOTAL: 4, FLAGS: 5, LIMIT: 6 } as const;
 export const NIC_RX_SLOT_BYTES = 4 * (NIC_RX_HEAD_WORDS + NIC_SEG_WORDS);
 export const NIC_RX_SLOTS = 4;
 /**
@@ -257,7 +259,7 @@ export const NIC_ACK_NEXT_MASK = 0xff;
  * The RAM the kernel keeps for the NIC, above the kernel image of every tier and below the job table: its own words, the receive ring and the transmit ring. It lies inside the range
  * the OS protects from the jobs (the OS header to the end of its data), so a job cannot touch it.
  */
-export const NICA = 0xda_00;
+export const NICA = 0xdc_80;
 export const NIC_RX_AT = NICA + 0x40;
 export const NIC_TX_AT = NIC_RX_AT + NIC_RX_SLOTS * NIC_RX_SLOT_BYTES;
 export const NIC_AREA_END = NIC_TX_AT + NIC_TX_SLOTS * NIC_TX_SLOT_BYTES;

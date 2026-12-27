@@ -7,6 +7,7 @@
 import { BLOCK_BYTES, STORAGE_BASE, STORAGE_BUF, STORAGE_REG, STORAGE_STRIDE, StorageStatus } from '@/core/sim/memmap';
 import type { Rate } from '@/core/sim/hw/clock';
 import type { Device } from '@/core/sim/hw/device';
+import { leWord } from '../../memory/sim/leword';
 import type { Disk } from './disk';
 
 export { Disk } from './disk';
@@ -35,7 +36,11 @@ export class StoragePort implements Device {
   readonly clock: Rate = { mul: 0, div: 1 };
   media: Disk | null = null;
 
-  private readonly regs = new Uint8Array(16);
+  private readonly regs = new Uint8Array(20);
+  /** The machine's memory, which a command with a DMA address reads and writes (null: this port has no DMA). */
+  ram: Uint8Array | null = null;
+  /** The DMA address of the command in flight (0: the buffer window). */
+  private dma = 0;
   private readonly buf = new Uint8Array(BLOCK_BYTES);
   private readonly latch = new Uint8Array(BLOCK_BYTES);
   private busy = 0;
@@ -80,6 +85,7 @@ export class StoragePort implements Device {
     this.error = false;
     this.lastLba = -2;
     this.head = 0;
+    this.dma = 0;
     this.regs.fill(0);
     this.buf.fill(0);
   }
@@ -112,6 +118,10 @@ export class StoragePort implements Device {
     return this.reg(STORAGE_REG.LBA) | (this.reg(STORAGE_REG.LBA + 1) << 8) | (this.reg(STORAGE_REG.LBA + 2) << 16);
   }
 
+  private get dmaAddr(): number {
+    return leWord(this.regs, STORAGE_REG.DMA) >>> 0;
+  }
+
   read(off: number): number {
     if (off >= STORAGE_BUF) {
       return off < STORAGE_BUF + BLOCK_BYTES ? (this.buf[off - STORAGE_BUF] ?? 0) : 0;
@@ -134,6 +144,10 @@ export class StoragePort implements Device {
         w = this.media?.blocks ?? 0;
         break;
       }
+      case STORAGE_REG.DMA: {
+        w = this.dmaAddr;
+        break;
+      }
       default: {
         w = 0;
       }
@@ -148,12 +162,8 @@ export class StoragePort implements Device {
       }
       return;
     }
-    if (
-      off === STORAGE_REG.LBA ||
-      off === STORAGE_REG.LBA + 1 ||
-      off === STORAGE_REG.LBA + 2 ||
-      off === STORAGE_REG.LBA + 3
-    ) {
+    const reg = off & ~3;
+    if (reg === STORAGE_REG.LBA || reg === STORAGE_REG.DMA) {
       this.regs[off] = val & 0xff;
     } else if (off === STORAGE_REG.CMD) {
       this.start(val & 0xff); // the command fires on the low byte, after the LBA word has landed
@@ -162,16 +172,18 @@ export class StoragePort implements Device {
 
   private start(cmd: number): void {
     const m = this.media;
-    const { lba } = this;
-    if (this.busy > 0 || !m || (cmd !== 1 && cmd !== 2) || lba >= m.blocks) {
+    const { lba, dmaAddr: dma } = this;
+    const reach = dma === 0 || (this.ram !== null && dma + BLOCK_BYTES <= this.ram.length); // a DMA address outside RAM is refused
+    if (this.busy > 0 || !m || (cmd !== 1 && cmd !== 2) || lba >= m.blocks || !reach) {
       this.error = true;
       return;
     }
+    this.dma = dma;
     this.error = false;
     this.cmd = cmd;
     this.active = true;
     if (cmd === 2) {
-      this.latch.set(this.buf);
+      this.latch.set(this.ram && dma > 0 ? this.ram.subarray(dma, dma + BLOCK_BYTES) : this.buf); // (the drive's own cache takes the block first)
     }
     const seq = lba === this.lastLba + 1,
       seek = seq ? 0 : m.seekTicks(this.head, lba);
@@ -206,7 +218,12 @@ export class StoragePort implements Device {
     const { lba } = this;
     const at = lba * BLOCK_BYTES;
     if (this.cmd === 1) {
-      this.buf.set(m.data.subarray(at, at + BLOCK_BYTES));
+      const block = m.data.subarray(at, at + BLOCK_BYTES);
+      if (this.ram && this.dma > 0) {
+        this.ram.set(block, this.dma);
+      } else {
+        this.buf.set(block);
+      }
       m.bytesRead += BLOCK_BYTES;
     } else {
       m.data.set(this.latch, at);

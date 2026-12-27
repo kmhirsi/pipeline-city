@@ -130,7 +130,7 @@ export function extraOffers(this: Game): PurchaseSnap[] {
       kind: 'os',
       price: this.cost(os.price),
       affordable: this.money >= this.cost(os.price),
-      description: os.description,
+      description: `${os.gain} ${os.description}`,
       ...(os.later === true ? { later: true } : {}),
     };
     if (os.later === true) {

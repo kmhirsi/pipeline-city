@@ -209,6 +209,7 @@ describe('TPM protected mode', () => {
     m.bus.store32(R(TPM_REG.CMD), TpmCmd.Protect);
     while (m.bus.load32(R(TPM_REG.STATUS)) & TpmStatus.Busy) {
       m.advanceBaseTick();
+      as(0, 0x10_00); // (the machine served the other cores)
     }
     m.bus.guardOn = true;
     m.ram[0x20_00] = 0xaa;
@@ -227,6 +228,49 @@ describe('TPM protected mode', () => {
     as(2, 0x10_00);
     expect(m.bus.load8(0x20_00)).toBe(0);
     expect(tpm.takeViolation()).toBe(true);
+  });
+
+  it('gives each program registers of its own: two at once get their own answers, one command after the other', () => {
+    const m = new Machine({ ramSize: 16 * 1024, seed: 1, cores: 2 });
+    const tpm = new TpmPort(m.bus, m.ram, m.prng);
+    m.addDevice(tpm);
+    m.clock.setRate('tpm', { mul: 1, div: 1 });
+    tpm.configure(TPM1);
+    const PROGRAMS = [
+      { core: 0, table: 0x10_00, handle: 1, value: 111 },
+      { core: 1, table: 0x20_00, handle: 2, value: 222 },
+    ];
+    const command = (cmd: number, arg1 = 0): void => {
+      for (const p of PROGRAMS) {
+        serveIn(m, p.core, p.table);
+        m.bus.store32(R(TPM_REG.ARG0), p.handle);
+        m.bus.store32(R(TPM_REG.ARG1), arg1 * p.value);
+        m.bus.store32(R(TPM_REG.CMD), cmd);
+      }
+    };
+    const busy = (): number[] =>
+      PROGRAMS.map((p) => {
+        serveIn(m, p.core, p.table);
+        return m.bus.load32(R(TPM_REG.STATUS)) & TpmStatus.Busy;
+      });
+    const wait = (): number => {
+      let t = 0;
+      while (busy().some((b) => b !== 0)) {
+        m.advanceBaseTick();
+        t++;
+      }
+      return t;
+    };
+    command(TpmCmd.Seal, 1);
+    expect(busy()).toStrictEqual([TpmStatus.Busy, TpmStatus.Busy]);
+    expect(wait()).toBe(2 * (2 * TPM_HOP_TICKS + TPM_SEAL_TICKS));
+    command(TpmCmd.Unseal);
+    wait();
+    const results = PROGRAMS.map((p) => {
+      serveIn(m, p.core, p.table);
+      return m.bus.load32(R(TPM_REG.RESULT));
+    });
+    expect(results).toStrictEqual([111, 222]);
   });
 
   it("in a paged space the range is virtual: the guard allows the job's frames, not the identity physical addresses; measure reads through the table", () => {

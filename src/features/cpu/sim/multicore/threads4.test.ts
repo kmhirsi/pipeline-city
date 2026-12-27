@@ -3,7 +3,16 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { assemble } from '../asm';
 import { generate, TEMPLATES } from '@/features/jobs/sim/gen';
 import { parSum } from '@/features/jobs/sim/gen/threadtest';
-import { BLOCK_BYTES, JOB_ROW, JobState, KERNEL_BASE, KSLOT, KSLOT_BYTES, PCH_RESULT_WORDS } from '@/core/sim/memmap';
+import {
+  IRQ,
+  BLOCK_BYTES,
+  JOB_ROW,
+  JobState,
+  KERNEL_BASE,
+  KSLOT,
+  KSLOT_BYTES,
+  PCH_RESULT_WORDS,
+} from '@/core/sim/memmap';
 import {
   FMAP,
   FRAME_END,
@@ -14,9 +23,11 @@ import {
   KERNEL_IMAGE_THR,
   PCB,
   PCBS,
+  FREE_BLOCK_FRAME,
   RESERVED_FRAME,
   SPOOL_BLOCKS_PER_JOB,
   JT_BASE,
+  JT_TOP,
 } from '@/features/os/sim';
 import { ECONOMY } from '@/features/economy/sim/economy';
 import { Game } from '@/worker/game/game';
@@ -144,6 +155,8 @@ function submit(g: Game, programs: Uint32Array[]) {
     dv.setUint32(at + KSLOT.SEQ, k + 1, true);
     dv.setUint32(at + KSLOT.STATE, JobState.Queued, true);
   }
+  dv.setUint32(JT_TOP, JT_BASE + programs.length * KSLOT_BYTES, true);
+  g.machine.raise(IRQ.USB); // the kernel sleeps until a device has something for it
   return { dv, states: () => programs.map((_, k) => dv.getUint32(JT_BASE + k * KSLOT_BYTES + KSLOT.STATE, true)) };
 }
 
@@ -157,7 +170,7 @@ const resultText = (dv: DataView, k: number): string => {
 const lastLine = (text: string): string => must(text.split('\n').findLast((l) => l.trim() !== '')).trim();
 const framesInUse = (dv: DataView): number =>
   Array.from({ length: FRAME_END - FRAME_FIRST }, (_, f) => dv.getUint32(FMAP + 4 * (FRAME_FIRST + f), true)).filter(
-    (w) => w !== 0 && w !== RESERVED_FRAME,
+    (w) => w !== 0 && w !== RESERVED_FRAME && w !== FREE_BLOCK_FRAME,
   ).length;
 const claimedContexts = (dv: DataView): number =>
   Array.from({ length: 8 }, (_, c) => dv.getUint32(PCBS + c * PCB.BYTES + PCB.SLOT, true)).filter((w) => w !== 0)

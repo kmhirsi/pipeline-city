@@ -87,6 +87,32 @@ describe('PCH device', () => {
     expect(word(p, PCH_REG.STATUS)).toBe(3);
   });
 
+  it('raises the USB line when a key is ready, when a flash has landed and when the key is gone', () => {
+    const { p } = pch();
+    let raised = 0;
+    p.onUsb = () => {
+      raised += 1;
+    };
+    p.enumTicks = 2;
+    const key = { id: 1, program: new Uint32Array(1), done: false, result: '' };
+    p.plug(key);
+    p.usbTick();
+    expect(raised).toBe(0); // still enumerating
+    p.usbTick();
+    expect(raised).toBe(1);
+    p.osMode = true; // without an OS the result is on the key at once
+    p.flashTicks = 1;
+    p.write(PCH_REG.DONE, 1);
+    expect(key.done).toBe(false);
+    p.usbTick();
+    expect(key.done).toBe(true);
+    expect(raised).toBe(2);
+    p.unplug();
+    expect(raised).toBe(3);
+    p.unplug(); // no key: nothing to tell
+    expect(raised).toBe(3);
+  });
+
   it('is mapped at PCH_BASE on the machine bus', () => {
     const g = new Game({ seed: 1, preassembled: true });
     expect(g.machine.bus.load32(PCH_BASE + PCH_REG.RAM_KB)).toBe(16);

@@ -4,6 +4,8 @@ import {
   INTC_BASE,
   INTC_REG,
   IRQ,
+  KSLOT_BYTES,
+  KERNEL_BASE,
   KERNEL_PAGEFAULT,
   KERNEL_TIMER,
   MMU_BASE,
@@ -13,12 +15,11 @@ import {
   OS_HEADER_BASE,
   PAGED_TABLES,
   PCH_REG,
+  PteBit,
   USER_BASE,
 } from '@/core/sim/memmap';
 import {
   ARENA1,
-  ARENA1_END,
-  ARENA_END,
   CURP,
   FMAP,
   FMAP_FIRST,
@@ -28,21 +29,65 @@ import {
   HINT,
   JOB_FRAMES,
   JOB_FRAMES_SMP,
-  KTBL,
-  KTBL_BYTES,
+  JT_BASE,
+  JT_TOP,
   NFRAMES,
   OS_FRAMES_END,
+  POOL_FIRST_FRAME,
   PCB,
   PCBS,
   PCORE,
   PC_CURP,
   RESERVED_FRAME,
+  SETS_AT,
+  SETS_END,
+  SET_BYTES,
+  SET_LOW,
+  SET_OS,
+  OS_PAGES,
   SMPON,
   SMP_MIN_FRAMES,
   kdataEndFor,
 } from './layout';
+import { poolInit3 } from './preempt.blocks';
+import { poolInit } from './blocks';
 import { fixedTables } from './paging';
+import { clearLines } from './shared';
+import { watchVector } from './watchdog';
 import type { SourceCtx } from './types';
+
+/** At boot: the sets of page tables, with the entries that are the same for every program. */
+const tableSetsAsm = (): string[] => [
+  `  li t0, ${SETS_AT}`,
+  `  li t1, ${SETS_END}`,
+  ...clearLines('kts0', 't0', 't1'),
+  `  li t0, ${SETS_AT}`,
+  'kts1:',
+  `  addi t1, t0, ${SET_LOW}`,
+  `  addi t3, t1, ${4 * 16}`,
+  `  li t2, ${PteBit.Valid | PteBit.Exec}`,
+  'kts2:', // the ROM: read, run
+  '  sw t2, 0(t1)',
+  '  addi t1, t1, 4',
+  '  addi t2, t2, 256',
+  '  bne t1, t3, kts2',
+  // the OS: read and run, and only what a program runs of it when it ends: the vectors, and the first lines of `kdone` (after them the addresses are physical)
+  `  li t1, ${KERNEL_BASE + (PteBit.Valid | PteBit.Exec)}`,
+  `  sw t1, ${SET_OS + 4 * ((KERNEL_BASE >> 8) - OS_PAGES)}(t0)`,
+  '  la t1, kdone',
+  '  srli t1, t1, 8',
+  `  addi t2, t1, ${-OS_PAGES}`,
+  '  slli t2, t2, 2',
+  '  add t2, t2, t0',
+  '  slli t1, t1, 8',
+  `  addi t1, t1, ${PteBit.Valid | PteBit.Exec}`,
+  `  sw t1, ${SET_OS}(t2)`,
+  '  addi t1, t1, 256',
+  `  sw t1, ${SET_OS + 4}(t2)`,
+  `  addi t0, t0, ${SET_BYTES}`,
+  `  li t1, ${SETS_END}`,
+  '  bne t0, t1, kts1',
+];
 
 /** `kernelSource`: the code from `knf` on. */
 const knf3Asm = (smp: boolean): string[] => [
@@ -56,7 +101,9 @@ const knf3Asm = (smp: boolean): string[] => [
   `  sw t0, ${NFRAMES}(zero)`,
   `  li t1, ${FMAP_FIRST}`,
   `  sw t1, ${HINT}(zero)`,
-  `  addi t2, t0, ${(PAGED_TABLES >> 8) - FRAME_FIRST - OS_FRAMES_END}`, // the free frames: below the OS's and above them
+  `  li t1, ${JT_BASE + KSLOT_BYTES}`,
+  `  sw t1, ${JT_TOP}(zero)`,
+  `  li t2, ${(PAGED_TABLES >> 8) - FRAME_FIRST + POOL_FIRST_FRAME - OS_FRAMES_END}`, // the free small frames: below the OS's, and above them up to the first 16K block
   `  sw t2, ${(smp ? JOB_FRAMES_SMP : JOB_FRAMES) + FREE_FRAMES}(zero)`,
   // the frame map: zero, then reserve the OS's frames and everything beyond the RAM
   `  li t0, ${FMAP}`,
@@ -83,54 +130,26 @@ const knf3Asm = (smp: boolean): string[] => [
   '  addi t0, t0, 4',
   '  bne t0, t1, kmr2',
   'kmr1:',
-  // the kernel's own address space: all of RAM, identity, read write run. The kernel runs translated like every program, as one more context the timer switches to.
-  `  li t0, ${KTBL}`,
-  `  li t1, ${KTBL + KTBL_BYTES}`,
-  'kz3:',
-  '  sw zero, 0(t0)',
+  ...poolInit3(),
+  ...tableSetsAsm(),
 ];
 
-/** `kernelSource`: the code from `kt3` on. */
+/** `kernelSource`: what the first context, the page faults and the interrupts need. The kernel's context runs with physical addresses; translation is for the programs. */
 const kt3Asm = (ctx: SourceCtx): string[] => {
   const { smp } = ctx;
   return [
-    '  addi t0, t0, 4',
-    '  bne t0, t1, kz3',
-    `  li t0, ${KTBL + 0x1_00}`,
-    '  li t1, 7',
-    '  li t3, 0',
-    'kt3:',
-    '  sw t1, 0(t0)',
-    '  addi t0, t0, 4',
-    '  addi t1, t1, 256',
-    '  addi t3, t3, 1',
-    '  bne t3, t2, kt3',
-    '  addi t3, t2, 63',
-    '  srli t3, t3, 6',
-    `  li t0, ${KTBL}`,
-    `  li t1, ${KTBL + 0x1_00 + 1}`,
-    'kl3:',
-    '  sw t1, 0(t0)',
-    '  addi t0, t0, 4',
-    '  addi t1, t1, 256',
-    '  addi t3, t3, -1',
-    '  bne t3, zero, kl3',
     `  li t0, ${PCBS + 8 * PCB.BYTES}`,
     `  sw t0, ${smp ? PCORE + PC_CURP : CURP}(zero)`,
-    `  li t1, ${KTBL}`,
-    `  sw t1, ${PCB.TABLE}(t0)`,
     ...(smp ? ['  li t3, 1', `  sw t3, ${PCB.CORE}(t0)`] : []), // core 0 runs the kernel's context
     `  li t2, ${MMU_BASE}`,
     `  li t0, ${KERNEL_PAGEFAULT}`,
     `  sw t0, ${MMU_REG.VECTOR}(t2)`,
-    `  sw t1, ${MMU_REG.TABLE}(t2)`,
     '  li t1, 1',
-    `  sw t1, ${MMU_REG.CONTROL}(t2)`,
     `  li t2, ${INTC_BASE}`,
     `  li t0, ${KERNEL_TIMER}`,
     `  sw t0, ${INTC_REG.VECTOR}(t2)`,
-    `  li t0, ${(1 << IRQ.TIMER) | (1 << IRQ.NIC)}`,
-    `  sw t0, ${INTC_REG.MASK}(t2)`, // the timer and the NIC (core 0 takes the NIC's line)
+    `  li t0, ${(1 << IRQ.TIMER) | (1 << IRQ.NIC) | (1 << IRQ.USB) | (smp ? 1 << IRQ.IPI : 0)}`,
+    `  sw t0, ${INTC_REG.MASK}(t2)`, // the timer, the NIC and the USB port (core 0 takes the devices' lines)
     `  sw t1, ${INTC_REG.CTRL}(t2)`, // interrupts on: the timer only fires while a program runs, the NIC's line whenever it has something
   ];
 };
@@ -175,17 +194,17 @@ const pagedMemoryAsm = (ctx: SourceCtx): string[] => {
           '  blt t0, t2, ksm',
           '  li t1, 1',
           `  sw t1, ${SMPON}(zero)`,
-          `  li t1, ${ARENA1_END}`,
-          `  sw t1, ${ARENA_END}(zero)`,
           ...fixedTables('f1', ARENA1, KEND_PAGE), // core 1's page tables
           'ksm:',
         ]
       : []),
+    ...poolInit(smp),
     ...fixedTables('f', TBL, KEND_PAGE), // the page tables' entries that no job changes
     // the MMU sends page faults to kpf
     `  li t2, ${MMU_BASE}`,
     `  li t0, ${KERNEL_PAGEFAULT}`,
     `  sw t0, ${MMU_REG.VECTOR}(t2)`,
+    ...watchVector,
   ];
 };
 
@@ -208,5 +227,6 @@ export const bootMemoryAsm = (ctx: SourceCtx): string[] => {
     `  sw t0, ${MPU_REG.R1_LO}(t2)`,
     `  li t0, ${kdataEndFor(1)}`,
     `  sw t0, ${MPU_REG.R1_HI}(t2)`,
+    ...watchVector,
   ];
 };

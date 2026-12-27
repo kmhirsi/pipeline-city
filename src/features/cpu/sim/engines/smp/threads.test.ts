@@ -130,6 +130,8 @@ const fills: Fill[] = [
 ];
 
 /** The cycles two memory-bound threads take on one core. */
+/** The addresses that belong to the second thread: its data, or its program at 0x1000. */
+const ofSecond = (seen: number[]): number[] => seen.filter((a) => a >= B || (a >= 0x10_00 && a < 0x20_00));
 const scanPairCycles = () => pair(scan(A, LINES, OUT), scan(B, LINES, OUT + 0x1_00), fills).cycles;
 
 describe('switch-on-miss threads', () => {
@@ -222,6 +224,24 @@ describe('switch-on-miss threads', () => {
     expect(must(m.cores[1]).intc.taken).toBe(1);
     expect(must(m.cores[1]).intc.parked).toBe(true);
     expect(e.view.counters[Counter.ThreadSwitches]).toBeGreaterThanOrEqual(2);
+  });
+
+  it('each access, the late read of a miss and the fetch included, is made for its own thread', () => {
+    const m = new Machine({ cores: 2 });
+    const e = inorder();
+    m.attach(e, scan(A, LINES, OUT));
+    m.attachThread(1, 0, { program: scan(B, LINES, OUT + 0x1_00), entry: 0x10_00, stackTop: m.ram.length - 0x10_00 });
+    m.bus.spaceOf = (core) => core;
+    m.bus.guardSpace = 0; // the guard of the first thread's program: it must never see the other's accesses
+    const seen: number[] = [];
+    m.bus.guard = (addr) => {
+      seen.push(addr);
+      return 0;
+    };
+    runToHalt(m, e, 400_000);
+    expect(e.halted).toBe(true);
+    expect(seen.length).toBeGreaterThan(LINES);
+    expect(ofSecond(seen)).toStrictEqual([]);
   });
 
   it('is deterministic', () => {

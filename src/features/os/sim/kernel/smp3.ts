@@ -11,22 +11,18 @@ import {
   TIMER_BASE,
   TIMER_REG,
 } from '@/core/sim/memmap';
-import { IDLEP, KSTK, KTBL, LOCK3, MAX_LCORES, PCORE, PCORE_BYTES, PC_CURP, PC_SCR, sliceFor } from './layout';
-import { roff } from './shared';
+import { IDLE, IDLEP, KSTK, LOCK3, MAX_LCORES, PCORE, PCORE_BYTES, PC_CURP, PC_SCR } from './layout';
 
 /** The per-core entry stubs and the interrupt bits of the other cores. */
-const smp3Ctx = (thr: boolean) => {
+const smp3Ctx = () => {
   const ack = (1 << IRQ.TIMER) | (1 << IRQ.IPI);
   const stubs: string[] = [];
   for (let c = 0; c < MAX_LCORES; c++) {
     const blk = PCORE + c * PCORE_BYTES;
     stubs.push(
-      `ktimer_c${c}:`, // save t0 and t1 in the running context's PCB, then the common handler
+      `ktimer_c${c}:`, // t0 = the core's block, then the common handler
       `  sw t0, ${blk + PC_SCR}(zero)`,
-      `  lw t0, ${blk + PC_CURP}(zero)`,
-      `  sw t1, ${roff('t1')}(t0)`,
-      `  lw t1, ${blk + PC_SCR}(zero)`,
-      `  sw t1, ${roff('t0')}(t0)`,
+      `  li t0, ${blk}`,
       '  j ktimer',
       `kpf_c${c}:`, // the page-fault handler's block starts with the registers it borrows (t0 is the third)
       `  sw t0, ${blk + 8}(zero)`,
@@ -34,7 +30,7 @@ const smp3Ctx = (thr: boolean) => {
       '  j kpf',
     );
   }
-  return { thr, ack, stubs };
+  return { ack, stubs };
 };
 type Smp3Ctx = ReturnType<typeof smp3Ctx>;
 
@@ -56,13 +52,17 @@ const klkAsm = (): string[] => [
   '  ret',
   // no context to run: back to the idle loop of this core
   'kpnone:',
+  `  li t4, ${IDLE}`,
+  '  li t3, 1',
+  '  sll t3, t3, s0',
+  '  amoadd t3, t3, (t4)',
   '  call kuk',
-  `  slli t0, s0, 7`,
-  `  addi t0, t0, ${IDLEP}`,
+  `  li t2, ${TIMER_BASE}`,
+  `  sw zero, ${TIMER_REG.INTERVAL}(t2)`, // nothing to time: the next interrupt is the one that brings work
+  `  li t0, ${IDLEP}`,
   `  sw t0, ${PCORE + PC_CURP}(s1)`,
   `  li t2, ${MMU_BASE}`,
-  `  li t0, ${KTBL}`,
-  `  sw t0, ${MMU_REG.TABLE}(t2)`,
+  `  sw zero, ${MMU_REG.CONTROL}(t2)`,
   '  slli t0, s0, 8',
   `  li sp, ${KSTK}`,
   '  sub sp, sp, t0',
@@ -70,7 +70,7 @@ const klkAsm = (): string[] => [
   '  la t0, kidlec',
   `  sw t0, ${INTC_REG.EPC}(t2)`,
   '  iret',
-  // a woken core: its vectors, row, timer and translation (the kernel's own address space), then idle
+  // a woken core: its vectors, row and timer, then idle
   'k3entry:',
   `  li t1, ${INTC_BASE}`,
   `  lw s0, ${INTC_REG.CORE_ID}(t1)`,
@@ -84,7 +84,7 @@ const klkAsm = (): string[] => [
 
 /** `secondary3`: the code from `kidlec` on. */
 const kidlecAsm = (ctx: Smp3Ctx): string[] => {
-  const { thr, ack, stubs } = ctx;
+  const { ack, stubs } = ctx;
   return [
     `  sw t2, ${INTC_REG.VECTOR}(t1)`,
     `  li t3, ${MMU_BASE}`,
@@ -93,16 +93,12 @@ const kidlecAsm = (ctx: Smp3Ctx): string[] => {
     `  li t2, ${ack}`,
     `  sw t2, ${INTC_REG.MASK}(t1)`,
     '  slli t2, s0, 6',
-    '  slli t0, s0, 7',
-    `  addi t0, t0, ${IDLEP}`,
+    `  li t0, ${IDLEP}`,
     `  sw t0, ${PCORE + PC_CURP}(t2)`,
-    `  li t2, ${TIMER_BASE}`,
-    `  li t0, ${sliceFor(true, thr)}`,
-    `  sw t0, ${TIMER_REG.INTERVAL}(t2)`,
-    `  li t0, ${KTBL}`,
-    `  sw t0, ${MMU_REG.TABLE}(t3)`,
+    `  li t2, ${IDLE}`,
     '  li t0, 1',
-    `  sw t0, ${MMU_REG.CONTROL}(t3)`,
+    '  sll t0, t0, s0',
+    '  amoadd t0, t0, (t2)',
     `  li t0, ${1 << IRQ.IPI}`,
     `  sw t0, ${INTC_REG.ACK}(t1)`,
     '  li t0, 1',
@@ -121,7 +117,7 @@ const kidlecAsm = (ctx: Smp3Ctx): string[] => {
  * the entry stubs below load the block's addresses, because an interrupt handler has no register to spare. A core without a context to run sits in `kidlec` parked and wakes
  * for its timer or an IPI to look again.
  */
-export function secondary3(thr = false): string[] {
-  const ctx = smp3Ctx(thr);
+export function secondary3(): string[] {
+  const ctx = smp3Ctx();
   return [...klkAsm(), ...kidlecAsm(ctx)];
 }

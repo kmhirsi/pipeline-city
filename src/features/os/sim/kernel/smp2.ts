@@ -17,7 +17,7 @@ import {
   PchPhase,
   USER_BASE,
 } from '@/core/sim/memmap';
-import { ROW, status } from '../asmtext';
+import { clearWords, copyRow, ROW, status } from '../asmtext';
 import {
   ARENA1,
   ARENA1_HEAP,
@@ -32,7 +32,9 @@ import {
   PFS1,
   RUN1,
 } from './layout';
+import { blockRelease } from './blocks';
 import { frames1, mapTables, pageFault } from './paging';
+import { watchStart, watchVector } from './watchdog';
 
 /** Where core 1 of the multicore OS 2 builds and keeps things. */
 const smp2Ctx = () => {
@@ -57,7 +59,7 @@ const kmap1Asm = (ctx: Smp2Ctx): string[] => {
       run: RUN1,
     }),
     '  ret',
-    ...pageFault({ tag: '1', tbl: ARENA1, pfs: PFS1, run: RUN1, frames: frames1 }),
+    ...pageFault({ tag: '1', tbl: ARENA1, pfs: PFS1, run: RUN1, frames: frames1, smp: true, core: 1 }),
 
     // ---- kdispatch: core 0 hands the job in slot a0 to core 1 ----
     'kdispatch:',
@@ -70,11 +72,7 @@ const kmap1Asm = (ctx: Smp2Ctx): string[] => {
     `  li a3, ${DISPLAY_BASE}`,
     ...status('RUNNING JOB', 'a3'),
     `  li t0, ${rowAddr}`, // clear core 1's output row
-    `  addi t1, t0, ${ROW}`,
-    'kclr1:',
-    '  sw zero, 0(t0)',
-    '  addi t0, t0, 4',
-    '  bne t0, t1, kclr1',
+    ...clearWords('t0', ROW / 4),
     `  lw s2, ${KSLOT.LEN}(a0)`,
     `  lw a1, ${KSLOT.LBA}(a0)`,
     '  slli s2, s2, 2',
@@ -124,12 +122,13 @@ const klockAsm = (): string[] => [
   `  li t2, ${MMU_BASE}`,
   `  li t0, ${KERNEL_PAGEFAULT1}`,
   `  sw t0, ${MMU_REG.VECTOR}(t2)`,
-  `  li t2, ${INTC_BASE}`,
+  ...watchVector,
   '  li t0, 1',
   `  sw t0, ${INTC_REG.ROW_BASE}(t2)`,
   'k2idle:',
   `  li t2, ${INTC_BASE}`,
   `  li t0, ${1 << IRQ.IPI}`,
+  `  sw t0, ${INTC_REG.MASK}(t2)`, // the timer watches a job and does not wake the core
   `  sw t0, ${INTC_REG.ACK}(t2)`,
 ];
 
@@ -144,6 +143,7 @@ const k2runAsm = (ctx: Smp2Ctx): string[] => {
     '  j k2idle',
     'k2run:',
     `  sw zero, ${MBOX}(zero)`,
+    ...watchStart(CUR1),
     `  li t2, ${MMU_BASE}`,
     `  li t0, ${ARENA1}`,
     `  sw t0, ${MMU_REG.TABLE}(t2)`,
@@ -162,13 +162,7 @@ const k2runAsm = (ctx: Smp2Ctx): string[] => {
     `  lw a0, ${CUR1}(zero)`,
     `  li t0, ${ownRow}`,
     `  addi t1, a0, ${KSLOT.RESULT}`,
-    `  addi t2, t0, ${PCH_RESULT_WORDS * 4}`,
-    'kres1:',
-    '  lw t3, 0(t0)',
-    '  sw t3, 0(t1)',
-    '  addi t0, t0, 4',
-    '  addi t1, t1, 4',
-    '  bne t0, t2, kres1',
+    ...copyRow(['t0', 't1', 't3'], PCH_RESULT_WORDS),
     '  j kend1',
 
     // ---- core 1's job touched what it may not ----
@@ -200,6 +194,7 @@ const kfz1Asm = (): string[] => [
   // falls into kend1
   'kend1:',
   '  call klock',
+  ...blockRelease(1),
   '  li t0, 4',
   `  sw t0, ${KSLOT.STATE}(a0)`,
   `  sw zero, ${C1BUSY}(zero)`,

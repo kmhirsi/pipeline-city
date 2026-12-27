@@ -83,6 +83,28 @@ describe('block device on the bus', () => {
     expect(read(0)).toBe(0);
   });
 
+  it('with a DMA address the drive moves the block to and from RAM itself; an address outside RAM is refused', () => {
+    const { m, port, disk, read } = rig(5, 3);
+    port.ram = m.ram;
+    const DMA = STORAGE_BASE + STORAGE_REG.DMA;
+    m.bus.store32(DMA, 0x4_00);
+    disk.data.fill(0xab, 2 * BLOCK_BYTES, 3 * BLOCK_BYTES);
+    expect(read(2)).toBe(5 + 3); // no faster than through the buffer: the CPU's copy is what goes
+    expect([0x3_ff, 0x4_00, 0x4_ff, 0x5_00].map((a) => m.ram[a])).toStrictEqual([0, 0xab, 0xab, 0]);
+    expect(m.bus.load8(STORAGE_BASE + STORAGE_BUF)).toBe(0); // the buffer window is not used
+    m.ram.fill(0xcd, 0x4_00, 0x5_00);
+    m.bus.store32(STORAGE_BASE + STORAGE_REG.LBA, 7);
+    m.bus.store32(STORAGE_BASE + STORAGE_REG.CMD, 2);
+    m.ram.fill(0, 0x4_00, 0x5_00); // the drive has the block already
+    while (m.bus.load32(STORAGE_BASE + STORAGE_REG.STATUS) & StorageStatus.Busy) {
+      m.advanceBaseTick();
+    }
+    expect(disk.data[7 * BLOCK_BYTES]).toBe(0xcd);
+    m.bus.store32(DMA, m.ram.length - 4);
+    expect(read(2)).toBe(0);
+    expect(m.bus.load32(STORAGE_BASE + STORAGE_REG.STATUS) & StorageStatus.Error).toBe(StorageStatus.Error);
+  });
+
   it('an LBA above 255 survives the byte-wise register write', () => {
     const { m, disk } = rig(1, 1, 600);
     disk.data[300 * BLOCK_BYTES] = 77;

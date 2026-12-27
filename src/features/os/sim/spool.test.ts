@@ -1,6 +1,10 @@
 import { assert, describe, expect, it } from 'vitest';
-import { getOsSpec, MAX_QUEUE_SLOTS, OS_SPECS, tableSlots } from '.';
+import { getOsSpec, MAX_QUEUE_SLOTS, OS_SPECS, SPOOL_BLOCKS_PER_JOB, tableSlots } from '.';
+import { BLOCK_BYTES } from '@/core/sim/memmap';
 import { ECONOMY } from '../../economy/sim/economy';
+import { jobClass } from '../../economy/sim/levels';
+import { generate, TEMPLATE_NAMES } from '../../jobs/sim/gen';
+import { JOB_DEX } from '../../jobs/sim/jobdex';
 import type { Game } from '@/worker/game/game';
 import { rig } from '@/worker/game/testkit';
 
@@ -38,6 +42,19 @@ function twoDrives(os = 'os2', ram = 'ram2'): Game {
 
 /** The job is done and its key is out of the port. */
 const doneAndUnplugged = (g: Game) => (): boolean => g.completed === 1 && g.pluggedKey() === null;
+
+/** The bytes of the program of each kind that a client sends. */
+const programBytes = (): { id: string; bytes: number }[] =>
+  JOB_DEX.filter((e) => TEMPLATE_NAMES.includes(e.template)).map(({ id, template, cls, scale }) => ({
+    id,
+    bytes: generate(template, 7, { scale: scale ?? jobClass(cls)?.scale ?? 1 }).program.length * 4,
+  }));
+
+describe("a job's spool area", () => {
+  it('holds the program of every kind a client sends: a longer one would wait on the line for ever', () => {
+    expect(programBytes().filter((p) => p.bytes > SPOOL_BLOCKS_PER_JOB * BLOCK_BYTES)).toStrictEqual([]);
+  });
+});
 
 describe('the spool on other drives', () => {
   it('the queue fills up from the other data drives when the OS drive has no room left', () => {

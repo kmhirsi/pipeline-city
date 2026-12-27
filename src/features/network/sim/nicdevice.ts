@@ -191,6 +191,7 @@ export class Nic implements Device {
     w(NicRx.NWORDS, n);
     w(NicRx.TOTAL, seg.total);
     w(NicRx.FLAGS, seg.flags);
+    w(NicRx.LIMIT, seg.limit);
     for (let i = 0; i < NIC_SEG_WORDS; i++) {
       w(NIC_RX_HEAD_WORDS + i, i < n ? (seg.words[i] ?? 0) : 0);
     }

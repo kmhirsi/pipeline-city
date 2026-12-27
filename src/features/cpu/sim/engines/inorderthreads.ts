@@ -150,6 +150,7 @@ export abstract class InOrderThreads extends InOrderState {
     const rd = this.missRd[t] ?? 0;
     const id = this.missId[t] ?? 0;
     this.dFill(addr);
+    this.serveThread(t); // the read is this thread's, whoever has the pipeline now
     if (rd !== 0) {
       this.writeReg(rd, this.load(op, addr));
     }

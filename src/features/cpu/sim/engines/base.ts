@@ -135,8 +135,8 @@ export abstract class EngineBase extends EngineFetch {
     return this.loadStep(s, op);
   }
 
-  /** Make the bus serve thread `t`'s core (its index and protection) for a device access. */
-  private serveThread(t: number): void {
+  /** Make the bus serve thread `t`'s core (its index and protection) for an access: the TPM's protected mode guards one program's accesses only. */
+  protected serveThread(t: number): void {
     const c = this.cores[t];
     if (c === undefined) {
       throw new RangeError(`no thread ${String(t)} on this core`);

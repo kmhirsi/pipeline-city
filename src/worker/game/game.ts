@@ -34,7 +34,7 @@ import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
 import { FpuPort, GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
 import { Prng } from '../../core/sim/prng';
-import { GPU_PORTS, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
+import { GPU_PORTS, IRQ, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
 import { Nic } from '../../features/network/sim/nic';
 import { Business } from './business';
 import { GameState } from './gameState';
@@ -184,10 +184,10 @@ export class Game extends GameState {
       ramSize: gameInternal.MACHINE_RAM_BYTES,
     });
     this.pch = new pchChip.Pch(this.machine.display);
-    this.pch.onPhase = () => {
-      this.applyBoost();
-    };
-    this.machine.addDevice(this.pch);
+    this.wirePch();
+    for (const p of this.ports) {
+      p.ram = this.machine.ram;
+    }
     for (const p of [...this.ports, ...this.gpus, ...this.npus]) {
       this.machine.addDevice(p);
     }
@@ -230,6 +230,17 @@ export class Game extends GameState {
     this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
     biz.focus = pc.id;
     return pc;
+  }
+
+  /** The chipset on the bus: its USB port raises an interrupt line, and its phase sets the clock boost. */
+  private wirePch(): void {
+    this.pch.onUsb = () => {
+      this.machine.raise(IRQ.USB);
+    };
+    this.pch.onPhase = () => {
+      this.applyBoost();
+    };
+    this.machine.addDevice(this.pch);
   }
 
   /** The case comes with two basic fans on its front mounts (their cables still out). */
