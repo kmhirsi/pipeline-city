@@ -5,9 +5,9 @@ import { ROUTER_SPOT, SHELF_Y } from '@/features/board/render/layout/layout';
 import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, SKIRTING, WEST_X } from '../roomplan';
 import { breakerPanel } from './breaker';
 import { lowCabinet } from './cabinet';
-import { coolerUnit } from './cooler';
+import { conduit } from './conduit';
 import { cableLadder } from './ladder';
-import { rackBoard, rackMat } from './rackspot';
+import { rackMat } from './rackspot';
 
 /** A rect's corners. */
 const cornersOf = ({ x0, x1, y0, y1 }: { x0: number; x1: number; y0: number; y1: number }): Vector2[] => [
@@ -26,8 +26,8 @@ function onBackWall(g: Group): Group {
 
 /**
  * The sets that come and go. `drawers`: the desk's drawer unit and the backpack, which stand where the half rack goes; `legs`: the desk's two legs in their
- * stead. `cabinet`: what stands at the back wall before the full rack; `spot`: the full rack's mat and its cable ladder; `board`: what it brings on the wall.
- * `cooler`: the air conditioner. `wall`: what always hangs on the back wall (it goes only while the eye looks through that wall).
+ * stead. `cabinet`: what stands at the back wall before the full rack; `spot`: the full rack's mat and its cable ladder; `board`: what it brings on the wall,
+ * and the wall itself as it is without the cabinet and the picture (`rackWall`). `wall`: what always hangs on the back wall (it goes only while the eye looks through that wall).
  */
 export interface RackStates {
   drawers: Group;
@@ -35,7 +35,6 @@ export interface RackStates {
   cabinet: Group;
   spot: Group;
   board: Group;
-  cooler: Group;
   wall: Group;
   /** What stands round the room's cut edge while the eye looks in through the back wall. No bake has it. */
   cut: Group;
@@ -53,35 +52,32 @@ export function rackStates(): RackStates {
     cabinet: set('cabinet set'),
     spot: set('rack set'),
     board: set('rack wall set'),
-    cooler: set('cooler set'),
     wall: set('back wall set'),
     cut: set('cut set'),
   };
 }
 
 /** All the sets that the light bake has. */
-export const setsOf = (s: RackStates): Group[] => [s.drawers, s.legs, s.cabinet, s.spot, s.board, s.cooler, s.wall];
+export const setsOf = (s: RackStates): Group[] => [s.drawers, s.legs, s.cabinet, s.spot, s.board, s.wall];
 
-/** Which racks stand in the room, and whether the air conditioner hangs. */
+/** Which racks stand in the room. */
 export interface RacksShown {
   half: boolean;
   full: boolean;
-  cooler: boolean;
   /** The eye stands behind the back wall and looks through it at the full rack's rear: what hangs or stands there is out of its way. */
   behind?: boolean;
 }
 
-export const NO_RACKS: RacksShown = { half: false, full: false, cooler: false };
+export const NO_RACKS: RacksShown = { half: false, full: false };
 
 /** Shows the sets of this state. Returns whether any changed (the shadows and the probe follow). */
-export function showRacks(s: RackStates, { half, full, cooler, behind = false }: RacksShown): boolean {
+export function showRacks(s: RackStates, { half, full, behind = false }: RacksShown): boolean {
   const want: [Group, boolean][] = [
       [s.drawers, !half],
       [s.legs, half],
       [s.cabinet, !full && !behind],
       [s.spot, full],
       [s.board, full && !behind],
-      [s.cooler, cooler && !behind],
       [s.wall, !behind],
       [s.cut, behind],
     ],
@@ -122,7 +118,6 @@ export function buildBackWall(states: RackStates, lamp: Group): void {
   // (the cables leave the router over its shelf's east end)
   const s = ROUTER_SPOT;
   states.cabinet.add(onBackWall(lowCabinet()));
-  states.board.add(onBackWall(rackBoard()));
+  states.board.add(onBackWall(conduit()));
   states.spot.add(onBackWall(rackMat()), cableLadder([s.x + s.w + 60, 260 - SHELF_Y, 900]));
-  states.cooler.add(onBackWall(coolerUnit()));
 }

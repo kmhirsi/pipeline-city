@@ -79,10 +79,10 @@ export const FULL_PLAN: GearPlan = {
     { unit: 33, kind: 'bar' },
     { unit: 34, kind: 'panel' },
   ],
-  // (at its place: two sockets of the triple outlet on the wall behind it, 31 cm off, and the duct that the ladder's cables come down in)
+  // (at its place: two sockets of the triple outlet on the wall behind it, 33 cm off, and the duct that the ladder's cables come down in)
   ways: {
-    a: { at: [387, 408.7, -292], out: [0, 0, 1] },
-    b: { at: [372, 382.6, -292], out: [0, 0, 1], up: [-0.866, -0.5, 0] },
+    a: { at: [387, 408.7, -310], out: [0, 0, 1] },
+    b: { at: [372, 382.6, -310], out: [0, 0, 1], up: [-0.866, -0.5, 0] },
     data: { at: DUCT, out: [0, 1, 0] },
   },
 };

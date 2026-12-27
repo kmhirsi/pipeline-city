@@ -30,7 +30,9 @@ Part of the renderer docs; the hub is [`RENDER.md`](../../../docs/RENDER.md). Th
 The wall behind the viewer (`FRONT_Z`), code in `three/backwall/`. Measures are in `plan.ts`; `backwall.test.ts` holds them against the rack's own.
 
 - **Always there**: the breaker panel by the door, the wall's lamp, the rack's lamp in the ceiling. **With no rack**: a picture, a low cabinet with a plant.
-- **With the full rack**: a backing panel, a mat, the rack's own outlet with its conduit, and a cable ladder under the ceiling from the column to the rack. **The air conditioner** comes when the player buys it: it is no part of the room (`site/render/three/aircon`, [`SITE.md`](../site/SITE.md)). The bake still has a plain one (`cooler.ts`), which never shows.
+- **With the full rack**: the plain wall behind it, a mat, the rack's own outlet with its conduit, and a cable ladder under the ceiling from the column to the rack. **The air conditioner** comes when the player buys it: it is no part of the room (`site/render/three/aircon`, [`SITE.md`](../site/SITE.md)).
+- **Why the full rack stands there** (`RACK_PLACE`; three places compared from above on 2026-12-27). It is 3 m from the door, so the door opens fully. A server comes out on its rails with 107 cm before it, and 40 cm stay behind the rack. The air conditioner beside it blows before its front. The ladder comes straight from the column. By the breaker panel, a server out would close the way from the door to the desk. In the corner by the bed, the shelf leaves 19 cm behind it.
+- **Nothing on this wall may look like a door**, and each socket is whole on the plain wall: the first backing panel, three dark boards down to the floor, looked like a door behind the rack. It is gone.
 - **With the half rack** the desk's drawer unit and the backpack go, and two legs hold the desk's east end.
 - **The sets** (`RackStates`): the room builds all of them once, and `showRacks` shows those of the game's state. Nothing is built or baked again when a rack comes.
 - **From behind** the wall and what hangs on it do not draw, so the full rack's rear shows. A dark mount hides the cut ends of the walls and the sky past them.
