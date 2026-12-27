@@ -11,6 +11,7 @@ import {
   OS_HEADER,
 } from '@/core/sim/memmap';
 
+import type { ManyWords } from './kernel/places';
 import type { JobTable } from './kernel/shared';
 
 /** What the driver needs from the kernel it is built into. */
@@ -23,11 +24,17 @@ export interface NicDriverEnv {
   paged: boolean;
   /** The address of the job sequence counter (the queue order). */
   seqAt: number;
+  /** The words of a server's kernel that spare it walks through the job table; null on a PC. */
+  many: ManyWords | null;
 }
 
 export const word = (n: number): number => 4 * n;
 export const nk = (k: keyof typeof NICK): number => NICA + NICK[k];
 export const hdr = (k: keyof typeof OS_HEADER): number => 4 * OS_HEADER[k];
+
+/** One more in a counter of the driver (clobbers `reg`). A server's kernel keeps none: it has no room for them. */
+export const counted = (many: ManyWords | null, k: keyof typeof NICK, reg: string): string[] =>
+  many === null ? [`  lw ${reg}, ${nk(k)}(zero)`, `  addi ${reg}, ${reg}, 1`, `  sw ${reg}, ${nk(k)}(zero)`] : [];
 
 /** The ring sizes are powers of two: the slot of an index is `index & (slots - 1)`. */
 if ((NIC_RX_SLOTS & (NIC_RX_SLOTS - 1)) !== 0 || (NIC_TX_SLOTS & (NIC_TX_SLOTS - 1)) !== 0) {

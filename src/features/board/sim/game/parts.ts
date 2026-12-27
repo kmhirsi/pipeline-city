@@ -20,11 +20,14 @@ import type { Game } from '@/worker/game/game';
 import type { Progress } from '@/worker/game/save';
 
 export function setCpuClock(this: Game, clock: number): { ok: true } | { ok: false; reason: string } {
-  const [cpu] = findDevices(this.board, 'cpu');
+  const [cpu, ...others] = findDevices(this.board, 'cpu');
   if (!cpu) {
     return { ok: false, reason: 'no CPU' };
   }
   const r = setClock(this.board, cpu.id, clock);
+  for (const d of others.filter((x) => r.ok && x.spec === cpu.spec)) {
+    setClock(this.board, d.id, clock); // the two processors of a server run on one clock
+  }
   if (r.ok) {
     this.syncRates(this.powered);
   }

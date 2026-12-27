@@ -14,7 +14,8 @@ import {
   PCH_REG,
   PchPhase,
 } from '@/core/sim/memmap';
-import { hdr, nk, rxSlot, word } from './nicasm';
+import { flowOpen, freeSlotMany, queuePut } from './kernel/many';
+import { counted, hdr, nk, rxSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** The link: when it has just gone down, the receives in progress are lost and the ring is stale. */
@@ -64,28 +65,32 @@ export function nextSegment(): string[] {
 }
 
 /** The first segment of a job: it needs a free slot, room in the queue and in its spool area. */
-export function findFreeSlot({ kd, jt }: asm.NicDriverEnv): string[] {
+export function findFreeSlot({ kd, jt, many }: asm.NicDriverEnv): string[] {
   return [
     `  lw t0, ${word(NicRx.SEQ)}(a2)`,
     '  bne t0, zero, nc_drop', // the first segments were lost: the later ones cannot be taken, the sender goes back to the first
     `  li t0, ${kd}`,
     ...jt.room('t1', 't0'),
-    '  li a1, 0', // slots in use
-    '  li a0, 0', // the first free one
-    'nc_as:',
-    `  lw t2, ${KSLOT.STATE}(t0)`,
-    '  bne t2, zero, nc_au',
-    '  bne a0, zero, nc_an',
-    '  mv a0, t0',
-    '  j nc_an',
-    'nc_au:',
-    '  addi a1, a1, 1',
-    'nc_an:',
-    `  addi t0, t0, ${KSLOT_BYTES}`,
-    '  bne t0, t1, nc_as',
-    '  beq a0, zero, nc_drop', // no free slot: the segment is lost, the sender sends it again after its timeout
-    `  lw t2, ${hdr('QUEUE_SLOTS')}(s3)`,
-    '  bge a1, t2, nc_drop', // the queue is at its bound
+    ...(many === null
+      ? [
+          '  li a1, 0', // slots in use
+          '  li a0, 0', // the first free one
+          'nc_as:',
+          `  lw t2, ${KSLOT.STATE}(t0)`,
+          '  bne t2, zero, nc_au',
+          '  bne a0, zero, nc_an',
+          '  mv a0, t0',
+          '  j nc_an',
+          'nc_au:',
+          '  addi a1, a1, 1',
+          'nc_an:',
+          `  addi t0, t0, ${KSLOT_BYTES}`,
+          '  bne t0, t1, nc_as',
+          '  beq a0, zero, nc_drop', // no free slot: the segment is lost, the sender sends it again after its timeout
+          `  lw t2, ${hdr('QUEUE_SLOTS')}(s3)`,
+          '  bge a1, t2, nc_drop', // the queue is at its bound
+        ]
+      : freeSlotMany()),
     `  lw t0, ${word(NicRx.COUNT)}(a2)`,
     `  lw t2, ${hdr('SPOOL_BLOCKS')}(s3)`,
     '  blt t2, t0, nc_drop', // the program is longer than a spool area: this job can never be taken
@@ -93,7 +98,7 @@ export function findFreeSlot({ kd, jt }: asm.NicDriverEnv): string[] {
 }
 
 /** Open the free slot a0 for the job: its spool block, key and length, state Receiving. */
-export function openSlot({ kd, jt }: asm.NicDriverEnv): string[] {
+export function openSlot({ kd, jt, many }: asm.NicDriverEnv): string[] {
   return [
     '  mv a3, a0',
     `  li t0, ${kd}`,
@@ -107,6 +112,7 @@ export function openSlot({ kd, jt }: asm.NicDriverEnv): string[] {
     `  li t1, ${NET_KEY}`,
     '  or t0, t0, t1',
     `  sw t0, ${KSLOT.KEY}(a3)`,
+    ...flowOpen(many),
     `  lw t0, ${word(NicRx.TOTAL)}(a2)`,
     `  sw t0, ${KSLOT.LEN}(a3)`,
     `  lw t0, ${word(NicRx.LIMIT)}(a2)`,
@@ -141,7 +147,7 @@ export function matchSegment(): string[] {
 }
 
 /** Write the segment's payload to the job's spool block; the last one queues the job. */
-export function writeSegment({ paged, seqAt }: asm.NicDriverEnv): string[] {
+export function writeSegment({ paged, seqAt, many }: asm.NicDriverEnv): string[] {
   return [
     'nc_write:',
     `  lw a1, ${KSLOT.LBA}(a3)`,
@@ -154,9 +160,7 @@ export function writeSegment({ paged, seqAt }: asm.NicDriverEnv): string[] {
     `  lw t0, ${KSLOT.RESULT}(a3)`,
     '  addi t0, t0, 1',
     `  sw t0, ${KSLOT.RESULT}(a3)`,
-    `  lw t1, ${nk('GOT')}(zero)`,
-    '  addi t1, t1, 1',
-    `  sw t1, ${nk('GOT')}(zero)`,
+    ...counted(many, 'GOT', 't1'),
     '  mv a1, t0', // the acknowledgement says which segment the job wants next
     `  lw t1, ${word(NicRx.COUNT)}(a2)`,
     '  bne t0, t1, nc_ack', // more to come: the slot stays Receiving
@@ -169,6 +173,7 @@ export function writeSegment({ paged, seqAt }: asm.NicDriverEnv): string[] {
     `  sw t2, ${KSLOT.SEQ}(a3)`,
     `  li t2, ${JobState.Queued}`,
     `  sw t2, ${KSLOT.STATE}(a3)`,
+    ...queuePut(many, 'a3'),
     '  j nc_ack',
   ];
 }

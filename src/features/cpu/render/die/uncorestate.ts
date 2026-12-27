@@ -2,8 +2,8 @@
 
 import type { Snapshot } from '@/worker/protocol';
 
-/** Where an access of a core goes once it leaves the cores: `l2` the shared cache, `mc` the DIMM bus, `pcie` a card, `nvme` a drive, `dmi` the chipset (and what hangs off it), `usb`, `display`. */
-export type UncoreUnit = 'l2' | 'mc' | 'pcie' | 'nvme' | 'dmi' | 'usb' | 'display';
+/** Where an access of a core goes once it leaves the cores: `l2` the shared cache, `mc` the DIMM bus, `pcie` a card, `nvme` a drive, `dmi` the chipset (and what hangs off it), `usb`, `display`, `link` the other socket of a server. */
+export type UncoreUnit = 'l2' | 'mc' | 'pcie' | 'nvme' | 'dmi' | 'usb' | 'display' | 'link';
 
 /** The machine's readings the painters need, from one snapshot. */
 export interface UncoreInput {
@@ -23,12 +23,13 @@ export interface UncoreInput {
   l2Wait: number;
 }
 
-export function uncoreInput(s: Snapshot | null): UncoreInput | null {
+/** The readings for processor number `socket` of the machine, whose cores are `cores`. */
+export function uncoreInput(s: Snapshot | null, socket = 0, cores = s?.cores): UncoreInput | null {
   if (!s) {
     return null;
   }
-  const cpu = s.devices.find((d) => d.kind === 'cpu');
-  const st = s.cores?.stats ?? [];
+  const cpu = s.devices.filter((d) => d.kind === 'cpu')[socket];
+  const st = cores?.stats ?? [];
   return {
     loadW: s.power.totalW,
     budgetW: Math.max(1, s.power.budgetW),
@@ -57,6 +58,7 @@ const LIFE: Record<UncoreUnit, number> = {
   dmi: 900,
   usb: 1200,
   display: 1500,
+  link: 900,
 };
 const MAX_HITS = 24;
 

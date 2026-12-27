@@ -83,7 +83,7 @@ const kpfTableAsm = (ctx: PreemptCtx): string[] => {
     '  add t4, t4, t2', // this page's entry in the level 1 table
     '  lw t0, 0(t4)',
     '  bne t0, zero, kphave',
-    ...takeBlock3(),
+    ...takeBlock3(ctx),
     // a level 2 table: the heap's is in the job's set, one of the big heap takes a frame
     `  addi t0, t4, ${SET_HEAP - 4}`,
     '  addi t2, t1, -128',
@@ -212,6 +212,7 @@ const kpfReturnAsm = (ctx: PreemptCtx): string[] => {
     `  sw t2, ${FREE}(zero)`,
     'kpret:',
     ...unlockIn('t0'),
+    'kprx:', // the lock is free
     ...(smp
       ? [...SAVED.map((r, i) => `  lw ${r}, ${4 * i}(s3)`), `  lw s3, ${PC_S3}(s3)`]
       : SAVED.map((r, i) => `  lw ${r}, ${PFSB + 4 * i}(zero)`)),
@@ -247,7 +248,7 @@ const requeueAsm = ({ thr, unlockIn }: PreemptCtx): string[] => [
 
 /** `preemptive`: the code from `kpkill` on. */
 export const kpkillAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, curpf, pf, unlockIn } = ctx;
+  const { smp, at, curpf, pf, unlockIn } = ctx;
   return [
     'kclp:', // clears the page at t0
     ...clearPage('t0'),
@@ -261,7 +262,7 @@ export const kpkillAsm = (ctx: PreemptCtx): string[] => {
     `  lw t0, ${POOL3.AT}(zero)`,
     '  bne t0, zero, kpw2', // the kernel is clearing a block
     `  li t0, ${PCBS}`,
-    `  li t1, ${PCBS + 8 * PCB.BYTES}`,
+    `  li t1, ${at.kernelPcb}`,
     'kpw1:',
     '  beq t0, t1, kpw3',
     '  mv t2, t0',
@@ -288,6 +289,6 @@ export const kpkillAsm = (ctx: PreemptCtx): string[] => {
     '  li t1, 0',
     '  j ktimer1',
     ...requeueAsm(ctx),
-    ...(smp ? secondary3() : []),
+    ...(smp ? secondary3(at) : []),
   ];
 };

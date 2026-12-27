@@ -12,6 +12,8 @@ export interface PlanBlock {
   sub?: string;
   rect: cpuplan.Rect;
   grid?: cpuplan.Grid;
+  /** The scale of its name (default 1): a block of a small core tile has a small one. */
+  text?: number;
 }
 export interface PlanLink {
   id: string;

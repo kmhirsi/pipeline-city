@@ -221,6 +221,17 @@ export const REGIONS: Record<string, Description> = {
     plain: 'Joins the caches, the memory controller and the devices.',
     nerd: 'Shared bus: cache misses go to RAM through it, device accesses skip the cache.',
   },
+  'cpu.corering': {
+    title: 'Ring',
+    plain: 'Joins the cores of a server processor to the large cache between them.',
+    nerd: 'A stop for each core on both sides of the shared cache; the port of the cache serves one core at a time, the others wait.',
+  },
+  'cpu.link': {
+    title: 'Link to the other processor',
+    plain:
+      'Memory next to the other processor is reached over this link. That takes longer than the memory next to this one.',
+    nerd: 'Socket link: one line at a time, about 1.7 times the latency of near memory; it also carries the orders to drop a line that the other socket wrote.',
+  },
   ...CORE_REGIONS,
 };
 

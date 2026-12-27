@@ -1,4 +1,4 @@
-import { jobTableFor } from './kernel';
+import { jobTableFor, MAX_LCORES, placesFor } from './kernel';
 // The OS ladder, as data. An OS is a purchasable item that is INSTALLED onto a storage device (not into a board slot):
 // it occupies capacity there and needs a minimum amount of RAM. Only 'single-task resident' (os1) is implemented; the
 // later tiers are listed so the shop can show them locked, and so the kernel's seam (`programSlots`, always 1 for v1)
@@ -77,7 +77,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     visual: 'os-preempt',
     gain: 'For two logical cores or more: earns about 30% more than OS 2 there, and up to 75% more on the server and HPC processors, as short jobs no longer wait behind long ones. On one core it earns a little less.',
     description:
-      'Preemptive scheduling: a timer interrupt shares each core between programs, up to four on one core and up to eight on a multicore CPU, each in its own address space. Needs a CPU with an MMU and 256K of RAM.',
+      'Preemptive scheduling: a timer interrupt shares each core between programs, up to four on one core, up to eight on a multicore CPU and up to 32 on a server, each in its own address space. Needs a CPU with an MMU and 256K of RAM.',
   },
   {
     id: 'os4',
@@ -93,7 +93,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     visual: 'os-smp',
     gain: 'Earns about 5 to 10% more than OS 3 on the server and HPC processors: one threaded job uses several cores at once.',
     description:
-      'Preemptive scheduling on every logical core, and threaded programs: one program on several cores at once, with the threads kept on the cores they ran on. Needs a CPU with an MMU and 256K of RAM.',
+      'Preemptive scheduling on every logical core, and threaded programs: one program on several cores at once, with the threads kept on the cores they ran on. On a server it runs up to 32 programs on both processors. Needs a CPU with an MMU and 256K of RAM.',
   },
 ];
 
@@ -101,13 +101,17 @@ export function getOsSpec(id: string): OsSpec | undefined {
   return OS_SPECS.find((o) => o.id === id);
 }
 
+/** The OS tier boots its server kernel (kernel/places.ts) on a machine with server processors. OS 1 and OS 2 have none, they leave the other cores asleep. */
+export const isWide = (tier: number, server: boolean): boolean => tier >= 3 && server;
+
 /**
  * How many programs `os` runs at once on a CPU with `cores` hardware cores and `logical` logical ones (docs/MULTICORE.md section 6): the resident OS one (core 0 only),
- * the paged OS one per hardware core up to two, the preemptive and the multicore OS up to two per logical core (at most 8, and never fewer than their own slots).
+ * the paged OS one per hardware core up to two, the preemptive and the multicore OS up to two per logical core (at most as many as their kernel has contexts, and never fewer than their own slots).
  */
 export function programSlotsOn(os: OsSpec, cores: number, logical: number): number {
   if (os.tier >= 3) {
-    return Math.max(os.programSlots, Math.min(8, 2 * logical));
+    const { contexts } = placesFor(true, logical > MAX_LCORES); // (a server with eight logical cores runs no more programs than a PC)
+    return Math.max(os.programSlots, Math.min(contexts, 2 * logical));
   }
   return os.tier === 2 ? Math.min(2, cores) : os.programSlots;
 }
@@ -125,6 +129,10 @@ export const SPOOL_BLOCKS_PER_JOB = 16;
 export { JT_SLOTS as MAX_QUEUE_SLOTS } from './kernel';
 /** The slots the job table of OS `os` has (16, or more with a frame map: 64 bytes of RAM each): no queue is longer. */
 export const tableSlots = (os: OsSpec): number => jobTableFor(os.tier).slots;
+
+/** The jobs the PC holds unless the OS menu asks for another number: the tier's, and on a server that runs many `programs` enough for all of them and a few that wait. */
+export const autoQueueSlots = (os: OsSpec, programs: number): number =>
+  programs > MAX_LCORES ? Math.max(os.queueSlots, programs + 8) : os.queueSlots;
 
 /** The queue bound on the OS drive: what its free space holds, up to the job table. */
 export function queueSlotsFor(os: OsSpec, freeBytesAfterInstall: number, blockBytes: number): number {

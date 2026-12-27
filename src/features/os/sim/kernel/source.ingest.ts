@@ -1,10 +1,11 @@
-// The kernel's source: the flash of a result (`kflash`), the ingest of a key (`kingest`) and the spool helpers (`spool_port`, `find_slot`).
+// The kernel's source: the choice of the next job (`krun`), the flash of a result (`kflash`), the ingest of a key (`kingest`) and the spool helpers (`spool_port`, `find_slot`).
 
 import {
   BLOCK_BYTES,
   DISPLAY_BASE,
   KSLOT,
   KSLOT_BYTES,
+  OS_HEADER,
   OS_SPOOL_MAP,
   PCH_BASE,
   PCH_KEY_WINDOW,
@@ -19,10 +20,66 @@ import {
 import { status } from '../asmtext';
 import { BLK_READ, BLK_READ_DMA, BLK_WRITE_DMA, blkWrite } from '../blockasm';
 import { nicPoll } from '../nicdriver';
-import { IKEY, ILBA, ILEN, ISLOT, SEQ } from './layout';
+import { C1BUSY, IKEY, ILBA, ILEN, ISLOT, JT_TOP, SEQ, SMPON } from './layout';
+import { flowAsm, krunManyAsm, queuePut } from './many';
 import { H, setPhase } from './shared';
 import { kclrAsm, kdoneAsm, kfzAsm, tierTailAsm } from './source.run';
 import type { SourceCtx } from './types';
+
+/** `krun`: every slot of the table is looked at, for the oldest queued job. */
+const krunFewAsm = (ctx: SourceCtx): string[] => {
+  const { paged, pre, KD, smp2, jt } = ctx;
+  const idleLoop = pre ? 'kidle' : 'kloop';
+  const idle = paged && !pre ? 'kbclean' : idleLoop;
+  return [
+    // ---- run the oldest queued job, if a program slot is free ----
+    'krun:',
+    `  li t0, ${KD}`,
+    '  li t1, 0', // best slot
+    '  li t2, 2147483647', // its sequence number
+    '  li t3, 0', // jobs running
+    ...jt.used('t4', 't0'),
+    ...(pre ? [`  addi a3, t0, ${KSLOT_BYTES}`] : []),
+    'rscan:',
+    `  lw a1, ${KSLOT.STATE}(t0)`,
+    ...(pre ? ['  beq a1, zero, rnext', `  addi a3, t0, ${KSLOT_BYTES}`] : []), // a3: the end of the slots in use
+    '  li a2, 3',
+    '  bne a1, a2, rq',
+    '  addi t3, t3, 1',
+    '  j rnext',
+    'rq:',
+    '  li a2, 2',
+    '  bne a1, a2, rnext',
+    `  lw a1, ${KSLOT.SEQ}(t0)`,
+    '  bge a1, t2, rnext',
+    '  mv t2, a1',
+    '  mv t1, t0',
+    'rnext:',
+    `  addi t0, t0, ${KSLOT_BYTES}`,
+    '  bne t0, t4, rscan',
+    ...(pre ? ['  bge a3, t4, 8', `  sw a3, ${JT_TOP}(zero)`] : []),
+    `  beq t1, zero, ${idle}`, // nothing queued
+    `  lw a1, ${4 * OS_HEADER.PROGRAM_SLOTS}(s3)`,
+    `  bge t3, a1, ${idleLoop}`, // every program slot is busy (never the case in v1: a job runs to completion)
+    '  mv a0, t1',
+    // the multicore OS 2: core 0 stays the kernel core (it can ingest and flash while a job runs), so a job goes to core 1 when that is free
+    ...(smp2
+      ? [
+          `  lw t0, ${SMPON}(zero)`,
+          '  beq t0, zero, klocal',
+          `  lw t0, ${C1BUSY}(zero)`,
+          '  bne t0, zero, klocal',
+          '  j kdispatch',
+          'klocal:',
+        ]
+      : []),
+    ...(pre ? ['  j kstart'] : []),
+  ];
+};
+
+/** `kernelSource`: the code from `krun` on. */
+export const krunAsm = (ctx: SourceCtx): string[] =>
+  ctx.at.many === null ? krunFewAsm(ctx) : krunManyAsm(ctx.at.many);
 
 /** `kernelSource`: the code from `kflash` on. */
 export const kflashAsm = (ctx: SourceCtx): string[] => {
@@ -74,16 +131,17 @@ export const kicopyAsm = (ctx: SourceCtx): string[] => {
   const { paged, pre, KD } = ctx;
   return [
     '  bne t0, t4, kiscan',
-    '  beq a2, zero, kiout', // no free slot
+    // a key that cannot come in waits in the port: the kernel goes on at `krun`, or a full table of jobs that wait would never start
+    '  beq a2, zero, krun', // no free slot
     `  lw t1, ${H('QUEUE_SLOTS')}(s3)`,
-    '  bge a1, t1, kiout', // the queue is at its bound
+    '  bge a1, t1, krun', // the queue is at its bound
     `  lw a3, ${PCH_REG.KEY_LEN}(s0)`,
     '  slli t4, a3, 2',
     `  addi t4, t4, ${BLOCK_BYTES - 1}`,
     '  srli t4, t4, 8', // blocks to copy
-    '  beq t4, zero, kiout',
+    '  beq t4, zero, krun',
     `  lw t1, ${H('SPOOL_BLOCKS')}(s3)`,
-    '  blt t1, t4, kiout', // the program does not fit its spool area
+    '  blt t1, t4, krun', // the program does not fit its spool area
     `  li t0, ${ISLOT}`,
     '  sw a2, 0(t0)',
     `  li t0, ${ILEN}`,
@@ -144,6 +202,7 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
     `  sw t2, ${KSLOT.SEQ}(a0)`,
     '  li t2, 2',
     `  sw t2, ${KSLOT.STATE}(a0)`, // queued
+    ...queuePut(ctx.at.many, 'a0'),
     ...jt.taken('a0'),
     'kiout:',
     '  jalr zero, s2, 0',
@@ -168,10 +227,11 @@ export const kioutAsm = (ctx: SourceCtx): string[] => {
 
 /** `kernelSource`: the code from `find_slot` on. */
 export const findSlotAsm = (ctx: SourceCtx): string[] => {
-  const { paged, KD, jt } = ctx;
+  const { paged, KD, jt, at } = ctx;
   return [
     // ---- find_slot: a0 = key id -> a0 = the slot holding it, or 0 ----
     'find_slot:',
+    ...flowAsm(at.many),
     `  li t0, ${KD}`,
     ...jt.used('t1', 't0'),
     'fs1:',
@@ -182,13 +242,14 @@ export const findSlotAsm = (ctx: SourceCtx): string[] => {
     'fs2:',
     `  addi t0, t0, ${KSLOT_BYTES}`,
     '  bne t0, t1, fs1',
+    'fsno:',
     '  li a0, 0',
     '  ret',
     'fshit:',
     '  mv a0, t0',
     '  ret',
     '',
-    ...nicPoll({ kd: KD, jt, paged, seqAt: SEQ }),
+    ...nicPoll({ kd: KD, jt, paged, seqAt: SEQ, many: at.many }),
     '',
     ...tierTailAsm(ctx), // OS 1 has no MMU to fault
     ...(paged ? [BLK_READ_DMA, BLK_WRITE_DMA] : [BLK_READ]),
