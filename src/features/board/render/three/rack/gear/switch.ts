@@ -1,10 +1,9 @@
 // The rack's network switch, 1 unit (docs/render/rack.md "The gear"): its shell, its rear, its lid, its lights. Its inside is built when the lid first comes off.
 import { Group } from 'three';
 import { RACK_SWITCH } from '@/features/network/sim/rackswitch';
-import { EarMount } from './earmount';
 import { LAMP, Lamps } from './lamps';
 import { inlet } from './mains';
-import { fixingsAt, poseOf } from './moves';
+import { EarMount, LoosePart } from './hands';
 import type { SwitchState } from './state';
 import { STATUS_AT, switchFront, switchLamps } from './switchface';
 import { switchInside } from './switchinside';
@@ -78,14 +77,13 @@ function lidOf(L: partsTypes.Looks): Group {
 export class RackSwitch {
   /** In the rack's frame at the ears' place. */
   readonly root = new Group();
-  readonly lid: Group;
+  readonly lid: LoosePart;
   readonly lamps = new Lamps(switchLamps());
   inside: Group | null = null;
   /** The finned block over the chip: the overlay takes it away. */
   sink: Group | null = null;
   rotors: Group[] = [];
   private readonly mount: EarMount;
-  private readonly lidScrews: Group;
 
   constructor(
     private readonly L: partsTypes.Looks,
@@ -95,7 +93,7 @@ export class RackSwitch {
       { w, h, d, sheet } = SWITCH,
       wall = { x: [w / 2 - sheet, w / 2] as const, y: [0, h - sheet] as const, z: [-d, 0] as const };
     this.root.name = 'rack switch';
-    this.mount = new EarMount(shell, h, L);
+    this.mount = new EarMount(shell, { h }, L);
     shell.add(
       block({ x: [-w / 2, w / 2], y: [0, sheet], z: [-d, 0] }, L.steel),
       block(wall, L.steel),
@@ -103,23 +101,18 @@ export class RackSwitch {
       switchFront(L, empty),
       rear(L),
     );
-    this.lid = settled(lidOf(L));
-    const spots = [-1, 1].flatMap((s) => [-24, -d + 14].map((z) => ({ x: mm(s * (w / 2 - 7)), y: mm(h), z: mm(z) })));
-    this.lidScrews = screws(spots, 'y+', mm(2.6), L.satin);
-    this.lid.add(this.lidScrews);
-    this.root.add(settled(shell), this.lid, this.mount.screws, this.lamps.mesh);
+    const lid = settled(lidOf(L)),
+      spots = [-1, 1].flatMap((s) => [-24, -d + 14].map((z) => ({ x: mm(s * (w / 2 - 7)), y: mm(h), z: mm(z) }))),
+      lidScrews = screws(spots, 'y+', mm(2.6), L.satin);
+    lid.add(lidScrews);
+    this.lid = new LoosePart(lid, { move: 'lid', screws: lidScrews, away: true });
+    this.root.add(settled(shell), lid, this.mount.screws, this.lamps.mesh);
   }
 
   /** `out`: its way out of the rack; `open`: its lid's way off (0 to 1 each). */
   pose(out: number, open: number): void {
-    const p = poseOf('lid', open);
-    this.root.position.set(...poseOf('ears', out).offset);
-    this.mount.loosen('ears', out);
-    this.lid.position.set(...p.offset);
-    this.lid.rotation.x = p.tilt;
-    for (const s of this.lidScrews.children) {
-      s.position.y = mm(5 * fixingsAt('lid', open));
-    }
+    this.mount.draw(this.root, out);
+    this.lid.to(open);
     if (open > 0 && !this.inside) {
       this.build();
     }

@@ -23,7 +23,7 @@ export const MOVES = {
     keys: [
       hold(0.35, 'Undo the screws of the lid', 'Tighten the screws of the lid'),
       k([0, 0, -mm(14)], 0.22, ['Slide the lid back', 'Slide the lid under its lip']),
-      tipped(k([0, mm(120), -mm(70)], 0.55, ['Lift the lid off', 'Lower the lid']), -0.35),
+      tipped(k([0, mm(190), -mm(60)], 0.6, ['Lift the lid off', 'Lower the lid']), -0.3),
     ],
   },
   /** The battery supply's front cover: its two catches, then off its posts and aside. */
@@ -31,7 +31,7 @@ export const MOVES = {
     keys: [
       hold(0.15, 'Press the two catches', 'Snap the two catches in'),
       k([0, 0, mm(34)], 0.22, ['Pull the cover off', 'Press the cover on']),
-      k([0, -mm(110), mm(130)], 0.5, ['Put the cover aside', 'Bring the cover back']),
+      k([-mm(60), mm(30), mm(260)], 0.5, ['Put the cover aside', 'Bring the cover back']),
     ],
   },
   /** A battery tray: its handle comes up, its connector lets go with a jerk, then it slides out. */

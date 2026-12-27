@@ -1610,10 +1610,14 @@ fpusymbols
 helperpen
 fpusteps
 helperplan
-earmount
 peukert
 powerparts
 rackbattery
 rackswitch
 switchface
 switchinside
+batteryinside
+batteryshell
+batterytray
+mgmt
+earmount
