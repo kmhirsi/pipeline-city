@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- one model: its form, its copper, its parts and its print */
 // A graphics card's backplate (see gpu3d.ts for the card's lying pose) and the PCB behind a die that shows in its cut-out, which the NPU's
 // backplate shares (npu3d.ts).
 import { BoxGeometry } from 'three';
@@ -8,6 +9,7 @@ import { mat } from '@/core/render/three/materials';
 import { badgeTex, brushed, decal, outlinePts, screws, shapeOf, slab } from './casekit3d';
 import type * as casekit3dTypes from './casekit3d';
 import type * as gpu3dTypes from './gpu3d';
+import { isWing } from '../cardform';
 import { gpuDie, lookOf, uvSpan } from './gpukit3d';
 import { MM, passives } from './pcbkit3d';
 import type * as pcbkit3dTypes from './pcbkit3d';
@@ -57,9 +59,14 @@ function backHoles(f: gpu3dTypes.CardFrame, flow: boolean): threeTypes.Vector2[]
 }
 
 /** The maker's name engraved toward the top edge, its tops toward the slot (it reads from the glass, over the card). */
-function backName(g: threeTypes.Group, f: gpu3dTypes.CardFrame, at: { z: number; metal: boolean }): void {
+function backName(
+  g: threeTypes.Group,
+  f: gpu3dTypes.CardFrame,
+  at: { z: number; metal: boolean; visual: string },
+): void {
   const ink = at.metal ? '#d4d9e0' : '#8d939c',
-    nm = badgeTex(`gpu-back:${ink}`, 1024, 128, 'ocula', ink, null, null, { h: 0.86 });
+    maker = isWing(at.visual) ? 'suzume' : 'ocula',
+    nm = badgeTex(`gpu-back:${maker}:${ink}`, 1024, 128, maker, ink, null, null, { h: 0.86 });
   if (nm) {
     const name = { x: (f.x0 + f.x1) / 2 - 30 * MM, y: f.end - 21 * MM, w: 60 * MM, h: 7.5 * MM };
     g.add(decal(name, at.z, decalMat(nm, { rough: 0.35, metal: 0.5, cut: true })));
@@ -87,7 +94,7 @@ export function gpuBackplate(
   const outline = outlinePts(plate, 30, [0, 5 * MM, 12 * MM, 0]),
     shape = shapeOf(outline, backHoles(f, flow));
   g.add(uvSpan(slab(shape, Z + 4, Z + backT, backM, 3), 900));
-  backName(g, f, { z: Z + backT + 0.3, metal: L.backMetal });
+  backName(g, f, { z: Z + backT + 0.3, metal: L.backMetal, visual });
   dieBack(g, { key: `gpu-back:${visual}`, die: gpuDie(f), hole: HOLE, ref: 'GPU1' }, Z);
   // the screws round the plate's rim
   const xr = flow ? x1 - 8 * MM : xe - 14 * MM;

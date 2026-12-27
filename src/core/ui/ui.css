@@ -2154,6 +2154,11 @@ button.buy {
   animation: fade-in var(--d-trace) ease backwards;
 }
 
+/* (a crash ends the game: its answers stand over a message that holds the clock, `.held` in shell.css) */
+.modal-back:has(> .crash) {
+  z-index: 92;
+}
+
 .modal {
   width: min(100%, 26rem);
   padding: 1.1rem 1.25rem 1.2rem;

@@ -171,11 +171,11 @@ Web first is the fastest in both seeds; Compute first earns the same or more at 
 
 `sim/siteOffers.ts`, kind `room`. One of each; an offer goes away once it is there. The wall has one place for a unit: a new one goes in place of the old one, which the shop takes back at 80 % of its price, and it keeps its target and its circuit. **Prices and levels are placeholders.**
 
-| Id          | Name                     | Price    | Level |
-| ----------- | ------------------------ | -------- | ----- |
-| `circuit20` | Wall circuit             | $20,000  | 16    |
-| `aircon1`   | Split air conditioner    | $25,000  | 16    |
-| `aircon2`   | Inverter air conditioner | $140,000 | 17    |
+| Id          | Name                  | Price    | Level |
+| ----------- | --------------------- | -------- | ----- |
+| `circuit20` | Wall circuit          | $20,000  | 16    |
+| `aircon1`   | Split air conditioner | $25,000  | 16    |
+| `aircon2`   | Inverter air unit     | $140,000 | 17    |
 
 Why $140,000: in a full room the inverter frees 200 to 300 W, which is one server. That is about $640 for each watt, between the better heat sinks (about $600) and the supplies and the board of level 17 (about $1,000).
 

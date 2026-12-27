@@ -86,7 +86,7 @@ export async function controls(/** @type {Page} */ page, /** @type {string} */ t
 
 /** Settings opens the one Settings screen. True when it opened. Escape then closes it. */
 export async function settingsAndEscape(/** @type {Page} */ page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: /^Settings/u }).click();
   const opened = await settle(page.getByRole('dialog', { name: 'Settings' }));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);

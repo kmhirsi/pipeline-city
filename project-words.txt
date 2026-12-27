@@ -1714,6 +1714,14 @@ kwidle
 menustills
 menuview
 rackears
+allcores
+cpulook
+nopump
+wingcooler
+hanabi
+suzume
+tsugi
+hiroba
 roomshade
 rackhands
 handparts

@@ -49,7 +49,7 @@ export const LOG_RULES = [
   },
   {
     kind: 'power',
-    match: 'is warm|battery supply',
+    match: 'is warm|battery supply|room is full',
     cue: 'ui_notify',
   },
   {
@@ -134,7 +134,7 @@ export const LOG_RULES = [
   },
   {
     kind: 'purchase',
-    match: '^sold',
+    match: '^sold|took the old',
     cue: 'sell',
   },
   {

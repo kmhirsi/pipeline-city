@@ -7,7 +7,7 @@ import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
 import type { ChipQueue } from '../chipqueue';
 import type { Machine3D } from '../machine3d';
 import { roomAt } from './build';
-import { turn } from './consts';
+import { buildBudget, turn } from './consts';
 import type { ComingPc } from './pcs';
 import type { Core } from './world';
 
@@ -26,8 +26,6 @@ export interface ShellBuild {
   state: 'builds' | 'built' | 'failed' | 'dropped';
 }
 
-/** The page has a turn after this many ms of a build. */
-const BUDGET = 12;
 /** The room's step that reads no layout and waits for its workers (`buildRoom`): the shown machine's layout stands all through it. */
 const SHADING = 'Shading the corners';
 
@@ -57,7 +55,9 @@ export class Aside<
   /** How the machine's build and the links run in slices (`sliced`). */
   readonly slices = {
     slice: async (): Promise<void> => this.turn(),
-    budget: BUDGET,
+    get budget(): number {
+      return buildBudget();
+    },
     stop: (): boolean => this.off,
   };
 

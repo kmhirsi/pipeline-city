@@ -1,9 +1,11 @@
 // When the last card opens, and what it says.
 
 import { describe, expect, it } from 'vitest';
+import { behindMenu, snapshot } from '@/app/store';
+import { snap } from '@/core/ui/testdata';
 import { roomAccount } from '@/core/ui/testdata.fleet';
 import type { SnapSite } from '@/worker/game/typesSite';
-import { isNews } from './roomFullState';
+import { dismissRoomFull, isNews, roomFull } from './roomFullState';
 import { builtWords } from './roomFullWords';
 
 const siteFull = (at: number | null): SnapSite => {
@@ -16,6 +18,16 @@ describe('the last card', () => {
     expect(isNews({ baseTick: 5000, site: siteFull(null) })).toBe(false);
     expect(isNews({ baseTick: 5000, site: siteFull(4999) })).toBe(true);
     expect(isNews({ baseTick: 5000, site: siteFull(1000) })).toBe(false);
+  });
+
+  it('waits behind the main menu until the player comes into the game', () => {
+    behindMenu.value = true;
+    snapshot.value = { ...snap({ baseTick: 5000 }), site: siteFull(4999) };
+    expect(roomFull.value).toBe(false);
+    behindMenu.value = false;
+    expect(roomFull.value).toBe(true);
+    dismissRoomFull();
+    snapshot.value = null;
   });
 
   it('counts what the player has built', () => {

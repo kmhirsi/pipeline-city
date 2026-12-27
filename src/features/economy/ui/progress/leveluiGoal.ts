@@ -2,6 +2,7 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { fmtMoney } from '@/core/ui/logic';
+import { getSpec } from '@/features/board/sim/specs';
 import { shortName } from '../shop/pickerText';
 
 export interface LevelGoal {
@@ -49,17 +50,23 @@ const rank = (u: Unlock): number => {
   return i === -1 ? KIND_ORDER.length : i;
 };
 
-/** The most wanted items of a level, one of each kind. An item that is only planned is not in the game, so it is not promised. */
-function gainText(unlocks: readonly Unlock[]): string {
-  const [first = '', ...more] = unlocks
-    .filter((u) => !u.planned)
+/** The most wanted items of a level, one of each kind. An item that is only planned is not promised, and a part that is a choice beside the standard line is no step. */
+const wanted = (unlocks: readonly Unlock[]): Unlock[] =>
+  unlocks
+    .filter((u) => !u.planned && getSpec(u.id)?.maker === undefined)
     .toSorted((a, b) => rank(a) - rank(b))
     .filter((u, i, all) => all.findIndex((x) => x.kind === u.kind) === i)
-    .slice(0, NAMED)
-    .map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`);
+    .slice(0, NAMED);
+
+function gainText(unlocks: readonly Unlock[]): string {
+  const [first = '', ...more] = wanted(unlocks).map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`);
   const both = [first, ...more].join(', ');
   return both.length > NAMES_FIT ? first : both;
 }
+
+/** The ids of the items that the goal names: the shop never puts them away. */
+export const goalParts = (l: Pick<Snapshot['level'], 'level' | 'upcoming'>): string[] =>
+  wanted(l.upcoming[l.level]?.unlocks ?? []).map((u) => u.id);
 
 /** From the level that opens it until it is on the desk, the goal is the second PC: the first thing in the game that a player must save for. */
 export function pcGoal(s: Pick<Snapshot, 'purchases' | 'money'>): LevelGoal | null {

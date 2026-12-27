@@ -26,3 +26,5 @@ export const SAVE_KEY = 'pipeline-city.autosave';
 export const SAVE_AT_KEY = 'pipeline-city.autosave.at';
 /** `--c-bad`, #ff5a78. */
 export const RED = 'rgb(255, 90, 120)';
+/** The same warning on the menu's wall, in the lamp light (`wall.css`). */
+export const RED_ON_WALL = 'rgb(255, 139, 159)';

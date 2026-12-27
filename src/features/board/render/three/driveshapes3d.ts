@@ -1,6 +1,7 @@
 // The SATA drives' sizes, looks and shapes in the drive's own frame (y up): see drive3d.ts.
 import { CylinderGeometry, Mesh } from 'three';
 import type * as threeTypes from 'three';
+import type { BrandId } from '@/core/render/brands';
 import { SEG, extrude, place, rectBox } from '@/core/render/three/geometry';
 import type { V3 } from '@/core/render/three/rope';
 import { outlinePts, shapeOf } from './casekit3d';
@@ -12,10 +13,11 @@ export const m = (v: number): number => v * MM;
 export const HDD_MM = { w: 101.6, t: 26.1, l: 147 } as const;
 export const SSD_MM = { w: 69.85, t: 7, l: 100 } as const;
 
-/** What a drive prints on its label. */
+/** What a drive prints on its label; `maker`: one of its own in place of the standard drive maker. */
 export interface DriveLook {
   name: string;
   capacityBytes: number;
+  maker?: BrandId | undefined;
 }
 
 export interface DriveModel {

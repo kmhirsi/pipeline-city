@@ -55,10 +55,10 @@ function openingTags(code: string, tag: string): string[] {
 // ---------------------------------------------------------------------------
 
 describe('toasts', () => {
-  it('the hint toast card carries data-cue="ui_warn"', () => {
+  it('a toast card carries the warning cue, but not one with good news', () => {
     const tag = openingTags(src('src/core/ui/panels/Toasts.tsx'), 'div').find((t) => t.includes('class="card toast"'));
     expect(tag).toBeDefined();
-    expect(tag).toContain('data-cue="ui_warn"');
+    expect(tag).toContain("data-cue={t.good ? undefined : 'ui_warn'}");
   });
 
   it('the refused-action notice card carries data-cue="ui_error"', () => {

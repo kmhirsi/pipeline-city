@@ -108,7 +108,7 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
 }
 
 /** What the rung offers: what you own, the buy button, or why there is none. */
-function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
+export function RungFoot({ step }: { step: picker.LadderStep }): JSX.Element | null {
   const { state, reason } = step;
   // A spare the sim will not fit right now (e.g. the OS needs more memory fitted first): the reason is in the rung.
   if (state === 'crate' && reason?.startsWith('In Parts') !== true) {
@@ -160,10 +160,13 @@ export function Rung({
   step,
   picked,
   onPick,
+  head,
 }: {
   step: picker.LadderStep;
   picked: boolean;
   onPick: (id: string) => void;
+  /** The words over the picture, in place of the tier. */
+  head?: string | undefined;
 }): JSX.Element {
   return (
     <div
@@ -189,7 +192,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">{step.goesTo === undefined ? `Tier ${step.tier}` : PLACES[step.goesTo].tag}</span>
+      <span class="rtier">{head ?? (step.goesTo === undefined ? `Tier ${step.tier}` : PLACES[step.goesTo].tag)}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">

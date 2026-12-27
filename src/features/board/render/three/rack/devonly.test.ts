@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest';
 const sources = import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
 const users = (pattern: RegExp): string[] =>
   Object.entries(sources)
-    .filter(([path, text]) => !path.includes('/rack/') && !path.endsWith('.test.ts') && pattern.test(text))
+    .filter(
+      ([path, text]) =>
+        !path.includes('/rack/') &&
+        !path.includes('/three/aircon/') &&
+        !path.endsWith('.test.ts') &&
+        pattern.test(text),
+    )
     .map(([path]) => path.split('/').at(-1) ?? path)
     .toSorted();
 
@@ -26,6 +32,12 @@ describe('the rack costs nothing until it stands', () => {
     expect(users(/three\/rack\//u)).toStrictEqual([]);
     expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['racks.ts']);
     expect(users(/^import (?!type).*from '.*\/rackmodels'/mu)).toStrictEqual([]);
+  });
+
+  it('the air conditioner, which is built from the same pieces, loads on demand too', () => {
+    expect(users(/import\('@\/features\/site\/render\/three\/aircon\/aircon'\)/u)).toStrictEqual(['aircon.ts']);
+    // (`look.ts` is numbers)
+    expect(users(/^import (?!type).*from '.*\/three\/aircon\/(?!look')/mu)).toStrictEqual([]);
   });
 
   it('the pictures of the parts of a server load on demand', () => {

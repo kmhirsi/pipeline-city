@@ -2,7 +2,7 @@
 // re-exports it.
 
 import { effect, signal } from '@preact/signals';
-import { snapshot } from '../../app/store';
+import { played } from '../../app/store';
 import * as levelui from '../../features/economy/ui/progress/levelui';
 import { clearHolds, setHold } from './holdState';
 import { readStore, writeStore } from './viewerStore';
@@ -21,7 +21,7 @@ export function dismissLevelUp(): void {
 }
 
 effect(() => {
-  const s = snapshot.value;
+  const s = played.value; // (none behind the main menu)
   if (!s) {
     clearHolds();
     dismissLevelUp();

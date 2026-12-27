@@ -6,7 +6,7 @@
 // The card is rendered by calling TutorialLayer() with the preact hooks stubbed. A small walker expands nested function
 // components, so the test reads the text the player sees and the highlight the renderer gets. The walker does not care how
 // the coder splits the card into components.
-import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snapshot } from '@/app/store';
 import { highlight } from '@/app/interaction';
 import { snap } from '@/core/ui/testdata';
@@ -145,7 +145,12 @@ function isModal(e: El): boolean {
 const isNextButton = (e: El): boolean => e.tag === 'button' && textOf(e.kids).trim() === 'Next';
 
 beforeEach(() => {
+  // (an effect that waits for the page must not go off after the test, without a page)
+  vi.useFakeTimers();
   highlight.value = [];
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('first frame: the tutorial card (ticket #44, SPEC §5.11)', () => {

@@ -27,6 +27,7 @@ export function PartArt({
   void thumbsVersion.value;
   // (a whole PC shows the case it comes in)
   const url = thumbOf(id === SECOND_PC.id ? `case${boardSim.caseFor(SECOND_PC.board)}` : id);
+
   // (`fill`: as wide as its box, whatever that is; else `size` design units)
   const width = fill === true ? '100%' : rem(size);
   const style = { width, aspectRatio: `${VB.w} / ${VB.h}` };

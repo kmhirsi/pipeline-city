@@ -6,7 +6,7 @@ import { clientTypeOf } from '../../network/sim/ports';
 import type * as ports from '../../network/sim/ports';
 import { longJobTicks } from './jobTicks';
 import type { Caps } from './levels';
-import * as repCause from './repCause';
+import type * as repCause from './repCause';
 
 /** The client that waits the longest: what kind he is, the machine that has his job (null while no machine has it), and for how long he counts it. */
 interface LongWait {
@@ -67,7 +67,7 @@ function longestOf(g: Game, keys: readonly Key[], machine: string | null): LongW
 }
 
 /** The client of this machine who waits the longest. */
-export const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
+const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
 
 /** The client who waits the longest for a machine to take his job. */
 function longWaitOutside(g: Game): LongWait | null {
@@ -97,16 +97,11 @@ export function longWait(g: Game): LongWait | null {
  * The wait that the town sees, if it is worse than the average turnaround. From `longJobLevel` on it is the mean of the machines, each with its longest wait: one
  * late client among twenty servers costs a twentieth, not all of the reputation. A job that no machine has taken counts for each of them.
  */
-function seenWait(g: Game): number {
+export function seenWait(g: Game): number {
   const usual = g.avgTurnaround,
     outside = Math.max(usual, longWaitOutside(g)?.ticks ?? 0),
     waits = g.biz.machines.map((m) => Math.max(outside, longWaitAt(m)?.ticks ?? 0));
   return g.level >= g.cfg.longJobLevel ? waits.reduce((sum, w) => sum + w, 0) / waits.length : Math.max(...waits);
-}
-
-/** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
-export function serviceTurnaround(this: Game): number {
-  return repCause.friendTicks(this, this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
 }
 
 /** So many times the wait that is fine, and a machine says that its clients wait too long: this wait alone brings the reputation under 0.6. */

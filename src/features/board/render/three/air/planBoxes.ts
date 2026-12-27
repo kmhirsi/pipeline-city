@@ -2,6 +2,7 @@
 import type { Snapshot } from '@/worker/protocol';
 import * as specs from '../../../sim/specs';
 import { CASE_IN } from '../../layout/layout';
+import { isTower } from '../../layout/towers';
 import { BOARD_Z, CASE_FRONT, CASE_Z } from '@/features/room/render/three/roomplan';
 import { basementPlan, psuFan, psuOpening } from '../basement3d';
 import { COOLER_AIR } from '../cooler3d';
@@ -168,7 +169,7 @@ function carve(out: Bounds & { id: string }, hole: Bounds, k: grid.V3): grid.Air
 
 /** The cooler's own box, by its look: the tower's stack, the stock heatsink, or else the pump head. */
 function coolerBox(id: string, visual: string): grid.AirBox {
-  if (visual === 'cooler-tower') {
+  if (isTower(visual)) {
     const t = COOLER_AIR.tower;
     const stack: Bounds = { min: [t.x, -(t.y + t.h), t.z0], max: [t.x + t.w, -t.y, t.z1] };
     return box(id, stack, { k: [0.7, 0.7, 0.03], part: id });

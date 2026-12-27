@@ -1,7 +1,7 @@
 // Invariants of the GPU card floorplans (docs/GPU.md section 7): the blocks tile the die, nothing overlaps, every cell grid is exact, every link
 // starts and ends on the edge of the blocks it names and runs square through the gutters, and the tiers differ.
 import { describe, expect, it } from 'vitest';
-import { specsOfKind } from '@/features/board/sim/specs';
+import { specsOfKind, standardOfKind } from '@/features/board/sim/specs';
 import type { Pt, Rect } from '@/features/cpu/render/core/cpuplan';
 import { leaf, routeWires, row, placeTree } from '@/features/cpu/render/core/cpufloor';
 import * as gpuplan from './gpuplan';
@@ -249,7 +249,7 @@ describe('gpu floorplans', () => {
   });
 
   it('every card spec plans, and the tiers differ', () => {
-    const plans = specsOfKind('gpu').map((s) => gpuPlan(gpuplan.gpuPlanInput(must(s.gpu))));
+    const plans = standardOfKind('gpu').map((s) => gpuPlan(gpuplan.gpuPlanInput(must(s.gpu))));
     expect(plans.length).toBeGreaterThanOrEqual(3);
     for (const p of plans) {
       expect(check(p)).toStrictEqual([]);

@@ -73,7 +73,7 @@ export class Server {
   private state: stateTypes.ServerState = offState();
   private t = 0;
   private readonly reach: Near;
-  private reached = false;
+  reached = false;
   private steps: Generator<void, insideTypes.Inside> | null = null;
   /** What the stand-ins do not know of yet: anchors under which something came or went. */
   private changed: threeTypes.Object3D[] = [];

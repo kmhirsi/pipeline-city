@@ -38,7 +38,7 @@ const SPLIT: AirUnit = {
  */
 const INVERTER: AirUnit = {
   id: 'aircon2',
-  name: 'Inverter air conditioner',
+  name: 'Inverter air unit',
   price: 140_000,
   description:
     'Its compressor changes its speed with the heat. At a low load it moves 8.5 W of heat for each watt, at its limit of 4,000 W it moves 4 W. It frees the power of one server.',

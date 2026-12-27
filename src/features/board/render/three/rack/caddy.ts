@@ -17,7 +17,8 @@ import { partOf } from './moving';
 import type * as movingTypes from './moving';
 import { BAYS, EARS, mm } from './plan';
 import { BAY_X } from './serverplan';
-import { driveForm, isFastDrive } from './tiers';
+import { caddyTone, driveForm, isFastDrive } from './tiers';
+import type * as tiersTypes from './tiers';
 
 /** The face's front, the lever's, its tab's (mm before the ears' back). */
 const Z = { plate: EARS.t, face: 4.6, lever: 8.2, tab: 9.6 } as const;
@@ -43,12 +44,18 @@ function caddyFace(L: kitTypes.Looks): Group {
   return g;
 }
 
-/** The lever on its pin (the group's origin), up along the face: its bar with a rib, the tab that lets it go (orange on a `fast` drive's), the cam behind its foot. */
-function caddyLever(L: kitTypes.Looks, fast: boolean): { lever: Group; tab: Group } {
+/** The paint of a lever's tab. */
+const TAB: Record<Exclude<tiersTypes.CaddyTone, 'plain'>, () => threeTypes.MeshStandardMaterial> = {
+  fast: () => mat(0xb4_4f_14, { roughness: 0.5 }),
+  gold: () => mat(0xd4_af_5f, { metalness: 0.7, roughness: 0.35 }),
+};
+
+/** The lever on its pin (the group's origin), up along the face: its bar with a rib, the tab that lets it go, in its `tone`, the cam behind its foot. */
+function caddyLever(L: kitTypes.Looks, tone: tiersTypes.CaddyTone): { lever: Group; tab: Group } {
   const lever = new Group(),
     bar = new Group(),
     tab = new Group(),
-    touch = fast ? mat(0xb4_4f_14, { roughness: 0.5 }) : L.touch,
+    touch = tone === 'plain' ? L.touch : TAB[tone](),
     w = HALF - 1.9;
   bar.add(
     block({ x: [-w, w], y: [-LEVER.foot + 1, LEVER.head - 9.4], z: [0.4, Z.lever - Z.face] }, L.satin, 0.9),
@@ -111,6 +118,10 @@ function driveOn(L: kitTypes.Looks, { near, visual }: CaddyIn): Group {
   turned.rotation.z = -Math.PI / 2;
   turned.position.set(-mm(3.5), mm(BAYS.y0 + 72.4), mm(BACKPLANE_Z + 3.6));
   turned.add(near ? driveNear(near, hdd, label) : settled(sataDriveModel(hdd, label).root));
+  if (caddyTone(visual) === 'gold') {
+    const z = [BACKPLANE_Z + 14, -4] as const;
+    g.add(block({ x: [HALF - 1.9, HALF - 1.5], y: [BAYS.y1 - 1.5, BAYS.y1 - 0.7], z }, TAB.gold()));
+  }
   g.add(turned, ...(isFastDrive(visual) ? [tray(L)] : []));
   return g;
 }
@@ -125,7 +136,7 @@ export function caddy(k: number, L: kitTypes.Looks, of: CaddyIn = {}): Caddy {
   const root = new Group(),
     drive = driveOn(L, of),
     held = new Group(),
-    { lever, tab } = caddyLever(L, isFastDrive(of.visual));
+    { lever, tab } = caddyLever(L, caddyTone(of.visual));
   root.name = `server caddy ${k}`;
   root.position.x = mm(BAY_X[k] ?? 0);
   // (the fade at the end of the way shows and hides all that is under `held`; whether there is a drive is `drive`'s own)
@@ -144,41 +155,37 @@ export function caddy(k: number, L: kitTypes.Looks, of: CaddyIn = {}): Caddy {
   return { ...part, drive };
 }
 
-/** The faces of the sixteen caddies, each a copy of one face with its lever; the caddies of fast drives are a second set. A drive that moves takes its own out. */
+/** The faces of the sixteen caddies, each a copy of one face with its lever; each paint of the tab is a set of its own. A drive that moves takes its own out. */
 export class Faces {
   readonly root = new Group();
-  private readonly sets: { fast: boolean; copies: Copies }[] = [];
+  private readonly sets: { tone: tiersTypes.CaddyTone; copies: Copies }[] = [];
   private readonly away = new Set<number>();
-  private readonly fast = new Set<number>();
+  private readonly tones: tiersTypes.CaddyTone[] = BAY_X.map(() => 'plain');
 
   constructor(private readonly L: kitTypes.Looks) {
     this.root.name = 'server caddy faces';
   }
 
-  private set(fast: boolean): Copies {
-    const was = this.sets.find((s) => s.fast === fast);
+  private set(tone: tiersTypes.CaddyTone): Copies {
+    const was = this.sets.find((s) => s.tone === tone);
     if (was) {
       return was.copies;
     }
     const one = caddyFace(this.L);
-    one.add(caddyLever(this.L, fast).lever);
+    one.add(caddyLever(this.L, tone).lever);
     const spots = BAY_X.map((x) => new Matrix4().makeTranslation(mm(x), 0, 0)),
       copies = new Copies('server caddy faces of one kind', settled(one), spots);
     for (const k of spots.keys()) {
       copies.show(k, false);
     }
-    this.sets.push({ fast, copies });
+    this.sets.push({ tone, copies });
     this.root.add(copies.root);
     return copies;
   }
 
-  /** The caddy of the bay `k` is a fast drive's, or not. */
-  kind(k: number, fast: boolean): void {
-    if (fast) {
-      this.fast.add(k);
-    } else {
-      this.fast.delete(k);
-    }
+  /** The paint of the tab of the bay `k`. */
+  kind(k: number, tone: tiersTypes.CaddyTone): void {
+    this.tones[k] = tone;
     this.show(k, !this.away.has(k));
   }
 
@@ -193,9 +200,10 @@ export class Faces {
     } else {
       this.away.add(k);
     }
-    this.set(this.fast.has(k));
-    for (const { fast, copies } of this.sets) {
-      copies.show(k, on && fast === this.fast.has(k));
+    const mine = this.tones[k] ?? 'plain';
+    this.set(mine);
+    for (const { tone, copies } of this.sets) {
+      copies.show(k, on && tone === mine);
     }
   }
 }

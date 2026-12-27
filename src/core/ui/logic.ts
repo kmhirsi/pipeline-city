@@ -12,6 +12,6 @@ export { VRM_IDS } from './logicBoardDesc';
 export { describeId } from './logicDescribe';
 export { billChip, fmtAgo, friendlyError, isOsActivity, plainStatus, saveSummary, statusChip } from './logicStatus';
 export type { ChipLevel } from './logicStatus';
-export { reputationChip } from './logicReputation';
+export { reputationChip } from '@/features/economy/ui/reputation';
 export { fitFilterFor, fitsFilter, inventoryGroups, stackItems } from './logicInventory';
 export type { Stack } from './logicInventory';

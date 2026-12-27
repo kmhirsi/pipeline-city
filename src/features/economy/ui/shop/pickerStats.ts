@@ -31,16 +31,18 @@ function caseStats(specId: string): Stat[] {
   ];
 }
 
+/** What a PC board's regulator can give: the limit that a strong processor meets first. */
+const regulatorStat = (bt: (typeof BOARD_TIERS)[number]): Stat => ({
+  key: 'regulator',
+  label: 'Regulator',
+  icon: 'bolt',
+  value: bt.vrm.phases * bt.vrm.ampsPerPhase,
+  unit: 'A',
+  higherIsBetter: true,
+});
+
 /** Two server boards have the same slots: they differ in their lanes, in what they take for themselves and in what their regulator loses. */
 const serverBoardStats = (bt: (typeof BOARD_TIERS)[number]): Stat[] => [
-  {
-    key: 'boardlanes',
-    label: 'Card lanes',
-    icon: 'card',
-    value: bt.pcieWidths.reduce((a, w) => a + w, 0),
-    unit: '',
-    higherIsBetter: true,
-  },
   { key: 'ownw', label: 'Own power', icon: 'bolt', value: bt.ownW ?? 0, unit: 'W', higherIsBetter: false },
   {
     key: 'vrmeff',
@@ -61,7 +63,15 @@ function boardStats(specId: string): Stat[] {
   return [
     { key: 'dimm', label: 'Memory slots', icon: 'memory', value: bt.slots.dimm ?? 0, unit: '', higherIsBetter: true },
     { key: 'slots', label: 'Slots', icon: 'slot', value: total, unit: '', higherIsBetter: true },
-    ...(bt.server ? serverBoardStats(bt) : []),
+    {
+      key: 'boardlanes',
+      label: 'Card lanes',
+      icon: 'card',
+      value: bt.pcieWidths.reduce((a, w) => a + w, 0),
+      unit: '',
+      higherIsBetter: true,
+    },
+    ...(bt.server ? serverBoardStats(bt) : [regulatorStat(bt)]),
   ];
 }
 

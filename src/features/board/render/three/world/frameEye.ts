@@ -1,14 +1,10 @@
 // The frame's eye (board3d.ts): it adapts, as a camera's exposure does (`src/features/room/light.md`), set in the room's views and metered
-// from the board view in; and the still of the menu's room for the next visit's first frame.
-import { saveStill, stillOf } from '@/app/boot';
-import { behindMenu } from '@/app/store';
-import { settled } from '@/core/render/three/camera';
+// from the board view in.
 import { HIGH_C, MID } from '@/core/render/three/localeye';
 import { roomness } from '@/core/render/three/post';
 import { daylight } from '@/features/room/render/three/roomplan';
-import { DAY_HIGH, KEY_DAY, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY, STILL_REST_MS } from './consts';
+import { DAY_HIGH, KEY_DAY, NIGHT_EYE, NIGHT_HIGH, NIGHT_KEY } from './consts';
 import { seenHeight } from './beside';
-import { moving } from './partplay';
 import type { World } from './world';
 
 /**
@@ -53,35 +49,4 @@ export const eyeStep = (w: World, hour: number): Eye => {
   const day = daylight(hour);
   eyeAt(w, near, day);
   return { seenH, dark, near, day, gain: gainOf(w, near, day) };
-};
-
-/** The menu's picture stands: the eye is there, the lamps are full, and no part and no case panel moves. */
-const stands = ({ cam, held, clock }: World): boolean =>
-  cam.menu &&
-  behindMenu.peek() &&
-  clock.revealed &&
-  clock.lamps === 1 &&
-  settled(cam.view, cam.goal) &&
-  !moving(held.moves);
-
-/**
- * The still of the player's own room for the first frame of the next visit (`app/boot.ts`): the menu's picture itself, once in each stay in the menu, when it
- * has stood for `STILL_REST_MS`. Copied right after the frame's draw, in the same task: the buffer is not kept.
- */
-export const stillStep = (w: World, now: number, draw: boolean): void => {
-  const { clock, stage } = w;
-  if (!stands(w)) {
-    clock.movedAt = now;
-    clock.stillDue ||= !w.cam.menu || !clock.revealed;
-    return;
-  }
-  if (!clock.stillDue || now - clock.movedAt < STILL_REST_MS) {
-    return;
-  }
-  if (!draw) {
-    stage.demand.ask();
-    return;
-  }
-  clock.stillDue = false;
-  void saveStill(stage.canvas, stillOf(w.held.desk?.caseTier ?? 0));
 };

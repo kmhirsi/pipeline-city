@@ -5,7 +5,7 @@ import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
 import { machinesView } from '../../app/machinesView';
-import { leaving, played } from '../../app/store';
+import { arriving, leaving, played } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
 import { StatusHud } from '../../features/board/ui/status/StatusHud';
@@ -24,8 +24,7 @@ import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
 import { SandboxBar } from '../../features/sandbox/ui/SandboxBar';
 import { Laptop } from '../../features/business/ui/Laptop';
-import { LevelUpModal } from '../../features/economy/ui/progress/LevelUp';
-import { RoomFullModal } from '../../features/site/ui/RoomFull';
+import { HeldNews } from '../../features/economy/ui/progress/HeldNews';
 import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
 import { TutorialLayer } from '../../features/tutorial/ui/TutorialLayer';
@@ -199,6 +198,16 @@ function bottomEdge(s: Snap) {
   );
 }
 
+/** What opens over the game and wants an answer or a look: it waits until the eye has come in from the menu. */
+function overGame() {
+  return arriving.value ? null : (
+    <>
+      <TutorialLayer />
+      <HeldNews />
+    </>
+  );
+}
+
 export function Hud(): JSX.Element {
   const s = played.value;
   useEffect(() => watchPanelCues(), []);
@@ -220,7 +229,7 @@ export function Hud(): JSX.Element {
       {topBar(s)}
       {topLane()}
       <StatusHud s={s} />
-      <TutorialLayer />
+      {overGame()}
       <pausedPanel.Paused features={PAUSED_FEATURES} />
       <PickerCard />
       <NewGameScreen />
@@ -236,8 +245,6 @@ export function Hud(): JSX.Element {
       <LogPanel />
       <CrashPanel />
       <Tooltip />
-      <LevelUpModal />
-      <RoomFullModal />
       {bottomEdge(s)}
     </>
   );

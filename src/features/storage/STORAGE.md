@@ -39,6 +39,7 @@ All the numbers are in `src/features/board/sim/serverWear.ts`; `game/serverCare.
 
 - Each server has one clock with its own random stream, from its seed. The wait is half of the mean to one and a half of it. Only the first wait of the first server is shorter (`FIRST_WAIT`, 40 to 55 minutes at 1x): the player sees the first sign at about minute 90 to 110 of levels 12 to 18, before the room is full.
 - One part at a time. The clock stands still while a part wears out, and no drive is chosen while a set has no protection. More drives do not mean more events: the kind comes first (drive 3, fan 2, supply 2, memory 1 of 8).
+- A part with `life: n` (KAME) lets the event pass n - 1 of n times: the wait starts again (`nextWorn`).
 - From the first sign to the end it takes `WARN_TICKS` (30 minutes at 1x with power). `InstalledDevice.worn` goes from 0 to 1. The part works until then, and it says so:
 
 | Part         | The sign                              | At the end                                         |

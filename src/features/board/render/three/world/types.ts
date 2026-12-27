@@ -9,7 +9,7 @@ export type { Snapshot } from '@/worker/protocol';
 export type { Drag3D } from '../drag3d';
 export type { HandPool } from './handpool';
 export type { CaseBox } from './held';
-export type { Scope } from './world';
+export type { Scope, World } from './world';
 
 /** A client point. */
 export interface At {

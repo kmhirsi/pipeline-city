@@ -10,10 +10,9 @@ import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
 import { arrivalRate, moreOfOwn } from './ownMachine';
 import * as repCause from './repCause';
-import { runnableHere } from './waiting';
+import { runnableHere, seenWait } from './waiting';
 
 export { rebuild } from './clientsRebuild';
-export { serviceTurnaround } from './waiting';
 
 interface EnqueueOpts {
   template: string;
@@ -21,6 +20,11 @@ interface EnqueueOpts {
   cls?: string | undefined;
   net?: boolean | undefined;
   pick?: boolean | undefined;
+}
+
+/** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
+export function serviceTurnaround(this: Game): number {
+  return repCause.friendTicks(this, this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
 }
 
 /** A key arrives from a client: it goes in the tray, or the client gives up if the tray is full. */

@@ -12,11 +12,11 @@ const PARTS = [
 ];
 
 /** The first `n` events of a server: the wait before each, and its part. */
-function events(seed: number, n: number): { wait: number; slot: string }[] {
+function events(seed: number, n: number, parts = PARTS): { wait: number; slot: string }[] {
   let clock = wearClock(seed);
   return Array.from({ length: n }, () => {
     const wait = clock.left,
-      next = nextWorn(clock, PARTS);
+      next = nextWorn(clock, parts);
     ({ clock } = next);
     return { wait, slot: next.part?.slot ?? '' };
   });
@@ -43,6 +43,13 @@ describe('when a part of a server starts to wear out', () => {
     expect(count('fan-bay') / list.length).toBeCloseTo(2 / 8, 1);
     expect(count('psu-bay') / list.length).toBeCloseTo(2 / 8, 1);
     expect(count('dimm') / list.length).toBeCloseTo(1 / 8, 1);
+  });
+
+  it('a drive that lasts four times as long fails a quarter as often', () => {
+    const long = [...PARTS.slice(0, 4), ...Array.from({ length: 16 }, (_, k) => part('ssds2k', `drive-bay${k}`))],
+      hits = events(7, 1600, long).filter((e) => e.slot.startsWith('drive-bay')).length;
+    expect(hits / 1600).toBeCloseTo(3 / 8 / 4, 1);
+    expect(hits / 1600).toBeGreaterThan(0.05);
   });
 
   it('with no part that can fail nothing happens, and the clock goes on', () => {

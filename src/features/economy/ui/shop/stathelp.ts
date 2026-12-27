@@ -3,17 +3,25 @@ export const STAT_HELP: Record<string, string> = {
   board: 'The biggest motherboard this case can hold. A bigger board has more slots and a stronger power regulator.',
   dimm: 'How many memory sticks the board can hold. More sticks means more memory for bigger jobs.',
   slots: 'Total places for parts on the board.',
+  boardlanes: 'How many lanes all its card slots have together. A wide card needs a wide slot to work at full speed.',
+  regulator: 'The most current it can give the processor. A processor that needs more makes errors or does not run.',
   programs: 'How many programs the OS can run at the same time. More means more jobs done in parallel.',
   queue: 'How many jobs can wait in line for the OS. A longer queue means fewer jobs turned away.',
   memory: 'Memory the OS needs fitted before it will run. Lower is easier to meet.',
   disk: 'Drive space the OS takes up when installed. Lower leaves more room for jobs.',
   speed:
-    'How much work the processor gets done each second (clock speed times how clever its design is). Higher finishes jobs sooner.',
+    'How quickly the processor finishes one job (clock speed times how clever its design is). Higher brings each job back sooner.',
+  allcores:
+    'The work of all its cores together, when enough jobs wait to keep them busy. Higher finishes a long line of jobs sooner.',
+  cores: 'Each core works on a job of its own. More cores means more jobs at the same time, not a quicker job.',
+  threads:
+    'How many parts of one large calculation it can take at the same time. A second thread on a core works only while the first one waits, so it adds little to other jobs.',
   power: 'Electricity it draws while working. Lower is better: it costs less and leaves room on the power supply.',
   size: 'How much it can hold. More lets bigger jobs fit.',
   airflow:
     'How much air it moves, compared with a basic fan. More air keeps parts cooler, and each extra fan on a heatsink gains a little less.',
   fansize: 'The width of the fan. A fan only fits a spot of its own size.',
+  life: 'How long it works before it wears out, beside a usual part. It shows signs before it fails.',
   latency: 'How long one read takes, in ticks. Lower is better: the processor waits less.',
   watts: 'The most power the supply can deliver. Everything you fit must add up to less than this.',
   cooling:

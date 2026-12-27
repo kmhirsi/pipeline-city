@@ -1,6 +1,6 @@
 // The 2.5 in. SSD's printed label (drive3d.ts).
 import type { Texture } from 'three';
-import { drawLockup } from '@/core/render/brands';
+import { BRANDS, drawLockup } from '@/core/render/brands';
 import { tex } from './casekit3d';
 import { PX, capOf, fitText, marks, u } from './driveprint3d';
 import type * as driveshapes3dTypes from './driveshapes3d';
@@ -17,7 +17,7 @@ interface Sheet {
 }
 
 /** The dark sheet, its grain and its border, a silver bar across with the maker's mark over it. */
-function ground({ c, w, h, seed }: Sheet): void {
+function ground({ c, w, h, look, seed }: Sheet): void {
   const rnd = seeded(seed + 3);
   c.clearRect(0, 0, w, h);
   roundRect(c, { x: 0, y: 0, w, h }, u(1.2));
@@ -36,9 +36,9 @@ function ground({ c, w, h, seed }: Sheet): void {
   const gr = c.createLinearGradient(0, 0, w, 0);
   gr.addColorStop(0, 'rgba(214,219,226,0.85)');
   gr.addColorStop(1, 'rgba(214,219,226,0.15)');
-  c.fillStyle = gr;
+  c.fillStyle = look.maker === undefined ? gr : BRANDS[look.maker].colors.accent;
   c.fillRect(u(4), u(19), w - u(8), u(0.5));
-  drawLockup(c, 'kura', { x: u(4), y: u(11.8), h: u(7), ink: '#f2f4f7' });
+  drawLockup(c, look.maker ?? 'kura', { x: u(4), y: u(11.8), h: u(7), ink: '#f2f4f7' });
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#9aa1ab';
   c.font = `600 ${u(2.1)}px ${FONT}`;
@@ -85,11 +85,16 @@ function codes({ c, w, h, cap, seed }: Sheet): void {
 /** The SSD's label, `mm.w` by `mm.h` mm, its top toward the connector end: dark, the maker's mark, the drive's name and capacity, its interface, the codes. */
 export function ssdLabel(look: driveshapes3dTypes.DriveLook, mm: { w: number; h: number }): Texture | null {
   const cap = capOf(look);
-  return tex(`ssd-label:${look.name}:${cap}`, Math.round(mm.w * PX), Math.round(mm.h * PX), (c, w, h) => {
-    const sheet: Sheet = { c, w, h, look, cap, seed: hash(look.name + cap) };
-    ground(sheet);
-    specs(sheet);
-    codes(sheet);
-    c.restore();
-  });
+  return tex(
+    `ssd-label:${look.maker ?? ''}:${look.name}:${cap}`,
+    Math.round(mm.w * PX),
+    Math.round(mm.h * PX),
+    (c, w, h) => {
+      const sheet: Sheet = { c, w, h, look, cap, seed: hash(look.name + cap) };
+      ground(sheet);
+      specs(sheet);
+      codes(sheet);
+      c.restore();
+    },
+  );
 }

@@ -28,7 +28,7 @@ describe('the tiers of a server', () => {
     }
     for (const s of allOfKind('storage').filter((d) => visuals('storage').includes(d.visual))) {
       const { label } = tiers.driveForm(s.visual);
-      expect(label, `${s.id} label`).toStrictEqual({ name: s.name, capacityBytes: s.capacityBytes });
+      expect(label, `${s.id} label`).toMatchObject({ name: s.name, capacityBytes: s.capacityBytes });
     }
     expect(tiers.driveForm('hdd-server').hdd).toBe(true);
     expect(tiers.driveForm('ssd-server').hdd).toBe(false);

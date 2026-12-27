@@ -85,9 +85,16 @@ export interface ThermalSpec {
   damageC: number;
 }
 
+/** The makers that stand against the standard line (docs/BRAND_CHOICE.md). Every other part has the one maker of its kind (`core/render/brands`). */
+export type RivalMaker = 'suzume' | 'kame' | 'hanabi';
+
 interface SpecBase {
   /** Unique key, also what a save stores. */
   id: string;
+  /** Absent: the part belongs to the standard line. */
+  maker?: RivalMaker;
+  /** A server's part that wears out: it lasts this many times as long as the others of its kind (`serverWear.ts`). Absent: 1. */
+  life?: number;
   kind: DeviceKind;
   tier: number;
   name: string;

@@ -5,7 +5,7 @@ import { effective, loopLimit } from '@/app/graphics';
 import { stillAsked } from '@/app/menu/stillTool';
 import { speed } from '@/app/store';
 import { drawStep, meterStep } from './frameDraw';
-import { eyeStep, stillStep } from './frameEye';
+import { eyeStep } from './frameEye';
 import { autoAdjust, heldBack, swapNext, warmStep } from './frameGate';
 import { caseStep } from './frameCase';
 import { liveStep } from './frameLive';
@@ -46,7 +46,6 @@ export function frame(w: World, now: number): void {
     return;
   }
   const draw = drawStep(w, { now, g, near: eye.near, gain: eye.gain });
-  stillStep(w, now, draw);
   meterStep(w, { draw, eye, dt });
   probeStep(w, { now, draw, s, g });
   tierStep(w, { now, draw, g, fps, rawDt, t0 });

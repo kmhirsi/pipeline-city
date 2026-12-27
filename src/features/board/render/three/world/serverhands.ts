@@ -144,7 +144,7 @@ const taken = (): boolean =>
   dragging.peek() !== null;
 
 /** Esc: the last thing that was opened goes back, then the view comes round to the front. False: nothing is open, the key is the menu's. */
-export function stepBack(s: Scope): boolean {
+function stepBack(s: Scope): boolean {
   const hands = handsOf(s);
   if (!hands || taken()) {
     return false;

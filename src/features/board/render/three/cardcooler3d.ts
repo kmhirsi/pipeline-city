@@ -2,7 +2,7 @@
 // The cooler of a GPU or an AI card: a GPU's cooler, display outputs, backplate (with a window past the PCB's end where the end fan blows
 // through the fins) and power sockets; an AI card's blower shroud and backplate (card3d.ts). A server's card has neither fan nor blower: `passivecard3d.ts`.
 import type * as threeTypes from 'three';
-import { isPassiveCard } from '../cardform';
+import { isPassiveCard, isWing } from '../cardform';
 import * as spec from './cardspec3d';
 import type * as cardtypes from './cardtypes3d';
 import type * as fans3dTypes from './fans3d';
@@ -12,6 +12,7 @@ import { gpuCooler } from './gpucooler3d';
 import { npuBackplate } from './npuback3d';
 import { npuCooler } from './npucooler3d';
 import { passiveCooler } from './passivecard3d';
+import { wingCooler } from './wingcooler3d';
 
 /** Where a cooler goes, and whether the card's dies stand under its backplate (`lifted`). */
 interface CoolerAt {
@@ -35,7 +36,7 @@ export function accelCooler(at: CoolerAt, c: cardtypes.CardPlace): threeTypes.Me
     } else {
       npuBackplate(fades, back, backT);
     }
-    return passiveCooler(fades, c, { Zp, ct });
+    return isWing(visual) ? wingCooler(fades, c, { Zp, ct }) : passiveCooler(fades, c, { Zp, ct });
   }
   if (kind === 'gpu') {
     const flow = f.xe - f.x1 > 600;
