@@ -16,6 +16,7 @@ import type { RackNow } from '../rack/lens/words';
 import type { Rack } from '../rack/rack';
 import type { ServerFit } from '../rack/server';
 import type { Held } from './held';
+import { listen } from './rackears';
 import { nameRack } from './rackids';
 import { leadsOut } from './rackleads';
 import type * as racklifeTypes from './racklife';
@@ -268,6 +269,7 @@ export function rackStep(w: World, t: number, step: FrameStep): void {
   handsStep(w, dt, (id) => racks[id] !== null && inSight(racks[id], stage.camera));
   if (beat !== racks.beat) {
     showWork(racks, machinesView.peek().machines);
+    listen(stage.camera.position, racks);
   }
   const shown: LitRack[] = [];
   for (const id of RACK_IDS) {

@@ -5,9 +5,9 @@ This folder is everything needed to add sound to Pipeline City in its repo (`mai
 You need only the repo and this folder. It is written to be implemented by Khalil with Claude Code.
 
 ## Scope
-- **In:** 474 Ogg Vorbis files (48 kHz): gameplay SFX (272: 144 takes of recorded cues for what the hands do; pitched cues at 4 render roots, a level-up stinger in all 12 keys, unpitched cues once), UI (28 with round-robin variants), ambience (2 seamless loops, recorded), and the Afterglow music (172: 6 loop layers in all 12 keys, a menu loop, chromatic music notes, level-up and fault stingers per key). A Web Audio engine design for TS / Vite / Preact / three.js with code, an event-to-sound map keyed on real repo names, a mix tokens file, previews and measured checks.
+- **In:** 534 Ogg Vorbis files (48 kHz): gameplay SFX (330: 198 takes of recorded cues for what the hands do; pitched cues at 4 render roots, a level-up stinger in all 12 keys, unpitched cues once), UI (28 with round-robin variants), ambience (4 seamless loops, recorded), and the Afterglow music (172: 6 loop layers in all 12 keys, a menu loop, chromatic music notes, level-up and fault stingers per key). A Web Audio engine design for TS / Vite / Preact / three.js with code, an event-to-sound map keyed on real repo names, a mix tokens file, previews and measured checks.
 - **Out:** no gameplay changes; no repo changes were made; no UI redesign. One proposed UI addition (audio sliders in Settings → Interface) needs Art Director sign-off (KNOWN-ISSUES §1).
-- **Status:** synthesized or cut from CC0 recordings (LICENSES.md), and measured; the owner approved the recorded cues, the synthesis is not yet judged by ear (KNOWN-ISSUES §3).
+- **Status:** synthesized or cut from CC0 recordings (LICENSES.md), and measured; the owner approved the recorded cues of the PC, those of the rack and the synthesis are not yet judged by ear (KNOWN-ISSUES §3).
 
 ## Listen first
 1. `previews/sfx_preview.ogg`: 30 s game moment (build, boot, jobs, payouts, faults, level-up, pause). Cue list: `previews/sfx_preview_cues.md`.

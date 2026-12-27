@@ -2178,6 +2178,74 @@
    "source": null
   },
   {
+   "file": "assets/sfx/battery_beep__F.ogg",
+   "repoPath": "public/audio/sfx/battery_beep__F.ogg",
+   "cue": "battery_beep",
+   "root": "F",
+   "variant": null,
+   "loop": false,
+   "seconds": 0.721,
+   "samples": 34609,
+   "maxMomentaryLufs": -30.94,
+   "truePeakDbtp": -25.0,
+   "rmsDb": -36.72,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": "sources/masters/sfx/battery_beep__F.wav",
+   "source": null
+  },
+  {
+   "file": "assets/sfx/battery_beep__Gs.ogg",
+   "repoPath": "public/audio/sfx/battery_beep__Gs.ogg",
+   "cue": "battery_beep",
+   "root": "Gs",
+   "variant": null,
+   "loop": false,
+   "seconds": 0.73,
+   "samples": 35021,
+   "maxMomentaryLufs": -30.94,
+   "truePeakDbtp": -25.2,
+   "rmsDb": -37.28,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": "sources/masters/sfx/battery_beep__Gs.wav",
+   "source": null
+  },
+  {
+   "file": "assets/sfx/battery_beep__B.ogg",
+   "repoPath": "public/audio/sfx/battery_beep__B.ogg",
+   "cue": "battery_beep",
+   "root": "B",
+   "variant": null,
+   "loop": false,
+   "seconds": 0.725,
+   "samples": 34820,
+   "maxMomentaryLufs": -30.92,
+   "truePeakDbtp": -24.2,
+   "rmsDb": -36.13,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": "sources/masters/sfx/battery_beep__B.wav",
+   "source": null
+  },
+  {
+   "file": "assets/sfx/battery_beep__D.ogg",
+   "repoPath": "public/audio/sfx/battery_beep__D.ogg",
+   "cue": "battery_beep",
+   "root": "D",
+   "variant": null,
+   "loop": false,
+   "seconds": 0.703,
+   "samples": 33729,
+   "maxMomentaryLufs": -30.93,
+   "truePeakDbtp": -23.9,
+   "rmsDb": -36.22,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": "sources/masters/sfx/battery_beep__D.wav",
+   "source": null
+  },
+  {
    "file": "assets/ui/ui_hover_1.ogg",
    "repoPath": "public/audio/ui/ui_hover_1.ogg",
    "cue": "ui_hover",
@@ -2689,6 +2757,97 @@
      "seconds": [
       31.0,
       44.0
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/ambience/amb_rack_hum_loop.ogg",
+   "repoPath": "public/audio/ambience/amb_rack_hum_loop.ogg",
+   "cue": "amb_rack_hum_loop",
+   "root": null,
+   "variant": null,
+   "loop": true,
+   "seconds": 16.0,
+   "samples": 768000,
+   "maxMomentaryLufs": -35.67,
+   "truePeakDbtp": -25.6,
+   "rmsDb": -38.47,
+   "integratedLufs": -36.1,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 211994,
+     "title": "Computer Hum Noise.",
+     "author": "qubodup",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/qubodup/sounds/211994/",
+     "seconds": [
+      1.99,
+      25.44
+     ]
+    },
+    {
+     "clip": 211994,
+     "title": "Computer Hum Noise.",
+     "author": "qubodup",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/qubodup/sounds/211994/",
+     "seconds": [
+      28.99,
+      52.44
+     ]
+    },
+    {
+     "clip": 211994,
+     "title": "Computer Hum Noise.",
+     "author": "qubodup",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/qubodup/sounds/211994/",
+     "seconds": [
+      11.3,
+      42.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/ambience/amb_aircon_loop.ogg",
+   "repoPath": "public/audio/ambience/amb_aircon_loop.ogg",
+   "cue": "amb_aircon_loop",
+   "root": null,
+   "variant": null,
+   "loop": true,
+   "seconds": 9.0,
+   "samples": 432000,
+   "maxMomentaryLufs": -40.52,
+   "truePeakDbtp": -30.8,
+   "rmsDb": -44.02,
+   "integratedLufs": -41.2,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 191580,
+     "title": "electric desk fan start up, run and stop.",
+     "author": "TimBahrij",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+     "seconds": [
+      4.9,
+      14.9
+     ]
+    },
+    {
+     "clip": 191580,
+     "title": "electric desk fan start up, run and stop.",
+     "author": "TimBahrij",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/TimBahrij/sounds/191580/",
+     "seconds": [
+      5.9,
+      15.9
      ]
     }
    ]
@@ -7271,6 +7430,2056 @@
      "seconds": [
       2.205,
       2.34
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_out__1.ogg",
+   "repoPath": "public/audio/sfx/rail_out__1.ogg",
+   "cue": "rail_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 1.338,
+   "samples": 64216,
+   "maxMomentaryLufs": -26.27,
+   "truePeakDbtp": -16.6,
+   "rmsDb": -32.82,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.42,
+      1.42
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      1.7,
+      3.05
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_out__2.ogg",
+   "repoPath": "public/audio/sfx/rail_out__2.ogg",
+   "cue": "rail_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 1.389,
+   "samples": 66684,
+   "maxMomentaryLufs": -26.24,
+   "truePeakDbtp": -17.2,
+   "rmsDb": -33.16,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      1.0,
+      2.14
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      8.6,
+      9.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_out__3.ogg",
+   "repoPath": "public/audio/sfx/rail_out__3.ogg",
+   "cue": "rail_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 1.351,
+   "samples": 64850,
+   "maxMomentaryLufs": -26.15,
+   "truePeakDbtp": -13.1,
+   "rmsDb": -31.9,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184312,
+     "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+     "seconds": [
+      0.2,
+      1.15
+     ]
+    },
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.55,
+      1.5
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_in__1.ogg",
+   "repoPath": "public/audio/sfx/rail_in__1.ogg",
+   "cue": "rail_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 1.334,
+   "samples": 64022,
+   "maxMomentaryLufs": -26.22,
+   "truePeakDbtp": -16.2,
+   "rmsDb": -33.33,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.8,
+      1.86
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      14.45,
+      15.1
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_in__2.ogg",
+   "repoPath": "public/audio/sfx/rail_in__2.ogg",
+   "cue": "rail_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 1.323,
+   "samples": 63496,
+   "maxMomentaryLufs": -26.2,
+   "truePeakDbtp": -16.4,
+   "rmsDb": -31.88,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.5,
+      1.5
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      2.3,
+      3.15
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_in__3.ogg",
+   "repoPath": "public/audio/sfx/rail_in__3.ogg",
+   "cue": "rail_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 1.334,
+   "samples": 64014,
+   "maxMomentaryLufs": -26.21,
+   "truePeakDbtp": -14.4,
+   "rmsDb": -32.06,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      1.15,
+      2.18
+     ]
+    },
+    {
+     "clip": 184312,
+     "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+     "seconds": [
+      0.45,
+      1.3
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_latch__1.ogg",
+   "repoPath": "public/audio/sfx/rail_latch__1.ogg",
+   "cue": "rail_latch",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.25,
+   "samples": 12017,
+   "maxMomentaryLufs": -25.96,
+   "truePeakDbtp": -11.2,
+   "rmsDb": -25.92,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      3.72,
+      3.95
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_latch__2.ogg",
+   "repoPath": "public/audio/sfx/rail_latch__2.ogg",
+   "cue": "rail_latch",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.263,
+   "samples": 12631,
+   "maxMomentaryLufs": -25.95,
+   "truePeakDbtp": -8.6,
+   "rmsDb": -26.26,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      6.37,
+      6.6
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rail_latch__3.ogg",
+   "repoPath": "public/audio/sfx/rail_latch__3.ogg",
+   "cue": "rail_latch",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.299,
+   "samples": 14375,
+   "maxMomentaryLufs": -26.08,
+   "truePeakDbtp": -7.6,
+   "rmsDb": -28.05,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 56246,
+     "title": "Latch 04.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56246/",
+     "seconds": [
+      0.0,
+      0.27
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/server_home__1.ogg",
+   "repoPath": "public/audio/sfx/server_home__1.ogg",
+   "cue": "server_home",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.336,
+   "samples": 16144,
+   "maxMomentaryLufs": -23.09,
+   "truePeakDbtp": -9.5,
+   "rmsDb": -25.06,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      3.885,
+      4.25
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      6.37,
+      6.58
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/server_home__2.ogg",
+   "repoPath": "public/audio/sfx/server_home__2.ogg",
+   "cue": "server_home",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.316,
+   "samples": 15154,
+   "maxMomentaryLufs": -23.08,
+   "truePeakDbtp": -9.7,
+   "rmsDb": -24.87,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      18.19,
+      18.52
+     ]
+    },
+    {
+     "clip": 56246,
+     "title": "Latch 04.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56246/",
+     "seconds": [
+      0.0,
+      0.27
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/server_home__3.ogg",
+   "repoPath": "public/audio/sfx/server_home__3.ogg",
+   "cue": "server_home",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.28,
+   "samples": 13458,
+   "maxMomentaryLufs": -23.07,
+   "truePeakDbtp": -11.6,
+   "rmsDb": -24.21,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      24.92,
+      25.2
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      3.74,
+      3.94
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lid_off__1.ogg",
+   "repoPath": "public/audio/sfx/lid_off__1.ogg",
+   "cue": "lid_off",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.533,
+   "samples": 25604,
+   "maxMomentaryLufs": -26.11,
+   "truePeakDbtp": -8.9,
+   "rmsDb": -30.12,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      3.19,
+      3.74
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lid_off__2.ogg",
+   "repoPath": "public/audio/sfx/lid_off__2.ogg",
+   "cue": "lid_off",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.544,
+   "samples": 26122,
+   "maxMomentaryLufs": -26.14,
+   "truePeakDbtp": -10.0,
+   "rmsDb": -31.02,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      9.42,
+      9.98
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lid_off__3.ogg",
+   "repoPath": "public/audio/sfx/lid_off__3.ogg",
+   "cue": "lid_off",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.512,
+   "samples": 24558,
+   "maxMomentaryLufs": -26.2,
+   "truePeakDbtp": -11.2,
+   "rmsDb": -30.36,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      16.0,
+      16.56
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lid_on__1.ogg",
+   "repoPath": "public/audio/sfx/lid_on__1.ogg",
+   "cue": "lid_on",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.436,
+   "samples": 20929,
+   "maxMomentaryLufs": -23.23,
+   "truePeakDbtp": -11.0,
+   "rmsDb": -27.17,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      6.27,
+      6.72
+     ]
+    },
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.0,
+      0.16
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lid_on__2.ogg",
+   "repoPath": "public/audio/sfx/lid_on__2.ogg",
+   "cue": "lid_on",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.446,
+   "samples": 21407,
+   "maxMomentaryLufs": -23.23,
+   "truePeakDbtp": -9.4,
+   "rmsDb": -26.97,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      23.36,
+      23.8
+     ]
+    },
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.17,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/lid_on__3.ogg",
+   "repoPath": "public/audio/sfx/lid_on__3.ogg",
+   "cue": "lid_on",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.339,
+   "samples": 16280,
+   "maxMomentaryLufs": -23.1,
+   "truePeakDbtp": -7.7,
+   "rmsDb": -25.42,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      1.36,
+      1.68
+     ]
+    },
+    {
+     "clip": 59810,
+     "title": "elevator lit.",
+     "author": "Runey",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Runey/sounds/59810/",
+     "seconds": [
+      0.0,
+      0.16
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/shroud_off__1.ogg",
+   "repoPath": "public/audio/sfx/shroud_off__1.ogg",
+   "cue": "shroud_off",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.38,
+   "samples": 18234,
+   "maxMomentaryLufs": -31.08,
+   "truePeakDbtp": -12.3,
+   "rmsDb": -33.9,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      0.085,
+      0.42
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/shroud_off__2.ogg",
+   "repoPath": "public/audio/sfx/shroud_off__2.ogg",
+   "cue": "shroud_off",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.317,
+   "samples": 15194,
+   "maxMomentaryLufs": -31.08,
+   "truePeakDbtp": -11.8,
+   "rmsDb": -33.8,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      3.455,
+      3.76
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/shroud_off__3.ogg",
+   "repoPath": "public/audio/sfx/shroud_off__3.ogg",
+   "cue": "shroud_off",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.25,
+   "samples": 12008,
+   "maxMomentaryLufs": -31.16,
+   "truePeakDbtp": -6.9,
+   "rmsDb": -33.93,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      1.31,
+      1.5
+     ]
+    },
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      0.198,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/shroud_on__1.ogg",
+   "repoPath": "public/audio/sfx/shroud_on__1.ogg",
+   "cue": "shroud_on",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.366,
+   "samples": 17568,
+   "maxMomentaryLufs": -26.05,
+   "truePeakDbtp": -6.4,
+   "rmsDb": -28.53,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      2.445,
+      2.82
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/shroud_on__2.ogg",
+   "repoPath": "public/audio/sfx/shroud_on__2.ogg",
+   "cue": "shroud_on",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.32,
+   "samples": 15373,
+   "maxMomentaryLufs": -26.23,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -28.29,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      4.645,
+      4.98
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/shroud_on__3.ogg",
+   "repoPath": "public/audio/sfx/shroud_on__3.ogg",
+   "cue": "shroud_on",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.313,
+   "samples": 15044,
+   "maxMomentaryLufs": -26.06,
+   "truePeakDbtp": -7.1,
+   "rmsDb": -27.84,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      2.445,
+      2.7
+     ]
+    },
+    {
+     "clip": 504146,
+     "title": "Opening And Closing DVD Case 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/504146/",
+     "seconds": [
+      2.6,
+      2.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/caddy_out__1.ogg",
+   "repoPath": "public/audio/sfx/caddy_out__1.ogg",
+   "cue": "caddy_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.481,
+   "samples": 23094,
+   "maxMomentaryLufs": -26.14,
+   "truePeakDbtp": -10.0,
+   "rmsDb": -31.72,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      13.485,
+      13.6
+     ]
+    },
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      7.6,
+      8.05
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/caddy_out__2.ogg",
+   "repoPath": "public/audio/sfx/caddy_out__2.ogg",
+   "cue": "caddy_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.406,
+   "samples": 19479,
+   "maxMomentaryLufs": -27.22,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -33.0,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      10.075,
+      10.19
+     ]
+    },
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      24.49,
+      24.86
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/caddy_out__3.ogg",
+   "repoPath": "public/audio/sfx/caddy_out__3.ogg",
+   "cue": "caddy_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.512,
+   "samples": 24574,
+   "maxMomentaryLufs": -26.09,
+   "truePeakDbtp": -7.1,
+   "rmsDb": -31.55,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 56246,
+     "title": "Latch 04.",
+     "author": "Q.K.",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Q.K./sounds/56246/",
+     "seconds": [
+      0.0,
+      0.1
+     ]
+    },
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      25.05,
+      25.52
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/caddy_in__1.ogg",
+   "repoPath": "public/audio/sfx/caddy_in__1.ogg",
+   "cue": "caddy_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.348,
+   "samples": 16721,
+   "maxMomentaryLufs": -26.39,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -30.38,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      23.66,
+      24.02
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      11.395,
+      11.52
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/caddy_in__2.ogg",
+   "repoPath": "public/audio/sfx/caddy_in__2.ogg",
+   "cue": "caddy_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.202,
+   "samples": 9696,
+   "maxMomentaryLufs": -26.41,
+   "truePeakDbtp": -6.1,
+   "rmsDb": -26.76,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      21.52,
+      21.78
+     ]
+    },
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      3.59,
+      3.74
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/caddy_in__3.ogg",
+   "repoPath": "public/audio/sfx/caddy_in__3.ogg",
+   "cue": "caddy_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.437,
+   "samples": 20990,
+   "maxMomentaryLufs": -26.08,
+   "truePeakDbtp": -8.0,
+   "rmsDb": -30.17,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 511653,
+     "title": "asus dvd drive open & close.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511653/",
+     "seconds": [
+      14.045,
+      14.5
+     ]
+    },
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      5.35,
+      5.48
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/supply_out__1.ogg",
+   "repoPath": "public/audio/sfx/supply_out__1.ogg",
+   "cue": "supply_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.525,
+   "samples": 25210,
+   "maxMomentaryLufs": -26.22,
+   "truePeakDbtp": -13.7,
+   "rmsDb": -31.13,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      7.22,
+      7.4
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      5.16,
+      5.68
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/supply_out__2.ogg",
+   "repoPath": "public/audio/sfx/supply_out__2.ogg",
+   "cue": "supply_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.423,
+   "samples": 20323,
+   "maxMomentaryLufs": -26.32,
+   "truePeakDbtp": -12.6,
+   "rmsDb": -30.86,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      22.515,
+      22.72
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      7.145,
+      7.56
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/supply_out__3.ogg",
+   "repoPath": "public/audio/sfx/supply_out__3.ogg",
+   "cue": "supply_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.395,
+   "samples": 18950,
+   "maxMomentaryLufs": -26.1,
+   "truePeakDbtp": -11.2,
+   "rmsDb": -29.96,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      3.78,
+      3.98
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      17.05,
+      17.44
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/supply_in__1.ogg",
+   "repoPath": "public/audio/sfx/supply_in__1.ogg",
+   "cue": "supply_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.292,
+   "samples": 13996,
+   "maxMomentaryLufs": -23.09,
+   "truePeakDbtp": -8.9,
+   "rmsDb": -25.41,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      14.35,
+      14.66
+     ]
+    },
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      11.45,
+      11.7
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/supply_in__2.ogg",
+   "repoPath": "public/audio/sfx/supply_in__2.ogg",
+   "cue": "supply_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.288,
+   "samples": 13848,
+   "maxMomentaryLufs": -23.11,
+   "truePeakDbtp": -7.6,
+   "rmsDb": -25.13,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      16.425,
+      16.74
+     ]
+    },
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      15.075,
+      15.34
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/supply_in__3.ogg",
+   "repoPath": "public/audio/sfx/supply_in__3.ogg",
+   "cue": "supply_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.299,
+   "samples": 14330,
+   "maxMomentaryLufs": -23.12,
+   "truePeakDbtp": -10.7,
+   "rmsDb": -25.59,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123625,
+     "title": "Desktop hits.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123625/",
+     "seconds": [
+      21.405,
+      21.72
+     ]
+    },
+    {
+     "clip": 563995,
+     "title": "Xbox 360 Connecting Power Cable.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/563995/",
+     "seconds": [
+      19.71,
+      20.0
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/fan_out__1.ogg",
+   "repoPath": "public/audio/sfx/fan_out__1.ogg",
+   "cue": "fan_out",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.297,
+   "samples": 14260,
+   "maxMomentaryLufs": -26.82,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -29.63,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      1.2,
+      1.31
+     ]
+    },
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      0.085,
+      0.36
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/fan_out__2.ogg",
+   "repoPath": "public/audio/sfx/fan_out__2.ogg",
+   "cue": "fan_out",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.2,
+   "samples": 9584,
+   "maxMomentaryLufs": -29.8,
+   "truePeakDbtp": -5.9,
+   "rmsDb": -32.74,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 155544,
+     "title": "USB Slide Out 2.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155544/",
+     "seconds": [
+      0.155,
+      0.32
+     ]
+    },
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      1.31,
+      1.48
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/fan_out__3.ogg",
+   "repoPath": "public/audio/sfx/fan_out__3.ogg",
+   "cue": "fan_out",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.278,
+   "samples": 13357,
+   "maxMomentaryLufs": -27.05,
+   "truePeakDbtp": -6.3,
+   "rmsDb": -30.22,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 159342,
+     "title": "Putting & pulling cartridges from Famicom.",
+     "author": "Huminaatio",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Huminaatio/sounds/159342/",
+     "seconds": [
+      6.78,
+      6.9
+     ]
+    },
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      3.455,
+      3.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/fan_in__1.ogg",
+   "repoPath": "public/audio/sfx/fan_in__1.ogg",
+   "cue": "fan_in",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.255,
+   "samples": 12241,
+   "maxMomentaryLufs": -26.18,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -27.78,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      2.445,
+      2.72
+     ]
+    },
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      0.585,
+      0.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/fan_in__2.ogg",
+   "repoPath": "public/audio/sfx/fan_in__2.ogg",
+   "cue": "fan_in",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.24,
+   "samples": 11536,
+   "maxMomentaryLufs": -26.12,
+   "truePeakDbtp": -6.9,
+   "rmsDb": -27.49,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 123011,
+     "title": "pickupplasticobject.",
+     "author": "j1987",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/j1987/sounds/123011/",
+     "seconds": [
+      4.645,
+      4.9
+     ]
+    },
+    {
+     "clip": 551315,
+     "title": "USB insert.",
+     "author": "Firecat_the_potato_YT",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Firecat_the_potato_YT/sounds/551315/",
+     "seconds": [
+      1.385,
+      1.52
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/fan_in__3.ogg",
+   "repoPath": "public/audio/sfx/fan_in__3.ogg",
+   "cue": "fan_in",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.249,
+   "samples": 11956,
+   "maxMomentaryLufs": -26.07,
+   "truePeakDbtp": -9.2,
+   "rmsDb": -27.33,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 552444,
+     "title": "Small Hard Lay Down Wood Table 06.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/552444/",
+     "seconds": [
+      0.312,
+      0.58
+     ]
+    },
+    {
+     "clip": 155545,
+     "title": "USB Slide Out.",
+     "author": "BigKahuna360",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/BigKahuna360/sounds/155545/",
+     "seconds": [
+      0.105,
+      0.24
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rack_roll__1.ogg",
+   "repoPath": "public/audio/sfx/rack_roll__1.ogg",
+   "cue": "rack_roll",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 2.026,
+   "samples": 97257,
+   "maxMomentaryLufs": -26.03,
+   "truePeakDbtp": -13.3,
+   "rmsDb": -31.18,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.45,
+      1.65
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      1.7,
+      3.55
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rack_roll__2.ogg",
+   "repoPath": "public/audio/sfx/rack_roll__2.ogg",
+   "cue": "rack_roll",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 2.052,
+   "samples": 98484,
+   "maxMomentaryLufs": -26.06,
+   "truePeakDbtp": -15.9,
+   "rmsDb": -31.83,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.95,
+      2.15
+     ]
+    },
+    {
+     "clip": 123627,
+     "title": "Desktop lifts + slam 2.",
+     "author": "LampEight",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/LampEight/sounds/123627/",
+     "seconds": [
+      8.45,
+      10.35
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rack_roll__3.ogg",
+   "repoPath": "public/audio/sfx/rack_roll__3.ogg",
+   "cue": "rack_roll",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 1.998,
+   "samples": 95911,
+   "maxMomentaryLufs": -26.07,
+   "truePeakDbtp": -15.7,
+   "rmsDb": -32.31,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 184312,
+     "title": "Vacuum Chord Being Pulled Out 02 - Floppy.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184312/",
+     "seconds": [
+      0.2,
+      1.35
+     ]
+    },
+    {
+     "clip": 184309,
+     "title": "Vacuum Chord Being Wound in.",
+     "author": "swiftoid",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/swiftoid/sounds/184309/",
+     "seconds": [
+      0.6,
+      1.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rack_stop__1.ogg",
+   "repoPath": "public/audio/sfx/rack_stop__1.ogg",
+   "cue": "rack_stop",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.343,
+   "samples": 16479,
+   "maxMomentaryLufs": -25.99,
+   "truePeakDbtp": -16.2,
+   "rmsDb": -26.77,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.43,
+      0.8
+     ]
+    },
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      2.1,
+      2.22
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rack_stop__2.ogg",
+   "repoPath": "public/audio/sfx/rack_stop__2.ogg",
+   "cue": "rack_stop",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.271,
+   "samples": 13000,
+   "maxMomentaryLufs": -26.09,
+   "truePeakDbtp": -11.4,
+   "rmsDb": -25.78,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.17,
+      0.42
+     ]
+    },
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      5.35,
+      5.48
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/rack_stop__3.ogg",
+   "repoPath": "public/audio/sfx/rack_stop__3.ogg",
+   "cue": "rack_stop",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.388,
+   "samples": 18647,
+   "maxMomentaryLufs": -25.99,
+   "truePeakDbtp": -16.4,
+   "rmsDb": -27.06,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 551578,
+     "title": "Thick Hard Lay Down Wood Table 15.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/551578/",
+     "seconds": [
+      0.43,
+      0.8
+     ]
+    },
+    {
+     "clip": 511657,
+     "title": "moving tiny metallic box.",
+     "author": "lartti",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/lartti/sounds/511657/",
+     "seconds": [
+      3.59,
+      3.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/breaker_trip__1.ogg",
+   "repoPath": "public/audio/sfx/breaker_trip__1.ogg",
+   "cue": "breaker_trip",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.178,
+   "samples": 8537,
+   "maxMomentaryLufs": -27.3,
+   "truePeakDbtp": -6.0,
+   "rmsDb": -28.75,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 577508,
+     "title": "USBSounds.",
+     "author": "superA20102",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/superA20102/sounds/577508/",
+     "seconds": [
+      4.95,
+      5.09
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      10.535,
+      10.72
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/breaker_trip__2.ogg",
+   "repoPath": "public/audio/sfx/breaker_trip__2.ogg",
+   "cue": "breaker_trip",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.179,
+   "samples": 8584,
+   "maxMomentaryLufs": -26.8,
+   "truePeakDbtp": -6.2,
+   "rmsDb": -28.01,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 577508,
+     "title": "USBSounds.",
+     "author": "superA20102",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/superA20102/sounds/577508/",
+     "seconds": [
+      10.315,
+      10.46
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      13.485,
+      13.62
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/breaker_trip__3.ogg",
+   "repoPath": "public/audio/sfx/breaker_trip__3.ogg",
+   "cue": "breaker_trip",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.224,
+   "samples": 10730,
+   "maxMomentaryLufs": -22.97,
+   "truePeakDbtp": -7.3,
+   "rmsDb": -22.74,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 577508,
+     "title": "USBSounds.",
+     "author": "superA20102",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/superA20102/sounds/577508/",
+     "seconds": [
+      11.655,
+      11.8
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      3.78,
+      3.96
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/breaker_set__1.ogg",
+   "repoPath": "public/audio/sfx/breaker_set__1.ogg",
+   "cue": "breaker_set",
+   "root": null,
+   "variant": 1,
+   "loop": false,
+   "seconds": 0.335,
+   "samples": 16076,
+   "maxMomentaryLufs": -23.18,
+   "truePeakDbtp": -7.5,
+   "rmsDb": -26.39,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477512,
+     "title": "Amplifier Snap Button 1 2.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477512/",
+     "seconds": [
+      0.0,
+      0.36
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      14.6,
+      14.8
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/breaker_set__2.ogg",
+   "repoPath": "public/audio/sfx/breaker_set__2.ogg",
+   "cue": "breaker_set",
+   "root": null,
+   "variant": 2,
+   "loop": false,
+   "seconds": 0.345,
+   "samples": 16545,
+   "maxMomentaryLufs": -23.2,
+   "truePeakDbtp": -6.7,
+   "rmsDb": -26.82,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477511,
+     "title": "Amplifier Snap Button 1 3.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477511/",
+     "seconds": [
+      0.0,
+      0.34
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      11.395,
+      11.58
+     ]
+    }
+   ]
+  },
+  {
+   "file": "assets/sfx/breaker_set__3.ogg",
+   "repoPath": "public/audio/sfx/breaker_set__3.ogg",
+   "cue": "breaker_set",
+   "root": null,
+   "variant": 3,
+   "loop": false,
+   "seconds": 0.3,
+   "samples": 14395,
+   "maxMomentaryLufs": -23.53,
+   "truePeakDbtp": -6.6,
+   "rmsDb": -25.81,
+   "integratedLufs": null,
+   "checkIssues": [],
+   "master": null,
+   "source": [
+    {
+     "clip": 477684,
+     "title": "Sony Vintage Casette Player Button Snap 1 1.",
+     "author": "Joao_Janz",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/Joao_Janz/sounds/477684/",
+     "seconds": [
+      0.0,
+      0.32
+     ]
+    },
+    {
+     "clip": 118610,
+     "title": "opening and closing latches.",
+     "author": "krb21",
+     "licence": "CC0-1.0",
+     "page": "https://freesound.org/people/krb21/sounds/118610/",
+     "seconds": [
+      6.4,
+      6.6
      ]
     }
    ]

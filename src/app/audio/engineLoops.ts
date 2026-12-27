@@ -17,17 +17,16 @@ interface Loop {
   /** The fade times (ms) of the director's last start and stop. A start that waits for the gesture or a load uses them. */
   fadeInMs: number;
   fadeOutMs: number;
-  /** The level (dB) and rate `setHum` last asked for; applied when the graph opens. */
+  /** The level (dB) and rate `setLoop` last asked for; applied when the graph opens. */
   gainDb: number;
   rate: number;
-  /** The pause dip (dB) `duckHum` last asked for; applied when the graph opens. */
+  /** The pause dip (dB) `dipLoop` last asked for; applied when the graph opens. */
   dipDb: number;
   /** Level, then dip, then the ambience duck. */
   level: GainNode | null;
   dip: GainNode | null;
   voice: Voice | null;
 }
-const HUM: ambienceLoops.LoopId = 'amb_machine_hum_loop';
 const loops = new Map<ambienceLoops.LoopId, Loop>(
   ambienceLoops.LOOP_IDS.map((id): [ambienceLoops.LoopId, Loop] => [
     id,
@@ -171,9 +170,13 @@ export function stopLoop(id: ambienceLoops.LoopId, fadeOutMs: number): void {
   syncLoop(id);
 }
 
-/** The hum's level and rate, each ramped over `smoothMs` (a time constant of smoothMs / 3). */
-export function setHum(gainDb: number, rate: number, smoothMs: number): void {
-  const l = loops.get(HUM);
+/** A loop's level (dB) and rate, each ramped over `smoothMs` (a time constant of smoothMs / 3). */
+export function setLoop(
+  id: ambienceLoops.LoopId,
+  { gainDb, rate }: { gainDb: number; rate: number },
+  smoothMs: number,
+): void {
+  const l = loops.get(id);
   if (!l) {
     return;
   }
@@ -191,9 +194,9 @@ export function setHum(gainDb: number, rate: number, smoothMs: number): void {
   }
 }
 
-/** The hum's pause dip: `gainDb` (0 or less) over `fadeMs` (a time constant of fadeMs / 3). */
-export function duckHum(gainDb: number, fadeMs: number): void {
-  const l = loops.get(HUM);
+/** A loop's pause dip: `gainDb` (0 or less) over `fadeMs` (a time constant of fadeMs / 3). */
+export function dipLoop(id: ambienceLoops.LoopId, gainDb: number, fadeMs: number): void {
+  const l = loops.get(id);
   if (!l) {
     return;
   }

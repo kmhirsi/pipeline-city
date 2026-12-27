@@ -26,6 +26,12 @@ CUES = {
  "button_press": ("sfx", None, 2, RL(100, 1)),
  **{f"plug_{k}_{d}": ("sfx", None, 1, RL(45, 3)) for k in ("power", "small", "lan", "video", "mains") for d in ("in", "out")},
  "plug_drop": ("sfx", None, 0, RL(80, 2)), "cable_run": ("sfx", None, 0, RL(120, 2)),
+ # the servers of a rack (rack/touches.ts), the half rack on its castors, the breakers and the battery supply of the room
+ "rail_out": ("sfx", None, 1, RL(250, 2)), "rail_in": ("sfx", None, 1, RL(250, 2)),
+ **{id: ("sfx", None, 1, RL(60, 2)) for id in (
+  "rail_latch", "server_home", "lid_off", "lid_on", "shroud_off", "shroud_on", "caddy_out", "caddy_in", "supply_out", "supply_in", "fan_out", "fan_in")},
+ "rack_roll": ("sfx", None, 1, RL(400, 1)), "rack_stop": ("sfx", None, 1, RL(200, 1)),
+ "breaker_trip": ("sfx", "standard", 4, RL(300, 1)), "breaker_set": ("sfx", "standard", 3, RL(300, 1)), "battery_beep": ("sfx", None, 2, RL(1500, 1)),
  "key_plug": ("sfx", None, 2, RL(80, 2)), "key_eject": ("sfx", None, 2, RL(80, 2)), "key_take": ("sfx", None, 1, RL(80, 1)), "key_lie": ("sfx", None, 1, RL(60, 2)),
  "letter_open": ("sfx", None, 1, RL(120, 2)), "letter_shut": ("sfx", None, 1, RL(120, 2)), "key_refused": ("sfx", "standard", 2, RL(300, 1, 200)),
  "new_clients": ("sfx", "key", 2, RL(1000, 1, 0)),
@@ -57,7 +63,7 @@ LOG_RULES = [
  ("install", "^[A-Z]\\w+ OS [\\d.]+ removed$", "os_remove"), ("install", "^[A-Z]\\w+ OS [\\d.]+ installed|formatted$", "os_install"),
  ("install", "removed|came off", "uninstall"), ("install", "installed|placed next to", "install"),
  # a plug and a key are heard as they seat, which is not when the sim says so (contacts.ts): their notes play nothing
- ("cable", "", None), ("power", "reconnected|at its breaker", "wall_on"), ("power", "is warm|battery supply", "ui_notify"), ("power", "powered on", "power_on"), ("power", "powered off", "power_off"),
+ ("cable", "", None), ("power", "at its breaker", None), ("power", "reconnected", "wall_on"), ("power", "is warm|battery supply", "ui_notify"), ("power", "powered on", "power_on"), ("power", "powered off", "power_off"),
  ("key", "refused|pulled before", "key_refused"), ("key", "plugged in", None), ("key", "told two friends", "new_clients"),
  ("job", "", "job_fulfilled"), ("payout", "\\(late\\)$", "payout_late"), ("payout", "", "payout"),
  ("drop", "", "client_drop"), ("expire", "", "job_expired"), ("decline", "", "job_declined"), ("level", "", None), ("ecc", "", "ecc"),
@@ -80,13 +86,19 @@ TOKENS = {
   "cueDuckDb": {"standard": -2.0, "key": -3.0, "failure": -4.0, "milestone": -4.0}},
  "pause": {"_doc": "speed === 0: the AudioContext keeps running; nothing is suspended.", "fadeMs": 1000,
   "musicHold": {"_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -5 dB. Details: audio/music/music-spec.json -> pause.", "tempoScale": 1.0, "lowpassHz": 850, "pluckDb": -5.0},
-  "ambienceGainDb": {"amb_room_city_loop": 0.0, "amb_machine_hum_loop": -4.0}, "uiDuringPause": "normal", "sfxDuringPause": "normal"},
+  "ambienceGainDb": {"amb_room_city_loop": 0.0, "amb_machine_hum_loop": -4.0, "amb_rack_hum_loop": -4.0, "amb_aircon_loop": -3.0}, "uiDuringPause": "normal", "sfxDuringPause": "normal"},
  "hiddenTab": {"_doc": "document.visibilityState === 'hidden'", "fadeOutMs": 500, "suspendAfterMs": 2000, "fadeInMs": 800},
  "unlock": {"_doc": "browsers start the AudioContext suspended; resume() on the first pointerdown/keydown/touchend.", "events": ["pointerdown", "keydown", "touchend"]},
  "voices": {"global": 24, "sfx": 12, "ui": 6, "stealPolicy": "lowest priority, then oldest"},
  "ambience": {"amb_room_city_loop": {"bus": "ambience", "fadeInMs": 2000, "fadeOutMs": 1500, "when": "room scene visible (main menu and game; not Build/Gallery studio)"},
               "amb_machine_hum_loop": {"bus": "ambience", "fadeInMs": 1200, "fadeOutMs": 900, "when": "snapshot.powered",
-                "fanFollow": {"_doc": "x = mean DeviceSnap.fan of fan-bearing devices (0..1), else 0.5", "gainDbAt0": -6.0, "gainDbAt1": 0.0, "rateAt0": 0.92, "rateAt1": 1.12, "smoothMs": 800}}},
+                "fanFollow": {"_doc": "x = mean DeviceSnap.fan of fan-bearing devices (0..1), else 0.5", "gainDbAt0": -6.0, "gainDbAt1": 0.0, "rateAt0": 0.92, "rateAt1": 1.12, "smoothMs": 800}},
+              "amb_rack_hum_loop": {"bus": "ambience", "fadeInMs": 2500, "fadeOutMs": 1800, "when": "a server of a rack runs (not in the Build / Gallery studios)",
+                "servers": {"_doc": "One server gives gainDbAt0..1 by its fan speed x (0..1; restFan when its controller does not say), and each doubling of their number doublingDb more. nearM: at this distance (m) nothing is lost; each doubling of it loses farDb, down to farthestDb. Two racks add as power. Never over maxDb.",
+                  "gainDbAt0": -11.0, "gainDbAt1": -4.0, "restFan": 0.35, "doublingDb": 1.5, "nearM": 1.0, "farDb": -3.5, "farthestDb": -8.0, "maxDb": 0.0, "rateAt0": 0.93, "rateAt1": 1.15, "smoothMs": 1200}},
+              "amb_aircon_loop": {"bus": "ambience", "fadeInMs": 3000, "fadeOutMs": 2500, "when": "the air conditioner has power (not in the studios)",
+                "cooling": {"_doc": "x = the heat it moves over the most it can (0..1); the distance as in amb_rack_hum_loop", "gainDbAt0": -6.0, "gainDbAt1": 0.0, "nearM": 1.5, "farDb": -3.0, "farthestDb": -5.0, "rateAt0": 0.96, "rateAt1": 1.04, "smoothMs": 2000}}},
+ "batteryBeep": {"_doc": "The battery supply of a rack on its cells: seconds of real time between its beeps (none while the clock stands). `firstCount` beeps firstS apart, then one each restS; under lowCharge (0..1) one each lowS.", "firstS": 12, "firstCount": 4, "restS": 60, "lowS": 8, "lowCharge": 0.15},
  "levelUp": {"_doc": "Level-up stinger (level_up__<new key>). quantise: beat = plays on the music clock's next beat (owner choice, ticket #55; SPEC bar line superseded); no music clock: at once. Reached levels in one tick: one stinger.", "quantise": "beat"},
  "transpose": {"_doc": "Key root pitch class for game level L: (5 + 7*(L-1)) mod 12 (F Lydian at level 1, up a fifth per level). Pitched cues: pick the render root with the smallest signed distance d in -6..5 and play at playbackRate 2^(d/12) (|d| <= 1). Level-up: play level_up__<NEW key>.ogg at rate 1 on the next beat (levelUp.quantise; music clock); with no music clock, 0 ms.",
   "levelOneKeyPc": 5, "stepSemitones": 7, "renderRoots": {"F": 5, "Gs": 8, "B": 11, "D": 2},
@@ -119,7 +131,7 @@ def main():
     mc = {c["file"]: c for c in json.load(open(os.path.join(HERE, "music", "checks.json")))["files"]}
     TOKENS["music"].update(layerGainDb=ms["mix"]["layer_gain_db"], cueGainDb=ms["mix"]["cue_gain_db"], trimDb=ms["mix"]["music_trim_db"])
     # ambience loop ends: the decoded sample count of each loop (the app ends each loop there, AUDIO.md)
-    for a in ("amb_room_city_loop", "amb_machine_hum_loop"): TOKENS["ambience"][a]["samples"] = checks[f"assets/ambience/{a}.ogg"]["decoded_samples"]
+    for a in TOKENS["ambience"]: TOKENS["ambience"][a]["samples"] = checks[f"assets/ambience/{a}.ogg"]["decoded_samples"]
     assert ms["mix"]["levelup_with_sfx_db"] == TOKENS["music"]["levelupWithSfxDb"]
     TOKENS["voices"]["music"] = ms["voices"]["cue_max"]   # the music bus's note voices (8, the oldest stolen)
     for m in ms["manifest"]:
@@ -150,6 +162,7 @@ def main():
     print(len(files), "files;", len(TOKENS["cues"]), "cues")
 
 # ---- the TS app data: src/app/audio/mixTokens.ts (MIX) + src/app/audio/tokens/*.ts (log rules, cue table by group) ----
+# The recorded groups are joined first too, in tokens/recorded.ts (RECORDED_CUES).
 # Each file stays under the repo's file-size limit (oxlint max-lines). A cue group is a run of MIX.cues, from its first id to the
 # next group's first id; MIX joins the groups in this order, so MIX.cues keeps the order above. The music note groups are joined
 # first in tokens/notes.ts (NOTE_CUES), so mixTokens.ts stays under the import limit (oxlint max-dependencies). Run Prettier on the output.
@@ -158,6 +171,8 @@ CUE_FILES = [  # (file, const, first cue id, doc)
  ("cuesParts", "PART_CUES", "install", "recorded cues: parts, latches, screws."),
  ("cuesCase", "CASE_CUES", "metal_set", "recorded cues: metal, drives, the case and its panel."),
  ("cuesPlugs", "PLUG_CUES", "plug_power_in", "recorded cues: plugs and cables."),
+ ("cuesServer", "SERVER_CUES", "rail_out", "recorded cues: a server on its rails, its lid, its air guide, its drives."),
+ ("cuesRack", "RACK_CUES", "supply_out", "cues of a rack: its hot-swap supplies and fans, its castors (recorded); the breakers and the battery supply of the room."),
  ("cuesDevices", "DEVICE_CUES", "key_plug", "gameplay cues: keys and letters (recorded), network, ECC."),
  ("cuesPower", "POWER_CUES", "power_on", "gameplay cues: power, boot, faults, lost and refused jobs."),
  ("cuesEconomy", "ECONOMY_CUES", "purchase", "gameplay cues: shop, bills, contracts, level-up, pause and speed."),
@@ -188,6 +203,14 @@ def write_ts(tokens):
         fh.write("// READ-ONLY APP DATA: the music note cues (one file per note group), in table order. Part of MIX (../mixTokens.ts).\n\n")
         fh.write("".join(f"import {{ {c} }} from './{n}';\n" for n, c, _, _ in sorted(notes)) + "\n")
         fh.write("export const NOTE_CUES = [" + ", ".join("..." + f[1] for f in notes) + "] as const;\n")
+    recorded = [f for f in groups if f[0] in ("cuesParts", "cuesCase", "cuesPlugs", "cuesServer", "cuesRack")]; at = groups.index(recorded[0])
+    assert groups[at:at + len(recorded)] == recorded, "CUE_FILES: the recorded groups follow each other"
+    with open(os.path.join(audio, "tokens", "recorded.ts"), "w") as fh:
+        fh.write("// Generated by sources/build_manifest.py (docs/pipeline-city-audio). Do not edit by hand: edit the generator, re-run.\n")
+        fh.write("// READ-ONLY APP DATA: the cues of what the hands touch, in table order. Part of MIX (../mixTokens.ts).\n\n")
+        fh.write("".join(f"import {{ {c} }} from './{n}';\n" for n, c, _, _ in sorted(recorded)) + "\n")
+        fh.write("export const RECORDED_CUES = [" + ", ".join("..." + f[1] for f in recorded) + "] as const;\n")
+    groups = [f for f in groups if f not in recorded]; groups.insert(at, ("recorded", "RECORDED_CUES", "", ""))
     top = json.dumps(dict(tokens, logRules="@LOG_RULES@", cues="@CUES@"), indent=1, ensure_ascii=False)
     top = top.replace('"@LOG_RULES@"', "LOG_RULES").replace('"@CUES@"', "[" + ", ".join("..." + f[1] for f in groups) + ", ...NOTE_CUES]")
     imports = sorted([(f[0], f[1]) for f in groups] + [("logRules", "LOG_RULES"), ("notes", "NOTE_CUES")])

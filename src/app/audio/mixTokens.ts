@@ -3,16 +3,14 @@
 // The game reads it; nothing writes it. Source: docs/pipeline-city-audio (mix-tokens.json).
 // The log rules and the cue table are in ./tokens/ (one file per cue group); MIX joins them in the generator's order.
 
-import { CASE_CUES } from './tokens/cuesCase';
 import { DEVICE_CUES } from './tokens/cuesDevices';
 import { ECONOMY_CUES } from './tokens/cuesEconomy';
-import { PART_CUES } from './tokens/cuesParts';
-import { PLUG_CUES } from './tokens/cuesPlugs';
 import { POWER_CUES } from './tokens/cuesPower';
 import { UI_CUES } from './tokens/cuesUi';
 import { WORK_CUES } from './tokens/cuesWork';
 import { LOG_RULES } from './tokens/logRules';
 import { NOTE_CUES } from './tokens/notes';
+import { RECORDED_CUES } from './tokens/recorded';
 
 export const MIX = {
   version: 1,
@@ -82,6 +80,8 @@ export const MIX = {
     ambienceGainDb: {
       amb_room_city_loop: 0,
       amb_machine_hum_loop: -4,
+      amb_rack_hum_loop: -4,
+      amb_aircon_loop: -3,
     },
     uiDuringPause: 'normal',
     sfxDuringPause: 'normal',
@@ -126,6 +126,53 @@ export const MIX = {
       },
       samples: 576_000,
     },
+    amb_rack_hum_loop: {
+      bus: 'ambience',
+      fadeInMs: 2500,
+      fadeOutMs: 1800,
+      when: 'a server of a rack runs (not in the Build / Gallery studios)',
+      servers: {
+        _doc: 'One server gives gainDbAt0..1 by its fan speed x (0..1; restFan when its controller does not say), and each doubling of their number doublingDb more. nearM: at this distance (m) nothing is lost; each doubling of it loses farDb, down to farthestDb. Two racks add as power. Never over maxDb.',
+        gainDbAt0: -11,
+        gainDbAt1: -4,
+        restFan: 0.35,
+        doublingDb: 1.5,
+        nearM: 1,
+        farDb: -3.5,
+        farthestDb: -8,
+        maxDb: 0,
+        rateAt0: 0.93,
+        rateAt1: 1.15,
+        smoothMs: 1200,
+      },
+      samples: 768_000,
+    },
+    amb_aircon_loop: {
+      bus: 'ambience',
+      fadeInMs: 3000,
+      fadeOutMs: 2500,
+      when: 'the air conditioner has power (not in the studios)',
+      cooling: {
+        _doc: 'x = the heat it moves over the most it can (0..1); the distance as in amb_rack_hum_loop',
+        gainDbAt0: -6,
+        gainDbAt1: 0,
+        nearM: 1.5,
+        farDb: -3,
+        farthestDb: -5,
+        rateAt0: 0.96,
+        rateAt1: 1.04,
+        smoothMs: 2000,
+      },
+      samples: 432_000,
+    },
+  },
+  batteryBeep: {
+    _doc: 'The battery supply of a rack on its cells: seconds of real time between its beeps (none while the clock stands). `firstCount` beeps firstS apart, then one each restS; under lowCharge (0..1) one each lowS.',
+    firstS: 12,
+    firstCount: 4,
+    restS: 60,
+    lowS: 8,
+    lowCharge: 0.15,
   },
   levelUp: {
     _doc: "Level-up stinger (level_up__<new key>). quantise: beat = plays on the music clock's next beat (owner choice, ticket #55; SPEC bar line superseded); no music clock: at once. Reached levels in one tick: one stinger.",
@@ -160,6 +207,8 @@ export const MIX = {
     ambienceIntegrated: {
       amb_room_city_loop: -40,
       amb_machine_hum_loop: -38,
+      amb_rack_hum_loop: -36,
+      amb_aircon_loop: -41,
     },
   },
   logRules: LOG_RULES,
@@ -198,17 +247,7 @@ export const MIX = {
     },
     trimDb: 0.3,
   },
-  cues: [
-    ...WORK_CUES,
-    ...PART_CUES,
-    ...CASE_CUES,
-    ...PLUG_CUES,
-    ...DEVICE_CUES,
-    ...POWER_CUES,
-    ...ECONOMY_CUES,
-    ...UI_CUES,
-    ...NOTE_CUES,
-  ],
+  cues: [...WORK_CUES, ...RECORDED_CUES, ...DEVICE_CUES, ...POWER_CUES, ...ECONOMY_CUES, ...UI_CUES, ...NOTE_CUES],
 } as const;
 
 export type CueId = (typeof MIX.cues)[number]['id'];

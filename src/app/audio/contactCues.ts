@@ -1,6 +1,7 @@
 // The sound of each contact on the screen (`contacts.ts`): which cue a part, a plug, the side panel, a key or a letter plays at which moment. Pure.
 import type { Contact } from './contacts';
 import type { CueId } from './mixTokens';
+import { rackSound } from './rackCues';
 
 type PartContact = Extract<Contact, { what: 'part' }>;
 /** A cue, or a cue that starts so many seconds after the contact. */
@@ -61,10 +62,16 @@ const PARTS: Record<string, PartSounds> = {
 
 type PlugKind = 'power' | 'small' | 'lan' | 'video' | 'mains';
 
-/** The plug a cable ends in, by the cable's id (`cableList.ts`): the supply's big latched ones, the cords at the back, else a small header's. */
+/**
+ * The plug a cable ends in, by the cable's id (`cableList.ts`): the supply's big latched ones, the cords at the back, else a small header's.
+ * The cords and the network leads of a rack are `cord:<which>` and `lead:<which>`.
+ */
 function plugOf(cable: string): PlugKind {
   if (/^(?:atx|cpu|pcie\d*)$/u.test(cable)) {
     return 'power';
+  }
+  if (/^(?:cord|lead):/u.test(cable)) {
+    return cable.startsWith('cord') ? 'mains' : 'lan';
   }
   const cords: Record<string, PlugKind> = { lan: 'lan', video: 'video', pcmains: 'mains' };
   return cords[cable] ?? 'small';
@@ -113,6 +120,9 @@ function soundOf(c: Contact): Sound | null {
   }
   if (c.what === 'panel') {
     return panelSound(c);
+  }
+  if (c.what === 'server' || c.what === 'rack') {
+    return rackSound(c);
   }
   return c.what === 'key' ? KEYS[c.at] : SMALL[c.at];
 }
