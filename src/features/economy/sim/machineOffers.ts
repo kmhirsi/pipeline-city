@@ -90,6 +90,6 @@ export const RACK_OFFERS: readonly RackOffer[] = [
     brings: { chassis: DEEP_CHASSIS },
     kit: SERVER_KIT,
     description:
-      'A server for the full rack, 610 mm deep, with a processor, a power supply and its fans. It has room for two graphics cards. You add memory, a drive and an OS.',
+      'A server for the full rack, 610 mm deep, with a processor, a power supply and its fans. Its three card slots take graphics cards. You add memory, a drive and an OS.',
   },
 ];

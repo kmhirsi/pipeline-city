@@ -28,7 +28,7 @@ function linesOf({ rack, brings, kit }: offers.RackOffer): string[] {
       `A server that takes 2 units: two processor sockets, two power supplies, 16 drives.`,
       brings.chassis === SHORT_CHASSIS
         ? 'It takes a network card. A graphics card is too long for it.'
-        : 'It takes two graphics cards.',
+        : 'It has three card slots, for graphics and AI cards too.',
       'One processor and one power supply are enough to run it.',
     );
   }

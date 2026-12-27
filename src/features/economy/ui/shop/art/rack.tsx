@@ -9,7 +9,7 @@ const serverFront = (at: { x: number; y: number; w: number; h: number }): JSX.El
     <g key={at.y}>
       <rect x={at.x} y={at.y} width={at.w} height={at.h} rx={1.5} class="plate edge" />
       {Array.from({ length: n }, (_, i) => (
-        <rect key={i} x={at.x + 3 + i * step} y={at.y + 2} width={step - 1.2} height={at.h - 4} rx={0.6} class="ink2" />
+        <rect key={i} x={at.x + 3 + i * step} y={at.y + 2} width={step - 1.2} height={at.h - 4} rx={0.6} class="ink" />
       ))}
       <circle cx={at.x + at.w - 4} cy={at.y + at.h / 2} r={1.1} class="led-on" />
     </g>
@@ -47,7 +47,7 @@ function Rack({ x, w, top, servers }: { x: number; w: number; top: number; serve
 export function RackArt({ offer }: { offer: RackOffer }): JSX.Element {
   if (offer.brings.rack) {
     return offer.rack === 'half' ? (
-      <Rack x={34} w={52} top={36} servers={1} />
+      <Rack x={24} w={72} top={28} servers={1} />
     ) : (
       <Rack x={36} w={48} top={6} servers={0} />
     );
