@@ -36,7 +36,7 @@ export class Business {
   });
   /** The machines, in the order they were bought. Each `Game` adds itself. */
   readonly machines: Game[] = [];
-  /** The id of the machine the page shows: only this one sends a full snapshot. Not saved. */
+  /** The id of the machine the page shows: only this one sends a full snapshot. */
   focus = 1;
   /** The id of the next machine: an id is never used again. */
   nextMachineId = 2;

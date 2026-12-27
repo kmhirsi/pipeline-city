@@ -106,18 +106,26 @@ describe('a server in view', () => {
 });
 
 describe('the flight to a server', () => {
-  it('does not start with the game, only when the focus goes to one', () => {
+  it('starts once, when the focus goes to one', () => {
+    const s = scope();
+    show(1);
+    followServer(s);
+    followServer(s);
+    expect(flyToRack).not.toHaveBeenCalled();
+    show(3);
+    followServer(s);
+    followServer(s);
+    expect(vi.mocked(flyToRack).mock.calls).toStrictEqual([[s, 'rack.half.u1']]);
+  });
+
+  it('goes on to the server that a loaded game shows, after its start in the room', () => {
     const s = scope();
     show(3);
     followServer(s);
     expect(flyToRack).not.toHaveBeenCalled();
-    const t = scope();
-    show(1);
-    followServer(t);
-    show(3);
-    followServer(t);
-    followServer(t);
-    expect(vi.mocked(flyToRack).mock.calls).toStrictEqual([[t, 'rack.half.u1']]);
+    followServer(s);
+    followServer(s);
+    expect(vi.mocked(flyToRack).mock.calls).toStrictEqual([[s, 'rack.half.u1']]);
   });
 
   it('waits for the rack to stand', () => {
