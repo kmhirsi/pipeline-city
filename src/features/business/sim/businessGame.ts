@@ -20,7 +20,7 @@ export function shopNow(this: Game): Shop {
   for (const [c, w] of this.arrivalMix()) {
     mix[typeOfClass(c.id)] += w;
   }
-  const metered = this.biz.machines.reduce((n, g) => n + g.wattTicks, 0);
+  const metered = this.biz.machines.reduce((n, g) => n + g.wattTicks, this.biz.site.climate.wattTicks); // what the bill counts
   const watts = metered - (this.trade.wattSeen ?? metered);
   this.trade.wattSeen = metered;
   return {
