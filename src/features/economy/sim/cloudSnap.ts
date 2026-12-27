@@ -1,6 +1,6 @@
 // Game feature: the contracts section of the snapshot. Every export is a `Game` method (see game.ts).
 
-import * as boardSim from '../../board/sim';
+import type * as boardSim from '../../board/sim';
 import { BLOCK_BYTES } from '@/core/sim/memmap';
 import * as contractsSim from './contracts';
 import { holdPay, lossPenalty, readFee } from './economy';
@@ -40,7 +40,7 @@ function offerSnap(this: Game, o: contractsSim.ContractOffer, drives: boardSim.I
     deviceId: plan.deviceId,
     drives: drives.map((d) => ({
       deviceId: d.id,
-      name: boardSim.deviceSpec(d).name,
+      name: this.driveName(d),
       why: this.contractDriveWhy(o, d),
     })),
   };
@@ -89,7 +89,7 @@ function activeSnap(this: Game, c: contractsSim.Contract): ContractSnap {
 /** The contracts section of the snapshot: the open offers (with where each would go, or why it cannot) and the contracts running. */
 export function contractsSnap(this: Game): ContractsSnap {
   const open = this.contractsOpen();
-  const drives = this.board.devices.filter((d) => boardSim.deviceSpec(d).kind === 'storage');
+  const drives = this.osDrives();
   const offers: ContractOfferSnap[] = open ? this.contractOffers.map((o) => offerSnap.call(this, o, drives)) : [];
   const active: ContractSnap[] = this.contracts.map((c) => activeSnap.call(this.biz.machine(c.machine) ?? this, c));
   return { open, offers, active };

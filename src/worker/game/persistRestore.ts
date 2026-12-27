@@ -3,13 +3,13 @@
 // The parts of one machine (its board, cables, drives, plugged key...) are in persistMachine.ts.
 
 import { SANDBOX_MONEY } from '../../features/economy/sim/economy';
-import { restoreBalancer } from '../../features/network/sim/balancerSave';
 import type { Game } from './game';
 import * as dexTable from '../../features/jobs/sim/jobdex';
 import * as jobHistory from '../../features/jobs/sim/joblog';
 import * as levelTable from '../../features/economy/sim/levels';
-import { Prng } from '../../core/sim/prng';
+import { restoreFleet } from './persistFleet';
 import * as machineParts from './persistMachine';
+import { restoreServer } from './persistServer';
 import type * as saveFormat from './save';
 import { restoreSite } from './site/siteSave';
 
@@ -124,19 +124,6 @@ function restoreKeys(g: Game, s: saveFormat.Save): void {
   }
 }
 
-/** What the business keeps about its machines (a one-PC save has none of it). */
-function restoreFleet(g: Game, s: saveFormat.Save): void {
-  if (!s.fleet) {
-    return;
-  }
-  const { biz } = g;
-  g.name = s.fleet.firstName;
-  biz.nextMachineId = s.fleet.nextId;
-  biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
-  biz.room.ports = { ...s.fleet.ports };
-  restoreBalancer(biz.room.balancer, s.fleet.balancer);
-}
-
 /**
  * Put a parsed save into this fresh game (`Game.fromSave` builds the game and calls this, then adds the other machines). The machine loads powered off; a
  * plugged key stays plugged and its job restarts from boot at the next power-on.
@@ -173,6 +160,7 @@ export function restoreMachine(this: Game, m: saveFormat.SavedMachine): void {
   this.wattTicks = m.wh * 3600;
   machineParts.restoreLan(this, m.lan);
   machineParts.restoreVideo(this, m);
+  restoreServer(this, m.server);
   machineParts.restoreOs(this, m);
   machineParts.regenerate(() => {
     machineParts.restoreSpool(this, m.spool);

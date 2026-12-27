@@ -1,10 +1,19 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
+import { failPart } from '@/app/commands';
 import { ejectKey, formatDrive, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
 import { openPorts } from '@/features/network/ui/portTableState';
 import type * as picker from './picker';
 
 type ActionId = picker.PickerAction['id'];
+
+const fail =
+  (stage: 'warn' | 'dead' | 'ok') =>
+  ({ deviceId }: picker.PickerAction): void => {
+    if (deviceId !== undefined) {
+      failPart(deviceId, stage);
+    }
+  };
 
 /** What each button does, for the part or key the action names. */
 const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
@@ -22,9 +31,9 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   eject: () => {
     ejectKey();
   },
-  uninstall: ({ deviceId }) => {
+  uninstall: ({ deviceId, ask }) => {
     if (deviceId !== undefined && deviceId !== '') {
-      uninstall(deviceId);
+      uninstall(deviceId, ask !== undefined);
     }
   },
   uninstallOs: () => {
@@ -38,6 +47,9 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   ports: () => {
     openPorts();
   },
+  wearPart: fail('warn'),
+  killPart: fail('dead'),
+  mendPart: fail('ok'),
 };
 
 /** The actions that wipe a drive take two presses (the first asks, the second does it): what the button asks. */
@@ -51,11 +63,14 @@ const HELP: Partial<Record<ActionId, string>> = {
   formatDrive: 'Writes a fresh filesystem on the drive. Everything on it is lost, datasets too.',
   uninstallOs: 'Takes the OS off its drive and back into your inventory. The drive is wiped.',
   uninstall: 'Takes it out of the machine and into your inventory (a processor takes its cooler along).',
+  wearPart: 'Sandbox: it starts to fail, halfway to its end.',
+  killPart: 'Sandbox: it is dead at once.',
+  mendPart: 'Sandbox: it is as good as new.',
 };
 
 export function Action({ a }: { a: picker.PickerAction }): JSX.Element {
   const [armed, setArmed] = useState(false);
-  const ask = CONFIRM[a.id];
+  const ask = a.ask ?? CONFIRM[a.id];
   const run = (): void => {
     if (ask !== undefined && !armed) {
       setArmed(true);

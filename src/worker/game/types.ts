@@ -1,6 +1,5 @@
 // The game's public shapes: the options, the snapshot the worker posts every tick and the pieces it is made of. Types only.
-// game.ts re-exports all of it, so `import { Snapshot } from "./game"` keeps working. The pieces sit in the sibling
-// files by area (typesBoard, typesJobs, typesOs, typesNet) and are re-exported here.
+// game.ts re-exports all of it. The pieces sit in the sibling files by area (typesBoard, typesJobs, typesOs, typesNet).
 
 /* oxlint-disable import/max-dependencies -- the snapshot's shapes gather one type from each feature */
 
@@ -17,7 +16,7 @@ import type { RepReason } from '../../features/economy/sim/repCause';
 import type { Progress } from './save';
 import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, PurchaseSnap, SlotSnap } from './typesBoard';
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
-import type { ContractsSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
+import type { ContractsSnap, DriveSetSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap } from './typesNet';
 import type { SnapSite } from './typesSite';
 import type { SnapRackNet } from '../../features/network/sim/rackNetTypes';
@@ -34,9 +33,11 @@ export type {
 } from './typesBoard';
 export type { CompletedInfo, KeySnap, KeyStage, LevelSnap } from './typesJobs';
 export type {
+  BaySnap,
   ContractOfferSnap,
   ContractSnap,
   ContractsSnap,
+  DriveSetSnap,
   HealthItem,
   MountPhase,
   OsJobSnap,
@@ -250,6 +251,10 @@ export interface Snapshot {
   // ---- storage and the OS (docs/OS.md) ----
   /** Installed storage devices with capacity, use and traffic. */
   storage: StorageSnap[];
+  /** A server's drive sets (features/storage/STORAGE.md); absent without one. */
+  driveSets?: DriveSetSnap[];
+  /** The bays of a server whose drive is a hot spare; absent without one. */
+  spareBays?: string[];
   /** The installed OS, its queue and slot counts, or null (boot-per-key flow). */
   os: OsSnap | null;
   /** USB port LED: enumerating, ingesting, flashing, done (collect the key). Stays "none" for a key the ROM ignores. */

@@ -14,6 +14,7 @@ import {
   freeSlots,
   getSpec,
   install as boardInstall,
+  isServer,
   mountFan,
   slotRefusal,
   uninstall as boardUninstall,
@@ -66,9 +67,9 @@ function hangOn(board: boardSimTypes.Board, dev: boardSimTypes.InstalledDevice):
 
 /**
  * Take an installed part out; it goes to the inventory (a burnt part is scrapped), and what hangs on it goes with it (`hangOn`). Only while off
- * ("router" comes out any time).
+ * ("router" comes out any time, and the hot-swap parts of a server). A drive of a server whose data would be lost needs `confirm`.
  */
-export function uninstall(this: Game, deviceId: string): Result<{ invId: string | null }> {
+export function uninstall(this: Game, deviceId: string, confirm = false): Result<{ invId: string | null }> {
   if (deviceId === 'router') {
     const old = routerByTier(this.routerTier);
     if (!old) {
@@ -94,6 +95,10 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
   if (this.os?.deviceId === deviceId && !this.looseFit) {
     return { ok: false, reason: `the OS is installed on ${deviceSpec(dev).name}: uninstall the OS first` };
   }
+  const pull = this.pullBlock(dev, confirm);
+  if (pull !== null) {
+    return { ok: false, reason: pull };
+  }
   this.releaseOs(dev);
   const along = hangOn(this.board, dev),
     host = deviceSpec(dev).kind === 'cpu' ? 'CPU' : 'radiator',
@@ -102,21 +107,26 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
     return r;
   }
   this.disks.delete(deviceId);
-  let invId: string | null = null;
-  if (dev.burnt !== true) {
-    invId = `inv${this.nextInvId++}`;
-    this.inventory.push({ id: invId, spec: dev.spec });
-  }
+  const invId = this.shelve(dev);
   for (const c of along) {
     boardUninstall(this.board, c.id);
-    if (c.burnt !== true) {
-      this.inventory.push({ id: `inv${this.nextInvId++}`, spec: c.spec });
-    }
+    this.shelve(c);
     this.note('install', `${deviceSpec(c).name} removed with the ${host}`);
   }
   this.afterBoardChange();
+  this.drivesChanged();
   this.note('install', `${deviceSpec(dev).name} removed`);
   return { ok: true, invId };
+}
+
+/** A part that came out goes on the shelf. A burnt one is scrapped, and so is one that wears out. Returns its inventory id, or null. */
+export function shelve(this: Game, dev: boardSimTypes.InstalledDevice): string | null {
+  if (dev.burnt === true || dev.worn !== undefined) {
+    return null;
+  }
+  const id = `inv${this.nextInvId++}`;
+  this.inventory.push({ id, spec: dev.spec });
+  return id;
 }
 
 /**
@@ -187,6 +197,11 @@ function commitPlacement(opts: {
   if (kind === 'cooler' && !findDevices(board, 'cpu').some((cpu) => cooledBy(board, cpu, { slot }))) {
     return { ok: false, reason: 'install the CPU first: the cooler mounts on it' };
   }
+  const pull = occupant ? game.pullOf(occupant) : null,
+    keep = pull?.why ?? pull?.loses ?? null;
+  if (keep !== null) {
+    return { ok: false, reason: `${keep}: take that drive out first` };
+  }
   const backup = boardToJson(board);
   if (occupant) {
     boardUninstall(board, occupant.id);
@@ -216,10 +231,11 @@ export function placeInto(
     slot = freeSlots(board, spec.slot, spec)[0]?.id;
     if (slot === undefined) {
       const slots = boardSlots(board);
-      occupant = findDevices(board, spec.kind).find((d) => {
+      const sameKind = findDevices(board, spec.kind).filter((d) => {
         const info = slots.find((s) => s.id === d.slot);
         return info !== undefined && slotRefusal(info, spec) === null;
       });
+      occupant = (isServer(board) ? sameKind.find((d) => d.burnt === true) : undefined) ?? sameKind[0]; // (a server has several of a kind: the dead one goes)
       if (occupant === undefined) {
         return boardInstall(board, specId, { power: !this.looseFit }); // fails with the board's own reason
       }

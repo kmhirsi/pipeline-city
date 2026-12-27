@@ -3,6 +3,7 @@
 
 import * as boardSim from '../../board/sim';
 import { JobState } from '@/core/sim/memmap';
+import { readRateOf } from '../../storage/sim/driveSet';
 import { bandwidth, DISK_NET_MBPS, ispByTier, NET, routerByTier } from '.';
 import { cabling, jackFault } from './cabling';
 import type * as cablingTypes from './cabling';
@@ -57,8 +58,8 @@ function makeLink(opts: {
 }): Link {
   const { game: g, port, router, isp, state, reason, uplinkMbps, bwOn = false } = opts;
   const { os } = g;
-  const osDev = os === undefined || os === null ? undefined : g.board.devices.find((d) => d.id === os.deviceId);
-  const disk = osDev ? (DISK_NET_MBPS[osDev.spec] ?? 80) : 0;
+  const osDev = os === undefined || os === null ? undefined : g.osDrive(os.deviceId);
+  const disk = osDev ? (DISK_NET_MBPS[osDev.spec] ?? 80) * readRateOf(g.diskFor(osDev)) : 0;
   return {
     state,
     reason,

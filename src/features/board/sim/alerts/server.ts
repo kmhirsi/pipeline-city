@@ -1,10 +1,12 @@
 // The words of what stops a server from starting (`serverBoot.ts`), and of its loose cords. A PC's are in `setup.ts`. Pure.
+import { deviceSpec } from '../board';
 import { coolerOver, installedSupplies, workingCpus } from '../boardPower';
 import { bootFaults } from '../bootcheck';
 import { cordOf } from '../cableList';
-import type { Board, BootFaultId, Cables } from '../index';
+import type { Board, BootFaultId, Cables, DeviceKind, InstalledDevice } from '../index';
+import { nounOf, placeName } from '../serverWear';
 import type { Alert } from './types';
-import { alertOf } from './words';
+import { alertOf, sentence } from './words';
 
 type Words = Pick<Alert, 'title' | 'text' | 'fix'> & Partial<Alert>;
 
@@ -68,6 +70,26 @@ const FAULTS: Partial<Record<BootFaultId, (board: Board) => Words>> = {
 
 /** The words for a fault that stops the start of a server, or undefined when another alert says it. */
 export const serverFault = (board: Board, id: BootFaultId): Words | undefined => FAULTS[id]?.(board);
+
+/** How the player changes a part that wears out: all but the memory comes out while the server runs. */
+export const changeIt = (kind: DeviceKind): string =>
+  kind === 'ram'
+    ? 'Turn the server off and fit a new one.'
+    : 'Pull it out and push a new one in. The server can stay on.';
+
+/** A part that wore out, among the dead parts of a machine (`burntAlerts`). */
+export function wornOut(d: InstalledDevice): Alert {
+  const noun = nounOf(d);
+  return alertOf({
+    id: 'burnt',
+    level: 'warn',
+    title: `${sentence(noun)} is dead`,
+    text: `The ${noun} in ${placeName(d.slot)} wore out.`,
+    fix: changeIt(deviceSpec(d).kind),
+    part: d.id,
+    at: d.id,
+  });
+}
 
 /** A supply that works but has no cord, while another one runs the server: it does not share the load, and cannot help if the other one fails. */
 export function cordAlerts(board: Board, cables: Cables): Alert[] {

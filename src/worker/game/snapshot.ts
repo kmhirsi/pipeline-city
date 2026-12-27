@@ -38,6 +38,7 @@ export function snapshot(this: Game): Snapshot {
     ...statusPart(this, { phase, jobs }),
     ...this.siteSnap(),
     ...this.rackNetSnap(),
+    ...this.driveSetSnaps(),
   };
 }
 

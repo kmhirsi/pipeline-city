@@ -7,6 +7,7 @@ import { checkDisks } from './saveCheckDisks';
 import { checkVideo } from './saveCheckGame';
 import { checkKeys, checkPlugged } from './saveCheckKeys';
 import { checkBoard, checkCables, checkOs } from './saveCheckMachine';
+import { checkServer } from './saveCheckServer';
 import { isAmount, isNat, isObj, isUint32 } from './saveGuards';
 
 type Raw = Readonly<Record<string, unknown>>;
@@ -37,8 +38,9 @@ function checkMachine(m: unknown, where: string): { id: number; kind: string } {
   checkCables(m['cables']);
   checkVideo(m['video']);
   checkPlugged(m['plugged']);
-  checkOs(m['os'], board);
-  checkDisks(m['disks'], board);
+  const seen = checkServer(m['server'], board, where);
+  checkOs(m['os'], seen);
+  checkDisks(m['disks'], seen);
   checkKeys(m['spool'], `${where}.spool`);
   return { id: Number(m['id']), kind: String(m['kind']) };
 }

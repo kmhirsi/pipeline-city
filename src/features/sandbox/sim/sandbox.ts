@@ -133,6 +133,9 @@ function mendParts({ board }: Game): number {
   for (const part of burnt) {
     delete part.burnt;
   }
+  for (const d of board.devices) {
+    delete d.worn;
+  }
   return burnt.length;
 }
 

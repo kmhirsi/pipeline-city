@@ -17,7 +17,7 @@ export function spoolDriveWhy(this: Game, d: boardSim.InstalledDevice, menuOff =
     return 'turned off in the OS menu';
   }
   if (d.burnt === true) {
-    return `${s.name} is burnt out`;
+    return `${this.driveName(d)} is burnt out`;
   }
   if (d.id === os.deviceId) {
     return null;
@@ -27,6 +27,9 @@ export function spoolDriveWhy(this: Game, d: boardSim.InstalledDevice, menuOff =
   }
   if (s.kind === 'storage' && s.mirror === true) {
     return 'a RAID module holds data volumes only';
+  }
+  if (boardSim.isServer(this.board) && !this.setOfBay(d.slot)) {
+    return 'a single drive in a bay can go at any moment: jobs wait on the OS drive and on drive sets';
   }
   const disk = this.diskFor(d);
   if (disk.mount !== 'clean' || storagePortNo(d.slot) < 0) {
@@ -68,10 +71,7 @@ function spoolRun(disk: Disk, n: number, port: number): number[] {
  */
 export function layoutSpool(this: Game): number[] {
   const os = must(this.os, 'installed OS');
-  const home = must(
-    this.board.devices.find((d) => d.id === os.deviceId),
-    'OS drive',
-  );
+  const home = must(this.osDrive(os.deviceId), 'OS drive');
   const first = Math.ceil(os.spec.diskBytes / BLOCK_BYTES);
   const target = this.spoolTarget();
   const map: number[] = [];
@@ -83,7 +83,7 @@ export function layoutSpool(this: Game): number[] {
     map.push(first + i * osSim.SPOOL_BLOCKS_PER_JOB);
   }
   this.spoolPlan = [{ deviceId: home.id, slots: homeN }];
-  const others = this.board.devices.filter((d) => d.id !== home.id && boardSim.deviceSpec(d).kind === 'storage');
+  const others = this.osDrives().filter((d) => d.id !== home.id);
   for (const d of others) {
     const fs = this.disks.get(d.id)?.fs;
     if (fs) {
@@ -137,7 +137,7 @@ export function setSpoolAlloc(this: Game, deviceId: string, slots: number | null
   if (!this.os) {
     return { ok: false, reason: 'no OS is installed' };
   }
-  const d = this.board.devices.find((x) => x.id === deviceId);
+  const d = this.osDrive(deviceId);
   if (!d || boardSim.deviceSpec(d).kind !== 'storage') {
     return { ok: false, reason: 'no such drive' };
   }
@@ -174,7 +174,7 @@ export function setDataReserve(this: Game, deviceId: string, blocks: number | nu
   if (!this.os) {
     return { ok: false, reason: 'no OS is installed' };
   }
-  const d = this.board.devices.find((x) => x.id === deviceId);
+  const d = this.osDrive(deviceId);
   if (!d || boardSim.deviceSpec(d).kind !== 'storage') {
     return { ok: false, reason: 'no such drive' };
   }
@@ -218,7 +218,7 @@ export function setSpoolDrive(this: Game, deviceId: string, on: boolean): Result
   if (!this.os) {
     return { ok: false, reason: 'no OS is installed' };
   }
-  const d = this.board.devices.find((x) => x.id === deviceId);
+  const d = this.osDrive(deviceId);
   if (!d || boardSim.deviceSpec(d).kind !== 'storage') {
     return { ok: false, reason: 'no such drive' };
   }
