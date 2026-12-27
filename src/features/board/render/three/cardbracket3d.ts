@@ -1,8 +1,10 @@
+/* oxlint-disable import/max-dependencies -- each kind of card brings its own plate */
 // The slot brackets: each card's, folded over at its far end, and the cover of a slot no card fills (card3d.ts).
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { rectBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
+import { isPassiveCard } from '../cardform';
 import { NIC_BRACKET_X } from '../layout/layout';
 import { bracketScrew, gpuBracket } from './cardplate3d';
 import * as spec from './cardspec3d';
@@ -23,10 +25,11 @@ function plateOf(
     Zp = Z - spec.PCB_T,
     bx0 = NIC_BRACKET_X,
     bx1 = NIC_BRACKET_X + spec.BRACKET_T;
-  if (kind === 'gpu') {
+  // (a server's card has no display outputs: its plate is a neural card's, all honeycomb)
+  if (kind === 'gpu' && !isPassiveCard(visual)) {
     return gpuBracket({ y0: f.y0, zP: Zp }, plate, steel);
   }
-  if (kind === 'npu') {
+  if (kind !== 'nic') {
     const ct = spec.coolerT(kind, visual);
     return npuBracket({ f, Zp, ct }, { x0: bx0, x1: bx1, s: plate }, steel);
   }

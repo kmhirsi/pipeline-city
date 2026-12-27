@@ -178,6 +178,10 @@ const ramAccent = (T: Theme, visual: string): string =>
     >
   )[visual] ?? T.line;
 
+const DDR5: ReadonlySet<string> = new Set(['dimm-ddr5', 'dimm-ddr5ecc', 'dimm-rdimm5', 'dimm-mrdimm']);
+/** A DDR5 stick has its own power chip and its own notch. */
+export const isDdr5 = (visual: string): boolean => DDR5.has(visual);
+
 /** Each generation's key notch sits in a different place, so a stick fits only its own slot: the pin (of 24) where the pin row has its gap. */
 export const ramNotch = (visual: string): number =>
   (
@@ -186,11 +190,8 @@ export const ramNotch = (visual: string): number =>
       'dimm-fast': 8,
       'dimm-ddr3': 10,
       'dimm-lowlat': 12,
-      'dimm-ecc': 12,
-      'dimm-ddr5': 14,
-      'dimm-ddr5ecc': 14,
     }) as Record<string, number>
-  )[visual] ?? 12;
+  )[visual] ?? (isDdr5(visual) ? 14 : 12);
 
 /** The DRAM chips of a stick, in its local frame (the 2D lays it flat, its pins down its west edge): two groups of four along it, the gap
  * between them for the ECC chip and the DDR5 power chip. The live memory map lands on these (memory/render/ramlayout.ts), the 3D's too. */
@@ -220,7 +221,7 @@ export function ramArt(T: Theme, spec: RamSpec): Part {
   root.addChild(g);
   const accent = ramAccent(T, spec.visual),
     notch = ramNotch(spec.visual);
-  const ddr5 = spec.visual === 'dimm-ddr5' || spec.visual === 'dimm-ddr5ecc';
+  const ddr5 = isDdr5(spec.visual);
   box(g, 0, 0, layout.DIMM_W, layout.DIMM_H, 10, { fill: T.sub, stroke: T.line, lw: 6 });
   box(g, 22, 40, 134, layout.DIMM_H - 80, 6, { fill: T.die, stroke: accent, lw: 5, sa: 0.9 });
   const chips = ramChips();

@@ -38,7 +38,7 @@ export function lossPenalty({ cfg, kib, levelPay = 1, breach = false }: LossPena
 
 /**
  * POST time of the machine as built: `base + min(kiBCap, perKiB * RAM KiB) + perStick * sticks + init of every working
- * device`, capped at `max` (the Starter machine comes to 3). The override `coldBootTicks` wins when defined.
+ * device`, capped at `max` (the Starter machine comes to 3), times the board's `postShare`. The override `coldBootTicks` wins when defined.
  */
 export function postTicks(cfg: EconomyConfig, board: boardSim.Board): number {
   if (cfg.coldBootTicks !== undefined) {
@@ -59,7 +59,8 @@ export function postTicks(cfg: EconomyConfig, board: boardSim.Board): number {
     }
     init += c.init[s.id] ?? c.init[s.kind] ?? 0;
   }
-  return Math.min(c.max, Math.round(c.base + Math.min(c.kiBCap, c.perKiB * kib) + c.perStick * sticks + init));
+  const usual = Math.min(c.max, Math.round(c.base + Math.min(c.kiBCap, c.perKiB * kib) + c.perStick * sticks + init));
+  return Math.ceil(usual * (boardSim.BOARD_TIERS[board.tier]?.postShare ?? 1));
 }
 
 export function reputation(cfg: EconomyConfig, avgTurnaround: number, target = cfg.targetTurnaround): number {

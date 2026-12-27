@@ -40,6 +40,27 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 - The mask is painted in parts of 114 mm, a part a step (`MaskPen.whole`).
 - The deep server has a second board on the bare steel beside the first: the drives' expander (`expander.ts`).
 
+## The tiers
+
+`tiers.ts` gives each part of the ladder its form by the part's `visual` key. `ServerFit.parts` (`ServerParts`) says which part stands in each place. A place with no key keeps the first model.
+
+| Part            | The first                          | The second                      | The third                                                       |
+| --------------- | ---------------------------------- | ------------------------------- | --------------------------------------------------------------- |
+| heatsink        | thick fins, wide gaps, no pipe     | thin fins, four pipes           | closer fins, six pipes, a copper chamber, a dark cover          |
+| fan module      | seven blades                       | nine blades, a wire guard       | two rotors that turn against each other, a collar between them  |
+| supply          | wire guard, plain lid              | 1000 W label, a vent in the lid | a honeycomb over the fan, a bronze latch                        |
+| memory          | DDR4: bare, green, a register chip | DDR5: coils and a power chip    | a data buffer under each data chip, a thin plate over the chips |
+| board           | green, a chipset with fins         | black, no chipset, lane sockets |                                                                 |
+| network card    | two SFP+ cages                     | two SFP28 cages, a higher sink  | two QSFP28 cages, the highest sink                              |
+| drive           | disk: platters                     | SATA: a flat drive              | NVMe: an orange tab, a metal tray with ribs                     |
+| card, no fan    | a dark duct, pipes                 | a brushed duct, a chamber       |                                                                 |
+| card's own kind | graphics: long beads               | neural: a grid of 64 fields     |                                                                 |
+
+- The cards without a fan are `../passivecard3d.ts` (`cardform.ts` says which cards). The second board is `boardPlan(chassis, true)`, with `board2.ts` for what it has of its own. Parts of one tier share their shapes (`mould` in `copies.ts` takes the `visual` key). The sticks are rungs of the PC's ladder (`ramspec3d.ts`), the cages are in [`net.md`](net.md).
+- A shut server has no cards inside. `slotback.ts` stands the ports of a network card in its bracket, and a dark sheet behind it.
+- `showcase/server.ts` builds each part alone, for the shop's tile and the Gallery. A server's sticks and cards show there with their cover on, because the cover is what differs. It is a chunk of its own: `loadServerParts()` (`showcase.ts`) loads it, and `buildShowcaseModel` gives null for these parts before.
+- The three processors have one package, as the models of one family do. The etching on the lid names the model and its cores.
+
 ## The poses
 
 - `server.pose({ lid: 1, heatsink: [1, 0] })` moves the parts it names and leaves the rest. `ServerPose` (`poses.ts`) lists them all. 0 is shut or in its place, 1 is open or out. A part that is carried away is not there at 1.
@@ -156,7 +177,7 @@ With both, the longest picture of the first service on a processor took 64 ms (H
 - `__board.rack({ rack: 'full', server: 1, pose: { slide: 1, lid: 1 }, overlay: 'air', work: 0.8 })`. `at: { x, z, turn }` stands it at another place. `null` takes it away.
 - `stand: 'game'` poses a server of the game that runs. `feed: () => snapshot` gives the posed server a snapshot of its own: its processors at work.
 - `await __board.rackSheet({ play: 'heatsink' })` gives a picture: eight moments side by side (`sheet.ts`).
-- `?preview=rack` (or `open`, `server`, `inside`, `rear`) shows it in the Gallery and in the shop's 3D view, with `&rack=full`, `&play=`, `&overlay=` and `&work=` (`showcase/rack.ts`).
+- `?preview=rack` (or `open`, `server`, `inside`, `rear`) shows it in the Gallery and in the shop's 3D view, with `&rack=full`, `&play=`, `&overlay=`, `&work=` and `&tier=` (`showcase/rack.ts`). `&tier=1` (to `3`) fills the open server with the parts of one tier.
 
 ## Not done
 

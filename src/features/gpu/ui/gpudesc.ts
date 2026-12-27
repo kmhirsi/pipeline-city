@@ -92,7 +92,7 @@ function shapeOf(cfg: specs.CardSpec['gpu']): Pick<part.Part, 'warps' | 'sms' | 
 /** The installed card in a slot and what it is doing now. */
 function cardIn(slot: string, s: Snapshot | null | undefined): Pick<part.Part, 'dev' | 'spec' | 'g'> {
   const dev = s?.devices.find((d) => d.slot === slot && d.kind === 'gpu');
-  const spec = dev ? specs.specsOfKind('gpu').find((x) => x.id === dev.spec) : undefined;
+  const spec = dev ? specs.allOfKind('gpu').find((x) => x.id === dev.spec) : undefined;
   return { dev, spec, g: s?.gpus?.find((x) => x.slot === slot) };
 }
 

@@ -1,4 +1,5 @@
-import { specsOfKind } from '../../board/sim/specs';
+import { isPassiveCard } from '../../board/render/cardform';
+import { allOfKind } from '../../board/sim/specs';
 import type { Pt } from '../../cpu/render/core/cpuplan';
 import * as gpuplan from './plan/gpuplan';
 import { DIE_GAP, gpuCells, GPU_DIE, GPU_MEM, gpuPlan as dieOf, maskParts } from './plan/gpuplans';
@@ -25,15 +26,15 @@ export const CARD_TOP = 150;
 const dieSpan = (kind: gpuplan.GpuPlanInput['kind']): number => GPU_DIE[kind].w + DIE_GAP + GPU_MEM.w;
 
 /** The microarchitecture of a card, from its spec. */
-const kindOf = (s: ReturnType<typeof specsOfKind<'gpu'>>[number]): gpuplan.GpuPlanInput['kind'] =>
+const kindOf = (s: ReturnType<typeof allOfKind<'gpu'>>[number]): gpuplan.GpuPlanInput['kind'] =>
   gpuplan.gpuPlanInput(must(s.gpu, 'card spec')).kind;
 
 /** Card size by the spec's `visual` key; the card hangs from its slot's rail (`CARD_TOP`): the fans over the dies, the main die as tall as the card. */
 export const GPU_LEN: Record<string, number> = Object.fromEntries(
-  specsOfKind('gpu').map((s) => [s.visual, dieSpan(kindOf(s)) + 2 * MARGIN + SHROUD_X + TAIL]),
+  allOfKind('gpu').map((s) => [s.visual, dieSpan(kindOf(s)) + 2 * MARGIN + SHROUD_X + TAIL]),
 );
 export const GPU_H: Record<string, number> = Object.fromEntries(
-  specsOfKind('gpu').map((s) => [s.visual, DIE_Y + GPU_DIE[kindOf(s)].h + MARGIN]),
+  allOfKind('gpu').map((s) => [s.visual, DIE_Y + GPU_DIE[kindOf(s)].h + MARGIN]),
 );
 
 /** A fan module seen edge-on, like the case fans (card-local rectangle, long side along x). */
@@ -109,12 +110,13 @@ const FALLBACK: gpuplan.GpuPlanInput = {
 
 /** The plan input of a card, from its spec (so a new tier needs no change here). */
 function gpuInputOf(visual: string): gpuplan.GpuPlanInput {
-  const s = specsOfKind('gpu').find((x) => x.visual === visual);
+  const s = allOfKind('gpu').find((x) => x.visual === visual);
   return s?.gpu ? gpuplan.gpuPlanInput(s.gpu) : FALLBACK;
 }
 
-/** Cooling fans a GPU shows along its top edge: one, two, three by tier. */
-export const gpuFanCount = (visual: string): number => Number(/\d$/u.exec(visual)?.[0] ?? 1);
+/** Cooling fans a GPU shows along its top edge: one, two, three by tier. A server's card has none: the server's fan wall cools it. */
+export const gpuFanCount = (visual: string): number =>
+  isPassiveCard(visual) ? 0 : Number(/\d$/u.exec(visual)?.[0] ?? 1);
 
 const cache = new Map<string, GpuPlan>();
 

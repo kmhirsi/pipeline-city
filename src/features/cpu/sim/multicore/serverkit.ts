@@ -49,7 +49,7 @@ export function serverRig({ cpu, sockets, sticks = [2, 2], os = 'os4', seed = 7 
     fit(g, cpu, `socket-s${s}`);
     fit(g, 'heats1', `heatsink-s${s}`);
     for (let k = 0; k < (sticks[s] ?? 0); k++) {
-      fit(g, 'ram5', `dimm${4 * s + k}`);
+      fit(g, 'rams1', `dimm${4 * s + k}`);
     }
   }
   for (const spec of ['psus2', 'psus2', ...Array.from({ length: 5 }, () => 'fan80s'), 'nvme2', os]) {

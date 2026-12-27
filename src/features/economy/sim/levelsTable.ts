@@ -170,7 +170,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 8, maths: 4, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
-    unlocks: ['psu4', 'cpu4w', 'cpus2', 'psus2'],
+    unlocks: ['psu4', 'cpu4w', 'cpus2', 'psus2', 'heats2', 'fan80h', 'rams1', 'hdds1', 'ssds1'],
   },
   {
     level: 16,
@@ -179,7 +179,20 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 7, maths: 3, scan: 7, db: 13, web: 21, secure: 11, gpu: 14, npu: 14, hpc: 10 },
-    unlocks: ['gpu3', 'npu2', 'raid2', 'cpus3', 'rack2', 'server2', 'circuit20', 'aircon1'],
+    unlocks: [
+      'gpu3',
+      'npu2',
+      'raid2',
+      'cpus3',
+      'rack2',
+      'server2',
+      'circuit20',
+      'aircon1',
+      'nics1',
+      'nvmes1',
+      'gpus1',
+      'npus1',
+    ],
   },
   {
     level: 17,
@@ -188,7 +201,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 6, maths: 3, scan: 6, db: 14, web: 21, secure: 11, gpu: 14, npu: 15, hpc: 10 },
-    unlocks: ['nic3', 'router4'],
+    unlocks: ['nic3', 'router4', 'board5', 'rams2', 'fan80c', 'psus3', 'nics2'],
   },
   {
     level: 18,
@@ -197,7 +210,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 6, maths: 2, scan: 5, db: 13, web: 21, secure: 11, gpu: 15, npu: 17, hpc: 10 },
-    unlocks: ['isp5'],
+    unlocks: ['isp5', 'rams3', 'heats3', 'gpus2', 'npus2', 'nics3'],
   },
 ];
 

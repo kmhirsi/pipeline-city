@@ -45,7 +45,7 @@ const server = (cpus: number): Rig => ({
   chassis: 5,
   parts: [
     ...Array.from({ length: cpus }, (_, s) => [`cpus3@socket-s${s}`, `heats1@heatsink-s${s}`]).flat(),
-    ...Array.from({ length: cpus }, (_, s) => [`ram5@dimm${4 * s}`, `ram5@dimm${4 * s + 1}`]).flat(),
+    ...Array.from({ length: cpus }, (_, s) => [`rams1@dimm${4 * s}`, `rams1@dimm${4 * s + 1}`]).flat(),
     'psus2',
     'psus2',
     'fan80s',
