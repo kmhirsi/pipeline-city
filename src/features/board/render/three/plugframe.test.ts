@@ -1,6 +1,7 @@
 // A scripted pull of a plug, frame by frame (plughand3d.ts): out of its socket, let go, and at rest on its cable.
 import { describe, expect, it, vi } from 'vitest';
 import { Group, PerspectiveCamera } from 'three';
+import * as contacts from '@/app/audio/contacts';
 import { must } from '@/core/render/must';
 import { dist } from '@/core/render/three/rope';
 import type * as ropeTypes from '@/core/render/three/rope';
@@ -40,7 +41,7 @@ function rigOf(engage: number): CableRig {
 }
 
 /** A hand on a machine that has this cable alone, over a canvas of 200 by 200 px. */
-function handOn(rig: CableRig, connected: boolean): PlugHand {
+function handOn(rig: CableRig, connected: boolean, connect?: HandHost['connect']): PlugHand {
   const snap = { cables: [{ id: 'x', connected }] };
   const machine = {
     root: new Group(),
@@ -58,6 +59,7 @@ function handOn(rig: CableRig, connected: boolean): PlugHand {
     disconnect: () => {
       snap.cables = [{ id: 'x', connected: false }];
     },
+    ...(connect ? { connect } : {}),
   };
   const box = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }) };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hand reads only the canvas' box
@@ -127,6 +129,62 @@ describe('a plug let go on its cable', () => {
   it('lifts a long plug a little clear of its socket, not three times its length', () => {
     const far = Math.max(...pulled(60, 900).map((p) => p[2]));
     expect(far).toBeLessThan(300 + 900 + 520);
+  });
+});
+
+/** What is reported while `act` runs. */
+function heard(act: () => void): contacts.Contact[] {
+  const out: contacts.Contact[] = [];
+  contacts.hearContacts((c) => {
+    out.push(c);
+  });
+  act();
+  contacts.hearContacts(null);
+  return out;
+}
+
+const frames = (hand: PlugHand, n: number): void => {
+  for (let i = 0; i < n; i++) {
+    hand.frame(1 / 60, new PerspectiveCamera());
+  }
+};
+const plug = (at: string) => ({ what: 'plug', cable: 'x', at });
+
+describe('what is heard of a plug', () => {
+  it.each([30, 60, 144])('is that it comes out, then that it lies, once each, at %i frames a second', (fps) => {
+    expect(
+      heard(() => {
+        pulled(fps);
+      }),
+    ).toStrictEqual([plug('out'), plug('lie')]);
+  });
+
+  it('is that it goes home again when it did not come free', () => {
+    const hand = handOn(rigOf(600), true);
+    const all = heard(() => {
+      hand.grab('x', 100, 100);
+      hand.move(180, 100, null);
+      frames(hand, 21);
+      hand.release(180, 100, false);
+      frames(hand, 40);
+    });
+    expect(all).toStrictEqual([plug('in')]);
+  });
+
+  it('is that it is home as it is pushed in, before the sim hears of it', () => {
+    const told: string[] = [];
+    const hand = handOn(rigOf(60), false, () => {
+      told.push('sim');
+    });
+    const all = heard(() => {
+      contacts.hearContacts((c) => {
+        told.push(c.at);
+      });
+      void hand.plugIn('x');
+      frames(hand, 90);
+    });
+    expect(all).toStrictEqual([]);
+    expect(told.slice(0, 2)).toStrictEqual(['in', 'sim']);
   });
 });
 

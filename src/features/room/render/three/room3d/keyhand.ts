@@ -1,12 +1,11 @@
 // A key in the player's hand: it leaves its place on the heap (or its letter), follows the pointer (`world/keygrip.ts` says where), and goes from there
 // into the port (`carry.ts`) or back to its place.
 import type { Vector3 } from 'three';
+import { contact } from '@/app/audio/contacts';
 import { disposeTree } from '@/core/render/three/geometry';
 import { seeThrough } from '@/core/render/three/pick';
-import { lanyardColour } from '../../desk/props/props';
 import { takeOut } from './flight';
-import { keyModel } from './heap';
-import { deskPlace, redraw } from './heapkeys';
+import { deskPlace, keyOf, redraw } from './heapkeys';
 import { homeWay } from './keyway';
 import { PORT_Q } from './portkey';
 import type { Carry, CurvePath, DeskPlace, Group, Quaternion, RoomParts } from './types';
@@ -39,7 +38,7 @@ export function takeKey(room: RoomParts, id: number): boolean {
   }
   const letter = room.flights.find((f) => f.id === id && !f.out && !f.taken),
     { end, q } = deskPlace(room, room.heap, id),
-    key = seeThrough(keyModel(lanyardColour(k)));
+    key = seeThrough(keyOf(k));
   key.traverse(seeThrough);
   key.position.set(end.at.x, end.at.y, end.at.z);
   key.quaternion.copy(q);
@@ -49,6 +48,7 @@ export function takeKey(room: RoomParts, id: number): boolean {
     takeOut(letter);
   }
   room.keys.add(key);
+  contact({ what: 'key', at: 'take' });
   room.hand = { id, key, lies: q, goal: key.position.clone(), lined: false, waits: null, home: null };
   redraw(room);
   return true;
@@ -145,6 +145,7 @@ export function stepHand(room: RoomParts, dt: number): boolean {
     h.key.position.copy(way.getPoint(s) ?? h.key.position);
     h.key.quaternion.copy(q).slerp(h.lies, s);
     if (u === 1) {
+      contact({ what: 'key', at: 'lie' });
       dropHand(room);
     }
     return u === 1;

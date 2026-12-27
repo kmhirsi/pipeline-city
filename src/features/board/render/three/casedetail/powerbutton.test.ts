@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hearContacts } from '@/app/audio/contacts';
 import { mat } from '@/core/render/three/materials';
 import { capDepth, PowerButton } from './powerbutton';
 
@@ -32,6 +33,21 @@ describe('the power button', () => {
     expect(Math.min(...ys)).toBeLessThan(-12);
     expect(ys.at(-1)).toBeCloseTo(0, 9);
     expect(b.moving).toBe(false);
+  });
+
+  it('is heard once for each press, and not again while it is still down', () => {
+    const { b } = button();
+    let n = 0;
+    hearContacts(() => {
+      n++;
+    });
+    b.press();
+    b.press();
+    run(b, OFF, 30);
+    expect(n).toBe(1);
+    b.press();
+    hearContacts(null);
+    expect(n).toBe(2);
   });
 
   it('lights up over 0.2 s', () => {

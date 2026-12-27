@@ -11,6 +11,7 @@ import {
   doorClear,
   doorPose,
   doorSwings,
+  doorTouches,
   doorWait,
   doorWaitSeconds,
   lingerStep,
@@ -186,5 +187,33 @@ describe('stepDoor', () => {
     expect(lingerStep(DOOR_LINGER, true, 5)).toBe(DOOR_LINGER);
     expect(lingerStep(DOOR_LINGER, false, 0.5)).toBeCloseTo(DOOR_LINGER - 0.5, 9);
     expect(lingerStep(0.2, false, 0.5)).toBe(0);
+  });
+});
+
+/** Every touch of a panel that opens, then shuts, in steps of `dt` seconds. */
+const touchesOf = (kind: CaseKind, dt: number): string[] => {
+  let d: DoorSwing = doorAtRest();
+  const all: string[] = [];
+  for (const want of [1, 0] as const) {
+    for (let t = 0; t < 2; t += dt) {
+      const next = stepDoor(d, want, { dt, kind });
+      all.push(...doorTouches(kind, d.t, next.t));
+      d = next;
+    }
+  }
+  return all;
+};
+
+describe('what a side panel touches', () => {
+  it.each([1 / 144, 1 / 60, 1 / 20])('is heard once each way (a frame of %f s)', (dt) => {
+    for (const kind of ['matte', 'gamer', 'show'] as const) {
+      expect(touchesOf(kind, dt), `kind ${kind}`).toStrictEqual(['free', 'off', 'home']);
+    }
+    expect(touchesOf('oem', dt)).toStrictEqual(['free', 'off', 'home', 'fix']);
+  });
+
+  it('is nothing for a panel at rest', () => {
+    expect(doorTouches('oem', 0, 0)).toStrictEqual([]);
+    expect(doorTouches('oem', 1, 1)).toStrictEqual([]);
   });
 });

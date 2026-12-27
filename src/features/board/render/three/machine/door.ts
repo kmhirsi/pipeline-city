@@ -1,8 +1,9 @@
 // The case's side panel (machine3d.ts): the zoom opens it from the board view in and shuts it again past a dead band under that; a drag or a
 // tutorial target inside holds it open, and a click on it opens or shuts it until the zoom crosses its band again.
+import { contact } from '@/app/audio/contacts';
 import { CASE_FRONT as FRONT } from '@/features/room/render/three/roomplan';
 import { CASE } from '../../layout/layout';
-import { DOOR_LINGER, doorPose, lingerStep, stepDoor } from '../casedoor';
+import { DOOR_LINGER, doorPose, doorTouches, lingerStep, stepDoor } from '../casedoor';
 import { DOOR_ZOOM, HIT, NO_HIT } from './consts';
 import type { Door, MachineParts } from './types';
 
@@ -26,8 +27,12 @@ export function swingDoor(m: MachineParts, d: Door, dt: number): void {
     d.zoomOpen = open;
     d.manual = null;
   }
+  const was = d.t;
   // (at rest it stays: a step back and forth would jiggle it every frame)
   Object.assign(d, stepDoor(d, doorOpen(m) ? 1 : 0, { dt, kind: d.kind }));
+  for (const at of doorTouches(d.kind, was, d.t)) {
+    contact({ what: 'panel', kind: d.kind, at });
+  }
   const p = doorPose(d.kind, d.t);
   cm.door.position.set(cm.px - p.slide, 0, FRONT + p.out);
   cm.door.rotation.y = p.swing;

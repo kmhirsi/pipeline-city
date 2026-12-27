@@ -240,6 +240,7 @@ export function fall(l: handTypes.Live): void {
   l.take = { from, to };
   l.still = 0;
   l.fell = 0;
+  l.fast = 0;
   l.into = 0;
   enter(l, 'fall');
   l.vel.set(0, 0, 0);

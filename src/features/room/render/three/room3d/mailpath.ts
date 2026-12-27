@@ -11,10 +11,11 @@ export const ENV_W = 1900,
   ENV_H = 1400;
 
 // the timeline, as fractions of MAIL_S
+/** The flap turns between these two. */
+export const FLAP0 = 0.34,
+  FLAP1 = 0.46;
 const SHOW = 0.09,
   FLY_END = 0.24,
-  FLAP0 = 0.34,
-  FLAP1 = 0.46,
   KEY0 = 0.44,
   LEAVE0 = 0.6,
   LEAVE1 = 0.88;

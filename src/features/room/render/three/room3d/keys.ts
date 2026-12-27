@@ -1,6 +1,7 @@
 // The client keys in the room: the heap on the desk (`heap.ts`), one key a waiting job, each on a place of its own; a new key's letter that
 // brings it onto the heap, and a finished key's letter that takes it back out of the USB port (`flight.ts`); a key carried from its place to the
 // port, or back to its place when it is pulled out unserved (`carry.ts`).
+import { contact } from '@/app/audio/contacts';
 import { lanyardColour } from '../../desk/props/props';
 import { dropCarry, fadeCarry, lyingFade, makeCarry, stepCarry } from './carry';
 import { dropFlight, makeFlight, stageAt, stepFlight, takeOut } from './flight';
@@ -164,7 +165,11 @@ export function mailStep(room: RoomParts, t: number, dt: number): void {
     over = room.flights.filter((f) => !(f.out && waits.has(f.id)) && stepFlight(f, f.out ? hand : mail));
   room.flights = room.flights.filter((f) => !over.includes(f));
   for (const c of there) {
+    const lands = c.left === null;
     if (!sendHome(room, c)) {
+      if (lands) {
+        contact({ what: 'key', at: c.to > 0 ? 'in' : 'lie' });
+      }
       dropCarry(c);
     }
   }

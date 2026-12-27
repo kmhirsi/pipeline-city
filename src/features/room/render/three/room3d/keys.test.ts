@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it, test } from 'vitest';
+import * as contacts from '@/app/audio/contacts';
 import { CASE, MONITOR, setLayoutTier } from '@/features/board/render/layout/layout';
 import { CASE_FRONT } from '../roomplan';
 import { CARRY_S } from './carry';
@@ -55,6 +56,58 @@ describe('a key carried to the port', () => {
     expect(room.flights).toHaveLength(1);
     play(room, CARRY_S + 0.1);
     expect(room.carries).toHaveLength(0);
+  });
+});
+
+/** What is reported while `act` runs. */
+function heard(act: () => void): contacts.Contact[] {
+  const out: contacts.Contact[] = [];
+  contacts.hearContacts((c) => {
+    out.push(c);
+  });
+  act();
+  contacts.hearContacts(null);
+  return out;
+}
+
+describe('what is heard of a key', () => {
+  it('is that it is home in the port as it gets there, not when it sets out', () => {
+    const { room } = roomWith([logKey(1)]);
+    setKeys(room, [], logKey(1));
+    expect(
+      heard(() => {
+        play(room, CARRY_S / 3);
+      }),
+    ).toStrictEqual([]);
+    expect(
+      heard(() => {
+        play(room, CARRY_S);
+      }),
+    ).toStrictEqual([{ what: 'key', at: 'in' }]);
+  });
+
+  it('is that it lies on the desk when it comes back unserved', () => {
+    const { room } = roomWith([], logKey(1));
+    setKeys(room, [logKey(1)], null);
+    expect(
+      heard(() => {
+        play(room, CARRY_S + 0.1);
+      }),
+    ).toStrictEqual([{ what: 'key', at: 'lie' }]);
+  });
+
+  it('is its letter as it opens, then the key on the heap', () => {
+    const { room } = roomWith([]);
+    setKeys(room, [logKey(1)], null);
+    const all = heard(() => {
+      for (let i = 0; i < 600; i++) {
+        mailStep(room, i / 60, 1 / 60);
+      }
+    });
+    expect(all).toStrictEqual([
+      { what: 'letter', at: 'open' },
+      { what: 'key', at: 'lie' },
+    ]);
   });
 });
 

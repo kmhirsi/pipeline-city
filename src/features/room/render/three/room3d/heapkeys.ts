@@ -1,9 +1,9 @@
 // The heap as the room keeps it (`keys.ts`, `keyhand.ts`): each waiting key's place on it, and the heap drawn again as keys leave it and come to it.
 import { nextKey } from '@/features/jobs/ui/nextKey';
 import { lanyardColour } from '../../desk/props/props';
-import { drawHeap, slotPose } from './heap';
+import { drawHeap, keyModel, slotPose } from './heap';
 import { slotFor } from './heapslots';
-import type { DeskPlace, KeyHeap, KeySnap, RoomParts } from './types';
+import type { DeskPlace, Group, KeyHeap, KeySnap, RoomParts } from './types';
 
 /** Draw the heap again: the keys that have a place and are not in the air or in the hand, named for the pick by the key a click takes, if that one lies there. */
 export function redraw(room: RoomParts): void {
@@ -21,6 +21,9 @@ export function redraw(room: RoomParts): void {
   // (a next key that is still in its letter: the letter stands for it, `makeFlight`)
   drawHeap(room, lying, next && !flying.has(next.id) ? `key:${next.id}` : 'tray');
 }
+
+/** A client's key as it is held: its model with its lanyard's colour. */
+export const keyOf = (k: KeySnap): Group => keyModel(lanyardColour(k));
 
 /** Give each key a place on the heap (a key keeps its place while it waits or is carried), and free the places of the keys that left. */
 export function placeKeys(room: RoomParts, tray: readonly KeySnap[]): void {
