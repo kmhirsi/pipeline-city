@@ -3,7 +3,7 @@ import { nextKey } from '@/features/jobs/ui/nextKey';
 import { lanyardColour } from '../../desk/props/props';
 import { drawHeap, slotPose } from './heap';
 import { slotFor } from './heapslots';
-import type { DeskPlace, KeyHeap, KeySnap, RoomParts } from './types';
+import type { DeskPlace, KeyHeap, KeySnap, P3, RoomParts } from './types';
 
 /** Draw the heap again: the keys that have a place and are not in the air or in the hand, named for the pick by the key a click takes, if that one lies there. */
 export function redraw(room: RoomParts): void {
@@ -36,6 +36,12 @@ export function placeKeys(room: RoomParts, tray: readonly KeySnap[]): void {
       room.slotOf.set(k.id, slotFor(k.id, taken));
     }
   }
+}
+
+/** Where key `id` comes to lie when its letter still brings it; null: no letter has it. A flight of the camera aims there. */
+export function landingOf(room: RoomParts, id: number): P3 | null {
+  const coming = room.flights.some((f) => f.id === id && !f.out && !f.taken);
+  return coming && room.heap ? deskPlace(room, room.heap, id).end.at : null;
 }
 
 /** Key `id`'s place on the heap as an end of a way: it comes down onto it. With no place it goes to the heap's first one, and fades there. */

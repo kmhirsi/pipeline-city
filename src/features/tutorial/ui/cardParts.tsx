@@ -1,6 +1,6 @@
 // The parts of the step card around its dialogue: the head, the meter and the buttons.
 
-import { finishTutorial, skipTutorial, startTutorial } from '@/core/ui/state';
+import { finishTutorial, skipTutorial } from '@/core/ui/state';
 import type { VNode } from 'preact';
 
 export function CardHead({
@@ -60,20 +60,15 @@ export function Meter({ pct, label }: { pct: number; label: string }): VNode {
   );
 }
 
-/** The welcome and the last card have a button; the other steps wait for the player's actions. */
+/** The last card has a button; the other steps at the side wait for the player's actions. */
 export function CardActions({ id }: { id: string }): VNode | null {
-  if (id !== 'welcome' && id !== 'done') {
+  if (id !== 'done') {
     return null;
   }
   return (
     <div class="pactions">
-      <button
-        type="button"
-        class="primary"
-        data-cue="ui_confirm"
-        onClick={id === 'welcome' ? startTutorial : finishTutorial}
-      >
-        {id === 'welcome' ? 'Next' : 'Got it'}
+      <button type="button" class="primary" data-cue="ui_confirm" onClick={finishTutorial}>
+        Got it
       </button>
     </div>
   );

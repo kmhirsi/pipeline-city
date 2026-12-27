@@ -236,7 +236,7 @@ describe.skipIf(!harness.GATE)('layout at five viewport sizes in the browser (ti
         await check('first frame');
         await clickIfThere(page.locator('button', { hasText: /^Skip$/u }));
         await page
-          .waitForFunction(() => !document.querySelector('.modal-back.dlg-back'), null, {
+          .waitForFunction(() => !document.querySelector('.held'), null, {
             timeout: harness.STEP_MS,
           })
           .catch(() => {

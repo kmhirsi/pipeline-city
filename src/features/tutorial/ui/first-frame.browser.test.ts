@@ -41,6 +41,7 @@
 import { assert, afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { chromium } from 'playwright-core';
 import type * as playwright from 'playwright-core';
+import { viteBin } from '@/app/layout.node';
 import { comfortablyVisible } from '@/core/ui/place';
 import { STEPS } from './tutorial';
 
@@ -212,14 +213,10 @@ async function serverAnswers(server: DevServer, poll = 0): Promise<void> {
 async function startServer(): Promise<DevServer> {
   const port = await freePort();
   const url = `http://localhost:${port}/`;
-  const child = childProcess.spawn(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'],
-    {
-      cwd: ROOT,
-      stdio: 'ignore',
-    },
-  );
+  const child = childProcess.spawn(process.execPath, [viteBin, '--port', String(port), '--strictPort'], {
+    cwd: ROOT,
+    stdio: 'ignore',
+  });
   let code: number | null = null;
   child.on('exit', (c: number | null) => {
     code = c ?? -1;
@@ -802,45 +799,43 @@ describe.skipIf(!GATE)('first frame in the browser (ticket #44)', () => {
     expect(png.readUInt32BE(20), 'height').toBe(1080);
   }, 180_000);
 
-  // ACCEPTANCE §3, 11 First frame: "Desktop instruction tab 0, 720, 700 × 360 with a 20 px chamfer top-right."
-  // The box is x, y, w × h (SPEC §0): x 0, y 720 is the bottom-left edge tab on the 1920 × 1080 reference (720 + 360 = 1080).
-  it('7. the desktop instruction tab sits bottom left at x 0, y 720, 700 x 360 (±2 px)', async () => {
+  // docs/UI.md "What pauses the game" (it replaces ACCEPTANCE §3, 11 "Desktop instruction tab 0, 720, 700 x 360"): the welcome holds the
+  // clock, so it stands in the middle of the screen, over a dim scene, and says that the game is paused and how to go on.
+  it('7. the welcome stands in the middle over the dim scene and says that the game is paused', async () => {
     const page = await firstFrame(1920, 1080);
     const box = await page.locator('[data-step="welcome"]').boundingBox();
-    expect(box).not.toBeNull();
     assert.exists(box);
-    expect(Math.abs(box.x)).toBeLessThanOrEqual(2);
-    expect(Math.abs(box.y - 720)).toBeLessThanOrEqual(2);
-    expect(Math.abs(box.width - 700)).toBeLessThanOrEqual(2);
-    expect(Math.abs(box.height - 360)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.x + box.width / 2 - 960), 'the card is centred').toBeLessThanOrEqual(2);
+    const dim = await page.locator('.held-dim').boundingBox();
+    expect(dim, 'the dim layer covers the window').toStrictEqual({
+      x: 0,
+      y: 0,
+      width: 1920,
+      height: 1080,
+    });
+    const tag = await textOf(page, '[data-step="welcome"] .held-tag');
+    expect(tag).toBe('Game paused until you press Next');
+    const focused = await page.locator('button:focus').textContent();
+    expect(focused, 'Enter and Space press the one button').toBe('Next');
   }, 180_000);
 
-  // ACCEPTANCE §3, 11 First frame: "Lit trace from 'Next' into 'Inventory 1'." SPEC §5.11: "from 'Next' right along y 1000, then 45
-  // degrees down into the dock item". The visible trace is the dashed polyline ".pointer .ptr-path" (".ptr-line" has no stroke).
-  it('8. the lit trace runs from Next right, then 45 degrees down into the Inventory 1 dock item', async () => {
+  // The welcome asks for the Parts button, so the dim layer leaves it lit and in reach, and the lit trace leads to it.
+  it('8. the lit trace runs from the welcome to the Parts button, which stays lit and takes the click', async () => {
     const page = await firstFrame(1920, 1080);
     const trace = await litTrace(page);
-    expect(trace, 'the lit trace is drawn').not.toBeNull();
     assert.exists(trace);
     expect(trace.shown, 'the lit trace is visible').toBe(true);
-    const next = await page.locator('[data-step="welcome"] .pactions button:has-text("Next")').boundingBox();
-    // The dock's Inventory button (aria-label "Inventory, 6 parts"); the other ".invbtn" controls are not the target.
-    const inv = await page.locator('button[aria-label^="Inventory"]').boundingBox();
-    expect(next).not.toBeNull();
-    expect(inv).not.toBeNull();
-    const [a, b, c] = trace.pts;
-    expect(trace.pts).toHaveLength(3);
-    assert.exists(a);
-    assert.exists(next);
-    expect(insideBox(a[0], a[1], next), 'trace starts on Next').toBe(true);
-    assert.exists(c);
-    assert.exists(inv);
-    expect(insideBox(c[0], c[1], inv), 'trace ends on Inventory 1').toBe(true);
-    assert.exists(b);
-    expect(Math.abs(b[1] - a[1]), 'first leg runs along the line of Next (flat)').toBeLessThanOrEqual(1);
-    expect(b[0], 'first leg runs right').toBeGreaterThan(a[0]);
-    expect(Math.abs(Math.abs(c[0] - b[0]) - Math.abs(c[1] - b[1])), 'second leg is 45 degrees').toBeLessThanOrEqual(2);
-    expect(c[1], 'second leg goes down').toBeGreaterThan(b[1]);
+    const parts = page.locator('button.invbtn[aria-label^="Inventory"]');
+    const box = await parts.boundingBox();
+    const end = trace.pts.at(-1);
+    assert.exists(box);
+    assert.exists(end);
+    expect(insideBox(end[0], end[1], box), 'the trace ends on Parts').toBe(true);
+    // (a real click: Playwright refuses it when the dim layer is on top of the button)
+    await parts.click();
+    await page.waitForSelector('[data-step="cpu"]');
+    const layers = await page.locator('.held').count();
+    expect(layers, 'the dim layer is gone').toBe(0);
   }, 180_000);
 
   // ACCEPTANCE §3, 12 HUD: "InsetReporter gets the new tab boxes: the board overview frames inside the free area". The first frame is that

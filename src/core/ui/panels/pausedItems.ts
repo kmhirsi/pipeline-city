@@ -1,5 +1,6 @@
 // The entries of the two lists that a row of the Paused screen opens (Files, Help): one builder per label (Paused.ts).
 
+import { batch } from '@preact/signals';
 import { exportSave } from '@/app/store';
 import type { Snapshot } from '@/worker/game/game';
 import type { Icon } from '../kit/Icons';
@@ -33,10 +34,12 @@ const thenClose = (c: ItemCtx, act: () => void) => () => {
   c.close();
 };
 
-/** An action that closes the screen before it runs. */
+/** An action that closes the screen before it runs, in one step: a screen it opens keeps the clock held. */
 const closeThen = (c: ItemCtx, act: () => void) => () => {
-  c.close();
-  act();
+  batch(() => {
+    c.close();
+    act();
+  });
 };
 
 const FILES: Record<string, Make> = {

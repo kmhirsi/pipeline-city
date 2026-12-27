@@ -25,6 +25,7 @@ import * as netMod from 'node:net';
 import * as urlMod from 'node:url';
 import { afterAll, afterEach, assert, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as playwright from 'playwright-core';
+import { viteBin } from './layout.node';
 
 interface ChildProcess {
   pid?: number;
@@ -124,7 +125,7 @@ interface DevServer {
 async function startServer(): Promise<DevServer> {
   const port = await freePort();
   const url = `http://localhost:${port}/`;
-  const args = ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'];
+  const args = [viteBin, '--port', String(port), '--strictPort'];
   const child = childProcess.spawn(process.execPath, args, { cwd: ROOT, stdio: 'ignore' });
   let code: number | null = null;
   child.on('exit', (c) => {

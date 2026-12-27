@@ -61,6 +61,7 @@ export {
   controlsFromMenu,
   holdActive,
   holdTop,
+  menuFamily,
   menuReturnFocus,
   openControlsFromMenu,
   pauseForTutorialPopup,

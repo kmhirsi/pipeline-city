@@ -3,7 +3,7 @@
 // modal with a Start button and an empty highlight. Layout, the staged HUD and the lit trace need a real browser and live in
 // first-frame.browser.test.ts (gated by T44_BROWSER=1).
 //
-// The card is rendered by calling TutorialCard() with the preact hooks stubbed. A small walker expands nested function
+// The card is rendered by calling TutorialLayer() with the preact hooks stubbed. A small walker expands nested function
 // components, so the test reads the text the player sees and the highlight the renderer gets. The walker does not care how
 // the coder splits the card into components.
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +13,7 @@ import { snap } from '@/core/ui/testdata';
 import { pagesOf } from './dialogue';
 import { currentStep, STEPS } from './tutorial';
 import type * as tutorialTypes from './tutorial';
-import { TutorialCard } from './TutorialCard';
+import { TutorialLayer } from './TutorialLayer';
 import type { RefObject } from 'preact';
 import type { Dispatch, StateUpdater } from 'preact/hooks';
 
@@ -112,7 +112,7 @@ function cardFor(step: tutorialTypes.StepDef) {
   vi.mocked(currentStep).mockReturnValue(step);
   snapshot.value = snap();
   hooks.effects.length = 0;
-  const outs = expand(TutorialCard());
+  const outs = expand(TutorialLayer());
   return { outs, text: textOf(outs) };
 }
 
@@ -164,5 +164,48 @@ describe('first frame: the tutorial card (ticket #44, SPEC §5.11)', () => {
     expect(modal, 'a modal is shown on step 1').toBe(false);
     const next = els.some((e) => isNextButton(e));
     expect(next, 'a Next button on step 1').toBe(true);
+  });
+});
+
+/** What the card of a step shows of a held clock. */
+function heldLook(id: string) {
+  const step = STEPS.find((x) => x.id === id);
+  assert.exists(step, id);
+  const { outs, text } = cardFor(step);
+  const els = elements(outs);
+  const layer = els.find((e) => e.props['class'] === 'held');
+  return {
+    at: layer?.props['data-at'] ?? null,
+    dim: els.some((e) => e.props['class'] === 'held-dim'),
+    dialogs: els.filter((e) => e.props['role'] === 'dialog').length,
+    buttons: els.filter((e) => e.props['class'] === 'k-btn primary').map((e) => textOf(e.kids)),
+    paused: /Game paused until you press (?:Next|Got it)/u.exec(text)?.[0] ?? null,
+  };
+}
+
+// docs/UI.md "What pauses the game": a step that holds the clock dims the scene, says that the game is paused and has one button to go on. A
+// step that waits for an action never dims the scene, and the clock runs.
+describe('a step that holds the clock says so', () => {
+  it.each([
+    ['welcome', 'dock', 'Next'],
+    ['money', 'stats', 'Got it'],
+    ['reputation', 'stats', 'Got it'],
+    ['level', 'level', 'Got it'],
+  ])('%s: the scene is dim, the card is at the %s, and "%s" goes on', (id, at, button) => {
+    expect(heldLook(id)).toStrictEqual({
+      at,
+      dim: true,
+      dialogs: 1,
+      buttons: [button],
+      paused: `Game paused until you press ${button}`,
+    });
+  });
+
+  it('every other step leaves the scene lit and says nothing of a pause', () => {
+    const lit = { at: null, dim: false, dialogs: 0, buttons: [], paused: null };
+    const held = new Set(['welcome', 'money', 'reputation', 'level']);
+    for (const step of STEPS.filter((x) => !held.has(x.id))) {
+      expect(heldLook(step.id), `the card of ${step.id}`).toStrictEqual(lit);
+    }
   });
 });

@@ -4,15 +4,16 @@
 // `state.ts` re-exports it.
 
 import { batch, computed, effect, signal } from '@preact/signals';
-import { lastRunSpeed, setSpeed, speed } from '../../app/store';
+import { lastRunSpeed, setSpeed, snapshot, speed } from '../../app/store';
 import type { Speed } from '../../worker/protocol';
 import { controlsOpen, gameMenuOpen, settingsFrom, settingsOpen } from './panelState';
+import { newGameOpen } from './panels/newGameState';
 
 export type Hold = 'levelUp' | 'tutorial' | 'menu';
 const holds = new Set<Hold>();
 /** True when the clock was running when the first hold came: the last release resumes it. */
 let resumeOnRelease = false;
-/** True while any hold stops the clock: the HUD rail shows "Held" and no resume hint. */
+/** True while any hold stops the clock: the HUD rail shows "Paused" and no resume hint. */
 export const holdActive = signal(false);
 /** The hold that counts for sound: the level-up popup outranks the tutorial popup, which outranks the menu family. */
 export const holdTop = signal<Hold | null>(null);
@@ -103,9 +104,13 @@ effect(() => {
     controlsFromMenu.value = false;
   }
 });
-const menuFamily = computed(
+/** New game asked for in a running game: it covers the game, so it belongs to the menu family. Before a game there is no clock to hold. */
+const newGameInGame = computed(() => newGameOpen.value && snapshot.value !== null);
+/** The menu family is open: a message that holds the clock waits behind it, and shows when it closes. */
+export const menuFamily = computed(
   () =>
     gameMenuOpen.value ||
+    newGameInGame.value ||
     (settingsOpen.value && settingsFrom.value === 'paused') ||
     (controlsOpen.value && controlsFromMenu.value),
 );

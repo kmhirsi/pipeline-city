@@ -3,6 +3,8 @@
 // @ts-expect-error -- no @types/node in this project: the import is untyped
 import * as childProcessMod from 'node:child_process';
 // @ts-expect-error -- no @types/node in this project: the import is untyped
+import * as moduleMod from 'node:module';
+// @ts-expect-error -- no @types/node in this project: the import is untyped
 import * as netMod from 'node:net';
 // @ts-expect-error -- no @types/node in this project: the import is untyped
 import * as urlMod from 'node:url';
@@ -26,6 +28,9 @@ interface NetServer {
 interface NetModule {
   createServer: () => NetServer;
 }
+interface ModuleModule {
+  createRequire: (from: string) => { resolve: (id: string) => string };
+}
 interface UrlModule {
   fileURLToPath: (url: URL) => string;
 }
@@ -40,6 +45,7 @@ const hasAll = (value: unknown, names: string[]): boolean =>
   typeof value === 'object' && value !== null && names.every((name) => name in value);
 const isChildProcessModule = (mod: unknown): mod is ChildProcessModule => hasAll(mod, ['spawn', 'spawnSync']);
 const isNetModule = (mod: unknown): mod is NetModule => hasAll(mod, ['createServer']);
+const isModuleModule = (mod: unknown): mod is ModuleModule => hasAll(mod, ['createRequire']);
 const isUrlModule = (mod: unknown): mod is UrlModule => hasAll(mod, ['fileURLToPath']);
 const isNodeProcess = (value: unknown): value is NodeProcess => hasAll(value, ['env', 'execPath', 'platform']);
 
@@ -54,6 +60,12 @@ export const childProcess = checked(childProcessMod, isChildProcessModule, 'node
 export const net = checked(netMod, isNetModule, 'node:net');
 export const nodeUrl = checked(urlMod, isUrlModule, 'node:url');
 export const nodeProcess = checked(Reflect.get(globalThis, 'process'), isNodeProcess, 'process');
+
+/** The path of vite's program, found by node's module lookup: a worktree with no `node_modules` of its own uses the main checkout's. */
+export const viteBin = checked(moduleMod, isModuleModule, 'node:module')
+  .createRequire(import.meta.url)
+  .resolve('vite/package.json')
+  .replace(/package\.json$/u, 'bin/vite.js');
 
 /** One environment variable. */
 export const env = (name: string): string | undefined => nodeProcess.env[name];

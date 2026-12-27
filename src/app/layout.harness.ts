@@ -72,7 +72,7 @@ export async function startServer(): Promise<Dev> {
   const url = `http://localhost:${port}/`;
   const child = node.childProcess.spawn(
     node.nodeProcess.execPath,
-    ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'],
+    [node.viteBin, '--port', String(port), '--strictPort'],
     { cwd: ROOT, stdio: 'ignore' },
   );
   let code: number | null = null;

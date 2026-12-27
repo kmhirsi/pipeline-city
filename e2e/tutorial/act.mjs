@@ -66,7 +66,7 @@ async function plugFirst(pl, s, kinds) {
 async function plugKey(pl, s) {
   const k = s.tray.find((x) => x.runnable) ?? s.tray.at(0);
   if (!s.plugged && k) {
-    const a = await pl.anchor(`key:${k.id}`);
+    const a = await pl.settled(`key:${k.id}`);
     const u = await pl.anchor('usb');
     if (a && u) {
       await pl.dragTo(center(a), center(u));
@@ -87,16 +87,6 @@ async function fitAny(pl, s) {
 /** @type {Act} bootOs, linkUp: power the machine on */
 async function powerOn(pl, s) {
   await (s.powered ? idle(pl) : pl.clickAnchor('power'));
-}
-
-/** @type {Act} buyCase, buyBoard: a case, like a board, can only be bought with the machine off */
-async function buyOff(pl, s) {
-  if (s.powered) {
-    await pl.clickAnchor('power');
-    await pl.p.waitForTimeout(1500);
-  } else {
-    await pl.buyInShop();
-  }
 }
 
 /** @type {Act} placeRouter */
@@ -146,16 +136,19 @@ on(['cpu', 'cooler', 'ram', 'psu'], fitPart);
 on(['fan'], fitFan);
 // the supply's own cables (atx, cpu, pcmains) go in with it: they are here only in case one is loose
 on(['cables'], async (pl, s) => plugFirst(pl, s, ['atx', 'cpu', 'pcmains', 'cpufan', 'video']));
+// each case fan into the hub, then the hub into the board: the order the card lights them in
+on(['caseFans'], async (pl, s) =>
+  plugFirst(pl, s, [...s.cables.map((c) => c.id).filter((id) => id.startsWith('fan:')), 'sysfan']),
+);
 on(['plugKey', 'cycle', 'osIngest'], plugKey);
 on(['money', 'reputation', 'level'], dialogue);
-on(['spend', 'buyIsp', 'buyRouter', 'buyDrive', 'buyOs', 'buyRam'], shop);
+on(['spend', 'buyIsp', 'buyRouter', 'buyDrive', 'buyOs', 'buyRam', 'buyCase', 'buyBoard'], shop);
 on(['fit'], fitAny);
 for (const [k, kind] of Object.entries(FIT_KIND)) {
   on([k], async (pl, s) => fitOrWait(pl, s, kind));
 }
 on(['bootOs', 'linkUp'], powerOn);
 on(['placeRouter'], placeRouter);
-on(['buyCase', 'buyBoard'], buyOff);
 on(['plugLan'], async (pl) => pl.dragCable('lan'));
 on(['reachLevel4'], reachLevel4);
 on(['reachLevel3'], reachLevel3);

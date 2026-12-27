@@ -10,9 +10,9 @@ import {
   cpuFanFitted,
   fitsGeneralStep,
   invOf,
+  looseCaseFans,
 } from './tutorialQueries';
 import {
-  BROKE,
   INVENTORY_ID,
   installTargets,
   plugTarget,
@@ -100,6 +100,20 @@ export const WORKSHOP_STEPS: StepDef[] = [
     },
   },
   {
+    id: 'caseFans',
+    chapter: 'Build',
+    title: 'Plug in the case fans',
+    flag: null,
+    // (a game that is past its first key is not sent back for a fan that is loose later: the alerts name it)
+    done: (s, p) => p.firstKeyPlugged || looseCaseFans(s).length === 0,
+    text: 'The case has fans of its own. They pull cool air in, so that all the parts stay cool. Each fan plugs into the fan hub, and the hub plugs into the board. Drag each lit cable plug to its socket.',
+    // One cable at a time, as in the cables step.
+    targets: (s) =>
+      looseCaseFans(s)
+        .slice(0, 1)
+        .map((id) => `cable.${id}`),
+  },
+  {
     id: 'plugKey',
     chapter: 'First jobs',
     title: 'Plug in a client key',
@@ -156,9 +170,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Spend your first money',
     flag: 'firstPurchase',
-    text: `You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in Parts.${
-      BROKE
-    }`,
+    text: 'You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in Parts.',
     // The Shop, not the processor on the board: the cooler sits on top of it and takes the click.
     targets: whenAffordable(cheapestCpu, (s) => {
       const buy = cheapestCpu(s);

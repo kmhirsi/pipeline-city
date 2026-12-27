@@ -4,6 +4,7 @@ import { Box3, Vector3 } from 'three';
 import { viewInset } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import { findById } from '@/core/render/three/pick';
+import { landingOf } from '@/features/room/render/three/room3d/heapkeys';
 import type { Anchor } from '../../board';
 import { boxAt, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
@@ -77,6 +78,12 @@ export const boxesOf = (c: Core, id: string): Box3[] => {
     out.push(boxAt(rig.seat.at));
   }
   return out;
+};
+/** The boxes a flight frames: those of the id, but a key that its letter still brings counts where it comes to lie (framed in the air, it would land under the HUD). */
+export const restBoxesOf = (c: Core, id: string): Box3[] => {
+  const { room } = c.held,
+    at = room && id.startsWith('key:') ? landingOf(room, Number(id.slice(4))) : null;
+  return at ? [boxAt([at.x, at.y, at.z])] : boxesOf(c, id);
 };
 /** The part of the canvas the HUD leaves free, in client px. */
 export const freeRect = ({ stage }: Core): { x: number; y: number; w: number; h: number } => {
