@@ -14,20 +14,20 @@ The CPUs form a **tree**, not a line (owner 2026-10-27). The trunk is the three 
 | ---- | -------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------- | ----- | ------- |
 | 0    | cpu0 unpipelined                                   | `unpipelined`                                                               | start                               | start | free    |
 | 1    | cpu1 5-stage, no forwarding                        | `inorder`                                                                   |                                     | 1     | $200    |
-| 2    | cpu2 5-stage + forwarding                          | `inorder`, D$ 16                                                            |                                     | 6     | $800    |
-| 3    | cpu3 2-wide in-order                               | `inorder2`                                                                  | generalist: crunching               | 8     | $2,400  |
-| 3    | cpu2d dual core (two cores, shared L2)             | `inorder` D$ 16, L2 32, `cores` 2                                           | on cores (several programs at once) | 9     | $2,000  |
-| 3    | cpu2f front end                                    | `inorder` + I$ 8, 2-bit predictor 128                                       | branchy code                        | 9     | $1,500  |
-| 3    | cpu2m memory                                       | `inorder` + D$ 32 2-way, L2 32                                              | big data                            | 9     | $1,500  |
-| 4    | cpu3t dual core, two threads each (switch-on-miss) | `inorder` D$ 16, L2 64, `cores` 2, `threads` 2                              | on cores (four logical cores)       | 11    | $5,000  |
-| 4    | cpu4 out of order, ROB 8                           | `ooo`                                                                       | generalist                          | 11    | $6,000  |
-| 4    | cpu3f 2-wide, front end                            | `inorder2` + I$ 16, 2-bit 256                                               | branchy                             | 11    | $3,600  |
-| 4    | cpu3m 2-wide, memory                               | `inorder2` + D$ 64 4-way, L2 64                                             | big data                            | 11    | $3,600  |
-| 5    | cpu4f out of order ROB 16, front end               | `ooo` + I$ 32, 2-bit 512                                                    | branchy                             | 13    | $8,500  |
-| 5    | cpu4m out of order ROB 16, memory                  | `ooo` + D$ 64 4-way, L2 128                                                 | big data                            | 13    | $8,500  |
-| 5    | cpu5s server, 4 small cores x 2 threads            | `inorder` forwarding, D$ 16, L2 64, `cores` 4, `threads` 2 (switch-on-miss) | many jobs (eight logical cores)     | 14    | $9,000  |
-| 5    | cpu5h HPC, 2 out-of-order cores x 2 threads        | `ooo` ROB 16, D$ 16, L2 64, `cores` 2, `threads` 2 (full SMT)               | big jobs (four logical cores)       | 14    | $11,000 |
-| 6    | cpu4w 4-wide out of order, ROB 32                  | `ooo` width 4 + everything                                                  | all                                 | 15    | $12,000 |
+| 2    | cpu2 5-stage + forwarding                          | `inorder`, D$ 16                                                            |                                     | 6     | $4,500  |
+| 3    | cpu3 2-wide in-order                               | `inorder2`                                                                  | generalist: crunching               | 8     | $12,000 |
+| 3    | cpu2d dual core (two cores, shared L2)             | `inorder` D$ 16, L2 32, `cores` 2                                           | on cores (several programs at once) | 9     | $13,000 |
+| 3    | cpu2f front end                                    | `inorder` + I$ 8, 2-bit predictor 128                                       | branchy code                        | 9     | $11,000 |
+| 3    | cpu2m memory                                       | `inorder` + D$ 32 2-way, L2 32                                              | big data                            | 9     | $11,000 |
+| 4    | cpu3t dual core, two threads each (switch-on-miss) | `inorder` D$ 16, L2 64, `cores` 2, `threads` 2                              | on cores (four logical cores)       | 11    | $22,000 |
+| 4    | cpu4 out of order, ROB 8                           | `ooo`                                                                       | generalist                          | 11    | $22,000 |
+| 4    | cpu3f 2-wide, front end                            | `inorder2` + I$ 16, 2-bit 256                                               | branchy                             | 11    | $18,000 |
+| 4    | cpu3m 2-wide, memory                               | `inorder2` + D$ 64 4-way, L2 64                                             | big data                            | 11    | $18,000 |
+| 5    | cpu4f out of order ROB 16, front end               | `ooo` + I$ 32, 2-bit 512                                                    | branchy                             | 13    | $26,000 |
+| 5    | cpu4m out of order ROB 16, memory                  | `ooo` + D$ 64 4-way, L2 128                                                 | big data                            | 13    | $26,000 |
+| 5    | cpu5s server, 4 small cores x 2 threads            | `inorder` forwarding, D$ 16, L2 64, `cores` 4, `threads` 2 (switch-on-miss) | many jobs (eight logical cores)     | 14    | $32,000 |
+| 5    | cpu5h HPC, 2 out-of-order cores x 2 threads        | `ooo` ROB 16, D$ 16, L2 64, `cores` 2, `threads` 2 (full SMT)               | big jobs (four logical cores)       | 14    | $35,000 |
+| 6    | cpu4w 4-wide out of order, ROB 32                  | `ooo` width 4 + everything                                                  | all                                 | 15    | $35,000 |
 
 From `cpu2` up an engine has `redirectPenalty` 2 (a jump waits for instruction memory unless there is an instruction cache), which is what the I-cache saves; the parts are only ever **additions** to their parent (the tests check that no specialist is slower than the part it builds on). Prices, power and levels are placeholders for the balance pass; the power numbers are kept under what the Enthusiast board's VRM feeds (a 130 W part droops it). Multicore is built as `cpu5s` (server) and `cpu5h` (HPC) ([`MULTICORE.md`](MULTICORE.md)); planned: the **CPU gallery** that shows the whole tree.
 
@@ -58,10 +58,10 @@ Stock heatsink (starter), tower heatsink, liquid loop: cooler slot and watts. Fa
 | ---- | ---------- | ------------------------------------------ | ------------------------- | -------- | ----------------------------- |
 | 0    | Starter    | 1 DIMM, 2 SATA, 1 USB, 1 PCIe, 0 M.2, ATX  | HDMI x1, no ethernet      | 2 x 12 A | start board (replacement $40) |
 | 1    | Basic      | 2 DIMM, 3 SATA, 2 USB, 2 PCIe, ATX         | 100 Mbit ethernet         | 3 x 12 A | $150                          |
-| 2    | Mainstream | 4 DIMM, 4 SATA, 2 M.2, 3 USB, 3 PCIe, ATX+ | 100 Mbit, 2 display ports | 4 x 15 A | $300                          |
-| 3    | Enthusiast | 8 DIMM, 6 SATA, 3 M.2, 4 USB, 4 PCIe, ATX+ | 1 Gbit, 2 display ports   | 6 x 20 A | $700                          |
+| 2    | Mainstream | 4 DIMM, 4 SATA, 2 M.2, 3 USB, 3 PCIe, ATX+ | 100 Mbit, 2 display ports | 4 x 15 A | $4000                         |
+| 3    | Enthusiast | 8 DIMM, 6 SATA, 3 M.2, 4 USB, 4 PCIe, ATX+ | 1 Gbit, 2 display ports   | 6 x 20 A | $9000                         |
 
-You buy the **next tier** (`board1`, `board2`, `board3`), only while the machine is off; installed parts carry over. The requirement that matters: a CPU needs a VRM that can feed it (cpu2 wants Mainstream, a smaller board crashes and eventually burns). Planned: a second CPU socket and a server board. See [`VRM.md`](VRM.md).
+You buy the **next tier** (`board1`, `board2`, `board3`), only while the machine is off; installed parts carry over. The requirement that matters: a CPU needs a VRM that can feed it (cpu3 wants Mainstream, a smaller board crashes and eventually burns; cpu2 runs on Basic at 0.97 of its rating). Planned: a second CPU socket and a server board. See [`VRM.md`](VRM.md).
 
 ## VRM heatsink (built: 3)
 
@@ -69,7 +69,7 @@ You buy the **next tier** (`board1`, `board2`, `board3`), only while the machine
 | ---- | ------------------------------- | ---------------------------------- | ----- |
 | 0    | vsink0 passive fins             | 0.25 W/C of VRM cooling            | $30   |
 | 1    | vsink1 big fins                 | 0.5 W/C                            | $70   |
-| 2    | vsink2 fan fins, with a `fan40` | 1.0 W/C, the fan draws up to 0.5 W | $140  |
+| 2    | vsink2 fan fins, with a `fan40` | 1.0 W/C, the fan draws up to 0.5 W | $800  |
 
 A `vrm-sink` slot on every board. Matters with a liquid CPU cooler (no airflow over the VRM) and when overclocking.
 

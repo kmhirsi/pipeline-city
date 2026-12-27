@@ -75,10 +75,10 @@ Heatsink slot `vrm-sink`: one per board on every tier (the Starter board too). C
 
 ## Cases
 
-The PC case is part of the machine (`CASE_TIERS` in `caseBoardSpecs.ts`, `Board.caseTier`, `snapshot.caseTier` and `snapshot.board.caseName / caseForm`). A case of tier `t` holds boards up to `maxBoard` = `t`: **Mini tower** (mini-ITX, the Starter board; the campaign starts in it), **Micro tower** (micro-ATX), **Mid tower** (ATX) and **Full tower** (E-ATX). Prices are placeholders ($25, 70, 160, 320).
+The PC case is part of the machine (`CASE_TIERS` in `caseBoardSpecs.ts`, `Board.caseTier`, `snapshot.caseTier` and `snapshot.board.caseName / caseForm`). A case of tier `t` holds boards up to `maxBoard` = `t`: **Mini tower** (mini-ITX, the Starter board; the campaign starts in it), **Micro tower** (micro-ATX), **Mid tower** (ATX) and **Full tower** (E-ATX). The bigger three cost $70, $1,200 and $3,500 (GAME.md "Pay and prices").
 
 - **A bigger board needs a bigger case first.** `applyOffer`, `Game.install` and the shop's `blocked` text refuse a board the case cannot hold ("the Mini tower is too small for a Basic board: buy a Micro tower first"). Owning the bigger case in the inventory is enough to buy the board; fitting the board needs the case fitted. A dead board of the same tier needs no bigger case.
-- **Offers**: the next case tier (`case1`...), also in the shop with its level lock (a case unlocks with its board: levels 2, 5 and 9). A case item installs onto the case (`freeSlots ["case"]`) only with the machine off (`purchase` and `install` say so); every part stays where it is.
+- **Offers**: the next case tier (`case1`...), also in the shop with its level lock (a case unlocks with its board: levels 2, 6 and 9). A case item installs onto the case (`freeSlots ["case"]`) only with the machine off (`purchase` and `install` say so); every part stays where it is.
 - **Not gated**: the sandbox, and a game whose `economy.caseGating` is false (the sim tests): there the case follows the board (`caseFor(tier)`).
 - The primitive `upgradeBoard` does not look at the case (the game does); `upgradeCase` only goes up. `createBoard(tier, caseTier?)` puts a board in the smallest case that holds it. `src/features/board/sim/case.test.ts`.
 
