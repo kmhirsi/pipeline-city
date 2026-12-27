@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the view's step calls each of its parts, each in its own module */
 // The frame's view (board3d.ts): the title's sway or the game's start, the walk, and the eye on its way to its goal (`frameEase.ts`). What holds
 // the view still or fits it again: `frameFit.ts`.
 import { hover } from '@/app/hover';
@@ -7,6 +8,8 @@ import { flyToRoom } from './flights';
 import { ease } from './frameEase';
 import { holdStep, remeasure } from './frameFit';
 import { refocus } from './moves';
+import { roundStep } from './rackview';
+import { followServer } from './serverflight';
 import { aspect, menuView } from './view';
 import { walkStep } from './walk';
 import type { Scope, World } from './world';
@@ -34,6 +37,8 @@ export function viewStep(w: World, snap: Snapshot | null, p: { now: number; dt: 
   menuStep(w, snap, p.now);
   holdStep(w);
   walkStep(w, p.dt);
+  followServer(w);
+  roundStep(w, p.dt);
   ease(w, p.dt);
   refocus(w);
   applyView(w.stage.camera, w.cam.view, aspect(w));

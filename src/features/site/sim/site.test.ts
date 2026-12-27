@@ -61,10 +61,10 @@ const notes = (biz: Business): string[] => biz.log.map((e) => e.text);
 describe('a circuit that carries too much', () => {
   it('warns first, then lets go: every machine on it is off at once, and the room is quiet', () => {
     const { biz, pc } = pair();
-    run(biz, [1000, 1000], 150);
+    run(biz, [1300, 1300], 150);
     expect(powered(biz)).toStrictEqual([true, true]);
     expect(siteWarnings(pc)).toMatchObject([{ kind: 'circuit' }]);
-    run(biz, [1000, 1000], 400);
+    run(biz, [1300, 1300], 400);
     expect(powered(biz)).toStrictEqual([false, false]);
     expect(notes(biz).filter((n) => /wire|tripped/u.test(n))).toHaveLength(2);
     expect(biz.site.power.breakers.room.closed).toBe(false);
@@ -80,7 +80,7 @@ describe('a circuit that carries too much', () => {
 
   it('holds again once it is cool: the server starts by itself, the PC waits for the player', () => {
     const { biz, pc } = pair();
-    run(biz, [1000, 1000], 600);
+    run(biz, [1300, 1300], 600);
     biz.site.power.breakers.room.heat = 1;
     expect(setBreaker(biz, 'room', true)).toMatchObject({ ok: false });
     expect(JSON.stringify(pc.powerButton())).toContain('the breaker of the room circuit is off');
@@ -88,7 +88,7 @@ describe('a circuit that carries too much', () => {
     expect(setBreaker(biz, 'room', true)).toStrictEqual({ ok: true });
     expect(powered(biz)).toStrictEqual([false, true]);
     expect(pc.powerButton().ok).toBe(true);
-    run(biz, [1000, 1000], 600);
+    run(biz, [1300, 1300], 600);
     expect(powered(biz)).toStrictEqual([false, false]);
   });
 

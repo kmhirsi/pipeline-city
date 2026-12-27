@@ -1,0 +1,19 @@
+// Putting the business's part of a save back (`Save.fleet`, SAVE.md "Machines"): the machines' numbers, the router's ports and the load balancer. A plain helper, not a `Game` method.
+
+import { Prng } from '../../core/sim/prng';
+import { restoreBalancer } from '../../features/network/sim/balancerSave';
+import type { Game } from './game';
+import type { Save } from './save';
+
+/** What the business keeps about its machines (a one-PC save has none of it). */
+export function restoreFleet(g: Game, s: Save): void {
+  if (!s.fleet) {
+    return;
+  }
+  const { biz } = g;
+  g.name = s.fleet.firstName;
+  biz.nextMachineId = s.fleet.nextId;
+  biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
+  biz.room.ports = { ...s.fleet.ports };
+  restoreBalancer(biz.room.balancer, s.fleet.balancer);
+}

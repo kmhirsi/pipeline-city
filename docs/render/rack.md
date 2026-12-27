@@ -19,19 +19,26 @@ Code: `src/features/board/render/three/rack/`. The game does not build it yet: o
 
 ## Inside a server
 
-| Part                                      | File                                            | From the PC                                  |
-| ----------------------------------------- | ----------------------------------------------- | -------------------------------------------- |
-| the board, its copper                     | `mainboard.ts`, `boardcopper.ts`                | its slab, its mask, its packages             |
-| the memory                                | `memory.ts`                                     | the sockets, the sticks, their motion        |
-| the cards                                 | `cardspot.ts`, `riser.ts`                       | the cards, their brackets, their motion      |
-| the fans                                  | `fanwall.ts`                                    | the fan; the carrier with its handle is new  |
-| the drives                                | `caddy.ts`, `cage.ts`                           | the drive; the caddy, the backplane are new  |
-| the heatsinks                             | `heatsink.ts`                                   | the fins, the pipes, the screws              |
-| the socket, its load plate, the processor | `socket.ts`                                     | new: larger, with a rail frame and a carrier |
-| the supplies                              | `supply.ts`, `supplytail.ts`, `supplyinside.ts` | the fan, the label; the rest is new          |
-| the lid, the air guide, the cable arm     | `lid.ts`, `guide.ts`, `arm.ts`                  | new                                          |
+| Part                                      | File                                              | From the PC                                   |
+| ----------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
+| the board, its copper, what stands on it  | `mainboard.ts`, `boardcopper.ts`, `boardparts.ts` | its slab, its mask, its packages, its sockets |
+| the memory                                | `memory.ts`                                       | the sockets, the sticks, their motion         |
+| the cards                                 | `cardspot.ts`, `cardonriser.ts`, `riser.ts`       | the cards, their brackets, their motion       |
+| the fans                                  | `fanwall.ts`                                      | the fan; the carrier with its handle is new   |
+| the drives                                | `caddy.ts`, `cage.ts`                             | the drive; the caddy, the backplane are new   |
+| the heatsinks                             | `heatsink.ts`                                     | the fins, the pipes, the screws               |
+| the socket, its load plate, the processor | `socket.ts`                                       | new: larger, with a rail frame and a carrier  |
+| the supplies                              | `supply.ts`, `supplytail.ts`, `supplyinside.ts`   | the fan, the label; the rest is new           |
+| the lid, the air guide, the cable arm     | `lid.ts`, `guide.ts`, `arm.ts`                    | new                                           |
 
-The copper is not routed: each bus is laid where it goes. The PC cards' router took over a second on a board this large.
+The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind, `null` until it is built.
+
+## The board
+
+- `boardplan.ts` (pure) says where each small part stands: six regulator phases for each processor, one for each side of its memory, the capacitors, the management chip, the network chip, the clocks, the pin headers, the drives' sockets, the start drives. `boardparts.ts` builds them with the PC boards' own builders. `boardplan.test.ts` holds that no two stand in one place.
+- The copper is not routed: each bus is laid where it goes (`bundle`, `wound` in `boardcopper.ts`). The PC cards' router took over a second on a board this large.
+- The mask is painted in parts of 114 mm, a part a step (`MaskPen.whole`).
+- The deep server has a second board on the bare steel beside the first: the drives' expander (`expander.ts`).
 
 ## The poses
 
@@ -63,7 +70,7 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## The lights
 
-`serverlights.ts` draws all of a server's lamps in one draw. A drive has two (state, work), a supply one, the front has power, health and find. A drive or a supply that failed goes red. With `fault` the health light blinks amber. A fan has no lamp of its own: it stands still, so set `fault` with it.
+`serverlights.ts` draws all of a server's lamps in one draw. A drive has two (state, work), a supply one, the front has power, health and find. A drive or a supply that failed goes red. With `fault` the health light blinks amber. Under the lid each fan has a green lamp on its top. A fan that failed stands still, and its lamp blinks red.
 
 ## The overlays
 
@@ -74,13 +81,20 @@ A group that moves must be in its part's `anchors`: the stand-ins of small parts
 
 ## From near
 
-- With `ServerFit.near` (`{ art, T }`, an `ArtSet` and the theme) the sticks, the cards and the drives show their dies from near, by the PC's own reveals (`showcase/closeup.ts`). Use one `ArtSet` for a rack: run its `frame` or `look`, and drop it with the rack.
+- With `ServerFit.near` (`{ art, T }`, an `ArtSet` and the theme) the sticks, the cards and the drives show their dies from near, by the PC's own reveals (`showcase/closeup.ts`). Use one `ArtSet` for all the racks (`world/racklife.ts` in the game): run its `frame` or `look`, and drop it with them.
+- At rest a stick is one of a set of copies (`memory.ts`, `copies.ts`), and a card is its plain merged model (`cardonriser.ts`). Each takes its own model with dies when the camera is near (`near.ts`) or when it moves. The new model draws only when its programs have linked.
 - A supply's cover goes from near too. Its inside is built at that time.
 - `rack.see(camera, H)` must run each frame.
 
-## The die
+## The dies
 
-Each processor has an empty group `server cpu die 0` (or `1`) on its substrate, with its room in units in `userData.size`. The live die goes there. Its lid is the group `server cpu lid`, a material set that can fade.
+A zoom into either processor of a server shows its own die at work, as on the PC.
+
+- **What covers it goes** (`cpudie.ts`): the air guide and the heatsink fade by the PC's cooler zooms, then the lid by its die zooms (`dieShow`). They fade only while they stand in place: a part on its way stays solid. The die is the PC's block of silicon (`die3d.ts`), built when the camera first comes near.
+- **The live dies** (`serverdies.ts`): `ServerDies` is the PC's `Chips3D` on the two faces. `ChipDies` (`chipdies3d.ts`) holds a `DieView` for each socket. Its `show(snapshot)` also puts the right processors in the sockets (`Server.wear`): an empty socket is empty.
+- **The light in the copper** (`memlight.ts`): the PC's packets on every third lane between a processor and its sticks. A reach for near memory lights the stick that answers. One for far memory crosses the link too. The replay behind it (`DieTraffic`) runs only while the board is near enough to see it.
+- **In the game** `world/racklife.ts` holds all this for the racks: one `ArtSet`, the programs, one `ServerDies` for the server in view. It is a part of the racks' own chunk. The game goes slower near a die, as at the PC (`frameLive.ts`).
+- Only the server in view has live dies. The others keep the baked art.
 
 ## The gear
 
@@ -91,7 +105,9 @@ Code: `rack/gear/`. `RackGear` (`gear.ts`) is all of a rack that is not a server
 - **The numbers** for the simulator: `network/sim/rackswitch.ts` (ports, speeds, watts) and `board/sim/rackbattery.ts` (watts, watt-hours, efficiency, minutes at a load).
 - **The strips**: the half rack has one of 1 unit at its rear (unit 3), which the battery supply feeds. The full rack has two upright ones beside the west rear post: A on the battery supply, B on a circuit of its own.
 - **The leads** are data first (`leadsOf`): a way of corners in mm for a pose, and two plugs. No lead goes through another (`leads.test.ts`). All leads of a rack are one mesh (`loom.ts`); each kind of plug is one instanced mesh.
-- **The cable arm**: `arm.ts` has the sums (`armLinks`, `armPath`, `armPoint`). The leads follow it when a server comes out. The arm itself is the server's (`../arm.ts`).
+- **The bends** (`bends.ts`): each corner of a way is a true arc. At its inside, a copper lead bends by 4 times its diameter or more, a fibre by 30 mm or more (`LEAST`). `bends.test.ts` measures each lead at rest and with a server out. A lead that a hand pulls may bend by half of that. A corner may ask for a wider arc (its fourth number); `sag` gives the hang between two clips.
+- **The shapes**: patch leads hang in loops of a different depth and drop (`patchleads.ts`). Behind the servers, power has the low lanes and data the high ones (`rearlanes.ts`), so that they do not cross at the post. Power leads run low along the server and loop up into the arm (`rearleads.ts`). Data plugs there have a lead that leaves upward (`rj45up`).
+- **The cable arm**: `arm.ts` has the sums (`armLinks`, `armPath`, `armPoint`), `armlead.ts` the way of a lead on it. The leads follow it when a server comes out. The arm itself is the server's (`../arm.ts`).
 - **A device that comes out** loses its leads in the first third of the way (`gearpose.ts`).
 
 From afar (`see`, the same limit as the rack's) the gear is a body with painted faces, thin leads and a box for each plug: 6 draws a rack. The two racks together may take 12 draws and 25,000 vertices (`gear.test.ts`). A device that is out keeps its real model.
@@ -111,26 +127,34 @@ An overlay shows the inside, so the owner takes the lid off in the same step (`p
 - States: `off`, `outage`, `charging`, `worn`, `fan`, `tripped`.
 - Overlays: `frames` (with `switch`), `energy` and `outageenergy` (with `battery`).
 
-## Cost
+## The cost
 
 Draws and vertices, without the shadow pass. The rack brings no light.
 
-| View                                    | Draws | Vertices |
-| --------------------------------------- | ----- | -------- |
-| the room view, half rack, shut          | 31    | 95,556   |
-| the room view, deep servers, shut       | 33    | 129,324  |
-| near, half rack, shut                   | 95    | 190,716  |
-| one shut server, near                   | 39    | 71,994   |
-| one open short server, near, one card   | 358   | 425,667  |
-| one open deep server, near, three cards | 649   | 734,643  |
+| View                                 | Draws | Vertices  |
+| ------------------------------------ | ----- | --------- |
+| the room view, half rack, shut       | 31    | 95,556    |
+| the room view, deep servers, shut    | 33    | 129,324   |
+| the PC with its panel open, near     | 480   | 1,297,428 |
+| the full rack, one server open, near | 307   | 1,237,185 |
+| the half rack, one server open, near | 273   | 892,395   |
 
-- The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 once a server was open (`rack.test.ts`).
-- The first lid builds the inside: about 0.45 s, once a server. An overlay takes under 0.5 ms a frame.
+The budget is the room view: 35 draws and 105,000 vertices for the half rack, 60 and 150,000 once a server was open. The servers and the frame of the half rack, one open near, take 165 draws and 480,000 vertices at most (`rack.test.ts`).
+
+What keeps it there:
+
+- **A finished part merges** (`settled` in `kit.ts`): by its palette, its prints and lights by their material. A small set of copies spreads into plain meshes, which merge. A part under 4 mm casts no shadow.
+- **A shut server draws no inside.** Its supplies are their rear ends, its drives sixteen copies of one face (`hotswap.ts`). A processor and its load plate are hidden while the heatsink stands on them.
+- **The inside builds in slices.** It starts when the camera has the server in reach (`REACH` in `server.ts`) or when it slides out: 4 ms a picture, about 1,000 steps, none over about 60 ms. If the lid moves first, all of it builds at once (about 1 s).
+- **Its programs link ahead.** `ServerFit.prepare` hears of each new model before it draws. In the room, `world/rackprograms.ts` links its programs in the background (`load.md`). Give it to every server: without it the first lid held the page for up to 1.5 s.
+
+With both, the longest picture of the first service on a processor took 64 ms (High, the game paused).
 
 ## The pose player (dev only)
 
 - `?rack` in the page's address stands the half rack at `RACK_SPOT` (`world/devrack.ts`), `?rack=full` the full one. `&play=lid` plays a movement over and over. `service` plays all the work on a processor. The names are in `plays.ts`.
 - `__board.rack({ rack: 'full', server: 1, pose: { slide: 1, lid: 1 }, overlay: 'air', work: 0.8 })`. `at: { x, z, turn }` stands it at another place. `null` takes it away.
+- `stand: 'game'` poses a server of the game that runs. `feed: () => snapshot` gives the posed server a snapshot of its own: its processors at work.
 - `await __board.rackSheet({ play: 'heatsink' })` gives a picture: eight moments side by side (`sheet.ts`).
 - `?preview=rack` (or `open`, `server`, `inside`, `rear`) shows it in the Gallery and in the shop's 3D view, with `&rack=full`, `&play=`, `&overlay=` and `&work=` (`showcase/rack.ts`).
 
@@ -138,4 +162,3 @@ Draws and vertices, without the shadow pass. The rack brings no light.
 
 - The game's rack does not hold the gear yet: only the dev views build it. `Rack` has no patch panel of its own: it is the gear's.
 - No light bake: the rack takes the probe's light, and the floor keeps the old drawers' shade. A bake needs the drawer unit and the backpack out of the room, the two legs in, and the rack as a caster.
-- The space beside the deep server's board is bare steel.

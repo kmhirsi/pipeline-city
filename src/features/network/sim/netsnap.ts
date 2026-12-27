@@ -10,10 +10,12 @@ import type { FlowSnap, NetSnap, NetStackSnap, TransferSnap } from '@/worker/gam
 export function transferSnaps(this: Game): TransferSnap[] {
   const out: TransferSnap[] = [];
   const add = (t: Transfer, dir: 'down' | 'up'): void => {
-    const rate =
+    const { traffic } = this.biz.room;
+    const even =
       (dir === 'down'
         ? lineShare(this, 'down') / Math.max(1, this.downloads.filter((x) => x.flow?.sending ?? true).length)
         : lineShare(this, 'up') / Math.max(1, this.activeUploads().length)) / 8;
+    const rate = traffic ? traffic.of(t) / 8 : even;
     out.push({
       jobId: t.key.id,
       label: `#${String(t.key.jobNo).padStart(2, '0')} ${t.key.type}`,
@@ -82,6 +84,7 @@ export function netSnap(this: Game, jobs: KernelJob[]): NetSnap {
       clients: l.isp.clients,
     },
     bandwidth: { ...l.bw },
+    ...(l.uplinkMbps === undefined ? {} : { uplinkMbps: l.uplinkMbps }),
     transfers: this.transferSnaps(),
     uploadsWaiting: this.uploads.filter((t) => t.waiting === true).length,
     offers: this.offersQ.waiting().map((k) => this.keySnap(k, jobs)),

@@ -1,4 +1,4 @@
-// The port table in words: one row for each type of client, one cell for each machine (PortTable.tsx draws it). Pure.
+// The port table in words: one row for each type of client, one cell for each machine (PortTable.tsx and PortGrid.tsx draw it). Pure.
 import { asWord } from '@/core/ui/logicPlain';
 import { SHOWN_TYPES } from '@/features/business/sim/clientTypes';
 import type { Need } from '@/features/economy/sim/levels';
@@ -36,7 +36,7 @@ function lackWord(n: Need): string {
   return n.kind === 'os' && n.min >= 4 ? 'no Multicore OS' : LACK[n.kind];
 }
 
-interface PortCell {
+export interface PortCell {
   machine: number;
   name: string;
   /** The router sends this type here. */
@@ -47,19 +47,21 @@ interface PortCell {
   fit: string;
 }
 
-interface PortRow {
+export interface PortRow {
   client: ports.ClientType;
   name: string;
   wants: string;
   port: number;
   cells: PortCell[];
+  /** Where the type goes: the machine, or how many share it. */
+  to: string;
 }
 
 /** A machine with no maths coprocessor still does the sums, so this is not a lack. */
 const READY = { yes: 'Ready', slow: 'Slow: no maths chip' } as const;
 
-function cellOf(m: MachineSummary, client: ports.ClientType): PortCell {
-  const lacks = [...new Set((m.lacks[client] ?? []).map((n) => lackWord(n)))];
+function cellOf(m: MachineSummary, client: ports.ClientType, isOut: boolean): PortCell {
+  const lacks = isOut ? ['does not answer'] : [...new Set((m.lacks[client] ?? []).map((n) => lackWord(n)))];
   const ready = m.slow.includes(client) ? READY.slow : READY.yes;
   return {
     machine: m.id,
@@ -73,11 +75,24 @@ function cellOf(m: MachineSummary, client: ports.ClientType): PortCell {
 /** In the order of the laptop's screens. */
 const ROWS = ports.CLIENT_PORTS.toSorted((a, b) => SHOWN_TYPES.indexOf(a.id) - SHOWN_TYPES.indexOf(b.id));
 
-export const portRows = (machines: readonly MachineSummary[]): PortRow[] =>
-  ROWS.map(({ id, port }) => ({
-    client: id,
-    name: TYPE[id].name,
-    wants: TYPE[id].wants,
-    port,
-    cells: machines.map((m) => cellOf(m, id)),
-  }));
+function rowOf(client: ports.ClientType, port: number, cells: PortCell[]): PortRow {
+  const on = cells.filter((c) => c.on);
+  return { client, port, ...TYPE[client], cells, to: on.length > 1 ? `Shared by ${on.length}` : (on[0]?.name ?? '') };
+}
+
+/** `out`: the machines that the load balancer leaves out of its groups. */
+export const portRows = (machines: readonly MachineSummary[], out: readonly number[] = []): PortRow[] =>
+  ROWS.map(({ id, port }) => {
+    const shared = machines.filter((m) => m.clients.includes(id)).length > 1;
+    return rowOf(
+      id,
+      port,
+      machines.map((m) => cellOf(m, id, shared && m.clients.includes(id) && out.includes(m.id))),
+    );
+  });
+
+/** The machines of a type after a click on one of them, where a type can go to several: in, or out again. The last one stays. */
+export function groupAfter(row: PortRow, machine: number): number[] {
+  const group = row.cells.filter((c) => c.on !== (c.machine === machine)).map((c) => c.machine);
+  return group.length > 0 ? group : [machine];
+}

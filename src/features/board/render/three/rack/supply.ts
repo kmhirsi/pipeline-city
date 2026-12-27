@@ -1,12 +1,14 @@
 /* oxlint-disable import/max-dependencies -- a supply that comes out: its tail, its case, its inside, its movement */
 // A server's supply (docs/render/rack.md "Inside a server"): a slim unit that slides in from the rear. Its rear end is `supplytail.ts`, its inside
 // `supplyinside.ts`. In the frame of its tail: it goes into the server along -z.
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
+import type * as threeTypes from 'three';
 import { fadeTree, ownMaterials } from '@/core/render/three/artlod';
 import { decalTop, perforated } from '../casekit3d';
 import { fanPart } from '../fans3d';
 import { decalMat } from '../pcbmask3d';
 import { ratingLabel } from '../psulabel3d';
+import { mould } from './copies';
 import { block, face, settled } from './kit';
 import type * as kitTypes from './kit';
 import { SUPPLY_MOVE, moveAt } from './moves';
@@ -17,6 +19,8 @@ import { cardEdge, supplyInside } from './supplyinside';
 import { FAN, HANDLE, handle, latch, rearFace, supplySpot } from './supplytail';
 
 const WATTS = 800;
+/** The fan's middle. */
+const FAN_AT = new Vector3(mm(FAN.x), mm(SUPPLY.h / 2), -mm(2 + FAN.d / 2));
 
 /** The case but for its lid: the floor, the sides, the vented front end. */
 function tub(g: Group, L: kitTypes.Looks): void {
@@ -35,14 +39,14 @@ function tub(g: Group, L: kitTypes.Looks): void {
 
 /** A supply that comes out, with its inside. */
 interface Supply extends movingTypes.Part {
-  rotor: Group;
+  rotor: threeTypes.Object3D;
   /** What its status light hangs on. */
   body: Group;
   /** How much of its lid is drawn (0 to 1): the inside is built when it first goes, and shows then. */
   cover: (a: number) => void;
 }
 
-/** Its lid, with the label: it fades by itself. */
+/** Its lid, with the label. */
 function lidPart(L: kitTypes.Looks): Group {
   const lid = new Group(),
     { w, h } = SUPPLY,
@@ -52,33 +56,42 @@ function lidPart(L: kitTypes.Looks): Group {
     decalTop(-mm(h - 0.6) - 3, mm(8), mm(w - 8), -mm(SUPPLY.d - 60), -mm(SUPPLY.d - 100), label),
   );
   lid.name = 'server supply lid';
-  settled(lid);
-  ownMaterials(lid);
-  return lid;
+  return settled(lid);
 }
+
+/** What the two supplies share: the lid, the still parts, what turns in the fan. */
+const supplyParts = mould((L: kitTypes.Looks) => {
+  const still = new Group(),
+    rotor = new Group(),
+    { root: fan, spin } = fanPart({ size: 40, tier: 0 }, mm(FAN.size), { depth: mm(FAN.d), level: 0 });
+  fan.position.copy(FAN_AT);
+  rotor.add(spin.rotor);
+  still.add(fan);
+  rearFace(still, L);
+  tub(still, L);
+  cardEdge(still, L);
+  return { still: settled(still), rotor: settled(rotor), lid: lidPart(L), grip: handle(L), press: latch(L) };
+});
+const insideOf = mould((L: kitTypes.Looks) => {
+  const inside = new Group();
+  supplyInside(inside, L);
+  return settled(inside);
+});
 
 /** The supply `k` of a server `d` deep. */
 export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
   const root = new Group(),
     body = new Group(),
-    still = new Group(),
-    lid = lidPart(L),
-    turning = new Group(),
-    grip = handle(L),
-    press = latch(L),
-    { root: fan, spin } = fanPart({ size: 40, tier: 0 }, mm(FAN.size), { depth: mm(FAN.d), level: 0 });
+    shared = supplyParts(L),
+    [still, lid, rotor] = [shared.still.clone(), shared.lid.clone(), shared.rotor.clone()],
+    [grip, press] = [shared.grip.clone(), shared.press.clone()];
   root.name = `server supply ${k}`;
   supplySpot(root, k, d);
-  for (const o of [fan, turning]) {
-    o.position.set(mm(FAN.x), mm(SUPPLY.h / 2), -mm(2 + FAN.d / 2));
-  }
-  turning.userData['spin'] = true;
-  turning.add(spin.rotor);
-  still.add(fan);
-  rearFace(still, L);
-  tub(still, L);
-  cardEdge(still, L);
-  body.add(settled(still), lid, settled(turning), grip, press);
+  // (the lid fades by itself)
+  ownMaterials(lid);
+  rotor.position.copy(FAN_AT);
+  rotor.userData['spin'] = true;
+  body.add(still, lid, rotor, grip, press);
   root.add(body);
   const part = partOf(root, SUPPLY_MOVE, {
     anchors: [body, lid, grip, press],
@@ -90,16 +103,15 @@ export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
       body.position.z = mm(p.way);
     },
   });
-  let inside: Group | null = null;
+  let inside: threeTypes.Object3D | null = null;
   return {
     ...part,
-    rotor: turning,
+    rotor,
     body,
     cover: (a) => {
       if (a < 1 && !inside) {
-        inside = new Group();
-        supplyInside(inside, L);
-        body.add(settled(inside));
+        inside = insideOf(L).clone();
+        body.add(inside);
       }
       if (inside) {
         inside.visible = a < 1;

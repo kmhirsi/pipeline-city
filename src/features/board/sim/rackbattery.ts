@@ -2,7 +2,7 @@
 // reads it now, the simulator can use it later.
 
 /**
- * A line-interactive supply for one 15 A circuit at 120 V. `trays`: its two hot-swap battery trays, each two sealed lead blocks of 12 V and 9 Ah, all four in
+ * A line-interactive supply for one 10 A circuit at 230 V. `trays`: its two hot-swap battery trays, each two sealed lead blocks of 12 V and 9 Ah, all four in
  * series (48 V). `transferMs`: from the wall's failure to the inverter. `efficiency`: on the wall's power, and from the battery. `chargerWatts`: what it takes from
  * the wall to charge. `peukert`: how much sooner a lead battery is empty at a high load. `worn`: the share of its first capacity at which it is to be replaced.
  */

@@ -42,20 +42,32 @@ export function sconce(): { root: Group; glow: MeshStandardMaterial; up: SpotLig
   return { root: g, glow, up: spot(-h / 2 - 100, 0.5, 0), down: spot(h / 2 + 100, 0.6, 0.3) };
 }
 
+/** Where a downlight sits in the ceiling and its radius, where it looks (2D y down), and its cone's half-angle. */
+interface Downlight {
+  x: number;
+  z: number;
+  r: number;
+  aim: { x: number; y: number; z: number };
+  cone?: number;
+}
+
 /**
  * The round downlight in the ceiling (`DOWNLIGHT`), behind the sitter: a thin dark trim flush with the plaster, a warm lens in it. The spot it
  * stands for (2700 K) is wide and all soft edge, leaned a little toward the desk: a pool on the desk, the rug and the case's open side.
  */
-export function downlight(): { root: Group; glow: MeshStandardMaterial; light: SpotLight } {
+export function downlight({ x, z, r, aim, cone = 0.8 }: Downlight = DOWNLIGHT): {
+  root: Group;
+  glow: MeshStandardMaterial;
+  light: SpotLight;
+} {
   const g = new Group(),
-    { x, z, r, aim } = DOWNLIGHT,
     ring = (h: number, rr: number, m: Material) =>
       g.add(place(post({ x, y: CEIL_Y + h, z, r: rr, h, sides: SEG.disc }, m), false));
   const glow = mat(OPAL, { roughness: 0.4, emissive: new Color(kelvin(2700)), emissiveIntensity: 0 });
   ring(70, r, mat(0x1d_1e_22, { metalness: 0.3, roughness: 0.5 }));
   ring(90, r * 0.86, glow);
 
-  const light = new SpotLight(kelvin(2700), 0, 0, 0.8, 1, 2);
+  const light = new SpotLight(kelvin(2700), 0, 0, cone, 1, 2);
   light.position.set(x, -CEIL_Y - 200, z);
   light.target.position.set(aim.x, -aim.y, aim.z);
   g.add(light, light.target);

@@ -17,7 +17,7 @@ const ROOM_J_PER_C = 400_000;
 /** The heat that the vent and the walls take together before the room gets warmer than `AMBIENT_C` (W). */
 export const HELD_W = BUILDING_W + WALLS_W_PER_C * (AMBIENT_C - OUTSIDE_C);
 
-/** A split unit of 12,000 BTU/h: the heat it moves at the most (W), what it moves for each watt, and its fans (W). Its compressor stands outside. */
+/** A split unit of 3.5 kW: the heat it moves at the most (W), what it moves for each watt, and its fans (W). Its compressor stands outside. */
 export const AIR_MAX_W = 3500;
 const AIR_GAIN = 3.7;
 const AIR_FANS_W = 20;

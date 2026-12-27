@@ -145,14 +145,14 @@ export function runnable(this: Game, k: Key, have = this.caps()): boolean {
 }
 
 /**
- * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the one its port leads to. What every machine can do
+ * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the ones that its port leads to. What every machine can do
  * is read once, for a whole list of keys.
  */
 function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Key) => boolean } {
   const can = new Map(g.biz.machines.map((m) => [m, m.caps()]));
   return {
     key: (k) => [...can.values()].some((have) => g.runnable(k, have)),
-    offer: (k) => g.runnable(k, can.get(g.biz.serverFor(k.cls))),
+    offer: (k) => g.biz.serversFor(k.cls).some((m) => g.runnable(k, can.get(m))),
   };
 }
 

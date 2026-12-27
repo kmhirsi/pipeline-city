@@ -2,6 +2,8 @@
 // (`loom.ts`), their plugs. Only the leads of a device that moved are laid again. A lead that is moved swings and comes to rest (`springStep`, the PC's cables').
 import { Group } from 'three';
 import { springStep } from '../../plugmotion';
+import { bent } from './bends';
+import type * as bendsTypes from './bends';
 import { serversOf } from './layout';
 import type * as layoutTypes from './layout';
 import type * as leadTypes from './lead';
@@ -10,16 +12,21 @@ import { Loom } from './loom';
 import { FarPlugs } from './farplugs';
 import { Plugs } from './plugs';
 
-const NEAR = { rings: 72, sides: 8, per: 5 },
-  FAR = { rings: 12, sides: 3, per: 1 };
+const NEAR = { rings: 128, sides: 8, step: 0.26 },
+  FAR = { rings: 12, sides: 3, step: 0.8 };
+/** The most rings of a lead from afar: the full rack has 53 leads and its budget is small, the half rack has 21. The long way to the room's network keeps all of its bends. */
+const MOST = { full: 12, half: 18, uplink: 40 } as const;
 /** How fast a swing dies (a second), how far a lead swings for a way of 1 a second (mm), and when it is at rest. */
 const SWING = { w: 7, reach: 9, rest: 0.05 } as const;
+
+/** The leads that can end at a socket of the room. */
+const ROOM: ReadonlySet<string> = new Set(['strip a', 'strip b', 'battery in', 'uplink']);
 
 export class RackCables {
   /** The leads and their plugs, near (`root`) and from afar (`far`). */
   readonly root = new Group();
   readonly far = new Group();
-  readonly leads: readonly leadTypes.Lead[];
+  readonly leads: leadTypes.Lead[];
   private readonly near: Loom;
   private readonly thin: Loom;
   private readonly blocks: FarPlugs;
@@ -34,7 +41,14 @@ export class RackCables {
     this.root.name = 'rack cables';
     this.near = new Loom(this.leads, NEAR);
     this.thin = new Loom(
-      this.leads.map((l) => ({ ...l, r: l.r * 1.25 })),
+      this.leads.map((l) => ({
+        ...l,
+        r: l.r * 1.25,
+        rings: Math.min(
+          bent(l.shape(this.pose).way, l.bend, FAR.step).length,
+          l.name === 'uplink' ? MOST.uplink : MOST[plan.ways.b ? 'full' : 'half'],
+        ),
+      })),
       FAR,
     );
     const plugs = this.leads.flatMap((l) => l.shape(this.pose).plugs);
@@ -70,17 +84,27 @@ export class RackCables {
   }
 
   /** The way with its swing: the corners between its plugs go up and down, the most in the first stretch, which hangs free. */
-  private swung(l: leadTypes.Lead, way: readonly layoutTypes.V3[]): readonly layoutTypes.V3[] {
+  private swung(l: leadTypes.Lead, way: readonly bendsTypes.Corner[]): readonly bendsTypes.Corner[] {
     const s = l.moves === null ? undefined : this.swings.get(l.moves);
     if (!s || Math.abs(s.x) < SWING.rest) {
       return way;
     }
     const free = typeof l.moves === 'number' ? 5 : way.length;
-    return way.map(([x, y, z], i) => [
+    return way.map(([x, y, z, r], i) => [
       x,
       y + (i > 0 && i < free - 1 ? s.x * Math.sin((Math.PI * i) / (free - 1)) : 0),
       z,
+      r ?? l.bend,
     ]);
+  }
+
+  /** The leads to the room's sockets are laid again, by a plan that has them elsewhere. */
+  reach(plan: layoutTypes.GearPlan): void {
+    const there = new Map(leadsOf(plan).map((l) => [l.name, l]));
+    for (const [i, l] of this.leads.entries()) {
+      this.leads[i] = ROOM.has(l.name) ? (there.get(l.name) ?? l) : l;
+    }
+    this.lay((l) => ROOM.has(l.name));
   }
 
   /** The devices stand like this now; `dt`: the seconds since the last call, for the swing. */

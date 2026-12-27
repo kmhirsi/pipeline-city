@@ -62,6 +62,11 @@ export class RackGear {
     this.far(this.isFar);
   }
 
+  /** The sockets of the room are here now, seen from the rack (it rolled, or the room changed): the leads that go to them are laid again. */
+  reach(ways: layoutTypes.GearPlan['ways']): void {
+    this.cables.reach({ ...this.plan, ways });
+  }
+
   /** What the lights and the displays say from now on. */
   show(state: GearState): void {
     this.state = state;

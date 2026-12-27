@@ -46,6 +46,8 @@ interface BoardHook {
   frameSpec: (key: string, framing?: Framing) => import('@/core/render/three/camera').OrbitView | null;
   /** Frames the object with this hover id. Null: no such object. */
   frameId: (id: string, framing?: Framing) => import('@/core/render/three/camera').OrbitView | null;
+  /** Stands the server racks in the room (`world/devrack.ts`). */
+  rack: (pose?: import('@/features/board/render/three/world/devrack').RackPose | null) => Promise<unknown>;
   /** Every hover id of the scene, sorted. */
   ids: () => string[];
 }

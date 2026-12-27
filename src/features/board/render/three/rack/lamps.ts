@@ -1,10 +1,12 @@
 // The small lights of a server in one draw (docs/render/rack.md "The lights"): one disc, a copy of it for each light, each its own colour. A light hangs on a part:
 // when the part moves, or is not there, so does its light (`follow`).
-import { Color, CircleGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
+import { Color, CircleGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import type * as threeTypes from 'three';
-import { SEG } from '@/core/render/three/geometry';
+import { SEG, withLow } from '@/core/render/three/geometry';
 import { mm } from './plan';
 
+/** The name of the lights' mesh. */
+export const LIGHTS = 'server lights';
 /** The colours a server's lights speak in. */
 const LIGHT = {
   off: 0x0b_0c_0e,
@@ -50,10 +52,11 @@ export class Lamps {
     private readonly root: threeTypes.Object3D,
     most: number,
   ) {
-    const disc = new CircleGeometry(0.5, SEG.part);
+    // (from the room it is a pixel or two: `farmarks.ts` takes the square)
+    const disc = withLow(new CircleGeometry(0.5, SEG.part), () => new PlaneGeometry(0.9, 0.9));
     this.mesh = new InstancedMesh(disc, new MeshBasicMaterial({ color: 0xff_ff_ff }), most);
     this.mesh.count = 0;
-    this.mesh.name = 'server lights';
+    this.mesh.name = LIGHTS;
     this.mesh.frustumCulled = false;
     this.mesh.raycast = () => {
       // (a light is never picked: the part under it is)

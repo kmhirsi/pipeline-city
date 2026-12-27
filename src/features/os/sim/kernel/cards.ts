@@ -19,7 +19,8 @@ import {
   TPM_REG,
   VmFault,
 } from '@/core/sim/memmap';
-import { CARDS2, CARD_OF, CARD_WAITS, LOCK, PCB, POOL, POOL3, ofSet } from './layout';
+import { CARDS2, CARD_WAITS, LOCK, PCB, POOL, POOL3, ofSet } from './layout';
+import type { Places } from './places';
 import type { PreemptCtx } from './types';
 
 const { CMD, OWNER } = GPU_REG;
@@ -137,9 +138,9 @@ export const cardRelease2 = ({ smp, core, tbl }: Pick<Card2Spec, 'smp' | 'core' 
 
 /**
  * OS 3 and up, in the page-fault handler (t0 = `MMU_BASE`, t1 = the cause, not a missing page): the program gets the card it touched, or waits for it as one waits for memory (`kpwait`, t4 = 0: not for
- * memory). A job has one card, by its set of page tables (`CARD_OF`); one that asks for a second is killed.
+ * memory). A job has one card, by its set of page tables (`Places.cardOf`); one that asks for a second is killed.
  */
-export const cardFault3 = ({ curpf, lock }: PreemptCtx): string[] => [
+export const cardFault3 = ({ at, curpf, lock }: PreemptCtx): string[] => [
   'kcard:',
   `  addi t1, t1, ${-VmFault.Card}`,
   '  bne t1, zero, kpkill',
@@ -148,7 +149,7 @@ export const cardFault3 = ({ curpf, lock }: PreemptCtx): string[] => [
   ...curpf('t0'),
   `  lw t2, ${PCB.TABLE}(t0)`,
   '  srli t3, t2, 8',
-  `  lw t4, ${ofSet(CARD_OF)}(t3)`,
+  `  lw t4, ${ofSet(at.cardOf)}(t3)`,
   '  beq t4, t1, kcg',
   '  bne t4, zero, kpw4', // (gives the lock back, and `kfault`)
   `  lw t4, ${OWNER}(t1)`,
@@ -159,17 +160,17 @@ export const cardFault3 = ({ curpf, lock }: PreemptCtx): string[] => [
   '  j kpwait',
   'kcg:',
   `  sw t2, ${OWNER}(t1)`,
-  `  sw t1, ${ofSet(CARD_OF)}(t3)`,
+  `  sw t1, ${ofSet(at.cardOf)}(t3)`,
   '  j kpret',
 ];
 
 /** OS 3 and up, `kfreeown` with the lock: the job with the tables a1 (t2 = a1 >> 8, see `ofSet`) has ended (clobbers t3 and t4). Those who wait for its card are woken with those who wait for memory (`kmwake`); when nobody waits, no core is disturbed. */
-export const cardRelease3: readonly string[] = [
+export const cardRelease3 = (at: Places): string[] => [
   `  li t3, ${TPM_CLOSE}`,
   '  sw a1, 0(t3)',
-  `  lw t3, ${ofSet(CARD_OF)}(t2)`,
+  `  lw t3, ${ofSet(at.cardOf)}(t2)`,
   '  beq t3, zero, kcx',
-  `  sw zero, ${ofSet(CARD_OF)}(t2)`,
+  `  sw zero, ${ofSet(at.cardOf)}(t2)`,
   `  li t4, ${CardCmd.Reset}`,
   `  sw t4, ${CMD}(t3)`,
   `  sw zero, ${OWNER}(t3)`,

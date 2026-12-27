@@ -4,7 +4,7 @@
 // Game feature: the running machine. The power button, cold boot, the phase it is in, the clock rates and the base tick
 // that steps it all. Every export is a `Game` method (see game.ts).
 
-import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies } from '..';
+import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies, isServer } from '..';
 import type * as boardSimTypes from '..';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
@@ -110,6 +110,11 @@ export function monitorLive(this: Game): boolean {
   return this.cables['video'] === true && (this.video === 'board' || this.videoCard() !== null);
 }
 
+/** Does what the machine prints arrive somewhere: on the desk's monitor, or in a server's management controller? The OS reads the results of its programs there. */
+export function consoleLive(this: Game): boolean {
+  return isServer(this.board) || this.monitorLive();
+}
+
 /** Which fans turn, by the board and its cables (`fanPowerOf`). */
 export function fanPower(this: Game): boardSimTypes.FanPower {
   return fanPowerOf(this.board, this.cables);
@@ -157,8 +162,10 @@ export function applyBoost(this: Game): void {
   } else if (firmware) {
     boost = this.cfg.firmwareBoost;
   }
+  const spare = 1 - this.balancerTime(); // (the load balancer runs beside the jobs, on the same cores)
   for (const [name, r] of this.baseRates) {
-    this.machine.clock.setRate(name, { mul: r.mul * this.cfg.cpuCyclesPerClock * boost, div: r.div });
+    const mul = r.mul * this.cfg.cpuCyclesPerClock * boost;
+    this.machine.clock.setRate(name, { mul: name === 'cpu' && spare < 1 ? Math.round(mul * spare) : mul, div: r.div });
   }
 }
 

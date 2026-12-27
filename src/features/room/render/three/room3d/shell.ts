@@ -1,5 +1,6 @@
 // The room's shell: the back wall round the glass and the building's column in it, the other walls and the ceiling, the skirting and the
 // shadow gap, the oak floor and the rug.
+import { BufferAttribute, PlaneGeometry } from 'three';
 import { bakedTex } from '@/core/render/three/baked';
 import { rectBox, shareTex, softBox } from '@/core/render/three/geometry';
 import { cloth, mat } from '@/core/render/three/materials';
@@ -25,6 +26,25 @@ const shell = (m: Mesh): Mesh => {
   m.castShadow = false;
   return m;
 };
+
+/**
+ * The wall behind the viewer: only the face that looks into the room. The view of the full rack's rear has its eye behind this wall, and looks through it.
+ */
+function backWall(m: Mesh): Mesh {
+  const box = m.geometry,
+    plane = new PlaneGeometry(1, 1),
+    // (a box's faces are +x, -x, +y, -y, +z, -z, four corners each: the sixth looks into the room)
+    face = 5 * 4;
+  for (const name of ['position', 'normal', 'uv'] as const) {
+    const { array, itemSize } = box.getAttribute(name),
+      own = array.slice(face * itemSize, (face + 4) * itemSize);
+    plane.setAttribute(name, new BufferAttribute(new Float32Array(own), itemSize));
+  }
+  box.dispose();
+  m.geometry = plane;
+  m.name = 'front wall';
+  return shell(m);
+}
 
 /** A piece of the skirting or the shadow gap (`m`: the trim's tone by default). */
 const skirt = (r: Rect, [z0, z1]: [number, number], m: Material): Mesh => shell(softBox(r, z0, z1, m, 20));
@@ -63,7 +83,7 @@ export function buildWalls({ R, fl, H, wall }: Build): void {
   R.add(wall({ x: PIER.x0, y: W.y, w: PIER.x1 - PIER.x0, h: W.h }, -WALL_T, 0));
   R.add(shell(wall({ x: WEST_X - 1200, y: CEIL_Y, w: 1200, h: H }, -WALL_T, FRONT_Z + 1200)));
   R.add(shell(wall({ x: EAST_X, y: CEIL_Y, w: 1200, h: H }, -WALL_T, FRONT_Z + 1200)));
-  R.add(shell(wall({ x: WEST_X - 1200, y: CEIL_Y, w: EAST_X - WEST_X + 2400, h: H }, FRONT_Z, FRONT_Z + 1200)));
+  R.add(backWall(wall({ x: WEST_X, y: CEIL_Y, w: EAST_X - WEST_X, h: H }, FRONT_Z, FRONT_Z + 1200)));
   const ceiling = shell(
     rectBox(
       { x: WEST_X - 1200, y: CEIL_Y - 1200, w: EAST_X - WEST_X + 2400, h: 1200 },

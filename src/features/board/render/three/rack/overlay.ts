@@ -131,16 +131,25 @@ export class Overlay {
     this.ribbons = new Ribbons(this.air);
     this.root.add(this.lines.power.flows.mesh, this.lines.activity.flows.mesh, this.ribbons.mesh);
     for (const part of parts) {
-      const mats = new Set<MeshStandardMaterial>();
-      ownMaterials(part.root);
-      part.root.traverse((o) => {
-        for (const m of isMesh(o) ? [o.material].flat() : []) {
-          if (m instanceof MeshStandardMaterial) {
-            mats.add(m);
-          }
+      this.add(part);
+    }
+  }
+
+  /** A part glows from now on (a model that is built while the overlay shows, too). */
+  add(part: Glows): void {
+    const mats = new Set<MeshStandardMaterial>();
+    ownMaterials(part.root);
+    part.root.traverse((o) => {
+      for (const m of isMesh(o) ? [o.material].flat() : []) {
+        if (m instanceof MeshStandardMaterial) {
+          mats.add(m);
         }
-      });
-      this.skins.push({ part, skin: new PartSkin([...mats], part.gain) });
+      }
+    });
+    const skin = new PartSkin([...mats], part.gain);
+    this.skins.push({ part, skin });
+    if (this.state) {
+      glowOf(skin, part, this.state);
     }
   }
 

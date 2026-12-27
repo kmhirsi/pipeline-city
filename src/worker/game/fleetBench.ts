@@ -2,7 +2,7 @@
 // game's worker is built and runs it. Each row is a business of so many machines, warmed up until its OSes are up, then timed for some seconds:
 //   idle  no client comes: the machines wait
 //   busy  the tray and the offers never run dry: every machine has work, of every class that its level knows
-// A machine beyond the room's places is a stand-in for a server: `Game.join` does not ask for a place.
+// A machine beyond the room's places needs no place here: `Game.join` does not ask for one.
 
 import { must } from '../../core/sim/must';
 import { fanSlots, specList } from '../../features/board/sim';
@@ -12,10 +12,12 @@ import { CLIENT_PORTS } from '../../features/network/sim/ports';
 import { viewMessage } from '../host';
 import { Game } from './game';
 
-/** The parts of a PC, and what of the room is bought with the first one. */
+/** The parts of a machine (`spec` or `spec@slot`), and what of the room is bought with the first one. */
 interface Rig {
   level: number;
+  /** The tier of a PC's board, 0: the starter. A server has a chassis (its case tier) in its place. */
   board: number;
+  chassis?: number;
   parts: readonly string[];
   room: readonly string[];
 }
@@ -36,6 +38,27 @@ const top = (cpu: string): Rig => ({
 const TOP_THREADS = top('cpu5s');
 const TOP_WIDE = top('cpu5h');
 
+/** A server with so many processors of 8 cores and 16 threads: hot-swap parts, no cards. */
+const server = (cpus: number): Rig => ({
+  level: 14,
+  board: 0,
+  chassis: 5,
+  parts: [
+    ...Array.from({ length: cpus }, (_, s) => [`cpus3@socket-s${s}`, `heats1@heatsink-s${s}`]).flat(),
+    ...Array.from({ length: cpus }, (_, s) => [`ram5@dimm${4 * s}`, `ram5@dimm${4 * s + 1}`]).flat(),
+    'psus2',
+    'psus2',
+    'fan80s',
+    'fan80s',
+    'fan80s',
+    'fan80s',
+    'fan80s',
+    'nvme2',
+    'os4',
+  ],
+  room: [],
+});
+
 export const ROWS: readonly { name: string; rigs: readonly Rig[] }[] = [
   { name: 'level 1', rigs: [STARTER] },
   { name: 'level 7', rigs: [MIDDLE] },
@@ -43,6 +66,8 @@ export const ROWS: readonly { name: string; rigs: readonly Rig[] }[] = [
   { name: 'level 14 cpu5h', rigs: [TOP_WIDE] },
   { name: 'two at 14', rigs: [TOP_THREADS, TOP_WIDE] },
   { name: 'two + six at 14', rigs: Array.from({ length: 8 }, (_, i) => (i % 2 === 0 ? TOP_THREADS : TOP_WIDE)) },
+  { name: 'a server beside a PC', rigs: [TOP_THREADS, server(2)] },
+  { name: 'two PCs + six servers', rigs: [TOP_THREADS, TOP_WIDE, ...[1, 2, 1, 2, 1, 2].map((n) => server(n))] },
 ];
 
 /** The work a busy tray holds, one of each in turn. */
@@ -51,6 +76,22 @@ const WORK: Readonly<Record<number, readonly string[]>> = {
   7: ['cli', 'maths', 'scan', 'db'],
   14: ['hpc', 'scan', 'db', 'gpu', 'maths', 'npu', 'hpc', 'secure'],
 };
+
+/** With servers there are more clients, on the network most of all. */
+const SERVED: readonly string[] = [
+  'maths',
+  'scan',
+  'db',
+  'gpu',
+  'maths',
+  'web',
+  'scan',
+  'db',
+  'maths',
+  'secure',
+  'cli',
+  'web',
+];
 
 function put(g: Game, id: string, slot?: string): void {
   const bought = g.purchase(id);
@@ -64,6 +105,12 @@ function put(g: Game, id: string, slot?: string): void {
 function fit(g: Game, rig: Rig): void {
   if (g.powered) {
     g.powerButton();
+  }
+  if (rig.chassis !== undefined) {
+    for (const part of rig.parts) {
+      const [id, slot] = part.split('@');
+      put(g, must(id, 'a part'), slot);
+    }
   }
   if (rig.board > 0) {
     for (const d of g.board.devices.filter((x) => x.spec === 'ram0' || x.spec === 'fan92')) {
@@ -82,7 +129,7 @@ function fit(g: Game, rig: Rig): void {
   for (const c of g.missingCables()) {
     g.connectCable(c);
   }
-  if (rig.room.length > 0) {
+  if (rig.room.length > 0 || rig.chassis !== undefined) {
     g.connectCable('lan', g.board.devices.find((d) => d.spec.startsWith('nic'))?.id);
   }
   const on = g.powerButton();
@@ -91,7 +138,23 @@ function fit(g: Game, rig: Rig): void {
   }
 }
 
-/** A business with these machines, all on; each type of client goes to a machine of its own while there are enough. */
+/** Each type of client goes to a machine of its own while there are enough. With servers, a PC takes only what needs its cards or its secure module. */
+function sharePorts(first: Game): void {
+  const { machines } = first.biz,
+    servers = machines.filter((g) => g.kind === 'server'),
+    pcs = machines.filter((g) => g.kind === 'pc');
+  const n = { pc: 0, server: 0 };
+  for (const { id } of CLIENT_PORTS) {
+    const kind = servers.length === 0 || id === 'compute' || id === 'secure' ? 'pc' : 'server',
+      from = kind === 'pc' ? pcs : servers;
+    must(from[n[kind]++ % from.length], 'a machine').setPort(id);
+  }
+}
+
+const who = (id: number, chassis?: number): Parameters<typeof Game.join>[1] =>
+  chassis === undefined ? { id, kind: 'pc', name: `PC ${id}` } : { id, kind: 'server', name: `Server ${id}`, chassis };
+
+/** A business with these machines, all on. */
 export function benchFleet(rigs: readonly Rig[], seed = 5): Game {
   const [rig] = rigs;
   const { level, room } = must(rig, 'a rig');
@@ -102,12 +165,10 @@ export function benchFleet(rigs: readonly Rig[], seed = 5): Game {
     put(first, id);
   }
   for (const [i, r] of rigs.entries()) {
-    fit(i === 0 ? first : Game.join(first.biz, { id: i + 1, kind: 'pc', name: `PC ${i + 1}` }), r);
+    fit(i === 0 ? first : Game.join(first.biz, who(i + 1, r.chassis)), r);
   }
   if (room.length > 0) {
-    for (const [i, p] of CLIENT_PORTS.entries()) {
-      must(first.biz.machines[i % rigs.length], 'a machine').setPort(p.id);
-    }
+    sharePorts(first);
   }
   return first;
 }
@@ -124,7 +185,9 @@ export class Crowd {
   step(): void {
     const { first } = this;
     first.clientBase = 0; // the level stays
-    const work = must(WORK[first.level], 'the work of the level');
+    const work = first.biz.machines.some((g) => g.kind === 'server')
+      ? SERVED
+      : must(WORK[first.level], 'the work of the level');
     const lists = first.networkLinked ? [true, false] : [false];
     for (const net of lists) {
       const waiting = (net ? first.offersQ : first.tray).waiting().length;

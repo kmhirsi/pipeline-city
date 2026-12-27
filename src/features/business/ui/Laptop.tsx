@@ -10,6 +10,7 @@ import { Apps, TopBar } from './LaptopFrame';
 import { useLaptopKeys } from './laptopKeys';
 import { LaptopScreen } from './LaptopScreen';
 import * as laptop from './laptopState';
+import { ServersPage } from './servers/ServersPage';
 
 export function Laptop({ s }: { s: Snapshot }): JSX.Element | null {
   const open = laptopOpen.value && Boolean(s.business);
@@ -42,7 +43,7 @@ export function Laptop({ s }: { s: Snapshot }): JSX.Element | null {
         <div class="lap-screen">
           <TopBar s={s} b={b} app={app} />
           <Apps app={app} />
-          <LaptopScreen b={b} app={app} />
+          {app === 'servers' ? <ServersPage /> : <LaptopScreen b={b} app={app} />}
         </div>
       </div>
     </div>

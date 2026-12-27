@@ -2,13 +2,13 @@
 // (`shellbuild.ts`), which takes its place in one frame.
 import { effective } from '@/app/graphics';
 import { Room3D } from '@/features/room/render/three/room3d';
-import { eyeBlocks } from '@/features/room/render/three/roomplan';
 import { CASE, CASE_IN, setLayoutTier } from '../../layout/layout';
 import { atDetail, cheap, install } from './build';
 import type * as buildTypes from './build';
 import { dropRoom } from './oldroom';
 import { landed } from './partplay';
 import { atDesk, deskFocused, spotOf } from './pcs';
+import { blocksOf } from './racks';
 import type * as shellmoveTypes from './shellmove';
 import type { Core } from './world';
 
@@ -31,7 +31,7 @@ function toTiers({ held }: Core, at: At): void {
 function stand(c: Core, room: Room3D): void {
   const { held, stage } = c;
   held.room = room;
-  held.blocks = eyeBlocks(room.geo);
+  held.blocks = blocksOf(held, room);
   stage.probe.at(...room.probeAt);
   stage.shadows.reset();
   stage.scene.add(room.root);

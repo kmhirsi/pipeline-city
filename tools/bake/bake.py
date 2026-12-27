@@ -6,6 +6,10 @@ It reads the room that `bake.mjs` wrote (`scene.json`, `scene.bin`), bakes each 
 (the window's sky and city: all their light) into one float lightmap with Cycles (the receivers share one atlas),
 denoises it, and writes `<group>.f32` (RGB float32, rows from the bottom) back into the work dir.
 
+The room has two states (`BakeMesh.state`): without the server racks, and with both of them. Each group bakes in the
+first one (the meshes of both states, and those that go with a rack), then in the second one only what comes with the
+racks, with the racks in the way of the light. The two share the atlas: the game shows and hides meshes, no more.
+
 The light reaches the lightmaps in the game's units: the irradiance its shader adds (a lamp's: what its real-time
 light would give once it bounced; the sky's and the city's: for a radiance of 1 in their half of the sky; the sun's:
 for an irradiance of 1). A first bake of one lit plane measures what each kind of Blender light gives (`calibrate`).
@@ -24,7 +28,7 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, final
 
 import bpy
 import numpy as np
@@ -428,47 +432,104 @@ def preview(rec: Any, blockers: Any, img: Any, px: npt.NDArray[np.float32], path
         rec.data.materials[i] = mm
 
 
-def build_objects(lm: Any, t0: float) -> tuple[list[Any], Any]:
-    """Build the receivers (one object, lit by `lm`) and the blockers (another) from the scene blob."""
+@final
+class Pass:
+    """One state of the room: the receivers it bakes (one object, one image) and the meshes that only block."""
+
+    def __init__(self, name: str, lm: Any, receivers: Any, blockers: Any) -> None:
+        """Keep the pass's objects and its image."""
+        self.name = name
+        self.lm = lm
+        self.receivers = receivers
+        self.blockers = blockers
+
+    def show(self, *, on: bool) -> None:
+        """Show the pass's objects, or hide them."""
+        for o in (self.receivers, self.blockers):
+            o.hide_render = not on
+            o.hide_set(not on)
+
+
+def part_of(m: dict[str, Any], slot: int, *, lit: bool) -> dict[str, Any]:
+    """Read one mesh of the scene blob. `lit`: with its lightmap UVs and its charts."""
+    n = m["verts"]
+    part: dict[str, Any] = {
+        "pos": arr(m["pos"], 3 * n, "<f4"),
+        "nrm": arr(m["nrm"], 3 * n, "<f4"),
+        "mat": slot,
+        "idx": arr(m["index"], m["corners"], "<u4") if m["index"] >= 0 else np.arange(n, dtype=np.uint32),
+    }
+    if lit:
+        part["uv"], part["chart"] = arr(m["uv"], 2 * m["corners"], "<f4"), arr(m["chart"], m["corners"], "<u4")
+    return part
+
+
+def one_object(name: str, meshes: list[dict[str, Any]], image: Any) -> Any:
+    """Join `meshes` into one object; the surfaces of one look share a material. `image`: they bake into it."""
     keys: dict[tuple[object, ...], int] = {}
-    slots: dict[bool, list[Any]] = {True: [], False: []}
-    parts: dict[bool, list[dict[str, Any]]] = {True: [], False: []}
-    # the receivers in one object, the blockers in another; the surfaces of one look share a material
-    for m in CFG["meshes"]:
-        n, r = m["verts"], m["receiver"]
-        key = (r, *(round(c, 4) for c in m["colour"]), round(m["roughness"], 3), round(m["metalness"], 3))
+    slots: list[Any] = []
+    parts: list[dict[str, Any]] = []
+    for m in meshes:
+        key = (*(round(c, 4) for c in m["colour"]), round(m["roughness"], 3), round(m["metalness"], 3))
         if key not in keys:
-            keys[key] = len(slots[r])
-            slots[r].append(
-                material(
-                    f"{'r' if r else 'b'}{len(slots[r])}",
-                    m["colour"],
-                    m["roughness"],
-                    m["metalness"],
-                    lm if r else None,
-                )
+            keys[key] = len(slots)
+            slots.append(material(f"{name}{len(slots)}", m["colour"], m["roughness"], m["metalness"], image))
+        parts.append(part_of(m, keys[key], lit=image is not None))
+    return joined(name, parts, slots)
+
+
+def build_passes(width: int, height: int, t0: float) -> list[Pass]:
+    """Build the passes from the scene blob: the room without the racks, then with them (when it has any)."""
+    meshes = CFG["meshes"]
+    states = {k: [m for m in meshes if m.get("state") == k] for k in (None, "none", "racks")}
+    lit = {k: [m for m in v if m["receiver"]] for k, v in states.items()}
+    dark = {k: [m for m in v if not m["receiver"]] for k, v in states.items()}
+    first, second = float_image("lm", width, height), float_image("lm-racks", width, height)
+    passes = [
+        Pass(
+            "room",
+            first,
+            one_object("receivers", lit[None] + lit["none"], first),
+            one_object("blockers", dark[None] + dark["none"], None),
+        )
+    ]
+    if lit["racks"]:
+        passes.append(
+            Pass(
+                "racks",
+                second,
+                one_object("racks-receivers", lit["racks"], second),
+                one_object("racks-blockers", states[None] + dark["racks"], None),
             )
-        part: dict[str, Any] = {
-            "pos": arr(m["pos"], 3 * n, "<f4"),
-            "nrm": arr(m["nrm"], 3 * n, "<f4"),
-            "mat": keys[key],
-            "idx": arr(m["index"], m["corners"], "<u4") if m["index"] >= 0 else np.arange(n, dtype=np.uint32),
-        }
-        if r:
-            part["uv"], part["chart"] = arr(m["uv"], 2 * m["corners"], "<f4"), arr(m["chart"], m["corners"], "<u4")
-        parts[r].append(part)
-    receivers = [joined("receivers", parts[True], slots[True])]
-    blockers = joined("blockers", parts[False], slots[False])
-    n_mats = len(slots[True]) + len(slots[False])
-    n_recv = len(parts[True])
-    log(f"{len(CFG['meshes'])} meshes ({n_recv} receivers), {n_mats} materials, built in {time.time() - t0:.0f} s")
-    return receivers, blockers
+        )
+    n_recv = sum(len(v) for v in lit.values())
+    log(f"{len(meshes)} meshes ({n_recv} receivers), {len(passes)} passes, built in {time.time() - t0:.0f} s")
+    return passes
 
 
-def guides(receivers: list[Any], width: int, height: int) -> tuple[Any, Any]:
+def bake_passes(passes: list[Pass], covers: list[npt.NDArray[np.bool_]], what: set[str]) -> npt.NDArray[np.float32]:
+    """Bake each pass with its own meshes in the way of the light, and put the parts of the atlas together."""
+    out: npt.NDArray[np.float32] | None = None
+    for p, cover in zip(passes, covers, strict=True):
+        for q in passes:
+            q.show(on=q is p)
+        bake([p.receivers], what)
+        px = pixels(p.lm)
+        if out is None:
+            out = px
+        else:
+            out[cover] = px[cover]
+    if out is None:
+        msg = "no pass to bake"
+        raise RuntimeError(msg)
+    return out
+
+
+def guides(passes: list[Pass], width: int, height: int) -> tuple[Any, Any, list[npt.NDArray[np.bool_]]]:
     """Bake the denoiser's guides: each chart's colour (an emission bake) and the normals.
 
-    The guides go through one shared material for the moment. Return the albedo and the normal images.
+    The guides go through one shared material for the moment. Return the albedo and the normal images of the whole
+    atlas, and for each pass the texels that are its own.
     """
     aux = bpy.data.materials.new("aux")
     nt = tree(aux)
@@ -483,22 +544,33 @@ def guides(receivers: list[Any], width: int, height: int) -> tuple[Any, Any]:
     nt.links.new(at.outputs["Color"], em.inputs["Color"])
     nt.links.new(em.outputs[0], mo.inputs["Surface"])
     nt.nodes.active = tex
-    own = list(receivers[0].data.materials)
-    for i in range(len(own)):
-        receivers[0].data.materials[i] = aux
     scene.cycles.samples = 4
     albedo, normal = float_image("albedo", width, height), float_image("normal", width, height)
-    tex.image = albedo
-    bake(receivers, None, "EMIT")
-    tex.image = normal
-    bake(receivers, None, "NORMAL")
-    n = pixels(normal)
-    n[..., :3] = n[..., :3] * 2 - 1
-    normal.pixels.foreach_set(n.ravel())
-    for i, m in enumerate(own):
-        receivers[0].data.materials[i] = m
+    whole = {"EMIT": np.zeros((height, width, 4), np.float32), "NORMAL": np.zeros((height, width, 4), np.float32)}
+    covers: list[npt.NDArray[np.bool_]] = []
+    for p in passes:
+        for q in passes:
+            q.show(on=q is p)
+        slots = p.receivers.data.materials
+        own = list(slots)
+        for i in range(len(own)):
+            slots[i] = aux
+        cover = np.zeros((height, width), np.bool_)
+        for kind, img in (("EMIT", albedo), ("NORMAL", normal)):
+            tex.image = img
+            bake([p.receivers], None, kind)
+            px = pixels(img)
+            if kind == "EMIT":
+                cover = px[..., :3].sum(axis=2) > 0
+            whole[kind][cover] = px[cover]
+        covers.append(cover)
+        for i, m in enumerate(own):
+            slots[i] = m
+    whole["NORMAL"][..., :3] = whole["NORMAL"][..., :3] * 2 - 1
+    albedo.pixels.foreach_set(whole["EMIT"].ravel())
+    normal.pixels.foreach_set(whole["NORMAL"].ravel())
     scene.cycles.samples = CFG["samples"]
-    return albedo, normal
+    return albedo, normal, covers
 
 
 def make_lights(cal: dict[str, float]) -> dict[str, list[Any]]:
@@ -525,15 +597,16 @@ def show_group(lights: dict[str, list[Any]], gid: str) -> None:
             ob.hide_render = k != gid
 
 
-def group_passes(kind: str) -> set[str]:
-    """Return the light passes a group bakes.
+def group_passes(g: dict[str, Any]) -> set[str]:
+    """Return the light passes the group `g` bakes.
 
     The window (its sky and its city) has no live light on the still meshes: the game's `key` stands in for it only
     on what moves. So it is baked whole, direct and bounced. A lamp's and the sun's direct light is live, so only
     their bounce is baked. A `direct` group is a lamp group's direct light alone, for when the game's lamp cap takes
-    its lights out of the scene.
+    its lights out of the scene. A lamp that is never live (`whole`) is baked as the window is.
     """
-    if kind in ("sky", "city"):
+    kind = g["kind"]
+    if kind in ("sky", "city") or g.get("whole"):
         return {"DIRECT", "INDIRECT"}
     if kind == "direct":
         return {"DIRECT"}
@@ -549,9 +622,9 @@ def main() -> None:
     devices = cycles(CFG["samples"])
     log("devices", devices, "samples", CFG["samples"])
     width, height = CFG["width"], CFG["height"]
-    lm = float_image("lm", width, height)
-    receivers, blockers = build_objects(lm, t0)
-    albedo, normal = guides(receivers, width, height)
+    passes = build_passes(width, height, t0)
+    albedo, normal, covers = guides(passes, width, height)
+    atlas = float_image("atlas", width, height)
     dn, ins = denoiser(width, height)
     ins["albedo"].image, ins["normal"].image = albedo, normal
     lights = make_lights(cal)
@@ -561,14 +634,17 @@ def main() -> None:
         t1 = time.time()
         show_group(lights, g["id"])
         world(g["kind"], math.pi / cal["sky"])
-        bake(receivers, group_passes(g["kind"]))
-        raw = pixels(lm)
-        out = denoise(dn, ins, lm) if CFG["denoise"] else raw
+        raw = bake_passes(passes, covers, group_passes(g))
+        atlas.pixels.foreach_set(raw.ravel())
+        out = denoise(dn, ins, atlas) if CFG["denoise"] else raw
         out[..., :3].astype("<f4").tofile(str(Path(WORK) / f"{g['id']}.f32"))
         if PREVIEW:
             show = bpy.data.images.get("show") or float_image("show", width, height)
             show.pixels.foreach_set(out.ravel())
-            preview(receivers[0], blockers, show, out, str(Path(WORK) / f"preview-{g['id']}.png"))
+            for p in passes:
+                for q in passes:
+                    q.show(on=q is p)
+                preview(p.receivers, p.blockers, show, out, str(Path(WORK) / f"preview-{g['id']}-{p.name}.png"))
         log(f"{g['id']}: {time.time() - t1:.0f} s, mean {raw[..., :3].mean():.4g}, max {raw[..., :3].max():.4g}")
     log(f"done in {time.time() - t0:.0f} s")
 

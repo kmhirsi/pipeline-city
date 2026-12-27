@@ -74,6 +74,8 @@ export interface BakeMesh {
   name: string;
   hash: string;
   receiver: boolean;
+  /** It is there only with the server racks, or only without them (`bake.py` bakes the room in both states); none: always. */
+  state?: 'racks' | 'none';
   pos: string;
   nrm: string;
   index: string | null;
@@ -98,7 +100,8 @@ export interface BakeLight {
 }
 export interface BakeScene {
   meshes: BakeMesh[];
-  groups: { id: string; lights: BakeLight[] }[];
+  /** `whole`: the map holds the group's direct light too. */
+  groups: { id: string; lights: BakeLight[]; whole?: boolean }[];
   /** The sun's key frames that it comes in by the glass at (`SUN_HOURS`, the others are dark), and its direction (toward it). */
   suns: { hour: number; dir: [number, number, number] }[];
   sunHours: number[];

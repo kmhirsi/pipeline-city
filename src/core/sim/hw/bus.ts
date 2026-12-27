@@ -109,6 +109,11 @@ export class Bus {
     }
   }
 
+  /** The word of RAM at `addr` (aligned, in RAM), without the guard. */
+  peek32(addr: number): number {
+    return this.ramView.getUint32(addr, true);
+  }
+
   load8(addr: number): number {
     if (addr < this.ram.length) {
       return this.guardOn && this.guard && !this.allowed(addr, false) ? 0 : (this.ram[addr] ?? 0);

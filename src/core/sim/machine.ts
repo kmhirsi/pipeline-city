@@ -3,6 +3,7 @@ import { REG_SP } from '../../features/cpu/sim/isa/isa';
 import { must } from './must';
 import { IRQ, RAM_DEFAULT_SIZE, STATUS_BASE, STATUS_SIZE } from './memmap';
 import { coreLoad, CoreStepper, isPrimary } from './machineStep';
+import type { Driver } from './driver';
 import type { MemSystem } from '../../features/memory/sim/memsys';
 import { Bus } from './hw/bus';
 import * as hwClock from './hw/clock';
@@ -52,6 +53,8 @@ export class Machine {
   readonly status: hwDevice.RamDevice;
   /** The L2 and DRAM the cores share, if the machine was given one (the game gives a multicore CPU's before `attach`). */
   mem: MemSystem | null;
+  /** A machine with two processors: the memory system of the second, and its first hardware core (`mem` is then the first one's). */
+  second: { mem: MemSystem; from: number } | null = null;
   /** Core 0's register file. */
   readonly regs: Core['regs'];
   /** Interrupt controller, always on the bus at INTC_BASE (banked per core on a multicore machine). */
@@ -125,9 +128,11 @@ export class Machine {
   }
 
   private readonly perCore: { pick: (c: Core) => hwDevice.Device; dev: hwDevice.Device }[];
-  private readonly stepper: CoreStepper;
+  readonly stepper: CoreStepper;
   /** Counts the idle loop of a machine that is not in view. */
   readonly spin = new IdleSpin(this);
+  /** Drives the cores itself while the machine is out of view (features/cpu/sim/pace), or null. */
+  driver: Driver | null = null;
 
   /** The bus device for one per-core unit: the unit itself on a single core, else a banked device that answers for the core being served. */
   private deviceFor(pick: (c: Core) => hwDevice.Device): hwDevice.Device {
@@ -203,8 +208,9 @@ export class Machine {
 
   /** One CPU cycle of every core (see `CoreStepper.step`). */
   stepCpu(): void {
-    if (this.spin.runs()) {
-      this.stepper.step(this.cores, this.mem);
+    if (this.driver?.takes() !== true && this.spin.runs()) {
+      this.stepper.step(this.cores, this.mem, this.second?.mem);
+      this.driver?.passed();
     }
   }
 
@@ -232,6 +238,7 @@ export class Machine {
     }
     this.bus.stallCycles = 0;
     this.mem?.reset();
+    this.second?.mem.reset();
     this.install(this.coreAt(0), engine, program);
   }
 
@@ -280,7 +287,7 @@ export class Machine {
   private install(c: Core, engine: Engine, program: Uint32Array): void {
     c.engine = engine;
     if (this.mem && this.cores.length > 1) {
-      engine.useMemSystem?.(this.mem);
+      engine.useMemSystem?.(this.second && c.index >= this.second.from ? this.second.mem : this.mem);
     }
     engine.reset(this, program, c);
   }

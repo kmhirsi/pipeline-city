@@ -15,7 +15,7 @@ The synthesis (numpy/scipy oscillators, noise, filters and envelopes) was made f
 ## Recordings
 
 - Licence of each clip: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain dedication). Taken on 2026-12-27.
-- **How the licence was read:** from the licence field of the public dataset copy that each clip was taken from ([benjamin-paine/freesound-laion-640k](https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k)), not from the clip's own page: Freesound does not allow automated reading. **A person must open each page below and see "Creative Commons 0" before the repo goes public.** Not checked yet.
+- **How the licence was read:** from the licence field of the public dataset copy that each clip was taken from ([benjamin-paine/freesound-laion-640k](https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k)), not from the clip's own page: Freesound does not allow automated reading. The owner confirmed the licences of the clips below on 2026-12-27, before the first push. A new clip needs the same check: a person opens its page and sees "Creative Commons 0".
 - What was done to each clip: a short window cut out, made mono, its steady noise taken down, filtered, faded, some layered or played at another rate, set to its level token, and encoded as Ogg Vorbis. The exact seconds and options of each take: `sources/organic_cuts.py`; per file: `sources/manifest_organic.json` (`source`).
 
 | Clip (its page) | Title | Author | Used in |

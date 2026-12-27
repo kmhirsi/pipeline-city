@@ -18,7 +18,7 @@ export function onKey(e: Key): void {
     laptop.closeLaptop();
     return;
   }
-  const app = /^[1-3]$/u.test(e.key) ? laptop.APPS[Number(e.key) - 1] : undefined;
+  const app = /^[1-4]$/u.test(e.key) ? laptop.APPS[Number(e.key) - 1] : undefined;
   if (app) {
     e.preventDefault();
     e.stopPropagation();
@@ -39,7 +39,7 @@ function takeKeys(box: HTMLElement | null): () => void {
   };
 }
 
-/** Escape shuts the laptop, 1 to 3 switch its apps (while it is open the digits are its own, not the dock's). The focus goes in, and back out at the end. */
+/** Escape shuts the laptop, 1 to 4 switch its apps (while it is open the digits are its own, not the dock's). The focus goes in, and back out at the end. */
 export function useLaptopKeys(open: boolean): { current: HTMLDivElement | null } {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => (open ? takeKeys(box.current) : undefined), [open]);

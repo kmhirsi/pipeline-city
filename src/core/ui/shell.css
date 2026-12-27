@@ -3682,6 +3682,14 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   .lensbtn .k-kbd {
     display: none;
   }
+
+  .view-steps.five .k-kbd {
+    display: none;
+  }
+
+  .view-steps.five .view-step {
+    padding: 0 1.05rem 0 1.15rem;
+  }
 }
 
 @media (width <= 95em) {

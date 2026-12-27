@@ -28,7 +28,10 @@ const STORE_BYTES: Readonly<Record<number, number>> = { [OP_SW]: 4, [OP_FILL]: F
 
 /** The class the engines extend: execute, memory step, atomics and retire on top of the shared state and fetch. */
 export abstract class EngineBase extends EngineFetch {
-  protected retire(id: number, op: number): void {
+  /** The instruction `id` of the thread in use has ended; `pc` is where it was, or where the last one was when the engine does not know it any more. */
+  protected retire(id: number, op: number, pc = this.core.at): void {
+    this.core.at = pc;
+    this.core.retired++;
     if (op === OP_IRET) {
       this.core.intc.leave();
       this.events.record({ cycle: this.cycleNo, kind: Ev.Iret, a: this.core.intc.epc, b: 0, c: 0, d: 0 });

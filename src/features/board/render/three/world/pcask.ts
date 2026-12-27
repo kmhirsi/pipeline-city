@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the PCs that are not in view, with what builds and frees them */
 // The PC beside the one in focus follows the game (pcs.ts). The page has no parts of it: the sim is asked for its snapshot once (`readMachine`), and the
 // machine is built from that (`pcbuild.ts`).
 import { machinesView } from '@/app/machinesView';
@@ -10,6 +11,7 @@ import { dropComing, freePc, startPc } from './pcbuild';
 import { atTiers } from './pcs';
 import type * as pcsTypes from './pcs';
 import { DESK_PC } from './places';
+import { asideRev, serverInView, shownPc } from './serverview';
 import type { Core } from './world';
 
 type StillPc = pcsTypes.StillPc;
@@ -49,6 +51,9 @@ function ask(c: Core, id: number): void {
         startPc(c, data.machine, data.snapshot);
       } else if (data.type === 'machine' && c.held.other?.id === data.machine) {
         freshen(c, c.held.other, data.snapshot);
+      } else if (data.type === 'machine' && c.held.focus === data.machine && serverInView()) {
+        c.held.aside = data.snapshot;
+        asideRev.value++;
       }
     });
   }
@@ -78,6 +83,24 @@ function askAgain(c: Core): void {
   }
 }
 
+/** While a server is in view, the sim tells now and then what the PC in focus does. */
+function askFocus(c: Core): void {
+  const now = performance.now();
+  if (serverInView() && now - c.held.asideAt > AGAIN_MS) {
+    c.held.asideAt = now;
+    ask(c, c.held.focus);
+  }
+}
+
+/** A game shows a server first: the PC in focus has not come yet, and what stands goes on until it does. */
+export function pcAway(c: Core): boolean {
+  if (!c.held.machine || !serverInView() || shownPc(c.held).s) {
+    return false;
+  }
+  askFocus(c);
+  return true;
+}
+
 /** The PC beside the one in focus follows the game: one that is not there yet is asked for, one that is gone goes; the lines of the second one with it. */
 export function followBeside(c: Core): void {
   const { held } = c,
@@ -98,5 +121,6 @@ export function followBeside(c: Core): void {
     ask(c, id);
   }
   askAgain(c);
+  askFocus(c);
   linesFollow(held);
 }

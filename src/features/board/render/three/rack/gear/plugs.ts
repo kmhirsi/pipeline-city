@@ -2,12 +2,11 @@
 // plugs), its copies as instances.
 import { Group, InstancedMesh, Matrix4, Vector3 } from 'three';
 import { isMesh } from '@/core/render/three/nodes';
-import { rj45Plug } from '../../rj45plug3d';
-import { rj45Jack } from '../../plugspec3d';
 import { swissPlug, swissReal } from '../../swissplug3d';
 import type { PlugAt, PlugKind } from './lead';
 import { LEAD_R, c13Plug, c14Plug } from './mains';
 import { mm, settled } from './parts';
+import { straightPlug, upPlug } from './netplugs';
 import { opticPlug } from './sfp';
 
 /** A PC's plug: its frame's origin is where its cable leaves it, `l` off the mouth. */
@@ -20,10 +19,8 @@ function fromMouth({ body, l }: { body: Group; l: number }): Group {
 const MODELS: Readonly<Record<Exclude<PlugKind, 'none'>, (tone: number) => Group>> = {
   c13: (tone) => c13Plug(tone).body,
   c14: (tone) => c14Plug(tone).body,
-  rj45: (tone) => {
-    const fit = rj45Jack(mm(1), mm(2.75), tone);
-    return fromMouth(rj45Plug(fit));
-  },
+  rj45: (tone) => fromMouth(straightPlug(tone)),
+  rj45up: (tone) => upPlug(tone),
   optic: () => opticPlug().body,
   wall: (tone) => {
     const fit = swissReal(mm(LEAD_R), tone);

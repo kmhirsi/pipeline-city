@@ -8,6 +8,7 @@ import type { Snapshot } from '@/worker/protocol';
 import type { Theme } from '@/core/render/theme';
 import type { CpuPlan } from '../core/cpuplan';
 import * as coreplan from '../core/coreplan';
+import * as socketview from '../core/socketview';
 import * as dieview from './dieview';
 import * as uncore from './uncore';
 import * as lod from '@/core/render/lod/lod';
@@ -40,6 +41,15 @@ export class DieView {
   private z = 1;
   private zSeen = 1;
   private plan: CpuPlan | null = null;
+  /** Which processor of the machine this die is: 1 for the second one of a server. */
+  socket = 0;
+  /** The hardware cores of this processor, as the last snapshot had them. */
+  private own: socketview.CoresSnap | undefined;
+
+  /** Does it have a floorplan (a processor runs in its socket)? */
+  get planned(): boolean {
+    return this.plan !== null;
+  }
 
   /** `bare`: the 3D view's (three/chips3d.ts): the near layer's still art and the colour key are not drawn (the die's baked face has them). */
   constructor(private readonly bare = false) {
@@ -88,6 +98,10 @@ export class DieView {
 
   /** A core's access reached an outer unit of the die (the memory controller, the shared L2, PCIe, USB, the display): its block shows it. */
   touchUnit(unit: uncore.UncoreUnit, now: number, access: { write: boolean; addr?: number }): void {
+    // (an address whose sticks are the other socket's does not come to this memory controller: it goes over the link, which the engine logs)
+    if (unit === 'mc' && !socketview.isNear(this.own, this.socket, access.addr ?? 0)) {
+      return;
+    }
     this.shared.touchUnit(unit, now, access);
   }
 
@@ -110,6 +124,9 @@ export class DieView {
       view.still = !this.bare;
       view.scrubLead = false;
       view.onInterrupt = this.irq;
+      view.onLink = (drop, block, now) => {
+        this.shared.touchUnit('link', now, { write: drop, addr: block });
+      };
       view.setPlan(T, tile.plan, tile.motion);
       this.tilesAt.addChild(view.root);
       this.cores.push({ view, tile });
@@ -164,13 +181,15 @@ export class DieView {
 
   /** A new snapshot: each core tile's replay gets its hardware core's cycles (a single-core die gets `pipe`). */
   update(s: Snapshot | null, _simple: boolean, now: number): void {
-    this.shared.setUncore(uncore.uncoreInput(s), now);
+    const mine = { socket: this.socket, cores: Math.max(1, this.cores.length) },
+      cs = s?.cores && socketview.socketCores(s.cores, mine);
+    this.own = cs;
+    this.shared.setUncore(uncore.uncoreInput(s, this.socket, cs), now);
     if (this.cores.length === 0) {
       this.shared.update(s?.pipe ?? null);
       return;
     }
-    const cs = s?.cores;
-    const sel = cs ? (cs.live[cs.selected]?.hw ?? 0) : 0;
+    const sel = cs?.live.find((l) => l.core === cs.selected)?.hw ?? 0;
     for (const [k, c] of this.cores.entries()) {
       c.view.scrubLead = k === sel;
       c.view.update(cs?.tiles[k] ?? null);

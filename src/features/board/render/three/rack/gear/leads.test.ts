@@ -1,19 +1,21 @@
 // The leads of a rack as data (docs/render/rack.md "The gear"): their plugs stand in real mouths, none goes through another, the arm keeps its length. No WebGL.
 import { describe, expect, it } from 'vitest';
 import { must } from '@/core/render/must';
-import { rounded } from '@/core/render/three/geometry';
 import { PANEL_JACK_Y, jackX } from '../patchpanel';
 import { serverPorts } from '../ports';
+import { bent } from './bends';
 import { FULL_PLAN, HALF_PLAN, chassisOf, oneOf, seatOf, serversOf } from './layout';
 import type * as leadTypes from './lead';
 import { leadsOf } from './leads';
 import { portAt } from './switchface';
+import { BOUGHT } from './testbends';
 
 type P = [number, number, number];
 /** The racks, and how far behind the posts a lead may lie: the half rack stands 22 mm before the wall. */
 const PLANS = [
   ['half', HALF_PLAN, 22],
   ['full', FULL_PLAN, 90],
+  ['bought', BOUGHT, 22],
 ] as const;
 
 const far = (a: readonly number[], b: readonly number[]): number =>
@@ -21,10 +23,7 @@ const far = (a: readonly number[], b: readonly number[]): number =>
 
 /** Points of a lead each 2 mm or closer. */
 function walk(l: leadTypes.Lead, pose: leadTypes.LeadPose): P[] {
-  const way = rounded(
-    l.shape(pose).way.map(([x, y, z]): P => [x, y, z]),
-    l.bend,
-  );
+  const way = bent(l.shape(pose).way, l.bend);
   return way.slice(1).flatMap((b, i) => {
     const a = must(way[i], 'a point'),
       n = Math.max(1, Math.ceil(far(a, b) / 2));
@@ -93,7 +92,7 @@ describe.each(PLANS)('the leads of the %s rack', (_, plan, behind) => {
           expect(meets('c13', inRack(at), u)).toBe(true);
         }
         for (const at of [...lan, management]) {
-          expect(meets('rj45', inRack(at), u)).toBe(true);
+          expect(meets('rj45up', inRack(at), u)).toBe(true);
         }
       }
     }
