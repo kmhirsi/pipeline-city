@@ -102,7 +102,8 @@ const monitorMats = (): backTypes.MonitorMats => ({
   dark: mat(0x13_15_18, { roughness: 0.75 }),
   rubber: mat(0x05_06_08, { roughness: 0.92 }),
   steel: mat(0x95_9a_a3, { metalness: 0.8, roughness: 0.35 }),
-  trim: mat(0x95_9a_a3, { metalness: 0.9, roughness: 0.3 }),
+  // (matt enough that the sky light's one spot leaves no glint on the top edge for the bloom)
+  trim: mat(0x95_9a_a3, { metalness: 0.6, roughness: 0.62 }),
   alu: mat(0xb9_ba_bf, { metalness: 0.9, roughness: 0.4, map: brushed() }),
 });
 
