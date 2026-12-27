@@ -63,6 +63,8 @@ A server is a `Game` with the kind `server`: the same simulator, OS, jobs and ne
 | Management | a small computer of its own on the board (the management controller): it runs on standby power, reads the sensors, and switches the server on and off from the laptop             |
 | No         | USB heap, monitor, sound, liquid loop, helper module                                                                                                                              |
 
+The player opens a server and changes its parts by hand, as with a PC: [`render/rack.md`](render/rack.md) "The hands".
+
 Fans, supplies, drives and memory wear out, one part at a time, each with a sign long before (`STORAGE.md` "Parts that wear out"). About one part for each server in 2 hours at 1x. The server goes on, and the player changes the part.
 
 ## The ladder of server parts

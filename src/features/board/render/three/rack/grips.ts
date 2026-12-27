@@ -5,6 +5,7 @@ import { Box3, Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { tag } from '@/core/render/three/pick';
 import { DIMM_H } from '../../layout/layout';
+import { BUTTONS } from './front';
 import { ARM } from './gear/arm';
 import { HANGS } from './gear/rearleads';
 import { holdBox } from './hold';
@@ -77,7 +78,7 @@ export class ServerGrips {
     this.root.add(mesh);
   }
 
-  /** The server itself, the handles of its ears, its lid, the cable arm behind the deep one. */
+  /** The server itself, its two buttons, the handles of its ears, its lid, the cable arm behind the deep one. */
   private body(): void {
     const { d } = this.plan,
       half = SERVER.w / 2,
@@ -85,6 +86,12 @@ export class ServerGrips {
     this.add(null, { x, y: [1, SERVER.h - 3], z: [-d, 2] }, shut);
     this.add(null, { x, y: [-1, 1], z: [-d, 2] }, always);
     this.add('server.lid', { x, y: [SERVER.h - 3, SERVER.h + 1], z: [-d, -4] }, shut);
+    for (const [id, { x: at, y, r }] of [
+      ['server.power', BUTTONS.power],
+      ['server.light', BUTTONS.find],
+    ] as const) {
+      this.add(id, { x: round(at, r + 2.6), y: round(y, r + 3), z: [0, FRONT] }, always);
+    }
     for (const side of [-1, 1]) {
       const [a, b] = [side * (half - 2), side * (EARS.w / 2)];
       this.add('server.slide', { x: [Math.min(a, b), Math.max(a, b)], y: [1, SERVER.h], z: [0, HANDLE] }, always);

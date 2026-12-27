@@ -103,6 +103,8 @@ What the player does:
 | click a loose plug, or drag it to its supply      | it goes in. To pull one out: click it, then drag it off                                                                         |
 | drag a supply, or a drive                         | from the rear and from the front, with the server shut. The half rack rolls out for the rear, and its servers go in before that |
 
+The front's two buttons work too: the power button starts the server or switches it off (`server.power`), the other one asks the controller for the find light (`server.light`).
+
 While the server runs, the lid and the rails move, and the drives, the fans, the supplies and the cords are free. The air guide, the riser, the processors, the memory and the cards refuse, with the reason (`STEPS.live`, `liveRefusal` in `drag/device.ts`). When the server starts, the guide and the riser go back by themselves.
 
 The marks of the Status overlay stand on the parts of the server in view. A server that is not in view has one mark at its place in the rack (`ui/alerts/rackAlerts.ts`). A click on it goes to that server.

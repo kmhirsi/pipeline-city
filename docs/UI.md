@@ -250,6 +250,7 @@ A small badge at each part or socket that is at fault: amber when the machine ru
 
 - **What**: `machineAlerts(snapshot, shown)` gives the alerts, with the words, the level, the fix, the part and the place (`at`: a world id, or `seat.<cable>` for the socket of a cable, `render/three/seatbox.ts`). Add a rule there, never in a screen.
 - **Where** (`badgePlace.ts`): in the top right corner of a large part, over a small one. A part out of the free area has no mark. Marks that are near join to one with a count, in the colour of the worst.
+- **Servers in a rack** (`rackAlerts.ts`, `RackBadges.tsx`): a server that is not in view has one mark, on the server itself, with all of its warnings. It shows in the room and at a rack, not over an open server. A click goes to that server.
 - **Levels**: the room view has the count on the tag only. From the case view to the chip each part in view has its mark, so close to one part there are only its own and its neighbours'.
 - **Words**: the pointer or the keyboard on a mark shows the sentence and the fix; a tap does the same on a touch screen. A click opens the card of the part, of the empty socket or of the loose plug. In Build my PC it picks the part, or opens the shelf at the missing kind.
 - **When not**: under the Power, Airflow and Network overlays, while the hand carries a part or a plug, and over a message or a tutorial target. While the tutorial builds the PC (`gameAlerts.ts`), a part or a cable that is not in yet has no mark, and the list names the next one only.

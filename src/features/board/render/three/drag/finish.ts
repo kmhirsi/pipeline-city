@@ -2,6 +2,7 @@
 import { plugKeyAt } from '@/app/commands';
 import { connectCable, ejectKey, install, plugKey, snapshot, uninstall, uninstallOs } from '@/app/store';
 import { bayOf } from '@/features/board/sim/cableList';
+import { placeName } from '@/features/board/sim/serverWear';
 import { filled } from './device';
 import { onInventory } from './move';
 import { slotOf, target, within } from './targets';
@@ -76,6 +77,10 @@ function misfit(c: Part, id: string | null): string | null {
   }
   if (filled(slot) && /^[a-z]+\d+$/u.test(slot)) {
     return `${c.name} does not fit the ${slot.replace(/\d+$/u, '')} socket.`;
+  }
+  // (a server's places have a dash in their ids)
+  if (filled(slot) && /^[a-z]+-[a-z]+\d+$/u.test(slot)) {
+    return `${c.name} does not fit ${placeName(slot)}.`;
   }
   return null;
 }

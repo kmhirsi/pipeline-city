@@ -1,12 +1,13 @@
 // The end of a key's drag on the port of the PC that is not in focus: the key goes to that PC, or the label says why not.
 import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
-import { plugKeyAt } from '@/app/commands';
+import { connectCable, plugKeyAt } from '@/app/commands';
 import { finishHeld } from './finish';
 import type { DragEnv, Release } from './types';
 
 vi.mock<Record<string, unknown>>(import('@/app/commands'), async (real) => ({
   ...(await real()),
   plugKeyAt: vi.fn<() => void>(),
+  connectCable: vi.fn<() => void>(),
 }));
 
 const isEnv = (x: unknown): x is DragEnv => typeof x === 'object' && x !== null && 'keys' in x;
@@ -58,5 +59,34 @@ describe('a key let go on the other PC', () => {
     const { env } = scene({ machine: 2, why: null });
     finishHeld(env, HELD, at(true));
     expect(plugKeyAt).not.toHaveBeenCalled();
+  });
+});
+
+/** The scene with this place of a server under the pointer. */
+function over(id: string | null) {
+  const { env, toast } = scene(null);
+  return { env: { ...env, idAt: () => id, inMachine: (x: string, cable: string) => cable.endsWith(x) }, toast };
+}
+
+describe('a power cord of a server let go', () => {
+  const cord = { cable: 'cord:psu-bay1', name: 'Power cord 2', live: false, over: null };
+  beforeEach(() => {
+    vi.mocked(connectCable).mockClear();
+  });
+
+  it('goes in on its own supply', () => {
+    const { env, toast } = over('psu-bay1');
+    finishHeld(env, { ...cord, pulled: false }, at());
+    expect(connectCable).toHaveBeenCalledWith('cord:psu-bay1');
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('says where it goes when it is let go beside it, but not when it was only pulled out', () => {
+    const { env, toast } = over('psu-bay0');
+    finishHeld(env, { ...cord, pulled: true }, at());
+    expect(toast).not.toHaveBeenCalled();
+    finishHeld(env, { ...cord, pulled: false }, at());
+    expect(connectCable).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith('Drop the plug on its power supply.', 10, 10);
   });
 });

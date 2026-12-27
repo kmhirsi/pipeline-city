@@ -4,7 +4,8 @@
 import { selected } from '@/app/hover';
 import { dragging } from '@/app/interaction';
 import { inView, machinesView } from '@/app/machinesView';
-import { connectCable, snapshot } from '@/app/store';
+import { connectCable, powerButton, remote } from '@/app/commands';
+import { snapshot } from '@/app/store';
 import { fitted } from './press';
 import type * as rackhandsTypes from './rackhands';
 import { serverAt } from './rackids';
@@ -81,6 +82,10 @@ export function clickServer(s: Scope, id: string, say: Say): boolean {
   selected.value = null;
   if (loose) {
     connectCable(what);
+  } else if (what === 'power') {
+    powerButton();
+  } else if (what === 'light') {
+    remote('light', inView.peek());
   } else if (isStep(what)) {
     if (hands.isOpen(what)) {
       hands.shut(what);

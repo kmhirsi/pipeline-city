@@ -16,6 +16,11 @@ const GEAR: Readonly<Record<SnapGear['kind'], { title: string; plain: string }>>
 };
 /** What a click opens on the server in view (`server.lid`; docs/render/rack.md "The hands"). */
 const OPENS: Readonly<Partial<Record<string, { title: string; plain: string }>>> = {
+  power: { title: 'Power button', plain: 'Click to start the server, or to switch it off' },
+  light: {
+    title: 'Find light',
+    plain: 'Click to switch it on or off: it shows which server you mean, at the front and the rear',
+  },
   slide: { title: 'Handles', plain: 'Click to pull the server out on its rails, or to shut it and push it back (O)' },
   lid: { title: 'Lid', plain: 'Click to slide the server out and take the lid off (O). The server can stay on' },
   guide: { title: 'Air guide', plain: 'Click to lift it off the processors and the memory' },
