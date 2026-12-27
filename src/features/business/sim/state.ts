@@ -1,24 +1,28 @@
 // The state of the business side: plain data (it goes into the save as it is) and how it starts.
 
 import { Prng } from '@/core/sim/prng';
-import { eachType } from './clientTypes';
+import { eachType, TYPE_IDS } from './clientTypes';
 import { REP } from './config';
 import type { BusinessState, RivalState, Row, TypeState } from './types';
 
+/** A zero for each type of client, by its place in `TYPE_IDS`. */
+const none = (): number[] => TYPE_IDS.map(() => 0);
+
 export const newRow = (): Row => ({
-  income: [0, 0, 0, 0, 0],
+  income: none(),
   power: 0,
   net: 0,
   ads: 0,
   parts: 0,
   busy: 0,
-  done: [0, 0, 0, 0, 0],
-  lost: [0, 0, 0, 0, 0],
-  failed: [0, 0, 0, 0, 0],
+  done: none(),
+  lost: none(),
+  failed: none(),
 });
 
 const newType = (): TypeState => ({
   rep: REP.start,
+  focus: 1,
   price: 'normal',
   pricePull: 1,
   boost: 0,

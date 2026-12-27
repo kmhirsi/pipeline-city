@@ -115,7 +115,7 @@ clients   = min(routerClients, ispClients)
 
 All machines share one line (`sim/line.ts`). The client slots (`clients`) count the transfers of every machine. Each moving transfer gets the same part of the line's Mbit, whichever machine it runs on; what a slow port or drive cannot take goes to the others (`lineShare`). A different machine goes first in each tick (`inTurn`), so none is always last at a free slot.
 
-The router sends clients by port (`sim/ports.ts`): `everyday` 22, `data` 5432, `web` 443, `secure` 8443, `compute` 9000. Each type goes to one machine, by default the first (`setPort`, `Business.serverFor`). An offer waits for its machine even if another one is free. The USB keys retire when the first machine gets a link.
+The router sends clients by port (`sim/ports.ts`): `everyday` 22, `data` 5432, `web` 443, `secure` 8443, `compute` 9000, `maths` 7070. Each type goes to one machine, by default the first (`setPort`, `Business.serverFor`). An offer waits for its machine even if another one is free. The USB keys retire when the first machine gets a link.
 
 ### Power, heat and unlock summary
 

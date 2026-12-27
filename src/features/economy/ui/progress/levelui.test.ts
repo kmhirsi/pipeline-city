@@ -105,12 +105,11 @@ describe('milestone list', () => {
     expect(must(rows[2]).newJobs).toStrictEqual([]); // plain work until the network opens
     // the classes come first, then the kinds of job that arrive after their class did (docs/JOBS.md "The catalogue")
     expect(must(rows[4]).newJobs.map((j) => j.id)).toStrictEqual([
+      'maths',
       'scan',
       'db',
       'gcd',
       'popcount',
-      'loan',
-      'wave',
       'dns',
       'form',
     ]);

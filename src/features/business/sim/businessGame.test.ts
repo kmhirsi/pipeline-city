@@ -3,7 +3,9 @@ import { must } from '@/core/sim/must';
 import { Game } from '@/worker/game/game';
 import { BOUNDS, INTERNET_FEE, MINUTE, PRICES } from './config';
 import { NEUTRAL } from './market';
+import type { TypeSnap } from './snapTypes';
 import { shop } from './testkit';
+import type { ClientType } from './types';
 
 const ticks = (g: Game, n: number): Game => {
   for (let i = 0; i < n; i++) {
@@ -31,6 +33,13 @@ function draws(campaign: boolean): number {
   }
   return ticks(g, 600).machine.prng.getState();
 }
+
+/** What the laptop shows of a type of client. */
+const shown = (g: Game, id: ClientType): TypeSnap =>
+  must(
+    g.businessSnap()?.market?.types.find((t) => t.id === id),
+    'type',
+  );
 
 /** What an internet plan costs a minute. */
 const fee = (tier: number): number => must(INTERNET_FEE[tier], 'fee');
@@ -62,10 +71,10 @@ describe('the business in a game', () => {
     ticks(g, 2 * MINUTE);
     expect(second.trade).toBe(g.trade);
     expect(must(g.trade.s.rows[0], 'row').busy).toBeLessThanOrEqual(0.5);
-    expect(g.businessSnap()?.market?.types[1]?.can).toBe(1); // Data runs on the PC, and not in a bare case
+    expect(shown(g, 'data').can).toBe(1); // Data runs on the PC, and not in a bare case
     g.biz.room.ports = { data: second.id };
     g.trade.view = null;
-    expect(g.businessSnap()?.market?.types[1]?.can).toBe(0);
+    expect(shown(g, 'data').can).toBe(0);
   });
 
   it('a job that crashes is lost: no income, less reputation in its type, and the accounts count it', () => {
@@ -79,7 +88,7 @@ describe('the business in a game', () => {
     expect(types.data.jobPay).toBe(jobPay);
     ticks(g, MINUTE);
     expect(g.snapshot().business?.accounts.failed).toBeGreaterThan(0);
-    expect(g.snapshot().business?.market?.types[1]?.failed).toBeGreaterThan(0);
+    expect(shown(g, 'data').failed).toBeGreaterThan(0);
   });
 
   it('the sandbox has every screen open from the start, and its money stands still', () => {

@@ -389,7 +389,8 @@ describe('the arrival mix', () => {
     expect(shares(jobMix({ level: 4, reputation: 1, levelTicks: {}, tick: 0 }))['scan']).toBeUndefined();
     const s5 = shares(jobMix({ level: 5, reputation: 1, levelTicks: { 5: 1e9 }, tick: 1e9 + 10_000 })); // fully ramped
     expect(s5['scan']).toBeCloseTo(0.25, 2);
-    expect(s5['cli']).toBeCloseTo(0.4, 2);
+    expect(s5['cli']).toBeCloseTo(0.32, 2);
+    expect(s5['maths']).toBeCloseTo(0.08, 2);
     // Scan ramps in over 300 ticks from its level; the moment the level is reached there is no scan at all.
     expect(shareOf(jobMix({ level: 5, reputation: 1, levelTicks: { 5: 0 }, tick: 0 }), 'scan')).toBe(0);
     expect(shares(jobMix({ level: 5, reputation: 1, levelTicks: { 5: 0 }, tick: 150 }))['scan']).toBeLessThan(0.2);

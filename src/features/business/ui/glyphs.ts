@@ -21,6 +21,7 @@ export const isOwn = (name: GlyphName): name is OwnIcon => name in OWN_ICONS;
 
 export const TYPE_ICON: Readonly<Record<ClientType, GlyphName>> = {
   everyday: 'program',
+  maths: 'wave',
   data: 'data',
   web: 'globe',
   secure: 'lock',

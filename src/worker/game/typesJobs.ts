@@ -55,7 +55,7 @@ export interface KeySnap {
   result: string;
   /** With an OS: tray (not ingested), ingesting, queued/running/result (ingested: in the OS queue), flashing, done. */
   stage: KeyStage;
-  /** Job class id: cli, scan, db, web, secure, gpu, npu, hpc. */
+  /** Job class id: cli, maths, scan,db, web, secure, gpu, npu, hpc. */
   cls: string;
   /** Short chips of what the job needs (`["OS", "SSD"]`), empty for a plain job. */
   needs: string[];

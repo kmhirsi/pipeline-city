@@ -63,7 +63,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 40,
     patienceMul: 2,
     payMul: 1.52,
-    mix: { cli: 40, scan: 25, db: 20, web: 15 },
+    mix: { cli: 32, maths: 8, scan: 25, db: 20, web: 15 },
     unlocks: ['cpu2', 'ram2', 'rsink1', 'cache1', 'fpu1'],
   },
   {
@@ -72,7 +72,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 110,
     patienceMul: 1.7,
     payMul: 1.69,
-    mix: { cli: 37, scan: 23, db: 22, web: 18 },
+    mix: { cli: 27, maths: 10, scan: 23, db: 22, web: 18 },
     unlocks: ['cooler2', 'rad1', 'isp2', 'case2', 'board2', 'psu2'],
   },
   {
@@ -81,7 +81,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 155,
     patienceMul: 1.45,
     payMul: 1.87,
-    mix: { cli: 33, scan: 22, db: 24, web: 21 },
+    mix: { cli: 23, maths: 10, scan: 22, db: 24, web: 21 },
     unlocks: ['nvme2', 'vsink2', 'rsink2', 'fan40', 'rad2', 'fan92x', 'fan120x', 'router2', 'nic1'],
   },
   {
@@ -90,7 +90,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 215,
     patienceMul: 1.25,
     payMul: 2.08,
-    mix: { cli: 28, scan: 22, db: 25, web: 25 },
+    mix: { cli: 20, maths: 8, scan: 22, db: 25, web: 25 },
     unlocks: ['cpu3', 'os2'],
   },
   {
@@ -99,7 +99,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 285,
     patienceMul: 1.05,
     payMul: 2.3,
-    mix: { cli: 25, scan: 18, db: 20, web: 22, secure: 15 },
+    mix: { cli: 17, maths: 8, scan: 18, db: 20, web: 22, secure: 15 },
     unlocks: ['tpm1', 'ram3', 'case3', 'fan140', 'fan140x', 'board3', 'isp3', 'cpu2f', 'cpu2m', 'cpu2d'],
   },
   {
@@ -108,7 +108,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 355,
     patienceMul: 0.9,
     payMul: 2.56,
-    mix: { cli: 22, scan: 17, db: 17, web: 20, secure: 12, gpu: 12 },
+    mix: { cli: 15, maths: 7, scan: 17, db: 17, web: 20, secure: 12, gpu: 12 },
     unlocks: ['gpu1', 'psu3'],
   },
   {
@@ -117,7 +117,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 425,
     patienceMul: 0.9,
     payMul: 2.84,
-    mix: { cli: 20, scan: 14, db: 16, web: 22, secure: 14, gpu: 14 },
+    mix: { cli: 14, maths: 6, scan: 14, db: 16, web: 22, secure: 14, gpu: 14 },
     unlocks: ['cpu4', 'rad3', 'router3', 'nic2', 'cpu3f', 'cpu3m', 'ram4', 'cpu3t'],
   },
   {
@@ -126,7 +126,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 500,
     patienceMul: 0.9,
     payMul: 3.15,
-    mix: { cli: 18, scan: 13, db: 14, web: 21, secure: 12, gpu: 12, npu: 10 },
+    mix: { cli: 13, maths: 5, scan: 13, db: 14, web: 21, secure: 12, gpu: 12, npu: 10 },
     unlocks: ['npu1'],
   },
   {
@@ -135,7 +135,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 575,
     patienceMul: 0.9,
     payMul: 3.5,
-    mix: { cli: 16, scan: 11, db: 14, web: 21, secure: 12, gpu: 13, npu: 13 },
+    mix: { cli: 11, maths: 5, scan: 11, db: 14, web: 21, secure: 12, gpu: 13, npu: 13 },
     unlocks: ['tpm2', 'os3', 'cpu4f', 'cpu4m', 'ram5'],
   },
   {
@@ -144,7 +144,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 650,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 14, scan: 9, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 8 },
+    mix: { cli: 10, maths: 4, scan: 9, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 8 },
     unlocks: ['cpu5s', 'cpu5h', 'gpu2', 'isp4', 'os4'],
   },
   {
@@ -153,7 +153,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 730,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 12, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
+    mix: { cli: 8, maths: 4, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
     unlocks: ['psu4', 'board4', 'cpu4w'],
   },
   {
@@ -162,7 +162,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 820,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 10, scan: 7, db: 11, web: 19, secure: 11, gpu: 14, npu: 14, hpc: 14 },
+    mix: { cli: 7, maths: 3, scan: 7, db: 11, web: 19, secure: 11, gpu: 14, npu: 14, hpc: 14 },
     unlocks: ['gpu3', 'npu2', 'raid2'],
   },
   {
@@ -171,7 +171,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 910,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 9, scan: 6, db: 10, web: 18, secure: 11, gpu: 14, npu: 15, hpc: 17 },
+    mix: { cli: 6, maths: 3, scan: 6, db: 10, web: 18, secure: 11, gpu: 14, npu: 15, hpc: 17 },
     unlocks: ['nic3', 'router4'],
   },
   {
@@ -180,7 +180,7 @@ export const LEVELS: readonly LevelDef[] = [
     threshold: 1000,
     patienceMul: 0.9,
     payMul: 3.88,
-    mix: { cli: 8, scan: 5, db: 9, web: 17, secure: 11, gpu: 14, npu: 16, hpc: 20 },
+    mix: { cli: 6, maths: 2, scan: 5, db: 9, web: 17, secure: 11, gpu: 14, npu: 16, hpc: 20 },
     unlocks: ['isp5'],
   },
 ];

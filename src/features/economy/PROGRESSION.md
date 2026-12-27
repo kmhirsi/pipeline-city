@@ -186,6 +186,7 @@ A **job class** groups templates and carries `needs`. The four existing classes 
 | Class (template)            | State                                     | Needs to run                                                                                    | First level | Notes                                                                                                                   |
 | --------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `cli` (log, calc, checksum) | built                                     | nothing                                                                                         | 1           | the bulk early                                                                                                          |
+| `maths` (loan, wave, orbit) | built                                     | nothing (a maths coprocessor halves its time)                                                   | 5           | ramp over 300 ticks                                                                                                     |
 | `scan`                      | built                                     | nothing (RAM speeds it)                                                                         | 5           | ramp over 300 ticks as today                                                                                            |
 | `db`                        | planned                                   | an OS and a drive of tier SATA SSD or better                                                    | 5           | many block reads; slow on HDD is not allowed, so it needs `ssd1`+                                                       |
 | `web`                       | built: eight kinds (`web.page` and so on) | a plan bought and a live link (any OS with the net stack); a kind may ask for a faster plan     | 4           | small request, big response; upload-bound. No share until a plan is bought, none during the USB fallback (`NETWORK.md`) |
@@ -200,26 +201,28 @@ Needs are one of: `{kind: "os", min}`, `{kind: "storage", minTier}`, `{kind: "ne
 
 Shares per level; a class's share ramps linearly from 0 to its value over **600 ticks** after the level that introduces it is reached (as `rampTicks` 300 does for scan today), so a new class starts as a trickle. Rows sum to 100.
 
-| Lvl | cli | scan | db  | web | secure | gpu | npu | hpc |
-| --- | --- | ---- | --- | --- | ------ | --- | --- | --- |
-| 1   | 100 |      |     |     |        |     |     |     |
-| 2   | 100 |      |     |     |        |     |     |     |
-| 3   | 100 |      |     |     |        |     |     |     |
-| 4   | 85  |      |     | 15  |        |     |     |     |
-| 5   | 40  | 25   | 20  | 15  |        |     |     |     |
-| 6   | 37  | 23   | 22  | 18  |        |     |     |     |
-| 7   | 33  | 22   | 24  | 21  |        |     |     |     |
-| 8   | 28  | 22   | 25  | 25  |        |     |     |     |
-| 9   | 25  | 18   | 20  | 22  | 15     |     |     |     |
-| 10  | 22  | 17   | 17  | 20  | 12     | 12  |     |     |
-| 11  | 20  | 14   | 16  | 22  | 14     | 14  |     |     |
-| 12  | 18  | 13   | 14  | 21  | 12     | 12  | 10  |     |
-| 13  | 16  | 11   | 14  | 21  | 12     | 13  | 13  |     |
-| 14  | 14  | 9    | 12  | 19  | 11     | 13  | 14  | 8   |
-| 15  | 12  | 8    | 12  | 19  | 11     | 13  | 14  | 11  |
-| 16  | 10  | 7    | 11  | 19  | 11     | 14  | 14  | 14  |
-| 17  | 9   | 6    | 10  | 18  | 11     | 14  | 15  | 17  |
-| 18  | 8   | 5    | 9   | 17  | 11     | 14  | 16  | 20  |
+| Lvl | cli | maths | scan | db  | web | secure | gpu | npu | hpc |
+| --- | --- | ----- | ---- | --- | --- | ------ | --- | --- | --- |
+| 1   | 100 |       |      |     |     |        |     |     |     |
+| 2   | 100 |       |      |     |     |        |     |     |     |
+| 3   | 100 |       |      |     |     |        |     |     |     |
+| 4   | 85  |       |      |     | 15  |        |     |     |     |
+| 5   | 32  | 8     | 25   | 20  | 15  |        |     |     |     |
+| 6   | 27  | 10    | 23   | 22  | 18  |        |     |     |     |
+| 7   | 23  | 10    | 22   | 24  | 21  |        |     |     |     |
+| 8   | 20  | 8     | 22   | 25  | 25  |        |     |     |     |
+| 9   | 17  | 8     | 18   | 20  | 22  | 15     |     |     |     |
+| 10  | 15  | 7     | 17   | 17  | 20  | 12     | 12  |     |     |
+| 11  | 14  | 6     | 14   | 16  | 22  | 14     | 14  |     |     |
+| 12  | 13  | 5     | 13   | 14  | 21  | 12     | 12  | 10  |     |
+| 13  | 11  | 5     | 11   | 14  | 21  | 12     | 13  | 13  |     |
+| 14  | 10  | 4     | 9    | 12  | 19  | 11     | 13  | 14  | 8   |
+| 15  | 8   | 4     | 8    | 12  | 19  | 11     | 13  | 14  | 11  |
+| 16  | 7   | 3     | 7    | 11  | 19  | 11     | 14  | 14  | 14  |
+| 17  | 6   | 3     | 6    | 10  | 18  | 11     | 14  | 15  | 17  |
+| 18  | 6   | 2     | 5    | 9   | 17  | 11     | 14  | 16  | 20  |
+
+`maths` (2026-12-27) was a part of `cli`: the two together are what `cli` was, and the maths jobs keep about the part of it that they had. It is a class so that it can be a type of client (`src/features/business/BUSINESS.md`).
 
 **Plain work first (2026-10-24, owner):** levels 1 to 4 send only `cli` jobs (log, calc, checksum), because scans take far longer and swamp the first hours. Scans and `db` arrive from level 5, once the network has opened; a later lesson is meant to explain the different workloads and how to handle them (not built yet).
 
@@ -318,7 +321,7 @@ export type Need =
   | { kind: 'cores'; min: number };
 
 export interface JobClassDef {
-  id: 'cli' | 'scan' | 'db' | 'web' | 'secure' | 'gpu' | 'npu' | 'hpc';
+  id: 'cli' | 'maths' | 'scan' | 'db' | 'web' | 'secure' | 'gpu' | 'npu' | 'hpc';
   templates: string[]; // generator templates ("cli" picks log/calc/checksum by seed)
   scale?: number;
   payMul?: number;

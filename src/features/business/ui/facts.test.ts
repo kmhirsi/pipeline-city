@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccountsSnap, CampaignSnap, Forecast, MarketSnap, TypeSnap } from '../sim/snapTypes';
-import { accountsFact, factFor, marketFact, marketingFact, needs, typeState, verdict } from './facts';
+import { accountsFact, factFor, marketFact, marketingFact, needs, premiumFact, typeState, verdict } from './facts';
 
 const type = (over: Partial<TypeSnap> = {}): TypeSnap => ({
   id: 'data',
@@ -20,7 +20,9 @@ const type = (over: Partial<TypeSnap> = {}): TypeSnap => ({
   lost: 0,
   failed: 0,
   atPrice: [1.3, 1, 0.8],
+  standing: { known: 0, good: 1, part: 0.12, soon: 0.12, partAll: 0.34, repAll: 62 },
   adds: [0.2, 0.4, 0.6, 0.8],
+  takes: [0, 0, 0, 0],
   rivals: [],
   ...over,
 });
@@ -60,6 +62,7 @@ const cast = (over: Partial<Forecast>): Forecast => ({
   budget: 10,
   adds: 0.4,
   served: 0.4,
+  takes: 0,
   room: 1,
   cost: 400,
   income: 900,
@@ -119,7 +122,32 @@ describe('the line at the top of a screen', () => {
   });
 });
 
+const told = (over: Partial<TypeSnap['standing']>): string =>
+  premiumFact(type({ standing: { ...type().standing, ...over } })).text;
+
+describe('the line under the price', () => {
+  it('says whether a premium holds, and the one number that decides it', () => {
+    expect(told({})).toBe('Premium will not hold: Data is 12% of your requests. Clients know a shop for it from 34%.');
+    expect(told({ known: 0.5 })).toContain('Premium holds in part: Data is 12%');
+    expect(told({ known: 1, good: 0.1 })).toBe(
+      'Premium will not hold: your reputation with these clients is 50 of 100. They ask for 62.',
+    );
+    expect(told({ known: 1, part: 0.4 })).toBe(
+      'Premium holds: Data is 40% of your requests, and these clients know you for it.',
+    );
+    expect(told({ known: 1, soon: 0.4 })).toBe(
+      'Premium will hold: with your campaign, Data goes from 12% to 40% of your requests.',
+    );
+  });
+});
+
 describe('the verdict on a campaign', () => {
+  it('says how much other work goes elsewhere', () => {
+    expect(verdict(type(), cast({ takes: 0.3 })).text).toBe(
+      'Your PC has time for 1.0 more a minute. 0.30 requests a minute of other work go elsewhere.',
+    );
+  });
+
   it('work the PC cannot do is a clear warning, with what is missing and what it costs', () => {
     const v = verdict(type({ can: 0, missing: ['a TPM', 'ECC memory'] }), cast({ verdict: 'cannot' }));
     expect(v).toStrictEqual({

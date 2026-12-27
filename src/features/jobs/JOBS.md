@@ -2,7 +2,7 @@
 
 ## The catalogue
 
-A **job** is a generated program (src/features/jobs/GEN.md) plus a **class** (`JOB_CLASSES` in `src/features/economy/sim/levels.ts`: cli, scan, db, web, secure, gpu, npu, hpc) that says how many clients send it and what it needs by default. Inside a class there are **kinds of job**, the almanac's rows (`JOB_DEX` in `src/features/jobs/sim/dex/catalog.ts`, one `entries.<group>.ts` file per group; `jobdex.ts` re-exports them). Each kind has its own generator template (the key keeps it, and it names the kind), its own **level** and, when it differs from the class, its own **needs**. The almanac groups them (`DEX_GROUPS`).
+A **job** is a generated program (src/features/jobs/GEN.md) plus a **class** (`JOB_CLASSES` in `src/features/economy/sim/levels.ts`: cli, maths, scan, db, web, secure, gpu, npu, hpc) that says how many clients send it and what it needs by default. Inside a class there are **kinds of job**, the almanac's rows (`JOB_DEX` in `src/features/jobs/sim/dex/catalog.ts`, one `entries.<group>.ts` file per group; `jobdex.ts` re-exports them). Each kind has its own generator template (the key keeps it, and it names the kind), its own **level** and, when it differs from the class, its own **needs**. The almanac groups them (`DEX_GROUPS`).
 
 **How a kind arrives.** A class is picked from the level's mix, as before. Then `pickTask` chooses among the kinds of that class whose level the player has reached, by the key's seed (weights equal; no extra random draw, so the stream does not depend on it). While only the `legacy` kinds (the ones the class sent before it had several) have arrived, the class sends its own template as it always did, so the first levels play as they used to: levels 1 to 3 are the tutorial and send only the log, calculation and checksum. Everything else arrives one kind at a time from level 4.
 
@@ -47,7 +47,7 @@ Each walks memory in a different pattern, so a different part of the memory syst
 
 ### Calculation (3 kinds)
 
-Sums on numbers with a fraction. The CPU does them with whole-number routines; with a maths coprocessor in the helper slot (`src/features/helper/HELPER.md`) the program hands them to it. They are of the class `cli` and need nothing.
+Sums on numbers with a fraction. The CPU does them with whole-number routines; with a maths coprocessor in the helper slot (`src/features/helper/HELPER.md`) the program hands them to it. They are the class `maths` and need nothing. Their clients are a type of their own on the laptop (Calculation).
 
 | job (almanac id)    | template    | level | locked behind | leans on                                |
 | ------------------- | ----------- | ----- | ------------- | --------------------------------------- |

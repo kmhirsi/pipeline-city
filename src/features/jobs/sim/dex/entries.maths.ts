@@ -25,7 +25,7 @@ export const MATHS_ENTRIES: readonly DexEntry[] = [
   {
     id: 'loan',
     name: 'Loan plan',
-    cls: 'cli',
+    cls: 'maths',
     template: 'cli.loan',
     level: 5,
     weight: 1,
@@ -38,7 +38,7 @@ export const MATHS_ENTRIES: readonly DexEntry[] = [
   {
     id: 'wave',
     name: 'Curve plot',
-    cls: 'cli',
+    cls: 'maths',
     template: 'cli.wave',
     level: 5,
     weight: 1,
@@ -51,7 +51,7 @@ export const MATHS_ENTRIES: readonly DexEntry[] = [
   {
     id: 'orbit',
     name: 'Orbit',
-    cls: 'cli',
+    cls: 'maths',
     template: 'cli.orbit',
     level: 6,
     weight: 1,

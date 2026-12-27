@@ -14,20 +14,33 @@ export const UNLOCK = { accounts: 4, marketing: 5, rivals: 6 } as const;
 export const PRICES = {
   cheap: { pay: 0.85, pull: 1.35 },
   normal: { pay: 1, pull: 1 },
-  premium: { pay: 1.3, pull: 0.6 },
+  /** The pull with clients who do not know the shop for this work: `KNOWN.pull` with the ones who do. */
+  premium: { pay: 1.45, pull: 0.2 },
 } as const;
 export const PRICE_LEVELS: readonly PriceLevel[] = ['cheap', 'normal', 'premium'];
 
+/** Who pays a premium: clients of a type that the shop is known for. That takes more of this work than a usual shop does, done well. */
+export const KNOWN = {
+  /** What a premium price pulls when they all accept it. */
+  pull: 0.95,
+  /** The type's part in the shop's work, in times the usual one (as odds), at which clients start to know, and at which they all do. */
+  focus: [1.6, 2.8],
+  /** The reputation with the type at which they start to accept, and at which they all do. Strong rivals ask for more. */
+  rep: [40, 60],
+  /** Minutes in which the town learns what a shop does. */
+  tau: 15,
+} as const;
+
 /** What the rest of the balance may rely on, whatever the player does: the arrivals as a whole, one type's weight, the pay of a job. */
 export const BOUNDS = {
-  demand: [0.6, 1.6],
-  weight: [0.15, 3],
+  demand: [0.2, 1.6],
+  weight: [0.15, 4],
   pay: [PRICES.cheap.pay, PRICES.premium.pay],
 } as const;
 
 export const MARKET = {
   /** The pull of all rivals of a type together, against the player's pull of 1 (a normal price, no campaign, an even reputation). */
-  rivals: 3,
+  rivals: 5,
   /** Minutes the smoothed reputation, a new price and a change of demand take to land (about two thirds of the way). */
   repTau: 5,
   priceTau: 6,
@@ -53,8 +66,10 @@ export const REP = {
 
 export const CAMPAIGN = {
   /** The most a campaign adds to the pull, and the budget (as a share of what a normal shop of this level earns) that gives two thirds of it. */
-  most: 2.5,
-  scale: 0.02,
+  most: 6,
+  scale: 0.025,
+  /** What that pull takes from the pull in every other type, for each part of the usual work that the type is. */
+  besides: 1,
   /** The budgets on offer, as shares of the same income. */
   budgets: [0.015, 0.03, 0.06, 0.12],
   /** The lengths on offer, in minutes. */

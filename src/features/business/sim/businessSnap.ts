@@ -4,7 +4,7 @@ import type { Game } from '@/worker/game/game';
 import { abilities, capsLinked } from './ability';
 import type { Trade, Shop } from './trade';
 import { budgetsOf } from './campaigns';
-import { RIVAL_IDS, TYPE_IDS, typeLevel } from './clientTypes';
+import { eachType, RIVAL_IDS, SHOWN_TYPES, TYPE_IDS, typeLevel } from './clientTypes';
 import { LEDGER, MINUTE, PRICE_LEVELS, PRICES, UNLOCK } from './config';
 import { gainOf, meanProfit, profitOf } from './ledger';
 import * as market from './market';
@@ -17,7 +17,7 @@ import type {
   PurchaseSnap,
   TypeSnap,
 } from './snapTypes';
-import type { Ability, ClientType, Row } from './types';
+import type { Ability, ClientType, PriceLevel, Row } from './types';
 
 const total = (xs: readonly number[]): number => xs.reduce((n, x) => n + x, 0);
 
@@ -33,24 +33,30 @@ function baseRequests(b: Trade, shop: Shop, type: ClientType): number {
   return all > 0 ? (shop.flow * b.s.rep * shop.mix[type]) / all : 0;
 }
 
-/** How many times its base a type sends with a boost of `boost` (and a price that pulls `price`, else the one the clients know). */
-function weightAt(b: Trade, shop: Shop, at: { type: ClientType; boost: number; price?: number }): number {
+/** How many times its base a type sends with a boost of `boost`. */
+function weightAt(b: Trade, shop: Shop, at: { type: ClientType; boost: number }): number {
   const { s } = b;
-  const { type, boost, price = s.types[type].pricePull } = at;
-  const now = market.pulls(s, shop.mix)[type];
-  const pull = (now / (1 + s.types[type].boost) / s.types[type].pricePull) * (1 + boost) * price;
+  const { type, boost } = at;
+  const pull = (market.pulls(s, shop.mix)[type] / (1 + s.types[type].boost)) * (1 + boost);
   return market.weightOf({ rep: s.rep, pull, rivals: market.rivalsNow(s, type), demand: s.types[type].demand });
 }
 
-/** The requests that each budget adds, over none at all, once its effect has built up. */
-function addsOf(b: Trade, shop: Shop, type: ClientType): number[] {
+/** The requests that each budget adds, over none at all, once its effect has built up, and the requests of the other types that it costs. */
+function campaignEffects(b: Trade, shop: Shop, type: ClientType): { adds: number[]; takes: number[] } {
   const others = b.s.campaigns.filter((c) => !c.over && c.type !== type).length;
-  const base = baseRequests(b, shop, type);
   const norm = b.norm(shop);
-  return budgetsOf(norm).map((dollars) => {
+  const { price } = b.s.types[type];
+  const base = eachType((t) => baseRequests(b, shop, t));
+  const with0 = market.lookAhead(b.s, shop.mix, { type, price, boost: 0 }).weights;
+  const change = budgetsOf(norm).map((dollars) => {
     const boost = market.boostOf(dollars / norm, others + 1);
-    return base * (weightAt(b, shop, { type, boost }) - weightAt(b, shop, { type, boost: 0 }));
+    const { weights } = market.lookAhead(b.s, shop.mix, { type, price, boost });
+    return eachType((t) => base[t] * (weights[t] - with0[t]));
   });
+  return {
+    adds: change.map((c) => c[type]),
+    takes: change.map((c) => -total(TYPE_IDS.filter((t) => t !== type).map((t) => c[t]))),
+  };
 }
 
 function trendOf(goal: number, demand: number): TypeSnap['trend'] {
@@ -68,6 +74,11 @@ function typeSnap(b: Trade, at: { shop: Shop; ability: Record<ClientType, Abilit
   const rivals = market.rivalsNow(s, type);
   const share = market.shareOf(s.rep, pull, rivals);
   const requests = baseRequests(b, shop, type) * weightAt(b, shop, { type, boost: t.boost });
+  const boost = market.boostGoal(s, type);
+  const at0 = (price: PriceLevel): ReturnType<typeof market.lookAhead> =>
+    market.lookAhead(s, shop.mix, { type, price, boost });
+  const priced = { cheap: at0('cheap'), normal: at0('normal'), premium: at0('premium') };
+  const { part } = market.standingOf(s, shop.mix, { type, focus: t.focus });
   return {
     id: type,
     level: typeLevel(type),
@@ -85,10 +96,9 @@ function typeSnap(b: Trade, at: { shop: Shop; ability: Record<ClientType, Abilit
     missing: ability[type].missing,
     lost: mean(s.rows, (r) => r.lost[TYPE_IDS.indexOf(type)] ?? 0),
     failed: mean(s.rows, (r) => r.failed[TYPE_IDS.indexOf(type)] ?? 0),
-    atPrice: PRICE_LEVELS.map(
-      (p) => baseRequests(b, shop, type) * weightAt(b, shop, { type, boost: t.boost, price: PRICES[p].pull }),
-    ),
-    adds: addsOf(b, shop, type),
+    atPrice: PRICE_LEVELS.map((p) => baseRequests(b, shop, type) * priced[p].weights[type]),
+    standing: { ...priced.premium.standing, part, soon: priced.premium.standing.part },
+    ...campaignEffects(b, shop, type),
     rivals:
       shop.open >= UNLOCK.rivals
         ? RIVAL_IDS.map((id) => ({ id, share: ((1 - share) * market.rivalNow(s, type, id)) / rivals }))
@@ -124,7 +134,7 @@ const newsSnap = (n: Trade['s']['news'][number], tick: number): NewsSnap => ({
 function marketSnap(b: Trade, shop: Shop, ability: Record<ClientType, Ability>): MarketSnap {
   const { s } = b;
   return {
-    types: TYPE_IDS.map((t) => typeSnap(b, { shop, ability }, t)),
+    types: SHOWN_TYPES.map((t) => typeSnap(b, { shop, ability }, t)),
     news: s.news.toSorted((a, z) => a.at - z.at).map((n) => newsSnap(n, shop.tick)),
     campaigns: s.campaigns.map((c) => campaignSnap(b, shop, c)),
     budgets: budgetsOf(b.norm(shop)),

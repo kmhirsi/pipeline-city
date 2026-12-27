@@ -55,6 +55,11 @@ export function kindIcon(kind: string): IconKey {
 /** Plain name and icon of a job class, for "new jobs at this level". */
 export const JOB_CLASS_LABEL: Record<string, { label: string; icon: IconKey; hint: string }> = {
   cli: { label: 'Plain jobs', icon: 'clock', hint: 'Small jobs any machine can run.' },
+  maths: {
+    label: 'Calculation',
+    icon: 'wave',
+    hint: 'Sums with a fraction: any machine can do them, a maths coprocessor does them faster.',
+  },
   scan: { label: 'Scans', icon: 'memory', hint: 'Memory-heavy scans: more work, better pay.' },
   db: { label: 'Database', icon: 'disk', hint: 'Needs an operating system and a SATA SSD or better.' },
   web: { label: 'Web', icon: 'net', hint: 'Needs a network link.' },
