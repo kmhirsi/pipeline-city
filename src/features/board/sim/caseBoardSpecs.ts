@@ -92,7 +92,7 @@ export const CASE_TIERS: readonly CaseTierSpec[] = [
   {
     tier: 2,
     name: 'Mid tower',
-    price: 160,
+    price: 1200,
     maxBoard: 2,
     form: 'ATX',
     visual: 'case-mid',
@@ -102,7 +102,7 @@ export const CASE_TIERS: readonly CaseTierSpec[] = [
   {
     tier: 3,
     name: 'Full tower',
-    price: 320,
+    price: 3500,
     maxBoard: 3,
     form: 'E-ATX',
     visual: 'case-full',
@@ -155,7 +155,7 @@ export const BOARD_TIERS: readonly BoardTierSpec[] = [
   {
     tier: 2,
     name: 'Mainstream',
-    price: 300,
+    price: 4000,
     visual: 'board-mainstream',
     pcieWidths: [16, 8, 4],
     slots: {
@@ -179,7 +179,7 @@ export const BOARD_TIERS: readonly BoardTierSpec[] = [
   {
     tier: 3,
     name: 'Enthusiast',
-    price: 700,
+    price: 9000,
     visual: 'board-enthusiast',
     pcieWidths: [32, 16, 8, 4],
     slots: {
