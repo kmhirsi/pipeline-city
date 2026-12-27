@@ -45,7 +45,11 @@ const SAVE_KEY = 'pipeline-city.autosave';
 const SAVE_AT_KEY = 'pipeline-city.autosave.at';
 
 // ---- dev server: its own, unless one already runs on PORT (then that one is used and left running) ----
-const stopServer = await startDevServer({ port: PORT, reuse: true, stdio: ['ignore', 'pipe', 'pipe'] });
+const stopServer = await startDevServer({
+  port: PORT,
+  reuse: true,
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
 
 const browser = await chromium.launch({
   headless: !isSet(process.env.SHOW),
@@ -106,7 +110,9 @@ async function seedSave(b) {
  */
 async function openGame(vp, saveJson) {
   console.log(`--- ${vp.tag}`);
-  const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h } });
+  const ctx = await browser.newContext({
+    viewport: { width: vp.w, height: vp.h },
+  });
   await ctx.addInitScript(
     ({ k, ka, v, at }) => {
       localStorage.setItem(k, v);
