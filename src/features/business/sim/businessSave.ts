@@ -1,9 +1,9 @@
 // The business in a save: its state as it is and the place in its random stream. A saved block is untrusted and may be older than the code, so
 // each field is read against a fresh state: one that is missing or of another kind starts fresh.
 
-import type { Business } from './business';
+import type { Trade } from './trade';
 import { eachType, RIVAL_IDS, TYPE_IDS } from './clientTypes';
-import { LEDGER, MARKET, PRICE_LEVELS, REP, RIVAL } from './config';
+import { CAMPAIGN, LEDGER, MARKET, PRICE_LEVELS, REP, RIVAL } from './config';
 import { clamp } from './market';
 import { newRow, newState } from './state';
 import type { BusinessState, Campaign, NewsItem, Purchase, Row, SavedBusiness } from './types';
@@ -13,7 +13,7 @@ import type { BusinessState, Campaign, NewsItem, Purchase, Row, SavedBusiness } 
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
 /** The save's part, or nothing before the accounts open. */
-export const saveBusiness = (b: Business): { business?: SavedBusiness } =>
+export const saveBusiness = (b: Trade): { business?: SavedBusiness } =>
   b.s.opened === null ? {} : { business: { state: plain(b.s), rng: b.rng.getState() } };
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -120,7 +120,7 @@ function inBounds(s: BusinessState): BusinessState {
     t.rep = clamp(t.rep, [REP.min, REP.max]);
     t.price = PRICE_LEVELS.find((p) => p === t.price) ?? 'normal';
     t.pricePull = clamp(t.pricePull, [0.5, 1.5]);
-    t.boost = clamp(t.boost, [0, 1.5]);
+    t.boost = clamp(t.boost, [0, CAMPAIGN.most]);
     t.demand = clamp(t.demand, MARKET.demand);
     t.goal = clamp(t.goal, MARKET.demand);
     for (const id of RIVAL_IDS) {
@@ -134,7 +134,7 @@ function inBounds(s: BusinessState): BusinessState {
 }
 
 /** Puts a saved block back (none: the business stays as a new game starts it). */
-export function restoreBusiness(b: Business, saved: { state?: unknown; rng?: unknown } | undefined): void {
+export function restoreBusiness(b: Trade, saved: { state?: unknown; rng?: unknown } | undefined): void {
   if (saved === undefined) {
     return;
   }

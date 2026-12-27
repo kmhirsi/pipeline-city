@@ -1,4 +1,4 @@
-// Headless game loop: one Machine + Board + ThermalModel + PCH + USB key tray + economy.
+// Headless game loop: one machine (Machine + Board + ThermalModel + PCH) of the player's business (`business.ts`: money, clients, tray, shelf, room).
 // Deterministic: all randomness comes from the machine PRNG. No DOM. See src/features/economy/GAME.md and src/features/cpu/ASSEMBLY.md.
 //
 // The player builds the machine (install parts from the inventory, connect cables) and serves clients one USB key at a
@@ -6,7 +6,7 @@
 // loads the key's program, runs it, writes the result back and halts; remove the key to get paid, power off and on for
 // the next job. Parts and cables can only change while the machine is off.
 //
-// This file holds the game's state (part of it in `gameState.ts`) and constructor. The behaviour is split by feature into the files below: each one
+// This file holds the machine's state (part of it in `gameState.ts`) and constructor; `this.money` and the other shared fields are the business's. The behaviour is split by feature into the files below: each one
 // exports plain functions written as `function name(this: Game, ...)`, and every export becomes a method of `Game`
 // (mixed into the prototype at the bottom). A feature file therefore imports `Game` as a type only, calls the other
 // features through `this`, and never imports another feature file. Add a method by exporting it from the feature it
@@ -24,34 +24,32 @@
 //   memory     RAM map and regions, page tracking, bit flips, faults, the health panel
 //   network    link state, transfers, the NIC feed into the kernel, the network snapshot
 //   cloud      cloud-storage contracts: offers, accept and ignore, the hold, the reads, the end (model in contracts.ts)
-//   business   the market, campaigns, prices and the accounts: hooks to the `Business` object (features/business)
+//   business   the market, campaigns, prices and the accounts: hooks to the `Trade` object that the business holds (features/business)
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
+//   summary    the short account of a machine that is not in view
 
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
 import { GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
-import { must } from '../../core/sim/must';
 import { Prng } from '../../core/sim/prng';
 import { GPU_PORTS, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
-import { NetworkSource } from '../../features/network/sim';
 import { Nic } from '../../features/network/sim/nic';
+import { Business } from './business';
 import { GameState } from './gameState';
 import * as pchChip from '../../features/board/sim/pch';
 import * as bill from '../../features/economy/sim/bill';
-import { Business } from '../../features/business/sim/business';
 import * as businessGame from '../../features/business/sim/businessGame';
 import * as clients from '../../features/economy/sim/clients';
-import * as economyRules from '../../features/economy/sim/economy';
+import type * as economyRules from '../../features/economy/sim/economy';
 import * as hardware from '../../features/board/sim/game/hardware';
 import * as gameInternal from './internal';
 import * as cloud from '../../features/economy/sim/cloud';
-import { newContractRng } from '../../features/economy/sim/contracts';
 import * as keys from '../../features/economy/sim/keys';
-import * as levelTable from '../../features/economy/sim/levels';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
+import { FIRST_MACHINE } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
 import * as memory from '../../features/memory/sim/memory';
 import * as network from '../../features/network/sim/network';
@@ -68,8 +66,8 @@ import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
-import type { CompletedInfo, GameEvent, GameOptions } from './types';
-import { UsbTray } from '../../features/jobs/sim/work';
+import * as summary from './summary';
+import type { GameOptions, MachineInfo, MachineKind } from './types';
 
 // oxlint-disable-next-line oxc/no-barrel-file -- game.ts is the public face of the game's types
 export type * from './types';
@@ -95,14 +93,22 @@ type Features = typeof parts &
   typeof network &
   typeof snapshot &
   typeof persist &
+  typeof summary &
   typeof cloud &
   typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
 export interface Game extends Features {}
 
+/** Between the seeds of two machines (the golden ratio of 2^32). */
+const SEED_STEP = 0x9e_37_79_b9;
+/** Makes the seed of the clients' own stream from the first machine's. */
+const MARKET_SEED = 0x3c_6e_f3_72;
+
 // The fields below are the state the feature files share, so none is private.
 export class Game extends GameState {
-  readonly cfg: economyRules.EconomyConfig;
+  readonly id: number;
+  readonly kind: MachineKind;
+  name: string;
   readonly machine: Machine;
   readonly thermal: boardSim.ThermalModel;
   readonly pch: pchChip.Pch;
@@ -112,19 +118,12 @@ export class Game extends GameState {
   wattTicks = 0;
   /** What the wall is giving the machine this tick (W), kept for the snapshot. */
   wallW = 0;
-  progress: saveFormat.Progress = saveFormat.newProgress();
   readonly flipRng: Prng;
-  lastCompleted: CompletedInfo | null = null;
-  /** Sandbox game: free purchases, the sandbox tools work. */
-  readonly sandbox: boolean;
   /** Build my PC's game: only the shape of a part decides whether it fits (`GameOptions.looseFit`). */
   readonly looseFit: boolean;
   /** `looseFit` only: the socket the OS's drive was in when it left, where `keepOs` puts the OS back. Not saved. */
   osSlot: string | null = null;
 
-  inventory: gameInternal.InvItem[] = [];
-  nextInvId = 1;
-  readonly tray: UsbTray<gameInternal.Key>;
   plugged: gameInternal.Key | null = null;
   readonly ports: StoragePort[] = STORAGE_PORTS.map((slot, i) => new StoragePort(slot, i));
   tpm!: TpmPort;
@@ -135,14 +134,9 @@ export class Game extends GameState {
   readonly disks = new Map<string, Disk>();
   os: gameInternal.InstalledOs | null = null;
   pchKey: pchChip.PchKey | null = null;
-  nextKeyId = 1;
-  avgTurnaround: number;
   postError: { reason: string; short: string } | null = null;
   /** Bytes the OS drive had read when the machine booted (for the boot progress bar). */
   bootRead0 = 0;
-  log: GameEvent[] = [];
-  /** Base tick of the first real power-on (the client patience schedule runs from here), or null before it. */
-  firstBootTick: number | null = null;
   /** An install waiting for the running job to finish (not saved). */
   pendingSwaps: { invId: string; slotId: string }[] = [];
   /** Ticks the finished key has sat in the port since the halt (auto-eject, see `autoEject`). */
@@ -166,26 +160,17 @@ export class Game extends GameState {
   traceCycles = TRACE_CYCLES;
   /** The logical core the snapshot's `pipe` (the die's detailed view and the Trace panel) follows (memory.ts `setViewCore`). */
   viewCore = 0;
-  readonly offersQ: NetworkSource<gameInternal.Key>;
   readonly seed: number;
-  /** The business side: the market, the campaigns and the accounts, in one object with its own random stream (features/business/BUSINESS.md). */
-  readonly business = new Business(() => this.seed);
 
-  constructor(opts: GameOptions) {
-    super();
+  /** The first machine of a business of its own (a one-PC game), or with `biz` and `who` one more machine of that business. */
+  constructor(opts: GameOptions, biz: Business = new Business(opts), who: MachineInfo = FIRST_MACHINE) {
+    super(biz);
+    this.id = who.id;
+    this.kind = who.kind;
+    this.name = who.name;
+    biz.machines.push(this);
     this.seed = opts.seed >>> 0;
-    this.contractRng = newContractRng(this.seed);
-    this.cfg = { ...economyRules.ECONOMY, ...opts.economy };
-    this.sandbox = Boolean(opts.sandbox);
     this.looseFit = this.sandbox && Boolean(opts.looseFit);
-    const start = Math.min(levelTable.MAX_LEVEL, Math.max(1, Math.round(opts.startLevel ?? 1)));
-    this.lvl = this.sandbox ? 1 : start;
-    this.clientBase = this.sandbox ? 0 : must(levelTable.LEVELS[start - 1], 'start level').threshold;
-    this.levelTicks = this.sandbox || start > 1 ? {} : { 1: 0 };
-    this.avgTurnaround = this.cfg.targetTurnaround * this.patience(); // the clients start out content: reputation 1
-    this.money = this.sandbox ? economyRules.SANDBOX_MONEY : this.cfg.startMoney;
-    this.tray = new UsbTray<gameInternal.Key>(this.cfg.queueCap);
-    this.offersQ = new NetworkSource<gameInternal.Key>(this.cfg.queueCap);
     this.board = boardSim.createBoard(0);
     // The machine's memory array is built once at the most the paged OSes can use (1 MiB, their 20-bit virtual space); the installed RAM
     // changes the PCH-reported size (what the OS manages and the screens show), the cache miss penalty and which jobs arrive (EconomyConfig.mix).
@@ -219,15 +204,30 @@ export class Game extends GameState {
     };
     this.machine.addDevice(this.nic);
     this.thermal = new boardSim.ThermalModel(this.machine.prng);
-    this.furnish(opts);
+    this.hangFans();
+    if (biz.first === this) {
+      this.furnish(opts);
+    } else {
+      this.syncRates(false);
+    }
   }
 
-  /** What a new game starts with: the fans, the crate, the queue, and a built or maxed machine if asked for. */
-  private furnish(opts: GameOptions): void {
-    // The case comes with two basic fans on its front mounts (their cables still out).
+  /** One more machine for `biz`, as it comes from the shop: a case with its board and two basic fans, nothing plugged. */
+  static join(biz: Business, who: MachineInfo): Game {
+    biz.nextMachineId = Math.max(biz.nextMachineId, who.id + 1);
+    biz.marketRng ??= new Prng((biz.first.seed ^ MARKET_SEED) >>> 0); // the clients no longer draw from a machine's stream: what they do does not hang on its fans
+    return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
+  }
+
+  /** The case comes with two basic fans on its front mounts (their cables still out). */
+  private hangFans(): void {
     for (const m of ['front0', 'front1']) {
       this.mustInstall('fan92', { slot: m });
     }
+  }
+
+  /** What a new game starts with: the crate, the queue, and a built or maxed machine if asked for. */
+  private furnish(opts: GameOptions): void {
     // The crate: CPU, PSU, RAM, stock heatsink and its fan. Nothing else is mounted at the start (the monitor is on the desk: `createBoard`).
     for (const spec of ['cpu0', 'psu0', 'ram0', 'cooler0', 'fan92']) {
       this.inventory.push({ id: `inv${this.nextInvId++}`, spec });
@@ -267,18 +267,16 @@ export class Game extends GameState {
   /**
    * Rebuild a game from a save (validated; throws Error with a clear message). The machine loads powered off; a
    * plugged key stays plugged and its job restarts from boot at the next power-on. `economy` must match the saving
-   * game's. A version 1 save is migrated first (see save.ts).
+   * game's; `fleet` is the dev flag of that name. A version 1 save is migrated first (see save.ts).
    */
-  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>): Game {
+  static fromSave(input: unknown, economy?: Partial<economyRules.EconomyConfig>, fleet = false): Game {
     const s = saveFormat.parseSave(input);
-    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
+    const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true, fleet });
     g.restoreSave(s);
+    for (const m of s.machines ?? []) {
+      new Game({ seed: m.seed }, g.biz, m).restoreMachine(m);
+    }
     return g;
-  }
-
-  /** The player level (campaign) or the pinned rules level (sandbox). */
-  get level(): number {
-    return this.sandbox ? this.sandboxLevel : this.lvl;
   }
 
   /** The link is carrying traffic (up, or up but out of client slots). */
@@ -287,8 +285,8 @@ export class Game extends GameState {
   }
 
   note(kind: string, text: string): void {
-    this.log.push({ tick: this.baseTick, kind, text });
-    if (this.log.length > gameInternal.LOG_CAP) {
+    this.log.push({ tick: this.baseTick, kind, text, ...gameInternal.machineTag(this) });
+    if (this.log.length > gameInternal.LOG_CAP * this.biz.machines.length) {
       this.log.shift();
     }
   }
@@ -316,6 +314,7 @@ Object.assign(
   network,
   snapshot,
   persist,
+  summary,
   cloud,
   businessGame,
 );

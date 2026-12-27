@@ -111,6 +111,12 @@ clients   = min(routerClients, ispClients)
 
 `portMbps` is the uplink (board jack or card, thermally throttled). **`diskSinkMbps`** is how fast the OS drive can take the spool writes: a new `netMbps` on the storage specs, `hdd0` 80, `ssd1` 400, `nvme2` 2000, so a slow disk is a real bottleneck on a fast line. The `binding` limiter is reported in the snapshot (`port`, `router`, `isp`, `disk`) so the UI can say what to upgrade. Active transfers split the bandwidth equally (downloads share `downMbps`, uploads share `upMbps`, each direction on its own). At 1x a game MB per tick is `Mbps / 8` per second.
 
+### Several machines
+
+All machines share one line (`sim/line.ts`). The client slots (`clients`) count the transfers of every machine. Each moving transfer gets the same part of the line's Mbit, whichever machine it runs on; what a slow port or drive cannot take goes to the others (`lineShare`). A different machine goes first in each tick (`inTurn`), so none is always last at a free slot.
+
+The router sends clients by port (`sim/ports.ts`): `everyday` 22, `data` 5432, `web` 443, `secure` 8443, `compute` 9000. Each type goes to one machine, by default the first (`setPort`, `Business.serverFor`). An offer waits for its machine even if another one is free. The USB keys retire when the first machine gets a link.
+
 ### Power, heat and unlock summary
 
 Only the NIC cards draw from the PSU and make heat (table above). The router and the ISP are wall side. Level unlocks: 4 (`router1`, `isp1`, onboard port usable), 6 (`isp2`), 7 (`nic1`, `router2`), 9 (`isp3`), 11 (`nic2`, `router3`), 14 (`isp4`), 17 (`nic3`, `router4`), 18 (`isp5`). Prices sit at about 2 to 5 minutes of income at their level (the estimate is in `PROGRESSION.md`).

@@ -1,4 +1,4 @@
-// The business side of a game: one object that `Game` owns. It holds the state (plain data, saved as it is), its own random stream, and the
+// The business side of a game: the `Trade` object that the shared `Business` of the machines holds. It holds the state (plain data, saved as it is), its own random stream, and the
 // numbers the arrivals and the pay read. It never reads the game: `businessGame.ts` tells it what it needs (`Shop`).
 
 import type { Prng } from '@/core/sim/prng';
@@ -46,9 +46,9 @@ const FIRST_PAY = 75;
 /** A running mean that starts at its first value. */
 const ema = (old: number, now: number, weight: number): number => (old === 0 ? now : old + weight * (now - old));
 
-export class Business {
+export class Trade {
   s: BusinessState = newState();
-  private readonly seed: () => number;
+  private readonly seed: number;
   private stream: Prng | null = null;
   /** What the arrivals read; made again at each step. */
   factors: market.Factors = market.NEUTRAL;
@@ -59,13 +59,17 @@ export class Business {
   /** The laptop's numbers as the last snapshot sent them; null when they must be made again. */
   view: BusinessSnap | null = null;
 
-  constructor(seed: () => number) {
+  /** The machines that worked in this tick, and all of them. Not saved. */
+  private working = 0;
+  private metered = 0;
+
+  constructor(seed: number) {
     this.seed = seed;
   }
 
   /** The stream of the news, from the game's seed: made when it is first needed. */
   get rng(): Prng {
-    this.stream ??= newBusinessRng(this.seed());
+    this.stream ??= newBusinessRng(this.seed);
     return this.stream;
   }
 
@@ -76,6 +80,11 @@ export class Business {
 
   weight(cls: string): number {
     return this.factors.weights[typeOfClass(cls)];
+  }
+
+  /** The classes that can arrive, each with its weight in the market. */
+  weigh<C extends { id: string }>(mix: readonly [C, number][]): [C, number][] {
+    return mix.map(([c, w]) => [c, w * this.weight(c.id)]);
   }
 
   /** The factor of the player's price on a job's pay. */
@@ -153,16 +162,23 @@ export class Business {
     return Math.min(net + ads, shop.money);
   }
 
-  /** Every base tick: whether the PC works. The minute closes on the minute. */
-  tick(now: { tick: number; levelPay: number }, busy: boolean): void {
+  /** Each machine says at each base tick whether it works. */
+  meterBusy(busy: boolean): void {
+    this.working += busy ? 1 : 0;
+    this.metered++;
+  }
+
+  /** Every base tick, after the machines: the part of them that worked. The minute closes on the minute. */
+  tick(now: { tick: number; levelPay: number }): void {
     const { s } = this;
+    const busy = this.working / Math.max(1, this.metered);
+    this.working = 0;
+    this.metered = 0;
     if (s.opened === null) {
       return;
     }
-    if (busy) {
-      s.minute.busy += 1 / MINUTE;
-      s.busyRun++;
-    }
+    s.minute.busy += busy / MINUTE;
+    s.busyRun += busy;
     if ((now.tick - s.opened) % MINUTE === 0 && now.tick > s.opened) {
       closeMinute(s, now.levelPay);
     }

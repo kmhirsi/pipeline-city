@@ -1,40 +1,15 @@
 // Game feature: loading a save. Putting a parsed save back into a fresh game, one part at a time (docs/SAVE.md).
 // The exports are `Game` methods (persist.ts re-exports them, see game.ts); the unexported helpers are the parts, run in order.
+// The parts of one machine (its board, cables, drives, plugged key...) are in persistMachine.ts.
 
-import {
-  allCables,
-  boardFromJson,
-  fittedRadiator,
-  isFanCable,
-  legacyRadiatorSlots,
-  pruneCables,
-  radiatorSlot,
-  sideMounts,
-} from '../../features/board/sim';
-import { generate } from '../../features/jobs/sim/gen';
-import { JOB_ROW } from '../../core/sim/memmap';
-import { getOsSpec } from '../../features/os/sim';
 import { SANDBOX_MONEY } from '../../features/economy/sim/economy';
 import type { Game } from './game';
 import * as dexTable from '../../features/jobs/sim/jobdex';
 import * as jobHistory from '../../features/jobs/sim/joblog';
 import * as levelTable from '../../features/economy/sim/levels';
+import { Prng } from '../../core/sim/prng';
+import * as machineParts from './persistMachine';
 import type * as saveFormat from './save';
-
-function restoreBoard(g: Game, s: saveFormat.Save): void {
-  g.board = boardFromJson(s.board);
-  legacyRadiatorSlots(g.board);
-  // a save from before the radiators (it has no fan cables, they came together): its liquid loop kept the cooling of a slim radiator, so it gets one
-  // for free (top fan mount if the case has one). In a later save the player took the radiator out.
-  const old = !Object.keys(s.cables).some((id) => isFanCable(id));
-  if (old && g.board.devices.some((d) => d.spec === 'cooler2') && !fittedRadiator(g.board)) {
-    g.board.devices.push({
-      id: `dev${g.board.nextId++}`,
-      spec: 'rad1',
-      slot: radiatorSlot(sideMounts(g.board.caseTier, 'top').length > 0 ? 'top' : 'front'),
-    });
-  }
-}
 
 /** The sandbox's own edits: the pinned level and what is switched off (an id that no longer exists is dropped). */
 function restoreSandbox(g: Game, s: saveFormat.Save): void {
@@ -64,17 +39,6 @@ function restoreCounters(g: Game, s: saveFormat.Save): void {
   g.lastCompleted = s.lastCompleted && { ...s.lastCompleted };
   g.inventory = s.inventory.map((i) => ({ ...i }));
   g.nextInvId = s.nextInvId;
-}
-
-function restoreCables(g: Game, s: saveFormat.Save): void {
-  g.cables = { ...s.cables, pcmains: s.cables['pcmains'] ?? true }; // a save from before the wall cord had it plugged
-  pruneCables(g.board, g.cables); // (a cable belongs to its part: one that has none comes off)
-  // a save from before the fan cables had the machine running: every fan it has is plugged (a machine that used to run is not locked out of POST)
-  for (const [k, v] of Object.entries(allCables(g.board))) {
-    if (isFanCable(k) && g.cables[k] === undefined) {
-      g.cables[k] = v;
-    }
-  }
 }
 
 // oxlint-disable-next-line unicorn/prefer-structured-clone, typescript/no-unsafe-type-assertion -- a save is JSON data: structuredClone keeps what JSON drops, and JSON gives back the shape it was given
@@ -138,127 +102,79 @@ function restoreNet(g: Game, s: saveFormat.Save): void {
   if (s.net) {
     g.ispTier = s.net.ispTier;
     g.routerTier = s.net.routerTier;
-    g.lan = s.net.lan;
     g.networkLinked = s.net.networkLinked;
     g.deadTicks = s.net.deadTicks;
   }
-  if (g.lan !== null && g.lan !== '' && g.lan !== 'board' && !g.board.devices.some((d) => d.id === g.lan)) {
-    g.lan = null;
-  }
-  if (!g.routerTier) {
-    g.lan = null;
-  }
-  g.cables['lan'] = g.lan !== null;
-}
-
-/** The video cable's port (absent: the board's); a card that is not there any more puts it back. */
-function restoreVideo(g: Game, s: saveFormat.Save): void {
-  g.video = typeof s.video === 'string' ? s.video : 'board';
-  if (g.video !== 'board' && !g.videoCard()) {
-    g.video = 'board';
-    g.cables['video'] = false;
-  }
-}
-
-/** The OS menu's settings, the OS, the drives and the contracts. */
-function restoreOs(g: Game, s: saveFormat.Save): void {
-  g.osCfg = {
-    spoolSlots: typeof s.osConfig?.spoolSlots === 'number' ? s.osConfig.spoolSlots : null,
-    spoolOff: Array.isArray(s.osConfig?.spoolOff) ? [...s.osConfig.spoolOff] : [],
-    spoolAlloc: { ...s.osConfig?.spoolAlloc },
-    dataReserve: { ...s.osConfig?.dataReserve },
-  };
-  if (s.os) {
-    const spec = getOsSpec(s.os.spec);
-    if (!spec) {
-      throw new Error(`save: unknown OS "${s.os.spec}"`);
-    }
-    g.formatOs({ os: spec, deviceId: s.os.deviceId, count: false });
-  }
-  if (s.disks) {
-    g.restoreDisks(s.disks);
-  }
-  if (s.contracts) {
-    g.restoreContracts(s.contracts);
-  }
-}
-
-/** The key in the machine: its program is generated again and handed to the PCH. */
-function restorePlugged(g: Game, p: saveFormat.SavedPlugged, legacyRetired: boolean): void {
-  const key = g.rebuild(p);
-  key.attempts = p.attempts;
-  key.pluggedAt = p.pluggedAt;
-  key.done = p.done;
-  key.doneAt = p.doneAt;
-  if (p.done && p.ranAt !== undefined) {
-    key.ranAt = p.ranAt;
-  }
-  key.result = p.result;
-  key.retired = p.retired ?? (legacyRetired && !p.done);
-  key.reloaded = true;
-  g.plugged = key;
-  g.pchKey = {
-    id: key.id,
-    program: generate(key.template, key.seed, {
-      row: JOB_ROW,
-      scale: key.scale,
-      hosted: true,
-      gpu: g.gpuTarget(),
-      npu: g.npuTarget(),
-    }).program,
-    done: key.done,
-    result: key.result,
-  };
-  g.pch.plug(g.pchKey);
+  machineParts.restoreLan(g, s.net?.lan ?? null);
 }
 
 /** The waiting keys, the network's offers and spool, and the plugged key. */
 function restoreKeys(g: Game, s: saveFormat.Save): void {
   // A save from before the retired flag, whose link had been up: its USB keys are retired (the rule of the link's return).
   const legacyRetired = s.net?.networkLinked === true;
-  try {
-    g.tray.set(s.tray.map((k) => g.rebuild({ ...k, retired: k.retired ?? legacyRetired })));
-    if (s.net) {
-      g.offersQ.set(s.net.offers.map((k) => g.rebuild(k)));
-      g.spool = s.net.spool.map((k) => g.rebuild(k));
-      for (const k of g.spool) {
-        k.reloaded = true;
-      }
-    }
-    if (s.plugged) {
-      restorePlugged(g, s.plugged, legacyRetired);
-    }
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`save: cannot regenerate a key (${reason})`, { cause: error });
+  g.tray.set(s.tray.map((k) => g.rebuild({ ...k, retired: k.retired ?? legacyRetired })));
+  if (s.net) {
+    g.offersQ.set(s.net.offers.map((k) => g.rebuild(k)));
+    machineParts.restoreSpool(g, s.net.spool);
+  }
+  if (s.plugged) {
+    machineParts.restorePlugged(g, s.plugged, legacyRetired);
   }
 }
 
+/** What the business keeps about its machines (a one-PC save has none of it). */
+function restoreFleet(g: Game, s: saveFormat.Save): void {
+  if (!s.fleet) {
+    return;
+  }
+  const { biz } = g;
+  g.name = s.fleet.firstName;
+  biz.nextMachineId = s.fleet.nextId;
+  biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
+  biz.room.ports = { ...s.fleet.ports };
+}
+
 /**
- * Put a parsed save into this fresh game (`Game.fromSave` builds the game and calls this). The machine loads powered off; a
+ * Put a parsed save into this fresh game (`Game.fromSave` builds the game and calls this, then adds the other machines). The machine loads powered off; a
  * plugged key stays plugged and its job restarts from boot at the next power-on.
  */
 export function restoreSave(this: Game, s: saveFormat.Save): void {
-  restoreBoard(this, s);
+  machineParts.restoreBoard(this, s);
   restoreCounters(this, s);
-  restoreCables(this, s);
+  machineParts.restoreCables(this, s);
   restoreHistory(this, s);
   restoreLevel(this, s);
   restoreBill(this, s);
-  this.businessRestore(s.business);
+  this.tradeRestore(s.business);
   restoreNet(this, s);
-  restoreVideo(this, s);
+  machineParts.restoreVideo(this, s);
+  restoreFleet(this, s);
   this.log = [];
-  restoreOs(this, s);
-  restoreKeys(this, s);
-  if (s.tripped) {
-    this.thermal.power = { ...this.thermal.power, tripped: true };
+  machineParts.restoreOs(this, s);
+  if (s.contracts) {
+    this.restoreContracts(s.contracts);
   }
-  this.powered = false;
-  this.syncStorage();
-  this.syncGpus();
-  this.syncNpus();
-  this.syncTpm();
-  this.syncRates(false);
-  this.link = this.computeLink();
+  machineParts.regenerate(() => {
+    restoreKeys(this, s);
+  });
+  machineParts.settle(this, s.tripped);
+}
+
+/** Puts an entry of the save's `machines` into this fresh machine. The business (the router too) is already back. */
+export function restoreMachine(this: Game, m: saveFormat.SavedMachine): void {
+  machineParts.restoreBoard(this, m);
+  this.machine.prng.setState(m.prngState);
+  this.errors = m.errors;
+  machineParts.restoreCables(this, m);
+  this.wattTicks = m.wh * 3600;
+  machineParts.restoreLan(this, m.lan);
+  machineParts.restoreVideo(this, m);
+  machineParts.restoreOs(this, m);
+  machineParts.regenerate(() => {
+    machineParts.restoreSpool(this, m.spool);
+    if (m.plugged) {
+      machineParts.restorePlugged(this, m.plugged);
+    }
+  });
+  machineParts.settle(this, m.tripped);
 }

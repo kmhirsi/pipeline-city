@@ -1,8 +1,8 @@
 // What the laptop shows: the part of the snapshot that the business makes. Plain numbers; the words are the screens' work.
 
 import type { Game } from '@/worker/game/game';
-import { abilities } from './ability';
-import type { Business, Shop } from './business';
+import { abilities, capsLinked } from './ability';
+import type { Trade, Shop } from './trade';
 import { budgetsOf } from './campaigns';
 import { RIVAL_IDS, TYPE_IDS, typeLevel } from './clientTypes';
 import { LEDGER, MINUTE, PRICE_LEVELS, PRICES, UNLOCK } from './config';
@@ -28,13 +28,13 @@ function mean(rows: readonly Row[], of: (r: Row) => number): number {
 }
 
 /** A type's requests a minute without the market, at the shop's smoothed reputation. */
-function baseRequests(b: Business, shop: Shop, type: ClientType): number {
+function baseRequests(b: Trade, shop: Shop, type: ClientType): number {
   const all = total(TYPE_IDS.map((t) => shop.mix[t]));
   return all > 0 ? (shop.flow * b.s.rep * shop.mix[type]) / all : 0;
 }
 
 /** How many times its base a type sends with a boost of `boost` (and a price that pulls `price`, else the one the clients know). */
-function weightAt(b: Business, shop: Shop, at: { type: ClientType; boost: number; price?: number }): number {
+function weightAt(b: Trade, shop: Shop, at: { type: ClientType; boost: number; price?: number }): number {
   const { s } = b;
   const { type, boost, price = s.types[type].pricePull } = at;
   const now = market.pulls(s, shop.mix)[type];
@@ -43,7 +43,7 @@ function weightAt(b: Business, shop: Shop, at: { type: ClientType; boost: number
 }
 
 /** The requests that each budget adds, over none at all, once its effect has built up. */
-function addsOf(b: Business, shop: Shop, type: ClientType): number[] {
+function addsOf(b: Trade, shop: Shop, type: ClientType): number[] {
   const others = b.s.campaigns.filter((c) => !c.over && c.type !== type).length;
   const base = baseRequests(b, shop, type);
   const norm = b.norm(shop);
@@ -60,7 +60,7 @@ function trendOf(goal: number, demand: number): TypeSnap['trend'] {
   return goal > demand ? 1 : -1;
 }
 
-function typeSnap(b: Business, at: { shop: Shop; ability: Record<ClientType, Ability> }, type: ClientType): TypeSnap {
+function typeSnap(b: Trade, at: { shop: Shop; ability: Record<ClientType, Ability> }, type: ClientType): TypeSnap {
   const { s } = b;
   const { shop, ability } = at;
   const t = s.types[type];
@@ -95,7 +95,7 @@ function typeSnap(b: Business, at: { shop: Shop; ability: Record<ClientType, Abi
   };
 }
 
-function campaignSnap(b: Business, shop: Shop, c: Business['s']['campaigns'][number]): CampaignSnap {
+function campaignSnap(b: Trade, shop: Shop, c: Trade['s']['campaigns'][number]): CampaignSnap {
   const { boost } = b.s.types[c.type];
   const extra = weightAt(b, shop, { type: c.type, boost }) - weightAt(b, shop, { type: c.type, boost: 0 });
   return {
@@ -111,7 +111,7 @@ function campaignSnap(b: Business, shop: Shop, c: Business['s']['campaigns'][num
   };
 }
 
-const newsSnap = (n: Business['s']['news'][number], tick: number): NewsSnap => ({
+const newsSnap = (n: Trade['s']['news'][number], tick: number): NewsSnap => ({
   id: n.id,
   inMinutes: (n.at - tick) / MINUTE,
   type: n.type,
@@ -120,7 +120,7 @@ const newsSnap = (n: Business['s']['news'][number], tick: number): NewsSnap => (
   change: n.mul === undefined ? null : n.mul - 1,
 });
 
-function marketSnap(b: Business, shop: Shop, ability: Record<ClientType, Ability>): MarketSnap {
+function marketSnap(b: Trade, shop: Shop, ability: Record<ClientType, Ability>): MarketSnap {
   const { s } = b;
   return {
     types: TYPE_IDS.map((t) => typeSnap(b, { shop, ability }, t)),
@@ -131,7 +131,7 @@ function marketSnap(b: Business, shop: Shop, ability: Record<ClientType, Ability
   };
 }
 
-function purchaseSnaps(b: Business, shop: Shop): PurchaseSnap[] {
+function purchaseSnaps(b: Trade, shop: Shop): PurchaseSnap[] {
   return b.s.purchases.toReversed().map((p) => ({
     names: [...p.names],
     price: p.price,
@@ -142,7 +142,7 @@ function purchaseSnaps(b: Business, shop: Shop): PurchaseSnap[] {
   }));
 }
 
-function accountsSnap(b: Business, shop: Shop): AccountsSnap {
+function accountsSnap(b: Trade, shop: Shop): AccountsSnap {
   const { rows } = b.s;
   return {
     profit: meanProfit(rows, LEDGER.now),
@@ -162,26 +162,22 @@ function accountsSnap(b: Business, shop: Shop): AccountsSnap {
 
 /** The laptop's numbers, or null while none of its screens is open. Made again at each step of the business and after a command. */
 export function businessSnap(this: Game): BusinessSnap | null {
-  const { business } = this;
-  business.shop ??= this.shopNow();
-  const { shop } = business;
+  const { trade } = this;
+  trade.shop ??= this.shopNow();
+  const { shop } = trade;
   if (shop.open < UNLOCK.accounts) {
     return null;
   }
-  business.view ??= {
-    accounts: accountsSnap(business, shop),
+  trade.view ??= {
+    accounts: accountsSnap(trade, shop),
     market:
       shop.open >= UNLOCK.marketing
         ? marketSnap(
-            business,
+            trade,
             shop,
-            abilities(
-              this.arrivalMix(),
-              this.level,
-              this.capsWith(this.linkUsable || (this.networkLinked && !this.powered)),
-            ),
+            abilities(this.arrivalMix(), this.level, (cls) => capsLinked(this.biz.serverFor(cls))),
           )
         : null,
   };
-  return business.view;
+  return trade.view;
 }

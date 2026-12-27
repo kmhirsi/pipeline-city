@@ -37,13 +37,13 @@ const fee = (tier: number): number => must(INTERNET_FEE[tier], 'fee');
 describe('the business in a game', () => {
   it('below level 4 it does nothing: no accounts, no draw, the arrivals as they were', () => {
     const g = at(3);
-    const rng = g.business.rng.getState();
+    const rng = g.trade.rng.getState();
     ticks(g, 4 * MINUTE);
     expect(g.level).toBeLessThan(4);
-    expect(g.business.s.opened).toBeNull();
+    expect(g.trade.s.opened).toBeNull();
     expect(g.snapshot().business).toBeNull();
-    expect(g.business.rng.getState()).toBe(rng);
-    expect(g.business.factors).toBe(NEUTRAL);
+    expect(g.trade.rng.getState()).toBe(rng);
+    expect(g.trade.factors).toBe(NEUTRAL);
   });
 
   it('the accounts open at 4, the market at 5, the rivals at 6', () => {
@@ -55,6 +55,18 @@ describe('the business in a game', () => {
     expect(six?.market?.rivals).toBe(true);
   });
 
+  it('several machines share one market, and a type is judged by the machine its port leads to', () => {
+    const g = at(5);
+    const second = Game.join(g.biz, { id: 2, kind: 'pc', name: 'PC 2' });
+    ticks(g, 2 * MINUTE);
+    expect(second.trade).toBe(g.trade);
+    expect(must(g.trade.s.rows[0], 'row').busy).toBeLessThanOrEqual(0.5);
+    expect(g.businessSnap()?.market?.types[0]?.can).toBe(1);
+    g.biz.room.ports = { everyday: second.id };
+    g.trade.view = null;
+    expect(g.businessSnap()?.market?.types[0]?.can).toBe(0);
+  });
+
   it('the sandbox has every screen open from the start, and its money stands still', () => {
     const g = new Game({ seed: 1, sandbox: true, preassembled: true });
     expect(g.snapshot().business?.market?.rivals).toBe(true);
@@ -62,7 +74,7 @@ describe('the business in a game', () => {
     expect(g.promote({ type: 'web', budget: 1, length: 1 }).ok).toBe(true);
     ticks(g, 3 * MINUTE);
     expect(g.money).toBe(money);
-    expect(g.business.s.campaigns[0]?.spent).toBeGreaterThan(0);
+    expect(g.trade.s.campaigns[0]?.spent).toBeGreaterThan(0);
   });
 
   it('the same game twice is the same, business and all', () => {
@@ -76,8 +88,8 @@ describe('the business in a game', () => {
   it('a price changes what a job of that type pays, and only that type', () => {
     const g = ticks(at(5), 60);
     expect(g.setPrice('data', 'premium').ok).toBe(true);
-    expect(g.business.pay('db')).toBe(PRICES.premium.pay);
-    expect(g.business.pay('cli')).toBe(1);
+    expect(g.trade.pay('db')).toBe(PRICES.premium.pay);
+    expect(g.trade.pay('cli')).toBe(1);
     expect(g.setPrice('data', 'free').ok).toBe(false);
     expect(g.setPrice('nobody', 'cheap').ok).toBe(false);
   });
@@ -92,12 +104,12 @@ describe('the business in a game', () => {
   it('a campaign takes its budget from the money and brings more requests of its type', () => {
     const g = ticks(at(5), 60);
     const { money } = g;
-    const before = g.business.weight('cli');
+    const before = g.trade.weight('cli');
     g.promote({ type: 'everyday', budget: 3, length: 1 });
     ticks(g, 10 * MINUTE);
     expect(g.snapshot().business?.market?.campaigns[0]?.spent).toBeGreaterThan(0);
-    expect(g.business.weight('cli')).toBeGreaterThan(before * 1.3);
-    expect(g.business.demand).toBeLessThanOrEqual(BOUNDS.demand[1]);
+    expect(g.trade.weight('cli')).toBeGreaterThan(before * 1.3);
+    expect(g.trade.demand).toBeLessThanOrEqual(BOUNDS.demand[1]);
     expect(money).toBeGreaterThan(0);
   });
 
@@ -112,7 +124,7 @@ describe('the business in a game', () => {
     expect(g.promote({ type: 'everyday', budget: 0, length: 2 }).ok).toBe(true);
     ticks(g, 60 * MINUTE);
     expect(g.money).toBeGreaterThanOrEqual(0);
-    expect(g.business.s.campaigns.every((c) => c.over)).toBe(true);
+    expect(g.trade.s.campaigns.every((c) => c.over)).toBe(true);
   });
 
   it('the internet plan costs its fee a minute from level 4', () => {
@@ -131,9 +143,9 @@ describe('the business in a game', () => {
 
   it('a job that expires costs reputation with its type of client', () => {
     const g = ticks(at(5), 60);
-    const { rep } = g.business.s.types.data;
+    const { rep } = g.trade.s.types.data;
     g.enqueue({ template: 'db.index', cls: 'db' });
     ticks(g, 12 * MINUTE);
-    expect(g.business.s.types.data.rep).toBeLessThan(rep);
+    expect(g.trade.s.types.data.rep).toBeLessThan(rep);
   });
 });

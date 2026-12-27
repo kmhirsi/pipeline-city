@@ -37,7 +37,7 @@ function startFirstArrivals(g: Game): void {
   }
   // The first real boot starts the clock: keys waiting from the beginning arrive now, not while the player built the PC.
   g.progress.poweredOn = true;
-  for (const k of [...g.tray.waiting(), ...(g.plugged ? [g.plugged] : [])]) {
+  for (const k of [...g.tray.waiting(), ...g.biz.machines.flatMap((m) => m.plugged ?? [])]) {
     k.arrival = g.baseTick;
     k.deadline = g.baseTick + g.deadlineTicks();
   }

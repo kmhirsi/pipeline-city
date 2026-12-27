@@ -74,8 +74,10 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
       return { ok: false, reason: 'no router is installed' };
     }
     this.routerTier = 0;
-    this.cables['lan'] = false;
-    this.lan = null;
+    for (const g of this.biz.machines) {
+      g.cables['lan'] = false;
+      g.lan = null;
+    }
     const invId = `inv${this.nextInvId++}`;
     this.inventory.push({ id: invId, spec: old.id });
     this.note('install', `${old.name} removed`);

@@ -5,7 +5,8 @@ import { JobState } from '@/core/sim/memmap';
 import { dexEntry } from '../../jobs/sim/jobdex';
 import * as jobLogSim from '../../jobs/sim/joblog';
 import type { Game } from '@/worker/game/game';
-import type { Key } from '@/worker/game/internal';
+import { machineTag } from '@/worker/game/internal';
+import type * as gameInternal from '@/worker/game/internal';
 
 /** The program wrote its result onto the plugged key: the key holds it now. */
 export function afterMachine(this: Game): void {
@@ -25,12 +26,12 @@ export function afterMachine(this: Game): void {
 }
 
 /** The tick the machine took the job. A key restored from an older save has none (0): its arrival stands in, so the wait reads as nothing rather than as the whole game. */
-export function startOf(this: Game, k: Key): number {
+export function startOf(this: Game, k: gameInternal.Key): number {
   return Math.max(k.pluggedAt, k.arrival);
 }
 
 /** The tick the job began to run (`ranAt`); a key that was never seen running (an older save) falls back to when the machine took it. */
-export function ranOf(this: Game, k: Key): number {
+export function ranOf(this: Game, k: gameInternal.Key): number {
   return Math.max(this.startOf(k), k.ranAt ?? 0);
 }
 
@@ -76,7 +77,7 @@ export function countersNow(this: Game): number[] | undefined {
 }
 
 /** The result has landed: how much the counters moved since the machine took the job. */
-export function closeWindow(this: Game, k: Key): void {
+export function closeWindow(this: Game, k: gameInternal.Key): void {
   const now = this.countersNow();
   k.win = now ? jobLogSim.windowOf(k.c0, now) : undefined;
   if (!k.win) {
@@ -85,23 +86,26 @@ export function closeWindow(this: Game, k: Key): void {
 }
 
 /** The counters of the running job so far (the log's window, still open), or nothing when the machine has none for it. */
-export function liveOf(this: Game, k: Key): { live?: jobLogSim.JobWindow; gpu?: true } {
+export function liveOf(this: Game, k: gameInternal.Key): { live?: jobLogSim.JobWindow; gpu?: true } {
   const now = this.countersNow();
   const live = now ? jobLogSim.windowOf(k.c0, now) : undefined;
   return live ? { live, ...(this.onCard(k) ? { gpu: true as const } : {}) } : {};
 }
 
 /** The job's work runs on a graphics card: a `gpu` class job while a working card is fitted (without one the CPU does it and its stalls are real). The CPU only spins on the card's status. */
-export function onCard(this: Game, k: Key): boolean {
+export function onCard(this: Game, k: gameInternal.Key): boolean {
   return k.cls === 'gpu' && this.gpuTarget() !== undefined;
 }
 
 /** The job log: one line for a job that ended (docs/JOBS.md "The log"). */
-export function addLog(this: Game, opts: { k: Key; outcome: jobLogSim.JobOutcome; pay: number; late: boolean }): void {
+export function addLog(
+  this: Game,
+  opts: { k: gameInternal.Key; outcome: jobLogSim.JobOutcome; pay: number; late: boolean },
+): void {
   const { k, outcome, pay, late } = opts;
   const done = outcome === 'done';
   if (done || outcome === 'expired' || outcome === 'declined') {
-    this.businessJob(k, { end: outcome, pay, late });
+    this.tradeJob(k, { end: outcome, pay, late });
   }
   this.jobLog.push({
     id: k.id,
@@ -118,6 +122,7 @@ export function addLog(this: Game, opts: { k: Key; outcome: jobLogSim.JobOutcome
     late,
     attempts: k.attempts,
     os: this.os?.spec.tier ?? 0,
+    ...machineTag(this),
     ...(done && this.onCard(k) ? { gpu: true as const } : {}),
     ...(done && k.reloaded ? { reloaded: true as const } : {}),
     ...(done && k.win ? { win: { ...k.win } } : {}),
@@ -127,13 +132,13 @@ export function addLog(this: Game, opts: { k: Key; outcome: jobLogSim.JobOutcome
   }
 }
 
-export function dexSeen(this: Game, k: Key): void {
+export function dexSeen(this: Game, k: gameInternal.Key): void {
   if (dexEntry(k.type) && !this.dex[k.type]) {
     this.dex[k.type] = { seen: this.baseTick, runs: 0, best: 0 };
   }
 }
 
-export function dexDone(this: Game, k: Key): void {
+export function dexDone(this: Game, k: gameInternal.Key): void {
   this.dexSeen(k);
   const r = this.dex[k.type];
   if (!r) {

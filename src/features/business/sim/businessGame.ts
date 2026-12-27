@@ -1,11 +1,11 @@
-// Game feature: the business side. The narrow hooks between `Game` and its `Business` object: the tick, the jobs that end, what is bought and
+// Game feature: the business side. The narrow hooks between `Game` and its `Trade` object: the tick, the jobs that end, what is bought and
 // the player's commands. Every export is a `Game` method (see game.ts).
 
 import { demandRate } from '../../economy/sim/economy';
 import { levelPayMul, MAX_LEVEL } from '../../economy/sim/levels';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
-import type { JobEnd, Shop } from './business';
+import type { JobEnd, Shop } from './trade';
 import { restoreBusiness } from './businessSave';
 import { startCampaign, stopCampaign } from './campaigns';
 import { eachType, TYPE_IDS, typeLevel, typeOfClass } from './clientTypes';
@@ -20,8 +20,9 @@ export function shopNow(this: Game): Shop {
   for (const [c, w] of this.arrivalMix()) {
     mix[typeOfClass(c.id)] += w;
   }
-  const watts = this.wattTicks - (this.business.wattSeen ?? this.wattTicks);
-  this.business.wattSeen = this.wattTicks;
+  const metered = this.biz.machines.reduce((n, g) => n + g.wattTicks, 0);
+  const watts = metered - (this.trade.wattSeen ?? metered);
+  this.trade.wattSeen = metered;
   return {
     tick: this.baseTick,
     open: this.sandbox ? MAX_LEVEL : this.level,
@@ -37,9 +38,9 @@ export function shopNow(this: Game): Shop {
 }
 
 /** One base tick: the PC's work time, and every few ticks a step of the market and the accounts. */
-export function businessTick(this: Game, busy: boolean): void {
+export function tradeTick(this: Game): void {
   if (this.baseTick % STEP_TICKS === 0 && this.progress.poweredOn) {
-    const { take, notes } = this.business.step(this.shopNow());
+    const { take, notes } = this.trade.step(this.shopNow());
     if (!this.sandbox) {
       this.money -= take;
     }
@@ -47,11 +48,11 @@ export function businessTick(this: Game, busy: boolean): void {
       this.note('business', text);
     }
   }
-  this.business.tick({ tick: this.baseTick, levelPay: levelPayMul(this.level) }, busy);
+  this.trade.tick({ tick: this.baseTick, levelPay: levelPayMul(this.level) });
 }
 
 /** A request ended (the job log's hook), or was lost to a full queue: it feeds the accounts and the reputation with its type. */
-export function businessJob(
+export function tradeJob(
   this: Game,
   k: Pick<Key, 'cls' | 'arrival' | 'deadline'> & Partial<Pick<Key, 'retired'>>,
   how: { end: JobEnd['end']; pay?: number; late?: boolean },
@@ -63,17 +64,17 @@ export function businessJob(
   const pay = how.pay ?? 0;
   const limit = Math.max(1, k.deadline - k.arrival);
   const used = (this.baseTick - k.arrival) / limit;
-  this.business.jobEnded({ cls, end: how.end, used, late: how.late ?? false, pay, base: pay / this.business.pay(cls) });
+  this.trade.jobEnded({ cls, end: how.end, used, late: how.late ?? false, pay, base: pay / this.trade.pay(cls) });
 }
 
 /** A part was bought, or sold (a negative price). */
-export function businessBuy(this: Game, name: string, price: number): void {
-  this.business.bought({ name, price }, { tick: this.baseTick, levelPay: levelPayMul(this.level) });
+export function tradeBuy(this: Game, name: string, price: number): void {
+  this.trade.bought({ name, price }, { tick: this.baseTick, levelPay: levelPayMul(this.level) });
 }
 
 /** Puts the business of a save back. */
-export function businessRestore(this: Game, saved: SavedBusiness | undefined): void {
-  restoreBusiness(this.business, saved);
+export function tradeRestore(this: Game, saved: SavedBusiness | undefined): void {
+  restoreBusiness(this.trade, saved);
 }
 
 const isType = (x: string): x is ClientType => TYPE_IDS.some((t) => t === x);
@@ -97,8 +98,8 @@ export function setPrice(this: Game, type: string, price: string): Answer {
   if (no !== null || !isType(type) || !isPrice(price)) {
     return { ok: false, reason: no ?? `no price called "${price}"` };
   }
-  this.business.s.types[type].price = price;
-  this.business.view = null;
+  this.trade.s.types[type].price = price;
+  this.trade.view = null;
   return { ok: true };
 }
 
@@ -108,14 +109,14 @@ export function promote(this: Game, order: Omit<Order, 'type'> & { type: string 
   if (no !== null || !isType(order.type)) {
     return { ok: false, reason: no ?? 'no such clients' };
   }
-  const { business } = this;
-  const shop = business.shop ?? this.shopNow();
-  business.view = null;
-  const now = { tick: this.baseTick, norm: business.norm(shop), money: this.money };
-  return startCampaign(business.s, { ...order, type: order.type }, now);
+  const { trade } = this;
+  const shop = trade.shop ?? this.shopNow();
+  trade.view = null;
+  const now = { tick: this.baseTick, norm: trade.norm(shop), money: this.money };
+  return startCampaign(trade.s, { ...order, type: order.type }, now);
 }
 
 export function stopPromotion(this: Game, id: number): Answer {
-  this.business.view = null;
-  return stopCampaign(this.business.s, id, this.baseTick);
+  this.trade.view = null;
+  return stopCampaign(this.trade.s, id, this.baseTick);
 }

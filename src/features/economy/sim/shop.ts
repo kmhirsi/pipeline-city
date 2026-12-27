@@ -27,7 +27,7 @@ export function purchase(this: Game, itemId: string): Result<{ invId: string }> 
       return { ok: false, reason: `needs $${extra.price}, have $${this.money}` };
     }
     this.money -= extra.price;
-    this.businessBuy(extra.name, extra.price);
+    this.tradeBuy(extra.name, extra.price);
     this.progress.firstPurchase = true;
     const isp = getIspSpec(itemId);
     if (isp) {
@@ -55,7 +55,7 @@ export function purchase(this: Game, itemId: string): Result<{ invId: string }> 
     return { ok: false, reason: `needs $${price}, have $${this.money}` };
   }
   this.money -= price;
-  this.businessBuy(cand.name, price);
+  this.tradeBuy(cand.name, price);
   const invId = `inv${this.nextInvId++}`;
   this.inventory.push({ id: invId, spec: itemId });
   this.progress.firstPurchase = true;
@@ -72,14 +72,14 @@ export function sell(this: Game, invId: string): Result<{ money: number }> {
   if (!it) {
     return { ok: false, reason: `no inventory item "${invId}"` };
   }
-  if (this.pendingSwaps.some((p) => p.invId === invId)) {
+  if (this.biz.machines.some((g) => g.pendingSwaps.some((p) => p.invId === invId))) {
     return { ok: false, reason: 'this part is waiting to be fitted: wait for the swap' };
   }
   const value = sellValue(it.spec);
   const name = this.inventorySnap().find((i) => i.id === invId)?.name ?? it.spec;
   this.inventory = this.inventory.filter((i) => i.id !== invId);
   this.money += value;
-  this.businessBuy(name, -value);
+  this.tradeBuy(name, -value);
   this.note('purchase', `sold ${name} for $${value}`);
   return { ok: true, money: value };
 }

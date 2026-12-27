@@ -1,6 +1,9 @@
 // The types of the business side. The state is plain data: it goes into the save as it is.
 
-export type ClientType = 'everyday' | 'data' | 'web' | 'secure' | 'compute';
+import type { ClientType } from '../../network/sim/ports';
+
+/** The types of client are the ones of the router's port table: one list for both. */
+export type { ClientType } from '../../network/sim/ports';
 export type RivalId = 'tin' | 'quick' | 'barnaby' | 'moth';
 export type PriceLevel = 'cheap' | 'normal' | 'premium';
 
@@ -118,7 +121,7 @@ export interface BusinessState {
   rep: number;
   /** The mean pay of a job at a normal price; 0 until one is delivered. */
   jobPay: number;
-  /** What a shop of this size earns a minute when it serves everyone, held still between steps (`Business.norm`); 0 before the market opens. */
+  /** What a shop of this size earns a minute when it serves everyone, held still between steps (`Trade.norm`); 0 before the market opens. */
   norm: number;
   /** Dollars of fees and campaigns not yet taken (a part of a dollar). */
   owed: { net: number; ads: number };

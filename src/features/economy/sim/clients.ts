@@ -26,7 +26,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
   const { cls } = opts;
   const net = opts.net === true;
   const pick = opts.pick === true;
-  const seed = this.machine.prng.nextU32();
+  const seed = this.biz.clientRng.nextU32();
   // A class with several kinds of job sends one the player's level has reached, chosen by the seed (no extra draw: the PRNG stream does not depend on it).
   const c = pick && cls !== undefined && cls !== '' ? levelsSim.jobClass(cls) : undefined;
   const task = c && pickTask(c, this.level, { seed, off: this.sandbox ? this.sandboxKindsOff : undefined });
@@ -39,7 +39,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
     this.dropped++;
     // The client takes the key back: that counts against the turnaround average, so it costs reputation.
     this.countTurnaround('full', { ticks: this.cfg.giveUpTurnaround * this.patience() });
-    this.businessJob({ cls: cls ?? 'cli', arrival: this.baseTick, deadline: this.baseTick }, { end: 'full' });
+    this.tradeJob({ cls: cls ?? 'cli', arrival: this.baseTick, deadline: this.baseTick }, { end: 'full' });
     this.note('drop', net ? 'offer list full: a client gave up' : 'tray full: a client gave up');
     return false;
   }
@@ -60,7 +60,7 @@ export function enqueue(this: Game, opts: EnqueueOpts): boolean {
 
 export function arrivals(this: Game): void {
   const rate = this.demand();
-  const { prng } = this.machine;
+  const prng = this.biz.clientRng;
   // Two draws per tick whatever happens, so the PRNG stream does not depend on state.
   const hit = prng.next() < rate;
   const pick = prng.next();
@@ -81,11 +81,7 @@ export function arrivals(this: Game): void {
       const m = pickTemplate({ mix: this.cfg.mix, ramBytes: this.installedRamBytes(), r, tick: this.baseTick });
       this.enqueue({ template: m.template, scale: m.scale, net: toNet });
     } else {
-      // The market (features/business) gives each type of client its weight: 1 in a neutral market.
-      const mix = this.arrivalMix().map(([c, w]): [levelsSim.JobClassDef, number] => [
-        c,
-        w * this.business.weight(c.id),
-      ]);
+      const mix = this.trade.weigh(this.arrivalMix()); // the market's weights: all 1 in a neutral one
       if (mix.length === 0) {
         return; // the sandbox switched off every class (or every kind of them) of this level
       }
@@ -110,7 +106,7 @@ export function arrivalMix(this: Game): [levelsSim.JobClassDef, number][] {
 
 /** Key arrivals per tick now: the base rate times the reputation and the market's factor (1 in a neutral market). */
 export function demand(this: Game): number {
-  return demandRate(this.cfg, this.reputation()) * this.business.demand;
+  return demandRate(this.cfg, this.reputation()) * this.trade.demand;
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
@@ -149,20 +145,33 @@ export function runnable(this: Game, k: Key, have = this.caps()): boolean {
   return levelsSim.needsMet(k.needs, have).ok;
 }
 
-/** The client takes back a job the machine cannot run once its deadline passes: a give-up in the turnaround average. */
+/**
+ * Whether the business can run each waiting job: a key in the tray by any of its machines, an offer by the one its port leads to. What every machine can do
+ * is read once, for a whole list of keys.
+ */
+function runnableHere(g: Game): { key: (k: Key) => boolean; offer: (k: Key) => boolean } {
+  const can = new Map(g.biz.machines.map((m) => [m, m.caps()]));
+  return {
+    key: (k) => [...can.values()].some((have) => g.runnable(k, have)),
+    offer: (k) => g.runnable(k, can.get(g.biz.serverFor(k.cls))),
+  };
+}
+
+/** The client takes back a job no machine can run once its deadline passes: a give-up in the turnaround average. */
 export function expireKeys(this: Game): void {
   if (!this.progress.poweredOn) {
     return;
   }
-  const have = this.caps();
+  const canRun = runnableHere(this);
   // Retired keys (docs/NETWORK.md "Retired keys") leave silently at their deadline, runnable or not: no penalty, no count.
   for (const k of this.tray.waiting().filter((x) => x.retired && this.baseTick >= x.deadline)) {
     this.tray.take(k.id);
   }
-  for (const k of [...this.tray.waiting(), ...this.offersQ.waiting()]) {
-    if (this.baseTick < k.deadline || this.runnable(k, have)) {
-      continue;
-    }
+  const stuck = [
+    ...this.tray.waiting().filter((k) => this.baseTick >= k.deadline && !canRun.key(k)),
+    ...this.offersQ.waiting().filter((k) => this.baseTick >= k.deadline && !canRun.offer(k)),
+  ];
+  for (const k of stuck) {
     this.tray.take(k.id);
     this.offersQ.take(k.id);
     this.expired++;
@@ -211,15 +220,17 @@ export function reputationReason(this: Game): repCause.RepReason | null {
 
 /** Turnaround that drives reputation: the average, or the oldest waiting key's age if that is worse. */
 export function serviceTurnaround(this: Game): number {
-  // Jobs the machine cannot run are left out: they cost reputation once, when they expire, not also while they wait.
-  const have = this.caps();
+  // Jobs no machine can run are left out: they cost reputation once, when they expire, not also while they wait.
+  const canRun = runnableHere(this);
   // Retired USB keys (docs/NETWORK.md "Retired keys") are left out too: the client went online.
   const waiting = [
-    ...this.tray.waiting().filter((k) => !k.retired && this.runnable(k, have)),
-    ...this.offersQ.waiting().filter((k) => this.runnable(k, have)),
-    ...this.downloads.map((t) => t.key),
-    ...this.rx,
-    ...this.spool.filter((k) => !this.uploads.some((t) => t.key.id === k.id)),
+    ...this.tray.waiting().filter((k) => !k.retired && canRun.key(k)),
+    ...this.offersQ.waiting().filter((k) => canRun.offer(k)),
+    ...this.biz.machines.flatMap((m) => [
+      ...m.downloads.map((t) => t.key),
+      ...m.rx,
+      ...m.spool.filter((k) => !m.uploads.some((t) => t.key.id === k.id)),
+    ]),
   ];
   let oldest: Key | undefined;
   for (const k of waiting) {
@@ -271,7 +282,7 @@ export function estimate(this: Game, k: Key): number {
     ticks: jobTicks(k) * k.payMul,
     turnaround: this.cfg.targetTurnaround,
     late: false,
-    levelPay: levelsSim.levelPayMul(this.level) * this.business.pay(k.cls ?? ''),
+    levelPay: levelsSim.levelPayMul(this.level) * this.trade.pay(k.cls ?? ''),
   });
   const sla = this.slaOf(k);
   if (sla === null || !this.progress.poweredOn) {

@@ -2,11 +2,15 @@
 // time-to-ticks accumulator. src/sim/worker.ts wires it to postMessage and setInterval.
 
 import { Game } from './game/game';
+import type { Business } from './game/business';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
 import * as crashReports from './crash';
+import * as fleet from './game/fleet';
 import type { FromSim, Speed, ToSim } from './protocol';
 
 export interface HostState {
+  business: Business | null;
+  /** The machine in view, or null before a game starts; a game put here brings its business. */
   game: Game | null;
   speed: Speed;
   /** Fractional base ticks owed (elapsed time x speed not yet simulated). */
@@ -19,7 +23,18 @@ export interface HostState {
 const MAX_TICKS_PER_FRAME = 128;
 
 export function newHost(): HostState {
-  return { game: null, speed: 1, owed: 0, crash: null };
+  return {
+    business: null,
+    get game() {
+      return this.business?.inView ?? null;
+    },
+    set game(g) {
+      this.business = g?.biz ?? null;
+    },
+    speed: 1,
+    owed: 0,
+    crash: null,
+  };
 }
 
 /** The sim threw: pause it, and keep a report of the state it died in for `takeCrash`. A throw while one is waiting is its echo and is dropped. */
@@ -29,7 +44,7 @@ export function recordCrash(state: HostState, e: unknown): void {
     return;
   }
   try {
-    state.crash = crashReports.crashReport(state.game, e);
+    state.crash = crashReports.crashReport(state.business?.running ?? state.game, e);
   } catch {
     state.crash = crashReports.crashReport(null, e);
   }
@@ -40,6 +55,17 @@ export function takeCrash(state: HostState): FromSim[] {
   const report = state.crash;
   state.crash = null;
   return report ? [{ type: 'crash', report }] : [];
+}
+
+/** The snapshot message: the machine in view in full, every machine in short. `cycles`: it follows a step of so many (`snapshotAfterStep`). */
+export function viewMessage(biz: Business, cycles?: number): FromSim {
+  const g = biz.inView;
+  return {
+    type: 'snapshot',
+    snapshot: cycles === undefined ? g.snapshot() : g.snapshotAfterStep(cycles),
+    machine: g.id,
+    machines: biz.machines.map((m) => m.machineSummary()),
+  };
 }
 
 type Action = Exclude<ToSim, { type: 'init' }>;
@@ -59,20 +85,20 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   },
   step: (g, msg) => {
     const ran = g.stepCycles(msg.cycles);
-    return [{ type: 'snapshot', snapshot: g.snapshotAfterStep(ran) }];
+    return [viewMessage(g.biz, ran)];
   },
   stepTick: (g) => {
     const c0 = g.cycleNow();
     g.advanceBaseTick();
-    return [{ type: 'snapshot', snapshot: g.snapshotAfterStep(g.cycleNow() - c0) }];
+    return [viewMessage(g.biz, g.cycleNow() - c0)];
   },
   stepGpu: (g, msg) => {
     g.stepGpu(msg.slot, msg.cycles);
-    return [{ type: 'snapshot', snapshot: g.snapshot() }];
+    return [viewMessage(g.biz)];
   },
   viewCore: (g, msg) => {
     g.setViewCore(msg.core);
-    return [{ type: 'snapshot', snapshot: g.snapshot() }];
+    return [viewMessage(g.biz)];
   },
   spawnKey: (g, msg) => refusable(g, 'spawnKey', g.spawnKey(msg.template, msg.scale)),
   clearQueue: (g) => refusable(g, 'clearQueue', g.clearQueue()),
@@ -106,18 +132,26 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
   promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
   stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
+  setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
   powerCycle: (g) => {
     g.powerCycle();
-    return [{ type: 'snapshot', snapshot: g.snapshot() }];
+    return [viewMessage(g.biz)];
   },
+  focus: (g) => {
+    g.biz.focus = g.id;
+    return [viewMessage(g.biz)];
+  },
+  buyMachine: (g, msg) => refusable(g, 'buyMachine', fleet.buyMachine(g.biz, msg.kind, msg.name)),
+  nameMachine: (g, msg) => refusable(g, 'nameMachine', fleet.nameMachine(g, msg.name)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],
 };
 
 function startGame(msg: Extract<ToSim, { type: 'init' }>): Game {
   if (msg.save) {
-    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE });
+    return Game.fromSave(msg.save, { powerRatePerWh: CAMPAIGN_POWER_RATE }, msg.fleet);
   }
   return new Game({
+    fleet: msg.fleet,
     seed: msg.seed ?? 1,
     sandbox: Boolean(msg.sandbox),
     preassembled: Boolean(msg.preassembled),
@@ -141,19 +175,22 @@ function dispatch<K extends keyof Messages>(
 export function handleMessage(state: HostState, msg: ToSim): FromSim[] {
   try {
     if (msg.type === 'init') {
-      state.game = startGame(msg);
+      state.business = startGame(msg).biz;
       state.owed = 0;
       state.speed = 1;
-      return [{ type: 'ready' }, { type: 'snapshot', snapshot: state.game.snapshot() }];
+      return [{ type: 'ready' }, viewMessage(state.business)];
     }
-    const g = state.game;
-    if (!g) {
+    if (!state.business) {
       return [{ type: 'error', message: `${msg.type}: sim not started` }];
+    }
+    const g = state.business.machine(msg.machine);
+    if (!g) {
+      return [{ type: 'error', message: `${msg.type}: no machine ${msg.machine}` }];
     }
     return dispatch(msg.type, msg, { g, state });
   } catch (error) {
     // A refused action returns a reason; a throw after the game started is a bug or a machine fault, so keep the state it died in.
-    if (state.game && msg.type !== 'init') {
+    if (state.business && msg.type !== 'init') {
       recordCrash(state, error);
     }
     return [{ type: 'error', message: error instanceof Error ? error.message : String(error) }, ...takeCrash(state)];
@@ -166,7 +203,7 @@ function refusable(g: Game, what: string, r: { ok: boolean; reason?: string }): 
   if (!r.ok) {
     out.push({ type: 'error', message: `${what}: ${r.reason}` });
   }
-  out.push({ type: 'snapshot', snapshot: g.snapshot() });
+  out.push(viewMessage(g.biz));
   return out;
 }
 

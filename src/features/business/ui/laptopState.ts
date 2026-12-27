@@ -5,7 +5,6 @@ import { batch, signal } from '@preact/signals';
 import { snapshot } from '@/app/store';
 import { laptopOpen } from '@/core/ui/state';
 import { readStore, writeStore } from '@/core/ui/viewerStore';
-import { TYPE_IDS } from '../sim/clientTypes';
 import { UNLOCK } from '../sim/config';
 import type { ClientType } from '../sim/types';
 
@@ -21,7 +20,7 @@ export const APP_LEVEL: Readonly<Record<LaptopApp, number>> = {
 
 export const laptopApp = signal<LaptopApp>('accounts');
 /** The type of client that the marketing and market screens are about. */
-export const laptopType = signal<ClientType>(TYPE_IDS[0]);
+export const laptopType = signal<ClientType>('everyday');
 
 /** Whether a screen is open to the player now. */
 export function appReady(app: LaptopApp): boolean {

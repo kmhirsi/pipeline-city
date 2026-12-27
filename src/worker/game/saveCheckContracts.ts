@@ -69,9 +69,12 @@ function checkOffer(o: unknown, where: string): void {
   checkTerms(o, where);
 }
 
-function checkRunning(a: unknown, where: string): void {
+function checkRunning(a: unknown, where: string, machines: ReadonlySet<unknown>): void {
   if (!isObj(a) || !hasContractFields(a) || !hasContractTotals(a)) {
     throw new Error(`save: ${where} must be a running contract`);
+  }
+  if (!machines.has(a['machine'] ?? 1)) {
+    throw new Error(`save: ${where}.machine is not a machine of this save`);
   }
   checkTerms(a, where);
 }
@@ -87,7 +90,8 @@ function isContractsBlock(c: unknown): c is { offers: unknown[]; active: unknown
   );
 }
 
-export function checkContracts(c: unknown): void {
+/** `machines` holds the ids of the machines in the save (a contract that names none is on the first one). */
+export function checkContracts(c: unknown, machines: ReadonlySet<unknown>): void {
   if (c === undefined) {
     return;
   }
@@ -98,6 +102,6 @@ export function checkContracts(c: unknown): void {
     checkOffer(o, `contracts.offers[${i}]`);
   }
   for (const [i, a] of c.active.entries()) {
-    checkRunning(a, `contracts.active[${i}]`);
+    checkRunning(a, `contracts.active[${i}]`, machines);
   }
 }

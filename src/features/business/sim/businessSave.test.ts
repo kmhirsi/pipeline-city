@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
-import { Business } from './business';
+import { Trade } from './trade';
 import { checkBusiness, restoreBusiness, saveBusiness } from './businessSave';
 import { MINUTE, REP } from './config';
 
@@ -25,9 +25,9 @@ describe('the business in a save', () => {
   it('the business comes back as it was, with its place in its stream', () => {
     const g = trading();
     const back = Game.fromSave(asFile(g));
-    expect(back.business.s).toStrictEqual(g.business.s);
-    expect(back.business.rng.getState()).toBe(g.business.rng.getState());
-    expect(back.business.s.campaigns[0]?.type).toBe('everyday');
+    expect(back.trade.s).toStrictEqual(g.trade.s);
+    expect(back.trade.rng.getState()).toBe(g.trade.rng.getState());
+    expect(back.trade.s.campaigns[0]?.type).toBe('everyday');
   });
 
   it('a shop below level 4 writes nothing, and a save without the block opens a fresh market', () => {
@@ -36,12 +36,12 @@ describe('the business in a save', () => {
       g.advanceBaseTick();
     }
     expect(g.toSave().business).toBeUndefined();
-    expect(Game.fromSave(asFile(g)).business.s.opened).toBeNull();
+    expect(Game.fromSave(asFile(g)).trade.s.opened).toBeNull();
   });
 
   it('a damaged block is read field by field', () => {
     const g = trading();
-    const { business } = saveBusiness(g.business);
+    const { business } = saveBusiness(g.trade);
     const state = {
       ...business?.state,
       types: { web: { rep: 1e9, price: 'free', demand: 'x' } },
@@ -49,7 +49,7 @@ describe('the business in a save', () => {
       news: [{ type: 'web', at: 5, mul: 400, text: 'x' }],
       rows: [{ income: [1, 'a'] }],
     };
-    const b = new Business(() => 1);
+    const b = new Trade(1);
     restoreBusiness(b, { state, rng: 'no' });
     expect(b.s.types.web).toMatchObject({ rep: REP.max, price: 'normal', demand: 1 });
     expect(b.s.campaigns).toHaveLength(1);

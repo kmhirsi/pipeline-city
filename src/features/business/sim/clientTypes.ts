@@ -1,34 +1,33 @@
-// The five types of client and the rivals: who sends which class of job, and who else serves them.
+// The five types of client as the laptop tells of them, and the rivals who also serve them.
 
 import { JOB_CLASSES } from '../../economy/sim/levels';
-import type { JobClassId } from '../../economy/sim/levelsClasses';
+import { CLIENT_PORTS, clientTypeOf } from '../../network/sim/ports';
 import { MARKET } from './config';
 import type { ClientType, RivalId } from './types';
 
-export const TYPE_IDS = ['everyday', 'data', 'web', 'secure', 'compute'] as const satisfies readonly ClientType[];
+/** The types of client, in the order of the router's port table (`network/sim/ports.ts`, which also says who sends which class of job). */
+export const TYPE_IDS: readonly ClientType[] = CLIENT_PORTS.map((p) => p.id);
 
 interface ClientTypeDef {
   name: string;
   /** What these clients want from a PC, after "They want". */
   wants: string;
-  classes: readonly JobClassId[];
 }
 
 export const CLIENT_TYPES: Readonly<Record<ClientType, ClientTypeDef>> = {
-  everyday: { name: 'Everyday', wants: 'a balanced PC', classes: ['cli', 'scan'] },
-  data: { name: 'Data', wants: 'more memory and a fast drive', classes: ['db', 'cloud'] },
-  web: { name: 'Web', wants: 'a fast internet plan', classes: ['web'] },
-  secure: { name: 'Secure', wants: 'a security module and ECC memory', classes: ['secure'] },
-  compute: { name: 'Compute', wants: 'a graphics card and many cores', classes: ['gpu', 'npu', 'hpc'] },
+  everyday: { name: 'Everyday', wants: 'a balanced PC' },
+  data: { name: 'Data', wants: 'more memory and a fast drive' },
+  web: { name: 'Web', wants: 'a fast internet plan' },
+  secure: { name: 'Secure', wants: 'a security module and ECC memory' },
+  compute: { name: 'Compute', wants: 'a graphics card and many cores' },
 };
 
-/** The type of client that sends a class of job (a class nobody claims counts as everyday work). */
-export const typeOfClass = (cls: string): ClientType =>
-  TYPE_IDS.find((t) => CLIENT_TYPES[t].classes.some((c) => c === cls)) ?? 'everyday';
+/** The type of client that sends a class of job, by the port table (a class nobody claims counts as everyday work). */
+export const typeOfClass = (cls: string): ClientType => clientTypeOf(cls);
 
 /** The level that brings the first job of a type (contracts aside: they do not arrive by themselves). */
 export const typeLevel = (type: ClientType): number =>
-  Math.min(...JOB_CLASSES.filter((c) => c.contract !== true && typeOfClass(c.id) === type).map((c) => c.firstLevel));
+  Math.min(...JOB_CLASSES.filter((c) => c.contract !== true && clientTypeOf(c.id) === type).map((c) => c.firstLevel));
 
 /** A record with one value for each type. */
 export const eachType = <T>(make: (type: ClientType) => T): Record<ClientType, T> => ({

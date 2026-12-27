@@ -130,7 +130,7 @@ export function deliver(this: Game, key: Key, how: string): number {
     ticks: jobTicks(key) * key.payMul,
     turnaround: waited,
     late: sla === null && late,
-    levelPay: levelPayMul(this.level) * this.business.pay(key.cls ?? ''),
+    levelPay: levelPayMul(this.level) * this.trade.pay(key.cls ?? ''),
   });
   const pay =
     sla === null
@@ -141,6 +141,7 @@ export function deliver(this: Game, key: Key, how: string): number {
   if (!this.sandbox) {
     this.money += pay; // the sandbox balance is a constant
   }
+  this.meterPay(pay, 1);
   this.completed++;
   this.countTurnaround('slow', { ticks: waited });
   this.addClientBase(this.reputation());

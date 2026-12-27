@@ -10,9 +10,9 @@ export function billActive(this: Game): boolean {
   return !this.sandbox && this.cfg.powerRatePerWh > 0;
 }
 
-/** Energy the wall has given the machine since the last bill (Wh). */
+/** Energy the wall has given the machines since the last bill (Wh): each has its own meter, the bill is one. */
 export function unbilledWh(this: Game): number {
-  return Math.max(0, this.wattTicks / 3600 - this.billedWh);
+  return Math.max(0, this.biz.machines.reduce((sum, g) => sum + g.wattTicks, 0) / 3600 - this.billedWh);
 }
 
 /** Whole dollars for some energy, rounded up so any use costs at least a dollar. */
@@ -57,8 +57,8 @@ export function billTick(this: Game): void {
   if (this.unpaid > 0 && !this.powerCut && this.baseTick >= (this.cutTick() ?? Infinity)) {
     this.powerCut = true;
     this.note('fault', `the power company cut the wall: the $${this.unpaid} bill is unpaid`);
-    if (this.powered) {
-      this.powerButton(); // a hard power-off, like pulling the cord
+    for (const g of this.biz.machines.filter((m) => m.powered)) {
+      g.powerButton(); // a hard power-off, like pulling the cord
     }
   }
 }

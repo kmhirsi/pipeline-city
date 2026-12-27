@@ -40,6 +40,7 @@ export type {
   OsSnap,
   StorageSnap,
 } from './typesOs';
+export type { MachineInfo, MachineKind, MachineSummary } from './typesFleet';
 export type { FlowSnap, LinkState, NetSnap, NetStackSnap, TransferSnap } from './typesNet';
 
 export interface GameOptions {
@@ -69,6 +70,8 @@ export interface GameOptions {
   looseFit?: boolean;
   /** Start at this player level with the client base at its threshold (tests and bots; campaign only, 1 to 18). */
   startLevel?: number | undefined;
+  /** Dev flag: machines can be bought and named (`fleet.ts`). Not saved. */
+  fleet?: boolean | undefined;
 }
 
 /**
@@ -121,6 +124,8 @@ export interface GameEvent {
   /** e.g. "install", "power", "key", "job", "payout", "drop", "fault". */
   kind: string;
   text: string;
+  /** The machine it happened on; absent means the first one. */
+  machine?: number;
 }
 
 /** One graphics card as the view draws it: its PCIe slot (`pcie0`..) and what `GpuPort.view()` reports. */

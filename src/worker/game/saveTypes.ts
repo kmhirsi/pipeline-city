@@ -7,7 +7,9 @@ import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
+import type { PortTable } from '../../features/network/sim/ports';
 import type { Progress } from './saveProgress';
+import type { MachineInfo } from './typesFleet';
 
 /** A key (job) as seeds/params only; the program is regenerated on load. */
 export interface SavedKey {
@@ -192,6 +194,32 @@ export interface SaveV6 {
   bill?: SavedBill;
   /** The business side: the market, the campaigns, the accounts and the stream that draws the news (features/business/BUSINESS.md "The save"). Optional and additive, no version bump: absent means a market that opens fresh. */
   business?: SavedBusiness;
+  /** The machines after the first one, whose fields are those above (docs/SAVE.md "Machines"). Optional and additive, no version bump: absent means one PC. */
+  machines?: SavedMachine[];
+  /** What the business keeps about its machines. Optional and additive: there when `machines` is, or when something in it is not the default. */
+  fleet?: SavedFleet;
+}
+
+type MachineFields =
+  'seed' | 'prngState' | 'errors' | 'board' | 'cables' | 'video' | 'plugged' | 'tripped' | 'os' | 'disks' | 'osConfig';
+
+/** A machine after the first one. A field means here what it means at the top of the save for machine 1. */
+export interface SavedMachine extends Pick<SaveV6, MachineFields>, MachineInfo {
+  lan: string | null;
+  spool: SavedKey[];
+  /** Its own meter (Wh, all time): the bill takes the sum of all. */
+  wh: number;
+}
+
+interface SavedFleet {
+  /** The id of the next machine bought. */
+  nextId: number;
+  /** The name of machine 1. */
+  firstName: string;
+  /** The state of the clients' own random stream; null while they share machine 1's (it has always been the only machine). */
+  clientRng: number | null;
+  /** The router's port table: the machine of each type of client; a type that is not here goes to machine 1. */
+  ports: PortTable;
 }
 
 export type Save = SaveV6;
