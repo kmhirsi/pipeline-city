@@ -5,6 +5,7 @@ import { COUNTER_COUNT } from '../engines/counters';
 import type { ViewState } from '../engines/view';
 import { PaceEntry } from './entry';
 import { LoopWatch } from './loop';
+import { regionOf } from './regions';
 
 /** How a thread goes: the cycles an instruction takes, and what the pipelines showed of it. */
 export interface Pace {
@@ -16,8 +17,6 @@ export interface Pace {
 export interface Pacing {
   /** The pace of thread `c` now, while `live` threads of its hardware core run. */
   paceOf: (c: Core, live: number) => Pace;
-  /** Whether more than one thread of the whole machine runs now. */
-  readonly company: boolean;
 }
 
 const FIRST: Pace = { cycles: 1, seen: new PaceEntry() };
@@ -42,6 +41,9 @@ export class Lane {
   /** Its pace, for the address space and the number of running threads that it was asked for. */
   private pace = FIRST;
   private space = Number.NaN;
+  /** The part of the code that it is in, and the cycles of an instruction there. */
+  private region = -1;
+  private cycles = 1;
   private live = 0;
   /** The part of an instruction that a sleep has left over. */
   private part = 0;
@@ -65,14 +67,20 @@ export class Lane {
       this.space = space;
       this.live = live;
       this.pace = pacing.paceOf(this.core, live);
+      this.region = -1;
+    }
+    const region = regionOf(this.pc);
+    if (region !== this.region) {
+      this.region = region;
+      this.cycles = this.pace.cycles * this.pace.seen.regions.factor(region);
     }
     this.due++;
-    return this.pace.cycles;
+    return this.cycles;
   }
 
   /** It sleeps in a loop: the instructions that it would do in these cycles. */
   spins(cycles: number): number {
-    const done = cycles / this.pace.cycles + this.part,
+    const done = cycles / this.cycles + this.part,
       whole = Math.floor(done);
     this.part = done - whole;
     this.due += whole;

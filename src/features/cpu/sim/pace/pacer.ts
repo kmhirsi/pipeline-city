@@ -39,7 +39,6 @@ export class Pacer implements laneTypes.Pacing {
   private engines: PacedEngine[] = [];
   /** Cycles of the stride that are still to pass. */
   private ahead = 0;
-  company = false;
   /** A paced core came to a program that the map does not know. */
   private lost = false;
 
@@ -58,12 +57,19 @@ export class Pacer implements laneTypes.Pacing {
           e.refresh();
         }
       } else {
-        this.toPipelines();
+        this.show();
       }
       return;
     }
     this.flush();
     this.halt(want && this.watches.every((w) => w.known()));
+  }
+
+  /** The player looks at the machine now: the pipelines go on where the paced engines are, before the next tick. A machine that went off has no engines. */
+  show(): void {
+    if (this.paced && !this.fresh()) {
+      this.toPipelines();
+    }
   }
 
   /** Before each CPU cycle: true when the paced engines have it. */
@@ -132,11 +138,6 @@ export class Pacer implements laneTypes.Pacing {
       { bus, mem } = this.host.machine,
       n = engines.length,
       first = mem ? (mem.now / STRIDE) % n : 0;
-    let running = 0;
-    for (const e of engines) {
-      running += e.running;
-    }
-    this.company = running > 1;
     bus.guardOn = true;
     try {
       for (let i = 0; i < n; i++) {

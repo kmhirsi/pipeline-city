@@ -70,7 +70,7 @@ export abstract class InOrderBack extends InOrderThreads {
       if ((this.flagsOf(s) & F.Writes) !== 0 && rd !== 0) {
         this.writeReg(rd, p.res[s] ?? 0);
       }
-      this.retire(id, p.op[s] ?? 0);
+      this.retire(id, p.op[s] ?? 0, p.pc[s]);
     }
   }
 

@@ -1,11 +1,11 @@
 // What one hardware core does, for the timing map: the stretches in which its threads run the same things, with the cycles and the instructions of each.
 
 import type { Core } from '../core';
-import type { EngineFetch } from '../engines/fetch';
 import { Counter, COUNTER_COUNT } from '../engines/counters';
+import type { EngineFetch } from '../engines/fetch';
 import { placeOf } from './entry';
-import { retiredByThread, spaceOf } from './lane';
 import type { PaceTable, Workload } from './table';
+import { ThreadWatch } from './threadWatch';
 
 /** What the watch asks the machine's pacer. */
 interface Around {
@@ -14,20 +14,15 @@ interface Around {
   others: (c: Core) => number;
 }
 
-const NOBODY = -3;
-
 export class CoreWatch {
   readonly first: Core;
-  /** The address space of each thread in this stretch, or `NOBODY` for one that is parked or has ended. */
-  private readonly spaces: number[];
-  /** What each thread runs, from the start of the stretch. */
-  private runs: (Workload | null)[] = [];
+  private readonly watches: ThreadWatch[];
+  /** The threads that run in this stretch, and the other cores that do. */
+  private running = 0;
   private others = 0;
-  private cycle = 0;
-  /** The engine's cycle in the last look, and the cycles of this stretch in which it stood still: the guard's surcharge, a page walk, the coprocessor. */
-  private last = 0;
-  private stood = 0;
-  private readonly retired: number[];
+  /** The cycles of the stretch: those in which the engine stood still too (the guard's surcharge, a page walk, the coprocessor), but not a loop that was only counted (core/sim/spin.ts). */
+  private cycles = 0;
+  /** The engine's counters at the start. */
   private readonly counters = new Float64Array(COUNTER_COUNT);
 
   constructor(
@@ -40,8 +35,7 @@ export class CoreWatch {
       throw new RangeError('a hardware core has a thread');
     }
     this.first = first;
-    this.spaces = threads.map(() => NOBODY);
-    this.retired = threads.map(() => 0);
+    this.watches = threads.map((c) => new ThreadWatch(c));
     this.open();
   }
 
@@ -81,39 +75,33 @@ export class CoreWatch {
 
   /** Whether the map knows all that runs here. */
   known(): boolean {
-    return this.runs.every((w) => w === null || this.around.table().knows(w));
+    return this.watches.every(({ run }) => run === null || this.around.table().knows(run));
   }
 
   /** After a cycle: true when a thread has changed its address space, parked or woke, so that a new stretch starts. */
   look(): boolean {
-    const { cycle } = this.engine;
-    if (cycle === this.last) {
-      this.stood++;
+    this.cycles++;
+    let changed = false;
+    for (const w of this.watches) {
+      changed = w.look(this.cycles) || changed;
     }
-    this.last = cycle;
-    for (let t = 0; t < this.threads.length; t++) {
-      const c = this.threads[t];
-      if (c !== undefined && this.spaces[t] !== (c.intc.parked ? NOBODY : spaceOf(c))) {
-        return true;
-      }
-    }
-    return false;
+    return changed;
   }
 
   /** The stretch ends: what it showed goes into the map. */
   flush(): void {
-    const cycles = this.engine.cycle - this.cycle + this.stood,
-      live = this.runs.filter((w) => w !== null).length,
-      now = this.counts();
-    if (cycles > 0 && live > 0) {
+    const { cycles, running } = this;
+    if (cycles > 0 && running > 0) {
       const { counters } = this.engine.view,
         all = (counters[Counter.Retired] ?? 0) - (this.counters[Counter.Retired] ?? 0),
-        moved = this.counters.map((x, k) => (counters[k] ?? 0) - x);
-      for (const [t, w] of this.runs.entries()) {
-        if (w !== null) {
-          const instructions = ((now[t] ?? 0) - (this.retired[t] ?? 0)) / (this.shared ? live : 1);
-          const counts = moved.map((x) => (all > 0 ? (x * instructions) / all : 0));
-          this.around.table().learn(w, placeOf(live, this.others), { cycles, instructions, counts });
+        moved = this.counters.map((x, k) => (counters[k] ?? 0) - x),
+        place = placeOf(running, this.others);
+      for (const w of this.watches) {
+        if (w.run !== null) {
+          w.leave(cycles);
+          const { instructions } = w,
+            counts = moved.map((x) => (all > 0 ? (x * instructions) / all : 0));
+          this.around.table().learn(w.run, place, { cycles, instructions, counts });
         }
       }
     }
@@ -121,29 +109,16 @@ export class CoreWatch {
   }
 
   private open(): void {
-    this.cycle = this.engine.cycle;
-    this.last = this.cycle;
-    this.stood = 0;
+    this.cycles = 0;
     this.counters.set(this.engine.view.counters.subarray(0, COUNTER_COUNT));
-    for (const [t, n] of this.counts().entries()) {
-      this.retired[t] = n;
+    this.running = 0;
+    for (const w of this.watches) {
+      w.open((c) => this.around.workload(c));
+      this.running += w.run === null ? 0 : 1;
     }
-    for (const [t, c] of this.threads.entries()) {
-      this.spaces[t] = c.intc.parked ? NOBODY : spaceOf(c);
-    }
-    this.runs = this.threads.map((c, t) => (this.spaces[t] === NOBODY ? null : this.around.workload(c)));
     this.others = this.around.others(this.first);
-  }
-
-  /** Whether the engine has one count of instructions for all its threads: those that run share it. */
-  private get shared(): boolean {
-    return retiredByThread(this.engine.view) === null;
-  }
-
-  /** The instructions so far of each thread, or of the whole core for each. */
-  private counts(): number[] {
-    const { view } = this.engine,
-      own = retiredByThread(view);
-    return this.threads.map((_, t) => own?.[t] ?? view.counters[Counter.Retired] ?? 0);
+    for (const w of this.watches) {
+      w.place(this.around.table(), placeOf(this.running, this.others));
+    }
   }
 }

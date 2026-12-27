@@ -153,6 +153,7 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   },
   focus: (g) => {
     g.biz.focus = g.id;
+    g.pacer.show();
     return [viewMessage(g.biz)];
   },
   readMachine: (g) => [{ type: 'machine', machine: g.id, snapshot: g.snapshot() }],

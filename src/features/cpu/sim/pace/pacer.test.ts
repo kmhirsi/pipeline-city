@@ -77,7 +77,7 @@ isr:
   lw t1, 0xf04(zero)
   iret
 `;
-/** Counts to 400 in memory with interrupts on. */
+/** Counts to 2000 in memory with interrupts on. */
 const COUNTS = `
   la t0, isr
   li t1, ${INTC_BASE}
@@ -86,7 +86,7 @@ const COUNTS = `
   sw t0, ${INTC_REG.MASK}(t1)
   li t0, 1
   sw t0, ${INTC_REG.CTRL}(t1)
-  li s0, 400
+  li s0, 2000
   li s1, 0x2000
 again:
   lw t0, 0(s1)
@@ -118,7 +118,7 @@ const word = (m: Machine, a: number): number => new DataView(m.ram.buffer).getIn
 function runInterrupted(m: Machine, r: Prng): number {
   let raised = 0;
   runLookedAt(m, r, (i) => {
-    if (i > 200 && i % 150 === 0 && word(m, 0x20_00) < 380) {
+    if (i > 200 && i % 150 === 0 && word(m, 0x20_00) < 1900) {
       m.intc.raise(IRQ.NIC);
       raised++;
     }
@@ -147,7 +147,7 @@ describe('a machine that goes to a learned pace and back', () => {
       const m = new Machine();
       m.attach(createEngine(kind), assemble(COUNTS + HANDLER).program);
       const raised = runInterrupted(m, new Prng(seed));
-      expect(word(m, 0x20_00)).toBe(400);
+      expect(word(m, 0x20_00)).toBe(2000);
       expect(raised).toBeGreaterThan(3);
       expect(word(m, 0xf_08)).toBe(raised);
     }

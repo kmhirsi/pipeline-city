@@ -1,6 +1,7 @@
 // One line of the timing map (table.ts): what the pipelines showed of a workload.
 
 import { Counter, COUNTER_COUNT } from '../engines/counters';
+import { Regions } from './regions';
 
 /** Who else asks for the memory: the running threads of the same core, and the other cores that run. Each is counted up to these. */
 const MOST_LIVE = 4;
@@ -33,6 +34,7 @@ export class PaceEntry {
   allCycles = 0;
   allInstructions = 0;
   private readonly counts = new Float64Array(COUNTER_COUNT);
+  readonly regions = new Regions();
   /** The run that was seen last. */
   run = Number.NaN;
 

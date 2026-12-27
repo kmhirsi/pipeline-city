@@ -25,8 +25,8 @@ export interface Pipeline {
 export class PacedEngine extends EngineBase {
   private readonly lanes: Lane[] = [];
   private readonly retired: Float64Array | null;
-  /** The threads that ran in the last turn. */
-  running = 0;
+  /** The threads that run in this turn. */
+  private running = 0;
 
   constructor(
     readonly pipeline: Pipeline,
@@ -166,7 +166,7 @@ export class PacedEngine extends EngineBase {
       const { pc } = l;
       this.instruction(l);
       n++;
-      if (l.over || intc.parked || mpu.tripped || (l.pc < pc && l.loop.again(l.pc, this.pacing.company))) {
+      if (l.over || intc.parked || mpu.tripped || (l.pc < pc && l.loop.again(l.pc))) {
         break;
       }
     }

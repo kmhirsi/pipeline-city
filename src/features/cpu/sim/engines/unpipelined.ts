@@ -125,7 +125,7 @@ export class UnpipelinedEngine extends EngineBase {
         if (((OPF[op] ?? 0) & F.Writes) !== 0 && p.rd[s] !== 0) {
           this.writeReg(p.rd[s] ?? 0, p.res[s] ?? 0);
         }
-        this.retire(this.curId, op);
+        this.retire(this.curId, op, p.pc[s]);
         if (op === OP_ECALL) {
           this.isHalted = true;
         }

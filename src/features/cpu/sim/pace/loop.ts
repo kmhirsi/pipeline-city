@@ -5,9 +5,10 @@ import { INTC_BASE, INTC_SIZE } from '@/core/sim/memmap';
 import type { Core } from '../core';
 import { mix } from '../engines/spin';
 
-/** Cycles that a waiting thread sleeps when no other thread of the machine runs, and when one does: that one may be what it waits for. */
-const LONG = 160;
-const SHORT = 24;
+/** Cycles that a waiting thread sleeps: at first the least, then a 16th of the time that it has slept, so that it wakes at most so much too late. */
+const LEAST = 8;
+const MOST = 160;
+const PART = 16;
 /** Jumps back after which another one is taken as the head of the loop. */
 const LOOK = 64;
 
@@ -19,6 +20,8 @@ export class LoopWatch {
   /** The sum of all changes in memory since the head: 0 when every word is as it was. */
   private changed = 0;
   private asleep = 0;
+  /** What it slept in this loop. */
+  private slept = 0;
   /** `IntcHub.version` when it went to sleep: an interrupt wakes it. */
   private version = 0;
 
@@ -55,7 +58,7 @@ export class LoopWatch {
   }
 
   /** The thread jumped back to `pc`: true when it has been here before and all is as it was, so that it goes to sleep. */
-  again(pc: number, company: boolean): boolean {
+  again(pc: number): boolean {
     if (pc !== this.head) {
       if (this.head < 0 || ++this.jumps > LOOK) {
         this.start(pc);
@@ -67,7 +70,8 @@ export class LoopWatch {
       this.start(pc);
       return false;
     }
-    this.asleep = company ? SHORT : LONG;
+    this.asleep = Math.min(MOST, Math.max(LEAST, Math.floor(this.slept / PART)));
+    this.slept += this.asleep;
     this.version = this.core.intc.hub.version;
     return true;
   }
@@ -76,6 +80,7 @@ export class LoopWatch {
     this.head = pc;
     this.key = this.keyNow();
     this.jumps = 0;
+    this.slept = 0;
     this.changed = 0;
   }
 
