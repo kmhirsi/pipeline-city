@@ -15,9 +15,9 @@ import {
   KWORK,
   NFRAMES,
   POOL3,
-  POOL_FIRST_FRAME,
   RUNNING,
 } from './layout';
+import type { Places } from './places';
 import { clearLines } from './shared';
 import type { PreemptCtx } from './types';
 
@@ -40,8 +40,8 @@ const markFrames3 = (): string[] => [
 ];
 
 /** At boot, after the frame map (`NFRAMES` is set, s0-s3 are free): the blocks the machine has, all to be cleared. */
-export const poolInit3 = (): string[] => [
-  `  li t1, ${BLOCK_TABLE_PRE + (POOL_FIRST_FRAME >> 4)}`,
+export const poolInit3 = (at: Places): string[] => [
+  `  li t1, ${BLOCK_TABLE_PRE + (at.poolFirstFrame >> 4)}`,
   `  sw t1, ${POOL3.FIRST}(zero)`,
   `  sw t1, ${POOL3.CLEAN}(zero)`,
   `  lw s3, ${NFRAMES}(zero)`,

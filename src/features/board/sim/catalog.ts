@@ -7,6 +7,7 @@ import { CPU_SPECS } from './cpuSpecs';
 import { FAN_SPECS } from './fanSpecs';
 import { HELPER_SPECS } from './helperSpecs';
 import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
+import { SERVER_CPU_SPECS } from './serverCpuSpecs';
 import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
 import { NIC_SPECS, STORAGE_SPECS } from './storageNicSpecs';
 
@@ -22,6 +23,7 @@ export const specList: DeviceSpec[] = [
   ...CARD_SPECS,
   ...HELPER_SPECS,
   ...DISPLAY_SPECS,
+  ...SERVER_CPU_SPECS,
 ];
 
 export const DEVICE_SPECS: Readonly<Record<string, DeviceSpec>> = Object.fromEntries(specList.map((s) => [s.id, s]));
@@ -30,9 +32,11 @@ export function getSpec(id: string): DeviceSpec | undefined {
   return DEVICE_SPECS[id];
 }
 
-/** Specs of one kind ordered by tier (the per-device upgrade ladder). */
+/** The PC parts of one kind ordered by tier (the per-device upgrade ladder); a server's processors are in `SERVER_CPU_SPECS`. */
 export function specsOfKind<K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] {
-  return specList.filter((s): s is DeviceSpec & { kind: K } => s.kind === kind).toSorted((a, b) => a.tier - b.tier);
+  return specList
+    .filter((s): s is DeviceSpec & { kind: K } => s.kind === kind && s.slot !== 'socket-s')
+    .toSorted((a, b) => a.tier - b.tier);
 }
 
 /** The basic fan of a size (the one a migrated save and the starting machine get). */

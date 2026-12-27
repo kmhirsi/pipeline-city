@@ -1,8 +1,8 @@
 /* oxlint-disable import/max-dependencies -- the machine wires every part of the simulated hardware together */
 import { REG_SP } from '../../features/cpu/sim/isa/isa';
 import { must } from './must';
-import { IRQ, RAM_DEFAULT_SIZE, SMT_LOAD_SHARE, STATUS_BASE, STATUS_SIZE } from './memmap';
-import { CoreStepper, isPrimary } from './machineStep';
+import { IRQ, RAM_DEFAULT_SIZE, STATUS_BASE, STATUS_SIZE } from './memmap';
+import { coreLoad, CoreStepper, isPrimary } from './machineStep';
 import type { MemSystem } from '../../features/memory/sim/memsys';
 import { Bus } from './hw/bus';
 import * as hwClock from './hw/clock';
@@ -51,6 +51,8 @@ export class Machine {
   readonly status: hwDevice.RamDevice;
   /** The L2 and DRAM the cores share, if the machine was given one (the game gives a multicore CPU's before `attach`). */
   mem: MemSystem | null;
+  /** A machine with two processors: the memory system of the second, and its first hardware core (`mem` is then the first one's). */
+  second: { mem: MemSystem; from: number } | null = null;
   /** Core 0's register file. */
   readonly regs: Core['regs'];
   /** Interrupt controller, always on the bus at INTC_BASE (banked per core on a multicore machine). */
@@ -178,19 +180,7 @@ export class Machine {
    * core for each core whose second thread is busy too (more of the core switches).
    */
   busyCores(): number {
-    let n = 0;
-    for (const c of this.cores) {
-      const e = c.engine;
-      if (!e || e.halted || !isPrimary(c)) {
-        continue;
-      }
-      const ts = e.threads ?? [c];
-      const live = ts.filter((t) => !t.intc.parked).length;
-      if (live > 0) {
-        n += 1 + SMT_LOAD_SHARE * (live - 1);
-      }
-    }
-    return n;
+    return this.cores.reduce((n, c) => n + (isPrimary(c) ? coreLoad(c) : 0), 0);
   }
 
   /**
@@ -213,6 +203,9 @@ export class Machine {
   /** One CPU cycle of every core (see `CoreStepper.step`). */
   stepCpu(): void {
     this.stepper.step(this.cores, this.mem);
+    if (this.second && this.mem) {
+      this.second.mem.now = this.mem.now; // the two processors run on one clock
+    }
   }
 
   /** Map a device on the bus; if it has clock settings it gets a domain named after it. */
@@ -241,6 +234,7 @@ export class Machine {
     }
     this.bus.stallCycles = 0;
     this.mem?.reset();
+    this.second?.mem.reset();
     this.install(this.coreAt(0), engine, program);
   }
 
@@ -289,7 +283,7 @@ export class Machine {
   private install(c: Core, engine: Engine, program: Uint32Array): void {
     c.engine = engine;
     if (this.mem && this.cores.length > 1) {
-      engine.useMemSystem?.(this.mem);
+      engine.useMemSystem?.(this.second && c.index >= this.second.from ? this.second.mem : this.mem);
     }
     engine.reset(this, program, c);
   }

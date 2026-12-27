@@ -6,6 +6,7 @@
 
 import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices } from '..';
 import type * as boardSimTypes from '..';
+import { socketCpus } from '../sockets';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
@@ -79,9 +80,12 @@ export function fault(this: Game): string | null {
   if (this.thermal.power.tripped) {
     return 'the PSU overloaded and tripped (power cycle to reset)';
   }
-  const [cpu] = findDevices(this.board, 'cpu');
-  if (cpu?.burnt === true) {
+  const running = socketCpus(this.board).length;
+  if (running === 0 && findDevices(this.board, 'cpu').length > 0) {
     return 'the CPU burnt out';
+  }
+  if (running < 2 && this.machine.second) {
+    return 'one of the two processors burnt out: a server starts again on the other one';
   }
   const [psu] = findDevices(this.board, 'psu');
   if (psu?.burnt === true) {

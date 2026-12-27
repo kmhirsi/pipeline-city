@@ -247,7 +247,7 @@ const requeueAsm = ({ thr, unlockIn }: PreemptCtx): string[] => [
 
 /** `preemptive`: the code from `kpkill` on. */
 export const kpkillAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, curpf, pf, unlockIn } = ctx;
+  const { smp, at, curpf, pf, unlockIn } = ctx;
   return [
     'kclp:', // clears the page at t0
     ...clearPage('t0'),
@@ -261,7 +261,7 @@ export const kpkillAsm = (ctx: PreemptCtx): string[] => {
     `  lw t0, ${POOL3.AT}(zero)`,
     '  bne t0, zero, kpw2', // the kernel is clearing a block
     `  li t0, ${PCBS}`,
-    `  li t1, ${PCBS + 8 * PCB.BYTES}`,
+    `  li t1, ${at.kernelPcb}`,
     'kpw1:',
     '  beq t0, t1, kpw3',
     '  mv t2, t0',
@@ -288,6 +288,6 @@ export const kpkillAsm = (ctx: PreemptCtx): string[] => {
     '  li t1, 0',
     '  j ktimer1',
     ...requeueAsm(ctx),
-    ...(smp ? secondary3() : []),
+    ...(smp ? secondary3(at) : []),
   ];
 };

@@ -6,7 +6,7 @@ import type * as enginesTypes from '../../cpu/sim/engines';
 import { must } from '../../cpu/sim/must';
 import type { Engine } from '@/core/sim/engine';
 import { JobState, KSLOT_BYTES, PAGED_HEAP, PAGED_TABLES } from '@/core/sim/memmap';
-import { jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, PCB, PCBS } from '../../os/sim';
+import { isWide, jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, PCB, PCBS, placesFor } from '../../os/sim';
 import type { Game } from '@/worker/game/game';
 import type { KernelJob } from '@/worker/game/internal';
 import { pipeSnapOf, ramMapOf } from '../../cpu/sim/pipesnap';
@@ -21,6 +21,9 @@ export { health } from './health';
 /** A CPU's engine: it has a pipeline view and stored state (the reference engine has neither). */
 const isPipeline = (e: Engine | null | undefined): e is enginesTypes.PipelineEngine =>
   e !== null && e !== undefined && 'view' in e && e.view !== undefined;
+
+/** The programs the kernel of this machine has contexts for. */
+const contextsOf = (g: Game): number => placesFor(true, isWide(g.os?.spec.tier ?? 0, g.cpuLogicalCores())).contexts;
 
 export function ramSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.RamMap {
   const m = ramMapOf(this.installedMemory(), this.ramRegions(jobs));
@@ -57,7 +60,7 @@ export function vmSnap(this: Game, jobs: KernelJob[]): pipesnapTypes.VmSnap | nu
     // OS 3 and up: a job has any free context (OS 4: one per thread, and they share the table): the ones whose PCB.SLOT is the address of its record
     let ctx = 0;
     if (tier >= 3) {
-      for (let c = 0; c < 8; c++) {
+      for (let c = 0; c < contextsOf(this); c++) {
         if (bus.load32(PCBS + c * PCB.BYTES + PCB.SLOT) === jobTableFor(tier).base + j.slot * KSLOT_BYTES) {
           ctx = c;
           break;
@@ -90,7 +93,7 @@ export function ramRegions(this: Game, jobs: KernelJob[]): ramregionsTypes.RamRe
       }
     }
     return ramRegionsOf(this.installedMemory(), {
-      os: { name: os.spec.name, tier: os.spec.tier },
+      os: { name: os.spec.name, tier: os.spec.tier, wide: isWide(os.spec.tier, this.cpuLogicalCores()) },
       job: null,
       frames,
       procs,
@@ -169,7 +172,7 @@ export function runningOn(this: Game, cores: number): { job: number; thread: num
     return out;
   }
   const { bus } = this.machine;
-  for (let c = 0; c <= 8; c++) {
+  for (let c = 0; c <= contextsOf(this); c++) {
     const at = PCBS + c * PCB.BYTES,
       on = bus.load32(at + PCB.CORE),
       slot = bus.load32(at + PCB.SLOT);

@@ -1,7 +1,7 @@
 // The preemptive kernel: the start of a job, its tables and its image (`kstart`).
 
 import { INTC_BASE, INTC_REG, KSLOT } from '@/core/sim/memmap';
-import { FAULT_RUNS, POOL3, REQUEUED, RUNNING, SETS_AT, SET_LOW, SET_OS, SET_OWNERS, TABLE_SETS } from './layout';
+import { FAULT_RUNS, POOL3, REQUEUED, RUNNING, SETS_AT, SET_LOW, SET_OS } from './layout';
 import { clearRow } from './shared';
 import type { PreemptCtx } from './types';
 
@@ -48,11 +48,11 @@ const takeAsm = (ctx: PreemptCtx): string[] => {
 
 /** `kstart`, with the lock: a free set of page tables, without the last program's pages. */
 const tablesAsm = (ctx: PreemptCtx): string[] => {
-  const { K } = ctx;
+  const { K, at } = ctx;
   return [
     'kst_m:',
-    `  li t0, ${SET_OWNERS}`,
-    `  li t1, ${SET_OWNERS + 4 * TABLE_SETS}`,
+    `  li t0, ${at.setOwners}`,
+    `  li t1, ${at.setOwners + 4 * at.contexts}`,
     'kst_s:', // a free set of tables
     '  beq t0, t1, kst_no',
     '  lw t2, 0(t0)',
@@ -60,7 +60,7 @@ const tablesAsm = (ctx: PreemptCtx): string[] => {
     '  bne t2, zero, kst_s',
     `  lw t1, ${K + 12}(zero)`,
     '  sw t1, -4(t0)',
-    `  addi t0, t0, ${-SET_OWNERS - 4}`,
+    `  addi t0, t0, ${-at.setOwners - 4}`,
     '  slli t0, t0, 8',
     `  li t1, ${SETS_AT}`,
     '  add t0, t0, t1',

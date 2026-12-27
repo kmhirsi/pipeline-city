@@ -154,13 +154,15 @@ export function makePowerOf(input: {
   };
 }
 
+/** The processor's regulator. A server has one of these for each processor, all with the same load: `ratio` is that of one, `loss` of them all. */
 export function vrmAtOf(input: {
-  cpuDev: boardTypes.InstalledDevice | undefined;
+  cpuDevs: readonly boardTypes.InstalledDevice[];
   live: boolean;
   vspec: thermalCoreTypes.VrmSpecOf;
   powerOf: PowerOf;
 }): (psuFactor: number) => VrmNow {
-  const { cpuDev, live, vspec, powerOf } = input;
+  const { cpuDevs, live, vspec, powerOf } = input,
+    [cpuDev] = cpuDevs;
   return (psuFactor) => {
     if (!cpuDev || !live) {
       return { ratio: 0, eff: vspec.peakEfficiency, loss: 0 };
@@ -172,7 +174,7 @@ export function vrmAtOf(input: {
     const p = powerOf(cpuDev, psuFactor);
     const ratio = loadRatio(vspec, currentDemand(p.w, p.clk / cs.clock.base));
     const eff = efficiency(vspec, ratio);
-    return { ratio, eff, loss: lossW(p.w, eff) };
+    return { ratio, eff, loss: lossW(p.w, eff) * cpuDevs.length };
   };
 }
 

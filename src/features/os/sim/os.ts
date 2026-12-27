@@ -206,6 +206,7 @@ export function osBootImage(this: Game, os: osSim.OsSpec, spoolMap: number[]): U
     spoolMap,
     tier: os.tier,
     smp: this.osSmp(os.tier),
+    wide: osSim.isWide(os.tier, this.cpuLogicalCores()),
   });
 }
 

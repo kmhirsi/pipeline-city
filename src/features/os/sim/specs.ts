@@ -1,4 +1,4 @@
-import { jobTableFor } from './kernel';
+import { jobTableFor, MAX_LCORES, placesFor } from './kernel';
 // The OS ladder, as data. An OS is a purchasable item that is INSTALLED onto a storage device (not into a board slot):
 // it occupies capacity there and needs a minimum amount of RAM. Only 'single-task resident' (os1) is implemented; the
 // later tiers are listed so the shop can show them locked, and so the kernel's seam (`programSlots`, always 1 for v1)
@@ -101,13 +101,17 @@ export function getOsSpec(id: string): OsSpec | undefined {
   return OS_SPECS.find((o) => o.id === id);
 }
 
+/** The OS tier boots its server kernel: more logical cores than a PC has. OS 1 and OS 2 have none, they leave the other cores asleep. */
+export const isWide = (tier: number, logical: number): boolean => tier >= 3 && logical > MAX_LCORES;
+
 /**
  * How many programs `os` runs at once on a CPU with `cores` hardware cores and `logical` logical ones (docs/MULTICORE.md section 6): the resident OS one (core 0 only),
- * the paged OS one per hardware core up to two, the preemptive and the multicore OS up to two per logical core (at most 8, and never fewer than their own slots).
+ * the paged OS one per hardware core up to two, the preemptive and the multicore OS up to two per logical core (at most as many as their kernel has contexts, and never fewer than their own slots).
  */
 export function programSlotsOn(os: OsSpec, cores: number, logical: number): number {
   if (os.tier >= 3) {
-    return Math.max(os.programSlots, Math.min(8, 2 * logical));
+    const { contexts } = placesFor(true, isWide(os.tier, logical));
+    return Math.max(os.programSlots, Math.min(contexts, 2 * logical));
   }
   return os.tier === 2 ? Math.min(2, cores) : os.programSlots;
 }

@@ -3,6 +3,7 @@ import { findDevices, installedPsu, pcieLeadsNeeded, specOfDevice } from './boar
 import type * as boardTypes from './board';
 import { PCIE_LEADS } from './cableList';
 import type * as cableListTypes from './cableList';
+import { reachableRamBytes, socketCpus } from './sockets';
 
 type Board = boardTypes.Board;
 type Cables = cableListTypes.Cables;
@@ -66,7 +67,7 @@ function powerFaults(board: Board, cables: Cables): BootFault[] {
 
 /** The processor, its cooler and its power. With no processor the rest has nothing to serve. */
 function cpuFaults(board: Board, cables: Cables): BootFault[] {
-  const [cpu] = findDevices(board, 'cpu');
+  const cpu = socketCpus(board)[0] ?? findDevices(board, 'cpu')[0]; // a server starts on the processor that works
   if (!cpu) {
     return [noPost('no-cpu', 'no CPU installed', 'NO CPU')];
   }
@@ -93,6 +94,8 @@ export function bootFaults(board: Board, cables: Cables): BootFault[] {
   const out = [...powerFaults(board, cables), ...cpuFaults(board, cables)];
   if (!findDevices(board, 'ram').some((d) => d.burnt !== true)) {
     out.push(noPost('no-ram', 'no working RAM installed', 'NO RAM'));
+  } else if (reachableRamBytes(board) === 0) {
+    out.push(noPost('no-ram', 'all the RAM is in the slots of the empty processor socket: move it', 'NO RAM'));
   }
   const missing = leadsOut(board, cables).length;
   if (missing > 0) {

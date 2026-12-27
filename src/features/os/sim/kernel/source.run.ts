@@ -193,9 +193,9 @@ export const krunAsm = (ctx: SourceCtx): string[] => {
 
 /** `kernelSource`: the code from `kmap` on. */
 export const tierTailAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre, smp, thr, KD, TBL, KEND_PAGE } = ctx;
+  const { paged, pre, smp, thr, at, KD, TBL, KEND_PAGE } = ctx;
   if (pre) {
-    return preemptive({ kendPage: KEND_PAGE, smp, thr, KD });
+    return preemptive({ kendPage: KEND_PAGE, at, smp, thr, KD });
   }
   if (paged) {
     return [

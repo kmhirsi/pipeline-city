@@ -93,8 +93,8 @@ function settleTrap(g: Game): void {
   g.machine.display.setText(['MACHINE HALTED', '', why.toUpperCase(), '', 'POWER OFF AND ON TO RESET']);
 }
 
-function crashReason(g: Game, cpu: boardSimTypes.InstalledDevice | undefined, violated: boolean): string | null {
-  if (cpu && g.thermal.errorRoll(cpu.id)) {
+function crashReason(g: Game, violated: boolean): string | null {
+  if (findDevices(g.board, 'cpu').some((d) => g.thermal.errorRoll(d.id))) {
     return 'thermal error';
   }
   if (g.thermal.vrmErrorRoll()) {
@@ -154,8 +154,7 @@ export function machineTick(this: Game): void {
   }
   if (this.powered && busy && this.board.burnt !== true) {
     // A thermal error or a VRM voltage droop crashes the machine.
-    const [cpu] = findDevices(this.board, 'cpu');
-    const why = crashReason(this, cpu, violated);
+    const why = crashReason(this, violated);
     if (why !== null && why !== '') {
       crash(this, why);
     }

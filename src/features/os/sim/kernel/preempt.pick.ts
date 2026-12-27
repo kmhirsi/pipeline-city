@@ -5,23 +5,7 @@
 
 import { copyRow } from '../asmtext';
 import { INTC_BASE, INTC_REG, MMU_BASE, MMU_REG, PCH_RESULT_WORDS, TIMER_BASE, TIMER_REG } from '@/core/sim/memmap';
-import {
-  CURP,
-  IDLE,
-  IDLEP,
-  JOB_ROW_ADDR,
-  KERNEL_PCB,
-  KMIGR,
-  KWORK,
-  LAST_RAN,
-  PCB,
-  PCBS,
-  PCORE,
-  PC_CURP,
-  PC_NEXT,
-  RUNNING,
-  sliceFor,
-} from './layout';
+import { CURP, IDLE, JOB_ROW_ADDR, KWORK, LAST_RAN, PCB, PCBS, PC_CURP, PC_NEXT, RUNNING, sliceFor } from './layout';
 import { ktimerLongAsm, ktimerTopAsm } from './preempt.irq';
 import { REGS, canRun, roff } from './shared';
 import type { PreemptCtx } from './types';
@@ -41,16 +25,16 @@ export const wakeIdle = (who: 'one' | 's2' | 't4', tag: string): string[] => [
   `${tag}:`,
 ];
 
-/** `kpick` on several cores: the lock, this core's block (s1 + PCORE), the claim of the context that ran given up. */
-const kpickEnterAsm = (): string[] => [
+/** `kpick` on several cores: the lock, this core's block (s1 + `Places.coreBlocks`), the claim of the context that ran given up. */
+const kpickEnterAsm = ({ at }: PreemptCtx): string[] => [
   // The scan runs under the big lock. A context belongs to one core at a time (PCB.CORE, the core number + 1), so a core only takes one that is free.
   'kpick:',
   `  li t1, ${INTC_BASE}`,
   `  lw s0, ${INTC_REG.CORE_ID}(t1)`,
   '  slli s1, s0, 6',
   '  call klk',
-  `  lw t0, ${PCORE + PC_CURP}(s1)`,
-  `  li t3, ${IDLEP}`,
+  `  lw t0, ${at.coreBlocks + PC_CURP}(s1)`,
+  `  li t3, ${at.idlePcb}`,
   '  beq t0, t3, kpi',
   `  lw t3, ${PCB.CORE}(t0)`,
   '  addi t3, t3, -1',
@@ -71,11 +55,11 @@ const kpickEnterAsm = (): string[] => [
  * Looks at the programs' contexts and leaves in a2 the one with the lowest key (0: none can run): the slices it has used, and on several cores the ones this core ran last first. One context per job
  * (not on OS 4): the scan ends when it has seen as many jobs as run.
  */
-const scanAsm = (smp: boolean, thr: boolean): string[] => [
+const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   '  li a2, 0', // the best PCB
   '  li a3, 2147483647', // its key
   `  li t2, ${PCBS}`,
-  `  li t1, ${KERNEL_PCB}`,
+  `  li t1, ${at.kernelPcb}`,
   ...(thr ? [] : [`  lw a1, ${RUNNING}(zero)`]),
   'kpn:', // t2 = the PCB to look at next
   '  beq t2, t1, kpe0',
@@ -107,30 +91,30 @@ const scanAsm = (smp: boolean, thr: boolean): string[] => [
 ];
 
 /** `kpick` on several cores: the kernel first when it has work, then the program that has run the least. The context a2 is this core's from here on. */
-const kpickScanAsm = ({ thr }: PreemptCtx): string[] => [
-  `  li a2, ${KERNEL_PCB}`,
+const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx): string[] => [
+  `  li a2, ${at.kernelPcb}`,
   `  lw t3, ${KWORK}(zero)`,
   '  beq t3, zero, kpp',
   `  lw t3, ${PCB.CORE}(a2)`,
   '  beq t3, zero, kpgo',
   'kpp:',
   // a program that was only interrupted goes on
-  `  lw a2, ${PCORE + PC_NEXT}(s1)`,
+  `  lw a2, ${at.coreBlocks + PC_NEXT}(s1)`,
   '  beq a2, zero, kpp1',
   ...canRun(['a2', 't3'], 'kpp1'),
   '  j kpp2',
   'kpp1:',
-  ...scanAsm(true, thr),
+  ...scanAsm(ctx),
   '  beq a2, zero, kpnone',
   'kpp2:',
-  `  sw a2, ${PCORE + PC_NEXT}(s1)`,
+  `  sw a2, ${at.coreBlocks + PC_NEXT}(s1)`,
   '  addi t3, s0, 1',
   ...(thr
     ? [
         `  lw t4, ${PCB.LAST}(a2)`,
         '  beq t4, zero, kpg1',
         '  beq t4, t3, kpg1',
-        `  li t4, ${KMIGR}`, // a migration: another core ran it last
+        `  li t4, ${at.migrations}`, // a migration: another core ran it last
         '  lw a0, 0(t4)',
         '  addi a0, a0, 1',
         '  sw a0, 0(t4)',
@@ -141,17 +125,17 @@ const kpickScanAsm = ({ thr }: PreemptCtx): string[] => [
   'kpgo:',
   '  addi t3, s0, 1',
   `  sw t3, ${PCB.CORE}(a2)`, // claimed
-  `  sw a2, ${PCORE + PC_CURP}(s1)`,
+  `  sw a2, ${at.coreBlocks + PC_CURP}(s1)`,
   '  call kuk',
   '  mv t1, a2', // t1 = its PCB
   `  li t3, ${INTC_BASE}`,
-  `  li t4, ${KERNEL_PCB}`,
+  `  li t4, ${at.kernelPcb}`,
   '  beq t1, t4, kpk',
   `  sw s0, ${INTC_REG.ROW_BASE}(t3)`, // a program's output row is its core's
 ];
 
 /** `kpick` on one core: the kernel when it has work, else the program that has run the least, else the kernel. */
-const kpickOneAsm = (): string[] => [
+const kpickOneAsm = (ctx: PreemptCtx): string[] => [
   'kpick:',
   `  lw t3, ${KWORK}(zero)`,
   '  bne t3, zero, kpk0',
@@ -162,13 +146,13 @@ const kpickOneAsm = (): string[] => [
   ...canRun(['a2', 't3'], 'kpp1'),
   '  j kpp2',
   'kpp1:',
-  ...scanAsm(false, false),
+  ...scanAsm(ctx),
   'kpp2:',
   '  mv t1, a2',
   `  sw t1, ${LAST_RAN}(zero)`,
   '  bne t1, zero, kpgo',
   'kpk0:', // the kernel
-  `  li t1, ${KERNEL_PCB}`,
+  `  li t1, ${ctx.at.kernelPcb}`,
   `  sw t1, ${CURP}(zero)`,
   '  j kpk',
   'kpgo:', // t1 = its PCB
@@ -180,7 +164,7 @@ export const ktimerAsm = (ctx: PreemptCtx): string[] => {
   return [
     ...ktimerTopAsm(ctx),
     ...ktimerLongAsm(ctx),
-    ...(smp ? [...kpickEnterAsm(), ...kpickScanAsm(ctx)] : kpickOneAsm()),
+    ...(smp ? [...kpickEnterAsm(ctx), ...kpickScanAsm(ctx)] : kpickOneAsm(ctx)),
     `  li t2, ${JOB_ROW_ADDR}`, // the program finds its output row as it left it
     `  addi t3, t1, ${PCB.ROW}`,
     ...copyRow(['t3', 't2', 'a0'], PCH_RESULT_WORDS),

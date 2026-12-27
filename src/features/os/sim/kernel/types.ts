@@ -1,9 +1,11 @@
 // The types of the kernel's build contexts: the options of the preemptive part and of the whole source, and what follows from them.
 
+import type { Places } from './places';
 import type { JobTable } from './shared';
 
-/** What `preemptive` builds: the page above the kernel's data, the multicore and threaded variants, and where the job table is. */
+/** What `preemptive` builds: the page above the kernel's data, the multicore and threaded variants, and where the job table and the tables of the cores are. */
 export interface PreemptOpts {
+  at: Places;
   kendPage: number;
   smp: boolean;
   thr: boolean;
@@ -37,17 +39,20 @@ export interface PreemptCtx extends PreemptOpts {
   rowSave: readonly string[];
 }
 
-/** The kernel to build: `paged` is OS 2, `pre` OS 3 (preemptive), `smp` the multicore image, `thr` OS 4 (threaded jobs). */
+/** The kernel to build: `paged` is OS 2, `pre` OS 3 (preemptive), `smp` the multicore image, `thr` OS 4 (threaded jobs), `wide` the image of a server with more than eight logical cores (places.ts). */
 export interface SourceOpts {
   paged: boolean;
   pre: boolean;
   smp: boolean;
   thr: boolean;
+  wide?: boolean;
 }
 
 /** The options of `kernelSource` and the places that follow from them (`sourceCtx`). */
 export interface SourceCtx extends SourceOpts {
   jt: JobTable;
+  /** Where the tables of the contexts and the cores are (OS 3 and up). */
+  at: Places;
   /** Where the job table is and where it ends. */
   KD: number;
   JT_END: number;

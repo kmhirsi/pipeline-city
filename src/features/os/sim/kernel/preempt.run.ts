@@ -33,7 +33,7 @@ const goAsm = ({ K }: PreemptCtx): string[] => [
 
 /** `preemptive`: the code from `kst_t1` on. */
 const kstT1Asm = (ctx: PreemptCtx): string[] => {
-  const { K } = ctx;
+  const { K, at } = ctx;
   return [
     // T from the program's first word (the nop addi zero, zero, T), one context per thread: free ones, all sharing the address space
     `  lw t1, ${K + 16}(zero)`,
@@ -54,7 +54,7 @@ const kstT1Asm = (ctx: PreemptCtx): string[] => {
     `  sw s2, ${K + 32}(zero)`,
     '  li t0, 0',
     `  li t1, ${PCBS}`,
-    `  li t4, ${PCBS + 8 * PCB.BYTES}`,
+    `  li t4, ${at.kernelPcb}`,
     'kst_cf:',
     `  lw t2, ${PCB.SLOT}(t1)`,
     '  bne t2, zero, kst_cn',
@@ -124,10 +124,10 @@ const kstT1ThrAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the code from `kst_cf` on. A context is not the job's slot: the job table has more slots than there are contexts, so the job takes the first free one. */
 const kstPAsm = (ctx: PreemptCtx): string[] => {
-  const { K } = ctx;
+  const { K, at } = ctx;
   return [
     `  li t1, ${PCBS}`,
-    `  li t4, ${PCBS + 8 * PCB.BYTES}`,
+    `  li t4, ${at.kernelPcb}`,
     'kst_cf:',
     '  beq t1, t4, kst_full', // no free context: the job waits
     `  lw t2, ${PCB.SLOT}(t1)`,

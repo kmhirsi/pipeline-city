@@ -22,7 +22,13 @@ export type SlotType =
   | 'tpm'
   | 'helper'
   | 'radiator'
-  | 'fan';
+  | 'fan'
+  // A server's own (docs/SERVER_RACK.md): the processor's socket and the heatsink over it, and the bays that a part slides into while the machine runs.
+  | 'socket-s'
+  | 'heatsink-s'
+  | 'psu-bay'
+  | 'fan-bay'
+  | 'drive-bay';
 
 export type DeviceKind =
   | 'cpu'

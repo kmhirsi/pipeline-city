@@ -27,7 +27,8 @@ import {
   OS_MAGIC,
   OS_SPOOL_MAP,
 } from '@/core/sim/memmap';
-import { JT_SLOTS, KDATA_LIMIT, kdataEndFor } from './layout';
+import { JT_SLOTS, KDATA_LIMIT, KSTK, kdataEndFor } from './layout';
+import { DATA_END_MANY, MANY, STUB_BYTES } from './places';
 import { kernelSource } from './source';
 
 export {
@@ -48,15 +49,16 @@ export {
   kdataEndFor,
   KFAULTS,
   KFAULT_LATE,
+  MAX_LCORES,
   PCB,
   PCBS,
   POOL,
   POOL3,
   RESERVED_FRAME,
   SETS_AT,
-  SETS_END,
   TABLE_SETS,
 } from './layout';
+export { DATA_END_MANY, placesFor } from './places';
 
 const assembled = assemble(kernelSource({ paged: false, pre: false, smp: false, thr: false }));
 const assembledPaged = assemble(kernelSource({ paged: true, pre: false, smp: false, thr: false }));
@@ -64,6 +66,8 @@ const assembledPre = assemble(kernelSource({ paged: true, pre: true, smp: false,
 const assembledSmp = assemble(kernelSource({ paged: true, pre: false, smp: true, thr: false }));
 const assembledPreSmp = assemble(kernelSource({ paged: true, pre: true, smp: true, thr: false }));
 const assembledThr = assemble(kernelSource({ paged: true, pre: true, smp: true, thr: true }));
+const assembledPreMany = assemble(kernelSource({ paged: true, pre: true, smp: true, thr: false, wide: true }));
+const assembledThrMany = assemble(kernelSource({ paged: true, pre: true, smp: true, thr: true, wide: true }));
 /** The kernel image (words); its first word is at KERNEL_BASE. */
 export const KERNEL_IMAGE: Uint32Array = assembled.program;
 export const KERNEL_IMAGE_PAGED: Uint32Array = assembledPaged.program;
@@ -74,9 +78,15 @@ export const KERNEL_IMAGE_SMP: Uint32Array = assembledSmp.program;
 export const KERNEL_IMAGE_PRE_SMP: Uint32Array = assembledPreSmp.program;
 /** The OS 4 kernel: the multicore OS 3 plus threaded jobs (several contexts of one job in one address space). */
 export const KERNEL_IMAGE_THR: Uint32Array = assembledThr.program;
+/** The kernels of OS 3 and OS 4 for a server with more than eight logical cores (places.ts). */
+const KERNEL_IMAGE_PRE_MANY: Uint32Array = assembledPreMany.program;
+const KERNEL_IMAGE_THR_MANY: Uint32Array = assembledThrMany.program;
 export const KERNEL_SYMBOLS: ReadonlyMap<string, number> = assembled.symbols;
-/** The kernel an OS tier boots: OS 1 guards itself with the protection unit, OS 2 and up are paged. */
-export const kernelImageFor = (tier: number, smp = false): Uint32Array => {
+/** The kernel an OS tier boots: OS 1 guards itself with the protection unit, OS 2 and up are paged. `wide`: OS 3 and 4 on more than eight logical cores. */
+export const kernelImageFor = (tier: number, smp = false, wide = false): Uint32Array => {
+  if (wide && tier >= 3) {
+    return tier >= 4 ? KERNEL_IMAGE_THR_MANY : KERNEL_IMAGE_PRE_MANY;
+  }
   if (tier >= 4) {
     return KERNEL_IMAGE_THR;
   }
@@ -103,6 +113,8 @@ for (const [name, a] of [
   ['preemptive ', assembledPre],
   ['multicore preemptive ', assembledPreSmp],
   ['threaded ', assembledThr],
+  ['server ', assembledPreMany],
+  ['threaded server ', assembledThrMany],
 ] as const) {
   must(a.symbols.get('k_pf_vec') === 12, `${name}kernel: k_pf_vec must be at KERNEL_BASE + 12`);
 }
@@ -129,6 +141,8 @@ for (const [name, a] of [
   ['OS 3', assembledPre],
   ['OS 3 multicore', assembledPreSmp],
   ['OS 4', assembledThr],
+  ['OS 3 on a server', assembledPreMany],
+  ['OS 4 on a server', assembledThrMany],
 ] as const) {
   // the preemptive kernels end with their boot, which is used once: only that part may reach into the network card's area (`bootLastAsm`)
   const boot = a.symbols.get('kmain') ?? 0;
@@ -146,6 +160,14 @@ for (const [tier, smp] of [
 ] as const) {
   must(kdataEndFor(tier, smp) <= KDATA_LIMIT, `kernel: the data of OS ${tier} overlaps the stack pages of a program`);
 }
+must(
+  DATA_END_MANY <= MANY.stubs && MANY.stubs + MANY.cores * STUB_BYTES <= KSTK,
+  "kernel: a server's data, its stubs and the stack overlap",
+);
+must(
+  assembledThrMany.symbols.get('k_sec_vec') === KERNEL_SECONDARY - KERNEL_BASE,
+  'kernel: the entry of the other cores is at KERNEL_SECONDARY',
+);
 
 export interface BootParams {
   /** Jobs the queue may hold (already bounded by the OS tier and the disk space). */
@@ -160,11 +182,13 @@ export interface BootParams {
   tier: number;
   /** The multicore image: OS 2 hands jobs to core 1, OS 3 schedules programs on every logical core. */
   smp?: boolean;
+  /** The image of a server with more than eight logical cores. */
+  wide?: boolean;
 }
 
 /** Blocks the boot image of an OS tier takes: the header block plus the kernel. */
-export const bootBlocksFor = (tier: number, smp = false): number =>
-  1 + Math.ceil((kernelImageFor(tier, smp).length * 4) / BLOCK_BYTES);
+export const bootBlocksFor = (tier: number, smp = false, wide = false): number =>
+  1 + Math.ceil((kernelImageFor(tier, smp, wide).length * 4) / BLOCK_BYTES);
 /** Blocks the OS 1 boot image takes. */
 export const BOOT_BLOCKS = bootBlocksFor(1);
 
@@ -172,8 +196,8 @@ const isHeaderKey = (k: string): k is keyof typeof OS_HEADER => k in OS_HEADER;
 
 /** The boot area of the disk: block 0 is the header, then the kernel image (padded to whole blocks). */
 export function bootImage(p: BootParams): Uint8Array {
-  const image = kernelImageFor(p.tier, p.smp),
-    blocks = bootBlocksFor(p.tier, p.smp);
+  const image = kernelImageFor(p.tier, p.smp, p.wide),
+    blocks = bootBlocksFor(p.tier, p.smp, p.wide);
   const out = new Uint8Array(blocks * BLOCK_BYTES);
   const w = new DataView(out.buffer);
   const header: Record<keyof typeof OS_HEADER, number> = {

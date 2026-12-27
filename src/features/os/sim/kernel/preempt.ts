@@ -2,21 +2,7 @@
 
 import { copyRow } from '../asmtext';
 import { INTC_BASE, INTC_REG, KSLOT, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import {
-  CURP,
-  FREE_FRAMES,
-  JOB_FRAMES,
-  JOB_FRAMES_SMP,
-  JOB_ROW_ADDR,
-  KSCR,
-  KSCR_SMP,
-  LOCK3,
-  NIC_EV,
-  PCB,
-  PCORE,
-  PC_CURP,
-  PFSB,
-} from './layout';
+import { CURP, FREE_FRAMES, JOB_ROW_ADDR, NIC_EV, PCB, PC_CURP, PFSB } from './layout';
 import { kdone3Asm, kfault3Asm } from './preempt.end';
 import { kpf3Asm, kpkillAsm } from './preempt.fault';
 import { kidleAsm, kallocAsm, kfl1Asm } from './preempt.free';
@@ -26,20 +12,20 @@ import { kstartAsm } from './preempt.start';
 import type { PreemptCtx, PreemptOpts } from './types';
 
 /** `curp`: on the multicore kernel, the PCB is in the core's block; else it is at a fixed place. */
-const curpOf = (smp: boolean, rd: string, tmp: string): string[] =>
+const curpOf = ({ smp, at }: PreemptOpts, rd: string, tmp: string): string[] =>
   smp
     ? [
         `  li ${tmp}, ${INTC_BASE}`,
         `  lw ${tmp}, ${INTC_REG.CORE_ID}(${tmp})`,
         `  slli ${tmp}, ${tmp}, 6`,
-        `  lw ${rd}, ${PCORE + PC_CURP}(${tmp})`,
+        `  lw ${rd}, ${at.coreBlocks + PC_CURP}(${tmp})`,
       ]
     : [`  lw ${rd}, ${CURP}(zero)`];
 /** The big kernel lock taken inline (clobbers a, b, c): the multicore frame allocator is called with interrupts off. */
-const lockOf = (smp: boolean, tag: string, [a, b, c]: readonly [string, string, string]): string[] =>
+const lockOf = ({ smp, at }: PreemptOpts, tag: string, [a, b, c]: readonly [string, string, string]): string[] =>
   smp
     ? [
-        `  li ${a}, ${LOCK3}`,
+        `  li ${a}, ${at.lock}`,
         `  li ${b}, 1`,
         `${tag}:`,
         `  lw ${c}, 0(${a})`,
@@ -64,18 +50,17 @@ const rowSave: readonly string[] = [
 
 /** The options of `preemptive` and the code helpers that depend on them. `pf` is in the core's block (s3 points at it) or at its fixed place. */
 const preemptCtx = (o: PreemptOpts): PreemptCtx => {
-  const { smp } = o;
-  const FL = smp ? JOB_FRAMES_SMP : JOB_FRAMES;
+  const { smp, at } = o;
   return {
     ...o,
-    K: smp ? KSCR_SMP : KSCR,
-    FL,
-    FREE: FL + FREE_FRAMES,
-    curp: (rd: string, tmp: string): string[] => curpOf(smp, rd, tmp),
-    curpf: (rd: string): string[] => (smp ? [`  lw ${rd}, ${PC_CURP}(s3)`] : curpOf(smp, rd, rd)),
+    K: at.scratch,
+    FL: at.jobFrames,
+    FREE: at.jobFrames + FREE_FRAMES,
+    curp: (rd: string, tmp: string): string[] => curpOf(o, rd, tmp),
+    curpf: (rd: string): string[] => (smp ? [`  lw ${rd}, ${PC_CURP}(s3)`] : curpOf(o, rd, rd)),
     pf: (off: number): string => (smp ? `${off}(s3)` : `${PFSB + off}(zero)`),
-    lockIn: (tag: string, regs: readonly [string, string, string]): string[] => lockOf(smp, tag, regs),
-    unlockIn: (a: string): string[] => (smp ? [`  li ${a}, ${LOCK3}`, `  sw zero, 0(${a})`] : []),
+    lockIn: (tag: string, regs: readonly [string, string, string]): string[] => lockOf(o, tag, regs),
+    unlockIn: (a: string): string[] => (smp ? [`  li ${a}, ${at.lock}`, `  sw zero, 0(${a})`] : []),
     lock: smp ? ['  call klk'] : [],
     unlock: smp ? ['  call kuk'] : [],
     nicKick,

@@ -2,7 +2,7 @@
 
 import { copyRow } from '../asmtext';
 import { INTC_BASE, INTC_REG, JobState, KSLOT, MMU_BASE, MMU_REG, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KWORK, PCB, PCORE, PC_CURP, REQUEUED, RUNNING } from './layout';
+import { CURP, JOB_ROW_ADDR, KFAULTS, KSTK, KWORK, PCB, PC_CURP, REQUEUED, RUNNING } from './layout';
 import type { PreemptCtx } from './types';
 import { ktimeoutAsm } from './watchdog';
 
@@ -76,7 +76,7 @@ export const jobEndAsm = (ctx: PreemptCtx): string[] => {
 
 /** `preemptive`: the code from `kdone` on. */
 export const kdone3Asm = (ctx: PreemptCtx): string[] => {
-  const { smp, thr } = ctx;
+  const { smp, thr, at } = ctx;
   return [
     // ---- a job finished (it jumped to the ROM done vector, which lands here) ----
     'kdone:',
@@ -91,7 +91,7 @@ export const kdone3Asm = (ctx: PreemptCtx): string[] => {
           '  slli t1, t0, 8',
           '  sub sp, sp, t1', // this core's end-of-job stack
           '  slli t0, t0, 6',
-          `  lw t0, ${PCORE + PC_CURP}(t0)`,
+          `  lw t0, ${at.coreBlocks + PC_CURP}(t0)`,
         ]
       : [`  lw t0, ${CURP}(zero)`]),
     `  lw a0, ${PCB.SLOT}(t0)`,

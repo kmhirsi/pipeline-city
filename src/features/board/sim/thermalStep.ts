@@ -1,6 +1,7 @@
 // One tick of the thermal model. Called from ThermalModel.step.
 import { deviceSpec, findDevices, fittedRadiator, installedPsu } from './board';
 import type * as boardTypes from './board';
+import { socketCpus } from './sockets';
 import { AMBIENT_C, BOARD_TIERS } from './specs';
 import { CASE_FAN_K, LOOP_BLOCK_K, parseStepOpts } from './thermalCore';
 import type * as thermalCoreTypes from './thermalCore';
@@ -57,7 +58,7 @@ function gatherThermal(
   const ramThrottle = throttleOf(model.ramVrm, rspec);
   pruneDevices(model, board);
   const powerOf = makePowerOf({ board, live, fans, load, cpuLoad, therm, vrmThrottle, ramThrottle });
-  const vrmAt = vrmAtOf({ cpuDev: findDevices(board, 'cpu').find((d) => d.burnt !== true), live, vspec, powerOf });
+  const vrmAt = vrmAtOf({ cpuDevs: socketCpus(board), live, vspec, powerOf });
   const ramAt = ramAtOf({ ramDevs: findDevices(board, 'ram').filter((d) => d.burnt !== true), live, rspec, powerOf });
   const budget = psu && psu.dev.burnt !== true ? psu.spec.watts : 0;
   const drawn = psuDraw({ live, tripped, board, budget, vrmAt, ramAt, powerOf });

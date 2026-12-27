@@ -152,12 +152,19 @@ export class MemSystem {
    * the line from its L1 D and L1 I if it has it. The L2 is shared and keeps it. The next load there misses and pays the L2 cost.
    */
   storeLanded(writer: CoreCaches, addr: number, logCycle: number): void {
+    this.dropFromCores(writer, addr, logCycle);
+  }
+
+  /** Drop the line from the L1 caches of every core here but the writer (a writer on another socket is none of them); true when one held it. */
+  protected dropFromCores(writer: CoreCaches, addr: number, logCycle: number): boolean {
+    let held = false;
     const from = this.cores.indexOf(writer);
     for (const c of this.cores) {
       if (c === writer) {
         continue;
       }
       if (c.cache.drop(addr)) {
+        held = true;
         bump(c.counters, Counter.CoherenceInvals);
         c.events.record({
           cycle: logCycle,
@@ -170,6 +177,7 @@ export class MemSystem {
       }
       const ic = c.icache;
       if (ic && ic.drop(addr)) {
+        held = true;
         bump(c.counters, Counter.CoherenceInvals);
         c.events.record({
           cycle: logCycle,
@@ -181,6 +189,7 @@ export class MemSystem {
         });
       }
     }
+    return held;
   }
 
   /** A store of `bytes` bytes lands in RAM: the cache module listens on the bus and keeps the word. */
@@ -208,7 +217,7 @@ export class MemSystem {
   }
 
   /** What reaching the sticks costs: the flat penalty, or the DRAM's answer (a row hit, an activate, a conflict), which is logged for the die. */
-  private dramCost(addr: number, cycle: number, { counters, events, logCycle }: Required<Asker>): number {
+  protected dramCost(addr: number, cycle: number, { counters, events, logCycle }: Required<Asker>): number {
     const d = this.dram;
     if (!d) {
       return this.missPenalty;
