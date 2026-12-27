@@ -1,0 +1,401 @@
+/* MOCK (docs/BRAND_CHOICE.md): the shop with more than one maker in a category, and two parts side by side. */
+/* stylelint-disable no-descending-specificity -- a mock: each block of rules stands on its own part of the shop */
+.bm-mark {
+  display: block;
+  flex: none;
+}
+
+.bm-list {
+  overflow: hidden;
+  gap: 0.8rem;
+}
+
+.bm-filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.bm-makers > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem;
+  font-family: var(--f-sans);
+}
+
+.bm-makers em {
+  font: 500 0.741rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.bm-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 0;
+  background: rgb(0 0 0 / 30%);
+  box-shadow: inset 0 0 0 1px var(--k-line-2);
+  font: 500 0.802rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.bm-switch.on {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+  color: var(--k-cyan);
+}
+
+.bm-scroll {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1.1rem 1.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.bm-group > header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.bm-group > header p {
+  margin: 0;
+  font: 400 0.84rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.bm-group .rungs {
+  grid-template-columns: repeat(auto-fill, minmax(8.1rem, 1fr));
+  gap: 0.5rem;
+}
+
+.bm-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-shade-86);
+}
+
+.bm-tile.marked {
+  box-shadow: inset 0 0 0 1px var(--k-cyan-line);
+}
+
+.bm-tile .rung {
+  background: none;
+}
+
+.bm-tile .rtier {
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.72rem;
+}
+
+.bm-tile .rname {
+  font-size: 0.8rem;
+}
+
+.bm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 1.15rem;
+}
+
+.bm-tags b {
+  padding: 0.12rem 0.4rem;
+  background: var(--k-cyan-bg);
+  font: 600 0.66rem/1.3 var(--f-sans);
+  color: var(--k-cyan);
+}
+
+.bm-no {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font: 600 0.68rem/1.3 var(--f-sans);
+  color: var(--warn);
+}
+
+.bm-cmp {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.3rem;
+  margin: auto 0 0.45rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: 500 0.72rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.bm-cmp[aria-pressed='true'],
+.bm-cmp:hover {
+  color: var(--k-cyan);
+}
+
+.bm-tray {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line-2);
+}
+
+.bm-tray em {
+  font: 400 0.8rem/1 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.bm-tray .k-btn {
+  margin-left: auto;
+}
+
+.bm-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font: 600 0.86rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.bm-slot.empty {
+  font-weight: 400;
+  color: var(--k-ink-3);
+}
+
+.bm-compare {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 0.9rem 1.8rem;
+  min-width: 0;
+  padding-left: 1rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* the two heads share the top row, one from each side */
+.bm-heads {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--k-line);
+}
+
+.bm-head {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.bm-head:last-child {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.bm-head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.bm-head:last-child > div {
+  align-items: flex-end;
+}
+
+.bm-head h3 {
+  margin: 0.3rem 0 0;
+  font: 600 1.7rem/1 var(--f-cond);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--k-ink);
+}
+
+.bm-head p {
+  margin: 0 0 0.3rem;
+  font: 400 0.84rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.bm-compare h4 {
+  margin: 0 0 0.5rem;
+  font: 600 0.8rem/1 var(--f-sans);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--k-ink-3);
+}
+
+.bm-verdict p {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.55rem;
+  font: 400 0.86rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.bm-verdict p b {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.bm-verdict p.ok svg {
+  color: var(--ok);
+}
+
+.bm-verdict p.bad :is(svg, b) {
+  color: var(--warn);
+}
+
+.bm-verdict h4 + .take {
+  font-size: 0.96rem;
+  line-height: 1.45;
+  color: var(--k-ink);
+}
+
+.bm-verdict p + h4 {
+  margin-top: 1.5rem;
+}
+
+.bm-row {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr) 10.5rem minmax(0, 1fr) 5.4rem;
+  gap: 0.7rem;
+  align-items: center;
+  min-height: 2.35rem;
+}
+
+.bm-row > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: 400 0.82rem/1.1 var(--f-sans);
+  white-space: nowrap;
+  color: var(--k-ink-2);
+}
+
+.bm-row > b {
+  font: 500 0.86rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.bm-row > b:first-child {
+  text-align: right;
+}
+
+.bm-row > b.best {
+  color: var(--k-ink);
+}
+
+.bm-row > i {
+  display: flex;
+  height: 0.6rem;
+  background: rgb(255 255 255 / 4%);
+}
+
+.bm-row > i.left {
+  justify-content: flex-end;
+}
+
+.bm-row > i s {
+  display: block;
+  background: var(--k-line-3);
+}
+
+.bm-row > i.best s {
+  background: var(--k-cyan);
+}
+
+.bm-rows .bm-row + h4 {
+  margin-top: 1.1rem;
+}
+
+.bm-jobs {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.25rem;
+}
+
+.bm-jobs > span {
+  align-self: center;
+  flex: none;
+  padding-right: 0.8rem;
+  font: 600 0.8rem/1.2 var(--f-sans);
+  color: var(--k-ink-3);
+}
+
+.bm-jobs > div {
+  display: grid;
+  flex-basis: 5rem;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 0.4rem;
+  padding: 0.55rem 0.6rem;
+  background: var(--k-cell);
+}
+
+.bm-jobs b {
+  font: 600 0.78rem/1 var(--f-sans);
+  white-space: nowrap;
+  color: var(--k-ink);
+}
+
+.bm-jobs em {
+  font: 500 0.74rem/1 var(--f-mono);
+  color: var(--k-ink-3);
+}
+
+.bm-jobs small {
+  grid-column: 1 / -1;
+  font: 400 0.74rem/1.1 var(--f-sans);
+  white-space: nowrap;
+  color: var(--k-ink-2);
+}
+
+.bm-back {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* the makers with a part or two stand side by side over the long lists */
+.bm-group {
+  flex: 1 1 100%;
+}
+
+.bm-group.short {
+  flex: 1 1 40%;
+}
+
+.bm-group.short .rungs {
+  grid-template-columns: repeat(auto-fill, minmax(8.1rem, 8.6rem));
+}
+
+.sc-head > .bm-mark {
+  margin-left: auto;
+}

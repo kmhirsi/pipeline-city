@@ -18,6 +18,9 @@ import { kindOf, sideOf } from './picker';
 import type * as pickerTypes from './picker';
 import { closeShop, shopFocus, shopOpen } from '@/core/ui/state';
 import * as shopData from './shopdata';
+import { BRAND_MOCK } from '@/features/board/sim/specs';
+import { BrandZone } from './brandmock/BrandZone';
+import { comparing } from './brandmock/state';
 
 export { Gallery } from './Gallery';
 export { BuildMode } from '@/features/board/ui/BuildMode';
@@ -68,7 +71,13 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
       view3d={view3d}
       setView3d={setView3d}
       pickKind={pickKind}
-      list={<ShopList sections={sections} shown={shown} setPicked={setPicked} sides={sides} />}
+      list={
+        BRAND_MOCK && kind !== null && sections[0] !== undefined ? (
+          <BrandZone s={s} section={sections[0]} shown={shown} setPicked={setPicked} />
+        ) : (
+          <ShopList sections={sections} shown={shown} setPicked={setPicked} sides={sides} />
+        )
+      }
     />
   );
 }
@@ -222,6 +231,9 @@ function ShopDetail({
   view3d: boolean;
   setView3d: (v: boolean) => void;
 }) {
+  if (comparing.value) {
+    return null;
+  }
   return (
     <aside class="shop-detail">
       {shown !== null && shown !== '' && view3d && shopData.hasModel(shownKind) && (

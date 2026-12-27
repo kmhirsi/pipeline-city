@@ -16,6 +16,9 @@ const NEONS = [
   '#ff5a78',
   '#ffc27d',
   '#e2eaff',
+  // (a maker across several kinds of part lights a metal, docs/BRAND_CHOICE.md)
+  '#d4af5f',
+  '#c0793a',
 ];
 const HEX = /^#[0-9a-f]{6}$/u;
 
@@ -53,7 +56,7 @@ describe('the brands', () => {
     for (const id of BRAND_IDS) {
       expect(BRANDS[id].id).toBe(id);
     }
-    expect(BRAND_IDS).toHaveLength(13);
+    expect(BRAND_IDS).toHaveLength(16);
   });
 
   it('each maker is a known brand', () => {

@@ -21,6 +21,7 @@ import { LV_PART } from './artset3d';
 import type * as artset3dTypes from './artset3d';
 import { brushed, outlinePts, shapeOf, slab, tex, tiled } from './casekit3d';
 import { LIVE_Z, dieArt, silicon } from './die3d';
+import { BRAND_PARTS } from '@/features/board/sim/brandSpecs';
 
 /** The package's depths off the board: the substrate's top, the die's top, the lid's flange and its top (the cooler's plate rests there, cooler3d.ts). */
 export const CPU_Z = {
@@ -73,6 +74,9 @@ function matrixOn(at: { i: number; j: number; n: number }, r: number): boolean {
   return i === n - 1 ? j % 2 === 1 : (r >>> 16) % 2 === 0;
 }
 
+/** Who etches its name on the lid (MOCK, docs/BRAND_CHOICE.md: a made-up part wears its own maker). */
+const makerOf = (id: string) => BRAND_PARTS.find((p) => p.spec.id === id)?.maker ?? 'axiom';
+
 /**
  * The lid's laser etching for a `w` x `h` face: the maker, the model, its cores and threads, a lot line and a matrix code, and the pin 1 mark at
  * the bottom left corner (where the substrate's gold triangle is). Dark on clear: it lies over the nickel.
@@ -88,7 +92,7 @@ function etching(spec: CpuSpec, w: number, h: number): threeTypes.Texture | null
       model = name.toUpperCase(),
       cores = spec.cores ?? 1,
       n = hash(spec.id);
-    drawLockup(c, 'axiom', { x: m, y: m + W * 0.05, h: W * 0.1, ink, acc: null });
+    drawLockup(c, makerOf(spec.id), { x: m, y: m + W * 0.05, h: W * 0.1, ink, acc: null });
     c.fillStyle = ink;
     c.textBaseline = 'alphabetic';
     c.font = `600 ${Math.round(W * 0.062)}px sans-serif`;

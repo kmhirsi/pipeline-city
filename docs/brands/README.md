@@ -26,6 +26,8 @@ The code is the source of truth. Each brand is one module in `src/core/render/br
 
 `MAKER` in `index.ts` maps a part's kind to its brand. Two brands share a neon only where their marks never meet on the board: AXIOM and hikari (the monitor sits outside the case), synapta and PIPELINE CITY (the game's own mark is on screens and signs). The test `brands.test.ts` checks that no two makers on the board share a neon.
 
+The modules `suzume`, `kame` and `hanabi` are proposals: makers over several kinds of part, that no part of the game uses yet ([BRAND_CHOICE](../BRAND_CHOICE.md)).
+
 ## Rules
 
 These follow `docs/art-style.md` §2 and §4.

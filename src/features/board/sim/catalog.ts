@@ -1,5 +1,7 @@
 // The device catalog: every part spec in one list, and the lookups over it.
+/* oxlint-disable import/max-dependencies -- the catalog joins every list of parts, and those of the mock */
 
+import { BRAND_PARTS } from './brandSpecs';
 import { CARD_SPECS, DISPLAY_SPECS } from './cardSpecs';
 import { COOLING_SPECS } from './coolingSpecs';
 import { CPU_BRANCH_SPECS } from './cpuBranchSpecs';
@@ -10,6 +12,9 @@ import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
 import { SERVER_SPECS } from './serverSpecs';
 import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
 import { NIC_SPECS, STORAGE_SPECS } from './storageNicSpecs';
+
+/** The made-up parts of docs/BRAND_CHOICE.md, on the dev server alone and only when it is asked for them. */
+export const BRAND_MOCK = import.meta.env.DEV && import.meta.env['VITE_BRAND_MOCK'] === '1';
 
 export const specList: DeviceSpec[] = [
   ...CPU_SPECS,
@@ -24,9 +29,13 @@ export const specList: DeviceSpec[] = [
   ...HELPER_SPECS,
   ...DISPLAY_SPECS,
   ...SERVER_SPECS,
+  ...(BRAND_MOCK ? BRAND_PARTS.map((p) => p.spec) : []),
 ];
 
-const forServer: ReadonlySet<DeviceSpec> = new Set(SERVER_SPECS);
+const forServer: ReadonlySet<DeviceSpec> = new Set([
+  ...SERVER_SPECS,
+  ...BRAND_PARTS.map((p) => p.spec).filter((s) => /-s$|-bay$/u.test(s.slot)),
+]);
 
 /** A part that only a server takes (its socket and its bays have a form of their own). */
 export const isServerPart = (spec: DeviceSpec): boolean => forServer.has(spec);

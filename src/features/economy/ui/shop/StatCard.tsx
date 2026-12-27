@@ -6,6 +6,7 @@ import { getOsSpec } from '@/features/os/sim/specs';
 import { PartArt } from './PartArt';
 import { Compare } from './PickerCompare';
 import { compareRows, kindOf } from './picker';
+import { MakerOfPart } from './brandmock/MakerMark';
 import { currentSpecFor, hasModel, kindIcon, kindLabel, tierOfSpec } from './shopdata';
 
 const shortName = (name: string): string => {
@@ -46,6 +47,7 @@ export function StatCard({
             {tier === null ? '' : ` · Tier ${tier}`}
           </span>
         </div>
+        <MakerOfPart id={specId} />
       </header>
       {os && <p class="os-gain">{os.gain}</p>}
       {onPreview && hasModel(kind) && (

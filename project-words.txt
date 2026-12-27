@@ -1703,3 +1703,6 @@ cpudie
 serverdies
 memlight
 rackears
+brandmock
+hanabi
+suzume

@@ -162,10 +162,13 @@ export function Rung({
   step,
   picked,
   onPick,
+  head,
 }: {
   step: picker.LadderStep;
   picked: boolean;
   onPick: (id: string) => void;
+  /** The words over the picture, in place of the tier. */
+  head?: string;
 }): JSX.Element {
   return (
     <div
@@ -191,7 +194,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">{step.goesTo === undefined ? `Tier ${step.tier}` : PLACES[step.goesTo].tag}</span>
+      <span class="rtier">{head ?? (step.goesTo === undefined ? `Tier ${step.tier}` : PLACES[step.goesTo].tag)}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">
