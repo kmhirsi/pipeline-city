@@ -5,14 +5,24 @@ import { selected } from '../../app/hover';
 import { leaveSim } from '../../app/store';
 import { almanacOpen } from '../../features/jobs/ui/almanacState';
 import { logOpen } from './panels/logState';
-import { clearHolds, controlsOpen, gameMenuOpen, history, milestones, openMachine, osOpen, shopOpen } from './state';
+import {
+  clearHolds,
+  controlsOpen,
+  gameMenuOpen,
+  history,
+  laptopOpen,
+  milestones,
+  openMachine,
+  osOpen,
+  shopOpen,
+} from './state';
 import { settingsOpener } from './panels/settingsnav';
 
 export function leaveGame(): void {
   clearHolds(); // first: closing the menu below must not resume a game being left
   settingsOpener.value = null; // Settings is a computed view of its opener
   openMachine(null);
-  for (const open of [osOpen, shopOpen, controlsOpen, gameMenuOpen, almanacOpen, logOpen]) {
+  for (const open of [osOpen, laptopOpen, shopOpen, controlsOpen, gameMenuOpen, almanacOpen, logOpen]) {
     open.value = false;
   }
   milestones.value = null;

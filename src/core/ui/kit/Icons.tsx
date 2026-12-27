@@ -29,7 +29,8 @@ type HudIcon =
   | 'wrench'
   | 'folder'
   | 'help'
-  | 'program';
+  | 'program'
+  | 'laptop';
 
 // Tiny stroke icons (16 px grid, currentColor). Used instead of sentences: bolt for power, flame for heat, clock for
 // speed and latency, dollar for price, lock for blocked, check for installed, box for the inventory.
@@ -40,6 +41,7 @@ const PATHS: Record<IconName | 'sun' | 'moon' | 'menu' | 'close' | 'stats' | 'ex
     heatsink: ['M2 13.2h12', 'M3.8 13.2V7.5M6.6 13.2V3.2M9.4 13.2V3.2M12.2 13.2V7.5'],
     tower: ['M5 14h6', 'M6.4 14V2.4M9.6 14V2.4', 'M3 3.2h10M3 5.6h10M3 8h10M3 10.4h10'],
     layers: ['M8 2 14 5.2 8 8.4 2 5.2z', 'M2 8.2l6 3.2 6-3.2', 'M2 11l6 3.2 6-3.2'],
+    laptop: ['M3.4 3h9.2v7H3.4z', 'M1.4 12.8h13.2', 'M5.6 7.8V6.6M8 7.8V5.2M10.4 7.8V6'],
     router: ['M2 9h12v4H2z', 'M4.6 11h.01M7 11h.01', 'M5 9 4 4.2M11 9l1-4.8'],
     globe: [
       'M8 14.4a6.4 6.4 0 1 0 0-12.8 6.4 6.4 0 0 0 0 12.8z',

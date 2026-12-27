@@ -1,0 +1,928 @@
+/* The laptop on the desk (Laptop.tsx): a screen in a dark frame over the room, 16:10. Sizes are relative (docs/UI.md "Scaling"). */
+
+/* (over the other centre windows' padding: the laptop keeps clear of the top bar and the dock, with less air) */
+#hud .lap-back.k-win-back {
+  align-items: center;
+  padding: calc(var(--k-tab-h) + 0.7rem) 1rem calc(var(--k-dock-h) + 0.8rem);
+}
+
+.lap {
+  --lap-side: #0f1320;
+  --lap-data: #338ced;
+  --lap-quiet: #6f7da3;
+  --lap-over: #dc3c3d;
+  --lap-dim: #8f9cc0;
+
+  box-sizing: border-box;
+  display: flex;
+  width: min(100%, 67rem);
+  max-height: 100%;
+  aspect-ratio: 16 / 10.6;
+  padding: 0.7rem 0.7rem 1rem;
+  border: 1px solid #3b4152;
+  border-bottom: 0.45rem solid #2b303d;
+  border-radius: 1rem 1rem 0.5rem 0.5rem;
+  background: #05070c;
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 60%);
+  outline: 0;
+  font: 400 1rem/1.4 var(--f-sans);
+  color: var(--k-ink-2);
+  animation: k-win-in var(--d-trace) ease both;
+}
+
+.lap-screen {
+  display: grid;
+  grid-template: 2.9rem minmax(0, 1fr) / 6.3rem minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #0b0e16;
+}
+
+/* (:where keeps the element rules weaker than every class below) */
+:where(.lap) :where(h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where(.lap) h3 {
+  font: 600 1rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+:where(.lap) small {
+  font-size: 0.87rem;
+  line-height: 1.3;
+}
+
+:where(.lap) h3 small {
+  font-weight: 400;
+  color: var(--lap-dim);
+}
+
+:where(.lap) b {
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.lap .ok {
+  color: var(--c-ok);
+}
+
+.lap .warn {
+  color: var(--c-warn);
+}
+
+.lap .bad {
+  color: #ff7a92;
+}
+
+.lap .plain {
+  color: var(--k-ink-2);
+}
+
+.lap-i {
+  flex: none;
+}
+
+.lap-own {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- The frame: the bar at the top, the apps at the side ---------- */
+
+.lap-top {
+  display: flex;
+  grid-column: 1 / 3;
+  align-items: center;
+  gap: 1.6rem;
+  padding: 0 0.5rem 0 1.2rem;
+  border-bottom: 1px solid var(--k-line);
+  background: #080a11;
+  white-space: nowrap;
+}
+
+.lap-top h2 {
+  margin-right: auto;
+  font: 600 1.25rem/1 var(--f-cond);
+  color: var(--k-ink);
+}
+
+.lap-top b {
+  font-variant-numeric: tabular-nums;
+}
+
+.lap-close {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.2rem;
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--k-ink-2);
+}
+
+.lap-close:hover {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.lap-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.8rem 0.5rem;
+  border-right: 1px solid var(--k-line);
+  background: #080a11;
+}
+
+.lap-dock button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 4.8rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  font: 500 0.87rem/1 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.lap button:focus-visible {
+  outline: 0.15rem solid var(--k-cyan);
+  outline-offset: -0.2rem;
+}
+
+.lap button:disabled {
+  cursor: default;
+}
+
+.lap-dock button:hover:not(:disabled) {
+  background: var(--k-cell-2);
+  color: var(--k-ink);
+}
+
+.lap-dock button[aria-current] {
+  border-color: var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0.2rem 0 0 var(--k-cyan);
+  color: var(--k-cyan);
+}
+
+.lap-app {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.lap-say {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.9rem;
+  padding: 0.3rem 1.2rem;
+  border-bottom: 1px solid var(--k-line);
+  background: var(--lap-side);
+  font-size: 1.07rem;
+  line-height: 1.3;
+}
+
+.lap-say,
+.lap-say span {
+  color: var(--k-ink);
+}
+
+.lap-hint {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 0.8rem 0.45rem 1.2rem;
+  border-bottom: 1px solid var(--k-cyan-line);
+  background: var(--k-cyan-bg);
+  color: var(--k-ink);
+}
+
+.lap-hint span {
+  flex: 1;
+}
+
+/* ---------- Shared pieces ---------- */
+
+.lap-opts {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+
+.lap-opts.k5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lap-opts.k4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lap-opts.k3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lap-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: var(--k-cell);
+  font: 400 0.9rem/1.2 var(--f-sans);
+  color: var(--k-ink-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.lap-opt b {
+  font: 600 1.13rem/1.1 var(--f-cond);
+}
+
+.lap-opt .lap-i {
+  color: var(--k-ink);
+}
+
+.lap-opt:disabled {
+  border-color: var(--k-line);
+  background: none;
+}
+
+.lap-opt:hover:not(:disabled) {
+  border-color: var(--k-line-3);
+  background: var(--k-cell-2);
+}
+
+.lap-opt[aria-checked='true'] {
+  border-color: var(--k-cyan);
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0 -0.18rem 0 var(--k-cyan);
+}
+
+.lap-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0.4rem;
+  background: var(--k-cell-2);
+}
+
+.lap-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--lap-bar, var(--lap-data));
+}
+
+.lap-bar.mute {
+  --lap-bar: var(--lap-quiet);
+}
+
+.lap-who {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.lap-none {
+  padding: 0.9rem 0;
+}
+
+/* ---------- Marketing ---------- */
+
+.lap-mk {
+  display: grid;
+  grid-template: auto minmax(10.4rem, 1fr) / minmax(0, 1fr) 22.5rem;
+  flex: 1;
+}
+
+.lap-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: 0.9rem 1.2rem;
+}
+
+.lap-two {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 2.3fr);
+  gap: 1rem;
+}
+
+.lap-two .lap-opts {
+  grid-auto-rows: 4rem;
+}
+
+.lap-res {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.9rem 1.2rem;
+  border-left: 1px solid var(--k-line);
+  background: var(--lap-side);
+}
+
+.lap-res .k-btn {
+  width: 100%;
+  height: 2.8rem;
+  margin-top: auto;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 1.1rem;
+}
+
+.lap .k-btn.risk {
+  border-color: var(--lap-over);
+  color: var(--k-ink);
+}
+
+.lap-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.lap-big {
+  font: 600 1.7rem/1.1 var(--f-cond);
+  color: var(--k-ink);
+  white-space: nowrap;
+}
+
+.lap-sub {
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.lap-verdict b {
+  color: var(--lap-tone, var(--k-ink));
+  font-size: 1.07rem;
+}
+
+.lap-verdict.ok {
+  --lap-tone: var(--c-ok);
+}
+
+.lap-verdict.warn {
+  --lap-tone: var(--c-warn);
+}
+
+.lap-verdict.bad {
+  --lap-tone: #ff7a92;
+}
+
+.lap-verdict p {
+  color: var(--k-ink-2);
+  margin-top: 0.2rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.lap-meter {
+  position: relative;
+  height: 0.8rem;
+  margin: 0.3rem 0 0.5rem;
+  background: var(--k-cell-2);
+}
+
+.lap-meter i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.lap i.in {
+  background: var(--lap-data);
+}
+
+.lap i.over {
+  background: var(--lap-over);
+}
+
+.lap i.lim {
+  background: var(--k-ink);
+}
+
+.lap-meter .lim {
+  top: -0.3rem;
+  bottom: -0.3rem;
+  width: 0.15rem;
+}
+
+.lap-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.1rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.lap-keys i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+}
+
+.lap-keys .lim {
+  width: 0.15rem;
+  height: 0.8rem;
+  vertical-align: -0.1rem;
+}
+
+.lap-run {
+  grid-column: 1 / 3;
+  padding: 0.8rem 1.2rem 0.4rem;
+  border-top: 1px solid var(--k-line);
+}
+
+.lap-camp {
+  display: grid;
+  grid-template-columns: 8.5rem 8.5rem 9.5rem minmax(0, 1fr) 5rem;
+  gap: 1.1rem;
+  align-items: center;
+  min-height: 3.7rem;
+}
+
+.lap-camp + .lap-camp {
+  border-top: 1px solid var(--k-line);
+}
+
+.lap-camp b {
+  font: 600 1.15rem/1.15 var(--f-cond);
+}
+
+.lap-camp small {
+  display: block;
+}
+
+.lap-camp .k-btn {
+  padding: 0;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 1rem;
+}
+
+/* ---------- Market ---------- */
+
+.lap .lap-news {
+  display: grid;
+  flex: none;
+  gap: 0.4rem;
+  padding: 0.65rem 1.2rem;
+  border-bottom: 1px solid var(--k-line);
+  color: var(--k-ink);
+}
+
+.lap-news li {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  line-height: 1.3;
+}
+
+.lap-news small {
+  color: var(--k-ink-2);
+}
+
+.lap-mt {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  flex: 1;
+}
+
+.lap-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.5rem;
+}
+
+.lap-hd,
+.lap-row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 13rem) 6.6rem 5rem minmax(3rem, 1fr);
+  gap: 0.7rem;
+  align-items: center;
+  width: 100%;
+  padding: 0 1.2rem;
+}
+
+.lap-hd {
+  height: 1.6rem;
+  font-size: 0.87rem;
+  color: var(--lap-dim);
+  white-space: nowrap;
+}
+
+.lap-row {
+  flex: 1;
+  min-height: 4rem;
+  max-height: 5rem;
+  border: 0;
+  border-top: 1px solid var(--k-line);
+  border-radius: 0;
+  background: none;
+  font: 400 1rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+  text-align: left;
+}
+
+.lap-row:hover {
+  background: var(--k-cell);
+}
+
+.lap-row[aria-pressed='true'] {
+  background: var(--k-cyan-bg);
+  box-shadow: inset 0.2rem 0 0 var(--k-cyan);
+}
+
+.lap-row b {
+  display: block;
+  font: 600 1.2rem/1.15 var(--f-cond);
+}
+
+.lap-row small {
+  white-space: nowrap;
+}
+
+.lap-row .lap-bar {
+  margin-top: 0.35rem;
+}
+
+.lap-row .lap-wide {
+  grid-column: 2 / 5;
+  white-space: normal;
+}
+
+.lap-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.lap-det {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.9rem 1.2rem;
+  border-left: 1px solid var(--k-line);
+  background: var(--lap-side);
+}
+
+.lap-det .k-btn {
+  margin-top: auto;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.lap-title {
+  font: 600 1.45rem/1.1 var(--f-cond);
+  color: var(--k-ink);
+}
+
+.lap .lap-holders {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lap-holders li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.lap-holders .lap-bar {
+  grid-column: 1 / 3;
+}
+
+/* ---------- Accounts ---------- */
+
+.lap-ac {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  flex: 1;
+}
+
+.lap-a1 {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  border-bottom: 1px solid var(--k-line);
+}
+
+.lap-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1.1rem 0 1rem 1.2rem;
+}
+
+.lap-hero p:last-child {
+  margin-top: auto;
+}
+
+.lap-hero small {
+  display: block;
+}
+
+.lap-huge {
+  font: 600 3.2rem/1 var(--f-cond);
+  color: var(--k-ink);
+  white-space: nowrap;
+}
+
+.lap-chart {
+  padding: 0.7rem 1rem 0.3rem 0.5rem;
+  outline: 0;
+}
+
+.lap-chart:focus-visible {
+  outline: 0.15rem solid var(--k-cyan);
+  outline-offset: -0.2rem;
+}
+
+p.lap-chart {
+  align-self: center;
+  text-align: center;
+}
+
+.lap-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lap-chart text {
+  font-family: var(--f-sans);
+  fill: var(--k-ink-2);
+}
+
+.lap-chart .tip {
+  font-weight: 600;
+  fill: var(--k-ink);
+}
+
+.lap-chart .grid {
+  stroke: var(--k-line);
+}
+
+.lap-chart .flag {
+  stroke: var(--k-line-3);
+}
+
+.lap-chart .read {
+  stroke: var(--k-ink-2);
+}
+
+.lap-chart .line {
+  fill: none;
+  stroke: var(--lap-data);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.lap-chart circle {
+  fill: var(--lap-data);
+  stroke: #0b0e16;
+  stroke-width: 2;
+}
+
+.lap-a2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.2fr);
+}
+
+.lap-a2 > section {
+  min-width: 0;
+  padding: 0.9rem 1.2rem;
+}
+
+.lap-a2 > section + section {
+  border-left: 1px solid var(--k-line);
+}
+
+.lap .lap-bars {
+  margin-top: 0.6rem;
+}
+
+.lap-bars li {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr) 4rem;
+  gap: 0.6rem;
+  align-items: center;
+  height: 1.95rem;
+}
+
+.lap-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lap-bars .lap-bar {
+  height: 0.7rem;
+  background: none;
+}
+
+.lap-parts li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.6rem;
+  margin-top: 0.65rem;
+  color: var(--k-ink);
+}
+
+.lap-parts li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lap-parts li > b {
+  font-weight: 500;
+}
+
+.lap-parts .lap-bar,
+.lap-parts small {
+  grid-column: 1 / 3;
+}
+
+.lap-parts small {
+  color: var(--k-ink-2);
+}
+
+/* ---------- States that must win over the rules above ---------- */
+
+.lap-row.off b {
+  color: var(--k-ink-2);
+}
+
+.lap-say.ok .lap-i {
+  color: var(--c-ok);
+}
+
+.lap-say.warn .lap-i {
+  color: var(--c-warn);
+}
+
+.lap-opt:disabled b,
+.lap-opt:disabled .lap-i {
+  color: var(--lap-dim);
+}
+
+.lap .k-btn.primary:focus-visible {
+  outline-color: var(--k-cyan-ink);
+}
+
+.lap .k-btn:disabled {
+  border-color: var(--k-line-2);
+  background: var(--k-cell);
+  color: var(--k-ink-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lap-bar i,
+  .lap-meter i {
+    transition:
+      width 0.25s linear,
+      left 0.25s linear;
+  }
+}
+
+/* ---------- A low window: the laptop covers the dock, so that a screen fits ---------- */
+
+@media (height <= 52em) {
+  #hud .lap-back.k-win-back {
+    z-index: 60;
+    padding: calc(var(--k-tab-h) + 0.4rem) 1rem 0.5rem;
+  }
+}
+
+/* ---------- A narrow window: one column, the apps at the bottom ---------- */
+
+@media (width <= 60em) {
+  .lap-mk,
+  .lap-mt,
+  .lap-a1,
+  .lap-a2 {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .lap-run {
+    grid-column: 1;
+  }
+
+  .lap-res,
+  .lap-det {
+    gap: 0.9rem;
+    border-top: 1px solid var(--k-line);
+    border-left: 0;
+  }
+
+  .lap-a2 > section + section {
+    border-top: 1px solid var(--k-line);
+    border-left: 0;
+  }
+
+  .lap-camp {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    padding: 0.7rem 0;
+  }
+}
+
+@media (width <= 48em), (aspect-ratio <= 3/4) {
+  #hud .lap-back.k-win-back {
+    z-index: 60;
+    padding: 0;
+  }
+
+  .lap {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .lap-screen {
+    grid-template: 2.9rem minmax(0, 1fr) 4.4rem / minmax(0, 1fr);
+  }
+
+  .lap-top {
+    grid-column: 1;
+    gap: 0.9rem;
+  }
+
+  .lap-dock {
+    flex-direction: row;
+    order: 3;
+    padding: 0.4rem;
+    border-top: 1px solid var(--k-line);
+    border-right: 0;
+  }
+
+  .lap-dock button {
+    flex: 1;
+    height: auto;
+  }
+
+  .lap-opts.k5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lap-opts.k4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lap-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lap-two .lap-opts {
+    grid-auto-rows: auto;
+  }
+
+  .lap-opts .lap-opt {
+    white-space: normal;
+  }
+
+  .lap-profit,
+  .lap-hd {
+    display: none;
+  }
+
+  .lap-row {
+    grid-template-columns: minmax(0, 1fr) 4.6rem 4rem 3.4rem;
+    padding: 0.4rem 0.8rem;
+  }
+
+  .lap-row small {
+    white-space: normal;
+  }
+}

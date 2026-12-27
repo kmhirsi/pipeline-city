@@ -27,6 +27,7 @@ export {
   openSettings,
   openShop,
   openShopAt,
+  laptopOpen,
   osOpen,
   settingsFrom,
   settingsOpen,
