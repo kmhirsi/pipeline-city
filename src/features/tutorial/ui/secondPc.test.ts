@@ -86,6 +86,17 @@ describe('the guide of the second PC', () => {
     expect(step?.goal?.(s)).toMatch(/the Shop sells one/u);
   });
 
+  it('lights the best part when an old one lies next to it on the shelf', () => {
+    const pc = bought();
+    pc.purchase('cpu0');
+    pc.purchase('cpu2');
+    const best = must(
+      pc.inventory.find((i) => i.spec === 'cpu2'),
+      'the new processor',
+    );
+    expect(cardOf(pc)?.step.targets(pc.snapshot())).toStrictEqual(['inventory', `inv:${best.id}`, 'cpu0']);
+  });
+
   it('is over once clients reach the PC, and after Skip', () => {
     const pc = bought();
     const machines = [machineAccount(), machineAccount({ id: 2, clients: ['web'] })];

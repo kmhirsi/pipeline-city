@@ -4,7 +4,7 @@
 import type { Snapshot } from '@/worker/game/game';
 import { getSpec } from '../../board/sim/specs';
 import * as ask from './tutorialQueries';
-import { INVENTORY_ID, installTargets, swapTargets } from './tutorialTargets';
+import { INVENTORY_ID } from './tutorialTargets';
 
 export interface PcTask {
   card: 'pc2build' | 'pc2connect';
@@ -18,6 +18,22 @@ export interface PcTask {
 
 const has = (s: Snapshot, kind: string): boolean => s.devices.some((d) => d.kind === kind && !d.burnt);
 
+const tierOf = (i: Snapshot['inventory'][number]): number => getSpec(i.spec)?.tier ?? 0;
+
+/** The best part of a kind on the shelf: the old ones of the first PC may lie next to the new set, and slow memory holds the whole PC back. */
+const bestOf = (s: Snapshot, kind: string): Snapshot['inventory'] =>
+  ask
+    .invOf(s, kind)
+    .toSorted((a, b) => tierOf(b) - tierOf(a))
+    .slice(0, 1);
+
+/** Drags this part out of the shelf to a free place. */
+const drag = (items: Snapshot['inventory']): string[] => [
+  INVENTORY_ID,
+  ...items.map((i) => `inv:${i.id}`),
+  ...items.flatMap((i) => i.freeSlots),
+];
+
 /** A part of the starter set: from the shelf, or from the shop when the shelf has none. */
 const fit = (kind: string, name: string): PcTask => ({
   card: 'pc2build',
@@ -25,19 +41,16 @@ const fit = (kind: string, name: string): PcTask => ({
   done: (s) => has(s, kind),
   goal: (s) =>
     ask.invOf(s, kind).length > 0 ? `Next: ${name}.` : `Next: ${name}. The shelf has none: the Shop sells one.`,
-  targets: (s) => (ask.invOf(s, kind).length > 0 ? [INVENTORY_ID, ...installTargets(kind)(s)] : ['hud:shop']),
+  targets: (s) => (ask.invOf(s, kind).length > 0 ? drag(bestOf(s, kind)) : ['hud:shop']),
 });
 
+/** A fan of the size that the heatsink takes. */
 const fanTargets = (s: Snapshot): string[] => {
-  const spots = ask.coolerFanSpots(s);
-  const fans = ask.invOf(s, 'fan');
-  return fans.length > 0
-    ? [
-        INVENTORY_ID,
-        ...fans.map((i) => `inv:${i.id}`),
-        ...fans.flatMap((i) => i.freeSlots.filter((x) => spots.includes(x))),
-      ]
-    : ['hud:shop'];
+  const spots = new Set(ask.coolerFanSpots(s));
+  const fan = ask.invOf(s, 'fan').find((i) => i.freeSlots.some((x) => spots.has(x)));
+  return fan === undefined
+    ? ['hud:shop']
+    : [INVENTORY_ID, `inv:${fan.id}`, ...fan.freeSlots.filter((x) => spots.has(x))];
 };
 
 /** The cables to plug in now: a cable of a part that is not there yet waits for it. The network cable comes later. */
@@ -48,7 +61,7 @@ const cableWords = (n: number): string => (n === 1 ? 'the last cable' : `the cab
 
 /** A part to buy first and then to fit: it is on the shelf, or its place opens the shop's list. */
 const buyThenFit = (kind: string, place: string, spec: string) => (s: Snapshot) =>
-  ask.invOf(s, kind).length > 0 ? [INVENTORY_ID, ...installTargets(kind)(s)] : [place, `buy:${spec}`];
+  ask.invOf(s, kind).length > 0 ? drag(bestOf(s, kind)) : [place, `buy:${spec}`];
 
 const stickBytes = (spec: string): number => {
   const part = getSpec(spec);
@@ -59,6 +72,12 @@ const stickBytes = (spec: string): number => {
 const biggerSticks = (s: Snapshot): Snapshot['inventory'] => {
   const smallest = Math.min(...s.devices.filter((d) => d.kind === 'ram' && !d.burnt).map((d) => stickBytes(d.spec)));
   return ask.invOf(s, 'ram').filter((i) => stickBytes(i.spec) > smallest);
+};
+
+/** A bigger stick goes onto the small one, not beside it: the slow one would hold the PC back. */
+const swapBigger = (s: Snapshot): string[] => {
+  const sticks = biggerSticks(s);
+  return [...sticks.map((i) => `inv:${i.id}`), ...sticks.flatMap((i) => i.swapSlots)];
 };
 
 /** The place of a stick (its card is the memory shop) and the stick to buy: the big one, that Data clients need, unless the player is short of money. */
@@ -100,9 +119,9 @@ export const PC_TASKS: readonly PcTask[] = [
     done: (s) => !ask.ramShort(s),
     goal: (s) =>
       biggerSticks(s).length > 0
-        ? 'Next: drag the bigger memory in.'
+        ? 'Next: drag the bigger memory onto the small one.'
         : `Next: a bigger memory stick. The OS needs ${ask.OS_RAM_KB}K.`,
-    targets: (s) => (biggerSticks(s).length > 0 ? [INVENTORY_ID, ...swapTargets(biggerSticks(s))] : buyMemory(s)),
+    targets: (s) => (biggerSticks(s).length > 0 ? [INVENTORY_ID, ...swapBigger(s)] : buyMemory(s)),
   },
   {
     card: 'pc2connect',

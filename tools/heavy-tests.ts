@@ -78,5 +78,6 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/worker/game/fleet.long.test.ts',
   'src/worker/game/game.test.ts',
   'src/worker/game/identity.long.test.ts',
+  'src/worker/game/secondPc.long.test.ts',
   'tools/bake/scene.test.ts',
 ];
