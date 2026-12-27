@@ -48,12 +48,26 @@ export interface ServerCare {
   hotC: number;
 }
 
+/** A job on a machine, in short. */
+export interface WorkSnap {
+  id: number;
+  type: string;
+  /** `line` it comes in or waits for the CPU, `run` it runs, `out` its result goes back to the client. */
+  at: 'line' | 'run' | 'out';
+  /** The tick it began to run; absent before that, and after a load until it runs again. */
+  ran?: number;
+}
+
 export interface MachineSummary extends MachineInfo {
   powered: boolean;
   phase: Phase;
   /** Programs delivered in the last 60 ticks (a minute of game time), and the dollars it earned in them. */
   programsPerMinute: number;
   incomePerMinute: number;
+  /** The jobs on it now, how many more fit in the queue of its OS (0 without one), and how many it runs at a time. */
+  work: WorkSnap[];
+  freePlaces: number;
+  atOnce: number;
   /** How busy its cores were lately, 0 to 1. */
   load: number;
   /** What it takes from the wall now (W). */

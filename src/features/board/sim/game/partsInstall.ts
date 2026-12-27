@@ -166,6 +166,14 @@ function plugSupply(game: Game): void {
   }
 }
 
+/** A second-hand part goes in as worn as it came out. */
+function keepCondition({ board }: Game, { condition }: InvItem, id: string): void {
+  const dev = board.devices.find((d) => d.id === id);
+  if (dev && condition !== undefined) {
+    dev.condition = condition;
+  }
+}
+
 /**
  * Install an inventory item. With a `slotId` it goes there (a free slot, or an occupied slot of the same kind to
  * swap: the old part returns to the inventory, a burnt one is scrapped). Without, the first free compatible slot,
@@ -201,6 +209,7 @@ export function install(this: Game, invId: string, slotId?: string): Result<{ de
     return r;
   }
   this.removeItem(item.id);
+  keepCondition(this, item, r.id);
   if (r.replaced) {
     const old = r.replaced;
     this.releaseOs(old);

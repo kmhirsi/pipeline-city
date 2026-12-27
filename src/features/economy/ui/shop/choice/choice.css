@@ -76,7 +76,7 @@
   gap: 0.7rem;
   min-width: 0;
   padding: 0 0.7rem;
-  border-left: 2px solid var(--k-line-2);
+  border-left: 0.125rem solid var(--k-line-2);
 }
 
 .ch-group > header p {

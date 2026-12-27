@@ -21,6 +21,8 @@ export interface InstalledDevice {
   burnt?: boolean;
   /** A part of a server that wears out (serverWear.ts): how far, 0 to 1. Absent on a good part. It dies (`burnt`) at 1. */
   worn?: number;
+  /** What is left of a second-hand part (usedParts.ts), 0 to 1. Absent: it has just been bought, or it was bought new. */
+  condition?: number;
 }
 
 export interface Board {

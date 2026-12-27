@@ -23,6 +23,8 @@ export interface Spin {
   needs: string | null;
   fixed?: number;
   gain?: number;
+  /** The seam of a second-hand part (`mend3d.ts`): the slot of the part whose wear puts it out. */
+  seam?: string;
 }
 
 /** A fan fitted to its host: the device's id, its spot (a case mount's id, or `<host's slot>.fan<k>`) and its spec. */

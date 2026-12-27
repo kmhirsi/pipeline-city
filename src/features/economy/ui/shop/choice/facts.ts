@@ -1,5 +1,6 @@
 // What the shop can say of a part for the player's own jobs: how quickly it does one, and how much it does with every core or lane at work. Pure.
 import * as boardSim from '@/features/board/sim/specs';
+import { minutesOf } from '@/features/board/sim/usedParts';
 import * as cpu from '@/features/cpu/sim/cpuprofile';
 import type { Snapshot } from '@/worker/game/game';
 import { levelDef } from '../../../sim/levels';
@@ -79,6 +80,9 @@ export const wattsOf = (specId: string): number => boardSim.getSpec(specId)?.loa
 /** The few words over a tile in place of its tier: what sets it apart from the one beside it. Undefined: the tier says it. */
 export function factOf(specId: string): string | undefined {
   const spec = boardSim.getSpec(specId);
+  if (spec?.used !== undefined) {
+    return `Works about ${minutesOf(spec.used.ticks)} min`;
+  }
   if (spec?.kind === 'cpu') {
     const n = spec.cores ?? 1;
     return `${n} ${n === 1 ? 'core' : 'cores'} · ${spec.loadW} W`;

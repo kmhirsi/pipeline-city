@@ -3,7 +3,7 @@ import { focusMachine } from '@/app/machinesView';
 import { lastError } from '@/app/store';
 import { friendlyError } from '../logic';
 import { Icon } from '../kit/Icons';
-import { dismissToast, roomPowerOpen } from '../state';
+import { dismissToast, openShopAt, roomPowerOpen } from '../state';
 import { playCue } from '@/app/audio/engine';
 import { logOpen } from './logState';
 import { visibleToasts } from './toastsShown';
@@ -44,8 +44,8 @@ export function Notice(): VNode | null {
   );
 }
 
-/** The toast speaks of a machine out of view, of the power of the room or of the job log: this shows it. */
-function ShowIt({ toast, show }: { toast: string; show: () => void }) {
+/** The toast speaks of a machine out of view, of the power of the room, of the job log or of a part to buy: this shows it. */
+function ShowIt({ toast, show, shop }: { toast: string; show: () => void; shop: boolean }) {
   return (
     <button
       type="button"
@@ -56,12 +56,12 @@ function ShowIt({ toast, show }: { toast: string; show: () => void }) {
         dismissToast(toast);
       }}
     >
-      Show it
+      {shop ? 'Open the shop' : 'Show it'}
     </button>
   );
 }
 
-function wayTo({ machine, room, jobs }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
+function wayTo({ machine, room, jobs, shop }: ReturnType<typeof visibleToasts>[number]): (() => void) | null {
   if (room === true) {
     return () => {
       roomPowerOpen.value = true;
@@ -70,6 +70,11 @@ function wayTo({ machine, room, jobs }: ReturnType<typeof visibleToasts>[number]
   if (jobs === true) {
     return () => {
       logOpen.value = true;
+    };
+  }
+  if (shop !== undefined) {
+    return () => {
+      openShopAt(shop);
     };
   }
   return machine === undefined
@@ -81,7 +86,7 @@ function wayTo({ machine, room, jobs }: ReturnType<typeof visibleToasts>[number]
 
 function Go({ toast }: { toast: Parameters<typeof wayTo>[0] }): JSX.Element | null {
   const show = wayTo(toast);
-  return show && <ShowIt toast={toast.id} show={show} />;
+  return show && <ShowIt toast={toast.id} show={show} shop={toast.shop !== undefined} />;
 }
 
 /** Hint toasts: one at a time. No new hints are raised while a tutorial card is up (see state.ts). */

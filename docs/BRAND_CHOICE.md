@@ -1,11 +1,11 @@
 # Brand choice: more than one maker
 
-Three makers stand against the standard line, each with one character over several kinds of part. The shop shows about five parts in a category, and it puts two parts side by side.
+Four makers stand against the standard line, each with one character over several kinds of part. The shop shows about five parts in a category, and it puts two parts side by side.
 
-| State         | What                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------- |
-| Built         | the short list, the comparison, the makers' marks, filter and cards, five parts (sections 2 and 3)   |
-| Designed only | five more parts of the same makers (section 2), two more makers: tsugi and HIROBA (sections 5 and 6) |
+| State         | What                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| Built         | the short list, the comparison, the makers' marks, filter and cards, eight parts (sections 2, 3 and 5) |
+| Designed only | five more parts of the same makers (section 2), one more maker: HIROBA (section 6)                     |
 
 ## 1. The study (before the new parts)
 
@@ -60,11 +60,12 @@ The parts of a server start at level 14.
 
 A maker with one character over several kinds of part is easy to learn. A rival for each kind gives the player twelve characters to learn, and most of them would be a new paint. The 12 makers of one kind stay the standard line.
 
-| Maker      | Character      | The player learns                                   | In the simulation                              | Arrives  |
-| ---------- | -------------- | --------------------------------------------------- | ---------------------------------------------- | -------- |
-| **KAME**   | made to last   | "costs more now, fails less"                        | `life`: 3 of 4 wear events pass it by; no pump | level 6  |
-| **HANABI** | fast and hot   | "quickest at one job; bring power and cooling"      | high clock, few cores, watts and heat          | level 11 |
-| **suzume** | small and many | "takes more jobs for each watt; each job is longer" | more cores or lanes, low clock, low watts      | level 13 |
+| Maker      | Character      | The player learns                                   | In the simulation                                    | Arrives  |
+| ---------- | -------------- | --------------------------------------------------- | ---------------------------------------------------- | -------- |
+| **tsugi**  | second-hand    | "cheap and early, but it wears out"                 | `used`: a life in ticks, then half speed (section 5) | level 6  |
+| **KAME**   | made to last   | "costs more now, fails less"                        | `life`: 3 of 4 wear events pass it by; no pump       | level 7  |
+| **HANABI** | fast and hot   | "quickest at one job; bring power and cooling"      | high clock, few cores, watts and heat                | level 11 |
+| **suzume** | small and many | "takes more jobs for each watt; each job is longer" | more cores or lanes, low clock, low watts            | level 13 |
 
 One card introduces a maker when its first part comes on sale (`choice/newcomers.ts`, `MakerArrives.tsx`). Before that, no button of the shop names it.
 
@@ -72,7 +73,7 @@ One card introduces a maker when its first part comes on sale (`choice/newcomers
 
 | Part                  | Level |   Price | Against (level, price)             | What differs                                                                      | Why take it                                         |
 | --------------------- | ----: | ------: | ---------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------- |
-| KAME **Rock tower**   |     6 |  $2,600 | Liquid loop + radiator (6, $3,600) | 1.2 W/°C not 1.8; no pump, no 6 W, no radiator place; its air cools the regulator | about the same temperature with a 50 W processor    |
+| KAME **Rock tower**   |     7 |  $2,600 | Liquid loop + radiator (6, $3,600) | 1.2 W/°C not 1.8; no pump, no 6 W, no radiator place; its air cools the regulator | about the same temperature with a 50 W processor    |
 | HANABI **Flare**      |    11 | $16,000 | Tiny-5F x2 SMT (11, $22,000)       | 1 core not 2, one job 1.8 times as quick, 95 W not 80 W                           | almost the income of the dual core, for $6,000 less |
 | suzume **Flock 4**    |    13 | $15,000 | Tiny-5F x2 (9, $13,000)            | 4 cores not 2, clock 2.2 not 3, 52 W not 70 W                                     | many small jobs; a weak regulator, supply or cooler |
 | KAME **Shell S 256K** |    15 |  $9,500 | Server SATA 192K (15, $6,500)      | 256K not 192K, `life`                                                             | drives wear out most often in a server              |
@@ -145,34 +146,36 @@ One switch shows the others. Its line says how many there are and why: "6 do no 
 ## 4. What stays open
 
 - The names had no hit as a hardware maker in a short web search. That is not a trademark search.
-- A PC from level 1 to 8 still has one processor for each step. Section 5 is the answer to that.
+- A PC from level 1 to 5 still has one processor for each step. From level 6 the second-hand one is beside it (section 5).
 
-## 5. tsugi: second-hand parts (a design, not built)
+## 5. tsugi: second-hand parts
 
-A part that comes one or two levels early, for 40 to 45 % of the price, and that is worn out about when the new one arrives. The name is "to mend": a broken plate with a lit seam, verdigris green.
+A part that comes one or two levels early, for 40 to 45 % of the price, and that is worn out some levels later. The name is "to mend": a broken plate with a lit seam, verdigris green. The specs are in `board/sim/usedSpecs.ts` (each one is the new part with another price and a life), the wear in `usedParts.ts` and `game/usedCare.ts`.
 
-**It can start at level 6.** At level 5 the Basic board cannot feed a better processor (measured: −1 $/min with 68 errors), and up to level 4 the tutorial stays as it is.
+**It starts at level 6.** At level 5 the Basic board cannot feed a better processor (measured: −1 $/min with 68 errors), and up to level 4 the tutorial stays as it is.
 
-| Part (second-hand) | Level |   Price | New (level, price) | Income without |  With | Gain              | Real choice |
-| ------------------ | ----: | ------: | ------------------ | -------------: | ----: | ----------------- | ----------- |
-| Tiny-5F2           |     6 |  $5,400 | 8, $12,000         |            407 |   452 | +11 % (L7: +16 %) | yes         |
-| NVMe 128K          |     6 |  $1,900 | 7, $5,000          |            407 |   464 | +14 % (L7: +9 %)  | yes         |
-| GPU 16 lanes       |    12 | $12,000 | 14, $28,000        |            835 | 1,018 | +22 %             | yes         |
+| Part (second-hand) | Level |   Price | New (level, price) | Works for   | Income without |  With | Gain              |
+| ------------------ | ----: | ------: | ------------------ | ----------- | -------------: | ----: | ----------------- |
+| Tiny-5F2           |     6 |  $5,400 | 8, $12,000         | 120 minutes |            407 |   452 | +11 % (L7: +16 %) |
+| NVMe 128K          |     6 |  $1,900 | 7, $5,000          | 80 minutes  |            407 |   464 | +14 % (L7: +9 %)  |
+| GPU 16 lanes       |    12 | $12,000 | 14, $28,000        | 80 minutes  |            835 | 1,018 | +22 %             |
 
-So levels 1 to 8 get two parts, not six. A used cooler is no choice (temperature changes no income at level 6), nor are used memory and a used supply.
+Minutes are game minutes, as in all the rates of the game: 80 are 20 real minutes at 1x. The processor works longer, because in 80 minutes it does not earn its price.
 
-**Wear, never by chance.** One `condition` for each second-hand part. It falls evenly while the machine is on.
+A used cooler is no choice (temperature changes no income at level 6), nor are used memory and a used supply.
 
-| Condition | The player sees                                                                          |
-| --------: | ---------------------------------------------------------------------------------------- |
-|      40 % | in the shop: "Works about 20 min", on the tile, the card and in the comparison           |
-|      25 % | in the machine: the condition in the part's panel; the seam on the model loses its light |
-|      10 % | one message, 5 minutes before the end, with a button to the shop                         |
-|       0 % | half speed. It never stops, never burns, and loses no job (level 7: 231 $/min, not 483)  |
+**Wear, never by chance.** One `condition` for each second-hand part. It falls evenly while the machine is on, and it stays with the part on the shelf and in a save. In the sandbox nothing wears.
 
-At half speed the used Tiny-5F2 earns 45 % less than the processor that it replaced, so the player must act: put the old one back, or buy the new one.
+| Condition | The player sees                                                                             |
+| --------: | ------------------------------------------------------------------------------------------- |
+|      40 % | in the shop: "Works about 80 min", and the condition against 100 % in the comparison        |
+|      25 % | in the machine: the seam on the model loses its light (the part's panel always has numbers) |
+|    20 min | one message, 5 real minutes at 1x before the end, that opens the shop at the new part       |
+|       0 % | half speed. It never stops, never burns, and loses no job (level 7: 231 $/min, not 483)     |
 
-KAME also arrives at level 6. Two makers at one level are too many: move the Rock tower to level 7 (cooling limits nothing before level 9).
+At half speed the used Tiny-5F2 earns 45 % less than the processor that it replaced, so the player must act: put the old one back, or buy the new one. A used part sells for less as it wears.
+
+KAME comes one level later, at 7, so that each level brings one maker at most.
 
 ## 6. HIROBA: room to grow (a design, not built)
 

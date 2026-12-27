@@ -15,6 +15,8 @@ export interface Hint {
   room?: true;
   /** It speaks of the job log: the toast can open it. */
   jobs?: true;
+  /** It speaks of a part to buy: the toast can open the shop at it. */
+  shop?: string;
   /** Good news: it comes with a tick and without the warning sound. */
   good?: true;
 }

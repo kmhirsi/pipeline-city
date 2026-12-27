@@ -313,6 +313,7 @@ describe('upgrade ladder', () => {
       'cpu2f',
       'cpu2m',
       'cpu3z',
+      'cpu3u',
       'cpu3t',
       'cpu4',
       'cpu3f',

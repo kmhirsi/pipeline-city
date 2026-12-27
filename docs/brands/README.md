@@ -8,28 +8,29 @@ The code is the source of truth. Each brand is one module in `src/core/render/br
 
 ## Roster
 
-| Brand         | Makes                     | Mark                                   | Accent            | Sheet                   |
-| ------------- | ------------------------- | -------------------------------------- | ----------------- | ----------------------- |
-| AXIOM         | processors, chipsets      | a delta with its apex lit              | cyan `#3be3ff`    | [axiom](axiom.md)       |
-| OCULA         | graphics cards            | an eye with a lit pupil                | lime `#a8ff55`    | [ocula](ocula.md)       |
-| synapta       | neural accelerators       | two nerve ends, the signal lit between | violet `#a68bff`  | [synapta](synapta.md)   |
-| SIGIL         | security modules (TPM)    | a hexagon seal with a lit keyhole      | mint `#6dffa6`    | [sigil](sigil.md)       |
-| KAIJU         | memory                    | three claw marks, the middle one lit   | red `#ff5a78`     | [kaiju](kaiju.md)       |
-| kura          | drives                    | a storehouse of layers, one lit        | azure `#9ab8ff`   | [kura](kura.md)         |
-| RAIDEN        | power supplies            | a lit bolt through a drum ring         | amber `#ffc247`   | [raiden](raiden.md)     |
-| FUJIN         | coolers, fans, radiators  | three tomoe round a lit hub            | frost `#8fd9e6`   | [fujin](fujin.md)       |
-| KITSUNE       | motherboards              | a fox mask with lit eyes               | magenta `#ff55dc` | [kitsune](kitsune.md)   |
-| relay         | network cards and routers | two chevrons, the second lit           | warm `#ffc27d`    | [relay](relay.md)       |
-| HAKO          | cases                     | a box from its corner, its top lit     | white `#e2eaff`   | [hako](hako.md)         |
-| hikari        | monitors                  | a sun in scan lines, its rim lit       | cyan `#3be3ff`    | [hikari](hikari.md)     |
-| suzume        | small and many: cores     | three sparrows, the first one lit      | white `#e2eaff`   | [suzume](suzume.md)     |
-| KAME          | made to last: towers      | a tortoise shell, its middle gold      | gold `#d4af5f`    | [kame](kame.md)         |
-| HANABI        | fast and hot: cores       | a firework with a copper heart         | copper `#c0793a`  | [hanabi](hanabi.md)     |
-| PIPELINE CITY | the game itself           | a P routed as a trace, a lit via       | violet `#a68bff`  | [pipeline](pipeline.md) |
+| Brand         | Makes                     | Mark                                   | Accent              | Sheet                   |
+| ------------- | ------------------------- | -------------------------------------- | ------------------- | ----------------------- |
+| AXIOM         | processors, chipsets      | a delta with its apex lit              | cyan `#3be3ff`      | [axiom](axiom.md)       |
+| OCULA         | graphics cards            | an eye with a lit pupil                | lime `#a8ff55`      | [ocula](ocula.md)       |
+| synapta       | neural accelerators       | two nerve ends, the signal lit between | violet `#a68bff`    | [synapta](synapta.md)   |
+| SIGIL         | security modules (TPM)    | a hexagon seal with a lit keyhole      | mint `#6dffa6`      | [sigil](sigil.md)       |
+| KAIJU         | memory                    | three claw marks, the middle one lit   | red `#ff5a78`       | [kaiju](kaiju.md)       |
+| kura          | drives                    | a storehouse of layers, one lit        | azure `#9ab8ff`     | [kura](kura.md)         |
+| RAIDEN        | power supplies            | a lit bolt through a drum ring         | amber `#ffc247`     | [raiden](raiden.md)     |
+| FUJIN         | coolers, fans, radiators  | three tomoe round a lit hub            | frost `#8fd9e6`     | [fujin](fujin.md)       |
+| KITSUNE       | motherboards              | a fox mask with lit eyes               | magenta `#ff55dc`   | [kitsune](kitsune.md)   |
+| relay         | network cards and routers | two chevrons, the second lit           | warm `#ffc27d`      | [relay](relay.md)       |
+| HAKO          | cases                     | a box from its corner, its top lit     | white `#e2eaff`     | [hako](hako.md)         |
+| hikari        | monitors                  | a sun in scan lines, its rim lit       | cyan `#3be3ff`      | [hikari](hikari.md)     |
+| suzume        | small and many: cores     | three sparrows, the first one lit      | white `#e2eaff`     | [suzume](suzume.md)     |
+| KAME          | made to last: towers      | a tortoise shell, its middle gold      | gold `#d4af5f`      | [kame](kame.md)         |
+| HANABI        | fast and hot: cores       | a firework with a copper heart         | copper `#c0793a`    | [hanabi](hanabi.md)     |
+| tsugi         | second-hand parts         | a mended plate, its seam lit           | verdigris `#7fb8a4` | [tsugi](tsugi.md)       |
+| PIPELINE CITY | the game itself           | a P routed as a trace, a lit via       | violet `#a68bff`    | [pipeline](pipeline.md) |
 
 `MAKER` in `index.ts` maps a part's kind to its brand. Two brands share a neon only where their marks never meet on the board: AXIOM and hikari (the monitor sits outside the case), synapta and PIPELINE CITY (the game's own mark is on screens and signs). The test `brands.test.ts` checks that no two makers on the board share a neon.
 
-`suzume`, `kame` and `hanabi` are makers over several kinds of part. Each has one character, and a part names its maker itself (`maker` in its spec): `MAKER` is only the maker of a part that names none. They light a metal in place of a neon, because all 11 neons of the palette have a maker, and so they never look like a maker of one kind ([BRAND_CHOICE](../BRAND_CHOICE.md)).
+`suzume`, `kame`, `hanabi` and `tsugi` are makers over several kinds of part. Each has one character, and a part names its maker itself (`maker` in its spec): `MAKER` is only the maker of a part that names none. They light a metal in place of a neon, because all 11 neons of the palette have a maker, and so they never look like a maker of one kind ([BRAND_CHOICE](../BRAND_CHOICE.md)).
 
 ## Rules
 

@@ -1,4 +1,5 @@
 // The NVMe stick's look and frame (see the header of nvme3d.ts): its depths, its places in mm and its outline's key.
+import type * as threeTypes from 'three';
 import type * as geometryTypes from '@/core/render/three/geometry';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { MM } from './pcbkit3d';
@@ -8,6 +9,8 @@ export interface NvmeLook {
   name: string;
   capacityBytes: number;
   heatsink: boolean;
+  /** A second-hand one has a mended crack over its label (`mend3d.ts`): this takes the material that lights it. */
+  mend?: (seam: threeTypes.MeshStandardMaterial) => void;
 }
 
 /** The stick's depths: its board's underside and top (0.8 mm on a 1.8 mm standoff), the top of its heat sink (9 mm over the motherboard). */

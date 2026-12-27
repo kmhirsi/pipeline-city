@@ -1,7 +1,7 @@
-// The Log (job log) panel's look, read from ui.css as text (ticket #75; ADR 0001; SPEC §1 rules 5, 6, 7 and §4.11).
-// The panel is the `.joblog` card (LogPanel.tsx). A small cascade gives the value the browser would apply at a viewport
+// The Jobs window's look, read from the style sheets as text (ticket #75; ADR 0001; SPEC §1 rules 5, 6, 7 and §4.11).
+// The panel is the `.joblog` card (JobsWindow.tsx). A small cascade gives the value the browser would apply at a viewport
 // (media queries, then specificity, then source order). A rule that a later rule overrides does not count.
-// The browser side (the edge, the overlaps at five sizes) is in LogPanel.browser.test.ts (gated by T44_BROWSER=1).
+// The browser side (the edge, the overlaps at five sizes) is in JobsWindow.browser.test.ts (gated by T44_BROWSER=1).
 import { assert, describe, expect, it } from 'vitest';
 
 // No @types/node in this project: the file system is reached through untyped imports (tests only).
@@ -25,10 +25,11 @@ const nodeUrl = urlMod;
 
 const fs = fsMod;
 
-const sheet = (name: string): string =>
-  fs.readFileSync(nodeUrl.fileURLToPath(new URL(`../${name}`, import.meta.url)), 'utf8');
+const sheet = (name: string): string => fs.readFileSync(nodeUrl.fileURLToPath(new URL(name, import.meta.url)), 'utf8');
 // (Hud.tsx imports ui.css, then shell.css: the rules of shell.css are the later ones)
-const css = `${sheet('ui.css')}\n${sheet('shell.css')}`;
+const css = ['../../../../core/ui/ui.css', '../../../../core/ui/shell.css', 'jobsWindow.css']
+  .map((name) => sheet(name))
+  .join('\n');
 
 interface Rule {
   media: string[];
@@ -183,8 +184,8 @@ function cascade(prop: string, selectors: string[], c: Ctx): string | undefined 
   return best?.value;
 }
 
-/** The selectors that reach the Log window (LogPanel.tsx: `card almanac joblog k-win`), at any state of its list. The window is a `.k-win` plate (shell.css). */
-const LOG = ['#hud .k-win', '#hud .k-win.joblog', '#hud .k-win.jl-none'];
+/** The selectors that reach the window (JobsWindow.tsx: `card joblog k-win`), on both tabs. The window is a `.k-win` plate (shell.css). */
+const LOG = ['#hud .k-win', '#hud .k-win.joblog', '#hud .k-win.joblog.tall'];
 /** The scrim behind the window (`.k-win-back`). */
 const BACK = ['#hud .k-win-back'];
 /** Three sizes: a desktop, a phone in portrait, and a phone in landscape (touch). */
@@ -196,7 +197,7 @@ const CONTEXTS: Ctx[] = [
 const NO_BORDER = new Set([undefined, 'none', '0', '0px']);
 const NO_GLASS = new Set([undefined, 'none']);
 
-describe('the Log panel look (ui.css, ADR 0001, SPEC §1 rules 5 to 7)', () => {
+describe('the look of the Jobs window (ADR 0001, SPEC §1 rules 5 to 7)', () => {
   describe.each(CONTEXTS.map((c) => ({ c, at: `${c.w} x ${c.h}` })))('at $at', ({ c, at }) => {
     it(`has no border, at ${at} (SPEC rule 5)`, () => {
       expect(NO_BORDER.has(cascade('border', LOG, c)), `border at ${at}`).toBe(true);

@@ -20,12 +20,13 @@ import {
   upgradeCase,
 } from '..';
 import { requireDefined } from '../requireDefined';
+import { usedSnap } from '../usedParts';
 import type * as boardSimTypes from '..';
 import { getRouterSpec, routerByTier } from '@/features/network/sim';
 import type * as networkSimTypes from '@/features/network/sim';
 import { getOsSpec } from '@/features/os/sim';
 import type * as osSimTypes from '@/features/os/sim';
-import { boardTierOf, caseTierOf, caseTooSmall, sellValue } from '@/features/economy/sim/economy';
+import { boardTierOf, caseTierOf, caseTooSmall, spareValue } from '@/features/economy/sim/economy';
 import type { Game } from '@/worker/game/game';
 import { caseBlock } from '@/worker/game/site/placeGame';
 import type { InvItem } from '@/worker/game/internal';
@@ -235,7 +236,11 @@ export function inventorySnap(this: Game): InventorySnap[] {
   const snaps: InventorySnap[] = [];
   for (const it of this.inventory) {
     const snap: InventorySnap = itemSnap(this, it, off);
-    snap.sellPrice = this.sandbox ? 0 : sellValue(it.spec);
+    snap.sellPrice = this.sandbox ? 0 : spareValue(it);
+    const used = usedSnap(it);
+    if (used) {
+      snap.used = used;
+    }
     snaps.push(snap);
   }
   return snaps;

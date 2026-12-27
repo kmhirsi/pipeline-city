@@ -20,7 +20,8 @@ import { nvmePassives } from './nvmepassives3d';
 
 /** A spec's look: the top tier draws 11 W under load, past what a bare label sheds, so it wears the heat sink. */
 export const nvmeLook = (s: { name: string; tier: number; capacityBytes: number }): nvmeframe3dTypes.NvmeLook => ({
-  name: s.name,
+  // (a second-hand one still wears its first maker's label)
+  name: s.name.replace(/^Used NVMe/u, 'NVMe SSD'),
   capacityBytes: s.capacityBytes,
   heatsink: s.tier >= 3,
 });

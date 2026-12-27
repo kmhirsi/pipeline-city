@@ -8,6 +8,9 @@ import { nvmeLook, nvmeStick } from '../nvme3d';
 import { driveNear } from './closeup';
 import { centred, marker, upright, withArt, withLayout } from './stand';
 
+/** (the seam of a second-hand one is lit as it is made: nothing dims it here) */
+const LIT = (): void => undefined;
+
 export function driveShowcase(spec: specsTypes.StorageSpec, T: Theme): threeTypes.Object3D {
   const kind = driveKindOf(spec.visual);
   if (kind !== 'ssd-nvme') {
@@ -21,6 +24,7 @@ export function driveShowcase(spec: specsTypes.StorageSpec, T: Theme): threeType
         const g = new Group();
         nvmeStick(g, driveBody(kind, 'm20'), {
           ...nvmeLook(spec),
+          ...(spec.used ? { mend: LIT } : {}),
           dies: {
             art,
             T,

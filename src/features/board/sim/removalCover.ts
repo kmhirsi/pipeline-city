@@ -14,6 +14,7 @@ const OVER_M2: Readonly<Record<string, Readonly<Record<string, readonly string[]
   gpu1: { pcie0: ['m20'], pcie1: ['m21'], pcie2: ['m22'] },
   gpu2: { pcie0: ['m20'], pcie1: ['m21', 'm22'] },
   gpu2z: { pcie0: ['m20'] },
+  gpu2u: { pcie0: ['m20'], pcie1: ['m21', 'm22'] },
   gpu3: { pcie0: ['m20'] },
   npu1: { pcie0: ['m20'], pcie1: ['m21'], pcie2: ['m22'] },
   npu2: { pcie0: ['m20'], pcie1: ['m21'], pcie2: ['m22'] },

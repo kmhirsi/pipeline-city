@@ -197,7 +197,7 @@ export const ECONOMY: EconomyConfig = {
     kiBCap: 3,
     perStick: 0.5,
     max: 8,
-    init: { cpu: 0.5, display: 0.5, hdd0: 1, ssd1: 0.5, nvme2: 0.25, raid2: 0.25 },
+    init: { cpu: 0.5, display: 0.5, hdd0: 1, ssd1: 0.5, nvme2: 0.25, nvme2u: 0.25, raid2: 0.25 },
   },
   firmwareBoost: 12,
   serverRate: { base: 2, core: 0.25 },

@@ -9,6 +9,7 @@ import { coversSlide, stepCovers } from './covers';
 import { doorOpen, swingDoor } from './door';
 import { stateOf } from './keys';
 import type { Fan, LinkLevels, MachineParts, Snapshot } from './types';
+import { DIM_AT } from '@/features/board/sim/usedParts';
 
 /** A frame's times and the network's say: `doorDt` is the side panel's own time, `net` what the network gives the jacks' lights. */
 export interface Tick {
@@ -60,6 +61,12 @@ function frameLooks(m: MachineParts, s: Snapshot | null, { dt, net }: Tick): voi
   }
 }
 
+/** The share of its light that the seam of the second-hand part in `slot` has: it goes out as the part nears its end. */
+function seamOn(s: Snapshot | null, slot: string): number {
+  const used = s?.devices.find((d) => d.slot === slot)?.used;
+  return used !== undefined && used.condition <= DIM_AT ? 0.06 : 1;
+}
+
 /** One fan: it spins up quicker than it coasts down, its ring glows by its speed. */
 function turnFan(m: MachineParts, f: Fan, at: { live: boolean; s: Snapshot | null; dt: number }): void {
   const { live, s, dt } = at,
@@ -74,7 +81,8 @@ function turnFan(m: MachineParts, f: Fan, at: { live: boolean; s: Snapshot | nul
     } else {
       f.ring.emissive.setHex(f.fixed);
     }
-    f.ring.emissiveIntensity = (f.gain ?? (f.fixed === undefined ? 1.6 : 2)) * f.speed * m.ringK;
+    const seam = f.seam === undefined ? 1 : seamOn(s, f.seam);
+    f.ring.emissiveIntensity = (f.gain ?? (f.fixed === undefined ? 1.6 : 2)) * f.speed * m.ringK * seam;
   }
 }
 

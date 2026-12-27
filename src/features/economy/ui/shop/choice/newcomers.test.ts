@@ -7,7 +7,8 @@ describe('the makers that come to the shop', () => {
 
   it('are introduced one at a time, none while the tutorial leads', () => {
     expect(come.filter((x) => x.makers.length > 0)).toStrictEqual([
-      { level: 6, makers: ['kame'] },
+      { level: 6, makers: ['tsugi'] },
+      { level: 7, makers: ['kame'] },
       { level: 11, makers: ['hanabi'] },
       { level: 13, makers: ['suzume'] },
     ]);

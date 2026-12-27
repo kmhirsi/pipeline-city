@@ -22,6 +22,8 @@ export const STAT_HELP: Record<string, string> = {
     'How much air it moves, compared with a basic fan. More air keeps parts cooler, and each extra fan on a heatsink gains a little less.',
   fansize: 'The width of the fan. A fan only fits a spot of its own size.',
   life: 'How long it works before it wears out, beside a usual part. It shows signs before it fails.',
+  condition:
+    'What is left of a second-hand part. It falls while the PC is on. At 0% the part runs at half speed. A new part stays at 100%.',
   latency: 'How long one read takes, in ticks. Lower is better: the processor waits less.',
   watts: 'The most power the supply can deliver. Everything you fit must add up to less than this.',
   cooling:
