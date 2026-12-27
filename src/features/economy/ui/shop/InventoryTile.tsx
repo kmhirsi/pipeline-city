@@ -3,6 +3,7 @@ import type { InventorySnap } from '@/worker/game/game';
 import { selected } from '@/app/hover';
 import * as uiLogic from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
+import { minutesOf } from '@/features/board/sim/usedParts';
 import { PartArt } from './PartArt';
 import { tierOfSpec } from './shopdata';
 import { beginPartDrag } from '@/core/ui/worldDrag';
@@ -48,7 +49,10 @@ function TileFace({
         <PartArt id={it.spec} size={112} />
       </div>
       <span class="tname">{shortName(it.name)}</span>
-      <span class="tmeta">{tier !== null && <span class="ttier">Tier {tier}</span>}</span>
+      <span class="tmeta">
+        {tier !== null && <span class="ttier">Tier {tier}</span>}
+        {it.used !== undefined && <span class="ttier">{minutesOf(it.used.ticks)} min left</span>}
+      </span>
       {active && price !== 0 && <TileSell id={it.id} name={shortName(it.name)} price={price} />}
       {n > 1 && (
         <b class="tcount" aria-label={`${n} of them`}>

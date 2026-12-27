@@ -6,6 +6,7 @@ import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Phase } from '@/worker/game/types';
 import { paceTick } from './pace';
+import { wearUsed } from './usedCare';
 
 function anyActivity(ports: { takeActivity: () => boolean }[]): boolean {
   let busy = false;
@@ -165,6 +166,7 @@ export function machineTick(this: Game): void {
     this.note('fault', 'the VRM burnt out: board dead: replace the board');
   }
   if (this.powered && this.board.burnt !== true) {
+    wearUsed(this);
     // A thermal error or a VRM voltage droop crashes the machine.
     const cpus = workingCpus(this.board).map((d) => d.id);
     const lost = this.careTick() ?? this.lostProcessor(cpusWere),

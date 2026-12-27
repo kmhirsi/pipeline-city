@@ -4,6 +4,8 @@ import { levelUp } from '@/core/ui/state';
 import { RoomFullModal } from '@/features/site/ui/RoomFull';
 import { LevelUpCard } from './LevelUp';
 import { MakerArrives } from '../shop/choice/MakerArrives';
+// oxlint-disable-next-line import/no-unassigned-import -- the message of a second-hand part runs from the start of the game
+import '../shop/choice/usedNews';
 
 /** The level-up holds the clock over everything until the player goes on, whatever else is on the screen. */
 function LevelUpModal(): JSX.Element | null {

@@ -125,7 +125,7 @@ export function shelve(this: Game, dev: boardSimTypes.InstalledDevice): string |
     return null;
   }
   const id = `inv${this.nextInvId++}`;
-  this.inventory.push({ id, spec: dev.spec });
+  this.inventory.push({ id, spec: dev.spec, ...(dev.condition === undefined ? {} : { condition: dev.condition }) });
   return id;
 }
 

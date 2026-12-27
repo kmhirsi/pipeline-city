@@ -10,6 +10,7 @@ export {
   SELL_RATE,
   SPARE_FLOOR,
   sellValue,
+  spareValue,
   caseTooSmall,
   catalog,
 } from './economyCatalog';

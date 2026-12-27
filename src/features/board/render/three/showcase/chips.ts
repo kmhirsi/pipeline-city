@@ -7,6 +7,7 @@ import type { Theme } from '@/core/render/theme';
 import type * as specsTypes from '@/features/board/sim/specs';
 import { GEO } from '../../layout/layout';
 import { cpuModel } from '../cpu3d';
+import { mendCard } from '../mend3d';
 import { helperModel, helperOpen, helperStillFade, helperStills } from '../helper3d';
 import { tpmDieFace, tpmDieFade, tpmModel } from '../tpm3d';
 import { cardNear, stickNear } from './closeup';
@@ -22,7 +23,14 @@ export function ramShowcase(spec: specsTypes.RamSpec, T: Theme): threeTypes.Obje
 export function cardShowcase(spec: specsTypes.CardSpec | specsTypes.NicSpec, T: Theme): threeTypes.Object3D {
   // (standing, as in the case, and it stays so: its cooler fades and its face shows as the camera comes in)
   const card = withLayout(() =>
-      withArt((art) => cardNear({ art, T }, { kind: spec.kind, visual: spec.visual, slot: 0 }).root),
+      withArt((art) => {
+        const slot = { kind: spec.kind, visual: spec.visual, slot: 0 },
+          built = cardNear({ art, T }, slot);
+        if (spec.used) {
+          mendCard(built, slot);
+        }
+        return built.root;
+      }),
     ),
     stood = upright(card);
   // (a graphics or an AI card shows its cooler; a NIC's parts stand on its north face, away from the viewer: half a turn shows them first)

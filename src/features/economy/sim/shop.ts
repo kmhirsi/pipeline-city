@@ -2,7 +2,7 @@
 
 import { getIspSpec, ISP_SPECS, ROUTER_SPECS } from '../../network/sim';
 import { OS_SPECS } from '../../os/sim';
-import { catalog, SELL_RATE, sellValue } from './economy';
+import { catalog, SELL_RATE, spareValue } from './economy';
 import type { Game } from '@/worker/game/game';
 import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
@@ -106,7 +106,7 @@ export function sell(this: Game, invId: string): Result<{ money: number }> {
   if (this.biz.machines.some((g) => g.pendingSwaps.some((p) => p.invId === invId))) {
     return { ok: false, reason: 'this part is waiting to be fitted: wait for the swap' };
   }
-  const value = sellValue(it.spec);
+  const value = spareValue(it);
   const name = this.inventorySnap().find((i) => i.id === invId)?.name ?? it.spec;
   this.inventory = this.inventory.filter((i) => i.id !== invId);
   this.money += value;

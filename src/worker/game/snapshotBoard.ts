@@ -3,13 +3,15 @@
 import * as boardSim from '../../features/board/sim';
 import { AIR_ZONES } from '../../features/board/sim/airflow';
 import { signOf } from '../../features/board/sim/serverWear';
+import { usedSnap } from '../../features/board/sim/usedParts';
 import { must } from '../../features/cpu/sim/must';
 import type { Game } from './game';
 import type { BoardSnap, DeviceSnap, SlotSnap, Snapshot, VrmSnap } from './types';
 
 export function deviceSnap(this: Game, d: boardSim.InstalledDevice): DeviceSnap {
   const s = boardSim.deviceSpec(d);
-  const t = this.thermal.state(d.id);
+  const t = this.thermal.state(d.id),
+    used = usedSnap(d);
   return {
     id: d.id,
     spec: d.spec,
@@ -18,6 +20,7 @@ export function deviceSnap(this: Game, d: boardSim.InstalledDevice): DeviceSnap 
     slot: d.slot,
     burnt: Boolean(d.burnt),
     ...(d.worn === undefined ? {} : { worn: d.worn, sign: signOf(d) ?? '' }),
+    ...(used === undefined ? {} : { used }),
     requestedClock: d.clock ?? null,
     effectiveClock: t?.effClock ?? 0,
     tempC: t?.tempC ?? 25,

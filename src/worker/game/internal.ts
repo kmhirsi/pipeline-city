@@ -103,6 +103,8 @@ export interface Link {
 export interface InvItem {
   id: string;
   spec: string;
+  /** What is left of a second-hand part that was in a machine (`usedParts.ts`). */
+  condition?: number;
 }
 
 /** The installed OS: its spec, the storage device it lives on and the queue bound worked out at install time. */

@@ -61,6 +61,8 @@ interface SavedCompleted {
 interface SavedInventoryItem {
   id: string;
   spec: string;
+  /** A second-hand part that was in a machine; absent in older saves, which have none. */
+  condition?: number;
 }
 
 /** The OS installed on a storage device (identified by the installed device's id). */

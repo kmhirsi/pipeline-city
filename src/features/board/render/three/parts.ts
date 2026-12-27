@@ -55,6 +55,7 @@ import { sataDriveModel } from './drive3d';
 import { psuUnit } from './psu3d';
 import type { basementPlan } from './basement3d';
 import { modelOf } from './models3d';
+import { mendCard, seamLight } from './mend3d';
 import { nvmeLook, nvmeStick } from './nvme3d';
 import { tpmDieFace, tpmDieFade, tpmModel, TPM_Z } from './tpm3d';
 import type * as tpm3dTypes from './tpm3d';
@@ -272,6 +273,9 @@ function cpuPart(k: Kit, spec: SpecOf<'cpu'>): Built {
   const { b, d } = k,
     c = cpuModel(k.ctx.art, k.ctx.T, spec);
   k.g.add(c.root);
+  if (c.seam) {
+    b.spins.push(seamLight(c.seam, d.slot));
+  }
   b.chips.push({ face: [c.die.root, 'die', DIE_PLAN, c.die.z] });
   b.fades.push(c.lid);
   b.reveals.push(revealAt(DIE, CPU_Z.top - 60, c.lod));
@@ -350,6 +354,9 @@ function cardPart(k: Kit, spec: SpecOf<'gpu' | 'npu' | 'nic'>): Built {
     i = idx(d.slot),
     { kind } = spec;
   const c = k.ctx.card ?? cardModel(k.ctx, { kind, visual, slot: i, id: d.slot });
+  if (spec.used) {
+    b.spins.push(...mendCard(c, { kind, visual, slot: i }).map((m) => seamLight(m, d.slot)));
+  }
   model(k, c);
   c.pose(0);
   b.obstacles.push(c.root);
@@ -448,7 +455,11 @@ function storagePart(k: Kit, spec: SpecOf<'storage'>): Built {
     b.reveals.push(revealAt(r, z, apply));
   };
   const body = driveBody(kind, d.slot),
-    mat = nvmeStick(k.g, body, { ...nvmeLook(spec), dies: { art: ctx.art, T: ctx.T, reveal } });
+    mend = (seam: MeshStandardMaterial): void => {
+      b.spins.push(seamLight(seam, d.slot));
+    },
+    look = { ...nvmeLook(spec), ...(spec.used ? { mend } : {}) },
+    mat = nvmeStick(k.g, body, { ...look, dies: { art: ctx.art, T: ctx.T, reveal } });
   skin(k, soft([mat]));
   const rail = railOf(d.id, k.g, DRIVE_DIE_ZOOM);
   if (rail) {

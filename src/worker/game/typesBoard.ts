@@ -1,6 +1,7 @@
 // Snapshot shapes of the board: its parts, slots, cables, the pipeline stages, the shop and the inventory. types.ts re-exports them.
 
 import type { BoardFeatures, CableId, DeviceKind, SlotType } from '../../features/board/sim';
+import type { UsedSnap } from '../../features/board/sim/usedParts';
 
 export interface DeviceSnap {
   id: string;
@@ -13,6 +14,8 @@ export interface DeviceSnap {
   /** A part of a server that wears out: how far, 0 to 1 (it is dead at 1), and what the management controller reads on it. Absent on a good part. */
   worn?: number;
   sign?: string;
+  /** What is left of a second-hand part. Absent on a part that was bought new. */
+  used?: UsedSnap;
   requestedClock: number | null;
   effectiveClock: number;
   tempC: number;
@@ -134,6 +137,7 @@ export interface InventorySnap {
   reason?: string | undefined;
   /** What selling this spare returns now (`SELL_RATE` of its price; 0 in the sandbox, where money means nothing). */
   sellPrice?: number;
+  used?: UsedSnap;
 }
 
 export interface SlotSnap {

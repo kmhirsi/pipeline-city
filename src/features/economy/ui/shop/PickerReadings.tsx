@@ -1,4 +1,6 @@
 import type { JSX } from 'preact';
+import { isLate, minutesOf } from '@/features/board/sim/usedParts';
+import type * as usedTypes from '@/features/board/sim/usedParts';
 import * as vrm from '@/features/board/ui/vrm';
 import { describeId } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
@@ -106,6 +108,17 @@ export function VrmBlock({ v, s }: { v: vrm.VrmReadout; s: Snapshot }): JSX.Elem
   );
 }
 
+/** What is left of a second-hand part. */
+const UsedChip = ({ used }: { used: usedTypes.UsedSnap }): JSX.Element => (
+  <span
+    class={`chip ${isLate(used) ? 'warn' : ''}`}
+    title="Condition of this second-hand part, and the minutes it still works. It falls while the PC is on. At 0% it runs at half speed."
+  >
+    <Icon name="clock" size={12} /> {Math.ceil(100 * used.condition)}% ·{' '}
+    {used.ticks === 0 ? 'half speed' : `${minutesOf(used.ticks)} min left`}
+  </span>
+);
+
 /** Live readings of an installed part as small icon chips. */
 export function Readings({ dev }: { dev: NonNullable<picker.PickerModel['device']> }): JSX.Element {
   if (dev.burnt) {
@@ -137,6 +150,7 @@ export function Readings({ dev }: { dev: NonNullable<picker.PickerModel['device'
       >
         <Icon name="clock" size={12} /> {dev.effectiveClock.toFixed(2)}x clock
       </span>
+      {dev.used !== undefined && <UsedChip used={dev.used} />}
       {dev.throttle < 1 && (
         <span class="chip warn" title="Throttled: too hot, running slower than asked">
           <Icon name="warn" size={12} /> slow

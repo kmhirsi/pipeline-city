@@ -12,6 +12,7 @@ import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
 import { SERVER_SPECS } from './serverSpecs';
 import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
 import { NIC_SPECS, STORAGE_SPECS } from './storageNicSpecs';
+import { USED_SPECS } from './usedSpecs';
 
 export const specList: DeviceSpec[] = [
   ...CPU_SPECS,
@@ -27,6 +28,7 @@ export const specList: DeviceSpec[] = [
   ...DISPLAY_SPECS,
   ...SERVER_SPECS,
   ...MAKER_SPECS,
+  ...USED_SPECS,
 ];
 
 const forServer: ReadonlySet<DeviceSpec> = new Set(SERVER_SPECS);

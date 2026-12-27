@@ -3,6 +3,7 @@
 import { getIspSpec, getRouterSpec } from '../../network/sim';
 import { getOsSpec } from '../../os/sim';
 import * as boardSim from '../../board/sim';
+import { worthLeft } from '../../board/sim/usedParts';
 
 /** Every kind of device the shop sells (all but the display: the monitor is part of the desk). */
 const DEVICE_KINDS: boardSim.DeviceKind[] = [
@@ -69,6 +70,10 @@ export const SPARE_FLOOR = 10;
 
 /** What a spare is worth when sold, in whole dollars: `SELL_RATE` of the price the shop asks (the starter crate's free parts count as the `SPARE_FLOOR`). */
 export const sellValue = (spec: string): number => Math.floor(Math.max(offerPrice(spec) ?? 0, SPARE_FLOOR) * SELL_RATE);
+
+/** The same for a spare of the player's: a second-hand one is worth less as it wears. */
+export const spareValue = (it: { spec: string; condition?: number }): number =>
+  Math.max(Math.floor(SPARE_FLOOR * SELL_RATE), Math.floor(sellValue(it.spec) * worthLeft(it)));
 
 /** Why a board of this tier cannot go into the board's case. */
 export const caseTooSmall = (board: boardSim.Board, boardTier: number): string =>
