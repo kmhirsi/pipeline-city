@@ -250,8 +250,8 @@ export interface Snapshot {
   keyActivity: KeyActivity;
 
   // ---- no-OS boot flow and client patience (added with the manual boot loop; all additive) ----
-  /** For phase "halted": "job-done" (result written, remove the key) or "no-boot-media" (no key at boot). Otherwise null. */
-  haltReason: 'job-done' | 'no-boot-media' | null;
+  /** For phase "halted": "job-done" (result written, remove the key) or "no-boot-media" (no key at boot). For phase "error": "crashed" when the job stopped the CPU. Otherwise null. */
+  haltReason: 'job-done' | 'no-boot-media' | 'crashed' | null;
   /** A key sits in the port of a running no-OS machine that already did its one look at the port: it is ignored until a power cycle. */
   keyIgnored: boolean;
   /** True when a finished key ejects and pays by itself (always, unless a test turns it off): the UI says so instead of "remove the key". */

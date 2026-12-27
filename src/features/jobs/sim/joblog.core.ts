@@ -4,12 +4,11 @@ import { COUNTER_NAMES } from '../../cpu/sim/engines/view';
 
 const COUNTER_INDEX = new Map<string, number>(COUNTER_NAMES.map((n, i) => [n, i]));
 
-/** How a job ended. */
 /**
- * How a job ended. A cloud-storage contract (docs/JOBS.md "Contracts") ends as `completed` (held to its end), `lost` (its data was lost) or
+ * How a job ended. `failed`: the OS killed it, the client did not pay. A cloud-storage contract (docs/JOBS.md "Contracts") ends as `completed` (held to its end), `lost` (its data was lost) or
  * `breached` (too many reads missed).
  */
-export type JobOutcome = 'done' | 'expired' | 'declined' | 'lost' | 'breached' | 'completed';
+export type JobOutcome = 'done' | 'failed' | 'expired' | 'declined' | 'lost' | 'breached' | 'completed';
 
 /** What a contract log entry adds: who, where, how it went. `type` is the contract kind (`cloud.archive`, `cloud.hot`), `payout` the net money. */
 interface ContractLogInfo {

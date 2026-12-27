@@ -17,11 +17,12 @@ export function isPrimary(c: Core): boolean {
 
 /**
  * An interrupt for core `c` if the engine is between instructions (otherwise stop fetching so it gets there), and the jump to the kernel's fault handler after
- * a write to protected memory (the OS ends the job). `draining` is a parked core finishing what it has in flight: it takes neither.
+ * a write to protected memory or an instruction that cannot be done (the OS ends the job). `draining` is a parked core finishing what it has in flight: it takes neither.
  */
 function trap(e: Engine, c: Core, draining: boolean): void {
   const { intc, mpu, mmu } = c;
-  if (!draining && e.drained !== undefined && e.holdFetch && e.redirect) {
+  // (the fault goes first: a handler started now would come back to a job that is over)
+  if (!draining && !mpu.tripped && e.drained !== undefined && e.holdFetch && e.redirect) {
     const line = intc.next();
     if (line < 0) {
       e.holdFetch(false);
@@ -38,7 +39,7 @@ function trap(e: Engine, c: Core, draining: boolean): void {
       c.irqWait++;
     }
   }
-  // A job wrote to protected memory: stop fetching until the pipeline is empty, then send the CPU to the kernel's fault handler (the OS ends the job).
+  // A job wrote to protected memory, or ran an instruction that cannot be done: stop fetching until the pipeline is empty, then send the CPU to the kernel's fault handler (the OS ends the job).
   if (mpu.tripped && e.drained !== undefined && e.holdFetch && e.redirect) {
     if (e.drained) {
       mpu.tripped = false;
