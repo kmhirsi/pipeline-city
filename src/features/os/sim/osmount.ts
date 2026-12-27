@@ -18,10 +18,11 @@ export function startMountScan(this: Game): number {
     return 0;
   }
   const perTick = this.cfg.cpuCyclesPerClock;
+  const drives = this.osDrives();
   let longest = 0;
   for (const port of this.ports) {
     const disk = port.media;
-    const dev = this.board.devices.find((d) => d.slot === port.name && d.id !== '' && this.disks.get(d.id) === disk);
+    const dev = drives.find((d) => d.slot === port.name && this.disks.get(d.id) === disk);
     if (!disk || !dev) {
       continue;
     }
@@ -129,7 +130,7 @@ export function canServe(this: Game, deviceId: string, fileId: number): boolean 
 
 /** The drive can serve at all: not burnt, on the bus, the OS up and the drive mounted. */
 export function driveUp(this: Game, deviceId: string): boolean {
-  const dev = this.board.devices.find((d) => d.id === deviceId);
+  const dev = this.osDrive(deviceId);
   const disk = this.disks.get(deviceId);
   if (!dev || !disk || dev.burnt === true) {
     return false;

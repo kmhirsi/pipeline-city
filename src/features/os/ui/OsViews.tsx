@@ -1,5 +1,7 @@
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
+import { DriveBays } from '@/features/storage/ui/DriveBays';
+import type * as driveBays from '@/features/storage/ui/DriveBays';
 import type { Snapshot } from '@/worker/game/game';
 import { Monitor, Procs } from './OsMonitor';
 import type { OsHistory, OsTab } from './ostabs';
@@ -13,6 +15,8 @@ export interface OsActions {
   formatDrive: (deviceId: string) => void;
   setSpoolAlloc: (deviceId: string, slots: number | null) => void;
   setDataReserve: (deviceId: string, blocks: number | null) => void;
+  /** The bays of a server. Without it (Build my PC) the page has none. */
+  bays?: driveBays.BayActions;
 }
 
 /** The reserve slider's step in blocks: 16 blocks (4 KiB), the size of one spool slot. */
@@ -246,6 +250,7 @@ function Disks({ s, act }: { s: Snapshot; act: OsActions }) {
       {m.drives.map((d) => (
         <DriveCard key={d.deviceId} d={d} slotBytes={m.slotBytes} room={room} act={act} />
       ))}
+      {act.bays && <DriveBays s={s} act={act.bays} />}
     </>
   );
 }

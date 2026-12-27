@@ -5,6 +5,7 @@
 import { deviceSpec, findDevices, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import type { AirZoneId, ZoneAir } from './airflow';
+import { fanShare } from './serverWear';
 import { CASE_TIERS } from './specs';
 import type * as specsTypes from './specs';
 
@@ -62,7 +63,7 @@ export function serverAir(input: ServerAirInput): ServerAir {
   const { board, live, cpuW } = input;
   const bays = CASE_TIERS[board.caseTier]?.rack?.bays['fan-bay'] ?? 1;
   const good = findDevices(board, 'fan').filter((d) => d.burnt !== true);
-  const airflow = good.reduce((a, d) => a + specOfDevice(d, 'fan').airflow, 0);
+  const airflow = good.reduce((a, d) => a + specOfDevice(d, 'fan').airflow * fanShare(d), 0);
   const asked = airAsked(input) + DEAD_FAN_SPEED * (bays - good.length);
   // (a better fan moves the same air at a lower speed, and has more to give)
   const speed = live && airflow > 0 ? Math.min(1, (asked * good.length) / airflow) : 0;

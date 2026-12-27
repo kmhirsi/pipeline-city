@@ -54,7 +54,11 @@ export function osSection(s: Snapshot): OsSection | null {
     running: os.queue.find((j) => j.state === 'running')?.label ?? null,
     queue: os.queue.map((j) => queueRow(s, j)),
     host: host
-      ? { slot: host.slot, usedK: Math.round(host.usedBytes / 1024), capK: Math.round(host.capacityBytes / 1024) }
+      ? {
+          slot: host.members ? host.name : host.slot,
+          usedK: Math.round(host.usedBytes / 1024),
+          capK: Math.round(host.capacityBytes / 1024),
+        }
       : null,
     ladder: ladderFor(s, 'os'),
   };

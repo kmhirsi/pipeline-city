@@ -13,6 +13,8 @@ export const boardOf = (s: Pick<Snapshot, 'boardTier' | 'caseTier' | 'devices' |
     slot: d.slot,
     ...(d.requestedClock === null ? {} : { clock: d.requestedClock }),
     ...(d.burnt ? { burnt: true } : {}),
+    // (how far a part is worn changes with each tick: `serverRun.ts` says it, and here it only tells a worn-out part from a burnt one)
+    ...(d.burnt && d.worn !== undefined ? { worn: 1 } : {}),
   })),
   ...(s.board.burnt ? { burnt: true } : {}),
 });

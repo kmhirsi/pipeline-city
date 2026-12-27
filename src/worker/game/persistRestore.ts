@@ -9,6 +9,7 @@ import * as jobHistory from '../../features/jobs/sim/joblog';
 import * as levelTable from '../../features/economy/sim/levels';
 import { Prng } from '../../core/sim/prng';
 import * as machineParts from './persistMachine';
+import { restoreServer } from './persistServer';
 import type * as saveFormat from './save';
 import { restoreSite } from './site/siteSave';
 
@@ -171,6 +172,7 @@ export function restoreMachine(this: Game, m: saveFormat.SavedMachine): void {
   this.wattTicks = m.wh * 3600;
   machineParts.restoreLan(this, m.lan);
   machineParts.restoreVideo(this, m);
+  restoreServer(this, m.server);
   machineParts.restoreOs(this, m);
   machineParts.regenerate(() => {
     machineParts.restoreSpool(this, m.spool);

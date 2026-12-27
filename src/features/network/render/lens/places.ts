@@ -47,7 +47,8 @@ export function anchorsOf(s: Snapshot, machine: Machine3D, room: LensRoom = ALON
     lan = machine.cableRuns().find((r) => r.id === 'lan'),
     before = room.lan?.map(([x, y, z]): V3 => [x - at[0], y - at[1], z - at[2]]);
   const os = s.storage.find((d) => d.hasOs),
-    box = os ? machine.partBox(os.deviceId) : null;
+    drive = os?.members ? s.storage.find((d) => d.slot === s.os?.slot) : os,
+    box = drive ? machine.partBox(drive.deviceId) : null;
   return {
     ...room.atDesk(() => roomPart(netFitted(s), at)),
     lan: lan

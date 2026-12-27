@@ -7,6 +7,8 @@ import type { ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
 
+type SetOrder = Pick<Extract<ToSim, { type: 'makeDriveSet' }>, 'kind' | 'bays' | 'confirm'>;
+
 /** A UI command: it sends the message that its arguments make, to the machine in view. */
 const command =
   <A extends unknown[]>(message: (...args: A) => ToSim) =>
@@ -23,7 +25,12 @@ export const setRamClock = command((deviceId: string, clock: number) => ({ type:
 export const powerCycle = command(() => ({ type: 'powerCycle' }));
 // Assembly and keys (docs/ASSEMBLY.md): each refused action sets `lastError` and always refreshes the snapshot.
 export const install = command((invId: string, slotId?: string) => ({ type: 'install', invId, slotId }));
-export const uninstall = command((deviceId: string) => ({ type: 'uninstall', deviceId }));
+/** `confirm` accepts losing the datasets on a drive of a server. */
+export const uninstall = command((deviceId: string, confirm?: boolean) => ({ type: 'uninstall', deviceId, confirm }));
+/** The storage controller of a server: its drive sets and hot spares (features/storage/STORAGE.md). */
+export const makeDriveSet = command((order: SetOrder) => ({ type: 'makeDriveSet', ...order }));
+export const dropDriveSet = command((id: string, confirm: boolean) => ({ type: 'dropDriveSet', id, confirm }));
+export const setSpareBay = command((bay: string, on: boolean) => ({ type: 'setSpareBay', bay, on }));
 export const connectCable = command((cable: string, port?: string) => ({ type: 'connectCable', cable, port }));
 export const disconnectCable = command((cable: string) => ({ type: 'disconnectCable', cable }));
 export const powerButton = command(() => ({ type: 'powerButton' }));
@@ -94,6 +101,11 @@ export const stopPromotion = command((id: number) => ({ type: 'stopPromotion', i
 export const spawnKey = command((template: string, scale?: number) => ({ type: 'spawnKey', template, scale }));
 export const clearQueue = command(() => ({ type: 'clearQueue' }));
 export const repairAll = command(() => ({ type: 'repairAll' }));
+export const failPart = command((deviceId: string, stage: 'warn' | 'dead' | 'ok') => ({
+  type: 'failPart',
+  deviceId,
+  stage,
+}));
 export const setReputation = command((value: number) => ({ type: 'setReputation', value }));
 export const setLevel = command((level: number) => ({ type: 'setLevel', level }));
 /** Follow a logical core of a multicore CPU in the die's detail and the Trace panel. */

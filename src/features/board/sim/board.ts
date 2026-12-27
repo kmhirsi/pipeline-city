@@ -16,6 +16,8 @@ export interface InstalledDevice {
   clock?: number;
   /** Set by the thermal model after sustained excess heat. Burnt parts do nothing until replaced. */
   burnt?: boolean;
+  /** A part of a server that wears out (serverWear.ts): how far, 0 to 1. Absent on a good part. It dies (`burnt`) at 1. */
+  worn?: number;
 }
 
 export interface Board {
