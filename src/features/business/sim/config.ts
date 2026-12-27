@@ -14,7 +14,7 @@ export const UNLOCK = { accounts: 4, marketing: 5, rivals: 6 } as const;
 export const PRICES = {
   cheap: { pay: 0.85, pull: 1.35 },
   normal: { pay: 1, pull: 1 },
-  premium: { pay: 1.3, pull: 0.75 },
+  premium: { pay: 1.25, pull: 0.6 },
 } as const;
 export const PRICE_LEVELS: readonly PriceLevel[] = ['cheap', 'normal', 'premium'];
 
@@ -50,8 +50,8 @@ export const REP = {
 
 export const CAMPAIGN = {
   /** The most a campaign adds to the pull, and the budget (as a share of what a normal shop of this level earns) that gives two thirds of it. */
-  most: 1.5,
-  scale: 0.04,
+  most: 2.5,
+  scale: 0.025,
   /** The budgets on offer, as shares of the same income. */
   budgets: [0.02, 0.04, 0.08, 0.16],
   /** The lengths on offer, in minutes. */

@@ -6,8 +6,7 @@ import type { EconomyConfig } from '../../economy/sim/economy';
 import { LEVELS } from '../../economy/sim/levels';
 import { Game } from '@/worker/game/game';
 import { MINUTE } from './config';
-import { forecast } from './forecast';
-import type { MarketSnap, TypeSnap } from './snapTypes';
+import type { TypeSnap } from './snapTypes';
 
 /** The parts of a sensible PC at each level of the study: a list of ids to buy and fit, after the case, the board and the fans. */
 interface Rig {
@@ -114,49 +113,21 @@ export function run(g: Game, minutes: number, each?: (minute: number) => void): 
 /** What a minute of the PC earns on a type of work. */
 const perPcMinute = (t: TypeSnap): number => (t.pay ?? 0) / (t.jobMinutes ?? Infinity);
 
-/** What a budget should bring a minute: the pay of the requests the PC has time for, and what the others earn more than the work they replace. */
-function worth(m: MarketSnap, busy: number, pick: { type: TypeSnap; budget: number; usual: number }): number {
-  const { type, budget, usual } = pick;
-  const f = forecast(m, busy, { type, budget, length: 1 });
-  // (work that already keeps the PC busy by itself replaces nothing)
-  const free = Math.max(0, 1 - type.requests * (type.jobMinutes ?? 0));
-  const taken = Math.min(free, (f.adds - f.served) * (type.jobMinutes ?? 0));
-  const replaced = taken * Math.max(0, perPcMinute(type) - usual);
-  return f.served * (type.pay ?? 0) + replaced - f.budget;
-}
-
-/** The campaign that should bring the most now, if any brings more than it costs. */
-function bestCampaign(m: MarketSnap, busy: number, types: TypeSnap[]): { type: TypeSnap; budget: number } | undefined {
-  const minutes = types.reduce((n, t) => n + t.requests * (t.jobMinutes ?? 0), 0);
-  const usual = types.reduce((n, t) => n + t.requests * (t.pay ?? 0), 0) / Math.max(1e-9, minutes);
-  return types
-    .flatMap((type) => m.budgets.map((_, budget) => ({ type, budget, value: worth(m, busy, { type, budget, usual }) })))
-    .filter((x) => x.value > 0)
-    .toSorted((x, y) => y.value - x.value)[0];
-}
-
-/** A player who looks at the laptop every few minutes: a busy PC and a promoted type charge more, and one campaign (two while the PC has much time left) goes where it should bring the most. */
+/** A player who looks at the laptop every five minutes: premium prices, and a modest campaign for the work that pays the PC's time best (a second one while the PC has much time left). */
 export function specialist(g: Game): (minute: number) => void {
   return (minute) => {
     const view = g.businessSnap();
     if (minute % 5 !== 0 || !view?.market) {
       return;
     }
-    const { market } = view;
-    const { busy } = view.accounts;
-    const good = market.types.filter((t) => t.here && t.can > 0.99);
-    const running = market.campaigns.filter((c) => !c.over).map((c) => c.type);
+    const good = view.market.types.filter((t) => t.here && t.can > 0.99);
     for (const t of good) {
-      const dear = running.includes(t.id) || busy > (t.price === 'premium' ? 0.4 : 0.55);
-      g.setPrice(t.id, dear ? 'premium' : 'normal');
+      g.setPrice(t.id, 'premium');
     }
-    const best = bestCampaign(
-      market,
-      busy,
-      good.filter((t) => !running.includes(t.id)),
-    );
-    if (best && running.length < (busy < 0.7 ? 2 : 1)) {
-      g.promote({ type: best.type.id, budget: best.budget, length: 1 });
+    const running = view.market.campaigns.filter((c) => !c.over).map((c) => c.type);
+    const [best] = good.filter((t) => !running.includes(t.id)).toSorted((a, b) => perPcMinute(b) - perPcMinute(a));
+    if (best && running.length < (view.accounts.busy < 0.6 ? 2 : 1)) {
+      g.promote({ type: best.id, budget: 1, length: 1 });
     }
   };
 }
