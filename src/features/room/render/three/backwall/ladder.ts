@@ -3,14 +3,14 @@
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { SEG, post, rectBox, tube } from '@/core/render/three/geometry';
-import { mat } from '@/core/render/three/materials';
+import { TOUCH, mat } from '@/core/render/three/materials';
 import { pvcMat } from '@/core/render/three/cordmats';
 import type { V3 } from '@/core/render/three/rope';
 import { CEIL_Y, FLOOR_Y } from '../roomplan';
 import { LADDER, RACK_SIDES } from './plan';
 
 /** The cables on it: their tones (the network's cyan patch cables and a dark one), and a cable's radius. */
-const CABLES = [0x1f_66_78, 0x1f_66_78, 0x2a_2d_32, 0x1f_66_78],
+const CABLES = [TOUCH, TOUCH, 0x2a_2d_32, TOUCH],
   R = 95;
 
 /** A rung's or a rod's place along a run from `a` to `b`, no two more than `step` apart. */

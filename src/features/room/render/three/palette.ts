@@ -105,6 +105,8 @@ export const NEON = 0x3b_e3_ff,
   LANTERN = kelvin(2700);
 /** The light the LED strips cast on what is round them: their cyan, paler, so it reads as an accent and not a flood (the strip itself keeps `NEON`). */
 export const NEON_WASH = 0x8f_d9_e6;
+/** The main switch in the breaker panel's window: a safety red, the only one in the room. */
+export const MAIN_SWITCH = 0xb8_43_2c;
 
 /** The channel of a `#rrggbb` tone that starts at character `i` (0 to 255). */
 const channel = (hex: string, i: number): number => Number.parseInt(hex.slice(i, i + 2), 16);
