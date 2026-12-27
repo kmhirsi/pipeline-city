@@ -25,7 +25,7 @@ const SLOTS: readonly Slot[] = [
   { x: -1610, z: 8970, a: 0.3 },
   { x: -3155, z: 8736, a: -0.02 },
   { x: -1796, z: 10_709, a: 0.01 },
-  { x: -3998, z: 9936, a: -1.78 },
+  { x: -4005, z: 9960, a: -1.78 },
 ];
 export const heapSlots = (): readonly Slot[] => SLOTS;
 /** The most keys the heap draws: the queue's cap (`queueCap`, 10). */

@@ -33,7 +33,7 @@ const PAIRS = FORMS.flatMap((a) => FORMS.map((b): [Form, Form] => [a, b]));
 /** The forms with which a key in place `over` lies on the label of one in place `under`. */
 const covers = (over: Slot, under: Slot): string[] =>
   PAIRS.filter(([f, g]) => label(lieAt(under, g)).some((p) => isOn(lieAt(over, f), p))).map(
-    ([f, g]) => `${f} over ${g}`,
+    ([f, g]) => `${f} at ${over.x} over ${g} at ${under.x}`,
   );
 
 /** The corners of a key's boxes that are outside the heap's area. */
