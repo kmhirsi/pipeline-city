@@ -24,7 +24,7 @@ const circuit = (over: Partial<SnapCircuit> = {}): SnapCircuit => ({
 
 const site = (c: SnapCircuit, airC = 25): SnapSite => ({
   racks: [],
-  power: { cut: false, circuits: [c], batteries: [], strips: {} },
+  power: { ...roomAccount().power, circuits: [c] },
   climate: { ...roomAccount().climate, airC, heatW: 1000 },
 });
 

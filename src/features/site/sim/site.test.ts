@@ -180,6 +180,21 @@ describe('the air conditioner', () => {
   });
 });
 
+describe('the last goal', () => {
+  it('comes from minutes of load on both circuits, not from a peak, and only once', () => {
+    const { biz } = pair(true);
+    const said = (): number => notes(biz).filter((t) => t.startsWith('the room is full')).length;
+    run(biz, [1600, 1800], 60);
+    expect(biz.site.power.fullAt).toBeNull();
+    run(biz, [1600, 1800], 1800);
+    expect(biz.site.power.fullAt).not.toBeNull();
+    expect(roomSnap(biz).power.full?.meanW).toBeGreaterThan(3000);
+    run(biz, [0, 0], 3000);
+    run(biz, [1600, 1800], 3000);
+    expect(said()).toBe(1);
+  });
+});
+
 describe('the shop', () => {
   it('sells one of each, and takes the offer away', () => {
     const { biz, pc } = pair();

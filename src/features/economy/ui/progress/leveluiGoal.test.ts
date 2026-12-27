@@ -19,6 +19,21 @@ function goal(o: Partial<Level>): LevelGoal {
   return g;
 }
 
+const rackOffer = (id: string): Snapshot['purchases'][number] => ({
+  id,
+  name: id,
+  kind: 'rack',
+  price: 120_000,
+  affordable: false,
+});
+
+/** The goal of a player with a rack and $20,000; `next` is null at the last level. */
+function goalAt(next: number | null, purchases: Snapshot['purchases'], full = {}): LevelGoal | undefined {
+  const s = snap({ level: { ...snap().level, level: 16, next }, purchases, money: 20_000 });
+  const power = { ...s.site.power, full: { meanW: 1860.7, goalW: 3000, at: null, ...full } };
+  return levelBar({ ...s, site: { ...s.site, power } }).goal;
+}
+
 /** The levels with one row changed. */
 function rowsWith(level: number, o: Partial<Row>): Row[] {
   const rows = levelRows();
@@ -59,9 +74,13 @@ describe('the next goal', () => {
     expect(goalWith([{ ...offer, locked: { level: 10, name: 'Tech Quarter' } }], 9)?.need).toMatch(/Level 11$/u);
   });
 
-  it('at the last level it says so', () => {
-    const top = goal({ level: 18, next: null, clientBase: 1402 });
-    expect(top).toStrictEqual({ need: 'Top level', gain: 'every part is open' });
+  it('is the half rack until it is bought; at the last level the full rack, then a room that takes all the power', () => {
+    const half = { need: 'Save for the half rack', gain: '$20,000 of $120,000' };
+    expect(goalAt(1700, [rackOffer('rack1')])).toStrictEqual(half);
+    expect(goalAt(1700, [rackOffer('rack2')])?.need).toMatch(/clients to Level 17$/u);
+    expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for the full rack');
+    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room with servers', gain: '1,860 W of 3,000 W' });
+    expect(goalAt(null, [], { at: 9 })?.need).toBe('The room is full');
   });
 
   it('a level that unlocks nothing promises its pay, or nothing', () => {
