@@ -2,7 +2,7 @@
 
 import { INTC_BASE, INTC_REG, KSLOT, PCH_REG, PchPhase } from '@/core/sim/memmap';
 import { FMAP, FMAP_LAST, HINT, MEM_WAIT, PCB, PCBS, POOL3, ofSet } from './layout';
-import { cardRelease3 } from './cards';
+import { cardRelease3, kmwakeManyAsm } from './cards';
 import { contextFreed } from './many';
 import { clearAhead3, freeBlocks3, splitBlock3 } from './preempt.blocks';
 import { jobEndAsm, kthrdeadAsm } from './preempt.end';
@@ -11,15 +11,16 @@ import type { PreemptCtx } from './types';
 
 /** `kfreeown`: the code from `kfo1` on. Then the contexts that wait for memory may try again. */
 const kfo1Asm = (ctx: PreemptCtx): string[] => {
-  const { at, FL, FREE, lockIn, unlockIn } = ctx;
+  const { at, FL, FREE, lock, lockIn, unlock, unlockIn } = ctx;
+  const many = at.many !== null; // (a server's image is long: calls are shorter, and a2 and a3 are free here)
   return [
     '  slli t1, t1, 2',
-    ...lockIn('kfl0', ['t2', 't3', 't4']),
+    ...(many ? ['  mv a2, ra', '  mv a3, t1', ...lock, '  mv t1, a3'] : lockIn('kfl0', ['t2', 't3', 't4'])),
     '  srli t2, a1, 8',
     `  sw zero, ${ofSet(at.setOwners)}(t2)`, // its page tables are free
-    ...cardRelease3(at),
+    ...cardRelease3(ctx),
     ...freeBlocks3(),
-    ...(at.many === null ? [] : unlockIn('t2')), // on a server the walk goes without the lock: a frame is anybody's from the moment its word is 0, and the count and the hint come after
+    ...(many ? unlock : []), // on a server the walk goes without the lock: a frame is anybody's from the moment its word is 0, and the count and the hint come after
     `  lw t2, ${FL}(t1)`, // the job's newest frame
     `  sw zero, ${FL}(t1)`,
     `  li t1, ${FMAP}`,
@@ -38,7 +39,7 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
     '  srli t2, t3, 12', // the one it took before
     '  bne t2, zero, kfo1',
     'kfo3:',
-    ...(at.many === null ? [] : lockIn('kfl2', ['t1', 't2', 't3'])),
+    ...(many ? lock : []),
     `  lw t2, ${HINT}(zero)`, // nothing below the hint is free
     '  bge t4, t2, kfo4',
     `  sw t4, ${HINT}(zero)`,
@@ -46,11 +47,9 @@ const kfo1Asm = (ctx: PreemptCtx): string[] => {
     `  lw t2, ${FREE}(zero)`,
     '  add t2, t2, s2',
     `  sw t2, ${FREE}(zero)`,
-    '  mv s2, ra',
-    '  call kmwake',
-    '  mv ra, s2',
-    ...unlockIn('t2'),
-    '  ret',
+    ...(many
+      ? ['  call kmwake', '  mv ra, a2', '  j kuk']
+      : ['  mv s2, ra', '  call kmwake', '  mv ra, s2', ...unlockIn('t2'), '  ret']),
   ];
 };
 
@@ -110,6 +109,7 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
           'kfl1:',
           `  lw t3, ${PCB.SLOT}(t1)`,
           '  bne t3, a0, kfn',
+          ...(at.many === null ? [] : [`  sw zero, ${PCB.WAIT}(t1)`]), // (one on its way to wait finds out when it runs again)
           `  lw t4, ${PCB.CORE}(t1)`,
           `  andi t4, t4, ${MEM_WAIT - 1}`, // (one that waits for memory is on no core)
           '  bne t4, zero, kfn',
@@ -123,8 +123,7 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
           `  addi t1, t1, ${PCB.BYTES}`,
           '  bne t1, t2, kfl1',
           'kfd:',
-          `  sw sp, ${POOL3.WAITS}(zero)`,
-          '  call kmwake', // a thread on its way to wait for memory or a card finds out too
+          ...(at.many === null ? [`  sw sp, ${POOL3.WAITS}(zero)`, '  call kmwake'] : []), // a thread on its way to wait for memory or a card finds out too
           '  call kuk',
         ]
       : []),
@@ -134,10 +133,10 @@ export const kfl1Asm = (ctx: PreemptCtx): string[] => {
     'kfinish:',
     ...(thr ? kthrdeadAsm(ctx) : jobEndAsm(ctx)),
 
-    // kfreeown: give back the page tables a1 and every frame of the job with owner id t1, by its list (clobbers t1-t4 and s2)
+    // kfreeown: give back the page tables a1 and every frame of the job with owner id t1, by its list (clobbers t1-t4 and s2, on a server a2 and a3 too)
     'kfreeown:',
     ...kfo1Asm(ctx),
-    ...kmwakeAsm(ctx),
+    ...(ctx.at.many === null ? kmwakeAsm(ctx) : kmwakeManyAsm(ctx)),
   ];
 };
 

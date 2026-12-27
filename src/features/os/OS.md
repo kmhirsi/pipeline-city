@@ -228,6 +228,7 @@ A GPU or an NPU has one memory and one engine, and a program copies its code and
 
 - **One owner at a time.** A card has an `OWNER` register: the page table of the job that has it. The MMU stops a program that touches the card of another (`VmFault.Card`, `src/features/memory/VM.md`). A program asks for nothing: its first touch of a free card gives it the card.
 - **The next job sleeps** until the card is free. On OS 3 and 4 it waits as one waits for memory, and its core runs other programs. On a dual core with OS 2 the core parks until the IPI of the other one. The time asleep does not count for the watchdog.
+- **On a server the kernel hands the card over** (`passCardAsm`). A server runs many jobs at once, so several wait for one card. At the end of a job the oldest one that waits owns the card at once, and only its threads wake. A PC wakes all that wait, and the first one to touch the card gets it.
 - **The end of a job, killed or not, resets the card** (`CardCmd.Reset`: the kernel on it stops) and gives it back. The end also closes the job's side of the TPM (`TPM_REG.CLOSE`). Only then does the memory of the job go to the next one.
 - **A job has one card.** One that asks for a second is killed, so two jobs never wait for each other. No honest job uses two.
 - **OS 1** has no MMU and runs one job at a time. It has no owners, but it resets all the cards and the TPM when it kills a job.
