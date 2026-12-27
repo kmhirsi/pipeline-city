@@ -4,7 +4,7 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
-import { leaving, snapshot, starting, toggleZoomSlow, zoomSlowdown } from '../../app/store';
+import { leaving, snapshot, starting } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
 import { StatusHud } from '../../features/board/ui/status/StatusHud';
@@ -24,9 +24,10 @@ import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
 import { SandboxJobs } from '../../features/sandbox/ui/SandboxJobs';
 import { SandboxTools } from '../../features/sandbox/ui/SandboxTools';
-import { LevelBar, LevelUpModal, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
+import { LevelUpModal } from '../../features/economy/ui/progress/LevelUp';
+import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
-import { TutorialCard } from '../../features/tutorial/ui/TutorialCard';
+import { TutorialLayer } from '../../features/tutorial/ui/TutorialLayer';
 import { AlmanacPanel } from '../../features/jobs/ui/AlmanacPanel';
 import { LogPanel } from './panels/LogPanel';
 import { CrashPanel } from './panels/CrashPanel';
@@ -34,6 +35,7 @@ import { SettingsScreen } from './panels/Settings';
 import { Cash, MachineStat, PowerStat, Reputation } from './HudChips';
 import { PAUSED_FEATURES } from './hudFeatures';
 import { InsetReporter } from './HudInsets';
+import { PausedNote, SlowNote } from './HudNotes';
 import { DockKeys, MenuKeys, PauseKey } from './HudKeys';
 import { lit } from './hudLit';
 import { SpeedControl } from './HudSpeed';
@@ -58,34 +60,6 @@ function Title({ on, quick = false }: { on: boolean; quick?: boolean }) {
       Pipeline City
     </div>
   );
-}
-
-/**
- * Zoomed in, the machine is shown in slow motion so a block can be followed: a note under the top centre tab says so, and its button turns
- * the slow motion off (Settings, Interface has the same switch).
- */
-function SlowNote() {
-  const slow = zoomSlowdown.value;
-  return slow < 0.97 ? (
-    <div
-      class="slow-note k-toast"
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the element stays
-      role="status"
-    >
-      <Icon name="clock" size={15} />
-      <b>Slow motion</b>
-      <span>The chip runs at {Math.round(slow * 100)}% speed this close</span>
-      <button
-        type="button"
-        class="k-link"
-        data-cue="ui_click"
-        title="Slow motion when zoomed in: on (click to turn off; Settings, Interface turns it back on)"
-        onClick={toggleZoomSlow}
-      >
-        Turn off
-      </button>
-    </div>
-  ) : null;
 }
 
 /** What "Starting…" says to do next: wait a few seconds, and reload when nothing comes (a worker that fails shows its own notice, `store.ts`). */
@@ -219,10 +193,11 @@ function topBar(s: Snap) {
   );
 }
 
-/** The lane under the top centre tab: what the game tells the player (slow motion, a refused action, a hint), one under the other. */
+/** The lane under the top centre tab: what the game tells the player (a pause, slow motion, a refused action, a hint), one under the other. */
 function topLane() {
   return (
     <div class="hud-lane">
+      <PausedNote />
       <SlowNote />
       <Notice />
       <Toasts />
@@ -263,7 +238,7 @@ export function Hud(): JSX.Element {
       {topBar(s)}
       {topLane()}
       <StatusHud s={s} />
-      <TutorialCard />
+      <TutorialLayer />
       <pausedPanel.Paused features={PAUSED_FEATURES} />
       <PickerCard />
       <NewGameScreen />

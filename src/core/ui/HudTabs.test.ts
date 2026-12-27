@@ -160,6 +160,7 @@ function mount(name: string): VEl {
   return { type: 'out', props: { children: out } };
 }
 
+const note = (): VEl => mount('PausedNote');
 const rail = (): VEl => mount('SpeedControl');
 const button = (root: VEl, pred: (p: Props) => boolean): VEl => {
   const b = all(root.props.children).find((e) => e.type === 'button' && pred(e.props));
@@ -203,12 +204,23 @@ describe('HUD speed rail keeps its controls', () => {
     expect(text(rail().props.children)).toContain('Paused');
   });
 
-  it('the rail says "Held" while a popup or the menu holds the clock, and the pause button does nothing', () => {
+  it('the rail says "Paused" while a message or the menu holds the clock, and the pause button does nothing', () => {
     store.setSpeed(0);
     st.setHold('menu', true);
-    expect(text(rail().props.children)).toContain('Held');
-    click(button(rail(), titleStarts('Held')));
+    expect(text(rail().props.children)).toContain('Paused');
+    click(button(rail(), titleStarts('Paused: close')));
     expect(store.speed.value, 'a held clock is not lifted from the rail').toBe(0);
+  });
+
+  it('the note under the bar says "Paused" for the player\'s own pause, with a Resume that works, and is away under a hold', () => {
+    store.setSpeed(4);
+    expect(text(note().props.children), 'no note while the clock runs').toBe('');
+    store.togglePause();
+    expect(text(note().props.children)).toContain('PausedThe clock is stopped.');
+    click(button(note(), titleStarts('Resume')));
+    expect(store.speed.value).toBe(4);
+    st.setHold('menu', true);
+    expect(text(note().props.children), 'the menu says it itself').toBe('');
   });
 
   // The switch left the rail: Settings, Interface holds it (panels/settingsRows.test.ts). Zoomed in, the note keeps a "Turn off" link.

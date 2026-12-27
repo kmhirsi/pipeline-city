@@ -77,7 +77,7 @@ export class PlayerBase {
 
   async stepId() {
     return this.p.evaluate(() => {
-      const card = document.querySelector('aside.tut');
+      const card = document.querySelector('.tut');
       return card instanceof HTMLElement ? (card.dataset.step ?? null) : null;
     });
   }

@@ -4,7 +4,7 @@ import { viewInset } from '@/app/hover';
 import { cameraRev, dragging } from '@/app/interaction';
 import { flyTo } from './anchor';
 import { flightTarget, isInView, resolveTarget } from './guidanceTargets';
-import { drawGhost, drawLead } from './pointerDraw';
+import { drawGhost, drawHole, drawLead } from './pointerDraw';
 import { reducedMotion } from './motion';
 import type { PointerState } from './guidanceTypes';
 import type { RefObject } from 'preact';
@@ -13,6 +13,8 @@ interface Guidance {
   active: boolean;
   targets: string[];
   cardRef: RefObject<HTMLElement | null>;
+  /** The dim layer of a card that holds the clock (none for a card at the side). */
+  dimRef: RefObject<HTMLElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
 }
 
@@ -20,6 +22,7 @@ interface Guidance {
 interface LoopRefs {
   targetsRef: RefObject<string[]>;
   cardRef: Guidance['cardRef'];
+  dimRef: Guidance['dimRef'];
   svgRef: Guidance['svgRef'];
 }
 
@@ -52,6 +55,9 @@ function drawFrame(st: PointerState, refs: LoopRefs, { now, dt }: { now: number;
   if (ghost instanceof SVGElement) {
     drawGhost(ghost, targets, now - st.idleAt);
   }
+  if (refs.dimRef.current) {
+    drawHole(refs.dimRef.current, target);
+  }
   if (svg) {
     drawLead(svg, st, { card: refs.cardRef.current, target, dt });
   }
@@ -76,7 +82,7 @@ function runPointerLoop(st: PointerState, refs: LoopRefs): () => void {
 }
 
 /** The pointer and the ghost hand follow the camera every frame while a step is active. */
-function usePointerLoop({ active, targets, cardRef, svgRef }: Guidance): void {
+function usePointerLoop({ active, targets, cardRef, dimRef, svgRef }: Guidance): void {
   const key = targets.join('|');
   const stateRef = useRef<PointerState>({ x: 0, y: 0, sx: 0, sy: 0, shown: false, idleAt: 0 });
   const targetsRef = useRef(targets);
@@ -88,8 +94,8 @@ function usePointerLoop({ active, targets, cardRef, svgRef }: Guidance): void {
   }, [key]);
   useFlight(active, targets);
   useEffect(
-    () => (active ? runPointerLoop(stateRef.current, { targetsRef, cardRef, svgRef }) : undefined),
-    [active, cardRef, svgRef],
+    () => (active ? runPointerLoop(stateRef.current, { targetsRef, cardRef, dimRef, svgRef }) : undefined),
+    [active, cardRef, dimRef, svgRef],
   );
 }
 

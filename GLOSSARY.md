@@ -51,11 +51,11 @@ _Avoid_: lens (in player text)
 ### Clock
 
 **Pause**:
-The player stopped the clock, with the HUD or Space. Only the player lifts it; the rail shows "Paused".
+The player stopped the clock, with the HUD or Space. Only the player lifts it; the rail and a note under the bar show "Paused".
 _Avoid_: stop, freeze
 
 **Hold**:
-A level-up popup, a tutorial popup or the in-game menu stops the clock. The player cannot lift it from the HUD. Closing the last holder resumes the clock, unless the player had paused first; the rail shows "Held".
+A level-up popup, a tutorial popup or the in-game menu stops the clock. The player cannot lift it from the HUD. Closing the last holder resumes the clock, unless the player had paused first. The player reads "Paused" for a hold too, and the message says what lets the game go on.
 _Avoid_: popup pause, menu pause
 
 ### Studio

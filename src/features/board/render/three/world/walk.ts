@@ -93,7 +93,7 @@ const taken = (e: KeyboardEvent): boolean =>
   e.metaKey ||
   e.altKey ||
   (e.target instanceof Element && e.target.closest(TAKES) !== null) ||
-  document.querySelector('[aria-modal="true"], .modal-back, .pl-menu') !== null;
+  document.querySelector('[aria-modal="true"], .modal-back, .held, .pl-menu') !== null;
 
 /** The walk's keys, on the window: they come before the overlays' (`capture`), which share letters with them. */
 export function listenWalk(s: Scope): void {

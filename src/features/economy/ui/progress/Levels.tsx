@@ -1,13 +1,13 @@
 import type { JSX } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import type { Snapshot } from '@/worker/game/game';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
 import * as levelUi from './levelui';
 import { fmtNum } from '@/core/ui/logic';
-import { PartArt } from '../shop/PartArt';
 import { useModalFocus } from './milestoneFocus';
-import { closeMilestones, dismissLevelUp, levelUp, milestones, openMilestones } from '@/core/ui/state';
+import { UnlockChip } from './UnlockChip';
+import { closeMilestones, milestones, openMilestones } from '@/core/ui/state';
 
 /** The sandbox's chip: "rules level N", with no progress. */
 function SandboxChip({ m }: { m: ReturnType<typeof levelUi.levelBar> }): JSX.Element {
@@ -76,26 +76,6 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
       </span>
       <Icon name="chev" size={13} class="lvl-chev" />
     </button>
-  );
-}
-
-/** One unlocked (or coming) item: its illustration, or its kind's icon when it has no art yet, and its name. */
-function UnlockChip({ u, small }: { u: levelUi.MilestoneUnlock; small?: boolean }) {
-  const art = levelUi.hasArt(u.id, u.kind, u.planned);
-  return (
-    <span
-      class={`ut ${small === true ? 'small' : ''} ${u.planned ? 'planned' : ''}`}
-      title={u.planned ? `${u.name}: planned, not in the game yet` : u.name}
-    >
-      <span class="ut-art">
-        {art ? (
-          <PartArt id={u.id} size={small === true ? 30 : 48} />
-        ) : (
-          <Icon name={u.icon} size={small === true ? 14 : 22} />
-        )}
-      </span>
-      <span class="ut-name">{u.name.split(' (')[0]}</span>
-    </span>
   );
 }
 
@@ -226,69 +206,4 @@ export function MilestoneScreen({ s }: { s: Snapshot }): JSX.Element | null {
     return null;
   }
   return <MilestoneModal s={s} focus={m.focus} />;
-}
-
-/** What the new level unlocks, popping in one item after the other. */
-function NewUnlocks({ items }: { items: readonly levelUi.MilestoneUnlock[] }) {
-  return (
-    <>
-      <div class="eyebrow mute lvl-unl">Now unlocked</div>
-      <div class="lvl-unlocks">
-        {items.map((u, i) => (
-          <span class="lvl-pop" key={u.id} style={{ animationDelay: `calc(var(--d-long) + ${i} * var(--d-fast))` }}>
-            <UnlockChip u={u} />
-          </span>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/**
- * The level-up: a modal over everything (it waits for Next, whatever else is on screen). The new level swells in with rings
- * going out from it, then what the level unlocks pops in one item after the other. Enter or Space also presses Next.
- */
-export function LevelUpModal(): JSX.Element | null {
-  const up = levelUp.value;
-  const next = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (up) {
-      next.current?.focus();
-    }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- focus Next once per new level, not on every new object for the same level
-  }, [up?.level]);
-  if (!up) {
-    return null;
-  }
-  return (
-    <div class="modal-back lvlmodal">
-      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a dialog element brings its own box styles and stays shut without showModal */}
-      <div class="card modal lvl-card" role="dialog" aria-modal="true" aria-label={`Level ${up.level}: ${up.name}`}>
-        <div class="lvl-hero" aria-hidden="true">
-          <i class="ring r1" />
-          <i class="ring r2" />
-          <i class="ring r3" />
-          <span class="lvl-big">{up.level}</span>
-        </div>
-        <div class="eyebrow mute lvl-eyebrow">Level up</div>
-        <div class="lvl-name-big">{up.name}</div>
-        {up.unlocked.length > 0 && <NewUnlocks items={up.unlocked} />}
-        <div class="pactions lvl-actions">
-          <button
-            type="button"
-            class="link"
-            onClick={() => {
-              openMilestones(up.level);
-              dismissLevelUp();
-            }}
-          >
-            All levels
-          </button>
-          <button type="button" class="primary" ref={next} onClick={dismissLevelUp}>
-            Next
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }

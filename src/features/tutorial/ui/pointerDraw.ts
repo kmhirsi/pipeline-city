@@ -100,6 +100,26 @@ function writeLead(svg: SVGSVGElement, st: PointerState, fromButton: boolean): v
   svg.classList.add('on');
 }
 
+const HOLE = ['--hole-l', '--hole-t', '--hole-r', '--hole-b'] as const;
+
+/**
+ * Cuts the hole for the target in the dim layer (shell.css `.held-dim`): what the card speaks of stays lit, and a press goes through to it.
+ * Called every frame: it writes only when the target moved.
+ */
+export function drawHole(dim: HTMLElement, target: Target | null): void {
+  const rect = target?.rect;
+  const edges = rect ? [rect.x, rect.y, rect.x + rect.w, rect.y + rect.h].map((v) => `${Math.round(v)}px`) : [];
+  const key = edges.join(' ');
+  if ((dim.dataset['hole'] ?? '') === key) {
+    return;
+  }
+  dim.dataset['hole'] = key;
+  dim.classList.toggle('plate', target?.plate === true);
+  for (const [i, name] of HOLE.entries()) {
+    dim.style.setProperty(name, edges[i] ?? '');
+  }
+}
+
 /** Draws the lead line from the card to the target, or hides it when there is nothing to join. */
 export function drawLead(
   svg: SVGSVGElement,

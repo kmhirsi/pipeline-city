@@ -1,11 +1,13 @@
 // Pause and Hold on the in-game menu (ticket #33; rules from #29 and docs/pipeline-city-menu-ui/SPEC.md §9).
 // The menu (gameMenuOpen), the level-up popup and the tutorial popup each hold the clock. These tests drive the
 // UI state module and the store's speed signal only: speed 0 means the clock is stopped.
+import { batch } from '@preact/signals';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Game } from '@/worker/game/game';
 import type { Snapshot } from '@/worker/protocol';
 import type * as stateApi from '@/core/ui/state';
 import type * as storeApi from '@/app/store';
+import type * as newGameApi from '@/core/ui/panels/newGameState';
 import type * as leaveApi from '@/core/ui/leave';
 
 type State = typeof stateApi;
@@ -15,6 +17,7 @@ type Leave = typeof leaveApi;
 let st: State;
 let store: Store;
 let leave: Leave;
+let newGame: typeof newGameApi;
 let base: Snapshot;
 
 beforeEach(async () => {
@@ -52,6 +55,7 @@ beforeEach(async () => {
   st = await import('@/core/ui/state');
   store = await import('@/app/store');
   leave = await import('@/core/ui/leave');
+  newGame = await import('@/core/ui/panels/newGameState');
   base = new Game({ seed: 7 }).snapshot();
   // The first snapshot marks the current level as seen, so a later level-up is owed.
   store.snapshot.value = base;
@@ -133,6 +137,29 @@ describe('menu hold on the clock', () => {
     expect(speed()).toBe(0);
     st.dismissLevelUp();
     expect(speed()).toBe(2);
+  });
+
+  it('New game asked for in a running game holds the clock, with no blip between the menu and its window', () => {
+    store.setSpeed(2);
+    openMenu();
+    const speeds: number[] = [];
+    const stop = store.speed.subscribe((v) => {
+      speeds.push(v);
+    });
+    batch(() => {
+      closeMenu();
+      newGame.openNewGame();
+    });
+    expect(st.menuFamily.value).toBe(true);
+    newGame.newGameOpen.value = false;
+    stop();
+    expect(speeds, 'held until the window closes, then the earlier speed').toStrictEqual([0, 2]);
+  });
+
+  it('New game before a game holds nothing: there is no clock yet', () => {
+    store.snapshot.value = null;
+    newGame.openNewGame();
+    expect(st.holdActive.value).toBe(false);
   });
 
   it('a click on a HUD speed under the menu runs at that speed and closes the menu, with no second toggle', () => {

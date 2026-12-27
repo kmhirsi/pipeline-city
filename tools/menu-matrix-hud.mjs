@@ -39,14 +39,11 @@ const skipTutorial = async (/** @type {Page} */ page, /** @type {string} */ tag)
     }
   });
   try {
-    await page.waitForFunction(() => !document.querySelector('.modal-back.dlg-back'), null, { timeout: 15_000 });
+    await page.waitForFunction(() => !document.querySelector('.held'), null, { timeout: 15_000 });
   } catch {
     // the check that follows reports it
   }
-  check(
-    (await page.locator('.modal-back.dlg-back').count()) === 0,
-    `${tag}: the tutorial card is skipped (the clock runs)`,
-  );
+  check((await page.locator('.held').count()) === 0, `${tag}: the tutorial card is skipped (the clock runs)`);
 };
 
 /** A campaign game: New game, Campaign, Start (the same two clicks as the new-game screen says). */

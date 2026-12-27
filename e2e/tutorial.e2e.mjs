@@ -50,7 +50,6 @@ mkdirSync(SHOTS, { recursive: true });
 // ---- dev server ----
 const stopServer = await startDevServer({
   port: PORT,
-  bin: 'node_modules/vite/bin/vite.js',
   stdio: ['ignore', 'pipe', 'pipe'],
   exitOnSignal: true,
 });
@@ -118,10 +117,10 @@ await p.click('role=radio[name="Campaign"i]');
 await p.click('role=radio[name="On"]');
 await p.click('.pl-menu.newgame .pl-row.hero');
 // (a cold dev server serves every module and the room and its city are built before the first card)
-await p.waitForSelector('aside.tut[data-step="welcome"]', { timeout: 60_000 });
+await p.waitForSelector('.tut[data-step="welcome"]', { timeout: 60_000 });
 await pl.validateHeld('welcome'); // step 1 too: its card shows the step's title, text and target (and writes NN-welcome.png)
 await pl.nextWelcome(); // the welcome card: its Next button
-await p.waitForSelector('aside.tut[data-step="cpu"], [data-step="cpu"]');
+await p.waitForSelector('[data-step="cpu"]');
 await pl.setSpeed(SPEED);
 
 // last: the step seen last; tick0: the game clock when the step came up; lastTick, tickAt: the clock as last seen, and when it last moved (wall clock).
@@ -136,7 +135,7 @@ async function levelUp() {
     return false;
   }
   log('  level-up popup');
-  if (await p.$('aside.tut, .dlg-popup')) {
+  if (await p.$('.tut')) {
     pl.problems.push('the tutorial is shown together with the level-up popup');
     log('  PROBLEM tutorial and level-up popup at the same time');
   }
@@ -198,9 +197,9 @@ async function track(id, s) {
 
 /** The last card: its button closes it. */
 async function finish() {
-  await succeeds(p.click('aside.tut .pactions button.primary'));
+  await succeeds(p.click('.tut .pactions button.primary'));
   await p.waitForTimeout(600);
-  if (await p.$('aside.tut')) {
+  if (await p.$('.tut')) {
     pl.problems.push('the last card did not close');
     log('  PROBLEM the last card did not close');
   }
