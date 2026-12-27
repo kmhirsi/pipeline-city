@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the shop sells parts, machines, systems, lines and routers */
 // The shop and the inventory's category icons, pure logic: every kind of item the game sells, in the order a build meets them.
 
 import {
@@ -9,6 +10,7 @@ import {
   getSpec,
   specsOfKind,
 } from '@/features/board/sim/specs';
+import { serverBoardItems, serverItems } from './serverItems';
 import { unlockLevelOf } from '../../sim/levelsTable';
 import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
@@ -165,25 +167,20 @@ export function pips(tier: number, top: number, n = 5): number {
   return Math.max(1, Math.min(n, Math.round((tier / top) * n)));
 }
 
-export interface GalleryItem {
-  id: string;
-  name: string;
-  note: string;
-  tier: number;
-}
+export type GalleryItem = ReturnType<typeof serverItems>[number];
 export interface GalleryGroup {
   key: string;
   kind: picker.PickerKind;
   items: GalleryItem[];
 }
 
-/** The device kinds the studio screens list, in the shop's order (so the Gallery, Build my PC and the shop agree on where a category sits). */
+/** The device kinds the studio screens list, in the shop's order. */
 const GALLERY_KINDS = SHOP_ORDER.filter((k): k is SoldKind => hasModel(k) && k !== 'case' && k !== 'router');
 
 /** Every category of the studio screens, cases and boards first, the router last (the one network prop with a model): the Gallery's rail and Build my PC's shelf take their order from it. */
 export const STUDIO_KINDS: readonly string[] = ['case', 'board', ...GALLERY_KINDS, 'router'];
 
-/** Every part the showcase can build, by category (cases first, as the shop lists them): the gallery's list, and the shop's stills (`tools/stills.mjs`). */
+/** Every part the showcase can build, by category (cases first; a server's own parts after the PC's): the gallery's list, and the shop's stills (`tools/stills.mjs`). */
 export function galleryGroups(): GalleryGroup[] {
   const out: GalleryGroup[] = [
     {
@@ -194,14 +191,20 @@ export function galleryGroups(): GalleryGroup[] {
     {
       key: 'board',
       kind: 'board',
-      items: PC_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
+      items: [
+        ...PC_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
+        ...serverBoardItems(),
+      ],
     },
   ];
   for (const k of GALLERY_KINDS) {
     out.push({
       key: k,
       kind: k,
-      items: specsOfKind(k).map((s) => ({ id: s.id, name: s.name, note: `tier ${s.tier}`, tier: s.tier })),
+      items: [
+        ...specsOfKind(k).map((s) => ({ id: s.id, name: s.name, note: `tier ${s.tier}`, tier: s.tier })),
+        ...serverItems(k),
+      ],
     });
   }
   out.push({

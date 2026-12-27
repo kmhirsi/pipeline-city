@@ -45,6 +45,8 @@ export interface Rung {
   grooves: number;
   trim: boolean;
   gold: boolean;
+  /** Where the plate starts over the PCB's bottom edge; none: just over the socket. */
+  from?: number;
 }
 export const RUNGS: Record<number, Rung> = {
   1: { over: 0, plate: -6, t: 14, metal: 0.6, rough: 0.5, color: 0x4e_53_60, grooves: 0, trim: false, gold: false },
@@ -53,6 +55,19 @@ export const RUNGS: Record<number, Rung> = {
   4: { over: 7, plate: 56, t: 26, metal: 0.8, rough: 0.3, color: 0x4e_53_60, grooves: 3, trim: false, gold: false },
   5: { over: 10, plate: 70, t: 30, metal: 0.85, rough: 0.25, color: 0x95_9a_a3, grooves: 3, trim: true, gold: false },
   6: { over: 13, plate: 84, t: 32, metal: 0.9, rough: 0.22, color: 0xb9_ba_bf, grooves: 3, trim: true, gold: true },
+  // off the ladder: a server's multiplexed stick. Its thin plate covers the data chips alone, the row of data buffers stays bare in the fans' air
+  7: {
+    over: 0,
+    plate: -6,
+    t: 9,
+    metal: 0.75,
+    rough: 0.36,
+    color: 0xb4_b9_c1,
+    grooves: 0,
+    trim: true,
+    gold: false,
+    from: CHIP_Z0 - 28,
+  },
 };
 const TIERS: Partial<Record<string, number>> = {
   'dimm-basic': 0,
@@ -62,13 +77,14 @@ const TIERS: Partial<Record<string, number>> = {
   'dimm-ecc': 4,
   'dimm-ddr5': 5,
   'dimm-ddr5ecc': 6,
+  'dimm-mrdimm': 7,
 };
-/** The ladder's rung of a stick (0 is the bare stick). */
+/** The ladder's rung of a stick (0 is the bare stick, as the registered sticks of a server are). */
 export const stickTier = (visual: string): number => TIERS[visual] ?? 0;
 
-/** bare (tier 0), a low plate (1), a full plate (2), a plate under a light bar (3 to 6). */
+/** bare (tier 0), a low plate (1, 7), a full plate (2), a plate under a light bar (3 to 6). */
 export type StickLook = 'bare' | 'low' | 'flat' | 'rgb';
-const LOOKS: Partial<Record<number, StickLook>> = { 0: 'bare', 1: 'low', 2: 'flat' };
+const LOOKS: Partial<Record<number, StickLook>> = { 0: 'bare', 1: 'low', 2: 'flat', 7: 'low' };
 export const stickLook = (visual: string): StickLook => LOOKS[stickTier(visual)] ?? 'rgb';
 
 /** How high a stick reaches over the board (its spreader or light bar included). */
@@ -115,11 +131,10 @@ export function pcbShape(L: number, notchU: number): Shape {
 }
 
 /** A spreader plate's outline over u0..u1: a plain rectangle up to `v1` with its top corners cut at 45 degrees (`c`; the lowest rung rounds them). */
-export function plateShape(v1: number, u: { u0: number; u1: number }, c: number): Shape {
+export function plateShape(v1: number, u: { u0: number; u1: number; from?: number | undefined }, c: number): Shape {
   // (from just over the socket's top)
   const s = new Shape(),
-    v0 = SINK + 14,
-    { u0, u1 } = u;
+    { u0, u1, from: v0 = SINK + 14 } = u;
   s.moveTo(u0, v0)
     .lineTo(u1, v0)
     .lineTo(u1, v1 - c)

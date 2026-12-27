@@ -1,4 +1,4 @@
-import { specsOfKind } from '../../board/sim/specs';
+import { allOfKind } from '../../board/sim/specs';
 import { must } from '../../cpu/sim/must';
 import { NPU_LIST_SHOWN } from '../sim/port';
 import { NPU_TILES } from '@/core/sim/memmap';
@@ -19,21 +19,21 @@ const DIE_AT = { x: 160, y: 50 },
 /** What is left under the dies. */
 const BOTTOM = 50;
 
-/** The plan input of a card from its spec's `visual` key (`npu-1`, `npu-2`). */
+/** The plan input of a card from its spec's `visual` key (`npu-1`, `npu-server-1`). */
 export function npuInputOf(visual: string): NpuPlanInput {
-  const s = specsOfKind('npu').find((x) => x.visual === visual);
+  const s = allOfKind('npu').find((x) => x.visual === visual);
   return { grid: s?.npu?.grid ?? 4, memBytes: s?.npu?.memBytes ?? 8192, lanes: s?.pcieWidth ?? 4 };
 }
 
 /** Card size by the spec's `visual` key. */
 export const NPU_LEN: Record<string, number> = Object.fromEntries(
-  specsOfKind('npu').map((s) => [
+  allOfKind('npu').map((s) => [
     s.visual,
     DIE_AT.x + npuDie(must(s.npu, 'card spec').grid).w + NPU_GAP + NPU_MEM.w + TAIL,
   ]),
 );
 export const NPU_H: Record<string, number> = Object.fromEntries(
-  specsOfKind('npu').map((s) => [s.visual, DIE_AT.y + npuDie(must(s.npu, 'card spec').grid).h + BOTTOM]),
+  allOfKind('npu').map((s) => [s.visual, DIE_AT.y + npuDie(must(s.npu, 'card spec').grid).h + BOTTOM]),
 );
 
 export interface NpuGeo {

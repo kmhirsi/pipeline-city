@@ -77,7 +77,7 @@ export const SERVER_SPECS: DeviceSpec[] = [
     loadW: 12,
     heatFactor: 1,
     thermal: inertThermal,
-    visual: 'psu-server',
+    visual: 'psu-server-2',
     watts: 1000,
     pcieLeads: 0,
     fan: true,

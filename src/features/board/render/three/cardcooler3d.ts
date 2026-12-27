@@ -1,6 +1,8 @@
+/* oxlint-disable import/max-dependencies -- each kind of card brings its own cooler */
 // The cooler of a GPU or an AI card: a GPU's cooler, display outputs, backplate (with a window past the PCB's end where the end fan blows
-// through the fins) and power sockets; an AI card's blower shroud and backplate (card3d.ts).
+// through the fins) and power sockets; an AI card's blower shroud and backplate (card3d.ts). A server's card has neither fan nor blower: `passivecard3d.ts`.
 import type * as threeTypes from 'three';
+import { isPassiveCard } from '../cardform';
 import * as spec from './cardspec3d';
 import type * as cardtypes from './cardtypes3d';
 import type * as fans3dTypes from './fans3d';
@@ -9,6 +11,7 @@ import { gpuBackplate } from './gpuback3d';
 import { gpuCooler } from './gpucooler3d';
 import { npuBackplate } from './npuback3d';
 import { npuCooler } from './npucooler3d';
+import { passiveCooler } from './passivecard3d';
 
 /** Where a cooler goes, and whether the card's dies stand under its backplate (`lifted`). */
 interface CoolerAt {
@@ -26,6 +29,14 @@ export function accelCooler(at: CoolerAt, c: cardtypes.CardPlace): threeTypes.Me
     ct = spec.coolerT(kind, visual),
     back = { visual, f, Z: lifted ? Z + spec.LIFT : Z },
     backT = spec.BACK_T;
+  if (isPassiveCard(visual)) {
+    if (kind === 'gpu') {
+      gpuBackplate(fades, back, { backT, flow: false });
+    } else {
+      npuBackplate(fades, back, backT);
+    }
+    return passiveCooler(fades, c, { Zp, ct });
+  }
   if (kind === 'gpu') {
     const flow = f.xe - f.x1 > 600;
     const skin = gpuCooler(fades, spins, { visual, f, Zp, Z, backT, ct, flow });
@@ -41,7 +52,7 @@ export function accelCooler(at: CoolerAt, c: cardtypes.CardPlace): threeTypes.Me
 /** A GPU's 8-pin power sockets on the top edge, on the cooler's side, the mouths toward the glass (standing). None on the other cards. */
 export function powerSockets(fades: threeTypes.Group, c: cardtypes.CardPlace): { x: number; y: number; z: number }[] {
   const { kind, visual, f } = c;
-  if (kind !== 'gpu') {
+  if (kind !== 'gpu' || isPassiveCard(visual)) {
     return [];
   }
   const at = { Zp: spec.HINGE_Z - spec.PCB_T, hinge: spec.HINGE_Z, stand: spec.STAND.gpu, pcbT: spec.PCB_T };

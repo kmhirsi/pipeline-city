@@ -3,6 +3,7 @@ import { Container, FillGradient, Graphics } from 'pixi.js';
 import { box, disc, label, mix } from '@/core/render/ink';
 import * as layout from '../../board/render/layout/layout';
 import { IO_X } from '../../board/render/layout/boardlayout';
+import { nicInput } from './nic/nicplan';
 import { portProfile } from '../../board/render/layout/ports';
 import type { Theme } from '@/core/render/theme';
 
@@ -174,10 +175,7 @@ function nicBadge(visual: string): string {
   if (visual === 'nic-gbe') {
     return 'GbE';
   }
-  if (visual === 'nic-10g') {
-    return '10G';
-  }
-  return '40G';
+  return /\d+g$/u.exec(visual)?.[0].toUpperCase() ?? '40G';
 }
 
 function drawNicHeatsink(opts: {
@@ -192,7 +190,7 @@ function drawNicHeatsink(opts: {
   if (visual === 'nic-gbe') {
     return;
   }
-  const big = visual === 'nic-40g';
+  const big = nicInput(visual).port !== 'rj45';
   const hs = big ? { x: x0 + 560, y: y - 86, w: 820, h: 172 } : { x: x0 + 560, y: y - 76, w: 520, h: 152 };
   const metal = '#7d89a4';
   box(g, hs.x, hs.y, hs.w, hs.h, 8, { fill: metal, stroke: T.line, lw: 4 });
@@ -231,17 +229,17 @@ interface Pt2 {
 function drawNicJacks(g: Graphics, T: Theme, { visual, i }: { visual: string; i: number }): void {
   const y = layout.nicY(i),
     jack = layout.nicJack(i),
-    quad = visual === 'nic-40g';
-  for (const dy of quad ? [-62, 62] : [0]) {
+    cages = nicInput(visual).port !== 'rj45';
+  for (const dy of cages ? [-62, 62] : [0]) {
     portProfile(g, T, {
-      port: { id: `nic${i}`, kind: 'rj45', x: jack.x, y: y + dy, w: jack.w, h: quad ? 112 : jack.h },
+      port: { id: `nic${i}`, kind: 'rj45', x: jack.x, y: y + dy, w: jack.w, h: cages ? 112 : jack.h },
       fitted: true,
       wallX: IO_X,
       wallW: layout.WALL_T,
     }); // in the same side profile as the board's own jack
   }
   // (a cage has no lights in its face: the 40G card's stand in a block over it, out of this picture)
-  if (!quad) {
+  if (!cages) {
     for (const w of nicLeds(i)) {
       disc(g, w.x, w.y, 11, { fill: '#05070c', stroke: T.line, lw: 3, sa: 0.7 });
     }

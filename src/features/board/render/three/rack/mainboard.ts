@@ -6,12 +6,14 @@ import { drum } from '@/core/render/three/geometry';
 import { maskTop } from '../pcbmask3d';
 import { crystal, inductor, passiveRow, passives, pkg } from '../pcbkit3d';
 import { pcbSlab } from '../pcbshape3d';
+import { BLACK, keeper, laneSockets, phases } from './board2';
 import { boardCopper } from './boardcopper';
 import { TOP_Z, at, boardBox, fins } from './boardkit';
 import type { Looks } from './kit';
 import { dimmRect } from './memory';
 import { BOARD, mm } from './plan';
 import { CPUS, DIMMS, FAN_X, SINK, SOCKET, behind, riserSlots } from './serverplan';
+import { secondBoard } from './tiers';
 
 const PCB_T = 37;
 /** The row of regulators before the processors, their fins (mm from the short board's rear edge). */
@@ -38,10 +40,9 @@ function control(g: Group, y0: number): void {
 const near = (x: number, y: number, n: number): ReturnType<typeof passiveRow> =>
   passiveRow({ x: mm(x), y: mm(y), n, step: mm(2.4), pkg: '0603', turn: true });
 
-/** The chipset under its block, the clock's cell, the riser's socket, the fans' plugs, small parts. */
+/** The clock's cell, the riser's socket, the fans' plugs, small parts. */
 function chips(g: Group, L: Looks, d: number): void {
   const [slot] = riserSlots({ d });
-  fins(g, { x: 264, y: 40, w: 40, d: 40, h: 14, pitch: 3 }, L.satin);
   const cell = at(292, 78, { w: 20, d: 20 });
   g.add(drum({ x: cell.x + cell.w / 2, y: cell.y + cell.h / 2, z0: TOP_Z, z1: TOP_Z + mm(4), r: mm(10) }, L.bright));
   if (slot) {
@@ -73,9 +74,31 @@ function chips(g: Group, L: Looks, d: number): void {
   }
 }
 
-/** The board of a server `d` deep in board space, the short server's rear edge on the layout's y 0 and its west edge on x 0. */
-export function mainboard(g: Group, L: Looks, d: number): void {
+/** The parts that the two boards have each in its own way. */
+function ownParts(g: Group, L: Looks, { y0, second }: { y0: number; second: boolean }): void {
+  if (second) {
+    for (const x of CPUS) {
+      phases(g, L, { x, ...VRM });
+    }
+    laneSockets(g, L);
+    keeper(g, y0);
+    return;
+  }
+  for (const x of CPUS) {
+    regulators(g, x, L);
+  }
+  // (the chipset under its block)
+  fins(g, { x: 264, y: 40, w: 40, d: 40, h: 14, pitch: 3 }, L.satin);
+  control(g, y0);
+}
+
+const GREEN = { slab: 0x17_3d_29, mask: '#143524', trace: '#1d4a33' } as const;
+
+/** The board of a server `d` deep in board space, the short server's rear edge on the layout's y 0 and its west edge on x 0. `visual`: which board (`tiers.ts`). */
+export function mainboard(g: Group, L: Looks, { d, visual }: { d: number; visual?: string | undefined }): void {
   const y0 = -behind({ d }),
+    second = secondBoard(visual),
+    tone = second ? BLACK : GREEN,
     r = { x: 0, y: mm(y0), w: mm(BOARD.w), h: mm(BOARD.d - y0) },
     corners = [
       [0, r.y],
@@ -83,29 +106,26 @@ export function mainboard(g: Group, L: Looks, d: number): void {
       [r.w, r.y + r.h],
       [0, r.y + r.h],
     ] as const;
-  g.add(pcbSlab(corners, { z0: TOP_Z - PCB_T, z1: TOP_Z }, { mask: 0x17_3d_29 }));
+  g.add(pcbSlab(corners, { z0: TOP_Z - PCB_T, z1: TOP_Z }, { mask: tone.slab }));
   g.add(
     maskTop(
-      `server-${d}`,
+      `server-${d}${second ? '-2' : ''}`,
       { r, z: TOP_Z, px: 8 },
       {
-        mask: '#143524',
-        trace: '#1d4a33',
+        mask: tone.mask,
+        trace: tone.trace,
         seed: 7,
         copper: () => boardCopper(d),
         parts: [
           ...CPUS.map((x, k) => ({ r: at(x, SINK.y, { w: SOCKET.w + 6, d: SOCKET.d + 6 }), ref: `CPU${k + 1}` })),
           ...DIMMS.map((_, k) => ({ r: dimmRect(k), ref: `DIMM${k + 1}` })),
-          { r: at(264, 40, { w: 42, d: 42 }), ref: 'U1' },
+          { r: second ? at(265, 36, { w: 60, d: 42 }) : at(264, 40, { w: 42, d: 42 }), ref: second ? 'J1' : 'U1' },
           { r: at(66, y0 + 44, { w: 21, d: 21 }), ref: 'U2' },
           { r: at(24, y0 + 40, { w: 13, d: 13 }), ref: 'U3' },
         ],
       },
     ),
   );
-  for (const x of CPUS) {
-    regulators(g, x, L);
-  }
+  ownParts(g, L, { y0, second });
   chips(g, L, d);
-  control(g, y0);
 }

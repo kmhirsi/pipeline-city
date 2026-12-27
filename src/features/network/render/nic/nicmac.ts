@@ -7,6 +7,9 @@ const MAC: Record<string, string> = {
   'nic-gbe': GBE_MAC,
   'nic-10g': '02:52:4C:5C:7C:4F',
   'nic-40g': '02:52:4C:3D:7C:E0',
+  'nic-server-10g': '02:52:4C:71:0A:18',
+  'nic-server-25g': '02:52:4C:71:4E:62',
+  'nic-server-100g': '02:52:4C:72:9B:04',
 };
 
 /** The MAC address of the card of look `visual`. */

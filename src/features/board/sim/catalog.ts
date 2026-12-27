@@ -37,12 +37,13 @@ export function getSpec(id: string): DeviceSpec | undefined {
   return DEVICE_SPECS[id];
 }
 
+/** Every part of one kind, the PC's and a server's own, ordered by tier: for what a model or a plan looks up by the part's `visual` key. */
+export const allOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>
+  specList.filter((s): s is DeviceSpec & { kind: K } => s.kind === kind).toSorted((a, b) => a.tier - b.tier);
+
 /** The PC parts of one kind ordered by tier (the per-device upgrade ladder); a server's own parts are in `SERVER_SPECS`. */
-export function specsOfKind<K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] {
-  return specList
-    .filter((s): s is DeviceSpec & { kind: K } => s.kind === kind && !isServerPart(s))
-    .toSorted((a, b) => a.tier - b.tier);
-}
+export const specsOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>
+  allOfKind(kind).filter((s) => !isServerPart(s));
 
 /** The basic fan of a size (the one a migrated save and the starting machine get). */
 export const basicFan = (size: FanSize): FanSpec => {

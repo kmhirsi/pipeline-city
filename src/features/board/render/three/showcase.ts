@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- one builder per kind of part */
 // Parts for the shop's showcase viewer (core/render/three/viewer.ts): a part built alone, stood upright, centred on the origin and resting on y = 0.
 // The builders are the case's own (machine3d.ts): the gallery shows the very models the game and Build my PC show, in the PC's own palette. A part
 // that wears 2D art bakes it with its own `ArtSet`, which the viewer runs and drops with the part; the CPU's lid fades over the die as in the case.
@@ -5,13 +6,14 @@
 import type { Object3D } from 'three';
 import { builtinTheme } from '@/core/render/theme';
 import type * as themeTypes from '@/core/render/theme';
-import { getSpec } from '@/features/board/sim/specs';
+import { getSpec, isServerPart } from '@/features/board/sim/specs';
 import { routerTier } from './router3d';
 import { boardShowcase, routerShowcase } from './showcase/board';
 import { caseShowcase } from './showcase/case';
 import { cardShowcase, cpuShowcase, helperShowcase, ramShowcase, tpmShowcase } from './showcase/chips';
 import { coolerShowcase, fanShowcase, radiatorShowcase, sinkShowcase } from './showcase/cooling';
 import { driveShowcase } from './showcase/drives';
+import { closed, serverBoardShowcase, serverShowcase } from './showcase/server';
 import { psuShowcase } from './showcase/shelf';
 
 const CASE_ID = /^case(?<tier>\d)$/u,
@@ -73,7 +75,7 @@ export function buildShowcaseModel(specId: string, T: themeTypes.Theme = builtin
   }
   const b = BOARD_ID.exec(specId);
   if (b) {
-    return boardShowcase(Number(b[1]), T);
+    return boardShowcase(Number(b[1]), T) ?? serverBoardShowcase(Number(b[1]));
   }
   // (the router of a tier: the model the studio's wall and the room's shelf show, its first LAN and its WAN lit)
   const rt = routerTier(specId);
@@ -82,5 +84,8 @@ export function buildShowcaseModel(specId: string, T: themeTypes.Theme = builtin
     return rt >= 1 && rt <= 4 ? routerShowcase(rt, T) : null;
   }
   const spec = getSpec(specId);
-  return spec ? partShowcase(spec, T) : null;
+  if (!spec) {
+    return null;
+  }
+  return isServerPart(spec) ? (serverShowcase(spec, T) ?? closed(partShowcase(spec, T))) : partShowcase(spec, T);
 }

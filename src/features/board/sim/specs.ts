@@ -17,7 +17,7 @@ export {
   caseTakes,
   pcieLabel,
 } from './caseBoardSpecs';
-export { DEVICE_SPECS, basicFan, fanShare, getSpec, isServerPart, specList, specsOfKind } from './catalog';
+export { DEVICE_SPECS, allOfKind, basicFan, fanShare, getSpec, isServerPart, specList, specsOfKind } from './catalog';
 export { SERVER_SPECS } from './serverSpecs';
 export type {
   CardSpec,

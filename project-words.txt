@@ -205,6 +205,7 @@ cardclk
 cardcooler
 carddieart
 carddies
+cardform
 cardlight
 cardmem
 cardmodel
@@ -1653,3 +1654,6 @@ nvmes
 boardlanes
 ownw
 vrmeff
+passivecard
+nicports
+slotback

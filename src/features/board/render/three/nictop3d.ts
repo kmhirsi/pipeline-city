@@ -7,7 +7,7 @@ import { JACK_X } from './niccopper';
 import type * as niccopperTypes from './niccopper';
 import { macSticker } from './niclabel3d';
 import { copperOf, facePads, MASK } from './nicmask3d';
-import { CAN_H, NIC_TOP, speedOf } from './nicspec3d';
+import { CAN_H, NIC_TOP, portMark, speedOf } from './nicspec3d';
 import type * as nicspec3dTypes from './nicspec3d';
 import { MM, passives } from './pcbkit3d';
 import type * as pcbkit3dTypes from './pcbkit3d';
@@ -45,7 +45,7 @@ function topMask(visual: string, { f, Z, cu, ys, P }: TopSpec): ReturnType<typeo
     ...ys.map((y, k) => ({
       x: JACK_X + P.d + MM,
       y: y + P.w / 2,
-      s: visual === 'nic-40g' ? `QSFP+ ${k + 1}` : `LAN${k + 1}  LNK ACT`,
+      s: portMark(visual, k),
       mm: 1.1,
     })),
   ];

@@ -42,18 +42,28 @@ export const boardBox = (
     round,
   );
 
-/** A finned block on the board, from `foot` mm over it: its base (`base` mm) and its fins along the air, `h` mm over all. */
+/** A finned block on the board, from `foot` mm over it: its base (`base` mm) and its fins along the air, `h` mm over all, each `thick` mm. */
 export function fins(
   g: threeTypes.Group,
-  o: { x: number; y: number; w: number; d: number; h: number; pitch: number; foot?: number; base?: number },
+  o: {
+    x: number;
+    y: number;
+    w: number;
+    d: number;
+    h: number;
+    pitch: number;
+    foot?: number;
+    base?: number;
+    thick?: number;
+  },
   m: threeTypes.Material,
 ): void {
-  const { foot = 1, base = 3 } = o,
+  const { foot = 1, base = 3, thick = 0.6 } = o,
     n = Math.round(o.w / o.pitch),
     z0 = mm(foot);
   g.add(boardBox(at(o.x, o.y, o), [z0, z0 + mm(base)], { m }));
   for (let k = 0; k < n; k++) {
-    const x = o.x - o.w / 2 + 0.3 + (k * (o.w - 0.6)) / (n - 1);
-    g.add(boardBox(at(x, o.y, { w: 0.6, d: o.d }), [z0 + mm(base), z0 + mm(o.h)], { m }));
+    const x = o.x - o.w / 2 + thick / 2 + (k * (o.w - thick)) / (n - 1);
+    g.add(boardBox(at(x, o.y, { w: thick, d: o.d }), [z0 + mm(base), z0 + mm(o.h)], { m }));
   }
 }

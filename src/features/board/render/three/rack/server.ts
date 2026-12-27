@@ -24,6 +24,7 @@ import { COUNTS, shutPose } from './poses';
 import type * as posesTypes from './poses';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
+import type * as tiersTypes from './tiers';
 
 /** The fans at full speed (radians a second). */
 const SPIN = 38;
@@ -33,6 +34,8 @@ export interface ServerFit {
   /** Where its ears stand in the rack's frame (mm). */
   rail?: number;
   cards?: readonly (cardspotTypes.ServerCard | null)[];
+  /** Which tier of each part is in each place (`tiers.ts`). */
+  parts?: tiersTypes.ServerParts | undefined;
   /** The art of the dies: with it the cards, the sticks and the drives show their insides from near, as in the PC. */
   near?: closeupTypes.NearHost;
 }
@@ -73,7 +76,7 @@ export class Server {
     this.ears = earScrews(L);
     this.arm = cableArm(L, plan);
     this.root.add(shell, this.lidPart.root, this.ears.root, this.arm.root, brackets);
-    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near });
+    this.swap = new HotSwap(this.root, L, { d: plan.d, near: fit.near, parts: fit.parts });
     this.pose({});
     this.show(this.state);
   }
@@ -93,7 +96,7 @@ export class Server {
     return [
       ...this.swap.rotors,
       ...(this.overlay ? [this.overlay.root] : []),
-      ...(inside?.fan.map((f) => f.rotor) ?? []),
+      ...(inside?.fan.flatMap((f) => (f.counter ? [f.rotor, f.counter] : [f.rotor])) ?? []),
       ...(inside?.riser.cards.flatMap((c) => c?.spins.map((s) => s.rotor) ?? []) ?? []),
     ];
   }
@@ -143,7 +146,8 @@ export class Server {
 
   /** The inside, built now. */
   private build(): insideTypes.Inside {
-    const inside = serverInside({ chassis: this.plan, cards: this.fit.cards ?? [], near: this.fit.near }, this.L);
+    const { cards = [], near, parts } = this.fit,
+      inside = serverInside({ chassis: this.plan, cards, near, parts }, this.L);
     this.swap.cage();
     this.swap.supply(0);
     this.swap.supply(1);
@@ -229,9 +233,12 @@ export class Server {
     for (const [k, m] of this.motors.entries()) {
       const f = this.state.fans[k],
         speed = m.step(dt, this.state.power === 'on' && f?.failed === false ? f.speed * SPIN : 0),
-        rotor = this.inside?.fan[k]?.rotor;
-      if (rotor) {
-        rotor.rotation.z -= speed * dt;
+        fan = this.inside?.fan[k];
+      if (fan) {
+        fan.rotor.rotation.z -= speed * dt;
+      }
+      if (fan?.counter) {
+        fan.counter.rotation.z += speed * 0.86 * dt;
       }
     }
     for (const [k, s] of this.swap.supplies.entries()) {

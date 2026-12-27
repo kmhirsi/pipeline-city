@@ -17,6 +17,7 @@ import type * as planTypes from './plan';
 import { COUNTS } from './poses';
 import { riser } from './riser';
 import { loadPlate, processor, socketBody } from './socket';
+import type * as tiersTypes from './tiers';
 
 const each = <T>(n: number, make: (k: number) => T): T[] => Array.from({ length: n }, (_, k) => make(k));
 
@@ -34,27 +35,33 @@ export interface Inside {
 }
 
 export function serverInside(
-  o: { chassis: planTypes.Chassis; cards: readonly (ServerCard | null)[]; near?: closeupTypes.NearHost | undefined },
+  o: {
+    chassis: planTypes.Chassis;
+    cards: readonly (ServerCard | null)[];
+    near?: closeupTypes.NearHost | undefined;
+    parts?: tiersTypes.ServerParts | undefined;
+  },
   L: kitTypes.Looks,
 ): Inside {
   const { d } = o.chassis,
+    { near, parts = {} } = o,
     shell = new Group(),
     board = laid(),
     onBoard = laid(),
     loose = new Group();
   shell.name = 'server inside';
   fanWall(shell, L);
-  mainboard(board, L, d);
+  mainboard(board, L, { d, visual: parts.board });
   const cpu = each(COUNTS.cpu, (k) => {
       socketBody(board, k, L);
       return processor(k, L);
     }),
     plate = each(COUNTS.plate, (k) => loadPlate(k)),
-    sinks = each(COUNTS.heatsink, (k) => heatsink(k, L)),
-    dimm = each(COUNTS.dimm, (k) => memory(board, k, o.near)),
-    fan = each(COUNTS.fan, (k) => fanModule(k, L)),
+    sinks = each(COUNTS.heatsink, (k) => heatsink(k, L, parts.heatsink?.[k])),
+    dimm = each(COUNTS.dimm, (k) => memory(board, k, { near, visual: parts.dimm?.[k] })),
+    fan = each(COUNTS.fan, (k) => fanModule(k, L, parts.fan?.[k])),
     cover = guide(L),
-    cards = riser({ d, cards: o.cards, near: o.near }, L);
+    cards = riser({ d, cards: o.cards, near }, L);
   shell.add(board);
   onBoard.add(...[...cpu, ...plate, ...sinks, ...dimm].map((p) => p.root));
   loose.add(cover.root, cards.root, ...fan.map((p) => p.root));
