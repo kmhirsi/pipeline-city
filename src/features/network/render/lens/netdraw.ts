@@ -32,7 +32,13 @@ export interface NetDraw {
   limit: netui.LimiterId | null;
 }
 
-const LABEL: Record<netui.LimiterId, string> = { port: 'Port', router: 'Router', isp: 'Plan', disk: 'Drive' };
+const LABEL: Record<netui.LimiterId, string> = {
+  port: 'Port',
+  uplink: 'Uplink',
+  router: 'Router',
+  isp: 'Plan',
+  disk: 'Drive',
+};
 
 /** The line `id` is in this state in this snapshot. The plan's line lives while a plan and a router are there; the lead while the link is up or saturated. */
 function lineState(id: NetShape['lines'][number]['id'], s: Snapshot): LineState {

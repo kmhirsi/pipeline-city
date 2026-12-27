@@ -121,6 +121,7 @@ export function netStateLines(s: Snapshot): PickerLine[] {
   if (linkUsable(s)) {
     const lim: Record<netSpecs.Binding, string> = {
       port: 'the port',
+      uplink: "the uplink of the rack's switch",
       router: 'the router',
       isp: 'the plan',
       disk: 'the drive',

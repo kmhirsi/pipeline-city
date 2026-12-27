@@ -1,4 +1,4 @@
-// The four-segment limiter ladder: port, router, plan, drive (docs/UI.md "Network").
+// The limiter ladder: port, router, plan, drive (docs/UI.md "Network"), and the uplink of the rack's switch for a server behind one.
 
 import * as boardSpecs from '../../board/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
@@ -8,7 +8,7 @@ import { linkUsable } from './nethud';
 
 // ---------- the four-segment ladder: port | router | plan | drive ----------
 
-export type LimiterId = 'port' | 'router' | 'isp' | 'disk';
+export type LimiterId = netSpecs.Binding;
 
 interface LimiterSeg {
   id: LimiterId;
@@ -94,6 +94,16 @@ function limiterRaw(s: Snapshot): LimiterRaw[] {
   const disk = diskMbps(s);
   return [
     { id: 'port', label: 'Port', mbps: port.mbps, detail: portDetail(port) },
+    ...(n.uplinkMbps === undefined
+      ? []
+      : [
+          {
+            id: 'uplink' as const,
+            label: 'Uplink',
+            mbps: n.uplinkMbps,
+            detail: 'The switch of the rack to the router',
+          },
+        ]),
     {
       id: 'router',
       label: 'Router',
@@ -149,17 +159,20 @@ export function limiterLadder(s: Snapshot): LimiterLadder {
   };
 }
 
+type UploadLeg = Exclude<LimiterId, 'disk'>;
+
 /**
  * The piece that sets the upload speed (the leg a web job pays for): the slowest of the port, the router and the plan's
  * upload, in the sim's tie order. The drive only limits what is written, so it never binds the upload. Null with no usable link.
  */
-export function uploadLimiter(s: Snapshot): { id: 'port' | 'router' | 'isp'; text: string } | null {
+export function uploadLimiter(s: Snapshot): { id: UploadLeg; text: string } | null {
   const n = s.net;
   if (!linkUsable(s) || n.bandwidth.upMbps <= 0) {
     return null;
   }
-  const legs: { id: 'port' | 'router' | 'isp'; mbps: number }[] = [
+  const legs: { id: UploadLeg; mbps: number }[] = [
     { id: 'port', mbps: n.port.mbps },
+    ...(n.uplinkMbps === undefined ? [] : [{ id: 'uplink' as const, mbps: n.uplinkMbps }]),
     { id: 'router', mbps: n.router?.mbps ?? 0 },
     { id: 'isp', mbps: n.isp?.upMbps ?? 0 },
   ];
@@ -184,6 +197,9 @@ export function limiterAdvice(l: LimiterLadder): string | null {
     }
     case 'port': {
       return 'The port is the slowest link: a better board jack or a network card speeds it up.';
+    }
+    case 'uplink': {
+      return "The uplink of the rack's switch is the slowest link: join a second cable to it, or give it a 10 Gbit/s module.";
     }
     case 'router': {
       return 'The router is the slowest link: a faster router speeds it up.';

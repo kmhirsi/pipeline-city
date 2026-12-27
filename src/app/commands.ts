@@ -1,8 +1,11 @@
 // The UI's commands to the sim: each sends one message (`protocol.ts`, `ToSim`) for the machine in view. `store.ts` exports them.
+import type { Balancing } from '../features/network/sim/balancer';
+import type { RemoteAct } from '../features/network/sim/controller';
 import type { ClientType } from '../features/network/sim/ports';
+import type { UplinkPart } from '../features/network/sim/uplink';
+import type { GearKind, RackId } from '../worker/game/site/racks';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
 import type { AirConOrder } from '../features/site/sim/siteCommands';
-import type { RackId } from '../worker/game/site/racks';
 import type { ToSim } from '../worker/protocol';
 import { forView } from './machinesView';
 import * as simLink from './simLink';
@@ -73,6 +76,23 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
 /** The router's port table: this type of client goes to this machine. */
 export const setPort = command((client: ClientType, machine: number) => ({ type: 'setPort', client, machine }));
+/** The same for several machines: they share the clients through the load balancer. */
+export const setGroup = command((client: ClientType, machines: number[]) => ({ type: 'setGroup', client, machines }));
+export const installBalancer = command((machine: number) => ({ type: 'installBalancer', machine }));
+export const removeBalancer = command(() => ({ type: 'removeBalancer' }));
+export const setBalancing = command((how: Balancing) => ({ type: 'setBalancing', how }));
+/** The racks: buy gear and put it in a unit, move gear, sell it, and a faster uplink for a switch. */
+export const rackAdd = command((kind: GearKind, rack: RackId, unit?: number) => ({
+  type: 'rackAdd',
+  kind,
+  rack,
+  unit,
+}));
+export const rackMove = command((id: number, rack: RackId, unit: number) => ({ type: 'rackMove', id, rack, unit }));
+export const rackRemove = command((id: number) => ({ type: 'rackRemove', id }));
+export const buyUplink = command((id: number, part: UplinkPart) => ({ type: 'buyUplink', id, part }));
+/** Asks the management controller of this server to do something, in view or not. */
+export const remote = command((act: RemoteAct, machine: number) => ({ type: 'remote', act, machine }));
 /** The room's power (features/site): a breaker, the cord of one supply of a machine or of a battery supply, the air conditioner, and the power button of any machine. */
 export const setBreaker = command((circuit: CircuitId, on: boolean) => ({ type: 'setBreaker', circuit, on }));
 export const setFeed = command((machine: number, supply: number, outlet: Outlet) => ({

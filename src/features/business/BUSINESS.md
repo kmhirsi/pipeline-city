@@ -1,12 +1,13 @@
 # Business: the market, marketing and the accounts
 
-The laptop on the desk has three screens: **Marketing**, **Market** and **Accounts**. They state facts and estimates. They never name the best move. The clock keeps running while the laptop is open. Every rate is **a minute** (60 base ticks), and every time is in minutes.
+The laptop on the desk has four screens: **Marketing**, **Market**, **Accounts** and **Servers**. They state facts and estimates. They never name the best move. The clock keeps running while the laptop is open. Every rate is **a minute** (60 base ticks), and every time is in minutes.
 
 | Opens at | What                                                                                |
 | -------- | ----------------------------------------------------------------------------------- |
 | Level 4  | Accounts, and the internet plan's fee                                               |
 | Level 5  | Marketing (prices and campaigns) and Market (the town's requests, your share, news) |
 | Level 6  | The rivals on the Market screen, and their moves                                    |
+| Level 14 | Servers: the racks, their gear and each server's controller                         |
 
 The sandbox has every screen from the start. Its money stands still.
 
@@ -16,6 +17,7 @@ The sandbox has every screen from the start. Its money stands still.
 - `sim/trade.ts`: the `Trade` object. It holds the state and never reads the game. The shared `Business` of the machines (`worker/game/business.ts`) owns it. `sim/businessGame.ts`: the `Game` methods that feed it.
 - `sim/market.ts` (share, weights, reputation), `news.ts` (demand and rivals), `campaigns.ts`, `ledger.ts` (the accounts), `ability.ts` (what the PC can run), `forecast.ts` (what a campaign should bring), `businessSnap.ts`, `businessSave.ts`.
 - `ui/`: `laptopState.ts` (`openLaptop(app?)`, `closeLaptop`, `toggleLaptop`), `Laptop.tsx` (the frame), one file for each screen, `facts.ts` (every sentence with a state in it), `tiles.ts` (the figures on the home screen of the 3D laptop), `format.ts` (numbers).
+- `ui/servers/`: the Servers screen ([`docs/SERVER_RACK.md`](../../../docs/SERVER_RACK.md) "The controller"). `serversModel.ts` and `leadsModel.ts` have its words and places, `serversState.ts` what the player holds and the drag, `RackPicture.tsx` the picture.
 - The types of client and their job classes come from the router's port table (`network/sim/ports.ts`): there is one list.
 
 The laptop opens from the dock (key 6) and from a click on the 3D laptop, which flies to it first (`board/render/three/world/laptop.ts`, `sitAtLaptop`).
@@ -41,7 +43,7 @@ The business touches the rest of the game only here:
 
 The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1, and one below level 4 pays no fee: it plays as it did before the market.
 
-Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to. A type with a second machine of its own comes twice as often (`economy/sim/ownMachine.ts`): that is in `arrivalMix` and in the flow, under the market, so a campaign or a price works on top of it.
+Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to. A type comes more often for each machine that it has beside the first one: a PC once, a server by its cores (`economy/sim/ownMachine.ts`, `clientShare.ts`): that is in `arrivalMix` and in the flow, under the market, so a campaign or a price works on top of it.
 
 ## The market
 

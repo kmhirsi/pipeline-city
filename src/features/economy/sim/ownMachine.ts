@@ -1,4 +1,4 @@
-// The clients that a second machine brings (GAME.md "The second PC"): more of the types it takes, and not one more of the types that the first machine
+// The clients that more machines bring (GAME.md "The second PC"): more of the types they take, and not one more of the types that the first machine
 // keeps. (All types twice as often filled the first PC with work: its clients waited, and the reputation fell for the whole business.)
 
 import type { Game } from '@/worker/game/game';
@@ -7,10 +7,11 @@ import type { JobClassDef } from './levels';
 
 type Mix = [JobClassDef, number][];
 
-/** A type of client with a second machine of its own comes this many times as often. */
-const OWN_MACHINE_MUL = 2;
+/** Each machine that a type of client has beside the first one brings more of it: a second PC once more, a server by its cores (`clientShare.ts`). The city has no
+ * more than this many times the clients of one PC. */
+const MOST = 16;
 
-const times = (g: Game, cls: string): number => (g.biz.hasOwnMachine(cls) ? OWN_MACHINE_MUL : 1);
+const times = (g: Game, cls: string): number => Math.min(MOST, 1 + g.biz.ownShares(cls));
 
 /** The mix with more of the types that have a machine of their own (`Game.arrivalMix`). */
 export const moreOfOwn = (g: Game, mix: Mix): Mix => mix.map(([c, w]) => [c, w * times(g, c.id)]);

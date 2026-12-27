@@ -141,6 +141,12 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
   rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
+  setGroup: (g, msg) => refusable(g, 'setGroup', g.setGroup(msg.client, msg.machines)),
+  installBalancer: (g) => refusable(g, 'installBalancer', g.installBalancer()),
+  removeBalancer: (g) => refusable(g, 'removeBalancer', g.removeBalancer()),
+  setBalancing: (g, msg) => refusable(g, 'setBalancing', g.setBalancing(msg.how)),
+  buyUplink: (g, msg) => refusable(g, 'buyUplink', g.buyUplink(msg.id, msg.part)),
+  remote: (g, msg) => refusable(g, 'remote', g.remote(msg.act)),
   setBreaker: (g, msg) => refusable(g, 'setBreaker', roomCommands.setBreaker(g.biz, msg.circuit, msg.on)),
   setFeed: (g, msg) =>
     refusable(g, 'setFeed', roomCommands.setFeed(g.biz, { machine: g.id, supply: msg.supply, outlet: msg.outlet })),

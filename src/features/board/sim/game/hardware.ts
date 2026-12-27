@@ -236,6 +236,7 @@ export function installedMemory(this: Game): Uint8Array {
   return n >= this.machine.ram.length ? this.machine.ram : this.machine.ram.subarray(0, n);
 }
 
+/** The memory of the sticks that a processor reaches, less what the load balancer holds if it runs here. */
 export function installedRamBytes(this: Game): number {
-  return reachableRamBytes(this.board);
+  return Math.max(0, reachableRamBytes(this.board) - this.balancerRam());
 }

@@ -40,6 +40,15 @@ describe('opening the laptop', () => {
     laptop.toggleLaptop();
     expect(laptop.laptopApp.value).toBe('market');
   });
+
+  it('the servers have a screen from the level that sells the rack', () => {
+    showLevel(13);
+    laptop.openLaptop('servers');
+    expect(laptop.laptopApp.value).toBe('accounts');
+    showLevel(14);
+    laptop.showApp('servers');
+    expect(laptop.laptopApp.value).toBe('servers');
+  });
 });
 
 describe('the hints', () => {

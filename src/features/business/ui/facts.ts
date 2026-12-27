@@ -150,16 +150,23 @@ export function verdict(t: TypeSnap, f: Forecast): { tone: Tone; head: string; t
     : { ...said, text: `${said.text} ${fmt.rate(f.takes)} requests a minute of other work go elsewhere.` };
 }
 
-export const APP_NAMES = { marketing: 'Marketing', market: 'Market', accounts: 'Accounts' } as const;
+export const APP_NAMES = {
+  marketing: 'Marketing',
+  market: 'Market',
+  accounts: 'Accounts',
+  servers: 'Servers',
+} as const;
 
 /** The one-sentence hints that a screen shows until the player puts them away. */
 export const HINTS = {
   marketing: 'Pick a type of client, set your price for it, and pay for a campaign to bring more of its requests.',
   market: 'Your share of each type of client follows your reputation with them, your price and your campaigns.',
   accounts: 'This is what your shop earns and costs a minute, and what your last parts have earned back.',
+  servers:
+    'Each server has a small computer that is always on. This page asks it how the server is, and works its power button.',
 } as const;
 
-export const factFor = (app: keyof typeof HINTS, b: BusinessSnap): Fact => {
+export const factFor = (app: Exclude<keyof typeof HINTS, 'servers'>, b: BusinessSnap): Fact => {
   if (app === 'accounts' || !b.market) {
     return accountsFact(b.accounts);
   }

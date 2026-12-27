@@ -49,8 +49,20 @@ An invented shop that serves the same clients. It answers in public when the pla
 _Avoid_: competitor, enemy
 
 **Laptop**:
-The panel with the Marketing, Market and Accounts screens. It is also the object on the desk that opens it.
+The panel with the Marketing, Market, Accounts and Servers screens. It is also the object on the desk that opens it.
 _Avoid_: computer (alone), PC
+
+**Load balancer**:
+The program that shares one type of client between several machines. It runs on one of them.
+_Avoid_: dispatcher, proxy
+
+**Uplink**:
+The cable from the switch of a rack to the router. All the traffic of its servers goes through it.
+_Avoid_: trunk, backbone
+
+**Controller**:
+The small computer in a server that runs on standby power, reads its sensors and works its power button.
+_Avoid_: BMC, remote card
 
 ### Interface
 
