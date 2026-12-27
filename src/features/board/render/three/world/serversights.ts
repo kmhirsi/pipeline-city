@@ -1,6 +1,7 @@
 // The views of the server in view (docs/render/rack.md "The hands"): its front, its inside from over it once it is out, its processors, its cards, and its rear, for
 // which the half rack rolls out.
 import { Vector3 } from 'three';
+import { hover } from '@/app/hover';
 import { serverSight } from '@/app/interaction';
 import type * as rackhandsTypes from './rackhands';
 import { rollLeft } from './rackroll';
@@ -47,6 +48,7 @@ export function flyToSight(s: Scope, sight: Sight): boolean {
     [front, back] = YAW[where.id];
   flyBack(s, fitted(s, box, { look: { ...look, yaw: yaw === 0 ? front : back }, open: rear && where.id === 'full' }));
   at = { sight, goal: s.cam.goal };
+  hover.value = null; // (the pointer rests on nothing while the server goes by)
   s.stage.demand.ask();
   return true;
 }

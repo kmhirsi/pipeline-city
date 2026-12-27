@@ -77,8 +77,10 @@ describe('the hands on the server in view', () => {
   it('a hand reaches a drive from the front and a supply from the rear', () => {
     expect(swapsFrom(front)).toStrictEqual([true, false]);
     expect(swapsFrom(rear)).toStrictEqual([false, true]);
-    const away = ['drive-bay0', 'psu-bay0', 'cable.lan', 'dimm0'].map((slot) => hands.isAway(slot, front));
-    expect(away).toStrictEqual([false, true, true, false]);
+    const away = ['drive-bay0', 'psu-bay0', 'cable.lan', 'dimm0', 'server.power'].map((slot) =>
+      hands.isAway(slot, front),
+    );
+    expect(away).toStrictEqual([false, true, true, false, false]);
   });
 
   it('the rack rolls out for a supply, once the server is in, and home again after it', () => {

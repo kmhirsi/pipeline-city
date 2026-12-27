@@ -119,6 +119,7 @@ What the player does:
 | Hand                                              | Result                                                                                                                          |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | click the ears, the lid, the air guide, the riser | it opens, and all that is in its way before it; a second click shuts it                                                         |
+| click the body of the server from its front       | the same: it slides out and the lid comes off                                                                                   |
 | O                                                 | opens the server up to its lid, or shuts all of it                                                                              |
 | Esc                                               | takes the last step back; with all shut, the view goes back                                                                     |
 | drag a part from the shelf                        | the server opens for it and the view goes there; let go on the place, or anywhere on the server for the first free one          |
@@ -126,6 +127,7 @@ What the player does:
 | click a loose plug, or drag it to its place       | it goes in: a power cord on its supply, the network cable anywhere on the server. To pull one out: click it, then drag it off   |
 | drag a supply, or a drive                         | from the rear and from the front, with the server shut. The half rack rolls out for the rear, and its servers go in before that |
 
+A supply is taken by its fan or its handle: the plug beside them is the cord's. The front and the rear leave room over the server (`BELOW` in `sights.ts`), so the guide card does not lie on the bays.
 The front's two buttons work too: the power button starts the server or switches it off (`server.power`), the other one asks the controller for the find light (`server.light`).
 
 While the server runs, the lid and the rails move, and the drives, the fans, the supplies and the cords are free. The air guide, the riser, the processors, the memory and the cards refuse, with the reason (`STEPS.live`, `liveRefusal` in `drag/device.ts`). When the server starts, the guide and the riser go back by themselves.

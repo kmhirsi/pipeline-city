@@ -95,6 +95,6 @@ export const RACK_TASKS: readonly RackTask[] = [
     card: 'rackOn',
     done: (s) => s.powered,
     goal: () => 'Next: the power button.',
-    targets: () => ['power'],
+    targets: () => ['server.power', 'power'],
   },
 ];

@@ -108,6 +108,9 @@ export function flyToPart(s: Scope, id: string): boolean {
   if (hands && /^(?:cable|seat)\./u.test(id)) {
     return flyToSight(s, 'rear');
   }
+  if (id === 'server.power') {
+    return flyToSight(s, 'front');
+  }
   if (!hands || row === null) {
     return false;
   }

@@ -83,9 +83,11 @@ body {
   font: 0.8rem/1.35 var(--ui);
 }
 
+/* (a drag to look around that crosses the panels must not select their text) */
 #board {
   position: fixed;
   inset: 0;
+  user-select: none;
 }
 
 #hud {

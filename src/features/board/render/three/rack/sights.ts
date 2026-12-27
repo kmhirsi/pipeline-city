@@ -10,10 +10,12 @@ type Ends = readonly [number, number];
 
 const WIDE: Ends = [-SERVER.w / 2 - 24, SERVER.w / 2 + 24],
   TALL: Ends = [0, SERVER.h],
+  /** With room over it: the guide card lies at the top left of the view, the shelf at its foot. */
+  BELOW: Ends = [0, SERVER.h + 50],
   SINKS = DEPTHS.board - BOARD.d + SINK.y;
 /** Along x, y and z (mm, the server's own frame) in a server `d` deep. */
 const PART: Readonly<Record<Sight, (d: number) => readonly [Ends, Ends, Ends]>> = {
-  front: () => [WIDE, TALL, [-20, 30]],
+  front: () => [WIDE, BELOW, [-20, 30]],
   open: (d) => [WIDE, TALL, [-d, 0]],
   cpu: () => [[BOARD.x, BOARD.x + BOARD.w], TALL, [SINKS - 75, SINKS + 75]],
   // (the riser stands up out of the server)
@@ -22,7 +24,7 @@ const PART: Readonly<Record<Sight, (d: number) => readonly [Ends, Ends, Ends]>> 
     [0, SERVER.h + 90],
     [-d, -d + 170],
   ],
-  rear: (d) => [WIDE, TALL, [-d - 60, -d + 10]],
+  rear: (d) => [WIDE, BELOW, [-d - 60, -d + 10]],
 };
 
 /** The room in the world of a view: at home in its rack for its rear, all the way out for its inside, and its front where that is or goes to (`open`: out). */

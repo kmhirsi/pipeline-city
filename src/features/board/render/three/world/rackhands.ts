@@ -43,8 +43,12 @@ const RUNS: Readonly<Partial<Record<Opener, string>>> = {
 const rowOf = (slot: string): Row | null => placeOf(slot)?.row ?? null;
 
 /** The side of a server that a place is at: its front (1), its rear (-1), under its lid (0). */
-const sideOf = (slot: string): number =>
-  slot.startsWith('cable.') ? -1 : ({ caddy: 1, psu: -1 }[String(rowOf(slot))] ?? 0);
+const sideOf = (slot: string): number => {
+  if (slot === 'server.power' || slot === 'server.light') {
+    return 1;
+  }
+  return slot.startsWith('cable.') ? -1 : ({ caddy: 1, psu: -1 }[String(rowOf(slot))] ?? 0);
+};
 
 /** Where the half rack goes: it rolls with its servers in, so one that is out goes back first; the view at its rear shuts them. */
 function rollTo(its: readonly HeldServer[], rear: boolean): 0 | 1 {

@@ -46,11 +46,11 @@ const always: Reach = { when: () => true },
 /** A plug is home or off, not on its way. */
 const rests = (u: number | undefined): boolean => u === 0 || u === 1;
 const round = (c: number, half: number): readonly [number, number] => [c - half, c + half];
-/** How far the boxes stand out: the drives' in front, the handles' of the ears; the supplies' behind, a loose plug's place. */
+/** How far the boxes stand out: the drives' in front, the handles' of the ears; the supplies' behind, a cord's plug. */
 const FRONT = 16,
   HANDLE = 46,
   REAR = 34,
-  PLUG = 62;
+  PLUG = 28;
 
 /** A box on the board: the middle of the part from the board's west and rear edges, its size, its height over the board. */
 const onBoard = (x: number, y: number, [w, d, h]: readonly [number, number, number]): kitTypes.Block => ({
@@ -122,7 +122,8 @@ export class ServerGrips {
     for (const [k, [x, y, z]] of serverPorts(this.plan).inlets.entries()) {
       this.add(
         `cable.cord:psu-bay${k}`,
-        { x: round(x, 19), y: round(y, 14), z: [z - PLUG, z] },
+        // (its body lies along the supply to the west, clear of the fan, where the hand takes the supply)
+        { x: [x - 40, x + 13], y: round(y, 13), z: [z - PLUG, z] },
         {
           when: (p, cords) => rests(cords[k]) && p.psu[k] === 0,
           // (off its inlet a plug hangs beside it: `gear/rearleads.ts`)
