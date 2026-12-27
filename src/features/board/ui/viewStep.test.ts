@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atRack, heldStep, stepAt } from './viewStep';
+import { atRack, heldStep, shareInside, stepAt } from './viewStep';
 
 describe('a step that is held at a border', () => {
   it('stays until the camera is clearly over it', () => {
@@ -41,5 +41,12 @@ describe('the View ladder lights the step the camera is at', () => {
 describe('the Rack step', () => {
   it('lights while a rack fills half of the free area, and more of it than the board', () => {
     expect([atRack(0.8, 0.1), atRack(0.4, 0.1), atRack(0.6, 0.9)]).toStrictEqual([true, false, false]);
+  });
+
+  it('counts only what shows of the rack: one that lies under the picture is a strip', () => {
+    const area = { x: 0, y: 0, w: 1000, h: 500 };
+    expect(shareInside({ x: 100, y: 480, w: 700, h: 600 }, area)).toBe(0);
+    expect(shareInside({ x: 100, y: -500, w: 700, h: 800 }, area)).toBeCloseTo(0.7);
+    expect(shareInside({ x: 400, y: 30, w: 180, h: 440 }, area)).toBeCloseTo(0.88);
   });
 });

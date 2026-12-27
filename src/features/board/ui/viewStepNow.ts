@@ -3,7 +3,7 @@ import { computed } from '@preact/signals';
 import { viewInset } from '@/app/hover';
 import { cameraRev } from '@/app/interaction';
 import { anchorOf, atRoom, hasTarget } from '../render/board';
-import { atRack, stepAt } from './viewStep';
+import { atRack, shareInside, stepAt } from './viewStep';
 
 type Step = ReturnType<typeof stepAt>;
 
@@ -32,6 +32,20 @@ export const viewStep = computed<Step | null>(() => {
   return stepNow();
 });
 
+/** The share of the free area that the part of a rack in sight fills. */
+function rackShare(id: string): number {
+  const b = anchorOf(id),
+    { left, right, top, bottom } = viewInset.value;
+  return b?.visible === true
+    ? shareInside(b, {
+        x: left,
+        y: top,
+        w: globalThis.innerWidth - left - right,
+        h: globalThis.innerHeight - top - bottom,
+      })
+    : 0;
+}
+
 const RACKS = ['rack.half', 'rack.full'];
 
 /** The server racks: none stands (null), or whether the camera is at one. */
@@ -42,5 +56,5 @@ export const rackStep = computed<'here' | 'away' | null>(() => {
   if (standing.length === 0) {
     return null;
   }
-  return !atRoom() && atRack(Math.max(...standing.map((id) => shareOf(id))), shareOf('board')) ? 'here' : 'away';
+  return !atRoom() && atRack(Math.max(...standing.map((id) => rackShare(id))), shareOf('board')) ? 'here' : 'away';
 });
