@@ -18,11 +18,11 @@ export interface Plug {
 }
 
 /** The flange round a mouth: across and tall (mm). */
-export const FLANGE = { w: 28, h: 20 } as const;
+const FLANGE = { w: 28, h: 20 } as const;
 /** The radius of a power lead (mm). */
 export const LEAD_R = 3.6;
 /** How far the C14 plug's cable leaves off the outlet's face, and the angled C13 plug's off the inlet's (mm). */
-export const C14_OUT = 44;
+const C14_OUT = 44;
 const C13 = { out: 24, side: 34 } as const;
 
 /** The mouth's outline round a point, grown by `e` mm. */

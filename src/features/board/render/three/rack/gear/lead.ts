@@ -16,7 +16,7 @@ export interface LeadPose {
   switch: number;
   battery: number;
 }
-export interface LeadShape {
+interface LeadShape {
   /** Its corners (mm); its bends are rounded by `bend`. The first and the last are where the plugs let go of it. */
   way: V3[];
   plugs: [PlugAt, PlugAt];
@@ -32,7 +32,7 @@ export interface Lead {
   shape: (pose: LeadPose) => LeadShape;
 }
 
-export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 /** Where the lead leaves a plug: how far off the mouth, along its way out or (the angled plug) to its side. */
 const OUT = { c14: 44, rj45: 23, optic: 46, wall: 48.6, none: 0 } as const,

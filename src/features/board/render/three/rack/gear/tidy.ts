@@ -44,7 +44,7 @@ function sideRail(g: Group, plan: layoutTypes.GearPlan, { L, cloth }: { L: parts
 }
 
 /** The heights of the riser's bands: over each server's lanes, then evenly up to the panel. `rows`: the servers whose leads are in the bundle there. */
-export function riserBands(plan: layoutTypes.GearPlan): { y: number; rows: number }[] {
+function riserBands(plan: layoutTypes.GearPlan): { y: number; rows: number }[] {
   const panel = oneOf(plan, 'panel'),
     seats = serversOf(plan).map((s) => seatOf(s)),
     top = (panel ? seatOf(panel) : 0) - 24,

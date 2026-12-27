@@ -36,7 +36,7 @@ const RELAY = stage('relay', [-32, 0]),
 const trayWay = (tx: number): P[] => [[tx, OVER, -30], [tx, OVER, -330], [18, OVER, -330], [18, OVER, BARS[2]], BARS];
 
 /** Every line of the supply. */
-export function energyRuns(): Run[] {
+function energyRuns(): Run[] {
   const { x, y } = BATTERY_INLET;
   return [
     {

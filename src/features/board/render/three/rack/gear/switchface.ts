@@ -3,7 +3,7 @@
 import { Group } from 'three';
 import { RACK_SWITCH } from '@/features/network/sim/rackswitch';
 import type { LampSpot } from './lamps';
-import { SFP, cages, copperModule, dustPlug } from './sfp';
+import { cages, copperModule, dustPlug } from './sfp';
 import {
   EARS,
   FONT,
@@ -35,7 +35,7 @@ const COLS = COPPER_PORTS / 2,
 const STATUS = ['PWR', 'SYS', 'FAN', 'TEMP'],
   STATUS_X = -160;
 /** The face the jacks open in, over the ears' back (mm). */
-export const FACE_Z = EARS.t + 1.2;
+const FACE_Z = EARS.t + 1.2;
 /** The columns' middles (mm). */
 export const columnX = (c: number): number => X0 + c * PITCH + (c >= COLS / 2 ? GAP : 0);
 
@@ -148,5 +148,3 @@ export function switchFront(L: partsTypes.Looks, { empty = [], copper = [] }: Ca
   g.add(block({ x: [80.5, 81.1], y: [6, 37.6], z: [EARS.t, EARS.t + 0.15] }, L.satin));
   return g;
 }
-/** The depth of a cage behind the front (mm). */
-export const CAGE_DEEP = SFP.deep;

@@ -50,7 +50,7 @@ export function blankPanel(L: partsTypes.Looks): Group {
 
 /** The bar's rings: their middles across, how far they reach out of the plate, their inner height (mm). A lead that lies in them runs at `RING.z`. */
 export const RINGS = [-196, -98, 0, 98, 196] as const;
-export const RING = { deep: 58, tall: 36, r: 2.2, z: 26 } as const;
+const RING = { deep: 58, tall: 36, r: 2.2, z: 26 } as const;
 
 /** Half the gap in a ring's front (rad). */
 const GAP = 0.16;

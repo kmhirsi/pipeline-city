@@ -12,7 +12,7 @@ export const SFP = { w: 15, h: 10.2, mouth: { w: 13.8, h: 8.8 }, deep: 48 } as c
 /** How far a module stands out of the cage, and how far off the cage's face its cable leaves (mm). */
 const OUT = { optic: 12, copper: 18, fibre: 46 } as const;
 /** The radius of a duplex fibre lead and the colour of its jacket (aqua: OM3). */
-export const FIBRE = { r: 1.6, tone: 0x3b_e3_ff } as const;
+const FIBRE = { r: 1.6, tone: 0x3b_e3_ff } as const;
 
 /** The cages with their middles at `at` in a face that looks along +z (its z in mm): the steel lip, the dark mouth, the spring fingers round it. */
 export function cages(
@@ -89,7 +89,7 @@ export function opticPlug(): Plug {
   return { body: g, exit: { at: [0, 0, mm(OUT.fibre)], dir: [0, 0, 1] } };
 }
 
-/** The copper module (10GBASE-T): a longer body with an RJ45 mouth in its face. Its lead's plug goes in at `COPPER_FACE`. */
+/** The copper module (10GBASE-T): a longer body with an RJ45 mouth in its face. */
 export function copperModule(): Group {
   const g = new Group(),
     { w, h } = ADAPTER.mouth;
@@ -97,8 +97,6 @@ export function copperModule(): Group {
   g.add(block({ x: [-w / 2, w / 2], y: [-h / 2, h / 2], z: [OUT.copper, OUT.copper + 0.1] }, insulatorMat()));
   return g;
 }
-/** The copper module's face off the cage's (mm). */
-export const COPPER_FACE = OUT.copper;
 
 /** The dust plug of an empty cage. */
 export function dustPlug(): Group {

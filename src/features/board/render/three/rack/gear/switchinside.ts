@@ -24,7 +24,7 @@ import {
 import type * as partsTypes from './parts';
 
 /** The board in the switch: its west edge, its rear edge, its size, its top over the switch's floor (mm). */
-export const DECK = { x: -212, z: -206, w: 331, d: 200, top: 7 } as const;
+const DECK = { x: -212, z: -206, w: 331, d: 200, top: 7 } as const;
 const T = 1.6,
   /** The chips on the board (mm from its west and its rear edge). */
   CHIP = { x: 182, y: 84, size: 35 },
@@ -97,7 +97,7 @@ function regulators(g: Group, L: partsTypes.Looks): void {
 }
 
 /** The finned block on the switch chip, its fins along the air, its two spring pins. */
-export function chipSink(L: partsTypes.Looks): Group {
+function chipSink(L: partsTypes.Looks): Group {
   const g = new Group(),
     W = 64,
     n = 17;

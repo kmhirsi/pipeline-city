@@ -13,7 +13,7 @@ import { EarMount, LoosePart } from './hands';
 import type { BatteryState } from './state';
 
 /** The supply: its chassis, its depth (mm). It fits the half rack too. */
-export const BATTERY = { w: 438, h: 2 * UNIT - 0.8, d: 376, sheet: 1.2 } as const;
+const BATTERY = { w: 438, h: 2 * UNIT - 0.8, d: 376, sheet: 1.2 } as const;
 const SPIN = 40,
   LIT = 1.4,
   TITLES = { off: '', line: 'ON LINE', battery: 'ON BATTERY', charging: 'CHARGING' } as const;

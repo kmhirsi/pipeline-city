@@ -24,9 +24,9 @@ import {
 import type * as partsTypes from './parts';
 
 /** The switch: its chassis, its depth (mm). */
-export const SWITCH = { w: 438, h: UNIT - 0.8, d: 240, sheet: 1 } as const;
+const SWITCH = { w: 438, h: UNIT - 0.8, d: 240, sheet: 1 } as const;
 /** Its inlet in its own frame, the mouth looking to the rear (mm). */
-export const SWITCH_INLET = { x: 176, y: 22, z: -SWITCH.d - 1.6 } as const;
+const SWITCH_INLET = { x: 176, y: 22, z: -SWITCH.d - 1.6 } as const;
 /** The fans' speed (radians a second), and how long a traffic light holds a state (seconds). */
 const SPIN = 60,
   BEAT = 0.06,

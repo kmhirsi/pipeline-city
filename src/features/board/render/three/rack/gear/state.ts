@@ -3,7 +3,7 @@
 import { RACK_SWITCH } from '@/features/network/sim/rackswitch';
 
 /** A port of the switch: its link, and how busy it is (0 to 1 of its speed). */
-export interface PortState {
+interface PortState {
   up: boolean;
   busy: number;
 }

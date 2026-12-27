@@ -147,7 +147,7 @@ export function powerLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
 export const LACING = { z: -62, y: 9 } as const;
 /** Where the row `j` of the riser turns to the front, across. */
 export const turnX = (j: number): number => -212 + PITCH * j;
-export const PUNCH = { y: 20, z: -45.5 } as const;
+const PUNCH = { y: 20, z: -45.5 } as const;
 
 /** From the riser's row `j`, lane `a`, to the back of the panel's jack at `x`. */
 export function alongPanel(

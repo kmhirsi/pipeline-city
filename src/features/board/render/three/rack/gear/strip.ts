@@ -12,7 +12,7 @@ import type { StripState } from './state';
 
 export type StripName = 'a' | 'b';
 /** The colour of a strip and of the plugs in it: blue is A, red is B. */
-export const STRIP_TONE = { a: 0x2f_63_c8, b: 0xc2_3a_3a } as const;
+const STRIP_TONE = { a: 0x2f_63_c8, b: 0xc2_3a_3a } as const;
 const LIT = 1.4;
 
 /** Its fixed words: its letter, the outlets' numbers. `u` turns a place along the strip into the print's. */
