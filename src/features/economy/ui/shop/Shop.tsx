@@ -8,6 +8,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
 import { PcOffer } from './PcOffer';
+import { RackOfferCard } from './RackOffer';
 import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
 import { StatCard } from './StatCard';
@@ -218,7 +219,8 @@ function ShopDetail({
         />
       )}
       {shownKind === 'pc' && <PcOffer />}
-      {shown !== null && shown !== '' && shownKind !== 'pc' && (
+      {shownKind === 'rack' && <RackOfferCard id={shown ?? ''} />}
+      {shown !== null && shown !== '' && shownKind !== 'pc' && shownKind !== 'rack' && (
         <StatCard
           s={s}
           specId={shown}

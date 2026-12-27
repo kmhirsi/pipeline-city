@@ -58,7 +58,7 @@ export {
   SETS_AT,
   TABLE_SETS,
 } from './layout';
-export { DATA_END_MANY, placesFor } from './places';
+export { CORE_WORDS_END, DATA_END_MANY, placesFor } from './places';
 
 const assembled = assemble(kernelSource({ paged: false, pre: false, smp: false, thr: false }));
 const assembledPaged = assemble(kernelSource({ paged: true, pre: false, smp: false, thr: false }));

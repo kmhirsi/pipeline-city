@@ -6,8 +6,12 @@ export type { BoardFeatures, VrmSpec } from './caseBoardSpecs';
 export {
   BOARD_TIERS,
   CASE_TIERS,
+  DEEP_CHASSIS,
   PC_BOARDS,
   PC_CASES,
+  SERVER_BOARD,
+  SHORT_CHASSIS,
+  serverDepth,
   caseFor,
   caseMounts,
   caseTakes,

@@ -105,14 +105,24 @@ export const ktimerTopAsm = (ctx: PreemptCtx): string[] => {
   ];
 };
 
+/**
+ * On a server every core looks at a long table when its slice is over, one after the other. So the program goes on when a core is idle (nobody waits), and when another core has the big lock: the
+ * next slice is soon enough.
+ */
+const goOnAsm = ({ at }: PreemptCtx): string[] =>
+  at.many === null
+    ? []
+    : [`  lw t2, ${IDLE}(zero)`, '  bne t2, zero, kpres', `  lw t2, ${at.lock}(zero)`, '  bne t2, zero, kpres'];
+
 /** The slice of the program at t0 is over: back to it (`kpres`) unless another one waits for a core. OS 4 has long slices, and lets `kpick` find out. */
-const waitsAsm = ({ smp, thr, at }: PreemptCtx): string[] => {
+const waitsAsm = (ctx: PreemptCtx): string[] => {
+  const { smp, thr, at } = ctx;
   if (thr) {
-    return [];
+    return goOnAsm(ctx);
   }
   return smp
     ? [
-        ...(at.many === null ? [] : [`  lw t2, ${IDLE}(zero)`, '  bne t2, zero, kpres']), // (with a core idle nobody waits, and a server's table is long)
+        ...goOnAsm(ctx),
         `  li t3, ${at.kernelPcb}`,
         `  li t2, ${PCBS}`,
         'ktq:',

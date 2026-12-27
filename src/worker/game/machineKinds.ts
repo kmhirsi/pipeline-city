@@ -5,8 +5,8 @@ import type { MachineInfo, MachineKind, Result } from './types';
 /** The PC every game starts with. */
 export const FIRST_MACHINE: Readonly<MachineInfo> = { id: 1, kind: 'pc', name: 'PC 1' };
 
-/** The most machines of each kind: two PCs on the desks and two servers in one rack (the servers are not on sale yet). */
-export const MACHINE_PLACES: Readonly<Record<MachineKind, number>> = { pc: 2, server: 2 };
+/** The most machines of each kind: two PCs on the desks, and the servers that both racks hold with nothing else in them (4 and 18). */
+export const MACHINE_PLACES: Readonly<Record<MachineKind, number>> = { pc: 2, server: 22 };
 
 /** The longest name a machine can have. */
 export const MACHINE_NAME_MAX = 24;

@@ -7,6 +7,7 @@ import {
   boardFromJson,
   boardSlots,
   boardToJson,
+  cooledBy,
   deviceSpec,
   findDevices,
   fittedRadiator,
@@ -57,7 +58,7 @@ export function installRouter(
 function hangOn(board: boardSimTypes.Board, dev: boardSimTypes.InstalledDevice): boardSimTypes.InstalledDevice[] {
   const { kind } = deviceSpec(dev);
   if (kind === 'cpu') {
-    return findDevices(board, 'cpu').length === 1 ? findDevices(board, 'cooler') : [];
+    return findDevices(board, 'cooler').filter((c) => cooledBy(board, dev, c));
   }
   const rad = kind === 'radiator' ? fittedRadiator(board) : null;
   return (rad?.mounts ?? []).map((m) => mountFan(board, m)).filter((f) => f !== undefined);
@@ -83,10 +84,10 @@ export function uninstall(this: Game, deviceId: string): Result<{ invId: string 
     this.note('install', `${old.name} removed`);
     return { ok: true, invId };
   }
-  if (this.powered) {
+  const dev = this.board.devices.find((d) => d.id === deviceId);
+  if (this.powered && !this.fitsLive(dev?.spec ?? '')) {
     return { ok: false, reason: 'power the machine off first' };
   }
-  const dev = this.board.devices.find((d) => d.id === deviceId);
   if (!dev || dev.id === MONITOR_ID) {
     return { ok: false, reason: dev ? 'the monitor stays on the desk' : `no installed device "${deviceId}"` };
   }
@@ -183,7 +184,7 @@ function commitPlacement(opts: {
   if (occupant && occupant.id === game.os?.deviceId && !game.looseFit) {
     return { ok: false, reason: `the OS is installed on ${deviceSpec(occupant).name}: uninstall the OS first` };
   }
-  if (kind === 'cooler' && findDevices(board, 'cpu').length === 0) {
+  if (kind === 'cooler' && !findDevices(board, 'cpu').some((cpu) => cooledBy(board, cpu, { slot }))) {
     return { ok: false, reason: 'install the CPU first: the cooler mounts on it' };
   }
   const backup = boardToJson(board);

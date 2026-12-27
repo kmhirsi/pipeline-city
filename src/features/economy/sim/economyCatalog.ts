@@ -72,7 +72,9 @@ export const sellValue = (spec: string): number => Math.floor(Math.max(offerPric
 
 /** Why a board of this tier cannot go into the board's case. */
 export const caseTooSmall = (board: boardSim.Board, boardTier: number): string =>
-  `the ${boardSim.CASE_TIERS[board.caseTier]?.name ?? 'case'} is too small for a ${boardSim.BOARD_TIERS[boardTier]?.name ?? 'bigger'} board: buy a ${boardSim.CASE_TIERS[boardSim.caseFor(boardTier)]?.name ?? 'bigger case'} first`;
+  boardSim.isServer(board) === boardSim.isServer({ tier: boardTier })
+    ? `the ${boardSim.CASE_TIERS[board.caseTier]?.name ?? 'case'} is too small for a ${boardSim.BOARD_TIERS[boardTier]?.name ?? 'bigger'} board: buy a ${boardSim.CASE_TIERS[boardSim.caseFor(boardTier)]?.name ?? 'bigger case'} first`
+    : 'a server board fits a rack chassis only, and a PC board fits a PC case only';
 
 /**
  * Everything the shop sells, in a campaign and in the sandbox: every board tier, every case tier and every device spec, whatever is

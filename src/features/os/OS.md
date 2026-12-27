@@ -176,6 +176,8 @@ A CPU with more than one logical core (`cpuLogicalCores()` = cores x threads, up
 - **Per-core entry points.** Each core has its own interrupt vector words (`KERNEL_TVEC + 4c`, `KERNEL_PVEC + 4c`) and a block of scratch words (`PCORE + 64c`: the handlers' borrowed registers, the running PCB, the program to go on with). Core 0 sends an IPI to the others once it is up (`kmain`); a parked core wakes into `k3entry`, sets its vectors, MMU and timer and idles. A fault kills the program on whichever core it ran.
 - **Contention.** A lock spinner must not use `amoswap` in its loop (the atomics go to the shared L2 port and starve the holder). On a switch-on-miss CPU a spinner never misses, so the in-order engine hands the pipeline to another ready thread after `THREAD_TIMEOUT` (24) cycles (src/features/cpu/ENGINES.md).
 
+On a server OS 3 and OS 4 run up to 32 programs, with kernel images of their own: [`SOCKETS.md`](../cpu/SOCKETS.md) "The operating systems".
+
 ## OS 4: threaded programs (`KERNEL_IMAGE_THR`)
 
 `os4` is the multicore `os3` (above) plus programs that run on several cores at once (src/features/cpu/MULTICORE.md section 7). `kernelSource({ paged, pre, smp, thr })` with `thr` builds `KERNEL_IMAGE_THR`; `kernelImageFor(4)` returns it on any CPU. Program slots are `max(8, ...)`: 8 jobs at once, at most 8 contexts in all (`MAX_THREADS_PER_JOB`).

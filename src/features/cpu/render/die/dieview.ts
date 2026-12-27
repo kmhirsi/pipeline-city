@@ -18,6 +18,7 @@ import type { CpuPlan } from '../core/cpuplan';
 import { Player } from './diemotion';
 import type { MemoryTouch } from './dietraffic';
 import * as uncorefx from './uncore';
+import type { LinkHook } from './viewbeats';
 import { publishScrub, seekScrub } from './viewscrub';
 import { ViewStage } from './viewstage';
 import type { PipeSnap } from '../../sim/pipesnap';
@@ -38,6 +39,8 @@ export class PlanView {
   onMemory: ((e: MemoryTouch) => void) | null = null;
   /** Told when the replay takes an interrupt, with its line (`IRQ`): the board lights the path the device's signal came along. */
   onInterrupt: ((line: number) => void) | null = null;
+  /** Told when something of this core crosses the link to the other socket of a server (set by diemulti.ts). */
+  onLink: LinkHook | null = null;
   T!: Theme;
   private plan: CpuPlan | null = null;
   /** What the replay moves on: the plan, or for a core tile also the shared blocks and the wires out to them. */

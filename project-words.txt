@@ -273,7 +273,13 @@ constexpr
 contractui
 cordmats
 coreplan
+corering
+coresnap
 corestats
+serverkit
+serverplan
+socketview
+uncoreserver
 coretiles
 corvid
 cout

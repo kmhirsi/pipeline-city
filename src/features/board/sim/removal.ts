@@ -8,7 +8,8 @@
 import { boardSlots, deviceSpec, fanHost, fansOn, fittedRadiator, mountFan } from './board';
 import { machineParts } from './deskmonitor';
 import type * as B from './board';
-import { OUTSIDE } from './cableList';
+import { cooledBy } from './boardPower';
+import { bayOf, cordOf, OUTSIDE } from './cableList';
 import { cablesOf, cardLeadIds } from './cables';
 import type * as cablesTypes from './cables';
 import { COVERS, overCooler, overM2, slotNo } from './removalCover';
@@ -41,7 +42,7 @@ function coveredBy(board: B.Board, dev: B.InstalledDevice): B.InstalledDevice[] 
     out: B.InstalledDevice[] = [];
   const others = board.devices.filter((o) => o.id !== dev.id);
   if (spec.kind === 'cpu') {
-    out.push(...others.filter((o) => deviceSpec(o).kind === 'cooler'));
+    out.push(...others.filter((o) => deviceSpec(o).kind === 'cooler' && cooledBy(board, dev, o)));
   }
   if (spec.kind === 'cooler') {
     out.push(...others.filter((o) => overCooler(o.spec, o.slot, dev.spec)));
@@ -65,7 +66,7 @@ function coveredBy(board: B.Board, dev: B.InstalledDevice): B.InstalledDevice[] 
       }
     }
   }
-  if (spec.slot === 'm2') {
+  if (dev.slot.startsWith('m2')) {
     out.push(...others.filter((o) => overM2(o.spec, o.slot, dev.slot)));
   }
   return out;
@@ -98,6 +99,9 @@ function cablesOn(board: B.Board, cables: cablesTypes.Cables, dev: B.InstalledDe
   const spec = deviceSpec(dev),
     plugged = (id: string) => cables[id] === true;
   const ids: string[] = [...(KIND_CABLES[spec.kind] ?? [])];
+  if (spec.slot === 'psu-bay') {
+    ids.push(cordOf(dev.slot));
+  }
   if (spec.kind === 'gpu' || spec.kind === 'npu') {
     ids.push(...cardLeadIds(board, dev));
     if (spec.kind === 'gpu') {
@@ -131,6 +135,7 @@ export function underHoses(d: B.InstalledDevice): boolean {
 const offBoard = (d: B.InstalledDevice): boolean =>
   ['psu', 'radiator'].includes(deviceSpec(d).kind) ||
   deviceSpec(d).slot.startsWith('sata') ||
+  d.slot.startsWith('drive-bay') ||
   (deviceSpec(d).kind === 'fan' && fanHost(d.slot) === null);
 
 /** Every node that exists now with the nodes that block it. */
@@ -146,7 +151,7 @@ export function buildGraph(board: B.Board, cables: cablesTypes.Cables): Graph {
   const cableIds = new Set(cablesOf(board).map((c) => c.id as string));
   for (const id of cableIds) {
     if (cables[id] === true) {
-      add(cableNode(id), ...(OUTSIDE.has(id) ? [] : [SIDE]));
+      add(cableNode(id), ...(OUTSIDE.has(id) || bayOf(id) !== null ? [] : [SIDE]));
     }
   }
   // (the desk's monitor stays where it is: it is no part of the machine)

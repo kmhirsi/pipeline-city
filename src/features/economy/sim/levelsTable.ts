@@ -4,7 +4,7 @@ import { BOARD_TIERS, CASE_TIERS, getSpec } from '../../board/sim';
 import { getIspSpec, getRouterSpec } from '../../network/sim';
 import { getOsSpec } from '../../os/sim';
 import type { JobClassId } from './levelsClasses';
-import { SECOND_PC } from './machineOffers';
+import { RACK_OFFERS, SECOND_PC } from './machineOffers';
 
 export interface LevelDef {
   level: number;
@@ -146,7 +146,20 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 10, maths: 4, scan: 9, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 8 },
-    unlocks: ['cpu5s', 'cpu5h', 'gpu2', 'isp4', 'os4', 'board4', 'cpus1', 'heats1', 'psus1', 'fan80s'],
+    unlocks: [
+      'cpu5s',
+      'cpu5h',
+      'gpu2',
+      'isp4',
+      'os4',
+      'rack1',
+      'server1',
+      'board4',
+      'cpus1',
+      'heats1',
+      'psus1',
+      'fan80s',
+    ],
   },
   {
     level: 15,
@@ -155,7 +168,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 8, maths: 4, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
-    unlocks: ['psu4', 'cpu4w', 'psus2'],
+    unlocks: ['psu4', 'cpu4w', 'cpus2', 'psus2'],
   },
   {
     level: 16,
@@ -164,7 +177,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 7, maths: 3, scan: 7, db: 11, web: 19, secure: 11, gpu: 14, npu: 14, hpc: 14 },
-    unlocks: ['gpu3', 'npu2', 'raid2'],
+    unlocks: ['gpu3', 'npu2', 'raid2', 'cpus3', 'rack2', 'server2'],
   },
   {
     level: 17,
@@ -212,6 +225,10 @@ export interface ItemInfo {
 export function itemInfo(id: string): ItemInfo {
   if (id === SECOND_PC.id) {
     return { id, name: SECOND_PC.name, kind: 'pc', planned: false };
+  }
+  const rack = RACK_OFFERS.find((o) => o.id === id);
+  if (rack) {
+    return { id, name: rack.name, kind: 'rack', planned: false };
   }
   const board = /^board(?<tier>[0-9]+)$/u.exec(id);
   if (board) {

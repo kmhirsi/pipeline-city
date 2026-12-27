@@ -150,6 +150,9 @@ export const MANY: Places = many();
 /** The end of the server kernel's data. It may use the stack pages' frames (0xf000 up), because the programs' page tables do not map them. */
 export const DATA_END_MANY = MANY.jobFrames + FREE_FRAMES + 4 + 32;
 
+/** The end of the cores' own words and of the three rings behind them. */
+export const CORE_WORDS_END = PAGED_TABLES + MANY_CORES * PCORE_BYTES + 3 * 4 * RING;
+
 /** What a kernel image is built for: one logical core, a PC's few, or a server's many. */
 export const placesFor = (smp: boolean, wide: boolean): Places => {
   if (wide) {

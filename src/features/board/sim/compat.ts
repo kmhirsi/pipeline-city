@@ -9,7 +9,7 @@
 import { AMBIENT_C, basicFan, BOARD_TIERS, CASE_TIERS, fanShare } from './specs';
 import type * as specsTypes from './specs';
 import * as B from './board';
-import { ratedLoadW } from './boardPower';
+import { coolerOver, ratedLoadW, workingCpus } from './boardPower';
 import { requireDefined } from './requireDefined';
 import { clockPowerW, UNFANNED_SHARE } from './thermal';
 import { coolerTipIssues, psuIssues } from './compatTips';
@@ -34,14 +34,18 @@ export function vrmRatioOf(boardTier: number, spec: specsTypes.CpuSpec, r = 1): 
   return loadRatio(boardTierOf(boardTier).vrm, demand);
 }
 
-/** The CPU's current demand over its VRM's rating at a clock, every thread busy and the chip cool (what the VRM sees at the worst moment of a job). */
+/** The CPU's current demand over its VRM's rating at a clock, every thread busy and the chip cool (what the VRM sees at the worst moment of a job). Two processors share one VRM. */
 export function cpuVrmRatio(board: B.Board, cpuId: string, clock?: number): number {
   const d = board.devices.find((x) => x.id === cpuId);
   if (!d) {
     return 0;
   }
-  const spec = B.specOfDevice(d, 'cpu');
-  return vrmRatioOf(board.tier, spec, (clock ?? d.clock ?? spec.clock.base) / spec.clock.base);
+  const ratioAt = (cpu: B.InstalledDevice, at?: number): number => {
+    const spec = B.specOfDevice(cpu, 'cpu');
+    return vrmRatioOf(board.tier, spec, (at ?? cpu.clock ?? spec.clock.base) / spec.clock.base);
+  };
+  const others = workingCpus(board).filter((x) => x !== d);
+  return others.reduce((sum, x) => sum + ratioAt(x), ratioAt(d, clock));
 }
 
 /** The memory regulator's load for every stick at its clock, flat out. */
@@ -67,8 +71,7 @@ function ramVrmRatio(board: B.Board): number {
  */
 export function fullDrawW(board: B.Board): number {
   let w = ratedLoadW(board);
-  const cpu = B.findDevices(board, 'cpu').find((d) => d.burnt !== true);
-  if (cpu) {
+  for (const cpu of workingCpus(board)) {
     const s = B.specOfDevice(cpu, 'cpu'),
       r = (cpu.clock ?? s.clock.base) / s.clock.base,
       p = clockPowerW(s, r, cpuFullLoad(s));
@@ -104,7 +107,7 @@ export function safeCpuClock(board: B.Board, cpuId: string): number | null {
 /** The temperature a CPU settles at with no case fans, flat out (the cooler and the passive path only): a ceiling the case fans then improve on. */
 function cpuSteadyC(board: B.Board, cpuId: string): number | null {
   const d = board.devices.find((x) => x.id === cpuId),
-    cooler = B.findDevices(board, 'cooler').find((c) => c.burnt !== true);
+    cooler = d && coolerOver(board, d);
   if (!d || !cooler) {
     return null;
   }

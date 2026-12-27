@@ -11,6 +11,7 @@ import {
   PAGED_TABLES_BYTES,
 } from '../../cpu/sim/isa';
 import {
+  CORE_WORDS_END,
   DATA_END_MANY,
   FAULT_RUNS_END,
   FMAP,
@@ -102,14 +103,14 @@ function preemptiveRegions(wide: boolean): regionTypes.RamRegion[] {
   ];
 }
 
-/** Only a server's kernel has it: the scratch words of its many cores, in the page the paged OS has its tables in. */
+/** Only a server's kernel has it: the scratch words of its many cores and its queues, in the page the paged OS has its tables in. */
 const CORE_BLOCKS: regionTypes.RamRegion = {
   id: 'os-cores',
   kind: 'osdata',
-  name: "The cores' own words",
-  note: 'A few words for each logical core: where its interrupt handler saves the registers it borrows.',
+  name: "The cores' own words, the queues",
+  note: 'A few words for each logical core, where its interrupt handler saves the registers it borrows. After them the queue of the jobs that wait to start and the queue of the results to send.',
   lo: PAGED_TABLES,
-  hi: PAGED_TABLES + PAGED_TABLES_BYTES * 2,
+  hi: CORE_WORDS_END,
 };
 
 /** Everything the OS called `name` of this tier holds in RAM, from low to high in the legend's order. `wide`: the kernel of a server. */

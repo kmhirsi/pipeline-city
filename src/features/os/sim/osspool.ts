@@ -2,7 +2,7 @@
 // settings for them. Every export is a `Game` method (see game.ts; `os.ts` hands them on).
 
 import * as boardSim from '../../board/sim';
-import { BLOCK_BYTES, SPOOL_PORT_SHIFT, STORAGE_PORTS } from '@/core/sim/memmap';
+import { BLOCK_BYTES, SPOOL_PORT_SHIFT, storagePortNo } from '@/core/sim/memmap';
 import { must } from '../../cpu/sim/must';
 import type { Disk } from '../../storage/sim/storage';
 import * as osSim from '.';
@@ -29,7 +29,7 @@ export function spoolDriveWhy(this: Game, d: boardSim.InstalledDevice, menuOff =
     return 'a RAID module holds data volumes only';
   }
   const disk = this.diskFor(d);
-  if (disk.mount !== 'clean' || !STORAGE_PORTS.includes(d.slot)) {
+  if (disk.mount !== 'clean' || storagePortNo(d.slot) < 0) {
     return 'not formatted clean';
   }
   return null;
@@ -38,7 +38,8 @@ export function spoolDriveWhy(this: Game, d: boardSim.InstalledDevice, menuOff =
 /** The most queue slots now: the tier's default, or what the OS menu asks for (up to the job table). */
 export function spoolTarget(this: Game): number {
   const os = must(this.os, 'installed OS').spec;
-  return Math.max(1, Math.min(osSim.tableSlots(os), this.osCfg.spoolSlots ?? os.queueSlots));
+  const auto = osSim.autoQueueSlots(os, this.osProgramSlots(os));
+  return Math.max(1, Math.min(osSim.tableSlots(os), this.osCfg.spoolSlots ?? auto));
 }
 
 /**
@@ -96,7 +97,7 @@ export function layoutSpool(this: Game): number[] {
     .filter((x) => this.spoolDriveWhy(x) === null)
     .toSorted((a, b) => boardSim.deviceSpec(b).tier - boardSim.deviceSpec(a).tier)) {
     const disk = this.diskFor(d);
-    const port = STORAGE_PORTS.indexOf(d.slot);
+    const port = storagePortNo(d.slot);
     const own = alloc[d.id];
     const wanted = own === undefined ? target - map.length : Math.min(own, cap - map.length);
     const free = Math.max(0, disk.capacityBytes - disk.usedBytes - this.reserveLeft(d.id) * BLOCK_BYTES);
@@ -124,8 +125,9 @@ export function setSpoolSlots(this: Game, slots: number | null): Result<{ slots:
   if (slots !== null && (!Number.isInteger(slots) || slots < 1)) {
     return { ok: false, reason: 'at least one queue slot' };
   }
-  this.osCfg.spoolSlots =
-    slots === null || slots === this.os.spec.queueSlots ? null : Math.min(slots, osSim.tableSlots(this.os.spec));
+  const { spec } = this.os,
+    auto = osSim.autoQueueSlots(spec, this.osProgramSlots(spec));
+  this.osCfg.spoolSlots = slots === null || slots === auto ? null : Math.min(slots, osSim.tableSlots(spec));
   if (!this.powered) {
     this.refreshBootImage();
   }

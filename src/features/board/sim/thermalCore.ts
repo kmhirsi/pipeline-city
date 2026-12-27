@@ -71,6 +71,17 @@ export interface PowerReport {
   /** No working PSU, or tripped. */
   off: boolean;
   tripped: boolean;
+  /** A server's supplies, by bay. */
+  supplies?: SupplyReport[];
+}
+
+/** One supply of a server: they share the load, each by its size, and one is enough while the load is within its size. */
+export interface SupplyReport {
+  slot: string;
+  watts: number;
+  /** It works, and its cord has power. */
+  ok: boolean;
+  loadW: number;
 }
 
 /** Degrees C the case air warms for every watt a GPU or NPU card draws (docs/ACCEL.md "Case heat"): a 180 W card warms the other parts by 9. */
@@ -129,15 +140,25 @@ export interface ThermalStepOpts {
   powered?: boolean;
   /** Which fans turn; default `FANS_ON`. */
   fans?: FanPower;
+  /** The supply bays whose cord has power (a server); default all of them. */
+  fed?: ReadonlySet<string> | undefined;
+  /** The air at the front of a server, C; default the room of a PC. */
+  inletC?: number | undefined;
 }
 
 function isStepOpts(opts: Loads | ThermalStepOpts): opts is ThermalStepOpts {
   return 'loads' in opts || 'powered' in opts || 'fans' in opts;
 }
 
-export function parseStepOpts(opts: Loads | ThermalStepOpts = {}): { loads: Loads; powered: boolean; fans: FanPower } {
+interface StepInput extends Pick<ThermalStepOpts, 'fed' | 'inletC'> {
+  loads: Loads;
+  powered: boolean;
+  fans: FanPower;
+}
+
+export function parseStepOpts(opts: Loads | ThermalStepOpts = {}): StepInput {
   if (isStepOpts(opts)) {
-    return { loads: opts.loads ?? {}, powered: opts.powered !== false, fans: opts.fans ?? FANS_ON };
+    return { ...opts, loads: opts.loads ?? {}, powered: opts.powered !== false, fans: opts.fans ?? FANS_ON };
   }
   return { loads: opts, powered: true, fans: FANS_ON };
 }

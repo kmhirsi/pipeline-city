@@ -16,7 +16,7 @@ import {
   PCH_RESULT_WORDS,
 } from '@/core/sim/memmap';
 import { nextResultMany } from './kernel/many';
-import { nk, txSlot, word } from './nicasm';
+import { counted, nk, txSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** Give back the transmit slots the NIC has sent (every turn: the acknowledgements below need free slots). */
@@ -126,9 +126,7 @@ export function sendResult({ paged, many }: asm.NicDriverEnv): string[] {
     `  sw t2, ${word(NicTxSlot.STATUS)}(t1)`,
     `  li t2, ${JobState.Sending}`,
     `  sw t2, ${KSLOT.STATE}(a3)`,
-    `  lw t2, ${nk('SENT')}(zero)`,
-    '  addi t2, t2, 1',
-    `  sw t2, ${nk('SENT')}(zero)`,
+    ...counted(many, 'SENT', 't2'),
     '  addi t0, t0, 1',
     `  sw t0, ${NIC_REG.TX_TAIL}(t4)`, // the doorbell: the NIC reads the slot
     '  j nc_sp',

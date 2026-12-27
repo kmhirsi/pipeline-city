@@ -79,10 +79,26 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
   );
 }
 
+/** Where a thing goes when it is bought. */
+function placeOf(step: picker.LadderStep): string {
+  if (step.onDesk === true) {
+    return 'on your desk';
+  }
+  return step.inRoom === true ? 'in your room, and its parts into your inventory' : 'into your inventory';
+}
+
+/** The small tag at the top of a rung. */
+function tagOf(step: picker.LadderStep): string {
+  if (step.onDesk === true) {
+    return 'PC 2';
+  }
+  return step.inRoom === true ? 'Rack' : `Tier ${step.tier}`;
+}
+
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   const free = step.free === true;
   const cost = free ? 'free' : fmtMoney(step.price ?? 0);
-  const where = step.onDesk === true ? 'on your desk' : 'into your inventory';
+  const where = placeOf(step);
   return (
     <button
       type="button"
@@ -183,7 +199,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">{step.onDesk === true ? 'PC 2' : `Tier ${step.tier}`}</span>
+      <span class="rtier">{tagOf(step)}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">

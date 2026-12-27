@@ -60,6 +60,11 @@ function warningsOf(g: Game): MachineWarning[] {
   return [...out, ...partWarnings(g)];
 }
 
+function rackPlace(g: Game): Pick<MachineSummary, 'rack'> {
+  const at = g.biz.site.racks.serverAt(g.id);
+  return at ? { rack: { id: at.rack, unit: at.gear.unit } } : {};
+}
+
 export function machineSummary(this: Game): MachineSummary {
   const recent = this.recentPay.filter((p) => p.tick > this.baseTick - MINUTE);
   return {
@@ -77,5 +82,6 @@ export function machineSummary(this: Game): MachineSummary {
     lacks: this.biz.machines.length > 1 ? portNeeds.lacksOf(this) : {},
     slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
     warnings: warningsOf(this),
+    ...rackPlace(this),
   };
 }

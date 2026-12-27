@@ -2,10 +2,10 @@
 
 import { createEngine } from '../../cpu/sim/engines';
 import type * as enginesTypes from '../../cpu/sim/engines';
-import { GPU_PORTS, KERNEL_SECONDARY, NPU_PORTS, STORAGE_PORTS } from '@/core/sim/memmap';
+import { DRIVE_BAYS, GPU_PORTS, KERNEL_SECONDARY, NPU_PORTS, STORAGE_PORTS } from '@/core/sim/memmap';
 import type { Machine, MachineConfig } from '@/core/sim/machine';
 import type { Rate } from '@/core/sim/hw/clock';
-import { findDevices, specOfDevice } from './board';
+import { findDevices, isServer, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import { dramConfig } from './dramConfig';
 import { requireDefined } from './requireDefined';
@@ -26,6 +26,9 @@ function working(
   board: boardTypes.Board,
   kind: 'cpu' | 'ram' | 'display' | 'storage' | 'gpu' | 'npu' | 'tpm' | 'helper',
 ): boardTypes.InstalledDevice[] {
+  if (kind === 'cpu') {
+    return socketCpus(board);
+  }
   return findDevices(board, kind).filter((d) => d.burnt !== true);
 }
 
@@ -55,6 +58,17 @@ export function machineConfigFor(board: boardTypes.Board, seed?: number): Machin
   return cfg;
 }
 
+/** Storage ports: one clock domain per storage slot, driven by the drive installed there (0 when empty or burnt). */
+function driveRates(board: boardTypes.Board, machine: Machine, thermal?: ThermalModel): void {
+  for (const slot of isServer(board) ? DRIVE_BAYS : STORAGE_PORTS) {
+    if (!machine.clock.hasDomain(slot)) {
+      continue;
+    }
+    const d = working(board, 'storage').find((x) => x.slot === slot);
+    machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) : 0));
+  }
+}
+
 /**
  * Set the "cpu", "display" (and "ram", if the machine has such a domain) clock rates. Call after each
  * ThermalModel.step so throttled/browned-out rates take effect. Without `thermal`, requested clocks are used.
@@ -74,14 +88,10 @@ export function applyRates(board: boardTypes.Board, machine: Machine, thermal?: 
   set('cpu', 'cpu');
   set('display', 'display');
   set('ram', 'ram');
-  // Storage ports: one clock domain per storage slot, driven by the drive installed there (0 when empty or burnt).
-  for (const slot of STORAGE_PORTS) {
-    if (!machine.clock.hasDomain(slot)) {
-      continue;
-    }
-    const d = working(board, 'storage').find((x) => x.slot === slot);
-    machine.clock.setRate(slot, clockToRate(d ? clockOf(d, thermal) : 0));
+  if (isServer(board)) {
+    machine.clock.setRate('display', clockToRate(1)); // (no monitor: the management controller takes what the machine prints)
   }
+  driveRates(board, machine, thermal);
   // NPU cards: the port npuK follows the card in slot pcieK.
   for (const [k, port] of NPU_PORTS.entries()) {
     if (!machine.clock.hasDomain(port)) {

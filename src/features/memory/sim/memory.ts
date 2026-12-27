@@ -1,9 +1,8 @@
 // Game feature: what the memory is doing. The RAM map and its regions, page tables, the pages a job claims, bit flips,
 // memory faults and the health panel's checks. Every export is a `Game` method (see game.ts).
 
-import { Counter } from '../../cpu/sim/engines';
+import { isPipeline } from './cores';
 import type * as enginesTypes from '../../cpu/sim/engines';
-import { must } from '../../cpu/sim/must';
 import type { Engine } from '@/core/sim/engine';
 import { JobState, KSLOT_BYTES, PAGED_HEAP, PAGED_TABLES } from '@/core/sim/memmap';
 import { jobTableFor, FMAP, FRAME_END, FRAME_OWNER, KBUMP, PCB, PCBS, placesFor } from '../../os/sim';
@@ -15,12 +14,9 @@ import { protectedPage, ramRegionsOf } from './ramregions';
 import type * as ramregionsTypes from './ramregions';
 import { bigBlockPages, walkTable } from './vmmap';
 
+export { coresSnap } from './cores';
 export { checkFaults, memoryFlips } from './faults';
 export { health } from './health';
-
-/** A CPU's engine: it has a pipeline view and stored state (the reference engine has neither). */
-const isPipeline = (e: Engine | null | undefined): e is enginesTypes.PipelineEngine =>
-  e !== null && e !== undefined && 'view' in e && e.view !== undefined;
 
 /** The programs the kernel of this machine has contexts for. */
 const contextsOf = (g: Game): number => placesFor(true, g.osWide(g.os?.spec.tier ?? 0)).contexts;
@@ -181,47 +177,6 @@ export function runningOn(this: Game, cores: number): { job: number; thread: num
     }
   }
   return out;
-}
-
-/** One hardware core's cumulative counters for the die's tiles (zeros without a view). */
-function coreStatsOf(e: Engine): pipesnapTypes.CoreStats {
-  if (!isPipeline(e)) {
-    return { cycles: 0, retired: 0, stalls: 0, l2Wait: 0, coherence: 0 };
-  }
-  const { counters } = e.view;
-  const count = (i: number): number => counters[i] ?? 0;
-  const stalls =
-    count(Counter.StallLoad) +
-    count(Counter.StallData) +
-    count(Counter.StallFlush) +
-    count(Counter.StallStruct) +
-    count(Counter.StallCache) +
-    count(Counter.StallL2Port) +
-    count(Counter.StallSwitch);
-  return {
-    cycles: count(Counter.Cycles),
-    retired: count(Counter.Retired),
-    stalls,
-    l2Wait: count(Counter.StallL2Port),
-    coherence: count(Counter.CoherenceMisses),
-  };
-}
-
-/** Every logical core for the die's tiles (null with one core): the hardware core's pipeline, whether the core sleeps, and the job thread on it. Every tile carries its trace and stored state, so the die runs each core live. */
-export function coresSnap(this: Game): pipesnapTypes.CoresSnap | null {
-  const { cores } = this.machine;
-  if (cores.length < 2) {
-    return null;
-  }
-  const { engines, hw } = this.hardwareOf();
-  const sel = Math.min(this.viewCore, cores.length - 1);
-  const run = this.runningOn(cores.length);
-  const live: pipesnapTypes.CoreLive[] = cores.map((c, k) => {
-    const { job, thread } = must(run[k], 'running context');
-    return { core: k, hw: must(hw[k], 'hardware core'), parked: c.intc.parked, job, thread };
-  });
-  const tiles = engines.map((e) => (isPipeline(e) ? this.pipeSnap(e) : { width: 1, stages: [] }));
-  return { selected: sel, live, tiles, stats: engines.map((e) => coreStatsOf(e)) };
 }
 
 /** The pages the running program has written to outside the OS and its own image: it claims memory by using it (docs/OS.md "Memory"). */

@@ -1,6 +1,5 @@
 // Test helpers: a machine with server processors, and jobs put straight into the job table of its OS.
 import { BLOCK_BYTES, IRQ, JobState, KSLOT, KSLOT_BYTES, PCH_RESULT_WORDS } from '@/core/sim/memmap';
-import { basicFan, fanSlots, getSpec } from '@/features/board/sim';
 import {
   FMAP,
   FRAME_END,
@@ -25,43 +24,36 @@ export interface ServerParts {
   seed?: number;
 }
 
-/** A clock at which a PC's cooler and regulator keep up with the largest server processor. */
-const COOL_CLOCK = 1.5;
+/** The deep chassis (its case tier). */
+const DEEP = 5;
 
-/** Buy and fit a part. */
-function fit(g: Game, id: string, slot?: string): void {
-  const b = g.purchase(id),
-    r = b.ok ? g.install(b.invId, slot) : b;
+/** Put a part on the shelf and into the machine. */
+function fit(g: Game, spec: string, slot?: string): void {
+  const id = `inv${g.nextInvId++}`;
+  g.inventory.push({ id, spec });
+  const r = g.install(id, slot);
   if (!r.ok) {
-    throw new Error(`fit ${id}: ${r.reason}`);
+    throw new Error(`fit ${spec}: ${r.reason}`);
   }
 }
 
-/**
- * The largest PC board with server processors in it, powered off. The parts are put on the board by hand: the socket and the memory slots are the server board's, and
- * the processors run at a low clock, because this board cannot feed them more.
- */
+/** A server alone in its business, with all its cables and powered off. */
 export function serverRig({ cpu, sockets, sticks = [2, 2], os = 'os4', seed = 7 }: ServerParts): Game {
-  const g = new Game({ seed, preassembled: true, economy: { ...econ([]), levelGating: false, caseGating: false } });
-  g.money = 10_000_000;
-  g.powerButton();
-  for (const id of ['board1', 'board2', 'board3', 'psu3', 'cooler2', 'rad1']) {
-    fit(g, id);
-  }
-  g.board.devices = g.board.devices.filter((d) => !['cpu', 'ram'].includes(getSpec(d.spec)?.kind ?? ''));
+  const g = new Game({ seed, economy: { ...econ([]), levelGating: false } }, undefined, {
+    id: 1,
+    kind: 'server',
+    name: 'Server 1',
+    chassis: DEEP,
+  });
   for (let s = 0; s < sockets; s++) {
-    g.board.devices.push({ id: `cpu-s${s}`, spec: cpu, slot: `socket-s${s}` });
+    fit(g, cpu, `socket-s${s}`);
+    fit(g, 'heats1', `heatsink-s${s}`);
     for (let k = 0; k < (sticks[s] ?? 0); k++) {
-      g.board.devices.push({ id: `ram-s${s}${k}`, spec: 'ram5', slot: `dimm${4 * s + k}` });
+      fit(g, 'ram5', `dimm${4 * s + k}`);
     }
   }
-  for (const d of g.board.devices.filter((x) => x.slot.startsWith('socket-s'))) {
-    d.clock = COOL_CLOCK;
-  }
-  fit(g, 'nvme2');
-  fit(g, os);
-  for (const s of fanSlots(g.board).filter((x) => !g.board.devices.some((d) => d.slot === x.id))) {
-    fit(g, basicFan(s.size === 140 ? 140 : 120).id, s.id);
+  for (const spec of ['psus2', 'psus2', ...Array.from({ length: 5 }, () => 'fan80s'), 'nvme2', os]) {
+    fit(g, spec);
   }
   for (const c of g.missingCables()) {
     g.connectCable(c);

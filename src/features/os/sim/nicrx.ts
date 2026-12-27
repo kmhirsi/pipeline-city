@@ -15,7 +15,7 @@ import {
   PchPhase,
 } from '@/core/sim/memmap';
 import { flowOpen, freeSlotMany, queuePut } from './kernel/many';
-import { hdr, nk, rxSlot, word } from './nicasm';
+import { counted, hdr, nk, rxSlot, word } from './nicasm';
 import type * as asm from './nicasm';
 
 /** The link: when it has just gone down, the receives in progress are lost and the ring is stale. */
@@ -160,9 +160,7 @@ export function writeSegment({ paged, seqAt, many }: asm.NicDriverEnv): string[]
     `  lw t0, ${KSLOT.RESULT}(a3)`,
     '  addi t0, t0, 1',
     `  sw t0, ${KSLOT.RESULT}(a3)`,
-    `  lw t1, ${nk('GOT')}(zero)`,
-    '  addi t1, t1, 1',
-    `  sw t1, ${nk('GOT')}(zero)`,
+    ...counted(many, 'GOT', 't1'),
     '  mv a1, t0', // the acknowledgement says which segment the job wants next
     `  lw t1, ${word(NicRx.COUNT)}(a2)`,
     '  bne t0, t1, nc_ack', // more to come: the slot stays Receiving

@@ -132,6 +132,9 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
   promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
   stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
+  rackAdd: (g, msg) => refusable(g, 'rackAdd', g.rackAdd(msg.kind, { rack: msg.rack, unit: msg.unit })),
+  rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
+  rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
   setPort: (g, msg) => refusable(g, 'setPort', g.setPort(msg.client)),
   powerCycle: (g) => {
     g.powerCycle();

@@ -1,9 +1,11 @@
 // Power-draw helpers for one thermal tick.
-import { deviceSpec, fanHost } from './board';
+import { deviceSpec, fanHost, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import { AMBIENT_C } from './specs';
 import type * as specsTypes from './specs';
 import type * as airflowTypes from './airflow';
+import type { Supply } from './boardPower';
+import type { ServerAir } from './serverAir';
 import { currentDemand, efficiency, lossW, loadRatio, ramDemand } from './vrm';
 import { THROTTLE_MIN, TRIP_RATIO, clockPowerW, isCard } from './thermalCore';
 import type * as thermalCoreTypes from './thermalCore';
@@ -104,6 +106,43 @@ function clockTrim(kind: specsTypes.DeviceKind, vrmThrottle: number, ramThrottle
   return 1;
 }
 
+/** What a part draws by a rule of its own, W; undefined: by the rule of its kind. */
+type OwnDraw = (d: boardTypes.InstalledDevice) => number | undefined;
+
+/** A server's air drives its fans, and each supply that works takes a little for itself. */
+export const serverDraw =
+  (air: ServerAir, supplies: readonly Supply[]): OwnDraw =>
+  (d) => {
+    const spec = deviceSpec(d);
+    if (spec.kind === 'fan') {
+      return air.fanW(spec);
+    }
+    return spec.kind === 'psu' ? (supplies.find((s) => s.dev === d)?.spec.idleW ?? 0) : undefined;
+  };
+
+/** What a pump or a fan draws: it follows the CPU load. */
+const followW = (spec: specsTypes.DeviceSpec, load: number): number => spec.idleW + (spec.loadW - spec.idleW) * load;
+
+/** Does a fan turn: on its mount, or on the part that carries it? */
+function fanTurns(
+  board: boardTypes.Board,
+  fans: thermalCoreTypes.FanPower,
+): (d: boardTypes.InstalledDevice) => boolean {
+  const hostOn: Partial<Record<specsTypes.DeviceKind, boolean>> = {
+    cooler: fans.cpu,
+    'vrm-sink': fans.vrm,
+    'ram-sink': fans.ram,
+  };
+  return (d) => {
+    const host = fanHost(d.slot);
+    if (host === null) {
+      return fans.mounts ? fans.mounts.includes(d.slot) : true;
+    }
+    const h = board.devices.find((x) => x.slot === host);
+    return h !== undefined && hostOn[deviceSpec(h).kind] === true;
+  };
+}
+
 export function makePowerOf(input: {
   board: boardTypes.Board;
   live: boolean;
@@ -113,27 +152,20 @@ export function makePowerOf(input: {
   therm: Map<string, number>;
   vrmThrottle: number;
   ramThrottle: number;
+  own?: OwnDraw | null;
 }): PowerOf {
-  const hostOn: Partial<Record<specsTypes.DeviceKind, boolean>> = {
-    cooler: input.fans.cpu,
-    'vrm-sink': input.fans.vrm,
-    'ram-sink': input.fans.ram,
-  };
-  const turns = (d: boardTypes.InstalledDevice): boolean => {
-    const host = fanHost(d.slot);
-    if (host === null) {
-      return input.fans.mounts ? input.fans.mounts.includes(d.slot) : true;
-    }
-    const h = input.board.devices.find((x) => x.slot === host);
-    return h !== undefined && hostOn[deviceSpec(h).kind] === true;
-  };
+  const turns = fanTurns(input.board, input.fans);
   return (d, psuFactor) => {
     const spec = deviceSpec(d);
     if (!input.live || d.burnt === true) {
       return { w: 0, clk: 0 };
     }
     if (spec.kind === 'nic' || spec.kind === 'tpm' || spec.kind === 'helper') {
-      return { w: spec.idleW + (spec.loadW - spec.idleW) * input.load(d), clk: 0 };
+      return { w: followW(spec, input.load(d)), clk: 0 };
+    }
+    const own = input.own?.(d);
+    if (own !== undefined) {
+      return { w: own, clk: 0 };
     }
     if (!spec.clock) {
       // A pump or a fan follows the CPU load (a fan only while it turns); the PSU draws nothing of its own in this model.
@@ -142,7 +174,7 @@ export function makePowerOf(input: {
         spec.kind === 'vrm-sink' ||
         spec.kind === 'ram-sink' ||
         (spec.kind === 'fan' && turns(d));
-      return { w: follows ? spec.idleW + (spec.loadW - spec.idleW) * input.cpuLoad : 0, clk: 0 };
+      return { w: follows ? followW(spec, input.cpuLoad) : 0, clk: 0 };
     }
     const lastTherm = input.therm.get(d.id);
     if (lastTherm === undefined) {
@@ -154,28 +186,28 @@ export function makePowerOf(input: {
   };
 }
 
-/** The regulator that feeds the processors: a PC's one, or both of a server (the same model with the same load). */
+/** The processors' regulator: with two of them (a server) their currents add up. */
 export function vrmAtOf(input: {
-  cpuDevs: readonly boardTypes.InstalledDevice[];
+  cpus: readonly boardTypes.InstalledDevice[];
   live: boolean;
   vspec: thermalCoreTypes.VrmSpecOf;
   powerOf: PowerOf;
 }): (psuFactor: number) => VrmNow {
-  const { cpuDevs, live, vspec, powerOf } = input,
-    [cpuDev] = cpuDevs;
+  const { cpus, live, vspec, powerOf } = input;
   return (psuFactor) => {
-    if (!cpuDev || !live) {
+    if (cpus.length === 0 || !live) {
       return { ratio: 0, eff: vspec.peakEfficiency, loss: 0 };
     }
-    const cs = deviceSpec(cpuDev);
-    if (cs.clock === undefined) {
-      return { ratio: 0, eff: vspec.peakEfficiency, loss: 0 };
+    let w = 0,
+      amps = 0;
+    for (const cpu of cpus) {
+      const p = powerOf(cpu, psuFactor);
+      w += p.w;
+      amps += currentDemand(p.w, p.clk / specOfDevice(cpu, 'cpu').clock.base);
     }
-    const { w, clk } = powerOf(cpuDev, psuFactor),
-      watts = w * cpuDevs.length;
-    const ratio = loadRatio(vspec, currentDemand(watts, clk / cs.clock.base));
+    const ratio = loadRatio(vspec, amps);
     const eff = efficiency(vspec, ratio);
-    return { ratio, eff, loss: lossW(watts, eff) };
+    return { ratio, eff, loss: lossW(w, eff) };
   };
 }
 
