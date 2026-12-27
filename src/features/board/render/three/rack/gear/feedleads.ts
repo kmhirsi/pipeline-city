@@ -170,6 +170,51 @@ function ownLead(b: layoutTypes.WallPoint, y: number): leadTypes.Lead {
   return { name: 'strip b', r, tone: TONES.cord, bend: bendOf({ r }), moves: null, shape: () => ({ way, plugs }) };
 }
 
+/** Without a battery supply strip A is on circuit A itself: from its cord to the floor behind the rack, and along it to the wall. */
+function plainLead(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
+  const wall = wallPlug(plan.ways.a),
+    flat = oneOf(plan, 'strip'),
+    up = uprightAt(plan),
+    r = POWER_R + 0.6;
+  let way: bendsTypes.Corner[] = [];
+  if (flat) {
+    // (out to the side of the post, and down beside it)
+    const y = seatOf(flat) + FLAT_CORD.y,
+      x = -262,
+      z = 48;
+    way = [
+      [-FLAT_CORD.x, y, FLAT.z - 9],
+      [-FLAT_CORD.x - 6, y, z],
+      [x, y - 14, z],
+      [x, FLOOR + 1, z],
+    ];
+  } else if (up) {
+    const { a: x } = UPRIGHT.x,
+      z = UPRIGHT.z + UPRIGHT.d / 2;
+    way = [
+      [x, up.y, z],
+      [x, FLOOR + 1, z],
+      [x + 20, FLOOR + 1, -110],
+    ];
+  }
+  const [from] = way;
+  if (!from) {
+    return [];
+  }
+  const plugs: [leadTypes.PlugAt, leadTypes.PlugAt] = [plug('none', [from[0], from[1], from[2]]), wall],
+    whole = [...way, ...toWall(wall), exitOf(wall)];
+  return [
+    {
+      name: 'strip a',
+      r,
+      tone: TONES.cord,
+      bend: bendOf({ r }),
+      moves: null,
+      shape: () => ({ way: whole, plugs }),
+    },
+  ];
+}
+
 /** The power leads that are no server's: the battery supply's from the wall and to the strip, the switch's, strip B's to its own circuit. */
 export function feedLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
   const battery = oneOf(plan, 'battery'),
@@ -177,7 +222,7 @@ export function feedLeads(plan: layoutTypes.GearPlan): leadTypes.Lead[] {
     up = uprightAt(plan),
     rear = plan.rack.rail - BATTERY_D;
   return [
-    ...(battery ? [batteryIn(plan, seatOf(battery), rear), ...stripA(plan, seatOf(battery), rear)] : []),
+    ...(battery ? [batteryIn(plan, seatOf(battery), rear), ...stripA(plan, seatOf(battery), rear)] : plainLead(plan)),
     ...(sw ? switchLead(plan, seatOf(sw)) : []),
     ...(up && plan.ways.b ? [ownLead(plan.ways.b, up.y)] : []),
   ];

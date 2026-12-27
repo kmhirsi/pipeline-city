@@ -1,7 +1,5 @@
 // The focus goes to the other PC (pcs.ts), in one frame: the machine in focus stands still from now on, as its last snapshot has it, and the other one
 // comes alive and follows the new snapshot, with no part's motion. Nothing is built: each PC keeps its machine.
-import { inView } from '@/app/machinesView';
-import { snapshot } from '@/app/store';
 import { LOD_PACE } from '@/core/render/three/partlod';
 import { setLayoutTier } from '../../layout/layout';
 import { cheap } from './build';
@@ -10,6 +8,7 @@ import { park } from './pcpark';
 import { spotOf } from './pcs';
 import type * as pcsTypes from './pcs';
 import { DESK_PC } from './places';
+import { serverInView, shownPc } from './serverview';
 import type { Core } from './world';
 
 /** The machine's stand-ins from afar are made a little a frame: all in one frame held it for 140 ms. */
@@ -88,8 +87,10 @@ function home(c: Core): void {
  */
 export function followFocus(c: Core): boolean {
   const { held } = c,
-    s = snapshot.peek(),
-    id = inView.peek();
+    { id, s } = shownPc(held);
+  if (!serverInView()) {
+    held.aside = null;
+  }
   if (!s) {
     home(c);
     held.snap = null;

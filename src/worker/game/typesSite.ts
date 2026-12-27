@@ -9,8 +9,9 @@ export interface SnapGear {
   /** The lowest unit it takes (1 is at the foot), and how many. */
   unit: number;
   units: number;
-  /** A server: its machine. */
+  /** A server: its machine, and how deep its chassis is, mm. */
   machine?: number;
+  depth?: number;
 }
 
 interface SnapRack {

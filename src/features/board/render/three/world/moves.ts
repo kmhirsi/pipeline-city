@@ -5,10 +5,10 @@ import { settled } from '@/core/render/three/camera';
 import { depthTo, lookBy, lookingAt, roundTo, stepBy } from '@/core/render/three/freelook';
 import type { PadHost } from '@/core/render/three/pad';
 import { TURN, turnOf } from '@/core/render/three/gesture';
-import { eyeRoom } from '@/features/room/render/three/roomplan';
 import { freeRect } from './anchors';
 import { byHand } from './flights';
 import { surfaceAt } from './pointer';
+import { handRoom } from './rackview';
 import type { Scope } from './world';
 import type { Pt } from './types';
 
@@ -36,7 +36,7 @@ export function beginMove(s: Scope, kind: PadKind, at: Pt): void {
 export function panMove(s: Scope, dx: number, dy: number): void {
   const { cam, grip, stage } = s,
     k = (grip.depth * 2 * Math.tan((cam.goal.fov * Math.PI) / 360)) / stage.H;
-  cam.goal = stepBy(cam.goal, { right: -dx * k, up: dy * k }, eyeRoom());
+  cam.goal = stepBy(cam.goal, { right: -dx * k, up: dy * k }, handRoom(s));
 }
 
 /** A turn by a drag of (dx, dy) px: a walk round what it holds, or a look round. */
@@ -44,7 +44,7 @@ export function turnMove(s: Scope, dx: number, dy: number): void {
   const { cam, grip } = s,
     { yaw, pitch } = turnOf(dx, dy, s.stage.H);
   if (grip.round) {
-    cam.goal = roundTo(grip.round.base, grip.round.about, { to: lookBy(cam.goal, { yaw, pitch }), room: eyeRoom() });
+    cam.goal = roundTo(grip.round.base, grip.round.about, { to: lookBy(cam.goal, { yaw, pitch }), room: handRoom(s) });
     return;
   }
   const k = (LOOK * cam.goal.fov * Math.PI) / 180 / TURN;
@@ -55,7 +55,7 @@ export function turnMove(s: Scope, dx: number, dy: number): void {
 export function twistMove(s: Scope, rad: number): void {
   const { cam, grip } = s,
     about = grip.pinch?.p ?? cam.goal;
-  cam.goal = roundTo(cam.goal, about, { to: lookBy(cam.goal, { yaw: rad, pitch: 0 }), room: eyeRoom() });
+  cam.goal = roundTo(cam.goal, about, { to: lookBy(cam.goal, { yaw: rad, pitch: 0 }), room: handRoom(s) });
 }
 
 /** The gesture is over. */

@@ -2,10 +2,12 @@
 // down and up, as in a game; the letters are the overlays' keys else (`keys.ts`). Shift runs. The room's walls stop the eye, the furniture does not.
 import { eyeOf } from '@/core/render/three/camera';
 import { moveBy } from '@/core/render/three/freelook';
-import { CASE_FRONT, eyeRoom } from '@/features/room/render/three/roomplan';
+import { CASE_FRONT } from '@/features/room/render/three/roomplan';
 import { nearest } from './beside';
 import { byHand } from './flights';
 import { seenFrom } from './machineview';
+import { rackHeightSeen } from './rackids';
+import { handRoom } from './rackview';
 import type { Box, OrbitView } from './types';
 import type { Scope, Walk } from './world';
 
@@ -76,12 +78,14 @@ export function walkStep(s: Scope, dt: number): void {
     byHand(s, 'walk');
   }
   const v = cam.goal,
-    k =
-      (nearest(s.held, (spot, box) => paceOf(seenFrom(v, spot), box)) * (run ? RUN : 1) * Math.min(STEP_MOST, dt)) /
-      goes,
+    pace = Math.min(
+      nearest(s.held, (spot, box) => paceOf(seenFrom(v, spot), box)),
+      Math.max(PACE_LEAST, rackHeightSeen(s.held, v) * CLOSE),
+    ),
+    k = (pace * (run ? RUN : 1) * Math.min(STEP_MOST, dt)) / goes,
     sy = Math.sin(v.yaw),
     cy = Math.cos(v.yaw);
-  cam.goal = moveBy(v, { x: (cy * side - sy * ahead) * k, y: up * k, z: (-sy * side - cy * ahead) * k }, eyeRoom());
+  cam.goal = moveBy(v, { x: (cy * side - sy * ahead) * k, y: up * k, z: (-sy * side - cy * ahead) * k }, handRoom(s));
   // (a turn begun round a part goes on as a look round: the eye has left the place it walked round from)
   grip.round = null;
 }

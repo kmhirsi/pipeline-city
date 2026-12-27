@@ -8,10 +8,11 @@ import { current, roomAt } from './build';
 import { followMachine, keepMachine, partsMove, stepParts } from './follow';
 import { firstPicture, gameReady, gameWaits } from './gamewait';
 import { freeReplaced, madeFor } from './oldroom';
-import { followBeside } from './pcask';
+import { followBeside, pcAway } from './pcask';
 import { followFocus, pcAsks } from './pcswap';
 import { roomFor, tell } from './roomswap';
 import type * as roomswapTypes from './roomswap';
+import { facesRack } from './rackids';
 import { shellArrives, shellAsks, shellLeaves, shellPlays, shellShut } from './shellmove';
 import type { Core } from './world';
 
@@ -34,7 +35,7 @@ function syncCheaps({ held }: Core, room: ReturnType<typeof roomFor>): void {
  */
 export function rebuild(c: Core, roomOnly = false, made: Made | null = null): void {
   const { held } = c;
-  if (gameWaits(c, current(c)) || !followFocus(c)) {
+  if (pcAway(c) || gameWaits(c, current(c)) || !followFocus(c)) {
     return; // (the PC in focus does not stand yet: the room lives on as it is)
   }
   const s = current(c),
@@ -80,8 +81,8 @@ export function movesStep(c: Core, dt: number): boolean {
   if (stepParts(c, dt) || shellAsks(c) || pcAsks(c)) {
     rebuild(c);
   }
-  // (a case lifts with its side panel shut)
-  c.held.machine?.holdShut(shellShut(c));
+  // (a case lifts with its side panel shut; open, the panel would stand before the full rack)
+  c.held.machine?.holdShut(shellShut(c) || facesRack(c));
   // (the PC's tag says that a new board or case is made ready and moves in)
   fitting.value = c.held.build !== null || shellPlays(c);
   return partsMove(c);

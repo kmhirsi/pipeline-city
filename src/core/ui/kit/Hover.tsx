@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the tooltip names every kind of thing, each kind in its own module */
 import type { VNode } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { hover, selected } from '@/app/hover';
@@ -8,6 +9,7 @@ import { snapshot } from '@/app/store';
 import type { Snapshot } from '@/worker/protocol';
 import { describeId } from '../logic';
 import { describeOther } from '../logicMachine';
+import { describeRack } from '../logicRack';
 
 /** The first sentence only: a tooltip is a label, the card holds the rest. */
 const firstSentence = (t: string) => {
@@ -33,7 +35,8 @@ export function TooltipBubble({
   extra?: string;
 }): VNode | null {
   const ref = useRef<HTMLDivElement>(null);
-  const d = describeOther(id, machinesView.value.machines) ?? describeId(id, s);
+  const { machines } = machinesView.value;
+  const d = describeOther(id, machines) ?? describeRack(id, s?.site, machines) ?? describeId(id, s);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) {

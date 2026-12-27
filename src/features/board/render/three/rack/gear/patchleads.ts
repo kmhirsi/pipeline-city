@@ -5,7 +5,7 @@ import { bendOf, plus } from './bends';
 import type * as bendsTypes from './bends';
 import { DOWN, FRONT, UP, exitOf } from './lead';
 import type * as leadTypes from './lead';
-import { oneOf, seatOf, serversOf } from './layout';
+import { oneOf, seatOf, wiredOf } from './layout';
 import type * as layoutTypes from './layout';
 import { jackOf } from './rearleads';
 import { DATA_R, TONES } from './rearlanes';
@@ -86,7 +86,7 @@ export function patchLeads(plan: layoutTypes.GearPlan, panel: PanelAt): leadType
   }
   const foot = seatOf(sw),
     place: PatchAt = { foot, rail: plan.rack.rail, panel, bar: panel.foot - foot > 1.5 * UNIT, ring: null },
-    list: Patch[] = serversOf(plan).flatMap((_, j) =>
+    list: Patch[] = wiredOf(plan).flatMap((_, j) =>
       [2, 1, 0].map((a) => ({
         jack: panel.first + jackOf(j, a),
         port: jackOf(j, a),

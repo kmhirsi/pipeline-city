@@ -3679,6 +3679,14 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 
 /* The five overlay switches beside the dock: their key caps go first, then their words (the tooltip has both). */
 @media (width <= 110em), (aspect-ratio <= 2/1) {
+  .view-steps.five .k-kbd {
+    display: none;
+  }
+
+  .view-steps.five .view-step {
+    padding: 0 1.05rem 0 1.15rem;
+  }
+
   .lensbtn .k-kbd {
     display: none;
   }
