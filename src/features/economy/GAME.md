@@ -45,7 +45,7 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 ### Levels: patience, pay, demand and the job mix (built; design in [`PROGRESSION.md`](PROGRESSION.md))
 
-The player has a **level** (1 to 18) derived from the **client base** score: every delivered job adds `clamp(reputation, 0.5, 2)` (`Game.clientBase`, `snapshot.level`); expired, dropped, declined and aborted jobs add nothing; the level never goes down. The whole table (names, thresholds, per-level multipliers, unlocks, arrival mix, job classes with their needs) is data in `src/features/economy/sim/levels.ts`; the code only reads it.
+The player has a **level** (1 to 18) derived from the **client base** score: every delivered job adds `clamp(reputation, 0.5, 2)`, a calculation for many cores (`hpc`) three times that (`Game.clientBase`, `snapshot.level`); expired, dropped, declined and aborted jobs add nothing; the level never goes down. The whole table (names, thresholds, per-level multipliers, unlocks, arrival mix, job classes with their needs) is data in `src/features/economy/sim/levels.ts`; the code only reads it.
 
 - **Patience** is the level's `patienceMul` (4 at levels 1 and 2, 3 at level 3, down to 0.9 at level 10, then the same). It scales exactly what the old tick schedule scaled: the reputation target, the key deadline (fixed when the key arrives) and the give-up turnaround. `Snapshot.patience = {mul, targetTurnaround, deadlineTicks, sinceFirstBoot}` (`sinceFirstBoot` is informational now). The first-boot tick still marks when clients start arriving.
 - **Payout** grows with the level's `payMul`: `round(1.11^(level-1), 2)` up to level 14 (3.88), then flat. It is the only factor of the pay that grows with the level.

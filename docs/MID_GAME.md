@@ -35,16 +35,18 @@ From level 5 to 13, two offers stand in the job log for 7.5 minutes. The player 
 
 ## What it is worth
 
-Measured on the usual PC of each level (`src/features/business/sim/testkit.ts`), 90 minutes of the laptop, seeds 1 and 2. Dollars a minute; "asks more" is a premium for all other clients while the order runs. The batch bonus was 0.4 in this run; it is 0.3 now, so the gains are a little smaller.
+Measured on the usual PC of each level (`src/features/business/sim/testkit.ts`), 75 minutes at 1x, 6 seeds. Dollars a minute, and how many of the batches were met. A batch asks for 35 % of the PC's time and its bonus is 20 % of the pay of its jobs. The goal: an order is worth 10 to 20 %, not half an income more.
 
-| Level | No order | Every batch | Every batch, asks more |
-| ----- | -------- | ----------- | ---------------------- |
-| 5     | 134      | 168, 4 of 6 | 191, 6 of 6            |
-| 6     | 392      | 426, 1 of 5 | 548, 6 of 6            |
-| 8     | 455      | 719, 5 of 6 | 815, 6 of 6            |
-| 9     | 538      | 688, 5 of 6 | 802, 6 of 6            |
+| Level | No order | Every batch   | Before (half of the time, bonus 30 %) |
+| ----- | -------- | ------------- | ------------------------------------- |
+| 5     | 144      | 169, 12 of 13 | 166, 5 of 12                          |
+| 6     | 397      | 431, 14 of 14 | 415, 3 of 12                          |
+| 7     | 460      | 495, 17 of 17 | 527, 13 of 15                         |
+| 8     | 476      | 594, 13 of 13 | 630, 9 of 12                          |
+| 9     | 553      | 655, 18 of 18 | 687, 13 of 14                         |
+| 10    | 549      | 632, 14 of 15 | 687, 10 of 14                         |
 
-- A batch on a full PC (level 6) is missed by a few jobs, unless the player makes room for it. On a PC with time left (level 8) it fills that time.
+- Most of the gain is work for a PC that rests. On a full PC (level 6) it is small, on one with time left (level 8) it is the largest.
 - A rush that the PC is too slow for costs money (level 6: 327 against 392), because the slow jobs take the time of others. The first limits could not be reached for work that memory limits, so each kind has its own limit now (`RUSH_LIMITS`): the usual PC is just too slow, and one part is fast enough.
 - The helper slot is the choice of a rush. The coprocessor halves loan plans and orbits (level 6: 28 to 15 ticks). The cache module takes a tenth off the index and the pointer chase (33 to 31, 53 to 49). The slot holds one of them.
 - The board of level 9 has no helper slot. There a faster CPU or an overclock with good cooling must do it. **Not measured.**

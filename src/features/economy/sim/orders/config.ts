@@ -9,7 +9,7 @@ export const ORDER = {
   ahead: 2,
   free: 3,
   /** A batch: so many jobs in a time. `load`: the part of the time that the level's usual PC needs for them. `bonus`: what it adds to the usual pay of its jobs. */
-  batch: { minutes: [20, 25, 30], load: 0.5, bonus: 0.3 },
+  batch: { minutes: [20, 25, 30], load: 0.35, bonus: 0.2 },
   /** A rush: each job must run within its limit (`RUSH_LIMITS`). `slow`: the part of its pay that a job over the limit still gets. */
   rush: { minutes: [30], jobs: [8, 10, 12], slow: 0.5, bonus: 0.6 },
   /** What an order that is met adds to the reputation with its type of client (0 to 100). */

@@ -170,12 +170,12 @@ export function expireKeys(this: Game): void {
   }
 }
 
-/** A delivered job adds `clamp(reputation, 0.5, 2)` to the client base; reaching a threshold levels up (never down). */
-export function addClientBase(this: Game, rep: number): void {
+/** A delivered job adds `clamp(reputation, 0.5, 2)` to the client base, a calculation for many cores three times that; reaching a threshold levels up (never down). */
+export function addClientBase(this: Game, rep: number, cls?: string): void {
   if (this.sandbox) {
     return;
   }
-  this.clientBase += levelsSim.pointsFor(rep);
+  this.clientBase += levelsSim.pointsFor(rep, cls);
   const to = levelsSim.levelFor(this.clientBase);
   if (to <= this.lvl) {
     return;
