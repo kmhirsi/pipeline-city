@@ -4,6 +4,7 @@
 /* oxlint-disable import/max-dependencies -- the shared state gathers one type from each feature */
 import type { DexRecord } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
+import { Trade } from '../../features/business/sim/trade';
 import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
@@ -82,6 +83,9 @@ export class Business {
   nextContractId = 1;
   contractRng: ReturnType<typeof contractRules.newContractRng>;
 
+  /** The market, the campaigns and the accounts, with their own random stream (features/business/BUSINESS.md). Saved. */
+  readonly trade: Trade;
+
   progress: saveFormat.Progress = saveFormat.newProgress();
   /** Base tick of the first real power-on (the client patience schedule runs from here), or null before it. */
   firstBootTick: number | null = null;
@@ -94,6 +98,7 @@ export class Business {
   constructor(opts: Pick<GameOptions, 'seed' | 'economy' | 'sandbox' | 'startLevel' | 'fleet'>) {
     this.fleet = Boolean(opts.fleet);
     this.contractRng = contractRules.newContractRng(opts.seed >>> 0);
+    this.trade = new Trade(opts.seed >>> 0);
     this.cfg = { ...economyRules.ECONOMY, ...opts.economy };
     this.sandbox = Boolean(opts.sandbox);
     this.room = new Room(this.cfg.queueCap);

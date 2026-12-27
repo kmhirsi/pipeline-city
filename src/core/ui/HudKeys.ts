@@ -1,4 +1,4 @@
-// The HUD's keys: Space (pause), Esc (menu), ? (controls) and 1 to 5 (the dock). The components show nothing.
+// The HUD's keys: Space (pause), Esc (menu), ? (controls) and 1 to 6 (the dock). The components show nothing.
 
 import { useEffect } from 'preact/hooks';
 import { selected } from '../../app/hover';
@@ -100,14 +100,14 @@ export function MenuKeys(): null {
 const COVERED =
   '.modal-back:not(.k-win-back), .held:not([data-at="dock"]), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
 
-/** The digits 1 to 5 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac): each button carries its digit in `data-key`. */
+/** The digits 1 to 6 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac, Laptop): each button carries its digit in `data-key`. */
 export function DockKeys(): null {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || typing(e)) {
         return;
       }
-      if (!/^[1-5]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
+      if (!/^[1-6]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
         return;
       }
       const button = document.querySelector<HTMLElement>(`.dockbar [data-key="${e.key}"]`);

@@ -22,8 +22,8 @@ import { MainMenu } from './panels/MainMenu';
 import * as pausedPanel from './panels/Paused';
 import { LoadConfirm } from './panels/LoadConfirm';
 import { Controls } from './panels/Controls';
-import { SandboxJobs } from '../../features/sandbox/ui/SandboxJobs';
-import { SandboxTools } from '../../features/sandbox/ui/SandboxTools';
+import { SandboxBar } from '../../features/sandbox/ui/SandboxBar';
+import { Laptop } from '../../features/business/ui/Laptop';
 import { LevelUpModal } from '../../features/economy/ui/progress/LevelUp';
 import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
@@ -136,8 +136,7 @@ function centreTab(s: Snap) {
         role="group"
         aria-label="Sandbox"
       >
-        <SandboxTools s={s} />
-        <SandboxJobs s={s} />
+        <SandboxBar s={s} />
       </div>
     );
   }
@@ -250,6 +249,7 @@ export function Hud(): JSX.Element {
       <Controls />
       {leaving.value && <Starting text="Saving…" />}
       <OsModal />
+      <Laptop s={s} />
       <AlmanacPanel />
       <LogPanel />
       <CrashPanel />

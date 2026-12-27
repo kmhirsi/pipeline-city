@@ -27,6 +27,7 @@ export function purchase(this: Game, itemId: string): Result<{ invId: string }> 
       return { ok: false, reason: `needs $${extra.price}, have $${this.money}` };
     }
     this.money -= extra.price;
+    this.tradeBuy(extra.name, extra.price);
     this.progress.firstPurchase = true;
     const isp = getIspSpec(itemId);
     if (isp) {
@@ -54,6 +55,7 @@ export function purchase(this: Game, itemId: string): Result<{ invId: string }> 
     return { ok: false, reason: `needs $${price}, have $${this.money}` };
   }
   this.money -= price;
+  this.tradeBuy(cand.name, price);
   const invId = `inv${this.nextInvId++}`;
   this.inventory.push({ id: invId, spec: itemId });
   this.progress.firstPurchase = true;
@@ -77,6 +79,7 @@ export function sell(this: Game, invId: string): Result<{ money: number }> {
   const name = this.inventorySnap().find((i) => i.id === invId)?.name ?? it.spec;
   this.inventory = this.inventory.filter((i) => i.id !== invId);
   this.money += value;
+  this.tradeBuy(name, -value);
   this.note('purchase', `sold ${name} for $${value}`);
   return { ok: true, money: value };
 }

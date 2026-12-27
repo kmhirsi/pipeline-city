@@ -56,6 +56,15 @@ export const acceptContract = command((offerId: number, deviceId?: string) => ({
   deviceId,
 }));
 export const ignoreContract = command((offerId: number) => ({ type: 'ignoreContract', offerId }));
+/** The laptop: the price for a type of client; start or change a campaign for it (the budget and length are places in the lists on offer); stop one. */
+export const setPrice = command((client: string, price: string) => ({ type: 'setPrice', client, price }));
+export const promote = command((client: string, budget: number, length: number) => ({
+  type: 'promote',
+  client,
+  budget,
+  length,
+}));
+export const stopPromotion = command((id: number) => ({ type: 'stopPromotion', id }));
 // Sandbox tools (docs/SANDBOX.md): the sim refuses them outside a sandbox game.
 export const spawnKey = command((template: string, scale?: number) => ({ type: 'spawnKey', template, scale }));
 export const clearQueue = command(() => ({ type: 'clearQueue' }));
