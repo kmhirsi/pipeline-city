@@ -8,6 +8,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
 import { PcOffer } from './PcOffer';
+import { RackOfferCard } from './RackOffer';
 import { RoomOffer } from './RoomOffer';
 import { Rung } from './PickerRung';
 import { Showcase } from './Showcase';
@@ -219,8 +220,9 @@ function ShopDetail({
         />
       )}
       {shownKind === 'pc' && <PcOffer />}
-      {shownKind === 'room' && shown !== null && <RoomOffer id={shown} />}
-      {shown !== null && shown !== '' && shownKind !== 'pc' && shownKind !== 'room' && (
+      {shownKind === 'rack' && <RackOfferCard id={shown ?? ''} />}
+      {shownKind === 'room' && <RoomOffer id={shown ?? ''} />}
+      {shown !== null && shown !== '' && !['pc', 'rack', 'room'].includes(shownKind ?? '') && (
         <StatCard
           s={s}
           specId={shown}

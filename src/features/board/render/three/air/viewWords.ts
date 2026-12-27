@@ -4,7 +4,7 @@ import { AIR_SOURCES } from '@/features/room/render/desk/airsources';
 import { airflowModel } from '@/features/room/render/desk/airflow';
 import { fanMounts, radiatorSpan } from '@/features/room/render/desk/props/case';
 import { CASE_FRONT } from '@/features/room/render/three/roomplan';
-import { AMBIENT_C } from '../../../sim/specs';
+import type { ThermalScale } from './viewScale';
 import { CASE_GLASS, REAR_FAN, REAR_FAN_FITTED } from '../../layout/layout';
 import { slotRects } from '../slots3d';
 import type * as airtags from './airtags';
@@ -26,15 +26,20 @@ function modelOf(snap: Snapshot): ReturnType<typeof airflowModel> {
   });
 }
 
+/** The foot and the top of the thermal scale, C. */
+type Scale = Pick<ThermalScale, 'lo' | 'hi'>;
+
+const endsOf = ({ lo, hi }: Scale): [number, number] => [Math.round(lo), Math.round(hi)];
+
 export class AirWords {
   /** The words as the model made them, and the whole degrees the scale tag shows (it is made again when they change). */
   private words: airtags.AirTag[] = [];
-  private shownHi = Number.NaN;
+  private shown = '';
 
   constructor(private readonly tags: airtags.AirTags3D) {}
 
-  /** The words of a new snapshot: the 2D model's tags, pinned to the case's glass. `hi`: the scale's top; `t`: the lens's clock. */
-  read(snap: Snapshot, hi: number, t: number): void {
+  /** The words of a new snapshot: the 2D model's tags, pinned to the case's glass. `scale`: the thermal scale; `t`: the lens's clock. */
+  read(snap: Snapshot, scale: Scale, t: number): void {
     const z = CASE_FRONT - 150;
     this.words = modelOf(snap).tags.map((w) => {
       const tag: airtags.AirTag = {
@@ -49,21 +54,21 @@ export class AirWords {
       }
       return tag;
     });
-    this.push(hi, t);
+    this.push(scale, t);
   }
 
-  /** Make the words again if the scale's top shows another whole degree. */
-  follow(hi: number, t: number): void {
-    if (Math.round(hi) !== this.shownHi) {
-      this.push(hi, t);
+  /** Make the words again if an end of the scale shows another whole degree. */
+  follow(scale: Scale, t: number): void {
+    if (endsOf(scale).join(' ') !== this.shown) {
+      this.push(scale, t);
     }
   }
 
   /** The words and, under the room's, the thermal scale (its top is the hottest part's temperature, in whole degrees). */
-  private push(hi: number, t: number): void {
+  private push(scale: Scale, t: number): void {
     const room = this.words.find((w) => w.id === 'g.room') ?? this.words[0],
-      top = Math.round(hi);
-    this.shownHi = top;
+      ends = endsOf(scale);
+    this.shown = ends.join(' ');
     this.tags.set(
       room
         ? [
@@ -74,7 +79,7 @@ export class AirWords {
               text: '',
               tone: 'dim',
               anchor: room.anchor,
-              scale: [AMBIENT_C, top],
+              scale: ends,
               under: room.id,
             },
           ]

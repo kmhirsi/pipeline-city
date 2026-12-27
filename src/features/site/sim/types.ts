@@ -1,10 +1,15 @@
 // The shapes of the room's power and air (SITE.md).
 
+import type { RackId } from '@/worker/game/site/racks';
+
 /** `room`: the outlets the room has always had. `rack`: one outlet on the back wall, on a breaker of its own, once it is bought. */
 export type CircuitId = 'room' | 'rack';
 
-/** Where a thing stands: at the desk (the PCs, the half rack under it) or at the back wall (the full rack, the air conditioner). */
-export type Place = 'desk' | 'wall';
+/** Where a cord can go: into an outlet of a circuit, or into the battery supply of the rack that the thing stands in. */
+export type Outlet = CircuitId | 'battery';
+
+/** Where a thing stands: at the desk (the PCs), in the half rack under it, or in the full rack at the back wall. */
+export type Place = 'desk' | RackId;
 
 export interface Breaker {
   closed: boolean;
@@ -12,25 +17,42 @@ export interface Breaker {
   heat: number;
 }
 
-/** One thing that takes power from a circuit. A machine with two supplies has a row for each. */
+/** The battery supply of a rack: what is in it, and what it does now. */
+export interface Battery {
+  /** The circuit that its own cord is in: what the player chose, else the nearest outlet of its rack. */
+  circuit?: CircuitId;
+  /** 0 to 1 of what it can hold now, and what it can hold now of its first capacity. */
+  charge: number;
+  health: number;
+  /** It ran empty or carried too much, and gives nothing until the wall is back. */
+  shut: boolean;
+  /** What it takes from the wall, and what goes into its cells (under zero: what comes out of them), W. */
+  wallW: number;
+  storeW: number;
+}
+
+/** One thing that takes power. A machine with two supplies has a row for each. */
 export interface Load {
   id: string;
   name: string;
-  kind: 'machine' | 'gear' | 'air';
+  kind: 'machine' | 'gear' | 'air' | 'battery';
   watts: number;
   /** The machine, and which of its supplies this is. */
   machine?: number;
   supply?: number;
+  /** A battery supply, or the gear of a rack: its rack. */
+  rack?: RackId;
 }
 
-export type Loads = Record<CircuitId, Load[]>;
+/** What each circuit gives, and what hangs on the battery supply of each rack. */
+export type Loads = Record<CircuitId | RackId, Load[]>;
 
 /** Where the cords of a machine come from. */
 export interface Plugged {
   id: number;
   place: Place;
-  /** Its good supplies, by bay. */
-  supplies: readonly number[];
+  /** Its good supplies with a cord in, by bay, and how big each is (W): they share the load by it. */
+  supplies: readonly { bay: number; watts: number }[];
 }
 
 /** A machine as the wall sees it. */

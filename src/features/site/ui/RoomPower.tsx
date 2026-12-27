@@ -3,13 +3,13 @@
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { siteView } from '@/app/siteView';
-import { snapshot } from '@/app/store';
-import { fmtMoney, fmtTicks } from '@/core/ui/logic';
 import { PanelHead } from '@/core/ui/kit/Panel';
 import { roomPowerOpen } from '@/core/ui/state';
 import { AirCard } from './AirCard';
+import { BatteryCard } from './BatteryCard';
+import { BillLine } from './BillLine';
 import { CircuitCard } from './CircuitCard';
-import { fmtWatts } from './roomPowerModel';
+import { fmtWatts } from './roomWords';
 // oxlint-disable-next-line import/no-unassigned-import -- the notices of the room run from the start of the game
 import './roomAlerts';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the window, and of its short form in the Machine drawer
@@ -34,29 +34,15 @@ function listenEscape(): () => void {
   };
 }
 
-/** The bill in one line: the Machine drawer has all of it. */
-function BillLine(): JSX.Element | null {
-  const s = snapshot.value;
-  const bill = s?.bill;
-  if (!s || !bill) {
-    return null;
-  }
-  const next = bill.nextTick === null ? '' : `, and the bill comes in ${fmtTicks(bill.nextTick - s.baseTick)}`;
-  return (
-    <p class="rp-bill">
-      <span>Power bill</span>
-      <b class={bill.unpaid > 0 ? 'bad' : ''}>{fmtMoney(bill.unpaid > 0 ? bill.unpaid : bill.accruedCost)}</b>
-      <span>{bill.unpaid > 0 ? 'not paid yet' : `since the last one${next}`}</span>
-    </p>
-  );
-}
-
 function Page({ site }: { site: Site }): JSX.Element {
   return (
     <div class="k-win-body rp-body">
       <div class="rp-col">
         {site.power.circuits.map((c) => (
           <CircuitCard key={c.id} c={c} cut={site.power.cut} />
+        ))}
+        {site.power.batteries.map((b) => (
+          <BatteryCard key={b.rack} b={b} />
         ))}
       </div>
       <div class="rp-col">

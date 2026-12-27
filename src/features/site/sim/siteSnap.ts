@@ -1,76 +1,16 @@
-// What the page sees of the room (`SnapSite`), once for the whole business.
+// What the page sees of the room's power and air (`snapTypes.ts`).
 
 import type { Business } from '@/worker/game/business';
+import { RACK_IDS } from '@/worker/game/site/racks';
 import { AMBIENT_C } from '../../board/sim/specs';
 import { strain, ticksToLatch, ticksToTrip } from './breaker';
 import { CIRCUITS, continuousW, ratedW } from './circuits';
 import { AIR_MAX_W, HELD_W, OUTSIDE_C } from './climate';
-import { consumerOf } from './machines';
 import { sumW } from './power';
-import type { AirCon, CircuitId, Load } from './types';
+import { batterySnap, stripSnap, withOutlets } from './rackSnap';
+import type * as snap from './snapTypes';
 
-interface SnapLoad extends Load {
-  /** The circuits its cord reaches: one means that it cannot move. */
-  outlets: CircuitId[];
-}
-
-interface SnapCircuit {
-  id: CircuitId;
-  name: string;
-  amps: number;
-  ratedW: number;
-  /** What the wire may carry all day. */
-  continuousW: number;
-  /** It is in the room (the second one is bought). */
-  owned: boolean;
-  /** The breaker is on. */
-  closed: boolean;
-  /** The wire carries, or has just carried, more than it is made for all day. */
-  warm: boolean;
-  /** How near the breaker is to letting go, 0 to 1. */
-  strain: number;
-  watts: number;
-  /** Ticks until it lets go at this load (null: it holds), and until a tripped one can be switched on again. */
-  tripIn: number | null;
-  latchIn: number;
-  /** The hungriest first. */
-  loads: SnapLoad[];
-}
-
-interface SnapPower {
-  /** The power company has cut the wall: nothing has power. */
-  cut: boolean;
-  circuits: SnapCircuit[];
-}
-
-interface SnapClimate {
-  airC: number;
-  outsideC: number;
-  /** The heat that comes in, and what the building takes out by itself at its normal temperature (W). */
-  heatW: number;
-  heldW: number;
-  normalC: number;
-  airCon: (AirCon & { maxW: number }) | null;
-}
-
-export interface SnapSite {
-  power: SnapPower;
-  climate: SnapClimate;
-}
-
-function outletsOf(biz: Business, load: Load): CircuitId[] {
-  const { power } = biz.site;
-  const g = load.machine === undefined ? undefined : biz.machine(load.machine);
-  if (load.kind === 'gear') {
-    return ['room'];
-  }
-  const place = g ? consumerOf(g).place : 'wall';
-  return CIRCUITS.filter((c) => power.offers(place, c.id)).map((c) => c.id);
-}
-
-const withOutlets = (biz: Business, l: Load): SnapLoad => ({ ...l, outlets: outletsOf(biz, l) });
-
-function circuitSnap(biz: Business, c: (typeof CIRCUITS)[number]): SnapCircuit {
+function circuitSnap(biz: Business, c: (typeof CIRCUITS)[number]): snap.SnapCircuit {
   const { power } = biz.site;
   const breaker = power.breakers[c.id];
   const watts = sumW(power.loads[c.id]);
@@ -87,14 +27,20 @@ function circuitSnap(biz: Business, c: (typeof CIRCUITS)[number]): SnapCircuit {
     watts,
     tripIn: ticksToTrip(breaker, watts / ratedW(c)),
     latchIn: ticksToLatch(breaker),
-    loads: power.loads[c.id].map((l) => withOutlets(biz, l)),
+    loads: withOutlets(biz, power.loads[c.id]),
   };
 }
 
-export function siteSnap(biz: Business): SnapSite {
-  const { climate } = biz.site;
+export function roomSnap(biz: Business): { power: snap.SnapPower; climate: snap.SnapClimate } {
+  const { climate, racks } = biz.site;
+  const here = RACK_IDS.filter((id) => racks.has(id));
   return {
-    power: { cut: biz.room.powerCut, circuits: CIRCUITS.map((c) => circuitSnap(biz, c)) },
+    power: {
+      cut: biz.room.powerCut,
+      circuits: CIRCUITS.map((c) => circuitSnap(biz, c)),
+      batteries: here.flatMap((rack) => batterySnap(biz, rack)),
+      strips: Object.fromEntries(here.map((r) => [r, { a: stripSnap(biz, r, 0), b: stripSnap(biz, r, 1) }])),
+    },
     climate: {
       airC: climate.airC,
       outsideC: OUTSIDE_C,

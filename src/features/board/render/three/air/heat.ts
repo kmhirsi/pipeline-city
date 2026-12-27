@@ -1,6 +1,5 @@
 // The live heat of the air's parts (`plan.ts`, docs/render/air.md): what is hot, how hot, and the coefficient that moves the heat, from every snapshot.
 import type { Snapshot } from '@/worker/protocol';
-import * as specs from '../../../sim/specs';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
 import { HOSE_COLD, HOSE_HOT } from '../cooler3d';
 import type * as grid from './grid';
@@ -111,7 +110,7 @@ export function surfaceTemps(s: Snapshot, parts: readonly AirPart[]): Map<string
 /** The case's air temperature the coefficients are worked out against: the room's plus the mean rise of the areas. */
 export function airReference(s: Snapshot): number {
   const rises = s.board?.air.map((a) => a.riseC) ?? [];
-  return specs.AMBIENT_C + (rises.length > 0 ? rises.reduce((a, b) => a + b, 0) / rises.length : 0);
+  return s.site.climate.airC + (rises.length > 0 ? rises.reduce((a, b) => a + b, 0) / rises.length : 0);
 }
 
 /** An air heatsink takes the processor's heat: its fins sit between the die and the air. A pump head is not one: its heat goes into the coolant. */

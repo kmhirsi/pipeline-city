@@ -13,6 +13,7 @@
 // belongs to; a helper that is not a method must not be exported.
 //
 //   parts      install and uninstall, cables, the inventory, clocks, the sandbox's maximum rig
+//   serverFeed what a server takes from its rack and room: the power at its supplies, the air at its front
 //   shop       buying, selling, prices and the level gate
 //   sandbox    the sandbox tools
 //   machine    power, cold boot, phases, clock rates, the base tick
@@ -28,13 +29,14 @@
 //   snapshot   the snapshot the worker posts every tick
 //   persist    the save and its restore
 //   summary    the short account of a machine that is not in view
+//   rackGame   the racks: buying one, a server or gear, moving it (`site/`, the state is `Business.site`)
 
 /* oxlint-disable import/max-dependencies, eslint/max-lines -- the one place that wires every feature into `Game`; the mix-in list is most of its length */
 import * as boardSim from '../../features/board/sim';
 import type { Disk } from '../../features/storage/sim/storage';
 import { FpuPort, GpuPort, Machine, NpuPort, StoragePort, TpmPort } from '../../core/sim';
 import { Prng } from '../../core/sim/prng';
-import { GPU_PORTS, IRQ, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
+import { DRIVE_BAYS, GPU_PORTS, IRQ, NPU_PORTS, STORAGE_PORTS } from '../../core/sim/memmap';
 import { Nic } from '../../features/network/sim/nic';
 import { Business } from './business';
 import { GameState } from './gameState';
@@ -61,14 +63,17 @@ import * as partsInstall from '../../features/board/sim/game/partsInstall';
 import * as partsInventory from '../../features/board/sim/game/partsInventory';
 import * as partsPlace from '../../features/board/sim/game/partsPlace';
 import * as partsSwap from '../../features/board/sim/game/partsSwap';
+import * as serverFeed from '../../features/board/sim/game/serverFeed';
 import * as persist from './persist';
 import { TRACE_CYCLES } from '../../features/cpu/sim/pipesnap';
 import * as sandbox from '../../features/sandbox/sim/sandbox';
 import * as saveFormat from './save';
+import * as rackGame from './site/rackGame';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
 import * as summary from './summary';
-import type { GameOptions, MachineInfo, MachineKind } from './types';
+import type { GameOptions, MachineKind } from './types';
+import type { NewMachine } from './typesFleet';
 
 // oxlint-disable-next-line oxc/no-barrel-file -- game.ts is the public face of the game's types
 export type * from './types';
@@ -85,6 +90,7 @@ type Features = typeof parts &
   typeof machine &
   typeof machineBoot &
   typeof machineTick &
+  typeof serverFeed &
   typeof bill &
   typeof keys &
   typeof clients &
@@ -95,6 +101,7 @@ type Features = typeof parts &
   typeof snapshot &
   typeof persist &
   typeof summary &
+  typeof rackGame &
   typeof cloud &
   typeof businessGame;
 // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type, typescript/no-unsafe-declaration-merging -- the merge types the methods that Object.assign puts on the prototype
@@ -126,7 +133,7 @@ export class Game extends GameState {
   osSlot: string | null = null;
 
   plugged: gameInternal.Key | null = null;
-  readonly ports: StoragePort[] = STORAGE_PORTS.map((slot, i) => new StoragePort(slot, i));
+  readonly ports: StoragePort[];
   tpm!: TpmPort;
   /** The maths coprocessor's window on the bus (HELPER.md): empty while the helper slot holds a cache module or nothing. */
   fpu!: FpuPort;
@@ -149,16 +156,7 @@ export class Game extends GameState {
   /** The OS's boot probe of each drive on the bus (not saved): base ticks of scan and repair left, `os.ts` `startMountScan`. */
   readonly mounts = new Map<string, gameInternal.DriveMount>();
   /** Each clock domain's rate before the cpuCyclesPerClock and boost scaling (what `applyRates` set). */
-  readonly rateDomains: readonly string[] = [
-    'cpu',
-    'display',
-    'tpm',
-    'helper',
-    'nic',
-    ...STORAGE_PORTS,
-    ...GPU_PORTS,
-    ...NPU_PORTS,
-  ];
+  readonly rateDomains: readonly string[];
   readonly baseRates = new Map<string, { mul: number; div: number }>();
   /** Cycles of history the next snapshot's trace carries: a step of the paused machine asks for more so none of it is lost. */
   traceCycles = TRACE_CYCLES;
@@ -167,7 +165,7 @@ export class Game extends GameState {
   readonly seed: number;
 
   /** The first machine of a business of its own (a one-PC game), or with `biz` and `who` one more machine of that business. */
-  constructor(opts: GameOptions, biz: Business = new Business(opts), who: MachineInfo = FIRST_MACHINE) {
+  constructor(opts: GameOptions, biz: Business = new Business(opts), who: NewMachine = FIRST_MACHINE) {
     super(biz);
     this.id = who.id;
     this.kind = who.kind;
@@ -175,7 +173,10 @@ export class Game extends GameState {
     biz.machines.push(this);
     this.seed = opts.seed >>> 0;
     this.looseFit = this.sandbox && Boolean(opts.looseFit);
-    this.board = boardSim.createBoard(0);
+    this.board = boardSim.createBoard(who.chassis === undefined ? 0 : boardSim.SERVER_BOARD, who.chassis);
+    const drives = who.chassis === undefined ? STORAGE_PORTS : DRIVE_BAYS;
+    this.ports = drives.map((slot, i) => new StoragePort(slot, i));
+    this.rateDomains = ['cpu', 'display', 'tpm', 'helper', 'nic', ...drives, ...GPU_PORTS, ...NPU_PORTS];
     // The machine's memory array is built once at the most the paged OSes can use (1 MiB, their 20-bit virtual space); the installed RAM
     // changes the PCH-reported size (what the OS manages and the screens show), the cache miss penalty and which jobs arrive (EconomyConfig.mix).
     this.flipRng = new Prng((opts.seed ^ 0x5_ee_de_cc) >>> 0); // its own stream: the flips never disturb the machine's or the clients' randomness
@@ -204,7 +205,9 @@ export class Game extends GameState {
     };
     this.machine.addDevice(this.nic);
     this.thermal = new boardSim.ThermalModel(this.machine.prng);
-    this.hangFans();
+    if (who.chassis === undefined) {
+      this.hangFans();
+    }
     if (biz.first === this) {
       this.furnish(opts);
     } else {
@@ -213,7 +216,7 @@ export class Game extends GameState {
   }
 
   /** One more machine for `biz`, as it comes from the shop: a case with its board and two basic fans, nothing plugged. */
-  static join(biz: Business, who: MachineInfo): Game {
+  static join(biz: Business, who: NewMachine): Game {
     biz.nextMachineId = Math.max(biz.nextMachineId, who.id + 1);
     biz.marketRng ??= new Prng((biz.first.seed ^ MARKET_SEED) >>> 0); // the clients no longer draw from a machine's stream: what they do does not hang on its fans
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
@@ -230,6 +233,13 @@ export class Game extends GameState {
     this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
     biz.focus = pc.id;
     return pc;
+  }
+
+  /** A server from the shop, off and bare in its chassis (the case tier). Its place in a rack is `rackGame.ts`'s. */
+  addServer(chassis: number): Game {
+    const { biz } = this;
+    const name = `Server ${biz.machines.filter((g) => g.kind === 'server').length + 1}`;
+    return Game.join(biz, { id: biz.nextMachineId, kind: 'server', name, chassis });
   }
 
   /** The chipset on the bus: its USB port raises an interrupt line, and its phase sets the clock boost. */
@@ -298,7 +308,9 @@ export class Game extends GameState {
     const g = new Game({ seed: s.seed, economy, sandbox: s.sandbox === true });
     g.restoreSave(s);
     for (const m of s.machines ?? []) {
-      new Game({ seed: m.seed }, g.biz, m).restoreMachine(m);
+      const { id, kind, name, board } = m;
+      const chassis = boardSim.isServer(board) ? board.caseTier : undefined;
+      new Game({ seed: m.seed }, g.biz, { id, kind, name, chassis }).restoreMachine(m);
     }
     return g;
   }
@@ -329,6 +341,7 @@ Object.assign(
   machine,
   machineBoot,
   machineTick,
+  serverFeed,
   bill,
   keys,
   clients,
@@ -339,6 +352,7 @@ Object.assign(
   snapshot,
   persist,
   summary,
+  rackGame,
   cloud,
   businessGame,
 );

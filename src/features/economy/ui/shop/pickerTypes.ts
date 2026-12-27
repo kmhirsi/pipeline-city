@@ -9,8 +9,8 @@ import type { BoardCard, VrmReadout } from '@/features/board/ui/vrm';
 /** The part kinds the shop sells: all but the display (the monitor is part of the desk). */
 export type SoldKind = Exclude<DeviceKind, 'display'>;
 
-/** What a selected id can stand for: a part kind or a world object with a ladder of its own. (`pc`: a whole one, `room`: what the room itself takes; both in the shop alone.) */
-export type SelectedKind = SoldKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'room';
+/** What a selected id can stand for: a part kind or a world object with a ladder of its own. (In the shop alone: `pc`, a whole one; `rack`, a rack or a server; `room`, what the room itself takes.) */
+export type SelectedKind = SoldKind | 'board' | 'case' | 'os' | 'router' | 'isp' | 'pc' | 'rack' | 'room';
 
 export type PickerKind = SelectedKind | 'key' | 'tray' | 'power' | 'usb' | 'info';
 export type IconName =
@@ -39,6 +39,7 @@ export type IconName =
   | 'stick'
   | 'board'
   | 'pc'
+  | 'rack'
   | 'case'
   | 'heatsink'
   | 'tower'
@@ -108,8 +109,8 @@ export interface LadderStep {
   fittedLabel?: string | undefined;
   /** Buying applies it at once (an internet plan) instead of adding it to the inventory. */
   applied?: boolean | undefined;
-  /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `wall`: a thing for the room. */
-  goesTo?: 'desk' | 'wall' | undefined;
+  /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `rack`: a rack or a server, only its kit goes on the shelf. `wall`: a thing for the room. */
+  goesTo?: 'desk' | 'rack' | 'wall' | undefined;
   /** Copies of it in the inventory (a spare), on a fitted or spare tile. */
   spares?: number | undefined;
   /** Buying another copy: set on a fitted or spare tile, where the tile itself has no buy button. */

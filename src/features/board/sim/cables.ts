@@ -1,20 +1,12 @@
 // Cables: which board connectors are plugged, and what the machine needs to boot. Plain data; the Game owns the state.
 // The catalogue, and which part each cable belongs to, are in `cableList.ts`.
 
-import {
-  deviceSpec,
-  fansOn,
-  findDevices,
-  hostSpots,
-  installedPsu,
-  mountFan,
-  pcieLeadsNeeded,
-  specOfDevice,
-} from './board';
+import { deviceSpec, fansOn, findDevices, hostSpots, isServer, mountFan, specOfDevice } from './board';
 import type * as boardTypes from './board';
+import { pcieLeadsHave, pcieLeadsNeeded } from './boardPower';
 import { cardLeads } from './specs';
 import type * as specsTypes from './specs';
-import { cablesOf, isFanCable, mountName, PCIE_LEADS, pcieLeadNo, spec } from './cableList';
+import { bayOf, cablesOf, isFanCable, mountName, noCables, PCIE_LEADS, pcieLeadNo, spec } from './cableList';
 import type * as cableListTypes from './cableList';
 
 export type { CableId, Cables } from './cableList';
@@ -45,7 +37,7 @@ function blockedPcieLead(board: boardTypes.Board, id: string): string | null {
   if (lead <= 0) {
     return null;
   }
-  const have = installedPsu(board)?.spec.pcieLeads ?? 0;
+  const have = pcieLeadsHave(board);
   if (have >= lead) {
     return null;
   }
@@ -81,6 +73,10 @@ export function cableBlocked(board: boardTypes.Board, id: cableListTypes.CableId
   if (c.id === 'cpufan') {
     return blockedCpuFan(board);
   }
+  const bay = bayOf(c.id);
+  if (bay !== null && !board.devices.some((d) => d.slot === bay)) {
+    return `no supply in ${bay} for the ${c.name}`;
+  }
   return missingSource(board, c.from, c.name) ?? blockedPcieLead(board, c.id);
 }
 
@@ -90,7 +86,7 @@ export function cableNeeded(board: boardTypes.Board, id: cableListTypes.CableId)
   if (lead > 0) {
     return lead <= pcieLeadsNeeded(board);
   }
-  if (isFanCable(id)) {
+  if (isFanCable(id) || bayOf(id) !== null) {
     return cableBlocked(board, id) === null;
   }
   return true;
@@ -98,6 +94,10 @@ export function cableNeeded(board: boardTypes.Board, id: cableListTypes.CableId)
 
 /** Everything plugged that has something to plug into (with a `board`, the cables of the parts and the case it has: no PSU, no leads and no cord). */
 export const allCables = (board?: boardTypes.Board): cableListTypes.Cables => {
+  if (board && isServer(board)) {
+    const own = cablesOf(board).map((c) => [c.id, c.id !== 'lan' && cableExists(board, c.id)] as const);
+    return { ...noCables(), ...Object.fromEntries(own) };
+  }
   const c: cableListTypes.Cables = {
     atx: true,
     cpu: true,

@@ -2,13 +2,13 @@
 // The stage plays them at once (`BuildStage.clear`, `buildPreset`, `reset`, `loadLayout`). The same builds give the baked pictures of the Start list
 // (`tools/buildstills.mjs`) and the test that says when one is stale (`buildstills.test.ts`: `recipeOf` hashes what a build holds).
 import type { Game } from '@/worker/game/game';
-import { deviceSpec, freeSlots, pcieLeadsNeeded } from './board';
+import { deviceSpec, freeSlots, pcieLeadsNeeded } from '.';
 import { cableNeeded, cablesOf, cableBlocked } from './cables';
 import { OUTSIDE, OUTSIDE_CABLES } from './cableList';
 import { requireDefined } from './requireDefined';
 import { heatAlerts } from './alerts/heat';
 import { fullDrawW, vrmRatioOf } from './compat';
-import { BOARD_TIERS, CASE_TIERS, getSpec, specsOfKind } from './specs';
+import { PC_BOARDS, PC_CASES, getSpec, specsOfKind } from './specs';
 import type * as specsTypes from './specs';
 import { VRM_OVERLOAD } from './vrm';
 import { BUILD_PRESETS } from './buildspecs';
@@ -213,8 +213,8 @@ function coolTheCpu(g: Game, p: buildspecsTypes.BuildPreset, options: readonly s
 export async function presetGame(p: buildspecsTypes.BuildPreset): Promise<Game> {
   const g = await fresh();
   const shell = (list: readonly { tier: number }[]) => Math.round(p.level * (list.length - 1));
-  put(g, `case${shell(CASE_TIERS)}`);
-  put(g, `board${shell(BOARD_TIERS)}`);
+  put(g, `case${shell(PC_CASES)}`);
+  put(g, `board${shell(PC_BOARDS)}`);
   const options = cpuOptions(g, p);
   const cpuSlot = freeSlots(g.board, 'cpu')[0]?.id;
   if (options[0] && cpuSlot !== undefined) {

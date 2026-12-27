@@ -1,19 +1,21 @@
-// What the player does at the breaker panel and with the remote control (SITE.md "The panel").
+// What the player does at the breaker panel, at the cords and with the remote control (SITE.md "The panel").
 
 import type { Business } from '@/worker/game/business';
+import { RACKS } from '@/worker/game/site/racks';
+import type * as racksTypes from '@/worker/game/site/racks';
 import type { Result } from '@/worker/game/types';
 import { ticksToLatch } from './breaker';
-import { CIRCUITS, nameOfCircuit } from './circuits';
+import { CIRCUITS, nameOfOutlet } from './circuits';
 import { TARGET_MAX_C, TARGET_MIN_C } from './climate';
 import { consumerOf, cutDark, wakeWaiting } from './machines';
-import type { CircuitId } from './types';
+import type { CircuitId, Outlet, Place } from './types';
 
 const refuse = (reason: string): Result => ({ ok: false, reason });
 
 export function setBreaker(biz: Business, id: CircuitId, on: boolean): Result {
   const { power } = biz.site;
   const breaker = power.breakers[id];
-  const name = nameOfCircuit(id).toLowerCase();
+  const name = nameOfOutlet(id).toLowerCase();
   if (!power.has(id)) {
     return refuse(`there is no ${name} yet`);
   }
@@ -26,36 +28,59 @@ export function setBreaker(biz: Business, id: CircuitId, on: boolean): Result {
   }
   breaker.closed = on;
   biz.first.note('power', `switched the ${name} ${on ? 'on' : 'off'} at its breaker`);
-  if (on && !biz.room.powerCut) {
-    wakeWaiting(biz.machines);
-  } else {
-    cutDark(biz.machines);
-  }
+  cutDark(biz.machines);
+  wakeWaiting(biz.machines);
   return { ok: true };
 }
 
-/** Moves the cord of a supply to another circuit. */
-export function setFeed(biz: Business, at: { machine: number; supply: number; circuit: CircuitId }): Result {
+const placeName = (place: Place): string => (place === 'desk' ? 'at the desk' : `in the ${RACKS[place].name}`);
+
+/** Why no cord reaches this outlet from here, or null. */
+function outOfReach(biz: Business, place: Place, outlet: Outlet): string | null {
+  const { power } = biz.site;
+  if (power.offers(place, outlet)) {
+    return null;
+  }
+  const name = nameOfOutlet(outlet).toLowerCase();
+  if (outlet === 'battery') {
+    return `there is no ${name} ${placeName(place)}`;
+  }
+  return power.has(outlet) ? `the ${name} has no outlet ${placeName(place)}` : `there is no ${name} yet`;
+}
+
+/** Moves the cord of a supply to another outlet. */
+export function setFeed(biz: Business, at: { machine: number; supply: number; outlet: Outlet }): Result {
   const { power } = biz.site;
   const g = biz.machine(at.machine);
   if (!g) {
     return refuse('there is no such machine');
   }
   const m = consumerOf(g);
-  if (!power.offers(m.place, at.circuit)) {
-    return refuse(
-      power.has(at.circuit)
-        ? `the ${nameOfCircuit(at.circuit).toLowerCase()} has no outlet at the desk`
-        : `there is no ${nameOfCircuit(at.circuit).toLowerCase()} yet`,
-    );
+  const far = outOfReach(biz, m.place, at.outlet);
+  if (far !== null) {
+    return refuse(far);
   }
-  if (power.feedOf(m, at.supply) === at.circuit) {
+  if (power.feedOf(m, at.supply) === at.outlet) {
     return { ok: true };
   }
-  if (g.powered && power.liveSupplies(m).every((s) => s === at.supply)) {
+  if (g.powered && power.liveBays(m).every((bay) => bay === at.supply)) {
     return refuse(`this is the only cord with power: switch ${g.name} off first`);
   }
-  power.feeds.set(g.id, { ...power.feeds.get(g.id), [at.supply]: at.circuit });
+  power.feeds.set(g.id, { ...power.feeds.get(g.id), [at.supply]: at.outlet });
+  return { ok: true };
+}
+
+/** Moves the cord of a battery supply: what hangs on it does not notice. */
+export function setBatteryCircuit(biz: Business, rack: racksTypes.RackId, circuit: CircuitId): Result {
+  const battery = biz.site.power.battery(rack);
+  if (!battery) {
+    return refuse(`there is no battery supply in the ${RACKS[rack].name}`);
+  }
+  const far = outOfReach(biz, rack, circuit);
+  if (far !== null) {
+    return refuse(far);
+  }
+  battery.circuit = circuit;
   return { ok: true };
 }
 

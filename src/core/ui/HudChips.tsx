@@ -57,7 +57,7 @@ const wall = (s: Snap): { label: string; watts: number; title: string } => {
   const { machines } = machinesView.value;
   return several.value
     ? {
-        label: `Power, ${machines.length} PCs`,
+        label: `Power, ${machines.length} ${machines.every((m) => m.kind === 'pc') ? 'PCs' : 'machines'}`,
         watts: machines.reduce((sum, m) => sum + m.wallW, 0),
         title: `Power: what your machines draw from the wall (${machines.map((m) => `${m.name} ${fmtNum(m.wallW, 0)} W`).join(', ')}), and the bill for all of them. Click for the details of ${nameInView.value}.`,
       }

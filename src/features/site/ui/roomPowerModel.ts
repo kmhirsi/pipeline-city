@@ -1,25 +1,20 @@
-// What the Room power window says of each circuit and of the air (SITE.md "The panel"). Pure: `SnapSite` in, words and shares out.
+// What the Room power window says of each circuit and of the air (SITE.md "The panel"). Pure: the snapshot in, words and shares out. The battery supplies are in
+// batteryModel.ts.
 import { fmtTicks } from '@/core/ui/logic';
-import type { SnapSite } from '@/worker/protocol';
+import type { SnapSite } from '@/worker/game/typesSite';
 import { HOT_ROOM_C } from '../sim/climate';
+import type { SnapCircuit, SnapLoad } from '../sim/snapTypes';
+import type { Outlet } from '../sim/types';
+import { batteryAlerts, batteryTrouble } from './batteryModel';
+import { fmtWatts } from './roomWords';
+import type * as words from './roomWords';
 
-export type SnapCircuit = SnapSite['power']['circuits'][number];
-export type SnapLoad = SnapCircuit['loads'][number];
-export type Tone = 'ok' | 'warn' | 'bad';
-
-export interface State {
-  tone: Tone;
-  word: string;
-  /** What it means, and what the player can do. */
-  say: string;
-}
-
-export const fmtWatts = (w: number): string => `${Math.round(w).toLocaleString('en-US')} W`;
-
+/** The room as the window needs it. */
+type Room = Pick<SnapSite, 'power' | 'climate'>;
 /** Watts that are left on the wire for all day: under zero when it carries more. */
 const spare = (c: SnapCircuit): number => Math.round(c.continuousW - c.watts);
 
-export function stateOf(c: SnapCircuit, cut = false): State {
+export function stateOf(c: SnapCircuit, cut = false): words.State {
   if (cut) {
     return { tone: 'bad', word: 'No power', say: 'The power company has cut the wall. Pay the bill first.' };
   }
@@ -56,14 +51,16 @@ interface Row extends SnapLoad {
   parts?: string;
 }
 
-/** What is on a circuit, the hungriest first. The small things of the desk share one row: nobody moves them. */
-export function rowsOf(c: SnapCircuit): Row[] {
-  const gear = c.loads.filter((l) => l.kind === 'gear' && l.watts > 0);
-  const rows: Row[] = c.loads.filter((l) => l.kind !== 'gear');
+const small = (l: SnapLoad): boolean => l.kind === 'gear' && l.rack === undefined;
+
+/** What is on an outlet, the hungriest first. The small things of the desk share one row: nobody moves them. */
+export function rowsOf({ loads }: { loads: readonly SnapLoad[] }): Row[] {
+  const gear = loads.filter((l) => small(l) && l.watts > 0);
+  const rows: Row[] = loads.filter((l) => !small(l));
   if (gear.length > 0) {
     const watts = gear.reduce((sum, l) => sum + l.watts, 0);
     const parts = gear.map((l) => `${l.name} ${fmtWatts(l.watts)}`).join(', ');
-    rows.push({ id: 'gear', name: 'Desk and network', kind: 'gear', watts, outlets: [c.id], parts });
+    rows.push({ id: 'gear', name: 'Desk and network', kind: 'gear', watts, outlets: [], parts });
   }
   return rows.toSorted((a, b) => b.watts - a.watts);
 }
@@ -89,10 +86,10 @@ export function barOf(c: SnapCircuit): { segments: Segment[]; continuous: number
   };
 }
 
-export const otherOutlet = (c: SnapCircuit, l: SnapLoad): SnapLoad['outlets'][number] | null =>
-  l.outlets.find((id) => id !== c.id) ?? null;
+/** Where the cord of this thing can go from the outlet that it is in. */
+export const otherOutlets = (here: Outlet, l: SnapLoad): Outlet[] => l.outlets.filter((id) => id !== here);
 
-export function airState({ airC, heatW, heldW, airCon }: SnapSite['climate']): State {
+export function airState({ airC, heatW, heldW, airCon }: Room['climate']): words.State {
   const deg = Math.round(airC);
   if (airCon?.on === true && airCon.coolingW > airCon.maxW * 0.98 && airC > airCon.targetC + 1) {
     return {
@@ -126,22 +123,16 @@ const SOON_TICKS = 180;
 const troubled = (c: SnapCircuit): boolean => c.owned && (!c.closed || c.warm || (c.tripIn ?? Infinity) <= SOON_TICKS);
 
 /** The worst thing that the player must know of the circuits, for the read-out in the top bar: null when all is well. */
-export function trouble({ power }: SnapSite): State | null {
-  if (power.cut) {
-    return null; // (the bill says it)
+export function trouble({ power }: Pick<Room, 'power'>): words.State | null {
+  const dark = batteryTrouble(power.batteries);
+  if (dark !== null || power.cut) {
+    return dark; // (the bill says that the wall is cut)
   }
   const states = power.circuits.filter((c) => troubled(c)).map((c) => stateOf(c));
   return states.find((s) => s.tone === 'bad') ?? states[0] ?? null;
 }
 
-interface Alert {
-  id: string;
-  text: string;
-  /** It speaks each time, not once in a while. */
-  always?: true;
-}
-
-function circuitAlert(c: SnapCircuit): Alert[] {
+function circuitAlert(c: SnapCircuit): words.Alert[] {
   const name = c.name.toLowerCase();
   if (!c.closed) {
     // (a breaker that the player switches off is cold)
@@ -174,10 +165,11 @@ function circuitAlert(c: SnapCircuit): Alert[] {
 }
 
 /** What stands now that the player must hear of. */
-export function alertsOf({ power, climate }: SnapSite): Alert[] {
+export function alertsOf({ power, climate }: Room): words.Alert[] {
   const hot = climate.airC >= HOT_ROOM_C;
   return [
     ...(power.cut ? [] : power.circuits.filter((c) => c.owned).flatMap((c) => circuitAlert(c))),
+    ...power.batteries.flatMap((b) => batteryAlerts(b)),
     ...(hot ? [{ id: 'room:hot', text: `The room is ${Math.round(climate.airC)} °C. Every part runs hotter.` }] : []),
   ];
 }

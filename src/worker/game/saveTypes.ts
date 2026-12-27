@@ -1,5 +1,6 @@
 // The shapes of a save, current and old. save.ts re-exports the ones other files use.
 
+/* oxlint-disable import/max-dependencies -- the save gathers one type from each feature */
 import type * as boardSim from '../../features/board/sim';
 import type { SavedBusiness } from '../../features/business/sim/types';
 import type * as contractBook from '../../features/economy/sim/contracts';
@@ -7,8 +8,8 @@ import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
-import type { SavedSite } from '../../features/site/sim/siteSave';
 import type { Progress } from './saveProgress';
+import type { SavedSite } from './site/siteSave';
 import type { MachineInfo, PortTable } from './typesFleet';
 
 /** A key (job) as seeds/params only; the program is regenerated on load. */
@@ -194,10 +195,10 @@ export interface SaveV6 {
   bill?: SavedBill;
   /** The business side: the market, the campaigns, the accounts and the stream that draws the news (features/business/BUSINESS.md "The save"). Optional and additive, no version bump: absent means a market that opens fresh. */
   business?: SavedBusiness;
-  /** The room's power and air (features/site/SITE.md "The save"). Optional and additive, no version bump: absent means the room's one circuit, on, and air at its normal temperature. */
-  site?: SavedSite;
   /** The machines after the first one, whose fields are those above (docs/SAVE.md "Machines"). Optional and additive, no version bump: absent means one PC. */
   machines?: SavedMachine[];
+  /** The racks and their gear, the room's power and its air (SAVE.md "The room"). Optional and additive, no version bump: absent means no rack, the room's one circuit, on, and air at its normal temperature. */
+  site?: SavedSite;
   /** What the business keeps about its machines. Optional and additive: there when `machines` is, or when something in it is not the default. */
   fleet?: SavedFleet;
 }

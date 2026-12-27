@@ -1,6 +1,6 @@
-// The room as the page sees it: its power and its air (features/site). The store writes it with each snapshot, in the same batch.
-import { signal } from '@preact/signals';
-import type { SnapSite } from '../worker/protocol';
+// The room as the page sees it: its racks, its power and its air (features/site). It is one for the business, so every machine's snapshot has the same.
+import { computed } from '@preact/signals';
+import { snapshot } from './store';
 
 /** Null before a game. */
-export const siteView = signal<SnapSite | null>(null);
+export const siteView = computed(() => snapshot.value?.site ?? null);

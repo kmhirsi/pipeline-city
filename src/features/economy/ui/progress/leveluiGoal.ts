@@ -17,6 +17,7 @@ type Unlock = Snapshot['level']['upcoming'][number]['unlocks'][number];
 const KIND_ORDER = [
   'pc',
   'room',
+  'rack',
   'cpu',
   'gpu',
   'npu',

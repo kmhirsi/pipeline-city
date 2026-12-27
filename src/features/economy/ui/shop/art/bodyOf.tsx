@@ -2,13 +2,12 @@ import type { JSX } from 'preact';
 import * as boardSim from '@/features/board/sim/specs';
 import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
-import { getSiteOffer } from '@/features/site/sim/siteOffers';
 import { PlanPlate, RouterArt } from './network';
-import { RoomArt } from './room';
+import { placedArt } from './placed';
 import { specArt } from './specArt';
 import { Board, OsDisc } from './system';
 
-/** The drawing for an id (a board tier, an OS, a router, an ISP plan, a thing for the room or a device); null for an unknown one. */
+/** The drawing for an id (a board tier, an OS, a router, an ISP plan, a rack, a thing for the room or a device); null for an unknown one. */
 export function bodyOf(id: string): JSX.Element | null {
   const bm = /^board(?<tier>\d+)$/u.exec(id);
   if (bm !== null) {
@@ -26,9 +25,6 @@ export function bodyOf(id: string): JSX.Element | null {
   if (isp !== undefined) {
     return <PlanPlate tier={isp.tier} down={isp.downMbps} />;
   }
-  if (getSiteOffer(id) !== undefined) {
-    return <RoomArt id={id} />;
-  }
   const spec = boardSim.getSpec(id);
-  return spec === undefined ? null : specArt(spec);
+  return spec === undefined ? placedArt(id) : specArt(spec);
 }

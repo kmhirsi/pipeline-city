@@ -6,11 +6,11 @@ import { SANDBOX_MONEY } from '../../features/economy/sim/economy';
 import type { Game } from './game';
 import * as dexTable from '../../features/jobs/sim/jobdex';
 import * as jobHistory from '../../features/jobs/sim/joblog';
-import { restoreSite } from '../../features/site/sim/siteSave';
 import * as levelTable from '../../features/economy/sim/levels';
 import { Prng } from '../../core/sim/prng';
 import * as machineParts from './persistMachine';
 import type * as saveFormat from './save';
+import { restoreSite } from './site/siteSave';
 
 /** The sandbox's own edits: the pinned level and what is switched off (an id that no longer exists is dropped). */
 function restoreSandbox(g: Game, s: saveFormat.Save): void {
@@ -147,10 +147,10 @@ export function restoreSave(this: Game, s: saveFormat.Save): void {
   restoreLevel(this, s);
   restoreBill(this, s);
   this.tradeRestore(s.business);
-  restoreSite(this.biz.site, s.site);
   restoreNet(this, s);
   machineParts.restoreVideo(this, s);
   restoreFleet(this, s);
+  restoreSite(this.biz.site, s.site);
   this.log = [];
   machineParts.restoreOs(this, s);
   if (s.contracts) {

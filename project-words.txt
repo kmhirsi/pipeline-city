@@ -1103,6 +1103,7 @@ psulabel
 psupanel
 psuplug
 psurear
+psus
 ptab
 ptext
 ptfe
@@ -1611,3 +1612,6 @@ helperpen
 fpusteps
 helperplan
 aircon
+peukert
+rackbattery
+rackswitch

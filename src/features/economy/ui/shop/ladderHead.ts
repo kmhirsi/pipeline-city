@@ -29,10 +29,10 @@ function nameOf(kind: PickerKind, id: string): string {
   return getSpec(id)?.name ?? getOsSpec(id)?.name ?? getRouterSpec(id)?.name ?? plan ?? id;
 }
 
-/** A whole PC, or a thing for the room, has no tier: it has a place. */
+/** A whole PC, a rack or a server, and a thing for the room have no tier: they have a place. */
 export function headOf(kind: PickerKind, id: string, p: PurchaseSnap | undefined): RungHead {
-  if (kind === 'pc') {
-    return { specId: id, name: p?.name ?? id, tier: 0, goesTo: 'desk' };
+  if (kind === 'pc' || kind === 'rack') {
+    return { specId: id, name: p?.name ?? id, tier: 0, goesTo: kind === 'pc' ? 'desk' : 'rack' };
   }
   return kind === 'room'
     ? { specId: id, name: getSiteOffer(id)?.name ?? id, tier: 0, goesTo: 'wall' }

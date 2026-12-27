@@ -3,8 +3,22 @@
 // `storageNicSpecs.ts`, `cardSpecs.ts`. The list and its lookups: `catalog.ts`. Boards and cases: `caseBoardSpecs.ts`.
 
 export type { BoardFeatures, VrmSpec } from './caseBoardSpecs';
-export { BOARD_TIERS, CASE_TIERS, caseFor, caseMounts, pcieLabel } from './caseBoardSpecs';
-export { DEVICE_SPECS, basicFan, fanShare, getSpec, specList, specsOfKind } from './catalog';
+export {
+  BOARD_TIERS,
+  CASE_TIERS,
+  DEEP_CHASSIS,
+  PC_BOARDS,
+  PC_CASES,
+  SERVER_BOARD,
+  SHORT_CHASSIS,
+  serverDepth,
+  caseFor,
+  caseMounts,
+  caseTakes,
+  pcieLabel,
+} from './caseBoardSpecs';
+export { DEVICE_SPECS, basicFan, fanShare, getSpec, isServerPart, specList, specsOfKind } from './catalog';
+export { SERVER_SPECS } from './serverSpecs';
 export type {
   CardSpec,
   CoolerSpec,

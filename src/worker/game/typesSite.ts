@@ -1,0 +1,31 @@
+// The shapes of the room (`Business.site`) in the snapshot. types.ts re-exports them.
+
+import type { SnapClimate, SnapPower } from '../../features/site/sim/snapTypes';
+import type { GearKind, RackId } from './site/racks';
+
+export interface SnapGear {
+  id: number;
+  kind: GearKind;
+  /** The lowest unit it takes (1 is at the foot), and how many. */
+  unit: number;
+  units: number;
+  /** A server: its machine. */
+  machine?: number;
+}
+
+interface SnapRack {
+  id: RackId;
+  units: number;
+  /** The deepest chassis it takes, mm. */
+  depth: number;
+  gear: SnapGear[];
+}
+
+/** The state of the room that no machine owns. */
+export interface SnapSite {
+  /** The racks in the room: none, the half one, or both. */
+  racks: SnapRack[];
+  /** The circuits, the battery supplies and the power strips. */
+  power: SnapPower;
+  climate: SnapClimate;
+}

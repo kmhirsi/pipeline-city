@@ -4,7 +4,7 @@ import { effect } from '@preact/signals';
 import { siteView } from '@/app/siteView';
 import { snapshot } from '@/app/store';
 import { roomPowerOpen, roomTrouble, tellTrouble } from '@/core/ui/state';
-import type { SnapSite } from '@/worker/protocol';
+import type { SnapSite } from '@/worker/game/typesSite';
 import { alertsOf, trouble } from './roomPowerModel';
 
 /** What stood at the last snapshot. */

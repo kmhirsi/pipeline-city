@@ -306,6 +306,14 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'illegal instruction 0x0 at pc=0x1000: the machine halted',
     'fault_soft',
   ],
+  // board/game/serverFeed.ts
+  [
+    'board/sim/game/serverFeed.ts',
+    'fault',
+    'hard power-off: no supply of the server has power',
+    'hard power-off: no supply of the server has power',
+    'fault_hard',
+  ],
   // board/game/partsInstall.ts (split from parts.ts)
   [
     'board/sim/game/partsInstall.ts',
@@ -388,6 +396,9 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['board/sim/game/parts.ts', 'cable', '{} came unplugged', 'USB cable came unplugged', null],
   // business: the end of a campaign, no sound yet
   ['business/sim/businessGame.ts', 'business', 'text', 'the campaign for Web is over', null],
+  // the racks (worker/game/site)
+  ['worker/game/site/rackGame.ts', 'purchase', 'bought {} {}', 'bought battery supply for $15000', 'purchase'],
+  ['worker/game/site/rackGame.ts', 'purchase', 'sold {} for ${}', 'sold battery supply for $12000', 'sell'],
   // economy
   ['economy/sim/bill.ts', 'bill', 'power bill: ${} for {} Wh', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
   ['economy/sim/bill.ts', 'bill', 'paid the power bill: ${}', 'paid the power bill: $12', 'bill_paid'],
@@ -544,6 +555,20 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'the breaker of the {} tripped: {} on {}',
     'the breaker of the room circuit tripped: 2023 W on 1800 W',
     'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'fault',
+    'the battery supply of the {} rack {}: what hangs on it is off',
+    'the battery supply of the half rack is empty: what hangs on it is off',
+    'fault_hard',
+  ],
+  [
+    'site/sim/siteTick.ts',
+    'power',
+    'the battery supply of the {} rack carries {}: its circuit is dark',
+    'the battery supply of the half rack carries 420 W: its circuit is dark',
+    'ui_notify',
   ],
   [
     'site/sim/siteTick.ts',

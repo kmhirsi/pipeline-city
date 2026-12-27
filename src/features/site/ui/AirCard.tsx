@@ -2,15 +2,15 @@
 import type { JSX } from 'preact';
 import { setAirCon } from '@/app/commands';
 import { Icon } from '@/core/ui/kit/Icons';
-import type { SnapSite } from '@/worker/protocol';
 import { CIRCUITS } from '../sim/circuits';
 import { TARGET_MAX_C, TARGET_MIN_C } from '../sim/climate';
+import type { SnapClimate } from '../sim/snapTypes';
 import * as model from './roomPowerModel';
+import { fmtWatts } from './roomWords';
 import { ShopWay } from './ShopWay';
 import { Watts } from './Watts';
 
-type Climate = SnapSite['climate'];
-type AirCon = NonNullable<Climate['airCon']>;
+type AirCon = NonNullable<SnapClimate['airCon']>;
 
 function Step({ by, air }: { by: 1 | -1; air: AirCon }): JSX.Element {
   const to = air.targetC + by;
@@ -86,7 +86,7 @@ function AirConditioner({ air, wall }: { air: AirCon; wall: boolean }): JSX.Elem
       <dl class="rp-facts">
         <dt>Heat it moves out</dt>
         <dd>
-          <Watts w={air.coolingW} /> <small>of {model.fmtWatts(air.maxW)}</small>
+          <Watts w={air.coolingW} /> <small>of {fmtWatts(air.maxW)}</small>
         </dd>
         <dt>Power it takes</dt>
         <dd>
@@ -98,7 +98,7 @@ function AirConditioner({ air, wall }: { air: AirCon; wall: boolean }): JSX.Elem
   );
 }
 
-export function AirCard({ climate, wall }: { climate: Climate; wall: boolean }): JSX.Element {
+export function AirCard({ climate, wall }: { climate: SnapClimate; wall: boolean }): JSX.Element {
   const { airC, heatW, heldW, airCon } = climate;
   const state = model.airState(climate);
   const share = Math.min(1, heatW / heldW);
@@ -125,7 +125,7 @@ export function AirCard({ climate, wall }: { climate: Climate; wall: boolean }):
         <i class="rp-thin" aria-hidden="true">
           <i style={{ width: `${(share * 100).toFixed(1)}%` }} />
         </i>
-        <span>The building takes {model.fmtWatts(heldW)} out by itself</span>
+        <span>The building takes {fmtWatts(heldW)} out by itself</span>
       </div>
       {airCon ? (
         <AirConditioner air={airCon} wall={wall} />

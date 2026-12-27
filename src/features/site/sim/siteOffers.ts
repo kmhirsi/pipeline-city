@@ -1,6 +1,6 @@
 // What the shop sells for the room itself. Data only: `shop.ts` sells it, `levelsTable.ts` says at which level (SITE.md "The shop").
 
-import type { Site } from './site';
+import type { Site } from '@/worker/game/site/site';
 import { AMBIENT_C } from '../../board/sim/specs';
 
 export interface SiteOffer {

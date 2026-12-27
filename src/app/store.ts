@@ -4,7 +4,6 @@ import { booted, nextPaint } from './boot';
 import { dropFirst, showWhenBuilt, titleBuilt } from './firstSnapshot';
 import { machinesView, NO_MACHINES } from './machinesView';
 import { link, send } from './simLink';
-import { siteView } from './siteView';
 import { autosave, autosaveOffer, keepAutosaveAsPrevious, loadAutosaveOffer } from './savedGames';
 import { downloadSave, readSaveFile } from './saveFiles';
 import { lastError, SAY } from './say';
@@ -99,7 +98,6 @@ function stopWorker() {
   saveWaiters = [];
   snapshot.value = null;
   machinesView.value = NO_MACHINES;
-  siteView.value = null;
   crash.value = null;
   starting.value = false;
   speed.value = DEFAULT_SPEED;
@@ -112,7 +110,6 @@ function showSnapshot(m: Extract<FromSim, { type: 'snapshot' }>): void {
   batch(() => {
     machinesView.value = { inView: m.machine, machines: m.machines };
     snapshot.value = m.snapshot;
-    siteView.value = m.site;
     starting.value = false;
   });
 }

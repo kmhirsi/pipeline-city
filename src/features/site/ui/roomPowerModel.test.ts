@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { SnapSite } from '@/worker/protocol';
+import { roomAccount } from '@/core/ui/testdata.fleet';
+import type { SnapSite } from '@/worker/game/typesSite';
+import type { SnapBattery, SnapCircuit, SnapLoad } from '../sim/snapTypes';
+import { batteryState } from './batteryModel';
 import * as model from './roomPowerModel';
 
-const circuit = (over: Partial<model.SnapCircuit> = {}): model.SnapCircuit => ({
+const circuit = (over: Partial<SnapCircuit> = {}): SnapCircuit => ({
   id: 'room',
   name: 'Room circuit',
   amps: 15,
@@ -19,12 +22,13 @@ const circuit = (over: Partial<model.SnapCircuit> = {}): model.SnapCircuit => ({
   ...over,
 });
 
-const site = (c: model.SnapCircuit, airC = 25): SnapSite => ({
-  power: { cut: false, circuits: [c] },
-  climate: { airC, outsideC: 20, heatW: 1000, heldW: 1450, normalC: 25, airCon: null },
+const site = (c: SnapCircuit, airC = 25): SnapSite => ({
+  racks: [],
+  power: { cut: false, circuits: [c], batteries: [], strips: {} },
+  climate: { ...roomAccount().climate, airC, heatW: 1000 },
 });
 
-const load = (id: string, watts: number, outlets: model.SnapLoad['outlets'] = ['room']): model.SnapLoad => ({
+const load = (id: string, watts: number, outlets: SnapLoad['outlets'] = ['room']): SnapLoad => ({
   id,
   name: id,
   kind: 'machine',
@@ -32,7 +36,7 @@ const load = (id: string, watts: number, outlets: model.SnapLoad['outlets'] = ['
   outlets,
 });
 
-const gear = (name: string, watts: number): model.SnapLoad => ({ ...load(name, watts), kind: 'gear' });
+const gear = (name: string, watts: number): SnapLoad => ({ ...load(name, watts), kind: 'gear' });
 
 describe('the state of a circuit', () => {
   it.each([
@@ -93,9 +97,55 @@ describe('what the player hears of', () => {
 });
 
 describe('a cord', () => {
-  it('moves where the other circuit has an outlet', () => {
-    const c = circuit();
-    expect(model.otherOutlet(c, load('a', 1))).toBeNull();
-    expect(model.otherOutlet(c, load('a', 1, ['room', 'rack']))).toBe('rack');
+  it('moves where another outlet is in reach', () => {
+    expect(model.otherOutlets('room', load('a', 1))).toStrictEqual([]);
+    expect(model.otherOutlets('room', load('a', 1, ['room', 'rack', 'battery']))).toStrictEqual(['rack', 'battery']);
+  });
+});
+
+const battery = (over: Partial<SnapBattery> = {}): SnapBattery => ({
+  rack: 'half',
+  circuit: 'room',
+  circuits: ['room'],
+  mode: 'line',
+  charge: 1,
+  health: 1,
+  worn: false,
+  watts: 400,
+  maxW: 1350,
+  leftIn: 2400,
+  loads: [load('a', 400)],
+  ...over,
+});
+const withBattery = (b: SnapBattery): SnapSite => {
+  const room = site(circuit());
+  return { ...room, power: { ...room.power, batteries: [b] } };
+};
+
+describe('a battery supply', () => {
+  it.each([
+    [{}, 'ok', 'Ready'],
+    [{ mode: 'charging', charge: 0.4 }, 'ok', 'Charging'],
+    [{ worn: true, health: 0.7 }, 'warn', 'Worn out'],
+    [{ watts: 1500 }, 'warn', 'Too much on it'],
+    [{ mode: 'battery', leftIn: 90 }, 'bad', '1m 30s left'],
+    [{ mode: 'off', charge: 0 }, 'bad', 'Dark'],
+  ] as const)('%o: %s, %s', (over, tone, word) => {
+    expect(batteryState(battery(over))).toMatchObject({ tone, word });
+  });
+
+  it('is in the top bar and in the notices while its cells carry the load, and when they are nearly empty', () => {
+    const quiet = withBattery(battery());
+    expect([model.trouble(quiet), model.alertsOf(quiet)]).toStrictEqual([null, []]);
+    const carries = withBattery(battery({ mode: 'battery' }));
+    expect(model.trouble(carries)?.word).toBe('40m 00s left');
+    expect(model.alertsOf(carries)[0]?.text).toContain('carries 400 W');
+    const low = withBattery(battery({ mode: 'battery', leftIn: 60 }));
+    expect(model.alertsOf(low)[0]?.text).toContain('nearly empty');
+  });
+
+  it('says nothing with nothing on it', () => {
+    const empty = withBattery(battery({ mode: 'off', loads: [] }));
+    expect(model.alertsOf(empty)).toStrictEqual([]);
   });
 });

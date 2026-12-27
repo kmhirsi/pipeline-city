@@ -3,11 +3,11 @@
 
 import { boardToJson, cablesOf, deviceSpec } from '../../features/board/sim';
 import { saveBusiness } from '../../features/business/sim/businessSave';
-import { saveSite } from '../../features/site/sim/siteSave';
 import type { Game } from './game';
 import type { Key } from './internal';
 import { FIRST_MACHINE } from './machineKinds';
 import * as saveFormat from './save';
+import { savedSite } from './site/siteSave';
 
 export { restoreContracts, restoreDisks } from './persistDisks';
 export { restoreMachine, restoreSave } from './persistRestore';
@@ -218,8 +218,8 @@ export function toSave(this: Game): Save {
     ...savedOsConfig(first),
     ...savedBill(first),
     ...savedFleet(first),
+    ...savedSite(first.biz.site),
     ...saveBusiness(first.trade),
-    ...saveSite(this.biz.site),
   };
 }
 

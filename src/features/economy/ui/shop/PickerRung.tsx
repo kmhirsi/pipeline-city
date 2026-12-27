@@ -80,10 +80,17 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
   );
 }
 
+/** Where a thing that has a place of its own goes when it is bought, and the tag that it has in place of a tier. */
+const PLACES = {
+  desk: { goes: 'on your desk', tag: 'PC 2' },
+  rack: { goes: 'in your room, and its parts into your inventory', tag: 'Rack' },
+  wall: { goes: 'on your wall', tag: 'The room' },
+} as const;
+
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   const free = step.free === true;
   const cost = free ? 'free' : fmtMoney(step.price ?? 0);
-  const where = step.goesTo === undefined ? 'into your inventory' : `on your ${step.goesTo}`;
+  const where = step.goesTo === undefined ? 'into your inventory' : PLACES[step.goesTo].goes;
   return (
     <button
       type="button"
@@ -150,9 +157,6 @@ function rungClass(step: picker.LadderStep, picked: boolean): string {
   return `rung ${step.state} ${step.soon === true ? 'soon' : ''} ${picked ? 'picked' : ''} ${pulse}`;
 }
 
-/** What stands in place of the tier on a thing that has none. */
-const PLACE_LABEL = { desk: 'PC 2', wall: 'The room' } as const;
-
 /** One upgrade rung: owned, next (buy), blocked or later. Pressing the card compares it with the current part. */
 export function Rung({
   step,
@@ -187,7 +191,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">{step.goesTo === undefined ? `Tier ${step.tier}` : PLACE_LABEL[step.goesTo]}</span>
+      <span class="rtier">{step.goesTo === undefined ? `Tier ${step.tier}` : PLACES[step.goesTo].tag}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">

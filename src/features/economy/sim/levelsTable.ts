@@ -4,7 +4,7 @@ import { BOARD_TIERS, CASE_TIERS, getSpec } from '../../board/sim';
 import { getIspSpec, getRouterSpec } from '../../network/sim';
 import { getOsSpec } from '../../os/sim';
 import type { JobClassId } from './levelsClasses';
-import { SECOND_PC } from './machineOffers';
+import { RACK_OFFERS, SECOND_PC } from './machineOffers';
 import { getSiteOffer } from '../../site/sim/siteOffers';
 
 export interface LevelDef {
@@ -18,7 +18,7 @@ export interface LevelDef {
   payMul: number;
   /** Percent of arrivals per class (rows sum to 100). */
   mix: Partial<Record<JobClassId, number>>;
-  /** Offer ids that become buyable here (spec ids, `boardN`, `osN`, and planned ids that have no spec yet). */
+  /** Offer ids that become buyable here (spec ids, `boardN`, `osN`). */
   unlocks: string[];
 }
 
@@ -147,7 +147,20 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 10, maths: 4, scan: 9, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 8 },
-    unlocks: ['cpu5s', 'cpu5h', 'gpu2', 'isp4', 'os4'],
+    unlocks: [
+      'cpu5s',
+      'cpu5h',
+      'gpu2',
+      'isp4',
+      'os4',
+      'rack1',
+      'server1',
+      'board4',
+      'cpus1',
+      'heats1',
+      'psus1',
+      'fan80s',
+    ],
   },
   {
     level: 15,
@@ -156,7 +169,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 8, maths: 4, scan: 8, db: 12, web: 19, secure: 11, gpu: 13, npu: 14, hpc: 11 },
-    unlocks: ['psu4', 'board4', 'cpu4w'],
+    unlocks: ['psu4', 'cpu4w', 'psus2'],
   },
   {
     level: 16,
@@ -165,7 +178,7 @@ export const LEVELS: readonly LevelDef[] = [
     patienceMul: 0.9,
     payMul: 3.88,
     mix: { cli: 7, maths: 3, scan: 7, db: 11, web: 19, secure: 11, gpu: 14, npu: 14, hpc: 14 },
-    unlocks: ['gpu3', 'npu2', 'raid2', 'circuit20', 'aircon1'],
+    unlocks: ['gpu3', 'npu2', 'raid2', 'rack2', 'server2', 'circuit20', 'aircon1'],
   },
   {
     level: 17,
@@ -192,13 +205,6 @@ export const MAX_LEVEL = LEVELS.length;
 /** Items of the start crate: level 1, never gated. */
 export const START_CRATE: readonly string[] = ['cpu0', 'ram0', 'psu0', 'cooler0', 'fan92', 'board0'];
 
-/** Items in the unlock table that have no spec in the catalog yet: listed (milestone screen), never purchasable. */
-const PLANNED_ITEMS: Readonly<Record<string, { name: string; kind: string }>> = {
-  board4: { name: 'Server board', kind: 'board' },
-};
-
-export const isPlannedItem = (id: string): boolean => id in PLANNED_ITEMS;
-
 /** Level a purchasable id unlocks at: 1 for the start crate and for anything the table does not list. */
 export function unlockLevelOf(id: string): number {
   for (const l of LEVELS) {
@@ -216,14 +222,14 @@ export interface ItemInfo {
   planned: boolean;
 }
 
-/** Name and kind of an unlock-table id (real spec, board tier, OS or planned item). */
+/** Name and kind of an unlock-table id (real spec, board tier, OS). */
 export function itemInfo(id: string): ItemInfo {
-  const planned = PLANNED_ITEMS[id];
-  if (planned) {
-    return { id, ...planned, planned: true };
-  }
   if (id === SECOND_PC.id) {
     return { id, name: SECOND_PC.name, kind: 'pc', planned: false };
+  }
+  const rack = RACK_OFFERS.find((o) => o.id === id);
+  if (rack) {
+    return { id, name: rack.name, kind: 'rack', planned: false };
   }
   const site = getSiteOffer(id);
   if (site) {

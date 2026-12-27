@@ -1,18 +1,10 @@
-// What takes power in the room beside the machines: small and fixed (SITE.md "The small things"). All of it is on the room's circuit.
+// What takes power in the room beside the machines: small things (SITE.md "The small things"). Those of the desk are on the room's circuit, a switch hangs in its rack.
 
+import type { Business } from '@/worker/game/business';
+import type { RackId } from '@/worker/game/site/racks';
+import { UNLOCK } from '../../business/sim/config';
+import { switchWatts } from '../../network/sim/rackswitch';
 import type { Load } from './types';
-
-/** What the room has now. */
-interface RoomNow {
-  /** Tier of the router, 0 with none. */
-  router: number;
-  /** There is an internet plan: its modem is on. */
-  plan: boolean;
-  /** The laptop is on the desk. */
-  laptop: boolean;
-  /** A PC is on: so is the monitor. */
-  screen: boolean;
-}
 
 const LAMPS_W = 20;
 /** Over the 3 W that a PC's own meter counts for it. */
@@ -23,12 +15,23 @@ const routerW = (tier: number): number => 5 + 3 * tier;
 
 const gear = (id: string, name: string, watts: number): Load => ({ id, name, kind: 'gear', watts });
 
-export function gearLoads(now: RoomNow): Load[] {
+/** The lamps, the monitor while a PC is on, the laptop, the router and the modem of the internet plan. */
+export function deskLoads({ machines, room, level }: Business): Load[] {
   return [
     gear('lamps', 'Lamps', LAMPS_W),
-    ...(now.screen ? [gear('monitor', 'Monitor', MONITOR_W)] : []),
-    ...(now.laptop ? [gear('laptop', 'Laptop', LAPTOP_W)] : []),
-    ...(now.router > 0 ? [gear('router', 'Router', routerW(now.router))] : []),
-    ...(now.plan ? [gear('modem', 'Modem', MODEM_W)] : []),
+    ...(machines.some((g) => g.kind === 'pc' && g.powered) ? [gear('monitor', 'Monitor', MONITOR_W)] : []),
+    ...(level >= UNLOCK.accounts ? [gear('laptop', 'Laptop', LAPTOP_W)] : []),
+    ...(room.routerTier > 0 ? [gear('router', 'Router', routerW(room.routerTier))] : []),
+    ...(room.ispTier > 0 ? [gear('modem', 'Modem', MODEM_W)] : []),
   ];
+}
+
+/** The switch of a rack, with a link to each server that is on and one to the router. */
+export function switchLoad({ machines, site }: Business, rack: RackId): Load | null {
+  if (site.racks.gear[rack]?.some((g) => g.kind === 'switch') !== true) {
+    return null;
+  }
+  const up = machines.filter((g) => g.powered && site.power.placeOf(g.id) === rack).length;
+  const load = gear(`switch.${rack}`, `Switch, ${rack} rack`, switchWatts({ copper: up, cages: 1 }, 0));
+  return { ...load, rack };
 }

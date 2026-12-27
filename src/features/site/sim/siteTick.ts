@@ -1,45 +1,72 @@
 // One tick of the room, after its machines: the breakers take what the machines drew, and all of it warms the air. It draws no random number.
 
 import type { Business } from '@/worker/game/business';
-import { UNLOCK } from '../../business/sim/config';
-import { CIRCUITS, continuousW, nameOfCircuit, ratedW } from './circuits';
+import { RACK_IDS } from '@/worker/game/site/racks';
+import type * as racksTypes from '@/worker/game/site/racks';
+import { stepBattery } from './battery';
+import { CIRCUITS, continuousW, nameOfOutlet, ratedW } from './circuits';
 import { stepClimate } from './climate';
-import { gearLoads } from './gear';
-import { consumerOf, cutDark } from './machines';
-import { noLoads, plugMachine, stepWall, sumW } from './power';
+import { deskLoads, switchLoad } from './gear';
+import { consumerOf, cutDark, wakeWaiting } from './machines';
+import { noLoads, plug, plugMachine, stepWall, sumW } from './power';
 import type { Loads } from './types';
 
-/** What is plugged in, and what each thing takes now. */
+/** What is plugged in, and what each thing takes now: the battery supplies last, because they pass on what hangs on them. */
 function plugged(biz: Business): Loads {
-  const { machines, room, site } = biz;
+  const { machines, site } = biz;
+  const { power, climate } = site;
   const out = noLoads();
   for (const g of machines) {
-    plugMachine(site.power, consumerOf(g), out);
+    plugMachine(power, consumerOf(g), out);
   }
-  if (site.power.live('room')) {
-    out.room.push(
-      ...gearLoads({
-        router: room.routerTier,
-        plan: room.ispTier > 0,
-        laptop: biz.level >= UNLOCK.accounts,
-        screen: machines.some((g) => g.kind === 'pc' && g.powered),
-      }),
-    );
+  for (const load of deskLoads(biz)) {
+    plug(power, out, { load, place: 'desk', outlet: 'room' });
   }
-  const { airCon } = site.climate;
-  if (airCon) {
-    const watts = site.power.live(airCon.circuit) ? airCon.drawW : 0;
-    out[airCon.circuit].push({ id: 'air', name: 'Air conditioner', kind: 'air', watts });
+  for (const rack of RACK_IDS) {
+    const load = switchLoad(biz, rack);
+    if (load) {
+      plug(power, out, { load, place: rack, outlet: power.stripA(rack) });
+    }
+  }
+  if (climate.airCon) {
+    const { circuit, drawW } = climate.airCon;
+    plug(power, out, {
+      load: { id: 'air', name: 'Air conditioner', kind: 'air', watts: drawW },
+      place: 'desk',
+      outlet: circuit,
+    });
   }
   return out;
 }
 
 const watt = (w: number): string => `${Math.round(w)} W`;
 
+/** The battery supply of a rack: it takes from its circuit, or it carries what hangs on it. */
+function batteryTick(biz: Business, rack: racksTypes.RackId, loads: Loads): void {
+  const { power, climate } = biz.site;
+  const battery = power.battery(rack);
+  if (!battery) {
+    return;
+  }
+  const circuit = power.batteryCircuit(rack);
+  const was = { carried: battery.storeW < 0, shut: battery.shut };
+  const watts = sumW(loads[rack]);
+  stepBattery(battery, { watts, wall: power.live(circuit), airC: climate.airC });
+  const name = `Battery supply, ${rack} rack`;
+  loads[circuit].push({ id: `battery.${rack}`, name, kind: 'battery', watts: battery.wallW, rack });
+  if (battery.storeW < 0 && !was.carried) {
+    biz.first.note('power', `the battery supply of the ${rack} rack carries ${watt(watts)}: its circuit is dark`);
+  }
+  if (battery.shut && !was.shut) {
+    const why = battery.charge > 0 ? `cannot carry ${watt(watts)}` : 'is empty';
+    biz.first.note('fault', `the battery supply of the ${rack} rack ${why}: what hangs on it is off`);
+  }
+}
+
 function wallTick(biz: Business, loads: Loads): void {
   for (const e of stepWall(biz.site.power, loads)) {
     const spec = CIRCUITS.find((c) => c.id === e.circuit);
-    const name = nameOfCircuit(e.circuit).toLowerCase();
+    const name = nameOfOutlet(e.circuit).toLowerCase();
     if (spec && e.kind === 'trip') {
       biz.first.note('fault', `the breaker of the ${name} tripped: ${watt(e.watts)} on ${watt(ratedW(spec))}`);
     } else if (spec) {
@@ -52,14 +79,18 @@ function wallTick(biz: Business, loads: Loads): void {
 }
 
 export function tickSite(biz: Business): void {
-  const { machines, room, site } = biz;
-  const loads = room.powerCut ? noLoads() : plugged(biz);
-  // The compressor stands outside: what the air conditioner takes does not stay in the room.
-  const heatW = CIRCUITS.reduce((sum, c) => sum + sumW(loads[c.id].filter((l) => l.kind !== 'air')), 0);
-  wallTick(biz, loads);
-  if (!room.powerCut) {
-    cutDark(machines);
+  const { machines, site } = biz;
+  const { power, climate } = site;
+  const loads = plugged(biz);
+  for (const rack of RACK_IDS) {
+    batteryTick(biz, rack, loads);
   }
-  const { airCon } = site.climate;
-  stepClimate(site.climate, heatW, airCon !== null && airCon.on && !room.powerCut && site.power.live(airCon.circuit));
+  // The compressor stands outside: what the air conditioner takes does not stay in the room. What goes into a battery comes out as heat later.
+  const wallW = CIRCUITS.reduce((sum, c) => sum + sumW(loads[c.id].filter((l) => l.kind !== 'air')), 0);
+  const storeW = RACK_IDS.reduce((sum, rack) => sum + (power.battery(rack)?.storeW ?? 0), 0);
+  wallTick(biz, loads);
+  cutDark(machines);
+  wakeWaiting(machines);
+  const { airCon } = climate;
+  stepClimate(climate, wallW - storeW, airCon !== null && airCon.on && power.live(airCon.circuit));
 }

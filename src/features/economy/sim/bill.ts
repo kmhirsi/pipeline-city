@@ -2,7 +2,7 @@
 // money by itself, and an unpaid bill cuts the wall after a grace period (docs/GAME.md "The power bill"). Every export is a
 // `Game` method (see game.ts).
 
-import { darkReason } from '../../site/sim/machines';
+import { cutDark, darkReason, hasPower } from '../../site/sim/machines';
 import type { Game } from '@/worker/game/game';
 import type { BillSnap } from '@/worker/game/types';
 
@@ -59,9 +59,7 @@ export function billTick(this: Game): void {
   if (this.unpaid > 0 && !this.powerCut && this.baseTick >= (this.cutTick() ?? Infinity)) {
     this.powerCut = true;
     this.note('fault', `the power company cut the wall: the $${this.unpaid} bill is unpaid`);
-    for (const g of this.biz.machines.filter((m) => m.powered)) {
-      g.powerButton(); // a hard power-off, like pulling the cord
-    }
+    cutDark(this.biz.machines); // a hard power-off, like pulling the cord
   }
 }
 
@@ -70,9 +68,9 @@ export function cutTick(this: Game): number | null {
   return this.unpaid > 0 && this.unpaidSince !== null ? this.unpaidSince + this.cfg.billGraceTicks : null;
 }
 
-/** Why the wall gives this machine nothing (the power button's refusal), or null: the bill, or its breaker. */
+/** Why this machine has no power (the power button's refusal), or null: the bill, or its breaker. A battery supply can carry a server through both. */
 export function cutReason(this: Game): string | null {
-  return this.powerCut
+  return this.powerCut && !hasPower(this)
     ? `the power company cut the wall: the $${this.unpaid} bill is unpaid (it is paid once you have the money)`
     : darkReason(this);
 }

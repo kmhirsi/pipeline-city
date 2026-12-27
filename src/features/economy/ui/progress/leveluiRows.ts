@@ -108,6 +108,7 @@ export function milestoneRows(s: Snapshot): MilestoneRow[] {
 const ART_KINDS: ReadonlySet<string> = new Set([
   'pc',
   'room',
+  'rack',
   'cpu',
   'ram',
   'cooler',

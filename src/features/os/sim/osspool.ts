@@ -2,7 +2,7 @@
 // settings for them. Every export is a `Game` method (see game.ts; `os.ts` hands them on).
 
 import * as boardSim from '../../board/sim';
-import { BLOCK_BYTES, SPOOL_PORT_SHIFT, STORAGE_PORTS } from '@/core/sim/memmap';
+import { BLOCK_BYTES, SPOOL_PORT_SHIFT, storagePortNo } from '@/core/sim/memmap';
 import { must } from '../../cpu/sim/must';
 import type { Disk } from '../../storage/sim/storage';
 import * as osSim from '.';
@@ -29,7 +29,7 @@ export function spoolDriveWhy(this: Game, d: boardSim.InstalledDevice, menuOff =
     return 'a RAID module holds data volumes only';
   }
   const disk = this.diskFor(d);
-  if (disk.mount !== 'clean' || !STORAGE_PORTS.includes(d.slot)) {
+  if (disk.mount !== 'clean' || storagePortNo(d.slot) < 0) {
     return 'not formatted clean';
   }
   return null;
@@ -96,7 +96,7 @@ export function layoutSpool(this: Game): number[] {
     .filter((x) => this.spoolDriveWhy(x) === null)
     .toSorted((a, b) => boardSim.deviceSpec(b).tier - boardSim.deviceSpec(a).tier)) {
     const disk = this.diskFor(d);
-    const port = STORAGE_PORTS.indexOf(d.slot);
+    const port = storagePortNo(d.slot);
     const own = alloc[d.id];
     const wanted = own === undefined ? target - map.length : Math.min(own, cap - map.length);
     const free = Math.max(0, disk.capacityBytes - disk.usedBytes - this.reserveLeft(d.id) * BLOCK_BYTES);

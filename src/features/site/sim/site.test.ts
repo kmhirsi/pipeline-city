@@ -1,13 +1,13 @@
 // The room and its machines together: what a trip does, where the cords go, the air, the bill (SITE.md).
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { fitOut } from '@/worker/game/fleet.testkit';
 import { Game } from '@/worker/game/game';
+import { fitServer } from '@/worker/game/server.testkit';
 import { rig } from '@/worker/game/testkit';
 import { ECONOMY } from '../../economy/sim/economy';
 import { fedSlots } from './machines';
 import { setAirCon, setBreaker, setFeed } from './siteCommands';
-import { siteSnap } from './siteSnap';
+import { roomSnap } from './siteSnap';
 import { tickSite } from './siteTick';
 import { siteWarnings } from './siteWarnings';
 
@@ -18,17 +18,27 @@ beforeAll(() => {
   ECONOMY.caseGating = false;
 });
 
+/** One processor, one supply. */
+const SMALL = ['cpus1', 'heats1', 'psus1', 'ram3', 'ram3', 'ssd1', 'os3', ...Array.from({ length: 5 }, () => 'fan80s')];
+
+/** The full rack, with the server in it. */
+function atWall({ site }: Business): void {
+  site.racks.place('half');
+  site.racks.place('full');
+  expect(site.racks.add({ kind: 'server', machine: 2 }, { rack: 'full' }).ok).toBe(true);
+}
+
 /** A PC at the desk and a server, both on. The server stands at the back wall when the wall circuit is there. */
 function pair(wall = false): { biz: Business; pc: Game; server: Game } {
   const pc = rig('ssd1');
   const { biz } = pc;
   const router = pc.purchase('router2');
   pc.install(router.ok ? router.invId : '');
-  const server = Game.join(biz, { id: 2, kind: 'server', name: 'Server 1' });
-  fitOut(server);
+  const server = Game.join(biz, { id: 2, kind: 'server', name: 'Server 1', chassis: 4 });
+  fitServer(server, SMALL);
   if (wall) {
     biz.site.power.wallCircuit = true;
-    biz.site.atWall.add(2);
+    atWall(biz);
   }
   expect(pc.powerButton().ok).toBe(true);
   return { biz, pc, server };
@@ -96,10 +106,10 @@ describe('the wall circuit', () => {
   it('has an outlet at the back wall alone: a machine at the desk stays on the room circuit', () => {
     const { biz } = pair(true);
     run(biz, [400, 300], 1);
-    const now = siteSnap(biz).power.circuits;
+    const now = roomSnap(biz).power.circuits;
     expect(now[0]?.loads.find((l) => l.machine === 1)).toMatchObject({ watts: 400, outlets: ['room'] });
     expect(now[1]?.loads).toMatchObject([{ machine: 2, watts: 300, outlets: ['room', 'rack'] }]);
-    expect(setFeed(biz, { machine: 1, supply: 0, circuit: 'rack' })).toMatchObject({
+    expect(setFeed(biz, { machine: 1, supply: 0, outlet: 'rack' })).toMatchObject({
       ok: false,
       reason: 'the wall circuit has no outlet at the desk',
     });
@@ -107,10 +117,10 @@ describe('the wall circuit', () => {
 
   it('is not there before it is bought', () => {
     const { biz } = pair();
-    biz.site.atWall.add(2);
+    atWall(biz);
     expect(setBreaker(biz, 'rack', false)).toMatchObject({ ok: false });
-    expect(setFeed(biz, { machine: 2, supply: 0, circuit: 'rack' })).toMatchObject({ ok: false });
-    expect(siteSnap(biz).power.circuits.map((c) => c.owned)).toStrictEqual([true, false]);
+    expect(setFeed(biz, { machine: 2, supply: 0, outlet: 'rack' })).toMatchObject({ ok: false });
+    expect(roomSnap(biz).power.circuits.map((c) => c.owned)).toStrictEqual([true, false]);
   });
 
   it('keeps its machine alive when the room circuit lets go, and takes it down with itself', () => {
@@ -125,12 +135,12 @@ describe('the wall circuit', () => {
 
   it('does not let go of the only cord of a machine that runs', () => {
     const { biz, server } = pair(true);
-    expect(setFeed(biz, { machine: 2, supply: 0, circuit: 'room' })).toMatchObject({ ok: false });
+    expect(setFeed(biz, { machine: 2, supply: 0, outlet: 'room' })).toMatchObject({ ok: false });
     server.powerButton();
-    expect(setFeed(biz, { machine: 2, supply: 0, circuit: 'room' })).toStrictEqual({ ok: true });
+    expect(setFeed(biz, { machine: 2, supply: 0, outlet: 'room' })).toStrictEqual({ ok: true });
     server.powerButton();
     run(biz, [400, 300], 1);
-    expect(siteSnap(biz).power.circuits[1]?.loads).toStrictEqual([]);
+    expect(roomSnap(biz).power.circuits[1]?.loads).toStrictEqual([]);
   });
 });
 
@@ -144,7 +154,7 @@ describe('the air conditioner', () => {
     expect(setAirCon(biz, { targetC: 20 })).toStrictEqual({ ok: true });
     run(biz, [900, 800], 6000);
     expect(biz.site.climate.airC).toBeCloseTo(20, 0);
-    expect(siteSnap(biz).power.circuits[1]?.loads.find((l) => l.kind === 'air')?.watts).toBeGreaterThan(400);
+    expect(roomSnap(biz).power.circuits[1]?.loads.find((l) => l.kind === 'air')?.watts).toBeGreaterThan(400);
     expect(pc.unbilledWh() - wh).toBeGreaterThan(600);
   });
 

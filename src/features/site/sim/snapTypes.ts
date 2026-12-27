@@ -1,0 +1,78 @@
+// The room's power and its air as the page sees them: two parts of `SnapSite` (`worker/game/typesSite.ts`).
+
+import type { RackId } from '@/worker/game/site/racks';
+import type { AirCon, CircuitId, Load, Outlet } from './types';
+
+export interface SnapLoad extends Load {
+  /** Where its cord can go: one outlet means that it cannot move. */
+  outlets: Outlet[];
+}
+
+export interface SnapCircuit {
+  id: CircuitId;
+  name: string;
+  amps: number;
+  ratedW: number;
+  /** What the wire may carry all day. */
+  continuousW: number;
+  /** It is in the room (the second one is bought). */
+  owned: boolean;
+  /** The breaker is on. */
+  closed: boolean;
+  /** The wire carries, or has just carried, more than it is made for all day. */
+  warm: boolean;
+  /** How near the breaker is to letting go, 0 to 1. */
+  strain: number;
+  watts: number;
+  /** Ticks until it lets go at this load (null: it holds), and until a tripped one can be switched on again. */
+  tripIn: number | null;
+  latchIn: number;
+  /** The hungriest first. */
+  loads: SnapLoad[];
+}
+
+/** The battery supply of a rack. */
+export interface SnapBattery {
+  rack: RackId;
+  /** The circuit its cord is in, and the ones that its cord reaches. */
+  circuit: CircuitId;
+  circuits: CircuitId[];
+  /** On the wall's power; on it and filling its cells; carried by its cells; dark. */
+  mode: 'line' | 'charging' | 'battery' | 'off';
+  /** 0 to 1; `health`: of its first capacity. */
+  charge: number;
+  health: number;
+  /** The cells are to be replaced. */
+  worn: boolean;
+  /** What hangs on it takes, and what it can carry at the most. */
+  watts: number;
+  maxW: number;
+  /** How long its cells carry this load, in ticks: null with no load. */
+  leftIn: number | null;
+  loads: SnapLoad[];
+}
+
+/** A power strip at the rear of a rack: A feeds the first supply of each server, B the second. */
+export interface SnapStrip {
+  amps: number;
+  /** None of its cords has power. */
+  dark: boolean;
+}
+
+export interface SnapPower {
+  /** The power company has cut the wall. */
+  cut: boolean;
+  circuits: SnapCircuit[];
+  batteries: SnapBattery[];
+  strips: Partial<Record<RackId, { a: SnapStrip; b: SnapStrip }>>;
+}
+
+export interface SnapClimate {
+  airC: number;
+  outsideC: number;
+  /** The heat that comes in, and what the building takes out by itself at its normal temperature (W). */
+  heatW: number;
+  heldW: number;
+  normalC: number;
+  airCon: (AirCon & { maxW: number }) | null;
+}

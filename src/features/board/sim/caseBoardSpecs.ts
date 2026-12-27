@@ -45,6 +45,8 @@ export interface BoardTierSpec {
   vrm: VrmSpec;
   /** The memory regulator (feeds every DIMM). */
   ramVrm: VrmSpec;
+  /** A server's board: it goes into a rack chassis only, and takes server processors and memory with error correction only (docs/SERVER_RACK.md). */
+  server?: true;
   visual: string;
 }
 
@@ -66,7 +68,25 @@ export interface CaseTierSpec {
   fans: { front: number; top: number; rear: boolean };
   /** The size of fan its mounts take, mm. */
   fanSize: FanSize;
+  /** A rack chassis: it holds a server board only. */
+  rack?: ChassisSpec;
 }
+
+/** What a rack chassis has that a PC case has not (docs/SERVER_RACK.md "The server"). */
+interface ChassisSpec {
+  /** Rack units it takes, and how deep it is, mm: a rack takes no chassis that is too deep for it. */
+  units: number;
+  depth: number;
+  /** Its bays: their parts come out while the server runs. */
+  bays: Partial<Record<SlotType, number>>;
+  /** The graphics power leads of its power board. */
+  pcieLeads: number;
+  /** Its riser has the length for graphics and neural cards; without it only a network card fits. */
+  longCards: boolean;
+}
+
+/** Both chassis have the same bays. */
+const SERVER_BAYS: ChassisSpec['bays'] = { 'psu-bay': 2, 'fan-bay': 5, 'drive-bay': 16 };
 
 export const CASE_TIERS: readonly CaseTierSpec[] = [
   {
@@ -109,7 +129,33 @@ export const CASE_TIERS: readonly CaseTierSpec[] = [
     fans: { front: 3, top: 2, rear: true },
     fanSize: 140,
   },
+  // The rack chassis are not for sale on their own: a server comes in one (`machineOffers.ts`).
+  {
+    tier: 4,
+    name: 'Short 2U chassis',
+    price: 6000,
+    maxBoard: 4,
+    form: 'EEB',
+    visual: 'case-2u-short',
+    fans: { front: 0, top: 0, rear: false },
+    fanSize: 80,
+    rack: { units: 2, depth: 400, bays: SERVER_BAYS, pcieLeads: 0, longCards: false },
+  },
+  {
+    tier: 5,
+    name: 'Deep 2U chassis',
+    price: 8000,
+    maxBoard: 4,
+    form: 'EEB',
+    visual: 'case-2u-deep',
+    fans: { front: 0, top: 0, rear: false },
+    fanSize: 80,
+    rack: { units: 2, depth: 610, bays: SERVER_BAYS, pcieLeads: 4, longCards: true },
+  },
 ];
+
+/** The cases for a desk, tier by tier. */
+export const PC_CASES: readonly CaseTierSpec[] = CASE_TIERS.filter((c) => c.rack === undefined);
 
 /** The fan mounts of a case tier, ids `front0..`, `top0..` and `rear`: each takes a fan of the case's size, with a cable to the fan hub. */
 export function caseMounts(tier: number): string[] {
@@ -213,4 +259,35 @@ export const BOARD_TIERS: readonly BoardTierSpec[] = [
     vrm: { phases: 6, ampsPerPhase: 20, peakEfficiency: 0.92, ripple: 0.1, mass: 60, passive: 0.4, ...vrmTemps },
     ramVrm: { phases: 4, ampsPerPhase: 15, peakEfficiency: 0.9, ripple: 0.1, mass: 45, passive: 0.4, ...vrmTemps },
   },
+  // Its regulator feeds both sockets. The supplies, the fans and the drives are the chassis's (`rack.bays`).
+  {
+    tier: 4,
+    name: 'Server board',
+    price: 24_000,
+    visual: 'board-server',
+    server: true,
+    pcieWidths: [32, 16, 16],
+    slots: { 'socket-s': 2, 'heatsink-s': 2, dimm: 8, pcie: 3, tpm: 1 },
+    features: { ethernetMbps: 1000, usbPorts: 0, displayPorts: 0 },
+    vrm: { phases: 16, ampsPerPhase: 25, peakEfficiency: 0.94, ripple: 0.05, mass: 120, passive: 0.8, ...vrmTemps },
+    ramVrm: { phases: 6, ampsPerPhase: 15, peakEfficiency: 0.92, ripple: 0.05, mass: 60, passive: 0.6, ...vrmTemps },
+  },
 ];
+
+/** The tier of the server board, and of the two chassis that take it. */
+export const SERVER_BOARD = 4;
+export const SHORT_CHASSIS = 4;
+export const DEEP_CHASSIS = 5;
+
+/** How deep a rack chassis is, mm; 0 for a PC case. */
+export const serverDepth = (caseTier: number): number => CASE_TIERS[caseTier]?.rack?.depth ?? 0;
+
+/** The boards for a PC, tier by tier. */
+export const PC_BOARDS: readonly BoardTierSpec[] = BOARD_TIERS.filter((b) => b.server === undefined);
+
+/** Does this case hold a board of this tier? A server board goes into a rack chassis only, and a chassis takes no other. */
+export function caseTakes(caseTier: number, boardTier: number): boolean {
+  const c = CASE_TIERS[caseTier];
+  const server = BOARD_TIERS[boardTier]?.server === true;
+  return c !== undefined && c.maxBoard >= boardTier && (c.rack !== undefined) === server;
+}

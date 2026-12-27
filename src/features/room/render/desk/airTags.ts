@@ -1,8 +1,6 @@
 // The airflow lens's words (`AirTag`).
-import { siteView } from '@/app/siteView';
 import type { Snapshot } from '@/worker/protocol';
 import type * as layout from '@/features/board/render/layout/layout';
-import * as specs from '@/features/board/sim/specs';
 import { deg, mid } from './airMath';
 import type { AirLane, AirMountState, AirTag, AirZone, Pt } from './airTypes';
 
@@ -72,7 +70,7 @@ function glanceTags(s: Snapshot, zones: AirZone[], gl: layout.Rect): AirTag[] {
   for (const rise of rises) {
     sum += rise;
   }
-  const roomC = siteView.peek()?.climate.airC ?? specs.AMBIENT_C,
+  const roomC = s.site.climate.airC,
     caseC = roomC + (rises.length > 0 ? sum / rises.length : 0),
     psuZone = zones.find((z) => z.id === 'psu');
   const gy = gl.y - 190; // above the glass, clear of the top fans and radiator

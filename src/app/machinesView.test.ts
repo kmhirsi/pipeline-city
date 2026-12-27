@@ -1,7 +1,7 @@
 // The machine in view on the page: what the sim says, and where a command goes. No DOM: the worker is a stand-in.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snap } from '@/core/ui/testdata';
-import { machineAccount, roomAccount } from '@/core/ui/testdata.fleet';
+import { machineAccount } from '@/core/ui/testdata.fleet';
 import type { FromSim, ToSim } from '@/worker/protocol';
 import { booted } from './boot';
 import { selected } from './hover';
@@ -27,7 +27,7 @@ class FakeWorker {
 const shows = (id: number, count: number): void => {
   const machines = Array.from({ length: count }, (_, i) => machineAccount({ id: i + 1 }));
   FakeWorker.last.onmessage?.({
-    data: { type: 'snapshot', snapshot: snap(), machine: id, machines, site: roomAccount() },
+    data: { type: 'snapshot', snapshot: snap(), machine: id, machines },
   });
 };
 

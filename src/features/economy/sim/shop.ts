@@ -24,6 +24,10 @@ function deliver(g: Game, offer: PurchaseSnap): string {
     g.addPc(SECOND_PC);
     return '';
   }
+  if (offer.kind === 'rack') {
+    g.deliverRack(offer.id);
+    return '';
+  }
   if (offer.kind === 'room') {
     deliverSite(g.biz.site, offer.id);
     return '';
@@ -126,7 +130,7 @@ const roomOffers = (g: Game): PurchaseSnap[] =>
 
 /**
  * Operating systems, routers and internet plans for sale: every tier, as many as you like (a plan applies at once, so the one you are on is not offered
- * again). The second PC stands first, for as long as the room has a place for one.
+ * again). The second PC stands first, for as long as the room has a place for one, then the racks and their servers.
  */
 export function extraOffers(this: Game): PurchaseSnap[] {
   const out: PurchaseSnap[] = [];
@@ -135,6 +139,7 @@ export function extraOffers(this: Game): PurchaseSnap[] {
     const { id, name, description } = SECOND_PC;
     out.push({ id, name, kind: 'pc', price, affordable: this.money >= price, description });
   }
+  out.push(...this.rackOffers());
   for (const os of OS_SPECS) {
     const o: PurchaseSnap = {
       id: os.id,
