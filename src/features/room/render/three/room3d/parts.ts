@@ -8,7 +8,7 @@ import { shelfStrips } from '../furniture/strips';
 import { pictureLight } from '../furniture/walls';
 import { LANTERN, NEON_WASH, kelvin } from '../palette';
 import { rackStates } from '../backwall/backwall';
-import { PICTURE, along } from '../backwall/plan';
+import { PICTURE, RACK_LAMP, along } from '../backwall/plan';
 import { chooseLights } from '../roomlights';
 import { DESK_D } from '../roomplan';
 import { KEY_DECAY, PRINT } from './consts';
@@ -128,6 +128,8 @@ export class RoomParts {
    * holds all of it (`lightGroups`, `whole`), as it lights still things alone.
    */
   wallLamp = pictureLight({ ...PICTURE, x: along(PICTURE.x, PICTURE.w) }, 0);
+  /** The rack's lamp in the ceiling, of the same group: the racks take its light in their own materials (`backwall/lamplit.ts`). */
+  rackLamp = downlight(RACK_LAMP);
   /** What comes and goes with the server racks (`setRacks`), and which of it shows. */
   readonly racks = rackStates();
   sconce = sconce();

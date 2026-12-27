@@ -1,5 +1,7 @@
+/* oxlint-disable import/max-dependencies -- the room's frame sets every lamp, each in its own module */
 // The room's frame: the keys' letters, the hour's sky and sun, the window's light, the evening's lamps, the screen, the router and the ISP's
 // port, and the tea's steam.
+import { RACK_LAMP_LIGHT } from '../backwall/lamplit';
 import { STRIP_STAND_IN } from '../furniture/strips';
 import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
@@ -12,6 +14,7 @@ import {
   PICTURE_LM,
   SCONCE_LM,
   STRIP_NITS,
+  RACK_LAMP_LM,
   WALL_LM,
   lumens,
   nits,
@@ -69,6 +72,10 @@ function nightLamps(room: RoomParts, bedside: number): void {
   const wl = room.wallLamp.light;
   wl.intensity = bedside * nits(WALL_LM / ((Math.PI * wl.width * wl.height) / (M * M)));
   room.wallLamp.glow.emissiveIntensity = bedside * 1.6;
+  const rl = room.rackLamp.light;
+  rl.intensity = bedside * lumens(RACK_LAMP_LM, rl.angle);
+  room.rackLamp.glow.emissiveIntensity = bedside * 1.6;
+  RACK_LAMP_LIGHT.value.copy(rl.color).multiplyScalar(rl.intensity);
   room.sconce.up.intensity = bedside * lumens(SCONCE_LM, room.sconce.up.angle);
   room.sconce.down.intensity = bedside * lumens(SCONCE_LM, room.sconce.down.angle);
   room.sconce.glow.emissiveIntensity = bedside * 2;

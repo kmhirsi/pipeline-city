@@ -24,6 +24,12 @@ export const CABINET = { x: 1000, w: 21_000, z: 7200, h: 7600, legs: 1300 } as c
 /** The picture over it, under the wall's lamp (2D y down). */
 export const PICTURE = { x: 5000, y: -19_100, w: 13_000, h: 17_000 } as const;
 
+/**
+ * The rack's lamp: a second downlight in line with the desk's, turned to the back wall. It lights the picture and the cabinet there, later the full rack's front.
+ * `cone`: its half-angle, soft from the middle out.
+ */
+export const RACK_LAMP = { x: 4000, z: 24_000, r: 1600, aim: { x: 9500, y: 0, z: 56_000 }, cone: 0.72 } as const;
+
 /** The breaker panel: at eye height by the door, clear of the door's swing. */
 export const BREAKERS = { x: -29_600, y: -15_600, w: 6800, h: 9200, d: 420 } as const;
 /** The rack's own outlet, on the backing panel beside it (its middle), and the conduit's height along the wall. */

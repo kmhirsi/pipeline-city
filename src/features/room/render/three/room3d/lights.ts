@@ -24,7 +24,7 @@ export function lightGroups(room: RoomParts): LightGroup[] {
     { id: 'bedside', lights: [room.bedLight] },
     { id: 'strips', lights: room.strips.lights },
     { id: 'picture', lights: [room.picture.light] },
-    { id: 'wall', lights: [room.wallLamp.light], whole: true },
+    { id: 'wall', lights: [room.wallLamp.light, room.rackLamp.light], whole: true },
     { id: 'sconce', lights: [room.sconce.up, room.sconce.down] },
     { id: 'led', lights: [room.ledUnder, room.ledHalo, room.deskLed] },
     { id: 'screen', lights: [room.screenLight, room.monitor.bias] },

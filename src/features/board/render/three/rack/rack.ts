@@ -6,10 +6,12 @@ import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
 import { LOD_BAND, PartLod } from '@/core/render/three/partlod';
+import { lampLit } from '@/features/room/render/three/backwall/lamplit';
 import { FarLights } from './farlights';
 import { rackFrame } from './frame';
 import { holdFrame } from './hold';
 import { looks, settled } from './kit';
+import type * as kitTypes from './kit';
 import { HALF_GEAR } from './gearlist';
 import type * as gearTypes from './gearlist';
 import { BESIDE, CHASSIS, RACK, RACKS, mm, rackHeight } from './plan';
@@ -26,6 +28,15 @@ const FAR = 0.034,
 const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
   a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis;
 
+/** The rack's own materials: they take the rack lamp's light, which is no light of the scene. */
+function lampedLooks(): kitTypes.Looks {
+  const L = looks();
+  for (const m of Object.values(L)) {
+    lampLit(m);
+  }
+  return L;
+}
+
 export class Rack {
   readonly root = new Group();
   /** What stands in it, by its lowest unit, from the foot up. */
@@ -34,7 +45,7 @@ export class Rack {
   private readonly apart = new Set<Server>();
   private readonly lod: PartLod;
   private readonly lights: FarLights;
-  private readonly L = looks();
+  private readonly L = lampedLooks();
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
   private far = false;

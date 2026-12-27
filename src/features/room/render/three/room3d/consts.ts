@@ -86,8 +86,9 @@ export const STRIP_NITS = STRIP_LM_M / ((Math.PI * STRIP_W) / M);
 
 /** The picture light's slot (spread over its face as the strips are), and each of the door sconce's two spots (up, down). */
 export const PICTURE_LM = 220,
-  /** The back wall's lamp: the one light of that end of the room, so it is stronger than the picture's. */
-  WALL_LM = 700,
+  /** The back wall's lamp, stronger than the picture's, and the rack's lamp in the ceiling: the light of that end of the room. */
+  WALL_LM = 1200,
+  RACK_LAMP_LM = 2000,
   SCONCE_LM = 450;
 /** The monitor's cyan bias strip round its back, dimmed to a quiet accent: at 400 lm it washed the pillar behind it teal at every hour. */
 export const BIAS_LM = 90;

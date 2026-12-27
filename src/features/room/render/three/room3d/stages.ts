@@ -35,8 +35,10 @@ export function* buildDesk(b: Build, env: Texture | null): Generator<undefined> 
   yield;
   buildPlates(b);
   yield;
-  buildBackWall(b.room.racks, b.room.wallLamp.root);
-  b.room.wallLamp.light.visible = false;
-  b.R.add(...setsOf(b.room.racks));
+  const { racks, wallLamp, rackLamp } = b.room;
+  buildBackWall(racks, wallLamp.root);
+  wallLamp.light.visible = false;
+  rackLamp.light.visible = false;
+  b.R.add(...setsOf(racks), rackLamp.root);
   lightRig(b, env);
 }

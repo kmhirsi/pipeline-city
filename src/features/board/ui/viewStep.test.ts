@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heldStep, stepAt } from './viewStep';
+import { atRack, heldStep, stepAt } from './viewStep';
 
 describe('a step that is held at a border', () => {
   it('stays until the camera is clearly over it', () => {
@@ -35,5 +35,11 @@ describe('the View ladder lights the step the camera is at', () => {
 
   it('the room view wins at any size, so the step is lit from the start of the flight back', () => {
     expect(stepAt(6.4, true)).toBe('room');
+  });
+});
+
+describe('the Rack step', () => {
+  it('lights while a rack fills half of the free area, and more of it than the board', () => {
+    expect([atRack(0.8, 0.1), atRack(0.4, 0.1), atRack(0.6, 0.9)]).toStrictEqual([true, false, false]);
   });
 });
