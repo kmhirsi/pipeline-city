@@ -6,8 +6,10 @@ import type * as leadTypes from './lead';
 import { oneOf, seatOf, serversOf } from './layout';
 import type * as layoutTypes from './layout';
 import { DATA_R, TONES } from './rearleads';
-import { portAt } from './switchface';
+import { COPPER_PORTS, portAt } from './switchface';
 
+/** The pitch of the lanes, one under the other (mm). */
+const LANE = 6.4;
 /** The copper module's face off its cage (mm). */
 const COPPER_OUT = 18;
 /** The network's cage on the switch, and the panel's jack that the house's cable ends in (the half rack). */
@@ -49,6 +51,8 @@ export function lanesOf(runs: readonly { from: number; to: number }[]): number[]
   return lane;
 }
 
+type V3 = layoutTypes.V3;
+
 interface Patch {
   jack: number;
   port: number;
@@ -72,55 +76,93 @@ export function patchLeads(plan: layoutTypes.GearPlan, panel: PanelAt): leadType
   if (!plan.ways.b) {
     list.push({ jack: UPLINK.jack, port: UPLINK.cage, tone: TONES.house });
   }
-  return [0, 1].flatMap((row) => {
-    const mine = list.filter((l) => l.port % 2 === row),
-      lanes = lanesOf(mine.map((l) => ({ from: panel.jackX(l.jack), to: portAt(l.port).x })));
-    return mine.map((l, n) => patchLead(l, { lane: lanes[n] ?? 0, foot, rail, panel, row }));
-  });
+  const rows = [0, 1].map((row) => {
+      const mine = list.filter((l) => l.port % 2 === row);
+      return { row, mine, lanes: lanesOf(mine.map((l) => ({ from: panel.jackX(l.jack), to: portAt(l.port).x }))) };
+    }),
+    deep = Math.max(...rows.flatMap((r) => r.lanes));
+  return rows.flatMap(({ row, mine, lanes }) =>
+    mine.map((l, n) => patchLead(l, { lane: lanes[n] ?? 0, deep, foot, rail, panel, row })),
+  );
 }
 
 interface PatchAt {
+  /** Its lane, and the lowest of all. */
   lane: number;
+  deep: number;
   foot: number;
   rail: number;
   panel: PanelAt;
   row: number;
 }
-function patchLead({ jack, port, tone }: Patch, { lane, foot, rail, panel, row }: PatchAt): leadTypes.Lead {
-  const x0 = panel.jackX(jack),
-    p = portAt(port),
-    y0 = panel.foot + panel.jackY,
-    plane = rail + EARS.t + 34 + row * 8 + (port >= 24 ? 14 : 0),
+const soft = (x: number): number => x * x * (3 - 2 * x);
+
+/** The two plugs of a patch lead in their sockets, and the port. */
+function endsOf({ jack, port, tone }: Patch, { foot, rail, panel }: PatchAt): Record<'from' | 'to', leadTypes.PlugAt> {
+  const p = portAt(port),
+    module = port >= COPPER_PORTS;
+  return {
+    from: {
+      kind: 'rj45',
+      tone,
+      at: [panel.jackX(jack), panel.foot + panel.jackY, rail + EARS.t + 1.2],
+      out: FRONT,
+      up: UP,
+    },
+    to: {
+      kind: 'rj45',
+      tone,
+      at: [p.x, foot + p.y, rail + p.z + (module ? COPPER_OUT : 0)],
+      out: FRONT,
+      up: p.up && !module ? DOWN : UP,
+    },
+  };
+}
+
+/**
+ * One lead. Pulled, it is held up over the switch, which comes out under it: its lanes go up as far as they must, and so do its ends, the lower row's half a port to
+ * the side, so that no end is behind another.
+ */
+function patchLead(patch: Patch, place: PatchAt): leadTypes.Lead {
+  const { from, to } = endsOf(patch, place),
+    { lane, deep, foot, rail, panel, row } = place,
+    [x0, y0] = from.at,
+    { up } = portAt(patch.port),
+    plane = rail + EARS.t + 34 + row * 8 + (patch.port >= COPPER_PORTS ? 14 : 0),
     // (with a cable bar between the two, the lanes run through its rings)
     bar = panel.foot - foot > 1.5 * UNIT,
     top = foot + (bar ? 1.9 * UNIT : UNIT + 6),
-    from: leadTypes.PlugAt = { kind: 'rj45', tone, at: [x0, y0, rail + EARS.t + 1.2], out: FRONT, up: UP },
-    to: leadTypes.PlugAt = {
-      kind: 'rj45',
-      tone,
-      at: [p.x, foot + p.y, rail + p.z + (port >= 24 ? COPPER_OUT : 0)],
-      out: FRONT,
-      up: p.up && port < 24 ? DOWN : UP,
-    };
+    clear = foot + UNIT + 10,
+    lanesUp = Math.max(0, clear - top + deep * LANE),
+    endUp = clear + (up ? 22 : 4) - to.at[1];
   return {
-    name: `patch ${jack + 1}`,
+    name: `patch ${patch.jack + 1}`,
     r: DATA_R,
-    tone,
+    tone: patch.tone,
     bend: 9,
     moves: 'switch',
     shape: ({ switch: u }) => {
-      // (pulled, a lead is held up over the panel: the switch comes out under it)
-      const lift = Math.max(0, u * 2 - 1),
-        out = pulled(to, Math.min(1, u * 2), { far: 40, drop: 0 }),
-        end: leadTypes.PlugAt = {
-          ...out,
-          at: [out.at[0], out.at[1] + (foot + UNIT + 26 - out.at[1]) * lift * lift * (3 - 2 * lift), out.at[2]],
-        },
+      const lift = soft(Math.max(0, u * 2 - 1)),
+        { at, ...plug } = pulled(to, Math.min(1, u * 2), { far: 40, drop: 0 }),
+        x = at[0] + (up ? 0 : 7 * soft(Math.min(1, u * 2))),
+        end: leadTypes.PlugAt = { ...plug, at: [x, at[1] + endUp * lift, at[2]] },
         last = exitOf(end),
-        y = Math.max(top - lane * 6.4, last[1] - 8),
-        z = Math.max(plane, last[2] + 10);
+        high = top + lanesUp * lift,
+        y = high - lane * LANE,
+        z = Math.max(plane, last[2] + 10 + row * 8),
+        // (the upper row's leads go out to their plugs under the lanes of the lower row's)
+        under = up ? high - (deep + 1) * LANE : y,
+        round: V3[] = [plane, z].map((w) => [x, under, w]);
       return {
-        way: [exitOf(from), [x0, y0, plane], [x0, y, plane], [p.x, y, z], [p.x, last[1], z], last],
+        way: [
+          exitOf(from),
+          [x0, y0, plane],
+          [x0, y, plane],
+          [x, y, plane],
+          ...(z > plane + 1 ? round : []),
+          [x, last[1], z],
+          last,
+        ],
         plugs: [from, end],
       };
     },

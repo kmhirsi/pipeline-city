@@ -173,7 +173,9 @@ export function alongPanel(
     [turn, y, rowZ(j)],
     [turn, y, z],
     [x, y, z],
-    [x, foot + PUNCH.y, rail + PUNCH.z - 8],
+    // (forward under the lanes that go on, then up)
+    [x, y, rail + PUNCH.z - 6],
+    [x, foot + PUNCH.y, rail + PUNCH.z - 6],
     [x, foot + PUNCH.y, rail + PUNCH.z],
   ];
 }
@@ -205,14 +207,13 @@ function dataLead(
       const out = pose.servers[p.j] ?? 0,
         at = mouth(p, port, out),
         plug: leadTypes.PlugAt = { kind: 'rj45', tone, at, out: BACK, up: UP },
-        z = at[2] - 47,
         [first = at, ...arm] = throughArm(p, lane, out),
-        rise: V3[] = [
-          exitOf(plug),
-          [at[0], at[1], z],
-          [at[0], y - 12, z],
-          [Math.max(at[0] + 4, first[0]), y, first[2]],
-        ];
+        [bx, , bz] = arm[0] ?? first,
+        // (where the leads on the inner link are at `x`: this one goes up behind them, and joins them over the power leads)
+        linkZ = (to: number): number => first[2] + ((to - first[0]) * (bz - first[2])) / (bx - first[0]),
+        join = Math.max(at[0] + 4, first[0]),
+        z = Math.min(at[2] - 47, linkZ(at[0]) - 9),
+        rise: V3[] = [exitOf(plug), [at[0], at[1], z], [at[0], y, z], [join, y, linkZ(join)]];
       return { way: [...rise, ...arm, ...fixed], plugs: [plug, end] };
     },
   };

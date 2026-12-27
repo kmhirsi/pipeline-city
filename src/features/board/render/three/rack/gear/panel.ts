@@ -1,5 +1,5 @@
 // A lit display of the rack's gear: a small canvas that is painted again only when what it says changes (the battery supply's front, a power strip's amperes).
-import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import { Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Texture } from 'three';
 import { FONT, mm } from './parts';
 
 /** Where a display stands: its middle (mm), its size (mm), whether it looks to the rear, the pixels a mm. */
@@ -18,15 +18,19 @@ const GROUND = '#04121a';
 
 export class LitPanel {
   readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  private readonly canvas = document.createElement('canvas');
-  private readonly map: CanvasTexture;
+  /** None in a test: Node has no canvas. */
+  private readonly canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  private readonly map: Texture;
   private said = '-';
 
   constructor(private readonly spot: PanelSpot) {
     const { x, y, z, w, h, back = false, px = 10 } = spot;
-    this.canvas.width = w * px;
-    this.canvas.height = h * px;
-    this.map = new CanvasTexture(this.canvas);
+    this.map = new Texture(this.canvas);
+    if (this.canvas) {
+      this.canvas.width = w * px;
+      this.canvas.height = h * px;
+      this.map.needsUpdate = true;
+    }
     this.map.colorSpace = SRGBColorSpace;
     this.map.anisotropy = 4;
     this.mesh = new Mesh(new PlaneGeometry(mm(w), mm(h)), new MeshBasicMaterial({ map: this.map }));
@@ -41,7 +45,7 @@ export class LitPanel {
       return;
     }
     this.said = key;
-    const c = this.canvas.getContext('2d'),
+    const c = this.canvas?.getContext('2d'),
       { w, h, px = 10 } = this.spot;
     if (!c) {
       return;

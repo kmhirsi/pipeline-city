@@ -1632,3 +1632,6 @@ gearpose
 powerview
 switchroute
 switchview
+fullgear
+outageenergy
+roomways

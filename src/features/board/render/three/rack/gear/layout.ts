@@ -14,10 +14,15 @@ export interface GearItem {
   /** A server's, else the one that its rack is made for. */
   chassis?: planTypes.Chassis;
 }
-/** A socket of the room: the middle of its face, and the way out of it. */
+/**
+ * A socket of the room: the middle of its face, and the way out of it. `via`: the corners of the lead between the rack and it. `plugged`: the plug in it is the
+ * room's, and `at` is where the lead leaves that plug.
+ */
 export interface WallPoint {
   at: V3;
   out: V3;
+  via?: readonly V3[];
+  plugged?: boolean;
 }
 export interface GearPlan {
   rack: planTypes.RackPlan;
@@ -38,10 +43,25 @@ export const HALF_PLAN: GearPlan = {
     { unit: 8, kind: 'switch' },
     { unit: 9, kind: 'panel' },
   ],
+  // (at `RACK_SPOT`: the free socket of the wall's plate, and the router's first jack on the shelf; the lead goes up the wall beside the one of the network)
   ways: {
-    a: { at: [-330, 150, -22], out: [0, 0, 1] },
+    a: { at: [-327.4, 147.8, -3.7], out: [0, 0, 1] },
     b: null,
-    data: { at: [-330, 260, -22], out: [0, 0, 1] },
+    data: {
+      at: [-400.3, 1043.5, 39],
+      out: [0, 0, 1],
+      via: [
+        [-299.6, 428, -17],
+        [-299.6, 580, -17],
+        [-299.6, 580, 20.7],
+        [-299.6, 610, 20.7],
+        [-299.6, 610, -17],
+        [-438.3, 610, -17],
+        [-438.3, 944, -17],
+        [-425, 985, 70],
+        [-400.3, 1010, 104],
+      ],
+    },
   },
 };
 /** The full rack at the wall: the battery at the foot, the servers at hand height, the network over them; its uplink goes up to the cable ladder. */
