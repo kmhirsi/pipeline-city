@@ -6,7 +6,7 @@ import type * as leadTypes from './lead';
 import { PITCH, rowZ } from './rearlanes';
 
 /** Where the leads run along the back of the patch panel: the first row's height over its foot, the front lane behind the panel's face. */
-export const LACING = { y: 20, z: -86 } as const;
+const LACING = { y: 20, z: -86 } as const;
 /** The punch-down blocks' face. */
 const PUNCH = { y: 20, z: -45.5 } as const;
 /** Where the lane `a` goes to the front inside the west posts, across. */

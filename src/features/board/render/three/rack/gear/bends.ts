@@ -6,7 +6,7 @@ type V3 = readonly [x: number, y: number, z: number];
 export type Corner = readonly [x: number, y: number, z: number, r?: number];
 
 /** The least radius at the inside of a bend: a copper lead's by its diameter, a fibre's in mm. */
-export const LEAST = { copper: 4, fibre: 30 } as const;
+const LEAST = { copper: 4, fibre: 30 } as const;
 export const leastInside = ({ r, fibre = false }: { r: number; fibre?: boolean }): number =>
   fibre ? LEAST.fibre : LEAST.copper * 2 * r;
 /** The radius that a lead's middle line bends by: the least at its inside, and a little more. */
