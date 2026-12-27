@@ -12,7 +12,7 @@ import * as directorState from './directorState';
 import * as snapshots from './directorSnapshot';
 import * as uiInputs from './directorUi';
 import type * as stressModel from './stress';
-import type { StudioMachine } from './studio';
+import * as rackSide from './rackAmbience';
 import type { GameEvent, KeyActivity, LinkState, Phase } from '../../worker/game/types';
 
 export { NOTE_GAP_S } from './directorSnapshot';
@@ -62,6 +62,13 @@ export interface DirectorSnap {
   board?: stressModel.StressSnap['board'] | undefined;
   /** `cut`: the wall is cut for an unpaid bill (a hard failure, SPEC §6.3). */
   bill?: { unpaid?: number; cut?: boolean } | null;
+  /** The room's breakers and the racks' battery supplies. */
+  site?: {
+    power: {
+      circuits: readonly { id: string; owned: boolean; closed: boolean }[];
+      batteries: Parameters<rackSide.RackAmbience['beepDue']>[0];
+    };
+  };
 }
 
 export interface Director {
@@ -85,7 +92,11 @@ export interface RoomInput {
   onScene: (scene: Scene) => void;
   onUnlock: () => void;
   /** The studio's machine (ticket #66): null when no studio machine shows. Only Build my PC has one. */
-  onStudio: (m: StudioMachine | null) => void;
+  onStudio: (m: Parameters<typeof directorState.setStudio>[1]) => void;
+  /** What hums in the room besides the PC (`rackLoad`), before each snapshot; null: no game. */
+  onRacks: rackSide.RackAmbience['onLoad'];
+  /** How far the eye is from it (`ears.ts`). */
+  onEars: rackSide.RackAmbience['onEars'];
 }
 
 const ignore = (): void => {
@@ -96,11 +107,11 @@ const ignore = (): void => {
 const silentAmbience: ambienceLoops.AmbienceSink = {
   startLoop: ignore,
   stopLoop: ignore,
-  setHum: ignore,
-  duckHum: ignore,
+  setLoop: ignore,
+  dipLoop: ignore,
 };
 const hasAmbience = (s: object): s is ambienceLoops.AmbienceSink =>
-  ['startLoop', 'stopLoop', 'setHum', 'duckHum'].every((k) => k in s);
+  ['startLoop', 'stopLoop', 'setLoop', 'dipLoop'].every((k) => k in s);
 
 /** A sink without the music calls (a cue-only fixture) is never asked for them: the music stays silent. */
 const silentMusic: musicTrack.MusicSink = {
@@ -159,6 +170,13 @@ function inputs(st: directorState.DirectorState): Director & RoomInput {
     onStudio(m) {
       directorState.setStudio(st, m);
     },
+    onRacks(load) {
+      st.server = load?.server === true;
+      st.racks.onLoad(load);
+    },
+    onEars(ears) {
+      st.racks.onEars(ears);
+    },
     onUnlock() {
       st.ambience.onUnlock();
       st.music.onUnlock();
@@ -188,9 +206,11 @@ export function createDirector(
     Partial<musicNotes.MusicNoteSink>,
   clock: () => number = () => performance.now() / 1000,
 ): Director & RoomInput {
+  const loops = hasAmbience(sink) ? sink : silentAmbience;
   const out: directorState.Outputs = {
     sink,
-    ambience: ambienceLoops.createAmbience(hasAmbience(sink) ? sink : silentAmbience),
+    ambience: ambienceLoops.createAmbience(loops),
+    racks: rackSide.createRackAmbience(loops),
     music: musicTrack.createMusic(hasMusic(sink) ? sink : silentMusic),
     noteSink: hasNotes(sink) ? sink : null,
   };

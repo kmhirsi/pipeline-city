@@ -11,7 +11,7 @@ import { playCue, pool, setKeyPc } from './engineCue';
 import { dropMusicQueue } from './engineGrid';
 import { musicSink } from './engineMusic';
 import { dropQueuedNotes, playMusicNote, playStinger, stopMusicNote } from './engineNotes';
-import { duckHum, setHum, startLoop, stopLoop, syncLoops, wireLoops } from './engineLoops';
+import { dipLoop, setLoop, startLoop, stopLoop, syncLoops, wireLoops } from './engineLoops';
 
 export { applyMix } from './engineGraph';
 export { load, preload } from './engineLoad';
@@ -125,8 +125,8 @@ export const engineSink = {
   setKeyPc,
   startLoop,
   stopLoop,
-  setHum,
-  duckHum,
+  setLoop,
+  dipLoop,
   ...musicSink,
   playStinger,
   playNote: playMusicNote,

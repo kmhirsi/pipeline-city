@@ -28,6 +28,7 @@ import type * as posesTypes from './poses';
 import { Spins } from './spin';
 import { offState, runningState } from './state';
 import type * as stateTypes from './state';
+import { takePose } from './touches';
 
 /** The zoom (screen pixels per unit) from which a server builds its inside: it can be taken hold of. */
 const REACH = 0.035;
@@ -150,7 +151,7 @@ export class Server {
    * something was built for it.
    */
   pose(to: Partial<posesTypes.ServerPose>): boolean {
-    Object.assign(this.at, to);
+    takePose(this.at, to);
     const { at } = this,
       { ears, way } = moveAt(SLIDE, at.slide);
     this.way = this.plan.pull * way;

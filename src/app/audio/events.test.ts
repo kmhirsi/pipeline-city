@@ -33,8 +33,8 @@ const nodeUrl = urlMod;
 const note = (tick: number, kind: string, text: string): GameEvent => ({ tick, kind, text });
 
 describe('cueForNote: the ordered rules, first match wins', () => {
-  it('the rule table has 34 rules', () => {
-    expect(MIX.logRules).toHaveLength(34);
+  it('the rule table has 35 rules', () => {
+    expect(MIX.logRules).toHaveLength(35);
   });
 
   it.each([
@@ -635,7 +635,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'power',
     'switched the {} {} at its breaker',
     'switched the room circuit on at its breaker',
-    'wall_on',
+    null,
   ],
   [
     'site/sim/siteTick.ts',

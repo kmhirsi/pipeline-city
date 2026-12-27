@@ -59,6 +59,10 @@ The class `Inside` (`inside.ts`) holds them: `server.inside.parts` has each kind
 
 A group that moves must be in its part's `anchors`: the stand-ins of small parts hang there. `rack.test.ts` finds a part that does not.
 
+## The touches
+
+`touches.ts` has the marks of each movement: the second at which a screw lets go, a part leaves its seat, a rail stops. `Server.pose` gives each new pose to `takePose`, which reports the marks that it passes (`contacts.ts`). So whoever moves a server through `Rack.pose` is heard at the touch, and calls no sound. A pose that jumps 0.6 or more of a way at once was set, not moved: it is silent. A new step needs a row in `HEARD`, and its cue in `rackCues.ts`.
+
 ## The cable arm
 
 - `gear/arm.ts` gives the two links and the way of a lead for a server that is `out` mm. The model (`arm.ts`) and the cables read the same numbers.

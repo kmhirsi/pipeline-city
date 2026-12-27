@@ -39,7 +39,12 @@ export const LOG_RULES = [
   },
   {
     kind: 'power',
-    match: 'reconnected|at its breaker',
+    match: 'at its breaker',
+    cue: null,
+  },
+  {
+    kind: 'power',
+    match: 'reconnected',
     cue: 'wall_on',
   },
   {

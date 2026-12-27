@@ -6,6 +6,7 @@ import type * as ambienceLoops from './ambience';
 import * as musicTrack from './music';
 import * as musicNotes from './musicNotes';
 import type { CueSink, Scene, UiInput } from './director';
+import type { RackAmbience } from './rackAmbience';
 import type { StudioMachine } from './studio';
 import type { SeenState } from './stateRules';
 
@@ -19,6 +20,8 @@ export interface Outputs {
   readonly sink: CueSink & Partial<musicTrack.MusicSink>;
   readonly ambience: ReturnType<typeof ambienceLoops.createAmbience>;
   readonly music: musicTrack.Music;
+  /** The hum of the racks and the air conditioner, and the beep of a battery supply. */
+  readonly racks: RackAmbience;
   /** Null for a sink without the note calls. */
   readonly noteSink: musicNotes.MusicNoteSink | null;
 }
@@ -31,6 +34,8 @@ export interface DirectorState extends Outputs {
   keyPc: number | null;
   /** The machine in view in the last snapshot: the player hears this one. */
   machine: number;
+  /** It is a server: its fans are the rack's hum, not a PC's. */
+  server: boolean;
   /** Queued swaps in the last snapshot; null before the first one (after a reset). */
   prevPending: number | null;
   /** The last snapshot's state; null before the first one (after a reset): that snapshot plays no state rule. */
@@ -61,6 +66,7 @@ export const newState = (out: Outputs, clock: () => number): DirectorState => ({
   noteVoices: musicNotes.createNoteVoices(),
   keyPc: null,
   machine: 1,
+  server: false,
   prevPending: null,
   prevState: null,
   prevUi: null,
@@ -127,6 +133,7 @@ export function enterScene(st: DirectorState, next: Scene): void {
   const studio = isStudio(next);
   st.scene = next;
   st.ambience.onRoom(next === 'menu' || next === 'game');
+  st.racks.onStudio(studio);
   st.music.onScene(next);
   syncStudio(st);
   // Into a studio: its key (F). Out of one: the game's key back (kept from the last snapshot).
@@ -143,6 +150,8 @@ export function enterScene(st: DirectorState, next: Scene): void {
 export function resetState(st: DirectorState): void {
   st.notes.reset();
   st.ambience.onSnapshot(null);
+  st.racks.onLoad(null);
+  st.server = false;
   st.keyPc = null;
   st.gameKeyPc = null;
   st.prevPending = null;

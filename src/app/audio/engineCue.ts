@@ -39,7 +39,7 @@ export function startLoading(): void {
     ui = all.filter((c) => c.bus === 'ui').flatMap((c) => bootFiles(c)),
     rest = all.filter((c) => c.bus !== 'ui').map((c) => bootFiles(c));
   const files = [
-    ...ambienceLoops.LOOP_IDS.map((id) => loopPath(id)),
+    ...ambienceLoops.BOOT_LOOPS.map((id) => loopPath(id)),
     ...ui,
     ...rest.flatMap((f) => f.slice(0, 1)),
     ...rest.flatMap((f) => f.slice(1)),
