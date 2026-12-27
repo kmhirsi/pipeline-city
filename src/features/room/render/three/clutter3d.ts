@@ -6,7 +6,6 @@ import type * as threeTypes from 'three';
 import { pvcMat } from '@/core/render/three/cordmats';
 import { SEG, softBox, tube } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
-import { backpack } from './backpack3d';
 import { TRAY } from './roomplan';
 import { stripLead } from './striplead3d';
 
@@ -58,13 +57,11 @@ function socket(g: Group, { sx, base, mid, under }: Strip): void {
 }
 
 /**
- * The things round the desk (`ped`: the x of the drawer unit's west face; `under`: the desk top's underside, layout y; `grommet`: where the
+ * The things round the desk (`under`: the desk top's underside, layout y; `grommet`: where the
  * cables go down through the top, over the tray).
  */
-export function mess(ped: number, under: number, grommet: { x: number; z: number }): Group {
+export function mess(under: number, grommet: { x: number; z: number }): Group {
   const g = new Group();
-  g.add(backpack(ped));
-
   const sw = 55 * MM,
     sz = (TRAY.z0 + TRAY.z1) / 2 - sw / 2;
   const at: Strip = {

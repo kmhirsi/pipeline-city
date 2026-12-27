@@ -1,0 +1,13 @@
+// The racks' models, a chunk of its own (`racks.ts` loads it when the game first has a rack).
+import type { Gear } from '../rack/gearlist';
+import { RACKS } from '../rack/plan';
+import { Rack } from '../rack/rack';
+import type { ServerFit } from '../rack/server';
+
+// (the leads' ways in the room, `rackleads.ts`: they need the plugs' models)
+export { roomWays } from '../rack/gear/roomways';
+export { ROLL_S, farther, rollAt } from '../rack/roll';
+export { offState, runningState } from '../rack/state';
+
+export const makeRack = (id: keyof typeof RACKS, gear: readonly Gear[], fits?: readonly ServerFit[]): Rack =>
+  new Rack(RACKS[id], gear, fits);

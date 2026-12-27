@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- an anchor is any thing of the world, each kind in its own module */
 // The world's objects by id and their screen rectangles (board3d.ts): the same contract as the 2D renderer's (`anchorOf` in board.ts) for the
 // tutorial and the cards: an alias or a slot's device, a cable's plug and the socket that takes it, the part of the screen the HUD leaves free.
 import { Box3, Vector3 } from 'three';
@@ -8,6 +9,8 @@ import { landingOf } from '@/features/room/render/three/room3d/heapkeys';
 import type { Anchor } from '../../board';
 import { boxAt, otherCaseBox, seatBox } from '../seatbox';
 import { ALIAS, MIN_TARGET_PX } from './consts';
+import { rackBox } from './rackids';
+import { namedMachine } from './serverview';
 import type { Core } from './world';
 import type { Object3D } from './types';
 
@@ -24,11 +27,17 @@ export const roots = ({ held }: Core): Object3D[] => {
   if (held.machine) {
     out.push(held.machine.root);
   }
+  for (const rack of [held.racks.half, held.racks.full]) {
+    if (rack) {
+      out.push(rack.root);
+    }
+  }
   return out;
 };
 export const objOf = (c: Core, id: string): Object3D | null => {
   for (const r of roots(c)) {
-    const o = findById(r, id);
+    // (while a server is in view, an id of the snapshot is none of the PC's)
+    const o = r === c.held.machine?.root && !namedMachine(c.held) ? null : findById(r, id);
     if (o) {
       return o;
     }
@@ -61,9 +70,17 @@ const plugOf = (o: Object3D): Object3D => {
 /** The router's empty place on its shelf, while no router stands there (the router that will stand is far taller, by its aerials). */
 const emptyShelf = (id: string, room: Core['held']['room']): Box3 | null =>
   id === 'router' && room?.routerSpot.visible === true ? new Box3().setFromObject(room.routerSpot) : null;
+/** The case of the PC in focus, while a server is in view: a PC to go to, as the one beside it. */
+const focusedCaseBox = ({ held }: Core, id: string): Box3 | null =>
+  held.machine && !namedMachine(held) ? otherCaseBox(id, { id: held.focus, m: held.machine }) : null;
 /** The world boxes an id stands for: an object's; a cable's plug, then (loose) the socket that takes it; for `seat.<cable>` that socket alone. */
 export const boxesOf = (c: Core, id: string): Box3[] => {
-  const whole = otherCaseBox(id, c.held.other) ?? seatBox(id, c.held.machine) ?? emptyShelf(id, c.held.room);
+  const whole =
+    otherCaseBox(id, c.held.other) ??
+    focusedCaseBox(c, id) ??
+    seatBox(id, namedMachine(c.held)) ??
+    emptyShelf(id, c.held.room) ??
+    rackBox(c, id);
   if (whole) {
     return [whole];
   }

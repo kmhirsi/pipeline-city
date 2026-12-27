@@ -1,11 +1,25 @@
+/* oxlint-disable import/max-dependencies -- the room's frame sets every lamp, each in its own module */
 // The room's frame: the keys' letters, the hour's sky and sun, the window's light, the evening's lamps, the screen, the router and the ISP's
 // port, and the tea's steam.
+import { RACK_LAMP_LIGHT, WALL_LAMP_LIGHT } from '../backwall/lamplit';
 import { STRIP_STAND_IN } from '../furniture/strips';
 import { PAPER_DAY } from '../furniture/washi';
 import { M } from '../outside/plan';
 import { steam } from '../props3d';
 import { daylight } from '../roomplan';
-import { DESK_LM, DOWNLIGHT_LM, LANTERN_LM, PICTURE_LM, SCONCE_LM, STRIP_NITS, lumens, nits, smooth } from './consts';
+import {
+  DESK_LM,
+  DOWNLIGHT_LM,
+  LANTERN_LM,
+  PICTURE_LM,
+  SCONCE_LM,
+  STRIP_NITS,
+  RACK_LAMP_LM,
+  WALL_LM,
+  lumens,
+  nits,
+  smooth,
+} from './consts';
 import { deviceStep } from './devicestep';
 import { mailStep } from './keys';
 import { skyStep, windowLight } from './sky';
@@ -49,12 +63,22 @@ function duskLamps(room: RoomParts, dusk: number): void {
   glow.emissiveIntensity = down * 1.6;
 }
 
+/** The part of the wall lamp's light that comes back from the wall and the panel to the rack's rear, over a bare bulb's. */
+const WALL_LAMP_K = 5;
 /** As night falls the bedside lantern (a warm pool round the bed, its bulb glowing through the paper), the picture light and the door's sconce. */
 function nightLamps(room: RoomParts, bedside: number): void {
   room.bedLight.intensity = bedside * lumens(LANTERN_LM);
   const pl = room.picture.light;
   pl.intensity = bedside * nits(PICTURE_LM / ((Math.PI * pl.width * pl.height) / (M * M)));
   room.picture.glow.emissiveIntensity = bedside * 1.6;
+  const wl = room.wallLamp.light;
+  wl.intensity = bedside * nits(WALL_LM / ((Math.PI * wl.width * wl.height) / (M * M)));
+  room.wallLamp.glow.emissiveIntensity = bedside * 1.6;
+  WALL_LAMP_LIGHT.value.copy(wl.color).multiplyScalar(bedside * WALL_LAMP_K * lumens(WALL_LM));
+  const rl = room.rackLamp.light;
+  rl.intensity = bedside * lumens(RACK_LAMP_LM, rl.angle);
+  room.rackLamp.glow.emissiveIntensity = bedside * 1.6;
+  RACK_LAMP_LIGHT.value.copy(rl.color).multiplyScalar(rl.intensity);
   room.sconce.up.intensity = bedside * lumens(SCONCE_LM, room.sconce.up.angle);
   room.sconce.down.intensity = bedside * lumens(SCONCE_LM, room.sconce.down.angle);
   room.sconce.glow.emissiveIntensity = bedside * 2;

@@ -1,27 +1,39 @@
-// The rack: an open frame of four posts with square holes, on levelling feet (docs/render/rack.md).
-import { Group } from 'three';
+/* oxlint-disable import/max-dependencies -- one model: the frame out of the board's kits */
+// The rack: an open frame of four posts with square holes, on levelling feet or on castors (docs/render/rack.md).
+import { Group, ShapeGeometry } from 'three';
 import type * as threeTypes from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
 import { badgeTex, screws, shapeOf, slab, tex } from '../casekit3d';
 import { decal } from '../casekit/slabs';
 import { xy } from '../driveshapes3d';
 import { decalMat } from '../pcbmask3d';
+import { castor } from '@/features/room/render/three/chair3d';
+import { MM as CHAIR_MM } from '@/features/room/render/three/chairkit';
+import { beside } from './beside';
 import { block, face, mirrored } from './kit';
 import type * as kitTypes from './kit';
+import { WHEELS } from './roll';
 import { HOLE, HOLES, RACK, UNIT, mm, rackHeight, unitY } from './plan';
 import type * as planTypes from './plan';
 
-type Plan = Pick<planTypes.RackPlan, 'units' | 'rail'>;
+type Plan = Pick<planTypes.RackPlan, 'units' | 'rail' | 'free' | 'castors'>;
 
 const HALF = RACK.w / 2,
   /** A beam of the foot's and the head's ring: across, its foot over the floor, its top; the head's is as thick as what is over the last unit. */
   BEAM = { w: 30, y0: 14, y1: 52 },
-  FEET = { r: 15, stem: 5, pad: 5 };
+  FEET = { r: 15, stem: 5, pad: 5 },
+  /** The desk chair's castor at this share of its size: its wheels are 34 mm. The ring's beams lie over it. */
+  CASTOR = 0.65,
+  LOW = 41;
+/** The foot of the posts and of the lower ring over the floor (mm). */
+const footOf = (plan: Plan): number => (plan.castors ? LOW : BEAM.y0);
 
 /** A post's flange with its square holes, its face at `z1` (mm); `side`: -1 west, 1 east. */
-function flange(side: 1 | -1, { units, z0, z1 }: { units: number; z0: number; z1: number }, m: threeTypes.Material) {
-  const a = side * (HALF - RACK.flange),
+function flange(side: 1 | -1, { plan, z0, z1 }: { plan: Plan; z0: number; z1: number }, m: threeTypes.Material) {
+  const { units } = plan,
+    a = side * (HALF - RACK.flange),
     b = side * HALF,
     x0 = mm(Math.min(a, b)),
     x1 = mm(Math.max(a, b)),
@@ -33,19 +45,29 @@ function flange(side: 1 | -1, { units, z0, z1 }: { units: number; z0: number; z1
       return xy({ x0: cx - half, x1: cx + half, y0: y - half, y1: y + half }, 0);
     }),
   ).flat();
-  const outline = xy({ x0, x1, y0: mm(BEAM.y0), y1: mm(rackHeight(units)) }, 0);
-  return slab(shapeOf(outline, holes), mm(z0), mm(z1), m);
+  const outline = xy({ x0, x1, y0: mm(footOf(plan)), y1: mm(rackHeight(units)) }, 0),
+    shape = shapeOf(outline, holes),
+    o = slab(shape, mm(z0), mm(z1), m);
+  o.geometry.userData['low'] = faces(shape, mm(z1 - z0));
+  return o;
+}
+
+/** A flange from afar: its two faces with their holes, no walls in the holes (a full rack has 432 of them), `deep` units apart. */
+function faces(shape: threeTypes.Shape, deep: number): threeTypes.BufferGeometry {
+  const front = new ShapeGeometry(shape).translate(0, 0, deep),
+    back = new ShapeGeometry(shape).scale(1, 1, -1);
+  // (a mirror turns the triangles round)
+  back.index?.array.reverse();
+  return mergeGeometries([front, back]);
 }
 
 /** The four posts: a flange with the holes and a web behind it. */
-function posts(g: Group, { units, rail }: Plan, L: kitTypes.Looks): void {
-  const { sheet, web } = RACK,
-    y = [BEAM.y0, rackHeight(units)] as const;
+function posts(g: Group, plan: Plan, L: kitTypes.Looks): void {
+  const { units, rail } = plan,
+    { sheet, web } = RACK,
+    y = [footOf(plan), rackHeight(units)] as const;
   for (const side of [-1, 1] as const) {
-    g.add(
-      flange(side, { units, z0: rail - sheet, z1: rail }, L.coat),
-      flange(side, { units, z0: 0, z1: sheet }, L.coat),
-    );
+    g.add(flange(side, { plan, z0: rail - sheet, z1: rail }, L.coat), flange(side, { plan, z0: 0, z1: sheet }, L.coat));
     for (const z of [
       [rail - web, rail - sheet],
       [sheet, web],
@@ -83,6 +105,24 @@ function feet(g: Group, rail: number, L: kitTypes.Looks): void {
   }
 }
 
+/** The four castors of a rack that rolls, each a little turned, as they came to rest. */
+function castors(g: Group): void {
+  const black = mat(0x1d_1e_22, { roughness: 0.45 }),
+    x = HALF - 26;
+  for (const [i, [cx, cz]] of [
+    [-x, WHEELS.rear],
+    [x, WHEELS.rear],
+    [-x, WHEELS.front],
+    [x, WHEELS.front],
+  ].entries()) {
+    const c = castor(black);
+    c.scale.setScalar((CASTOR * mm(1)) / CHAIR_MM);
+    c.position.set(mm(cx ?? 0), 0, mm(cz ?? 0));
+    c.rotation.y = 0.2 - 0.17 * i;
+    g.add(c);
+  }
+}
+
 /** The units' numbers down the front posts, printed beside the holes. */
 function numbers(g: Group, { units, rail }: Plan): void {
   const W = 40,
@@ -106,14 +146,17 @@ function numbers(g: Group, { units, rail }: Plan): void {
 }
 
 /** The bolts that hold the rings to the posts, and the maker's badge on the foot's front beam. */
-function trim(g: Group, { units, rail }: Plan, L: kitTypes.Looks): void {
-  const top = rackHeight(units),
+function trim(g: Group, plan: Plan, L: kitTypes.Looks): void {
+  const { units, rail } = plan,
+    top = rackHeight(units),
     spots = [-1, 1].flatMap((s) =>
-      [(BEAM.y0 + BEAM.y1) / 2, top - RACK.over / 2].map((y) => ({ x: mm(s * HOLE.x), y: mm(y), z: mm(rail) })),
+      [(footOf(plan) + BEAM.y1) / 2, top - RACK.over / 2].map((y) => ({ x: mm(s * HOLE.x), y: mm(y), z: mm(rail) })),
     );
   g.add(screws(spots, 'z+', mm(5.5), L.satin));
-  const map = badgeTex('rack', 512, 128, 'hako', '#c3c8d0', null, '#1d1e22', { h: 0.62 });
-  g.add(decal(face([-34, 34], [24.5, 41.5]), mm(rail - RACK.sheet) + 1, decalMat(map, { metal: 0.35, rough: 0.55 })));
+  const map = badgeTex('rack', 512, 128, 'hako', '#c3c8d0', null, '#1d1e22', { h: 0.62 }),
+    // (the castors' low beam has room for a smaller one)
+    badge = plan.castors ? face([-18, 18], [42, 51]) : face([-34, 34], [24.5, 41.5]);
+  g.add(decal(badge, mm(rail - RACK.sheet) + 1, decalMat(map, { metal: 0.35, rough: 0.55 })));
 }
 
 /** The rack of this plan, empty. */
@@ -123,10 +166,17 @@ export function rackFrame(plan: Plan, L: kitTypes.Looks): Group {
   const { units, rail } = plan,
     top = rackHeight(units);
   posts(g, plan, L);
-  ring(g, { y: [BEAM.y0, BEAM.y1], rail }, L);
+  ring(g, { y: [footOf(plan), BEAM.y1], rail }, L);
   ring(g, { y: [top - RACK.over + 2, top], rail }, L);
-  feet(g, rail, L);
+  if (plan.castors) {
+    castors(g);
+  } else {
+    feet(g, rail, L);
+  }
   numbers(g, plan);
   trim(g, plan, L);
+  if (plan.free) {
+    g.add(beside(L));
+  }
   return g;
 }

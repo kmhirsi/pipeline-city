@@ -63,7 +63,7 @@ export class Racks {
   nextId = 1;
 
   /** `depthOf`: how deep the chassis of a machine is, mm. */
-  constructor(private readonly depthOf: (machine: number) => number) {}
+  constructor(readonly depthOf: (machine: number) => number) {}
 
   has(rack: RackId): boolean {
     return this.gear[rack] !== undefined;

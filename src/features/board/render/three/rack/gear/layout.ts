@@ -95,6 +95,8 @@ export const keyOf = ({ kind, unit }: GearItem): string => `${kind} ${unit}`;
 /** The servers from the lowest up. */
 export const serversOf = (plan: GearPlan): GearItem[] =>
   plan.gear.filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit);
+/** The servers that have leads to the panel, from the lowest: three each fill its 24 jacks. */
+export const wiredOf = (plan: GearPlan): GearItem[] => serversOf(plan).slice(0, 8);
 /** A device's foot over the floor: a server's by its rails, all else by its ears. */
 export const seatOf = ({ unit, kind }: GearItem): number => unitY(unit) + (kind === 'server' ? 0.8 : 0.4);
 export const chassisOf = (plan: GearPlan, g: GearItem): planTypes.Chassis => g.chassis ?? plan.rack.chassis;

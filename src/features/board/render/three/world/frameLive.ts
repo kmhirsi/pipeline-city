@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the frame steps every live layer, each in its own module */
 // The frame's live layers (board3d.ts): the machine's detail, the dies' replay at the game's pace, the particles, the lenses, the board's
 // traffic, the tutorial's cues, the bakes, and the room at its hour.
 import { speed, zoomSlowOn, zoomSlowdown } from '@/app/store';
@@ -7,6 +8,7 @@ import { CYCLES_PER_SEC } from '@/features/cpu/render/die/diemotion';
 import { besideLod, placeStep } from './beside';
 import { roomStep } from './frameRoom';
 import { atMachine } from './machineview';
+import { rackStep } from './racks';
 import { lensRoom, spotOf } from './pcs';
 import type { Graphics, Snapshot } from './types';
 import type { World } from './world';
@@ -60,5 +62,7 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): void => {
 export const liveStep = (w: World, p: Step): ReturnType<typeof roomStep> => {
   placeStep(w);
   layersStep(w, p);
-  return roomStep(w, p);
+  const hour = roomStep(w, p);
+  rackStep(w, w.clock.air / 1000);
+  return hour;
 };

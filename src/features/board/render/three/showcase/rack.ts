@@ -1,9 +1,11 @@
+/* oxlint-disable import/max-dependencies -- a dev view that joins a rack, its gear and its player */
 // Dev only: the server rack in the preview (`?preview=rack|open|server|inside|rear` in the page's address: the Gallery and the shop's 3D view show it for every
 // part). `&rack=full`: the full rack's server; `&play=lid`: a movement over and over, or `service` for the whole work; `&overlay=power|heat|air|activity`; `&work=0.8`.
-// The game has no rack yet, so no list names it (docs/render/rack.md).
+// No list of the game names it: the shop has its own pictures (docs/render/rack.md).
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { GEAR_VIEWS } from '../rack/gear/preview';
+import { PAIR_GEAR } from '../rack/gearlist';
 import { RACKS } from '../rack/plan';
 import { Player, isPlaying } from '../rack/player';
 import { CARDS } from '../rack/plays';
@@ -44,7 +46,7 @@ function live(T: themeTypes.Theme): threeTypes.Object3D {
     { alone = false, pose = {}, turn = false } = VIEWS[view] ?? {};
   return withArt((art) => {
     const cards = CARDS[kind],
-      rack = new Rack(RACKS[kind], [{ cards }, { cards, near: { art, T } }]),
+      rack = new Rack(RACKS[kind], PAIR_GEAR, [{ cards }, { cards, near: { art, T } }]),
       { root } = (alone && !isPlaying(play) ? rack.servers[1] : null) ?? rack,
       player = isPlaying(play) ? new Player(rack, { name: play, k: 1, chassis: RACKS[kind].chassis }) : null;
     let last = performance.now();

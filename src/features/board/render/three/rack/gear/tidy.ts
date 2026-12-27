@@ -2,7 +2,7 @@
 // go free behind a short server, round the riser at the west post and round the columns of the power leads. Everything here stands still.
 import { Group } from 'three';
 import { ARM, LANES } from './arm';
-import { chassisOf, oneOf, seatOf, serversOf } from './layout';
+import { chassisOf, oneOf, seatOf, serversOf, wiredOf } from './layout';
 import type * as layoutTypes from './layout';
 import { block, mat, settled } from './parts';
 import type * as partsTypes from './parts';
@@ -27,7 +27,7 @@ type Cloth = partsTypes.Looks['dark'];
 /** The rail from the west rear post to the panel, under the network leads: its foot on the post's flange, and three bands. */
 function sideRail(g: Group, plan: layoutTypes.GearPlan, { L, cloth }: { L: partsTypes.Looks; cloth: Cloth }): void {
   const panel = oneOf(plan, 'panel'),
-    n = serversOf(plan).length;
+    n = wiredOf(plan).length;
   if (!panel || n === 0) {
     return;
   }
@@ -52,7 +52,7 @@ function sideRail(g: Group, plan: layoutTypes.GearPlan, { L, cloth }: { L: parts
 /** The heights of the riser's bands: over each server's lanes, then evenly up to the panel. `rows`: the servers whose leads are in the bundle there. */
 function riserBands(plan: layoutTypes.GearPlan): { y: number; rows: number }[] {
   const panel = oneOf(plan, 'panel'),
-    seats = serversOf(plan).map((s) => seatOf(s)),
+    seats = wiredOf(plan).map((s) => seatOf(s)),
     top = riserTop(plan, panel ? seatOf(panel) : 0) - BAND.tall,
     // (over the place where a server's leads have come into their row, under the lanes of the next server)
     out = seats.map((y, j) => ({ y: y + CLEAR, rows: j + 1 })),
@@ -84,8 +84,10 @@ export function tidies(plan: layoutTypes.GearPlan, L: partsTypes.Looks): Group {
       }
     }
   } else {
-    // (the half rack: the two power leads of each server go down side by side)
-    for (const [j, p] of servers.entries()) {
+    const strip = oneOf(plan, 'strip'),
+      foot = strip ? seatOf(strip) : 0;
+    // (the half rack: the two power leads of each server over the strip go down side by side)
+    for (const [j, p] of servers.filter((o) => seatOf(o) > foot).entries()) {
       const [near, far] = [COLUMN.down[j === 0 ? 0 : 2], COLUMN.down[j === 0 ? 1 : 3]],
         z: Ends = [COLUMN.z - power, COLUMN.z + power];
       for (const y of j === 0 ? [4] : [4, -62]) {

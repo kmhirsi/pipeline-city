@@ -1,139 +1,293 @@
-// The first server rack (docs/render/rack.md): an open frame and two 2U servers on rails; all else in it is the gear's (`gear/gear.ts`). A model only: nothing of
-// the game builds it yet (`world/devrack.ts` stands it in the room, `showcase/rack.ts` in the preview). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`).
+/* oxlint-disable import/max-dependencies -- one model: the rack out of its parts modules */
+// A server rack (docs/render/rack.md): an open frame of any height and depth (`plan.ts`) with the devices of a plain list in it (`gearlist.ts`): servers on
+// rails, and all else with every cable as the gear (`gear/gear.ts`). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`), its fine shapes as
+// plain ones (`farshape.ts`) and its small marks not at all (`farmarks.ts`); the gear has its own picture from afar.
 import { Box3, Group } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
-import { PartLod } from '@/core/render/three/partlod';
+import { LOD_BAND, PartLod } from '@/core/render/three/partlod';
+import { lampLitUnder } from '@/features/room/render/three/backwall/lamplit';
+import { FarMarks } from './farmarks';
 import { rackFrame } from './frame';
-import { block, looks, mirrored, settled } from './kit';
+import { RackGear } from './gear/gear';
+import { FULL_PLAN, HALF_PLAN } from './gear/layout';
+import type * as layoutTypes from './gear/layout';
+import { gearPlanOf } from './gearplan';
+import type * as gearstateTypes from './gearstate';
+import { gearState } from './gearstate';
+import { holdFrame, raysPass } from './hold';
+import { looks, settled } from './kit';
 import type * as kitTypes from './kit';
-import { RACK, RACKS, SERVER, SERVERS_AT, mm, unitY } from './plan';
+import { HALF_GEAR } from './gearlist';
+import type * as gearTypes from './gearlist';
+import { BESIDE, RACK, RACKS, mm, rackHeight } from './plan';
 import type * as planTypes from './plan';
 import { isShut } from './poses';
 import type * as posesTypes from './poses';
-import { Server } from './server';
-import type * as serverTypes from './server';
+import { stand } from './seat';
+import type * as seatTypes from './seat';
+import { setShade, shadeOf, shaded } from './shade';
+import type * as shadeTypes from './shade';
+import type { Server, ServerFit } from './server';
+import { offState, runningState } from './state';
 import type * as stateTypes from './state';
 
 const SEEN = new Box3();
+/** Under this zoom (screen pixels a world unit) a rack is far: a server's front is some 330 pixels wide. The stand-ins' ceiling is their dead band over it. */
+const FAR = 0.034,
+  CEIL = FAR * (1 + LOD_BAND);
 
-/** A server's place in the rack: its floor over its lowest unit's foot. */
-const seat = (unit: number): number => unitY(unit) + 0.8;
+const same = (a: gearTypes.Gear, b: gearTypes.Gear): boolean =>
+  a.unit === b.unit && a.kind === b.kind && a.chassis === b.chassis && a.machine === b.machine;
 
-/** A slide between the rack and a server on each side: the rack's half, in `frame`, and the middle half, given back: it comes out half the server's way. */
-function slides(frame: Group, { unit, rail }: { unit: number; rail: number }, L: kitTypes.Looks): Group {
-  const y = seat(unit) + SERVER.h / 2,
-    half = SERVER.w / 2,
-    outer = {
-      x: [half + 5.4, RACK.w / 2 - RACK.sheet] as const,
-      y: [y - 21, y + 21] as const,
-      z: [RACK.sheet, rail - 3] as const,
-    },
-    middle = { x: [half + 2.6, half + 5.4] as const, y: [y - 18, y + 18] as const, z: [6, rail - 10] as const },
-    mid = new Group();
-  frame.add(block(outer, L.satin), block(mirrored(outer), L.satin));
-  mid.add(block(middle, L.bright), block(mirrored(middle), L.bright));
-  mid.name = 'server slide';
-  return settled(mid);
+/** The rack's own materials, with its shade (`shade.ts`). */
+function shadedLooks(shade: shadeTypes.Shade): kitTypes.Looks {
+  const L = looks();
+  for (const m of Object.values(L)) {
+    shaded(m, shade);
+  }
+  return L;
 }
 
 export class Rack {
   readonly root = new Group();
-  readonly servers: Server[] = [];
-  /** The slides' middle halves. */
-  private readonly mids: Group[] = [];
+  /** The frame and the servers: what the stand-ins are made of. */
+  private readonly body = new Group();
+  /** All that is no server, with every lead, and where the leads leave to. */
+  private gear: RackGear | null = null;
+  private ways: layoutTypes.GearPlan['ways'];
+  /** What each server does now; `told`: the gear shows it. */
+  private readonly states = new Map<Server, stateTypes.ServerState>();
+  private told = false;
+  private power: gearstateTypes.RackPower = {};
+  /** The rack's own clock (s). */
+  private t = 0;
+  /** What stands in it, by its lowest unit, from the foot up. */
+  private seats: seatTypes.Seat[] = [];
   /** The servers off their place, or open: each has its own stand-ins. The others share the rack's, so a shut rack is a few draws from afar. */
-  private readonly apart = new Set<number>();
+  private readonly apart = new Set<Server>();
   private readonly lod: PartLod;
+  private readonly marks: FarMarks;
+  private readonly shade: shadeTypes.Shade;
+  private readonly L: kitTypes.Looks;
   /** The rack's room, its servers in, in its own frame. */
   private readonly box: Box3;
+  private far = false;
 
-  /** `fits`: what each server is built with, the lowest first (`server.ts`). */
-  constructor(plan: planTypes.RackPlan = RACKS.half, fits: readonly serverTypes.ServerFit[] = []) {
-    const L = looks(),
-      { rail } = plan,
-      frame = rackFrame(plan, L);
+  /** `fits`: what each server of the list is built with, from the foot up (`server.ts`). */
+  constructor(
+    readonly plan: planTypes.RackPlan = RACKS.half,
+    gear: readonly gearTypes.Gear[] = HALF_GEAR,
+    private readonly fits: readonly ServerFit[] = [],
+  ) {
+    const { units, d, free } = plan,
+      // (what hangs beside the posts, too)
+      half = mm(free ? 25 - BESIDE.strips.b : RACK.w / 2);
+    this.shade = shadeOf(plan);
+    this.L = shadedLooks(this.shade);
     this.root.name = 'rack';
-    for (const [k, unit] of SERVERS_AT.entries()) {
-      const s = new Server(L, plan.chassis, { ...fits[k], rail });
-      s.root.position.y = mm(seat(unit));
-      const mid = slides(frame, { unit, rail }, L);
-      this.mids.push(mid);
-      this.servers.push(s);
-      this.root.add(s.root, mid);
-    }
-    this.root.add(settled(frame));
-    this.box = new Box3().setFromObject(this.root);
-    this.lod = new PartLod(this.root, () => ({
-      anchors: [...this.apart].flatMap((k) => this.anchorsOf(k)),
-      skip: this.servers.flatMap((s) => s.rotors),
+    this.root.add(this.body);
+    this.ways = (free ? FULL_PLAN : HALF_PLAN).ways;
+    const frame = settled(rackFrame(plan, this.L));
+    holdFrame(frame, plan);
+    this.body.add(frame);
+    this.box = new Box3();
+    this.box.min.set(-half, 0, 0);
+    this.box.max.set(half, mm(rackHeight(units)), mm(d));
+    this.marks = new FarMarks(this.body);
+    this.lod = new PartLod(this.body, () => ({
+      anchors: [...this.apart].flatMap((s) => this.anchorsOf(s)),
+      skip: [...this.servers.flatMap((s) => s.rotors), ...this.marks.marks],
     }));
+    this.lod.hold([], CEIL);
+    this.set(gear);
   }
 
-  /** What moves or shows by itself of the server `k`. */
-  private anchorsOf(k: number): threeTypes.Object3D[] {
-    const mid = this.mids[k];
-    return [...(this.servers[k]?.anchors ?? []), ...(mid ? [mid] : [])];
+  /** The servers, from the foot up. */
+  get servers(): Server[] {
+    return this.seats.flatMap((s) => s.served?.server ?? []);
   }
 
-  /** The server `k` comes out on its rails (0 to 1), its lid on or off. */
-  pull(k: number, out: number, lidOff = false): void {
-    this.pose(k, { slide: out, lid: lidOff ? 1 : 0 });
+  /** The devices that stand in it, each by its lowest unit. */
+  get devices(): [number, Group][] {
+    return this.seats.map((s) => [s.gear.unit, s.root]);
   }
 
-  /** The parts of the server `k` named in `to` move (`poses.ts`). */
-  pose(k: number, to: Partial<posesTypes.ServerPose>): void {
-    const s = this.servers[k],
-      mid = this.mids[k];
-    if (!s || !mid) {
+  /** The device whose lowest unit is `unit`: its root, to frame it. */
+  rootAt(unit: number): Group | null {
+    return this.seats.find((s) => s.gear.unit === unit)?.root ?? null;
+  }
+
+  /** The rack holds these devices now: the ones that were in it already stay as they are. */
+  set(gear: readonly gearTypes.Gear[]): void {
+    const kept = (s: seatTypes.Seat): boolean => gear.some((g) => same(g, s.gear)),
+      stay = this.seats.filter(kept),
+      gone = this.seats.filter((s) => !kept(s));
+    this.lod.drop();
+    for (const s of gone) {
+      s.root.removeFromParent();
+      if (s.served) {
+        this.apart.delete(s.served.server);
+        this.states.delete(s.served.server);
+      }
+    }
+    const serving = gear.filter((g) => g.kind === 'server').toSorted((a, b) => a.unit - b.unit),
+      fresh = gear
+        .filter((g) => !stay.some((s) => same(g, s.gear)))
+        .map((g) => stand(g, { plan: this.plan, L: this.L, fit: this.fits[serving.indexOf(g)] ?? {} }));
+    for (const s of fresh) {
+      (s.served ? this.body : this.root).add(s.root);
+    }
+    this.seats = [...stay, ...fresh].toSorted((a, b) => a.gear.unit - b.gear.unit);
+    this.settle();
+    this.equip();
+  }
+
+  /** Where the leads go to in the room now. */
+  lead(ways: layoutTypes.GearPlan['ways']): void {
+    if (JSON.stringify(ways) !== JSON.stringify(this.ways)) {
+      this.ways = ways;
+      this.gear?.reach(ways);
+    }
+  }
+
+  /** The gear and its leads again, as the list and the ways are. */
+  private equip(): void {
+    this.gear?.root.removeFromParent();
+    this.gear?.dispose();
+    const gear = new RackGear(
+      gearPlanOf(
+        this.plan,
+        this.seats.map((s) => s.gear),
+        this.ways,
+      ),
+    );
+    raysPass(gear.root);
+    lampLitUnder(gear.root, (m) => shaded(m, this.shade));
+    this.gear = gear;
+    this.told = false;
+    this.root.add(gear.root);
+    this.follow();
+  }
+
+  /** The leads follow the servers; `dt`: the seconds since the last time, for their swing (0: they hang still). */
+  private follow(dt = 0): void {
+    this.gear?.pose({ servers: this.servers.map((s) => s.out) }, dt);
+  }
+
+  /** The state of the server `k`, from the foot up (`state.ts`); the lights and the displays of the gear say what they all do. */
+  show(k: number, state: stateTypes.ServerState): void {
+    const server = this.servers[k];
+    if (!server) {
       return;
     }
-    const built = s.pose(to),
-      apart = !isShut(s.at),
-      moved = apart !== this.apart.has(k);
-    if (apart) {
-      this.apart.add(k);
-    } else {
-      this.apart.delete(k);
-    }
-    mid.position.z = mm(s.way / 2);
-    if (built || moved) {
-      this.root.updateMatrixWorld(true);
-      this.lod.build();
+    this.states.set(server, state);
+    this.told = false;
+    if (server.show(state)) {
+      this.settle();
     }
   }
 
-  /** The state of the server `k` (`state.ts`). */
-  show(k: number, state: stateTypes.ServerState): void {
-    if (this.servers[k]?.show(state) === true) {
-      this.lod.build();
+  /** The rack's power as the game has it now. */
+  feed(power: gearstateTypes.RackPower): void {
+    this.told &&= JSON.stringify(power) === JSON.stringify(this.power);
+    this.power = power;
+  }
+
+  /** What moves or shows by itself of a server. */
+  private anchorsOf(server: Server): threeTypes.Object3D[] {
+    const mid = this.seats.find((s) => s.served?.server === server)?.served?.mid;
+    return [...server.anchors, ...(mid ? [mid] : [])];
+  }
+
+  /** The stand-ins again, as the rack stands. */
+  private settle(): void {
+    this.root.updateMatrixWorld(true);
+    this.lod.drop();
+    this.marks.build();
+    this.lod.build();
+  }
+
+  /** The server `k` comes out on its rails (0 to 1), its lid on or off, its leads after it. */
+  pull(k: number, out: number, lidOff = false): void {
+    this.pose(k, { slide: out, lid: Number(lidOff) });
+    this.follow();
+  }
+
+  /** The parts of the server `k` (from the foot up) named in `to` move (`poses.ts`); its leads follow in the next `frame`. */
+  pose(k: number, to: Partial<posesTypes.ServerPose>): void {
+    const seat = this.seats.filter((s) => s.served)[k];
+    if (!seat?.served) {
+      return;
+    }
+    const { server, mid } = seat.served,
+      built = server.pose(to),
+      apart = !isShut(server.at),
+      moved = apart !== this.apart.has(server);
+    if (apart) {
+      this.apart.add(server);
+    } else {
+      this.apart.delete(server);
+    }
+    seat.hold.visible = server.at.lid === 0;
+    mid.position.z = mm(server.way / 2);
+    if (built || moved) {
+      this.settle();
     }
   }
 
   /** `dt` seconds of the game go by. */
   frame(dt: number): void {
+    this.t += dt;
     for (const s of this.servers) {
       s.frame(dt);
     }
+    if (!this.told) {
+      this.told = true;
+      const states = this.servers.map((s) => this.states.get(s) ?? offState());
+      this.gear?.show(gearState(states, this.plan.free === true, this.power));
+    }
+    this.follow(dt);
+    this.gear?.run(this.t);
   }
 
-  /** The rack runs: its lights and its fans at the time `t` (seconds). */
-  run(t: number, on = true): void {
-    for (const s of this.servers) {
-      s.run(t, on);
+  /** All its servers at work: for a view without a game. */
+  work(): void {
+    for (const k of this.servers.keys()) {
+      this.show(k, runningState());
     }
   }
 
   /** Its small parts, or all of it, as stand-ins by the zoom at its nearest point; `H`: the view's height in pixels. */
   see(cam: threeTypes.PerspectiveCamera, H: number): void {
-    const box = SEEN.copy(this.box).applyMatrix4(this.root.matrixWorld);
+    const box = this.bounds(SEEN),
+      was = this.far;
+    setShade(this.shade, this.root, this.plan.free === true);
+    this.gear?.see(cam, H);
     for (const s of this.servers) {
       s.see(cam, H);
     }
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
+    this.far = this.lod.farNow.at(-1) === true;
+    if (this.far !== was) {
+      this.marks.show(this.far);
+    }
+  }
+
+  /** The room it takes in the world, its servers in, put in `out`. */
+  shut(out: Box3): Box3 {
+    return out.copy(this.box).applyMatrix4(this.root.matrixWorld);
+  }
+
+  /** The room it takes in the world, with what is out on its rails, put in `out`. */
+  bounds(out: Box3): Box3 {
+    out.copy(this.box);
+    out.max.z += mm(Math.max(0, ...[...this.apart].map((s) => s.way)));
+    return out.applyMatrix4(this.root.matrixWorld);
   }
 
   dispose(): void {
+    this.gear?.dispose();
     this.lod.dispose();
   }
 }
