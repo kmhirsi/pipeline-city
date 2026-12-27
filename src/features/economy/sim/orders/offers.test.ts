@@ -33,12 +33,12 @@ describe('the offers of client orders', () => {
     }
   });
 
-  it('a batch is some jobs that fill about half of its time on the usual PC', () => {
+  it('a batch is some jobs that fill about a third of its time on the usual PC', () => {
     const batches = all.map(({ level, pair: [batch] }) => {
       const { count, duration, kind } = must(batch, 'the batch');
       return { count, load: (count * must(atLevel(BATCH_PACE, kind, level), kind)) / duration };
     });
-    expect(Math.min(...batches.map((b) => b.count))).toBeGreaterThanOrEqual(5);
+    expect(Math.min(...batches.map((b) => b.count))).toBeGreaterThanOrEqual(4);
     expect(Math.min(...batches.map((b) => b.load))).toBeGreaterThan(ORDER.batch.load - 0.05);
     expect(Math.max(...batches.map((b) => b.load))).toBeLessThan(ORDER.batch.load + 0.05);
   });

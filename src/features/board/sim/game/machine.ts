@@ -6,6 +6,7 @@
 
 import { applyRates, bootCheck, clockToRate, fanPowerOf, findDevices, installedSupplies, isServer } from '..';
 import type * as boardSimTypes from '..';
+import { cpuShape } from '../sockets';
 import { PchPhase } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
@@ -142,29 +143,33 @@ export function syncRates(this: Game, useThermal: boolean): void {
   this.applyBoost();
 }
 
+/** The phases of the boot ROM, and the ones in which the kernel works for itself. */
+const FIRMWARE: ReadonlySet<number> = new Set([PchPhase.Posting, PchPhase.Loading, PchPhase.Writing]);
+const KERNEL: ReadonlySet<number> = new Set([PchPhase.OsIdle, PchPhase.OsIngest, PchPhase.OsFlash]);
+
+/** How many times faster than its cycles a clock the machine runs now. */
+function boostOf(g: Game): number {
+  const { phase } = g.pch,
+    { osBootBoost, firmwareBoost, serverRate } = g.cfg;
+  if (phase === PchPhase.OsBoot) {
+    return osBootBoost;
+  }
+  if (g.kind === 'server' && (phase === PchPhase.OsRun || KERNEL.has(phase))) {
+    return serverRate.base + serverRate.core * cpuShape(g.board).cores;
+  }
+  return FIRMWARE.has(phase) || KERNEL.has(phase) ? firmwareBoost : 1;
+}
+
 /**
  * Scale the domain rates: cpuCyclesPerClock always, and the firmware boost while the boot ROM runs its own phases (POST,
  * loading the key, writing the result, loading the OS kernel, and the kernel's own idle, ingest and flash work). Also called the moment the phase register is written, so a
- * job runs unboosted from its first instruction.
+ * job runs unboosted from its first instruction. A server whose OS is up has one steady rate in the place of it.
  */
 export function applyBoost(this: Game): void {
-  const ph = this.pch.phase;
-  const firmware =
-    ph === PchPhase.Posting ||
-    ph === PchPhase.Loading ||
-    ph === PchPhase.Writing ||
-    ph === PchPhase.OsIdle ||
-    ph === PchPhase.OsIngest ||
-    ph === PchPhase.OsFlash;
-  let boost = 1;
-  if (ph === PchPhase.OsBoot) {
-    boost = this.cfg.osBootBoost;
-  } else if (firmware) {
-    boost = this.cfg.firmwareBoost;
-  }
-  const spare = 1 - this.balancerTime(); // (the load balancer runs beside the jobs, on the same cores)
+  const boost = boostOf(this),
+    spare = 1 - this.balancerTime(); // (the load balancer runs beside the jobs, on the same cores)
   for (const [name, r] of this.baseRates) {
-    const mul = r.mul * this.cfg.cpuCyclesPerClock * boost;
+    const mul = Math.round(r.mul * this.cfg.cpuCyclesPerClock * boost);
     this.machine.clock.setRate(name, { mul: name === 'cpu' && spare < 1 ? Math.round(mul * spare) : mul, div: r.div });
   }
 }

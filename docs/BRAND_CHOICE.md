@@ -103,8 +103,8 @@ Whole game runs, 4 seeds, the same machine but for the processor. Income in $/mi
 | -------------------- | ----: | -------: | ----------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
 | KAME **Anvil 800 W** |    15 |  $12,500 | Server PSU 1 kW (15, $11,000) | `life`; 800 W not 1,000 W, loses a little more                | a server that you do not want to open            |
 | KAME **Tide 80**     |    15 |     $900 | 80 mm fast fan (15, $700)     | `life`; air 1.1 not 1.5, 15 W not 28 W                        | the same; five of them save 65 W                 |
-| suzume **Flock S10** |    16 | $104,000 | Tiny-S8 (16, $120,000)        | 10 small cores, no second threads, clock 1.6, 105 W not 165 W | calculation when the room has no power left      |
-| HANABI **Flare S4**  |    17 | $125,000 | Tiny-S8 (16, $120,000)        | 4 fast cores not 8, clock 2.6, 230 W not 165 W                | web and database jobs                            |
+| suzume **Flock S10** |    16 | $104,000 | Tiny-S8 (16, $144,000)        | 10 small cores, no second threads, clock 1.6, 105 W not 165 W | calculation when the room has no power left      |
+| HANABI **Flare S4**  |    17 | $125,000 | Tiny-S8 (16, $144,000)        | 4 fast cores not 8, clock 2.6, 230 W not 165 W                | web and database jobs                            |
 | HANABI **Burst 32**  |    17 |  $37,000 | GPU 32 lanes (16, $35,000)    | clock 5.5 not 4, 290 W not 180 W, 3 power leads not 2         | only 10 % more graphics for 110 W: build it last |
 
 ### Only noise: no second maker

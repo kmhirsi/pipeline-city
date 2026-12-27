@@ -91,6 +91,22 @@ describe('the kernels of a server', { timeout: 120_000 }, () => {
     expect(r.texts).toStrictEqual(r.expected);
   });
 
+  it('at most two jobs of 8 threads run on 16 logical cores, so that no thread waits for one with no core', () => {
+    const g = booted({ cpu: 'cpus3', sockets: 1, os: 'os4' });
+    const gens = [5, 6, 7, 8].map((seed) => generate('hpc.bfs', seed, { row: JOB_ROW, scale: 1, hosted: true }));
+    const { states, text } = submitAll(
+      g,
+      gens.map((x) => x.program),
+    );
+    let most = 0;
+    until(g, () => {
+      most = Math.max(most, states().filter((s) => s === JobState.Running).length);
+      return states().every((s) => s === JobState.Result);
+    });
+    expect(most).toBe(2);
+    expect(gens.map((_, k) => text(k))).toStrictEqual(gens.map((x) => lastLine(x.meta.expectedText)));
+  });
+
   it.each(['os3', 'os4'])('keep 32 logical cores at work at once, each with its own line of text (%s)', (os) => {
     const g = booted({ cpu: 'cpus3', sockets: 2, os });
     const jobs = Array.from({ length: 34 }, () => COUNTER),
@@ -113,6 +129,9 @@ describe('the kernels of a server', { timeout: 120_000 }, () => {
     const [counted, full] = [true, false].map((on) => {
       const g = booted({ cpu: 'cpus2', sockets: 2 });
       g.machine.spin.on = on;
+      // (as many cycles a tick as an idle PC: at a server's own rate a tick has too few rounds of the loop to count)
+      g.cfg.serverRate = { base: g.cfg.firmwareBoost, core: 0 };
+      g.applyBoost();
       for (let t = 0; t < 200; t++) {
         g.machine.advanceBaseTick();
       }

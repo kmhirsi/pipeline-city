@@ -70,7 +70,7 @@ export function careTick(this: Game): string | null {
     wearOn(this, d);
   }
   if (worn.length === 0) {
-    this.wear ??= wear.wearClock((this.seed ^ WEAR_SEED) >>> 0);
+    this.wear ??= wear.wearClock((this.seed ^ WEAR_SEED) >>> 0, !this.biz.machines.some((m) => m.wear));
     this.wear.left--;
     if (this.wear.left <= 0) {
       const next = wear.nextWorn(this.wear, candidates(this));

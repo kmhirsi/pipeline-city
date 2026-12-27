@@ -135,12 +135,12 @@ export const CPU_SPECS: DeviceSpec[] = [
     visual: 'cpu-inorder-fwd',
     engine: { kind: 'inorder', forwarding: true, cacheLines: 16, l2Lines: 64, redirectPenalty: 2 },
   },
-  // The HPC part: two out-of-order cores with full SMT (both threads in the pipeline at once, a ROB of 16 split between them). Four logical cores.
+  // The fast dual core: two out-of-order cores with full SMT (both threads in the pipeline at once, a ROB of 16 split between them). Four logical cores.
   {
     id: 'cpu5h',
     kind: 'cpu',
     tier: 5,
-    name: 'Tiny-OoO x2 SMT (HPC, 2 cores, 4 threads)',
+    name: 'Tiny-OoO x2 SMT (fast dual core, 4 threads)',
     slot: 'cpu',
     memory: { channels: 4, policy: 'adaptive' },
     mmu: { tlb: 16 },

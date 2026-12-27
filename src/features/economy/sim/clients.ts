@@ -10,7 +10,7 @@ import { jobTicks, longJobTicks } from './jobTicks';
 import * as levelsSim from './levels';
 import { arrivalRate, moreOfOwn } from './ownMachine';
 import * as repCause from './repCause';
-import { longWait, runnableHere } from './waiting';
+import { runnableHere, seenWait } from './waiting';
 
 export { rebuild } from './clientsRebuild';
 
@@ -24,8 +24,7 @@ interface EnqueueOpts {
 
 /** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
 export function serviceTurnaround(this: Game): number {
-  const longest = this.progress.poweredOn ? (longWait(this)?.ticks ?? 0) : 0;
-  return repCause.friendTicks(this, Math.max(this.avgTurnaround, longest));
+  return repCause.friendTicks(this, this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
 }
 
 /** A key arrives from a client: it goes in the tray, or the client gives up if the tray is full. */
@@ -175,12 +174,12 @@ export function expireKeys(this: Game): void {
   }
 }
 
-/** A delivered job adds `clamp(reputation, 0.5, 2)` to the client base; reaching a threshold levels up (never down). */
-export function addClientBase(this: Game, rep: number): void {
+/** A delivered job adds `clamp(reputation, 0.5, 2)` to the client base, a calculation for many cores three times that; reaching a threshold levels up (never down). */
+export function addClientBase(this: Game, rep: number, cls?: string): void {
   if (this.sandbox) {
     return;
   }
-  this.clientBase += levelsSim.pointsFor(rep);
+  this.clientBase += levelsSim.pointsFor(rep, cls);
   const to = levelsSim.levelFor(this.clientBase);
   if (to <= this.lvl) {
     return;

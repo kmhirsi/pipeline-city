@@ -15,8 +15,8 @@ export const alone = (s: Snapshot): boolean =>
   working(s) && (s.os?.queue ?? []).filter((j) => j.state === 'running').length <= 1;
 
 /**
- * How many times faster than their rated clock the parts ran in the window: the firmware and the idle OS run at 12x, the OS boot at 48x, a program at 1x
- * (`applyBoost`). It is read from the processor's clock (`clock` in the window: the ticks of its clock domain), which gets the same factor as the drives.
+ * How many times faster than their rated clock the parts ran in the window: the firmware and the idle OS run at 12x, the OS boot at 48x, a program at 1x,
+ * and a server whose OS is up at one steady rate (`applyBoost`). It is read from the processor's clock (`clock` in the window: the ticks of its clock domain), which gets the same factor as the drives.
  */
 export function boostOf(s: Snapshot, w: CounterWindow): number {
   const clock = s.devices.find((d) => d.kind === 'cpu')?.effectiveClock ?? 0;

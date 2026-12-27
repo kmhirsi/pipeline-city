@@ -40,6 +40,8 @@ const KIND_WORD: Readonly<Record<string, string>> = { cpu: ' CPU', board: ' boar
 
 /** How many items the line names. */
 const NAMED = 2;
+/** The letters that the bar has for them; two names that are longer leave room for the first alone. */
+const NAMES_FIT = 38;
 
 const fmtWatts = (w: number): string => `${Math.floor(w).toLocaleString('en-US')} W`;
 
@@ -56,10 +58,11 @@ const wanted = (unlocks: readonly Unlock[]): Unlock[] =>
     .filter((u, i, all) => all.findIndex((x) => x.kind === u.kind) === i)
     .slice(0, NAMED);
 
-const gainText = (unlocks: readonly Unlock[]): string =>
-  wanted(unlocks)
-    .map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`)
-    .join(', ');
+function gainText(unlocks: readonly Unlock[]): string {
+  const [first = '', ...more] = wanted(unlocks).map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`);
+  const both = [first, ...more].join(', ');
+  return both.length > NAMES_FIT ? first : both;
+}
 
 /** The ids of the items that the goal names: the shop never puts them away. */
 export const goalParts = (l: Pick<Snapshot['level'], 'level' | 'upcoming'>): string[] =>

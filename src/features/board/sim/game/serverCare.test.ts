@@ -44,10 +44,14 @@ beforeEach(() => {
 });
 
 describe('the rate', () => {
-  it('nothing in the first hours, and one part at a time', () => {
-    age(g, 4 * HOUR - 200);
+  it('the first server shows its first sign after 40 to 55 minutes of play, the ones after it never in the first hour', () => {
+    const next = bareServer();
+    next.biz.first.wear = { left: 1, rng: 1 }; // (another machine has its clock already)
+    age(g, 9600 - 1);
+    age(next, 4 * HOUR - 1);
     expect(wornParts(g)).toHaveLength(0);
-    age(g, 8 * HOUR + 400);
+    expect(wornParts(next)).toHaveLength(0);
+    age(g, 3602);
     expect(wornParts(g)).toHaveLength(1);
   });
 
