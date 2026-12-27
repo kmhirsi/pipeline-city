@@ -170,11 +170,13 @@ export class Drag3D {
       this.toast(refusal, e.clientX, e.clientY);
       return false;
     }
-    const live = Boolean(this.env.hand?.grab(kind, e.clientX, e.clientY));
-    if (!live && s.cables.find((c) => c.id === kind)?.connected === true) {
+    const live = Boolean(this.env.hand?.grab(kind, e.clientX, e.clientY)),
+      now = s.cables.find((c) => c.id === kind),
+      pulled = !live && now?.connected === true;
+    if (pulled) {
       disconnectCable(kind);
     }
-    this.cur = { cable: kind, name: `cable ${kind}`, live, over: null };
+    this.cur = { cable: kind, name: now?.name ?? `cable ${kind}`, live, pulled, over: null };
     dragging.value = { kind: 'cable', id: `cable.${kind}` };
     this.run({ id: e.pointerId, cx: e.clientX, cy: e.clientY, target: null });
     return true;

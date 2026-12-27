@@ -25,10 +25,11 @@ const PART: Readonly<Record<Sight, (d: number) => readonly [Ends, Ends, Ends]>> 
   rear: (d) => [WIDE, TALL, [-d - 60, -d + 10]],
 };
 
-/** The room in the world of a view: at home in its rack for its front and its rear, all the way out for its inside. */
-export function sightBox({ root, plan, way }: Pick<Server, 'root' | 'plan' | 'way'>, sight: Sight): Box3 {
+/** The room in the world of a view: at home in its rack for its rear, all the way out for its inside, and its front where that is or goes to (`open`: out). */
+export function sightBox({ root, plan, way }: Pick<Server, 'root' | 'plan' | 'way'>, sight: Sight, open = false): Box3 {
   const [x, y, z] = PART[sight](plan.d),
-    out = sight === 'front' || sight === 'rear' ? 0 : plan.pull,
+    home = sight === 'rear' || (sight === 'front' && !open),
+    out = home ? 0 : plan.pull,
     at = new Matrix4().makeTranslation(0, 0, mm(out - way)).premultiply(root.matrixWorld);
   return new Box3(new Vector3(mm(x[0]), mm(y[0]), mm(z[0])), new Vector3(mm(x[1]), mm(y[1]), mm(z[1]))).applyMatrix4(
     at,

@@ -32,3 +32,11 @@ export const badgesShow = computed<boolean>(() => {
     near = (step !== null && step !== 'room') || rackStep.value === 'here' || serverSight.value !== null;
   return statusOverlay.value && !lensOn() && !covered() && near;
 });
+
+/** The marks of the servers that are not in view show in the room and at a rack; over an open server they would lie on its parts. */
+export const rackMarks = computed<boolean>(() => {
+  const sight = serverSight.value,
+    here =
+      sight === null ? viewStep.value === 'room' || rackStep.value === 'here' : sight === 'front' || sight === 'rear';
+  return statusOverlay.value && !lensOn() && !covered() && here;
+});

@@ -54,7 +54,7 @@ export const caseStep = (w: World, s: Snapshot | null, p: { dt: number; net: Ret
   hand.frame(p.dt, w.stage.near, w.held.moves.pace);
   w.hands.helpers.frame(p.dt, w.stage.near, w.held.moves.pace);
   // the socket the dragged part would go in glows, as on Build my PC's stage
-  marker.over(lift.socket, machine?.doorOpen === true ? s : null);
+  marker.over(serverInView() ? null : lift.socket, machine?.doorOpen === true ? s : null);
   marker.pulse(performance.now(), w.stage.renderer.toneMappingExposure);
   shelfStep(w);
   outlineStep(w, partMoves);

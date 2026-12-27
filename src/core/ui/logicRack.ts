@@ -21,8 +21,6 @@ const OPENS: Readonly<Partial<Record<string, { title: string; plain: string }>>>
   guide: { title: 'Air guide', plain: 'Click to lift it off the processors and the memory' },
   riser: { title: 'Riser', plain: 'Click to lift it up with its cards, or to put it back' },
   arm: { title: 'Cable arm', plain: 'Click to swing it aside: the supplies come out past it' },
-  cord0: { title: 'Loose power cord', plain: 'Click to plug it in: the supply gives nothing without it' },
-  cord1: { title: 'Loose power cord', plain: 'Click to plug it in: the supply gives nothing without it' },
 };
 const NAMES: Readonly<Record<SnapRack['id'], string>> = { half: 'Half rack', full: 'Full rack' };
 

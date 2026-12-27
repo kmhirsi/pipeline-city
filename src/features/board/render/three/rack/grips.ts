@@ -6,6 +6,7 @@ import type * as threeTypes from 'three';
 import { tag } from '@/core/render/three/pick';
 import { DIMM_H } from '../../layout/layout';
 import { ARM } from './gear/arm';
+import { HANGS } from './gear/rearleads';
 import { holdBox } from './hold';
 import type * as kitTypes from './kit';
 import { RISER, SLIDE, moveAt } from './moves';
@@ -106,8 +107,19 @@ export class ServerGrips {
       this.add(`psu-bay${k}`, { x, y: [y, y + SUPPLY.h], z: [-d - REAR, SUPPLY.d - d] }, always);
     }
     for (const [k, [x, y, z]] of serverPorts(this.plan).inlets.entries()) {
-      const loose = (p: Pose, cords: Cords): boolean => cords[k] === 1 && p.psu[k] === 0;
-      this.add(`server.cord${k}`, { x: round(x, 16), y: round(y, 13), z: [z - PLUG, z] }, { when: loose });
+      const id = `cable.cord:psu-bay${k}`,
+        // (off its inlet a plug hangs beside it: `gear/rearleads.ts`)
+        hangs = {
+          x: round(x - HANGS.west, 22),
+          y: round(y - HANGS.drop * k, 14),
+          z: [z - HANGS.far - 34, z - HANGS.far + 24],
+        } as const;
+      this.add(
+        id,
+        { x: round(x, 16), y: round(y, 13), z: [z - PLUG, z] },
+        { when: (p, cords) => cords[k] === 0 && p.psu[k] === 0 },
+      );
+      this.add(id, hangs, { when: (p, cords) => cords[k] === 1 && p.psu[k] === 0 });
     }
   }
 
@@ -152,7 +164,7 @@ export class ServerGrips {
   /** What each place answers with: the device in it, or the slot. */
   name(idOf: (slot: string) => string): void {
     for (const { mesh, id } of this.grips) {
-      if (id !== null && !id.startsWith('server.')) {
+      if (id !== null && !id.includes('.')) {
         tag(mesh, idOf(id));
       }
     }
@@ -171,6 +183,11 @@ export class ServerGrips {
       mesh.scale.y = share;
       mesh.position.y = y + mm(rise?.(pose) ?? 0) - (h * (1 - share)) / 2;
     }
+  }
+
+  /** Can the hand reach this place now? */
+  reaches(slot: string): boolean {
+    return this.root.visible && this.grips.some((g) => g.id === slot && g.mesh.visible);
   }
 
   /** The place of a slot in the world with the server open for it; null: the server has no such place. */

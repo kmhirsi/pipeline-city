@@ -4,11 +4,11 @@
 import { Quaternion, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import { carrySeat } from '../rack/carry';
 import { placeOf } from '../rack/fits';
 import type * as gearlistTypes from '../rack/gearlist';
 import type * as handpartsTypes from '../rack/handparts';
 import { HeldServer } from '../rack/heldserver';
-import { mm } from '../rack/plan';
 import { STEPS, stepsBefore } from '../rack/poses';
 import type { Rack } from '../rack/rack';
 import type { Server } from '../rack/server';
@@ -38,15 +38,6 @@ const RUNS: Readonly<Partial<Record<Opener, string>>> = {
   guide: 'Switch the server off first: the air guide stays on while it runs.',
   riser: 'Switch the server off first: the cards stay in while it runs.',
 };
-
-/** Board space, laid flat in the server. */
-const LAID = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
-/** How far off its place a part that the player brings waits (mm): along this way of the server's frame. */
-const WAY: Readonly<Partial<Record<Row, readonly [number, number, number]>>> = {
-    caddy: [0, 0, 110],
-    psu: [0, 0, -150],
-  },
-  OVER = [0, 130, 0] as const;
 
 /** The kind of part that a slot takes; null: none that the model shows. */
 const rowOf = (slot: string): Row | null => placeOf(slot)?.row ?? null;
@@ -123,22 +114,33 @@ export class RackHands {
     return row;
   }
 
-  /** Where a part for this slot of the server in view waits before it goes in, with the server open for it, and how what is built in board space stands there. */
-  seat(slot: string): { at: threeTypes.Vector3; turn: threeTypes.Quaternion } | null {
-    const box = this.mine?.grips.boxOf(slot),
-      row = rowOf(slot);
-    if (!box || !this.mine || !row) {
+  /** In the world, where the way in of the part `spec` for this slot of the server in view starts, with the server open for it, and how its shop model is turned there. */
+  seat(spec: string, slot: string): { at: threeTypes.Vector3; turn: threeTypes.Quaternion } | null {
+    const { mine } = this,
+      box = mine?.grips.boxOf(slot),
+      seat = mine && carrySeat(spec, slot, mine.server.plan);
+    if (!mine || !box || !seat) {
       return null;
     }
-    const turn = this.mine.server.root.getWorldQuaternion(new Quaternion()),
-      off = new Vector3(...(WAY[row] ?? OVER)).multiplyScalar(mm(1)).applyQuaternion(turn),
-      stands = row === 'caddy' || row === 'psu' || row === 'fan';
-    return { at: box.getCenter(new Vector3()).add(off), turn: stands ? turn : turn.multiply(LAID) };
+    const turn = mine.server.root.getWorldQuaternion(new Quaternion());
+    return { at: box.getCenter(new Vector3()).add(seat.off.applyQuaternion(turn)), turn: turn.multiply(seat.turn) };
+  }
+
+  /** Can the hand of a player whose eye is at `eye` reach this place of the server in view now? */
+  reaches(slot: string, eye: threeTypes.Vector3): boolean {
+    const { mine } = this,
+      side = { caddy: 1, psu: -1 }[String(rowOf(slot))] ?? 0;
+    if (!mine) {
+      return false;
+    }
+    // (a drive from the front, a supply from the rear)
+    const { z } = mine.server.root.worldToLocal(eye.clone());
+    return z * side >= 0 && mine.grips.reaches(slot);
   }
 
   /** The room in the world that a view of the server in view shows; null: none is in view. */
   sight(sight: Sight): threeTypes.Box3 | null {
-    return this.mine && sightBox(this.mine.server, sight);
+    return this.mine && sightBox(this.mine.server, sight, this.isOpen('slide'));
   }
 
   /** `server` is in view: its places answer the pointer, by the ids of its snapshot; the one before shuts. */

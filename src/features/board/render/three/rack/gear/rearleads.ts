@@ -81,8 +81,8 @@ function mouth({ y, home, chassis }: Place, port: V3, out: number): V3 {
   return [port[0], y + port[1], home + chassis.d + port[2] + out * chassis.pull];
 }
 
-/** Out of its inlet a plug hangs beside the way of its supply: so far to the west of it, and lower (mm). */
-const ASIDE = { west: 84, drop: 16 } as const;
+/** Out of its inlet a plug hangs beside the way of its supply: so far to the west of it, lower (the upper one's), and to the rear (mm). */
+export const HANGS = { west: 84, drop: 16, far: 40 } as const;
 /** The plug in the lower (0) or the upper (1) supply's inlet, or off it: its lead leaves to the west. */
 function inletPlug(p: Place, k: 0 | 1, { out, off }: Rear): leadTypes.PlugAt {
   const { inlets } = serverPorts(p.chassis),
@@ -92,9 +92,9 @@ function inletPlug(p: Place, k: 0 | 1, { out, off }: Rear): leadTypes.PlugAt {
     return plug;
   }
   // (straight out of the inlet first, then aside)
-  const { at } = pulled(plug, u, { far: 40, drop: k === 0 ? 0 : ASIDE.drop }),
+  const { at } = pulled(plug, u, { far: HANGS.far, drop: k * HANGS.drop }),
     then = Math.max(0, u * 1.8 - 0.8);
-  return { ...plug, at: [at[0] - ASIDE.west * then * then * (3 - 2 * then), at[1], at[2]] };
+  return { ...plug, at: [at[0] - HANGS.west * then * then * (3 - 2 * then), at[1], at[2]] };
 }
 
 /** The free loop of each power lead: how high and how far off the server's rear it runs, and where it joins the arm. The upper one goes round the lower one. */

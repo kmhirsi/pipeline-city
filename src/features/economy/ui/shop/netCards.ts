@@ -126,7 +126,7 @@ function cableCard(id: string, s: Snapshot): PickerModel {
           {
             level: c.connected ? 'ok' : 'warn',
             text: c.connected
-              ? 'Connected. Power off to unplug it.'
+              ? `Connected. ${cid.startsWith('cord:') ? 'Drag its plug to pull it out: the other supply must carry the server.' : 'Power off to unplug it.'}`
               : (c.blocked ?? 'Not plugged in. Drag its end to the socket.'),
           },
         ]

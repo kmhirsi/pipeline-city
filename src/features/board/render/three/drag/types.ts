@@ -28,6 +28,8 @@ export interface Cord {
   cable: string;
   name: string;
   live: boolean;
+  /** It was in, and came out with this drag: let go anywhere, it stays out. */
+  pulled: boolean;
   dev?: undefined;
   invId?: undefined;
   key?: undefined;
@@ -55,7 +57,8 @@ export interface DragEnv {
   idAt: (cx: number, cy: number, raw?: boolean) => string | null;
   /** Whether the client point is over the canvas. */
   inside: (cx: number, cy: number) => boolean;
-  inMachine: (id: string) => boolean;
+  /** Does a cable with no rig go in where this id is? */
+  inMachine: (id: string, cable: string) => boolean;
   hand: PlugHand | null;
   /** The 3D copy of a shelf part under the pointer. */
   carried: Carried;

@@ -5,6 +5,7 @@ import { selected } from '@/app/hover';
 import { dragging } from '@/app/interaction';
 import { inView, machinesView } from '@/app/machinesView';
 import { connectCable, snapshot } from '@/app/store';
+import { fitted } from './press';
 import type * as rackhandsTypes from './rackhands';
 import { serverAt } from './rackids';
 import { seenIn, serversOf } from './rackseen';
@@ -69,16 +70,17 @@ function open(s: Scope, step: Step, say: Say): boolean {
   return true;
 }
 
-/** A click on what opens (`server.<step>`) or on a loose power cord (`server.cord<k>`) of the server in view. False: the id is none of them. */
+/** A click on what opens (`server.<step>`) or on a loose power cord (`cable.cord:<bay>`) of the server in view. False: the id is none of them. */
 export function clickServer(s: Scope, id: string, say: Say): boolean {
-  const [head, what] = id.split('.'),
-    hands = handsOf(s);
-  if (head !== 'server' || !hands) {
+  const [head, what = ''] = id.split('.'),
+    hands = handsOf(s),
+    loose = head === 'cable' && what.startsWith('cord:') && !fitted(id);
+  if ((head !== 'server' && !loose) || !hands) {
     return false;
   }
   selected.value = null;
-  if (what?.startsWith('cord') === true) {
-    connectCable(`cord:psu-bay${what.slice(4)}`);
+  if (loose) {
+    connectCable(what);
   } else if (isStep(what)) {
     if (hands.isOpen(what)) {
       hands.shut(what);
