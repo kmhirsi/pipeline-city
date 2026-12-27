@@ -2,7 +2,8 @@
 import { describe, expect, it, test } from 'vitest';
 import { TRAIL } from '../air/partConst';
 import { ServerAir } from './airlanes';
-import { CHASSIS, FANS, SERVER, mm } from './plan';
+import { boardCopper } from './boardcopper';
+import { BOARD, CHASSIS, FANS, SERVER, mm } from './plan';
 import { isPlaying, servicePose, toAndFro } from './player';
 import { COUNTS, inTheWay, shutPose } from './poses';
 import { dataRuns, levelIn, powerRuns } from './runs';
@@ -64,6 +65,20 @@ describe('the ways over the board', () => {
     }
     expect(levelIn(0)).toBe(0);
     expect(levelIn(5000)).toBe(1);
+  });
+});
+
+describe('the copper of the board', () => {
+  it.each(BOTH)('stays on the board, its pour stitched where no run is', ({ d }) => {
+    const { traces, vias } = boardCopper(d),
+      xs = traces.flatMap((t) => t.pts.map((p) => p[0])),
+      ys = traces.flatMap((t) => t.pts.map((p) => p[1])),
+      ground = vias.filter((v) => v.gnd === true);
+    expect(Math.min(...xs)).toBeGreaterThan(0);
+    expect(Math.max(...xs)).toBeLessThan(mm(BOARD.w));
+    expect(Math.min(...ys)).toBeGreaterThan(-mm(d - CHASSIS.short.d));
+    expect(Math.max(...ys)).toBeLessThan(mm(BOARD.d));
+    expect(ground.length).toBeGreaterThan(200);
   });
 });
 

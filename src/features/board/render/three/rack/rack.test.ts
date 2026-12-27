@@ -7,6 +7,7 @@ import { isMesh } from '@/core/render/three/nodes';
 import { RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { quietCanvas } from '../testutil';
 import { CHASSIS, EARS, HOLE, HOLES, RACKS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
+import { shutPose } from './poses';
 import { Rack } from './rack';
 import { runningState } from './state';
 
@@ -147,7 +148,44 @@ const show = (overlay: 'none' | 'power' | 'air'): void => {
 /** How many overlays draw. */
 const lit = (): number => named('server overlay').children.filter((o) => o.visible).length;
 
+/** How each mesh of the upper server lies in what it moves with: the nearest of the server's anchors over it. */
+const lies = (): Map<three.Object3D, number[]> => {
+  const anchors = new Set(upper.anchors),
+    turning = new Set(upper.rotors),
+    out = new Map<three.Object3D, number[]>();
+  upper.root.updateMatrixWorld(true);
+  const visit = (o: three.Object3D, over: three.Object3D): void => {
+    const own = anchors.has(o) ? o : over;
+    if (isMesh(o) && o.userData['standIn'] !== true) {
+      out.set(o, relative(o, own));
+    }
+    for (const c of o.children.filter((x) => !turning.has(x))) {
+      visit(c, own);
+    }
+  };
+  visit(upper.root, upper.root);
+  return out;
+};
+/** The place of `o` in the frame of `over`, to a hundredth. */
+function relative(o: three.Object3D, over: three.Object3D): number[] {
+  const m = over.matrixWorld.clone().invert().multiply(o.matrixWorld);
+  return m.elements.map((v) => Math.round(v * 100) / 100 + 0);
+}
+
 describe('the state of a server', () => {
+  it('moves nothing by itself that the stand-ins do not know of', () => {
+    r.pull(1, 1, true);
+    const before = lies(),
+      parts = ['heatsink', 'plate', 'cpu', 'dimm', 'fan', 'caddy', 'psu', 'card'] as const,
+      out = Object.fromEntries(parts.map((p) => [p, upper.at[p].map(() => 0.6)]));
+    r.pose(1, { guide: 0.6, riser: 0.6, ...out });
+    const after = lies(),
+      strays = [...before.keys()].filter((o) => String(after.get(o)) !== String(before.get(o)));
+    expect(before.size).toBeGreaterThan(100);
+    expect(strays.map((o) => o.name)).toStrictEqual([]);
+    r.pose(1, shutPose());
+  });
+
   it('draws one overlay at a time over an open server, and none when it goes', () => {
     r.pull(1, 1, true);
     show('power');

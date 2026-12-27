@@ -81,7 +81,7 @@ export function supply(k: 0 | 1, L: kitTypes.Looks, d: number): Supply {
   body.add(settled(still), lid, settled(turning), grip, press);
   root.add(body);
   const part = partOf(root, SUPPLY_MOVE, {
-    anchors: [lid, grip, press],
+    anchors: [body, lid, grip, press],
     fades: [body],
     place: (u) => {
       const p = moveAt(SUPPLY_MOVE, u);

@@ -50,7 +50,7 @@ export const pasteMat = (): threeTypes.MeshStandardMaterial => {
     }
     c.fill();
     // (the ridges the plates leave as they part)
-    c.strokeStyle = 'rgba(232,234,238,0.4)';
+    c.strokeStyle = 'rgba(232,234,238,0.22)';
     for (let i = 0; i < 26; i++) {
       const y = h * (0.16 + i * 0.027);
       c.lineWidth = 1 + (i % 3);
@@ -157,6 +157,8 @@ export function heatsink(k: number, L: kitTypes.Looks): movingTypes.Part {
   root.add(pivot);
   root.name = `server heatsink ${k}`;
   return partOf(root, HEATSINK, {
+    // (what moves is the pivot: the stand-ins go with it)
+    anchors: [pivot],
     place: (u) => {
       const p = moveAt(HEATSINK, u);
       for (const [i, n] of SINK_UNDO.entries()) {

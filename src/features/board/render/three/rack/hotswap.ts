@@ -86,11 +86,16 @@ export class HotSwap {
       if (!part && u > 0) {
         this.cage();
         part = caddy(k, this.L, this.o.near);
+        part.root.visible = false;
         this.caddies[k] = part;
         this.root.add(part.root);
-        this.faces.show(k, false);
         this.lights.host('drive', k, part.root);
         built = true;
+      }
+      if (part && part.root.visible !== u > 0) {
+        // (back in its bay it is one of the sixteen copies again)
+        part.root.visible = u > 0;
+        this.faces.show(k, u === 0);
       }
       part?.pose(u);
     }

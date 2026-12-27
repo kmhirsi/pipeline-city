@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- a board built from the PC boards' own packages, each from its own file */
 // A server's board, in board space (`boardkit.ts`): its mask, the regulators, the chipset, the controller that runs the server, the small parts, with the PC's own
 // packages. The sockets, the memory and all that comes off are put on it by `inside.ts`.
 import type { Group } from 'three';
@@ -5,6 +6,7 @@ import { drum } from '@/core/render/three/geometry';
 import { maskTop } from '../pcbmask3d';
 import { crystal, inductor, passiveRow, passives, pkg } from '../pcbkit3d';
 import { pcbSlab } from '../pcbshape3d';
+import { boardCopper } from './boardcopper';
 import { TOP_Z, at, boardBox, fins } from './boardkit';
 import type { Looks } from './kit';
 import { dimmRect } from './memory';
@@ -90,6 +92,7 @@ export function mainboard(g: Group, L: Looks, d: number): void {
         mask: '#143524',
         trace: '#1d4a33',
         seed: 7,
+        copper: () => boardCopper(d),
         parts: [
           ...CPUS.map((x, k) => ({ r: at(x, SINK.y, { w: SOCKET.w + 6, d: SOCKET.d + 6 }), ref: `CPU${k + 1}` })),
           ...DIMMS.map((_, k) => ({ r: dimmRect(k), ref: `DIMM${k + 1}` })),
