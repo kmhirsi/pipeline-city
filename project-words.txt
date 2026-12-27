@@ -1713,4 +1713,6 @@ nopump
 wingcooler
 hanabi
 suzume
+tsugi
+hiroba
 roomshade

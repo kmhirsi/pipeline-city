@@ -22,7 +22,7 @@ export interface MakerGroup {
 
 export interface ListView {
   groups: MakerGroup[];
-  /** Every maker of the category and how many parts it sells: one button each, when there are two or more. */
+  /** Every maker with a part on sale in the category, and how many parts it has: one button each, when there are two or more. */
   makers: { id: BrandId; n: number }[];
   /** The parts that do not work in the machine, among those the list would show. */
   misfits: number;
@@ -53,8 +53,9 @@ export function listView(ask: ListAsk): ListView {
     works = (x: LadderStep): boolean => !here || x.state === 'installed' || fits(s, x.specId),
     seen = list.filter((x) => !ask.onlyFits || works(x)),
     ids = [...new Set(items.map((x) => makerOf(x.specId)))],
-    // (until a second maker sells something here, the list says nothing of makers)
-    split = ids.filter((id) => items.some((x) => makerOf(x.specId) === id && x.lock === undefined)).length > 1,
+    // (a maker has no button before its first part is on sale; until a second one sells something here, the list says nothing of makers)
+    selling = ids.filter((id) => items.some((x) => makerOf(x.specId) === id && x.lock === undefined)),
+    split = selling.length > 1,
     groups = (split ? ids : [])
       .filter((id) => ask.maker === null || ask.maker === id)
       .map((id) => ({ id, tiles: of(id, seen) }))
@@ -64,7 +65,7 @@ export function listView(ask: ListAsk): ListView {
     groups: split
       ? groups.toSorted((a, b) => Number(b.short) - Number(a.short))
       : [{ id: null, tiles: seen, short: false }],
-    makers: (split ? ids : []).flatMap((id) => (id === null ? [] : [{ id, n: of(id, items).length }])),
+    makers: (split ? selling : []).flatMap((id) => (id === null ? [] : [{ id, n: of(id, items).length }])),
     misfits: tools ? asked.filter((x) => x.lock === undefined && !works(x)).length : 0,
     hidden: short.hidden,
     count: short.count,

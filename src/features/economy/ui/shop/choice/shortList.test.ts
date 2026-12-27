@@ -99,6 +99,7 @@ describe('the list on the screen', () => {
   it('speaks of makers only when a second one sells something', () => {
     expect(view(pc(10, [])).makers).toStrictEqual([]);
     expect(view(pc(11, [])).makers.map((x) => x.id)).toStrictEqual(expect.arrayContaining(['axiom', 'hanabi']));
+    expect(view(pc(11, [])).makers.map((x) => x.id)).not.toContain('suzume'); // (its first part comes at level 13)
   });
 
   it('one maker shows all its few parts, and the switch shows the whole category', () => {

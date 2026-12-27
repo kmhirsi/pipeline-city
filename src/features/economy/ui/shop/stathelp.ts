@@ -3,6 +3,8 @@ export const STAT_HELP: Record<string, string> = {
   board: 'The biggest motherboard this case can hold. A bigger board has more slots and a stronger power regulator.',
   dimm: 'How many memory sticks the board can hold. More sticks means more memory for bigger jobs.',
   slots: 'Total places for parts on the board.',
+  boardlanes: 'How many lanes all its card slots have together. A wide card needs a wide slot to work at full speed.',
+  regulator: 'The most current it can give the processor. A processor that needs more makes errors or does not run.',
   programs: 'How many programs the OS can run at the same time. More means more jobs done in parallel.',
   queue: 'How many jobs can wait in line for the OS. A longer queue means fewer jobs turned away.',
   memory: 'Memory the OS needs fitted before it will run. Lower is easier to meet.',
