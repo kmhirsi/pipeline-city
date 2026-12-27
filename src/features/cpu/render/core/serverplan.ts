@@ -8,7 +8,7 @@ import * as planring from './planring';
 import type { L } from './plantypes';
 
 /** The ring's two sides: west of the cache and east of it. Tile `k` has its stop on side `k % 2`. */
-export const RING_SIDES = ['ring0', 'ring1'] as const;
+const RING_SIDES = ['ring0', 'ring1'] as const;
 /** The ring stop of tile `k`. */
 export const ringOf = (k: number): string => RING_SIDES[k % 2 === 0 ? 0 : 1];
 /** The tallest a server's core tile is laid out at: its cell is less flat than a PC tile's. */

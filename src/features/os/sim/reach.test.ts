@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from 'vitest';
-import { getOsSpec, programSlotsOn, smpOn, threadsOn } from '.';
+import { autoQueueSlots, getOsSpec, programSlotsOn, smpOn, threadsOn } from '.';
 
 // What each OS does with a CPU's cores (docs/MULTICORE.md section 6): the numbers the OS sheet of Build my PC shows, and the ones the machine's boot image uses (`Game.osProgramSlots`).
 const os = (id: string) => {
@@ -7,6 +7,14 @@ const os = (id: string) => {
   assert.exists(getOsSpecResult);
   return getOsSpecResult;
 };
+
+describe('the queue on the drive', () => {
+  it('is the number of the OS on a PC, and all programs and eight more on a large server', () => {
+    expect(autoQueueSlots(os('os4'), 8)).toBe(os('os4').queueSlots);
+    expect(autoQueueSlots(os('os3'), 12)).toBe(20);
+    expect(autoQueueSlots(os('os4'), 32)).toBe(40);
+  });
+});
 
 describe('programs at once', () => {
   it('the resident OS runs one, on core 0, whatever the CPU has', () => {

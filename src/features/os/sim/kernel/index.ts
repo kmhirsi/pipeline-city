@@ -56,7 +56,6 @@ export {
   POOL3,
   RESERVED_FRAME,
   SETS_AT,
-  TABLE_SETS,
 } from './layout';
 export { CORE_WORDS_END, DATA_END_MANY, placesFor } from './places';
 

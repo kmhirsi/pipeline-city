@@ -106,7 +106,7 @@ const ONE: Places = {
 const FEW: Places = { ...ONE, cores: MAX_LCORES, scratch: KSCR_SMP, jobFrames: JOB_FRAMES_SMP };
 
 /** Logical cores of the largest server: two processors of eight cores with two threads. One interrupt mask (`INTC_REG.IPI`, `IDLE`) holds them. */
-export const MANY_CORES = 32;
+const MANY_CORES = 32;
 /** The bytes of a core's two entry stubs (timer, page fault): three instructions each. */
 export const STUB_BYTES = 24;
 
