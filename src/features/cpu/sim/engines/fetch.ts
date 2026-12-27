@@ -7,8 +7,27 @@ import type { DataCache } from './cache';
 import { Ev, Which } from './events';
 import { EngineRoot } from './root';
 
+/** Where a thread goes on, and whether it has ended. */
+export interface ThreadPlace {
+  pc: number;
+  over: boolean;
+}
+
 /** Fetch timing and address translation shared by both engines. */
 export abstract class EngineFetch extends EngineRoot {
+  /** Where each thread goes on. Only valid while nothing is in flight. */
+  places(): ThreadPlace[] {
+    return [{ pc: this.fetchPc, over: this.isHalted }];
+  }
+  /** Go on at `places` in cycle `cycle`, where another engine of the same threads has stopped (pace/paced.ts). Only valid while nothing is in flight. */
+  resume(places: readonly ThreadPlace[], cycle: number): void {
+    this.cycleNo = cycle;
+    this.hold = false;
+    this.isHalted = places.every((p, t) => p.over || this.cores[t]?.intc.parked === true) && places.some((p) => p.over);
+    this.fetchPc = places[0]?.pc ?? 0;
+    this.resetFetchWait();
+  }
+
   /**
    * Whether the instruction at `pc` can be fetched this cycle. Fetch that carries on from the last instruction is a stream and always free
    * (the line it enters is filled into the instruction cache on the way). A jump (a taken branch, a jump, a flush, an interrupt) has to

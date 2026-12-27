@@ -7,7 +7,7 @@ import type { Game } from './game';
 import * as dexTable from '../../features/jobs/sim/jobdex';
 import * as jobHistory from '../../features/jobs/sim/joblog';
 import * as levelTable from '../../features/economy/sim/levels';
-import { Prng } from '../../core/sim/prng';
+import { restoreFleet } from './persistFleet';
 import * as machineParts from './persistMachine';
 import { restoreServer } from './persistServer';
 import type * as saveFormat from './save';
@@ -122,18 +122,6 @@ function restoreKeys(g: Game, s: saveFormat.Save): void {
   if (s.plugged) {
     machineParts.restorePlugged(g, s.plugged, legacyRetired);
   }
-}
-
-/** What the business keeps about its machines (a one-PC save has none of it). */
-function restoreFleet(g: Game, s: saveFormat.Save): void {
-  if (!s.fleet) {
-    return;
-  }
-  const { biz } = g;
-  g.name = s.fleet.firstName;
-  biz.nextMachineId = s.fleet.nextId;
-  biz.marketRng = s.fleet.clientRng === null ? null : new Prng(s.fleet.clientRng);
-  biz.room.ports = { ...s.fleet.ports };
 }
 
 /**

@@ -12,6 +12,9 @@ export interface SnapGear {
   /** A server: its machine, and how deep its chassis is, mm. */
   machine?: number;
   depth?: number;
+  /** A switch: its uplink has two cables, and it runs in the 10 Gbit/s cages. */
+  links?: 2;
+  fast?: true;
 }
 
 interface SnapRack {

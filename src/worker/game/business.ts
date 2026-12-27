@@ -9,9 +9,11 @@ import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
 import type { RepParts } from '../../features/economy/sim/repCause';
+import { clientShare } from '../../features/economy/sim/clientShare';
 import { clientTypeOf } from '../../features/network/sim/ports';
 import { UsbTray } from '../../features/jobs/sim/work';
 import { serverDepth } from '../../features/board/sim/specs';
+import { PaceMap } from '../../features/cpu/sim/pace/map';
 import { must } from '../../core/sim/must';
 import type { Prng } from '../../core/sim/prng';
 import { tickBusiness } from './businessTick';
@@ -40,6 +42,10 @@ export class Business {
   nextMachineId = 2;
   /** The clients' own random stream, from the second machine on. */
   marketRng: Prng | null = null;
+  /** A machine out of view runs at a learned pace, without its pipelines (features/cpu/sim/pace); off: every machine runs in full. */
+  pacing = true;
+  /** What the pipelines have shown of the pace of each kind of job. Not saved: after a load every machine is off. */
+  readonly paces = new PaceMap();
   /** The machine that runs its part of a tick now (a crash report names it), or null between ticks. */
   running: Game | null = null;
 
@@ -130,10 +136,21 @@ export class Business {
     return this.machine(this.room.ports[clientTypeOf(cls)]) ?? this.first;
   }
 
-  /** Jobs of this class go to a machine beside the first one, and it is on the network: there is room for more of these clients. */
-  hasOwnMachine(cls: string): boolean {
-    const g = this.serverFor(cls);
-    return g !== this.first && g.linkUsable;
+  /** The machines that do the jobs of this class: the one of the port table, or the group that the load balancer shares them out to. */
+  serversFor(cls: string): readonly Game[] {
+    const { [clientTypeOf(cls)]: ids } = this.room.balancer.groups;
+    return ids ? this.machines.filter((g) => ids.includes(g.id)) : [this.serverFor(cls)];
+  }
+
+  /** The clients of this class that the machines beside the first one bring, counted in PCs (`clientShare`): those that take its jobs and are on the network. A group counts while its load balancer runs. */
+  ownShares(cls: string): number {
+    const { groups, machine } = this.room.balancer;
+    if (groups[clientTypeOf(cls)] && this.machine(machine ?? 0)?.linkUsable !== true) {
+      return 0;
+    }
+    return this.serversFor(cls)
+      .filter((g) => g !== this.first && g.linkUsable)
+      .reduce((sum, g) => sum + clientShare(g), 0);
   }
 
   /** The machine the page shows. */

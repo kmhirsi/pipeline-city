@@ -131,7 +131,7 @@ export class RackBattery {
       word(c, 'BATT', { x: 4, y: 27, size: 4, color: dim });
       bar(c, s.charge, { x: 20, y: 24.5, w: 46, h: 5, color: pct < 25 ? '#ff5a78' : main });
       word(c, `${pct} %`, { x: 88, y: 27, size: 4.6, color: '#e8f6fb', align: 'right' });
-      word(c, s.mode === 'battery' ? 'IN 0 V   OUT 120 V' : 'IN 121 V   OUT 120 V', {
+      word(c, s.mode === 'battery' ? 'IN 0 V   OUT 230 V' : 'IN 231 V   OUT 230 V', {
         x: 4,
         y: 37,
         size: 4,

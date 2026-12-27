@@ -44,6 +44,8 @@ export interface MaskPen {
   sx: number;
   sy: number;
   r: geometryTypes.RectLike;
+  /** The board's own rect, which `r` may be a part of. */
+  whole: geometryTypes.RectLike;
   X: (x: number) => number;
   Y: (y: number) => number;
   /** A rect in the picture, whichever face it is on. */
@@ -56,9 +58,9 @@ export interface MaskPen {
 export function maskPen(
   c: CanvasRenderingContext2D,
   r: geometryTypes.RectLike,
-  size: { W: number; H: number; under: boolean },
+  size: { W: number; H: number; under: boolean; whole?: geometryTypes.RectLike | undefined },
 ): MaskPen {
-  const { W, H, under } = size,
+  const { W, H, under, whole = r } = size,
     sx = W / r.w,
     sy = H / r.h;
   const X = (x: number) => (x - r.x) * sx,
@@ -88,7 +90,7 @@ export function maskPen(
     c.arc(X(at.x), Y(at.y), rr * sx, 0, Math.PI * 2);
     c.fill();
   };
-  return { c, W, H, sx, sy, r, X, Y, box, run, disc };
+  return { c, W, H, sx, sy, r, whole, X, Y, box, run, disc };
 }
 
 /** The mask cleared off the pour round every other net's copper. */
@@ -143,7 +145,7 @@ function paintPour(p: MaskPen, cu: MaskCopper, a: { mask: string; pour: string }
     return;
   }
   const { clear: k, edge: e, round: rr } = cu.pour,
-    { r } = p,
+    { whole: r } = p,
     [bx, by, bw, bh] = p.box({ x: r.x + e, y: r.y + e, w: r.w - 2 * e, h: r.h - 2 * e });
   p.c.fillStyle = a.pour;
   p.c.beginPath();

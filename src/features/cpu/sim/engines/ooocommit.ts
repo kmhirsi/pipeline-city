@@ -65,7 +65,7 @@ export abstract class OooCommit extends OooSquash {
     const mmuWrite = this.writeBack(L, s);
     this.ost[s] = Os.Committed;
     this.freeSlots[this.freeN++] = s;
-    this.retire(id, op);
+    this.retire(id, op, this.pool.pc[s]);
     countUp(this.ov.threadRetired, L.t);
     this.ov.mark(id, StageCode.C);
     if (mmuWrite) {

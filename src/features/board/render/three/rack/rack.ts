@@ -2,7 +2,7 @@
 // A server rack (docs/render/rack.md): an open frame of any height and depth (`plan.ts`) with the devices of a plain list in it (`gearlist.ts`): servers on
 // rails, and all else with every cable as the gear (`gear/gear.ts`). From afar its parts draw as merged stand-ins, as the PC's (`partlod.ts`), its fine shapes as
 // plain ones (`farshape.ts`) and its small marks not at all (`farmarks.ts`); the gear has its own picture from afar.
-import { Box3, Group } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { screenPx } from '@/core/render/three/artlod';
 import { LOD_BAND, PartLod } from '@/core/render/three/partlod';
@@ -81,6 +81,7 @@ export class Rack {
     private readonly fits: readonly ServerFit[] = [],
   ) {
     const { units, d, free } = plan,
+      top = rackHeight(units),
       // (what hangs beside the posts, too)
       half = mm(free ? 25 - BESIDE.strips.b : RACK.w / 2);
     this.shade = shadeOf(plan);
@@ -92,9 +93,7 @@ export class Rack {
     holdFrame(frame, plan);
     const numbers = settled(unitNumbers(plan));
     this.body.add(frame, numbers);
-    this.box = new Box3();
-    this.box.min.set(-half, 0, 0);
-    this.box.max.set(half, mm(rackHeight(units)), mm(d));
+    this.box = new Box3(new Vector3(-half, 0, 0), new Vector3(half, mm(top), mm(d)));
     this.marks = new FarMarks(this.body, numbers.children);
     this.lod = new PartLod(this.body, () => ({
       anchors: [...this.apart].flatMap((s) => this.anchorsOf(s)),
@@ -207,6 +206,9 @@ export class Rack {
     this.lod.drop();
     this.marks.build();
     this.lod.build();
+    for (const s of this.servers) {
+      s.renewed();
+    }
   }
 
   /** The server `k` comes out on its rails (0 to 1), its lid on or off, its leads after it. */
@@ -240,8 +242,8 @@ export class Rack {
   /** `dt` seconds of the game go by. */
   frame(dt: number): void {
     this.t += dt;
-    for (const s of this.servers) {
-      s.frame(dt);
+    if (this.servers.map((s) => s.frame(dt)).includes(true)) {
+      this.settle();
     }
     if (!this.told) {
       this.told = true;
@@ -267,6 +269,10 @@ export class Rack {
     this.gear?.see(cam, H);
     for (const s of this.servers) {
       s.see(cam, H);
+    }
+    // (only the stand-ins of what came or went since the last picture)
+    for (const anchor of new Set(this.servers.flatMap((s) => s.renewed()))) {
+      this.lod.renew(anchor);
     }
     this.lod.update(screenPx(box.distanceToPoint(cam.position), cam.fov, H));
     this.far = this.lod.farNow.at(-1) === true;

@@ -8,6 +8,7 @@
 // nvmecover3d.ts (nvmesink3d.ts, nvmedrape3d.ts), the prints in nvmelabel3d.ts, nvmeinsert3d.ts and nvmesticker3d.ts.
 import type * as threeTypes from 'three';
 import type * as geometryTypes from '@/core/render/three/geometry';
+import { whole } from '@/core/render/three/steps';
 import { NVME_FINGERS } from '@/features/storage/render/drives';
 import type * as chipdie3dTypes from './chipdie3d';
 import { nvmeFittings, nvmeMasks, nvmePcb } from './nvmeboard3d';
@@ -29,18 +30,26 @@ export const nvmeLook = (s: { name: string; tier: number; capacityBytes: number 
  * drive's state (the label, or the heat sink). `look.dies`: the label (or the heat sink) fades as the camera comes in and then each package's cap, and the dies show: the controller with its cores and
  * channels, the DRAM cache, the two NAND packages of four dies each (`chipdie3d.ts`).
  */
-export function nvmeStick(
+export const nvmeStick = (...at: Parameters<typeof nvmeStickSteps>): threeTypes.MeshStandardMaterial =>
+  whole(nvmeStickSteps(...at));
+
+/** `nvmeStick` in steps. */
+export function* nvmeStickSteps(
   g: threeTypes.Group,
   b: geometryTypes.RectLike,
   look: nvmeframe3dTypes.NvmeLook & { dies?: chipdie3dTypes.DieHost },
-): threeTypes.MeshStandardMaterial {
+): Generator<void, threeTypes.MeshStandardMaterial> {
   const s = { X0: b.x - NVME_FINGERS, X1: b.x + b.w, Y0: b.y, Y1: b.y + b.h };
   const chips = stickParts(s),
     { heatsink, dies } = look;
   nvmePcb(g, s);
+  yield;
   nvmeChips(g, chips, { heatsink, dies });
   const parts = nvmePassives(g, s);
+  yield;
   nvmeMasks(g, s, chips);
+  yield;
   nvmeFittings(g, s, look);
+  yield;
   return nvmeCover(g, s, { look, chips, parts, dies });
 }

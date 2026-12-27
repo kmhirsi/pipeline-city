@@ -32,6 +32,6 @@ describe('the battery supply', () => {
   it('draws the load, its loss and its charger from the wall, within the circuit at its full load', () => {
     expect(wallWatts(970, false)).toBeCloseTo(1000, 5);
     expect(wallWatts(970, true)).toBeCloseTo(1150, 5);
-    expect(wallWatts(RACK_BATTERY.watts, false)).toBeLessThan(1440);
+    expect(wallWatts(RACK_BATTERY.watts, false)).toBeLessThan(1840);
   });
 });

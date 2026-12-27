@@ -47,6 +47,10 @@ export interface RackGear {
   unit: number;
   /** The machine that this gear is (a server). */
   machine?: number;
+  /** A switch: two cables join it to the router, not one. */
+  links?: 2;
+  /** A switch: its uplink has modules in the 10 Gbit/s cages. */
+  fast?: true;
 }
 
 export interface GearPlace {

@@ -8,9 +8,9 @@ import * as model from './roomPowerModel';
 const circuit = (over: Partial<SnapCircuit> = {}): SnapCircuit => ({
   id: 'room',
   name: 'Room circuit',
-  amps: 15,
-  ratedW: 1800,
-  continuousW: 1440,
+  amps: 10,
+  ratedW: 2300,
+  continuousW: 1840,
   owned: true,
   closed: true,
   warm: false,
@@ -40,10 +40,10 @@ const gear = (name: string, watts: number): SnapLoad => ({ ...load(name, watts),
 
 describe('the state of a circuit', () => {
   it.each([
-    [{}, 'ok', 'Fine', '440 W left for all day.'],
-    [{ watts: 1500 }, 'warn', 'Wire gets warm', '60 W over'],
-    [{ watts: 1700, warm: true }, 'warn', 'Wire is warm', '260 W over'],
-    [{ watts: 2000, tripIn: 90 }, 'bad', 'Trips in 1m 30s', '15 A'],
+    [{}, 'ok', 'Fine', '840 W left for all day.'],
+    [{ watts: 1900 }, 'warn', 'Wire gets warm', '60 W over'],
+    [{ watts: 2100, warm: true }, 'warn', 'Wire is warm', '260 W over'],
+    [{ watts: 2500, tripIn: 90 }, 'bad', 'Trips in 1m 30s', '10 A'],
     [{ watts: 0, closed: false, latchIn: 20 }, 'bad', 'Tripped', '20s'],
     [{ watts: 0, closed: false }, 'bad', 'Off', 'Take load away'],
   ] as const)('%o: %s, %s', (over, ...said) => {
@@ -56,7 +56,7 @@ describe('the state of a circuit', () => {
 
 describe('the bar', () => {
   it('is as long as the rating, with a part for each thing that takes power', () => {
-    const bar = model.barOf(circuit({ watts: 900, loads: [load('a', 540), load('b', 360), load('c', 0)] }));
+    const bar = model.barOf(circuit({ watts: 1150, loads: [load('a', 690), load('b', 460), load('c', 0)] }));
     expect(bar.segments.map((s) => s.share)).toStrictEqual([0.3, 0.2]);
     expect([bar.continuous, bar.rated]).toStrictEqual([0.8, 1]);
   });
@@ -69,15 +69,15 @@ describe('the bar', () => {
   });
 
   it('grows with a load over the rating, so that the limit moves in', () => {
-    expect(model.barOf(circuit({ watts: 3600 })).rated).toBe(0.5);
+    expect(model.barOf(circuit({ watts: 4600 })).rated).toBe(0.5);
   });
 });
 
 describe('what the player hears of', () => {
   it('is quiet on a short peak, and speaks of a breaker that lets go soon', () => {
-    const peak = site(circuit({ watts: 1900, tripIn: 500 }));
+    const peak = site(circuit({ watts: 2400, tripIn: 500 }));
     expect([model.trouble(peak), model.alertsOf(peak)]).toStrictEqual([null, []]);
-    const soon = site(circuit({ watts: 2400, tripIn: 60 }));
+    const soon = site(circuit({ watts: 3000, tripIn: 60 }));
     expect(model.trouble(soon)?.tone).toBe('bad');
     expect(model.alertsOf(soon)[0]?.text).toContain('lets go soon');
   });

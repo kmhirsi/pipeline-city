@@ -1,0 +1,17 @@
+// How many clients a machine brings to the business (docs/SERVER_RACK.md "Sharing the work"), counted in PCs. The town sends a server what it can serve at once, so its
+// processors and its OS count. If the player's fleet is still too slow, clients wait, the reputation falls, and fewer come.
+
+import type { Game } from '@/worker/game/game';
+import { cpuShape } from '../../board/sim/sockets';
+import { isWide } from '../../os/sim/specs';
+
+/** Cores of a server that bring as many clients as one PC. */
+const CORES = 2;
+/** The most that one server brings: its kernel starts and ends the jobs one by one, so more cores do not serve more clients (features/cpu/SOCKETS.md "Limits"). */
+const MOST = 4;
+
+/** A PC is one, whatever is in it. A server is one until its OS uses all its cores. */
+export function clientShare(g: Game): number {
+  const { cores, server } = cpuShape(g.board);
+  return isWide(g.os?.spec.tier ?? 0, server) ? Math.min(MOST, Math.max(1, cores / CORES)) : 1;
+}

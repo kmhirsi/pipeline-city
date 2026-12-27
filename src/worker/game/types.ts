@@ -1,6 +1,5 @@
 // The game's public shapes: the options, the snapshot the worker posts every tick and the pieces it is made of. Types only.
-// game.ts re-exports all of it, so `import { Snapshot } from "./game"` keeps working. The pieces sit in the sibling
-// files by area (typesBoard, typesJobs, typesOs, typesNet) and are re-exported here.
+// game.ts re-exports all of it. The pieces sit in the sibling files by area (typesBoard, typesJobs, typesOs, typesNet).
 
 /* oxlint-disable import/max-dependencies -- the snapshot's shapes gather one type from each feature */
 
@@ -20,6 +19,7 @@ import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
 import type { ContractsSnap, DriveSetSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap } from './typesNet';
 import type { SnapSite } from './typesSite';
+import type { SnapRackNet } from '../../features/network/sim/rackNetTypes';
 
 export type {
   BoardSnap,
@@ -290,6 +290,8 @@ export interface Snapshot {
   // ---- the room (docs/SERVER_RACK.md, features/site/SITE.md) ----
   /** What no machine owns: the racks and their gear, the power and the air. */
   site: SnapSite;
+  /** The network of the racks, the load balancer and the servers' controllers (docs/SERVER_RACK.md); absent with one machine and no rack. */
+  rackNet?: SnapRackNet;
 
   // ---- network (docs/NETWORK.md; additive) ----
   net: NetSnap;

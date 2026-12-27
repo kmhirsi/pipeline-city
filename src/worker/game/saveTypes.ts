@@ -8,6 +8,7 @@ import type { RepParts } from '../../features/economy/sim/repCause';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import type * as fileSystem from '../../features/storage/sim/fs';
 import type { DiskMediaState } from '../../features/storage/sim/storage';
+import type { SavedBalancer } from '../../features/network/sim/balancerSave';
 import type { SavedServer } from './persistServer';
 import type { Progress } from './saveProgress';
 import type { SavedSite } from './site/siteSave';
@@ -226,6 +227,8 @@ interface SavedFleet {
   clientRng: number | null;
   /** The router's port table: the machine of each type of client; a type that is not here goes to machine 1. */
   ports: PortTable;
+  /** The load balancer, once the player has it. */
+  balancer?: SavedBalancer;
 }
 
 export type Save = SaveV6;

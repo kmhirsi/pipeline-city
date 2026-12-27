@@ -1,6 +1,7 @@
 // What the gear of a rack shows from what its servers do (docs/render/rack.md "The gear"): the switch's links, the strips' amperes, the battery supply's load.
 // Pure. The battery supply and the strips are the game's own (`RackPower`) where it says them; the switch is on as long as the rack stands.
 import { RACK_SWITCH, switchWatts } from '@/features/network/sim/rackswitch';
+import { ampsOf } from '@/features/site/sim/circuits';
 import type * as stateTypes from './gear/state';
 import { switchState } from './gear/state';
 import type { ServerState } from './state';
@@ -15,12 +16,10 @@ const readOf = ({ power, cpus, supplies }: ServerState): { on: boolean; load: nu
 /** What the game says of a rack's power. */
 export type RackPower = Partial<Pick<stateTypes.GearState, 'battery' | 'strips'>>;
 
-/** The wall's voltage. */
-const VOLTS = 120;
 /** The network's port of the switch: its first cage. */
 const UPLINK = RACK_SWITCH.copper.ports;
 
-const amps = (w: number): number => Math.round((w / VOLTS) * 10) / 10;
+const amps = (w: number): number => Math.round(ampsOf(w) * 10) / 10;
 
 /** The servers from the foot up. `free`: the full rack, whose two strips share the servers' load; the half rack's one strip has it all. */
 export function gearState(states: readonly ServerState[], free: boolean, power: RackPower = {}): stateTypes.GearState {

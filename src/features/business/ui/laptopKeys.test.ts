@@ -36,10 +36,12 @@ describe('the keys of the open laptop', () => {
     expect(laptopOpen.value).toBe(false);
   });
 
-  it("the digits 1 to 3 switch its screens, the others are the dock's", () => {
+  it("the digits 1 to 4 switch its screens, the others are the dock's", () => {
     expect(press('2')).toBe(true);
     expect(laptop.laptopApp.value).toBe('market');
-    expect(press('4')).toBe(false);
+    // (the servers come at a later level)
+    expect(press('4')).toBe(true);
+    expect(press('5')).toBe(false);
     expect(press('1', { ctrlKey: true })).toBe(false);
     expect(laptop.laptopApp.value).toBe('market');
   });
