@@ -47,7 +47,7 @@ Measured on the usual PC of each level (`src/features/business/sim/testkit.ts`),
 | 10    | 549      | 632, 14 of 15 | 687, 10 of 14                         |
 
 - Most of the gain is work for a PC that rests. On a full PC (level 6) it is small, on one with time left (level 8) it is the largest.
-- A rush that the PC is too slow for costs money (level 6: 327 against 392), because the slow jobs take the time of others. The first limits could not be reached for work that memory limits, so each kind has its own limit now (`RUSH_LIMITS`): the usual PC is just too slow, and one part is fast enough.
+- A rush with the right part (the coprocessor) brings 24 % at level 6 and 15 % at 7 and 8: 518, 554 and 592 dollars a minute, against 419, 480 and 514 with the same part and no order. All 31 were met. Without the part it costs money at levels 6 and 7 (343 and 413, against 397 and 460), because the slow jobs take the time of others. The first limits could not be reached for work that memory limits, so each kind has its own limit now (`RUSH_LIMITS`): the usual PC is just too slow, and one part is fast enough.
 - The helper slot is the choice of a rush. The coprocessor halves loan plans and orbits (level 6: 28 to 15 ticks). The cache module takes a tenth off the index and the pointer chase (33 to 31, 53 to 49). The slot holds one of them.
 - The board of level 9 has no helper slot. There a faster CPU or an overclock with good cooling must do it. **Not measured.**
 
