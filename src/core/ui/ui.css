@@ -2673,22 +2673,18 @@ button.buy {
   border-style: dashed;
 }
 
-.ut.small {
-  flex-direction: row;
-  width: auto;
-  gap: 0.3rem;
-  padding: 0.15rem 0.45rem 0.15rem 0.25rem;
-  border-radius: 99rem;
+.ut.big .ut-art {
+  min-height: 4.5rem;
 }
 
-.ut.small .ut-art {
-  min-height: 0;
+.ut.big .ut-name {
+  font-size: 0.864rem;
 }
 
-.ut.small .ut-name {
-  font-size: 0.667rem;
-  display: block;
-  white-space: nowrap;
+.ut-price {
+  font: 600 0.926rem/1.2 var(--f-cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ok);
 }
 
 /* Sandbox chip and its tools popover (SandboxTools.tsx, src/features/sandbox/SANDBOX.md). */
@@ -3842,6 +3838,28 @@ button.buy {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.sc-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.sc-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.sc-lines svg {
+  margin-top: 0.2rem;
+  color: var(--c-ok);
 }
 
 .sc-vs {

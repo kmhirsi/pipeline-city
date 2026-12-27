@@ -1,6 +1,7 @@
-import { signal } from '@preact/signals';
+import { batch, signal } from '@preact/signals';
 import type { CrashReport, FromSim, SaveV1, Snapshot, Speed } from '../worker/protocol';
 import { booted } from './boot';
+import { machinesView, NO_MACHINES } from './machinesView';
 import { link, send } from './simLink';
 import { autosave, autosaveOffer, keepAutosaveAsPrevious, loadAutosaveOffer } from './savedGames';
 import { download, readSaveFile } from './saveFiles';
@@ -102,6 +103,7 @@ function stopWorker() {
   clearInterval(autosaveTimer);
   saveWaiters = [];
   snapshot.value = null;
+  machinesView.value = NO_MACHINES;
   crash.value = null;
   starting.value = false;
   speed.value = DEFAULT_SPEED;
@@ -113,8 +115,11 @@ let waitForBoot: (() => void) | null = null;
 /** A message of the running sim. */
 function takeSimMessage(m: FromSim) {
   if (m.type === 'snapshot') {
-    snapshot.value = m.snapshot;
-    starting.value = false;
+    batch(() => {
+      machinesView.value = { inView: m.machine, machines: m.machines };
+      snapshot.value = m.snapshot;
+      starting.value = false;
+    });
   } else if (m.type === 'error') {
     lastError.value = m.message;
     if (!snapshot.peek()) {

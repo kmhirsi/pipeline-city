@@ -71,7 +71,7 @@ export class PowerView3D {
   cost = 0;
 
   constructor(
-    scene: THREE.Scene,
+    scene: THREE.Object3D,
     private readonly dom: HTMLElement | null = null,
   ) {
     this.group.add(this.veil);

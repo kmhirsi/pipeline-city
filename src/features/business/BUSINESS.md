@@ -41,7 +41,7 @@ The business touches the rest of the game only here:
 
 The arrivals still take two draws a tick from the machine's stream. The news has its own stream, made from the game's seed. A game below level 5 has a weight, a demand and a pay factor of exactly 1, and one below level 4 pays no fee: it plays as it did before the market.
 
-Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to.
+Several machines share one market. "The PC has time" counts all of them: their busy part is the mean, and a job's time is its part of all of them. What the PC can run is asked of the machine that the port table sends the type to. A type with a second machine of its own comes twice as often (`economy/sim/ownMachine.ts`): that is in `arrivalMix` and in the flow, under the market, so a campaign or a price works on top of it.
 
 ## The market
 
@@ -143,6 +143,8 @@ What the numbers say:
 - A campaign alone pays where the PC does the work better than other work. That is Calculation: 8 to 21 % over the same PC without it. For Data and Web no part does that before the graphics cards, so a campaign alone is worth from -22 to +22 %.
 - A Data shop loses at level 5: the first CPU does this work slowly.
 - A premium for everybody is worth from -21 to +1 %.
+
+With two PCs at level 11 (the parts of `secondPc.long.test.ts`, 240 minutes, four seeds), against the same two PCs whose player ignores the market ($684 a minute): Calculation 1.48 (the coprocessor in PC 2, which takes Everyday and Calculation), Data 1.35 and Web 1.28 (the network card in PC 1). A Calculation campaign alone 1.28. A premium for everybody 0.58.
 
 A player whose PC cannot do a type of work, and who promotes it with a double budget, keeps 0.38 to 0.60 of the profit: the requests expire, and the campaign sends the other clients away.
 

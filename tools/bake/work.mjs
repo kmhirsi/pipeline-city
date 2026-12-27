@@ -25,11 +25,11 @@ import path from 'node:path';
 const { join } = path;
 
 /**
- * The lamp groups that stay real-time at the game's lowest lamp cap (`LIGHT_ORDER` in roomlights.ts: Low keeps the window's key, the arc
- * lamp and the case's two RGB lights). Each other lamp group also gets its direct light baked (`<id>-direct`, kind `direct`), which the game shows
+ * The lamp groups that stay real-time at the game's lowest lamp cap (`LIGHT_ORDER` in roomlights.ts: Low keeps the window's key, the
+ * downlight and the case's two RGB lights). Each other lamp group also gets its direct light baked (`<id>-direct`, kind `direct`), which the game shows
  * when the cap takes its lights out of the scene.
  */
-const ALWAYS_LIVE = new Set(['arc']);
+const ALWAYS_LIVE = new Set(['downlight']);
 /**
  * @param {WorkGroup[]} groups
  * @returns {WorkGroup[]}

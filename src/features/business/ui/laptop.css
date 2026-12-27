@@ -6,6 +6,12 @@
   padding: calc(var(--k-tab-h) + 0.7rem) 1rem calc(var(--k-dock-h) + 0.8rem);
 }
 
+/* The guide's card waits while the laptop is open: it stood over the tabs of the laptop. */
+#hud:has(.lap-back) .tut:not(.held-card) {
+  visibility: hidden;
+  opacity: 0;
+}
+
 .lap {
   --lap-side: #0f1320;
   --lap-data: #338ced;

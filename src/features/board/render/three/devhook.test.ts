@@ -37,7 +37,7 @@ function assert_unclamped_is_read_only_where_the_DEV_gate_makes(): void {
   );
   expect(reads).toStrictEqual([
     'export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeRoom(), keeping(s, restore))',
-    'return import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true))',
+    'export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true))',
     'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
   ]);
   // (whatever the lines say, each read has the DEV test in front of it: the bundler folds it to false in prod and the read goes)

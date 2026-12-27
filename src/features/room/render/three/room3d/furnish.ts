@@ -1,13 +1,12 @@
-// The furniture: the bed and its LED strips, the bedside drawer and its lantern, the bookcase, the door, the ceiling light, a print over the
-// bed, plants, the floor lantern, the picture light, the door's sconce and the arc lamp.
+// The furniture: the bed and its LED strips, the bedside drawer and its lantern, the bookcase, the door, a print over the bed, plants, the
+// floor lantern, the picture light, the door's sconce and the downlight in the ceiling.
 import { bookcase } from '../furniture/bookcase';
 import { door } from '../furniture/door';
 import { eastWall } from '../furniture/eastwall';
 import { floorLantern } from '../furniture/lanterns';
-import { ceilingLight, print } from '../furniture/walls';
+import { print } from '../furniture/walls';
 import { NEON_WASH } from '../palette';
 import { FIG_AT, floorPlant } from '../plants3d';
-import { CEIL_Y } from '../roomplan';
 import { BEDSIDE_LAYER, LANTERN_FAR, PRINT } from './consts';
 import type { Bed, Bedside, Build, Lantern, PointLight, RoomParts } from './types';
 
@@ -58,16 +57,16 @@ function floorLamp(room: RoomParts): void {
   lanternShadow(room.floorLight);
 }
 
-/** The print over the bed, the picture light, the door's sconce and the arc lamp (its shadow reaches from its dome to the floor). */
+/** The print over the bed, the picture light, the door's sconce and the downlight (its shadow reaches from the ceiling to the floor). */
 function wallLights({ room, R }: Build): void {
   const printed = print(PRINT, 0);
   printed.name = 'print';
   room.picture.root.name = 'picture';
   room.sconce.root.name = 'sconce';
-  room.arc.root.name = 'arc lamp';
-  R.add(printed, room.picture.root, room.sconce.root, room.arc.root);
-  const al = room.arc.light;
-  Object.assign(al.shadow.camera, { near: 300, far: 60_000 });
+  room.downlight.root.name = 'downlight';
+  R.add(printed, room.picture.root, room.sconce.root, room.downlight.root);
+  const al = room.downlight.light;
+  Object.assign(al.shadow.camera, { near: 10_000, far: 75_000 });
   al.shadow.bias = -0.0005;
   al.shadow.normalBias = 10;
 }
@@ -77,7 +76,6 @@ export function* furnish(b: Build, bd: Bed, ns: Bedside): Generator<undefined> {
   const { room, R } = b;
   bedLights(room, bd, ns);
   floorLamp(room);
-  const top = ceilingLight(4000, CEIL_Y, 30_000);
   const bookshelf = bookcase();
   yield;
   const dr = door(),
@@ -88,7 +86,6 @@ export function* furnish(b: Build, bd: Bed, ns: Bedside): Generator<undefined> {
   ns.root.name = 'nightstand';
   bookshelf.name = 'bookcase';
   dr.name = 'door';
-  top.root.name = 'ceiling light';
   plant.name = 'floor plant';
   ew.name = 'east wall';
   room.floorLamp.root.name = 'floor lamp';
@@ -97,7 +94,6 @@ export function* furnish(b: Build, bd: Bed, ns: Bedside): Generator<undefined> {
     ns.root,
     bookshelf,
     dr,
-    top.root,
     plant,
     ew,
     room.bedLight,

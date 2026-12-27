@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { focusMachine } from '@/app/machinesView';
 import { lastError } from '@/app/store';
 import { friendlyError } from '../logic';
 import { Icon } from '../kit/Icons';
@@ -42,6 +43,23 @@ export function Notice(): VNode | null {
   );
 }
 
+/** The toast speaks of a machine out of view: this shows it. */
+function ShowMachine({ toast, machine }: { toast: string; machine: number }) {
+  return (
+    <button
+      type="button"
+      class="toast-go"
+      data-cue="ui_click"
+      onClick={() => {
+        focusMachine(machine);
+        dismissToast(toast);
+      }}
+    >
+      Show it
+    </button>
+  );
+}
+
 /** Hint toasts: one at a time. No new hints are raised while a tutorial card is up (see state.ts). */
 export function Toasts(): JSX.Element | null {
   const list = visibleToasts();
@@ -55,6 +73,7 @@ export function Toasts(): JSX.Element | null {
         <div class="card toast" key={t.id} role="status" data-cue="ui_warn">
           <Icon name="warn" size={13} />
           <span>{t.text}</span>
+          {t.machine !== undefined && <ShowMachine toast={t.id} machine={t.machine} />}
           <button
             type="button"
             class="icon"

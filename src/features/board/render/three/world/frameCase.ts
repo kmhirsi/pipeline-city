@@ -5,6 +5,7 @@ import { findById } from '@/core/render/three/pick';
 import type { Snapshot } from '@/worker/protocol';
 import type { LinkLeds } from '@/features/network/render/jackleds';
 import { OUTSIDE } from './consts';
+import { besideFrame } from './beside';
 import { outlineStep } from './frameOutline';
 import { movesStep, shellShut } from './rebuild';
 import type { World } from './world';
@@ -32,8 +33,9 @@ export const caseStep = (w: World, s: Snapshot | null, p: { dt: number; net: Ret
     );
   }
   machine?.frame(s, { dt: p.dt, net: p.net });
-  hand.frame(p.dt, w.stage.camera, w.held.moves.pace);
-  w.hands.helpers.frame(p.dt, w.stage.camera, w.held.moves.pace);
+  besideFrame(w.held, p.dt);
+  hand.frame(p.dt, w.stage.near, w.held.moves.pace);
+  w.hands.helpers.frame(p.dt, w.stage.near, w.held.moves.pace);
   // the socket the dragged part would go in glows, as on Build my PC's stage
   marker.over(lift.socket, machine?.doorOpen === true ? s : null);
   marker.pulse(performance.now(), w.stage.renderer.toneMappingExposure);

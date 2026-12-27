@@ -10,7 +10,7 @@ export const KEY_W = 300;
 
 /**
  * The shadow map sizes at each level of the graphics settings (the window's sky light, the sun, the lamp, the bedside lantern, the floor
- * lantern: a lantern's is a cube of six faces this size; the arc lamp, whose shadows are the board's parts); 0 has no shadows, 3 is the tuned look.
+ * lantern: a lantern's is a cube of six faces this size; the downlight, whose shadows are the board's parts); 0 has no shadows, 3 is the tuned look.
  */
 export const SHADOW_LEVELS: readonly (readonly number[] | null)[] = [
   null,
@@ -32,7 +32,7 @@ export const BEDSIDE_FAR = 21_000;
  */
 export const BEDSIDE_LAYER = 5;
 /** The casters' names in `LIGHT_ORDER`, in `SHADOW_LEVELS`' order. */
-export const CASTER_IDS: readonly LightId[] = ['key', 'sun', 'desk', 'bedside', 'floor', 'arc'];
+export const CASTER_IDS: readonly LightId[] = ['key', 'sun', 'desk', 'bedside', 'floor', 'downlight'];
 /**
  * The window's sky light falls off as its distance to this power: a window is a wide source, gentler than a bulb's square. It marks the key as
  * the window's stand-in: a mesh with the baked light skips it (`STAND_IN_DECAY`).
@@ -90,10 +90,10 @@ export const PICTURE_LM = 220,
 /** The monitor's cyan bias strip round its back, dimmed to a quiet accent: at 400 lm it washed the pillar behind it teal at every hour. */
 export const BIAS_LM = 90;
 /**
- * The arc lamp's bulb (a 100 W-equivalent behind the washi): an overhead cozy light, not a work lamp. Its wide pool's edge reaches the board
- * through the case's glass, by day too (the glass looks north and the case faces away from it: by day the board has only the room's bounce).
+ * The downlight's LED over its whole cone (the soft edge leaves about half of it): an overhead cozy light, not a work lamp. Its pool takes in the board through the case's glass,
+ * by day too (the glass looks north and the case faces away from it: by day the board has only the room's bounce).
  */
-export const ARC_LM = 1600;
+export const DOWNLIGHT_LM = 3600;
 /** The print over the bed: its frame (2D y down) on the back wall. */
 export const PRINT = { x: BED.x + BED.w / 2 - 7600, y: -15_800, w: 15_200, h: 10_800 };
 

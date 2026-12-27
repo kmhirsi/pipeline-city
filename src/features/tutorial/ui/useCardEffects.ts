@@ -6,14 +6,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { highlight } from '@/app/interaction';
 import { ackStep, inventoryOpen, milestones, pauseForTutorialPopup, startTutorial } from '@/core/ui/state';
 import type * as interaction from '@/app/interaction';
-import type { StepDef } from './tutorialTypes';
+import type { CardStep } from './tutorialTypes';
 
 const PRAISE_MS = 2600;
 const TIP_AFTER_MS = 22_000;
 
 /** A quiet "done" pill when a step is finished, so progress is felt. */
 export function usePraise(card: {
-  step: StepDef | null;
+  step: CardStep | null;
   modal: boolean;
   welcome: boolean;
   holdForLevelUp: boolean;

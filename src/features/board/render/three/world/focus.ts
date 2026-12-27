@@ -5,8 +5,8 @@ import { deviceOf } from '../drag3d';
 import { FLAT, LIE, ROOM_ANGLE } from './consts';
 import { objOf, real } from './anchors';
 import { flyTo, flyToBoard, flyToRoom } from './flights';
-import { idAt } from './pointer';
-import { inFree } from './view';
+import { chosePc, idAt } from './pointer';
+import { inFree, inPc } from './view';
 import type { Scope } from './world';
 import type { At } from './types';
 
@@ -30,8 +30,8 @@ export const focusPart = (s: Scope, id: string): boolean => {
     const { lie } = r,
       eff = lie ? lie.d * Math.sin(LIE.pitch) : 0;
     const v = lie
-      ? inFree(s, { x: r.rect.x, y: -lie.y - eff / 2, w: r.rect.w, h: eff }, { z: r.z, from: LIE, margin: 0.8 })
-      : inFree(s, r.rect, { z: r.z, from: r.angle ? { ...r.angle, fov: ROOM_ANGLE.fov } : FLAT, margin: 0.8 });
+      ? inPc(s, { x: r.rect.x, y: -lie.y - eff / 2, w: r.rect.w, h: eff }, { z: r.z, from: LIE, margin: 0.8 })
+      : inPc(s, r.rect, { z: r.z, from: r.angle ? { ...r.angle, fov: ROOM_ANGLE.fov } : FLAT, margin: 0.8 });
     flyTo(s, { ...v, height: Math.min(v.height, s.stage.H / r.zoom) });
     return true;
   }
@@ -59,6 +59,9 @@ export const focusPart = (s: Scope, id: string): boolean => {
 export function focusAt(s: Scope, e: At): void {
   const id = idAt(s, e),
     dev = deviceOf(id, snapshot.peek());
+  if (chosePc(s, id)) {
+    return;
+  }
   if (id !== null && s.held.machine?.rails.some((r) => r.id === id) === true && focusPart(s, id)) {
     return;
   }

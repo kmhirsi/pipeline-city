@@ -7,6 +7,7 @@ import { ChipQueue } from '../chipqueue';
 import { machineKey } from '../machine3d';
 import { uncheap } from './build';
 import { freeRoom } from './oldroom';
+import { deskFocused } from './pcs';
 import { Aside } from './shellaside';
 import type * as shellasideTypes from './shellaside';
 import { makeShell } from './shellmake';
@@ -67,7 +68,8 @@ async function run(c: Core, aside: Aside): Promise<void> {
 /** Starts the build for the snapshot `s`, whose room key is `key`; the same build goes on. Another one on its way is dropped: the last change wins. */
 export function buildAside(c: Core, s: Snapshot, key: string): ShellBuild {
   const { held } = c,
-    mk = machineKey(s);
+    mk = machineKey(s),
+    whole = !sameRoom(key, held.at?.key ?? '');
   if (held.build?.key === key && held.build.mk === mk) {
     return held.build;
   }
@@ -75,7 +77,8 @@ export function buildAside(c: Core, s: Snapshot, key: string): ShellBuild {
   const b: ShellBuild = {
     key,
     mk,
-    whole: !sameRoom(key, held.roomKey),
+    whole,
+    newRoom: whole && deskFocused(held),
     chips: new ChipQueue(),
     room: null,
     machine: null,

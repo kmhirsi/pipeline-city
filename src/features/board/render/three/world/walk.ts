@@ -3,8 +3,9 @@
 import { eyeOf } from '@/core/render/three/camera';
 import { moveBy } from '@/core/render/three/freelook';
 import { CASE_FRONT, eyeRoom } from '@/features/room/render/three/roomplan';
-import { CASE } from '../../layout/layout';
+import { nearest } from './beside';
 import { byHand } from './flights';
+import { seenFrom } from './machineview';
 import type { Box, OrbitView } from './types';
 import type { Scope, Walk } from './world';
 
@@ -75,7 +76,9 @@ export function walkStep(s: Scope, dt: number): void {
     byHand(s, 'walk');
   }
   const v = cam.goal,
-    k = (paceOf(v, CASE) * (run ? RUN : 1) * Math.min(STEP_MOST, dt)) / goes,
+    k =
+      (nearest(s.held, (spot, box) => paceOf(seenFrom(v, spot), box)) * (run ? RUN : 1) * Math.min(STEP_MOST, dt)) /
+      goes,
     sy = Math.sin(v.yaw),
     cy = Math.cos(v.yaw);
   cam.goal = moveBy(v, { x: (cy * side - sy * ahead) * k, y: up * k, z: (-sy * side - cy * ahead) * k }, eyeRoom());

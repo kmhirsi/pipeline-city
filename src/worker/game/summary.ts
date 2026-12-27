@@ -3,6 +3,7 @@
 
 import { deviceSpec } from '../../features/board/sim';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
+import * as portNeeds from '../../features/network/sim/portNeeds';
 import type { Game } from './game';
 import type { MachineSummary, MachineWarning } from './typesFleet';
 
@@ -72,6 +73,9 @@ export function machineSummary(this: Game): MachineSummary {
     load: this.loadAvg,
     wallW: this.wallW,
     clients: CLIENT_PORTS.filter((p) => this.biz.serverFor(p.classes[0] ?? '') === this).map((p) => p.id),
+    offline: this.linkUsable ? null : (this.link.reason ?? 'not on the network'),
+    lacks: this.biz.machines.length > 1 ? portNeeds.lacksOf(this) : {},
+    slow: this.biz.machines.length > 1 ? portNeeds.slowOf(this) : [],
     warnings: warningsOf(this),
   };
 }

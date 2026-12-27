@@ -5,6 +5,7 @@ import { debugOverride, FrameGate, FrameMeter, graphics, isLow, SlowWatch, TierW
 import { DAY_S, hourAt, roomDebug, START_HOUR } from '@/features/room/render/shell/room';
 import { START_HOUR_3D } from '@/features/room/render/three/roomplan';
 import { LAYOUT_CASE, LAYOUT_TIER } from '../../layout/layout';
+import { DESK_PC } from './places';
 import type { Graphics } from './types';
 import type { Clock, Watches } from './world';
 
@@ -54,6 +55,7 @@ export function newClock(): Clock {
     day: gt,
     last,
     wasTier,
+    wasFocus: DESK_PC,
     revealed: false,
     linkedAt: 0,
     stillAt: 0,

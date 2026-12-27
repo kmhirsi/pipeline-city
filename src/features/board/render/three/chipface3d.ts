@@ -69,6 +69,13 @@ export function makeFace(parent: threeTypes.Object3D, kind: ChipKind, at: FaceAt
   };
 }
 
+/** The live faces out of sight: the baked art under them shows. */
+export function hideFaces(faces: readonly Face[]): void {
+  for (const f of faces) {
+    f.mesh.visible = false;
+  }
+}
+
 export function freeFace(f: Face): void {
   f.mesh.removeFromParent();
   f.mesh.geometry.dispose();

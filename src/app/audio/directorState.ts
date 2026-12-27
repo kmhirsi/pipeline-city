@@ -29,6 +29,8 @@ export interface DirectorState extends Outputs {
   readonly notes: ReturnType<typeof createNoteTracker>;
   readonly noteVoices: ReturnType<typeof musicNotes.createNoteVoices>;
   keyPc: number | null;
+  /** The machine in view in the last snapshot: the player hears this one. */
+  machine: number;
   /** Queued swaps in the last snapshot; null before the first one (after a reset). */
   prevPending: number | null;
   /** The last snapshot's state; null before the first one (after a reset): that snapshot plays no state rule. */
@@ -58,6 +60,7 @@ export const newState = (out: Outputs, clock: () => number): DirectorState => ({
   notes: createNoteTracker(),
   noteVoices: musicNotes.createNoteVoices(),
   keyPc: null,
+  machine: 1,
   prevPending: null,
   prevState: null,
   prevUi: null,

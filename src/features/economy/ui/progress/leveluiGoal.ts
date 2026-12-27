@@ -1,6 +1,7 @@
 // The next goal, in one line beside the level bar: how many clients are left and what the next level opens. Pure: no DOM, no signals.
 
 import type { Snapshot } from '@/worker/game/game';
+import { fmtMoney } from '@/core/ui/logic';
 import { shortName } from '../shop/pickerText';
 
 export interface LevelGoal {
@@ -14,6 +15,7 @@ type Unlock = Snapshot['level']['upcoming'][number]['unlocks'][number];
 
 /** The kinds of item, the ones a player waits for first. A kind that is not here comes last. */
 const KIND_ORDER = [
+  'pc',
   'cpu',
   'gpu',
   'npu',
@@ -50,6 +52,17 @@ function gainText(unlocks: readonly Unlock[]): string {
     .slice(0, NAMED)
     .map((u) => `${shortName(u.name)}${KIND_WORD[u.kind] ?? ''}`)
     .join(', ');
+}
+
+/** From the level that opens it until it is on the desk, the goal is the second PC: the first thing in the game that a player must save for. */
+export function pcGoal(s: Pick<Snapshot, 'purchases' | 'money'>): LevelGoal | null {
+  const offer = s.purchases.find((p) => p.kind === 'pc');
+  if (offer === undefined || offer.locked) {
+    return null;
+  }
+  return offer.affordable
+    ? { need: 'You can buy a second PC', gain: 'it is in the shop' }
+    : { need: 'Save for a second PC', gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}` };
 }
 
 /** The next goal of a campaign. `points` is the whole client base the bar shows, so that the two numbers agree. */

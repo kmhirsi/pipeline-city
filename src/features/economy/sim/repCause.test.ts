@@ -120,3 +120,29 @@ describe('the reason of a low reputation', () => {
     expect(() => Game.fromSave(bad)).toThrow(/repParts/u);
   });
 });
+
+/** A PC that nobody touches for ten minutes, from `startLevel`. */
+const leftAlone = (startLevel: number): Game => {
+  const g = new Game({ seed: 4, preassembled: true, startLevel });
+  run(g, 600);
+  return g;
+};
+
+describe('the first clients are friends', () => {
+  it.each([1, 2, 3, 4])('at level %i a long wait does not take the reputation under 1', (level) => {
+    const s = leftAlone(level).snapshot();
+    expect(s.dropped).toBeGreaterThan(0);
+    expect(s.reputation).toBe(1);
+    expect(s.reputationReason).toBeNull();
+  });
+
+  it('from level 5 it does', () => {
+    expect(leftAlone(5).snapshot().reputation).toBeLessThan(0.5);
+  });
+
+  it('fast work still lifts it over 1', () => {
+    const g = new Game({ seed: 4, preassembled: true });
+    g.countTurnaround('slow', { ticks: 10 });
+    expect(g.reputation()).toBeGreaterThan(1);
+  });
+});

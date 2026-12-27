@@ -61,7 +61,7 @@ export function premiumFact(t: TypeSnap): Fact {
 }
 
 const NOT_YET: Fact = { tone: 'plain', text: 'The first full minute is not over yet.' };
-const usage = (busy: number): string => `Your PC worked ${fmt.percent(busy)} of the last minutes.`;
+const usage = (busy: number): string => `${fmt.percent(busy)} of the PC time was in use in the last minutes.`;
 
 function lossOf(m: MarketSnap, c: CampaignSnap): Fact | null {
   const t = m.types.find((x) => x.id === c.type);

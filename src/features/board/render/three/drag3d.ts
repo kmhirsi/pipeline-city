@@ -27,7 +27,10 @@ function ejectRefusal(s: NonNullable<ReturnType<typeof snapshot.peek>>): string 
 }
 
 /** What a drag asks of the scene (`DragEnv`), the canvas it works over and the plug hand that holds a cable's plug (null: none). */
-interface DragScene extends Pick<DragEnv, 'idAt' | 'inMachine' | 'hand' | 'onPort' | 'boxOf' | 'carried' | 'keys'> {
+interface DragScene extends Pick<
+  DragEnv,
+  'idAt' | 'inMachine' | 'hand' | 'onPort' | 'otherPort' | 'boxOf' | 'carried' | 'keys'
+> {
   canvas: HTMLCanvasElement;
 }
 

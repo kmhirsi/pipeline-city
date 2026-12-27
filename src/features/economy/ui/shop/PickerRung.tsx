@@ -3,7 +3,7 @@ import { highlight } from '@/app/interaction';
 import { purchase } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
-import { openMilestones } from '@/core/ui/state';
+import { closeShop, openMilestones } from '@/core/ui/state';
 import * as levelUi from '../progress/levelui';
 import type * as picker from './picker';
 import { PartArt } from './PartArt';
@@ -82,6 +82,7 @@ function OwnedFoot({ step }: { step: picker.LadderStep }): JSX.Element {
 function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
   const free = step.free === true;
   const cost = free ? 'free' : fmtMoney(step.price ?? 0);
+  const where = step.onDesk === true ? 'on your desk' : 'into your inventory';
   return (
     <button
       type="button"
@@ -89,8 +90,11 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
       onClick={(e) => {
         e.stopPropagation();
         purchase(step.specId);
+        if (step.onDesk === true) {
+          closeShop();
+        }
       }}
-      title={free ? 'Take one. It goes into your inventory.' : `Buy for ${cost}. It goes into your inventory.`}
+      title={free ? `Take one. It goes ${where}.` : `Buy for ${cost}. It goes ${where}.`}
     >
       {free ? 'Take' : `Buy ${cost}`}
     </button>
@@ -179,7 +183,7 @@ export function Rung({
           <Icon name="warn" size={11} />
         </span>
       )}
-      <span class="rtier">Tier {step.tier}</span>
+      <span class="rtier">{step.onDesk === true ? 'PC 2' : `Tier ${step.tier}`}</span>
       <PartArt id={step.specId} size={76} />
       <span class="rname">{shortName(step.name)}</span>
       <span class="rfoot">

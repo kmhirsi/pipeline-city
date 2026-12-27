@@ -6,7 +6,7 @@ import { USB_PORT } from '@/features/board/render/layout/layout';
 import { lanyardColour } from '../../desk/props/props';
 import { BOARD_Z } from '../roomplan';
 import { keyModel } from './heap';
-import type { Group, KeyEnd, KeySnap } from './types';
+import type { Group, KeyEnd, KeySnap, P3 } from './types';
 
 /** A plugged key's end of the way: its centre with the plug seated in the port, pulled out west first. */
 export const PORT_END: KeyEnd = {
@@ -14,6 +14,12 @@ export const PORT_END: KeyEnd = {
   // (just out of the port: the monitor's cable hangs down behind it, 1200 west of the seated key)
   from: { x: -200, y: 0, z: 0 },
 };
+/** `PORT_END` of a PC that stands `spot` from the desk's place. */
+export const portEnd = (spot: P3): KeyEnd => ({
+  at: { x: PORT_END.at.x + spot.x, y: PORT_END.at.y + spot.y, z: PORT_END.at.z + spot.z },
+  from: PORT_END.from,
+  spot,
+});
 /** It lies on its side, as the port holds it. */
 export const PORT_Q = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 

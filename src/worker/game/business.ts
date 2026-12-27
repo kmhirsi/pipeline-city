@@ -24,8 +24,6 @@ export class Business {
   readonly cfg: economyRules.EconomyConfig;
   /** Sandbox game: free purchases, the sandbox tools work. */
   readonly sandbox: boolean;
-  /** Dev flag: machines can be bought (`fleet.ts`). Not saved. */
-  readonly fleet: boolean;
   readonly room: Room;
   /** The machines, in the order they were bought. Each `Game` adds itself. */
   readonly machines: Game[] = [];
@@ -95,8 +93,7 @@ export class Business {
   /** The job almanac's record per kind of job (docs/JOBS.md). */
   dex: Record<string, DexRecord> = {};
 
-  constructor(opts: Pick<GameOptions, 'seed' | 'economy' | 'sandbox' | 'startLevel' | 'fleet'>) {
-    this.fleet = Boolean(opts.fleet);
+  constructor(opts: Pick<GameOptions, 'seed' | 'economy' | 'sandbox' | 'startLevel'>) {
     this.contractRng = contractRules.newContractRng(opts.seed >>> 0);
     this.trade = new Trade(opts.seed >>> 0);
     this.cfg = { ...economyRules.ECONOMY, ...opts.economy };
@@ -124,6 +121,12 @@ export class Business {
   /** The machine that gets the network jobs of this class: the router's port table decides, and a port nobody set goes to the first machine. */
   serverFor(cls: string): Game {
     return this.machine(this.room.ports[clientTypeOf(cls)]) ?? this.first;
+  }
+
+  /** Jobs of this class go to a machine beside the first one, and it is on the network: there is room for more of these clients. */
+  hasOwnMachine(cls: string): boolean {
+    const g = this.serverFor(cls);
+    return g !== this.first && g.linkUsable;
   }
 
   /** The machine the page shows. */

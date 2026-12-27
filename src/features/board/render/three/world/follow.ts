@@ -14,6 +14,7 @@ import type * as buildTypes from './build';
 import { boardOf, changeOf, few, hosesCome } from './change';
 import { arrive, callOff, landed, leave, moving, stepMoves } from './partplay';
 import { changePrograms, leavePrograms } from './links';
+import { placeOf } from './places';
 import type { Core } from './world';
 
 type Snap = ReturnType<typeof buildTypes.current>;
@@ -45,7 +46,7 @@ function newMachine(c: Core, { s, room }: To, play: Play): void {
   }
   held.next?.m.dispose();
   held.next = null;
-  const m = new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips });
+  const m = new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips, bench: placeOf(held.focus) });
   m.setLights(room.liveLights); // (the RGB's lights by the lamp cap, before its programs link)
   if (!held.machine || !held.warmed) {
     put(c, m, null);
@@ -115,6 +116,14 @@ function patched(c: Core, m: Machine3D, { s, room }: { s: NonNullable<Snap>; roo
 /** Are both keys (`machineKey`) of the same detail (a key at Low ends in `low`)? A change of detail builds every part again. */
 const sameDetail = (a: string, b: string): boolean => a.endsWith('|low') === b.endsWith('|low');
 
+/** The focus has just come to this PC: a patch shows what changed on it meanwhile. */
+const freshPatch = (c: Core, m: Machine3D, to: { s: NonNullable<Snap>; room: Room3D }): boolean =>
+  c.held.fresh && patched(c, m, to);
+
+/** Does the change show with no motion: the focus has just come to this PC, a new room or new graphics (not drawn yet), the dev preview, another detail? */
+const atOnce = ({ held }: Core, mk: string): boolean =>
+  held.fresh || !held.warmed || held.preview !== null || !sameDetail(mk, held.machKey);
+
 /**
  * The machine follows the snapshot `to.s`, whose key `mk` is not the shown machine's. While the parts that go still play their way out the
  * machine stands as it is and keeps its key: the frame asks again when they are out (`stepMoves`).
@@ -124,11 +133,12 @@ export function followMachine(c: Core, to: To, mk: string): void {
     { s, room } = to,
     mv = held.moves,
     m = held.machine;
-  // the first machine, a new room or new graphics (not drawn yet), the dev preview, another detail: a new machine, with no motion
-  if (!s || !m || !held.warmed || held.preview || !sameDetail(mk, held.machKey)) {
+  if (!s || !m || atOnce(c, mk)) {
     dropAhead(c);
     held.machKey = mk;
-    newMachine(c, to, null);
+    if (!s || !m || !freshPatch(c, m, { s, room })) {
+      newMachine(c, to, null);
+    }
     return;
   }
   const change = changeOf(m.devs, s.devices),

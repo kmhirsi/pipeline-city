@@ -125,7 +125,7 @@ function StepText({ view }: { view: StepView }) {
           {problem}
         </div>
       )}
-      <CardActions id={step.id} />
+      <CardActions action={view.action} />
     </>
   );
 }
@@ -150,7 +150,7 @@ export function StepCard({ view }: { view: StepView }): JSX.Element {
         </div>
       )}
       <div class="tut-in">
-        <CardHead label={label} offscreen={offscreen} showMe={showMe} />
+        <CardHead label={label} offscreen={offscreen} showMe={showMe} skip={view.skip} />
         <div class="tut-text" key={step.id}>
           <StepText view={view} />
         </div>

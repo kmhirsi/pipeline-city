@@ -120,8 +120,29 @@ function playStateRules(st: State, s: DirectorSnap, played: Played): void {
   }
 }
 
-export function onSnapshot(st: State, s: DirectorSnap, playNotes: PlayNotes): void {
-  const fresh = st.notes.fresh(s.log);
+/** The notes of what happens to a machine itself. Money, clients and levels are of the business: they sound whichever machine they came from. */
+const AT_THE_MACHINE: ReadonlySet<string> = new Set(['install', 'cable', 'power', 'key', 'job', 'ecc', 'fault', 'net']);
+
+/** The player hears a machine only while it is in view. (The toast that names the other machine has its own sound.) */
+const heard = (e: GameEvent, machine: number): boolean => (e.machine ?? 1) === machine || !AT_THE_MACHINE.has(e.kind);
+
+/** Another machine came into view: what it does now is no change of the last one. */
+function lookAt(st: State, machine: number): void {
+  if (st.machine !== machine) {
+    st.machine = machine;
+    st.prevPending = null;
+    st.prevState = null;
+  }
+}
+
+/** `machine`: the id of the machine in view, whose snapshot this is. */
+export function onSnapshot(
+  st: State,
+  s: DirectorSnap,
+  { machine, playNotes }: { machine: number; playNotes: PlayNotes },
+): void {
+  lookAt(st, machine);
+  const fresh = st.notes.fresh(s.log).filter((e) => heard(e, machine));
   feedSound(st, s, fresh);
   // A swap finished when the queue shrank. Its `install` notes play one `swap_done` (SPEC §3.2, "Swap done").
   const pending = s.pendingSwaps?.length ?? 0;

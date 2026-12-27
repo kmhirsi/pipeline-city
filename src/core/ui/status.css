@@ -201,6 +201,54 @@
   color: var(--k-ink);
 }
 
+/* ---------- The plates of the machines out of view ---------- */
+
+.st-hud .st-other {
+  --tone: var(--k-ink-2);
+
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 15.5rem;
+  min-height: 3.6rem;
+  padding: 0.4rem 0.8rem 0.4rem 1.07rem;
+  text-align: left;
+}
+
+.st-hud .st-other[data-tone='busy'] {
+  --tone: var(--k-ink);
+}
+
+.st-hud .st-other[data-tone='ok'] {
+  --tone: var(--c-ok);
+}
+
+.st-hud .st-other[data-tone='warn'] {
+  --tone: var(--c-warn);
+}
+
+.st-hud .st-other[data-tone='bad'] {
+  --tone: var(--c-bad);
+}
+
+.st-warned {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.33rem;
+  color: var(--c-warn);
+  font: 500 1.2rem var(--f-mono);
+}
+
+.st-go {
+  flex: none;
+  color: var(--k-ink-2);
+}
+
+.st-hud .st-other:hover .st-go {
+  color: var(--k-cyan);
+}
+
 /* ---------- The warnings beside the case ---------- */
 
 .st-warnings {

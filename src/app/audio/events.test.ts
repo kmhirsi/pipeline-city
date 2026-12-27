@@ -448,8 +448,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ['economy/sim/keysDecline.ts', 'decline', 'declined job {}{}', 'declined job 5', 'job_declined'],
   ['economy/sim/keysLog.ts', 'job', 'key {} holds its result: {}', 'key 3 holds its result: 42', 'job_fulfilled'],
   ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
-  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
-  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Cache for $40', 'purchase'],
+  ['economy/sim/shop.ts', 'purchase', 'bought {} {}', 'bought Second PC for $65000', 'purchase'],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
   // memory, network, os, sandbox
   ['memory/sim/faults.ts', 'ecc', 'ECC corrected a flipped bit at 0x{}', 'ECC corrected a flipped bit at 0x1f', 'ecc'],
@@ -488,6 +487,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'download #07 failed: the machine did not answer, it goes back to the offers',
     'ui_notify',
   ],
+  ['network/sim/portTable.ts', 'net', '{} clients go to {} now', 'web clients go to PC 2 now', 'ui_notify'],
   ['os/sim/os.ts', 'install', '{} installed on {}', 'Paged OS 2.0 installed on Drive', 'os_install'],
   ['os/sim/os.ts', 'install', '{} formatted', 'Disk formatted', 'os_install'],
   ['os/sim/os.ts', 'install', '{} removed', 'Paged OS 2.0 removed', 'os_remove'],

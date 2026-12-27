@@ -66,7 +66,7 @@ There is no offline progress: while the game is closed nothing runs, because wit
 
 `ToSim` (also `uninstallOs`, see OS.md): `init {save?, seed?}` (restarts the sim; speed resets to 1x), `setSpeed {speed: 0|1|4|16}` (multiplier of base ticks per second; `64` is accepted only in a sandbox game), the sandbox tools `spawnKey`, `clearQueue`, `repairAll`, `setReputation` (refused outside a sandbox, see [`SANDBOX.md`](SANDBOX.md)), `purchase {id}` (to the inventory), `setCpuClock {clock}`, `powerCycle`, `requestSave`, and the assembly calls `install {invId, slotId?}`, `uninstall {deviceId}`, `connectCable {cable}`, `disconnectCable {cable}`, `powerButton`, `plugKey {keyId}`, `ejectKey` (ASSEMBLY.md).
 
-Several machines: every message can carry `machine` (an id; the first machine without it). `focus {machine}` chooses the machine in view, `setPort {client}` sends a type of client to the message's machine, and `buyMachine {kind, name?}` and `nameMachine {name}` are refused unless `init` had the dev flag `fleet: true`.
+Several machines: every message can carry `machine` (an id; the first machine without it). `focus {machine}` chooses the machine in view, `setPort {client}` sends a type of client to the message's machine, `nameMachine {name}` gives it a name, and `purchase {id: 'pc2'}` puts the second PC on the desk and in view.
 
 `FromSim`: `ready`, `snapshot {snapshot, machine, machines}` (the `Game` snapshot of the machine in view, its id, and a `MachineSummary` of every machine), `saved {save}`, `error {message}` (bad save, a refused action with its reason, message before init).
 

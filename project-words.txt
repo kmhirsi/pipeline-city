@@ -15,6 +15,7 @@ eyepath
 eyewatch
 framemodel
 freelook
+keyplace
 machineview
 frameview
 glasspass
@@ -44,6 +45,11 @@ npushow
 npusnap
 npusymbols
 npusymbolswork
+pcask
+pcbuild
+pclamps
+pcpark
+pcswap
 prepass
 ramlens
 rampages
@@ -1278,6 +1284,7 @@ statelessly
 stathelp
 steamapps
 stepparts
+stillglow
 stillworld
 strided
 striplead
@@ -1530,6 +1537,10 @@ roomruns
 cablecheck
 deskholds
 ropefall
+benchline
+benchmains
+benchruns
+cableplace
 modcache
 helperdesc
 fputypes

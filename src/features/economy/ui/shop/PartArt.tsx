@@ -4,6 +4,7 @@ import { getOsSpec } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
 import { rem } from '@/core/ui/kit/units';
 import { thumbOf, thumbsVersion } from '@/features/board/render/thumbs';
+import { SECOND_PC } from '../../sim/machineOffers';
 import { PlanPlate, RouterArt } from './art/network';
 import { specArt } from './art/specArt';
 import { Board, OsDisc } from './art/system';
@@ -50,7 +51,8 @@ export function PartArt({
 }): JSX.Element | null {
   // the real thing first: the picture the board's own art renders (reading the version re-renders this when it arrives)
   void thumbsVersion.value;
-  const url = thumbOf(id);
+  // (a whole PC shows the case it comes in)
+  const url = thumbOf(id === SECOND_PC.id ? `case${boardSim.caseFor(SECOND_PC.board)}` : id);
   // (`fill`: as wide as its box, whatever that is; else `size` design units)
   const width = fill === true ? '100%' : rem(size);
   const style = { width, aspectRatio: `${VB.w} / ${VB.h}` };

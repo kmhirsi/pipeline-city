@@ -31,6 +31,8 @@ export const closeOs = (): void => {
 };
 /** The laptop on the desk (features/business): the accounts, marketing and the market. It opens with `openLaptop` (features/business/ui/laptopState.ts). */
 export const laptopOpen = signal(false);
+/** The router's port table (`features/network/ui/PortTable.tsx`). */
+export const portsOpen = signal(false);
 /** The in-game menu (the "…" button in the bar). Esc opens it when nothing else is open (`Hud.tsx`). */
 export const gameMenuOpen = signal(false);
 /** The controls reference: every key and mouse move of the game (`panels/Controls.tsx`; the menu's Help, and the ? key). */

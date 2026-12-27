@@ -20,7 +20,7 @@ export interface HeldRun {
 }
 
 /** A clip on the wall whose face is at `face`: a small block round a cord of radius `r` that passes `at` along the wall (`level`) or up it. */
-function wallClip([x, y, z]: V3, { r, level, face = 0 }: { r: number; level?: boolean; face?: number }): Solid {
+export function wallClip([x, y, z]: V3, { r, level, face = 0 }: { r: number; level?: boolean; face?: number }): Solid {
   const across = r + 32,
     along = 85,
     [hx, hy] = level === true ? [along, across] : [across, along];
@@ -28,7 +28,7 @@ function wallClip([x, y, z]: V3, { r, level, face = 0 }: { r: number; level?: bo
 }
 
 /** The heights from `a` down to `b`, both held, no two more than `PITCH` apart. */
-function heights(a: number, b: number): number[] {
+export function heights(a: number, b: number): number[] {
   const n = Math.max(1, Math.ceil((a - b) / PITCH));
   return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 }

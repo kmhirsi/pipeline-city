@@ -127,24 +127,27 @@ export function clearQueue(this: Game): Result<{ removed: number }> {
   return { ok: true, removed };
 }
 
-/** Sandbox: un-burn every part and the board, cool everything to ambient, clear the PSU trip. Works powered or not. */
+/** How many parts of this machine, its board too, were burnt: they work again. */
+function mendParts({ board }: Game): number {
+  const burnt = [...board.devices, board].filter((part) => part.burnt === true);
+  for (const part of burnt) {
+    delete part.burnt;
+  }
+  return burnt.length;
+}
+
+/** Sandbox: un-burn every part and every board, cool everything to ambient, clear the PSU trips, on all machines. Works powered or not. */
 export function repairAll(this: Game): Result<{ repaired: number; tripCleared: boolean }> {
   if (!this.sandbox) {
     return NOT_SANDBOX;
   }
+  const { machines } = this.biz;
+  const tripCleared = machines.some((m) => m.thermal.power.tripped);
   let repaired = 0;
-  for (const d of this.board.devices) {
-    if (d.burnt === true) {
-      delete d.burnt;
-      repaired++;
-    }
+  for (const m of machines) {
+    repaired += mendParts(m);
+    m.thermal.coolAll();
   }
-  if (this.board.burnt === true) {
-    delete this.board.burnt;
-    repaired++;
-  }
-  const tripCleared = this.thermal.power.tripped;
-  this.thermal.coolAll();
   this.note('sandbox', `repaired everything (${repaired} burnt parts${tripCleared ? ', PSU trip cleared' : ''})`);
   return { ok: true, repaired, tripCleared };
 }

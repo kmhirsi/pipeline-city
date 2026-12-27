@@ -8,6 +8,7 @@ export type { PartSkin, PartState } from '@/core/render/three/materials';
 export type { LodScope, PartLod } from '@/core/render/three/partlod';
 export type { Role } from '@/core/render/three/powerscale';
 export type { Rail } from '@/core/render/three/rails';
+export type { P3 } from '@/core/render/three/freelook';
 export type { Plane as RopePlane, RopeEnd, Solid as RopeSolid, V3 } from '@/core/render/three/rope';
 export type { Shown } from '@/features/board/sim/buildspecs';
 export type { DeviceSpec } from '@/features/board/sim/specs';

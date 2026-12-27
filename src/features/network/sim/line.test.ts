@@ -82,6 +82,25 @@ describe('the port table', () => {
     expect(delivered([a, b])).toStrictEqual([4, 2]);
   });
 
+  it('says what each machine lacks for a type, and writes a change in the log once', () => {
+    const [first, second] = fleetRig(['pc']);
+    const a = must(first, 'PC 1');
+    const b = must(second, 'PC 2');
+    a.biz.lvl = 10;
+    expect(b.machineSummary()).toMatchObject({
+      offline: null,
+      lacks: { secure: [{ kind: 'tpm' }, { kind: 'ecc' }], compute: [{ kind: 'gpu', minTier: 1 }] },
+      slow: ['maths'],
+    });
+    expect(Object.keys(b.machineSummary().lacks)).toStrictEqual(['secure', 'compute']);
+    b.setPort('web');
+    b.setPort('web');
+    expect(a.log.filter((e) => e.text === `web clients go to ${b.name} now`)).toHaveLength(1);
+    b.powerButton();
+    a.advanceBaseTick();
+    expect(b.machineSummary().offline).not.toBeNull();
+  });
+
   it('needs a router, and a type that exists', () => {
     const h = newHost();
     handleMessage(h, { type: 'init', seed: 1, preassembled: true });

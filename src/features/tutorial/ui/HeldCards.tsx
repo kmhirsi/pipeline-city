@@ -75,7 +75,7 @@ export function HeldStep({ view, at }: { view: StepView; at: HeldAt }): JSX.Elem
         text={step.text}
         until={`you press ${label}`}
         close={goOn}
-        head={<CardHead label={view.label} offscreen={false} showMe={view.showMe} />}
+        head={<CardHead label={view.label} offscreen={false} showMe={view.showMe} skip={view.skip} />}
         cardRef={view.cardRef}
         note={step.id === 'welcome' ? STAGE_NOTE : undefined}
       >

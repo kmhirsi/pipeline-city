@@ -21,9 +21,11 @@ export type IconKey =
   | 'eff'
   | 'wave'
   | 'card'
+  | 'pc'
   | 'grid';
 
 const KIND_ICON: Record<string, IconKey> = {
+  pc: 'pc',
   cpu: 'cpu',
   os: 'cpu',
   npu: 'grid',

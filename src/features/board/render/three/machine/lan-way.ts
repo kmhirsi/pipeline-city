@@ -5,6 +5,7 @@ import { lanRun, runEnd } from '../roomruns';
 import { routerSolids } from '../roomwall';
 import { routerTier } from '../studiowall3d';
 import { cableMesh, hangPts } from '../wires3d';
+import { riseOf } from './bench';
 import { nth } from './keys';
 import { routerEnd } from './lan-ends';
 import type * as endsTypes from './lan-ends';
@@ -12,7 +13,8 @@ import type { Env, Jack, Object3D, Outside, RopeEnd, V3 } from './types';
 
 /** What the lead meets over the desk: the studio's wall and floor, or the desk, the wall, and the router on its shelf. */
 export const lanEnv = (o: Outside): Env =>
-  o.stage ?? {
+  o.stage ??
+  (o.bench && o.room) ?? {
     planes: o.room.planes,
     solids: [...o.room.solids, ...routerSolids(routerTier(o.s.net?.router?.id))],
   };
@@ -26,6 +28,14 @@ interface RouterWay {
 
 /** The lead's way from the router: in the room it hangs from its plug to the column and goes along it in clips; on the studio's wall the player's end begins at the plug. */
 export function routerWay(o: Outside, lead: endsTypes.Lead, now: Jack): RouterWay {
+  if (o.bench) {
+    const { bench } = o;
+    return {
+      run: bench.ways.lan,
+      from: { at: bench.holes.lan, dir: [0, 1, 0] },
+      make: () => ({ root: riseOf(bench.ways.lan, lead.look) }),
+    };
+  }
   const end = routerEnd(o, lead, now),
     out = nth(end.strands, 0);
   if (o.w) {

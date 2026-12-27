@@ -1,17 +1,10 @@
-// The two lamps by the desk and the door: the wall sconce (`sconce`) and the arc floor lamp over the desk (`arcLamp`).
-import { CircleGeometry, Color, Group, Mesh, SphereGeometry, SpotLight, TorusGeometry, Vector2, Vector3 } from 'three';
-import { SEG, place, post, rectBox, rod, softBox, tube } from '@/core/render/three/geometry';
+// The two lamps fixed to the room: the wall sconce by the door (`sconce`) and the downlight in the ceiling (`downlight`).
+import { Color, Group, SpotLight } from 'three';
+import { SEG, place, post, rectBox, softBox } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
-import { seeThrough } from '@/core/render/three/pick';
 import { OPAL, kelvin } from '../palette';
-import { ARC_LAMP, FLOOR_Y, RUG, SCONCE, WEST_X, onRug } from '../roomplan';
-import { floorShadow } from './shapes';
-import { paperLathe, washiShade } from './washi';
-import type { Material, MeshStandardMaterial, V3 } from './types';
-
-/** The arc lamp's dome: how wide its mouth is round, how tall it is. */
-const DOME_R = 2600,
-  DOME_H = 1900;
+import { CEIL_Y, DOWNLIGHT, SCONCE, WEST_X } from '../roomplan';
+import type { Material, MeshStandardMaterial } from './types';
 
 /**
  * The wall sconce north of the door (`SCONCE`): a slim black box off the west wall on a plate, open at both ends; a warm glow in each opening
@@ -50,99 +43,21 @@ export function sconce(): { root: Group; glow: MeshStandardMaterial; up: SpotLig
 }
 
 /**
- * The arc floor lamp east of the desk (`ARC_LAMP`): a round slab of dark stone on the rug, a black steel stem straight up from it that arcs over
- * and down onto a knuckle over a washi dome on bamboo ribs (the lanterns' paper), hung level over the desk east of the case, its mouth down.
- * A warm diffuser in its mouth, the paper glowing with it; the wide spot it stands for (2700 K) is an overhead cozy light: a soft pool on the
- * desk, the case's top and its open side.
+ * The round downlight in the ceiling (`DOWNLIGHT`), behind the sitter: a thin dark trim flush with the plaster, a warm lens in it. The spot it
+ * stands for (2700 K) is wide and all soft edge, leaned a little toward the desk: a pool on the desk, the rug and the case's open side.
  */
-export function arcLamp(): { root: Group; shade: MeshStandardMaterial; glow: MeshStandardMaterial; light: SpotLight } {
+export function downlight(): { root: Group; glow: MeshStandardMaterial; light: SpotLight } {
   const g = new Group(),
-    { x, z, head } = ARC_LAMP,
-    on = onRug(x, z),
-    fl = FLOOR_Y - (on ? RUG.h : 0);
-  const black = mat(0x1d_1e_22, { metalness: 0.5, roughness: 0.4 }),
-    stone = mat(0x2a_2d_32, { roughness: 0.3 });
-  g.add(
-    post({ x, y: fl, z, r: 2600, h: 800, sides: SEG.wideDisc }, stone),
-    post({ x, y: fl - 800, z, r: 360, h: 600, sides: SEG.disc }, black),
-    floorShadow([x, z], [7000, 7000], { k: 0.4, lift: on ? RUG.h + 140 : 140 }),
-  );
-  // the dome: its mouth, its axis straight down, its crown over it; the arc comes down onto a knuckle over the crown
-  const mouth = new Vector3(head.x, -head.y, head.z),
-    axis = new Vector3(0, -1, 0);
-  const crown = mouth.clone().addScaledVector(axis, -DOME_H),
-    knuckle = crown.clone().add(new Vector3(0, 900, 0));
-  arcStem(g, black, { base: new Vector3(x, -fl + 1400, z), knuckle, crown });
-  const { shade, glow } = arcDome(g, black, mouth);
-
-  // (the bulb sits just inside the mouth: the paper lets it light nearly a half sphere, fading out to its edge)
-  const light = new SpotLight(kelvin(2700), 0, 0, 1.25, 0.3, 2);
-  light.position.copy(mouth).addScaledVector(axis, -300);
-  light.target.position.copy(mouth).addScaledVector(axis, 20_000);
-  g.add(light, light.target);
-  return { root: g, shade, glow, light };
-}
-
-/** The arc lamp's stem: a black steel tube from its base up and over onto the knuckle, a rod down from it to the dome's crown, a ball on it. */
-function arcStem(g: Group, black: Material, at: { base: Vector3; knuckle: Vector3; crown: Vector3 }): void {
-  const { knuckle, crown } = at;
-  // (a cubic curve: straight up out of the base, straight down onto the knuckle, its top about 2.1 m over the floor)
-  const b0 = at.base,
-    b1 = new Vector3(b0.x, 28_000, b0.z),
-    b2 = new Vector3(knuckle.x, 28_000, knuckle.z),
-    arc: V3[] = [];
-  for (let k = 0; k <= 16; k++) {
-    const t = k / 16,
-      u = 1 - t,
-      p = b0
-        .clone()
-        .multiplyScalar(u * u * u)
-        .addScaledVector(b1, 3 * u * u * t)
-        .addScaledVector(b2, 3 * u * t * t)
-        .addScaledVector(knuckle, t * t * t);
-    arc.push([p.x, p.y, p.z]);
-  }
-  g.add(
-    tube(arc, { r: 200, sides: SEG.arm }, black),
-    rod({ a: [knuckle.x, knuckle.y, knuckle.z], b: [crown.x, crown.y, crown.z], r: 110, sides: SEG.frameBar }, black),
-  );
-  const ball = new Mesh(new SphereGeometry(280, SEG.post, SEG.ringsMid), black);
-  ball.position.copy(knuckle);
-  g.add(place(ball));
-}
-
-/**
- * The arc lamp's dome at `mouth`: the paper's side, mouth to crown (a quarter round, a little flattened, a small hole at the crown for the
- * stem; the paper glows most near the bulb, a little in from its mouth), a black wire ring round the mouth, a warm diffuser in it.
- */
-function arcDome(
-  g: Group,
-  black: Material,
-  mouth: Vector3,
-): { shade: MeshStandardMaterial; glow: MeshStandardMaterial } {
-  const R = DOME_R,
-    H = DOME_H;
-  const dome = new Group(),
-    prof: Vector2[] = [],
-    steps = SEG.latheProfile - 1;
-  for (let k = 0; k <= steps; k++) {
-    const t = (k / steps) * (Math.PI / 2 - 0.12);
-    prof.push(new Vector2(R * Math.cos(t), H * Math.sin(t)));
-  }
-  // (the bulb is just inside the mouth: the paper's pool is low on its side, its crown dimmer; the mean is the old glow's)
-  const shade = washiShade(
-    { w: 512, h: 256, squash: 0.45, ribs: 15, rib: 1.9, seams: 5, seed: 53 },
-    { at: 0.22, reach: 0.42, fill: 0.12, mean: 0.62 },
-  );
-  const rim = new Mesh(new TorusGeometry(R, 30, SEG.tube, SEG.lathe), black);
-  rim.rotation.x = Math.PI / 2;
+    { x, z, r, aim } = DOWNLIGHT,
+    ring = (h: number, rr: number, m: Material) =>
+      g.add(place(post({ x, y: CEIL_Y + h, z, r: rr, h, sides: SEG.disc }, m), false));
   const glow = mat(OPAL, { roughness: 0.4, emissive: new Color(kelvin(2700)), emissiveIntensity: 0 });
-  const disc = new Mesh(new CircleGeometry(R * 0.8, SEG.lathe), glow);
-  disc.rotation.x = Math.PI / 2;
-  disc.position.y = 500;
-  // (the paper lets the light through: it casts no shadow)
-  dome.add(new Mesh(paperLathe(prof), shade), place(rim), seeThrough(disc));
-  dome.position.copy(mouth);
-  g.add(dome);
-  return { shade, glow };
+  ring(70, r, mat(0x1d_1e_22, { metalness: 0.3, roughness: 0.5 }));
+  ring(90, r * 0.86, glow);
+
+  const light = new SpotLight(kelvin(2700), 0, 0, 0.8, 1, 2);
+  light.position.set(x, -CEIL_Y - 200, z);
+  light.target.position.set(aim.x, -aim.y, aim.z);
+  g.add(light, light.target);
+  return { root: g, glow, light };
 }

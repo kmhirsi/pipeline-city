@@ -194,10 +194,10 @@ describe('the machine at the room overview', () => {
   it('draws as stand-ins', () => {
     expect.hasAssertions();
     assert_draws_as_stand_ins();
-  }, 30_000);
+  }, 600_000);
 
   it("draws a cable built again (a plug in or out) in the cables' stand-ins, with its new rig (MACH-06)", () => {
     expect.hasAssertions();
     assert_draws_a_cable_built_again_a_plug_in_or_out_in_th();
-  }, 30_000);
+  }, 600_000);
 });

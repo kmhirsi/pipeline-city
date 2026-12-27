@@ -192,6 +192,20 @@ describe('host with two machines', () => {
     expect(other.snapshot.powered).toBe(false);
   });
 
+  it('gives a machine out of view in full, and the machine in view stays in view', () => {
+    const { h, second } = two();
+    second.board.caseTier = 2;
+    const [reply] = handleMessage(h, { type: 'readMachine', machine: 2 });
+    assert(reply?.type === 'machine', 'a machine reply');
+    expect(reply.machine).toBe(2);
+    expect(reply.snapshot).toStrictEqual(second.snapshot());
+    expect(reply.snapshot.caseTier).toBe(2);
+    expect(h.business?.focus).toBe(1);
+    expect(handleMessage(h, { type: 'readMachine', machine: 9 })).toStrictEqual([
+      { type: 'error', message: 'readMachine: no machine 9' },
+    ]);
+  });
+
   it('a command goes to the machine it names, else to the first', () => {
     const { h, second, first } = two();
     first.inventory.push({ id: 'inv90', spec: 'cpu0' });
