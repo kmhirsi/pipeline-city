@@ -8,7 +8,7 @@ import { snap } from '@/core/ui/testdata';
 import type { MachineSummary } from '@/worker/protocol';
 import { LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
 import { quietCanvas } from '../testutil';
-import { followBeside } from './pcask';
+import { followBeside, nextBeside } from './pcask';
 import { startPc } from './pcbuild';
 import { emptyRoom, twoPcs } from './pcs.testkit';
 
@@ -126,6 +126,15 @@ describe('the PC beside', () => {
     followBeside(c);
     expect(sent).toStrictEqual([{ type: 'readMachine', machine: 4 }]);
     expect(c.held.others.map(({ id }) => id)).toStrictEqual([2]);
+  });
+
+  it('is asked for by the frame too, once, when the game sends nothing', () => {
+    const { c } = twoPcs(),
+      { sent } = worker();
+    game(1, 2, 3);
+    nextBeside(c);
+    nextBeside(c);
+    expect(sent).toStrictEqual([{ type: 'readMachine', machine: 3 }]);
   });
 
   it('stays while the game has it, and goes with it', () => {

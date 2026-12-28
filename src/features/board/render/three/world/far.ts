@@ -223,9 +223,11 @@ function fade(held: Held, m: Standing, { seat, to, dt }: { seat: Seat; to: numbe
   model.set(slot, row);
 }
 
-/** Is this the time to make a model: nothing else is made, and the machine draws all that it will from afar? */
-const isCalm = ({ held, stage }: Core, { m }: pcsTypes.FullPc): boolean =>
-  stage.bakes.size === 0 && m.art.dressed && !buildsAside(held) && m.partLod?.settled !== false;
+/** Is this the time to make a model: nothing else is made, and the machine draws all that it will from afar? (Out of view it has no art until it is asked for.) */
+function isCalm({ held, stage }: Core, { m }: pcsTypes.FullPc): boolean {
+  m.art.dress();
+  return stage.bakes.size === 0 && m.art.dressed && !buildsAside(held) && m.partLod?.settled !== false;
+}
 
 /** One frame of a PC that stands still: is it a far one? */
 function follow(c: Core, store: FarStore, { pc, dt }: { pc: StillPc; dt: number }): void {

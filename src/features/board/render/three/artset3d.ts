@@ -109,6 +109,13 @@ export class ArtSet {
     return !this.surfaces.some((s) => s.bare);
   }
 
+  /** Each face that shows asks for its art, in view or not: its coarse level, after all that is in view. */
+  dress(): void {
+    for (const s of this.surfaces) {
+      s.dress();
+    }
+  }
+
   /** Each face asks for the tiles the camera needs (`H`: the view's height in device pixels). */
   // oxlint-disable-next-line eslint/max-params -- a positional signature that machine/lod.ts calls
   update(cam: threeTypes.PerspectiveCamera, frustum: Frustum, H: number, dpr: number, now: number): void {

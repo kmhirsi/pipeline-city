@@ -252,6 +252,12 @@ export class ArtSurface {
   get bare(): boolean {
     return shown(this.root) && this.tilesAt(0)[0]?.mesh === null;
   }
+  /** Asks for the coarse level now, also out of view: for one who copies the model as it is (`far/`). */
+  dress(): void {
+    if (this.bare) {
+      this.request(0, 0, 1e9);
+    }
+  }
 
   setOpacity(a: number): void {
     this.opacity = a;

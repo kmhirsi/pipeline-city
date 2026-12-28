@@ -1,9 +1,9 @@
 // The far PC's shape from the machine's triangles (docs/render/farpc.md "The shape"): what is seen of it from round it, as boxes and simplified bodies of `tris`
 // triangles at the most, cut in flat pieces that each have a rectangle in one atlas. A worker runs it (`farjob.worker.ts`).
-import { boxPieces, finePieces, rotorPieces, swatchPiece } from './charts';
 import { meshOf } from './mesh';
 import { groupsOf, pack } from './pack';
-import { isString, planOf } from './plan';
+import { bodyPieces, madePieces } from './pieces';
+import { planOf } from './plan';
 import type * as planTypes from './plan';
 import { seenOf } from './seen';
 import { Shots } from './shots';
@@ -128,7 +128,8 @@ function simplified(
   });
 }
 
-const area = (f: planTypes.Face): number => (f.u1 - f.u0) * (f.v1 - f.v0);
+/** (a light stays, however small) */
+const area = (f: planTypes.Face): number => (f.light ? Infinity : (f.u1 - f.u0) * (f.v1 - f.v0));
 
 /** The boxes that fit in their share of the triangles, the most seen first; the rest are pictures on what is behind them. */
 function boxesOf(faces: planTypes.Face[], most: number): { faces: planTypes.Face[]; over: Body[] } {
@@ -148,20 +149,12 @@ export function runFarJob(job: types.ShapeJob): types.ShapeOut {
   const t0 = performance.now(),
     soup = soupOf(job.parts),
     bodies = withStacks(soup.bodies),
-    plan = planOf(bodies, job),
+    plan = planOf({ ...soup, bodies }, job),
     sight = sightOf({ ...soup, bodies }, plan, job),
     { faces, over } = boxesOf(sight.faces, Math.floor(job.tris * BOXES)),
-    turning = plan.rotors.flatMap((blades, i) => {
-      const r = job.rotors[i];
-      return r ? rotorPieces(blades, r, i) : [];
-    }),
-    boxes = boxPieces(faces, job.parts),
-    fine = simplified(soup, sight.fine, job.tris - 2 * boxes.length - 2 * turning.length),
-    pieces = [
-      ...boxes,
-      ...turning,
-      ...fine.flatMap(({ body, mesh }) => (isString(body) ? [swatchPiece(mesh, [body])] : finePieces(mesh, [body]))),
-    ],
+    made = madePieces(soup, job, { plan, faces }),
+    fine = simplified(soup, sight.fine, job.tris - made.reduce((n, p) => n + p.tris.length / 3, 0)),
+    pieces = [...made, ...fine.flatMap((f) => bodyPieces(soup, f))],
     groups = groupsOf(pieces),
     { rects, scale } = pack(groups, job.atlas),
     shots = new Shots(soup, job.parts, [...plan.paint.keys(), ...over]);
@@ -177,7 +170,7 @@ export function runFarJob(job: types.ShapeJob): types.ShapeOut {
     stats: {
       read: bodies.length,
       kept: new Set(pieces.flatMap((p) => p.own)).size,
-      boxes: boxes.length,
+      boxes: faces.length,
       fine: fine.length,
       ms: performance.now() - t0,
     },

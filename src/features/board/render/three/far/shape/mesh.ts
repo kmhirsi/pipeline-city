@@ -2,7 +2,7 @@
 import type * as chartTypes from './charts';
 import type * as packTypes from './pack';
 import { normalOf } from './soup';
-import { at, axisOf, LOOK, sides, signOf } from './types';
+import { at, axisOf, isPlain, sides, signOf } from './types';
 import type * as types from './types';
 
 /** A light whose picture is under this wide is thin (texels). */
@@ -31,15 +31,17 @@ interface Lists {
   normal: number[];
   kind: number[];
   index: number[];
+  combs: types.Comb[];
 }
 
 /** Adds a piece with corners of its own. */
 function addPiece(out: Lists, p: chartTypes.Piece, { c, atlas }: { c: types.Chart; atlas: number }): void {
   const ids = new Map<number, number>(),
     [a, b] = sides(p.way),
-    round = p.look === LOOK.swatch ? roundNormals(p) : null,
+    round = isPlain(p.look) ? roundNormals(p) : null,
     ku = c.w / Math.max(1e-6, c.u1 - c.u0),
     kv = c.h / Math.max(1e-6, c.v1 - c.v0),
+    first = out.pos.length / 3,
     flat = [0, 0, 0];
   flat[axisOf(p.way)] = 127 * signOf(p.way);
   for (const v of p.tris) {
@@ -66,6 +68,9 @@ function addPiece(out: Lists, p: chartTypes.Piece, { c, atlas }: { c: types.Char
     }
     out.index.push(id);
   }
+  if (p.fins) {
+    out.combs.push({ first, count: ids.size, fins: p.fins });
+  }
 }
 
 /** The mesh of all pieces. */
@@ -73,8 +78,8 @@ export function meshOf(
   groups: readonly packTypes.Group[],
   rects: readonly types.Chart[],
   atlas: number,
-): Pick<types.ShapeOut, 'pos' | 'uv' | 'normal' | 'kind' | 'index'> {
-  const out: Lists = { pos: [], uv: [], normal: [], kind: [], index: [] };
+): Pick<types.ShapeOut, 'pos' | 'uv' | 'normal' | 'kind' | 'index' | 'combs'> {
+  const out: Lists = { pos: [], uv: [], normal: [], kind: [], index: [], combs: [] };
   for (const [i, g] of groups.entries()) {
     const c = rects[i];
     for (const p of c ? g.pieces : []) {
@@ -89,5 +94,6 @@ export function meshOf(
     normal: Int8Array.from(out.normal),
     kind: Uint8Array.from(out.kind),
     index: Uint32Array.from(out.index),
+    combs: out.combs,
   };
 }
