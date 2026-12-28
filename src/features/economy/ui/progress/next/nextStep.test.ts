@@ -19,6 +19,7 @@ const online = (o: Partial<Snapshot> = {}): Snapshot => {
     jobLog: [job({ start: 1, ran: 2 })],
     inventory: [],
     devices: [dev({ id: 'c', kind: 'cpu', spec: 'cpu0', slot: 'cpu0' })],
+    slots: [{ id: 'cpu0', type: 'cpu', deviceId: 'c' }],
     ...o,
   });
   return { ...s, net: { ...s.net, state: 'link-up', reason: null, offers: [key({ stage: 'offer' })] } };
@@ -55,6 +56,11 @@ describe('the next step', () => {
     expect(ask({ alerts: [slow, bad] })).toMatchObject({ need: 'Fix no-ram', why: 'Title of no-ram', urgent: true });
     expect(ask({ alerts: [slow] })).toMatchObject({ need: 'Fix hot-throttle', go: { to: 'alert', alert: slow } });
     expect(ask({ alerts: [alert('used-part', 'warn')] })).toBeNull();
+    const board = alertOf({ id: 'vrm-overload', level: 'warn', title: 'Board overloaded', text: 'Why.', fix: '' });
+    expect(ask({ alerts: [board] })).toMatchObject({
+      need: 'Fit a better board, or lower the CPU clock',
+      why: 'Board overloaded',
+    });
   });
 
   it('is the bought part that waits on the shelf, before a new one', () => {

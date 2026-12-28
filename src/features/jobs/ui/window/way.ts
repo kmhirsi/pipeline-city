@@ -6,7 +6,7 @@ export type StageId = 'door' | 'line' | 'run';
 
 /** What the window is about: every machine, or `only` one. */
 export interface Scope {
-  s: Pick<Snapshot, 'tray' | 'net' | 'jobLog' | 'baseTick' | 'os'>;
+  s: Pick<Snapshot, 'tray' | 'plugged' | 'net' | 'jobLog' | 'baseTick' | 'os'>;
   machines: readonly MachineSummary[];
   only: number | null;
 }

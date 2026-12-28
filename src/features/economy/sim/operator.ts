@@ -112,32 +112,31 @@ export class Operator {
   private wanted(): string[] {
     const { g } = this;
     const tier = (id: string): number => this.specOf(id)?.tier ?? 99;
+    // (the question of the fit tries the part on a copy of the board, so it comes last)
     return g
       .inventoryItems()
-      .filter((it) => {
-        if (!g.canInstall(it.id)) {
-          return false;
-        }
-        const spec = getSpec(it.spec);
-        if (!spec) {
-          if (getRouterSpec(it.spec)) {
-            return false; // a router is placed by hand
-          }
-          const bt = boardTierOf(it.spec),
-            ct = caseTierOf(it.spec);
-          if (bt !== undefined) {
-            return formOf(bt) > formOf(g.board.tier); // a board or a case only when it is bigger: the ones it replaced come back as spares
-          }
-          if (ct !== undefined) {
-            return ct > g.board.caseTier;
-          }
-          return true; // an OS
-        }
-        const have = g.board.devices.filter((d) => deviceSpec(d).kind === spec.kind && d.burnt !== true);
-        return have.length === 0 || spec.tier > Math.max(...have.map((d) => deviceSpec(d).tier));
-      })
+      .filter((it) => this.isBetter(it.spec) && g.canInstall(it.id))
       .map((it) => it.id)
       .toSorted((a, b) => tier(b) - tier(a));
+  }
+
+  /** The item fills an empty kind or beats the installed part. */
+  private isBetter(id: string): boolean {
+    const { board } = this.g,
+      spec = getSpec(id);
+    if (!spec) {
+      if (getRouterSpec(id)) {
+        return false; // a router is placed by hand
+      }
+      const bt = boardTierOf(id),
+        ct = caseTierOf(id);
+      if (bt !== undefined) {
+        return formOf(bt) > formOf(board.tier); // a board or a case only when it is bigger: the ones it replaced come back as spares
+      }
+      return ct === undefined || ct > board.caseTier; // (neither: an OS)
+    }
+    const have = board.devices.filter((d) => deviceSpec(d).kind === spec.kind && d.burnt !== true);
+    return have.length === 0 || spec.tier > Math.max(...have.map((d) => deviceSpec(d).tier));
   }
 
   /** The device spec of an inventory item, if it is a device. */
