@@ -32,8 +32,8 @@ export const RACK_LAMP = { x: 4000, z: 24_000, r: 1600, aim: { x: 9500, y: 0, z:
 export const BREAKERS = { x: -35_000, y: -15_600, w: 6800, h: 9200, d: 420 } as const;
 /** The conduit's height along the wall, from the breaker panel to the plate of each full rack (`plateOf` in `spots.ts`). */
 export const CONDUIT = { y: FLOOR_Y - 2100, r: 190, z: 260 } as const;
-/** The raceway along the skirting that the cords of a wall's bays lie in: its foot and its top over the floor, how far it stands off the wall. */
-export const RACEWAY = { foot: 411, top: 1645, d: 374 } as const;
+/** The raceway along the walls that the cords of the bays lie in (the bench's trunk gone on, `board/render/three/skirtruns.ts`): its top over the floor, how far it stands off the wall. */
+export const RACEWAY = { top: 1640, d: 360 } as const;
 /** The plate over a half rack at the foot of a wall's bay, in the bay's frame (its middle): clear of the rack under it and of the shelf's board over it. */
 export const HALF_OUTLET = { x: 5850, y: 12_850 } as const;
 

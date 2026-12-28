@@ -26,11 +26,11 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
   const now = ports.find((p) => p.port === o.s.videoPort) ?? nth(ports, 0),
     axis: V3 = [-1, 0, 0];
   const seat: Seat = { at: now.at, axis },
-    grom: RopeEnd = { at: o.bench?.holes.video ?? [dg.x, deskTop + 10, vz], dir: [0, 1, 0] };
+    grom: RopeEnd = o.side?.cords.video.end ?? { at: [dg.x, deskTop + 10, vz], dir: [0, 1, 0] };
   const env: Env = o.stage ?? room,
     // (a braided lead 5 mm thick holds its bends wide: it leaves each end straight for four of its radius, then hangs in one arc)
     pc = {
-      ...(o.bench ? { slack: 1.05, extra: 250 } : { slack: 1.1, extra: 900 }),
+      ...(o.side ? { slack: 1.05, extra: 250 } : { slack: 1.1, extra: 900 }),
       stiff: 0.7,
       n: 30,
       lead: video.r * 4,
@@ -57,7 +57,7 @@ export function* videoCable(m: MachineParts, o: Outside): Generator<void> {
       n: pc.n,
       stiff: pc.stiff,
       lead: pc.lead,
-      tail: o.bench?.tails.video,
+      tail: o.side?.cords.video.tail,
     },
     { g, seated: o.on('video') },
   );

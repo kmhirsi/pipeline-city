@@ -2,10 +2,10 @@
 // down and up, as in a game; the letters are the overlays' keys else (`keys.ts`). Shift runs. The room's walls stop the eye, the furniture does not.
 import { eyeOf } from '@/core/render/three/camera';
 import { moveBy } from '@/core/render/three/freelook';
+import { seenFrom } from '@/core/render/three/stand';
 import { CASE_FRONT } from '@/features/room/render/three/roomplan';
 import { nearest } from './beside';
 import { byHand } from './flights';
-import { seenFrom } from './machineview';
 import { rackHeightSeen } from './rackids';
 import { handRoom } from './rackview';
 import type { Box, OrbitView } from './types';

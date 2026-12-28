@@ -50,7 +50,7 @@ export const install = (c: Core, m: Machine3D, free = goes): void => {
     m.partLod.pace = LOD_PACE;
   }
   // (the zoom takes the router's shell away to show its board: the room owns the shell)
-  m.onRouterShell = m.bench ? null : (a): void => held.room?.setRouterShell(a);
+  m.onRouterShell = m.spot.id === 'desk' ? (a): void => held.room?.setRouterShell(a) : null;
   stage.scene.add(m.root);
   cheap(c, m.root);
   stage.demand.ask();

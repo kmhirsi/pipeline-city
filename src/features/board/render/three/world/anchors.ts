@@ -5,6 +5,8 @@ import { Box3, Vector3 } from 'three';
 import { viewInset } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import { findById } from '@/core/render/three/pick';
+import { HOME } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
 import { landingOf } from '@/features/room/render/three/room3d/heapkeys';
 import type { Anchor } from '../../board';
 import { boxAt, otherCaseBox, seatBox } from '../seatbox';
@@ -14,6 +16,8 @@ import { standsOf } from './rackstand';
 import { namedMachine, serverInView } from './serverview';
 import type { Core } from './world';
 import type { Object3D } from './types';
+
+type Stand = standTypes.Stand;
 
 /** A client point in the canvas's normalised device coordinates. */
 export const ndc = ({ stage }: Core, e: { clientX: number; clientY: number }): { nx: number; ny: number } => {
@@ -61,6 +65,14 @@ export const real = (c: Core, id: string): string => {
   }
   return id;
 };
+/** The frame that a thing of the room is looked at in: its machine's, when that one is turned (the front of its parts is the case's), else the room's. */
+export function frameOf(c: Core, id: string): Readonly<Stand> {
+  const { machine } = c.held,
+    kind = id.startsWith('seat.') ? `cable.${id.slice(5)}` : real(c, id);
+  return machine && machine.spot.at.turn !== 0 && namedMachine(c.held) && findById(machine.root, kind)
+    ? machine.spot.at
+    : HOME;
+}
 const plugOf = (o: Object3D): Object3D => {
   let p: Object3D | null = null;
   o.traverse((c) => {

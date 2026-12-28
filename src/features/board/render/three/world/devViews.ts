@@ -80,7 +80,7 @@ export const devViews = (w: World): Record<string, unknown> => ({
   },
   // a close look at a layout point (x, y) at depth z, `height` world units tall, turned by `yaw`, from `pitch` above
   lookAt: ({ x, y, z, yaw, pitch, height }: Look) => {
-    jump(w, clampView(atPc(w, { x, y: -y, z, yaw, pitch, fov: 26, height })));
+    jump(w, atPc(w, clampView({ x, y: -y, z, yaw, pitch, fov: 26, height })));
   },
   // the eye at a point of the room (world, y up), looking along the angles with the lens `fov`, as the player's own hand can put it
   stand: ({ fov = 29, ...at }: Stand) => {
@@ -95,7 +95,7 @@ export const devViews = (w: World): Record<string, unknown> => ({
   // the shot tool's `--view x,y,z`: a layout point and a zoom in screen pixels per unit, seen flat
   camera: {
     set: (v: { x: number; y: number; z: number }) => {
-      jump(w, clampView({ ...FLAT, x: v.x, y: -v.y, z: BOARD_Z, height: w.stage.H / v.z }));
+      jump(w, atPc(w, clampView({ ...FLAT, x: v.x, y: -v.y, z: BOARD_Z, height: w.stage.H / v.z })));
     },
   },
 });

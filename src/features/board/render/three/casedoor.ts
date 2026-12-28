@@ -17,7 +17,7 @@ export interface DoorPose {
 export const DOOR_SECONDS: Record<CaseKind, number> = { oem: 1.3, matte: 1, gamer: 1, show: 1.4 };
 /** How far an open panel stands out: past square, so its far end leans away from the inside. */
 export const SWING = (105 * Math.PI) / 180;
-/** The share of it that the panel of the PC on the bench opens, 88 degrees: from 93 on, the full tower's goes through the back of the desk's chair. */
+/** The share of it that the panel of a PC off the desk opens, 88 degrees: from 93 on, the full tower's goes through the back of the desk's chair. */
 export const BENCH_SWING = 88 / 105;
 
 /**

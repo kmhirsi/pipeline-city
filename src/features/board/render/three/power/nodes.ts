@@ -39,7 +39,7 @@ const live = (w: number): ledger.FlowState => (w > 0.05 ? 'on' : 'idle');
 function outletBox(
   o: NonNullable<ShapeIn['outlet']>,
   outlets: readonly CableRun[],
-): { x: number; y: number; hx: number; hy: number } {
+): { x: number; y: number; hx: number; hy: number; z?: number } {
   if ('box' in o) {
     return o.box;
   }
@@ -65,7 +65,7 @@ function wallNodes(i: ShapeIn, runs: readonly CableRun[]): PowerNode[] {
     {
       id: 'node.wall',
       role: 'source',
-      at: [b.x, b.y, lead.seat.at[2] + o.lift],
+      at: [b.x, b.y, (b.z ?? lead.seat.at[2]) + o.lift],
       ex: [b.hx, 0, 0],
       ey: [0, b.hy, 0],
       round: 'box' in o ? 130 : 240,

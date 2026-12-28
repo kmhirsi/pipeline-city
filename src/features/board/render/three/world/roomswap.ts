@@ -8,7 +8,7 @@ import type * as buildTypes from './build';
 import { dropRoom } from './oldroom';
 import { landed } from './partplay';
 import { atDesk, deskFocused, spotOf } from './pcs';
-import { blocksOf } from './racks';
+import { blocksOf } from './roomset';
 import type * as shellmoveTypes from './shellmove';
 import type { Core } from './world';
 

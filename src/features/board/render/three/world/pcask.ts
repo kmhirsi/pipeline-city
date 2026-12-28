@@ -8,7 +8,7 @@ import { machineKey } from '../machine3d';
 import { atDetail } from './build';
 import { linesFollow } from './lines';
 import { dropComing, freePc, startPc } from './pcbuild';
-import { atTiers } from './pcs';
+import { atTiers } from './tiers';
 import type * as pcsTypes from './pcs';
 import { DESK_PC } from './places';
 import { asideRev, serverInView, shownPc } from './serverview';

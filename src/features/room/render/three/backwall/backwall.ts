@@ -41,17 +41,19 @@ export interface RackAt {
   place: PlaceId;
   kind: RackKind;
 }
-/** Which racks stand in the room. */
+/** Which racks stand in the room, and which PCs. */
 export interface RacksShown {
   racks: readonly RackAt[];
   /** The eye stands behind the back wall and looks through it at a full rack's rear: what hangs or stands there is out of its way. */
   behind?: boolean;
+  /** The places of the PCs that stand off the desk and the bench: things of the room make way for them. */
+  pcs?: readonly PlaceId[];
 }
 export const NO_RACKS: RacksShown = { racks: [] };
 
 /** Does something of the room make way for what stands there now (`clears` in the table of the places)? */
-export const clears = ({ racks }: RacksShown, decor: placesTypes.PlaceSpec['clears'][number]): boolean =>
-  racks.some(({ place }) => placeSpec(place)?.clears.includes(decor) === true);
+export const clears = ({ racks, pcs = [] }: RacksShown, decor: placesTypes.Decor): boolean =>
+  [...racks.map(({ place }) => place), ...pcs].some((place) => placeSpec(place)?.clears.includes(decor) === true);
 /** Does the low cabinet stand at the back wall? */
 export const cabinetStays = (s: RacksShown): boolean => !clears(s, 'cabinet') && s.behind !== true;
 

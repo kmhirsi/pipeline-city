@@ -23,7 +23,7 @@ function wake(c: Core, pc: pcsTypes.StillPc): void {
   const { held, live, stage } = c,
     { m, at } = pc;
   held.swapAt = performance.now();
-  held.swapFrom = spotOf(held).clone();
+  held.swapFrom = spotOf(held);
   held.focus = pc.id;
   held.machine = m;
   held.machKey = pc.key;

@@ -11,6 +11,7 @@ import { turned } from '@/core/render/three/stand';
 import { COOLER, RACK_PLACE, RACK_REACH } from '@/features/room/render/three/backwall/plan';
 import { FRONT_Z, eyeRoom } from '@/features/room/render/three/roomplan';
 import { flyBack } from './flights';
+import { eyeBox } from './eyebox';
 import { rackAsked } from './rackids';
 import type * as rackidsTypes from './rackids';
 import { rollFor, rollLeft } from './rackroll';
@@ -64,7 +65,7 @@ const byRack = ({ at }: rackstandTypes.Standing, { x, z }: { x: number; z: numbe
  * walk goes all the way round.
  */
 export function handRoom({ cam, grip, held }: Scope): cameraTypes.Room {
-  const room = eyeRoom(),
+  const room = eyeBox(held),
     full = fullsOf(held.racks),
     about = grip.round?.about,
     round = about !== undefined && full.some((s) => byRack(s, about)),

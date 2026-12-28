@@ -165,6 +165,8 @@ export const reach = (v: cameraTypes.OrbitView, r: cameraTypes.Room, o: SightOpt
 /** What `keepInside` takes besides the view and the room (see there). */
 export interface KeepOpts {
   targetZ0?: number;
+  /** Where the target may be, when that is not the eye's room. */
+  aim?: cameraTypes.Room | undefined;
   fovBase?: number;
   fovMax?: number;
   restore?: boolean;
@@ -181,7 +183,8 @@ export interface KeepOpts {
 export function keepInside(v: cameraTypes.OrbitView, r: cameraTypes.Room, o: KeepOpts = {}): cameraTypes.OrbitView {
   const base = o.fovBase ?? 26,
     max = o.fovMax ?? 40;
-  const out = { ...v, x: clamp(v.x, r.x0, r.x1), y: clamp(v.y, r.y0, r.y1), z: clamp(v.z, o.targetZ0 ?? r.z0, r.z1) };
+  const a = o.aim ?? r;
+  const out = { ...v, x: clamp(v.x, a.x0, a.x1), y: clamp(v.y, a.y0, a.y1), z: clamp(v.z, o.targetZ0 ?? a.z0, a.z1) };
   // (the near plane is sized for the widest fov this view may take)
   const fov = out.fov >= base - 1e-6 ? Math.max(max, out.fov) : out.fov;
   const [near, far] = sight(out, r, { blocks: o.blocks, fov });

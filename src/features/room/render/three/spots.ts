@@ -2,6 +2,7 @@
 // (`Stand`) is on the floor at the foot of its wall: x to the right of who looks at the wall, y up from the floor, z out of the wall. All that stands in a bay is told in
 // that frame, so a shelf, a PC, a rack and their cords are the same at every wall. Pure.
 import { outOf, within } from '@/core/render/three/stand';
+import type { Room } from '@/core/render/three/camera';
 import type * as standTypes from '@/core/render/three/stand';
 import type { V3 } from '@/core/render/three/rope';
 import type { PlaceId } from '@/worker/game/site/places';
@@ -38,7 +39,7 @@ export const BAYS: Readonly<Record<BayId, Bay>> = {
  */
 export const SHELF = {
   w: 14_586,
-  z0: 180,
+  z0: 400,
   z1: 6160,
   h: { 2: 27_500, 3: 40_950 },
   board: 420,
@@ -66,6 +67,27 @@ const isBay = (s: string): s is BayId => s in BAYS;
 export function bayOf(place: PlaceId): InBay | null {
   const [bay = '', level] = place.split('-');
   return isBay(bay) ? { bay, board: level === undefined ? null : LEVELS.indexOf(level) } : null;
+}
+
+/** What the eye keeps out of at the bays with a PC (`pcs`): each shelf, but not the one of the place `open`, whose PC the eye goes to. */
+export function shelfBlocks(pcs: readonly PlaceId[], open: PlaceId | null): Room[] {
+  const free = open === null ? undefined : bayOf(open)?.bay,
+    bays = new Set(pcs.flatMap((p) => bayOf(p)?.bay ?? []));
+  return [...bays]
+    .filter((b) => b !== free)
+    .map((b) => {
+      const { at, boards } = BAYS[b],
+        p = outOf(at, [-SHELF.w / 2, 0, 0]),
+        q = outOf(at, [SHELF.w / 2, SHELF.h[boards], SHELF.z1]);
+      return {
+        x0: Math.min(p[0], q[0]),
+        x1: Math.max(p[0], q[0]),
+        y0: p[1],
+        y1: q[1],
+        z0: Math.min(p[2], q[2]),
+        z1: Math.max(p[2], q[2]),
+      };
+    });
 }
 
 /** The desk of the room as it stands: the layout's x of its east end (it follows the case that stands on it). */

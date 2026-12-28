@@ -2,22 +2,20 @@
 // so a view's own height says nothing of the machine.
 import { eyeOf } from '@/core/render/three/camera';
 import { axesOf } from '@/core/render/three/freelook';
+import { seenFrom } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
 import { CASE_FRONT } from '@/features/room/render/three/roomplan';
 import { CASE } from '../../layout/layout';
 import { LOOK_Z } from './consts';
-import type { Box, OrbitView, P3 } from './types';
+import type { Box, OrbitView } from './types';
 
-/** The view as a machine that stands at `spot` has it (its own points are the layout's). */
-export const seenFrom = (v: OrbitView, { x, y, z }: P3): OrbitView => ({ ...v, x: v.x - x, y: v.y - y, z: v.z - z });
-
-/** A view of the layout's points, for a machine that stands at `spot`. */
-export const seenAt = (v: OrbitView, { x, y, z }: P3): OrbitView => ({ ...v, x: v.x + x, y: v.y + y, z: v.z + z });
+type Stand = standTypes.Stand;
 
 const looksIn = ({ x, y, z }: OrbitView): boolean =>
   x >= CASE.x && x <= CASE.x + CASE.w && -y >= CASE.y && -y <= CASE.y + CASE.h && z > 0 && z < CASE_FRONT + 1000;
 
 /** Does the view look at the machine (its target is in the case)? A look at a wall or the bed from close is no look at a die. */
-export const atMachine = (v: OrbitView, spot: P3): boolean => looksIn(seenFrom(v, spot));
+export const atMachine = (v: OrbitView, spot: Readonly<Stand>): boolean => looksIn(seenFrom(v, spot));
 
 /**
  * The height a view shows at the machine (its part at `LOOK_Z`): straight in front of the case it is `heightAt`'s. An eye that looks past the

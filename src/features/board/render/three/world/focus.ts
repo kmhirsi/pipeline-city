@@ -2,9 +2,11 @@
 // A part's aligned view (board3d.ts `focusPart`): head on, centred in the free window, the part filling most of it.
 import { Box3 } from 'three';
 import { snapshot } from '@/app/store';
+import { seenAt } from '@/core/render/three/stand';
+import { boxInto } from '@/core/render/three/standview';
 import { deviceOf } from '../drag3d';
 import { FLAT, LIE, ROOM_ANGLE } from './consts';
-import { objOf, real } from './anchors';
+import { frameOf, objOf, real } from './anchors';
 import { flyTo, flyToBoard, flyToRoom } from './flights';
 import { chosePc, idAt } from './pointer';
 import { flyToGear, flyToPart } from './serverhands';
@@ -38,18 +40,13 @@ export const focusPart = (s: Scope, id: string): boolean => {
     return true;
   }
   const o = objOf(s, real(s, id)),
-    b = o && new Box3().setFromObject(o);
+    at = frameOf(s, id),
+    b = o && boxInto(at, new Box3().setFromObject(o));
   if (!b || b.isEmpty()) {
     return false;
   }
-  flyTo(
-    s,
-    inFree(
-      s,
-      { x: b.min.x, y: -b.max.y, w: b.max.x - b.min.x, h: b.max.y - b.min.y },
-      { z: b.max.z, from: FLAT, margin: 0.7 },
-    ),
-  );
+  const front = { x: b.min.x, y: -b.max.y, w: b.max.x - b.min.x, h: b.max.y - b.min.y };
+  flyTo(s, seenAt(inFree(s, front, { z: b.max.z, from: FLAT, margin: 0.7 }), at));
   return true;
 };
 

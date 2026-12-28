@@ -10,6 +10,7 @@ import { followMachine, keepMachine, partsMove, stepParts } from './follow';
 import { firstPicture, gameReady, gameWaits } from './gamewait';
 import { freeReplaced, madeFor } from './oldroom';
 import { followBeside, pcAway } from './pcask';
+import { spotOf } from './pcs';
 import { followFocus, pcAsks } from './pcswap';
 import { roomFor, tell } from './roomswap';
 import type * as roomswapTypes from './roomswap';
@@ -94,7 +95,7 @@ export function movesStep(c: Core, dt: number): boolean {
     rebuild(c);
   }
   // (a case lifts with its side panel shut; open, the panel would stand before the full rack)
-  c.held.machine?.holdShut(shellShut(c) || facesRack(c));
+  c.held.machine?.holdShut(shellShut(c) || (spotOf(c.held).turn === 0 && facesRack(c)));
   // (the PC's tag says that a new board or case is made ready and moves in)
   fitting.value = c.held.build !== null || shellPlays(c);
   return partsMove(c);

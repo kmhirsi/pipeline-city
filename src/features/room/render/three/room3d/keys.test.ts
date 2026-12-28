@@ -1,6 +1,8 @@
+/* oxlint-disable import/max-dependencies -- the room, its keys and the sounds they make */
 import { Vector3 } from 'three';
 import { describe, expect, it, test } from 'vitest';
 import * as contacts from '@/app/audio/contacts';
+import { HOME } from '@/core/render/three/stand';
 import { CASE, MONITOR, setLayoutTier } from '@/features/board/render/layout/layout';
 import { CASE_FRONT } from '../roomplan';
 import { CARRY_S } from './carry';
@@ -211,7 +213,7 @@ test.each([0, 1, 2, 3])('the ways into the port keep clear of the case and the m
 });
 
 describe('the port of another PC', () => {
-  const PC2 = { x: -36_000, y: -6000, z: -1200 },
+  const PC2 = { x: -36_000, y: -6000, z: -1200, turn: 0 },
     PORT2 = PORT.clone().add(new Vector3(PC2.x, PC2.y, PC2.z));
 
   it('takes no key along: the last PC keeps the one in its port, and nothing moves', () => {
@@ -219,7 +221,7 @@ describe('the port of another PC', () => {
     toPort(room, PC2);
     setKeys(room, [logKey(2)], logKey(3));
     expect([room.carries, room.flights]).toStrictEqual([[], []]);
-    toPort(room, { x: 0, y: 0, z: 0 });
+    toPort(room, HOME);
     setKeys(room, [logKey(2)], logKey(1));
     expect([room.carries, room.flights]).toStrictEqual([[], []]);
   });

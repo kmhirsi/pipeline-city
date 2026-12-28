@@ -7,7 +7,7 @@ import { Machine3D, machineKey } from '../machine3d';
 import { cheap, roomAt, uncheap } from './build';
 import { linesFollow } from './lines';
 import type * as pcsTypes from './pcs';
-import { placeOf } from './places';
+import { spotFor } from './places';
 import { Aside } from './shellaside';
 import { linkBeside } from './shelllinks';
 import type { Core } from './world';
@@ -53,7 +53,7 @@ async function makePc(c: Core, aside: Aside<ComingPc, pcsTypes.StillPc['s']>): P
     q: stage.bakes,
     chips,
     inRoom: true,
-    bench: placeOf(b.id),
+    spot: spotFor(held, b.id),
     ...slices,
   });
   if (!m) {

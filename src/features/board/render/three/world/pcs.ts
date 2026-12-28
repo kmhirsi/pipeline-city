@@ -1,16 +1,19 @@
 // The two PCs in the room (held.ts): each has a machine of its own (`Machine3D`). The one in focus is live (`held.machine`); the other stands still,
 // built from its last snapshot. The layout is one for the page and is the focused PC's: the room, whose desk follows the first PC's case, is read
 // and built at that one's (`atDesk`).
-import { Vector3 } from 'three';
+import { HOME } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
 import type { Program } from '@/core/render/three/compile';
 import type { LensRoom } from '@/features/network/render/lens/places';
 import type { Snapshot } from '@/worker/protocol';
-import { LAYOUT_CASE, LAYOUT_TIER, setLayoutTier } from '../../layout/layout';
 import type { Chips3D } from '../chips3d';
 import type { Machine3D } from '../machine3d';
 import type { roomAt } from './build';
 import type { Held } from './held';
-import { DESK_PC } from './places';
+import { placeId } from './places';
+import { atTiers } from './tiers';
+
+type Stand = standTypes.Stand;
 
 /** The tiers a PC stands at, and their key. */
 export type At = ReturnType<typeof roomAt>;
@@ -36,10 +39,8 @@ export interface ComingPc {
   programs: Program[];
 }
 
-const ORIGIN = new Vector3();
-
-/** Where the PC in focus stands (world): zero on the desk. The layout's points are this far off in the room. */
-export const spotOf = ({ machine }: Pick<Held, 'machine'>): Vector3 => machine?.root.position ?? ORIGIN;
+/** Where the PC in focus stands (world), with its turn: `HOME` on the desk. The layout's points are read from there. */
+export const spotOf = ({ machine }: Pick<Held, 'machine'>): Readonly<Stand> => machine?.spot.at ?? HOME;
 
 /** The machines that stand: the one in focus, then the one beside it. */
 export const machinesOf = ({ machine, other }: Pick<Held, 'machine' | 'other'>): Machine3D[] =>
@@ -50,21 +51,7 @@ export const buildsAside = ({ build, game, coming }: Pick<Held, 'build' | 'game'
   build !== null || game !== null || (coming !== null && coming.state !== 'failed');
 
 /** Is the PC in focus the one on the desk, whose case the room follows? */
-export const deskFocused = ({ focus }: Pick<Held, 'focus'>): boolean => focus === DESK_PC;
-
-/** Runs `fn` with the layout at the tiers `at` (null: as it is). */
-export function atTiers<T>(at: Pick<At, 'tier' | 'caseTier'> | null, fn: () => T): T {
-  const was = { tier: LAYOUT_TIER, caseTier: LAYOUT_CASE };
-  if (!at || (at.tier === was.tier && at.caseTier === was.caseTier)) {
-    return fn();
-  }
-  setLayoutTier(at.tier, at.caseTier);
-  try {
-    return fn();
-  } finally {
-    setLayoutTier(was.tier, was.caseTier);
-  }
-}
+export const deskFocused = ({ focus }: Pick<Held, 'focus'>): boolean => placeId(focus) === 'desk';
 
 /** Runs `fn` with the layout at the desk PC's tiers: what reads the desk, the monitor or the router's shelf. */
 export const atDesk = <T>({ desk }: Pick<Held, 'desk'>, fn: () => T): T => atTiers(desk, fn);
