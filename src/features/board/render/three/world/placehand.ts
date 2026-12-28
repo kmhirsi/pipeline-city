@@ -18,8 +18,8 @@ import type { Scope } from './world';
 
 type Choice = choices.Choice;
 
-/** The eye waits this long (ms) for the thing to stand where it was put. */
-const ARRIVE_MS = 4000;
+/** The eye waits this long (ms) for the thing to stand where it was put: the first rack of a game waits for its models. */
+const ARRIVE_MS = 12_000;
 const RAY = new Raycaster(),
   AT = new Vector2(),
   TOP = new Vector3();
@@ -48,7 +48,7 @@ export class PlaceHand {
   /** The place that the pointer named last. */
   private last: Choice['id'] | null = null;
   /** The eye goes to what was put down, once it stands there. */
-  after: { thing: choices.Thing; place: Choice['id']; until: number } | null = null;
+  after: { thing: choices.Thing; place: Choice['id']; until: number; goal: OrbitView } | null = null;
 
   constructor({ stage }: Pick<Scope, 'stage'>) {
     this.lights = new PlaceLights(stage.scene);
@@ -156,6 +156,9 @@ function face(s: Scope, h: Held): void {
 
 function takeUp(s: Scope, what: choices.InHand): Held {
   const { cam } = s;
+  if (what.what.kind !== 'pc') {
+    void import('./rackmodels'); // (the models of the racks are there when it is put down)
+  }
   return {
     what,
     told: [],
@@ -191,7 +194,7 @@ function letGo(s: Scope, p: PlaceHand, { from }: Held): void {
   p.lights.show(new Map());
   p.lights.along(null, { shelf: false, reach: false });
   if (put !== null && put.place !== null) {
-    p.after = { thing: put.thing, place: put.place, until: performance.now() + ARRIVE_MS };
+    p.after = { thing: put.thing, place: put.place, until: performance.now() + ARRIVE_MS, goal: s.cam.goal };
   } else if (from.overview) {
     flyToRoom(s);
   } else {
@@ -212,6 +215,8 @@ function arrive(s: Scope, p: PlaceHand): void {
       p.after = null;
       flyToCase(s);
     }
+  } else if (s.cam.goal !== after.goal) {
+    p.after = null; // (the player looks at something else meanwhile)
   } else if (held.racks.stands.get(thing.rack)?.place === place) {
     p.after = null;
     flyToRack(s, `rack.${thing.rack}`);

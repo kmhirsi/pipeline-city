@@ -131,7 +131,11 @@ function notesOf(clears: readonly places.Decor[], taken: ReadonlyMap<string, str
     goes = clears.filter((d) => !cleared.has(d)).map((d) => DECOR[d]);
   return [
     ...(shelf ? ['A shelf comes with it.'] : []),
-    ...(goes.length > 0 ? [`${cap(goes.join(' and '))} ${goes.length > 1 ? 'make' : 'makes'} way.`] : []),
+    ...(goes.length > 0
+      ? [
+          `${cap(goes.join(', ').replace(/, (?<last>[^,]*)$/u, ' and $<last>'))} ${goes.length > 1 ? 'make' : 'makes'} way.`,
+        ]
+      : []),
   ].join(' ');
 }
 
