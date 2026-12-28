@@ -1,4 +1,4 @@
-// The two PCs in the room (held.ts): each has a machine of its own (`Machine3D`). The one in focus is live (`held.machine`); the other stands still,
+// The PCs in the room (held.ts): each has a machine of its own (`Machine3D`). The one in focus is live (`held.machine`); each other one stands still,
 // built from its last snapshot. The layout is one for the page and is the focused PC's: the room, whose desk follows the first PC's case, is read
 // and built at that one's (`atDesk`).
 import { HOME } from '@/core/render/three/stand';
@@ -42,9 +42,15 @@ export interface ComingPc {
 /** Where the PC in focus stands (world), with its turn: `HOME` on the desk. The layout's points are read from there. */
 export const spotOf = ({ machine }: Pick<Held, 'machine'>): Readonly<Stand> => machine?.spot.at ?? HOME;
 
-/** The machines that stand: the one in focus, then the one beside it. */
-export const machinesOf = ({ machine, other }: Pick<Held, 'machine' | 'other'>): Machine3D[] =>
-  [machine, other?.m].filter((m) => m !== null && m !== undefined);
+/** The machines that stand: the one in focus, then the others. */
+export const machinesOf = ({ machine, others }: Pick<Held, 'machine' | 'others'>): Machine3D[] => [
+  ...(machine ? [machine] : []),
+  ...others.map(({ m }) => m),
+];
+
+/** The PC `id`, when it stands still. */
+export const stillOf = ({ others }: Pick<Held, 'others'>, id: number | null): StillPc | null =>
+  others.find((pc) => pc.id === id) ?? null;
 
 /** Is a new board or case, a game or the other PC built between the frames now? */
 export const buildsAside = ({ build, game, coming }: Pick<Held, 'build' | 'game' | 'coming'>): boolean =>

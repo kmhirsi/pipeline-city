@@ -6,15 +6,16 @@ import { ownerOf } from '@/core/render/three/pick';
 import { outlinedNow } from '../partmotion';
 import { objOf, real } from './anchors';
 import type { Machine3D } from '../machine3d';
+import { stillOf } from './pcs';
 import { namedMachine } from './serverview';
 import type { World } from './world';
 
-/** The machine of the PC `id`, when it is one to go to: the PC beside, and while a server is in view the PC in focus. */
+/** The machine of the PC `id`, when it is one to go to: a PC beside, and while a server is in view the PC in focus. */
 function caseOfPc({ held }: World, id: number | null): Machine3D | null {
   if (id === held.focus && !namedMachine(held)) {
     return held.machine;
   }
-  return id !== null && held.other?.id === id ? held.other.m : null;
+  return stillOf(held, id)?.m ?? null;
 }
 
 /** The outline: the hovered part, the selected one and the tutorial's targets; none while a part moves (`moving`), as on Build my PC's stage. */

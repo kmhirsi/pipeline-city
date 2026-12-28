@@ -16,7 +16,7 @@ export const HEAVY_TESTS: readonly string[] = [
   'src/features/board/render/three/lowmerge.test.ts',
   'src/features/board/render/three/machine/mains.test.ts',
   'src/features/board/render/three/machine/portclear.test.ts',
-  'src/features/board/render/three/machine/bench.test.ts',
+  'src/features/board/render/three/machine/cordside.test.ts',
   'src/features/board/render/three/machine3d.clip.test.ts',
   'src/features/board/render/three/machine3d.hoses.test.ts',
   'src/features/board/render/three/machine3d.keep.test.ts',

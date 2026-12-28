@@ -28,8 +28,9 @@ export const BAYS: Readonly<Record<BayId, Bay>> = {
   b: back(-4000, 3),
   c: back(11_500, 3),
   // (under the air conditioner)
-  d: back(27_500, 2),
-  e: back(42_625, 2),
+  d: back(27_350, 2),
+  // (clear of the trunk on the east wall)
+  e: back(42_250, 2),
   w: { at: { x: WEST_X, y: FLOOR, z: 33_200, turn: Math.PI / 2 }, boards: 3 },
 };
 

@@ -36,9 +36,9 @@ function assert_unclamped_is_read_only_where_the_DEV_gate_makes(): void {
     (s) => /\bunclamped\b/u.test(s) && !/^(?:s\.)?(?:cam\.)?unclamped = (?:true|false)$/u.test(s),
   );
   expect(reads).toStrictEqual([
-    'export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeRoom(), keeping(s, restore))',
-    'export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true))',
-    'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
+    'export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeBox(s.held), keeping(s, restore))',
+    'export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView => import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeBox(s.held), keeping(s, true))',
+    'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeBox(s.held), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
   ]);
   // (whatever the lines say, each read has the DEV test in front of it: the bundler folds it to false in prod and the read goes)
   for (const l of reads) {
@@ -54,7 +54,7 @@ function assert_the_frame_loop_eases_the_view_once_and_only_its(): void {
   expect(eases).toStrictEqual(['const eased = stepView(view, goal, dt)']);
   const sets = statements.filter((s) => s.startsWith('return ') && s.includes('eased'));
   expect(sets).toStrictEqual([
-    'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
+    'return atOverview && !(import.meta.env.DEV && s.cam.unclamped) ? keepWhole(eased, eyeBox(s.held), keeping(s, false, goal.y)) : inRoom(s, eased, false)',
   ]);
 }
 

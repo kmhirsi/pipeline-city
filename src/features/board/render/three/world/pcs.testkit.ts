@@ -11,6 +11,7 @@ import { newHeld } from './held';
 import type * as heldTypes from './held';
 import { ON_DESK } from '../machine/spot';
 import { spotAt } from './places';
+import { atTiers } from './tiers';
 import type { Snapshot } from './types';
 import type * as worldTypes from './world';
 
@@ -71,7 +72,7 @@ const chips = () => ({ live: {}, rest: vi.fn<() => void>(), dispose: vi.fn<() =>
 interface TwoPcs {
   c: Core;
   /** PC 2 as the world holds it. */
-  still: NonNullable<Held['other']>;
+  still: Held['others'][number];
   one: Machine;
   two: Machine;
   s: Snapshot;
@@ -84,7 +85,10 @@ interface TwoPcs {
 export function twoPcs(): TwoPcs {
   const did = { one: calls(), two: calls() },
     one = machine(did.one),
-    two = machine(did.two, spotAt('bench', null)),
+    two = machine(
+      did.two,
+      atTiers(atDetail({ tier: 1, caseTier: 1 }), () => spotAt('bench', null)),
+    ),
     s = snap({ boardTier: 2, caseTier: 2 }),
     s2 = snap({ boardTier: 1, caseTier: 1 }),
     scene = new Scene(),
@@ -100,7 +104,7 @@ export function twoPcs(): TwoPcs {
       warmed: true,
       inGame: true,
       lamps: one,
-      other: still,
+      others: [still],
     });
   one.root.add(one.rgb, one.spill);
   scene.add(one.root, two.root);
@@ -110,6 +114,7 @@ export function twoPcs(): TwoPcs {
     stage: { scene, demand: { ask: vi.fn<() => void>() }, shadows: { reset: vi.fn<() => void>() } },
   };
   assert(isCore(c));
-  assert(held.other !== null);
-  return { c, still: held.other, one, two, s, s2, dies, calls: did };
+  const [pc] = held.others;
+  assert(pc !== undefined);
+  return { c, still: pc, one, two, s, s2, dies, calls: did };
 }

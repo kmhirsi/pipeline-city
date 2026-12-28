@@ -27,7 +27,7 @@ vi.mock(import('./build'), async (orig) => ({ ...(await orig()), uncheap: vi.fn<
 function title() {
   const w = twoPcs();
   w.c.held.inGame = false;
-  w.c.held.other = null;
+  w.c.held.others = [];
   build.machine = w.two;
   return { ...w, key: roomAt(w.s2).key };
 }
@@ -104,13 +104,13 @@ describe('the world between two games', () => {
     const { c, one, calls } = twoPcs();
     starting.value = true;
     expect(gameWaits(c, null)).toBe(true);
-    expect(c.held).toMatchObject({ machine: one, inGame: false, other: null, snap: null });
+    expect(c.held).toMatchObject({ machine: one, inGame: false, others: [], snap: null });
     expect(calls.two.dispose).toHaveBeenCalledOnce();
   });
 
   it('nothing waits when no game starts', () => {
     const { c, still } = twoPcs();
     expect(gameWaits(c, null)).toBe(false);
-    expect(c.held).toMatchObject({ inGame: true, other: still });
+    expect(c.held).toMatchObject({ inGame: true, others: [still] });
   });
 });
