@@ -19,11 +19,11 @@ describe('what a new level changes besides its parts', () => {
     expect(texts(14)).toContain('The Servers page opens on your laptop');
   });
 
-  it('warns once, at level 5, that the clients are no longer friends', () => {
+  it('warns once, at level 6, that the clients are no longer friends', () => {
     const warned = Array.from({ length: 18 }, (_, i) => i + 1).filter((l) =>
       newsOf(l).some((n) => n.id === 'patience'),
     );
-    expect(warned).toStrictEqual([5]);
+    expect(warned).toStrictEqual([6]);
   });
 
   it('has nothing to say at the first level', () => {

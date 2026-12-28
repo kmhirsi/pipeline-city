@@ -49,7 +49,12 @@ function play(os: boolean, seed: number, level: number): Run {
     seed,
     startLevel: level,
     ram: 'ram1b', // two 64K sticks (below): the database jobs of the mid levels keep a table in memory
-    economy: { baseDemandPerTick: ECONOMY.baseDemandPerTick, startQueue: [{ template: 'cli.log' }] },
+    // (no friends: the reputation then says how long the clients wait, at the first levels too)
+    economy: {
+      baseDemandPerTick: ECONOMY.baseDemandPerTick,
+      startQueue: [{ template: 'cli.log' }],
+      friendlyLevel: 0,
+    },
   });
   const second = bought(g.purchase('ram1b'));
   expect(g.install(second).ok).toBe(true);
@@ -104,7 +109,8 @@ describe('patience by level', () => {
       expect(s.reputation).toBe(1); // the clients start out content at every level
     }
     // The give-up turnaround: a full tray feeds giveUpTurnaround x mul into the average.
-    const g = new Game({ seed: 3, preassembled: true, startLevel: 5, economy: { baseDemandPerTick: 1, queueCap: 2 } });
+    const economy = { baseDemandPerTick: 1, queueCap: 2, friendlyLevel: 0 };
+    const g = new Game({ seed: 3, preassembled: true, startLevel: 5, economy });
     for (let t = 0; t < 10; t++) {
       g.advanceBaseTick();
     }
