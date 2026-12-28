@@ -1,53 +1,17 @@
-// The warnings beside the case: one short line each. The pointer or the focus on a line shows its cause and its fix.
+// The warnings beside the case: one short line each (`WarningLine.tsx`), the same trouble at several parts on one.
 import type { JSX } from 'preact';
-import { useId, useMemo, useRef, useState } from 'preact/hooks';
-import { Icon } from '@/core/ui/kit/Icons';
+import { useMemo, useRef } from 'preact/hooks';
 import { overlaps } from '@/core/ui/place';
 import { openMachine } from '@/core/ui/state';
 import type { Alert } from '../../sim/alerts/types';
 import { alertId } from '../../sim/alerts/words';
-import { pickAlert } from '../alerts/pickAlert';
+import { WarningLine } from './WarningLine';
 import { hangPlace, warningsPlace } from './statusPlace';
 import * as follow from './useFollow';
+import { warningLines } from './warningLines';
 
 /** More lines than this are folded into one that opens the Machine panel. */
 const MAX_LINES = 5;
-
-function Line({ warning }: { warning: Alert }) {
-  const [tip, setTip] = useState(false),
-    id = useId();
-  const show = (): void => {
-      setTip(true);
-    },
-    hide = (): void => {
-      setTip(false);
-    };
-  return (
-    <li>
-      <button
-        type="button"
-        class={`st-warn k-plate ${warning.level}`}
-        aria-describedby={tip ? id : undefined}
-        onPointerEnter={show}
-        onPointerLeave={hide}
-        onFocus={show}
-        onBlur={hide}
-        onClick={() => {
-          pickAlert(warning);
-        }}
-      >
-        <Icon name="warn" size={20} />
-        {warning.title}
-      </button>
-      {tip && (
-        <div class="st-tip k-plate" id={id} role="tooltip">
-          <p>{warning.text}</p>
-          {warning.fix !== '' && <p class="st-fix">{warning.fix}</p>}
-        </div>
-      )}
-    </li>
-  );
-}
 
 interface PcWarningsProps {
   warnings: readonly Alert[];
@@ -79,12 +43,13 @@ export function PcWarnings({ warnings, anchor, near }: PcWarningsProps): JSX.Ele
     [anchor, near],
   );
   follow.useFollow(box, place);
-  const lines = warnings.length > MAX_LINES ? warnings.slice(0, MAX_LINES - 1) : warnings,
-    more = warnings.length - lines.length;
+  const all = warningLines(warnings),
+    lines = all.length > MAX_LINES ? all.slice(0, MAX_LINES - 1) : all,
+    more = all.length - lines.length;
   return (
     <ul ref={box} class="st-at st-warnings">
-      {lines.map((w) => (
-        <Line key={alertId(w)} warning={w} />
+      {lines.map((l) => (
+        <WarningLine key={alertId(l.first)} line={l} />
       ))}
       {more > 0 && (
         <li>
