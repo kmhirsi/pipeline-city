@@ -649,6 +649,7 @@ def make_lights(cal: dict[str, float]) -> dict[str, list[Any]]:
             for ob in lights[g["id"]]:
                 if g.get("whole") and ob.data.type == "SPOT":  # (no live light draws its shadow, so it can be soft)
                     ob.data.shadow_soft_size = SOFT
+                    ob.location.z -= SOFT  # (below the ceiling: a lamp cut by it lights it from inside, a white ring)
         elif g["kind"] == "sun":
             ob = light("sun", g["id"], (0, 0, 5), Vector(g["dir"]).to_track_quat("Z", "Y").to_matrix())
             ob.data.energy, ob.data.angle = 1 / cal["sun"], math.radians(0.53)
