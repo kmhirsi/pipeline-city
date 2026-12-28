@@ -10,6 +10,27 @@
   color: inherit;
 }
 
+/* (by each button that sells a machine: there is no power left for it, PowerShort.tsx. Its class twice: it wins over `.cw-price p`) */
+.power-short.power-short {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  margin: 0;
+  color: var(--warn);
+  font: 400 0.93rem/1.3 var(--f-sans);
+}
+
+.power-short svg {
+  flex: none;
+}
+
+/* (in the foot of the Machine drawer it has a row of its own above the buttons) */
+.k-foot > .power-short,
+.cw-price > .power-short {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+}
+
 #hud .k-win.copy-win {
   align-self: center;
   width: min(100%, 42rem);

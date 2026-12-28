@@ -2,12 +2,14 @@
 // Game feature: what the player does with the racks: buys one with its first server, one more server, gear, and moves things. The rules of the places are in
 // racks.ts, the offers in features/economy/sim/machineOffers.ts. Every export is a `Game` method (see game.ts).
 
-import { RACK_OFFERS } from '../../../features/economy/sim/machineOffers';
+import { RACK_OFFERS, SECOND_PC } from '../../../features/economy/sim/machineOffers';
 import type * as offers from '../../../features/economy/sim/machineOffers';
 import { SELL_RATE } from '../../../features/economy/sim/economyCatalog';
 import { rackWorth } from '../../../features/economy/sim/whole';
 import { uplinkWorth } from '../../../features/network/sim/uplink';
 import { roomSnap } from '../../../features/site/sim/siteSnap';
+import { powerShorts } from '../../../features/site/sim/sparePower';
+import type * as spare from '../../../features/site/sim/sparePower';
 import type { Game } from '../game';
 import type { PurchaseSnap, Result } from '../types';
 import type { SnapGear, SnapSite } from '../typesSite';
@@ -149,6 +151,26 @@ const snapGear = ({ depthOf }: racksTypes.Racks, g: racksTypes.RackGear): SnapGe
   ...(g.machine === undefined ? {} : { depth: depthOf(g.machine) }),
 });
 
+/** The machines that the shop sells now, each like the last one of its kind, and one more like the machine in view: where each would stand. */
+function spotsFor(g: Game): spare.Spot[] {
+  const { machines, site } = g.biz,
+    lastOf = (kind: Game['kind']): Game => machines.findLast((m) => m.kind === kind) ?? g,
+    out: spare.Spot[] = [{ id: SECOND_PC.id, like: lastOf('pc'), place: 'desk' }];
+  if (g.kind === 'pc') {
+    out.push({ id: 'copy', like: g, place: 'desk' });
+  } else {
+    const rack = site.racks.list.find((r) => site.racks.spot({ kind: 'server', machine: g.id }, { rack: r.id }).ok);
+    out.push(...(rack ? [{ id: 'copy', like: g, place: rack.id }] : []));
+  }
+  for (const offer of RACK_OFFERS.filter((o) => o.brings.chassis !== undefined && isOffered(g, o))) {
+    const place: spare.Spot['place'] | undefined = offer.brings.rack ? 'desk' : rackFor(site, offer)?.id;
+    if (place !== undefined) {
+      out.push({ id: offer.id, like: lastOf('server'), place });
+    }
+  }
+  return out;
+}
+
 /** The room for the page. */
 export function siteSnap(this: Game): { site: SnapSite } {
   const { racks } = this.biz.site;
@@ -157,5 +179,7 @@ export function siteSnap(this: Game): { site: SnapSite } {
       { units, depth } = RACKS[kind];
     return { id, kind, place, units, depth, gear: gear.map((g) => snapGear(racks, g)), worth: rackWorth(this, rack) };
   });
-  return { site: { racks: list, ...roomSnap(this.biz) } };
+  const { power, climate } = roomSnap(this.biz),
+    short = powerShorts(this.biz, spotsFor(this));
+  return { site: { racks: list, climate, power: Object.keys(short).length > 0 ? { ...power, short } : power } };
 }
