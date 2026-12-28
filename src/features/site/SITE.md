@@ -39,6 +39,16 @@ The flat is in Europe, as its plugs and sockets are: 230 V (`MAINS_V` in `sim/ci
 - **A trip** cuts all that is on the circuit at once, as a cut bill does: a hard power-off. The player switches it on again in the window, once the strip is cool enough to hold (under a minute). With the same load it trips again.
 - **After it**: a PC stays off until its button is pressed. A server starts by itself, as real ones are set to do. Its power button, pressed in the dark, cancels that.
 
+## Every machine at once
+
+`sim/fleetPower.ts`, the message `powerAll`. Start all presses the power button of each machine that is off, the first one bought first.
+
+- A machine that cannot start stays off, and the others start. The toast names the first one with its reason, and counts the rest.
+- A machine also stays off when its circuit could go over the rating of its breaker. The guess for a machine is what it takes now, or a half of its full load if that is more. In play a full room peaks near 0.44 of its full load (11 machines, 2,076 W of 4,752 W).
+- A machine in Parts is not in the room: nobody presses its button.
+- A server that waits for the power to come back keeps waiting: it starts by itself.
+- Stop all presses the button of each machine that runs. No server waits after that.
+
 ## The battery supply
 
 `sim/battery.ts`, its numbers in `board/sim/rackbattery.ts`: 1,350 W, 432 Wh of sealed lead cells. A rack has one at the most.
@@ -153,8 +163,11 @@ At nine the room circuit reaches its line for all day, and more servers earn les
 
 The last goal of the first version (`sim/full.ts`): a mean of **3,000 W** from both circuits together (`FULL_W`), over about 10 minutes of the laptop's clock. The wires can carry 3,680 W all day, but no player gets there: the two cords of a server share its load, so the room circuit is full first, and the peaks need their part.
 
-- The goal line in the top bar says it: "Save for the half rack" from level 14, "Save for the full rack" at the top level, then "Fill the room with servers: 1,860 W of 3,000 W" (`rackGoal` in `leveluiGoal.ts`).
-- When it is reached, the log says so once and a card opens (`ui/RoomFull.tsx`): the watts, the machines, the jobs done and the income. The game goes on after it.
+- The goal line in the top bar says it: "Save for the half rack" from level 14, "Save for the full rack" at the top level, then "Fill the room: 1,860 W of 3,000 W" (`rackGoal` in `leveluiGoal.ts`).
+- No count of machines is asked: any mix of PCs and racks gets there. It also needs a steady income: each of the last 5 minutes of the accounts brought a profit (`STEADY_MINUTES`). A sandbox has no such goal.
+- The Room power window says what is missing (`ui/GoalCard.tsx`, words in `ui/goalWords.ts`), from half of the goal on, or as soon as there is a rack. With the watts there and the profit not, the goal line says "Earn a steady profit".
+- When it is reached, the log says so once and the **ending** runs (`ui/finale/`): the panels go, and the camera pulls back from the desk to the corner by the door while the game runs (`world/finaleview.ts`, 9 s; a key or a press goes on). Then a card holds the clock and tells the player's story: time, first PC, clients, money, the busiest machine, the type of client that sent the most jobs. "Keep playing" goes back to the player's own view. It waits while a window that holds the clock is open.
+- The story is counted by the page (`ui/finale/story.ts`) from `MachineSummary.made`, and goes with each save as `story`. `story.ended` keeps the ending from coming twice. A game older than its story leaves out what it cannot know, and an ending that it had is over. "Your story" in the Room power window opens the card again.
 - More than one way to play gets there (played by a bot from level 12 with $13,500, minutes at 1x, seed 1 / seed 2):
 
 | Way to play                                            | Half rack | Level 18  | First sign of wear | Room full | $ a minute then | Machines |
@@ -204,4 +217,4 @@ Why $140,000: in a full room the inverter frees 200 to 300 W, which is one serve
 
 ## The save
 
-The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that filled the room; the mean starts again after a load). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. Each only when it differs from a new room. A wire is cold after a load.
+The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that filled the room), and until then `mean` (the mean of the load, from half of the goal on; under it the mean starts again after a load). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. Each only when it differs from a new room. A wire is cold after a load.

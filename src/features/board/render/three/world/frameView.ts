@@ -5,6 +5,7 @@ import { hover } from '@/app/hover';
 import { arriving, played } from '@/app/store';
 import { applyView } from '@/core/render/three/camera';
 import { flyToRoom } from './flights';
+import { finaleStep } from './finaleview';
 import { ease } from './frameEase';
 import { holdStep, remeasure } from './frameFit';
 import { refocus } from './moves';
@@ -54,6 +55,7 @@ export function viewStep(w: World, dt: number): void {
   buildAhead(w, dt);
   roundStep(w, dt);
   ease(w, dt);
+  finaleStep(w, dt);
   arrives(w);
   refocus(w);
   applyView(w.stage.camera, w.cam.view, aspect(w));

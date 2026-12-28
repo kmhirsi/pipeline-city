@@ -2,6 +2,7 @@
 
 import { parseSave } from '../worker/game/save';
 import type { CrashReport, SaveV1 } from '../worker/protocol';
+import { damagedSave, dropDamaged } from './savedGames';
 import { lastError, SAY } from './say';
 
 /** Give the player a JSON file with this text. */
@@ -19,14 +20,29 @@ function download(name: string, text: string): void {
   }, 1000);
 }
 
-/** Download the game as pipeline-city-<tick>.json. */
-export function downloadSave(save: SaveV1): void {
+/** Download a save file. False: the browser refused, and the player hears it. */
+function tryDownload(name: string, text: string): boolean {
   try {
-    download(`pipeline-city-${save.baseTick}.json`, JSON.stringify(save, null, 1));
+    download(name, text);
+    return true;
   } catch {
     lastError.value = `${
       SAY
     }The file could not be saved. Your save is unchanged. Try again, or check your download settings in your browser.`;
+    return false;
+  }
+}
+
+/** Download the game as pipeline-city-<tick>.json. */
+export function downloadSave(save: SaveV1): void {
+  tryDownload(`pipeline-city-${save.baseTick}.json`, JSON.stringify(save, null, 1));
+}
+
+/** Download the save that cannot be opened, as it was found. Once the player has it, the browser lets it go. */
+export function exportDamaged(): void {
+  const text = damagedSave.peek();
+  if (text !== null && tryDownload('pipeline-city-damaged.json', text)) {
+    dropDamaged();
   }
 }
 

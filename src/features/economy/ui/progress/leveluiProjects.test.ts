@@ -38,18 +38,20 @@ function project(o: Partial<Snapshot>, machines: MachineSummary[], owned?: boole
 describe('the projects between level 14 and the half rack', () => {
   it('starts with eight threads, then comes the second PC', () => {
     const goal = { need: '8 threads for PC 1', gain: 'CPU and OS 4, $20,000 of $57,000' };
-    expect(project({}, [pc(1, true)])).toStrictEqual(goal);
-    expect(project({ money: 60_000 }, [pc(1, true)])).toStrictEqual({
+    expect(project({}, [pc(1, true)])).toStrictEqual({ ...goal, at: 'cpu5s', price: 57_000, ready: false });
+    expect(project({ money: 60_000 }, [pc(1, true)])).toMatchObject({
       need: 'You can give PC 1 8 threads',
       gain: 'with a CPU and OS 4',
+      ready: true,
     });
     expect(`${goal.need}: ${goal.gain}`.length).toBeLessThanOrEqual(55); // (what a bar of 1600 px shows of it)
   });
 
   it('then the balancer between two PCs, then the threads of the slower one, then none: the rack leads', () => {
-    expect(project({}, [pc(1), pc(2, true)], false)).toStrictEqual({
+    expect(project({}, [pc(1), pc(2, true)], false)).toMatchObject({
       need: 'Share the clients between your PCs',
       gain: 'a load balancer, $6,000',
+      at: 'balancer',
     });
     expect(project({}, [pc(1), pc(2, true)], true)?.need).toBe('8 threads for PC 2');
     expect(project({}, [pc(1), pc(2)], true)).toBeNull();

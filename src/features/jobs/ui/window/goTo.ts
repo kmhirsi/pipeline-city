@@ -1,14 +1,14 @@
 // What the button of the Jobs window does: it opens the page of the shop or the panel where the player can change the thing.
-import { effect } from '@preact/signals';
-import { focusMachine, inView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
 import { closeLog, logTab } from '@/core/ui/panels/logState';
 import { openMachine, openShop, openShopAt } from '@/core/ui/state';
 import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/picker';
 import type { LadderStep, PickerKind } from '@/features/economy/ui/shop/pickerTypes';
+import { flyTo } from '@/features/board/render/board';
 import type { Snapshot } from '@/worker/protocol';
 import { openAlmanacFor } from '../almanacState';
 import type { Cause, Next } from './cause';
+import { withMachine } from './withMachine';
 
 /** The next part up that the player's level lets in (it can be too dear). */
 const openPart = (ladder: LadderStep[]): LadderStep | undefined =>
@@ -34,24 +34,6 @@ function shopAt(kind: PickerKind): void {
   }
 }
 
-/** Runs `then` once this machine is in view (null: now). The view changes with the snapshot that the sim sends back. */
-function withMachine(id: number | null, then: () => void): void {
-  if (id === null || inView.peek() === id) {
-    then();
-    return;
-  }
-  let stop: (() => void) | null = null;
-  stop = effect(() => {
-    if (inView.value === id) {
-      queueMicrotask(() => {
-        stop?.();
-        then();
-      });
-    }
-  });
-  focusMachine(id);
-}
-
 /** The almanac at the page of a kind of job. */
 export function openPage(kind: string): void {
   closeLog();
@@ -71,6 +53,8 @@ export function goTo({ goal, machine }: Pick<Cause, 'goal' | 'machine'>): void {
     closeLog();
     if (goal.to === 'network') {
       openMachine('network');
+    } else if (goal.to === 'room' && machine === null) {
+      flyTo(goal.at); // (another machine: the view goes there with the focus)
     }
   });
 }

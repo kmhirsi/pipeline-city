@@ -50,6 +50,7 @@ export default defineConfig(({ command }) => ({
           exclude: [...EXCLUDE, ...HEAVY_TESTS, BROWSER_TESTS],
           // A test that takes 2 s alone can pass the 5 s default when all workers are busy.
           testTimeout: 15_000,
+          hookTimeout: 30_000,
         },
       },
       {

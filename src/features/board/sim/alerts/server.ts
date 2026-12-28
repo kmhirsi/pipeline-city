@@ -32,13 +32,15 @@ const FAULTS: Partial<Record<BootFaultId, (board: Board) => Words>> = {
       fix: 'Push a power supply into a bay at the back.',
     }),
   'mains-out': (board) => {
-    const dev = installedSupplies(board)[0]?.dev.id ?? null;
+    const supply = installedSupplies(board)[0]?.dev,
+      dev = supply?.id ?? null;
     return {
       title: 'No power cord is in',
       text: 'The power supplies get nothing from the wall, so the server does not start.',
       fix: 'Plug a cord into each power supply.',
       part: dev,
       at: dev,
+      ...(supply === undefined ? {} : { cable: cordOf(supply.slot) }),
       unfinished: true,
     };
   },
@@ -107,6 +109,7 @@ export function cordAlerts(board: Board, cables: Cables): Alert[] {
         fix: 'Plug its cord in.',
         part: dev.id,
         at: dev.id,
+        cable: cordOf(dev.slot),
         unfinished: true,
       }),
     );

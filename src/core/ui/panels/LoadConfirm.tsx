@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { autosaveAt, autosaveOffer, startSim } from '@/app/store';
+import { autosaveAt, autosaveOffer, loadGame } from '@/app/store';
 import { fmtAgo } from '../logic';
 import { moveFocus, mouseMayMoveFocus } from '../menuNav';
 import { DisplayTitle, KeyHints, RowIcon, TraceLayer } from '../kit/Pipeline';
@@ -84,7 +84,7 @@ function ConfirmRows({ rows, save }: { rows: ReturnType<typeof useRows>; save: O
   const { at, setAt, hover } = rows;
   const replace = () => {
     loadOffer.value = null;
-    startSim(save);
+    loadGame(save);
   };
   return (
     <nav class="pl-spine" aria-label="Load this game">
@@ -148,7 +148,10 @@ export function LoadConfirm(): VNode | null {
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the screen takes the keys of the focused rows inside it
     <div class="pl-menu loadconfirm" ref={root} onKeyDown={onKey} role="alertdialog" aria-label="Load this game?">
       <div class="pl-stack">
-        <DisplayTitle lines={['Load this', 'game?']} meta="The file takes the place of your autosave." />
+        <DisplayTitle
+          lines={['Load this', 'game?']}
+          meta="The file takes the place of your autosave, which becomes the previous save."
+        />
         <div class="pl-facts">
           <p>
             <Icon name="save" size={15} />

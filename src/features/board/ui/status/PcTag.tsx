@@ -4,6 +4,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useMemo, useRef } from 'preact/hooks';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PortsTagButton } from '@/features/network/ui/PortsButton';
+import { MachineName } from '../MachineName';
 import type { PcStatus } from './pcStatus';
 import { PowerRing } from './PowerRing';
 import { tagPlace } from './statusPlace';
@@ -57,7 +58,9 @@ export function PcTag({ pc, anchor, open, onWarnings, note = null }: PcTagProps)
     <section ref={box} class="st-at st-tag k-plate" data-tone={turnOff.asks ? 'bad' : pc.tone} aria-label={pc.name}>
       <PowerRing pc={pc} turnOff={turnOff} />
       <div class="st-state" title={pc.title}>
-        <span class="st-lab">{pc.name}</span>
+        <span class="st-lab">
+          <MachineName id={pc.id} name={pc.name} />
+        </span>
         {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the element stays */}
         <span class="st-word" role="status">
           {turnOff.asks ? 'Turn off?' : pc.word}
