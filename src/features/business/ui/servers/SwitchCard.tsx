@@ -47,9 +47,15 @@ function Upgrade({ sw, part, s }: { sw: rackNet.SnapSwitch; part: Part; s: Snaps
   );
 }
 
-function waiting({ full, held, queueMB }: rackNet.SnapSwitch): { tone: string; text: string } {
+function waiting({ full, held, queueMB, above }: rackNet.SnapSwitch): { tone: string; text: string } {
   if (!full) {
-    return { tone: '', text: 'All the traffic of the servers goes through this cable to the router.' };
+    return {
+      tone: '',
+      text:
+        above === null
+          ? 'All the traffic of its machines goes through this cable to the router.'
+          : 'The router has no free jack, so this cable goes to another switch, and both share the cable of that one.',
+    };
   }
   return held > 0
     ? {
@@ -93,7 +99,7 @@ export function SwitchCard({ g, sw, s }: { g: model.GearView; sw: rackNet.SnapSw
       </section>
       <p class="lap-sub">
         {up} of {sw.ports.length} ports in use: the uplink, and two for each server. One is for its clients, one for its
-        controller.
+        controller. A PC with no jack at the router takes one.
       </p>
       <Sell g={g} s={s} extras={extras} />
     </>

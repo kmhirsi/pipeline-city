@@ -1,6 +1,6 @@
 # The places of the room: the design
 
-Status: a design of 2026-12-27. Step 1 (the table, the commands, the save) is built; the rest is not. The owner's rule: the room has places where a PC or a rack fits. The player puts there what he owns, from Parts. If that is a good idea is his decision, not ours.
+Status: a design of 2026-12-27. Steps 1 (the table, the commands, the save) and 6 (the network for many) are built. The owner's rule: the room has places where a PC or a rack fits. The player puts there what he owns, from Parts. If that is a good idea is his decision, not ours.
 
 Today the room has three fixed places: two for PCs (`DESK`, `PC2_SPOT`) and one for each rack (`RACK_SPOT`, `RACK_PLACE`). This design makes them rows of one table and adds the rest.
 
@@ -62,7 +62,7 @@ Free space with all places taken (measured in the plan):
 - **A PC needs no space behind it.** Its ports look to its side, so the player reaches them from the front. Each bay leaves 5 cm there for the plugs.
 - **The screen**: one monitor for all, as today. The focus says which machine it shows. A PC on a shelf puts its video cable in a jack on the shelf's post; from there one lead goes to the switch box, and it is scenery. So the rule "no video cable, no picture" stays, and no cable of 4 m hangs through the room. The switch box shows one lamp for "the desk", one for "the others".
 - **Heat**: all watts go into the air of the room, as now (`climate.ts`): one air, no zones. A place changes nothing in the rules. The Airflow overlay draws each machine's warm air where it stands.
-- **The router has 4 jacks.** Each PC takes one, and so does each switch. That is the first real limit of a room with many PCs. Rule: a PC in a room with a switch takes a port of the nearest switch when the router is full, and a switch with no jack hangs on the next switch. A shelf with PCs and no rack in the room: the shop sells a small 8-port switch that goes on the shelf's post. This is a change of `cabling.ts`.
+- **The router has 4 jacks.** Each PC takes one, and so does each switch. That is the first real limit of a room with many PCs. Rule: a PC in a room with a switch takes a port of the nearest switch when the router is full, and a switch with no jack hangs on the next switch. A shelf with PCs and no rack in the room: the shop sells a small 8-port switch that goes on the shelf's post. Built: `cabling.ts`, `switches.ts`, `site/smallSwitch.ts`. One jack is kept for the first switch. A shelf has one small switch at the most. It hangs itself on the shelf with the most PCs, goes when its shelf goes, and then waits for the next shelf.
 
 ## In the hand
 

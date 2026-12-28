@@ -1,6 +1,6 @@
 // The picker's upgrade ladder: one rung per tier of a kind, with what the player owns, can buy, or must wait for.
 
-import { SITE_OFFERS } from '@/features/site/sim/siteOffers';
+import { SITE_OFFERS, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { InventorySnap, PurchaseSnap, Snapshot } from '@/worker/game/types';
 import { fmtMoney } from '@/core/ui/logic';
 import { isNextLevelLock, lockOf, lockTooltip, moreOffer } from '../progress/levelui';
@@ -42,8 +42,11 @@ function installedOf(s: Snapshot, kind: PickerKind): Owned[] {
     return s.net.router ? [{ spec: s.net.router.id, devId: '' }] : [];
   }
   if (kind === 'room') {
-    // (an item of the room leaves the offers once it is there)
-    return SITE_OFFERS.filter((o) => !s.purchases.some((p) => p.id === o.id)).map((o) => ({ spec: o.id, devId: '' }));
+    // (an item of the room leaves the offers once it is there; a small switch leaves them while it is of no use)
+    return SITE_OFFERS.filter((o) => o !== SMALL_SWITCH_OFFER && !s.purchases.some((p) => p.id === o.id)).map((o) => ({
+      spec: o.id,
+      devId: '',
+    }));
   }
   if (kind === 'isp') {
     return s.net.isp ? [{ spec: s.net.isp.id, devId: '' }] : [];

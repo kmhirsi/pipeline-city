@@ -5,7 +5,7 @@ import * as boardSim from '../../board/sim';
 import { JobState } from '@/core/sim/memmap';
 import { readRateOf } from '../../storage/sim/driveSet';
 import { bandwidth, DISK_NET_MBPS, ispByTier, NET, routerByTier } from '.';
-import { cabling, jackFault } from './cabling';
+import { cablesNow, jackFault, uplinkOf } from './cabling';
 import type * as cablingTypes from './cabling';
 import { lineShare, lineTransfers } from './line';
 import { cableHop } from './traffic';
@@ -78,7 +78,7 @@ interface LinkParts {
   port: ReturnType<Game['portInfo']>;
   router: NonNullable<ReturnType<typeof routerByTier>> | null;
   isp: NonNullable<ReturnType<typeof ispByTier>> | null;
-  /** The far end of a server's cable. */
+  /** The far end of its cable. */
   jack?: cablingTypes.Jack | undefined;
 }
 
@@ -90,7 +90,7 @@ function makePartLink(opts: LinkParts & { state: LinkState; reason: string | nul
     isp: opts.isp,
     state: opts.state,
     reason: opts.reason,
-    uplinkMbps: opts.jack?.at === 'switch' ? opts.jack.sw.mbps : undefined,
+    uplinkMbps: uplinkOf(opts.jack),
     bwOn: opts.bwOn ?? false,
   });
 }
@@ -179,12 +179,13 @@ function linkSaturated(g: Game, up: Link): Link | null {
 
 /** The link of this machine now. `plan`: the cables of the room, for who asks for every machine (`netTick`). */
 export function computeLink(this: Game, plan?: cablingTypes.Cabling): Link {
-  // (a PC always finds a jack in the router: its link is its own)
-  const jack = this.kind === 'server' ? (plan ?? cabling(this.biz)).jacks.get(this.id) : undefined;
+  const jack = (plan ?? cablesNow(this.biz)).jacks.get(this.id);
   const port = this.portInfo();
+  // (a PC in the router shows the speed of its own card: the router's is a limit of its own)
+  const far = jack?.at === 'switch' || (jack?.at === 'router' && this.kind === 'server') ? jack.mbps : Infinity;
   const parts: LinkParts = {
     game: this,
-    port: jack && jack.at !== 'none' ? { ...port, mbps: Math.min(port.mbps, jack.mbps) } : port,
+    port: { ...port, mbps: Math.min(port.mbps, far) },
     jack,
     router: routerByTier(this.routerTier) ?? null,
     isp: ispByTier(this.ispTier) ?? null,

@@ -7,6 +7,9 @@ import type { Transfer } from '@/worker/game/internal';
 import { cabling } from './cabling';
 import type * as cablingTypes from './cabling';
 import { viaOf } from './dispatch';
+import { routerByTier } from './specs';
+import { wayTo } from './switches';
+import type * as switches from './switches';
 
 export type Way = 'down' | 'up';
 
@@ -47,26 +50,42 @@ export const cableHop = (machine: number, way: Way): string => `cable:${machine}
 
 const other = (way: Way): Way => (way === 'down' ? 'up' : 'down');
 
-/** The cables from the router to a machine (`down`) or back. */
-function legs(jack: cablingTypes.Jack | undefined, machine: number, way: Way): string[] {
-  const cable = cableHop(machine, way);
-  return jack?.at === 'switch' ? [uplinkHop(jack.sw.id, way), cable] : [cable];
+interface Leg {
+  machine: number;
+  way: Way;
+  past?: number;
 }
+
+/** The switches between the router and a machine, the one of its own cable last. */
+const switchesTo = (jack: cablingTypes.Jack | undefined): switches.NetSwitch[] =>
+  jack?.at === 'switch' ? wayTo(jack.sw) : [];
+
+/** The cables from the router to a machine (`down`) or back. `past`: without the uplinks of the first ones of its switches. */
+const legs = (jack: cablingTypes.Jack | undefined, { machine, way, past = 0 }: Leg): string[] => [
+  ...switchesTo(jack)
+    .slice(past)
+    .map((sw) => uplinkHop(sw.id, way)),
+  cableHop(machine, way),
+];
 
 /** Everything a transfer of `g` crosses between the client and the machine. */
 function route(g: Game, { way, via, jacks }: { way: Way; via: Game | null; jacks: Cabling['jacks'] }): string[] {
   const at = jacks.get(g.id);
-  const own = [...legs(at, g.id, way), `disk:${g.id}:${way}`];
+  const disk = `disk:${g.id}:${way}`;
   if (via === null || via === g) {
-    return [lineHop(way), ...own];
+    return [lineHop(way), ...legs(at, { machine: g.id, way }), disk];
   }
-  // in to the balancer, out of it again, and on to the machine: two servers on one switch do not use its uplink for the second part
-  const from = jacks.get(via.id);
-  const near = at?.at === 'switch' && from?.at === 'switch' && at.sw === from.sw;
-  const across = near
-    ? [cableHop(via.id, other(way)), cableHop(g.id, way), `disk:${g.id}:${way}`]
-    : [...legs(from, via.id, other(way)), ...own];
-  return [lineHop(way), ...legs(from, via.id, way), ...across];
+  // in to the balancer, out of it again, and on to the machine: the second part turns at the last switch that both have on their way
+  const from = jacks.get(via.id),
+    [a, b] = [switchesTo(from), switchesTo(at)],
+    past = a.filter((sw, k) => sw === b[k]).length;
+  return [
+    lineHop(way),
+    ...legs(from, { machine: via.id, way }),
+    ...legs(from, { machine: via.id, way: other(way), past }),
+    ...legs(at, { machine: g.id, way, past }),
+    disk,
+  ];
 }
 
 type Cabling = cablingTypes.Cabling;
@@ -148,12 +167,14 @@ function shareOut(flows: Flow[], hops: ReadonlyMap<string, Hop>): void {
 
 /** The room has cables between the router and the machines that several of them share: a switch that serves, or a group behind the load balancer. */
 export function hasFabric(first: Game): boolean {
-  const { machines, room, site } = first.biz;
+  const { machines, room, site } = first.biz,
+    pcs = machines.filter((g) => g.kind === 'pc').length;
+  // (a PC or a server hangs on a switch: a few PCs all have a jack of the router)
+  const hangs = pcs < machines.length || pcs >= (routerByTier(room.routerTier)?.ports ?? 0),
+    inRacks = site.racks.list.some((r) => r.gear.some((g) => g.kind === 'switch'));
   return (
     machines.length > 1 &&
-    (Object.keys(room.balancer.groups).length > 0 ||
-      (machines.some((g) => g.kind === 'server') &&
-        site.racks.list.some((r) => r.gear.some((g) => g.kind === 'switch'))))
+    (Object.keys(room.balancer.groups).length > 0 || (hangs && (inRacks || site.small.at.size > 0)))
   );
 }
 

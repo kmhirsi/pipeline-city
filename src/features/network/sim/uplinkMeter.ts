@@ -1,7 +1,8 @@
 // How full the uplink of each switch was lately, and whether clients wait for it. Meters of this session: not saved, and nothing in the game follows them.
 
 import type { Game } from '@/worker/game/game';
-import { rackName } from '@/worker/game/site/racks';
+import { smallId } from '@/worker/game/site/smallSwitch';
+import { switchText } from './switches';
 import { uplinkHop } from './traffic';
 import type * as trafficTypes from './traffic';
 
@@ -32,21 +33,22 @@ export class UplinkMeters {
   }
 
   tick(first: Game, traffic: trafficTypes.Traffic | null): void {
-    const { racks } = first.biz.site;
-    for (const { id, gear } of racks.list) {
-      for (const sw of gear.filter((g) => g.kind === 'switch')) {
-        const [down, up] = [traffic?.hops.get(uplinkHop(sw.id, 'down')), traffic?.hops.get(uplinkHop(sw.id, 'up'))];
-        const m = this.meters.get(sw.id) ?? fresh();
-        const held = (down?.held ?? 0) + (up?.held ?? 0) > 0;
-        m.down = follow(m.down, partOf(down));
-        m.up = follow(m.up, partOf(up));
-        m.tight = follow(m.tight, held ? 1 : 0);
-        if (!m.full && m.tight > FULL_FROM) {
-          first.note('net', `the uplink of the switch in the ${rackName(id)} is full: clients wait for it`);
-        }
-        m.full = m.tight > (m.full ? FULL_TO : FULL_FROM);
-        this.meters.set(sw.id, m);
+    const { racks, small } = first.biz.site;
+    const inRacks = racks.list.flatMap(({ id: rack, gear }) =>
+      gear.filter((g) => g.kind === 'switch').map(({ id }) => ({ id, rack, shelf: null })),
+    );
+    for (const sw of [...inRacks, ...[...small.at].map((shelf) => ({ id: smallId(shelf), rack: null, shelf }))]) {
+      const [down, up] = [traffic?.hops.get(uplinkHop(sw.id, 'down')), traffic?.hops.get(uplinkHop(sw.id, 'up'))];
+      const m = this.meters.get(sw.id) ?? fresh();
+      const held = (down?.held ?? 0) + (up?.held ?? 0) > 0;
+      m.down = follow(m.down, partOf(down));
+      m.up = follow(m.up, partOf(up));
+      m.tight = follow(m.tight, held ? 1 : 0);
+      if (!m.full && m.tight > FULL_FROM) {
+        first.note('net', `the uplink of the ${switchText(sw)} is full: clients wait for it`);
       }
+      m.full = m.tight > (m.full ? FULL_TO : FULL_FROM);
+      this.meters.set(sw.id, m);
     }
   }
 }

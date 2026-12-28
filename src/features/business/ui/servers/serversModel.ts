@@ -166,7 +166,7 @@ export function serversFact(s: Snapshot, machines: readonly MachineSummary[]): F
   if (full) {
     return {
       tone: 'warn',
-      text: `The uplink of the switch in the ${rackName(full.rack)} is full: clients wait for it.`,
+      text: `The uplink of the ${full.name} is full: clients wait for it.`,
     };
   }
   const watts = servers.reduce((n, m) => n + m.wallW, 0),

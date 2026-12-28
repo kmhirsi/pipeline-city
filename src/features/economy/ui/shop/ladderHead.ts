@@ -3,7 +3,7 @@
 import { BOARD_TIERS, CASE_TIERS, formOf, getSpec } from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec } from '@/features/network/sim/specs';
-import { getSiteOffer } from '@/features/site/sim/siteOffers';
+import { getSiteOffer, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { PurchaseSnap } from '@/worker/game/types';
 import type { PickerKind, RungHead } from './pickerTypes';
 
@@ -35,6 +35,11 @@ export function headOf(kind: PickerKind, id: string, p: PurchaseSnap | undefined
     return { specId: id, name: p?.name ?? id, tier: 0, goesTo: kind === 'pc' ? 'desk' : 'rack' };
   }
   return kind === 'room'
-    ? { specId: id, name: getSiteOffer(id)?.name ?? id, tier: 0, goesTo: 'wall' }
+    ? {
+        specId: id,
+        name: getSiteOffer(id)?.name ?? id,
+        tier: 0,
+        goesTo: id === SMALL_SWITCH_OFFER.id ? 'shelf' : 'wall',
+      }
     : { specId: id, name: nameOf(kind, id), tier: tierOf(kind, id) };
 }

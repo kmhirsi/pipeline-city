@@ -5,6 +5,7 @@ import { Climate } from '../../../features/site/sim/climate';
 import { SitePower } from '../../../features/site/sim/power';
 import type { PlaceId } from './places';
 import { Racks } from './racks';
+import { SmallSwitches } from './smallSwitch';
 
 interface SiteOpts {
   /** How deep the chassis of a server is, mm. */
@@ -19,6 +20,7 @@ export class Site {
   readonly racks: Racks;
   readonly power: SitePower;
   readonly climate = new Climate();
+  readonly small = new SmallSwitches();
 
   constructor({ depthOf, pcAt, wallCut }: SiteOpts) {
     this.racks = new Racks(depthOf);
