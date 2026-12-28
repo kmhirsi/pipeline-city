@@ -18,6 +18,7 @@ import { PaceMap } from '../../features/cpu/sim/pace/map';
 import { must } from '../../core/sim/must';
 import type { Prng } from '../../core/sim/prng';
 import { tickBusiness } from './businessTick';
+import { Facts } from './facts';
 import type { Game } from './game';
 import * as gameInternal from './internal';
 import { Room } from './room';
@@ -51,6 +52,8 @@ export class Business {
   pacing = true;
   /** What the pipelines have shown of the pace of each kind of job. Not saved: after a load every machine is off. */
   readonly paces = new PaceMap();
+  /** What is worked out once while a message to the page is made. */
+  readonly facts = new Facts();
   /** The machine that runs its part of a tick now (a crash report names it), or null between ticks. */
   running: Game | null = null;
 

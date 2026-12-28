@@ -24,7 +24,8 @@ interface EnqueueOpts {
 
 /** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. */
 export function serviceTurnaround(this: Game): number {
-  return repCause.friendTicks(this, this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
+  const ticks = (): number => (this.progress.poweredOn ? seenWait(this) : this.avgTurnaround);
+  return repCause.friendTicks(this, this.biz.facts.once('wait', ticks));
 }
 
 /** A key arrives from a client: it goes in the tray, or the client gives up if the tray is full. */
@@ -111,7 +112,7 @@ export function arrivalMix(this: Game): [levelsSim.JobClassDef, number][] {
 
 /** Key arrivals per tick now: the base rate times the reputation, more for the types with a machine of their own, and the market's factor (1 in a neutral market). */
 export function demand(this: Game): number {
-  return arrivalRate(this, this.reputation()) * this.trade.demand;
+  return this.biz.facts.during(() => arrivalRate(this, this.reputation()) * this.trade.demand);
 }
 
 /** What the machine can offer a job right now. `cores` counts logical cores (docs/MULTICORE.md: a job's need is its thread count). */
@@ -121,29 +122,31 @@ export function caps(this: Game): levelsSim.Caps {
 
 /** Caps with the network need decided by the caller (`netOk`): admission asks about the link as it is right now. */
 export function capsWith(this: Game, netOk: boolean): levelsSim.Caps {
-  /** The best working part of a kind, by its tier, or `none` without one. */
-  const best = (kind: 'storage' | 'tpm' | 'gpu', none: number): number =>
-    Math.max(
-      none,
-      ...findDevices(this.board, kind)
-        .filter((d) => d.burnt !== true)
-        .map((d) => deviceSpec(d).tier),
-    );
-  const tpmTier = best('tpm', 0);
-  return {
-    ...levelsSim.NO_CAPS,
-    net: netOk,
-    netTier: netOk ? this.ispTier : 0,
-    tpm: tpmTier > 0,
-    tpmTier,
-    gpuTier: best('gpu', 0),
-    ecc: this.eccInstalled(),
-    cores: this.cpuLogicalCores(),
-    osTier: this.os?.spec.tier ?? 0,
-    ramBytes: this.installedRamBytes(),
-    ...this.fsCaps(),
-    storageTier: best('storage', -1),
-  };
+  return this.biz.facts.once(`caps ${this.id} ${netOk}`, () => {
+    /** The best working part of a kind, by its tier, or `none` without one. */
+    const best = (kind: 'storage' | 'tpm' | 'gpu', none: number): number =>
+      Math.max(
+        none,
+        ...findDevices(this.board, kind)
+          .filter((d) => d.burnt !== true)
+          .map((d) => deviceSpec(d).tier),
+      );
+    const tpmTier = best('tpm', 0);
+    return {
+      ...levelsSim.NO_CAPS,
+      net: netOk,
+      netTier: netOk ? this.ispTier : 0,
+      tpm: tpmTier > 0,
+      tpmTier,
+      gpuTier: best('gpu', 0),
+      ecc: this.eccInstalled(),
+      cores: this.cpuLogicalCores(),
+      osTier: this.os?.spec.tier ?? 0,
+      ramBytes: this.installedRamBytes(),
+      ...this.fsCaps(),
+      storageTier: best('storage', -1),
+    };
+  });
 }
 
 export function runnable(this: Game, k: Key, have = this.caps()): boolean {

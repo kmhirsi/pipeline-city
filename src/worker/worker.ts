@@ -1,15 +1,21 @@
 /// <reference lib="webworker" />
-import { advance, handleMessage, newHost, recordCrash, takeCrash, viewMessage } from './host';
+import { advance, handleMessage, newHost, recordCrash, takeCrash } from './host';
 import type { FromSim, ToSim } from './protocol';
+import { ViewSender } from './viewSender';
 
-const post = (m: FromSim) => {
-  postMessage(m);
-};
 const host = newHost();
+const sender = new ViewSender();
+/** Posts a message; a full view goes as what is new in it, and the copy of the memory in it is handed over and not copied again. */
+const post = (full: FromSim) => {
+  const m = full.type === 'snapshot' ? sender.pack(full) : full;
+  postMessage(m, m.type === 'view' && m.parts.ram ? [m.parts.ram.image.buffer] : []);
+};
 /** The time between two calls, and how much of it the ticks may take: the rest is for the snapshot and the player's messages. */
 const PERIOD_MS = 100;
 const TICKS_MS = 80;
 let last = performance.now();
+/** When the last view after a time of play was made. */
+let seen = last;
 
 onmessage = (e: MessageEvent<ToSim>) => {
   if (e.data.type === 'init') {
@@ -28,7 +34,8 @@ setInterval(() => {
     const n = advance(host, now - last, { late: () => performance.now() - now > TICKS_MS });
     last = now;
     if (n > 0 && host.business) {
-      post(viewMessage(host.business));
+      post(sender.next(host.business, now - seen));
+      seen = now;
     }
   } catch (error) {
     last = now;

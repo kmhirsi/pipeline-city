@@ -2,6 +2,7 @@
 // Plain helpers for snapshot.ts, not `Game` methods.
 
 import * as boardSim from '../../features/board/sim';
+import type { BusinessSnap } from '../../features/business/sim/snapTypes';
 import { Counter } from '../../features/cpu/sim/engines';
 import { catalog } from '../../features/economy/sim/economy';
 import * as waiting from '../../features/economy/sim/waiting';
@@ -33,7 +34,11 @@ type RecordPart = Pick<
   | 'demandRate'
 >;
 
-export function recordPart(game: Game, reputation: Snapshot['reputation']): RecordPart {
+export function recordPart(
+  game: Game,
+  reputation: Snapshot['reputation'],
+  business: BusinessSnap | null = null,
+): RecordPart {
   const orders = game.ordersSnap();
   return {
     completed: game.completed,
@@ -49,7 +54,7 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
     jobLog: game.jobLog.map((e) => ({ ...e })),
     contracts: game.contractsSnap(),
     ...(orders ? { orders } : {}),
-    business: game.businessSnap(),
+    business,
     bitFlips: game.bitFlips,
     dropped: game.dropped,
     lastCompleted: game.lastCompleted && { ...game.lastCompleted },

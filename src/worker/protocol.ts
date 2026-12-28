@@ -139,10 +139,24 @@ type Command =
 /** A message to the sim. `machine` is the id of the machine it is for: the first one without it. The messages about the whole business do not read it. */
 export type ToSim = Command & { machine?: number | undefined };
 
+/** What the worker posts in place of the full `snapshot` message: what is not the same as in the last one (`viewSender.ts`, `app/viewReader.ts`). */
+export interface ViewMessage {
+  type: 'view';
+  machine: number;
+  parts: Partial<Snapshot>;
+  /** The parts that the snapshot has no more. */
+  gone: string[];
+  /** The short accounts that changed. */
+  machines: MachineSummary[];
+  /** The ids of all machines in their order, or null while the list is the same. */
+  order: number[] | null;
+}
+
 export type FromSim =
   | { type: 'ready' }
   /** `snapshot` is of the machine in view (`machine`, see `focus`); `machines` is the short account of every machine of the business, that one too. */
   | { type: 'snapshot'; snapshot: Snapshot; machine: number; machines: MachineSummary[] }
+  | ViewMessage
   /** The answer to `readMachine`: that machine as it stands now. */
   | { type: 'machine'; machine: number; snapshot: Snapshot }
   | { type: 'saved'; save: SaveV1 }

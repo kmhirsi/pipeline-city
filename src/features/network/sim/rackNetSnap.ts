@@ -46,7 +46,7 @@ function switchSnap(g: Game, plan: cablingTypes.Cabling, sw: cablingTypes.RackSw
     gear = site.racks.where(sw.id)?.gear,
     offer = (part: keyof typeof UPLINK_PARTS) => ({
       price: g.cost(UPLINK_PARTS[part].price),
-      block: gear ? g.uplinkBlock(gear, part) : null,
+      block: gear ? g.uplinkBlock({ gear, part }, plan.router) : null,
     });
   return {
     ...sw,
