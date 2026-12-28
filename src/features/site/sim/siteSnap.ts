@@ -45,7 +45,7 @@ export function roomSnap(biz: Business): { power: snap.SnapPower; climate: snap.
   return {
     power: {
       cut: biz.room.powerCut,
-      ...(here.length > 0 || power.meanW >= goal.IN_SIGHT_W || power.fullAt !== null ? { full: fullSnap(biz) } : {}),
+      ...(goal.isInSight(power.meanW, here.length) || power.fullAt !== null ? { full: fullSnap(biz) } : {}),
       circuits: CIRCUITS.map((c) => circuitSnap(biz, c)),
       batteries: here.flatMap((rack) => batterySnap(biz, rack)),
       strips: Object.fromEntries(here.map((r) => [r, { a: stripSnap(biz, r, 0), b: stripSnap(biz, r, 1) }])),

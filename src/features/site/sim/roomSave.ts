@@ -8,7 +8,7 @@ import { FIRST_MODEL, isAirModel } from './airUnits';
 import { newBattery } from './battery';
 import { CIRCUITS, isCircuit, isOutlet } from './circuits';
 import { TARGET_MAX_C, TARGET_MIN_C } from './climate';
-import { IN_SIGHT_W } from './full';
+import { isInSight } from './full';
 import type { AirCon, Battery, CircuitId, Outlet } from './types';
 
 interface SavedPower {
@@ -46,10 +46,11 @@ type Raw = Readonly<Record<string, unknown>>;
 function savedPower({ power, racks }: Site): Pick<SavedRoom, 'power'> {
   const off = CIRCUITS.map((c) => c.id).filter((id) => !power.breakers[id].closed);
   const batteries = [...power.batteries].filter(([id]) => racks.where(id));
+  const mean = Math.round(power.meanW);
   const out: SavedPower = {
     ...(power.wallCircuit ? { wall: true } : {}),
     ...(power.fullAt === null ? {} : { full: power.fullAt }),
-    ...(power.fullAt === null && power.meanW >= IN_SIGHT_W ? { mean: Math.round(power.meanW) } : {}),
+    ...(power.fullAt === null && mean > 0 && isInSight(mean, racks.stands.size) ? { mean } : {}),
     ...(off.length > 0 ? { off } : {}),
     ...(power.waiting.size > 0 ? { waiting: [...power.waiting] } : {}),
     ...(power.feeds.size > 0 ? { feeds: Object.fromEntries([...power.feeds].map(([id, f]) => [id, { ...f }])) } : {}),

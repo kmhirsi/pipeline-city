@@ -10,8 +10,10 @@ import type { SitePower } from './power';
  * circuits, so one of them is full first, and the peaks need their part.
  */
 export const FULL_W = 3000;
-/** From this mean on the goal is in sight: the page shows it also without a rack, and the save keeps the mean. */
-export const IN_SIGHT_W = FULL_W / 2;
+/** From this mean on the goal is in sight without a rack too. */
+const IN_SIGHT_W = FULL_W / 2;
+/** Is the goal in sight? The page shows the way to it from then on, and the save keeps the mean: a load must not take the player back to zero. */
+export const isInSight = (meanW: number, racks: number): boolean => racks > 0 || meanW >= IN_SIGHT_W;
 /** The last minutes of the accounts that must each have brought a profit. */
 export const STEADY_MINUTES = 5;
 
