@@ -102,13 +102,14 @@ export function Toasts(): JSX.Element | null {
     <div class="toasts" aria-live="polite">
       {list.map((t) => (
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an output element brings no box of its own: the card keeps its element
-        <div class="card toast" key={t.id} role="status" data-cue={t.good ? undefined : 'ui_warn'}>
+        <div class="card toast" key={t.id} role="status">
           <Icon name={t.good ? 'check' : 'warn'} size={13} />
           <span>{t.text}</span>
           <Go toast={t} />
           <button
             type="button"
             class="icon"
+            data-cue="ui_click"
             onClick={() => {
               dismissToast(t.id);
             }}

@@ -124,7 +124,7 @@ function SpoolSlider({ d, slotBytes, room, act }: DriveProps) {
       <span>spool slots</span>
       <input
         type="range"
-        data-cue="ui_slider_tick"
+        data-cue="silent"
         min={0}
         max={top}
         step={1}
@@ -153,7 +153,7 @@ function ReserveSlider({ d, act }: { d: osui.AllocDrive; act: OsActions }) {
       <span>dataset reserve</span>
       <input
         type="range"
-        data-cue="ui_slider_tick"
+        data-cue="silent"
         min={0}
         max={reserveTop}
         step={1}

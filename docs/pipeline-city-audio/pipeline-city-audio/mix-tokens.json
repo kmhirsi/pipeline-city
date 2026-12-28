@@ -70,10 +70,10 @@
   "_doc": "speed === 0: the AudioContext keeps running; nothing is suspended.",
   "fadeMs": 1000,
   "musicHold": {
-   "_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -5 dB. Details: audio/music/music-spec.json -> pause.",
+   "_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -9 dB. Details: audio/music/music-spec.json -> pause.",
    "tempoScale": 1.0,
    "lowpassHz": 850,
-   "pluckDb": -5.0
+   "pluckDb": -9.0
   },
   "ambienceGainDb": {
    "amb_room_city_loop": 0.0,
@@ -208,10 +208,7 @@
  },
  "fileTargets": {
   "_doc": "max momentary loudness (BS.1770, 400 ms) per file, LUFS; peaks <= -1.2 dBTP",
-  "ui.micro": -38.0,
-  "ui.tick": -42.0,
   "ui.action": -32.0,
-  "ui.transition": -30.0,
   "ui.important": -28.0,
   "sfx.soft": -31.0,
   "sfx.minor": -26.0,
@@ -273,8 +270,8 @@
   },
   {
    "kind": "power",
-   "match": "is warm|battery supply",
-   "cue": "ui_notify"
+   "match": "is warm|battery supply|last goal",
+   "cue": null
   },
   {
    "kind": "power",
@@ -358,7 +355,7 @@
   },
   {
    "kind": "purchase",
-   "match": "^sold",
+   "match": "^sold|took the old",
    "cue": "sell"
   },
   {
@@ -394,12 +391,12 @@
   {
    "kind": "net",
    "match": "",
-   "cue": "ui_notify"
+   "cue": null
   },
   {
    "kind": "sandbox",
    "match": "",
-   "cue": "ui_notify"
+   "cue": null
   }
  ],
  "music": {
@@ -419,13 +416,13 @@
   },
   "preload": "current key + next key (+7 semitones) decoded; ~34 MB decoded per key",
   "layerGainDb": {
-   "bed": 0.0,
-   "pluck": -2.0,
-   "bass": -5.0,
+   "bed": 2.0,
+   "pluck": 0.0,
+   "bass": -3.0,
    "shimmer": -7.0,
    "stress": -6.0,
-   "pausebed": 1.0,
-   "menu": 2.5
+   "pausebed": -0.5,
+   "menu": 5.0
   },
   "cueGainDb": {
    "pluck": 2.0,
@@ -2174,105 +2171,6 @@
    "collapseMs": 0
   },
   {
-   "id": "pause",
-   "bus": "sfx",
-   "duckClass": null,
-   "priority": 3,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/sfx/pause.ogg"
-   ],
-   "fileLevel": "sfx.standard",
-   "trigger": "speed signal becomes 0 (Space / HUD 'Pause' / Paused menu open / popupPause / crash)",
-   "minIntervalMs": 150,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "resume",
-   "bus": "sfx",
-   "duckClass": null,
-   "priority": 3,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/sfx/resume.ogg"
-   ],
-   "fileLevel": "sfx.standard",
-   "trigger": "speed signal leaves 0 (resume at lastRunSpeed or a chosen speed)",
-   "minIntervalMs": 150,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "speed_up",
-   "bus": "sfx",
-   "duckClass": null,
-   "priority": 1,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/sfx/speed_up.ogg"
-   ],
-   "fileLevel": "sfx.minor",
-   "trigger": "speed signal rises between two non-zero speeds (also Build run speeds 1/4/16/64)",
-   "minIntervalMs": 60,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "speed_down",
-   "bus": "sfx",
-   "duckClass": null,
-   "priority": 1,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/sfx/speed_down.ogg"
-   ],
-   "fileLevel": "sfx.minor",
-   "trigger": "speed signal falls between two non-zero speeds",
-   "minIntervalMs": 60,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "ui_hover",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 0,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_hover_1.ogg",
-    "audio/ui/ui_hover_2.ogg",
-    "audio/ui/ui_hover_3.ogg"
-   ],
-   "fileLevel": "ui.micro",
-   "trigger": "pointer enters a row, tag, tab, value or HUD item ((hover: hover) devices only)",
-   "minIntervalMs": 40,
-   "maxVoices": 2,
-   "collapseMs": 0
-  },
-  {
-   "id": "ui_focus_move",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 0,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_focus_move_1.ogg",
-    "audio/ui/ui_focus_move_2.ogg"
-   ],
-   "fileLevel": "ui.micro",
-   "trigger": "keyboard focus moves (chip slides 120 ms): arrows on spines, rails, tabs; Home/End",
-   "minIntervalMs": 30,
-   "maxVoices": 2,
-   "collapseMs": 0
-  },
-  {
    "id": "ui_click",
    "bus": "ui",
    "duckClass": null,
@@ -2370,23 +2268,6 @@
    "collapseMs": 0
   },
   {
-   "id": "ui_slider_tick",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 0,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_slider_tick_1.ogg",
-    "audio/ui/ui_slider_tick_2.ogg"
-   ],
-   "fileLevel": "ui.micro",
-   "trigger": "slider moves one 5 % step (Render scale, Brightness, UI size); rate-limited",
-   "minIntervalMs": 35,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
    "id": "ui_confirm",
    "bus": "ui",
    "duckClass": null,
@@ -2431,54 +2312,6 @@
    "fileLevel": "ui.important",
    "trigger": "toast '[ !! ]', HUD notice in --c-warn",
    "minIntervalMs": 250,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "ui_notify",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 1,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_notify.ogg"
-   ],
-   "fileLevel": "ui.action",
-   "trigger": "toast '[ ok ]' ('Saved.' etc.)",
-   "minIntervalMs": 250,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "ui_transition_in",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 1,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_transition_in.ogg"
-   ],
-   "fileLevel": "ui.transition",
-   "trigger": "Main menu -> sub-screen and Paused -> Settings/Controls (chip flash 80 ms, trace runs, 360 ms); studio enter (Build, Gallery)",
-   "minIntervalMs": 200,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "ui_transition_out",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 1,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_transition_out.ogg"
-   ],
-   "fileLevel": "ui.transition",
-   "trigger": "sub-screen -> back (trace retracts, ~360 ms)",
-   "minIntervalMs": 200,
    "maxVoices": 1,
    "collapseMs": 0
   },
@@ -2529,24 +2362,6 @@
    "fileLevel": "ui.action",
    "trigger": "drag a part from the shelf or the board starts (Controls: 'Drag a part')",
    "minIntervalMs": 80,
-   "maxVoices": 1,
-   "collapseMs": 0
-  },
-  {
-   "id": "ui_type_tick",
-   "bus": "ui",
-   "duckClass": null,
-   "priority": 0,
-   "pitched": false,
-   "transpose": "fixed",
-   "files": [
-    "audio/ui/ui_type_tick_1.ogg",
-    "audio/ui/ui_type_tick_2.ogg",
-    "audio/ui/ui_type_tick_3.ogg"
-   ],
-   "fileLevel": "ui.tick",
-   "trigger": "tutorial step meta types in (20 ms per char): play on every 3rd character, max 1 per 50 ms",
-   "minIntervalMs": 50,
    "maxVoices": 1,
    "collapseMs": 0
   },

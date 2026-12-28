@@ -33,8 +33,8 @@ The game serves `public/audio/` at `audio/` (the `basePath` in the tokens). Load
 | `director.ts`     | Snapshot to key change and cues. Driven through a `CueSink`, so tests use a fake                                                                                                                                                        |
 | `cueBoard.ts`     | `?debug` board: one button per cue, and the stress readout (each term)                                                                                                                                                                  |
 | `stress.ts`       | Stress amount (pure): worst throttle, VRM temperature and load ratio, power ratio; the largest term. Feeds the music stress layer and the cue board                                                                                     |
-| `uiCues.ts`       | UI sound mapping (pure): `data-cue` value and event to cue id; the click's transition step                                                                                                                                              |
-| `uiListener.ts`   | The one document-level UI listener (hover, keyboard focus, click, checkbox change, arrows, Esc). Installed by `initAudio`                                                                                                               |
+| `uiCues.ts`       | UI sound mapping (pure): `data-cue` value and event to cue id                                                                                                                                                                           |
+| `uiListener.ts`   | The one document-level UI listener (click, checkbox change, arrows, Esc). Installed by `initAudio`                                                                                                                                      |
 | `volume.ts`       | The player's mix rules (pure): slider gain, snap, `busGains` (bus dB times slider gain), per-device read and write                                                                                                                      |
 | `mix.ts`          | The live mix: signal `audioMix`, `setSlider`, `setMuted` (wraps `volume.ts` with localStorage)                                                                                                                                          |
 | `ambience.ts`     | Ambience controller (pure): room loop on/off, hum on while powered, hum level and rate from fan speed, pause dip. Driven by the director through an `AmbienceSink` (`startLoop`, `stopLoop`, `setLoop`, `dipLoop`), so tests use a fake |
@@ -52,7 +52,7 @@ The game serves `public/audio/` at `audio/` (the `basePath` in the tokens). Load
 - Stored per device in localStorage (`MIX.sliders.storageKey`), wrapped in try/catch. Not in the save.
 - Each slider plays `ui_value_change` on its arrow keys and on release (its click), at the new level.
 
-Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue whose file is not decoded is skipped, and its file loads for next time. Boot order: the loops, the UI, the first file of every other cue, then the further takes.
+Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue whose file is not decoded is skipped, and its file loads for next time. Boot order: the menu music, the loops, the UI, the first file of every other cue, then the further takes. One file loads at a time. What the music needs now goes before the files that wait (`load(file, 'soon')`): the stems of the game's key, and a start that waits for its file. The next key loads in turn.
 
 ### Log note cues (ticket #53)
 
@@ -60,7 +60,7 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 - `director.ts`: when `pendingSwaps` shrinks in a snapshot, the first `install` cue of that snapshot plays `swap_done` instead. The other `install` cues of that snapshot play nothing.
 - `install` and `uninstall` are the hand that takes the part: soft, at the start. The seat, the screws and the plugs come later, as contacts (see "Contacts"). A cable note and `key N plugged in` play nothing: their contacts do. An OS and a formatted drive touch nothing, so they keep a tone (`os_install`, `os_remove`).
 - Notes of one snapshot play in log order, 40 ms apart. The tracker resets on load, new game, leaving a game and a tick that moves back (ADR-0002).
-- Every `note(kind, text)` call site in `src/features` and `src/worker` maps to a cue through these rules. Call sites with another signature are not audio: `npu/sim/port.ts` (`note(core, step, ...)`), `tpm/sim/tpm.ts` (`note(ticks, cmd)`), `cpu/sim/engines/root.ts` (`note({ kind, a, b, c })`), and the UI helpers `board/ui/builddrag.ts` and `board/render/three/buildmode3d.ts`. The note `download #NN failed` (`network/sim/network.ts`) has the generic `ui_notify` cue.
+- Every `note(kind, text)` call site in `src/features` and `src/worker` maps to a cue through these rules. Call sites with another signature are not audio: `npu/sim/port.ts` (`note(core, step, ...)`), `tpm/sim/tpm.ts` (`note(ticks, cmd)`), `cpu/sim/engines/root.ts` (`note({ kind, a, b, c })`), and the UI helpers `board/ui/builddrag.ts` and `board/render/three/buildmode3d.ts`. The note `download #NN failed` (`network/sim/network.ts`) plays nothing. A null cue in the rules is a choice: the notes of the network, the sandbox, a warm wire, a battery supply and the last goal are silent, because the screen shows them.
 
 ### Contacts: the sounds of building
 
@@ -78,8 +78,8 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 - A rule is skipped when a note of its family played a cue in the same snapshot: error and PSU trip skip on a `fault` note, key out on a `key` note.
 - A breaker that opens plays `breaker_trip`, one that closes `breaker_set` (`breakerCues` in `stateRules.ts`), also when the player does it. A battery supply that runs on its cells beeps (`batteryBeep.ts`): four times at first, then each minute, and more often when it is nearly empty (`MIX.batteryBeep`), by the real clock.
 - No state rule plays on the first snapshot, after a reset, or on the snapshot where a loaded save's tick goes back.
-- `onUi(UiInput)` plays the clock cues: `pause` on stop, `resume` on start, `speed_up` / `speed_down` between non-zero speeds, `ui_error` on a sim crash (the stop plays `pause` too).
-- Holds: `levelUp`, `tutorial` (popup) and `menu`. A stop under a hold plays no `pause`; lifting the hold plays no `resume`. Opening the menu plays `ui_panel_open`. `index.ts` derives the hold from the signals.
+- `onUi(UiInput)` plays `ui_error` on a sim crash. Pause, resume and a speed change have no cue: the music and the hum follow the clock.
+- Holds: `levelUp`, `tutorial` (popup) and `menu`. Opening the menu plays `ui_panel_open`. `index.ts` derives the hold from the signals.
 - The clock never suspends the AudioContext. Cues play while the clock is stopped. Only a hidden tab suspends it (ticket #59).
 
 ### Hidden tab (ticket #59)
@@ -112,40 +112,39 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 
 ### UI sounds (ticket #56)
 
-- A DOM attribute names the cue. `data-cue="<cue id>"` plays that cue on click (a native button or link by its own click; Enter and Space on a non-native element, such as a `role="radio"` div, by the key listener). It also turns on hover and focus sounds for the element.
+- A DOM attribute names the cue. `data-cue="<cue id>"` plays that cue on click (a native button or link by its own click; Enter and Space on a non-native element, such as a `role="radio"` div, by the key listener).
 - `data-cue="ui_toggle"` (a checkbox) plays `ui_toggle_on` or `ui_toggle_off` on its change event.
-- `data-cue="ui_tab_switch"` on a tab plays on click. Arrow keys between tabs play the focus cue.
+- `data-cue="ui_tab_switch"` on a tab plays on click.
 - `data-cue="ui_value_change"` on a range input plays on click and on the Left and Right arrow keys. Value branches (New game choices) use it too.
-- `data-cue="silent"` plays no click sound; hover and focus still play. Use it where the clock or the menu already plays the cue (speed, pause, menu button).
+- `data-cue="silent"` plays no click sound. Use it on the clock buttons, on a slider, and where the menu already plays the cue.
 - A label that wraps a hidden file input carries `data-cue="ui_click"`; the input gets `data-cue="silent"`. The click the label forwards to the input then plays nothing, so one activation plays one click.
-- `data-cue-next="<cue id>"` plays a second cue 70 ms after the click (the sub-screen transition). Put it on a click that opens a dialog (`ui_click` then `ui_transition_in`). A chip that opens and closes a panel plays no transition.
-- Hover: `ui_hover` on `pointerover` from outside the element, on `(hover: hover)` devices only. Focus: `ui_focus_move` on `focusin` after a key press. Esc: `ui_back` while a `[role=dialog]`, `[role=alertdialog]` or `[role=menu]` is open. Arrows: `ui_value_change` on an element with `data-cue="ui_value_change"`, for Left and Right (Up and Down play nothing).
+- Hover, keyboard focus and a screen change are silent: only what the player does plays. Esc: `ui_back` while a `[role=dialog]`, `[role=alertdialog]` or `[role=menu]` is open. Arrows: `ui_value_change` on an element with `data-cue="ui_value_change"`, for Left and Right (Up and Down play nothing).
 - Nothing plays before the unlock gesture (`playCue` is silent until the context runs).
-- Covered: the main menu (buttons, Settings sliders, Graphics entry), New game, the in-game menu (items, UI size slider), the HUD chips, speed rail, level bar, power bill, stats dock, the HUD InventoryBar (8 buttons), the sandbox HUD (SANDBOX and LEVEL chips), the tutorial card buttons, the Controls Done and Confirm buttons (Back), the OS window (tabs, close) and the Graphics sheet (tab bar, slider). Not yet: other panels (Log, Shop, Build my PC, OS pages, Trace), the rest of the Graphics sheet, and the tutorial typing.
+- Covered: the main menu (buttons, Settings sliders, Graphics entry), New game, the in-game menu (items, UI size slider), the HUD chips, speed rail, level bar, power bill, stats dock, the HUD InventoryBar (8 buttons), the sandbox HUD (SANDBOX and LEVEL chips), the tutorial card buttons, the Controls Done and Confirm buttons (Back), the OS window (tabs, close) and the Graphics sheet (tab bar, slider). Not yet: other panels (Log, Shop, Build my PC, OS pages, Trace), the rest of the Graphics sheet.
 
 ### UI sounds: toasts, panels, drag, typing, sliders (ticket #57)
 
-- Hint toast (`Toasts.tsx`) plays `ui_warn` when it shows. The refused-action notice plays `ui_error`. The notify cue (`ui_notify`) stays on the network and sandbox log notes only.
-- Panels: each panel root carries `data-cue="ui_panel_open"` as a marker. `panelCues.ts` plays `ui_panel_open` when the inventory, Shop, Almanac, Log, OS or Build flag turns on. The director plays it when the in-game menu holds the clock. The marker itself plays nothing on click, hover or focus. Each close button carries `data-cue="ui_panel_close"`.
+- A hint toast plays `ui_warn` when it shows only if it warns of a true risk (`risk` in `logicHints.ts`): overheating, a burnt part, a tripped or overloaded supply, a full line of jobs, a network that is down, a trouble of a machine out of view, and the room's power and heat (not a warm wire). The other hints are silent. The refused-action notice plays `ui_error`.
+- Panels: each panel root carries `data-cue="ui_panel_open"` as a marker. `panelCues.ts` plays `ui_panel_open` when the inventory, Shop, Almanac, Log, OS or Build flag turns on. The director plays it when the in-game menu holds the clock. The marker itself plays nothing on click. Each close button carries `data-cue="ui_panel_close"`.
 - Part drag: `drag3d.ts` plays `ui_pickup` when a part drag starts (from the shelf or from the board).
-- Tutorial typing: `TutorialCard.tsx` plays `ui_type_tick` on every third typed character. A skip to the end plays none. Reduced motion plays none.
-- Sliders: every range input (`input[type=range]`) plays `ui_slider_tick` once per 5 % step (`sliderStep` in `uiCues.ts`). The listener compares the step on each input event. A click on a slider plays no extra tick.
+- The tutorial typing is silent.
+- Sliders are silent (`data-cue="silent"`). A volume slider plays `ui_value_change` once per 5 % step (`slideTo` in `settingsParts.tsx`), so the player hears the new level.
 - The Build flyout (`BuildMode.tsx`): `panelCues.ts` plays `ui_panel_open` when `buildOpen` turns on (the Build my PC button plays `ui_click` only). Its X carries `ui_panel_close`. The machine list (`BuildMachine.tsx`) carries the open marker and has no close button of its own.
 
 ### Music: menu and game (ticket #61)
 
 - `music.ts` (`createMusic`) gets the scene, the save's key, the phase and the unlock from `director.ts`. `engine.ts` is its sink (`startMusic`, `stopMusic`, `setMusicGain`, `preloadMusic`, `decodeKey`, `releaseKey`).
 - Tempo: 66 bpm, fixed by the file. A loop is 4 bars of 4 beats (`BAR_S`, `BEAT_S`, from `MIX.music.loopSamples`). Each stem loops on its inner region (`loopStart` = PAD, `loopEnd` = PAD + loop) and is stitched once per decode (`stitchStem`).
-- Scheduling: a grid call (`bar`, `beat`) is queued with its grid time. A 25 ms timer starts it once that time is within 100 ms of `ctx.currentTime`. Calls on one voice keep their issue order. A `now` call runs at once.
-- Menu: `music_menu_F` always, whatever the save's level. After the unlock it starts at once with a 2 s fade in. It preloads at the first phase after `booted` (`off`, `posting`, `mounting` and `loading` do not preload it).
+- Scheduling: a grid call (`bar`, `beat`) is queued with its grid time. A 25 ms timer starts it once that time is within 100 ms of `ctx.currentTime`. A start that runs late (a long frame) waits for the next beat, so it stays in time. Calls on one voice keep their issue order. A `now` call runs at once.
+- Menu: `music_menu_F` always, whatever the save's level. After the unlock it starts at once with a 2 s fade in. A voice starts at gain 0, so `startMenu` sends its level with the start. It is the first file that loads.
 - First game frame: the menu fades out over 2 s on the next bar, and the game stems fade in on that bar.
 - Key change in the game: the stems cross over 1.4 s.
 - Main menu from the game: the game stems fade over 1.5 s, and the menu loop starts on the next bar. Going back to the game stops the menu on the next bar (2 s).
-- Phase table (state targets). Gains are linear: a layer gain is `MIX.music.layerGainDb` + 20 log10(target) dB (music-spec.md §4 and §8). The off bed (0.5) is -6 dB:
+- Phase table (state targets). Gains are linear: a layer gain is `MIX.music.layerGainDb` + 20 log10(target) dB (music-spec.md §4 and §8). Levels at the output, music alone at the default sliders (LUFS, calculated from the stems): menu -23, PC off -26, idle -25, working -23, paused -28. A pause is never louder than play (`music.levels.test.ts`):
 
 | State   | Phases                                                      | Bed | Pluck | Bass |
 | ------- | ----------------------------------------------------------- | --- | ----- | ---- |
-| off     | `off`                                                       | 0.5 | 0     | 0    |
+| off     | `off`                                                       | 1   | 0     | 0    |
 | boot    | `posting`, `mounting`, `loading`, `booting-os`              | 1   | 0.5   | 0    |
 | idle    | `idle-os`, `halted`, `waiting-for-key`, `done-remove-key`   | 1   | 0.6   | 0    |
 | running | `running`, `running-os`, `ingesting`, `flashing`, `writing` | 1   | 1     | 1    |
@@ -166,7 +165,7 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 
 ### Music under pause, failure and hidden tab (ticket #63)
 
-- Clock stopped (`onUi` speed 0: Pause or Hold; `director.ts` passes `onStopped`). The bed gives way to `pausebed` over 1 s, on the next beat. The pluck drops `pause.musicHold.pluckDb` (-5 dB) and goes through a low-pass at `pause.musicHold.lowpassHz` (850 Hz), also over `pause.fadeMs`. Bass is quiet. Tempo does not change: all pause calls are on the beat grid. Resume: the same layers come back on the next beat over 1 s, and the pluck opens. The data layers (shimmer, stress) are off while stopped (spec: shimmer 0, stress 0 on pause). They stop over 1 s on the next beat (the pause fade) and start again on the bar after resume, if the feed still asks for them (the spec says the next beat; kept on the bar).
+- Clock stopped (`onUi` speed 0: Pause or Hold; `director.ts` passes `onStopped`). The bed gives way to `pausebed` over 1 s, on the next beat. The pluck drops `pause.musicHold.pluckDb` (-9 dB) and goes through a low-pass at `pause.musicHold.lowpassHz` (850 Hz), also over `pause.fadeMs`. Bass is quiet. Tempo does not change: all pause calls are on the beat grid. Resume: the same layers come back on the next beat over 1 s, and the pluck opens. The data layers (shimmer, stress) are off while stopped (spec: shimmer 0, stress 0 on pause). They stop over 1 s on the next beat (the pause fade) and start again on the bar after resume, if the feed still asks for them (the spec says the next beat; kept on the bar).
 - Error phase: `pausebed` alone (bar entry, 2 s), no other keyed layer.
 - Hard failure (`director.ts` `hardFault`): a part burnt (the error phase starts without a POST error), the PSU trips, or the wall is cut for the bill (`bill.cut`). It plays one fault stinger `music_fault_<KEY>` (`notes/`), in the current key, on the next beat. A POST error is soft: the error phase plays the pausebed alone, and no stinger. The stinger is its own sound: a note of the same fault does not skip it.
 - Hidden tab (`director.ts` `onHidden`, from `index.ts` with `setHidden`): the music records state and sends nothing. `engine.ts` `setHidden` drops the queued cues, the queued stingers and the queued music calls (the look-ahead), and returns whether a music call was dropped. Keys still load. On return one instant pass sets every call to 0 ms, quantise `now`: layer gains go straight to target, a key change swaps the stems at once (no fade, no stinger), and stems that stay on keep playing. Stems keep their phase: a stem starts at its place on the grid (`beginVoice`). If a music call was dropped, the return sends every layer call of the set again (the engine starts a missing stem, stops a stem that should be off, and stops the old set's stems); the engine keeps a stem that already plays.
@@ -186,17 +185,16 @@ Loading decodes with an `OfflineAudioContext`, so it needs no gesture. A cue who
 - A level-up note (`stepped`, from `director.ts`) walks the key one fifth per beat: step `i` starts on beat `i - 1` (`startMusic`/`stopMusic` take a `beats` offset). The keys passed through are decoded too.
 - The new key is decoded before its stems start. `keyReady` (optional on `MusicSink`) holds the old key until all its layer stems are decoded; `onFeed` retries each snapshot.
 - The level-up chord `music_levelup_<KEY>` plays with the SFX stinger on the same beat, at `MIX.music.levelupWithSfxDb` (-6 dB). It is the first step's key; several levels in one tick give one chord. Each key's chord decodes with the key.
-- Two level keys stay decoded: the current and the next (`keysInMemory`). Released keys are freed.
+- Two level keys stay decoded: the current and the next (`keysInMemory`). A released key frees its data layers too, and a file of it that still loads is not kept. The key that plays stays until the new one is ready.
 
 ### Studios: Build my PC and Gallery (ticket #66)
 
 - Both studios use the menu loop (`music_menu_F`) and no room loop. The room loop plays only on menu and game (`director.onScene`).
 - The studios play in F (level 1) whatever save is loaded. Entering a studio sets the key and the music follows with a crossfade. Leaving it gives back the game's key (kept from the last snapshot).
 - The hum follows the studio machine while Build my PC shows it: `studio.ts` (`studioMachine` signal) is written by `BuildStage.syncRun` each tick and cleared on dispose. `director.onStudio` passes it to `ambience.onStudio`, which overrides the game's machine. Gallery passes an off machine, so no hum there.
-- Build my PC cues (`buildmode3d.ts`, `BuildBars.tsx`, `builddrag.ts`): power on/off on a power change; `install` and `uninstall` on each fit or removal step and on a new case or board, then the contacts of the parts and plugs as they move (see "Contacts"); `os_install`/`os_remove` for an OS or an internet plan, `part_set`/`part_lift` for a router; `speed_up`/`speed_down` on a run speed change between two speeds (the run-speed buttons are `data-cue="silent"`); `ui_confirm` when a benchmark starts and `job_fulfilled` when it finishes (not when stopped); `ui_pickup` when a drag starts (past the slop); `ui_error` on a refusal, as in the game.
+- Build my PC cues (`buildmode3d.ts`, `BuildBars.tsx`, `builddrag.ts`): power on/off on a power change; `install` and `uninstall` on each fit or removal step and on a new case or board, then the contacts of the parts and plugs as they move (see "Contacts"); `os_install`/`os_remove` for an OS or an internet plan, `part_set`/`part_lift` for a router; the run-speed buttons are silent; `ui_confirm` when a benchmark starts and `job_fulfilled` when it finishes (not when stopped); `ui_pickup` when a drag starts (past the slop); `ui_error` on a refusal, as in the game.
 - The tags of both studios (`PartShelf` rail, `data-cue="ui_tab_switch"`) play the tab cue. The Build flyout's open cue is the panel watcher's (`panelCues.ts`).
 - Gallery: `ui_tab_switch` on a category change (keys and the rail's own tags), `ui_value_change` on a part change (keys, the foot's steppers, a tile). The turntable's drag and zoom stay silent.
-- The Gallery button keeps `data-cue-next="ui_transition_in"`. The Build my PC button does not (its open cue is the flyout's; `uiPanels.test.ts` checks it).
 - Open: the SPEC's "Done: N steps" confirm (SPEC line 199) is not built. The SPEC's save-level rule (line 302) is not followed: studios always use F.
 
 ### Browser check (ticket #67)

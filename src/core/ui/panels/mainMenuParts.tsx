@@ -27,7 +27,6 @@ function menuRow(r: MenuRow, g: number, { at, onEnter, onHover, fileIn }: NavVie
       class={`mm-btn ${r.hero === true ? 'hero' : ''} ${at === g ? 'at' : ''}`}
       data-group={g}
       data-cue={r.starts === true ? 'ui_confirm' : 'ui_click'}
-      data-cue-next={r.opens === true ? 'ui_transition_in' : undefined}
       onPointerEnter={() => {
         onHover(g);
       }}

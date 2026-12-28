@@ -50,7 +50,7 @@ export const LOG_RULES = [
   {
     kind: 'power',
     match: 'is warm|battery supply|last goal',
-    cue: 'ui_notify',
+    cue: null,
   },
   {
     kind: 'power',
@@ -170,11 +170,11 @@ export const LOG_RULES = [
   {
     kind: 'net',
     match: '',
-    cue: 'ui_notify',
+    cue: null,
   },
   {
     kind: 'sandbox',
     match: '',
-    cue: 'ui_notify',
+    cue: null,
   },
 ] as const;

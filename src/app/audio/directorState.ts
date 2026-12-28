@@ -42,8 +42,6 @@ export interface DirectorState extends Outputs {
   prevState: SeenState | null;
   /** The last UI input. Kept across a reset: the clock does not stop when the game does. */
   prevUi: UiInput | null;
-  /** The last speed-0 edge was a hold (not a Pause): lifting the hold plays no resume. */
-  pausedByHold: boolean;
   /** The event notes per beat the speed allows (`perBeat` of each note cue). */
   eventCap: number;
   /** The level the last snapshot showed; null before the first one (after a reset). */
@@ -70,7 +68,6 @@ export const newState = (out: Outputs, clock: () => number): DirectorState => ({
   prevPending: null,
   prevState: null,
   prevUi: null,
-  pausedByHold: false,
   eventCap: musicTrack.EVENT_NOTES_PER_BEAT * musicTrack.NEUTRAL_SPEED.density,
   level: null,
   scene: 'boot',

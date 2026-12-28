@@ -23,7 +23,6 @@ export function MachineFoot({ os }: { os: boolean }): JSX.Element | null {
           type="button"
           class="k-btn"
           data-cue="ui_click"
-          data-cue-next="ui_transition_in"
           data-hud="os"
           title="The operating system: programs, memory and drives"
           onClick={toggleOs}

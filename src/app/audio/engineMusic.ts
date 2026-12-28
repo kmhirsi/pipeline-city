@@ -4,6 +4,7 @@
 import * as tokens from './mixTokens';
 import * as volume from './volume';
 import * as musicTrack from './music';
+import { DATA_LAYERS } from './musicTables';
 import { live } from './engineGraph';
 import { audioPath, load, ready, stemFile, noteFile, unloadPath } from './engineLoad';
 import { grid, quantTime, queueMusic } from './engineGrid';
@@ -56,7 +57,7 @@ function startMusic(id: string, m: MusicAt): void {
 /** The file of a waiting start loads: unless it was stopped meanwhile or failed, the voice begins on the next bar. */
 async function startWhenLoaded(g: Graph, s: Start): Promise<void> {
   const path = audioPath(stemFile(s.id));
-  await load(stemFile(s.id));
+  await load(stemFile(s.id), 'soon');
   if (!waitingStart.has(s.id)) {
     return; // stopped while it loaded
   }
@@ -78,10 +79,10 @@ async function startWhenLoaded(g: Graph, s: Start): Promise<void> {
 const cutoff = ({ sampleRate }: BaseAudioContext, hz: number): number => (hz > sampleRate / 2 ? sampleRate / 2 : hz);
 
 /**
- * Start the voice at grid time `t` (a due call). A file not decoded yet is asked for, and the start waits for it: it then
+ * Start the voice at grid time `at` (a due call). A call that runs late (a frame stalled past `at`) starts on the next beat. A file not decoded yet is asked for, and the start waits for it: it then
  * begins on the next bar (decode on first use). A file that fails to load is dropped (`load` warns once).
  */
-function beginVoice(g: Graph, { id, fadeInMs }: Start, t: number): void {
+function beginVoice(g: Graph, { id, fadeInMs }: Start, at: number): void {
   if (musicVoices.has(id)) {
     return;
   }
@@ -92,6 +93,7 @@ function beginVoice(g: Graph, { id, fadeInMs }: Start, t: number): void {
     return;
   }
   const { ctx } = g;
+  const t = at < ctx.currentTime ? quantTime(g, 'beat') : at;
   const t0 = grid.t0 ?? t;
   grid.t0 = t0;
   const loop = stemLoop(id);
@@ -199,23 +201,26 @@ function rampParam(p: AudioParam | undefined, target: number, { fadeMs, t }: { f
   p.linearRampToValueAtTime(target, t + fadeMs / 1000);
 }
 
-/** The file paths of a key: its layer stems, its fault stinger and its level-up chord. */
+/** The file paths of a key that load with it: its layer stems, its fault stinger and its level-up chord. */
 const keyFilesOf = (key: string): string[] => [
   ...musicTrack.LAYERS.map((l) => stemFile(`music_${l}_${key}`)),
   noteFile(`music_fault_${key}`),
   noteFile(`music_levelup_${key}`),
 ];
 
-/** Decode a key's stems, its fault stinger and its level-up chord (the controller keeps the current and the next key). */
-function decodeKey(key: string): void {
+/**
+ * Decode a key's stems, its fault stinger and its level-up chord (the controller keeps the current and the next key).
+ * `soon`: they go before the files that wait.
+ */
+function decodeKey(key: string, soon = false): void {
   for (const f of keyFilesOf(key)) {
-    void load(f);
+    void load(f, soon ? 'soon' : 'inTurn');
   }
 }
 
-/** Free a key's stems: the map entries go, and a voice still playing keeps its own buffer. */
+/** Free a key's files, the data layers too (they load on first use): the map entries go, and a voice still playing keeps its own buffer. */
 function releaseKey(key: string): void {
-  for (const f of keyFilesOf(key)) {
+  for (const f of [...keyFilesOf(key), ...DATA_LAYERS.map((l) => stemFile(`music_${l}_${key}`))]) {
     unloadPath(audioPath(f));
   }
 }

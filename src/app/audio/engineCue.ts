@@ -6,7 +6,8 @@ import * as voicePool from './voices';
 import * as volume from './volume';
 import * as ambienceLoops from './ambience';
 import { live } from './engineGraph';
-import { audioPath, load, loopPath, ready } from './engineLoad';
+import { MENU_ID } from './musicTables';
+import { audioPath, load, loopPath, ready, stemFile } from './engineLoad';
 import { beatAllows } from './engineGrid';
 
 type Graph = NonNullable<typeof live.graph>;
@@ -27,7 +28,7 @@ function bootFiles(c: keyFiles.Cue): readonly string[] {
 }
 
 /**
- * At boot (after `booted`): the loops, the UI files, then the first file of every other cue, so each cue can be heard soon (its takes play in
+ * At boot (after `booted`): the menu music (the player is on the menu), the loops, the UI files, then the first file of every other cue, so each cue can be heard soon (its takes play in
  * order from the first). Then the further takes, and the current key.
  */
 export function startLoading(): void {
@@ -39,6 +40,7 @@ export function startLoading(): void {
     ui = all.filter((c) => c.bus === 'ui').flatMap((c) => bootFiles(c)),
     rest = all.filter((c) => c.bus !== 'ui').map((c) => bootFiles(c));
   const files = [
+    stemFile(MENU_ID),
     ...ambienceLoops.BOOT_LOOPS.map((id) => loopPath(id)),
     ...ui,
     ...rest.flatMap((f) => f.slice(0, 1)),

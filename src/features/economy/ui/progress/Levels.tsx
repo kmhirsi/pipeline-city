@@ -18,7 +18,6 @@ function SandboxChip({ m }: { m: ReturnType<typeof levelUi.levelBar> }): JSX.Ele
       type="button"
       class="lvl-chip"
       data-cue="ui_click"
-      data-cue-next="ui_transition_in"
       title={m.tooltip}
       aria-label={`Rules level ${m.level}, ${m.name}. Open the levels`}
       onClick={() => {
@@ -49,7 +48,6 @@ export function LevelBar({ s }: { s: Snapshot }): JSX.Element {
       type="button"
       class={`lvl ${m.atMax ? 'max' : ''}`}
       data-cue="ui_click"
-      data-cue-next="ui_transition_in"
       title={m.tooltip}
       aria-label={`Level ${m.level}, ${m.name}. Client base ${m.label}. ${m.goal ? `${[m.goal.need, m.goal.gain].filter(Boolean).join(': ')}. ` : ''}Open the levels`}
       onClick={() => {

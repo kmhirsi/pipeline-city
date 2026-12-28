@@ -72,10 +72,10 @@ export const MIX = {
     _doc: 'speed === 0: the AudioContext keeps running; nothing is suspended.',
     fadeMs: 1000,
     musicHold: {
-      _doc: 'tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -5 dB. Details: audio/music/music-spec.json -> pause.',
+      _doc: 'tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -9 dB. Details: audio/music/music-spec.json -> pause.',
       tempoScale: 1,
       lowpassHz: 850,
-      pluckDb: -5,
+      pluckDb: -9,
     },
     ambienceGainDb: {
       amb_room_city_loop: 0,
@@ -194,10 +194,7 @@ export const MIX = {
   },
   fileTargets: {
     _doc: 'max momentary loudness (BS.1770, 400 ms) per file, LUFS; peaks <= -1.2 dBTP',
-    'ui.micro': -38,
-    'ui.tick': -42,
     'ui.action': -32,
-    'ui.transition': -30,
     'ui.important': -28,
     'sfx.soft': -31,
     'sfx.minor': -26,
@@ -230,13 +227,13 @@ export const MIX = {
     },
     preload: 'current key + next key (+7 semitones) decoded; ~34 MB decoded per key',
     layerGainDb: {
-      bed: 0,
-      pluck: -2,
-      bass: -5,
+      bed: 2,
+      pluck: 0,
+      bass: -3,
       shimmer: -7,
       stress: -6,
-      pausebed: 1,
-      menu: 2.5,
+      pausebed: -0.5,
+      menu: 5,
     },
     cueGainDb: {
       pluck: 2,

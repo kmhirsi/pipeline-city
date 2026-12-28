@@ -1,10 +1,7 @@
 """Per-category loudness targets: max momentary loudness (BS.1770, 400 ms window) of each file, in LUFS.
 Mirrors mix-tokens.json "fileTargets". Peaks always <= -1.2 dBTP (files) / -1 dBTP (mix)."""
 TARGETS = {
-    "ui.micro": -38.0,      # hover, focus move, slider tick
-    "ui.tick": -42.0,       # tutorial typing tick (plays many times)
     "ui.action": -32.0,     # click, back, toggle, value, tab, panel, pickup, notify
-    "ui.transition": -30.0, # screen transitions
     "ui.important": -28.0,  # confirm, error, warn
     "sfx.soft": -31.0,      # recorded handling: a part picked up, a plug that drops, a cable that runs
     "sfx.minor": -26.0,     # ecc, key plug/eject, decline, bill, contract, speed

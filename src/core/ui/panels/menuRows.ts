@@ -17,8 +17,6 @@ interface MenuRow {
   hero?: boolean;
   /** It starts a game. */
   starts?: boolean;
-  /** It opens a screen. */
-  opens?: boolean;
   /** Missing: it opens the file dialog, which only the menu's own hidden input can. */
   run?: () => void;
 }
@@ -78,7 +76,6 @@ const stageRows = (): MenuRow[] => [
     key: 'gallery',
     label: 'Gallery',
     meta: partsText(),
-    opens: true,
     run: () => {
       galleryOpen.value = true;
     },
@@ -94,7 +91,6 @@ export function menuRows(offer: Offer | null, previous: Offer | null): MenuRow[]
       label: 'New game',
       meta: 'Campaign or sandbox',
       hero: !offer,
-      opens: true,
       run: () => {
         openNewGame();
       },
@@ -107,7 +103,6 @@ export function menuRows(offer: Offer | null, previous: Offer | null): MenuRow[]
       key: 'settings',
       label: 'Settings',
       meta: 'picture, sound, keys',
-      opens: true,
       run: () => {
         openSettings('menu');
       },

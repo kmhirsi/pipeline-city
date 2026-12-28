@@ -17,8 +17,10 @@ export interface Hint {
   jobs?: true;
   /** It speaks of a part to buy: the toast can open the shop at it. */
   shop?: string;
-  /** Good news: it comes with a tick and without the warning sound. */
+  /** Good news: it comes with a tick. */
   good?: true;
+  /** A true risk: something is lost if the player does nothing. Only these play the warning sound. */
+  risk?: true;
 }
 
 export const HINTS: Record<string, Hint> = {
@@ -27,13 +29,22 @@ export const HINTS: Record<string, Hint> = {
     id: 'throttle',
     text: 'Too hot: the processor slows itself down. Better cooling or a lower clock helps.',
   },
-  overheat: { id: 'overheat', text: 'Overheating: errors are restarting jobs. Cool it down before it burns.' },
+  overheat: {
+    id: 'overheat',
+    text: 'Overheating: errors are restarting jobs. Cool it down before it burns.',
+    risk: true,
+  },
   queue: { id: 'queue', text: 'Keys are piling up. Slow answers cost reputation, and reputation brings demand.' },
-  burnt: { id: 'burnt', text: 'A part burnt out. Buy a replacement of the same kind.' },
-  trip: { id: 'trip', text: 'The power supply tripped. Power cycle it, then cut the load or buy a bigger one.' },
+  burnt: { id: 'burnt', text: 'A part burnt out. Buy a replacement of the same kind.', risk: true },
+  trip: {
+    id: 'trip',
+    text: 'The power supply tripped. Power cycle it, then cut the load or buy a bigger one.',
+    risk: true,
+  },
   brownout: {
     id: 'brownout',
     text: 'The power supply is overloaded and everything slows down. Upgrade it or lower the clock.',
+    risk: true,
   },
   looseFan: {
     id: 'looseFan',
@@ -51,10 +62,12 @@ export const HINTS: Record<string, Hint> = {
   spoolFull: {
     id: 'spoolFull',
     text: 'The line of jobs on the drive is full: new jobs wait and may expire. The alert says what helps.',
+    risk: true,
   },
   linkDown: {
     id: 'linkDown',
     text: 'The network is down. Jobs on the drive are safe. After five minutes, USB keys come back at a third of the rate.',
+    risk: true,
   },
   saturated: {
     id: 'saturated',

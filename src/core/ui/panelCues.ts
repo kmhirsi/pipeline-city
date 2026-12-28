@@ -38,15 +38,15 @@ export function watchPanelCues(): () => void {
       }
     });
   });
-  // The hint toast plays ui_warn each time a new one shows (a held toast shows later, and plays then).
+  // A toast that warns of a true risk plays ui_warn when it shows (a held toast shows later, and plays then). The others are silent.
   let shown: string | undefined;
   stops.push(
     signals.effect(() => {
-      const id = visibleToasts()[0]?.id;
-      if (id !== undefined && id !== shown) {
+      const [toast] = visibleToasts();
+      if (toast?.risk === true && toast.id !== shown) {
         playCue('ui_warn');
       }
-      shown = id;
+      shown = toast?.id;
     }),
   );
   return () => {

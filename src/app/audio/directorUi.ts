@@ -1,4 +1,4 @@
-// What the UI's clock, holds and crash play (SPEC §3.2), and what the hands do on the screen (SPEC §3.4). `director.ts` owns the director.
+// What the UI's holds and crash play (SPEC §3.2; the clock itself has no cue: the music and the ambience follow it), and what the hands do on the screen (SPEC §3.4). `director.ts` owns the director.
 import * as musicTrack from './music';
 import * as directorState from './directorState';
 import { cueForContact } from './contactCues';
@@ -9,27 +9,6 @@ export type { Contact } from './contacts';
 
 type State = directorState.DirectorState;
 
-/** A speed change: pause and resume (not for a hold), else speed up or down. */
-function speedCue(st: State, before: UiInput, u: UiInput): void {
-  if (u.speed === before.speed) {
-    return;
-  }
-  if (u.speed === 0) {
-    st.pausedByHold = u.hold !== null;
-    if (!st.pausedByHold) {
-      st.sink.playCue('pause');
-    }
-    return;
-  }
-  if (before.speed === 0) {
-    if (!st.pausedByHold && u.hold === null) {
-      st.sink.playCue('resume');
-    }
-    return;
-  }
-  st.sink.playCue(u.speed > before.speed ? 'speed_up' : 'speed_down');
-}
-
 /** The cues of one change of the UI input. */
 function changeCues(st: State, before: UiInput, u: UiInput): void {
   // The level-up popup opens: its stinger, unless a note of that level already played it. Before any snapshot (after a reset) nothing plays.
@@ -37,7 +16,7 @@ function changeCues(st: State, before: UiInput, u: UiInput): void {
   if (popup !== null && popup !== before.levelUp && st.level !== null) {
     directorState.stinger(st, popup);
   }
-  // A sim crash plays the error cue; the stop it causes plays `pause` through the speed rule below.
+  // A sim crash plays the error cue.
   if (u.crashed && !before.crashed) {
     st.sink.playCue('ui_error');
   }
@@ -45,7 +24,6 @@ function changeCues(st: State, before: UiInput, u: UiInput): void {
   if (u.hold === 'menu' && before.hold !== 'menu') {
     st.sink.playCue('ui_panel_open');
   }
-  speedCue(st, before, u);
 }
 
 export function onUi(st: State, u: UiInput): void {

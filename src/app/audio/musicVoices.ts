@@ -15,6 +15,8 @@ export interface MusicState {
   preloaded: boolean;
   /** The keys decoded now. */
   readonly decoded: Set<string>;
+  /** The keys the level needs: any other is freed once it does not play. */
+  needed: ReadonlySet<string>;
   /** What plays now: 'menu', a key token, or null (nothing yet). */
   set: string | null;
   /** The pitch class of the key that plays now (null: the menu or nothing), and of the key the save wants. */
@@ -48,6 +50,7 @@ export const newState = (sink: MusicSink): MusicState => ({
   phase: undefined,
   preloaded: false,
   decoded: new Set(),
+  needed: new Set(),
   set: null,
   setPc: null,
   targetPc: null,

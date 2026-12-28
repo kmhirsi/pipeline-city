@@ -67,9 +67,12 @@ class Source extends Node {
   loopEnd = -1;
   /** The context time the engine asked this source to start at. */
   when = -1;
-  start(when = 0): void {
+  /** Where in the file it starts (seconds). */
+  offset = 0;
+  start(when = 0, offset = 0): void {
     this.started = true;
     this.when = when;
+    this.offset = offset;
   }
   stop(): void {
     this.stopped = true;
@@ -873,5 +876,105 @@ describe('ticket #65: the first hit of a music note plays', () => {
     }
     expect(playedFiles()).toStrictEqual(NOTE_CUES.map((c) => rel(c.files[0])));
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+/** Holds the fetch of a file. The returned call lets it go. */
+function hold(path: string): () => void {
+  let release!: () => void;
+  gates.set(
+    path,
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  return release;
+}
+const stem = (layer: string, key: string): string => `music/stems/music_${layer}_${key}.ogg`;
+const MENU_FILE = `music/stems/${MENU_ID}.ogg`;
+
+describe('the music needed now loads before the effects', () => {
+  it('the menu loop is the first file at boot', async () => {
+    const eng = await import('./engine');
+    eng.startLoading();
+    await flush();
+    expect(fetched[0]).toBe(MENU_FILE);
+    expect(fetched.length).toBeGreaterThan(100);
+  });
+
+  it('the key of the game goes before the files that wait, the next key after them', async () => {
+    const eng = await import('./engine');
+    const release = hold('sfx/payout__F.ogg');
+    const done = eng.preload(['sfx/payout__F.ogg', 'sfx/payout__Gs.ogg', 'sfx/payout__B.ogg']);
+    await flush();
+    eng.engineSink.decodeKey('C');
+    eng.engineSink.decodeKey('F', true);
+    release();
+    await done;
+    await flush();
+    expect(fetched.indexOf(stem('bed', 'F'))).toBe(1);
+    expect(fetched.indexOf(stem('pausebed', 'F'))).toBeLessThan(fetched.indexOf('sfx/payout__Gs.ogg'));
+    expect(fetched.indexOf(stem('bed', 'C'))).toBeGreaterThan(fetched.indexOf('sfx/payout__B.ogg'));
+    expect(maxInFlight).toBe(1);
+  });
+
+  it('a file that waits moves to the front when the music needs it now', async () => {
+    const eng = await import('./engine');
+    const release = hold('sfx/payout__F.ogg');
+    const done = eng.preload(['sfx/payout__F.ogg', 'sfx/payout__Gs.ogg', MENU_FILE]);
+    await flush();
+    eng.unlockOnGesture();
+    gesture('keydown');
+    eng.engineSink.startMusic(MENU_ID, 2000, 'now');
+    release();
+    await done;
+    expect(fetched).toStrictEqual(['sfx/payout__F.ogg', MENU_FILE, 'sfx/payout__Gs.ogg']);
+  });
+});
+
+describe('a freed key keeps nothing in memory', () => {
+  const LAYERS = ['bed', 'pluck', 'bass', 'pausebed', 'shimmer', 'stress'];
+
+  it('its data layers are freed too', async () => {
+    const eng = await import('./engine');
+    const { ready } = await import('./engineLoad');
+    await eng.preload(LAYERS.map((l) => stem(l, 'F')));
+    expect(ready.size).toBe(LAYERS.length);
+    eng.engineSink.releaseKey('F');
+    expect([...ready.keys()]).toStrictEqual([]);
+  });
+
+  it('a file that still loads, or waits, when its key is freed is not kept', async () => {
+    const eng = await import('./engine');
+    const { ready } = await import('./engineLoad');
+    const release = hold(stem('bed', 'F'));
+    eng.engineSink.decodeKey('F');
+    await flush();
+    eng.engineSink.releaseKey('F');
+    release();
+    await flush();
+    expect([...ready.keys()]).toStrictEqual([]);
+    expect(fetched).toStrictEqual([stem('bed', 'F')]);
+  });
+});
+
+describe('a music start that runs late', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('begins on the next beat, in phase, when the frame stalled past its bar line', async () => {
+    vi.useFakeTimers();
+    const eng = await import('./engine');
+    eng.unlockOnGesture();
+    gesture('keydown');
+    await eng.preload([MENU_FILE, stem('bed', 'F')]);
+    ctx().currentTime = 10;
+    eng.engineSink.startMusic(MENU_ID, 2000, 'now'); // sets the grid: t0 = 10
+    eng.engineSink.startMusic('music_bed_F', 2000, 'bar');
+    ctx().currentTime = 10 + BAR_S + 0.38; // the frame stalled 0.38 s past the bar line
+    vi.advanceTimersByTime(25);
+    const src = startedSource(stem('bed', 'F'));
+    assert.exists(src);
+    expect(src.when).toBeCloseTo(10 + BAR_S + BEAT_S, 9);
+    expect(src.offset).toBeCloseTo(MIX.music.loopPadSamples / MIX.sampleRate + BAR_S + BEAT_S, 9);
   });
 });

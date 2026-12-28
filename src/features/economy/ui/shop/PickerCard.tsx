@@ -49,7 +49,7 @@ function ClockDial({ s, cpu }: { s: Snapshot; cpu: NonNullable<picker.PickerMode
       </div>
       <input
         type="range"
-        data-cue="ui_slider_tick"
+        data-cue="silent"
         class="dinput"
         min={c.min}
         max={c.max}
@@ -107,7 +107,7 @@ function RamClockDial({ s, dev }: { s: Snapshot; dev: NonNullable<picker.PickerM
       </div>
       <input
         type="range"
-        data-cue="ui_slider_tick"
+        data-cue="silent"
         class="dinput"
         min={z.min}
         max={z.max}

@@ -76,7 +76,7 @@ function Scrubber({ range, at, owner }: ScrubberProps) {
       </button>
       <input
         type="range"
-        data-cue="ui_slider_tick"
+        data-cue="silent"
         aria-label="Cycle"
         min={range.lo}
         max={range.hi}

@@ -18,12 +18,12 @@ const TAB_ICON: Record<settingsnav.SettingsTabId, Parameters<typeof Icon>[0]['na
   interface: 'panel',
 };
 
-/** Sets a slider and ticks when it crosses a 5 % step, as a range input does (`uiCues.ts`). */
+/** Sets a slider. A volume slider plays a sample at each 5 % step, so the player hears the new level; the others are silent. */
 export function slideTo(r: settingsRows.SlideRow, v: number): void {
   const moved = sliderStep(r.min, r.max, v) !== sliderStep(r.min, r.max, r.value);
   r.set(v);
-  if (moved) {
-    playCue('ui_slider_tick');
+  if (moved && r.key.startsWith('vol-')) {
+    playCue('ui_value_change');
   }
 }
 

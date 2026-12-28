@@ -50,7 +50,7 @@ Music decisions (merge of the music lane, 2026-11-21):
 | 7 | `cable` | (any) | — (§3.4: the plug is heard as it moves) |
 | 8 | `power` | `/at its breaker/` | — (§3.2: the breaker is heard as it moves) |
 | 8a | `power` | `/reconnected/` | `wall_on` |
-| 8b | `power` | `/is warm|battery supply/` | `ui_notify` |
+| 8b | `power` | `/is warm|battery supply|last goal/` | — (a notice on the screen says it) |
 | 9 | `power` | `/powered on/` | `power_on` |
 | 10 | `power` | `/powered off/` | `power_off` |
 | 11 | `key` | `/refused|pulled before/` | `key_refused` |
@@ -74,8 +74,8 @@ Music decisions (merge of the music lane, 2026-11-21):
 | 29 | `contract` | `/accepted/` | `contract_accepted` |
 | 30 | `contract` | (any) | `contract_ended` |
 | 31 | `net` | `/link up/` | — (state rule plays net_link_up) |
-| 32 | `net` | (any) | `ui_notify` |
-| 33 | `sandbox` | (any) | `ui_notify` |
+| 32 | `net` | (any) | — (the ports and the alerts show it) |
+| 33 | `sandbox` | (any) | — (the control that the player used shows it) |
 
 Text sources (grep `this.note(` in the repo): `parts.ts` (install, cable, fault), `machine.ts` (power, fault), `keys.ts` (key, payout, job, decline), `clients.ts` (drop, expire, level), `shop.ts` (purchase), `bill.ts` (bill, power, fault), `cloud.ts` (contract), `memory.ts` (ecc, fault), `os.ts` (install), `network.ts` (net), `sandbox.ts` (sandbox). If a note text changes in the repo, the rules must follow (ACCEPTANCE §3 has a test).
 
@@ -93,10 +93,8 @@ Text sources (grep `this.note(` in the repo): `parts.ts` (install, cable, fault)
 | PSU trip | `power.tripped` false → true with no `fault` note in the same snapshot | `fault_hard` |
 | Key out | `plugged` non-null → null (or `keyActivity` `"done"` → `"none"`) with no `key` note | `key_eject` |
 | Breaker | `site.power.circuits[i].closed` true → false / false → true, for a circuit that is owned in both | `breaker_trip` (with the fault tone of the note, when it tripped) / `breaker_set` |
-| Pause | `speed` signal → 0 (`togglePause`, HUD, Paused menu, `popupPause`, `crash`) | `pause` |
-| Resume | `speed` 0 → non-zero | `resume` |
-| Speed | non-zero → higher / lower non-zero (`SPEEDS`, Build `RUN_SPEEDS`) | `speed_up` / `speed_down` |
-| Sim crash | `crash` signal set (`CrashReport`) | `ui_error` (the `pause` cue also plays via the speed rule) |
+| Sim crash | `crash` signal set (`CrashReport`) | `ui_error` |
+| Clock | `speed` signal changes (pause, resume, faster, slower) | — (the music and the hum follow it, §6.3, §6.4) |
 | Level-up | `note("level")` or the `levelUp` signal; play once per level | `level_up__<new key>` on the next bar, together with the music's key change and `music_levelup_<new key>` at −6 dB |
 
 Skip all cues while `snapshot` goes from null to the first snapshot (load / new game), and when a save is loaded (one snapshot of silence).
@@ -200,29 +198,18 @@ Files are under `assets/` (repo: `public/audio/`). Pitched cues ship 4 files (`_
 | `contract_accepted` | note kind 'contract' '...: <kind> accepted on <drive>' | `sfx/contract_accepted__{F,Gs,B,D}.ogg` | nearestRootRate | sfx | sfx.minor (-26.0) | 1.04–1.09 | -18.5 | — | 500/1/0 |
 | `contract_ended` | note kind 'contract' '...: <kind> <word>' (any other contract note) | `sfx/contract_ended__{F,Gs,B,D}.ogg` | nearestRootRate | sfx | sfx.minor (-26.0) | 1.04–1.11 | -19.0 | — | 500/1/0 |
 | `level_up` | note kind 'level' / levelUp signal; play the file of the NEW key on the next bar line, rate 1.0 | `sfx/level_up__{KEY}.ogg` (12) | perKeyFile | sfx | sfx.stinger (-18.0) | 2.93–2.97 | -7.2 | milestone | 3000/1/0 |
-| `pause` | speed signal becomes 0 (Space / HUD 'Pause' / Paused menu open / popupPause / crash) | `sfx/pause.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.65–0.65 | -10.8 | — | 150/1/0 |
-| `resume` | speed signal leaves 0 (resume at lastRunSpeed or a chosen speed) | `sfx/resume.ogg` | fixed | sfx | sfx.standard (-23.0) | 0.73–0.73 | -15.1 | — | 150/1/0 |
-| `speed_up` | speed signal rises between two non-zero speeds (also Build run speeds 1/4/16/64) | `sfx/speed_up.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.44–0.44 | -7.0 | — | 60/1/0 |
-| `speed_down` | speed signal falls between two non-zero speeds | `sfx/speed_down.ogg` | fixed | sfx | sfx.minor (-26.0) | 0.45–0.45 | -7.6 | — | 60/1/0 |
-| `ui_hover` | pointer enters a row, tag, tab, value or HUD item ((hover: hover) devices only) | `ui/ui_hover_{1..3}.ogg` | fixed | ui | ui.micro (-38.0) | 0.04–0.06 | -13.4 | — | 40/2/0 |
-| `ui_focus_move` | keyboard focus moves (chip slides 120 ms): arrows on spines, rails, tabs; Home/End | `ui/ui_focus_move_{1..2}.ogg` | fixed | ui | ui.micro (-38.0) | 0.08–0.08 | -14.0 | — | 30/2/0 |
 | `ui_click` | activate a row / text button / dock item / HUD item (click, tap, Enter, Space) | `ui/ui_click_{1..2}.ogg` | fixed | ui | ui.action (-32.0) | 0.06–0.06 | -8.2 | — | 30/3/0 |
 | `ui_back` | '← Back', Esc that closes a screen or panel, Cancel on Load confirm | `ui/ui_back.ogg` | fixed | ui | ui.action (-32.0) | 0.10–0.10 | -9.5 | — | 60/1/0 |
 | `ui_toggle_on` | branch value Off -> On (Tutorial On, Auto-adjust On, Zoom slow ON, Tools 'Show ...') | `ui/ui_toggle_on.ogg` | fixed | ui | ui.action (-32.0) | 0.07–0.07 | -11.1 | — | 40/1/0 |
 | `ui_toggle_off` | branch value On -> Off | `ui/ui_toggle_off.ogg` | fixed | ui | ui.action (-32.0) | 0.07–0.07 | -11.2 | — | 40/1/0 |
 | `ui_value_change` | ← → or click on a value branch (Campaign/Sandbox, Preset Low..Ultra, Device, Frame limit, LIGHT/DETAIL rows) | `ui/ui_value_change.ogg` | fixed | ui | ui.action (-32.0) | 0.08–0.08 | -8.4 | — | 40/2/0 |
 | `ui_tab_switch` | stage tab change (Settings: Quality/Display/Light/Detail/Interface; Controls: Mouse/View/Game); Build category rail tag | `ui/ui_tab_switch.ogg` | fixed | ui | ui.action (-32.0) | 0.09–0.09 | -10.8 | — | 60/1/0 |
-| `ui_slider_tick` | slider moves one 5 % step (Render scale, Brightness, UI size); rate-limited | `ui/ui_slider_tick_{1..2}.ogg` | fixed | ui | ui.micro (-38.0) | 0.04–0.04 | -12.6 | — | 35/1/0 |
 | `ui_confirm` | WB commit: 'Start' / 'Replace save and start', 'Replace save and load', 'Save now', Benchmark start | `ui/ui_confirm.ogg` | fixed | ui | ui.important (-28.0) | 0.26–0.26 | -8.5 | — | 150/1/0 |
 | `ui_error` | refused action: toast '[ no ]', unreadable file, invalid drop, a ToSim reply with an error (lastError) | `ui/ui_error.ogg` | fixed | ui | ui.important (-28.0) | 0.19–0.19 | -12.8 | — | 250/1/0 |
 | `ui_warn` | toast '[ !! ]', HUD notice in --c-warn | `ui/ui_warn.ogg` | fixed | ui | ui.important (-28.0) | 0.10–0.10 | -12.6 | — | 250/1/0 |
-| `ui_notify` | toast '[ ok ]' ('Saved.' etc.) | `ui/ui_notify.ogg` | fixed | ui | ui.action (-32.0) | 0.07–0.07 | -9.3 | — | 250/1/0 |
-| `ui_transition_in` | Main menu -> sub-screen and Paused -> Settings/Controls (chip flash 80 ms, trace runs, 360 ms); studio enter (Build, Gallery) | `ui/ui_transition_in.ogg` | fixed | ui | ui.transition (-30.0) | 0.40–0.40 | -15.2 | — | 200/1/0 |
-| `ui_transition_out` | sub-screen -> back (trace retracts, ~360 ms) | `ui/ui_transition_out.ogg` | fixed | ui | ui.transition (-30.0) | 0.32–0.32 | -14.6 | — | 200/1/0 |
 | `ui_panel_open` | Build flyout, inventory panel, machine list, Paused Files/Tools/Help list, Shop/Almanac/Log/OS panels open; 'Hold to peek' release | `ui/ui_panel_open.ogg` | fixed | ui | ui.action (-32.0) | 0.13–0.13 | -13.7 | — | 80/1/0 |
 | `ui_panel_close` | the same panels close; 'Hold to peek' press (layer fades out) | `ui/ui_panel_close.ogg` | fixed | ui | ui.action (-32.0) | 0.14–0.14 | -12.9 | — | 80/1/0 |
 | `ui_pickup` | drag a part from the shelf or the board starts (Controls: 'Drag a part') | `ui/ui_pickup__{1..3}.ogg` | fixed | ui | ui.action (-32.0) | 0.10–0.14 | -6.9 | — | 80/1/0 |
-| `ui_type_tick` | tutorial step meta types in (20 ms per char): play on every 3rd character, max 1 per 50 ms | `ui/ui_type_tick_{1..3}.ogg` | fixed | ui | ui.tick (-42.0) | 0.02–0.03 | -16.2 | — | 50/1/0 |
 
 
 ### 3.4 Contacts (what the hands do on the screen)
@@ -249,41 +236,35 @@ The log says that a part is installed at once; on the screen it lands about a se
 
 | Component / action | Cue |
 |---|---|
-| Pointer enters a row, tag, tab, value, text button, HUD item (`(hover: hover)` only; not again while the pointer stays) | `ui_hover` (round-robin 1-3) |
-| Keyboard focus moves (chip slides 120 ms; ↑ ↓ on spines, ← → on rails, Home / End) | `ui_focus_move` (1-2) |
+| Pointer enters, keyboard focus moves, a screen opens or closes, a slider moves, the tutorial types | — (silent: only what the player does plays). A volume slider plays `ui_value_change` per 5 % step |
 | Activate a row, dock item, HUD item, text button (click, tap, Enter, Space) | `ui_click` (1-2) |
 | "← Back", Esc that closes a screen or a panel, "Cancel" | `ui_back` |
 | Value branch change (← → or click a value) | `ui_value_change` |
 | Off ━ On branch, "Zoom slow ON/OFF", lens on/off, Tools "Show/Hide …" | `ui_toggle_on` / `ui_toggle_off` |
 | Stage tabs (Settings, Controls), Build category rail tag, Gallery category spine | `ui_tab_switch` |
-| Slider, per 5 % step (pointer drag or ← →) | `ui_slider_tick` (1-2), max 1 per 35 ms |
 | WB commit ("Start", "Replace save and start", "Replace save and load", "Continue", "Save now", "Export game", "Reset to defaults", "Benchmark") | `ui_confirm` |
-| Toast `[ ok ]` / `[ !! ]` / `[ no ]` (AD §4.10) | `ui_notify` / `ui_warn` / `ui_error` |
+| Toast `[ ok ]` / `[ !! ]` / `[ no ]` (AD §4.10) | — / `ui_warn` for a true risk, else silent / `ui_error` |
 | Refused action: disabled bubble ("after loading"), invalid drop, any `lastError` | `ui_error` |
-| Sub-screen opens (main menu → 04/05/06/07/08; Paused → 06/09) | `ui_transition_in` (starts with the chip flash) |
-| Sub-screen closes (trace retracts, ~360 ms) | `ui_transition_out` |
 | Panel / flyout / list opens or closes (Build flyout, machine list, inventory panel, Shop, Almanac, Log, OS, Paused Files/Tools/Help) | `ui_panel_open` / `ui_panel_close` |
 | Drag a part starts | `ui_pickup` |
-| Tutorial meta types in (20 ms per char) | `ui_type_tick` (1-3) on every 3rd character, max 1 per 50 ms; none with `prefers-reduced-motion` |
 
-Combination rule: when one action fires two cues (a click that opens a screen), play both; the click first, the transition 60–80 ms later (as the chip flash).
 
 ### 4.2 Screens
 
 | Screen (AD mock) | Sounds |
 |---|---|
-| 01 / 02 Main menu | rows: hover / focus / click; "Continue" `ui_confirm` (the game starts; room ambience keeps playing); "New game", "Build my PC", "Gallery", "Settings" → `ui_click` + `ui_transition_in`; "Load file" `ui_click` (file picker) |
+| 01 / 02 Main menu | rows: click; "Continue" `ui_confirm` (the game starts; room ambience keeps playing); "New game", "Build my PC", "Gallery", "Settings" → `ui_click`; "Load file" `ui_click` (file picker) |
 | 03 Loading | no stage sounds (cells change instantly). The room ambience fades in (2 s) when `booted` turns true; nothing before the first user gesture (unlock, IMPLEMENTATION §3) |
-| 04 New game | Campaign ━ Sandbox and Start with `ui_value_change`; Tutorial On ━ Off toggles; WB `ui_confirm`; Esc / Back `ui_back` + `ui_transition_out` |
-| 05 Load confirm | opens with `ui_transition_in`; "Cancel" `ui_back`; "Replace save and load" `ui_confirm`; unreadable file: no screen, `ui_error` with the `[ no ]` toast |
-| 06 Settings | tabs `ui_tab_switch`; branches `ui_value_change` / toggles; sliders `ui_slider_tick`; "Hold to peek": press `ui_panel_close`, release `ui_panel_open`; "Reset to defaults" `ui_confirm`; Back `ui_back` + `ui_transition_out`. New audio sliders (§1.3) tick like the others and the "Sounds" slider plays one `ui_click` at the new level on release so the player hears it |
+| 04 New game | Campaign ━ Sandbox and Start with `ui_value_change`; Tutorial On ━ Off toggles; WB `ui_confirm`; Esc / Back `ui_back` |
+| 05 Load confirm | "Cancel" `ui_back`; "Replace save and load" `ui_confirm`; unreadable file: no screen, `ui_error` with the `[ no ]` toast |
+| 06 Settings | tabs `ui_tab_switch`; branches `ui_value_change` / toggles; sliders silent; "Hold to peek": press `ui_panel_close`, release `ui_panel_open`; "Reset to defaults" `ui_confirm`; Back `ui_back`. The audio sliders (§1.3) play `ui_value_change` per 5 % step so the player hears the new level |
 | 06 from Paused (5.6a) | the same; ambience and the paused music hold under it |
-| 07 Build my PC | enter `ui_transition_in`; category tags `ui_tab_switch`; flyout `ui_panel_open/close`; drag a part `ui_pickup`; fits → `install` ("Fit …", "Put back …"); "Take out …" → `uninstall`; "Plug in …" → `cable_connect`; "Unplug …" → `cable_disconnect`; "Powered on/off" (Run tab) → `power_on` / `power_off`; run speeds 1x/4x/16x/64x → `speed_up` / `speed_down`; lenses (Power, Airflow) toggles; "Benchmark" `ui_confirm`, benchmark finished → `job_fulfilled`; "Done: N steps" → `ui_confirm`; hint "Skip/Undo/Dismiss" `ui_click`. Key: F (the studio has no level). Machine hum while the studio machine is powered; no room ambience in the studio |
-| 08 Gallery | category spine ↑ ↓ `ui_tab_switch`; ← → part `ui_value_change`; enter `ui_transition_in`; turntable drag/zoom: silent |
+| 07 Build my PC | category tags `ui_tab_switch`; flyout `ui_panel_open/close`; drag a part `ui_pickup`; fits → `install` ("Fit …", "Put back …"); "Take out …" → `uninstall`; "Plug in …" → `cable_connect`; "Unplug …" → `cable_disconnect`; "Powered on/off" (Run tab) → `power_on` / `power_off`; run speeds 1x/4x/16x/64x silent; lenses (Power, Airflow) toggles; "Benchmark" `ui_confirm`, benchmark finished → `job_fulfilled`; "Done: N steps" → `ui_confirm`; hint "Skip/Undo/Dismiss" `ui_click`. Key: F (the studio has no level). Machine hum while the studio machine is powered; no room ambience in the studio |
+| 08 Gallery | category spine ↑ ↓ `ui_tab_switch`; ← → part `ui_value_change`; turntable drag/zoom: silent |
 | 09 Controls | tabs `ui_tab_switch`; open with "?" `ui_panel_open`; Back / Esc / "?" `ui_back` |
-| 10 Paused | opening via Esc / "Menu": `pause` if the menu paused the clock, else `ui_panel_open`; rows hover / focus / click; "Resume" `ui_click` + `resume`; "Save now" `ui_confirm`; "Main menu" `ui_confirm` + `ui_transition_out` (music and ambience fade out 1.5 s as the room title returns); Files / Tools / Help lists `ui_panel_open/close`; "New game" (bad) `ui_click` + `ui_transition_in`; items that open a game panel `ui_panel_open` + `resume` |
-| 11 First frame / tutorial steps | step opens `ui_panel_open` then typing ticks; "Next" `ui_click`; "Skip tutorial" `ui_back`. The tutorial popup pauses the game (`popupPause`) → `pause`, closing it → `resume` |
-| 12 HUD | speed rail: "Pause" → `pause`; a speed while paused → `resume`; faster / slower → `speed_up` / `speed_down`; phone speed tap: the same; "Zoom slow" toggles; "Menu" → Paused (above); dock items `ui_click` + `ui_panel_open`; level tab click `ui_click` + `ui_panel_open`; toasts per §4.1; level-up popup: the stinger comes from the `level` event; its "Next" `ui_click` (+ `resume`) |
+| 10 Paused | opening via Esc / "Menu": `ui_panel_open`; rows click; "Resume" `ui_back`; "Save now" `ui_confirm`; "Main menu" `ui_confirm` (music and ambience fade out 1.5 s as the room title returns); Files / Tools / Help lists `ui_panel_open/close`; "New game" (bad) `ui_click`; items that open a game panel `ui_panel_open` |
+| 11 First frame / tutorial steps | step opens `ui_panel_open`; "Next" `ui_click`; "Skip tutorial" `ui_back`. The tutorial popup pauses the game (`popupPause`): silent |
+| 12 HUD | speed rail: silent; "Zoom slow" toggles; "Menu" → Paused (above); dock items `ui_click` + `ui_panel_open`; level tab click `ui_click` + `ui_panel_open`; toasts per §4.1; level-up popup: the stinger comes from the `level` event; its "Next" `ui_click` |
 | 13 Flow diagram | reference only, nothing to play |
 
 ## 5. Ambience
@@ -330,7 +311,7 @@ Full rules: `assets/music/music-spec.json` (the engine reads it at runtime as `a
 |---|---|---|
 | menu | screens 01/02, 04, 05, 06, 09 from the menu | `music_menu_F` only |
 | loading → game | first game frame | crossfade 2 s (next menu bar) to the save's key |
-| off | `phase "off"` | bed 0.5 |
+| off | `phase "off"` | bed |
 | boot | `posting mounting loading booting-os` | bed, pluck 0.5 (+ rising plucks with `bootProgress`) |
 | idle | `idle-os halted` | bed, pluck 0.6 |
 | running | `running running-os ingesting flashing writing` | bed, pluck, bass |
@@ -339,7 +320,7 @@ Full rules: `assets/music/music-spec.json` (the engine reads it at runtime as `a
 | error | `phase "error"`, POST failed | pausebed 0.7 only |
 | hard failure | VRM burnt, `power.tripped`, `bill.cut` | pausebed 0.7 + `music_fault_{KEY}` |
 | debt | `bill.unpaid > 0` | LP 3 kHz on bed + pausebed |
-| pause | `speed === 0` | bed → pausebed (1 s), pluck LP 850 Hz −5 dB, others 0; tempo unchanged |
+| pause | `speed === 0` | bed → pausebed (1 s), pluck LP 850 Hz −9 dB, others 0; tempo unchanged |
 
 Layer entries on the next bar, exits on the next beat.
 
@@ -354,10 +335,7 @@ The music adds quiet in-key notes to the same events (music-spec §7): install p
 
 | Class | Target | Cues |
 |---|---:|---|
-| ui.tick | −42 | `ui_type_tick` |
-| ui.micro | −38 | `ui_hover`, `ui_focus_move`, `ui_slider_tick` |
-| ui.action | −32 | click, back, toggles, value, tab, panels, pickup, notify |
-| ui.transition | −30 | transitions |
+| ui.action | −32 | click, back, toggles, value, tab, panels, pickup |
 | ui.important | −28 | confirm, error, warn |
 | sfx.soft | −31 | a hand takes or lifts a part, a plug or key that comes to rest, a cable that runs, letters |
 | sfx.minor | −26 | latches, plugs, screws, key plug/eject, power off (recorded: −6 dBTP at most, so a dry click can sit under its token), ecc, key refused, decline, bill, contract, swap cancelled, boot ready, speed |
@@ -385,7 +363,7 @@ See §1.3 and `mix-tokens.json` (`pause`, `hiddenTab`, `sliders`, `unlock`). Pau
 - Each file root is rendered in its own register band (Gs +3, B −6, D −3 semitones from F), so cues stay in their family register in every key.
 - Level-up (`perKeyFile`): play `level_up__{KEY}.ogg` of the **new** key at rate 1 on the music's next bar line (no music running: at once), with `music_levelup_{KEY}` at −6 dB.
 - Music: rendered in all 12 keys (`music_*_{KEY}`), never rate-shifted; notes are chromatic.
-- Fixed cues (`fixed`): all UI, `pause`, `resume`, `speed_up`, `speed_down`, ambience, every recorded cue (§3.4). Never transposed.
+- Fixed cues (`fixed`): all UI, ambience, every recorded cue (§3.4). Never transposed.
 - Build my PC studio and the main menu use level 1 (F) unless a save is loaded (then its level).
 
 ## 9. Formats and paths

@@ -16,7 +16,8 @@ function tell(site: SnapSite): void {
   const fresh = roomPowerOpen.peek() ? [] : now.filter((x) => !before.has(x.id)); // (the open window shows it)
   for (const a of fresh) {
     // (a breaker that lets go speaks every time, the others once in a while)
-    tellTrouble({ id: a.always ? `${a.id}:${tick}` : a.id, text: a.text, room: true });
+    const id = a.always ? `${a.id}:${tick}` : a.id;
+    tellTrouble({ id, text: a.text, room: true, ...(a.mild ? {} : { risk: true }) });
   }
   before = new Set(now.map((a) => a.id));
 }

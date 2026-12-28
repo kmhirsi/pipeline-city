@@ -45,16 +45,12 @@ CUES = {
  "bill_issued": ("sfx", "standard", 2, RL(1000, 1, 0)), "bill_paid": ("sfx", None, 1, RL(1000, 1, 0)),
  "contract_accepted": ("sfx", None, 1, RL(500, 1, 0)), "contract_ended": ("sfx", None, 1, RL(500, 1, 0)),
  "level_up": ("sfx", "milestone", 5, RL(3000, 1, 0)),
- # gameplay, fixed
- "pause": ("sfx", None, 3, RL(150, 1, 0)), "resume": ("sfx", None, 3, RL(150, 1, 0)), "speed_up": ("sfx", None, 1, RL(60, 1, 0)), "speed_down": ("sfx", None, 1, RL(60, 1, 0)),
  # UI, fixed
- "ui_hover": ("ui", None, 0, RL(40, 2, 0)), "ui_focus_move": ("ui", None, 0, RL(30, 2, 0)), "ui_click": ("ui", None, 1, RL(30, 3, 0)),
+ "ui_click": ("ui", None, 1, RL(30, 3, 0)),
  "ui_back": ("ui", None, 1, RL(60, 1, 0)), "ui_toggle_on": ("ui", None, 1, RL(40, 1, 0)), "ui_toggle_off": ("ui", None, 1, RL(40, 1, 0)),
- "ui_value_change": ("ui", None, 1, RL(40, 2, 0)), "ui_tab_switch": ("ui", None, 1, RL(60, 1, 0)), "ui_slider_tick": ("ui", None, 0, RL(35, 1, 0)),
- "ui_confirm": ("ui", None, 2, RL(150, 1, 0)), "ui_error": ("ui", None, 2, RL(250, 1, 0)), "ui_warn": ("ui", None, 2, RL(250, 1, 0)), "ui_notify": ("ui", None, 1, RL(250, 1, 0)),
- "ui_transition_in": ("ui", None, 1, RL(200, 1, 0)), "ui_transition_out": ("ui", None, 1, RL(200, 1, 0)),
+ "ui_value_change": ("ui", None, 1, RL(40, 2, 0)), "ui_tab_switch": ("ui", None, 1, RL(60, 1, 0)),
+ "ui_confirm": ("ui", None, 2, RL(150, 1, 0)), "ui_error": ("ui", None, 2, RL(250, 1, 0)), "ui_warn": ("ui", None, 2, RL(250, 1, 0)),
  "ui_panel_open": ("ui", None, 1, RL(80, 1, 0)), "ui_panel_close": ("ui", None, 1, RL(80, 1, 0)), "ui_pickup": ("ui", None, 1, RL(80, 1, 0)),
- "ui_type_tick": ("ui", None, 0, RL(50, 1, 0)),
 }
 
 # GameEvent (snapshot.log) -> cue. First match wins. `match` is a JS RegExp source, tested on GameEvent.text.
@@ -63,15 +59,15 @@ LOG_RULES = [
  ("install", "^[A-Z]\\w+ OS [\\d.]+ removed$", "os_remove"), ("install", "^[A-Z]\\w+ OS [\\d.]+ installed|formatted$", "os_install"),
  ("install", "removed|came off", "uninstall"), ("install", "installed|placed next to", "install"),
  # a plug and a key are heard as they seat, which is not when the sim says so (contacts.ts): their notes play nothing
- ("cable", "", None), ("power", "at its breaker", None), ("power", "reconnected", "wall_on"), ("power", "is warm|battery supply", "ui_notify"), ("power", "powered on", "power_on"), ("power", "powered off", "power_off"),
+ ("cable", "", None), ("power", "at its breaker", None), ("power", "reconnected", "wall_on"), ("power", "is warm|battery supply|last goal", None), ("power", "powered on", "power_on"), ("power", "powered off", "power_off"),
  ("key", "refused|pulled before", "key_refused"), ("key", "plugged in", None), ("key", "told two friends", "new_clients"),
  ("job", "", "job_fulfilled"), ("payout", "\\(late\\)$", "payout_late"), ("payout", "", "payout"),
  ("drop", "", "client_drop"), ("expire", "", "job_expired"), ("decline", "", "job_declined"), ("level", "", None), ("ecc", "", "ecc"),
  ("fault", "crashed and rebooted", "fault_crash"),
  ("fault", "VRM burnt out|breaker of the|hangs on it is off|cut the wall|power cord was pulled|hard power-off", "fault_hard"), ("fault", "", "fault_soft"),
- ("purchase", "^sold", "sell"), ("purchase", "", "purchase"), ("bill", "^paid", "bill_paid"), ("bill", "", "bill_issued"),
+ ("purchase", "^sold|took the old", "sell"), ("purchase", "", "purchase"), ("bill", "^paid", "bill_paid"), ("bill", "", "bill_issued"),
  ("contract", "accepted", "contract_accepted"), ("contract", "", "contract_ended"),
- ("net", "link up", None), ("net", "", "ui_notify"), ("sandbox", "", "ui_notify"),
+ ("net", "link up", None), ("net", "", None), ("sandbox", "", None),
 ]
 
 TOKENS = {
@@ -85,7 +81,7 @@ TOKENS = {
   "targets": ["music", "ambience"], "attackMs": 10, "holdMs": 150, "releaseMs": 400,
   "cueDuckDb": {"standard": -2.0, "key": -3.0, "failure": -4.0, "milestone": -4.0}},
  "pause": {"_doc": "speed === 0: the AudioContext keeps running; nothing is suspended.", "fadeMs": 1000,
-  "musicHold": {"_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -5 dB. Details: audio/music/music-spec.json -> pause.", "tempoScale": 1.0, "lowpassHz": 850, "pluckDb": -5.0},
+  "musicHold": {"_doc": "tempo is fixed at 66 bpm (no nudge from speed or pause). The darkening is built into music_pausebed_{KEY} (equal-power crossfade from the bed); the pluck layer goes through a low-pass at -9 dB. Details: audio/music/music-spec.json -> pause.", "tempoScale": 1.0, "lowpassHz": 850, "pluckDb": -9.0},
   "ambienceGainDb": {"amb_room_city_loop": 0.0, "amb_machine_hum_loop": -4.0, "amb_rack_hum_loop": -4.0, "amb_aircon_loop": -3.0}, "uiDuringPause": "normal", "sfxDuringPause": "normal"},
  "hiddenTab": {"_doc": "document.visibilityState === 'hidden'", "fadeOutMs": 500, "suspendAfterMs": 2000, "fadeInMs": 800},
  "unlock": {"_doc": "browsers start the AudioContext suspended; resume() on the first pointerdown/keydown/touchend.", "events": ["pointerdown", "keydown", "touchend"]},
@@ -176,7 +172,7 @@ CUE_FILES = [  # (file, const, first cue id, doc)
  ("cuesDevices", "DEVICE_CUES", "key_plug", "gameplay cues: keys and letters (recorded), network, ECC."),
  ("cuesPower", "POWER_CUES", "power_on", "gameplay cues: power, boot, faults, lost and refused jobs."),
  ("cuesEconomy", "ECONOMY_CUES", "purchase", "gameplay cues: shop, bills, contracts, level-up, pause and speed."),
- ("cuesUi", "UI_CUES", "ui_hover", "UI cues."),
+ ("cuesUi", "UI_CUES", "ui_click", "UI cues."),
  ("notesGlint1", "GLINT_NOTES_1", "music_note_glint_A5", "music note cues, glint A5 to Ds6."),
  ("notesGlint2", "GLINT_NOTES_2", "music_note_glint_E5", "music note cues, glint E5 to Gs6."),
  ("notesLow", "LOW_NOTES", "music_note_low_A2", "music note cues, low A2 to Gs2."),

@@ -36,7 +36,7 @@ function LevelRows({ level }: { level: number }) {
       <div class="sbj-level">
         <input
           type="range"
-          data-cue="ui_slider_tick"
+          data-cue="silent"
           min={1}
           max={MAX_LEVEL}
           step={1}

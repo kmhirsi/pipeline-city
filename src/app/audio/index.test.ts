@@ -339,7 +339,7 @@ describe('?debug cue board: files wait for booted', () => {
 describe('the clock and holds reach the director (readUi), with the real engine', () => {
   // Ticket #54: index.ts passes readUi to the director as `onUi`. A signal stands in for the store; the test
   // sets it and reads what the engine started. The context must never suspend while the clock is stopped.
-  it('a Pause plays pause, a menu hold plays its panel cue, and the context stays running', async () => {
+  it('a Pause is silent, a menu hold plays its panel cue, and the context stays running', async () => {
     const idx = await import('./index');
     const boot = await import('../boot');
     const { signal } = await import('@preact/signals');
@@ -354,10 +354,10 @@ describe('the clock and holds reach the director (readUi), with the real engine'
     const suspend = vi.spyOn(ctx, 'suspend');
 
     ui.value = { speed: 0, hold: null, crashed: false };
-    expect(playedFiles()).toStrictEqual(['sfx/pause.ogg']);
+    expect(playedFiles()).toStrictEqual([]);
 
     ui.value = { speed: 0, hold: 'menu', crashed: false };
-    expect(playedFiles()).toStrictEqual(['sfx/pause.ogg', 'ui/ui_panel_open.ogg']);
+    expect(playedFiles()).toStrictEqual(['ui/ui_panel_open.ogg']);
 
     expect(suspend).not.toHaveBeenCalled();
     expect(ctx.state).toBe('running');

@@ -315,8 +315,9 @@ def battery_beep(o):
         place(x, b * (0.7 if at else 0.6), at)
     return x
 
-# Recordings took their place (gen_organic.py). They are still rendered, not written: the noise of the cues after them comes out of one random stream.
-RETIRED = {"cable_connect", "cable_disconnect", "cable_unplugged", "key_plug", "key_eject", "power_on", "power_off"}
+# Recordings took their place (gen_organic.py), or the game no longer plays them (pause, resume, the speeds: silent). They are still rendered, not written: the noise of the cues after them comes out of one random stream.
+RETIRED = {"cable_connect", "cable_disconnect", "cable_unplugged", "key_plug", "key_eject", "power_on", "power_off",
+           "pause", "resume", "speed_up", "speed_down"}
 
 if __name__ == "__main__":
     rows = []

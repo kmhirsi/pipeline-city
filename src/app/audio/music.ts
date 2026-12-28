@@ -5,7 +5,7 @@ import { keyName } from './keys';
 import type { Scene } from './director';
 import * as tables from './musicTables';
 import * as voices from './musicVoices';
-import { decodeKeys, resync, sync } from './musicSync';
+import { decodeKeys, freeKeys, resync, sync } from './musicSync';
 
 /** The stress amount lives in stress.ts; re-exported here with the music that plays it. */
 export { stressAmount } from './stress';
@@ -39,8 +39,8 @@ export interface MusicSink {
   playStinger?: (id: string, quantise: tables.Quant, gainDb?: number) => void;
   /** A loop decode started before it is needed. */
   preloadMusic: (id: string) => void;
-  /** The keyed stems of one key ('F', 'C', ...) decoded, or freed. */
-  decodeKey: (key: string) => void;
+  /** The keyed stems of one key ('F', 'C', ...) decoded, or freed. `soon`: they go before the files that wait. */
+  decodeKey: (key: string, soon?: boolean) => void;
   releaseKey: (key: string) => void;
   /** Whether a key's layer stems are all decoded. Optional: a sink without it is always ready. A key change holds until it is. */
   keyReady?: (key: string) => boolean;
@@ -105,6 +105,7 @@ const stateInputs = (st: voices.MusicState): Pick<Music, 'onScene' | 'onKey' | '
     if (!st.hidden) {
       sync(st);
     }
+    freeKeys(st);
   },
   onPhase(p) {
     st.phase = p;
@@ -123,6 +124,7 @@ const stateInputs = (st: voices.MusicState): Pick<Music, 'onScene' | 'onKey' | '
       sync(st);
       voices.refresh(st, { fadeMs: tables.BAR_MS });
     }
+    freeKeys(st);
   },
   onUnlock() {
     st.unlocked = true;

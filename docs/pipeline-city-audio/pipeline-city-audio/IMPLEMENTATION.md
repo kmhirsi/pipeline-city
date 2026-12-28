@@ -216,9 +216,8 @@ Implement SPEC §3.2 literally from `prev` and `next`: `phase`, `net.state`, `po
 let prevSpeed = speed.peek();
 effect(() => {
   const s = speed.value; if (s === prevSpeed) return;
-  if (s === 0) { playCue('pause'); music.setPaused(true); amb.setPaused(true); }
-  else if (prevSpeed === 0) { playCue('resume'); music.setPaused(false); amb.setPaused(false); }
-  else playCue(s > prevSpeed ? 'speed_up' : 'speed_down');
+  if (s === 0) { music.setPaused(true); amb.setPaused(true); }
+  else if (prevSpeed === 0) { music.setPaused(false); amb.setPaused(false); }
   music.setSpeed(s); prevSpeed = s;
 });
 effect(() => { if (crash.value) playCue('ui_error'); });
@@ -309,7 +308,7 @@ export function keepKeys(curPc: number) {
 
 ### 7.5 States, pause, speed
 - Keep the current key's 6 stems playing all the time (gain 0 when off); state changes are gain ramps per layer: entries on the next bar, exits on the next beat. Targets per state: music-spec §4 / `states` in the JSON. Each layer gain = state target × `dB(MIX.music.layerGainDb[layer] + MIX.music.trimDb)`.
-- **Pause (speed 0):** over 1 s, equal-power crossfade bed → pausebed; pluck through a low-pass to `MIX.pause.musicHold.lowpassHz` (850 Hz) at `pluckDb` (−5 dB); bass, shimmer, stress → 0. Tempo unchanged; the darkening is in the pausebed stem, so no extra pad filter and no extra music gain change. Resume on the next beat, 1 s back.
+- **Pause (speed 0):** over 1 s, equal-power crossfade bed → pausebed; pluck through a low-pass to `MIX.pause.musicHold.lowpassHz` (850 Hz) at `pluckDb` (−9 dB); bass, shimmer, stress → 0. Tempo unchanged; the darkening is in the pausebed stem, so no extra pad filter and no extra music gain change. Resume on the next beat, 1 s back.
 - **Speed:** changes density and brightness only (`speed.map` in the JSON: speed 1 bass off and shimmer −6 dB … speed ≥ 12 shimmer +3, bass +1, event density ×3; 0.5 s ramps). Note that run speed "1x" is `speed === 4` (`DEFAULT_SPEED`).
 - **Menu:** the menu always plays `music_menu_F` (`MIX.music.menu`), whatever the save's level. On the first game frame (screen 11 / first snapshot after Continue/Start), crossfade 2 s on the next menu bar to the save's key stems. "Main menu" from Paused: game stems fade 1.5 s, `music_menu_F` back in.
 - **Music event notes** (`music_note_*`) follow music-spec §7 "Event → note map"; they go through the music bus with their own echo send. They are *in addition* to the SFX cues and quieter (music bus −8 dB, ducked by the SFX cue). Cap 8 voices, steal oldest.
@@ -336,7 +335,7 @@ effect(() => {
   bus.ambience.gain.setTargetAtTime(dB(MIX.buses.ambience.defaultDb) * g(p.ambience), t, k);
 });
 ```
-UI: four `Slider` rows and one `Mute Off ━ On` branch in Settings → Interface (the AD kit's slider and branch components; proposal, KNOWN-ISSUES §1). Step 5 %; `ui_slider_tick` per step; on releasing "Sounds" play one `ui_click` at the new level.
+UI: four `Slider` rows and one `Mute Off ━ On` branch in Settings → Interface (the AD kit's slider and branch components; proposal, KNOWN-ISSUES §1). Step 5 %; `ui_value_change` per step, so the player hears the new level.
 
 ## 9. Boot, unlock, hidden tab (`index.ts`)
 ```ts
@@ -364,10 +363,8 @@ export function initAudio() {
 Add a thin helper and call it from the kit components so every screen gets it:
 ```ts
 export const uiSound = (id: CueId) => playCue(id);
-const hoverable = matchMedia('(hover: hover)');
-export const onHover = () => { if (hoverable.matches) uiSound('ui_hover'); };
 ```
-Map per SPEC §4.1: rows and tags `onPointerEnter → onHover`, focus changes from keyboard → `ui_focus_move`, activation → `ui_click`, Back/Esc → `ui_back`, value branches → `ui_value_change`, toggles → `ui_toggle_on/off`, tabs → `ui_tab_switch`, sliders → `ui_slider_tick`, WB commits → `ui_confirm`, toasts by tone. Screen transitions: play `ui_transition_in` 60–80 ms after the click, `ui_transition_out` when the trace retracts. Tutorial typing: every 3rd character, none with `prefers-reduced-motion`.
+Map per SPEC §4.1: activation → `ui_click`, Back/Esc → `ui_back`, value branches → `ui_value_change`, toggles → `ui_toggle_on/off`, tabs → `ui_tab_switch`, WB commits → `ui_confirm`, a toast of a true risk → `ui_warn`. Hover, focus, screen transitions, the other sliders and the tutorial typing are silent.
 
 ## 11. PR order (each one is testable alone)
 1. Assets + `mixTokens.ts` + engine with buses, loader, unlock, `playCue`, sliders in code (no UI). Test: a dev key plays every cue (ACCEPTANCE §4).
