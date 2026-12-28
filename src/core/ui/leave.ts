@@ -17,6 +17,7 @@ import {
   osOpen,
   portsOpen,
   roomPowerOpen,
+  sellOpen,
   shopOpen,
 } from './state';
 import { settingsOpener } from './panels/settingsnav';
@@ -30,6 +31,7 @@ export function leaveGame(): void {
     laptopOpen,
     portsOpen,
     copyOpen,
+    sellOpen,
     roomPowerOpen,
     shopOpen,
     controlsOpen,

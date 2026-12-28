@@ -13,6 +13,15 @@ export const SECOND_PLACE: PlaceId = 'bench';
 /** The longest name a machine can have. */
 export const MACHINE_NAME_MAX = 24;
 
+/** The first free name of a new machine: "PC 2", "Server 3". One that was sold gives its number back. */
+export function freeName(machines: readonly { name: string }[], word: 'PC' | 'Server'): string {
+  let n = 1;
+  while (machines.some((g) => g.name === `${word} ${n}`)) {
+    n++;
+  }
+  return `${word} ${n}`;
+}
+
 export function nameMachine(machine: { name: string }, name: string): Result {
   const text = name.trim();
   if (text.length === 0 || text.length > MACHINE_NAME_MAX) {

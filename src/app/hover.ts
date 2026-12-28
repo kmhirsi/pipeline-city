@@ -18,6 +18,8 @@ export interface Inset {
   left: number;
 }
 export const viewInset = signal<Inset>({ top: 0, right: 0, bottom: 0, left: 0 });
+/** The card in the top corner of the screen (the guide's), px: it takes nothing of the view, but the boxes over the room keep clear of it. Null: none. */
+export const cornerCard = signal<{ x: number; y: number; w: number; h: number } | null>(null);
 
 // The power lens (docs/render/power.md): the UI's button and the P key write it, the renderer draws it.
 export const powerLens = signal(false);

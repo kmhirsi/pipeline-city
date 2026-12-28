@@ -5,6 +5,7 @@
 import { RACK_OFFERS } from '../../../features/economy/sim/machineOffers';
 import type * as offers from '../../../features/economy/sim/machineOffers';
 import { SELL_RATE } from '../../../features/economy/sim/economyCatalog';
+import { rackWorth } from '../../../features/economy/sim/whole';
 import { uplinkWorth } from '../../../features/network/sim/uplink';
 import { roomSnap } from '../../../features/site/sim/siteSnap';
 import type { Game } from '../game';
@@ -151,9 +152,10 @@ const snapGear = ({ depthOf }: racksTypes.Racks, g: racksTypes.RackGear): SnapGe
 /** The room for the page. */
 export function siteSnap(this: Game): { site: SnapSite } {
   const { racks } = this.biz.site;
-  const list = racks.list.map(({ id, kind, place, gear }) => {
-    const { units, depth } = RACKS[kind];
-    return { id, kind, place, units, depth, gear: gear.map((g) => snapGear(racks, g)) };
+  const list = racks.list.map((rack) => {
+    const { id, kind, place, gear } = rack,
+      { units, depth } = RACKS[kind];
+    return { id, kind, place, units, depth, gear: gear.map((g) => snapGear(racks, g)), worth: rackWorth(this, rack) };
   });
   return { site: { racks: list, ...roomSnap(this.biz) } };
 }

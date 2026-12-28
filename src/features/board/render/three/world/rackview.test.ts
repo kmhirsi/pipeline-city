@@ -143,8 +143,12 @@ describe('the views of a rack', () => {
     },
   );
 
-  it('show the half rack from over the floor while the window of Parts is open', () => {
-    viewInset.value = { top: 0.15 * s.stage.H, right: 0, bottom: 0.45 * s.stage.H, left: 0 };
+  it.each(['e-low', 'd-low', 'a-low', 'w-low', 'under'] as const)('show the whole rack at %s over Parts', (place) => {
+    viewInset.value = { top: 0.08 * s.stage.H, right: 0, bottom: 0.45 * s.stage.H, left: 0 };
+    const stand = newStanding({ id: 'half', kind: 'half', place, gear: [] }, half);
+    placeIn({ geo: roomGeo() }, stand);
+    putAt(stand, { z: 0, y: 0, tilt: 0 });
+    Object.assign(s.held.racks, { stands: new Map([['half', stand]]) });
     flyToRack(s, 'rack.half');
     expect(eyeOf(s.cam.goal).y).toBeGreaterThanOrEqual(eyeRoom().y0);
     expect(inside(s.cam.goal)).toBe(true);
