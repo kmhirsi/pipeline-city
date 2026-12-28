@@ -258,7 +258,7 @@ What keeps it there:
 
 - **A finished part merges** (`settled` in `kit.ts`): by its palette, its prints and lights by their material. A small set of copies spreads into plain meshes, which merge. A part under 4 mm casts no shadow.
 - **A shut server draws no inside.** Its supplies are their rear ends, its drives sixteen copies of one face (`hotswap.ts`). A processor and its load plate are hidden while the heatsink stands on them.
-- **The inside builds in slices.** It starts when the camera has the server in reach (`REACH` in `server.ts`) or when it slides out: 4 ms a picture, about 1,000 steps, none over about 60 ms. If the lid moves first, all of it builds at once (about 1 s).
+- **The inside builds in slices.** It starts once the menu shows, in spare time only (`spareTime`, docs/render/load.md "What comes later"), when the camera has the server in reach (`REACH` in `server.ts`), or when it slides out: 4 ms a picture, about 1,000 steps, none over about 60 ms. If the lid moves first, all of it builds at once (about 1 s).
 - **Its programs link ahead.** `ServerFit.prepare` hears of each new model before it draws. In the room, `world/rackprograms.ts` links its programs in the background (`load.md`). Give it to every server: without it the first lid held the page for up to 1.5 s.
 
 With both, the longest picture of the first service on a processor took 64 ms (High, the game paused).

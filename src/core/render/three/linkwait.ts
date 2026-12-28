@@ -49,8 +49,8 @@ export function sliceOf(run: Generator<void>, ms = SLICE_MS): boolean {
  * The first call starts the programs (`start`: `startPrograms` and what else the draw needs). Each call after asks the driver, without waiting.
  * Once they have linked, `PRIME_MS` of each tick makes their first use (`prime`), while no upload is queued: at the draw it would wait for the
  * whole scene's uploads. After `LINK_MAX_MS` the draw goes on and links what is left. `reset` when the scene's materials change (a new part)
- * or its context came back (the old programs are gone): the next call starts again. `more` starts others a slice at a time, while the driver
- * links the first ones.
+ * or its context came back (the old programs are gone): the next call starts again. `more` starts others a slice at a time (`sliceMs`), while the
+ * driver links the first ones.
  */
 export class ProgramGate {
   private linking: compileTypes.Program[] | null = null;
@@ -61,6 +61,7 @@ export class ProgramGate {
   constructor(
     private readonly start: () => compileTypes.Program[],
     private readonly more?: (add: (made: readonly compileTypes.Program[]) => void) => Generator<void>,
+    private readonly sliceMs = SLICE_MS,
   ) {}
 
   /** Have the programs started (a first `ready`, and no `reset` since)? A model that joins before that is in the batch (`joinModel`). */
@@ -78,7 +79,7 @@ export class ProgramGate {
       };
       this.rest = this.more?.(add) ?? null;
     }
-    if (this.rest && sliceOf(this.rest, workMs(SLICE_MS))) {
+    if (this.rest && sliceOf(this.rest, workMs(this.sliceMs))) {
       this.rest = null;
     }
     if (this.rest || !linked(this.linking)) {

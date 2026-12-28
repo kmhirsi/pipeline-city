@@ -12,12 +12,11 @@ import type * as compileTypes from '@/core/render/three/compile';
 import { startSlices } from '@/core/render/three/compileslices';
 import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
-import { farPrograms } from '../far/ahead';
 import { install } from './build';
 import { resetWatches } from './clock';
+import { laterPrograms } from './later';
 import { buildsAside } from './pcs';
 import { landed } from './partplay';
-import { kitSteps } from './part-kit';
 import type { World } from './world';
 import type { Graphics } from './types';
 
@@ -66,7 +65,7 @@ const PROGRAMS = 120;
 /** Are all the programs of the new picture linked and used once? A first use at the draw waits for the uploads of the whole scene (`prime`). */
 const ready = (w: World, linking: compileTypes.Program[]): boolean => {
   const { held, clock } = w;
-  // (the picture's programs start a slice at a time, then those of the parts that may come later: `pictureSteps`)
+  // (the picture's programs start a slice at a time: `pictureSteps`)
   if (held.kit && sliceOf(held.kit, START_MS)) {
     held.kit = null;
   }
@@ -129,8 +128,8 @@ export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number
 };
 
 /**
- * Starts the programs of a new picture, its lights as they stand now, a slice at a time; `add` takes them. Then those of all that
- * may come later: the parts' (`part-kit.ts`) and the far PCs'. Not at Low, which draws cheaper materials, made once the parts stand.
+ * Starts the programs of a new picture, its lights as they stand now, a slice at a time; `add` takes them. Those of all that may
+ * come later follow (`later.ts`).
  */
 function* pictureSteps({ held, stage }: World, add: (made: readonly compileTypes.Program[]) => void): Generator<void> {
   const { renderer, scene, camera: cam } = stage,
@@ -143,10 +142,6 @@ function* pictureSteps({ held, stage }: World, add: (made: readonly compileTypes
   yield;
   add(stage.post.startPrograms(renderer));
   add(stage.probe.startPrograms(renderer));
-  if (machine && held.cheaps.size === 0) {
-    yield* kitSteps(stage, machine, add);
-    add(farPrograms(stage));
-  }
 }
 
 /** The first frame of a new picture: its programs start to link (`pictureSteps`). True: the frame stops here. */
@@ -159,6 +154,7 @@ export const warmStep = (w: World, now: number): boolean => {
   const linking: compileTypes.Program[] = [];
   held.linking = linking;
   held.priming = null;
+  held.later = laterPrograms(w);
   held.kit = pictureSteps(w, (made) => {
     linking.push(...made);
   });

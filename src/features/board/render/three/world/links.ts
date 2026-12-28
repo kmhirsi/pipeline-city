@@ -84,7 +84,7 @@ function linkedAhead(o: Object3D): compileTypes.Program[] | null {
 }
 
 /** The meshes compiled between two yields of `linkAhead`. */
-const CHUNK = 24;
+const CHUNK = 8;
 
 /**
  * Starts the programs that parts built ahead (`Machine3D.prepared`) draw with once they stand in the machine, the see-through ones and the shadows' too,

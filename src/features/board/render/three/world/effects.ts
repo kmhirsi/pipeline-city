@@ -28,6 +28,7 @@ function restored(c: Core): void {
   const { held, stage } = c;
   held.linking = null;
   held.kit = null;
+  held.later = null;
   held.priming = null;
   dropFar(held);
   held.warmed = false;

@@ -4,6 +4,7 @@
 import { effective, loopLimit } from '@/app/graphics';
 import { stillAsked } from '@/app/menu/stillTool';
 import { speed } from '@/app/store';
+import { frameTook } from '@/core/render/three/spare';
 import { drawStep, meterStep } from './frameDraw';
 import { eyeStep } from './frameEye';
 import { autoAdjust, heldBack, swapNext, warmStep } from './frameGate';
@@ -11,6 +12,7 @@ import { caseStep } from './frameCase';
 import { liveStep } from './frameLive';
 import { probeStep, revealStep, tierStep } from './frameProbe';
 import { viewStep } from './frameView';
+import { laterStep } from './later';
 import type { World } from './world';
 
 /** One frame of the world at `now` (the rAF's time). */
@@ -50,4 +52,6 @@ export function frame(w: World, now: number): void {
   probeStep(w, { now, draw, s, g });
   tierStep(w, { now, draw, g, fps, rawDt, t0 });
   revealStep(w, now);
+  laterStep(w);
+  frameTook(performance.now() - t0);
 }

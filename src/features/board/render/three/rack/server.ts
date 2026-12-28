@@ -3,6 +3,8 @@
 // model when it first moves (`pose`), the inside when the lid first does. `show` gives it its state, `frame` lets time go by.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
+import { booted } from '@/app/boot';
+import { spareTime } from '@/core/render/three/spare';
 import type { CpuSpec } from '@/features/board/sim/specs';
 import { cableArm } from './arm';
 import { laid } from './boardkit';
@@ -280,14 +282,15 @@ export class Server {
     this.overlay?.see(cam, H);
   }
 
-  /** `dt` seconds of the game go by: the fans run up or down, the lights of what works flicker. Returns whether something new stands in it: the stand-ins are old. */
+  /** `dt` seconds of the game go by: the fans run up or down, the lights of what works flicker. Returns whether something new stands in it: the stand-ins are old. (The inside waits for the menu: no picture of it shows one.) */
   frame(dt: number): boolean {
     this.t += dt;
     this.overlay?.frame(dt);
     this.swap.lights.set(this.state, this.t);
     this.spins.step(dt, this.state, { inside: this.inside, supplies: this.swap.supplies });
     const { fresh } = this,
-      built = (this.reached || this.at.slide > 0) && this.build(BUILD_MS);
+      soon = this.at.slide > 0 || (this.reached && booted.peek() && !this.inside && spareTime()),
+      built = soon && this.build(BUILD_MS);
     this.fresh = false;
     if (built) {
       this.inside?.pose(this.at);

@@ -3,8 +3,10 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { Box3, Color, InstancedMesh, Light, PerspectiveCamera, Vector3 } from 'three';
 import type * as three from 'three';
+import { booted } from '@/app/boot';
 import { must } from '@/core/render/must';
 import { isInstancedMesh, isMesh } from '@/core/render/three/nodes';
+import { frameTook } from '@/core/render/three/spare';
 import { RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { quietCanvas } from '../testutil';
 import { CHASSIS, EARS, HOLE, HOLES, RACKS, SERVER, SERVERS_AT, UNIT, mm, rackHeight } from './plan';
@@ -209,6 +211,7 @@ function picturesOf(rack: Rack): number {
     now = 100;
   const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 1));
   while (rack.servers[0]?.inside === null && n < 5000) {
+    frameTook(1);
     rack.frame(0.016);
     n++;
   }
@@ -327,8 +330,10 @@ describe('the cost of an open server', () => {
 
   it('builds the inside a little a picture once the camera has the server in reach', () => {
     const [first] = small.servers;
-    small.see(camAt(60_000), 1080);
+    small.see(camAt(mm(900)), 1080);
     small.frame(0.016);
+    expect(first?.inside, 'nothing behind the loading picture').toBeNull();
+    booted.value = true;
     small.see(camAt(mm(900)), 1080);
     expect(picturesOf(small)).toBeGreaterThan(5);
     expect(first?.inside?.shown).toBe(false);

@@ -38,11 +38,6 @@ export class RackLife {
     this.fit = { near: { art: this.art, T: builtinTheme() }, prepare: this.programs.prepare };
   }
 
-  /** Is all the art drawn, and has all that was built its programs? */
-  get idle(): boolean {
-    return this.bakes.size === 0 && this.programs.idle;
-  }
-
   /** The zoom at the processor in view, for the game's pace (0: none is near). */
   get zoom(): number {
     return this.live?.server.zoom ?? 0;
