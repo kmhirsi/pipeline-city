@@ -6,6 +6,7 @@ import { openMachine, openShopAt, osOpen } from '@/core/ui/state';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/pickerLadder';
 import type { Snapshot } from '@/worker/game/game';
+import { flyTo } from '../../render/board';
 import type { Alert } from '../../sim/alerts/types';
 
 /** The id the card is about; null when the alert is about no thing of the world. */
@@ -56,6 +57,10 @@ export function alertWay(a: Alert): ((s: Snapshot) => void) | null {
   if (id !== null) {
     return () => {
       selected.value = id;
+      // (its card alone does not show where the thing is; a plug that has no place of its own is at its socket)
+      if (!flyTo(id) && a.at !== null) {
+        flyTo(a.at);
+      }
     };
   }
   return PLACES[a.id] ?? (a.id.startsWith('health:') ? restart : null);
