@@ -13,6 +13,14 @@ vi.mock(import('./seen'), async (load) => {
   return { ...seen, seenPlan: () => ({ ...plan, blocks: plan.blocks.slice(0, 12) }) };
 });
 
+// (it stops once the game shows: `endworker.test.ts`)
+vi.mock(import('@/core/render/three/endworker'), async (load) => ({
+  ...(await load()),
+  endWorker: (w) => {
+    w.terminate();
+  },
+}));
+
 const noTurn = async (): Promise<void> => {
   await Promise.resolve();
 };

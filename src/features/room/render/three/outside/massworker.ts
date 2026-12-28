@@ -1,5 +1,6 @@
 // The city's buildings, built by a worker while the page starts its renderer and builds the streets (`docs/render/load.md`): 0.4 s of the page's thread, 1.2 s
 // on a busy computer. The boot asks for them first of all (`startMassing`), and `OutsideView.make` takes them (`EarlyMass`).
+import { endWorker } from '@/core/render/three/endworker';
 import type * as citybuildTypes from './citybuild';
 import type * as detailTypes from './detail';
 import { seenPlan } from './seen';
@@ -17,12 +18,12 @@ interface Built {
 
 let asked: { detail: detailTypes.CityDetail; built: Promise<Built | null> } | null = null;
 
-/** The worker's answer; null when it fails. It stops after it. */
+/** The worker's answer; null when it fails. Its worker has done its work then. */
 const answerOf = async (detail: detailTypes.CityDetail): Promise<Built | null> =>
   new Promise((resolve) => {
     const w = new Worker(new URL('towers/massjob.worker.ts', import.meta.url), { type: 'module' }),
       end = (built: Built | null): void => {
-        w.terminate();
+        endWorker(w);
         resolve(built);
       };
     w.addEventListener('message', ({ data: { rings, washes } }: MessageEvent<masspackTypes.PackedMass>) => {
