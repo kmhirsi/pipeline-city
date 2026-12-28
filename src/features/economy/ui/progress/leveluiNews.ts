@@ -3,6 +3,7 @@
 import { UNLOCK } from '@/features/business/sim/config';
 import { ECONOMY } from '../../sim/economy';
 import { levelRows } from '../../sim/levels';
+import { MIND } from '../../sim/repCause';
 import * as leveluiIcons from './leveluiIcons';
 import type { IconKey } from './leveluiIcons';
 
@@ -48,8 +49,10 @@ export function newsOf(level: number): LevelNews[] {
   if (laptop !== undefined) {
     out.push({ id: 'laptop', icon: 'screen', text: laptop });
   }
-  if (level === ECONOMY.friendlyLevel + 1) {
-    out.push({ id: 'patience', icon: 'clock', text: 'Slow work can now lower your reputation' });
+  const step = level - ECONOMY.friendlyLevel;
+  if (step >= 1 && step <= MIND.length + 1) {
+    const text = step === 1 ? 'Slow work can now lower your reputation' : 'Slow work now costs more reputation';
+    out.push({ id: 'patience', icon: 'clock', text });
   }
   return out;
 }

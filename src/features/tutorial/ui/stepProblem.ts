@@ -175,6 +175,9 @@ const osIngestProblem: Problem = (s) => {
   if (s.phase === 'booting-os' || s.phase === 'posting' || s.phase === 'mounting') {
     return 'The OS is still starting. A key plugged in meanwhile is picked up when it is idle.';
   }
+  if (s.phase === 'error') {
+    return s.phaseReason;
+  }
   return s.tray.length > 0 || s.plugged ? null : NO_KEY;
 };
 
@@ -208,7 +211,6 @@ const PROBLEMS: Partial<Record<CardStep['id'], Problem>> = {
   os: placeProblem('os', 'No operating system in Parts. Buy one first.'),
   bootOs: bootOsProblem,
   osIngest: osIngestProblem,
-  osPaid: (s) => (s.phase === 'error' ? s.phaseReason : null),
 };
 
 /** The line for the current step, or null when nothing is wrong. */

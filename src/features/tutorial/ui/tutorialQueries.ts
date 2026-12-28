@@ -80,9 +80,6 @@ export const ownsJackBoard = (s: Snapshot): boolean =>
 /** A case big enough for the Basic board (the first one with a network port) is fitted or waiting in the inventory. */
 export const ownsBiggerCase = (s: Snapshot): boolean => s.caseTier >= 1 || invOf(s, 'case').length > 0;
 export const OS_PHASES: ReadonlySet<string> = new Set(['idle-os', 'ingesting', 'running-os', 'flashing']);
-const pluggedAt = (s: Snapshot, stages: string[]) => s.plugged !== null && stages.includes(s.plugged.stage);
-/** The OS has copied a key into its queue (plugged). */
-export const ingested = (s: Snapshot): boolean => pluggedAt(s, ['queued', 'running', 'result', 'flashing', 'done']);
 
 /** The fan spots of the fitted CPU heatsink (`cooler0.fan0`...). */
 export const coolerFanSpots = (s: Snapshot): string[] => {

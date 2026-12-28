@@ -24,15 +24,36 @@ interface Clients {
 }
 
 /** Are the clients still the first ones (`friendlyLevel`)? They are friends. The sandbox sets its own reputation. */
-export const isFriendly = (g: Clients): boolean => !g.sandbox && g.level <= g.cfg.friendlyLevel;
+const isFriendly = (g: Clients): boolean => !g.sandbox && g.level <= g.cfg.friendlyLevel;
 
 /** The wait as the clients count it: to friends no wait is longer than fine. */
 export const friendTicks = (g: Clients, ticks: number): number =>
   isFriendly(g) ? Math.min(ticks, g.targetTurnaround()) : ticks;
 
-/** A friend who found no free place, or whose job the PC cannot run, goes without a word: the player may be reading a lesson. */
-export const isForgiven = (g: Clients, cause: RepCause): boolean =>
-  isFriendly(g) && (cause === 'full' || cause === 'expired');
+/** The part of a loss that the clients mind at the levels after the friends (6 to 9). From then on it is all of it. */
+export const MIND = [0.1, 0.25, 0.45, 0.7] as const;
+
+/** How much the clients mind a wait: friends not at all, then more with each level (`MIND`). With no friends (`friendlyLevel` 0) always all of it. */
+export function mindOf(g: Clients): number {
+  const step = g.level - g.cfg.friendlyLevel;
+  if (g.sandbox || g.cfg.friendlyLevel === 0) {
+    return 1;
+  }
+  return step <= 0 ? 0 : (MIND[step - 1] ?? 1);
+}
+
+/**
+ * What a client costs who found no free place, or whose job the PC cannot run, as a part of the full cost. A friend goes without a word: the player may be
+ * reading a lesson.
+ */
+export const costOf = (g: Clients, cause: RepCause): number =>
+  cause === 'full' || cause === 'expired' ? mindOf(g) : 1;
+
+/** The reputation: `usual` comes from the average turnaround, `now` from the clients that wait, if they are worse off. The clients mind only a part of a loss (`mindOf`). */
+export function mindedRep(mind: number, usual: number, now: number): number {
+  const full = Math.max(1, usual);
+  return mind === 1 ? now : full - mind * (full - now);
+}
 
 /** The parts after the average took `ticks` in with `weight` (its own step: `avg += weight * (ticks - avg)`). */
 export function feedParts(parts: RepParts, cause: RepCause, fed: { ticks: number; weight: number }): RepParts {

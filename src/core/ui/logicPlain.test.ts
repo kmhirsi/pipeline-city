@@ -41,6 +41,13 @@ describe('the state of the PC in plain words', () => {
     expect(at('halted', { haltReason: 'job-done', autoEject: true }).word).toBe('Job done');
   });
 
+  it('halts for want of an OS once the jobs come over the network', () => {
+    const { net } = snap({}),
+      online = { haltReason: 'no-boot-media' as const, os: null, net: { ...net, usbRetired: true } };
+    expect(at('halted', { ...online, storage: [] }).word).toBe('Needs a drive');
+    expect(at('halted', { ...online, storage: [], net }).word).toBe('No key at the start');
+  });
+
   it('shows the reason of an error as a sentence', () => {
     expect(at('error', { postFailed: true, phaseReason: 'no memory found' })).toMatchObject({
       word: 'No memory found',
@@ -58,5 +65,18 @@ describe('the state of the PC in plain words', () => {
     const s = snap();
     expect(at('idle-os', { plugged: null }).word).toBe('Waiting for a key');
     expect(at('idle-os', { plugged: null, net: { ...s.net, usbRetired: true } }).word).toBe('Waiting for a job');
+  });
+
+  it('says that a job is on its way in, and how far it is', () => {
+    const s = snap(),
+      load = { jobId: 1, dir: 'down', totalMB: 10, doneMB: 4, persisted: false } as const,
+      transfers = [
+        { ...load, label: '#8 page', percent: 10, etaTicks: 40 },
+        { ...load, label: '#7 scan', percent: 40, etaTicks: 12 },
+      ];
+    expect(at('idle-os', { plugged: null, net: { ...s.net, usbRetired: true, transfers } })).toMatchObject({
+      word: 'Downloading #7 scan',
+      ring: 0.4,
+    });
   });
 });

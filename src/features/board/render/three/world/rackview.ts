@@ -28,6 +28,8 @@ interface Look {
   margin: number;
   /** The eye comes no nearer to the glass than this (z): the PC on the desk stays behind it. */
   from?: number;
+  /** The eye comes no lower than this (y): over the desk and the chair. */
+  low?: number;
 }
 /**
  * A rack's front and its rear, the yaw from where its front looks: the full rack's front from beside the desk, its rear from behind the wall, a little to the side of
@@ -35,7 +37,7 @@ interface Look {
  */
 const LOOKS = {
   full: {
-    front: { yaw: 0.22, pitch: 0.05, fov: 34, margin: 0.88, from: 9000 },
+    front: { yaw: 0.22, pitch: 0.05, fov: 34, margin: 0.88, from: 9000, low: 500 },
     rear: { yaw: Math.PI + 0.3, pitch: 0.04, fov: 34, margin: 0.88 },
   },
   half: {
@@ -43,10 +45,11 @@ const LOOKS = {
     rear: { yaw: -Math.PI - 0.12, pitch: 0.06, fov: 40, margin: 0.92 },
   },
 } as const satisfies Record<rackstandTypes.RackRow['kind'], Record<'front' | 'rear', Look>>;
-/** Where something stands before a rack's front, the eye looks past it: beside the chair, and over the bed. */
+/** Where something stands before a rack's front, the eye looks past it: beside the chair, and over the bed. In the corner it comes from the side away from the wall. */
 const PAST: Readonly<Partial<Record<rackstandTypes.RackRow['place'], Partial<Look>>>> = {
   a: { yaw: -0.22 },
   'd-low': { pitch: 0.5 },
+  'e-low': { yaw: 0.22, pitch: 0.5 },
 };
 /** The air conditioner, high on the wall. */
 const AIR: Look = { yaw: Math.PI + 0.3, pitch: -0.12, fov: 34, margin: 0.72, from: 9000 };
@@ -121,7 +124,7 @@ function inside(at: number, eye: number, [low, high]: readonly [number, number])
   return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
 }
 
-/** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not
+/** The same with its eye in the room: where a wall, the ceiling (it hides the room from an eye over it) or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not
  * enough: the eye stops at the wall, and the sides of the box are out of the picture. */
 function fromAngles(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {
   const room = eyeRoom(),
@@ -130,13 +133,17 @@ function fromAngles(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView 
   let v = holding(s, box, look);
   for (let fov = look.fov + 2; fov <= WIDEST; fov += 2) {
     const e = eyeOf(v);
-    if (within(e, free) && !others.some((r) => within(e, r))) {
+    if (e.y <= room.y1 && within(e, free) && !others.some((r) => within(e, r))) {
       return v;
     }
     v = holding(s, box, { ...look, fov });
   }
   const e = eyeOf(v),
-    near = Math.min(inside(v.x, e.x, [room.x0, room.x1]), inside(v.z, e.z, [room.z0, free.z1]));
+    near = Math.min(
+      inside(v.x, e.x, [room.x0, room.x1]),
+      inside(v.y, e.y, [-Infinity, room.y1]),
+      inside(v.z, e.z, [free.z0, free.z1]),
+    );
   return { ...v, height: v.height * near };
 }
 
@@ -147,9 +154,9 @@ const STEEPEST = 1.1,
 /** The same, with its eye over the floor: a window at the foot of the screen (Parts) sends the eye down, and from under the floor a rack is not to be seen. It looks down
  * at the thing then, no more than it must. */
 export function fitted(s: Scope, box: Box3, fit: Fit): OrbitView {
-  const { y0 } = eyeRoom();
+  const low = fit.look.low ?? eyeRoom().y0;
   let v = fromAngles(s, box, fit);
-  for (let pitch = fit.look.pitch + STEP; eyeOf(v).y < y0 && pitch < STEEPEST; pitch += STEP) {
+  for (let pitch = fit.look.pitch + STEP; eyeOf(v).y < low && pitch < STEEPEST; pitch += STEP) {
     v = fromAngles(s, box, { ...fit, look: { ...fit.look, pitch } });
   }
   return v;

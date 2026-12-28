@@ -23,6 +23,12 @@ const command =
 export const purchase = command((id: string, n?: number) => ({ type: 'purchase', id, n }));
 /** Sell a spare part from the inventory back for most of its price, and `more` of the same kind with it. */
 export const sell = command((invId: string, more?: string[]) => ({ type: 'sell', invId, more }));
+/** Sell a whole machine, or a rack with its servers; `keep`: the parts go to Parts. */
+export const sellWhole = command((thing: { machine: number } | { rack: RackId }, keep: boolean) => ({
+  type: 'sellWhole',
+  ...thing,
+  keep,
+}));
 /** Take the last purchase or sale back. */
 export const undoDeal = command(() => ({ type: 'undoDeal' }));
 /** Drop a part from the queue of installs waiting for the running job (all of them without an id). */

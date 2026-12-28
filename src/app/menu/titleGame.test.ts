@@ -112,6 +112,18 @@ describe('the saved game behind the menu', () => {
     expect(worker().speed()).toBe(0);
   });
 
+  it('starts the other machines too, after the PC on the desk', async () => {
+    await title();
+    expect(worker().sent.map((m) => m.type)).not.toContain('powerAll');
+    autosaveOffer.value = {
+      ...save(),
+      fleet: { nextId: 4, firstName: 'PC 1', clientRng: null, ports: {}, focus: 1 },
+    };
+    await title();
+    const sent = worker().sent.map((m) => m.type);
+    expect(sent.indexOf('powerAll')).toBeGreaterThan(sent.indexOf('powerButton'));
+  });
+
   it('leaves a PC that has never run as it is', async () => {
     autosaveOffer.value = game.toSave();
     await title();

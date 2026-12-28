@@ -7,10 +7,14 @@ import { BOARD_TIERS, CASE_TIERS } from '../../sim/specs';
 const MINUTE = 60;
 /** A machine that runs this long after a change with no program done gets no result. */
 const GIVE_UP = 5 * MINUTE;
+/** As busy as before: this share of it, or more. */
+const AS_BUSY = 0.9;
 
 export interface Measure {
   /** Programs that finished in the minute. */
   rate: number;
+  /** The share of the minute that it was at work. */
+  busy: number;
   /** What it took from the wall, on average (W), and its hottest part at the worst moment (°C). */
   watts: number;
   hotC: number;
@@ -65,8 +69,13 @@ export function changeWords(from: Parts, to: Parts): string {
   return all.length > 2 ? `${swapped.length + added.length + gone.length} parts changed` : all.join(', ');
 }
 
+/** Does the minute after a change speak of the parts? With fewer programs it does only when the machine had as much to do: right after a start the line is empty. */
+const tells = (before: Measure, after: Measure): boolean =>
+  after.rate >= before.rate || after.busy >= before.busy * AS_BUSY;
+
 interface Sample {
   tick: number;
+  busy: boolean;
   watts: number;
   hotC: number;
 }
@@ -89,8 +98,9 @@ export class ChangeTracker {
     }
     this.parts = now;
     this.sample(s);
-    const measure = this.minute(s, machine);
-    if (!measure) {
+    const measure = this.minute(s, machine),
+      waits = this.change?.after === null ? this.change : null;
+    if (!measure || (waits && !tells(waits.before, measure))) {
       // (no client comes: there is nothing to measure)
       if (this.samples.length > 0 && s.baseTick - this.since > GIVE_UP) {
         this.clear();
@@ -98,8 +108,8 @@ export class ChangeTracker {
       return;
     }
     this.base = measure;
-    if (this.change?.after === null) {
-      this.change = { ...this.change, after: measure };
+    if (waits) {
+      this.change = { ...waits, after: measure };
       this.from = null;
     }
   }
@@ -135,7 +145,7 @@ export class ChangeTracker {
       return;
     }
     const hotC = Math.max(0, ...s.devices.map((d) => d.tempC));
-    this.samples.push({ tick: s.baseTick, watts: s.energy.wallW, hotC });
+    this.samples.push({ tick: s.baseTick, busy: s.phase !== 'idle-os', watts: s.energy.wallW, hotC });
     this.samples = this.samples.filter((x) => x.tick >= s.baseTick - MINUTE);
   }
 
@@ -154,6 +164,7 @@ export class ChangeTracker {
     }
     return {
       rate,
+      busy: this.samples.filter((x) => x.busy).length / this.samples.length,
       watts: Math.round(sum / this.samples.length),
       hotC: Math.round(Math.max(...this.samples.map((x) => x.hotC))),
     };

@@ -5,7 +5,6 @@ import { selected } from '../../app/hover';
 import { dragging } from '../../app/interaction';
 import { nextMachine } from '../../app/machinesView';
 import { togglePause } from '../../app/store';
-import { goToTarget } from './logicFleet';
 import { closeControls, controlsOpen, gameMenuOpen, holdActive } from './state';
 
 /** The key went to a field that takes text (or a value): the HUD leaves it there. */
@@ -107,7 +106,10 @@ const MACHINE_KEYS: Partial<Record<string, (e: KeyboardEvent) => void>> = {
   m: (e) => {
     nextMachine(e.shiftKey ? -1 : 1);
   },
-  t: goToTarget,
+  // (as the digits do for the dock: it presses the button of the fleet strip)
+  t: () => {
+    document.querySelector<HTMLElement>('.fl-go')?.click();
+  },
 };
 
 /**

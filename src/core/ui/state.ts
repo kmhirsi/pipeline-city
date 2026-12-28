@@ -33,6 +33,7 @@ export {
   portsOpen,
   roomPowerOpen,
   roomTrouble,
+  sellOpen,
   settingsFrom,
   settingsOpen,
   shopFocus,
@@ -59,7 +60,7 @@ export {
   takeOsLesson,
   tutorial,
 } from './tutorialState';
-export { dismissToast, hintRoute, resetHints, tellTrouble, toasts, toastsWait } from './toastState';
+export { dismissToast, hintRoute, nextSpeaks, resetHints, tellTrouble, toasts, toastsWait } from './toastState';
 export {
   clearHolds,
   closeControls,

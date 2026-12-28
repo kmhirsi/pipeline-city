@@ -1,7 +1,6 @@
 // The eye before a wall of the room, while the player looks for a place there (docs/render/interact.md "In the hand"): all the bays of the wall in one picture.
 import { Box3, Vector3 } from 'three';
 import type * as choices from '@/app/placeChoices';
-import { eyeOf } from '@/core/render/three/camera';
 import { outOf } from '@/core/render/three/stand';
 import { BAYS, SHELF } from '@/features/room/render/three/spots';
 import type * as spots from '@/features/room/render/three/spots';
@@ -31,12 +30,8 @@ function boxOf(bays: readonly spots.BayId[]): Box3 {
 }
 
 /** The view that holds a whole wall in the part of the screen the HUD leaves free. On a narrow screen the eye stops before the desk, and the ends of the wall are out of the picture. */
-export function sideView(s: Scope, side: Wall): OrbitView {
-  const { from } = LOOKS[side],
-    v = fitted(s, boxOf(WALLS[side]), { look: LOOKS[side], open: false }),
-    { z } = eyeOf(v);
-  return z < from ? { ...v, height: (v.height * (v.z - from)) / (v.z - z) } : v;
-}
+export const sideView = (s: Scope, side: Wall): OrbitView =>
+  fitted(s, boxOf(WALLS[side]), { look: LOOKS[side], open: false });
 
 /** The walls round the room as the eye turns to its left. */
 const ROUND: readonly choices.Side[] = ['desk', 'west', 'back'];

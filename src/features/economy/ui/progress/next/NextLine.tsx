@@ -5,6 +5,7 @@ import { gameMenuOpen, holdActive, tutorial } from '@/core/ui/state';
 import { Icon } from '@/core/ui/kit/Icons';
 import { CordsNote } from '@/features/room/ui/place/CordsNote';
 import { shownGuide, shownOffer, shownStep } from '@/features/tutorial/ui/shownStep';
+import { WholeNews } from '../../whole/WholeNews';
 import { goNext } from './nextGo';
 import { nextNow } from './nextNow';
 
@@ -25,6 +26,7 @@ function silent(): boolean {
 /** The next step; over it, the cords of a PC that has just come to a place. */
 export const NextLine = (): JSX.Element => (
   <>
+    <WholeNews />
     <CordsNote />
     <Step />
   </>

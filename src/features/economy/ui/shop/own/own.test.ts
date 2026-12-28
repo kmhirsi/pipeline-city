@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Game } from '@/worker/game/game';
-import { fitPlan, fitWord, ownOf, ownWords } from './own';
+import { serverRig } from '@/worker/game/server.testkit';
+import { fitPlan, fitWord, ownOf, ownWords, waitsForOff } from './own';
 
 const game = (): Game =>
   new Game({ seed: 3, sandbox: true, preassembled: true, maxed: false, economy: { levelGating: false } });
@@ -16,6 +17,21 @@ const word = (g: Game, spec: string): string => {
     plan = fitPlan(s, ownOf(s, spec).spare);
   return plan === null ? 'nothing' : `${fitWord(plan)}${plan.isDown ? ' (down)' : ''}`;
 };
+
+describe('a part that waits until the server is off', () => {
+  it('is memory while the server runs, not a drive, and nothing once it is off', () => {
+    const g = serverRig(),
+      waits = (): string[] =>
+        g
+          .snapshot()
+          .inventory.filter((x) => waitsForOff(x))
+          .map((x) => x.spec);
+    g.inventory.push({ id: 'a', spec: 'ram3' }, { id: 'b', spec: 'ssd1' }, { id: 'c', spec: 'cooler0' });
+    expect(waits()).toStrictEqual(['ram3']);
+    g.powerButton();
+    expect(waits()).toStrictEqual([]);
+  });
+});
 
 describe('what one press on Fit does', () => {
   it('takes the place of the lowest part when no place is free, and says so', () => {

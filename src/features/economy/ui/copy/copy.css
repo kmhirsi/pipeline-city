@@ -1,5 +1,15 @@
 /* The window of a copy of a machine (CopyWindow.tsx): the price and the button, then a line for each part. Sizes are relative (docs/UI.md "Scaling"). */
 
+/* (in the foot of the Machine drawer: the press that buys one more, and the way to this window) */
+.cw-more {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.cw-more b {
+  color: inherit;
+}
+
 #hud .k-win.copy-win {
   align-self: center;
   width: min(100%, 42rem);

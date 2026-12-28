@@ -6,6 +6,7 @@ import { handleMessage, newHost } from '@/worker/host';
 import { rackRig } from '@/worker/game/rack.testkit';
 import { netRig } from '@/worker/game/testkit';
 import { copyMachine, copyPlanOf, nextName } from './copyMachine';
+import { sellValue } from './economyCatalog';
 
 const built = ({ board, os }: Game): unknown => {
   const { parts, ...rest } = layoutOf({
@@ -52,6 +53,27 @@ describe('a copy of a PC', () => {
     expect(g.money).toBe(1_000_000 - total);
   });
 
+  it('leaves nothing of its kit in Parts: the shop takes it back for what "Sell" gives, and the price is less by that', () => {
+    const g = pc(),
+      own = { id: 'own', spec: 'cpu2' };
+    g.inventory.push(own);
+    const parts = [...g.inventory],
+      { back, total, offer, lines } = copyPlanOf(g),
+      bought = lines.reduce((sum, l) => sum + l.price, requireDefined(offer, 'no offer').price);
+    expect(back.specs).toContain('cpu2');
+    expect(back.value).toBe(back.specs.reduce((sum, spec) => sum + sellValue(spec), 0));
+    expect(total).toBe(bought - back.value);
+    copyOf(g);
+    expect(g.inventory).toStrictEqual(parts);
+  });
+
+  it('needs no more money than its price', () => {
+    const g = pc();
+    g.money = copyPlanOf(g).total;
+    copyOf(g);
+    expect(g.money).toBe(0);
+  });
+
   it('takes a part from Parts before it buys one', () => {
     const g = pc(),
       before = copyPlanOf(g).total;
@@ -91,7 +113,9 @@ describe('a copy of a PC', () => {
 describe('a copy of a server', () => {
   it('goes into the rack, built like the first one', () => {
     const server = requireDefined(rackRig({ servers: 1 })[1], 'no server'),
+      parts = server.inventory.length,
       made = copyOf(server);
+    expect(made.inventory.length).toBeLessThanOrEqual(parts);
     expect(made.kind).toBe('server');
     expect(built(made)).toStrictEqual(built(server));
     expect(made.biz.site.racks.serverAt(made.id)?.rack).toBe('half');
@@ -102,6 +126,7 @@ describe('the name of a copy', () => {
   it('counts on from a name of the player', () => {
     expect(nextName('Web box', ['Web box'])).toBe('Web box 2');
     expect(nextName('Web box 2', ['Web box', 'Web box 2', 'Web box 3'])).toBe('Web box 4');
+    expect(nextName('S1', ['S1', 'S2'])).toBe('S3');
     expect(nextName('The web server under des', [])).toBe('The web server under d 2');
   });
 

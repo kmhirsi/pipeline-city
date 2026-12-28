@@ -6,6 +6,7 @@ import type { snapshot } from '../../app/store';
 import { lit } from './hudLit';
 import { Icon } from './kit/Icons';
 import { billChip, fmtMoney, fmtNum, isOsActivity, reputationChip, statusChip } from './logic';
+import { logOpen } from './panels/logState';
 import { PayPop } from './PayPop';
 import { machineTab, roomPowerOpen, roomTrouble, toggleBill, toggleStats } from './state';
 
@@ -30,11 +31,11 @@ export function Cash({ s }: { s: Snap }): JSX.Element {
   );
 }
 
-/** The reputation. When it is low it takes a colour and says why ("too slow: fewer clients"), in the simulation's own reason. */
+/** The reputation. When it is low it takes a colour and says why ("too slow: fewer clients"), in the simulation's own reason. A click then opens the Jobs window: it says what helps. */
 export function Reputation({ s }: { s: Snap }): JSX.Element {
   const c = reputationChip(s);
-  return (
-    <div class={`hs ${lit('reputation')}`} data-hud="reputation" title={c.title}>
+  const inside = (
+    <>
       <Icon name="star" size={17} class="hs-ico gold" />
       <span class="hs-col">
         <span class="hs-lab">Reputation</span>
@@ -48,6 +49,24 @@ export function Reputation({ s }: { s: Snap }): JSX.Element {
           )}
         </span>
       </span>
+    </>
+  );
+  return c.jobs ? (
+    <button
+      type="button"
+      class={`hs hs-btn ${lit('reputation')}`}
+      data-cue="ui_click"
+      data-hud="reputation"
+      title={c.title}
+      onClick={() => {
+        logOpen.value = true;
+      }}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div class={`hs ${lit('reputation')}`} data-hud="reputation" title={c.title}>
+      {inside}
     </div>
   );
 }

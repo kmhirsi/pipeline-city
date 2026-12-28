@@ -94,7 +94,7 @@ describe('the next goal', () => {
     expect(goalAt(1700, [rackOffer('rack1')])).toMatchObject(half);
     expect(goalAt(1700, [rackOffer('rack2')])).toBeNull();
     expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for a full rack');
-    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room', gain: '1,860 W of 3,000 W' });
+    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room', gain: '1,860 W of 3,000 W on average' });
     expect(goalAt(null, [], { meanW: 3010, minutes: 2 })).toStrictEqual({
       need: 'Earn a steady profit',
       gain: '2 of 5 minutes',

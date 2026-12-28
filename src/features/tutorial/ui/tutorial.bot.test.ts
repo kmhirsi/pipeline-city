@@ -186,8 +186,6 @@ const ACTIONS: Record<tutorialTypes.StepId, (t: Turn) => void> = {
   money: ack,
   reputation: ack,
   level: ack,
-  // the key pops out by itself
-  osPaid: wait,
   spend: (t) => {
     buy(t, 'cpu1', 200);
   },

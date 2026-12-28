@@ -6,6 +6,7 @@ import { snapshot } from '../../app/store';
 import { controlsOpen, gameMenuOpen, laptopOpen, settingsOpen } from './panelState';
 import { newGameOpen } from './panels/newGameState';
 import * as logic from './logic';
+import { isAdvice } from './logicHints';
 import { newTroubles, troubleKeys } from './logicMachine';
 import { tutorialStepActive } from './tutorialState';
 import { readStore, writeStore } from './viewerStore';
@@ -68,6 +69,17 @@ function showHint(h: logic.Hint): void {
   pump(toasts.value, [...queued.value, h]);
 }
 
+/** The "Next" line has a thing to do (`nextNow.ts`): the hints that tell what to do are silent, also the one on the screen. */
+export const nextSpeaks = signal(false);
+effect(() => {
+  if (nextSpeaks.value) {
+    pump(
+      toasts.peek().filter((t) => !isAdvice(t.id)),
+      queued.peek().filter((t) => !isAdvice(t.id)),
+    );
+  }
+});
+
 /** Forget which hints were shown (the menu's "Show hints again"). */
 export function resetHints(): void {
   seen.clear();
@@ -112,7 +124,8 @@ effect(() => {
   if (tutorialStepActive(s)) {
     return;
   }
-  for (const h of logic.newHints(s, seen)) {
+  const isQuiet = nextSpeaks.value;
+  for (const h of logic.newHints(s, seen).filter((x) => !isQuiet || !isAdvice(x.id))) {
     // (it stays up when the view goes to another machine, so it says which one it speaks of)
     showHint(several.peek() ? { ...h, text: `${nameInView.peek()}: ${h.text}` } : h);
   }

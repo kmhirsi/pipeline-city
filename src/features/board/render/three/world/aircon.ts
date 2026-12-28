@@ -2,7 +2,7 @@
 // The air conditioner that the game has (`Snapshot.site.climate`) hangs on the back wall (`features/site/render/three/aircon`, SITE.md "The air conditioner in 3D").
 // Its model is a chunk of its own: a game without one pays nothing.
 import { Box3, Frustum, Matrix4, Vector3 } from 'three';
-import { airflowLens, viewInset } from '@/app/hover';
+import { airflowLens } from '@/app/hover';
 import { snapshot, starting } from '@/app/store';
 import { COOLER } from '@/features/room/render/three/backwall/plan';
 import { FRONT_Z } from '@/features/room/render/three/roomplan';
@@ -64,9 +64,7 @@ function label({ stage, held: { aircon: a } }: World): void {
   }
   a.tags ??= new AirTags3D();
   a.tags.set(tags);
-  a.tags.show(true);
-  const { left, top, width, height } = stage.canvas.getBoundingClientRect();
-  a.tags.frame(stage.camera, { left, top, width, height, minTop: viewInset.peek().top });
+  a.tags.over(stage.camera, stage.canvas);
 }
 
 /** The room's climate now; undefined: a game is on its way, and the room stands as it is until then. */

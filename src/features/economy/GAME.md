@@ -39,6 +39,8 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **The first clients are friends** (`friendlyLevel` 5, `isFriendly` in `repCause.ts`): up to level 5 only a finished or declined job moves the reputation, and no wait counts as longer than the target. So it does not fall under 1, and it stays where the last job put it while the player reads: a client that waits, or that finds no free place, costs nothing. The tutorial stops the PC many times to fit parts; without this rule it ended at reputation 0.4 and the player waited for clients. A play test then found that the shop lesson took 1.53 down to 1.00, and that level 5 with the shop open took 0.87 down to 0.66 in a minute (2026-12-28: before, the rule ended at level 4 and a waiting client counted up to the target). From level 6 a slow shop pays for it, and the level's news says so.
 
+**Then the clients mind more with each level** (`MIND`, `mindOf` in `repCause.ts`): 10% of a loss at level 6, 25% at 7, 45% at 8, 70% at 9, all of it from level 10. The loss is what the average turnaround and the longest wait take from the reputation (`mindedRep`), so a PC that nobody touches keeps 0.94 at level 6, 0.85, 0.73, 0.58, and reaches the floor of 0.4 at level 10. A client that finds no free place, or whose job the PC cannot run, moves the average by the same part. Without the ramp the players fell from 1.1 at level 5 to 0.5 at level 6 the moment the level came. When the reputation is under 0.9 its read-out names the reason, and a click opens the Jobs window, which says what holds the jobs up and leads to the part (`reputationChip`, `HudChips.tsx`).
+
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
 
 **Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. When a network cable holds back the files of his job (`cable`), it names the machine and asks for a faster network card there: a Compute job is 3 GB, and with the load balancer every file goes through one machine. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
@@ -150,16 +152,30 @@ Items are device spec ids: CPU `cpu1`, `cpu2`; RAM `ram1`, `ram2`; cooler `coole
 
 A spare in the inventory can be sold (`sell(invId)`, message `sell`): the player gets `SELL_RATE` (80%) of its list price, rounded down, so 20% is lost (`sellValue` in `economy.ts`; `InventorySnap.sellPrice`). The starter crate's free parts count as the $10 spare floor (they sell for $8), the same price the shop asks for them. Only inventory items: an installed part must be uninstalled first. The part a queued swap is waiting to fit is refused. The sandbox has no money, so selling is refused there. In the UI: select a tile, press its Sell button.
 
+### Selling a whole machine
+
+The message `sellWhole {rack?, keep}` sells the machine that it names, or a rack with its servers (`sim/whole.ts`).
+
+- **Two ways**: with all that is in it, or without its parts (`keep`): they go to Parts then. The shop pays `SELL_RATE` of each price. A chassis has its own low price (`CHASSIS_PRICE`, a placeholder). The frame of the first half rack brings nothing, as it came at the price for new customers.
+- **On or off**: a machine that runs goes off by itself. Its jobs go back to the clients, who send them again to the machines that stay (`worker/game/site/leave.ts`).
+- **What stays**: the first PC, the host of the load balancer, and a machine with client files under contract. The window says why.
+- **Undo**: the same deal as for a part (`sim/deals.ts`). Each step out gives the step back, so the machine returns with its place, cords, port table and jobs.
+
+The window is `ui/whole/SellWindow.tsx`. It opens from the foot of the Machine drawer, the bar of the places and the tile in Parts. `ui/whole/WholeNews.tsx` is the line with Undo.
+
 ### A copy of a machine
 
-The message `copyMachine` buys and builds one more machine like the one that it names (`sim/copyMachine.ts`). `planCopy` (`sim/copyPlan.ts`, pure) says what it takes, and the sim and the page both read it, so the price on the screen is the price that is paid.
+The message `copyMachine` buys and builds one more machine like the one that it names, and starts it (`sim/oneMore.ts`, on `sim/copyMachine.ts`). `planCopy` (`sim/copyPlan.ts`, pure) says what it takes, and the sim and the page both read it, so the price on the screen is the price that is paid.
 
-- **What it buys**: the bare machine from the shop (a new PC, which goes to the first free place that takes its case, or the server with the same chassis; never a rack), then each part that does not come with it and does not lie in Parts. It uses the commands of the player: `purchase`, `install`, `connectCable`, `installOs`. There is no fee and no discount.
+- **What it buys**: the bare machine from the shop (a new PC, which goes to the first free place that takes its case, or the server with the same chassis; never a rack), then each part that does not come with it and does not lie in Parts. It uses the commands of the player: `purchase`, `install`, `connectCable`, `installOs`. There is no fee.
+- **What goes back**: the parts of its kit that the copy has no use for (`back`). The shop takes them for what "Sell" gives (`sellValue`), so nothing of the kit stays in Parts. The price on the screen has this taken off, and no more money than that price is needed.
 - **What it copies**: the case, the board, each part in the same slot, the drive sets and spare bays, the OS on the same drive with its spool settings, the clocks and the cables. It copies no data, no wear and no port of the router.
 - **When not**: no place or no such machine for sale, then a level lock, then too little money, in this order. Nothing is bought in part.
-- **After it**: the copy is off and in view. What its kit has too much stays in Parts. A name of the player's own counts on ("Web box 2").
+- **After it**: the copy is in view and works. It stays off when its case has no place in the room or its circuit is full; the news says why. A name of the player's own counts on ("Web box 2").
+- **Its clients**: with a load balancer it joins each group of the original. Without one the player decides: the news has a way to the port table. When the router has no free jack for it, the news sells the small switch first (`ui/whole/dealWords.ts`).
+- **Undo**: the copy goes back with all that it brought, and the parts that it took from Parts lie there again (`sim/watchBuy.ts`). A bare PC, server or rack from the shop goes back in the same way. Not once the player has changed its parts.
 
-The window is `ui/copy/CopyWindow.tsx`. The foot of the Machine drawer opens it once the machine in view starts and the shop sells one more of its kind at this level (`canCopy`).
+"One more $..." in the foot of the Machine drawer buys it with one press, and the drawer stays for the next one (`ui/copy/CopyFootButton.tsx`). It shows once the machine in view starts and the shop sells one more of its kind at this level (`canCopy`). The small button beside it opens the window with the parts (`ui/copy/CopyWindow.tsx`).
 
 ## The power bill
 

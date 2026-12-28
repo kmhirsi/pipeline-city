@@ -60,6 +60,8 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   plugCable: ({ cable }) => {
     if (cable !== undefined) {
       connectCable(cable);
+      // (the card has done its work: the plug is seen to go in, and the guide it stood in for comes back with the next cable)
+      selected.value = null;
     }
   },
   parts: () => {

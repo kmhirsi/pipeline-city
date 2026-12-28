@@ -25,9 +25,9 @@ export const copyPlanOf = (g: Game): plans.CopyPlan =>
 
 /** The next free name after a name of the player's own: "Web box", "Web box 2". */
 export function nextName(name: string, taken: readonly string[]): string {
-  const { stem = name, last = '1' } = /^(?<stem>.*?)(?: (?<last>\d+))?$/u.exec(name)?.groups ?? {};
+  const { stem = name, gap = ' ', last = '1' } = /^(?<stem>.*?)(?:(?<gap> ?)(?<last>\d+))?$/u.exec(name)?.groups ?? {};
   for (let n = Number(last) + 1; ; n++) {
-    const tail = ` ${n}`,
+    const tail = `${gap}${n}`,
       next = `${stem.slice(0, MACHINE_NAME_MAX - tail.length).trimEnd()}${tail}`;
     if (!taken.includes(next)) {
       return next;
@@ -123,8 +123,21 @@ function copySetup(from: Game, to: Game): void {
   }
 }
 
-/** Buys what the copy lacks. The plan has checked the money and the levels, so a refusal here is a bug: nothing may be half bought in silence. */
-function buy(g: Game, { offer, lines }: plans.CopyPlan): Game {
+/** The kit that the copy has no use for goes back to the shop, which has paid for it (`buy`). The last of each kind: the player's own parts stay. */
+function giveBack(g: Game, specs: readonly string[]): void {
+  for (const spec of specs) {
+    const item = g.inventory.findLast((i) => i.spec === spec);
+    g.inventory = g.inventory.filter((i) => i !== item);
+  }
+}
+
+/**
+ * Buys what the copy lacks. The plan has checked the money and the levels, so a refusal here is a bug: nothing may be half bought in silence. What the shop
+ * pays for the spare kit is taken off first, so the money that the plan asks for is enough.
+ */
+function buy(g: Game, { offer, lines, back }: plans.CopyPlan): Game {
+  g.money += back.value;
+  g.tradeBuy(offer?.name ?? '', -back.value);
   const get = (id: string): void => {
     const r = g.purchase(id);
     if (!r.ok) {
@@ -164,6 +177,7 @@ export function copyMachine(g: Game): Result<{ machine: number }> {
     stored = made.kind === 'pc' && made.place === null;
   copyDrives(g, made);
   copySetup(g, made);
+  giveBack(g, plan.back.specs);
   biz.focus = made.id;
   made.pacer.show();
   made.note(

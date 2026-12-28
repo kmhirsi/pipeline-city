@@ -14,6 +14,9 @@ const titleAt = (level: number, cable?: string): string =>
     }),
   ).title;
 
+const lowFor = (reputationReason: 'full' | 'waiting' | 'declined') =>
+  reputationChip(snap({ reputation: 0.8, reputationReason }));
+
 describe('the reputation read-out', () => {
   it('is plain while clients are content', () => {
     const c = reputationChip(snap({ reputation: 1.2 }));
@@ -45,6 +48,14 @@ describe('the reputation read-out', () => {
     expect(titleAt(15, 'PC 1')).toContain(
       'through the cable of PC 1. It needs a faster network card, with the cable in it.',
     );
+  });
+
+  it('leads to the Jobs window for a reason that a part takes away, and for no other', () => {
+    expect(lowFor('waiting').jobs).toBe(true);
+    expect(lowFor('full').title).toContain('Click to see what holds your jobs up.');
+    expect(lowFor('declined').jobs).toBe(false);
+    expect(lowFor('declined').title).not.toContain('Click');
+    expect(reputationChip(snap({ reputation: 1.1, reputationReason: null })).jobs).toBe(false);
   });
 
   it('never guesses: with no reason it only says that it is low', () => {
