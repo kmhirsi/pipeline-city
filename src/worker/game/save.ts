@@ -7,13 +7,14 @@ import { checkSave } from './saveChecks';
 import { fillSaveDefaults } from './saveDefaults';
 import { isObj } from './saveGuards';
 import { newProgress } from './saveProgress';
+import { inRealDollars } from './saveMoney';
 import { withoutMonitors } from './saveMonitor';
-import type { Save, SavedKey, SaveV1, SaveV2, SaveV3, SaveV4, SaveV5 } from './saveTypes';
+import type { Save, SavedKey, SaveV1, SaveV2, SaveV3, SaveV4, SaveV5, SaveV6 } from './saveTypes';
 
 export { PROGRESS_KEYS, newProgress, type Progress } from './saveProgress';
 export type { Save, SavedDisk, SavedKey, SavedMachine, SavedNet, SavedPlugged } from './saveTypes';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 type Raw = Record<string, unknown>;
 
@@ -33,6 +34,7 @@ const isV5 = (s: Raw): s is Raw & SaveV5 =>
   isObj(s['cables']) &&
   isObj(s['progress']) &&
   typeof s['money'] === 'number';
+const isV6 = (s: Raw): s is Raw & SaveV6 => typeof s['money'] === 'number' && typeof s['completed'] === 'number';
 
 interface Upgraded {
   version: number;
@@ -163,6 +165,8 @@ const MIGRATIONS: Record<number, (s: Raw) => Upgraded> = {
   }),
   /** v5 -> v6: the monitor became a fixed part of the desk. The player's monitors leave the save, paid back at the sell price. */
   5: step(5, isV5, (s) => withoutMonitors(s)),
+  /** v6 -> v7: real prices and real pay. The dollars of the save shrink as the pay of its level did. */
+  6: step(6, isV6, (s) => inRealDollars(s)),
   /** v2 -> v3: no storage or OS yet, so the machine keeps the reboot-per-job flow; the three new milestones start false. */
   2: step(2, isV2, (s): SaveV3 => ({
     ...s,

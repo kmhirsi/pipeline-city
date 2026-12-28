@@ -245,7 +245,12 @@ interface SavedFleet {
   balancer?: SavedBalancer;
 }
 
-export type Save = SaveV6;
+/** The same fields; the prices and the pay are real dollars since then (saveMoney.ts). */
+export interface SaveV7 extends Omit<SaveV6, 'version'> {
+  version: 7;
+}
+
+export type Save = SaveV7;
 
 /** The shape when the monitor was a part the player owned (v5): its milestone, and its cord among the cables. Only the migration reads it. */
 export interface SaveV5 extends Omit<SaveV6, 'version' | 'progress'> {

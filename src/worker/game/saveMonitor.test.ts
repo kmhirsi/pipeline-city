@@ -19,7 +19,9 @@ interface Old {
   mains?: boolean;
 }
 
-const MONEY = 100;
+/** Above what a save keeps of its old money, a sale of $2,000 brings it here (saveMoney.ts). */
+const MONEY = 100,
+  KEPT = 600;
 
 /** A version 5 save of an assembled machine, with the monitors as `o` says (none fitted without `fitted`). */
 function v5({ fitted, spares = [], cord = true, mains = true }: Old): unknown {
@@ -53,17 +55,17 @@ const ONLY_THE_DESK_S = { desk: [builtInMonitor()], spares: [] };
 
 describe('the monitors of an old save', () => {
   it.each([
-    ['the text monitor of the start', { fitted: { spec: 'display0' } }, 0],
-    ['no monitor', {}, 0],
-    ['a burnt text monitor', { fitted: { spec: 'display0', burnt: true } }, 0],
-    ['a burnt graphics monitor', { fitted: { spec: 'display1', burnt: true } }, 0],
-    ['a bought graphics monitor', { fitted: { spec: 'display1' } }, 2000],
-    ['a bought one, the old one a spare', { fitted: { spec: 'display1' }, spares: ['display0'] }, 2008],
-    ['spares only', { spares: ['display0', 'display1'] }, 2008],
-  ] satisfies [string, Old, number][])('%s: the desk has its own one, and the sale is paid', (_name, old, refund) => {
+    ['the text monitor of the start', { fitted: { spec: 'display0' } }, MONEY],
+    ['no monitor', {}, MONEY],
+    ['a burnt text monitor', { fitted: { spec: 'display0', burnt: true } }, MONEY],
+    ['a burnt graphics monitor', { fitted: { spec: 'display1', burnt: true } }, MONEY],
+    ['a bought graphics monitor', { fitted: { spec: 'display1' } }, KEPT],
+    ['a spare text monitor', { spares: ['display0'] }, MONEY + 8],
+    ['spares only', { spares: ['display0', 'display1'] }, KEPT],
+  ] satisfies [string, Old, number][])('%s: the desk has its own one, and the sale is paid', (_name, old, money) => {
     const g = Game.fromSave(v5(old));
     expect(monitorsOf(g)).toStrictEqual(ONLY_THE_DESK_S);
-    expect(g.money).toBe(MONEY + refund);
+    expect(g.money).toBe(money);
   });
 
   it('leaves the rest of the machine and of the inventory as it was', () => {
@@ -89,6 +91,6 @@ describe('the monitors of an old save', () => {
     const g = Game.fromSave(v5({ fitted: { spec: 'display1' }, spares: ['display0'] })),
       again = Game.fromSave(structuredClone(g.toSave()));
     expect(again.toSave()).toStrictEqual(g.toSave());
-    expect(again.money).toBe(MONEY + 2008);
+    expect(again.money).toBe(KEPT);
   });
 });

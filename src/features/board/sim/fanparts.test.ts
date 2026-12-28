@@ -283,7 +283,7 @@ describe('saves from before the fan parts', () => {
   it('fits a basic fan on every mount and the fan each heatsink had built in, from nextId', () => {
     const g = new Game({ seed: 3, preassembled: true });
     const m: saveTypes.Save = parseSave(migrate(v4(g)));
-    expect(m.version).toBe(6);
+    expect(m.version).toBe(7);
     const fans = m.board.devices.filter((d) => d.spec.startsWith('fan')).map((d) => [d.slot, d.spec]);
     expect(fans).toStrictEqual([
       ['front0', 'fan92'],
