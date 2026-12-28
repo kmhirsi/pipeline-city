@@ -4,7 +4,7 @@ import { must } from '@/core/sim/must';
 import type * as gameTypes from '@/worker/game/game';
 import { Game } from '@/worker/game/game';
 import { coresUsed, jobShares, scoreFor, workOf } from './facts';
-import { fitLines, fits } from './fit';
+import { carrierOf, fitLines, fits } from './fit';
 
 function machine(o: { board?: string; psu?: string } = {}): gameTypes.Snapshot {
   const g = new Game({ seed: 1, sandbox: true, preassembled: true });
@@ -24,6 +24,12 @@ describe('what the machine says to a part', () => {
     expect(line(s, 'cpu2d', 'Board regulator')).toMatchObject({ ok: false });
     expect(line(s, 'cpu3z', 'Board regulator')).toMatchObject({ ok: true });
     expect([fits(s, 'cpu2d'), fits(s, 'cpu3z')]).toStrictEqual([false, true]);
+  });
+
+  it('names what must be better first: the board, or the supply', () => {
+    const s = machine({ board: 'board2', psu: 'psu2' });
+    expect([carrierOf(s, 'cpu2d'), carrierOf(s, 'cpu3z')]).toStrictEqual(['board', null]);
+    expect(carrierOf(machine({ psu: 'psu2' }), 'gpu3')).toBe('psu');
   });
 
   it('a card that the slot feeds needs no lead, and a large one needs those of the supply', () => {

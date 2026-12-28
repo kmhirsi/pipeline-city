@@ -242,6 +242,31 @@ CPU is the big win for log (and shortens the boot of every job), RAM is the big 
 
 The start money pays for both parts at once, so their order does not matter. Log-heavy traffic and the starting mix: the CPU is the better single part, and the tutorial and NEXT name it. Scan-heavy: the RAM is better. The two together beat each one alone.
 
+### While the next CPU waits
+
+The next CPU is often locked by the level, or too dear. Some other parts earn clearly more at once, and NEXT names them in this order (`SIDES` in `partNext.ts`):
+
+| part                           | income              | when                                   |
+| ------------------------------ | ------------------- | -------------------------------------- |
+| `ram1` for `ram0`, with `cpu1` | +40%                | levels 1 to 4                          |
+| `ssd1` for `hdd0`              | +21% to +78%        | levels 4 and 5                         |
+| `cache1`                       | +19% to +37%        | with `cpu1`; +5% to +8% with `cpu2`    |
+| `nvme2` for `ssd1`             | +7% to +9%          | levels 7 to 9, and +9% to +14% clients |
+| `os2`                          | none alone, or less | it wakes the second core of `cpu2d`    |
+
+A CPU can also need a better board first: the used `cpu3u` loads the regulator of `board1` to 139%, and the PC then crashes all the time. NEXT names the board (or the supply) before such a part.
+
+A bot that does only what NEXT says (2 s reaction, 1x speed, seeds 1 to 4, 60 minutes at most) comes to these levels, in minutes:
+
+| start       | rule   | level 5      | 6            | 7            | 8            | 9            | 10           |
+| ----------- | ------ | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ |
+| tutorial    | before | 12.4 to 12.8 | 24.0 to 26.5 | never        | never        | never        | never        |
+| tutorial    | now    | 11.6 to 12.2 | 19.2 to 23.6 | 23.6 to 31.7 | 30.8 to 37.9 | 38.5 to 44.6 | 46.4 to 51.5 |
+| "I know it" | before | 1.1 to 1.6   | 3.3 to 5.2   | 7.9 to 11.5  | 16.3 to 22.2 | 29.0 to 35.2 | 43.9 to 48.5 |
+| "I know it" | now    | 1.1 to 1.6   | 4.8 to 6.3   | 11.8 to 14.7 | 20.1 to 22.1 | 25.8 to 28.8 | 34.1 to 38.7 |
+
+The second start is up to 7 minutes later at level 7, because it pays for the network there, and 5 to 14 minutes earlier at level 10.
+
 ## Overclock and heat
 
 `setCpuClock` raises throughput until the stock cooler cannot keep up: on `cpu2` + `psu1` + stock cooler, clock 3 (base) settles ~75 C with light throttling and is the best performer; clock 4.5 runs hot, makes errors (each one reboots the machine and restarts the job) and burns the CPU within about 100 ticks, after which the machine sits in phase `error` until the player powers off and swaps the CPU (tested). The throttle only trims 20%, so the machine can settle at the unstable edge on a moderate overclock and errors are then rare; the idle phases (the cold-boot wait, halted) cool the CPU, so heat is less severe than when it was always busy; the thermal tests set `coldBootTicks: 0` to keep the CPU busy.
