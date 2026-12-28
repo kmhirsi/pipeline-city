@@ -102,6 +102,7 @@ describe('the name of a copy', () => {
   it('counts on from a name of the player', () => {
     expect(nextName('Web box', ['Web box'])).toBe('Web box 2');
     expect(nextName('Web box 2', ['Web box', 'Web box 2', 'Web box 3'])).toBe('Web box 4');
+    expect(nextName('S1', ['S1', 'S2'])).toBe('S3');
     expect(nextName('The web server under des', [])).toBe('The web server under d 2');
   });
 

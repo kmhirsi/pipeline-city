@@ -7,19 +7,20 @@ import { playCue } from '@/app/audio/engine';
 import { almanacOpen } from '@/features/jobs/ui/almanacState';
 import { logOpen } from './panels/logState';
 import { visibleToasts } from './panels/toastsShown';
-import { buildOpen, copyOpen, inventoryOpen, laptopOpen, osOpen, portsOpen, roomPowerOpen, shopOpen } from './state';
+import * as state from './state';
 
 const PANELS: readonly signals.Signal<boolean>[] = [
-  inventoryOpen,
-  shopOpen,
+  state.inventoryOpen,
+  state.shopOpen,
   almanacOpen,
   logOpen,
-  osOpen,
-  portsOpen,
-  copyOpen,
-  roomPowerOpen,
-  laptopOpen,
-  buildOpen,
+  state.osOpen,
+  state.portsOpen,
+  state.copyOpen,
+  state.sellOpen,
+  state.roomPowerOpen,
+  state.laptopOpen,
+  state.buildOpen,
 ];
 
 /** Watches the panel flags. Returns a function that stops the watch. The first value of each flag plays nothing. */

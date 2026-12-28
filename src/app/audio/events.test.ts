@@ -551,6 +551,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'purchase',
   ],
   ['economy/sim/shop.ts', 'purchase', 'sold {} for ${}', 'sold Cache for $40', 'sell'],
+  ['economy/sim/whole.ts', 'purchase', 'sold {} for ${}{}', 'sold PC 2 for $900, without its parts', 'sell'],
   [
     'economy/sim/roomOffers.ts',
     'purchase',

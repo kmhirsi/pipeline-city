@@ -1,7 +1,7 @@
 // The HUD's inset reporter: how much of the screen the top bar and the side cards cover (the board camera frames the rest).
 
 import { useEffect } from 'preact/hooks';
-import { viewInset } from '../../app/hover';
+import { cornerCard, viewInset } from '../../app/hover';
 
 interface Inset {
   top: number;
@@ -90,6 +90,7 @@ export function restBox({ left, top, width, height }: Edges, transform: string):
 function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | null {
   let invKept = kept;
   let invSeen = false;
+  let corner: DOMRect | null = null;
   for (const el of document.querySelectorAll('.k-drawer, .inv, .invbar, .spot-bar, .tut:not(.held-card)')) {
     const r = el.getBoundingClientRect();
     if (r.width === 0) {
@@ -107,9 +108,18 @@ function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | nu
       }
     } else {
       coverCard(next, r, screen);
+      corner = atTop(r, screen) && r.width < screen.width * 0.5 ? r : corner;
     }
   }
+  tellCorner(corner);
   return invSeen ? invKept : null;
+}
+
+function tellCorner(r: DOMRect | null): void {
+  const was = cornerCard.peek();
+  if (r?.left !== was?.x || r?.top !== was?.y || r?.width !== was?.w || r?.height !== was?.h) {
+    cornerCard.value = r && { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
 }
 
 function publishInset(next: Inset): void {

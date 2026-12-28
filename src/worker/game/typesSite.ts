@@ -27,6 +27,8 @@ interface SnapRack {
   /** The deepest chassis it takes, mm. */
   depth: number;
   gear: SnapGear[];
+  /** What the shop pays for it with its gear, without its servers, dollars. */
+  worth?: number;
 }
 
 /** The state of the room that no machine owns. */

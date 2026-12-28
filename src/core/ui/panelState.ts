@@ -35,6 +35,8 @@ export const laptopOpen = signal(false);
 export const portsOpen = signal(false);
 /** What one more machine like the one in view takes and costs (`features/economy/ui/copy/CopyWindow.tsx`). */
 export const copyOpen = signal(false);
+/** How to sell a whole PC, a server or a rack (`features/economy/ui/whole/SellWindow.tsx`; `sellState.ts` has which). */
+export const sellOpen = signal(false);
 /** The room's power and air (`features/site/ui/RoomPower.tsx`): the breaker panel opens it too. */
 export const roomPowerOpen = signal(false);
 /** What is wrong with the room's power now, in a word and a line, or null (`features/site/ui/roomAlerts.ts` writes it). */

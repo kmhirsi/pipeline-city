@@ -1,0 +1,63 @@
+/* How to sell a whole machine (SellWindow.tsx): what happens, then a wide button for each way with its money. Sizes are relative (docs/UI.md "Scaling"). */
+.sw-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.cw-body .sw-head p {
+  color: var(--k-ink-2);
+  font: 400 1rem/1.5 var(--f-sans);
+}
+
+.sw-why {
+  color: var(--warn);
+}
+
+.sw-way {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--k-line);
+  background: rgb(255 255 255 / 4%);
+  color: var(--k-ink-2);
+  font: 400 0.93rem/1.4 var(--f-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sw-way:hover:not(:disabled),
+.sw-way:focus-visible {
+  border-color: var(--k-accent);
+  background: rgb(255 255 255 / 8%);
+}
+
+.sw-way:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sw-way > span {
+  min-width: 0;
+  white-space: normal;
+}
+
+.sw-way b {
+  display: block;
+  color: var(--k-ink);
+  font: 600 1.1rem/1.3 var(--f-cond);
+}
+
+.sw-way em {
+  flex: none;
+  color: var(--k-ink);
+  font: 600 1.5rem/1 var(--f-cond);
+}
+
+.sw-rack {
+  align-self: flex-start;
+}

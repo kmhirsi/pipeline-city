@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { inView } from '@/app/machinesView';
 import { CopyWindow } from '@/features/economy/ui/copy/CopyWindow';
+import { SellWindow } from '@/features/economy/ui/whole/SellWindow';
 import { PortTable } from '@/features/network/ui/PortTable';
 import { PlaceBar } from '@/features/room/ui/place/PlaceBar';
 import { RoomPower } from '@/features/site/ui/RoomPower';
@@ -18,6 +19,7 @@ export function PcWindows(): JSX.Element {
       <OsModal key={inView.value} />
       <PortTable />
       <CopyWindow />
+      <SellWindow />
       <RoomPower />
       <PlaceBar />
     </>

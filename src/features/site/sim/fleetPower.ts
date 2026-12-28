@@ -31,8 +31,8 @@ function overloaded(biz: Business, next: Game): string | null {
   return over ? `the ${over.name.toLowerCase()} could trip its breaker` : null;
 }
 
-/** Why this machine stays off, or null once it runs. */
-function start(biz: Business, g: Game): string | null {
+/** Starts one machine, as far as the breakers hold: why it stays off, or null once it runs. */
+export function startMachine(biz: Business, g: Game): string | null {
   const { noPower, post } = bootCheck(g.board, g.cables),
     why = noPower ?? post?.reason ?? overloaded(biz, g);
   if (why !== null) {
@@ -47,7 +47,7 @@ function startAll(biz: Business): Result {
     // (a server that waits for the power to come back starts by itself: a press would make it forget that. A machine in Parts is not in the room.)
     .filter((g) => !g.powered && !inParts(g) && !biz.site.power.waiting.has(g.id))
     .flatMap((g) => {
-      const why = start(biz, g);
+      const why = startMachine(biz, g);
       return why === null ? [] : [{ name: g.name, why }];
     });
   const [first, ...more] = stay;

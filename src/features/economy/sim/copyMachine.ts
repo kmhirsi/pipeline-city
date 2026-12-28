@@ -25,9 +25,9 @@ export const copyPlanOf = (g: Game): plans.CopyPlan =>
 
 /** The next free name after a name of the player's own: "Web box", "Web box 2". */
 export function nextName(name: string, taken: readonly string[]): string {
-  const { stem = name, last = '1' } = /^(?<stem>.*?)(?: (?<last>\d+))?$/u.exec(name)?.groups ?? {};
+  const { stem = name, gap = ' ', last = '1' } = /^(?<stem>.*?)(?:(?<gap> ?)(?<last>\d+))?$/u.exec(name)?.groups ?? {};
   for (let n = Number(last) + 1; ; n++) {
-    const tail = ` ${n}`,
+    const tail = `${gap}${n}`,
       next = `${stem.slice(0, MACHINE_NAME_MAX - tail.length).trimEnd()}${tail}`;
     if (!taken.includes(next)) {
       return next;

@@ -105,6 +105,7 @@ describe('the half rack in the shop', () => {
           { id: 2, kind: 'switch', unit: 8, units: 1 },
           { id: 3, kind: 'server', unit: 1, units: 2, machine: 2, depth: 400 },
         ],
+        worth: 5120,
       },
     ]);
     const server = serverOf(g);

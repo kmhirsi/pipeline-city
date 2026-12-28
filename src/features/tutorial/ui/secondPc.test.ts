@@ -85,6 +85,18 @@ describe('the guide of a new PC', () => {
     expect(cardOf(bought(), INITIAL_TUTORIAL, 1)).toMatchObject({ step: { id: 'pc2away' }, act: 'show' });
   });
 
+  it('asks for the cords, not to build it again, once a PC that is built goes to another place', () => {
+    const pc = bought();
+    play(pc, 200);
+    pc.powerButton();
+    expect(placePc(pc, 'w-low')).toStrictEqual({ ok: true });
+    pc.biz.first.advanceBaseTick();
+    const card = cardOf(pc),
+      s = pc.snapshot();
+    expect(card?.step.id).toBe('pc2connect');
+    expect(card?.step.goal?.(s)).toBe('Next: its 2 cords to the room.');
+  });
+
   it('asks for the power to go off before a part goes in', () => {
     const s = { ...bought().snapshot(), powered: true };
     const machines = [machineAccount(), machineAccount({ id: 2, offline: 'no cable' })];
