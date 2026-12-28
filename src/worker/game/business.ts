@@ -5,6 +5,7 @@
 import type { DexRecord } from '../../features/jobs/sim/jobdex';
 import type { JobLogEntry } from '../../features/jobs/sim/joblog';
 import { Trade } from '../../features/business/sim/trade';
+import type { CameOut, Deal } from '../../features/economy/sim/deals';
 import * as contractRules from '../../features/economy/sim/contracts';
 import * as economyRules from '../../features/economy/sim/economy';
 import * as levelTable from '../../features/economy/sim/levels';
@@ -95,6 +96,10 @@ export class Business {
   nextKeyId = 1;
   inventory: gameInternal.InvItem[] = [];
   nextInvId = 1;
+  /** The last purchase or sale, and what just came out of a machine (deals.ts). Not saved. */
+  deal: Deal | null = null;
+  dealSeq = 0;
+  cameOut: CameOut | null = null;
 
   /** Cloud-storage contracts (cloud.ts): the open offers, the accepted ones, the next id (offers and contracts share it) and the stream that rolls offers. Saved. */
   contractOffers: contractRules.ContractOffer[] = [];

@@ -1,14 +1,11 @@
-/* oxlint-disable import/max-dependencies -- the stats panel puts its blocks together, each in its own module */
 import type { VNode } from 'preact';
-import { must } from '@/core/sim/must';
-import { snapshot } from '@/app/store';
 import type { Snapshot } from '@/worker/game/game';
-import { cacheHitRate, cpiIpc, fmtNum, powerLevel, reputationChip, stallsByCause, totalStalls } from '../logic';
+import { cacheHitRate, cpiIpc, fmtNum, reputationChip, stallsByCause, totalStalls } from '../logic';
 import { postBreakdown } from '@/features/economy/ui/progress/levelui';
 import { history } from '../state';
 import { Meter } from '../kit/Meter';
+import { Icon } from '../kit/Icons';
 import { Fold } from './StatsFold';
-import { Devices } from './StatsDevices';
 
 function Sparkline() {
   const h = history.value;
@@ -39,27 +36,25 @@ function Speed({ c }: { c: Snapshot['counters'] }) {
   const perf = cpiIpc(c);
   return (
     <section>
-      <h3 title="Cycles per instruction and its inverse. Lower CPI is better; 1.0 is the ideal for a simple pipeline.">
-        Speed
-      </h3>
-      <div class="kv">
-        <span>CPI</span>
+      <h3>Speed of the processor</h3>
+      <div class="kv" title="CPI. Lower is better: 1 is the ideal for a simple processor.">
+        <span>cycles for one instruction (CPI)</span>
         <b>{perf ? fmtNum(perf.cpi, 2) : '-'}</b>
       </div>
-      <div class="kv">
-        <span>IPC</span>
+      <div class="kv" title="IPC. Higher is better.">
+        <span>instructions in one cycle (IPC)</span>
         <b>{perf ? fmtNum(perf.ipc, 2) : '-'}</b>
       </div>
       <div class="kv">
-        <span>retired</span>
+        <span>instructions done</span>
         <b>{c['retired'] ?? 0}</b>
       </div>
       <div class="kv">
-        <span>cycles</span>
+        <span>cycles used</span>
         <b>{c['cycles'] ?? 0}</b>
       </div>
-      <div class="kv" title="Mispredicted branches that threw away work">
-        <span>flushes</span>
+      <div class="kv" title="The processor guessed the next step wrong and threw the work away (a flush).">
+        <span>wrong guesses</span>
         <b>{c['flushes'] ?? 0}</b>
       </div>
     </section>
@@ -72,7 +67,7 @@ function Stalls({ c }: { c: Snapshot['counters'] }) {
   return (
     <section>
       <h3>
-        Stalls <span class="mute">({totalStalls(c)})</span>
+        Cycles spent waiting <span class="mute">({totalStalls(c)})</span>
       </h3>
       {stalls.map((x) => (
         <div class="bar-row" key={x.key} title={x.hint}>
@@ -88,43 +83,20 @@ function Stalls({ c }: { c: Snapshot['counters'] }) {
 function Cache({ c }: { c: Snapshot['counters'] }) {
   const hit = cacheHitRate(c);
   return (
-    <Fold title="Cache" note={hit === null ? undefined : `${(hit * 100).toFixed(0)}% hit`}>
+    <Fold
+      title="Cache"
+      hint="The small memory next to the processor. A hit saves the trip to the RAM."
+      note={hit === null ? undefined : `${(hit * 100).toFixed(0)}% found here`}
+    >
       <div class="kv">
-        <span>hits</span>
+        <span>found in the cache</span>
         <b>{c['cacheHits'] ?? 0}</b>
       </div>
       <div class="kv">
-        <span>misses</span>
+        <span>not there: a trip to the RAM</span>
         <b>{c['cacheMisses'] ?? 0}</b>
       </div>
-      <div class="kv">
-        <span>hit rate</span>
-        <b>{hit === null ? '-' : `${(hit * 100).toFixed(0)}%`}</b>
-      </div>
     </Fold>
-  );
-}
-
-/** The power load against what the supply can deliver (the Machine drawer shows it on its Overview and its Power tabs). */
-export function PowerLoad({ power }: { power: Snapshot['power'] }): VNode {
-  return (
-    <section>
-      <h3>Power supply</h3>
-      <div class="bar-row" title="Total draw against what the power supply can deliver.">
-        <span>load</span>
-        <Meter
-          value={power.totalW}
-          max={Math.max(power.budgetW, power.totalW, 1)}
-          mark={power.budgetW}
-          level={powerLevel(power.totalW, power.budgetW)}
-          label="Power load against budget"
-          text={`${power.totalW.toFixed(0)} of ${power.budgetW} watts`}
-        />
-        <b>
-          {power.totalW.toFixed(0)}/{power.budgetW} W
-        </b>
-      </div>
-    </section>
   );
 }
 
@@ -132,8 +104,8 @@ function Boot({ s }: { s: Snapshot }) {
   const post = postBreakdown(s);
   return (
     <Fold
-      title="Boot (POST)"
-      hint="POST: what the machine does at every cold boot before it looks for a program. A no-OS machine pays it for every job."
+      title="Time to start"
+      hint="What the machine tests at every start (POST) before it looks for a program. A machine with no OS does it for every job."
       note={`${post.total} s`}
     >
       {post.parts.map((p) => (
@@ -173,24 +145,26 @@ function Clients({ s }: { s: Snapshot }) {
   );
 }
 
-export function Stats(): VNode {
-  const s = must(snapshot.value, 'snapshot');
+/** Every number of the machine, folded: the Overview above it says what they mean. */
+export function Numbers({ s }: { s: Snapshot }): VNode {
   return (
-    <div class="stats">
+    <details class="ov-more">
+      <summary>
+        <Icon name="next" size={14} />
+        All the numbers
+      </summary>
       <Speed c={s.counters} />
       <Stalls c={s.counters} />
       <Cache c={s.counters} />
-      <PowerLoad power={s.power} />
       <Boot s={s} />
       <Clients s={s} />
-      <Devices devices={s.devices} />
       <section>
         <h3>Last minute</h3>
         <Sparkline />
         <div class="legend">
-          <span class="key ok" /> retired <span class="key warn" /> stalls
+          <span class="key ok" /> instructions done <span class="key warn" /> cycles spent waiting
         </div>
       </section>
-    </div>
+    </details>
   );
 }

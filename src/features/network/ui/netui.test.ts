@@ -361,10 +361,10 @@ describe('network panel: web jobs (SLA, upload limiter, waiting results)', () =>
     // Basic DSL uploads 10 Mbit: the plan limits the way out even though the board jack and router are faster.
     expect(uploadLimiter(rig({ portMbps: 100, routerId: 'router1', ispId: 'isp1', driveSpec: 'ssd1' }))).toStrictEqual({
       id: 'isp',
-      text: 'limited by: isp (upload)',
+      text: 'Plan',
     });
     expect(netPanel(rig({ portMbps: 100, routerId: 'router1', ispId: 'isp1', driveSpec: 'ssd1' }))?.uploadLimit).toBe(
-      'limited by: isp (upload)',
+      'Plan',
     );
     // Fibre uploads 300 Mbit: the 100 Mbit router is the slowest.
     expect(uploadLimiter(rig({ portMbps: 1000, routerId: 'router1', ispId: 'isp3', driveSpec: 'nvme2' }))?.id).toBe(

@@ -480,6 +480,7 @@ gesturechange
 gestureend
 gesturestart
 ghead
+givespasses
 glbs
 glsl
 gltf
@@ -1332,7 +1333,6 @@ smpon
 softpipe
 softplus
 soic
-sourcehands
 sparkline
 speedctl
 spherewide
@@ -1760,3 +1760,5 @@ sidemains
 skirtruns
 standview
 pcmove
+buybox
+tfit

@@ -216,7 +216,7 @@ Each step merges by itself, and the game plays as before after each one.
 | 3    | **A PC at any spot, with a turn.** Built. `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                         | 1       |
 | 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                                  |         |
 | 5    | **More racks of a kind.** Built. `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                         | 1       |
-| 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |
+| 6    | **The network for many.** Built. PCs on a switch, switches in a row, the small switch.                                                                                                                        | 1       |
 | 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                         | 1, 3, 5 |
 
 - **First, at the same time**: 1, 2 and 4. They touch different files: the sim, the room with its bake, the machine's far model.

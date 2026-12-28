@@ -32,7 +32,7 @@ export function RoomBrief(): JSX.Element | null {
   }
   return (
     <section class="rp-brief" aria-label="Room power">
-      <h3>Room power</h3>
+      <h3>The circuits of the room</h3>
       {site.power.circuits
         .filter((c) => c.owned)
         .map((c) => (
@@ -54,7 +54,7 @@ export function RoomBrief(): JSX.Element | null {
           roomPowerOpen.value = true;
         }}
       >
-        What is on it, and the air
+        Open Room power
       </button>
     </section>
   );

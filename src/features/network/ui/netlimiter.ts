@@ -160,6 +160,7 @@ export function limiterLadder(s: Snapshot): LimiterLadder {
 }
 
 type UploadLeg = Exclude<LimiterId, 'disk'>;
+const UPLOAD_LEG: Record<UploadLeg, string> = { port: 'Port', uplink: 'Uplink', router: 'Router', isp: 'Plan' };
 
 /**
  * The piece that sets the upload speed (the leg a web job pays for): the slowest of the port, the router and the plan's
@@ -186,7 +187,7 @@ export function uploadLimiter(s: Snapshot): { id: UploadLeg; text: string } | nu
       best = l;
     }
   }
-  return { id: best.id, text: `limited by: ${best.id} (upload)` };
+  return { id: best.id, text: UPLOAD_LEG[best.id] };
 }
 
 /** What to upgrade to speed the line up, in plain words (the binding limiter), or null when nothing is binding. */

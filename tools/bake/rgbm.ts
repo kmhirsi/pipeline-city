@@ -21,7 +21,10 @@ export interface Size {
   height: number;
 }
 
-/** The scale a map is stored to: its brightest channel (the denoised map has no lone hot texels). */
+/** The most light a map stores: far over white. Only a lamp's own housing has more, and its scale would leave a dim wall one or two levels of the multiplier. */
+const MOST = 50;
+
+/** The scale a map is stored to: its brightest channel (the denoised map has no lone hot texels), `MOST` at the most. */
 export function scaleOf(rgb: Float32Array): number {
   let s = 0;
   for (const v of rgb) {
@@ -29,7 +32,7 @@ export function scaleOf(rgb: Float32Array): number {
       s = v;
     }
   }
-  return s > 0 ? s : 1;
+  return s > 0 ? Math.min(MOST, s) : 1;
 }
 
 /** Writes a texel's light `v` (a share of the scale) at byte `o` as RGBM. */

@@ -19,7 +19,9 @@ export const IN = 4500;
 export interface LampIn {
   value: threeTypes.Vector4;
 }
-const ON_WALL: LampIn = { value: new Vector4(0, 0, 1 / IN, 1 - RACK_PLACE.z / IN) };
+export const ON_WALL: LampIn = { value: new Vector4(0, 0, 1 / IN, 1 - RACK_PLACE.z / IN) };
+/** Nowhere: its shade sends the light down, so what hangs over it (the cable ladder) has none. */
+export const OVER_LAMP: LampIn = { value: new Vector4(0, 0, 0, -1) };
 
 /** The full rack's two light bars beside its front posts: their light at a unit from them (`shade.ts` has it on the rack), and their glow. The room sets both. */
 export const RACK_BARS = {

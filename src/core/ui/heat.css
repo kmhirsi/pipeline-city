@@ -116,6 +116,10 @@
 
 .st-hud .ht-plate {
   gap: 0.8rem;
+
+  /* (a rack's name is long: the temperature stands beside it, never on it) */
+  width: max-content;
+  min-width: 15.5rem;
 }
 
 .ht-plate > .st-state {

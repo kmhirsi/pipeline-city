@@ -118,6 +118,17 @@ describe('the views of a rack', () => {
     expect(inside(s.cam.goal)).toBe(true);
   });
 
+  it.each(['rack.full', 'rack.half', 'rack.half.u3'])(
+    'show %s on a phone held upright from an eye in the room',
+    (id) => {
+      Object.assign(s.stage, { W: 390, H: 844 });
+      expect(flyToRack(s, id)).toBe(true);
+      expect(inside(s.cam.goal)).toBe(true);
+      expect(flyToRack(s, id, true)).toBe(true);
+      expect(eyeOf(s.cam.goal).z).toBeLessThan(FRONT_Z + 90_000);
+    },
+  );
+
   it('show the full rack’s rear from behind the wall', () => {
     flyToRack(s, 'rack.full', true);
     expect(holds(s.cam.goal, 'rack.full')).toBe(true);

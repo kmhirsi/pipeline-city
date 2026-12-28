@@ -59,7 +59,7 @@ export {
   takeOsLesson,
   tutorial,
 } from './tutorialState';
-export { dismissToast, hintRoute, resetHints, tellTrouble, toasts } from './toastState';
+export { dismissToast, hintRoute, resetHints, tellTrouble, toasts, toastsWait } from './toastState';
 export {
   clearHolds,
   closeControls,
