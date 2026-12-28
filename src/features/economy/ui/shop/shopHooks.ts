@@ -7,6 +7,7 @@ import { kindOf, sideOfPart } from './picker';
 import type * as pickerTypes from './picker';
 import type * as shopData from './shopdata';
 import { comparing, newCategory, newVisit } from './choice/state';
+import { countKey } from './own/buyCount';
 
 export function useShopFocus(opts: {
   open: boolean;
@@ -67,6 +68,9 @@ export function useShopKeys(opts: {
         } else {
           closeShop();
         }
+        return;
+      }
+      if (countKey(e.key)) {
         return;
       }
       const step = arrowStep(e.key);

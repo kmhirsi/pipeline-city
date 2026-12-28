@@ -10,7 +10,7 @@ import { PartArt } from './PartArt';
 import { shortName } from './pickerText';
 
 /** The lock and "Level N" of an item the player level still gates. Pressing it opens the milestone screen at that level. */
-function LockBadge({ lock, reason }: { lock: levelUi.LevelLock; reason?: string | undefined }): JSX.Element {
+export function LockBadge({ lock, reason }: { lock: levelUi.LevelLock; reason?: string | undefined }): JSX.Element {
   return (
     <button
       type="button"

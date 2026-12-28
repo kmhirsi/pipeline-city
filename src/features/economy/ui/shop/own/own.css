@@ -1,0 +1,61 @@
+/* What the player has of a part, how many he buys, and the press that fits or sells them: the shop, Parts and a part's card (docs/UI.md). */
+.buybox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+  background: var(--k-cell);
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+
+.buybox p {
+  margin: 0;
+}
+
+.bb-own {
+  font: 600 0.93rem/1.2 var(--f-sans);
+  color: var(--k-ink);
+}
+
+.bb-many {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bb-many .bb-n {
+  display: grid;
+  place-items: center;
+  min-width: 2.2rem;
+  font: 600 1rem/1 var(--f-mono);
+  color: var(--k-ink);
+}
+
+.bb-many .k-seg > button {
+  font-size: 0.86rem;
+}
+
+.bb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  font: 400 0.86rem/1.2 var(--f-sans);
+}
+
+.bb-short {
+  color: var(--warn);
+}
+
+.bb-why {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 400 0.86rem/1.35 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.bb-why > svg {
+  flex: none;
+}

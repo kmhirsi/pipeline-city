@@ -1,0 +1,104 @@
+// What the player has of one part, and what one press does with it. Pure. The shop, Parts and a part's card ask here, so all of them count and fit the same way.
+import { getSpec } from '@/features/board/sim/specs';
+import type { InventorySnap, Snapshot } from '@/worker/game/game';
+import type { FitPart } from '@/worker/protocol';
+import { boardId, caseId } from '../pickerKinds';
+import { shortName } from '../pickerText';
+import { tierOfSpec } from '../shopdata';
+import { placesFor } from '../choice/fit';
+
+/** What one press on Fit does. */
+export interface FitPlan {
+  parts: FitPart[];
+  /** The part that comes out, or null when all of them go to free places. */
+  out: string | null;
+  /** The part that comes out is of a higher tier, or of the same one. */
+  isDown: boolean;
+}
+
+/** The things of a machine that have no socket: the sim finds their place. */
+const WHOLE: ReadonlySet<string> = new Set(['case', 'board', 'os', 'router']);
+
+const takenSlots = (s: Snapshot): Set<string> => new Set(s.pendingSwaps.map((p) => p.target));
+
+/** The spec of the case, the board or the router that this one takes the place of. */
+function wholeNow(s: Snapshot, kind: string): string | null {
+  if (kind === 'case') {
+    return caseId(s.caseTier);
+  }
+  if (kind === 'board') {
+    return boardId(s.boardTier);
+  }
+  return kind === 'router' ? (s.net.router?.id ?? null) : null;
+}
+
+const nameOf = (s: Snapshot, spec: string): string =>
+  shortName(getSpec(spec)?.name ?? s.purchases.find((p) => p.id === spec)?.name ?? spec);
+
+const swapPlan = (s: Snapshot, parts: FitPart[], at: { spec: string; out: string }): FitPlan => ({
+  parts,
+  out: nameOf(s, at.out),
+  isDown: (tierOfSpec(at.out) ?? 0) >= (tierOfSpec(at.spec) ?? 0),
+});
+
+/** Where these equal parts go: all the free places first; when there is none, one of them takes the place of the lowest other part. Null: nothing to do. */
+export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan | null {
+  const queued = new Set(s.pendingSwaps.map((p) => p.invId)),
+    ready = items.filter((x) => x.installable && !queued.has(x.id)),
+    [first] = ready;
+  if (first === undefined) {
+    return null;
+  }
+  if (WHOLE.has(first.kind)) {
+    const out = wholeNow(s, first.kind),
+      parts = [{ invId: first.id }];
+    return out === null ? { parts, out, isDown: false } : swapPlan(s, parts, { spec: first.spec, out });
+  }
+  const taken = takenSlots(s),
+    free = first.freeSlots.filter((x) => !taken.has(x));
+  if (free.length > 0) {
+    return {
+      parts: ready.slice(0, free.length).map(({ id }, i) => ({ invId: id, slotId: free[i] })),
+      out: null,
+      isDown: false,
+    };
+  }
+  const [lowest] = first.swapSlots
+    .filter((x) => !taken.has(x))
+    .flatMap((x) => s.devices.find((d) => d.slot === x) ?? [])
+    .filter((d) => d.spec !== first.spec || d.burnt)
+    .toSorted((a, b) => Number(b.burnt) - Number(a.burnt) || (tierOfSpec(a.spec) ?? 0) - (tierOfSpec(b.spec) ?? 0));
+  return lowest === undefined
+    ? null
+    : swapPlan(s, [{ invId: first.id, slotId: lowest.slot }], { spec: first.spec, out: lowest.spec });
+}
+
+/** The words of the button that does it: "Fit", "Fit 3" or "Swap for DDR3 64K". */
+export function fitWord({ parts, out }: FitPlan): string {
+  if (out !== null) {
+    return `Swap for ${out}`;
+  }
+  return parts.length === 1 ? 'Fit it' : `Fit ${parts.length}`;
+}
+
+export interface Own {
+  fitted: number;
+  spare: InventorySnap[];
+  /** Free places of the machine in view that no spare of this kind is there for yet. */
+  open: number;
+}
+
+/** How many the machine in view has, how many lie in Parts, and how many more it could take. */
+export function ownOf(s: Snapshot, specId: string): Own {
+  const spare = s.inventory.filter((x) => x.spec === specId),
+    spec = getSpec(specId),
+    taken = takenSlots(s),
+    free = spec === undefined ? 0 : placesFor(s, spec).filter((x) => x.deviceId === null && !taken.has(x.id)).length,
+    whole = [caseId(s.caseTier), boardId(s.boardTier), s.os?.spec, s.net.router?.id, s.net.isp?.id],
+    fitted = s.devices.filter((d) => d.spec === specId).length + whole.filter((x) => x === specId).length;
+  return { fitted, spare, open: Math.max(0, free - spare.length) };
+}
+
+/** "1 fitted · 4 in Parts"; empty when the player has none. */
+export const ownWords = (fitted: number, spare: number): string =>
+  [fitted > 0 ? `${fitted} fitted` : '', spare > 0 ? `${spare} in Parts` : ''].filter((x) => x !== '').join(' · ');

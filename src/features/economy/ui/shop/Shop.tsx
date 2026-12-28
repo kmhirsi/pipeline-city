@@ -7,11 +7,7 @@ import { nameInView, several } from '@/app/machinesView';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
-import { PcOffer } from './PcOffer';
-import { RackOfferCard } from './RackOffer';
-import { RoomOffer } from './RoomOffer';
-import { Showcase } from './Showcase';
-import { StatCard } from './StatCard';
+import { ShopDetail } from './ShopDetail';
 import { ShopSides } from './ShopSide';
 import { kindOf, sideOf } from './picker';
 import type * as pickerTypes from './picker';
@@ -21,7 +17,7 @@ import { AllLists } from './choice/AllLists';
 import type { ChoiceProps } from './choice/ChoiceList';
 import { ChoiceZone } from './choice/ChoiceZone';
 import { idsOf, shownLists } from './choice/shopLists';
-import { comparing, newCategory } from './choice/state';
+import { newCategory } from './choice/state';
 
 export { Gallery } from './Gallery';
 export { BuildMode } from '@/features/board/ui/BuildMode';
@@ -220,56 +216,5 @@ function ShopRail({
         </button>
       ))}
     </nav>
-  );
-}
-
-function ShopDetail({
-  s,
-  shown,
-  shownKind,
-  view3d,
-  setView3d,
-}: {
-  s: Snapshot;
-  shown: string | null;
-  shownKind: ReturnType<typeof kindOf>;
-  view3d: boolean;
-  setView3d: (v: boolean) => void;
-}) {
-  if (comparing.value) {
-    return null;
-  }
-  const isWhole = ['pc', 'rack', 'room'].includes(shownKind ?? ''),
-    turntable =
-      shown !== null && shown !== '' && view3d && shopData.hasModel(shownKind) ? (
-        <Showcase
-          specId={shown}
-          onClose={() => {
-            setView3d(false);
-          }}
-        />
-      ) : null;
-  return (
-    <aside class="shop-detail">
-      {shownKind === 'pc' && <PcOffer />}
-      {shownKind === 'rack' && <RackOfferCard id={shown ?? ''} />}
-      {shownKind === 'room' && <RoomOffer id={shown ?? ''} />}
-      {shown !== null && shown !== '' && !isWhole && (
-        <StatCard
-          s={s}
-          specId={shown}
-          onPreview={
-            view3d
-              ? undefined
-              : () => {
-                  setView3d(true);
-                }
-          }
-        >
-          {turntable}
-        </StatCard>
-      )}
-      {isWhole && turntable}
-    </aside>
   );
 }
