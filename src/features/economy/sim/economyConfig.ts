@@ -72,6 +72,8 @@ export interface EconomyConfig {
   /** Soft deadline: ticks after arrival. Finishing later multiplies the payout by lateFactor (still paid). */
   deadlineTicks: number;
   lateFactor: number;
+  /** The share a late job pays at the levels after `friendlyLevel` (6 to 9), before it pays only `lateFactor`: a busy PC keeps its income while the clients get strict. */
+  lateSteps: readonly number[];
   /** Requests already waiting at tick 0 (the guided first request). */
   startQueue: { template: string; scale?: number }[];
   /**
@@ -188,6 +190,7 @@ export const ECONOMY: EconomyConfig = {
   speedMax: 1.25,
   deadlineTicks: 180,
   lateFactor: 0.5,
+  lateSteps: [0.95, 0.95, 0.9, 0.75],
   startQueue: [{ template: 'cli.log' }],
   idleLoad: 0.1,
   memoryFlipRate: 0.00005,
