@@ -67,12 +67,24 @@ function seamOn(s: Snapshot | null, slot: string): number {
   return used !== undefined && used.condition <= DIM_AT ? 0.06 : 1;
 }
 
-/** One fan: it spins up quicker than it coasts down, its ring glows by its speed. */
+/** Has the fan its power lead (or needs none)? */
+export const fanFed = (f: Pick<Fan, 'needs'>, s: Snapshot | null): boolean =>
+  (f.needs ?? '') === '' || s?.cables.some((c) => c.id === f.needs && c.connected) === true;
+
+/** Does the machine run: it has power and nothing stopped it? */
+export const isLive = (s: Snapshot | null): boolean => s !== null && s.powered && !s.power.tripped && !s.board.burnt;
+/** A fan's speed (0 to 1) after a frame of `dt` seconds: it spins up quicker than it coasts down. */
+export const spun = (speed: number, turns: boolean, dt: number): number =>
+  speed + (Number(turns) - speed) * (1 - (turns ? 0.3 : 0.6) ** dt);
+/** Does the disk light of a machine at work show now (it blinks)? */
+const diskBusy = (s: Snapshot | null, live: boolean): boolean => live && s !== null && s.storage.some((d) => d.busy);
+const blinks = (): boolean => performance.now() % 240 < 150;
+export const diskLit = (s: Snapshot, live: boolean): boolean => diskBusy(s, live) && blinks();
+
+/** One fan: it turns, and its ring glows by its speed. */
 function turnFan(m: MachineParts, f: Fan, at: { live: boolean; s: Snapshot | null; dt: number }): void {
-  const { live, s, dt } = at,
-    needs = f.needs ?? '';
-  const want = live && (needs === '' || s?.cables.some((c) => c.id === f.needs && c.connected) === true) ? 1 : 0;
-  f.speed += (want - f.speed) * (1 - (want > 0 ? 0.3 : 0.6) ** dt); // spins up quicker than it coasts down
+  const { live, s, dt } = at;
+  f.speed = spun(f.speed, live && fanFed(f, s), dt);
   const a = f.speed * 18 * dt;
   f.rotor.rotation.z -= a;
   if (f.ring) {
@@ -113,15 +125,15 @@ function frameCase(m: MachineParts, s: Snapshot | null, at: { live: boolean; dt:
   if (m.door) {
     swingDoor(m, m.door, at.doorDt);
   }
-  m.blink = live && s !== null && s.storage.some((d) => d.busy);
+  m.blink = diskBusy(s, live);
   if (m.leds) {
-    m.leds.disk.emissiveIntensity = m.blink && performance.now() % 240 < 150 ? 1.6 : 0;
+    m.leds.disk.emissiveIntensity = m.blink && blinks() ? 1.6 : 0;
   }
 }
 
 /** The live frame: `net` lights the jack the cable is in, every other jack stays dark. */
 export function frame(m: MachineParts, s: Snapshot | null, t: Tick): void {
-  const live = s !== null && s.powered && !s.power.tripped && !s.board.burnt;
+  const live = isLive(s);
   frameLooks(m, s, t);
   turnFans(m, { live, s, dt: t.dt });
   frameCase(m, s, { live, dt: t.dt, doorDt: t.doorDt });

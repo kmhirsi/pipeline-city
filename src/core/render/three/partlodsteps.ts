@@ -133,6 +133,11 @@ export class LodWork {
     }
   }
 
+  /** Is nothing left to make? */
+  get done(): boolean {
+    return this.due.size === 0;
+  }
+
   /** The work under way is out of date: it starts again. */
   stop(): void {
     this.job?.return(null);

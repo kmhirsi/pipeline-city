@@ -221,6 +221,7 @@ Code: `rack/gear/`. `RackGear` (`gear.ts`) is all of a rack that is not a server
 - **The shapes**: patch leads hang in loops of a different depth and drop (`patchleads.ts`). Behind the servers, power has the low lanes and data the high ones (`rearlanes.ts`), so that they do not cross at the post. Power leads run low along the server and loop up into the arm (`rearleads.ts`). Data plugs there have a lead that leaves upward (`rj45up`).
 - **The cable arm**: `arm.ts` has the sums (`armLinks`, `armPath`, `armPoint`), `armlead.ts` the way of a lead on it. The leads follow it when a server comes out. The arm itself is the server's (`../arm.ts`).
 - **A device that comes out** loses its leads in the first third of the way (`gearpose.ts`).
+- **The small switch** (`smallswitch.ts`, `smallleads.ts`) is no part of a rack: it hangs on the post of a shelf for PCs (`world/smallswitches.ts`). It takes the jacks, the lights, the plugs and the loom from here, and loads as a chunk of its own with the first one of the game.
 
 From afar (`see`, the same limit as the rack's) the gear is a body with painted faces, thin leads and a box for each plug: 6 draws a rack. The two racks together may take 12 draws and 25,000 vertices (`gear.test.ts`). A device that is out keeps its real model.
 

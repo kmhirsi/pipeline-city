@@ -46,6 +46,11 @@ export class LoopWatch {
     return true;
   }
 
+  /** The cycles that it sleeps still, if no interrupt comes. */
+  get rest(): number {
+    return this.version === this.core.intc.hub.version ? this.asleep : 0;
+  }
+
   /** A store: by how much it changed its word of RAM, or null for a device. */
   wrote(addr: number, by: number | null): void {
     if (by === null) {

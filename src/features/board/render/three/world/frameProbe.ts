@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the probe reads all that is held */
 // The frame's light (board3d.ts): the room's probe, a face a frame; the shadow maps of the next frame; the frame meter, the auto tier, a new
 // case framed again, and the boot screen gone once the room's light has settled.
 import { awayHeld, isLow, stepTier, tierRecord, watchFps } from '@/app/graphics';
@@ -6,6 +7,7 @@ import { probePlan } from '@/core/render/three/cheapmaterials';
 import { PROBE_K } from '@/features/room/render/three/room3d';
 import { resetWatches } from './clock';
 import { PROBE_MS, REVEAL_MS } from './consts';
+import { farRoots } from './far';
 import { buildsAside, machinesOf } from './pcs';
 import { followCase } from './shellview';
 import type { World } from './world';
@@ -35,13 +37,7 @@ export const probeStep = (w: World, p: { now: number; draw: boolean; s: Snapshot
     held.probeAt = p.now;
   }
   // one light for all: the machine and the dies' art take the room's probe as the room's own materials do (`RoomEnv`), at every zoom
-  if (
-    probe.step(
-      stage.renderer,
-      scene,
-      machinesOf(held).map((m) => m.root),
-    )
-  ) {
+  if (probe.step(stage.renderer, scene, [...machinesOf(held).map((m) => m.root), ...farRoots(held)])) {
     const env = stage.pmrem.fromCubemap(probe.texture, held.roomEnv);
     held.roomEnv = env;
     scene.environment = env.texture;

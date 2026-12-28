@@ -12,7 +12,7 @@ import { PICTURE, RACK_LAMP, RACK_PLACE } from './plan';
 export const RACK_LAMP_LIGHT = { value: new Color(0, 0, 0) };
 /** The wall lamp's, the same way, and where it hangs (world). The light it leaves behind the rack does not go far in between the servers (`IN`). */
 export const WALL_LAMP_LIGHT = { value: new Color(0, 0, 0) };
-const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 };
+export const WALL_LAMP = { x: PICTURE.x + PICTURE.w / 2, y: 400 - PICTURE.y, z: FRONT_Z - 1600 };
 /** How far in from a rack's rear the wall lamp's light goes. */
 export const IN = 4500;
 /** Where the wall lamp's light is on a thing: `dot(it, vec4(world, 1))` is 0 where it ends and 1 where it is whole. This one is for what hangs on the back wall; a rack sets its own (`setShade`). */

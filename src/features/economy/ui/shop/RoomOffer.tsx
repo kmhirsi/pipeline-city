@@ -1,10 +1,11 @@
-// The shop's card for what the room itself takes: the second circuit and the air conditioner. It has no stat bars: there is one of each.
+// The shop's card for what the room itself takes: the second circuit, the air conditioner and the small switch. It has no stat bars: there is one of each.
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
 import { airUnit } from '@/features/site/sim/airUnits';
 import { CIRCUITS, continuousW, ratedW } from '@/features/site/sim/circuits';
 import { HELD_W, TARGET_MAX_C, TARGET_MIN_C } from '@/features/site/sim/climate';
-import { getSiteOffer } from '@/features/site/sim/siteOffers';
+import { SMALL_SWITCH } from '@/features/network/sim/rackswitch';
+import { getSiteOffer, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { PartArt } from './PartArt';
 
 const watts = (w: number): string => `${w.toLocaleString('en-US')} W`;
@@ -45,6 +46,15 @@ const FACTS: Record<string, { sub: string; lines: string[] }> = {
       'The colder you hold the room, the more it saves. If 28 °C is cool enough for your machines, the split unit does.',
       SET,
       TRADE,
+    ],
+  },
+  [SMALL_SWITCH_OFFER.id]: {
+    sub: 'On the post of the shelf with the most PCs',
+    lines: [
+      `${SMALL_SWITCH.copper.ports} ports of ${SMALL_SWITCH.copper.mbps / 1000} Gbit/s. One is for the cable to the router, so ${SMALL_SWITCH.copper.ports - 1} PCs fit.`,
+      'With no free jack at the router it goes in the next switch. Then both share one cable.',
+      'All its PCs share the speed of its one cable.',
+      'Each shelf has place for one. It takes about 4 W.',
     ],
   },
 };

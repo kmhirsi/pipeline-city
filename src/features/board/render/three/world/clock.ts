@@ -60,6 +60,7 @@ export function newClock(): Clock {
     last,
     wasTier,
     wasFocus: DESK_PC,
+    ahead: null,
     lamps: 1,
     revealed: false,
     linkedAt: 0,

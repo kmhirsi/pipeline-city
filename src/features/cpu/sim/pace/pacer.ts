@@ -85,9 +85,48 @@ export class Pacer implements laneTypes.Pacing {
       this.toPipelines();
       return false;
     }
-    this.ahead = STRIDE - 1;
-    this.stride();
+    this.go();
     return true;
+  }
+
+  /** Strides, one after the other while nothing but the processor has work in this tick: the clock counts their cycles and does not call. */
+  private go(): void {
+    const { clock } = this.host.machine;
+    for (;;) {
+      this.stride();
+      const left = Math.floor(clock.alone('cpu') / STRIDE);
+      if (this.lost || left === 0) {
+        this.ahead = STRIDE - 1;
+        return;
+      }
+      const still = this.still(left - 1);
+      if (still > 0) {
+        this.pass(still);
+      }
+      clock.skip('cpu', (still + 1) * STRIDE);
+    }
+  }
+
+  /** The next strides, up to `most`, in which every core waits: they change nothing but counts. */
+  private still(most: number): number {
+    let n = most;
+    for (const e of this.engines) {
+      n = Math.min(n, e.still(STRIDE, n));
+      if (n <= 0) {
+        return 0;
+      }
+    }
+    return n;
+  }
+
+  /** `n` such strides at once. */
+  private pass(n: number): void {
+    const { mem, second } = this.host.machine;
+    for (const e of this.engines) {
+      e.pass(STRIDE, n);
+    }
+    mem?.skip(n * STRIDE, 0);
+    second?.mem.skip(n * STRIDE, 0);
   }
 
   /** After each cycle of the pipelines. */

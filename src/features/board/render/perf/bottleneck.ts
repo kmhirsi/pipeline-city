@@ -90,7 +90,7 @@ function cpuClaims(readings: readonly PerfReading[], others: readonly Claim[]): 
 function linePiece(s: Snapshot, up: boolean): { id: string; name: string } | null {
   const pieces = {
     port: { id: s.net.port.deviceId ?? 'lan', name: 'network port' },
-    uplink: { id: 'router', name: "uplink of the rack's switch" },
+    uplink: { id: 'router', name: 'uplink of the switch' },
     router: { id: 'router', name: 'router' },
     isp: { id: 'isp', name: 'internet plan' },
     disk: { id: s.os?.deviceId ?? 'disk', name: 'OS drive' },

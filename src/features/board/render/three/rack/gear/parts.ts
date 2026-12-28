@@ -3,7 +3,7 @@
 export { softBox, SEG, drum, place, extrude, rod } from '@/core/render/three/geometry';
 export { mat } from '@/core/render/three/materials';
 export { housingMat, insulatorMat, pvcMat } from '@/core/render/three/cordmats';
-export { decal, perforated, perforatedFlatRun, screws, shapeOf, tex, thumbscrews } from '../../casekit3d';
+export { decal, perforated, perforatedFlatRun, screws, shapeOf, slab, tex, thumbscrews } from '../../casekit3d';
 export { badgeTex, debossMat } from '../../casekit/maps';
 export { decalTop } from '../../casekit/slabs';
 export { fanPart } from '../../fans3d';
@@ -17,6 +17,6 @@ export { jackLook } from '../../rj45jack3d';
 export { legs, qfnLeads } from '../../routerchips3d';
 export { jackIn, jackRow } from '../../routerjacks3d';
 export { at } from '../boardkit';
-export { block, face, looks, mirrored, settled } from '../kit';
+export { block, corners, face, looks, mirrored, settled } from '../kit';
 export type { Looks } from '../kit';
 export { EARS, HOLE, UNIT, mm } from '../plan';

@@ -58,6 +58,10 @@ function quickAction(id: string, s: ReturnType<typeof snapshot.peek>): boolean {
     clickKey(id, s);
     return true;
   }
+  if (id.startsWith('switch.')) {
+    selected.value = null; // (the small switch on a shelf has no card: its tooltip says it all)
+    return true;
+  }
   return false;
 }
 

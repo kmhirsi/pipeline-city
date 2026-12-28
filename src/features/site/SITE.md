@@ -99,7 +99,7 @@ So a warmer room gives watts to the servers for nothing, but each part runs hott
 
 ## The small things
 
-`sim/gear.ts`: lamps 20 W, the monitor 27 W while a PC is on, the laptop 20 W, the modem 9 W, the router 5 W and 3 W a tier. All on the room circuit. The switch of a rack takes what `rackswitch.ts` says and hangs on strip A. None of them is on the power bill, so an old game pays what it paid. The air conditioner is on the bill.
+`sim/gear.ts`: lamps 20 W, the monitor 27 W while a PC is on, the laptop 20 W, the modem 9 W, the router 5 W and 3 W a tier. All on the room circuit. The switch of a rack takes what `rackswitch.ts` says and hangs on strip A. A small switch on a shelf takes 2 to 5 W. None of them is on the power bill, so an old game pays what it paid. The air conditioner is on the bill.
 
 ## Measured (2026-12-27)
 
@@ -194,6 +194,9 @@ Each way has its own trouble. **Web** is the first at each step, and needs the m
 | `circuit20` | Wall circuit          | $20,000  | 16    |
 | `aircon1`   | Split air conditioner | $25,000  | 16    |
 | `aircon2`   | Inverter air unit     | $140,000 | 17    |
+| `switch8`   | Small switch          | $900     | any   |
+
+The small switch is there once for each shelf, and for sale only while it is of use: the router is full, a shelf has none and none waits (`economy/sim/roomOffers.ts`). It hangs itself on the shelf with the most PCs.
 
 Why $140,000: in a full room the inverter frees 200 to 300 W, which is one server. That is about $640 for each watt, between the better heat sinks (about $600) and the supplies and the board of level 17 (about $1,000).
 
@@ -224,4 +227,4 @@ Why $140,000: in a full room the inverter frees 200 to 300 W, which is one serve
 
 ## The save
 
-The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that filled the room), and until then `mean` (the mean of the load, from half of the goal on; under it the mean starts again after a load). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. Each only when it differs from a new room. A wire is cold after a load.
+The optional block `site`, no version bump. `worker/game/site/siteSave.ts` joins `racks` with this folder's two (`sim/roomSave.ts`). `power`: `wall` (the circuit is there), `off` (the breakers that are off), `waiting` (servers that start again with the power), `feeds` (an outlet for each supply that the player moved), `batteries` (by the id of the gear: `charge`, `health`, `circuit`), `full` (the tick that filled the room), and until then `mean` (the mean of the load, from half of the goal on; under it the mean starts again after a load). `climate`: `airC`, `wh` (what the air conditioner took), `airCon`. `small` (`site/smallSwitch.ts`): `at`, the shelves that have a small switch, and `spare`, how many wait for a shelf. Each only when it differs from a new room. A wire is cold after a load.

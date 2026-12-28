@@ -8,6 +8,7 @@ import { atFirst, machinesView, NO_MACHINES, openView } from './machinesView';
 import { lastError, SAY } from './say';
 import { autosave, savesHere } from './savedGames';
 import { link, send } from './simLink';
+import { ViewReader } from './viewReader';
 
 const AUTOSAVE_EVERY_MS = 10_000;
 
@@ -51,7 +52,10 @@ function showSnapshot(m: Extract<FromSim, { type: 'snapshot' }>): void {
     if (!snapshot.peek() && !behindMenu.peek()) {
       comeIn();
     }
-    machinesView.value = { inView: m.machine, machines: m.machines };
+    const { inView, machines } = machinesView.peek();
+    if (inView !== m.machine || machines !== m.machines) {
+      machinesView.value = { inView: m.machine, machines: m.machines };
+    }
     snapshot.value = m.snapshot;
     // (the saved game behind the menu is not the one the player waits for)
     if (!behindMenu.peek()) {
@@ -60,8 +64,9 @@ function showSnapshot(m: Extract<FromSim, { type: 'snapshot' }>): void {
   });
 }
 
-/** A message of the running sim. */
-function takeSimMessage(m: FromSim) {
+/** A message of the running sim, whose views `reader` puts together. */
+function takeSimMessage(message: FromSim, reader: ViewReader) {
+  const m = message.type === 'view' ? reader.read(message) : message;
   if (m.type === 'snapshot') {
     showWhenBuilt(m, snapshot.peek() === null, showSnapshot);
   } else if (m.type === 'error') {
@@ -84,7 +89,8 @@ function takeSimMessage(m: FromSim) {
 
 /** A new sim worker, wired to the store. A worker that has been replaced is not heard. */
 function newSimWorker(): Worker {
-  const w = new Worker(new URL('../worker/worker.ts', import.meta.url), { type: 'module' });
+  const w = new Worker(new URL('../worker/worker.ts', import.meta.url), { type: 'module' }),
+    reader = new ViewReader();
   // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one handler per worker; the tests' fake worker is driven through `onerror`
   w.onerror = () => {
     if (w !== link.worker) {
@@ -96,7 +102,7 @@ function newSimWorker(): Worker {
   // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one handler per worker; the tests' fake worker is driven through `onmessage`
   w.onmessage = (e: MessageEvent<FromSim>) => {
     if (w === link.worker) {
-      takeSimMessage(e.data);
+      takeSimMessage(e.data, reader);
     }
   };
   return w;

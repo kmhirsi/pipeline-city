@@ -105,8 +105,11 @@ export class ClockScheduler {
 
   /** Change a rate at runtime. A partial phase is rescaled to the new divider (floored, deterministic). */
   setRate(name: string, rate: Rate): void {
-    checkRate(rate);
     const d = this.get(name);
+    if (rate.mul === d.rate.mul && rate.div === d.rate.div) {
+      return;
+    }
+    checkRate(rate);
     this.catchUp(d);
     if (rate.div !== d.rate.div) {
       d.phase = Math.floor((d.phase * rate.div) / d.rate.div);
@@ -128,6 +131,19 @@ export class ClockScheduler {
       return 0;
     }
     return Math.floor((d.phase + d.rate.mul * (this.end - this.subTicks)) / (d.rate.div * this.subticksPerBase));
+  }
+
+  /** From inside a tick of a domain with `n` ticks or more to come `alone`: those are counted and not fired, and the clock stands in the last of them. */
+  skip(name: string, n: number): void {
+    const d = this.get(name),
+      ahead = n * d.rate.div * this.subticksPerBase;
+    if (d.phase < ahead) {
+      const steps = Math.ceil((ahead - d.phase) / d.rate.mul);
+      this.subTicks += steps;
+      d.phase += steps * d.rate.mul;
+    }
+    d.phase -= ahead;
+    d.ticks += n;
   }
 
   /** The state of a domain changed from outside its own tick (a write to its device): it may have work, so it is stepped again. */
@@ -188,7 +204,7 @@ export class ClockScheduler {
     this.awake = this.order.filter((d) => !d.rests);
     this.end = this.subTicks + subTicks;
     try {
-      for (let i = 0; i < subTicks; i++) {
+      while (this.subTicks < this.end) {
         this.subTicks++;
         for (this.at = 0; this.at < this.awake.length; this.at++) {
           this.stepDomain(this.awake[this.at]);

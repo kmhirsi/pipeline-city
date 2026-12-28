@@ -78,7 +78,14 @@ export function activeUploads(this: Game): Transfer[] {
  * sent them all and waits for the last acknowledgements holds none, as before there was a transport).
  */
 export function activeTransfers(this: Game): number {
-  return this.downloads.filter((t) => t.flow?.sending ?? true).length + this.activeUploads().length;
+  let n = 0;
+  for (const t of this.downloads) {
+    n += (t.flow?.sending ?? true) ? 1 : 0;
+  }
+  for (const t of this.uploads) {
+    n += t.waiting === true ? 0 : 1;
+  }
+  return n; // (each machine asks it of every other one, some times a tick)
 }
 
 /** The megabytes a transfer really moves this tick: its share, but no more than is left (the last tick of a transfer is a part of one). */
@@ -99,7 +106,7 @@ function openUploads(g: Game): void {
 /** Offers for this machine (`Desk`) start to download while a client slot and a place in its spool are free. */
 function openDownloads(g: Game, desk: Desk): void {
   const slots = g.os?.queueSlots ?? 0;
-  while (lineTransfers(g) < g.link.bw.clients && g.reserved() < slots) {
+  while (desk.hasOne(g) && lineTransfers(g) < g.link.bw.clients && g.reserved() < slots) {
     const next = pickOffer({
       offers: g.offersQ.waiting(),
       now: g.baseTick,

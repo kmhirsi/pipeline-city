@@ -1,9 +1,13 @@
+/* oxlint-disable import/max-dependencies -- the PCs, their far models and their places */
 // The PCs that stand go where the game has them (docs/ROOM_PLACES.md): a PC off, carried to another place, keeps its machine. One that waits in Parts does not show.
 import type { Stand } from '@/core/render/three/stand';
+import { isHusk } from '../far/husk';
+import type * as huskTypes from '../far/husk';
 import type { Machine3D } from '../machine3d';
 import type { PcSpot } from '../machine/spot';
 import { standAt } from '../machine/stand';
 import { ownsRouter } from './build';
+import { carrySeat } from './far';
 import type { Held } from './held';
 import { placeId, spotFor } from './places';
 import { atTiers } from './tiers';
@@ -23,7 +27,7 @@ function moved({ held, stage }: Core, m: Machine3D): void {
 }
 
 /** Where the PC `id` belongs, when `m` stands elsewhere; null: it stands there, or it has no place in the room. */
-function wantedSpot(held: Held, id: number, m: Machine3D): PcSpot | null {
+function wantedSpot(held: Held, id: number, m: huskTypes.Standing): PcSpot | null {
   if (placeId(id) === null) {
     return null;
   }
@@ -33,13 +37,20 @@ function wantedSpot(held: Held, id: number, m: Machine3D): PcSpot | null {
 
 /** The still PCs go to their places. */
 export function movePcs(c: Core): void {
-  const { held } = c,
+  const { held, stage } = c,
     { room } = held;
   for (const pc of room ? held.others : []) {
     atTiers(pc.at, () => {
       const spot = wantedSpot(held, pc.id, pc.m);
-      if (spot && room) {
+      if (spot && isHusk(pc.m)) {
+        // (its cords hang as they did until its machine is built there: `husks.ts`)
+        pc.m.standAt(spot);
+        carrySeat(held, pc.m);
+        stage.shadows.reset();
+        stage.demand.ask();
+      } else if (spot && room && !isHusk(pc.m)) {
         standAt(pc.m, spot, { s: pc.s, geo: room.geo });
+        carrySeat(held, pc.m);
         moved(c, pc.m);
       }
     });

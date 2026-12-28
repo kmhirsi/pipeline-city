@@ -9,7 +9,7 @@ import { cordOf } from './cableList';
 import type * as cableListTypes from './cableList';
 
 /** The supply bays whose cord is in. */
-export const cordedBays = (board: boardTypes.Board, cables: cableListTypes.Cables): Set<string> =>
+const cordedBays = (board: boardTypes.Board, cables: cableListTypes.Cables): Set<string> =>
   new Set(
     installedSupplies(board)
       .map((s) => s.dev.slot)

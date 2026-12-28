@@ -1,14 +1,23 @@
+/* oxlint-disable import/max-dependencies -- the budget counts the machine, the far PC, the room and the city */
 // High's draw and triangle budget: the maxed machine, the room and the city, counted headless as `highident.test.ts` builds them. A count
 // may rise by at most 5 % over its row in `BUDGET`. A rise must be a decision: raise the row in the same commit, with the reason in the message.
 import { describe, expect, it, vi } from 'vitest';
-import { PerspectiveCamera } from 'three';
+import { Material, PerspectiveCamera, PlaneGeometry } from 'three';
 import type * as threeTypes from 'three';
 
 import { Room3D } from '@/features/room/render/three/room3d';
 import { OutsideView } from '@/features/room/render/three/outside/view';
 import { drawn } from '@/features/room/render/three/outside/sweep';
 import { shown } from '@/core/render/three/pick';
+import { snap } from '@/core/ui/testdata';
+import type { Snapshot } from '@/worker/protocol';
+import { Atlas } from './far/atlas';
+import { BODY_TRIS } from './far/made';
+import { FarModel } from './far/model';
+import { partSteps, readMachine } from './far/read';
+import { runFarJob } from './far/shape/farjob';
 import { ROOM_ANGLE } from './world/consts';
+import { glowPlane } from './world/stillglow';
 import { buildMachine, maxedSnapshot, quietCanvas } from './testutil';
 
 type Mesh = threeTypes.Mesh;
@@ -48,6 +57,11 @@ export const BUDGET = {
   /** The second PC, maxed, on the bench in the room's view: its small parts as stand-ins. It comes on top of the machine and the room. */
   besidePcDraws: 156,
   besidePcVerts: 698_000,
+  /** A far PC (`far/`), whatever its parts; and all the PCs that are not in focus together, each of other parts, in a full room. */
+  farPcDraws: 3,
+  farPcTris: 8000,
+  restDraws: 80,
+  restTris: 300_000,
   /** City: the triangles drawn (instances counted). */
   cityTris: 4_590_818, // (was 2,865,126 before the buildings drew their depth first, which halves the picture's GPU time)
 } as const;
@@ -104,6 +118,38 @@ function countCityTris(scene: Object3D): number {
   return Math.round(tris);
 }
 
+/** The PCs that stand still in a room that is full of them (docs/ROOM_PLACES.md): 19 places, one PC in focus. */
+const STILL = 18;
+
+/** The draws and the triangles of the PC `s` as a far one. */
+function farCount(s: Snapshot): { draws: number; tris: number } {
+  const m = buildMachine(s, true, true),
+    { sources, rotors, lo, hi } = readMachine(m, s),
+    parts = finished(partSteps(sources)),
+    shape = runFarJob({ parts, rotors, lo, hi, tris: BODY_TRIS, atlas: 1024 }),
+    atlas = new Atlas(1, 1),
+    model = new FarModel({
+      shape,
+      rotors,
+      atlas,
+      glass: { geometry: new PlaneGeometry(), material: new Material() },
+      glow: glowPlane(),
+      lo,
+      hi,
+    });
+  return { draws: countRoot(model.root).draws, tris: model.tris };
+}
+
+/** Runs steps to their end. */
+function finished<T>(run: Generator<unknown, T>): T {
+  for (;;) {
+    const x = run.next();
+    if (x.done === true) {
+      return x.value;
+    }
+  }
+}
+
 /** Each count must stay within its row plus the slack. */
 const within = (got: number, row: number): boolean => got <= row * SLACK;
 
@@ -130,6 +176,17 @@ describe('High draw and triangle budget', () => {
     expect(within(draws, BUDGET.besidePcDraws), `draws ${draws} > ${BUDGET.besidePcDraws} + 5 %`).toBe(true);
     expect(within(verts, BUDGET.besidePcVerts), `verts ${verts} > ${BUDGET.besidePcVerts} + 5 %`).toBe(true);
   }, 600_000);
+
+  it('the PCs not in focus stay within BUDGET as far ones, maxed and small', () => {
+    const kinds = [maxedSnapshot(), snap({ boardTier: 0, caseTier: 0 })].map((s) => farCount(s));
+    for (const { draws, tris } of kinds) {
+      stdout.write(`High budget: far PC ${draws} draws, ${tris} tris\n`);
+      expect(draws).toBeLessThanOrEqual(BUDGET.farPcDraws);
+      expect(tris).toBeLessThanOrEqual(BUDGET.farPcTris);
+    }
+    expect(Math.max(...kinds.map((k) => k.draws)) * STILL).toBeLessThanOrEqual(BUDGET.restDraws);
+    expect(Math.max(...kinds.map((k) => k.tris)) * STILL).toBeLessThanOrEqual(BUDGET.restTris);
+  }, 300_000);
 
   it('city triangles stay within BUDGET', () => {
     const view = new OutsideView([0, 0, 10, 10, 0]);

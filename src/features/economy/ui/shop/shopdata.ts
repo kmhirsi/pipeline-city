@@ -16,7 +16,7 @@ import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
 import { ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import { KIND_LABEL } from '@/core/ui/logic';
-import { SITE_OFFERS } from '@/features/site/sim/siteOffers';
+import { SITE_OFFERS, SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { RACK_OFFERS, SECOND_PC } from '../../sim/machineOffers';
 import * as picker from './picker';
 import type { SelectedKind, SoldKind } from './pickerTypes';
@@ -241,8 +241,9 @@ function itemsOf(s: Snapshot, kind: ShopKind, side: picker.ShopSide): picker.Lad
   }
   const all = picker.ladderFor(s, kind, side);
   if (kind === 'room') {
-    // (what the room has stays to be seen beside what it can still take)
-    return all.some((x) => sellsWhole(s, x.specId)) ? all : [];
+    // (what the room has stays to be seen beside what it can still take; the small switch comes only when it is of use)
+    const shown = all.filter((x) => x.specId !== SMALL_SWITCH_OFFER.id || sellsWhole(s, x.specId));
+    return shown.some((x) => sellsWhole(s, x.specId)) ? shown : [];
   }
   return kind === 'pc' || kind === 'rack' ? all.filter((x) => sellsWhole(s, x.specId)) : all;
 }

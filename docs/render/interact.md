@@ -74,6 +74,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 `three/world/pcs.ts`, `pcask.ts`, `pcbuild.ts`, `pcmove.ts`, `places.ts`, `beside.ts`, `pclamps.ts`, `lines.ts`, `eyebox.ts`.
 
 - **Each PC has a machine of its own** (`Machine3D`). The PC in focus is `held.machine`: it is live. The others (`held.others`) stand still with their last snapshots; they are built one at a time. A change of focus swaps two; it never builds a machine again. A PC that waits in Parts is not drawn.
+- **From afar the still PC draws as its far model** ([farpc.md](farpc.md)): three draws in place of its machine.
 - **The snapshot of the still PC** comes with `readMachine`, which does not change the focus. When the PC's plate changes (`machines`), the page asks again, at most each 1.5 s, and patches the still machine at its own layout (`atTiers`).
 - **The layout is global** and is the layout of the PC in focus. The room is always read at the layout of the PC on the desk (`atDesk`).
 - **The place.** `machine.spot` is the place's id and a `Stand`: a point and a turn (`spotAt`, from the table in `room/render/three/spots.ts`). `machine.root` stands there. A PC that the game moves goes with its machine (`pcmove.ts`, `standAt`), and the view goes with the PC in focus. Off the desk, the side panel opens 88 degrees only: on the bench the chair's back stands in the way past 93.
@@ -92,6 +93,7 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 - **A full rack's rear** is seen through the back wall. While the eye is there, what hangs on that wall goes, and a dark mount stands round the room's cut edge (`backwall.ts`, `cut`). The hand may walk the eye there too, in a turn that holds the rack (`handRoom`).
 - The PC's open door stays shut while a view faces the rack (`facesRack`), or it would stand in the picture.
 - **The air conditioner** (`aircon`): a click flies to it (`flyToAir`), the next one opens the Room power window.
+- **The small switch** on a shelf (`switch.a`): its tooltip says how many ports are in use and how full its cable is (`logicSwitch.ts`). A click does nothing.
 - A server in view: F, G, B and O go to its front. `world/serverflight.ts` flies there when `machinesView.inView` becomes a server.
 
 ## Tutorial support
