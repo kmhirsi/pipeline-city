@@ -1,7 +1,7 @@
 // The rectangles of the pieces in the atlas (docs/render/farpc.md "The picture"): pieces that lie near over each other share one.
 import { UNDER } from './charts';
 import type * as chartTypes from './charts';
-import { at, LOOK, signOf } from './types';
+import { at, isPlain, LOOK, signOf } from './types';
 import type * as types from './types';
 
 type Piece = chartTypes.Piece;
@@ -25,9 +25,12 @@ export interface Group extends Pick<Piece, 'way' | 'look' | 'rotor' | 'u' | 'v' 
   pieces: Piece[];
   /** Where its first piece lies: the others are near that. */
   base: number;
+  /** Its ends along the way: a much deeper one would put what is far under a plate in the holes of the plate. */
+  first: [number, number];
 }
 
 const top = (p: Pick<Piece, 'way' | 'z'>): number => (signOf(p.way) > 0 ? p.z[1] : -p.z[0]);
+const depth = ([lo, hi]: [number, number]): number => hi - lo;
 const holds = (g: [number, number], p: [number, number]): boolean => p[0] > g[0] - OUT && p[1] < g[1] + OUT;
 const grown = (g: [number, number], p: [number, number]): [number, number] => [
   Math.min(g[0], p[0]),
@@ -39,17 +42,18 @@ export function groupsOf(pieces: readonly Piece[]): Group[] {
   const out: Group[] = [],
     size = (p: Piece): number => (p.u[1] - p.u[0]) * (p.v[1] - p.v[0]);
   for (const p of pieces.toSorted((a, b) => size(b) - size(a))) {
-    const alone = p.look === LOOK.swatch || p.look === LOOK.fins || p.rotor > 0 || p.alone === true,
+    const alone = isPlain(p.look) || p.look === LOOK.fins || p.rotor > 0 || p.alone === true,
       g = alone
         ? undefined
         : out.find(
             (x) =>
               x.way === p.way &&
-              x.look !== LOOK.swatch &&
+              !isPlain(x.look) &&
               x.look !== LOOK.fins &&
               x.rotor === 0 &&
               x.pieces[0]?.alone !== true &&
               Math.abs(x.base - top(p)) < SAME &&
+              depth(grown(x.z, p.z)) < depth(x.first) + SAME &&
               holds(x.u, p.u) &&
               holds(x.v, p.v),
           );
@@ -59,7 +63,17 @@ export function groupsOf(pieces: readonly Piece[]): Group[] {
       g.v = grown(g.v, p.v);
       g.z = grown(g.z, p.z);
     } else {
-      out.push({ way: p.way, look: p.look, rotor: p.rotor, u: p.u, v: p.v, z: p.z, pieces: [p], base: top(p) });
+      out.push({
+        way: p.way,
+        look: p.look,
+        rotor: p.rotor,
+        u: p.u,
+        v: p.v,
+        z: p.z,
+        pieces: [p],
+        base: top(p),
+        first: p.z,
+      });
     }
   }
   return out;
@@ -67,7 +81,7 @@ export function groupsOf(pieces: readonly Piece[]): Group[] {
 
 /** The size of a piece's rectangle at `scale` texels a unit (`gap` left out). */
 function sizeAt(p: Group, scale: number, atlas: number): { w: number; h: number } {
-  if (p.look === LOOK.swatch) {
+  if (isPlain(p.look)) {
     return { w: SWATCH, h: SWATCH };
   }
   const k = scale * at(SHARP, p.way),
@@ -145,7 +159,7 @@ export function pack(pieces: readonly Group[], atlas: number): { rects: types.Ch
       u1: p.u[1],
       v1: p.v[1],
       near: up ? p.z[1] + OVER : p.z[0] - OVER,
-      far: up ? p.z[0] - UNDER : p.z[1] + UNDER,
+      far: up ? Math.min(p.z[0], p.first[0] - UNDER) : Math.max(p.z[1], p.first[1] + UNDER),
       shots: [],
     } satisfies types.Chart;
   });
