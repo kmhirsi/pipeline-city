@@ -41,7 +41,7 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
 
-**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
+**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. When a network cable holds back the files of his job (`cable`), it names the machine and asks for a faster network card there: a Compute job is 3 GB, and with the load balancer every file goes through one machine. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
 
 ### Levels: patience, pay, demand and the job mix (built; design in [`PROGRESSION.md`](PROGRESSION.md))
 

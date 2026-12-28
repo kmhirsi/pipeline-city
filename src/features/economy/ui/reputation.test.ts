@@ -4,12 +4,12 @@ import { reputationChip } from './reputation';
 import { snap } from '@/core/ui/testdata';
 
 /** The tooltip while a Compute client of PC 2 waits too long. */
-const titleAt = (level: number): string =>
+const titleAt = (level: number, cable?: string): string =>
   reputationChip(
     snap({
       reputation: 0.5,
       reputationReason: 'waiting',
-      reputationWait: { client: 'compute', machine: 'PC 2' },
+      reputationWait: { client: 'compute', machine: 'PC 2', ...(cable === undefined ? {} : { cable }) },
       level: { ...snap().level, level },
     }),
   ).title;
@@ -39,6 +39,10 @@ describe('the reputation read-out', () => {
   it('with more than one machine it says who waits, where, and what helps', () => {
     expect(titleAt(14)).toContain('a Compute client of PC 2. You can share this type between more machines');
     expect(titleAt(11)).toContain('You can send this type to the faster machine');
+  });
+
+  it('names the cable that holds back the files, and the part that helps', () => {
+    expect(titleAt(15, 'PC 1')).toContain('through the cable of PC 1. A faster network card there helps.');
   });
 
   it('never guesses: with no reason it only says that it is low', () => {

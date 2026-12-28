@@ -64,7 +64,11 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
 function whyLow(game: Game): waiting.LowRep {
   const reputationReason = game.reputationReason(),
     wait = reputationReason === 'waiting' && game.biz.machines.length > 1 ? waiting.longWait(game) : null;
-  return { reputationReason, ...(wait ? { reputationWait: { client: wait.client, machine: wait.machine } } : {}) };
+  if (!wait) {
+    return { reputationReason };
+  }
+  const { client, machine, cable } = wait;
+  return { reputationReason, reputationWait: { client, machine, ...(cable === null ? {} : { cable }) } };
 }
 
 function mmuOf(game: Game): NonNullable<Snapshot['mmu']> {
