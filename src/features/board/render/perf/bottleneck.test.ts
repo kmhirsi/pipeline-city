@@ -36,7 +36,8 @@ describe('the bottleneck of a real machine', () => {
   });
 
   it('is the drive when the OS reads the job from a hard disk', () => {
-    const g = rig('hdd0', { cpu: 'cpu2', keys: [{ template: 'cli.log' }] });
+    // (a job of a key is read at the pace of the kernel: here the drive keeps its own, as for a job from the network)
+    const g = rig('hdd0', { cpu: 'cpu2', keys: [{ template: 'cli.log' }], economy: { keyLoadBoosted: false } });
     expect(named(g, 30)).toStrictEqual([{ spec: 'hdd0', reason: 'The machine waits for this drive N% of the time.' }]);
   });
 
