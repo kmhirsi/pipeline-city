@@ -18,9 +18,11 @@ export const domRect = (el: Element | null): place.Rect | null => {
 const isWorldId = (id: string) =>
   id !== 'inventory' && !id.startsWith('inv:') && !id.startsWith('buy:') && !id.startsWith('hud:');
 
-/** The first target the camera can fly to. */
-export const flightTarget = (targets: string[]): string | undefined =>
-  targets.find((t) => isWorldId(t) && hasTarget(t));
+/** The first target the camera can fly to. The power button is tiny and at the edge of the case: the view is of the case, with its tag and Boot. */
+export function flightTarget(targets: string[]): string | undefined {
+  const world = targets.find((t) => isWorldId(t) && hasTarget(t));
+  return world === 'power' && hasTarget('case') ? 'case' : world;
+}
 
 /** Screen rect of a world object that is on screen now. */
 const visibleRect = (id: string): place.Rect | null => {
@@ -54,6 +56,12 @@ function hudTarget(targets: string[]): Target | null {
   return null;
 }
 
+/** The Boot button of the PC's tag stands for the small power button on the case. */
+function bootTarget(targets: string[]): Target | null {
+  const rect = targets.includes('power') ? domRect(document.querySelector('.st-boot')) : null;
+  return rect && { rect, world: null };
+}
+
 /** The first inventory tile on screen, else the HUD's inventory button. */
 function inventoryTarget(targets: string[]): Target | null {
   for (const t of targets) {
@@ -72,11 +80,11 @@ function inventoryTarget(targets: string[]): Target | null {
 }
 
 /**
- * What the tutorial points at right now: the first world target that is on screen, else the first HUD readout, else the
+ * What the tutorial points at right now: the Boot button for the power button, else the first world target that is on screen, else the first HUD readout, else the
  * first inventory tile, else the HUD's inventory button.
  */
 export const resolveTarget = (targets: string[]): Target | null =>
-  worldTarget(targets) ?? hudTarget(targets) ?? inventoryTarget(targets);
+  bootTarget(targets) ?? worldTarget(targets) ?? hudTarget(targets) ?? inventoryTarget(targets);
 
 /**
  * Where a drag step goes from and to, for the idle demonstration: a shelf tile to its world target, or a key to the USB port.

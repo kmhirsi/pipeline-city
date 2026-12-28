@@ -32,6 +32,8 @@ async function highlightProblems(have) {
   /** @type {string[]} */
   const out = [];
   const board = globalThis.__board;
+  // Things with nothing to see in the world. The Boot button of the PC's tag stands for the power button.
+  const unseen = new Set(['inventory', ...(document.querySelector('.st-boot') === null ? [] : ['power'])]);
   /** @param {string} h */
   const problemOf = (h) => {
     if (h.startsWith('hud:')) {
@@ -40,7 +42,7 @@ async function highlightProblems(have) {
     if (h.startsWith('inv:')) {
       return document.querySelector(`[data-inv~="${h.slice(4)}"]`) ? null : `no tile for ${h}`;
     }
-    if (h === 'inventory' || h.startsWith('buy:')) {
+    if (unseen.has(h) || h.startsWith('buy:')) {
       return null;
     }
     const a = anchorOf(h);
