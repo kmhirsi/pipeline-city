@@ -9,16 +9,19 @@ import { logOpen } from './logState';
 import { visibleToasts } from './toastsShown';
 import type { JSX, VNode } from 'preact';
 
-const NOTICE_MS = 6000;
+/** A notice stays this long (ms), and a long one longer: the player can read it. */
+const NOTICE_MS = 6000,
+  LONG_CHARS = 100,
+  CHAR_MS = 60;
 
 const clearError = (): void => {
   lastError.value = null;
 };
 
 /** Plays the error cue and clears the notice after a while. Returns the clean-up. */
-function showError(): () => void {
+function showError(err: string): () => void {
   playCue('ui_error');
-  const t = setTimeout(clearError, NOTICE_MS);
+  const t = setTimeout(clearError, NOTICE_MS + CHAR_MS * Math.max(0, err.length - LONG_CHARS));
   return () => {
     clearTimeout(t);
   };
@@ -30,7 +33,7 @@ function showError(): () => void {
  */
 export function Notice(): VNode | null {
   const err = lastError.value;
-  useEffect(() => (err === null || err === '' ? undefined : showError()), [err]);
+  useEffect(() => (err === null || err === '' ? undefined : showError(err)), [err]);
   if (err === null || err === '') {
     return null;
   }
