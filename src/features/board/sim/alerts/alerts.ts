@@ -3,6 +3,7 @@
 //   setup.ts   what is not fitted or not plugged, and what burnt out
 //   supply.ts  what the part tables say (`checkCompat`)
 //   memory.ts  an old stick that slows the others
+//   jack.ts    a network card with no cable in it
 //   heat.ts    the heat at full load, and the heat now
 //   run.ts     the supply, the drives, the OS and the link of a machine that runs
 //   serverRun.ts  the parts of a server that wear out, and its drive sets

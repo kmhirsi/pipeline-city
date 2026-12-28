@@ -7,14 +7,15 @@ import { copyRow } from '../asmtext';
 import { INTC_BASE, INTC_REG, MMU_BASE, MMU_REG, PCH_RESULT_WORDS, TIMER_BASE, TIMER_REG } from '@/core/sim/memmap';
 import { CURP, IDLE, JOB_ROW_ADDR, KWORK, LAST_RAN, PCB, PCBS, PC_CURP, PC_NEXT, RUNNING, sliceFor } from './layout';
 import { ktimerLongAsm, ktimerTopAsm } from './preempt.irq';
-import { REGS, canRun, roff } from './shared';
+import { JOB_CORES, REGS, canRun, roff } from './shared';
+import type { Places } from './places';
 import type { PreemptCtx } from './types';
 
 /**
- * An idle core, if there is one, looks for something to run (clobbers t2 and t3). `s2`: the job has s2 threads, and one with more than one wakes them all; `t4`: so does a t4 of `POOL3.WAITS` that is not 1.
+ * An idle core, if there is one, looks for something to run (clobbers t2 and t3). `t4`: a job of t4 threads that is not 1 wakes them all, and so does a t4 of `POOL3.WAITS`.
  * Each core that wakes takes the big lock for its look, so none is woken for nothing.
  */
-export const wakeIdle = (who: 'one' | 's2' | 't4', tag: string): string[] => [
+export const wakeIdle = (who: 'one' | 't4', tag: string): string[] => [
   `  lw t2, ${IDLE}(zero)`,
   `  beq t2, zero, ${tag}`,
   ...(who === 'one' ? [] : [`  addi t3, ${who}, -1`, '  bne t3, zero, 12']),
@@ -54,6 +55,13 @@ const kpickEnterAsm = ({ at }: PreemptCtx): string[] => [
 ];
 
 /**
+ * OS 4 on a PC, the core s0: a1 = 0 when it takes only the extra threads of a job of several. Two programs on one core share its small cache and its TLB, and both are slow, so the second threads of
+ * such a core are for the jobs of several threads.
+ */
+const anyJobAsm = (at: Places): string[] =>
+  at.many === null ? [`  lw a1, ${JOB_CORES}(zero)`, '  srl a1, a1, s0'] : [];
+
+/**
  * Looks at the programs' contexts and leaves in a2 the one with the lowest key (0: none can run): the slices it has used, and on several cores the ones this core ran last first. One context per job
  * (not on OS 4): the scan ends when it has seen as many jobs as run.
  */
@@ -63,7 +71,7 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   '  li a3, 2147483647', // its key
   `  li t2, ${PCBS}`,
   at.many === null || !thr ? `  li t1, ${at.kernelPcb}` : `  lw t1, ${at.many.top}(zero)`, // (a server has many contexts: only those in use)
-  ...(thr ? [] : [`  lw a1, ${RUNNING}(zero)`]),
+  ...(thr ? anyJobAsm(at) : [`  lw a1, ${RUNNING}(zero)`]),
   'kpn:', // t2 = the PCB to look at next
   at.many === null ? '  beq t2, t1, kpe0' : '  bge t2, t1, kpe0',
   '  mv t0, t2',
@@ -73,6 +81,9 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   ...(thr ? [] : ['  addi a1, a1, -1']),
   `  lw t3, ${PCB.CORE}(t0)`,
   '  bne t3, zero, kpn3',
+  ...(thr && at.many === null
+    ? ['  bne a1, zero, kpn1', `  lw t3, ${PCB.TIDX}(t0)`, '  beq t3, zero, kpn3', 'kpn1:']
+    : []),
   ...(at.many === null ? [] : ['  addi a0, a0, 1']),
   `  lw t4, ${PCB.USED}(t0)`,
   '  slli t4, t4, 1',
@@ -93,6 +104,12 @@ const scanAsm = ({ smp, thr, at }: PreemptCtx): string[] => [
   thr ? '  j kpn' : '  bne a1, zero, kpn',
   'kpe0:',
 ];
+
+/** One migration more (clobbers `reg`, on a server t4 too). */
+const addOne = ({ many, migrations }: Places, reg: string): string[] => {
+  const [load, word] = many === null ? [[], `${migrations}(zero)`] : [[`  li t4, ${migrations}`], '0(t4)'];
+  return [...load, `  lw ${reg}, ${word}`, `  addi ${reg}, ${reg}, 1`, `  sw ${reg}, ${word}`];
+};
 
 /** `kpick` on several cores: the kernel first when it has work, then the program that has run the least. The context a2 is this core's from here on. */
 const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx, n = at.many === null ? 'a0' : 'a1'): string[] => [
@@ -118,10 +135,7 @@ const kpickScanAsm = (ctx: PreemptCtx, { thr, at } = ctx, n = at.many === null ?
         `  lw t4, ${PCB.LAST}(a2)`,
         '  beq t4, zero, kpg1',
         '  beq t4, t3, kpg1',
-        `  li t4, ${at.migrations}`, // a migration: another core ran it last
-        `  lw ${n}, 0(t4)`,
-        `  addi ${n}, ${n}, 1`,
-        `  sw ${n}, 0(t4)`,
+        ...addOne(at, n), // a migration: another core ran it last
         'kpg1:',
       ]
     : []),

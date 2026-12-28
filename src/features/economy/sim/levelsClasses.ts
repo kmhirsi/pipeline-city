@@ -102,7 +102,7 @@ export const JOB_CLASSES: readonly JobClassDef[] = [
     id: 'hpc',
     template: 'hpc.reduce',
     scale: 8,
-    payMul: 1.3,
+    payMul: 3,
     needs: [
       { kind: 'cores', min: 2 },
       { kind: 'os', min: 4 },

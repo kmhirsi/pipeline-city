@@ -3,12 +3,15 @@
 import * as levelsClasses from './levelsClasses';
 import * as levelsTable from './levelsTable';
 
-/** A calculation for many cores (`hpc`, from level 14) comes from a whole firm: it counts as so many clients. It is long, so without this a shop for Compute came to a level far later than one for the web. */
-const FIRM = 3;
+/**
+ * A Compute job counts as so many clients: a picture or an AI job comes from a studio, a calculation for many cores from a whole firm. They are long, so without
+ * this a shop for Compute came to a level far later than one for the web (45 minutes at level 18).
+ */
+const CLIENTS: Readonly<Partial<Record<string, number>>> = { gpu: 2, npu: 2, hpc: 3 };
 
 /** Points one delivered job of a class adds to the client base. */
 export function pointsFor(reputation: number, cls?: string): number {
-  return Math.min(2, Math.max(0.5, reputation)) * (cls === 'hpc' ? FIRM : 1);
+  return Math.min(2, Math.max(0.5, reputation)) * (CLIENTS[cls ?? ''] ?? 1);
 }
 
 /** The highest level whose threshold the client base has reached (monotonic in the score). */

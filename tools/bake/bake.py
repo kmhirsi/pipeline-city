@@ -562,7 +562,7 @@ class Grid:
         return backs * 3 < len(ways)
 
     def bake(self, passes: list[Pass], g: dict[str, Any]) -> None:
-        """Bake the light of group `g` on the faces, in the empty room. What stands there works out a lamp's own light."""
+        """Bake the light of group `g` on the faces, in the empty room. What stands there works out the lamps itself."""
         for q in passes:
             q.show(on=q is self.room)
         self.show(on=True)

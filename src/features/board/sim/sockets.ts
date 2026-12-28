@@ -48,6 +48,8 @@ export interface CpuShape {
   /** Hardware cores and logical cores of them all. */
   cores: number;
   logical: number;
+  /** The first so many logical cores run a program at a good speed: all of them when both threads are in the pipeline at once, only the first threads when a thread waits for the misses of the other. */
+  good: number;
   /** They are server processors, in a server's sockets. */
   server: boolean;
 }
@@ -57,11 +59,13 @@ export function cpuShape(board: boardTypes.Board): CpuShape {
   const cpus = socketCpus(board),
     [first] = cpus;
   if (!first) {
-    return { sockets: 1, perSocket: 1, threads: 1, cores: 1, logical: 1, server: false };
+    return { sockets: 1, perSocket: 1, threads: 1, cores: 1, logical: 1, good: 1, server: false };
   }
   const spec = specOfDevice(first, 'cpu'),
     perSocket = spec.cores ?? 1,
     threads = spec.threads ?? 1,
-    cores = perSocket * cpus.length;
-  return { sockets: cpus.length, perSocket, threads, cores, logical: cores * threads, server: inServer(first) };
+    cores = perSocket * cpus.length,
+    logical = cores * threads,
+    good = spec.engine.kind === 'ooo' ? logical : cores;
+  return { sockets: cpus.length, perSocket, threads, cores, logical, good, server: inServer(first) };
 }

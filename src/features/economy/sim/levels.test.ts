@@ -198,7 +198,7 @@ describe('the client base score and the level', () => {
     expect(pointsFor(0.1)).toBe(0.5);
     expect(pointsFor(1.3)).toBe(1.3);
     expect(pointsFor(4)).toBe(2);
-    expect([pointsFor(1, 'gpu'), pointsFor(1, 'hpc')]).toStrictEqual([1, 3]); // a firm, not one client
+    expect(['web', 'gpu', 'npu', 'hpc'].map((cls) => pointsFor(1, cls))).toStrictEqual([1, 2, 2, 3]); // a studio, a firm
     const g = new Game({
       seed: 2,
       preassembled: true,

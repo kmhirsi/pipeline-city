@@ -1,9 +1,10 @@
 // A bake as the game loads it: the manifest, the lightmaps (KTX2 or PNG) and the receivers' UVs; and which sun frames an hour takes
 // (`lightmapmix.ts` re-exports these).
-import { NearestFilter, NoColorSpace, Texture } from 'three';
+import { NearestFilter, NoColorSpace } from 'three';
 import type * as threeTypes from 'three';
 import { ktx2Loader } from './baked';
 import { shareTex } from './geometry';
+import { dataTexture, fetchFile } from './lightmaptexture';
 
 /** The two key frames round `hour` (`hours` rising) and each one's share; outside them, the nearest alone. */
 export function keyFrames(hour: number, hours: readonly number[]): [number, number][] {
@@ -99,34 +100,11 @@ export interface BakeManifest {
  */
 export interface Bake {
   manifest: BakeManifest;
-  maps: Map<string, Texture>;
+  maps: Map<string, threeTypes.Texture>;
   uvs: Uint16Array;
-  direct?: Texture[];
+  direct?: threeTypes.Texture[];
   /** The grid's light, as its file holds it (`BakeGrid`). */
   grid?: Uint16Array;
-}
-
-/** The file at `url`; throws when the server does not give it. */
-async function fetchFile(url: string): Promise<Response> {
-  const r = await fetch(url);
-  if (!r.ok) {
-    throw new Error(`${url}: ${r.status}`);
-  }
-  return r;
-}
-
-/** A lightmap file as the bytes it holds: the alpha is not a coverage and the values are not colours. */
-async function dataTexture(url: string): Promise<Texture> {
-  const r = await fetchFile(url),
-    blob = await r.blob();
-  const t = new Texture(await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-  t.flipY = false;
-  t.generateMipmaps = false;
-  t.magFilter = NearestFilter;
-  t.minFilter = NearestFilter;
-  t.colorSpace = NoColorSpace;
-  t.needsUpdate = true;
-  return shareTex(t);
 }
 
 const directLoads = new WeakMap<Bake, Promise<void>>();
@@ -157,11 +135,11 @@ async function ktx2Maps(
   base: string,
   groups: readonly BakeGroup[],
   renderer: threeTypes.WebGLRenderer,
-): Promise<[string, Texture][]> {
+): Promise<[string, threeTypes.Texture][]> {
   const l = await ktx2Loader(renderer);
   try {
     return await Promise.all(
-      groups.map(async (g): Promise<[string, Texture]> => {
+      groups.map(async (g): Promise<[string, threeTypes.Texture]> => {
         const t = await l.loadAsync(base + (g.ktx2 ?? ''));
         t.generateMipmaps = false;
         t.magFilter = NearestFilter;
@@ -176,8 +154,10 @@ async function ktx2Maps(
 }
 
 /** The groups' maps from their PNGs (the bytes as they are: the alpha is RGBM's multiplier). */
-async function pngMaps(base: string, groups: readonly BakeGroup[]): Promise<[string, Texture][]> {
-  return Promise.all(groups.map(async (g): Promise<[string, Texture]> => [g.id, await dataTexture(base + g.file)]));
+async function pngMaps(base: string, groups: readonly BakeGroup[]): Promise<[string, threeTypes.Texture][]> {
+  return Promise.all(
+    groups.map(async (g): Promise<[string, threeTypes.Texture]> => [g.id, await dataTexture(base + g.file)]),
+  );
 }
 
 /** The groups' maps: from the KTX2 files when there is a `renderer` and every group has one, else (or when one fails) from the PNGs. */
@@ -185,7 +165,7 @@ async function loadMaps(
   base: string,
   groups: readonly BakeGroup[],
   renderer?: threeTypes.WebGLRenderer,
-): Promise<[string, Texture][]> {
+): Promise<[string, threeTypes.Texture][]> {
   if (!renderer || !groups.every((g) => g.ktx2 !== undefined && g.ktx2 !== '')) {
     return pngMaps(base, groups);
   }

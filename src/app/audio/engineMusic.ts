@@ -74,6 +74,9 @@ async function startWhenLoaded(g: Graph, s: Start): Promise<void> {
   });
 }
 
+/** A cutoff the context can take: half its own rate at most (a card at 44.1 kHz warned at each voice for the files' 24 kHz). */
+const cutoff = ({ sampleRate }: BaseAudioContext, hz: number): number => (hz > sampleRate / 2 ? sampleRate / 2 : hz);
+
 /**
  * Start the voice at grid time `t` (a due call). A file not decoded yet is asked for, and the start waits for it: it then
  * begins on the next bar (decode on first use). A file that fails to load is dropped (`load` warns once).
@@ -111,7 +114,7 @@ function beginVoice(g: Graph, { id, fadeInMs }: Start, t: number): void {
   }
   const lp = ctx.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = musicHz.get(id) ?? musicTrack.OPEN_HZ;
+  lp.frequency.value = cutoff(ctx, musicHz.get(id) ?? musicTrack.OPEN_HZ);
   src.connect(fade).connect(level).connect(lp).connect(g.musicDuck);
   // The phase: where the file's grid stands at `t`, so every stem stays on the one bar line.
   const phase = (((t - t0) % loopSec) + loopSec) % loopSec;
@@ -178,7 +181,7 @@ function setMusicLowpass(id: string, hz: number, m: MusicAt): void {
     at,
     run: () => {
       musicHz.set(id, hz);
-      rampParam(musicVoices.get(id)?.lp.frequency, hz, { fadeMs: m.fadeMs, t: at });
+      rampParam(musicVoices.get(id)?.lp.frequency, cutoff(g.ctx, hz), { fadeMs: m.fadeMs, t: at });
     },
   });
 }

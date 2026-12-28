@@ -41,7 +41,7 @@ The job runs on the engine built at power-on (`applyEngine`, ROM image as the pr
 
 **Why it is low** (`Snapshot.reputationReason`, `repCause.ts`): every feed goes through `countTurnaround(cause, ...)`, which keeps the average and, beside it, each cause's part of it (`repParts`: its weight and its ticks; the parts and the start add up to the average). The reason is `waiting` when a job in the queue is older than the average, else the cause that lifts the average the most over the target of now: `slow` (deliveries), `full` (no free place), `expired` (the machine cannot run it), `declined`, `contract` (lost or breached). It is null at reputation 1 and up, and when the start, the sandbox or an older save set the value.
 
-**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
+**Who waits** (`Snapshot.reputationWait`, only with more than one machine): the type of the client who waits the longest, and the machine that has his job. The tooltip of the reputation says it, with what helps: share the type, or raise its price. When a network cable holds back the files of his job (`cable`), it names the machine and asks for a faster network card there: a Compute job is 3 GB, and with the load balancer every file goes through one machine. A machine whose client waits so long that he alone brings the reputation under 0.6 has a `wait` warning.
 
 ### Levels: patience, pay, demand and the job mix (built; design in [`PROGRESSION.md`](PROGRESSION.md))
 
@@ -116,7 +116,7 @@ The factors are against level 3 and multiply. The instructions are the largest: 
 
 ### The second PC, and a reserved price
 
-- **Second PC (`pc2`, `machineOffers.ts`): $65,000, opens at level 10.** 42 minutes of the reference income, 30 to 33 of a sensible player's. He gets it at about level 12 or 13 if he saves for it.
+- **Second PC (`pc2`, `machineOffers.ts`): $50,000, opens at level 10.** A player gets it at about level 12 or 13. It was $65,000: every way to play then waited 15 to 20 minutes for it, from minute 80 on, with nothing new to buy.
   - **What he gets:** a Micro tower with a Basic board (the Starter board has no network jack), two fans, and a kit on the shelf: `cpu2`, `psu1`, `ram2`, `cooler1`, `fan120`. The price can take his last dollar: with the kit he can always build the PC and switch it on. The processor and the memory (about $7,000 of the price) are good ones, so that the gain shows at once: with `cpu1` and `ram1` the new PC was too slow for two types of client. A drive and an OS cost $300 more. The sandbox gives it for free, at any level. The room has a place for two.
   - **Its clients:** a type of client that the port table sends to PC 2 comes twice as often while PC 2 is on the network (`ownMachine.ts`; each further machine in a group brings more of the type, a server by its cores: `docs/SERVER_RACK.md` "Sharing the work"). The types that PC 1 keeps come as before. With one PC nothing changes. Without more clients a second PC adds little: one good PC serves nearly all of them. The market's weights and factor work on top (`BUSINESS.md`).
   - **Measured** from one saved game at level 11 (OS 1, mean of 8 seeds, 40 minutes at 1x, the level free to rise to 12 or 13; dollars a minute, and the mean reputation): one good PC 1,688 (0.64). With PC 2 from its kit, a drive and an OS: web 2,184 (0.66), web and data 2,439 (0.64), everyday 2,623 (0.67), everyday and web 2,884 (0.65). So the guide says to send everyday first: 1.55 times the income of one PC. `secondPc.long.test.ts` holds it over 1.3 (the mean of three seeds: one run is mostly luck).
@@ -132,7 +132,7 @@ A player who saved for the half rack saw 40 minutes of flat income, while small 
 | -------------------------------------------------------- | -------- | --------------- |
 | one PC with `cpu4` and OS 2                              |          | $3,200          |
 | eight threads: `cpu5s` and OS 4 (it can do Compute jobs) | $57,000  | $8,800          |
-| a second PC of the middle class                          | $65,000  | $10,600         |
+| a second PC of the middle class                          | $50,000  | $10,600         |
 | the load balancer, which shares the clients between them | $6,000   | $14,900         |
 | eight threads for the other PC too                       | $57,000  | $20,000         |
 | a campaign for Compute on top of it                      |          | $23,100         |
