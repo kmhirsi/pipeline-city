@@ -363,7 +363,7 @@ Web is the upload-heavy class: a small request whose cost is the **answer going 
 
 ### How it pays (latency SLA)
 
-`JobClassDef.slaTicks` (web: **120** at 1x, scaled by the level's patience like the deadline, so 288 ticks at level 4). Delivered within the SLA of arrival: full pay. After it the pay falls in a straight line to the late factor (50%) at the deadline and stays there (`slaFactor` beside `payout` in `economy.ts`). It **replaces** the late factor for such a job (no double penalty), so the pay is continuous across the deadline. Paid at delivery like every network job; reputation and the client base by turnaround as before. No fine: the SLA is a pay curve. `KeySnap.slaTick` (arrival plus the SLA, web only) and the decaying `payoutEstimate` feed the offer rows (`slaModel`: `full pay for 1m 00s`, then `pay is falling`).
+`JobClassDef.slaTicks` (web: **120** at 1x, scaled by the level's patience like the deadline, so 288 ticks at level 4). Delivered within the SLA of arrival: full pay. After it the pay falls in a straight line to the late factor (50%, more at levels 6 to 9: `lateShare`) at the deadline and stays there (`slaFactor` beside `payout` in `economy.ts`). It **replaces** the late factor for such a job (no double penalty), so the pay is continuous across the deadline. Paid at delivery like every network job; reputation and the client base by turnaround as before. No fine: the SLA is a pay curve. `KeySnap.slaTick` (arrival plus the SLA, web only) and the decaying `payoutEstimate` feed the offer rows (`slaModel`: `full pay for 1m 00s`, then `pay is falling`).
 
 ### How it fails
 

@@ -21,6 +21,8 @@ export {
   postTicks,
   reputation,
   payMulFor,
+  lateCfg,
+  lateShare,
   payout,
   slaFactor,
   pickTemplate,

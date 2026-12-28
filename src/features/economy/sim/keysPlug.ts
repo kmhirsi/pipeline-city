@@ -3,7 +3,7 @@
 import { isServer } from '../../board/sim';
 import { generate } from '../../jobs/sim/gen';
 import { JOB_ROW } from '@/core/sim/memmap';
-import { payout, slaFactor } from './economy';
+import { lateCfg, payout, slaFactor } from './economy';
 import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { jobLimit } from './jobLimit';
@@ -145,8 +145,9 @@ export function deliver(this: Game, key: Key, how: string): number {
   const waited = Math.max(1, turnaround - longJobTicks(key));
   // A job with a latency SLA (web) pays by the SLA curve, which already ends at the late factor, instead of the late factor itself.
   const sla = this.slaOf(key);
+  const cfg = lateCfg(this);
   const base = payout({
-    cfg: this.cfg,
+    cfg,
     ticks: jobTicks(key) * key.payMul,
     turnaround: waited,
     late: sla === null && late,
@@ -155,9 +156,7 @@ export function deliver(this: Game, key: Key, how: string): number {
   const pay =
     sla === null
       ? base
-      : Math.round(
-          base * slaFactor({ cfg: this.cfg, turnaround, slaTicks: sla, deadlineTicks: key.deadline - key.arrival }),
-        );
+      : Math.round(base * slaFactor({ cfg, turnaround, slaTicks: sla, deadlineTicks: key.deadline - key.arrival }));
   if (!this.sandbox) {
     this.money += pay; // the sandbox balance is a constant
   }
