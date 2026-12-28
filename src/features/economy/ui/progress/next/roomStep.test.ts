@@ -1,0 +1,83 @@
+// What the line under the level bar says at the top level, on the way to the full room.
+import { describe, expect, it } from 'vitest';
+import { snap } from '@/core/ui/testdata';
+import { machineAccount } from '@/core/ui/testdata.fleet';
+import type { Snapshot } from '@/worker/protocol';
+import { isRoomFull, roomStep } from './roomStep';
+
+type Offer = Snapshot['purchases'][number];
+type Room = Snapshot['site'];
+
+const offer = (id: string, o: Partial<Offer> = {}): Offer => ({
+  id,
+  name: id,
+  kind: 'rack',
+  price: 1,
+  affordable: true,
+  ...o,
+});
+const FULL = { meanW: 1800, goalW: 3000, minutes: 0, goalMinutes: 5, at: null };
+/** The top level, with this in the shop and this room. */
+const top = (purchases: Offer[], power: Partial<Room['power']> = {}, climate: Partial<Room['climate']> = {}) => {
+  const s = snap({ purchases }),
+    { site } = s;
+  return {
+    ...s,
+    level: { ...s.level, next: null },
+    site: {
+      ...site,
+      power: { ...site.power, full: FULL, ...power },
+      climate: { ...site.climate, ...climate },
+    },
+  };
+};
+const on = [machineAccount()],
+  SERVER = offer('server2');
+
+describe('the way to the full room', () => {
+  it('is more watts: the wall circuit, one more server, a rack when the racks are full, then cards', () => {
+    const server = SERVER,
+      rack = offer('rack2'),
+      wall = offer('circuit20');
+    expect(roomStep(top([server, rack, wall]), on)).toMatchObject({
+      need: 'Get the wall circuit',
+      why: 'the room takes 1,800 W of 3,000 W',
+      go: { to: 'shop', part: 'circuit20' },
+    });
+    expect(roomStep(top([server, rack]), on)?.need).toBe('Get one more server');
+    expect(roomStep(top([{ ...server, affordable: false }]), on)?.need).toBe('Save for one more server');
+    expect(roomStep(top([{ ...server, blocked: 'the racks are full' }, rack]), on)?.need).toBe('Get one more rack');
+    expect(roomStep(top([]), on)?.need).toBe('Fit more graphics cards');
+  });
+
+  it('is a machine that is off, or the other circuit when this one has no power left', () => {
+    const off = machineAccount({ id: 7, name: 'Server 6', powered: false }),
+      s = top([SERVER]),
+      short = { server2: { circuit: 'Room circuit', freeW: 0 } };
+    expect(roomStep(s, [...on, off])?.need).toBe('Start Server 6');
+    expect(roomStep(s, [off, { ...off, id: 8 }])?.need).toBe('Start the 2 machines that are off');
+    expect(roomStep(top([SERVER], { short }), [...on, off])).toMatchObject({
+      need: 'Move some load to the other circuit',
+      why: 'the room circuit has no power left',
+      go: { to: 'room' },
+    });
+  });
+
+  it('is cooler air first in a hot room, also after the goal', () => {
+    const hot = { airC: 40 };
+    expect(roomStep(top([SERVER], {}, hot), on)).toMatchObject({
+      need: 'Get an air conditioner',
+      go: { to: 'shop', part: 'aircon1' },
+    });
+    const done = top([SERVER], { full: { ...FULL, at: 900 } }, hot);
+    expect(roomStep(done, on)?.id).toBe('room:cool');
+    expect(isRoomFull(done)).toBe(true);
+  });
+
+  it('is nothing before the top level, after the goal, and while only a steady profit is missing', () => {
+    const s = top([SERVER]);
+    expect(roomStep({ ...s, level: snap().level }, on)).toBeNull();
+    expect(roomStep(top([SERVER], { full: { ...FULL, at: 900 } }), on)).toBeNull();
+    expect(roomStep(top([SERVER], { full: { ...FULL, meanW: 3100 } }), on)).toBeNull();
+  });
+});

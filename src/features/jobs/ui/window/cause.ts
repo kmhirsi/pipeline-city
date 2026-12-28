@@ -2,6 +2,7 @@
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { STARTS } from '@/features/board/sim/alerts/facts';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
+import { SLOTS_BUSY } from '@/features/network/sim/line';
 import * as joblog from '../../sim/joblog';
 import { recentOf, seen } from './way';
 import type * as way from './way';
@@ -158,12 +159,24 @@ const LIMIT: Record<NonNullable<Snapshot['net']['bandwidth']['binding']>, Fix> =
   disk: { text: 'The drive sets the speed.', label: 'Get a faster drive', kind: 'storage' },
 };
 
+/** All machines share the clients that the router and the plan let in at a time: they have room, and the line has none. */
+function sharedLine({ s: { net }, w, next }: Ask, head: string): Cause | null {
+  if (net.state !== 'saturated' || net.reason !== SLOTS_BUSY || w.freePlaces === 0) {
+    return null;
+  }
+  const isPlan = (net.isp?.clients ?? 0) <= (net.router?.clients ?? 0),
+    kind = isPlan ? 'isp' : 'router',
+    text = `The ${isPlan ? 'internet plan' : 'router'} lets in ${net.bandwidth.clients} at a time.`;
+  return next(kind) === 'never' ? null : shop({ ...LIMIT[kind], text }, head, null);
+}
+
 /** The network is what holds the jobs up: it is down, all its downloads are taken, or most of the line still comes in. */
-function network({ s, w, only, machines }: Ask, head: string): Cause | null {
-  const { net } = s,
+function network(a: Ask, head: string): Cause | null {
+  const { s, w, only, machines } = a,
+    { net } = s,
     down = net.transfers.filter((t) => t.dir === 'down').length;
   if (machines.length > 1 && only === null) {
-    return null;
+    return sharedLine(a, head);
   }
   if (net.reason !== null && (net.state === 'down' || net.state === 'no-cable' || net.state === 'no-device')) {
     return {

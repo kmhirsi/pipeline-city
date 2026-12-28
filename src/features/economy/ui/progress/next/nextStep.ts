@@ -16,6 +16,7 @@ import type { LadderStep, PickerKind } from '../../shop/pickerTypes';
 import { shortName } from '../../shop/pickerText';
 import { projectOf } from '../leveluiProjects';
 import type { LevelGoal } from '../leveluiGoal';
+import { isRoomFull, roomStep } from './roomStep';
 
 /** Where a press on the line leads. */
 export type Go =
@@ -128,6 +129,8 @@ const LIMIT: Partial<Record<PickerKind, string>> = {
   ram: 'your memory is the limit',
   gpu: 'your graphics card is the limit',
   os: 'your OS is the limit',
+  isp: 'your internet plan is the limit',
+  router: 'your router is the limit',
 };
 /** Why a part is the next thing: it is the limit, or a job needs it to run at all. */
 const whyPart = (cause: causes.Cause, kind: PickerKind): string =>
@@ -242,8 +245,13 @@ export function nextStep(a: Ask): NextStep | null {
     return first;
   }
   const w = wayOf({ s: a.s, machines: a.machines, only: null }),
-    advice = limit(a, w),
-    project = projectOf(a.s, a.machines);
+    found = limit(a, w),
+    advice = found?.step.id === 'part:cpu' && isRoomFull(a.s) ? null : found,
+    project = projectOf(a.s, a.machines),
+    room = roomStep(a.s, a.machines);
+  if (room && advice?.step.urgent !== true) {
+    return room;
+  }
   if (advice && partFirst(advice, project)) {
     return advice.step;
   }
