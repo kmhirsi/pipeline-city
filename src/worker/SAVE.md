@@ -72,6 +72,17 @@ There is no offline progress: while the game is closed nothing runs, because wit
 
 **Migration 1 to 2**: a v1 save becomes a fully assembled, powered-off machine. The installed board is kept as is and **all three cables are connected**; the v1 queue becomes keys in the tray (same ids, seeds, arrivals), and the v1 in-flight request becomes a key at the **front** of the tray (it restarts as a normal job); each v1 `pending` purchase (money already spent) becomes an inventory item (`inv1`...); `nextReqId` becomes `nextKeyId`; all progress milestones are set to true (an existing player skips the tutorial); money, reputation (`avgTurnaround`), PRNG state, counters, `lastCompleted` and `tripped` are kept. Note that the retuned economy applies after loading (pacing, prices, RAM latency), since the loader uses the build's constants.
 
+**Old saves in the tests**: `game/fixtures/save-v1.json` to `save-v5.json` were written by the game of that time (the last commit of each version, played by a bot). `game/savesOld.test.ts` loads each one, plays on, saves and loads again; it also cuts them and puts a wrong value in each field: a save is refused with a reason, or it plays. A new version adds a fixture of the one before.
+
+## In the browser (`src/app/savedGames.ts`)
+
+`pipeline-city.autosave` and `pipeline-city.previous`, each with `.at` (when). The page writes the autosave every 10 s, at "Save now", at the way to the menu, and when the page is hidden. One `setItem` writes the whole text or nothing, so a page that closes during a save leaves the save before it.
+
+- **A save that cannot be opened** (damaged, or of a newer version) goes to its key with `.damaged`. The player hears it once, and the menu has a row that gives it as a file. It never takes the place of a good previous save. A game that can open it takes it back.
+- **The previous save** is the autosave that a new game, a file or the previous save itself took the place of. A game of under 5 minutes does not replace a longer one.
+- **Two tabs**: `pipeline-city.tab` names the tab where the player started last. Only that one writes; the other says so. Its menu follows the autosave, and Continue starts the newer game.
+- **A full storage** is said once, not every 10 s.
+
 ## Protocol
 
 `ToSim` (also `uninstallOs`, see OS.md): `init {save?, seed?}` (restarts the sim; speed resets to 1x), `setSpeed {speed: 0|1|4|16}` (multiplier of base ticks per second; `64` is accepted only in a sandbox game), the sandbox tools `spawnKey`, `clearQueue`, `repairAll`, `setReputation` (refused outside a sandbox, see [`SANDBOX.md`](SANDBOX.md)), `purchase {id}` (to the inventory), `setCpuClock {clock}`, `powerCycle`, `requestSave`, and the assembly calls `install {invId, slotId?}`, `uninstall {deviceId}`, `connectCable {cable}`, `disconnectCable {cable}`, `powerButton`, `plugKey {keyId}`, `ejectKey` (ASSEMBLY.md).

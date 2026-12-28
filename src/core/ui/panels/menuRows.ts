@@ -1,4 +1,4 @@
-import { autosaveAt, continueGame, previousAt, startSim } from '@/app/store';
+import { autosaveAt, continueGame, damagedSave, exportDamaged, loadGame, previousAt } from '@/app/store';
 import { savedBuilds } from '@/features/board/ui/savedbuilds';
 import { galleryGroups } from '@/features/economy/ui/shop/shopdata';
 import { saveSummary } from '../logic';
@@ -32,7 +32,7 @@ const partsText = () => {
   return `${galleryCount} part${galleryCount === 1 ? '' : 's'}`;
 };
 
-type Offer = NonNullable<Parameters<typeof startSim>[0]>;
+type Offer = Parameters<typeof loadGame>[0];
 
 /** Continue, the hero row of a menu with a save. */
 const continueRow = (offer: Offer): MenuRow => ({
@@ -46,16 +46,19 @@ const continueRow = (offer: Offer): MenuRow => ({
   },
 });
 
-/** The game that New game replaced. */
+/** The game that another one took the place of. The two change places. */
 const previousRow = (save: Offer): MenuRow => ({
   key: 'previous',
   label: 'Previous save',
   meta: saveSummary(save, previousAt.value, Date.now()),
   starts: true,
   run: () => {
-    startSim(save);
+    loadGame(save);
   },
 });
+
+/** A save that this version cannot open. */
+const DAMAGED: MenuRow = { key: 'damaged', label: 'Damaged save', meta: 'keep it as a file', run: exportDamaged };
 
 /** The two stages that need the 3D world: they say so while it loads. */
 const stageRows = (ready: boolean): MenuRow[] => [
@@ -96,6 +99,7 @@ export function menuRows(offer: Offer | null, previous: Offer | null, ready: boo
     },
     ...stageRows(ready),
     ...(previous ? [previousRow(previous)] : []),
+    ...(damagedSave.value === null ? [] : [DAMAGED]),
     { key: 'load', label: 'Load file', meta: 'a save from your disk' },
     {
       key: 'settings',
