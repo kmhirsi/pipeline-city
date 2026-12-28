@@ -121,8 +121,8 @@ function inside(at: number, eye: number, [low, high]: readonly [number, number])
   return end === eye || Math.abs(eye - at) < 1 ? 1 : Math.max(0.05, (end - at) / (eye - at));
 }
 
-/** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not enough:
- * the eye stops at the wall, and the sides of the box are out of the picture. */
+/** The same with its eye in the room: where a wall or another rack would stop it, a wider lens brings it in. On a narrow screen (a phone held upright) that is not
+ * enough: the eye stops at the wall, and the sides of the box are out of the picture. */
 export function fitted(s: Scope, box: Box3, { look, open, place }: Fit): OrbitView {
   const room = eyeRoom(),
     free = { ...room, z0: look.from ?? room.z0, z1: open ? FRONT_Z + BEHIND : room.z1 },
