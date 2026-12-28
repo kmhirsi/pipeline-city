@@ -111,7 +111,16 @@ The kernel writes the PCH `PHASE` register (`OsBoot 7, OsIdle 8, OsIngest 9, OsR
 
 **Unrunnable jobs and declining** (src/features/economy/PROGRESSION.md): a key whose `needs` are not met (a `db` job needs an OS and a SATA SSD or better; the placeholder classes need devices that do not exist) is refused at the port by `plugKey` (`cannot run this job: ...`), which is the refusal at ingest; it waits in the tray and expires. A key the OS has ingested but not started (`queued`) can be declined (`declineKey` / `declineJob` by key id): the kernel's slot is freed and the OS goes on. A running job and a result waiting for collection cannot be declined. The OS behaviour itself is unchanged by levels. The spool survival rule is above; the network feed reaches the same queue through the NIC driver (above), see NETWORK.md "Built".
 
-**USB latency** (what the network unlock removes): a plugged key needs `usbEnumTicks` (3 s) to enumerate before the kernel may read it; a flash takes `usbFlashTicks` (2 s) to land. Both are 0 without an OS. LED: snapshot `keyActivity` = `none | enumerating | ingesting | flashing | done`.
+**USB latency** (what the network unlock removes): a plugged key needs `usbEnumTicks` (1 tick) to enumerate before the kernel may read it; a flash takes `usbFlashTicks` (1 tick) to land, and `osEjectTicks` (1 tick) later the key is out. Both are 0 without an OS. LED: snapshot `keyActivity` = `none | enumerating | ingesting | flashing | done`.
+
+**The pace of a key.** OS 1 is the first big purchase, and a play test found that it made each key slower: 27 ticks from the plug to the pay (6.8 s), 10 without an OS. The job itself took 2 of them. The kernel read it from the hard disk block by block at the pace of a job, and the USB waits took 8. Since 2026-12-28 a key takes 7 ticks (`cpu1` and `hdd0`; 4 with `cpu2` and `ssd1`):
+
+- **`PchPhase.OsLoad`** is the kernel's part of a run: it reads the job, or keeps its result, and no program runs. For a key it has the pace of the kernel's other work (`firmwareBoost`, 12 times): the kernel still has the blocks that it has just copied. A job from the network waited on the drive, so it is read at the drive's pace, as before: the later game does not change. The program itself always has its own pace. The phase shows as `running-os`. On a dual core and from OS 3 on another program can run at that time, so there the phase stays `OsRun`.
+- **USB waits** are 1 tick each (enumerate 3, flash 2 and eject 3 before).
+- **The sandbox** reads a key's job at the drive's pace, and the benchmark keeps the old USB waits (`BENCH_USB`): the scores stay as they were.
+- With `cpu0` a key still takes 22 ticks (19 without an OS): the tutorial fits `cpu1` before the OS.
+
+`keypace.test.ts` holds it: a key takes less than 0.8 of the time without an OS.
 
 ## Phases (OS mode)
 

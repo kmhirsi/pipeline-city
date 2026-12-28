@@ -64,6 +64,8 @@ const LIMIT_FACTOR = 8,
   MAX_JOB_TICKS = 16_000,
   MAX_BOOT_TICKS = 3000,
   CRASH_LIMIT = 4;
+/** The waits of the stick in a run: the ones the reference rates were measured with. In the game they are shorter, and one tick is 5% of a short job. */
+const BENCH_USB = { usbEnumTicks: 3, usbFlashTicks: 2 };
 /** The event loop gets a turn after this many milliseconds of work. */
 const SLICE_MS = 8;
 
@@ -185,7 +187,8 @@ async function bootedCopy(
 ): Promise<Game | { note: string }> {
   // (fromSave resets the power, the tray and the drives' in-flight commands; the copy starts cold, as a saved game does.)
   const s = game.toSave();
-  const g = Game.fromSave({ ...s, tray: [], plugged: null, inventory: [], prngState: new Prng(s.seed).getState() });
+  const cold = { ...s, tray: [], plugged: null, inventory: [], prngState: new Prng(s.seed).getState() },
+    g = Game.fromSave(cold, BENCH_USB);
   g.setJobClasses(levelSim.JOB_CLASSES.map((c) => c.id)); // no arrivals: the job is the only key
   g.errors = 0; // (the save keeps the player's count and log: only what this copy does counts)
   g.log = [];

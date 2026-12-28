@@ -28,13 +28,20 @@ import { secondary } from './smp2';
 import { ktimeoutAsm, watchStart, watchStop } from './watchdog';
 import type { SourceCtx } from './types';
 
+/**
+ * One program at a time and one core: while the kernel reads a job from the drive or keeps its result, no program runs. The phase says so (`OsLoad`): this
+ * work has the pace of the kernel (`firmwareBoost`), a job never has it.
+ */
+const isAlone = ({ pre, smp }: SourceCtx): boolean => !pre && !smp;
+const setPhase = (p: number): string[] => [`  li t0, ${p}`, `  sw t0, ${PCH_REG.PHASE}(s0)`];
+
 /** `kernelSource`: the code from `kclr` on. */
 export const kclrAsm = (ctx: SourceCtx): string[] => {
-  const { paged, pre } = ctx;
+  const { paged, pre } = ctx,
+    alone = isAlone(ctx);
   return [
     // ---- start the job in slot a0 ----
-    `  li t0, ${PchPhase.OsRun}`,
-    `  sw t0, ${PCH_REG.PHASE}(s0)`,
+    ...setPhase(alone ? PchPhase.OsLoad : PchPhase.OsRun),
     '  li t0, 3',
     `  sw t0, ${KSLOT.STATE}(a0)`,
     `  li t0, ${CUR}`,
@@ -59,6 +66,7 @@ export const kclrAsm = (ctx: SourceCtx): string[] => {
     `  addi a2, a2, ${BLOCK_BYTES}`,
     '  addi s2, s2, -1',
     '  bne s2, zero, kload',
+    ...(alone ? setPhase(PchPhase.OsRun) : []),
     ...watchStart(CUR),
     ...(paged
       ? [
@@ -89,6 +97,7 @@ export const kdoneAsm = (ctx: SourceCtx): string[] => {
       : [`  li t2, ${MPU_BASE}`, `  sw zero, ${MPU_REG.ENABLE}(t2)`]), // back in the kernel: addresses are physical again, the tables are ours
     '  li sp, 65536',
     `  li s0, ${PCH_BASE}`,
+    ...(isAlone(ctx) ? setPhase(PchPhase.OsLoad) : []),
     `  li t0, ${CUR}`,
     '  lw a0, 0(t0)',
     `  li t0, ${DISPLAY_BASE + JOB_ROW * ROW}`,

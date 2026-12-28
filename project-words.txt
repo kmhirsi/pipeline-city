@@ -637,6 +637,7 @@ keydowns
 keygrip
 keyhand
 keyloader
+keypace
 keyprograms
 keytext
 kindof
