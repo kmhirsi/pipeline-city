@@ -37,7 +37,7 @@ export const HINTS: Record<string, Hint> = {
   },
   looseFan: {
     id: 'looseFan',
-    text: 'A fan is not plugged in, so it does not turn and cools less. Power off, then plug it into its header.',
+    text: 'A fan is not plugged in, so it does not turn and cools less. Plug it into its header.',
   },
   keyIgnored: {
     id: 'keyIgnored',
@@ -67,6 +67,12 @@ export const HINTS: Record<string, Hint> = {
     good: true,
   },
 };
+
+/** The hints that explain a thing or bring news. Each of the others tells what to do: that is the job of the "Next" line, and two voices can disagree. */
+const NEWS: ReadonlySet<string> = new Set(['queue', 'retiredKeys', 'order']);
+
+/** Does this hint stay silent while the "Next" line speaks? */
+export const isAdvice = (id: string): boolean => id in HINTS && !NEWS.has(id);
 
 /** Hint ids triggered by this snapshot (ignores whether they were already shown). */
 export function triggeredHints(s: Snapshot): string[] {
