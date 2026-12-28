@@ -37,9 +37,13 @@ const TRACE: PanelTab<MachineTab> = {
   title: 'What the processor does, cycle by cycle',
 };
 
+/** The level that opens the Trace: before it, its lines name things that the game has not shown yet. */
+const TRACE_LEVEL = 8;
+export const traceReady = (s: Pick<Snap, 'level' | 'sandbox'>): boolean => s.sandbox || s.level.level >= TRACE_LEVEL;
+
 /** The drawer's tabs: the Network one only while there is a network card. */
-export function machineTabs(hasNet: boolean): PanelTab<MachineTab>[] {
-  return hasNet ? [OVERVIEW, POWER, NETWORK, TRACE] : [OVERVIEW, POWER, TRACE];
+export function machineTabs(hasNet: boolean, hasTrace: boolean): PanelTab<MachineTab>[] {
+  return [OVERVIEW, POWER, ...(hasNet ? [NETWORK] : []), ...(hasTrace ? [TRACE] : [])];
 }
 
 /** A screen that takes Escape before the drawer does: a dialog, the menu, Settings. */

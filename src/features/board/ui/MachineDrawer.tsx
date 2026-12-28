@@ -7,7 +7,7 @@ import { PanelHead, PanelTabs } from '@/core/ui/kit/Panel';
 import { statusChip } from '@/core/ui/logic';
 import { machineTab, openMachine } from '@/core/ui/state';
 import * as netui from '@/features/network/ui/netui';
-import { body, machineTabs, useEscapeCloses } from './MachineBody';
+import { body, machineTabs, traceReady, useEscapeCloses } from './MachineBody';
 import { MachineFoot } from './MachineFoot';
 import { MachineSwitch } from './MachineSwitch';
 
@@ -20,8 +20,10 @@ export function MachineDrawer(): JSX.Element | null {
   }
   const hasNet = netui.netPanel(s) !== null;
   // (a tab whose page is gone falls back to the overview: the network can go away with its card)
-  const tab = open === 'network' && !hasNet ? 'overview' : open;
-  const tabs = machineTabs(hasNet);
+  const hasTrace = traceReady(s),
+    gone = (open === 'network' && !hasNet) || (open === 'trace' && !hasTrace),
+    tab = gone ? 'overview' : open;
+  const tabs = machineTabs(hasNet, hasTrace);
   const state = statusChip(s);
   return (
     <aside class="k-drawer k-plate lit machine" data-cue="ui_panel_open" data-tab={tab} aria-label="Machine">
