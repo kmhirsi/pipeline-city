@@ -10,6 +10,7 @@ import { boardId, caseId, WORLD_KIND } from './pickerKinds';
 import type { OsSection, PickerAction, SelectedKind } from './pickerTypes';
 import { osSection } from './osSection';
 import { shortName } from './pickerText';
+import { rankOf } from './own/rank';
 
 /** What a part card is about: the selected id, the slot, inventory item and device behind it. */
 export interface PartCtx {
@@ -131,9 +132,6 @@ function failActions({ s, kind, dev, emptySocket }: PartCtx): PickerAction[] {
   ];
 }
 
-/** How high a part stands in its kind. */
-const tierOf = (spec: string): number => getSpec(spec)?.tier ?? 0;
-
 /** The best part of Parts for this place: it goes in, or takes the place of a lower one. And the way to the shop. */
 function placeActions({ s, slot, dev, emptySocket, kind }: PartCtx): PickerAction[] {
   if (!slot) {
@@ -142,9 +140,9 @@ function placeActions({ s, slot, dev, emptySocket, kind }: PartCtx): PickerActio
   const queued = new Set(s.pendingSwaps.map((p) => p.invId)),
     [best] = s.inventory
       .filter((x) => x.installable && !queued.has(x.id) && [...x.freeSlots, ...x.swapSlots].includes(slot.id))
-      .toSorted((a, b) => tierOf(b.spec) - tierOf(a.spec)),
+      .toSorted((a, b) => rankOf(b.spec) - rankOf(a.spec)),
     isBetter =
-      best !== undefined && (emptySocket || dev?.burnt === true || tierOf(best.spec) > tierOf(dev?.spec ?? ''));
+      best !== undefined && (emptySocket || dev?.burnt === true || rankOf(best.spec) > rankOf(dev?.spec ?? ''));
   return [
     ...(isBetter
       ? [

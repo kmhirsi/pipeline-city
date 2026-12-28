@@ -7,7 +7,8 @@ const game = (): Game =>
 /** Buys a part and puts it in. */
 const give = (g: Game, spec: string): void => {
   g.purchase(spec);
-  g.fitParts(g.inventory.filter((x) => x.spec === spec).map((x) => ({ invId: x.id })));
+  const s = g.snapshot();
+  g.fitParts(fitPlan(s, ownOf(s, spec).spare)?.parts ?? []);
 };
 /** The plan for the parts of one spec that lie in Parts, in words. */
 const word = (g: Game, spec: string): string => {
@@ -39,6 +40,17 @@ describe('what one press on Fit does', () => {
     g.purchase('case0');
     g.purchase('case2');
     expect([word(g, 'case2').endsWith('(down)'), word(g, 'gpu9')]).toStrictEqual([false, 'nothing']);
+  });
+
+  it('offers a dearer part of the same tier as a swap, and not the other way', () => {
+    const g = game();
+    for (const x of ['case3', 'board3', 'psu3', 'cpu3']) {
+      give(g, x);
+    }
+    g.purchase('cpu2d');
+    expect(word(g, 'cpu2d')).toBe('Swap for Tiny-5F2');
+    give(g, 'cpu2d');
+    expect(word(g, 'cpu3')).toBe('Swap for Tiny-5F x2 (down)');
   });
 });
 

@@ -4,15 +4,15 @@ import type { DeviceSnap, InventorySnap, Snapshot } from '@/worker/game/game';
 import type { FitPart } from '@/worker/protocol';
 import { boardId, caseId } from '../pickerKinds';
 import { shortName } from '../pickerText';
-import { tierOfSpec } from '../shopdata';
 import { placesFor } from '../choice/fit';
+import { rankOf } from './rank';
 
 /** What one press on Fit does. */
 export interface FitPlan {
   parts: FitPart[];
   /** The part that comes out, or null when all of them go to free places. */
   out: string | null;
-  /** The part that comes out is of a higher tier, or of the same one. */
+  /** The part that comes out costs as much as the new one, or more. */
   isDown: boolean;
 }
 
@@ -38,7 +38,7 @@ const nameOf = (s: Snapshot, spec: string): string =>
 const swapPlan = (s: Snapshot, parts: FitPart[], at: { spec: string; out: string }): FitPlan => ({
   parts,
   out: nameOf(s, at.out),
-  isDown: (tierOfSpec(at.out) ?? 0) >= (tierOfSpec(at.spec) ?? 0),
+  isDown: rankOf(at.out) >= rankOf(at.spec),
 });
 
 /** Where these equal parts go: all the free places first; when there is none, one of them takes the place of the lowest other part. Null: nothing to do. */
@@ -67,7 +67,7 @@ export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan |
     .filter((x) => !taken.has(x))
     .flatMap((x) => s.devices.find((d) => d.slot === x) ?? [])
     .filter((d) => d.spec !== first.spec || d.burnt)
-    .toSorted((a, b) => Number(b.burnt) - Number(a.burnt) || (tierOfSpec(a.spec) ?? 0) - (tierOfSpec(b.spec) ?? 0));
+    .toSorted((a, b) => Number(b.burnt) - Number(a.burnt) || rankOf(a.spec) - rankOf(b.spec));
   return lowest === undefined
     ? null
     : swapPlan(s, [{ invId: first.id, slotId: lowest.slot }], { spec: first.spec, out: lowest.spec });
