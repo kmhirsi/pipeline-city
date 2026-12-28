@@ -22,14 +22,9 @@ interface EnqueueOpts {
   pick?: boolean | undefined;
 }
 
-/**
- * Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. The first clients do not mind
- * while they wait: a new player reads the lessons and the shop, and his reputation stays where his last job put it.
- */
+/** Turnaround that drives reputation: the average, or the longest wait of a client whose job is not done yet, if that is worse. How much of it counts: `reputation`. */
 export function serviceTurnaround(this: Game): number {
-  const ticks = (): number =>
-    this.progress.poweredOn && !repCause.isFriendly(this) ? seenWait(this) : this.avgTurnaround;
-  return repCause.friendTicks(this, this.biz.facts.once('wait', ticks));
+  return this.biz.facts.once('wait', () => (this.progress.poweredOn ? seenWait(this) : this.avgTurnaround));
 }
 
 /** A key arrives from a client: it goes in the tray, or the client gives up if the tray is full. */
@@ -211,10 +206,7 @@ export function addClientBase(this: Game, rep: number, cls?: string): void {
 
 /** Feeds the turnaround average behind the reputation, and remembers what for (`reputationReason`). `units` scales the step (a contract counts for more or less than a job). */
 export function countTurnaround(this: Game, cause: repCause.RepCause, fed: { ticks: number; units?: number }): void {
-  if (repCause.isForgiven(this, cause)) {
-    return;
-  }
-  const { units = 1 } = fed,
+  const units = (fed.units ?? 1) * repCause.costOf(this, cause),
     ticks = repCause.friendTicks(this, fed.ticks);
   this.avgTurnaround += this.cfg.emaAlpha * (ticks - this.avgTurnaround) * units;
   this.repParts = repCause.feedParts(this.repParts, cause, { ticks, weight: this.cfg.emaAlpha * units });
@@ -224,14 +216,16 @@ export function countTurnaround(this: Game, cause: repCause.RepCause, fed: { tic
 export function reputationReason(this: Game): repCause.RepReason | null {
   const target = this.targetTurnaround();
   const now = this.serviceTurnaround();
-  if (now <= target) {
+  if (now <= target || this.reputation() >= 1) {
     return null;
   }
   return now > this.avgTurnaround ? 'waiting' : repCause.mainCause(this.repParts, this.avgTurnaround, target);
 }
 
+/** The reputation. The first clients do not mind while they wait: a new player reads the lessons and the shop. Then they mind a part of it (`mindOf`), more with each level. */
 export function reputation(this: Game): number {
-  return reputationOf(this.cfg, this.serviceTurnaround(), this.targetTurnaround());
+  const at = (ticks: number): number => reputationOf(this.cfg, ticks, this.targetTurnaround());
+  return repCause.mindedRep(repCause.mindOf(this), at(this.avgTurnaround), at(this.serviceTurnaround()));
 }
 
 /** Base ticks since the first boot (0 before it). */

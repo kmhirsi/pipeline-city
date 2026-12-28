@@ -2,84 +2,84 @@
 
 exports[`one machine, thousands of ticks > a campaign on USB keys, seed 1 1`] = `
 "
-1000 $4263 jobs 45 save 3b32109873eff0a8 snaps 9e77c98bfe798e63
-2000 $5205 jobs 63 save 93d9a803d704c43e snaps 72256d27ed7d946e
-3000 $5863 jobs 77 save edcdc2f7b3a8ba63 snaps 8216aa0442109c11
-4000 $6335 jobs 88 save 48c5d9a5c4eada49 snaps 97f3d8f29b94ed3c
+1000 $4263 jobs 45 save 3b32109873eff0a8 snaps 1d56c4cce4d9991a
+2000 $5205 jobs 63 save 93d9a803d704c43e snaps 3b23fce5b7b99806
+3000 $5863 jobs 77 save edcdc2f7b3a8ba63 snaps 3ced2b91a3312e46
+4000 $6335 jobs 88 save 48c5d9a5c4eada49 snaps c37ebac7a0f60e72
 "
 `;
 
 exports[`one machine, thousands of ticks > a campaign on USB keys, seed 7 1`] = `
 "
-1000 $3946 jobs 41 save 69692e26dac1648c snaps 03c37d0b5d231a46
-2000 $4474 jobs 52 save 9f9d216a8e200bc4 snaps 5d3c2727db32c3b1
-3000 $4960 jobs 64 save 9da77d78c878dadd snaps ff70f7f5d8f2c73e
-4000 $5394 jobs 74 save 1a80e846ac6264ab snaps f487174397a8918b
+1000 $3946 jobs 41 save 69692e26dac1648c snaps f329fb5195e5700e
+2000 $4474 jobs 52 save 9f9d216a8e200bc4 snaps 7a79f5e8b4ef4b2c
+3000 $4960 jobs 64 save 9da77d78c878dadd snaps a56ea9db363c40ea
+4000 $5394 jobs 74 save 1a80e846ac6264ab snaps 0a20646545a931a0
 "
 `;
 
 exports[`one machine, thousands of ticks > a campaign on USB keys, seed 4242 1`] = `
 "
-1000 $4006 jobs 42 save 196941ae6ae2215a snaps 9e484264e1ae47db
-2000 $4697 jobs 58 save 9d7d211adab0b8a9 snaps 4768633685f3afb2
-3000 $5214 jobs 68 save c2d6469f012455c0 snaps 830feb226a48b2d8
-4000 $5610 jobs 76 save a4e7c1ebba680b5b snaps 92524fe1aa7611df
+1000 $4006 jobs 42 save 196941ae6ae2215a snaps aea2fc8a3fde706b
+2000 $4697 jobs 58 save 9d7d211adab0b8a9 snaps 477725e3896e06ec
+3000 $5214 jobs 68 save c2d6469f012455c0 snaps 14c49d36b668932d
+4000 $5610 jobs 76 save a4e7c1ebba680b5b snaps 972388a9a008e867
 "
 `;
 
 exports[`one machine, thousands of ticks > a campaign with an OS and the network, seed 1, level 4 1`] = `
 "
-500 $966800 jobs 0 save 5d594aad14d0f490 snaps 69dae1b9675a3d0d
-1000 $967011 jobs 4 save 852178e323b82138 snaps efdf549100d350a0
-1500 $967587 jobs 9 save e741acd2f2f80e3d snaps 916acbe1512edcb0
-2000 $970325 jobs 32 save f6a99626e5ad74df snaps fa3589841fe31ac1
-2500 $1572 jobs 50 save b0e58c26ccddd278 snaps 6337cc81436863b5
-3000 $9960881 jobs 61 save de34e83b8bbe8245 snaps 6f1ad68f387478f6
-3500 $9961323 jobs 63 save 7a7a55ebe918b770 snaps 4483dd97d49b1b38
-4000 $9961280 jobs 63 save 68e0b6f75e7e4ea6 snaps e31ad4bd9ea3a6c0
+500 $966800 jobs 0 save 5d594aad14d0f490 snaps 16f33f8ddb5276e4
+1000 $967011 jobs 4 save 852178e323b82138 snaps fe26e6822b8b8fb2
+1500 $967587 jobs 9 save e741acd2f2f80e3d snaps 6eb0fd68c88cc057
+2000 $970325 jobs 32 save f6a99626e5ad74df snaps dce62b5ce6defce4
+2500 $1572 jobs 50 save b0e58c26ccddd278 snaps 00b47c7708b39576
+3000 $9960881 jobs 61 save fa5487af7be0ce72 snaps 37d06e77556b5d80
+3500 $9962036 jobs 66 save e3ee866710a15b2f snaps 93848a67b8485069
+4000 $9963707 jobs 71 save 897c8d27dfe01a4f snaps e6e976f70e42a292
 "
 `;
 
 exports[`one machine, thousands of ticks > a campaign with an OS and the network, seed 7, level 6 1`] = `
 "
-500 $966800 jobs 0 save e6dc3048fb200f42 snaps cbfc49c6b44cddef
-1000 $966964 jobs 3 save bcacf94af8f2a1cc snaps 4b7298eb35fa28a8
-1500 $967453 jobs 7 save 72763e876709178e snaps 997e1fc9c723e302
-2000 $967411 jobs 7 save 543269c60a68a80f snaps a45e7681a25d8b30
-2500 $0 jobs 7 save dfcc640dc733113b snaps 7d2d6f7e29ace445
-3000 $9958875 jobs 12 save 32313298c3a86313 snaps 442ce0bbfe04f6b4
-3500 $9959736 jobs 16 save 68e3cf3bf75709c4 snaps de984a9d8e34c325
-4000 $9960373 jobs 18 save c113de8635fa5a01 snaps 044f517a76c4e61b
+500 $966800 jobs 0 save c4a623d316eb12ca snaps 55a6c1130b07142f
+1000 $967148 jobs 4 save cc0aa02b302df571 snaps d7d6ec57aa3fcaf6
+1500 $967920 jobs 9 save c3391afb70f91987 snaps 02cdd0d259e15510
+2000 $968415 jobs 11 save e228fdd116d68525 snaps f6bb71dc27dddad0
+2500 $0 jobs 11 save a6b854a72779125e snaps b39f519b84c37b13
+3000 $9958538 jobs 13 save 9df6fb8a023aa15c snaps 10dd7fb6b2951f6c
+3500 $9960134 jobs 25 save a0cb6aed53a73b8b snaps 8160be4ae0c2ac0d
+4000 $9960963 jobs 28 save 1a51d27ba4fdf2b8 snaps 5db2bda89ca8c3f8
 "
 `;
 
 exports[`one machine, thousands of ticks > a campaign with an OS and the network, seed 4242, level 9 1`] = `
 "
-500 $963664 jobs 4 save 6e820dcf6e04446a snaps cd544b03ed561d55
-1000 $964792 jobs 7 save 085636d8a9add4df snaps 19dcd8540fb526d1
-1500 $966163 jobs 11 save 42236618e0c74897 snaps 9444a7038486a0a5
-2000 $968457 jobs 19 save 5c757a869673e91e snaps 7776909b72b8223f
-2500 $2293 jobs 24 save 419e94779b08f76c snaps f10a7d6c448e4ea1
-3000 $9960735 jobs 26 save d2da3f1267144d72 snaps 30e97ef2f6251a0a
-3500 $9962590 jobs 31 save 361299764b279b82 snaps c7067305060f7d2b
-4000 $9965165 jobs 42 save e90bb581b51d9996 snaps cc514a793bcd1627
+500 $963327 jobs 3 save 716fefa193a401cb snaps 5dff7d98353434af
+1000 $964630 jobs 7 save 94c1c1a66a3c3a61 snaps 450812fd75c9f976
+1500 $965867 jobs 10 save 14bce9a2cbaf61b5 snaps 430695245ffc183f
+2000 $968922 jobs 21 save 6b7b254e4cde4ec9 snaps 963da71d9a32b928
+2500 $2228 jobs 30 save fc453169e7503646 snaps 6c08714b33628dda
+3000 $9960792 jobs 33 save a82f0cbc07c109a4 snaps 94c9fd2a37b8543c
+3500 $9962551 jobs 40 save 44874d021099776e snaps 2364de08068e8f90
+4000 $9964707 jobs 48 save e2173129c987b4fd snaps d03edc51190f9142
 "
 `;
 
 exports[`one machine, thousands of ticks > a sandbox, seed 3 1`] = `
 "
-150 $1000000000 jobs 4 save 06a49a5af0ec1686 snaps 947af576d0c47b05
-300 $1000000000 jobs 7 save c24a31137390bbb5 snaps 62d5ebf951dbcefc
-450 $1000000000 jobs 10 save 37ad5fdab3f8148e snaps 40d775a41a330499
-600 $1000000000 jobs 11 save 3aa8729f29dfb0fc snaps f3b1b74a3aa02553
+150 $1000000000 jobs 4 save 06a49a5af0ec1686 snaps efe5a0b1c2abe2fa
+300 $1000000000 jobs 7 save c24a31137390bbb5 snaps c0a58bb99c71a761
+450 $1000000000 jobs 10 save 37ad5fdab3f8148e snaps 104668fe1d172c65
+600 $1000000000 jobs 11 save 3aa8729f29dfb0fc snaps a4aed933064b79a0
 "
 `;
 
 exports[`one machine, thousands of ticks > a sandbox, seed 99 1`] = `
 "
-150 $1000000000 jobs 1 save 79a4a81f5656e651 snaps 1ba7946201536b19
-300 $1000000000 jobs 6 save 4b89f83770d203dc snaps 1b91bd88877d1d7c
-450 $1000000000 jobs 10 save 7679da310566b0f6 snaps c9970f6ac8db5870
-600 $1000000000 jobs 10 save f02c9d68d916aa50 snaps 3eb95f7d413379d9
+150 $1000000000 jobs 1 save 79a4a81f5656e651 snaps 23484bb386dab43c
+300 $1000000000 jobs 6 save 4b89f83770d203dc snaps 1aee86e4b8d3dea0
+450 $1000000000 jobs 10 save 7679da310566b0f6 snaps cff3fd0021ab875d
+600 $1000000000 jobs 10 save f02c9d68d916aa50 snaps b5bccb304d6401c8
 "
 `;
