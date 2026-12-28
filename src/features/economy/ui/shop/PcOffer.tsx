@@ -1,6 +1,8 @@
 // The shop's card for one more PC: what you get, and what it is good for. It has no stat bars: a bare case has nothing to compare.
 import type { JSX } from 'preact';
+import { snapshot } from '@/app/store';
 import { Icon } from '@/core/ui/kit/Icons';
+import { asWord } from '@/core/ui/logicPlain';
 import { BOARD_TIERS, CASE_TIERS, caseFor, getSpec } from '@/features/board/sim/specs';
 import { SECOND_PC } from '../../sim/machineOffers';
 import { PartArt } from './PartArt';
@@ -25,6 +27,8 @@ interface OfferCardProps {
 
 /** The card of a whole thing (a PC, a rack, a server): its picture and what you get. */
 export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element {
+  // (its tile has room for one word only: "Blocked")
+  const blocked = snapshot.value?.purchases.find((p) => p.id === id)?.blocked;
   return (
     <div class="statcard" aria-label={name}>
       <header class="sc-head">
@@ -34,6 +38,11 @@ export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element
           <span class="mute">{sub}</span>
         </div>
       </header>
+      {typeof blocked === 'string' && blocked !== '' && (
+        <p class="sc-blocked">
+          <Icon name="lock" size={13} /> {asWord(blocked)}.
+        </p>
+      )}
       <ul class="sc-lines">
         {lines.map((text) => (
           <li key={text}>

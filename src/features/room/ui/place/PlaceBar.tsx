@@ -51,7 +51,13 @@ function PlaceCell({ cell: { choice: c, word } }: { cell: model.Cell }): JSX.Ele
 function Line({ choices }: { choices: readonly choice.Choice[] }): JSX.Element {
   const c = choices.find((x) => x.id === hand.placeOver.value);
   if (!c) {
-    return <p class="spot-line mute">Press a lit place, or drag it there.</p>;
+    return (
+      <p class="spot-line mute">
+        {freeOf(choices).length === 0
+          ? 'Every place that takes it is in use. Take a PC or a rack out of the room first.'
+          : 'Press a lit place, or drag it there.'}
+      </p>
+    );
   }
   return c.why === null ? (
     <p class="spot-line">
