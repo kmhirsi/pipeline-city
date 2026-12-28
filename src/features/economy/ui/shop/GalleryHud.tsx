@@ -105,7 +105,7 @@ export function GalleryPart({
                 <span class="bld-bar" aria-hidden="true">
                   <i
                     style={{
-                      width: `${Math.round(picker.goodness(group.kind, s) * 100)}%`,
+                      width: `${Math.round(picker.barLength(group.kind, s) * 100)}%`,
                     }}
                   />
                 </span>

@@ -86,7 +86,6 @@ const osStats = (os: { programSlots: number; queueSlots: number; minRamBytes: nu
     value: os.minRamBytes / 1024,
     unit: 'K',
     higherIsBetter: false,
-    need: true,
   },
   {
     key: 'disk',
@@ -95,7 +94,6 @@ const osStats = (os: { programSlots: number; queueSlots: number; minRamBytes: nu
     value: os.diskBytes / 1024,
     unit: 'K',
     higherIsBetter: false,
-    need: true,
   },
 ];
 
@@ -119,11 +117,11 @@ export function statsOf(specId: string): Stat[] {
   return spec ? deviceStats(specId, spec) : [];
 }
 
-/** Bar length for one stat: 1 for the best part of its kind that a PC (or a server) takes, less for the rest (0..1). A need is as long as it is big. */
+/** How good one stat is: 1 for the best part of its kind that a PC (or a server) takes, less for the rest (0..1). */
 export function goodness(kind: PickerKind, stat: Measure, side: kindTypes.ShopSide = 'pc'): number {
   const { key, value } = stat;
   const stats = catalogOf(kind, side).flatMap((id) => statsOf(id).filter((x) => x.key === key));
-  const isLong = stat.higherIsBetter || stats.some((x) => x.need === true);
+  const isLong = stat.higherIsBetter;
   const vals = stats.map((x) => x.value).filter((v) => v > 0);
   if (vals.length === 0 || value <= 0) {
     return 0;
@@ -134,6 +132,10 @@ export function goodness(kind: PickerKind, stat: Measure, side: kindTypes.ShopSi
   const g = isLong ? t(value) / t(best) : t(best) / t(value);
   return Math.min(1, Math.max(0, g));
 }
+
+/** The length of its bar (0..1): as long as the number is big, also for watts and waits, where less is better. The colour says what is better. */
+export const barLength = (kind: PickerKind, { key, value }: Measure, side?: kindTypes.ShopSide): number =>
+  goodness(kind, { key, value, higherIsBetter: true }, side);
 
 const fmtStat = (v: number): string => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
@@ -172,8 +174,8 @@ export function compareRows(kind: PickerKind, current: string | null, option: st
       key: o.key,
       label: o.label,
       icon: o.icon,
-      cur: c ? goodness(kind, { key: o.key, value: c.value, higherIsBetter: o.higherIsBetter }, side) : null,
-      opt: goodness(kind, o, side),
+      cur: c ? barLength(kind, c, side) : null,
+      opt: barLength(kind, o, side),
       curText: c ? `${fmtStat(c.value)}${unit}` : null,
       optText: `${fmtStat(o.value)}${unit}`,
       trend: trendOf(o, c),

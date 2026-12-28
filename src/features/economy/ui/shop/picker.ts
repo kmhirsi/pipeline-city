@@ -19,7 +19,7 @@ export { osSection } from './osSection';
 export { boardId, caseId, kindOf, sideOf, sideOfPart } from './pickerKinds';
 export type { ShopSide } from './pickerKinds';
 export { ladderFor, nextUpgrade } from './pickerLadder';
-export { compareRows, goodness, statsOf } from './pickerStats';
+export { barLength, compareRows, goodness, statsOf } from './pickerStats';
 export { specBrief } from './specBrief';
 export { clockZones, estTempC, installedCooler, zoneOf } from './clockZones';
 export type { ZoneName } from './clockZones';

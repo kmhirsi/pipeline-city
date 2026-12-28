@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clockZones,
+  barLength,
   compareRows,
   estTempC,
   goodness,
@@ -388,17 +389,26 @@ describe('part stats and before/after', () => {
     expect(statsOf('nope')).toStrictEqual([]);
   });
 
-  it('bar length is 1 for the best part of its kind, lower-is-better inverts', () => {
+  it('is as good as 1 for the best part of its kind, lower-is-better inverts', () => {
     const [speed] = statsOf('cpu4w');
     expect(goodness('cpu', { key: 'speed', value: must(speed).value, higherIsBetter: true })).toBe(1);
     expect(goodness('ram', { key: 'latency', value: 4, higherIsBetter: false })).toBe(1);
     expect(goodness('ram', { key: 'latency', value: 200, higherIsBetter: false })).toBeCloseTo(0.02, 5);
   });
 
-  it('the bar of what an OS needs is longer for the OS that needs more', () => {
-    const [small, big] = ['os1', 'os4'].map((id) => goodness('os', must(statsOf(id).find((x) => x.key === 'memory'))));
-    expect(must(small)).toBeLessThan(must(big));
-  });
+  it.each([
+    { kind: 'os', name: 'memory', ids: ['os1', 'os4'] },
+    { kind: 'ram', name: 'latency', ids: ['ram1', 'ram0'] },
+    { kind: 'cpu', name: 'power', ids: ['cpu0', 'cpu4w'] },
+  ] as const)(
+    'the bar is longer for the bigger number, also where less is better: $kind, $name',
+    ({ kind, name, ids }) => {
+      const [small, big] = ids.map((id) => must(statsOf(id).find((x) => x.key === name)));
+      expect(must(small).value).toBeLessThan(must(big).value);
+      expect(barLength(kind, must(small))).toBeLessThan(barLength(kind, must(big)));
+      expect(must(small).higherIsBetter).toBe(false);
+    },
+  );
 
   it('compares the option with the current part: better, worse, same, with the delta', () => {
     const rows = compareRows('ram', 'ram0', 'ram1');
