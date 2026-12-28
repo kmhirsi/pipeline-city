@@ -461,6 +461,13 @@ Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, 
 - **The last 20 to 30 minutes are copies.** 3,000 W take 13 to 19 machines: 13 servers and PCs with two large processors and cards, 14 to 16 with cards, 19 with web servers. The web player earns no more from his last seven servers: all his clients are served.
 - **PCs alone do not fill the room.** The shop sells two. With all 19 places in use, 19 PCs like a good PC 2 take 2,300 to 2,400 W.
 
+### Parts that add no speed
+
+Two parts change no job time, and their shop text says what they are for (`PURPOSE` in `src/core/ui/logicSpecDesc.ts`):
+
+- **`ram4`** saves a slot. Measured with a data campaign (3 seeds, dollars a minute): at level 13 with `cpu3t` and OS 3, two `ram2` 2,178, four `ram2` 2,127, one `ram4` 2,023, two `ram4` 2,066. At level 16 with `cpu5s` and OS 4: 2,705, 2,536, 2,555, 2,770, and four `ram4` 2,800. The error is 20 to 240, so no size of memory above 256K earns more.
+- **`raid2`** is for storage contracts: `mirrorBonus` pays 50% more, and one drive can fail. It needs OS 4 and holds data volumes only.
+
 ## Web pacing (2026-10-29)
 
 Web jobs pay by a latency SLA (`slaTicks` 120 at 1x, src/features/network/NETWORK.md "Web jobs"), and the router's `clients` cap uploads as well as downloads. Measured on a Mainstream board, `cpu2`, SATA SSD, `os1`, demand 0.03, 6 seeds of 4,000 ticks (the full table is in NETWORK.md): the mean web turnaround on `isp1` is 122, 163, 238 and 209 ticks at levels 4 to 7, on `isp2` with `router2` 106, 104, 167 and 162. The share of web jobs inside the SLA is 88, 78, 36 and 41% on `isp1` against 87, 91, 66 and 60%, and web pay per 1,000 ticks is 6,253, 3,313, 2,188 and 2,357 against 9,212, 8,037, 5,565 and 7,843. Levels 6 and 7 are where `isp1` stops keeping up with the shrinking patience, which is when the level table already offers `isp2` (level 6). No level, price or threshold changed.
