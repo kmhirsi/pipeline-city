@@ -151,7 +151,7 @@ export function serversFact(s: Snapshot, machines: readonly MachineSummary[]): F
   const net = s.rackNet,
     servers = machines.filter((m) => m.kind === 'server');
   if (s.site.racks.length === 0 || !net) {
-    return { tone: 'plain', text: 'You have no rack yet. The shop sells one that stands under the desk.' };
+    return { tone: 'plain', text: 'You have no rack yet. The Shop sells them, and you choose where each one stands.' };
   }
   const lost = servers.find((m) => net.controllers.some((c) => c.machine === m.id && c.lost !== null));
   if (lost) {
