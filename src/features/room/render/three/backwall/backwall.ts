@@ -120,7 +120,9 @@ export interface RackStates {
 function set(name: string, ...things: Group[]): Group {
   const g = new Group();
   g.name = name;
-  g.add(...things);
+  for (const thing of things) {
+    g.add(thing);
+  }
   return g;
 }
 export function rackStates(): RackStates {

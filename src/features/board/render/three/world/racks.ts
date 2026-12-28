@@ -174,7 +174,8 @@ export async function askRacks(c: Core, lists: RackLists): Promise<void> {
   }
   racks.models ??= models;
   for (const s of standsOf(racks)) {
-    if (!lists.racks.some(({ id }) => id === s.id)) {
+    // (another game may have a rack of the other kind under this id)
+    if (!lists.racks.some(({ id, kind }) => id === s.id && kind === s.kind)) {
       drop(c, s);
     }
   }
