@@ -8,6 +8,7 @@ import type { Game } from '@/worker/game/game';
 import { handleMessage, newHost } from '@/worker/host';
 import { rackRig } from '@/worker/game/rack.testkit';
 import { CIRCUITS, ratedW } from './circuits';
+import { wattsOf } from './expected';
 import { powerAll } from './fleetPower';
 
 const on = (fleet: readonly Game[]): boolean[] => fleet.map((g) => g.powered);
@@ -22,6 +23,19 @@ const pair = (fleet: readonly Game[]): { first: Game; second: Game; biz: Game['b
 const ROOM_W = ratedW(must(CIRCUITS[0], 'the room circuit'));
 
 const refusal = (r: ReturnType<typeof powerAll>): string => (r.ok ? '' : r.reason);
+
+/** How many of five machines start in a room of this temperature. At 25 °C it holds them all, with nothing to spare. */
+const startedAt = (airC: number): number => {
+  const fleet = rackRig({ servers: 4 }),
+    { biz } = pair(fleet),
+    all = fleet.reduce((sum, g) => sum + fullDrawW(g.board), 0);
+  powerAll(biz, false);
+  biz.site.climate.airC = airC;
+  const drawW = ROOM_W - all * 0.53 - wattsOf(biz, [], true).room;
+  biz.site.climate.airCon = { model: 'aircon1', on: true, targetC: 25, circuit: 'room', coolingW: 0, drawW };
+  powerAll(biz, true);
+  return on(fleet).filter(Boolean).length;
+};
 
 describe('every machine at once', () => {
   it('stops them all, and starts them all again', () => {
@@ -54,6 +68,11 @@ describe('every machine at once', () => {
     expect(refusal(powerAll(biz, true))).toContain('the room circuit could trip its breaker');
     expect(on(fleet)).toContain(true);
     expect(on(fleet)).toContain(false);
+  });
+
+  it('starts fewer in a hot room: each machine takes more there', () => {
+    expect(startedAt(25)).toBe(5);
+    expect(startedAt(45)).toBeLessThan(5);
   });
 
   it('lets a server that waits for the power keep waiting', () => {

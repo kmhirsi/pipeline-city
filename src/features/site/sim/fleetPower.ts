@@ -1,39 +1,23 @@
 // The power button of every machine at once (SITE.md "Every machine at once"): it starts the ones that can start, as far as the breakers hold.
 
-import { bootCheck, fullDrawW } from '../../board/sim';
+import { bootCheck } from '../../board/sim';
 import type { Business } from '@/worker/game/business';
 import type { Game } from '@/worker/game/game';
 import type { Result } from '@/worker/game/types';
-import { CIRCUITS, ratedW } from './circuits';
-import { consumerOf, inParts } from './machines';
-import { noLoads, plugMachine, sumW } from './power';
-import { plugRest } from './siteTick';
+import { inPlay, overloaded, wattsOf } from './expected';
+import { inParts } from './machines';
 
-/** What a machine takes in play, of what it takes flat out: a full room peaks near 0.44 (SITE.md), and a little stays free. */
-const IN_PLAY = 0.5;
-
-/** The circuit that would carry more than its breaker is rated for if `next` worked too, or null. */
-function overloaded(biz: Business, next: Game): string | null {
-  const { power, racks } = biz.site,
-    loads = noLoads(racks);
-  for (const g of biz.machines.filter((m) => m.powered || m === next)) {
-    plugMachine(power, { ...consumerOf(g), watts: Math.max(g.wallW, fullDrawW(g.board) * IN_PLAY) }, loads);
-  }
-  plugRest(biz, loads); // (counted here: a loaded game starts its machines before the first tick)
-  for (const { id } of racks.list) {
-    const watts = sumW(loads[id] ?? []);
-    if (watts > 0) {
-      loads[power.batteryCircuit(id)].push({ id: `battery.${id}`, name: id, kind: 'battery', watts });
-    }
-  }
-  const over = CIRCUITS.find((c) => power.has(c.id) && sumW(loads[c.id]) > ratedW(c));
+/** Why a breaker would not hold this machine beside the ones that run, or null. */
+function couldTrip(biz: Business, next: Game): string | null {
+  const on = biz.machines.filter((m) => m.powered && m !== next).map((m) => inPlay(m)),
+    over = overloaded(biz, wattsOf(biz, on, true), wattsOf(biz, [inPlay(next)], false));
   return over ? `the ${over.name.toLowerCase()} could trip its breaker` : null;
 }
 
 /** Starts one machine, as far as the breakers hold: why it stays off, or null once it runs. */
 export function startMachine(biz: Business, g: Game): string | null {
   const { noPower, post } = bootCheck(g.board, g.cables),
-    why = noPower ?? post?.reason ?? overloaded(biz, g);
+    why = noPower ?? post?.reason ?? couldTrip(biz, g);
   if (why !== null) {
     return why;
   }
