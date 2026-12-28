@@ -335,9 +335,21 @@ describe('the cost of an open server', () => {
   });
 });
 
+/** The colours of a set of lights. */
+function colours(lamps: three.Object3D): number[] {
+  if (!(lamps instanceof InstancedMesh)) {
+    throw new TypeError('the lights are copies of one');
+  }
+  return Array.from({ length: lamps.count }, (_, k) => {
+    const c = new Color();
+    lamps.getColorAt(k, c);
+    return c.getHex();
+  });
+}
+
 describe('the rack from afar', () => {
-  it('draws within its budget with the full rack: 60 draws, 150,000 vertices for both', () => {
-    expect(shutFar.draws + fullFar.draws).toBeLessThanOrEqual(60);
+  it('draws within its budget with the full rack: 40 draws, 150,000 vertices for both, however many servers', () => {
+    expect(shutFar.draws + fullFar.draws).toBeLessThanOrEqual(40);
     expect(shutFar.vertices + fullFar.vertices).toBeLessThanOrEqual(150_000);
   });
 
@@ -351,6 +363,19 @@ describe('the rack from afar', () => {
     expect(far.draws).toBeLessThanOrEqual(70);
     expect(far.vertices).toBeLessThanOrEqual(150_000);
     expect(far.draws).toBeLessThan(near.draws);
+  });
+
+  it('shows the lights of all its servers as one set, in their colours', () => {
+    r.show(0, { ...runningState(), find: true, fault: true });
+    r.frame(0.1);
+    r.see(camAt(60_000), 1080);
+    const own = must(lower.root.getObjectByName('server lights'), 'the lights'),
+      set = must(r.root.getObjectByName('rack lights from afar'), 'the set'),
+      tones = colours(own);
+    expect([own, set].map((o) => o.layers.isEnabled(0))).toStrictEqual([false, true]);
+    expect(colours(set).slice(0, tones.length)).toStrictEqual(tones);
+    r.see(camAt(mm(520)), 1080);
+    expect([own, set].map((o) => o.layers.isEnabled(0))).toStrictEqual([true, false]);
   });
 
   it('draws all its parts again from near', () => {

@@ -6,6 +6,7 @@ import type * as threeTypes from 'three';
 import { smooth } from '@/core/render/lod/lod';
 import { screenPx } from '@/core/render/three/artlod';
 import type * as closeupTypes from '../showcase/closeup';
+import { alike } from './alike';
 import { Faces, caddy } from './caddy';
 import type * as caddyTypes from './caddy';
 import { cage } from './cage';
@@ -79,7 +80,7 @@ export class HotSwap {
 
   /** The rear end of the supply `k`. */
   private tail(k: 0 | 1): Group {
-    const tail = settled(supplyTail(this.L, this.o.parts.psu[k] ?? undefined));
+    const tail = alike(settled(supplyTail(this.L, this.o.parts.psu[k] ?? undefined)));
     supplySpot(tail, k, this.o.d);
     return tail;
   }
