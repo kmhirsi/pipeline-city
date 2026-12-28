@@ -13,8 +13,10 @@ import {
   deviceSpec,
   getSpec,
   isServer,
+  otherMachine,
   slotAccepts,
   slotFits,
+  slotName,
   slotRefusal,
   upgradeBoard,
   upgradeCase,
@@ -155,11 +157,15 @@ function snapBoard(opts: { game: Game; it: InvItem; tier: number; off: boolean }
   };
 }
 
-function noFitWhy(spec: boardSimTypes.DeviceSpec, why: string | undefined): string {
+function noFitWhy(game: Game, spec: boardSimTypes.DeviceSpec, why: string | undefined): string {
+  const other = otherMachine(isServer(game.board), spec);
+  if (other !== null) {
+    return other;
+  }
   if (spec.kind === 'fan') {
     return `nothing in this machine takes a ${spec.size} mm fan`;
   }
-  return why ?? `no ${spec.slot} slot for ${spec.name}`;
+  return why ?? `this machine has no ${slotName(spec.slot)} for ${spec.name}`;
 }
 
 /** Why a part does not go into a server that runs. */
@@ -190,7 +196,7 @@ function snapPart(opts: { game: Game; it: InvItem; spec: boardSimTypes.DeviceSpe
     }
   }
   if (free.length + swap.length === 0) {
-    why = noFitWhy(spec, why);
+    why = noFitWhy(game, spec, why);
   }
   // (a server that runs is not switched off for a part: its clients are on it)
   const running = isServer(game.board) && game.powered && !game.fitsLive(it.spec);

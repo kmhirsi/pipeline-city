@@ -4,6 +4,7 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import type { Level } from '@/core/ui/logic';
+import { placeName } from '@/features/board/sim/slotNames';
 import type { IconName } from '../../economy/ui/shop/picker';
 import { cpuRow, diskRows, fmtBytes, netRow, psuRow, queueRow, ramRow, vrmRow } from './osrows';
 
@@ -98,7 +99,7 @@ export function spoolModel(s: Snapshot): SpoolModel | null {
     pending: s.powered,
     drives: c.drives.map((d) => ({
       deviceId: d.deviceId,
-      label: `${d.name} (${d.slot})`,
+      label: `${d.name} (${placeName(d.slot)})`,
       home: d.home,
       on: d.on,
       why: d.why,
@@ -156,7 +157,7 @@ export function allocModel(s: Snapshot): AllocModel | null {
     const reserveFree = d.reserveBytes === null ? 0 : Math.max(0, d.reserveBytes - d.dataBytes);
     return {
       deviceId: d.deviceId,
-      label: `${d.name} (${d.slot})${d.home ? ' (OS)' : ''}`,
+      label: `${d.name} (${placeName(d.slot)})${d.home ? ' (OS)' : ''}`,
       home: d.home,
       capacity: d.capacityBytes,
       osBytes: d.osBytes,

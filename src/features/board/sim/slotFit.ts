@@ -1,5 +1,6 @@
 // Which part goes into which slot: the slot's type, its size, and what a server refuses. Pure.
 import type { SlotInfo } from './board';
+import { placeName, slotName } from './slotNames';
 import { isServerPart, pcieLabel } from './specs';
 import type * as specsTypes from './specs';
 
@@ -61,7 +62,7 @@ export const slotFits = (slot: SlotInfo, spec: specsTypes.DeviceSpec): boolean =
 /** Why `spec` does not go into `slot`, or null if it does. */
 export function slotRefusal(slot: SlotInfo, spec: specsTypes.DeviceSpec): string | null {
   if (!slotAccepts(slot.type, spec.slot)) {
-    return `${spec.name} needs a ${spec.slot} slot, "${slot.id}" is ${slot.type}`;
+    return `${spec.name} does not fit the ${placeName(slot.id)}: its place is the ${slotName(spec.slot)}`;
   }
   const stick = serverOnly(slot, spec) ? otherMachine(false, spec) : stickRefusal(slot, spec);
   if (stick !== null) {
@@ -74,10 +75,10 @@ export function slotRefusal(slot: SlotInfo, spec: specsTypes.DeviceSpec): string
     return `${spec.name} is a 3.5-inch disk: it is too big for the server's 2.5-inch bays`;
   }
   if (slot.size !== undefined && !slotFits(slot, spec)) {
-    return `${spec.name} does not fit: "${slot.id}" takes a ${slot.size} mm fan`;
+    return `${spec.name} does not fit: the ${placeName(slot.id)} takes a ${slot.size} mm fan`;
   }
   if (!slotFits(slot, spec)) {
-    return `${spec.name} needs a ${pcieLabel(spec.pcieWidth ?? 1)} slot, "${slot.id}" is only ${pcieLabel(slot.width ?? 1)}`;
+    return `${spec.name} needs a ${pcieLabel(spec.pcieWidth ?? 1)} slot, the ${placeName(slot.id)} is only ${pcieLabel(slot.width ?? 1)}`;
   }
   return null;
 }

@@ -85,24 +85,24 @@ describe('slots and PSU validation', () => {
     const b = createBoard(1);
     ok(install(b, 'ram0', 'dimm1'));
     const wrong = install(b, 'ram0', 'sata0');
-    expect(refusal(wrong)).toMatch(/needs a dimm slot/u);
+    expect(refusal(wrong)).toMatch(/its place is the memory slot/u);
     const used = install(b, 'ram0', 'dimm1');
     expect(refusal(used)).toMatch(/already used/u);
     ok(install(b, 'ram0'));
     const full = install(b, 'ram0');
-    expect(refusal(full)).toMatch(/no free dimm slot/u);
+    expect(refusal(full)).toMatch(/no free memory slot/u);
     expect(install(b, 'ram0', 'nope').ok).toBe(false);
     expect(install(b, 'bogus').ok).toBe(false);
     ok(install(b, 'cpu0'));
     const second = install(b, 'cpu1');
-    expect(refusal(second)).toMatch(/no free cpu slot/u);
+    expect(refusal(second)).toMatch(/no free processor socket/u);
     const noPcie = install(createBoard(1), 'cpu0', 'cpu0');
     expect(noPcie.ok).toBe(true);
   });
 
   it('PSU needs a matching connector', () => {
     const r = install(createBoard(1), 'psu2');
-    expect(refusal(r)).toMatch(/no atx-plus slot/u);
+    expect(refusal(r)).toMatch(/no ATX\+ power supply bay/u);
     expect(install(createBoard(2), 'psu2').ok).toBe(true);
     expect(install(createBoard(2), 'psu0').ok).toBe(true); // a plain ATX PSU fits the ATX+ connector
   });
@@ -467,7 +467,7 @@ describe('accelerator slots', () => {
     for (const tier of [0, 1]) {
       const r = install(createBoard(tier), 'tpmT');
       expect(r.ok).toBe(false);
-      expect(refusal(r)).toContain('no tpm slot');
+      expect(refusal(r)).toContain('no secure module slot');
     }
   });
 

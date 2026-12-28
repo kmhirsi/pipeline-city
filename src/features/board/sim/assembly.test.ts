@@ -200,10 +200,10 @@ describe('the bare start', () => {
 describe('install, uninstall and cables', () => {
   it('refuses the wrong slot type, a missing slot, an unknown item and an occupied slot of another kind', () => {
     const g = bare();
-    expect(refusal(g.install('inv1', 'dimm0'))).toMatch(/needs a cpu slot/u);
-    expect(refusal(g.install('inv1', 'nope9'))).toMatch(/no slot/u);
+    expect(refusal(g.install('inv1', 'dimm0'))).toMatch(/its place is the processor socket/u);
+    expect(refusal(g.install('inv1', 'nope9'))).toMatch(/this machine has no/u);
     expect(refusal(g.install('inv99'))).toMatch(/no inventory item/u);
-    expect(refusal(g.install('inv2', 'cooler0'))).toMatch(/needs a atx slot/u);
+    expect(refusal(g.install('inv2', 'cooler0'))).toMatch(/its place is the power supply bay/u);
     expect(g.snapshot().inventory).toHaveLength(5); // nothing was consumed
     expect(g.snapshot().devices).toHaveLength(3); // the monitor and the case fans only
   });

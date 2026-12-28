@@ -1,6 +1,7 @@
 // What rides by the pointer in Build my PC: the part being dragged, and the plug in the player's hand.
 import type { JSX } from 'preact';
 import type { Shown } from '@/features/board/sim/buildspecs';
+import { placeName } from '@/features/board/sim/slotNames';
 import { PartArt } from '@/features/economy/ui/shop/PartArt';
 import { shellOf } from './buildhint';
 import type * as builddrag from './builddrag';
@@ -41,7 +42,7 @@ function shelfSays(drag: builddrag.Drag, shown: Shown): string {
     return NOWHERE[shown];
   }
   if (drag.target !== undefined && !/^(?:case|board)\d$/u.test(drag.target)) {
-    return `Let go to fit it in ${drag.target}`;
+    return `Let go to fit it in the ${placeName(drag.target)}`;
   }
   return none ? 'Let go to bring it in' : 'Let go to fit it here';
 }

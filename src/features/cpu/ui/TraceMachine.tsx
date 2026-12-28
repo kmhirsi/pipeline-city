@@ -2,6 +2,7 @@
 import type * as preact from 'preact';
 import { viewCore } from '@/app/store';
 import { selectScrub } from '@/app/scrub';
+import { placeName } from '@/features/board/sim/slotNames';
 import type { Snapshot } from '../../../worker/protocol';
 import { memoryTable, sizeText } from '../../memory/render/ramlayout';
 import type * as coretiles from '../render/core/coretiles';
@@ -137,12 +138,12 @@ export function TraceTargets({ cards, card }: TraceTargetsProps): preact.JSX.Ele
           key={c.slot}
           class="tcore"
           aria-pressed={card?.slot === c.slot}
-          title={`Step and scrub the card in ${c.slot} (${c.lanes} lanes)`}
+          title={`Step and scrub the card in ${placeName(c.slot)} (${c.lanes} lanes)`}
           onClick={() => {
             selectScrub(`gpu:${c.slot}`);
           }}
         >
-          <b>{c.slot}</b> <span class="mute">{c.phase}</span>
+          <b>{placeName(c.slot)}</b> <span class="mute">{c.phase}</span>
         </button>
       ))}
     </div>

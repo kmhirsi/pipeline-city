@@ -1,5 +1,6 @@
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
+import { placeName } from '@/features/board/sim/slotNames';
 import { DeclineButton, Deadline, NeedChips } from '@/features/jobs/ui/Jobs';
 import type * as picker from './picker';
 import { Rung } from './PickerRung';
@@ -18,7 +19,7 @@ function OsChips({ sec }: { sec: picker.OsSection }): JSX.Element {
         <Icon name="slot" size={12} /> {sec.queue.length}/{sec.queueSlots}
       </span>
       {sec.host && (
-        <span class="chip" title={`Space used on the OS drive (${sec.host.slot})`}>
+        <span class="chip" title={`Space used on the OS drive (${placeName(sec.host.slot)})`}>
           <Icon name="memory" size={12} /> {sec.host.usedK}/{sec.host.capK}K
         </span>
       )}
