@@ -1,11 +1,11 @@
 // `npm run bake`: the room's light bake (`src/features/room/light.md`, "Offline bakes"; T179). It opens the game in a headless Chrome (the
 // dev server), exports the room (`scene.ts`), cuts the receivers' lightmap UVs (`atlas.ts`), has Blender's Cycles bake each light group's
 // indirect light (`bake.py`) and writes `public/bake/room/`: a lightmap for each group (`<group>.png`, RGBM: `rgbm.ts`), the receivers' UVs
-// (`meshes.bin`: two Uint16 a corner, 0 to 65535 over the atlas, v up) and `manifest.json` (the groups, their scales, the meshes by hash).
+// (`meshes.bin`: two Uint16 a corner, 0 to 65535 over the atlas, v up), the light at a grid of points for what no map holds (`grid.bin`: `grid.ts`)
+// and `manifest.json` (the groups, their scales, the meshes by hash, the grid's plan).
 //   --samples n   Cycles' samples a texel (16384: the dim groups need them; about a minute a group on an RTX 5080)
 //   --texels n    texels a metre (50: 2 cm)
 //   --only a,b    bake again only these groups, on the last bake's room and atlas (the work dir); the others' files stay
-//   --racks       bake again only what comes with the server racks (a change of theirs alone): all else keeps its light (the work dir)
 //   --fast        64 samples and no denoiser: to try the tool
 //   --preview     also render each group's lightmap on the room (`preview-<group>.png` in the work dir): look at it
 //   --pack        no Blender: write the lightmap files again from the last bake's light (the work dir), for a change to their format
@@ -56,8 +56,7 @@ const FAST = args.includes('--fast'),
   TEXELS = Number(flag('texels', '50')),
   PADDING = 4;
 const ONLY = flag('only', '').split(',').filter(Boolean),
-  PACK = args.includes('--pack'),
-  RACKS = args.includes('--racks');
+  PACK = args.includes('--pack');
 const BLENDER = env('BLENDER', 'C:/Program Files (x86)/Steam/steamapps/common/Blender/blender.exe');
 const root = fileURLToPath(new URL('../..', import.meta.url)),
   out = join(root, 'public/bake/room'),
@@ -71,8 +70,8 @@ const config = {
 const { module: atlasLib } = await runnerImport(join(root, 'tools/bake/atlas.ts'), config);
 /** @type {{ module: typeof import('./rgbm'); dependencies: string[] }} */
 const { module: rgbm } = await runnerImport(join(root, 'tools/bake/rgbm.ts'), config);
-/** @type {{ module: typeof import('./fit'); dependencies: string[] }} */
-const { module: fit } = await runnerImport(join(root, 'tools/bake/fit.ts'), config);
+/** @type {{ module: typeof import('./grid'); dependencies: string[] }} */
+const { module: gridLib } = await runnerImport(join(root, 'tools/bake/grid.ts'), config);
 /** @type {{ module: typeof import('./halve'); dependencies: string[] }} */
 const {
   module: { halve },
@@ -114,32 +113,6 @@ function lastBake() {
 }
 
 /**
- * The receivers' atlas: a new one, or with `--racks` the last bake's with the racks' new charts in it.
- * @param {import('./blender').BakeScene['meshes']} receivers
- */
-async function atlasOf(receivers) {
-  if (RACKS) {
-    // (only this flag needs the module)
-    const { racksAtlas } = await import('./racks.mjs');
-    return racksAtlas(receivers, readManifest(join(out, 'manifest.json')), {
-      work,
-      texels: TEXELS,
-      padding: PADDING,
-      atlas: atlasLib,
-      fit,
-    });
-  }
-  return atlasLib.buildAtlas(
-    receivers.map((m) => ({
-      pos: decode(m.pos, Float32Array) ?? new Float32Array(),
-      index: decode(m.index, Uint32Array),
-    })),
-    TEXELS,
-    PADDING,
-  );
-}
-
-/**
  * A new bake: the room exported, its atlas, the work dir for Blender, the receivers' UVs (`meshes.bin`) and the manifest's start.
  * @returns {Promise<{ manifest: BakeManifest; groups: WorkGroup[]; all: WorkGroup[] }>}
  */
@@ -147,7 +120,14 @@ async function newBake() {
   const scene = await exportScene(root);
   const receivers = scene.meshes.filter((m) => m.receiver);
   console.log(`room: ${scene.meshes.length} meshes, ${receivers.length} receivers (${secs()})`);
-  const atlas = await atlasOf(receivers);
+  const atlas = await atlasLib.buildAtlas(
+    receivers.map((m) => ({
+      pos: decode(m.pos, Float32Array) ?? new Float32Array(),
+      index: decode(m.index, Uint32Array),
+    })),
+    TEXELS,
+    PADDING,
+  );
   console.log(`atlas: ${atlas.width} x ${atlas.height}, ${(atlas.utilization * 100).toFixed(0)}% used (${secs()})`);
   const groups = writeWork(scene, {
     atlas,
@@ -179,6 +159,7 @@ async function newBake() {
     groups: [],
     dark: scene.sunHours.filter((h) => !scene.suns.some((s) => s.hour === h)).map((h) => `sun-${h}`),
     meshes,
+    grid: { file: 'grid.bin', ...scene.grid, groups: [] },
   };
   return { manifest, groups, all: groups };
 }
@@ -186,7 +167,7 @@ async function newBake() {
 const { manifest, groups, all } = ONLY.length > 0 || PACK ? lastBake() : await newBake();
 
 if (!PACK) {
-  await blender({ exe: BLENDER, root, work }, [...ONLY, ...args.filter((a) => a === '--preview' || a === '--racks')]);
+  await blender({ exe: BLENDER, root, work }, [...ONLY, ...args.filter((a) => a === '--preview')]);
 }
 if (args.includes('--preview')) {
   console.log(`previews: ${work}`);
@@ -276,6 +257,19 @@ if (direct.length === 0) {
   delete manifest.direct;
 } else {
   manifest.direct = packed;
+}
+// the grid's light, all its groups in one file
+if (manifest.grid) {
+  const lit = all.filter((g) => g.kind !== 'direct'),
+    valid = readFileSync(join(work, 'grid.valid')),
+    file = gridLib.gridFile({
+      groups: lit.map((g) => light(`${g.id}.grid`)),
+      open: new Uint8Array(valid),
+      size: manifest.grid.size,
+    });
+  writeFileSync(join(out, manifest.grid.file), file);
+  manifest.grid.groups = lit.map((g) => g.id);
+  console.log(`${manifest.grid.file}: ${(file.byteLength / 1024).toFixed(0)} KB`);
 }
 if (!PACK) {
   manifest.samples = SAMPLES;

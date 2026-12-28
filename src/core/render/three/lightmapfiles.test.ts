@@ -82,6 +82,15 @@ describe('the bake files', () => {
     // (the size the receivers say: the game checks it)
     expect(raw).toHaveLength(receiverCorners(manifest) * 4);
   });
+
+  it('the light grid has each lamp and the window, and its file the size its plan says', () => {
+    const { size, groups, file } = must(manifest.grid),
+      [nx, ny, nz] = size;
+    expect(groups.filter((id) => !manifest.groups.some((g) => g.id === id))).toStrictEqual([]);
+    expect(groups).toStrictEqual(expect.arrayContaining(['downlight', 'wall', 'sky', 'city']));
+    // (six sides, three colours, two bytes)
+    expect(readFileSync(dir + file)).toHaveLength(groups.length * nx * ny * nz * 6 * 3 * 2);
+  });
 });
 
 describe('loadBake: the UVs', () => {

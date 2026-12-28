@@ -6,7 +6,7 @@ import { stillMaterial } from './materials';
 // the program key of a material with no patch; the patches a shared material may carry (`boxenv`, `bakedao`, `lightmapmix`, `lamplit`): each reads only
 // uniforms the whole room shares or its mesh's own attributes. A rack's `shade` has uniforms of its rack, and says which in `userData`. Another patch may hold uniforms of its own (`artlod`): no share.
 const plain = (): string => Material.prototype.onBeforeCompile.toString();
-const PURE = /^(?:\|box|\|lm|\|rack-lamp|\|rack-shade|\|through-wall|\|ao[\d.e-]+)*$/u;
+const PURE = /^(?:\|box|\|lm|\|grid|\|rack-lamp|\|rack-shade|\|through-wall|\|ao[\d.e-]+)*$/u;
 // the fields that do not change the picture or the program (`userData` is keyed whole, the two hooks by the program key)
 const SKIP = new Set([
   'uuid',
