@@ -220,7 +220,7 @@ describe('buying and installing the network parts', () => {
     expect(refusal(g4.purchase('isp1'))).toMatch(/\$150/u);
     g4.money = 10_000;
     expect(g4.purchase('isp1').ok).toBe(true);
-    expect(refusal(g4.purchase('isp2'))).toMatch(/Level 6/u);
+    expect(refusal(g4.purchase('isp2'))).toMatch(/Level 5/u);
   });
 
   it('the sandbox sells every tier for free', () => {

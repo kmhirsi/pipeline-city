@@ -96,7 +96,7 @@ Bought once, not an installed part and not a bill (owner): `purchase("isp1")` se
 | Id     | Name           | Download / upload (Mbit/s) | Clients at once | Price  | Unlock   |
 | ------ | -------------- | -------------------------- | --------------- | ------ | -------- |
 | `isp1` | Basic DSL      | 50 / 10                    | 2               | $150   | level 4  |
-| `isp2` | Cable          | 200 / 50                   | 4               | $4500  | level 6  |
+| `isp2` | Cable          | 200 / 50                   | 4               | $3000  | level 5  |
 | `isp3` | Fibre          | 1000 / 300                 | 8               | $9000  | level 9  |
 | `isp4` | Business fibre | 5000 / 1500                | 16              | $20000 | level 14 |
 | `isp5` | Backbone       | 20000 / 10000              | 32              | $27000 | level 18 |
@@ -123,7 +123,7 @@ The router has four jacks (`RouterSpec.ports`). A PC that finds none hangs on th
 
 ### Power, heat and unlock summary
 
-Only the NIC cards draw from the PSU and make heat (table above). The router and the ISP are wall side. Level unlocks: 4 (`router1`, `isp1`, onboard port usable), 6 (`isp2`), 7 (`nic1`, `router2`), 9 (`isp3`), 11 (`nic2`, `router3`), 14 (`isp4`), 17 (`nic3`, `router4`), 18 (`isp5`). Prices sit at about 2 to 5 minutes of income at their level (the estimate is in `PROGRESSION.md`).
+Only the NIC cards draw from the PSU and make heat (table above). The router and the ISP are wall side. Level unlocks: 4 (`router1`, `isp1`, onboard port usable), 5 (`isp2`), 7 (`nic1`, `router2`), 9 (`isp3`), 11 (`nic2`, `router3`), 14 (`isp4`), 17 (`nic3`, `router4`), 18 (`isp5`). Prices sit at about 2 to 5 minutes of income at their level (the estimate is in `PROGRESSION.md`).
 
 ## Requirements on the machine (behaviour)
 
