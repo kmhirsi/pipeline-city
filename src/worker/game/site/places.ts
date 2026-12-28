@@ -13,7 +13,7 @@ export type PlaceId =
 type Kind = 'pc' | 'half' | 'full';
 
 /** The things of the room that make way for what stands there. */
-type Decor = 'drawers' | 'backpack' | 'picture' | 'cabinet' | 'plant' | 'fig';
+export type Decor = 'drawers' | 'backpack' | 'picture' | 'cabinet' | 'plant' | 'fig';
 
 export interface PlaceSpec {
   id: PlaceId;

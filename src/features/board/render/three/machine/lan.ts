@@ -55,7 +55,7 @@ export function* lanLead(m: MachineParts, o: Outside): Generator<void> {
       seated: (ex) => [hangPts(from, nth(ex, 0), { ...hang, ...cord, look, env })],
       deck: o.deck,
       ...cord,
-      tail: o.bench?.tails.lan,
+      tail: o.side?.cords.lan.tail,
       ...(way.run.length > 0 && { power: { before: way.run } }),
     },
     { g, seated: o.on('lan') },

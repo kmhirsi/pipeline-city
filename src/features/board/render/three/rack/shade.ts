@@ -28,10 +28,10 @@ export const shadeOf = ({ rail }: Pick<planTypes.RackPlan, 'rail'>): Shade => ({
   id: ++shades,
 });
 
-/** The rack stands here now. `free`: no desk is over it. The wall's lamp lights the rear of one that has its rear to the back wall, and no other. */
+/** The rack stands here now. `free`: a full rack, with its light bars and no desk over it; a half one at a wall has neither (0). The wall's lamp lights the rear of one that has its rear to the back wall, and no other. */
 export function setShade({ into, size, lamp }: Shade, root: threeTypes.Object3D, free: boolean): void {
   into.value.copy(root.matrixWorld).invert();
-  size.value.z = free ? -1e6 : DESK_D - root.matrixWorld.elements[14];
+  size.value.z = free ? -1e6 : Math.max(0, DESK_D - root.matrixWorld.elements[14]);
   // (the rack's own z runs from its rear to its front)
   const e = into.value.elements;
   if (free && e[10] < -0.9) {

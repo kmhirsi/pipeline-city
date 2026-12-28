@@ -1,14 +1,18 @@
+/* oxlint-disable import/max-dependencies -- the types of all that a machine keeps */
 // The machine's parts (`Machine3D`'s fields, machine3d.ts): `MachineCore` (core.ts) with the rest of what the machine keeps. Its builders fill
 // them, its frame and its lenses set them, so they are not private. `MachineQueries` (queries.ts) is this with what it answers.
 import { Box3, Group, Vector3 } from 'three';
+import { putAt } from '@/core/render/three/standview';
 import { CASE_FRONT as FRONT, CASE_Z } from '@/features/room/render/three/roomplan';
 import { CASE, FOOT } from '../../layout/layout';
 import { ArtSet } from '../artset3d';
 import { GROMMETS } from '../casedetail3d';
-import { roomPlates } from '../roomwall';
 import { buildBoard } from './board';
 import { SHADE_IN } from './consts';
 import { MachineCore } from './core';
+import { outletOf } from './cordside';
+import type * as sideTypes from './cordside';
+import type { PcSpot } from './spot';
 import type {
   BakeQueue,
   CableRig,
@@ -24,7 +28,6 @@ import type {
   MeshStandardMaterial,
   Object3D,
   PartLod,
-  P3,
   PartSkin,
   PortKey,
   Rail,
@@ -46,7 +49,7 @@ export interface MachineInit {
   inRoom: boolean;
   shown: Shown;
   wall: StageWall | null;
-  bench: P3 | null;
+  spot: PcSpot;
 }
 
 /** The case's side panel's state (`door`). */
@@ -144,8 +147,8 @@ export class MachineParts extends MachineCore {
   small: Object3D | null = null;
   /** The small parts' stand-ins for a distance (PERF6, `partlod.ts`), or null: built without them. */
   partLod: PartLod | null = null;
-  /** The wall socket's plate in the machine's space (y up), the power lens's source plate: the studio's own, or the room's two-gang plate. */
-  readonly outlet: { x: number; y: number; hx: number; hy: number };
+  /** The wall socket's plate in the machine's space (y up), the power lens's source plate: the studio's own, the room's two-gang plate, or the strip in a shelf's duct. */
+  outlet: sideTypes.Outlet;
   /** The case's body less half a wall: what its walls shade at Low (`setCaseShade`); the feet and the walls' outer faces stay out of it. */
   readonly shadeBox = new Box3(
     new Vector3(CASE.x + SHADE_IN, -(CASE.y + CASE.h) + SHADE_IN, CASE_Z + SHADE_IN),
@@ -176,8 +179,8 @@ export class MachineParts extends MachineCore {
   readonly shown: Shown;
   /** Build my PC: the studio's wall, which the mains cords and the LAN lead go to. */
   readonly wall: StageWall | null;
-  /** How far the PC on the bench stands from the desk's place, where the layout has it (`world/places.ts`); null on the desk. */
-  readonly bench: P3 | null;
+  /** Where the PC stands: its place, and where the layout's origin is there (`world/places.ts`). */
+  spot: PcSpot;
 
   constructor(o: MachineInit) {
     super();
@@ -185,13 +188,10 @@ export class MachineParts extends MachineCore {
     this.inRoom = o.inRoom;
     this.shown = o.shown;
     this.wall = o.wall;
-    this.bench = o.bench;
-    if (o.bench) {
-      this.root.position.copy(o.bench);
-    }
+    this.spot = o.spot;
+    putAt(this.root, o.spot.at);
     this.art = new ArtSet(o.q);
-    const { x, y, hx, hy } = (o.wall?.plan ?? roomPlates()).plate;
-    this.outlet = { x: x - (o.bench?.x ?? 0), y: y - (o.bench?.y ?? 0), hx, hy };
+    this.outlet = o.wall?.plan.plate ?? outletOf(o.spot);
   }
 
   /** The board, its sockets and the parts' drop boxes (`buildBoard`, board.ts): a method, so a test can stand in for this step of the build. */

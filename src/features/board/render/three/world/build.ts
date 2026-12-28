@@ -29,6 +29,10 @@ export const uncheap = ({ held }: Core, root: Object3D): void => {
 const goes = (old: Machine3D): void => {
   old.dispose();
 };
+/** The zoom at the desk's PC takes the router's shell away to show its board: the room owns the shell. */
+export const ownsRouter = ({ held }: Core, m: Machine3D): void => {
+  m.onRouterShell = m.spot.id === 'desk' ? (a): void => held.room?.setRouterShell(a) : null;
+};
 /** Puts `m` in the scene in the machine's place; `free` is given the old one. */
 export const install = (c: Core, m: Machine3D, free = goes): void => {
   const { held, stage } = c;
@@ -49,8 +53,7 @@ export const install = (c: Core, m: Machine3D, free = goes): void => {
   if (m.partLod) {
     m.partLod.pace = LOD_PACE;
   }
-  // (the zoom takes the router's shell away to show its board: the room owns the shell)
-  m.onRouterShell = m.bench ? null : (a): void => held.room?.setRouterShell(a);
+  ownsRouter(c, m);
   stage.scene.add(m.root);
   cheap(c, m.root);
   stage.demand.ask();

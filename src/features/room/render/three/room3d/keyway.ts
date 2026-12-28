@@ -1,6 +1,8 @@
 // The way of a key in the air (`carry.ts`, `mailpath.ts`): straight off one end, one round curve, straight onto the other end, and round the
 // case's corner between the desk and the USB port. It is measured by length, so one ease over it moves the key with no stop on the way. Pure.
 import { CubicBezierCurve3, CurvePath, LineCurve3, Quaternion, Vector3 } from 'three';
+import { HOME, outOf, turned } from '@/core/render/three/stand';
+import type * as standTypes from '@/core/render/three/stand';
 import { CASE_FRONT } from '../roomplan';
 import type { Group } from './types';
 
@@ -15,8 +17,8 @@ export interface P3 {
 export interface KeyEnd {
   at: P3;
   from: P3;
-  /** A port's: how far its PC stands from the desk's place (`world/places.ts`). None: it stands on the desk. */
-  spot?: P3;
+  /** A port's: where its PC stands (`world/places.ts`). None: it stands on the desk. */
+  spot?: Readonly<standTypes.Stand>;
 }
 
 /** The way, and the shares of its length where the first straight stretch ends (`off`) and the last one starts (`on`). */
@@ -26,6 +28,8 @@ export interface KeyWay {
   on: number;
   /** It ends in a port: the key's tail trails behind its connector as it turns in there (`follow`). */
   port?: boolean;
+  /** The turn of the port's PC (rad). */
+  turn?: number;
 }
 
 /** How far the curve holds the direction of the straight stretch it leaves. */
@@ -81,18 +85,17 @@ export function keyWay(a: KeyEnd, b: KeyEnd): KeyWay {
 export function portWay(a: KeyEnd, b: KeyEnd, out: boolean): KeyWay {
   const p = join(a),
     q = join(b),
-    corner = new Vector3(
-      CORNER_X + (b.spot?.x ?? 0),
+    spot = b.spot ?? HOME,
+    corner = new Vector3(...outOf(spot, [CORNER_X, 0, CASE_FRONT + CORNER_OUT])).setY(
       b.at.y + 0.35 * (a.at.y - b.at.y) + (out ? LANE : 0),
-      CASE_FRONT + CORNER_OUT + (b.spot?.z ?? 0),
     ),
-    along = new Vector3(0, 0.3, -1).setLength(1400),
+    along = new Vector3(...turned([0, 0.3, -1], spot.turn)).setLength(1400),
     aside = q.p.clone().add(vec(b.from).setLength(TURN));
   const way = measured(a, b, [
     new CubicBezierCurve3(p.p, p.hold, corner.clone().sub(along), corner),
     new CubicBezierCurve3(corner, corner.clone().addScaledVector(along, 1.4), aside, q.p),
   ]);
-  return { ...way, port: true };
+  return { ...way, port: true, turn: spot.turn };
 }
 
 /**
@@ -103,8 +106,10 @@ export function shortWay(p: P3, b: KeyEnd): KeyWay {
   const from = vec(p),
     q = join(b),
     hold = vec(b.from).setLength(Math.min(HOLD, from.distanceTo(q.p) / 3)),
-    aside = from.clone().lerp(q.p, 1 / 3);
-  aside.x = Math.min(aside.x, q.p.x);
+    aside = from.clone().lerp(q.p, 1 / 3),
+    // (the way out of the port: the PC's own west)
+    west = vec(b.from).normalize();
+  aside.addScaledVector(west, Math.max(0, q.p.clone().sub(aside).dot(west)));
   return measured({ at: p, from: { x: 0, y: 0, z: 0 } }, b, [new CubicBezierCurve3(from, aside, hold.add(q.p), q.p)]);
 }
 
@@ -151,8 +156,9 @@ const UP = new Vector3(0, 1, 0),
 function follow(w: KeyWay, s: number): number {
   const t = clamp01((s - w.off) / (w.on - w.off)),
     u = clamp01((t - FOLLOWS[0]) / (FOLLOWS[1] - FOLLOWS[0])),
-    go = w.path.getTangent(clamp01(s));
-  return w.port === true ? u * u * (3 - 2 * u) * Math.max(-SWING, Math.min(SWING, Math.atan2(-go.z, go.x))) : 0;
+    { x, y, z } = w.path.getTangent(clamp01(s)),
+    [ahead, , side] = turned([x, y, z], -(w.turn ?? 0));
+  return w.port === true ? u * u * (3 - 2 * u) * Math.max(-SWING, Math.min(SWING, Math.atan2(-side, ahead))) : 0;
 }
 
 /** Stand a key at the share `s` of its way, turned from the pose `from` toward `to`. */

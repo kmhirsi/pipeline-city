@@ -6,14 +6,17 @@ import { airflowLens, networkLens, performanceLens, powerLens } from '@/app/hove
 import { statusOverlay } from '@/app/statusOverlay';
 import { snapshot } from '@/app/store';
 import { machineWord } from '@/core/ui/logicMachine';
+import { rackTitle } from '@/core/ui/logicRack';
 import { RACK_SWITCH } from '@/features/network/sim/rackswitch';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import type { Gear } from '../rack/gearlist';
 import type { LensMode, RackNow, ServerNow } from '../rack/lens/words';
 import type { ServerState } from '../rack/state';
 import { powerOf, stateOf, switchOf } from './rackpower';
-import type { RackId, Racks } from './racks';
-import { seenIn, serversOf } from './rackseen';
+import type { Racks } from './racks';
+import { seenIn } from './rackseen';
+import { serversIn } from './rackstand';
+import type * as rackstandTypes from './rackstand';
 import { withParts } from './serverparts';
 
 /** The overlay that is on, for the racks; the Status overlay waits while another one is. */
@@ -38,11 +41,9 @@ const INSIDE = { power: 'power', air: 'air', net: 'net', work: 'activity', statu
   ServerState['overlay']
 >;
 
-const NAMES: Record<RackId, string> = { half: 'Half rack', full: 'Full rack' };
-
 type RackNet = NonNullable<Snapshot['rackNet']>;
 /** What goes over the one cable from a rack to the router; null: none is in. */
-function uplinkOf(id: RackId): RackNow['uplink'] {
+function uplinkOf(id: rackstandTypes.RackId): RackNow['uplink'] {
   const sw = snapshot.peek()?.rackNet?.switches.find((x) => x.rack === id);
   return sw && sw.links > 0 ? { mbps: sw.mbps, used: Math.max(sw.down, sw.up) * sw.mbps, full: sw.full } : null;
 }
@@ -77,7 +78,7 @@ function serverNow(m: MachineSummary, unit: number, state: ServerState): ServerN
 /** What every server of a rack is told the same way in one picture. */
 interface Told {
   racks: Racks;
-  id: RackId;
+  stand: rackstandTypes.Standing;
   models: NonNullable<Racks['models']>;
   machines: readonly MachineSummary[];
   power: ReturnType<typeof powerOf>;
@@ -85,8 +86,8 @@ interface Told {
 }
 
 /** The state of the server `k` of a rack, whose machine is `m`. */
-function stateNow({ racks, id, models, power, mode }: Told, k: number, m: MachineSummary | undefined): ServerState {
-  const server = racks[id]?.servers[k],
+function stateNow({ racks, stand, models, power, mode }: Told, k: number, m: MachineSummary | undefined): ServerState {
+  const server = stand.rack.servers[k],
     find = snapshot.peek()?.rackNet?.controllers.some((c) => c.machine === m?.id && c.light) === true,
     // (an open one draws the overlay over its inside)
     overlay = mode !== null && server && server.at.lid > 0 ? INSIDE[mode] : 'none',
@@ -98,33 +99,40 @@ function stateNow({ racks, id, models, power, mode }: Told, k: number, m: Machin
 
 /** Puts its state on the server `k`, whose machine has this number (none: one of the dev views). Its line for the overlays; null: the game has no such machine. */
 function showServer(t: Told, k: number, { machine, unit }: Gear): ServerNow | null {
-  const { racks, id, models, machines } = t,
+  const { racks, stand, models, machines } = t,
     m = machines.find((x) => x.id === machine),
     state = machine === undefined || m ? stateNow(t, k, m) : models.offState(),
-    key = `${id} ${k}`,
+    key = `${stand.id} ${k}`,
     now = JSON.stringify(state);
   if (racks.nowKeys.get(key) !== now) {
     racks.nowKeys.set(key, now);
-    racks[id]?.show(k, state);
+    stand.rack.show(k, state);
   }
   return m ? serverNow(m, unit, state) : null;
 }
 
-/** Puts what the game's machines do on the servers and the gear of the racks, and writes down what the overlay that is on says of each rack. */
-export function showWork(racks: Racks, machines: readonly MachineSummary[]): void {
+/**
+ * Puts what the game's machines do on the servers and the gear of the racks in sight (`shown`), and writes down what the overlay that is on says of each: a rack
+ * that nobody sees costs nothing, and it is told again on the first beat that it is in the picture.
+ */
+export function showWork(
+  racks: Racks,
+  shown: readonly rackstandTypes.Standing[],
+  machines: readonly MachineSummary[],
+): void {
   const { models } = racks,
     mode = lensMode();
-  for (const id of ['half', 'full'] as const) {
-    const rack = racks[id];
-    racks.now[id] = null;
-    if (models && rack) {
-      const gear = serversOf(racks, id),
-        ids = gear.map((g) => g.machine),
-        power = { ...powerOf(id), ...switchOf(id, ids, models) },
-        told = { racks, id, models, machines, power, mode };
-      rack.feed(power);
-      const servers = gear.flatMap((g, k) => showServer(told, k, g) ?? []);
-      racks.now[id] = mode && { name: NAMES[id], servers, power, uplink: uplinkOf(id) };
-    }
+  if (!models) {
+    return;
+  }
+  for (const stand of shown) {
+    const { id, rack } = stand,
+      gear = serversIn(stand),
+      ids = gear.map((g) => g.machine),
+      power = { ...powerOf(id), ...switchOf(id, ids, models) },
+      told = { racks, stand, models, machines, power, mode };
+    rack.feed(power);
+    const servers = gear.flatMap((g, k) => showServer(told, k, g) ?? []);
+    stand.now = mode && { name: rackTitle(id), servers, power, uplink: uplinkOf(id) };
   }
 }

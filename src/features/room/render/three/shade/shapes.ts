@@ -1,8 +1,11 @@
 // The things that come and go in the room, as the boxes their shade is worked out from, and which of them stand now. The light bake is of the empty room
 // (`src/features/room/light.md`, "The room bakes empty"), so each thing brings its shade: a new place is a row in a list, a new thing a row in `SHAPES`.
+import type { PlaceId } from '@/worker/game/site/places';
+import { cabinetStays, clears } from '../backwall/backwall';
 import type * as backwallTypes from '../backwall/backwall';
 import { CABINET, RACK_PLACE } from '../backwall/plan';
 import { DESK_D, FIG_AT, FRONT_Z, PED, RACK_SPOT, WEST_X } from '../roomplan';
+import { BAYS, SHELF, bayOf, pcSpot, rackSpot } from '../spots';
 import type { ShadeBox } from './boxshade';
 
 /**
@@ -15,9 +18,9 @@ export interface Shape {
   front?: number;
 }
 
-/** A PC on each of these boards of a shelf (their heights over the floor), and the shelf round them. */
-const shelf = (boards: readonly number[]): Shape => ({
-  boxes: boards.map((y) => ({ x: [-7300, 7300], y: [y - 460, y + 12_100], z: [300, 6000], k: 0.9 })),
+/** A PC on a board of a shelf (its top over the floor), and the board under it. */
+const onBoard = (top: number): Shape => ({
+  boxes: [{ x: [-7300, 7300], y: [top - 460, top + 12_100], z: [300, 6000], k: 0.9 }],
   gap: 0,
 });
 
@@ -49,9 +52,11 @@ export const SHAPES = {
     ],
     gap: RACK_SPOT.z0,
   },
-  /** The shelf for three PCs, and the one for two under the air conditioner (docs/ROOM_PLACES.md). */
-  shelf3: shelf([1300, 14_800, 28_300]),
-  shelf2: shelf([1300, 14_800]),
+  /** A PC on each board of a shelf (docs/ROOM_PLACES.md), and one that stands under the desk: the middle of the largest case that fits there. */
+  low: onBoard(SHELF.tops[0]),
+  mid: onBoard(SHELF.tops[1]),
+  high: onBoard(SHELF.tops[2]),
+  under: { boxes: [{ x: [0, 10_900], y: [0, 9000], z: [0, 4200], k: 1 }], gap: 2300 },
   /** The desk's drawer unit with the backpack at its west side. */
   drawers: {
     boxes: [
@@ -92,17 +97,35 @@ export interface ShadeAt {
   free?: boolean;
 }
 
-/** The things that stand in the room of today. `x1`: the desk's east end. */
-export function shadesOf({ half, full, behind = false }: backwallTypes.RacksShown, x1: number): ShadeAt[] {
-  const under: ShadeAt = half
-      ? { shape: 'half', x: x1 - RACK_SPOT.in + RACK_SPOT.w / 2, z: RACK_SPOT.z0, turn: 0, free: true }
-      : { shape: 'drawers', x: x1 - PED.in + PED.w / 2, z: 300, turn: 0, free: true },
-    fig: ShadeAt = { shape: 'fig', x: FIG_AT.x, z: FIG_AT.z, turn: Math.PI / 2 };
-  if (full) {
-    // (an eye behind the wall looks through it: no shade hangs there before the rack)
-    return [under, fig, { shape: 'full', x: RACK_PLACE.x, z: RACK_PLACE.z, turn: RACK_PLACE.turn, free: behind }];
+const ON = ['low', 'mid', 'high'] as const;
+
+/** The shade of a PC off the desk and the bench. */
+function pcShade(place: PlaceId, x1: number): ShadeAt[] {
+  const bay = bayOf(place);
+  if (!bay) {
+    const at = pcSpot(place, { x1 });
+    return at ? [{ shape: 'under', x: at.x, z: at.z, turn: 0, free: true }] : [];
   }
-  return behind
-    ? [under, fig]
-    : [under, fig, { shape: 'cabinet', x: CABINET.x + CABINET.w / 2, z: FRONT_Z - 160, turn: Math.PI }];
+  const { x, z, turn } = BAYS[bay.bay].at;
+  return [{ shape: ON[bay.board ?? 0] ?? 'low', x, z, turn }];
+}
+
+/** The things that stand in the room now. `x1`: the desk's east end. */
+export function shadesOf(shown: backwallTypes.RacksShown, x1: number): ShadeAt[] {
+  const { racks, behind = false, pcs = [] } = shown,
+    drawers: ShadeAt = { shape: 'drawers', x: x1 - PED.in + PED.w / 2, z: 300, turn: 0, free: true },
+    fig: ShadeAt = { shape: 'fig', x: FIG_AT.x, z: FIG_AT.z, turn: Math.PI / 2 },
+    cabinet: ShadeAt = { shape: 'cabinet', x: CABINET.x + CABINET.w / 2, z: FRONT_Z - 160, turn: Math.PI };
+  return [
+    ...(clears(shown, 'drawers') ? [] : [drawers]),
+    ...(clears(shown, 'fig') ? [] : [fig]),
+    ...(cabinetStays(shown) ? [cabinet] : []),
+    ...racks.map(({ place, kind }): ShadeAt => {
+      const { x, z, turn } = rackSpot(place, { x1 }),
+        at = bayOf(place);
+      // (the glass is behind the desk; and an eye behind the back wall looks through it, so no shade hangs there before a rack)
+      return { shape: kind, x, z, turn, free: at === null || (behind && at.bay !== 'w') };
+    }),
+    ...pcs.flatMap((p) => pcShade(p, x1)),
+  ];
 }

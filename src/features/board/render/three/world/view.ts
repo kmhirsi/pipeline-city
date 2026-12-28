@@ -1,12 +1,15 @@
+/* oxlint-disable import/max-dependencies -- what every view is fitted to */
 // The views (board3d.ts): the eye kept in the room and out of the furniture, a rect fitted in the part of the screen the HUD leaves free,
 // and the overview, the board's and the die's views.
 import { viewInset } from '@/app/hover';
 import { fitRect, panBy } from '@/core/render/three/camera';
 import { keepInside, keepWhole } from '@/core/render/three/sight';
-import { BOARD_Z, CASE_D, CASE_Z, FLOOR_LANTERN, VIEW_TOP, eyeRoom } from '@/features/room/render/three/roomplan';
+import { seenAt } from '@/core/render/three/stand';
+import { BOARD_Z, CASE_D, CASE_Z, FLOOR_LANTERN, VIEW_TOP } from '@/features/room/render/three/roomplan';
+import { sideFrom } from '@/features/room/render/three/spots';
 import { CASE, CASE_IN, DIE, ROUTER_SPOT, TRAY } from '../../layout/layout';
 import { FLAT, LOOK_Z, ROOM_ANGLE, TARGET_Z0 } from './consts';
-import { seenAt } from './machineview';
+import { aimBox, eyeBox } from './eyebox';
 import { atDesk, spotOf } from './pcs';
 import type { Scope } from './world';
 import type { Box, OrbitView, WholeOpts } from './types';
@@ -36,9 +39,10 @@ export const keeping = (s: Scope, restore: boolean, toward?: number): WholeOpts 
   restore,
   blocks: s.held.blocks,
   toward,
+  aim: aimBox(s.held),
 });
 export const inRoom = (s: Scope, v: OrbitView, restore = true): OrbitView =>
-  import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeRoom(), keeping(s, restore));
+  import.meta.env.DEV && s.cam.unclamped ? v : keepInside(v, eyeBox(s.held), keeping(s, restore));
 /** How a rect is fitted (`fitRect`): its depth, the angles it is seen at, and the share of the free window it fills. */
 export interface Fit {
   z: number;
@@ -58,7 +62,7 @@ export const inFree = ({ stage }: Scope, r: Box, fit: Fit): OrbitView => {
 };
 /** A view of a wide rect with its eye in the room, slid as little as it takes (`keepWhole`). */
 export const wholeInRoom = (s: Scope, v: OrbitView): OrbitView =>
-  import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeRoom(), keeping(s, true));
+  import.meta.env.DEV && s.cam.unclamped ? v : keepWhole(v, eyeBox(s.held), keeping(s, true));
 /**
  * The overview shows the whole room in the part of the screen the HUD leaves free. A tall card at the bottom (the tutorial's, 360 px at 1920 x 1080) moves its
  * target to a height where the desk's top stands between the target and the eye: `keepWhole` slides it a little, `keepInside` would shrink the view to a sliver.
@@ -69,8 +73,11 @@ export const overview = (s: Scope): OrbitView => {
 };
 /** A view of the layout's points on the PC in focus, wherever it stands. */
 export const atPc = ({ held }: Scope, v: OrbitView): OrbitView => seenAt(v, spotOf(held));
-/** `inFree` for a rect of the PC in focus. */
-export const inPc = (s: Scope, r: Box, fit: Fit): OrbitView => atPc(s, inFree(s, r, fit));
+/** `inFree` for a rect of the PC in focus, seen from the side its place is open to. */
+export function inPc(s: Scope, r: Box, fit: Fit): OrbitView {
+  const yaw = fit.from.yaw + sideFrom(s.held.machine?.spot.id ?? 'desk');
+  return atPc(s, inFree(s, r, { ...fit, from: { ...fit.from, yaw } }));
+}
 /** The whole case of the PC in focus, as the room is seen: a little from above. */
 export const caseView = (s: Scope): OrbitView =>
   inPc(s, CASE, { z: CASE_Z + CASE_D / 2, from: ROOM_ANGLE, margin: 0.72 });

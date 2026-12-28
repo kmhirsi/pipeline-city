@@ -11,13 +11,13 @@ const { coolerAt, rackLoad, serversAt } = racks;
 const HUM = 'amb_rack_hum_loop',
   AIR = 'amb_aircon_loop',
   PC = 'amb_machine_hum_loop';
-const NONE = { on: 0, fan: 0 },
-  NEAR = { half: 0, full: 0, cooler: 0 };
-const load = (o: Partial<RackLoad>): RackLoad => ({ half: NONE, full: NONE, cooling: null, server: false, ...o });
-const levelOf = (o: Partial<RackLoad>, ears = NEAR): number => serversAt(load(o), ears)?.gainDb ?? -Infinity;
+const NEAR = { racks: { half: 0, full: 0, rack3: 0 }, cooler: 0 };
+const load = (o: Partial<RackLoad>): RackLoad => ({ racks: {}, cooling: null, server: false, ...o });
+const levelOf = (on: RackLoad['racks'], ears = NEAR): number => serversAt({ racks: on }, ears)?.gainDb ?? -Infinity;
 /** Six servers of the full rack, `m` metres from the ear. */
-const sixAt = (m: number): number => levelOf({ full: { on: 6, fan: 0.4 } }, { ...NEAR, full: m });
-const rateOf = (fan: number): number => serversAt(load({ half: { on: 1, fan } }), NEAR)?.rate ?? Number.NaN;
+const sixAt = (m: number): number =>
+  levelOf({ full: { on: 6, fan: 0.4 } }, { ...NEAR, racks: { ...NEAR.racks, full: m } });
+const rateOf = (fan: number): number => serversAt({ racks: { half: { on: 1, fan } } }, NEAR)?.rate ?? Number.NaN;
 
 describe('the level of the servers', () => {
   it('is none with no server on, and grows with their number and the speed of their fans', () => {
@@ -26,6 +26,13 @@ describe('the level of the servers', () => {
     expect(levelOf({ half: { on: 1, fan: 1 } })).toBeGreaterThan(one + 3);
     expect(levelOf({ half: { on: 4, fan: 0.3 } })).toBeCloseTo(one + 2 * MIX.ambience[HUM].servers.doublingDb, 1);
     expect(levelOf({ half: { on: 4, fan: 0.3 }, full: { on: 8, fan: 0.3 } })).toBeGreaterThan(one + 4);
+  });
+
+  it('counts each rack, the later ones too', () => {
+    const two = levelOf({ half: { on: 4, fan: 0.3 }, full: { on: 4, fan: 0.3 } });
+    expect(
+      levelOf({ half: { on: 4, fan: 0.3 }, full: { on: 4, fan: 0.3 }, rack3: { on: 4, fan: 0.3 } }),
+    ).toBeGreaterThan(two + 1);
   });
 
   it('never goes over its limit: eight servers at full speed next to the ear', () => {
@@ -54,8 +61,8 @@ describe('what hums', () => {
 
   it('is each rack by its servers that run; one that the laptop cannot reach turns its fans at rest', () => {
     const got = rackLoad({}, machines, 4);
-    expect(got.half.on).toBe(1);
-    expect(got.full).toStrictEqual({ on: 1, fan: MIX.ambience[HUM].servers.restFan });
+    const alone = { on: 1, fan: MIX.ambience[HUM].servers.restFan };
+    expect(got.racks).toStrictEqual({ half: alone, full: alone });
     expect(got.server).toBe(true);
     expect(got.cooling).toBeNull();
     expect(rackLoad({}, machines, 1).server).toBe(false);
@@ -104,7 +111,7 @@ function setup(): {
     },
   };
 }
-const RUNS = load({ half: { on: 2, fan: 0.4 }, cooling: 0.5 });
+const RUNS = load({ racks: { half: { on: 2, fan: 0.4 } }, cooling: 0.5 });
 const snap = (closed: boolean, mode: 'line' | 'battery' = 'line'): directors.DirectorSnap => ({
   log: [],
   level: { level: 14 },

@@ -1644,6 +1644,7 @@ gearlist
 rackmodels
 farshape
 farmarks
+farlights
 backwall
 rackspot
 rackview
@@ -1752,5 +1753,15 @@ menustills
 menuview
 roomshade
 airclick
+rackstand
+siteracks
+cordside
+eyebox
+pcshelf
+roomset
+sidemains
+skirtruns
+standview
+pcmove
 buybox
 tfit

@@ -2,6 +2,7 @@
 // again. A change of focus dims it in the old case, then it comes up in the new one; a case without it glows by its strips and rings alone.
 import type { Machine3D } from '../machine3d';
 import type { Held } from './held';
+import { machinesOf } from './pcs';
 import { glowStep } from './stillglow';
 
 /** Seconds the pair takes to go down, and to come up. */
@@ -9,7 +10,7 @@ const DIM_S = 0.25;
 
 /** The machine `m` has the pair from now on; any other gives its own up. */
 export function lampsTo(held: Held, m: Machine3D): void {
-  for (const x of [held.machine, held.other?.m, held.lamps]) {
+  for (const x of [...machinesOf(held), held.lamps]) {
     if (x && x !== m) {
       x.root.remove(x.rgb, x.spill);
     }

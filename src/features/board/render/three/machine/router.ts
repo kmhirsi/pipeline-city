@@ -19,7 +19,9 @@ import { dropRouter, placeBoard, routerLists } from './router-parts';
  */
 export function buildRouter(m: MachineParts, s: Snapshot | null): void {
   const tier =
-    m.inRoom && !m.bench && m.chips !== null && m.shown === 'machine' ? routerTier(s?.net?.router?.id) : null;
+    m.inRoom && m.spot.id === 'desk' && m.chips !== null && m.shown === 'machine'
+      ? routerTier(s?.net?.router?.id)
+      : null;
   if (tier === (m.routerBits?.tier ?? null)) {
     return;
   }

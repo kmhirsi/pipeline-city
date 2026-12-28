@@ -8,8 +8,6 @@ import { MIX } from './mixTokens';
 
 const HUM = 'amb_rack_hum_loop',
   AIR = 'amb_aircon_loop';
-type Rack = 'half' | 'full';
-const RACKS: readonly Rack[] = ['half', 'full'];
 
 /** The servers of a rack that run, and the mean speed of their fans (0 to 1). */
 interface Running {
@@ -17,7 +15,9 @@ interface Running {
   fan: number;
 }
 /** What hums in the room now. */
-export interface RackLoad extends Record<Rack, Running> {
+export interface RackLoad {
+  /** The racks with a server that runs, by their ids. */
+  racks: Readonly<Record<string, Running>>;
   /** The heat the air conditioner moves, over the most it can (0 to 1); null: there is none, or it has no power. */
   cooling: number | null;
   /** The machine in view is a server: its fans are the rack's, and the PC's hum is silent. */
@@ -31,21 +31,17 @@ export function rackLoad(
   inView: number,
 ): RackLoad {
   const speeds = new Map(s.rackNet?.controllers.map((c) => [c.machine, c.sensors?.fans.speed])),
-    running = (id: Rack): Running => {
-      let on = 0,
-        sum = 0;
-      for (const m of machines) {
-        if (m.powered && m.rack?.id === id) {
-          on++;
-          sum += speeds.get(m.id) ?? MIX.ambience[HUM].servers.restFan;
-        }
-      }
-      return { on, fan: on > 0 ? sum / on : 0 };
-    },
+    racks: Record<string, Running> = {},
     airCon = s.site?.climate.airCon ?? null;
+  for (const { id, powered, rack } of machines) {
+    if (powered && rack) {
+      const { on, fan } = racks[rack.id] ?? { on: 0, fan: 0 },
+        speed = speeds.get(id) ?? MIX.ambience[HUM].servers.restFan;
+      racks[rack.id] = { on: on + 1, fan: (on * fan + speed) / (on + 1) };
+    }
+  }
   return {
-    half: running('half'),
-    full: running('full'),
+    racks,
     cooling: airCon && airCon.drawW > 0 ? Math.min(1, Math.max(0, airCon.coolingW / airCon.maxW)) : null,
     server: machines.some((m) => m.id === inView && m.rack !== undefined),
   };
@@ -62,18 +58,16 @@ const farDb = (t: { nearM: number; farDb: number; farthestDb: number }, m: numbe
   Math.max(t.farthestDb, t.farDb * Math.log2(Math.max(1, (m ?? 0) / t.nearM)));
 
 /** The level (dB) and rate of all servers that run, heard from here; null: none runs. */
-export function serversAt(load: Pick<RackLoad, Rack>, ears: Ears): { gainDb: number; rate: number } | null {
+export function serversAt(load: Pick<RackLoad, 'racks'>, ears: Ears): { gainDb: number; rate: number } | null {
   const t = MIX.ambience[HUM].servers;
   let on = 0,
     fans = 0,
     sum = 0;
-  for (const id of RACKS) {
-    const { on: servers, fan } = load[id];
-    if (servers > 0) {
-      on += servers;
-      fans += servers * fan;
-      sum += power(between(t.gainDbAt0, t.gainDbAt1, fan) + t.doublingDb * Math.log2(servers) + farDb(t, ears[id]));
-    }
+  for (const [id, { on: servers, fan }] of Object.entries(load.racks)) {
+    const near = between(t.gainDbAt0, t.gainDbAt1, fan) + t.doublingDb * Math.log2(servers);
+    on += servers;
+    fans += servers * fan;
+    sum += power(near + farDb(t, ears.racks[id] ?? null));
   }
   return on === 0
     ? null
@@ -130,7 +124,7 @@ export function createRackAmbience(sink: AmbienceSink): RackAmbience {
   const servers = follower(sink, HUM, MIX.ambience[HUM].servers.smoothMs),
     cooler = follower(sink, AIR, MIX.ambience[AIR].cooling.smoothMs);
   let load: RackLoad | null = null,
-    ears: Ears = { half: null, full: null, cooler: null },
+    ears: Ears = { racks: {}, cooler: null },
     studio = false,
     stands = false;
   const sync = (): void => {

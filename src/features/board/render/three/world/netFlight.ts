@@ -10,7 +10,7 @@ import { flyBack, flyTo, flyToRoom } from './flights';
 import { atDesk, spotOf } from './pcs';
 import { flyToRack } from './rackview';
 import { serverInView } from './serverview';
-import { inFree, wholeInRoom } from './view';
+import { caseView, inFree, inRoom, wholeInRoom } from './view';
 import type { Scope } from './world';
 
 /** The network lens's window: the plan's plate, the router and the machine, so that the path reads from end to end (a margin above for the words). */
@@ -41,11 +41,15 @@ function toRack(s: Scope, id: string): void {
 /** The lens came on: fly in to its window when the view is farther out than that. */
 function lensOn(s: Scope) {
   const { cam } = s,
-    { x, y } = spotOf(s.held),
+    { x, y, turn } = spotOf(s.held),
     pc = { ...CASE, x: CASE.x + x, y: CASE.y - y };
+  // (a PC that looks another way is not in one picture with the router: its own end of the path shows)
   const window = atDesk(s.held, () => netWindow(pc)),
     // (the desk's top stands between the middle of the window and the eye)
-    to = wholeInRoom(s, inFree(s, window, { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 }));
+    to =
+      turn === 0
+        ? wholeInRoom(s, inFree(s, window, { z: CASE_Z, from: ROOM_ANGLE, margin: 0.86 }))
+        : inRoom(s, caseView(s));
   if (cam.goal.height > to.height * 1.1) {
     leave(s);
     flyTo(s, to);

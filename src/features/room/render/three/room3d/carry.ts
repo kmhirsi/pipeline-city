@@ -3,7 +3,7 @@
 import type { Quaternion } from 'three';
 import { freeKey, keyMat } from '../usbkey/model';
 import { easeWay, portWay, shortWay, standOn } from './keyway';
-import { PORT_Q } from './portkey';
+import { portQ } from './portkey';
 import type { Group, KeyEnd, KeyWay, Mesh, MeshStandardMaterial } from './types';
 
 /** The whole way in one direction (s), and how long a key called back on its way takes to turn round. */
@@ -25,7 +25,9 @@ export interface Carry {
   id: number;
   key: Group;
   way: KeyWay;
+  /** How it lies at the desk's end, and in the port. */
   q: Quaternion;
+  inPort: Quaternion;
   to: 1 | -1;
   pace: number;
   t: number;
@@ -54,7 +56,7 @@ const isMesh = (o: { type: string }): o is Mesh => o.type === 'Mesh';
 
 /** Put the key where its time has it. */
 function pose(c: Carry): void {
-  standOn(c.key, [c.way, easeWay(c.t / c.secs)], [c.q, PORT_Q]);
+  standOn(c.key, [c.way, easeWay(c.t / c.secs)], [c.q, c.inPort]);
   if (c.fade || c.left !== null) {
     const span = c.lies ? LIE_FADE_S : FADE_S,
       shown = Math.min(1, c.fade ? c.t / FADE_S : 1, (c.left ?? span) / span);
@@ -104,6 +106,7 @@ export function makeCarry(parent: Group, { id, key, port, to }: Who & { to: 1 | 
     key,
     way,
     q: at.q.clone(),
+    inPort: portQ(port.spot?.turn),
     to,
     pace: to,
     t: to > 0 ? 0 : secs,

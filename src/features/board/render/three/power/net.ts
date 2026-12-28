@@ -105,7 +105,7 @@ export interface ShapeIn {
    * loose socket), or the whole plate (`box`: its middle and half-extents, the world's: the studio's real plate, a Swiss triple socket).
    */
   outlet?: { lift: number } & (
-    { padX: number; padY: number } | { box: { x: number; y: number; hx: number; hy: number } }
+    { padX: number; padY: number } | { box: { x: number; y: number; hx: number; hy: number; z?: number } }
   );
 }
 

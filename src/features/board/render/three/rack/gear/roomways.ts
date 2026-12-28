@@ -1,9 +1,14 @@
-// The sockets of the room that the half rack's leads go to (docs/render/rack.md "The gear"): the free one of the mains plate on the column, and a jack of the router on
-// its shelf. The room says where they are (`roomwall.ts`); this turns them into the rack's own frame, with the way up the wall beside the network's lead.
+// The sockets of the room that a half rack's leads go to (docs/render/rack.md "The gear"): under the desk the free one of the mains plate on the column, and a jack of
+// the router on its shelf. The room says where they are (`roomwall.ts`); this turns them into the rack's own frame, with the way up the wall beside the network's lead.
+// At a wall: the plate over the rack, and the raceway along the skirting.
 import type { Object3D } from 'three';
+import { HALF_OUTLET, RACEWAY } from '@/features/room/render/three/backwall/plan';
+import { RACK_SPOT } from '@/features/room/render/three/roomplan';
 import { DESK_Y } from '../../../layout/layout';
 import { shelfPlug } from '../../machine/lan-ends';
 import { roomPlates } from '../../roomwall';
+import { MAINS } from '../../studiowall/plan';
+import { pinwheel } from '../../swisssocket3d';
 import type * as layoutTypes from './layout';
 import { mm } from './parts';
 
@@ -18,6 +23,37 @@ export interface RoomWays {
   ways: layoutTypes.GearPlan['ways'];
   /** The plug in the router's jack (the room's own model), in the room: the scene adds it. Null: no router, and the lead waits by the shelf. */
   plug: Object3D | null;
+}
+
+/** A bay's half rack: its network lead goes down beside the west post into the raceway along the skirting, at this place across (mm) and this height. */
+const DOWN = { x: -270, lane: 446 } as const;
+
+/**
+ * The ways of a half rack at the foot of a wall's bay (docs/ROOM_PLACES.md), the same at every bay: the mains lead goes up beside its east post to the lower right
+ * socket of the plate over it (`HALF_OUTLET`), the network lead down into the raceway.
+ */
+export function bayWays(): layoutTypes.GearPlan['ways'] {
+  const { 2: socket } = pinwheel(),
+    wall = -RACK_SPOT.z0 / mm(1),
+    { x, y } = HALF_OUTLET,
+    z = wall + RACEWAY.d / 2 / mm(1);
+  return {
+    a: {
+      at: [x / mm(1) + socket.x, y / mm(1) + socket.y, wall + MAINS.d / mm(1)],
+      out: [0, 0, 1],
+      up: [-Math.sin(socket.roll), Math.cos(socket.roll), 0],
+    },
+    b: null,
+    data: {
+      at: [DOWN.x, RACEWAY.top / mm(1), z],
+      out: [0, 1, 0],
+      plugged: true,
+      via: [
+        [DOWN.x, DOWN.lane, z],
+        [DOWN.x, 120, z],
+      ],
+    },
+  };
 }
 
 /** `foot`: the middle of the rack's rear on the floor, in the room; the rack is not turned. `router`: the tier of the router (`routerTier`). `lane`: the height at which the lead leaves the rack (mm). */

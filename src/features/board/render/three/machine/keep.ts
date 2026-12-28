@@ -179,6 +179,11 @@ export const holeIn = (m: MachineParts, slot: RectLike): Object3D =>
     root: grommet(slot, m.grommets),
   })).root;
 
+/** The machine stands elsewhere: no cable is as it was. */
+export const forgetCables = (m: MachineParts): void => {
+  all.delete(m);
+};
+
 /** All the cables are about to be asked for again. */
 export function keepStart(m: MachineParts): void {
   const k = keptOf(m);

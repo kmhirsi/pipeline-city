@@ -48,7 +48,7 @@ let hands = new RackHands(),
 /** `sec` seconds go by with the game's word on the server; the rack rolls as the hands ask. */
 function run(sec: number, m: MachineSummary): void {
   for (let t = 0; t < sec; t += 0.05) {
-    hands.step(0.05, [{ id: 'half', rack, list, seen: true }], { machines: [m], roll });
+    hands.step(0.05, [{ kind: 'half', rack, list, seen: true, roll }], [m]);
     roll.u += Math.sign(roll.to - roll.u) * Math.min(0.1, Math.abs(roll.to - roll.u));
     hands.focus(server, null);
   }

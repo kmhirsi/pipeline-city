@@ -8,6 +8,7 @@ import { anchorsOf, ndc, screenBox } from './anchors';
 import { heldAt, lineUp } from './keyplace';
 import { idAt } from './pointer';
 import { bodyNamed, takesCord } from './serverdrag';
+import type { StillPc } from './pcs';
 import type { Scope } from './world';
 
 /** A drop near the USB port is a drop on it (a key is small and the port smaller). */
@@ -17,14 +18,17 @@ const near = (a: ReturnType<typeof screenBox> | undefined, cx: number, cy: numbe
   Math.hypot(cx - (a.x + a.w / 2), cy - (a.y + a.h / 2)) <= Math.max(36, Math.max(a.w, a.h) / 2 + 16);
 const onPort = (s: Scope, cx: number, cy: number): boolean => near(anchorsOf(s, 'usb')[0], cx, cy);
 
-/** The port of the PC that is not in focus, when the point is on it, and why it takes no key now. */
+/** The PC that is not in focus whose port the point is on. */
+const portAt = (s: Scope, cx: number, cy: number): StillPc | undefined =>
+  s.held.others.find(({ m }) => {
+    const port = findById(m.root, 'usb');
+    return port !== null && near(screenBox(s, new Box3().setFromObject(port)), cx, cy);
+  });
+
+/** That PC, and why it takes no key now. */
 function otherPort(s: Scope, cx: number, cy: number): ReturnType<DragEnv['otherPort']> {
-  const { other } = s.held,
-    port = other && findById(other.m.root, 'usb');
-  if (!port || !near(screenBox(s, new Box3().setFromObject(port)), cx, cy)) {
-    return null;
-  }
-  return { machine: other.id, why: other.s.plugged ? 'A key is already in its USB port' : null };
+  const pc = portAt(s, cx, cy);
+  return pc ? { machine: pc.id, why: pc.s.plugged ? 'A key is already in its USB port' : null } : null;
 }
 
 /** What the drag asks of the scene: what is under a point, whether the machine has it, its box on the screen, the port, and the key in the hand. */
@@ -58,18 +62,18 @@ function hold(s: Scope): DragEnv['keys'] {
         const at = ndc(s, { clientX: cx, clientY: cy });
         moveKey(
           room,
-          lined ? lineUp(s, otherPort(s, cx, cy) !== null) : heldAt(s, at, { from, desk: room.heap.top }),
+          lined ? lineUp(s, portAt(s, cx, cy)?.m.spot.at) : heldAt(s, at, { from, desk: room.heap.top }),
           lined,
         );
       }
     },
     letGo: (plugs) => {
-      const { room, other } = s.held;
+      const { room, others } = s.held;
       if (room) {
         letGoKey(room, plugs);
       }
-      if (other) {
-        other.stale = true; // (the key may have gone into its port)
+      for (const pc of others) {
+        pc.stale = true; // (the key may have gone into its port)
       }
     },
   };
