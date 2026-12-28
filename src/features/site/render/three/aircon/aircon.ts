@@ -37,12 +37,12 @@ const WORDS = 420;
 const mix = ([a, b]: readonly [number, number], k: number): number => a + (b - a) * k;
 const toward = (a: number, to: number, by: number): number => a + Math.sign(to - a) * Math.min(Math.abs(to - a), by);
 
-/** What a frame of the picture is seen with. `H`: the view's height (px); `overlay`: the airflow overlay is on; `full`: the full rack stands. */
+/** What a frame of the picture is seen with. `H`: the view's height (px); `overlay`: the airflow overlay is on; `rackX`: the middle of the full rack that takes its cold air, null: none. */
 export interface View {
   cam: threeTypes.PerspectiveCamera;
   H: number;
   overlay: boolean;
-  full: boolean;
+  rackX: number | null;
 }
 
 export class Aircon {
@@ -139,7 +139,7 @@ export class Aircon {
     }
   }
 
-  see({ cam, H, overlay, full }: View): void {
+  see({ cam, H, overlay, rackX }: View): void {
     const { state: s, round: cycle, dt } = this,
       [from, to] = overlay ? GOES.overlay : GOES.near;
     this.dt = 0;
@@ -152,7 +152,7 @@ export class Aircon {
     if (this.loop.mesh.visible) {
       this.loop.frame(cam, H, { cycle, lo: s.roomC, hi: HOT_C, flow: s.load > 0 ? 0.35 + 0.65 * s.load : 0, dt });
     }
-    this.streams.see(cam, H, full);
+    this.streams.see(cam, H, rackX);
   }
 
   dispose(): void {

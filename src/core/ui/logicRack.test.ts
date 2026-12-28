@@ -24,6 +24,11 @@ test('names a rack with its free units, and each device by what it does', () => 
   expect(describeRack('rack.half.u9', SITE, [])?.title).toBe('Patch panel');
 });
 
+test('names the later racks by their number', () => {
+  const racks = SITE.racks.map((r) => ({ ...r, id: 'rack3' as const }));
+  expect(describeRack('rack.rack3', { ...SITE, racks }, [])?.title).toBe('3rd rack');
+});
+
 test('says what a click does on a server: go to it, or open the one in view', () => {
   const m = machineAccount({ id: 7, kind: 'server' });
   const site = {

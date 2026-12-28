@@ -83,11 +83,12 @@ One camera model on every stage: the game's board (`board3d.ts`), Build my PC (`
 
 ## The racks
 
-`world/rackview.ts` has the views, `world/rackids.ts` the ids: `rack` (the full rack, else the half one), `rack.half`, `rack.full`, and `rack.<rack>.u<unit>` for a device by its lowest unit.
+`world/rackview.ts` has the views, `world/rackids.ts` the ids: `rack` (the first full rack, else the first rack), `rack.<rack>` by the game's id (`rack.half`, `rack.full`, `rack.rack3`), and `rack.<rack>.u<unit>` for a device by its lowest unit.
 
-- **K** goes from stop to stop: the full rack's front, its rear, the half rack's front, its rear. The stops of a rack that does not stand are not there.
-- The half rack's rear stop rolls it out from under the desk; its front stop rolls it back. It stays out if the player leaves another way.
-- **The full rack's rear** is seen through the back wall. While the eye is there, what hangs on that wall goes, and a dark mount stands round the room's cut edge (`backwall.ts`, `cut`). The hand may walk the eye there too, in a turn that holds the rack (`handRoom`).
+- **K** goes from stop to stop: the front and the rear of each full rack, then of each half rack. The stops of a rack that does not stand are not there.
+- A half rack's rear stop rolls it out from its place; its front stop rolls it back. It stays out if the player leaves another way, until the view goes to another rack.
+- The looks (`LOOKS`) are angles from where the rack's front looks, so they hold at every wall.
+- **A full rack's rear** is seen through the back wall. While the eye is there, what hangs on that wall goes, and a dark mount stands round the room's cut edge (`backwall.ts`, `cut`). The hand may walk the eye there too, in a turn that holds the rack (`handRoom`).
 - The PC's open door stays shut while a view faces the rack (`facesRack`), or it would stand in the picture.
 - **The air conditioner** (`aircon`): a click flies to it (`flyToAir`), the next one opens the Room power window.
 - A server in view: F, G, B and O go to its front. `world/serverflight.ts` flies there when `machinesView.inView` becomes a server.

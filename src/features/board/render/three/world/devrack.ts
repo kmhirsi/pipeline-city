@@ -5,6 +5,8 @@ import { Box3, Vector3 } from 'three';
 import type * as threeTypes from 'three';
 import { POWER_VEIL } from '@/core/render/three/powerscale';
 import type { SnapClimate } from '@/features/site/sim/snapTypes';
+import type { PlaceId } from '@/worker/game/site/places';
+import { RACK_HOME } from '@/worker/game/site/racks';
 import type { Snapshot } from '@/worker/protocol';
 import { makeVeil } from '../air/ribbons';
 import { FULL_GEAR, HALF_GEAR } from '../rack/gearlist';
@@ -14,27 +16,28 @@ import { Player, isPlaying } from '../rack/player';
 import { CARDS } from '../rack/plays';
 import { shutPose } from '../rack/poses';
 import type * as posesTypes from '../rack/poses';
-import type { Rack } from '../rack/rack';
 import { runningState } from '../rack/state';
 import type * as stateTypes from '../rack/state';
 import { askRacks } from './racks';
 import type * as racksTypes from './racks';
+import type * as rackstandTypes from './rackstand';
 import type { World } from './world';
 
 export { sheet } from '../rack/sheet';
 
+type Kind = rackstandTypes.RackRow['kind'];
 /** Which racks stand (`stand`), and on one of them (`rack`) which server is out (from the foot up), how far (0 to 1), its lid off. */
 export interface RackPose {
-  /** `game`: the racks of the game that runs stay, one of their servers is posed. */
-  stand?: racksTypes.RackId | 'both' | 'game';
+  /** `game`: the racks of the game that runs stay, one of their servers is posed. A list: a rack at each of these places (`worker/game/site/places.ts`). */
+  stand?: Kind | 'both' | 'game' | readonly (readonly [place: PlaceId, kind: Kind])[];
   cooler?: boolean;
   half?: readonly gearTypes.Gear[];
   full?: readonly gearTypes.Gear[];
-  rack?: racksTypes.RackId;
+  rack?: rackstandTypes.RackId;
   server?: number;
   out?: number;
   lid?: boolean;
-  /** The half rack rolls out from under the desk (1), or back in (0). */
+  /** That half rack rolls out from its place (1), or back in (0). */
   roll?: number;
   /** The parts of that server (`rack/poses.ts`), over `out` and `lid`. */
   pose?: Partial<posesTypes.ServerPose>;
@@ -92,14 +95,14 @@ function tick(w: World): void {
 }
 
 /** That server's pose, its movement, its state and its overlay (the veil is the view's, not the rack's). */
-function setServer(w: World, { posed, which }: { posed: Rack; which: racksTypes.RackId }, pose: RackPose): void {
+function setServer(w: World, { id, kind, rack }: rackstandTypes.Standing, pose: RackPose): void {
   const { server = 1, out = 0, lid = false, play = '', overlay = 'none', work } = pose;
-  posed.pose(server, { ...shutPose(), slide: out, lid: Number(lid), ...pose.pose });
-  player = isPlaying(play) ? new Player(posed, { name: play, k: server, chassis: RACKS[which].chassis }) : null;
+  rack.pose(server, { ...shutPose(), slide: out, lid: Number(lid), ...pose.pose });
+  player = isPlaying(play) ? new Player(rack, { name: play, k: server, chassis: RACKS[kind].chassis }) : null;
   if (work !== undefined || overlay !== 'none' || veil) {
-    posed.show(server, { ...runningState(work), overlay });
+    rack.show(server, { ...runningState(work), overlay });
     // (the game's beat leaves it so, `showWork`)
-    w.held.racks.nowKeys.set(`${which} ${server}`, 'dev');
+    w.held.racks.nowKeys.set(`${id} ${server}`, 'dev');
   }
   veil?.removeFromParent();
   veil = overlay === 'none' ? null : makeVeil(overlay === 'power' ? POWER_VEIL : undefined);
@@ -108,17 +111,29 @@ function setServer(w: World, { posed, which }: { posed: Rack; which: racksTypes.
   }
 }
 
-/** The lists of the racks that stand, and the server at work. */
-function listsOf(w: World, pose: RackPose, rack: racksTypes.RackId): racksTypes.RackLists {
+/** A rack of each kind that is asked for, at the place of the first of its kind, or those of the list; the ids are as the game gives them. */
+function rowsOf({ stand = 'half', half = HALF_GEAR, full = FULL_GEAR }: RackPose): rackstandTypes.RackRow[] {
+  const kinds: readonly Kind[] = stand === 'both' ? ['half', 'full'] : [stand === 'full' ? 'full' : 'half'],
+    at = typeof stand === 'string' ? kinds.map((kind) => [RACK_HOME[kind], kind] as const) : stand,
+    first = (kind: Kind): number => at.findIndex(([, k]) => k === kind);
+  let next = 3;
+  return at.map(([place, kind], i) => {
+    const id: rackstandTypes.RackId = first(kind) === i ? kind : `rack${next}`;
+    next += Number(id !== kind);
+    return { id, kind, place, gear: kind === 'half' ? half : full };
+  });
+}
+
+/** The racks that stand, and the server at work. */
+function listsOf(w: World, pose: RackPose, rack: rackstandTypes.RackId): racksTypes.RackLists {
   const { stand = 'half', feed, server: k = 1 } = pose;
   return {
-    half: stand === 'full' ? null : (pose.half ?? HALF_GEAR),
-    full: stand === 'half' ? null : (pose.full ?? FULL_GEAR),
+    racks: rowsOf(pose),
     cooler: pose.cooler ?? stand !== 'half',
-    cards: (id) => CARDS[id],
+    cards: (kind) => CARDS[kind],
     ...(feed && {
       live: () => {
-        const server = w.held.racks[rack]?.servers[k];
+        const server = w.held.racks.stands.get(rack)?.rack.servers[k];
         return server ? { server, s: feed() } : null;
       },
     }),
@@ -133,7 +148,7 @@ export async function standRack(
   if (pose === null) {
     player = null;
     w.held.aircon.dev = null;
-    await askRacks(w, { half: null, full: null });
+    await askRacks(w, { racks: [] });
     return null;
   }
   const { stand = 'half', rack = stand === 'half' ? 'half' : 'full' } = pose;
@@ -146,15 +161,15 @@ export async function standRack(
     w.held.aircon.dev = lists.cooler === true ? COOLED : null;
     await askRacks(w, lists);
   }
-  const posed = w.held.racks[rack];
+  const posed = w.held.racks.stands.get(rack);
   if (!posed) {
     return null;
   }
-  setServer(w, { posed, which: rack }, pose);
-  Object.assign(w.held.racks.roll, { to: pose.roll ?? 0, rear: pose.roll === 1 });
+  setServer(w, posed, pose);
+  Object.assign(posed.roll, { to: pose.roll ?? 0, rear: pose.roll === 1 });
   w.stage.shadows.reset();
   w.stage.demand.ask();
-  const size = new Box3().setFromObject(posed.root).getSize(new Vector3());
+  const size = new Box3().setFromObject(posed.rack.root).getSize(new Vector3());
   return { w: size.x, h: size.y, d: size.z };
 }
 

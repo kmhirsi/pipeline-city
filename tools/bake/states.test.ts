@@ -27,7 +27,12 @@ test('gives each thing of the decor its pass, whichever shows now, the rest of t
   const was = states();
   // (the room's own box, the drawers, the legs, the cabinet, the back wall's set)
   expect(was).toStrictEqual([undefined, 'decor', 'legs', 'decor', undefined]);
-  showRacks(sets, { half: true, full: true });
+  showRacks(sets, {
+    racks: [
+      { place: 'under', kind: 'half' },
+      { place: 'c', kind: 'full' },
+    ],
+  });
   expect(states()).toStrictEqual(was);
 });
 

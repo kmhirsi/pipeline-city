@@ -1746,3 +1746,5 @@ menustills
 menuview
 roomshade
 airclick
+rackstand
+siteracks

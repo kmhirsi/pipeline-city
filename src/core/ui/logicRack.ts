@@ -1,6 +1,7 @@
 // The server racks and what stands in them, in plain words: their tooltips in the room (`rack.half`, `rack.full.u12`: docs/render/interact.md "The racks").
 import type { MachineSummary } from '../../worker/game/typesFleet';
 import type { SnapSite } from '../../worker/game/typesSite';
+import { rackName } from '../../worker/game/site/racks';
 import { inView } from '../../app/machinesView';
 import { machineWord } from './logicMachine';
 
@@ -28,9 +29,13 @@ const OPENS: Readonly<Partial<Record<string, { title: string; plain: string }>>>
   riser: { title: 'Riser', plain: 'Click to lift it up with its cards, or to put it back' },
   arm: { title: 'Cable arm', plain: 'Click to swing it aside: the supplies come out past it' },
 };
-const NAMES: Readonly<Record<SnapRack['id'], string>> = { half: 'Half rack', full: 'Full rack' };
+/** The name of a rack as a title: "Half rack", "3rd rack". */
+export function rackTitle(id: SnapRack['id']): string {
+  const name = rackName(id);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 
-const ID = /^rack\.(?<rack>half|full)(?:\.u(?<unit>\d+))?$/u;
+const ID = /^rack\.(?<rack>half|full|rack\d+)(?:\.u(?<unit>\d+))?$/u;
 
 /** The tooltip of a rack or of a device in it; null: no such thing in the game. */
 export function describeRack(
@@ -49,7 +54,7 @@ export function describeRack(
   }
   if (unit === undefined) {
     const free = rack.units - rack.gear.reduce((n, g) => n + g.units, 0);
-    return { title: NAMES[rack.id] ?? 'Rack', plain: `${free} of its ${rack.units} units are free` };
+    return { title: rackTitle(rack.id), plain: `${free} of its ${rack.units} units are free` };
   }
   const gear = rack.gear.find((g) => g.unit === Number(unit)),
     m = machines.find((x) => x.id === gear?.machine);

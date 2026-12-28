@@ -1,5 +1,5 @@
-// The cable ladder under the ceiling: two rails with rungs between them on threaded rods, from the building's column to the back wall and along it to the
-// rack; the network cables lie on it, from the router up the column to the rack's head.
+// The cable ladder under the ceiling: two rails with rungs between them on threaded rods, from the building's column to the back wall and along it to each full
+// rack; the network cables lie on it, from the router up the column to the racks' heads.
 import { Group } from 'three';
 import type * as threeTypes from 'three';
 import { SEG, post, rectBox, tube } from '@/core/render/three/geometry';
@@ -7,10 +7,26 @@ import { TOUCH, mat } from '@/core/render/three/materials';
 import { pvcMat } from '@/core/render/three/cordmats';
 import type { V3 } from '@/core/render/three/rope';
 import { CEIL_Y, FLOOR_Y } from '../roomplan';
-import { LADDER, RACK_SIDES } from './plan';
+import { BAYS } from '../spots';
+import { LADDER, RACK_PLACE, RACK_SIDES } from './plan';
 
-/** The cables on it: their tones (the network's cyan patch cables and a dark one), and a cable's radius. */
-const CABLES = [TOUCH, TOUCH, 0x2a_2d_32, TOUCH],
+/** The bays that take a full rack. */
+export type FullBay = 'a' | 'b' | 'c';
+
+/** The cables of each rack on it: the tone of each (the network's cyan patch cables and dark ones), and its lane from the ladder's middle, so no two bays' cables cross. */
+const DARK = 0x2a_2d_32,
+  LANES: Readonly<Record<FullBay, readonly { lane: number; tone: number }[]>> = {
+    a: [
+      { lane: -4.4, tone: DARK },
+      { lane: -3.7, tone: TOUCH },
+    ],
+    b: [
+      { lane: -3, tone: DARK },
+      { lane: -2.3, tone: TOUCH },
+    ],
+    c: [TOUCH, TOUCH, DARK, TOUCH].map((tone, k) => ({ lane: k - 1.5, tone })),
+  },
+  /** A cable's radius. */
   R = 95;
 
 /** A rung's or a rod's place along a run from `a` to `b`, no two more than `step` apart. */
@@ -44,43 +60,65 @@ function run(
   }
 }
 
-/** The cables: up the column from the router (`from`: its shelf's end), along the ladder, down into the duct beside the rack. */
-function cables(g: Group, from: V3): void {
-  const lie = -LADDER.y + 200,
+/** The middle of the duct beside the full rack of a bay (world x). */
+const ductAt = (bay: FullBay): number => BAYS[bay].at.x + RACK_SIDES.duct.x - RACK_PLACE.x;
+
+/** The cables of a bay's full rack: up the column from the router (`from`: its shelf's end), along the ladder, down into the duct beside the rack. */
+export function ladderCables(bay: FullBay, from: V3): Group {
+  const g = new Group(),
+    lie = -LADDER.y + 200,
     back = LADDER.z1,
     { duct } = RACK_SIDES,
-    head = duct.top - FLOOR_Y;
-  for (const [k, tone] of CABLES.entries()) {
-    const off = (k - 1.5) * 330,
+    head = duct.top - FLOOR_Y,
+    to = ductAt(bay),
+    // (to the east or to the west along the wall)
+    s = Math.sign(to - LADDER.x),
+    lanes = LANES[bay],
+    mid = (lanes.length - 1) / 2;
+  g.name = `ladder cables ${bay}`;
+  for (const [k, { lane, tone }] of lanes.entries()) {
+    const off = lane * 330,
       x = LADDER.x + off,
-      x1 = duct.x + off * 0.8;
+      own = (k - mid) * 330,
+      x1 = to + own * 0.8;
     const pts: V3[] = [
       [from[0] + off * 0.7, from[1], from[2]],
       [from[0] + off * 0.7, from[1] + 3000, from[2]],
       [x, lie - 2600, from[2] + 40],
       [x, lie, from[2] + 2400],
       [x, lie, 20_000],
-      [x + off * 0.3, lie, 41_000],
+      [x + own * 0.3, lie, 41_000],
       [x, lie, back - 3000],
-      [x + 1500, lie, back + off * 0.8],
+      [x + s * 1500, lie, back + off * 0.8],
       [(x + x1) / 2, lie, back + off * 0.8],
-      [x1 - 2200, lie, back + off * 0.7],
-      [x1 - 200, lie - 500, back + off * 0.3],
+      [x1 - s * 2200, lie, back + off * 0.7],
+      [x1 - s * 200, lie - 500, back + off * 0.3],
       [x1, head + 900, duct.z + 700],
       [x1, head - 900, duct.z],
       [x1, head - 2600, duct.z],
     ];
     g.add(tube(pts, { r: R, sides: SEG.cord, segs: 90 }, pvcMat(tone)));
   }
+  return g;
 }
 
-/** The ladder and its cables, in the world. `from`: where the cables leave the router's shelf. */
-export function cableLadder(from: V3): Group {
-  const g = new Group(),
-    steel = mat(0x4e_53_60, { metalness: 0.6, roughness: 0.42 });
+const steel = (): threeTypes.Material => mat(0x4e_53_60, { metalness: 0.6, roughness: 0.42 });
+
+/** The ladder from the building's column along the ceiling to the back wall, in the world. */
+export function ladderTrunk(): Group {
+  const g = new Group();
   g.name = 'cable ladder';
-  run(g, { a: LADDER.z0, b: LADDER.z1 + LADDER.w / 2, at: LADDER.x, turned: false }, steel);
-  run(g, { a: LADDER.x + LADDER.w / 2, b: LADDER.x1, at: LADDER.z1, turned: true }, steel);
-  cables(g, from);
+  run(g, { a: LADDER.z0, b: LADDER.z1 + LADDER.w / 2, at: LADDER.x, turned: false }, steel());
+  return g;
+}
+
+/** The ladder along the back wall from there to the duct of this bay. */
+export function ladderAlong(bay: FullBay): Group {
+  const g = new Group(),
+    to = ductAt(bay),
+    s = Math.sign(to - LADDER.x),
+    ends = [LADDER.x + (s * LADDER.w) / 2, to + s * LADDER.past] as const;
+  g.name = `cable ladder ${bay}`;
+  run(g, { a: Math.min(...ends), b: Math.max(...ends), at: LADDER.z1, turned: true }, steel());
   return g;
 }
