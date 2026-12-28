@@ -282,3 +282,41 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* No text of the shop and of Parts is under 12 px on the smallest window (1 rem is 15 px there), and each press is 26 px high at the least. */
+.shop :is(.rtier, .rname, .ch-tags b, .ch-no, .ch-cmp, .ch-more, .sc-vs, .showcase-hint, .sc-3d),
+.shop .shop-sec h3,
+.inv .tile .tmeta,
+.inv .inv-gname,
+.inv .tile .tcount,
+.inv .tile .tgrab,
+.inv .tile .tqueue,
+.statcard :is(.sc-title, .ctop, .delta, .pline) {
+  font-size: 0.8rem;
+}
+
+.shop .shop-rail button em {
+  font-size: 0.8rem;
+}
+
+.shop :is(.rtier, .shop-sec h3),
+.inv :is(.inv-gname, .tmeta, .tgrab) {
+  letter-spacing: 0.04em;
+}
+
+.shop .rname {
+  font-size: 0.86rem;
+}
+
+.shop :is(.ch-cmp, .ch-more, .sc-3d) {
+  min-height: 1.75rem;
+}
+
+/* A part of Parts is taken by the hand; one that fits nowhere can still be pressed. */
+.inv .tile:not(.still) {
+  cursor: grab;
+}
+
+.inv .tile.dim:not(.still) {
+  cursor: pointer;
+}

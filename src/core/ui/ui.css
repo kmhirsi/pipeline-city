@@ -7629,7 +7629,7 @@ button.buy {
 }
 
 .bld-door em {
-  font: normal var(--m-xs) var(--mono);
+  font: normal 0.8rem var(--mono);
   padding: 0.05rem 0.45rem;
   border-radius: var(--m-r-pill);
   background: rgb(255 255 255 / 8%);
@@ -7664,7 +7664,7 @@ button.buy {
 }
 
 .bld-os em {
-  font: normal var(--m-xs) var(--mono);
+  font: normal 0.8rem var(--mono);
   padding: 0.05rem 0.45rem;
   border-radius: var(--m-r-pill);
   background: rgb(255 255 255 / 8%);
