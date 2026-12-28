@@ -145,9 +145,20 @@ describe('the small switch in the shop', () => {
     expect(sells(g)).toBe(true);
     const { money } = g;
     expect(g.purchase('switch8').ok).toBe(true);
-    expect(money - g.money).toBe(900);
+    expect(money - g.money).toBe(6000);
     expect([...g.biz.site.small.at]).toStrictEqual(['w']);
     expect(sells(g)).toBe(false);
+  });
+
+  it('opens at a level, and the PC with no jack says which one', () => {
+    const last = must(room(WEST).biz.machines[4], 'PC 5');
+    fitOut(last);
+    last.advanceBaseTick();
+    const now = last.snapshot(),
+      purchases = now.purchases.map((offer) => ({ ...offer, locked: { level: 13, name: 'Data District' } }));
+    expect(machineAlerts({ ...now, purchases })).toContainEqual(
+      expect.objectContaining({ id: 'no-jack', fix: 'The shop has a small switch for a shelf from level 13.' }),
+    );
   });
 
   it('goes to the shelf with the most PCs', () => {

@@ -19,11 +19,11 @@ const WALL_CIRCUIT: SiteOffer = {
     'An electrician puts an outlet on the back wall, with a 10 A breaker of its own: 1,840 W all day. It does not reach the desk. The main fuse of the flat has nothing left for a third one.',
 };
 
-/** For sale only while it is of use: `features/economy/sim/roomOffers.ts`. PLACEHOLDER PRICE. */
+/** For sale only while it is of use: `features/economy/sim/roomOffers.ts`. Its price and its level: PROGRESSION.md "The small switch". */
 export const SMALL_SWITCH_OFFER: SiteOffer = {
   id: 'switch8',
   name: 'Small switch',
-  price: 900,
+  price: 6000,
   description:
     'Eight network ports on the post of a shelf. One cable goes to the router or to the next switch, and the PCs that found no free jack go in the others.',
 };

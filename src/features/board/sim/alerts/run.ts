@@ -1,5 +1,6 @@
 // What a machine that runs has to say: its supply, its drives, its OS and its link. The hints' toasts (`core/ui/logicHints.ts`) read the same tests. Pure.
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
+import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { fansOut } from './setup';
 import { atServer, boardOf, cablesNow, ONE_DRIVE_OS } from './facts';
 import { jackAlerts } from './jack';
@@ -28,6 +29,12 @@ export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
   /** Its cable is out of the machine, and no jack of the router or of a switch is free for the other end. */
   noJack: (s) => s.net.state === 'no-cable' && cablesNow(s)['lan'] === true,
 };
+
+/** How a PC with no jack gets one: the shop has the small switch from a level on. */
+function smallSwitch({ purchases }: Snapshot): string {
+  const lock = purchases.find((p) => p.id === SMALL_SWITCH_OFFER.id)?.locked;
+  return lock ? `The shop has a small switch for a shelf from level ${lock.level}.` : 'Buy a small switch for a shelf.';
+}
 
 type Words = Pick<Alert, 'id' | 'level' | 'title' | 'text' | 'fix'>;
 
@@ -84,7 +91,7 @@ const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
     level: 'warn',
     title: 'No free jack for the network cable',
     text: `${sentence(s.net.reason ?? '')}.`,
-    fix: atServer(s) ? 'Put a switch in the rack.' : 'Buy a small switch for a shelf.',
+    fix: atServer(s) ? 'Put a switch in the rack.' : smallSwitch(s),
   }),
 };
 
