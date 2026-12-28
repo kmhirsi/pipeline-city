@@ -1,0 +1,3684 @@
+{
+  "version": 7,
+  "seed": 4,
+  "prngState": 3276014901,
+  "money": 1008.14,
+  "baseTick": 14740,
+  "nextKeyId": 526,
+  "completed": 497,
+  "errors": 0,
+  "dropped": 67,
+  "avgTurnaround": 52.570996572854895,
+  "lastCompleted": {
+    "id": 523,
+    "template": "cli.fib",
+    "payout": 9.75,
+    "turnaround": 48,
+    "execTicks": 5,
+    "late": false,
+    "attempts": 1,
+    "completedAt": 14737
+  },
+  "board": {
+    "tier": 3,
+    "caseTier": 3,
+    "nextId": 54,
+    "devices": [
+      {
+        "id": "monitor",
+        "spec": "display1",
+        "slot": "display0",
+        "clock": 1
+      },
+      {
+        "id": "dev22",
+        "spec": "vsink1",
+        "slot": "vrm-sink0"
+      },
+      {
+        "id": "dev25",
+        "spec": "nvme2",
+        "slot": "m20",
+        "clock": 4
+      },
+      {
+        "id": "dev37",
+        "spec": "fan140x",
+        "slot": "front0"
+      },
+      {
+        "id": "dev38",
+        "spec": "fan140x",
+        "slot": "front1"
+      },
+      {
+        "id": "dev39",
+        "spec": "fan140x",
+        "slot": "front2"
+      },
+      {
+        "id": "dev42",
+        "spec": "fan140x",
+        "slot": "rear"
+      },
+      {
+        "id": "dev43",
+        "spec": "cpu2d",
+        "slot": "cpu0",
+        "clock": 3
+      },
+      {
+        "id": "dev44",
+        "spec": "cooler2",
+        "slot": "cooler0"
+      },
+      {
+        "id": "dev45",
+        "spec": "tpm1",
+        "slot": "tpm0"
+      },
+      {
+        "id": "dev46",
+        "spec": "ram3",
+        "slot": "dimm0",
+        "clock": 3
+      },
+      {
+        "id": "dev47",
+        "spec": "ram3",
+        "slot": "dimm1",
+        "clock": 3
+      },
+      {
+        "id": "dev48",
+        "spec": "psu3",
+        "slot": "atx-plus0"
+      },
+      {
+        "id": "dev49",
+        "spec": "gpu1",
+        "slot": "pcie1",
+        "clock": 2
+      },
+      {
+        "id": "dev50",
+        "spec": "nic2",
+        "slot": "pcie3"
+      },
+      {
+        "id": "dev51",
+        "spec": "rad3",
+        "slot": "rad-top"
+      },
+      {
+        "id": "dev52",
+        "spec": "fan140x",
+        "slot": "top0"
+      },
+      {
+        "id": "dev53",
+        "spec": "fan140x",
+        "slot": "top1"
+      }
+    ]
+  },
+  "inventory": [],
+  "nextInvId": 116,
+  "cables": {
+    "atx": true,
+    "cpu": true,
+    "video": true,
+    "lan": true,
+    "pcmains": true,
+    "pcie": false,
+    "pcie2": false,
+    "pcie3": false,
+    "pcie4": false,
+    "cpufan": true,
+    "vrmfan": false,
+    "ramfan": false,
+    "sysfan": true,
+    "fan:front0": true,
+    "fan:front1": true,
+    "fan:front2": true,
+    "fan:top0": true,
+    "fan:rear": true,
+    "fan:top1": true
+  },
+  "tray": [],
+  "plugged": null,
+  "tripped": false,
+  "progress": {
+    "cpuInstalled": true,
+    "psuInstalled": true,
+    "ramInstalled": true,
+    "atxConnected": true,
+    "cpuPowerConnected": true,
+    "videoConnected": true,
+    "mainsConnected": true,
+    "poweredOn": true,
+    "firstKeyPlugged": true,
+    "firstJobDone": true,
+    "firstKeyEjected": true,
+    "firstPurchase": true,
+    "storageInstalled": true,
+    "osInstalled": true,
+    "firstOsJob": true,
+    "coolerInstalled": true,
+    "firstManualCycle": true,
+    "ispBought": true,
+    "routerInstalled": true,
+    "lanConnected": true,
+    "linkUp": true,
+    "firstNetJob": true
+  },
+  "os": {
+    "spec": "os2",
+    "deviceId": "dev25"
+  },
+  "firstBootTick": 459,
+  "clientBase": 485.8695683096513,
+  "level": 11,
+  "levelTicks": {
+    "1": 0,
+    "2": 878,
+    "3": 918,
+    "4": 1500,
+    "5": 3520,
+    "6": 5576,
+    "7": 6571,
+    "8": 8597,
+    "9": 10562,
+    "10": 11561,
+    "11": 13012
+  },
+  "declined": 11,
+  "expired": 2,
+  "repParts": {
+    "slow": {
+      "share": 0.9999999999999996,
+      "ticks": 52.57099657285488
+    }
+  },
+  "jobDex": {
+    "log": {
+      "seen": 0,
+      "runs": 16,
+      "best": 5
+    },
+    "checksum": {
+      "seen": 467,
+      "runs": 24,
+      "best": 5
+    },
+    "calc": {
+      "seen": 474,
+      "runs": 17,
+      "best": 5
+    },
+    "fib": {
+      "seen": 1541,
+      "runs": 26,
+      "best": 5
+    },
+    "reverse": {
+      "seen": 2204,
+      "runs": 21,
+      "best": 6
+    },
+    "api": {
+      "seen": 2341,
+      "runs": 10,
+      "best": 6
+    },
+    "page": {
+      "seen": 2474,
+      "runs": 48,
+      "best": 6
+    },
+    "gcd": {
+      "seen": 3531,
+      "runs": 11,
+      "best": 6
+    },
+    "dns": {
+      "seen": 3619,
+      "runs": 9,
+      "best": 12
+    },
+    "popcount": {
+      "seen": 3698,
+      "runs": 19,
+      "best": 5
+    },
+    "db": {
+      "seen": 3860,
+      "runs": 26,
+      "best": 26
+    },
+    "wave": {
+      "seen": 3931,
+      "runs": 6,
+      "best": 16
+    },
+    "scan": {
+      "seen": 3955,
+      "runs": 30,
+      "best": 7
+    },
+    "form": {
+      "seen": 4334,
+      "runs": 6,
+      "best": 14
+    },
+    "loan": {
+      "seen": 5293,
+      "runs": 8,
+      "best": 15
+    },
+    "orbit": {
+      "seen": 5681,
+      "runs": 17,
+      "best": 10
+    },
+    "chase": {
+      "seen": 5714,
+      "runs": 40,
+      "best": 45
+    },
+    "stream": {
+      "seen": 5756,
+      "runs": 7,
+      "best": 36
+    },
+    "search": {
+      "seen": 5787,
+      "runs": 47,
+      "best": 6
+    },
+    "sort": {
+      "seen": 6315,
+      "runs": 8,
+      "best": 7
+    },
+    "matmul": {
+      "seen": 6728,
+      "runs": 6,
+      "best": 8
+    },
+    "stencil": {
+      "seen": 7034,
+      "runs": 7,
+      "best": 31
+    },
+    "transpose": {
+      "seen": 7084,
+      "runs": 8,
+      "best": 14
+    },
+    "upload": {
+      "seen": 7721,
+      "runs": 19,
+      "best": 17
+    },
+    "crc": {
+      "seen": 8846,
+      "runs": 5,
+      "best": 10
+    },
+    "cloud.hot": {
+      "seen": 8880,
+      "runs": 7,
+      "best": 1313
+    },
+    "sieve": {
+      "seen": 8884,
+      "runs": 10,
+      "best": 31
+    },
+    "cloud.archive": {
+      "seen": 8920,
+      "runs": 7,
+      "best": 1814
+    },
+    "image": {
+      "seen": 9121,
+      "runs": 29,
+      "best": 14
+    },
+    "hashtab": {
+      "seen": 9276,
+      "runs": 5,
+      "best": 22
+    },
+    "video": {
+      "seen": 10720,
+      "runs": 0,
+      "best": 0
+    },
+    "secure": {
+      "seen": 11282,
+      "runs": 9,
+      "best": 7
+    },
+    "verify": {
+      "seen": 11308,
+      "runs": 2,
+      "best": 11
+    },
+    "vadd": {
+      "seen": 12031,
+      "runs": 1,
+      "best": 89
+    }
+  },
+  "jobLog": [
+    {
+      "id": 468,
+      "type": "stencil",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13392,
+      "start": 13392,
+      "ran": 13462,
+      "finish": 13502,
+      "end": 13502,
+      "deadline": 13562,
+      "payout": 7.9,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 4927,
+        "retired": 3349,
+        "stallLoad": 170,
+        "stallData": 0,
+        "stallFlush": 170,
+        "stallStruct": 0,
+        "stallCache": 375,
+        "cacheHits": 437,
+        "cacheMisses": 116,
+        "tlbMisses": 14,
+        "pageFaults": 3
+      }
+    },
+    {
+      "id": 469,
+      "type": "popcount",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13419,
+      "start": 13419,
+      "ran": 13502,
+      "finish": 13510,
+      "end": 13510,
+      "deadline": 13581,
+      "payout": 4.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1759,
+        "retired": 953,
+        "stallLoad": 149,
+        "stallData": 0,
+        "stallFlush": 142,
+        "stallStruct": 0,
+        "stallCache": 229,
+        "cacheHits": 82,
+        "cacheMisses": 70,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 470,
+      "type": "orbit",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13451,
+      "start": 13451,
+      "ran": 13510,
+      "finish": 13586,
+      "end": 13586,
+      "deadline": 13708,
+      "payout": 40.63,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8592,
+        "retired": 5096,
+        "stallLoad": 297,
+        "stallData": 0,
+        "stallFlush": 294,
+        "stallStruct": 0,
+        "stallCache": 1419,
+        "cacheHits": 159,
+        "cacheMisses": 412,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 471,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13467,
+      "start": 13467,
+      "ran": 13517,
+      "finish": 13586,
+      "end": 13586,
+      "deadline": 13706,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 7939,
+        "retired": 4777,
+        "stallLoad": 266,
+        "stallData": 0,
+        "stallFlush": 226,
+        "stallStruct": 0,
+        "stallCache": 1331,
+        "cacheHits": 161,
+        "cacheMisses": 388,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 473,
+      "type": "page",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 13530,
+      "start": 13530,
+      "ran": 13596,
+      "finish": 13614,
+      "end": 13614,
+      "deadline": 13710,
+      "payout": 12.48,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 2298,
+        "retired": 1310,
+        "stallLoad": 159,
+        "stallData": 0,
+        "stallFlush": 142,
+        "stallStruct": 0,
+        "stallCache": 291,
+        "cacheHits": 102,
+        "cacheMisses": 80,
+        "tlbMisses": 9,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 472,
+      "type": "orbit",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13503,
+      "start": 13503,
+      "ran": 13587,
+      "finish": 13620,
+      "end": 13620,
+      "deadline": 13760,
+      "payout": 40.63,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 5445,
+        "retired": 3001,
+        "stallLoad": 378,
+        "stallData": 0,
+        "stallFlush": 404,
+        "stallStruct": 0,
+        "stallCache": 714,
+        "cacheHits": 207,
+        "cacheMisses": 201,
+        "tlbMisses": 15,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 474,
+      "type": "fib",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13557,
+      "start": 13557,
+      "ran": 13614,
+      "finish": 13621,
+      "end": 13621,
+      "deadline": 13719,
+      "payout": 7.31,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 698,
+        "retired": 417,
+        "stallLoad": 50,
+        "stallData": 0,
+        "stallFlush": 48,
+        "stallStruct": 0,
+        "stallCache": 84,
+        "cacheHits": 23,
+        "cacheMisses": 23,
+        "tlbMisses": 6,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 475,
+      "type": "orbit",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13587,
+      "start": 13587,
+      "ran": 13623,
+      "finish": 13676,
+      "end": 13676,
+      "deadline": 13844,
+      "payout": 40.63,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 6737,
+        "retired": 4176,
+        "stallLoad": 358,
+        "stallData": 0,
+        "stallFlush": 268,
+        "stallStruct": 0,
+        "stallCache": 605,
+        "cacheHits": 308,
+        "cacheMisses": 181,
+        "tlbMisses": 14,
+        "pageFaults": 3
+      }
+    },
+    {
+      "id": 476,
+      "type": "stream",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13601,
+      "start": 13601,
+      "ran": 13632,
+      "finish": 13677,
+      "end": 13677,
+      "deadline": 13812,
+      "payout": 25.68,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 4707,
+        "retired": 3112,
+        "stallLoad": 213,
+        "stallData": 0,
+        "stallFlush": 96,
+        "stallStruct": 0,
+        "stallCache": 328,
+        "cacheHits": 244,
+        "cacheMisses": 101,
+        "tlbMisses": 14,
+        "pageFaults": 3
+      }
+    },
+    {
+      "id": 477,
+      "type": "orbit",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13621,
+      "start": 13621,
+      "ran": 13678,
+      "finish": 13753,
+      "end": 13753,
+      "deadline": 13878,
+      "payout": 40.63,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8676,
+        "retired": 5161,
+        "stallLoad": 295,
+        "stallData": 0,
+        "stallFlush": 302,
+        "stallStruct": 0,
+        "stallCache": 1417,
+        "cacheHits": 168,
+        "cacheMisses": 400,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 478,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13681,
+      "start": 13681,
+      "ran": 13688,
+      "finish": 13754,
+      "end": 13754,
+      "deadline": 13920,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 6379,
+        "retired": 4020,
+        "stallLoad": 127,
+        "stallData": 0,
+        "stallFlush": 112,
+        "stallStruct": 0,
+        "stallCache": 1045,
+        "cacheHits": 105,
+        "cacheMisses": 305,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 480,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13755,
+      "start": 13755,
+      "ran": 13763,
+      "finish": 13837,
+      "end": 13837,
+      "deadline": 13994,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 7798,
+        "retired": 4404,
+        "stallLoad": 194,
+        "stallData": 0,
+        "stallFlush": 182,
+        "stallStruct": 0,
+        "stallCache": 1792,
+        "cacheHits": 136,
+        "cacheMisses": 340,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 479,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13682,
+      "start": 13682,
+      "ran": 13755,
+      "finish": 13837,
+      "end": 13837,
+      "deadline": 13921,
+      "payout": 22.26,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 9415,
+        "retired": 5232,
+        "stallLoad": 306,
+        "stallData": 0,
+        "stallFlush": 312,
+        "stallStruct": 0,
+        "stallCache": 2053,
+        "cacheHits": 184,
+        "cacheMisses": 411,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 481,
+      "type": "scan",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13799,
+      "start": 13799,
+      "ran": 13838,
+      "finish": 13845,
+      "end": 13845,
+      "deadline": 13961,
+      "payout": 8.45,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1884,
+        "retired": 929,
+        "stallLoad": 156,
+        "stallData": 0,
+        "stallFlush": 152,
+        "stallStruct": 0,
+        "stallCache": 353,
+        "cacheHits": 70,
+        "cacheMisses": 87,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 485,
+      "type": "search",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 13859,
+      "start": 13859,
+      "ran": 13862,
+      "finish": 13880,
+      "end": 13882,
+      "deadline": 14030,
+      "payout": 13.94,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "machine": 2,
+      "win": {
+        "cycles": 2358,
+        "retired": 1288,
+        "stallLoad": 203,
+        "stallData": 0,
+        "stallFlush": 126,
+        "stallStruct": 0,
+        "stallCache": 48,
+        "cacheHits": 113,
+        "cacheMisses": 11,
+        "tlbMisses": 8,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 486,
+      "type": "search",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 13870,
+      "start": 13870,
+      "ran": 13881,
+      "finish": 13898,
+      "end": 13900,
+      "deadline": 14041,
+      "payout": 13.94,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "machine": 2,
+      "win": {
+        "cycles": 1768,
+        "retired": 909,
+        "stallLoad": 193,
+        "stallData": 0,
+        "stallFlush": 122,
+        "stallStruct": 0,
+        "stallCache": 33,
+        "cacheHits": 115,
+        "cacheMisses": 8,
+        "tlbMisses": 8,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 482,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13838,
+      "start": 13838,
+      "ran": 13846,
+      "finish": 13927,
+      "end": 13927,
+      "deadline": 14077,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8971,
+        "retired": 5001,
+        "stallLoad": 268,
+        "stallData": 0,
+        "stallFlush": 276,
+        "stallStruct": 0,
+        "stallCache": 1984,
+        "cacheHits": 159,
+        "cacheMisses": 400,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 483,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13839,
+      "start": 13839,
+      "ran": 13852,
+      "finish": 13927,
+      "end": 13927,
+      "deadline": 14078,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8428,
+        "retired": 4718,
+        "stallLoad": 255,
+        "stallData": 0,
+        "stallFlush": 222,
+        "stallStruct": 0,
+        "stallCache": 1902,
+        "cacheHits": 159,
+        "cacheMisses": 379,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 484,
+      "type": "fib",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13856,
+      "start": 13856,
+      "ran": 13927,
+      "finish": 13935,
+      "end": 13935,
+      "deadline": 14018,
+      "payout": 6.24,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1865,
+        "retired": 966,
+        "stallLoad": 160,
+        "stallData": 0,
+        "stallFlush": 162,
+        "stallStruct": 0,
+        "stallCache": 275,
+        "cacheHits": 74,
+        "cacheMisses": 87,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 493,
+      "type": "image",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 13970,
+      "start": 13970,
+      "ran": 13975,
+      "finish": 13993,
+      "end": 13996,
+      "deadline": 14132,
+      "payout": 9.3,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "machine": 2,
+      "win": {
+        "cycles": 1823,
+        "retired": 1200,
+        "stallLoad": 270,
+        "stallData": 0,
+        "stallFlush": 55,
+        "stallStruct": 0,
+        "stallCache": 62,
+        "cacheHits": 243,
+        "cacheMisses": 17,
+        "tlbMisses": 9,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 488,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13928,
+      "start": 13928,
+      "ran": 13940,
+      "finish": 14010,
+      "end": 14010,
+      "deadline": 14167,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 9756,
+        "retired": 5722,
+        "stallLoad": 458,
+        "stallData": 0,
+        "stallFlush": 358,
+        "stallStruct": 0,
+        "stallCache": 1559,
+        "cacheHits": 252,
+        "cacheMisses": 487,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 487,
+      "type": "gcd",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13871,
+      "start": 13871,
+      "ran": 13935,
+      "finish": 14010,
+      "end": 14010,
+      "deadline": 14033,
+      "payout": 4.58,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 10415,
+        "retired": 6070,
+        "stallLoad": 497,
+        "stallData": 0,
+        "stallFlush": 408,
+        "stallStruct": 0,
+        "stallCache": 1656,
+        "cacheHits": 275,
+        "cacheMisses": 517,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 490,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13954,
+      "start": 13954,
+      "ran": 14018,
+      "finish": 14087,
+      "end": 14087,
+      "deadline": 14193,
+      "payout": 29.81,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 6701,
+        "retired": 4005,
+        "stallLoad": 122,
+        "stallData": 0,
+        "stallFlush": 118,
+        "stallStruct": 0,
+        "stallCache": 1361,
+        "cacheHits": 96,
+        "cacheMisses": 301,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 489,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13929,
+      "start": 13929,
+      "ran": 14011,
+      "finish": 14088,
+      "end": 14088,
+      "deadline": 14168,
+      "payout": 22.26,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8739,
+        "retired": 5000,
+        "stallLoad": 288,
+        "stallData": 0,
+        "stallFlush": 270,
+        "stallStruct": 0,
+        "stallCache": 1766,
+        "cacheHits": 167,
+        "cacheMisses": 414,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 491,
+      "type": "stream",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13957,
+      "start": 13957,
+      "ran": 14090,
+      "finish": 14126,
+      "end": 14126,
+      "deadline": 14168,
+      "payout": 16.43,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 5556,
+        "retired": 3259,
+        "stallLoad": 345,
+        "stallData": 0,
+        "stallFlush": 308,
+        "stallStruct": 0,
+        "stallCache": 661,
+        "cacheHits": 241,
+        "cacheMisses": 181,
+        "tlbMisses": 11,
+        "pageFaults": 2
+      }
+    },
+    {
+      "id": 492,
+      "type": "transpose",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13968,
+      "start": 13968,
+      "ran": 14098,
+      "finish": 14127,
+      "end": 14127,
+      "deadline": 14131,
+      "payout": 6.45,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 3083,
+        "retired": 2002,
+        "stallLoad": 141,
+        "stallData": 0,
+        "stallFlush": 126,
+        "stallStruct": 0,
+        "stallCache": 233,
+        "cacheHits": 141,
+        "cacheMisses": 68,
+        "tlbMisses": 11,
+        "pageFaults": 2
+      }
+    },
+    {
+      "id": 494,
+      "type": "log",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13974,
+      "start": 13974,
+      "ran": 14129,
+      "finish": 14136,
+      "end": 14136,
+      "deadline": 14136,
+      "payout": 4.58,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1681,
+        "retired": 870,
+        "stallLoad": 153,
+        "stallData": 0,
+        "stallFlush": 118,
+        "stallStruct": 0,
+        "stallCache": 276,
+        "cacheHits": 76,
+        "cacheMisses": 84,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 496,
+      "type": "popcount",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 13992,
+      "start": 14011,
+      "ran": 14143,
+      "finish": 14150,
+      "end": 14150,
+      "deadline": 14154,
+      "payout": 4.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 731,
+        "retired": 459,
+        "stallLoad": 37,
+        "stallData": 0,
+        "stallFlush": 40,
+        "stallStruct": 0,
+        "stallCache": 62,
+        "cacheHits": 11,
+        "cacheMisses": 16,
+        "tlbMisses": 6,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 497,
+      "type": "scan",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14008,
+      "start": 14011,
+      "ran": 14154,
+      "finish": 14169,
+      "end": 14169,
+      "deadline": 14170,
+      "payout": 5.41,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1539,
+        "retired": 920,
+        "stallLoad": 89,
+        "stallData": 0,
+        "stallFlush": 94,
+        "stallStruct": 0,
+        "stallCache": 185,
+        "cacheHits": 48,
+        "cacheMisses": 48,
+        "tlbMisses": 18,
+        "pageFaults": 3
+      }
+    },
+    {
+      "id": 1000032,
+      "type": "cloud.archive",
+      "scale": 1,
+      "outcome": "completed",
+      "arrival": 11240,
+      "start": 11240,
+      "finish": 14185,
+      "end": 14185,
+      "deadline": 14185,
+      "payout": 34.5,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "contract": {
+        "client": "Foxglove Studio",
+        "drive": "NVMe SSD 128K",
+        "blocks": 34,
+        "mirrored": false,
+        "served": 10,
+        "missed": 0,
+        "earned": 34.5,
+        "fees": 0
+      }
+    },
+    {
+      "id": 499,
+      "type": "loan",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14033,
+      "start": 14089,
+      "ran": 14173,
+      "finish": 14195,
+      "end": 14195,
+      "deadline": 14218,
+      "payout": 11.02,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 2468,
+        "retired": 1436,
+        "stallLoad": 114,
+        "stallData": 0,
+        "stallFlush": 222,
+        "stallStruct": 0,
+        "stallCache": 282,
+        "cacheHits": 55,
+        "cacheMisses": 55,
+        "tlbMisses": 23,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 495,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 13983,
+      "start": 13983,
+      "ran": 14136,
+      "finish": 14201,
+      "end": 14201,
+      "deadline": 14222,
+      "payout": 22.26,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 7787,
+        "retired": 4329,
+        "stallLoad": 410,
+        "stallData": 0,
+        "stallFlush": 568,
+        "stallStruct": 0,
+        "stallCache": 1135,
+        "cacheHits": 163,
+        "cacheMisses": 288,
+        "tlbMisses": 47,
+        "pageFaults": 4
+      }
+    },
+    {
+      "id": 500,
+      "type": "reverse",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14082,
+      "start": 14127,
+      "ran": 14204,
+      "finish": 14211,
+      "end": 14211,
+      "deadline": 14244,
+      "payout": 6.24,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 657,
+        "retired": 376,
+        "stallLoad": 51,
+        "stallData": 0,
+        "stallFlush": 44,
+        "stallStruct": 0,
+        "stallCache": 85,
+        "cacheHits": 22,
+        "cacheMisses": 20,
+        "tlbMisses": 6,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 498,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14011,
+      "start": 14088,
+      "ran": 14196,
+      "finish": 14285,
+      "end": 14285,
+      "deadline": 14250,
+      "payout": 11.13,
+      "late": true,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 9301,
+        "retired": 5335,
+        "stallLoad": 294,
+        "stallData": 0,
+        "stallFlush": 314,
+        "stallStruct": 0,
+        "stallCache": 1824,
+        "cacheHits": 168,
+        "cacheMisses": 432,
+        "tlbMisses": 293,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 501,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14089,
+      "start": 14128,
+      "ran": 14214,
+      "finish": 14285,
+      "end": 14285,
+      "deadline": 14328,
+      "payout": 22.26,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 7530,
+        "retired": 4393,
+        "stallLoad": 204,
+        "stallData": 0,
+        "stallFlush": 180,
+        "stallStruct": 0,
+        "stallCache": 1528,
+        "cacheHits": 137,
+        "cacheMisses": 350,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 502,
+      "type": "checksum",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14102,
+      "start": 14137,
+      "ran": 14286,
+      "finish": 14294,
+      "end": 14294,
+      "deadline": 14266,
+      "payout": 3.33,
+      "late": true,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 2596,
+        "retired": 1317,
+        "stallLoad": 232,
+        "stallData": 0,
+        "stallFlush": 214,
+        "stallStruct": 0,
+        "stallCache": 398,
+        "cacheHits": 114,
+        "cacheMisses": 129,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 503,
+      "type": "gcd",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14170,
+      "start": 14170,
+      "ran": 14294,
+      "finish": 14303,
+      "end": 14303,
+      "deadline": 14332,
+      "payout": 4.58,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 909,
+        "retired": 480,
+        "stallLoad": 58,
+        "stallData": 0,
+        "stallFlush": 66,
+        "stallStruct": 0,
+        "stallCache": 149,
+        "cacheHits": 24,
+        "cacheMisses": 38,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 504,
+      "type": "scan",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14271,
+      "start": 14271,
+      "ran": 14300,
+      "finish": 14320,
+      "end": 14320,
+      "deadline": 14433,
+      "payout": 8.28,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 2058,
+        "retired": 1185,
+        "stallLoad": 135,
+        "stallData": 0,
+        "stallFlush": 158,
+        "stallStruct": 0,
+        "stallCache": 235,
+        "cacheHits": 84,
+        "cacheMisses": 61,
+        "tlbMisses": 9,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 507,
+      "type": "sort",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14288,
+      "start": 14288,
+      "ran": 14306,
+      "finish": 14321,
+      "end": 14321,
+      "deadline": 14451,
+      "payout": 10.08,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1527,
+        "retired": 910,
+        "stallLoad": 112,
+        "stallData": 0,
+        "stallFlush": 110,
+        "stallStruct": 0,
+        "stallCache": 146,
+        "cacheHits": 75,
+        "cacheMisses": 37,
+        "tlbMisses": 9,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 505,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14286,
+      "start": 14286,
+      "ran": 14322,
+      "finish": 14401,
+      "end": 14401,
+      "deadline": 14525,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 7783,
+        "retired": 4425,
+        "stallLoad": 156,
+        "stallData": 0,
+        "stallFlush": 180,
+        "stallStruct": 0,
+        "stallCache": 1790,
+        "cacheHits": 107,
+        "cacheMisses": 334,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 506,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14287,
+      "start": 14287,
+      "ran": 14329,
+      "finish": 14402,
+      "end": 14402,
+      "deadline": 14526,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 7159,
+        "retired": 4093,
+        "stallLoad": 134,
+        "stallData": 0,
+        "stallFlush": 122,
+        "stallStruct": 0,
+        "stallCache": 1697,
+        "cacheHits": 108,
+        "cacheMisses": 308,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 1000037,
+      "type": "cloud.archive",
+      "scale": 1,
+      "outcome": "completed",
+      "arrival": 11920,
+      "start": 11920,
+      "finish": 14446,
+      "end": 14446,
+      "deadline": 14446,
+      "payout": 41.69,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "contract": {
+        "client": "Harbor Health",
+        "drive": "NVMe SSD 128K",
+        "blocks": 47,
+        "mirrored": false,
+        "served": 9,
+        "missed": 0,
+        "earned": 41.69,
+        "fees": 0
+      }
+    },
+    {
+      "id": 508,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14402,
+      "start": 14402,
+      "ran": 14407,
+      "finish": 14485,
+      "end": 14485,
+      "deadline": 14641,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 9315,
+        "retired": 5256,
+        "stallLoad": 313,
+        "stallData": 0,
+        "stallFlush": 308,
+        "stallStruct": 0,
+        "stallCache": 1923,
+        "cacheHits": 183,
+        "cacheMisses": 421,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 509,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14403,
+      "start": 14403,
+      "ran": 14412,
+      "finish": 14485,
+      "end": 14485,
+      "deadline": 14642,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8426,
+        "retired": 4788,
+        "stallLoad": 273,
+        "stallData": 0,
+        "stallFlush": 220,
+        "stallStruct": 0,
+        "stallCache": 1806,
+        "cacheHits": 170,
+        "cacheMisses": 389,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 512,
+      "type": "search",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 14500,
+      "start": 14500,
+      "ran": 14503,
+      "finish": 14519,
+      "end": 14521,
+      "deadline": 14671,
+      "payout": 13.94,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "machine": 2,
+      "win": {
+        "cycles": 1696,
+        "retired": 866,
+        "stallLoad": 179,
+        "stallData": 0,
+        "stallFlush": 119,
+        "stallStruct": 0,
+        "stallCache": 32,
+        "cacheHits": 115,
+        "cacheMisses": 7,
+        "tlbMisses": 8,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 511,
+      "type": "stencil",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14465,
+      "start": 14465,
+      "ran": 14492,
+      "finish": 14533,
+      "end": 14533,
+      "deadline": 14635,
+      "payout": 9.88,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 5513,
+        "retired": 3511,
+        "stallLoad": 197,
+        "stallData": 0,
+        "stallFlush": 218,
+        "stallStruct": 0,
+        "stallCache": 639,
+        "cacheHits": 446,
+        "cacheMisses": 135,
+        "tlbMisses": 14,
+        "pageFaults": 3
+      }
+    },
+    {
+      "id": 513,
+      "type": "secure",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14521,
+      "start": 14521,
+      "ran": 14533,
+      "finish": 14559,
+      "end": 14559,
+      "deadline": 14683,
+      "payout": 11.41,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 2784,
+        "retired": 1457,
+        "stallLoad": 302,
+        "stallData": 0,
+        "stallFlush": 150,
+        "stallStruct": 0,
+        "stallCache": 240,
+        "cacheHits": 54,
+        "cacheMisses": 61,
+        "tlbMisses": 7,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 510,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14437,
+      "start": 14437,
+      "ran": 14485,
+      "finish": 14559,
+      "end": 14559,
+      "deadline": 14676,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 9556,
+        "retired": 5610,
+        "stallLoad": 557,
+        "stallData": 0,
+        "stallFlush": 458,
+        "stallStruct": 0,
+        "stallCache": 1121,
+        "cacheHits": 525,
+        "cacheMisses": 254,
+        "tlbMisses": 21,
+        "pageFaults": 3
+      }
+    },
+    {
+      "id": 1000044,
+      "type": "cloud.hot",
+      "scale": 1,
+      "outcome": "completed",
+      "arrival": 13200,
+      "start": 13200,
+      "finish": 14610,
+      "end": 14610,
+      "deadline": 14610,
+      "payout": 16.67,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "contract": {
+        "client": "Eon Analytics",
+        "drive": "NVMe SSD 128K",
+        "blocks": 13,
+        "mirrored": false,
+        "served": 15,
+        "missed": 0,
+        "earned": 16.67,
+        "fees": 0
+      }
+    },
+    {
+      "id": 514,
+      "type": "secure",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14522,
+      "start": 14522,
+      "ran": 14560,
+      "finish": 14636,
+      "end": 14636,
+      "deadline": 14684,
+      "payout": 7.3,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 9401,
+        "retired": 5465,
+        "stallLoad": 366,
+        "stallData": 0,
+        "stallFlush": 366,
+        "stallStruct": 0,
+        "stallCache": 1597,
+        "cacheHits": 201,
+        "cacheMisses": 458,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 515,
+      "type": "chase",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14549,
+      "start": 14549,
+      "ran": 14567,
+      "finish": 14636,
+      "end": 14636,
+      "deadline": 14788,
+      "payout": 34.78,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 8120,
+        "retired": 4827,
+        "stallLoad": 288,
+        "stallData": 0,
+        "stallFlush": 242,
+        "stallStruct": 0,
+        "stallCache": 1392,
+        "cacheHits": 178,
+        "cacheMisses": 392,
+        "tlbMisses": 287,
+        "pageFaults": 6
+      }
+    },
+    {
+      "id": 520,
+      "type": "dns",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 14657,
+      "start": 14657,
+      "ran": 14659,
+      "finish": 14671,
+      "end": 14671,
+      "deadline": 14827,
+      "payout": 13.59,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "machine": 2,
+      "win": {
+        "cycles": 1145,
+        "retired": 726,
+        "stallLoad": 106,
+        "stallData": 0,
+        "stallFlush": 81,
+        "stallStruct": 0,
+        "stallCache": 22,
+        "cacheHits": 42,
+        "cacheMisses": 4,
+        "tlbMisses": 8,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 516,
+      "type": "secure",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14560,
+      "start": 14560,
+      "ran": 14636,
+      "finish": 14686,
+      "end": 14686,
+      "deadline": 14722,
+      "payout": 7.3,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 6156,
+        "retired": 3521,
+        "stallLoad": 331,
+        "stallData": 0,
+        "stallFlush": 394,
+        "stallStruct": 0,
+        "stallCache": 408,
+        "cacheHits": 204,
+        "cacheMisses": 126,
+        "tlbMisses": 9,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 517,
+      "type": "sieve",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 14595,
+      "start": 14595,
+      "ran": 14643,
+      "finish": 14686,
+      "end": 14686,
+      "deadline": 14770,
+      "payout": 8.94,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 4857,
+        "retired": 2884,
+        "stallLoad": 243,
+        "stallData": 0,
+        "stallFlush": 260,
+        "stallStruct": 0,
+        "stallCache": 216,
+        "cacheHits": 167,
+        "cacheMisses": 69,
+        "tlbMisses": 9,
+        "pageFaults": 1
+      }
+    },
+    {
+      "id": 519,
+      "type": "secure",
+      "scale": 4,
+      "outcome": "done",
+      "arrival": 14637,
+      "start": 14637,
+      "ran": 14693,
+      "finish": 14716,
+      "end": 14716,
+      "deadline": 14799,
+      "payout": 7.3,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 2024,
+        "retired": 1115,
+        "stallLoad": 232,
+        "stallData": 0,
+        "stallFlush": 96,
+        "stallStruct": 0,
+        "stallCache": 72,
+        "cacheHits": 25,
+        "cacheMisses": 19,
+        "tlbMisses": 7,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 518,
+      "type": "sieve",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 14614,
+      "start": 14614,
+      "ran": 14686,
+      "finish": 14717,
+      "end": 14717,
+      "deadline": 14789,
+      "payout": 8.94,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 4006,
+        "retired": 2075,
+        "stallLoad": 388,
+        "stallData": 0,
+        "stallFlush": 266,
+        "stallStruct": 0,
+        "stallCache": 416,
+        "cacheHits": 85,
+        "cacheMisses": 128,
+        "tlbMisses": 7,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 521,
+      "type": "log",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14680,
+      "start": 14680,
+      "ran": 14719,
+      "finish": 14726,
+      "end": 14726,
+      "deadline": 14842,
+      "payout": 7.15,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 1117,
+        "retired": 588,
+        "stallLoad": 94,
+        "stallData": 0,
+        "stallFlush": 94,
+        "stallStruct": 0,
+        "stallCache": 165,
+        "cacheHits": 51,
+        "cacheMisses": 46,
+        "tlbMisses": 0,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 524,
+      "type": "image",
+      "scale": 2,
+      "outcome": "done",
+      "arrival": 14707,
+      "start": 14707,
+      "ran": 14712,
+      "finish": 14729,
+      "end": 14732,
+      "deadline": 14869,
+      "payout": 9.3,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "machine": 2,
+      "win": {
+        "cycles": 1824,
+        "retired": 1191,
+        "stallLoad": 258,
+        "stallData": 0,
+        "stallFlush": 54,
+        "stallStruct": 0,
+        "stallCache": 51,
+        "cacheHits": 245,
+        "cacheMisses": 14,
+        "tlbMisses": 9,
+        "pageFaults": 0
+      }
+    },
+    {
+      "id": 1000040,
+      "type": "cloud.archive",
+      "scale": 1,
+      "outcome": "completed",
+      "arrival": 12920,
+      "start": 12920,
+      "finish": 14734,
+      "end": 14734,
+      "deadline": 14734,
+      "payout": 16.1,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "contract": {
+        "client": "Foxglove Studio",
+        "drive": "NVMe SSD 128K",
+        "blocks": 25,
+        "mirrored": false,
+        "served": 4,
+        "missed": 0,
+        "earned": 16.1,
+        "fees": 0
+      }
+    },
+    {
+      "id": 523,
+      "type": "fib",
+      "scale": 1,
+      "outcome": "done",
+      "arrival": 14689,
+      "start": 14689,
+      "ran": 14732,
+      "finish": 14737,
+      "end": 14737,
+      "deadline": 14851,
+      "payout": 9.75,
+      "late": false,
+      "attempts": 1,
+      "os": 2,
+      "win": {
+        "cycles": 478,
+        "retired": 294,
+        "stallLoad": 33,
+        "stallData": 0,
+        "stallFlush": 36,
+        "stallStruct": 0,
+        "stallCache": 38,
+        "cacheHits": 14,
+        "cacheMisses": 13,
+        "tlbMisses": 6,
+        "pageFaults": 0
+      }
+    }
+  ],
+  "net": {
+    "ispTier": 3,
+    "routerTier": 3,
+    "lan": "dev50",
+    "networkLinked": true,
+    "deadTicks": 0,
+    "offers": [],
+    "spool": [
+      {
+        "id": 522,
+        "template": "secure.sign",
+        "seed": 4052979633,
+        "scale": 4,
+        "arrival": 14687,
+        "deadline": 14849,
+        "cls": "secure",
+        "retired": false,
+        "pluggedAt": 14687
+      },
+      {
+        "id": 525,
+        "template": "secure.sign",
+        "seed": 2412448098,
+        "scale": 4,
+        "arrival": 14717,
+        "deadline": 14879,
+        "cls": "secure",
+        "retired": false,
+        "pluggedAt": 14717
+      }
+    ]
+  },
+  "disks": [
+    {
+      "deviceId": "dev25",
+      "mount": "clean",
+      "files": [
+        {
+          "id": 1,
+          "owner": "os",
+          "kind": "os",
+          "extents": [[0, 96]]
+        },
+        {
+          "id": 2,
+          "owner": "os",
+          "kind": "spool",
+          "extents": [[96, 256]],
+          "soft": true
+        },
+        {
+          "id": 16,
+          "owner": "c41",
+          "kind": "dataset",
+          "extents": [
+            [377, 11],
+            [458, 6]
+          ],
+          "seed": 3471527982
+        },
+        {
+          "id": 18,
+          "owner": "c45",
+          "kind": "dataset",
+          "extents": [[422, 12]],
+          "seed": 1258856886
+        },
+        {
+          "id": 19,
+          "owner": "c47",
+          "kind": "dataset",
+          "extents": [[388, 34]],
+          "seed": 29394482
+        },
+        {
+          "id": 20,
+          "owner": "c48",
+          "kind": "dataset",
+          "extents": [[434, 14]],
+          "seed": 803033674
+        },
+        {
+          "id": 21,
+          "owner": "c51",
+          "kind": "dataset",
+          "extents": [
+            [448, 10],
+            [477, 3]
+          ],
+          "seed": 1029569261
+        },
+        {
+          "id": 22,
+          "owner": "c54",
+          "kind": "dataset",
+          "extents": [
+            [464, 13],
+            [480, 2]
+          ],
+          "seed": 3211691523
+        }
+      ],
+      "written": [
+        [96, 5],
+        [112, 5],
+        [128, 5],
+        [144, 5],
+        [160, 5],
+        [176, 3],
+        [192, 3],
+        [208, 3]
+      ],
+      "media": {
+        "wear": [
+          [6, 33],
+          [8, 42],
+          [10, 39],
+          [12, 208],
+          [14, 143],
+          [16, 111],
+          [18, 76],
+          [20, 64],
+          [22, 34],
+          [24, 29],
+          [26, 20]
+        ],
+        "bad": [],
+        "rng": 2887067821
+      }
+    }
+  ],
+  "contracts": {
+    "nextId": 56,
+    "rng": 1320668163,
+    "offers": [
+      {
+        "kind": "cloud.archive",
+        "client": "Delta Photo",
+        "seed": 2344474037,
+        "blocks": 47,
+        "duration": 3157,
+        "readEvery": 337,
+        "readDeadline": 90,
+        "readTicks": 8,
+        "minDriveTier": 0,
+        "levelPay": 1.3,
+        "maxMisses": 3,
+        "id": 49,
+        "offeredAt": 14160,
+        "expiresAt": 15660
+      }
+    ],
+    "active": [
+      {
+        "kind": "cloud.hot",
+        "client": "Delta Photo",
+        "seed": 3471527982,
+        "blocks": 17,
+        "duration": 1892,
+        "readEvery": 95,
+        "readDeadline": 24,
+        "readTicks": 3,
+        "minDriveTier": 1,
+        "levelPay": 1.27,
+        "maxMisses": 6,
+        "id": 42,
+        "deviceId": "dev25",
+        "drive": "NVMe SSD 128K",
+        "fileId": 16,
+        "startedAt": 12960,
+        "endsAt": 14852,
+        "mirrored": false,
+        "rate": 0.01349375,
+        "owed": 0.060087499999999294,
+        "rng": 3911540061,
+        "nextRead": 14814,
+        "pending": [],
+        "served": 17,
+        "missed": 1,
+        "earned": 23.5,
+        "fees": 1.59
+      },
+      {
+        "kind": "cloud.hot",
+        "client": "Eon Analytics",
+        "seed": 1258856886,
+        "blocks": 12,
+        "duration": 1328,
+        "readEvery": 83,
+        "readDeadline": 24,
+        "readTicks": 3,
+        "minDriveTier": 1,
+        "levelPay": 1.3,
+        "maxMisses": 5,
+        "id": 46,
+        "deviceId": "dev25",
+        "drive": "NVMe SSD 128K",
+        "fileId": 18,
+        "startedAt": 13440,
+        "endsAt": 14768,
+        "mirrored": false,
+        "rate": 0.00975,
+        "owed": 0.1750000000000033,
+        "rng": 4162270448,
+        "nextRead": 14769,
+        "pending": [],
+        "served": 17,
+        "missed": 0,
+        "earned": 12.5,
+        "fees": 0
+      },
+      {
+        "kind": "cloud.archive",
+        "client": "Brightline Media",
+        "seed": 29394482,
+        "blocks": 34,
+        "duration": 3044,
+        "readEvery": 402,
+        "readDeadline": 90,
+        "readTicks": 8,
+        "minDriveTier": 0,
+        "levelPay": 1.3,
+        "maxMisses": 2,
+        "id": 50,
+        "deviceId": "dev25",
+        "drive": "NVMe SSD 128K",
+        "fileId": 19,
+        "startedAt": 14200,
+        "endsAt": 17244,
+        "mirrored": false,
+        "rate": 0.01105,
+        "owed": 0.217000000000001,
+        "rng": 3692526108,
+        "nextRead": 15001,
+        "pending": [],
+        "served": 1,
+        "missed": 0,
+        "earned": 5.75,
+        "fees": 0
+      },
+      {
+        "kind": "cloud.hot",
+        "client": "Delta Photo",
+        "seed": 803033674,
+        "blocks": 14,
+        "duration": 1779,
+        "readEvery": 79,
+        "readDeadline": 24,
+        "readTicks": 3,
+        "minDriveTier": 1,
+        "levelPay": 1.3,
+        "maxMisses": 7,
+        "id": 52,
+        "deviceId": "dev25",
+        "drive": "NVMe SSD 128K",
+        "fileId": 20,
+        "startedAt": 14480,
+        "endsAt": 16259,
+        "mirrored": false,
+        "rate": 0.011375000000000001,
+        "owed": 0.20749999999999966,
+        "rng": 3834329630,
+        "nextRead": 14798,
+        "pending": [],
+        "served": 3,
+        "missed": 0,
+        "earned": 2.75,
+        "fees": 0
+      },
+      {
+        "kind": "cloud.hot",
+        "client": "Brightline Media",
+        "seed": 1029569261,
+        "blocks": 13,
+        "duration": 1264,
+        "readEvery": 83,
+        "readDeadline": 24,
+        "readTicks": 3,
+        "minDriveTier": 1,
+        "levelPay": 1.3,
+        "maxMisses": 5,
+        "id": 53,
+        "deviceId": "dev25",
+        "drive": "NVMe SSD 128K",
+        "fileId": 21,
+        "startedAt": 14560,
+        "endsAt": 15824,
+        "mirrored": false,
+        "rate": 0.0105625,
+        "owed": 0.1512500000000002,
+        "rng": 2229299404,
+        "nextRead": 14796,
+        "pending": [],
+        "served": 2,
+        "missed": 0,
+        "earned": 1.75,
+        "fees": 0
+      },
+      {
+        "kind": "cloud.hot",
+        "client": "Delta Photo",
+        "seed": 3211691523,
+        "blocks": 15,
+        "duration": 1317,
+        "readEvery": 94,
+        "readDeadline": 24,
+        "readTicks": 3,
+        "minDriveTier": 1,
+        "levelPay": 1.3,
+        "maxMisses": 4,
+        "id": 55,
+        "deviceId": "dev25",
+        "drive": "NVMe SSD 128K",
+        "fileId": 22,
+        "startedAt": 14640,
+        "endsAt": 15957,
+        "mirrored": false,
+        "rate": 0.0121875,
+        "owed": 0.21874999999999964,
+        "rng": 2579855853,
+        "nextRead": 14782,
+        "pending": [],
+        "served": 1,
+        "missed": 0,
+        "earned": 1,
+        "fees": 0
+      }
+    ]
+  },
+  "orders": {
+    "active": {
+      "kind": "secure",
+      "duration": 1200,
+      "count": 14,
+      "limit": null,
+      "id": "8-11-batch",
+      "client": "Corvid Labs",
+      "bonus": 26,
+      "startedAt": 14520,
+      "endsAt": 15720,
+      "seed": 2025171181,
+      "sent": 6,
+      "keys": [522, 525],
+      "done": 4
+    },
+    "taken": "8-11-batch",
+    "ended": [
+      {
+        "id": "7-11-batch",
+        "kind": "chase",
+        "client": "Harbor Health",
+        "count": 12,
+        "done": 12,
+        "bonus": 67,
+        "limit": null,
+        "how": "met",
+        "tick": 14485
+      },
+      {
+        "id": "7-10-batch",
+        "kind": "orbit",
+        "client": "Corvid Labs",
+        "count": 9,
+        "done": 9,
+        "bonus": 57,
+        "limit": null,
+        "how": "met",
+        "tick": 13676
+      },
+      {
+        "id": "6-10-batch",
+        "kind": "search",
+        "client": "Corvid Labs",
+        "count": 19,
+        "done": 19,
+        "bonus": 41,
+        "limit": null,
+        "how": "met",
+        "tick": 12999
+      }
+    ]
+  },
+  "bill": {
+    "wh": 246.9774561717873,
+    "billedWh": 235.8343444799193,
+    "nextTick": 14860,
+    "unpaid": 0,
+    "unpaidSince": null,
+    "powerCut": false,
+    "paid": 4.37,
+    "last": {
+      "tick": 14260,
+      "wh": 21.7165620086152,
+      "amount": 0.4
+    }
+  },
+  "machines": [
+    {
+      "id": 2,
+      "kind": "pc",
+      "name": "PC 2",
+      "seed": 2654435773,
+      "prngState": 2654435773,
+      "errors": 0,
+      "board": {
+        "tier": 1,
+        "caseTier": 1,
+        "nextId": 13,
+        "devices": [
+          {
+            "id": "monitor",
+            "spec": "display1",
+            "slot": "display0",
+            "clock": 1
+          },
+          {
+            "id": "dev1",
+            "spec": "fan92",
+            "slot": "front0"
+          },
+          {
+            "id": "dev2",
+            "spec": "fan92",
+            "slot": "front1"
+          },
+          {
+            "id": "dev3",
+            "spec": "cpu2",
+            "slot": "cpu0",
+            "clock": 3
+          },
+          {
+            "id": "dev4",
+            "spec": "psu1",
+            "slot": "atx0"
+          },
+          {
+            "id": "dev5",
+            "spec": "ram2",
+            "slot": "dimm0",
+            "clock": 3
+          },
+          {
+            "id": "dev6",
+            "spec": "cooler1",
+            "slot": "cooler0"
+          },
+          {
+            "id": "dev7",
+            "spec": "ssd1",
+            "slot": "sata0",
+            "clock": 2
+          },
+          {
+            "id": "dev8",
+            "spec": "fan120",
+            "slot": "cooler0.fan0"
+          },
+          {
+            "id": "dev9",
+            "spec": "fan92x",
+            "slot": "front2"
+          },
+          {
+            "id": "dev10",
+            "spec": "fan92x",
+            "slot": "top0"
+          },
+          {
+            "id": "dev11",
+            "spec": "fan92x",
+            "slot": "rear"
+          },
+          {
+            "id": "dev12",
+            "spec": "fan120x",
+            "slot": "cooler0.fan1"
+          }
+        ]
+      },
+      "cables": {
+        "atx": true,
+        "cpu": true,
+        "video": true,
+        "lan": true,
+        "pcmains": true,
+        "pcie": false,
+        "pcie2": false,
+        "pcie3": false,
+        "pcie4": false,
+        "cpufan": true,
+        "vrmfan": false,
+        "ramfan": false,
+        "sysfan": true,
+        "fan:front0": true,
+        "fan:front1": true,
+        "fan:front2": true,
+        "fan:top0": true,
+        "fan:rear": true
+      },
+      "plugged": null,
+      "tripped": false,
+      "os": {
+        "spec": "os2",
+        "deviceId": "dev7"
+      },
+      "lan": "board",
+      "spool": [],
+      "wh": 6.087077925638931,
+      "disks": [
+        {
+          "deviceId": "dev7",
+          "mount": "clean",
+          "files": [
+            {
+              "id": 1,
+              "owner": "os",
+              "kind": "os",
+              "extents": [[0, 96]]
+            },
+            {
+              "id": 2,
+              "owner": "os",
+              "kind": "spool",
+              "extents": [[96, 160]],
+              "soft": true
+            }
+          ],
+          "written": [
+            [96, 3],
+            [112, 2]
+          ],
+          "media": {
+            "wear": [
+              [12, 12],
+              [14, 2]
+            ],
+            "bad": [],
+            "rng": 85182886
+          }
+        }
+      ]
+    }
+  ],
+  "fleet": {
+    "nextId": 3,
+    "firstName": "PC 1",
+    "clientRng": 2362416271,
+    "ports": {
+      "web": 2
+    }
+  },
+  "business": {
+    "state": {
+      "opened": 1500,
+      "marketOpened": 3520,
+      "types": {
+        "everyday": {
+          "rep": 76.83721953208023,
+          "focus": 7.046799411640259,
+          "price": "normal",
+          "pricePull": 1,
+          "boost": 4.14777793544689,
+          "demand": 0.8100004573475352,
+          "goal": 0.81,
+          "jobTicks": 6.941803978647567,
+          "jobPay": 17.28672571041221
+        },
+        "data": {
+          "rep": 58.55013113947493,
+          "focus": 0.310204039429246,
+          "price": "normal",
+          "pricePull": 1,
+          "boost": 0,
+          "demand": 0.7679471150465439,
+          "goal": 0.7680000000000001,
+          "jobTicks": 31.66395205853646,
+          "jobPay": 12.530451623438209
+        },
+        "web": {
+          "rep": 82.55186841632127,
+          "focus": 0.3050148630825594,
+          "price": "normal",
+          "pricePull": 1,
+          "boost": 0,
+          "demand": 1,
+          "goal": 1,
+          "jobTicks": 21.182573722602186,
+          "jobPay": 12.144183936336693
+        },
+        "secure": {
+          "rep": 64.85075180904917,
+          "focus": 0.322288690401784,
+          "price": "normal",
+          "pricePull": 1,
+          "boost": 0,
+          "demand": 1.0505964999379132,
+          "goal": 1.2,
+          "jobTicks": 22.89200748570081,
+          "jobPay": 8.500459850562981
+        },
+        "compute": {
+          "rep": 62.55475357433278,
+          "focus": 0.3230050640510496,
+          "price": "normal",
+          "pricePull": 1,
+          "boost": 0,
+          "demand": 1,
+          "goal": 1,
+          "jobTicks": 4,
+          "jobPay": 9.6
+        },
+        "maths": {
+          "rep": 69.68019121390103,
+          "focus": 0.33451318217250897,
+          "price": "normal",
+          "pricePull": 1,
+          "boost": 0,
+          "demand": 0.7500000000000013,
+          "goal": 0.75,
+          "jobTicks": 41.02102116012451,
+          "jobPay": 28.030696478172548
+        }
+      },
+      "rivals": {
+        "everyday": {
+          "tin": {
+            "mul": 1.250285290570642,
+            "cuts": 2,
+            "adUntil": null
+          },
+          "quick": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "barnaby": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "moth": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          }
+        },
+        "data": {
+          "tin": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "quick": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "barnaby": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "moth": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          }
+        },
+        "web": {
+          "tin": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "quick": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "barnaby": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "moth": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          }
+        },
+        "secure": {
+          "tin": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "quick": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "barnaby": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "moth": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          }
+        },
+        "compute": {
+          "tin": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "quick": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "barnaby": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "moth": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          }
+        },
+        "maths": {
+          "tin": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "quick": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "barnaby": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          },
+          "moth": {
+            "mul": 1,
+            "cuts": 0,
+            "adUntil": null
+          }
+        }
+      },
+      "answered": {
+        "everyday": 14630,
+        "data": -1,
+        "web": -1,
+        "secure": -1,
+        "compute": -1,
+        "maths": -1
+      },
+      "news": [
+        {
+          "id": 8,
+          "at": 14680,
+          "type": "secure",
+          "text": "Two shops lost their client lists",
+          "up": true,
+          "mul": 1.2,
+          "done": true
+        },
+        {
+          "id": 11,
+          "at": 16180,
+          "type": "secure",
+          "text": "The privacy checks are over",
+          "up": false,
+          "mul": 0.7
+        },
+        {
+          "id": 13,
+          "at": 14990,
+          "type": "everyday",
+          "text": "Tin Roof cuts its price for Everyday",
+          "up": true,
+          "move": {
+            "rival": "tin",
+            "kind": "cut"
+          }
+        },
+        {
+          "id": 14,
+          "at": 17320,
+          "type": "web",
+          "text": "The match season ends",
+          "up": false,
+          "mul": 0.85
+        }
+      ],
+      "campaigns": [
+        {
+          "id": 9,
+          "type": "everyday",
+          "budget": 0.8,
+          "power": 0.029384442988946668,
+          "start": 11580,
+          "end": 16380,
+          "over": false,
+          "spent": 42.133333333333226,
+          "brought": 832.6567073551747
+        }
+      ],
+      "nextId": 15,
+      "rep": 0.6553180704277148,
+      "jobPay": 15.098794387853612,
+      "norm": 24.687340300650135,
+      "owed": {
+        "net": 0.9666666666666728,
+        "ads": 0.13333333333332886
+      },
+      "minute": {
+        "income": [25.84, 4.6, 9.3, 7.3, 0, 0],
+        "power": 0.031005086294105273,
+        "net": 0.3333333333333333,
+        "ads": 0.5333333333333333,
+        "parts": 0,
+        "busy": 0.4916666666666669,
+        "done": [3, 0, 1, 1, 0, 0],
+        "lost": [0, 0, 0, 0, 0, 0],
+        "failed": [0, 0, 0, 0, 0, 0]
+      },
+      "rows": [
+        {
+          "income": [8.53, 4, 0, 0, 0, 0],
+          "power": 0.03240539858785254,
+          "net": 0.24999999999999997,
+          "ads": 0,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [1, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [5.95, 14.55, 31.480000000000004, 0, 0, 0],
+          "power": 0.024895602000429937,
+          "net": 0.3333333333333333,
+          "ads": 0,
+          "parts": 350,
+          "busy": 0.9833333333333347,
+          "done": [1, 1, 4, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [9.3, 8.51, 65.48, 0, 0, 0],
+          "power": 0.025036631326269414,
+          "net": 0.49999999999999994,
+          "ads": 0,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [1, 0, 4, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 0.1299999999999999, 32.74, 10.88, 0, 0],
+          "power": 0.024195639446101848,
+          "net": 0.49999999999999994,
+          "ads": 0,
+          "parts": 64,
+          "busy": 0.7500000000000007,
+          "done": [0, 0, 2, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 5.9, 72.67000000000002, 14.61, 0, 0],
+          "power": 0.029145233043368784,
+          "net": 0.49999999999999994,
+          "ads": 0,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [0, 0, 5, 2, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 1.75, 32.74, 0, 0, 0],
+          "power": 0.026251218087844894,
+          "net": 0.49999999999999994,
+          "ads": 0,
+          "parts": 140,
+          "busy": 0.7666666666666674,
+          "done": [0, 0, 2, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 17.8, 43.91, 6.96, 0, 0],
+          "power": 0.03085838842508092,
+          "net": 0.49999999999999994,
+          "ads": 0,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [0, 1, 3, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [13.77, 4, 125.11000000000001, 0, 0, 0],
+          "power": 0.028385376716158935,
+          "net": 0.49999999999999994,
+          "ads": 0,
+          "parts": 0,
+          "busy": 0.9166666666666679,
+          "done": [2, 0, 3, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 2.25, 13.62, 0, 0, 0],
+          "power": 0.02799712152268446,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 50,
+          "busy": 0.7500000000000007,
+          "done": [0, 0, 1, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 4, 0, 0, 0, 0],
+          "power": 0.03463136572820018,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [5.28, 30.24, 0, 0, 0, 0],
+          "power": 0.02468637681236898,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 450,
+          "busy": 0.7166666666666672,
+          "done": [1, 2, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [16.7, 4, 0, 0, 0, 0],
+          "power": 0.028834806582585443,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 33.5, 0, 0, 0, 0],
+          "power": 0.031077908204423146,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.8666666666666677,
+          "done": [0, 2, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 5.73, 0, 0, 0, 0],
+          "power": 0.03332538085944835,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [22.67, 48.959999999999994, 0, 11.14, 0, 0],
+          "power": 0.029850419096169645,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [2, 2, 0, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [15.61, 4, 0, 0, 0, 0],
+          "power": 0.03666627672867035,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [11.58, 33.5, 0, 0, 0, 0],
+          "power": 0.030256016069918987,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [2, 2, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 4.5, 0, 0, 0, 0],
+          "power": 0.032974380859450904,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [43.48, 4, 4.25, 1.98, 0, 0],
+          "power": 0.041293671780705914,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 1, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [21.74, 4.5, 0, 0, 9.6, 0],
+          "power": 0.02866641112195386,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [1, 0, 0, 0, 1, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [15.239999999999998, 3.75, 0, 0, 0, 0],
+          "power": 0.026077426253204465,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [4.369999999999999, 4.25, 0, 0, 0, 0],
+          "power": 0.03459957480695215,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 54.76, 0, 0, 0, 0],
+          "power": 0.025139732305703218,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [0, 2, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [6.91, 4.5, 0, 0, 0, 0],
+          "power": 0.03258348539882572,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [3, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [19.31, 3.75, 0, 0, 0, 0],
+          "power": 0.034491574806956346,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [3, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [12.709999999999999, 14.389999999999999, 9.41, 0, 0, 0],
+          "power": 0.031241194477580135,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [3, 1, 2, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [12.39, 3, 0, 0, 0, 0],
+          "power": 0.0375427536231908,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [24.79, 3.75, 17.44, 0, 0, 0],
+          "power": 0.02967853160976141,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.966666666666668,
+          "done": [2, 0, 2, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [19.369999999999997, 3.25, 54.48, 0, 0, 0],
+          "power": 0.02827342666180397,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [2, 0, 4, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 6.890000000000001, 81.72, 0, 0, 0],
+          "power": 0.02897713614913809,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.966666666666668,
+          "done": [0, 0, 6, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [9.84, 3, 54.48, 0, 0, 0],
+          "power": 0.03032212858350889,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.966666666666668,
+          "done": [1, 0, 4, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [28.42, 7.25, 81.50999999999999, 0, 0, 16.83],
+          "power": 0.03220808993820159,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [3, 0, 3, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [7.48, 3.25, 0, 0, 0, 40.63],
+          "power": 0.03483338883367018,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 280,
+          "busy": 0.9833333333333347,
+          "done": [1, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 0.95, 0, 0, 0, 0],
+          "power": 0.029485540088773125,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": -28,
+          "busy": 0.733333333333334,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [22.26, 3.75, 0, 0, 0, 26],
+          "power": 0.027833120200696868,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [1, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 1.41, 3.66, 0, 0, 26],
+          "power": 0.02075509304814739,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 72,
+          "busy": 0.733333333333334,
+          "done": [0, 0, 1, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [6.24, 4, 0, 0, 0, 0],
+          "power": 0.03482197783319745,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [1, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [22.26, 6.91, 0, 0, 0, 40.63],
+          "power": 0.027140538766787507,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [1, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [11.120000000000001, 3.5, 0, 7.3, 0, 0],
+          "power": 0.0318363959906972,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 0, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [5.41, 4, 0, 0, 0, 13],
+          "power": 0.031791395990697205,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [1, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [12.68, 3.75, 0, 0, 0, 33.62],
+          "power": 0.035568373293822515,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 1.0000000000000013,
+          "done": [2, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [34.78, 4.5, 12.48, 0, 0, 81.26],
+          "power": 0.02994482212241273,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [1, 0, 1, 0, 0, 2],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [32.99, 3.75, 0, 0, 0, 97.63],
+          "power": 0.0318902100174129,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.9833333333333347,
+          "done": [2, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 4, 0, 0, 0, 0],
+          "power": 0.033869784644967295,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 1204,
+          "busy": 0.85,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [34.78, 3.75, 0, 0, 0, 40.63],
+          "power": 0.039343909338843075,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.5000000000000007,
+          "done": [1, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [65.49000000000001, 4.25, 0, 0, 0, 0],
+          "power": 0.0379814324443083,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.49166666666666736,
+          "done": [3, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 3.5, 27.88, 0, 0, 0],
+          "power": 0.05200884930026368,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.8166666666666663,
+          "done": [0, 0, 2, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [75.8, 4.75, 0, 0, 0, 0],
+          "power": 0.032455470930222066,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.558333333333334,
+          "done": [3, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [39.36, 3.5, 9.3, 0, 0, 0],
+          "power": 0.03885537663801282,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.6083333333333336,
+          "done": [2, 0, 1, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [52.07, 4.25, 0, 0, 0, 0],
+          "power": 0.03767863395743362,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.49166666666666736,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [32.24, 4, 0, 0, 0, 0],
+          "power": 0.038936312365093616,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.5000000000000007,
+          "done": [4, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [33.910000000000004, 8.5, 0, 0, 0, 11.02],
+          "power": 0.04316588664196839,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.5000000000000007,
+          "done": [3, 0, 0, 0, 0, 1],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 3.75, 0, 0, 0, 0],
+          "power": 0.03925390933884307,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.5000000000000007,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [59.66, 4.5, 0, 0, 0, 0],
+          "power": 0.03706723849680915,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.49166666666666736,
+          "done": [6, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [0, 3.25, 0, 0, 0, 0],
+          "power": 0.041741894207593284,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.5000000000000007,
+          "done": [0, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [69.56, 9.690000000000001, 0, 0, 0, 0],
+          "power": 0.041065642340240294,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.47500000000000064,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [136.56, 3.75, 0, 0, 0, 0],
+          "power": 0.04451511271033843,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.6500000000000006,
+          "done": [2, 0, 0, 0, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [44.660000000000004, 3.5, 13.94, 11.41, 0, 0],
+          "power": 0.03677344000993296,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.49166666666666736,
+          "done": [2, 0, 1, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [34.78, 6.42, 0, 7.3, 0, 0],
+          "power": 0.02912067137696722,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.5000000000000007,
+          "done": [1, 0, 0, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        },
+        {
+          "income": [8.94, 4.75, 13.59, 7.3, 0, 0],
+          "power": 0.03786468269051227,
+          "net": 0.49999999999999994,
+          "ads": 0.7999999999999999,
+          "parts": 0,
+          "busy": 0.6083333333333333,
+          "done": [1, 0, 1, 1, 0, 0],
+          "lost": [0, 0, 0, 0, 0, 0],
+          "failed": [0, 0, 0, 0, 0, 0]
+        }
+      ],
+      "busyRun": 2,
+      "purchases": [
+        {
+          "tick": 10640,
+          "names": [
+            "Full tower",
+            "Enthusiast",
+            "140 mm high-airflow fan",
+            "140 mm high-airflow fan",
+            "140 mm high-airflow fan",
+            "140 mm high-airflow fan",
+            "140 mm high-airflow fan",
+            "140 mm high-airflow fan",
+            "Tiny-5F x2 (dual core)",
+            "Secure module",
+            "Fibre plan"
+          ],
+          "price": 1628,
+          "before": 27.760400785496557,
+          "payThen": 1.24,
+          "sum": 487.41367646001675,
+          "minutes": 11,
+          "earned": 1070.3224206223822,
+          "paid": false
+        },
+        {
+          "tick": 11280,
+          "names": ["DDR4 ECC 128K", "DDR4 ECC 128K", "PSU 500 W (ATX+)", "GPU 8 lanes"],
+          "price": 840,
+          "before": 43.36059774141258,
+          "payThen": 1.24,
+          "sum": 1286.9697689543002,
+          "minutes": 29,
+          "earned": 0,
+          "paid": false
+        },
+        {
+          "tick": 13040,
+          "names": ["10G switch-router", "10GbE card", "Big radiator"],
+          "price": 520,
+          "before": 54.08395419464453,
+          "payThen": 1.3,
+          "sum": 562.5640991438137,
+          "minutes": 11,
+          "earned": 0,
+          "paid": false
+        },
+        {
+          "tick": 13720,
+          "names": [
+            "New PC",
+            "SATA SSD 64K",
+            "Paged OS 2.0",
+            "92 mm high-airflow fan",
+            "92 mm high-airflow fan",
+            "92 mm high-airflow fan",
+            "120 mm high-airflow fan"
+          ],
+          "price": 1204,
+          "before": 51.253893253264735,
+          "payThen": 1.3,
+          "sum": 887.5283017525678,
+          "minutes": 17,
+          "earned": 16.212116447067345,
+          "paid": false
+        }
+      ]
+    },
+    "rng": 2591075566
+  },
+  "tutorial": {
+    "welcomed": true,
+    "skipped": false,
+    "finished": true,
+    "replay": null,
+    "osLesson": true,
+    "offered": true,
+    "acks": ["pc2"]
+  }
+}
