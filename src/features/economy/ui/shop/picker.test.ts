@@ -113,7 +113,7 @@ describe('picker contents per id', () => {
     expect(badLines(hot).some((text) => text.includes('Unstable'))).toBe(true);
   });
 
-  it('a fitted part offers Remove (by its slot or its device id); an empty socket and a spare do not', () => {
+  it('a fitted part comes out (by its slot or its device id); an empty place takes a spare or opens the shop; a spare offers nothing', () => {
     const s = snap({
       devices: [dev({ id: 'dev9', spec: 'ram0', kind: 'ram', slot: 'dimm0', name: 'Starter RAM' })],
       slots: [
@@ -124,13 +124,14 @@ describe('picker contents per id', () => {
       phase: 'off',
     });
     for (const id of ['dimm0', 'dev9']) {
-      expect(picker(id, s).actions).toStrictEqual([
+      const out = picker(id, s).actions.filter((a) => a.id !== 'shop');
+      expect(out).toStrictEqual([
         expect.objectContaining({ id: 'uninstall', deviceId: 'dev9', label: 'Take Starter RAM out' }),
       ]);
-      const [first] = picker(id, s).actions;
+      const [first] = out;
       expect(must(first).why).toBeUndefined();
     }
-    expect(picker('cpu0', s).actions).toStrictEqual([]);
+    expect(picker('cpu0', s).actions.map((a) => a.id)).toStrictEqual(['fit', 'shop']);
     expect(picker('inv:inv3', s).actions).toStrictEqual([]);
     const [onFirst] = picker('dev9', { ...s, powered: true }).actions;
     expect(must(onFirst).why).toMatch(/Power the machine off/u);

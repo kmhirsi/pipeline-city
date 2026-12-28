@@ -87,14 +87,18 @@ describe('toasts', () => {
 const PANELS: [string, string][] = [
   ['Build flyout', 'src/features/board/ui/BuildMode.tsx'],
   ['machine list', 'src/features/board/ui/BuildMachine.tsx'],
-  ['inventory', 'src/features/economy/ui/shop/ShelfHead.tsx'],
+  ['inventory', 'src/features/economy/ui/shop/Inventory.tsx'],
   ['Shop', 'src/features/economy/ui/shop/Shop.tsx'],
   ['Almanac', 'src/features/jobs/ui/AlmanacPanel.tsx'],
   ['Jobs', 'src/features/jobs/ui/window/JobsWindow.tsx'],
   ['OS', 'src/features/os/ui/OsPanel.tsx'],
   ['Paused menu', 'src/core/ui/panels/Paused.ts'],
 ];
-const CLOSABLE = PANELS.filter(([name]) => name !== 'machine list' && name !== 'Paused menu');
+// (the shelf's close button is in its head)
+const CLOSABLE: [string, string][] = [
+  ...PANELS.filter(([name]) => !['machine list', 'Paused menu', 'inventory'].includes(name)),
+  ['inventory', 'src/features/economy/ui/shop/ShelfHead.tsx'],
+];
 
 describe('panels', () => {
   // (Paused.ts builds its tree with h(): the marker reads 'data-cue': 'ui_panel_open')
