@@ -441,6 +441,26 @@ Owner decisions are at the top. Every other proposal is accepted as written: **d
 
 Client-base thresholds for the early levels were lowered so the network is reached much sooner: level 2 at 3, level 3 at 6, level 4 at 9, level 5 at 40 (it was 4, 12, 14, 70). Level 6 and above are unchanged and need a balance pass. With the quick boots a job takes about 15 s, so level 4 is a matter of minutes.
 
+## From a new game to a full room (2026-12-28)
+
+Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, so a person needs more time. Level, income in $1,000 a minute (the mean), machines.
+
+| Minute       | Web                 | Compute            | Mixed               | Careless        |
+| ------------ | ------------------- | ------------------ | ------------------- | --------------- |
+| 30           | 7/6, 1.3, 1         | 6/6, 1.1, 1        | 6/6, 0.8, 1         | 5/5, 0.6, 1     |
+| 60           | 10/9, 2.7, 1        | 9/9, 2.4, 1        | 9/9, 2.1, 1         | 8/7, 1.6, 1     |
+| 90           | 14/12, 4.8, 2/1     | 12/12, 3.0, 1      | 12/13, 4.7, 1       | 10/10, 1.8, 1   |
+| 120          | 16/16, 16.9, 3/2    | 15/14, 8.6, 2      | 16/15, 10.8, 2      | 14/12, 3.0, 1   |
+| 150          | 18/18, 64.2, 8/5    | 17/16, 31.4, 5/4   | 18/18, 32.6, 5      | 15/14, 3.9, 2/1 |
+| 180          | 18/18, 155.0, 18/15 | 18/17, 122.3, 14/8 | 18/18, 103.3, 11/10 | 16/15, 5.1, 3   |
+| Room is full | 182 and 188         | 182 and 197        | 192 and 193         | not in 300: 9/8 |
+
+- **What limits the player:** the internet plan to minute 30, then the network port and the processor to minute 100, then the heat of the processor (72 °C), the drive and the network of the racks, and last the power of the circuits.
+- **The compute way** was 26 to 34 minutes behind the web way. It is at most 9 behind since a graphics or AI job counts as two clients and a high-performance job pays for its cores.
+- **Income is nearly flat from minute 40 to 80** ($2,000 to $3,000). Each 10 minutes still bring a level, new kinds of job and two or three parts.
+- **The last 20 to 30 minutes are copies.** 3,000 W take 13 to 19 machines: 13 servers and PCs with two large processors and cards, 14 to 16 with cards, 19 with web servers. The web player earns no more from his last seven servers: all his clients are served.
+- **PCs alone do not fill the room.** The shop sells two. With all 19 places in use, 19 PCs like a good PC 2 take 2,300 to 2,400 W.
+
 ## Web pacing (2026-10-29)
 
 Web jobs pay by a latency SLA (`slaTicks` 120 at 1x, src/features/network/NETWORK.md "Web jobs"), and the router's `clients` cap uploads as well as downloads. Measured on a Mainstream board, `cpu2`, SATA SSD, `os1`, demand 0.03, 6 seeds of 4,000 ticks (the full table is in NETWORK.md): the mean web turnaround on `isp1` is 122, 163, 238 and 209 ticks at levels 4 to 7, on `isp2` with `router2` 106, 104, 167 and 162. The share of web jobs inside the SLA is 88, 78, 36 and 41% on `isp1` against 87, 91, 66 and 60%, and web pay per 1,000 ticks is 6,253, 3,313, 2,188 and 2,357 against 9,212, 8,037, 5,565 and 7,843. Levels 6 and 7 are where `isp1` stops keeping up with the shrinking patience, which is when the level table already offers `isp2` (level 6). No level, price or threshold changed.
