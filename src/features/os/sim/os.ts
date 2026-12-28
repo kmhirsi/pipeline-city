@@ -84,7 +84,8 @@ export function installOs(
   if (drives.length === 0) {
     return {
       ok: false,
-      reason: slotId === undefined ? 'install a storage drive first' : `no drive in the ${boardSim.placeName(slotId)}`,
+      reason:
+        slotId === undefined ? 'install a storage drive first' : `no storage drive in ${boardSim.placeName(slotId)}`,
     };
   }
   let why: string | null = null;

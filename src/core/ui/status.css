@@ -310,7 +310,7 @@
   white-space: nowrap;
 }
 
-.st-per b {
+.st-hud .st-per b {
   color: var(--k-ink);
   font: 600 1.33rem var(--f-mono);
 }
