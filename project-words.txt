@@ -1639,6 +1639,7 @@ gearlist
 rackmodels
 farshape
 farmarks
+farlights
 backwall
 rackspot
 rackview

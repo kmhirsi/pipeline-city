@@ -273,6 +273,7 @@ export class Rack {
     if (this.far !== was) {
       this.marks.show(this.far);
     }
+    this.marks.follow();
   }
 
   /** The room it takes in the world, its servers in, put in `out`. */
