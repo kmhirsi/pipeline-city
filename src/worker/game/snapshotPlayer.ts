@@ -64,7 +64,11 @@ export function recordPart(game: Game, reputation: Snapshot['reputation']): Reco
 function whyLow(game: Game): waiting.LowRep {
   const reputationReason = game.reputationReason(),
     wait = reputationReason === 'waiting' && game.biz.machines.length > 1 ? waiting.longWait(game) : null;
-  return { reputationReason, ...(wait ? { reputationWait: { client: wait.client, machine: wait.machine } } : {}) };
+  if (!wait) {
+    return { reputationReason };
+  }
+  const { client, machine, cable } = wait;
+  return { reputationReason, reputationWait: { client, machine, ...(cable === null ? {} : { cable }) } };
 }
 
 function mmuOf(game: Game): NonNullable<Snapshot['mmu']> {
@@ -130,13 +134,25 @@ function offerSnap(game: Game, o: PurchaseSnap): PurchaseSnap {
 
 type ShelfPart = Pick<
   Snapshot,
-  'inventory' | 'slots' | 'cables' | 'videoPort' | 'tray' | 'plugged' | 'progress' | 'log' | 'storage' | 'os'
+  | 'inventory'
+  | 'deal'
+  | 'cameOut'
+  | 'slots'
+  | 'cables'
+  | 'videoPort'
+  | 'tray'
+  | 'plugged'
+  | 'progress'
+  | 'log'
+  | 'storage'
+  | 'os'
 >;
 
 export function shelfPart(game: Game, jobs: gameInternal.KernelJob[]): ShelfPart {
   const { plugged } = game;
   return {
     inventory: game.inventorySnap(),
+    ...game.dealSnap(),
     slots: game.slotSnaps(),
     // The PCIe lead is listed only while a card asks for it (or it is plugged): a machine with no accelerator has no such cable to show.
     cables: cableSnaps(game),

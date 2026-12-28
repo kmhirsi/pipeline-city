@@ -42,11 +42,14 @@ function whoWaits({ reputationWait, level }: Snapshot): string {
   if (!reputationWait) {
     return '';
   }
-  const { client, machine } = reputationWait,
+  const { client, machine, cable } = reputationWait,
     { name } = CLIENT_TYPES[client],
     share =
       level.level >= BALANCER.level ? 'share this type between more machines' : 'send this type to the faster machine';
-  return ` The longest wait: a ${name} client${machine === null ? '' : ` of ${machine}`}. You can ${share}, or raise its price so that fewer come.`;
+  const who = ` The longest wait: a ${name} client${machine === null ? '' : ` of ${machine}`}.`;
+  return cable === undefined
+    ? `${who} You can ${share}, or raise its price so that fewer come.`
+    : `${who} The files come slowly through the cable of ${cable}. It needs a faster network card, with the cable in it.`;
 }
 
 /** What the reputation read-out shows. */

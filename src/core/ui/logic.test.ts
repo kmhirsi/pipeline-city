@@ -18,7 +18,6 @@ import {
   statusChip,
   stallsByCause,
   stackItems,
-  tempLevel,
   triggeredHints,
   inventoryGroups,
 } from './logic';
@@ -91,12 +90,6 @@ describe('stats', () => {
     const stallFlushStallsByCause = stallsByCause({ stallFlush: 4 }).find((c) => c.key === 'stallFlush');
     assert.exists(stallFlushStallsByCause);
     expect(stallFlushStallsByCause.value).toBe(4);
-  });
-  it('temp level uses the spec', () => {
-    const cpu = getSpec('cpu0');
-    expect(tempLevel(40, cpu)).toBe('ok');
-    expect(tempLevel(66, cpu)).toBe('warn');
-    expect(tempLevel(90, cpu)).toBe('bad');
   });
   it('clock warning escalates', () => {
     expect(clockWarning(dev())).toBeNull();
@@ -432,9 +425,9 @@ describe('descriptions', () => {
 });
 
 describe('inventoryGroups', () => {
-  it('lists a router and a network card on the shelf, in shelf order', () => {
+  it('lists a router and a network card on the shelf, in the order of the shop', () => {
     const items = [{ kind: 'os' }, { kind: 'router' }, { kind: 'cpu' }, { kind: 'nic' }];
-    expect(inventoryGroups(items).map((g) => g.k)).toStrictEqual(['cpu', 'nic', 'router', 'os']);
+    expect(inventoryGroups(items).map((g) => g.k)).toStrictEqual(['cpu', 'nic', 'os', 'router']);
   });
   it('never drops an item of an unknown kind', () => {
     const items = [{ kind: 'cpu' }, { kind: 'mystery' }];

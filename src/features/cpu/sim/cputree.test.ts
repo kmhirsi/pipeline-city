@@ -58,6 +58,8 @@ function runFirstJob(g: Game): void {
 const CPUS = specsOfKind('cpu');
 /** The parts that build on another one, with the id of that one. */
 const SPECIALISTS = CPUS.flatMap((s) => (s.after === undefined ? [] : [{ s, after: s.after }]));
+// A second-hand part opens early on purpose: it wears out.
+const NEW_CPUS = CPUS.filter((s) => s.used === undefined);
 
 describe.each(specsOfKind('cpu').map((s) => s.id))('%s in the machine', (id) => {
   it('runs a job to the end on the biggest board, and the engine matches the spec', () => {
@@ -100,7 +102,7 @@ describe('the tree', () => {
   });
 
   it("the branches open after the tutorial CPUs: nothing past cpu2 before level 6, nothing new before cpu3's level 8", () => {
-    for (const s of CPUS.filter((x) => x.tier >= 3)) {
+    for (const s of NEW_CPUS.filter((x) => x.tier >= 3)) {
       expect(unlockLevelOf(s.id), `spec ${s.id}`).toBeGreaterThanOrEqual(8);
     }
   });

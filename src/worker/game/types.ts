@@ -14,7 +14,7 @@ import type { EconomyConfig } from '../../features/economy/sim/economy';
 import type { OrdersSnap } from '../../features/economy/sim/orders/snapTypes';
 import type { LowRep } from '../../features/economy/sim/waiting';
 import type { Progress } from './save';
-import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, PurchaseSnap, SlotSnap } from './typesBoard';
+import type { BoardSnap, CableSnap, DeviceSnap, InventorySnap, NewsSnap, PurchaseSnap, SlotSnap } from './typesBoard';
 import type { CompletedInfo, KeySnap, LevelSnap } from './typesJobs';
 import type { ContractsSnap, DriveSetSnap, HealthItem, OsSnap, StorageSnap } from './typesOs';
 import type { NetSnap } from './typesNet';
@@ -135,7 +135,7 @@ export type GpuSnap = GpuView & { slot: string };
 /** An AI card's insides and the PCIe slot it stands in. */
 export type NpuSnap = NpuView & { slot: string };
 
-export interface Snapshot extends LowRep {
+export interface Snapshot extends LowRep, NewsSnap {
   money: number;
   /** Sandbox game: money is a constant stand-in for infinity (show a symbol), purchases are free (price 0), the sandbox tools work. */
   sandbox: boolean;

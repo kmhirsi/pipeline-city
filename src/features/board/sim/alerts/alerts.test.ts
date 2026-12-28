@@ -87,6 +87,21 @@ describe('an old memory stick beside a better one', () => {
   );
 });
 
+describe('a network card beside the jack of the board', () => {
+  it('says that the card does nothing while the cable is in the slower jack', () => {
+    const g = full(),
+      nic = partOf(g, 'nic');
+    expect(ids(g)).not.toContain('card-unused');
+    g.disconnectCable('lan');
+    expect(ids(g)).not.toContain('card-unused'); // (`lan-out` says enough)
+    g.connectCable('lan', 'board');
+    expect(alerts(g).find((a) => a.id === 'card-unused')).toMatchObject({ level: 'warn', at: nic, unfinished: false });
+    g.disconnectCable('lan');
+    g.connectCable('lan'); // no jack named: the fastest one
+    expect([g.lan, ids(g).includes('card-unused')]).toStrictEqual([nic, false]);
+  });
+});
+
 describe('a cable that is out', () => {
   it.each([
     { cable: 'atx', id: 'atx-out', level: 'bad', at: 'seat.atx' },

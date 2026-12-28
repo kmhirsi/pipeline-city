@@ -1,12 +1,12 @@
 import type { JSX } from 'preact';
 import { selected } from '@/app/hover';
 import { cancelSwap, sell } from '@/app/store';
+import { fmtMoney } from '@/core/ui/logic';
+import type { InventorySnap } from '@/worker/game/game';
 import { SELL_RATE } from '../../sim/economy';
-
-/** A tile's own buttons keep their presses from the tile: no drag starts and the selection does not change. */
-function keepFromTile(e: Event): void {
-  e.stopPropagation();
-}
+import { FitButton } from './own/FitButton';
+import type { FitPlan } from './own/own';
+import { keepFromTile } from './own/keepFromTile';
 
 /** The place of a queued swap in the line; pressing it cancels the swap. */
 export function TileQueue({ place, invId }: { place: number; invId: string | undefined }): JSX.Element {
@@ -28,23 +28,66 @@ export function TileQueue({ place, invId }: { place: number; invId: string | und
   );
 }
 
-/** Sells one part of the selected tile back. */
-export function TileSell({ id, name, price }: { id: string; name: string; price: number }): JSX.Element {
+const worth = (items: readonly InventorySnap[]): number => items.reduce((sum, x) => sum + (x.sellPrice ?? 0), 0);
+
+/** Sells these parts back in one press. */
+function SellButton({
+  items,
+  word,
+  name,
+}: {
+  items: readonly InventorySnap[];
+  word: string;
+  name: string;
+}): JSX.Element {
+  const price = fmtMoney(worth(items)),
+    n = items.length,
+    lost = `you lose ${Math.round((1 - SELL_RATE) * 100)}% of the price`;
   return (
     <button
       type="button"
       class="tsell"
       data-cue="ui_confirm"
-      aria-label={`Sell ${name} for $${price}`}
-      title={`Sell one back for $${price}: you lose ${Math.round((1 - SELL_RATE) * 100)}% of its price.`}
+      aria-label={`Sell ${n > 1 ? `${n} x ` : ''}${name} for ${price}`}
+      title={`Sell ${n > 1 ? `all ${n}` : 'one'} back for ${price}: ${lost}. You can undo it.`}
       onPointerDown={keepFromTile}
       onClick={(e) => {
         keepFromTile(e);
-        selected.value = null;
-        sell(id);
+        const [first, ...more] = items;
+        if (first) {
+          selected.value = null;
+          sell(
+            first.id,
+            more.map((x) => x.id),
+          );
+        }
       }}
     >
-      Sell ${price}
+      <span>{word}</span> {price}
     </button>
+  );
+}
+
+/** What the stack brings: one of it, or all. The parts that wait for a swap are not for sale. Nothing in the sandbox. */
+function TileSell({ items, name }: { items: readonly InventorySnap[]; name: string }): JSX.Element | null {
+  if (worth(items) === 0) {
+    return null;
+  }
+  return (
+    <>
+      <SellButton items={items.slice(-1)} word="Sell" name={name} />
+      {items.length > 1 && <SellButton items={items} word={`Sell all ${items.length}`} name={name} />}
+    </>
+  );
+}
+
+/** The presses of a tile: fit it, sell one, sell all. */
+export function TileActs(props: { plan: FitPlan | null; loose: readonly InventorySnap[]; name: string }): JSX.Element {
+  const { plan, loose, name } = props;
+  return (
+    <span class="tacts">
+      {plan !== null && !plan.isDown && <FitButton plan={plan} kind="tfit" />}
+      <TileSell items={loose} name={name} />
+    </span>
   );
 }

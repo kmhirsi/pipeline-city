@@ -52,6 +52,24 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
   return this.swapNow({ invId, slotId, name: snap.name });
 }
 
+/** One part of an order to fit several: without a slot it goes where `install` puts it. */
+export interface FitPart {
+  invId: string;
+  slotId?: string | undefined;
+}
+
+/** Fits several parts as one act of the player: a machine that is on and idle is switched off and on once, not once for each part. Gives the first reason that kept a part out. */
+export function fitParts(this: Game, parts: readonly FitPart[]): Result {
+  const specOf = (invId: string): string => this.inventory.find((i) => i.id === invId)?.spec ?? '',
+    together = this.powered && !this.jobInFlight() && !parts.some((p) => this.fitsLive(specOf(p.invId)));
+  if (together && parts.length > 1) {
+    const names = new Map(this.inventorySnap().map((i) => [i.id, i.name]));
+    return this.swapMany(parts.map(({ invId, slotId }) => ({ invId, slotId, name: names.get(invId) ?? invId })));
+  }
+  const refused = parts.map((p) => this.swapInstall(p.invId, p.slotId)).find((r) => !r.ok);
+  return refused ?? { ok: true };
+}
+
 /** Does this part go in and come out while the machine runs: the supplies and the fans of a server? */
 export function fitsLive(this: Game, specId: string): boolean {
   const spec = getSpec(specId);

@@ -20,8 +20,9 @@ export interface LevelBarModel {
   tooltip: string;
 }
 
-/** The level that brings the calculations for many cores. */
-const FIRMS_FROM = 14;
+/** The levels that bring the pictures and the calculations for many cores. */
+const STUDIOS_FROM = 10,
+  FIRMS_FROM = 14;
 
 /** Whole client-base points for display (the score is fractional). */
 const pts = (n: number): number => Math.floor(n + 1e-9);
@@ -52,6 +53,7 @@ export function levelBar(s: Snapshot): LevelBarModel {
       ? `Client base ${pts(l.clientBase)}: you are at the top level.`
       : `Client base ${pts(l.clientBase)} of ${l.next} for level ${l.level + 1}.`,
     'Client base is how many clients trust you: every job you finish for a client adds to it, a little more when you are quick.',
+    ...(l.level >= STUDIOS_FROM ? ['A graphics or AI job comes from a studio: it counts as two clients.'] : []),
     ...(l.level >= FIRMS_FROM ? ['A calculation for many cores comes from a firm: it counts as three clients.'] : []),
     `Clients wait about ${Math.round(s.patience.deadlineTicks)} s. Payouts are x${fmtNum(l.payMul, 2)}.`,
   ];

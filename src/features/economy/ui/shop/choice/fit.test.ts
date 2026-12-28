@@ -1,5 +1,6 @@
 // What a machine says to a part before the player buys it. The words come from the rules of `install`, for a PC and for a server.
 import { describe, expect, it } from 'vitest';
+import { must } from '@/core/sim/must';
 import type * as gameTypes from '@/worker/game/game';
 import { Game } from '@/worker/game/game';
 import { coresUsed, jobShares, scoreFor, workOf } from './facts';
@@ -29,6 +30,18 @@ describe('what the machine says to a part', () => {
     const s = machine({ psu: 'psu2' });
     expect(line(s, 'gpu2z', 'Power leads')).toStrictEqual({ ok: true, label: 'Power leads', text: 'needs none' });
     expect(line(s, 'gpu3', 'Power leads')?.ok).toBe(false);
+  });
+
+  it('a second card gets no jobs, but on a board where two share them', () => {
+    const with2 = (board: string): gameTypes.Snapshot => {
+      const s = machine({ board });
+      const card = { ...must(s.devices[0], 'a part'), id: 'card', spec: 'gpu1', kind: 'gpu' as const, burnt: false };
+      return { ...s, devices: [...s.devices, card] };
+    };
+    expect(line(with2('board3'), 'gpu2', 'Cards at work')).toMatchObject({ ok: false, text: '1 of 2 on this board' });
+    expect(fits(with2('board3'), 'gpu2z')).toBe(true);
+    expect(line(machine(), 'gpu2', 'Cards at work')).toBeUndefined();
+    expect(line(with2('board7'), 'gpu2', 'Cards at work')).toBeUndefined();
   });
 
   it('a part with no place says so, and a part of a server has none in a PC', () => {

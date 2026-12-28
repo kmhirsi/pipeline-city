@@ -4,6 +4,7 @@ import type { Game } from '@/worker/game/game';
 import type { Key } from '@/worker/game/internal';
 import { clientTypeOf } from '../../network/sim/ports';
 import type * as ports from '../../network/sim/ports';
+import { cableHop } from '../../network/sim/traffic';
 import { longJobTicks } from './jobTicks';
 import type { Caps } from './levels';
 import type * as repCause from './repCause';
@@ -13,6 +14,8 @@ interface LongWait {
   client: ports.ClientType;
   machine: string | null;
   ticks: number;
+  /** The machine whose network cable holds back the files of his job, if one does. */
+  cable: string | null;
 }
 
 /** What the snapshot says of a low reputation. */
@@ -20,7 +23,7 @@ export interface LowRep {
   /** What holds the reputation under 1 (`Game.reputationReason`); null when it is not under 1 or the reason is not known. */
   reputationReason: repCause.RepReason | null;
   /** With more than one machine and the reason `waiting`: who waits the longest, and where. */
-  reputationWait?: Pick<LongWait, 'client' | 'machine'>;
+  reputationWait?: Pick<LongWait, 'client' | 'machine'> & { cable?: string };
 }
 
 /**
@@ -60,7 +63,7 @@ function longestOf(g: Game, keys: readonly Key[], machine: string | null): LongW
   for (const k of keys) {
     const ticks = waitOf(g, k);
     if (ticks > (best?.ticks ?? 0)) {
-      best = { client: clientTypeOf(k.cls), machine, ticks };
+      best = { client: clientTypeOf(k.cls), machine, ticks, cable: null };
     }
   }
   return best;
@@ -68,6 +71,18 @@ function longestOf(g: Game, keys: readonly Key[], machine: string | null): LongW
 
 /** The client of this machine who waits the longest. */
 const longWaitAt = (m: Game): LongWait | null => longestOf(m, jobsAt(m), m.name);
+
+/** The machine whose cable is the narrow place on the way of a job that still comes in: its own, or the one of the load balancer that hands the job on. */
+function cableOf(m: Game): string | null {
+  const { room, machines } = m.biz;
+  const at = new Set([m.id, room.balancer.machine]);
+  const full = machines.find(
+    (x) =>
+      at.has(x.id) &&
+      (['down', 'up'] as const).some((way) => (room.traffic?.hops.get(cableHop(x.id, way))?.held ?? 0) > 0),
+  );
+  return full?.name ?? null;
+}
 
 /** The client who waits the longest for a machine to take his job. */
 function longWaitOutside(g: Game): LongWait | null {
@@ -87,7 +102,12 @@ export function longWait(g: Game): LongWait | null {
   for (const m of g.biz.machines) {
     const wait = longWaitAt(m);
     if (wait !== null && wait.ticks > (longest?.ticks ?? 0)) {
-      longest = wait;
+      const coming = longestOf(
+        m,
+        m.downloads.map((t) => t.key),
+        m.name,
+      ); // the same client: his files are still on the way
+      longest = coming?.ticks === wait.ticks ? { ...wait, cable: cableOf(m) } : wait;
     }
   }
   return longest;

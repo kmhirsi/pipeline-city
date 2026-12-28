@@ -39,6 +39,11 @@ export class PerfFeed {
     return this.out;
   }
 
+  /** The last numbers, also while the overlay is off (the Machine window). */
+  read(): PerfNow | null {
+    return this.last;
+  }
+
   /** Every snapshot goes in, also while the overlay is off: its numbers are there when it is turned on. */
   feed(s: Snapshot): void {
     const readings = this.meter.feed(s);

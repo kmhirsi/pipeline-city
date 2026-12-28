@@ -13,11 +13,13 @@ import type { ClientType } from '../features/network/sim/ports';
 import type { UplinkPart } from '../features/network/sim/uplink';
 import type { SetKind } from '../features/storage/sim/setDisk';
 import type { CircuitId, Outlet } from '../features/site/sim/types';
+import type { FitPart } from '../features/board/sim/game/partsSwap';
 import type { AirConOrder } from '../features/site/sim/siteCommands';
 import type { CrashReport } from './crash';
 
 export type { MachineSummary, Snapshot } from './game/game';
 export type { CrashReport } from './crash';
+export type { FitPart } from '../features/board/sim/game/partsSwap';
 /** The current save shape (older versions are migrated on load). The old name is kept for the main thread. */
 export type SaveV1 = Save;
 
@@ -48,8 +50,11 @@ type Command =
   /** Follow a logical core of a multicore CPU: the snapshot's `pipe` (the die's detail, the Trace panel) is its hardware core's. Replies with a snapshot. */
   | { type: 'viewCore'; core: number }
   /** Buy a part: it goes to the inventory, not into the machine. The second PC (`pc2`) goes on the desk, bare and off, and is in view from then on. */
-  | { type: 'purchase'; id: string }
-  | { type: 'sell'; invId: string }
+  | { type: 'purchase'; id: string; n?: number | undefined }
+  /** `more`: other parts of the same kind, sold in the same go. */
+  | { type: 'sell'; invId: string; more?: string[] | undefined }
+  /** Take the last purchase or sale back (for some seconds). */
+  | { type: 'undoDeal' }
   /** Take a part out of the queue of installs waiting for the running job (all of them without `invId`). */
   | { type: 'cancelSwap'; invId?: string | undefined }
   | { type: 'setCpuClock'; clock: number }
@@ -57,6 +62,8 @@ type Command =
   | { type: 'powerCycle' }
   // Assembly and keys (docs/ASSEMBLY.md). Each replies with a snapshot, plus an error message if it was refused.
   | { type: 'install'; invId: string; slotId?: string | undefined }
+  /** Several parts in one go: one power cycle for all. */
+  | { type: 'fitParts'; parts: FitPart[] }
   /** `confirm` accepts losing the datasets on a drive of a server. */
   | { type: 'uninstall'; deviceId: string; confirm?: boolean | undefined }
   /** `port` is for the ethernet cable ("lan"): "board" or a network card's device id (default: the board jack). The lan cable can be plugged while the machine is on. */

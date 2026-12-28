@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import type { Alert } from '../../sim/alerts/types';
+import * as lead from './leadModel';
+
+const { leadOf } = lead;
+const calm: lead.LeadIn = {
+  name: 'PC 1',
+  powered: true,
+  idle: false,
+  alerts: [],
+  heat: null,
+  slow: null,
+  kindOf: (id) => (id === 'cpu0' ? 'cpu' : undefined),
+  next: () => 'now',
+};
+const alert = (level: Alert['level']): Alert => ({
+  id: 'fan-out',
+  level,
+  title: 'Fan not plugged in',
+  text: 'It cools nothing.',
+  fix: 'Plug it in.',
+  part: 'fan0',
+  at: 'fan0',
+  unfinished: false,
+  wants: null,
+});
+
+describe('the first line of the Machine window', () => {
+  it('a machine that works says so, with nothing to press', () => {
+    expect(leadOf(calm)).toMatchObject({ tone: 'ok', head: 'It runs well.', act: null });
+    expect(leadOf({ ...calm, idle: true }).head).toBe('It waits for a job.');
+  });
+
+  it('a machine that is off starts from here', () => {
+    expect(leadOf({ ...calm, powered: false })).toMatchObject({ head: 'PC 1 is off.', act: { do: 'boot' } });
+  });
+
+  it('a thing that stops the machine comes before the button that cannot start it', () => {
+    expect(leadOf({ ...calm, powered: false, alerts: [alert('bad')] })).toMatchObject({
+      tone: 'bad',
+      text: 'Plug it in.',
+      act: { do: 'look' },
+    });
+    expect(leadOf({ ...calm, powered: false, alerts: [alert('warn')] }).act?.do).toBe('boot');
+  });
+
+  it('what slows it leads to the shop, or says when the better part comes', () => {
+    const slow = { id: 'cpu0', reason: 'The program keeps the processor busy 90% of the time (stalled 12%, x).' };
+    expect(leadOf({ ...calm, slow })).toMatchObject({
+      text: 'The program keeps the processor busy 90% of the time.',
+      act: { do: 'shop', kind: 'cpu' },
+    });
+    expect(leadOf({ ...calm, slow, next: () => 7 })).toMatchObject({ act: null });
+    expect(leadOf({ ...calm, slow, next: () => 7 }).text).toContain('level 7');
+  });
+
+  it('heat comes before what slows it, and has the words of the Airflow overlay', () => {
+    const heat = {
+      head: 'The processor is too hot.',
+      why: 'The cooler is the limit',
+      label: null,
+      fix: null,
+      bad: true,
+    };
+    expect(leadOf({ ...calm, heat, slow: { id: 'isp', reason: '' } })).toMatchObject({ tone: 'bad', head: heat.head });
+  });
+});

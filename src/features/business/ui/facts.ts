@@ -9,6 +9,8 @@ type Tone = 'ok' | 'warn' | 'bad' | 'plain';
 export interface Fact {
   tone: Tone;
   text: string;
+  /** Where the player can change it: the button of the line. */
+  go?: 'jobs' | 'machine' | 'marketing';
 }
 
 const nameOf = (t: { id: TypeSnap['id'] }): string => CLIENT_TYPES[t.id].name;
@@ -103,16 +105,32 @@ export function marketFact(m: MarketSnap): Fact {
 const sum = (xs: readonly number[]): number => xs.reduce((n, x) => n + x, 0);
 export const costOf = (a: AccountsSnap): number => a.costs.power + a.costs.internet + a.costs.marketing;
 
+/** Why the shop loses money: nobody pays, the marketing costs too much, or the income is just small. */
+function lossFact(a: AccountsSnap, loss: number): Fact {
+  const lose = `You lose ${fmt.dollars(loss)} a minute`;
+  const income = sum(a.income);
+  if (income <= 0) {
+    return { tone: 'warn', text: `${lose}: no job was paid in the last minutes.`, go: 'jobs' };
+  }
+  return a.costs.marketing >= loss
+    ? { tone: 'warn', text: `${lose}: the marketing costs more than it brings.`, go: 'marketing' }
+    : { tone: 'warn', text: `${lose}: the jobs pay ${fmt.dollars(income)} and the costs are higher.`, go: 'jobs' };
+}
+
 export function accountsFact(a: AccountsSnap): Fact {
   if (a.profit === null) {
     return NOT_YET;
   }
   if (a.failed >= 0.05) {
-    return { tone: 'bad', text: `${fmt.rate(a.failed)} jobs a minute crash on your PC. They pay nothing.` };
+    return {
+      tone: 'bad',
+      text: `${fmt.rate(a.failed)} jobs a minute crash on your PC. They pay nothing.`,
+      go: 'machine',
+    };
   }
   const income = sum(a.income);
   if (a.profit < 0) {
-    return { tone: 'warn', text: `You lose ${fmt.dollars(-a.profit)} a minute.` };
+    return lossFact(a, -a.profit);
   }
   return {
     tone: 'ok',

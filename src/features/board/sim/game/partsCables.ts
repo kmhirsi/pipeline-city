@@ -80,6 +80,20 @@ export function connectCable(this: Game, cable: string, port?: string): Result<{
   return r;
 }
 
+/** Where the cable goes when no jack is named: the fastest one. A card beside a slower cable in the board's jack would do nothing. */
+function fastestJack(nics: readonly boardSimTypes.InstalledDevice[], boardMbps: number): string | undefined {
+  let best = boardMbps > 0 ? 'board' : undefined,
+    most = boardMbps;
+  for (const d of nics) {
+    const s = deviceSpec(d);
+    if (s.kind === 'nic' && s.mbps > most) {
+      best = d.id;
+      most = s.mbps;
+    }
+  }
+  return best;
+}
+
 /** The ethernet cable runs from a port (the board jack, or a NIC card jack) to the router. Allowed while the machine is on. */
 export function connectLan(this: Game, port?: string): Result<{ cable: boardSimTypes.CableId }> {
   if (this.cables['lan'] === true) {
@@ -91,7 +105,7 @@ export function connectLan(this: Game, port?: string): Result<{ cable: boardSimT
   const nics = this.board.devices.filter((d) => deviceSpec(d).kind === 'nic' && d.burnt !== true);
   const boardTier = requireDefined(BOARD_TIERS[this.board.tier], `unknown board tier ${this.board.tier}`);
   const onboard = boardTier.features.ethernetMbps > 0;
-  const pick = port ?? (onboard ? 'board' : nics[0]?.id);
+  const pick = port ?? fastestJack(nics, boardTier.features.ethernetMbps);
   if (pick === undefined || pick === '') {
     return { ok: false, reason: 'no network port: this board has no ethernet jack and no network card is installed' };
   }
