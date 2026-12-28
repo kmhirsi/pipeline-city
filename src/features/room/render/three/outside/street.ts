@@ -176,15 +176,16 @@ function ground(g: Group, k: Kit, { detail, seen }: Pick<Required<StreetDetail>,
 
 /** Takes out what no eye sees of the pieces in `g`. The streets cast no shadow, so nothing of it is missed. */
 function dropHidden(g: Group, seen: groundTypes.GroundSeen): void {
-  const box = new Box3(),
-    kept = g.children.filter((o) => {
-      const { min, max } = box.setFromObject(o);
-      return !seen.hides({ x0: min.x, x1: max.x, z0: min.z, z1: max.z }, max.y);
-    });
-  g.clear();
-  for (const o of kept) {
-    g.add(o);
-  }
+  const box = new Box3();
+  // (a new list, not `remove`: that looks through the pieces for each one, 0.2 s in all)
+  g.children = g.children.filter((o) => {
+    const { min, max } = box.setFromObject(o),
+      hidden = seen.hides({ x0: min.x, x1: max.x, z0: min.z, z1: max.z }, max.y);
+    if (hidden) {
+      o.parent = null;
+    }
+    return !hidden;
+  });
 }
 
 /** The drains by the kerbs. */

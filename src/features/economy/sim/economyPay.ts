@@ -86,7 +86,19 @@ interface PayoutOpts {
   levelPay?: number;
 }
 
-/** A job's pay: its time at the level's rate (`levelPay`, 1 = level 1), a little more when it is delivered fast, half when it is late. */
+/** The share a late job pays at this level: `lateSteps` at the levels right after the friends, `lateFactor` at all others, in the sandbox and with no friends. */
+export function lateShare(cfg: EconomyConfig, level: number, sandbox: boolean): number {
+  const step = sandbox || cfg.friendlyLevel === 0 ? 0 : level - cfg.friendlyLevel;
+  return cfg.lateSteps[step - 1] ?? cfg.lateFactor;
+}
+
+/** The numbers with the late factor of the game's level, for `payout` and `slaFactor`. */
+export const lateCfg = (g: { cfg: EconomyConfig; level: number; sandbox: boolean }): EconomyConfig => ({
+  ...g.cfg,
+  lateFactor: lateShare(g.cfg, g.level, g.sandbox),
+});
+
+/** A job's pay: its time at the level's rate (`levelPay`, 1 = level 1), a little more when it is delivered fast, only the late factor of it when it is late. */
 export function payout({ cfg, ticks, turnaround, late, levelPay = 1 }: PayoutOpts): number {
   const speed = Math.min(cfg.speedMax, Math.max(cfg.speedMin, cfg.targetTurnaround / Math.max(1, turnaround)));
   return Math.round(cfg.payPerTick * ticks * speed * (late ? cfg.lateFactor : 1) * levelPay);

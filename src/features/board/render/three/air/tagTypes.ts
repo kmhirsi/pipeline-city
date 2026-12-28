@@ -26,11 +26,15 @@ export interface AirTag {
   legend?: boolean | 'net';
 }
 
-/** The canvas rect in CSS px. `minTop`: the lowest a pill may sit (the foot of the HUD bar: a label under the bar cannot be read). */
+/**
+ * The canvas rect in CSS px. `minTop`: the lowest a pill may sit (the foot of the HUD bar: a label under the bar cannot be read). `maxRight`: where a panel at the
+ * right begins (the Machine drawer): a pill stays left of it, and one whose point lies under the panel does not show.
+ */
 export interface TagView {
   left: number;
   top: number;
   width: number;
   height: number;
   minTop?: number;
+  maxRight?: number;
 }

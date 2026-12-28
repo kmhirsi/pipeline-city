@@ -1,7 +1,7 @@
 // Baked ambient occlusion for a cloth as it lies (docs/render/cloth.md): how open each point is, on each of its two sides, to rays cast a short
 // way out. The cloth's own triangles (a fold, a layer over another) and the solid it lies on (the chair under it) block them, so the creases
 // and the cloth where it touches darken in the game. Pure maths.
-import { num } from './num';
+import { f32, f64, i32, num } from './num';
 import { triangleEdges, triangleGrid, walkGrid } from './raygrid';
 import type * as raygridTypes from './raygrid';
 import type { Sdf } from './solid';
@@ -47,8 +47,8 @@ function castBox(pos: Float32Array, cast: number, reach: number): raygridTypes.B
     -Infinity,
   ];
   for (let k = 0; k < 3 * cast; k++) {
-    box[k % 3] = Math.min(num(box, k % 3), num(pos, k));
-    box[3 + (k % 3)] = Math.max(num(box, 3 + (k % 3)), num(pos, k));
+    box[k % 3] = Math.min(num(box, k % 3), f32(pos, k));
+    box[3 + (k % 3)] = Math.max(num(box, 3 + (k % 3)), f32(pos, k));
   }
   for (let a = 0; a < 3; a++) {
     box[a] = num(box, a) - reach;
@@ -62,16 +62,16 @@ function trianglesAround({ tris, weld }: AoMesh, points: number): { at: Int32Arr
   const at = new Int32Array(points + 1),
     around = new Int32Array(tris.length);
   for (const v of tris) {
-    const w = num(weld, v);
-    at[w] = num(at, w) + 1;
+    const w = i32(weld, v);
+    at[w] = i32(at, w) + 1;
   }
   for (let p = 0, s = 0; p <= points; p++) {
-    s += num(at, p);
+    s += i32(at, p);
     at[p] = s;
   }
   for (const [e, v] of tris.entries()) {
-    const w = num(weld, v),
-      slot = num(at, w) - 1;
+    const w = i32(weld, v),
+      slot = i32(at, w) - 1;
     at[w] = slot;
     around[slot] = Math.trunc(e / 3);
   }
@@ -113,9 +113,9 @@ interface Frame {
 
 function frameAt(nrm: Float32Array, i: number): Frame {
   const k = 3 * i,
-    nx = num(nrm, k),
-    ny = num(nrm, k + 1),
-    nz = num(nrm, k + 2);
+    nx = f32(nrm, k),
+    ny = f32(nrm, k + 1),
+    nz = f32(nrm, k + 2);
   const ax = Math.abs(nx) < 0.9 ? 1 : 0,
     ay = 1 - ax;
   let tx = ay * nz,
@@ -140,9 +140,9 @@ const otherSide = (f: Frame): Frame => ({ ...f, n: [-f.n[0], -f.n[1], -f.n[2]] }
 
 /** Aims the casting's ray along direction `q` of the table, turned into the frame. */
 function aim({ ray, dirs }: Casting, f: Frame, q: number): void {
-  const lx0 = num(dirs, q),
-    ly0 = num(dirs, q + 1),
-    lz = num(dirs, q + 2),
+  const lx0 = f64(dirs, q),
+    ly0 = f64(dirs, q + 1),
+    lz = f64(dirs, q + 2),
     lx = lx0 * f.ct - ly0 * f.st,
     ly = lx0 * f.st + ly0 * f.ct;
   ray.dx = lx * f.t[0] + ly * f.b[0] + lz * f.n[0];
@@ -210,17 +210,17 @@ export function occlusion(mesh: AoMesh, o: AoRays): Float32Array {
   };
   for (let i = 0; i < cast; i++) {
     // welded points lie on one another: the first of them is cast for all
-    const w = num(weld, i),
-      f0 = num(first, w);
+    const w = i32(weld, i),
+      f0 = i32(first, w);
     if (f0 >= 0) {
-      out[2 * i] = num(out, 2 * f0);
-      out[2 * i + 1] = num(out, 2 * f0 + 1);
+      out[2 * i] = f32(out, 2 * f0);
+      out[2 * i + 1] = f32(out, 2 * f0 + 1);
       continue;
     }
     first[w] = i;
     c.point = i;
-    for (let s = num(at, w), end = num(at, w + 1); s < end; s++) {
-      c.mine[num(around, s)] = i;
+    for (let s = i32(at, w), end = i32(at, w + 1); s < end; s++) {
+      c.mine[i32(around, s)] = i;
     }
     const f = frameAt(nrm, i),
       k = 3 * i,
@@ -228,9 +228,9 @@ export function occlusion(mesh: AoMesh, o: AoRays): Float32Array {
     out[2 * i + 1] = 1;
     for (let side = 0; side < sides; side++) {
       const seen = side ? otherSide(f) : f;
-      c.ray.ox = num(pos, k) + 0.3 * seen.n[0];
-      c.ray.oy = num(pos, k + 1) + 0.3 * seen.n[1];
-      c.ray.oz = num(pos, k + 2) + 0.3 * seen.n[2];
+      c.ray.ox = f32(pos, k) + 0.3 * seen.n[0];
+      c.ray.oy = f32(pos, k + 1) + 0.3 * seen.n[1];
+      c.ray.oz = f32(pos, k + 2) + 0.3 * seen.n[2];
       out[2 * i + side] = openShare(c, seen);
     }
   }

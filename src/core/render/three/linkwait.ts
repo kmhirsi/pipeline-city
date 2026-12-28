@@ -32,9 +32,9 @@ const PRIME_MS = 4;
 /** What a tick that draws nothing spends on starting more programs (ms). */
 const SLICE_MS = 12;
 
-/** One tick's slice of `run`. Has it ended? */
-export function sliceOf(run: Generator<void>): boolean {
-  const end = performance.now() + SLICE_MS;
+/** One tick's slice of `run`, of `ms`. Has it ended? */
+export function sliceOf(run: Generator<void>, ms = SLICE_MS): boolean {
+  const end = performance.now() + ms;
   while (performance.now() < end) {
     if (run.next().done === true) {
       return true;

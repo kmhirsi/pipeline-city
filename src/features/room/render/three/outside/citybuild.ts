@@ -44,8 +44,8 @@ import type { Traffic } from './traffic';
 import { plantTrees } from './trees';
 
 /** The lamps whose light is drawn (the nearest to where the window looks, down the avenue); the rest only glow. */
-const LIT_LAMPS = 8,
-  LAMPS_AT = new Vector3(GRID.av0, 0, -70);
+export const LIT_LAMPS = 8;
+const LAMPS_AT = new Vector3(GRID.av0, 0, -70);
 
 /** The next step of the build: its work, and how far along the city is (0 to 1). */
 export interface Step {
@@ -55,6 +55,9 @@ export interface Step {
 
 /** The city's plan, and what the window sees of it. */
 type Plan = ReturnType<typeof seenPlan>;
+
+/** The name of the step that takes the buildings: `early` must be whole before it. */
+export const RAISING = 'Raising the towers';
 
 /** The buildings' geometry, built before the textures are in. */
 export interface Massing extends Plan {
@@ -259,7 +262,7 @@ export function* citySteps(
   const plan = early ?? seenPlan();
   const streets = yield* streetSteps(cuts, detail, plan),
     { kit, still, sweeps, palette, facade } = streets;
-  yield { label: 'Raising the towers', share: 0.4 };
+  yield { label: RAISING, share: 0.4 };
   const towers = raiseTowers(base, { cuts, early, plan, kit, facade, detail });
   const { mass, casters, ground, steam, signLight } = towers;
   sweeps.push(...towers.sweeps);

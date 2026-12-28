@@ -2,6 +2,7 @@
 import type * as threeTypes from 'three';
 import type * as detailTypes from './detail';
 import type * as focusTypes from './focus';
+import type { OutsideView } from './view';
 import type { Crop, ScreenBox } from './windowbox';
 
 export interface ViewOptions {
@@ -16,8 +17,8 @@ export interface MakeOptions {
   detail: detailTypes.CityDetail;
   /** Runs before each step, told its name and how far along the city is. */
   between: (label: string, share: number) => Promise<void>;
-  /** The buildings build first, in slices with `turn` between, while `until` (the baked textures) loads. */
-  early?: { until: Promise<void>; turn: () => Promise<void> } | undefined;
+  /** The buildings build first, in slices with `turn` between, while `until` (the baked textures) loads. `first` runs before all: the view has nothing yet. */
+  early?: { until: Promise<void>; turn: () => Promise<void>; first?: (view: OutsideView) => void } | undefined;
 }
 
 /**

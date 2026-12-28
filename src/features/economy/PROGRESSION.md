@@ -77,7 +77,7 @@ level        = the highest n with clientBase >= threshold[n]      (thresholds be
 - "Delivered" is the moment payout is applied: the key removal today (`ejectKey`), the upload end on the network. A job that expires, is dropped or is aborted gives **0 points and removes nothing**.
 - `reputation` is the value of `Game.reputation` at that moment (range 0.4 to 4 in `ECONOMY`, so the clamp [0.5, 2] means a struggling machine still earns half a point per job and a brilliant one at most two; a reputation above 2 does not run the level away).
 - **Monotonic by construction**: points are never negative, the score is a running sum, and the level is derived from it. The level can never go down, even after a burnt board, a sold part or a reputation crash. A crash only slows climbing (low reputation means fewer arrivals and 0.5 points per job).
-- Late jobs count in full (they are already paid at `lateFactor` 0.5). Open question 4 asks about a late penalty.
+- Late jobs count in full (they already pay less: `lateShare`, half at most levels). Open question 4 asks about a late penalty.
 - Floating point score, stored as is; thresholds are integers.
 
 ### Thresholds and times
@@ -458,9 +458,11 @@ Simulated players, minutes at 1x, two seeds each. They buy as soon as they can, 
 | 180          | 18, 348.5, 18       |                  | 18/18, 190.8, 15/14 | 16/15, 5.1, 3   |
 | Room is full | 170 and 157         | 165 and 163      | 173 and 182         | not in 300: 9/8 |
 
-The first three are measured with OS 1's faster key, the friendly clients up to level 5, `isp2` at level 5 and the ramp of the reputation from level 6 (GAME.md). Before those four changes the room was full at 175 and 172 (web), 172 and 179 (compute), 182 and 192 (mixed). The careless player is from before them.
+The first three are measured with OS 1's faster key, the friendly clients up to level 5, `isp2` at level 5 and the ramp of the reputation from level 6 (GAME.md). Before those four changes the room was full at 175 and 172 (web), 172 and 179 (compute), 182 and 192 (mixed). The careless player is from before them. The table is from before the late pay of levels 6 to 9 (below).
 
-**The ramp from level 6** (3 seeds, the mean reputation from level 6 to 8): web 0.69 before and 0.87 now, compute 0.72 and 0.88, mixed 0.57 and 0.83, careless 0.65 and 0.82. At level 9 the careless player has 0.77 to 0.89. Level 9 comes 1 to 8 minutes sooner for the first three. The price: more clients come than one PC can serve, more jobs are late, and a late job pays half. At levels 6 to 8 the income a minute is 18% lower (web), 12% (compute), 32% (mixed) and 50% (careless). The room is full at 163 (web, the mean), 165 (compute) and 179 (mixed) minutes; without the ramp it was 162, 167 and 186.
+**The ramp from level 6** (3 seeds, the mean reputation from level 6 to 8): web 0.69 before and 0.87 now, compute 0.72 and 0.88, mixed 0.57 and 0.83, careless 0.65 and 0.82. At level 9 the careless player has 0.77 to 0.89. Level 9 comes 1 to 8 minutes sooner for the first three. The price: more clients come than one PC can serve, and more jobs are late. At half pay the income at levels 6 to 8 fell by 18% (web), 12% (compute), 32% (mixed) and 50% (careless).
+
+**So a late job pays more at levels 6 to 9** (`lateSteps`: 95, 95, 90 and 75%; GAME.md "Pay and prices"). The reputation stays the same. The income a minute at levels 6 to 8 is 1,755 (web), 1,800 (compute), 1,467 (mixed) and 1,033 (careless), against 1,902, 1,861, 1,599 and 918 without the ramp. The money earned by minute 50 is 66, 66 and 54 thousand, against 67, 63 and 55. Shares of 80, 70 and 60% gave only 1,635, 1,715 and 1,221. Full pay gave 1,799, 1,829 and 1,542, so the rest of the gap is not the late pay. The room is full at 163 (web, the mean), 173 (compute) and 186 (mixed) minutes; before the ramp it was 162, 167 and 186.
 
 **Level 5** has one decision: `isp2` for $3,000 (four clients at once) or `cpu2` for $4,500 (each job is shorter). With `cpu1` the processor is 80% busy at this level, and with `cpu2` it waits for the line, so the second of the two shows its gain at once. The level takes about 7 minutes. A play test found it long and thin before: 12 to 17 minutes, a reputation of 0.6, and few clients.
 

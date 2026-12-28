@@ -7,8 +7,10 @@ import { bootStage } from '@/app/boot';
 import { standIn } from '@/app/firstSnapshot';
 import { lampsMove } from '@/app/menu/lamps';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
-import { linked, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import { startArtPrograms } from '@/core/render/three/artprograms';
+import { linked, programDone, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
+import { startSlices } from '@/core/render/three/compileslices';
 import { prime, sliceOf } from '@/core/render/three/linkwait';
 import { cityChanging } from '@/features/room/render/three/room3d/citychange';
 import { farPrograms } from '../far/ahead';
@@ -57,17 +59,24 @@ const coveredTick = (w: World, now: number): boolean => {
 
 /** What a tick takes for the first uses (ms): nothing is drawn meanwhile, and the page has its turn between. */
 const PRIME_MS = 12;
+/** What a tick takes to start programs (ms): under a long task (50 ms), and most of the time between two ticks. */
+const START_MS = 40;
+/** About how many programs a first picture has: the bar must not run ahead while they start. */
+const PROGRAMS = 120;
 
 /** Are all the programs of the new picture linked and used once? A first use at the draw waits for the uploads of the whole scene (`prime`). */
 const ready = (w: World, linking: compileTypes.Program[]): boolean => {
   const { held, clock } = w;
-  // (the programs of the parts that may come later start while the driver links the picture's: `part-kit.ts`)
-  if (held.kit && sliceOf(held.kit)) {
+  // (the picture's programs start a slice at a time, then those of the parts that may come later: `pictureSteps`)
+  if (held.kit && sliceOf(held.kit, START_MS)) {
     held.kit = null;
   }
   if (held.kit || !linked(linking)) {
     if (!clock.revealed) {
-      bootStage('Preparing the shaders', 0.38 + (0.52 * linking.filter((p) => programDone(p)).length) / linking.length);
+      bootStage(
+        'Preparing the shaders',
+        0.38 + (0.52 * linking.filter((p) => programDone(p)).length) / Math.max(linking.length, PROGRAMS),
+      );
     }
     return false;
   }
@@ -123,35 +132,40 @@ export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number
   }
 };
 
-/** Starts the programs of all that may come later in the game: the parts' and the far PCs'. */
-function* laterSteps(...of: Parameters<typeof kitSteps>): Generator<void> {
-  const [stage, m, add] = of;
-  yield* kitSteps(stage, m, add);
-  add(farPrograms(stage));
+/**
+ * Starts the programs of a new picture, its lights as they stand now, a slice at a time; `add` takes them. Then those of all that
+ * may come later: the parts' (`part-kit.ts`) and the far PCs'. Not at Low, which draws cheaper materials, made once the parts stand.
+ */
+function* pictureSteps({ held, stage }: World, add: (made: readonly compileTypes.Program[]) => void): Generator<void> {
+  const { renderer, scene, camera: cam } = stage,
+    { machine, room } = held;
+  yield* startSlices(renderer, { scene, cam, fades: machine?.fades ?? [] }, add);
+  add(startShadowPrograms(renderer, scene, { cam }));
+  add(startArtPrograms(renderer, scene, cam));
+  yield;
+  add(room?.startPrograms(renderer, scene) ?? []);
+  yield;
+  add(stage.post.startPrograms(renderer));
+  add(stage.probe.startPrograms(renderer));
+  if (machine && held.cheaps.size === 0) {
+    yield* kitSteps(stage, machine, add);
+    add(farPrograms(stage));
+  }
 }
 
-/** The first frame of a new picture: its programs start to link, its lights as they stand now (`compile.ts`). True: the frame stops here. */
+/** The first frame of a new picture: its programs start to link (`pictureSteps`). True: the frame stops here. */
 export const warmStep = (w: World, now: number): boolean => {
-  const { held, stage } = w,
-    { renderer, scene, camera } = stage;
+  const { held } = w;
   if (held.warmed) {
     return false;
   }
   held.warmed = true;
-  const linking = [
-    ...startPrograms(renderer, scene, { cam: camera, fades: held.machine?.fades ?? [] }),
-    ...startShadowPrograms(renderer, scene, { cam: camera }),
-    ...(held.room?.startPrograms(renderer, scene) ?? []),
-    ...stage.post.startPrograms(renderer),
-    ...stage.probe.startPrograms(renderer),
-  ];
+  const linking: compileTypes.Program[] = [];
   held.linking = linking;
   held.priming = null;
-  // (Low draws cheaper materials, made once the parts stand: the kit's are not what it draws)
-  const add = (made: readonly compileTypes.Program[]): void => {
+  held.kit = pictureSteps(w, (made) => {
     linking.push(...made);
-  };
-  held.kit = held.machine && held.cheaps.size === 0 ? laterSteps(stage, held.machine, add) : null;
+  });
   return linkingTick(w, now);
 };
 

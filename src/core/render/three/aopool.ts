@@ -3,6 +3,7 @@
 // on a machine with few cores, there is no pool and the page casts the groups itself (`vertexAoSteps`).
 import { runAoJob } from './aojob';
 import type * as aojobTypes from './aojob';
+import { endWorker } from './endworker';
 
 /** A way to cast jobs off the page's thread. A job that fails rejects: the caller casts it itself (`runAoJob`). */
 export interface AoPool {
@@ -150,7 +151,7 @@ function spawnWorker(on: AoEvents): AoWorker {
       w.postMessage(ask);
     },
     stop: () => {
-      w.terminate();
+      endWorker(w);
     },
   };
 }

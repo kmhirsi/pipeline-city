@@ -1787,3 +1787,10 @@ beginnormal
 defaultnormal
 glowgain
 powerlights
+artprograms
+massjob
+masspack
+massworker
+facadefirst
+endworker
+compileslices

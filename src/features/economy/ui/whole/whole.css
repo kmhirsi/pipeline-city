@@ -30,15 +30,14 @@
   cursor: pointer;
 }
 
-.sw-way:hover:not(:disabled),
-.sw-way:focus-visible {
-  border-color: var(--k-accent);
-  background: rgb(255 255 255 / 8%);
-}
-
 .sw-way:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.sw-way:is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--k-accent);
+  background: rgb(255 255 255 / 8%);
 }
 
 .sw-way > span {

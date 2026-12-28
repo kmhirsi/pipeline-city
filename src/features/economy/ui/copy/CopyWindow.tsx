@@ -14,8 +14,8 @@ const close = (): void => {
   copyOpen.value = false;
 };
 
-function Price({ plan: { offer, total, why } }: { plan: Plan }): JSX.Element {
-  const parts = total - (offer?.price ?? 0);
+function Price({ plan: { offer, lines, back, total, why } }: { plan: Plan }): JSX.Element {
+  const parts = lines.reduce((sum, l) => sum + l.price, 0);
   return (
     <div class="cw-price">
       <div>
@@ -23,6 +23,7 @@ function Price({ plan: { offer, total, why } }: { plan: Plan }): JSX.Element {
         {offer && (
           <p>
             {offer.name} {fmtMoney(offer.price)}, more parts {fmtMoney(parts)}
+            {back.value > 0 && <>, less {fmtMoney(back.value)} for the kit parts that it does not need</>}
           </p>
         )}
       </div>

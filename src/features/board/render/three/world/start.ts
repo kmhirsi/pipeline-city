@@ -4,7 +4,7 @@ import { whenDebug } from '@/app/debugflag';
 import { readTheme } from '@/core/render/theme';
 import { loadBaked } from '@/core/render/three/baked';
 import { createRenderContext } from '@/core/render/three/init';
-import { cityLayers, cityMesh, preloadRoomBake } from '@/features/room/render/three/room3d';
+import { cityLayers, cityMesh, preloadRoomBake, startCity } from '@/features/room/render/three/room3d';
 import { newHeld } from './held';
 import { openCore } from './live';
 import { createStage } from './stage';
@@ -14,6 +14,7 @@ export async function startWorld(
   host: HTMLElement,
 ): Promise<{ core: ReturnType<typeof openCore>; baked: ReturnType<typeof loadBaked> }> {
   bootStage('Starting the renderer', 0.1);
+  startCity(); // (a worker builds the buildings from here on)
   await nextPaint();
   const T = readTheme();
   const ctx = createRenderContext(host, T.bg);
