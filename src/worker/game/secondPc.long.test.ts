@@ -7,6 +7,7 @@ import { CAMPAIGN_POWER_RATE } from '../../features/economy/sim/economy';
 import { LEVELS } from '../../features/economy/sim/levels';
 import { SECOND_PC } from '../../features/economy/sim/machineOffers';
 import { Game } from './game';
+import { placePc } from './site/placeGame';
 
 const LEVEL = 11;
 const START = 1000;
@@ -91,6 +92,7 @@ function withSecondPc(seed: number): Game {
   const g = player(seed);
   g.purchase(SECOND_PC.id);
   const second = must(g.biz.machine(2), 'PC 2');
+  placePc(second, 'bench');
   build(second, [...SECOND_PC.kit, 'ssd1', 'os1']);
   second.setPort('everyday');
   return g;

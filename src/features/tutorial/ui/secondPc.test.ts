@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import { must } from '@/features/cpu/sim/must';
 import { Game } from '@/worker/game/game';
+import { placePc } from '@/worker/game/site/placeGame';
 import { pagesOf } from './dialogue';
 import * as secondPc from './secondPc';
 import { INITIAL_TUTORIAL } from './tutorialTypes';
 
-/** A player at level 10 with a router and a plan, who has just bought the second PC. */
-function bought(): Game {
+/** A player at level 10 with a router and a plan, who has just bought one more PC. */
+function inParts(): Game {
   const g = new Game({ seed: 3, preassembled: true, startLevel: 10, economy: { levelGating: false } });
   g.money = 1e6;
   for (const id of ['router1', 'isp1', 'pc2']) {
@@ -20,6 +21,12 @@ function bought(): Game {
     ).id,
   );
   return must(g.biz.machine(2), 'PC 2');
+}
+/** The same with the PC on the bench. */
+function bought(): Game {
+  const pc = inParts();
+  placePc(pc, 'bench');
+  return pc;
 }
 
 const cardOf = (pc: Game, st = INITIAL_TUTORIAL, inView = 2) =>
@@ -63,7 +70,13 @@ function play(pc: Game, ticks: number): { cards: string[]; refused: { ok: boolea
   return { cards: [...cards], refused };
 }
 
-describe('the guide of the second PC', () => {
+describe('the guide of a new PC', () => {
+  it('asks first for a place in the room, whatever is in view', () => {
+    const pc = inParts();
+    expect(cardOf(pc)).toMatchObject({ step: { id: 'pc2place' }, act: 'place' });
+    expect(cardOf(pc, INITIAL_TUTORIAL, 1)?.step.id).toBe('pc2place');
+  });
+
   it('leads from the bare case to a PC on the network by its own targets', () => {
     expect(play(bought(), 200)).toStrictEqual({ cards: ['pc2build', 'pc2connect', 'pc2clients'], refused: [] });
   });

@@ -38,8 +38,8 @@ describe('the shop', () => {
     }
   });
 
-  it('shows the second PC from the level before it opens, first of all, until it is bought', () => {
-    const offer = { id: 'pc2', name: 'Second PC', kind: 'pc' as const, price: 65_000, affordable: false };
+  it('shows the new PC from the level before it opens, first of all, while the room has a place for it', () => {
+    const offer = { id: 'pc2', name: 'New PC', kind: 'pc' as const, price: 65_000, affordable: false };
     const now = snap().level;
     const firstAt = (level: number, purchases: Snapshot['purchases']) => {
       const s = snap({ level: { ...now, level }, purchases });
@@ -48,7 +48,7 @@ describe('the shop', () => {
     const locked = { ...offer, locked: { level: 10, name: 'Tech Quarter' } };
     expect(firstAt(8, [locked]).kind).toBe('case');
     expect(firstAt(9, [locked]).kind).toBe('pc');
-    expect(must(firstAt(10, [offer]).items[0])).toMatchObject({ specId: 'pc2', name: 'Second PC', state: 'poor' });
+    expect(must(firstAt(10, [offer]).items[0])).toMatchObject({ specId: 'pc2', name: 'New PC', state: 'poor' });
     expect(priceOf('pc2')).toBe(65_000);
     expect(firstAt(10, []).kind).toBe('case');
   });

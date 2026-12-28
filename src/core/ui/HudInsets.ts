@@ -90,7 +90,7 @@ export function restBox({ left, top, width, height }: Edges, transform: string):
 function coverCards(next: Inset, screen: Screen, kept: Shelf | null): Shelf | null {
   let invKept = kept;
   let invSeen = false;
-  for (const el of document.querySelectorAll('.k-drawer, .inv, .invbar, .tut:not(.held-card)')) {
+  for (const el of document.querySelectorAll('.k-drawer, .inv, .invbar, .spot-bar, .tut:not(.held-card)')) {
     const r = el.getBoundingClientRect();
     if (r.width === 0) {
       continue;

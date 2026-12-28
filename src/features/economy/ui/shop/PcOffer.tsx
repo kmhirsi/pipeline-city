@@ -1,4 +1,4 @@
-// The shop's card for the second PC: what you get, and what a second PC is good for. It has no stat bars: a bare case has nothing to compare.
+// The shop's card for one more PC: what you get, and what it is good for. It has no stat bars: a bare case has nothing to compare.
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
 import { BOARD_TIERS, CASE_TIERS, caseFor, getSpec } from '@/features/board/sim/specs';
@@ -10,9 +10,10 @@ const KIT = SECOND_PC.kit.map((id) => getSpec(id)?.name.split(' (')[0] ?? id).jo
 const LINES = [
   `${CASE_TIERS[caseFor(SECOND_PC.board)]?.name} with a ${BOARD_TIERS[SECOND_PC.board]?.name} board and two fans.`,
   `A starter kit on the shelf: ${KIT}.`,
+  'You choose its place in the room: the bench, a shelf, or under the desk.',
   'It comes switched off. You build it, as you built the first one.',
-  'You need a router. It sends each type of client to one PC or to the other.',
-  'Clients you send to the second PC come twice as often.',
+  'You need a router. It says which PC gets which type of client.',
+  'Clients with a PC of their own come twice as often.',
 ];
 
 interface OfferCardProps {
@@ -45,5 +46,5 @@ export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element
 }
 
 export const PcOffer = (): JSX.Element => (
-  <OfferCard id={SECOND_PC.id} name={SECOND_PC.name} sub="A whole PC, for your desk" lines={LINES} />
+  <OfferCard id={SECOND_PC.id} name={SECOND_PC.name} sub="A whole PC, for any free place" lines={LINES} />
 );

@@ -34,7 +34,7 @@ const cpu = (price: number, o: Partial<Offer> = {}): Offer => ({
 });
 const pc2 = (o: Partial<Offer> = {}): Offer => ({
   id: 'pc2',
-  name: 'Second PC',
+  name: 'New PC',
   kind: 'pc',
   price: 65_000,
   affordable: false,
@@ -62,6 +62,22 @@ describe('the next step', () => {
     expect(ask({ s: online(), shelf })).toMatchObject({ why: 'it waits in Parts', go: { to: 'parts' } });
   });
 
+  it('is the PC or the rack that stands nowhere, before a part: it earns nothing in Parts', () => {
+    const [shelf] = STARTER_CRATE,
+      s = online(),
+      rack = { id: 'half', kind: 'half', place: null, units: 9, depth: 400, gear: [] } as const,
+      machines = [machineAccount(), machineAccount({ id: 2, name: 'PC 2', place: null })];
+    expect(ask({ s, shelf, machines })).toMatchObject({
+      need: 'Put PC 2 in the room',
+      why: 'it waits in Parts',
+      go: { to: 'place', thing: { machine: 2 } },
+    });
+    expect(ask({ s: { ...s, site: { ...s.site, racks: [{ ...rack, gear: [] }] } } })).toMatchObject({
+      need: 'Put the half rack in the room',
+      go: { to: 'place', thing: { rack: 'half' } },
+    });
+  });
+
   it('says what the limit is, and what to do about it: buy, save, or wait for the level', () => {
     expect(offered(100, cpu(60))).toMatchObject({ need: 'Get a faster CPU', why: 'your CPU is the limit' });
     const poor = offered(120, cpu(300, { affordable: false }));
@@ -72,10 +88,10 @@ describe('the next step', () => {
   });
 
   it('is the project the player saves for, but a small part comes first: it earns the money', () => {
-    expect(offered(9000, pc2())).toMatchObject({ need: 'Save for a second PC', go: { to: 'shop', part: 'pc2' } });
+    expect(offered(9000, pc2())).toMatchObject({ need: 'Save for one more PC', go: { to: 'shop', part: 'pc2' } });
     expect(offered(9000, pc2(), cpu(2000))?.need).toBe('Get a faster CPU');
-    expect(offered(9000, pc2(), cpu(30_000))?.need).toBe('Save for a second PC');
-    expect(offered(70_000, pc2({ affordable: true }), cpu(2000))?.need).toBe('You can buy a second PC');
+    expect(offered(9000, pc2(), cpu(30_000))?.need).toBe('Save for one more PC');
+    expect(offered(70_000, pc2({ affordable: true }), cpu(2000))?.need).toBe('You can buy one more PC');
   });
 });
 

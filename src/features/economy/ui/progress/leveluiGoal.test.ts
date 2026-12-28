@@ -62,12 +62,12 @@ describe('the next goal', () => {
     expect(goal({ level: 1, clientBase: 3, next: 3 }).need).toBe('1 client to Level 2');
   });
 
-  it('names the second PC at the level before it opens, then says what is left to save until it is bought', () => {
-    expect(goal({ level: 9, clientBase: 300, floor: 285, next: 355 }).gain).toMatch(/^Second PC, /u);
+  it('names the new PC at the level before it opens, then says what is left to save while there is one PC', () => {
+    expect(goal({ level: 9, clientBase: 300, floor: 285, next: 355 }).gain).toMatch(/^New PC, /u);
     const level = { ...snap().level, level: 10, next: 425 };
     const offer: Snapshot['purchases'][number] = {
       id: 'pc2',
-      name: 'Second PC',
+      name: 'New PC',
       kind: 'pc',
       price: 65_000,
       affordable: false,
@@ -75,24 +75,25 @@ describe('the next goal', () => {
     const goalWith = (purchases: Snapshot['purchases'], money: number) =>
       projectOf(snap({ level, purchases, money }), []);
     expect(goalWith([offer], 12_300)).toStrictEqual({
-      need: 'Save for a second PC',
+      need: 'Save for one more PC',
       gain: '$12,300 of $65,000',
       at: 'pc2',
       price: 65_000,
       ready: false,
     });
-    expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy a second PC');
-    expect(goalWith([], 70_000)).toBeNull();
+    expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy one more PC');
+    const two = [machineAccount(), machineAccount({ id: 2 })];
+    expect(projectOf(snap({ level, purchases: [offer], money: 9 }), two)).toBeNull();
     expect(goalWith([{ ...offer, locked: { level: 10, name: 'Tech Quarter' } }], 9)).toBeNull();
     // (the level bar goes on with the clients)
     expect(levelBar(snap({ level, purchases: [offer], money: 9 })).goal?.need).toMatch(/clients to Level 11$/u);
   });
 
-  it('is the half rack until it is bought; at the last level the full rack, then a room that takes all the power', () => {
-    const half = { need: 'Save for the half rack', gain: '$20,000 of $120,000' };
+  it('is a rack while there is none; at the last level a full rack, then a room that takes all the power', () => {
+    const half = { need: 'Save for a half rack', gain: '$20,000 of $120,000' };
     expect(goalAt(1700, [rackOffer('rack1')])).toMatchObject(half);
     expect(goalAt(1700, [rackOffer('rack2')])).toBeNull();
-    expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for the full rack');
+    expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for a full rack');
     expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room', gain: '1,860 W of 3,000 W' });
     expect(goalAt(null, [], { meanW: 3010, minutes: 2 })).toStrictEqual({
       need: 'Earn a steady profit',

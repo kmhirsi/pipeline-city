@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the shop sells what every feature offers */
 // Game feature: the shop. Buying, selling, what things cost and the level gate on them. Every export is a `Game` method (see game.ts).
 
 import { getIspSpec, ISP_SPECS, ROUTER_SPECS } from '../../network/sim';
@@ -8,7 +9,8 @@ import { lockText } from '@/worker/game/internal';
 import { levelDef, unlockLevelOf } from './levels';
 import { SECOND_PC } from './machineOffers';
 import { deliverSite, replacedBy, siteOffersFor } from '../../site/sim/siteOffers';
-import { SHOP_PLACES } from '@/worker/game/site/placeGame';
+import { caseFor } from '../../board/sim/specs';
+import { noRoomFor } from '@/worker/game/site/placeGame';
 import type { PurchaseSnap, Result } from '@/worker/game/types';
 
 /** The shop takes the thing of the room that a new one replaces, and pays what it pays for a spare: nothing in the sandbox. */
@@ -174,18 +176,21 @@ const roomOffers = (g: Game): PurchaseSnap[] =>
     return { id, name, kind: 'room', price, affordable: g.money >= price, description };
   });
 
+/** One more PC, for as long as the room has a place for it. */
+function pcOffer(g: Game): PurchaseSnap {
+  const { id, name, description, board, price: list } = SECOND_PC,
+    price = g.cost(list),
+    blocked = noRoomFor(g.biz, { kind: 'pc', caseTier: caseFor(board) }),
+    snap: PurchaseSnap = { id, name, kind: 'pc', price, affordable: g.money >= price, description };
+  return blocked === null ? snap : { ...snap, blocked };
+}
+
 /**
  * Operating systems, routers and internet plans for sale: every tier, as many as you like (a plan applies at once, so the one you are on is not offered
- * again). The second PC stands first, for as long as the room has a place for one, then the racks and their servers.
+ * again). A whole PC stands first, then the racks and their servers.
  */
 export function extraOffers(this: Game): PurchaseSnap[] {
-  const out: PurchaseSnap[] = [];
-  if (this.biz.machines.filter((g) => g.kind === 'pc').length < SHOP_PLACES.length) {
-    const price = this.cost(SECOND_PC.price);
-    const { id, name, description } = SECOND_PC;
-    out.push({ id, name, kind: 'pc', price, affordable: this.money >= price, description });
-  }
-  out.push(...this.rackOffers());
+  const out: PurchaseSnap[] = [pcOffer(this), ...this.rackOffers()];
   for (const os of OS_SPECS) {
     const o: PurchaseSnap = {
       id: os.id,

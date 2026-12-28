@@ -1,7 +1,10 @@
+/* oxlint-disable import/max-dependencies -- the buttons of the guide lead to every window */
 // The buttons of the server rack's guide (rackGuide.ts), and its end once a server has clients.
 
 import { connectCable, powerButtonAt } from '@/app/commands';
 import { focusMachine } from '@/app/machinesView';
+import { takeInHand } from '@/app/placeHand';
+import { siteView } from '@/app/siteView';
 import { ackStep, closeShop, openShopAt, roomPowerOpen, tutorial } from '@/core/ui/state';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
@@ -15,6 +18,16 @@ const DO: Record<RackAct, { label: string; run: (machine: number | null) => void
     label: 'Show it in the Shop',
     run: () => {
       openShopAt('rack1');
+    },
+  },
+  place: {
+    label: 'Place it',
+    run: () => {
+      const rack = siteView.peek()?.racks.find((r) => r.place === null);
+      if (rack) {
+        closeShop();
+        takeInHand({ rack: rack.id });
+      }
     },
   },
   server: {

@@ -83,7 +83,7 @@ import * as deals from '../../features/economy/sim/deals';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
 import * as summary from './summary';
-import { freePlace, shopPlace } from './site/placeGame';
+import { freePlace } from './site/placeGame';
 import { savedPlace } from './site/placeSave';
 import type { PlaceId } from './site/places';
 import type { GameOptions, MachineKind } from './types';
@@ -246,17 +246,15 @@ export class Game extends GameState {
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
   }
 
-  /** A PC from the shop, off, in the free one of the two places that the shop knows, else in Parts: its case and board, its kit on the shelf. It is the machine in view from now on. */
+  /** A PC from the shop, off, in Parts until the player gives it a place (`placePc`): its case and board, its kit on the shelf. The view stays where it is. */
   addPc({ board, kit }: MachineOffer): Game {
     const { biz } = this;
     const name = `PC ${biz.machines.filter((g) => g.kind === 'pc').length + 1}`;
-    const caseTier = boardSim.caseFor(board);
-    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name, place: shopPlace(biz, caseTier) });
-    pc.board.caseTier = caseTier;
+    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name, place: null });
+    pc.board.caseTier = boardSim.caseFor(board);
     pc.board.tier = board;
     pc.syncRates(false);
     this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
-    biz.focus = pc.id;
     return pc;
   }
 
