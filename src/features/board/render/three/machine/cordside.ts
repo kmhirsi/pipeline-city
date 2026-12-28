@@ -33,14 +33,17 @@ export interface CordSide {
   planes: RopePlane[];
 }
 
-/** The cords' lanes behind the bench: how far west of the case. Loose, their plugs lie side by side between the case and the aloe's pot. */
-const LANES = { pcmains: 380, lan: 860, video: 1280 } as const;
+/**
+ * The cords' lanes behind the bench: how far west of the case. Loose, their plugs lie side by side between the case and the aloe's pot, and fill all of that space:
+ * the LAN lead goes to the fastest jack, and a 40G card's plug is half as wide again as an RJ45 one (432 beside the mains plug's 644 and the video plug's 426).
+ */
+const LANES = { pcmains: 332, lan: 879, video: 1317 } as const;
 
-/** How much of a loose cord lies there: the rest slips back into what holds it, so the plugs lie apart and none hangs over the edge. */
+/** How much of a loose cord lies there: the rest slips back into what holds it, so the plugs lie apart (a 40G card's too, 1,380 long) and none hangs over the edge. */
 const TAILS = {
-  bench: { pcmains: 4300, lan: 3700, video: 2900 },
-  shelf: { pcmains: 5300, lan: 3480, video: 2700 },
-  under: { pcmains: 5600, lan: 5000, video: 4200 },
+  bench: { pcmains: 4300, lan: 3280, video: 2280 },
+  shelf: { pcmains: 5300, lan: 3080, video: 2550 },
+  under: { pcmains: 5600, lan: 5000, video: 4000 },
 } as const;
 
 /** The bench's back edge for a PC that stands `off` from the desk's place. */

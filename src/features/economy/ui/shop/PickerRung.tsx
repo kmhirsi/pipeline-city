@@ -1,11 +1,10 @@
 import type { JSX } from 'preact';
 import { highlight } from '@/app/interaction';
-import { purchase } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import type * as picker from './picker';
+import { buyStep } from './own/comesIn';
 import { LockBadge, OwnedFoot, TooDear } from './own/OwnedFoot';
-import { buyWhole } from './own/waiting';
 import { PartArt } from './PartArt';
 import { shortName } from './pickerText';
 
@@ -27,7 +26,7 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
       class="primary buy"
       onClick={() => {
         // (the click goes on to the tile: what the player buys is the part in view)
-        (step.goesTo === 'room' ? buyWhole : purchase)(step.specId);
+        buyStep(step);
       }}
       title={free ? `Take one. It goes ${where}.` : `Buy for ${cost}. It goes ${where}.`}
     >

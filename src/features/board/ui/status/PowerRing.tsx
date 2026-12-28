@@ -29,8 +29,15 @@ interface PowerRingProps {
 
 export function PowerRing({ pc, turnOff }: PowerRingProps): JSX.Element {
   if (pc.boot) {
+    // (what would stop the start: the press still works, but it does not call the player)
+    const stop = pc.warnings.find(({ level, unfinished }) => level === 'bad' && unfinished);
     return (
-      <button type="button" class="st-boot" title={`Start ${pc.name}`} onClick={turnOff.press}>
+      <button
+        type="button"
+        class={`st-boot ${stop ? 'early' : ''}`}
+        title={stop ? `${pc.name} does not start yet: ${stop.title}` : `Start ${pc.name}`}
+        onClick={turnOff.press}
+      >
         <Icon name="power" size={18} />
         Boot
       </button>

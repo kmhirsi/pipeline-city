@@ -45,7 +45,9 @@ describe('the machine for the load balancer', () => {
 
   it('says why a machine cannot run it', () => {
     const now = model.moveTo(balancer({ blocks: { 1: 'needs OS 3 or later' } }), { m: PC, money: 9000 });
-    expect(now).toMatchObject({ note: 'PC 1 needs OS 3 or later.', can: false });
+    expect(now).toMatchObject({ note: 'PC 1 needs OS 3 or later.', can: false, need: 'os' });
+    const full = model.moveTo(balancer({ blocks: { 1: 'needs 96K of memory' } }), { m: PC, money: 9000 });
+    expect(full?.need).toBe('ram');
   });
 });
 
@@ -56,6 +58,10 @@ describe('the line of the load balancer', () => {
     );
     expect(line({ groups: { web: [1, 2] }, open: 64 })).toContain('more clients wait outside');
     expect(line({ live: false })).toContain('Server 1 is not on the network');
+    const up = [PC, { ...SERVER, phase: 'booting-os' as const }];
+    const starts = model.balancerLine(balancer({ owned: true, machine: 2 }), up);
+    expect(starts.text).toContain('Server 1 starts');
+    expect(starts.tone).toBe('warn');
     expect(line({})).toContain('click more than one machine');
   });
 });

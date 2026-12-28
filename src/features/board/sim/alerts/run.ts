@@ -2,7 +2,7 @@
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { fansOut } from './setup';
-import { atServer, boardOf, cablesNow, filesShare, ONE_DRIVE_OS, roomFor } from './facts';
+import { atServer, boardOf, cablesNow, filesShare, ONE_DRIVE_OS, roomFor, STARTS } from './facts';
 import { jackAlerts } from './jack';
 import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
@@ -12,7 +12,7 @@ import { alertOf, percent, sentence } from './words';
 type RunFault = 'trip' | 'brownout' | 'looseFan' | 'keyIgnored' | 'osFull' | 'spoolFull' | 'linkDown' | 'noJack';
 
 /** Why a PC that is switched off, or that starts, has no link: that is no fault. */
-const NO_FAULT: ReadonlySet<string> = new Set(['the machine is off', 'the OS is starting']);
+const NO_FAULT: ReadonlySet<string> = new Set(['the machine is off', STARTS]);
 
 /** One test for each thing that goes wrong in a run. */
 export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {

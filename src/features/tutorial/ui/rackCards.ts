@@ -3,7 +3,7 @@
 import type { RackStepId } from './tutorialTypes';
 
 /** What the button of a card does (rackFace.ts). */
-export type RackAct = 'shop' | 'place' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
+export type RackAct = 'shop' | 'more' | 'place' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
 
 export interface RackCard {
   /** The answer in `TutorialState.acks` that puts it away. The cards of the first server share one. */
@@ -151,7 +151,7 @@ export const RACK_CARDS: Record<RackStepId, RackCard> = {
     topic: 'rackFill',
     title: 'The last goal: fill the room',
     text: 'Use all the power that this flat can give, for some minutes. Add servers, and put cards in them. Then send them more clients: a machine with no work takes little power.',
-    act: 'servers',
+    act: 'more',
     once: true,
   },
 };

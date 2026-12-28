@@ -154,7 +154,7 @@ on(['reachLevel4'], reachLevel4);
 on(['reachLevel3'], reachLevel3);
 
 /**
- * One round of play on step `id`. Other steps (watch, osPaid): the game does the work (plugging the next key now would skip a lesson).
+ * One round of play on step `id`. Other steps (watch): the game does the work (plugging the next key now would skip a lesson).
  * @type {Act}
  */
 export const act = async (pl, s, id) => (ACTS.get(id) ?? idle)(pl, s, id);

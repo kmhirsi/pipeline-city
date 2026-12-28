@@ -27,12 +27,24 @@ export function osPlain(s: Snapshot, verb: string): Plain {
   return run ? plain(`Running ${run.label}`, 'ok', null) : plain(`${verb} ${s.plugged?.label ?? ''}`, 'ok', null);
 }
 
+/** What a machine needs before the network can give it jobs: a drive first, then an OS on it. Null: it has them, or it still works with keys. */
+export function osNeeds({ os, storage, net }: Snapshot): 'storage' | 'os' | null {
+  if (os !== null || !net.usbRetired || net.usbFallback.state === 'fallback') {
+    return null;
+  }
+  return storage.length === 0 ? 'storage' : 'os';
+}
+
 /** Halted with a key it did not read, with no key at the start, or with its job done. */
 export function haltedPlain(s: Snapshot): Plain {
   if (s.keyIgnored) {
     return plain('Restart the PC', 'warn');
   }
   if (s.haltReason === 'no-boot-media') {
+    const needs = osNeeds(s);
+    if (needs !== null) {
+      return plain(needs === 'os' ? 'Needs an OS' : 'Needs a drive', 'warn');
+    }
     return plain('No key at the start', 'warn');
   }
   return plain(s.autoEject ? 'Job done' : 'Remove the key', 'warn');
@@ -42,6 +54,15 @@ export function haltedPlain(s: Snapshot): Plain {
 export const offPlain = (s: Snapshot): Plain =>
   s.noPowerReason === null || s.noPowerReason === '' ? plain('Off', 'idle', 0) : plain('No power', 'bad', 0);
 
-/** The OS is up with nothing to run: once the link is up the jobs come over the network. */
-export const idlePlain = (s: Snapshot): Plain =>
-  plain(s.net.usbRetired ? 'Waiting for a job' : 'Waiting for a key', 'warn');
+/** The job that comes in over the line and is here first; undefined: none does. */
+export const comesIn = ({ net }: Snapshot): Snapshot['net']['transfers'][number] | undefined =>
+  net.transfers.filter((t) => t.dir === 'down').toSorted((a, b) => a.etaTicks - b.etaTicks)[0];
+
+/** The OS is up with nothing to run: once the link is up the jobs come over the network, and a slow line takes its time. */
+export function idlePlain(s: Snapshot): Plain {
+  const job = comesIn(s);
+  if (job) {
+    return plain(`Downloading ${job.label}`, 'ok', job.percent / 100);
+  }
+  return plain(s.net.usbRetired ? 'Waiting for a job' : 'Waiting for a key', 'warn');
+}

@@ -92,6 +92,14 @@ type Heading = Pick<OsDesk, 'status' | 'head' | 'sub'>;
 /** The network link is up: jobs come by themselves, so the screen asks for no key. */
 const online = (s: Snapshot): boolean => s.net.state === 'link-up' || s.net.state === 'saturated';
 
+/** What a machine with no program waits for: a job that is on its way in, any job, or a key. */
+function idleSub(s: Snapshot): string {
+  if (!online(s)) {
+    return 'INSERT A KEY';
+  }
+  return s.net.transfers.some((t) => t.dir === 'down') ? 'DOWNLOADING A JOB' : 'WAITING FOR A JOB';
+}
+
 /** The state: a key being read or written, else the programs that run, else ready. */
 function heading(s: Snapshot, running: RunRow[]): Heading {
   const key = s.plugged?.label ?? '';
@@ -103,7 +111,7 @@ function heading(s: Snapshot, running: RunRow[]): Heading {
   }
   const [first] = running;
   if (!first) {
-    return { status: 'READY', head: 'READY', sub: online(s) ? 'WAITING FOR A JOB' : 'INSERT A KEY' };
+    return { status: 'READY', head: 'READY', sub: idleSub(s) };
   }
   return running.length === 1
     ? { status: 'RUNNING', head: first.label, sub: `RUNNING ${first.time}` }

@@ -58,7 +58,6 @@ export type StepId =
   | 'os'
   | 'bootOs'
   | 'osIngest'
-  | 'osPaid'
   | 'reachLevel4'
   | 'buyIsp'
   | 'buyRouter'

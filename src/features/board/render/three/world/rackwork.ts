@@ -72,7 +72,8 @@ function serverNow(m: MachineSummary, unit: number, state: ServerState): ServerN
     load: m.powered ? m.load : 0,
     mbps: trafficOf(snapshot.peek()?.rackNet, m.id),
     offline: m.offline !== null,
-    word: { text: word, bad: tone === 'bad' || tone === 'warn' },
+    // (between two jobs a server waits, and needs nobody)
+    word: { text: word, bad: tone === 'bad' || (tone === 'warn' && m.phase !== 'idle-os') },
   };
 }
 

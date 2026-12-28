@@ -6,7 +6,6 @@ import {
   OS_RAM_BYTES,
   hasBigRam,
   hasJack,
-  ingested,
   invOf,
   ownsBiggerCase,
   ownsJackBoard,
@@ -110,20 +109,10 @@ const OS_STEPS: StepDef[] = [
     id: 'osIngest',
     chapter: 'The OS',
     title: 'Plug in a key',
-    flag: null,
-    done: (s, p) => ingested(s) || p.firstOsJob,
-    text: 'The OS reads the job onto the drive and works on it with no restart. The key just has to stay in the port while it does.',
-    todo: 'Click a client key, and leave it in the USB port.',
-    targets: (s, drag) => (s.plugged ? [`key:${s.plugged.id}`] : plugTarget(s, drag)),
-  },
-  {
-    id: 'osPaid',
-    chapter: 'The OS',
-    title: 'Wait for the result',
-    flag: 'firstOsJob',
-    text: 'The OS runs the job and writes the answer onto the key. It pops out by itself and you get paid. The machine stays on and takes the next key as soon as you plug it in.',
-    todo: 'Nothing to do: the monitor shows what the OS is doing.',
-    targets: () => ['monitor'],
+    flag: 'firstOsJob', // (one card to the pay: a small job takes a second, too short to read a card of its own)
+    text: 'The OS reads the job onto the drive, runs it with no restart and writes the answer onto the key. The key pops out by itself and you get paid. The machine stays on and takes the next key as soon as you plug it in.',
+    todo: 'Click a client key, then watch the monitor.',
+    targets: (s, drag) => (s.plugged ? ['monitor'] : plugTarget(s, drag)),
   },
 ];
 

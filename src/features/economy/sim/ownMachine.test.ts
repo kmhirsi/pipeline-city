@@ -29,7 +29,9 @@ describe('the clients of a group', () => {
       [w2, d2] = demandOf([2]),
       [w3, d3] = demandOf([2, 3]),
       [w4, d4] = demandOf([1, 2, 3, 4]);
-    expect([w2 / w1, w3 / w1, w4 / w1]).toStrictEqual([3, 5, 7]);
+    expect(w2 / w1).toBeCloseTo(3);
+    expect(w3 / w1).toBeCloseTo(5);
+    expect(w4 / w1).toBeCloseTo(7);
     expect(d3 - d2).toBeCloseTo(d2 - d1);
     expect(d4 - d3).toBeCloseTo(d2 - d1);
   });

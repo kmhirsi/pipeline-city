@@ -44,7 +44,9 @@ export class AirTags3D {
       this.host = null;
       return;
     }
-    this.host = host ?? document.body;
+    // In the element of the canvas: over the picture, and under every window of the HUD.
+    // oxlint-disable-next-line unicorn/prefer-query-selector -- the tests' fake document has no querySelector
+    this.host = host ?? document.getElementById('board') ?? document.body;
     // One style element per page, however many instances exist.
     // oxlint-disable-next-line unicorn/prefer-query-selector -- the same lookup as before: the tests' fake document has no querySelector
     if (!document.getElementById(STYLE_ID)) {

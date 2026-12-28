@@ -166,8 +166,12 @@ describe('the first clients are friends', () => {
     expect(s.reputationReason).toBeNull();
   });
 
-  it('from level 6 it does', () => {
-    expect(leftAlone(6).snapshot().reputation).toBeLessThan(0.5);
+  it('then it does, more with each level: a PC left alone has 0.94 at level 6 and the floor from level 10', () => {
+    const left = [6, 7, 8, 9, 10, 11].map((level) => leftAlone(level).snapshot());
+    const floor = 0.4;
+    const want = [0.1, 0.25, 0.45, 0.7, 1, 1].map((mind) => 1 - mind * (1 - floor));
+    expect(left.map((s) => s.reputation.toFixed(2))).toStrictEqual(want.map((rep) => rep.toFixed(2)));
+    expect(left.map((s) => s.reputationReason)).not.toContain(null);
   });
 
   it.each([1, 5])('at level %i a player who reads for ten minutes keeps a reputation over 1', (startLevel) => {

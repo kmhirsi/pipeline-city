@@ -55,7 +55,7 @@ function follow(then: (s: NonNullable<typeof snapshot.value>) => boolean): void 
 }
 
 /**
- * Boots the PC on the desk as the player would, then holds the clock. A PC that has never run stays as it is: its first start is the player's. The save
+ * Boots the PC on the desk as the player would, and the other machines, then holds the clock. A PC that has never run stays as it is: its first start is the player's. The save
  * can show a server: the button is the PC's all the same (a message without a machine is for it).
  */
 function bootPc(save: SaveV1): void {
@@ -63,6 +63,10 @@ function bootPc(save: SaveV1): void {
     return;
   }
   send({ type: 'powerButton' });
+  if (save.fleet) {
+    // (a loaded machine is off: the others start with it, as many as can and as the breakers hold, or the player would come back to a dark room)
+    send({ type: 'powerAll', on: true });
+  }
   if (!behindMenu.peek()) {
     return; // the player is in the game already: its clock is the player's
   }

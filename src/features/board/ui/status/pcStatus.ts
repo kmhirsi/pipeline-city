@@ -1,5 +1,6 @@
 // What the tag over a PC shows, for one machine. The tag takes this and an anchor only, so a second machine needs no new tag.
 import { fitting } from '@/app/interaction';
+import { machinesView } from '@/app/machinesView';
 import { plainStatus } from '@/core/ui/logic';
 import { programRate, rateText } from '@/features/jobs/ui/programRate';
 import type { Snapshot } from '@/worker/game/game';
@@ -30,13 +31,35 @@ const FITTING = {
   ring: null,
 } as const;
 
+/** With several machines a new one gets no clients until the port table sends it some: it would wait for ever. */
+const NO_CLIENTS = {
+  word: 'No clients yet',
+  title: 'The port table sends this machine no clients. Press the router beside this to give it some.',
+  tone: 'warn',
+  ring: 1,
+} as const;
+
+const getsNone = ({ phase, net, plugged }: Snapshot, id: number): boolean =>
+  phase === 'idle-os' &&
+  plugged === null &&
+  net.transfers.length === 0 &&
+  machinesView.value.machines.length > 1 &&
+  machinesView.value.machines.some((m) => m.id === id && m.clients.length === 0);
+
+function stateOf(s: Snapshot, id: number): Pick<PcStatus, 'word' | 'title' | 'tone' | 'ring'> {
+  if (fitting.value) {
+    return FITTING;
+  }
+  return getsNone(s, id) ? NO_CLIENTS : plainStatus(s);
+}
+
 /** `s` is of the machine with this id. `warnings`: what is wrong with it (`sim/alerts/alerts.ts`). */
 export function pcStatus(
   s: Snapshot,
   { id, name }: { id: number; name: string },
   warnings: readonly Alert[],
 ): PcStatus {
-  const { word, title, tone, ring } = fitting.value ? FITTING : plainStatus(s);
+  const { word, title, tone, ring } = stateOf(s, id);
   return {
     id,
     name,

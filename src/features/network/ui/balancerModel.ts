@@ -1,5 +1,6 @@
 // The load balancer's strip over the port table in words (BalancerStrip.tsx draws it). Pure.
 
+import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import type { MachineSummary } from '@/worker/protocol';
 import type * as rackNet from '../sim/rackNetTypes';
 
@@ -17,6 +18,11 @@ export function proposed(b: rackNet.SnapBalancer, machines: readonly MachineSumm
 const named = (machines: readonly MachineSummary[], id: number): string =>
   machines.find((m) => m.id === id)?.name ?? 'a machine';
 
+const STARTS: ReadonlySet<MachineSummary['phase']> = new Set(['posting', 'mounting', 'booting-os']);
+
+/** A machine on its way up: its clients come back without the player. */
+export const comesUp = (m: MachineSummary): boolean => STARTS.has(m.phase);
+
 /** What the program does now, or why the clients of the groups cannot come in. */
 export function balancerLine(
   b: rackNet.SnapBalancer,
@@ -26,6 +32,9 @@ export function balancerLine(
     return { text: 'A program that takes the clients of a type and passes them on to several machines.', tone: '' };
   }
   if (!b.live) {
+    if (machines.some((m) => m.id === b.machine && comesUp(m))) {
+      return { text: `${named(machines, b.machine)} starts: its clients come in when its OS runs.`, tone: 'warn' };
+    }
     return {
       text: `${named(machines, b.machine)} is not on the network: no client of a shared type comes in.`,
       tone: 'bad',
@@ -48,6 +57,8 @@ export interface Move {
   /** Why not, or what else happens. */
   note: string;
   can: boolean;
+  /** What the shop has for a machine that cannot run it. */
+  need?: PickerKind;
 }
 
 /** The button that puts the program on the picked machine; null while it is there. */
@@ -62,7 +73,7 @@ export function moveTo(b: rackNet.SnapBalancer, { m, money }: { m: MachineSummar
     label = `Buy for $${price.toLocaleString('en-US')}`;
   }
   if (block !== undefined) {
-    return { label, note: `${m.name} ${block}.`, can: false };
+    return { label, note: `${m.name} ${block}.`, can: false, need: block.startsWith('needs OS') ? 'os' : 'ram' };
   }
   return { label, note: m.powered ? `${m.name} starts again.` : '', can: money >= price };
 }

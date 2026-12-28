@@ -7,6 +7,7 @@ import { acceptContract, acceptOrder, ignoreContract, stopOrder } from '@/app/st
 import { Icon } from '@/core/ui/kit/Icons';
 import { KindArt, Token } from '@/features/jobs/ui/window/art';
 import type { Snapshot } from '@/worker/game/types';
+import { showHolder } from './holder';
 import * as cards from './offerCards';
 // oxlint-disable-next-line import/no-unassigned-import -- the toasts of the orders run from the start of the game
 import './orderToasts';
@@ -59,6 +60,19 @@ function DrivePick({ drives, value, onPick }: DriveProps): JSX.Element {
   );
 }
 
+/** In place of Accept while the machine in view has nothing that can hold it: the way to a part that can. */
+const Lacks = ({ kind }: { kind: NonNullable<cards.OfferCard['lacks']> }): JSX.Element => (
+  <button
+    type="button"
+    class="k-btn sm"
+    onClick={() => {
+      showHolder(kind);
+    }}
+  >
+    {kind === 'os' ? 'Get OS' : 'Get drive'}
+  </button>
+);
+
 interface OfferProps {
   c: cards.OfferCard;
   take: (drive?: string) => void;
@@ -82,16 +96,20 @@ function Offer({ c, take, drop }: OfferProps): JSX.Element {
       </div>
       {c.drives.length > 0 && <DrivePick drives={c.drives} value={drive} onPick={setDrive} />}
       <footer>
-        <button
-          type="button"
-          class={`k-btn sm${c.says.tone === 'ok' ? ' primary' : ''}`}
-          disabled={c.why !== null}
-          onClick={() => {
-            take(drive === '' ? undefined : drive);
-          }}
-        >
-          Accept
-        </button>
+        {c.lacks ? (
+          <Lacks kind={c.lacks} />
+        ) : (
+          <button
+            type="button"
+            class={`k-btn sm${c.says.tone === 'ok' ? ' primary' : ''}`}
+            disabled={c.why !== null}
+            onClick={() => {
+              take(drive === '' ? undefined : drive);
+            }}
+          >
+            Accept
+          </button>
+        )}
         <button type="button" class="k-btn sm" onClick={drop}>
           Ignore
         </button>
