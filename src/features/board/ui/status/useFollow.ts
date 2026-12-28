@@ -13,6 +13,9 @@ import * as places from './statusPlace';
 /** Where the box goes; null: nowhere, it hides. Keep the function the same between renders: a new one starts over. */
 export type Place = (size: places.Size, room: places.Room) => places.Point | null;
 
+/** What a box goes under when it would touch it: the messages at the top, then the guide's card. */
+const OVER = '.hud-lane, .card.tut';
+
 const GAP_REM = 0.8;
 const MARGIN_REM = 0.5;
 
@@ -54,7 +57,7 @@ const coversTarget = (box: place.Rect): boolean =>
 // oxlint-disable-next-line unicorn/prefer-number-coercion -- the size ends in "px", which `Number` reads as NaN
 export const remNow = (): number => Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 
-const rectOf = (el: Element): place.Rect => {
+export const rectOf = (el: Element): place.Rect => {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 };
@@ -70,32 +73,44 @@ function write(el: HTMLElement, at: string, box: place.Rect | null): void {
   el.classList.toggle('placed', at !== '');
 }
 
-/** Runs `update` when the view, the free area or the tutorial's target changed, and at each snapshot while the box has no place. Returns the stop. */
-const onMove = (update: () => void, lost: () => boolean): (() => void) =>
+/** Runs `update` when the view, the free area or the tutorial's target changed. Returns the stop. */
+const onMove = (update: () => void): (() => void) =>
   effect(() => {
     // Read the three signals so that the effect runs again when one of them changes.
     const watched = [cameraRev.value, viewInset.value, highlight.value];
     if (watched.length > 0) {
       update();
     }
-    if (lost()) {
-      // (the world renames the heap a frame after the key that names it changed)
-      // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe
-      snapshot.value;
+  });
+
+/** Runs it with the game's beat: the guide's card comes and goes, and the world renames the heap a frame after the key that names it changed. */
+const onBeat = (measure: () => void): (() => void) =>
+  effect(() => {
+    if (snapshot.value !== null) {
+      measure();
     }
   });
+
+/** The place under all that the box would touch; the same place when it would leave the free area. */
+function under(to: places.Point, size: places.Size, { over, free, gap }: places.Room & { over: place.Rect[] }) {
+  let at = to;
+  for (const m of over) {
+    at = places.belowMessages(at, size, { ...m, gap: gap / 2 });
+  }
+  return at.y + size.h <= free.y + free.h ? at : to;
+}
 
 /** Starts to follow; returns the stop. */
 function follow(el: HTMLElement, where: Place): () => void {
   let size: places.Size = { w: el.offsetWidth, h: el.offsetHeight },
     rem = remNow(),
     last = '',
-    messages: place.Rect | null = null;
+    over: place.Rect[] = [];
   const lane = document.querySelector('.hud-lane');
   const update = (): void => {
     const room = roomNow(rem),
       to = where(size, room),
-      p = to && messages ? places.belowMessages(to, size, { ...messages, gap: room.gap / 2 }) : to,
+      p = to && under(to, size, { ...room, over }),
       at =
         p !== null && !coversTarget({ ...p, ...size }) ? `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)` : '';
     if (at === last) {
@@ -112,7 +127,7 @@ function follow(el: HTMLElement, where: Place): () => void {
       placedBoxes.set(el, { ...box, ...size });
     }
     rem = remNow();
-    messages = lane ? rectOf(lane) : null;
+    over = [...document.querySelectorAll(OVER)].map((x) => rectOf(x));
     update();
   };
   const ro = new ResizeObserver(measure);
@@ -121,11 +136,13 @@ function follow(el: HTMLElement, where: Place): () => void {
     ro.observe(lane);
   }
   window.addEventListener('resize', measure);
-  const stop = onMove(update, () => last === '');
+  const stop = onMove(update),
+    beat = onBeat(measure);
   return () => {
     ro.disconnect();
     placedBoxes.delete(el);
     stop();
+    beat();
     window.removeEventListener('resize', measure);
   };
 }
