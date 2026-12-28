@@ -2579,7 +2579,7 @@ button.buy {
   flex-direction: column;
   align-items: center;
   gap: 0.1rem;
-  width: 4.9rem;
+  width: 6rem;
   padding: 0.3rem 0.2rem;
   border-radius: 0.55rem;
   border: 1px solid var(--glass-line);
