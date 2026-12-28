@@ -59,7 +59,19 @@ export interface WorkSnap {
   ran?: number;
 }
 
+/** What the shop pays for a whole machine (features/economy/GAME.md "Selling a whole machine"), dollars. */
+export interface SnapWorth {
+  /** The case with its board; a server's chassis. */
+  shell: number;
+  /** The parts in it, and how many they are. */
+  parts: number;
+  count: number;
+  /** Why it cannot be sold now. */
+  stays?: string;
+}
+
 export interface MachineSummary extends MachineInfo {
+  worth?: SnapWorth;
   powered: boolean;
   phase: Phase;
   /** Programs delivered in the last 60 ticks (a minute of game time), and the dollars it earned in them. */

@@ -5,8 +5,10 @@ import { useEffect, useRef } from 'preact/hooks';
 import type * as choice from '@/app/placeChoices';
 import { freeOf, SIDES } from '@/app/placeChoices';
 import * as hand from '@/app/placeHand';
+import { machinesView } from '@/app/machinesView';
 import { lastError } from '@/app/store';
 import { Icon } from '@/core/ui/kit/Icons';
+import { askSell } from '@/features/economy/ui/whole/sellState';
 import { columnsOf, sidesOf } from './placeBarModel';
 import type * as model from './placeBarModel';
 import { PlaceTag } from './PlaceTag';
@@ -54,7 +56,7 @@ function Line({ choices }: { choices: readonly choice.Choice[] }): JSX.Element {
     return (
       <p class="spot-line mute">
         {freeOf(choices).length === 0
-          ? 'Every place that takes it is in use. Take a PC or a rack out of the room first.'
+          ? 'Every place that takes it is in use. Sell a PC or a rack, or move one to Parts.'
           : 'Press a lit place, or drag it there.'}
       </p>
     );
@@ -113,9 +115,22 @@ function useEscape(): void {
 }
 
 /** The ways out without a place: back to Parts, or as it was. */
-function Ways({ from }: Pick<choice.InHand, 'from'>): JSX.Element {
+function Ways({ from, thing }: Pick<choice.InHand, 'from' | 'thing'>): JSX.Element {
   return (
     <>
+      {!('machine' in thing && thing.machine === machinesView.value.machines[0]?.id) && (
+        <button
+          type="button"
+          class="k-btn sm"
+          data-cue="ui_click"
+          title="Sell it whole, or sell it and keep its parts"
+          onClick={() => {
+            askSell(thing);
+          }}
+        >
+          Sell it
+        </button>
+      )}
       {from !== null && (
         <button
           type="button"
@@ -158,7 +173,7 @@ function Bar({ of }: { of: choice.InHand }): JSX.Element {
           <span class="mute">{freeOf(choices).length === 0 ? ' no free place' : ' choose its place'}</span>
         </h2>
         <Sides choices={choices} />
-        <Ways from={of.from} />
+        <Ways from={of.from} thing={of.thing} />
       </header>
       <div class="spot-map" ref={mapRef}>
         {columnsOf(choices, side).map(({ bay, cells }) => (

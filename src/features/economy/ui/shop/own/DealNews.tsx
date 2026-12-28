@@ -11,9 +11,9 @@ import { endDeal, oldDeal } from './dealClock';
 type Deal = NonNullable<Snapshot['deal']>;
 
 function Told({ deal, free }: { deal: Deal; free: boolean }): JSX.Element {
-  const { kind, name, count, money, seq } = deal,
+  const { kind, name, count, money, seq, whole } = deal,
     what = `${count > 1 ? `${count} x ` : ''}${shortName(name)}`;
-  useEffect(() => endDeal(seq), [seq]);
+  useEffect(() => endDeal(seq, whole), [seq, whole]);
   return (
     <output class="own-news">
       <Icon name="check" size={13} />
@@ -28,7 +28,7 @@ function Told({ deal, free }: { deal: Deal; free: boolean }): JSX.Element {
         title={
           kind === 'buy'
             ? 'It goes back to the shop, and you get all the money back'
-            : 'It comes back to Parts, and the money goes back'
+            : 'It comes back, and the money goes back'
         }
         onClick={() => {
           undoDeal();

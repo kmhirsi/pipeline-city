@@ -1327,6 +1327,15 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   background: rgb(0 0 0 / 28%);
 }
 
+/* (the drawer is narrow, and a machine has many ways to go on: they take a second line) */
+.k-drawer .k-foot {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  height: auto;
+  min-height: 3.333rem;
+  padding-block: 0.6rem;
+}
+
 /* A drawer: a panel on the right edge, between the clock and the overlays. The board stays in view beside it. */
 .k-drawer {
   --tl: var(--k-cut);

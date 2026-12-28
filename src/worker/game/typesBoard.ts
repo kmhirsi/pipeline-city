@@ -148,6 +148,9 @@ interface DealSnap {
   money: number;
   /** Tells this deal from the one before it. */
   seq: number;
+  /** A PC, a server or a rack; and how many of its parts went to Parts. */
+  whole?: boolean;
+  kept?: number;
 }
 
 /** What just happened to the player's parts; nothing when it is no news any more. */

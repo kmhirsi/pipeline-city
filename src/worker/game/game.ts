@@ -57,7 +57,7 @@ import * as keys from '../../features/economy/sim/keys';
 import * as machine from '../../features/board/sim/game/machine';
 import * as machineBoot from '../../features/board/sim/game/machineBoot';
 import type { MachineOffer } from '../../features/economy/sim/machineOffers';
-import { FIRST_MACHINE } from './machineKinds';
+import { FIRST_MACHINE, freeName } from './machineKinds';
 import * as machineTick from '../../features/board/sim/game/machineTick';
 import { pacerFor } from '../../features/board/sim/game/pace';
 import * as memory from '../../features/memory/sim/memory';
@@ -249,8 +249,7 @@ export class Game extends GameState {
   /** A PC from the shop, off, in Parts until the player gives it a place (`placePc`): its case and board, its kit on the shelf. The view stays where it is. */
   addPc({ board, kit }: MachineOffer): Game {
     const { biz } = this;
-    const name = `PC ${biz.machines.filter((g) => g.kind === 'pc').length + 1}`;
-    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name, place: null });
+    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name: freeName(biz.machines, 'PC'), place: null });
     pc.board.caseTier = boardSim.caseFor(board);
     pc.board.tier = board;
     pc.syncRates(false);
@@ -261,8 +260,7 @@ export class Game extends GameState {
   /** A server from the shop, off and bare in its chassis (the case tier). Its place in a rack is `rackGame.ts`'s. */
   addServer(chassis: number): Game {
     const { biz } = this;
-    const name = `Server ${biz.machines.filter((g) => g.kind === 'server').length + 1}`;
-    return Game.join(biz, { id: biz.nextMachineId, kind: 'server', name, chassis });
+    return Game.join(biz, { id: biz.nextMachineId, kind: 'server', name: freeName(biz.machines, 'Server'), chassis });
   }
 
   /** The chipset on the bus: its USB port raises an interrupt line, and its phase sets the clock boost. */

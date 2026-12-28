@@ -149,6 +149,17 @@ Items are device spec ids: CPU `cpu1`, `cpu2`; RAM `ram1`, `ram2`; cooler `coole
 
 A spare in the inventory can be sold (`sell(invId)`, message `sell`): the player gets `SELL_RATE` (80%) of its list price, rounded down, so 20% is lost (`sellValue` in `economy.ts`; `InventorySnap.sellPrice`). The starter crate's free parts count as the $10 spare floor (they sell for $8), the same price the shop asks for them. Only inventory items: an installed part must be uninstalled first. The part a queued swap is waiting to fit is refused. The sandbox has no money, so selling is refused there. In the UI: select a tile, press its Sell button.
 
+### Selling a whole machine
+
+The message `sellWhole {rack?, keep}` sells the machine that it names, or a rack with its servers (`sim/whole.ts`).
+
+- **Two ways**: with all that is in it, or without its parts (`keep`): they go to Parts then. The shop pays `SELL_RATE` of each price. A chassis has its own low price (`CHASSIS_PRICE`, a placeholder). The frame of the first half rack brings nothing, as it came at the price for new customers.
+- **On or off**: a machine that runs goes off by itself. Its jobs go back to the clients, who send them again to the machines that stay (`worker/game/site/leave.ts`).
+- **What stays**: the first PC, the host of the load balancer, and a machine with client files under contract. The window says why.
+- **Undo**: the same deal as for a part (`sim/deals.ts`). Each step out gives the step back, so the machine returns with its place, cords, port table and jobs.
+
+The window is `ui/whole/SellWindow.tsx`. It opens from the foot of the Machine drawer, the bar of the places and the tile in Parts. `ui/whole/WholeNews.tsx` is the line with Undo.
+
 ### A copy of a machine
 
 The message `copyMachine` buys and builds one more machine like the one that it names (`sim/copyMachine.ts`). `planCopy` (`sim/copyPlan.ts`, pure) says what it takes, and the sim and the page both read it, so the price on the screen is the price that is paid.

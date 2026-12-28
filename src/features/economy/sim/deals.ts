@@ -15,6 +15,8 @@ export interface Deal {
   name: string;
   money: number;
   items: InvItem[];
+  /** A whole PC, server or rack: how it goes back, and whether it still can. */
+  whole?: { back: () => void; open?: () => boolean };
   /** Tells this deal from the one before it. */
   seq: number;
   tick: number;
@@ -31,21 +33,30 @@ const isQueued = (g: Game, invId: string): boolean =>
   g.biz.machines.some((m) => m.pendingSwaps.some((p) => p.invId === invId));
 
 /** Remembers the deal that was just made, in place of the one before it. */
-export function noteDeal(this: Game, deal: Pick<Deal, 'kind' | 'name' | 'money' | 'items'>): void {
+export function noteDeal(this: Game, deal: Omit<Deal, 'seq' | 'tick'>): void {
   this.biz.dealSeq += 1;
   this.biz.deal = { ...deal, seq: this.biz.dealSeq, tick: this.baseTick };
 }
 
-/** The deal, while it can still be taken back: what was bought lies untouched in Parts, or the money for what was sold is still there. */
+/**
+ * The deal, while it can still be taken back: what it put in Parts lies there untouched, the money for what was sold is still there, and a whole machine
+ * is as it came.
+ */
 function openDeal(g: Game): Deal | null {
   const { deal } = g.biz;
-  if (deal === null || !isNew(g, deal)) {
+  if (deal === null) {
     return null;
   }
-  const open =
-    deal.kind === 'sell'
-      ? g.money >= deal.money
-      : deal.items.every((x) => g.inventory.some((i) => i.id === x.id) && !isQueued(g, x.id));
+  if (!isNew(g, deal)) {
+    g.biz.deal = null; // (a machine that was sold is big: it goes now)
+    return null;
+  }
+  const { kind, money, items, whole } = deal,
+    lies = kind === 'buy' || whole !== undefined,
+    open =
+      (kind === 'buy' || g.money >= money) &&
+      (!lies || items.every((x) => g.inventory.some((i) => i.id === x.id) && !isQueued(g, x.id))) &&
+      whole?.open?.() !== false;
   return open ? deal : null;
 }
 
@@ -55,16 +66,16 @@ export function undoDeal(this: Game): Result {
   if (deal === null) {
     return { ok: false, reason: 'there is nothing to undo any more' };
   }
-  const { kind, items, money, name } = deal;
-  if (kind === 'buy') {
+  const { kind, items, money, name, whole } = deal,
+    paid = kind === 'buy' ? money : -money;
+  if (kind === 'buy' || whole) {
     this.inventory = this.inventory.filter((i) => !items.some((x) => x.id === i.id));
-    this.money += money;
-    this.tradeBuy(name, -money);
   } else {
     this.inventory.push(...items);
-    this.money -= money;
-    this.tradeBuy(name, money);
   }
+  whole?.back();
+  this.money += paid;
+  this.tradeBuy(name, -paid);
   this.biz.deal = null;
   this.note('purchase', kind === 'buy' ? `${name} went back to the shop` : `${name} came back from the shop`);
   return { ok: true };
@@ -89,7 +100,16 @@ export function dealSnap(this: Game): NewsSnap {
   return {
     ...(deal === null
       ? {}
-      : { deal: { kind: deal.kind, name: deal.name, count: deal.items.length, money: deal.money, seq: deal.seq } }),
+      : {
+          deal: {
+            kind: deal.kind,
+            name: deal.name,
+            count: deal.whole ? 1 : deal.items.length,
+            money: deal.money,
+            seq: deal.seq,
+            ...(deal.whole ? { whole: true, kept: deal.kind === 'sell' ? deal.items.length : 0 } : {}),
+          },
+        }),
     ...(lying.length === 0 ? {} : { cameOut: lying }),
   };
 }

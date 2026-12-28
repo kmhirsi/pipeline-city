@@ -4,6 +4,7 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { openMachine, toggleOs } from '@/core/ui/state';
 import { CopyFootButton } from '@/features/economy/ui/copy/CopyFootButton';
 import { canCopy } from '@/features/economy/ui/copy/copyView';
+import { SellFootButton } from '@/features/economy/ui/whole/SellFootButton';
 import { PortsFootButton } from '@/features/network/ui/PortsButton';
 import { hasPortTable } from '@/features/network/ui/portTableState';
 import { MoveFootButton } from '@/features/room/ui/place/MoveFootButton';
@@ -32,6 +33,7 @@ export function MachineFoot({ os }: { os: boolean }): JSX.Element | null {
       <PortsFootButton before={shut} />
       <CopyFootButton before={shut} />
       <MoveFootButton before={shut} />
+      <SellFootButton before={shut} />
     </footer>
   ) : null;
 }
