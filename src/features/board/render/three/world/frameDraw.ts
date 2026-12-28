@@ -2,7 +2,7 @@
 import type { Graphics } from '@/app/graphics';
 import { distanceOf } from '@/core/render/three/camera';
 import { STILL_PX } from '@/core/render/three/ondemand';
-import { unseen } from './calm';
+import { cityAlone, unseen } from './calm';
 import type { Eye } from './frameEye';
 import type { World } from './world';
 
@@ -34,6 +34,10 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
     // (the eye's subject is its target: the city behind it is out of the lens's focus, `outside/focus.ts`)
     const focus = { at: D, shows: cam.view.height };
     held.room?.drawOutside(stage.renderer, stage.scene, { camera, samples: p.g.msaa, focus, gain: p.gain });
+    if (cityAlone()) {
+      demand.ask();
+      return false;
+    }
     stage.post.render();
     stage.ranks.drew(stage.scene);
     shift.mark(camera, canvas.width, canvas.height);

@@ -6,7 +6,7 @@ import type { Object3D } from 'three';
 import { linked, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import type { Room3D } from '@/features/room/render/three/room3d';
-import { Machine3D } from '../machine3d';
+import { Machine3D, machineKey } from '../machine3d';
 import { whileHidden } from '../whileHidden';
 import { aheadMade, dropAhead, startAhead, stepAhead } from './ahead';
 import { cheap, install, uncheap } from './build';
@@ -46,7 +46,12 @@ function newMachine(c: Core, { s, room }: To, play: Play): void {
   }
   held.next?.m.dispose();
   held.next = null;
-  const m = new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips, spot: spotFor(held, held.focus) });
+  const { made } = held;
+  held.made = null;
+  const m =
+    made?.key === machineKey(s)
+      ? made.m
+      : new Machine3D(s, room.geo, { q: stage.bakes, chips: live.chips, spot: spotFor(held, held.focus) });
   m.setLights(room.liveLights); // (the RGB's lights by the lamp cap, before its programs link)
   if (!held.machine || !held.warmed) {
     put(c, m, null);

@@ -2,6 +2,8 @@
 // The PC that is not in focus comes to stand in the room (pcs.ts). The page has no parts of it: the sim is asked for its snapshot (`readMachine`), or
 // has sent it, when the focus goes to a PC that does not stand yet (one just bought). Its machine is built a slice at a time beside what stands, as a
 // new board is (`shellbuild.ts`), and its programs link before it is drawn.
+import { booted } from '@/app/boot';
+import { uploadInTurns } from '@/core/render/three/uploads';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { Chips3D } from '../chips3d';
 import { Machine3D, machineKey } from '../machine3d';
@@ -68,10 +70,14 @@ async function makePc(c: Core, aside: Aside<ComingPc, pcsTypes.StillPc['s']>): P
   b.pc = { id: b.id, m, s, key: machineKey(s), at: roomAt(s), chips };
   m.root.remove(m.rgb, m.spill);
   m.quiet = true;
+  if (!booted.peek()) {
+    m.art.dress(); // (its far model, which comes soon, needs all its art: drawn behind the loading picture, it holds no frame of the menu)
+  }
   if (held.room) {
     m.setLights(held.room.liveLights);
   }
   cheap(c, m.root);
+  await uploadInTurns(stage.renderer, m.root, async () => aside.turn());
   await aside.turn();
   b.state = 'links';
   aside.back();

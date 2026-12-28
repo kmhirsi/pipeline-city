@@ -3,6 +3,7 @@
 // programs of a new picture, Low's cheaper materials, and the room's probe and the metered eye.
 import type { Object3D, WebGLCubeRenderTarget } from 'three';
 import type { Program } from '@/core/render/three/compile';
+import type { ProgramGate } from '@/core/render/three/linkwait';
 import type { Stand } from '@/core/render/three/stand';
 import type { Cheap } from '@/core/render/three/cheapmaterials';
 import type { Box, Room } from '@/core/render/three/camera';
@@ -104,8 +105,12 @@ export interface Held {
    * linked the frame draws nothing, and the canvas keeps its last picture.
    */
   linking: Program[] | null;
-  /** With `linking`: what starts them, a slice at a time, and then those of parts that may come later (`part-kit.ts`); null: all have started. */
+  /** The first PC, built beside the first room (`firstBuild.ts`), and the key it was built for: the first machine takes it. */
+  made: { key: string; m: Machine3D } | null;
+  /** With `linking`: what starts them, a slice at a time; null: all have started. */
   kit: Generator<void> | null;
+  /** The programs of what may come later (`later.ts`); null: all have linked. */
+  later: ProgramGate | null;
   /** The linked programs that have not had their first use (`prime`): null until all have linked. */
   priming: Program[] | null;
   warmed: boolean;
@@ -138,9 +143,18 @@ const noGear = (): Pick<Held, 'racks' | 'aircon' | 'small'> => ({
   small: newSmallPlaces(),
 });
 
+/** No program on its way. */
+const noPrograms = (): Pick<Held, 'linking' | 'kit' | 'later' | 'priming'> => ({
+  linking: null,
+  kit: null,
+  later: null,
+  priming: null,
+});
+
 /** Nothing built yet. */
 export const newHeld = (): Held => ({
   ...noGear(),
+  ...noPrograms(),
   room: null,
   machine: null,
   focus: DESK_PC,
@@ -173,9 +187,7 @@ export const newHeld = (): Held => ({
   replaced: null,
   oldCase: null,
   inGame: false,
-  linking: null,
-  kit: null,
-  priming: null,
+  made: null,
   warmed: false,
   blocks: [],
   preview: null,

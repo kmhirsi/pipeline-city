@@ -4,6 +4,7 @@ import { bootDone, bootStage } from '@/app/boot';
 import { showTitle } from '@/app/firstSnapshot';
 import { modelsIn } from '@/core/render/three/gltf';
 import { devHook } from './devhook';
+import { sendShapes } from './firstBuild';
 import { frame } from './frame';
 import type { World } from './world';
 
@@ -21,6 +22,7 @@ export async function runWorld(w: World): Promise<void> {
   await w.held.racks.asked;
   // the models the room asked for (the mouse) are in before the programs start: one that joins after them links its own at the first draw
   await modelsIn();
+  await sendShapes(w);
   bootStage('Preparing the shaders', 0.38);
   requestAnimationFrame(tick);
   await w.clock.shown;

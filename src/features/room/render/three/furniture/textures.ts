@@ -88,20 +88,24 @@ export function relief(map: Texture | null, depth: number): Texture | null {
   const w = src.width,
     h = src.height,
     d = ctx.getImageData(0, 0, w, h).data;
-  const at = (x: number, y: number) => {
-    const i = (((y + h) % h) * w + ((x + w) % w)) * 4;
-    return ((d[i] ?? 0) * 0.3 + (d[i + 1] ?? 0) * 0.59 + (d[i + 2] ?? 0) * 0.11) / 255;
-  };
+  const shade = new Float32Array(w * h);
+  for (let i = 0, k = 0; i < shade.length; i++, k += 4) {
+    shade[i] = ((d[k] ?? 0) * 0.3 + (d[k + 1] ?? 0) * 0.59 + (d[k + 2] ?? 0) * 0.11) / 255;
+  }
   const t = paint({ w, h }, (c) => {
     const img = c.createImageData(w, h),
       o = img.data;
     for (let y = 0; y < h; y++) {
+      const row = y * w,
+        up = ((y + h - 1) % h) * w,
+        down = ((y + 1) % h) * w;
       for (let x = 0; x < w; x++) {
         // the slope by central differences; the canvas runs down, the texture's v up
-        const nx = -(at(x + 1, y) - at(x - 1, y)) * depth,
-          ny = (at(x, y + 1) - at(x, y - 1)) * depth,
-          l = Math.hypot(nx, ny, 1),
-          i = (y * w + x) * 4;
+        const nx = ((shade[row + ((x + w - 1) % w)] ?? 0) - (shade[row + ((x + 1) % w)] ?? 0)) * depth,
+          ny = ((shade[down + x] ?? 0) - (shade[up + x] ?? 0)) * depth,
+          sq = nx * nx + ny * ny + 1,
+          l = Math.sqrt(sq),
+          i = (row + x) * 4;
         o[i] = 128 + 127 * (nx / l);
         o[i + 1] = 128 + 127 * (ny / l);
         o[i + 2] = 128 + 127 / l;

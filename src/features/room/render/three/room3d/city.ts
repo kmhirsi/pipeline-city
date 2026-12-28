@@ -1,5 +1,6 @@
 // The city in the window, one for every room: built before the room (`prepareCity`), swapped when the graphics cross the Low line.
 import { PRESETS, effective, isLow } from '@/app/graphics';
+import { uploadInTurns } from '@/core/render/three/uploads';
 import { cityCuts, massDetail } from '../outside/detail';
 import { startMassing } from '../outside/massworker';
 import type { WindowRect } from '../outside/quad';
@@ -109,14 +110,13 @@ export async function prepareCity(
         held.push(view.startFirst(r, shadows));
       }
     },
-    turn: async () =>
-      new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
-      }),
+    turn,
   };
   city ??= await OutsideView.make(cityQuad(), { detail, between, early });
   const c = city;
   await between('Starting the city shaders', 1);
+  // (the card copies the city's shapes while the page builds the room)
+  await uploadInTurns(r, c.scene, turn);
 
   c.setShadows(shadows);
   c.startPrograms(r);

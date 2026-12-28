@@ -19,16 +19,8 @@ let quick = 0,
 
 /** Does all that the game has stand, with nothing on its way? */
 const allStands = (w: World): boolean => {
-  const { held, stage } = w,
-    { life } = held.racks;
-  return (
-    !firstWaits() &&
-    !titleWakes.peek() &&
-    !buildsAside(held) &&
-    besideStands(w) &&
-    stage.bakes.size === 0 &&
-    life?.idle !== false
-  );
+  const { held, stage } = w;
+  return !firstWaits() && !titleWakes.peek() && !buildsAside(held) && besideStands(w) && stage.bakes.size === 0;
 };
 
 /** Behind the loading picture the room is drawn this often (ms) while it is built: what it draws with goes to the graphics card, and the build has the time. */
@@ -41,6 +33,15 @@ export function unseen({ clock }: Pick<World, 'clock'>, now: number): boolean {
     return false;
   }
   return true;
+}
+
+let first = true;
+/** The first picture is drawn in two frames, the city and then the room: in one, the graphics card held the loading picture for 0.3 s. */
+export function cityAlone(): boolean {
+  const was = first;
+  first = false;
+  drawn = was ? -Infinity : drawn;
+  return was;
 }
 
 /** One frame behind the loading picture. True: it may go. */

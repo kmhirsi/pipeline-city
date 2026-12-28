@@ -257,7 +257,7 @@
           localStorage.removeItem('pc.bootStill'); // (a picture that older versions kept)
           var save = localStorage.getItem('pipeline-city.autosave');
           if (save) {
-            kind = 'case' + Math.min((/"caseTier":(\d+)/.exec(save) || [0, 0])[1], 3);
+            kind = 'case' + Math.min((/"caseTier":\s*(\d+)/.exec(save) || [0, 0])[1], 3);
             room.setProperty('--rows', localStorage.getItem('pipeline-city.previous') ? 6 : 5); // (Continue is the first row)
           }
         } catch (e) {}
