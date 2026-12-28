@@ -3,7 +3,8 @@ import { assert, beforeAll, describe, expect, it } from 'vitest';
 import { ECONOMY } from '@/features/economy/sim/economy';
 import { JobState } from '@/core/sim/memmap';
 import { netRig } from '@/worker/game/testkit';
-import type { Game } from '@/worker/game/game';
+import { Game } from '@/worker/game/game';
+import type { FitPart } from '@/worker/protocol';
 
 beforeAll(() => {
   ECONOMY.levelGating = false;
@@ -35,6 +36,29 @@ function busyRig(): { g: Game; invId: string } {
   expect(g.swapInstall(item.id)).toMatchObject({ ok: true, pending: true });
   return { g, invId: item.id };
 }
+
+/** A machine that runs with a bare tower heatsink, and the order that puts the bought fan on it. */
+function bareTower(): { g: Game; fan: Required<FitPart> } {
+  const g = new Game({ seed: 3, economy: { startMoney: 50_000, levelGating: false }, preassembled: true });
+  g.purchase('cooler1');
+  g.fitParts(g.inventory.filter((i) => i.spec === 'cooler1').map((i) => ({ invId: i.id })));
+  g.purchase('fan120');
+  return { g, fan: { invId: g.inventory.find((i) => i.spec === 'fan120')?.id ?? '', slotId: 'cooler0.fan0' } };
+}
+
+describe('a fan', () => {
+  it('that a button fits is plugged in too', () => {
+    const { g, fan } = bareTower();
+    expect(g.fitParts([fan]).ok).toBe(true);
+    expect([g.powered, g.cables['cpufan']]).toStrictEqual([true, true]);
+  });
+
+  it('that the hand puts in waits for its cable', () => {
+    const { g, fan } = bareTower();
+    expect(g.swapInstall(fan.invId, fan.slotId).ok).toBe(true);
+    expect(g.cables['cpufan']).toBe(false);
+  });
+});
 
 describe('a queued part on a machine with clients online', () => {
   it('goes in when the jobs at work are done, though more of them wait, and the machine works on', () => {

@@ -4,6 +4,7 @@
 // snapshot, clocks, and the sandbox's maximum rig. Every export is a `Game` method (see game.ts).
 
 import { getSpec, hotSwap, isServer } from '..';
+import { fansOut } from '../alerts/setup';
 import { getRouterSpec } from '@/features/network/sim';
 import { JobState, OS_HEADER, OS_HEADER_BASE } from '@/core/sim/memmap';
 import type { Game } from '@/worker/game/game';
@@ -59,8 +60,29 @@ export interface FitPart {
   slotId?: string | undefined;
 }
 
+/** Runs `fit` and plugs the cable of each fan that it brought: a button has no hand to do it. In the first build the player plugs them. */
+function plugFans<T>(g: Game, fit: () => T): T {
+  const loose = (): string[] => fansOut(g.board, g.cables).map((c) => c.id),
+    was = new Set(loose()),
+    done = fit();
+  for (const id of g.progress.poweredOn ? loose() : []) {
+    if (!was.has(id)) {
+      g.connectCable(id);
+    }
+  }
+  return done;
+}
+
 /** Fits several parts as one act of the player: a machine that is on and idle is switched off and on once, not once for each part. Gives the first reason that kept a part out. */
 export function fitParts(this: Game, parts: readonly FitPart[]): Result {
+  const done = plugFans(this, () => fitAll.call(this, parts));
+  for (const p of this.pendingSwaps) {
+    p.plug = p.plug === true || parts.some((x) => x.invId === p.invId);
+  }
+  return done;
+}
+
+function fitAll(this: Game, parts: readonly FitPart[]): Result {
   const specOf = (invId: string): string => this.inventory.find((i) => i.id === invId)?.spec ?? '',
     together = this.powered && !this.jobInFlight() && !parts.some((p) => this.fitsLive(specOf(p.invId)));
   if (together && parts.length > 1) {
@@ -193,7 +215,8 @@ export function applyPendingSwap(this: Game): void {
   if (items.length === 0) {
     return;
   }
-  const r = this.swapMany(items);
+  const fit = (): Result => this.swapMany(items),
+    r = queue.some((p) => p.plug === true) ? plugFans(this, fit) : fit();
   if (!r.ok) {
     this.note('fault', r.reason);
   }
