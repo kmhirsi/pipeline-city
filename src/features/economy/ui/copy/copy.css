@@ -70,7 +70,7 @@
   font-style: normal;
 }
 
-.cw-lines b {
+.cw-lines li b {
   color: var(--k-ink);
   font: 600 1.05rem/1 var(--f-cond);
   text-align: right;

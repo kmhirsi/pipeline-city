@@ -191,7 +191,7 @@ The rule holds on these boards only, because of the limit of 2 %. On all boards 
 | **Plaza** |    12 |  $7,500 | Enthusiast and a Full tower (9, $9,000 + $3,500) | two cards of 16 lanes share the jobs, in a Mid tower | regulator 80 A not 120, 4 sticks |
 | **Agora** |    16 | $14,000 | Enthusiast (9, $9,000)                           | two cards of 32 lanes share the jobs                 | price                            |
 
-### Measured
+### What a second card earns
 
 Whole game runs of 1,200 ticks, income in $/min. The same machine, with one card and with two.
 
