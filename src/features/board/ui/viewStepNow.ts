@@ -38,8 +38,9 @@ export const viewStep = computed<Step | null>(() => {
 
 /** A PC out of focus is in the picture: the player may have turned from the one in focus to the shelves behind it. */
 export const othersInSight = computed<boolean>(() => {
+  // (the beat too: a PC may come to stand while the view is still, as all do again after a change of the graphics)
   // oxlint-disable-next-line typescript/no-unused-expressions -- read to subscribe, as above
-  cameraRev.value;
+  [cameraRev.value, snapshot.value];
   return machinesView.value.machines.some((m) => m.kind === 'pc' && anchorOf(caseOf(m.id))?.visible === true);
 });
 
