@@ -48,8 +48,9 @@ describe('every machine at once', () => {
       { biz } = pair(fleet),
       all = fleet.reduce((sum, g) => sum + fullDrawW(g.board), 0);
     powerAll(biz, false);
-    // (what else hangs on the circuit leaves room for a half of the fleet)
-    biz.site.power.loads.room.push({ id: 'air', name: 'Air', kind: 'air', watts: ROOM_W - all / 4 });
+    // (what else hangs on the circuit leaves room for a half of the fleet, also before the first tick, as in a loaded game)
+    const drawW = ROOM_W - all / 4;
+    biz.site.climate.airCon = { model: 'aircon1', on: true, targetC: 25, circuit: 'room', coolingW: 0, drawW };
     expect(refusal(powerAll(biz, true))).toContain('the room circuit could trip its breaker');
     expect(on(fleet)).toContain(true);
     expect(on(fleet)).toContain(false);
