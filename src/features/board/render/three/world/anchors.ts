@@ -103,7 +103,7 @@ export const boxesOf = (c: Core, id: string): Box3[] => {
   }
   return out;
 };
-/** The boxes a flight frames: those of the id, but a key that its letter still brings counts where it comes to lie (framed in the air, it would land under the HUD). */
+/** The boxes of the id, but a key that its letter still brings counts where it comes to lie: framed in the air it would land under the HUD, and the guide's lead would point at a letter that moves, or that does not show yet. */
 export const restBoxesOf = (c: Core, id: string): Box3[] => {
   const { room } = c.held,
     at = room && id.startsWith('key:') ? landingOf(room, Number(id.slice(4))) : null;
@@ -165,7 +165,7 @@ const atOtherSide = ({ held, stage }: Core, id: string): boolean =>
   ) === true;
 export const anchorsOf = (c: Core, id: string): Anchor[] => {
   const away = atOtherSide(c, id);
-  return boxesOf(c, id).flatMap((b) => {
+  return restBoxesOf(c, id).flatMap((b) => {
     const a = screenBox(c, b);
     return a ? [{ ...a, visible: a.visible && !away }] : [];
   });
