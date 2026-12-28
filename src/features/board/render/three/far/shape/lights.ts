@@ -78,10 +78,11 @@ const MANY = 128,
   ROUGH = 12,
   FINE = 24;
 
-/** A ring all at one radius to this share is a band in a groove. With fewer triangles its neighbours fill the groove, so it stands out to its lips, and is so much lower: a lip hides the rest of it. */
+/** A ring all at one radius to this share is a band in a groove. With fewer triangles its neighbours fill the groove, so it stands out of it by this much. The lip over it hides some
+ * of it, more from straight ahead: the band is wider at that end by the lip's width, which hides as much from each side. */
 const BAND = 0.99,
   PROUD = 1.045,
-  LOW = 0.6;
+  LIP = 0.008;
 
 /** The triangles of a body as a mesh of their own. */
 export function meshOfBody({ xyz, tri }: Pick<soupTypes.Soup, 'xyz' | 'tri'>, b: Body): Mesh {
@@ -110,8 +111,9 @@ export function hoopMesh(soup: Pick<soupTypes.Soup, 'xyz' | 'tri'>, b: Body): Me
     mid = (k: number): number => (at(b.lo, k) + at(b.hi, k)) / 2;
   if (b.tris.length <= MANY) {
     const m = meshOfBody(soup, b),
-      [out, along] = near > BAND * far ? [PROUD, LOW] : [1, 1];
-    return { ...m, xyz: m.xyz.map((x, i) => mid(i % 3) + (x - mid(i % 3)) * (i % 3 === a ? along : out)) };
+      out = (i: number): number => (at(m.xyz, i - (i % 3) + a) > mid(a) ? PROUD : PROUD - LIP),
+      stood = m.xyz.map((x, i) => (i % 3 === a ? x : mid(i % 3) + (x - mid(i % 3)) * out(i)));
+    return near > BAND * far ? { ...m, xyz: stood } : m;
   }
   const n = far > WIDE ? FINE : ROUGH,
     ring = [

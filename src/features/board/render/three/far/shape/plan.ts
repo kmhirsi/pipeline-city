@@ -167,22 +167,12 @@ const isBar = (b: Body): boolean =>
 /** A lamp that never goes in another body's picture: the front's (the fans' rings may). */
 const isOwn = (lamp: number): boolean => lamp > 0 && lamp < FAN_LAMP;
 
-/** The one face of a small light shows this share of its depth more on each side: the face alone would miss the pixels that its sides are in. */
-const SIDES = 0.15;
-
-/** The one face of a small light. */
+/** The one face of a small light (its sides hang on it: `pieces.ts`). */
 function sparkFace(body: Body, host: Body | undefined): Face {
   const { way, plane } = sparkAt(body, host),
     [p, q] = sides(way),
-    deep = size(body, axisOf(way)),
-    more = SIDES * deep,
-    ends = {
-      u0: at(body.lo, p) - more,
-      v0: at(body.lo, q) - more,
-      u1: at(body.hi, p) + more,
-      v1: at(body.hi, q) + more,
-    };
-  return { body, way, plane, ...ends, deep, light: true, shut: true };
+    ends = { u0: at(body.lo, p), v0: at(body.lo, q), u1: at(body.hi, p), v1: at(body.hi, q) };
+  return { body, way, plane, ...ends, deep: size(body, axisOf(way)), light: true, shut: true };
 }
 
 /** What light a part gives: any, one that is a small lamp or a ring if its shape is (`own`), and one that is never in another body's picture. */

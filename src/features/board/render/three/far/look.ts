@@ -117,9 +117,13 @@ if ( farComb ) {
   diffuseColor.rgb *= mix( 0.85 * min( 1.0, vFarComb.z / farReach ), 1.0, farEdge );
 }
 `;
-/** A sheet of art keeps its light with the machine off: a faint one, by its colour (a lamp in the same texel goes out). */
+/**
+ * A sheet of art keeps its light with the machine off: a faint one, by its colour (a lamp in the same texel goes out). The window's glass holds each glow of the
+ * room to a strength by the material's own (`glowroom.ts`): here that strength is the most that a light gives; at 1 the lights are as they are.
+ */
 const LIGHT = /* glsl */ `
 totalEmissiveRadiance = vFarLight * farLit.rgb + ( 1.0 - vFarIs.y ) * min( farLit.rgb, farArt * 0.1 * diffuseColor.rgb );
+if ( emissive.r < 1.0 ) totalEmissiveRadiance *= min( 1.0, emissive.r / max( 1e-4, max( totalEmissiveRadiance.r, max( totalEmissiveRadiance.g, totalEmissiveRadiance.b ) ) ) );
 `;
 /** The finish of the art (`artfinish.ts`): its mask takes little of the room's light, its metal a lot. */
 const ART_ROOM = /* glsl */ `
@@ -149,7 +153,13 @@ export function bodyLook(
   [tone, face, light]: readonly threeTypes.Texture[],
   tall: readonly [number, number],
 ): MeshStandardMaterial {
-  const m = new MeshStandardMaterial({ roughness: 1, metalness: 1, alphaTest: 0.5, alphaToCoverage: true });
+  const m = new MeshStandardMaterial({
+    roughness: 1,
+    metalness: 1,
+    emissive: 0xff_ff_ff,
+    alphaTest: 0.5,
+    alphaToCoverage: true,
+  });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uTone: { value: tone }, uFace: { value: face }, uLight: { value: light } });
     sh.uniforms['uFarTall'] = { value: tall };

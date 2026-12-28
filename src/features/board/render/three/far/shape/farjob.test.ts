@@ -174,11 +174,17 @@ describe('the shape of a far PC', () => {
       ofLamp = (lamp: number): number[] =>
         Array.from({ length: tris(o) }, (_, t) => t).filter((t) => o.kind[4 * (o.index[3 * t] ?? 0) + 1] === lamp);
 
-    it('gives the light one face over what it lies on, and leaves it out of the picture', () => {
+    const small = Array.from({ length: tris(o) }, (_, t) => t).filter((t) =>
+      [0, 1, 2].every((c) => Math.abs((o.pos[3 * (o.index[3 * t + c] ?? 0)] ?? 0) - 4012) < 13),
+    );
+
+    it('gives the light a face over what it lies on with the sides that hang on it, and leaves it out of the picture', () => {
       const own = o.charts.filter((c) => c.shots.some((s) => s.part === 1));
       expect(own.map((c) => c.shots.map((s) => s.part))).toStrictEqual([[1]]);
       // (a face in the case's front would not be seen)
       expect([...o.pos].filter((_, i) => i % 3 === 2)).toContain(4006);
+      expect(small).toHaveLength(2 + 8);
+      expect(Math.min(...outward(o, small, { mid: [4012, 4012, 4002], r: 0 }))).toBeGreaterThan(0);
     });
 
     it('keeps the ring round and open, with few triangles that look out', () => {
