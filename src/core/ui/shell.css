@@ -3604,8 +3604,10 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
     display: none;
   }
 
+  /* (the number and the kind of the job stay in full) */
   .hs-machine .hs-val {
-    max-width: 9rem;
+    max-width: 9.6rem;
+    font-size: 1.2rem;
   }
 
   .lvl {

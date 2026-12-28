@@ -158,6 +158,12 @@
   white-space: nowrap;
 }
 
+/* (on a narrow screen a name ends before the number beside it) */
+.st-state > .st-lab {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .st-word {
   overflow: hidden;
   color: var(--tone);
