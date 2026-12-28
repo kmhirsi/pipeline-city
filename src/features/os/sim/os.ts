@@ -210,7 +210,7 @@ export function osBootImage(this: Game, os: osSim.OsSpec, spoolMap: number[]): U
   return osSim.bootImage({
     queueSlots: spoolMap.length,
     programSlots: this.osProgramSlots(os),
-    ...(this.osWide(os.tier) ? { threadSlots: this.cpuLogicalCores() } : {}),
+    ...(this.osWide(os.tier) ? { threadSlots: this.cpuLogicalCores() } : { jobCores: cpuShape(this.board).good }),
     spoolLba: Math.ceil(os.diskBytes / BLOCK_BYTES),
     spoolBlocks: osSim.SPOOL_BLOCKS_PER_JOB,
     spoolMap,

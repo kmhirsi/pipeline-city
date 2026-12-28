@@ -27,7 +27,7 @@ import {
   OS_MAGIC,
   OS_SPOOL_MAP,
 } from '@/core/sim/memmap';
-import { JT_SLOTS, KDATA_LIMIT, KSTK, kdataEndFor } from './layout';
+import { JT_SLOTS, KDATA_LIMIT, KSTK, MAX_LCORES, kdataEndFor } from './layout';
 import { DATA_END_MANY, MANY, STUB_BYTES } from './places';
 import { kernelSource } from './source';
 
@@ -175,6 +175,8 @@ export interface BootParams {
   programSlots: number;
   /** A server: the contexts that jobs of several threads fill at most (its logical cores). A thread that waits at a barrier for one with no core only burns time. */
   threadSlots?: number;
+  /** OS 4 on a PC: the first so many logical cores take any program, the others only the extra threads of a job of several threads. Absent: all take any. */
+  jobCores?: number;
   /** First block of the job spool and the blocks each queue slot gets. */
   spoolLba: number;
   spoolBlocks: number;
@@ -209,7 +211,7 @@ export function bootImage(p: BootParams): Uint8Array {
     SPOOL_LBA: p.spoolLba,
     SPOOL_BLOCKS: p.spoolBlocks,
     TIER: p.tier,
-    THREAD_SLOTS: p.threadSlots ?? 0,
+    THREAD_SLOTS: p.threadSlots ?? (p.tier === 4 && p.wide !== true ? (1 << (p.jobCores ?? MAX_LCORES)) - 1 : 0),
   };
   for (const k of Object.keys(OS_HEADER).filter((key) => isHeaderKey(key))) {
     w.setUint32(4 * OS_HEADER[k], header[k] >>> 0, true);

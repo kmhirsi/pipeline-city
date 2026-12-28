@@ -109,7 +109,7 @@ One job per GPU kernel and one per depth of network. The picture jobs need a gra
 
 ### High-performance (7 kinds, `tasks.hpc.ts`)
 
-The class `hpc` sends threaded programs (src/features/cpu/MULTICORE.md section 7). Every kind needs the multicore OS 4 (`os >= 4`, which starts the threads) and as many logical cores as it has threads (`cores >= T`); payMul is the class's. One program serves any thread count: thread k (a0) takes its share by k and T (a1), the threads meet at barriers (a shared arrival counter) and add their partial results into one total with `amoadd`. Every kind is race free, so the text is the same under any interleaving, and a program started with a1 = 0 runs as one thread (the generic template tests, the plain reference).
+The class `hpc` sends threaded programs (src/features/cpu/MULTICORE.md section 7). Every kind needs the multicore OS 4 (`os >= 4`, which starts the threads) and as many logical cores as it has threads (`cores >= T`); payMul is the class's (3, as one job holds several cores). One program serves any thread count: thread k (a0) takes its share by k and T (a1), the threads meet at barriers (a shared arrival counter) and add their partial results into one total with `amoadd`. Every kind is race free, so the text is the same under any interleaving, and a program started with a1 = 0 runs as one thread (the generic template tests, the plain reference).
 
 | Kind                           | Template         | Level | Threads | Needs   | Leans on                                    |
 | ------------------------------ | ---------------- | ----- | ------- | ------- | ------------------------------------------- |
