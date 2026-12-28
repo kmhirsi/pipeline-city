@@ -26,6 +26,10 @@ import { comparing, newCategory } from './choice/state';
 export { Gallery } from './Gallery';
 export { BuildMode } from '@/features/board/ui/BuildMode';
 
+const TALL_PX = 860;
+/** The window has the height for the 3D view beside the numbers. On a low screen the player opens it (`3D view`). */
+const isTall = (): boolean => globalThis.innerHeight >= TALL_PX;
+
 /**
  * The shop: every item the game sells. Three zones that never move: the category rail on the left, the items of the chosen category as
  * the same tiles as the upgrade ladder in the middle, and the part you picked on the right, as a 3D model you can turn and zoom with its stat
@@ -37,12 +41,12 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const open = shopOpen.value;
   const [kind, setKind] = useState<shopData.ShopKind | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [view3d, setView3d] = useState(true);
+  const [view3d, setView3d] = useState(isTall);
   const [side, setSide] = useState<pickerTypes.ShopSide | null>(null);
   const shownSide = side ?? sideOf(s);
   const all = open ? shopData.shopFor(s, shownSide) : [];
   const focus = shopFocus.value;
-  useShopFocus({ open, focus, s, all, setKind, setPicked, setView3d, setSide });
+  useShopFocus({ open, focus, s, all, setKind, setPicked, setSide });
   const sections = kind ? all.filter((x) => x.kind === kind) : all;
   const here = shownSide === sideOf(s);
   const lists = shownLists({ s, sections, picked, here, single: kind !== null });
@@ -235,20 +239,22 @@ function ShopDetail({
   if (comparing.value) {
     return null;
   }
-  return (
-    <aside class="shop-detail">
-      {shown !== null && shown !== '' && view3d && shopData.hasModel(shownKind) && (
+  const isWhole = ['pc', 'rack', 'room'].includes(shownKind ?? ''),
+    turntable =
+      shown !== null && shown !== '' && view3d && shopData.hasModel(shownKind) ? (
         <Showcase
           specId={shown}
           onClose={() => {
             setView3d(false);
           }}
         />
-      )}
+      ) : null;
+  return (
+    <aside class="shop-detail">
       {shownKind === 'pc' && <PcOffer />}
       {shownKind === 'rack' && <RackOfferCard id={shown ?? ''} />}
       {shownKind === 'room' && <RoomOffer id={shown ?? ''} />}
-      {shown !== null && shown !== '' && !['pc', 'rack', 'room'].includes(shownKind ?? '') && (
+      {shown !== null && shown !== '' && !isWhole && (
         <StatCard
           s={s}
           specId={shown}
@@ -259,8 +265,11 @@ function ShopDetail({
                   setView3d(true);
                 }
           }
-        />
+        >
+          {turntable}
+        </StatCard>
       )}
+      {isWhole && turntable}
     </aside>
   );
 }

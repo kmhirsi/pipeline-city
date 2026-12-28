@@ -4011,7 +4011,7 @@ button.buy {
 }
 
 .shop-detail .showcase-host {
-  height: clamp(14rem, 42vh, 28rem);
+  height: clamp(9rem, 32vh, 24rem);
   border-radius: 0;
   background: none;
 }

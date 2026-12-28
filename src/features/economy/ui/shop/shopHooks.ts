@@ -15,10 +15,9 @@ export function useShopFocus(opts: {
   all: ReturnType<typeof shopData.shopFor>;
   setKind: (k: shopData.ShopKind | null) => void;
   setPicked: (id: string | null) => void;
-  setView3d: (v: boolean) => void;
   setSide: (side: pickerTypes.ShopSide | null) => void;
 }): void {
-  const { open, focus, s, all, setKind, setPicked, setView3d, setSide } = opts;
+  const { open, focus, s, all, setKind, setPicked, setSide } = opts;
   useEffect(() => {
     // (each visit begins with the parts of the machine in view)
     if (!open) {
@@ -40,7 +39,6 @@ export function useShopFocus(opts: {
     newCategory();
     setKind(all.find((x) => x.kind === k)?.kind ?? null);
     setPicked(whole ? null : focus);
-    setView3d(true);
     shopFocus.value = null;
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a new focus jumps: a new snapshot must not move the player's pick
   }, [open, focus]);
