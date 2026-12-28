@@ -24,11 +24,21 @@ export interface Thing extends Pick<Plain, 'word' | 'tone'> {
 
 type Rack = Pick<Snapshot['site']['racks'][number], 'id'>;
 
-/** The rack's servers in few words: all that run, or how many have the worst state. */
+/** The rack's servers in few words, short enough to stand beside the rate: a failure, else how many of them work now. */
 function rackWord(ms: readonly MachineSummary[]): Pick<Plain, 'word' | 'tone'> {
-  const { word, tone } = stateOf(ms),
-    one = new Set(ms.map((m) => stateOf([m]).word)).size === 1;
-  return ms.length > 1 && one ? { word: `${ms.length} ${word.toLowerCase()}`, tone } : { word, tone };
+  const worst = stateOf(ms),
+    busy = ms.filter((m) => stateOf([m]).tone === 'ok').length,
+    { word } = stateOf(ms.slice(0, 1));
+  if (worst.tone === 'bad') {
+    return worst;
+  }
+  if (ms.length > 1) {
+    return {
+      word: busy === ms.length ? `${busy} running` : `${busy} of ${ms.length} busy`,
+      tone: busy > 0 ? 'ok' : worst.tone,
+    };
+  }
+  return { word: word.split(' ', 1)[0] ?? word, tone: worst.tone };
 }
 
 /** The racks of the room, but for the one that the machine in view stands in: that one's own tag is over it. */

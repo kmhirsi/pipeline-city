@@ -10,12 +10,20 @@ const server = (id: number, over: Partial<MachineSummary> = {}): MachineSummary 
   machineAccount({ id, name: `Server ${id}`, rack: { id: 'half', unit: id }, programsPerMinute: 2, ...over });
 const off = { powered: false, phase: 'off' } as const;
 
+const wordOf = (...ms: MachineSummary[]): string | undefined => rackThings([HALF], ms, null)[0]?.word;
+
 describe('the plate of a rack', () => {
   it('says how many servers run, and their programs a minute together', () => {
     const [rack] = rackThings([HALF], [machineAccount({ id: 1 }), server(2), server(3)], null);
     expect(rack).toMatchObject({ id: 'rack.half', name: 'Half rack', rate: 4, texts: [] });
-    expect(rack?.word).toMatch(/^2 /u);
+    expect(rack?.word).toBe('2 running');
     expect(rack?.machines.map((m) => m.id)).toStrictEqual([2, 3]);
+  });
+
+  it('says how many of them work now, or that they all do', () => {
+    const works = { powered: true, phase: 'running' } as const;
+    expect(wordOf(server(2, works), server(3, off))).toBe('1 of 2 busy');
+    expect(wordOf(server(2, works), server(3, works))).toBe('2 running');
   });
 
   it('gives the warnings of its servers with their names', () => {
