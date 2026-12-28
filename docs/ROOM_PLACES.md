@@ -186,6 +186,16 @@ Measured with copies of today's models in the real room (High, 1600 × 900, one 
 - **What changes in a far machine** is a small table (on, load, warning), read by the shader: no new mesh, no picture asked for by a still machine.
 - **The budget**: all machines that are not in focus take at most 80 draws and 300,000 triangles, in any layout. A test counts them, as `rack.test.ts` does.
 
+**The racks as built** (step 5; High, 1600 × 900, the eye's camera with no shadow pass; 3 full and 4 half racks, the most that stand at once):
+
+| View                                | Two racks: draws, triangles | Seven racks: draws, triangles |
+| ----------------------------------- | --------------------------- | ----------------------------- |
+| from the desk over the back wall    | 30, 0.04 M                  | 146, 0.15 M                   |
+| near the full rack at the back wall | 318, 0.36 M                 | 664, 0.77 M                   |
+| from the west wall along the racks  | 159, 0.29 M                 | 602, 0.79 M                   |
+
+A far rack takes 22 to 27 draws, with one server or with eight. Seven far racks are over the 80 draws of the budget, and inside its triangles. The rest of the way is one set for the same parts of all racks: each rack has its own shade today (`shade.ts`), so nothing joins over two racks.
+
 ### To simulate
 
 Measured with `npm run bench:fleet -- fullest` on a shared computer: 3 full racks, 4 half racks and 6 PCs. Each rack has a switch, so 67 servers fit: **73 machines**.
