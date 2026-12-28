@@ -1,8 +1,9 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { failPart } from '@/app/commands';
+import { connectCable, failPart } from '@/app/commands';
+import { selected } from '@/app/hover';
 import { ejectKey, formatDrive, install, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
-import { openShopAt } from '@/core/ui/state';
+import { inventoryOpen, openShopAt } from '@/core/ui/state';
 import { openPorts } from '@/features/network/ui/portTableState';
 import type * as picker from './picker';
 
@@ -42,9 +43,6 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
       install(invId, slotId);
     }
   },
-  shop: ({ kind }) => {
-    openShopAt(kind ?? '');
-  },
   uninstallOs: () => {
     uninstallOs();
   },
@@ -59,6 +57,20 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   wearPart: fail('warn'),
   killPart: fail('dead'),
   mendPart: fail('ok'),
+  plugCable: ({ cable }) => {
+    if (cable !== undefined) {
+      connectCable(cable);
+    }
+  },
+  parts: () => {
+    selected.value = null;
+    inventoryOpen.value = true;
+  },
+  shop: ({ specId }) => {
+    if (specId !== undefined) {
+      openShopAt(specId);
+    }
+  },
 };
 
 /** The actions that wipe a drive take two presses (the first asks, the second does it): what the button asks. */
@@ -72,11 +84,12 @@ const HELP: Partial<Record<ActionId, string>> = {
   formatDrive: 'Writes a fresh filesystem on the drive. Everything on it is lost, datasets too.',
   uninstallOs: 'Takes the OS off its drive and back into Parts. The drive is wiped.',
   fit: 'It lies in Parts: one press puts it in this place.',
-  shop: 'Shows every part of this kind.',
   uninstall: 'Takes it out of the machine and into Parts (a processor takes its cooler along).',
   wearPart: 'Sandbox: it starts to fail, halfway to its end.',
   killPart: 'Sandbox: it is dead at once.',
   mendPart: 'Sandbox: it is as good as new.',
+  parts: 'You have one that goes here: drag it from Parts.',
+  shop: 'Opens the Shop at this part.',
 };
 
 export function Action({ a }: { a: picker.PickerAction }): JSX.Element {

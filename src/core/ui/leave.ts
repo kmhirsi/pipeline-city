@@ -8,6 +8,7 @@ import { logOpen } from './panels/logState';
 import {
   clearHolds,
   controlsOpen,
+  copyOpen,
   gameMenuOpen,
   history,
   laptopOpen,
@@ -28,6 +29,7 @@ export function leaveGame(): void {
     osOpen,
     laptopOpen,
     portsOpen,
+    copyOpen,
     roomPowerOpen,
     shopOpen,
     controlsOpen,

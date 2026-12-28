@@ -1,5 +1,15 @@
 import { render } from 'preact';
-import { crash, loadAutosaveOffer, loadPreviousOffer, played, speed, watchConnection } from './store';
+import {
+  crash,
+  loadAutosaveOffer,
+  loadPreviousOffer,
+  played,
+  saveWhenHidden,
+  speed,
+  tellDamaged,
+  watchConnection,
+  watchTabs,
+} from './store';
 import { booted, bootFail, bootMenu, bootStage } from './boot';
 import { loadTitle } from './menu/titleGame';
 import { guardPage } from './touchguard';
@@ -40,6 +50,10 @@ const host = must(document.querySelector<HTMLElement>('#board'), '#board in inde
 bootStage('Loading the 3D world', 0.08);
 // The saved game starts now, behind the menu: its room is the one that is built.
 const saved = loadTitle();
+// (after it: a game that starts clears the notice)
+tellDamaged();
+watchTabs();
+saveWhenHidden();
 const mountWorld = async (): Promise<void> => {
   try {
     const m = await import('../features/board/render/three/board3d');

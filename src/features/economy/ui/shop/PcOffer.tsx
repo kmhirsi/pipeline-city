@@ -11,8 +11,8 @@ const LINES = [
   `${CASE_TIERS[caseFor(SECOND_PC.board)]?.name} with a ${BOARD_TIERS[SECOND_PC.board]?.name} board and two fans.`,
   `A starter kit on the shelf: ${KIT}.`,
   'It comes switched off. You build it, as you built the first one.',
-  'You need a router. It sends each type of client to PC 1 or to PC 2.',
-  'Clients you send to PC 2 come twice as often.',
+  'You need a router. It sends each type of client to one PC or to the other.',
+  'Clients you send to the second PC come twice as often.',
 ];
 
 interface OfferCardProps {

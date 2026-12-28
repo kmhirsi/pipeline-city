@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "seed": 11,
+  "prngState": 1114233415,
+  "money": 20233,
+  "baseTick": 4000,
+  "nextReqId": 137,
+  "completed": 134,
+  "errors": 0,
+  "dropped": 4,
+  "avgTurnaround": 66.21393692062331,
+  "lastCompleted": {
+    "id": 134,
+    "template": "cli",
+    "payout": 53,
+    "turnaround": 13,
+    "execTicks": 9,
+    "late": false,
+    "attempts": 1,
+    "completedAt": 3941
+  },
+  "board": {
+    "tier": 0,
+    "nextId": 10,
+    "devices": [
+      { "id": "dev3", "spec": "display0", "slot": "display0", "clock": 1 },
+      { "id": "dev6", "spec": "ram1", "slot": "dimm0", "clock": 2 },
+      { "id": "dev7", "spec": "cooler1", "slot": "cooler0" },
+      { "id": "dev8", "spec": "cpu1", "slot": "cpu0", "clock": 2 },
+      { "id": "dev9", "spec": "psu1", "slot": "atx0" }
+    ]
+  },
+  "pending": [],
+  "queue": [{ "id": 136, "template": "cli.scan", "seed": 705274799, "scale": 1, "arrival": 3988, "deadline": 4108 }],
+  "current": {
+    "id": 135,
+    "template": "cli.scan",
+    "seed": 713866325,
+    "scale": 1,
+    "arrival": 3985,
+    "deadline": 4105,
+    "startTick": 3984,
+    "attempts": 1
+  },
+  "tripped": false
+}

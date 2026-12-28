@@ -1,4 +1,5 @@
 // The spec sheet of a built PC (Build my PC, docs/PC_PARTS.md): what it costs and what it draws. Pure: it reads the part list and the spec tables.
+import { MONITOR_ID } from './deskmonitor';
 import { BOARD_TIERS, CASE_TIERS, getSpec } from './specs';
 
 /** A ready-made build (see `BuildStage.buildPreset`): `level` 0..1 picks how high a tier of each part; the counts say how many of each to fit. */
@@ -26,6 +27,20 @@ export interface BuildLayout {
   router?: number;
   isp?: number;
 }
+/** What `BuildLayout` is read from: a machine's board, or the snapshot of one. */
+interface Built {
+  caseTier: number;
+  boardTier: number;
+  devices: readonly { id: string; spec: string; slot: string }[];
+  os: number;
+}
+/** The layout of a machine that stands: every part that the player fitted (the monitor of the desk is none). */
+export const layoutOf = ({ caseTier, boardTier, devices, os }: Built): BuildLayout => ({
+  caseTier,
+  boardTier,
+  parts: devices.filter((d) => d.id !== MONITOR_ID).map(({ spec, slot }) => ({ spec, slot })),
+  os,
+});
 /** A saved build: its name, its layout and (when the stage could take one) a picture of the machine as a data URL. */
 export interface SavedBuild {
   name: string;

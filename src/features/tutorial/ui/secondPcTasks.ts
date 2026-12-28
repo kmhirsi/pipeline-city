@@ -59,9 +59,12 @@ const looseCables = (s: Snapshot): string[] =>
 
 const cableWords = (n: number): string => (n === 1 ? 'the last cable' : `the cables, ${n} are loose`);
 
-/** A part to buy first and then to fit: it is on the shelf, or its place opens the shop's list. */
-const buyThenFit = (kind: string, place: string, spec: string) => (s: Snapshot) =>
-  ask.invOf(s, kind).length > 0 ? drag(bestOf(s, kind)) : [place, `buy:${spec}`];
+/** A part to buy first and then to fit: it is on the shelf, or the Shop sells it. */
+const buyThenFit = (kind: string, spec: string) => (s: Snapshot) =>
+  ask.invOf(s, kind).length > 0 ? drag(bestOf(s, kind)) : ['hud:shop', `buy:${spec}`];
+
+/** Where such a part is now. */
+const from = (s: Snapshot, kind: string): string => (ask.invOf(s, kind).length > 0 ? '' : ' The Shop sells one.');
 
 const stickBytes = (spec: string): number => {
   const part = getSpec(spec);
@@ -80,16 +83,10 @@ const swapBigger = (s: Snapshot): string[] => {
   return [...sticks.map((i) => `inv:${i.id}`), ...sticks.flatMap((i) => i.swapSlots)];
 };
 
-/** The place of a stick (its card is the memory shop) and the stick to buy: the big one, that Data clients need, unless the player is short of money. */
+/** The stick to buy in the Shop: the big one, that Data clients need, unless the player is short of money. */
 const buyMemory = (s: Snapshot): string[] => {
   const big = s.purchases.find((p) => p.id === 'ram2');
-  return [
-    ...s.devices
-      .filter((d) => d.kind === 'ram')
-      .map((d) => d.slot)
-      .slice(0, 1),
-    big?.affordable === true ? 'buy:ram2' : 'buy:ram1',
-  ];
+  return ['hud:shop', big?.affordable === true ? 'buy:ram2' : 'buy:ram1'];
 };
 
 export const PC_TASKS: readonly PcTask[] = [
@@ -120,20 +117,20 @@ export const PC_TASKS: readonly PcTask[] = [
     goal: (s) =>
       biggerSticks(s).length > 0
         ? 'Next: drag the bigger memory onto the small one.'
-        : `Next: a bigger memory stick. The OS needs ${ask.OS_RAM_KB}K.`,
+        : `Next: a bigger memory stick from the Shop. The OS needs ${ask.OS_RAM_KB}K.`,
     targets: (s) => (biggerSticks(s).length > 0 ? [INVENTORY_ID, ...swapBigger(s)] : buyMemory(s)),
   },
   {
     card: 'pc2connect',
     done: (s) => s.storage.length > 0,
-    goal: () => 'Next: a drive. An SSD also serves Data clients.',
-    targets: buyThenFit('storage', 'bay', 'ssd1'),
+    goal: (s) => `Next: a drive.${from(s, 'storage')} An SSD also serves Data clients.`,
+    targets: buyThenFit('storage', 'ssd1'),
   },
   {
     card: 'pc2connect',
     done: (s) => s.os !== null,
-    goal: () => 'Next: an OS on the drive.',
-    targets: buyThenFit('os', 'bay', 'os1'),
+    goal: (s) => `Next: an OS on the drive.${from(s, 'os')}`,
+    targets: buyThenFit('os', 'os1'),
   },
   {
     card: 'pc2connect',

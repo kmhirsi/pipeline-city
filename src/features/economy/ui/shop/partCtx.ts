@@ -132,8 +132,8 @@ function failActions({ s, kind, dev, emptySocket }: PartCtx): PickerAction[] {
   ];
 }
 
-/** The best part of Parts for this place: it goes in, or takes the place of a lower one. And the way to the shop. */
-function placeActions({ s, slot, dev, emptySocket, kind }: PartCtx): PickerAction[] {
+/** The best part of Parts for this place: it goes in, or takes the place of a lower one. */
+function placeActions({ s, slot, dev, emptySocket }: PartCtx): PickerAction[] {
   if (!slot) {
     return [];
   }
@@ -143,20 +143,17 @@ function placeActions({ s, slot, dev, emptySocket, kind }: PartCtx): PickerActio
       .toSorted((a, b) => rankOf(b.spec) - rankOf(a.spec)),
     isBetter =
       best !== undefined && (emptySocket || dev?.burnt === true || rankOf(best.spec) > rankOf(dev?.spec ?? ''));
-  return [
-    ...(isBetter
-      ? [
-          {
-            id: 'fit',
-            label: `${emptySocket ? 'Fit' : 'Swap for'} ${shortName(best.name)}`,
-            invId: best.id,
-            slotId: slot.id,
-            primary: true,
-          } as const,
-        ]
-      : []),
-    { id: 'shop', label: 'In the shop', kind },
-  ];
+  return isBetter
+    ? [
+        {
+          id: 'fit',
+          label: `${emptySocket ? 'Fit' : 'Swap for'} ${shortName(best.name)}`,
+          invId: best.id,
+          slotId: slot.id,
+          primary: true,
+        },
+      ]
+    : [];
 }
 
 /** The card's actions: power cycle a tripped PSU, format a drive, uninstall the OS, take the part out. */

@@ -9,7 +9,7 @@ import { filled } from './pickerBase';
 import { boardId, caseId, catalogOf, sideOf, sideOfPart } from './pickerKinds';
 import type * as kindTypes from './pickerKinds';
 import { warnRungs } from './ladderWarnings';
-import type { LadderStep, PickerKind, RungHead } from './pickerTypes';
+import type { LadderStep, PickerAction, PickerKind, RungHead } from './pickerTypes';
 
 type BuyState = 'ready' | 'poor' | 'blocked';
 type Lock = NonNullable<LadderStep['lock']>;
@@ -150,4 +150,20 @@ export function nextUpgrade(ladder: LadderStep[]): LadderStep | undefined {
     .filter((r) => r.state !== 'installed' && r.tier > fittedTier)
     .toSorted((a, b) => a.tier - b.tier);
   return above.find((r) => r.state === 'crate') ?? above[0];
+}
+
+/** Where the next part for a place is: on the shelf, else in the Shop. `dead`: the burnt part, which wants the same one again. (Nothing better to have: no button.) */
+export function moreActions(ladder: LadderStep[], at: { empty: boolean; dead?: string | null }): PickerAction[] {
+  const next = nextUpgrade(ladder),
+    dead = at.dead ?? null,
+    primary = at.empty || dead !== null;
+  if (ladder.some((r) => r.state === 'crate') && (primary || next?.state === 'crate')) {
+    return [{ id: 'parts', label: 'Open Parts', primary }];
+  }
+  const specId = dead ?? next?.specId;
+  if (specId === undefined) {
+    return [];
+  }
+  const label = dead === null ? 'See a better one' : 'Buy a new one';
+  return [{ id: 'shop', specId, label: at.empty ? 'Buy one' : label, primary }];
 }

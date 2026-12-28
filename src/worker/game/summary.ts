@@ -1,5 +1,5 @@
 // Game feature: the short account of a machine (`MachineSummary`), cheap enough to send for every machine with each snapshot. Every export is a `Game`
-// method (see game.ts). What it reads (`recentPay`, `loadAvg`) is a meter of this session: not saved, and it changes nothing in the game.
+// method (see game.ts). What it reads (`recentPay`, `loadAvg`, `made`) is a meter of this session: not saved, and it changes nothing in the game.
 
 import { deviceSpec } from '../../features/board/sim';
 import { cordOf } from '../../features/board/sim/cableList';
@@ -19,6 +19,8 @@ const LOAD_TICKS = 20;
 /** Money this machine brought in (or cost, below 0) at this tick; `programs` says how many programs it paid for. */
 export function meterPay(this: Game, pay: number, programs = 0): void {
   this.recentPay.push({ tick: this.baseTick, pay, programs });
+  this.made.jobs += programs;
+  this.made.money += Math.max(0, pay);
   const [oldest] = this.recentPay;
   if (oldest !== undefined && oldest.tick <= this.baseTick - 2 * MINUTE) {
     this.recentPay = this.recentPay.filter((p) => p.tick > this.baseTick - MINUTE);
@@ -85,6 +87,7 @@ export function machineSummary(this: Game): MachineSummary {
     phase: this.currentPhase(),
     programsPerMinute: recent.reduce((n, p) => n + p.programs, 0),
     incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),
+    made: { ...this.made },
     ...workOf(this),
     load: this.loadAvg,
     wallW: this.wallW,

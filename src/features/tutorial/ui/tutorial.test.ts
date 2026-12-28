@@ -557,7 +557,7 @@ describe('the OS steps (live state and phases)', () => {
       expect(stepOf(short, welcomed)).toBe('buyRam');
       const buyRamSTEPS = STEPS.find((x) => x.id === 'buyRam');
       assert.exists(buyRamSTEPS);
-      expect(buyRamSTEPS.targets(short)).toStrictEqual(['dimm1', 'buy:ram1']);
+      expect(buyRamSTEPS.targets(short)).toStrictEqual(['hud:shop', 'buy:ram1']);
       const owned = afterSpend({ ...base, devices: [ramDev('ram0')], inventory: [bigRam()] });
       expect(stepOf(owned, welcomed)).toBe('fitRam');
       const fitRamSTEPS = STEPS.find((x) => x.id === 'fitRam');
@@ -744,7 +744,7 @@ describe("stepProblem: why a step is stuck, in the sim's own words", () => {
     expect(stepProblem(ignored, stepWithId('watch'))).toMatch(/only looks at boot/u);
     const cycle = stepWithId('cycle');
     const keyWaiting = snap({ tray: [key()] });
-    expect(stepProblem(keyWaiting, cycle)).toMatch(/Plug the next key/u);
+    expect(stepProblem(keyWaiting, cycle), 'the card says already what to do').toBeNull();
     const keyHalted = snap({ plugged: key(), powered: true, phase: 'halted' });
     expect(stepProblem(keyHalted, cycle)).toMatch(/Press the power button/u);
     const keyPlugged = snap({ plugged: key() });
@@ -781,9 +781,9 @@ describe("stepProblem: why a step is stuck, in the sim's own words", () => {
     expect(stepProblem(afterSpend({ purchases: [os] }), stepWithId('buyOs'))).toBe('needs 32K of RAM');
   });
 
-  it("the boot step says the machine must be on, and shows the sim's reason if it stops", () => {
+  it("the boot step shows the sim's reason when the machine cannot start, or stops", () => {
     const machineOff = afterSpend({ progress: oldDone(), phase: 'off', powered: false });
-    expect(stepProblem(machineOff, stepWithId('bootOs'))).toMatch(/machine is off/u);
+    expect(stepProblem(machineOff, stepWithId('bootOs'))).toMatch(/power supply/u);
     const burnt = afterSpend({
       progress: oldDone(),
       phase: 'error',
@@ -959,13 +959,13 @@ describe('step targets (what the renderer pulses)', () => {
     expect(step.targets(snap())).toStrictEqual([]);
   });
 
-  it('the drive bay is the target of the buy-a-drive and buy-an-OS steps (the OS is offered there)', () => {
+  it('the Shop is the target of the buy-a-drive and buy-an-OS steps', () => {
     const buyDriveSTEPS = STEPS.find((x) => x.id === 'buyDrive');
     assert.exists(buyDriveSTEPS);
-    expect(buyDriveSTEPS.targets(snap())).toStrictEqual(['bay', 'buy:hdd0']);
+    expect(buyDriveSTEPS.targets(snap())).toStrictEqual(['hud:shop', 'buy:hdd0']);
     const buyOsSTEPS = STEPS.find((x) => x.id === 'buyOs');
     assert.exists(buyOsSTEPS);
-    expect(buyOsSTEPS.targets(snap())).toStrictEqual(['bay', 'buy:os1']);
+    expect(buyOsSTEPS.targets(snap())).toStrictEqual(['hud:shop', 'buy:os1']);
   });
 });
 

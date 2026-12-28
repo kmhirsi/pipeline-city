@@ -66,22 +66,26 @@ export interface PickerAction {
     | 'eject'
     | 'uninstall'
     | 'fit'
-    | 'shop'
     | 'uninstallOs'
     | 'formatDrive'
     | 'ports'
     | 'wearPart'
     | 'killPart'
-    | 'mendPart';
+    | 'mendPart'
+    | 'plugCable'
+    | 'parts'
+    | 'shop';
   label: string;
   keyId?: number | undefined;
   /** `fit`: the part of Parts, and the place that it goes in. */
   invId?: string | undefined;
   slotId?: string | undefined;
-  /** `shop`: the kind of part, whose page opens. */
-  kind?: string | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */
   deviceId?: string | undefined;
+  /** `plugCable`: the cable that goes in. */
+  cable?: string | undefined;
+  /** `shop`: the part that the Shop opens at. */
+  specId?: string | undefined;
   primary?: boolean | undefined;
   /** Disabled reason, when the action is shown but cannot be taken now. */
   why?: string | undefined;

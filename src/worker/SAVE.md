@@ -62,6 +62,8 @@ There is no offline progress: while the game is closed nothing runs, because wit
 
 **The room (no version bump, optional)**: `site` is there once the room differs from a new one. One field for each part of `Business.site`: `power` and `climate` ([`SITE.md`](../features/site/SITE.md) "The save"), and `racks { nextId, half, full?, rack3?, stands? }`, a list of gear for each rack (`id`, `kind`, `unit`, `machine` for a server, and `links` and `fast` for a switch with a better uplink). `parseSave` stands the gear in empty racks by the rules of the game, so it refuses two things in one unit or at one place, a thing at a place that does not take it (`site/placeSave.ts`), a server that is too deep, and gear of a machine that is not there. Tested in `site/rackGame.test.ts`.
 
+**The page's part (no version bump, optional)**: `tutorial` and `story` are written by the page (`saveHooks` in `app/simRun.ts`); the sim takes them as they are and never reads them. `story` is the player's own story for the ending (`features/site/ui/finale/story.ts`): `from`, `begun`, `firstPc`, `seconds`, `earned`, `jobs` by machine id, `ended`. A wrong value counts as none.
+
 **Migration 3 to 4** (board tier ladder and VRM): the old tier numbering shifts. **Old tier 0 (2 DIMMs, ATX) becomes Basic (tier 1); old tier 1 (the ATX+ board) becomes Mainstream (tier 2)**, so every installed part stays valid (all old slot ids exist on the new tier). Inventory ids shift the same way (`board1` becomes `board2`). Nothing else changes; the board is not burnt. A fresh v4 game starts on the new Starter board (tier 0). Tested in `save.test.ts` (`migration v3 -> v4`).
 
 **Migration 4 to 5** (fan parts): fans used to be built into the case and the heatsinks; now they are devices (`src/features/cpu/ASSEMBLY.md` "Fan parts"). The migration fits a basic fan of the case's size on every mount, a `fan92` on `cooler0`, one `fan120` on `cooler1` and a `fan40` on `vsink2` / `rsink2` (ids from `nextId`, a taken slot is skipped). A Full case drops `front3` / `top2` and their cables; plugged cables stay plugged, so an old machine turns the same fans. Tested in `fanparts.test.ts` (`saves from before the fan parts`).
@@ -69,6 +71,17 @@ There is no offline progress: while the game is closed nothing runs, because wit
 **Migration 2 to 3**: adds `os: null` and the three new milestones (`storageInstalled`, `osInstalled`, `firstOsJob`) as false. A v2 save has no storage or OS, so it loads powered off and keeps the reboot-per-job flow exactly as before (tested: the migrated game plays identically to the same game re-saved as v3).
 
 **Migration 1 to 2**: a v1 save becomes a fully assembled, powered-off machine. The installed board is kept as is and **all three cables are connected**; the v1 queue becomes keys in the tray (same ids, seeds, arrivals), and the v1 in-flight request becomes a key at the **front** of the tray (it restarts as a normal job); each v1 `pending` purchase (money already spent) becomes an inventory item (`inv1`...); `nextReqId` becomes `nextKeyId`; all progress milestones are set to true (an existing player skips the tutorial); money, reputation (`avgTurnaround`), PRNG state, counters, `lastCompleted` and `tripped` are kept. Note that the retuned economy applies after loading (pacing, prices, RAM latency), since the loader uses the build's constants.
+
+**Old saves in the tests**: `game/fixtures/save-v1.json` to `save-v5.json` were written by the game of that time (the last commit of each version, played by a bot). `game/savesOld.test.ts` loads each one, plays on, saves and loads again; it also cuts them and puts a wrong value in each field: a save is refused with a reason, or it plays. A new version adds a fixture of the one before.
+
+## In the browser (`src/app/savedGames.ts`)
+
+`pipeline-city.autosave` and `pipeline-city.previous`, each with `.at` (when). The page writes the autosave every 10 s, at "Save now", at the way to the menu, and when the page is hidden. One `setItem` writes the whole text or nothing, so a page that closes during a save leaves the save before it.
+
+- **A save that cannot be opened** (damaged, or of a newer version) goes to its key with `.damaged`. The player hears it once, and the menu has a row that gives it as a file. It never takes the place of a good previous save. A game that can open it takes it back.
+- **The previous save** is the autosave that a new game, a file or the previous save itself took the place of. A game of under 5 minutes does not replace a longer one.
+- **Two tabs**: `pipeline-city.tab` names the tab where the player started last. Only that one writes; the other says so. Its menu follows the autosave, and Continue starts the newer game.
+- **A full storage** is said once, not every 10 s.
 
 ## Protocol
 

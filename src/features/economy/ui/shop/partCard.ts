@@ -6,8 +6,8 @@ import { describeId, KIND_LABEL } from '@/core/ui/logic';
 import { unlockedFirst } from '../progress/levelui';
 import { boardCards, vrmReadout } from '@/features/board/ui/vrm';
 import { emptyCard } from './pickerBase';
-import { ladderFor, nextUpgrade } from './pickerLadder';
-import type { LadderStep, PickerModel, SelectedKind } from './pickerTypes';
+import { ladderFor, moreActions, nextUpgrade } from './pickerLadder';
+import type { LadderStep, PickerAction, PickerModel, SelectedKind } from './pickerTypes';
 import { partLines } from './partLines';
 import { currentOf, focusOf, partActions, partCtx } from './partCtx';
 
@@ -39,6 +39,15 @@ function partLadder({ s, kind, fanSize }: PartCtx): LadderStep[] {
   });
 }
 
+/** What the card can do with the part, then the way to a better one. (One press fits it: no need to open Parts for it.) */
+function cardActions(c: PartCtx, ladder: LadderStep[]): PickerAction[] {
+  const own = partActions(c),
+    canFit = own.some((a) => a.id === 'fit'),
+    dead = c.dev?.burnt === true ? c.dev.spec : null,
+    more = c.invItem ? [] : moreActions(ladder, { empty: c.emptySocket, dead });
+  return [...own, ...more.filter((a) => !canFit || a.id !== 'parts')];
+}
+
 /** The picker card of a part of a known kind. */
 export function partCard(id: string, s: Snapshot, kind: SelectedKind): PickerModel {
   const c = partCtx(id, s, kind);
@@ -56,7 +65,7 @@ export function partCard(id: string, s: Snapshot, kind: SelectedKind): PickerMod
     boardCards: kind === 'board' ? boardCards(s) : undefined,
     current: currentOf(c),
     lines: partLines(c),
-    actions: partActions(c),
+    actions: cardActions(c, ladder),
     focus: focusOf(c),
     device: emptySocket ? undefined : dev,
     clock: ((kind === 'cpu' && Boolean(s.cpuClock)) || kind === 'ram') && dev !== undefined && !dev.burnt,

@@ -5,8 +5,8 @@ import * as joblog from '../../sim/joblog';
 import { recentOf, seen } from './way';
 import type * as way from './way';
 
-/** Where the button leads: a page of the shop, the network tab, the room, or the history. */
-type Goal = { to: 'shop'; kind: PickerKind } | { to: 'network' | 'room' | 'past' };
+/** Where the button leads: a page of the shop, a thing of the room, the network tab, or the history. */
+type Goal = { to: 'shop'; kind: PickerKind } | { to: 'room'; at: 'tray' | 'case' } | { to: 'network' | 'past' };
 
 export interface Cause {
   head: string;
@@ -133,7 +133,7 @@ function putKeyIn({ s, w }: Ask): Cause | null {
         head: n === 1 ? 'One key waits on the desk.' : `${n} keys wait on the desk.`,
         text: 'Put one into the PC to run it.',
         label: 'Go to the desk',
-        goal: { to: 'room' },
+        goal: { to: 'room', at: 'tray' },
         machine: null,
       };
 }
@@ -214,7 +214,7 @@ function stopped(a: Ask): Cause | null {
     head: `${name} is ${list.some((x) => x.powered) ? 'stopped' : 'off'}.`,
     text: reason === undefined ? waits : `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
     label: 'Go to the machine',
-    goal: { to: 'room' },
+    goal: { to: 'room', at: 'case' },
     machine: a.machines.length > 1 && m ? m.id : null,
   };
 }

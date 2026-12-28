@@ -113,7 +113,7 @@ describe('picker contents per id', () => {
     expect(badLines(hot).some((text) => text.includes('Unstable'))).toBe(true);
   });
 
-  it('a fitted part comes out (by its slot or its device id); an empty place takes a spare or opens the shop; a spare offers nothing', () => {
+  it('a fitted part comes out (by its slot or its device id); an empty place takes a spare; a spare offers nothing', () => {
     const s = snap({
       devices: [dev({ id: 'dev9', spec: 'ram0', kind: 'ram', slot: 'dimm0', name: 'Starter RAM' })],
       slots: [
@@ -131,7 +131,7 @@ describe('picker contents per id', () => {
       const [first] = out;
       expect(must(first).why).toBeUndefined();
     }
-    expect(picker('cpu0', s).actions.map((a) => a.id)).toStrictEqual(['fit', 'shop']);
+    expect(picker('cpu0', s).actions.map((a) => a.id)).toStrictEqual(['fit']);
     expect(picker('inv:inv3', s).actions).toStrictEqual([]);
     const [onFirst] = picker('dev9', { ...s, powered: true }).actions;
     expect(must(onFirst).why).toMatch(/Power the machine off/u);
@@ -584,7 +584,7 @@ describe('the OS section (the OS badge and the drive that hosts it)', () => {
     const on = picker('os', withOs());
     expect(on.kind).toBe('os');
     expect(on.osSection?.name).toBe('Resident OS 1.0');
-    expect(on.actions.map((a) => a.id)).toStrictEqual(['uninstallOs']);
+    expect(on.actions.map((a) => a.id)).toStrictEqual(['uninstallOs', 'shop']);
     expect(on.ladder).toStrictEqual([]);
     expect(on.title).toBe('Resident OS 1.0');
   });

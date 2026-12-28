@@ -8,6 +8,7 @@ import { FIRST_MODEL, isAirModel } from './airUnits';
 import { newBattery } from './battery';
 import { CIRCUITS, isCircuit, isOutlet } from './circuits';
 import { TARGET_MAX_C, TARGET_MIN_C } from './climate';
+import { IN_SIGHT_W } from './full';
 import type { AirCon, Battery, CircuitId, Outlet } from './types';
 
 interface SavedPower {
@@ -23,6 +24,8 @@ interface SavedPower {
   batteries?: Record<string, Pick<Battery, 'charge' | 'health' | 'circuit'>>;
   /** The tick at which the room was full for the first time (`full.ts`). */
   full?: number;
+  /** Until then the mean of the load (W), once the goal is in sight: a load does not take the player back to zero. */
+  mean?: number;
 }
 
 interface SavedClimate {
@@ -46,6 +49,7 @@ function savedPower({ power, racks }: Site): Pick<SavedRoom, 'power'> {
   const out: SavedPower = {
     ...(power.wallCircuit ? { wall: true } : {}),
     ...(power.fullAt === null ? {} : { full: power.fullAt }),
+    ...(power.fullAt === null && power.meanW >= IN_SIGHT_W ? { mean: Math.round(power.meanW) } : {}),
     ...(off.length > 0 ? { off } : {}),
     ...(power.waiting.size > 0 ? { waiting: [...power.waiting] } : {}),
     ...(power.feeds.size > 0 ? { feeds: Object.fromEntries([...power.feeds].map(([id, f]) => [id, { ...f }])) } : {}),
@@ -75,9 +79,15 @@ function savedClimate({ climate: { airC, airCon, wattTicks } }: Site): Pick<Save
 /** Nothing for a room as every game starts with it. */
 export const savedRoom = (site: Site): SavedRoom => ({ ...savedPower(site), ...savedClimate(site) });
 
+/** How far the room was from the last goal. */
+function restoreGoal({ power }: Site, saved: SavedPower | undefined): void {
+  power.fullAt = saved?.full ?? null;
+  power.meanW = saved?.mean ?? 0;
+}
+
 export function restoreRoom(site: Site, { power, climate }: SavedRoom): void {
   site.power.wallCircuit = power?.wall === true;
-  site.power.fullAt = power?.full ?? null;
+  restoreGoal(site, power);
   for (const id of power?.off ?? []) {
     site.power.breakers[id].closed = false;
   }
@@ -118,6 +128,7 @@ const isPower = (x: unknown): boolean =>
   isObj(x) &&
   optional(x['wall'], (wall) => typeof wall === 'boolean') &&
   optional(x['full'], isNat) &&
+  optional(x['mean'], isAmount) &&
   optional(x['off'], listOf(isCircuit)) &&
   optional(x['waiting'], listOf(isNat)) &&
   optional(x['feeds'], (feeds) => byId(feeds, (f) => byId(f, isOutlet))) &&
@@ -137,7 +148,7 @@ const isClimate = (x: unknown): boolean =>
 
 export function checkRoom(site: Raw): void {
   if (!optional(site['power'], isPower)) {
-    throw new Error('save: "site.power" must be {wall, off, waiting, feeds, batteries, full}');
+    throw new Error('save: "site.power" must be {wall, off, waiting, feeds, batteries, full, mean}');
   }
   if (!optional(site['climate'], isClimate)) {
     throw new Error('save: "site.climate" must be {airC, wh, airCon}');

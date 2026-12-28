@@ -369,6 +369,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'fault_soft',
   ],
   [
+    'economy/sim/copyMachine.ts',
+    'install',
+    '{} is built like {}{} parts did not go in',
+    'PC 2 is built like PC 1',
+    null,
+  ],
+  [
     'board/sim/game/usedCare.ts',
     'fault',
     'the {} is worn out: it runs at half speed',

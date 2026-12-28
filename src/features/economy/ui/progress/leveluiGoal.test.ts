@@ -5,6 +5,7 @@ import { machineAccount } from '@/core/ui/testdata.fleet';
 import { levelRows } from '../../sim/levels';
 import { levelBar } from './leveluiBar';
 import type { LevelGoal } from './leveluiGoal';
+import { projectOf } from './leveluiProjects';
 
 type Level = Snapshot['level'];
 type Row = Level['upcoming'][number];
@@ -29,10 +30,14 @@ const rackOffer = (id: string): Snapshot['purchases'][number] => ({
 });
 
 /** The goal of a player with two strong PCs and $20,000; `next` is null at the last level. */
-function goalAt(next: number | null, purchases: Snapshot['purchases'], full = {}): LevelGoal | undefined {
+function goalAt(next: number | null, purchases: Snapshot['purchases'], full = {}): LevelGoal | null | undefined {
   const s = snap({ level: { ...snap().level, level: 16, next }, purchases, money: 20_000 });
-  const power = { ...s.site.power, full: { meanW: 1860.7, goalW: 3000, at: null, ...full } };
-  return levelBar({ ...s, site: { ...s.site, power } }, [machineAccount(), machineAccount({ id: 2 })]).goal;
+  const power = {
+    ...s.site.power,
+    full: { meanW: 1860.7, goalW: 3000, minutes: 0, goalMinutes: 5, at: null, ...full },
+  };
+  const at = { ...s, site: { ...s.site, power } };
+  return next === null ? levelBar(at).goal : projectOf(at, [machineAccount(), machineAccount({ id: 2 })]);
 }
 
 /** The levels with one row changed. */
@@ -68,19 +73,31 @@ describe('the next goal', () => {
       affordable: false,
     };
     const goalWith = (purchases: Snapshot['purchases'], money: number) =>
-      levelBar(snap({ level, purchases, money })).goal;
-    expect(goalWith([offer], 12_300)).toStrictEqual({ need: 'Save for a second PC', gain: '$12,300 of $65,000' });
+      projectOf(snap({ level, purchases, money }), []);
+    expect(goalWith([offer], 12_300)).toStrictEqual({
+      need: 'Save for a second PC',
+      gain: '$12,300 of $65,000',
+      at: 'pc2',
+      price: 65_000,
+      ready: false,
+    });
     expect(goalWith([{ ...offer, affordable: true }], 70_000)?.need).toBe('You can buy a second PC');
-    expect(goalWith([], 70_000)?.need).toMatch(/clients to Level 11$/u);
-    expect(goalWith([{ ...offer, locked: { level: 10, name: 'Tech Quarter' } }], 9)?.need).toMatch(/Level 11$/u);
+    expect(goalWith([], 70_000)).toBeNull();
+    expect(goalWith([{ ...offer, locked: { level: 10, name: 'Tech Quarter' } }], 9)).toBeNull();
+    // (the level bar goes on with the clients)
+    expect(levelBar(snap({ level, purchases: [offer], money: 9 })).goal?.need).toMatch(/clients to Level 11$/u);
   });
 
   it('is the half rack until it is bought; at the last level the full rack, then a room that takes all the power', () => {
     const half = { need: 'Save for the half rack', gain: '$20,000 of $120,000' };
-    expect(goalAt(1700, [rackOffer('rack1')])).toStrictEqual(half);
-    expect(goalAt(1700, [rackOffer('rack2')])?.need).toMatch(/clients to Level 17$/u);
+    expect(goalAt(1700, [rackOffer('rack1')])).toMatchObject(half);
+    expect(goalAt(1700, [rackOffer('rack2')])).toBeNull();
     expect(goalAt(null, [rackOffer('rack2')])?.need).toBe('Save for the full rack');
-    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room with servers', gain: '1,860 W of 3,000 W' });
+    expect(goalAt(null, [])).toStrictEqual({ need: 'Fill the room', gain: '1,860 W of 3,000 W' });
+    expect(goalAt(null, [], { meanW: 3010, minutes: 2 })).toStrictEqual({
+      need: 'Earn a steady profit',
+      gain: '2 of 5 minutes',
+    });
     expect(goalAt(null, [], { at: 9 })?.need).toBe('The room is full');
   });
 

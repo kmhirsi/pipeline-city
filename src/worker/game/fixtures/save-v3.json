@@ -1,0 +1,79 @@
+{
+  "version": 3,
+  "seed": 11,
+  "prngState": 298737133,
+  "money": 5613,
+  "baseTick": 6000,
+  "nextKeyId": 59,
+  "completed": 55,
+  "errors": 0,
+  "dropped": 0,
+  "avgTurnaround": 72.54447083111445,
+  "lastCompleted": {
+    "id": 55,
+    "template": "cli.scan",
+    "payout": 414,
+    "turnaround": 78,
+    "execTicks": 55,
+    "late": false,
+    "attempts": 1,
+    "completedAt": 5987
+  },
+  "board": {
+    "tier": 1,
+    "nextId": 11,
+    "devices": [
+      { "id": "dev5", "spec": "display0", "slot": "display0", "clock": 1 },
+      { "id": "dev6", "spec": "ssd1", "slot": "sata0", "clock": 2 },
+      { "id": "dev7", "spec": "ram1", "slot": "dimm0", "clock": 2 },
+      { "id": "dev8", "spec": "cooler1", "slot": "cooler0" },
+      { "id": "dev9", "spec": "cpu1", "slot": "cpu0", "clock": 2 },
+      { "id": "dev10", "spec": "psu1", "slot": "atx-plus0" }
+    ]
+  },
+  "inventory": [
+    { "id": "inv7", "spec": "hdd0" },
+    { "id": "inv9", "spec": "ram0" },
+    { "id": "inv12", "spec": "cooler0" },
+    { "id": "inv14", "spec": "cpu0" },
+    { "id": "inv16", "spec": "psu0" }
+  ],
+  "nextInvId": 17,
+  "cables": { "atx": true, "cpu": true, "video": true },
+  "tray": [
+    { "id": 57, "template": "cli.scan", "seed": 1723772198, "scale": 4, "arrival": 5992, "deadline": 6172 },
+    { "id": 58, "template": "cli.scan", "seed": 1236670534, "scale": 4, "arrival": 5996, "deadline": 6176 }
+  ],
+  "plugged": {
+    "id": 56,
+    "template": "cli",
+    "seed": 95136129,
+    "scale": 1,
+    "arrival": 5988,
+    "deadline": 6168,
+    "attempts": 1,
+    "pluggedAt": 5989,
+    "done": false,
+    "doneAt": 0,
+    "result": ""
+  },
+  "tripped": false,
+  "progress": {
+    "cpuInstalled": true,
+    "psuInstalled": true,
+    "ramInstalled": true,
+    "monitorInstalled": true,
+    "atxConnected": true,
+    "cpuPowerConnected": true,
+    "videoConnected": true,
+    "poweredOn": true,
+    "firstKeyPlugged": true,
+    "firstJobDone": true,
+    "firstKeyEjected": true,
+    "firstPurchase": true,
+    "storageInstalled": true,
+    "osInstalled": true,
+    "firstOsJob": true
+  },
+  "os": { "spec": "os1", "deviceId": "dev6" }
+}
