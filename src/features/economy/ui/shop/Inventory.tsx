@@ -13,7 +13,7 @@ import { fitTarget, inventoryKind, inventoryOpen, toggleInventory } from '@/core
 import { LaptopButton } from '@/features/business/ui/LaptopButton';
 import { AlmanacButton, InventoryButton, LogButton, MachineButton, ShopButton } from './DockButtons';
 import { Tile } from './InventoryTile';
-import { DealNews } from './own/DealNews';
+import { PartsNews } from './own/CameOut';
 import { fitPlan } from './own/own';
 
 /** The dock (bottom centre): the places of the game. The Parts button sits where the shelf opens, so the button and its shelf are never far apart. */
@@ -157,7 +157,7 @@ function InventoryHead({ s, fitLabel }: { s: Snapshot; fitLabel: string | null }
         Parts <b>{s.inventory.length}</b>
       </h2>
       {fitLabel === null ? <KindChips s={s} /> : <FitChip label={fitLabel} />}
-      <DealNews s={s} />
+      <PartsNews s={s} />
       <span class="inv-drag">
         {several.value ? `Drag a part onto ${nameInView.value}` : 'Drag a part onto the board'}
       </span>

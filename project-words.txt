@@ -1745,5 +1745,4 @@ menuview
 roomshade
 airclick
 buybox
-tacts
 tfit
