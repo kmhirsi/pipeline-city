@@ -1,0 +1,58 @@
+// A part that waits for a job goes in, also on a machine whose clients never let the queue run empty.
+import { assert, beforeAll, describe, expect, it } from 'vitest';
+import { ECONOMY } from '@/features/economy/sim/economy';
+import { JobState } from '@/core/sim/memmap';
+import { netRig } from '@/worker/game/testkit';
+import type { Game } from '@/worker/game/game';
+
+beforeAll(() => {
+  ECONOMY.levelGating = false;
+  ECONOMY.caseGating = false;
+});
+
+/** Runs `ticks` base ticks with a queue that is never empty; gives the tick at which `done` came true, or null. */
+function busy(g: Game, ticks: number, done: () => boolean): number | null {
+  for (let t = 0; t < ticks; t++) {
+    for (let more = g.offersQ.waiting().length; more < 4; more++) {
+      g.enqueue({ template: 'web.dns', scale: 4, net: true });
+    }
+    g.advanceBaseTick();
+    if (done()) {
+      return t;
+    }
+  }
+  return null;
+}
+
+function busyRig(): { g: Game; invId: string } {
+  const g = netRig('ssd1', { economy: { baseDemandPerTick: 0 } });
+  const atWork = (): boolean => g.kernelJobs().some((j) => j.state === JobState.Running);
+  expect(busy(g, 400, () => g.kernelJobs().length >= 3 && atWork())).not.toBeNull();
+  g.money = 1e6;
+  expect(g.purchase('ram1').ok).toBe(true);
+  const item = g.inventory.find((i) => i.spec === 'ram1');
+  assert.exists(item);
+  expect(g.swapInstall(item.id)).toMatchObject({ ok: true, pending: true });
+  return { g, invId: item.id };
+}
+
+describe('a queued part on a machine with clients online', () => {
+  it('goes in when the jobs at work are done, though more of them wait, and the machine works on', () => {
+    const { g } = busyRig();
+    expect(busy(g, 400, () => g.pendingSwaps.length === 0)).not.toBeNull();
+    expect(g.powered).toBe(true);
+    expect(g.snapshot().devices.some((d) => d.spec === 'ram1')).toBe(true);
+    const before = g.netCount.delivered;
+    expect(busy(g, 2000, () => g.netCount.delivered > before + 2)).not.toBeNull();
+  });
+
+  it('lets the kernel start jobs again when the player cancels it', () => {
+    const { g, invId } = busyRig();
+    g.applyPendingSwap();
+    expect(g.pendingSwaps).toHaveLength(1);
+    expect(g.cancelSwap(invId).ok).toBe(true);
+    const before = g.netCount.delivered;
+    expect(busy(g, 2000, () => g.netCount.delivered > before + 2)).not.toBeNull();
+    expect(g.inventory.some((i) => i.id === invId)).toBe(true);
+  });
+});
