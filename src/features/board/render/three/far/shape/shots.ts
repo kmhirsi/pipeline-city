@@ -13,7 +13,8 @@ export class Shots {
   constructor(
     private readonly soup: soupTypes.Soup,
     private readonly parts: readonly types.ShapePart[],
-    private readonly paint: readonly Body[],
+    /** The painted bodies, and those of them that a picture from above leaves out (`barsOn`). */
+    private readonly painted: { all: readonly Body[]; bars: ReadonlySet<Body> },
   ) {}
 
   private shot(b: Body): types.Shot {
@@ -40,8 +41,9 @@ export class Shots {
       near =
         g.rotor > 0 || isPlain(g.look)
           ? []
-          : this.paint.filter(
+          : this.painted.all.filter(
               (x) =>
+                !(g.way === 2 && this.painted.bars.has(x)) &&
                 at(x.hi, a) > c.u0 &&
                 at(x.lo, a) < c.u1 &&
                 at(x.hi, b) > c.v0 &&

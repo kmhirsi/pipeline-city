@@ -231,6 +231,16 @@ export function planOf(soup: soupTypes.Soup, job: Pick<types.ShapeJob, 'parts' |
   return out;
 }
 
+/** A body that covers less of its box than this from above is open: a brace of crossed bars. */
+const OPEN = 0.3;
+
+/**
+ * The open bodies that stand on a level face. A player looks along such a face: of a bar on it he sees the dark side, and its top is a line under a pixel. A picture from
+ * above would show the top alone, as bright as the face.
+ */
+export const barsOn = ({ paint }: Plan): Set<Body> =>
+  new Set([...paint].flatMap(([b, host]) => (host && at(b.lo, 1) > at(host.hi, 1) && cover(b, 2) < OPEN ? [b] : [])));
+
 /** Is the body thin and bent (a cable, a hose): little surface for its box? */
 export const isString = (b: Body): boolean => {
   const [x, y, z] = sorted(b);
