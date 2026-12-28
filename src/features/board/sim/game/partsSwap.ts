@@ -79,6 +79,9 @@ export function fitParts(this: Game, parts: readonly FitPart[]): Result {
   for (const p of this.pendingSwaps) {
     p.plug = p.plug === true || parts.some((x) => x.invId === p.invId);
   }
+  if (this.powered && isServer(this.board)) {
+    formatNew(this); // (its drives go in while it runs)
+  }
   return done;
 }
 
@@ -150,6 +153,16 @@ export function swapNow(
   return r.ok ? { ok: true, pending: false } : r;
 }
 
+/** Formats the drives that nothing was ever written on, as a press fits them: else a PC must go off once more for it, and nothing says so. */
+function formatNew(g: Game): void {
+  for (const { id } of g.osDrives()) {
+    // (a drive that has just gone in has no disk until the machine starts)
+    if ((g.disks.get(id)?.mount ?? 'unformatted') === 'unformatted' && g.formatBlock(id) === null) {
+      g.formatDrive(id);
+    }
+  }
+}
+
 /** Power off once (paying a finished key first), install every part in turn, and power back on once if the machine was on. A part that no longer fits is skipped and noted. */
 export function swapMany(
   this: Game,
@@ -182,6 +195,7 @@ export function swapMany(
     return { ok: false, reason: why || 'nothing to fit' };
   }
   if (wasOn) {
+    formatNew(this);
     const on = this.powerButton();
     if (!on.ok) {
       return {

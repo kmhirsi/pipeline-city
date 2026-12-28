@@ -73,6 +73,10 @@ export function fitPlan(s: Snapshot, items: readonly InventorySnap[]): FitPlan |
     : swapPlan(s, [{ invId: first.id, slotId: lowest.slot }], { spec: first.spec, out: lowest.spec });
 }
 
+/** The part has its place, but the server in view runs: it goes in once that is off. (A PC is switched off by the press on Fit.) */
+export const waitsForOff = ({ installable, freeSlots, swapSlots }: InventorySnap): boolean =>
+  !installable && freeSlots.length + swapSlots.length > 0;
+
 /** The words of the button that does it: "Fit", "Fit 3" or "Swap for DDR3 64K". */
 export function fitWord({ parts, out }: FitPlan): string {
   if (out !== null) {

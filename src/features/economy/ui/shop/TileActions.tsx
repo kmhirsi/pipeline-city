@@ -1,11 +1,12 @@
 import type { JSX } from 'preact';
 import { selected } from '@/app/hover';
-import { cancelSwap, sell } from '@/app/store';
+import { cancelSwap, powerButton, sell } from '@/app/store';
 import { fmtMoney } from '@/core/ui/logic';
 import type { InventorySnap } from '@/worker/game/game';
 import { SELL_RATE } from '../../sim/economy';
 import { FitButton } from './own/FitButton';
-import type { FitPlan } from './own/own';
+import { waitsForOff } from './own/own';
+import type * as own from './own/own';
 import { keepFromTile } from './own/keepFromTile';
 
 /** The place of a queued swap in the line; pressing it cancels the swap. */
@@ -81,12 +82,33 @@ function TileSell({ items, name }: { items: readonly InventorySnap[]; name: stri
   );
 }
 
-/** The presses of a tile: fit it, sell one, sell all. */
-export function TileActs(props: { plan: FitPlan | null; loose: readonly InventorySnap[]; name: string }): JSX.Element {
+/** Switches the server off, so that the part can go in: its Fit button stands here then. */
+const OffButton = (): JSX.Element => (
+  <button
+    type="button"
+    class="tfit primary"
+    title="While the server runs, only drives, fans and power supplies go in. Switch it off, fit this, then boot it."
+    onPointerDown={keepFromTile}
+    onClick={(e) => {
+      keepFromTile(e);
+      powerButton();
+    }}
+  >
+    Switch server off
+  </button>
+);
+
+/** The presses of a tile: fit it (or switch the server off for it), sell one, sell all. */
+export function TileActs(props: {
+  plan: own.FitPlan | null;
+  loose: readonly InventorySnap[];
+  name: string;
+}): JSX.Element {
   const { plan, loose, name } = props;
   return (
     <span class="tacts">
       {plan !== null && !plan.isDown && <FitButton plan={plan} kind="tfit" />}
+      {loose.some((x) => waitsForOff(x)) && <OffButton />}
       <TileSell items={loose} name={name} />
     </span>
   );

@@ -615,23 +615,15 @@ describe('the OS steps (live state and phases)', () => {
     expect(bootOsSTEPS.targets(s)).toStrictEqual(['power']);
   });
 
-  it('a key plugged and queued: the OS lesson waits for the result and the pay-out, nothing is held', () => {
-    const s = osFlow({ plugged: key({ id: 7, stage: 'queued' }) });
-    expect(stepOf(s, welcomed)).toBe('osPaid');
-    const osPaidSTEPS = STEPS.find((x) => x.id === 'osPaid');
-    assert.exists(osPaidSTEPS);
-    expect(osPaidSTEPS.targets(s)).toStrictEqual(['monitor']);
-  });
-
-  it('a key still being copied is not yet ingested', () => {
-    const s = osFlow({ plugged: key({ id: 7, stage: 'ingesting' }), tray: [] });
-    expect(stepOf(s, welcomed)).toBe('osIngest');
-  });
-
-  it('a result being flashed onto the plugged key: still waiting for the pay-out', () => {
-    const flashing = osFlow({ plugged: key({ id: 7, stage: 'flashing' }) });
-    expect(stepOf(flashing, welcomed)).toBe('osPaid');
-  });
+  it.each(['ingesting', 'queued', 'flashing'] as const)(
+    'one card stays from the plug to the pay-out and points at the monitor: the key is %s',
+    (stage) => {
+      const s = osFlow({ plugged: key({ id: 7, stage }), tray: [] });
+      expect(stepOf(s, welcomed)).toBe('osIngest');
+      expect(stepWithId('osIngest').targets(s)).toStrictEqual(['monitor']);
+      expect(stepOf({ ...s, progress: { ...s.progress, firstOsJob: true } }, welcomed)).toBe('reachLevel4');
+    },
+  );
 
   it('a key back in the tray after the machine powers off: the job is lost and the boot step shows again', () => {
     const s = afterSpend({
@@ -1072,6 +1064,27 @@ describe('tutorial state in a save', () => {
     const st = tutorialForSave(undefined, oldUpTo(6));
     expect(st.welcomed).toBe(true);
     expect(stepAfter(oldUpTo(6), st)).not.toBe('welcome');
+  });
+
+  it('a save from after the last lesson opens none, whatever its own state says', () => {
+    const p = { ...newProgress(true), firstNetJob: true },
+      stale: tutorialTypes.TutorialState[] = [
+        { ...INITIAL_TUTORIAL },
+        welcomed,
+        { ...welcomed, finished: true },
+        { ...welcomed, osLesson: true },
+      ];
+    for (const raw of [undefined, ...stale]) {
+      const st = tutorialForSave(raw, p);
+      expect(currentStep(snap({ progress: p }), st)).toBeNull();
+      expect(offerNextLesson(snap({ progress: p }), st)).toBe(false);
+    }
+  });
+
+  it('a player who has begun with the OS is not offered its lesson', () => {
+    const finished = { ...welcomed, finished: true },
+      begun = snap({ progress: { ...oldDone(), storageInstalled: true } });
+    expect(offerNextLesson(begun, finished)).toBe(false);
   });
 
   it('an older save that finished the first lesson still gets the OS offer; a blank one starts at the welcome', () => {

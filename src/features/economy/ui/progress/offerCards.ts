@@ -31,6 +31,8 @@ export interface OfferCard extends Card {
   why: string | null;
   /** The drives that can hold it, when there is a choice. */
   drives: { id: string; name: string }[];
+  /** What the shop has that would let it be taken. */
+  lacks?: 'storage' | 'os';
 }
 
 export interface RunningCard extends Card {
@@ -93,6 +95,16 @@ const SHORT: readonly [RegExp, string][] = [
   [/burnt/u, 'Drive is burnt'],
 ];
 
+const DRIVE = /install a storage|SSD or better|free blocks|burnt/u,
+  OS = /Paged OS 2\.0|Multicore OS 4\.0/u;
+
+function lacks(why: string): Pick<OfferCard, 'lacks'> {
+  if (OS.test(why)) {
+    return { lacks: 'os' };
+  }
+  return DRIVE.test(why) ? { lacks: 'storage' } : {};
+}
+
 /** Data that a client wants to leave on a drive. Its pay is the rent of the whole time. */
 export function dataOffer(o: ContractOfferSnap): OfferCard {
   const why = o.canAccept ? null : (o.why ?? 'no drive can hold it'),
@@ -112,6 +124,7 @@ export function dataOffer(o: ContractOfferSnap): OfferCard {
     more: `${o.client}. You keep ${size} for ${fmtTicks(o.duration)}. Mirrored drives earn ${fmtMoney(o.mirrorRate * o.duration)}. A missed read costs ${fmtMoney(o.fee)}, lost data ${fmtMoney(o.penalty)}.${why === null ? '' : ` ${why.charAt(0).toUpperCase()}${why.slice(1)}.`}`,
     why,
     drives: fits.length > 1 ? fits : [],
+    ...lacks(why ?? ''),
   };
 }
 

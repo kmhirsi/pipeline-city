@@ -10,13 +10,16 @@ import type { StepDef, TutorialState } from './tutorialTypes';
 
 const FIRST = 1;
 
+/** The lessons are of the first PC, and a player with a second one had them long ago (an old save may not say so). A replay is asked for. */
+const teaches = (st: TutorialState): boolean =>
+  inView.value === FIRST && (st.replay !== null || machinesView.value.machines.length < 2);
+
 /** The step of the first PC's lessons that is up now, or null. */
-export const shownStep = (s: Snapshot, st: TutorialState): StepDef | null =>
-  inView.value === FIRST ? currentStep(s, st) : null;
+export const shownStep = (s: Snapshot, st: TutorialState): StepDef | null => (teaches(st) ? currentStep(s, st) : null);
 
 /** The next-lesson offer is about the first PC too. */
 export const shownOffer = (s: Snapshot, st: TutorialState): boolean =>
-  inView.value === FIRST && currentStep(s, st) === null && offerNextLesson(s, st);
+  teaches(st) && currentStep(s, st) === null && offerNextLesson(s, st);
 
 /** The second PC's guide or the rack's, once the lessons leave the place at the side free. At a server, and in trouble, the rack's comes first. */
 export function shownGuide(s: Snapshot, st: TutorialState): secondPc.PcGuide | rackGuides.RackGuide | null {

@@ -111,9 +111,22 @@ export function legacyFinished(s: Snapshot, st: types.TutorialState): boolean {
   return st.finished || (!st.welcomed && OLD_FLAGS.every((f) => s.progress[f]));
 }
 
-/** Show the "Next lesson: the OS" card once: a legacy player who has not answered it and did not skip the tutorial. */
+/** Milestones added with the OS and network lessons: any of them set means the player took those lessons. */
+const LESSON_FLAGS: (keyof Progress)[] = [
+  'storageInstalled',
+  'osInstalled',
+  'firstOsJob',
+  'ispBought',
+  'routerInstalled',
+  'lanConnected',
+  'linkUp',
+  'firstNetJob',
+];
+
+/** Show the "Next lesson: the OS" card once: a legacy player who has not answered it, did not skip the tutorial and has done nothing of that lesson. */
 export function offerNextLesson(s: Snapshot, st: types.TutorialState): boolean {
-  return !s.sandbox && !st.skipped && !st.offered && legacyFinished(s, st);
+  const began = s.os !== null || LESSON_FLAGS.some((f) => s.progress[f]);
+  return !s.sandbox && !st.skipped && !st.offered && !began && legacyFinished(s, st);
 }
 
 /** The step to show now, or null when the tutorial is skipped, finished, or a legacy player is not taking the lesson. */
@@ -142,18 +155,6 @@ export function stepCount(step: types.CardStep): { n: number; total: number; cha
   return { n: mine.findIndex((x) => x.id === step.id) + 1, total: mine.length, chapter: step.chapter };
 }
 
-/** Milestones added with the OS and network lessons: any of them set means the player took those lessons. */
-const LESSON_FLAGS: (keyof Progress)[] = [
-  'storageInstalled',
-  'osInstalled',
-  'firstOsJob',
-  'ispBought',
-  'routerInstalled',
-  'lanConnected',
-  'linkUp',
-  'firstNetJob',
-];
-
 /** A stored value that may carry these fields; each one still has to be checked. */
 const isStored = <K extends string>(value: unknown): value is Partial<Record<K, unknown>> =>
   typeof value === 'object' && value !== null;
@@ -176,15 +177,21 @@ export function resumeState(raw: unknown): types.TutorialState {
   };
 }
 
+/** The first network job ends the last lesson. A save from after it has them all behind it, whatever its own state says: no lesson opens again. */
+const past = (st: types.TutorialState, p: Progress): types.TutorialState =>
+  p.firstNetJob && st.replay === null && !st.skipped
+    ? { ...st, welcomed: true, finished: true, osLesson: true, offered: true }
+    : st;
+
 /**
  * The tutorial state for a loaded save: the one saved with it, else (an older save) derived from its flags. A save with
  * every first-lesson flag and none of the later ones is a legacy finish: not welcomed, so it gets the OS offer.
  */
 export function tutorialForSave(raw: unknown, p: Progress): types.TutorialState {
   if (typeof raw === 'object' && raw !== null) {
-    return resumeState(raw);
+    return past(resumeState(raw), p);
   }
   const osLesson = LESSON_FLAGS.some((f) => p[f]);
   const legacy = !osLesson && OLD_FLAGS.every((f) => p[f]);
-  return { ...INITIAL_TUTORIAL, welcomed: anyFlag(p) && !legacy, osLesson, offered: osLesson };
+  return past({ ...INITIAL_TUTORIAL, welcomed: anyFlag(p) && !legacy, osLesson, offered: osLesson }, p);
 }

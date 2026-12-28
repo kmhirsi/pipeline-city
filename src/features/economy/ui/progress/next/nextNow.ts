@@ -4,6 +4,7 @@
 import { effect, signal } from '@preact/signals';
 import { inView, machinesView } from '@/app/machinesView';
 import { snapshot } from '@/app/store';
+import { nextSpeaks } from '@/core/ui/state';
 import { machineAlerts } from '@/features/board/sim/alerts/alerts';
 import { pendingUpgrade } from '@/features/tutorial/ui/tutorialQueries';
 import type { Snapshot } from '@/worker/protocol';
@@ -68,4 +69,7 @@ effect(() => {
     step = nextStep({ s, machines, alerts: machineAlerts(s), shelf });
   shown = settle(shown, step, { tick: s.baseTick, deeds });
   nextNow.value = shown.step;
+});
+effect(() => {
+  nextSpeaks.value = nextNow.value !== null;
 });

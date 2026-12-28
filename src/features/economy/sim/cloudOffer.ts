@@ -93,7 +93,14 @@ export function contractPlan(
   }
   // The reason of the drive that came closest (the one the player is most likely to fix): the first with a reason that is not about the OS being down.
   const whys = drives.map((d) => this.contractDriveWhy(offer, d)).filter((w): w is string => w !== null);
-  return { deviceId: null, why: whys.find((w) => /free blocks|SSD/u.test(w)) ?? whys[0] ?? 'no drive can hold it' };
+  return {
+    deviceId: null,
+    why:
+      whys.find((w) => /not formatted/u.test(w)) ??
+      whys.find((w) => /free blocks|SSD/u.test(w)) ??
+      whys[0] ??
+      'no drive can hold it',
+  };
 }
 
 /** Accept an offer: the dataset goes onto a drive and the hold begins. */

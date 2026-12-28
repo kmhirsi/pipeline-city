@@ -43,7 +43,8 @@ describe('screenModel, one screen for each state', () => {
 });
 
 /** What an idle machine's screen says with its network link in this state. */
-const idleSub = (state: string): string => desk(snap({ phase: 'idle-os', os: osOf([]), net: { state } })).sub;
+const idleSub = (state: string, ...transfers: { dir: 'down' | 'up' }[]): string =>
+  desk(snap({ phase: 'idle-os', os: osOf([]), net: { state, transfers } })).sub;
 
 describe("the OS's desk", () => {
   it('counts the time of a program from the tick it was first seen, and forgets it when it stops', () => {
@@ -60,6 +61,10 @@ describe("the OS's desk", () => {
       'INSERT A KEY',
       'WAITING FOR A JOB',
       'WAITING FOR A JOB',
+    ]);
+    expect([idleSub('link-up', { dir: 'up' }), idleSub('link-up', { dir: 'down' })]).toStrictEqual([
+      'WAITING FOR A JOB',
+      'DOWNLOADING A JOB',
     ]);
   });
 

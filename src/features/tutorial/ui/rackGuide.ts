@@ -138,7 +138,7 @@ function hotRoom({ purchases, site: { climate } }: Snapshot): RackGuide[] {
 function lastGoal({ level, site }: Snapshot): RackGuide[] {
   const { full } = site.power;
   return level.next === null && full?.at === null && site.racks.some((r) => r.kind === 'full')
-    ? [card('rackFill', { goal: `Now ${watts(full.meanW)} of ${watts(full.goalW)}.` })]
+    ? [card('rackFill', { goal: `${watts(full.meanW)} of ${watts(full.goalW)} on average in the last 10 minutes.` })]
     : [];
 }
 

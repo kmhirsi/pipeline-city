@@ -1,5 +1,6 @@
 // Why jobs wait, in one sentence, and the one thing to do about it. Pure: it reads the way of the jobs (`way.ts`), the counters of the last runs and the link.
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
+import { STARTS } from '@/features/board/sim/alerts/facts';
 import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
 import * as joblog from '../../sim/joblog';
 import { recentOf, seen } from './way';
@@ -219,11 +220,15 @@ function stopped(a: Ask): Cause | null {
   };
 }
 
+/** The machine that it is about starts: its jobs wait for that alone, and there is nothing to do. */
+const starts = ({ s, machines, only }: Ask): boolean =>
+  (machines.length < 2 || only !== null) && s.net.reason === STARTS;
+
 /** What holds the jobs up and what to do. Null: no job waits, or nothing is known yet. */
 export function causeOf(a: Ask): Cause | null {
   const { w } = a,
     dead = w.door.length + w.line.length > 0 ? stopped(a) : null;
-  if (dead !== null || w.slow === null) {
+  if (dead !== null || w.slow === null || starts(a)) {
     return dead;
   }
   const at = busiest(a),

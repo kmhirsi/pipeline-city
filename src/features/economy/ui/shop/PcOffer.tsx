@@ -25,10 +25,18 @@ interface OfferCardProps {
   lines: readonly string[];
 }
 
+/** Why it cannot be bought now: the tile has room for one word only. */
+export function OfferBlocked({ id }: { id: string }): JSX.Element | null {
+  const why = snapshot.value?.purchases.find((p) => p.id === id)?.blocked;
+  return why === undefined || why === '' ? null : (
+    <p class="sc-blocked">
+      <Icon name="lock" size={13} /> {asWord(why)}.
+    </p>
+  );
+}
+
 /** The card of a whole thing (a PC, a rack, a server): its picture and what you get. */
 export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element {
-  // (its tile has room for one word only: "Blocked")
-  const blocked = snapshot.value?.purchases.find((p) => p.id === id)?.blocked;
   return (
     <div class="statcard" aria-label={name}>
       <header class="sc-head">
@@ -38,11 +46,7 @@ export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element
           <span class="mute">{sub}</span>
         </div>
       </header>
-      {typeof blocked === 'string' && blocked !== '' && (
-        <p class="sc-blocked">
-          <Icon name="lock" size={13} /> {asWord(blocked)}.
-        </p>
-      )}
+      <OfferBlocked id={id} />
       <ul class="sc-lines">
         {lines.map((text) => (
           <li key={text}>

@@ -49,7 +49,7 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const here = shownSide === sideOf(s);
   const lists = shownLists({ s, sections, picked, here, single: kind !== null });
   const flat = idsOf(lists);
-  const shown = picked !== null && flat.includes(picked) ? picked : firstOf(lists);
+  const shown = picked !== null && flat.includes(picked) ? picked : firstOf(s, lists);
   useShopKeys({ open, shown, flat, setPicked });
   if (!open) {
     return null;

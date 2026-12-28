@@ -78,6 +78,14 @@ function burntChip(s: Snapshot): Chip {
 }
 
 function haltedChip(s: Snapshot): Chip {
+  if (s.haltReason === 'no-boot-media' && words.osNeeds(s) !== null) {
+    return {
+      text: 'No OS',
+      title: 'The machine found no OS to start. Fit a drive, put an OS on it, then start it again.',
+      level: 'warn',
+      plain: words.haltedPlain(s),
+    };
+  }
   if (s.haltReason === 'no-boot-media') {
     return {
       text: 'No boot media',
@@ -112,6 +120,19 @@ function errorChip(s: Snapshot): Chip {
     level: 'bad',
     plain: reason,
   };
+}
+
+/** Why an OS that is up has nothing to run. */
+function idleTitle(s: Snapshot): string {
+  if (s.plugged) {
+    return 'The OS is up. Keys wait for it to take them.';
+  }
+  if (words.comesIn(s)) {
+    return 'The next job comes in over the network. A faster internet plan brings it sooner.';
+  }
+  return s.net.usbRetired
+    ? 'The OS is up and waits for a job over the network.'
+    : 'The OS is up and waiting for a key. Plug one into the USB port.';
 }
 
 /** The chip of each machine phase. */
@@ -173,14 +194,15 @@ const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
     level: 'ok',
     plain: plain('Starting the OS', 'busy', s.bootProgress),
   }),
-  'idle-os': (s) => ({
-    text: 'Waiting',
-    title: s.plugged
-      ? 'The OS is up. Keys wait for it to take them.'
-      : 'The OS is up and waiting for a key. Plug one into the USB port.',
-    level: 'warn',
-    plain: s.plugged ? osPlain(s, 'Reading') : words.idlePlain(s),
-  }),
+  'idle-os': (s) => {
+    const coming = words.comesIn(s) !== undefined;
+    return {
+      text: coming ? 'Downloading' : 'Waiting',
+      title: idleTitle(s),
+      level: coming ? 'ok' : 'warn',
+      plain: s.plugged ? osPlain(s, 'Reading') : words.idlePlain(s),
+    };
+  },
   ingesting: (s) => ({
     text: `Reading ${s.plugged?.label ?? ''}`.trim(),
     title:

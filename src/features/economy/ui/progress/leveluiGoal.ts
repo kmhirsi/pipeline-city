@@ -112,7 +112,7 @@ export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'si
   return (
     (racks.some((r) => r.kind === 'full') ? null : saveFor(s, 'rack2', 'a full rack')) ?? {
       need: 'Fill the room',
-      gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)}`,
+      gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)} on average`,
     }
   );
 }

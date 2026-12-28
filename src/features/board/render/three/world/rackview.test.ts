@@ -1,7 +1,7 @@
 /* oxlint-disable import/max-dependencies -- the views need a world, a room and two racks */
 // The views of the server racks: what their ids name, the views that hold them, the key's stops and the hand's room round the full one.
 import { afterAll, assert, beforeEach, describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { viewInset } from '@/app/hover';
 import { must } from '@/core/render/must';
 import { eyeOf } from '@/core/render/three/camera';
@@ -19,7 +19,7 @@ import * as models from './rackmodels';
 import { rollStep } from './rackroll';
 import { newStanding, placeIn, putAt } from './rackstand';
 import type * as rackstandTypes from './rackstand';
-import { flyToAir, flyToRack, handRoom, nextRackView, roundStep } from './rackview';
+import { fitted, flyToAir, flyToRack, handRoom, nextRackView, roundStep } from './rackview';
 import type { OrbitView, Scope } from './types';
 
 type RackId = rackstandTypes.RackId;
@@ -153,6 +153,23 @@ describe('the views of a rack', () => {
     expect(eyeOf(s.cam.goal).y).toBeGreaterThanOrEqual(eyeRoom().y0);
     expect(inside(s.cam.goal)).toBe(true);
     expect(holds(s.cam.goal, 'rack.half')).toBe(true);
+  });
+
+  it('look into a server at the foot of a rack from under the ceiling while the window of Parts is open', () => {
+    viewInset.value = { top: 170, right: 0, bottom: 345, left: 0 };
+    const { at } = must(s.held.racks.stands.get('full'), 'full'),
+      foot = new Box3(new Vector3(at.x - 5500, -19_000, at.z - 16_000), new Vector3(at.x + 5500, -17_000, at.z)),
+      look = { yaw: at.turn, pitch: 1.02, fov: 30, margin: 0.84 },
+      e = eyeOf(fitted(s, foot, { look, open: false, place: 'c' }));
+    expect(e.y).toBeLessThanOrEqual(eyeRoom().y1);
+    expect(e.y).toBeGreaterThan(0);
+  });
+
+  it('show the full rack’s front from over the desk and the chair, not from under them, while the window of Parts is open', () => {
+    viewInset.value = { top: 170, right: 0, bottom: 345, left: 0 };
+    flyToRack(s, 'rack.full');
+    expect(eyeOf(s.cam.goal).z).toBeGreaterThanOrEqual(9000 - 1);
+    expect(eyeOf(s.cam.goal).y).toBeGreaterThanOrEqual(500);
   });
 
   it('show the full rack’s rear from behind the wall', () => {

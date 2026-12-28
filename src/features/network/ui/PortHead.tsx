@@ -4,6 +4,7 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { fmtMoney } from '@/core/ui/logic';
 import { machineWord } from '@/core/ui/logicMachine';
 import type { MachineSummary } from '@/worker/protocol';
+import { comesUp } from './balancerModel';
 
 function MachineHead({ m }: { m: MachineSummary }) {
   const { word, tone } = machineWord(m);
@@ -15,7 +16,7 @@ function MachineHead({ m }: { m: MachineSummary }) {
         {fmtMoney(m.incomePerMinute)}
         <small>/min</small>
       </span>
-      {m.offline !== null && (
+      {m.offline !== null && !comesUp(m) && (
         <span class="pt-off">
           <Icon name="warn" size={13} /> Offline: {m.offline}
         </span>
