@@ -98,11 +98,14 @@ export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'si
     return half;
   }
   if (full.at !== null) {
-    return { need: 'The room is full', gain: 'the flat has no more power to give' };
+    return { need: 'The room is full', gain: 'free play goes on' };
+  }
+  if (full.meanW >= full.goalW) {
+    return { need: 'Earn a steady profit', gain: `${full.minutes} of ${full.goalMinutes} minutes` };
   }
   return (
     saveFor(s, 'rack2', 'full rack') ?? {
-      need: 'Fill the room with servers',
+      need: 'Fill the room',
       gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)}`,
     }
   );

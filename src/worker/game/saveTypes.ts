@@ -164,6 +164,8 @@ export interface SaveV6 {
   sandboxKindsOff?: string[];
   /** The guided tutorial's per-viewer state (skipped, acks...), attached by the UI so a loaded save resumes it. Opaque to the sim; sanitised by the UI. */
   tutorial?: unknown;
+  /** The player's story (`features/site/ui/finale/story.ts`): the first day, the time at the game, what each machine did, whether the ending was seen. As `tutorial`: from the page, read there. */
+  story?: unknown;
   /**
    * Client base score and the derived level (docs/PROGRESSION.md). Optional and additive, no version bump: a save without
    * `clientBase` gets `completed * 1.1` on load. The level comes from the score, but it is never under the saved `level`.

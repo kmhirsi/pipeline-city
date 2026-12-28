@@ -191,7 +191,11 @@ describe('the cards that come on their day', () => {
       top = (at: number | null): Snapshot => ({
         ...s,
         level: { ...s.level, next: null },
-        site: { ...s.site, racks, power: { ...s.site.power, full: { meanW: 1200, goalW: 3000, at } } },
+        site: {
+          ...s.site,
+          racks,
+          power: { ...s.site.power, full: { meanW: 1200, goalW: 3000, minutes: 5, goalMinutes: 5, at } },
+        },
       }),
       st = { ...INITIAL_TUTORIAL, acks: ['rackSwitch', 'rackShare'] },
       up = guides.rackGuide(top(null), room, st);

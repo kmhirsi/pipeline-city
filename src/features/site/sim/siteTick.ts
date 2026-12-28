@@ -90,7 +90,9 @@ export function tickSite(biz: Business): void {
   const wallW = CIRCUITS.reduce((sum, c) => sum + sumW(loads[c.id].filter((l) => l.kind !== 'air')), 0);
   const storeW = RACK_IDS.reduce((sum, rack) => sum + (power.battery(rack)?.storeW ?? 0), 0);
   wallTick(biz, loads);
-  if (stepFull(power, wallW + (climate.airCon?.drawW ?? 0), biz.baseTick)) {
+  const watts = wallW + (climate.airCon?.drawW ?? 0);
+  // (a sandbox has no goal: its money and its level are given)
+  if (!biz.sandbox && stepFull(power, { watts, rows: biz.trade.s.rows, tick: biz.baseTick })) {
     biz.first.note('power', `the room is full: ${watt(FULL_W)}, and the flat has no more to give`);
   }
   cutDark(machines);

@@ -393,6 +393,16 @@ section.rp-none {
   background: var(--tone, #35b9d6);
 }
 
+/* The last goal, and the player's story after it. */
+.rp-goal {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.rp-goal .k-btn {
+  justify-self: start;
+}
+
 /* The cells of a battery supply: how full they are, and how long that lasts. */
 .rp-cells {
   display: flex;

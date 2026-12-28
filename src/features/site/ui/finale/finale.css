@@ -1,0 +1,186 @@
+/* The ending (RoomFull.tsx): the picture of the room with one line under it, then the card at the left, with the room beside it. Sizes are relative (docs/UI.md "Scaling"). */
+
+/* The panels go as at the way to the main menu (menu.css), and come back as they were. */
+#hud:has(> .finale, > .held[data-at='side']) > :not(.finale, .held) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+/* The cut from the player's view to the room: dark for a moment (`world/finaleview.ts` jumps in it). */
+.finale {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  cursor: pointer;
+}
+
+#hud > .finale {
+  pointer-events: auto;
+}
+
+.finale::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #020308;
+  opacity: 0;
+  animation: fin-cut 1.4s ease both;
+}
+
+@keyframes fin-cut {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  32%,
+  46% {
+    opacity: 1;
+  }
+}
+
+.fin-line {
+  position: absolute;
+  inset: auto 0 11vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  text-align: center;
+  text-shadow:
+    0 0 1.2rem rgb(2 3 8 / 90%),
+    0 0.1rem 0.3rem rgb(2 3 8 / 80%);
+  animation: fade-in 1.6s ease 2.4s both;
+}
+
+.fin-line b {
+  font: 600 var(--t-2xl) / 1.05 var(--f-cond);
+  color: var(--k-ink);
+}
+
+.fin-line span {
+  font: 500 1.15rem/1.2 var(--f-mono);
+  color: var(--k-ink-2);
+}
+
+.fin-skip {
+  position: absolute;
+  right: 1.6rem;
+  bottom: 1.2rem;
+  font: 400 0.93rem/1.2 var(--f-sans);
+  color: var(--k-ink-3);
+  text-shadow: 0 0.1rem 0.3rem rgb(2 3 8 / 80%);
+  animation: fade-in 0.8s ease 4s both;
+}
+
+/* The card stands at the left, and the dim ends before the room's middle: the machines stay in sight. */
+.held[data-at='side'] {
+  place-items: center start;
+  padding-inline: clamp(1rem, 4vw, 6rem);
+}
+
+.held[data-at='side'] .held-dim {
+  background: linear-gradient(90deg, var(--k-dim) 20%, transparent 68%);
+}
+
+.held .fin-card {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.fin-built {
+  margin: 0.7rem 0 0;
+  padding: 0 1.605rem;
+  font: 400 0.988rem/1.45 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.fin-story {
+  box-sizing: border-box;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 1.2rem 1.605rem 0;
+  border: 1px solid var(--k-line);
+  background: var(--k-line);
+  text-align: left;
+}
+
+.fin-story > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.7rem;
+  padding: 0.75rem 0.9rem 0.8rem;
+  background: var(--k-plate-solid);
+}
+
+/* (an odd number of lines: the last one takes the whole row) */
+.fin-story > div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.fin-story .ico {
+  grid-row: 1 / 3;
+  margin-top: 0.1rem;
+  color: var(--k-violet);
+}
+
+.fin-story dt {
+  font: 600 0.8rem/1.2 var(--f-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-ink-3);
+}
+
+.fin-story dd {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.fin-story dd b {
+  font: 600 1.3rem/1.15 var(--f-cond);
+  color: var(--k-ink);
+  overflow-wrap: anywhere;
+}
+
+.fin-story dd span {
+  font: 400 0.93rem/1.3 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+.fin-next {
+  margin: 1rem 0 0;
+  padding: 0 1.605rem;
+  font: 400 0.988rem/1.4 var(--f-sans);
+  color: var(--k-ink-2);
+}
+
+@media (orientation: portrait) {
+  .held[data-at='side'] {
+    place-items: end center;
+  }
+
+  .held[data-at='side'] .held-dim {
+    background: linear-gradient(0deg, var(--k-dim) 40%, transparent 90%);
+  }
+}
+
+@media (width <= 30em) {
+  .fin-story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finale::before,
+  .fin-line,
+  .fin-skip {
+    animation: none;
+  }
+}

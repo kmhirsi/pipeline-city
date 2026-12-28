@@ -61,6 +61,8 @@ export interface MachineSummary extends MachineInfo {
   /** Programs delivered in the last 60 ticks (a minute of game time), and the dollars it earned in them. */
   programsPerMinute: number;
   incomePerMinute: number;
+  /** The jobs it delivered since the game was loaded, and the money they brought. */
+  made?: { jobs: number; money: number };
   /** The jobs on it now, how many more fit in the queue of its OS (0 without one), and how many it runs at a time. */
   work: WorkSnap[];
   freePlaces: number;
