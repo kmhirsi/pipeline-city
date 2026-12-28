@@ -9466,11 +9466,6 @@ button.decline.armed {
   stroke-width: 0.125rem;
 }
 
-#boot.menu .boot-bar,
-#boot.menu .boot-stage {
-  display: none;
-}
-
 /* New game (panels/NewGame.tsx, SPEC §5.4) and Load confirm (panels/LoadConfirm.tsx, §5.5): the same spine. A branch row holds its values on a
    rail with a 2 px trace between them; the meta line sits under the values. */
 .pl-strip i.lit {

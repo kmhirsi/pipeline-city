@@ -5,7 +5,7 @@
 import { batch } from '@preact/signals';
 import type { SaveV1, Snapshot } from '../../worker/protocol';
 import { booted } from '../boot';
-import { newRoomAside, titleFirst } from '../firstSnapshot';
+import { newRoomAside, titleFirst, titleWakes } from '../firstSnapshot';
 import { behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../gameSignals';
 import { focusMachine, inView, machinesView, NO_MACHINES, opensAt } from '../machinesView';
 import { autosave, autosaveOffer, loadAutosaveOffer, savedElsewhere } from '../savedGames';
@@ -71,9 +71,11 @@ function bootPc(save: SaveV1): void {
     return; // the player is in the game already: its clock is the player's
   }
   send({ type: 'setSpeed', speed: BOOT_SPEED });
+  titleWakes.value = true;
   const from = performance.now();
   follow((s) => {
     if (!behindMenu.peek()) {
+      titleWakes.value = false;
       return true;
     }
     const { phase } = machinesView.peek().machines.find((m) => m.id === NO_MACHINES.inView) ?? s;
@@ -81,6 +83,7 @@ function bootPc(save: SaveV1): void {
       return false;
     }
     send({ type: 'setSpeed', speed: 0 });
+    titleWakes.value = false;
     return true;
   });
 }
@@ -126,8 +129,8 @@ export function startTitle(): void {
 }
 
 /**
- * The same as the page loads. It resolves with the game's first snapshot, for the room and the empty case that the page builds first (null: no save, or it
- * does not come). The game shows later, when its PC is built too (`firstSnapshot.ts`).
+ * The same as the page loads. It resolves with the game's first snapshot, for the room and the PC that the page builds first (null: no save, or it
+ * does not come). The game shows once they stand (`showTitle`).
  */
 export async function loadTitle(): Promise<Snapshot | null> {
   startTitle();

@@ -1,4 +1,4 @@
-// The menu sweep of `tools/menu-matrix.mjs`: at each viewport the loading screen (03) and the booted menu (02), its layout and its keys
+// The menu sweep of `tools/menu-matrix.mjs`: at each viewport the loading picture (03) and the menu (02), its layout and its keys
 // (SPEC §10), then the screens 04, 05 and Settings.
 import { check, checkNoPageError } from './menu-matrix-check.mjs';
 import { outDir, PROD, url, VIEWPORTS } from './menu-matrix-config.mjs';
@@ -11,30 +11,14 @@ import { settingsScreen } from './menu-matrix-settings.mjs';
 /** @typedef {import('playwright-core').Page} Page */
 /** @typedef {import('./menu-matrix-page.mjs').Viewport} Viewport */
 
-/** Screens 03 and 02: the menu while the world loads, then booted. Leaves their screenshots. */
+/** Screens 03 and 02: the loading picture, then the menu. Leaves their screenshots. */
 const boot = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
   await page.goto(url);
-  // 03: the menu shows over the still of the room while the world loads; Build my PC and Gallery are disabled
-  await page.waitForSelector('.mainmenu', { timeout: 30_000 });
-  const loading = await page.evaluate(
-    () => document.querySelector('.mainmenu')?.classList.contains('loading') ?? false,
-  );
-  if (loading) {
-    await page.waitForTimeout(800); // the menu's 0.6 s fade-in
-    await page.screenshot({ path: `${outDir}/03-loading-${vp.name}.png` });
-  }
-  console.log(
-    `info ${vp.name} ${vp.w}x${vp.h}: loading screen ${loading ? 'seen (03)' : 'not seen (booted before the first poll)'}`,
-  );
+  // 03: the picture of the room and the name, with no menu, until the world stands
+  await page.screenshot({ path: `${outDir}/03-loading-${vp.name}.png` });
 
-  // 02: booted, the rows enabled
-  try {
-    await page.waitForFunction(() => document.querySelectorAll('.mm-btn:disabled').length === 0, null, {
-      timeout: 90_000,
-    });
-  } catch {
-    // a row that stays disabled shows in the checks that follow
-  }
+  // 02: the menu
+  await page.waitForSelector('.mainmenu', { timeout: 90_000 });
   await page.waitForTimeout(900); // the menu's fade-in
   await page.screenshot({ path: `${outDir}/02-menu-${vp.name}.png` });
 };

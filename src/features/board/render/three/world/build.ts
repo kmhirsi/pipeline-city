@@ -62,7 +62,7 @@ export const install = (c: Core, m: Machine3D, free = goes): void => {
 export const emptied = (s: Snapshot): Snapshot => ({ ...s, devices: [], cables: [], plugged: null });
 /** What the board shows: the snapshot of the PC in focus, or the dev preview's board and case in its place. */
 export const current = ({ held }: Core): Snapshot | null => {
-  const live = shownPc(held).s ?? held.bare,
+  const live = shownPc(held).s ?? held.first,
     { preview } = held;
   return preview && live ? { ...emptied(live), boardTier: preview.board, caseTier: preview.case } : live;
 };

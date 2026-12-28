@@ -5,7 +5,7 @@ import type { Capture } from './bench-boot-visit.mjs';
 /** A boot as the page records it: the stages of board3d.ts, two tasks over 100 ms, two programs (one after the first draw) and two slow driver calls. */
 function capture(over: Partial<Capture> = {}): Capture {
   return {
-    marks: { firstPaint: 90, bootMenu: 1200, menuMounted: 1180, bootDone: 7200 },
+    marks: { firstPaint: 90, menuMounted: 1200, bootDone: 7200 },
     stages: [
       [300, 'Loading the 3D world'],
       [900, 'Building the world'],
@@ -115,7 +115,7 @@ describe('problems', () => {
             [300, 'Loading'],
             [900, 'Building the world'],
           ],
-          marks: { firstPaint: 90, bootMenu: 1200 },
+          marks: { firstPaint: 90, menuMounted: 1200 },
         }),
       ),
     );
@@ -124,7 +124,7 @@ describe('problems', () => {
   });
 
   it('says so when the boot screen failed', () => {
-    const failed = describeVisit(capture({ marks: { bootMenu: 1200, bootFail: 3000 } }));
+    const failed = describeVisit(capture({ marks: { menuMounted: 1200, bootFail: 3000 } }));
     expect(problems(failed)[0]).toMatch(/failed/u);
   });
 });
@@ -146,9 +146,9 @@ describe('middle and sec', () => {
 
 describe('the tables', () => {
   const cold = [7000, 7400].map((t) =>
-    describeVisit(capture({ marks: { firstPaint: 90, bootMenu: 1200, bootDone: t } })),
+    describeVisit(capture({ marks: { firstPaint: 90, menuMounted: 1200, bootDone: t } })),
   );
-  const warm = [describeVisit(capture({ marks: { firstPaint: 80, bootMenu: 200, bootDone: 3800 } }))];
+  const warm = [describeVisit(capture({ marks: { firstPaint: 80, menuMounted: 200, bootDone: 3800 } }))];
 
   it('aligns the cells of a grid and draws its rule', () => {
     expect(

@@ -22,6 +22,22 @@ export interface Program {
 export const gone = (p: Program): boolean => 'program' in p && p.program === undefined;
 export const programDone = (p: Program): boolean => gone(p) || p.isReady();
 
+/** So many programs that still link are asked in one look: each ask waits for the GPU process. */
+const ASKS = 2;
+/** How many of these have linked, or are gone, as far as a look shows: they link about in order, so those after `ASKS` that have not are not asked. */
+export function doneOf(programs: readonly Program[]): number {
+  let n = 0,
+    asks = 0;
+  for (const p of programs) {
+    if (programDone(p)) {
+      n++;
+    } else if (++asks >= ASKS) {
+      break;
+    }
+  }
+  return n;
+}
+
 /** Are they all linked (or gone)? */
 export const linked = (programs: readonly Program[]): boolean => programs.every((p) => programDone(p));
 

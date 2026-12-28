@@ -26,7 +26,7 @@ import {
 } from 'three';
 import type * as threeTypes from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { freeWhenLinked, linked, startPassPrograms, startPrograms, startShadowPrograms } from './compile';
+import { doneOf, freeWhenLinked, linked, startPassPrograms, startPrograms, startShadowPrograms } from './compile';
 import type * as compileTypes from './compile';
 import { LINK_MAX_MS, ProgramGate, prime, whenLinked } from './linkwait';
 
@@ -188,6 +188,20 @@ describe('whenLinked', () => {
     expect(linked([after(0), destroyed])).toBe(true);
     const unlinked = { isReady: () => false, program: {} };
     expect(linked([unlinked])).toBe(false);
+  });
+});
+
+describe('doneOf', () => {
+  it('counts the linked ones and asks at most two that still link', () => {
+    const asked = vi.fn<() => boolean>(() => false),
+      links = { isReady: asked },
+      done = { isReady: () => true };
+    expect(doneOf([done, links, done, links, links, done])).toBe(2);
+    expect(asked).toHaveBeenCalledTimes(2);
+  });
+  it('counts them all once all have linked', () => {
+    const done = { isReady: () => true };
+    expect(doneOf([done, done, done])).toBe(3);
   });
 });
 

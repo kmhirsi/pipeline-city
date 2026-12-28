@@ -121,8 +121,8 @@ beforeEach(async () => {
 });
 
 /** The menu's nav tree as rendered with the current signals. */
-function render(ready = true) {
-  const tree = MainMenu({ ready });
+function render() {
+  const tree = MainMenu({});
   const nav = all(tree).find((el) => el.props['aria-label'] === 'Main menu');
   if (!nav) {
     throw new Error('no Main menu nav');
@@ -181,31 +181,22 @@ describe('spines are plain lists of buttons', () => {
   });
 });
 
-describe('the loading screen rows', () => {
-  it('Build my PC and Gallery are disabled with the meta "after loading" while the world loads', () => {
-    const { rows } = render(false);
+describe('the rows of the two stages', () => {
+  it('stand in the menu with every other row, and none of them waits', () => {
+    const { rows } = render();
     for (const name of ['Build my PC', 'Gallery']) {
-      const row = rows.find((r) => titleOf(r).startsWith(name));
-      expect(row, `the ${name} row`).toBeDefined();
-      assert.exists(row);
-      expect(row.props.disabled, `the ${name} row`).toBe(true);
-      expect(titleOf(row), `the ${name} row`).toContain('after loading');
+      expect(
+        rows.some((r) => titleOf(r).startsWith(name)),
+        `the ${name} row`,
+      ).toBe(true);
     }
-  });
-
-  it('the same two rows are enabled once the world is ready', () => {
-    const { rows } = render(true);
-    for (const name of ['Build my PC', 'Gallery']) {
-      const row = rows.find((r) => titleOf(r).startsWith(name));
-      assert.exists(row);
-      expect(row.props.disabled, `the ${name} row`).toBe(false);
-    }
+    expect(rows.map((r) => r.props.disabled)).not.toContain(true);
   });
 });
 
 describe('left and right on the main menu', () => {
   it('do nothing on a row: the main menu has no value rows, so the key is not taken', () => {
-    const tree = MainMenu({ ready: true });
+    const tree = MainMenu({});
     const menu = all(tree).find((el) => typeof el.props.onKeyDown === 'function');
     assert.exists(menu?.props.onKeyDown);
     const row = { dataset: { group: '0' }, classList: { contains: () => false } };

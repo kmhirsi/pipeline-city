@@ -4,11 +4,10 @@
 import { autoStep, graphics, nextStep, watchFps } from '@/app/graphics';
 import { played } from '@/app/store';
 import { bootStage } from '@/app/boot';
-import { standIn } from '@/app/firstSnapshot';
 import { lampsMove } from '@/app/menu/lamps';
 import { buildOpen, galleryOpen } from '@/core/ui/state';
 import { startArtPrograms } from '@/core/render/three/artprograms';
-import { linked, programDone, startShadowPrograms } from '@/core/render/three/compile';
+import { doneOf, linked, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import { startSlices } from '@/core/render/three/compileslices';
 import { prime, sliceOf } from '@/core/render/three/linkwait';
@@ -73,10 +72,7 @@ const ready = (w: World, linking: compileTypes.Program[]): boolean => {
   }
   if (held.kit || !linked(linking)) {
     if (!clock.revealed) {
-      bootStage(
-        'Preparing the shaders',
-        0.38 + (0.52 * linking.filter((p) => programDone(p)).length) / Math.max(linking.length, PROGRAMS),
-      );
+      bootStage('Preparing the shaders', 0.38 + (0.52 * doneOf(linking)) / Math.max(linking.length, PROGRAMS));
     }
     return false;
   }
@@ -99,11 +95,10 @@ const linkingTick = (w: World, now: number): boolean => {
 };
 
 /**
- * A game's room and machine are built beside what stands: once the lamps are down the picture stands still, and the build has the page's time. (The menu that
- * has just come lives on while the saved PC is built.)
+ * A game's room and machine are built beside what stands: once the lamps are down the picture stands still, and the build has the page's time.
  */
 const gameTick = ({ held, clock }: World, now: number): boolean => {
-  const still = held.game?.state === 'builds' && !lampsMove() && !standIn.peek();
+  const still = held.game?.state === 'builds' && !lampsMove();
   if (still) {
     clock.last = now;
   }
@@ -119,6 +114,7 @@ export const autoAdjust = (w: World, now: number, at: { g: Graphics; fps: number
   const { g, fps } = at;
   if (
     graphics.peek().auto &&
+    w.clock.revealed &&
     // (a slow frame says nothing of the GPU while something is built between the frames)
     !buildsAside(w.held) &&
     !cityChanging() &&

@@ -40,6 +40,6 @@ export function followSite(c: Core): void {
     key = lists.racks.length > 0 || lists.cooler === true ? JSON.stringify([s?.site?.racks, lists.cooler]) : '';
   if (key !== racks.siteKey) {
     racks.siteKey = key;
-    void askRacks(c, lists);
+    racks.asked = askRacks(c, lists);
   }
 }

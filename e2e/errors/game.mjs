@@ -27,10 +27,7 @@ export async function startFailure(open) {
   await s.page.waitForSelector('.starting');
   // (the line comes in when the lamps are down: menu.css)
   await s.page.waitForTimeout(1600);
-  // (a start before the room stands says so: `MainMenu.tsx`)
-  const line = await s.page.locator('.starting').textContent();
-  const words = [line?.includes('Getting the room ready…') === true ? 'Getting the room ready…' : 'Starting…'];
-  await judge(s, { sel: '.starting', label: 'starting', words, overPicture: true });
+  await judge(s, { sel: '.starting', label: 'starting', words: ['Starting…'], overPicture: true });
   await shot(s, 'starting');
   latch.release?.(null);
   await s.page.waitForSelector('.notice', { timeout: BOOT_MS });

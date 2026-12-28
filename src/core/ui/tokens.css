@@ -211,6 +211,7 @@
   --d-long: 800ms;
   --d-hold: 2600ms;
   --d-loop: 1200ms;
+  --d-drift: 30000ms; /* the loading picture's slow move (index.html) */
   --d-loop-slow: 1600ms; /* the same scale as ui.css; the boot screen (index.html) reads it before ui.css loads */
 }
 
@@ -273,6 +274,7 @@
     --d-long: 0ms;
     --d-hold: 0ms;
     --d-loop: 0ms;
+    --d-drift: 0ms;
     --d-loop-slow: 0ms;
   }
 }

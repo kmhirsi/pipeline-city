@@ -1,7 +1,6 @@
 // The 3D world's tuning (board3d.ts): the views' angles and depths, the eye's adaptation, the boot screen's limits, and the
 // pointer's reach.
-import { standIn } from '@/app/firstSnapshot';
-import { starting } from '@/app/gameSignals';
+import { workMs } from '@/app/boot';
 import { LIMITS } from '@/core/render/three/camera';
 import { OUTSIDE_CABLES } from '@/features/board/sim/cableList';
 
@@ -52,8 +51,8 @@ export const NIGHT_KEY = 0.03,
   NIGHT_HIGH = 0.8,
   DAY_HIGH = 0.85,
   KEY_DAY = 0.6;
-/** The boot screen goes at the latest this long (ms) after the programs have linked, if the room's light has not settled by then. */
-export const REVEAL_MS = 4000;
+/** The loading picture goes at the latest this long (ms) after the first programs have linked, whatever still comes. */
+export const REVEAL_MS = 20_000;
 /** An anchor smaller than this on screen (px) is not comfortably visible: a plug that small is hard to grab. */
 export const MIN_TARGET_PX = 10;
 /** Ids the tutorial and the shop use that stand for another object here (the supply stands for its sockets; the bay for its first free mouth). */
@@ -65,10 +64,8 @@ export const ALIAS: Record<string, string[]> = {
 
 /** The page has a turn after this many ms of a build. */
 const BUILD_MS = 12;
-/** The same while the menu that has just come lives on: a frame waits for no more than this. */
-const MENU_BUILD_MS = 4;
-/** What a slice of a build may take now (ms). (Continue waits for the saved PC: the build has more of the page's time then.) */
-export const buildBudget = (): number => (standIn.peek() && !starting.peek() ? MENU_BUILD_MS : BUILD_MS);
+/** What a slice of a build may take now (ms). */
+export const buildBudget = (): number => workMs(BUILD_MS);
 
 /** After the page's pending tasks (a click, a key): no wait for a paint, which would wait for the driver while programs link. */
 export const turn = async (): Promise<void> =>

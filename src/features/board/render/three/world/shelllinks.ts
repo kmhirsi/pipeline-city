@@ -3,7 +3,7 @@
 // of all the 2000 meshes held the page for two seconds.
 import { Group, Scene } from 'three';
 import type * as threeTypes from 'three';
-import { programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
+import { doneOf, programDone, startPrograms, startShadowPrograms } from '@/core/render/three/compile';
 import type * as compileTypes from '@/core/render/three/compile';
 import { LINK_MAX_MS, prime, whenLinked } from '@/core/render/three/linkwait';
 import { isMesh, materialsOf } from '@/core/render/three/nodes';
@@ -153,7 +153,7 @@ function paced<B extends Linked>({ b, slices }: Aside<B>): Aside['slices'] {
     end = performance.now() + LINK_MAX_MS;
   const links = async (): Promise<void> => {
     await turn();
-    if (!stop() && performance.now() < end && b.programs.filter((p) => !programDone(p)).length >= AT_ONCE) {
+    if (!stop() && performance.now() < end && b.programs.length - doneOf(b.programs) >= AT_ONCE) {
       await new Promise((resolve) => {
         setTimeout(resolve, LOOK_MS);
       });

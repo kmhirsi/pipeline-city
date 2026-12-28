@@ -251,14 +251,14 @@ export const noticeBox = async (s) =>
     return r ? { l: r.left, r: r.right, w: innerWidth } : null;
   });
 /**
- * The menu's first button is in the page, and what a click on it would hit is the boot screen: no game can start under it.
+ * No menu is in the page, or what a click on its first button would hit is the boot screen: no game can start under it.
  * @param {Session} s
  */
 export const menuCovered = async (s) =>
   s.page.evaluate(() => {
     const r = document.querySelector('button.mm-btn')?.getBoundingClientRect();
     if (!r) {
-      return false;
+      return true;
     }
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return hit !== null && hit.closest('#boot') !== null;

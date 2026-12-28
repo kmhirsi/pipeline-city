@@ -4,7 +4,7 @@ import { crashReport } from '@/worker/crash';
 import { Game } from '@/worker/game/game';
 import type { SaveV1 } from '@/worker/protocol';
 import { booted } from '../boot';
-import { worldHooks } from '../firstSnapshot';
+import { dropFirst, showTitle, worldHooks } from '../firstSnapshot';
 import { machinesView, opensAt } from '../machinesView';
 import { autosaveOffer, behindMenu, crash, DEFAULT_SPEED, leaving, played, snapshot, speed, starting } from '../store';
 import { stopWorker } from '../simRun';
@@ -66,6 +66,7 @@ beforeEach(() => {
 
 afterEach(() => {
   stopWorker();
+  dropFirst();
   autosaveOffer.value = null;
   leaving.value = false;
   worldHooks.prepare = null;
@@ -156,7 +157,7 @@ describe('the saved game as the page loads', () => {
   it('shows after the room, and its PC boots then', async () => {
     await loads();
     expect(worker().sent.map((m) => m.type)).not.toContain('powerButton');
-    booted.value = true;
+    showTitle();
     await vi.advanceTimersByTimeAsync(0);
     expect(snapshot.value).not.toBeNull();
     expect(worker().sent).toContainEqual({ type: 'powerButton' });
@@ -166,6 +167,7 @@ describe('the saved game as the page loads', () => {
     await loads();
     continueGame(save());
     expect(starting.value).toBe(true);
+    showTitle();
     booted.value = true;
     await vi.advanceTimersByTimeAsync(0);
     expect(played.value).not.toBeNull();
@@ -176,14 +178,13 @@ describe('the saved game as the page loads', () => {
   });
 
   it('comes before the room of a new game, which is made ready after it while the player still chooses', async () => {
-    await loads();
+    startTitle(); // (the player came back from a game that has crashed: nothing of it stands)
     const prepare = vi.fn<NonNullable<typeof worldHooks.prepare>>(async () => {
       /* nothing to build */
     });
     worldHooks.prepare = prepare;
+    shows();
     newGameScreen(true);
-    expect(prepare).not.toHaveBeenCalled();
-    booted.value = true;
     await vi.advanceTimersByTimeAsync(0);
     expect(prepare.mock.calls.map(([s]) => s === null)).toStrictEqual([false, true]);
     newGameScreen(false);

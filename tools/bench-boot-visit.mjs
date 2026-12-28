@@ -1,5 +1,5 @@
 // One visit of the boot bench (tools/bench-boot-report.mjs makes the table from it). Pure: the raw capture of one visit in, its numbers out.
-// A capture holds times in ms from the start of the page: `marks` (firstPaint, bootMenu, menuMounted, bootDone, bootFail), `stages` [[ms, label]] (what the boot
+// A capture holds times in ms from the start of the page: `marks` (firstPaint, menuMounted, bootDone, bootFail), `stages` [[ms, label]] (what the boot
 // screen said), `long` [[start, ms]] (main-thread tasks over 50 ms), `links` [[ms, name, defines]] (each `linkProgram`) and `slow` [[ms, ms]] (the `getProgramInfoLog` calls that waited).
 
 /** The stage that shows when the first picture draws (`drawn`, board3d.ts): a program that links from there on was not in the batch (rule 11). */
@@ -14,7 +14,7 @@ export const LONG_MS = 100;
 /**
  * One visit as the page records it. A part the visit never reached is absent.
  * @typedef {object} Capture
- * @property {{ firstPaint?: number, bootMenu?: number | null, menuMounted?: number | null, bootDone?: number, bootFail?: number }} [marks]
+ * @property {{ firstPaint?: number, menuMounted?: number | null, bootDone?: number, bootFail?: number }} [marks]
  * @property {[number, string][]} [stages]
  * @property {[number, number][]} [long]
  * @property {[number, string, string][]} [links]
@@ -115,11 +115,10 @@ export function describeVisit(raw) {
   const draw = start(DRAW_STAGE),
     from = start(SPAN[0]),
     to = start(SPAN[1]);
-  const menu = [marks.bootMenu, marks.menuMounted].filter((t) => t !== undefined && t !== null);
   const top = longestOf(long);
   return {
     firstPaint: marks.firstPaint ?? null,
-    menu: menu.length > 0 ? Math.max(...menu) : null,
+    menu: marks.menuMounted ?? null,
     bootDone: marks.bootDone ?? null,
     failed: marks.bootFail !== undefined,
     span: from !== null && to !== null ? to - from : null,

@@ -134,7 +134,7 @@ const save = () =>
 
 /** The main menu's nav rows, as rendered with the current signals. */
 function menuRows() {
-  const tree = MainMenu({ ready: true });
+  const tree = MainMenu({});
   const nav = all(tree).find((el) => el.props['aria-label'] === 'Main menu');
   if (!nav) {
     throw new Error('no Main menu nav');

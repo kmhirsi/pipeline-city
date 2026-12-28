@@ -9,7 +9,7 @@ import { MainMenu } from './MainMenu';
 import { newGameOpen } from './newGameState';
 import { peeking, underScreen } from './underScreen';
 
-// The main menu's layer in the HUD: up while no game is played, over the room of the saved game (`app/menu/titleGame.ts`). It stays in the page while a game
+// The main menu's layer in the HUD: up while no game is played, once the page has loaded (a menu that shows always answers: docs/render/load.md), over the room of the saved game (`app/menu/titleGame.ts`). It stays in the page while a game
 // comes, so the menu fades and the game's HUD comes in as the camera arrives (menu.css). It tells the room when a screen stands over the menu.
 
 /** How long the layer stays after the game shows (ms): its fade (menu.css). */
@@ -73,5 +73,5 @@ export function MenuLayer(): VNode | null {
       newGameScreen(open);
     });
   });
-  return stays ? <MainMenu ready={booted.value} gone={!menu} back={back} /> : null;
+  return stays && booted.value ? <MainMenu gone={!menu} back={back} /> : null;
 }

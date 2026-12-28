@@ -1,25 +1,25 @@
-// The boot screen (index.html `#boot`, docs/render/load.md): it covers the page from the first paint until the board can be seen, then fades
-// out over the live picture, and the title and the menu show. The 3D board's mount says its stages and how far along it is; the 2D board is
-// ready at once.
+// The loading picture (index.html `#boot`, docs/render/load.md "The loading picture"): it covers the page from the first paint until the room and all that stands
+// in it can be seen and the page is calm. Then it fades out over the live picture, and the menu shows. The 3D world's mount says its stages and how far along it is.
 import { signal } from '@preact/signals';
 
-/** The boot screen has gone, or is going: the title and the menu may show. */
+/** The boot screen has gone, or is going: the menu shows. */
 export const booted = signal(false);
 
 let share = 0;
 
-/** The boot's stage label and how far along it is (0 to 1), for the loading screen (menu 03, `MainMenu`). */
-export const bootProgress = signal({ label: 'Loading', share: 0 });
+/** Behind the loading picture, which needs none of the page's time, a slice of a work may take this long (ms). */
+const LOAD_MS = 40;
+/** What a slice of a work may take now, of `ms` while the player sees the room. */
+export const workMs = (ms: number): number => (booted.peek() ? ms : Math.max(ms, LOAD_MS));
 
 /** The boot screen, or null (no page, or the screen has gone). */
 const bootScreen = (): HTMLElement | null =>
   // oxlint-disable-next-line unicorn/prefer-query-selector -- an id lookup is what this means, and the tests' page stubs only `getElementById`
   typeof document === 'undefined' ? null : document.getElementById('boot');
 
-/** The stage the boot is at (said under the bar) and how far along it is, 0 to 1: the bar only grows. */
+/** The stage the boot is at (said under the name) and how far along it is, 0 to 1: the line only grows. */
 export function bootStage(label: string, at: number): void {
   share = Math.max(share, Math.min(1, at));
-  bootProgress.value = { label, share };
   const el = bootScreen();
   if (!el) {
     return;
@@ -42,8 +42,6 @@ export function bootFail(error: unknown): void {
   }
   const text = error instanceof Error ? error.message : String(error);
   const webgl = /webgl/iu.test(text);
-  // (the screen covers the menu again: a game started now could never show)
-  el.classList.remove('menu');
   el.classList.add('fail');
   const stage = el.querySelector('.boot-stage'),
     help = el.querySelector('.boot-help');
@@ -57,15 +55,23 @@ export function bootFail(error: unknown): void {
   }
 }
 
-/**
- * The menu stands over the boot screen while the world loads (`#boot.menu`, index.html): the title and the buttons are the page's own, so the
- * screen keeps its picture and a thin line of progress at its foot. A game chosen now starts when the screen goes (`startSim`).
- */
-export function bootMenu(): void {
-  bootScreen()?.classList.add('menu');
+/** The eye's way from where the picture is to the menu's own place, as the live room shows (ms). */
+const HOME = { duration: 1500, easing: 'cubic-bezier(0.4, 0, 0.1, 1)', fill: 'forwards' } as const;
+
+/** The picture and the live room under it go to the menu's place as one, so nothing is seen to jump while one fades over the other. */
+function goHome(el: HTMLElement): void {
+  const room = el.querySelector('.boot-room'),
+    board = document.querySelector('#board');
+  if (!room || !board) {
+    return;
+  }
+  const at = `scale(${new DOMMatrixReadOnly(getComputedStyle(room).transform).a})`,
+    mid = 'translate(-50%, -50%)';
+  room.animate([{ transform: `${mid} ${at}` }, { transform: `${mid} scale(1)` }], HOME);
+  board.animate([{ transform: at }, { transform: 'scale(1)' }], { ...HOME, fill: 'none' });
 }
 
-/** The board can be seen: the boot screen fades out and goes. */
+/** The room can be seen, and the page is calm: the boot screen fades out and goes. */
 export function bootDone(): void {
   if (booted.peek()) {
     return;
@@ -88,7 +94,8 @@ export function bootDone(): void {
     el.remove();
     return;
   }
-  // (the bar's own transition ends inside it)
+  goHome(el);
+  // (the line's own transition ends inside it)
   el.addEventListener('transitionend', (e) => {
     if (e.target === el && e.propertyName === 'opacity') {
       el.remove();

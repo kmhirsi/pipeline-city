@@ -1,6 +1,7 @@
 /* oxlint-disable import/max-dependencies -- joins what lives in the servers: the dies, their art, the overlays */
 // What lives in the servers of the racks (docs/render/rack.md "The dies"): the art of their dies, the programs of what they build later, and the processors of
 // the server in view at work. One for all the racks; it goes with the last of them. A part of the racks' own chunk (`rackmodels.ts`).
+import { workMs } from '@/app/boot';
 import type { Snapshot } from '@/worker/protocol';
 import { builtinTheme } from '@/core/render/theme';
 import { BakeQueue } from '@/core/render/three/artlod';
@@ -37,6 +38,11 @@ export class RackLife {
     this.fit = { near: { art: this.art, T: builtinTheme() }, prepare: this.programs.prepare };
   }
 
+  /** Is all the art drawn, and has all that was built its programs? */
+  get idle(): boolean {
+    return this.bakes.size === 0 && this.programs.idle;
+  }
+
   /** The zoom at the processor in view, for the game's pace (0: none is near). */
   get zoom(): number {
     return this.live?.server.zoom ?? 0;
@@ -61,7 +67,7 @@ export class RackLife {
       dies.frame({ cam, H }, step);
     }
     this.art.look(cam, H, step.dpr);
-    this.bakes.run(6);
+    this.bakes.run(workMs(6));
     this.programs.step();
   }
 

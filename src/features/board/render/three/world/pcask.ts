@@ -78,6 +78,10 @@ const besideIds = ({ held }: Core): number[] =>
     .machines.filter((m) => m.kind === 'pc' && m.id !== held.focus && m.place !== null)
     .map((m) => m.id);
 
+/** Do all of them stand, or can they not be built? */
+export const besideStands = (c: Core): boolean =>
+  c.held.coming?.state === 'failed' || besideIds(c).every((id) => stillOf(c.held, id) !== null);
+
 /** Was it built at the detail that the page draws now? */
 const sameDetail = ({ at }: StillPc): boolean => at.key === atDetail(at).key;
 
@@ -118,7 +122,7 @@ function askNext(c: Core, ids: readonly number[]): void {
   if (coming && !ids.includes(coming.id)) {
     dropComing(c);
   }
-  if (!held.warmed || !simLink.link.worker || (held.coming && held.coming.state !== 'failed')) {
+  if (!held.machine || !simLink.link.worker || (held.coming && held.coming.state !== 'failed')) {
     return;
   }
   // (one that could not be built waits until all the others stand)

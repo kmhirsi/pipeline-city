@@ -67,9 +67,6 @@ function watch(seen, type, each) {
 function watchBootScreen(boot) {
   const look = () => {
     const screen = document.querySelector('#boot');
-    if (screen?.classList.contains('menu') === true) {
-      mark(boot, 'bootMenu');
-    }
     if (screen?.classList.contains('fail') === true) {
       mark(boot, 'bootFail');
     }

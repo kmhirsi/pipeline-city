@@ -62,6 +62,8 @@ export interface Racks {
   round: Round | null;
   /** The game's racks as they were last asked for (`site.ts`), and the server that was in view on the last frame (`followServer`; undefined: none yet). */
   siteKey: string;
+  /** Resolves once the racks last asked for stand. */
+  asked: Promise<void>;
   seen: number | null | undefined;
   /** The models' chunk, once a rack asked for it. */
   models: RackModels | null;
@@ -82,6 +84,7 @@ export const newRacks = (): Racks => ({
   stop: null,
   round: null,
   siteKey: '',
+  asked: Promise.resolve(),
   seen: undefined,
   models: null,
   life: null,

@@ -16,7 +16,7 @@ interface Fake {
 }
 
 function bootElement(): Fake {
-  const classes = new Set<string>(['menu']);
+  const classes = new Set<string>();
   const text: Record<string, string> = { '.boot-stage': 'Loading', '.boot-help': '' };
   const parts: Record<string, { textContent: string }> = {
     '.boot-stage': { textContent: 'Loading' },
@@ -44,10 +44,9 @@ const stage = () => textOf('.boot-stage');
 const help = () => textOf('.boot-help');
 
 describe('boot failure', () => {
-  it('the boot screen stays up, covers the menu again, and is marked failed', () => {
+  it('the boot screen stays up, and is marked failed', () => {
     bootFail(new Error('renderer threw'));
-    expect(fake.classes.has('fail')).toBe(true);
-    expect(fake.classes.has('menu')).toBe(false);
+    expect([...fake.classes]).toStrictEqual(['fail']);
   });
 
   it('a generic failure says the world could not start, with a way forward (reload)', () => {

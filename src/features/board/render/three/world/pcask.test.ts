@@ -76,13 +76,13 @@ describe('the PC beside', () => {
     expect(startPc).toHaveBeenCalledWith(c, 2, s);
   });
 
-  it('is not asked for in a game with one PC, or before the first picture has its programs', () => {
+  it('is not asked for in a game with one PC, or before the first machine stands', () => {
     const c = alone(),
       { sent } = worker();
     game(1);
     followBeside(c);
     game(1, 2);
-    c.held.warmed = false;
+    c.held.machine = null;
     followBeside(c);
     expect([sent, c.held.coming]).toStrictEqual([[], null]);
   });

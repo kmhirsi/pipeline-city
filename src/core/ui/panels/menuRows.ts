@@ -15,7 +15,6 @@ interface MenuRow {
   meta?: string;
   /** The first row, set larger: Continue, or New game when there is no save. */
   hero?: boolean;
-  disabled?: boolean;
   /** It starts a game. */
   starts?: boolean;
   /** It opens a screen. */
@@ -65,13 +64,12 @@ const previousRow = (save: Offer): MenuRow => ({
 /** A save that this version cannot open. */
 const DAMAGED: MenuRow = { key: 'damaged', label: 'Damaged save', meta: 'keep it as a file', run: exportDamaged };
 
-/** The two stages that need the 3D world: they say so while it loads. */
-const stageRows = (ready: boolean): MenuRow[] => [
+/** The two stages. */
+const stageRows = (): MenuRow[] => [
   {
     key: 'build',
     label: 'Build my PC',
-    meta: ready ? buildsText(savedBuilds().length) + marksText(buildMarks.value.size) : 'after loading',
-    disabled: !ready,
+    meta: buildsText(savedBuilds().length) + marksText(buildMarks.value.size),
     run: () => {
       buildOpen.value = true;
     },
@@ -79,8 +77,7 @@ const stageRows = (ready: boolean): MenuRow[] => [
   {
     key: 'gallery',
     label: 'Gallery',
-    meta: ready ? partsText() : 'after loading',
-    disabled: !ready,
+    meta: partsText(),
     opens: true,
     run: () => {
       galleryOpen.value = true;
@@ -89,7 +86,7 @@ const stageRows = (ready: boolean): MenuRow[] => [
 ];
 
 /** The menu's rows, from the first to the last. */
-export function menuRows(offer: Offer | null, previous: Offer | null, ready: boolean): MenuRow[] {
+export function menuRows(offer: Offer | null, previous: Offer | null): MenuRow[] {
   return [
     ...(offer ? [continueRow(offer)] : []),
     {
@@ -102,7 +99,7 @@ export function menuRows(offer: Offer | null, previous: Offer | null, ready: boo
         openNewGame();
       },
     },
-    ...stageRows(ready),
+    ...stageRows(),
     ...(previous ? [previousRow(previous)] : []),
     ...(damagedSave.value === null ? [] : [DAMAGED]),
     { key: 'load', label: 'Load file', meta: 'a save from your disk' },

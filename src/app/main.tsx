@@ -10,7 +10,7 @@ import {
   watchConnection,
   watchTabs,
 } from './store';
-import { booted, bootFail, bootMenu, bootStage } from './boot';
+import { booted, bootFail, bootStage } from './boot';
 import { loadTitle } from './menu/titleGame';
 import { guardPage } from './touchguard';
 import { Hud } from '../core/ui/Hud';
@@ -21,7 +21,7 @@ import { must } from '../core/sim/must';
 // A pinch is the camera's zoom, never the page's (`touchguard.ts`).
 guardPage();
 
-// The main menu (Continue when an autosave exists, New game, Load game, Settings) shows once the boot screen has gone. A saved game stands behind it, its clock held.
+// The main menu (Continue when an autosave exists, New game, Load game, Settings) shows as the boot screen goes. A saved game stands behind it, its clock held.
 loadAutosaveOffer();
 loadPreviousOffer();
 // Sound (src/app/audio/AUDIO.md): silent until the first gesture, loads after the boot screen, and plays the log notes of each snapshot.
@@ -63,10 +63,9 @@ const mountWorld = async (): Promise<void> => {
     throw error;
   }
 };
-// oxlint-disable-next-line unicorn/prefer-top-level-await -- the HUD must draw while the 3D world still loads
+// oxlint-disable-next-line unicorn/prefer-top-level-await -- the HUD's notices draw while the 3D world still loads
 void mountWorld();
 render(<Hud />, must(document.querySelector('#hud'), '#hud in index.html'));
-bootMenu(); // (the menu shows at once, over the boot screen: the screen keeps its picture and a progress line)
 
 // No browser right-click menu anywhere in the game. Text fields keep theirs (copy and paste), and the dev server keeps it for Inspect.
 if (!import.meta.env.DEV) {

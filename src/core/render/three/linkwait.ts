@@ -1,6 +1,7 @@
 // The wait for the programs `startPrograms` (compile.ts) started: once they have linked, make their first use; hold a picture until then
 // (docs/render/load.md).
-import { gone, linked, programDone } from './compile';
+import { workMs } from '@/app/boot';
+import { doneOf, gone, linked } from './compile';
 import type * as compileTypes from './compile';
 
 /**
@@ -77,14 +78,14 @@ export class ProgramGate {
       };
       this.rest = this.more?.(add) ?? null;
     }
-    if (this.rest && sliceOf(this.rest)) {
+    if (this.rest && sliceOf(this.rest, workMs(SLICE_MS))) {
       this.rest = null;
     }
     if (this.rest || !linked(this.linking)) {
       return now - this.from > LINK_MAX_MS;
     }
     this.priming ??= [...this.linking];
-    return prime(this.priming, PRIME_MS);
+    return prime(this.priming, workMs(PRIME_MS));
   }
 
   reset(): void {
@@ -102,12 +103,7 @@ export async function whenLinked(
 ): Promise<void> {
   await new Promise<void>((resolve) => {
     const look = () => {
-      let n = 0;
-      for (const p of programs) {
-        if (programDone(p)) {
-          n++;
-        }
-      }
+      const n = doneOf(programs);
       onProgress?.(n, programs.length);
       if (n === programs.length) {
         resolve();

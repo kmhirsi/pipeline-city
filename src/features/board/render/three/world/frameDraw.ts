@@ -2,13 +2,14 @@
 import type { Graphics } from '@/app/graphics';
 import { distanceOf } from '@/core/render/three/camera';
 import { STILL_PX } from '@/core/render/three/ondemand';
+import { unseen } from './calm';
 import type { Eye } from './frameEye';
 import type { World } from './world';
 
 /**
  * The game draws every frame. The menu's room draws when its picture changes: the eye moves it `STILL_PX` or more at the room's depths,
  * the city's beat comes (its cars, the cup's steam, the hour's light), the machine moves, the probe works, the eye is on its way, or something
- * asked (a new size, setting, theme, picture, part, tile or shadow). True: the frame drew.
+ * asked (a new size, setting, theme, picture, part, tile or shadow). True: the frame drew. (Behind the loading picture most do not: `unseen`.)
  */
 export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; gain: number }): boolean => {
   const { stage, held, cam, clock } = w,
@@ -28,7 +29,7 @@ export const drawStep = (w: World, p: { now: number; g: Graphics; near: number; 
     (p.near > 0 && held.eye.moving) ||
     moved;
   const draw = demand.want(p.now, busy);
-  if (draw) {
+  if (draw && !unseen(w, p.now)) {
     stage.post.fit(p.g.scale, { renderer: stage.renderer, w: stage.W, h: stage.H });
     // (the eye's subject is its target: the city behind it is out of the lens's focus, `outside/focus.ts`)
     const focus = { at: D, shows: cam.view.height };

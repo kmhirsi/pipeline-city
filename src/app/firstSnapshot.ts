@@ -2,7 +2,6 @@
 // room and the machine are built a slice at a time (`features/board/render/three/world/gameload.ts`). With no 3D world nothing waits.
 import { signal } from '@preact/signals';
 import type { FromSim, Snapshot } from '../worker/protocol';
-import { booted } from './boot';
 import { stillAsked } from './menu/stillTool';
 import { NO_MACHINES } from './machinesView';
 
@@ -15,13 +14,13 @@ export const worldHooks: {
   drop: (() => void) | null;
 } = { prepare: null, drop: null };
 
-/** The saved game's case stands in the menu's room, empty and dark: the PC in it is still built, and takes its place with the lamps on. */
-export const standIn = signal(false);
+/** The machines of the saved game start up behind the loading picture or the menu (`menu/titleGame.ts`). */
+export const titleWakes = signal(false);
 
-/** The newest snapshot of a game whose world is still built. */
-let waiting: { last: First } | null = null;
+/** The newest snapshot of a game whose world is still built, and what shows it. */
+let waiting: { last: First; show: (m: First) => void } | null = null;
 
-/** Set while the page loads: hears the first snapshot of the saved game at once. It shows once the boot screen has gone and the world is built for it. */
+/** Set while the page loads: hears the first snapshot of the saved game at once. It shows once the first room and its machine stand (`showTitle`). */
 let title: ((s: Snapshot) => void) | null = null;
 
 /** The next game to start is the one behind the menu as the page loads: `heard` is given its first snapshot, before it shows. */
@@ -36,33 +35,23 @@ export const firstWaits = (): boolean => waiting !== null;
 export function dropFirst(): void {
   waiting = null;
   title = null;
-  standIn.value = false;
 }
 
-const untilBooted = async (): Promise<void> =>
-  new Promise((resolve) => {
-    const off = booted.subscribe((b) => {
-      if (b) {
-        queueMicrotask(() => {
-          off();
-          resolve();
-        });
-      }
-    });
-  });
-
-async function showBuilt(w: { last: First }, show: (m: First) => void): Promise<void> {
-  if (!booted.peek()) {
-    await untilBooted();
-  }
-  if (waiting === w && !stillAsked()) {
-    await worldHooks.prepare?.(w.last.snapshot, w.last.machine);
-  }
-  // (the stills show the room as it first stands: with the empty case)
-  if (waiting === w && !stillAsked()) {
+async function showBuilt(w: NonNullable<typeof waiting>): Promise<void> {
+  await worldHooks.prepare?.(w.last.snapshot, w.last.machine);
+  if (waiting === w) {
     waiting = null;
-    show(w.last);
-    standIn.value = false;
+    w.show(w.last);
+  }
+}
+
+/** The first room and the saved game's machine stand: that game shows in them. (The stills show the room as it first stands: with the empty case.) */
+export function showTitle(): void {
+  title = null;
+  if (waiting && !stillAsked()) {
+    const { last, show } = waiting;
+    waiting = null;
+    show(last);
   }
 }
 
@@ -73,9 +62,12 @@ export function showWhenBuilt(m: First, first: boolean, show: (m: First) => void
   } else if (waiting) {
     waiting.last = m;
   } else {
-    waiting = { last: m };
-    title?.(m.snapshot);
-    void showBuilt(waiting, show);
+    waiting = { last: m, show };
+    if (title) {
+      title(m.snapshot);
+    } else {
+      void showBuilt(waiting);
+    }
   }
 }
 

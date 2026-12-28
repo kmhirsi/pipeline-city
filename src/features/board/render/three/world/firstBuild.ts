@@ -7,7 +7,7 @@ import { Room3D, prepareCity } from '@/features/room/render/three/room3d';
 import { setLayoutTier } from '../../layout/layout';
 import { current, roomAt } from './build';
 import { turn } from './consts';
-import { bareComes, bareStands, rebuild } from './rebuild';
+import { firstComes, firstStands, rebuild } from './rebuild';
 import type { Core } from './world';
 
 /**
@@ -17,7 +17,7 @@ import type { Core } from './world';
 export async function buildFirst(
   c: Core,
   baked: ReturnType<typeof loadBaked>,
-  saved: Promise<Parameters<typeof bareComes>[1]>,
+  saved: Promise<Parameters<typeof firstComes>[1]>,
 ): Promise<void> {
   bootStage('Building the world', 0.14);
   await nextPaint();
@@ -31,7 +31,7 @@ export async function buildFirst(
   });
   setLowDetail(isLow(effective.peek())); // (before the first machine: Low builds coarser heat pipes and labels)
   bootStage('Furnishing the room', 0.3);
-  bareComes(c, await saved); // (the room is the saved game's, `app/menu/titleGame.ts`)
+  firstComes(c, await saved); // (the room and the machine are the saved game's, `app/menu/titleGame.ts`)
   await turn();
   // (the room builds a slice at a time, a turn between, no paint: the city's programs link meanwhile and a paint would wait for them)
   const first = roomAt(current(c));
@@ -48,5 +48,5 @@ export async function buildFirst(
   bootStage('Assembling the machine', 0.34);
   await turn();
   rebuild(c);
-  bareStands(c);
+  firstStands(c);
 }

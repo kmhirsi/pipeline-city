@@ -16,8 +16,6 @@ interface NavView {
   onEnter: (g: number) => void;
   onHover: (g: number) => void;
   fileIn: FileInput;
-  /** How far the 3D world is loaded, 0 to 1. */
-  share: number;
 }
 
 /** A row: a plain button. Its node on the trace is hidden from a screen reader, so the button's name is its label and meta. */
@@ -27,7 +25,6 @@ function menuRow(r: MenuRow, g: number, { at, onEnter, onHover, fileIn }: NavVie
       type="button"
       key={r.key}
       class={`mm-btn ${r.hero === true ? 'hero' : ''} ${at === g ? 'at' : ''}`}
-      disabled={r.disabled}
       data-group={g}
       data-cue={r.starts === true ? 'ui_confirm' : 'ui_click'}
       data-cue-next={r.opens === true ? 'ui_transition_in' : undefined}
@@ -66,11 +63,11 @@ function hiddenFileInput(fileIn: FileInput) {
   );
 }
 
-/** The nav: the trace, which fills with the load, and the rows on it. */
+/** The nav: the trace, and the rows on it. */
 export function menuNav(view: NavView): VNode {
   return (
     <nav class="mm-rows" aria-label="Main menu">
-      <i class="mm-line" style={{ '--share': view.share.toFixed(3) }} aria-hidden="true" />
+      <i class="mm-line" aria-hidden="true" />
       {view.rows.map((r, g) => menuRow(r, g, view))}
       {hiddenFileInput(view.fileIn)}
     </nav>

@@ -6,7 +6,8 @@ import type { Snapshot } from '@/worker/protocol';
 import { probePlan } from '@/core/render/three/cheapmaterials';
 import { PROBE_K } from '@/features/room/render/three/room3d';
 import { resetWatches } from './clock';
-import { PROBE_MS, REVEAL_MS } from './consts';
+import { calmStep } from './calm';
+import { PROBE_MS } from './consts';
 import { farRoots } from './far';
 import { buildsAside, machinesOf } from './pcs';
 import { followCase } from './shellview';
@@ -67,8 +68,8 @@ export const tierStep = (
     stage.demand.ask();
   }
   clock.meter.tick(now, stage.canvas.width, stage.canvas.height);
-  // (a slow frame says nothing of the device while something is built between the frames)
-  const counts = draw && !buildsAside(w.held) && document.visibilityState === 'visible';
+  // (a slow frame says nothing of the device behind the loading picture, or while something is built between the frames)
+  const counts = clock.revealed && draw && !buildsAside(w.held) && document.visibilityState === 'visible';
   if (counts && tierRecord.peek().mode === 'auto' && !awayHeld(p.fps, g.fps)) {
     const dir = clock.tierWatch.tick({ real: p.rawDt, workMs: performance.now() - p.t0, now }, watchFps(g, g.fps));
     if (dir !== null) {
@@ -77,14 +78,11 @@ export const tierStep = (
   }
 };
 
-/** A new case is a new room: frame it again, but a swap the player sees keeps the view (`shellview.ts`). The boot screen goes once the room's light has settled (the probe's bounces), or at the latest `REVEAL_MS` after the link. */
+/** A new case is a new room: frame it again, but a swap the player sees keeps the view (`shellview.ts`). The loading picture goes once all stands and the page is calm (`calm.ts`). */
 export const revealStep = (w: World, now: number): void => {
-  const { clock, held } = w;
+  const { clock } = w;
   followCase(w);
-  if (
-    !clock.revealed &&
-    ((held.probed && held.bounces === 0 && !w.stage.probe.busy) || now - clock.linkedAt > REVEAL_MS)
-  ) {
+  if (!clock.revealed && calmStep(w, now)) {
     clock.revealed = true;
     resetWatches(clock, now);
     clock.onShown();

@@ -54,7 +54,7 @@
   margin-top: 3.6vh;
 }
 
-/* from the name down to the last node: it fills as the world loads */
+/* from the name down to the last node: the loading picture's line, which has filled (index.html, `.boot-line`) */
 .mm-line {
   position: absolute;
   left: calc(var(--mm-node) / 2);
@@ -62,17 +62,7 @@
   bottom: calc(var(--mm-gap) + var(--mm-row) / 2);
   width: max(0.2vh, 1px);
   margin-left: calc(max(0.2vh, 1px) / -2);
-  background: var(--mm-trace);
-}
-
-.mm-line::after {
-  content: '';
-  position: absolute;
-  inset: 0;
   background: var(--c-ink);
-  transform: scaleY(var(--share));
-  transform-origin: top;
-  transition: transform 1.2s cubic-bezier(0.3, 0, 0.2, 1);
 }
 
 #hud .mainmenu .mm-btn {
@@ -120,15 +110,8 @@
   opacity: 0.8;
 }
 
-.at .mm-meta,
-.mm-btn:disabled .mm-meta {
+.at .mm-meta {
   opacity: 0.8;
-}
-
-/* what needs the 3D world waits, and says so */
-#hud .mainmenu .mm-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 
 .mm-node {
@@ -177,17 +160,17 @@
   animation: mm-late 0.7s ease 1.7s backwards;
 }
 
-/* a game was chosen: the rows go at once. The name stays while the world still loads; over a room that changes, only a line stands, if it takes its time */
+/* a game was chosen: the rows go at once, and over a room that changes only a line stands, if it takes its time */
 #hud .mainmenu.starts .mm-btn {
   opacity: 0;
 }
 
-.mainmenu.starts:not(.loading) :is(.mm-title, .mm-rows) {
+.mainmenu.starts :is(.mm-title, .mm-rows) {
   opacity: 0;
   transition: opacity 0.4s ease;
 }
 
-.mainmenu.starts:not(.loading) .mm-stage {
+.mainmenu.starts .mm-stage {
   animation: mm-late 0.6s ease 0.8s backwards;
 }
 
@@ -233,7 +216,7 @@
   }
 
   /* (the end of a row lies on the lit city) */
-  #hud .mm-btn:not(.hero, :disabled) .mm-meta {
+  #hud .mm-btn:not(.hero) .mm-meta {
     visibility: hidden;
   }
 }

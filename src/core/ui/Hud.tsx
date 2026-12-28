@@ -70,17 +70,16 @@ function Leaving() {
 
 // The parts below are plain functions, not components: the element tree stays flat, so what the two screens of `Hud` share keeps its state.
 
-/** What opens over the main menu. The two stages need the 3D world (`ready`). */
+/** What opens over the main menu. Nothing while the page loads: a notice waits until it can be read. */
 function menuScreens(ready: boolean) {
+  if (!ready) {
+    return null;
+  }
   return (
     <>
       <NewGameScreen />
-      {ready && (
-        <>
-          <Gallery />
-          <BuildMode />
-        </>
-      )}
+      <Gallery />
+      <BuildMode />
       <SettingsScreen />
       <LoadConfirm />
       <div class="stack over-menu">
