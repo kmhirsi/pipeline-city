@@ -220,8 +220,9 @@ function stopped(a: Ask): Cause | null {
   };
 }
 
-/** The one machine starts: its jobs wait for that alone, and there is nothing to do. */
-const starts = ({ s, machines }: Ask): boolean => machines.length < 2 && s.net.reason === STARTS;
+/** The machine that it is about starts: its jobs wait for that alone, and there is nothing to do. */
+const starts = ({ s, machines, only }: Ask): boolean =>
+  (machines.length < 2 || only !== null) && s.net.reason === STARTS;
 
 /** What holds the jobs up and what to do. Null: no job waits, or nothing is known yet. */
 export function causeOf(a: Ask): Cause | null {
