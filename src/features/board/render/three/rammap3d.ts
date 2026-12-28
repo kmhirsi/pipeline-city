@@ -5,6 +5,7 @@
 // when the memory or its regions change.
 import { MeshBasicMaterial } from 'three';
 import type * as threeTypes from 'three';
+import * as simLink from '@/app/simLink';
 import { must } from '@/core/render/must';
 import { DECODE_SRGB, rawSrgb } from '@/core/render/three/artlod';
 import type { RamMap } from '@/features/cpu/sim/pipesnap';
@@ -15,6 +16,8 @@ import type * as ramdieTypes from '@/features/memory/render/ramdie';
 import { mix } from '@/core/render/ink';
 import type { Theme } from '@/core/render/theme';
 
+/** While the maps show, the sim is asked for the memory's bytes this often (ms): it sends them for a while only (`showMemory`). */
+const ASK_MS = 500;
 /** Canvas pixels to a unit of the die's plan. */
 const PX = 2;
 
@@ -94,6 +97,7 @@ export class RamMap3D {
   private own: Uint8Array = new Uint8Array(0);
   private shown = 0;
   private last = -Infinity;
+  private asked = -Infinity;
 
   /** `sticks` in device order with their map faces, one per data chip (`Stick.mapFaces`). */
   constructor(
@@ -126,7 +130,14 @@ export class RamMap3D {
    * times a second: a running program writes all the time.
    */
   update(m: RamMap | null, now: number): void {
-    if (!m?.image || this.faces.length === 0 || this.shown <= 0.01 || now - this.last < 200) {
+    if (!m || this.faces.length === 0 || this.shown <= 0.01) {
+      return;
+    }
+    if (now - this.asked >= ASK_MS) {
+      this.asked = now;
+      simLink.send({ type: 'showMemory' });
+    }
+    if (m.image.length === 0 || now - this.last < 200) {
       return;
     }
     // where each chip's window is: laid out again when the size changes; the owners again when the regions change

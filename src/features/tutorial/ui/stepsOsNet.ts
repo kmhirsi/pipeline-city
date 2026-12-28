@@ -33,7 +33,7 @@ const OS_STEPS: StepDef[] = [
     flag: null,
     done: (s) => s.level.level >= 3 || ownsStorage(s) || Boolean(s.os),
     text: 'Every job you deliver adds to your client base, and your level grows with it. Higher levels bring more clients and better pay, though clients wait less. The operating system opens at Level 3. The speed control at the top right shortens the wait.',
-    todo: 'Plug in the next key each time the port is free.',
+    todo: 'Click the next key each time the port is free.',
     // Waiting means serving: the next key is lit (then the port while it is dragged), so the player is never left wondering what to do.
     targets: (s, drag) => (s.plugged || !s.tray[0] ? [] : plugTarget(s, drag)),
     meter: levelMeter,
@@ -113,7 +113,7 @@ const OS_STEPS: StepDef[] = [
     flag: null,
     done: (s, p) => ingested(s) || p.firstOsJob,
     text: 'The OS reads the job onto the drive and works on it with no restart. The key just has to stay in the port while it does.',
-    todo: 'Drag a client key into the USB port and leave it there.',
+    todo: 'Click a client key, and leave it in the USB port.',
     targets: (s, drag) => (s.plugged ? [`key:${s.plugged.id}`] : plugTarget(s, drag)),
   },
   {
@@ -136,7 +136,7 @@ const NETWORK_STEPS: StepDef[] = [
     flag: null,
     done: (s) => s.level.level >= 4 || s.progress.ispBought || ownsRouter(s),
     text: 'Clients are tired of carrying USB sticks around! From Level 4 they can send you jobs over the internet instead.',
-    todo: 'Keep plugging in keys until you reach Level 4.',
+    todo: 'Keep clicking keys into the port until you reach Level 4.',
     targets: (s, drag) => (s.plugged || !s.tray[0] ? [] : plugTarget(s, drag)),
     meter: levelMeter,
   },

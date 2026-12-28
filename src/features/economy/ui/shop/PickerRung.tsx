@@ -25,8 +25,8 @@ function BuyButton({ step }: { step: picker.LadderStep }): JSX.Element {
     <button
       type="button"
       class="primary buy"
-      onClick={(e) => {
-        e.stopPropagation();
+      onClick={() => {
+        // (the click goes on to the tile: what the player buys is the part in view)
         (step.goesTo === 'room' ? buyWhole : purchase)(step.specId);
       }}
       title={free ? `Take one. It goes ${where}.` : `Buy for ${cost}. It goes ${where}.`}
@@ -98,7 +98,8 @@ export function Rung({
         onPick(step.specId);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        // (a key on a button of the foot is for that button)
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           onPick(step.specId);
         }

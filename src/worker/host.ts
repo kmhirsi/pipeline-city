@@ -85,6 +85,9 @@ export function viewMessage(
   }));
 }
 
+/** How many snapshots carry the bytes of the memory after the page asked for them: 2 s of play. */
+const MEMORY_VIEWS = 20;
+
 type Action = Exclude<ToSim, { type: 'init' }>;
 type Handler<M> = (g: Game, msg: M, state: HostState) => FromSim[];
 
@@ -190,6 +193,11 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   copyMachine: (g) => refusable(g, 'copyMachine', copyMachine(g)),
   powerAll: (g, msg) => refusable(g, 'powerAll', powerAll(g.biz, msg.on)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],
+  showMemory: (g) => {
+    const first = g.biz.memoryViews === 0;
+    g.biz.memoryViews = MEMORY_VIEWS;
+    return first ? [viewMessage(g.biz)] : [];
+  },
 };
 
 function startGame(msg: Extract<ToSim, { type: 'init' }>): Game {
@@ -221,6 +229,7 @@ export function handleMessage(state: HostState, msg: ToSim): FromSim[] {
   try {
     if (msg.type === 'init') {
       state.business = startGame(msg).biz;
+      state.business.memoryViews = 0;
       state.owed = 0;
       state.speed = 1;
       return [{ type: 'ready' }, viewMessage(state.business)];

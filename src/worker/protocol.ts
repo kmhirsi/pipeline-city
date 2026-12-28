@@ -125,6 +125,8 @@ type Command =
   /** The laptop asks the management controller of the server that the message names: also while the server is off. */
   | { type: 'remote'; act: RemoteAct }
   | { type: 'requestSave' }
+  /** The page shows the bytes of the memory: the next `MEMORY_VIEWS` snapshots carry them (`RamMap.image`). It asks again while it shows them. */
+  | { type: 'showMemory' }
   // Sandbox tools (docs/SANDBOX.md): refused with a reason outside a sandbox game. Each replies with a snapshot.
   | { type: 'spawnKey'; template: string; scale?: number | undefined }
   | { type: 'clearQueue' }

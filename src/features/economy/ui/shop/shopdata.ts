@@ -241,9 +241,11 @@ function itemsOf(s: Snapshot, kind: ShopKind, side: picker.ShopSide): picker.Lad
   }
   const all = picker.ladderFor(s, kind, side);
   if (kind === 'room') {
-    // (what the room has stays to be seen beside what it can still take; the small switch comes only when it is of use)
-    const shown = all.filter((x) => x.specId !== SMALL_SWITCH_OFFER.id || sellsWhole(s, x.specId));
-    return shown.some((x) => sellsWhole(s, x.specId)) ? shown : [];
+    // (what the room has stays to be seen beside what it can still take)
+    const others = all.filter((x) => x.specId !== SMALL_SWITCH_OFFER.id),
+      small = all.filter((x) => !others.includes(x) && s.purchases.some((p) => p.id === x.specId));
+    // (the small switch comes only when it is of use, and then at any level: a PC waits for it)
+    return [...(others.some((x) => sellsWhole(s, x.specId)) ? others : []), ...small];
   }
   return kind === 'pc' || kind === 'rack' ? all.filter((x) => sellsWhole(s, x.specId)) : all;
 }

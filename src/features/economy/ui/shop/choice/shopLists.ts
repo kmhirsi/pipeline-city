@@ -2,6 +2,8 @@
 import { highlight } from '@/app/interaction';
 import type { Snapshot } from '@/worker/game/game';
 import { goalParts } from '../../progress/leveluiGoal';
+import { nextUpgrade } from '../pickerLadder';
+import type { LadderStep } from '../pickerTypes';
 import type { ShopSection } from '../shopdata';
 import { workOf } from './facts';
 import { listView } from './listView';
@@ -49,6 +51,16 @@ export function shownLists(ask: {
   }));
 }
 
+const tilesOf = (lists: readonly ShownList[]): LadderStep[] =>
+  lists.flatMap((x) => x.view.groups.flatMap((g) => g.tiles));
+
 /** The ids on the screen, in reading order: the arrow keys go through them. */
-export const idsOf = (lists: readonly ShownList[]): string[] =>
-  lists.flatMap((x) => x.view.groups.flatMap((g) => g.tiles.map((t) => t.specId)));
+export const idsOf = (lists: readonly ShownList[]): string[] => tilesOf(lists).map((t) => t.specId);
+
+/** The part that a category opens at: the next one up that the level sells, not the one that is fitted. With all categories open: the first. */
+export function firstOf(lists: readonly ShownList[]): string | null {
+  const tiles = tilesOf(lists),
+    open = tiles.filter((t) => t.state !== 'level' && t.state !== 'locked'),
+    next = lists.length === 1 ? nextUpgrade(open) : undefined;
+  return (next ?? tiles[0])?.specId ?? null;
+}

@@ -3,7 +3,7 @@
 import { useEffect } from 'preact/hooks';
 import { dragging } from '@/app/interaction';
 import { flyTo } from './anchor';
-import { flightTarget, isInView } from './guidanceTargets';
+import { flightOf } from './guidanceTargets';
 import { reducedMotion } from './motion';
 
 /** The page takes the new step first (ms). */
@@ -18,9 +18,9 @@ export const flyGently = (world: string): void => {
 export function useFlight(active: boolean, targets: string[]): void {
   const key = targets.join('|');
   useEffect(() => {
-    const world = active ? flightTarget(targets) : undefined;
+    const world = active ? flightOf(targets) : undefined;
     const t =
-      world === undefined || dragging.peek() || isInView(world)
+      world === undefined || dragging.peek()
         ? undefined
         : setTimeout(() => {
             flyGently(world);

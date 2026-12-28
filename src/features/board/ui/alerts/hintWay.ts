@@ -5,7 +5,8 @@ import { logOpen } from '@/core/ui/panels/logState';
 import { hintRoute } from '@/core/ui/state';
 import type { Snapshot } from '@/worker/game/game';
 import { machineAlerts } from '../../sim/alerts/alerts';
-import { pickAlert, shopFor } from './pickAlert';
+import { pickAlert } from './pickAlert';
+import { shopFor } from './shopWay';
 
 /** The alert that says the same as a hint (`logicHints.ts`). */
 const ALERTS: Record<string, readonly string[]> = {

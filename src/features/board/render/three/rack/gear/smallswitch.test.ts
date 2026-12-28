@@ -55,7 +55,7 @@ function draws(root: Object3D): number {
   });
   return n;
 }
-/** The lights that shine, by their number: each port has two, its link and its traffic, then comes the power. */
+/** The lights that shine, by their number: two rows in which each port has two, its link and its traffic, then comes the power. */
 function lit(root: Object3D): number[] {
   const lamps = root.getObjectByName('lamps'),
     at = lamps && isMesh(lamps) ? lamps.geometry.getAttribute('color') : null;
@@ -73,11 +73,11 @@ describe('the model of the small switch', () => {
     sw.dispose();
   });
 
-  it('lights the link of a port that is up, its traffic, and its own power', () => {
+  it('lights the link of a port that is up, its traffic, both over and under the jack, and its own power', () => {
     const sw = new SmallSwitch(ALL),
       ports = SMALL_PORTS.map((p) => ({ up: p < 2, busy: Number(p === 1) }));
     sw.run(0, { on: true, ports });
-    expect(lit(sw.root)).toStrictEqual([0, 2, 3, 16]);
+    expect(lit(sw.root)).toStrictEqual([0, 2, 3, 16, 18, 19, 32]);
     sw.run(0, { on: false, ports });
     expect(lit(sw.root)).toStrictEqual([]);
     sw.dispose();

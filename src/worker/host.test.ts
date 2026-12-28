@@ -1,5 +1,5 @@
 import { assert, describe, expect, it, vi } from 'vitest';
-import { advance, handleMessage, newHost } from './host';
+import { advance, handleMessage, newHost, viewMessage } from './host';
 import { Game } from './game/game';
 import type { FromSim, Snapshot } from './protocol';
 import { ECONOMY } from '../features/economy/sim/economy';
@@ -186,6 +186,29 @@ const untilPaid = (h: ReturnType<typeof newHost>): void => {
     advance(h, 1000);
   }
 };
+
+describe('the bytes of the memory', () => {
+  it('go to the page for a while after it asks, and not else', () => {
+    const h = newHost();
+    handleMessage(h, { type: 'init', seed: 1 });
+    for (const invId of ['inv1', 'inv5', 'inv2', 'inv3', 'inv4']) {
+      handleMessage(h, { type: 'install', invId });
+    }
+    for (const cable of ['atx', 'cpu', 'cpufan', 'video', 'pcmains'] as const) {
+      handleMessage(h, { type: 'connectCable', cable });
+    }
+    expect(snap(handleMessage(h, { type: 'powerButton' })).ram?.image).toHaveLength(0);
+    const { ram } = snap(handleMessage(h, { type: 'showMemory' }));
+    assert(ram, 'the memory of a machine that is on');
+    expect(ram.image).toHaveLength(ram.bytes);
+    expect(handleMessage(h, { type: 'showMemory' }), 'one more ask sends nothing by itself').toStrictEqual([]);
+    const { business } = h;
+    assert(business, 'a game runs');
+    const sizes = Array.from({ length: 40 }, () => snap([viewMessage(business)]).ram?.image.length);
+    expect(sizes.indexOf(0), 'then the bytes stop').toBeGreaterThan(10);
+    expect(sizes.at(-1)).toBe(0);
+  });
+});
 
 describe('host with two machines', () => {
   it('sends one full snapshot, of the machine in view, and a short account of each', () => {

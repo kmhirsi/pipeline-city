@@ -122,3 +122,23 @@ export const isInView = (world: string): boolean => {
   const a = anchorOf(world);
   return a?.visible === true && place.comfortablyVisible(a, freeRect());
 };
+
+/** A socket smaller than this on the screen (px) is a poor place to drop a part on. */
+const SOCKET_PX = 90;
+
+/** Where the camera goes for a new step; undefined: it stays. The first parts go into sockets that are specks from the room's view: the whole case comes near then. */
+export function flightOf(targets: string[]): string | undefined {
+  const world = flightTarget(targets),
+    a = world === undefined ? null : anchorOf(world);
+  if (world === undefined || !isInView(world)) {
+    return world;
+  }
+  const isSmall = a !== null && Math.max(a.w, a.h) < SOCKET_PX && targets.some((t) => t.startsWith('inv:'));
+  return isSmall && isInCase(a) ? 'case' : undefined;
+}
+
+/** Is it in the PC's case on the screen (not the router on its shelf, nor a server's bay)? */
+function isInCase(a: place.Rect): boolean {
+  const box = anchorOf('case');
+  return box !== null && a.x >= box.x && a.y >= box.y && a.x + a.w <= box.x + box.w && a.y + a.h <= box.y + box.h;
+}

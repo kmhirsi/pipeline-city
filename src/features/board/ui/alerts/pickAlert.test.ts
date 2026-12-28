@@ -4,6 +4,7 @@ import { snapshot } from '@/app/store';
 import { logOpen } from '@/core/ui/panels/logState';
 import { billOpen, closeShop, openMachine, osOpen, shopFocus, shopOpen } from '@/core/ui/state';
 import { snap } from '@/core/ui/testdata';
+import type { Snapshot } from '@/worker/game/game';
 import { alertOf } from '../../sim/alerts/words';
 import { hintWay } from './hintWay';
 import { alertWay, cardOf, pickAlert } from './pickAlert';
@@ -51,6 +52,14 @@ test('an alert about no thing of the world goes to the place that has the fix', 
   expect(shopOpen.value).toBe(true);
   expect(shopFocus.value).toMatch(/^(?:hdd|ssd)/u);
   expect(alertWay(alertOf({ ...words, id: 'nobody-knows' }))).toBeNull();
+});
+
+test('no room for jobs asks for an OS where the OS uses one drive only', () => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake stands in for the OS, with the members the shop reads
+  const os = { spec: 'os1', tier: 1, name: 'Resident OS 1.0' } as unknown as Snapshot['os'];
+  snapshot.value = snap({ os });
+  press('spool-full');
+  expect(shopFocus.value).toBe('os2');
 });
 
 test('the button of a hint goes where its alert goes, and a hint with no trouble left has none', () => {

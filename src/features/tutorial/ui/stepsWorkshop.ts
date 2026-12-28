@@ -93,7 +93,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     flag: null,
     done: (s, p) => CABLES.every((c) => cableDone(s, p, c)),
     text: "Two cables are yours to plug in. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures to the monitor on your desk, so you can see what the machine is up to.",
-    todo: 'Drag the lit cable plug to its lit socket.',
+    todo: 'Drag the lit plug to its socket. The socket lights up as you drag.',
     // One cable at a time, and only its two ends (plug and socket), not the whole device around it. The supply's cables
     // come first: they are loose only when the player pulled one out, or in an old save.
     targets: (s) => {
@@ -112,7 +112,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     // (a game that is past its first key is not sent back for a fan that is loose later: the alerts name it)
     done: (s, p) => p.firstKeyPlugged || looseCaseFans(s).length === 0,
     text: 'The case has fans of its own. They pull cool air in, so that all the parts stay cool. Each fan plugs into the fan hub, a small box that feeds them all, and the hub plugs into the board.',
-    todo: 'Drag each lit cable plug to its lit socket.',
+    todo: 'Drag each lit plug to its socket. The socket lights up as you drag.',
     // One cable at a time, as in the cables step.
     targets: (s) =>
       looseCaseFans(s)
@@ -125,7 +125,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Plug in a client key',
     flag: 'firstKeyPlugged',
     text: 'Your first client has arrived! Jobs come on USB keys, a bit like a letter in an envelope. Plugging one in wakes the machine up: it checks itself, then reads the job off the key.',
-    todo: 'Drag a key from the pile on the desk into the USB port.',
+    todo: 'Click a key on the desk, or drag it into the USB port.',
     targets: (s, drag) => plugTarget(s, drag),
   },
   {
@@ -171,7 +171,7 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Next job: plug the next key',
     flag: 'firstManualCycle',
     text: 'For now the machine only looks at the USB port when it wakes up, so every job needs a fresh start. A new key starts it by itself.',
-    todo: 'Drag the next key into the USB port.',
+    todo: 'Click the next key, or drag it into the USB port.',
     targets: (s, drag) => (!s.plugged && s.tray[0] ? plugTarget(s, drag) : []),
   },
   {

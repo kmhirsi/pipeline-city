@@ -384,6 +384,30 @@ Two things changed in the second run. The first run counted 0.48 MB of `blob:` r
 
 Doubts: the dev build adds Vite's module code to the heap, so the heap is high. The first reading of the menu heap was 141 MB; this run reads 283 MB and is not reconciled. Render targets that no scene holds (the post target) are not counted. Build my PC textures were 177 MB, above the 150 MB line in PHONE-05; see "Build my PC texture memory at Low" below for the cut to 94.8 MB. The 16 MB material texture budget in `docs/3D_STYLE.md` stays TBD; it is not set here.
 
+### Memory of a late save (2026-12-28)
+
+Optimized build, High, 1920x1080, Chrome on the RTX 5080, a save with eleven machines and a rack, in the game's first view, after a forced GC. "After" has the first four fixes below; the download has them all.
+
+| What                      | Before   | After    |
+| ------------------------- | -------- | -------- |
+| JS heap                   | 476 MB   | 185 MB   |
+| Array buffers of the page | 993 MB   | 502 MB   |
+| Textures                  | 1,132 MB | 944 MB   |
+| GL buffers                | 565 MB   | 394 MB   |
+| Renderer process          | 2,166 MB | 1,703 MB |
+| Download until the menu   | 27.8 MB  | 21.9 MB  |
+
+- **Shadow maps** keep a one-byte colour buffer (`shadowslim.ts`), and the city's picture has no spare depth buffer (`targetdepth.ts`).
+- **The art baker** (`bakespare.ts`) empties Pixi's triangles two seconds after the last bake, once the GPU has them.
+- **The light maps** leave the page's memory once on the GPU. A lost context reads the files again (`refillMaps`). At High they load as lossless WebP.
+- **The built game** drops the meshes a merge took in. The dev build keeps them for the bake's export.
+- **The servers of a rack** share one geometry for each merged part with the same bytes (`rack/sameshape.ts`): 590 MB of arrays before, 482 MB after (all servers built, with the night's other work in).
+- **The memory's bytes** (512 KB in that save) go to the page only while the sticks show them (`showMemory`).
+
+Nothing grows with play: eleven rounds of views, windows, overlays, buys, swaps and the menu at speed 64 left the heap at 248 to 255 MB, 1,192 textures and 536 MB of buffers. The last round held 1,060 more text textures (11 MB): probably a sheet of labels baked just before the count (not followed further).
+
+What is left, and what each gives: painted canvases that stay after their upload, 540 MB (a cut costs a hitch of up to 0.5 s a sheet when Build my PC opens), the city's picture with its samples and depth, about 260 MB, the shadow maps and their still copies, 300 MB, the city's geometry, 142 MB.
+
 ### Build my PC texture memory at Low (PHONE-05, 2026-11-16)
 
 `bench:modes --phone --presets default --modes build --views idle` (the estimate counts 4 bytes a texel and a third more for mips): 177.0 MB before, 119.9 MB with the first cut, 94.8 MB now. The 177 MB were not `ArtSurface` tiles: 18 painted canvases of over 1 Mpx held about 158 MB (the NIC top and back masks 3480x1377, 24 MB each; the NVMe masks and labels; the PSU cover; the RAM sticks' PCB face). They come from `maskTop`, `tex()` (`casekit3d.ts`) and `paint()` (`paint.ts`).

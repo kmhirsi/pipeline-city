@@ -23,5 +23,8 @@ export const boardOf = (s: Pick<Snapshot, 'boardTier' | 'caseTier' | 'devices' |
 export const cablesNow = (s: Pick<Snapshot, 'cables'>): Cables =>
   Object.fromEntries(s.cables.map((c) => [c.id, c.connected]));
 
+/** The tier of the OS that uses the drive it is on and no other: a second drive gives it no room. */
+export const ONE_DRIVE_OS = 1;
+
 /** Is this machine a server? */
 export const atServer = (s: Pick<Snapshot, 'boardTier'>): boolean => isServer({ tier: s.boardTier });

@@ -194,9 +194,9 @@ Each way has its own trouble. **Web** is the first at each step, and needs the m
 | `circuit20` | Wall circuit          | $20,000  | 16    |
 | `aircon1`   | Split air conditioner | $25,000  | 16    |
 | `aircon2`   | Inverter air unit     | $140,000 | 17    |
-| `switch8`   | Small switch          | $900     | any   |
+| `switch8`   | Small switch          | $6,000   | 13    |
 
-The small switch is there once for each shelf, and for sale only while it is of use: the router is full, a shelf has none and none waits (`economy/sim/roomOffers.ts`). It hangs itself on the shelf with the most PCs.
+Why $6,000 at level 13: [`PROGRESSION.md`](../economy/PROGRESSION.md) "The small switch". The small switch is there once for each shelf, and for sale only while it is of use: the router is full, a shelf has none and none waits (`economy/sim/roomOffers.ts`). It hangs itself on the shelf with the most PCs.
 
 Why $140,000: in a full room the inverter frees 200 to 300 W, which is one server. That is about $640 for each watt, between the better heat sinks (about $600) and the supplies and the board of level 17 (about $1,000).
 

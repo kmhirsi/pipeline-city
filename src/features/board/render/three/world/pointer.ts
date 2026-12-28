@@ -8,6 +8,7 @@ import { caseOf, pcOf } from '@/app/pcId';
 import { placeHand } from '@/app/placeHand';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
+import { heapId } from '@/features/jobs/ui/nextKey';
 import { besideHit } from './beside';
 import type * as besideTypes from './beside';
 import { TARGET_Z0 } from './consts';
@@ -99,16 +100,20 @@ function hitAt(
 
 const named = (id: string | null | undefined): id is string => id !== null && id !== undefined && id !== '';
 
+/**
+ * Does the view answer no pointer now? With a whole machine in the hand the room has places, and nothing else (`placehand.ts`). While the PC in view does not stand
+ * yet, what shows is not what a command goes to.
+ */
+const nothingNamed = (s: Scope, server: boolean): boolean =>
+  placeHand.peek() !== null || (!server && inView.peek() !== s.held.focus);
+
 /** The id under a client point; `raw`: the backdrops too (the board, the case), which hover nothing but take a dropped plug; `grab`: a plug near it wins. */
 export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {}): string | null => {
   const { raw = false, grab = false } = how,
     { nx, ny } = ndc(s, e);
-  if (placeHand.peek()) {
-    return null; // (with a whole machine in the hand the room has places, and nothing else: `placehand.ts`)
-  }
   const server = serverInView();
-  if (!server && inView.peek() !== s.held.focus) {
-    return null; // (the PC in view does not stand yet: what shows is not what a command goes to)
+  if (nothingNamed(s, server !== null)) {
+    return null;
   }
   const pcThere = overOther(s, { nx, ny });
   if (pcThere) {
@@ -118,7 +123,9 @@ export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {
   if (server && pc) {
     return raw ? null : caseOf(s.held.focus); // (its parts are not those of the server in view)
   }
-  const id = s.held.machine ? s.held.machine.pickId(hit) : hit;
+  const at = s.held.machine ? s.held.machine.pickId(hit) : hit,
+    // (the letter still brings the next key: the heap has no name but its own, and a press on it takes that key all the same)
+    id = at === 'tray' ? heapId(snapshot.peek()) : at;
   // (not for a drop's raw id)
   const cable = grab && !raw && !server ? cableAt(s, e, id ?? null) : null;
   if (cable !== null) {

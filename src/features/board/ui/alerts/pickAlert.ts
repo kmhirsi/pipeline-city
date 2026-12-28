@@ -3,13 +3,13 @@
 import { networkLens, selected } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import { openMachine, openShopAt, osOpen } from '@/core/ui/state';
-import type { PickerKind } from '@/features/economy/ui/shop/pickerTypes';
-import { ladderFor, nextUpgrade } from '@/features/economy/ui/shop/pickerLadder';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import type { Snapshot } from '@/worker/game/game';
-import { atServer } from '../../sim/alerts/facts';
+import { flyTo } from '../../render/board';
+import { atServer, ONE_DRIVE_OS } from '../../sim/alerts/facts';
 import type { Alert } from '../../sim/alerts/types';
+import { shopFor } from './shopWay';
 
 /** The id the card is about; null when the alert is about no thing of the world. */
 export function cardOf({ at, part, cable }: Alert): string | null {
@@ -18,18 +18,6 @@ export function cardOf({ at, part, cable }: Alert): string | null {
   }
   return at?.startsWith('seat.') === true ? at.replace(/^seat\./u, 'cable.') : (part ?? at);
 }
-
-/** The Shop at the next part of a kind; at the top tier there is nothing to buy, and the card of the part says so. */
-export const shopFor =
-  (kind: PickerKind, card: string): ((s: Snapshot) => void) =>
-  (s) => {
-    const next = nextUpgrade(ladderFor(s, kind));
-    if (next === undefined) {
-      selected.value = card;
-    } else {
-      openShopAt(next.specId);
-    }
-  };
 
 const restart = (): void => {
   selected.value = 'power';
@@ -40,7 +28,9 @@ const PLACES: Record<string, (s: Snapshot) => void> = {
   'key-ignored': restart,
   stopped: restart,
   'os-full': shopFor('os', 'bay'),
-  'spool-full': shopFor('storage', 'bay'),
+  'spool-full': (s) => {
+    shopFor(s.os?.tier === ONE_DRIVE_OS ? 'os' : 'storage', 'bay')(s);
+  },
   'memory-full': shopFor('ram', 'dimm0'),
   'link-down': () => {
     networkLens.value = true;
@@ -69,6 +59,10 @@ export function alertWay(a: Alert): ((s: Snapshot) => void) | null {
   if (id !== null) {
     return () => {
       selected.value = id;
+      // (its card alone does not show where the thing is; a plug that has no place of its own is at its socket)
+      if (!flyTo(id) && a.at !== null) {
+        flyTo(a.at);
+      }
     };
   }
   return PLACES[a.id] ?? (a.id.startsWith('health:') ? restart : null);
