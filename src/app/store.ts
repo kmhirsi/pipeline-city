@@ -47,6 +47,7 @@ export {
   disconnectCable,
   ejectKey,
   formatDrive,
+  fitParts,
   ignoreContract,
   install,
   plugKey,
