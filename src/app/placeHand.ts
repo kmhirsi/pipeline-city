@@ -30,10 +30,10 @@ export const placeChoices = computed<readonly choice.Choice[]>(() => {
   return hand ? choice.choicesFor(hand, roomNow()) : [];
 });
 
-/** The side with the first place that takes it: a rack's own wall, or the nearest place for a PC. */
+/** The side that the eye starts at: the desk while it has a place that takes it, else the wall that does. */
 function firstSide(hand: choice.InHand): choice.Side {
-  const [first] = choice.freeOf(choice.choicesFor(hand, roomNow()));
-  return first?.side ?? 'desk';
+  const sides = choice.freeOf(choice.choicesFor(hand, roomNow())).map((c) => c.side);
+  return sides.includes('desk') ? 'desk' : (sides[0] ?? 'desk');
 }
 
 /** Takes a PC or a rack in the hand. Gives why not: a machine of it runs, or there is no such thing. */

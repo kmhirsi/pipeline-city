@@ -63,6 +63,11 @@
   min-width: 6.6rem;
 }
 
+/* (a place with a name of its own, not of a board) */
+.spot-col:not(:has(.spot-bay)) {
+  flex-basis: 13rem;
+}
+
 .spot-bay {
   font: 500 0.8rem/1 var(--f-sans);
   color: var(--k-ink-3);

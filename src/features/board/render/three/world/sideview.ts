@@ -1,6 +1,7 @@
 // The eye before a wall of the room, while the player looks for a place there (docs/render/interact.md "In the hand"): all the bays of the wall in one picture.
 import { Box3, Vector3 } from 'three';
 import type * as choices from '@/app/placeChoices';
+import { eyeOf } from '@/core/render/three/camera';
 import { outOf } from '@/core/render/three/stand';
 import { BAYS, SHELF } from '@/features/room/render/three/spots';
 import type * as spots from '@/features/room/render/three/spots';
@@ -10,10 +11,10 @@ import type { OrbitView, Scope } from './types';
 type Wall = Exclude<choices.Side, 'desk'>;
 
 const WALLS: Readonly<Record<Wall, readonly spots.BayId[]>> = { back: ['a', 'b', 'c', 'd', 'e'], west: ['w'] };
-/** How each wall is seen: the back wall from before the desk (`from`), over the bed and the cabinet; the west wall from a little to its side, past the picture's edge of the desk. */
+/** How each wall is seen: the back wall from before the desk (`from`), over the bed and the cabinet; the west wall from the middle of the room, a little from the door's side, with the desk out of the way. */
 const LOOKS = {
   back: { yaw: Math.PI, pitch: 0.26, fov: 36, margin: 0.96, from: 20_000 },
-  west: { yaw: Math.PI / 2 + 0.12, pitch: 0.1, fov: 34, margin: 0.8, from: 7000 },
+  west: { yaw: Math.PI / 2 - 0.12, pitch: 0.12, fov: 54, margin: 0.86, from: 7000 },
 } as const satisfies Record<Wall, unknown>;
 
 /** The room that the shelves of these bays take (world). */
@@ -29,9 +30,13 @@ function boxOf(bays: readonly spots.BayId[]): Box3 {
   return box;
 }
 
-/** The view that holds a whole wall in the part of the screen the HUD leaves free. */
-export const sideView = (s: Scope, side: Wall): OrbitView =>
-  fitted(s, boxOf(WALLS[side]), { look: LOOKS[side], open: false });
+/** The view that holds a whole wall in the part of the screen the HUD leaves free. On a narrow screen the eye stops before the desk, and the ends of the wall are out of the picture. */
+export function sideView(s: Scope, side: Wall): OrbitView {
+  const { from } = LOOKS[side],
+    v = fitted(s, boxOf(WALLS[side]), { look: LOOKS[side], open: false }),
+    { z } = eyeOf(v);
+  return z < from ? { ...v, height: (v.height * (v.z - from)) / (v.z - z) } : v;
+}
 
 /** The walls round the room as the eye turns to its left. */
 const ROUND: readonly choices.Side[] = ['desk', 'west', 'back'];

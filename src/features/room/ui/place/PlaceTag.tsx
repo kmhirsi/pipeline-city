@@ -26,7 +26,10 @@ export function PlaceTag(): JSX.Element | null {
       <div
         class={`spot-tag k-plate ${at && at.why !== null ? 'bad' : ''}`}
         aria-hidden="true"
-        style={{ transform: `translate(${point.x}px, ${point.y}px) translate(-50%, calc(-100% - 1rem))` }}
+        // (it stays in the picture: under the top bar, and off the sides)
+        style={{
+          transform: `translate(clamp(8rem, ${point.x}px, 100vw - 8rem), max(9.6rem, ${point.y}px)) translate(-50%, calc(-100% - 1rem))`,
+        }}
       >
         <What of={of} at={at} />
       </div>

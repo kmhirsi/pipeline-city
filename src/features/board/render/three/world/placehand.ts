@@ -45,6 +45,8 @@ export class PlaceHand {
   pointer: At | null = null;
   private onRoom = false;
   private stale = false;
+  /** The place that the pointer named last. */
+  private last: Choice['id'] | null = null;
   /** The eye goes to what was put down, once it stands there. */
   after: { thing: choices.Thing; place: Choice['id']; until: number } | null = null;
 
@@ -59,16 +61,18 @@ export class PlaceHand {
     this.stale = true;
   }
 
-  /** The places changed under the pointer. */
-  reread(): void {
-    this.stale = true;
+  /** The point of the room whose place is to be read now; null: nothing moved, or the pointer is not over the room. While the eye moves, the places go by under a pointer
+   * that rests, until the keyboard or the bar has named another place (`over`). */
+  toRead(moving: boolean, over: Choice['id'] | null): At | null {
+    const follows = this.stale || (moving && over === this.last);
+    this.stale = false;
+    return this.onRoom && follows ? this.pointer : null;
   }
 
-  /** The point of the room whose place is to be read now; null: nothing moved, or the pointer is not over the room. (While the eye moves, the places go by under it.) */
-  toRead(moving: boolean): At | null {
-    const at = this.onRoom && (this.stale || moving) ? this.pointer : null;
-    this.stale = false;
-    return at;
+  /** The place that the pointer names now. */
+  names(id: Choice['id'] | null): void {
+    this.last = id;
+    hand.placeOver.value = id;
   }
 }
 
@@ -173,7 +177,6 @@ function measure({ held }: Scope, p: PlaceHand, h: Held): void {
   const { desk: geo } = room.geo,
     key = `${geo.x1}|${tiers?.tier}|${tiers?.caseTier}`;
   h.told = told;
-  p.reread();
   if (key !== h.desk) {
     h.desk = key;
     h.boxes = told.flatMap((c) => boxFor(h.what.what, c, { geo, tiers }) ?? []);
@@ -234,9 +237,9 @@ export function placesStep(s: Scope, p: PlaceHand, dt: number): void {
   const h = p.held;
   measure(s, p, h);
   face(s, h);
-  const at = p.toRead(s.cam.flying);
+  const at = p.toRead(s.cam.flying, hand.placeOver.peek());
   if (at) {
-    hand.placeOver.value = placeAt(s, h, at);
+    p.names(placeAt(s, h, at));
   }
   lit(s, p, h);
   label(s, p, h);
