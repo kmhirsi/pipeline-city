@@ -28,6 +28,7 @@ describe('the processors that run together', () => {
       threads: 2,
       cores: 16,
       logical: 32,
+      good: 16,
       server: true,
     });
     expect(cpuShape(server('cpus1'))).toMatchObject({ sockets: 1, cores: 4, logical: 8, server: true });
