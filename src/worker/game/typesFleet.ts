@@ -73,6 +73,8 @@ export interface SnapWorth {
 export interface MachineSummary extends MachineInfo {
   worth?: SnapWorth;
   powered: boolean;
+  /** Off for a change of parts: it starts by itself. */
+  starts?: true;
   phase: Phase;
   /** Programs delivered in the last 60 ticks (a minute of game time), and the dollars it earned in them. */
   programsPerMinute: number;

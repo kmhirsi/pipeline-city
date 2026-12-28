@@ -85,6 +85,7 @@ export function machineSummary(this: Game): MachineSummary {
     kind: this.kind,
     name: this.name,
     powered: this.powered,
+    ...(this.startsIn > 0 ? { starts: true as const } : {}),
     phase: this.currentPhase(),
     programsPerMinute: recent.reduce((n, p) => n + p.programs, 0),
     incomePerMinute: recent.reduce((n, p) => n + p.pay, 0),

@@ -109,11 +109,9 @@ export class Player {
     if (this.pending && seg.end === this.pending.end) {
       return;
     }
-    if (this.cur && seg.end < this.cur.end - 1000) {
-      this.cur = null;
-      this.pending = null;
-      this.history = [];
-    } // a new attempt: the cycles started over
+    if (this.cur && seg.end < this.cur.end) {
+      this.reset(); // a new start or another CPU: the cycles started over, and nothing of the old ones plays on
+    }
     this.history.push({ seg, stored });
     if (this.history.length > HISTORY) {
       this.history.shift();

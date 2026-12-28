@@ -383,6 +383,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'fault_soft',
   ],
   ['board/sim/game/partsSwap.ts', 'fault', 'r.reason', 'no room for that part', 'fault_soft'],
+  [
+    'board/sim/game/partsSwap.ts',
+    'fault',
+    'the new part is in, but {} cannot start: {}',
+    'the new part is in, but PC 1 cannot start: no processor',
+    'fault_soft',
+  ],
   // board/game/partsPlace.ts (split from parts.ts)
   [
     'board/sim/game/partsPlace.ts',

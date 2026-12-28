@@ -156,11 +156,19 @@ interface DealSnap {
 }
 
 /** What just happened to the player's parts; nothing when it is no news any more. */
-export interface NewsSnap {
+export interface NewsSnap extends SwapSnap {
   /** The last purchase or sale, for as long as it can be taken back. */
   deal?: DealSnap;
   /** Parts (inventory ids) that came out a moment ago, as others took their place. */
   cameOut?: string[];
+}
+
+/** A change of parts under way. */
+interface SwapSnap {
+  /** While a part waits: the labels of the jobs that would start over if the machine went off now, and whether a drive is in the middle of a write. */
+  swapWait?: { jobs: string[]; writes: boolean };
+  /** The machine is off for a moment because its parts changed: base ticks until it starts by itself. Absent: nothing starts it. */
+  startsIn?: number;
 }
 
 export interface SlotSnap {

@@ -33,6 +33,8 @@ export const sellWhole = command((thing: { machine: number } | { rack: RackId },
 export const undoDeal = command(() => ({ type: 'undoDeal' }));
 /** Drop a part from the queue of installs waiting for the running job (all of them without an id). */
 export const cancelSwap = command((invId?: string) => ({ type: 'cancelSwap', invId }));
+/** Fit the parts that wait now: the jobs at work start over. */
+export const hurrySwap = command(() => ({ type: 'hurrySwap' }));
 export const setCpuClock = command((clock: number) => ({ type: 'setCpuClock', clock }));
 export const setRamClock = command((deviceId: string, clock: number) => ({ type: 'setRamClock', deviceId, clock }));
 export const powerCycle = command(() => ({ type: 'powerCycle' }));
@@ -40,7 +42,7 @@ export const powerCycle = command(() => ({ type: 'powerCycle' }));
 export const install = command((invId: string, slotId?: string) => ({ type: 'install', invId, slotId }));
 /** Fit several parts in one go. */
 export const fitParts = command((parts: FitPart[]) => ({ type: 'fitParts', parts }));
-/** `confirm` accepts losing the datasets on a drive of a server. */
+/** `confirm` accepts losing the datasets on a drive. */
 export const uninstall = command((deviceId: string, confirm?: boolean) => ({ type: 'uninstall', deviceId, confirm }));
 /** The storage controller of a server: its drive sets and hot spares (features/storage/STORAGE.md). */
 export const makeDriveSet = command((order: SetOrder) => ({ type: 'makeDriveSet', ...order }));
@@ -59,7 +61,7 @@ export const ejectKey = command(() => ({ type: 'ejectKey' }));
 export const declineKey = command((keyId: number) => ({ type: 'declineKey', keyId }));
 export const declineJob = command((id: number) => ({ type: 'declineJob', id }));
 /** Take the OS off its drive (back to the inventory). Only while the machine is off. */
-export const uninstallOs = command(() => ({ type: 'uninstallOs' }));
+export const uninstallOs = command((confirm?: boolean) => ({ type: 'uninstallOs', confirm }));
 /** Format a data drive (off only, OS tier 2+); `confirm` accepts losing its datasets. */
 export const formatDrive = command((deviceId: string, confirm?: boolean) => ({
   type: 'formatDrive',

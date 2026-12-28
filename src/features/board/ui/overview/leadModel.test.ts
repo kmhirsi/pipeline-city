@@ -9,6 +9,7 @@ const { leadOf } = lead;
 const calm: lead.LeadIn = {
   name: 'PC 1',
   powered: true,
+  starts: false,
   idle: false,
   alerts: [],
   heat: null,
@@ -32,6 +33,10 @@ describe('the first line of the Machine window', () => {
   it('a machine that works says so, with nothing to press', () => {
     expect(leadOf(calm)).toMatchObject({ tone: 'ok', head: 'It runs well.', act: null });
     expect(leadOf({ ...calm, idle: true }).head).toBe('It waits for a job.');
+  });
+
+  it('a machine that is off for a change of parts asks for nothing', () => {
+    expect(leadOf({ ...calm, powered: false, starts: true }).act).toBeNull();
   });
 
   it('a machine that is off starts from here', () => {

@@ -862,6 +862,16 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   color: var(--c-warn);
 }
 
+/* A part that waits for a job, and the machine off for the change. */
+.swap-note {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.swap-note > .ico {
+  color: var(--k-cyan);
+}
+
 /* A refused action and a hint decide what the player does next: 1 rem text on the solid plate. */
 .notice,
 .toast {
@@ -1840,7 +1850,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   line-height: 1.15;
 }
 
-#hud:has(.k-win-back) .hud-lane > :is(.pause-note, .slow-note),
+#hud:has(.k-win-back) .hud-lane > :is(.pause-note, .slow-note, .swap-note),
 #hud:has(.k-win-back) .hud-lane > .notice ~ .toasts {
   display: none;
 }
@@ -3658,7 +3668,7 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
 #hud.staged .hud-center,
 #hud.staged .hud-view,
 #hud.staged .hud-lens,
-#hud.staged .slow-note {
+#hud.staged :is(.slow-note, .swap-note) {
   visibility: hidden;
 }
 

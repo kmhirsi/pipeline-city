@@ -48,8 +48,11 @@ export class ViewStage {
     this.wires.clear();
   }
 
-  /** The machine stopped: the chips go. */
+  /** The machine stopped: the chips go, with the packets on their way and the light in the blocks. */
   halt(): void {
+    this.wires.clear();
+    this.lights.clear();
+    this.marks.reset();
     this.near.layers.pulses.clear();
     this.near.layers.invalidate();
   }

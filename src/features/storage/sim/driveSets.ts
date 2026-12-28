@@ -226,21 +226,28 @@ function pullMember(g: Game, set: driveSetTypes.DriveSet, disk: setDiskTypes.Mem
   return n === 0 ? FREE : { why: null, loses: `${name} cannot lose one more drive: ${datasets(n)} would be lost` };
 }
 
-/** What happens to the data when the player takes this drive out of a server (a PC says nothing: it is off then, as before). */
+/** What is lost when this drive (or set) is wiped or leaves, in words, or null: the files that clients keep on it. */
+export function lossOn(this: Game, id: string): string | null {
+  const n = heldOn(this, id);
+  return n === 0 ? null : `${datasets(n)} on this drive would be lost`;
+}
+
+/** What happens to the data when the player takes this drive out of a machine. */
 export function pullOf(this: Game, dev: Dev): Pull {
-  if (!isServer(this.board) || deviceSpec(dev).kind !== 'storage' || dev.burnt === true) {
+  if (deviceSpec(dev).kind !== 'storage' || dev.burnt === true) {
     return FREE;
   }
   const set = this.setOfBay(dev.slot);
   if (set) {
     return pullMember(this, set, this.disks.get(dev.id) ?? null);
   }
-  const n = heldOn(this, dev.id);
-  return n === 0 ? FREE : { why: null, loses: `${datasets(n)} on this drive would be lost` };
+  return { why: null, loses: this.lossOn(dev.id) };
 }
 
 /** Why this drive does not come out now, or null. `confirm`: the player accepts the loss. */
 export function pullBlock(this: Game, dev: Dev, confirm: boolean): string | null {
   const { why, loses } = this.pullOf(dev);
-  return why ?? (loses === null || confirm ? null : `${loses}. To take it out all the same, press Remove on its card`);
+  return (
+    why ?? (loses === null || confirm ? null : `${loses}. To take it out all the same, press Take out on its card`)
+  );
 }

@@ -7,6 +7,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import type { Snapshot } from '@/worker/game/game';
 
 const SWAP_WAIT = 'Waiting for the running job to finish: your part swaps in by itself.';
+const SWAP_START = 'The part goes in. The machine starts again by itself.';
 const SWITCH_OFF = 'The machine is on. Press the power button to switch it off, then install parts.';
 const NO_KEY = 'No key yet. A client key will arrive by letter soon.';
 
@@ -214,4 +215,5 @@ const PROBLEMS: Partial<Record<CardStep['id'], Problem>> = {
 };
 
 /** The line for the current step, or null when nothing is wrong. */
-export const stepProblem = (s: Snapshot, step: CardStep): string | null => PROBLEMS[step.id]?.(s) ?? null;
+export const stepProblem = (s: Snapshot, step: CardStep): string | null =>
+  s.startsIn === undefined ? (PROBLEMS[step.id]?.(s) ?? null) : SWAP_START;

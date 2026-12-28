@@ -8,6 +8,7 @@ import { arriving, leaving, played } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
 import { StatusHud } from '../../features/board/ui/status/StatusHud';
+import { SwapNote } from '../../features/board/ui/status/SwapNote';
 import { ViewLadder } from '../../features/board/ui/ViewLadder';
 import { PcWindows } from '../../features/board/ui/PcWindows';
 import { InventoryBar, InventoryPanel } from '../../features/economy/ui/shop/Inventory';
@@ -172,12 +173,13 @@ function topBar(s: Snap) {
   );
 }
 
-/** The lane under the top centre tab: the next step, then what the game tells the player (a pause, slow motion, a refused action, a hint), one under the other. */
+/** The lane under the top centre tab: the next step, then what the game tells the player (a pause, a part that waits, slow motion, a refused action, a hint), one under the other. */
 function topLane() {
   return (
     <div class="hud-lane">
       <NextLine />
       <PausedNote />
+      <SwapNote />
       <SlowNote />
       <Notice />
       <Toasts />

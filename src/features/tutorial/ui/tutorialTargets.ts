@@ -11,11 +11,11 @@ export const INVENTORY_ID = 'inventory';
 
 type Targets = (s: Snapshot) => string[];
 
-/** A part swap is queued behind a running job: the player has done their bit, so point at the work instead of the shelf. */
+/** A part swap is queued behind a running job, or the machine is off for it: the player has done their bit, so point at the work instead of the shelf. */
 export const whileSwapQueued =
   (targets: Targets): Targets =>
   (s) =>
-    s.pendingSwaps.length > 0 ? ['monitor'] : targets(s);
+    s.pendingSwaps.length > 0 || s.startsIn !== undefined ? ['monitor'] : targets(s);
 
 /** Nothing is lit while the player cannot pay for the thing the step asks them to buy: the grey line (`stepProblem.ts`) says how much is missing. */
 export const whenAffordable =

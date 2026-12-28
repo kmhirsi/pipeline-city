@@ -53,6 +53,8 @@ export interface StorageSnap {
   members?: string[];
   /** Server only: what this drive is in its bay. */
   bay?: BaySnap;
+  /** PC only, and only for a drive with files of clients on it: what pulling it out would lose. */
+  pull?: BaySnap['pull'];
 }
 
 /** A drive in a bay of a server. */

@@ -34,6 +34,8 @@ export class GameState {
   eccCorrected = 0;
   bitFlips = 0;
   powered = false;
+  /** Base ticks until a machine that is off for a change of parts starts by itself (`partsSwap.ts`); 0: nothing starts it. Not saved: a game loads with its machines off. */
+  startsIn = 0;
 
   /** The pages the running program has written to outside the OS and its own image, and the key it belongs to (memory.ts). */
   claimed = new Set<number>();

@@ -28,12 +28,14 @@ export function staysWhy(g: Game): string | null {
 
 /** Off, and its jobs go back to the clients: they send them again to the machines that stay. */
 function empty(g: Game): Back {
-  const wasOn = g.powered;
+  const runs = g.powered,
+    wasOn = runs || g.startsIn > 0;
+  g.startsIn = 0;
   if (g.plugged?.done === true) {
     g.ejectKey();
   }
   g.cancelSwap();
-  if (wasOn) {
+  if (runs) {
     g.powerButton();
   }
   for (const k of g.spool) {

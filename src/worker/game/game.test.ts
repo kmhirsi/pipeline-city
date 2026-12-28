@@ -392,6 +392,8 @@ describe('purchases go to the inventory', () => {
     expect(g.powered).toBe(true);
     expect(g.swapInstall(id)).toMatchObject({ ok: true, pending: false });
     expect(cpuOf(g).spec).toBe('cpu1');
+    expect(g.powered).toBe(false);
+    advanceWhile(g, 4, () => !g.powered); // (off for a moment, then on by itself)
     expect(g.powered).toBe(true);
     expect(g.snapshot().pendingSwaps).toStrictEqual([]);
   });
@@ -410,6 +412,8 @@ describe('purchases go to the inventory', () => {
     advanceWhile(g, 4000, () => cpuOf(g).spec === 'cpu0');
     expect(g.completed).toBe(1); // the job finished and paid first
     expect(cpuOf(g).spec).toBe('cpu1');
+    expect(g.powered).toBe(false);
+    advanceWhile(g, 4, () => !g.powered); // (off for a moment, then on by itself)
     expect(g.powered).toBe(true);
     expect(g.snapshot().pendingSwaps).toStrictEqual([]);
   });
@@ -433,6 +437,7 @@ describe('purchases go to the inventory', () => {
     expect(cpuOf(g).spec).toBe('cpu1');
     expect(g.snapshot().devices.some((d) => d.spec === 'ram1')).toBe(true);
     expect(g.snapshot().pendingSwaps).toStrictEqual([]);
+    advanceWhile(g, 4, () => !g.powered); // (off for a moment, then on by itself)
     expect(g.powered).toBe(true);
   });
 

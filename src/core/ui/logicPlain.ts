@@ -50,9 +50,13 @@ export function haltedPlain(s: Snapshot): Plain {
   return plain(s.autoEject ? 'Job done' : 'Remove the key', 'warn');
 }
 
-/** Off: a press of the button starts it, or there is no power to start it with. */
-export const offPlain = (s: Snapshot): Plain =>
-  s.noPowerReason === null || s.noPowerReason === '' ? plain('Off', 'idle', 0) : plain('No power', 'bad', 0);
+/** Off: for a change of parts it starts by itself, else a press of the button starts it, or there is no power to start it with. */
+export function offPlain(s: Snapshot): Plain {
+  if (s.startsIn !== undefined) {
+    return plain('Changing parts', 'busy', null);
+  }
+  return s.noPowerReason === null || s.noPowerReason === '' ? plain('Off', 'idle', 0) : plain('No power', 'bad', 0);
+}
 
 /** The job that comes in over the line and is here first; undefined: none does. */
 export const comesIn = ({ net }: Snapshot): Snapshot['net']['transfers'][number] | undefined =>

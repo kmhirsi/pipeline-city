@@ -1,4 +1,4 @@
-// Game feature: what the main thread sees of a server's bays and drive sets (../STORAGE.md "The snapshot"). A PC adds nothing. Every export is a `Game` method
+// Game feature: what the main thread sees of a server's bays and drive sets (../STORAGE.md "The snapshot"). A PC adds only what a drive with files of clients would lose. Every export is a `Game` method
 // (see game.ts).
 
 import { deviceSpec, isServer } from '@/features/board/sim';
@@ -35,9 +35,13 @@ function memberSnap(g: Game, set: driveSetTypes.DriveSet, d: Dev): BaySnap {
 export function baySnap(
   this: Game,
   d: Dev,
-): Pick<StorageSnap, 'bay'> & Partial<Pick<StorageSnap, 'busy' | 'bytesRead'>> {
-  if (!isServer(this.board) || deviceSpec(d).kind !== 'storage') {
+): Pick<StorageSnap, 'bay' | 'pull'> & Partial<Pick<StorageSnap, 'busy' | 'bytesRead'>> {
+  if (deviceSpec(d).kind !== 'storage') {
     return {};
+  }
+  if (!isServer(this.board)) {
+    const pull = this.pullOf(d);
+    return pull.loses === null ? {} : { pull };
   }
   const set = this.setOfBay(d.slot);
   if (set?.id === d.id) {

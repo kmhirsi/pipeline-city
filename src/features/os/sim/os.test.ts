@@ -696,21 +696,15 @@ describe('the boot scan and mount states', () => {
   });
 
   describe('formatting a data drive', () => {
-    it('a blank second drive is unformatted and stays unmounted; formatting makes it clean and mounted at the next boot', () => {
+    it('a blank second drive is formatted by the start, clean and mounted at once', () => {
       const g = withSecond(2);
       const id = second(g);
+      const offs = g.log.filter((l) => l.text === 'powered off').length;
       const foundStorage2 = g.snapshot().storage.find((s) => s.deviceId === id);
       assert.exists(foundStorage2);
       expect(foundStorage2.mount.state).toBe('unformatted');
       g.powerButton();
-      runUntil(g, 'idle-os');
-      const foundStorage3 = g.snapshot().storage.find((s) => s.deviceId === id);
-      assert.exists(foundStorage3);
-      expect(foundStorage3.mount.phase).toBe('unmounted');
       expect(g.formatDrive(id)).toMatchObject({ ok: false, reason: 'power the machine off first' });
-      g.powerButton();
-      expect(g.formatDrive(id)).toMatchObject({ ok: true, wiped: 0 });
-      g.powerButton();
       runUntil(g, 'idle-os');
       const foundStorage4 = g.snapshot().storage.find((s) => s.deviceId === id);
       assert.exists(foundStorage4);
@@ -719,6 +713,21 @@ describe('the boot scan and mount states', () => {
         phase: 'mounted',
       });
       expect(g.driveCanHold(id, 'dataset')).toBe(true);
+      expect(g.log.filter((l) => l.text === 'powered off')).toHaveLength(offs);
+    });
+
+    it('the start leaves a drive that holds anything as it is', () => {
+      const g = withSecond(2),
+        disk = g.disks.get(second(g));
+      assert.exists(disk);
+      disk.poke(0, new Uint8Array([7]));
+      g.powerButton();
+      expect(disk.mount).toBe('unformatted');
+      g.powerButton();
+      disk.format();
+      disk.mount = 'damaged';
+      g.powerButton();
+      expect(disk.mount).toBe('damaged');
     });
 
     it('needs an OS with filesystem tier 2, and never formats the OS drive', () => {

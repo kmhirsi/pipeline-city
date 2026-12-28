@@ -99,7 +99,11 @@ describe('fitting several', () => {
     g.purchase('ram2', 2);
     const wasOn = g.powered;
     g.fitParts(intoSlots(g));
+    const between = g.powered;
+    for (let t = 0; t < 3; t++) {
+      g.advanceBaseTick();
+    }
     const offs = g.log.filter((l) => l.text === 'powered off');
-    expect([wasOn, g.powered, offs.length]).toStrictEqual([true, true, 1]);
+    expect([wasOn, between, g.powered, offs.length]).toStrictEqual([true, false, true, 1]);
   });
 });

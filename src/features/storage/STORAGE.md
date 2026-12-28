@@ -4,8 +4,8 @@ What a server does with its drives, and how its parts wear out. The drives thems
 
 ## Hot swap
 
-- A drive goes into a `drive-bay`, or comes out, while the server runs (`hotSwap` in `boardPower.ts`; the fans and the supplies too). The bus and the OS follow in the same tick (`drivesChanged`). A new drive is unformatted. A press that fits it into a machine that runs formats it too (`formatNew` in `partsSwap.ts`); one that goes in while the machine is off, or by hand into a server, waits for the player.
-- `pullOf(device)` says what a pull does: `why` it must stay, or what it `loses`. A pull that loses datasets is refused until the message has `confirm`. The card of the part asks with a second press. The OS drive stays, and so does the last good drive of the set that the OS is on.
+- A drive goes into a `drive-bay`, or comes out, while the server runs (`hotSwap` in `boardPower.ts`; the fans and the supplies too). The bus and the OS follow in the same tick (`drivesChanged`). A new drive is unformatted. Each start formats the drives that hold nothing and were never formatted (`formatBlank` in `os.ts`), and so does a press that fits one into a server that runs; one that goes in by hand into a running server waits for the player. A drive with anything on it is never touched.
+- `pullOf(device)` says what a pull does: `why` it must stay, or what it `loses`. A pull that loses datasets is refused until the message has `confirm`. The card of the part asks with a second press. A drive of a PC with files of clients asks in the same way (`StorageSnap.pull`), also when its OS is taken off, and no swap takes its place. The OS drive stays, and so does the last good drive of the set that the OS is on.
 - A dead part, or one that wears out, does not go back on the shelf: it is scrapped (`shelve`).
 
 ## Drive sets

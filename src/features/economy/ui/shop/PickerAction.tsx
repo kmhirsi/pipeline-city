@@ -44,7 +44,7 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
     }
   },
   uninstallOs: () => {
-    uninstallOs();
+    uninstallOs(true); // (the button has asked)
   },
   formatDrive: ({ deviceId }) => {
     if (deviceId !== undefined && deviceId !== '') {
