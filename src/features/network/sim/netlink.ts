@@ -7,7 +7,7 @@ import { readRateOf } from '../../storage/sim/driveSet';
 import { bandwidth, DISK_NET_MBPS, ispByTier, NET, routerByTier } from '.';
 import { cablesNow, jackFault, uplinkOf } from './cabling';
 import type * as cablingTypes from './cabling';
-import { lineShare, lineTransfers } from './line';
+import { lineShare, lineTransfers, SLOTS_BUSY } from './line';
 import { cableHop } from './traffic';
 import type { Game } from '@/worker/game/game';
 import type { Key, Link } from '@/worker/game/internal';
@@ -172,7 +172,7 @@ function linkSaturated(g: Game, up: Link): Link | null {
   const waits = (): boolean =>
     g.offersQ.waiting().some((k) => g.biz.serversFor(k.cls).includes(g) && g.runnable(k, g.capsWith(true)));
   if (slotsFull || (spoolFull && waits())) {
-    return { ...up, state: 'saturated', reason: slotsFull ? 'every client slot is busy' : 'the spool is full' };
+    return { ...up, state: 'saturated', reason: slotsFull ? SLOTS_BUSY : 'the spool is full' };
   }
   return null;
 }

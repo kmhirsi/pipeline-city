@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { key, snap } from '@/core/ui/testdata';
 import { machineAccount } from '@/core/ui/testdata.fleet';
 import { job } from '@/features/economy/ui/progress/deals.testdata';
+import { SLOTS_BUSY } from '@/features/network/sim/line';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { causeOf } from './cause';
 import type * as causes from './cause';
@@ -59,6 +60,18 @@ describe('what holds the jobs up', () => {
       full = machineAccount({ id: 2, atOnce: 8 });
     expect(cause(s, [free, full])?.text).toBe('A faster CPU makes each job shorter.');
     expect(cause(s, [{ ...free, freePlaces: 0 }, full])?.text).toBe('16 jobs at once are not enough.');
+  });
+
+  it('several machines with room, and a line that lets in no more clients: a faster plan, and no CPU', () => {
+    const s = online({ jobLog: [job({ start: 100, ran: 101 })] }),
+      isp = { id: 'isp1', name: 'Plan', downMbps: 50, upMbps: 10, clients: 4 },
+      net = { ...s.net, state: 'saturated', reason: SLOTS_BUSY, isp, router: null } as const,
+      free = machineAccount({ atOnce: 8, freePlaces: 4 }),
+      other = machineAccount({ id: 2 });
+    const busyLine = { ...s, net: { ...net, router: { id: 'r', name: 'R', mbps: 1000, clients: 9, visual: '' } } };
+    expect(cause(busyLine, [free, other])?.goal).toStrictEqual({ to: 'shop', kind: 'isp' });
+    expect(cause({ ...s, net }, [free, other])?.goal).toStrictEqual({ to: 'shop', kind: 'router' });
+    expect(cause(busyLine, [{ ...free, freePlaces: 0 }, other])?.goal).toStrictEqual({ to: 'shop', kind: 'cpu' });
   });
 
   it('keys on the desk and an empty port: the player puts one in', () => {

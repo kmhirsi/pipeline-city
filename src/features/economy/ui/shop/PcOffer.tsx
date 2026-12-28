@@ -5,6 +5,7 @@ import { Icon } from '@/core/ui/kit/Icons';
 import { asWord } from '@/core/ui/logicPlain';
 import { BOARD_TIERS, CASE_TIERS, caseFor, getSpec } from '@/features/board/sim/specs';
 import { SECOND_PC } from '../../sim/machineOffers';
+import { PowerShort } from '../copy/PowerShort';
 import { PartArt } from './PartArt';
 
 const KIT = SECOND_PC.kit.map((id) => getSpec(id)?.name.split(' (')[0] ?? id).join(', ');
@@ -47,6 +48,7 @@ export function OfferCard({ id, name, sub, lines }: OfferCardProps): JSX.Element
         </div>
       </header>
       <OfferBlocked id={id} />
+      <PowerShort id={id} />
       <ul class="sc-lines">
         {lines.map((text) => (
           <li key={text}>

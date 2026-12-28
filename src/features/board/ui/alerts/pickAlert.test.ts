@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import { networkLens, selected } from '@/app/hover';
 import { snapshot } from '@/app/store';
 import { logOpen } from '@/core/ui/panels/logState';
-import { billOpen, closeShop, openMachine, osOpen, shopFocus, shopOpen } from '@/core/ui/state';
+import { billOpen, closeShop, openMachine, osOpen, roomPowerOpen, shopFocus, shopOpen } from '@/core/ui/state';
 import { snap } from '@/core/ui/testdata';
 import type { Snapshot } from '@/worker/game/game';
 import { alertOf } from '../../sim/alerts/words';
@@ -17,6 +17,7 @@ afterEach(() => {
   selected.value = null;
   networkLens.value = false;
   osOpen.value = false;
+  roomPowerOpen.value = false;
   logOpen.value = false;
   closeShop();
   openMachine(null);
@@ -46,6 +47,8 @@ test('an alert about no thing of the world goes to the place that has the fix', 
   expect(shopFocus.value).toBe('switch8');
   press('power-cut');
   expect(billOpen.value).toBe(true);
+  press('breaker');
+  expect(roomPowerOpen.value).toBe(true);
   press('set-failed');
   expect(osOpen.value).toBe(true);
   expect(alertWay(alertOf({ ...words, id: 'nobody-knows' }))).toBeNull();

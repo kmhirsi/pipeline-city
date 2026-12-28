@@ -3,7 +3,7 @@
 import './own.css';
 import type { JSX } from 'preact';
 import { fitParts } from '@/app/store';
-import { fitWord } from './own';
+import { fitWord, fitWordShort } from './own';
 import type * as own from './own';
 import { keepFromTile } from './keepFromTile';
 
@@ -15,13 +15,14 @@ function fitTitle({ parts, out }: own.FitPlan): string {
   return parts.length === 1 ? 'It goes in its free place' : `They go in ${parts.length} free places`;
 }
 
-/** `kind`: the classes of the button; a part that is no better than the one it replaces is a quiet button. */
+/** `kind`: the classes of the button (`k-btn` in a part's box, the others on a tile); a part that is no better than the one it replaces is a quiet button. */
 export function FitButton({ plan, kind }: { plan: own.FitPlan; kind: string }): JSX.Element {
   return (
     <button
       type="button"
       class={`${kind} ${plan.isDown ? '' : 'primary'}`}
       data-cue="ui_confirm"
+      aria-label={fitWord(plan)}
       title={fitTitle(plan)}
       onPointerDown={keepFromTile}
       onClick={(e) => {
@@ -29,7 +30,7 @@ export function FitButton({ plan, kind }: { plan: own.FitPlan; kind: string }): 
         fitParts(plan.parts);
       }}
     >
-      {fitWord(plan)}
+      {kind === 'k-btn' ? fitWord(plan) : fitWordShort(plan)}
     </button>
   );
 }

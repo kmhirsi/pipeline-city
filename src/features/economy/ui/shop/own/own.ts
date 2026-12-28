@@ -93,6 +93,9 @@ export function fitWord({ parts, out }: FitPlan): string {
   return parts.length === 1 ? 'Fit it' : `Fit ${parts.length}`;
 }
 
+/** The same on a tile, which has no room for the name of the part that comes out: the part's own box says it. */
+export const fitWordShort = (plan: FitPlan): string => (plan.out === null ? fitWord(plan) : 'Swap it in');
+
 export interface Own {
   fitted: number;
   spare: InventorySnap[];

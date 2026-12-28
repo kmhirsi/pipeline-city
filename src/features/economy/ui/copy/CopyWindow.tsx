@@ -6,6 +6,7 @@ import { fmtMoney } from '@/core/ui/logic';
 import { copyOpen } from '@/core/ui/state';
 import { PartArt } from '../shop/PartArt';
 import { copyPlan, copyTitle, fromWhere, inOrder } from './copyView';
+import { PowerShort } from './PowerShort';
 import { SmallWindow } from './SmallWindow';
 
 type Plan = NonNullable<typeof copyPlan.value>;
@@ -39,7 +40,9 @@ function Price({ plan: { offer, lines, back, total, why } }: { plan: Plan }): JS
       >
         Buy, build and start it
       </button>
-      {why !== null && (
+      {why === null ? (
+        <PowerShort id="copy" />
+      ) : (
         <p class="cw-why">
           <Icon name="lock" size={14} /> Not now: {why}.
         </p>

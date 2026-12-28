@@ -189,7 +189,18 @@ export function stopAlert(s: Snapshot): Alert | null {
       fix: 'Earn the money: the bill is paid once you have it.',
     });
   }
-  const why = s.phase === 'error' ? s.phaseReason : s.noPowerReason;
+  const why = s.phase === 'error' ? s.phaseReason : s.noPowerReason,
+    // (the words of `darkReason`, features/site)
+    of = /^the breaker of (?<circuits>.+) is off/u.exec(why ?? '')?.groups?.['circuits'];
+  if (of !== undefined) {
+    return alertOf({
+      id: 'breaker',
+      level: 'bad',
+      title: of.includes(' and ') ? `The breakers of ${of} are off` : `The breaker of ${of} is off`,
+      text: 'All that hangs on it has no power.',
+      fix: 'Take load away, then switch it on in Room power.',
+    });
+  }
   return why === null || why === ''
     ? null
     : alertOf({

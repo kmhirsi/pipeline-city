@@ -59,9 +59,17 @@ export interface SnapStrip {
   dark: boolean;
 }
 
+/** A circuit that would not hold one more machine, and what it has free when all the machines that run are at work (W). */
+export interface PowerShort {
+  circuit: string;
+  freeW: number;
+}
+
 export interface SnapPower {
   /** The power company has cut the wall. */
   cut: boolean;
+  /** The machines for sale that there is no power for: `copy` (one more like the one in view) or the offer's id. */
+  short?: Record<string, PowerShort>;
   /**
    * The last goal: what both circuits gave over the last minutes and what fills the room (W), how many of the last minutes in a row brought a profit and how many it
    * takes, and the tick at which the room was full, or null. Absent while there is no rack and the goal is far.

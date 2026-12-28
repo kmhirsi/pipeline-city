@@ -93,7 +93,7 @@ export interface PickerAction {
   ask?: string | undefined;
 }
 
-/** One numeric property of a part, for the bars. `value` is in `unit`; bars use `goodness` (0..1). */
+/** One numeric property of a part, for the bars. `value` is in `unit`; bars use `barLength` (0..1). */
 export interface Stat {
   key: string;
   label: string;
@@ -103,8 +103,6 @@ export interface Stat {
   higherIsBetter: boolean;
   /** The values span orders of magnitude (network speeds): bar lengths use a log scale. */
   log?: boolean | undefined;
-  /** What the thing needs: the bar is as long as the need, also when less is better. */
-  need?: boolean | undefined;
 }
 
 /** One rung of the upgrade ladder for a kind of part. */

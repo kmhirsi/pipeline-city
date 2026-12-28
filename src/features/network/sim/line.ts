@@ -7,6 +7,9 @@ import type * as trafficTypes from './traffic';
 
 type Way = trafficTypes.Way;
 
+/** Why a link is `saturated` when the router or the plan lets in no more clients (`Link.reason`): the Jobs window reads it. */
+export const SLOTS_BUSY = 'every client slot is busy';
+
 /** What the machine's own link could carry (its port, its drive), and never more than the line. */
 const ownMbps = (g: Game, way: Way): number => (way === 'down' ? g.link.bw.downMbps : g.link.bw.upMbps);
 

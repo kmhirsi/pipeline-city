@@ -44,7 +44,7 @@ The flat is in Europe, as its plugs and sockets are: 230 V (`MAINS_V` in `sim/ci
 `sim/fleetPower.ts`, the message `powerAll`. Start all presses the power button of each machine that is off, the first one bought first.
 
 - A machine that cannot start stays off, and the others start. The toast names the first one with its reason, and counts the rest.
-- A machine also stays off when its circuit could go over the rating of its breaker. The guess for a machine is what it takes now, or a half of its full load if that is more. In play a full room peaks near 0.44 of its full load (11 machines, 2,076 W of 4,752 W).
+- A machine also stays off when its circuit could go over the rating of its breaker. The guess for a machine (`sim/expected.ts`) is what it takes now, or a half of its full load if that is more. In play a full room peaks near 0.44 of its full load (11 machines, 2,076 W of 4,752 W). A hot room takes more, as the fans turn faster and the chips leak: 22 machines took 22 % more at 45 °C and 29 % more at 52 °C than at 25 °C. So the half grows by 0.7 % for each °C over 25 °C.
 - A machine in Parts is not in the room: nobody presses its button.
 - A server that waits for the power to come back keeps waiting: it starts by itself.
 - Stop all presses the button of each machine that runs. No server waits after that.
