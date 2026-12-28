@@ -1,13 +1,17 @@
+/* oxlint-disable import/max-dependencies -- a world of two machines */
 // What the tests of the two PCs in the room share (`pcswap.test.ts`, `beside.test.ts`): a world of two machines that build nothing.
 import { assert, vi } from 'vitest';
 import { Box3, Color, Group, Mesh, PointLight, Scene, Vector3 } from 'three';
+import { putAt } from '@/core/render/three/standview';
 import { snap } from '@/core/ui/testdata';
 import { roomGeo } from '@/features/room/render/shell/room';
 import { machineKey } from '../machine3d';
 import { atDetail } from './build';
 import { newHeld } from './held';
 import type * as heldTypes from './held';
-import { onBench } from './places';
+import { ON_DESK } from '../machine/spot';
+import { spotAt } from './places';
+import { atTiers } from './tiers';
 import type { Snapshot } from './types';
 import type * as worldTypes from './world';
 
@@ -28,10 +32,11 @@ const calls = () => ({
 });
 
 /** A machine as the change of focus reads it. */
-function machine(own: ReturnType<typeof calls>, at = new Vector3()): Machine {
+function machine(own: ReturnType<typeof calls>, spot = ON_DESK): Machine {
   const root = new Group(),
     m: unknown = {
       root,
+      spot,
       rgb: new PointLight(),
       spill: new PointLight(),
       caseBox: new Box3(new Vector3(0, 0, 0), new Vector3(1000, 1000, 500)),
@@ -46,7 +51,7 @@ function machine(own: ReturnType<typeof calls>, at = new Vector3()): Machine {
       holdDetail: vi.fn<() => void>(),
       ...own,
     };
-  root.position.copy(at);
+  putAt(root, spot.at);
   assert(isMachine(m));
   return m;
 }
@@ -67,7 +72,7 @@ const chips = () => ({ live: {}, rest: vi.fn<() => void>(), dispose: vi.fn<() =>
 interface TwoPcs {
   c: Core;
   /** PC 2 as the world holds it. */
-  still: NonNullable<Held['other']>;
+  still: Held['others'][number];
   one: Machine;
   two: Machine;
   s: Snapshot;
@@ -78,10 +83,12 @@ interface TwoPcs {
 
 /** The world with PC 1 (a board and a case of tier 2) in focus, and PC 2 (of tier 1) on the bench. */
 export function twoPcs(): TwoPcs {
-  const { x, y, z } = onBench(),
-    did = { one: calls(), two: calls() },
+  const did = { one: calls(), two: calls() },
     one = machine(did.one),
-    two = machine(did.two, new Vector3(x, y, z)),
+    two = machine(
+      did.two,
+      atTiers(atDetail({ tier: 1, caseTier: 1 }), () => spotAt('bench', null)),
+    ),
     s = snap({ boardTier: 2, caseTier: 2 }),
     s2 = snap({ boardTier: 1, caseTier: 1 }),
     scene = new Scene(),
@@ -97,7 +104,7 @@ export function twoPcs(): TwoPcs {
       warmed: true,
       inGame: true,
       lamps: one,
-      other: still,
+      others: [still],
     });
   one.root.add(one.rgb, one.spill);
   scene.add(one.root, two.root);
@@ -107,6 +114,7 @@ export function twoPcs(): TwoPcs {
     stage: { scene, demand: { ask: vi.fn<() => void>() }, shadows: { reset: vi.fn<() => void>() } },
   };
   assert(isCore(c));
-  assert(held.other !== null);
-  return { c, still: held.other, one, two, s, s2, dies, calls: did };
+  const [pc] = held.others;
+  assert(pc !== undefined);
+  return { c, still: pc, one, two, s, s2, dies, calls: did };
 }

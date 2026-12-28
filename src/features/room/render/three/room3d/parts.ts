@@ -2,6 +2,7 @@
 // The room's parts: every mesh, light and setting the room keeps, which its builders fill (`buildRoom`) and its frame sets (`frameRoom`).
 // `Room3D` is this with its public methods.
 import { Group, PointLight, RectAreaLight, SpotLight } from 'three';
+import { HOME } from '@/core/render/three/stand';
 import { roomGeo } from '../../shell/room';
 import { downlight, sconce } from '../furniture/lamps';
 import { shelfStrips } from '../furniture/strips';
@@ -11,6 +12,7 @@ import { rackStates } from '../backwall/backwall';
 import { PICTURE, RACK_LAMP, along } from '../backwall/plan';
 import { chooseLights } from '../roomlights';
 import { DESK_D } from '../roomplan';
+import { ShadeSheets } from '../shade/sheets';
 import { KEY_DECAY, PRINT } from './consts';
 import type {
   Bake,
@@ -27,11 +29,11 @@ import type {
   Lamp,
   Lantern,
   Laptop,
+  LightGrid,
   LightmapMix,
   LinkLevels,
   Material,
   Mesh,
-  P3,
   MeshStandardMaterial,
   Monitor,
   Object3D,
@@ -39,6 +41,7 @@ import type {
   RoomEnv,
   RoomGeo,
   Screen,
+  Stand,
 } from './types';
 
 /** A step of `Room3D.make`: what comes next, and how far along the build is (0 to 1). */
@@ -82,6 +85,9 @@ export class RoomParts {
   hour = 12;
   /** The baked bounce once its files are in, and the light it was last summed for. */
   lightmap: LightmapMix | null = null;
+  /** The bake's light grid, for what stands anywhere in the room (`gridLit`), and the shade of what stands there. */
+  grid: LightGrid | null = null;
+  readonly sheets = new ShadeSheets();
   bake: Bake | null = null;
   mixKey = '';
   gone = false;
@@ -173,8 +179,8 @@ export class RoomParts {
   flights: Flight[] = [];
   /** The keys carried between the heap and the USB port (`carry.ts`), and the game's clock at the last step of the keys in the air (s). */
   carries: Carry[] = [];
-  /** How far the PC whose port the keys go into stands from the desk's place (`toPort`). */
-  port: P3 = { x: 0, y: 0, z: 0 };
+  /** Where the PC whose port the keys go into stands (`toPort`). */
+  port: Readonly<Stand> = HOME;
   /** The key the player holds with the pointer (`keyhand.ts`). */
   hand: KeyInHand | null = null;
   mailAt: number | null = null;

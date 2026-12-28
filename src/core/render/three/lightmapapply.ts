@@ -25,10 +25,13 @@ const MAPS = ShaderChunk.lights_fragment_maps
     '#ifndef USE_LIGHTMAP\n\t\t\tiblIrradiance += getIBLIrradiance( geometryNormal );\n\t\t\t#endif',
   );
 // and its direct lights without the stand-in
-const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+export const STAND_IN_SPOT = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+/** The same line with the stand-in out of the way where `on` (GLSL) holds. */
+export const standInSkip = (on = 'true'): string =>
+  `${STAND_IN_SPOT}\n\t\tif ( ${on} && abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) { directLight.color = vec3( 0.0 ); directLight.visible = false; }`;
 const BEGIN = ShaderChunk.lights_fragment_begin.replace(
-  SPOT_INFO,
-  `${SPOT_INFO}\n\t\t#ifdef USE_LIGHTMAP\n\t\tif ( abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) { directLight.color = vec3( 0.0 ); directLight.visible = false; }\n\t\t#endif`,
+  STAND_IN_SPOT,
+  `#ifdef USE_LIGHTMAP\n\t\t${standInSkip()}\n\t\t#else\n\t\t${STAND_IN_SPOT}\n\t\t#endif`,
 );
 
 /**
@@ -52,10 +55,7 @@ export function lightmapped(m: threeTypes.Material): void {
   m.customProgramCacheKey = () => key;
 }
 
-const NO_STAND_IN = ShaderChunk.lights_fragment_begin.replace(
-  SPOT_INFO,
-  `${SPOT_INFO}\n\t\tif ( abs( spotLight.decay - ${STAND_IN_DECAY.toFixed(3)} ) < 0.001 ) { directLight.color = vec3( 0.0 ); directLight.visible = false; }`,
-);
+const NO_STAND_IN = ShaderChunk.lights_fragment_begin.replace(STAND_IN_SPOT, standInSkip());
 
 /**
  * Patches `m` to skip the stand-in light with no light map: a small thing with no bake among baked ones (a key, the tea) would take the

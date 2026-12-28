@@ -2,7 +2,7 @@
 import { settled, stepView } from '@/core/render/three/camera';
 import { stepEye } from '@/core/render/three/freelook';
 import { keepWhole } from '@/core/render/three/sight';
-import { eyeRoom } from '@/features/room/render/three/roomplan';
+import { eyeBox } from './eyebox';
 import { sweepStep } from './menuview';
 import { inRoom, keeping } from './view';
 import type { OrbitView, Scope } from './types';
@@ -19,7 +19,7 @@ const nextView = (s: Scope, dt: number): OrbitView => {
   }
   const eased = stepView(view, goal, dt);
   return atOverview && !(import.meta.env.DEV && s.cam.unclamped)
-    ? keepWhole(eased, eyeRoom(), keeping(s, false, goal.y))
+    ? keepWhole(eased, eyeBox(s.held), keeping(s, false, goal.y))
     : inRoom(s, eased, false);
 };
 

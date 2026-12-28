@@ -146,7 +146,7 @@ describe('the flight to a server', () => {
 
 /** The half rack stands. */
 const stands = (s: Scope): void => {
-  Object.assign(s.held.racks, { half: {} });
+  Object.assign(s.held.racks, { stands: new Map([['half', {}]]) });
 };
 
 describe('a game that opens at a server', () => {
@@ -206,15 +206,25 @@ describe('a game that opens at a server', () => {
 
 describe("the game's racks", () => {
   it('stand as the list says: each device at its unit, a server with its own chassis', () => {
-    expect(listsOf(snap({}).site)).toStrictEqual({ half: null, full: null, cooler: false });
-    expect(listsOf(SITE)).toStrictEqual({
-      half: [
-        { unit: 9, kind: 'patch' },
-        { unit: 1, kind: 'server', machine: 3, chassis: CHASSIS.short },
-      ],
-      full: null,
-      cooler: false,
-    });
+    const gear = [
+      { unit: 9, kind: 'patch' },
+      { unit: 1, kind: 'server', machine: 3, chassis: CHASSIS.short },
+    ];
+    expect(listsOf(snap({}).site)).toStrictEqual({ racks: [], cooler: false });
+    expect(listsOf(SITE)).toStrictEqual({ racks: [{ id: 'half', kind: 'half', place: 'under', gear }], cooler: false });
+  });
+
+  it('stand at their places, but not those in Parts', () => {
+    const [half] = SITE.racks,
+      more = [
+        { ...half, id: 'rack3', place: 'd-low' },
+        { ...half, id: 'rack4', place: null },
+      ];
+    const lists = listsOf(Object.assign(structuredClone(SITE), { racks: [half, ...more] }));
+    expect(lists.racks.map(({ id, place }) => [id, place])).toStrictEqual([
+      ['half', 'under'],
+      ['rack3', 'd-low'],
+    ]);
   });
 
   it('are asked for once, and again when something changes in them', () => {
@@ -229,7 +239,7 @@ describe("the game's racks", () => {
     expect(racks.askRacks).toHaveBeenCalledOnce();
     snapshot.value = snap({});
     followSite(c);
-    expect(racks.askRacks).toHaveBeenLastCalledWith(c, { half: null, full: null, cooler: false });
+    expect(racks.askRacks).toHaveBeenLastCalledWith(c, { racks: [], cooler: false });
   });
 
   it('take the units that the game counts', () => {

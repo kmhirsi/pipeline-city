@@ -7,8 +7,8 @@ import { dropFlight, makeFlight, stageAt, stepFlight, takeOut } from './flight';
 import { settleHeap } from './heap';
 import { deskPlace, keyOf, learnLooks, leaves, placeKeys, redraw } from './heapkeys';
 import { fromHand, sendHome, stepHand } from './keyhand';
-import { PORT_Q, portEnd } from './portkey';
-import type { Group, KeyHeap, KeySnap, P3, RoomParts } from './types';
+import { portEnd, portQ } from './portkey';
+import type { Group, KeyHeap, KeySnap, RoomParts, Stand } from './types';
 
 /** A key in the port as the room remembers it. */
 interface Held {
@@ -70,7 +70,7 @@ function startFlights(room: RoomParts, h: KeyHeap, { tray, gone }: { tray: Queue
     room.flights.push(
       makeFlight(
         room.keys,
-        { id: gone.id, key: keyOf(h, gone.id), end: portEnd(room.port), q: PORT_Q },
+        { id: gone.id, key: keyOf(h, gone.id), end: portEnd(room.port), q: portQ(room.port.turn) },
         { stage: stageAt(h.top, true), out: true },
       ),
     );
@@ -126,12 +126,12 @@ function follow(room: RoomParts, h: KeyHeap, q: Queue): void {
 }
 
 /**
- * The port is another PC's from now on (`port`: how far that one stands from the desk's place): the key that the last one held stays in it, so no
+ * The port is another PC's from now on (`port`: where that one stands): the key that the last one held stays in it, so no
  * key goes out or comes in for the change. A key still on its way into the last port is in it now.
  */
-export function toPort(room: RoomParts, port: P3): void {
-  const { x, y, z } = room.port;
-  if (x === port.x && y === port.y && z === port.z) {
+export function toPort(room: RoomParts, port: Readonly<Stand>): void {
+  const { x, y, z, turn } = room.port;
+  if (x === port.x && y === port.y && z === port.z && turn === port.turn) {
     return;
   }
   const held = room.held.plugged?.id;
@@ -139,7 +139,7 @@ export function toPort(room: RoomParts, port: P3): void {
     dropCarry(c);
   }
   room.carries = room.carries.filter((c) => c.id !== held);
-  room.port = { x: port.x, y: port.y, z: port.z };
+  room.port = port;
   room.held = { ...room.held, plugged: null };
   room.known = null;
   room.keysKey = '';

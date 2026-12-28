@@ -1,7 +1,7 @@
 // The cords out of the case, over the room (machine3d.ts): the video cable runs from the board's HDMI port through the desk and up behind the
 // monitor's stand into its back (never across the desk in front of the stand); the mains cords (the PC's from the PSU's inlet in the case's rear
 // wall, the monitor's from its back) drop through the desk's grommet to the wall socket. A cord that is out lies loose from its device; the monitor's is never out.
-// The PC on the bench has its own three, which go behind the bench into the trunk along the glass (`bench.ts`).
+// A PC that stands elsewhere has its own three, which come out of the bench's back, a shelf's duct or the trunk along the wall (`cordside.ts`).
 import { Group } from 'three';
 import { SEG, post } from '@/core/render/three/geometry';
 import { mat } from '@/core/render/three/materials';
@@ -17,7 +17,7 @@ import type { MachineParts, RoomGeo, Snapshot } from './types';
 export function* buildRoomCords(m: MachineParts, s: Snapshot, geo: RoomGeo): Generator<void> {
   const o = outsideOf(m, s, geo),
     { dg } = o;
-  if (o.bench) {
+  if (o.side) {
     yield* videoCable(m, o);
     yield* lanLead(m, o);
     yield* pcMains(m, o);

@@ -4,6 +4,7 @@ import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { seenZoom } from '@/core/render/lod/lod';
 import { frustumOf, screenPx } from '@/core/render/three/artlod';
 import { setCaseShade } from '@/core/render/three/caseshade';
+import { nearFrom } from '@/core/render/three/standview';
 import { lowDetail } from '@/core/render/three/detail';
 import { CASE_PASS } from './consts';
 import type { MachineParts, RectLike, Reveal } from './types';
@@ -14,15 +15,12 @@ const LOD_AT = new Vector3(),
   LOD_BOX = new Box3(),
   NEAR = new PerspectiveCamera();
 
-/** The camera as the machine's own space has it: the points of the reveals are the layout's, and a PC may stand off the layout's place. */
+/** The camera as the machine's own space has it: the points of the reveals are the layout's, and a PC may stand off the layout's place, turned. */
 function nearOf(m: MachineParts, cam: PerspectiveCamera): PerspectiveCamera {
-  const { x, y, z } = m.root.position;
-  if (x === 0 && y === 0 && z === 0) {
+  if (m.spot.id === 'desk') {
     return cam;
   }
-  NEAR.copy(cam, false);
-  NEAR.position.sub(m.root.position);
-  NEAR.updateMatrixWorld(true);
+  nearFrom(NEAR, cam, m.spot.at);
   return NEAR;
 }
 
@@ -87,7 +85,7 @@ export function levelOfDetail(m: MachineParts, world: PerspectiveCamera, view: {
   // the small parts as stand-ins from afar (after the reveals: a stand-in follows what they show and hide), by the zoom at the case's nearest point
   // Low: the case's shadow on the spot lights (`caseshade.ts`); the glass side lets the light in, the top filter a part of it
   if (lowDetail()) {
-    setCaseShade({ box: m.shadeBox, world: m.root.matrixWorld, nth: m.bench ? 1 : 0 }, CASE_PASS);
+    setCaseShade({ box: m.shadeBox, world: m.root.matrixWorld, nth: m.quiet ? 1 : 0 }, CASE_PASS);
   }
   m.partLod?.update(
     screenPx(LOD_BOX.copy(m.caseBox).applyMatrix4(m.root.matrixWorld).distanceToPoint(world.position), cam.fov, H),

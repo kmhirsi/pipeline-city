@@ -2,7 +2,9 @@
 // know their place in it. Less of the room's light comes under the desk, between the posts, along the slides and down at the floor; a plain sheet has a faint mill grain.
 import { Matrix4, Vector4 } from 'three';
 import type * as threeTypes from 'three';
-import { RACK_BARS, lampLit } from '@/features/room/render/three/backwall/lamplit';
+import { gridLit } from '@/core/render/three/lightgrid';
+import { IN, RACK_BARS, lampLit } from '@/features/room/render/three/backwall/lamplit';
+import type * as lamplitTypes from '@/features/room/render/three/backwall/lamplit';
 import { DESK_D } from '@/features/room/render/three/roomplan';
 import { looks } from './kit';
 import type * as kitTypes from './kit';
@@ -13,6 +15,8 @@ import type * as planTypes from './plan';
 export interface Shade {
   into: { value: threeTypes.Matrix4 };
   size: { value: threeTypes.Vector4 };
+  /** Where the back wall's lamp comes in at its rear. */
+  lamp: lamplitTypes.LampIn;
   /** Which rack's it is: its materials share only among themselves (`sharing.ts`). */
   id: number;
 }
@@ -20,13 +24,21 @@ let shades = 0;
 export const shadeOf = ({ rail }: Pick<planTypes.RackPlan, 'rail'>): Shade => ({
   into: { value: new Matrix4() },
   size: { value: new Vector4(mm(RACK.w / 2 - 14), mm(rail), 0, 1 / mm(100)) },
+  lamp: { value: new Vector4(0, 0, 0, -1) },
   id: ++shades,
 });
 
-/** The rack stands here now. `free`: no desk is over it. */
-export function setShade({ into, size }: Shade, root: threeTypes.Object3D, free: boolean): void {
+/** The rack stands here now. `free`: no desk is over it. The wall's lamp lights the rear of one that has its rear to the back wall, and no other. */
+export function setShade({ into, size, lamp }: Shade, root: threeTypes.Object3D, free: boolean): void {
   into.value.copy(root.matrixWorld).invert();
   size.value.z = free ? -1e6 : DESK_D - root.matrixWorld.elements[14];
+  // (the rack's own z runs from its rear to its front)
+  const e = into.value.elements;
+  if (free && e[10] < -0.9) {
+    lamp.value.set(-e[2] / IN, -e[6] / IN, -e[10] / IN, 1 - e[14] / IN);
+  } else {
+    lamp.value.set(0, 0, 0, -1);
+  }
 }
 
 const HEAD = /* glsl */ `#include <common>
@@ -79,9 +91,9 @@ const APPLY = /* glsl */ `#include <aomap_fragment>
   }
 }`;
 
-/** Patches a rack's material: the rack lamp's light on it, and its shade. */
-export function shaded<T extends threeTypes.MeshStandardMaterial>(m: T, { into, size, id }: Shade): T {
-  lampLit(m);
+/** Patches a rack's material: the two lamps' light and the room's on it (`gridLit`), and its shade. */
+export function shaded<T extends threeTypes.MeshStandardMaterial>(m: T, { into, size, lamp, id }: Shade): T {
+  gridLit(lampLit(m, lamp));
   m.userData['rackShade'] = id;
   const prev = m.onBeforeCompile.bind(m),
     key = `${m.customProgramCacheKey()}|rack-shade`;

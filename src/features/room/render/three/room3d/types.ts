@@ -14,6 +14,7 @@ export type {
   WebGLRenderer,
 } from 'three';
 export type { Bake, LightmapMix } from '@/core/render/three/lightmapmix';
+export type { LightGrid } from '@/core/render/three/lightgrid';
 export type { RoomEnv } from '../roomenv';
 export type { RoomFrame, RoomParts, RoomStep } from './parts';
 export type { Flight } from './flight';
@@ -24,6 +25,7 @@ export type { KeyInHand } from './keyhand';
 export type { CurvePath, Quaternion } from 'three';
 export type { Slot } from './heapslots';
 export type { KeyEnd, KeyWay, P3 } from './keyway';
+export type { Stand } from '@/core/render/three/stand';
 export type { Carry, DeskPlace } from './carry';
 export type { Envelope } from './envelope';
 export type { BufferGeometry, Matrix4, TypedArray } from 'three';

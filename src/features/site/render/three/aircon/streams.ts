@@ -26,7 +26,8 @@ interface Stream {
 export class RoomStreams {
   readonly mesh = new Group();
   private streams: Stream[] = [];
-  private full: boolean | null = null;
+  /** The full rack that the air goes round; not known before the first picture. */
+  private rackX: number | null | undefined = undefined;
   private look: lookTypes.Look | null = null;
   private coldC = 12;
   private light = 0;
@@ -58,15 +59,15 @@ export class RoomStreams {
     return true;
   }
 
-  see(cam: threeTypes.PerspectiveCamera, H: number, full: boolean): void {
+  see(cam: threeTypes.PerspectiveCamera, H: number, rackX: number | null): void {
     if (this.light === 0 || !this.look) {
       return;
     }
-    if (this.full !== full) {
-      this.full = full;
+    if (this.rackX !== rackX) {
+      this.rackX = rackX;
       this.clear();
       this.streams = (['cold', 'warm'] as const).map((kind) => {
-        const air = new RoomAir(kind, (lane) => wayOf(kind, { spot: SPOT, full }, lane)),
+        const air = new RoomAir(kind, (lane) => wayOf(kind, { spot: SPOT, rackX }, lane)),
           ribbons = new Ribbons(air);
         this.mesh.add(ribbons.mesh);
         return { kind, air, ribbons };

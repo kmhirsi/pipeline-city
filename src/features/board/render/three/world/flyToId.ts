@@ -5,7 +5,9 @@ import { Box3 } from 'three';
 import { viewInset } from '@/app/hover';
 import type { FlyOpts } from '@/core/render/camera';
 import { lowerInBand } from '@/core/render/three/camera';
-import { restBoxesOf } from './anchors';
+import { seenAt } from '@/core/render/three/stand';
+import { boxInto } from '@/core/render/three/standview';
+import { frameOf, restBoxesOf } from './anchors';
 import { flyTo } from './flights';
 import { windowFor } from './flyWindow';
 import { flyToRack } from './rackview';
@@ -46,9 +48,11 @@ export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
     o.onDone?.(false);
     return false;
   }
-  const { H } = s.stage,
-    bh = box.max.y - box.min.y,
-    win = windowFor(s, id, box);
+  const at = frameOf(s, id),
+    { H } = s.stage,
+    bh = box.max.y - box.min.y;
+  boxInto(at, box);
+  const win = windowFor(s, id, box);
   let v: OrbitView = inFree(s, win.rect, win.fit);
   v = { ...v, height: Math.min(v.height, overview(s).height) };
   if (o.zoom !== undefined && Boolean(o.zoom)) {
@@ -59,7 +63,7 @@ export const flyToId = (s: Scope, id: string, o: FlyOpts): boolean => {
   if (id.startsWith('key:')) {
     v = lowerInBand(v, viewInset.peek(), { screen: H, h: bh });
   }
-  flyTo(s, v);
+  flyTo(s, seenAt(v, at));
   arrive(s, o);
   return true;
 };

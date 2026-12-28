@@ -1,17 +1,17 @@
 // The light bake's export (`src/features/room/light.md`, "Offline bakes"; T179). `bake.mjs` imports it into the game's page through the dev
 // server and calls `exportRoom`: it reads the room as the game built it and hands back what Blender needs. The meshes (in Blender's frame:
 // metres, z up), each a receiver (it gets a lightmap) or only a blocker; each light group's lights at full power (`Room3D.lightGroups`); the
-// sun's directions. What comes and goes with the server racks exports whichever of it shows, with its state (`BakeMesh.state`). A receiver carries the hash the game finds it by (`meshHash`, `lightmapmix.ts`), since a merged mesh has no name of its own.
+// sun's directions. The decor that makes way for a machine exports whichever of it shows, with its pass (`BakeMesh.state`); what can stand anywhere does not, and reads the light grid (`lightGrid`). A receiver carries the hash the game finds it by (`meshHash`, `lightmapmix.ts`), since a merged mesh has no name of its own.
 import * as THREE from 'three';
 import { MIN_AREA, hasAo, meshHash, shown, solid } from '@/core/render/three/lightmapmix';
 import { partsOf } from '@/core/render/three/merge';
-import { setsOf } from '@/features/room/render/three/backwall/backwall';
+import { guestSets } from '@/features/room/render/three/backwall/backwall';
 import type * as backwallTypes from '@/features/room/render/three/backwall/backwall';
 import * as room3d from '@/features/room/render/three/room3d';
 import { CEIL_Y, EAST_X, FLOOR_Y, FRONT_Z, WEST_X, sunDir } from '@/features/room/render/three/roomplan';
 import * as blender from './blender';
 
-/** What the export reads of the room (`Room3D`): its root, its frame (to set the lights to full power), its light groups, and its racks' sets. */
+/** What the export reads of the room (`Room3D`): its root, its frame (to set the lights to full power), its light groups, and the sets that come and go. */
 export interface BakeRoom {
   root: THREE.Object3D;
   frame: (f: Parameters<room3d.Room3D['frame']>[0], dt: number) => void;
@@ -30,11 +30,35 @@ interface Piece {
 }
 
 type State = blender.BakeMesh['state'];
-/** The state each set of the room belongs to; the back wall's own is there in both. */
-const statesOf = ({ drawers, cabinet, legs, spot, board }: backwallTypes.RackStates): [THREE.Object3D, State][] => [
-  ...[drawers, cabinet].map((s): [THREE.Object3D, State] => [s, 'none']),
-  ...[legs, spot, board].map((s): [THREE.Object3D, State] => [s, 'racks']),
+/** The pass each set of the decor bakes in: those that never stand in each other's place share one. The back wall's own set is a part of the empty room. */
+const passesOf = ({ drawers, cabinet, legs }: backwallTypes.RackStates): [THREE.Object3D, State][] => [
+  [drawers, 'decor'],
+  [cabinet, 'decor'],
+  [legs, 'legs'],
 ];
+
+/** The points of the light grid (`lightgrid.ts`): off the walls, and each about 80 cm from the next. */
+const GRID = {
+  size: [7, 4, 5],
+  from: [WEST_X + 4000, -FLOOR_Y + 4500, 5000],
+  to: [EAST_X - 4000, -CEIL_Y - 4800, FRONT_Z - 4000],
+} as const;
+
+/** The grid's plan in the game's units, and its points in Blender's frame: x first, then y, then z. */
+export function lightGrid(): Pick<blender.BakeScene, 'grid' | 'points'> {
+  const { size, from, to } = GRID,
+    step = (k: 0 | 1 | 2): number => (to[k] - from[k]) / (size[k] - 1),
+    grid: blender.BakeScene['grid'] = { size: [...size], from: [...from], step: [step(0), step(1), step(2)] },
+    points: [number, number, number][] = [];
+  for (let z = 0; z < size[2]; z++) {
+    for (let y = 0; y < size[1]; y++) {
+      for (let x = 0; x < size[0]; x++) {
+        points.push(blender.toB(from[0] + x * step(0), from[1] + y * step(1), from[2] + z * step(2)));
+      }
+    }
+  }
+  return { grid, points };
+}
 
 /** The export's meshes: each piece found, named and encoded for Blender. */
 class MeshList {
@@ -42,6 +66,7 @@ class MeshList {
   /** The state of the meshes that come next. */
   state: State;
   private states = new Map<THREE.Object3D, State>();
+  private guests = new Set<THREE.Object3D>();
   private readonly names = new Map<string, number>();
 
   constructor(private readonly toRoom: THREE.Matrix4) {}
@@ -112,7 +137,7 @@ class MeshList {
   walk(root: THREE.Object3D, receivers: boolean): void {
     const standIn: unknown = root.userData['standIn'],
       was = this.state;
-    if (standIn === true) {
+    if (standIn === true || this.guests.has(root)) {
       return;
     }
     this.state = this.states.get(root) ?? was;
@@ -123,10 +148,11 @@ class MeshList {
     this.state = was;
   }
 
-  /** The room, with every set of the racks', whichever shows now. */
+  /** The room, with every set of its decor, whichever shows now, and none of those that the bake has no map for. */
   room({ root, sets }: BakeRoom): void {
-    this.states = new Map(sets ? statesOf(sets) : []);
-    const hidden = sets ? setsOf(sets).filter((s) => !s.visible) : [];
+    this.states = new Map(sets ? passesOf(sets) : []);
+    this.guests = new Set(sets ? guestSets(sets) : []);
+    const hidden = [...this.states.keys()].filter((s) => !s.visible);
     for (const s of hidden) {
       s.visible = true;
     }
@@ -148,26 +174,18 @@ const BAKE_FRAME: Parameters<room3d.Room3D['frame']>[0] = {
 
 /**
  * The room as Blender bakes it. `room`: the game's room (`BakeRoom`: its lights are read at full power: the night with the desk lamp and the
- * screen on); `extra`: other roots that only block (the machine); `racks`: the server racks, which block in their own state. Synchronous, so the game's next frame (which sets the lights back) comes after it.
+ * screen on); `extra`: other roots that only block (the machine); Synchronous, so the game's next frame (which sets the lights back) comes after it.
  */
-export function exportRoom(
-  room: BakeRoom,
-  extra: THREE.Object3D[] = [],
-  racks: THREE.Object3D[] = [],
-): blender.BakeScene {
+export function exportRoom(room: BakeRoom, extra: THREE.Object3D[] = []): blender.BakeScene {
   room.frame(BAKE_FRAME, 1);
   room.root.updateMatrixWorld(true);
-  for (const e of [...extra, ...racks]) {
+  for (const e of extra) {
     e.updateMatrixWorld(true);
   }
   const toRoom = new THREE.Matrix4().copy(room.root.matrixWorld).invert(),
     list = new MeshList(toRoom);
   list.room(room);
   for (const e of extra) {
-    list.walk(e, false);
-  }
-  list.state = 'racks';
-  for (const e of racks) {
     list.walk(e, false);
   }
   const groups = room.lightGroups().map(({ id, lights, whole = false }) => ({
@@ -187,5 +205,6 @@ export function exportRoom(
     suns,
     sunHours: room3d.SUN_HOURS,
     room: [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]],
+    ...lightGrid(),
   };
 }

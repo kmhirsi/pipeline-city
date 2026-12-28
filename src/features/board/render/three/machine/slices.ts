@@ -1,6 +1,7 @@
 // The machine's build a slice at a time (machine3d.ts, `Machine3D.make`): the steps run until `budget` ms have passed, then the page has its turn.
 import { SLICE_MS } from './consts';
-import type { P3, Shown, StageWall } from './types';
+import type { PcSpot } from './spot';
+import type { Shown, StageWall } from './types';
 
 /** How `make` builds: as the constructor's flags, and the slices it gives the page. */
 export interface MakeOpts {
@@ -11,7 +12,7 @@ export interface MakeOpts {
   stop?: () => boolean;
   shown?: Shown;
   wall?: StageWall | null;
-  bench?: P3 | null;
+  spot?: PcSpot;
 }
 
 /** The page's turn: a task of its own. */

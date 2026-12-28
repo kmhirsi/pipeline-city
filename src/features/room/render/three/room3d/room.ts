@@ -27,6 +27,7 @@ import { castersOf, lightGroups, mixLight } from './lights';
 import type * as lightsTypes from './lights';
 import { RoomParts } from './parts';
 import { setRouterShell } from './fade';
+import { shadesOf } from '../shade/shapes';
 import { disposeRoom, redrawShadows, setCityDetail, setLights, setShadows } from './shadows';
 import type {
   Ao,
@@ -39,11 +40,11 @@ import type {
   PointLight,
   Program,
   RoomFrame,
-  P3,
   RoomStep,
   Scene,
   Shot,
   SpotLight,
+  Stand,
   Texture,
   WebGLRenderer,
 } from './types';
@@ -265,7 +266,7 @@ export class Room3D extends RoomParts {
   }
 
   /** The queued keys in a heap on the desk (`plugged`: the key in the port). A new key comes by letter; a finished one goes back that way. */
-  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: P3 = this.port): void {
+  setKeys(tray: readonly KeySnap[], plugged: KeySnap | null, port: Readonly<Stand> = this.port): void {
     toPort(this, port);
     setKeys(this, tray, plugged);
   }
@@ -275,6 +276,7 @@ export class Room3D extends RoomParts {
    * racks themselves are the board's (`world/racks.ts`). Returns whether anything changed.
    */
   setRacks(shown: backwallTypes.RacksShown): boolean {
+    this.sheets.set(shadesOf(shown, this.geo.desk.x1));
     return showRacks(this.racks, shown);
   }
 

@@ -3,12 +3,14 @@
 // programs of a new picture, Low's cheaper materials, and the room's probe and the metered eye.
 import type { Object3D, WebGLCubeRenderTarget } from 'three';
 import type { Program } from '@/core/render/three/compile';
+import type { Stand } from '@/core/render/three/stand';
 import type { Cheap } from '@/core/render/three/cheapmaterials';
 import type { Box, Room } from '@/core/render/three/camera';
 import { boardEye } from '@/core/render/three/eye';
 import type * as eyeTypes from '@/core/render/three/eye';
 import { BASE_EXPOSURE } from '@/core/render/three/init';
 import type { Room3D } from '@/features/room/render/three/room3d';
+import type { PlaceId } from '@/worker/game/site/places';
 import type { Snapshot } from '@/worker/protocol';
 import type { Machine3D } from '../machine3d';
 import type * as aheadTypes from './ahead';
@@ -20,11 +22,10 @@ import type * as partplayTypes from './partplay';
 import type * as shellmoveTypes from './shellmove';
 import type * as linesTypes from './lines';
 import type * as pcsTypes from './pcs';
+import type * as shelvesTypes from './shelves';
 import { newRacks } from './racks';
 import type * as racksTypes from './racks';
-import { newGlow } from './stillglow';
 import type * as stillglowTypes from './stillglow';
-import type { P3 } from './types';
 
 /** A case in the layout: its outside, and its inside (the board hangs at that one's corner). */
 export interface CaseBox {
@@ -42,15 +43,18 @@ export interface Held {
   /** While a server is in view: that PC's snapshot as the sim last told it, and when it was asked (`serverview.ts`). */
   aside: Snapshot | null;
   asideAt: number;
-  /** The other PC, which stands still (`pcs.ts`), and one on its way (`pcbuild.ts`). */
-  other: pcsTypes.StillPc | null;
+  /** The other PCs, which stand still (`pcs.ts`), and one on its way (`pcbuild.ts`). */
+  others: pcsTypes.StillPc[];
   coming: pcsTypes.ComingPc | null;
   /** The second PC's lines through the room (`lines.ts`): its trunk, its LAN lead and the monitor's switch box. */
   lines: linesTypes.Lines | null;
+  /** The shelves and the ducts of the PCs off the desk and the bench (`shelves.ts`), and the place of the PC in focus that `blocks` was made for. */
+  shelves: shelvesTypes.Shelves | null;
+  eyeAt: PlaceId | null;
   /** The machine that has the pair of RGB lights now (`pclamps.ts`): the pair goes with the focus. */
   lamps: Machine3D | null;
-  /** The sheet of light in the case that has not that pair (`stillglow.ts`). */
-  glow: stillglowTypes.Glow;
+  /** The sheets of light in the cases that have not that pair (`stillglow.ts`). */
+  glows: stillglowTypes.Glow[];
   /** The tiers and the detail (`roomAt`) of the room's desk PC, and those of the PC in focus, whose layout it is. */
   roomKey: string;
   desk: pcsTypes.At | null;
@@ -59,7 +63,9 @@ export interface Held {
   fresh: boolean;
   /** When the focus came to it (`performance.now`), and the place of the PC that had it: the view moves from there (`swapView`). */
   swapAt: number;
-  swapFrom: P3 | null;
+  swapFrom: Readonly<Stand> | null;
+  /** The PC in focus was carried to another place: where it stood. The view follows it once (`followCase`). */
+  movedFrom: Readonly<Stand> | null;
   machKey: string;
   /** A new machine whose programs still link (`compile.ts`): the old one shows meanwhile, and the frame swaps them once they have linked. */
   next: { m: Machine3D; programs: Program[] } | null;
@@ -125,17 +131,20 @@ export const newHeld = (): Held => ({
   snap: null,
   aside: null,
   asideAt: -Infinity,
-  other: null,
+  others: [],
   coming: null,
   lines: null,
+  shelves: null,
+  eyeAt: null,
   lamps: null,
-  glow: newGlow(),
+  glows: [],
   roomKey: '',
   desk: null,
   at: null,
   fresh: false,
   swapAt: -Infinity,
   swapFrom: null,
+  movedFrom: null,
   machKey: '',
   next: null,
   moves: newMoves(),
