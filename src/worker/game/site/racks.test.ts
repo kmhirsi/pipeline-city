@@ -26,13 +26,13 @@ describe('the racks', () => {
     r.place('full', null);
     expect(r.list.map(({ id, kind, place }) => [id, kind, place])).toStrictEqual([
       ['full', 'full', 'c'],
-      ['rack3', 'full', 'a'],
+      ['rack2', 'full', 'a'],
       ['half', 'half', 'under'],
       ['rack4', 'full', null],
     ]);
-    expect(r.add(DEEP, { rack: 'rack3', unit: 35 })).toMatchObject({ ok: true });
-    expect(r.serverAt(2)?.rack).toBe('rack3');
-    expect(r.add(SHORT, { rack: 'rack3', unit: 36 })).toStrictEqual(no('the 3rd rack has units 1 to 36'));
+    expect(r.add(DEEP, { rack: 'rack2', unit: 35 })).toMatchObject({ ok: true });
+    expect(r.serverAt(2)?.rack).toBe('rack2');
+    expect(r.add(SHORT, { rack: 'rack2', unit: 36 })).toStrictEqual(no('the 2nd rack has units 1 to 36'));
   });
 
   it('put servers at the foot and cable gear at the top', () => {

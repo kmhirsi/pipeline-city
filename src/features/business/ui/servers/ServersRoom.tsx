@@ -11,7 +11,10 @@ export function NoRack(): JSX.Element {
   return (
     <section class="sv-none">
       <h3>Servers stand in a rack</h3>
-      <p>The half rack comes with a switch, a patch panel and the first server. Then this page shows them all.</p>
+      <p>
+        The first half rack comes with a switch, a patch panel and a server. Put it in the room: then this page shows
+        it.
+      </p>
       <button
         type="button"
         class="k-btn"

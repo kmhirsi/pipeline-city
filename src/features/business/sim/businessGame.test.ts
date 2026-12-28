@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { must } from '@/core/sim/must';
 import { SECOND_PC } from '@/features/economy/sim/machineOffers';
 import { Game } from '@/worker/game/game';
+import { placePc } from '@/worker/game/site/placeGame';
 import { BOUNDS, INTERNET_FEE, MINUTE, PRICES } from './config';
 import { NEUTRAL } from './market';
 import type { TypeSnap } from './snapTypes';
@@ -21,6 +22,7 @@ const at = (startLevel: number, startMoney = 5000, seed = 4): Game =>
 function secondPc(g: Game): Game {
   g.purchase(SECOND_PC.id);
   const pc = must(g.biz.machine(2), 'PC 2');
+  placePc(pc, 'bench');
   for (const id of ['ssd1', 'os1']) {
     pc.purchase(id);
   }
@@ -121,7 +123,7 @@ describe('the business in a game', () => {
     const metered = (g.wattTicks + second.wattTicks) / 3600;
     expect(sum(booked.map((r) => r.power)) / (metered * g.cfg.powerRatePerWh)).toBeCloseTo(1, 1);
     expect(must(purchases[0], 'the purchase')).toMatchObject({
-      names: expect.arrayContaining(['Second PC']) as unknown,
+      names: expect.arrayContaining(['New PC']) as unknown,
     });
   });
 

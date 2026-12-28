@@ -47,7 +47,7 @@ function Rack({ x, w, top, servers }: { x: number; w: number; top: number; serve
 export function RackArt({ offer }: { offer: RackOffer }): JSX.Element {
   if (offer.brings.rack) {
     return offer.rack === 'half' ? (
-      <Rack x={24} w={72} top={28} servers={1} />
+      <Rack x={24} w={72} top={28} servers={offer.brings.chassis === undefined ? 0 : 1} />
     ) : (
       <Rack x={36} w={48} top={6} servers={0} />
     );

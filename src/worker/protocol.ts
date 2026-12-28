@@ -49,7 +49,7 @@ type Command =
   | { type: 'stepGpu'; slot: string; cycles: number }
   /** Follow a logical core of a multicore CPU: the snapshot's `pipe` (the die's detail, the Trace panel) is its hardware core's. Replies with a snapshot. */
   | { type: 'viewCore'; core: number }
-  /** Buy a part: it goes to the inventory, not into the machine. The second PC (`pc2`) goes on the desk, bare and off, and is in view from then on. */
+  /** Buy a part: it goes to the inventory, not into the machine. A whole PC (`pc2`) or a rack waits there too, off, for `placePc` or `placeRack`. */
   | { type: 'purchase'; id: string; n?: number | undefined }
   /** `more`: other parts of the same kind, sold in the same go. */
   | { type: 'sell'; invId: string; more?: string[] | undefined }
@@ -114,6 +114,8 @@ type Command =
   /** The places of the room (docs/ROOM_PLACES.md): the message's PC, or a rack with all that is in it, goes to a place, or to Parts (null). Only while it is off. */
   | { type: 'placePc'; place: PlaceId | null }
   | { type: 'placeRack'; rack: RackId; place: PlaceId | null }
+  /** All the cords of the message's PC that go to the room (the wall, the monitor, the router), in one press. */
+  | { type: 'plugRoom' }
   /** The racks (docs/SERVER_RACK.md): buy gear and put it in one (the first free place without `unit`), move gear (a server only while it is off), sell it. */
   | { type: 'rackAdd'; kind: GearKind; rack: RackId; unit?: number | undefined }
   | { type: 'rackMove'; id: number; rack: RackId; unit?: number | undefined }

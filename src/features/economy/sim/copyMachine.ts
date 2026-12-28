@@ -6,6 +6,7 @@ import { layoutOf } from '../../board/sim/buildspecs';
 import type * as builds from '../../board/sim/buildspecs';
 import type { Game } from '@/worker/game/game';
 import { MACHINE_NAME_MAX } from '@/worker/game/machineKinds';
+import { freePlace, placePc } from '@/worker/game/site/placeGame';
 import { purchasesOf } from '@/worker/game/snapshotPlayer';
 import type { Result } from '@/worker/game/types';
 import { planCopy } from './copyPlan';
@@ -144,7 +145,7 @@ function buy(g: Game, { offer, lines }: plans.CopyPlan): Game {
   return made;
 }
 
-/** One more machine like this one, built, plugged and off. It is the machine in view from then on. */
+/** One more machine like this one, built, plugged and off, a PC at the first free place that takes it. It is the machine in view from then on. */
 export function copyMachine(g: Game): Result<{ machine: number }> {
   const plan = copyPlanOf(g);
   if (plan.why !== null) {
@@ -155,6 +156,9 @@ export function copyMachine(g: Game): Result<{ machine: number }> {
     made = buy(g, plan);
   if (!/^(?:PC|Server) \d+$/u.test(g.name)) {
     made.name = nextName(g.name, names);
+  }
+  if (made.kind === 'pc') {
+    placePc(made, freePlace(biz, Math.max(g.board.caseTier, made.board.caseTier)));
   }
   const left = fitParts(made, gameLayout(g)),
     stored = made.kind === 'pc' && made.place === null;

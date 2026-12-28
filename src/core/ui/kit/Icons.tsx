@@ -34,6 +34,8 @@ type HudIcon =
   | 'battery'
   | 'pencil'
   | 'copy'
+  | 'move'
+  | 'plug'
   | 'therm';
 
 // Tiny stroke icons (16 px grid, currentColor). Used instead of sentences: bolt for power, flame for heat, clock for
@@ -123,6 +125,9 @@ const PATHS: Record<IconName | 'sun' | 'moon' | 'menu' | 'close' | 'stats' | 'ex
     skip: ['M2.6 3.2 7.4 8l-4.8 4.8z', 'M8.6 3.2 13.4 8l-4.8 4.8z'],
     pencil: ['M3 13l.7-3L10.9 2.8l2.3 2.3L6 12.3z', 'M9.4 4.3l2.3 2.3'],
     copy: ['M5.6 5.6h7.8v7.8H5.6z', 'M3.4 10.4H2.6V2.6h7.8v.8'],
+    // (a machine goes to another place; its cords go in again)
+    move: ['M8 2v12M2 8h12', 'M6.2 3.8 8 2l1.8 1.8M6.2 12.2 8 14l1.8-1.8M3.8 6.2 2 8l1.8 1.8M12.2 6.2 14 8l-1.8 1.8'],
+    plug: ['M4.4 6h7.2v2.6a3.6 3.6 0 0 1-7.2 0z', 'M6.2 6V2.8M9.8 6V2.8', 'M8 12.2v2.4'],
     save: ['M3 2.5h7.8l2.2 2.2v8.8H3z', 'M5.4 2.5v3.4h4.4V2.5', 'M5.4 13.5V9.4h5.2v4.1'],
     stop: ['M4.4 4.4h7.2v7.2H4.4z'],
     // (the Gallery's view buttons and its part stepper)

@@ -84,8 +84,9 @@ export interface MachineSummary extends MachineInfo {
   /** The types it can serve, but slowly: it does not have the part that is made for their work. Empty while it is the only machine. */
   slow: ClientType[];
   warnings: MachineWarning[];
-  /** A PC's alone: where it stands (`site/places.ts`), or null while it waits in Parts. */
+  /** A PC's alone: where it stands (`site/places.ts`), or null while it waits in Parts; and its case. */
   place?: PlaceId | null;
+  caseTier?: number;
   /** A server's alone. */
   care?: ServerCare;
   /** Its hottest part and what helps (docs/render/air.md "The boxes and the tags"); absent while it is off. */
