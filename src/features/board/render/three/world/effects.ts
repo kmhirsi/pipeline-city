@@ -2,11 +2,21 @@
 import { effect } from '@preact/signals';
 import { worldHooks } from '@/app/firstSnapshot';
 import { snapshot, starting } from '@/app/store';
+import { refillMaps } from '@/core/render/three/lightmapmix';
 import { dropGame, prepareGame } from './gameload';
 import { rebuild } from './rebuild';
 import { asideRev } from './serverview';
 import { followSite } from './site';
 import type { Core } from './world';
+
+/** The room's light after a lost context: its baked maps are read again, then summed, and the probes see the room in that light. */
+async function relight({ held, stage }: Core): Promise<void> {
+  await refillMaps();
+  held.bounces = 3;
+  held.probed = false;
+  held.room?.redrawAll();
+  stage.demand.ask();
+}
 
 /**
  * A lost context is back: every program is gone, so nothing waits for the old ones. A new board or case on its way shows at once, and the frame
@@ -18,9 +28,6 @@ function restored(c: Core): void {
   held.linking = null;
   held.kit = null;
   held.priming = null;
-  held.bounces = 3;
-  held.probed = false;
-  held.room?.redrawAll();
   held.warmed = false;
   held.moves.wait = null;
   if (held.next) {
@@ -29,6 +36,7 @@ function restored(c: Core): void {
   stage.shadows.reset();
   rebuild(c);
   stage.demand.ask();
+  void relight(c);
 }
 
 /** Snapshot, size and context: each asks for a new picture. */

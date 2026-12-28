@@ -366,7 +366,7 @@
   cursor: text;
 }
 
-.mn-name span {
+#hud .mn-name span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

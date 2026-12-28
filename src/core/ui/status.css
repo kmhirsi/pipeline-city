@@ -449,7 +449,7 @@
   font: 400 1rem / 1.35 var(--f-sans);
 }
 
-.al-words b {
+.al-hud .al-words b {
   color: var(--c-warn);
   font: 600 1.13rem / 1.3 var(--f-cond);
 }
