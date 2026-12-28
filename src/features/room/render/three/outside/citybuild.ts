@@ -44,8 +44,8 @@ import type { Traffic } from './traffic';
 import { plantTrees } from './trees';
 
 /** The lamps whose light is drawn (the nearest to where the window looks, down the avenue); the rest only glow. */
-const LIT_LAMPS = 8,
-  LAMPS_AT = new Vector3(GRID.av0, 0, -70);
+export const LIT_LAMPS = 8;
+const LAMPS_AT = new Vector3(GRID.av0, 0, -70);
 
 /** The next step of the build: its work, and how far along the city is (0 to 1). */
 export interface Step {

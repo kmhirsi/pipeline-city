@@ -100,8 +100,15 @@ export async function prepareCity(
   const detail = wantedDetail();
   dropOldCity(detail);
   // `until`: the baked textures, still loading: the buildings, which need none, build while they do (`OutsideView.make`)
+  const held: (() => void)[] = [];
   const early = until && {
     until,
+    first: (view: OutsideView) => {
+      // (Low's walls have a shader of their own, a short one)
+      if (!cityCuts(detail).facade) {
+        held.push(view.startFirst(r, shadows));
+      }
+    },
     turn: async () =>
       new Promise<void>((resolve) => {
         setTimeout(resolve, 0);
@@ -113,6 +120,9 @@ export async function prepareCity(
 
   c.setShadows(shadows);
   c.startPrograms(r);
+  for (const letGo of held) {
+    letGo();
+  }
 }
 
 /** The city's quad in the window (its root in the room), for the debug overlay's hide. Null until `prepareCity` has built the city. */

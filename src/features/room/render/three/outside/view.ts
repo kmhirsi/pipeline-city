@@ -13,8 +13,9 @@ import type * as compileTypes from '@/core/render/three/compile';
 import { citySteps, RAISING } from './citybuild';
 import type * as citybuildTypes from './citybuild';
 import { CityStill } from './citystill';
-import { cityCuts, massDetail } from './detail';
+import { MEDIUM_FW, cityCuts, massDetail } from './detail';
 import type * as detailTypes from './detail';
+import { startFacades } from './facadefirst';
 import { disposeKit } from './kit';
 import { EarlyMass } from './massworker';
 import { SUN_STEPS, shadowSize } from './sunmap';
@@ -109,6 +110,7 @@ export class OutsideView extends CityStill {
     const view = new OutsideView(rect, { detail, defer: true });
     const mass = early ? new EarlyMass(view.mass, early.turn) : null;
     if (early && mass) {
+      early.first?.(view);
       // the buildings need no texture: a worker builds them (`massworker.ts`), or this thread in slices while the textures (`until`) load
       view.early = mass.mass;
       await mass.start();
@@ -246,6 +248,13 @@ export class OutsideView extends CityStill {
     this.box.set(box.x0, box.y0, box.x1, box.y1);
     this.boxFrame = frame;
     return false;
+  }
+
+  /** Starts the buildings' programs before the city is built, for the sun's shadow at `shadows`; returns what lets go of them (`facadefirst.ts`). */
+  startFirst(r: threeTypes.WebGLRenderer, shadows: number): () => void {
+    const { haze, mass, scene } = this;
+    this.env.stand(r, scene);
+    return startFacades(r, { sky: scene.environment, haze, fw: mass === 'medium' ? MEDIUM_FW : 1, shadows });
   }
 
   /**
