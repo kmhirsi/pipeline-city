@@ -114,6 +114,8 @@ bacts
 bahnschrift
 bakedao
 bakequeue
+bakespare
+depthbuffer
 balmo
 bany
 basedpyright
@@ -730,6 +732,7 @@ lightmapapply
 lightmapbake
 lightmapmesh
 lightmapmix
+lightmaptexture
 lightmapped
 lightmaps
 linkwait
@@ -1282,6 +1285,7 @@ shadowhold
 shadowmap
 shadowmovers
 shadowreach
+shadowslim
 shadowstill
 shapebase
 shapecontour
@@ -1379,6 +1383,7 @@ swisssocket
 synapta
 sysfan
 tallo
+targetdepth
 taskkill
 taubin
 tbar
