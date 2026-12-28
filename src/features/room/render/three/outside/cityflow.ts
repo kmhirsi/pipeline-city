@@ -57,11 +57,15 @@ export abstract class CityFlow extends CityPaint {
     return this.warps && this.pace.quick;
   }
 
-  /** Draws the picture whole, and the room in the glass over it. */
-  protected paint(renderer: threeTypes.WebGLRenderer, room: threeTypes.Scene, look: Look): void {
+  /** Draws the picture whole, and the room in the glass over it: a lot of it a frame when this frame `follows` another of the same eye. */
+  protected paint(
+    renderer: threeTypes.WebGLRenderer,
+    room: threeTypes.Scene,
+    { look, follows }: { look: Look; follows: boolean },
+  ): void {
     const was = renderer.getRenderTarget();
     this.finish(renderer, look, this.drawWhole(renderer, look, this.warps ? 2 * WIDEST : 0));
-    this.glass.draw(renderer, room, this.glassOf(look));
+    this.glassFrame(renderer, room, { look, follows });
     renderer.setRenderTarget(was);
     this.quad.uniforms.warped.value = 0;
     this.live = look.camera;
@@ -111,6 +115,19 @@ export abstract class CityFlow extends CityPaint {
     renderer.setRenderTarget(was);
     this.show(look);
     return true;
+  }
+
+  /** The room in the glass: a lot of its picture when this frame `follows` another, so slow frames do not pay for all of it. Else whole. */
+  protected glassFrame(
+    renderer: threeTypes.WebGLRenderer,
+    room: threeTypes.Scene,
+    { look, follows }: { look: Look; follows: boolean },
+  ): void {
+    if (follows) {
+      this.flowGlass(renderer, room, look);
+    } else {
+      this.glass.draw(renderer, room, this.glassOf(look));
+    }
   }
 
   /** The room in the glass, a lot of its picture a frame. */
