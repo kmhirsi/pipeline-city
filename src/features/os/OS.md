@@ -261,7 +261,7 @@ Each OS must earn more than the OS before it on the machine it is meant for. Mea
 | 14    | `cpu5h` at clock 2, `ram5`  |         | $35,003 | $61,452 | $66,427 | +76%, then +8% |
 
 - **On one core OS 3 earns less than OS 2:** the slices and the switches cost cycles, and one core has nothing to share. The purchase text says so.
-- **The hpc jobs need OS 4.** On OS 2 and OS 3 their offers run out, with no penalty.
+- **The hpc jobs need OS 4.** On OS 2 and OS 3 their offers run out, with no penalty. Such a job holds 2, 4 or 8 threads, and its pay (`payMul` 3) counts them: with 1.3 a machine earned about a tenth of what web jobs gave it in the same time, so the compute way fell behind. Measured after that change and the whole-core rule (`cpu5s`, `ram5`, level 14, 8 seeds, 3,000 ticks): OS 3 $2,343 a minute of play, OS 4 $3,179 (+36%; +13% with a `payMul` of 1.3). The rows of level 14 above are older.
 - **The line for the player** is `OsSpec.gain` (the shop, the inventory card, the PC builder and the OS monitor). Measure again and correct it when a kernel, the pay or the job mix changes.
 - **Test:** `src/features/os/sim/worth.test.ts` (heavy) checks the order on two seeds, on the PCs where the gain is well above the luck of a seed.
 - **Tried, no gain:** shortest job first, NIC interrupts on OS 2, no transmit-done interrupts.
