@@ -11,6 +11,8 @@ export interface ReputationChip {
   /** Two or three words on what lowered it, empty while it is not low. */
   why: string;
   title: string;
+  /** The Jobs window can help: it names what holds the jobs up, with the button to change it. */
+  jobs: boolean;
 }
 
 /** Under this the read-out warns; under `BAD` clients stay away in number. */
@@ -18,6 +20,9 @@ const LOW = 0.9;
 const BAD = 0.6;
 
 type Reason = NonNullable<Snapshot['reputationReason']>;
+
+/** The reasons that a better part, or another machine, takes away. */
+const JOBS_HELP: ReadonlySet<Reason | null> = new Set<Reason>(['slow', 'waiting', 'full', 'expired']);
 
 const WHY: Record<Reason, { short: string; long: (like: string) => string }> = {
   slow: {
@@ -57,14 +62,22 @@ export function reputationChip(s: Snapshot): ReputationChip {
   const value = fmtNum(s.reputation, 2);
   const demand = `Demand ${fmtNum(s.demandRate * 60, 1)} keys a minute.`;
   if (s.reputation >= LOW) {
-    return { value, level: '', why: '', title: `Reputation ${value}: from how fast you answer. ${demand}` };
+    return {
+      value,
+      level: '',
+      why: '',
+      title: `Reputation ${value}: from how fast you answer. ${demand}`,
+      jobs: false,
+    };
   }
   const reason = s.reputationReason ? WHY[s.reputationReason] : null;
   const long = reason ? ` ${reason.long(fmtTicks(s.patience.targetTurnaround))}` : '';
+  const jobs = JOBS_HELP.has(s.reputationReason);
   return {
     value,
     level: s.reputation < BAD ? 'bad' : 'warn',
     why: reason?.short ?? 'low',
-    title: `Reputation ${value}: low, so fewer clients come.${long}${whoWaits(s)} ${demand}`,
+    title: `Reputation ${value}: low, so fewer clients come.${long}${whoWaits(s)}${jobs ? ' Click to see what holds your jobs up.' : ''} ${demand}`,
+    jobs,
   };
 }
