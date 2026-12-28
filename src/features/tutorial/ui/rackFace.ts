@@ -17,6 +17,12 @@ const DO: Record<RackAct, { label: string; run: (machine: number | null) => void
       openShopAt('rack1');
     },
   },
+  more: {
+    label: 'Show a server in the Shop',
+    run: () => {
+      openShopAt('server2');
+    },
+  },
   server: {
     label: 'Go to the server',
     run: (machine) => {
