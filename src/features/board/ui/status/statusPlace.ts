@@ -87,6 +87,16 @@ export function warningsPlace(pc: place.Rect, size: Size, room: Room & Clear): P
   return inside({ x: pc.x + pc.w / 2 - size.w / 2, y: top >= free.y ? top : y }, size, room);
 }
 
+/** The plate of a machine whose case `pc` is in view: over the case, but beside the tag where it would cover it. */
+export function platePlace(
+  pc: place.Rect,
+  size: Size,
+  room: Room & { index: number; tag: place.Rect | null },
+): Point | null {
+  const over = tagPlace(pc, size, room);
+  return over && room.tag && covers(over, size, room.tag) ? otherPlace(room.tag, size, room) : over;
+}
+
 /** The warnings of a server: under its tag (its rack fills the view, or stands at a wall). Null: the tag has no place. */
 export const hangPlace = (tag: place.Rect | null, size: Size, room: Room): Point | null =>
   tag && inside({ x: tag.x + tag.w / 2 - size.w / 2, y: tag.y + tag.h + room.gap / 2 }, size, room);

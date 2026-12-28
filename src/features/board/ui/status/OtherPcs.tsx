@@ -6,7 +6,7 @@ import { caseOf } from '@/app/pcId';
 import { Icon } from '@/core/ui/kit/Icons';
 import { machineWord } from '@/core/ui/logicMachine';
 import type { MachineSummary } from '@/worker/protocol';
-import { otherPlace, tagPlace } from './statusPlace';
+import { otherPlace, platePlace } from './statusPlace';
 import * as follow from './useFollow';
 
 function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
@@ -17,7 +17,7 @@ function OtherPc({ m, index }: { m: MachineSummary; index: number }) {
         tag = follow.placedBox('st-tag');
       // (while the room has no such case, the plate stands beside the tag)
       if (at) {
-        return tagPlace(at, size, room);
+        return platePlace(at, size, { ...room, index, tag });
       }
       return tag && otherPlace(tag, size, { ...room, index });
     },
