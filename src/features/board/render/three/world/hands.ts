@@ -1,11 +1,15 @@
+/* oxlint-disable import/max-dependencies -- every hand of the world is wired here */
 // The world's hands (board3d.ts): the plug hand and the drag, the pad, the tutorial's cues, and the anchors and flights the tutorial and the
 // cards use (the same contract as the 2D renderer: `anchorOf`, `flyTo` in board.ts).
-import { setPartDragHandler } from '@/core/ui/worldDrag';
+import { takeInHand } from '@/app/placeHand';
+import { setPartDragHandler, setPlaceDragHandler } from '@/core/ui/worldDrag';
 import { setWorldAnchors } from '../../board';
 import { Cues3D } from '../cues3d';
 import { anchorsOf, boxesOf, screenBox } from './anchors';
 import { flyToId } from './flyToId';
 import { newHands } from './lift';
+import { dragThing } from './placedrag';
+import { PlaceHand } from './placehand';
 import { openPointers } from './pointers';
 import type { Hands, Scope } from './world';
 
@@ -16,7 +20,14 @@ export function openHands(s: Scope): Hands {
   setPartDragHandler((invId, e) => {
     lift.beginPart(invId, e);
   });
-  const pointers = openPointers(s, lift);
+  const places = new PlaceHand(s);
+  setPlaceDragHandler((thing, e) => {
+    const click = (): void => {
+      takeInHand(thing);
+    };
+    dragThing(places, { thing, click }, e);
+  });
+  const pointers = openPointers(s, lift, places);
   const cues = new Cues3D((id) => anchorsOf(s, id));
   setWorldAnchors({
     anchorsOf: (id) => anchorsOf(s, id),
@@ -26,5 +37,5 @@ export function openHands(s: Scope): Hands {
     boxOf: (id) => boxesOf(s, id)[0] ?? null,
     rectOf: (b) => screenBox(s, b),
   });
-  return { ...own, cues, pointers };
+  return { ...own, places, cues, pointers };
 }

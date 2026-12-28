@@ -9,6 +9,7 @@ import { outlineStep } from './frameOutline';
 import { inCase } from './panel';
 import { ROUTER_SPOT } from '../../layout/layout';
 import { atDesk } from './pcs';
+import { placesStep } from './placehand';
 import { movesStep, shellShut } from './rebuild';
 import { serverInView } from './serverview';
 import type { World } from './world';
@@ -57,5 +58,6 @@ export const caseStep = (w: World, s: Snapshot | null, p: { dt: number; net: Ret
   marker.over(serverInView() ? null : lift.socket, machine?.doorOpen === true ? s : null);
   marker.pulse(performance.now(), w.stage.renderer.toneMappingExposure);
   shelfStep(w);
+  placesStep(w, w.hands.places, p.dt);
   outlineStep(w, partMoves);
 };

@@ -14,7 +14,7 @@ type Args = Parameters<typeof pressAt>;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the press reads only these fields of the scope
 const scope = { cam: { atOverview: true }, stage: { W: 1600, H: 900 } } as unknown as Args[0];
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- nothing is lifted here: only what a drag would lift is asked
-const lift = {} as unknown as Args[1];
+const lift = { lift: {}, places: {} } as unknown as Args[1];
 /** What a press on `id` offers a drag. */
 const press = (id: string, pointerType: 'mouse' | 'touch'): ReturnType<typeof pressAt> => {
   under.id = id;

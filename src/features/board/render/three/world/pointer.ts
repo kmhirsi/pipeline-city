@@ -5,6 +5,7 @@ import type { Vector3 } from 'three';
 import { INERT_REGIONS } from '@/app/hover';
 import { inView } from '@/app/machinesView';
 import { caseOf, pcOf } from '@/app/pcId';
+import { placeHand } from '@/app/placeHand';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
 import { besideHit } from './beside';
@@ -102,6 +103,9 @@ const named = (id: string | null | undefined): id is string => id !== null && id
 export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {}): string | null => {
   const { raw = false, grab = false } = how,
     { nx, ny } = ndc(s, e);
+  if (placeHand.peek()) {
+    return null; // (with a whole machine in the hand the room has places, and nothing else: `placehand.ts`)
+  }
   const server = serverInView();
   if (!server && inView.peek() !== s.held.focus) {
     return null; // (the PC in view does not stand yet: what shows is not what a command goes to)

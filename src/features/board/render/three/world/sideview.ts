@@ -1,0 +1,43 @@
+// The eye before a wall of the room, while the player looks for a place there (docs/render/interact.md "In the hand"): all the bays of the wall in one picture.
+import { Box3, Vector3 } from 'three';
+import type * as choices from '@/app/placeChoices';
+import { outOf } from '@/core/render/three/stand';
+import { BAYS, SHELF } from '@/features/room/render/three/spots';
+import type * as spots from '@/features/room/render/three/spots';
+import { fitted } from './rackview';
+import type { OrbitView, Scope } from './types';
+
+type Wall = Exclude<choices.Side, 'desk'>;
+
+const WALLS: Readonly<Record<Wall, readonly spots.BayId[]>> = { back: ['a', 'b', 'c', 'd', 'e'], west: ['w'] };
+/** How each wall is seen: the back wall from beside the desk, over the chair; the west wall from a little to its side, past the picture's edge of the desk. */
+const LOOKS = {
+  back: { yaw: Math.PI, pitch: 0.12, fov: 36, margin: 0.96, from: 7000 },
+  west: { yaw: Math.PI / 2 + 0.12, pitch: 0.1, fov: 34, margin: 0.8, from: 7000 },
+} as const satisfies Record<Wall, unknown>;
+
+/** The room that the shelves of these bays take (world). */
+function boxOf(bays: readonly spots.BayId[]): Box3 {
+  const box = new Box3();
+  for (const id of bays) {
+    const { at } = BAYS[id];
+    for (const x of [-SHELF.w / 2, SHELF.w / 2]) {
+      box.expandByPoint(new Vector3(...outOf(at, [x, 0, 0])));
+      box.expandByPoint(new Vector3(...outOf(at, [x, SHELF.h[3], SHELF.z1])));
+    }
+  }
+  return box;
+}
+
+/** The view that holds a whole wall in the part of the screen the HUD leaves free. */
+export const sideView = (s: Scope, side: Wall): OrbitView =>
+  fitted(s, boxOf(WALLS[side]), { look: LOOKS[side], open: false });
+
+/** The walls round the room as the eye turns to its left. */
+const ROUND: readonly choices.Side[] = ['desk', 'west', 'back'];
+
+/** The next wall to the left (1) or to the right (-1) that has a place made for the thing. */
+export function nextSide(now: choices.Side, by: 1 | -1, told: readonly choices.Choice[]): choices.Side {
+  const has = ROUND.filter((side) => side === now || told.some((c) => c.suits && c.side === side));
+  return has.at((has.indexOf(now) + by) % has.length) ?? now;
+}

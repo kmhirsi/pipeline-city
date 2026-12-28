@@ -1,3 +1,4 @@
+/* oxlint-disable import/max-dependencies -- the types of all that the world holds */
 // The 3D world's state (board3d.ts), by part: what is built (`Core`), the view (`Cam`), a gesture's hold (`Grip`), the hands and the pointers
 // (`Hands`), and the frame's clock (`Clock`). Each module takes the parts it reads.
 import type { FrameGate, FrameMeter, SlowWatch, TierWatch } from '@/app/graphics';
@@ -8,6 +9,7 @@ import type { PlugFinder } from '../plugnear';
 import type { Cues3D } from '../cues3d';
 import type { Held } from './held';
 import type { Live } from './live';
+import type { PlaceHand } from './placehand';
 import type { Stage } from './stage';
 import type { Aim, Drag3D, HandPool, OrbitView, P3 } from './types';
 
@@ -91,6 +93,8 @@ export interface Hands {
   marker: DropMarker;
   /** The same light over the router's empty place on its shelf. */
   shelfMarker: DropMarker;
+  /** The lit places of the room while a whole PC or a rack is in the hand. */
+  places: PlaceHand;
   cues: Cues3D;
   pointers: ReturnType<typeof attachPad>;
 }
