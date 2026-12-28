@@ -51,11 +51,14 @@ describe('BakeQueue', () => {
     const q = new BakeQueue(),
       seen: string[] = [];
     const gate = { ready: false };
-    q.add('b', 2, () => {
-      seen.push('b');
-      return true;
+    q.add('b', {
+      pri: 2,
+      run: () => {
+        seen.push('b');
+        return true;
+      },
     });
-    q.add('a', 1, jobWhen(gate, seen, 'a'));
+    q.add('a', { pri: 1, run: jobWhen(gate, seen, 'a') });
     q.run();
     expect(seen).toStrictEqual([]);
     gate.ready = true;
@@ -63,10 +66,29 @@ describe('BakeQueue', () => {
     expect(seen).toStrictEqual(['a', 'b']);
     expect(q.size).toBe(0);
   });
+  it('spreads large drawings over the frames that are seen, and does all of them behind the loading picture', () => {
+    const q = new BakeQueue(),
+      add = () => {
+        for (const key of ['a', 'b', 'c']) {
+          q.add(key, { pri: 0, run: () => true, px: 3e6 });
+        }
+      },
+      left = () => {
+        q.run(1000, true);
+        return q.size;
+      };
+    add();
+    expect([left(), left(), left(), left()]).toStrictEqual([2, 2, 1, 1]);
+    q.run(1000);
+    expect(q.size).toBe(0);
+    add();
+    q.run(1000);
+    expect(q.size).toBe(0);
+  });
   it('drops the jobs of a surface', () => {
     const q = new BakeQueue();
-    q.add('art1:0:0', 0, () => true);
-    q.add('art2:0:0', 0, () => true);
+    q.add('art1:0:0', { pri: 0, run: () => true });
+    q.add('art2:0:0', { pri: 0, run: () => true });
     q.drop('art1:');
     expect(q.size).toBe(1);
   });

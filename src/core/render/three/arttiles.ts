@@ -1,4 +1,6 @@
 // The levels of detail of the 2D art (`artlod.ts`): the rect it covers, the tiles a rect splits into, and the level a screen needs.
+import { MeshStandardMaterial } from 'three';
+import type * as threeTypes from 'three';
 
 export interface Rect {
   x: number;
@@ -40,4 +42,29 @@ export const TEXTURE_LEVELS = [0.5, 0.75, 1, 1.5];
 export function levelFor(levels: readonly number[], need: number): number {
   const i = levels.findIndex((l) => l >= need * 0.8);
   return i === -1 ? levels.length - 1 : i;
+}
+
+/** A tile of a surface: its picture, and when it was last in view (`seen`, ms). */
+export interface Tile {
+  rect: Rect;
+  mesh: threeTypes.Mesh | null;
+  /** Its picture while no view needs it (`artshelf.ts`). */
+  spare: threeTypes.Mesh | null;
+  queued: boolean;
+  box: threeTypes.Box3;
+  seen: number;
+}
+
+/** The texture pixels of a tile at `density`. */
+export const pixels = ({ w, h }: Rect, density: number): number => w * h * density * density;
+
+/** Frees a tile's picture. */
+export function disposeMesh(m: threeTypes.Mesh): void {
+  m.geometry.dispose();
+  for (const mm of [m.material].flat()) {
+    if (mm instanceof MeshStandardMaterial) {
+      mm.map?.dispose();
+    }
+    mm.dispose();
+  }
 }

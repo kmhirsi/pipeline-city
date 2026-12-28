@@ -141,6 +141,15 @@ export function readDeviceInfo(): DeviceInfo {
 let info: DeviceInfo | null = null;
 /** This device's `readDeviceInfo`; read once. */
 export const device = (): DeviceInfo => (info ??= readDeviceInfo());
+/** A computer has room for what a player left: this much memory (GB), or so many cores where the browser hides it (Firefox: 0, an older Chrome: `CAP_GB` at most). */
+const ROOMY_GB = 16,
+  ROOMY_CORES = 16,
+  CAP_GB = 8;
+export function roomy({ memoryGb, cores }: Pick<DeviceInfo, 'memoryGb' | 'cores'> = device()): boolean {
+  const hidden = memoryGb === 0 || memoryGb === CAP_GB;
+  return memoryGb >= ROOMY_GB || (hidden && cores >= ROOMY_CORES);
+}
+
 let detected: { tier: Tier; reason: string } | null = null;
 /** The tier this device gets from `pickTier`; read once. */
 export const detect = (): { tier: Tier; reason: string } => (detected ??= pickTier(device()));

@@ -10,7 +10,7 @@ import { isHusk } from '../far/husk';
 import { newRow } from '../far/model';
 import type * as modelTypes from '../far/model';
 import { farNow, takeSeat } from './far';
-import { crowded, huskStep, keptBeside } from './husks';
+import { crowded, huskStep } from './husks';
 import * as pcbuild from './pcbuild';
 import { twoPcs } from './pcs.testkit';
 
@@ -63,14 +63,6 @@ const husks = ({ held }: ReturnType<typeof room>): number[] =>
   held.others.filter((pc) => isHusk(pc.m)).map((pc) => pc.id);
 
 describe('a computer with much memory', () => {
-  it('keeps the machines of three PCs, and one on a smaller or an unknown one', () => {
-    expect(keptBeside({ memoryGb: 32, cores: 8 })).toBe(3);
-    expect(keptBeside({ memoryGb: 8, cores: 24 })).toBe(3);
-    expect(keptBeside({ memoryGb: 0, cores: 24 })).toBe(3);
-    expect(keptBeside({ memoryGb: 4, cores: 24 })).toBe(1);
-    expect(keptBeside({ memoryGb: 8, cores: 8 })).toBe(1);
-    expect(keptBeside({ memoryGb: 0, cores: 0 })).toBe(1);
-  });
   it('frees no machine of the two that stand beside', () => {
     vi.spyOn(graphicsTier, 'device').mockReturnValue({ ...small, memoryGb: 32 });
     const r = room();

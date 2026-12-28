@@ -1,7 +1,7 @@
 /* oxlint-disable import/max-dependencies -- the frame steps every live layer, each in its own module */
 // The frame's live layers (board3d.ts): the machine's detail, the dies' replay at the game's pace, the particles, the lenses, the board's
 // traffic, the tutorial's cues, the bakes, and the room at its hour.
-import { workMs } from '@/app/boot';
+import { booted, workMs } from '@/app/boot';
 import { speed, zoomSlowOn, zoomSlowdown } from '@/app/store';
 import { worldPace, zoomSlow } from '@/core/render/lod/lod';
 import { TEXTURE_LEVELS } from '@/core/render/three/artlod';
@@ -64,7 +64,7 @@ const layersStep = (w: World, { s, dt, ratio, g }: Step): FrameStep => {
   w.hands.cues.frame(cam.menu ? null : s);
   // (the first frame of a new picture has its programs to start: the drawings wait for the next, `frameGate.ts`)
   if (held.warmed) {
-    stage.bakes.run(workMs(6));
+    stage.bakes.run(workMs(6), booted.peek());
   }
   return step;
 };

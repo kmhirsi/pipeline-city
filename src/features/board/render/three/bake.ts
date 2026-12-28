@@ -82,10 +82,16 @@ const LIVE_STEP = 256;
 const LIVE_AT = new pixi.Matrix(),
   BAKE_AT = new pixi.Matrix();
 
-/** Grow the renderer's canvas to hold `w` x `h`. It never shrinks: the bakes and the live faces share it, and each resize reallocates it. */
+/** The least power of two that holds `n`. */
+const doubled = (n: number): number => 2 ** Math.ceil(Math.log2(n));
+
+/**
+ * Grow the renderer's canvas to hold `w` x `h`. It never shrinks: the bakes and the live faces share it, and each resize reallocates it, which holds
+ * the frame for some 35 ms. So it doubles, and the drawings behind the loading picture already bring it to the size that the game needs.
+ */
 function fit(r: pixi.Renderer, w: number, h: number): void {
   if (r.width < w || r.height < h) {
-    r.resize(Math.max(r.width, w), Math.max(r.height, h), 1);
+    r.resize(Math.max(r.width, doubled(w)), Math.max(r.height, doubled(h)), 1);
   }
 }
 
