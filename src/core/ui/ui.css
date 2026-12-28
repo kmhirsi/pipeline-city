@@ -3656,9 +3656,13 @@ button.buy {
   color: var(--mute);
 }
 
-/* The last card's next goal: the one line to take away. */
+/* What to do now: the one line of a lesson's card to act on, under the text that explains. */
 .pline.goal {
+  padding: 0.45rem 0.6rem;
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   color: var(--k-ink);
+  font-size: 0.867rem;
+  font-weight: 600;
 }
 
 /* The level-up card's parts (its frame: shell.css, `.lvl-card`). */

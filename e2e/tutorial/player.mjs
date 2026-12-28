@@ -252,6 +252,12 @@ export class PlayerBase {
     return true;
   }
 
+  /** Start the machine: the Boot button of its tag, else the power button on the case. */
+  async boot() {
+    const button = await this.p.$('.st-boot');
+    await (button ? button.click() : this.clickAnchor('power'));
+  }
+
   /**
    * Plug the next runnable key into the port: what a player does while a step waits.
    * @param {GameSnapshot} s

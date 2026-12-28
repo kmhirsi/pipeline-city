@@ -51,6 +51,7 @@ const FAULTS: Partial<Record<BootFaultId, Fault>> = {
     fix: 'Plug the power cord into the wall.',
     part: idOf(board, 'psu'),
     at: idOf(board, 'psu'),
+    cable: 'pcmains',
     unfinished: true,
   }),
   'no-cpu': missing('cpu', 'cpu0', {
@@ -70,6 +71,7 @@ const FAULTS: Partial<Record<BootFaultId, Fault>> = {
     fix: 'Plug the pump cable into the CPU_FAN header.',
     part: idOf(board, 'cooler'),
     at: idOf(board, 'cpu') ?? 'seat.cpufan',
+    cable: 'cpufan',
     unfinished: true,
   }),
   'cpu-power-out': unplugged('cpu', 'psu', {
@@ -151,7 +153,7 @@ const HEADER_FANS: Record<string, { host: DeviceKind; name: string; hot: string;
 };
 
 function fanAlert(board: Board, cable: CableSpec): Alert {
-  const base = { id: 'fan-out', level: 'warn', unfinished: true } as const,
+  const base = { id: 'fan-out', level: 'warn', unfinished: true, cable: cable.id } as const,
     own = HEADER_FANS[cable.id];
   if (own) {
     const [host] = findDevices(board, own.host),

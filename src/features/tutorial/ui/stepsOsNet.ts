@@ -32,7 +32,8 @@ const OS_STEPS: StepDef[] = [
     title: 'Grow your client base',
     flag: null,
     done: (s) => s.level.level >= 3 || ownsStorage(s) || Boolean(s.os),
-    text: 'Every job you deliver adds to your client base, and your level grows with it. Higher levels bring more clients and better pay, though clients wait less. The OS opens at Level 3 and the network at Level 4. Keep delivering jobs, and use the speed control in the clock tab (top right) to shorten the wait.',
+    text: 'Every job you deliver adds to your client base, and your level grows with it. Higher levels bring more clients and better pay, though clients wait less. The operating system opens at Level 3. The speed control at the top right shortens the wait.',
+    todo: 'Plug in the next key each time the port is free.',
     // Waiting means serving: the next key is lit (then the port while it is dragged), so the player is never left wondering what to do.
     targets: (s, drag) => (s.plugged || !s.tray[0] ? [] : plugTarget(s, drag)),
     meter: levelMeter,
@@ -43,15 +44,17 @@ const OS_STEPS: StepDef[] = [
     title: 'Buy a drive',
     flag: null,
     done: (s) => ownsStorage(s),
-    text: 'A computer needs somewhere to keep its software, like a bookshelf for its brain. That is a drive. An HDD is slow and cheap, an SSD is faster. Click the drive bay and buy the HDD.',
-    targets: whenAffordable('hdd0', () => ['bay', 'buy:hdd0']),
+    text: 'A computer needs somewhere to keep its software, like a bookshelf for its brain. That is a drive. An HDD (hard disk) is slow and cheap, an SSD (a drive of chips) is faster.',
+    todo: 'Open the Shop and buy the HDD.',
+    targets: whenAffordable('hdd0', () => ['hud:shop', 'buy:hdd0']),
   },
   {
     id: 'drive',
     chapter: 'The OS',
     title: 'Install the drive',
     flag: 'storageInstalled',
-    text: "The drive's speed decides how quickly the machine wakes up later. Drag the drive onto a free drive bay.",
+    text: "The drive's speed decides how quickly the machine wakes up later.",
+    todo: 'Drag the drive onto a free drive bay.',
     targets: whileSwapQueued(installTargets('storage')),
   },
   {
@@ -60,14 +63,9 @@ const OS_STEPS: StepDef[] = [
     title: 'More memory first',
     flag: null,
     done: (s) => !ramShort(s) || hasBigRam(s) || ownsOs(s),
-    text: `The operating system does not run from the drive alone: while it works it lives in memory, like a manager who needs a big desk. Your starter stick is too small: the OS wants ${OS_RAM_BYTES / 1024}K. Click the memory stick on the board and buy the bigger one.`,
-    targets: whenAffordable('ram1', (s) => [
-      ...s.devices
-        .filter((d) => d.kind === 'ram')
-        .map((d) => d.slot)
-        .slice(0, 1),
-      'buy:ram1',
-    ]),
+    text: `The operating system does not run from the drive alone: while it works it lives in memory, like a manager who needs a big desk. Your starter stick is too small: the OS wants ${OS_RAM_BYTES / 1024}K.`,
+    todo: 'Open the Shop and buy the lit memory stick.',
+    targets: whenAffordable('ram1', () => ['hud:shop', 'buy:ram1']),
   },
   {
     id: 'fitRam',
@@ -75,7 +73,8 @@ const OS_STEPS: StepDef[] = [
     title: 'Fit the bigger memory',
     flag: null,
     done: (s) => !ramShort(s) || ownsOs(s),
-    text: 'Drag the new memory stick onto the old one. The machine swaps it in for you, waiting for a running job to finish first.',
+    text: 'The machine swaps the memory in for you. If a job is running, it finishes that job first.',
+    todo: 'Drag the new memory stick onto the old one.',
     targets: whileSwapQueued((s) => swapTargets(invOf(s, 'ram'))),
   },
   {
@@ -84,15 +83,17 @@ const OS_STEPS: StepDef[] = [
     title: 'Buy an operating system',
     flag: null,
     done: (s) => ownsOs(s),
-    text: "An operating system (OS) is the machine's manager. It keeps the computer awake and busy, so it does not need a fresh start for every job. Click the drive bay again and buy the OS.",
-    targets: whenAffordable('os1', () => ['bay', 'buy:os1']),
+    text: "An operating system (OS) is the machine's manager. It keeps the computer awake and busy, so it does not need a fresh start for every job.",
+    todo: 'Open the Shop and buy the OS.',
+    targets: whenAffordable('os1', () => ['hud:shop', 'buy:os1']),
   },
   {
     id: 'os',
     chapter: 'The OS',
     title: 'Install the OS on the drive',
     flag: 'osInstalled',
-    text: 'The OS gets written onto the drive, which is where the machine wakes up from. Drag the OS onto the drive.',
+    text: 'The OS gets written onto the drive, which is where the machine wakes up from.',
+    todo: 'Drag the OS from Parts onto the drive.',
     targets: whileSwapQueued(installTargets('os')),
   },
   {
@@ -101,7 +102,8 @@ const OS_STEPS: StepDef[] = [
     title: 'Boot from the drive',
     flag: null,
     done: (s) => OS_PHASES.has(s.phase) || s.progress.firstOsJob,
-    text: 'Now wake the machine from its drive! The monitor shows the start-up text and what the OS is doing. A faster drive wakes up sooner. Press the power button and wait for the OS.',
+    text: 'Now wake the machine from its drive! The monitor shows the start-up text and what the OS is doing. A faster drive wakes up sooner.',
+    todo: 'Press the power button (Boot), then wait for the OS.',
     targets: () => ['power'],
   },
   {
@@ -110,7 +112,8 @@ const OS_STEPS: StepDef[] = [
     title: 'Plug in a key',
     flag: null,
     done: (s, p) => ingested(s) || p.firstOsJob,
-    text: 'The OS reads the job onto the drive and works on it with no restart. The key just has to stay in the port while it does. Drag a client key into the USB port and leave it there.',
+    text: 'The OS reads the job onto the drive and works on it with no restart. The key just has to stay in the port while it does.',
+    todo: 'Drag a client key into the USB port and leave it there.',
     targets: (s, drag) => (s.plugged ? [`key:${s.plugged.id}`] : plugTarget(s, drag)),
   },
   {
@@ -118,7 +121,8 @@ const OS_STEPS: StepDef[] = [
     chapter: 'The OS',
     title: 'Wait for the result',
     flag: 'firstOsJob',
-    text: 'The OS runs the job and writes the answer onto the key. It pops out by itself and you get paid. The machine stays on and takes the next key as soon as you plug it in. Watch the monitor to see what the OS is doing.',
+    text: 'The OS runs the job and writes the answer onto the key. It pops out by itself and you get paid. The machine stays on and takes the next key as soon as you plug it in.',
+    todo: 'Nothing to do: the monitor shows what the OS is doing.',
     targets: () => ['monitor'],
   },
 ];
@@ -131,7 +135,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Time to go online',
     flag: null,
     done: (s) => s.level.level >= 4 || s.progress.ispBought || ownsRouter(s),
-    text: 'Clients are tired of carrying USB sticks around! From Level 4 they can send you jobs over the internet instead. Keep delivering jobs until your level reaches 4.',
+    text: 'Clients are tired of carrying USB sticks around! From Level 4 they can send you jobs over the internet instead.',
+    todo: 'Keep plugging in keys until you reach Level 4.',
     targets: (s, drag) => (s.plugged || !s.tray[0] ? [] : plugTarget(s, drag)),
     meter: levelMeter,
   },
@@ -140,7 +145,8 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Buy an internet plan',
     flag: 'ispBought',
-    text: 'Going online takes three things: an internet plan, a router, and a network port on your board. First the plan. It decides how fast jobs travel and how many clients can send you work at once. Open the Shop and buy the Basic DSL plan.',
+    text: 'Going online takes three things: an internet plan, a router, and a network port on your board. First the plan. It decides how fast jobs travel and how many clients can send you work at once.',
+    todo: 'Open the Shop and buy the Basic DSL plan.',
     targets: whenAffordable('isp1', () => ['hud:shop', 'buy:isp1']),
   },
   {
@@ -149,7 +155,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Buy a router',
     flag: null,
     done: (s, p) => p.routerInstalled || ownsRouter(s),
-    text: 'Now the router: the little box that connects your workshop to the internet. It has its own power, so it stays on even when your computer is off. Open the Shop and buy one.',
+    text: 'Now the router: the little box that connects your workshop to the internet. It has its own power, so it stays on even when your computer is off.',
+    todo: 'Open the Shop and buy the lit router.',
     targets: whenAffordable('router1', () => ['hud:shop', 'buy:router1']),
   },
   {
@@ -157,7 +164,8 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Place the router',
     flag: 'routerInstalled',
-    text: 'The router goes on the small shelf above the monitor. You can do this while the machine is running. Drag it from Parts to the lit spot.',
+    text: 'The router goes on the small shelf above the monitor. You can do this while the machine is running.',
+    todo: 'Drag the router from Parts to the lit spot.',
     targets: (s) => [
       ...invOf(s, 'router').map((i) => `inv:${i.id}`),
       ...invOf(s, 'router').flatMap((i) => i.freeSlots),
@@ -169,7 +177,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'A bigger case',
     flag: null,
     done: (s) => ownsBiggerCase(s) || ownsJackBoard(s),
-    text: 'Your starter board has no network port, like a laptop with no socket for the cable. The Basic board has one, but it is bigger than your little Mini tower, and a board has to fit its case. First a roomier case. Open the Shop and buy the Micro tower.',
+    text: 'Your starter board has no network port, like a laptop with no socket for the cable. The Basic board has one, but it is bigger than your little Mini tower, and a board has to fit its case. First a roomier case.',
+    todo: 'Open the Shop and buy the Micro tower.',
     targets: whenAffordable('case1', () => ['hud:shop', 'buy:case1']),
   },
   {
@@ -178,7 +187,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Fit the new case',
     flag: null,
     done: (s) => s.caseTier >= 1 || ownsJackBoard(s),
-    text: 'Drag the new case onto your old one. Your board and all your parts move into it by themselves. The machine switches off for a moment, then starts again.',
+    text: 'Your board and all your parts move into the new case by themselves. The machine switches off for a moment, then starts again.',
+    todo: 'Drag the new case onto your old one.',
     targets: whileSwapQueued((s) => swapTargets(invOf(s, 'case'))),
   },
   {
@@ -187,7 +197,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'A board with a network port',
     flag: null,
     done: (s) => ownsJackBoard(s),
-    text: 'Now the board itself. The Basic board has a network port, and all your parts carry over to it. Open the Shop and buy it.',
+    text: 'Now the board itself. The Basic board has a network port, and all your parts carry over to it.',
+    todo: 'Open the Shop and buy the Basic board.',
     targets: whenAffordable('board1', () => ['hud:shop', 'buy:board1']),
   },
   {
@@ -196,7 +207,8 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Fit the new board',
     flag: null,
     done: (s) => hasJack(s),
-    text: 'Drag the new board onto the old one. The machine switches off for a moment to swap it, moves your parts over, and starts again by itself. If a job is running it waits for the job to finish first.',
+    text: 'The machine switches off for a moment, moves your parts over, and starts again by itself. If a job is running, it finishes that job first.',
+    todo: 'Drag the new board onto the old one.',
     targets: whileSwapQueued((s) => swapTargets(invOf(s, 'board'))),
   },
   {
@@ -204,7 +216,8 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Plug in the network cable',
     flag: 'lanConnected',
-    text: 'The ethernet cable joins the router to your machine. Drag its loose end from the router to the network port on the board. Unlike the other cables, this one can be plugged in while the machine is running.',
+    text: 'The network cable joins the router to your machine. Unlike the other cables, you can plug it in while the machine is running.',
+    todo: 'Drag the loose end of the cable to the network port on the board.',
     targets: () => ['cable.lan'],
   },
   {
@@ -213,6 +226,7 @@ const NETWORK_STEPS: StepDef[] = [
     title: 'Bring the link up',
     flag: 'linkUp',
     text: 'The operating system brings the connection up by itself once everything is in place. Give it a moment: the router lights up when the link is ready.',
+    todo: 'Nothing to do: wait for the light on the router.',
     targets: (s) => (s.powered ? ['router'] : ['power']),
   },
   {
@@ -220,7 +234,8 @@ const NETWORK_STEPS: StepDef[] = [
     chapter: 'The network',
     title: 'Your first online job',
     flag: 'firstNetJob',
-    text: 'Jobs now download in the background, the OS runs them one at a time, and the answers are sent back by themselves. You get paid on delivery. No more plugging in keys: just watch the monitor and wait for the first one.',
+    text: 'Jobs now download in the background, the OS runs them one at a time, and the answers are sent back by themselves. You get paid on delivery. No more plugging in keys!',
+    todo: 'Nothing to do: wait for the first online job.',
     targets: () => ['monitor'],
   },
   {

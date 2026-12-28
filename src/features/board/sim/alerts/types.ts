@@ -20,6 +20,8 @@ export interface Alert {
   at: string | null;
   /** A part that is not fitted yet or a cable that is not plugged yet: the build in progress. */
   unfinished: boolean;
+  /** The cable that is out, when the mark stands at another thing (a fan that does not turn). */
+  cable?: string;
   /** The kind of part that is missing. */
   wants: DeviceKind | null;
 }

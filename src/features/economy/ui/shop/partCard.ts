@@ -6,7 +6,7 @@ import { describeId, KIND_LABEL } from '@/core/ui/logic';
 import { unlockedFirst } from '../progress/levelui';
 import { boardCards, vrmReadout } from '@/features/board/ui/vrm';
 import { emptyCard } from './pickerBase';
-import { ladderFor, nextUpgrade } from './pickerLadder';
+import { ladderFor, moreActions, nextUpgrade } from './pickerLadder';
 import type { LadderStep, PickerModel, SelectedKind } from './pickerTypes';
 import { partLines } from './partLines';
 import { currentOf, focusOf, partActions, partCtx } from './partCtx';
@@ -56,7 +56,12 @@ export function partCard(id: string, s: Snapshot, kind: SelectedKind): PickerMod
     boardCards: kind === 'board' ? boardCards(s) : undefined,
     current: currentOf(c),
     lines: partLines(c),
-    actions: partActions(c),
+    actions: [
+      ...partActions(c),
+      ...(c.invItem
+        ? []
+        : moreActions(ladder, { empty: c.emptySocket, dead: c.dev?.burnt === true ? c.dev.spec : null })),
+    ],
     focus: focusOf(c),
     device: emptySocket ? undefined : dev,
     clock: ((kind === 'cpu' && Boolean(s.cpuClock)) || kind === 'ram') && dev !== undefined && !dev.burnt,

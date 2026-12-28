@@ -1,7 +1,9 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
-import { failPart } from '@/app/commands';
+import { connectCable, failPart } from '@/app/commands';
+import { selected } from '@/app/hover';
 import { ejectKey, formatDrive, plugKey, powerButton, powerCycle, uninstall, uninstallOs } from '@/app/store';
+import { inventoryOpen, openShopAt } from '@/core/ui/state';
 import { openPorts } from '@/features/network/ui/portTableState';
 import type * as picker from './picker';
 
@@ -50,6 +52,20 @@ const RUN: Record<ActionId, (a: picker.PickerAction) => void> = {
   wearPart: fail('warn'),
   killPart: fail('dead'),
   mendPart: fail('ok'),
+  plugCable: ({ cable }) => {
+    if (cable !== undefined) {
+      connectCable(cable);
+    }
+  },
+  parts: () => {
+    selected.value = null;
+    inventoryOpen.value = true;
+  },
+  shop: ({ specId }) => {
+    if (specId !== undefined) {
+      openShopAt(specId);
+    }
+  },
 };
 
 /** The actions that wipe a drive take two presses (the first asks, the second does it): what the button asks. */
@@ -66,6 +82,8 @@ const HELP: Partial<Record<ActionId, string>> = {
   wearPart: 'Sandbox: it starts to fail, halfway to its end.',
   killPart: 'Sandbox: it is dead at once.',
   mendPart: 'Sandbox: it is as good as new.',
+  parts: 'You have one that goes here: drag it from Parts.',
+  shop: 'Opens the Shop at this part.',
 };
 
 export function Action({ a }: { a: picker.PickerAction }): JSX.Element {
