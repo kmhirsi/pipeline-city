@@ -125,6 +125,14 @@ function plugAction(s: Snapshot, c: Snapshot['cables'][number] | undefined): Pic
   return [{ id: 'plugCable', cable: c.id, label: 'Plug it in', primary: true, why }];
 }
 
+/** How a plug comes out. */
+function pullWords(id: string, powered: boolean): string {
+  if (id.startsWith('cord:')) {
+    return 'Drag its plug to pull it out: the other supply must carry the server.';
+  }
+  return powered && !hotPluggable(id) ? 'Power off to unplug it.' : 'Drag its plug to pull it out.';
+}
+
 /** Any other cable: connected, or why not. */
 function cableCard(id: string, s: Snapshot): PickerModel {
   const cid = id.slice(6);
@@ -137,7 +145,7 @@ function cableCard(id: string, s: Snapshot): PickerModel {
           {
             level: c.connected ? 'ok' : 'warn',
             text: c.connected
-              ? `Connected. ${cid.startsWith('cord:') ? 'Drag its plug to pull it out: the other supply must carry the server.' : 'Power off to unplug it.'}`
+              ? `Connected. ${pullWords(cid, s.powered)}`
               : (c.blocked ?? 'Not plugged in. Drag its end to the socket.'),
           },
         ]
