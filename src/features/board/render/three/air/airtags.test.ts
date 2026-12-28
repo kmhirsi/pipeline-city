@@ -272,6 +272,18 @@ describe('AirTags3D', () => {
     expect(must(pills(host)[1]).children[0]).toBe(first);
   });
 
+  it('stays left of a panel at the right (maxRight), and does not show for a point under it', () => {
+    const t = make();
+    t.set([tag('by', [0, 0, 0], { text: 'SERVER 1 WORKS' }), tag('under', [2, 0, 0])]);
+    t.frame(makeCam(), { ...VIEW, maxRight: 810 });
+    const [by, under] = t.boxes();
+    expect(must(by).visible).toBe(true);
+    expect(must(by).left + must(by).width).toBeLessThanOrEqual(806);
+    expect(must(under).visible).toBe(false);
+    t.frame(makeCam(), VIEW);
+    expect(must(t.boxes()[1]).visible).toBe(true);
+  });
+
   it('hides a tag behind the camera', () => {
     const t = make();
     t.set([tag('a', [0, 0, 50])]);

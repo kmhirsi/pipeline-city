@@ -60,7 +60,7 @@ function settle(want: Want, placed: readonly Box[], floor: number): number {
 /** Slide a pill in from the edge so it stays whole inside the view. */
 function fitX(left: number, w: number, view: TagView): number {
   const min = view.left + 4;
-  const max = view.left + view.width - 4 - w;
+  const max = Math.min(view.left + view.width, view.maxRight ?? Infinity) - 4 - w;
   if (max < min) {
     return min; // wider than the view: left-align it
   }

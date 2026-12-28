@@ -81,12 +81,13 @@ export class AirTags3D {
     layout(this.project(cam, view), view);
   }
 
-  /** Per frame: the pills over the canvas `dom`, under the HUD's bar (a word under it cannot be read); `on` false: none shows. */
+  /** Per frame: the pills over the canvas `dom`, under the HUD's bar and beside the open drawer (a word may not lie over them); `on` false: none shows. */
   over(cam: THREE.PerspectiveCamera, dom: HTMLElement | null, on = true): void {
     this.show(on);
     if (on && dom) {
-      const { left, top, width, height } = dom.getBoundingClientRect();
-      this.frame(cam, { left, top, width, height, minTop: viewInset.peek().top });
+      const { left, top, width, height } = dom.getBoundingClientRect(),
+        inset = viewInset.peek();
+      this.frame(cam, { left, top, width, height, minTop: inset.top, maxRight: left + width - inset.right });
     }
   }
 
@@ -125,19 +126,15 @@ export class AirTags3D {
       const node = must(this.nodes[i], 'tag pill');
       const { at } = tag;
       const ndc = this.ndc.set(at[0], at[1], at[2]).project(cam);
+      const x = view.left + (ndc.x * 0.5 + 0.5) * view.width;
       // A z above 1 means the point is behind the camera.
-      if (!this.shown || ndc.z > 1) {
+      if (!this.shown || ndc.z > 1 || x > (view.maxRight ?? Infinity)) {
         setVisible(node, false);
         continue;
       }
       setVisible(node, true);
       writeText(node, tag);
-      live.push({
-        node,
-        tag,
-        x: view.left + (ndc.x * 0.5 + 0.5) * view.width,
-        y: view.top + (-ndc.y * 0.5 + 0.5) * view.height,
-      });
+      live.push({ node, tag, x, y: view.top + (-ndc.y * 0.5 + 0.5) * view.height });
     }
     for (let i = this.items.length; i < this.nodes.length; i++) {
       setVisible(must(this.nodes[i], 'tag pill'), false);
