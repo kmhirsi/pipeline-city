@@ -104,7 +104,8 @@ p.on('console', (m) => {
 });
 await p.goto(`http://localhost:${PORT}/${R3D ? '?3d' : ''}`, { timeout: 60_000 });
 try {
-  await p.waitForSelector('.mm-btn:has-text("New game")', { timeout: R3D ? 45_000 : 10_000 });
+  // (the server compiles the game for the first page: on a busy machine the menu can take more than ten seconds)
+  await p.waitForSelector('.mm-btn:has-text("New game")', { timeout: 60_000 });
 } catch {
   console.log('the main menu never came');
   process.exit(3);

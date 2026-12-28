@@ -20,6 +20,23 @@ function buildHash(): string {
   }
 }
 
+/** The gated tests in Chrome: one dev server and one Chrome for the whole run, and one file at a time (two at once time out on each other). */
+const BROWSER = {
+  extends: true as const,
+  test: {
+    name: 'browser',
+    sequence: { groupOrder: 3 },
+    include: [BROWSER_TESTS],
+    globalSetup: ['src/app/layout.globalSetup.ts'],
+    fileParallelism: false,
+    testTimeout: 240_000,
+  },
+};
+// (vitest puts this variable above `fileParallelism`)
+if ((process.env.T44_BROWSER ?? '') !== '') {
+  delete process.env.VITEST_MAX_WORKERS;
+}
+
 /** The build's name for the scripts, and for the first script in index.html (as %VITE_BUILD%). */
 const buildNames = (name: string): Record<string, string> => ({
   __BUILD__: JSON.stringify(name),
@@ -64,16 +81,7 @@ export default defineConfig(({ command }) => ({
           hookTimeout: 120_000,
         },
       },
-      {
-        extends: true,
-        test: {
-          name: 'browser',
-          sequence: { groupOrder: 3 },
-          include: [BROWSER_TESTS],
-          fileParallelism: false,
-          testTimeout: 240_000,
-        },
-      },
+      BROWSER,
     ],
   },
 }));
