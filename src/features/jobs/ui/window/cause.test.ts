@@ -36,6 +36,13 @@ describe('what holds the jobs up', () => {
     expect(cause(snap(), [off])).toBeNull();
   });
 
+  it('a PC that starts is no fault of the network', () => {
+    const s = online({}),
+      down = (reason: string): Snapshot => ({ ...s, net: { ...s.net, state: 'down', reason } });
+    expect(cause(down('the OS is starting'))).toBeNull();
+    expect(cause(down('the board is dead'))?.head).toBe('The network is down.');
+  });
+
   it('a machine that is off with jobs in its line is named, also when another one runs', () => {
     const off = machineAccount({ id: 2, powered: false, work: [waits], freePlaces: 4 });
     expect(cause(online({}), [machineAccount(), off])).toMatchObject({ head: 'PC 2 is off.', machine: 2 });
