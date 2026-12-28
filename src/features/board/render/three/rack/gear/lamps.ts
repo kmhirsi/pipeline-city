@@ -34,12 +34,16 @@ export class Lamps {
   private readonly rgb: Float32Array;
   private readonly held: number[];
 
-  constructor(spots: readonly LampSpot[]) {
+  /** `out`: how bright a lens is that is out. In a dark corner the eye makes much of it. */
+  constructor(
+    spots: readonly LampSpot[],
+    private readonly out = OUT,
+  ) {
     const n = spots.length,
       pos = new Float32Array(n * 12),
       idx: number[] = [],
       g = new BufferGeometry();
-    this.rgb = new Float32Array(n * 12).fill(OUT);
+    this.rgb = new Float32Array(n * 12).fill(out);
     this.held = spots.map(() => 0);
     for (const [k, s] of spots.entries()) {
       const side = s.back === true ? -1 : 1;
@@ -65,9 +69,10 @@ export class Lamps {
       return;
     }
     this.held[k] = key;
+    const { out } = this;
     tone.set(color).multiplyScalar(level);
     for (let j = 0; j < 4; j++) {
-      this.rgb.set([tone.r + OUT, tone.g + OUT, tone.b + OUT], (k * 4 + j) * 3);
+      this.rgb.set([tone.r + out, tone.g + out, tone.b + out], (k * 4 + j) * 3);
     }
     this.mesh.geometry.getAttribute('color').needsUpdate = true;
   }

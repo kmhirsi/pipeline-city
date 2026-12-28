@@ -109,7 +109,8 @@ export class SmallSwitch {
   readonly root = new Group();
   /** What shows from near only: its print and its plugs. */
   private readonly near = new Group();
-  private readonly lamps = new Lamps(spots());
+  /** (black where one is out: the switch hangs in the dark of its shelf, where dark glass looks like a light) */
+  private readonly lamps = new Lamps(spots(), 0);
 
   constructor(cables: readonly smallleadsTypes.SmallCable[]) {
     const L = kit.looks(),
