@@ -92,16 +92,16 @@ const picks = async (/** @type {Page} */ page, /** @type {Viewport} */ vp) => {
   check(off.endsWith('Overlay'), `${tag}: the Overlay button reads Overlay when no overlay is on`);
 };
 
-/** The desktop dock: the Power lens button, and the P key. */
+/** The desktop dock: the Power overlay's button, and the P key. */
 const dock = async (/** @type {Page} */ page, /** @type {string} */ tag) => {
   const pressed = async () => page.getAttribute('[data-hud="lens"]', 'aria-pressed');
   check(
     !(await visible(page, '.lens-toggle')) && (await visible(page, '[data-hud="lens"]')),
-    `${tag}: the Power lens button is on the dock`,
+    `${tag}: the Power overlay's button is on the dock`,
   );
   await page.click('[data-hud="lens"]');
   await page.waitForTimeout(150);
-  check((await pressed()) === 'true', `${tag}: a click turns the Power lens on`);
+  check((await pressed()) === 'true', `${tag}: a click turns the Power overlay on`);
   await page.keyboard.press('p');
   await page.waitForTimeout(150);
   check((await pressed()) === 'false', `${tag}: the P key turns it off`);

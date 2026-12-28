@@ -2,7 +2,7 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { fmtMoney } from '@/core/ui/logic';
-import { getSpec } from '@/features/board/sim/specs';
+import { rivalOf } from '@/features/board/sim/specs';
 import { shortName } from '../shop/pickerText';
 
 export interface LevelGoal {
@@ -10,6 +10,10 @@ export interface LevelGoal {
   need: string;
   /** "Mainstream board, DDR4 128K memory"; empty when the level opens nothing and pays the same. */
   gain: string;
+  /** A thing to buy: its id in the shop (the load balancer is in the port table). Then also its price, and whether the player has the money. */
+  at?: string;
+  price?: number;
+  ready?: boolean;
 }
 
 type Unlock = Snapshot['level']['upcoming'][number]['unlocks'][number];
@@ -53,7 +57,7 @@ const rank = (u: Unlock): number => {
 /** The most wanted items of a level, one of each kind. An item that is only planned is not promised, and a part that is a choice beside the standard line is no step. */
 const wanted = (unlocks: readonly Unlock[]): Unlock[] =>
   unlocks
-    .filter((u) => !u.planned && getSpec(u.id)?.maker === undefined)
+    .filter((u) => !u.planned && rivalOf(u.id) === undefined)
     .toSorted((a, b) => rank(a) - rank(b))
     .filter((u, i, all) => all.findIndex((x) => x.kind === u.kind) === i)
     .slice(0, NAMED);
@@ -74,9 +78,10 @@ export function pcGoal(s: Pick<Snapshot, 'purchases' | 'money'>): LevelGoal | nu
   if (offer === undefined || offer.locked) {
     return null;
   }
+  const buy = { at: offer.id, price: offer.price, ready: offer.affordable };
   return offer.affordable
-    ? { need: 'You can buy a second PC', gain: 'it is in the shop' }
-    : { need: 'Save for a second PC', gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}` };
+    ? { need: 'You can buy a second PC', gain: 'it is in the shop', ...buy }
+    : { need: 'Save for a second PC', gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}`, ...buy };
 }
 
 /** What the player saves for, in words: an offer of the shop that opens the next part of the game. */
@@ -85,9 +90,10 @@ function saveFor(s: Pick<Snapshot, 'purchases' | 'money'>, id: string, name: str
   if (offer === undefined || offer.locked) {
     return null;
   }
+  const buy = { at: offer.id, price: offer.price, ready: offer.affordable };
   return offer.affordable
-    ? { need: `You can buy the ${name}`, gain: 'it is in the shop' }
-    : { need: `Save for the ${name}`, gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}` };
+    ? { need: `You can buy the ${name}`, gain: 'it is in the shop', ...buy }
+    : { need: `Save for the ${name}`, gain: `${fmtMoney(s.money)} of ${fmtMoney(offer.price)}`, ...buy };
 }
 
 /** The half rack from the level that opens it; at the top level the full rack, and then the last goal: machines that take all that the flat can give (`site/sim/full.ts`). */
@@ -98,11 +104,14 @@ export function rackGoal(s: Pick<Snapshot, 'purchases' | 'money' | 'level' | 'si
     return half;
   }
   if (full.at !== null) {
-    return { need: 'The room is full', gain: 'the flat has no more power to give' };
+    return { need: 'The room is full', gain: 'free play goes on' };
+  }
+  if (full.meanW >= full.goalW) {
+    return { need: 'Earn a steady profit', gain: `${full.minutes} of ${full.goalMinutes} minutes` };
   }
   return (
     saveFor(s, 'rack2', 'full rack') ?? {
-      need: 'Fill the room with servers',
+      need: 'Fill the room',
       gain: `${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)}`,
     }
   );

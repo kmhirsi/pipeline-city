@@ -1,6 +1,6 @@
 // The picker's numbers: stats of any spec id, bar lengths (`goodness`) and the before/after rows.
 
-import { BOARD_TIERS, CASE_TIERS, getSpec } from '@/features/board/sim/specs';
+import { BOARD_TIERS, CASE_TIERS, cardsAtWork, getSpec } from '@/features/board/sim/specs';
 import { getOsSpec } from '@/features/os/sim';
 import { netStats } from '@/features/network/ui/netui';
 import { deviceStats } from './partStats';
@@ -63,6 +63,7 @@ function boardStats(specId: string): Stat[] {
   return [
     { key: 'dimm', label: 'Memory slots', icon: 'memory', value: bt.slots.dimm ?? 0, unit: '', higherIsBetter: true },
     { key: 'slots', label: 'Slots', icon: 'slot', value: total, unit: '', higherIsBetter: true },
+    { key: 'cards', label: 'Cards at work', icon: 'card', value: cardsAtWork(bt), unit: '', higherIsBetter: true },
     {
       key: 'boardlanes',
       label: 'Card lanes',

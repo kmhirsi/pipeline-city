@@ -66,8 +66,9 @@ export function openThere(s: Pick<World, 'clock'> & Scope): void {
 /** Behind the main menu: the inside of the server that Continue goes to is built in the frames before the eye moves. */
 export function buildAhead({ cam, held: { racks } }: Scope, dt: number): void {
   const m = cam.menu ? machinesView.peek().machines.find(({ id }) => id === opensAt.peek()) : undefined,
-    rack = m?.rack && racks[m.rack.id],
-    server = rack?.servers[serversOf(racks, m?.rack?.id ?? 'half').findIndex((g) => g.machine === m?.id)];
+    which = m?.rack?.id === 'full' ? 'full' : 'half',
+    rack = m?.rack?.id === which ? racks[which] : null,
+    server = rack?.servers[serversOf(racks, which).findIndex((g) => g.machine === m?.id)];
   if (rack && server) {
     server.reached = true;
     rack.frame(dt);

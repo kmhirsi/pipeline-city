@@ -18,7 +18,10 @@ export function seenIn(racks: Racks): racklifeTypes.Seen | null {
   if (!m?.rack) {
     return null;
   }
-  const { id } = m.rack,
-    server = racks[id]?.servers[serversOf(racks, id).findIndex((g) => g.machine === m.id)];
+  const { id } = m.rack;
+  if (id !== 'half' && id !== 'full') {
+    return null; // (the room shows one rack of each kind)
+  }
+  const server = racks[id]?.servers[serversOf(racks, id).findIndex((g) => g.machine === m.id)];
   return server ? { server, s: snapshot.peek() } : null;
 }

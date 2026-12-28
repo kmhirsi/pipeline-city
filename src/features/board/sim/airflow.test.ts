@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { Prng } from '@/core/sim';
 import { AIR_ZONES, BASE_BAYS, BAY_SHADE, cageShade, MAX_TRAPPED, QUALITY, zoneAir, zoneOf } from './airflow';
 import { basicFan, caseMounts, PC_CASES, getSpec } from './specs';
@@ -325,6 +325,26 @@ const settleCard = (fans: thermalTypes.FanPower, k0 = 800) => {
   }
   return must(th.state(id));
 };
+
+test('the air of a case warms up over seconds when a card starts to work, and cools down again', () => {
+  const b = gpuRig(),
+    mounts = caseMounts(2),
+    fans = { ...FANS_ON, caseFans: 1, mounts: mounts.slice(0, 1) },
+    th = new ThermalModel(new Prng(1));
+  const rises = (gpu: number, ticks: number): number[] =>
+    Array.from({ length: ticks }, () => {
+      th.step(b, { loads: { gpu }, powered: true, fans });
+      return th.air.cards.riseC;
+    });
+  const up = rises(1, 120),
+    top = must(up.at(-1));
+  expect(top).toBeGreaterThan(3);
+  expect(up[0]).toBeLessThan(top * 0.1);
+  expect(up[30]).toBeGreaterThan(top * 0.85);
+  const down = rises(0, 120);
+  expect(down[0]).toBeGreaterThan(top * 0.9);
+  expect(must(down.at(-1))).toBeLessThan(top * 0.3);
+});
 
 describe("a card's own fans", () => {
   const mounts = caseMounts(2);

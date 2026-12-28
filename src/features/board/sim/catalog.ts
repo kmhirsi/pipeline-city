@@ -1,6 +1,7 @@
 /* oxlint-disable import/max-dependencies -- the catalog joins the list of each kind of part */
 // The device catalog: every part spec in one list, and the lookups over it.
 
+import { BOARD_TIERS } from './caseBoardSpecs';
 import { CARD_SPECS, DISPLAY_SPECS } from './cardSpecs';
 import { COOLING_SPECS } from './coolingSpecs';
 import { CPU_BRANCH_SPECS } from './cpuBranchSpecs';
@@ -10,7 +11,7 @@ import { HELPER_SPECS } from './helperSpecs';
 import { MAKER_SPECS } from './makerSpecs';
 import { PSU_SPECS, RAM_SPECS } from './memPowerSpecs';
 import { SERVER_SPECS } from './serverSpecs';
-import type { DeviceKind, DeviceSpec, FanSize, FanSpec } from './specTypes';
+import type { DeviceKind, DeviceSpec, FanSize, FanSpec, RivalMaker } from './specTypes';
 import { NIC_SPECS, STORAGE_SPECS } from './storageNicSpecs';
 import { USED_SPECS } from './usedSpecs';
 
@@ -56,6 +57,10 @@ const basicFans: ReadonlyMap<FanSize, FanSpec> = new Map(
     .toReversed()
     .map((s) => [s.size, s]),
 );
+
+/** The maker that stands against the standard line, by the id of a part or a board; undefined for the standard line and for all else. */
+export const rivalOf = (id: string): RivalMaker | undefined =>
+  getSpec(id)?.maker ?? BOARD_TIERS.find((b) => id === `board${b.tier}`)?.maker;
 
 /** The ladder of one kind with the standard line alone: what a machine that the game builds by itself takes. */
 export const standardOfKind = <K extends DeviceKind>(kind: K): (DeviceSpec & { kind: K })[] =>

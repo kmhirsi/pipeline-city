@@ -1,0 +1,66 @@
+/* The build challenges on the benchmark screen (BuildMarks.tsx): three cells in a row. Sizes are relative (docs/UI.md "Scaling"). */
+
+.build-marks {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.build-marks h3 {
+  margin: 0;
+  font: 650 var(--m-sm) var(--ui);
+  color: var(--ink);
+}
+
+.build-marks h3 small {
+  margin-left: 0.4rem;
+  font: 500 var(--m-xs) var(--ui);
+  color: var(--mute);
+}
+
+.build-marks ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.build-marks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: start;
+  gap: 0.2rem 0.45rem;
+  padding: 0.5rem 0.65rem 0.55rem;
+  border: 1px solid var(--k-line);
+  color: var(--mute);
+}
+
+.build-marks li b {
+  font: 650 var(--m-sm) var(--ui);
+  color: var(--ink);
+}
+
+.build-marks li em {
+  font: normal var(--m-xs) var(--mono);
+}
+
+.build-marks li span {
+  grid-column: 1 / -1;
+  font: 500 var(--m-xs) / 1.35 var(--ui);
+}
+
+.build-marks li.has {
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+
+.build-marks li.has .ico {
+  color: var(--ok);
+}
+
+@media (width <= 50em) {
+  .build-marks ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

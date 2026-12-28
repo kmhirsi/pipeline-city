@@ -153,7 +153,7 @@ export function hasFabric(first: Game): boolean {
     machines.length > 1 &&
     (Object.keys(room.balancer.groups).length > 0 ||
       (machines.some((g) => g.kind === 'server') &&
-        Object.values(site.racks.gear).some((list) => list.some((g) => g.kind === 'switch'))))
+        site.racks.list.some((r) => r.gear.some((g) => g.kind === 'switch'))))
   );
 }
 

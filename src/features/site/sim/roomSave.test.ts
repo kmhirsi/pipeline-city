@@ -38,6 +38,21 @@ describe('the room in a save', () => {
     expect(back.power.battery('half')).toMatchObject({ charge: 0.25, health: 0.9, circuit: 'room' });
   });
 
+  it('keeps the way to the full room once it is in sight, and not after', () => {
+    const site = room();
+    site.power.meanW = 900;
+    expect(savedSite(site)).toStrictEqual({});
+    site.power.meanW = 2650.4;
+    const { site: saved } = savedSite(site);
+    expect(saved?.power).toStrictEqual({ mean: 2650 });
+    checkSite({ site: saved });
+    const back = room();
+    restoreSite(back, saved);
+    expect(back.power.meanW).toBe(2650);
+    site.power.fullAt = 70;
+    expect(savedSite(site).site?.power).toStrictEqual({ full: 70 });
+  });
+
   it('names the air conditioner only when it is not the split unit, as the old saves had it', () => {
     const site = full();
     expect(savedSite(site).site?.climate?.airCon).toStrictEqual({ on: true, targetC: 25, circuit: 'rack' });
@@ -57,6 +72,7 @@ describe('the room in a save', () => {
       { power: { waiting: ['x'] } },
       { power: { batteries: { 1: { charge: 2, health: 1 } } } },
       { power: { batteries: { 1: { charge: 1, health: 1, circuit: 'battery' } } } },
+      { power: { mean: 'much' } },
       { climate: { airC: 500 } },
       { climate: { airC: 25, airCon: { on: true, targetC: 2, circuit: 'room' } } },
       { climate: { airC: 25, airCon: { on: true, targetC: 20, circuit: 'room', model: 'aircon9' } } },

@@ -17,7 +17,7 @@ const ICON = { machine: 'pc', gear: 'bolt', air: 'fan', battery: 'battery' } as 
 function move({ machine, supply, rack, kind }: SnapLoad, to: Outlet): void {
   if (kind === 'machine' && machine !== undefined && supply !== undefined) {
     setFeed(machine, supply, to);
-  } else if (kind === 'battery' && rack && isCircuit(to)) {
+  } else if (kind === 'battery' && rack !== undefined && isCircuit(to)) {
     setBatteryCircuit(rack, to);
   }
 }

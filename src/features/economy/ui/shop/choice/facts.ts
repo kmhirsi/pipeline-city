@@ -77,8 +77,18 @@ export const doesJobs = (specId: string): boolean => ['cpu', 'gpu'].includes(boa
 
 export const wattsOf = (specId: string): number => boardSim.getSpec(specId)?.loadW ?? 1;
 
+function boardFact(b: (typeof boardSim.ALL_PC_BOARDS)[number]): string {
+  const dimm = b.slots.dimm ?? 0,
+    lead = b.sharesCards === true ? '2 cards share jobs' : `${dimm} memory ${dimm === 1 ? 'slot' : 'slots'}`;
+  return `${lead} · ${b.vrm.phases * b.vrm.ampsPerPhase} A`;
+}
+
 /** The few words over a tile in place of its tier: what sets it apart from the one beside it. Undefined: the tier says it. */
 export function factOf(specId: string): string | undefined {
+  const board = boardSim.ALL_PC_BOARDS.find((b) => specId === `board${b.tier}`);
+  if (board !== undefined) {
+    return boardFact(board);
+  }
   const spec = boardSim.getSpec(specId);
   if (spec?.used !== undefined) {
     return `Works about ${minutesOf(spec.used.ticks)} min`;

@@ -2,6 +2,7 @@
 
 import { signal } from '@preact/signals';
 import { rackAdd, rackMove } from '@/app/commands';
+import { isRackId } from '@/worker/game/site/racks';
 import type * as model from './serversModel';
 
 export const held = signal<model.Held | null>(null);
@@ -48,7 +49,7 @@ function unitAt(x: number, y: number): model.Place | null {
     return null;
   }
   const { rack, unit } = hit.dataset;
-  return rack === 'half' || rack === 'full' ? { rack, unit: Number(unit) } : null;
+  return isRackId(rack) ? { rack, unit: Number(unit) } : null;
 }
 
 /** Near the edge of a tall rack the picture scrolls along with the pull. */

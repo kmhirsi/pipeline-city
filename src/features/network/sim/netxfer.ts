@@ -3,6 +3,7 @@
 
 import { fifoSegsOf, NET, pickOffer } from '.';
 import { balancerTick, meterBalancer } from './balancerTick';
+import { cabling } from './cabling';
 import { Desk, viaOf } from './dispatch';
 import { countFrames, deliverAcks, newDownload, runFlow, settleDownloads } from './downloads';
 import { inTurn, lineTransfers, transferShare } from './line';
@@ -50,8 +51,9 @@ function receive(g: Game): void {
 /** One base tick of the network for all machines, after they ran (called on the first one): the links, the transfers on the line they share, and the feed into each kernel. */
 export function netTick(this: Game): void {
   const { machines } = this.biz;
+  const plan = cabling(this.biz);
   for (const g of machines) {
-    g.link = g.computeLink();
+    g.link = g.computeLink(plan);
   }
   roomTick(this);
   for (const g of machines) {
@@ -108,6 +110,7 @@ function openDownloads(g: Game, desk: Desk): void {
       break;
     }
     g.offersQ.take(next.id);
+    desk.forget();
     g.biz.room.balancer.last[clientTypeOf(next.cls)] = g.id;
     next.pluggedAt = g.baseTick;
     next.c0 = g.countersNow();

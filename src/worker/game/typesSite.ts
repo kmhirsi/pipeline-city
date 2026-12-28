@@ -1,7 +1,8 @@
 // The shapes of the room (`Business.site`) in the snapshot. types.ts re-exports them.
 
 import type { SnapClimate, SnapPower } from '../../features/site/sim/snapTypes';
-import type { GearKind, RackId } from './site/racks';
+import type { PlaceId } from './site/places';
+import type { GearKind, RackId, RackKind } from './site/racks';
 
 export interface SnapGear {
   id: number;
@@ -19,6 +20,9 @@ export interface SnapGear {
 
 interface SnapRack {
   id: RackId;
+  kind: RackKind;
+  /** Where it stands (`places.ts`); null: in Parts. */
+  place: PlaceId | null;
   units: number;
   /** The deepest chassis it takes, mm. */
   depth: number;
@@ -27,7 +31,7 @@ interface SnapRack {
 
 /** The state of the room that no machine owns. */
 export interface SnapSite {
-  /** The racks in the room: none, the half one, or both. */
+  /** The racks of the player, in the order they were bought. */
   racks: SnapRack[];
   /** The circuits, the battery supplies and the power strips. */
   power: SnapPower;

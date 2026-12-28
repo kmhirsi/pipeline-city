@@ -111,7 +111,7 @@ export class NetView3D {
       // (a part fitted or taken out moves the drive's place: the words follow it)
       this.anchors = anchorsOf(snap, machine, room);
       this.drawn = shapeMod.netDraw(shape, snap, this.anchors);
-      this.tags.set(this.drawn.tags, this.clock);
+      this.tags.set(this.drawn.tags);
       flows.set(this.drawn);
     }
     flows.frame({ cam, pxHeight: pxH, dt, clock: this.clock });

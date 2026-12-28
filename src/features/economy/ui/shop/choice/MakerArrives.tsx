@@ -6,7 +6,7 @@ import * as brands from '@/core/render/brands';
 import { HeldLayer, HeldTag } from '@/core/ui/kit/Held';
 import { useHeldFocus } from '@/core/ui/kit/heldFocus';
 import { openShopAt } from '@/core/ui/state';
-import { getSpec } from '@/features/board/sim/specs';
+import { itemInfo } from '../../../sim/levelsTable';
 import { PartArt } from '../PartArt';
 import { MakerMark } from './MakerMark';
 import { makerLine, takeLine } from './makers';
@@ -15,7 +15,8 @@ import type * as newcomersTypes from './newcomers';
 
 function MakerCard({ maker, part }: newcomersTypes.Newcomer): JSX.Element {
   const box = useRef<HTMLDivElement>(null),
-    { word } = brands.BRANDS[maker];
+    { word } = brands.BRANDS[maker],
+    info = itemInfo(part);
   useHeldFocus(box, nextNewcomer);
   return (
     <div
@@ -32,7 +33,7 @@ function MakerCard({ maker, part }: newcomersTypes.Newcomer): JSX.Element {
       <p class="line">{makerLine(maker)}</p>
       <PartArt id={part} size={220} />
       <p>
-        Its first part: <b>{getSpec(part)?.name}</b>
+        Its first part: <b>{info.kind === 'board' ? `${info.name} board` : info.name}</b>
       </p>
       <p>Take one of its parts when {takeLine(maker)} The standard parts stay on sale.</p>
       <div class="lvl-actions">

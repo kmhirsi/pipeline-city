@@ -1,12 +1,18 @@
-// The foot of the Machine drawer: the windows that go with the machine, its OS and, with several machines, the port table.
+// The foot of the Machine drawer: the windows that go with the machine, its OS, with several machines the port table, and one more machine like it.
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
 import { openMachine, toggleOs } from '@/core/ui/state';
+import { CopyFootButton } from '@/features/economy/ui/copy/CopyFootButton';
+import { canCopy } from '@/features/economy/ui/copy/copyView';
 import { PortsFootButton } from '@/features/network/ui/PortsButton';
 import { hasPortTable } from '@/features/network/ui/portTableState';
 
+const shut = (): void => {
+  openMachine(null);
+};
+
 export function MachineFoot({ os }: { os: boolean }): JSX.Element | null {
-  return os || hasPortTable() ? (
+  return os || hasPortTable() || canCopy.value ? (
     <footer class="k-foot">
       {os && (
         <button
@@ -22,11 +28,8 @@ export function MachineFoot({ os }: { os: boolean }): JSX.Element | null {
           OS window
         </button>
       )}
-      <PortsFootButton
-        before={() => {
-          openMachine(null);
-        }}
-      />
+      <PortsFootButton before={shut} />
+      <CopyFootButton before={shut} />
     </footer>
   ) : null;
 }

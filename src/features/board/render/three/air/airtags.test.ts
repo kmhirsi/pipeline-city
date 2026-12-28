@@ -12,14 +12,6 @@ function must<T>(value: T): NonNullable<T> {
   return value;
 }
 
-/** Returns `value` when it is present, otherwise `fallback`. */
-function or<T>(value: T, fallback: NonNullable<T>): NonNullable<T> {
-  if (value === undefined || value === null) {
-    return fallback;
-  }
-  return value;
-}
-
 class FakeEl {
   id = '';
   className = '';
@@ -89,8 +81,6 @@ function pills(host: FakeEl): FakeEl[] {
 
 let made: airtags.AirTags3D[] = [];
 let host: FakeEl;
-/** The text of the first pill in the host, or nothing. */
-const firstText = (): string => or(pills(host)[0]?.textContent, '');
 function make(): airtags.AirTags3D {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test has no DOM: the fake element stands in for the host, with the members airtags.ts uses
   const t = new airtags.AirTags3D(host as unknown as HTMLElement);
@@ -115,7 +105,7 @@ afterEach(() => {
 
 function assert_keeps_two_tags_at_the_same_point_apart(): void {
   const t = make();
-  t.set([tag('a', [0, 0, 0], { text: 'AAAA' }), tag('b', [0, 0, 0], { text: 'BBBB' })], 0);
+  t.set([tag('a', [0, 0, 0], { text: 'AAAA' }), tag('b', [0, 0, 0], { text: 'BBBB' })]);
   t.frame(makeCam(), VIEW);
   const [a, b] = t.boxes();
   const overlap =
@@ -128,7 +118,7 @@ function assert_keeps_two_tags_at_the_same_point_apart(): void {
 
 function assert_never_lets_a_pill_rise_past_minTop_the_HUD_bar_a(): void {
   const t = make();
-  t.set([tag('a', [0, 0, 0], { text: 'AAAA' }), tag('b', [0, 0, 0], { text: 'BBBB' })], 0);
+  t.set([tag('a', [0, 0, 0], { text: 'AAAA' }), tag('b', [0, 0, 0], { text: 'BBBB' })]);
   // the origin is at y 450; a bar that ends at y 480 is in the way of both
   t.frame(makeCam(), { ...VIEW, minTop: 480 });
   const [a, b] = t.boxes();
@@ -145,7 +135,7 @@ function assert_never_lets_a_pill_rise_past_minTop_the_HUD_bar_a(): void {
 describe('AirTags3D', () => {
   it('puts a tag at the origin in the middle of the view', () => {
     const t = make();
-    t.set([tag('a', [0, 0, 0], { text: 'CPU 71°C' })], 0);
+    t.set([tag('a', [0, 0, 0], { text: 'CPU 71°C' })]);
     t.frame(makeCam(), VIEW);
     const b = must(t.boxes()[0]);
     expect(b.visible).toBe(true);
@@ -155,7 +145,7 @@ describe('AirTags3D', () => {
 
   it('slides a tag far to the right back inside the view', () => {
     const t = make();
-    t.set([tag('a', [50, 0, 0], { text: 'NO EXHAUST: HOT AIR STAYS IN' })], 0);
+    t.set([tag('a', [50, 0, 0], { text: 'THE SUPPLY HAS NO POWER' })]);
     t.frame(makeCam(), VIEW);
     const b = must(t.boxes()[0]);
     expect(b.visible).toBe(true);
@@ -175,13 +165,10 @@ describe('AirTags3D', () => {
 
   it('a scale tag shows the temperatures at the two ends of a bar, and sits right under the tag it names', () => {
     const t = make();
-    t.set(
-      [
-        tag('room', [0, 0, 0], { text: 'ROOM 25°C' }),
-        tag('scale', [0, 0, 0], { text: '', scale: [25, 88.4], under: 'room' }),
-      ],
-      0,
-    );
+    t.set([
+      tag('room', [0, 0, 0], { text: 'ROOM 25°C' }),
+      tag('scale', [0, 0, 0], { text: '', scale: [25, 88.4], under: 'room' }),
+    ]);
     t.frame(makeCam(), VIEW);
     const [room, scale] = t.boxes();
     expect(must(scale).visible).toBe(true);
@@ -192,26 +179,20 @@ describe('AirTags3D', () => {
     expect(pill.className).toContain('airtag-scale');
     expect(pill.textContent).toBe('25°C88°C');
     // a new top rewrites it, the same whole degrees do not
-    t.set(
-      [
-        tag('room', [0, 0, 0], { text: 'ROOM 25°C' }),
-        tag('scale', [0, 0, 0], { text: '', scale: [25, 61], under: 'room' }),
-      ],
-      1,
-    );
+    t.set([
+      tag('room', [0, 0, 0], { text: 'ROOM 25°C' }),
+      tag('scale', [0, 0, 0], { text: '', scale: [25, 61], under: 'room' }),
+    ]);
     t.frame(makeCam(), VIEW);
     expect(must(pills(host)[1]).textContent).toBe('25°C61°C');
   });
 
   it('a scale tag in watts shows the draws at the two ends of a bar of the power scale', () => {
     const t = make();
-    t.set(
-      [
-        tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts' }),
-        tag('scale', [0, 0, 0], { text: '', scale: [0, 175.2], unit: 'W', under: 'wall' }),
-      ],
-      0,
-    );
+    t.set([
+      tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts' }),
+      tag('scale', [0, 0, 0], { text: '', scale: [0, 175.2], unit: 'W', under: 'wall' }),
+    ]);
     t.frame(makeCam(), VIEW);
     const pill = must(pills(host)[1]);
     expect(pill.className).toContain('airtag-scale');
@@ -221,13 +202,10 @@ describe('AirTags3D', () => {
     // a tag of watts has its own tone
     expect(must(pills(host)[0]).className).toContain('airtag-watts');
     // the same scale in degrees keeps the thermal bar: the key tells them apart, so a pill that changes unit is written again
-    t.set(
-      [
-        tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts' }),
-        tag('scale', [0, 0, 0], { text: '', scale: [0, 175], under: 'wall' }),
-      ],
-      1,
-    );
+    t.set([
+      tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts' }),
+      tag('scale', [0, 0, 0], { text: '', scale: [0, 175], under: 'wall' }),
+    ]);
     t.frame(makeCam(), VIEW);
     expect(must(pills(host)[1]).textContent).toBe('0°C175°C');
     const degBar = must(must(pills(host)[1]).children[1]);
@@ -236,15 +214,12 @@ describe('AirTags3D', () => {
 
   it('a tag with a role starts its pill with a chip of that role (a source, a hub or a user); a tag with none has no chip', () => {
     const t = make();
-    t.set(
-      [
-        tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts', role: 'source' }),
-        tag('psu', [0, 0, 0], { text: 'SUPPLY 54 W', tone: 'watts', role: 'hub' }),
-        tag('cpu', [0, 0, 0], { text: 'CPU 13 W', tone: 'watts', role: 'use' }),
-        tag('x', [0, 0, 0], { text: 'CPU 13 W', tone: 'watts' }),
-      ],
-      0,
-    );
+    t.set([
+      tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts', role: 'source' }),
+      tag('psu', [0, 0, 0], { text: 'SUPPLY 54 W', tone: 'watts', role: 'hub' }),
+      tag('cpu', [0, 0, 0], { text: 'CPU 13 W', tone: 'watts', role: 'use' }),
+      tag('x', [0, 0, 0], { text: 'CPU 13 W', tone: 'watts' }),
+    ]);
     t.frame(makeCam(), VIEW);
     const [wall, psu, cpu, x] = pills(host);
     expect(must(wall).className).toContain('airtag-r-source');
@@ -264,20 +239,17 @@ describe('AirTags3D', () => {
     const b = t.boxes();
     expect(must(b[2]).width).toBeGreaterThan(must(b[3]).width);
     // a warning keeps its own tone whatever its role
-    t.set([tag('w', [0, 0, 0], { text: 'NO MAIN POWER', tone: 'warn' })], 1);
+    t.set([tag('w', [0, 0, 0], { text: 'NO MAIN POWER', tone: 'warn' })]);
     t.frame(makeCam(), VIEW);
     expect(must(pills(host)[0]).className).toContain('airtag-warn');
   });
 
   it('a legend tag shows a chip and a word for each of the three roles', () => {
     const t = make();
-    t.set(
-      [
-        tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts', role: 'source' }),
-        tag('legend', [0, 0, 0], { text: '', legend: true, under: 'wall' }),
-      ],
-      0,
-    );
+    t.set([
+      tag('wall', [0, 0, 0], { text: 'WALL 54 W', tone: 'watts', role: 'source' }),
+      tag('legend', [0, 0, 0], { text: '', legend: true, under: 'wall' }),
+    ]);
     t.frame(makeCam(), VIEW);
     const pill = must(pills(host)[1]);
     expect(pill.className).toContain('airtag-legend');
@@ -292,53 +264,24 @@ describe('AirTags3D', () => {
     expect(must(legend).left).toBe(must(wall).left);
     expect(must(legend).top).toBeGreaterThanOrEqual(must(wall).top + must(wall).height);
     const [first] = pill.children;
-    t.set(
-      [
-        tag('wall', [0, 0, 0], { text: 'WALL 55 W', tone: 'watts', role: 'source' }),
-        tag('legend', [0, 0, 0], { text: '', legend: true, under: 'wall' }),
-      ],
-      1,
-    );
+    t.set([
+      tag('wall', [0, 0, 0], { text: 'WALL 55 W', tone: 'watts', role: 'source' }),
+      tag('legend', [0, 0, 0], { text: '', legend: true, under: 'wall' }),
+    ]);
     t.frame(makeCam(), VIEW);
     expect(must(pills(host)[1]).children[0]).toBe(first);
   });
 
   it('hides a tag behind the camera', () => {
     const t = make();
-    t.set([tag('a', [0, 0, 50])], 0);
+    t.set([tag('a', [0, 0, 50])]);
     t.frame(makeCam(), VIEW);
     expect(must(t.boxes()[0]).visible).toBe(false);
   });
 
-  it('shows an up arrow while a temperature climbs and a down arrow while it falls', () => {
-    const t = make();
-    const cam = makeCam();
-
-    t.set([tag('c', [0, 0, 0], { text: 'CPU', tempC: 30, tone: 'heat' })], 0);
-    t.frame(cam, VIEW);
-    t.set([tag('c', [0, 0, 0], { text: 'CPU', tempC: 40, tone: 'heat' })], 5);
-    t.frame(cam, VIEW);
-    expect(firstText()).toContain('▲');
-    t.set([tag('c', [0, 0, 0], { text: 'CPU', tempC: 30, tone: 'heat' })], 10);
-    t.frame(cam, VIEW);
-    t.set([tag('c', [0, 0, 0], { text: 'CPU', tempC: 20, tone: 'heat' })], 20);
-    t.frame(cam, VIEW);
-    expect(firstText()).toContain('▼');
-  });
-
-  it('shows no arrow when the temperature holds', () => {
-    const t = make();
-    const cam = makeCam();
-    t.set([tag('c', [0, 0, 0], { text: 'CPU', tempC: 30 })], 0);
-    t.frame(cam, VIEW);
-    t.set([tag('c', [0, 0, 0], { text: 'CPU', tempC: 30 })], 5);
-    t.frame(cam, VIEW);
-    expect(pills(host)[0]?.textContent).toBe('CPU');
-  });
-
   it('show(false) hides every pill and dispose() removes them', () => {
     const t = make();
-    t.set([tag('a', [0, 0, 0]), tag('b', [1, 0, 0])], 0);
+    t.set([tag('a', [0, 0, 0]), tag('b', [1, 0, 0])]);
     t.frame(makeCam(), VIEW);
     t.show(false);
     const list = pills(host);

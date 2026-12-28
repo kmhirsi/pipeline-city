@@ -1,6 +1,7 @@
 // The labels printed on the I/O shield (shield.ts): white on the better boards' black plate, stamped dark into the cheap boards' steel.
 import type * as threeTypes from 'three';
 import { BOARD_Z } from '@/features/room/render/three/roomplan';
+import { formOf } from '../../../sim/specs';
 import { IO_HALF } from '../../layout/ioPorts';
 import type * as ioTypes from '../../layout/ioPorts';
 import type { IoPort } from '../../layout/pins';
@@ -22,7 +23,7 @@ const USB: Record<string, string> = { usb2: 'USB 2.0', usb3: 'USB 3.0', usb32: '
 /** The name of a port, as the shield prints it. */
 function nameOf({ tier, feat }: Shield, p: IoPort): string {
   if (p.kind === 'usb') {
-    return USB[p.look === true ? (p.tone ?? '') : (['usb2', 'usb2', 'usb3', 'usb32'][tier] ?? '')] ?? 'USB';
+    return USB[p.look === true ? (p.tone ?? '') : (['usb2', 'usb2', 'usb3', 'usb32'][formOf(tier)] ?? '')] ?? 'USB';
   }
   if (p.kind === 'rj45') {
     return feat.ethernetMbps >= 1000 ? `LAN ${feat.ethernetMbps / 1000}G` : 'LAN';

@@ -4,13 +4,13 @@
 import {
   BOARD_TIERS,
   CASE_TIERS,
-  PC_BOARDS,
   PC_CASES,
   SERVER_BOARD,
+  formOf,
   getSpec,
   specsOfKind,
 } from '@/features/board/sim/specs';
-import { serverBoardItems, serverItems } from './serverItems';
+import { boardItems, serverItems } from './serverItems';
 import { unlockLevelOf } from '../../sim/levelsTable';
 import type { Snapshot } from '@/worker/game/game';
 import { getOsSpec } from '@/features/os/sim';
@@ -191,10 +191,7 @@ export function galleryGroups(): GalleryGroup[] {
     {
       key: 'board',
       kind: 'board',
-      items: [
-        ...PC_BOARDS.map((b) => ({ id: `board${b.tier}`, name: b.name, note: 'motherboard', tier: b.tier })),
-        ...serverBoardItems(),
-      ],
+      items: boardItems(),
     },
   ];
   for (const k of GALLERY_KINDS) {
@@ -288,7 +285,7 @@ export function currentSpecFor(s: Snapshot, kind: string): string | null {
 export function tierOfSpec(specId: string): number | null {
   const bm = /^board(?<tier>\d+)$/u.exec(specId);
   if (bm) {
-    return Number(bm[1]);
+    return formOf(Number(bm[1]));
   }
   const cm = /^case(?<tier>\d+)$/u.exec(specId);
   if (cm) {

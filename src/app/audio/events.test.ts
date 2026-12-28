@@ -369,6 +369,13 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
     'fault_soft',
   ],
   [
+    'economy/sim/copyMachine.ts',
+    'install',
+    '{} is built like {}{} parts did not go in',
+    'PC 2 is built like PC 1',
+    null,
+  ],
+  [
     'board/sim/game/usedCare.ts',
     'fault',
     'the {} is worn out: it runs at half speed',
@@ -465,6 +472,8 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   ],
   ['worker/game/site/rackGame.ts', 'purchase', 'bought {} {}', 'bought battery supply for $15000', 'purchase'],
   ['worker/game/site/rackGame.ts', 'purchase', 'sold {} for ${}', 'sold battery supply for $12000', 'sell'],
+  ['worker/game/site/placeGame.ts', 'place', '{} is {}', 'PC 2 is in Parts', null],
+  ['worker/game/site/placeGame.ts', 'place', 'the {} is {}', 'the half rack is in Parts', null],
   // economy
   ['economy/sim/bill.ts', 'bill', 'power bill: ${} for {} Wh', 'power bill: $12 for 3.4 Wh', 'bill_issued'],
   ['economy/sim/bill.ts', 'bill', 'paid the power bill: ${}', 'paid the power bill: $12', 'bill_paid'],
@@ -663,7 +672,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   [
     'site/sim/siteTick.ts',
     'fault',
-    'the battery supply of the {} rack {}: what hangs on it is off',
+    'the battery supply of the {} {}: what hangs on it is off',
     'the battery supply of the half rack is empty: what hangs on it is off',
     'fault_hard',
   ],
@@ -677,7 +686,7 @@ const LOG_NOTES: [string, string, string, string, string | null][] = [
   [
     'site/sim/siteTick.ts',
     'power',
-    'the battery supply of the {} rack carries {}: its circuit is dark',
+    'the battery supply of the {} carries {}: its circuit is dark',
     'the battery supply of the half rack carries 420 W: its circuit is dark',
     'ui_notify',
   ],

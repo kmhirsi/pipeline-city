@@ -36,7 +36,7 @@ export function flyToSight(s: Scope, sight: Sight): boolean {
     where = serverInView()?.rack,
     box = where ? hands?.sight(sight) : null,
     rear = sight === 'rear';
-  if (!where || !box) {
+  if (!where || !box || (where.id !== 'half' && where.id !== 'full')) {
     return false;
   }
   if (where.id === 'half') {

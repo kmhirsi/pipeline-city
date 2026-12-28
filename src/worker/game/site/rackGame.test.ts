@@ -94,6 +94,8 @@ describe('the half rack in the shop', () => {
     expect(g.snapshot().site?.racks).toStrictEqual([
       {
         id: 'half',
+        kind: 'half',
+        place: 'under',
         units: 9,
         depth: 400,
         gear: [
@@ -115,10 +117,10 @@ describe('the half rack in the shop', () => {
     expect(g.biz.focus).toBe(1);
   });
 
-  it('brings the servers and the full rack after it, each while it has a place', () => {
+  it('brings the servers after it, each while it has a place; the full rack is there from the start', () => {
     const g = player(18, 10_000_000),
       ids = (): string[] => g.rackOffers().map((o) => o.id);
-    expect(ids()).toStrictEqual(['rack1']);
+    expect(ids()).toStrictEqual(['rack1', 'rack2']);
     g.purchase('rack1');
     expect(ids()).toStrictEqual(['server1', 'rack2']);
     g.purchase('server1');
@@ -128,6 +130,17 @@ describe('the half rack in the shop', () => {
     expect(ids()).toStrictEqual(['server1', 'server2']);
     g.purchase('server2');
     expect(g.biz.machines.map((m) => m.name)).toStrictEqual(['PC 1', 'Server 1', 'Server 2', 'Server 3', 'Server 4']);
+  });
+
+  it('is not needed for the full rack: the level alone gates that one', () => {
+    expect(player(15, 1_000_000).purchase('rack2')).toMatchObject({ ok: false, reason: 'needs Level 16 (Hyperscale)' });
+    const g = player(18, 1_000_000);
+    expect(g.purchase('rack2').ok).toBe(true);
+    expect(g.rackOffers().map((o) => o.id)).toStrictEqual(['rack1', 'server2']);
+    expect(g.purchase('server2').ok).toBe(true);
+    expect(racksIn(file(g))).toMatchObject({ full: [{ kind: 'patch' }, { kind: 'switch' }, { kind: 'server' }] });
+    const back = Game.fromSave(file(g));
+    expect(file(back)).toStrictEqual(file(g));
   });
 
   it('is free in the sandbox, at any level', () => {
@@ -233,7 +246,7 @@ describe('a server from the shop to its clients', () => {
 describe('a save with a bad room', () => {
   it.each<[string, (s: Save) => unknown]>([
     ['must be an object', (s) => Object.assign(s, { site: 3 })],
-    ['the half rack comes first', (s) => Object.assign(racksIn(s), { full: [], half: undefined })],
+    ['"site.racks.full" must be a list', (s) => Object.assign(racksIn(s), { full: 3 })],
     ['must be {id, kind, unit}', (s) => gearIn(s).push({ id: 9, kind: 'sofa', unit: 4 })],
     ['has a bad id', (s) => gearIn(s).push({ id: 1, kind: 'blank', unit: 4 })],
     [

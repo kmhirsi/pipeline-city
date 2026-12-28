@@ -2,7 +2,7 @@
 
 import { isServer } from '@/features/board/sim/board';
 import { SERVER_BOARDS, serverSpecsOfKind } from '@/features/board/sim/serverTakes';
-import { PC_BOARDS, PC_CASES, getSpec, isServerPart, specsOfKind } from '@/features/board/sim/specs';
+import { ALL_PC_BOARDS, PC_CASES, getSpec, isServerPart, specsOfKind } from '@/features/board/sim/specs';
 import { getOsSpec, OS_SPECS } from '@/features/os/sim';
 import { getIspSpec, getRouterSpec, ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim/specs';
 import type { Snapshot } from '@/worker/game/game';
@@ -144,7 +144,7 @@ const isSpecKind = (kind: PickerKind): kind is SoldKind => SPEC_KINDS.has(kind);
 export function catalogOf(kind: PickerKind, side: ShopSide = 'pc'): string[] {
   const server = side === 'server';
   if (kind === 'board') {
-    return (server ? SERVER_BOARDS : PC_BOARDS).map((b) => boardId(b.tier));
+    return (server ? SERVER_BOARDS : ALL_PC_BOARDS).map((b) => boardId(b.tier));
   }
   if (kind === 'case') {
     return server ? [] : PC_CASES.map((c) => caseId(c.tier));

@@ -102,14 +102,8 @@ export function partAt(at: PartAt, chassis: Pick<planTypes.Chassis, 'd'>): V3 {
     case 'fans': {
       return [0, SERVER.h, DEPTHS.fans];
     }
-    case 'drives': {
-      return [-70, SERVER.h, -50];
-    }
-    case 'in': {
-      return [-SERVER.w / 2 + 40, SERVER.h / 2, 60];
-    }
     default: {
-      return [40, SERVER.h / 2, -d - 60];
+      return [-70, SERVER.h, -50];
     }
   }
 }

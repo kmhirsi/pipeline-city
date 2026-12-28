@@ -14,8 +14,8 @@ export function jobWords(this: Game, key: Key): Uint32Array {
     row: JOB_ROW,
     scale: key.scale,
     hosted: true,
-    gpu: this.gpuTarget(),
-    npu: this.npuTarget(),
+    gpu: this.gpuTarget(key.seed),
+    npu: this.npuTarget(key.seed),
     fpu: this.fpuFitted(),
   }).program;
 }

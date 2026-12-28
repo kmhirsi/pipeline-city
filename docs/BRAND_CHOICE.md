@@ -1,11 +1,11 @@
 # Brand choice: more than one maker
 
-Four makers stand against the standard line, each with one character over several kinds of part. The shop shows about five parts in a category, and it puts two parts side by side.
+Five makers stand against the standard line, each with one character. The shop shows about five parts in a category, and it puts two parts side by side.
 
-| State         | What                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| Built         | the short list, the comparison, the makers' marks, filter and cards, eight parts (sections 2, 3 and 5) |
-| Designed only | five more parts of the same makers (section 2), one more maker: HIROBA (section 6)                     |
+| State         | What                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| Built         | the short list, the comparison, the makers' marks, filter and cards, ten parts (sections 2, 3, 5 and 6) |
+| Designed only | five more parts of the same makers (section 2)                                                          |
 
 ## 1. The study (before the new parts)
 
@@ -65,6 +65,7 @@ A maker with one character over several kinds of part is easy to learn. A rival 
 | **tsugi**  | second-hand    | "cheap and early, but it wears out"                 | `used`: a life in ticks, then half speed (section 5) | level 6  |
 | **KAME**   | made to last   | "costs more now, fails less"                        | `life`: 3 of 4 wear events pass it by; no pump       | level 7  |
 | **HANABI** | fast and hot   | "quickest at one job; bring power and cooling"      | high clock, few cores, watts and heat                | level 11 |
+| **HIROBA** | room to grow   | "two big cards share the work"                      | two cards of a kind share the jobs (section 6)       | level 12 |
 | **suzume** | small and many | "takes more jobs for each watt; each job is longer" | more cores or lanes, low clock, low watts            | level 13 |
 
 One card introduces a maker when its first part comes on sale (`choice/newcomers.ts`, `MakerArrives.tsx`). Before that, no button of the shop names it.
@@ -117,7 +118,7 @@ Whole game runs, 4 seeds, the same machine but for the processor. Income in $/mi
 | PC power supply        | it loses nothing and never wears, so two of them differ only in price                                  |
 | AI and network cards   | the processor or the internet line is the limit, so a faster card brings no more                       |
 | Fans, radiators, sinks | "quiet" changes only the sound, never a number                                                         |
-| Motherboard, case      | measured, see section 6                                                                                |
+| Case                   | measured, see section 6                                                                                |
 | Router, plan, TPM      | a step, or a key that opens a kind of job                                                              |
 
 ## 3. The shop
@@ -166,38 +167,65 @@ A used cooler is no choice (temperature changes no income at level 6), nor are u
 
 **Wear, never by chance.** One `condition` for each second-hand part. It falls evenly while the machine is on, and it stays with the part on the shelf and in a save. In the sandbox nothing wears.
 
-| Condition | The player sees                                                                             |
-| --------: | ------------------------------------------------------------------------------------------- |
-|      40 % | in the shop: "Works about 80 min", and the condition against 100 % in the comparison        |
-|      25 % | in the machine: the seam on the model loses its light (the part's panel always has numbers) |
-|    20 min | one message, 5 real minutes at 1x before the end, that opens the shop at the new part       |
-|       0 % | half speed. It never stops, never burns, and loses no job (level 7: 231 $/min, not 483)     |
+| Condition | The player sees                                                                                |
+| --------: | ---------------------------------------------------------------------------------------------- |
+|      40 % | in the shop: "Works about 80 min", and the condition against 100 % in the comparison           |
+|      25 % | in the machine: the seam on the model loses its light (the part's panel always has numbers)    |
+|    20 min | one message, 5 real minutes at 1x before the end, that opens the shop at the best part on sale |
+|       0 % | half speed. It never stops, never burns, and loses no job (level 7: 231 $/min, not 483)        |
 
 At half speed the used Tiny-5F2 earns 45 % less than the processor that it replaced, so the player must act: put the old one back, or buy the new one. A used part sells for less as it wears.
 
 KAME comes one level later, at 7, so that each level brings one maker at most.
 
-## 6. HIROBA: room to grow (a design, not built)
+## 6. HIROBA: room for a second big card
 
-Boards, cases and supplies with more places, against a weaker regulator and less air. The name is a town square. **With the rules of today none of them is a real choice**, so do not build this maker yet.
+Motherboards on which two big cards work. The name is a town square: a pale stone board, each big slot in steel armour. The specs are in `board/sim/roomBoardSpecs.ts`.
 
-| Part                       | More                         | Less                   | Measured                                                                         | Verdict          |
-| -------------------------- | ---------------------------- | ---------------------- | -------------------------------------------------------------------------------- | ---------------- |
-| Plaza (board, 16, $14,000) | two slots for 32 lane cards  | regulator 72 A not 120 | one or two 32 lane cards with an AI card: both 1,738 $/min, as on the Enthusiast | no               |
-| the same at level 9 to 11  | twice the memory slots       | regulator 48 A         | more memory earns nothing (620 against 651); 48 A: 17 with 108 errors            | no, it is a trap |
-| Arcade (case, 9, $2,000)   | the big board for less money | 3 fan places not 6     | 654 $/min with 1, 3 or 6 fans; 69, 58 and 56 °C                                  | no, only cheaper |
-| Wide supply                | more leads                   | nothing to give up     | a supply has no other number                                                     | no, only a price |
+**The rule that makes it real:** on a HIROBA board, two cards of one kind share the jobs (`sharesCards`, `board/sim/game/cardShare.ts`, [ACCEL](../src/features/gpu/ACCEL.md) "Two cards of one kind share the jobs"). On every other board the first card does all the jobs and a second one does nothing, as before.
 
-Two rules would make it real: jobs that fill the memory or the second card (more clients for graphics at level 16), and heat that costs something before the limit. Both belong to the balance.
+The rule holds on these boards only, because of the limit of 2 %. On all boards it changed a PC of today with two different cards (level 16, `gpu3` and `gpu2`): graphics jobs 2,595 to 4,079 $/min, the usual jobs 1,903 to 1,863.
 
-### A board's tier is its index
+| Board     | Level |   Price | Against (level, price)                           | More                                                 | Less                             |
+| --------- | ----: | ------: | ------------------------------------------------ | ---------------------------------------------------- | -------------------------------- |
+| **Plaza** |    12 |  $7,500 | Enthusiast and a Full tower (9, $9,000 + $3,500) | two cards of 16 lanes share the jobs, in a Mid tower | regulator 80 A not 120, 4 sticks |
+| **Agora** |    16 | $14,000 | Enthusiast (9, $9,000)                           | two cards of 32 lanes share the jobs                 | price                            |
 
-`BOARD_TIERS[tier]` is read in 51 places in 36 files, and the same number says which board is stronger. A board beside the ladder needs two more fields:
+### Measured
 
-- Keep `tier` as a key with no meaning. New boards are added at the end. Saves and ids (`board6`) then stay as they are: no migration.
-- `rank`: the strength. About 12 comparisons read it: `caseFor`, `caseTakes`, `maxBoard` (`caseBoardSpecs.ts`), `board.ts`, `boardEdit.ts` (`PCIE_POWER_MIN_TIER`), `save.ts`, `caseStats`, `thumbart.ts`, the order of the shop's ladder.
-- `form`: the size and the geometry. The layout tables read it: `skinOf`, `CASE_BAYS`, `BASE_GROW`, `southGeo`.
-- About 10 places take the last of `PC_BOARDS` for the best one (`partsInstall.ts`, `buildpreset.ts`, `vrmcards.ts`, `showcase/board.ts`): they ask for the highest `rank`.
-- `caseTier` needs the same.
+Whole game runs of 1,200 ticks, income in $/min. The same machine, with one card and with two.
 
-It is one change with no effect on the game, to do alone and before the first such board.
+| Level | Machine                                | Jobs          | One card | Two cards |   Gain |
+| ----: | -------------------------------------- | ------------- | -------: | --------: | -----: |
+|    12 | Plaza, two core processor, `gpu2u`     | graphics      |      745 |       975 |  +31 % |
+|    12 | the same                               | the usual mix |    1,023 |     1,112 |   +9 % |
+|    14 | Plaza, Flock 4, `gpu2`                 | graphics      |    1,208 |     2,652 | +120 % |
+|    14 | the same                               | the usual mix |    1,288 |     1,639 |  +27 % |
+|    16 | Agora, `cpu5h`, `gpu3`, `npu2`, 6 fans | graphics      |    2,028 |     3,741 |  +84 % |
+
+Two or three seeds for each row. Level 12 has two seeds, so +9 % is inside the noise. At level 16 the seeds lie far apart (2,494 to 4,732 with two cards) and many jobs fail with both boards, so no gain on the usual mix is claimed there.
+
+A second card helps a PC that sells graphics and AI jobs. It does less for a PC that does everything. The processor must keep up: at level 14, two cards earn 1,007 $/min on graphics with the one core of `cpu4`, and 2,253 with the four cores of Flock 4 (same two seeds).
+
+**Heat becomes a choice.** Two cards of 32 lanes warm the case to 82 °C with three fans, and the memory burns. With all six fans it is 45 °C. With one card, more fans change no income.
+
+### What did not work
+
+| Part                        | Measured                                                | Verdict          |
+| --------------------------- | ------------------------------------------------------- | ---------------- |
+| twice the memory slots      | more memory earns nothing (620 against 651)             | no               |
+| a regulator of 60 A or less | it cannot feed the two core processors of level 9 to 12 | no, it is a trap |
+| a big case for less money   | 654 $/min with 1, 3 or 6 fans, with one card            | no, only cheaper |
+| a supply with more leads    | a supply has no other number                            | no, only a price |
+
+### For the places in the room
+
+A small case that takes the ATX board would go under the desk, where only a Mini or a Micro tower fits ([ROOM_PLACES](ROOM_PLACES.md)). It would have three fan places and no top radiator, so two big cards are too hot in it. Build it with the places: before them, nothing in the game asks for a small case.
+
+### A board's number is its key
+
+`BOARD_TIERS[tier]` is read in many files. For a board of the standard line the number is the id, the step and the size. A board of another maker comes at the end of the list, with `form`: the standard board of the same size. Saves and ids (`board6`) stay as they are.
+
+- `formOf(tier)` gives the size: the case, the layout, the rear ports, the tier that the shop shows.
+- `PC_BOARDS` is the standard line, where the place in the list is the tier. The ready-made machines read it. `ALL_PC_BOARDS` is what the shop sells.
+- `geoOf(tier)` gives such a board the geometry of its form, with its own card slots. `skinOf` gives it its own look.

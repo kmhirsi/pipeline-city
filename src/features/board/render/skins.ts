@@ -6,6 +6,7 @@
 //   2 Mainstream   matte black, grey silk, steel-armoured x16, gunmetal sinks with a lighter plateau, a teal accent
 //   3 Enthusiast   gloss black, gold silk, graphite sinks with a brushed silver insert, an armoured I/O cover, a violet accent and RGB
 import { must } from '@/core/render/must';
+import { BOARD_TIERS } from '../sim/specs';
 
 /** A colour for each theme: [dark, light]. */
 type Tone = readonly [string, string];
@@ -92,12 +93,33 @@ export const SKINS: readonly BoardSkin[] = [
   },
 ];
 
-export const skinOf = (tier: number): BoardSkin => must(SKINS[Math.max(0, Math.min(SKINS.length - 1, tier))], 'skin');
+/** HIROBA's boards: warm slate, its heat sinks and slots the pale stone of a town square. */
+const PLAZA: BoardSkin = {
+  name: 'PLAZA',
+  mask: ['#25211d', '#4a433b'],
+  silk: ['#d2c3a5', '#e6dcc6'],
+  slot: '#b7ad9a',
+  latch: '#8f8675',
+  capSleeve: null,
+  sink: '#a79e8d',
+  insert: '#d2c3a5',
+  accent: '#d2c3a5',
+  trim: 1,
+  armor: 1,
+  ioCover: 'plain',
+};
+const MADE: Readonly<Record<string, BoardSkin>> = {
+  Plaza: PLAZA,
+  Agora: { ...PLAZA, name: 'AGORA', trim: 2, armor: 2, ioCover: 'armour' },
+};
 
-/** Whether PCIe slot `i` of a tier's board wears steel armour: the x16 from Mainstream up, every slot on the Enthusiast. */
+export const skinOf = (tier: number): BoardSkin =>
+  MADE[BOARD_TIERS[tier]?.name ?? ''] ?? must(SKINS[Math.max(0, Math.min(SKINS.length - 1, tier))], 'skin');
+
+/** Whether PCIe slot `i` of a tier's board wears steel armour: the ones of 16 lanes from Mainstream up, every slot on the Enthusiast. */
 export const slotArmour = (tier: number, i: number): boolean => {
   const a = skinOf(tier).armor;
-  return a >= 2 || (a === 1 && i === 0);
+  return a >= 2 || (a === 1 && (BOARD_TIERS[tier]?.pcieWidths[i] ?? 0) >= 16);
 };
 
 /** A `#rrggbb` colour as a number (for three.js materials). */

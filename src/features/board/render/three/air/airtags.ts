@@ -6,7 +6,6 @@ import { must } from '@/core/render/must';
 import * as tagPill from './tagPill';
 import * as tagPlace from './tagPlace';
 import { CSS, STYLE_ID } from './tagStyle';
-import * as tagTrend from './tagTrend';
 import type { AirTag, TagView } from './tagTypes';
 
 export type { AirTag, TagView } from './tagTypes';
@@ -27,7 +26,7 @@ interface PillNode {
 /** A shown pill and the screen point its tag hangs from. */
 interface Live {
   node: PillNode;
-  item: tagPill.Item;
+  tag: AirTag;
   x: number;
   y: number;
 }
@@ -36,8 +35,7 @@ export class AirTags3D {
   private readonly host: HTMLElement | null;
   private readonly ndc = new THREE.Vector3();
   private nodes: PillNode[] = [];
-  private items: tagPill.Item[] = [];
-  private trends = new Map<string, tagTrend.Trend>();
+  private items: readonly AirTag[] = [];
   private shown = true;
   private disposed = false;
 
@@ -58,24 +56,13 @@ export class AirTags3D {
     }
   }
 
-  /** Replace the words. A tag with the same id keeps its trend memory. `now` is seconds (any clock that never goes back). */
-  set(tags: readonly AirTag[], now: number): void {
+  /** Replace the words. */
+  set(tags: readonly AirTag[]): void {
     const { host } = this;
     if (!host || this.disposed) {
       return;
     }
-    const old = this.trends;
-    const next = new Map<string, tagTrend.Trend>();
-    this.items = tags.map((tag) => {
-      // A tag with no temperature has no trend. Its memory is dropped.
-      const trend = tag.tempC === undefined ? undefined : tagTrend.step(old.get(tag.id), tag.tempC, now);
-      if (trend) {
-        next.set(tag.id, trend);
-      }
-      return { tag, arrow: tagTrend.arrowOf(trend?.slope ?? 0) };
-    });
-    // Tags that left the list lose their memory, so the map does not grow forever.
-    this.trends = next;
+    this.items = tags;
     // Grow the pool here. frame() hides the spare pills.
     while (this.nodes.length < this.items.length) {
       this.nodes.push(makePill(host));
@@ -115,9 +102,9 @@ export class AirTags3D {
 
   /** The pills' current boxes in CSS px, for tests. */
   boxes(): { id: string; left: number; top: number; width: number; height: number; visible: boolean }[] {
-    return this.items.map((item, i) => {
+    return this.items.map((tag, i) => {
       const n = must(this.nodes[i], 'tag pill');
-      return { id: item.tag.id, left: n.left, top: n.top, width: n.w, height: n.h, visible: n.visible };
+      return { id: tag.id, left: n.left, top: n.top, width: n.w, height: n.h, visible: n.visible };
     });
   }
 
@@ -127,7 +114,6 @@ export class AirTags3D {
     }
     this.nodes = [];
     this.items = [];
-    this.trends = new Map();
     this.disposed = true;
   }
 
@@ -135,9 +121,9 @@ export class AirTags3D {
   private project(cam: THREE.PerspectiveCamera, view: TagView): Live[] {
     const live: Live[] = [];
     for (let i = 0; i < this.items.length; i++) {
-      const item = must(this.items[i], 'tag');
+      const tag = must(this.items[i], 'tag');
       const node = must(this.nodes[i], 'tag pill');
-      const { at } = item.tag;
+      const { at } = tag;
       const ndc = this.ndc.set(at[0], at[1], at[2]).project(cam);
       // A z above 1 means the point is behind the camera.
       if (!this.shown || ndc.z > 1) {
@@ -145,10 +131,10 @@ export class AirTags3D {
         continue;
       }
       setVisible(node, true);
-      writeText(node, item);
+      writeText(node, tag);
       live.push({
         node,
-        item,
+        tag,
         x: view.left + (ndc.x * 0.5 + 0.5) * view.width,
         y: view.top + (-ndc.y * 0.5 + 0.5) * view.height,
       });
@@ -164,10 +150,10 @@ export class AirTags3D {
 function layout(live: readonly Live[], view: TagView): void {
   const placed: tagPlace.Box[] = [],
     byId = new Map<string, tagPlace.Box>();
-  for (const { node, item, x, y } of live) {
+  for (const { node, tag, x, y } of live) {
     const w = node.el.offsetWidth || node.label * EST_CHAR_W;
     const h = node.el.offsetHeight || EST_H;
-    const { id, anchor = 'c', under } = item.tag;
+    const { id, anchor = 'c', under } = tag;
     const ref = under === undefined || under === '' ? undefined : byId.get(under);
     const box = tagPlace.placePill({ x, y, w, h, anchor }, ref, { view, placed });
     placed.push(box);
@@ -193,13 +179,13 @@ function setVisible(node: PillNode, on: boolean): void {
   node.el.style.display = on ? '' : 'none';
 }
 
-function writeText(node: PillNode, item: tagPill.Item): void {
-  const key = tagPill.keyOf(item);
+function writeText(node: PillNode, tag: AirTag): void {
+  const key = tagPill.keyOf(tag);
   if (key === node.key) {
     return;
   }
   node.key = key;
-  node.label = tagPill.fillPill(node.el, item);
+  node.label = tagPill.fillPill(node.el, tag);
 }
 
 function place(node: PillNode, box: tagPlace.Box, size: { w: number; h: number }): void {

@@ -91,7 +91,7 @@ function balancerSnap(g: Game): rackNetTypes.SnapBalancer | null {
 export function rackNetSnap(this: Game): { rackNet?: rackNetTypes.SnapRackNet } {
   const { machines, site } = this.biz;
   const balancer = machines.length > 1 ? balancerSnap(this) : null;
-  if (!site.racks.has('half') && balancer === null) {
+  if (site.racks.stands.size === 0 && balancer === null) {
     return {};
   }
   const plan = cabling(this.biz);

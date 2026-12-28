@@ -2,6 +2,8 @@
 // BALANCE IS A PLACEHOLDER: every number here is a round, plausible guess to be tuned by playing.
 
 import { SERVER_BOARD_SPECS } from './serverBoardSpecs';
+import { ROOM_BOARD_SPECS } from './roomBoardSpecs';
+import type * as roomBoardTypes from './roomBoardSpecs';
 import type { FanSize, SlotType } from './specTypes';
 
 /** A slot's width as a player reads it: no real slot is wider than x16, so the sim's 32 is a x16 connector at twice the rate. */
@@ -33,7 +35,8 @@ export interface BoardFeatures {
 }
 
 /** Board tiers: slot counts by type (a slot a tier lacks is absent), features and the VRM. */
-export interface BoardTierSpec {
+export interface BoardTierSpec extends roomBoardTypes.MakerBoard {
+  /** The key of the board: its place in `BOARD_TIERS`, its id (`board2`) and what a save stores. For a board of the standard line it is also its step and its size. */
   tier: number;
   name: string;
   /** Price to buy it (also the price of a replacement of the same tier when the board is burnt). */
@@ -173,9 +176,6 @@ const MOUNTS: readonly (readonly string[])[] = CASE_TIERS.map(({ fans: f }) => [
 /** The fan mounts of a case tier, ids `front0..`, `top0..` and `rear`: each takes a fan of the case's size, with a cable to the fan hub. */
 export const caseMounts = (tier: number): readonly string[] => MOUNTS[tier] ?? [];
 
-/** The smallest case tier that holds a board tier. */
-export const caseFor = (boardTier: number): number => CASE_TIERS.findIndex((c) => c.maxBoard >= boardTier);
-
 const vrmTemps = { throttleC: 90, unstableC: 105, damageC: 120 };
 
 export const BOARD_TIERS: readonly BoardTierSpec[] = [
@@ -263,7 +263,14 @@ export const BOARD_TIERS: readonly BoardTierSpec[] = [
     ramVrm: { phases: 4, ampsPerPhase: 15, peakEfficiency: 0.9, ripple: 0.1, mass: 45, passive: 0.4, ...vrmTemps },
   },
   ...SERVER_BOARD_SPECS,
+  ...ROOM_BOARD_SPECS,
 ];
+
+/** The standard board tier with the size of this board: what a case, a drawing and a comparison of sizes ask for. */
+export const formOf = (boardTier: number): number => BOARD_TIERS[boardTier]?.form ?? boardTier;
+
+/** The smallest case tier that holds a board tier. */
+export const caseFor = (boardTier: number): number => CASE_TIERS.findIndex((c) => c.maxBoard >= formOf(boardTier));
 
 /** The tier of a new server's board, and of the two chassis that take one. */
 export const SERVER_BOARD = 4;
@@ -273,12 +280,19 @@ export const DEEP_CHASSIS = 5;
 /** How deep a rack chassis is, mm; 0 for a PC case. */
 export const serverDepth = (caseTier: number): number => CASE_TIERS[caseTier]?.rack?.depth ?? 0;
 
-/** The boards for a PC, tier by tier. */
-export const PC_BOARDS: readonly BoardTierSpec[] = BOARD_TIERS.filter((b) => b.server === undefined);
+/** The boards of the standard line for a PC, tier by tier: what a machine that the game builds by itself takes. */
+export const PC_BOARDS: readonly BoardTierSpec[] = BOARD_TIERS.filter(
+  (b) => b.server === undefined && b.maker === undefined,
+);
+
+/** Every board for a PC, by size; one of another maker after the standard board of its size. */
+export const ALL_PC_BOARDS: readonly BoardTierSpec[] = BOARD_TIERS.filter((b) => b.server === undefined).toSorted(
+  (a, b) => formOf(a.tier) - formOf(b.tier),
+);
 
 /** Does this case hold a board of this tier? A server board goes into a rack chassis only, and a chassis takes no other. */
 export function caseTakes(caseTier: number, boardTier: number): boolean {
   const c = CASE_TIERS[caseTier];
   const server = BOARD_TIERS[boardTier]?.server === true;
-  return c !== undefined && c.maxBoard >= boardTier && (c.rack !== undefined) === server;
+  return c !== undefined && c.maxBoard >= formOf(boardTier) && (c.rack !== undefined) === server;
 }

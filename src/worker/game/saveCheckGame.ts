@@ -38,6 +38,22 @@ const isLevelTicks = (x: unknown): boolean =>
 const isRepParts = (x: unknown): boolean =>
   isObj(x) && Object.values(x).every((p) => isObj(p) && isAmount(p['share']) && isAmount(p['ticks']));
 
+/** What the job dex keeps of each kind of job. */
+const isDex = (x: unknown): boolean =>
+  isObj(x) &&
+  Object.values(x).every((d) => isObj(d) && ['seen', 'runs', 'best'].every((k) => typeof d[k] === 'number'));
+
+/** The records of the jobs: the dex and the log. */
+export function checkRecords(s: Raw): void {
+  if (s['jobDex'] !== undefined && !isDex(s['jobDex'])) {
+    throw new Error('save: "jobDex" must map kinds of job to {seen, runs, best}');
+  }
+  const log = s['jobLog'];
+  if (log !== undefined && !(Array.isArray(log) && log.every((e) => isObj(e)))) {
+    throw new Error('save: "jobLog" must be a list of jobs');
+  }
+}
+
 /** The client base, the level and the counts that go with them. */
 export function checkLevels(s: Raw): void {
   if (s['clientBase'] !== undefined && !isAmount(s['clientBase'])) {

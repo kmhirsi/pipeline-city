@@ -76,6 +76,8 @@ export const BOARD_PLAIN: Record<number, string> = {
   3: 'Enthusiast: eight memory slots, four expansion slots, eight drive bays, three M.2 slots, four USB ports, gigabit ethernet and the strongest voltage regulator on offer.',
   4: 'The first server board: two processor sockets, eight DDR4 memory slots, three expansion slots and a control chip of its own that takes power day and night.',
   5: 'The second server board: DDR5 memory slots, more lanes to each card, a regulator that loses less, and it takes a quarter less power for itself. It also tests itself in half the time at the start.',
+  6: 'The size of the Mainstream board and its slots, but two of them are long enough for a card of 16 lanes. Two graphics cards share the jobs on it, and on other boards only the first one works. Its regulator is no stronger.',
+  7: 'The size of the Enthusiast board, with two slots for the biggest cards. Two graphics cards share the jobs on it, and on other boards only the first one works. The regulator is the same.',
 };
 
 /** One plain line per case. A case holds boards up to its size: a bigger board needs a bigger case first. */

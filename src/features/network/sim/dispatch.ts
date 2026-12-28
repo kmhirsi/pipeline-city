@@ -23,6 +23,8 @@ export function viaOf(biz: Business, cls: string): Game | null {
 /** The facts of one tick that decide who takes a client. */
 export class Desk {
   private readonly caps = new Map<Game, levels.Caps>();
+  /** What the load balancer said for a client (by its id). It holds until a download starts. */
+  private readonly picks = new Map<Key['id'], number | null>();
 
   constructor(private readonly biz: Business) {}
 
@@ -32,7 +34,18 @@ export class Desk {
     if (this.biz.room.balancer.groups[type] === undefined) {
       return this.biz.serverFor(k.cls) === g && this.can(g, k);
     }
-    return liveBalancer(this.biz) !== null && this.pick(k) === g.id;
+    if (liveBalancer(this.biz) === null) {
+      return false;
+    }
+    const known = this.picks.get(k.id),
+      to = known === undefined ? this.pick(k) : known;
+    this.picks.set(k.id, to);
+    return to === g.id;
+  }
+
+  /** A download started: the machines have other places free now. */
+  forget(): void {
+    this.picks.clear();
   }
 
   /** The load balancer asks the machines of the group in its order: one that cannot do the job, or has no place for it, refuses and the next one is asked. */

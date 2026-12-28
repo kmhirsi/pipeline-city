@@ -3,7 +3,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { must } from '@/core/sim/must';
-import { benchFleet, Crowd, ROWS, warm } from './fleetBench';
+import { benchFleet, Crowd, warm } from './fleetBench';
+import { ROWS } from './fleetBenchRows';
 import type { Game } from './game';
 
 const TICKS = 480;

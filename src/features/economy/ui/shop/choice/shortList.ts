@@ -128,7 +128,7 @@ export interface ShortAsk {
 }
 
 const works = ({ s, here }: ShortAsk, x: LadderStep): boolean => !here || fits(s, x.specId);
-const isRival = (x: LadderStep): boolean => boardSim.getSpec(x.specId)?.maker !== undefined;
+const isRival = (x: LadderStep): boolean => boardSim.rivalOf(x.specId) !== undefined;
 
 /**
  * The parts on sale that are worth a look, the ones to keep first: those that work in the machine, then those that stand out, those of a maker with a character of its

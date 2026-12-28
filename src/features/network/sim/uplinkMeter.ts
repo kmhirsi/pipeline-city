@@ -1,7 +1,7 @@
 // How full the uplink of each switch was lately, and whether clients wait for it. Meters of this session: not saved, and nothing in the game follows them.
 
 import type { Game } from '@/worker/game/game';
-import { RACKS } from '@/worker/game/site/racks';
+import { rackName } from '@/worker/game/site/racks';
 import { uplinkHop } from './traffic';
 import type * as trafficTypes from './traffic';
 
@@ -33,8 +33,8 @@ export class UplinkMeters {
 
   tick(first: Game, traffic: trafficTypes.Traffic | null): void {
     const { racks } = first.biz.site;
-    for (const id of ['half', 'full'] as const) {
-      for (const sw of racks.gear[id]?.filter((g) => g.kind === 'switch') ?? []) {
+    for (const { id, gear } of racks.list) {
+      for (const sw of gear.filter((g) => g.kind === 'switch')) {
         const [down, up] = [traffic?.hops.get(uplinkHop(sw.id, 'down')), traffic?.hops.get(uplinkHop(sw.id, 'up'))];
         const m = this.meters.get(sw.id) ?? fresh();
         const held = (down?.held ?? 0) + (up?.held ?? 0) > 0;
@@ -42,7 +42,7 @@ export class UplinkMeters {
         m.up = follow(m.up, partOf(up));
         m.tight = follow(m.tight, held ? 1 : 0);
         if (!m.full && m.tight > FULL_FROM) {
-          first.note('net', `the uplink of the switch in the ${RACKS[id].name} is full: clients wait for it`);
+          first.note('net', `the uplink of the switch in the ${rackName(id)} is full: clients wait for it`);
         }
         m.full = m.tight > (m.full ? FULL_TO : FULL_FROM);
         this.meters.set(sw.id, m);

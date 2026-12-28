@@ -165,10 +165,10 @@ function boardPartArt(T: Theme, spec: Extract<Spec, { kind: BoardPartKind }>): p
 }
 
 function boardThumb(r: pixi.Renderer, tier: number, T: Theme): pixi.ICanvas | null {
-  if (!specs.PC_BOARDS[tier]) {
+  if (specs.BOARD_TIERS[tier]?.server !== undefined || !specs.BOARD_TIERS[tier]) {
     return null;
   }
-  setLayoutTier(tier, tier);
+  setLayoutTier(tier, specs.formOf(tier));
   const a = buildBoard(T, tier, { far: true });
   a.labels.visible = false;
   return render(r, a.root, frameOf({ x: BD.x, y: BD.y, width: BD.w, height: BD.h }));

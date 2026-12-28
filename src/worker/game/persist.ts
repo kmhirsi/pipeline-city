@@ -7,7 +7,7 @@ import { saveOrders } from '../../features/economy/sim/orders/ordersSave';
 import { savedBalancer } from '../../features/network/sim/balancerSave';
 import type { Game } from './game';
 import type { Key } from './internal';
-import { FIRST_MACHINE } from './machineKinds';
+import { FIRST_MACHINE, FIRST_PLACE, SECOND_PLACE } from './machineKinds';
 import { savedServer } from './persistServer';
 import * as saveFormat from './save';
 import { savedSite } from './site/siteSave';
@@ -189,15 +189,17 @@ const savedOther = (g: Game): saveFormat.SavedMachine => ({
   ...savedVideo(g),
   ...savedOsConfig(g),
   ...savedServer(g),
+  ...(g.kind === 'pc' && g.place !== SECOND_PLACE ? { place: g.place } : {}),
 });
 
 /** The other machines and what the business keeps about them; nothing in a game that has only ever had one PC. */
-function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
+function savedFleet({ biz, name, place }: Game): Pick<Save, 'machines' | 'fleet'> {
   const { machines, room, nextMachineId, marketRng } = biz,
     focus = biz.inView.id;
   if (
     nextMachineId === FIRST_MACHINE.id + 1 &&
     name === FIRST_MACHINE.name &&
+    place === FIRST_PLACE &&
     Object.keys(room.ports).length === 0 &&
     !room.balancer.owned
   ) {
@@ -208,6 +210,7 @@ function savedFleet({ biz, name }: Game): Pick<Save, 'machines' | 'fleet'> {
     fleet: {
       nextId: nextMachineId,
       firstName: name,
+      ...(place !== FIRST_PLACE && { firstPlace: place }),
       ...(focus !== FIRST_MACHINE.id && { focus }),
       clientRng: marketRng && marketRng.getState(),
       ports: { ...room.ports },

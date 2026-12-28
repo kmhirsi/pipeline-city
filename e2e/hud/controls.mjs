@@ -1,4 +1,4 @@
-// HUD control checks for hud.e2e.mjs: the speed tap, the Lens branch, pause and the Menu's hold.
+// HUD control checks for hud.e2e.mjs: the speed tap, the Overlay branch, pause and the Menu's hold.
 /// <reference path="../browser.d.ts" />
 import { check, succeeds } from '../lib/run.mjs';
 
@@ -40,7 +40,8 @@ const hudHas = async (p, word) => {
 };
 
 /**
- * Phone: a tap on the speed in the top tab steps to the next speed (1x to 2x, 3x wraps to 0.25x).
+ * Phone: a tap on the speed in the top tab steps to the next speed (1x to 2x, 3x wraps to 0.25x). A phone on its side shows
+ * all five speeds: a tap sets the one it hits.
  * @param {Page} p
  * @param {Viewport} vp
  */
@@ -51,48 +52,46 @@ export async function checkSpeedTaps(p, vp) {
     );
   await setSpeedIn(p, 4);
   await p.waitForTimeout(150);
-  const tapped = await tapSpeed(LABEL[4]);
+  const wide = vp.wide === true;
+  const tapped = await tapSpeed(wide ? LABEL[8] : LABEL[4]);
   await p.waitForTimeout(200);
-  check(tapped && (await speedNow(p)) === 8, `${vp.tag}: a tap on the speed steps 1x to 2x`);
+  check(tapped && (await speedNow(p)) === 8, `${vp.tag}: a tap on ${wide ? '2x sets it' : 'the speed steps 1x to 2x'}`);
   await setSpeedIn(p, 12);
   await p.waitForTimeout(150);
-  const tapped3 = await tapSpeed(LABEL[12]);
+  const tapped3 = await tapSpeed(wide ? LABEL[1] : LABEL[12]);
   await p.waitForTimeout(200);
-  check(tapped3 && (await speedNow(p)) === 1, `${vp.tag}: a tap on 3x wraps to 0.25x`);
+  check(tapped3 && (await speedNow(p)) === 1, `${vp.tag}: a tap on ${wide ? '0.25x sets it' : '3x wraps to 0.25x'}`);
   await setSpeedIn(p, 4);
 }
 
 /**
- * Phone: the Lens branch opens Power and Airflow above the dock.
+ * Phone: the Overlay branch opens Power and Airflow above the dock. On its side the switches always show, so nothing opens.
  * @param {{ p: Page, vp: Viewport, geo: Geo, shot: Shot }} o
  */
-export async function checkLens({ p, vp, geo, shot }) {
-  const lensButton = () => p.getByRole('button', { name: 'Lens', exact: true }).first();
-  const lens = await succeeds(lensButton().click({ timeout: 3000 }));
+export async function checkOverlays({ p, vp, geo, shot }) {
+  const toggle = () => p.getByRole('button', { name: 'Overlays', exact: true }).first();
+  const wide = vp.wide === true;
+  const open = wide || (await succeeds(toggle().click({ timeout: 3000 })));
   await p.waitForTimeout(300);
-  await shot('lens');
-  const dockTop = geo.dock ? geo.dock.y : geo.H * 0.8;
+  await shot('overlays');
+  const floor = wide ? geo.H : (geo.dock?.y ?? geo.H * 0.8);
   const power = await p
-    .getByRole('button', { name: 'Power lens', exact: true })
+    .getByRole('button', { name: 'Power overlay', exact: true })
     .first()
     .boundingBox()
     .catch(() => null);
   const air = await p
-    .getByRole('button', { name: 'Airflow lens', exact: true })
+    .getByRole('button', { name: 'Airflow overlay', exact: true })
     .first()
     .boundingBox()
     .catch(() => null);
   check(
-    lens &&
-      power !== null &&
-      air !== null &&
-      power.y + power.height <= dockTop + 2 &&
-      air.y + air.height <= dockTop + 2,
-    `${vp.tag}: the Lens branch opens Power and Airflow above the dock`,
+    open && power !== null && air !== null && power.y + power.height <= floor + 2 && air.y + air.height <= floor + 2,
+    `${vp.tag}: ${wide ? 'the Power and Airflow switches show' : 'the Overlay branch opens Power and Airflow above the dock'}`,
   );
   // Close the branch with its own button: Esc would open the game menu here (MenuKeys).
-  if (lens) {
-    await succeeds(lensButton().click({ timeout: 3000 }));
+  if (open && !wide) {
+    await succeeds(toggle().click({ timeout: 3000 }));
   }
   await p.waitForTimeout(150);
 }

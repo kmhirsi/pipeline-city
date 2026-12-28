@@ -1,6 +1,6 @@
 # The places of the room: the design
 
-Status: a design of 2026-12-27, not built. The owner's rule: the room has places where a PC or a rack fits. The player puts there what he owns, from Parts. If that is a good idea is his decision, not ours.
+Status: a design of 2026-12-27. Step 1 (the table, the commands, the save) is built; the rest is not. The owner's rule: the room has places where a PC or a rack fits. The player puts there what he owns, from Parts. If that is a good idea is his decision, not ours.
 
 Today the room has three fixed places: two for PCs (`DESK`, `PC2_SPOT`) and one for each rack (`RACK_SPOT`, `RACK_PLACE`). This design makes them rows of one table and adds the rest.
 
@@ -78,7 +78,15 @@ Free space with all places taken (measured in the plan):
 One table, no DOM, no three: `src/worker/game/site/places.ts`.
 
 ```ts
-export type PlaceId = 'desk' | 'bench' | 'under' | `${Bay}-${'low' | 'mid' | 'high'}` | 'a' | 'b' | 'c';
+type PlaceId =
+  | 'desk'
+  | 'bench'
+  | 'under'
+  | 'a'
+  | 'b'
+  | 'c'
+  | `${'w' | 'a' | 'b' | 'c'}-${'low' | 'mid' | 'high'}`
+  | `${'d' | 'e'}-${'low' | 'mid'}`;
 interface PlaceSpec {
   id: PlaceId;
   name: string; // "Bay B, middle board"
@@ -93,21 +101,26 @@ interface PlaceSpec {
 }
 ```
 
-- `canStand(what, place, taken)` gives `ok` or the reason. The drop, the shop's text and the check of a save all ask it.
+- `canStand(what, place, taken)` gives `ok` or the reason. The drop, the shop's text and the check of a save all ask it. `placeSpec(id)` is a row of the table.
+- A PC has its place in `Game.place`, a rack in `Rack.place`. `null` is in Parts. A server has none: its rack says it.
+- **The commands** (`site/placeGame.ts`, messages `placePc {machine?, place}` and `placeRack {rack, place}`): put, move, and with `place: null` take back to Parts. All that moves must be off. Its cords to the room come off (`ROOM_CORDS`). In Parts nothing has power, a jack or a switch.
+- **The snapshot**: `MachineSummary.place` for a PC, and `id`, `kind` and `place` for each of `site.racks`.
+- **What the shop does until step 7**: a PC goes to `desk` or `bench`, a rack to the home place of its kind (`under`, `c`). When that is taken, it goes to Parts.
+- A case that is too high for the place is refused when the player fits it.
 - The metres are render data: `src/features/room/render/three/spots.ts` gives each `PlaceId` its point, its turn, its shelf, its way of the leads and its view. `spots.test.ts` holds the spots against each other: no two overlap that do not exclude each other, the door's swing is free, a server comes out, no spot is before the glass.
 - `MACHINE_PLACES` goes. What fits is what the table takes.
 
 ### Racks
 
-`RackId` is the kind and the name in one (`'half' | 'full'`). It becomes a plain id, with the kind beside it: `Racks.stands: Map<RackId, { kind, place, gear }>`. The first rack of each kind keeps the ids `half` and `full`, so the saves, the camera's ids (`rack.half`, `rack.full.u12`), the battery loads and the tutorial go on. The next ones are `rack3`, `rack4`.
+`RackId` is the kind and the name in one (`'half' | 'full'`). It becomes a plain id, with the kind beside it: `Racks.stands: Map<RackId, Rack>`, a `Rack` with `kind`, `place` and `gear`. The first rack of each kind keeps the ids `half` and `full`, so the saves, the camera's ids (`rack.half`, `rack.full.u12`), the battery loads and the tutorial go on. The next ones are `rack3`, `rack4`, and `rackName(id)` calls them "3rd rack", "4th rack". The 3D has its own `RackId` with the first two only: it does not draw the others before step 5, and it draws the first two at their old places.
 
 ### The save
 
 No new version: two optional fields.
 
 - `machines[].place` and `fleet.firstPlace`: absent means `desk` for machine 1 and `bench` for the other PC. `null` means in Parts. A server has none: its rack says where it is.
-- `site.racks.stands: [{ id, kind, place }]`: absent means `half` at `under` and `full` at `c`. The gear stays under the id of its rack.
-- A save with two things in one place, or with a thing in a place that does not take it, is refused by `canStand`, as a rack's units are today.
+- `site.racks.stands: [{ id, kind, place }]`: absent means `half` at `under` and `full` at `c`. So the save of today's room does not change by a byte. The gear stays under the id of its rack.
+- A save with two things in one place, or with a thing in a place that does not take it, is refused by `canStand` (`checkPlaces` in `site/placeSave.ts`), as a rack's units are today.
 
 ## What assumes two PCs or one rack of a kind
 
@@ -168,23 +181,30 @@ Measured with copies of today's models in the real room (High, 1600 × 900, one 
 
 ### To simulate
 
-A machine out of view costs about 1 ms a tick when it is busy (from `MULTICORE.md`: 3.7 ms for two PCs, 9.4 with six servers more). At 1x a tick is a second. So the fullest room, 3 full racks, 4 half racks and 6 PCs, about 76 machines, needs about 80 ms of each second at 1x, and a quarter of one core at 3x. This is an estimate: step 1 measures it with `bench:fleet`. No limit is needed for the campaign: the power of the room ends at about 20 machines that run.
+Measured with `npm run bench:fleet -- fullest` on a shared computer: 3 full racks, 4 half racks and 6 PCs. Each rack has a switch, so 67 servers fit: **73 machines**.
 
-The page gets a summary of each machine with each snapshot. With 76 of them only those that changed go over.
+| Load | A tick | The longest | A page message | A core at 16x |
+| ---- | ------ | ----------- | -------------- | ------------- |
+| idle | 30 ms  | 120 ms      | 24 ms          | 71 %          |
+| busy | 39 ms  | 104 ms      | 39 ms          | 102 %         |
+
+- **The tick is cheaper than the estimate** (80 ms). At 1x a tick is a second, so the room takes 4 % of a core. No limit is needed for the campaign: the power of the room ends at about 20 machines that run.
+- Two things grew with the square of the machines and are fixed: each server worked out the cables of the whole room for its link, and the load balancer chose again for each machine that asked.
+- **The page message is the dear part**: ten a second take 24 to 39 % of a core at any speed. About half of it is there with one PC too. The rest is the summaries (6 ms) and the network of the racks (5 ms). To send only the machines that changed is not built: do it before step 7 sells racks without a limit.
 
 ## The steps
 
 Each step merges by itself, and the game plays as before after each one.
 
-| Step | What                                                                                                                                                                                                     | Needs   |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 1    | **The table and the save.** `places.ts`, `canStand`, `machine.place`, racks by id, power by the table. The game still fills only today's places. Old saves load. A row in `bench:fleet` for 76 machines. |         |
-| 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                 |         |
-| 3    | **A PC at any spot, with a turn.** `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                           | 1       |
-| 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                             |         |
-| 5    | **More racks of a kind.** `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                           | 1       |
-| 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                          | 1       |
-| 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                    | 1, 3, 5 |
+| Step | What                                                                                                                                                                                                          | Needs   |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | **The table and the save.** `places.ts`, `canStand`, `machine.place`, racks by id, power by the table. The game still fills only today's places. Old saves load. A row in `bench:fleet` for the fullest room. |         |
+| 2    | **The room without baked guests.** Built. The probe grid, the shade sheets, the panel's new place, the last full bake. No new place yet.                                                                      |         |
+| 3    | **A PC at any spot, with a turn.** `spots.ts`, turned machine space, the cords and the views of each place, the shelf's model.                                                                                | 1       |
+| 4    | **The far PC.** Its model, its state table, the budget's test. It takes over from the still second PC first.                                                                                                  |         |
+| 5    | **More racks of a kind.** `held.racks` as a list, the ladder and the ducts for each bay, the rear view, the roll at each foot.                                                                                | 1       |
+| 6    | **The network for many.** PCs on a switch, switches in a row, the small switch.                                                                                                                               | 1       |
+| 7    | **From Parts into the room.** The shop sells PCs and racks without a limit, the lit places, the move of a machine, the pages and the guides for many.                                                         | 1, 3, 5 |
 
 - **First, at the same time**: 1, 2 and 4. They touch different files: the sim, the room with its bake, the machine's far model.
 - **Then, at the same time**: 3, 5 and 6. Steps 3 and 5 both use `spots.ts`: step 3 writes it first, on the first day.
@@ -196,3 +216,13 @@ Each step merges by itself, and the game plays as before after each one.
 1. The shelf is free: it comes with the first PC of a bay and goes with the last one.
 2. The fig, the picture and the cabinet go when their place is taken, and come back when it is free.
 3. The full rack does not need the half rack first: any order, once the level allows it.
+
+## What step 7 must change
+
+These texts and goals still take it that the half rack comes first, or that there is one rack of a kind:
+
+- `features/economy/ui/progress/leveluiGoal.ts` `rackGoal`, `leveluiProjects.ts` `projectGoal`: "Save for the half rack" hides the last goal when the full rack came first.
+- `features/tutorial/ui/rackGuide.ts`, `rackGuideTasks.ts`: the card waits for `rack1`, and the tasks take it that the server has the half rack's whole kit. The kit of `server2` has no second supply, memory, drive or OS.
+- `features/economy/sim/machineOffers.ts`: a server goes to `half` or `full` only, and `rack2` says "The half rack stays".
+- `features/business/ui/servers/{ServersRoom.tsx,serversModel.ts}`, `RackOffer.tsx`, `rackCards.ts`, `app/audio/rackAmbience.ts`, `core/ui/logicRack.ts`: the names, the texts and the sounds of two racks.
+- Pictures of the light (step 2): a room with the full rack and no half rack has none yet.

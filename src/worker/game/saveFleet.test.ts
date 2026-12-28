@@ -118,8 +118,11 @@ describe('the save of several machines', () => {
     ['must be a machine', (s) => Object.assign(server(s), { id: 1 })],
     ['the same id', (s) => s.machines?.push(server(s))],
     [
-      'more than 2 machines',
-      (s) => s.machines?.push({ ...server(s), kind: 'pc', id: 3 }, { ...server(s), kind: 'pc', id: 4 }),
+      'Bench: something stands there',
+      (s) => {
+        fleet(s).nextId = 5;
+        s.machines?.push({ ...server(s), kind: 'pc', id: 3 }, { ...server(s), kind: 'pc', id: 4 });
+      },
     ],
     ['"fleet" must be', (s) => Object.assign(fleet(s), { nextId: 2 })],
     ['"fleet" must be', (s) => delete s.fleet],

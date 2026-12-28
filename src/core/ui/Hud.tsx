@@ -4,7 +4,6 @@ import './ui.css';
 import type { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { booted } from '../../app/boot';
-import { machinesView } from '../../app/machinesView';
 import { arriving, leaving, played } from '../../app/store';
 import { fmtTicks } from './logic';
 import { Icon } from './kit/Icons';
@@ -25,7 +24,7 @@ import { Controls } from './panels/Controls';
 import { SandboxBar } from '../../features/sandbox/ui/SandboxBar';
 import { Laptop } from '../../features/business/ui/Laptop';
 import { HeldNews } from '../../features/economy/ui/progress/HeldNews';
-import { LevelBar, MilestoneScreen } from '../../features/economy/ui/progress/Levels';
+import { LevelBar, MilestoneScreen, NextLine } from '../../features/economy/ui/progress/Levels';
 import { BuildMode, Gallery, Shop } from '../../features/economy/ui/shop/Shop';
 import { TutorialLayer } from '../../features/tutorial/ui/TutorialLayer';
 import { AlmanacPanel } from '../../features/jobs/ui/AlmanacPanel';
@@ -46,6 +45,8 @@ import './shell.css';
 import './status.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of the Performance overlay (after status.css: it uses its boxes)
 import './perf.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the styles of the Airflow overlay's boxes (after perf.css: it uses its tags and its card)
+import './heat.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the styles of what shows with several machines (after shell.css: it uses its windows)
 import './fleet.css';
 // oxlint-disable-next-line import/no-unassigned-import -- the main menu's screens on its wall (after shell.css: their windows are the game's)
@@ -122,7 +123,7 @@ function centreTab(s: Snap) {
   }
   return (
     <div class={`hud-side hud-center k-plate ${lit('level')}`} data-hud="level">
-      <LevelBar s={s} machines={machinesView.value.machines} />
+      <LevelBar s={s} />
     </div>
   );
 }
@@ -172,10 +173,11 @@ function topBar(s: Snap) {
   );
 }
 
-/** The lane under the top centre tab: what the game tells the player (a pause, slow motion, a refused action, a hint), one under the other. */
+/** The lane under the top centre tab: the next step, then what the game tells the player (a pause, slow motion, a refused action, a hint), one under the other. */
 function topLane() {
   return (
     <div class="hud-lane">
+      <NextLine />
       <PausedNote />
       <SlowNote />
       <Notice />

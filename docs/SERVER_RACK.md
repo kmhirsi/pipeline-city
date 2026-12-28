@@ -5,7 +5,7 @@ The end of the first version of the game: a room with two PCs and one full rack,
 ## Decided (owner, 2026-12-27)
 
 - The rack model is good enough. Each part of it now gets a real function, a real inside (LOD) and a real animation.
-- **Two racks, one after the other.** First a **half rack under the desk's east end**: the drawer unit and the backpack go when the player buys it. Later the **full rack** on the wall behind the viewer, which is empty today. The half rack stays when the full one comes.
+- **Two racks, in any order** (owner, later on the same day: the level alone gates the full one). A **half rack under the desk's east end**: the drawer unit and the backpack go when the player buys it. The **full rack** on the wall behind the viewer, which is empty today. The half rack stays when the full one comes.
 - **The last limit of the game is the power that a room of an apartment can give.** It is not a count of machines.
 - **The plugs and the sockets are European and stay as they are.** So the mains is 230 V, and each number of the power follows from that.
 
@@ -199,7 +199,7 @@ The first server of all brings more ($12,400 a minute at level 14), and with the
 - `Business.site`: the state of the room that no machine owns. `site.power` (circuits, breakers, what is on each), `site.climate` (the air's temperature, the air conditioner), `site.racks` (up to two racks, `half` and `full`, each with its gear by unit: `worker/game/site/racks.ts`). Each has its own file, its own optional block in the save and its own part in the snapshot (`SnapSite`). A save without the block loads as a room without a rack.
 - The power cord of a supply is the cable `cord:psu-bay0`, `cord:psu-bay1`. A server has no other power cable: the board feeds its parts.
 - The seams, all in `src/features/board/sim`: `game/serverFeed.ts` `fedBays()` says which bays have power (from `site.power`: strip A or B, a circuit or the battery supply), its `inletC()` gives the room's air (`site.climate`) to every machine, and `serverAir.ts` `serverAir()` is the one function that turns fans into cooling. `workingCpus(board)` (`boardPower.ts`) is the list of processors that draw power; `socketCpus(board)` (`sockets.ts`) are the ones that run together: the first, and the second when it is the same model.
-- Messages: `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. `setFeed {machine, supply, outlet}`, `setBatteryCircuit {rack, circuit}`. The snapshot has `site.racks`, `site.power` (with `batteries` and `strips`) and `site.climate`, the summary of a server has `rack {id, unit}`.
+- Messages: `placeRack {rack, place}` (`ROOM_PLACES.md`), `rackAdd {kind, rack, unit?}`, `rackMove {id, rack, unit?}`, `rackRemove {id}`. `setFeed {machine, supply, outlet}`, `setBatteryCircuit {rack, circuit}`. The snapshot has `site.racks`, `site.power` (with `batteries` and `strips`) and `site.climate`, the summary of a server has `rack {id, unit}`.
 - The state of a server's parts, for their lights: `devices[].burnt`, `worn` and `sign`, `storage[].bay`, `driveSets`, `spareBays` (`STORAGE.md` "The snapshot"). In the sandbox `failPart {deviceId, stage}` forces each one.
 - The simulator says what is true. The renderer takes it from the snapshot and animates it. No rule lives in the renderer.
 
@@ -273,7 +273,7 @@ The prices follow "What a step costs, and when it pays"; a play-through can stil
 | --------- | -------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rack1`   | $120,000 | 14    | the half rack, a patch panel, a switch, one bare short server; on the shelf a processor, its heatsink, two supplies, five fans, two ECC sticks, a drive and OS 3 |
 | `server1` | $150,000 | 14    | one more short server for the half rack; on the shelf a processor, its heatsink, one supply and five fans                                                        |
-| `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch, after the half rack                                                                                               |
+| `rack2`   | $120,000 | 16    | the full rack with a patch panel and a switch                                                                                                                    |
 | `server2` | $200,000 | 16    | a deep server for the full rack, with the same parts as `server1`                                                                                                |
 
 - A server is off and bare when it comes, in the first free place from the foot. The view stays on the machine that the player looks at. Its name is "Server 1" and so on.

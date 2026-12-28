@@ -3,10 +3,13 @@
 
 import { Game } from './game/game';
 import type { Business } from './game/business';
+import { copyMachine } from '../features/economy/sim/copyMachine';
 import { CAMPAIGN_POWER_RATE, CAMPAIGN_START_MONEY } from '../features/economy/sim/economy';
+import { powerAll } from '../features/site/sim/fleetPower';
 import * as roomCommands from '../features/site/sim/siteCommands';
 import * as crashReports from './crash';
 import { nameMachine } from './game/machineKinds';
+import { placePc, placeRack } from './game/site/placeGame';
 import type { FromSim, Speed, ToSim } from './protocol';
 
 export interface HostState {
@@ -139,6 +142,8 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   setPrice: (g, msg) => refusable(g, 'setPrice', g.setPrice(msg.client, msg.price)),
   promote: (g, msg) => refusable(g, 'promote', g.promote({ type: msg.client, budget: msg.budget, length: msg.length })),
   stopPromotion: (g, msg) => refusable(g, 'stopPromotion', g.stopPromotion(msg.id)),
+  placePc: (g, msg) => refusable(g, 'placePc', placePc(g, msg.place)),
+  placeRack: (g, msg) => refusable(g, 'placeRack', placeRack(g.biz, msg.rack, msg.place)),
   rackAdd: (g, msg) => refusable(g, 'rackAdd', g.rackAdd(msg.kind, { rack: msg.rack, unit: msg.unit })),
   rackMove: (g, msg) => refusable(g, 'rackMove', g.rackMove(msg.id, { rack: msg.rack, unit: msg.unit })),
   rackRemove: (g, msg) => refusable(g, 'rackRemove', g.rackRemove(msg.id)),
@@ -166,6 +171,8 @@ const HANDLERS: { [K in keyof Messages]: Handler<Messages[K]> } = {
   },
   readMachine: (g) => [{ type: 'machine', machine: g.id, snapshot: g.snapshot() }],
   nameMachine: (g, msg) => refusable(g, 'nameMachine', nameMachine(g, msg.name)),
+  copyMachine: (g) => refusable(g, 'copyMachine', copyMachine(g)),
+  powerAll: (g, msg) => refusable(g, 'powerAll', powerAll(g.biz, msg.on)),
   requestSave: (g) => [{ type: 'saved', save: g.toSave() }],
 };
 

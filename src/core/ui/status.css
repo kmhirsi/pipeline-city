@@ -71,6 +71,37 @@
   white-space: nowrap;
 }
 
+/* What a change of parts did (features/board/ui/status/ChangeNote.tsx): two lines in the place of the one. */
+.cg {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.cg-what {
+  overflow: hidden;
+  color: var(--k-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.cg-steps {
+  display: flex;
+  gap: 1.1rem;
+}
+
+.cg-step b {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
+.cg-step.up b {
+  color: var(--c-ok);
+}
+
+.cg-step.down b {
+  color: var(--c-warn);
+}
+
 .st-tag[data-tone='busy'] {
   --tone: var(--k-ink);
 }
