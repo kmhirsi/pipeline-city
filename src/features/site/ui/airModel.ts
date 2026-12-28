@@ -1,10 +1,17 @@
 // What the Room power window says of the air: where the heat goes, what the room comes to, and which machines a hot room slows (SITE.md "The panel"). Pure.
 import type { MachineSummary } from '@/worker/game/typesFleet';
+import type { Snapshot } from '@/worker/game/types';
 import { AMBIENT_C } from '../../board/sim/specs';
 import { HOT_ROOM_C, TARGET_MAX_C, TARGET_MIN_C, costOf } from '../sim/climate';
 import type { SnapAirCon, SnapClimate } from '../sim/snapTypes';
 import type * as words from './roomWords';
 import { fmtWatts } from './roomWords';
+
+/** The air conditioner that the shop sells now to a player who has none, by its id, or null. The next step and the guide's card of the hot room lead there. */
+export const airToBuy = ({ purchases, site }: Pick<Snapshot, 'purchases' | 'site'>): string | null =>
+  site.climate.airCon === null
+    ? (purchases.find((p) => p.id.startsWith('aircon') && p.locked === undefined)?.id ?? null)
+    : null;
 
 /** Under this many degrees a minute the room stands still. */
 const STILL_C = 0.05;

@@ -196,6 +196,9 @@ describe('the cards that come on their day', () => {
       up = guides.rackGuide(hot, room, INITIAL_TUTORIAL);
     expect(up).toMatchObject({ step: { id: 'rackAir' }, act: 'room', once: true });
     expect(up?.step.goal?.(hot)).toBe('The room is 31 °C. The Shop sells an air conditioner from level 16.');
+    const air = { id: 'aircon1', name: 'Air conditioner', kind: 'room', price: 1, affordable: true } as const,
+      open = guides.rackGuide({ ...hot, purchases: [air] }, room, INITIAL_TUTORIAL);
+    expect(open).toMatchObject({ step: { id: 'rackAir' }, act: 'air' });
   });
 
   it('the last goal comes at the top level with the full rack, and goes once the room is full', () => {

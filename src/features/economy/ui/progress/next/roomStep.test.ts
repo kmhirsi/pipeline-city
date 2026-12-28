@@ -41,7 +41,7 @@ describe('the way to the full room', () => {
       wall = offer('circuit20');
     expect(roomStep(top([server, rack, wall]), on)).toMatchObject({
       need: 'Get the wall circuit',
-      why: 'the room takes 1,800 W of 3,000 W',
+      why: 'to fill the room',
       go: { to: 'shop', part: 'circuit20' },
     });
     expect(roomStep(top([server, rack]), on)?.need).toBe('Get one more server');
@@ -64,12 +64,13 @@ describe('the way to the full room', () => {
   });
 
   it('is cooler air first in a hot room, also after the goal', () => {
-    const hot = { airC: 40 };
-    expect(roomStep(top([SERVER], {}, hot), on)).toMatchObject({
+    const hot = { airC: 40 },
+      air = offer('aircon1');
+    expect(roomStep(top([SERVER, air], {}, hot), on)).toMatchObject({
       need: 'Get an air conditioner',
       go: { to: 'shop', part: 'aircon1' },
     });
-    const done = top([SERVER], { full: { ...FULL, at: 900 } }, hot);
+    const done = top([SERVER, air], { full: { ...FULL, at: 900 } }, hot);
     expect(roomStep(done, on)?.id).toBe('room:cool');
     expect(isRoomFull(done)).toBe(true);
   });

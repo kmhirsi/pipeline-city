@@ -48,7 +48,7 @@ const NAMED = 2;
 /** The letters that the bar has for them; two names that are longer leave room for the first alone. */
 const NAMES_FIT = 38;
 
-export const fmtWatts = (w: number): string => `${Math.floor(w).toLocaleString('en-US')} W`;
+const fmtWatts = (w: number): string => `${Math.floor(w).toLocaleString('en-US')} W`;
 
 const rank = (u: Unlock): number => {
   const i = KIND_ORDER.indexOf(u.kind);
