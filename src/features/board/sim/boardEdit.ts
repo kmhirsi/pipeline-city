@@ -6,6 +6,7 @@ import { boardSlots, deviceSpec, fittedRadiator, freeSlots, isServer } from './b
 import type * as boardTypes from './board';
 import { installedSupplies, pcieLeadsHave, pcieLeadsNeeded, ratedLoadW, supplyWatts } from './boardPower';
 import { otherMachine, slotAccepts, slotFits, slotRefusal } from './slotFit';
+import { placeName, slotName } from './slotNames';
 
 /** What `install` checks besides the shape of the part, and optionally which slot to use. */
 export interface InstallOpts {
@@ -40,7 +41,7 @@ function noFreeSlotReason(board: boardTypes.Board, spec: specsTypes.DeviceSpec):
     return `every ${size} mm fan spot is taken (${wide} of ${wide})`;
   }
   if (total === 0) {
-    return `this board has no ${spec.slot} slot for ${spec.name}`;
+    return `this board has no ${slotName(spec.slot)} for ${spec.name}`;
   }
   const [first] = all;
   // (a server's memory: say why the empty sockets do not take the stick)
@@ -53,9 +54,9 @@ function noFreeSlotReason(board: boardTypes.Board, spec: specsTypes.DeviceSpec):
     return slotRefusal(first, spec) ?? `no slot for ${spec.name}`;
   }
   if (wide === 0) {
-    return `no ${spec.slot} slot on this board is wide enough for ${spec.name} (needs ${pcieLabel(spec.pcieWidth ?? 1)}, the widest is ${pcieLabel(Math.max(...all.map((s) => s.width ?? 0)))})`;
+    return `no ${slotName(spec.slot)} on this board is wide enough for ${spec.name} (needs ${pcieLabel(spec.pcieWidth ?? 1)}, the widest is ${pcieLabel(Math.max(...all.map((s) => s.width ?? 0)))})`;
   }
-  return `no free ${spec.slot} slot for ${spec.name} (${wide} of ${wide} used)`;
+  return `no free ${slotName(spec.slot)} for ${spec.name} (${wide} of ${wide} used)`;
 }
 
 function powerRefusal(board: boardTypes.Board, spec: specsTypes.DeviceSpec): string | null {
@@ -109,14 +110,14 @@ export function install(
   } else {
     slot = boardSlots(board).find((s) => s.id === slotId);
     if (slot === undefined) {
-      return { ok: false, reason: `board has no slot "${slotId}"` };
+      return { ok: false, reason: `this machine has no ${placeName(slotId)}` };
     }
     const namedRefusal = slotRefusal(slot, spec);
     if (namedRefusal !== null && namedRefusal !== '') {
       return { ok: false, reason: namedRefusal };
     }
     if (board.devices.some((d) => d.slot === slotId)) {
-      return { ok: false, reason: `slot "${slotId}" is already used` };
+      return { ok: false, reason: `the ${placeName(slotId)} is already used` };
     }
   }
   if (spec.kind === 'radiator' && fittedRadiator(board)) {

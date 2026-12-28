@@ -16,6 +16,7 @@ import {
   install as boardInstall,
   isServer,
   mountFan,
+  placeName,
   slotRefusal,
   uninstall as boardUninstall,
 } from '..';
@@ -36,7 +37,7 @@ export function installRouter(
 ): Result<{ deviceId: string | null; slot: string }> {
   const { item, r, slotId } = opts;
   if (slotId !== undefined && slotId !== 'router') {
-    return { ok: false, reason: `${r.name} goes on the shelf above the monitor, not "${slotId}"` };
+    return { ok: false, reason: `${r.name} goes on the shelf above the monitor` };
   }
   if (this.routerTier === r.tier) {
     return {
@@ -251,7 +252,7 @@ export function placeInto(
   } else {
     const info = boardSlots(board).find((s) => s.id === slot);
     if (info === undefined) {
-      return { ok: false, reason: `board has no slot "${slot}"` };
+      return { ok: false, reason: `this machine has no ${placeName(slot)}` };
     }
     const refusal = slotRefusal(info, spec);
     if (refusal !== null && refusal !== '') {
@@ -259,7 +260,7 @@ export function placeInto(
     }
     occupant = board.devices.find((d) => d.slot === slot);
     if (occupant && deviceSpec(occupant).kind !== spec.kind) {
-      return { ok: false, reason: `slot "${slot}" is occupied by ${deviceSpec(occupant).name}` };
+      return { ok: false, reason: `the ${placeName(slot)} is occupied by ${deviceSpec(occupant).name}` };
     }
   }
   return commitPlacement({ game: this, board, specId, kind: spec.kind, slot, occupant });

@@ -4,6 +4,7 @@
 import { deviceSpec, fansOn, findDevices, hostSpots, isServer, mountFan, specOfDevice } from './board';
 import type * as boardTypes from './board';
 import { pcieLeadsHave, pcieLeadsNeeded } from './boardPower';
+import { placeName } from './slotNames';
 import { cardLeads } from './specs';
 import type * as specsTypes from './specs';
 import { bayOf, cablesOf, isFanCable, mountName, noCables, PCIE_LEADS, pcieLeadNo, spec } from './cableList';
@@ -75,7 +76,7 @@ export function cableBlocked(board: boardTypes.Board, id: cableListTypes.CableId
   }
   const bay = bayOf(c.id);
   if (bay !== null && !board.devices.some((d) => d.slot === bay)) {
-    return `no supply in ${bay} for the ${c.name}`;
+    return `no supply in ${placeName(bay)} for the ${c.name}`;
   }
   return missingSource(board, c.from, c.name) ?? blockedPcieLead(board, c.id);
 }

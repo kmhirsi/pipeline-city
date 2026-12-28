@@ -15,6 +15,7 @@ import {
   getSpec,
   PC_BOARDS,
   PC_CASES,
+  placeName,
   specList,
   standardOfKind,
   upgradeBoard,
@@ -220,7 +221,7 @@ export function install(this: Game, invId: string, slotId?: string): Result<{ de
   this.drivesChanged();
   const fitted = requireDefined(getSpec(item.spec), `unknown device "${item.spec}"`);
   this.flagInstalled(fitted.kind);
-  this.note('install', `${fitted.name} installed in ${r.slot}`);
+  this.note('install', `${fitted.name} installed in ${placeName(r.slot)}`);
   if (fitted.kind === 'psu') {
     plugSupply(this);
   }

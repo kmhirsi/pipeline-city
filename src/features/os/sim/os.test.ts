@@ -242,7 +242,7 @@ describe('buying and installing storage and the OS', () => {
     const nvSpare = g.snapshot().inventory.find((i) => i.id === nv);
     assert.exists(nvSpare);
     expect(nvSpare.installable).toBe(false);
-    expect(nvSpare.reason).toMatch(/m2/u);
+    expect(nvSpare.reason).toMatch(/no M\.2 slot/u);
     const b = g.purchase('hdd0');
     expect(b.ok).toBe(true);
     // and a drive you own stays on sale: as many as you like, whatever the slots

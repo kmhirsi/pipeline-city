@@ -3,10 +3,10 @@
 exports[`one machine, the first minutes > a campaign on USB keys 1`] = `
 "
 100 $576.97 jobs 4 save 62650123c3e9bf84 snaps 281f60a6d255563f
-200 $613.1 jobs 9 save cc2cfc18a48b9f91 snaps a15a0bf112037a88
-300 $643.43 jobs 14 save 89bbfad0ca6c0893 snaps 7fbd60cc5024bbc4
-400 $674.93 jobs 19 save d7e29451b9058b39 snaps 233e24e3790ca8ab
+200 $613.1 jobs 9 save cc2cfc18a48b9f91 snaps 50063947604133d7
+300 $643.43 jobs 14 save 89bbfad0ca6c0893 snaps d07740fe15b931b9
+400 $674.93 jobs 19 save d7e29451b9058b39 snaps 0cb63544ca1b5399
 "
 `;
 
-exports[`one machine, the first minutes > a new player through the worker messages 1`] = `"$560.62 c42e07b5ca0d2552"`;
+exports[`one machine, the first minutes > a new player through the worker messages 1`] = `"$560.62 fd32264a316ded00"`;

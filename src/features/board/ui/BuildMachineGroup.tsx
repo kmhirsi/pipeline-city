@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import { Icon } from '@/core/ui/kit/Icons';
 import { devNode } from '@/features/board/sim/removal';
+import { placeName } from '@/features/board/sim/slotNames';
 import { DEVICE_SPECS } from '@/features/board/sim/specs';
 import { PartArt } from '@/features/economy/ui/shop/PartArt';
 import { kindIcon, kindLabel, splitName } from '@/features/economy/ui/shop/shopdata';
@@ -75,7 +76,7 @@ function PartRow({ d, ctx, flag, alone }: PartRowProps) {
   const name = nameOf(d.spec),
     price = priceOf(d.spec),
     { title, detail } = splitName(name);
-  const where = alone ? '' : d.slot;
+  const place = placeName(d.slot);
   return (
     <li
       class={`bld-part ${selected === d.id ? 'on' : ''} ${flag ? `flagged ${flag.level}` : ''}`}
@@ -92,10 +93,10 @@ function PartRow({ d, ctx, flag, alone }: PartRowProps) {
         <PartArt id={d.spec} size={32} />
       </span>
       <span class="bld-row">
-        <span class="bld-name" title={`${name} (${d.slot})`}>
+        <span class="bld-name" title={`${name} (${place})`}>
           {title}
         </span>
-        <em>{[detail, where].filter(Boolean).join(' · ')}</em>
+        <em>{[detail, alone ? '' : place].filter(Boolean).join(' · ')}</em>
       </span>
       {flag && (
         <span class={`bld-flag ${flag.level}`} title={flag.text} aria-label={flag.text}>

@@ -5,6 +5,8 @@ import { Prng } from '@/core/sim/prng';
 import * as boards from './board';
 import type { DeviceKind } from './specs';
 
+export { placeName } from './slotNames';
+
 const { deviceSpec } = boards;
 type InstalledDevice = boards.InstalledDevice;
 
@@ -98,19 +100,3 @@ const SIGNS: Partial<Record<DeviceKind, (worn: number) => string>> = {
 /** What the management controller reads on a part that wears out, or null for a good one. */
 export const signOf = (d: InstalledDevice): string | null =>
   d.worn === undefined ? null : (SIGNS[deviceSpec(d).kind]?.(d.worn) ?? null);
-
-const PLACE: Record<string, string> = {
-  'fan-bay': 'fan bay',
-  'psu-bay': 'supply bay',
-  'drive-bay': 'drive bay',
-  dimm: 'memory slot',
-  'socket-s': 'processor socket',
-  'heatsink-s': 'heatsink place',
-};
-
-/** Where the player finds a part: "drive bay 3" for `drive-bay2`. */
-export function placeName(slot: string): string {
-  const at = /\d+$/u.exec(slot)?.index ?? slot.length,
-    type = slot.slice(0, at);
-  return `${PLACE[type] ?? type} ${Number(slot.slice(at)) + 1}`;
-}

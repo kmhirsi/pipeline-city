@@ -2,6 +2,7 @@
 // The tooltip description of any hover id: devices, OS, chassis, slots, inventory, keys and regions (logic.ts).
 
 import type { Snapshot } from '../../worker/game/game';
+import { placeName } from '../../features/board/sim/slotNames';
 import { getOsSpec } from '../../features/os/sim';
 import { describeGpuId } from '../../features/gpu/ui/gpudesc';
 import { describeHelperId } from '../../features/helper/ui/helperdesc';
@@ -62,7 +63,7 @@ function describeChassis(id: string, s: Snapshot): regions.Description | null {
     const host = s.storage.find((x) => x.hasOs);
     return {
       title: s.os.name,
-      plain: `The operating system installed on ${host?.members ? host.name : `the drive in ${host?.slot ?? s.os.slot}`}. Click it for the queue, status and uninstall. The monitor only shows its text.`,
+      plain: `The operating system installed on ${host?.members ? host.name : `the drive in ${placeName(host?.slot ?? s.os.slot)}`}. Click it for the queue, status and uninstall. The monitor only shows its text.`,
       nerd: `tier ${s.os.tier} | ${s.os.programSlots} program slot(s), ${s.os.queueSlots} queue slots | queue ${s.os.queue.length}`,
     };
   }

@@ -3,7 +3,7 @@
 // Game feature: building the machine. Install and uninstall parts, the queued swap, cables, the inventory and its
 // snapshot, clocks, and the sandbox's maximum rig. Every export is a `Game` method (see game.ts).
 
-import { getSpec, hotSwap, isServer } from '..';
+import { getSpec, hotSwap, isServer, placeName } from '..';
 import { fansOut } from '../alerts/setup';
 import { getRouterSpec } from '@/features/network/sim';
 import { JobState, OS_HEADER, OS_HEADER_BASE } from '@/core/sim/memmap';
@@ -45,7 +45,7 @@ export function swapInstall(this: Game, invId: string, slotId?: string): Result<
       return { ok: false, reason: 'every slot this part fits is already taken by a queued part' };
     }
     if (taken.has(slot)) {
-      return { ok: false, reason: `another queued part is already waiting for ${slot}` };
+      return { ok: false, reason: `another queued part is already waiting for the ${placeName(slot)}` };
     }
     this.pendingSwaps.push({ invId, slotId: slot });
     this.note('install', `${snap.name} will be swapped in as soon as the job is done`);

@@ -75,12 +75,9 @@ function misfit(c: Part, id: string | null): string | null {
   if (filled(fanSize)) {
     return `${c.name} does not fit: this spot takes a ${fanSize} mm fan.`;
   }
-  if (filled(slot) && /^[a-z]+\d+$/u.test(slot)) {
-    return `${c.name} does not fit the ${slot.replace(/\d+$/u, '')} socket.`;
-  }
   // (a server's places have a dash in their ids)
-  if (filled(slot) && /^[a-z]+-[a-z]+\d+$/u.test(slot)) {
-    return `${c.name} does not fit ${placeName(slot)}.`;
+  if (filled(slot) && /^[a-z]+(?:-[a-z]+)?\d+$/u.test(slot)) {
+    return `${c.name} does not fit the ${placeName(slot)}.`;
   }
   return null;
 }

@@ -2,6 +2,7 @@
 export * from './specs';
 export * from './board';
 export * from './boardPower';
+export * from './slotNames';
 export * from './slotFit';
 export * from './boardEdit';
 export * from './thermal';

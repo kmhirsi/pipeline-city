@@ -1,7 +1,6 @@
 // Fitting a new part as a Build session's script plays it: the part goes in, and the parts that go back after it follow, seen going in one by one.
 import { devNode } from '@/features/board/sim/removal';
-import { deviceSpec } from '@/features/board/sim/board';
-import { getSpec } from '@/features/board/sim/specs';
+import { deviceSpec, getSpec, placeName } from '@/features/board/sim';
 import type { Outcome, ScriptStep } from '@/features/board/sim/buildscript';
 import { playCue } from '@/app/audio/engine';
 import { assemblyOf } from '../partmotion';
@@ -91,7 +90,7 @@ export abstract class StageFitBack extends StageAssembly {
 
   /** The log lines of a fit, and its cues when the player made it: the part that left its slot, then the new one. */
   protected notePartIn(job: Outcome, put: ScriptStep, sets: PartSet[]): void {
-    this.note(`Fit ${getSpec(put.spec ?? '')?.name ?? put.spec ?? put.node} in ${put.slot ?? ''}`);
+    this.note(`Fit ${getSpec(put.spec ?? '')?.name ?? put.spec ?? put.node} in ${placeName(put.slot ?? '')}`);
     if (!this.replaying) {
       if (job.before.board.devices.some((d) => d.slot === put.slot)) {
         playCue('uninstall');
