@@ -1074,6 +1074,27 @@ describe('tutorial state in a save', () => {
     expect(stepAfter(oldUpTo(6), st)).not.toBe('welcome');
   });
 
+  it('a save from after the last lesson opens none, whatever its own state says', () => {
+    const p = { ...newProgress(true), firstNetJob: true },
+      stale: tutorialTypes.TutorialState[] = [
+        { ...INITIAL_TUTORIAL },
+        welcomed,
+        { ...welcomed, finished: true },
+        { ...welcomed, osLesson: true },
+      ];
+    for (const raw of [undefined, ...stale]) {
+      const st = tutorialForSave(raw, p);
+      expect(currentStep(snap({ progress: p }), st)).toBeNull();
+      expect(offerNextLesson(snap({ progress: p }), st)).toBe(false);
+    }
+  });
+
+  it('a player who has begun with the OS is not offered its lesson', () => {
+    const finished = { ...welcomed, finished: true },
+      begun = snap({ progress: { ...oldDone(), storageInstalled: true } });
+    expect(offerNextLesson(begun, finished)).toBe(false);
+  });
+
   it('an older save that finished the first lesson still gets the OS offer; a blank one starts at the welcome', () => {
     const done = snap({ progress: oldDone() });
     const oldSave = tutorialForSave(undefined, oldDone());
