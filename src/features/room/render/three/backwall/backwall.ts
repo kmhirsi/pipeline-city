@@ -16,7 +16,7 @@ import { breakerPanel } from './breaker';
 import { lowCabinet } from './cabinet';
 import { conduit, halfPlate, wallPlate } from './conduit';
 import { ladderAlong, ladderCables, ladderTrunk } from './ladder';
-import { lampLit, lampLitUnder } from './lamplit';
+import { ON_WALL, OVER_LAMP, lampLit, lampLitUnder } from './lamplit';
 import { rackMat } from './rackspot';
 
 type PlaceId = placesTypes.PlaceId;
@@ -202,12 +202,14 @@ export function buildBackWall(states: RackStates, lamp: Group): void {
   states.cut.add(mount());
   states.cut.visible = false;
   states.cabinet.add(onBackWall(lowCabinet()));
-  for (const [k, { build }] of GUESTS.entries()) {
-    states.guests[k]?.add(build());
-  }
-  // (one patch for all of them: equal materials stay one)
-  const lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>();
-  for (const g of states.guests) {
-    lampLitUnder(g, (m) => gridLit(lampLit(m)), lit);
+  // (one patch for all that hangs on the wall under the lamp, one for the rest: equal materials stay one)
+  const lit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>(),
+    unlit = new Map<threeTypes.Material, threeTypes.MeshStandardMaterial>();
+  for (const [k, { build, hangs = false }] of GUESTS.entries()) {
+    const g = states.guests[k];
+    if (g) {
+      g.add(build());
+      lampLitUnder(g, (m) => gridLit(lampLit(m, hangs ? ON_WALL : OVER_LAMP)), hangs ? lit : unlit);
+    }
   }
 }

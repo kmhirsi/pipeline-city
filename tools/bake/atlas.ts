@@ -139,8 +139,9 @@ export async function buildAtlas(meshes: AtlasInput[], texelsPerMetre: number, p
     if (atlas.atlasCount !== 1) {
       throw new Error(`xatlas made ${atlas.atlasCount} atlases`);
     }
-    const W = atlas.width,
-      H = atlas.height;
+    // (even sides: the dim groups' maps go to the game at half the size, `halve`)
+    const W = 2 * Math.ceil(atlas.width / 2),
+      H = 2 * Math.ceil(atlas.height / 2);
     const out = meshes.map((m, i) => {
       const r = atlas.getMesh(i),
         corners = m.index ? m.index.length : m.pos.length / 3;
