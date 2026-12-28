@@ -2,7 +2,7 @@
 // The graphics settings (app/graphics.ts) in the 3D world (board3d.ts): the detail, the passes, the lights, Low's materials, the live layers,
 // the particles and the textures' filtering.
 import { effect } from '@preact/signals';
-import { effective, isLow } from '@/app/graphics';
+import { effective, isLow, tierRecord } from '@/app/graphics';
 import { setLowDetail } from '@/core/render/three/detail';
 import { anisotropy, refilter } from '@/core/render/three/geometry';
 import { LIVE_LEVELS } from '../chips3d';
@@ -43,8 +43,9 @@ const applyLooks = (c: Core, g: Graphics): void => {
 
 const applyGraphics = (c: Core, g: Graphics): void => {
   const { stage, held, live } = c;
-  // Low's coarser parts: crossing the Low line builds the machine again (`machineKey` carries it)
-  if (setLowDetail(isLow(g))) {
+  // Low's coarser parts: crossing the Low line builds the room and the machine again (`machineKey` carries it). The player's own choice only: a step that the
+  // watch of slow frames takes in a game would hold the page for seconds. The parts then stay as they are until the next visit.
+  if (tierRecord.peek().mode !== 'auto' && setLowDetail(isLow(g))) {
     rebuild(c);
   }
   // (not the pixels drawn: a new size clears the canvas, which shows its last picture until the new programs link; `drawStep` sets them)
