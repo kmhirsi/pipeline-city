@@ -33,7 +33,8 @@ describe('the rack costs nothing until it stands', () => {
     expect(users(/^import \{ CHASSIS \} from '\.\.\/rack\/plan'/mu)).toStrictEqual(['server.ts', 'site.ts']);
     expect(users(/^import (?!type|\{ CHASSIS \} from).*from '\.\.\/rack\//mu)).not.toContain('site.ts');
     expect(users(/three\/rack\//u)).toStrictEqual([]);
-    expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['racks.ts']);
+    // (`placehand.ts`: a rack in the hand comes before the first rack that stands)
+    expect(users(/import\('\.\/rackmodels'\)/u)).toStrictEqual(['placehand.ts', 'racks.ts']);
     expect(users(/^import (?!type).*from '.*\/rackmodels'/mu)).toStrictEqual([]);
   });
 
