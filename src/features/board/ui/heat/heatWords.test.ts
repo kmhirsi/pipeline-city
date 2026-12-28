@@ -22,6 +22,13 @@ describe('the words of an advice', () => {
     expect(fixLabel({ ...best, fix: null }, 'cpu')).toBeNull();
   });
 
+  it('say which fan a bare cooler takes', () => {
+    const fix = { do: 'shop', id: 'fan120', slot: 'cooler0.fan0' } as const,
+      bare: HeatAdvice = { cause: 'no-fan', best: false, fix };
+    expect(whyOf(bare, 'cpu')).toBe('The cooler has no fan: it takes one of 120 mm');
+    expect(whyOf({ ...bare, fix: { ...fix, slot: 'front2' } }, 'cpu')).toBe('A fan is missing');
+  });
+
   const cpu = { kind: 'cpu', limitC: 70 } as const;
 
   it('promise a temperature only when the sim gave one', () => {

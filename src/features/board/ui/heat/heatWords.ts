@@ -2,6 +2,7 @@
 import type { JSX } from 'preact';
 import type { Icon } from '@/core/ui/kit/Icons';
 import type * as heat from '../../sim/heat/types';
+import { getSpec } from '../../sim/specs';
 
 type HeatAdvice = heat.HeatAdvice;
 type HeatKind = heat.HeatKind;
@@ -71,8 +72,13 @@ const CAUSE: Record<heat.HeatCause, (kind: HeatKind) => Say> = {
 };
 
 /** What holds the heat back, in one line. */
-export function whyOf({ cause, best }: HeatAdvice, kind: HeatKind): string {
+export function whyOf({ cause, best, fix }: HeatAdvice, kind: HeatKind): string {
   const say = CAUSE[cause](kind);
+  // (a heatsink takes one size of fan, and a fan of the case does not help it)
+  if (cause === 'no-fan' && fix?.do === 'shop' && fix.slot?.endsWith('.fan0') === true) {
+    const fan = getSpec(fix.id);
+    return `The ${sinkOf(kind)} has no fan${fan?.kind === 'fan' ? `: it takes one of ${fan.size} mm` : ''}`;
+  }
   return best ? (say.best ?? say.why) : say.why;
 }
 

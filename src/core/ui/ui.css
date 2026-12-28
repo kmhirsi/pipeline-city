@@ -3932,6 +3932,12 @@ button.buy {
   flex: 1;
 }
 
+/* what the guide asks for, in the shop's title bar */
+.shop-asks {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
 .shop-rail {
   flex: none;
   width: 11.5rem;

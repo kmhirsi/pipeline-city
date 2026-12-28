@@ -73,9 +73,14 @@ export class StoragePort implements Device {
 
   /** The power went (or the drive dropped off the bus) with a write in flight: the torn write leaves the drive `dirty`. */
   cutPower(): void {
-    if (this.busy > 0 && this.cmd === 2 && this.media?.mount === 'clean') {
+    if (this.writing() && this.media?.mount === 'clean') {
       this.media.mount = 'dirty';
     }
+  }
+
+  /** Is a write in flight? */
+  writing(): boolean {
+    return this.busy > 0 && this.cmd === 2;
   }
 
   /** Power-on reset: no command in flight, head position forgotten. */

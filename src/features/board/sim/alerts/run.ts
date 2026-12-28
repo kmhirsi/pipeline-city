@@ -2,7 +2,7 @@
 import type { HealthItem, Snapshot, StorageSnap } from '@/worker/game/types';
 import { SMALL_SWITCH_OFFER } from '@/features/site/sim/siteOffers';
 import { fansOut } from './setup';
-import { atServer, boardOf, cablesNow } from './facts';
+import { atServer, boardOf, cablesNow, ONE_DRIVE_OS } from './facts';
 import { jackAlerts } from './jack';
 import { serverRunAlerts } from './serverRun';
 import type { Alert } from './types';
@@ -68,12 +68,16 @@ const WORDS: Partial<Record<RunFault, (s: Snapshot) => Words>> = {
     text: 'A new key waits until a job finishes.',
     fix: 'Wait, or install an OS that holds more jobs.',
   }),
-  spoolFull: () => ({
+  spoolFull: ({ os }) => ({
     id: 'spool-full',
     level: 'warn',
     title: 'There is no room for new jobs',
-    text: 'The jobs wait on the drive until they run, and that space is full.',
-    fix: 'Fit a bigger drive or a bigger OS.',
+    ...(os?.tier === ONE_DRIVE_OS
+      ? { text: `${os.name} keeps jobs on its own drive only, and that space is full.`, fix: 'Fit a bigger OS.' }
+      : {
+          text: 'The jobs wait on the drive until they run, and that space is full.',
+          fix: 'Fit a bigger drive or a bigger OS.',
+        }),
   }),
   linkDown: (s) => ({
     id: 'link-down',

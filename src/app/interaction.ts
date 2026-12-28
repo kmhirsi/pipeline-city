@@ -9,6 +9,9 @@ import { signal } from '@preact/signals';
 /** Ids the UI wants pulsed in the world (tutorial target). Render READS, UI WRITES. */
 export const highlight = signal<string[]>([]);
 
+/** What the guide's step asks for, in one line. A window that lies over the guide's card says it in its place. The guide WRITES, windows read. */
+export const guideLine = signal('');
+
 /** What the player is dragging right now. Render WRITES, UI may read (e.g. to hide the shop). */
 export interface Dragging {
   kind: 'part' | 'cable' | 'key';

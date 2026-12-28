@@ -169,8 +169,8 @@ export class Game extends GameState {
   postError: { reason: string; short: string } | null = null;
   /** Bytes the OS drive had read when the machine booted (for the boot progress bar). */
   bootRead0 = 0;
-  /** An install waiting for the running job to finish (not saved). */
-  pendingSwaps: { invId: string; slotId: string }[] = [];
+  /** An install waiting for the running job to finish (not saved). `plug`: a button ordered it, so its fan plugs itself (`fitParts`). */
+  pendingSwaps: { invId: string; slotId: string; plug?: boolean }[] = [];
   /** Ticks the finished key has sat in the port since the halt (auto-eject, see `autoEject`). */
   autoEjectWait = 0;
   /** Base ticks of cold-boot hardware delay left before the CPU starts (the machine is powered but not running yet). */

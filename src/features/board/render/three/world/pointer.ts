@@ -7,6 +7,7 @@ import { inView } from '@/app/machinesView';
 import { caseOf, pcOf } from '@/app/pcId';
 import { snapshot } from '@/app/store';
 import { idOf, pick, pickSurface } from '@/core/render/three/pick';
+import { heapId } from '@/features/jobs/ui/nextKey';
 import { besideHit } from './beside';
 import type * as besideTypes from './beside';
 import { TARGET_Z0 } from './consts';
@@ -114,7 +115,9 @@ export const idAt = (s: Scope, e: At, how: { raw?: boolean; grab?: boolean } = {
   if (server && pc) {
     return raw ? null : caseOf(s.held.focus); // (its parts are not those of the server in view)
   }
-  const id = s.held.machine ? s.held.machine.pickId(hit) : hit;
+  const at = s.held.machine ? s.held.machine.pickId(hit) : hit,
+    // (the letter still brings the next key: the heap has no name but its own, and a press on it takes that key all the same)
+    id = at === 'tray' ? heapId(snapshot.peek()) : at;
   // (not for a drop's raw id)
   const cable = grab && !raw && !server ? cableAt(s, e, id ?? null) : null;
   if (cable !== null) {

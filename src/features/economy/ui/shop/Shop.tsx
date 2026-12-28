@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import { useShopFocus, useShopKeys } from './shopHooks';
 import type { Snapshot } from '@/worker/game/game';
 import { nameInView, several } from '@/app/machinesView';
+import { guideLine, highlight } from '@/app/interaction';
 import { fmtMoney } from '@/core/ui/logic';
 import { Icon } from '@/core/ui/kit/Icons';
 import { PanelHead } from '@/core/ui/kit/Panel';
@@ -16,7 +17,7 @@ import * as shopData from './shopdata';
 import { AllLists } from './choice/AllLists';
 import type { ChoiceProps } from './choice/ChoiceList';
 import { ChoiceZone } from './choice/ChoiceZone';
-import { idsOf, shownLists } from './choice/shopLists';
+import { firstOf, idsOf, shownLists } from './choice/shopLists';
 import { newCategory } from './choice/state';
 import { PartsNews } from './own/CameOut';
 
@@ -31,7 +32,7 @@ const isTall = (): boolean => globalThis.innerHeight >= TALL_PX;
  * The shop: every item the game sells. Three zones that never move: the category rail on the left, the items of the chosen category as
  * the same tiles as the upgrade ladder in the middle, and the part you picked on the right, as a 3D model you can turn and zoom with its stat
  * bars under it. The tiles show how the game treats each item: owned, buyable, too expensive, refused by the board, locked by level, or outgrown.
- * Arrow keys move the pick; Esc closes the 3D view first, then the shop.
+ * Arrow keys move the pick; Esc closes the shop.
  */
 
 export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
@@ -48,10 +49,8 @@ export function Shop({ s }: { s: Snapshot }): JSX.Element | null {
   const here = shownSide === sideOf(s);
   const lists = shownLists({ s, sections, picked, here, single: kind !== null });
   const flat = idsOf(lists);
-  const shown = picked !== null && flat.includes(picked) ? picked : (flat[0] ?? null);
-  // (a thing with no 3D view has none to close: Esc closes the shop at once)
-  const inView = view3d && shown !== null && shopData.hasModel(kindOf(shown, s));
-  useShopKeys({ open, view3d: inView, shown, flat, setView3d, setPicked });
+  const shown = picked !== null && flat.includes(picked) ? picked : firstOf(lists);
+  useShopKeys({ open, shown, flat, setPicked });
   if (!open) {
     return null;
   }
@@ -165,11 +164,20 @@ function ShopLayout({
 
 /** The Shop's title bar: its name, the line under it and the close button. */
 function ShopHead({ s, all }: { s: Snapshot; all: ReturnType<typeof shopData.shopFor> }) {
+  // (the shop lies over the guide's card: it says what the card asks)
+  const asks = highlight.value.some((x) => x.startsWith('buy:')) ? guideLine.value : '',
+    line = shopSub(all, s.sandbox, s.money);
   return (
     <PanelHead
       icon="shop"
       title="Shop"
-      sub={shopSub(all, s.sandbox, s.money)}
+      sub={
+        asks === '' ? (
+          line
+        ) : (
+          <b class="shop-asks">{`${asks.replace(/^Open the Shop and buy/u, 'Buy')} You have ${fmtMoney(s.money)}.`}</b>
+        )
+      }
       closeLabel="Close shop"
       onClose={closeShop}
     >

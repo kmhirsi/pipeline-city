@@ -43,8 +43,7 @@ function MoreButton({ specId, more }: { specId: string; more: levelUi.MoreOffer 
       class="primary buy more"
       aria-label={free ? 'Take another' : `Buy another for ${cost}`}
       title={free ? 'Take another. It goes into Parts.' : `Buy another for ${cost}. It goes into Parts.`}
-      onClick={(e) => {
-        e.stopPropagation();
+      onClick={() => {
         purchase(specId);
       }}
     >
