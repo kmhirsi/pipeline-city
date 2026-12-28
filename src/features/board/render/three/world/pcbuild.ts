@@ -20,10 +20,15 @@ type StillPc = pcsTypes.StillPc;
 /** Frees a PC that no longer stands. */
 export function freePc(c: Core, { m, chips }: StillPc): void {
   leaveFar(c.held, m);
+  freeMachine(c, { m, chips });
+}
+
+/** Frees what draws it alone. */
+export function freeMachine(c: Core, { m, chips }: Pick<StillPc, 'm' | 'chips'>): void {
   uncheap(c, m.root);
   c.held.glows.find((g) => g.parent === m.root)?.removeFromParent(); // (it goes on in the next one)
   c.stage.scene.remove(m.root);
-  chips.dispose();
+  chips?.dispose();
   m.dispose();
   c.stage.demand.ask();
 }

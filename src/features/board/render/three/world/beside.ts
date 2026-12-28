@@ -12,7 +12,8 @@ import { CASE } from '../../layout/layout';
 import { drawsItself, farStep } from './far';
 import type { Held } from './held';
 import { machineHeight } from './machineview';
-import { spotOf } from './pcs';
+import { huskStep } from './husks';
+import { isFull, spotOf } from './pcs';
 import { atTiers } from './tiers';
 import type * as pcsTypes from './pcs';
 import { rgbStep } from './pclamps';
@@ -33,7 +34,8 @@ export function placeStep({ stage, held }: Core): void {
 export function besideLod(c: Core, { dpr, dt }: { dpr: number; dt: number }): void {
   const { held, stage } = c;
   farStep(c, dt);
-  for (const { at, m } of held.others.filter((pc) => drawsItself(held, pc.m))) {
+  huskStep(c);
+  for (const { at, m } of held.others.filter((pc) => isFull(pc)).filter((pc) => drawsItself(held, pc.m))) {
     atTiers(at, () => {
       m.lod(stage.camera, stage.H, dpr);
     });

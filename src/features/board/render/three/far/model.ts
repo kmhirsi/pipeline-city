@@ -179,6 +179,12 @@ export class FarModel {
     return slot;
   }
 
+  /** The PC of this place stands at `matrix` from now on. */
+  move(slot: number, matrix: threeTypes.Matrix4, whole: boolean): void {
+    this.slots[slot] = matrix.clone();
+    this.stand(slot, whole);
+  }
+
   /** The PC of this place goes: it draws no pixel until another takes the place. */
   remove(slot: number): void {
     this.slots[slot] = null;

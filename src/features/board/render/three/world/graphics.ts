@@ -59,7 +59,9 @@ const applyGraphics = (c: Core, g: Graphics): void => {
   const level = LIVE_LEVELS[g.live] ?? LIVE_LEVELS[2];
   live.boardLive.level = level;
   for (const chips of [live.chips, ...held.others.map((pc) => pc.chips)]) {
-    chips.live = level;
+    if (chips) {
+      chips.live = level;
+    }
   }
   live.fx.density = PARTICLE_LEVELS[g.particles] ?? 1;
   if (g.filtering !== anisotropy()) {

@@ -1,8 +1,11 @@
+/* oxlint-disable import/max-dependencies -- the pointer, the key and the ports of all the PCs */
 // The pointer's hold on a client key (drag3d.ts): the room's key follows it (`room3d/keyhand.ts`), from its depth on the desk to the port's as the
 // pointer comes near the port, in front of the case and never in it.
 import { Box3, Vector3 } from 'three';
 import { findById } from '@/core/render/three/pick';
+import { portEnd } from '@/features/room/render/three/room3d/portkey';
 import { letGoKey, moveKey, takeKey } from '@/features/room/render/three/room3d/keyhand';
+import { isHusk } from '../far/husk';
 import type { DragEnv, Point } from '../drag/types';
 import { anchorsOf, ndc, screenBox } from './anchors';
 import { heldAt, lineUp } from './keyplace';
@@ -18,11 +21,18 @@ const near = (a: ReturnType<typeof screenBox> | undefined, cx: number, cy: numbe
   Math.hypot(cx - (a.x + a.w / 2), cy - (a.y + a.h / 2)) <= Math.max(36, Math.max(a.w, a.h) / 2 + 16);
 const onPort = (s: Scope, cx: number, cy: number): boolean => near(anchorsOf(s, 'usb')[0], cx, cy);
 
+/** The side of a port with its frame (units). */
+const PORT = 600;
+/** Where the port of a PC with no machine is. */
+const portBox = (spot: Parameters<typeof portEnd>[0]): Box3 =>
+  new Box3().setFromCenterAndSize(new Vector3().copy(portEnd(spot).at), new Vector3(PORT, PORT, PORT));
+
 /** The PC that is not in focus whose port the point is on. */
 const portAt = (s: Scope, cx: number, cy: number): StillPc | undefined =>
   s.held.others.find(({ m }) => {
-    const port = findById(m.root, 'usb');
-    return port !== null && near(screenBox(s, new Box3().setFromObject(port)), cx, cy);
+    const port = isHusk(m) ? null : findById(m.root, 'usb'),
+      box = port ? new Box3().setFromObject(port) : isHusk(m) && portBox(m.spot.at);
+    return box !== false && near(screenBox(s, box), cx, cy);
   });
 
 /** That PC, and why it takes no key now. */
