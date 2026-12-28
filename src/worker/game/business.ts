@@ -93,6 +93,8 @@ export class Business {
   nextKeyId = 1;
   inventory: gameInternal.InvItem[] = [];
   nextInvId = 1;
+  /** How many more snapshots carry the bytes of the memory: all, until the worker's host counts them (`showMemory`). Not saved. */
+  memoryViews = Infinity;
   /** The last purchase or sale, and what just came out of a machine (deals.ts). Not saved. */
   deal: Deal | null = null;
   dealSeq = 0;
