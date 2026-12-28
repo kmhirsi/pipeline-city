@@ -3642,6 +3642,11 @@ button.hs-btn[aria-pressed='true']:hover:not(:disabled) {
   .view-step {
     padding: 0 1.111rem 0 1.235rem;
   }
+
+  /* (five steps would lie over the dock: with a rack only the step the camera is at has its word) */
+  .view-steps.five .view-step:not(.on) .view-lab {
+    display: none;
+  }
 }
 
 /* A tablet upright: the two read-outs the drawer also shows go, and the corner tabs keep their icons. */
