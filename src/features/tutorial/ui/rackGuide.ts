@@ -3,6 +3,7 @@
 // topic away for good. Nothing shows before the rack is for sale. Pure.
 
 import { HOT_ROOM_C } from '@/features/site/sim/climate';
+import { airToBuy } from '@/features/site/ui/airModel';
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import * as cards from './rackCards';
 import { RACK_TASKS } from './rackGuideTasks';
@@ -31,10 +32,13 @@ interface More {
   targets?: string[];
   problem?: string;
   urgent?: boolean;
+  /** What the button does now, in place of what it does as a rule. */
+  now?: cards.RackAct | undefined;
 }
 
-function card(id: RackStepId, { machine, goal, targets = [], problem = '', urgent = false }: More = {}): RackGuide {
-  const { topic, title, text, act = null, once = false, n } = cards.RACK_CARDS[id];
+function card(id: RackStepId, more: More = {}): RackGuide {
+  const { machine, goal, targets = [], problem = '', urgent = false, now } = more,
+    { topic, title, text, act = null, once = false, n } = cards.RACK_CARDS[id];
   const about = machine?.name ?? 'Server rack';
   return {
     step: {
@@ -49,7 +53,7 @@ function card(id: RackStepId, { machine, goal, targets = [], problem = '', urgen
     label: n === undefined ? about : `${about}, step ${n} of ${STEPS}`,
     problem,
     topic,
-    act,
+    act: now ?? act,
     once,
     machine: machine?.id ?? null,
     urgent,
@@ -124,14 +128,18 @@ function firstServer(s: Snapshot, room: Room): RackGuide[] {
 }
 
 /** The room is hot: where the heat comes from, and what takes it out. */
-function hotRoom({ purchases, site: { climate } }: Snapshot): RackGuide[] {
+function hotRoom(s: Snapshot): RackGuide[] {
+  const { purchases, site } = s,
+    { climate } = site;
   if (climate.airC < HOT_ROOM_C) {
     return [];
   }
   const now = `The room is ${Math.round(climate.airC)} °C.`,
     lock = purchases.find((p) => p.id.startsWith('aircon'))?.locked,
     way = `The Shop sells an air conditioner${lock ? ` from level ${lock.level}` : ''}.`;
-  return [card('rackAir', { goal: climate.airCon ? now : `${now} ${way}` })];
+  return [
+    card('rackAir', { goal: climate.airCon ? now : `${now} ${way}`, now: airToBuy(s) === null ? undefined : 'air' }),
+  ];
 }
 
 /** At the top level, with the full rack in the room: what is left to do, and how (`site/sim/full.ts`). */

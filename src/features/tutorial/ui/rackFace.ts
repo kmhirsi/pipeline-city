@@ -5,9 +5,11 @@ import { connectCable, powerButtonAt } from '@/app/commands';
 import { focusMachine } from '@/app/machinesView';
 import { takeInHand } from '@/app/placeHand';
 import { siteView } from '@/app/siteView';
+import { snapshot } from '@/app/store';
 import { ackStep, closeShop, openShopAt, roomPowerOpen, tutorial } from '@/core/ui/state';
 import { openLaptop } from '@/features/business/ui/laptopState';
 import { openPorts } from '@/features/network/ui/portTableState';
+import { airToBuy } from '@/features/site/ui/airModel';
 import type { MachineSummary } from '@/worker/protocol';
 import type { RackAct } from './rackCards';
 import * as guides from './rackGuide';
@@ -24,6 +26,16 @@ const DO: Record<RackAct, { label: string; run: (machine: number | null) => void
     label: 'Show a server in the Shop',
     run: () => {
       openShopAt('server2');
+    },
+  },
+  air: {
+    label: 'Show it in the Shop',
+    run: () => {
+      const s = snapshot.peek(),
+        id = s && airToBuy(s);
+      if (id !== null) {
+        openShopAt(id);
+      }
     },
   },
   place: {

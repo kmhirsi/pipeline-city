@@ -3,6 +3,7 @@
 
 import type { MachineSummary, Snapshot } from '@/worker/protocol';
 import { HOT_ROOM_C } from '@/features/site/sim/climate';
+import { airToBuy } from '@/features/site/ui/airModel';
 import { fmtWatts } from '../leveluiGoal';
 import type * as steps from './nextStep';
 
@@ -12,14 +13,19 @@ const WALL = 'circuit20';
 const SERVER = 'server2';
 
 /** A hot room slows every part, and each machine takes more power for the same work. */
-function cool({ climate: { airC, airCon } }: Snapshot['site']): Step | null {
-  const why = `it is ${Math.round(airC)} °C: every part runs hotter`;
-  if (airC < HOT_ROOM_C || airCon?.on === true) {
+function cool(s: Snapshot): Step | null {
+  const { airC, airCon } = s.site.climate,
+    part = airToBuy(s),
+    why = `it is ${Math.round(airC)} °C: every part runs hotter`;
+  if (airC < HOT_ROOM_C) {
     return null;
   }
-  return airCon
+  if (part !== null) {
+    return { id: 'room:cool', need: 'Get an air conditioner', why, go: { to: 'shop', part } };
+  }
+  return airCon?.on === false
     ? { id: 'room:cool', need: 'Switch the air conditioner on', why, go: { to: 'room' } }
-    : { id: 'room:cool', need: 'Get an air conditioner', why, go: { to: 'shop', part: 'aircon1' } };
+    : null;
 }
 
 /** The first of these that the shop can sell now: with a place for it, and at this level. */
@@ -64,7 +70,7 @@ export function roomStep(s: Snapshot, machines: readonly MachineSummary[]): Step
   }
   const more = full.at === null && full.meanW < full.goalW;
   return (
-    cool(s.site) ??
+    cool(s) ??
     (more ? moreWatts(s, machines, `the room takes ${fmtWatts(full.meanW)} of ${fmtWatts(full.goalW)}`) : null)
   );
 }

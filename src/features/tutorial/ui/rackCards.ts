@@ -3,7 +3,7 @@
 import type { RackStepId } from './tutorialTypes';
 
 /** What the button of a card does (rackFace.ts). */
-export type RackAct = 'shop' | 'more' | 'place' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
+export type RackAct = 'shop' | 'more' | 'air' | 'place' | 'server' | 'plug' | 'ports' | 'servers' | 'room' | 'power';
 
 export interface RackCard {
   /** The answer in `TutorialState.acks` that puts it away. The cards of the first server share one. */
