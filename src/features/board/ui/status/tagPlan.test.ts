@@ -69,6 +69,20 @@ describe('the tags of the machines out of focus', () => {
     expect(full).toStrictEqual({ tags: [], away: [1] });
   });
 
+  it('of a rack or the laptop join nothing, and keep clear of the monitor', () => {
+    const things: plans.Tagged[] = [
+        { ...pc(1, 300), id: 'rack.half', shelf: 'rack.half' },
+        { ...pc(1, 310), id: 'laptop', shelf: 'laptop', small: true },
+      ],
+      p = planTags(things, room);
+    expect(p.tags.map((t) => t.ids)).toStrictEqual([['rack.half'], ['laptop']]);
+    expect(pairs(p).filter(([a, b]) => overlaps(a, b))).toStrictEqual([]);
+    const monitor = { x: 380, y: 300, w: 300, h: 200 },
+      beside = planTags(things.slice(1), { ...room, monitor });
+    expect(beside.tags).toHaveLength(1);
+    expect(boxes(beside).filter((b) => overlaps(b, monitor))).toStrictEqual([]);
+  });
+
   it('never lie on each other, for any row of machines', () => {
     const shelves = ['c', 'c', 'c', 'd', 'd'],
       all = [40, 90, 130, 170, 240].map((step) =>

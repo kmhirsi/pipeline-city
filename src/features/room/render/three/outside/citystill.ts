@@ -87,11 +87,11 @@ export abstract class CityStill extends CityFlow {
     super.drop();
   }
 
-  /** One frame of the two layers. `stands`: the eye is where it was on the last one. */
+  /** One frame of the two layers. `follows`: the last frame drew this eye's city too; `stands`: from the same place. */
   protected layered(
     renderer: threeTypes.WebGLRenderer,
     room: threeTypes.Scene,
-    { look, stands }: { look: Look; stands: boolean },
+    { look, follows, stands }: { look: Look; follows: boolean; stands: boolean },
   ): void {
     const was = renderer.getRenderTarget(),
       { still } = this;
@@ -106,11 +106,7 @@ export abstract class CityStill extends CityFlow {
       this.take(this.stillOf(this.drawWhole(renderer, look)));
     }
     this.drawLive(renderer, look, keeps);
-    if (keeps) {
-      this.flowGlass(renderer, room, look);
-    } else {
-      this.glass.draw(renderer, room, this.glassOf(look));
-    }
+    this.glassFrame(renderer, room, { look, follows: keeps || follows });
     renderer.setRenderTarget(was);
     this.quad.uniforms.warped.value = 0;
     this.live = look.camera;

@@ -10,9 +10,36 @@ import { atRack, coverOf, shareInside, stepAt } from './viewStep';
 
 type Step = ReturnType<typeof stepAt>;
 
+/**
+ * The screen rectangle of a world object, asked once for each step of the camera, each beat and each free area: the signals below ask for the same few, and
+ * each answer walks the whole room.
+ */
+const asked = {
+  rev: -1,
+  beat: snapshot.peek(),
+  free: viewInset.peek(),
+  at: new Map<string, ReturnType<typeof anchorOf>>(),
+};
+function seenAt(id: string): ReturnType<typeof anchorOf> {
+  const rev = cameraRev.peek(),
+    beat = snapshot.peek(),
+    free = viewInset.peek();
+  if (asked.rev !== rev || asked.beat !== beat || asked.free !== free) {
+    Object.assign(asked, { rev, beat, free });
+    asked.at.clear();
+  }
+  const known = asked.at.get(id);
+  if (known) {
+    return known;
+  }
+  const found = anchorOf(id);
+  asked.at.set(id, found);
+  return found;
+}
+
 /** The share of the free area that a world object fills; 0 when it is out of sight. */
 function shareOf(id: string): number {
-  const b = anchorOf(id),
+  const b = seenAt(id),
     { left, right, top, bottom } = viewInset.value,
     w = globalThis.innerWidth - left - right,
     h = globalThis.innerHeight - top - bottom;
@@ -46,7 +73,7 @@ export const othersInSight = computed<boolean>(() => {
 
 /** The share of the free area that the part of an object in sight fills: by its longer side (`shareInside`), or its whole face (`coverOf`). */
 function inSight(id: string, by: typeof shareInside): number {
-  const b = anchorOf(id),
+  const b = seenAt(id),
     { left, right, top, bottom } = viewInset.value;
   return b?.visible === true
     ? by(b, {

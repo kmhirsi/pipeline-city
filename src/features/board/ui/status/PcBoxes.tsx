@@ -48,7 +48,7 @@ export function PcBoxes({ s, alerts, anchor, near, note }: PcBoxesProps): JSX.El
       />
       {open && <PcWarnings warnings={pc.warnings} anchor={anchor} near={near} />}
       {/* (last: they keep clear of the tag and of the warnings) */}
-      <OtherPcs />
+      <OtherPcs near={near} />
     </>
   );
 }

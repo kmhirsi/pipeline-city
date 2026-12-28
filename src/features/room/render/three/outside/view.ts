@@ -200,7 +200,7 @@ export class OutsideView extends CityStill {
       return;
     }
     if (this.split) {
-      this.layered(renderer, room, { look, stands: shown && !look.moved });
+      this.layered(renderer, room, { look, follows: shown && follows, stands: shown && !look.moved });
       return;
     }
     this.note(shot.camera, follows);
@@ -210,7 +210,7 @@ export class OutsideView extends CityStill {
     this.drop();
     if (!(shown && this.holds(look))) {
       this.age = 0;
-      this.paint(renderer, room, look);
+      this.paint(renderer, room, { look, follows: shown && follows });
     }
   }
 

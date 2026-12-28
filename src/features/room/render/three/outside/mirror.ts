@@ -123,7 +123,7 @@ export class GlassMirror {
       this.next?.dispose();
       this.next = new WebGLRenderTarget(w, h, { type: HalfFloatType });
     }
-    this.room = roomOf(scene, this.blacks, lots);
+    this.room = roomOf(scene, this.blacks, { n: lots, eye: this.cam.position });
     this.lot = 0;
     return true;
   }

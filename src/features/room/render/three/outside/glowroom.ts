@@ -1,7 +1,16 @@
 // The room with its lights off, for the window's glass (`mirror.ts`): only what glows gives light, and all else draws black. What does not glow
 // takes a plain black material (a tenth of the shading, and its draws sort together). The room is listed once a picture (`roomOf`), and drawn as
 // that flat list (`drawLot`), whole or a lot at a time.
-import { BackSide, DoubleSide, InstancedMesh, Light, MeshPhysicalMaterial, NormalBlending, SkinnedMesh } from 'three';
+import {
+  BackSide,
+  DoubleSide,
+  InstancedMesh,
+  Light,
+  MeshPhysicalMaterial,
+  NormalBlending,
+  SkinnedMesh,
+  Sphere,
+} from 'three';
 import type * as threeTypes from 'three';
 import { isMesh } from './parts';
 
@@ -102,8 +111,24 @@ export function deal<T>(solids: readonly T[], clear: readonly T[], n: number): T
   );
 }
 
-/** What `scene` draws now, dealt to `n` lots; what is seen through is in the last one. */
-export function roomOf(scene: threeTypes.Scene, blacks: readonly threeTypes.Material[], n = 1): Room {
+/** A black thing smaller than this from the eye (its radius over its distance) hides nothing that shows: the picture is small, blurred and faint. */
+const SPECK = 0.012;
+const _ball = new Sphere();
+/** Is `o` such a speck to `eye`? (A machine has hundreds of them: screws, sockets, small parts.) */
+function speck(o: threeTypes.Object3D, eye: threeTypes.Vector3): boolean {
+  if (!isMesh(o) || o instanceof InstancedMesh || !o.geometry.boundingSphere) {
+    return false;
+  }
+  _ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+  return _ball.radius < SPECK * _ball.center.distanceTo(eye);
+}
+
+/** What `scene` draws now, dealt to `n` lots; what is seen through is in the last one. `eye`: the black specks from there are left out. */
+export function roomOf(
+  scene: threeTypes.Scene,
+  blacks: readonly threeTypes.Material[],
+  { n = 1, eye = null }: { n?: number; eye?: threeTypes.Vector3 | null } = {},
+): Room {
   const lights: threeTypes.Light[] = [],
     solids: Thing[] = [],
     clear: Thing[] = [];
@@ -113,7 +138,9 @@ export function roomOf(scene: threeTypes.Scene, blacks: readonly threeTypes.Mate
     } else if (isDrawn(o)) {
       const m = o.material,
         black = !Array.isArray(m) && isMesh(o) && isStandard(m) && hidesOnly(o, m) ? blackFor(blacks, o, m) : null;
-      ([m].flat().some((s) => isClear(s)) ? clear : solids).push({ o, black });
+      if (!black || !eye || !speck(o, eye)) {
+        ([m].flat().some((s) => isClear(s)) ? clear : solids).push({ o, black });
+      }
     }
   });
   return { scene, lights, lots: deal(solids, clear, n) };
