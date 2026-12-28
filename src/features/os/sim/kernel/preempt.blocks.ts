@@ -18,7 +18,7 @@ import {
 } from './layout';
 import { freeTheLockAsm } from './many';
 import type { Places } from './places';
-import { clearLines } from './shared';
+import { clearLines, idleJobCores } from './shared';
 import type { PreemptCtx } from './types';
 
 /** A block's word: free and clean, free with an old program's data in it, given to the small frames, being cleared; or a job has it: the word of the block the job took before it, `Last` for none. */
@@ -187,10 +187,10 @@ export const splitBlock3 = ({ FREE }: PreemptCtx): string[] => [
 
 /** `clearAhead3`: the block to go on with: t0 = where in it. With none to clear, `kcax`. */
 const nextDirtyAsm = (ctx: PreemptCtx): string[] => {
-  const { smp, at, lock, lockIn, unlockIn } = ctx;
+  const { smp, thr, at, lock, lockIn, unlockIn } = ctx;
   return [
     'kcai:', // before each piece: a core that was idle may have been woken since, and another program may wait for this one
-    ...(smp ? [`  lw t2, ${IDLE}(zero)`, '  bne t2, zero, kca'] : []),
+    ...(smp ? [`  lw t2, ${IDLE}(zero)`, ...(thr && at.many === null ? idleJobCores : []), '  bne t2, zero, kca'] : []),
     `  lw t2, ${POOL3.WAITS}(zero)`,
     '  bne t2, zero, kca', // a program waits for a block
     '  bne t3, zero, kyield', // the processor is the programs'

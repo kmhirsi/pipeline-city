@@ -138,8 +138,9 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 | `cpu2d` Duo (9)     | 2 x 1 (2)                 | `cpu2` class 5-stage, shared L2 32 lines           | 70 W  | Enthusiast (120 A)                                    | 0.58 (on Mainstream 1.17: crashes, the lesson) |
 | `cpu3t` Duo-T (11)  | 2 x 2 switch-on-miss (4)  | `cpu2` class + miss buffers, L2 64 lines           | 80 W  | Enthusiast                                            | 0.67 + the SMT share, warm                     |
 | `cpu5s` server (14) | 4 x 2 switch-on-miss (8)  | `cpu2` class, L2 64 lines, 4 channels              | 95 W  | Enthusiast with a heatsink, `board4` to overclock     | 0.79 on Enthusiast; 0.48 on `board4`           |
-| `cpu5h` HPC (14)    | 2 x 2 full SMT (4)        | `cpu4` class out-of-order, L2 64 lines, 4 channels | 115 W | Enthusiast with a fan heatsink, `board4` to overclock | 0.96 on Enthusiast; 0.58 on `board4`           |
+| `cpu5h` HPC (14)    | 2 x 2 full SMT (4)        | `cpu4` class out-of-order, L2 64 lines, 4 channels | 100 W | Enthusiast with a fan heatsink, `board4` to overclock | 0.83 on Enthusiast; 0.50 on `board4`           |
 
+- **`cpu5h` takes 100 W, not 115 W** (2026-12-28). At 0.96 of the regulator a warm board could not hold the voltage: on the Enthusiast board, with a full queue at level 16, the PC made 24 wrong answers a minute and earned 1,537 $/min of play. At 105 W or less it makes none and earns 7,543; `cpu5s` earns 6,526 there (4 seeds). It still has no room for an overclock on that board (3.5 GHz: 55 errors a minute).
 - `board4` (server, level 15): one usable socket, VRM proposed 8 x 25 A = 200 A, more PCIe. The second socket is NUMA (each socket its own memory) and is **not** in this design: it stays a drawn, empty socket.
 - **Memory**: several cores missing at once are memory-bound; the level 14 parts get a 4-channel controller, which needs four sticks (Enthusiast has 8 DIMM slots): RAM becomes a multicore purchase too.
 - **PSU and cooling**: `psu3` (500 W, level 10) carries them; liquid cooling (`cooler3`, level 11) helps the chip but, as VRM.md says, takes the airflow off the VRM: a real trade-off with these parts.
@@ -150,7 +151,7 @@ A job declares its thread count `T` in its header (a new generator meta field `t
 | ----- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | 8     | `os2` learns one program per core (exists, single-core today)           |                                                                                        |
 | 9     | `cpu2d` Duo, about $13,000 (needs Enthusiast, also level 9)             | none new: two jobs at once is the gain                                                 |
-| 11    | `cpu3t` Duo-T, about $22,000                                            |                                                                                        |
+| 11    | `cpu3t` Duo-T, $16,000                                                  |                                                                                        |
 | 13    | `os3` learns preemption on every core                                   |                                                                                        |
 | 14    | `cpu5s` (about $32,000), `cpu5h` (about $35,000), `os4` (about $25,000) | `hpc` arrives (12 percent, ramping over 600 ticks): `hpc.reduce` (2), `hpc.matmul` (2) |
 | 15    | `board4`, `psu4`                                                        | `hpc.nbody` (2), `hpc.montecarlo` (4)                                                  |

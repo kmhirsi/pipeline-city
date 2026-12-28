@@ -174,7 +174,7 @@ const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
     plain: plain('Starting the OS', 'busy', s.bootProgress),
   }),
   'idle-os': (s) => ({
-    text: 'OS idle',
+    text: 'Waiting',
     title: s.plugged
       ? 'The OS is up. Keys wait for it to take them.'
       : 'The OS is up and waiting for a key. Plug one into the USB port.',
@@ -182,7 +182,7 @@ const PHASE_CHIP: Record<Snapshot['phase'], (s: Snapshot) => Chip> = {
     plain: s.plugged ? osPlain(s, 'Reading') : words.idlePlain(s),
   }),
   ingesting: (s) => ({
-    text: `Ingesting ${s.plugged?.label ?? ''}`.trim(),
+    text: `Reading ${s.plugged?.label ?? ''}`.trim(),
     title:
       "The OS is copying the plugged key's job onto the drive and queueing it. Keep the key in until it is queued.",
     level: 'ok',

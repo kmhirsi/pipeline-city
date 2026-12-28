@@ -65,6 +65,7 @@ export interface PickerAction {
     | 'plug'
     | 'eject'
     | 'uninstall'
+    | 'fit'
     | 'uninstallOs'
     | 'formatDrive'
     | 'ports'
@@ -76,6 +77,9 @@ export interface PickerAction {
     | 'shop';
   label: string;
   keyId?: number | undefined;
+  /** `fit`: the part of Parts, and the place that it goes in. */
+  invId?: string | undefined;
+  slotId?: string | undefined;
   /** `uninstall`: the installed device to take out (`router` for the router spot). */
   deviceId?: string | undefined;
   /** `plugCable`: the cable that goes in. */
@@ -131,6 +135,8 @@ export interface LadderStep {
   applied?: boolean | undefined;
   /** It does not go on the shelf. `desk`: a whole PC, and the player goes to it (the shop closes). `rack`: a rack or a server, only its kit goes on the shelf. `wall`: a thing for the room. */
   goesTo?: 'desk' | 'rack' | 'wall' | undefined;
+  /** How many of it the machine in view has, on a fitted tile. */
+  fitted?: number | undefined;
   /** Copies of it in the inventory (a spare), on a fitted or spare tile. */
   spares?: number | undefined;
   /** Buying another copy: set on a fitted or spare tile, where the tile itself has no buy button. */

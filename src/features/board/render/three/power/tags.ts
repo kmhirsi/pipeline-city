@@ -4,13 +4,14 @@ import type { AirTag } from '../air/airtags';
 import * as ledger from './ledger';
 import type { BoxOf, PowerShape } from './net';
 
+const NO_FAN = 'FAN NOT PLUGGED IN';
 /** The words of a cable that is out. */
 const WARNINGS: Readonly<Record<string, string>> = {
   pcmains: 'PLUG THE PC IN',
   atx: 'NO MAIN POWER',
   cpu: 'NO CPU POWER',
 };
-const warningOf = (id: string): string => WARNINGS[id] ?? (id.startsWith('pcie') ? 'NO CARD POWER' : 'NO FAN POWER');
+const warningOf = (id: string): string => WARNINGS[id] ?? (id.startsWith('pcie') ? 'NO CARD POWER' : NO_FAN);
 
 /** The names of the kinds of part the lens puts a draw beside. */
 const NAMES: Readonly<Record<string, string>> = {
@@ -173,6 +174,12 @@ function warnTags(shape: PowerShape, l: ledger.Ledger): AirTag[] {
     const id = `p.${r.cable}.warn`;
     return [{ id, at: over(at, 0, [r.r + 120, 80]), text: warningOf(r.cable), tone: 'warn', anchor: 'c' }];
   });
+  // (the fans that are out share one line: they stand near each other)
+  const fans = out.filter((t) => t.text === NO_FAN);
+  if (fans.length > 1 && fans[0]) {
+    const one = { ...fans[0], text: `${fans.length} FANS NOT PLUGGED IN` };
+    out.splice(0, out.length, ...out.filter((t) => t.text !== NO_FAN), one);
+  }
   const atx = l.hasPsu ? undefined : shape.seats.get('atx');
   if (atx) {
     out.push({ id: 'p.nopsu', at: over(atx, 0, [520, 80]), text: 'NO POWER SUPPLY', tone: 'warn', anchor: 'c' });
@@ -182,7 +189,8 @@ function warnTags(shape: PowerShape, l: ledger.Ledger): AirTag[] {
 
 /** The scale, under the first words, and under it what the colours say: the three roles. */
 function scaleTags(tags: readonly AirTag[], refW: number): AirTag[] {
-  const lead = tags.find((t) => t.tone !== 'warn');
+  // (under the supply: the wall's word stands low, and there the scale would lie over the dock)
+  const lead = tags.find((t) => t.id === 'p.psu') ?? tags.find((t) => t.tone !== 'warn');
   if (!lead) {
     return [];
   }

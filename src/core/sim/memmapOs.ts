@@ -80,7 +80,7 @@ export const OS_HEADER = {
   SPOOL_LBA: 4,
   SPOOL_BLOCKS: 5,
   TIER: 6,
-  /** Only a server's image reads it: the threads that jobs of several threads share, one for each logical core. */
+  /** A server's image: the threads that jobs of several threads share, one for each logical core. OS 4 on a PC: a bit for each logical core that takes any program, the lowest ones (`BootParams.jobCores`). No other image reads it. */
   THREAD_SLOTS: 7,
 } as const;
 /**

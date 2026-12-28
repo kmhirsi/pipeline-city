@@ -245,7 +245,7 @@ describe('the network lens draw', () => {
     expect(word('router').text).toMatch(/^Router · .* clients$/u);
     expect(word('port').text).toMatch(/^Port · /u);
     expect(word('drive')).toMatchObject({ tone: 'limit' });
-    expect(word('drive').text).toMatch(/limit$/u);
+    expect(word('drive').text).toMatch(/slowest$/u);
     expect(d.limit).toBe('disk');
     // (only the slowest is the limit)
     expect(word('plan').tone).toBe('net');
@@ -265,14 +265,14 @@ describe('the network lens draw', () => {
     );
     expect(d.tags.find((t) => t.id === 'router')?.text).toContain('2/');
   });
-  it("puts the legend under the link's word when the link needs care, and under the router's last pill otherwise", () => {
+  it("puts the legend under the link's word when the link needs care, and under the router's otherwise", () => {
     expect(
       netDraw(shape, rig({ portMbps: 1000, routerId: 'router3', ispId: 'isp4', driveSpec: 'nvme2' }), A).tags.find(
         (t) => t.id === 'legend',
       ),
     ).toMatchObject({
       legend: 'net',
-      under: 'router-wan',
+      under: 'router',
     });
     expect(
       netDraw(
@@ -281,14 +281,14 @@ describe('the network lens draw', () => {
         A,
       ).tags.find((t) => t.id === 'legend'),
     ).toMatchObject({ under: 'link' });
-    // (with no plan the router has no WAN side: the legend goes under its LAN pill; with no router, under the router's own word)
+    // (and also with no plan or no router)
     expect(
       netDraw(
         shape,
         rig({ portMbps: 1000, routerId: 'router3', ispId: 'isp4', driveSpec: 'nvme2', net: { isp: null } }),
         A,
       ).tags.find((t) => t.id === 'legend'),
-    ).toMatchObject({ under: 'router-lan' });
+    ).toMatchObject({ under: 'router' });
     expect(
       netDraw(
         shape,
@@ -324,62 +324,10 @@ describe('netLensReady', () => {
   });
 });
 
-/** The rig with the machine on, so the link is up and the PC has the IP address the router gave it. */
-const lit = (net: Partial<Snapshot['net']> = {}): Snapshot => {
-  const s = rig({ portMbps: 1000, routerId: 'router2', ispId: 'isp2', driveSpec: 'nvme2', net });
-  return { ...s, powered: true, power: { ...s.power, tripped: false } };
-};
-type Draw = ReturnType<typeof netDraw>;
-const tag = (d: Draw, id: string) => d.tags.find((t) => t.id === id);
-/** The pills placed under another pill, each with the one it hangs under. */
-const hung = (d: Draw) =>
-  d.tags.flatMap((t) => (t.under === undefined || t.under === '' ? [] : [{ id: t.id, under: t.under }]));
-/** The words of the pills that are any of `ids`. */
-const anyOf = (d: Draw, ids: readonly string[]) => d.tags.filter((t) => ids.includes(t.id));
-
-describe('the addresses in the lens words', () => {
-  const shape = netShape(A);
-
-  it("pins the gateway under the plan, the router's two sides under the router and the PC's jack under the port, each in dim words", () => {
-    const d = netDraw(shape, lit(), A);
-    expect(tag(d, 'plan-addr')).toMatchObject({ tone: 'dim', under: 'plan' });
-    expect(tag(d, 'plan-addr')?.text).toMatch(/^gateway 203\.0\.113\.1 · 02(?::[0-9A-F]{2}){5}$/u);
-    expect(tag(d, 'router-lan')).toMatchObject({
-      tone: 'dim',
-      under: 'router',
-      text: 'LAN 192.168.1.1 · 02:52:4C:02:00:02',
-    });
-    expect(tag(d, 'router-wan')).toMatchObject({ tone: 'dim', under: 'router-lan' });
-    expect(tag(d, 'router-wan')?.text).toMatch(/^WAN 203\.0\.113\.\d+ · 02:52:4C:02:00:01$/u);
-    expect(tag(d, 'port-addr')).toMatchObject({ tone: 'dim', under: 'port' });
-    expect(tag(d, 'port-addr')?.text).toMatch(/^eth0 · 192\.168\.1\.100 · 02:48:41:4B(?::[0-9A-F]{2}){2}$/u);
-  });
-  it("lists a pill after the pill it hangs under, as the pills are placed in the list's order", () => {
-    for (const net of [{}, { state: 'down' as const }, { isp: null }, { router: null }]) {
-      const d = netDraw(shape, lit(net), A),
-        at = (id: string) => d.tags.findIndex((t) => t.id === id);
-      for (const t of hung(d)) {
-        expect(at(t.under), `${t.id} under ${t.under}`).toBeGreaterThanOrEqual(0);
-        expect(at(t.under), `${t.id} under ${t.under}`).toBeLessThan(at(t.id));
-      }
-    }
-  });
-  it("says no IP address on the PC's pill while its link is down, and keeps its MAC", () => {
-    const off = netDraw(shape, { ...lit(), powered: false }, A);
-    expect(tag(off, 'port-addr')?.text).toMatch(/^eth0 · no IP address · 02:48:41:4B/u);
-  });
-  it('leaves out the pill of a place that does not stand: no plan, no router, no cable', () => {
-    const noPlan = netDraw(shape, lit({ isp: null }), A);
-    expect(anyOf(noPlan, ['plan-addr', 'router-wan'])).toStrictEqual([]);
-    expect(tag(noPlan, 'router-lan')).toBeDefined();
-    const noRouter = netDraw(shape, lit({ router: null }), A);
-    expect(anyOf(noRouter, ['router-lan', 'router-wan'])).toStrictEqual([]);
-    const noCable = netDraw(shape, lit({ state: 'no-cable', port: { kind: null, deviceId: null, mbps: 0 } }), A);
-    expect(noCable.tags.some((t) => t.id === 'port-addr')).toBe(false);
-    expect(netDraw(shape, snap(), A).tags.some((t) => /-addr$|^router-/u.test(t.id))).toBe(false);
-  });
-  it("hangs the link's word under the router's last pill", () => {
-    const down = netDraw(shape, lit({ state: 'down' }), A);
-    expect(tag(down, 'link')).toMatchObject({ under: 'router-wan' });
+describe('the pills of the overlay', () => {
+  it('never shows an address: the Network tab of the Machine window has them', () => {
+    const s = rig({ portMbps: 1000, routerId: 'router2', ispId: 'isp2', driveSpec: 'nvme2' }),
+      d = netDraw(netShape(A), { ...s, powered: true }, A);
+    expect(d.tags.map((t) => t.text).join(' ')).not.toMatch(/\d+\.\d+\.\d+\.\d+|[0-9A-F]{2}:[0-9A-F]{2}/u);
   });
 });

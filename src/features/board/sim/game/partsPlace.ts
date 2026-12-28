@@ -46,7 +46,7 @@ export function installRouter(
   }
   const old = routerByTier(this.routerTier);
   if (old) {
-    this.inventory.push({ id: `inv${this.nextInvId++}`, spec: old.id });
+    this.noteOut(this.shelveSpec(old.id));
   }
   this.removeItem(item.id);
   this.routerTier = r.tier;
@@ -117,6 +117,13 @@ export function uninstall(this: Game, deviceId: string, confirm = false): Result
   this.drivesChanged();
   this.note('install', `${deviceSpec(dev).name} removed`);
   return { ok: true, invId };
+}
+
+/** Puts a new item in Parts. Returns its id. */
+export function shelveSpec(this: Game, spec: string): string {
+  const id = `inv${this.nextInvId++}`;
+  this.inventory.push({ id, spec });
+  return id;
 }
 
 /** A part that came out goes on the shelf. A burnt one is scrapped, and so is one that wears out. Returns its inventory id, or null. */

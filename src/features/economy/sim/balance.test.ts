@@ -61,6 +61,8 @@ const PRICE_BANDS = [
 ];
 /** The last level whose pay is above the one before it: the first server rack belongs here. */
 const LAST_RAISE = 14;
+/** The cores that a job is paid for: a high-performance one holds 2, 4 or 8 threads, and its pay counts three cores. */
+const paidCores = (cls: string): number => (cls === 'hpc' ? 3 : 1);
 
 describe('what a job pays', () => {
   it('is its time at one rate: no kind has no time, and none pays more than two minutes of income', () => {
@@ -75,14 +77,14 @@ describe('what a job pays', () => {
         late: false,
         levelPay: levelPayMul(level),
       });
-      expect(pay / income(level), `${e.id}: minutes of income`).toBeLessThan(2);
+      expect(pay / income(level), `${e.id}: minutes of income`).toBeLessThan(2 * paidCores(e.cls));
     }
   });
 
-  it('class and speed change it by tens of percent, never by a multiple', () => {
+  it('class and speed change it by tens of percent, never by a multiple, but for a job that holds many threads', () => {
     for (const e of kinds) {
       expect(jobClass(e.cls)?.payMul).toBeGreaterThanOrEqual(1);
-      expect(jobClass(e.cls)?.payMul).toBeLessThanOrEqual(1.5);
+      expect(jobClass(e.cls)?.payMul).toBeLessThanOrEqual(1.5 * paidCores(e.cls));
     }
     expect(ECONOMY.speedMax / ECONOMY.speedMin).toBeLessThan(1.6);
   });

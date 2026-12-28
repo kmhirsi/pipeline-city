@@ -94,7 +94,11 @@ const PANELS: [string, string][] = [
   ['OS', 'src/features/os/ui/OsPanel.tsx'],
   ['Paused menu', 'src/core/ui/panels/Paused.ts'],
 ];
-const CLOSABLE = PANELS.filter(([name]) => name !== 'machine list' && name !== 'Paused menu');
+// (the shelf's close button is in its head)
+const CLOSABLE: [string, string][] = [
+  ...PANELS.filter(([name]) => !['machine list', 'Paused menu', 'inventory'].includes(name)),
+  ['inventory', 'src/features/economy/ui/shop/ShelfHead.tsx'],
+];
 
 describe('panels', () => {
   // (Paused.ts builds its tree with h(): the marker reads 'data-cue': 'ui_panel_open')

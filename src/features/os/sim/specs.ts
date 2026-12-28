@@ -91,7 +91,7 @@ export const OS_SPECS: readonly OsSpec[] = [
     fsTier: 4,
     needsMmu: true,
     visual: 'os-smp',
-    gain: 'Earns about 5 to 10% more than OS 3 on processors with 4 or 8 threads: one threaded job uses several cores at once.',
+    gain: 'Earns about a third more than OS 3 on processors with 8 threads: it takes high-performance jobs, and one of them uses several cores at once.',
     description:
       'Preemptive scheduling on every logical core, and threaded programs: one program on several cores at once, with the threads kept on the cores they ran on. On a server it runs up to 32 programs on both processors. Needs a CPU with an MMU and 256K of RAM.',
   },
