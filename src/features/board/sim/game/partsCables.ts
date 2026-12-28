@@ -18,6 +18,7 @@ import {
 import { requireDefined } from '../requireDefined';
 import type * as boardSimTypes from '..';
 import type { Game } from '@/worker/game/game';
+import { ROOM_CORDS } from '@/worker/game/site/places';
 import type { Progress } from '@/worker/game/save';
 import type { Result } from '@/worker/game/types';
 
@@ -54,8 +55,11 @@ function afterCableConnected(opts: { game: Game; cable: boardSimTypes.CableId; t
   game.note('cable', `${cableName(cable)} connected`);
 }
 
-/** Plug a cable in (needs its source part installed). Only while off. */
+/** Plug a cable in (needs its source part installed). Only while off. A PC in Parts has nothing near for the cords of the room. */
 export function connectCable(this: Game, cable: string, port?: string): Result<{ cable: boardSimTypes.CableId }> {
+  if (ROOM_CORDS.includes(cable) && this.kind === 'pc' && this.place === null) {
+    return { ok: false, reason: `${this.name} is in Parts: put it in the room first` };
+  }
   if (cable === 'lan') {
     return this.connectLan(port);
   }

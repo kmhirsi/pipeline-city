@@ -14,6 +14,7 @@ export {
   closeSettings,
   closeShop,
   controlsOpen,
+  copyOpen,
   fitTarget,
   galleryOpen,
   gameMenuOpen,
@@ -58,7 +59,7 @@ export {
   takeOsLesson,
   tutorial,
 } from './tutorialState';
-export { dismissToast, resetHints, tellTrouble, toasts } from './toastState';
+export { dismissToast, hintRoute, resetHints, tellTrouble, toasts } from './toastState';
 export {
   clearHolds,
   closeControls,

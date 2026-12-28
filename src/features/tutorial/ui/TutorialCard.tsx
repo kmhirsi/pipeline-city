@@ -112,7 +112,7 @@ const isWaiting = (t: string) => /^(?:No key yet|Waiting for|Need \S+ more)|stil
 function StepText({ view }: { view: StepView }) {
   const { step, problem } = view;
   const meter = step.meter?.(view.snapshot);
-  const goal = step.goal?.(view.snapshot);
+  const goal = step.goal?.(view.snapshot) ?? step.todo;
   return (
     <>
       <div class="ptitle">{step.title}</div>

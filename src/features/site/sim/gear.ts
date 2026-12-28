@@ -1,7 +1,8 @@
 // What takes power in the room beside the machines: small things (SITE.md "The small things"). Those of the desk are on the room's circuit, a switch hangs in its rack.
 
 import type { Business } from '@/worker/game/business';
-import type { RackId } from '@/worker/game/site/racks';
+import { rackName } from '@/worker/game/site/racks';
+import type * as racks from '@/worker/game/site/racks';
 import { UNLOCK } from '../../business/sim/config';
 import { switchWatts } from '../../network/sim/rackswitch';
 import type { Load } from './types';
@@ -27,11 +28,11 @@ export function deskLoads({ machines, room, level }: Business): Load[] {
 }
 
 /** The switch of a rack, with a link to each server that is on and one to the router. */
-export function switchLoad({ machines, site }: Business, rack: RackId): Load | null {
-  if (site.racks.gear[rack]?.some((g) => g.kind === 'switch') !== true) {
+export function switchLoad({ machines, site }: Business, rack: racks.RackId): Load | null {
+  if (!site.racks.gearOf(rack).some((g) => g.kind === 'switch')) {
     return null;
   }
   const up = machines.filter((g) => g.powered && site.power.placeOf(g.id) === rack).length;
-  const load = gear(`switch.${rack}`, `Switch, ${rack} rack`, switchWatts({ copper: up, cages: 1 }, 0));
+  const load = gear(`switch.${rack}`, `Switch, ${rackName(rack)}`, switchWatts({ copper: up, cages: 1 }, 0));
   return { ...load, rack };
 }

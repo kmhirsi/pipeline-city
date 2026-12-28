@@ -1,6 +1,6 @@
 // The machines the shop sells (GAME.md "The second PC", docs/SERVER_RACK.md). Data only: `shop.ts` sells one, `levelsTable.ts` says at which level.
 
-import type { GearKind, RackId } from '@/worker/game/site/racks';
+import type { GearKind, RackKind } from '@/worker/game/site/racks';
 import { DEEP_CHASSIS, SHORT_CHASSIS } from '../../board/sim/specs';
 
 export interface MachineOffer {
@@ -36,7 +36,7 @@ export interface RackOffer {
   name: string;
   price: number;
   /** The rack that the offer is about: it brings it, or its server goes in it. */
-  rack: RackId;
+  rack: RackKind;
   /** What comes into the room: the rack itself, gear in it, and a bare server in this chassis (`CASE_TIERS`). */
   brings: { rack?: true; gear?: readonly GearKind[]; chassis?: number };
   /** The parts that go on the shelf with it. */

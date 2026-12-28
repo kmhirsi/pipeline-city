@@ -2,7 +2,7 @@
 
 import { checkBalancer } from '../../features/network/sim/balancerSave';
 import { CLIENT_PORTS } from '../../features/network/sim/ports';
-import { MACHINE_NAME_MAX, MACHINE_PLACES } from './machineKinds';
+import { MACHINE_NAME_MAX } from './machineKinds';
 import { checkDisks } from './saveCheckDisks';
 import { checkVideo } from './saveCheckGame';
 import { checkKeys, checkPlugged } from './saveCheckKeys';
@@ -14,8 +14,7 @@ type Raw = Readonly<Record<string, unknown>>;
 
 const isName = (x: unknown): boolean => typeof x === 'string' && x.length > 0 && x.length <= MACHINE_NAME_MAX;
 
-const isKind = (x: unknown): x is keyof typeof MACHINE_PLACES =>
-  typeof x === 'string' && Object.hasOwn(MACHINE_PLACES, x);
+const isKind = (x: unknown): boolean => x === 'pc' || x === 'server';
 
 /** The plain fields of a machine; its parts are checked after. */
 const hasMachineFields = (m: Raw): boolean =>
@@ -30,7 +29,7 @@ const hasMachineFields = (m: Raw): boolean =>
   (m['lan'] === null || typeof m['lan'] === 'string') &&
   isAmount(m['wh']);
 
-function checkMachine(m: unknown, where: string): { id: number; kind: string } {
+function checkMachine(m: unknown, where: string): number {
   if (!isObj(m) || !hasMachineFields(m)) {
     throw new Error(`save: ${where} must be a machine`);
   }
@@ -42,7 +41,7 @@ function checkMachine(m: unknown, where: string): { id: number; kind: string } {
   checkOs(m['os'], seen);
   checkDisks(m['disks'], seen);
   checkKeys(m['spool'], `${where}.spool`);
-  return { id: Number(m['id']), kind: String(m['kind']) };
+  return Number(m['id']);
 }
 
 function isPortTable(ports: unknown, ids: ReadonlySet<number>): boolean {
@@ -78,15 +77,10 @@ export function checkFleet(s: Raw): ReadonlySet<number> {
   if (!Array.isArray(machines)) {
     throw new TypeError('save: "machines" must be a list');
   }
-  const all = [{ id: 1, kind: 'pc' }, ...machines.map((m, i) => checkMachine(m, `machines[${i}]`))];
-  const ids = new Set(all.map((m) => m.id));
+  const all = [1, ...machines.map((m, i) => checkMachine(m, `machines[${i}]`))];
+  const ids = new Set(all);
   if (ids.size !== all.length) {
     throw new Error('save: two machines have the same id');
-  }
-  for (const [kind, places] of Object.entries(MACHINE_PLACES)) {
-    if (all.filter((m) => m.kind === kind).length > places) {
-      throw new Error(`save: more than ${places} machines of the kind "${kind}"`);
-    }
   }
   if (fleet !== undefined || machines.length > 0) {
     checkFleetBlock(fleet, ids);

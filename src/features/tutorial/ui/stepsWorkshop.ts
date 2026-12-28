@@ -3,7 +3,6 @@
 import type { StepDef } from './tutorialTypes';
 import {
   CABLES,
-  OS_RAM_KB,
   cableDone,
   cheapestCpu,
   coolerFanSpots,
@@ -35,7 +34,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Install the processor',
     flag: 'cpuInstalled',
-    text: 'Every computer has a brain. This one is called the processor, or CPU, and it does all the thinking, one tiny step at a time. Drag it onto the big square socket on the board.',
+    text: 'Every computer has a brain. This one is called the processor, or CPU, and it does all the thinking, one tiny step at a time.',
+    todo: 'Drag the processor from Parts onto the big square socket.',
     targets: installTargets('cpu'),
   },
   {
@@ -43,7 +43,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Install the heatsink',
     flag: 'coolerInstalled',
-    text: 'Thinking is hot work! The CPU gets toasty while it runs, so it needs a heatsink: a block of metal fins that soaks up the heat. Drag the heatsink onto the processor.',
+    text: 'Thinking is hot work! The CPU gets toasty while it runs, so it needs a heatsink: a block of metal fins that soaks up the heat.',
+    todo: 'Drag the heatsink onto the processor.',
     targets: (s) => {
       const items = invOf(s, 'cooler');
       return [INVENTORY_ID, ...items.map((i) => `inv:${i.id}`), ...items.flatMap((i) => i.freeSlots)];
@@ -55,7 +56,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Clip on the fan',
     flag: null,
     done: (s, p) => p.poweredOn || cpuFanFitted(s),
-    text: 'Fins alone cool slowly. A fan blows air through them and carries the heat away much faster. Drag the fan onto the heatsink.',
+    text: 'Fins alone cool slowly. A fan blows air through them and carries the heat away much faster.',
+    todo: 'Drag the fan onto the heatsink.',
     targets: (s) => {
       const items = invOf(s, 'fan'),
         spots = coolerFanSpots(s);
@@ -71,7 +73,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Install the memory',
     flag: 'ramInstalled',
-    text: 'Now a desk to work on. Memory (RAM) is where the machine keeps a job while it works on it. Small or slow memory makes the brain sit around waiting. Drag the memory stick into a long slot next to the processor.',
+    text: 'Now a desk to work on. Memory (RAM) is where the machine keeps a job while it works on it. Small or slow memory makes the brain sit around waiting.',
+    todo: 'Drag the memory stick into a long slot next to the processor.',
     targets: installTargets('ram'),
   },
   {
@@ -79,7 +82,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'Build',
     title: 'Install the power supply',
     flag: 'psuInstalled',
-    text: 'Time for some energy! The power supply takes electricity from the wall socket and turns it into the low voltages that every other part needs. Drag it into the bay below the board. Its own cables plug themselves in.',
+    text: 'Time for some energy! The power supply takes electricity from the wall socket and turns it into the low voltages that every other part needs. Its own cables plug themselves in.',
+    todo: 'Drag the power supply into the bay below the board.',
     targets: installTargets('psu'),
   },
   {
@@ -88,7 +92,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Plug in the fan and the screen',
     flag: null,
     done: (s, p) => CABLES.every((c) => cableDone(s, p, c)),
-    text: "The power supply's cables are taken care of. Two more are yours to plug in. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures from the board to the monitor on your desk, so you can see what the machine is up to. Drag the lit cable plug to its socket. Tip: the Power button (bottom right, key P) shows the power overlay, a map of where the power goes.",
+    text: "Two cables are yours to plug in. The fan cable lets the board spin the heatsink's fan: without it the CPU runs hot. The video cable carries pictures to the monitor on your desk, so you can see what the machine is up to.",
+    todo: 'Drag the lit cable plug to its lit socket.',
     // One cable at a time, and only its two ends (plug and socket), not the whole device around it. The supply's cables
     // come first: they are loose only when the player pulled one out, or in an old save.
     targets: (s) => {
@@ -106,7 +111,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     flag: null,
     // (a game that is past its first key is not sent back for a fan that is loose later: the alerts name it)
     done: (s, p) => p.firstKeyPlugged || looseCaseFans(s).length === 0,
-    text: 'The case has fans of its own. They pull cool air in, so that all the parts stay cool. Each fan plugs into the fan hub, and the hub plugs into the board. Drag each lit cable plug to its socket.',
+    text: 'The case has fans of its own. They pull cool air in, so that all the parts stay cool. Each fan plugs into the fan hub, a small box that feeds them all, and the hub plugs into the board.',
+    todo: 'Drag each lit cable plug to its lit socket.',
     // One cable at a time, as in the cables step.
     targets: (s) =>
       looseCaseFans(s)
@@ -118,7 +124,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Plug in a client key',
     flag: 'firstKeyPlugged',
-    text: 'Your first client has arrived! Jobs come on USB keys, a bit like a letter in an envelope. Plugging one in wakes the machine up: it checks itself, then reads the job off the key. Drag a key from the pile on the desk into the USB port.',
+    text: 'Your first client has arrived! Jobs come on USB keys, a bit like a letter in an envelope. Plugging one in wakes the machine up: it checks itself, then reads the job off the key.',
+    todo: 'Drag a key from the pile on the desk into the USB port.',
     targets: (s, drag) => plugTarget(s, drag),
   },
   {
@@ -126,7 +133,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Watch it work',
     flag: 'firstKeyEjected',
-    text: 'The machine does the job and writes the answer back onto the key. Every second it sits idle is money lost! Watch the monitor. When the job is done the key pops out, you get paid and the machine goes back to sleep.',
+    text: 'The machine does the job and writes the answer back onto the key. When the job is done the key pops out, you get paid and the machine goes back to sleep.',
+    todo: 'Nothing to do: watch the monitor until the key pops out.',
     targets: () => ['monitor'],
   },
   // ---- the three numbers at the top: explained once, with the game held, right after the first pay ----
@@ -162,7 +170,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Next job: plug the next key',
     flag: 'firstManualCycle',
-    text: 'With no operating system, the machine only looks at the USB port when it wakes up, so every job needs a fresh start. Plug in the next key and it starts again by itself.',
+    text: 'For now the machine only looks at the USB port when it wakes up, so every job needs a fresh start. A new key starts it by itself.',
+    todo: 'Drag the next key into the USB port.',
     targets: (s, drag) => (!s.plugged && s.tray[0] ? plugTarget(s, drag) : []),
   },
   {
@@ -170,7 +179,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     chapter: 'First jobs',
     title: 'Spend your first money',
     flag: 'firstPurchase',
-    text: 'You have coins to spend! Better parts finish jobs sooner, and sooner means more money. Open the Shop and buy a processor upgrade. It lands in Parts.',
+    text: 'You have money to spend! Better parts finish jobs sooner, and sooner means more money. A new part lands in Parts.',
+    todo: 'Open the Shop and buy the lit processor.',
     // The Shop, not the processor on the board: the cooler sits on top of it and takes the click.
     targets: whenAffordable(cheapestCpu, (s) => {
       const buy = cheapestCpu(s);
@@ -184,7 +194,8 @@ export const WORKSHOP_STEPS: StepDef[] = [
     title: 'Fit your new part',
     flag: null,
     done: (s) => !s.inventory.some((i) => fitsGeneralStep(s, i)),
-    text: `Your new part is waiting in Parts. Drag it onto its socket and the machine swaps it in for you, waiting for a running job to finish first. Heads up: the operating system will need ${OS_RAM_KB}K of memory.`,
+    text: 'Your new part is waiting in Parts. The machine swaps it in for you. If a job is running, it finishes that job first.',
+    todo: 'Drag the new part onto the old one.',
     targets: whileSwapQueued((s) => swapTargets(s.inventory.filter((i) => fitsGeneralStep(s, i)))),
   },
 ];

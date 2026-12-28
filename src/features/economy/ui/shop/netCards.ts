@@ -3,11 +3,12 @@
 
 import type { Snapshot } from '@/worker/game/game';
 import { describeId, KIND_LABEL } from '@/core/ui/logic';
+import { hotPluggable } from '@/features/board/sim/cableList';
 import { fmtMbit, isJackId } from '@/features/network/ui/netdesc';
 import { jackPort, netStateLines } from '@/features/network/ui/netui';
 import { portTableReady } from '@/features/network/ui/portTableState';
-import { described, emptyCard } from './pickerBase';
-import { ladderFor, nextUpgrade } from './pickerLadder';
+import { described, emptyCard, filled } from './pickerBase';
+import { ladderFor, moreActions, nextUpgrade } from './pickerLadder';
 import type { PickerAction, PickerLine, PickerModel } from './pickerTypes';
 
 type InvItem = Snapshot['inventory'][number];
@@ -27,11 +28,11 @@ function netLines(s: Snapshot, kind: 'router' | 'isp', inv: InvItem | undefined)
   if (kind === 'isp' && !cur) {
     lines.push({
       level: 'warn',
-      text: 'No internet plan yet. Buy one below: it sets how fast jobs and results travel.',
+      text: 'No internet plan yet. The Shop sells one: it sets how fast jobs and results travel.',
     });
   }
   if (kind === 'router' && !cur && !inv) {
-    lines.push({ level: 'warn', text: 'No router yet. Buy one below, then drag it from Parts to this spot.' });
+    lines.push({ level: 'warn', text: 'No router yet. Buy one in the Shop, then drag it from Parts to this spot.' });
   }
   lines.push(...netStateLines(s));
   return lines;
@@ -61,7 +62,7 @@ export function netCard(id: string, kind: 'router' | 'isp', s: Snapshot): Picker
     current: cur?.id ?? null,
     focus: specId,
     lines: netLines(s, kind, inv),
-    actions,
+    actions: inv ? actions : [...actions, ...moreActions(ladder, { empty: !cur })],
     emptyText: nextUpgrade(ladder) ? undefined : 'Nothing better to buy right now.',
   };
 }
@@ -88,6 +89,7 @@ function lanCard(id: string, s: Snapshot): PickerModel {
         : { level: 'warn', text: c?.blocked ?? 'Not plugged in. Drag the plug onto a network jack.' },
       ...netStateLines(s),
     ],
+    actions: plugAction(s, c),
   };
 }
 
@@ -114,6 +116,15 @@ function jackCard(id: string, s: Snapshot): PickerModel {
   return { ...emptyCard(id, 'info', d), lines };
 }
 
+/** A loose cable goes in with one press, as a drag of its plug does it. */
+function plugAction(s: Snapshot, c: Snapshot['cables'][number] | undefined): PickerAction[] {
+  if (c === undefined || c.connected || filled(c.blocked)) {
+    return [];
+  }
+  const why = s.powered && !hotPluggable(c.id) ? 'Power the machine off first' : undefined;
+  return [{ id: 'plugCable', cable: c.id, label: 'Plug it in', primary: true, why }];
+}
+
 /** Any other cable: connected, or why not. */
 function cableCard(id: string, s: Snapshot): PickerModel {
   const cid = id.slice(6);
@@ -131,6 +142,7 @@ function cableCard(id: string, s: Snapshot): PickerModel {
           },
         ]
       : [],
+    actions: plugAction(s, c),
   };
 }
 

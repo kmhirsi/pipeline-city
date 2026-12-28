@@ -82,6 +82,9 @@ import * as rackGame from './site/rackGame';
 import * as shop from '../../features/economy/sim/shop';
 import * as snapshot from './snapshot';
 import * as summary from './summary';
+import { freePlace, shopPlace } from './site/placeGame';
+import { savedPlace } from './site/placeSave';
+import type { PlaceId } from './site/places';
 import type { GameOptions, MachineKind } from './types';
 import type { NewMachine } from './typesFleet';
 
@@ -132,6 +135,8 @@ export class Game extends GameState {
   readonly id: number;
   readonly kind: MachineKind;
   name: string;
+  /** A PC: where it stands, or null in Parts (`site/places.ts`). A server has none: its rack says where it is. */
+  place: PlaceId | null;
   readonly machine: Machine;
   readonly thermal: boardSim.ThermalModel;
   readonly pch: pchChip.Pch;
@@ -187,6 +192,7 @@ export class Game extends GameState {
     this.id = who.id;
     this.kind = who.kind;
     this.name = who.name;
+    this.place = who.kind === 'pc' && who.place === undefined ? freePlace(biz) : (who.place ?? null);
     biz.machines.push(this);
     this.seed = opts.seed >>> 0;
     this.looseFit = this.sandbox && Boolean(opts.looseFit);
@@ -223,9 +229,7 @@ export class Game extends GameState {
     };
     this.machine.addDevice(this.nic);
     this.thermal = new boardSim.ThermalModel(this.machine.prng);
-    if (who.chassis === undefined) {
-      this.hangFans();
-    }
+    this.hangFans();
     if (biz.first === this) {
       this.furnish(opts);
     } else {
@@ -240,12 +244,13 @@ export class Game extends GameState {
     return new Game({ seed: (biz.first.seed + Math.imul(who.id - 1, SEED_STEP)) >>> 0 }, biz, who);
   }
 
-  /** A PC from the shop, off, in the next free place: its case and board, its kit on the shelf. It is the machine in view from now on. */
+  /** A PC from the shop, off, in the free one of the two places that the shop knows, else in Parts: its case and board, its kit on the shelf. It is the machine in view from now on. */
   addPc({ board, kit }: MachineOffer): Game {
     const { biz } = this;
     const name = `PC ${biz.machines.filter((g) => g.kind === 'pc').length + 1}`;
-    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name });
-    pc.board.caseTier = boardSim.caseFor(board);
+    const caseTier = boardSim.caseFor(board);
+    const pc = Game.join(biz, { id: biz.nextMachineId, kind: 'pc', name, place: shopPlace(biz, caseTier) });
+    pc.board.caseTier = caseTier;
     pc.board.tier = board;
     pc.syncRates(false);
     this.inventory.push(...kit.map((spec) => ({ id: `inv${this.nextInvId++}`, spec })));
@@ -271,8 +276,11 @@ export class Game extends GameState {
     this.machine.addDevice(this.pch);
   }
 
-  /** The case comes with two basic fans on its front mounts (their cables still out). */
+  /** The case of a PC comes with two basic fans on its front mounts (their cables still out). */
   private hangFans(): void {
+    if (this.kind === 'server') {
+      return;
+    }
     for (const m of ['front0', 'front1']) {
       this.mustInstall('fan92', { slot: m });
     }
@@ -328,7 +336,7 @@ export class Game extends GameState {
     for (const m of s.machines ?? []) {
       const { id, kind, name, board } = m;
       const chassis = boardSim.isServer(board) ? board.caseTier : undefined;
-      new Game({ seed: m.seed }, g.biz, { id, kind, name, chassis }).restoreMachine(m);
+      new Game({ seed: m.seed }, g.biz, { id, kind, name, chassis, place: savedPlace(m) }).restoreMachine(m);
     }
     return g;
   }

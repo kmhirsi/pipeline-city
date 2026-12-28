@@ -10,6 +10,9 @@ import { alertOf, percent, sentence } from './words';
 
 type RunFault = 'trip' | 'brownout' | 'looseFan' | 'keyIgnored' | 'osFull' | 'spoolFull' | 'linkDown';
 
+/** Why a PC that is switched off, or that starts, has no link: that is no fault. */
+const NO_FAULT: ReadonlySet<string> = new Set(['the machine is off', 'the OS is starting']);
+
 /** One test for each thing that goes wrong in a run. */
 export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
   trip: (s) => s.power.tripped,
@@ -21,7 +24,7 @@ export const RUN_FAULTS: Record<RunFault, (s: Snapshot) => boolean> = {
   spoolFull: (s) =>
     (s.os?.spoolFull ?? s.os?.spool?.full) === true && (s.net.state === 'link-up' || s.net.state === 'saturated'),
   /** The link was up once and is down now (not just the boot that every power-on goes through). */
-  linkDown: (s) => s.net.state === 'down' && s.net.usbFallback.state !== 'off' && s.net.reason !== 'the OS is starting',
+  linkDown: (s) => s.net.state === 'down' && s.net.usbFallback.state !== 'off' && !NO_FAULT.has(s.net.reason ?? ''),
 };
 
 type Words = Pick<Alert, 'id' | 'level' | 'title' | 'text' | 'fix'>;

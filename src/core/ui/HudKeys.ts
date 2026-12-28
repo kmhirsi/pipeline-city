@@ -1,10 +1,11 @@
-// The HUD's keys: Space (pause), Esc (menu), ? (controls), 1 to 6 (the dock) and M (the next machine). The components show nothing.
+// The HUD's keys: Space (pause), Esc (menu), ? (controls), 1 to 6 (the dock), M and T (another machine). The components show nothing.
 
 import { useEffect } from 'preact/hooks';
 import { selected } from '../../app/hover';
 import { dragging } from '../../app/interaction';
 import { nextMachine } from '../../app/machinesView';
 import { togglePause } from '../../app/store';
+import { goToTarget } from './logicFleet';
 import { closeControls, controlsOpen, gameMenuOpen, holdActive } from './state';
 
 /** The key went to a field that takes text (or a value): the HUD leaves it there. */
@@ -101,9 +102,17 @@ export function MenuKeys(): null {
 const COVERED =
   '.modal-back:not(.k-win-back), .held:not([data-at="dock"]), .pl-menu.newgame, .pl-menu.paused, .pl-menu.settings, [role="alertdialog"]';
 
+/** The keys that go to another machine. */
+const MACHINE_KEYS: Partial<Record<string, (e: KeyboardEvent) => void>> = {
+  m: (e) => {
+    nextMachine(e.shiftKey ? -1 : 1);
+  },
+  t: goToTarget,
+};
+
 /**
  * The digits 1 to 6 press the dock's buttons (Parts, Shop, Jobs, Machine, Almanac, Laptop): each button carries its digit in `data-key`. M shows the next
- * machine; it waits while the player holds a part.
+ * machine, Shift+M the one before, and T the one that needs the player; they wait while the player holds a part.
  */
 export function DockKeys(): null {
   useEffect(() => {
@@ -111,12 +120,13 @@ export function DockKeys(): null {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || typing(e)) {
         return;
       }
-      if (!/^[1-6Mm]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
+      if (!/^[1-6MmTt]$/u.test(e.key) || document.querySelector(COVERED) !== null) {
         return;
       }
-      if (e.key.toLowerCase() === 'm') {
+      const machineKey = MACHINE_KEYS[e.key.toLowerCase()];
+      if (machineKey) {
         if (!dragging.peek()) {
-          nextMachine();
+          machineKey(e);
         }
         return;
       }

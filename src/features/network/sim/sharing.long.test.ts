@@ -34,7 +34,7 @@ const untilDelivered = (fleet: readonly Game[], n: number): void => {
 /** The most that each hop carried, with this uplink and big pages on two servers. */
 const peaks = (parts: readonly ('cable' | 'modules')[]) => {
   const { fleet, first } = sharedRig({ isp: 'isp5', router: 'router4' }),
-    gear = must(first.biz.site.racks.gear.half?.[0], 'the switch');
+    gear = must(first.biz.site.racks.gearOf('half')[0], 'the switch');
   for (const part of parts) {
     expect(first.buyUplink(gear.id, part)).toStrictEqual({ ok: true });
   }

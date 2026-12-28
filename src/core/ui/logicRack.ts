@@ -49,7 +49,7 @@ export function describeRack(
   }
   if (unit === undefined) {
     const free = rack.units - rack.gear.reduce((n, g) => n + g.units, 0);
-    return { title: NAMES[rack.id], plain: `${free} of its ${rack.units} units are free` };
+    return { title: NAMES[rack.id] ?? 'Rack', plain: `${free} of its ${rack.units} units are free` };
   }
   const gear = rack.gear.find((g) => g.unit === Number(unit)),
     m = machines.find((x) => x.id === gear?.machine);

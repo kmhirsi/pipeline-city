@@ -33,6 +33,10 @@ export class Business {
   /** The racks and what stands in them, the room's power and its air (docs/SERVER_RACK.md, features/site/SITE.md). Saved. */
   readonly site = new Site({
     depthOf: (id) => serverDepth(this.machine(id)?.board.caseTier ?? 0),
+    pcAt: (id) => {
+      const g = this.machine(id);
+      return g?.kind === 'pc' ? g.place : undefined;
+    },
     wallCut: () => this.room.powerCut,
   });
   /** The machines, in the order they were bought. Each `Game` adds itself. */

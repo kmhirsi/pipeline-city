@@ -1,12 +1,22 @@
 // The wall of the room: its two circuits, their breakers and what is plugged into which (SITE.md "The circuits"). Pure: the machines come in as plain facts.
 
-import type { RackId, Racks } from '@/worker/game/site/racks';
+import { placeSpec } from '@/worker/game/site/places';
+import type * as places from '@/worker/game/site/places';
+import { isRackId } from '@/worker/game/site/racks';
+import type * as rackTypes from '@/worker/game/site/racks';
 import { gives, newBattery } from './battery';
 import { COOL_HEAT, newBreaker, stepBreaker, WARM_HEAT } from './breaker';
-import { CIRCUITS, ratedW, reaches } from './circuits';
+import { CIRCUITS, ratedW } from './circuits';
 import type * as site from './types';
 
-export const noLoads = (): site.Loads => ({ room: [], rack: [], half: [], full: [] });
+/** An empty list for each circuit, and for the battery supply of each rack. */
+export const noLoads = (racks?: rackTypes.Racks): site.Loads => ({
+  room: [],
+  rack: [],
+  half: [],
+  full: [],
+  ...Object.fromEntries(racks?.list.map((r) => [r.id, []]) ?? []),
+});
 
 export const sumW = (loads: readonly site.Load[]): number => loads.reduce((sum, l) => sum + l.watts, 0);
 
@@ -28,15 +38,27 @@ export class SitePower {
   meanW = 0;
   fullAt: number | null = null;
 
-  /** `wallCut`: the power company has cut the wall. */
+  /** `pcAt`: the place of a PC, null in Parts, undefined for a machine that is no PC. `wallCut`: the power company has cut the wall. */
   constructor(
-    private readonly racks: Racks,
-    private readonly wallCut: () => boolean,
+    private readonly racks: rackTypes.Racks,
+    private readonly room: {
+      pcAt?: ((machine: number) => places.PlaceId | null | undefined) | undefined;
+      wallCut: () => boolean;
+    },
   ) {}
 
-  /** Where a machine stands. */
+  /** Where a machine gets its power. A server that is in no rack is on the room circuit, as at the desk. */
   placeOf(machine: number): site.Place {
-    return this.racks.serverAt(machine)?.rack ?? 'desk';
+    const pc = this.room.pcAt?.(machine);
+    return pc === undefined ? (this.racks.serverAt(machine)?.rack ?? 'desk') : (pc ?? 'parts');
+  }
+
+  /** The place in the room, by the table: a rack's own, or null for what waits in Parts. */
+  spotOf(place: site.Place): places.PlaceId | null {
+    if (isRackId(place)) {
+      return this.racks.stands.get(place)?.place ?? null;
+    }
+    return place === 'parts' ? null : place;
   }
 
   has(id: site.CircuitId): boolean {
@@ -44,8 +66,8 @@ export class SitePower {
   }
 
   /** The battery supply of the rack, or null with none in it. */
-  battery(rack: RackId): site.Battery | null {
-    const gear = this.racks.gear[rack]?.find((g) => g.kind === 'battery');
+  battery(rack: site.Place): site.Battery | null {
+    const gear = isRackId(rack) ? this.racks.gearOf(rack).find((g) => g.kind === 'battery') : undefined;
     if (!gear) {
       return null;
     }
@@ -56,27 +78,34 @@ export class SitePower {
 
   /** The outlet is there, and a cord reaches it from this place. */
   offers(place: site.Place, id: site.Outlet): boolean {
-    return id === 'battery' ? place !== 'desk' && this.battery(place) !== null : this.has(id) && reaches(place, id);
+    if (id === 'battery') {
+      return this.battery(place) !== null;
+    }
+    const spot = this.spotOf(place);
+    return this.has(id) && spot !== null && placeSpec(spot)?.circuits.includes(id) === true;
   }
 
   /** The circuit has power. */
   live(id: site.CircuitId): boolean {
-    return this.has(id) && this.breakers[id].closed && !this.wallCut();
+    return this.has(id) && this.breakers[id].closed && !this.room.wallCut();
   }
 
   /** The circuit that the battery supply of a rack is plugged into. */
-  batteryCircuit(rack: RackId): site.CircuitId {
+  batteryCircuit(rack: site.Place): site.CircuitId {
     const chosen = this.battery(rack)?.circuit;
     return chosen && this.offers(rack, chosen) ? chosen : this.nearest(rack);
   }
 
-  /** An outlet at this place has power. */
+  /** An outlet at this place has power. In Parts nothing has. */
   gives(place: site.Place, id: site.Outlet): boolean {
+    if (this.spotOf(place) === null) {
+      return false;
+    }
     if (id !== 'battery') {
       return this.live(id);
     }
-    const battery = place === 'desk' ? null : this.battery(place);
-    return battery !== null && place !== 'desk' && gives(battery, this.live(this.batteryCircuit(place)));
+    const battery = this.battery(place);
+    return battery !== null && gives(battery, this.live(this.batteryCircuit(place)));
   }
 
   /**
@@ -116,7 +145,7 @@ const listOf = (place: site.Place, outlet: site.Outlet): keyof site.Loads => {
   if (outlet !== 'battery') {
     return outlet;
   }
-  return place === 'full' ? 'full' : 'half';
+  return isRackId(place) ? place : 'half';
 };
 
 /** Puts a thing on an outlet: with no power there it takes nothing. */
@@ -125,7 +154,7 @@ export function plug(
   out: site.Loads,
   { load, place, outlet }: { load: site.Load; place: site.Place; outlet: site.Outlet },
 ): void {
-  out[listOf(place, outlet)].push(power.gives(place, outlet) ? load : { ...load, watts: 0 });
+  out[listOf(place, outlet)]?.push(power.gives(place, outlet) ? load : { ...load, watts: 0 });
 }
 
 /** Shares the watts of a machine between its supplies that have power, each by its size. */

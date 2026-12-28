@@ -76,6 +76,15 @@ describe('the machine in view', () => {
     ]);
   });
 
+  it('goes the other way round too', () => {
+    shows(1, 3);
+    view.nextMachine(-1);
+    expect(FakeWorker.last.sent.at(-1)).toStrictEqual({ type: 'focus', machine: 3 });
+    shows(3, 3);
+    view.nextMachine(-1);
+    expect(FakeWorker.last.sent.at(-1)).toStrictEqual({ type: 'focus', machine: 2 });
+  });
+
   it('gets the commands while it shows; the speed is of the whole room', () => {
     shows(2, 2);
     powerButton();

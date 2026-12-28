@@ -3,7 +3,7 @@
 import { check } from '../lib/run.mjs';
 
 /**
- * @typedef {{ tag: string, w: number, h: number, phone: boolean }} Viewport
+ * @typedef {{ tag: string, w: number, h: number, phone: boolean, wide?: boolean }} Viewport `wide`: a phone on its side
  * @typedef {import('playwright-core').Page} Page
  * @typedef {{ x: number, y: number, r: number, b: number, w: number, h: number }} Box
  * @typedef {Box & { name: string }} Control
@@ -12,14 +12,13 @@ import { check } from '../lib/run.mjs';
  */
 
 /**
- * The window size, the page width, every visible HUD control and the HUD parts, as boxes in the page.
+ * Every visible HUD control, as a box with its name.
  * @param {Page} p
- * @returns {Promise<Geo>}
+ * @returns {Promise<Control[]>}
  */
-export async function measure(p) {
-  // The page runs this function on its own: every helper it needs is inside it.
-  return p.evaluate(() => {
-    const controls = [...document.querySelectorAll('header.hud button, .invbar button, .dockbar button')]
+async function measureControls(p) {
+  return p.evaluate(() =>
+    [...document.querySelectorAll('header.hud button, .invbar button, .dockbar button, .hud-lens button')]
       .filter((el) => {
         const b = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
@@ -30,7 +29,19 @@ export async function measure(p) {
         const label = el.getAttribute('aria-label');
         const name = label === null || label === '' ? (el.textContent ?? '').trim() : label;
         return { name, x: b.left, y: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height };
-      });
+      }),
+  );
+}
+
+/**
+ * The window size, the page width, every visible HUD control and the HUD parts, as boxes in the page.
+ * @param {Page} p
+ * @returns {Promise<Geo>}
+ */
+export async function measure(p) {
+  const controls = await measureControls(p);
+  // The page runs this function on its own: every helper it needs is inside it.
+  const parts = await p.evaluate(() => {
     const [left, center, right, dock] = [
       'header.hud .hud-left',
       'header.hud .hud-center',
@@ -57,7 +68,6 @@ export async function measure(p) {
       H: innerHeight,
       scrollW: document.documentElement.scrollWidth,
       clientW: document.documentElement.clientWidth,
-      controls,
       left: left ?? null,
       center: center ?? null,
       right: right ?? null,
@@ -65,6 +75,7 @@ export async function measure(p) {
       topBottom,
     };
   });
+  return { ...parts, controls };
 }
 
 /**
@@ -120,7 +131,8 @@ export async function checkInset(p, vp, geo) {
 }
 
 /**
- * Phone: money, level and Menu share one top band; the Shop and Inventory sit in the dock at the bottom.
+ * Phone: money, level and Menu share one top band; the Shop and Parts sit in the dock at the bottom. On its side the phone
+ * has room for the overlay switches themselves (no "Overlays" branch), and the level is a second row under the band.
  * @param {Page} p
  * @param {Viewport} vp
  * @param {Geo} geo
@@ -131,22 +143,24 @@ export async function checkPhoneLayout(p, vp, geo) {
   const money = await p.locator('header.hud .money').boundingBox();
   const menu = top('Menu'),
     level = top('level');
-  const tops = [money?.y, menu?.y, level?.y].filter((v) => v !== undefined);
+  const wide = vp.wide === true;
+  const tops = [money?.y, menu?.y, ...(wide ? [] : [level?.y])].filter((v) => v !== undefined);
   check(
-    tops.length === 3 && Math.max(...tops) - Math.min(...tops) <= 24 && Math.max(...tops) < geo.H * 0.4,
-    `${vp.tag}: money, level and Menu are one top band`,
+    tops.length === (wide ? 2 : 3) && Math.max(...tops) - Math.min(...tops) <= 24 && Math.max(...tops) < geo.H * 0.4,
+    `${vp.tag}: money${wide ? '' : ', level'} and Menu are one top band`,
   );
+  check(level !== undefined && level.b < geo.H * 0.4, `${vp.tag}: the level is at the top`);
   const shop = geo.controls.find((c) => c.name === 'Shop'),
     inv = geo.controls.find((c) => c.name.startsWith('Inventory, '));
   check(
     shop !== undefined && inv !== undefined && shop.y > geo.H * 0.5 && inv.y > geo.H * 0.5,
-    `${vp.tag}: Shop and Inventory are in the dock at the bottom`,
+    `${vp.tag}: Shop and Parts are in the dock at the bottom`,
   );
   check(
     geo.controls.some((c) => c.name === 'Almanac') &&
       geo.controls.some((c) => c.name === 'Job log') &&
-      geo.controls.some((c) => c.name === 'Power lens'),
-    `${vp.tag}: the dock holds Almanac, Job log and the lenses`,
+      geo.controls.some((c) => c.name === (wide ? 'Power overlay' : 'Overlays')),
+    `${vp.tag}: the dock holds Almanac, Jobs and the overlays`,
   );
 }
 

@@ -187,11 +187,18 @@ describe('the cards that come on their day', () => {
 
   it('the last goal comes at the top level with the full rack, and goes once the room is full', () => {
     const { s, room } = served({}),
-      racks: Snapshot['site']['racks'] = [...s.site.racks, { id: 'full', units: 36, depth: 610, gear: [] }],
+      racks: Snapshot['site']['racks'] = [
+        ...s.site.racks,
+        { id: 'full', kind: 'full', place: 'c', units: 36, depth: 610, gear: [] },
+      ],
       top = (at: number | null): Snapshot => ({
         ...s,
         level: { ...s.level, next: null },
-        site: { ...s.site, racks, power: { ...s.site.power, full: { meanW: 1200, goalW: 3000, at } } },
+        site: {
+          ...s.site,
+          racks,
+          power: { ...s.site.power, full: { meanW: 1200, goalW: 3000, minutes: 5, goalMinutes: 5, at } },
+        },
       }),
       st = { ...INITIAL_TUTORIAL, acks: ['rackSwitch', 'rackShare'] },
       up = guides.rackGuide(top(null), room, st);

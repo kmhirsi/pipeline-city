@@ -1,0 +1,132 @@
+/* The fleet strip (FleetBar.tsx): one line that stands on the View ladder, no wider than the room beside the dock. Sizes are relative (docs/UI.md "Scaling").
+   `#hud` in the selectors: the kit's sheet loads later, and its plate has a position of its own. */
+
+#hud .hud-fleet {
+  --tr: var(--k-cut-sm);
+  --el: 0px;
+  --eb: 0px;
+
+  position: fixed;
+  bottom: var(--k-foot-h);
+  left: 0;
+  z-index: 23;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  box-sizing: border-box;
+  /* (the dock is 41.7rem wide, in the middle) */
+  max-width: min(31.5rem, 50vw - 21.4rem);
+  height: 2.65rem;
+  padding: 0 0.9rem 0 0.5rem;
+}
+
+#hud .fl-step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 2.1rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--k-ink-2);
+}
+
+#hud .fl-step:hover {
+  color: var(--k-cyan);
+}
+
+.fl-step .fl-back {
+  transform: scaleX(-1);
+}
+
+.fl-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.hud-fleet .hs-lab {
+  overflow: hidden;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-count {
+  flex: none;
+  align-items: center;
+}
+
+.fl-val {
+  overflow: hidden;
+  color: var(--k-ink);
+  font: 600 0.95rem/1.1 var(--f-cond);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-val i {
+  padding-left: 0.45rem;
+  color: var(--k-ink-2);
+  font: 400 0.83rem/1.1 var(--f-sans);
+}
+
+#hud .fl-go {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.5rem;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 2.3rem;
+  min-height: 0;
+  padding: 0 0.6rem;
+  border: 0;
+  border-left: 1px solid var(--k-line-2);
+  border-radius: 0;
+  background: none;
+  color: var(--k-ink-3);
+}
+
+#hud .fl-go:hover {
+  background: var(--k-cell-2);
+}
+
+.fl-go svg {
+  flex: none;
+}
+
+#hud .fl-go.trouble,
+.fl-go.trouble .hs-lab {
+  color: var(--warn);
+}
+
+.hud-fleet .k-btn.sm {
+  flex: none;
+  height: 1.75rem;
+  padding: 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+}
+
+.hud-fleet .k-btn.fl-sure {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* (what hides the View ladder hides the strip too) */
+#hud.staged .hud-fleet,
+#hud:has(.pl-menu.paused) .hud-fleet {
+  visibility: hidden;
+}
+
+/* A small window has no room beside the dock: the head of the Machine window has the way round there. */
+@media (width <= 66em) {
+  #hud .hud-fleet {
+    display: none;
+  }
+}

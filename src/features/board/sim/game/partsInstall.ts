@@ -26,6 +26,7 @@ import { getRouterSpec, ISP_SPECS, ROUTER_SPECS } from '@/features/network/sim';
 import { getOsSpec, OS_SPECS } from '@/features/os/sim';
 import { boardTierOf, caseTierOf, caseTooSmall } from '@/features/economy/sim/economy';
 import type { Game } from '@/worker/game/game';
+import { caseBlock } from '@/worker/game/site/placeGame';
 import type { InvItem } from '@/worker/game/internal';
 import type { Result } from '@/worker/game/types';
 
@@ -105,6 +106,10 @@ export function buildMaxRig(this: Game): void {
 
 function installCase(game: Game, item: InvItem, caseTier: number): Result<{ deviceId: string | null; slot: string }> {
   const was = game.board.caseTier;
+  const block = caseBlock(game, caseTier);
+  if (block !== null) {
+    return { ok: false, reason: block };
+  }
   const r = upgradeCase(game.board, caseTier);
   if (!r.ok) {
     return r;

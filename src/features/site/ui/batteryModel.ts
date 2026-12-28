@@ -1,5 +1,6 @@
 // What the Room power window says of a battery supply (SITE.md "The battery supply"). Pure: the snapshot in, words out.
 import { fmtTicks } from '@/core/ui/logic';
+import { rackName } from '@/worker/game/site/racks';
 import type { SnapBattery } from '../sim/snapTypes';
 import { nameOfOutlet } from '../sim/circuits';
 import { fmtWatts } from './roomWords';
@@ -8,7 +9,7 @@ import type * as words from './roomWords';
 /** Under this many ticks its cells are nearly empty. */
 const LOW_TICKS = 180;
 
-export const batteryName = (b: Pick<SnapBattery, 'rack'>): string => `Battery supply, ${b.rack} rack`;
+export const batteryName = (b: Pick<SnapBattery, 'rack'>): string => `Battery supply, ${rackName(b.rack)}`;
 
 const circuitOf = (b: SnapBattery): string => nameOfOutlet(b.circuit).toLowerCase();
 
@@ -56,7 +57,7 @@ export function batteryAlerts(b: SnapBattery): words.Alert[] {
   if (b.loads.length === 0) {
     return [];
   }
-  const name = `battery supply of the ${b.rack} rack`;
+  const name = `battery supply of the ${rackName(b.rack)}`;
   if (b.mode === 'off') {
     return [{ id: `room:battery-off:${b.rack}`, text: `The ${name} let go. What hangs on it is off.`, always: true }];
   }

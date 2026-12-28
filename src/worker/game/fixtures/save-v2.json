@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "seed": 11,
+  "prngState": 1419373479,
+  "money": 72949,
+  "baseTick": 6000,
+  "nextKeyId": 205,
+  "completed": 203,
+  "errors": 0,
+  "dropped": 0,
+  "avgTurnaround": 39.54813745997136,
+  "lastCompleted": {
+    "id": 203,
+    "template": "cli",
+    "payout": 90,
+    "turnaround": 42,
+    "execTicks": 9,
+    "late": false,
+    "attempts": 1,
+    "completedAt": 5985
+  },
+  "board": {
+    "tier": 1,
+    "nextId": 10,
+    "devices": [
+      { "id": "dev5", "spec": "display0", "slot": "display0", "clock": 1 },
+      { "id": "dev6", "spec": "ram1", "slot": "dimm0", "clock": 2 },
+      { "id": "dev7", "spec": "cooler1", "slot": "cooler0" },
+      { "id": "dev8", "spec": "cpu1", "slot": "cpu0", "clock": 2 },
+      { "id": "dev9", "spec": "psu1", "slot": "atx-plus0" }
+    ]
+  },
+  "inventory": [
+    { "id": "inv6", "spec": "ram0" },
+    { "id": "inv9", "spec": "cooler0" },
+    { "id": "inv11", "spec": "cpu0" },
+    { "id": "inv13", "spec": "psu0" }
+  ],
+  "nextInvId": 14,
+  "cables": { "atx": true, "cpu": true, "video": true },
+  "tray": [],
+  "plugged": {
+    "id": 204,
+    "template": "cli",
+    "seed": 3113196861,
+    "scale": 1,
+    "arrival": 5992,
+    "deadline": 6172,
+    "attempts": 1,
+    "pluggedAt": 5993,
+    "done": false,
+    "doneAt": 0,
+    "result": ""
+  },
+  "tripped": false,
+  "progress": {
+    "cpuInstalled": true,
+    "psuInstalled": true,
+    "ramInstalled": true,
+    "monitorInstalled": true,
+    "atxConnected": true,
+    "cpuPowerConnected": true,
+    "videoConnected": true,
+    "poweredOn": true,
+    "firstKeyPlugged": true,
+    "firstJobDone": true,
+    "firstKeyEjected": true,
+    "firstPurchase": true
+  }
+}

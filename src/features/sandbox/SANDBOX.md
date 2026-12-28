@@ -92,6 +92,18 @@ The benchmark scores a machine on the almanac's jobs. The player runs one task, 
 - Known effect: a job's time is a fixed start-up cost plus a small compute time, and the start-up grows with the OS tier (about 8 s with OS 1, 25 s with OS 2, over 120 s with the multicore OS 4). A maxed rig on the heaviest OS therefore scores below a Budget rig on short jobs. This is game balance, not a bench fault.
 - The OS is part of the build: the OS sheet of Build my PC (`docs/UI.md`) fits any OS, so one CPU can be scored under each. A task runs one job at a time (the OS holds a USB key until its result is written), so only a threaded job gains from more cores: the `hpc-*` tasks need the multicore OS 4 and 2, 4 or 8 logical cores, and say so on a build that lacks either. Jobs that arrive over the network do overlap (measured 2026-11-20 on a 4-core, 8-thread CPU with four `cli.scan` jobs at size 8: OS 1 runs one at a time, OS 2 two, OS 3 four, OS 4 three), but the start-up and paging cost of the bigger OS outweighs the gain for jobs this short (all four done in 71, 221, 5490 and 2124 ticks), so the bench has no batch task.
 
+### Challenges
+
+Three optional challenges sit on the benchmark screen (`sim/challenges.ts`, `board/ui/BuildMarks.tsx`). They read the six Quick tasks, the price of the parts, the draw at full load and the count of fans: nothing is measured for them alone.
+
+| Challenge | Asks for                                           | A machine that has it (measured 2026-12-28)                                   |
+| --------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Thrifty   | 2,000 points, parts for $40,000 or less            | CPU tier 1, `ram1b`, supply tier 1: 2,356 points, $37,192                     |
+| Quiet     | 3,000 points, 2 fans or fewer, no task slowed down | CPU tier 2, `ram1b`, `cooler1`, one fan: 3,419 points                         |
+| Lean      | 30 points for each watt at full load               | the same machine: 112 W, 30.5 points a watt (the Workstation preset has 16.9) |
+
+A mark is a tick on the screen and a count in the menu's Build my PC row. It pays nothing and touches no game: the browser keeps it (`pipeline-city.marks`, `board/ui/heldMarks.ts`). `challenges.long.test.ts` builds the two machines and fails when a change of the balance puts a challenge out of reach.
+
 ## Saves
 
 A sandbox game writes an optional top-level field `sandbox: true` (`Game.toSave`). A save without it loads as a campaign game, as before. A sandbox save also keeps the sandbox's own edits so a setup of one workload can be reloaded again and again: `sandboxLevel` (the pinned rules level, always written), `sandboxOff` (job classes switched off) and `sandboxKindsOff` (job dex kinds switched off), the two lists only when not empty; ids that no longer exist are dropped on load; all three are optional and validated by `parseSave`. `SAVE_VERSION` stays **4**: the field is optional and validated as a boolean (`parseSave`), so no migration is needed. Loading a sandbox save sets money back to `SANDBOX_MONEY`. See [`SAVE.md`](SAVE.md).

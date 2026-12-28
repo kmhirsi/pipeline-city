@@ -24,6 +24,9 @@ export const toasts = signal<logic.Hint[]>([]);
 const queued = signal<logic.Hint[]>([]);
 const TOAST_MS = 8000;
 
+/** What the button of a hint does, by the hint's id: a feature sets it (`features/board/ui/alerts/hintWay.ts`). Null: the hint has no button. */
+export const hintRoute = signal<(id: string) => (() => void) | null>(() => null);
+
 function pump(visible: logic.Hint[], queue: logic.Hint[]): void {
   const r = logic.fillToasts(visible, queue);
   for (const t of r.visible) {
